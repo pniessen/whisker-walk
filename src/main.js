@@ -9,34 +9,28 @@ import { teleLoad } from './telehook.js';
 import { bootPrefetch } from './bootprefetch.js';
 import { createProgression, CATALOG, SAVE_KEY } from './progression.js';
 import { RAW_STORAGE, PLAYER_BOOT } from './playerboot.js';
-import { colonyNews, tradeEffect } from './colony.js';
-import { renderNewsHtml } from './ui/colonypanel.js';
-import { buildEnvMap } from './render/materials.js';
+import { tradeEffect } from './colony.js';
 import { createDiscoveryLog } from './discoveries.js';
 import { createHud } from './ui/hud.js';
 import { createPerfHud } from './ui/perfhud.js';
 import { BUILD_STAMP } from './buildstamp.js';
 import { createHomeBase } from './ui/homebase.js';
-import { whenSplashGone, startVisitGreeting } from './visitboot.js';
 import { detectTouch, createTouchUI, onFirstTouch } from './ui/touchui.js';
-import { attachBackStack, walkBackAction, padBackAction } from './ui/backstack.js';
 import { createGamepad } from './gamepad.js';
 import { yOpensDen } from './gamepadinput.js';
 import { answerChallenge } from './ui/fightanswer.js';
 import { createNav } from './gamepadnav.js';
-import { createZoomControl, createWheelStepper, zoomActionDir, clampZoomStep, maxZoomStep } from './camzoom.js';
+import { createZoomControl, zoomActionDir } from './camzoom.js';
 import { createAudio } from './audio.js';
 import { createMusic } from './music.js';
 import { birthdayTune } from './birthdaysong.js';
 import { createSamples } from './samples.js';
-import { callVoice } from './catvoice.js';
 import { createAlbum } from './album.js';
 import { askToKeepSaves } from './savekeep.js';
 import { createSettings } from './settings.js';
 import { startProfile, markTouch } from './profile.js';
-import { createTvLoader, tvWanted, tvHooks, watchForTv } from './tvseam.js';
+import { tvWanted, tvHooks } from './tvseam.js';
 import { coop, coopMode } from './coopseam.js'; import { splitMode } from './splitflag.js';
-import { createConfirmCard } from './ui/confirmcard.js';
 import { createBlockList } from './blocklist.js';
 import { safeStorage } from './safestorage.js';
 import { readCatKey } from './catkey.js';
@@ -67,18 +61,23 @@ import { effectiveArea } from './edition.js';
 import { seriesMode, setSeriesMode, seriesAvailable } from './wordset.js';
 import { createFamilyLock, wordSetFor, startAfterFamily } from './serieslock.js';
 import { hasFamilyKey } from './serieskey.js';
-import { createWalkLifecycle, pauseCardFor, resumeLabel, cardMode, SKIP_LESSON_ID, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, pauseSoundOf } from './game/walk.js'; import { createPauseCardA11y } from './ui/pausecard.js'; import { createSessionStore } from './game/session.js'; import { createWalkEvents } from './game/walkevents.js'; import { createWalkKeys } from './game/walkkeys.js';
+import { createWalkLifecycle, pauseCardFor, resumeLabel, cardMode, pauseSoundOf } from './game/walk.js'; import { createPauseCardA11y } from './ui/pausecard.js'; import { createSessionStore } from './game/session.js'; import { createWalkEvents } from './game/walkevents.js'; import { createWalkKeys } from './game/walkkeys.js';
 import { applyDenSpot } from './game/denlive.js';
 import { createLazyDenShop } from './ui/denshoplazy.js';
-import { line as tutorialLine } from './tutorialwords.js';
-import { setTextureAnisotropy } from './render/textures.js';
-import { createCrossing, swallowsCanvasClick } from './game/crossing.js';
+import { setUpRenderer } from './boot/rendersetup.js';
+import { createCrossing } from './game/crossing.js';
 import { createFindCard, shadowMinPartNow } from './game/findcard.js';
-import { readResume, writeResume, clearResume, snapshotWalk, settleAbandoned, pickUpWalk } from './game/walkresume.js';
+import { readResume, clearResume, settleAbandoned, pickUpWalk } from './game/walkresume.js';
 import { diagnostics, note, listenForErrors } from './diagnostics.js';
 import { createWalkFrame } from './boot/walkframe.js';
+import { startDeviceLogs } from './boot/devicelogs.js';
+import { attachOverlayClicks } from './boot/overlayclicks.js';
+import { createBackWiring } from './boot/backwiring.js';
+import { startColonyNews } from './boot/colonynews.js';
+import { attachPageLife } from './boot/pagelife.js';
+import { createTvWiring } from './boot/tvwiring.js';
+import { createCatVoice, attachResize, attachBusHaptics } from './boot/wiring.js';
 import { createFrameLoop } from './boot/frameloop.js';
-import { RELOAD_BUTTON_ID } from './game/recovery.js';
 
 // Uncaught errors and rejections anywhere in the page go into the small
 // diagnostics record (src/diagnostics.js) the perf readout shows a grown-up.
@@ -153,25 +152,7 @@ function init() {
   const coarse = matchMedia('(pointer: coarse)').matches;
   // ?perf forces the readout on for this page load only; it is never saved.
   const perfFlag = new URLSearchParams(location.search).has('perf');
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarse ? 1.5 : 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
-  // three 0.185 deprecates the soft variant and swaps in PCFShadowMap with a console warning; same filter.
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
-  // Grazing-angle sharpness for the tiled surface maps. Set once from the
-  // renderer's real cap, because textures.js has no renderer and the tiles are
-  // shared app-wide — a world file setting map.anisotropy would mutate every
-  // other area's tiles too. Capped at 4: the cost is per-sample and the only
-  // surfaces that need it are large ground planes (the Docks' 120m cobbles at
-  // 100x100 tiles, seen from a 2.2m camera, are almost all grazing angle),
-  // where 4 removes the crawl and 8 or 16 buys nothing visible for the extra
-  // bandwidth on a phone.
-  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
-  // Baked once from a procedural RoomEnvironment (no network/HDRI fetch) and
-  // reused across every walk — never disposed per-walk.
-  const envMap = buildEnvMap(renderer);
+  const envMap = setUpRenderer(renderer, coarse);
 
   const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 300);
 
@@ -229,7 +210,6 @@ function init() {
   // The app's news about the device while the game is open: running hot, Low
   // Power Mode, memory short. Never fired in a browser. A memory warning also
   // lets go of the menu pictures (thumbnails.js), which are remade on demand.
-  let perfUp = /** @type {Promise<ReturnType<typeof import('./perfupload.js').startPerfUpload>> | null} */ (null); // the performance upload (src/perfupload.js), made on the first row sent
   let perfLog = /** @type {ReturnType<typeof import('./perflog.js').startPerfLog> | null} */ (null); // the device performance log (src/perflog.js, its own small chunk, started below)
   window.addEventListener(DEVICE_EVENT, (e) => {
     perfLog?.onDevice(e.detail);
@@ -389,68 +369,10 @@ function init() {
   // TV mode: its own lazy chunk (src/tv/), loaded only when the switch is on. Nothing else in start-up may import src/tv/ (the build checks).
   // Bare home screen: no walk, no summary, no sheet or card, the visit celebration not up.
   const homeClear = () => !session && !summaryUp() && homebase.depth() === 0 && !homebase.visitOpen() && !/** @type {HTMLElement} */ (document.getElementById('homebase')).classList.contains('hidden');
-  const tvContext = () => ({ doc: document, win: window, settings, toast: (m) => hud.toast(m), padInfo: () => gamepad.padInfo(), homeClear, createConfirmCard, enable: () => { tvLoader.apply(true); homebase.refresh(); } });
-  // A pad used full-screen on a big display, at home: offer TV mode, once per page load.
-  // A pad without TV mode: its first use loads the small hint translator (keys -> buttons), then says so again.
-  let padHintsLoading = false;
-  const padHintsOn = (i) => {
-    if (padHintsLoading) return;
-    padHintsLoading = true;
-    import('./tv/index.js').then((m) => { m.startLite(tvContext()); tvHooks.padUse?.(i); }).catch((err) => { padHintsLoading = false; note('tv', err); });
-  };
-  const tvOffer = watchForTv({ win: window, settings, homeClear, onOffer: () => import('./tv/index.js').then((m) => m.offer(tvContext())).catch((err) => note('tv', err)) });
-  const tvLoader = createTvLoader({
-    load: () => import('./tv/index.js'),
-    ctx: tvContext,
-    settings,
-    onFail: (err) => {
-      note('tv', err);
-      hud.toast(tutorialLine('pad.settings.tv-failed'));
-      homebase.refresh();
-    },
-  });
+  const { padHintsOn, tvOffer, tvLoader } = createTvWiring({ settings, hud, gamepad, homeClear, getHomebase: () => homebase });
   // Couch play (src/coop/): the Settings switch "Two-player couch mode" (per device), or ?coop=1 for this page load; ?coop=0 turns it off for this load.
   const couchOn = () => coopMode(location.search, settings.get('couchMode'));
-  // The crash log (src/crashlog.js, its own small chunk): a sanitised copy of the last failures on this device, and,
-  // only if "Send crash reports" is switched on in Settings, one upload per new failure. Never blocks start-up.
-  import('./crashlog.js').then((m) => m.startCrashLog({
-    diag: diagnostics,
-    storage,
-    settings,
-    context: () => ({
-      place: session?.areaId ?? 'home',
-      build: BUILD_STAMP,
-      tier: `${['phone', 'tablet', 'laptop', 'tv'].find((c) => document.documentElement.classList.contains(c)) ?? 'desktop'}/${session?.tier?.name ?? 'none'}`,
-      couch: couchOn(),
-      room: !!session?.net,
-    }),
-    send: m.liveSender({ url: import.meta.env.VITE_SUPABASE_URL, key: import.meta.env.VITE_SUPABASE_ANON_KEY }),
-  })).catch(() => {});
-  // The device performance log (src/perflog.js): one small row about every 30 s of walking, kept on this device only.
-  // Sent only if the crash-report switch is on (src/perfupload.js); read from For grown-ups in Settings. Not started under tests.
-  if (import.meta.env.MODE !== 'test') {
-    import('./perflog.js').then((m) => {
-      perfLog = m.startPerfLog({
-        storage,
-        renderer,
-        build: BUILD_STAMP,
-        isApp: !!readDeviceProfile(window),
-        // Only with "Send crash reports and performance numbers" on: the upload chunk (src/perfupload.js) takes each row.
-        onSample: (row) => {
-          if (settings.get('crashUpload') !== true) return;
-          perfUp ??= import('./perfupload.js').then((u) => u.startPerfUpload({
-            settings, storage, isApp: !!readDeviceProfile(window),
-            send: u.livePerfSender({ url: import.meta.env.VITE_SUPABASE_URL, key: import.meta.env.VITE_SUPABASE_ANON_KEY }),
-          }));
-          perfUp.then((u) => u.offer(row)).catch(() => {});
-        },
-        device: () => readDeviceProfile(window),
-        paint: () => { const p = performance.getEntriesByName?.('first-contentful-paint')?.[0]; return p ? p.startTime / 1000 : null; },
-        rung: () => ({ rung: qualityAdapter.status?.rung, tier: String(session?.tier?.label ?? session?.tier?.name ?? '').toLowerCase().replace(/[^a-z0-9 -]/g, '').slice(0, 16) }),
-      });
-      perfLog.seed();
-    }).catch(() => {});
-  }
+  startDeviceLogs({ renderer, settings, storage, qualityAdapter, couchOn, getSession: () => session, setPerfLog: (p) => { perfLog = p; } });
   loadCouch = () => {
     if (!couchOn()) return;
     loadCouch = null;
@@ -501,22 +423,7 @@ function init() {
     const resumeBtn = document.getElementById('btn-resume');
     if (resumeBtn) resumeBtn.textContent = resumeLabel(cardMode(session), true);
   });
-  // Hagrid is a chicken; chickens cluck. pitch defaults to 1 (normal voice);
-  // co-walk duets pass 1.26 (+4 semitones) to layer a harmonized second voice.
-  // Breed-aware: every breed gets its own formant voice via voiceFor().
-  const catVoice = (pitch = 1) => {
-    if (!session) return;
-    const breed = session.cat.userData.breed;
-    // A recorded family voice, once decoded, takes priority over every
-    // synth branch below (hagrid's cluck included) — if the family records
-    // Hagrid, he gets his real cluck too. See src/samples.js's has()
-    // contract: true only once that breed's file has actually decoded.
-    if (samples.has(breed)) {
-      samples.play(breed, { rate: 0.95 + Math.random() * 0.1 });
-      return;
-    }
-    callVoice(audio, breed, { pitch });
-  };
+  const catVoice = createCatVoice({ getSession: () => session, samples, audio });
   const clock = new THREE.Clock();
 
   const sessionStore = createSessionStore(); let session = /** @type {import('./types/session.js').WalkSession | null} */ (null); sessionStore.onChange((next) => { session = /** @type {typeof session} */ (next); }); // the store is the one writer; `session` mirrors it for the direct reads below
@@ -761,47 +668,7 @@ function init() {
   if (!resuming) sync.catchUp().catch(() => {});
   bootPrefetch(areas, progression.state, CATALOG); // her own place and the den (src/bootprefetch.js)
   teleLoad(effectiveArea(progression.state, CATALOG)); // ?gates=1 only: the teleport gates' pieces (src/telehook.js)
-  // Rosa's one-time farewell goes up before the news (showNews yields while it is up).
-  const showFarewell = () => {
-    if (resuming) return; // kept for a launch that opens at home
-    const farewell = progression.takeFarewell();
-    if (farewell) homebase.showNotice(farewell);
-  };
-  let visitHolding = () => false; // true while a milestone greeting is pending or up
-
-  // "While you were out" (Task 10): the first thing a kid sees on open is what
-  // their sibling did. Runs after the boot pull and after each walk's
-  // summary-continue pull. Never over a walk in progress (`session`): the pull
-  // is async and a walk can start before it lands. Nothing is lost then, since
-  // the news is derived from the save and stays unread until dismissed, and the
-  // rewards that pull granted wait in pendingRewards for the next card.
-  let pendingRewards = new Set(); // a Set: two callers can share one in-flight pull and both hand over its rewards
-  function showColonyNews(rewards) {
-    for (const r of rewards || []) pendingRewards.add(r);
-    if (session || visitHolding()) return; // the celebration's close shows it
-    const colony = progression.state.colony;
-    const news = colonyNews(colony, {
-      me: pid, ymd: new Date().toISOString().slice(0, 10),
-      rewards: [...pendingRewards], accessories: CATALOG.accessories,
-    });
-    if (!news.any) { pendingRewards.clear(); return; }
-    const partner = colony.partner && colony.partner.petName ? colony.partner.petName : '';
-    if (homebase.showNews(renderNewsHtml(news, partner), news.seen)) pendingRewards.clear();
-  }
-  const pullThenNews = () => colonySync.pull().then((r) => showColonyNews(r && r.rewards), () => {});
-  pullThenNews(); // fire-and-forget; never rejects, and makes no network call when solo
-  // The greeting waits for the boot splash (src/visitboot.js). A plain visit
-  // puts the farewell up now and leaves the news to the pull, as before. A
-  // milestone holds the farewell and the news until its celebration closes
-  // ('done'); if the pull lands first, pendingRewards keeps its rewards. Closed
-  // by a walk, the walk's own summary pull shows the news later.
-  const greeting = startVisitGreeting({
-    visit, homebase, showFarewell,
-    showNews: () => showColonyNews([]), // whatever the boot pull left in pendingRewards
-    splashGone: whenSplashGone(),
-    walkActive: () => !!session,
-  });
-  visitHolding = greeting.holding;
+  const { showColonyNews, pullThenNews } = startColonyNews({ progression, homebase, colonySync, pid, resuming, visit, getSession: () => session });
 
   // What the walk does on a discovery, a goal and the pointer lock coming or
   // going: game/walkevents.js (they read the session through the store).
@@ -811,201 +678,22 @@ function init() {
     getCrossing: () => crossing, getFindCard: () => findCard,
   });
 
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    composerRig.resize(window.innerWidth, window.innerHeight);
-  });
-
-  // The haptic moments that are not awards: a pounce landing (avatar.js), a
-  // blow in a clan fight, landed or taken (clanfight.js), and the purr of
-  // head scratches and naps (interactions.js, avatar.js).
-  bus.on('pounce:land', () => haptics.play('tap'));
-  bus.on('fight:hit', () => haptics.play('hit'));
-  bus.on('purr', ({ seconds }) => haptics.purr(seconds));
-  bus.on('purr:end', () => haptics.stopPurr());
-  bus.on('villager:wave', ({ id }) => {
-    if (session && progression.state.equipped.neck === 'bandana') {
-      log.award('perk', `wave-${id}`, 'a friendly wave back');
-    }
-  });
+  attachResize({ camera, renderer, composerRig });
+  attachBusHaptics({ haptics, progression, log, getSession: () => session });
   function resumeWalk() {
     if (session?.walkingOn) return; // the "Off to ..." moment: the place is on its way
     if (isTouch) player.setTouchEngaged(true);
     else Promise.resolve(canvas.requestPointerLock()).catch(() => {}); // refused without a click: the pause card stays
   }
-  // During a room crossing's "Off we go!" pause a click on the game canvas
-  // would re-lock the pointer (player.js's click handler): stopped here, in
-  // the capture phase, before it reaches the canvas.
-  document.addEventListener('click', (e) => {
-    if (e.target === canvas && swallowsCanvasClick(session)) {
-      e.stopPropagation();
-      e.preventDefault();
-    }
-  }, true);
-  overlay.addEventListener('click', /** @type {(e: Event) => void} */ ((/** @type {MouseEvent & { target: HTMLInputElement }} */ e) => {
-    if (e.target.id === 'btn-resume') resumeWalk();
-    if (e.target.id === 'btn-story') { session?.storyCard?.open(); resumeWalk(); }
-    if (e.target.id === 'btn-end') {
-      // She found the way home by herself: that hint is never needed.
-      if (session) progression.knowHint('home');
-      endWalk();
-    }
-    // Sound and Music on the pause card: the switch has already flipped.
-    if (e.target.id === PAUSE_SOUND_ID) {
-      settings.set('muted', !e.target.checked);
-      applySettings();
-      homebase.refresh();
-    }
-    if (e.target.id === PAUSE_MUSIC_ID) {
-      setPauseMusic(e.target.checked);
-      applySettings();
-      homebase.refresh();
-    }
-    // The View chips on the pause card (controls review, 2026-11-19): the
-    // camera's step, remembered like a pinch or the wheel would (settings).
-    // The card is drawn again so the chosen chip shows.
-    const viewChip = e.target.closest?.(`.${PAUSE_VIEW_CLASS}`);
-    if (viewChip && session && !viewChip.disabled) {
-      const step = Number(viewChip.dataset.viewStep);
-      if (Number.isInteger(step)) {
-        const next = clampZoomStep(step, maxZoomStep(session.areaId));
-        settings.set('cameraZoom', next);
-        player.setCameraZoom(next);
-        overlay.innerHTML = pauseCardFor(session, isTouch, pauseSound());
-        overlay.querySelector(`.${PAUSE_VIEW_CLASS}[data-view-step="${next}"]`)?.focus();
-      }
-    }
-    // "Skip the lesson": one tap, nothing asked; the card is redrawn without it.
-    if (e.target.id === SKIP_LESSON_ID && session) guideWalk.skip(session);
-    if (e.target.id === 'btn-back') crossing.back();
-    if (e.target.id === 'btn-cross-yes') crossing.confirm();
-    if (e.target.id === 'btn-cross-no') crossing.cancel();
-    // A gate's "Get it?" card (gatecross.js gateBuyHtml): Yes only from a
-    // deliberate tap (crossing.buyYes reads the click), Not now buys nothing.
-    if (e.target.id === 'confirm-card-yes') crossing.buyYes(e);
-    if (e.target.id === 'confirm-card-no') crossing.cancel();
-    if (e.target.id === 'btn-find-wear') findCard.wear();
-    if (e.target.id === 'btn-find-later') findCard.later();
-    if (e.target.id === RELOAD_BUTTON_ID) window.location.reload();
-    if (e.target.id === 'btn-summary-continue') {
-      overlay.classList.add('hidden');
-      // takeCrossing() also clears the crossing. A crossing that picked the new
-      // place lands on home, whose Today's walk card already shows it; one
-      // that could not pick it (not open yet, or not enough 🐾) opens Change
-      // place, where that place says what is missing.
-      const c = takeCrossing();
-      homebase.show(c && c.clan && !c.picked ? { sheet: 'places' } : undefined);
-      sync.autoSync(); // fire-and-forget; no-op when unlinked/offline
-      pullThenNews(); // fire-and-forget; catches up feeds made on this walk, then the news card
-    }
-  }));
-  // The browser's Back (an iPad's edge-swipe) goes one level up inside the
-  // game instead of leaving the page, and Escape closes the home screen's top
-  // layer (ui/backstack.js). During a walk Back pauses; the walk's own Escape
-  // is not touched (homebase.back() does nothing while home is hidden).
-  const summaryUp = () => !session && !overlay.classList.contains('hidden') && !!overlay.querySelector('#btn-summary-continue');
-  // The den sheet opened from the home screen: Esc (and Back, and the pad's B) close it one step at a time.
-  function homeDenBack() {
-    if (!denShop.isHome) return false;
-    walkBack();
-    return true;
-  }
-  function walkBack() {
-    const action = walkBackAction({
-      summary: summaryUp(),
-      walking: !!session,
-      home: denShop.isHome,
-      walkingOn: !!session?.walkingOn,
-      shopAsk: denShop.isAsking,
-      placing: denShop.isPlacing,
-      shop: denShop.isOpen,
-      findCard: !!session?.findCard,
-      crossing: !!session?.crossing,
-      engaged: player.engaged,
-      photo: !!session?.cameraMode,
-      started: !!session?.started,
-      touch: isTouch,
-    });
-    if (action === 'continue') overlay.querySelector('#btn-summary-continue')?.click();
-    else if (action === 'shop-not-now') denShop.notNow();
-    else if (action === 'shop-later') denShop.stopPlacing();
-    else if (action === 'shop-done') denShop.close();
-    else if (action === 'find-later') findCard.later();
-    else if (action === 'cross-no') crossing?.cancel();
-    else if (action === 'photo-off') doCameraToggle();
-    else if (action === 'pause') handleTouchAction('pause');
-    else if (action === 'resume') resumeWalk();
-  }
-  const backStack = attachBackStack({
-    win: window,
-    depth: () => homebase.depth() + (session || summaryUp() || denShop.isHome ? 1 : 0),
-    closeTop: () => { if (denShop.isHome || !homebase.back()) walkBack(); },
-    escape: () => (denShop.isHome ? homeDenBack() : homebase.back()),
-  });
-  // The pad's B in a menu: the same one level up as the browser's Back.
-  function padBack() {
-    if (tvHooks.back?.()) return; // a TV card (the offer, the letter picker) is the top layer
-    if (!denShop.isHome && homebase.back()) { backStack?.sync?.(); return; }
-    const act = padBackAction({
-      fight: session?.clanFight?.uiShowing === 'fight', summary: summaryUp(), walking: !!session, walkingOn: !!session?.walkingOn,
-      cardUp: !!overlay.querySelector('#btn-resume'), shopAsk: denShop.isAsking, placing: denShop.isPlacing, shop: denShop.isOpen, findCard: !!session?.findCard, crossing: !!session?.crossing,
-    });
-    if (act === 'none') return;
-    if (act === 'resume') { player.setTouchEngaged(true); return; }
-    walkBack();
-    backStack?.sync?.();
-  }
+  attachOverlayClicks({ canvas, overlay, getSession: () => session, getIsTouch: () => isTouch, crossing, findCard, guideWalk, progression, settings, player, homebase, sync, resumeWalk, endWalk, takeCrossing, applySettings, setPauseMusic, pauseSound, pullThenNews });
+  const { summaryUp, padBack } = createBackWiring({ overlay, getSession: () => session, getIsTouch: () => isTouch, denShop, player, findCard, crossing, homebase, doCameraToggle, handleTouchAction, resumeWalk });
   // The keyboard during a walk: game/walkkeys.js (it reads the session through the store).
   createWalkKeys({
     sessionStore, player, hud, settings, progression, homebase, overlay,
     applySettings: () => applySettings(), handleInteract: (s) => handleInteract(s), doMeow: () => doMeow(),
     doPounceOrClimb: () => doPounceOrClimb(), doCameraToggle: () => doCameraToggle(), zoomBy: (dir) => zoomBy(dir),
   });
-  // Clan Life Part 2: a fight never waits in a hidden tab. Hiding the page
-  // ends it the way the walk's end does: the intruder walks on, nothing paid.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) session?.clanFight?.abort();
-  });
-  // Put away (the home screen, another app, the screen locked): the purr
-  // stops now, not when the page next gets time to run.
-  document.addEventListener('visibilitychange', () => { if (document.hidden) haptics.stopPurr(); });
-  // Mid-walk resume: the note of the walk in progress. Written every few
-  // seconds by the render loop, and here the moment the game is hidden, which
-  // on an iPad is the last thing that happens before it can be closed.
-  // snapshotWalk gives null for a walk that cannot be picked up (a walk
-  // together, the den) and writeResume ignores null.
-  const noteWalk = () => {
-    if (session) writeResume(storage, snapshotWalk(session, { yaw: player.viewYaw(), now: Date.now(), paid: log.entries() }));
-  };
-  // Put away while the walk is running well (it has drawn frames for a
-  // while): that is the ordinary way a walk is left, so the count of failed
-  // tries starts over. Only here: a walk the page is killed in mid-play never
-  // gets this far, and uses its tries up (walkresume.js markTried).
-  const noteWalkOnHide = () => {
-    if (session?.healthy) session.resumeTries = 0;
-    noteWalk();
-  };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) noteWalkOnHide(); });
-  window.addEventListener('pagehide', noteWalkOnHide);
-  // Mouse wheel / trackpad zoom. Only cancelled (and only acted on) during an
-  // engaged walk, so the browser's own ctrl+wheel zoom still works everywhere
-  // else; a Mac trackpad pinch inside the game arrives here as ctrl+wheel and
-  // zooms the camera instead of the page.
-  const wheelStep = createWheelStepper();
-  document.addEventListener('wheel', (e) => {
-    if (!session || !player.engaged) return;
-    e.preventDefault();
-    const dir = wheelStep(e.deltaY, e.deltaMode, performance.now());
-    if (dir) zoomBy(dir);
-  }, { passive: false });
-  document.addEventListener('mousedown', () => {
-    if (isTouch) return; // touch snapping goes through tapWorld — a synthesized
-    // mousedown from a button tap must not double-snap.
-    if (session && player.engaged && session.cameraMode) snapPhoto(session);
-  });
-
+  const noteWalk = attachPageLife({ storage, player, log, haptics, zoomBy, snapPhoto, getSession: () => session, getIsTouch: () => isTouch });
   // Mid-walk resume: pick up the walk the game was closed in. Last in init,
   // when everything a walk touches exists; the boot splash is still up, and
   // startWalk hides the home screen behind it (a visit celebration closes as

@@ -5,7 +5,6 @@ import { note } from '../diagnostics.js';
 import { clearResume } from '../game/walkresume.js';
 import { createFrameGuard, claimAutoReload, stuckNoticeHtml, WALK_ENDED_LINE } from '../game/recovery.js';
 
-/** @param {any} d */
 export function createFrameLoop(d) {
   const { renderer, canvas, overlay, storage, player, perfHud, endWalk, noteWalk, getSession, dropSession, getIsTouch } = d;
   // The frame guard (src/game/recovery.js holds the policy and its numbers).
