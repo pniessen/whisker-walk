@@ -12,7 +12,6 @@
   "src/fairvisitors.js::createFairVisitors": 667,
   "src/farmanimals.js::createFarmAnimals": 575,
   "src/farmjobs.js::createFarmJobs": 393,
-  "src/farmsim.js::createFarmSim": 714,
   "src/game/adaptquality.js::createQualityAdapter": 396,
   "src/game/avatar.js::createAvatarUpdater": 402,
   "src/game/avatar.js::updateAvatar": 352,
