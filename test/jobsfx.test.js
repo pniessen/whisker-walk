@@ -152,3 +152,22 @@ describe('clearzone', () => {
     pushStrays(undefined, spots, 0.1); // no strays: nothing happens
   });
 });
+
+describe('a slender beam (grad, goneNear, distBoost)', () => {
+  it('is gone close to its target, full far off, brighter the farther off, and brighter at the foot than the top', () => {
+    const s = buildShaft({ x: 0, z: 0 }, { scale: 1.4, grad: 6, goneNear: 15, distBoost: 1.5, reduced: true });
+    const op = () => s.group.children.map((m) => m.material.opacity);
+    s.update(0, { x: 10, z: 0 }); expect(s.group.visible).toBe(false);
+    s.update(0, { x: 40, z: 0 }); const mid = op(); expect(s.group.visible).toBe(true);
+    s.update(0, { x: 120, z: 0 }); const far = op();
+    expect(far[0]).toBeGreaterThan(mid[0]);
+    expect(far[0]).toBeGreaterThan(far[5]); // the lowest band over the highest
+    expect(s.group.children.length).toBe(7); // six bands and the core
+    s.dispose();
+  });
+  it('without the options it is the old single column', () => {
+    const s = buildShaft({ x: 0, z: 0 });
+    expect(s.group.children.length).toBe(2);
+    s.dispose();
+  });
+});

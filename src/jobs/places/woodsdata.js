@@ -59,7 +59,9 @@ export const LOG_VIA = ps([-4.5, -6], [-4.5, -18]);
 export const MEET = P(-4.5, -19);
 export const MEET_R = 2.2; // handing the kitten over: she is within this of the mother
 export const MEET_ROUTE = ps([-2, -7], [-4.5, -6], [-4.5, -19]); // the mother's walk to the meeting from the trailhead (the long first leg is straight, as her old run home was)
-export const MEET_SHAFT = Object.freeze({ x: MEET.x, z: MEET.z, scale: 4, height: 48 }); // a column 48 m tall: its top stands 31 degrees above the horizon from the hollow, over any tree
+// A slender beam (about a third of the camp's old column width), 48 m tall (its top stands over the trees from every point of the way), brightest at the foot, brighter the farther off she is so it reads
+// from the hollow, and gone within 15 m of Mom so the meeting is not under a wall of light.
+export const MEET_SHAFT = Object.freeze({ x: MEET.x, z: MEET.z, scale: 1.4, height: 48, boost: 1.1, grad: 6, goneNear: 15, distBoost: 1.5 });
 // The way a cat carries the kitten to her (the hollow's gap, the faint trail, the long path, the log bridge): the paw prints show it from wherever she strays to.
 export const MEET_WAY = ps([-13.8, 65.2], [-12.6, 63.6], [-7.5, 59], [-2, 52], [2, 43.5], [-2, -7], [-4.5, -6], [-4.5, -19]);
 const hyp = Math.hypot;

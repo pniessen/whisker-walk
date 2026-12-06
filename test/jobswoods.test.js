@@ -234,6 +234,10 @@ describe('the Woods jobs: every point is on dry ground the cat can reach from th
     }
     const st = byId['woods-kitten'].steps[3];
     expect(st.beacon.shaft).toMatchObject({ x: W.MEET.x, z: W.MEET.z, height: top });
+    expect(W.MEET_SHAFT.scale).toBeLessThanOrEqual(1.4); // a slender beam (the camp's old column was 4 wide), gone within 15 m of Mom, brighter the farther off
+    expect(W.MEET_SHAFT.goneNear).toBeGreaterThanOrEqual(15);
+    expect(W.MEET_SHAFT.distBoost).toBeGreaterThan(1);
+    expect(W.MEET_SHAFT.grad).toBeGreaterThan(1);
     expect(st.fx).toContain('shaft');
   });
   it('the scent trail follows open ground from the sniff spot to the end of the path', () => {
@@ -666,6 +670,33 @@ describe('W1: the mother cat, the kitten and the long way home', () => {
     }
     expect(mesh().material.opacity).toBeLessThan(before / 3);
     expect(mesh().visible).toBe(false);
+    r.job.dispose();
+  });
+  it('the way prints are laid only while she holds the kitten (standing by it before she lifts it shows none)', () => {
+    const r = toCarry();
+    const mesh = () => scene.children.find((o) => o.isMesh && o.material?.color?.getHex?.() === 0xfff2c8);
+    r.frames(80); // eight seconds beside the kitten, not holding it
+    expect(mesh().visible).toBe(false);
+    pickUp(r);
+    r.frames(30); // three seconds holding it: not lost long enough yet
+    expect(mesh().visible).toBe(false);
+    r.frames(40);
+    expect(mesh().visible).toBe(true);
+    r.job.dispose();
+  });
+  it('the held kitten hangs from the front of her head by the scruff (turned nose up, nape at the mouth point) and is put back flat when she lets go', () => {
+    const r = toCarry();
+    const item = r.session.carry.items.added.find((c) => c.id === 'woods-kitten');
+    expect(item).toBeTruthy();
+    r.session.carry.items.list = r.session.carry.items.added; // (the rig's fake world has no list of its own)
+    pickUp(r);
+    r.frames(5);
+    const cat = item.mesh.children[0];
+    expect(cat.rotation.x).toBeGreaterThan(0.9); // nose turned up, body hanging
+    expect(cat.position.y).toBeLessThan(0.1);
+    r.session.carry.mouth.held = null;
+    r.frames(3);
+    expect(cat.rotation.x).toBe(0);
     r.job.dispose();
   });
   it('the way-prints maths: they start ahead of her on the way, lead toward the mother and shrink the remaining way as she goes', () => {

@@ -142,10 +142,10 @@ const flatDisc = (cx, y, cz, r, sides = 6) => {
   return out;
 };
 // A paw print: a pad and three toes, lying along `yaw`.
-const printTris = (x, y, z, yaw) => {
+const printTris = (x, y, z, yaw, k = 1) => {
   const c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => [x + u * c + v * s, z - u * s + v * c];
   const parts = [[0, 0, 0.13], [-0.1, 0.17, 0.065], [0, 0.2, 0.065], [0.1, 0.17, 0.065]];
-  return parts.flatMap(([u, v, r]) => { const [px, pz] = at(u, v); return flatDisc(px, y, pz, r, 5); });
+  return parts.flatMap(([u, v, r]) => { const [px, pz] = at(u * k, v * k); return flatDisc(px, y, pz, r * k, 5); });
 };
 // the trail's prints: one every 1.1 m along the polyline, left and right of the line in turn
 export function scentPrints(line) {
@@ -267,19 +267,22 @@ const marks = {
 // as she goes the right way. Eight prints in one mesh (positions rewritten as they move), the first ones on the way brightest.
 const WAY_PRINTS = 8, PRINT_V = 20 * 3, LOST_AFTER = 4, FOUND_AFTER = 1.2, GAIN = 1.5;
 const prints = {
-  enter(k) {
+  enter(k, step, h) {
     const pos = new Float32Array(WAY_PRINTS * PRINT_V * 3);
     const m = glowMesh([[[0, 0, 0], [0, 0, 0], [0, 0, 0]]], 0xfff2c8, 0);
+    m.material.blending = 2; // THREE.AdditiveBlending (not among the members the walk hands the chunk) // a glow: the same near-white on sand, grass and trail at any distance
     m.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     m.geometry.setDrawRange(0, 0);
     m.frustumCulled = false;
     m.visible = false;
     k.scene.add(m);
-    return { k, m, pos, best: Infinity, prev: NaN, lostFor: 0, onWayFor: 0, shown: false, last: null, glow: 0 };
+    return { k, h, m, pos, best: Infinity, prev: NaN, lostFor: 0, onWayFor: 0, shown: false, last: null, glow: 0 };
   },
   update(f, dt) {
     const { k } = f, c = k.session.cat.position;
     const way = wayPrints(c);
+    const held = !!f.h.itemId && heldNow(k, f.h.itemId);
+    if (!held) { f.best = Infinity; f.prev = NaN; f.lostFor = 0; f.onWayFor = 0; f.shown = false; } // the clock of being lost runs only while she holds the kitten
     // closer by a good step since the last time: she is going the right way (the clock of being lost starts again); otherwise it runs
     if (way.remaining < f.best - GAIN) { f.best = way.remaining; f.lostFor = 0; } else f.lostFor += dt;
     const rate = dt > 0 && Number.isFinite(f.prev) ? (f.prev - way.remaining) / dt : 0; // metres per second closer
@@ -297,7 +300,7 @@ const prints = {
     f.last = k.now();
     let n = 0;
     for (const p of way.pts.slice(0, WAY_PRINTS)) {
-      f.pos.set(printTris(p.x, gy(k, p.x, p.z) + 0.07, p.z, p.yaw).flat(2), n * PRINT_V * 3);
+      f.pos.set(printTris(p.x, gy(k, p.x, p.z) + 0.07, p.z, p.yaw, 1.5).flat(2), n * PRINT_V * 3);
       n++;
     }
     f.m.geometry.setDrawRange(0, n * PRINT_V);
@@ -309,11 +312,24 @@ const prints = {
 // W1 step 4, the scruff: the kitten in the hollow is the kitten she picks up (the same drawn kitten, so the cast one is hidden while the item lies there and while she carries
 // it), a short look toward the mother the moment she lifts it, and now and then a small mew from her mouth.
 const MEW_EVERY = [4.5, 7];
+// The kitten hangs from her mouth by the scruff: its nape at the mouth point, body below the chin, nose a little up, paws dangling, swaying with her steps.
+// The drawn kitten (itemmeshes.js) is a cat group at rest; while she holds it this turns it (rotation about x, then the nape put on the mouth point) and swings it.
+const HANG = { rx: 1.25, nape: { y: 0.3, z: -0.14 }, drop: 0.02 };
+function hang(mesh, held, t, speed) {
+  const cat = mesh?.children?.[0];
+  if (!cat) return;
+  if (!held) { cat.rotation.set(0, 0, 0); cat.position.set(0, 0, 0); return; }
+  const walk = Math.min(1, speed / 2.6);
+  const sway = 0.05 * Math.sin(t * 1.7) + walk * 0.16 * Math.sin(t * 7.5), nod = walk * 0.07 * Math.sin(t * 15);
+  const rx = HANG.rx + nod, c = Math.cos(rx), s = Math.sin(rx);
+  cat.rotation.set(rx, 0, sway);
+  cat.position.set(0, -(HANG.nape.y * c - HANG.nape.z * s) - HANG.drop, -(HANG.nape.y * s + HANG.nape.z * c));
+}
 const scruff = {
   enter(k, step, h) {
     const actor = h.actors.get('kitten');
     if (actor?.group) actor.group.visible = false;
-    return { k, h, actor, was: false, mew: MEW_EVERY[0] };
+    return { k, h, actor, was: false, mew: MEW_EVERY[0], item: k.session.carry?.items?.list?.find((it) => it.id === step.item) };
   },
   update(f, dt) {
     const { k, h } = f;
@@ -329,6 +345,8 @@ const scruff = {
       f.mew = 1.2;
     }
     f.was = held;
+    f.item ??= k.session.carry?.items?.list?.find((it) => it.id === h.itemId);
+    hang(f.item?.mesh, held, k.now(), k.player?.speed ?? 0);
     if (!held) return;
     f.mew -= dt;
     if (f.mew <= 0) {
