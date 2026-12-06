@@ -6,6 +6,7 @@ import { WALK_SPEED, TROT_SPEED } from '../leadwait.js';
 import { isWalkableAt } from '../player.js';
 import { line } from '../tutorialwords.js';
 import { tvState } from '../tvseam.js';
+import { turnToward } from '../placestory/longdry/viewturn.js';
 import {
   FACTS_EVERY_S, FEED_REACH_M, GUIDE_LEAD_AHEAD_M, GUIDE_LEAD_NEAR_M, DEMO_CLEAR_M, TRAIL_EVERY_S,
   flat, leadSpeed, wobbler, groundRing, escort, layTrail as layTrailAt,
@@ -173,6 +174,8 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
       } else if (fx.t === 'lead') {
         rt.slow = false;
         startLead();
+        // (The view never turns by itself: once, when the follow step starts, turned to her unless she is in the picture. Not on a walk picked up again.)
+        if (!L.resumed) turnToward(/** @type {never} */ ({ camera: /** @type {any} */ (session).camera, player }), child, e.leader.pos);
       } else if (fx.t === 'halfback') {
         e.coming = false;
         e.leader.approach({ standoff: 2, budget: flat(e.leader.pos, child) / 2, speed: TROT_SPEED });
@@ -243,9 +246,10 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
     applyFirst(tut.update(step, f));
     if (!rt) return;
     const at = tut.step;
+    hud.setToastHold?.(tut.open && at === STEP.follow); // step 4: toasts wait in the queue, nothing over the line; shown when it ends
     if (tut.open) {
-      // Step 1: the walk circle is shown again if a first touch put it away.
-      if (at === STEP.walk) {
+      // Steps 1 and 4: the walk circle is shown again if a first touch put it away. Step 4 also holds the toasts: nothing over the line.
+      if (at === STEP.walk || at === STEP.follow) {
         rt.restIn -= step;
         if (!f.active && rt.restIn <= 0) { rt.restIn = 2; touchUI?.restAgain?.(); }
       }

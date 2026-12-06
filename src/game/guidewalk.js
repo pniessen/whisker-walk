@@ -184,6 +184,7 @@ export function createGuideWalk({
         progression.setTutorialFirst('skipped');
         if (first.rt && first.rt.session === session) {
           switchOn(session);
+          hud.setToastHold?.(false);
           first.dropGroundRing();
           first.rt.e.release();
         }
@@ -204,6 +205,7 @@ export function createGuideWalk({
     end() {
       if (first.rt || camp.rt) {
         hud.setToastCap?.(null);
+        if (first.rt) hud.setToastHold?.(false);
         if (camp.rt?.objective) hud.setObjective(null);
       }
       first.clear();

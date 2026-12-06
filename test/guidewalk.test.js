@@ -182,7 +182,7 @@ function harness({ first = null, gift = false, touch = true } = {}) {
   const goals = { goals: [{ id: 'collect', text: 'Pick up 2 treasures', progress: 0, target: 2, done: false }] };
   const plan = lessonFor(progression.state, { areaId: 'neighborhood' });
   const lesson = plan ? buildFirstLesson(plan, { strayCats, areaData: AREA, goals, resume: null }) : null;
-  const calls = { blocked: [], cap: [], goals: [], guide: [], points: [], popups: [], trails: 0, lesson: [], changed: 0, fanfare: 0 };
+  const calls = { holds: [], yaws: [], rests: 0, blocked: [], cap: [], goals: [], guide: [], points: [], popups: [], trails: 0, lesson: [], changed: 0, fanfare: 0 };
   const session = {
     lesson, goals: null, areaData: AREA, ground: FLAT_GROUND, strayCats, reducedMotion: false,
     cat: { position: new THREE.Vector3(0, 0, 45) }, prompt: null,
@@ -193,12 +193,12 @@ function harness({ first = null, gift = false, touch = true } = {}) {
   };
   const hud = {
     setToastCap: (n) => calls.cap.push(n), setGoals: (g) => calls.goals.push(g), setPoints: (n) => calls.points.push(n),
-    setObjective() {}, setLesson: (v) => calls.lesson.push(v),
+    setToastHold: (v) => calls.holds.push(v), setObjective() {}, setLesson: (v) => calls.lesson.push(v),
   };
   const bubble = { guide: (v) => calls.guide.push(v), update() {}, clear() {} };
-  const player = { speed: 0 };
+  const player = { speed: 0, setViewYaw: (y) => calls.yaws.push(y) };
   const guideWalk = createGuideWalk({
-    player, progression, settings: { get: () => false }, hud, bubble, touchUI: { restAgain() {} },
+    player, progression, settings: { get: () => false }, hud, bubble, touchUI: { restAgain() { calls.rests += 1; } },
     audio: { trill() {}, unlockFanfare: () => { calls.fanfare += 1; }, chime() {} },
     getIsTouch: () => touch, canFeedStray: () => true, onLessonChange: () => { calls.changed += 1; },
   });
@@ -356,6 +356,58 @@ describe('a guided first walk, played', () => {
     expect(h.calls.blocked).toEqual([]);
     expect(h.calls.guide.every((v) => v === null)).toBe(true);
     expect(CAMP_GIFT).toBe(10);
+  });
+});
+
+describe('the follow step: Bean is easy to find', () => {
+  beforeEach(() => { bus.emit('guide:did', null); });
+  const toFollow = (h) => {
+    const { session } = h; const guide = h.lesson.stray;
+    h.guideWalk.begin(session);
+    bus.emit('guide:did', { what: 'greet', stray: guide });
+    bus.emit('guide:did', { what: 'feed', stray: guide });
+    return guide;
+  };
+
+  it('the view turns once to Bean when she is off the picture, and ends facing her', () => {
+    const h = harness();
+    // a camera looking south (+z) while Bean stands to the north: she is behind the view
+    h.session.camera = { position: new THREE.Vector3(0, 3, 50), getWorldDirection: (v) => v.set(0, 0, 1) };
+    const guide = toFollow(h);
+    expect(h.lesson.tutorial.step).toBe(STEP.follow);
+    expect(h.calls.yaws).toHaveLength(1);
+    const cat = h.session.cat.position;
+    expect(h.calls.yaws[0]).toBeCloseTo(Math.atan2(cat.x - guide.group.position.x, cat.z - guide.group.position.z), 5);
+    h.tick(8);
+    expect(h.calls.yaws).toHaveLength(1); // once only
+  });
+
+  it('no turn when Bean is already in the picture', () => {
+    const h = harness();
+    h.session.camera = { position: new THREE.Vector3(0, 3, 50), getWorldDirection: (v) => v.set(0, 0, -1) };
+    toFollow(h);
+    expect(h.calls.yaws).toHaveLength(0);
+  });
+
+  it('the stick hint is shown again while she stands still in the follow step, and toasts wait, then come back', () => {
+    const h = harness();
+    toFollow(h);
+    const rests = h.calls.rests;
+    h.tick(6);
+    expect(h.calls.rests).toBeGreaterThan(rests);
+    expect(h.calls.holds.at(-1)).toBe(true);
+    h.session.collectibleMeshes.delete('yarn-1');
+    bus.emit('guide:did', { what: 'collect' });
+    h.tick(1);
+    expect(h.calls.holds.at(-1)).toBe(false);
+  });
+
+  it('skipping the lesson in the follow step lets the toasts go', () => {
+    const h = harness();
+    toFollow(h);
+    h.tick(1);
+    h.guideWalk.skip(h.session);
+    expect(h.calls.holds.at(-1)).toBe(false);
   });
 });
 
