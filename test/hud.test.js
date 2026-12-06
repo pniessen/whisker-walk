@@ -967,3 +967,34 @@ describe('messages at once, by layout profile', () => {
   it('laptop: the line stays whole', async () => { await on(false, 1440, 900); createHud().toast('You spotted a daisy'); expect(byId.get('hud-toasts').children[0].textContent).toBe('You spotted a daisy'); });
   it('the table says the same', async () => { const { VALUES } = await import('../src/profilevalues.js'); expect([VALUES.phone.toasts, VALUES.tablet.toasts, VALUES.laptop.toasts]).toEqual([1, 2, 2]); });
 });
+
+// The Long Dry, round 5: while a story part is played the walk's toasts (a view, a find, a goal) wait, and show after it. The story's own
+// lines (opts.story) are not held, and every point is still counted (the points are the log's; a toast is only the telling).
+describe('toasts held while a story part is played', () => {
+  const box = () => byId.get('hud-toasts');
+  const texts = () => box().children.map((c) => c.textContent);
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.runAllTimers(); vi.useRealTimers(); });
+
+  it('queues the walk’s toasts and lets the story’s own lines through; the held ones show, in order, once it is let go', () => {
+    const hud = createHud();
+    hud.setToastHold(true);
+    hud.toast('Nice view', 8);
+    hud.toast('Goal complete: Find the river', 15);
+    expect(texts()).toEqual([]);
+    hud.toast('The dam is giving way!', 0, { story: true });
+    expect(texts()).toEqual(['The dam is giving way!']);
+    hud.setToastHold(false);
+    expect(texts()).toEqual(['The dam is giving way!', 'Nice view  +8 🐾']);
+    vi.advanceTimersByTime(2500);
+    expect(texts().join('|')).toContain('Goal complete: Find the river  +15 🐾');
+  });
+
+  it('keeps the held ones through a long part, up to the queue’s own limit', () => {
+    const hud = createHud();
+    hud.setToastHold(true);
+    for (let i = 0; i < MAX_QUEUED_TOASTS + 3; i++) hud.toast(`t${i}`, 1);
+    hud.setToastHold(false);
+    expect(texts()).toHaveLength(MAX_TOASTS);
+  });
+});
