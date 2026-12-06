@@ -14,6 +14,7 @@ import { LODGE } from '../src/placestory/longdry/pines.js';
 import { isWalkableAt, isWadeableAt } from '../src/player.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
+import * as THREE from 'three';
 
 afterEach(() => { setLongDryForced(null); setGrow(null); });
 
@@ -156,10 +157,68 @@ describe('the dam on real walks', () => {
     w.h.camera.lookAt(-24, 0, -30);
     w.go(-30, -12); w.go(-24, -6.5);
     w.wait(8);
-    expect(yaws).toHaveLength(1);
-    expect(asked).toEqual([true]); // (asked first)
+    expect(yaws.length).toBeGreaterThan(0);
+    expect(asked[0]).toBe(true); // (asked first)
     // the camera behind her on that heading looks at the dam (south of her)
     expect(Math.cos(yaws[0])).toBeLessThan(-0.9);
+    w.h.w.endWalk();
+  }, 120_000);
+
+  // round 5: the big moment is seen. The camera is a real one, set by the heading as the walk's is (behind her on it, looking at her)
+  const realCamera = (w, yaw, drag = true) => {
+    const { walk: game } = w.session.story.host;
+    const camera = new THREE.PerspectiveCamera(70, 390 / 844, 0.1, 300);
+    const place = (v) => { camera.position.set(w.cat.x + Math.sin(v) * 5, 3, w.cat.z + Math.cos(v) * 5); camera.lookAt(w.cat.x, 1, w.cat.z); camera.updateMatrixWorld(true); };
+    const turns = [];
+    game.camera = camera;
+    game.player = { ...game.player, setViewYaw: (v) => { turns.push(v); if (drag) place(v); } };
+    place(yaw);
+    return { camera, turns, place };
+  };
+
+  it('never gives way while the dam is out of view: the view turns to it each time she looks away, and it goes only once seen', async () => {
+    const w = await walk();
+    w.find(); w.talk(); w.lead();
+    const cam = realCamera(w, 0, false); // (facing north, the dam is south of her; the first turns are lost, as a dragging hand might)
+    w.go(-30, -12); w.go(-24, -6.5);
+    cam.place(0);
+    w.wait(45); // (it used to give way after 25 s anyway)
+    expect(w.get('longdry:dam').visible).toBe(true);
+    expect(cam.turns.length).toBeGreaterThan(2); // (once was not enough)
+    const lost = cam.turns.length;
+    cam.place(cam.turns.at(-1)); // the view comes round
+    w.wait(10); // (1.5 s in the picture, then it goes: the sticks float off over seven)
+    expect(w.get('longdry:dam').visible).toBe(false);
+    expect(cam.turns.length).toBe(lost);
+    w.h.w.endWalk();
+  }, 120_000);
+
+  it('does not give way while she is far from it, either, and does not hold the walk’s toasts then', async () => {
+    const w = await walk();
+    w.find(); w.talk(); w.lead();
+    realCamera(w, 0);
+    w.go(-34, -12); // (the way home, still far)
+    w.wait(120);
+    expect(w.get('longdry:dam').visible).toBe(true);
+    expect(w.session.story.busy()).toBe(false);
+    w.h.w.endWalk();
+  }, 120_000);
+
+  it('its arrow is big enough to see from where she stands, and over the sticks', async () => {
+    const w = await walk();
+    w.find(); w.talk(); w.lead();
+    const cam = realCamera(w, Math.PI);
+    w.go(-30, -12); w.go(-24, -6.5);
+    cam.place(Math.PI);
+    w.wait(0.5);
+    const arrow = w.get('longdry:mark-dam');
+    expect(arrow.visible).toBe(true);
+    const box = new THREE.Box3().setFromObject(arrow);
+    expect(box.max.y - box.min.y).toBeGreaterThan(0.9);
+    expect(box.min.y).toBeGreaterThan(w.get('longdry:dam').position.y + 1.5);
+    const p = box.getCenter(new THREE.Vector3()).project(cam.camera);
+    expect(Math.abs(p.x)).toBeLessThan(0.8);
+    expect(Math.abs(p.y)).toBeLessThan(0.8);
     w.h.w.endWalk();
   }, 120_000);
 
@@ -169,7 +228,7 @@ describe('the dam on real walks', () => {
     w.h.camera.position.set(-24, 3, -9);
     w.h.camera.lookAt(-24, 0, -30);
     w.go(-30, -12); w.go(-24, -6.5);
-    w.wait(40);
+    w.wait(90); // (a view that will not turn: after a dozen tries it goes all the same)
     expect(w.get('longdry:dam').visible).toBe(false);
     w.h.w.endWalk();
   }, 120_000);

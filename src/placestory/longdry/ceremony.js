@@ -79,8 +79,9 @@ export function buildCeremony(host) {
   const area = /** @type {keyof typeof STAND} */ (host.place);
   const L = campLayout(area);
   if (!L) return null;
+  const rock = L.rock;
   const words = ceremonyWords();
-  const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void } }} */ (/** @type {unknown} */ (host.walk));
+  const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void }, camera?: THREE.Camera, player?: { setViewYaw?: (yaw: number) => void } }} */ (/** @type {unknown} */ (host.walk));
   const stars = /** @type {{ senses?: number }} */ (host.cat?.userData?.stars ?? {});
   const stand = STAND[area];
   const state = host.progression.state;
@@ -158,8 +159,21 @@ export function buildCeremony(host) {
     return true;
   }
 
+  // The camera never turns by itself, and she may have come up facing anywhere (a hedge): when the lines begin the view is turned, once,
+  // to the leader on the rock, unless the leader is in the picture already.
+  const ahead = new THREE.Vector3(), toRock = new THREE.Vector3();
+  function showLeader(/** @type {Point} */ cat) {
+    const camera = walk.camera;
+    if (camera?.getWorldDirection) {
+      camera.getWorldDirection(ahead).setY(0).normalize();
+      toRock.set(rock.x - camera.position.x, 0, rock.z - camera.position.z).normalize();
+      if (ahead.dot(toRock) > 0.9) return; // (a phone held upright sees little to the sides)
+    }
+    walk.player?.setViewYaw?.(Math.atan2(cat.x - rock.x, cat.z - rock.z)); // (the camera behind her, the rock beyond her)
+  }
+
   function coming(/** @type {number} */ dt, /** @type {Point} */ cat) {
-    if (near(cat)) { said = 1; since = 0; call(0.8); host.say(words.gather(area)); return; }
+    if (near(cat)) { said = 1; since = 0; call(0.8); showLeader(cat); host.say(words.gather(area)); return; }
     const at = way.along(cat);
     if (at > best + 3) { best = at; ladder.progress(); }
     if (ladder.update(dt) >= 3) scent(cat);

@@ -15,7 +15,7 @@ import { mulberry32 } from '../rng.js';
 /**
  * @typedef {{ scene: import('three').Scene, areaData: import('../types/placestory.js').StoryAreaData, ground: { y(x: number, z: number): number },
  *   progression: { state: import('../types/save.js').State, savePlaceStory(apply: (state: import('../types/save.js').State) => boolean): boolean },
- *   hud: { toast(text: string): void }, log: { awardOnce(type: string, key: string, label: string): number }, reducedMotion: boolean, seed?: number }} Walk
+ *   hud: { toast(text: string, points?: number, opts?: { story?: boolean }): void, setToastHold?(on: boolean): void }, log: { awardOnce(type: string, key: string, label: string): number }, reducedMotion: boolean, seed?: number }} Walk
  */
 
 const PICK_UPS = new Set(['carry', 'collect', 'yarn-pick']);
@@ -83,7 +83,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     time: (i, ms) => write({ time: [i, Math.round(ms)] }),
     slot: (i) => rec().slot[i] ?? 0,
     setSlot: (i, value) => write({ slot: [i, value] }),
-    say: (text) => w.hud.toast(text),
+    say: (text) => w.hud.toast(text, 0, { story: true }),
     jobBusy: () => !!session.job?.active,
     add(object) { w.scene.add(object); added.push(object); return object; },
     addPerch: (perch) => push((w.areaData.perches ??= []), perch),
@@ -129,6 +129,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     if (gone) return;
     gone = true;
     goalsChip(false);
+    w.hud.setToastHold?.(false);
     try { live?.dispose?.(); } catch (err) { note('area', err); }
     for (const id of items) drop(String(id));
     for (const [from, thing] of pushed) { const i = from.indexOf(thing); if (i >= 0) from.splice(i, 1); }
@@ -150,7 +151,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     host,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('three').Vector3} */ catPos) {
       safe(() => (on() ? live?.update?.(dt, t, catPos) : live?.paused?.()), undefined);
-      if (key === 'longdry') goalsChip(api.busy());
+      if (key === 'longdry') { const busy = api.busy(); goalsChip(busy); w.hud.setToastHold?.(busy); }
     },
     // The interact line, offered over whatever else was chosen (game/interactions.js): a story speaks only by its own things.
     offer(/** @type {{ cat: { position: import('three').Vector3 }, prompt: unknown }} */ s, /** @type {(text: string) => void} */ setPrompt) {
