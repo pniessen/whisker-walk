@@ -12,6 +12,7 @@ import { TERRITORIES, trustBit, clueBit } from './rules.js';
 import { gorgeWords } from './gorgewords.js';
 import { buildCeremony } from './ceremony.js';
 import { createClimbView } from './climbview.js';
+import { turnToward } from './viewturn.js';
 import { ROUND, WAIT, FOOT, NEAR_WAIT, besideLip, belowClimb } from './gorgeway.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -151,7 +152,7 @@ function build(host, due) {
   let stage = /** @type {'meet' | 'climb' | 'view' | 'done'} */ ('meet');
   let said = 0, leg = 0, clock = 0, sinceScent = 99, sinceCall = 6, sinceTurn = 9, shown = true;
   let ladder = createLadder({ ears: 3, steps: 6, scent: 8 });
-  let turned = false;
+  let turned = false, turnedUp = false;
 
   const call = (volume = 0.6) => walk.audio?.meow?.(volume, 0.85);
   const scent = (/** @type {Point} */ from, /** @type {Point} */ to, every = 3) => {
@@ -194,6 +195,8 @@ function build(host, due) {
       if (guide.walkTo(dist(cat, WAIT) < NEAR_WAIT || cat.z > 34.6 ? FOOT : WAIT, pace, dt)) guide.face(cat); // (waits at the south end; leads on to the foot once she is round it)
       scent(cat, ahead(cat), 1.6);
       if (besideLip(cat) && !turned && dist(cat, ROUND) > 7) { turned = true; walk.player?.setViewYaw?.(Math.atan2(cat.x - WAIT.x, cat.z - WAIT.z)); } // (once: the view turns to the waiting guide)
+      // (round the south end and at the foot, the way on is NORTH up the climb: the view, still towards the guide, turns once so that stick up goes up it)
+      if (!turnedUp && dist(cat, FOOT) < 2.5) turnedUp = turnToward(/** @type {never} */ (walk), cat, UP[0]);
       return;
     }
     // up ahead of her, waiting when it has drawn too far in front (north is up the climb)
