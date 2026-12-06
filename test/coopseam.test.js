@@ -9,6 +9,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 
 const doc = stubCanvasDocument({ pointerLock: true });
 const { coop, coopWanted } = await import('../src/coopseam.js');
+const { splitMode } = await import('../src/splitflag.js');
 const { createPlayer } = await import('../src/player.js');
 const { buildCat } = await import('../src/cat/model.js');
 const { bus } = await import('../src/events.js');
@@ -19,6 +20,18 @@ const { CATALOG } = await import('../src/progression.js');
 const { AREA_LOADERS } = await import('../src/world/areas.js');
 
 afterEach(() => { coop.poll = null; vi.restoreAllMocks(); });
+
+describe('split screen comes with couch play', () => {
+  it('on with couch play or ?split=1, off with ?split=0 whatever else is set', () => {
+    expect(splitMode('', false)).toBe(false);
+    expect(splitMode('', true)).toBe(true);
+    expect(splitMode('?split=1', false)).toBe(true);
+    expect(splitMode('?split=0', true)).toBe(false);
+    expect(splitMode('?coop=1&split=0', true)).toBe(false);
+    expect(splitMode('?split=10', false)).toBe(false);
+    expect(splitMode('?split=01', true)).toBe(true);
+  });
+});
 
 describe('the seam is identity when couch play is off', () => {
   it('starts with nobody listening, and only ?coop=1 asks for it', () => {

@@ -1290,3 +1290,19 @@ describe('a dash runner leaving mid-frame', () => {
     expect(c.list).toEqual([]);
   });
 });
+
+// A critter that leaves mid-walk (caught, or a moment that has dashed past) is
+// out of the scene before the walk's sweep, so remove() has to free it itself.
+describe('a critter that leaves mid-walk', () => {
+  it('is freed: geometry and material of every mesh', () => {
+    const c = createCritters(scene, [], { spawnFireflies: true, rng: mulberry32(7) });
+    const fly = c.list.find((x) => x.type === 'firefly');
+    const held = [];
+    fly.group.traverse((o) => { if (o.isMesh) held.push(o.geometry, o.material); });
+    expect(held.length).toBeGreaterThan(0);
+    const freed = new Set();
+    for (const r of held) r.addEventListener('dispose', () => freed.add(r));
+    expect(c.catchAt(fly.group.position.clone())).toBeTruthy();
+    expect(freed.size).toBe(new Set(held).size);
+  });
+});

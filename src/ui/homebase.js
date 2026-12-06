@@ -709,7 +709,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
             <span class="settings-label">Two-player couch mode</span>
             <select id="set-couch"><option>Off</option><option${s.couchMode ? ' selected' : ''}>On</option></select>
           </label>
-          ${settingsSwitchHtml('set-hide-chat', !!s.hideChat, 'Hide chat bubbles')}
+          ${settingsSwitchHtml('set-split', s.splitScreen !== false, 'Split screen when the cats wander apart')}${settingsSwitchHtml('set-hide-chat', !!s.hideChat, 'Hide chat bubbles')}
           ${settingsSwitchHtml('set-tv-mode', !!(tvState.on || tvState.pending), tutorialLine('pad.settings.tv'))}
           <p class="settings-note" id="set-tv-note">${escapeHtml(tutorialLine('pad.settings.tv-note', { touch: !!getIsTouch() }))}</p>
           ${settingsSwitchHtml('set-crash-upload', s.crashUpload === true, tutorialLine('settings.crash-upload'))}
@@ -2643,10 +2643,10 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       render();
       return;
     }
+    if (e.target.id === 'set-split') { settings.set('splitScreen', e.target.checked); onSettingsChange?.(); return; } // two-player split screen: takes effect from the next walk
     if (e.target.id === 'set-hide-chat') {
       settings.set('hideChat', e.target.checked);
-      onSettingsChange?.();
-      render();
+      onSettingsChange?.(); render();
       return;
     }
     // TV mode: the chunk loads (or leaves) live, no reload. A failed load puts

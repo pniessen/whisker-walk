@@ -158,6 +158,41 @@ export function kitShape(/** @type {THREE.Object3D} */ cat, /** @type {string} *
   return group;
 }
 
+// The pale spots over the swamp: the walk's own scent prints lie under the flood and vanish on the dark water, so these are the
+// story's own, bigger, ringed in black and drawn over the water. They lead from her paws toward `to`.
+export const SPOT_Y = 0.09;
+export function brightSpots(n = 7) {
+  const group = new THREE.Group();
+  group.name = 'longdry:spots';
+  const pale = new THREE.MeshBasicMaterial({ color: 0xeafff4 });
+  const dark = new THREE.MeshBasicMaterial({ color: 0x10201a });
+  const disc = new THREE.CircleGeometry(0.2, 14).rotateX(-Math.PI / 2).translate(0, 0.006, 0); // (over its black ring)
+  const rim = new THREE.CircleGeometry(0.27, 14).rotateX(-Math.PI / 2);
+  const spots = Array.from({ length: n }, () => {
+    const spot = new THREE.Group();
+    const top = new THREE.Mesh(disc, pale);
+    spot.add(new THREE.Mesh(rim, dark), top);
+    spot.traverse((o) => { o.userData.noCast = true; });
+    spot.visible = false;
+    group.add(spot);
+    return spot;
+  });
+  return {
+    group,
+    /** @param {Point} from @param {Point} to @param {(x: number, z: number) => number} ground @param {number} t */
+    aim(from, to, ground, t) {
+      const d = Math.hypot(to.x - from.x, to.z - from.z) || 1;
+      spots.forEach((spot, i) => {
+        const along = 0.8 + i * 0.9;
+        spot.visible = along < d;
+        const x = from.x + ((to.x - from.x) / d) * along, z = from.z + ((to.z - from.z) / d) * along;
+        spot.position.set(x, ground(x, z) + SPOT_Y, z);
+        spot.scale.setScalar(1 + 0.22 * Math.max(0, Math.sin(t * 5 - i * 0.9))); // (a pulse running the way to go)
+      });
+    },
+  };
+}
+
 // Bubbles where the water pours in: the mark she walks to.
 export function splash() {
   const group = new THREE.Group();

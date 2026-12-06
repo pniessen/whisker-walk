@@ -12,7 +12,8 @@
 //     the step floor(eveningAt(t) * EVENING_STEPS) changes: once at the start
 //     and six times on the way. The old texture is disposed each time (sky.js
 //     memoises them, and a disposed texture is uploaded again if it is used
-//     again).
+//     again). The last one is let go by dispose(): the walk's teardown does not
+//     reach scene.background, and three keeps a cube map of it until then.
 //   * The fog colour (the sky's horizon, which fog must agree with) and the
 //     sun's and the fill's intensities follow every frame, set on the objects
 //     the walk already has: nothing is allocated between steps.
@@ -203,13 +204,14 @@ export function createRoofsLife(area) {
     // The night sky's own dressing (world/roofssky.js): the sky canvas, the
     // stars, the moon and the clouds' light. Headless it does nothing.
     const dress = createRoofsSkyDress({ reducedMotion: reducedMotion ?? false });
+    /** @type {import('three').Texture | import('three').Color | null} */ let mine = null; // the sky last put up here
 
     function sky(k) {
       const old = scene.background;
       const e = k / EVENING_STEPS;
       const top = mixHex(from.top, to.top, e);
       const horizon = mixHex(from.horizon, to.horizon, e);
-      scene.background = dress.skyTexture(top, horizon, e) ?? skyBackground(top, horizon);
+      scene.background = mine = dress.skyTexture(top, horizon, e) ?? skyBackground(top, horizon);
       if (old && old !== scene.background && old.isTexture) old.dispose();
     }
 
@@ -351,6 +353,8 @@ export function createRoofsLife(area) {
       },
       jobQuiet(/** @type {boolean} */ on) { jobFlags.guideAway = on; },
       dispose() {
+        // mine, and what the scene holds now (rain gives an earlier sky back before this)
+        for (const s of new Set([mine, scene.background])) if (s && 'isTexture' in s) s.dispose();
         dress.dispose();
         sound?.dispose();
         moments?.dispose();
