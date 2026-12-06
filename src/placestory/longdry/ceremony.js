@@ -4,35 +4,24 @@
 // story title and the beaver stick, and the story is over (step 4, done). The cat she walks is made a warrior (a cat who was
 // one already is told so); nothing else but the story's own record is saved. A walk left half way saves nothing.
 import * as THREE from 'three';
-import { buildCat } from '../../cat/model.js';
 import { animateCat } from '../../cat/animator.js';
-import { castFor, RANK_SCALE } from '../../clancast.js';
 import { campLayout } from '../../world/camplayout.js';
 import { litMaterial } from '../../render/materials.js';
-import { isWalkableAt } from '../../player.js';
 import { activeCat, ownRecord, ownRole } from '../../customcats.js';
 import { storedRank } from '../../catranks.js';
 import { walkedCatId } from '../../walkedcat.js';
 import { validPetName } from '../../net.js';
-import { RANK_KEYS } from '../../wordset.js';
 import { createLadder, createWay } from './core.js';
 import { createCampHide } from './actors.js';
+import { seatClan, STAND } from './campring.js';
+export { STAND };
 import { STEP } from './rules.js';
 import { ceremonyWords } from './ceremonywords.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Point */
-/** @typedef {{ id: string, breed: string, rank: string, style: object }} Member */
 
 const points = (/** @type {number[][]} */ list) => Object.freeze(list.map(([x, z]) => Object.freeze({ x, z })));
-// where she stands, south of each camp's rock
-export const STAND = Object.freeze({
-  woods: Object.freeze({ x: 2.5, z: -43.1 }),
-  river: Object.freeze({ x: 6.2, z: 2.4 }),
-  moor: Object.freeze({ x: -2.7, z: -42.2 }),
-  pines: Object.freeze({ x: -39.6, z: 41.5 }),
-  gorge: Object.freeze({ x: 8.5, z: 43.4 }),
-});
 // the dry way there from where each walk starts
 export const CAMP_WAYS = Object.freeze({
   woods: points([[35, -12], [34, -13], [26, -28], [24.5, -29], [16, -29], [14, -32], [3.5, -42]]),
@@ -41,9 +30,6 @@ export const CAMP_WAYS = Object.freeze({
   pines: points([[-26, 36], [-34, 34.5], [-37.9, 35], [-37.6, 36.7], [-38.2, 40.4]]),
   gorge: points([[-11, -11], [-6, -11], [-3, 10], [-1, 30], [2, 34.5], [2.5, 34], [5, -2], [5.5, -2.5], [6, -2], [6, 34.5], [7, 38.5], [7, 42.5]]),
 });
-// seats round her, as offsets from where she stands: more than are needed, the first clear ones taken
-const SEATS = Object.freeze([[-1.5, -0.8], [1.5, -0.8], [-1.2, -1.8], [1.2, -1.8], [-1.9, 0.1], [1.9, 0.1], [-1.9, -1.7], [1.9, -1.7], [-0.8, -2.8], [0.8, -2.8], [-2.6, -0.8], [2.6, -0.8], [-1.8, -2.7], [1.8, -2.7]]);
-const SAT = 8;
 const NEAR = 3.5; // of where she stands, or of the rock's foot: the leader begins, and she may "come close" as far as she likes
 const PAUSE = 2.5; // seconds between two lines
 const READ = 8; // seconds after the title before anything else may speak
@@ -87,28 +73,9 @@ export function buildCeremony(host) {
   const state = host.progression.state;
   const seasoned = (ownRecord(state)?.step ?? storedRank(state, walkedCatId(state))) === 2;
 
-  const ring = new THREE.Group();
-  ring.name = 'longdry:ceremony';
-  host.add(ring);
-  const cats = /** @type {{ group: THREE.Group, phase: number }[]} */ ([]);
-  const sit = (/** @type {Member} */ member, /** @type {string} */ name, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
-    const group = buildCat(member.breed, undefined, { simple: true, style: member.style, scars: [] });
-    group.name = name;
-    group.scale.multiplyScalar(/** @type {Record<string, number>} */ (RANK_SCALE)[member.rank] ?? 1);
-    group.position.set(x, y, z);
-    group.rotation.y = Math.atan2(stand.x - x, stand.z - z) + Math.PI; // (the nose is at -z)
-    group.traverse((o) => { o.userData.noCast = true; o.castShadow = false; });
-    ring.add(group);
-    cats.push({ group, phase: cats.length * 0.7 });
-  };
-  const clan = /** @type {Member[]} */ (castFor(area));
-  const leader = clan.find((m) => m.rank === RANK_KEYS.leader) ?? clan[0];
-  sit(leader, 'longdry:onrock', L.rock.x, host.ground.y(L.rock.x, L.rock.z) + L.rock.h, L.rock.z);
-  const level = host.ground.y(stand.x, stand.z);
-  const free = SEATS.map(([dx, dz]) => ({ x: stand.x + dx, z: stand.z + dz }))
-    .filter((p) => isWalkableAt(/** @type {never} */ (host.areaData), p.x, p.z) && Math.abs(host.ground.y(p.x, p.z) - level) < 0.3);
-  clan.filter((m) => m !== leader).slice(0, Math.min(SAT, free.length))
-    .forEach((m, i) => sit(m, `longdry:seat${i + 1}`, free[i].x, host.ground.y(free[i].x, free[i].z), free[i].z));
+  const seated = seatClan(host, area, stand);
+  if (!seated) return null;
+  const { ring, cats } = seated;
   const camp = createCampHide(host.session, () => true); // (the camp's own are all here)
   const gift = host.add(stick());
 

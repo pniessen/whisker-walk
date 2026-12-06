@@ -4,8 +4,10 @@
 // walking name can differ. No English in this file: the view reads every word
 // from padwords.js (ids pad.picker.*).
 
-export const COLS = 9;
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+export const COLS = 20; // half-key columns: a letter spans 2, so the staggered rows overlap the keys above and below
+// QWERTY rows; the hyphen ends the bottom letter row. The home row starts at column 1, the bottom row at column 2 (as on a keyboard).
+/** @type {[string, number][]} */
+const ROWS = [['QWERTYUIOP', 1], ['ASDFGHJKL', 2], ['ZXCVBNM-', 4]];
 const SPLIT = new Set([' ', '-']);
 
 /** { alphabet: a regex character-class body, max, min, initial, valid(text) -> bool }. */
@@ -36,6 +38,10 @@ export function reducePicker(p, action) {
     }
     case 'back': return p.text ? { ...p, text: p.text.slice(0, -1), shift: false, message: null } : p;
     case 'clear': return p.text ? { ...p, text: '', shift: false, message: null } : p;
+    case 'set': { // a suggested name: the whole text at once (letters, spaces and hyphens only)
+      const t = typeof action.text === 'string' ? [...action.text].filter((c) => p.allow.test(c)).join('').slice(0, p.max) : '';
+      return t ? { ...p, text: t, shift: false, message: null } : p;
+    }
     case 'shift': return { ...p, shift: !p.shift };
     case 'ok':
       if (p.ok(p.text)) return { ...p, done: 'ok', message: null };
@@ -45,12 +51,13 @@ export function reducePicker(p, action) {
   }
 }
 
-/** The key grid: 3 rows of 9 (A-Z and the hyphen), then Shift / Space / Back / Cancel / OK. `col` and `span` are grid columns (1-based). */
+/** The key grid: QWERTY rows (and the hyphen), then Shift / Space / Back / Cancel / OK in a 20-half-column row. `col` and `span` are grid columns (1-based). */
 export function pickerKeys() {
   const keys = [];
-  const glyphs = [...LETTERS, '-'];
-  glyphs.forEach((g, i) => keys.push({ id: g === '-' ? 'hyphen' : g, kind: 'letter', ch: g, row: Math.floor(i / COLS), col: (i % COLS) + 1, span: 1 }));
-  const bottom = /** @type {any[][]} */ ([['shift', 2, { type: 'shift' }], ['space', 2, { type: 'add', ch: ' ' }], ['back', 1, { type: 'back' }], ['cancel', 2, { type: 'cancel' }], ['ok', 2, { type: 'ok' }]]);
+  ROWS.forEach(([letters, first], row) => {
+    [...letters].forEach((g, i) => keys.push({ id: g === '-' ? 'hyphen' : g, kind: 'letter', ch: g, row, col: first + i * 2, span: 2 }));
+  });
+  const bottom = /** @type {any[][]} */ ([['shift', 4, { type: 'shift' }], ['space', 6, { type: 'add', ch: ' ' }], ['back', 2, { type: 'back' }], ['cancel', 4, { type: 'cancel' }], ['ok', 4, { type: 'ok' }]]);
   let col = 1;
   for (const [id, span, action] of bottom) {
     keys.push({ id, kind: 'func', action, row: 3, col, span });

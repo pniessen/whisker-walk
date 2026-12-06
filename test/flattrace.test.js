@@ -37,6 +37,10 @@ import {
 // at the villager spots of the Neighborhood, the Park, Seaside and the
 // Docks); the paw prints, the knockables' decals and the other four maps did
 // not change, and the gameplay part did not move.
+// 2026-12-06 (cat look, round 2): the render part re-recorded, checked field
+// by field: only the player cat's contact shadow (instance 0) grew 0.008%
+// (scale 1.68514 -> 1.68528; the cheek fur and tail tufts move its box by a
+// hair) on every map; nothing else in either part moved.
 
 describe('the flat trace', () => {
   let trace;
