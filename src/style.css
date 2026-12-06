@@ -909,7 +909,7 @@ body.touch-mode:not(.left-handed) .hud-top {
 }
 .pause-card { display: grid; place-items: center; align-content: center; gap: 12px;
   height: 100%; background: rgba(20, 26, 38, 0.55); text-align: center; }
-.pause-card h1 { font-size: 2.2rem; }
+/* Touch: the card sits on the bottom edge, so a goals list drawn after it opened grows upward and the buttons stay under the finger. */ body.touch-mode .pause-card { align-content: end; padding-bottom: max(12px, env(safe-area-inset-bottom)); box-sizing: border-box; } .pause-card h1 { font-size: 2.2rem; }
 /* The line on the pause card when a walk-on could not go (walk.js
    pauseCardHtml's note): a toast would sit under the card. */
 .pause-card .pause-note {
