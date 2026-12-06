@@ -414,7 +414,7 @@ describe('wired into the game', () => {
   });
 
   it('nothing about them goes on the wire or into the save', () => {
-    for (const file of ['farmsim.js', 'farmanimals.js', 'farmmodels.js']) {
+    for (const file of ['farmsim.js', 'farmsimcore.js', 'farmcows.js', 'farmgoats.js', 'farmflock.js', 'farmdog.js', 'farmducklings.js', 'farmanimals.js', 'farmmodels.js']) {
       const src = read(file).split('\n').filter((line) => !line.trim().startsWith('//')).map((line) => line.replace(/\/\/.*$/, '')).join('\n');
       expect(src, file).not.toMatch(/sendEvent|net\.|localStorage|progression|cloud/);
       expect(src, file).not.toMatch(/Math\.random/);

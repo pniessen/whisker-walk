@@ -1,5 +1,5 @@
 {
-  "total": 665,
+  "total": 663,
   "perFile": {
     "src/audio.js": 3,
     "src/awayfights.js": 3,
@@ -45,7 +45,6 @@
     "src/farmanimals.js": 1,
     "src/farmmodels.js": 5,
     "src/farmshapes.js": 4,
-    "src/farmsim.js": 2,
     "src/fightcam.js": 1,
     "src/foundwear/holidaywear.js": 2,
     "src/foundwear/index.js": 2,
