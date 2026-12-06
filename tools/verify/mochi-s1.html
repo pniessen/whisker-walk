@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mochi Grows Up, slice 1: following, the Up lesson, the bead</title>
+<style>body{margin:0;background:#7cb860;font:12px Avenir,sans-serif}#hud{position:fixed;bottom:8px;left:8px;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:8px}</style>
+<div id="hud">loading…</div>
+<script type="module">
+// Pictures for the owner (docs/superpowers/specs/2026-12-06-new-arcs-design.md, slice 1): the REAL Neighbourhood, the real kitten
+// (kitten.js proportions), her collar and bead (placestory/mochi/look.js) and her try poses (mochi/pose.js), at the places
+// the arc puts her. Shots: follow, cant, try1, try2, win, bead, beadfar.
+import * as THREE from 'three';
+import { buildEnvMap } from '/src/render/materials.js';
+import { setTextureTier } from '/src/render/textures.js';
+import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+import { createShadowFit } from '/src/render/shadowfit.js';
+import { build } from '/src/world/neighborhood.js';
+import { buildCat } from '/src/cat/model.js';
+import { animateCat } from '/src/cat/animator.js';
+import { kittenProportions } from '/src/kitten.js';
+import { createCollar } from '/src/placestory/mochi/look.js';
+import * as P from '/src/placestory/mochi/pose.js';
+
+const W = 960, H = 540;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+setTextureTier({ name: 'high', envIntensity: 0.45 });
+const scene = new THREE.Scene();
+scene.environment = buildEnvMap(renderer); scene.environmentIntensity = 0.45;
+const sun = createSun(); scene.add(sun);
+const area = build(scene);
+scene.add(createFill(area.groundBounce));
+const camera = new THREE.PerspectiveCamera(60, W / H, 0.05, 300);
+const shadows = createShadowFit(sun, camera, { radius: 20, mapSize: 2048 });
+sun.shadow.bias = SUN_BIAS;
+assignShadowCasters(scene);
+
+const cat = buildCat('tabby'); scene.add(cat);
+const kit = kittenProportions(buildCat('calico', undefined, { kitten: true })); scene.add(kit);
+const base = kit.scale.clone();
+const collar = createCollar(kit);
+const hud = (s) => { document.getElementById('hud').textContent = s; };
+const draw = (label) => { shadows.update(); renderer.render(scene, camera); hud(label); };
+// the walk's own chase camera (catcam.js cameraOffset at zoom step 1: 4.5 m back, 2.2 m up) or a free one
+const chase = (at, yaw) => { camera.position.set(at.x + Math.sin(yaw) * 4.5, 2.2, at.z + Math.cos(yaw) * 4.5); camera.lookAt(at.x, 0.5, at.z); };
+const put = (o, x, y, z, yaw, pitch = 0, roll = 0, squash = 1) => {
+  o.position.set(x, y, z); o.rotation.order = 'YXZ'; o.rotation.set(pitch, yaw, roll);
+  if (o === kit) o.scale.set(base.x, base.y * squash, base.z);
+};
+// facing -z means yaw PI in these models (the cats are turned atan2(dx, dz) + PI)
+const FACE = (dx, dz) => Math.atan2(dx, dz) + Math.PI;
+const BENCH = { x: 28, z: 28, y: 0.58 };
+
+window.__shot = (name) => {
+  collar.set(name === 'follow' ? 0 : 1);
+  cat.visible = true;
+  if (name === 'follow') { // on the street near the gate, she a step and a half behind the cat
+    put(cat, 0, 0, 38, FACE(0, -1)); animateCat(cat, 'follow', 0.3, 1.6, true);
+    put(kit, 0, 0, 39.8, FACE(0, -1));
+    chase({ x: 0, z: 39 }, 0); camera.position.set(1.4, 1.9, 43.5); camera.lookAt(0, 0.4, 38.5);
+  } else if (name === 'cant' || name === 'try1' || name === 'try2' || name === 'win') {
+    // the bench (28, 28) turned a quarter: the cat is up on it, Mochi at its foot, seen from the side
+    const dir = { x: -0.7071, z: 0.7071 }; // from the bench toward where she stands
+    put(cat, BENCH.x, BENCH.y, BENCH.z, FACE(dir.x, dir.z)); animateCat(cat, 'perch', 0.2, 0, true);
+    const foot = { x: BENCH.x + dir.x * 1.1, z: BENCH.z + dir.z * 1.1 };
+    const land = { x: BENCH.x + dir.x * 0.45, z: BENCH.z + dir.z * 0.45 };
+    const face = FACE(-dir.x, -dir.z);
+    let pose = P.cant(0.6); let p = { x: foot.x, y: 0, z: foot.z };
+    const at = (kind, t) => { const q = P.tryPose(kind, t); p = { x: foot.x + (land.x - foot.x) * q.u, y: BENCH.y * q.h + q.y, z: foot.z + (land.z - foot.z) * q.u }; return q; };
+    if (name === 'try1') pose = at('early', 1.15);
+    if (name === 'try2') pose = at('near', 1.75);
+    if (name === 'win') { pose = at('win', 2.6); }
+    put(kit, p.x, p.y, p.z, face, pose.pitch, pose.roll, pose.squash);
+    const side = { x: 0.7071, z: 0.7071 }; // (from her side and a little along the bench, so she is between the camera and the cat)
+    camera.position.set(BENCH.x + dir.x * 2.6 + side.x * 1.7, 0.85, BENCH.z + dir.z * 2.6 + side.z * 1.7); camera.lookAt(BENCH.x + dir.x * 0.6, 0.4, BENCH.z + dir.z * 0.6);
+  } else if (name === 'bead' || name === 'beadfar') { // the collar and its one bead, close and from a walking distance
+    cat.visible = false;
+    put(kit, 14, 0, 40, FACE(0, 1) + 0.0, -0.1);
+    if (name === 'bead') { camera.position.set(14.1, 0.5, 40.9); camera.lookAt(14, 0.27, 40.0); } else { chase({ x: 14, z: 40 }, 0.35); camera.position.set(15.6, 1.2, 43.4); camera.lookAt(14, 0.3, 40); }
+  }
+  draw(name);
+  return name;
+};
+window.__ready = true;
+</script>
