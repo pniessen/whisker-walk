@@ -1,6 +1,6 @@
 // The guided first walk's script (src/tutorial.js; design section 3).
 import { describe, it, expect } from 'vitest';
-import { createTutorial, guidedStart, STEP, WALK_M, NUDGE_S, CHIP_AFTER_S, DONE_LINE_S, HOME_RING_S } from '../src/tutorial.js';
+import { createTutorial, guidedStart, STEP, WALK_M, NUDGE_S, FOLLOW_NUDGE_S, FOLLOW_RING_S, CHIP_AFTER_S, DONE_LINE_S, HOME_RING_S } from '../src/tutorial.js';
 
 const kinds = (fx) => fx.map((e) => e.t);
 // Runs `secs` seconds in quarter-second ticks and gathers the effects.
@@ -46,6 +46,9 @@ describe('each step ends on its own event and on nothing else', () => {
     expect(kinds(t.note('feed', { guide: true }))).toEqual(['step', 'lead']);
     expect(t.step).toBe(STEP.follow);
     expect(t.view().id).toBe('guide.follow');
+    expect(t.view().ring).toBe('move'); // the bright ring round the stick, the first seconds of the step
+    run(t, FOLLOW_RING_S + 0.5);
+    expect(t.view().ring).toBe(null);
     expect(t.view({ prompt: 'pickup' })).toMatchObject({ id: 'guide.pick-up', ring: 'prompt' });
     expect(kinds(t.note('collect'))).toEqual(['step', 'demo']);
     expect(t.step).toBe(STEP.pounce);
@@ -135,8 +138,9 @@ describe('the nudges after 10, 20 and 30 seconds of nothing', () => {
     expect(fish.view().grow).toBe(true);
 
     const follow = begun({ step: STEP.follow, did: { hello: true, fish: true } });
-    expect(kinds(run(follow, NUDGE_S + 0.5))).toEqual(['halfback', 'meow']);
-    expect(kinds(run(follow, NUDGE_S))).toEqual(['back']);
+    expect(kinds(run(follow, FOLLOW_NUDGE_S - 0.5))).toEqual([]);
+    expect(kinds(run(follow, 1))).toEqual(['halfback', 'meow']); // she walks back into sight sooner than the other steps' nudges
+    expect(kinds(run(follow, FOLLOW_NUDGE_S))).toEqual(['back']);
 
     const pounce = begun({ step: STEP.pounce, did: { hello: true, fish: true, treasure: true } });
     expect(kinds(run(pounce, NUDGE_S + 0.5))).toEqual(['demo']);

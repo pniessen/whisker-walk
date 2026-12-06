@@ -271,3 +271,11 @@ describe('mapMarkers ladder', () => {
     expect(mapMarkers(base).some((m) => m.kind === 'ladder')).toBe(false);
   });
 });
+
+describe('mapMarkers guide', () => {
+  it('the follow step: the guide is one marker on top and the race pad is left off for it', () => {
+    const base = { race: { state: 'idle', pad: { x: 1, z: 2 } }, quest: null, scenics: [], visitedScenics: new Set(), remotes: [] };
+    expect(mapMarkers({ ...base, guide: { x: 5, z: 6 } })).toEqual([{ kind: 'guide', x: 5, z: 6 }]);
+    expect(mapMarkers({ ...base, guide: null }).map((m) => m.kind)).toEqual(['pad']);
+  });
+});
