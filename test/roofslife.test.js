@@ -86,6 +86,29 @@ describe('the Rooftops’ evening', () => {
     expect(skyBackground).toHaveBeenCalledTimes(1 + EVENING_STEPS);
   });
 
+  // A sky is painted anew for every walk (world/roofssky.js) and the walk's
+  // teardown does not reach scene.background: three keeps a cube map of it on
+  // the GPU until the texture is disposed, one more for every walk.
+  it('the walk’s last sky is let go when the walk ends', () => {
+    const w = walk();
+    run(w, EVENING_RAMP + 0.01);
+    const last = made.at(-1);
+    expect(last.dispose).not.toHaveBeenCalled();
+    w.life.dispose();
+    expect(last.dispose).toHaveBeenCalled();
+  });
+
+  it('and when something else is on the scene at the end (rain gives an earlier sky back first)', () => {
+    const w = walk();
+    run(w, EVENING_RAMP + 0.01);
+    const last = made.at(-1);
+    const earlier = { isTexture: true, dispose: vi.fn() };
+    w.scene.background = earlier;
+    w.life.dispose();
+    expect(last.dispose).toHaveBeenCalled();
+    expect(earlier.dispose).toHaveBeenCalled();
+  });
+
   it('the bus runs the same at the same time', () => {
     expect(BUS).toMatchObject({ x0: -60, x1: 60, run: 14, every: 45 });
     const at = (t) => busAt(t, {});
