@@ -1,5 +1,5 @@
 {
-  "total": 662,
+  "total": 661,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -140,7 +140,6 @@
     "src/tutorialwords.js": 1,
     "src/tv/letterpicker.js": 2,
     "src/tv/padwords.js": 1,
-    "src/types/guidewalk.d.ts": 1,
     "src/types/net.d.ts": 33,
     "src/types/save.d.ts": 2,
     "src/ui/backstack.js": 2,

@@ -23,8 +23,6 @@
 import { createTutorial, guidedStart, STEP } from '../tutorial.js';
 import { yawToward } from '../leadwait.js';
 import { pointAlong } from '../pathfind.js';
-import { line } from '../tutorialwords.js';
-import { tvState } from '../tvseam.js';
 import { bus } from '../events.js';
 import { isWalkableAt } from '../player.js';
 import { GUIDE_AHEAD_M, CAMP_AHEAD_M } from './guidewalkkit.js';
@@ -33,17 +31,6 @@ import { createCampWalk } from './guidewalkcamp.js';
 
 export { GUIDE_AHEAD_M, CAMP_AHEAD_M, CAMP_GIFT, CAMP_CHIP_AFTER_S } from './guidewalkkit.js';
 
-
-// The small picture beside each line (touch), and the key shapes (keyboard).
-const PICS = Object.freeze({
-  'guide.walk': '🐾', 'guide.go': '🐾', 'guide.hello': '😺', 'guide.hello-other': '😺', 'guide.fish': '🐟',
-  'guide.follow': '🐾', 'guide.pick-up': '🧶', 'guide.pounce': '🐾', 'guide.done': '⭐', 'guide.home': '🏠',
-  'camp.follow': '🏡', 'camp.trail': '🏡', 'camp.here': '🏡',
-});
-const KEYS = Object.freeze({
-  'guide.walk': ['←', '↑', '↓', '→'], 'guide.hello': ['E'], 'guide.fish': ['E'], 'guide.pick-up': ['E'],
-  'guide.pounce': ['Space'], 'guide.home': ['Esc'],
-});
 
 // Is a lesson's "switched off" table in force on this walk right now? (The
 // guided first walk's steps 1 to 5.) Read by walk.js and interactions.js.
@@ -140,12 +127,6 @@ export function createGuideWalk({
 } = /** @type {any} */ ({})) {
 
   const reduced = (s) => !!s?.reducedMotion || settings?.get?.('reducedMotion') === true;
-  // The live lesson's running state, shared with the first-walk and camp-walk modules.
-  const ctx = /** @type {import('../types/guidewalk.js').GuideCtx} */ (/** @type {unknown} */ ({
-    rt: /** @type {import('../types/guidewalk.js').GuideRt} */ (/** @type {unknown} */ (null)),
-    player, progression, hud, audio, bubble, touchUI, canFeedStray, onLessonChange, reduced,
-  }));
-
   // ---- the things switched off, and back on ---------------------------------
   function switchOff(session) {
     session.strayCats?.setCalm?.(true);
@@ -167,46 +148,19 @@ export function createGuideWalk({
     hud.setGoals(session.goals.goals);
   }
 
-  function paint() {
-    if (!ctx.rt) return;
-    const touch = !!getIsTouch();
-    if (ctx.rt.kind === 'first') {
-      const v = ctx.rt.tut.view({ prompt: first.promptOf(ctx.rt.session) });
-      bubble.guide(v ? {
-        text: line(v.id, { touch, name: ctx.rt.name, glyph: true }),
-        more: v.more ? line(v.more, { touch }) : null,
-        pic: PICS[v.id] ?? '🐾',
-        keys: touch || tvState.input === 'pad' ? null : KEYS[v.id] ?? null,
-        chip: v.chip, ring: v.ring, grow: v.grow, thumb: v.thumb,
-      } : null);
-    } else {
-      const id = ctx.rt.arrived ? 'camp.here' : ctx.rt.name ? 'camp.follow' : 'camp.trail';
-      bubble.guide(ctx.rt.done ? null : {
-        text: line(id, { touch, name: ctx.rt.name ?? '', glyph: true }), pic: PICS[id], more: null, keys: null,
-        chip: ctx.rt.chip && !ctx.rt.arrived ? 'paw' : null, ring: null, grow: false, thumb: null,
-      });
-    }
-  }
-
-  ctx.paint = paint;
-  ctx.switchOff = switchOff;
-  ctx.switchOn = switchOn;
-  ctx.showGoals = showGoals;
-  const first = createFirstWalk(ctx);
-  const camp = createCampWalk(ctx);
+  const first = createFirstWalk(player, progression, hud, audio, bubble, touchUI, getIsTouch, canFeedStray, onLessonChange, reduced, switchOff, switchOn, showGoals);
+  const camp = createCampWalk(progression, hud, audio, bubble, getIsTouch, onLessonChange, reduced, showGoals);
 
   // What the child just did, from interactions.js.
   bus.on('guide:did', (ev) => {
-    if (!ctx.rt || ctx.rt.kind !== 'first' || !ev || typeof ev.what !== 'string') return;
-    const guide = !!ev.stray && ev.stray === ctx.rt.L.stray;
-    first.apply(ctx.rt.tut.note(ev.what, { guide }));
-    paint();
+    first.note(ev);
   });
 
   return {
     // The walk's first engage.
     begin(session) {
-      ctx.rt = /** @type {typeof ctx.rt} */ (/** @type {unknown} */ (null));
+      first.clear();
+      camp.clear();
       bubble.guide(null);
       const L = session?.lesson;
       if (!L) return;
@@ -215,9 +169,8 @@ export function createGuideWalk({
     },
     // Once a frame while the walk is played, with real seconds.
     update(session, dt) {
-      if (!ctx.rt || ctx.rt.session !== session) return;
-      if (ctx.rt.kind === 'first') first.update(dt);
-      else camp.update(dt);
+      if (first.rt && first.rt.session === session) first.update(dt);
+      else if (camp.rt && camp.rt.session === session) camp.update(dt);
     },
     // "Skip the lesson" on the pause card: one tap, nothing asked. The walk
     // becomes an ordinary walk and the three goals appear.
@@ -229,30 +182,32 @@ export function createGuideWalk({
         L.tutorial.skip();
         L.open = false;
         progression.setTutorialFirst('skipped');
-        if (ctx.rt && ctx.rt.session === session) {
+        if (first.rt && first.rt.session === session) {
           switchOn(session);
           first.dropGroundRing();
-          ctx.rt.e.release();
+          first.rt.e.release();
         }
         hud.setLesson?.(false);
         showGoals(session);
-      } else if (ctx.rt && ctx.rt.session === session) {
+      } else if (camp.rt && camp.rt.session === session) {
         camp.end(session, { arrived: false });
       } else {
         progression.setTutorialCamp?.();
         showGoals(session);
       }
-      ctx.rt = /** @type {typeof ctx.rt} */ (/** @type {unknown} */ (null));
+      first.clear();
+      camp.clear();
       bubble.guide(null);
       onLessonChange(session);
       return true;
     },
     end() {
-      if (ctx.rt) {
+      if (first.rt || camp.rt) {
         hud.setToastCap?.(null);
-        if (ctx.rt.objective) hud.setObjective(null);
+        if (camp.rt?.objective) hud.setObjective(null);
       }
-      ctx.rt = /** @type {typeof ctx.rt} */ (/** @type {unknown} */ (null));
+      first.clear();
+      camp.clear();
       bubble.clear();
     },
   };

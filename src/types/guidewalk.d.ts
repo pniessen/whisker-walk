@@ -54,9 +54,3 @@ export interface GuideRt {
   relead: boolean; camp: { x: number; z: number; r?: number }; wayFrom: (from: GuideXY) => GuideXY[];
   t: number; hereFor: number; waited: number; arrived: boolean; done: boolean; chip: boolean; objective: boolean;
 }
-
-/** What guidewalk.js shares with its first-walk and camp-walk modules: the live lesson and the walk's helpers. */
-export interface GuideCtx {
-  rt: GuideRt;
-  [helper: string]: any;
-}
