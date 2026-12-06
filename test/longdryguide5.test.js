@@ -4,6 +4,27 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 
 stubCanvasDocument({ measureText: 0, pointerLock: true });
 const { gorgeRig } = await import('./helpers/gorgecam.js');
+const { createPlaceStory } = await import('../src/placestory/host.js');
+
+describe('the host holds the walk’s toasts while a Long Dry part is played', () => {
+  it('holds while busy, lets the story’s own lines through, and lets go when the part ends or the story is disposed', () => {
+    const holds = [], said = [];
+    let busy = true;
+    const hud = { toast: (...a) => said.push(a), setToastHold: (on) => holds.push(on) };
+    const progression = { state: { placeStory: {} }, savePlaceStory: () => true };
+    const host = createPlaceStory({ start: (h) => ({ busy: () => busy, update() { h.say('hello'); } }) }, {
+      place: 'river', session: { cat: {} }, resumed: false, note: () => {}, walk: { progression, scene: { add() {} }, areaData: {}, ground: { y: () => 0 }, hud, log: {} },
+    });
+    host.update(0.016, 0, { x: 0, y: 0, z: 0 });
+    busy = false;
+    host.update(0.016, 0, { x: 0, y: 0, z: 0 });
+    busy = true;
+    host.update(0.016, 0, { x: 0, y: 0, z: 0 });
+    host.dispose();
+    expect(holds).toEqual([true, false, true, false]);
+    expect(said[0]).toEqual(['hello', 0, { story: true }]);
+  });
+});
 
 describe('Gorge: no wall fills the picture, on the climb or north of the ledge', () => {
   let r;
