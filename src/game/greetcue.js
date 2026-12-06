@@ -3,7 +3,8 @@
 // and, once, when no cat has been in the picture for a while, the view turns to her (the child's own dragging is
 // never fought). Lazy: walkstart.js imports it only for a walk that shows one goal at a time. No words, no saved data.
 import { totalWalks } from '../catrole.js';
-import { groundRing, flat } from './guidewalkkit.js';
+import { flat } from './guidewalkkit.js';
+import { groundRing } from './guidecues.js';
 import { inPicture, turnToward } from '../placestory/longdry/viewturn.js';
 
 export const CUE_TURN_AFTER_S = 8;   // no cat in the picture this long: the view turns once
