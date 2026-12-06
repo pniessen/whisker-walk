@@ -34,8 +34,18 @@ html.phone .hud-job, body.touch-mode .hud-job { max-width: 220px; padding: 4px 1
 html.phone .hud-job .job-head, body.touch-mode .hud-job .job-head { margin-bottom: 2px; font-size: 13px; }
 html.phone .hud-job li, body.touch-mode .hud-job li { min-width: 24px; height: 24px; line-height: 24px; font-size: 16px; }
 @media (max-width: 900px) { body.touch-mode #hud.hinting:not(.hint-chip) .hud-job { display: none; } }
-html.tv .hud-job { font-size: 22px; max-width: 420px; }
-html.tv .hud-job li { min-width: 40px; height: 40px; line-height: 40px; font-size: 28px; }
+/* TV mode and the Board: the same size as the goals box it stands in for (tv.css: 28 px, 560 px wide, 76 px down), all scaled by --tv-s.
+   html.tv body.touch-mode outranks the phone rules above (the Board plays by touch). */
+html.tv .hud-job, html.tv body.touch-mode .hud-job {
+  top: calc(var(--tv-s, 1) * 76px); font-size: calc(28px * var(--tv-s, 1)); line-height: 1.25; max-width: calc(560px * var(--tv-s, 1));
+  padding: calc(10px * var(--tv-s, 1)) calc(16px * var(--tv-s, 1)); border-radius: calc(14px * var(--tv-s, 1));
+}
+html.tv .hud-job .job-head, html.tv body.touch-mode .hud-job .job-head { font-size: calc(28px * var(--tv-s, 1)); margin-bottom: calc(8px * var(--tv-s, 1)); }
+html.tv .hud-job ol { gap: calc(8px * var(--tv-s, 1)); }
+html.tv .hud-job li, html.tv body.touch-mode .hud-job li {
+  min-width: calc(48px * var(--tv-s, 1)); height: calc(48px * var(--tv-s, 1)); line-height: calc(48px * var(--tv-s, 1)); font-size: calc(32px * var(--tv-s, 1)); border-radius: calc(10px * var(--tv-s, 1));
+}
+html.tv .hud-job .job-finish { font-size: calc(28px * var(--tv-s, 1)); }
 `;
 
 // One style element for everything the jobs chunk draws. `extra` is appended once (keyed by its first selector).

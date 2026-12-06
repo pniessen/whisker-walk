@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" class="tv">
+<head>
+<meta charset="utf-8"><title>Board text check</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/ui/homefit.css">
+<style>body{margin:0;background:linear-gradient(#9cc9ee,#8fbf7a);width:100vw;height:100vh;overflow:hidden}</style>
+</head>
+<body class="touch-mode">
+<div id="hud" class="job-on"></div>
+<script type="module">
+// Draws the walk HUD with a job active at the Board's text scale: /tools/verify/board-text.html?s=1.3
+// Needs `npm run dev`. Pictures: node scripts/record-page.mjs --url ... --shots walk (see tools/verify/README.md).
+const q = new URLSearchParams(location.search);
+const s = q.get('s') || '1';
+await import('/src/tv/fonts.css'); await import('/src/tv/tv.css'); await import('/src/board/board.css');
+const r = document.documentElement;
+r.style.setProperty('--tv-s', s); r.style.setProperty('--tv-safe-x', '1.5vw'); r.style.setProperty('--tv-safe-y', '2vh');
+const { createHud } = await import('/src/ui/hud.js');
+const { createJobBox } = await import('/src/jobs/jobbox.js');
+const { createBadgeStrip } = await import('/src/ui/skillbadges.js');
+const { SKILLS } = await import('/src/skills.js');
+createHud();
+document.getElementById('hud').classList.remove('hidden');
+document.getElementById('hud-points-value').textContent = '388';
+document.getElementById('hud-rank').textContent = 'Apprentice';
+document.getElementById('hud-area').textContent = 'Appletree Farm';
+const strip = createBadgeStrip({ root: document.getElementById('hud'), hud: { toast() {} } });
+strip.set(SKILLS.slice(0, 6).map((k) => k.id));
+const box = createJobBox(document.getElementById('hud'));
+box.set({ heading: "The barn cat's kitten wandered into the wheat, and she is calling for it.", stamps: ['🌾', '', ''], current: 1 });
+const t = document.getElementById('hud-toasts');
+for (const w of ['You found a mouse! +5 paws', 'Quiet Paws: you can sneak up on things now']) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = w; t.appendChild(d); }
+window.__ready = true;
+</script>
+</body></html>
