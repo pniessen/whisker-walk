@@ -12,10 +12,7 @@ import { seedFromCode } from '../rng.js';
 import { replyFor, countsAsGreet } from '../catreplies.js';
 
 // The walk's chat: the pending room's net, the bubbles, the wheel, sendPhrase, the touch labels and the room's net handlers.
-export function wireChat({
-  applyRemoteEvent, areaId, awardStrayGreet, blockList, buttonUses, getPendingRoom, hud, jobs, pid,
-  progression, remotes, roomSeed, scene, session, sessionStore, settings, state, touchUI,
-}) {
+export function wireChat(applyRemoteEvent, areaId, awardStrayGreet, blockList, buttonUses, getPendingRoom, hud, jobs, pid, progression, remotes, roomSeed, scene, session, sessionStore, settings, state, touchUI,) {
   // co-walks: a room formed on the home base screen (host/join) carries
   // its net/playerId/petName into the session here; solo walks never set
   // pendingRoom at all, so session.net stays undefined and every co-walk

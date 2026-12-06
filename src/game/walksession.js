@@ -11,15 +11,7 @@ import { mulberry32 } from '../rng.js';
 import { createEnemyWalkLog } from '../enemies.js';
 
 // Build the walk's session object (game/session.js), with every getter and callback that reads this walk's locals.
-export function buildSession({
-  ambient, areaData, areaId, areaLife, balloons, cameFrom, camera, campMarker, carry, cat, clanCats,
-  collectibleMeshes, colonyWalk, countsDusk, createClouds, createFx, critters, decals, denCats, dressing,
-  duskActive, duskLawn, duskMode, equipped, eveningLook, fairLive, farm, fish, gates, gifts, goals, grass,
-  ground, holdGoals, indoor, knockables, lesson, market, paws, playerMarks, pushThroughs, quest, questGiver,
-  questObject, reducedMotion, remotes, rests, resume, roomSeed, scene, scent, secrets, shadows, soloSeed,
-  splash, state, strayCats, tier, tippables, toy, toyGhost, traversalLive, walkStamp, waterDress, weather,
-  wind, yarnSpot,
-}) {
+export function buildSession(ambient, areaData, areaId, areaLife, balloons, cameFrom, camera, campMarker, carry, cat, clanCats, collectibleMeshes, colonyWalk, countsDusk, createClouds, createFx, critters, decals, denCats, dressing, duskActive, duskLawn, duskMode, equipped, eveningLook, fairLive, farm, fish, gates, gifts, goals, grass, ground, holdGoals, indoor, knockables, lesson, market, paws, playerMarks, pushThroughs, quest, questGiver, questObject, reducedMotion, remotes, rests, resume, roomSeed, scene, scent, secrets, shadows, soloSeed, splash, state, strayCats, tier, tippables, toy, toyGhost, traversalLive, walkStamp, waterDress, weather, wind, yarnSpot,) {
   const session = createSession({
     scene, areaData, ground, cat, critters, strayCats, remotes, collectibleMeshes, duskMode,
     farm,

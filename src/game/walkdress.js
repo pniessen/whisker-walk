@@ -15,11 +15,7 @@ import { quietStoryJobs } from '../placestory/hook.js';
 import { areaLifeSender } from './netevents.js';
 
 // The lawn, paw prints, party balloons, water dressing, fish, lamp pools and ambient life: drawn after the caster sweep and the prop merge.
-export function dressGround({
-  areaData, areaId, camera, cat, createPartyBalloons, createPawPrints, createSplash, createWaterDressing,
-  duskGround, duskLookNow, eveningLook, ground, isDen, pack, progression, reducedMotion, scene, tier, weather,
-  yarnSpot,
-}) {
+export function dressGround(areaData, areaId, camera, cat, createPartyBalloons, createPawPrints, createSplash, createWaterDressing, duskGround, duskLookNow, eveningLook, ground, isDen, pack, progression, reducedMotion, scene, tier, weather, yarnSpot,) {
   // Stream 4 round two — lawn tufts (render/grass.js). HERE, after the caster
   // sweep, the contact-shadow scan and the prop merge have all run, so none
   // of them ever sees it: one draw call in the main pass, none in the shadow
@@ -93,11 +89,7 @@ export function dressGround({
 }
 
 // The walk's goals (solo, duo, lesson-held), its place job pick and the area's own life.
-export function setupGoalsAndLife({
-  areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs, lesson,
-  lodNearFor, log, player, progression, qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene,
-  sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot,
-}) {
+export function setupGoalsAndLife(areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs, lesson, lodNearFor, log, player, progression, qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot,) {
   // No goals in the den (Task 7.2; the Old House has its own, D11) — session.goals stays null and every
   // consumer below (noteGoal's `!session?.goals` guard, hud.setGoals,
   // endWalk's goalsDone/summary) treats a null goals as "this walk has no

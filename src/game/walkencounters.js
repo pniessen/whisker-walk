@@ -10,11 +10,7 @@ import { bus } from '../events.js';
 import { lessonOpen } from './guidewalk.js';
 
 // The yard dog, the lost-kitten encounter, the daily race and the errands: this walk's small encounters, hung on the session.
-export function setupEncounters({
-  areaData, areaId, audio, cat, createKittenEncounter, createRace, createYardDog, decals, duskLookNow, ground,
-  hud, jobs, kittenPlan, lesson, log, player, progression, raceCourse, reducedMotion, roomSeed, scene,
-  session, soloSeed, state, walkPois,
-}) {
+export function setupEncounters(areaData, areaId, audio, cat, createKittenEncounter, createRace, createYardDog, decals, duskLookNow, ground, hud, jobs, kittenPlan, lesson, log, player, progression, raceCourse, reducedMotion, roomSeed, scene, session, soloSeed, state, walkPois,) {
   // v21 3b Task 16 — The dog in its yard. One per outdoor area (propsets.js's
   // dogYard; the den has none, so this is the inert NO_DOG there). Trot onto
   // its lawn and it barks and chases you off, the rival patrol's scamper

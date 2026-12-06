@@ -536,7 +536,9 @@ export function createWalkLifecycle({
     // with the reasoning that tuned them.
     const sun = createSun();
     scene.add(sun);
-    const { areaData, ground, fill, dressing, gates, teleColliders, decals, wind } = buildPlace({ NO_GATES, addGatewayDressing, areaId, createContactShadows, isDen, pack, progression, reducedMotion, scene, settings, state, tier });
+    const { areaData, ground, fill, dressing, gates, teleColliders, decals, wind } = buildPlace(
+      NO_GATES, addGatewayDressing, areaId, createContactShadows, isDen, pack, progression, reducedMotion, scene, settings, state, tier,
+    );
     // Holiday decor: only when its chunk came (inside a window, not Off); a failure never stops the walk.
     if (decorMod) {
       try { decorDressed = decorMod.dress(areaId, scene, areaData, { pick: settings.get('holidayDecor'), reducedMotion, sparse: tier.name === 'low' || tier.rung >= 4 }); if (decorDressed) decorMod.setLit(decorDressed, winterLitFor(state, areaId, settings.get('holidayDecor')) ?? 0, { justLit: takeRipple(areaId), reducedMotion, clock: () => sessionStore.get()?.walkTime ?? 0 }); } catch (err) { note('area', err); }
@@ -556,39 +558,41 @@ export function createWalkLifecycle({
     // relocated the one that would have) — it is the guard rail, not a fix.
     const walkPois = areaData.pois.map((p) => clearSpot(p, areaData.colliders, areaData.bounds, areaData.waters));
 
-    const { pace, suitLook, cat, active, myScarKey, startView } = setupSelf({ areaData, areaId, camera, ground, player, progression, reducedMotion, scene, settings, state, suitUp });
+    const { pace, suitLook, cat, active, myScarKey, startView } = setupSelf(
+      areaData, areaId, camera, ground, player, progression, reducedMotion, scene, settings, state, suitUp,
+    );
 
     const equipped = state.equipped;
-    const { duskActive, weather, duskGround, duskLookNow, eveningLook, countsDusk } = setupLook({ areaData, areaId, cat, composerRig, createWeather, duskMode, equipped, fill, ground, indoor, pack, progression, rainPuddleSpots, reducedMotion, rollWeather, roomSeed, scene, state, sun, tier, walkRng });
+    const { duskActive, weather, duskGround, duskLookNow, eveningLook, countsDusk } = setupLook(
+      areaData, areaId, cat, composerRig, createWeather, duskMode, equipped, fill, ground, indoor, pack, progression, rainPuddleSpots, reducedMotion,
+      rollWeather, roomSeed, scene, state, sun, tier, walkRng,
+    );
 
-    const { critters, collectibleMeshes, quest, questGiver, questObject, secrets } = setupCritters({
-      areaData, areaId, camera, createPeopleKit, duskActive, equipped, ground, hud, indoor, isDen, lodNearFor,
-      qualityAdapter, reducedMotion, resume, roomSeed, scene, soloSeed, walkPois, walkRng, weather,
-    });
+    const { critters, collectibleMeshes, quest, questGiver, questObject, secrets } = setupCritters(
+      areaData, areaId, camera, createPeopleKit, duskActive, equipped, ground, hud, indoor, isDen, lodNearFor, qualityAdapter, reducedMotion, resume,
+      roomSeed, scene, soloSeed, walkPois, walkRng, weather,
+    );
 
-    const { strayCats, bdayLife, bdayOn, bdayPerClan, bdaySpeaker, clanCats, lesson, roomAtStart, campMarker, colonyWalk, clanWalkable, setClanBuddyEnd, borderFoe, borderScars, wanderName } = setupCast({
-      areaData, areaId, arrive, birthday, getPendingRoom, ground, indoor, isDen, lessonPlan, pace, pack, pid,
-      progression, reducedMotion, resume, roomSeed, scene, soloSeed, state, tier, walkStamp,
-    });
+    const { strayCats, bdayLife, bdayOn, bdayPerClan, bdaySpeaker, clanCats, lesson, roomAtStart, campMarker, colonyWalk, clanWalkable, setClanBuddyEnd, borderFoe, borderScars, wanderName } = setupCast(
+      areaData, areaId, arrive, birthday, getPendingRoom, ground, indoor, isDen, lessonPlan, pace, pack, pid, progression, reducedMotion, resume, roomSeed,
+      scene, soloSeed, state, tier, walkStamp,
+    );
     const remotes = createRemoteCats(scene, { reducedMotion, ground, suitLook });
 
-    const { denCats, gifts } = setupGiftsAndDen({
-      areaData, areaId, createDenCats, ground, isDen, progression, reducedMotion, roomSeed, scene, soloSeed,
-      state, strayCats,
-    });
-    const { carry, yarnSpot, toy, knockables, playerMarks, pushThroughs, rests, scent, tippables, toyGhost, bdayPlan } = setupProps({
-      areaData, areaId, bdayLife, bdayOn, bdayPerClan, bdaySpeaker, buildYarnBall, cat, clanCats,
-      createKnockables, createPlayerMarks, createPushThroughs, createScent, createTippables, createToy,
-      dressing, gates, ground, isDen, progression, reducedMotion, remotes, roomSeed, scene, soloSeed,
+    const { denCats, gifts } = setupGiftsAndDen(
+      areaData, areaId, createDenCats, ground, isDen, progression, reducedMotion, roomSeed, scene, soloSeed, state, strayCats,
+    );
+    const { carry, yarnSpot, toy, knockables, playerMarks, pushThroughs, rests, scent, tippables, toyGhost, bdayPlan } = setupProps(
+      areaData, areaId, bdayLife, bdayOn, bdayPerClan, bdaySpeaker, buildYarnBall, cat, clanCats, createKnockables, createPlayerMarks, createPushThroughs,
+      createScent, createTippables, createToy, dressing, gates, ground, isDen, progression, reducedMotion, remotes, roomSeed, scene, soloSeed,
       teleColliders, walkRng,
-    });
+    );
 
-    const { fairShow, fairLive, farm, market, traversalLive } = setupAreaLive({
-      NO_TRAVERSAL, active, areaData, areaId, audio, camera, carry, cat, celebrateNewSkills, createFairLive,
-      createFairShow, createFarmAnimals, createMarketLive, createPeopleKit, createTraversalLive, critters,
-      getSession: () => session, ground, hud, lodNearFor, log, progression, qualityAdapter, reducedMotion,
-      roomSeed, scene, settings, soloSeed, tier, traversalEventEffects, traversalTally, weather,
-    });
+    const { fairShow, fairLive, farm, market, traversalLive } = setupAreaLive(
+      NO_TRAVERSAL, active, areaData, areaId, audio, camera, carry, cat, celebrateNewSkills, createFairLive, createFairShow, createFarmAnimals,
+      createMarketLive, createPeopleKit, createTraversalLive, critters, () => session, ground, hud, lodNearFor, log, progression, qualityAdapter,
+      reducedMotion, roomSeed, scene, settings, soloSeed, tier, traversalEventEffects, traversalTally, weather,
+    );
 
     // Live contact decals for everything that moves, registered now that the
     // movers exist. The cat first and by name: it is on screen 100% of the
@@ -636,27 +640,23 @@ export function createWalkLifecycle({
     // The shadow-light rung: small parts (a cat's eyes, paws, whiskers) stop
     // casting. Only ever turns casting off, and reads no random stream.
     if (tier.shadowMinPart > 0) trimShadowCasters(scene, tier.shadowMinPart);
-    const { ambient, balloons, duskLawn, fish, grass, paws, splash, waterDress } = dressGround({
-      areaData, areaId, camera, cat, createPartyBalloons, createPawPrints, createSplash, createWaterDressing,
-      duskGround, duskLookNow, eveningLook, ground, isDen, pack, progression, reducedMotion, scene, tier,
-      weather, yarnSpot,
-    });
+    const { ambient, balloons, duskLawn, fish, grass, paws, splash, waterDress } = dressGround(
+      areaData, areaId, camera, cat, createPartyBalloons, createPawPrints, createSplash, createWaterDressing, duskGround, duskLookNow, eveningLook, ground,
+      isDen, pack, progression, reducedMotion, scene, tier, weather, yarnSpot,
+    );
 
-    const { areaLife, goals, holdGoals, jobPick } = setupGoalsAndLife({
-      areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs,
-      lesson, lodNearFor, log, player, progression, qualityAdapter, reducedMotion, resume, roomAtStart,
-      roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot,
-    });
+    const { areaLife, goals, holdGoals, jobPick } = setupGoalsAndLife(
+      areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs, lesson, lodNearFor, log, player, progression,
+      qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot,
+    );
     crumb(`walk:${areaId}`);
-    const { session } = buildSession({
-      ambient, areaData, areaId, areaLife, balloons, cameFrom, camera, campMarker, carry, cat, clanCats,
-      collectibleMeshes, colonyWalk, countsDusk, createClouds, createFx, critters, decals, denCats, dressing,
-      duskActive, duskLawn, duskMode, equipped, eveningLook, fairLive, farm, fish, gates, gifts, goals, grass,
-      ground, holdGoals, indoor, knockables, lesson, market, paws, playerMarks, pushThroughs, quest,
-      questGiver, questObject, reducedMotion, remotes, rests, resume, roomSeed, scene, scent, secrets,
-      shadows, soloSeed, splash, state, strayCats, tier, tippables, toy, toyGhost, traversalLive, walkStamp,
-      waterDress, weather, wind, yarnSpot,
-    });
+    const { session } = buildSession(
+      ambient, areaData, areaId, areaLife, balloons, cameFrom, camera, campMarker, carry, cat, clanCats, collectibleMeshes, colonyWalk, countsDusk,
+      createClouds, createFx, critters, decals, denCats, dressing, duskActive, duskLawn, duskMode, equipped, eveningLook, fairLive, farm, fish, gates,
+      gifts, goals, grass, ground, holdGoals, indoor, knockables, lesson, market, paws, playerMarks, pushThroughs, quest, questGiver, questObject,
+      reducedMotion, remotes, rests, resume, roomSeed, scene, scent, secrets, shadows, soloSeed, splash, state, strayCats, tier, tippables, toy, toyGhost,
+      traversalLive, walkStamp, waterDress, weather, wind, yarnSpot,
+    );
     sessionStore.set(session);
     session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), cardShowedPremise: !getIsTouch(), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
     // The birthday Gathering, now that the walk's fx and HUD are here. A
@@ -716,34 +716,31 @@ export function createWalkLifecycle({
       try { session.holidayFinds = decorMod.holidayFinds(scene, { areaId, pick: settings.get('holidayDecor'), seed: roomSeed ?? soloSeed, isDen, lessonKind: lessonPlan?.kind ?? null, ground, reducedMotion, onNear: () => audio.findChime?.() }); } catch (err) { note('area', err); }
     }
 
-    const { clanHome, myBorderIds, occluders, ownedMovesNow, picks } = setupIntruders({
-      active, areaData, areaId, audio, camera, cat, clanWalkable, createClanFight, createFightUi,
-      createStripTiles, decals, ground, hud, isDen, log, myScarKey, onScarsChanged, pace, pid, player,
-      progression, reducedMotion, renderer, scene, session, walkStamp, wind,
-    });
+    const { clanHome, myBorderIds, occluders, ownedMovesNow, picks } = setupIntruders(
+      active, areaData, areaId, audio, camera, cat, clanWalkable, createClanFight, createFightUi, createStripTiles, decals, ground, hud, isDen, log,
+      myScarKey, onScarsChanged, pace, pid, player, progression, reducedMotion, renderer, scene, session, walkStamp, wind,
+    );
     setClanBuddyEnd((cat, reason, secs) => endClanPatrol(session, cat, reason, secs));
 
-    setupRival({
-      active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground,
-      hud, isDen, log, myBorderIds, myScarKey, occluders, onScarsChanged, ownedMovesNow, pace, picks, pid,
-      player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session, setupPatrolFights,
-      soloSeed, state, tier, walkStamp,
-    });
+    setupRival(
+      active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey,
+      occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session,
+      setupPatrolFights, soloSeed, state, tier, walkStamp,
+    );
     // A walk picked up again (never the den) says so instead.
     const welcome = resume
       ? resumeWelcome(placeName(areaId, progression.state.edition, CATALOG) || areaData.name)
       : isDen ? null : homeWelcome(areaId, progression.state);
 
-    setupEncounters({
-      areaData, areaId, audio, cat, createKittenEncounter, createRace, createYardDog, decals, duskLookNow,
-      ground, hud, jobs, kittenPlan, lesson, log, player, progression, raceCourse, reducedMotion, roomSeed,
-      scene, session, soloSeed, state, walkPois,
-    });
+    setupEncounters(
+      areaData, areaId, audio, cat, createKittenEncounter, createRace, createYardDog, decals, duskLookNow, ground, hud, jobs, kittenPlan, lesson, log,
+      player, progression, raceCourse, reducedMotion, roomSeed, scene, session, soloSeed, state, walkPois,
+    );
 
-    wireChat({
-      applyRemoteEvent, areaId, awardStrayGreet, blockList, buttonUses, getPendingRoom, hud, jobs, pid,
-      progression, remotes, roomSeed, scene, session, sessionStore, settings, state, touchUI,
-    });
+    wireChat(
+      applyRemoteEvent, areaId, awardStrayGreet, blockList, buttonUses, getPendingRoom, hud, jobs, pid, progression, remotes, roomSeed, scene, session,
+      sessionStore, settings, state, touchUI,
+    );
 
     // Ghost visits (Task 4): cross-walk friends occasionally show up as a
     // translucent visitor on a SOLO walk only — a room co-walk already has
@@ -756,13 +753,11 @@ export function createWalkLifecycle({
     // below or a yard wall.
     if (roomSeed === undefined && MP && areaData.strays !== false && !areaData.strayCap) spawnGhosts(session);
 
-    finishStart({
-      areaData, areaId, arrive, audio, birthday, buildMapLayer, camera, carry, cat, catVoice, celebration,
-      createMinimap, denShop, eveningLook, fairLive, farm, getHomebase, getIsTouch, ground, hud, isDen,
-      lesson, log, market, music, overlay, player, progression, resume, roomSeed, scene, session,
-      sessionStore, settings, startGrowthWatch, startView, state, strayCats, touchUI, walkStamp, wanderName,
-      weather, welcome,
-    });
+    finishStart(
+      areaData, areaId, arrive, audio, birthday, buildMapLayer, camera, carry, cat, catVoice, celebration, createMinimap, denShop, eveningLook, fairLive,
+      farm, getHomebase, getIsTouch, ground, hud, isDen, lesson, log, market, music, overlay, player, progression, resume, roomSeed, scene, session,
+      sessionStore, settings, startGrowthWatch, startView, state, strayCats, touchUI, walkStamp, wanderName, weather, welcome,
+    );
   }
 
   // A crossing the last endWalk made, handed to main.js once (takeCrossing).

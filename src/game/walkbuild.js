@@ -13,7 +13,7 @@ import { gateStatus } from '../gatecross.js';
 import { placeName } from '../edition.js';
 
 // Build the place: the wind, the area itself, its ground, the border and gateway dressing, the fill light and the contact shadows, then merge the static props.
-export function buildPlace({ NO_GATES, addGatewayDressing, areaId, createContactShadows, isDen, pack, progression, reducedMotion, scene, settings, state, tier }) {
+export function buildPlace(NO_GATES, addGatewayDressing, areaId, createContactShadows, isDen, pack, progression, reducedMotion, scene, settings, state, tier) {
   // The hemisphere light that replaces the old AmbientLight is added AFTER
   // the world build, a few dozen lines down — it needs the area's own ground
   // colour, which only areaData carries. Nothing between here and there

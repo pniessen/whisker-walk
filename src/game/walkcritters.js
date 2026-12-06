@@ -12,10 +12,7 @@ import { QUEST_TRAIL_COLOR } from '../questscent.js';
 import { buildCat } from '../cat/model.js';
 
 // The secrets, the critters, the collectible gems and the quest giver with its quest object and beacon.
-export function setupCritters({
-  areaData, areaId, camera, createPeopleKit, duskActive, equipped, ground, hud, indoor, isDen, lodNearFor,
-  qualityAdapter, reducedMotion, resume, roomSeed, scene, soloSeed, walkPois, walkRng, weather,
-}) {
+export function setupCritters(areaData, areaId, camera, createPeopleKit, duskActive, equipped, ground, hud, indoor, isDen, lodNearFor, qualityAdapter, reducedMotion, resume, roomSeed, scene, soloSeed, walkPois, walkRng, weather,) {
   // Secrets (unicorn/UFO) are outdoor-only sight gags — skip them indoors
   // rather than have one spawn inside the den's 16x16 room.
   const secrets = indoor

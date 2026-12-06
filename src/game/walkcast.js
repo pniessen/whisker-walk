@@ -20,10 +20,7 @@ import { buildFirstLesson, placeCampGuide, headingToward } from './guidewalk.js'
 import { findPath } from '../pathfind.js';
 
 // Who is on this walk besides the cat: the colony's cats, the legendary and wandering visitors, the strays, the clan's cats, the border patrol warrior, the birthday gathering's cast and the guided lesson.
-export function setupCast({
-  areaData, areaId, arrive, birthday, getPendingRoom, ground, indoor, isDen, lessonPlan, pace, pack, pid,
-  progression, reducedMotion, resume, roomSeed, scene, soloSeed, state, tier, walkStamp,
-}) {
+export function setupCast(areaData, areaId, arrive, birthday, getPendingRoom, ground, indoor, isDen, lessonPlan, pace, pack, pid, progression, reducedMotion, resume, roomSeed, scene, soloSeed, state, tier, walkStamp,) {
   // v20 Ruffled Fur (D1): the grudges this save is carrying, handed to the
   // strays at spawn so a cat that took against you on an earlier walk is
   // born cross — cross tag, cross pose, no greet prompt — rather than

@@ -25,12 +25,7 @@ import { headingToward } from './guidewalk.js';
 import { note } from '../diagnostics.js';
 
 // The end of startWalk: put the cat where this walk begins (resume, arrive, birthday, camp), then show the HUD, the resume restores, the Ready card and the music. Last in startWalk (engaging tells main.js the walk has begun).
-export function finishStart({
-  areaData, areaId, arrive, audio, birthday, buildMapLayer, camera, carry, cat, catVoice, celebration,
-  createMinimap, denShop, eveningLook, fairLive, farm, getHomebase, getIsTouch, ground, hud, isDen, lesson,
-  log, market, music, overlay, player, progression, resume, roomSeed, scene, session, sessionStore, settings,
-  startGrowthWatch, startView, state, strayCats, touchUI, walkStamp, wanderName, weather, welcome,
-}) {
+export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapLayer, camera, carry, cat, catVoice, celebration, createMinimap, denShop, eveningLook, fairLive, farm, getHomebase, getIsTouch, ground, hud, isDen, lesson, log, market, music, overlay, player, progression, resume, roomSeed, scene, session, sessionStore, settings, startGrowthWatch, startView, state, strayCats, touchUI, walkStamp, wanderName, weather, welcome,) {
   // The corner map, everywhere but the den: the den is one small room and
   // has no map, so session.minimap is null there and every use guards for
   // it. The Old House has one, its floor plan (D12).

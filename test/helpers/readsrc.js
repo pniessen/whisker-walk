@@ -78,7 +78,7 @@ export const WALK_PARTS = [
   'walkareas', 'walkbuild', 'walkcast', 'walkchat', 'walkcritters', 'walkdress', 'walkencounters', 'walklook',
   'walkprops', 'walkrival', 'walkself', 'walksession', 'walkstart',
 ];
-const PART_FN = /^export function (\w+)\(\{[^}]*\}\) \{\n([\s\S]*?)\n\}\n/gm;
+const PART_FN = /^export function (\w+)\([^)]*\) \{\n([\s\S]*?)\n\}\n/gm;
 export function inlineWalkParts(text) {
   // the constants and inert stand-ins (walkconsts.js) stood above the walk's exports
   const consts = neutralise(readFileSync(new URL('src/game/walkconsts.js', ROOT), 'utf8')).replace(/^import .*\n/gm, '').replace(/^export const /gm, 'const ');
@@ -93,7 +93,7 @@ export function inlineWalkParts(text) {
         .replace(/\n  return \{[^}]*\};$/, '') // the helper's return line is the call's destructuring
         .replace(/session: getSession\(\)/g, 'session') // the shorthand `session`, read late: the session is built after the call
         .replace(/getSession\(\)/g, 'session');
-      const call = new RegExp(`^[ \\t]*(?:(?:const|let) \\{[^}]*\\} = )?${name}\\((?:\\{[^\\n]*\\}|\\{\\n[\\s\\S]*?\\n[ \\t]*\\})\\);[ \\t]*\\n`, 'm');
+      const call = new RegExp(`^[ \\t]*(?:(?:const|let) \\{[^}]*\\} = )?${name}\\([^;]*?\\);[ \\t]*\\n`, 'm');
       out = out.replace(call, () => body.replace(/^/gm, '  ') + '\n');
     }
   }

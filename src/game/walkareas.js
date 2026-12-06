@@ -14,12 +14,7 @@ import { moveAbilities } from '../traversal.js';
 import { bus } from '../events.js';
 
 // The Farm's animals, the Fairground's rides and show, the Market's stallholders and the traversal: the live places each area brings, built after every prop's collider is in.
-export function setupAreaLive({
-  NO_TRAVERSAL, active, areaData, areaId, audio, camera, carry, cat, celebrateNewSkills, createFairLive,
-  createFairShow, createFarmAnimals, createMarketLive, createPeopleKit, createTraversalLive, critters,
-  getSession, ground, hud, lodNearFor, log, progression, qualityAdapter, reducedMotion, roomSeed, scene,
-  settings, soloSeed, tier, traversalEventEffects, traversalTally, weather,
-}) {
+export function setupAreaLive(NO_TRAVERSAL, active, areaData, areaId, audio, camera, carry, cat, celebrateNewSkills, createFairLive, createFairShow, createFarmAnimals, createMarketLive, createPeopleKit, createTraversalLive, critters, getSession, ground, hud, lodNearFor, log, progression, qualityAdapter, reducedMotion, roomSeed, scene, settings, soloSeed, tier, traversalEventEffects, traversalTally, weather,) {
   // Appletree Farm's animals (farmanimals.js): cows, goats, hens and chicks,
   // the sheepdog and the ducklings. Built here, after every prop's collider
   // is in the list (they keep clear of them) and before the caster sweep

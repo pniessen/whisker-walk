@@ -16,12 +16,7 @@ import { CATALOG } from '../progression.js';
 import { mulberry32 } from '../rng.js';
 
 // The things on the ground: the yarn ball, tippables, carryables, knockables, the player's marks, the scent, push-throughs, rests, the birthday cake, and the colliders each one adds.
-export function setupProps({
-  areaData, areaId, bdayLife, bdayOn, bdayPerClan, bdaySpeaker, buildYarnBall, cat, clanCats,
-  createKnockables, createPlayerMarks, createPushThroughs, createScent, createTippables, createToy, dressing,
-  gates, ground, isDen, progression, reducedMotion, remotes, roomSeed, scene, soloSeed, teleColliders,
-  walkRng,
-}) {
+export function setupProps(areaData, areaId, bdayLife, bdayOn, bdayPerClan, bdaySpeaker, buildYarnBall, cat, clanCats, createKnockables, createPlayerMarks, createPushThroughs, createScent, createTippables, createToy, dressing, gates, ground, isDen, progression, reducedMotion, remotes, roomSeed, scene, soloSeed, teleColliders, walkRng,) {
   const toy = createToy(scene, { ground, rng: ownStream(roomSeed ?? soloSeed, TOY_BAT_SALT) });
   // The yarn ball lies at one of the area's two spots (controls review,
   // 2026-11-19): picked by the day on a walk alone, by the room's seed on a
@@ -140,10 +135,7 @@ export function setupProps({
 }
 
 // The gifts stashed at scenic spots, the den's tamed cats, and the solo walk's gift rolls (best friends, the one found gift).
-export function setupGiftsAndDen({
-  areaData, areaId, createDenCats, ground, isDen, progression, reducedMotion, roomSeed, scene, soloSeed,
-  state, strayCats,
-}) {
+export function setupGiftsAndDen(areaData, areaId, createDenCats, ground, isDen, progression, reducedMotion, roomSeed, scene, soloSeed, state, strayCats,) {
   // v18 Task 3.2 Gift Paws — the gifts this player has stashed at scenic
   // spots on earlier walks, rendered where they were left. Read off the
   // save, joined onto THIS area's scenics by gifts.js (a spot id that no

@@ -12,7 +12,7 @@ import { clampZoomStep, maxZoomStep, zoomView } from '../camzoom.js';
 import { cameraOffset } from '../catcam.js';
 
 // Her cat and the player: build the cat, put it at the spawn, hand the player its avatar, ground, pace and zoom, and set the first camera.
-export function setupSelf({ areaData, areaId, camera, ground, player, progression, reducedMotion, scene, settings, state, suitUp }) {
+export function setupSelf(areaData, areaId, camera, ground, player, progression, reducedMotion, scene, settings, state, suitUp) {
   const active = activeCat(state);
   // Fight moves and scars: the key her cat's scars are filed under (null for
   // Hagrid, who never scars); she walks wearing them.

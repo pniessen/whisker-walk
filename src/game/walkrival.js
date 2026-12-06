@@ -23,12 +23,7 @@ import { assignShadowCastersFor } from '../render/rig.js';
 import { setCatScars } from '../cat/scarmesh.js';
 
 // The rival clan's border and patrol, the mark contest, the border patrol fight and the fight camera (the 3a rival slice, unchanged).
-export function setupRival({
-  active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud,
-  isDen, log, myBorderIds, myScarKey, occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player,
-  playerMarks, progression, reducedMotion, resume, roomSeed, scene, session, setupPatrolFights, soloSeed,
-  state, tier, walkStamp,
-}) {
+export function setupRival(active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey, occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session, setupPatrolFights, soloSeed, state, tier, walkStamp,) {
   // The rival's border and its patrol (v21 Stream 3a). Built per walk, like
   // goldMice above; the den has no rival, so everything is a no-op there.
   // Only the LOCAL cat is ever chased: session.cat is passed to update, a
@@ -142,11 +137,7 @@ export function setupRival({
 }
 
 // This walk's intruders, the home-camp clan fight, the tree fade, the strip tiles and the rustle: what hangs on the session after the shadow sweep.
-export function setupIntruders({
-  active, areaData, areaId, audio, camera, cat, clanWalkable, createClanFight, createFightUi,
-  createStripTiles, decals, ground, hud, isDen, log, myScarKey, onScarsChanged, pace, pid, player,
-  progression, reducedMotion, renderer, scene, session, walkStamp, wind,
-}) {
+export function setupIntruders(active, areaData, areaId, audio, camera, cat, clanWalkable, createClanFight, createFightUi, createStripTiles, decals, ground, hud, isDen, log, myScarKey, onScarsChanged, pace, pid, player, progression, reducedMotion, renderer, scene, session, walkStamp, wind,) {
   // v21 3b Task 12 — the rival border marks I scented over on earlier walks,
   // by saved id (`<area>-border-<ring>`), read here, BEFORE the rival slice
   // below: that slice stays free of the save (its 3a test scans it), and

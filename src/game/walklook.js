@@ -7,7 +7,7 @@ import { hasSkill } from '../skills.js';
 import { puddle as puddleProp } from '../world/builder.js';
 
 // The walk's light and weather: dusk (or day), the exposure, the dusk lawn's ground list and this walk's weather with its rain puddles.
-export function setupLook({ areaData, areaId, cat, composerRig, createWeather, duskMode, equipped, fill, ground, indoor, pack, progression, rainPuddleSpots, reducedMotion, rollWeather, roomSeed, scene, state, sun, tier, walkRng }) {
+export function setupLook(areaData, areaId, cat, composerRig, createWeather, duskMode, equipped, fill, ground, indoor, pack, progression, rainPuddleSpots, reducedMotion, rollWeather, roomSeed, scene, state, sun, tier, walkRng) {
   // In a room walk (roomSeed set), duskMode was already gated on the
   // HOST's own glow-collar equip check before being broadcast as
   // walk-config — re-gating it here on the LOCAL (joiner's) collar would
