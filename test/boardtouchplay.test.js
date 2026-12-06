@@ -4,6 +4,7 @@ import { fingerLead, screenToGround, worldToScreen, stickFor, worldDirection, NE
 import { planRoute, createFollower } from '../src/board/route.js';
 import { createTouchPlay, BOARD_TAP_PX, TAP_MS, IDLE_STOP_MS, PING_MS, REPLAN_S } from '../src/board/touchplay.js';
 import { pickables, pickAt } from '../src/board/pick.js';
+import { createPieceTracker, CONFIRM_MS, DROP_MS } from '../src/board/pieces.js';
 import { classifyTouch, isStalkMag } from '../src/touchinput.js';
 
 const W = 1920;
@@ -398,6 +399,96 @@ describe('Board touch: long press pings a spot', () => {
     r.advance(PING_MS + 100);
     r.tp.tick();
     expect(sounds).toEqual([]);
+    expect(r.tp.leading).toBe(true);
+  });
+});
+
+const piece = (x, y, extra = {}) => ({ contactId: 7, x, y, type: 1, phase: 5, glyphId: 3, isTouched: false, ...extra });
+
+describe('Board touch: pieces as a cat toy', () => {
+  it('a piece counts after it has stayed 200 ms, not before', () => {
+    const t = createPieceTracker();
+    expect(t.feed([piece(500, 500)], 0)).toBeNull();
+    expect(t.feed([piece(500, 500)], CONFIRM_MS - 10)).toBeNull();
+    expect(t.feed([piece(520, 500)], CONFIRM_MS)).toEqual({ x: 520, y: 500, touched: false });
+  });
+
+  it('fingers and blobs are not pieces', () => {
+    const t = createPieceTracker();
+    t.feed([piece(1, 1, { type: 0, glyphId: 0 }), piece(2, 2, { type: 2, glyphId: 0 })], 0);
+    expect(t.feed([piece(1, 1, { type: 0, glyphId: 0 })], 1000)).toBeNull();
+  });
+
+  it('a flicker (the glyph id vanishing and returning inside 500 ms) keeps the toy; a longer gap drops it', () => {
+    const t = createPieceTracker();
+    t.feed([piece(10, 10)], 0);
+    expect(t.feed([piece(10, 10)], 300)).not.toBeNull();
+    expect(t.feed([], 500)).not.toBeNull(); // gone 200 ms
+    expect(t.feed([piece(12, 10, { contactId: 99 })], 700)).not.toBeNull(); // back under a new contact id: the same toy
+    expect(t.feed([], 800)).not.toBeNull();
+    expect(t.feed([], 800 + DROP_MS + 5)).toBeNull();
+  });
+
+  it('a flicker of the glyph id to another id does not strand the toy: either piece keeps it', () => {
+    const t = createPieceTracker();
+    t.feed([piece(10, 10)], 0);
+    t.feed([piece(10, 10)], 300);
+    expect(t.feed([piece(10, 10, { glyphId: 5 })], 350)).not.toBeNull(); // the old id lingers; the new one confirms after 200 ms
+    expect(t.feed([piece(10, 10, { glyphId: 5 })], 600)).not.toBeNull();
+  });
+
+  it('a cancelled contact (the system menu) drops the toy at once, and a lifted one waits out the debounce', () => {
+    const t = createPieceTracker();
+    t.feed([piece(10, 10)], 0);
+    t.feed([piece(10, 10)], 300);
+    expect(t.feed([piece(10, 10, { phase: 4 })], 310)).toBeNull();
+    t.feed([piece(10, 10)], 400);
+    t.feed([piece(10, 10)], 700);
+    expect(t.feed([piece(10, 10, { phase: 3 })], 710)).not.toBeNull();
+  });
+
+  it('a hand on the piece is reported (the cat runs to a wiggled toy)', () => {
+    const t = createPieceTracker();
+    t.feed([piece(10, 10)], 0);
+    expect(t.feed([piece(10, 10, { isTouched: true })], 300).touched).toBe(true);
+  });
+
+  it('the cat goes to the toy, stalks the last 4 m, stops beside it and lets go when the piece is lifted', () => {
+    const r = rig({ sess: session({ wall: false }) });
+    const spot = worldToScreen({ x: 0, y: 0, z: -10 }, r.walk.camera, W, H);
+    r.tp.setToy({ x: spot.x, y: spot.y, touched: false });
+    r.tp.tick();
+    expect(r.tp.routing).toBe(true);
+    expect(r.stick.at(-1).mag).toBe(1);
+    r.walk.session.cat.position.set(0, 0, -7);
+    r.advance(500);
+    r.tp.tick(); r.tp.tick(); r.tp.tick(); r.tp.tick(); r.tp.tick(); r.tp.tick();
+    expect(r.stick.at(-1).mag).toBeLessThan(0.45);
+    r.walk.session.cat.position.set(0, 0, -9);
+    r.tp.tick();
+    expect(r.stick.at(-1)).toBeNull();
+    r.tp.setToy(null);
+    expect(r.tp.routing).toBe(false);
+  });
+
+  it('a toy the cat cannot reach (behind a ledge) is not walked to', () => {
+    const ground = { flat: false, y: () => 0, canStep: (ax, az, bx, bz) => (az > -3) === (bz > -3) };
+    const r = rig({ sess: session({ wall: false, ground }) });
+    const spot = worldToScreen({ x: 0, y: 0, z: -10 }, r.walk.camera, W, H);
+    r.tp.setToy({ x: spot.x, y: spot.y, touched: false });
+    r.tp.tick();
+    expect(r.tp.routing).toBe(false);
+    expect(r.stick).toEqual([]);
+  });
+
+  it('a finger leading the cat wins over the toy', () => {
+    const r = rig({ sess: session({ wall: false }) });
+    const spot = worldToScreen({ x: 8, y: 0, z: -8 }, r.walk.camera, W, H);
+    r.fire('touchstart', [[1, 960, 100]]);
+    r.advance(TAP_MS + 20);
+    r.tp.setToy({ x: spot.x, y: spot.y, touched: false });
+    r.tp.tick();
+    expect(r.tp.routing).toBe(false);
     expect(r.tp.leading).toBe(true);
   });
 });
