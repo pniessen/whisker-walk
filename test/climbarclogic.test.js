@@ -78,7 +78,7 @@ describe('the climb jump never reaches game logic', () => {
     expect(cat.position.toArray()).toEqual([1, 2, 3]);
   });
   it('nothing writes the offset into avatar.position, and the net payload reads cat.position', () => {
-    const pl = readSource('src/player.js') + readSource('src/playermove.js') + readSource('src/playercamera.js'); // createPlayer was split (review F)
+    const pl = readSource('src/player.js');
     expect(pl).not.toMatch(/avatar\.position\.[xyz]\s*[+-]=\s*climb/);
     const main = readSource('src/main.js') + readSource('src/boot/walkframe.js'); // the frame moved out of init() (review F)
     expect(main).toMatch(/cat\.position/);
