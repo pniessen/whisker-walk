@@ -1,4 +1,7 @@
-import { describe, it, test, expect, beforeEach, vi } from 'vitest';
+import { describe, it, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { setLongDryForced } from '../src/longdryflag.js';
+
+afterEach(() => setLongDryForced(null));
 import { createProgression, ROSA_FAREWELL, CATALOG, RANKS, rankFor, asFiniteNonNeg, summarizeSaveForPreview, JOURNAL_TYPES, sanitizeClanRoles, sanitizeClan, sanitizeClanPick } from '../src/progression.js';
 import { isClanId, homeWelcome } from '../src/clanhomes.js';
 import { clanTitleFor, prefixFor } from '../src/clannames.js';
@@ -627,6 +630,7 @@ describe('createProgression', () => {
       // a malformed-but-version-3-claiming payload must never leave the
       // save missing fields render()/canBuy()/isUnlocked() rely on — this
       // used to persist wholesale and brick every future boot.
+      setLongDryForced(false); // (the rank conversion has its own tests: test/catranks.test.js)
       p.replaceFromPayload({ version: 3 });
 
       expect(p.state).toEqual({
@@ -2274,6 +2278,7 @@ describe('the colony save key', () => {
       skills: [], feats: {}, duskWalks: 0, gifts: [], grudges: ['Mochi'],
     };
     const storage = fakeStorage({ [SAVE]: JSON.stringify(v20) });
+    setLongDryForced(false); // (the rank conversion has its own tests: test/catranks.test.js)
     const p = createProgression(storage);
     expect(p.state.version).toBe(4);
     expect(p.state.colony).toEqual(emptyColony());
