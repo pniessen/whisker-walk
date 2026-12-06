@@ -8,12 +8,12 @@ import { line } from '../tutorialwords.js';
 import { isWalkableAt } from '../player.js';
 import {
   CAMP_GIFT, CAMP_CHIP_AFTER_S, CAMP_HERE_S, CAMP_FETCH_M, CAMP_FETCH_S, FACTS_EVERY_S, TRAIL_EVERY_S, TRAIL_AHEAD_M,
-  GUIDE_LEAD_NEAR_M, flat, wobbler, campLead, escort, layTrail as layTrailAt,
+  GUIDE_LEAD_NEAR_M, flat, wobbler, campLead, cues, escort, layTrail as layTrailAt,
 } from './guidewalkkit.js';
 
 const PICS = Object.freeze({ 'camp.follow': '🏡', 'camp.trail': '🏡', 'camp.here': '🏡' });
 
-export function createCampWalk(progression, hud, audio, bubble, getIsTouch, onLessonChange, reduced, showGoals) {
+export function createCampWalk(progression, hud, audio, bubble, getIsTouch, onLessonChange, reduced, showGoals, player, camera) {
   let rt = /** @type {import('../types/guidewalk.js').GuideRt} */ (/** @type {unknown} */ (null)); // the live lesson's running state
   const layTrail = (session, to, wobble) => layTrailAt(session, to, wobble, reduced(session));
 
@@ -72,6 +72,7 @@ export function createCampWalk(progression, hud, audio, bubble, getIsTouch, onLe
     if (rt.accum < FACTS_EVERY_S) return;
     const step = rt.accum;
     rt.accum = 0;
+    cues.yarnTick?.(rt, session);
     if (rt.done) return;
     if (rt.arrived) {
       rt.hereFor += step;
@@ -93,6 +94,7 @@ export function createCampWalk(progression, hud, audio, bubble, getIsTouch, onLe
       hud.setPoints(progression.state.points);
       session.fx?.popup?.(child, `+${CAMP_GIFT} 🐾`, { value: CAMP_GIFT });
       endCamp(session, { arrived: true });
+      cues.arrivalCues?.(rt, session, child, { camera, player });
       paint();
       return;
     }
