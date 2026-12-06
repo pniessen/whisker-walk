@@ -67,7 +67,7 @@ export function discoveryText({ type, label, repeat }) {
   const lead = LEADS[type];
   if (!lead) return isSentence(label) ? label : `You spotted ${inSentence(label)}`;
   const words = typeof lead === 'function' ? lead(label) : lead;
-  return `${Array.isArray(words) ? words[stableHash(label) % words.length] : words}${inSentence(label)}`;
+  return `${Array.isArray(words) ? words[stableHash(label) % words.length] : words}${type === 'quest' ? label : inSentence(label)}`;
 }
 
 // A line that opens with a capital and closes with a full stop or "!" (an emoji may follow) is already a sentence.
