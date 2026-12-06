@@ -12,6 +12,7 @@ import { TERRITORIES, trustBit, clueBit } from './rules.js';
 import { gorgeWords } from './gorgewords.js';
 import { buildCeremony } from './ceremony.js';
 import { createClimbView } from './climbview.js';
+import { ROUND, WAIT, FOOT, NEAR_WAIT, besideLip, belowClimb } from './gorgeway.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Point */
@@ -44,10 +45,6 @@ const OLD = Object.freeze({ base: 0xb9b2a8, belly: 0xe6e0d6, accent: 0x857d72 })
 const TABBY = Object.freeze({ base: 0x7a5b3a, belly: 0xd2b98e, accent: 0x4a3522 });
 
 const dist = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
-
-// The climb's west side is a low rock lip, from the stream's side no way in: its foot is round the south end.
-const ROUND = Object.freeze({ x: 0.5, z: 36 });
-const besideLip = (/** @type {Point} */ p) => p.x > -8 && p.x < 2.4 && p.z > 8 && p.z < 35.2;
 
 // The next point of the way for a cat at `p`: the far end of the stretch of it she is nearest.
 export function ahead(/** @type {Point} */ p) {
@@ -154,6 +151,7 @@ function build(host, due) {
   let stage = /** @type {'meet' | 'climb' | 'view' | 'done'} */ ('meet');
   let said = 0, leg = 0, clock = 0, sinceScent = 99, sinceCall = 6, sinceTurn = 9, shown = true;
   let ladder = createLadder({ ears: 3, steps: 6, scent: 8 });
+  let turned = false;
 
   const call = (volume = 0.6) => walk.audio?.meow?.(volume, 0.85);
   const scent = (/** @type {Point} */ from, /** @type {Point} */ to, every = 3) => {
@@ -188,6 +186,16 @@ function build(host, due) {
   function climb(/** @type {number} */ dt, /** @type {THREE.Vector3} */ cat) {
     others.forEach((a, i) => a.walkTo(ASIDE[i], 1.8, dt));
     const at = guide.group.position;
+    // Not yet on the climb (she was let pass west of its lip): the guide waits at the south end, facing her, and the prints lead her
+    // round it from where she stands, at once. Once she is on the climb the guide goes up ahead again.
+    const low = !up(cat) && belowClimb(cat);
+    if (low) {
+      leg = 0;
+      if (guide.walkTo(dist(cat, WAIT) < NEAR_WAIT || cat.z > 34.6 ? FOOT : WAIT, pace, dt)) guide.face(cat); // (waits at the south end; leads on to the foot once she is round it)
+      scent(cat, ahead(cat), 1.6);
+      if (besideLip(cat) && !turned && dist(cat, ROUND) > 7) { turned = true; walk.player?.setViewYaw?.(Math.atan2(cat.x - WAIT.x, cat.z - WAIT.z)); } // (once: the view turns to the waiting guide)
+      return;
+    }
     // up ahead of her, waiting when it has drawn too far in front (north is up the climb)
     if (leg < UP.length) {
       if (cat.z - at.z < lead || up(cat)) { if (guide.walkTo(UP[leg], pace, dt)) leg += 1; }

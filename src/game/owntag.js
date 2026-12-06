@@ -51,3 +51,27 @@ export function attachOwnTag(cat, state) {
   cat.userData.ownTag = tag; // kept upright through a fight's pitch and roll (game/avatar.js)
   return tag;
 }
+
+// Her rank changed on this walk (a Long Dry ceremony): the same tag with the new name and role line, in the old one's place and size.
+// (The cat keeps the size it was built at until her next walk.)
+export function refreshOwnTag(cat, state) {
+  const old = cat?.userData?.ownTag;
+  const me = old ? ownRole(state) : null;
+  if (!old || !me) return null;
+  const tag = makeNameTag(me.name, { fit: true, sub: ownTagSub(state, me.role), top: me.role === RANK_KEYS.leader });
+  if (!tag) return null;
+  cat.userData.customName = me.name;
+  cat.userData.role = me.role;
+  tag.position.copy(old.position);
+  tag.scale.copy(old.scale);
+  tag.material.depthTest = false;
+  tag.material.depthWrite = false;
+  tag.renderOrder = OWN_TAG_RENDER_ORDER;
+  tag.visible = old.visible;
+  old.parent?.remove(old);
+  old.material?.map?.dispose();
+  old.material?.dispose();
+  cat.add(tag);
+  cat.userData.ownTag = tag;
+  return tag;
+}
