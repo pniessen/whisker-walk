@@ -130,7 +130,7 @@ describe('River: where the old cats are', () => {
     setLongDryForced(true);
     const state = { clanPick: { mine: 'river' }, placeStories: {} };
     const where = () => placeStoryCard('river', state, true).lines[1];
-    expect(where()).toMatch(/stepping stones.*left.*right at the fork/i);
+    expect(where()).toMatch(/stepping stones.*left.*fork.*sharp right/i);
     expect(where()).not.toMatch(/path ends/);
     expect(where().length).toBeLessThanOrEqual(90);
     withOffWords(() => { expect(where().length).toBeLessThanOrEqual(90); expect(bannedIn(where())).toBeFalsy(); });

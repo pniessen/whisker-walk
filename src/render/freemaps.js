@@ -34,3 +34,12 @@ export function freeMaterialMaps(m) {
   }
   return seen.size;
 }
+
+// One object's geometry, materials and per-walk maps. For things taken out of
+// the scene before the teardown traversal can reach them (use with traverse).
+/** @param {object} obj */
+export function freeMesh(obj) {
+  const { geometry, material } = /** @type {{ geometry?: { dispose(): void }, material?: { dispose(): void } | { dispose(): void }[] }} */ (obj);
+  geometry?.dispose();
+  for (const m of [material].flat()) if (m) { freeMaterialMaps(m); m.dispose(); }
+}

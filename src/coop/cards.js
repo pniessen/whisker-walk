@@ -11,7 +11,9 @@ const CSS = `
 .coop-tally{position:fixed;left:50%;bottom:max(8vh,48px);transform:translateX(-50%);z-index:30;max-width:min(90vw,34em);padding:.5em 1em;border-radius:999px;background:rgba(20,26,38,.88);color:#fff;font:600 18px/1.3 Avenir,system-ui,sans-serif;text-align:center;pointer-events:none}
 .coop-hints{position:fixed;left:5vw;right:5vw;bottom:max(1.4vh,10px);z-index:29;display:flex;gap:1.2em;justify-content:space-between;pointer-events:none;font:600 15px/1.3 Avenir,system-ui,sans-serif;color:#fff}
 .coop-hints[hidden]{display:none}
-.coop-hints span{padding:.25em .8em;border-radius:999px;background:rgba(20,26,38,.78);border-bottom:3px solid #3b82f6}
+.coop-hints span{box-sizing:border-box;flex:0 1 auto;min-width:0;max-width:calc(50% - .6em);padding:.25em .8em;border-radius:.8em;background:rgba(20,26,38,.78);border-bottom:3px solid #3b82f6}
+.coop-hints span+span{text-align:right}
+body:has(>.coop-hints:not([hidden])) #hud-controls{display:none}
 .coop-hints span+span{border-bottom-color:#f59e0b}
 .coop-hints .pad-glyph{width:1.2em;height:1.2em;vertical-align:-.25em}
 html.tv .coop-hints{font-size:20px;bottom:max(5vh,24px)}

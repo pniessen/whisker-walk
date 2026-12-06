@@ -11,6 +11,7 @@ import { createActor } from './actors.js';
 import { TERRITORIES, trustBit, clueBit } from './rules.js';
 import { gorgeWords } from './gorgewords.js';
 import { buildCeremony } from './ceremony.js';
+import { createClimbView } from './climbview.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Point */
@@ -23,7 +24,7 @@ const ASIDE = Object.freeze([{ x: 0.9, z: 35.4 }, { x: 0.2, z: 36.5 }]);
 const MENTOR = Object.freeze({ x: 3.4, z: 33.4 });
 const UP = Object.freeze([{ x: 3.9, z: 32 }, { x: 3.9, z: -1.6 }, { x: 6.2, z: -3 }]); // the guide's way up
 // The way to the foot from where a walk starts, for the scent.
-const WAY = Object.freeze([[-44, -11], [-11, -11], [-6, -11], [-3, 10], [-1, 30], [3.9, 37], [3.9, 34.6]].map(([x, z]) => Object.freeze({ x, z })));
+const WAY = Object.freeze([[-44, -11], [-11, -11], [-6, -11], [-3, 10], [-1, 30], [0.5, 36], [3.9, 36], [3.9, 34.6]].map(([x, z]) => Object.freeze({ x, z })));
 const ELDER = Object.freeze({ x: 7.4, z: -3.8 });
 const ELDER_EDGE = Object.freeze({ x: 3.2, z: -5 });
 const EDGE = Object.freeze({ x: 3, z: -6 }); // where the prints lead her to look out from
@@ -44,8 +45,13 @@ const TABBY = Object.freeze({ base: 0x7a5b3a, belly: 0xd2b98e, accent: 0x4a3522 
 
 const dist = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+// The climb's west side is a low rock lip, from the stream's side no way in: its foot is round the south end.
+const ROUND = Object.freeze({ x: 0.5, z: 36 });
+const besideLip = (/** @type {Point} */ p) => p.x > -8 && p.x < 2.4 && p.z > 8 && p.z < 35.2;
+
 // The next point of the way for a cat at `p`: the far end of the stretch of it she is nearest.
-function ahead(/** @type {Point} */ p) {
+export function ahead(/** @type {Point} */ p) {
+  if (besideLip(p)) return ROUND;
   let best = 0, near = Infinity;
   for (let i = 0; i + 1 < WAY.length; i++) {
     const a = WAY[i], b = WAY[i + 1];
@@ -187,12 +193,14 @@ function build(host, due) {
       if (cat.z - at.z < lead || up(cat)) { if (guide.walkTo(UP[leg], pace, dt)) leg += 1; }
       else guide.face(cat);
     } else guide.face(cat);
-    if (!up(cat) && ladder.update(dt) >= 3 && dist(at, cat) > 4) scent(cat, { x: 3.9, z: cat.z > 34 ? 34 : Math.max(-2, cat.z - 5) });
+    // (up the climb; off it, round by its foot)
+    const onClimb = cat.x >= 2.4 && cat.z <= 34;
+    if (!up(cat) && ladder.update(dt) >= 3 && dist(at, cat) > 4) scent(cat, onClimb ? { x: 3.9, z: Math.max(-2, cat.z - 5) } : ahead(cat));
     if (up(cat)) elder.face(cat);
   }
 
-  // The ledge's north end is under the crag: a camera behind her there is pressed into the rock and nothing can be seen. At
-  // the end where she is to look, it is turned the way she is to look.
+  const climbView = createClimbView(/** @type {never} */ (walk)); // the camera never in the rock, anywhere on this walk
+  // At the north end, where she is to look, a view pressed against the crag is also turned the way she is to look.
   function unjam(/** @type {THREE.Vector3} */ cat) {
     const camera = walk.camera?.position;
     if (!camera || !up(cat) || cat.x > 6 || cat.z < -8.2 || cat.z > -2 || sinceTurn < 3 || dist(camera, cat) >= JAMMED) return;
@@ -242,7 +250,9 @@ function build(host, due) {
       far.group.visible = (stage === 'view' || stage === 'done') && up(cat);
       if (far.group.visible && !walk.reducedMotion && !host.reducedMotion) far.glints.forEach((g, i) => g.scale.setScalar(0.7 + 0.5 * Math.abs(Math.sin(clock * 2 + i * 1.7))));
       for (const a of all) a.animate(dt);
+      climbView.update(cat, dt); // (last: after unjam has read where the walk put the camera)
     },
+    settled: () => climbView.update(host.cat.position, 0),
     soFar() {
       if (stage === 'meet') return said ? [words.nowListen()] : null;
       if (stage === 'climb') return [words.nowClimb()];

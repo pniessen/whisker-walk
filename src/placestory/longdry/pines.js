@@ -12,7 +12,7 @@ import { TERRITORIES, STEP, trustBit, clueBit, readSaga, dryNow } from './rules.
 import { pinesWords } from './pineswords.js';
 import { buildCeremony } from './ceremony.js';
 import { damWords } from './damwords.js';
-import { FLOOD, ROCK, ROCK_TOP, DRY_END, GATE, INLET, createHighWater, campFlood, kitShape, splash, inFlood, logGap, logMargin } from './pinesground.js';
+import { FLOOD, ROCK, ROCK_TOP, DRY_END, GATE, INLET, createHighWater, campFlood, kitShape, splash, inFlood, logGap, logMargin, brightSpots } from './pinesground.js';
 import { buildCat } from '../../cat/model.js';
 import { RANK_KEYS } from '../../wordset.js';
 
@@ -95,6 +95,9 @@ function build(host, due) {
   mark.position.set(INLET.at.x, host.ground.y(INLET.at.x, INLET.at.z), INLET.at.z);
   mark.visible = false;
   host.add(mark);
+  const spots = brightSpots();
+  spots.group.visible = false;
+  host.add(spots.group);
   const bit = clueBit('pines');
   const arrow = host.add(pointer('longdry:mark-mother'));
   arrow.position.set(MOTHER.x, host.ground.y(MOTHER.x, MOTHER.z) + 1.35, MOTHER.z);
@@ -118,6 +121,12 @@ function build(host, due) {
   // out of the water: up on something, on the rock or on a log
   const onRock = (/** @type {Point} */ cat) => dist(cat, ROCK) < ROCK.r + 0.2;
   const dry = (/** @type {Point} */ cat) => !!host.session.perched || !inFlood(cat) || onRock(cat) || logGap(cat) <= margin;
+
+  // takes a line of the story's off the screen once it is no longer true
+  const unsay = (/** @type {string} */ line) => {
+    const box = globalThis.document?.getElementById?.('hud-toasts');
+    for (const el of Array.from(box?.children ?? [])) if (el.textContent === line) el.remove();
+  };
 
   function finish() {
     stage = 'done';
@@ -163,6 +172,7 @@ function build(host, due) {
     if (i < 0) {
       // by the rock but in the water: no kit is on offer there, so say why (not over and over)
       if (sinceWet > 12 && dist(cat, ROCK) < NEAR_R && !dry(cat)) { sinceWet = 0; host.say(words.wet()); }
+      if (reachable(cat) >= 0) unsay(words.wet()); // (up there now: the line is not left beside the pick-up button)
       if (ladder.update(dt) >= 3 && dist(cat, ROCK) > 5) scent(cat, dist(cat, GATE) > 3 ? GATE : DRY_END, 4);
       if (sinceCall > 7) { sinceCall = 0; call(0.4); }
       return;
@@ -192,7 +202,7 @@ function build(host, due) {
     for (const o of [...grown.map((a) => a.group), camp.water, camp.rock, camp.logs]) o.visible = on;
     waiting.forEach((k) => { k.visible = on && stage === 'meet'; });
     safe.forEach((k, i) => { k.visible = on && home.has(i); });
-    mark.visible = on && stage === 'inlet';
+    mark.visible = spots.group.visible = on && stage === 'inlet';
     arrow.visible = on && stage === 'meet' && said === 0;
     if (stage === 'carry') IDS.forEach((id, i) => { if (!home.has(i)) { if (on) put(i); else host.removeItem(id); } });
     if (!on) { kitCats.restore(); campCats.restore(); campQuiet.restore(); }
@@ -220,10 +230,11 @@ function build(host, due) {
       if (stage === 'meet') meet(dt, cat);
       else if (stage === 'carry') carry(dt, cat);
       else if (stage === 'inlet') {
-        scent(cat, INLET.at, 3);
+        spots.aim(cat, cat.z > GATE.z + 1 ? GATE : INLET.at, (x, z) => host.ground.y(x, z), host.reducedMotion ? 0 : clock); // (out by the gap first)
         if (dist(cat, INLET.at) < INLET.reach && host.setFlags(bit)) { host.say(words.clue()); walk.audio?.findChime?.(); finish(); }
       }
       mark.scale.setScalar(host.reducedMotion ? 1 : 1 + Math.sin(clock * 4) * 0.15);
+      spots.group.visible = stage === 'inlet';
       for (const a of grown) a.animate(dt);
     },
     soFar() {
@@ -244,7 +255,7 @@ function build(host, due) {
     meow(/** @type {import('three').Vector3} */ cat) {
       if (stage === 'meet' && dist(MOTHER, cat) < 60) call();
       if (stage === 'carry') call();
-      if (stage === 'inlet') { sinceScent = 99; host.say(words.inlet()); }
+      if (stage === 'inlet') host.say(words.inlet());
     },
     paused: () => show(false),
     dispose: () => { kitCats.restore(); campCats.restore(); campQuiet.restore(); },

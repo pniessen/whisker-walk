@@ -40,6 +40,8 @@ const DEFAULTS = {
   holidayDecor: 'auto',
   // "Two-player couch mode" (src/coop/): two pads, two cats, one screen. Off unless a grown-up turns it on; ?coop=1 / ?coop=0 override for one page load. Per device.
   couchMode: false,
+  // "Split screen when the cats wander apart": with couch mode on, the screen splits when the cats part (src/coop/splitview.js). On by default (owner, 2026-12-05); ?split=0 / ?split=1 override for one page load. Per device.
+  splitScreen: true,
   // "Send crash reports to the game maker" (src/crashlog.js). On by default in the family's iOS app only (build mode 'ios', 2026-11-28 owner choice); off in every other build until a grown-up turns it on. Per device; never in the save.
   // Legacy Edition's move (2026-11-28): null until this device has shown the one-time "has moved on" card, then her walk count at that moment (the
   // pick-your-crew card comes after her next walk). Per device; never in the save.
@@ -99,6 +101,7 @@ function sanitize(raw) {
     profileOverride: clampEnum(raw.profileOverride, PROFILE_OVERRIDE, DEFAULTS.profileOverride),
     holidayDecor: clampEnum(raw.holidayDecor, HOLIDAY_DECOR, DEFAULTS.holidayDecor),
     couchMode: raw.couchMode === true,
+    splitScreen: typeof raw.splitScreen === 'boolean' ? raw.splitScreen : DEFAULTS.splitScreen,
     legacyMoveWalks: Number.isInteger(raw.legacyMoveWalks) && raw.legacyMoveWalks >= 0 && raw.legacyMoveWalks < 1e9 ? raw.legacyMoveWalks : DEFAULTS.legacyMoveWalks,
     crashUpload: typeof raw.crashUpload === 'boolean' ? raw.crashUpload : DEFAULTS.crashUpload,
   };

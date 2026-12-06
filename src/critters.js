@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { bus } from './events.js';
-import { litMaterial } from './render/materials.js';
+import { litMaterial } from './render/materials.js'; import { freeMesh } from './render/freemaps.js';
 import { FLAT_GROUND } from './ground.js';
 import { mulberry32, seedFromCode } from './rng.js';
 import { standSpot } from './keepout.js';
@@ -539,7 +539,7 @@ export function createCritters(scene, spawns, opts = {}) {
   }
 
   function remove(c) {
-    scene.remove(c.group);
+    scene.remove(c.group); if (!c.people) c.group.traverse(freeMesh); // gone mid-walk, it is past the walk's sweep (people: the kit frees them)
     if (c.figure) c.figure.visible = false; // contactshadows drops the decal
     if (c.people) for (const p of c.people) p.figure.visible = false;
     list.splice(list.indexOf(c), 1);

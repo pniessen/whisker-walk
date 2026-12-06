@@ -17,7 +17,8 @@ import { mulberry32 } from '../rng.js';
  */
 
 const PICK_UPS = new Set(['carry', 'collect', 'yarn-pick']);
-const ASIDES = new Set(['rest', 'border-mark', 'gift-leave']); // a nap, a scent over their mark, a gift spot: after the part
+// a nap, a scent over their mark, a gift spot, a nose to touch: after the part
+const ASIDES = new Set(['rest', 'border-mark', 'gift-leave', 'stray', 'stray-feed', 'stray-gift', 'clan-greet', 'clan-boop', 'clan-patrol', 'ghost']);
 const hash = (/** @type {string} */ s) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 const itemId = (/** @type {string} */ place, /** @type {string} */ id) => `story-${place}-${id}`;
 
@@ -103,14 +104,17 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     removeItem: (id) => drop(itemId(place, id)),
   };
 
-  // the walk's goals chip is put away while a part of the Long Dry is played (the tips are held by game/tips.js)
-  let chipHidden = false;
+  // the walk's goals chip and skill badges are put away while a part of the Long Dry is played (the tips are held by
+  // game/tips.js): the story's gold arrows were hidden behind the badges
+  const chipsHidden = /** @type {Set<string>} */ (new Set());
   const goalsChip = (/** @type {boolean} */ hide) => {
-    if (hide === chipHidden) return;
-    const chip = globalThis.document?.getElementById?.('hud-goals');
-    if (!chip) return;
-    chipHidden = hide;
-    chip.style.visibility = hide ? 'hidden' : '';
+    for (const id of ['hud-goals', 'hud-badges']) {
+      if (hide === chipsHidden.has(id)) continue;
+      const chip = globalThis.document?.getElementById?.(id);
+      if (!chip) continue;
+      if (hide) chipsHidden.add(id); else chipsHidden.delete(id);
+      chip.style.visibility = hide ? 'hidden' : '';
+    }
   };
 
   let live = /** @type {import('../types/placestory.js').StoryLive | null} */ (null);

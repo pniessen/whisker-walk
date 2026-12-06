@@ -152,6 +152,22 @@ describe('the four jungle strays', () => {
     life.dispose();
     expect(scene.children.length).toBe(0);
   });
+  // The place's life is torn down BEFORE the walk's sweep that frees geometry
+  // (game/walkend.js), so cats it only took out of the scene stayed on the GPU.
+  it('frees the cats\u2019 geometry and materials when the walk ends', async () => {
+    const life = S.createJungleStrays({ scene: new THREE.Scene(), tier: null, colliders: P.jungleColliders() });
+    await life.ready;
+    const held = new Set();
+    for (const s of life.strays) s.group.traverse((o) => {
+      if (o.geometry) held.add(o.geometry);
+      for (const m of [o.material].flat()) if (m) held.add(m);
+    });
+    expect(held.size).toBeGreaterThan(40);
+    const freed = new Set();
+    for (const r of held) r.addEventListener('dispose', () => freed.add(r));
+    life.dispose();
+    expect(freed.size).toBe(held.size);
+  });
   it('the lower rungs build fewer', async () => {
     const mk = async (tier) => { const l = S.createJungleStrays({ scene: new THREE.Scene(), tier, colliders: P.jungleColliders() }); await l.ready; return l.strays.length; };
     expect([await mk(null), await mk({ name: 'low' }), await mk({ shadows: false })]).toEqual([4, 3, 2]);
