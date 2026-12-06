@@ -275,7 +275,6 @@ export function createWalkMap(deps) {
         try { /** @type {HTMLElement | null} */ (stopsEl.querySelector(`[data-wwm-stop="${CSS.escape(focusedStop)}"]`))?.focus?.({ preventScroll: true }); } catch { /* nicety */ }
       }
       startLoop();
-      if (!cardId && !layers.length && !walker.moving && !sceneFailed) { const id = stopOfNode(walker.pos.node); if (id) showCard(id); }
     },
     /** The sheet was drawn over: stop drawing, keep everything. */
     detach() { attached = false; stopLoop(); },

@@ -139,3 +139,13 @@ describe('the door', () => {
     expect(readFileSync('src/ui/walkmaphook.js', 'utf8')).not.toMatch(/^import .*worldwalk/m);
   });
 });
+
+describe('opening the map', () => {
+  it('shows no card on open: the cat stands at the last place and the roads are clear; a card comes only from arriving or a tap', () => {
+    const src = readFileSync('src/worldwalk/index.js', 'utf8');
+    const attach = src.slice(src.indexOf('attach(/** @type {Element} */ host)'), src.indexOf('/** The sheet was drawn over'));
+    expect(attach.length).toBeGreaterThan(200);
+    expect(attach).not.toMatch(/showCard\(/);
+    expect(src.match(/showCard\(/g)?.length).toBe(4); // the definition, arrival, a tap where she stands, the list
+  });
+});
