@@ -78,6 +78,10 @@ function share(type, again, errand) {
 function dueFor(type, errand, key) {
   if (type === 'errand') return errand ? { [ERRAND_STATS[errand]]: GROWTH.errand } : {};
   if (type === 'trial') return key && Object.hasOwn(MILESTONES, key) ? { [MILESTONES[key].stat]: GROWTH.trial } : {};
+  if (type === 'placejob') { // the stats the job's own card names, in its key (jobs/finish.js: place-job:<id>:<stat>-<stat>)
+    const stats = String(key ?? '').split(':')[2]?.split('-').filter((s) => STAT_IDS.includes(s)) ?? [];
+    if (stats.length > 0) return Object.fromEntries(stats.map((s) => [s, GROWTH.job / stats.length]));
+  }
   return Object.hasOwn(TAGS, type) ? growthFor(type) : {};
 }
 

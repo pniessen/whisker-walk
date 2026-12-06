@@ -125,7 +125,7 @@ export function createDiscoveryLog(progression) {
     // the repeat/awardOnce rules) — a missing recordFeat must not turn those
     // into crashes.
     // A repeat of the same key says so (cat stats count a repeated moment once); an errand hands its key too (its kind).
-    const extra = /** @type {[boolean?, string?]} */ (type === 'errand' ? [repeat, key] : repeat ? [true] : []);
+    const extra = /** @type {[boolean?, string?]} */ (type === 'errand' || type === 'placejob' ? [repeat, key] : repeat ? [true] : []);
     progression.recordFeat?.(type, ...extra);
     bus.emit('discovery', { type, key, label, points, repeat });
     return points;

@@ -67,3 +67,22 @@ describe('the card names only what the walk offers', () => {
     expect([...offeredJobs('farm', { job: { troubles: ['farm-kitten'] }, farm, areaData: { jobFlags: { quiet: true } } })]).toEqual(['farm-kitten']);
   });
 });
+
+describe('the card trains her weakest stat', () => {
+  // A Persian: speed 1, agility 1, stealth 3.5, senses 2, courage 2, heart 3, so Cheese (speed, agility) beats Glove (heart, senses) every time.
+  const persian = (visits) => ({ ...state(visits), equipped: { cat: 'persian' }, catStats: {} });
+  const session = () => walk({ job: { troubles: ['market-cheese'], active: false }, areaLife: { jobOffers: () => ['glove'] } });
+  it('names the job that trains her weakest stat, whatever the seed', () => {
+    const seen = new Set(Array.from({ length: 40 }, (_, i) => wj.cardJob('market', persian(i), undefined, session())?.job));
+    expect(seen).toEqual(new Set([nameOf('market-cheese')]));
+  });
+  it('a stat she has grown past the other is no longer the weakest', () => {
+    const grown = (i) => ({ ...persian(i), catStats: { persian: { grow: { speed: 40, agility: 40 }, skills: [] } } });
+    const seen = new Set(Array.from({ length: 40 }, (_, i) => wj.cardJob('market', grown(i), undefined, session())?.job));
+    expect(seen).toEqual(new Set([nameOf('market-glove')]));
+  });
+  it('a cat with no profile falls back to the seed (both are named)', () => {
+    const seen = new Set(Array.from({ length: 40 }, (_, i) => wj.cardJob('market', state(i), undefined, session())?.job));
+    expect(seen.size).toBe(2);
+  });
+});
