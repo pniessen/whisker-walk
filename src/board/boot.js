@@ -29,7 +29,7 @@ const TAP_MS = 500;
 const NATIVE_WAIT_MS = 120; // how long after a Board finger lands to wait for the browser's own touch event
 
 /**
- * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void }} [game]  main.js's settings and their applier
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void }} [game]  main.js's settings and their applier
  */
 export function startBoard(game = {}) {
   if (!Board.isOnDevice) {
@@ -142,11 +142,11 @@ function perfMirror() {
 /**
  * @param {Promise<{ flush: () => Promise<void> } | null>} saves
  * @param {ReturnType<typeof watchStuckTouches>} stuck
- * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void }} game
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void }} game
  */
 function pauseMenu(saves, stuck, game) {
   try {
-    const { settings, applySettings } = game;
+    const { settings, applySettings, onVolumeHeard } = game;
     // Quit always keeps the cat first (below), so a separate "Save & quit" would only be a second Quit.
     // "Turn the screen around" for a child on the far edge of the table (board.css html.flipped; the touch controls
     // turn with it, src/touchinput.js pagePoint). Not kept: every launch starts the right way up.
@@ -163,9 +163,12 @@ function pauseMenu(saves, stuck, game) {
       }, 2000);
     }
     Board.pause.onResult((r) => {
-      log('pause menu:', r.action);
+      log('pause menu:', r.action, r.audioTracks ? JSON.stringify(r.audioTracks) : '(no sliders)');
+      // Board reports the sliders only when the menu closes (pause.d.ts: "before dismissing"), never while one is
+      // dragged, so nothing changes while it is open. A chime at the new Sounds volume makes the change heard at once.
       if (settings && applyTracks(settings, r.audioTracks)) {
         applySettings?.();
+        onVolumeHeard?.();
         shown = tracksKey(settings);
         log(`pause menu: volume now sounds ${Math.round(Number(settings.get('volume')) * 100)}, music ${Math.round(Number(settings.get('musicVolume')) * 100)}`);
       }

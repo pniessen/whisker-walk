@@ -392,7 +392,7 @@ function init() {
     haptics.setEnabled(settings.get('haptics'));
     loadCouch?.(); // switched on in Settings: no reload
   }
-  if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard({ settings, applySettings })).catch((err) => note('board', err)); // the Board console builds only (src/board/)
+  if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard({ settings, applySettings, onVolumeHeard: () => { audio.getContext().resume?.()?.catch?.(() => {}); audio.chime(); } })).catch((err) => note('board', err)); // the Board console builds only (src/board/)
   applySettings();
   // TV mode: its own lazy chunk (src/tv/), loaded only when the switch is on. Nothing else in start-up may import src/tv/ (the build checks).
   // Bare home screen: no walk, no summary, no sheet or card, the visit celebration not up.
