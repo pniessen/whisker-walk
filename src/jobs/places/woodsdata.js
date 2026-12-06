@@ -54,6 +54,43 @@ export const KITTEN_HOME = P(3.6, -40.6);
 export const CAMP_ROUTE = ps([-2, -7], [-4.5, -6], [-4.5, -18], [-2.5, -30], [2.5, -35], [4.6, -41.4]); // from the trailhead over the log bridge to the camp
 // The log bridge's two ends: where the help ladder's trot heads when the straight line to the camp would cross the river (never into water).
 export const LOG_VIA = ps([-4.5, -6], [-4.5, -18]);
+// W1 as redesigned (the owner's playtest, 2026-12-06): the cat carries the kitten by the scruff, and its mother comes to meet her at the camp-side end of the log bridge
+// and waits there calling under a tall column of light (the camp itself is hidden and 110 m from the hollow).
+export const MEET = P(-4.5, -19);
+export const MEET_R = 2.2; // handing the kitten over: she is within this of the mother
+export const MEET_ROUTE = ps([-2, -7], [-4.5, -6], [-4.5, -19]); // the mother's walk to the meeting from the trailhead (the long first leg is straight, as her old run home was)
+export const MEET_SHAFT = Object.freeze({ x: MEET.x, z: MEET.z, scale: 4, height: 48 }); // a column 48 m tall: its top stands 31 degrees above the horizon from the hollow, over any tree
+// The way a cat carries the kitten to her (the hollow's gap, the faint trail, the long path, the log bridge): the paw prints show it from wherever she strays to.
+export const MEET_WAY = ps([-13.8, 65.2], [-12.6, 63.6], [-7.5, 59], [-2, 52], [2, 43.5], [-2, -7], [-4.5, -6], [-4.5, -19]);
+const hyp = Math.hypot;
+// The faint glowing prints that point her to the mother: { pts: [{ x, z, yaw }] at `every` m, the first `skip` m ahead of her, `ahead` m in all, remaining: metres of way left }.
+// The way starts at her closest point on MEET_WAY (or at her, when she has strayed, so the prints lead back to it first). Pure.
+export function wayPrints(cat, way = MEET_WAY, { ahead = 9, every = 1.2, skip = 1.4 } = {}) {
+  let best = { d: Infinity, i: 0, x: way[0].x, z: way[0].z };
+  for (let i = 0; i + 1 < way.length; i++) {
+    const a = way[i], b = way[i + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1;
+    const u = Math.max(0, Math.min(1, ((cat.x - a.x) * dx + (cat.z - a.z) * dz) / l2));
+    const x = a.x + dx * u, z = a.z + dz * u, d = hyp(cat.x - x, cat.z - z);
+    if (d < best.d) best = { d, i, x, z };
+  }
+  /** @type {{ x: number, z: number }[]} */
+  const line = [{ x: best.x, z: best.z }, ...way.slice(best.i + 1)];
+  if (best.d > 1.5) line.unshift({ x: cat.x, z: cat.z });
+  let remaining = 0;
+  for (let i = 0; i + 1 < line.length; i++) remaining += hyp(line[i + 1].x - line[i].x, line[i + 1].z - line[i].z);
+  const pts = [];
+  let walked = 0, next = skip;
+  for (let i = 0; i + 1 < line.length && next <= skip + ahead; i++) {
+    const a = line[i], b = line[i + 1], l = hyp(b.x - a.x, b.z - a.z);
+    while (next - walked <= l && next <= skip + ahead) {
+      const u = l ? (next - walked) / l : 0;
+      pts.push({ x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, yaw: Math.atan2(b.x - a.x, b.z - a.z) });
+      next += every;
+    }
+    walked += l;
+  }
+  return { pts, remaining: remaining + best.d };
+}
 // The way a cat walks the kitten home (the faint trail, the long path, the log bridge, the paths to the camp): what a test (and the no-text driver) plays the lead step along.
 // The mover does not read it: it follows whatever way she really walks.
 export const LEAD_WAY = ps([-13.8, 65.2], [-12.6, 63.6], [-7.5, 59], [-2, 52], [2, 43.5], [-2, -7], [-4.5, -6], [-4.5, -18], [-2.5, -30], [2.5, -35]);

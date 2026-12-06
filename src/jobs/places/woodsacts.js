@@ -11,7 +11,7 @@ import { THREE, animateCat, aimHead } from '../tools.js';
 import { buildShaft } from '../fx.js';
 import { glowMesh, freeProp } from './docksprops.js';
 import {
-  MOOR_SCENT, SNIFF_AT, SNIFF_R, SCENT_TRAIL, SCENT_END, POST_ITEMS, POST_PATH, POST_RIVER, ELDER_SLOTS, ELDER_WALK, ELDER_LOOK, FOOD_PILE, KITTEN_HOME, MOTHER_CAMP,
+  MOOR_SCENT, SNIFF_AT, SNIFF_R, SCENT_TRAIL, SCENT_END, POST_ITEMS, POST_PATH, POST_RIVER, ELDER_SLOTS, ELDER_WALK, ELDER_LOOK, FOOD_PILE, MEET, wayPrints,
 } from './woodsdata.js';
 
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -263,30 +263,81 @@ const marks = {
   exit(f) { f.decals.forEach((d) => freeProp(d.m)); f.shafts.forEach((e) => e.s?.dispose()); f.rings.forEach(freeProp); f.posts.forEach((_, i) => f.k.sparkle.hide(`post${i}`)); },
 };
 
-// W1 step 4: the kitten trots behind her and small paw prints appear where it has stepped (the last ten, one mesh: positions rewritten as it goes).
-const PRINTS = 10, PRINT_V = 20 * 3;
+// W1 step 4, the way: faint glowing paw prints lead from where she is toward the mother when she stands still, or wanders without getting closer, for a few seconds; they fade
+// as she goes the right way. Eight prints in one mesh (positions rewritten as they move), the first ones on the way brightest.
+const WAY_PRINTS = 8, PRINT_V = 20 * 3, LOST_AFTER = 4, FOUND_AFTER = 1.2, GAIN = 1.5;
 const prints = {
-  enter(k, step, h) {
-    const pos = new Float32Array(PRINTS * PRINT_V * 3);
-    const m = glowMesh([[[0, 0, 0], [0, 0, 0], [0, 0, 0]]], 0xfff2c8, 0.8);
+  enter(k) {
+    const pos = new Float32Array(WAY_PRINTS * PRINT_V * 3);
+    const m = glowMesh([[[0, 0, 0], [0, 0, 0], [0, 0, 0]]], 0xfff2c8, 0);
     m.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    m.geometry.setDrawRange(0, 0);
     m.frustumCulled = false;
+    m.visible = false;
     k.scene.add(m);
-    return { m, pos, h, i: 0, last: null };
+    return { k, m, pos, best: Infinity, prev: NaN, lostFor: 0, onWayFor: 0, shown: false, last: null, glow: 0 };
   },
-  update(f) {
-    const a = f.h.actors.get('kitten');
-    const p = a?.group?.position;
-    if (!p) return;
-    if (f.last && dist2(p, f.last) < 0.9) return;
-    const yaw = f.last ? Math.atan2(p.x - f.last.x, p.z - f.last.z) : 0;
-    f.last = { x: p.x, z: p.z };
-    const t = printTris(p.x, p.y + 0.06, p.z, yaw).flat(2);
-    f.pos.set(t, f.i * PRINT_V * 3);
-    f.i = (f.i + 1) % PRINTS;
+  update(f, dt) {
+    const { k } = f, c = k.session.cat.position;
+    const way = wayPrints(c);
+    // closer by a good step since the last time: she is going the right way (the clock of being lost starts again); otherwise it runs
+    if (way.remaining < f.best - GAIN) { f.best = way.remaining; f.lostFor = 0; } else f.lostFor += dt;
+    const rate = dt > 0 && Number.isFinite(f.prev) ? (f.prev - way.remaining) / dt : 0; // metres per second closer
+    f.prev = way.remaining;
+    f.onWayFor = rate > 0.6 ? f.onWayFor + dt : 0;
+    if (!f.shown && f.lostFor >= LOST_AFTER) { f.shown = true; f.last = null; }
+    if (f.shown && f.onWayFor >= FOUND_AFTER) f.shown = false;
+    const target = f.shown ? 1 : 0;
+    f.glow = k.reduced ? target : f.glow + Math.sign(target - f.glow) * Math.min(Math.abs(target - f.glow), dt * 1.2);
+    f.m.material.opacity = 0.75 * f.glow * (k.reduced ? 1 : 0.8 + 0.2 * Math.sin(k.now() * 3));
+    f.m.visible = f.glow > 0.01;
+    if (!f.shown) return;
+    // (rewritten at most 4 times a second, and only while shown)
+    if (f.last && k.now() - f.last < 0.25) return;
+    f.last = k.now();
+    let n = 0;
+    for (const p of way.pts.slice(0, WAY_PRINTS)) {
+      f.pos.set(printTris(p.x, gy(k, p.x, p.z) + 0.07, p.z, p.yaw).flat(2), n * PRINT_V * 3);
+      n++;
+    }
+    f.m.geometry.setDrawRange(0, n * PRINT_V);
     f.m.geometry.attributes.position.needsUpdate = true;
   },
   exit(f) { freeProp(f.m); },
+};
+
+// W1 step 4, the scruff: the kitten in the hollow is the kitten she picks up (the same drawn kitten, so the cast one is hidden while the item lies there and while she carries
+// it), a short look toward the mother the moment she lifts it, and now and then a small mew from her mouth.
+const MEW_EVERY = [4.5, 7];
+const scruff = {
+  enter(k, step, h) {
+    const actor = h.actors.get('kitten');
+    if (actor?.group) actor.group.visible = false;
+    return { k, h, actor, was: false, mew: MEW_EVERY[0] };
+  },
+  update(f, dt) {
+    const { k, h } = f;
+    const held = !!h.itemId && heldNow(k, h.itemId);
+    if (held && !f.was) {
+      // she has lifted it: a look at where the mother is (never in a co-walk; any key skips), ending back where the camera was, and the mother calls
+      const cam = k.camera;
+      if (cam && h.step.glance && k.glance) {
+        const d = cam.getWorldDirection ? cam.getWorldDirection(new THREE.Vector3()) : { x: 0, y: 0, z: -1 };
+        const back = { x: cam.position.x, y: cam.position.y, z: cam.position.z, lookX: cam.position.x + d.x * 8, lookY: cam.position.y + d.y * 8, lookZ: cam.position.z + d.z * 8 };
+        k.glance([...h.step.glance, back]);
+      }
+      f.mew = 1.2;
+    }
+    f.was = held;
+    if (!held) return;
+    f.mew -= dt;
+    if (f.mew <= 0) {
+      f.mew = MEW_EVERY[0] + ((k.now() * 7.3) % 1) * (MEW_EVERY[1] - MEW_EVERY[0]);
+      const c = k.session.cat.position;
+      k.cues?.play('mew', { x: c.x, z: c.z }, { loop: false, volume: 0.5 });
+    }
+  },
+  exit() {},
 };
 
 // W3 step 2: remembers where the hunt ended, so the mouse lies there; the job sparkle follows the mouse as it dashes about.
@@ -325,30 +376,36 @@ const cast = (ctx, who, make) => ctx.cast?.adopt?.(who) ?? make();
 const standIn = (ctx, opts) => makeCat(ctx.actorCtx, opts, { reduced: ctx.reduced });
 const at2 = (a) => ({ x: a.group.position.x, z: a.group.position.z });
 
-// W1: the mother grooms her kitten, who sits close; the camp's own little ones go on tumbling beside them.
+// W1: she has handed the kitten to its mother at the log bridge: it sits down beside her, the mother comes to it and grooms it (the camp's own little ones are not here: the meeting is
+// the end, not the camp).
 function kittenEnding(ctx) {
   const { reduced, session } = ctx;
   const items = session.carry?.items;
   items?.take?.('woods-kitten');
-  const mother = cast(ctx, 'mother', () => standIn(ctx, { breed: 'tabby', scale: 1.25, at: MOTHER_CAMP, yaw: 0 }));
-  const kitten = cast(ctx, 'kitten', () => standIn(ctx, { breed: 'tabby', scale: 0.62, at: KITTEN_HOME, yaw: 0 }));
-  const spot = { x: kitten.group.position.x, z: kitten.group.position.z };
+  const mother = cast(ctx, 'mother', () => standIn(ctx, { breed: 'tabby', scale: 1.25, at: MEET, yaw: 0 }));
+  const cat = session.cat.position;
+  const kitten = cast(ctx, 'kitten', () => standIn(ctx, { breed: 'tabby', scale: 0.62, at: MEET, yaw: 0 }));
+  // the kitten is set down beside her, toward the mother (the drawn kitten was hidden while it was the item in her mouth)
+  const m0 = at2(mother), dm = dist2(m0, cat) || 1;
+  const spot = { x: cat.x + ((m0.x - cat.x) / dm) * 0.9, z: cat.z + ((m0.z - cat.z) / dm) * 0.9 };
+  kitten.group.position.set(spot.x, gy({ groundY: ctx.groundY }, spot.x, spot.z), spot.z);
+  kitten.group.visible = true;
   const to = { x: spot.x + 0.7, z: spot.z + 0.2 };
   mother.act('stand');
-  if (reduced) { mother.group.position.set(to.x + 0.5, gy({ groundY: ctx.groundY }, to.x, to.z), to.z); mother.faceTo(spot); } else mother.walkTo(to, 1.6);
+  if (reduced || dist2(m0, to) > 8) { mother.group.position.set(to.x + 0.5, gy({ groundY: ctx.groundY }, to.x, to.z), to.z); mother.faceTo(spot); } else mother.walkTo(to, 1.6);
   kitten.faceTo(to);
   kitten.sit();
   let t = 0, groomed = false;
   return {
     update(dt) {
       t += dt;
-      if (!groomed && (reduced || (t > 1.1 && dist2(mother.group.position, to) < 0.35))) {
+      if (!groomed && (reduced || (t > 1.1 && dist2(mother.group.position, to) < 0.35) || t > 2)) {
         groomed = true;
         mother.sit(); mother.faceTo(spot); mother.lookAt({ x: spot.x, y: 0.3, z: spot.z }); mother.act('groom');
         ctx.cues?.play('mew', spot, { loop: false, volume: 0.6 });
       }
       mother.update(dt); kitten.update(dt);
-      return t >= 2.4;
+      return t >= 3;
     },
     dispose() { mother.dispose?.(); kitten.dispose?.(); },
   };
@@ -407,6 +464,7 @@ export function registerWoodsActs() {
   registerStepFx('woods-marks', marks);
   registerStepFx('woods-hunt', hunt);
   registerStepFx('woods-prints', prints);
+  registerStepFx('woods-scruff', scruff);
   registerStepFx('woods-drop', drop);
   registerEnding('woods-kitten-home', kittenEnding);
   registerEnding('woods-border', borderEnding);

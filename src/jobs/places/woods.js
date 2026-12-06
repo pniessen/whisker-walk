@@ -1,6 +1,6 @@
 // =============================================================================
 // PLACE JOBS, THE WOODS: THE THREE JOBS (task 22). Lazy jobs chunk only. Plain recipe data, no words but the premise and the finish.
-//   W1 woods-kitten   The lost kitten    listen, listen, search, lead     (needs the south strip; ending: the mother grooms her kitten)
+//   W1 woods-kitten   The lost kitten    listen, listen, search, carry    (needs the south strip; the cat carries the kitten by the scruff to its mother at the log bridge; ending: she grooms it)
 //   W2 woods-border   Border trouble     listen, listen (sniff), sneak, search (mark the posts)   (ending: the warrior touches noses)
 //   W3 woods-elders   Hungry elders      listen, hunt, carry, carry       (the spring-pool fish, steps 4 and 5 of the design, are cut; ending: the elders eat)
 // Where things are: woodsdata.js. What they look like: woodsacts.js. The camp's elders are the camp's own cats (adopted); the mother, kitten, warrior and the stranger are cat actors
@@ -11,7 +11,7 @@ import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerWoodsActs } from './woodsacts.js';
 import {
-  COATS, wetAt, MOTHER_START, MOTHER_TRAIL, MOTHER_WAIT, TRAILHEAD, GAP_N, KITTEN_AT, HOLLOW, KITTEN_HOME, MOTHER_CAMP, CAMP_ROUTE, LEAD_WAY, LOG_VIA,
+  COATS, wetAt, MOTHER_START, MOTHER_TRAIL, MOTHER_WAIT, TRAILHEAD, GAP_N, KITTEN_AT, HOLLOW, CAMP_ROUTE, LOG_VIA, MEET, MEET_R, MEET_SHAFT, MEET_ROUTE,
   WARRIOR_AT, SNIFF_AT, SNIFF_R, SCENT_END, MOOR_CAT, MOOR_HIDES, MOOR_YAWS, SNEAK_TO, SNEAK_RETRY, POST_PATH, POST_RIVER, POST_ITEMS, MOOR_EXIT, MARKS_WHERE, WARRIOR_BACK, WARRIOR_BORDER,
   BRAMBLES, MOUSE_SPOTS, MOUSE_START, HUNT_WHERE, HUNT_RETRY, FOOD_PILE, PILE_STAND,
 } from './woodsdata.js';
@@ -33,7 +33,7 @@ const look = (at, turn = 0) => ({ type: 'woods-look', who: 'look', at: at2(at), 
 // =============================================================================================================
 // W1: the lost kitten
 // =============================================================================================================
-const mother = () => ({ type: 'woods-cat', who: 'mother', name: 'Mother cat', coat: COATS.mother, scale: 1.25, at: at2(MOTHER_START), yaw: yawFacing(MOTHER_START, MOTHER_TRAIL[1]), routes: { trail: MOTHER_TRAIL.map(at2), home: CAMP_ROUTE.map(at2) } });
+const mother = () => ({ type: 'woods-cat', who: 'mother', name: 'Mother cat', coat: COATS.mother, scale: 1.25, at: at2(MOTHER_START), yaw: yawFacing(MOTHER_START, MOTHER_TRAIL[1]), routes: { trail: MOTHER_TRAIL.map(at2), home: CAMP_ROUTE.map(at2), meet: MEET_ROUTE.map(at2) } });
 const kitten = () => ({ type: 'woods-cat', who: 'kitten', name: 'Kitten', coat: COATS.kitten, scale: 0.62, at: at2(KITTEN_AT), yaw: yawFacing(KITTEN_AT, GAP_N), sit: true });
 const MOTHER_GAZE = { x: -2, y: 0.3, z: 52 }; // down the faint trail
 
@@ -70,14 +70,14 @@ const KITTEN = Object.freeze({
       kidSays: 'There is the kitten! It is stuck in the sandy dip. I walk in through the gap and say hello.',
       fx: ['callring'],
     },
-    { // 4. it follows her slowly, step for step, out of the north gap, over the log bridge (never through the water) and all the way home to its mother
-      kind: 'lead', where: { x: KITTEN_HOME.x, z: KITTEN_HOME.z, r: 3.5 }, trotWet: wetAt, trotVia: LOG_VIA.map(at2),
-      mover: { type: 'lead', start: at2(KITTEN_AT), home: at2(KITTEN_HOME), near: 1.6, far: 7, call: 11, speed: 1.9, trail: true, wet: wetAt, way: LEAD_WAY.map(at2), actor: { type: 'woods-cat', who: 'kitten' } },
-      handoff: { sight: 'The kitten stands up and trots to her; far away over the river the mother cat has run back home and stands calling under a column of light', at: at2(KITTEN_AT), sound: 'mew', actor: { who: 'mother', act: 'flee', to: { ...at2(MOTHER_CAMP), route: 'home', look: { x: 4.6, y: 0.4, z: -30 } } } },
-      beacon: { sight: 'a column of light over their home where the mother cat sits calling, rings spreading from her; the kitten trots after the cat', at: at2(MOTHER_CAMP), shaftScale: 4, shaftBoost: 2.4, actor: { who: 'mother', act: 'call' } },
-      notice: { x: MOTHER_CAMP.x, y: 1, z: MOTHER_CAMP.z }, state: 'the kitten is beside its mother at home', stamp: '🏠',
-      kidSays: 'The kitten follows me! The mama cat is waiting far away under a light, so I walk slowly and take the kitten home over the log.',
-      fx: ['shaft', 'callring', 'woods-prints'],
+    { // 4. she picks the kitten up by the scruff (as a mother cat does) and carries it, over the log or swimming, to its mother, who runs to meet her at the log bridge's far end under a column of light
+      kind: 'carry', item: 'woods-kitten', itemKind: 'kitten', itemAt: at2(KITTEN_AT), autoDrop: true, trotWet: wetAt, trotVia: LOG_VIA.map(at2), where: { x: MEET.x, z: MEET.z, r: MEET_R },
+      handoff: { sight: 'The kitten sits up and reaches for her; far away over the river the mother cat runs to the far end of the log bridge and stands calling under a tall column of light', at: at2(KITTEN_AT), sound: 'mew', actor: { who: 'mother', act: 'flee', to: { ...at2(MEET), route: 'meet', look: { x: -6, y: 0.5, z: 30 } } } },
+      beacon: { sight: 'a tall column of light over the far end of the log bridge where the mother cat sits calling, rings spreading from her; faint glowing paw prints lead the way when she wanders or stands still', at: at2(MEET), shaft: { ...MEET_SHAFT }, shaftBoost: 2.6, sound: 'call', actor: { who: 'mother', act: 'call' } },
+      notice: { x: MEET.x, y: 1, z: MEET.z }, state: 'the kitten is with its mother at the log bridge', stamp: '🏠',
+      kidSays: 'I pick the kitten up by its neck, like a mama cat does. The mama cat is waiting far away under a tall light by the log, so I carry the kitten to her. Little paw prints show me the way if I get lost.',
+      glance: [{ x: -12.6, y: 3.6, z: 66.5, lookX: MEET.x, lookY: 14, lookZ: MEET.z }],
+      fx: ['shaft', 'callring', 'woods-prints', 'woods-scruff'],
     },
   ],
 });
