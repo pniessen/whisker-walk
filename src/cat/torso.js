@@ -315,13 +315,13 @@ export const SIT_TAIL = Object.freeze({
 //     the sit's chestDepth and chestDrop are: nothing is uploaded, and a
 //     cat that gets up has them back at 1 and 0.
 // Cat look, round 2 (2026-12-06), nose to tail: the head turns further round
-// toward the tail (rot y 1.25 -> 1.65, 95 degrees: the face to the cat's
-// left, a touch back; head [-0.12, -0.32, -0.03] -> [-0.13, -0.32, -0.04],
-// 1 cm further out and forward), so the nose sits over the tail's end lying
-// along the flank (NAP_TAIL.stretch). No further round: a hoodie's hood keeps
-// its 1 cm off the skull and a streamer scarf its 10 cm behind the nose
-// (catmodel.test.js). The torso still does not bend.
-export const NAP = Object.freeze({ head: Object.freeze([-0.13, -0.32, -0.04]), rot: Object.freeze([-0.05, 1.65, 0.28]),
+// toward the tail (rot y 1.25 -> 1.6, 92 degrees: the face to the cat's
+// left, a touch back; head [-0.12, -0.32, -0.03] -> [-0.125, -0.32, -0.035],
+// 5 mm further out and forward), so the nose sits over the tail's end lying
+// along the flank (NAP_TAIL.stretch). No further: a hoodie's hood keeps its
+// 1 cm off the skull, a streamer scarf its 10 cm behind the nose, and Digit's
+// cape clasp its 2 mm out of the chest (catmodel, catcape). The torso still does not bend.
+export const NAP = Object.freeze({ head: Object.freeze([-0.125, -0.32, -0.035]), rot: Object.freeze([-0.05, 1.6, 0.28]),
   drop: 0.12, scale: Object.freeze([1.16, 0.88, 0.87]), pitch: 0.07, hindOut: 0.045,
   chest: Object.freeze({ scale: Object.freeze([0.7, 0.7, 0.8]), drop: 0.06, aside: -0.055 }) });
 
