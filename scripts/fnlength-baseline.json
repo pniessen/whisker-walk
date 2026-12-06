@@ -4,7 +4,6 @@
   "src/cat/model.js::buildCat": 1196,
   "src/clancats.js::createClanCats": 631,
   "src/coop/index.js::start": 715,
-  "src/critters.js::createCritters": 594,
   "src/fairgames.js::createFairGames": 323,
   "src/fairlive.js::createFairLive": 442,
   "src/fairshow.js::createFairShow": 579,
