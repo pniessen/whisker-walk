@@ -66,7 +66,7 @@ import { renderFightMovesHtml } from '../src/ui/skillsheet.js';
 import {
   campSoonLine, clanPickerModel, renderClanPickerHtml, renderClanMomentHtml, clanLineHtml, clanMomentDue,
 } from '../src/ui/clanpicker.js';
-import { renderColonyHtml } from '../src/ui/colonypanel.js';
+import { renderColonyHtml } from '../src/ui/colonysheet.js';
 import { ISLAND_WHERE, renderWorldMapHtml } from '../src/ui/territorymap.js';
 import { worldMapModel } from '../src/worldmap.js';
 import { buildDressingModel, placeWhyLine, renderPlacesSheetHtml } from '../src/ui/dressingroom.js';
