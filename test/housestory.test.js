@@ -287,7 +287,7 @@ describe('the story on real walks', () => {
     const said = [];
     const meows = [];
     const purrs = [];
-    host.walk.hud.toast = (t) => said.push(t);
+    host.walk.hud.toast = (t, _p, o) => { said.push(t); o?.onShown?.(); };
     host.walk.audio = anything({ meow: (...a) => meows.push(a), purr: (...a) => purrs.push(a) });
     const cat = session.cat;
     let t = 0;

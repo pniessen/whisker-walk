@@ -235,8 +235,7 @@ export function createHud() {
     const t = { ...item, el, shownAt: Date.now(), ripe: false, held: false, life: null, ripeTimer: null, gone: null };
     el.addEventListener?.('click', () => tapToast(t));
     liveToasts.push(t);
-    startToastLife(t);
-    item.onShown?.();
+    startToastLife(t); item.onShown?.();
     // Once read for MIN_SHOWN_MS it may give up its slot to a waiting line.
     t.ripeTimer = setTimeout(() => { t.ripe = true; pumpToasts(); }, tvState.toastTiming ? tvState.toastTiming.ripe : MIN_SHOWN_MS);
   };
