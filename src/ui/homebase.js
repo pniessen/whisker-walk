@@ -26,7 +26,7 @@ import {
 import { SKILLS, hasSkill } from '../skills.js';
 import { editionTitle, gameTitle, placeName, effectiveArea } from '../edition.js';
 import {
-  renderColonyHtml, sanitizeInviteCode, shouldPollPairing, pairingPending, pairingErrorLine, PAIRING_POLL_MS,
+  sanitizeInviteCode, shouldPollPairing, pairingPending, pairingErrorLine, PAIRING_POLL_MS,
   theySaidNo, PAIR_DECLINED_LINE, tradeErrorLine, confirmClickAllowed,
   renderStartButtonHtml, renderPartnerWalkHtml, renderRoomTitleHtml,
 } from './colonypanel.js';
@@ -1840,9 +1840,9 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
           ${sheets.kit.renderSkillsHtml(s)}
           ${sheets.kit.renderFightMovesHtml(s, { owned: progression.ownedMoves(), canBuy: (id) => progression.canBuyMove(id) })}
         </section>`;
-      case 'colony': return `
+      case 'colony': if (!sheets.kit) return lateSheetHtml(() => shown && openSheet === 'colony', render); return `
         <section class="colony-section"><h2>${escapeHtml(SHEET_NAME.colony)} 🐈</h2>
-          ${renderColonyHtml({
+          ${sheets.kit.renderColonyHtml({
             colony: s.colony, me: myId, members: progression.colonyMembers(), now: Date.now(),
             status: colonyStatus, clanRoles: s.clanRoles, clanName: ownClanTitle(s), alliesName: alliesName(s),
             owned: s.unlocked.accessories, catalog: CATALOG,
