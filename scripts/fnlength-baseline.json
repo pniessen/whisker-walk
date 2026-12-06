@@ -16,7 +16,7 @@
   "src/game/adaptquality.js::createQualityAdapter": 396,
   "src/game/avatar.js::createAvatarUpdater": 402,
   "src/game/avatar.js::updateAvatar": 352,
-  "src/game/clanfight.js::createClanFight": 725,
+  "src/game/clanfight.js::createClanFight": 487,
   "src/game/cloudsync.js::createCloudSync": 338,
   "src/game/colonysync.js::createColonySync": 527,
   "src/game/crossing.js::createCrossing": 393,
