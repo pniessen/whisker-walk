@@ -1,5 +1,5 @@
--- Copied verbatim from docs/supabase-v14-private-rooms.sql (source of truth stays there; private co-walk rooms).
--- Whisker Walk v14: private co-walk rooms (engineering review 2026-12-05, item B / finding #7).
+-- Copied verbatim from docs/supabase-v15-private-rooms.sql (source of truth stays there; private co-walk rooms).
+-- Whisker Walk v15: private co-walk rooms (engineering review 2026-12-05, item B / finding #7).
 --
 -- NOT RUN. The owner runs this by hand in the Supabase SQL editor; nothing in the game or its tests
 -- touches the live database. Safe to re-run (idempotent). Needs the v7 setup (profiles) and the v10

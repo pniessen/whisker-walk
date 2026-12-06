@@ -627,7 +627,7 @@ describe('where the network can start', () => {
     // the wide gate (a name or a linked save) goes to the nearby search and nowhere else
     expect(main.match(/\bonlineAllowed\b/g)).toHaveLength(5); // a comment, the destructure, rooms, the nearby search, the pets list
     expect(main).toContain("getName: () => progression.state.petName,\n    onlineAllowed,\n  });");
-    expect(main).toContain('sync.autoSync(); // fire-and-forget; no-op when unlinked/offline');
+    expect(read('boot/overlayclicks.js')).toContain('sync.autoSync(); // fire-and-forget; no-op when unlinked/offline'); // moved out of init() in main.js (review F)
     // (main.js calling fetch() itself is test/frameorder.test.js's: it boots
     // main.js headless with fetch stubbed, and the frame runs without it. Its
     // text now holds areas.prefetch(), the area loader's, which this pin read
@@ -664,7 +664,7 @@ describe('where the network can start', () => {
     expect([...new Set([...sheet.matchAll(/sync\.(hop\w+)\??\./g)].map((m) => m[1]))].sort()).toEqual(['hopCloud', 'hopHost']);
   });
   it('only cloudsync.js and rooms.js can make a cloud or a transport, and only net.js a client', () => {
-    const files = ['main.js', 'game/walk.js', 'game/netevents.js', 'game/interactions.js', 'game/colonysync.js',
+    const files = ['main.js', 'boot/walkframe.js', 'boot/frameloop.js', 'boot/overlayclicks.js', 'boot/backwiring.js', 'boot/colonynews.js', 'boot/devicelogs.js', 'boot/pagelife.js', 'boot/rendersetup.js', 'boot/tvwiring.js', 'boot/wiring.js', 'game/walk.js', 'game/netevents.js', 'game/interactions.js', 'game/colonysync.js',
       'game/onlinedelete.js', 'game/homebasecloud.js', 'ui/homebase.js', 'game/nearby.js', 'game/session.js',
       'ui/catlogin.js', 'ui/catloginwords.js', 'ui/freshcat.js', 'ui/freshcatwords.js', 'catcodes.js', 'randomindex.js', 'savecode.js', 'game/hop.js']; // (cat login M3: the sheet and the code words reach the cloud only through the sync handed to them)
     for (const f of files) {

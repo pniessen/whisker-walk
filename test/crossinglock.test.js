@@ -53,8 +53,8 @@ describe('canvas clicks during "Off we go"', () => {
   });
 
   it('main.js stops such a click in the capture phase, before the player asks for the lock', () => {
-    const src = readSource('src/main.js');
-    expect(src).toMatch(/document\.addEventListener\('click', \(e\) => \{\s*if \(e\.target === canvas && swallowsCanvasClick\(session\)\) \{\s*e\.stopPropagation\(\);\s*e\.preventDefault\(\);\s*\}\s*\}, true\);/);
-    expect(src).toMatch(/import \{ createCrossing, swallowsCanvasClick \} from '\.\/game\/crossing\.js';/);
+    const src = readSource('src/boot/overlayclicks.js'); // moved out of init() in main.js (review F); the session is read through getSession()
+    expect(src).toMatch(/document\.addEventListener\('click', \(e\) => \{\s*if \(e\.target === canvas && swallowsCanvasClick\(getSession\(\)\)\) \{\s*e\.stopPropagation\(\);\s*e\.preventDefault\(\);\s*\}\s*\}, true\);/);
+    expect(src).toMatch(/import \{ swallowsCanvasClick \} from '\.\.\/game\/crossing\.js';/);
   });
 });

@@ -269,10 +269,11 @@ describe('hapticForDiscovery — which awards buzz', () => {
 describe('main.js wiring', () => {
   const main = readSource('src/main.js');
   it('listens on the bus for every moment, and calls nothing from game code', () => {
-    expect(main).toContain("bus.on('pounce:land', () => haptics.play('tap'));");
-    expect(main).toContain("bus.on('fight:hit', () => haptics.play('hit'));");
-    expect(main).toContain("bus.on('purr', ({ seconds }) => haptics.purr(seconds));");
-    expect(main).toContain("bus.on('purr:end', () => haptics.stopPurr());");
+    const bus = readSource('src/boot/wiring.js'); // the bus lines moved out of init() in main.js (review F)
+    expect(bus).toContain("bus.on('pounce:land', () => haptics.play('tap'));");
+    expect(bus).toContain("bus.on('fight:hit', () => haptics.play('hit'));");
+    expect(bus).toContain("bus.on('purr', ({ seconds }) => haptics.purr(seconds));");
+    expect(bus).toContain("bus.on('purr:end', () => haptics.stopPurr());");
     for (const f of ['game/avatar.js', 'game/interactions.js', 'game/clanfight.js', 'game/walk.js']) {
       expect(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), f).not.toMatch(/\bhaptics\.(play|purr|stopPurr|setEnabled)\(|haptics\.js'/);
     }
@@ -280,7 +281,7 @@ describe('main.js wiring', () => {
   it('the purr stops on pause, at the end of the walk, and when the page is hidden', () => {
     // 2026-11-15 (guided walk step 1): the hints end with the walk too (tips.end()).
     expect(main).toContain('onWalkEnded: () => { clearResume(storage); haptics.stopPurr(); tips.end(); },');
-    expect(main).toContain("document.addEventListener('visibilitychange', () => { if (document.hidden) haptics.stopPurr(); });");
+    expect(readSource('src/boot/pagelife.js')).toContain("document.addEventListener('visibilitychange', () => { if (document.hidden) haptics.stopPurr(); });"); // moved out of init() (review F)
   });
   it('follows the setting live, and picks its output from the bridge, the device profile and vibrate', () => {
     expect(main).toContain("haptics.setEnabled(settings.get('haptics'));");

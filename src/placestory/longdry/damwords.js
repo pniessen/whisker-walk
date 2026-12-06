@@ -2,6 +2,7 @@
 // but for the group word.
 import { addPhrases, phrase } from '../../clanphrases.js';
 import { words } from '../../wordset.js';
+import { clanName } from '../../clanhomes.js';
 
 addPhrases({
   'longdry.dam.look': 'E — say hello to the beavers',
@@ -16,7 +17,7 @@ addPhrases({
   'longdry.dam.watch': 'Drag the screen to look at the wall of sticks!',
   'longdry.dam.open': 'The old dam gives way. Whoosh! The water is coming back!',
   'longdry.dam.full': 'The river and the woods will be full again.',
-  'longdry.dam.home': () => `Next walk, go home. Your ${words().CLAN_SUFFIX.toLowerCase()} is waiting at ${phrase('map.camp', '').trim()}.`,
+  'longdry.dam.home': (/** @type {string} */ mine) => `Next walk, go home. Your ${words().CLAN_SUFFIX.toLowerCase()} is waiting at ${phrase('map.camp', clanName(mine)).trim()}.`,
   'longdry.dam.lodge': 'The beavers’ new lodge. They look very happy here.',
   'longdry.dam.past': 'Too far! Drag the screen to turn round.',
   'longdry.dam.now.listen': 'Stay by the beavers and hear the mother out.',
@@ -36,7 +37,7 @@ export const damWords = () => ({
   watch: () => phrase('longdry.dam.watch'),
   open: () => phrase('longdry.dam.open'),
   full: () => phrase('longdry.dam.full'),
-  home: () => phrase('longdry.dam.home'),
+  home: (/** @type {string} */ mine = '') => phrase('longdry.dam.home', mine),
   lodge: () => phrase('longdry.dam.lodge'),
   past: () => phrase('longdry.dam.past'),
   nowListen: () => phrase('longdry.dam.now.listen'),

@@ -755,7 +755,7 @@ describe('the walk’s other cats and critters stand on the ground', () => {
     expect(vols).toEqual([meowVolumeForDistance(0)]);
     expect(heard[0].toArray()).toEqual([8, 3, 0]);
     // the toy ghost and the handed-over yarn sit on the ground too
-    const mainSrc = readSource('src/main.js');
+    const mainSrc = readSource('src/boot/walkframe.js'); // the frame moved out of init() in main.js (review F)
     expect(mainSrc).toContain('session.toyGhost.position.set(rx, session.ground.y(rx, rz) + 0.13, rz);');
   });
 
