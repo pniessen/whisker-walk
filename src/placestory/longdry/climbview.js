@@ -20,6 +20,11 @@ const PITCH = 0.18; // the walk camera's usual pitch (catcam.js)
 const MIN_R = 4.2, MAX_R = 6;
 const SHORT = 3.5; // metres: the nearer distance tried at each height
 const STEEPEST = 1.75; // radians: a little past straight over her, to see her over a wall at her back
+// The lip strip: the gorge floor along the foot of the climb's west rock (leg A's lip stands at x 2.0, the cat stops against it). Her
+// view there is the walk's own, low and from behind: a lift would only show the lip's stones over her, and a wall at her side is not a
+// reason to go top-down (the stones overhang her, so she cannot be seen from above).
+const LIP_STRIP = { minX: 1.2, maxX: 2.6, minZ: -2, maxZ: 34, floorY: 0.3 };
+const LIP_STEEPEST = 0.6; // radians: the steepest view there (the walk's own is 0.18)
 const RUN = 1; // metres the camera is always behind what it looks at, so the picture never rolls over
 const STEPS = 16;
 const FAR = [8, 10]; // metres: how far back a view may go to see over a wall that fills the picture
@@ -30,7 +35,7 @@ const RISE = 0.45; // metres the ground must climb over one step for what a sigh
 const COLS = 5, ROWS = 7;
 
 // Whether nothing solid stands between her and a camera at `c`, the drawn rock's bumps included.
-export function clearView(/** @type {Ground} */ ground, /** @type {Vector3} */ look, /** @type {Vector3} */ c) {
+export function clearView(/** @type {Ground} */ ground, /** @type {Vector3} */ look, /** @type {Vector3} */ c, side = true) {
   const dx = c.x - look.x, dy = c.y - look.y, dz = c.z - look.z;
   const flat = Math.hypot(dx, dz);
   const ux = flat > 1e-6 ? dx / flat : 0, uz = flat > 1e-6 ? dz / flat : 0;
@@ -40,10 +45,12 @@ export function clearView(/** @type {Ground} */ ground, /** @type {Vector3} */ l
     const x = look.x + dx * t, y = look.y + dy * t, z = look.z + dz * t;
     const over = flat * t > 1 ? OVER_FAR : OVER;
     if (!open(x, y, z, over)) return false;
+    if (!side) continue; // the lip strip: she stands at the rock's foot, so only the line itself must be open
     if (flat * t > BUMP && !open(x + ux * BUMP, y, z + uz * BUMP, over)) return false;
     const r = BUMP / 2; // nor close past an edge beside the line
     if (!open(x + r, y, z, 0) || !open(x - r, y, z, 0) || !open(x, y, z + r, 0) || !open(x, y, z - r, 0)) return false;
   }
+  if (!side) return true;
   // room round the camera too (two reaches: a lip is narrower than one of them)
   return [BUMP / 2, BUMP].every((r) => open(c.x + r, c.y, c.z) && open(c.x - r, c.y, c.z) && open(c.x, c.y, c.z + r) && open(c.x, c.y, c.z - r));
 }
@@ -77,6 +84,12 @@ export function wallShare(/** @type {Ground} */ ground, /** @type {Vector3} */ a
   return wall / (COLS * ROWS);
 }
 
+// Whether she stands on the lip strip (on the floor, in its box).
+function onLipStrip(/** @type {Ground} */ ground, /** @type {Vector3} */ cat) {
+  const b = LIP_STRIP;
+  return cat.x >= b.minX && cat.x <= b.maxX && cat.z >= b.minZ && cat.z <= b.maxZ && ground.y(cat.x, cat.z) <= b.floorY;
+}
+
 // Where a camera at `c` looks, for her at `look` and the heading `yaw`: a little past her when nearly overhead, so the picture never rolls over.
 function aimAt(/** @type {Vector3} */ out, /** @type {Vector3} */ look, /** @type {Vector3} */ c, /** @type {number} */ yaw) {
   const h = (c.x - look.x) * Math.sin(yaw) + (c.z - look.z) * Math.cos(yaw);
@@ -91,19 +104,20 @@ export function createClimbView({ ground, camera, player }) {
   let held = false;
 
   // At each height from the walk's own upward: its distance, else a little nearer (so she still sees far from the ledge's edge).
-  function best(/** @type {number} */ yaw) {
+  function best(/** @type {number} */ yaw, /** @type {boolean} */ strip = false) {
+    const steepest = strip ? LIP_STEEPEST : STEEPEST;
     zoomView(player?.cameraZoomLevel ?? DEFAULT_ZOOM_STEP, view);
     const back = view.dist * Math.cos(PITCH), up = view.height + view.dist * Math.sin(PITCH) * 0.9 - CAT_LOOK_Y;
     const r = Math.min(MAX_R, Math.max(MIN_R, Math.hypot(back, up)));
     let fewest = 2;
     // the walk's own reach first, then (only where a wall still fills the picture) a long way back and high, where the rock's edge shows
     for (const reach of [[r, SHORT], FAR]) {
-      for (let e = Math.atan2(up, back); e < STEEPEST; e += 0.08) {
+      for (let e = Math.atan2(up, back); e < steepest; e += 0.08) {
         for (const d of reach) {
           const h = d * Math.cos(e);
           at.set(look.x + Math.sin(yaw) * h, look.y + d * Math.sin(e), look.z + Math.cos(yaw) * h);
-          if (!clearView(ground, look, at)) continue;
-          const share = wallShare(ground, aimAt(aimV, look, at, yaw), at, camera?.fov, camera?.aspect);
+          if (!clearView(ground, look, at, !strip)) continue;
+          const share = strip ? 0 : wallShare(ground, aimAt(aimV, look, at, yaw), at, camera?.fov, camera?.aspect);
           if (share <= WALL_MAX) return want.copy(at);
           if (share < fewest) { fewest = share; fallback.copy(at); }
         }
@@ -132,17 +146,18 @@ export function createClimbView({ ground, camera, player }) {
       look.y += CAT_LOOK_Y;
       const heading = player?.viewYaw?.();
       const yaw = Number.isFinite(heading) ? Number(heading) : 0;
-      const jammed = camera.position.distanceTo(look) < (held ? NEAR_OUT : NEAR) || !clearView(ground, look, camera.position)
-        || wallShare(ground, held ? aimAt(aimV, look, camera.position, yaw) : look, camera.position, camera.fov, camera.aspect) > (held ? WALL_OUT : WALL_MAX);
+      const strip = onLipStrip(ground, cat);
+      const jammed = camera.position.distanceTo(look) < (held ? NEAR_OUT : NEAR) || !clearView(ground, look, camera.position, !strip)
+        || !strip && wallShare(ground, held ? aimAt(aimV, look, camera.position, yaw) : look, camera.position, camera.fov, camera.aspect) > (held ? WALL_OUT : WALL_MAX);
       if (!jammed && !held) return;
       if (!held) Object.assign(now, polar(camera.position, yaw));
-      const to = polar(jammed ? best(yaw) : camera.position, yaw);
+      const to = polar(jammed ? best(yaw, strip) : camera.position, yaw);
       const k = dt > 0 ? 1 - Math.exp(-6 * dt) : 1;
       now.d += (to.d - now.d) * k;
       now.e += (to.e - now.e) * k;
       // never through the rock on the way: up only as far as it takes, else straight to the clear one
       let rise = 0;
-      while (rise < 24 && !clearView(ground, look, place(now, yaw))) { now.e = Math.min(STEEPEST, now.e + 0.06); rise++; }
+      while (rise < 24 && !clearView(ground, look, place(now, yaw), !strip)) { now.e = Math.min(strip ? LIP_STEEPEST : STEEPEST, now.e + 0.06); rise++; }
       if (rise === 24) Object.assign(now, to);
       held = jammed || Math.abs(to.d - now.d) > 0.05 || Math.abs(to.e - now.e) > 0.02;
       camera.position.copy(place(now, yaw));
