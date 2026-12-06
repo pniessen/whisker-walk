@@ -154,7 +154,8 @@ const TALK_R = 3.5; // (the river path runs a few steps off them: passing by is 
 const LOOK = 1.5; // seconds she sees it standing before it goes
 const TURN_AFTER = 4; // seconds of looking elsewhere beside it
 const SEEN_FROM = 7; // metres from the camera along the ground
-const PATIENCE = 25; // seconds by the dam with her looking elsewhere before it goes all the same
+const TURN_EVERY = 5; // seconds between turns of the view to it, while she is by it and the picture is elsewhere
+const GIVE_UP = 12; // turns that did not bring it into the picture (a view that cannot be turned): it goes all the same
 const MIDDLE = new THREE.Vector3(DAM_X, 0, -1.5);
 const SCENT = 0xd8c8ff;
 
@@ -192,13 +193,13 @@ export function buildDamWalk(host, _due, dam) {
   const west = createWay([BY_DAM, ...LEAD_WAY]);
   const home = createWay([EDGE, LEAD_WAY[0], BY_DAM]);
   let stage = /** @type {'meet' | 'follow' | 'back' | 'open' | 'done'} */ ('meet');
-  let said = 0, best = 0, sinceScent = 99, sinceCall = 5, waited = 0, close = 0, seen = 0, unseen = 0, asked = false, turned = false, shown = true;
+  let said = 0, best = 0, sinceScent = 99, sinceCall = 5, waited = 0, seen = 0, unseen = 0, asked = false, turned = 0, far = false, shown = true;
   const ladder = createLadder({ ears: 4, steps: 8, scent: 12 });
   const overBeavers = host.add(pointer('longdry:mark-beavers'));
   overBeavers.position.set(FAMILY[0][0], host.ground.y(FAMILY[0][0], FAMILY[0][1]) + 1.35, FAMILY[0][1]);
   const overDam = host.add(pointer('longdry:mark-dam'));
-  overDam.scale.setScalar(1.6);
-  overDam.position.set(DAM_X, host.ground.y(DAM_X, -1.5) + 1.6, -1.5);
+  overDam.scale.setScalar(4.2); // (seen from 9 m: a little cone would not be)
+  overDam.position.set(DAM_X, host.ground.y(DAM_X, -1.5) + 2.4, -1.5);
   const passedBeavers = createPassed(), passedDam = createPassed({ away: 6 });
 
   const near = (/** @type {Point} */ a, /** @type {Point} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -290,20 +291,18 @@ export function buildDamWalk(host, _due, dam) {
     waited += dt;
     if (stage === 'back') {
       if (passedDam(near(cat, BY_DAM))) host.say(words.past());
-      if (near(cat, BY_DAM) >= 10) {
-        if (waited < 90) { scent(cat, home); return; }
-      } else {
-        close += dt;
-        const looking = watching();
-        seen = looking ? seen + dt : 0;
-        if (seen < LOOK && close < PATIENCE) {
-          if (!looking && !asked) { asked = true; host.say(words.watch()); }
-          // The dam is south of her and the camera faces north, so it and its arrow are behind the picture: if she has not
-          // dragged round by herself, the view is turned to it, once.
-          unseen = looking ? 0 : unseen + dt;
-          if (unseen > TURN_AFTER && !turned) { turned = true; turnTo(cat); }
-          return;
-        }
+      // (never off screen: far away it waits, with the way home scented)
+      far = near(cat, BY_DAM) >= 10;
+      if (far) { unseen = 0; scent(cat, home); return; }
+      const looking = watching();
+      seen = looking ? seen + dt : 0;
+      if (seen < LOOK) {
+        if (!looking && !asked) { asked = true; host.say(words.watch()); }
+        // The dam is south of her and the camera may face north, so it and its arrow are behind the picture: if she has not
+        // dragged round by herself the view is turned to it, and again each time she looks away, until it is in the picture.
+        unseen = looking ? 0 : unseen + dt;
+        if (unseen > (turned ? TURN_EVERY : TURN_AFTER)) { turned += 1; unseen = 0; turnTo(cat); }
+        if (turned < GIVE_UP) return;
       }
       stage = 'open';
       waited = 0;
@@ -326,7 +325,8 @@ export function buildDamWalk(host, _due, dam) {
 
   return {
     over: () => stage !== 'meet' && stage !== 'follow',
-    busy: () => stage !== 'done', // (the dam has still to give way after the step is saved)
+    // (the dam has still to give way after the step is saved; while she is far from it nothing of the story is on her screen)
+    busy: () => stage !== 'done' && !(stage === 'back' && far),
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {THREE.Vector3} */ cat) {
       show(true);
       sinceScent += dt; sinceCall += dt;
