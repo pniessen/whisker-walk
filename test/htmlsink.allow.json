@@ -233,7 +233,7 @@
    }
   },
   {
-   "file": "src/ui/colonypanel.js",
+   "file": "src/ui/colonysheet.js",
    "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text",
    "items": {
     "catCard::p.need": 2,
