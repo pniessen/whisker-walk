@@ -60,8 +60,9 @@ export function onFirstTouch(callback) {
 // body.left-handed CSS class, the action cluster / pause button positions
 // (see style.css). Use setLeftHanded() on the returned handle to change it
 // live without recreating the touch UI.
-export function createTouchUI(root, callbacks, opts = {}) {
+export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: boolean, tapPx?: number }} */ ({})) {
   const { onMove, onOrbit, onAction, onZoom = () => {}, onKick = () => {} } = callbacks;
+  const tapPx = opts.tapPx ?? 10; // how far a finger may move and still be a tap (the Board console passes a wider one)
   let leftHanded = !!opts.leftHanded;
   document.body.classList.toggle('left-handed', leftHanded);
 
@@ -245,7 +246,7 @@ export function createTouchUI(root, callbacks, opts = {}) {
         e.preventDefault();
         const cls = classifyTouch(
           orbitTouch.startT, performance.now(),
-          orbitTouch.startX, orbitTouch.startY, at(t).x, at(t).y
+          orbitTouch.startX, orbitTouch.startY, at(t).x, at(t).y, tapPx
         );
         const pinched = orbitTouch.pinched;
         orbitTouch = null;
