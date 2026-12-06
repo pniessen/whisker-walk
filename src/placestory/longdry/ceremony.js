@@ -79,6 +79,7 @@ export function buildCeremony(host) {
   const area = /** @type {keyof typeof STAND} */ (host.place);
   const L = campLayout(area);
   if (!L) return null;
+  const rock = L.rock;
   const words = ceremonyWords();
   const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void }, camera?: THREE.Camera, player?: { setViewYaw?: (yaw: number) => void } }} */ (/** @type {unknown} */ (host.walk));
   const stars = /** @type {{ senses?: number }} */ (host.cat?.userData?.stars ?? {});
@@ -165,10 +166,10 @@ export function buildCeremony(host) {
     const camera = walk.camera;
     if (camera?.getWorldDirection) {
       camera.getWorldDirection(ahead).setY(0).normalize();
-      toRock.set(L.rock.x - camera.position.x, 0, L.rock.z - camera.position.z).normalize();
+      toRock.set(rock.x - camera.position.x, 0, rock.z - camera.position.z).normalize();
       if (ahead.dot(toRock) > 0.9) return; // (a phone held upright sees little to the sides)
     }
-    walk.player?.setViewYaw?.(Math.atan2(cat.x - L.rock.x, cat.z - L.rock.z)); // (the camera behind her, the rock beyond her)
+    walk.player?.setViewYaw?.(Math.atan2(cat.x - rock.x, cat.z - rock.z)); // (the camera behind her, the rock beyond her)
   }
 
   function coming(/** @type {number} */ dt, /** @type {Point} */ cat) {
