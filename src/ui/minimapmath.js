@@ -126,7 +126,7 @@ export function mapMarkers(frame) {
     const after = race.rings[race.currentRing];
     if (next) out.push({ kind: 'ring', n: race.currentRing, dim: false, x: next.x, z: next.z });
     if (next && after) out.push({ kind: 'ring', n: race.currentRing + 1, dim: true, x: after.x, z: after.z });
-  } else if (race && race.state === 'idle' && race.pad) {
+  } else if (race && race.state === 'idle' && race.pad && !frame.guide) { // (the guided walk's follow step: the guide's dot is the only one)
     out.push({ kind: 'pad', x: race.pad.x, z: race.pad.z });
   }
   if (frame.quest && frame.quest.state === 'active') {
@@ -138,5 +138,7 @@ export function mapMarkers(frame) {
   for (const r of frame.remotes) {
     out.push({ kind: 'remote', x: r.x, z: r.z, color: r.color });
   }
+  // The guided first walk's follow step: the guide cat, drawn last so it is on top. The frame carries null at any other time.
+  if (frame.guide) out.push({ kind: 'guide', x: frame.guide.x, z: frame.guide.z });
   return out;
 }

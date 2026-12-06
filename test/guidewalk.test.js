@@ -1,6 +1,6 @@
 // The guided first walk and the first camp walk on a walk (src/game/guidewalk.js;
 // design sections 3, 7 and 8).
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import * as THREE from 'three';
 import {
   lessonFor, headingToward, guideSpot, placeGuide, buildFirstLesson, createGuideWalk, lessonOpen,
@@ -12,6 +12,8 @@ import { createProgression, TUTORIAL_GIFT } from '../src/progression.js';
 import { isShy } from '../src/colony.js';
 import { mulberry32 } from '../src/rng.js';
 import { bus } from '../src/events.js';
+import { cues } from '../src/game/guidewalkkit.js';
+import { readSource } from './helpers/readsrc.js';
 import { FLAT_GROUND } from '../src/ground.js';
 import { DISCS } from '../src/rivalclans.js';
 import { campLayout } from '../src/world/camp.js';
@@ -174,7 +176,7 @@ describe('the guide cat is one of the walk\'s own strays, moved', () => {
 
 // A walk small enough to hold in a test: real strays, the real script, fakes
 // for the screen and the sound.
-function harness({ first = null, gift = false, touch = true } = {}) {
+function harness({ first = null, gift = false, touch = true, camera = undefined } = {}) {
   const storage = memStorage();
   if (first !== null || gift) storage.setItem('whisker-walk-save', JSON.stringify({ version: 4, walks: { neighborhood: 2 }, tutorial: { first, camp: false, hints: {}, told: { thing: null, visits: 0 }, ...(gift ? { gift: true } : {}) } }));
   const progression = createProgression(storage);
@@ -182,7 +184,7 @@ function harness({ first = null, gift = false, touch = true } = {}) {
   const goals = { goals: [{ id: 'collect', text: 'Pick up 2 treasures', progress: 0, target: 2, done: false }] };
   const plan = lessonFor(progression.state, { areaId: 'neighborhood' });
   const lesson = plan ? buildFirstLesson(plan, { strayCats, areaData: AREA, goals, resume: null }) : null;
-  const calls = { blocked: [], cap: [], goals: [], guide: [], points: [], popups: [], trails: 0, lesson: [], changed: 0, fanfare: 0 };
+  const calls = { holds: [], yaws: [], rests: 0, blocked: [], cap: [], goals: [], guide: [], points: [], popups: [], trails: 0, lesson: [], changed: 0, fanfare: 0 };
   const session = {
     lesson, goals: null, areaData: AREA, ground: FLAT_GROUND, strayCats, reducedMotion: false,
     cat: { position: new THREE.Vector3(0, 0, 45) }, prompt: null,
@@ -193,12 +195,12 @@ function harness({ first = null, gift = false, touch = true } = {}) {
   };
   const hud = {
     setToastCap: (n) => calls.cap.push(n), setGoals: (g) => calls.goals.push(g), setPoints: (n) => calls.points.push(n),
-    setObjective() {}, setLesson: (v) => calls.lesson.push(v),
+    setToastHold: (v) => calls.holds.push(v), setObjective() {}, setLesson: (v) => calls.lesson.push(v),
   };
   const bubble = { guide: (v) => calls.guide.push(v), update() {}, clear() {} };
-  const player = { speed: 0 };
+  const player = { speed: 0, setViewYaw: (y) => calls.yaws.push(y) };
   const guideWalk = createGuideWalk({
-    player, progression, settings: { get: () => false }, hud, bubble, touchUI: { restAgain() {} },
+    player, progression, settings: { get: () => false }, hud, bubble, touchUI: { restAgain() { calls.rests += 1; } }, camera,
     audio: { trill() {}, unlockFanfare: () => { calls.fanfare += 1; }, chime() {} },
     getIsTouch: () => touch, canFeedStray: () => true, onLessonChange: () => { calls.changed += 1; },
   });
@@ -359,6 +361,57 @@ describe('a guided first walk, played', () => {
   });
 });
 
+describe('the follow step: Bean is easy to find', () => {
+  beforeEach(() => { bus.emit('guide:did', null); });
+  const toFollow = (h) => {
+    const { session } = h; const guide = h.lesson.stray;
+    h.guideWalk.begin(session);
+    bus.emit('guide:did', { what: 'greet', stray: guide });
+    bus.emit('guide:did', { what: 'feed', stray: guide });
+    return guide;
+  };
+
+  it('the view turns once to Bean when she is off the picture, and ends facing her', () => {
+    // a camera looking south (+z) while Bean stands to the north: she is behind the view
+    const yaw = () => h.calls.yaws.at(-1) ?? Math.PI; // the camera looks along the last turn (south to begin with)
+    const h = harness({ camera: { position: new THREE.Vector3(0, 3, 50), getWorldDirection: (v) => v.set(-Math.sin(yaw()), 0, -Math.cos(yaw())) } });
+    const guide = toFollow(h);
+    expect(h.lesson.tutorial.step).toBe(STEP.follow);
+    expect(h.calls.yaws).toHaveLength(1);
+    const cat = h.session.cat.position;
+    expect(h.calls.yaws[0]).toBeCloseTo(Math.atan2(cat.x - guide.group.position.x, cat.z - guide.group.position.z), 5);
+    h.tick(8);
+    expect(h.calls.yaws).toHaveLength(1); // once only
+  });
+
+  it('no turn when Bean is already in the picture', () => {
+    const h = harness({ camera: { position: new THREE.Vector3(0, 3, 50), getWorldDirection: (v) => v.set(0, 0, -1) } });
+    toFollow(h);
+    expect(h.calls.yaws).toHaveLength(0);
+  });
+
+  it('the stick hint is shown again while she stands still in the follow step, and toasts wait, then come back', () => {
+    const h = harness();
+    toFollow(h);
+    const rests = h.calls.rests;
+    h.tick(6);
+    expect(h.calls.rests).toBeGreaterThan(rests);
+    expect(h.calls.holds.at(-1)).toBe(true);
+    h.session.collectibleMeshes.delete('yarn-1');
+    bus.emit('guide:did', { what: 'collect' });
+    h.tick(1);
+    expect(h.calls.holds.at(-1)).toBe(false);
+  });
+
+  it('skipping the lesson in the follow step lets the toasts go', () => {
+    const h = harness();
+    toFollow(h);
+    h.tick(1);
+    h.guideWalk.skip(h.session);
+    expect(h.calls.holds.at(-1)).toBe(false);
+  });
+});
+
 describe('a guided walk picked up again', () => {
   it('after the hello, the guide is the same cat, beside the child, already greeted: the button goes on to the fish', () => {
     const cats = createStrayCats(fakeScene(), AREA, 8, mulberry32(21), { roomSeed: 5 });
@@ -390,7 +443,7 @@ describe('a guided walk picked up again', () => {
 // The first camp walk (design section 7). Here with nobody to lead (the walk
 // together's form: the trail, the pill and the bubble); the waiting cat's own
 // moving is leadwait.js's, tested there and seen in the browser.
-function campHarness({ camp = false, cat = null } = {}) {
+function campHarness({ camp = false, cat = null, player = { speed: 0 }, camera = undefined, scene = undefined, toy = undefined } = {}) {
   const storage = memStorage();
   storage.setItem('whisker-walk-save', JSON.stringify({ version: 4, walks: { neighborhood: 2 }, points: 30, lifetimePoints: 30, clanPick: { mine: 'woods', partner: null, partnerId: null }, tutorial: { first: 'done', camp, hints: {}, told: { thing: null, visits: 0 } } }));
   const progression = createProgression(storage);
@@ -405,17 +458,50 @@ function campHarness({ camp = false, cat = null } = {}) {
     scent: { trailTo: (from, to) => { calls.trails.push({ x: to.x, z: to.z }); } },
     hints: { setBlocked: (v) => calls.blocked.push(v) },
     fx: { burst() {}, popup: (p, text) => calls.popups.push(text) },
-    quest: null, race: { state: 'idle' },
+    quest: null, race: { state: 'idle' }, scene, toy,
   };
   const hud = { setToastCap() {}, setGoals: (g) => calls.goals.push(g), setPoints: (n) => calls.points.push(n), setObjective: (t, d) => calls.objective.push([t, d]), setLesson() {} };
   const guideWalk = createGuideWalk({
-    player: { speed: 0 }, progression, settings: { get: () => false }, hud, touchUI: {},
+    player, camera, progression, settings: { get: () => false }, hud, touchUI: {},
     bubble: { guide: (v) => calls.guide.push(v), update() {}, clear() {} },
     audio: { chime() {}, trill() {}, unlockFanfare() {} }, getIsTouch: () => true,
   });
   const tick = (secs) => { for (let t = 0; t < secs; t += 0.2) guideWalk.update(session, 0.2); };
   return { progression, session, lesson, guideWalk, calls, tick, line: () => calls.guide.at(-1) };
 }
+
+describe('the first camp walk: the arrival in the world', () => {
+  it('on arrival the view turns once to the cat that led her, and the yarn ball wears the goal ring until it is touched', async () => {
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(70, 390 / 844, 0.1, 300);
+    camera.position.set(2, 2, -40); camera.lookAt(2, 2, 0); // facing away from the cat who waits at the camp
+    camera.updateMatrixWorld(true);
+    const turned = [];
+    const toy = { mesh: { visible: true, position: new THREE.Vector3(10, 0, -30) }, claimed: false };
+    const cat = { name: 'Conkerbelly', group: { position: new THREE.Vector3(2, 0, -46), rotation: { y: 0 } }, camp: false };
+    const h = campHarness({ cat, camera, scene, toy, player: { speed: 0, setViewYaw: (y) => turned.push(y) } });
+    h.session.clanCats = { setLead: () => true };
+    h.guideWalk.begin(h.session);
+    await vi.waitFor(() => expect(cues.arrivalCues).toBeTruthy()); // (the arrival cues are a lazy module)
+    h.session.cat.position.set(2, 0, -40);
+    h.tick(1);
+    expect(h.progression.state.tutorial.camp).toBe(true);
+    expect(turned.length).toBe(1); // once
+    h.tick(12);
+    expect(turned.length).toBe(1);
+    const rings = () => scene.children.filter((o) => o.geometry?.type === 'RingGeometry');
+    expect(rings().length).toBe(1);
+    expect(rings()[0].position.x).toBeCloseTo(10, 5);
+    toy.claimed = true;
+    h.tick(1);
+    expect(rings().length).toBe(0);
+  });
+
+  it('the guide walk hands the camp walk the player and the camera it turns the view with', () => {
+    const g = readSource('src/game/guidewalk.js');
+    expect(g).toMatch(/createCampWalk\([^)]*\bplayer, camera\)/);
+  });
+});
 
 describe('the first camp walk, played', () => {
   it('the bubble, the pill counting down, the beating mark and the paw prints point the way; the goals wait', () => {

@@ -1,4 +1,4 @@
-// The Long Dry's story core (M1; docs/superpowers/plans/2026-12-05-long-dry.md): the switch (?longdry=1, off by default), the one
+// The Long Dry's story core (M1; docs/superpowers/plans/2026-12-05-long-dry.md): the switch (on by default, ?longdry=0 turns it off), the one
 // new story record `longdry` (shared by five territories), the card, the journal page, and the shared chapter part. No chapter
 // plays yet.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
@@ -42,9 +42,9 @@ afterEach(() => { setLongDryForced(null); setJobsForced(null); coop.two = false;
 describe('the switch', () => {
   const had = Object.getOwnPropertyDescriptor(globalThis, 'location');
   afterEach(() => { if (had) Object.defineProperty(globalThis, 'location', had); else delete globalThis.location; });
-  it('is off unless the address says ?longdry=1', () => {
-    expect(longDryOn()).toBe(false);
-    for (const [search, on] of [['', false], ['?longdry', false], ['?longdry=0', false], ['?longdry=yes', false], ['?longdry=1', true], ['?perf&longdry=1', true]]) {
+  it('is on unless the address says ?longdry=0', () => {
+    expect(longDryOn()).toBe(true);
+    for (const [search, on] of [['', true], ['?longdry', true], ['?longdry=0', false], ['?perf&longdry=0', false], ['?longdry=yes', true], ['?longdry=1', true], ['?perf&longdry=1', true]]) {
       globalThis.location = { search };
       expect(longDryOn(), search).toBe(on);
     }
@@ -64,6 +64,7 @@ describe('the five rows', () => {
     expect(Object.entries(PLACE_STORIES).filter(([, r]) => r.record).map(([p]) => p).sort()).toEqual([...TERRITORIES].sort());
   });
   it('are not there at all with the switch off', async () => {
+    setLongDryForced(false); // on for everyone since the switch-on: these check the switch-off path
     for (const t of TERRITORIES) {
       expect(storyRow(t)).toBeNull();
       expect(loadPlaceStory(t, false)).toBeNull();
@@ -77,6 +78,7 @@ describe('the five rows', () => {
     for (const t of TERRITORIES) expect(storyRow(t)).toBe(PLACE_STORIES[t]);
   });
   it('a territory walk with jobs off asks for no story card with the switch off', () => {
+    setLongDryForced(false); // on for everyone since the switch-on: these check the switch-off path
     setJobsForced(false);
     for (const t of TERRITORIES) {
       const session = {};
@@ -85,6 +87,7 @@ describe('the five rows', () => {
     }
   });
   it('hold the jobs only while a part is due, and never with the switch off', () => {
+    setLongDryForced(false); // on for everyone since the switch-on: these check the switch-off path
     const jobs = [{ id: 'woods-a' }];
     expect(quietStoryJobs('woods', { clanPick: { mine: 'woods' }, placeStories: {} }, undefined, jobs)).toBe(jobs);
     setLongDryForced(true);
@@ -105,8 +108,8 @@ describe('the saved game: one new story record, nothing else', () => {
     expect(JSON.stringify(off)).not.toMatch(/longdry/i);
     expect([off.catRanks, off.catRanksSince]).toEqual([{}, null]); // (cleaning never converts: that is the load's step, catranks.js)
   });
-  it('the new id is the only addition to the ids a save may hold', () => {
-    expect(STORY_PLACE_IDS).toEqual(['neighborhood', 'park', 'seaside', 'docks', 'farm', 'market', 'greenhouse', 'house', 'fair', 'lighthouse', 'roofs', 'longdry']);
+  it('the new id is the only addition to the ids a save may hold (the Long Dry\u2019s; Mochi\u2019s, the owner\u2019s change A of 2026-12-06, comes after it)', () => {
+    expect(STORY_PLACE_IDS).toEqual(['neighborhood', 'park', 'seaside', 'docks', 'farm', 'market', 'greenhouse', 'house', 'fair', 'lighthouse', 'roofs', 'longdry', 'mochi']);
     for (const t of TERRITORIES) expect(cleanPlaceStories({ [t]: { step: 1 } })).toEqual({});
   });
   it('the record is kept and cleaned like every other, and a blank one is left out', () => {
@@ -188,6 +191,7 @@ describe('the start card', () => {
 describe('the journal page', () => {
   const clues = (...t) => rec({ step: 1, flags: t.reduce((n, x) => n | clueBit(x), 0) | trustBit('woods') });
   it('is not there with the switch off, even with a record', () => {
+    setLongDryForced(false); // on for everyone since the switch-on: these check the switch-off path
     expect(storyPagesHtml({})).toBe('');
     expect(storyPagesHtml({ longdry: clues('woods') })).toBe('');
   });
@@ -303,6 +307,7 @@ describe('on a real walk', () => {
     return h;
   };
   it('with the switch off there is no story, and the save gains nothing', async () => {
+    setLongDryForced(false); // on for everyone since the switch-on: these check the switch-off path
     await loadPlaceStory('woods', false);
     const h = walk();
     expect(h.getSession().story).toBeNull();

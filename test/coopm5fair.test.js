@@ -236,7 +236,7 @@ describe('couch play M5(e): getting off, follow, save', () => {
     const w = fairWalk(at);
     w.putTwo(at.x + 0.3, at.z + 0.5);
     w.tick(2);
-    const rest = (st) => JSON.stringify({ ...st, journal: {} }); // a ride's journal page is the household's (S5b)
+    const rest = (st) => JSON.stringify({ ...st, journal: {}, changedAt: 0 }); // (changedAt: the walk's area pick is a choice, stamped at the first write) // a ride's journal page is the household's (S5b)
     const before = rest(w.r.progression.state);
     const pages = () => Object.values(w.r.progression.state.journal).reduce((a, n) => a + n, 0);
     w.press(); w.press(); w.tick(30); // cat two alone: deck, horse

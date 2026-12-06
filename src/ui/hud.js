@@ -194,7 +194,7 @@ export function createHud() {
   // How many toasts may show at once: MAX_TOASTS, or fewer while a guided
   // step is open (setToastCap), so its bubble is never buried.
   let toastCap = MAX_TOASTS;
-  let toastHold = false; // (nextToast, above)
+  let cardHold = false; let toastHold = false; // a story card is up (the walk sets it), or a story part is played: the walk's toasts wait (nextToast, above) // (nextToast, above)
   // A phone shows one at a time (device profiles M2; VALUES.phone.toasts): the rest wait their turn.
   const cap = () => Math.min(toastCap, tvState.toastTiming?.cap ?? MAX_TOASTS - Number(getProfile() == 'phone'));
   // Retire a toast: fade it now, take it out of the DOM after the fade, and
@@ -235,7 +235,7 @@ export function createHud() {
     const t = { ...item, el, shownAt: Date.now(), ripe: false, held: false, life: null, ripeTimer: null, gone: null };
     el.addEventListener?.('click', () => tapToast(t));
     liveToasts.push(t);
-    startToastLife(t);
+    startToastLife(t); item.onShown?.();
     // Once read for MIN_SHOWN_MS it may give up its slot to a waiting line.
     t.ripeTimer = setTimeout(() => { t.ripe = true; pumpToasts(); }, tvState.toastTiming ? tvState.toastTiming.ripe : MIN_SHOWN_MS);
   };
@@ -243,9 +243,9 @@ export function createHud() {
   // full, the oldest unheld shown toast makes room once it has been up 2.5 s
   // (now if it already has, else its ripe timer calls back here then).
   const pumpToasts = () => {
-    for (let i = nextToast(toastQueue, toastHold); liveToasts.length < cap() && i >= 0; i = nextToast(toastQueue, toastHold)) showToast(toastQueue.splice(i, 1)[0]);
+    for (let i = nextToast(toastQueue, toastHold || cardHold); liveToasts.length < cap() && i >= 0; i = nextToast(toastQueue, toastHold || cardHold)) showToast(toastQueue.splice(i, 1)[0]);
     const oldest = liveToasts.find((t) => !t.held);
-    if (nextToast(toastQueue, toastHold) >= 0 && oldest?.ripe) retireToast(oldest);
+    if (nextToast(toastQueue, toastHold || cardHold) >= 0 && oldest?.ripe) retireToast(oldest);
     foldToasts(liveToasts, toastQueue.length);
   };
 
@@ -342,7 +342,7 @@ export function createHud() {
           return;
         }
       }
-      toastQueue.push({ key, count: 1, points: points || 0, build, story: !!opts.story });
+      toastQueue.push({ key, count: 1, points: points || 0, build, story: !!opts.story, onShown: opts.onShown });
       while (toastQueue.length > MAX_QUEUED_TOASTS) toastQueue.shift();
       pumpToasts();
     },
@@ -402,7 +402,7 @@ export function createHud() {
       toastCap = Number.isInteger(n) && n >= 1 ? n : MAX_TOASTS; // cap() holds it to the profile's own number
       pumpToasts();
     },
-    setToastHold(on) { toastHold = !!on; pumpToasts(); }, // a story part is played: the walk's toasts wait in the queue (nextToast)
+    setToastHold(on, card = false) { const was = toastHold || cardHold; if (card) cardHold = !!on; else toastHold = !!on; if (was !== (toastHold || cardHold)) pumpToasts(); }, // a story part is played, or (card) the story card is up: the walk's toasts, the visitor's too, wait in the queue (nextToast), then show
     // Only the first unfinished goal shows its "how" line, so there is one
     // thing to read at a time (guided-first-walk design, section 5).
     setGoals(goals) {

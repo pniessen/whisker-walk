@@ -30,6 +30,8 @@ const ALSO = { area: { unlocked: { cats: [], accessories: [], areas: ['neighborh
 
 const SENTINELS = {
   version: null, // stamped by the sanitiser, checked in its own test below
+  format: 5, // a higher format than this build's is kept (it holds what a newer build wrote)
+  changedAt: Date.now() - 1000, // a sane recent time is kept
   points: 7,
   walks: { park: 3 },
   unlocked: { cats: ['tabby', 'siamese', 'persian'], accessories: ['bell', 'bandana'], areas: ['neighborhood', 'park'] },

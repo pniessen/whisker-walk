@@ -22,7 +22,7 @@ describe('the host holds the walk’s toasts while a Long Dry part is played', (
     host.update(0.016, 0, { x: 0, y: 0, z: 0 });
     host.dispose();
     expect(holds).toEqual([true, false, true, false]);
-    expect(said[0]).toEqual(['hello', 0, { story: true }]);
+    expect(said[0]).toEqual(['hello', 0, { story: true, onShown: expect.any(Function) }]);
   });
 });
 

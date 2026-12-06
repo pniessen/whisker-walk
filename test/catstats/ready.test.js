@@ -10,7 +10,7 @@ import { hasSkill, trialReady, SKILL_IDS } from '../../src/skills.js';
 import { trialOfferDue } from '../../src/game/trialhook.js';
 import { chapterDue } from '../../src/placestory/lighthouse/index.js';
 import { clockScale } from '../../src/trials/clock.js';
-import { renderSkillsHtml } from '../../src/ui/hometabs.js';
+import { renderSkillsHtml } from '../../src/ui/skillsheet.js';
 import { phrase } from '../../src/clanphrases.js';
 import { memoryStorage } from '../helpers/storage.js';
 
