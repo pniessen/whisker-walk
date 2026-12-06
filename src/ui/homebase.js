@@ -4,6 +4,7 @@ import { CATALOG, rankFor, asFiniteNonNeg } from '../progression.js';
 import { listPlayers, addPlayer, setActive, MAX_PLAYERS } from '../players.js';
 import { menuThumbnails, fillFoundThumbs } from '../thumbnails.js';
 import { validPetName, goodNewPetName, safeRemoteName, safeRemoteBreed } from '../net.js';
+import { rosterChipHtml, joinTypedRoom } from './roomui.js';
 import { metOnly, deviceMetPlayers } from '../metplayers.js';
 import { activeCat, ownRole, ownRoleStep } from '../customcats.js';
 import {
@@ -390,7 +391,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
           <div class="wt-room-code">${renderRoomTitleHtml(st, colony)}</div>
           <div class="wt-roster">
             ${st.roster.length
-              ? roomCats(st.roster).map((p) => `<span class="wt-roster-chip">🟢 ${escapeHtml(safeRemoteName(p.petName))}</span>`).join('')
+              ? roomCats(st.roster).map((p) => rosterChipHtml(p, st, myId)).join('')
               : '<span class="tag">waiting for friends…</span>'}
           </div>
           ${nearby?.available && nearby.advertising() ? '<div class="tag wt-nearby-on">Nearby cats can join with one tap</div>' : ''}
@@ -420,7 +421,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         <div class="code-field">
           <label class="code-label" for="wt-join-code">Room code</label>
           <div class="wt-join-row">
-            <input type="text" id="wt-join-code" maxlength="4" placeholder="CODE" class="wt-code-input" value="${escapeHtml(joinCodeDraft)}" />
+            <input type="text" id="wt-join-code" maxlength="12" placeholder="CODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Room code" class="wt-code-input wt-room-code-input" value="${escapeHtml(joinCodeDraft)}" />
             <button id="wt-join">Join</button>
           </div>
         </div>
@@ -2370,7 +2371,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     if (e.target.id === 'wt-join-open') {
       if (joinOpen) {
         const typed = root.querySelector('#wt-join-code')?.value;
-        if (typeof typed === 'string') joinCodeDraft = typed.slice(0, 4);
+        if (typeof typed === 'string') joinCodeDraft = typed.slice(0, 12);
         joinOpen = false;
         joinError = null; // the line was about the closed box
         render();
@@ -2386,7 +2387,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     if ((e.target.id === 'wt-host' || e.target.id === 'wt-join') && !validPetName(progression.state.petName ?? '')) {
       if (e.target.id === 'wt-join') {
         const typed = root.querySelector('#wt-join-code')?.value; // kept for when she has a name
-        if (typeof typed === 'string') joinCodeDraft = typed.slice(0, 4);
+        if (typeof typed === 'string') joinCodeDraft = typed.slice(0, 12);
       }
       needName();
       return;
@@ -2402,17 +2403,11 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     }
     if (e.target.id === 'wt-join') {
       const input = root.querySelector('#wt-join-code');
-      if (typeof input?.value === 'string') joinCodeDraft = input.value.slice(0, 4);
-      const code = (input?.value ?? '').trim().toUpperCase();
-      if (code.length !== 4) {
-        joinError = 'Enter the 4-character room code.';
-        render();
-        return;
-      }
+      if (typeof input?.value === 'string') joinCodeDraft = input.value.slice(0, 12);
       e.target.disabled = true;
-      const res = await rooms.join(code);
-      if (!res.ok) joinError = 'Could not join that room — check the code and try again.';
-      else { joinError = null; joinCodeDraft = ''; }
+      const out = await joinTypedRoom(rooms, input?.value ?? '');
+      joinError = out.error;
+      if (out.ok) joinCodeDraft = '';
       render();
       return;
     }
@@ -2429,6 +2424,11 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       if (!res.ok) joinError = 'Could not start exploring together — try again.';
       render();
       return;
+    }
+    if (e.target.dataset?.kickId !== undefined) { // the host's Send away on a cat's chip (ui/roomui.js)
+      e.target.disabled = true;
+      if (!(await rooms.kick(e.target.dataset.kickId)).ok) joinError = 'Could not send that cat away — try again.';
+      render(); return;
     }
     if (e.target.id === 'wt-leave') {
       await rooms.leave();
@@ -2713,7 +2713,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       return;
     }
     if (e.target.id === 'wt-join-code') {
-      joinCodeDraft = String(e.target.value ?? '').slice(0, 4);
+      joinCodeDraft = String(e.target.value ?? '').slice(0, 12);
       return;
     }
     // The pairing code box: uppercase, invite characters only, 6 at most. The

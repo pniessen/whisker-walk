@@ -58,6 +58,8 @@ export interface TokenBucket {
 export interface TransportHandlers {
   onRoster(list: PresenceProfile[]): void;
   onBroadcast(kind: string, payload: any): void;
+  /** The host sent this cat away (private rooms). */
+  onRemoved?(): void;
 }
 
 export interface JoinResult { ok: boolean; roster: PresenceProfile[] }
@@ -66,7 +68,20 @@ export interface Transport {
   join(code: string, profile: PresenceProfile, handlers: TransportHandlers): Promise<JoinResult | undefined>;
   updateProfile?(profile: PresenceProfile): Promise<void>;
   send(kind: string, payload: any): void;
+  /** The host registers a new room's code with the server before joining it. Absent when there is no server. */
+  open?(code: string): Promise<RoomAccess>;
+  /** The host sends a cat away; true when it went through. */
+  kick?(targetId: string): Promise<boolean>;
   leave(): Promise<void>;
+}
+
+/** What a private room asks of the server (src/cloud.js's coop_room_* RPCs, through game/rooms.js). */
+export interface RoomAccess { ok: boolean; status: string; topic?: string }
+export interface RoomApi {
+  open(code: string): Promise<RoomAccess>;
+  join(code: string): Promise<RoomAccess>;
+  kick(code: string, targetId: string): Promise<RoomAccess>;
+  leave(code: string): Promise<unknown>;
 }
 
 export interface NetOptions { now?: () => number }
@@ -75,6 +90,8 @@ export interface Net {
   join(roomCode: string, profile: PresenceProfile): Promise<{ ok: boolean; roster: PresenceProfile[] }>;
   leave(): Promise<void>;
   updateProfile(profile: PresenceProfile): Promise<void>;
+  /** The host sends a cat away; false when it did not go through. */
+  kick(targetId: string): Promise<boolean>;
   sendState(state: StateMsg): void;
   sendEvent(event: EventMsg): void;
   sendChat(msg: ChatMsg): void;
@@ -83,6 +100,8 @@ export interface Net {
   onChat(fn: (msg: ChatMsg) => void): () => void;
   onRoster(fn: (roster: PresenceProfile[]) => void): () => void;
   onSameCat(fn: () => void): () => void;
+  /** This device was sent away by the host. */
+  onRemoved(fn: () => void): () => void;
   isHost(): boolean;
 }
 

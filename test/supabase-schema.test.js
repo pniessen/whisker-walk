@@ -121,8 +121,14 @@ const callable = (e) => e.anon || e.public;
 describe('supabase/migrations layout', () => {
   it('has numbered, gap-free, ordered files, each starting with a source header', () => {
     expect(migrations.length).toBeGreaterThanOrEqual(8);
+    // 0009 is reserved for the revokes of review item C (docs/engineering-review-2026-12-05.md), which lands
+    // separately; 0010 (private rooms) was numbered after it. Remove the reservation when 0009 exists.
+    const numbers = migrations.map((m) => Number(m.name.slice(0, 4)));
+    const wanted = Array.from({ length: Math.max(...numbers) }, (_, i) => i + 1).filter((n) => n !== 9 || numbers.includes(9));
+    expect(numbers).toEqual(wanted);
     migrations.forEach((m, i) => {
-      expect(m.name, m.name).toMatch(new RegExp(`^${String(i + 1).padStart(4, '0')}_[a-z0-9_]+\\.sql$`));
+      const n = numbers[i];
+      expect(m.name, m.name).toMatch(new RegExp(`^${String(n).padStart(4, '0')}_[a-z0-9_]+\\.sql$`));
       expect(m.raw.split('\n')[0], m.name).toMatch(/^-- .*docs\/supabase-[a-z0-9-]+\.sql/);
     });
   });
@@ -140,6 +146,7 @@ describe('supabase/migrations layout', () => {
       '0003_limits_v10.sql': 'docs/supabase-v10-limits.sql',
       '0007_crash_reports_v12.sql': 'docs/supabase-v12-crash-reports.sql',
       '0008_perf_reports_v13.sql': 'docs/supabase-v13-perf-reports.sql',
+      '0010_coop_rooms_private.sql': 'docs/supabase-v14-private-rooms.sql',
     };
     for (const [mig, src] of Object.entries(whole)) {
       const m = migrations.find((x) => x.name === mig);
@@ -261,6 +268,7 @@ describe('SECURITY DEFINER functions', () => {
     expect(open).toEqual([
       'colony_dress', 'colony_feed', 'colony_invite_answer', 'colony_invite_join', 'colony_invite_open',
       'colony_sync', 'colony_trade_answer', 'colony_trade_cancel', 'colony_trade_offer',
+      'coop_room_join', 'coop_room_kick', 'coop_room_leave', 'coop_room_open', 'coop_topic_ok',
       'delete_player', 'delete_save',
       'find_by_friend_code', 'friendships_of',
       'hop_answer', 'hop_join', 'hop_open', 'hop_poll',
@@ -273,6 +281,36 @@ describe('SECURITY DEFINER functions', () => {
   it('the owner-only probe in v10 STEP 0 is NOT part of the run SQL (it sits in a comment block)', () => {
     expect(allSql).not.toMatch(/ww_header_probe/);
     expect(migrations.find((m) => m.name.startsWith('0003_')).raw).toMatch(/ww_header_probe/);
+  });
+});
+
+describe('private co-walk rooms (0010)', () => {
+  const m = migrations.find((x) => x.name.startsWith('0010_'));
+  it('the realtime policies let the public key in only while the channel name is a live room topic', () => {
+    const pols = [...m.sql.matchAll(/create policy\s+([a-z_]+)\s+on realtime\.messages\s+for\s+([a-z]+)\s+to\s+([a-z]+)\s+(using|with check)\s*\(([\s\S]*?)\);/gi)];
+    expect(pols.map((x) => [x[2].toLowerCase(), x[3].toLowerCase()]).sort()).toEqual([['insert', 'anon'], ['select', 'anon']]);
+    for (const x of pols) {
+      expect(x[5]).toMatch(/coop_topic_ok\(realtime\.topic\(\)\)/);
+      expect(x[5]).toMatch(/extension in \('broadcast', 'presence'\)/);
+    }
+  });
+  it('only the migration touches realtime.messages, and it never switches its security off', () => {
+    for (const x of migrations) if (x !== m) expect(x.sql).not.toMatch(/realtime\.messages/);
+    expect(m.sql).not.toMatch(/disable row level security|to (public|authenticated)\b/i);
+  });
+  it('the topic is long and random, and the room code is 6 characters of the shared alphabet', () => {
+    expect(m.sql).toMatch(/gen_random_uuid\(\)::text \|\| gen_random_uuid\(\)::text/);
+    expect(m.sql).toContain("code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'");
+  });
+  it('wrong guesses are counted per cat, and a banned cat is refused before anything else is read', () => {
+    expect(m.sql).toMatch(/ww_rate_over\('coopjoin:' \|\| p_player_id, 600, 20\)/);
+    expect(m.sql).toMatch(/perform ww_rate_hit\('coopjoin:' \|\| p_player_id, 600, 20\)/);
+    expect(m.sql).toMatch(/if coalesce\(v_banned, false\) then\s+return jsonb_build_object\('status', 'removed'\)/);
+  });
+  it('the client names the same functions, and the code alphabet in SQL is the game\'s', () => {
+    const alpha = readFileSync(new URL('src/codealphabet.js', ROOT), 'utf8').match(/CODE_ALPHABET = '([A-Z0-9]+)'/)[1];
+    expect(m.sql).toContain(alpha);
+    for (const f of ['coop_room_open', 'coop_room_join', 'coop_room_kick', 'coop_room_leave']) expect(readFileSync(new URL('src/cloud.js', ROOT), 'utf8')).toContain(`'${f}'`);
   });
 });
 
@@ -294,7 +332,7 @@ describe('the game client against the SQL', () => {
 
   // names passed as the first string argument to the client's RPC helpers
   const rpcNames = new Set(
-    [...clientSrc.matchAll(/\b(?:rpc|readRows|v11|deleteCall|hopCall)\(\s*'([a-z_0-9]+)'/g)].map((x) => x[1]),
+    [...clientSrc.matchAll(/\b(?:rpc|readRows|v11|deleteCall|hopCall|coopCall)\(\s*'([a-z_0-9]+)'/g)].map((x) => x[1]),
   );
   const defNames = new Set(functionDefs(migrations).map((d) => d.name));
   const st = executeState(migrations, [...defNames]);

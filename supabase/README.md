@@ -22,6 +22,7 @@ migration drifts from its source.
 | 0006 | `0006_cat_login_v11_step3_hops.sql` | same file, STEP 3 | Table `hops`, `hop_open/join/answer/poll`. Needs 0004. |
 | 0007 | `0007_crash_reports_v12.sql` | `docs/supabase-v12-crash-reports.sql` | Table `crash_reports`, anon INSERT only. |
 | 0008 | `0008_perf_reports_v13.sql` | `docs/supabase-v13-perf-reports.sql` | Table `perf_reports`, anon INSERT only. |
+| 0010 | `0010_coop_rooms_private.sql` | `docs/supabase-v14-private-rooms.sql` | Private co-walk rooms: tables `coop_rooms`, `coop_members` (locked), RPCs `coop_room_open/join/kick/leave`, `coop_topic_ok`, and Realtime authorization policies on `realtime.messages` (private channels only). Needs 0001 (profiles, rate limits) and 0002 (`colony_authed`). Number 0009 is held for review item C (the revokes). **Not applied yet** (the owner applies it before the game change that needs it is merged). |
 
 ### Why `docs/supabase-v11-cat-login.sql` is split in three
 
