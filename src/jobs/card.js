@@ -2,6 +2,7 @@
 // place's recipes (places/registry.js), because the jobs core is at its size ceiling.
 import { cardLine } from './jobset.js';
 import { catStars } from '../catstats/held.js';
+import { walkedCatId } from '../walkedcat.js';
 import { STAT_IDS } from '../catstats/stats.js';
 
 /** @typedef {import('./jobflag.js').Save} Save */
@@ -30,8 +31,8 @@ export const errandRows = (/** @type {string} */ place, /** @type {Record<string
   .map(([kind, stat]) => ({ id: `errand-${kind}`, place, source: 'errand', stats: [stat], nameKey: `job.name.errand.${kind}` })));
 
 // Her cat's stars, for the weakest-stat pick, or null when there is no such cat (the seed alone then picks).
-const starsOfCat = (/** @type {Save & { equipped?: { cat?: string, custom?: string | null } }} */ state) => {
-  const id = state?.equipped?.custom ?? state?.equipped?.cat;
+const starsOfCat = (/** @type {Save & { equipped?: { cat: string, custom?: string | null } }} */ state) => {
+  const id = state?.equipped ? walkedCatId(/** @type {{ equipped: { cat: string, custom?: string | null } }} */ (state)) : null;
   if (typeof id !== 'string') return null;
   const stars = Object.fromEntries(STAT_IDS.map((s) => [s, catStars(state, id, s)]));
   return Object.values(stars).some((v) => v > 0) ? stars : null;
