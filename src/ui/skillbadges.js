@@ -50,7 +50,7 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
     b.dataset.skill = id;
     b.textContent = ICONS[id] || '🐾';
     b.setAttribute('aria-label', phrase('skillbadge.aria', NAME.get(id)));
-    b.addEventListener('click', () => hud.toast(phrase('skillbadge.named', NAME.get(id)), 0));
+    b.addEventListener('click', () => hud.toast(phrase('skillbadge.does', id), 0));
     return b;
   }
 

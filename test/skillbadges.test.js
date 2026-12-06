@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { SKILLS, SKILL_IDS } from '../src/skills.js';
-import { ICONS, LINES } from '../src/ui/skillbadgewords.js';
+import { ICONS, LINES, DOES } from '../src/ui/skillbadgewords.js';
 import { createBadgeStrip, PHONE_MAX, POP_MS, POP_WAIT_MS } from '../src/ui/skillbadges.js';
 import { phrase, addPhrases } from '../src/clanphrases.js';
 import { setSeriesMode, addWordSet, removeWordSet } from '../src/wordset.js';
@@ -42,14 +42,27 @@ describe('the badge words and pictures', () => {
       setSeriesMode(mode);
       try {
         for (const id of Object.keys(LINES)) {
-          const t = phrase(id, id.endsWith('more') || id.endsWith('moreAria') ? 3 : 'Spring Paws');
+          const t = phrase(id, id.endsWith('more') || id.endsWith('moreAria') ? 3 : id === 'skillbadge.does' ? 'charmer' : 'Spring Paws');
           expect(t.length).toBeGreaterThan(1);
           expect(t).not.toMatch(/clan/i);
         }
-        expect(phrase('skillbadge.named', 'Spring Paws')).toBe('Skill: Spring Paws');
+        expect(phrase('skillbadge.does', 'whisker-sense')).toBe('Your whiskers can now feel hidden things nearby');
       } finally { setSeriesMode('on'); }
     });
   }
+});
+
+describe('the plain lines', () => {
+  it('every skill has a short plain line that does not name the skill id or name', () => {
+    expect(Object.keys(DOES).sort()).toEqual([...SKILL_IDS].sort());
+    for (const sk of SKILLS) {
+      const t = DOES[sk.id];
+      expect(t.length).toBeLessThanOrEqual(60);
+      expect(t).toMatch(/^(You|Your) .*can now|^Your .* now /);
+      expect(t.toLowerCase()).not.toContain(sk.id);
+      expect(t.toLowerCase()).not.toContain(sk.name.toLowerCase());
+    }
+  });
 });
 
 describe('the strip', () => {
@@ -75,7 +88,7 @@ describe('the strip', () => {
     const s = createBadgeStrip({ root: mk(), hud, setTimer, clearTimer, profile: () => 'laptop' });
     s.set(['charmer']);
     s.element.children[0].ls.click();
-    expect(hud.toasts).toEqual(['Skill: Charmer']);
+    expect(hud.toasts).toEqual([DOES.charmer]);
   });
   it('a skill earned mid-walk pops in at the end, one at a time, the first wearing the gold ring', () => {
     const s = createBadgeStrip({ root: mk(), hud: hudStub(), setTimer, clearTimer, profile: () => 'laptop' });

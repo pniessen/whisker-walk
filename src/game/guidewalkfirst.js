@@ -9,7 +9,7 @@ import { tvState } from '../tvseam.js';
 import { showGuide, guideInView, TURN_GAP_S, TURNS_MAX, OUT_TURN_S } from './guideview.js';
 import {
   FACTS_EVERY_S, FEED_REACH_M, GUIDE_LEAD_AHEAD_M, GUIDE_LEAD_NEAR_M, DEMO_CLEAR_M, TRAIL_EVERY_S,
-  flat, leadSpeed, wobbler, groundRing, escort, layTrail as layTrailAt,
+  flat, leadSpeed, wobbler, cues, escort, layTrail as layTrailAt,
 } from './guidewalkkit.js';
 
 const HALFBACK_M = 4.5; // the nudge: she walks back to this far from the child, and looks at her
@@ -85,10 +85,6 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
       else progression.setTutorialFirst('part');
     }
     progression.setTutorialGuide?.(name);
-    if (L.tutorial.step <= STEP.hello) {
-      rt.ring = groundRing();
-      stray.group.add(rt.ring);
-    }
     // She meows once: here I am.
     audio.trill?.(0.7, 1.35);
     paint();
@@ -117,6 +113,7 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
 
   function startLead() {
     const { session, e } = rt;
+    if (rt.atTreasure) return; // she is at the treasure already: she stays
     rt.target = pickTreasure(session, e.leader.pos);
     if (!rt.target) return;
     // She stops every few metres and looks back (closer than a leader's usual
@@ -132,6 +129,7 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
     if (p.kind === 'collect' && session.walk.carried < session.walk.carryCap) return 'pickup';
     return null;
   }
+
   function finishFirst() {
     const { session, L, e } = rt;
     L.open = false;
@@ -162,7 +160,9 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
     const { session, e, L } = rt;
     const child = session.cat.position;
     for (const fx of effects) {
-      if (fx.t === 'meow') {
+      // Sitting by the treasure she stays; the nudge only turns the view to her again.
+      if (rt.atTreasure && (fx.t === 'halfback' || fx.t === 'back')) rt.turns = 0;
+      else if (fx.t === 'meow') {
         audio.trill?.(0.7, 1.35);
       } else if (fx.t === 'steps') {
         // (Already on her way to the child: she just keeps coming.)
@@ -223,6 +223,9 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
     if (d < 1.5) rt.moved += d;
     rt.last.x = child.x; rt.last.z = child.z;
     e.tick(dt, child);
+    cues.treasureCue?.(rt, child);
+    // The ring under her (steps 1 and 2), once the lazy cues have loaded.
+    if (!rt.ring && tut.open && tut.step <= STEP.hello && cues.groundRing) { rt.ring = cues.groundRing(); L.stray.group.add(rt.ring); }
     if (rt.demoIn !== null) {
       rt.demoIn -= dt;
       if (rt.demoIn <= 0 || (e.leader.order === 'go' && e.leader.arrived)) {
@@ -268,7 +271,7 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
       // She never lets the child get lost: far off, she trots after and sits
       // a little way ahead (steps 2 to 4); in step 3 she stays in reach.
       const far = at === STEP.fish ? FEED_REACH_M : AWAY_M;
-      if (at >= STEP.hello && at <= STEP.follow && f.guideDist > far && !e.coming && !e.leader.posing) {
+      if (at >= STEP.hello && at <= STEP.follow && f.guideDist > far && !e.coming && !e.leader.posing && !rt.atTreasure) {
         e.comeTo(child, { standoff: at === STEP.fish ? 1.4 : 3, speed: TROT_SPEED * 1.25 });
         if (at === STEP.follow) rt.relead = true;
       }

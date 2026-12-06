@@ -2,7 +2,6 @@
 // a leading cat's escort, the paw prints, the ring under the guide.
 // (Split out of guidewalk.js; behaviour unchanged.)
 
-import * as THREE from 'three';
 import { createLeader, WALK_SPEED, TROT_SPEED } from '../leadwait.js';
 import { findPath } from '../pathfind.js';
 
@@ -21,7 +20,6 @@ export const FEED_REACH_M = 2.2;             // step 3: further than this, she c
 export const GUIDE_LEAD_AHEAD_M = 4.2;       // step 4: she stops this far ahead of the child
 export const GUIDE_LEAD_NEAR_M = 2.6;        // and sets off again once the child is this near
 export const DEMO_CLEAR_M = 1.7;             // her pounce is shown this far from the child's cat
-export const GROUND_RING_LIFT_M = 0.05;     // the ring under the guide: this far over the ground she stands on
 export const TRAIL_COLOR = 0xf2e04e;         // the paw prints the buried-treasure sniff draws
 
 // A leading cat trots a little faster than the child's cat walks (its pace is
@@ -46,20 +44,9 @@ export function wobbler() {
   };
 }
 
-// The flat ring on the ground under the guide while the child is asked to
-// walk to her. A child of her group, so it goes with her and is freed with
-// the scene; it casts nothing and no shadow sweep sees it (added after them).
-export function groundRing() {
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.62, 0.8, 28),
-    new THREE.MeshBasicMaterial({ color: TRAIL_COLOR, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }),
-  );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = GROUND_RING_LIFT_M; // above her own group's origin, which stands on the ground
-  ring.userData.contactDecal = true;
-  ring.userData.noCast = true;
-  return ring;
-}
+// The world cues (guidecues.js) are a lazy module, loaded as a guided walk begins; `cues` is empty until then.
+export const cues = /** @type {Partial<typeof import('./guidecues.js')>} */ ({});
+export const loadCues = () => import('./guidecues.js').then((m) => Object.assign(cues, m));
 
 export const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
