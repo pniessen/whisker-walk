@@ -18,7 +18,7 @@ export const LINES = Object.freeze({
   'wwm.story': 'Story',
   'wwm.jobs': 'Jobs',
   'wwm.finds': 'Finds',
-  'wwm.story.begun': 'begun',
+  'wwm.story.begun': 'to find',
   'wwm.story.done': 'told',
   'wwm.walks': (/** @type {number} */ n) => (n === 1 ? '1 walk' : `${n} walks`),
   'wwm.nopicture': 'The map picture could not start. The list works the same.',

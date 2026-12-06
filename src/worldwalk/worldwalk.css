@@ -31,7 +31,7 @@
 .wwm-marks .done { color: #f2c230; font-weight: 700; }
 .wwm-go { align-self: flex-start; min-height: 44px; margin-top: 2px; padding: 6px 22px; border-radius: 999px; border: 0; background: #f2c230; color: #2a2118; font: inherit; font-weight: 800; cursor: pointer; }
 .wwm-x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid #5b6c88; background: rgba(28, 36, 49, .95); color: #f1e0c2; font: inherit; cursor: pointer; }
-.wwm-list { position: absolute; inset: 0 0 52px; display: flex; flex-direction: column; border-radius: 14px; background: rgba(28, 36, 49, .98); border: 1.5px solid #5b6c88; z-index: 4; overflow: hidden; }
+.wwm-list { position: absolute; inset: 0 0 52px; display: flex; flex-direction: column; border-radius: 14px; background: #1c2431; border: 1.5px solid #5b6c88; z-index: 4; overflow: hidden; }
 .wwm-list-head { position: relative; display: flex; align-items: center; min-height: 56px; padding: 0 60px 0 14px; }
 .wwm-list-head h3 { margin: 0; font-size: 1.1rem; }
 .wwm-list ul { flex: 1 1 auto; overflow-y: auto; margin: 0; padding: 0 8px 8px; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; align-content: start; }

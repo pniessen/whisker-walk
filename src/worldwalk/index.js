@@ -10,6 +10,8 @@ import { stopHtml, barHtml, cardHtml, listHtml } from './views.js';
 import { stepFrom, route, atNode, TAP_SNAP } from './graph.js';
 import { createWalker } from './walker.js';
 import { createWorldScene } from './scene.js';
+import { buildCat } from '../cat/model.js';
+import { buildDressingModel, PLACE_PICTURE } from '../ui/dressingroom.js';
 import './worldwalk.css';
 
 const TAP_PX = 10;
@@ -84,6 +86,7 @@ export function createWalkMap(deps) {
   function setList(on) {
     if (on === listOpen) return;
     listOpen = on;
+    if (on) { cardId = null; layers = layers.filter((l) => l !== 'card'); }
     layers = layers.filter((l) => l !== 'list');
     if (on) layers.push('list');
     paintLayers();
@@ -305,4 +308,35 @@ export function createWalkMap(deps) {
     },
   };
   return api;
+}
+
+/** The cat on the map: the one she is walking as, built as the dressing room builds her. */
+export function heroCat(state, catalog) {
+  const m = buildDressingModel(state, catalog, {});
+  return buildCat(m.hero.breed, Object.fromEntries(m.slots.map((x) => [x.slot, x.itemId])), m.hero.look ? { look: m.hero.look } : undefined);
+}
+
+/**
+ * The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
+ * frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
+ * @param {{ root: ParentNode, catalog: unknown, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean }} o
+ */
+export function createDoor({ root, catalog, getState, getIsTouch, reduced, live }) {
+  /** @type {ReturnType<typeof createWalkMap> | null} */
+  let map = null;
+  const host = () => root.querySelector('[data-wwm-host]');
+  return {
+    mount() {
+      const h = host();
+      if (!h) return;
+      if (map) { map.update(getState()); map.attach(h); return; }
+      const state = getState();
+      map = createWalkMap({ state, catalog, getIsTouch, reduced, makeCat: () => heroCat(getState(), catalog), picture: PLACE_PICTURE });
+      map.attach(h);
+    },
+    /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */
+    drop(/** @type {boolean} */ keep) { if (!map) return; if (keep) map.detach(); else { map.dispose(); map = null; } },
+    depth: () => map?.depth() ?? 0,
+    back: () => map?.back() ?? false,
+  };
 }

@@ -10,7 +10,7 @@ import {
   WALKING_NAME, WALKING_NAME_HELP, WALKING_NAME_SAFETY, WALKING_NAME_RULE, walkingNameIntro, offeredWalkingName,
 } from './walkingname.js';
 import { renderStarNamePicker, goldenFound, renderGoldenTallyHtml } from './hometabs.js';
-import { buildDressingModel, HOME_SHEETS, MENU_TILES, GROWNUP_SHEETS, SHEET_ICON, SHEET_NAME, resolveSheet, PLACE_PICTURE, placeWhyLine } from './dressingroom.js';
+import { HOME_SHEETS, MENU_TILES, GROWNUP_SHEETS, SHEET_ICON, SHEET_NAME, resolveSheet, PLACE_PICTURE, placeWhyLine } from './dressingroom.js';
 import { createDressingRoom } from './dressingroomview.js';
 import { registerMap } from '../gamepadnav.js';
 import { WORLD_VIEW, ICON, STREET_ICON } from './territorymap.js';
@@ -1526,7 +1526,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   let mapPan = /** @type {ReturnType<typeof import('./mappan.js').attachMapPan>} */ (null);
   let mapView = /** @type {NonNullable<ReturnType<typeof import('./mappan.js').attachMapPan>>['view']} */ (null);
   let shownCard = /** @type {string | null} */ (null); // the place card the last render drew (scrolled into view when new)
-  const walkDoor = createWalkMapDoor({ root, catalog: CATALOG, getState: () => progression.state, getIsTouch, reduced: () => reducedNow(), makeCat: () => { const m = buildDressingModel(progression.state, CATALOG, {}); return buildCat(m.hero.breed, Object.fromEntries(m.slots.map((x) => [x.slot, x.itemId])), m.hero.look ? { look: m.hero.look } : undefined); }, picture: PLACE_PICTURE, note: (err) => note('ui', err), live: () => shown && openSheet === 'places' }); // the walkable Change place (src/worldwalk/), kept across renders
+  const walkDoor = createWalkMapDoor({ root, catalog: CATALOG, getState: () => progression.state, getIsTouch, reduced: () => reducedNow(), note: (err) => note('ui', err), live: () => shown && openSheet === 'places' }); // the walkable Change place (src/worldwalk/), kept across renders
   function dropMapPan() {
     walkDoor.drop(shown && openSheet === 'places'); const pan = mapPan;
     mapPan = null;

@@ -7,7 +7,7 @@ import { walkMapModel } from '../src/worldwalk/model.js';
 import { stopHtml, barHtml, cardHtml, listHtml } from '../src/worldwalk/views.js';
 import { LINES } from '../src/worldwalk/words.js';
 import { phrase } from '../src/clanphrases.js';
-import { walkMapOn } from '../src/ui/walkmaphook.js';
+import { walkMapOn, createWalkMapDoor } from '../src/ui/walkmaphook.js';
 import { withOffWords, bannedLeaks } from './helpers/offwords.js';
 
 const fresh = () => ({
@@ -120,6 +120,19 @@ describe('the door', () => {
   it('keeps the pannable map where there is no WebGL to draw the walk', () => {
     vi.stubGlobal('WebGLRenderingContext', undefined);
     expect(walkMapOn('')).toBe(false);
+  });
+  it('the keeper loads the chunk on the first look, mounts nothing where there is no frame, and has no layers before a map exists', async () => {
+    const mounted = [];
+    const notes = [];
+    const door = createWalkMapDoor({ root: { querySelector: () => { mounted.push('asked'); return null; } }, catalog: CATALOG, getState: () => fresh(), getIsTouch: () => false, reduced: () => false, live: () => true, note: (e) => notes.push(e) });
+    expect(door.depth()).toBe(0);
+    expect(door.back()).toBe(false);
+    door.drop(false); // (nothing to let go)
+    door.mount();
+    await vi.waitFor(() => expect(mounted).toEqual(['asked']), { timeout: 8000 }); // it looked for the frame, found none
+    expect(notes).toEqual([]);
+    expect(door.depth()).toBe(0);
+    expect(door.html).toContain('wwm-loading');
   });
   it('is a lazy chunk: only the door imports it, and only with import()', () => {
     const hits = globSync('src/**/*.js').filter((f) => !f.startsWith('src/worldwalk/')).filter((f) => /^[^/\n]*(from|import\()\s*'[^']*worldwalk\//m.test(readFileSync(f, 'utf8')));
