@@ -12,7 +12,7 @@ is on GitHub Pages and **`main` deploys itself**; there is an iOS wrapper app (`
 `origin/main` before you open a pull request, and expect conflicts in `src/world/` files.
 
 Maps: `docs/SESSION-HANDOFF.md` (project), `docs/typing-plan.md` and `docs/strictness-plan.md` (types), `docs/csp.md`,
-`docs/security-audit.md`, `docs/htmlsink-check.md` (security), `docs/RECOVERY.md`, `docs/RELEASING.md`,
+`docs/security-audit.md`, `docs/htmlsink-check.md` (security), `docs/RECOVERY.md`, `docs/save-format.md` (the save format number), `docs/RELEASING.md`,
 `docs/security-settings.md` (operations), `docs/pin-tests.md` (tests that read source as text).
 
 ## Before you push: the gates

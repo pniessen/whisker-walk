@@ -1,0 +1,43 @@
+# The save's format number, and the time of its last choice
+
+Decided by the owner on 2026-12-05 (review items A and G, `docs/engineering-review-2026-12-05.md`).
+
+## Two numbers, and when each changes
+
+| Number | Where | Changes when |
+|---|---|---|
+| `SAVE_VERSION` (4) | `src/progression.js` | old saves can no longer be read at all (almost never; a higher one in the cloud is refused) |
+| `SAVE_FORMAT` (1) | `src/saveformat.js` | the save **grows**: a new top-level key, a new field inside one, or catalogue content (a cat, outfit, area or item id) an older build would not know |
+
+**Bump `SAVE_FORMAT` by one in the same pull request that grows the save.** Steps:
+1. Raise `SAVE_FORMAT` in `src/saveformat.js`.
+2. Add the next entry to `test/fixtures/save-keys.json` (`"2": [ ...all keys... ]`). Never edit an older entry.
+3. `test/saveformat.test.js` fails a new top-level key whose format was not bumped (the fresh save's keys must equal the entry for `SAVE_FORMAT`).
+4. The new key still needs a merge rule (`src/catmerge.js`) and a sentinel (`test/savekeys.test.js`), as before.
+
+A new catalogue id with no new key (a new accessory in `CATALOG`) is also a bump: the test cannot see it, so it is on the author.
+
+## What the number does
+
+- `format` is saved inside the save (device and cloud). A build writes `max(own SAVE_FORMAT, what the save said)`.
+- A build that meets a cloud save with a higher `format` (or a higher `version`) **writes nothing to the cloud for the rest of that page load**:
+  the catch-up at open, the push after a walk and Sync now all stop, one calm toast says
+  "`<name>` is safe on this device. Update the game, then `<name>` can catch up.", the Cloud save sheet shows the same line
+  (status `newer`) and "Load from cloud" refuses that save in the same words. The look happens only on answers that carry the cloud's
+  save (a stale push is refused by the server before anything is stored), so nothing is overwritten while it looks.
+- Unknown top-level keys are carried through the sanitiser and the merge untouched, never read: names of letters and digits (no `__proto__`),
+  at most 16 keys, 4 kB each, 16 kB in all. On a clash the later side's value stands.
+- Unknown **ids** inside known lists (`unlocked.accessories`, ...) are still dropped by the sanitiser: every part of the game indexes
+  the catalogue with those ids, so keeping strangers would loosen a safety rule. The format gate is what protects them.
+- Builds before this change know neither key: they drop `format` and `changedAt` and push without them (a cloud save with no `format` counts as 0).
+  They cannot be stopped; the gate protects every later bump.
+
+## `changedAt`: when a choice last changed
+
+`changedAt` (ms since 1970, 0 = never recorded) moves to now, never backwards, when one of these changes on a device and the save is written:
+`equipped`, `area`, `petName`, `den.placed`, `mapMode`, `edition`, `wordSet`, `clanPick`, `clan`, `visitPrizePending`, `moon.stamp`
+(the fields the merge's "the side that changed it, else the side saved later" rule decides). Opening the game, a load and an applied merge are not changes.
+Sanitizer: a whole number from 1 Jan 2024 to five minutes ahead of now, else 0.
+
+Merge: when **both** sides have a `changedAt`, a choice both sides changed goes to the later `changedAt` (a tie to this device). If either side has none
+(an older save) the old rule stays: the cloud's `savedAt` against now. The merged save's `changedAt` is the larger of the two.

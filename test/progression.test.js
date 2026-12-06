@@ -10,6 +10,7 @@ import { DEN_ITEMS, DEN_SPOTS } from '../src/den.js';
 import { SKILL_IDS, hasSkill, unlockedSkills } from '../src/skills.js';
 import { costTo } from '../src/catstats/stats.js';
 import { STARTER_ACCESSORIES } from '../src/progression.js';
+import { SAVE_FORMAT } from '../src/saveformat.js';
 import { emptyColony, isShy, TAME_FEEDS } from '../src/colony.js';
 import { CAT_NAMES } from '../src/straynames.js';
 import { pickMedicineCat, medicineOrder } from '../src/clanroles.js';
@@ -634,7 +635,7 @@ describe('createProgression', () => {
       p.replaceFromPayload({ version: 3 });
 
       expect(p.state).toEqual({
-        version: 4, points: 0, retired: ['rosa'], redeemed: [],
+        version: 4, format: SAVE_FORMAT, changedAt: 0, points: 0, retired: ['rosa'], redeemed: [],
         walks: { neighborhood: 0, park: 0, seaside: 0, den: 0, docks: 0, woods: 0, river: 0, moor: 0, pines: 0, gorge: 0, farm: 0, fair: 0, roofs: 0, market: 0, house: 0, lighthouse: 0, greenhouse: 0, moon: 0, reef: 0, crystal: 0, snowville: 0, treehouse: 0, jungle: 0 },
         unlocked: { cats: ['tabby', 'siamese', 'persian'], accessories: ['bell', 'bandana'], areas: ['neighborhood'] },
         equipped: { cat: 'tabby', collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null, custom: null },
@@ -2283,7 +2284,7 @@ describe('the colony save key', () => {
     expect(p.state.version).toBe(4);
     expect(p.state.colony).toEqual(emptyColony());
     // ...and everything else came through untouched
-    const { colony, clanRoles, clan, marks, retired, redeemed, visits, visitPrizesSeen, visitPrizePending, mapMode, edition, wordSet, clanPick, customCats, moreCatSlots, outfits, usage, fightsWon, fightMoves, scars, scarredIntruders, tutorial, foundWear, events, holidays, holidayFinds, sleepingCats, keptOffers, trialRule, catStats, catStatsSince, catRanks, catRanksSince, placeStories, ...rest } = p.state;
+    const { colony, clanRoles, clan, marks, retired, redeemed, visits, visitPrizesSeen, visitPrizePending, mapMode, edition, wordSet, clanPick, customCats, moreCatSlots, outfits, usage, fightsWon, fightMoves, scars, scarredIntruders, tutorial, foundWear, events, holidays, holidayFinds, sleepingCats, keptOffers, trialRule, catStats, catStatsSince, catRanks, catRanksSince, placeStories, format, changedAt, ...rest } = p.state;
     // World map step 1: 2 Park walks and no Seaside, so this old save keeps the old offer (after the Park, for 100).
     expect(keptOffers).toEqual(['seaside']);
     // 2026-11-15, guided-first-walk design (section 8): this save has points, so it is an existing player's.
@@ -2296,6 +2297,7 @@ describe('the colony save key', () => {
     expect(sleepingCats).toEqual([]);
     expect(trialRule).toBe(1); // skill trials: the one-time migration after load has run
     expect(placeStories).toEqual({}); // the new place stories: none started
+    expect([format, changedAt]).toEqual([SAVE_FORMAT, 0]); // the format number (src/saveformat.js); no choice changed yet
     expect([catStats, typeof catStatsSince]).toEqual([{}, 'string']); // cat stats: no skills held, so no records, and the marker is set
     expect([catRanks, catRanksSince]).toEqual([{}, null]); // rank by deeds: not converted while the Long Dry is off
     expect(edition).toBe('canon');
@@ -3057,7 +3059,7 @@ describe('private marks (v21 Stream 3b)', () => {
     const b = createProgression(fakeStorage({ [SAVE]: JSON.stringify(raw) }));
     expect(b.state.points).toBe(40);
     expect(b.state.marks.docks).toHaveLength(1);
-    expect('somethingFromTheFuture' in b.state).toBe(false);
+    expect(b.state.somethingFromTheFuture).toEqual({ a: 1 }); // carried through untouched (src/saveformat.js), never read
   });
 
   test('addMark and contestMark change nothing but marks', () => {
@@ -3294,7 +3296,7 @@ describe('clan pick in the save', () => {
     expect(p.setClanPick('park')).toBe(false);
     expect(p.setClanPick('island')).toBe(false);
     expect(p.setClanPick('woods')).toBe(true);
-    expect({ ...p.state, clanPick: before.clanPick }).toEqual(before);
+    expect({ ...p.state, clanPick: before.clanPick, changedAt: before.changedAt }).toEqual(before); // (a pick is a choice: changedAt moves)
     expect(p.setClanPick('woods')).toBe(true); // same id again is a no-op that still says yes
   });
 
