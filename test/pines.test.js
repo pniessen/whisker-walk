@@ -642,7 +642,7 @@ describe('the Pines: the island, the bridge and the truce path', () => {
 // mire and the bogs in its keepOut too. Driven on the real Pines area, the
 // same way test/straycats.test.js drives its keep-out.
 describe('the Pines: strays keep off the water', () => {
-  const src = readFileSync(fileURLToPath(new URL('../src/straycats.js', import.meta.url)), 'utf8');
+  const src = readFileSync(fileURLToPath(new URL('../src/strayupdate.js', import.meta.url)), 'utf8');
   // a stray's fastest step: a shy one scurrying
   const SCURRY = Number(src.match(/const SCURRY_SPEED = ([\d.]+);/)[1]);
   const DT = 1 / 30;

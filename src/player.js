@@ -1,142 +1,26 @@
-import { climbArcOffset } from './climbarc.js';
 import * as THREE from 'three';
 import { bus } from './events.js';
-import { CAT_LOOK_Y } from './cat/model.js';
-import { cameraOffset, moveDirection, moveVector, viewForward, moveKeyHeld, isLetterMoveKey } from './catcam.js';
+import { moveDirection, moveVector, viewForward, moveKeyHeld, isLetterMoveKey } from './catcam.js';
 import { isStalkMag } from './touchinput.js';
 import { hasSkill } from './skills.js';
-import { waterClearance, nearestDry, shallowExcess, nearestShallow } from './world/builder.js';
+import { waterClearance, shallowExcess } from './world/builder.js';
 import { createWaterState, stepWaterState, WADE_SPEED, SHAKE_PACE } from './waterstate.js';
-import {
-  DEFAULT_ZOOM_STEP, ZOOM_STEPS, MIN_CAMERA_Y, cameraPullScale, cameraClearFraction, CAM_CEIL_CLEAR, MIN_CAM_DIST, clampZoomStep, easeZoomLevel, zoomView, caveView, CAVE_VIEW,
-} from './camzoom.js';
 import { FLAT_GROUND, MAX_PATH_GRADE, standOn } from './ground.js';
-import { underCeiling } from './caves.js';
-import { headBoxIn } from './cat/headbox.js';
+import { createCameraRig } from './playercamera.js';
+import { CAT_RADIUS, WATER_MARGIN, waterSets, collidePass, stepFloat, stepClimb, floatApi } from './playermove.js';
 
 // You ARE the cat: arrows move the cat avatar at its breed's pace, the camera
 // follows behind/above with mouse-orbit, and the cat stays centered on screen.
 
-export const CAT_RADIUS = 0.35;
+export { CAT_RADIUS };
 // No soft bumps (people): the default, one frozen list shared.
 const NO_BUMPS = /** @type {{ x: number, z: number, r: number }[]} */ (/** @type {unknown} */ (Object.freeze([])));
-
-// ---- her points for the soft bumps (rulings R28-R30) --------------------------
-// The bumps keep four points of her out of each circle, each pushed as a
-// collider pushes her middle (a slide, never a shove): her middle by
-// r + CAT_RADIUS, her head's middle by r + her head's half width, and each
-// end of her body by r + her body's radius. The head and the body are where
-// her pose has them now (a stalk or a sniff carries her head forward), turned
-// as she turns this frame. Her head's box (cat/headbox.js, as the head
-// scratch reads it) is measured once per head part, in its own frame; on the
-// ground only its width and depth count, which a hat leaves alone (a tall hat
-// would otherwise hold her further from the person's hand). The body's box
-// is measured once per body part.
-const HEAD_BOX = new WeakMap(); // head part -> [cx, cy, cz, half width (m)] (head frame)
-const BODY_BOX = new WeakMap(); // body part -> its geometry's box
-const _box = new THREE.Box3();
-const _pt = new THREE.Vector3();
-const _sc = new THREE.Vector3();
-const _q = new THREE.Quaternion();
-// her points as offsets from her middle (x, z) and their own radius, filled per frame
-const PTS = new Float64Array(12);
-let nPts = 1;
-// her points are looked at only with a circle this near her middle (m, past
-// its r): her head's and her body's ends' reach is under 1 m for every cat
-const BUMP_NEAR = 1.5;
-
-function headBoxOf(parts) {
-  const head = parts.head;
-  let hb = HEAD_BOX.get(head);
-  if (hb) return hb;
-  headBoxIn(parts, _box);
-  head.matrixWorld.decompose(_pt, _q, _sc);
-  const half = Math.max(_box.max.x - _box.min.x, _box.max.z - _box.min.z) / 2;
-  const rLoc = Math.max(_box.max.x - _box.min.x, _box.max.y - _box.min.y, _box.max.z - _box.min.z) / 2;
-  hb = [(_box.min.x + _box.max.x) / 2, _box.max.y - rLoc, (_box.min.z + _box.max.z) / 2, half * Math.max(_sc.x, _sc.y, _sc.z)];
-  HEAD_BOX.set(head, hb);
-  return hb;
-}
-
-function bodyBoxOf(body) {
-  let bb = BODY_BOX.get(body);
-  if (bb) return bb;
-  const g = body.geometry;
-  if (!g.boundingBox) g.computeBoundingBox();
-  bb = g.boundingBox.clone();
-  BODY_BOX.set(body, bb);
-  return bb;
-}
-
-// one point of hers (world x, z, own radius) into PTS, as an offset from her
-// middle (ptX/ptZ) turned by this frame's turn (ptC, ptS)
-let ptX = 0, ptZ = 0, ptC = 1, ptS = 0;
-function put(x, z, r) {
-  const ox = x - ptX, oz = z - ptZ;
-  PTS[nPts * 3] = ox * ptC + oz * ptS;
-  PTS[nPts * 3 + 1] = -ox * ptS + oz * ptC;
-  PTS[nPts * 3 + 2] = r;
-  nPts++;
-}
-
-// Fills PTS for this frame: her middle, then (when she has the parts) her
-// head's middle and her body's two ends, as offsets from her middle turned
-// to `yaw`, the heading she takes this frame.
-function catPoints(cat, yaw) {
-  PTS[0] = 0; PTS[1] = 0; PTS[2] = CAT_RADIUS;
-  nPts = 1;
-  const parts = cat.userData?.parts;
-  if (!parts?.head || !parts?.body) return;
-  // her matrices as she stands now (before this frame's turn): only near a
-  // person, so a walk elsewhere pays nothing
-  cat.updateMatrixWorld(true);
-  ptX = cat.position.x; ptZ = cat.position.z;
-  const turn = yaw - cat.rotation.y;
-  ptC = Math.cos(turn); ptS = Math.sin(turn);
-  const hb = headBoxOf(parts);
-  _pt.set(hb[0], hb[1], hb[2]).applyMatrix4(parts.head.matrixWorld);
-  put(_pt.x, _pt.z, hb[3]);
-  // the body's capsule (as the people kit has it): along the box's longest
-  // side, as wide as the larger of the other two, its ends a radius in
-  const bb = bodyBoxOf(parts.body);
-  const e = parts.body.matrixWorld.elements;
-  const sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]);
-  const hx = ((bb.max.x - bb.min.x) / 2) * sx, hy = ((bb.max.y - bb.min.y) / 2) * sy, hz = ((bb.max.z - bb.min.z) / 2) * sz;
-  let half, rad, col, len;
-  if (hz >= hx && hz >= hy) { half = hz; rad = Math.max(hx, hy); col = 8; len = sz; }
-  else if (hx >= hy) { half = hx; rad = Math.max(hy, hz); col = 0; len = sx; }
-  else { half = hy; rad = Math.max(hx, hz); col = 4; len = sy; }
-  _pt.set((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2).applyMatrix4(parts.body.matrixWorld);
-  const k = Math.max(0, half - rad) / (len || 1);
-  put(_pt.x + e[col] * k, _pt.z + e[col + 2] * k, rad);
-  put(_pt.x - e[col] * k, _pt.z - e[col + 2] * k, rad);
-}
 
 // The camera's pitch at the start of a walk (radians).
 export const DEFAULT_PITCH = 0.18;
 // The highest the camera may be pitched up over the cat (radians).
 export const PITCH_MAX = 0.85;
-// Camera pull-in tuning (see stepPull in createPlayer).
-const PULL_IN_SPEED = 12; // metres per second, at most
-const PULL_OUT_SPEED = 6; // metres per second, at most: letting go is gentler
-const PULL_HOLD = 0.3; // seconds
-// Gorge part 1 (R8): on raised ground the camera always looks at least this
-// far ahead of itself horizontally, so a camera pressed right over her head
-// at a cliff foot never looks straight down (see placeCameraOnGround).
-const MIN_LOOK_RUN = 0.1; // metres
 const UP = new THREE.Vector3(0, 1, 0);
-// The Reef's float (milestone R1): the held kick eases to its rise speed over FLOAT_EASE seconds; the camera sits at `dist` metres (default step) and
-// follows `follow` of the float height. Floor clamp: the camera never lower than the seabed + MIN_CAMERA_Y (0.5, above the plan's 0.4).
-const FLOAT_EASE = 0.2;
-const FLOAT_CAM = Object.freeze({ dist: 4.0, follow: 0.6 });
-// Gorge part 3 (C4): how fast the cave view eases in under a ceiling and back
-// out once she is out, as a linear rate of the 0..1 blend per second. Going
-// out waits PULL_HOLD first, so stepping back and forth over a mouth does not
-// pump the camera; and the blend is slowed further so the view moves at no
-// more than PULL_IN_SPEED metres a second going in and PULL_OUT_SPEED coming
-// out (rulings C-F6, C-F7).
-const CAVE_IN_RATE = 3;
-const CAVE_OUT_RATE = 1.5;
 
 // Screen-space touch vector {x, z, mag} -> camera-relative world direction,
 // rotated by yaw exactly like moveDirection does for keys. Because
@@ -361,6 +245,44 @@ export function hopOffset(elapsed, arc) {
   return height * 4 * u * (1 - u);
 }
 
+// The hop of the frame (see the pounce arc): advances `hop` ({ arc, time }) by dt and returns its offset (0 once it is over).
+  // v18 CF-9a. Advance the hop BEFORE the Y write, so the offset applied
+  // this frame is this frame's. hopOffset returns exactly 0 once the
+  // window has passed, and clearing the arc on that same frame is what
+  // makes the landing exact: the cat's rendered Y goes back to
+  // api.perchY + 0, never to perchY + epsilon, and never accumulates
+  // drift across repeated pounces.
+  //
+  // The Y write is the ONLY thing the hop touches. api.perchY is
+  // untouched above and below, so the collider push, goldMice.checkFind
+  // and the whole perch-chain rule all see exactly the height they saw
+  // before this existed.
+function stepHop(hop, dt) {
+  let lift = 0;
+  if (hop.arc) {
+    hop.time += Math.max(dt, 0);
+    lift = hopOffset(hop.time, hop.arc);
+    // Clear on the WINDOW expiring — not on the offset reaching 0.
+    // hopOffset is legitimately 0 at BOTH ends of the arc (it returns 0
+    // for u <= 0 as well as u >= 1), so testing the offset cancels the
+    // hop on any frame where hop.time is still 0 — which is exactly what
+    // a dt of 0 leaves behind on the frame the hop began. dt comes from
+    // THREE.Clock.getDelta(), and browsers clamp timer resolution for
+    // Spectre mitigation (Firefox to 1ms by default), so two renders
+    // inside one clock tick genuinely yield 0 and would have silently
+    // eaten the pounce's bounce. Reading the duration through
+    // tuningField keeps a garbage arc.time on the same fallback
+    // hopOffset itself uses, so the two can never disagree about when
+    // the window ends.
+    if (hop.time >= tuningField(hop.arc.time, POUNCE_HOP_TIME)) {
+      hop.arc = null;
+      hop.time = 0;
+      lift = 0;
+    }
+  }
+  return lift;
+}
+
 // =============================================================================
 // WATER IS SOLID — v20.
 //
@@ -399,15 +321,6 @@ export function hopOffset(elapsed, arc) {
 // wall (pushOutOfWater). src/waterstate.js says whether the cat is dry,
 // wading or swimming.
 // =============================================================================
-
-// How far clear of the waterline a blocked cat is held. CAT_RADIUS is the same
-// number the collider push uses (it stops the cat at c.r + CAT_RADIUS), so the
-// cat's body stops at the water's edge rather than half in it, and the rule
-// reads identically at a wall and at a shoreline. It is also what makes the
-// push invisible in normal play: a cat walks ~5cm per frame, so the correction
-// on the frame it reaches the edge is smaller than that.
-const WATER_MARGIN = CAT_RADIUS;
-
 // Fraction of the cat's pace it keeps while swimming.
 //
 // The binding constraint is CF-12's own principle: an ability must never be a
@@ -454,19 +367,8 @@ export function isWalkableAt(area, x, z) {
   return waterClearance(area?.waters, x, z) >= WATER_MARGIN;
 }
 
-// waterSets(waters) -> { walls, wades }: the footprints split on `shallow > 0`.
-// Cached per array identity, so pass the stable area.waters.
-const WATER_SETS = new WeakMap();
-export function waterSets(waters) {
-  let sets = WATER_SETS.get(waters);
-  if (!sets) {
-    sets = { walls: waters.filter((w) => !(w.shallow > 0)), wades: waters.filter((w) => w.shallow > 0) };
-    WATER_SETS.set(waters, sets);
-  }
-  return sets;
-}
+export { waterSets };
 
-// isWadeableAt(area, x, z) -> may a cat WITHOUT Sea Legs end a frame here?
 // Inside the bounds, clear of every collider, WATER_MARGIN clear of every
 // footprint with no shallow width, and in the shallow band of the rest.
 // A point pushed exactly onto the band's line is in the band: float rounding
@@ -485,54 +387,153 @@ export function isWadeableAt(area, x, z) {
   return shallowExcess(waters, x, z) <= WADE_EPS;
 }
 
-// Her middle out of each collider in turn, to c.r + CAT_RADIUS from it (a
-// slide, never a shove).
-function pushOutOfColliders(pos, colliders) {
-  for (const c of colliders) {
-    const dx = pos.x - c.x;
-    const dz = pos.z - c.z, min = c.r + CAT_RADIUS;
-    if (dx >= min || dx <= -min || dz >= min || dz <= -min) continue; // hypot(dx, dz) >= max(|dx|, |dz|) >= min: out of reach, no square root
-    const d = Math.hypot(dx, dz);
-    if (d < min && d > 0.0001) {
-      pos.x = c.x + (dx / d) * min;
-      pos.z = c.z + (dz / d) * min;
+// One frame of the player (api.update): water, zoomies, speed, hop, climb, the collision pass, the ground's y, the camera. `s` is the
+// closure's state as createPlayer hands it over (getters over its lets, plus the shared objects).
+function stepPlayer(api, s, dt, colliders, bounds, waters, bumps) {
+  const avatar = s.avatar;
+  if (!s.enabled || !avatar) return;
+  const { swim, pace, ground, touchMove, inputYaw, yaw, pitch, zoomTune, keys, velocity, waterState, fl, hop, climbS, climbOff, rig } = s;
+  let zoom = s.zoom;
+  // Water rules only apply to a cat with its paws on the ground, and only
+  // in an area that has water — every other area takes the `wet` read as
+  // one length check and is byte-identical to before this existed.
+  //
+  // PERCHED CATS ARE EXEMPT, for exactly the reason they skip the collider
+  // push below: a perched cat is standing ON something, snapped to that
+  // object's own centre, and a push is what would shove it back off. The
+  // exemption is safe because no perch in the game stands in water —
+  // test/water.test.js asserts it for every area, alongside the
+  // collectibles and the spawn — so this can never leave a cat marooned
+  // over the drink. A cat that hops down INTO water lands with perchY back
+  // at 0 and is pushed out on that same frame.
+  const watered = api.perchY === 0 && (waters?.length ?? 0) > 0;
+  // Two different questions, deliberately asked with two different tests.
+  //
+  // BLOCKED is the CAPABILITY, not the position: a cat with Sea Legs is
+  // never pushed, anywhere, or the stand-off below would hold it 0.35
+  // clear of the shore and it could never get IN. A cat without it is
+  // pushed whether or not it is currently wet, because the push is what
+  // keeps it dry, or in the shallow band.
+  //
+  // WADING AND SWIMMING are the position (src/waterstate.js): the pace
+  // applies only while the cat is actually in the drink, read from where
+  // it stands at the top of the frame so the pace and this frame's
+  // movement agree.
+  const blocked = watered && !swim;
+  const st = stepWaterState(waterState, watered ? waters : null, avatar.position.x, avatar.position.z, dt);
+  const swimming = st.mode === 'swim';
+  const wading = st.mode === 'wade';
+  api.water = st.mode;
+  api.swimming = swimming;
+  api.wading = wading;
+  api.inWater = swimming || wading;
+  api.shaking = st.shake > 0;
+  // Ruling: zoomies stop in water. The charge is wiped on the frame the
+  // cat goes in, and (below) running charges it only while dry.
+  if (st.entered) zoom = { charging: false, zooming: false, time: 0 };
+  if (fl.cfg) {
+    if (api.perchY !== 0) { fl.lift = 0; fl.vel = 0; } // never lifted off a perch
+    else stepFloat(fl, dt, api.kickHeld);
+  }
+  const turn = inputYaw ?? yaw;
+  const dir = touchMove ? touchDirection(touchMove, turn) : moveDirection(keys, turn);
+  // Gorge part 1 (R6): a little slower uphill. The grade is the slope of
+  // the shape under the cat along the input direction (a finite
+  // difference would read a cliff foot as a climb). Flat maps skip it.
+  // Read before speedRatio: "full speed" uphill is the uphill pace, or
+  // zoomies could never charge from a standstill on a ramp.
+  let uphill = 1;
+  if (!ground.flat) {
+    const len = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
+    if (len > 0) {
+      ground.gradient(avatar.position.x, avatar.position.z, slopeScratch);
+      const grade = (slopeScratch.x * dir.x + slopeScratch.z * dir.z) / len;
+      uphill = 1 - UPHILL_SLOW * THREE.MathUtils.clamp(grade / MAX_PATH_GRADE, 0, 1);
     }
   }
+  // speedRatio must be read from velocity BEFORE the lerp below moves it
+  // toward this frame's target — it reflects how close last frame's
+  // actual speed already is to full pace, which is what "full-speed
+  // running" (the zoomies charge condition) means.
+  let targetSpeedDenom = pace * api.speedFactor;
+  if (!ground.flat) targetSpeedDenom *= uphill;
+  targetSpeedDenom = targetSpeedDenom || 1; // clamp away from 0 (speedFactor can be 0 while frozen)
+  const speedRatio = velocity.length() / Math.max(Math.abs(targetSpeedDenom), 0.0001);
+  zoom = zoomState(zoom, dt, {
+    active: api.inputActive && !api.inWater,
+    stalking: api.stalking,
+    speedRatio,
+    speedFactor: api.speedFactor,
+    chargeTime: zoomTune.chargeTime,
+    holdTime: zoomTune.holdTime,
+  });
+  s.zoom = zoom;
+  // Swimming scales the TARGET speed, not speedFactor, so it composes with
+  // the scare freeze (speedFactor 0) instead of fighting it. Wading and
+  // the shake do the same.
+  const waterPace = (swimming ? SWIM_SPEED : wading ? WADE_SPEED : 1) * (api.shaking ? SHAKE_PACE : 1);
+  let zoomPace = (zoom.zooming ? pace * 1.55 : pace) * waterPace;
+  if (!ground.flat) zoomPace *= uphill; // R6, read above
+  const lerpFactor = zoom.zooming ? 1 - Math.pow(0.03, dt) : 1 - Math.pow(0.001, dt);
+  velocity.lerp(dir.multiplyScalar(zoomPace * api.speedFactor), lerpFactor);
+  const lift = stepHop(hop, dt);
+  stepClimb(climbS, dt, climbOff);
+  // Gorge part 1: where the step started, for the edge slide below.
+  const px = avatar.position.x;
+  const pz = avatar.position.z;
+  avatar.position.addScaledVector(velocity, dt);
+
+  collidePass(avatar, velocity, api.perchY, colliders, bounds, waters, bumps, blocked);
+  // Gorge part 1 (R3, R4). The edge slide runs LAST, after the collider
+  // push, the water pass and the bounds clamp, so nothing can push the cat
+  // over a rim after it. Then y: the ground under the cat, plus perchY
+  // (metres above that ground), plus the hop. On flat maps this is
+  // exactly the old `api.perchY + lift`, and nothing above reads y.
+  if (ground.flat) {
+    avatar.position.y = api.perchY + lift;
+  } else {
+    ground.slide(px, pz, avatar.position);
+    avatar.position.y = standOn(ground, avatar.position) + api.perchY + lift; // the ground under her, noted as her floor on a stacked one (ground.js)
+  }
+  if (velocity.length() > 0.15) {
+    avatar.rotation.y = Math.atan2(velocity.x, velocity.z) + Math.PI;
+  }
+
+  rig.update(avatar, ground, dt, yaw, pitch, fl.cfg, fl.lift, climbOff, colliders, bounds);
 }
 
-// Push `pos` (a THREE.Vector3, mutated in place) out to WATER_MARGIN clear of
-// every water; returns whether it had to.
-//
-// The test is the MARGIN, not the waterline — clearance < 0.35, not < 0 —
-// which is the same continuous stand-off the collider push maintains (it fires
-// at d < c.r + CAT_RADIUS, not on overlap). Ejecting only on penetration would
-// make the shoreline buzz: a cat walking into the pond steps 5cm in, is thrown
-// 35cm out, walks back in, four times a second. Holding it 0.35 clear instead
-// means it arrives at the edge once and stops there, dead still.
-//
-// Module-level and mutating so the per-frame path allocates nothing:
-// waterClearance is pure arithmetic over the footprints, and nearestDry —
-// which does allocate its handful of escape candidates — runs ONLY on a frame
-// where the cat is at the water's edge or in it.
-function pushOutOfWater(pos, waters) {
-  if (waterClearance(waters, pos.x, pos.z) >= WATER_MARGIN) return false;
-  const dry = nearestDry(waters, pos.x, pos.z, WATER_MARGIN);
-  pos.x = dry.x;
-  pos.z = dry.z;
-  return true;
-}
-
-// Pull `pos` (mutated) back to the inner line of the shallow band, or onto
-// the nearer deck edge; returns whether it had to. No stand-off here: the band
-// line is not a wall the cat's body meets, and nearestShallow is a fixed point
-// on it, so a cat pressing into the deep stops on the line dead still.
-const SHALLOW_SCRATCH = { x: 0, z: 0 };
-function pushIntoShallow(pos, waters) {
-  if (!(shallowExcess(waters, pos.x, pos.z) > 0)) return false;
-  nearestShallow(waters, pos.x, pos.z, SHALLOW_SCRATCH);
-  pos.x = SHALLOW_SCRATCH.x;
-  pos.z = SHALLOW_SCRATCH.z;
-  return true;
+// The page listeners of a player that is not headless: pointer lock, the mouse look and the held keys. `ctl` reads what they gate on.
+function attachListeners(api, canvas, keys, ctl) {
+  canvas.addEventListener('click', () => {
+    if (ctl.touchMode()) return; // a touch UI handles engagement itself — don't fight it for pointer lock
+    if (ctl.enabled() && !api.locked) canvas.requestPointerLock();
+  });
+  document.addEventListener('pointerlockchange', () => {
+    api.locked = document.pointerLockElement === canvas;
+    if (!api.locked) keys.clear();
+    // emit engaged (locked || touchEngaged), not raw locked: on desktop
+    // touchEngaged is always false so this is identical, but it prevents a
+    // stray pointer-lock event on a hybrid/touch device from contradicting
+    // touch engagement (e.g. a lock loss while touch controls are active).
+    bus.emit('player:lockchange', { locked: api.engaged });
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!api.locked || !ctl.enabled()) return;
+    ctl.look(e.movementX, e.movementY);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!ctl.enabled()) return;
+    if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+    // W-A-S-D walk too, but never as part of a shortcut (Cmd-S, Ctrl-W…: the
+    // browser may not send that letter's key-up, which would leave the cat
+    // walking), and never while she is typing in a box.
+    if (isLetterMoveKey(e.code)) {
+      const tag = document.activeElement?.tagName || '';
+      if (e.metaKey || e.ctrlKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA') return;
+    }
+    keys.add(e.code);
+  });
+  document.addEventListener('keyup', (e) => keys.delete(e.code));
 }
 
 export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} */ { headless = false } = {}) {
@@ -542,12 +543,11 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
   let avatar = /** @type {THREE.Object3D | null} */ (null);
   let pace = 3.5;
   // The walk's ground (src/ground.js). walk.js sets it once per walk, after
-  // setAvatar, which resets it to FLAT_GROUND. camGround is what the camera
-  // keeps out of (placeCameraOnGround): the walk's ground unless the area hands
-  // the camera its own (the Old House: its floors without the furniture tops she
-  // stands on, so a bookcase's end never snaps the view in; its walls sink).
+  // setAvatar, which resets it to FLAT_GROUND. The camera keeps out of it too (the
+  // rig's camGround, src/playercamera.js) unless the area hands the camera its own
+  // (the Old House: its floors without the furniture tops she stands on, so a
+  // bookcase's end never snaps the view in; its walls sink).
   let ground = FLAT_GROUND;
-  let camGround = FLAT_GROUND;
   const keys = new Set();
   const velocity = new THREE.Vector3();
   let touchMove = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // {x, z, mag} | null — overrides keys when set
@@ -563,241 +563,64 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
   // save (see setZoomTuning); NOT reset by setAvatar/disable, because the
   // ability is permanent and always-on — only the charge STATE resets.
   let zoomTune = BASE_ZOOM_TUNING;
-  // v18 CF-9a hop state. `hopArc` non-null means "airborne"; `hopTime` is
-  // seconds into that arc. Deliberately NOT folded into api.perchY — see the
+  // v18 CF-9a hop state. `hop.arc` non-null means "airborne"; `hop.time` is
+  // seconds into that arc (stepHop). Deliberately NOT folded into api.perchY — see the
   // pounceArc header. Unlike zoomTune (a permanent ability's tuning) this is
   // per-press STATE, so it resets everywhere the other per-walk state does:
   // setAvatar, disable and halt.
-  let hopArc = /** @type {{ height: number, time: number } | null} */ (null);
-  let hopTime = 0;
+  const hop = { arc: /** @type {{ height: number, time: number } | null} */ (null), time: 0 };
   // A perch climb drawn as a jump (climbarc.js): render offset on top of the logical position, never in perchY.
-  let climb = /** @type {{ dx: number, dy: number, dz: number, dur: number, apex: number } | null} */ (null);
-  let climbTime = 0;
+  const climbS = { arc: /** @type {{ dx: number, dy: number, dz: number, dur: number, apex: number } | null} */ (null), time: 0 };
   const climbOff = { x: 0, y: 0, z: 0 };
   // Sea Legs. Like zoomTune this is a PERMANENT ability's capability, not
   // per-walk state, so setAvatar and disable deliberately leave it alone —
   // walk.js sets it once per walk from the save.
   let swim = false;
-  // Camera zoom (src/camzoom.js). camTarget is the whole step the player
-  // chose; camLevel is the float the camera is actually at while it eases
-  // there. camPull is the safety pull-in (camzoom.js's cameraPullScale),
-  // eased too so walking past a house does not make the camera jump. Not
-  // reset by setAvatar: walk.js sets the step at every walk start.
-  let camTarget = DEFAULT_ZOOM_STEP;
-  let camLevel = DEFAULT_ZOOM_STEP;
-  let camPull = 1;
-  let snapPull = true; // next update sets camPull outright instead of easing
-  let pullHold = 0; // seconds the camera has wanted to move back OUT
-  // Reused every frame so the camera path allocates nothing.
-  const camView = { dist: 0, height: 0 };
-  const camOff = new THREE.Vector3();
-  // Moves the eased pull-in toward this frame's target.
-  //  - In (a wall is in the way): eased quickly, but never faster than
-  //    PULL_IN_SPEED metres of camera travel per second, so even a sudden
-  //    change of target cannot make the camera jump.
-  //  - Out: only after the target has wanted out for PULL_HOLD seconds in a
-  //    row, then eased gently and capped at PULL_OUT_SPEED. Grazing the edge of a footprint therefore
-  //    does not make the camera pump in and out.
-  // reducedMotion and walk start (snapPull) take the target as-is.
-  // The pull is a fraction: it never leaves [0, 1], and the caps divide by a
-  // distance of at least MIN_CAM_DIST (both are no-ops for every legal view).
-  function stepPull(cur, target, dt, dist) {
-    if (reducedMotion || snapPull) {
-      snapPull = false;
-      pullHold = 0;
-      return target;
-    }
-    const d = Math.max(dist, MIN_CAM_DIST);
-    let next = cur;
-    if (target >= cur) {
-      pullHold += dt;
-      if (pullHold >= PULL_HOLD) {
-        const out = (target - cur) * (1 - Math.exp(-5 * dt));
-        next = cur + Math.min(out, (PULL_OUT_SPEED * dt) / d);
-      }
-    } else {
-      pullHold = 0;
-      const eased = (target - cur) * (1 - Math.exp(-20 * dt));
-      const cap = (PULL_IN_SPEED * dt) / d;
-      next = cur + Math.max(eased, -cap);
-    }
-    return Math.min(1, Math.max(0, next));
-  }
-  // Gorge part 1 (R8): the rock pull, raised ground only. rockFrac is the
-  // eased fraction of the look-to-camera segment the camera may use
-  // (camzoom.js's cameraClearFraction). It snaps IN on the same frame (a camera
-  // that lags is a camera seen through rock) and eases back OUT with the same
-  // PULL_HOLD / PULL_OUT_SPEED rule as stepPull, in its own state. Reset by
-  // setAvatar and wherever snapPull is set.
-  let rockFrac = 1;
-  let rockHold = 0;
-  let snapRock = true;
-  const rockLook = new THREE.Vector3();
-  const rockWant = new THREE.Vector3();
-  const rockTarget = new THREE.Vector3();
-  function stepRock(cur, target, dt, dist) {
-    if (reducedMotion || snapRock) {
-      snapRock = false;
-      rockHold = 0;
-      return target;
-    }
-    if (target < cur) {
-      rockHold = 0;
-      return target;
-    }
-    rockHold += dt;
-    if (rockHold < PULL_HOLD) return cur;
-    const out = (target - cur) * (1 - Math.exp(-5 * dt));
-    return cur + Math.min(out, (PULL_OUT_SPEED * dt) / dist);
-  }
-  // Runs after the flat camera lines, only when !ground.flat: puts the camera
-  // on the look-to-wanted segment at the rock fraction, then keeps it
-  // MIN_CAMERA_Y above the ground under it and CAM_CEIL_CLEAR below any
-  // ceiling (validateGround keeps those two from crossing). Allocates nothing.
-  function placeCameraOnGround(dt) {
-    rockLook.copy(/** @type {THREE.Object3D} */ (avatar).position);
-    rockLook.y += CAT_LOOK_Y + camLift;
-    rockWant.copy(/** @type {THREE.Object3D} */ (avatar).position).add(camOff);
-    const len = rockLook.distanceTo(rockWant);
-    const f = cameraClearFraction(rockLook, rockWant, camGround);
-    rockFrac = stepRock(rockFrac, f, dt, Math.max(len, 1e-6));
-    camera.position.copy(rockWant).sub(rockLook).multiplyScalar(rockFrac).add(rockLook);
-    // Never nearer than MIN_CAM_DIST to the look point. Where the rock is
-    // nearer than that behind her (backed right up to a cliff foot), the
-    // camera keeps the clear point's x, z and rises (or drops, if it was
-    // below the look point) until it is MIN_CAM_DIST away. Going on along
-    // the segment instead would put it inside the rock, and lifting it out
-    // from there would be a jump onto the rock above; this is continuous with
-    // the clear point at exactly MIN_CAM_DIST.
-    if (rockFrac * len < MIN_CAM_DIST && len > MIN_CAM_DIST) {
-      const hx = camera.position.x - rockLook.x;
-      const hz = camera.position.z - rockLook.z;
-      const v = Math.sqrt(Math.max(0, MIN_CAM_DIST * MIN_CAM_DIST - hx * hx - hz * hz));
-      camera.position.y = rockLook.y + (camera.position.y < rockLook.y ? -v : v);
-    }
-    // Where the camera looks. Backed right up to a rim the clear point can sit
-    // straight above the look point, and looking straight down is degenerate
-    // (eye - target parallel to up): the picture would roll 180 degrees and
-    // stop following the yaw. So the target slides forward (away from the
-    // camera's side) just enough that the camera is always at least
-    // MIN_LOOK_RUN behind it horizontally. Elsewhere the target is the look
-    // point itself, so this joins on continuously.
-    rockTarget.copy(rockLook);
-    const ol = Math.sqrt(camOff.x * camOff.x + camOff.z * camOff.z);
-    if (ol > 1e-9) {
-      const bx = camOff.x / ol;
-      const bz = camOff.z / ol;
-      const run = (camera.position.x - rockLook.x) * bx + (camera.position.z - rockLook.z) * bz;
-      if (run < MIN_LOOK_RUN) {
-        rockTarget.x -= (MIN_LOOK_RUN - run) * bx;
-        rockTarget.z -= (MIN_LOOK_RUN - run) * bz;
-      }
-    }
-    const cx = camera.position.x;
-    const cz = camera.position.z;
-    const lo = camGround.y(cx, cz) + MIN_CAMERA_Y;
-    if (camera.position.y < lo) camera.position.y = lo;
-    const hi = camGround.ceil(cx, cz) - CAM_CEIL_CLEAR;
-    if (camera.position.y > hi) camera.position.y = hi;
-  }
-  // Gorge part 3 (C4): 0 in the open, 1 under a ceiling; the zoom view eases
-  // toward camzoom.js's CAVE_VIEW by it, and the view shown is exactly
-  // caveView(zoom view, caveBlend), so it is never nearer than the cave view
-  // itself (final review C1). Raised ground only. setAvatar resets it, and it
-  // snaps (rather than eases) wherever snapPull is set.
-  //  - caveHold: seconds she has been out while the blend is still up; the
-  //    blend only eases out after PULL_HOLD of them in a row.
-  //  - The blend's rate is CAVE_IN_RATE / CAVE_OUT_RATE, slowed further so
-  //    the view moves at most PULL_IN_SPEED m/s going in and PULL_OUT_SPEED
-  //    coming out (`full` is how far the whole blend moves the view), so even
-  //    the far step glides. Under a ceiling a zoom press changes only the
-  //    remembered step; it shows once she is out.
-  let caveBlend = 0;
-  let caveHold = 0;
-  let snapCave = true;
-  function stepCaveBlend(dt, full) {
-    const p = /** @type {THREE.Object3D} */ (avatar).position;
-    const target = underCeiling(ground, p.x, p.y, p.z) ? 1 : 0;
-    if (reducedMotion || snapCave) {
-      snapCave = false;
-      caveHold = 0;
-      return target;
-    }
-    if (target >= caveBlend) {
-      caveHold = 0;
-      const rate = full > 0 ? Math.min(CAVE_IN_RATE, PULL_IN_SPEED / full) : CAVE_IN_RATE;
-      return Math.min(target, caveBlend + rate * dt);
-    }
-    caveHold += dt;
-    if (caveHold < PULL_HOLD) return caveBlend;
-    const rate = full > 0 ? Math.min(CAVE_OUT_RATE, PULL_OUT_SPEED / full) : CAVE_OUT_RATE;
-    return Math.max(target, caveBlend - rate * dt);
-  }
-  // Writes the cave view into camView (raised ground only).
-  function applyCaveView(dt) {
-    const d = camView.dist;
-    const h = camView.height;
-    const full = Math.hypot(d - Math.min(d, CAVE_VIEW.dist), h - Math.min(h, CAVE_VIEW.height));
-    caveBlend = stepCaveBlend(dt, full);
-    caveView(camView, caveBlend, camView);
-  }
-  let reducedMotion = false;
+  // The chase camera (src/playercamera.js): zoom step, pull-in, rock pull and cave view.
+  const rig = createCameraRig(camera);
   // The water state (src/waterstate.js): one object for the player's whole
   // life, reset in place by setAvatar, exposed as api.waterState.
   const waterState = createWaterState();
-  // The Reef's float (milestone R1). floatLift is the height above the seabed (api.floatY); floatCfg is the place's row ({ max, rise, sink } from
-  // placephysics.placeFloat, null everywhere else, so every other place never moves a byte); floatKick is the held kick button (pad A, touch).
-  let floatLift = 0;
-  let floatVel = 0;
-  let floatKick = false;
-  let floatCfg = /** @type {{ max: number, rise: number, sink: number } | null} */ (null);
-  let floatRow = /** @type {{ floatMax: number, rise: number, sink: number } | null} */ (null); // the row setFloat was given (the Sealab puts the Reef's own back when she climbs out)
-  let camLift = 0; // the part of the float the camera follows this frame
-  function stepFloat(dt) {
-    if (!floatCfg) return;
-    const d = Math.max(dt, 0);
-    const held = floatKick || keys.has('Space');
-    const target = held ? floatCfg.rise : -floatCfg.sink;
-    floatVel += (target - floatVel) * (1 - Math.exp(-d / FLOAT_EASE));
-    floatLift += floatVel * d;
-    if (floatLift <= 0) { floatLift = 0; if (floatVel < 0) floatVel = 0; }
-    else if (floatLift >= floatCfg.max) { floatLift = floatCfg.max; if (floatVel > 0) floatVel = 0; }
-  }
+  // The Reef's float (milestone R1; stepFloat in src/playermove.js). lift is the height above the seabed (api.floatY); cfg is the place's row ({ max, rise, sink } from
+  // placephysics.placeFloat, null everywhere else, so every other place never moves a byte); kick is the held kick button (pad A, touch).
+  // row is the row setFloat was given (the Sealab puts the Reef's own back when she climbs out).
+  const fl = {
+    lift: 0,
+    vel: 0,
+    kick: false,
+    cfg: /** @type {{ max: number, rise: number, sink: number } | null} */ (null),
+    row: /** @type {{ floatMax: number, rise: number, sink: number } | null} */ (null),
+  };
 
-  const api = {
+  // What stepPlayer reads and writes: getters over the lets above, plus the shared objects.
+  const s = {
+    get enabled() { return enabled; },
+    get avatar() { return avatar; },
+    get swim() { return swim; },
+    get pace() { return pace; },
+    get ground() { return ground; },
+    get touchMove() { return touchMove; },
+    get inputYaw() { return inputYaw; },
+    get yaw() { return yaw; },
+    get pitch() { return pitch; },
+    get zoomTune() { return zoomTune; },
+    get zoom() { return zoom; },
+    set zoom(v) { zoom = v; },
+    keys, velocity, waterState, fl, hop, climbS, climbOff, rig,
+  };
+
+  const core = {
     locked: false,
     speedFactor: 1, // 0 while frozen by a scare; 1 normally
     perchY: 0,
     // The Reef's float height above the seabed (milestone R0: the placeholder, always 0; R1 implements the float). Read-only, never saved,
     // never written to perchY, cleared on perch, nap and walk end (setAvatar). Only the readers in test/reefseams.test.js's allow-list may read it.
     get floatY() {
-      return floatLift;
+      return fl.lift;
     },
     // The kick button held now (pad A, touch, Space): a Reef mount rises while it is (world/reefridelive.js).
     get kickHeld() {
-      return floatKick || keys.has('Space');
-    },
-    // True in a place with a float row (the Reef): the pounce hop does not run there, the kick button does the climbing.
-    get canFloat() {
-      return floatCfg !== null;
-    },
-    // The row the place's float was set from (what setFloat was last given), so a stage that switches the float off can put it back.
-    get floatRow() {
-      return floatRow;
-    },
-    // The place's float numbers ({ floatMax, rise, sink } or null), once per walk, after setAvatar.
-    setFloat(row) {
-      floatRow = row ?? null;
-      floatCfg = row ? { max: row.floatMax, rise: row.rise, sink: row.sink } : null;
-      floatLift = 0; floatVel = 0; floatKick = false;
-    },
-    // The kick button held or let go (pad A, the touch kick button); the keyboard's Space is read from the held keys.
-    setKick(v) {
-      floatKick = !!v;
-    },
-    // Back to the sand at once (a perch, a nap, a warm bubble's lift): the height and its speed go to 0.
-    clearFloat() {
-      floatLift = 0; floatVel = 0; floatKick = false;
+      return fl.kick || keys.has('Space');
     },
     // Written by update from the water state, read from where the cat stood at
     // the top of the frame:
@@ -817,25 +640,19 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
       avatar = cat;
       pace = catPace;
       ground = FLAT_GROUND;
-      camGround = FLAT_GROUND;
-      rockFrac = 1;
-      rockHold = 0;
-      snapRock = true;
-      caveBlend = 0;
-      caveHold = 0;
-      snapCave = true;
+      rig.resetForAvatar();
       yaw = 0;
       pitch = DEFAULT_PITCH;
       velocity.set(0, 0, 0);
       api.perchY = 0;
-      floatLift = 0; floatVel = 0; floatKick = false; floatCfg = null;
+      fl.lift = 0; fl.vel = 0; fl.kick = false; fl.cfg = null;
       touchMove = null;
       touchEngaged = false;
       inputYaw = null;
       zoom = { charging: false, zooming: false, time: 0 };
-      hopArc = null;
-      hopTime = 0;
-      climb = null; climbOff.x = 0; climbOff.y = 0; climbOff.z = 0;
+      hop.arc = null;
+      hop.time = 0;
+      climbS.arc = null; climbOff.x = 0; climbOff.y = 0; climbOff.z = 0;
       Object.assign(waterState, createWaterState());
     },
     // Mid-walk resume: the heading the camera looks along, read for the note
@@ -855,7 +672,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     // The camera keeps out of it too, until setCameraGround says otherwise.
     setGround(g) {
       ground = g || FLAT_GROUND;
-      camGround = ground;
+      rig.setGround(ground);
     },
     // The ground the camera keeps out of (placeCameraOnGround): its rock pull,
     // its floor under the camera and its ceiling. Call after setGround; none:
@@ -863,7 +680,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     // which both put the camera back on the walk's ground (so a walk in an
     // area that names none never keeps an earlier walk's).
     setCameraGround(g) {
-      camGround = g || ground;
+      rig.setCameraGround(g, ground);
     },
     forward() {
       return viewForward(yaw);
@@ -923,37 +740,6 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     setSwim(v) {
       swim = !!v;
     }, get canSwim() { return swim; }, // (the water hint, game/tips.js, goes by it)
-    // Camera zoom step (camzoom.js). `instant` skips the ease — walk start
-    // uses it so a walk never opens with the camera gliding out. Under
-    // reducedMotion every change is instant.
-    setCameraZoom(step, /** @type {{ instant?: boolean }} */ { instant = false } = {}) {
-      camTarget = clampZoomStep(step);
-      if (instant || reducedMotion) {
-        camLevel = camTarget;
-        snapPull = true;
-        snapRock = true;
-        snapCave = true;
-      }
-    },
-    setReducedMotion(v) {
-      reducedMotion = !!v;
-    },
-    // The step the camera is easing toward, and where it is now. Read by
-    // tests; nothing in the game needs them.
-    get cameraZoomStep() {
-      return camTarget;
-    },
-    get cameraZoomLevel() {
-      return camLevel;
-    },
-    // 0 in the open, 1 under a ceiling (C4); read by tests.
-    get cameraCaveBlend() {
-      return caveBlend;
-    },
-    // The eased safety pull-in, 0..1 (1 = no pull); read by tests.
-    get cameraPull() {
-      return camPull;
-    },
     addOrbit(dx, dy) {
       yaw -= dx * 0.0045;
       pitch += (invertY ? -dy : dy) * 0.004;
@@ -975,12 +761,12 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     // paws are down. Read-only. avatar.js reads it (perchY + hopY is the base
     // y for the water look), and tests watch the arc through it.
     get hopY() {
-      return hopOffset(hopTime, hopArc);
+      return hopOffset(hop.time, hop.arc);
     },
     // Start drawing the cat `arc` (climbarc.js) behind where it was just put. The caller has already moved avatar.position.
     startClimb(arc) {
-      climb = arc && arc.dur > 0 ? arc : null;
-      climbTime = 0;
+      climbS.arc = arc && arc.dur > 0 ? arc : null;
+      climbS.time = 0;
       climbOff.x = 0; climbOff.y = 0; climbOff.z = 0;
     },
     // Metres to add to where the cat is DRAWN (and the camera looks): never to avatar.position, which stays logical.
@@ -993,8 +779,8 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
       // branch (which teleports the cat onto a perch and sets perchY) and
       // the scuffle freeze — so neither can leave a live arc lifting the
       // cat off the perch it just landed on.
-      hopArc = null;
-      hopTime = 0;
+      hop.arc = null;
+      hop.time = 0;
     },
     // arc defaults to the no-skill hop rather than to a flat lunge: an
     // un-threaded call site should get the shipped FEEL and merely miss the
@@ -1004,8 +790,8 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     pounce(arc = BASE_POUNCE_ARC) {
       const dir = velocity.length() > 0.5 ? velocity.clone().setY(0).normalize() : viewForward(yaw);
       velocity.copy(dir.multiplyScalar(9));
-      hopArc = arc && typeof arc === 'object' ? arc : BASE_POUNCE_ARC;
-      hopTime = 0;
+      hop.arc = arc && typeof arc === 'object' ? arc : BASE_POUNCE_ARC;
+      hop.time = 0;
     },
     enable() {
       enabled = true;
@@ -1013,310 +799,38 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
     disable() {
       enabled = false;
       keys.clear();
-      floatKick = false; // a held kick does not outlive a pause (the pad or touch release may never arrive)
+      fl.kick = false; // a held kick does not outlive a pause (the pad or touch release may never arrive)
       touchMove = null;
       inputYaw = null;
       api.setTouchEngaged(false);
       zoom = { charging: false, zooming: false, time: 0 };
-      hopArc = null;
-      hopTime = 0;
-      climb = null; climbOff.x = 0; climbOff.y = 0; climbOff.z = 0;
+      hop.arc = null;
+      hop.time = 0;
+      climbS.arc = null; climbOff.x = 0; climbOff.y = 0; climbOff.z = 0;
       if (!headless && document.pointerLockElement === canvas) document.exitPointerLock();
     },
     update(dt, colliders = [], bounds = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null), waters = [], bumps = NO_BUMPS) {
-      if (!enabled || !avatar) return;
-      // Water rules only apply to a cat with its paws on the ground, and only
-      // in an area that has water — every other area takes the `wet` read as
-      // one length check and is byte-identical to before this existed.
-      //
-      // PERCHED CATS ARE EXEMPT, for exactly the reason they skip the collider
-      // push below: a perched cat is standing ON something, snapped to that
-      // object's own centre, and a push is what would shove it back off. The
-      // exemption is safe because no perch in the game stands in water —
-      // test/water.test.js asserts it for every area, alongside the
-      // collectibles and the spawn — so this can never leave a cat marooned
-      // over the drink. A cat that hops down INTO water lands with perchY back
-      // at 0 and is pushed out on that same frame.
-      const watered = api.perchY === 0 && (waters?.length ?? 0) > 0;
-      // Two different questions, deliberately asked with two different tests.
-      //
-      // BLOCKED is the CAPABILITY, not the position: a cat with Sea Legs is
-      // never pushed, anywhere, or the stand-off below would hold it 0.35
-      // clear of the shore and it could never get IN. A cat without it is
-      // pushed whether or not it is currently wet, because the push is what
-      // keeps it dry, or in the shallow band.
-      //
-      // WADING AND SWIMMING are the position (src/waterstate.js): the pace
-      // applies only while the cat is actually in the drink, read from where
-      // it stands at the top of the frame so the pace and this frame's
-      // movement agree.
-      const blocked = watered && !swim;
-      const st = stepWaterState(waterState, watered ? waters : null, avatar.position.x, avatar.position.z, dt);
-      const swimming = st.mode === 'swim';
-      const wading = st.mode === 'wade';
-      api.water = st.mode;
-      api.swimming = swimming;
-      api.wading = wading;
-      api.inWater = swimming || wading;
-      api.shaking = st.shake > 0;
-      // Ruling: zoomies stop in water. The charge is wiped on the frame the
-      // cat goes in, and (below) running charges it only while dry.
-      if (st.entered) zoom = { charging: false, zooming: false, time: 0 };
-      if (floatCfg) {
-        if (api.perchY !== 0) { floatLift = 0; floatVel = 0; } // never lifted off a perch
-        else stepFloat(dt);
-      }
-      const turn = inputYaw ?? yaw;
-      const dir = touchMove ? touchDirection(touchMove, turn) : moveDirection(keys, turn);
-      // Gorge part 1 (R6): a little slower uphill. The grade is the slope of
-      // the shape under the cat along the input direction (a finite
-      // difference would read a cliff foot as a climb). Flat maps skip it.
-      // Read before speedRatio: "full speed" uphill is the uphill pace, or
-      // zoomies could never charge from a standstill on a ramp.
-      let uphill = 1;
-      if (!ground.flat) {
-        const len = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
-        if (len > 0) {
-          ground.gradient(avatar.position.x, avatar.position.z, slopeScratch);
-          const grade = (slopeScratch.x * dir.x + slopeScratch.z * dir.z) / len;
-          uphill = 1 - UPHILL_SLOW * THREE.MathUtils.clamp(grade / MAX_PATH_GRADE, 0, 1);
-        }
-      }
-      // speedRatio must be read from velocity BEFORE the lerp below moves it
-      // toward this frame's target — it reflects how close last frame's
-      // actual speed already is to full pace, which is what "full-speed
-      // running" (the zoomies charge condition) means.
-      let targetSpeedDenom = pace * api.speedFactor;
-      if (!ground.flat) targetSpeedDenom *= uphill;
-      targetSpeedDenom = targetSpeedDenom || 1; // clamp away from 0 (speedFactor can be 0 while frozen)
-      const speedRatio = velocity.length() / Math.max(Math.abs(targetSpeedDenom), 0.0001);
-      zoom = zoomState(zoom, dt, {
-        active: api.inputActive && !api.inWater,
-        stalking: api.stalking,
-        speedRatio,
-        speedFactor: api.speedFactor,
-        chargeTime: zoomTune.chargeTime,
-        holdTime: zoomTune.holdTime,
-      });
-      // Swimming scales the TARGET speed, not speedFactor, so it composes with
-      // the scare freeze (speedFactor 0) instead of fighting it. Wading and
-      // the shake do the same.
-      const waterPace = (swimming ? SWIM_SPEED : wading ? WADE_SPEED : 1) * (api.shaking ? SHAKE_PACE : 1);
-      let zoomPace = (zoom.zooming ? pace * 1.55 : pace) * waterPace;
-      if (!ground.flat) zoomPace *= uphill; // R6, read above
-      const lerpFactor = zoom.zooming ? 1 - Math.pow(0.03, dt) : 1 - Math.pow(0.001, dt);
-      velocity.lerp(dir.multiplyScalar(zoomPace * api.speedFactor), lerpFactor);
-      // v18 CF-9a. Advance the hop BEFORE the Y write, so the offset applied
-      // this frame is this frame's. hopOffset returns exactly 0 once the
-      // window has passed, and clearing the arc on that same frame is what
-      // makes the landing exact: the cat's rendered Y goes back to
-      // api.perchY + 0, never to perchY + epsilon, and never accumulates
-      // drift across repeated pounces.
-      //
-      // The Y write is the ONLY thing the hop touches. api.perchY is
-      // untouched above and below, so the collider push, goldMice.checkFind
-      // and the whole perch-chain rule all see exactly the height they saw
-      // before this existed.
-      let lift = 0;
-      if (hopArc) {
-        hopTime += Math.max(dt, 0);
-        lift = hopOffset(hopTime, hopArc);
-        // Clear on the WINDOW expiring — not on the offset reaching 0.
-        // hopOffset is legitimately 0 at BOTH ends of the arc (it returns 0
-        // for u <= 0 as well as u >= 1), so testing the offset cancels the
-        // hop on any frame where hopTime is still 0 — which is exactly what
-        // a dt of 0 leaves behind on the frame the hop began. dt comes from
-        // THREE.Clock.getDelta(), and browsers clamp timer resolution for
-        // Spectre mitigation (Firefox to 1ms by default), so two renders
-        // inside one clock tick genuinely yield 0 and would have silently
-        // eaten the pounce's bounce. Reading the duration through
-        // tuningField keeps a garbage arc.time on the same fallback
-        // hopOffset itself uses, so the two can never disagree about when
-        // the window ends.
-        if (hopTime >= tuningField(hopArc.time, POUNCE_HOP_TIME)) {
-          hopArc = null;
-          hopTime = 0;
-          lift = 0;
-        }
-      }
-      if (climb) {
-        climbTime += Math.max(dt, 0);
-        if (climbTime >= climb.dur) { climb = null; climbOff.x = 0; climbOff.y = 0; climbOff.z = 0; }
-        else climbArcOffset(climb, climbTime, climbOff);
-      }
-      // Gorge part 1: where the step started, for the edge slide below.
-      const px = avatar.position.x;
-      const pz = avatar.position.z;
-      avatar.position.addScaledVector(velocity, dt);
-
-      // Skip collider push while perched (perchY > 0): a perched cat is
-      // standing ON the object (car roof, crate, rooftop…), often snapped to
-      // that very collider's own center, so this push is exactly what would
-      // fight the perch and shove the cat back off it. Grounded cats
-      // (perchY === 0) still get pushed out of every collider as before —
-      // INCLUDING mid-hop, because the hop is a render offset and never
-      // reaches perchY. A pouncing cat cannot pass through a wall.
-      if (api.perchY === 0) {
-        pushOutOfColliders(avatar.position, colliders);
-        // The soft bumps (people): the same push, after the colliders, for
-        // her middle and then her head and her body's ends (catPoints).
-        if (bumps.length) {
-          const bx0 = avatar.position.x;
-          const bz0 = avatar.position.z;
-          // her points only when a circle is near enough to reach one
-          nPts = 1;
-          PTS[2] = CAT_RADIUS;
-          for (const c of bumps) {
-            if (Math.abs(avatar.position.x - c.x) < c.r + BUMP_NEAR && Math.abs(avatar.position.z - c.z) < c.r + BUMP_NEAR) {
-              catPoints(avatar, velocity.length() > 0.15 ? Math.atan2(velocity.x, velocity.z) + Math.PI : avatar.rotation.y);
-              break;
-            }
-          }
-          for (const c of bumps) {
-            const dx = avatar.position.x - c.x;
-            const dz = avatar.position.z - c.z;
-            const d = Math.hypot(dx, dz);
-            const min = c.r + CAT_RADIUS;
-            if (d < min && d > 0.0001) {
-              avatar.position.x = c.x + (dx / d) * min;
-              avatar.position.z = c.z + (dz / d) * min;
-            }
-            for (let k = 1; k < nPts; k++) {
-              const px = avatar.position.x + PTS[k * 3] - c.x;
-              const pz = avatar.position.z + PTS[k * 3 + 1] - c.z;
-              const pd = Math.hypot(px, pz);
-              const reach = c.r + PTS[k * 3 + 2];
-              if (pd < reach && pd > 0.0001) {
-                const push = (reach - pd) / pd;
-                avatar.position.x += px * push;
-                avatar.position.z += pz * push;
-              }
-            }
-          }
-          // A bump that moved her may have pushed her into a collider (wedged
-          // between a person and a wall): the colliders' push once more, so
-          // a wall is never given up for a person. (Only then: a frame no
-          // bump moved her is as it was.)
-          if (avatar.position.x !== bx0 || avatar.position.z !== bz0) pushOutOfColliders(avatar.position, colliders);
-        }
-      }
-      // The water pass. AFTER the collider push, so a cat shoved off a crate
-      // into the pond by a collider is pulled straight back out on the same
-      // frame rather than a frame later; BEFORE the bounds clamp, because
-      // leaving the cat outside the map is worse than leaving it wet.
-      //
-      // Without Sea Legs, a footprint with no `shallow` is a wall
-      // (pushOutOfWater) and the rest hold the cat in their shallow band
-      // (pushIntoShallow). Skipped entirely for a cat that can swim. For the
-      // walls, nearestDry does the work, which is what makes the stuck cases
-      // fall out (nearestShallow is the same for the band): it is a fixed
-      // point on dry ground, so a cat that is ALREADY in the
-      // water when a walk starts, that lands there from a perch hop-down, or
-      // that is pushed there by a collider, is out again on its first grounded
-      // frame — no input required and no way to hold it under. A cat frozen in
-      // a pond is worse than water that does not block.
-      //
-      // A POUNCING cat is grounded as far as this is concerned, because the
-      // hop is a render offset that never touches perchY — the same rule the
-      // collider push states one block up ("a pouncing cat cannot pass through
-      // a wall"), and the right one here too: a lunge covers ~2.7m against a
-      // 7m canal, so it could never clear water anyway. All an exemption would
-      // buy is the cat landing in the middle of it.
-      if (blocked) {
-        pushOutOfWater(avatar.position, waterSets(waters).walls);
-        pushIntoShallow(avatar.position, waters);
-      }
-      if (bounds) {
-        avatar.position.x = THREE.MathUtils.clamp(avatar.position.x, bounds.minX, bounds.maxX);
-        avatar.position.z = THREE.MathUtils.clamp(avatar.position.z, bounds.minZ, bounds.maxZ);
-        // The clamp can itself put the cat back in the water where a footprint
-        // overlaps the map edge — the seaside sea covers the whole eastern 11m
-        // of the walkable bounds — so re-run the pass and re-clamp. Both
-        // guards are cheap arithmetic and the allocating half only runs on a
-        // frame that was BOTH clamped and wet, which no shipped area produces
-        // (test/water.test.js sweeps every cell of all three maps). It is here
-        // so a future area that puts water against its own edge cannot
-        // reintroduce a trap.
-        // Both pushes run (no short-circuit): either can be the one that moved it.
-        const out = blocked && pushOutOfWater(avatar.position, waterSets(waters).walls);
-        const into = blocked && pushIntoShallow(avatar.position, waters);
-        if (out || into) {
-          avatar.position.x = THREE.MathUtils.clamp(avatar.position.x, bounds.minX, bounds.maxX);
-          avatar.position.z = THREE.MathUtils.clamp(avatar.position.z, bounds.minZ, bounds.maxZ);
-        }
-      }
-      // Gorge part 1 (R3, R4). The edge slide runs LAST, after the collider
-      // push, the water pass and the bounds clamp, so nothing can push the cat
-      // over a rim after it. Then y: the ground under the cat, plus perchY
-      // (metres above that ground), plus the hop. On flat maps this is
-      // exactly the old `api.perchY + lift`, and nothing above reads y.
-      if (ground.flat) {
-        avatar.position.y = api.perchY + lift;
-      } else {
-        ground.slide(px, pz, avatar.position);
-        avatar.position.y = standOn(ground, avatar.position) + api.perchY + lift; // the ground under her, noted as her floor on a stacked one (ground.js)
-      }
-      if (velocity.length() > 0.15) {
-        avatar.rotation.y = Math.atan2(velocity.x, velocity.z) + Math.PI;
-      }
-
-      camLevel = easeZoomLevel(camLevel, camTarget, dt, reducedMotion);
-      zoomView(camLevel, camView);
-      if (floatCfg) camView.dist *= FLOAT_CAM.dist / ZOOM_STEPS[DEFAULT_ZOOM_STEP].dist; // under the sea the camera sits a little nearer (4.0 m at the default step)
-      camLift = floatLift * FLOAT_CAM.follow; // the camera follows 60 percent of the float; the rest of a kick shows as the cat leaving the middle of the picture
-      if (!ground.flat) applyCaveView(Math.max(dt, 0));
-      cameraOffset(yaw, pitch, camView.dist, camView.height, camOff);
-      // At or inside the default distance this is exactly 1, so the shipped
-      // camera is untouched; beyond it the camera is kept out of buildings
-      // and off the far side of the map edge (camzoom.js).
-      const pull = cameraPullScale(avatar.position, camOff, camView.dist, colliders, bounds);
-      camPull = stepPull(camPull, pull, Math.max(dt, 0), camView.dist);
-      camOff.multiplyScalar(camPull);
-      camOff.y += camLift; // the Reef: the camera rises with the float (0 everywhere else)
-      camera.position.copy(avatar.position).add(camOff);
-      camera.position.x += climbOff.x; camera.position.y += climbOff.y; camera.position.z += climbOff.z; // follow the DRAWN cat
-      if (camera.position.y < MIN_CAMERA_Y) camera.position.y = MIN_CAMERA_Y;
-      if (!ground.flat) placeCameraOnGround(Math.max(dt, 0));
-      camera.lookAt(avatar.position.x + climbOff.x, avatar.position.y + climbOff.y + camLift + CAT_LOOK_Y, avatar.position.z + climbOff.z);
-      if (!ground.flat) camera.lookAt(rockTarget);
+      stepPlayer(api, s, dt, colliders, bounds, waters, bumps);
     },
   };
+
+  // The float and the camera's own members (floatApi, rig.api) join the rest, getters and all.
+  const api = /** @type {typeof core & ReturnType<typeof floatApi> & typeof rig.api} */ (
+    Object.defineProperties(core, { ...Object.getOwnPropertyDescriptors(floatApi(fl)), ...Object.getOwnPropertyDescriptors(rig.api) })
+  );
 
   // headless (couch play's second cat): the same mover, no page listeners.
   if (headless) return api;
 
-  canvas.addEventListener('click', () => {
-    if (touchMode) return; // a touch UI handles engagement itself — don't fight it for pointer lock
-    if (enabled && !api.locked) canvas.requestPointerLock();
+  attachListeners(api, canvas, keys, {
+    enabled: () => enabled,
+    touchMode: () => touchMode,
+    look(dx, dy) {
+      yaw -= dx * 0.0024;
+      pitch += (invertY ? -dy : dy) * 0.002;
+      pitch = THREE.MathUtils.clamp(pitch, -0.25, PITCH_MAX);
+    },
   });
-  document.addEventListener('pointerlockchange', () => {
-    api.locked = document.pointerLockElement === canvas;
-    if (!api.locked) keys.clear();
-    // emit engaged (locked || touchEngaged), not raw locked: on desktop
-    // touchEngaged is always false so this is identical, but it prevents a
-    // stray pointer-lock event on a hybrid/touch device from contradicting
-    // touch engagement (e.g. a lock loss while touch controls are active).
-    bus.emit('player:lockchange', { locked: api.engaged });
-  });
-  document.addEventListener('mousemove', (e) => {
-    if (!api.locked || !enabled) return;
-    yaw -= e.movementX * 0.0024;
-    pitch += (invertY ? -e.movementY : e.movementY) * 0.002;
-    pitch = THREE.MathUtils.clamp(pitch, -0.25, PITCH_MAX);
-  });
-  document.addEventListener('keydown', (e) => {
-    if (!enabled) return;
-    if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
-    // W-A-S-D walk too, but never as part of a shortcut (Cmd-S, Ctrl-W…: the
-    // browser may not send that letter's key-up, which would leave the cat
-    // walking), and never while she is typing in a box.
-    if (isLetterMoveKey(e.code)) {
-      const tag = document.activeElement?.tagName || '';
-      if (e.metaKey || e.ctrlKey || e.altKey || tag === 'INPUT' || tag === 'TEXTAREA') return;
-    }
-    keys.add(e.code);
-  });
-  document.addEventListener('keyup', (e) => keys.delete(e.code));
 
   return api;
 }
