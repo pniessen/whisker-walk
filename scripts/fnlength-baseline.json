@@ -27,7 +27,6 @@
   "src/main.js::init": 574,
   "src/marketlive.js::createMarketLive": 912,
   "src/progression.js::createProgression": 1618,
-  "src/render/ambient.js::createAmbient": 488,
   "src/render/striptiles.js::createStripTiles": 430,
   "src/rivalcats.js::createRivalPatrol": 360,
   "src/traversallive.js::createTraversalLive": 431,
