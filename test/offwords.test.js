@@ -38,7 +38,7 @@ import { CATALOG, createProgression, sanitizeClan, sanitizeClanRoles } from '../
 import { editionTitle, gameTitle, placeName } from '../src/edition.js';
 import { FIGHT_MOVES } from '../src/fightmoves.js';
 import { validPetName } from '../src/net.js';
-import { renderColonyHtml } from '../src/ui/colonypanel.js';
+import { renderColonyHtml } from '../src/ui/colonysheet.js';
 import { renderStarNamePicker } from '../src/ui/hometabs.js';
 import { clanPickerModel, renderClanPickerHtml, renderClanMomentHtml, clanLineHtml, emblemOf, PICK_ATTR } from '../src/ui/clanpicker.js';
 import { EMBLEMS } from '../src/clanwords.js';

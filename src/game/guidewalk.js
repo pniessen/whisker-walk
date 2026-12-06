@@ -25,7 +25,7 @@ import { yawToward } from '../leadwait.js';
 import { pointAlong } from '../pathfind.js';
 import { bus } from '../events.js';
 import { isWalkableAt } from '../player.js';
-import { GUIDE_AHEAD_M, CAMP_AHEAD_M } from './guidewalkkit.js';
+import { GUIDE_AHEAD_M, CAMP_AHEAD_M, loadCues } from './guidewalkkit.js';
 import { createFirstWalk } from './guidewalkfirst.js';
 import { createCampWalk } from './guidewalkcamp.js';
 
@@ -149,7 +149,7 @@ export function createGuideWalk({
   }
 
   const first = createFirstWalk(player, progression, hud, audio, bubble, touchUI, getIsTouch, canFeedStray, onLessonChange, reduced, switchOff, switchOn, showGoals, camera);
-  const camp = createCampWalk(progression, hud, audio, bubble, getIsTouch, onLessonChange, reduced, showGoals);
+  const camp = createCampWalk(progression, hud, audio, bubble, getIsTouch, onLessonChange, reduced, showGoals, player, camera);
 
   // What the child just did, from interactions.js.
   bus.on('guide:did', (ev) => {
@@ -159,6 +159,7 @@ export function createGuideWalk({
   return {
     // The walk's first engage.
     begin(session) {
+      loadCues();
       first.clear();
       camp.clear();
       bubble.guide(null);
