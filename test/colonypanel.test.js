@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { PAW } from '../src/ui/pawicon.js';
 import {
-  renderColonyHtml, renderPairingHtml, sanitizeInviteCode, shouldPollPairing, pairingPending, pairingErrorLine,
-  renderTradesHtml, tradeErrorLine, confirmClickAllowed, CONFIRM_DELAY_MS,
+  sanitizeInviteCode, shouldPollPairing, pairingPending, pairingErrorLine,
+  tradeErrorLine, confirmClickAllowed, CONFIRM_DELAY_MS,
   renderStartButtonHtml, renderPartnerWalkHtml, renderRoomTitleHtml,
 } from '../src/ui/colonypanel.js';
+import { renderColonyHtml, renderPairingHtml, renderTradesHtml } from '../src/ui/colonysheet.js';
 import { emptyColony, TAME_FEEDS, COLONY_MAX, SOLO_MAX } from '../src/colony.js';
 import { CAT_NAMES, KIT_NAMES, strayBreed } from '../src/straynames.js';
 import { CATALOG } from '../src/progression.js';

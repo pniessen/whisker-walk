@@ -221,6 +221,8 @@ export interface CatLook {
   eyes: string;
   size: number;
   scar?: string;
+  /** The 1 or 2 scars after `scar` (multi-scars); only with a `scar`. */
+  moreScars?: string[];
 }
 /** One of her own cats (sanitizeCustomCats). `catRole` appears only off the default role. */
 export interface CustomCat {
