@@ -65,3 +65,34 @@ describe('Gorge: no wall fills the picture, on the climb or north of the ledge',
     if (process.env.G5_NUMBERS) (await import('node:fs')).writeFileSync(process.env.G5_NUMBERS, JSON.stringify({ n, worstWall, nearest }));
   }, 600_000);
 });
+
+describe('deep water: the stepping stones are only said to be in sight when they are', () => {
+  const rig = async (camera) => {
+    const THREE = await import('three');
+    const { createDeepHelp } = await import('../src/placestory/longdry/deep.js');
+    const scene = new THREE.Scene();
+    const stones = new THREE.Mesh(new THREE.BoxGeometry(8, 0.1, 1.5));
+    stones.name = 'steppingStones';
+    stones.position.set(20.5, 0, -11.5);
+    scene.add(stones);
+    const said = [];
+    const host = {
+      scene, said, session: {}, ground: { y: () => 0 }, progression: { state: {} }, walk: { camera },
+      areaData: { waters: [{ id: 'r', kind: 'rect', minX: -40, maxX: 120, minZ: -14, maxZ: -9, shallow: 1.2 }] },
+      add: (o) => { scene.add(o); return o; }, say: (t) => said.push(t),
+    };
+    return { help: createDeepHelp(host), said, THREE };
+  };
+  const facing = (THREE, x, z) => ({ position: new THREE.Vector3(10, 3, 0), getWorldDirection: (v) => v.set(x, 0, z) });
+
+  it('in the picture: told to cross on them; out of it: told to look for the gold arrow, and the arrow is up and big', async () => {
+    const west = await rig(facing((await import('three')), 1, -0.9)); // toward them
+    west.help.update(0.1, { x: 10, z: -10.2 }, true);
+    expect(west.said).toEqual([expect.stringMatching(/cross on the stepping stones/i)]);
+    const away = await rig(facing((await import('three')), -1, 0));
+    away.help.update(0.1, { x: 10, z: -10.2 }, true);
+    expect(away.said).toEqual([expect.stringMatching(/look for the gold arrow/i)]);
+    expect(away.said[0]).not.toMatch(/cross on/i);
+    expect(away.said[0].length).toBeLessThanOrEqual(90);
+  });
+});
