@@ -1,9 +1,11 @@
 // The walkable world map's picture: a low-poly continent with water around it, a plaza and a marker for each place, the roads
 // between them and a gate on the road to a place she cannot enter yet. One merged mesh for all of it (a few draw calls), and the
 // cat on top. Step 1 draws a plain marker per place (a post and a flag); step 2 gives each its landmark.
+// (three.js is start-up's: a class used here that start-up does not use would be pulled into start-up, so the few helpers
+// the game does not already carry -- a triangulator, a ray, an octahedron -- are written here, small, rather than imported.)
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, BufferGeometry, Float32BufferAttribute,
-  Mesh, MeshLambertMaterial, PlaneGeometry, Vector2, Vector3, ShapeUtils, Group, OctahedronGeometry, Box3, Plane, Raycaster,
+  Mesh, MeshLambertMaterial, PlaneGeometry, Vector3, Group, Box3,
 } from 'three';
 import { PLAZA_R } from './graph.js';
 
@@ -17,6 +19,32 @@ const SKY = 0xbfe6f5;
 const rgb = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const shade = (c, k) => c.map((v) => Math.min(1, v * k));
+
+/** Ear clipping: the triangles ([i, j, k] into poly, a simple polygon of [x, z], either winding). */
+export function triangulate(poly) {
+  const area = poly.reduce((a, p, i) => { const q = poly[(i + 1) % poly.length]; return a + (p[0] * q[1] - q[0] * p[1]); }, 0);
+  const idx = poly.map((_, i) => i);
+  if (area < 0) idx.reverse();
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const inside = (p, a, b, c) => cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0;
+  const out = [];
+  let guard = poly.length * poly.length;
+  while (idx.length > 3 && guard-- > 0) {
+    let clipped = false;
+    for (let i = 0; i < idx.length; i++) {
+      const [a, b, c] = [idx[(i + idx.length - 1) % idx.length], idx[i], idx[(i + 1) % idx.length]];
+      if (cross(poly[a], poly[b], poly[c]) <= 0) continue; // a reflex corner is no ear
+      if (idx.some((k) => k !== a && k !== b && k !== c && inside(poly[k], poly[a], poly[b], poly[c]))) continue;
+      out.push([a, b, c]);
+      idx.splice(i, 1);
+      clipped = true;
+      break;
+    }
+    if (!clipped) break;
+  }
+  if (idx.length === 3) out.push([idx[0], idx[1], idx[2]]);
+  return out;
+}
 
 /** A heap of coloured triangles (flat-shaded), poured into one BufferGeometry. */
 class Soup {
@@ -86,12 +114,12 @@ const LOCK_RAIL = rgb(0xd9534f), LOCK_POST = rgb(0x7a4a2a), LOCK_GOLD = rgb(0xf2
 /** The terrain, the plazas, the roads, the markers and the gates for this model, as one geometry. */
 export function buildTerrain(model) {
   const soup = new Soup();
-  const outline = COAST_MAP.map(([x, y]) => new Vector2(x * S, y * S));
-  const tris = ShapeUtils.triangulateShape(outline, []);
+  const outline = COAST_MAP.map(([x, y]) => [x * S, y * S]);
+  const tris = triangulate(outline);
   const flat = (poly, y, col, grow = 1) => {
     const cx = 92, cz = 47;
-    const P = (v) => [cx + (v.x - cx) * grow, y, cz + (v.y - cz) * grow];
-    for (const t of tris) soup.tri(P(poly[t[0]]), P(poly[t[2]]), P(poly[t[1]]), col);
+    const P = (v) => [cx + (v[0] - cx) * grow, y, cz + (v[1] - cz) * grow];
+    for (const t of tris) soup.tri(P(poly[t[0]]), P(poly[t[2]]), P(poly[t[1]]), col); // (facing up)
   };
   flat(outline, -0.25, SAND, 1.03);
   flat(outline, 0, GRASS);
@@ -147,7 +175,9 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   scene.add(land);
   const rig = new Group(); // the cat, standing where the map says
   scene.add(rig);
-  const cue = new Mesh(new OctahedronGeometry(0.9), new MeshLambertMaterial({ color: 0xf2c230, emissive: 0x805f00 }));
+  const gem = new Soup(); // the "where next" gem: an octahedron
+  for (const sy of [1, -1]) for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2, b = a + Math.PI / 2; gem.tri([Math.sin(a) * 0.9, 0, Math.cos(a) * 0.9], [Math.sin(b) * 0.9, 0, Math.cos(b) * 0.9], [0, sy * 0.9, 0], [0.95, 0.76, 0.19]); }
+  const cue = new Mesh(gem.geometry(), new MeshLambertMaterial({ vertexColors: true }));
   cue.visible = false;
   scene.add(cue);
 
@@ -156,9 +186,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   const want = new Vector3(92, 0, 47);
   let dist = 60, wantDist = 60, overview = false;
   let w = 1, h = 1, cat = /** @type {import('three').Object3D | null} */ (null), cueAt = /** @type {{ x: number, z: number, h: number } | null} */ (null);
-  const ray = new Raycaster();
-  const ground = new Plane(new Vector3(0, 1, 0), 0);
   const tmp = new Vector3();
+  const far = new Vector3();
 
   function aim() {
     camera.position.copy(look).addScaledVector(DIR, dist);
@@ -230,9 +259,13 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     },
     /** The ground point under a pixel (px from the canvas's top left). */
     pick(px, py) {
-      ray.setFromCamera(new Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1), camera);
-      const hit = ray.ray.intersectPlane(ground, tmp);
-      return hit ? { x: hit.x, z: hit.z } : null;
+      // the ray through the pixel, down to the ground (y = 0)
+      far.set((px / w) * 2 - 1, -(py / h) * 2 + 1, 0.5).unproject(camera);
+      const o = camera.position;
+      const dy = far.y - o.y;
+      if (dy >= -1e-6) return null;
+      const t = -o.y / dy;
+      return { x: o.x + (far.x - o.x) * t, z: o.z + (far.z - o.z) * t };
     },
     dispose() {
       land.geometry.dispose(); land.material.dispose(); sea.geometry.dispose(); sea.material.dispose();

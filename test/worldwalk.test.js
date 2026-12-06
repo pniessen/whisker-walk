@@ -246,3 +246,34 @@ describe('progress marks', () => {
     expect(progressMarks({}, 'park', null)).toEqual({ story: null, jobs: 0, finds: null, walks: 0 });
   });
 });
+
+describe('the picture\'s own helpers', () => {
+  it('the ear clipper covers the land exactly, every triangle the same way round', async () => {
+    const { triangulate } = await import('../src/worldwalk/scene.js');
+    const poly = [[120, 20], [1840, 20], [1850, 380], [1740, 445], [1600, 455], [1590, 860], [1500, 935], [1300, 938], [700, 938], [120, 900]];
+    const shoelace = (p) => Math.abs(p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2;
+    const tris = triangulate(poly);
+    expect(tris.length).toBe(poly.length - 2);
+    const signed = tris.map(([a, b, c]) => ((poly[b][0] - poly[a][0]) * (poly[c][1] - poly[a][1]) - (poly[b][1] - poly[a][1]) * (poly[c][0] - poly[a][0])) / 2);
+    expect(signed.every((v) => v > 0)).toBe(true);
+    expect(signed.reduce((a, b) => a + b, 0)).toBeCloseTo(shoelace(poly), 3);
+    // a reversed polygon gives the same cover
+    expect(triangulate([...poly].reverse()).length).toBe(poly.length - 2);
+  });
+  it('a pixel picks the ground point it shows, and a point projects back to its pixel', async () => {
+    const { createWorldScene } = await import('../src/worldwalk/scene.js');
+    const fake = { domElement: {}, setPixelRatio() {}, setSize() {}, render() {}, dispose() {} };
+    const sc = createWorldScene({ createRenderer: () => /** @type {any} */ (fake) });
+    sc.resize(800, 500);
+    sc.follow(60, 30, 0);
+    sc.step(10); sc.step(10); sc.step(10);
+    for (const [x, z] of [[60, 36], [70, 40], [50, 30]]) {
+      const p = sc.project(x, z, 0);
+      expect(p).not.toBeNull();
+      const g = sc.pick(p.x, p.y);
+      expect(g.x).toBeCloseTo(x, 3);
+      expect(g.z).toBeCloseTo(z, 3);
+    }
+    expect(sc.pick(400, -5000)).toBeNull(); // far above the horizon: no ground
+  });
+});
