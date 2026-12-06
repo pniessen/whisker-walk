@@ -75,7 +75,7 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
       : say(3, 'home.part-friend', '🐾', {}, 'start');
   }
 
-  // The Long Dry (behind ?longdry=1): its Gathering, dam and ceremony each wait in one place. Rule 0, like the birthday.
+  // The Long Dry (on unless ?longdry=0): its Gathering, dam and ceremony each wait in one place. Rule 0, like the birthday.
   const stop = longDryNext(s);
   if (stop && owned.includes(stop.place)) {
     const here = s.area === stop.place;
