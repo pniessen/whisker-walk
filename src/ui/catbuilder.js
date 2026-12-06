@@ -126,7 +126,7 @@ function rowBody(row, model) {
   }
   if (row.kind === 'pill') {
     return `<div class="cb-pills">${row.options.map((o) =>
-      `<button class="cb-pill" data-cb-pick="${row.key}" data-cb-value="${e(o.id)}" aria-pressed="${row.values ? row.values.includes(o.id) : o.id === row.value}">${e(o.label)}</button>`).join('')}</div>`
+      `<button class="cb-pill" data-cb-pick="${row.key}" data-cb-value="${e(o.id)}" aria-pressed="${(row.values ?? [row.value]).indexOf(o.id) >= 0}">${e(o.label)}</button>`).join('')}</div>`
       + (row.note ? `<p class="cb-note">${e(row.note)}</p>` : '');
   }
   if (row.kind === 'range') {
