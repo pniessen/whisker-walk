@@ -24,6 +24,7 @@ describe('createSettings', () => {
       profileOverride: 'auto',
       holidayDecor: 'auto',
       couchMode: false, // 2026-11-28, couch play: off until a grown-up turns it on
+      splitScreen: true, // 2026-12-05, split screen with couch play: on until turned off
       legacyMoveWalks: null, crashUpload: false, // crash reports: off until a grown-up turns it on
     });
     expect(settings.get('volume')).toBe(0.8);
@@ -62,7 +63,7 @@ describe('createSettings', () => {
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       profileOverride: 'auto',
-      holidayDecor: 'auto', couchMode: false, legacyMoveWalks: null, crashUpload: false,
+      holidayDecor: 'auto', couchMode: false, splitScreen: true, legacyMoveWalks: null, crashUpload: false,
     });
   });
 
@@ -86,7 +87,7 @@ describe('createSettings', () => {
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       profileOverride: 'auto',
-      holidayDecor: 'auto', couchMode: false, legacyMoveWalks: null, crashUpload: false,
+      holidayDecor: 'auto', couchMode: false, splitScreen: true, legacyMoveWalks: null, crashUpload: false,
     });
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();

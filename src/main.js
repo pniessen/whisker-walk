@@ -188,7 +188,7 @@ function init() {
   // Split screen (docs/split-screen-s0.md): a lazy two-view draw while couch play has two cats out; loads with couch play or ?split=1, never with ?split=0.
   let split = /** @type {ReturnType<typeof import('./coop/splitview.js').createSplit> | null} */ (null);
   let loadSplit = /** @type {(() => void) | null} */ (() => { loadSplit = null; import('./coop/splitview.js').then((m) => { split = m.createSplit({ renderer, camera }); if (import.meta.env.DEV) window.__split = split; }).catch((err) => note('split', err)); }); if (splitMode(location.search, false)) loadSplit?.();
-  const renderFrame = () => { if (!(split && split.draw(session))) composerRig.renderFrame(session); };
+  const splitOn = () => splitMode(location.search, couchOn() && settings.get('splitScreen') !== false); const renderFrame = () => { if (!(split && splitOn() && split.draw(session))) composerRig.renderFrame(session); };
 
   const player = createPlayer(camera, canvas);
   // isTouch gates which control surface is active; a hybrid device that only
@@ -390,7 +390,7 @@ function init() {
     // With ?perf the readout stays on even if the Settings box is unchecked, by design.
     perfHud.setEnabled(settings.get('perfReadout') || perfFlag);
     haptics.setEnabled(settings.get('haptics'));
-    loadCouch?.(); // switched on in Settings: no reload
+    loadCouch?.(); if (splitOn()) loadSplit?.(); // switched on in Settings: no reload
   }
   if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard({ settings, applySettings, onVolumeHeard: () => { audio.getContext().resume?.()?.catch?.(() => {}); audio.chime(); } })).catch((err) => note('board', err)); // the Board console builds only (src/board/)
   applySettings();
@@ -462,7 +462,7 @@ function init() {
   loadCouch = () => {
     if (!couchOn()) return;
     loadCouch = null;
-    import('./coop/index.js').then((m) => m.start({ nav: navigator, enabled: couchOn, getSession: sessionStore.get, player, camera, split: () => (split ? split.active() : null), getState: () => progression.state, catalog: CATALOG, progression, log, audio, act: (n) => handleTouchAction(n), couch: qualityAdapter.couch, voice: (p) => catVoice(p), toast: (m, p, o) => hud.toast(m, p, o), resume: () => player.setTouchEngaged(true), canResume: () => !!session && !session.walkingOn && !!overlay.querySelector('#btn-resume') })).catch((err) => note('coop', err)); if (splitMode(location.search, true)) loadSplit?.(); // two-player brings split screen unless ?split=0
+    import('./coop/index.js').then((m) => m.start({ nav: navigator, enabled: couchOn, getSession: sessionStore.get, player, camera, split: () => (split && splitOn() ? split.active() : null), getState: () => progression.state, catalog: CATALOG, progression, log, audio, act: (n) => handleTouchAction(n), couch: qualityAdapter.couch, voice: (p) => catVoice(p), toast: (m, p, o) => hud.toast(m, p, o), resume: () => player.setTouchEngaged(true), canResume: () => !!session && !session.walkingOn && !!overlay.querySelector('#btn-resume') })).catch((err) => note('coop', err)); if (splitOn()) loadSplit?.(); // two-player brings split screen unless Settings or ?split=0 say no
   };
   loadCouch();
   // ?tv=1 / ?tv=0 force it for this page load only, never saved (like ?perf).
