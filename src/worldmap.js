@@ -26,6 +26,7 @@
 import { placeName, areaShown } from './edition.js';
 import { words } from './wordset.js';
 import { IS_FAMILY } from './familyflag.js';
+import { markNext } from './nextplace.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
 
 export const WORLD = Object.freeze({ w: 1840, h: 920 });
@@ -156,8 +157,9 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
       ...placeState(state, catalog, p.areaId, { touch }),
     })),
   ];
+  const next = markNext(state, regions); // the one "where next" cue (src/nextplace.js): at most one place carries it
   return {
-    world: WORLD, regions, island: board.island, star: board.star, lake: board.lake, pond: board.pond,
+    world: WORLD, regions, next, island: board.island, star: board.star, lake: board.lake, pond: board.pond,
     river: board.river, paths: board.paths, bridge: board.bridge, coast: COAST, gateways: GATEWAYS,
   };
 }
@@ -166,7 +168,7 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
 // island's star (which leads to the Pines).
 export function tapTargets(model) {
   return [
-    ...model.regions.map(({ areaId, x, y, r }) => ({ areaId, x, y, r })),
+    ...model.regions, // (whole: the ring reads `next`, the pan x, y and r)
     { areaId: model.island.areaId, x: STAR.x, y: STAR.y, r: ISLAND_HIT_R },
   ];
 }
