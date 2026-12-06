@@ -469,7 +469,8 @@ describe('createProgression', () => {
   });
 
   it('records best walk scores', () => {
-    expect(p.recordWalkScore(30)).toBe(true);
+    expect(p.recordWalkScore(30)).toBe(false); // the first walk has no earlier best to beat
+    expect(p.state.bestWalk).toBe(30);
     expect(p.recordWalkScore(20)).toBe(false);
     expect(p.recordWalkScore(45)).toBe(true);
     expect(p.state.bestWalk).toBe(45);
