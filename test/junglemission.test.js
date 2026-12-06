@@ -89,7 +89,7 @@ describe('the save', () => {
     expect(mergeSaves({ local: { version: 4, ...L }, cloud: { version: 4, ...C } }).save.jungle).toEqual({ step: 3, fruit: 3, album: 3 });
   });
   it('the sanitiser\'s fruit table is the mission\'s', () => {
-    expect(read('src/progsanitize.js')).toContain(`const JUNGLE_FRUIT_AT = [${M.FRUIT_AT.join(', ')}]`);
+    expect(read('src/progfields.js')).toContain(`const JUNGLE_FRUIT_AT = [${M.FRUIT_AT.join(', ')}]`);
   });
 });
 

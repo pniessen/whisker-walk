@@ -89,7 +89,7 @@ describe('the save', () => {
     expect(mergeSaves({ local: { version: 4, ...L }, cloud: { version: 4, ...C } }).save.treehouse).toEqual({ step: 3, letters: 3, album: 3 });
   });
   it('the sanitiser\'s letter table is the mission\'s', () => {
-    expect(read('src/progsanitize.js')).toContain(`const TREEHOUSE_LETTERS_AT = [${M.LETTERS_AT.join(', ')}]`);
+    expect(read('src/progfields.js')).toContain(`const TREEHOUSE_LETTERS_AT = [${M.LETTERS_AT.join(', ')}]`);
   });
 });
 
