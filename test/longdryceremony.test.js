@@ -208,7 +208,7 @@ describe('the ceremony on real walks', () => {
       const w = await walk();
       const { walk: game } = w.session.story.host;
       const yaws = [];
-      game.camera = { position: new THREE.Vector3(w.cat.x, 3, w.cat.z), getWorldDirection: (v) => v.set(...facing) };
+      game.camera = { get position() { return new THREE.Vector3(w.cat.x, 3, w.cat.z + 5); }, getWorldDirection: (v) => v.set(...facing) };
       game.player = { ...game.player, setViewYaw: (v) => yaws.push(v) };
       w.arrive();
       w.wait(12);
