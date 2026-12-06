@@ -264,6 +264,8 @@ describe('the card and the swirl, in each look', () => {
     // the buttons are 48 px tall (84 px at couch size), so a thumb or a pad's cursor finds them
     expect(UI.CSS).toMatch(/\.tele-card \.btn\{min-height:48px/);
     expect(UI.CSS).toMatch(/html\.tv \.tele-card \.btn\{min-height:calc\(84px/);
+    expect(UI.CSS).toMatch(/html\.tv \.tele-card \.tele-emblem\{grid-column:1\/-1/); // its own row in TV mode's two-column card
+    expect(UI.CSS).toMatch(/html\.tv \.tele-card #btn-cross-yes\{color:#10151f;font-weight:800\}/);
     await teleKit();
     expect(t).toBe(T);
   });

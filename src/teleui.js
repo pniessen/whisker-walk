@@ -33,6 +33,8 @@ addPhrases(LINES);
 // The swirl: a light that opens from the middle, turning, and fills the screen (1.2 s), as the overlay the walk shows
 // between two places. Reduced motion (the setting, or the system's own): a 0.4 s cross-fade to the same colour, nothing
 // turning. Slow smooth changes only: nothing flashes. `.opening` is the same screen going away over the arrival.
+// TV mode (and the Board) lays a crossing card out as a two-column grid (tv.css .cross-card): the emblem takes the whole
+// first row, or it pushes "Go through" up beside it and the card scatters diagonally (owner photo, Board, 2026-12-05).
 export const CSS = `
 .tele-swirl{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;color:#4b3a14;text-align:center;
  background:radial-gradient(circle at 50% 50%,#fffbe8 0,var(--tele-a,#ffe7a6) 38%,#cfe8ff 100%);clip-path:circle(0% at 50% 50%);animation:tele-grow 1.2s cubic-bezier(.5,0,.8,1) forwards}
@@ -53,6 +55,8 @@ html.tv .tele-emblem-hollow,html.tv .tele-emblem-cleft,html.tv .tele-emblem-grot
 .tele-card .btn{min-height:48px;min-width:160px}
 html.tv .tele-line{font-size:calc(2.6rem * var(--tv-s,1))}
 html.tv .tele-card .btn{min-height:calc(84px * var(--tv-s,1))}
+html.tv .tele-card .tele-emblem{grid-column:1/-1;justify-self:center}
+html.tv .tele-card #btn-cross-yes{color:#10151f;font-weight:800}
 @keyframes tele-grow{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
 @keyframes tele-spin{from{transform:rotate(0) scale(.6)}to{transform:rotate(420deg) scale(1)}}
 @keyframes tele-open{from{opacity:1;clip-path:circle(75% at 50% 50%)}to{opacity:0;clip-path:circle(0% at 50% 50%)}}
