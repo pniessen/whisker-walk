@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { AREA_LOADERS } from '../src/world/areas.js';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
-const LATER = ['src/game/clanfight.js', 'src/game/clanfightstage.js', 'src/game/walkfight.js', 'src/game/borderfight.js', 'src/game/awayfight.js', 'src/ui/fightui.js', 'src/game/walkcombat.js'];
+const LATER = ['src/game/clanfight.js', 'src/game/walkfight.js', 'src/game/borderfight.js', 'src/game/awayfight.js', 'src/ui/fightui.js', 'src/game/walkcombat.js'];
 // every file reached from src/main.js by static import or re-export
 function startupSources() {
   const seen = new Set();

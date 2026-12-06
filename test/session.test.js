@@ -21,7 +21,7 @@ function jsFiles(dir) {
 // the session as a short parameter (`s`, `sess`), those too — in these files
 // `s`/`sess` is always the walk session.
 const ASSIGN = (recv) => new RegExp(`\\b(?:${recv})\\.([A-Za-z_$][\\w$]*)\\s*(?:[-+?|&]{0,2})=(?![=>])`, 'g');
-const SHORT_RECEIVER_FILES = ['game/avatar.js', 'game/interactions.js', 'game/netevents.js', 'game/clanfight.js', 'game/clanfightstage.js', 'game/crossing.js'];
+const SHORT_RECEIVER_FILES = ['game/avatar.js', 'game/interactions.js', 'game/netevents.js', 'game/clanfight.js', 'game/crossing.js'];
 
 function assignedNames() {
   const found = new Map(); // name → first file:line
