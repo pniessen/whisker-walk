@@ -314,7 +314,14 @@ export const SIT_TAIL = Object.freeze({
 //     The underside's own scale and place (animator.js), as
 //     the sit's chestDepth and chestDrop are: nothing is uploaded, and a
 //     cat that gets up has them back at 1 and 0.
-export const NAP = Object.freeze({ head: Object.freeze([-0.12, -0.32, -0.03]), rot: Object.freeze([-0.05, 1.25, 0.28]),
+// Cat look, round 2 (2026-12-06), nose to tail: the head turns further round
+// toward the tail (rot y 1.25 -> 1.65, 95 degrees: the face to the cat's
+// left, a touch back; head [-0.12, -0.32, -0.03] -> [-0.13, -0.32, -0.04],
+// 1 cm further out and forward), so the nose sits over the tail's end lying
+// along the flank (NAP_TAIL.stretch). No further round: a hoodie's hood keeps
+// its 1 cm off the skull and a streamer scarf its 10 cm behind the nose
+// (catmodel.test.js). The torso still does not bend.
+export const NAP = Object.freeze({ head: Object.freeze([-0.13, -0.32, -0.04]), rot: Object.freeze([-0.05, 1.65, 0.28]),
   drop: 0.12, scale: Object.freeze([1.16, 0.88, 0.87]), pitch: 0.07, hindOut: 0.045,
   chest: Object.freeze({ scale: Object.freeze([0.7, 0.7, 0.8]), drop: 0.06, aside: -0.055 }) });
 
@@ -354,11 +361,25 @@ export const NAP = Object.freeze({ head: Object.freeze([-0.12, -0.32, -0.03]), r
 // down, the lying links 5.5 cm into the ground and link 1 into the rump. Now
 // the root is 1 cm under the rump's fur, the lowest vertex 0.3 cm over the
 // ground and every link past the root 2.3 cm or more clear of the torso.
+// Cat look, round 2 (2026-12-06): the tail reaches the nose. A 0.6 m tail on
+// a straight 0.73 m body could only reach the middle of the flank, so lying it
+// is `stretch` as long (each link lengthened along the tail, not thickened,
+// taillay.js; 0.97 m), and it runs round the left haunch and forward along the
+// flank to end under the nose (NAP's head turned round to it): the tail's end
+// 12 cm from the nose seen from above, on every thin-tailed preset, full and
+// simple. Same search and measures as B11 (root 1 cm in the
+// fur, lowest vertex 0.2 cm over the ground, every link past the root 2 cm
+// clear of the torso, 12 cm clear of the head, clear of the forepaws), the
+// tip link heading no further out from the body. Only the nap: the walk, sit
+// and every other state keep the tail its built length. Was rotX 0.4, pivotX
+// [0.532, 0.465, 0.537, 0.628, 0.136], pivotY [0.804, 0.419, 0.483, 0.033,
+// 0.049] (dencats.js keeps those for the den's loaf).
 export const NAP_TAIL = Object.freeze({
   ROOT: [-0.036, 0.353],
-  rotX: 0.4,
-  pivotX: [0.532, 0.465, 0.537, 0.628, 0.136],
-  pivotY: [0.804, 0.419, 0.483, 0.033, 0.049],
+  rotX: 0.42,
+  pivotX: [0.609, 1.07, 0.414, 0.131, 0.212],
+  pivotY: [1.174, 0.353, 0.212, 0.094, -0.055],
+  stretch: 1.637,
   // The tip link's slow sway, sin(t*0.9). The chain's frames roll as it
   // turns, so on the ground this lifts and lowers the tip: the tip end's
   // centre moves between 1.5 and 3.3 cm up, a sleeping tail's twitch.
@@ -397,12 +418,20 @@ export const SIT_TAIL_PLUME = Object.freeze({
 // -> [-0.027, 0.401], the pivots as below. The root is 2.5 cm out of the
 // rump's fur, the lowest vertex 0.7 cm over the ground, every link past the
 // root 1.7 cm or more clear of the wider torso.
+// Cat look, round 2 (2026-12-06): the plume reaches round to the nose too, by
+// the same search on the Persian and the Maine Coon (full and simple): 1.63
+// as long, its end 22 cm from the nose (the fatter plume keeps further off the
+// flank and its brush reaches on), every link past the root 3 cm clear of
+// the torso.
+// Was rotX 0.361, pivotX [0.512, 0.38, 0.334, 0.9, 0.136], pivotY [0.931,
+// 0.535, 0.33, 0.154, 0.139].
 export const NAP_TAIL_PLUME = Object.freeze({
   ...NAP_TAIL,
   ROOT: [-0.027, 0.401],
-  rotX: 0.361,
-  pivotX: [0.512, 0.38, 0.334, 0.9, 0.136],
-  pivotY: [0.931, 0.535, 0.33, 0.154, 0.139],
+  rotX: 0.316,
+  pivotX: [0.436, 0.761, 0.38, 0.62, -0.08],
+  pivotY: [1.214, 0.587, 0.299, 0.099, 0.025],
+  stretch: 1.634,
 });
 
 // A lying tail `plume` of the way from `thin` (today's) to `full` (the plume's).

@@ -123,6 +123,7 @@ import { phraseById, createChatRateLimiter } from '../chat.js';
 import { replyFor, countsAsGreet } from '../catreplies.js';
 import { litMaterial } from '../render/materials.js';
 import { setTextureTier } from '../render/textures.js';
+import { setCrowdStride } from '../cat/stride.js';
 import { waterRig, eveningWater } from '../render/water.js';
 import { createWind } from '../render/wind.js';
 import { createSun, createFill, SUN_BIAS, assignShadowCasters, assignShadowCastersFor, trimShadowCasters } from '../render/rig.js';
@@ -633,14 +634,13 @@ export function createWalkLifecycle({
       override: settings.get('quality'),
       nowMs: performance.now(), place: areaOverride ?? progression.state.area,
     });
-    // BEFORE ANY WORLD GEOMETRY EXISTS. render/textures.js builds its tiles
-    // lazily at first use and memoises them for the app's lifetime, so the
-    // tier that is set when the first textured prop is built is the tier that
-    // walk gets and every later walk inherits. Setting it after the build
-    // would give the first walk of a session the wrong one, permanently.
+    // BEFORE ANY WORLD GEOMETRY EXISTS. render/textures.js builds its tiles lazily at first use and memoises them for the
+    // app's lifetime, so the tier that is set when the first textured prop is built is the tier that walk gets and every
+    // later walk inherits. Setting it after the build would give the first walk of a session the wrong one, permanently.
     setTextureTier(tier);
     // The bottom rung: the pooled Points life is not drawn (render/baregate.js). Before the build, so every Points made after it is gated; adaptquality turns it off on any other rung.
     if (tier.bare) setBareGate(THREE.Points, true);
+    setCrowdStride(tier.name !== 'low'); // the crowd's legs bend as they walk on the high rungs, stiff on the low (cat/stride.js)
     // The shared per-walk stream. In a room walk every client seeds it from
     // the same roomSeed, so co-walkers agree about the world only as long as
     // they take the SAME DRAWS IN THE SAME ORDER. Solo it is Math.random and
