@@ -265,7 +265,7 @@ describe('batch C: a bot walks each job from the trouble to the finish', () => {
         await new Promise((res) => setTimeout(res, 0));
         expect(r.hud.toast.mock.calls.map((c) => c[0])).toEqual([jobText(recipe, 'finish')]);
         expect(r.hud.setHint).not.toHaveBeenCalled();
-        expect(r.awards.map((a) => a.slice(0, 2))).toEqual([['placejob', 'place-job'], ['placejobfirst', 'place-job-first']]);
+        expect(r.awards.map((a) => [a[0], a[1].split(':').slice(0, 2).join(':')])).toEqual([['placejob', `place-job:${id}`], ['placejobfirst', `place-job-first:${id}`]]);
         expect(r.progression.state.jobs.last[recipe.place]).toBe(id);
         expect(messages(r)).toEqual([]);
         r.job.dispose();

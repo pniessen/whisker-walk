@@ -16,6 +16,12 @@ export function segmentMeetsSection(a, b, s, pad = 0, height = s.height) {
   const dz = s.z1 - s.z0;
   const len = Math.hypot(dx, dz);
   if (len === 0) return false;
+  // the whole box lies within half * 1.4143 of the centreline's own box: a segment wholly to one side of that cannot touch it
+  const reach = (WALL_T / 2 + pad) * 1.4143 + 1e-9;
+  if ((a.x < s.x0 - reach && a.x < s.x1 - reach && b.x < s.x0 - reach && b.x < s.x1 - reach)
+    || (a.x > s.x0 + reach && a.x > s.x1 + reach && b.x > s.x0 + reach && b.x > s.x1 + reach)
+    || (a.z < s.z0 - reach && a.z < s.z1 - reach && b.z < s.z0 - reach && b.z < s.z1 - reach)
+    || (a.z > s.z0 + reach && a.z > s.z1 + reach && b.z > s.z0 + reach && b.z > s.z1 + reach)) return false;
   const ux = dx / len;
   const uz = dz / len;
   const half = WALL_T / 2 + pad;

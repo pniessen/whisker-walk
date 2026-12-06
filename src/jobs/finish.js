@@ -3,6 +3,7 @@
 // A lazy file (imported from src/jobs/ only).
 import { phrase, recordJobDone } from './tools.js';
 import { jobText } from './jobtext.js';
+import { JOB_SET } from './jobset.js';
 
 export const FINISH_SHOW_MS = 6000;
 
@@ -10,9 +11,12 @@ export const FINISH_SHOW_MS = 6000;
 // them has already been paid). -> { paid, first, line }.
 export function payJob({ log, progression, recipe, place }) {
   const line = jobText(recipe, 'finish');
-  let paid = log.awardOnce('placejob', 'place-job', line) || 0;
+  // Keyed by the job, so a second, different job in one walk pays too (the same one finishing twice does not). The key also carries the stats the job's row
+  // trains (jobset.js), which is what the card promised and what grows (catstats/grow.js reads them off it).
+  const stats = JOB_SET.find((r) => r.id === recipe.id)?.stats ?? [];
+  let paid = log.awardOnce('placejob', `place-job:${recipe.id}:${stats.join('-')}`, line) || 0;
   const { first } = recordJobDone(progression, recipe.id, place);
-  if (first) paid += log.awardOnce('placejobfirst', 'place-job-first', phrase('job.first')) || 0;
+  if (first) paid += log.awardOnce('placejobfirst', `place-job-first:${recipe.id}`, phrase('job.first')) || 0;
   return { paid, first, line };
 }
 

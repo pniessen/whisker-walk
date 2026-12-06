@@ -9,6 +9,7 @@ export interface GuideSession {
   areaData: { bounds: unknown; collectibles?: { id: string; x: number; z: number; y?: number }[] };
   ground?: { flat?: boolean; canStep?: (ax: number, az: number, bx: number, bz: number) => boolean; y: (x: number, z: number) => number };
   cat: THREE.Object3D;
+  camera?: THREE.Camera;
   scent?: { trailTo?: (from: GuideXY, to: GuideXY, opts: object) => void };
   strayCats?: { setCalm?: (on: boolean) => void };
   clanCats?: unknown;
@@ -51,6 +52,6 @@ export interface GuideRt {
   last: GuideXY; moved: number; accum: number; trailIn: number; restIn: number; slow: boolean;
   target: GuideXY | null; ring: THREE.Object3D | null; freeIn: number | null; demoIn: number | null;
   facts: { moved: number; active: boolean; guideDist: number; canFeed: boolean; hasTreasure: boolean };
-  relead: boolean; camp: { x: number; z: number; r?: number }; wayFrom: (from: GuideXY) => GuideXY[];
+  turns: number; stillS: number; outS: number; turnGap: number; relead: boolean; camp: { x: number; z: number; r?: number }; wayFrom: (from: GuideXY) => GuideXY[];
   t: number; hereFor: number; waited: number; arrived: boolean; done: boolean; chip: boolean; objective: boolean;
 }

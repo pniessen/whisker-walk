@@ -9,7 +9,7 @@
 //     wear: [{ id: 'brasscollar', name: 'Brass-button Collar', slot: 'collar', bit: 0 }],
 //     journal: { emoji: '⛵', title: 'A Button for a Key', line: (rec) => (rec.done ? 'The boat sails.' : null) },
 //   },
-// The Long Dry (longdry/): five territories, ONE saved record, `longdry`; off unless ?longdry=1 (hook.js storyRow).
+// The Long Dry (longdry/): five territories, ONE saved record, `longdry`; on unless ?longdry=0 (hook.js storyRow).
 const longDry = (/** @type {string} */ place, /** @type {() => Promise<{ story: import('../types/placestory.js').PlaceStory }>} */ load) => ({ module: `src/placestory/longdry/${place}.js`, load, record: 'longdry' });
 /** @type {Record<string, import('../types/placestory.js').StoryRow>} */
 export const PLACE_STORIES = {

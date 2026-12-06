@@ -7,6 +7,7 @@ import { canSwim } from '../../player.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js'; // (its two lines)
 import { pointer } from './actors.js';
+import { turnToward } from './viewturn.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 
@@ -35,7 +36,7 @@ export function createDeepHelp(host, { early = false } = {}) {
     to.subVectors(middle, camera.position).setY(0);
     return to.length() < SEEN_NEAR && ahead.dot(to.normalize()) > IN_VIEW;
   };
-  let since = AGAIN, told = false;
+  let since = AGAIN, told = false, turned = false;
   return {
     /** @param {number} dt @param {{ x: number, z: number }} cat @param {boolean} on the part is being played */
     update(dt, cat, on) {
@@ -47,7 +48,10 @@ export function createDeepHelp(host, { early = false } = {}) {
         const byStones = far < NEAR_STONES;
         told ||= byStones;
         // (only said to be in sight when they are: else where to look for them)
-        host.say(byStones ? phrase(inView() ? 'longdry.deep.stones' : 'longdry.deep.look') : phrase('longdry.deep.round'));
+        const seen = byStones && inView();
+        host.say(byStones ? phrase(seen ? 'longdry.deep.stones' : 'longdry.deep.look') : phrase('longdry.deep.round'));
+        // (the arrow is off the picture as she is told to look for it: the view turns to it, once, and never again against her own dragging)
+        if (byStones && !seen && !turned && middle) turned = turnToward(/** @type {never} */ (host.walk), cat, middle);
       }
       if (mark) mark.visible = on && (told || (early && far < NEAR_STONES));
     },

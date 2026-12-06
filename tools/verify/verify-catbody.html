@@ -355,6 +355,7 @@
     }
 
     window.__render = render;
+    window.__cats = cats; // for a look from the console (hide a part, read a pose)
     window.addEventListener('resize', render);
     render();
     requestAnimationFrame(() => { render(); window.__ready = true; });

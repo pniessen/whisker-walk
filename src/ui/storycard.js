@@ -154,7 +154,8 @@ const PAD_CLOSE = [0, 1, 2]; // A, B, X (standard layout); a press closes the ca
 export const PHONE_W = 600; // narrower than this (or, on touch, shorter than PHONE_H) is a phone
 export const PHONE_H = 500;
 const HUD_TOP = '#hud-goals:not(.hidden), .hud-job:not(.hidden), #hud-badges:not(.hidden), #hud-map:not(.hidden), [data-guide-line], #hud-job-caption';
-const PAD_TOGGLE = 8; // Select / Back
+const PAD_TOGGLE = 8;
+export const HINT_WAIT_S = 60; // the card waits this long, at most, for a first-walk hint to go // Select / Back
 
 // The card on a walk. `session` gives the lesson and the pause card's presence; nothing here is sent anywhere.
 /** @param {any} opts */
@@ -239,7 +240,11 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   // The page's overlay (the pause card, the Ready? card, a join) is up: the card waits for it, so it never sits over one. Only the overlay's own "hidden" says so: it keeps the
   // pause card's #btn-resume inside it, hidden, for the whole walk (game/walkevents.js). It still never takes a tap but its own button.
   const blocked = () => !!doc.querySelector?.('#overlay:not(.hidden)');
+  // A first-walk hint (the HUD's #hud-hint: "Tap the cat button...") is one voice: the card waits for it to go, but never longer than HINT_WAIT_S, so it always shows once.
+  const hintUp = () => !!doc.querySelector?.('#hud-hint:not(.hidden)');
   let waiting = false;
+  let waited = 0;
+  const held = () => blocked() || (waited < HINT_WAIT_S && hintUp());
   function open() {
     if (gone) return;
     waiting = false;
@@ -278,7 +283,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   };
   doc.addEventListener?.('keydown', onKey);
 
-  if (wantsAuto({ place, lesson, jobCard })) { if (blocked()) waiting = true; else open(); } // once per arrival: this runs once per walk
+  if (wantsAuto({ place, lesson, jobCard })) { if (held()) waiting = true; else open(); } // once per arrival: this runs once per walk
 
   return {
     state: live,
@@ -287,6 +292,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     close,
     toggle,
     isOpen: () => live.open,
+    isPending: () => waiting && !gone, // wants to open once the page's overlay is gone
     update(dt) {
       if (gone) return;
       const pad = padOf();
@@ -297,7 +303,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
         else if (edge(PAD_TOGGLE) && !blocked()) toggle();
         prev = [0, 1, 2, PAD_TOGGLE].reduce((a, i) => { a[i] = down(i); return a; }, /** @type {boolean[]} */ ([]));
       }
-      if (waiting && !blocked()) open();
+      if (waiting) { waited += dt > 0 ? dt : 0; if (!held()) open(); }
       if (!live.open || !lay()) return;
       t += dt > 0 ? dt : 0;
       if (t > SHOW_SECS) close();

@@ -104,16 +104,14 @@ import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
 // World map step 1: the offer a place makes this save (a pure leaf; the
 // catalog is passed in, so the edge is cycle-free).
 import { areaOffer, keptOffersOnLoad } from './areaoffer.js';
+import { SAVE_FORMAT, cleanFormat, cleanChangedAt, carryUnknown, createChangeStamp } from './saveformat.js';
+import { nextUnreadable } from './savebackupring.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
 // by it and the reverse (private edition; src/familyflag.js).
 export const SAVE_KEY = IS_FAMILY ? 'whisker-walk-family-save' : 'whisker-walk-save';
-// v4: per-slot cosmetic accessories. STILL 4 in v18 — `skills` and `feats`
-// are ADDITIVE fields sanitized independently with a default, exactly like
-// v15's journal/golden/streak/kitten, so a payload predating them loads
-// losslessly and an older client simply ignores the extra keys. Bumping the
-// version here would strand every save written by a deployed older client.
-// STILL 4 in v20: `grudges` joins them on the same terms (D1).
-// STILL 4 in v21: `colony` (the shared colony, colony.js) likewise.
+// v4: per-slot cosmetic accessories. STILL 4 since: new fields (skills, feats, grudges, colony, format ...) are ADDITIVE,
+// sanitized on their own with a default, so an old save loads losslessly. Bumping it would strand every deployed older client.
+// What grows is counted by SAVE_FORMAT (src/saveformat.js) instead.
 export const SAVE_VERSION = 4;
 
 // v15 Collector's Journal critter types — the fixed vocabulary state.journal
@@ -641,7 +639,7 @@ function sanitizeFoundWear(v) {
 /** @returns {State} */
 function defaultState() {
   return {
-    version: SAVE_VERSION,
+    version: SAVE_VERSION, format: SAVE_FORMAT, changedAt: 0, // changedAt: ms of this device's last choice change (0 none), compared by the merge; additive
     points: 0,
     // v17: 'den' added alongside the walk areas. It's not a CATALOG.areas
     // entry (the den isn't unlocked/bought like neighborhood/park/seaside —
@@ -1465,7 +1463,7 @@ function sanitizeState(parsed) {
   const clanPick = sanitizeClanPick(parsed.clanPick);
 
   const result = {
-    version: SAVE_VERSION,
+    version: SAVE_VERSION, format: Math.max(SAVE_FORMAT, cleanFormat(parsed.format)), changedAt: cleanChangedAt(parsed.changedAt),
     points: asFiniteNonNeg(parsed.points, 0),
     walks,
     unlocked: { cats: unlockedCats, accessories: unlockedAcc, areas: unlockedAreas },
@@ -1528,6 +1526,7 @@ function sanitizeState(parsed) {
     catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince),
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
+  Object.assign(result, carryUnknown(parsed, result)); // keys a newer build added ride along untouched (size-capped)
   // A save that said 'legacy' (retired edition, design 2.2): the hidden flag tells the moved notice, the hidden
   // editionStored makes JSON.stringify write the old value back (stage 1), so older family builds keep their look.
   // Neither is enumerable, so no copy, merge key list or deep-equal ever sees them.
@@ -1640,13 +1639,12 @@ function writeBackup(storage, kind, raw) {
 function removeBackup(storage, kind) {
   try { storage.removeItem?.(BACKUP_KEYS[kind]); } catch (err) { console.warn('Whisker Walk: could not clear save backup', err); note('save', err); }
 }
-// The first unreadable save is kept until it is restored: a later one only
-// replaces it when the kept copy is not even JSON and the new one is.
+// The first unreadable save stays main; later ones wait beside it as `more` (savebackupring.js).
 /** @param {SaveStorage} storage @param {string} raw @returns {void} */
 function backUpUnreadable(storage, raw) {
-  const kept = readBackup(storage, 'unreadable');
-  if (kept && (kept.raw === raw || isPlainObject(parseOrNull(kept.raw)) || !isPlainObject(parseOrNull(raw)))) return;
-  writeBackup(storage, 'unreadable', raw);
+  const kept = readBackup(storage, 'unreadable'), w = kept ? parseOrNull(storage.getItem(BACKUP_KEYS.unreadable)) : null, more = (isPlainObject(w) && Array.isArray(w.more) ? w.more : []).filter((m) => isPlainObject(m) && typeof m.raw === 'string' && m.raw).map((m) => ({ at: asFiniteNonNeg(m.at, null), raw: m.raw }));
+  const next = nextUnreadable(kept, more, raw, Date.now(), (r) => isPlainObject(parseOrNull(r)));
+  if (next) try { storage.setItem(BACKUP_KEYS.unreadable, JSON.stringify(next)); } catch (err) { console.warn('Whisker Walk: could not write save backup', err); note('save', err); }
 }
 // The current raw save, or null (absent, or storage refused).
 /** @param {SaveStorage} storage @returns {string | null} */
@@ -1717,14 +1715,14 @@ export function createProgression(storage) {
   // A newer version's save is on the main key: leave it be (see loadState).
   // Only an explicit Start over, cloud load or restore writes over it, and
   // each of those keeps its own copy first.
-  let keepMain = false;
+  let keepMain = false; const changes = createChangeStamp();
   // Whether the last write threw (a full device): Game settings tells a
   // grown-up. A keepMain skip is not a write and leaves it as it was.
   let lastWriteFailed = false;
 
   /** @returns {void} */
   const save = () => {
-    if (keepMain) return;
+    if (keepMain) return; changes.stamp(state); // a choice that changed moves changedAt (src/saveformat.js)
     try {
       storage.setItem(SAVE_KEY, JSON.stringify(state));
       lastWriteFailed = false;
@@ -1741,7 +1739,7 @@ export function createProgression(storage) {
   /** @param {LoadedState} loaded @returns {void} */
   const adopt = (loaded) => {
     state = loaded.state;
-    keepMain = !!loaded.keepMain;
+    keepMain = !!loaded.keepMain; changes.reset(state);
     const granted = adoptTrialRule(state); // the trial rule's one-time grant, written at once (src/skillwrites.js)
     adoptCatStats(state); adoptCatRanks(state, !!loaded.failed || !readRaw(storage)); // the one-time per-cat conversions (each marker rides along with the next write)
     for (const id of ADDED_MOVES.get(state) ?? []) if (!pendingMoves.includes(id)) pendingMoves.push(id);
@@ -2519,9 +2517,9 @@ export function createProgression(storage) {
     /** @param {number} points @returns {boolean} */
     recordWalkScore(points) {
       if (points > state.bestWalk) {
-        state.bestWalk = points;
+        const hadBest = state.bestWalk > 0; state.bestWalk = points; // the first walk has nothing to beat: recorded, not announced
         save();
-        return true;
+        return hadBest;
       }
       return false;
     },

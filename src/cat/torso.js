@@ -125,7 +125,10 @@ export const PROPORTION = { head: 0.92, body: 1 };
 // (neck.js layNeck), so the back of the neck curves in under the skull.
 // NAPE (0..1) is the taste call: how far the bare cat's nape stands out, 1 the
 // full bridge to M_NAPE, 0 none (a dressed cat's neck).
-export const NECK = { AROUND: 12, BASE_Z: -0.84, NAPE_Z: -0.45, M_AT: [0, -0.14, 0.055], R_SIDE: 0.125, R_BACK: 0.14, R_FRONT: 0.115, M_NAPE: [0, -0.025, 0.21], NAPE: 1, NAPE_REACH: 0.4, TILT: 0.7, ALPHA: 0.87, SINK: 0.012, SIT_DIP: 0.035 };
+// BIB [from, span] (round 4 leftovers, 2026-12-06): the neck's skin takes the chest's pale colour from -up = from
+// (up: 1 at the nape, -1 at the throat), fully by from + span. It began at 0.1 (just under the side), so in the nap,
+// with the head turned away, the side of the neck showed as a pale notch behind the head (worst on Robbie's bib).
+export const NECK = { AROUND: 12, BASE_Z: -0.84, NAPE_Z: -0.45, M_AT: [0, -0.14, 0.055], R_SIDE: 0.125, R_BACK: 0.14, R_FRONT: 0.115, M_NAPE: [0, -0.025, 0.21], NAPE: 1, NAPE_REACH: 0.4, TILT: 0.7, ALPHA: 0.87, SINK: 0.012, SIT_DIP: 0.035, BIB: [0.45, 0.4] };
 
 // The skull: a sphere of radius R scaled by SCALE, centred on the head's origin
 // (model.js buildCat). scarmesh.js lays a face scar on this same ellipsoid.

@@ -1,0 +1,92 @@
+// Getting off a fairground ride (split out of src/fairsim.js, review F): where a
+// cat may come down, and the nearest free ground to a seat.
+import { CAT_RADIUS, FAN, FAN_AHEAD, RIDE } from './fairsimconst.js';
+
+// createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster }) → { swept, free, dismountSpot }
+export function createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster }) {
+  // ---- getting off ---------------------------------------------------------------
+  // Whether (x, z) is under or in something a ride moves through: the
+  // platform of the merry-go-round (its collider covers the same disc), the
+  // strip under the big wheel, the coaster's track.
+  function swept(x, z) {
+    if (Math.hypot(x - mgr.cx, z - mgr.cz) < mgr.baseR + CAT_RADIUS) return true;
+    // the teacups' floor (its collider covers the same disc)
+    if (Math.hypot(x - cups.cx, z - cups.cz) < cups.baseR + CAT_RADIUS) return true;
+    // the coaster's track, all the way round
+    {
+      const pts = coaster.track.points;
+      const need = RIDE.TRACK_SWEEP + CAT_RADIUS;
+      for (let i = 0; i < pts.length; i++) {
+        if (Math.abs(x - pts[i].x) < need && Math.abs(z - pts[i].z) < need && Math.hypot(x - pts[i].x, z - pts[i].z) < need) return true;
+      }
+    }
+    // the low end of the helter-skelter's chute, where a sliding cat comes through
+    for (let i = 0; i < slide.low.length; i++) {
+      if (Math.hypot(x - slide.low[i].x, z - slide.low[i].z) < RIDE.SLIDE_SWEEP + CAT_RADIUS) return true;
+    }
+    // the ground under the swing of the Viking boat
+    if (Math.abs(x - boat.cx) < RIDE.BOAT_SWEEP_X + CAT_RADIUS && Math.abs(z - boat.cz) < RIDE.BOAT_SWEEP_Z + CAT_RADIUS) return true;
+    // the strip the big wheel and its gondolas turn over
+    if (Math.abs(x - wheel.cx) < wheel.sweepX + CAT_RADIUS && Math.abs(z - wheel.cz) < wheel.sweepZ + CAT_RADIUS) return true;
+    return false;
+  }
+
+  const inBounds = (b, x, z, m) => !b || (x >= b.minX + m && x <= b.maxX - m && z >= b.minZ + m && z <= b.maxZ - m);
+  function clearOf(colliders, x, z, need) {
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      if (Math.hypot(x - c.x, z - c.z) < c.r + need) return false;
+    }
+    return true;
+  }
+  // free(x, z, env): may a cat that gets off a ride come down here?
+  //   env   { colliders, bounds, wet(x, z, margin) }: the walk's own lists
+  //         (colliders grow as props are added) and its water test.
+  function free(x, z, env) {
+    return inBounds(env.bounds ?? area.bounds, x, z, RIDE.BOUNDS_MARGIN)
+      && clearOf(env.colliders ?? area.colliders, x, z, CAT_RADIUS + RIDE.LAND_MARGIN)
+      && !(env.wet && env.wet(x, z, RIDE.WATER_MARGIN))
+      && !swept(x, z);
+  }
+
+  // The way off a seat when she has pushed no way herself: outwards.
+  function awayFrom(seat, out) {
+    if (seat.rideId === 'mgr') { out.x = seat.x - mgr.cx; out.z = seat.z - mgr.cz; }
+    else if (seat.rideId === 'cups') { out.x = seat.x - cups.cx; out.z = seat.z - cups.cz; }
+    else if (seat.rideId === 'slide') { out.x = seat.x - slide.cx; out.z = seat.z - slide.cz; }
+    else if (seat.rideId === 'boat') { out.x = -1; out.z = 0; } // the ticket post side
+    else if (seat.rideId === 'coaster') { out.x = -1; out.z = 0; } // the plaza's side
+    else { out.x = 0; out.z = 1; }
+    return out;
+  }
+
+  const spot = { x: 0, z: 0, ok: false };
+  const away = { x: 0, z: 0 };
+  // dismountSpot(seat, toward, env) → { x, z, ok }: the nearest free ground to
+  // the seat the way she pushed (`toward`, or outwards from the ride), or
+  // failing that the nearest anywhere. ONE reused object. `ok` is false only if nothing within 14 m is
+  // free, which no seat of this fair can produce (test/fairsim.test.js).
+  function dismountSpot(seat, toward, env = {}) {
+    let tx = toward ? toward.x : 0;
+    let tz = toward ? toward.z : 0;
+    if (Math.hypot(tx, tz) < 1e-3) { awayFrom(seat, away); tx = away.x; tz = away.z; }
+    const base = Math.atan2(tx, tz);
+    // First the way she pushed, and up to a quarter turn either side of it,
+    // as far as a few steps; only then anywhere at all, nearest first.
+    for (let pass = 0; pass < 2; pass++) {
+      const fan = pass === 0 ? FAN_AHEAD : FAN.length;
+      const far = pass === 0 ? 6 : 14;
+      for (let r = 0.6; r <= far; r += 0.3) {
+        for (let k = 0; k < fan; k++) {
+          const a = base + FAN[k];
+          const x = seat.x + Math.sin(a) * r;
+          const z = seat.z + Math.cos(a) * r;
+          if (free(x, z, env)) { spot.x = x; spot.z = z; spot.ok = true; return spot; }
+        }
+      }
+    }
+    spot.x = seat.x; spot.z = seat.z; spot.ok = false;
+    return spot;
+  }
+  return { swept, free, dismountSpot };
+}

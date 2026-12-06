@@ -400,7 +400,7 @@ function init() {
   // the hints begin, update and end them (their `coach`).
   const bubble = createGuideBubble({ hud, getIsTouch: () => isTouch, getReduced: () => settings.get('reducedMotion') === true });
   const guideWalk = createGuideWalk({
-    player, progression, settings, hud, audio, bubble, touchUI,
+    player, progression, settings, hud, audio, bubble, touchUI, camera, // (the camera is not on the session: the follow step turns the view to the guide)
     getIsTouch: () => isTouch,
     // canFeedStray is interactions.js's, made further down; only called on a walk.
     canFeedStray: (s, stray) => canFeedStray(s, stray),

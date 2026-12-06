@@ -30,6 +30,8 @@ const withPoints = (text, points) => (points ? `${text}  +${points} 🐾` : text
 const crittersText = (n, points) => withPoints(`You spotted ${n} critters`, points);
 const GOAL_LEAD = 'goal complete: ';
 const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// Mid-sentence, a label's leading article is lower-case ("You spotted the Crystal Circlet"); the proper name after it keeps its capitals.
+const inSentence = (s) => s.replace(/^(The|An|A) /, (m) => m.toLowerCase());
 
 // The words a discovery toast leads with. Most finds are something you
 // spotted ("You spotted a daisy", "Again — a daisy"). A chased-off intruder's
@@ -55,7 +57,7 @@ export function discoveryText({ type, label, repeat }) {
   // 2026-11-22): "You spotted" only where she literally sees it. The leads
   // are plain words, the same in both editions; a clan word reaches a toast
   // only through the label itself, which its caller built from the word set.
-  if (repeat) return `Again — ${label}`;
+  if (repeat) return `Again — ${inSentence(label)}`;
   // Whole-sentence labels that already name their own doer.
   if (type === 'gift' && /brought you|found the gift/.test(label)) return capitalise(label);
   if (type === 'mischief' && /bowled over/.test(label)) return capitalise(label);
@@ -63,9 +65,9 @@ export function discoveryText({ type, label, repeat }) {
   // A neighbour's quest says a whole sentence of its own ("You found the kitten! …") and the kitten's trail one without its capital.
   if (type === 'quest' && (/^you |befriended$/.test(label) || isSentence(label))) return capitalise(label);
   const lead = LEADS[type];
-  if (!lead) return isSentence(label) ? label : `You spotted ${label}`;
+  if (!lead) return isSentence(label) ? label : `You spotted ${inSentence(label)}`;
   const words = typeof lead === 'function' ? lead(label) : lead;
-  return `${Array.isArray(words) ? words[stableHash(label) % words.length] : words}${label}`;
+  return `${Array.isArray(words) ? words[stableHash(label) % words.length] : words}${type === 'quest' ? label : inSentence(label)}`;
 }
 
 // A line that opens with a capital and closes with a full stop or "!" (an emoji may follow) is already a sentence.
@@ -192,7 +194,7 @@ export function createHud() {
   // How many toasts may show at once: MAX_TOASTS, or fewer while a guided
   // step is open (setToastCap), so its bubble is never buried.
   let toastCap = MAX_TOASTS;
-  let toastHold = false; // (nextToast, above)
+  let cardHold = false; let toastHold = false; // a story card is up (the walk sets it), or a story part is played: the walk's toasts wait (nextToast, above) // (nextToast, above)
   // A phone shows one at a time (device profiles M2; VALUES.phone.toasts): the rest wait their turn.
   const cap = () => Math.min(toastCap, tvState.toastTiming?.cap ?? MAX_TOASTS - Number(getProfile() == 'phone'));
   // Retire a toast: fade it now, take it out of the DOM after the fade, and
@@ -233,7 +235,7 @@ export function createHud() {
     const t = { ...item, el, shownAt: Date.now(), ripe: false, held: false, life: null, ripeTimer: null, gone: null };
     el.addEventListener?.('click', () => tapToast(t));
     liveToasts.push(t);
-    startToastLife(t);
+    startToastLife(t); item.onShown?.();
     // Once read for MIN_SHOWN_MS it may give up its slot to a waiting line.
     t.ripeTimer = setTimeout(() => { t.ripe = true; pumpToasts(); }, tvState.toastTiming ? tvState.toastTiming.ripe : MIN_SHOWN_MS);
   };
@@ -241,9 +243,9 @@ export function createHud() {
   // full, the oldest unheld shown toast makes room once it has been up 2.5 s
   // (now if it already has, else its ripe timer calls back here then).
   const pumpToasts = () => {
-    for (let i = nextToast(toastQueue, toastHold); liveToasts.length < cap() && i >= 0; i = nextToast(toastQueue, toastHold)) showToast(toastQueue.splice(i, 1)[0]);
+    for (let i = nextToast(toastQueue, toastHold || cardHold); liveToasts.length < cap() && i >= 0; i = nextToast(toastQueue, toastHold || cardHold)) showToast(toastQueue.splice(i, 1)[0]);
     const oldest = liveToasts.find((t) => !t.held);
-    if (nextToast(toastQueue, toastHold) >= 0 && oldest?.ripe) retireToast(oldest);
+    if (nextToast(toastQueue, toastHold || cardHold) >= 0 && oldest?.ripe) retireToast(oldest);
     foldToasts(liveToasts, toastQueue.length);
   };
 
@@ -340,7 +342,7 @@ export function createHud() {
           return;
         }
       }
-      toastQueue.push({ key, count: 1, points: points || 0, build, story: !!opts.story });
+      toastQueue.push({ key, count: 1, points: points || 0, build, story: !!opts.story, onShown: opts.onShown });
       while (toastQueue.length > MAX_QUEUED_TOASTS) toastQueue.shift();
       pumpToasts();
     },
@@ -400,7 +402,7 @@ export function createHud() {
       toastCap = Number.isInteger(n) && n >= 1 ? n : MAX_TOASTS; // cap() holds it to the profile's own number
       pumpToasts();
     },
-    setToastHold(on) { toastHold = !!on; pumpToasts(); }, // a story part is played: the walk's toasts wait in the queue (nextToast)
+    setToastHold(on, card = false) { const was = toastHold || cardHold; if (card) cardHold = !!on; else toastHold = !!on; if (was !== (toastHold || cardHold)) pumpToasts(); }, // a story part is played, or (card) the story card is up: the walk's toasts, the visitor's too, wait in the queue (nextToast), then show
     // Only the first unfinished goal shows its "how" line, so there is one
     // thing to read at a time (guided-first-walk design, section 5).
     setGoals(goals) {

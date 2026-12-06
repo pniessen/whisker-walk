@@ -469,7 +469,7 @@ describe('createClanCats', () => {
   });
 
   test('clancats.js imports nothing that stores progress', () => {
-    const src = readSource('src/clancats.js');
+    const src = readSource('src/clancats.js') + readSource('src/clancats-moves.js');
     const specs = [...src.matchAll(/^\s*import[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1]);
     expect(specs.length).toBeGreaterThan(0);
     // wordset.js is a leaf: the door to the word file (RANK_KEYS, for comparing
@@ -477,7 +477,7 @@ describe('createClanCats', () => {
     // rivalclans.js is a leaf too (the camp disc, for a patrol's end).
     const allowed = [
       'three', './cat/model.js', './cat/animator.js', './nametag.js', './rng.js', './clancast.js', './wordset.js',
-      './rivalclans.js',
+      './rivalclans.js', './clancats-moves.js',
     ];
     for (const s of specs) expect(allowed).toContain(s);
   });

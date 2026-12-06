@@ -449,7 +449,7 @@ describe('the camera keeps out of rock', () => {
   });
 
   it('on flat ground the camera block runs exactly today’s lines', () => {
-    const src = readSource('src/player.js');
+    const src = readSource('src/playercamera.js'); // the camera block moved out of createPlayer (review F)
     expect(src).toMatch(
       /camera\.position\.copy\(avatar\.position\)\.add\(camOff\);\n\s+camera\.position\.x \+= climbOff\.x; camera\.position\.y \+= climbOff\.y; camera\.position\.z \+= climbOff\.z;[^\n]*\n\s+if \(camera\.position\.y < MIN_CAMERA_Y\) camera\.position\.y = MIN_CAMERA_Y;\n\s+if \(!ground\.flat\) placeCameraOnGround\(/,
     );
@@ -1312,7 +1312,7 @@ describe('the whole branch stands on the ground', () => {
   }
 
   it('every system that stands on the ground was handed the ground', () => {
-    const walk = read('game/walk.js');
+    const walk = readSource('src/game/walk.js');
     expect(walk).toMatch(/const ground = groundOf\(areaData\);/);
     expect(walk).toMatch(/player\.setGround\(ground\);/);
     expect(walk).toMatch(/const session = createSession\(\{\s*scene, areaData, ground,/);
@@ -1340,7 +1340,7 @@ describe('the whole branch stands on the ground', () => {
     expect(fights.length).toBe(1);
     expect(fights[0]).toMatch(/\bterrain: ground,/);
     // Ghosts are built from the session (the late remote join).
-    const ghosts = callsOf(walk, 'createGhosts');
+    const ghosts = callsOf(read('game/walkghosts.js'), 'createGhosts'); // spawnGhosts lives in game/walkghosts.js (review F)
     expect(ghosts.length).toBe(1);
     expect(ghosts[0]).toMatch(/ground: mySession\.ground/);
     // Weather has no options object: ground is its 6th positional arg.
@@ -1386,14 +1386,14 @@ describe('the whole branch stands on the ground', () => {
     'tippables.js': [['pot', 'plant', 'bloom', 'canBody', 'spout', 'bin', 'lid'], 'tippable parts; the group sits at gy'],
     'yarddog.js': [['head', 'tail', 'leg'], 'dog parts; the dog group is placed on ground.y'],
     'farmmodels.js': [['head', 'leg', 'tail', 'mouth', 'skull', 'jaw', 'ears', 'e', 'beak'], 'parts of a farm animal (its neck, skull, jaw, ears, beak); its group is placed on ground.y (farmanimals.js)'],
-    'farmanimals.js': [['m'], 'a duckling\'s body inside its group (placed on ground.y): its bob on the water, at rest under reduced motion'],
-    'straycats.js': [['glow'], 'the legendary glow, a child decal under the stray group'],
+    'farmpose.js': [['m'], 'a duckling\'s body inside its group (placed on ground.y): its bob on the water, at rest under reduced motion'],
+    'straylegend.js': [['glow'], 'the legendary glow, a child decal under the stray group'],
     'render/playermarks.js': [['d'], 'flatDisc: a disc inside a mark group whose origin is placed on ground.y'],
     'knockables.js': [['group'], 'liftFor measures a pose with the group at the origin, before it joins the scene'],
     'intruders.js': [['g'], 'measure() poses the visitor at the origin to read its fight dims (catDims), then puts it back where it stood'],
     'rivalcats.js': [['mesh'], 'the border patrol foe\'s measure() poses the warrior at the origin to read its fight dims (catDims), then puts it back where it stood'],
-    'game/walk.js': [['questObject'], 'the quest object gets ground.y(t) added after its relative y (the quest marker, a child of the giver\'s figure, takes questMarkerY now)'],
-    'fairshow.js': [['built.wisp'], 'the wisp of candyfloss is a child of her head: an offset in the head\'s own frame'],
+    'game/walkcritters.js': [['questObject'], 'the quest object gets ground.y(t) added after its relative y (the quest marker, a child of the giver\'s figure, takes questMarkerY now)'],
+    'fairshowpieces.js': [['built.wisp'], 'the wisp of candyfloss is a child of her head: an offset in the head\'s own frame'],
     'secrets.js': [['body', 'leg', 'neck', 'head', 'horn', 'tail', 'hat', 'dome', 'ufoState.group'], 'unicorn and gnome parts are local to their group (placed on ground.y); the UFO is a sky object (R14)'],
   };
   const LITERAL_SET = /position\.set\([^,()]+, *-?[0-9.]+(e-?[0-9]+)?, *[^,()]+\)/;
@@ -1428,7 +1428,7 @@ describe('the whole branch stands on the ground', () => {
     const listed = Object.entries(ALLOWED).flatMap(([f, [rs]]) => rs.map((r) => f + ':' + r));
     expect([...used].sort()).toEqual(listed.sort());
     // The exempt list is not hiding the actors: these files are scanned.
-    for (const f of ['player.js', 'rivalcats.js', 'intruders.js', 'remotecats.js', 'kitten.js', 'ghosts.js', 'toy.js', 'race.js', 'critters.js', 'straycats.js']) {
+    for (const f of ['player.js', 'rivalcats.js', 'intruders.js', 'remotecats.js', 'kitten.js', 'ghosts.js', 'toy.js', 'race.js', 'critters.js', 'straycats.js', 'straycast.js', 'strayupdate.js', 'straylegend.js']) {
       expect(EXEMPT.some(([re]) => re.test(f)), f).toBe(false);
     }
   });

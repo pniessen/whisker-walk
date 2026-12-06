@@ -57,7 +57,7 @@ describe('couch play: the gaps of the Fairground rides', () => {
     const h = area.anchors.helterStairs;
     const door = area.anchors.helterDoor;
     const w = fairWalk({ x: area.spawn.x, z: area.spawn.z });
-    const rest = (st) => JSON.stringify({ ...st, journal: {} }); // the journal page of a ride is the household's (S5b); everything else must not move
+    const rest = (st) => JSON.stringify({ ...st, journal: {}, changedAt: 0 }); // (changedAt: the walk's area pick is a choice, stamped at the first write) // the journal page of a ride is the household's (S5b); everything else must not move
     const before = rest(w.r.progression.state);
     w.putTwo(door.x, door.z); w.stickTwo(0, 0); w.tick(2);
     for (let i = 0; i < 8 && w.sim.slide.t0 === null; i++) w.press();

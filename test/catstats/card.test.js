@@ -6,7 +6,7 @@ import { STAT_IDS, costTo } from '../../src/catstats/stats.js';
 import { SKILL_IDS } from '../../src/skills.js';
 import { STAT_NAMES, STAT_EMOJI, STAT_HELP } from '../../src/catstats/words.js';
 import { BRAVE_AT } from '../../src/catstats/effects.js';
-import { renderSkillsHtml } from '../../src/ui/hometabs.js';
+import { renderSkillsHtml } from '../../src/ui/skillsheet.js';
 
 const grow = (over = {}) => ({ speed: 0, agility: 0, stealth: 0, senses: 0, courage: 0, heart: 0, ...over });
 
