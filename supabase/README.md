@@ -23,6 +23,7 @@ migration drifts from its source.
 | 0007 | `0007_crash_reports_v12.sql` | `docs/supabase-v12-crash-reports.sql` | Table `crash_reports`, anon INSERT only. |
 | 0008 | `0008_perf_reports_v13.sql` | `docs/supabase-v13-perf-reports.sql` | Table `perf_reports`, anon INSERT only. |
 | 0009 | `0009_revoke_old_functions.sql` | `docs/supabase-v14-revoke-old-functions.sql` | 18 older functions: EXECUTE revoked from PUBLIC and `authenticated`; anon keeps it. |
+| 0010 | `0010_coop_rooms_private.sql` | `docs/supabase-v15-private-rooms.sql` | Private co-walk rooms: tables `coop_rooms`, `coop_members` (locked), RPCs `coop_room_open/join/kick/leave`, `coop_topic_ok`, and Realtime authorization policies on `realtime.messages` (private channels only). Needs 0001 (profiles, rate limits) and 0002 (`colony_authed`). **Not applied yet** (the owner applies it before the game change that needs it is merged). |
 
 ### Why `docs/supabase-v11-cat-login.sql` is split in three
 

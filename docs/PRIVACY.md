@@ -133,7 +133,7 @@ Your friend code is the first part of your device's random id. Share it only wit
 
 While you walk with someone, your device sends theirs where your cat is, what it is doing, and its name and look. Chat is a fixed list of phrases and emoji chosen from a wheel; the game cannot send typed messages. These messages pass through the database provider's live-message service to the other players in the room. The game does not store them.
 
-A room is joined with a four-character code. Anyone who has the code can join that room, so share room codes only with the people you mean to walk with.
+A room is joined with a six-character code. The room is a private channel: only a device that has the code and a valid cat secret can get into it, and the database service gives it the room's private channel name only then. Anyone who has the code can still join that room, so share room codes only with the people you mean to walk with. The child who started the room can send a cat away, and that cat cannot come back in with the code. A room ends after 6 hours.
 
 ### The colony
 
