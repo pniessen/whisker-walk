@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
-import { STRIDE, strideLift, applyStride } from '../src/cat/stride.js';
+import { STRIDE, strideLift, applyStride, setCrowdStride } from '../src/cat/stride.js';
 
 // Bending legs (cat realism round 4, src/cat/stride.js): a walking leg bends at
 // the elbow and wrist, or the knee and hock, while it swings forward, and is
@@ -33,7 +33,7 @@ describe('the stride', () => {
     for (let p = 0; p < 2 * Math.PI; p += 0.1) expect(strideLift(p, 1)).toBeLessThanOrEqual(1);
   });
 
-  it('a detailed cat bends its legs walking; a crowd cat and Hagrid keep stiff ones', () => {
+  it('a detailed cat bends its legs walking; Hagrid keeps stiff ones', () => {
     for (const breed of ['tabby', 'digit', 'persian']) {
       const cat = make(breed);
       for (const leg of cat.userData.parts.legs) expect(leg.userData.stride, breed).toBeTruthy();
@@ -44,8 +44,45 @@ describe('the stride', () => {
       }
       expect([...bent].sort(), breed).toEqual([0, 1, 2, 3]);
     }
-    for (const leg of make('tabby', { simple: true }).userData.parts.legs) expect(leg.userData.stride).toBeUndefined();
     for (const leg of make('hagrid').userData.parts.legs) expect(leg.userData.stride).toBeUndefined();
+  });
+
+  // Cat look, round 2 (2026-12-06): the crowd bends too, in STRIDE.crowd steps,
+  // so its legs are written only a few times a stride; setCrowdStride(false)
+  // (the walk's low quality rungs) keeps them straight.
+  it('a crowd cat bends in steps, every leg in turn, and stands straight when the crowd bend is off', () => {
+    for (const breed of ['tabby', 'digit', 'd2']) {
+      const cat = make(breed, { simple: true });
+      const ref = pose(make(breed, { simple: true }), 'follow');
+      const standing = ref.userData.parts.legs.map(limbArray);
+      const seen = new Set(), bent = new Set();
+      let changes = 0, last = cat.userData.parts.legs.map(() => 0);
+      for (const t of STEPS) {
+        pose(cat, 'follow', t, 1.5);
+        cat.userData.parts.legs.forEach((leg, i) => {
+          const { w } = leg.userData.stride;
+          seen.add(w);
+          if (w === 1) bent.add(i);
+          if (w !== last[i]) changes++;
+          last[i] = w;
+          expect(box(leg).min.y, `${breed} t ${t} leg ${i}`).toBeGreaterThanOrEqual(-0.01);
+        });
+      }
+      expect([...seen].sort(), breed).toEqual([0, 0.5, 1]);
+      expect([...bent].sort(), breed).toEqual([0, 1, 2, 3]);
+      expect(changes, `${breed}: written a few times a stride, not every frame`).toBeLessThanOrEqual(4 * 4);
+      setCrowdStride(false);
+      try {
+        for (const t of STEPS) {
+          pose(cat, 'follow', t, 1.5);
+          cat.userData.parts.legs.forEach((leg, i) => expect(limbArray(leg), `${breed} off t ${t} leg ${i}`).toEqual(standing[i]));
+        }
+        const full = pose(make(breed), 'follow', STEPS[3], 1.5);
+        expect(full.userData.parts.legs.some((leg) => leg.userData.stride.w > 0), `${breed}: a detailed cat still bends`).toBe(true);
+      } finally {
+        setCrowdStride(true);
+      }
+    }
   });
 
   it('a bent leg lifts its paw off the ground and stays out of it, bare and shod', () => {
