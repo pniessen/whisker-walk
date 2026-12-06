@@ -35,6 +35,7 @@ export const KEPT_KEYS = Object.freeze([
   'whisker-walk-perf-log', // the device's performance log (src/perflog.js): numbers about the device, not the cat
   'whisker-walk-perf-upload', // this install's random performance-report token and the day of its last summary (src/perfupload.js): not derived from the cat
   'whisker-walk-job-log', // where players got stuck in place jobs (src/jobs/joblog.js): device only, never uploaded
+  'whisker-walk-mochi-log', // how Mochi's walks and her lesson went (src/placestory/mochi/log.js): device only, never uploaded
   'whisker-walk-coop', // couch co-op settings (follow, pads) are per device, like the TV mode
   'whisker-walk-den-tab', 'whisker-walk-builder-pose', // how this screen was last left (a tab, a pose)
   PLAYERS_KEY, // the list of players on this device and which one is playing (src/players.js)

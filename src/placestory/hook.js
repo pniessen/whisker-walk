@@ -20,6 +20,13 @@ export const storyRow = (/** @type {string} */ place) => (Object.hasOwn(PLACE_ST
 // and nothing a story opened.
 const alone = (/** @type {number | undefined} */ roomSeed) => roomSeed === undefined && !coop.two;
 
+// Mochi Grows Up (docs/superpowers/specs/2026-12-06-new-arcs-design.md): OFF unless the address says ?mochi=1. A test forces it.
+/** @type {boolean | null} */ let mochiForced = null;
+export const setMochiForced = (/** @type {boolean | null} */ v) => { mochiForced = v; };
+const mochiOn = () => mochiForced ?? new URLSearchParams(globalThis.location?.search ?? '').get('mochi') === '1';
+// the kitten comes along (a lazy chunk, beside the place's own story): solo walks in the Neighbourhood and the Park once she is home
+const mochiHere = (/** @type {string} */ place, /** @type {number | undefined} */ roomSeed, /** @type {Record<string, unknown>} */ walk) => mochiOn() && (place === 'neighborhood' || place === 'park') && alone(roomSeed) && (/** @type {{ progression: { state: { kitten?: { stage?: number } } } }} */ (walk).progression.state.kitten?.stage ?? 0) >= 2;
+
 // The story of this walk's place is under way here (the story card asks, once its chunk has come).
 export const placeStoryHere = (/** @type {string} */ place) => here === place;
 
@@ -45,18 +52,22 @@ export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resum
   session.story = null;
   here = null;
   const lesson = /** @type {{ finished?: boolean } | null | undefined} */ (session.lesson);
-  if (!storyRow(areaId) || !alone(roomSeed) || (lesson && !lesson.finished)) return;
-  here = areaId;
-  const go = () => {
+  const mochi = mochiHere(areaId, roomSeed, walk) && !(lesson && !lesson.finished);
+  if ((!storyRow(areaId) && !mochi) || !alone(roomSeed) || (lesson && !lesson.finished)) return;
+  here = storyRow(areaId) ? areaId : null;
+  const go = (/** @type {typeof import('./mochi/index.js') | null} */ joined) => {
     const got = loaded.get(areaId);
     if (!sessionStore.isCurrent(session)) return;
     // (a chunk that did not come, or a story that will not start: the place's usual card, nothing promised)
     if (got) session.story = got.host.createPlaceStory(got.story, { place: areaId, session: /** @type {import('../types/placestory.js').StorySession} */ (/** @type {unknown} */ (session)), resumed, note, walk });
     if (!session.story) here = null;
+    if (joined) session.story = joined.joinMochi(session, /** @type {never} */ (session.story), { place: areaId, resumed, note, walk }); // (Mochi beside the story, if any)
   };
   const p = loadPlaceStory(areaId, false, note);
-  if (p) p.then(go);
-  else go();
+  const m = mochi ? import('./mochi/index.js').catch((err) => { note('area', err); return null; }) : null;
+  if (m) Promise.all([p, m]).then(([, joined]) => go(joined));
+  else if (p) p.then(() => go(null));
+  else go(null);
 }
 
 // A part of the Long Dry is played on this walk: no place job and no errand on it (they wait for the next walk; nothing is
