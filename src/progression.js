@@ -2462,7 +2462,7 @@ export function createProgression(storage) {
     // src/birthday.js) leaves that place's walk count as it was.
     /** @param {string} [areaId] @param {WalkOpts} [opts] @returns {void} */
     completeWalk(areaId = state.area, { dusk = false, countArea = true } = /** @type {WalkOpts} */ ({})) {
-      if (countArea !== false) state.walks[areaId] += 1;
+      if (countArea !== false && state.walks[areaId] >= 0) state.walks[areaId] += 1; // (a place with no count of its own, the Secret Garden, adds nothing)
       // A walk on her home land: the first camp walk has happened.
       if (areaId === state.clanPick.mine) state.tutorial.camp = true;
       if (dusk && state.duskWalks < DUSK_WALKS_MAX) state.duskWalks += 1;
