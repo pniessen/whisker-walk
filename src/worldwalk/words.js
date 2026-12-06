@@ -1,0 +1,25 @@
+// The words of the walkable world map (Change place). A lazy file: they join the phrase table (src/clanphrases.js,
+// addPhrases) when the map's chunk (src/worldwalk/index.js) arrives, so the start-up download does not carry them. They name
+// no clan, place or series word (a place's name comes from the word tables), so they are the same in every word set.
+export const LINES = Object.freeze({
+  'wwm.title': 'Choose a place',
+  'wwm.hint.touch': 'Tap a place or a path. Your cat walks there.',
+  'wwm.hint.keys': 'Click a place or a path, or use the arrow keys. Your cat walks there.',
+  'wwm.list': 'List',
+  'wwm.list.title': 'All places',
+  'wwm.list.back': 'Back to the map',
+  'wwm.whole': 'Whole map',
+  'wwm.near': 'Close up',
+  'wwm.go': 'Go here',
+  'wwm.open': (/** @type {number} */ n) => `Open for ${n} 🐾`,
+  'wwm.close': 'Close',
+  'wwm.locked': 'Locked',
+  'wwm.today': 'You are going here',
+  'wwm.story': 'Story',
+  'wwm.jobs': 'Jobs',
+  'wwm.finds': 'Finds',
+  'wwm.story.begun': 'begun',
+  'wwm.story.done': 'told',
+  'wwm.walks': (/** @type {number} */ n) => (n === 1 ? '1 walk' : `${n} walks`),
+  'wwm.nopicture': 'The map picture could not start. The list works the same.',
+});
