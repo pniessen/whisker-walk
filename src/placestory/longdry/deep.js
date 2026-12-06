@@ -13,6 +13,8 @@ import { pointer } from './actors.js';
 const AT_LINE = -0.12; // metres inside the deep line that count as stopped by it
 const NEAR_STONES = 30;
 const AGAIN = 15; // seconds before it is said again
+const IN_VIEW = 0.6; // the stones are in the picture when the camera faces them this closely (cosine, flat): a phone sees little to the sides
+const SEEN_NEAR = 20; // metres: and near enough to tell apart
 
 /** @param {StoryHost} host @param {{ early?: boolean }} [opts] */
 export function createDeepHelp(host, { early = false } = {}) {
@@ -21,9 +23,18 @@ export function createDeepHelp(host, { early = false } = {}) {
   const middle = stones ? new Box3().setFromObject(stones).getCenter(new Vector3()) : null;
   const mark = middle ? host.add(pointer('longdry:mark-stones')) : null;
   if (mark && middle) {
-    mark.position.set(middle.x, host.ground.y(middle.x, middle.z) + 1.4, middle.z);
-    mark.scale.setScalar(2);
+    mark.position.set(middle.x, host.ground.y(middle.x, middle.z) + 2.4, middle.z);
+    mark.scale.setScalar(3.5); // (seen from a way off)
   }
+  const ahead = new Vector3(), to = new Vector3();
+  // are the stones in the picture? (no camera to ask: say so)
+  const inView = () => {
+    const camera = /** @type {{ camera?: { position: Vector3, getWorldDirection?: (v: Vector3) => Vector3 } } | undefined} */ (/** @type {unknown} */ (host.walk))?.camera;
+    if (!middle || !camera?.getWorldDirection || !camera.position) return true;
+    camera.getWorldDirection(ahead).setY(0).normalize();
+    to.subVectors(middle, camera.position).setY(0);
+    return to.length() < SEEN_NEAR && ahead.dot(to.normalize()) > IN_VIEW;
+  };
   let since = AGAIN, told = false;
   return {
     /** @param {number} dt @param {{ x: number, z: number }} cat @param {boolean} on the part is being played */
@@ -35,7 +46,8 @@ export function createDeepHelp(host, { early = false } = {}) {
         since = 0;
         const byStones = far < NEAR_STONES;
         told ||= byStones;
-        host.say(byStones ? phrase('longdry.deep.stones') : phrase('longdry.deep.round'));
+        // (only said to be in sight when they are: else where to look for them)
+        host.say(byStones ? phrase(inView() ? 'longdry.deep.stones' : 'longdry.deep.look') : phrase('longdry.deep.round'));
       }
       if (mark) mark.visible = on && (told || (early && far < NEAR_STONES));
     },
