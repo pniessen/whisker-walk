@@ -7,7 +7,8 @@ import { walkMapModel } from '../src/worldwalk/model.js';
 import { stopHtml, barHtml, cardHtml, listHtml } from '../src/worldwalk/views.js';
 import { LINES } from '../src/worldwalk/words.js';
 import { phrase } from '../src/clanphrases.js';
-import { walkMapOn, createWalkMapDoor } from '../src/ui/walkmaphook.js';
+import { walkMapOn, createWalkMapDoor, WALK_MAP_FOR_EVERYONE } from '../src/ui/walkmaphook.js';
+import { memoryStorage } from '../src/safestorage.js';
 import { withOffWords, bannedLeaks } from './helpers/offwords.js';
 
 const fresh = () => ({
@@ -112,14 +113,26 @@ describe('the door', () => {
   afterEach(() => vi.unstubAllGlobals());
   it('is the default where there is WebGL, and ?map=old keeps the pannable map', () => {
     vi.stubGlobal('WebGLRenderingContext', class {});
-    expect(walkMapOn('')).toBe(true);
-    expect(walkMapOn('?x=1')).toBe(true);
-    expect(walkMapOn('?map=old')).toBe(false);
-    expect(walkMapOn('?a=1&map=old')).toBe(false);
+    expect(walkMapOn('', memoryStorage())).toBe(true);
+    expect(walkMapOn('?x=1', memoryStorage())).toBe(true);
+    expect(walkMapOn('?map=old', memoryStorage())).toBe(false);
+    expect(walkMapOn('?a=1&map=old', memoryStorage())).toBe(false);
+  });
+  it('remembers ?map=old and ?map=new on the device, and the address wins over what was remembered', () => {
+    vi.stubGlobal('WebGLRenderingContext', class {});
+    const store = memoryStorage();
+    expect(walkMapOn('?map=old', store)).toBe(false);
+    expect(walkMapOn('', store)).toBe(false); // a later visit with no address keeps the old map
+    expect(walkMapOn('?map=new', store)).toBe(true);
+    expect(walkMapOn('', store)).toBe(true);
+  });
+  it('is on for everyone by default (WALK_MAP_FOR_EVERYONE is the one-line switch back)', () => {
+    expect(WALK_MAP_FOR_EVERYONE).toBe(true);
   });
   it('keeps the pannable map where there is no WebGL to draw the walk', () => {
     vi.stubGlobal('WebGLRenderingContext', undefined);
-    expect(walkMapOn('')).toBe(false);
+    expect(walkMapOn('', memoryStorage())).toBe(false);
+    expect(walkMapOn('?map=new', memoryStorage())).toBe(false);
   });
   it('the keeper loads the chunk on the first look, mounts nothing where there is no frame, and has no layers before a map exists', async () => {
     const mounted = [];
