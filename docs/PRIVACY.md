@@ -3,9 +3,8 @@ Notes for the owner (not part of the published page).
 
 Before this goes anywhere public:
   1. Fill in the placeholders marked [LIKE THIS]: the publication date, and the
-     country or region where the Supabase project keeps its data (Supabase
-     dashboard -> Project settings -> General). The repository does not record
-     the region, so it could not be filled in here.
+     country or region where the Supabase project keeps its data (filled in
+     on 2026-12-05: US West, Oregon, read from the Supabase project).
   2. Have a lawyer read it. The game is aimed at children, so the US children's
      privacy law (COPPA), the UK Children's Code and the EU's rules for
      children are likely to apply, and they ask for more than a policy (for
@@ -160,7 +159,7 @@ The game itself does not record IP addresses. The services below can see them, a
 
 The game relies on these services. Each can see ordinary technical details of a connection, such as an IP address and the time, and keeps its own logs under its own policy.
 
-- **Supabase** runs the online database and the live-message service used for shared walks. The data is kept in [COUNTRY OR REGION].
+- **Supabase** runs the online database and the live-message service used for shared walks. The data is kept in the United States (Supabase's US West region, in Oregon).
 - **GitHub Pages** (GitHub, part of Microsoft) serves the website version of the game.
 - **Apple** would deliver the iPhone and iPad app if it is ever offered publicly.
 
@@ -215,12 +214,12 @@ These are the places where the game as built falls short of what a stricter poli
    - **Checked in tests only**, with a stand-in for the database library. Nobody has watched a real browser's network panel or a real iPad since the change.
    - **The iPhone and iPad app's nearby search is not behind this gate.** It uses the local network, not the internet, and starts once Play together has been opened on the device, cat name or not (`src/game/nearby.js`).
    - **A device that uses cloud save but has no cat name still asks for its friend links** at walk start, as before. It could be skipped (no profile, so no links), but that was left alone so that nothing changes for families already online.
-2. **Automatic clean-up.** No SQL file deletes old rows. `saves`, `profiles`, `friendships` and the colony tables grow until someone deletes by hand. A stated time limit (for example "removed after 12 months without play") needs a scheduled job in the database, and `saves.updated_at` and `profiles.last_seen` are already there to drive it.
+2. **Automatic clean-up.** Installed on 2026-11-17 but switched OFF (`ww_cleanup_state.enabled = false`, from `docs/supabase-v10-limits.sql`; a dry run then found nothing older than 12 months). Until it is turned on and scheduled, no old rows are deleted. `saves`, `profiles`, `friendships` and the colony tables grow until someone deletes by hand. A stated time limit (for example "removed after 12 months without play") needs a scheduled job in the database, and `saves.updated_at` and `profiles.last_seen` are already there to drive it.
 3. **A parent's consent before a child's data is stored online.** There is no consent step and no parent gate: a child can tap Save to cloud or save a cat name. "For grown-ups" is a label, not a lock.
-4. **The public reads are still open.** Until Step B of `docs/supabase-v8-hardening.sql` is run, anyone holding the public key can list every cat name and friend link. This page's "Security" section is silent on that; run Step B before publishing.
-5. **Deleting can be blocked by a stranger.** The delete functions share one global limit on wrong attempts (`docs/supabase-v9-delete.sql`), so a flood of wrong secrets pauses deletion for everyone.
+4. **The public reads: closed on 2026-11-17, on the live database.** Step B of `docs/supabase-v8-hardening.sql` was run that day: the public key can no longer list cat names or friend links (no policy or grant was left that allows it; profiles and friendships are read only through the game's own functions). Still open: nothing on this point. The game's two-player rooms are a separate matter (review 5, item B: guessable 4-letter codes on a public channel), being fixed now.
+5. **Deleting can no longer be blocked by a stranger: changed on 2026-11-17.** `docs/supabase-v10-limits.sql` (run live that day) counts wrong attempts per visitor instead of world-wide, and a delete with the right secret is never blocked. Still open: whether the database can tell visitors apart depends on a network header that has not been checked (the file's step 0); if it does not arrive, the limits fall back to shared numbers, though a correct delete still goes through.
 6. **Leftover ids after a delete.** A deleted player's random id stays in the partner's colony history (`colony_cats.finder_id`, `tamed_by`, `colony_feeds.by_id`, decided trades).
 7. **Unlink keeps the online copy.** A stricter policy might expect Unlink to offer the delete.
 8. **No way to see or export what is stored**, other than opening the game on the device.
-9. **Where the data sits, and who answers for it.** The Supabase region is not recorded in the repository, and the page names a contact role but no postal address; some laws ask for one.
+9. **Who answers for the data.** The region is now recorded (US West, Oregon: `us-west-2`, read from the Supabase project on 2026-12-05) and named in "Other services involved". Still open: the page names a contact role but no postal address; some laws ask for one.
 10. **The save secret is handed to anyone who loads by code** (`load_save` returns it, by design, so a second device can keep saving). A save code is therefore the only protection for a cloud save.
