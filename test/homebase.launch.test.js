@@ -457,7 +457,7 @@ describe('the clan moment', () => {
     expect(progression.state.clanPick.mine).toBe('pines');
     expect(noteOwnPick).toHaveBeenCalledTimes(1);
     expect(moment()).toBeUndefined();
-    expect(store.get(MOMENT_SEEN_KEY)).toBe('1');
+    expect(store.get(MOMENT_SEEN_KEY)).toBe('2');
   });
   it('Not yet closes it, marks it seen on this device and picks nothing', () => {
     const noteOwnPick = vi.fn();
@@ -466,7 +466,7 @@ describe('the clan moment', () => {
     hb.showVisit(PLAIN);
     moment().listeners.click({ target: { closest: (sel) => (sel === '.join-moment-later' ? {} : null) } });
     expect(moment()).toBeUndefined();
-    expect(store.get(MOMENT_SEEN_KEY)).toBe('1');
+    expect(store.get(MOMENT_SEEN_KEY)).toBe('2');
     expect(progression.state.clanPick.mine).toBeNull();
     expect(noteOwnPick).not.toHaveBeenCalled();
   });
@@ -480,12 +480,41 @@ describe('the clan moment', () => {
     hb.show();
     expect(moment()).toBeUndefined();
   });
+  it('Not yet is offered again after the next walk, once per walk, until she picks', () => {
+    const { progression, hb } = setup({ state: woodsOpened });
+    hb.showVisit(PLAIN);
+    moment().listeners.click({ target: { closest: (sel) => (sel === '.join-moment-later' ? {} : null) } });
+    expect(store.get(MOMENT_SEEN_KEY)).toBe('2');
+    hb.hide(); hb.show(); // no walk in between: nothing
+    expect(moment()).toBeUndefined();
+    progression.state.walks.neighborhood += 1; // a walk is done
+    hb.hide(); hb.show(); // home again
+    expect(moment()).toBeTruthy();
+    expect(moment().innerHTML).toContain('Not yet');
+    moment().listeners.click({ target: { closest: (sel) => (sel === '.join-moment-later' ? {} : null) } });
+    expect(store.get(MOMENT_SEEN_KEY)).toBe('3');
+    hb.hide(); hb.show();
+    expect(moment()).toBeUndefined(); // one offer per walk
+    progression.state.walks.park = 1;
+    hb.hide(); hb.show();
+    const card = { getAttribute: (a) => (a === PICK_ATTR ? 'moor' : null) };
+    moment().listeners.click({ target: { closest: (sel) => (sel === `[${PICK_ATTR}]` ? card : null) } });
+    expect(progression.state.clanPick.mine).toBe('moor');
+    progression.state.walks.park += 1;
+    hb.hide(); hb.show();
+    expect(moment()).toBeUndefined(); // picked: no more offers
+  });
+  it('the card carries the help slot, and the lazy chunk is what fills it', () => {
+    const { hb } = setup({ state: woodsOpened });
+    hb.showVisit(PLAIN);
+    expect(moment().innerHTML).toContain('join-moment-help');
+  });
   it('Escape counts as Not yet', () => {
     const { hb } = setup({ state: woodsOpened });
     hb.showVisit(PLAIN);
     moment().listeners.keydown({ key: 'Escape' });
     expect(moment()).toBeUndefined();
-    expect(store.get(MOMENT_SEEN_KEY)).toBe('1');
+    expect(store.get(MOMENT_SEEN_KEY)).toBe('2');
   });
   it('a walk starting closes it without marking it seen, so it comes back next time', () => {
     const { hb } = setup({ state: woodsOpened });
@@ -999,7 +1028,7 @@ describe('Back: depth() and back()', () => {
     expect(hb.depth()).toBe(1);
     expect(hb.back()).toBe(true);
     expect(moment()).toBeUndefined();
-    expect(store.get(MOMENT_SEEN_KEY)).toBe('1'); // as "Not yet" does
+    expect(store.get(MOMENT_SEEN_KEY)).toBe('2'); // as "Not yet" does
     expect(hb.depth()).toBe(0);
   });
   it('the news card: back() marks it read, as OK does', () => {

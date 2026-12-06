@@ -203,6 +203,13 @@
    }
   },
   {
+   "file": "src/ui/pickhelp.js",
+   "why": "The crew's emblem: a constant <svg> string from the word set's EMBLEMS table (the same drawing clanpicker.js shows on the card), no player text.",
+   "items": {
+    "suggest::emblemOf(id)": 1
+   }
+  },
+  {
    "file": "src/ui/clanpicker.js",
    "why": "Boolean flag printed as a literal true/false.",
    "items": {
