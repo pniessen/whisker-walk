@@ -6,7 +6,7 @@ import { phrase, addPhrases } from '../src/clanphrases.js';
 import { setSeriesMode, addWordSet, removeWordSet } from '../src/wordset.js';
 import * as off from '../src/offclanwords.js';
 import { readFileSync } from 'node:fs';
-import { neutralise } from './helpers/readsrc.js';
+import { neutralise, inlineWalkParts } from './helpers/readsrc.js';
 
 // Skill badges on the walking screen (owner backlog 2026-11-21). The strip reads the ids the save lists and writes nothing.
 class El {
@@ -151,7 +151,7 @@ describe('the strip', () => {
 });
 
 describe('the wiring', () => {
-  const read = (p) => neutralise(readFileSync(new URL(p, import.meta.url), 'utf8'));
+  const read = (p) => { const t = neutralise(readFileSync(new URL(p, import.meta.url), 'utf8')); return /game\/walk\.js$/.test(p) ? inlineWalkParts(t) : t; }; // the walk as it was before review F's split (readsrc.js)
   it('hud.js loads the strip lazily and walk.js hands it only the saved ids', () => {
     const hud = read('../src/ui/hud.js');
     expect(hud).toMatch(/import\('\.\/skillbadges\.js'\)/);

@@ -68,7 +68,7 @@ describe('the moving systems draw from their own streams', () => {
     expect(walk).toMatch(/motionRng: ownStream\(roomSeed \?\? soloSeed, CRITTER_MOTION_SALT\)/);
     expect(walk).toMatch(/createToy\(scene, \{ ground, rng: ownStream\(roomSeed \?\? soloSeed, TOY_BAT_SALT\) \}\)/);
     expect(walk).toMatch(/ground, rng: ownStream\(roomSeed \?\? soloSeed, GOLD_PHASE_SALT\)/);
-    expect(walk).toMatch(/ownStream\(mySession\.soloSeed, GHOST_WANDER_SALT\)/);
+    expect(readSource('src/game/walkghosts.js')).toMatch(/ownStream\(mySession\.soloSeed, GHOST_WANDER_SALT\)/); // spawnGhosts lives in walkghosts.js (review F)
     expect(walk).not.toMatch(/(motionRng|wanderRng): walkRng/);
   });
 });
