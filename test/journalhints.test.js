@@ -36,6 +36,6 @@ describe("the Journal's hints for places that are not loaded", () => {
   });
 
   it('the home screen asks when it draws the Journal', () => {
-    expect(readSource('src/ui/homebase.js')).toMatch(/case 'journal': \{\s*const gold = goldForEdition\(\); loadPageHints\(/);
+    expect(readSource('src/ui/homebase.js')).toMatch(/case 'journal': \{\s*const k = sheets\.kit; if \(!k\) return lateSheetHtml\([^\n]*\); const gold = goldForEdition\(\); k\.loadPageHints\(/);
   });
 });

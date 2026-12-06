@@ -17,13 +17,14 @@
 // Zooming is instant (no animation), so reduced motion needs nothing more.
 import { WORLD_VIEW } from './territorymap.js';
 import { pagePoint } from '../touchinput.js';
+import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr } from './mapframe.js';
+export { MIN_TARGET_PX, minScaleFor, clampView, startView, viewBoxAttr };
 
 // The page may be turned around (html.flipped, the Board console): fingers and the map's box are then read in the
 // page's own frame (pagePoint), so a drag moves the map the way the finger goes for the child facing it.
 const flipped = () => globalThis.document?.documentElement?.classList?.contains('flipped') === true;
 const pp = (e) => pagePoint(e.clientX, e.clientY, globalThis.innerWidth ?? 0, globalThis.innerHeight ?? 0, flipped());
 
-export const MIN_TARGET_PX = 44;
 export const DRAG_PX = 8;
 export const MAX_ZOOM = 4;
 export const ZOOM_STEP = 1.25;
@@ -31,44 +32,11 @@ export const ZOOM_STEP = 1.25;
 // A trackpad pinch (a wheel with ctrlKey): zoom by e^(-deltaY / 100).
 const WHEEL_RATE = 0.01;
 
-const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 const ox = (world) => world.x ?? 0;
 const oy = (world) => world.y ?? 0;
-const fitScale = (world, box) => Math.min(box.w / world.w, box.h / world.h);
-const floorScale = (world, box, minScale) => Math.max(fitScale(world, box), minScale);
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 const finite = (v) => v && [v.x, v.y, v.w, v.h].every(Number.isFinite) && v.w > 0 && v.h > 0;
 const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
-
-// Screen px per board unit at which the smallest target (2 r across) is minPx.
-export function minScaleFor(targets, minPx = MIN_TARGET_PX) {
-  const smallest = Math.min(...targets.map((t) => 2 * t.r));
-  return Number.isFinite(smallest) && smallest > 0 ? minPx / smallest : 0;
-}
-
-// One axis: a side no longer than the world stays inside it; a longer side is
-// centred on it.
-function clampAxis(pos, len, start, size) {
-  if (len <= size) return clamp(pos, start, start + size - len);
-  return start + (size - len) / 2;
-}
-
-export function clampView(view, world) {
-  return {
-    x: clampAxis(view.x, view.w, ox(world), world.w),
-    y: clampAxis(view.y, view.h, oy(world), world.h),
-    w: view.w,
-    h: view.h,
-  };
-}
-
-// The view a map opens with: the zoom-out floor, centred on `focus` (today's
-// place) as far as the world's edges allow.
-export function startView(world, box, focus, minScale) {
-  const scale = floorScale(world, box, minScale);
-  const w = box.w / scale;
-  const h = box.h / scale;
-  return clampView({ x: focus[0] - w / 2, y: focus[1] - h / 2, w, h }, world);
-}
 
 // A finger moving right moves the view left.
 export function panView(view, dxPx, dyPx, box, world) {
@@ -85,14 +53,6 @@ export function zoomView(view, factor, [px, py], box, world, minScale) {
   const bx = view.x + px / scale;
   const by = view.y + py / scale;
   return clampView({ x: bx - px / next, y: by - py / next, w: box.w / next, h: box.h / next }, world);
-}
-
-const r1 = (v) => {
-  const n = Math.round(v * 10) / 10;
-  return Object.is(n, -0) ? 0 : n;
-};
-export function viewBoxAttr(view) {
-  return `${r1(view.x)} ${r1(view.y)} ${r1(view.w)} ${r1(view.h)}`;
 }
 
 // A view kept from an earlier render, made to fit this box: kept as it is

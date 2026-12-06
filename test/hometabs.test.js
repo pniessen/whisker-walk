@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as hometabs from '../src/ui/hometabs.js';
+import { renderSkillsHtml, renderFightMovesHtml } from '../src/ui/skillsheet.js';
 import { HOME_SHEETS, resolveSheet } from '../src/ui/dressingroom.js';
 
-const { renderFightMovesHtml, renderSkillsHtml, renderStarNamePicker, goldenFound, renderGoldenTallyHtml } = hometabs;
+const { renderStarNamePicker, goldenFound, renderGoldenTallyHtml } = hometabs;
 import { candidateStarNames } from '../src/clannames.js';
 import { SKILLS, SKILL_FAMILIES, SKILL_IDS } from '../src/skills.js';
 

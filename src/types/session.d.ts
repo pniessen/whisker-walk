@@ -9,7 +9,7 @@ export interface FrameRig { update(...args: unknown[]): unknown; dispose?(): voi
 /** The soft bumps (people) player.update keeps her out of. */
 export type Bumps = { x: number; z: number; r: number }[];
 /** The corner map's inputs main.js mutates every frame. */
-export interface MapFrame { race: WalkSession['race'] | null; quest: WalkSession['quest']; scenics: unknown; visitedScenics: unknown; remotes: { x: number; z: number; color: number }[]; camp: unknown; posts: unknown; ladder?: boolean }
+export interface MapFrame { race: WalkSession['race'] | null; quest: WalkSession['quest']; scenics: unknown; visitedScenics: unknown; remotes: { x: number; z: number; color: number }[]; camp: unknown; posts: unknown; ladder?: boolean; guide?: { x: number; z: number } | null }
 export interface WalkSession {
   scene: THREE.Scene;
   areaData: { bounds: { minX: number; maxX: number; minZ: number; maxZ: number }; colliders: unknown[]; scenics: unknown; waters: unknown[] };
@@ -48,7 +48,7 @@ export interface WalkSession {
   splash: FrameRig & { track(...args: unknown[]): void };
   chatBubbles?: FrameRig; chatWheel?: { openFromKeyboard?: () => void; closeFromKeyboard?: () => void };
   sendPhrase(...args: unknown[]): void;
-  storyCard?: { open(): void; isOpen?(): boolean; update(...args: unknown[]): unknown; dispose?(): void } | null;
+  storyCard?: { open(): void; isOpen?(): boolean; isPending?(): boolean; update(...args: unknown[]): unknown; dispose?(): void } | null;
   trial?: import('./trials.js').TrialRunner | null; trialWake?: (() => void) | null;
   trialStory?: { holdOffer(): boolean; failed(): void } | null; storyLooking?: boolean;
   findCard?: unknown; crossing?: unknown;
@@ -71,7 +71,7 @@ export interface WalkSession {
   walkTime?: number; cameFrom?: string | null; backName?: string | null; arrivedVia?: unknown; gates?: unknown; kittenPlanKind?: string | null;
   // Lazily loaded modules and per-walk helpers
   jobsMod?: unknown; swimMod?: unknown; minimapKit?: { createMinimap: (...args: unknown[]) => unknown; buildMapLayer: (...args: unknown[]) => unknown } | null;
-  duskLawn?: FrameRig & { dispose(): void }; hints?: unknown; lesson?: { kind: string; open?: unknown; skipped?: boolean } | null; roleWalk?: unknown;
+  duskLawn?: FrameRig & { dispose(): void }; hints?: unknown; lesson?: { kind: string; open?: unknown; skipped?: boolean; tutorial?: { step: number }; stray?: { group: { position: { x: number; z: number } } } } | null; roleWalk?: unknown;
   awayFights?: unknown; enemies?: unknown; rests?: FrameRig; playerMarks?: FrameRig & { dispose(): void }; gifts?: FrameRig; collectibleMeshes?: Map<string, THREE.Object3D>;
   // The cat's pose, timers and lifts (game/avatar.js, interactions.js, clanfight.js)
   swim?: number; glimpseHold?: boolean; idleTime?: number; boxTime?: number; perchHold?: unknown; pounceTime?: number; pounceCooldown?: number;

@@ -261,7 +261,7 @@ function walkFrame() {
     // is taken and never gives a second one (restoreFind).
     if (arrival && handleFindArrival(session, arrival, { progression, log, hud, audio, card: findCard })) noteWalk();
     // The holiday errand's finds (a lazy chunk; none outside a window): the same frame, its own arrivals.
-    session.storyCard?.update(dt); session.trial?.update(dt); // the skill trial (src/trials/, a lazy chunk; game/trialhook.js), once it has come
+    session.storyCard?.update(dt); hud.setToastHold?.(!!(session.storyCard?.isOpen?.() || session.storyCard?.isPending?.()), true); session.trial?.update(dt); // the skill trial (src/trials/, a lazy chunk; game/trialhook.js), once it has come
     const holidayArrival = session.holidayFinds?.update(dt, t, findFrame);
     if (holidayArrival && session.holidayFinds?.handle(holidayArrival, { progression, log, hud, audio, fx: session.fx, cat: session.cat })) noteWalk();
     session.kittenEnc.update(dt, session.cat.position);
@@ -405,7 +405,7 @@ function walkFrame() {
       mapFrame.visitedScenics = session.scenicsVisited;
       mapFrame.camp = session.campMarker;
       mapFrame.posts = session.postMarkers;
-      mapFrame.ladder = session.areaId === 'reef';
+      mapFrame.ladder = session.areaId === 'reef'; mapFrame.guide = session.lesson?.open && session.lesson.tutorial?.step === 4 ? session.lesson.stray?.group.position ?? null : null; // the guided first walk's follow step (STEP.follow): the guide's dot
       mapRemotes.length = 0;
       // a co-walker's dot from its first state, as its cat is drawn (remotecats.js)
       for (const r of session.remotes.placed) {

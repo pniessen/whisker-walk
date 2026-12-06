@@ -25,7 +25,7 @@ export const codeWords = (code) => String(code ?? '').split('-').join(' · ');
 
 // How the linked cat's catch-up stands: one quiet line, never a spinner that blocks anything.
 export function catStatusLine(a) {
-  let st = /** @type {{ name: string, state: string } | null} */ (null);
+  let st = /** @type {{ name: string, state: string, line?: string } | null} */ (null);
   try { st = a.sync.catStatus?.() ?? null; } catch { st = null; }
   const say = {
     saved: () => a.phrase('catlogin.saved', /** @type {NonNullable<typeof st>} */ (st).name),
@@ -33,6 +33,7 @@ export function catStatusLine(a) {
     catching: () => a.phrase('catlogin.catching'),
     caught: () => a.phrase('catlogin.caughtup', /** @type {NonNullable<typeof st>} */ (st).name),
     signedout: () => a.phrase('catlogin.signedout', /** @type {NonNullable<typeof st>} */ (st).name),
+    newer: () => String(/** @type {NonNullable<typeof st>} */ (st).line ?? ''), // the words come with the status (a lazy chunk imports no start-up file)
   };
   return st && Object.hasOwn(say, st.state) ? `<div class="tag catlogin-status" data-cat-status="${st.state}" role="status">${a.escapeHtml(say[st.state]())}</div>` : '';
 }

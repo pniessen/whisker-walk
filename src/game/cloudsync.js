@@ -9,7 +9,8 @@
 // is enforced in exactly one place — see the comments on each below.
 
 import { createLiveCloud, normalizeSaveCode, getOrCreateSecret } from '../cloud.js';
-import { summarizeSaveForPreview, sanitizeSave, CATALOG, SAVE_VERSION } from '../progression.js';
+import { summarizeSaveForPreview, sanitizeSave, CATALOG } from '../progression.js';
+import { saveIsNewer, updateLine } from '../saveformat.js';
 import { note } from '../diagnostics.js';
 import { toastLifeMs } from '../ui/toastlife.js';
 import { isPlayerId } from '../colony.js';
@@ -249,7 +250,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   let catLoad = /** @type {Promise<ReturnType<Awaited<ReturnType<typeof loadCatSync>>['createCatSync']>> | null} */ (null);
   function runCat(kind) {
     catLoad ??= loadCatSync().then((m) => m.createCatSync({
-      tools: { CATALOG, sanitizeSave, note, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs }, storage, getCloud: saveCloud, readLink: readCloudLink, progression,
+      tools: { CATALOG, sanitizeSave, note, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs, saveIsNewer, updateLine }, storage, getCloud: saveCloud, readLink: readCloudLink, progression,
       compose: composeCloudPayload, atHome, toast: cloudToast, onApplied,
       setStatus: (s) => { catState = s; try { onCatStatus(s); } catch { /* the sheet is only a view */ } },
     }));
@@ -275,6 +276,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
           const pulled = await runCat('pull').catch(() => null);
           if (pulled && pulled.legacy && pulled.push) return runSync(true);
           if (pulled && pulled.legacy && pulled.push === false) return { ok: true, message: 'Synced ✓' };
+          if (pulled === 'newer') return { ok: false, message: NEWER_SAVE_MESSAGE };
         }
         cloudToast('The cloud has newer progress. Open Cloud save.');
         return { ok: false, message: 'Cloud has newer progress than this device — use Load from cloud to pull it down.' };
@@ -347,9 +349,8 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
         if (!data || !data.payload || !data.payload.save) {
           return { ok: false, error: 'No save found for that code.' };
         }
-        // A newer build's save: this one would play a blank cat, so it says so before the confirm card.
-        const version = data.payload.save.version;
-        if (typeof version === 'number' && version > SAVE_VERSION) return { ok: false, error: NEWER_SAVE_MESSAGE };
+        // A newer build's save (a higher version or format): this one would lose some of it, so it says so before the confirm card.
+        if (saveIsNewer(data.payload.save)) return { ok: false, error: NEWER_SAVE_MESSAGE };
         const localSave = progression.state;
         const cloudSave = data.payload.save;
         // cloudSave is untrusted (read straight back from the `saves` table
@@ -412,7 +413,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
       const r = await runCat('push').catch(() => null);
       if (r === null || r.legacy) return runSync();
       const ok = r === 'saved' || r === 'caught' || r === 'deferred'; // (the toast already said what came in)
-      return { ok, message: ok ? 'Synced ✓' : r === 'signedout' ? phrase('catlogin.signedout', savedName()) : r === 'too-big' ? TOO_BIG_MESSAGE : r === 'busy' ? BUSY_MESSAGE : 'Could not reach the cloud — check your connection and try again.' };
+      return { ok, message: ok ? 'Synced ✓' : r === 'signedout' ? phrase('catlogin.signedout', savedName()) : r === 'newer' ? NEWER_SAVE_MESSAGE : r === 'too-big' ? TOO_BIG_MESSAGE : r === 'busy' ? BUSY_MESSAGE : 'Could not reach the cloud — check your connection and try again.' };
     },
     // "Change my cat code" (v11 step 2): a new code and a new secret, moved by one call; then the
     // link and the cat key change together (all four values, or none). -> { ok, code, notKept? } or
@@ -451,7 +452,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
     },
     // How the cat's catch-up stands, for the sheet: { state, name } or null before it has run.
     catStatus() {
-      return catState ? { state: catState, name: savedName() } : null;
+      return catState ? { state: catState, name: savedName(), line: catState === 'newer' ? updateLine(savedName()) : '' } : null;
     },
     // Once, after the home screen is up: a linked device asks the cloud whether
     // another device saved, and merges if so. Nothing at all for a device that

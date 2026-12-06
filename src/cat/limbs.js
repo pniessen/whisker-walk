@@ -84,7 +84,7 @@ export function tubeGeometry(points, radii, seg, bend = 0) {
 // The tube's arrays alone (no three.js object, so no uuid is drawn): the
 // folds below bake their shapes with the very same function, so a fold's
 // vertex order and its analytic normals are the standing limb's.
-function tubeArrays(points, radii, { sides, rings }, bend = 0) {
+export function tubeArrays(points, radii, { sides, rings }, bend = 0) {
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
   const centres = [], tangents = [], normals = [];
   for (let i = 0; i <= rings; i++) {
@@ -259,9 +259,11 @@ export const FOLDS = Object.freeze({
   // back on the ground beside the chest, a short forearm forward, the paws
   // just showing under the chin. Hind: a full thigh lying along the flank as
   // a haunch (the animator sets the hips NAP.hindOut further apart), the knee
-  // forward and the foot flat under the belly's edge.
+  // forward and the foot flat under the belly's edge. `lie: 'front'` (round 4,
+  // 2026-12-06): a tall boot or sock on a front paw lies back along the
+  // forearm, as in the bow; standing up off the paw it read as a blob.
   loaf: Object.freeze({
-    crouch: true, drop: 0.12, seamReach: 0.025,
+    crouch: true, drop: 0.12, seamReach: 0.025, lie: 'front',
     front: fold([[0.14, 0.07], [0.06, 0.07], [0.04, -0.06]], [0.07, 0.05, 0.036], [0.0415, -0.11], 0, 0.7),
     hind: fold([[0.15, -0.02], [0.095, -0.15], [0.045, -0.19]], [0.115, 0.085, 0.036], [0.0415, -0.22], 0, 0.9),
   }),
@@ -341,7 +343,7 @@ export const FOLD_LEG = Object.freeze({ groom: Object.freeze({ 1: 'lick' }) });
 // A fold's tube keeps the inside of each bend within FOLD_BEND x its radius
 // of curvature (tubeArrays' `bend`), so a tight knee presses in, not over
 // (0.8: at 0.9 a few faces still folded over at the nap's hind knee).
-const FOLD_BEND = 0.8;
+export const FOLD_BEND = 0.8;
 // Baked fold arrays, shared read-only by every leg of the same kind (they
 // are only ever copied FROM): by (hind, simple, hipY, kind).
 const foldCache = new Map();
@@ -357,6 +359,7 @@ function bakedFold(kind, hind, simple, hipY) {
   baked = Object.freeze({
     pos, nor, box: new THREE.Box3().setFromArray(pos),
     paw: new THREE.Vector3(0, shape.paw[0] - y0, shape.paw[1]), pawRotX: shape.pawRotX,
+    lie: f.lie === true || (f.lie === 'front' && !hind), // a tall shell lies along the forearm (placePaw)
   });
   foldCache.set(key, baked);
   return baked;
@@ -474,11 +477,20 @@ export function applyFold(leg, kind) {
     c.needsUpdate = true;
     ud.col = col;
   }
-  const { pos: rest, rotX, paw: at } = ud.rest;
+  placePaw(leg, _move.subVectors(f.paw, folds.stand.paw), f.pawRotX, !!f.lie);
+  ud.fold = k;
+  if (ud.stride) ud.stride.w = 0; // the fold's shape replaced a bent stride (stride.js)
+}
+
+// The paw at its built place moved by `move` and tipped by `rotX`, every part
+// hung after it carried along, turned about the paw's centre (applyFold,
+// applyStride). `lie`: a fold whose forearm lies along the ground (below).
+export function placePaw(leg, move, rotX, lie) {
+  const ud = leg.userData;
+  const { pos: rest, rotX: restX, paw: at } = ud.rest;
   const paw = leg.children[at];
-  _move.subVectors(f.paw, folds.stand.paw);
-  paw.position.copy(rest[at]).add(_move);
-  paw.rotation.x = rotX[at] + f.pawRotX;
+  paw.position.copy(rest[at]).add(move);
+  paw.rotation.x = restX[at] + rotX;
   // A tall shell (a rain boot, a sock: paw.scale.y over its x) on a paw that
   // lies at the end of a forearm along the ground (a fold marked `lie`, the
   // bow): standing, the leg comes down into the shell's top; here the shell
@@ -488,7 +500,7 @@ export function applyFold(leg, kind) {
   // Put back exactly (the built scale, kept by attachFolds) in any other fold.
   const built = ud.rest.pawScale;
   if (built.y > built.x) {
-    if (FOLDS[k].lie) {
+    if (lie) {
       const long = built.z * built.y / built.x;
       paw.scale.set(built.x, built.x, long);
       paw.position.y -= PAW_HALF * (built.y - built.x);
@@ -497,11 +509,10 @@ export function applyFold(leg, kind) {
   }
   for (let i = at + 1; i < leg.children.length; i++) {
     const part = leg.children[i];
-    _off.subVectors(rest[i], rest[at]).applyAxisAngle(_X, f.pawRotX);
+    _off.subVectors(rest[i], rest[at]).applyAxisAngle(_X, rotX);
     part.position.copy(paw.position).add(_off);
-    part.rotation.x = rotX[i] + f.pawRotX;
+    part.rotation.x = restX[i] + rotX;
   }
-  ud.fold = k;
 }
 
 // A fold's own colours (cat realism B11, 2026-11-16: the sitting haunch). The

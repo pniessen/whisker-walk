@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
-import { neutralise } from './helpers/readsrc.js';
+import { neutralise, inlineWalkParts } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 
@@ -392,7 +392,7 @@ describe('the rest of what the game hears from them', () => {
 });
 
 describe('wired into the game', () => {
-  const read = (p) => neutralise(readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8'));
+  const read = (p) => { const t = neutralise(readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8')); return /game\/walk\.js$/.test(p) ? inlineWalkParts(t) : t; }; // the walk as it was before review F's split (readsrc.js)
 
   it('the walk builds them for the Farm only, adds the cows\' backs to the perches, and frees them at the end', () => {
     const walk = read('game/walk.js');
@@ -414,7 +414,7 @@ describe('wired into the game', () => {
   });
 
   it('nothing about them goes on the wire or into the save', () => {
-    for (const file of ['farmsim.js', 'farmanimals.js', 'farmmodels.js']) {
+    for (const file of ['farmsim.js', 'farmsimcore.js', 'farmcows.js', 'farmgoats.js', 'farmflock.js', 'farmdog.js', 'farmducklings.js', 'farmanimals.js', 'farmmodels.js']) {
       const src = read(file).split('\n').filter((line) => !line.trim().startsWith('//')).map((line) => line.replace(/\/\/.*$/, '')).join('\n');
       expect(src, file).not.toMatch(/sendEvent|net\.|localStorage|progression|cloud/);
       expect(src, file).not.toMatch(/Math\.random/);

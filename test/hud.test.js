@@ -218,6 +218,14 @@ describe('discovery lead words (polish-hud2)', () => {
     expect(discoveryText({ type: 'jackpot', label: 'ALL GOALS COMPLETE! 🎯' })).toBe('ALL GOALS COMPLETE! 🎯');
     expect(discoveryText({ type: 'duogoal', label: 'a goal completed TOGETHER! 🤝' })).toBe('A goal completed TOGETHER! 🤝');
   });
+
+  it('lower-cases a leading article inside the sentence, never a proper name', () => {
+    expect(discoveryText({ type: 'legend', label: 'The Crystal Circlet' })).toBe('You spotted the Crystal Circlet');
+    expect(discoveryText({ type: 'critter', label: 'A Robin' })).toBe('You spotted a Robin');
+    expect(discoveryText({ type: 'collectible', label: 'An Old Boot' })).toMatch(/^You (found|came across) an Old Boot$/);
+    expect(discoveryText({ type: 'critter', label: 'Anna the heron' })).toBe('You spotted Anna the heron');
+    expect(discoveryText({ type: 'critter', label: 'Theodore' })).toBe('You spotted Theodore');
+  });
   it('a pounce says its own line, never "You spotted you pounce-tagged"', () => {
     expect(discoveryText({ type: 'hunt', label: 'you pounce-tagged a sparrow!', repeat: false })).toBe('You pounce-tagged a sparrow!');
     expect(discoveryText({ type: 'hunt', label: 'you pounce-tagged a sparrow! — a perfect sneak!', repeat: true }))
@@ -988,6 +996,16 @@ describe('toasts held while a story part is played', () => {
     expect(texts()).toEqual(['The dam is giving way!', 'Nice view  +8 🐾']);
     vi.advanceTimersByTime(2500);
     expect(texts().join('|')).toContain('Goal complete: Find the river  +15 🐾');
+  });
+
+  it('a story card up holds the visitor toast and the rest; they show once it is gone, points kept', () => {
+    const hud = createHud();
+    hud.setToastHold(true, true);
+    hud.toast('Clementine the house cat has wandered in from town 🔔');
+    hud.toast('Nice view', 8);
+    expect(texts()).toEqual([]);
+    hud.setToastHold(false, true);
+    expect(texts()).toEqual(['Clementine the house cat has wandered in from town 🔔', 'Nice view  +8 🐾']);
   });
 
   it('keeps the held ones through a long part, up to the queue’s own limit', () => {

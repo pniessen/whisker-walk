@@ -13,6 +13,7 @@ import { createDam, damStands, buildDamWalk } from './dam.js';
 import { TERRITORIES, trustBit } from './rules.js';
 import { moorWords } from './moorwords.js';
 import { buildCeremony } from './ceremony.js';
+import { turnToward } from './viewturn.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Point */
@@ -59,7 +60,7 @@ function build(host, due) {
   const words = moorWords();
   const prologue = due.kind === 'prologue';
   const lines = prologue ? words.prologue() : words.visit();
-  const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void, waterSplash?: (kind: string) => void, landThump?: () => void }, reducedMotion?: boolean }} */ (/** @type {unknown} */ (host.walk));
+  const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void, waterSplash?: (kind: string) => void, landThump?: () => void }, reducedMotion?: boolean, camera?: Point, player?: object }} */ (/** @type {unknown} */ (host.walk));
   const stars = /** @type {{ speed?: number, senses?: number }} */ (host.cat?.userData?.stars ?? {});
   const limit = raceSeconds(stars.speed);
   const reach = 6 + (stars.senses ?? 1);
@@ -101,8 +102,10 @@ function build(host, due) {
     if (next < WAY.length && runner.walkTo(WAY[next], pace, dt)) next += 1;
   }
 
-  function arrive() {
+  // (the view never turns by itself, and the track runs north-west: once, turned to the waiting cats when she arrives, unless they are in the picture)
+  function arrive(/** @type {Point} */ cat) {
     fixHome();
+    turnToward(/** @type {never} */ (walk), cat, BORDER);
     if (stage === 'meet' && prologue && said < 2) host.say(lines[1]); // (she ran past her mentor: she is still made one)
     if (stage === 'race') host.say(raced <= limit ? words.intime() : words.late());
     stage = 'stand';
@@ -210,7 +213,7 @@ function build(host, due) {
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {THREE.Vector3} */ cat) {
       show(true);
       clock += dt; sinceScent += dt; sinceCall += dt;
-      if ((stage === 'meet' || stage === 'race') && dist(cat, BORDER) < ARRIVE_R) arrive();
+      if ((stage === 'meet' || stage === 'race') && dist(cat, BORDER) < ARRIVE_R) arrive(cat);
       if (stage === 'meet') meet(dt, cat);
       else if (stage === 'race') race(dt, cat);
       else if (stage === 'stand') stand(dt, cat);
