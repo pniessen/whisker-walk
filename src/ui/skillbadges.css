@@ -1,0 +1,9 @@
+/* A finger on the walk's skill badges (src/ui/skillbadges.js, which brings this sheet; the badges' look is in style.css).
+   Each badge takes a 44px finger without looking bigger: the hit area reaches past the circle (insets count from inside
+   its 1.5px border), and the row is spaced so no two overlap. --hud-gap keeps them off the goals pill above (a phone's
+   pill is itself tappable, 8px past what it shows). The TV sheet has its own sizes. */
+html:not(.tv) body.touch-mode .hud-badges { gap: 16px; --hud-gap: 8px; }
+html.phone:not(.tv) body.touch-mode .hud-badges { gap: 20px; --hud-gap: 18px; }
+html:not(.tv) body.touch-mode .hud-badge { position: relative; }
+html:not(.tv) body.touch-mode .hud-badge::before { content: ""; position: absolute; inset: -9.5px; }
+html.phone:not(.tv) body.touch-mode .hud-badge::before { inset: -11.5px; }

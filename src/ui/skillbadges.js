@@ -13,6 +13,7 @@ import { SKILLS } from '../skills.js';
 import { addPhrases, phrase } from '../clanphrases.js';
 import { getProfile } from '../profile.js';
 import { ICONS, LINES } from './skillbadgewords.js';
+import './skillbadges.css';
 
 addPhrases(LINES);
 
@@ -80,7 +81,8 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
     const map = root.querySelector('#hud-map');
     const avail = w.innerHeight <= 500 ? 220 : w.innerWidth - 32 - ((map && map.offsetWidth) || 88) - 12;
     // up to two lines of badges before the fold (the row wraps; style.css), still never more than PHONE_MAX
-    return Math.max(3, Math.min(PHONE_MAX, PHONE_LINES * Math.floor((avail + 3) / 27)));
+    const gap = parseFloat(w.getComputedStyle?.(el)?.columnGap ?? '') || 3; // a finger's spacing is wider (skillbadges.css)
+    return Math.max(3, Math.min(PHONE_MAX, PHONE_LINES * Math.floor((avail + gap) / (24 + gap))));
   }
 
   // Under the goals pill when it shows (or the place job's box, which stands in its place while a job runs), and clear of the objective and hint cards wherever they sit.
