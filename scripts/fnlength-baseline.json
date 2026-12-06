@@ -1,7 +1,7 @@
 {
   "src/boot/walkframe.js::walkFrame": 452,
   "src/cat/animator.js::pose": 525,
-  "src/cat/model.js::buildCat": 1197,
+  "src/cat/model.js::buildCat": 1196,
   "src/clancats.js::createClanCats": 631,
   "src/coop/index.js::start": 715,
   "src/critters.js::createCritters": 594,
@@ -31,7 +31,6 @@
   "src/intruders.js::createIntruders": 361,
   "src/main.js::init": 574,
   "src/marketlive.js::createMarketLive": 912,
-  "src/player.js::createPlayer": 785,
   "src/progression.js::createProgression": 1618,
   "src/render/ambient.js::createAmbient": 488,
   "src/render/striptiles.js::createStripTiles": 430,
