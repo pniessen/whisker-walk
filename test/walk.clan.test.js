@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { memoryStorage as memStorage } from './helpers/storage.js';
 import { readSource } from './helpers/readsrc.js';
 import { setJobsForced } from '../src/jobs/jobflag.js';
+import { setLongDryForced } from '../src/longdryflag.js';
+import { loadPlaceStory } from '../src/placestory/hook.js';
 
 // These tests are about the walk without place jobs, so the jobs switch is off here (it is on by default, and a first walk in a place then waits for the jobs' own
 // download). The same walk machinery with jobs on: test/jobswalklife.test.js.
@@ -177,12 +179,13 @@ function inTheGorge(edition) {
 }
 
 beforeEach(() => {
+  setLongDryForced(false); // the story's own download would make a territory's start wait; these tests need it in the same tick
   builtAreas.length = 0;
   gorgeWalk.through = false;
   gorgeWalk.areaData = null;
   globalThis.document = fakeDocument();
 });
-afterEach(() => { delete globalThis.document; vi.useRealTimers(); });
+afterEach(() => { delete globalThis.document; setLongDryForced(null); vi.useRealTimers(); });
 
 // (Legacy Edition is retired: its quiet walks, which went to the Neighborhood, are gone. A save that came from Legacy walks
 // the place it stands in, see test/legacyretire.test.js.)
@@ -237,6 +240,17 @@ describe('a walk in a clan place', () => {
     expect(() => life.beginWalkFromHomebase({})).toThrow(STOP);
     expect(builtAreas).toEqual(['woods']);
     expect(progression.state.area).toBe('woods');
+  });
+
+  it('with the Long Dry on, each territory still starts once its story has come', async () => {
+    setLongDryForced(null);
+    for (const [place, save] of [['woods', inTheWoods], ['river', inTheRiver], ['moor', inTheMoor], ['pines', inThePines], ['gorge', inTheGorge]]) {
+      builtAreas.length = 0;
+      const life = lifecycle(save('canon'));
+      await expect(life.beginWalkFromHomebase({}), place).rejects.toBe(STOP);
+      expect(builtAreas, place).toEqual([place]);
+      expect(loadPlaceStory(place, false), place).toBeNull(); // (already here: nothing left to fetch)
+    }
   });
 
   it('a room start proposes the Woods', () => {

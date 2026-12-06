@@ -16,7 +16,7 @@ A working example that nothing ships: `test/helpers/teststory.js`, run through a
 Place ids: `neighborhood park seaside docks farm market greenhouse house fair lighthouse roofs`. A new id needs a change to `save.js`.
 
 Rows may share one record: a row's `record` names it (the Long Dry's five territory rows share `longdry`, `src/placestory/longdry/`;
-they run only with `?longdry=1`, `src/longdryflag.js`). Such a card gives `lines(rec, state)` itself.
+they run unless `?longdry=0`, `src/longdryflag.js`). Such a card gives `lines(rec, state)` itself.
 
 ## What `start(host)` gives back (all optional)
 

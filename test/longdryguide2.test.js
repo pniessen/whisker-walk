@@ -1,4 +1,4 @@
-// The Long Dry, a second playthrough (as the Woods clan): the places a child was still stuck. Behind ?longdry=1.
+// The Long Dry, a second playthrough (as the Woods clan): the places a child was still stuck. Written while it was behind a switch (now on unless ?longdry=0).
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { setLongDryForced } from '../src/longdryflag.js';
 import { cleanRecord } from '../src/placestory/save.js';

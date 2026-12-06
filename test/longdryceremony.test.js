@@ -1,6 +1,6 @@
 // The Long Dry, M8: the ceremony (src/placestory/longdry/ceremony.js). After the dam, a walk in her clan's territory finds the
 // clan gathered at camp; she is given the story title and the beaver stick, and the story is over. No rank changes and nothing
-// but the story's own record is saved. The story stays behind ?longdry=1. docs/superpowers/plans/2026-12-05-long-dry.md.
+// but the story's own record is saved. The story is on unless ?longdry=0. docs/superpowers/plans/2026-12-05-long-dry.md.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { setLongDryForced, longDryOn } from '../src/longdryflag.js';
 import { setGrow } from '../src/grow.js';
@@ -98,8 +98,8 @@ describe('the jobs', () => {
   });
 });
 
-it('the story is still switched off unless the address asks for it', () => {
-  expect(longDryOn()).toBe(false);
+it('the story is on with no address', () => {
+  expect(longDryOn()).toBe(true);
 });
 
 describe('the ceremony on real walks', () => {

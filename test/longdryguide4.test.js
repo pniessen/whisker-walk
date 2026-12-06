@@ -1,4 +1,4 @@
-// The Long Dry, a fourth playthrough (as the Forest Crew). Behind ?longdry=1.
+// The Long Dry, a fourth playthrough (as the Forest Crew). Written while it was behind a switch (now on unless ?longdry=0).
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';

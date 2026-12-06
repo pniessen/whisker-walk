@@ -1,4 +1,4 @@
-// The Long Dry's story core (M1; docs/superpowers/plans/2026-12-05-long-dry.md): the switch (?longdry=1, off by default), the one
+// The Long Dry's story core (M1; docs/superpowers/plans/2026-12-05-long-dry.md): the switch (on by default; ?longdry=0 turns it off), the one
 // new story record `longdry` (shared by five territories), the card, the journal page, and the shared chapter part. No chapter
 // plays yet.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
@@ -42,9 +42,10 @@ afterEach(() => { setLongDryForced(null); setJobsForced(null); coop.two = false;
 describe('the switch', () => {
   const had = Object.getOwnPropertyDescriptor(globalThis, 'location');
   afterEach(() => { if (had) Object.defineProperty(globalThis, 'location', had); else delete globalThis.location; });
-  it('is off unless the address says ?longdry=1', () => {
-    expect(longDryOn()).toBe(false);
-    for (const [search, on] of [['', false], ['?longdry', false], ['?longdry=0', false], ['?longdry=yes', false], ['?longdry=1', true], ['?perf&longdry=1', true]]) {
+  it('is on unless the address says ?longdry=0', () => {
+    delete globalThis.location;
+    expect(longDryOn(), 'no address').toBe(true);
+    for (const [search, on] of [['', true], ['?longdry', true], ['?longdry=0', false], ['?longdry=yes', true], ['?longdry=1', true], ['?perf&longdry=0', false]]) {
       globalThis.location = { search };
       expect(longDryOn(), search).toBe(on);
     }
@@ -64,6 +65,7 @@ describe('the five rows', () => {
     expect(Object.entries(PLACE_STORIES).filter(([, r]) => r.record).map(([p]) => p).sort()).toEqual([...TERRITORIES].sort());
   });
   it('are not there at all with the switch off', async () => {
+    setLongDryForced(false);
     for (const t of TERRITORIES) {
       expect(storyRow(t)).toBeNull();
       expect(loadPlaceStory(t, false)).toBeNull();
@@ -78,6 +80,7 @@ describe('the five rows', () => {
   });
   it('a territory walk with jobs off asks for no story card with the switch off', () => {
     setJobsForced(false);
+    setLongDryForced(false);
     for (const t of TERRITORIES) {
       const session = {};
       startStoryCard(session, t, { isCurrent: () => false }, () => {}, () => ({}));
@@ -86,6 +89,7 @@ describe('the five rows', () => {
   });
   it('hold the jobs only while a part is due, and never with the switch off', () => {
     const jobs = [{ id: 'woods-a' }];
+    setLongDryForced(false);
     expect(quietStoryJobs('woods', { clanPick: { mine: 'woods' }, placeStories: {} }, undefined, jobs)).toBe(jobs);
     setLongDryForced(true);
     expect(quietStoryJobs('woods', { clanPick: { mine: 'woods' }, placeStories: {} }, undefined, jobs)).toBeNull();
@@ -97,6 +101,7 @@ describe('the five rows', () => {
 describe('the saved game: one new story record, nothing else', () => {
   const OLD = JSON.parse(readFileSync(new URL('./fixtures/save-2026-11-19.json', import.meta.url), 'utf8'));
   it('an old save loads with no record, the switch off or on', () => {
+    setLongDryForced(false);
     const off = sanitizeSave(structuredClone(OLD));
     setLongDryForced(true);
     const on = sanitizeSave(structuredClone(OLD));
@@ -187,6 +192,7 @@ describe('the start card', () => {
 describe('the journal page', () => {
   const clues = (...t) => rec({ step: 1, flags: t.reduce((n, x) => n | clueBit(x), 0) | trustBit('woods') });
   it('is not there with the switch off, even with a record', () => {
+    setLongDryForced(false);
     expect(storyPagesHtml({})).toBe('');
     expect(storyPagesHtml({ longdry: clues('woods') })).toBe('');
   });
@@ -302,6 +308,7 @@ describe('on a real walk', () => {
     return h;
   };
   it('with the switch off there is no story, and the save gains nothing', async () => {
+    setLongDryForced(false);
     await loadPlaceStory('woods', false);
     const h = walk();
     expect(h.getSession().story).toBeNull();

@@ -1,4 +1,4 @@
-// The Long Dry, a third playthrough (as the River clan). Behind ?longdry=1.
+// The Long Dry, a third playthrough (as the River clan). Written while it was behind a switch (now on unless ?longdry=0).
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { setLongDryForced } from '../src/longdryflag.js';
 import { cleanRecord } from '../src/placestory/save.js';

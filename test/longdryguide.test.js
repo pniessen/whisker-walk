@@ -1,5 +1,5 @@
 // The Long Dry, found by playing the whole saga from a new save: a child must always be told where to go next, and the rest of
-// the game must not talk over the story while she plays it. The story stays behind ?longdry=1.
+// the game must not talk over the story while she plays it. The story is on unless ?longdry=0.
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { setLongDryForced } from '../src/longdryflag.js';
 import { cleanRecord } from '../src/placestory/save.js';
