@@ -43,7 +43,8 @@ describe('builder scars: the picker', () => {
     expect(renderBuilderHtml(buildBuilderModel(b))).toContain('data-cb-pick="scar" data-cb-value="nose"');
     b = reduceBuilder(b, { type: 'pick', field: 'scar', value: 'nose' });
     expect(b.draft.look.scar).toBe('nose');
-    expect(reduceBuilder(b, { type: 'pick', field: 'scar', value: 'nose' })).toBe(b);
+    // multi-scars: the row is tick-on / tick-off, so the same chip again unticks it (test/multiscars.test.js)
+    expect(Object.hasOwn(reduceBuilder(b, { type: 'pick', field: 'scar', value: 'nose' }).draft.look, 'scar')).toBe(false);
     b = reduceBuilder(b, { type: 'pick', field: 'scar', value: 'none' });
     expect(Object.hasOwn(b.draft.look, 'scar')).toBe(false);
     expect(reduceBuilder(b, { type: 'pick', field: 'scar', value: 'nope' })).toBe(b);
