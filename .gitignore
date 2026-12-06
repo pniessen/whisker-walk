@@ -88,3 +88,4 @@ whisker-walk-backups/
 *.dump.gpg
 *.dump.enc
 !verify-river-clumps.html
+tools/verify/music-demo/
