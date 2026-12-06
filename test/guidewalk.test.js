@@ -372,7 +372,8 @@ describe('the follow step: Bean is easy to find', () => {
   it('the view turns once to Bean when she is off the picture, and ends facing her', () => {
     const h = harness();
     // a camera looking south (+z) while Bean stands to the north: she is behind the view
-    h.session.camera = { position: new THREE.Vector3(0, 3, 50), getWorldDirection: (v) => v.set(0, 0, 1) };
+    const yaw = () => h.calls.yaws.at(-1) ?? Math.PI; // the camera looks along the last turn (south to begin with)
+    h.session.camera = { position: new THREE.Vector3(0, 3, 50), getWorldDirection: (v) => v.set(-Math.sin(yaw()), 0, -Math.cos(yaw())) };
     const guide = toFollow(h);
     expect(h.lesson.tutorial.step).toBe(STEP.follow);
     expect(h.calls.yaws).toHaveLength(1);

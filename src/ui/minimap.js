@@ -147,6 +147,21 @@ function pixelRatio() {
   return Math.min(3, globalThis.devicePixelRatio || 1);
 }
 
+// The guided first walk's follow step: the guide cat, a big bright dot with a dark rim and a white halo, nothing else on the map like it.
+function drawGuideDot(ctx, x, y) {
+  ctx.beginPath();
+  ctx.arc(x, y, 10, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, y, 6.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#f2e04e';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
 // A stable key for the marker list, rounded so sub-centimetre drift of a
 // remote cat does not count as a change.
 function markersKey(markers) {
@@ -457,8 +472,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
         ctx.stroke();
       }
     } else if (m.kind === 'pad') {
-      ctx.beginPath();
-      ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2);
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = GOLD;
       ctx.stroke();
@@ -524,6 +538,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
       ctx.lineWidth = 1.2;
       ctx.strokeStyle = '#fff';
       ctx.stroke();
+    } else if (m.kind === 'guide') { drawGuideDot(ctx, x, y);
     } else if (m.kind === 'remote') {
       ctx.beginPath();
       ctx.arc(x, y, 4, 0, Math.PI * 2);

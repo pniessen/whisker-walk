@@ -6,11 +6,13 @@ import { WALK_SPEED, TROT_SPEED } from '../leadwait.js';
 import { isWalkableAt } from '../player.js';
 import { line } from '../tutorialwords.js';
 import { tvState } from '../tvseam.js';
-import { turnToward } from '../placestory/longdry/viewturn.js';
+import { showGuide, guideInView, TURN_GAP_S, TURNS_MAX, OUT_TURN_S } from './guideview.js';
 import {
   FACTS_EVERY_S, FEED_REACH_M, GUIDE_LEAD_AHEAD_M, GUIDE_LEAD_NEAR_M, DEMO_CLEAR_M, TRAIL_EVERY_S,
   flat, leadSpeed, wobbler, groundRing, escort, layTrail as layTrailAt,
 } from './guidewalkkit.js';
+
+const HALFBACK_M = 4.5; // the nudge: she walks back to this far from the child, and looks at her
 
 // The small picture beside each line (touch), and the key shapes (keyboard).
 const PICS = Object.freeze({
@@ -70,7 +72,7 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
       last: { x: session.cat.position.x, z: session.cat.position.z },
       moved: L.tutorial.step > STEP.walk ? 99 : 0,
       accum: FACTS_EVERY_S, trailIn: 0, restIn: 2,
-      slow: false, target: null, ring: null, freeIn: null, demoIn: null,
+      turns: 0, stillS: 0, outS: 0, turnGap: 0, slow: false, target: null, ring: null, freeIn: null, demoIn: null,
       facts: { moved: 0, active: false, guideDist: 0, canFeed: true, hasTreasure: true },
     });
     L.open = L.tutorial.open;
@@ -174,13 +176,16 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
       } else if (fx.t === 'lead') {
         rt.slow = false;
         startLead();
-        // (The view never turns by itself: once, when the follow step starts, turned to her unless she is in the picture. Not on a walk picked up again.)
-        if (!L.resumed) turnToward(/** @type {never} */ ({ camera: /** @type {any} */ (session).camera, player }), child, e.leader.pos);
+        // (The view never turns by itself: turned to her unless she is in the picture. Not on a walk picked up again. Looked at again below, once she has trotted off to one side.)
+        rt.turns = L.resumed ? TURNS_MAX : 0; rt.stillS = 0; rt.outS = 0; rt.turnGap = 0; rt.restIn = 0;
+        if (!L.resumed && showGuide(session.camera, player, child, e.leader.pos)) { rt.turns = 1; rt.turnGap = TURN_GAP_S; }
       } else if (fx.t === 'halfback') {
+        rt.turns = 0; // the nudge: she walks back to within sight, and the view turns to her again
         e.coming = false;
-        e.leader.approach({ standoff: 2, budget: flat(e.leader.pos, child) / 2, speed: TROT_SPEED });
+        e.leader.approach({ standoff: HALFBACK_M, speed: TROT_SPEED }); // back to within sight, not up to the child
         rt.relead = true;
       } else if (fx.t === 'back') {
+        rt.turns = 0;
         e.comeTo(child, { standoff: 1.6, speed: TROT_SPEED });
         rt.slow = true;
         rt.relead = true;
@@ -247,6 +252,13 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
     if (!rt) return;
     const at = tut.step;
     hud.setToastHold?.(tut.open && at === STEP.follow); // step 4: toasts wait in the queue, nothing over the line; shown when it ends
+    if (tut.open && at === STEP.follow) {
+      // She stands still and the guide is out of the picture (she trotted off to one side): the view turns to her, a few times at most.
+      rt.stillS = f.active ? 0 : rt.stillS + step;
+      rt.outS = guideInView(session.camera, e.leader.pos) ? 0 : rt.outS + step; // how long she has been out of the picture
+      rt.turnGap = Math.max(0, rt.turnGap - step);
+      if ((rt.stillS >= 1 || rt.outS >= OUT_TURN_S) && rt.turnGap <= 0 && rt.turns < TURNS_MAX && showGuide(session.camera, player, child, e.leader.pos)) { rt.turns += 1; rt.turnGap = TURN_GAP_S; }
+    }
     if (tut.open) {
       // Steps 1 and 4: the walk circle is shown again if a first touch put it away. Step 4 also holds the toasts: nothing over the line.
       if (at === STEP.walk || at === STEP.follow) {
