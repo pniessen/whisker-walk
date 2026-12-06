@@ -73,11 +73,18 @@ html.tv .hf-strip { height: calc(8px * var(--tv-s, 1)); bottom: calc(-9px * var(
 html.phone .hf-badge { height: 28px; padding: 0 4px; }
 html.phone .hf-badge svg { height: 20px; }
 html.tv .hf-badge { height: calc(32px * var(--tv-s, 1)); } html.tv .hf-badge svg { height: calc(24px * var(--tv-s, 1)); }
-.hf-greet { position: absolute; top: 10px; left: 12px; max-width: 46%; z-index: 1; margin: 0; padding: 3px 10px; border-radius: 999px; background: var(--hud); color: #fff;
+.hf-greet { position: absolute; top: 10px; left: 12px; max-width: calc(100% - 112px); z-index: 1; margin: 0; padding: 3px 10px; border-radius: 999px; background: var(--hud); color: #fff;
   font-size: 13px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 html.phone .hf-greet { max-width: calc(100% - 24px); }
 html.tv .hf-greet { font-size: calc(24px * var(--tv-s, 1)); max-width: 15em; white-space: normal; line-height: 1.25; } html.tv .dr-stage:has(.hf-greet) .dr-choose { top: calc(24px + 60px * var(--tv-s, 1)); }
 .dr-stage.party-on .hf-greet { display: none; }
+@media (min-height: 501px) {
+html:not(.tv):has(.hf-greet) .visit-cel.style-c .visit-cel-bubble { top: 38px; }
+}
+@media (max-height: 500px) { /* a phone on its side has no room under it (the present would lie on the bubble): the greeting waits instead */
+html:not(.tv):has(.visit-cel.style-c:not(.away)) .hf-greet { visibility: hidden; }
+}
+html:not(.tv):has(.hf-greet) .visit-welcome { margin-top: 30px; }
 .dr-title.hf-snow { position: relative; }
 .dr-title.hf-snow::after { content: ""; position: absolute; left: 6px; top: -3px; width: 3px; height: 3px; border-radius: 50%; background: #fff;
   box-shadow: 22px 3px #fffc, 58px -1px #fff, 96px 4px #fffc, 140px 0 #fff, 7px 22px #fff8, 66px 24px #fffc, 118px 21px #fff8; opacity: .85; animation: hf-drift 6s ease-in-out infinite; pointer-events: none; }

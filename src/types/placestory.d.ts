@@ -96,6 +96,8 @@ export interface StoryHost {
   finish(label: string): boolean;
   /** one part of a story told in parts: sets `bit` (with `change`) and pays once ever, without finishing the story */
   part(bit: number, label: string, change?: PlaceStoryChange): boolean;
+  /** A deed that raises the rank of the cat she walks: 1 apprentice, 2 warrior (src/catranks.js). Never lowers. */
+  rank(rank: 1 | 2): boolean;
   setFlags(bits: number): boolean;
   hasFlags(bits: number): boolean;
   keep(bit: number): boolean;

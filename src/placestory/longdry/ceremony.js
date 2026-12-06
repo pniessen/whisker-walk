@@ -1,8 +1,8 @@
 // The Long Dry's ceremony (docs/superpowers/plans/2026-12-05-long-dry.md, M8), on a solo walk in her clan's territory once the
 // dam is open: the leader on the camp's rock, the clan round the place where she is to stand. The camera never turns by itself
 // and a walk begins facing north, so she stands south of the rock and nobody sits between her and the camera. She is given the
-// story title and the beaver stick, and the story is over (step 4, done). Her rank is not touched, and nothing but the story's
-// own record is saved. A walk left half way saves nothing.
+// story title and the beaver stick, and the story is over (step 4, done). The cat she walks is made a warrior (a cat who was
+// one already is told so); nothing else but the story's own record is saved. A walk left half way saves nothing.
 import * as THREE from 'three';
 import { buildCat } from '../../cat/model.js';
 import { animateCat } from '../../cat/animator.js';
@@ -11,7 +11,8 @@ import { campLayout } from '../../world/camplayout.js';
 import { litMaterial } from '../../render/materials.js';
 import { isWalkableAt } from '../../player.js';
 import { activeCat, ownRecord, ownRole } from '../../customcats.js';
-import { earnedRank } from '../../catrole.js';
+import { storedRank } from '../../catranks.js';
+import { walkedCatId } from '../../walkedcat.js';
 import { validPetName } from '../../net.js';
 import { RANK_KEYS } from '../../wordset.js';
 import { createLadder, createWay } from './core.js';
@@ -78,12 +79,13 @@ export function buildCeremony(host) {
   const area = /** @type {keyof typeof STAND} */ (host.place);
   const L = campLayout(area);
   if (!L) return null;
+  const rock = L.rock;
   const words = ceremonyWords();
-  const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void } }} */ (/** @type {unknown} */ (host.walk));
+  const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void }, camera?: THREE.Camera, player?: { setViewYaw?: (yaw: number) => void } }} */ (/** @type {unknown} */ (host.walk));
   const stars = /** @type {{ senses?: number }} */ (host.cat?.userData?.stars ?? {});
   const stand = STAND[area];
-  const record = ownRecord(host.progression.state);
-  const seasoned = !!record && earnedRank(record.walks) === RANK_KEYS.warrior;
+  const state = host.progression.state;
+  const seasoned = (ownRecord(state)?.step ?? storedRank(state, walkedCatId(state))) === 2;
 
   const ring = new THREE.Group();
   ring.name = 'longdry:ceremony';
@@ -133,6 +135,8 @@ export function buildCeremony(host) {
     const x = host.cat.position.x + 0.35, z = host.cat.position.z + 0.65;
     gift.position.set(x, host.ground.y(x, z) + 0.06, z);
     gift.visible = true;
+    host.rank(2); // (before the name is said: a made cat's name ending follows her rank)
+    if (!seasoned) host.say(words.promoted(area, herName(host)));
     host.say(words.named(area, herName(host)));
     host.say(words.cheer());
     host.say(words.stick());
@@ -155,8 +159,21 @@ export function buildCeremony(host) {
     return true;
   }
 
+  // The camera never turns by itself, and she may have come up facing anywhere (a hedge): when the lines begin the view is turned, once,
+  // to the leader on the rock, unless the leader is in the picture already.
+  const ahead = new THREE.Vector3(), toRock = new THREE.Vector3();
+  function showLeader(/** @type {Point} */ cat) {
+    const camera = walk.camera;
+    if (camera?.getWorldDirection) {
+      camera.getWorldDirection(ahead).setY(0).normalize();
+      toRock.set(rock.x - camera.position.x, 0, rock.z - camera.position.z).normalize();
+      if (ahead.dot(toRock) > 0.9) return; // (a phone held upright sees little to the sides)
+    }
+    walk.player?.setViewYaw?.(Math.atan2(cat.x - rock.x, cat.z - rock.z)); // (the camera behind her, the rock beyond her)
+  }
+
   function coming(/** @type {number} */ dt, /** @type {Point} */ cat) {
-    if (near(cat)) { said = 1; since = 0; call(0.8); host.say(words.gather(area)); return; }
+    if (near(cat)) { said = 1; since = 0; call(0.8); showLeader(cat); host.say(words.gather(area)); return; }
     const at = way.along(cat);
     if (at > best + 3) { best = at; ladder.progress(); }
     if (ladder.update(dt) >= 3) scent(cat);

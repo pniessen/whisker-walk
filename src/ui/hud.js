@@ -30,6 +30,8 @@ const withPoints = (text, points) => (points ? `${text}  +${points} 🐾` : text
 const crittersText = (n, points) => withPoints(`You spotted ${n} critters`, points);
 const GOAL_LEAD = 'goal complete: ';
 const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// Mid-sentence, a label's leading article is lower-case ("You spotted the Crystal Circlet"); the proper name after it keeps its capitals.
+const inSentence = (s) => s.replace(/^(The|An|A) /, (m) => m.toLowerCase());
 
 // The words a discovery toast leads with. Most finds are something you
 // spotted ("You spotted a daisy", "Again — a daisy"). A chased-off intruder's
@@ -55,7 +57,7 @@ export function discoveryText({ type, label, repeat }) {
   // 2026-11-22): "You spotted" only where she literally sees it. The leads
   // are plain words, the same in both editions; a clan word reaches a toast
   // only through the label itself, which its caller built from the word set.
-  if (repeat) return `Again — ${label}`;
+  if (repeat) return `Again — ${inSentence(label)}`;
   // Whole-sentence labels that already name their own doer.
   if (type === 'gift' && /brought you|found the gift/.test(label)) return capitalise(label);
   if (type === 'mischief' && /bowled over/.test(label)) return capitalise(label);
@@ -63,9 +65,9 @@ export function discoveryText({ type, label, repeat }) {
   // A neighbour's quest says a whole sentence of its own ("You found the kitten! …") and the kitten's trail one without its capital.
   if (type === 'quest' && (/^you |befriended$/.test(label) || isSentence(label))) return capitalise(label);
   const lead = LEADS[type];
-  if (!lead) return isSentence(label) ? label : `You spotted ${label}`;
+  if (!lead) return isSentence(label) ? label : `You spotted ${inSentence(label)}`;
   const words = typeof lead === 'function' ? lead(label) : lead;
-  return `${Array.isArray(words) ? words[stableHash(label) % words.length] : words}${label}`;
+  return `${Array.isArray(words) ? words[stableHash(label) % words.length] : words}${type === 'quest' ? label : inSentence(label)}`;
 }
 
 // A line that opens with a capital and closes with a full stop or "!" (an emoji may follow) is already a sentence.
@@ -133,6 +135,12 @@ export const KEY_STRIP = '←↑↓→/WASD move · Space jump · E do it · V m
 // Under the sea Space is the held kick, not a jump (the same in both word sets)
 export const REEF_STRIP = '←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause';
 
+// Held while a place story's part is played (placestory/host.js): the walk's toasts wait in the queue and show after it; the story's
+// own lines (opts.story) go through. The points were counted by the log already. The queue's next to show, or -1.
+const nextToast = (/** @type {{ story?: boolean }[]} */ queue, /** @type {boolean} */ hold) => (hold ? queue.findIndex((q) => q.story) : queue.length ? 0 : -1);
+// Lines waiting behind the shown one fold into a small "+N" on a phone (CSS: .toast[data-more]).
+const foldToasts = (/** @type {{ el: Element }[]} */ live, /** @type {number} */ waiting) => live[live.length - 1]?.el?.setAttribute?.('data-more', String(waiting || ''));
+
 export function createHud() {
   const root = /** @type {HTMLElement} */ (document.getElementById('hud'));
   root.innerHTML = `
@@ -186,6 +194,7 @@ export function createHud() {
   // How many toasts may show at once: MAX_TOASTS, or fewer while a guided
   // step is open (setToastCap), so its bubble is never buried.
   let toastCap = MAX_TOASTS;
+  let toastHold = false; // (nextToast, above)
   // A phone shows one at a time (device profiles M2; VALUES.phone.toasts): the rest wait their turn.
   const cap = () => Math.min(toastCap, tvState.toastTiming?.cap ?? MAX_TOASTS - Number(getProfile() == 'phone'));
   // Retire a toast: fade it now, take it out of the DOM after the fade, and
@@ -218,11 +227,6 @@ export function createHud() {
     const s = padText(padFix(item.build(item.count, item.points)));
     return getProfile() == 'phone' ? s.replace(/^You (?=[a-z]+ )(.)/, (_, c) => c.toUpperCase()) : s;
   };
-  // Lines waiting behind the shown one fold into a small "+N" on a phone (CSS: .toast[data-more]).
-  const fold = () => {
-    const e = liveToasts[liveToasts.length - 1]?.el;
-    e?.setAttribute?.('data-more', toastQueue.length || '');
-  };
   const showToast = (item) => {
     const el = document.createElement('div');
     el.className = 'toast';
@@ -239,10 +243,10 @@ export function createHud() {
   // full, the oldest unheld shown toast makes room once it has been up 2.5 s
   // (now if it already has, else its ripe timer calls back here then).
   const pumpToasts = () => {
-    while (liveToasts.length < cap() && toastQueue.length) showToast(toastQueue.shift());
+    for (let i = nextToast(toastQueue, toastHold); liveToasts.length < cap() && i >= 0; i = nextToast(toastQueue, toastHold)) showToast(toastQueue.splice(i, 1)[0]);
     const oldest = liveToasts.find((t) => !t.held);
-    if (toastQueue.length && oldest?.ripe) retireToast(oldest);
-    fold();
+    if (nextToast(toastQueue, toastHold) >= 0 && oldest?.ripe) retireToast(oldest);
+    foldToasts(liveToasts, toastQueue.length);
   };
 
   // The earned-skill badge strip is a lazy chunk (src/ui/skillbadges.js): nothing loads until a walk has a skill to show.
@@ -338,7 +342,7 @@ export function createHud() {
           return;
         }
       }
-      toastQueue.push({ key, count: 1, points: points || 0, build });
+      toastQueue.push({ key, count: 1, points: points || 0, build, story: !!opts.story });
       while (toastQueue.length > MAX_QUEUED_TOASTS) toastQueue.shift();
       pumpToasts();
     },
@@ -398,6 +402,7 @@ export function createHud() {
       toastCap = Number.isInteger(n) && n >= 1 ? n : MAX_TOASTS; // cap() holds it to the profile's own number
       pumpToasts();
     },
+    setToastHold(on) { toastHold = !!on; pumpToasts(); }, // a story part is played: the walk's toasts wait in the queue (nextToast)
     // Only the first unfinished goal shows its "how" line, so there is one
     // thing to read at a time (guided-first-walk design, section 5).
     setGoals(goals) {

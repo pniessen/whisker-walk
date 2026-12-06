@@ -89,6 +89,8 @@ const SENTINELS = {
   trialRule: 1,
   catStats: { tabby: { grow: { speed: 1, agility: 0, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: [SKILL_IDS[0]] } },
   catStatsSince: '2026-12-03',
+  catRanks: { tabby: 2 },
+  catRanksSince: '2026-12-05',
 };
 
 

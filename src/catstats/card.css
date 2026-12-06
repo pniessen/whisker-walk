@@ -11,6 +11,9 @@
 /* the card as a door to Skills: the whole card takes the tap, the small button is for a keyboard or a pad */
 .cs-door, .cs-door .cs-stat { cursor: pointer; }
 .cs-card .cs-open { margin: 0; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: #ffd45a; font: inherit; font-size: 13px; font-weight: 700; line-height: 1.3; cursor: pointer; }
+/* a 44px finger without looking bigger: into the gap above (the stats) and below (the cat strip) */
+.cs-card .cs-open { position: relative; }
+.cs-card .cs-open::before { content: ""; position: absolute; inset: -8px 0 -20px; }
 .cs-bar.wide { width: 90px; max-width: none; height: 6px; }
 .cs-next.ready b { color: #ffd45a; }
 .dr-view-wardrobe .cs-card { display: none; }

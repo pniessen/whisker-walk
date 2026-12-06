@@ -66,5 +66,36 @@ export function neutralise(text) {
 // The path is relative to the repo root (a leading './' or '../src' is fine).
 export function readSource(relPath) {
   const clean = relPath.replace(/^(\.\.\/|\.\/)+/, '');
-  return neutralise(readFileSync(new URL(clean, ROOT), 'utf8'));
+  const text = neutralise(readFileSync(new URL(clean, ROOT), 'utf8'));
+  return clean === 'src/game/walk.js' ? inlineWalkParts(text) : text;
+}
+
+// Engineering review F: startWalk's blocks live in these modules now (game/walk*.js), each a function lifted out
+// unchanged and called from walk.js where the block used to stand. A pin on walk.js reads the walk as it was: every
+// call is put back as the function's body (see inlineWalkParts), so the same assertion, with the same order of
+// lines, runs against the same code. A new module split out of walk.js goes in this list.
+export const WALK_PARTS = [
+  'walkareas', 'walkbuild', 'walkcast', 'walkchat', 'walkcritters', 'walkdress', 'walkencounters', 'walklook',
+  'walkprops', 'walkrival', 'walkself', 'walksession', 'walkstart',
+];
+const PART_FN = /^export function (\w+)\([^)]*\) \{\n([\s\S]*?)\n\}\n/gm;
+export function inlineWalkParts(text) {
+  // the constants and inert stand-ins (walkconsts.js) stood above the walk's exports
+  const consts = neutralise(readFileSync(new URL('src/game/walkconsts.js', ROOT), 'utf8')).replace(/^import .*\n/gm, '').replace(/^export const /gm, 'const ');
+  let out = text.replace(/^export const GETTING_READY_DELAY_MS/m, (m) => consts + '\n' + m);
+  for (const part of WALK_PARTS) {
+    const mod = neutralise(readFileSync(new URL(`src/game/${part}.js`, ROOT), 'utf8'));
+    PART_FN.lastIndex = 0;
+    let m;
+    while ((m = PART_FN.exec(mod))) {
+      const [, name, rawBody] = m;
+      const body = rawBody
+        .replace(/\n  return \[[^\]]*\];$/, '') // the helper's return line is the call's destructuring
+        .replace(/session: getSession\(\)/g, 'session') // the shorthand `session`, read late: the session is built after the call
+        .replace(/getSession\(\)/g, 'session');
+      const call = new RegExp(`^[ \\t]*(?:(?:const|let) \\[[^\\]]*\\] = )?${name}\\([^;]*?\\);[ \\t]*\\n`, 'm');
+      out = out.replace(call, () => body.replace(/^/gm, '  ') + '\n');
+    }
+  }
+  return out;
 }

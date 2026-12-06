@@ -17,6 +17,7 @@ import { forceTv, getProfile } from '../profile.js';
 import { startBoardSaves, watchWrites } from './save.js';
 import { RAW_STORAGE } from '../playerboot.js';
 import { watchStuckTouches } from './stuck.js';
+import { decidePath, onNativeTouch } from './touchpath.js';
 import { tracksFor, applyTracks, tracksKey } from './menu.js';
 import { decide, apply as applyProfile, readMap } from './profiles.js';
 import { readIndex, MAX_PLAYERS } from '../players.js';
@@ -26,7 +27,7 @@ import { BUILD_STAMP } from '../buildstamp.js';
 const log = (...a) => console.log('[board]', ...a);
 const TAP_PX = 12; // a finger that moved less than this (CSS px) and lifted within TAP_MS is a tap: it also clicks
 const TAP_MS = 500;
-const NATIVE_WAIT_MS = 120; // how long after a Board finger lands to wait for the browser's own touch event
+const NATIVE_WAIT_MS = 400; // how long after a Board finger lands to wait for the browser's own touch event (a busy start-up is slow)
 
 /**
  * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void }} [game]  main.js's settings and their applier
@@ -219,9 +220,18 @@ function readout() {
 /** @param {ReturnType<typeof watchStuckTouches>} stuck */
 function touchBridge(stuck) {
   let lastNative = -Infinity; // when the browser last sent its own touch or pointer event
-  let mode = /** @type {'deciding' | 'native' | 'replay'} */ ('deciding');
+  let mode = /** @type {import('./touchpath.js').TouchPath} */ ('deciding');
+  // The browser's own touch events always win. A late one (a slow start-up made the decision below pick replay) means
+  // every finger was reaching the game twice: the joystick and its copy read as a pinch, the zoom swung far and close and
+  // the joystick dropped (owner report, Gorge, 2026-12-05). So the replayed copies end at once and replay stops for good.
   const seenNative = (e) => {
-    if (e.isTrusted) lastNative = performance.now();
+    if (!e.isTrusted) return;
+    lastNative = performance.now();
+    const next = onNativeTouch(mode);
+    mode = next.mode;
+    if (!next.endReplay) return;
+    for (const [id, l] of [...live]) { live.delete(id); fire('touchcancel', l.target, [l.touch]); }
+    log('touch path: the browser sends its own touch events after all (replay stopped)');
   };
   for (const t of ['touchstart', 'pointerdown']) window.addEventListener(t, seenNative, { capture: true, passive: true });
 
@@ -239,7 +249,7 @@ function touchBridge(stuck) {
   const decide = (landedAt) => {
     setTimeout(() => {
       if (mode !== 'deciding') return;
-      mode = lastNative >= landedAt - 50 ? 'native' : 'replay';
+      mode = decidePath(mode, landedAt, lastNative);
       log(`touch path: ${mode === 'native' ? 'the browser sends its own touch events (no replay needed)' : 'replaying Board fingers as browser touch events'}`);
     }, NATIVE_WAIT_MS);
   };

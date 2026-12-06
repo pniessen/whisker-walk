@@ -21,7 +21,7 @@ const customState = (name = 'Moonwhisker-Fern') => ({
   petName: 'Mittens',
   equipped: { cat: 'tabby', custom: 'mine1' },
   customCats: [{ id: 'mine1', name, personality: 'fearless', look: DEFAULT_LOOK }],
-  walks: { park: 10 }, // a warrior: full size (a kit or apprentice is drawn smaller: test/catrole.test.js)
+  walks: { park: 10 }, catRanks: { mine1: 2 }, // a warrior (by deeds, or by walks while the story is off): full size (a kit or apprentice is drawn smaller: test/catrole.test.js)
 });
 
 describe('attachOwnTag', () => {

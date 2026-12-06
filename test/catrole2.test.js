@@ -1,8 +1,9 @@
 // Choose your cat's role, milestone 2: the My role card, the step cards, the name list, the tag's
 // group, the role goal row, the clan cats' lines and the partner's role on the wire.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { nextStep, stepDue, ROLE_GOAL, SAY_ROLES, shownName, PICK_ROLES } from '../src/catrole.js';
+import { nextStep, stepDue, walkStep, ROLE_GOAL, SAY_ROLES, shownName, PICK_ROLES } from '../src/catrole.js';
+import { setLongDryForced } from '../src/longdryflag.js';
 import { ownRoleStep, ownPickable, roleField, ownRole } from '../src/customcats.js';
 import { createProgression, sanitizeSave } from '../src/progression.js';
 import { rankWord, wordRule } from '../src/wordset.js';
@@ -19,6 +20,9 @@ import { DEFAULT_LOOK } from '../src/customcats.js';
 import * as on from '../src/clanwords.js';
 
 const LOOK = DEFAULT_LOOK;
+// This file is the walk-count rule, in force while the Long Dry is off; rank by deeds is test/catranks.test.js.
+beforeEach(() => setLongDryForced(false));
+afterEach(() => setLongDryForced(null));
 const made = (walks = 0, over = {}) => {
   const p = createProgression(memoryStorage());
   const id = p.createCustomCat({ name: 'Pickles', personality: 'keenNose', look: LOOK });
@@ -42,12 +46,12 @@ describe('the next step and the cards', () => {
     expect(nextStep(NaN)).toEqual({ role: 'apprentice', toGo: 3 });
   });
   it('stepDue: the highest earned step above the one seen, once', () => {
-    expect(stepDue({ born: 0, pick: null, stem: null, seen: 0 }, 2)).toBe(0);
-    expect(stepDue({ born: 0, pick: null, stem: null, seen: 0 }, 3)).toBe(1);
-    expect(stepDue({ born: 0, pick: null, stem: null, seen: 1 }, 3)).toBe(0);
-    expect(stepDue({ born: 0, pick: null, stem: null, seen: 1 }, 10)).toBe(2);
-    expect(stepDue(undefined, 200)).toBe(2); // a veteran sees one card for the step she is on
-    expect(stepDue({ born: 0, pick: null, stem: null, seen: 2 }, 200)).toBe(0);
+    expect(stepDue({ born: 0, pick: null, stem: null, seen: 0 }, walkStep(2))).toBe(0);
+    expect(stepDue({ born: 0, pick: null, stem: null, seen: 0 }, walkStep(3))).toBe(1);
+    expect(stepDue({ born: 0, pick: null, stem: null, seen: 1 }, walkStep(3))).toBe(0);
+    expect(stepDue({ born: 0, pick: null, stem: null, seen: 1 }, walkStep(10))).toBe(2);
+    expect(stepDue(undefined, walkStep(200))).toBe(2); // a veteran sees one card for the step she is on
+    expect(stepDue({ born: 0, pick: null, stem: null, seen: 2 }, walkStep(200))).toBe(0);
   });
   it('markRoleSeen records the step once, never lowers it, and ignores junk', () => {
     const { p, id } = made(10);

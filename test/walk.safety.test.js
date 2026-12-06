@@ -29,6 +29,6 @@ describe('walk.js: who is drawn and named', () => {
     expect(r).toContain("if (!firstSync) hud.toast(`${entry.petName} joined in 🐾`);");
   });
   it('ghosts come only from players this device met', () => {
-    expect(src()).toContain('const otherIds = metOnly(deviceMetPlayers(), allIds);');
+    expect(readSource('src/game/walkghosts.js')).toContain('const otherIds = metOnly(deviceMetPlayers(), allIds);'); // spawnGhosts lives in walkghosts.js (review F)
   });
 });

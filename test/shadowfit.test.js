@@ -320,7 +320,9 @@ describe('the shadow fit and the hemisphere fill are actually wired up', () => {
   const rigSrc = readSource('src/render/rig.js');
 
   it('asks three for PCFShadowMap by name (0.185 maps PCFSoftShadowMap to it with a warning)', () => {
-    expect(mainSrc).toMatch(/shadowMap\.type = THREE\.PCFShadowMap;/);
+    const setupSrc = readSource('src/boot/rendersetup.js'); // the renderer's set-up moved out of init() in main.js (review F)
+    expect(setupSrc).toMatch(/shadowMap\.type = THREE\.PCFShadowMap;/);
+    expect(setupSrc).not.toMatch(/PCFSoftShadowMap/);
     expect(mainSrc).not.toMatch(/PCFSoftShadowMap/);
   });
 

@@ -129,7 +129,7 @@ describe('createRace', () => {
   });
 
   it('main.js pays the finish under the race\'s own name', () => {
-    const src = readSource('src/main.js');
+    const src = readSource('src/boot/walkframe.js'); // the frame moved out of init() in main.js (review F)
     expect(src).toContain("log.awardOnce('goal', 'race-done', session.race.finishLabel)");
   });
 

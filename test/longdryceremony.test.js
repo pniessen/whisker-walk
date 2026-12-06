@@ -1,6 +1,6 @@
 // The Long Dry, M8: the ceremony (src/placestory/longdry/ceremony.js). After the dam, a walk in her clan's territory finds the
-// clan gathered at camp; she is given the story title and the beaver stick, and the story is over. No rank changes and nothing
-// but the story's own record is saved. The story stays behind ?longdry=1. docs/superpowers/plans/2026-12-05-long-dry.md.
+// clan gathered at camp; she is given the story title and the beaver stick, and the story is over. The cat she walks is made a
+// warrior; nothing else but the story's own record is saved. The story stays behind ?longdry=1. docs/superpowers/plans/2026-12-05-long-dry.md.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { setLongDryForced, longDryOn } from '../src/longdryflag.js';
 import { setGrow } from '../src/grow.js';
@@ -18,6 +18,7 @@ import { coop } from '../src/coopseam.js';
 import { RANK_KEYS, rankWord } from '../src/wordset.js';
 import { withOffWords, withOffWordsAsync, bannedIn } from './helpers/offwords.js';
 import { walkHarness, fakeDocument, areas } from './helpers/walkharness.js';
+import * as THREE from 'three';
 
 afterEach(() => { setLongDryForced(null); setGrow(null); coop.two = false; });
 
@@ -34,7 +35,7 @@ const made = (p, walks) => {
 describe('the words', () => {
   const all = () => {
     const w = ceremonyWords();
-    return [w.gather('woods'), w.deeds('woods'), w.seasoned('woods'), w.named('woods', 'Pickles'), w.named('woods', null), w.cheer(), w.stick(), w.step(), w.listen(), w.wait(), w.award()];
+    return [w.gather('woods'), w.deeds('woods'), w.seasoned('woods'), w.promoted('woods', 'Pickles'), w.promoted('woods', null), w.named('woods', 'Pickles'), w.named('woods', null), w.cheer(), w.stick(), w.step(), w.listen(), w.wait(), w.award()];
   };
   it('are short enough for a 9-year-old and in the set in use', () => {
     const check = () => { for (const line of all()) expect(line.length, line).toBeLessThanOrEqual(90); };
@@ -190,19 +191,56 @@ describe('the ceremony on real walks', () => {
     expect(w.said()).toMatch(/Pickles, from today we call you Riverbringer!/);
     expect(w.said()).toMatch(/beaver-gnawed stick/);
     expect(w.said()).not.toMatch(/set out a/);
+    expect(w.said()).toMatch(/Pickles, you are a warrior of StormClan now!/);
+    expect(w.state().catRanks).toEqual({ mine1: 2 });
     expect(w.record()).toMatchObject({ step: 4, done: 1, keeps: 1, flags: ALL });
     expect(w.get('longdry:gift').visible).toBe(true);
     expect(w.prompt()).toBeNull();
-    expect(others(w.state())).toBe(before); // no rank, no name ending, nothing but the story's record
+    expect(others(w.state())).toBe(before); // no name ending, no walk, nothing but the rank and the story's record
     w.h.w.endWalk();
     const next = await walk({ record: w.record() });
     expect(next.get('longdry:onrock')).toBeFalsy();
     next.h.w.endWalk();
   }, 120_000);
 
-  it('a ready-made cat gets the title too', async () => {
+  it('turns the view once to the leader when the lines begin, only if the picture is elsewhere', async () => {
+    const turns = async (facing) => {
+      const w = await walk();
+      const { walk: game } = w.session.story.host;
+      const yaws = [];
+      game.camera = { get position() { return new THREE.Vector3(w.cat.x, 3, w.cat.z + 5); }, getWorldDirection: (v) => v.set(...facing) };
+      game.player = { ...game.player, setViewYaw: (v) => yaws.push(v) };
+      w.arrive();
+      w.wait(12);
+      w.h.w.endWalk();
+      return { yaws };
+    };
+    const away = await turns([0, 0, 1]); // (south: the leader is north of her)
+    expect(away.yaws).toHaveLength(1);
+    expect(Math.cos(away.yaws[0])).toBeGreaterThan(0.7); // the camera behind her on that heading looks north, at the rock
+    const toward = await turns([0, 0, -1]);
+    expect(toward.yaws).toEqual([]);
+  }, 120_000);
+
+  it('an owned ready-made cat who is an apprentice (rank by deeds) is made a warrior, with the view turned to the leader', async () => {
+    const w = await walk({ setup: (p) => { p.state.petName = ''; p.state.catRanks = { tabby: 1 }; p.state.catRanksSince = '2026-12-05'; } });
+    const yaws = [];
+    const { walk: game } = w.session.story.host;
+    game.camera = { get position() { return new THREE.Vector3(w.cat.x, 3, w.cat.z + 5); }, getWorldDirection: (v) => v.set(0, 0, 1) };
+    game.player = { ...game.player, setViewYaw: (v) => yaws.push(v) };
+    w.through();
+    expect(yaws).toHaveLength(1);
+    expect(w.said()).toMatch(/You are a warrior of StormClan now!/);
+    expect(w.state().catRanks).toEqual({ tabby: 2 });
+    expect(w.record()).toMatchObject({ step: 4, done: 1, keeps: 1 });
+    w.h.w.endWalk();
+  }, 120_000);
+
+  it('a ready-made cat is made a warrior and gets the title too', async () => {
     const w = await walk({ setup: (p) => { p.state.petName = ''; } });
     w.through();
+    expect(w.said()).toMatch(/You are a warrior of StormClan now!/);
+    expect(w.state().catRanks).toEqual({ tabby: 2 });
     expect(w.said()).toMatch(/we call you Riverbringer!/);
     expect(w.said()).not.toMatch(/set out a/);
     expect(w.record()).toMatchObject({ step: 4, done: 1, keeps: 1 });
@@ -210,13 +248,16 @@ describe('the ceremony on real walks', () => {
   }, 120_000);
 
   it('a cat already a warrior is told she set out as one, in each word set', async () => {
-    const w = await walk({ setup: (p) => made(p, 40) });
+    const veteran = (p) => { made(p, 40); p.state.catRanks = { mine1: 2 }; };
+    const w = await walk({ setup: veteran });
     w.through();
     expect(w.said()).toContain(`set out a ${rankWord(RANK_KEYS.warrior)}`);
+    expect(w.said()).not.toMatch(/of StormClan now/);
+    expect(w.state().catRanks).toEqual({ mine1: 2 });
     expect(w.record().done).toBe(1);
     w.h.w.endWalk();
     await withOffWordsAsync(async () => {
-      const off = await walk({ setup: (p) => made(p, 40) });
+      const off = await walk({ setup: veteran });
       off.through();
       expect(off.said()).toContain('set out a ranger');
       expect(off.said()).toContain('Riverbringer');

@@ -433,7 +433,7 @@ describe('patrol together (Clan Life Task 6)', () => {
     const h = harness();
     expect(typeof h.api.endClanPatrol).toBe('function');
     const walk = readSource('src/game/walk.js');
-    expect(walk).toMatch(/onClanBuddyEnd = \(cat, reason, secs\) => endClanPatrol\(session, cat, reason, secs\);/);
+    expect(walk).toMatch(/setClanBuddyEnd\(\(cat, reason, secs\) => endClanPatrol\(session, cat, reason, secs\)\);/);
     // the clan cats know their territory, so a patrol can end at its camp
     const call = walk.slice(walk.indexOf('createClanCats(scene'), walk.indexOf('NO_CLAN_CATS;'));
     expect(call).toMatch(/^\s*areaId,$/m);

@@ -1,4 +1,7 @@
-import { describe, it, test, expect, beforeEach, vi } from 'vitest';
+import { describe, it, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { setLongDryForced } from '../src/longdryflag.js';
+
+afterEach(() => setLongDryForced(null));
 import { createProgression, ROSA_FAREWELL, CATALOG, RANKS, rankFor, asFiniteNonNeg, summarizeSaveForPreview, JOURNAL_TYPES, sanitizeClanRoles, sanitizeClan, sanitizeClanPick } from '../src/progression.js';
 import { isClanId, homeWelcome } from '../src/clanhomes.js';
 import { clanTitleFor, prefixFor } from '../src/clannames.js';
@@ -627,6 +630,7 @@ describe('createProgression', () => {
       // a malformed-but-version-3-claiming payload must never leave the
       // save missing fields render()/canBuy()/isUnlocked() rely on — this
       // used to persist wholesale and brick every future boot.
+      setLongDryForced(false); // (the rank conversion has its own tests: test/catranks.test.js)
       p.replaceFromPayload({ version: 3 });
 
       expect(p.state).toEqual({
@@ -674,6 +678,8 @@ describe('createProgression', () => {
         trialRule: 1,
         // cat stats (2026-12-03): no skills to convert, so no records; the conversion's marker is set.
         catStats: {}, catStatsSince: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        // rank by deeds (src/catranks.js): not converted while the Long Dry is off.
+        catRanks: {}, catRanksSince: null,
       });
       // and it's genuinely playable, not just shaped right
       expect(() => p.isUnlocked('cats', 'tabby')).not.toThrow();
@@ -2272,11 +2278,12 @@ describe('the colony save key', () => {
       skills: [], feats: {}, duskWalks: 0, gifts: [], grudges: ['Mochi'],
     };
     const storage = fakeStorage({ [SAVE]: JSON.stringify(v20) });
+    setLongDryForced(false); // (the rank conversion has its own tests: test/catranks.test.js)
     const p = createProgression(storage);
     expect(p.state.version).toBe(4);
     expect(p.state.colony).toEqual(emptyColony());
     // ...and everything else came through untouched
-    const { colony, clanRoles, clan, marks, retired, redeemed, visits, visitPrizesSeen, visitPrizePending, mapMode, edition, wordSet, clanPick, customCats, moreCatSlots, outfits, usage, fightsWon, fightMoves, scars, scarredIntruders, tutorial, foundWear, events, holidays, holidayFinds, sleepingCats, keptOffers, trialRule, catStats, catStatsSince, placeStories, ...rest } = p.state;
+    const { colony, clanRoles, clan, marks, retired, redeemed, visits, visitPrizesSeen, visitPrizePending, mapMode, edition, wordSet, clanPick, customCats, moreCatSlots, outfits, usage, fightsWon, fightMoves, scars, scarredIntruders, tutorial, foundWear, events, holidays, holidayFinds, sleepingCats, keptOffers, trialRule, catStats, catStatsSince, catRanks, catRanksSince, placeStories, ...rest } = p.state;
     // World map step 1: 2 Park walks and no Seaside, so this old save keeps the old offer (after the Park, for 100).
     expect(keptOffers).toEqual(['seaside']);
     // 2026-11-15, guided-first-walk design (section 8): this save has points, so it is an existing player's.
@@ -2290,6 +2297,7 @@ describe('the colony save key', () => {
     expect(trialRule).toBe(1); // skill trials: the one-time migration after load has run
     expect(placeStories).toEqual({}); // the new place stories: none started
     expect([catStats, typeof catStatsSince]).toEqual([{}, 'string']); // cat stats: no skills held, so no records, and the marker is set
+    expect([catRanks, catRanksSince]).toEqual([{}, null]); // rank by deeds: not converted while the Long Dry is off
     expect(edition).toBe('canon');
     expect(customCats).toEqual([]);
     expect(moreCatSlots).toBe(false);

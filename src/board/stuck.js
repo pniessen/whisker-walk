@@ -11,9 +11,12 @@ export const STALE_MS = 300; // longer than any gap between the feed's frames (a
  * @param {Map<number, { since: number }>} live  the touches the page has started and not ended, by identifier
  * @param {number} now
  * @param {number} lastFingerAt  when Board.input last reported a finger (-Infinity if never)
+ * @param {number} [staleMs]
+ * @param {boolean} [sawEmpty]  the feed has reported an empty glass since that finger. A quiet feed is not an empty glass:
+ *   it may send nothing while a finger is held still (a joystick pushed one way), so silence alone never ends a touch.
  */
-export function staleTouches(live, now, lastFingerAt, staleMs = STALE_MS) {
-  if (now - lastFingerAt < staleMs) return [];
+export function staleTouches(live, now, lastFingerAt, staleMs = STALE_MS, sawEmpty = true) {
+  if (!sawEmpty || now - lastFingerAt < staleMs) return [];
   return [...live].filter(([, t]) => now - t.since >= staleMs).map(([id]) => id);
 }
 
@@ -26,6 +29,7 @@ export function watchStuckTouches({ win, doc, log, now = () => performance.now()
   /** @type {Map<number, { since: number, target: EventTarget, x: number, y: number }>} */
   const live = new Map();
   let lastFingerAt = -Infinity;
+  let lastEmptyAt = -Infinity;
   const onStart = (/** @type {TouchEvent} */ e) => {
     if (!e.isTrusted) return;
     for (const t of e.changedTouches) live.set(t.identifier, { since: now(), target: t.target, x: t.clientX, y: t.clientY });
@@ -52,7 +56,7 @@ export function watchStuckTouches({ win, doc, log, now = () => performance.now()
     }
     if (ids.length) log(`stuck touch: ended ${ids.length} finger(s) the game still held (${why})`);
   };
-  const timer = win.setInterval(() => cancel(staleTouches(live, now(), lastFingerAt), 'no finger on the glass'), every);
+  const timer = win.setInterval(() => cancel(staleTouches(live, now(), lastFingerAt, STALE_MS, lastEmptyAt > lastFingerAt), 'no finger on the glass'), every);
 
   // What the console tells the page when its menu opens or closes, if anything: logged to learn it.
   const note = (/** @type {Event} */ e) => log(`page event: ${e.type}${e.type === 'visibilitychange' ? ` (${doc.visibilityState})` : ''}`);
@@ -60,7 +64,7 @@ export function watchStuckTouches({ win, doc, log, now = () => performance.now()
   doc.addEventListener('visibilitychange', note);
 
   return {
-    feed(/** @type {boolean} */ hasFinger) { if (hasFinger) lastFingerAt = now(); },
+    feed(/** @type {boolean} */ hasFinger) { if (hasFinger) lastFingerAt = now(); else lastEmptyAt = now(); },
     releaseAll(/** @type {string} */ why) { cancel([...live.keys()], why); },
     stop() { win.clearInterval(timer); },
   };
