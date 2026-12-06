@@ -1,5 +1,5 @@
 {
-  "total": 663,
+  "total": 662,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -62,7 +62,7 @@
     "src/game/crossing.js": 2,
     "src/game/denlive.js": 1,
     "src/game/fightrecord.js": 3,
-    "src/game/guidewalk.js": 5,
+    "src/game/guidewalk.js": 3,
     "src/game/interactions.js": 1,
     "src/game/lobby.js": 2,
     "src/game/nearby.js": 2,
@@ -140,6 +140,7 @@
     "src/tutorialwords.js": 1,
     "src/tv/letterpicker.js": 2,
     "src/tv/padwords.js": 1,
+    "src/types/guidewalk.d.ts": 1,
     "src/types/net.d.ts": 33,
     "src/types/save.d.ts": 2,
     "src/ui/backstack.js": 2,

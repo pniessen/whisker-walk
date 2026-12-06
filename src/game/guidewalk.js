@@ -20,32 +20,19 @@
 // updates it with real seconds while the walk is played (never while paused)
 // and ends it with the walk.
 
-import * as THREE from 'three';
-import { createTutorial, guidedStart, STEP, AWAY_M } from '../tutorial.js';
-import { createLeader, yawToward, WALK_SPEED, TROT_SPEED } from '../leadwait.js';
-import { findPath, pointAlong, pathLength } from '../pathfind.js';
+import { createTutorial, guidedStart, STEP } from '../tutorial.js';
+import { yawToward } from '../leadwait.js';
+import { pointAlong } from '../pathfind.js';
 import { line } from '../tutorialwords.js';
 import { tvState } from '../tvseam.js';
-import { isWalkableAt } from '../player.js';
 import { bus } from '../events.js';
+import { isWalkableAt } from '../player.js';
+import { GUIDE_AHEAD_M, CAMP_AHEAD_M } from './guidewalkkit.js';
+import { createFirstWalk } from './guidewalkfirst.js';
+import { createCampWalk } from './guidewalkcamp.js';
 
-export const GUIDE_AHEAD_M = 9;       // the guide waits this far ahead of the start
-export const CAMP_AHEAD_M = 8;        // the camp walk's cat waits this far along the way
-export const CAMP_GIFT = 10;          // points on reaching the camp
-export const CAMP_CHIP_AFTER_S = 120; // the camp bubble shrinks, and the goals come anyway
-const CAMP_HERE_S = 9;                // the arrival line stays this long
-const CAMP_FETCH_M = 3.5;             // the cat is at the camp and the child this far off...
-const CAMP_FETCH_S = 6;               // ...for this long: it goes back for the child
-const TRAIL_EVERY_S = 2.5;            // paw prints are laid again this often
-const TRAIL_AHEAD_M = 7;              // and reach this far ahead of the cat
-const REPLAN_S = 1.5;                 // a cat coming after the child looks again this often
-const FACTS_EVERY_S = 0.2;
-const FEED_REACH_M = 2.2;             // step 3: further than this, she comes over
-const GUIDE_LEAD_AHEAD_M = 4.2;       // step 4: she stops this far ahead of the child
-const GUIDE_LEAD_NEAR_M = 2.6;        // and sets off again once the child is this near
-const DEMO_CLEAR_M = 1.7;             // her pounce is shown this far from the child's cat
-const GROUND_RING_LIFT_M = 0.05;     // the ring under the guide: this far over the ground she stands on
-const TRAIL_COLOR = 0xf2e04e;         // the paw prints the buried-treasure sniff draws
+export { GUIDE_AHEAD_M, CAMP_AHEAD_M, CAMP_GIFT, CAMP_CHIP_AFTER_S } from './guidewalkkit.js';
+
 
 // The small picture beside each line (touch), and the key shapes (keyboard).
 const PICS = Object.freeze({
@@ -142,42 +129,6 @@ export function placeCampGuide(clanCats, way, from) {
   return cat;
 }
 
-// A leading cat trots a little faster than the child's cat walks (its pace is
-// its breed's), so it stays ahead to be followed; it still stops and waits.
-const leadSpeed = (L) => Math.max(TROT_SPEED, (Number.isFinite(L?.pace) ? L.pace : 0) * 1.15);
-
-// How the camp walk's cat leads: to a few steps inside the camp's circle,
-// stopping every few metres like the guide, so the straight line to it is
-// (nearly always) the way it went.
-const campLead = (L) => ({
-  speed: leadSpeed(L), standoff: Math.max(2, (L.camp.r ?? 6) - 2.5), ahead: GUIDE_LEAD_AHEAD_M, near: GUIDE_LEAD_NEAR_M,
-});
-
-// A fixed wobble for the paw prints, so laying them takes nothing from the
-// walk's stream (scent.js standSniff's pattern).
-function wobbler() {
-  let i = 0;
-  return () => {
-    i += 1;
-    const v = Math.sin(i * 12.9898) * 43758.5453;
-    return v - Math.floor(v);
-  };
-}
-
-// The flat ring on the ground under the guide while the child is asked to
-// walk to her. A child of her group, so it goes with her and is freed with
-// the scene; it casts nothing and no shadow sweep sees it (added after them).
-function groundRing() {
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.62, 0.8, 28),
-    new THREE.MeshBasicMaterial({ color: TRAIL_COLOR, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }),
-  );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = GROUND_RING_LIFT_M; // above her own group's origin, which stands on the ground
-  ring.userData.contactDecal = true;
-  ring.userData.noCast = true;
-  return ring;
-}
 
 export function createGuideWalk({
   player, progression, settings, hud, audio, bubble, touchUI,
@@ -187,75 +138,13 @@ export function createGuideWalk({
   // The pause card is rebuilt when the lesson's state changes under it.
   onLessonChange = () => {},
 } = /** @type {any} */ ({})) {
-  let rt = /** @type {import('../types/guidewalk.js').GuideRt} */ (/** @type {unknown} */ (null)); // the live lesson's running state
 
   const reduced = (s) => !!s?.reducedMotion || settings?.get?.('reducedMotion') === true;
-  const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-
-  // ---- a leading cat on this walk -------------------------------------------
-  // `cats` is strayCats or clanCats (both have setLead); `cat` one of theirs.
-  function escort(session, cats, cat, walkable) {
-    const p = cat.group.position;
-    // The leader checks each stride against the ground its owner allows
-    // (`hold` arrives with the first frame the owner moves it).
-    let hold = /** @type {((...args: unknown[]) => void) | null} */ (null);
-    const leader = createLeader({
-      x: p.x, z: p.z, yaw: cat.group.rotation.y,
-      fix: (pos, px, pz) => { if (hold) hold(cat, pos, px, pz); },
-    });
-    const area = session.areaData;
-    const ground = session.ground;
-    const canStep = ground && !ground.flat && typeof ground.canStep === 'function'
-      ? (ax, az, bx, bz) => ground.canStep(ax, az, bx, bz) : null;
-    const memo = {};
-    const way = (from, to) => findPath(walkable, area.bounds, from, to, { canStep, memo }) ?? [{ x: to.x, z: to.z }];
-    cats.setLead(cat, (c, dt, catPos, holdFn) => {
-      hold = holdFn;
-      const r = leader.step(dt, catPos);
-      c.group.position.x = leader.pos.x;
-      c.group.position.z = leader.pos.z;
-      c.group.rotation.y = leader.yaw;
-      return r;
-    });
-    const e = {
-      cat, leader, way,
-      coming: /** @type {any} */ (false),   // walking to the child
-      replan: 0,
-      // Walk to the child and sit `standoff` metres off, round whatever is in
-      // the way; looked at again every REPLAN_S while the child moves.
-      comeTo(child, { standoff = 1.5, speed = WALK_SPEED } = /** @type {any} */ ({})) {
-        e.coming = { standoff, speed };
-        e.replan = REPLAN_S;
-        leader.goTo(way(leader.pos, child), { standoff, speed });
-      },
-      tick(dt, child) {
-        if (!e.coming) return;
-        if (flat(leader.pos, child) <= e.coming.standoff + 0.4) { e.coming = false; leader.sit(); return; }
-        e.replan -= dt;
-        if (e.replan <= 0 || leader.arrived) {
-          e.replan = REPLAN_S;
-          leader.goTo(way(leader.pos, child), e.coming);
-        }
-      },
-      leadTo(dest, opts = {}) {
-        e.coming = false;
-        leader.lead(way(leader.pos, dest), opts);
-      },
-      release() {
-        cats.setLead(cat, null);
-      },
-    };
-    return e;
-  }
-
-  // ---- paw prints -----------------------------------------------------------
-  function layTrail(session, to, wobble) {
-    const cat = session.cat.position;
-    if (!to || flat(cat, to) < 1.2) return;
-    session.scent?.trailTo?.(cat, to, {
-      maxDist: TRAIL_AHEAD_M, steps: reduced(session) ? 3 : 6, life: 4, peak: 0.8, color: TRAIL_COLOR, rand: wobble,
-    });
-  }
+  // The live lesson's running state, shared with the first-walk and camp-walk modules.
+  const ctx = /** @type {import('../types/guidewalk.js').GuideCtx} */ (/** @type {unknown} */ ({
+    rt: /** @type {import('../types/guidewalk.js').GuideRt} */ (/** @type {unknown} */ (null)),
+    player, progression, hud, audio, bubble, touchUI, canFeedStray, onLessonChange, reduced,
+  }));
 
   // ---- the things switched off, and back on ---------------------------------
   function switchOff(session) {
@@ -278,383 +167,57 @@ export function createGuideWalk({
     hud.setGoals(session.goals.goals);
   }
 
-  // =========================================================================
-  // The guided first walk
-  // =========================================================================
-  function beginFirst(session) {
-    const L = session.lesson;
-    const stray = L.stray;
-    const name = stray.name;
-    const wobble = wobbler();
-    if (L.finished) {
-      // A walk picked up again after its finish: only the small last line.
-      rt = /** @type {import('../types/guidewalk.js').GuideRt} */ ({ kind: 'first', session, L, name, tut: L.tutorial, idle: true });
-      session.hints?.setBlocked?.(false);
-      showGoals(session);
-      paint();
-      return;
-    }
-    const walkable = (x, z) => isWalkableAt(session.areaData, x, z);
-    const e = escort(session, session.strayCats, stray, walkable);
-    e.leader.sit();
-    rt = /** @type {import('../types/guidewalk.js').GuideRt} */ ({
-      kind: 'first', session, L, e, name, wobble,
-      tut: L.tutorial,
-      last: { x: session.cat.position.x, z: session.cat.position.z },
-      moved: L.tutorial.step > STEP.walk ? 99 : 0,
-      accum: FACTS_EVERY_S, trailIn: 0, restIn: 2,
-      slow: false, target: null, ring: null, freeIn: null, demoIn: null,
-      facts: { moved: 0, active: false, guideDist: 0, canFeed: true, hasTreasure: true },
-    });
-    L.open = L.tutorial.open;
-    if (L.open) switchOff(session);
-    // The save: a new child's guided walk is now "left half way" until its
-    // finish; a second try is the last one. A walk picked up again changes
-    // nothing here.
-    if (!L.resumed) {
-      if (progression.state.tutorial.first === 'part') progression.setTutorialFirst('done');
-      else progression.setTutorialFirst('part');
-    }
-    progression.setTutorialGuide?.(name);
-    if (L.tutorial.step <= STEP.hello) {
-      rt.ring = groundRing();
-      stray.group.add(rt.ring);
-    }
-    // She meows once: here I am.
-    audio.trill?.(0.7, 1.35);
-    paint();
-  }
-
-  function dropGroundRing() {
-    if (!rt?.ring) return;
-    rt.ring.parent?.remove(rt.ring);
-    rt.ring.geometry.dispose();
-    rt.ring.material.dispose();
-    rt.ring = null;
-  }
-
-  // The treasure she leads to: the nearest one still on the ground.
-  function pickTreasure(session, from) {
-    let best = null;
-    let bestD = Infinity;
-    for (const c of session.areaData.collectibles ?? []) {
-      if (!session.collectibleMeshes.has(c.id) || (c.y ?? 0) > 0.5) continue;
-      const d = flat(from, c);
-      if (d < bestD) { bestD = d; best = c; }
-    }
-    return best;
-  }
-  const treasureLeft = (session) => session.walk.carried < session.walk.carryCap && !!pickTreasure(session, session.cat.position);
-
-  function startLead() {
-    const { session, e } = rt;
-    rt.target = pickTreasure(session, e.leader.pos);
-    if (!rt.target) return;
-    // She stops every few metres and looks back (closer than a leader's usual
-    // gap: on a phone a cat six metres off to one side is out of the picture).
-    e.leadTo(rt.target, { speed: rt.slow ? WALK_SPEED : leadSpeed(rt.L), standoff: 1.1, ahead: GUIDE_LEAD_AHEAD_M, near: GUIDE_LEAD_NEAR_M });
-  }
-
-  function promptOf(session) {
-    const p = session.prompt;
-    if (!p) return null;
-    if (p.kind === 'stray' && p.data === rt.L.stray) return 'hello';
-    if (p.kind === 'stray-feed' && p.data === rt.L.stray) return 'fish';
-    if (p.kind === 'collect' && session.walk.carried < session.walk.carryCap) return 'pickup';
-    return null;
-  }
-
   function paint() {
-    if (!rt) return;
+    if (!ctx.rt) return;
     const touch = !!getIsTouch();
-    if (rt.kind === 'first') {
-      const v = rt.tut.view({ prompt: promptOf(rt.session) });
+    if (ctx.rt.kind === 'first') {
+      const v = ctx.rt.tut.view({ prompt: first.promptOf(ctx.rt.session) });
       bubble.guide(v ? {
-        text: line(v.id, { touch, name: rt.name, glyph: true }),
+        text: line(v.id, { touch, name: ctx.rt.name, glyph: true }),
         more: v.more ? line(v.more, { touch }) : null,
         pic: PICS[v.id] ?? '🐾',
         keys: touch || tvState.input === 'pad' ? null : KEYS[v.id] ?? null,
         chip: v.chip, ring: v.ring, grow: v.grow, thumb: v.thumb,
       } : null);
     } else {
-      const id = rt.arrived ? 'camp.here' : rt.name ? 'camp.follow' : 'camp.trail';
-      bubble.guide(rt.done ? null : {
-        text: line(id, { touch, name: rt.name ?? '', glyph: true }), pic: PICS[id], more: null, keys: null,
-        chip: rt.chip && !rt.arrived ? 'paw' : null, ring: null, grow: false, thumb: null,
+      const id = ctx.rt.arrived ? 'camp.here' : ctx.rt.name ? 'camp.follow' : 'camp.trail';
+      bubble.guide(ctx.rt.done ? null : {
+        text: line(id, { touch, name: ctx.rt.name ?? '', glyph: true }), pic: PICS[id], more: null, keys: null,
+        chip: ctx.rt.chip && !ctx.rt.arrived ? 'paw' : null, ring: null, grow: false, thumb: null,
       });
     }
   }
 
-  function finishFirst() {
-    const { session, L, e } = rt;
-    L.open = false;
-    L.finished = true;
-    switchOn(session, { hints: false });
-    dropGroundRing();
-    progression.setTutorialFirst('done');
-    const gift = progression.giveTutorialGift?.() ?? 0;
-    L.gift = gift;
-    // She jumps for joy; leaves burst; the new-skill tune.
-    e.coming = false;
-    rt.demoIn = null;
-    e.leader.sit();
-    e.leader.pose('pounce', 1.4);
-    session.fx?.burst(L.stray.group.position, 0xf2c14e, 26);
-    session.fx?.burst(session.cat.position, 0x8ae08a, 18);
-    audio.unlockFanfare?.();
-    if (gift > 0) {
-      hud.setPoints(progression.state.points);
-      session.fx?.popup?.(session.cat.position, `+${gift} 🐾`, { value: gift });
-    }
-    showGoals(session);
-    rt.freeIn = 5; // then she wanders like any friendly stray
-    onLessonChange(session);
-  }
-
-  function applyFirst(effects) {
-    const { session, e, L } = rt;
-    const child = session.cat.position;
-    for (const fx of effects) {
-      if (fx.t === 'meow') {
-        audio.trill?.(0.7, 1.35);
-      } else if (fx.t === 'steps') {
-        // (Already on her way to the child: she just keeps coming.)
-        if (!e.coming) e.leader.steps(fx.n);
-      } else if (fx.t === 'come') {
-        e.comeTo(child, { standoff: 1.4 });
-      } else if (fx.t === 'rub') {
-        e.comeTo(child, { standoff: 0.8 });
-      } else if (fx.t === 'trail') {
-        rt.trailIn = 0;
-      } else if (fx.t === 'lead') {
-        rt.slow = false;
-        startLead();
-      } else if (fx.t === 'halfback') {
-        e.coming = false;
-        e.leader.approach({ standoff: 2, budget: flat(e.leader.pos, child) / 2, speed: TROT_SPEED });
-        rt.relead = true;
-      } else if (fx.t === 'back') {
-        e.comeTo(child, { standoff: 1.6, speed: TROT_SPEED });
-        rt.slow = true;
-        rt.relead = true;
-      } else if (fx.t === 'demo') {
-        // She pounces on the spot, a clear step away from the child's cat.
-        e.coming = false;
-        const gap = flat(e.leader.pos, child);
-        if (gap < DEMO_CLEAR_M) {
-          const ux = gap > 0.05 ? (e.leader.pos.x - child.x) / gap : 1;
-          const uz = gap > 0.05 ? (e.leader.pos.z - child.z) / gap : 0;
-          e.leader.goTo({ x: child.x + ux * DEMO_CLEAR_M, z: child.z + uz * DEMO_CLEAR_M }, { speed: TROT_SPEED });
-          rt.demoIn = 1.2;
-        } else {
-          e.leader.sit();
-          rt.demoIn = 0;
-        }
-      } else if (fx.t === 'finish') {
-        finishFirst();
-      } else if (fx.t === 'step') {
-        if (fx.step > STEP.hello) dropGroundRing();
-        // The last line is a chip now: the hints may have the bubble again.
-        if (fx.step === STEP.free) session.hints?.setBlocked?.(false);
-        L.open = rt.tut.open;
-        rt.relead = false;
-      }
-    }
-  }
-
-  function updateFirst(dt) {
-    if (rt.idle) return;
-    const { session, tut, e, L } = rt;
-    const child = session.cat.position;
-    // Metres walked: a jump of more than a stride or two is not walking.
-    const d = flat(child, rt.last);
-    if (d < 1.5) rt.moved += d;
-    rt.last.x = child.x; rt.last.z = child.z;
-    e.tick(dt, child);
-    if (rt.demoIn !== null) {
-      rt.demoIn -= dt;
-      if (rt.demoIn <= 0 || (e.leader.order === 'go' && e.leader.arrived)) {
-        rt.demoIn = null;
-        e.leader.sit();
-        e.leader.pose('pounce', 0.9);
-        session.fx?.burst(L.stray.group.position, 0xd8cdb8, 6);
-      }
-    }
-    if (rt.freeIn !== null) {
-      rt.freeIn -= dt;
-      if (rt.freeIn <= 0) { rt.freeIn = null; e.release(); }
-    }
-    rt.accum += dt;
-    if (rt.accum < FACTS_EVERY_S) return;
-    const step = rt.accum;
-    rt.accum = 0;
-    const f = rt.facts;
-    f.moved = rt.moved;
-    f.active = (player.speed ?? 0) > 0.3;
-    f.guideDist = flat(child, e.leader.pos);
-    if (tut.open) {
-      f.canFeed = !!canFeedStray(session, L.stray) || tut.did.fish;
-      f.hasTreasure = treasureLeft(session);
-    }
-    applyFirst(tut.update(step, f));
-    if (!rt) return;
-    const at = tut.step;
-    if (tut.open) {
-      // Step 1: the walk circle is shown again if a first touch put it away.
-      if (at === STEP.walk) {
-        rt.restIn -= step;
-        if (!f.active && rt.restIn <= 0) { rt.restIn = 2; touchUI?.restAgain?.(); }
-      }
-      // She never lets the child get lost: far off, she trots after and sits
-      // a little way ahead (steps 2 to 4); in step 3 she stays in reach.
-      const far = at === STEP.fish ? FEED_REACH_M : AWAY_M;
-      if (at >= STEP.hello && at <= STEP.follow && f.guideDist > far && !e.coming && !e.leader.posing) {
-        e.comeTo(child, { standoff: at === STEP.fish ? 1.4 : 3, speed: TROT_SPEED * 1.25 });
-        if (at === STEP.follow) rt.relead = true;
-      }
-      // Step 4: back beside the child, she sets off for the treasure again.
-      if (at === STEP.follow && rt.relead && !e.coming && f.guideDist < GUIDE_LEAD_NEAR_M + 0.6
-          && (e.leader.order !== 'approach' || e.leader.arrived)) {
-        rt.relead = false;
-        startLead();
-      }
-      // Paw prints: to her (step 2), and to her as she leads (step 4).
-      rt.trailIn -= step;
-      if (rt.trailIn <= 0 && (at === STEP.hello || at === STEP.follow) && !promptOf(session)) {
-        rt.trailIn = TRAIL_EVERY_S;
-        layTrail(session, e.leader.pos, rt.wobble);
-      }
-    }
-    paint();
-    bubble.update();
-  }
-
-  // =========================================================================
-  // The first camp walk
-  // =========================================================================
-  function beginCamp(session) {
-    const L = session.lesson;
-    const walkable = L.walkable ?? ((x, z) => isWalkableAt(session.areaData, x, z));
-    const e = L.cat ? escort(session, session.clanCats, L.cat, walkable) : null;
-    const memo = {};
-    const ground = session.ground;
-    const canStep = ground && !ground.flat && typeof ground.canStep === 'function'
-      ? (ax, az, bx, bz) => ground.canStep(ax, az, bx, bz) : null;
-    rt = /** @type {import('../types/guidewalk.js').GuideRt} */ ({
-      kind: 'camp', session, L, e, wobble: wobbler(),
-      name: L.cat ? L.cat.name : null,
-      camp: L.camp,
-      wayFrom: (from) => findPath(walkable, session.areaData.bounds, from, L.camp, { canStep, memo }) ?? [{ x: L.camp.x, z: L.camp.z }],
-      accum: FACTS_EVERY_S, trailIn: 0, t: 0, hereFor: 0, waited: 0,
-      arrived: false, done: false, chip: false, objective: false,
-    });
-    if (session.campMarker) session.campMarker.pulse = reduced(session) ? 'still' : 'beat';
-    if (e) e.leadTo(L.camp, campLead(L));
-    // One thing at a time: no hint takes the bubble on the way to the camp.
-    session.hints?.setBlocked?.(true);
-    paint();
-  }
-
-  function endCamp(session, { arrived }) {
-    const L = session.lesson;
-    if (session.campMarker) delete session.campMarker.pulse;
-    if (rt.objective) { hud.setObjective(null); rt.objective = false; }
-    // (At the camp the hints wait a little longer, until the arrival words have been read.)
-    if (!arrived) session.hints?.setBlocked?.(false);
-    progression.setTutorialCamp?.();
-    rt.e?.release();
-    showGoals(session);
-    L.finished = true;
-    if (!arrived) { rt.done = true; paint(); }
-    onLessonChange(session);
-  }
-
-  function updateCamp(dt) {
-    const { session, e, L } = rt;
-    const child = session.cat.position;
-    if (e) e.tick(dt, child);
-    rt.accum += dt;
-    if (rt.accum < FACTS_EVERY_S) return;
-    const step = rt.accum;
-    rt.accum = 0;
-    if (rt.done) return;
-    if (rt.arrived) {
-      rt.hereFor += step;
-      if (rt.hereFor >= CAMP_HERE_S) { rt.done = true; session.hints?.setBlocked?.(false); paint(); }
-      return;
-    }
-    rt.t += step;
-    const dist = flat(child, rt.camp);
-    // The pill, unless a race or an errand is using it.
-    const busy = session.quest?.state === 'active' || (session.race?.state && session.race.state !== 'idle' && session.race.state !== 'done');
-    if (!busy) { hud.setObjective(line('camp.pill'), dist); rt.objective = true; }
-    else rt.objective = false;
-    if (dist <= (rt.camp.r ?? 6) + 0.5) {
-      // Arrived: a sparkle, a small gift, the words.
-      rt.arrived = true;
-      session.fx?.burst(child, 0xf2c14e, 22);
-      audio.chime?.();
-      progression.addPoints(CAMP_GIFT);
-      hud.setPoints(progression.state.points);
-      session.fx?.popup?.(child, `+${CAMP_GIFT} 🐾`, { value: CAMP_GIFT });
-      endCamp(session, { arrived: true });
-      paint();
-      return;
-    }
-    if (!rt.chip && rt.t >= CAMP_CHIP_AFTER_S) {
-      // Two minutes of other things: the bubble shrinks and the goals come
-      // anyway. The trail and the cat keep pointing.
-      rt.chip = true;
-      session.hints?.setBlocked?.(false);
-      showGoals(session);
-    }
-    if (e) {
-      // Left far behind, the cat comes back for the child, then leads again.
-      const gap = flat(child, e.leader.pos);
-      if (gap > AWAY_M && !e.coming) { e.comeTo(child, { standoff: 3, speed: TROT_SPEED * 1.25 }); rt.relead = true; }
-      // She is at the camp and the child is not coming (a ledge or a bank in
-      // between: the straight way to her is not the way): she goes back for
-      // the child and leads the way round again.
-      rt.waited = e.leader.order === 'lead' && e.leader.arrived && gap > CAMP_FETCH_M ? rt.waited + step : 0;
-      if (rt.waited >= CAMP_FETCH_S && !e.coming) { rt.waited = 0; e.comeTo(child, { standoff: 2, speed: TROT_SPEED }); rt.relead = true; }
-      if (rt.relead && !e.coming && gap < GUIDE_LEAD_NEAR_M + 0.6) {
-        rt.relead = false;
-        e.leadTo(L.camp, campLead(L));
-      }
-    }
-    rt.trailIn -= step;
-    if (rt.trailIn <= 0) {
-      rt.trailIn = TRAIL_EVERY_S;
-      const way = rt.wayFrom(child);
-      if (pathLength(child, way) > 1.5) layTrail(session, pointAlong(child, way, TRAIL_AHEAD_M), rt.wobble);
-    }
-    paint();
-    bubble.update();
-  }
+  ctx.paint = paint;
+  ctx.switchOff = switchOff;
+  ctx.switchOn = switchOn;
+  ctx.showGoals = showGoals;
+  const first = createFirstWalk(ctx);
+  const camp = createCampWalk(ctx);
 
   // What the child just did, from interactions.js.
   bus.on('guide:did', (ev) => {
-    if (!rt || rt.kind !== 'first' || !ev || typeof ev.what !== 'string') return;
-    const guide = !!ev.stray && ev.stray === rt.L.stray;
-    applyFirst(rt.tut.note(ev.what, { guide }));
+    if (!ctx.rt || ctx.rt.kind !== 'first' || !ev || typeof ev.what !== 'string') return;
+    const guide = !!ev.stray && ev.stray === ctx.rt.L.stray;
+    first.apply(ctx.rt.tut.note(ev.what, { guide }));
     paint();
   });
 
   return {
     // The walk's first engage.
     begin(session) {
-      rt = /** @type {typeof rt} */ (/** @type {unknown} */ (null));
+      ctx.rt = /** @type {typeof ctx.rt} */ (/** @type {unknown} */ (null));
       bubble.guide(null);
       const L = session?.lesson;
       if (!L) return;
-      if (L.kind === 'first' && L.stray && L.tutorial && !L.tutorial.skipped) beginFirst(session);
-      else if (L.kind === 'camp' && !L.finished && !session.job) beginCamp(session); // (a co-walk with a place job: the camp walk waits for the next walk)
+      if (L.kind === 'first' && L.stray && L.tutorial && !L.tutorial.skipped) first.begin(session);
+      else if (L.kind === 'camp' && !L.finished && !session.job) camp.begin(session); // (a co-walk with a place job: the camp walk waits for the next walk)
     },
     // Once a frame while the walk is played, with real seconds.
     update(session, dt) {
-      if (!rt || rt.session !== session) return;
-      if (rt.kind === 'first') updateFirst(dt);
-      else updateCamp(dt);
+      if (!ctx.rt || ctx.rt.session !== session) return;
+      if (ctx.rt.kind === 'first') first.update(dt);
+      else camp.update(dt);
     },
     // "Skip the lesson" on the pause card: one tap, nothing asked. The walk
     // becomes an ordinary walk and the three goals appear.
@@ -666,30 +229,30 @@ export function createGuideWalk({
         L.tutorial.skip();
         L.open = false;
         progression.setTutorialFirst('skipped');
-        if (rt && rt.session === session) {
+        if (ctx.rt && ctx.rt.session === session) {
           switchOn(session);
-          dropGroundRing();
-          rt.e.release();
+          first.dropGroundRing();
+          ctx.rt.e.release();
         }
         hud.setLesson?.(false);
         showGoals(session);
-      } else if (rt && rt.session === session) {
-        endCamp(session, { arrived: false });
+      } else if (ctx.rt && ctx.rt.session === session) {
+        camp.end(session, { arrived: false });
       } else {
         progression.setTutorialCamp?.();
         showGoals(session);
       }
-      rt = /** @type {typeof rt} */ (/** @type {unknown} */ (null));
+      ctx.rt = /** @type {typeof ctx.rt} */ (/** @type {unknown} */ (null));
       bubble.guide(null);
       onLessonChange(session);
       return true;
     },
     end() {
-      if (rt) {
+      if (ctx.rt) {
         hud.setToastCap?.(null);
-        if (rt.objective) hud.setObjective(null);
+        if (ctx.rt.objective) hud.setObjective(null);
       }
-      rt = /** @type {typeof rt} */ (/** @type {unknown} */ (null));
+      ctx.rt = /** @type {typeof ctx.rt} */ (/** @type {unknown} */ (null));
       bubble.clear();
     },
   };
