@@ -137,7 +137,12 @@ describe('the room list (lobby chips)', () => {
     for (const bad of HOSTILE) {
       rooms.set(room([{ playerId: 'me000000', petName: 'Mittens' }, { playerId: 'zz', petName: bad }]));
       const h = html();
-      expect(h).toContain('<span class="wt-roster-chip">🟢 Mystery Cat'); // the host's chip also carries Send away
+      // the host's chip: the exact markup, Send away button included, and nothing after it
+      expect(h).toContain('<span class="wt-roster-chip">🟢 Mystery Cat <button class="wt-kick" data-kick-id="zz" aria-label="Send Mystery Cat away">Send away</button></span>');
+      // a joiner's chip (not the host) is the original exact form
+      rooms.set({ ...room([{ playerId: 'me000000', petName: 'Mittens' }, { playerId: 'zz', petName: bad }]), hosted: false, isHost: false });
+      expect(html()).toContain('<span class="wt-roster-chip">🟢 Mystery Cat</span>');
+      rooms.set(room([{ playerId: 'me000000', petName: 'Mittens' }, { playerId: 'zz', petName: bad }]));
       expect(h).not.toContain('src=x');
       expect(h).not.toContain('xxxxxxxxxxxxxxxxxxxx');
       expect(h).not.toContain('‮');
@@ -291,7 +296,7 @@ describe('hiding a visitor in Player pets', () => {
     const out = catchBoth();
     openSheet('colony');
     await flush();
-    expect(out.hidden).toContain('<span class="friend-name">Mystery Cat'); // the host's chip also carries Send away
+    expect(out.hidden).toContain('<span class="friend-name">Mystery Cat</span>');
     expect(out.hidden).not.toContain('src=x');
   });
   it('the Hide control is at least 44px everywhere', async () => {

@@ -356,7 +356,7 @@ describe('in a room', () => {
     rooms.set({ code: 'ABCD', roster: [{ playerId: 'p2', petName: 'Robin' }], isHost: true, pair: false, starting: false, hosted: true });
     const s = sheet();
     expect(s).toContain('class="wt-room"');
-    expect(s).toContain('<span class="wt-roster-chip">🟢 Robin'); // a host's chip also carries Send away
+    expect(s).toContain('<span class="wt-roster-chip">🟢 Robin <button class="wt-kick" data-kick-id="p2" aria-label="Send Robin away">Send away</button></span>');
     expect(s).toContain('<button id="wt-leave">Leave room</button>');
     expect(s).not.toContain('wt-choices');
     expect(s).not.toContain('>Play now</h3>');
