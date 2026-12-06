@@ -127,9 +127,9 @@ export function waterSets(waters) {
 function pushOutOfColliders(pos, colliders) {
   for (const c of colliders) {
     const dx = pos.x - c.x;
-    const dz = pos.z - c.z;
+    const dz = pos.z - c.z, min = c.r + CAT_RADIUS;
+    if (dx >= min || dx <= -min || dz >= min || dz <= -min) continue; // hypot(dx, dz) >= max(|dx|, |dz|) >= min: out of reach, no square root
     const d = Math.hypot(dx, dz);
-    const min = c.r + CAT_RADIUS;
     if (d < min && d > 0.0001) {
       pos.x = c.x + (dx / d) * min;
       pos.z = c.z + (dz / d) * min;
