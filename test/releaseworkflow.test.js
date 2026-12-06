@@ -48,12 +48,26 @@ describe('release workflow', () => {
     expect(on).not.toMatch(/branches|pull_request|schedule|workflow_dispatch/);
   });
 
-  it('has contents: write and no other permission', () => {
-    const perms = topBlock(release, 'permissions')
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
-    expect(perms).toEqual(['contents: write']);
+  it('is read-only by default; only the publish job has contents: write, and it runs no repo code', () => {
+    const perms = (block) => block.split('\n').map((l) => l.trim()).filter(Boolean);
+    expect(perms(topBlock(release, 'permissions'))).toEqual(['contents: read']);
+    const jobs = topBlock(release, 'jobs');
+    const parts = jobs.split(/^ {2}(?=\w[\w-]*:\s*$)/m).filter(Boolean);
+    const byName = Object.fromEntries(parts.map((p) => [/^(\w[\w-]*):/.exec(p)[1], p]));
+    expect(Object.keys(byName).sort()).toEqual(['build', 'publish']);
+    // Exactly one `contents: write` in the file, and it is inside publish.
+    expect((code(release).match(/contents:\s*write/g) || []).length).toBe(1);
+    expect(byName.publish).toMatch(/permissions:\s*\n\s+contents: write\s*\n/);
+    expect(byName.build).not.toMatch(/write/);
+    expect(byName.build).toMatch(/permissions:\s*\n\s+contents: read\s*\n/);
+    // publish needs build, and checks out nothing and installs nothing.
+    expect(byName.publish).toMatch(/needs:\s*build\b/);
+    expect(byName.publish).not.toMatch(/actions\/checkout|actions\/setup-node|npm |npx |node /);
+    expect(byName.publish).toMatch(/actions\/download-artifact@[0-9a-f]{40}/);
+    expect(byName.build).toMatch(/actions\/upload-artifact@[0-9a-f]{40}/);
+    // The release is created only in publish.
+    expect(byName.build).not.toMatch(/gh release/);
+    expect(byName.publish).toMatch(/gh release create/);
   });
 
   it('does not deploy or touch Pages', () => {
