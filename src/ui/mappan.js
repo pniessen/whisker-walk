@@ -15,6 +15,7 @@
 // off. A world without x/y starts at 0 0.
 //
 // Zooming is instant (no animation), so reduced motion needs nothing more.
+import './wherenextring.css';
 import { WORLD_VIEW } from './territorymap.js';
 import { pagePoint } from '../touchinput.js';
 import { MIN_TARGET_PX, floorScale, minScaleFor, clampView, startView, viewBoxAttr } from './mapframe.js';
@@ -88,6 +89,14 @@ export function attachMapPan(frame, { world = WORLD_VIEW, targets = [], focus = 
   };
   const box0 = readBox();
   if (!box0) return null;
+  // the "where next" ring (src/nextplace.js), drawn here so the start-up download does not carry it
+  const next = targets.find((t) => t.next);
+  if (next && svg.ownerDocument?.createElementNS) {
+    const ring = svg.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    ring.setAttribute('class', 'wm-next');
+    ring.setAttribute('cx', String(next.x)); ring.setAttribute('cy', String(next.y)); ring.setAttribute('r', String(Math.min(next.r, 110) * 0.92));
+    svg.appendChild(ring);
+  }
   const minScale = minScaleFor(targets);
 
   const api = { view: /** @type {{ x: number, y: number, w: number, h: number } | null} */ (null), detach };

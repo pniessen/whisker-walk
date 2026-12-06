@@ -29,7 +29,8 @@ const { SHEET_NAME, SHEET_LABEL } = await import('../src/ui/dressingroom.js');
 const { phrase } = await import('../src/clanphrases.js');
 const { words } = await import('../src/wordset.js');
 const { withOffWords } = await import('./helpers/offwords.js');
-const { renderColonyHtml, renderPairingHtml, pairingErrorLine, renderNewsHtml } = await import('../src/ui/colonypanel.js');
+const { pairingErrorLine, renderNewsHtml } = await import('../src/ui/colonypanel.js');
+const { renderColonyHtml, renderPairingHtml } = await import('../src/ui/colonysheet.js');
 
 function fakeEl(doc) {
   const el = {
