@@ -135,6 +135,7 @@ export function createWalkEvents({
       // the oldest line (this hint) is the one dropped. isTouch is read here,
       // not at walk start: a hybrid device's engage tap reveals it as touch.
       if (session.chatHintPending) { session.chatHintPending = false; hud.toast(chatHintLine(getIsTouch())); }
+      hud.setToastHold?.(!!(session.storyCard?.isOpen?.() || session.storyCard?.isPending?.()), true); // the story card first: the toasts below wait for it
       const line = takeArrivalLine(session);
       if (line) hud.toast(line);
       for (const moveLine of takeMoveLines(session)) hud.toast(moveLine);
