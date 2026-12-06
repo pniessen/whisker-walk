@@ -1,9 +1,2 @@
-/* "where next": one gold dot on today's place card while a place she has not tried waits on the map (src/nextplace.js) */
-.dr-next-dot { position: absolute; top: 8px; left: 8px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold, #f2c14e);
-  border: 2px solid #fffdf6; box-shadow: 0 0 0 0 rgba(242, 193, 78, .7); animation: wm-next-pulse 2.4s ease-out infinite; pointer-events: none; }
-/* ... and one soft gold ring round that place on the map; it never takes a tap */
-.world-map .wm-next { fill: none; stroke: var(--gold, #f2c14e); stroke-width: 9; stroke-dasharray: 22 16; pointer-events: none;
-  paint-order: stroke; filter: drop-shadow(0 0 3px rgba(58, 42, 26, .6)); animation: wm-next-glow 2.4s ease-in-out infinite; }
-@keyframes wm-next-glow { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-@keyframes wm-next-pulse { 0% { box-shadow: 0 0 0 0 rgba(242, 193, 78, .7); } 100% { box-shadow: 0 0 0 12px rgba(242, 193, 78, 0); } }
-@media (prefers-reduced-motion: reduce) { .dr-next-dot, .world-map .wm-next { animation: none; } }
+/* "where next" (src/worldmap.js): a gold dot on today's place card; it never takes a tap (the map's ring is wherenextring.css) */
+.dr-next-dot { position: absolute; top: 8px; left: 8px; width: 14px; height: 14px; border-radius: 50%; background: #f2c14e; border: 2px solid #fffdf6; pointer-events: none; }

@@ -13,7 +13,6 @@
 import { clanName } from '../clanhomes.js';
 import { LAND } from '../territories.js';
 import { STREET_LAND, TOWN_LAND, GATE_LAND, ISLAND_HIT_R, MOON_BEAM } from '../worldmap.js';
-import './wherenext.css';
 import { escapeHtml } from '../escapehtml.js';
 import { phrase } from '../clanphrases.js';
 
@@ -291,7 +290,6 @@ export function renderWorldMapHtml(model) {
   const button = (r, id, x, y, label) => `<g class="tm-region ${stateClasses(r)}" data-region="${escapeHtml(id)}" data-dr-map-place="${escapeHtml(r.areaId)}"`
     + ` data-x="${n(x)}" data-y="${n(y)}" role="button" tabindex="0" aria-label="${escapeHtml(label)}">`;
   const places = m.regions.map((r) => button(r, r.id, r.x, r.y, `${r.name}: ${r.line}`)
-    + (r.next ? `<circle class="wm-next" cx="${n(r.x)}" cy="${n(r.y)}" r="${n(Math.min(r.r, 110) * 0.92)}" aria-hidden="true"/>` : '')
     + `<path class="tm-hit"${onLand(r) ? ' clip-path="url(#wm-land)"' : ''} d="${shapeOf(r)}"/>${labelHtml(r)}${campHtml(r)}</g>`).join('');
 
   const isl = m.island;
