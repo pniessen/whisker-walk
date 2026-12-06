@@ -25,7 +25,7 @@ const KEYS = Object.freeze({
 });
 
 // `reduced(session)` is the reduced-motion test; `switchOff`, `switchOn` and `showGoals` are guidewalk.js's.
-export function createFirstWalk(player, progression, hud, audio, bubble, touchUI, getIsTouch, canFeedStray, onLessonChange, reduced, switchOff, switchOn, showGoals) {
+export function createFirstWalk(player, progression, hud, audio, bubble, touchUI, getIsTouch, canFeedStray, onLessonChange, reduced, switchOff, switchOn, showGoals, camera) {
   let rt = /** @type {import('../types/guidewalk.js').GuideRt} */ (/** @type {unknown} */ (null)); // the live lesson's running state
   const layTrail = (session, to, wobble) => layTrailAt(session, to, wobble, reduced(session));
 
@@ -178,7 +178,7 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
         startLead();
         // (The view never turns by itself: turned to her unless she is in the picture. Not on a walk picked up again. Looked at again below, once she has trotted off to one side.)
         rt.turns = L.resumed ? TURNS_MAX : 0; rt.stillS = 0; rt.outS = 0; rt.turnGap = 0; rt.restIn = 0;
-        if (!L.resumed && showGuide(session.camera, player, child, e.leader.pos)) { rt.turns = 1; rt.turnGap = TURN_GAP_S; }
+        if (!L.resumed && showGuide(camera, player, child, e.leader.pos)) { rt.turns = 1; rt.turnGap = TURN_GAP_S; }
       } else if (fx.t === 'halfback') {
         rt.turns = 0; // the nudge: she walks back to within sight, and the view turns to her again
         e.coming = false;
@@ -255,9 +255,9 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
     if (tut.open && at === STEP.follow) {
       // She stands still and the guide is out of the picture (she trotted off to one side): the view turns to her, a few times at most.
       rt.stillS = f.active ? 0 : rt.stillS + step;
-      rt.outS = guideInView(session.camera, e.leader.pos) ? 0 : rt.outS + step; // how long she has been out of the picture
+      rt.outS = guideInView(camera, e.leader.pos) ? 0 : rt.outS + step; // how long she has been out of the picture
       rt.turnGap = Math.max(0, rt.turnGap - step);
-      if ((rt.stillS >= 1 || rt.outS >= OUT_TURN_S) && rt.turnGap <= 0 && rt.turns < TURNS_MAX && showGuide(session.camera, player, child, e.leader.pos)) { rt.turns += 1; rt.turnGap = TURN_GAP_S; }
+      if ((rt.stillS >= 1 || rt.outS >= OUT_TURN_S) && rt.turnGap <= 0 && rt.turns < TURNS_MAX && showGuide(camera, player, child, e.leader.pos)) { rt.turns += 1; rt.turnGap = TURN_GAP_S; }
     }
     if (tut.open) {
       // Steps 1 and 4: the walk circle is shown again if a first touch put it away. Step 4 also holds the toasts: nothing over the line.

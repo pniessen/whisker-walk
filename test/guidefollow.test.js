@@ -12,13 +12,14 @@ import { STEP } from '../src/tutorial.js';
 import { mulberry32 } from '../src/rng.js';
 import { bus } from '../src/events.js';
 import { memoryStorage } from './helpers/storage.js';
+import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument();
 const realDocument = globalThis.document;
 const { build } = await import('../src/world/neighborhood.js');
 
 // The follow step, from the fed guide on: `walker(t, cat, leader)` moves the child's cat (seconds since the step began).
-function follow(walker, secs = 40) {
+function follow(walker, secs = 40, { noTreasure = false } = {}) {
   vi.stubGlobal('document', realDocument);
   const scene = new THREE.Scene();
   const area = build(scene);
@@ -33,18 +34,19 @@ function follow(walker, secs = 40) {
   const lesson = buildFirstLesson(lessonFor(progression.state, { areaId: 'neighborhood' }), { strayCats, areaData: area, goals: { goals: [] }, resume: null });
   const marks = [];
   const session = {
-    lesson, goals: null, areaData: area, ground: player.ground, strayCats, camera, reducedMotion: false, cat, prompt: null,
+    lesson, goals: null, areaData: area, ground: player.ground, strayCats, reducedMotion: false, cat, prompt: null,
     collectibleMeshes: new Map(area.collectibles.map((c) => [c.id, {}])), walk: { carried: 0, carryCap: 2 }, scent: { trailTo() {} }, hints: { setBlocked() {} }, fx: { burst() {}, popup() {} },
   };
   const hud = { setToastCap() {}, setGoals() {}, setPoints() {}, setObjective() {}, setLesson() {}, setToastHold() {} };
-  const gw = createGuideWalk({ player, progression, settings: { get: () => false }, hud, bubble: { guide: (v) => marks.push(v), update() {}, clear() {} }, touchUI: { restAgain() {} }, audio: { trill() {}, unlockFanfare() {}, chime() {} }, getIsTouch: () => true, canFeedStray: () => true });
+  const gw = createGuideWalk({ player, progression, settings: { get: () => false }, hud, bubble: { guide: (v) => marks.push(v), update() {}, clear() {} }, touchUI: { restAgain() {} }, camera, audio: { trill() {}, unlockFanfare() {}, chime() {} }, getIsTouch: () => true, canFeedStray: () => true });
   gw.begin(session);
   const guide = lesson.stray;
   cat.position.set(guide.group.position.x, 0, guide.group.position.z + 1.6); // she has walked up to her, said hello and fed her
   player.update(0.1, area.colliders, area.bounds, area.waters);
   bus.emit('guide:did', { what: 'greet', stray: guide });
+  if (noTreasure) session.collectibleMeshes.clear(); // nothing left on the ground to lead to
   bus.emit('guide:did', { what: 'feed', stray: guide });
-  expect(lesson.tutorial.step).toBe(STEP.follow);
+  if (!noTreasure) expect(lesson.tutorial.step).toBe(STEP.follow);
   const samples = [];
   for (let t = 0; t < secs; t += 0.1) {
     walker(t, cat, guide.group.position, player);
@@ -89,5 +91,19 @@ describe('the follow step in the world: the cues', () => {
     const rings = r.marks.filter((m) => m && m.text?.startsWith('Follow')).map((m) => m.ring);
     expect(rings[0]).toBe('move');
     expect(rings.at(-1)).toBe(null);
+  });
+});
+
+describe('the follow step is wired to the real camera', () => {
+  it('main.js hands the camera to the guide walk (the session has none: the view turn needs it)', () => {
+    const src = readSource('src/main.js');
+    const at = src.indexOf('createGuideWalk({');
+    expect(at).toBeGreaterThan(0);
+    expect(src.slice(at, src.indexOf('});', at))).toMatch(/\bcamera\b/);
+  });
+
+  it('with no treasure left to lead to, the step ends by itself and the walk goes on to the pounce', () => {
+    const r = follow(() => {}, 3, { noTreasure: true });
+    expect(r.step).toBe(STEP.pounce);
   });
 });

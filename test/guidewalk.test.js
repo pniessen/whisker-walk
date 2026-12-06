@@ -174,7 +174,7 @@ describe('the guide cat is one of the walk\'s own strays, moved', () => {
 
 // A walk small enough to hold in a test: real strays, the real script, fakes
 // for the screen and the sound.
-function harness({ first = null, gift = false, touch = true } = {}) {
+function harness({ first = null, gift = false, touch = true, camera = undefined } = {}) {
   const storage = memStorage();
   if (first !== null || gift) storage.setItem('whisker-walk-save', JSON.stringify({ version: 4, walks: { neighborhood: 2 }, tutorial: { first, camp: false, hints: {}, told: { thing: null, visits: 0 }, ...(gift ? { gift: true } : {}) } }));
   const progression = createProgression(storage);
@@ -198,7 +198,7 @@ function harness({ first = null, gift = false, touch = true } = {}) {
   const bubble = { guide: (v) => calls.guide.push(v), update() {}, clear() {} };
   const player = { speed: 0, setViewYaw: (y) => calls.yaws.push(y) };
   const guideWalk = createGuideWalk({
-    player, progression, settings: { get: () => false }, hud, bubble, touchUI: { restAgain() { calls.rests += 1; } },
+    player, progression, settings: { get: () => false }, hud, bubble, touchUI: { restAgain() { calls.rests += 1; } }, camera,
     audio: { trill() {}, unlockFanfare: () => { calls.fanfare += 1; }, chime() {} },
     getIsTouch: () => touch, canFeedStray: () => true, onLessonChange: () => { calls.changed += 1; },
   });
@@ -370,10 +370,9 @@ describe('the follow step: Bean is easy to find', () => {
   };
 
   it('the view turns once to Bean when she is off the picture, and ends facing her', () => {
-    const h = harness();
     // a camera looking south (+z) while Bean stands to the north: she is behind the view
     const yaw = () => h.calls.yaws.at(-1) ?? Math.PI; // the camera looks along the last turn (south to begin with)
-    h.session.camera = { position: new THREE.Vector3(0, 3, 50), getWorldDirection: (v) => v.set(-Math.sin(yaw()), 0, -Math.cos(yaw())) };
+    const h = harness({ camera: { position: new THREE.Vector3(0, 3, 50), getWorldDirection: (v) => v.set(-Math.sin(yaw()), 0, -Math.cos(yaw())) } });
     const guide = toFollow(h);
     expect(h.lesson.tutorial.step).toBe(STEP.follow);
     expect(h.calls.yaws).toHaveLength(1);
@@ -384,8 +383,7 @@ describe('the follow step: Bean is easy to find', () => {
   });
 
   it('no turn when Bean is already in the picture', () => {
-    const h = harness();
-    h.session.camera = { position: new THREE.Vector3(0, 3, 50), getWorldDirection: (v) => v.set(0, 0, -1) };
+    const h = harness({ camera: { position: new THREE.Vector3(0, 3, 50), getWorldDirection: (v) => v.set(0, 0, -1) } });
     toFollow(h);
     expect(h.calls.yaws).toHaveLength(0);
   });

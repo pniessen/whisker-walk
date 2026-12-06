@@ -118,7 +118,7 @@ export function placeCampGuide(clanCats, way, from) {
 
 
 export function createGuideWalk({
-  player, progression, settings, hud, audio, bubble, touchUI,
+  player, progression, settings, hud, audio, bubble, touchUI, camera,
   getIsTouch = () => false,
   // interactions.js: can this stray be fed on this walk? (The colony's rules.)
   canFeedStray = () => true,
@@ -148,7 +148,7 @@ export function createGuideWalk({
     hud.setGoals(session.goals.goals);
   }
 
-  const first = createFirstWalk(player, progression, hud, audio, bubble, touchUI, getIsTouch, canFeedStray, onLessonChange, reduced, switchOff, switchOn, showGoals);
+  const first = createFirstWalk(player, progression, hud, audio, bubble, touchUI, getIsTouch, canFeedStray, onLessonChange, reduced, switchOff, switchOn, showGoals, camera);
   const camp = createCampWalk(progression, hud, audio, bubble, getIsTouch, onLessonChange, reduced, showGoals);
 
   // What the child just did, from interactions.js.
