@@ -22,6 +22,20 @@ describe('Two-player couch mode: the Settings switch and the URL', () => {
     expect(createSettings(st).get('couchMode')).toBe(false); // junk reads as off
   });
 
+  it('split screen is on by default, persists per device, and junk reads as on', () => {
+    const st = memoryStorage();
+    const s = createSettings(st);
+    expect(s.get('splitScreen')).toBe(true);
+    s.set('splitScreen', false);
+    expect(createSettings(st).get('splitScreen')).toBe(false);
+    st.setItem('whisker-walk-settings', JSON.stringify({ splitScreen: 'no' }));
+    expect(createSettings(st).get('splitScreen')).toBe(true);
+    const src = readSource('src/ui/homebase.js');
+    expect(src).toContain("settingsSwitchHtml('set-split', s.splitScreen !== false,");
+    expect(src).toContain("settings.set('splitScreen', e.target.checked)");
+    expect(readSource('src/main.js')).toContain("splitMode(location.search, couchOn() && settings.get('splitScreen') !== false)");
+  });
+
   it('?coop=1 turns it on and ?coop=0 turns it off for one page load, over the saved switch', () => {
     expect(coopMode('', false)).toBe(false);
     expect(coopMode('', true)).toBe(true);
