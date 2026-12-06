@@ -11,6 +11,7 @@ import { stepFrom, route, atNode, TAP_SNAP } from './graph.js';
 import { createWalker } from './walker.js';
 import { createWorldScene } from './scene.js';
 import { buildCat } from '../cat/model.js';
+import { CATALOG } from '../progression.js';
 import { buildDressingModel, PLACE_PICTURE } from '../ui/dressingroom.js';
 import './worldwalk.css';
 
@@ -319,9 +320,9 @@ export function heroCat(state, catalog) {
 /**
  * The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
  * frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
- * @param {{ root: ParentNode, catalog: unknown, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean }} o
+ * @param {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean }} o
  */
-export function createDoor({ root, catalog, getState, getIsTouch, reduced, live }) {
+export function createDoor({ root, getState, getIsTouch, reduced, live }) {
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
   const host = () => root.querySelector('[data-wwm-host]');
@@ -331,7 +332,7 @@ export function createDoor({ root, catalog, getState, getIsTouch, reduced, live 
       if (!h) return;
       if (map) { map.update(getState()); map.attach(h); return; }
       const state = getState();
-      map = createWalkMap({ state, catalog, getIsTouch, reduced, makeCat: () => heroCat(getState(), catalog), picture: PLACE_PICTURE });
+      map = createWalkMap({ state, catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: PLACE_PICTURE });
       map.attach(h);
     },
     /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */

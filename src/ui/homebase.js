@@ -1526,7 +1526,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   let mapPan = /** @type {ReturnType<typeof import('./mappan.js').attachMapPan>} */ (null);
   let mapView = /** @type {NonNullable<ReturnType<typeof import('./mappan.js').attachMapPan>>['view']} */ (null);
   let shownCard = /** @type {string | null} */ (null); // the place card the last render drew (scrolled into view when new)
-  const walkDoor = createWalkMapDoor({ root, catalog: CATALOG, getState: () => progression.state, getIsTouch, reduced: () => reducedNow(), note: (err) => note('ui', err), live: () => shown && openSheet === 'places' }); // the walkable Change place (src/worldwalk/), kept across renders
+  const walkDoor = createWalkMapDoor({ root, getState: () => progression.state, getIsTouch, reduced: reducedNow, live: () => shown && openSheet === 'places' }); // the walkable Change place (src/worldwalk/), kept across renders
   function dropMapPan() {
     walkDoor.drop(shown && openSheet === 'places'); const pan = mapPan;
     mapPan = null;
