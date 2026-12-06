@@ -144,7 +144,7 @@ describe('the table of games: three states, no clock, no way to lose', () => {
   });
 
   it('the module keeps no clock for a game: nothing in it counts down but a wisp of candyfloss', () => {
-    const src = code('fairgames.js');
+    const src = ['fairgames.js', 'fairgamefinds.js', 'fairgamesconst.js'].map(code).join('\n');
     expect(src).not.toMatch(/Date\.now|performance\.now|setTimeout|setInterval|deadline|timeLeft|countdown|expire/i);
     expect(src).not.toMatch(/'(failed|lost|late|missed|gameover)'/i);
     // nothing in the games' table is a number of seconds a player must beat
@@ -1489,7 +1489,7 @@ describe('the words', () => {
   });
 
   it('none of these lines is typed outside the table', () => {
-    for (const file of ['game/walk.js', 'game/fairplay.js', 'game/interactions.js', 'fairgames.js', 'fairshow.js', 'fairshowfolk.js', 'fairshowpieces.js', ...VISITOR_FILES, 'fairlive.js']) {
+    for (const file of ['game/walk.js', 'game/fairplay.js', 'game/interactions.js', 'fairgames.js', 'fairgamefinds.js', 'fairgamesconst.js', 'fairshow.js', 'fairshowfolk.js', 'fairshowpieces.js', ...VISITOR_FILES, 'fairlive.js', 'fairlivecam.js', 'fairlivesound.js']) {
       expect(code(file), file).not.toMatch(/Tin Can Alley|Hook a Duck|Ring the Bell|crystal ball shows|run-up|candyfloss is stuck|juggler dropped|runaway balloon!|says hello|🥫|🔔|🔮|🤹/);
     }
   });
@@ -1760,7 +1760,7 @@ describe('in the walk: the real pieces, the real prompt and E, a real save', () 
     expect(typeof createInteractions).toBe('function');
     // the show's dice are its own: never the walk's
     for (const f of ['fairshow.js','fairshowfolk.js','fairshowpieces.js']) expect(code(f)).not.toMatch(/walkRng|Math\.random/);
-    expect(code('fairgames.js')).not.toMatch(/Math\.random/);
+    for (const f of ['fairgames.js', 'fairgamefinds.js', 'fairgamesconst.js']) expect(code(f), f).not.toMatch(/Math\.random/);
   });
 });
 
