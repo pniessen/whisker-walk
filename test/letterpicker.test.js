@@ -79,11 +79,13 @@ describe('OK and cancel', () => {
 
 describe('the key grid', () => {
   const keys = pickerKeys();
-  it('is A-Z and a hyphen in 3 rows of 9, then Shift Space Back Cancel OK filling a 9-wide row', () => {
-    expect(keys.filter((k) => k.kind === 'letter').map((k) => k.ch).join('')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ-');
+  it('is QWERTY rows and a hyphen, then Shift Space Back Cancel OK filling the whole bottom row', () => {
+    const row = (r) => keys.filter((k) => k.kind === 'letter' && k.row === r).map((k) => k.ch).join('');
+    expect([row(0), row(1), row(2)]).toEqual(['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM-']);
+    expect(keys.filter((k) => k.kind === 'letter').map((k) => k.ch).sort().join('')).toBe('-ABCDEFGHIJKLMNOPQRSTUVWXYZ');
     expect(keys.filter((k) => k.row === 3).map((k) => k.id)).toEqual(['shift', 'space', 'back', 'cancel', 'ok']);
     expect(keys.filter((k) => k.row === 3).reduce((n, k) => n + k.span, 0)).toBe(COLS);
-    expect(Math.max(...keys.filter((k) => k.kind === 'letter').map((k) => k.col))).toBe(COLS);
+    expect(Math.max(...keys.filter((k) => k.kind === 'letter').map((k) => k.col + k.span - 1))).toBe(COLS);
   });
   it('every key id is unique and maps to an action the reducer takes', () => {
     expect(new Set(keys.map((k) => k.id)).size).toBe(keys.length);
@@ -91,7 +93,7 @@ describe('the key grid', () => {
     expect(actionFor('nope')).toBe(null);
   });
   // The pad's directional pick over the real layout: 1 unit = 1 key, 72 px at 1080p.
-  const rect = (k) => ({ x: (k.col - 1) * 80, y: k.row * 80, w: k.span * 80 - 8, h: 72 });
+  const rect = (k) => ({ x: (k.col - 1) * 40, y: k.row * 80, w: k.span * 40 - 8, h: 72 });
   const cand = keys.map((k) => ({ id: k.id, rect: rect(k) }));
   const byId = Object.fromEntries(cand.map((c) => [c.id, c.rect]));
   const reach = (from) => {
@@ -114,12 +116,14 @@ describe('the key grid', () => {
   });
   it('Right and Left move one key; Down from the bottom row stays; Up from the top row stays', () => {
     const step = (from, dir) => pickNext(byId[from], cand.filter((c) => c.id !== from), dir);
-    expect(step('A', 'right')).toBe('B');
-    expect(step('B', 'left')).toBe('A');
-    expect(step('A', 'down')).toBe('J');
-    expect(step('J', 'up')).toBe('A');
-    expect(step('A', 'up')).toBe(null);
+    expect(step('A', 'right')).toBe('S');
+    expect(step('S', 'left')).toBe('A');
+    expect(step('A', 'up')).toBe('Q');
+    expect(step('S', 'up')).toBe('W');
+    expect(step('S', 'down')).toBe('Z');
+    expect(step('Z', 'up')).toBe('S');
+    expect(step('Q', 'up')).toBe(null);
     expect(step('ok', 'down')).toBe(null);
-    expect(step('S', 'down')).toBe('shift');
+    expect(step('P', 'down')).toBe('L'); // P has no key straight below: the nearest one
   });
 });

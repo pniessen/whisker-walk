@@ -37,7 +37,7 @@ export const shows = (/** @type {string} */ kind, /** @type {{ christmas: boolea
 export const GLOW_ONLY = Object.freeze(['reef', 'crystal', 'jungle', 'moon']);
 
 const RED = 0xd03a3a, GREEN = 0x2f8a4a, DEEPGREEN = 0x2a6a40, GOLD = 0xf0bc40, WHITE = 0xf4efe4, SNOW = 0xf6faff, SILVER = 0xb9c6d8;
-const BLUE = 0x2f64b8, SKY = 0x7ab4ee, PINK = 0xe87aa0, PURPLE = 0x9a6ad0, ORANGE = 0xe8802a, WOOD = 0x8a5e36, DARKWOOD = 0x5a4028, DARK = 0x2a2a34;
+const BLUE = 0x2f64b8, SKY = 0x7ab4ee, PINK = 0xe87aa0, PURPLE = 0x9a6ad0, WOOD = 0x8a5e36, DARKWOOD = 0x5a4028, DARK = 0x2a2a34;
 const WARMLIGHT = 0xffd878, ICELIGHT = 0xcfe4ff, FLAME = 0xffc247;
 
 // the wrapping, ribbon and pennant colours of the day: both holidays' when Automatic shows both, a chosen one's own alone
@@ -72,16 +72,17 @@ const PIECES = {
   // a snow figure of a cat: two balls, two ears, a scarf, and a tail curled round its foot
   snowcat(c) {
     const F = c.F, scarf = wraps(c.set)[c.index % 4];
-    F.ball(0.34, 0, 0.3, 0, SNOW);
-    F.ball(0.24, 0, 0.75, 0.02, SNOW);
+    F.ball(0.34, 0, 0.3, 0, SNOW, { d: 3 }); // d 3: 128 triangles, smooth-shaded: a snowball, not a gem
+    F.ball(0.24, 0, 0.75, 0.02, SNOW, { d: 2 });
     for (const s of [-1, 1]) {
       F.cone(0.09, 0.17, 4, s * 0.14, 0.99, 0, SNOW);
-      F.ball(0.035, s * 0.085, 0.8, 0.24, DARK, { d: 0 });
+      F.ball(0.032, s * 0.085, 0.79, 0.235, DARK, { d: 0, soft: true });
     }
-    F.ball(0.03, 0, 0.73, 0.26, ORANGE, { d: 0 });
-    F.cyl(0.2, 0.21, 0.09, 8, 0, 0.56, 0.01, scarf);
+    F.ball(0.034, 0, 0.72, 0.252, PINK, { d: 0, soft: true });
+    F.cyl(0.235, 0.25, 0.085, 6, 0, 0.55, 0.01, scarf);
     F.box(0.1, 0.24, 0.06, 0.12, 0.43, 0.24, scarf, { tilt: 0.2 });
-    F.box(0.44, 0.11, 0.12, 0.2, 0.07, 0.3, SNOW, { tilt: 0.1 });
+    // the tail: a fat curl of snow lying round the foot (three-quarters of a ring, flat on the ground), not a brick
+    F.ring(0.4, 0.08, 3, 6, 0, 0.075, 0, SNOW, { flat: true, arc: 2.6, from: -1.4 });
   },
   // a small potted fir with coloured baubles; its few lights come on in the place's thirds, as a background tree's do
   minitree(c) {

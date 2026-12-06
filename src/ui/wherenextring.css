@@ -1,0 +1,4 @@
+/* the "where next" ring round one place on the Change place map (lazy, with the map's pan); it never takes a tap */
+.wm-next { fill: none; stroke: #f2c14e; stroke-width: 9; stroke-dasharray: 22 16; pointer-events: none; animation: wm-next 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .wm-next { animation: none; } }
+@keyframes wm-next { 50% { opacity: .5; } }

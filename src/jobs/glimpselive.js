@@ -22,7 +22,7 @@ const CSS = `
 }
 #hud-job-caption.on { opacity: 1; }
 #hud-job-caption.reduced { transition: none; }
-html.tv #hud-job-caption { font-size: 30px; max-width: 800px; }
+html.tv #hud-job-caption { top: calc(var(--tv-s, 1) * 76px); font-size: calc(32px * var(--tv-s, 1)); max-width: calc(900px * var(--tv-s, 1)); padding: calc(10px * var(--tv-s, 1)) calc(22px * var(--tv-s, 1)); border-radius: calc(16px * var(--tv-s, 1)); }
 `;
 
 const FALLBACK_REACH = 6; // metres ahead of the camera for the starting look target
