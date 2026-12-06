@@ -133,3 +133,31 @@ describe('a settings-like stack of wide rows', () => {
     expect(up).toEqual([...rows].reverse().map((r) => r.id));
   });
 });
+
+// Owner playtest (TV mode, two pads): Settings' "Sound & controls" sheet. A switch's real checkbox covers its whole row
+// (style.css .switch input inset:0), so a switch row is wide; the selects are narrow boxes at the right edge, each a
+// different width. Down from Holiday's select skipped the couch select for the "Hide chat bubbles" row, and up from that
+// row skipped it too, so couch mode could not be switched on with a pad.
+describe('pickNext: narrow selects stacked between wide switch rows (Settings, Sound & controls)', () => {
+  const row = (id, y) => ({ id, rect: { x: 700, y, w: 1000, h: 70 } });
+  const sheet = [
+    row('motion', 100),
+    { id: 'map', rect: { x: 1440, y: 180, w: 240, h: 56 } },
+    { id: 'holiday', rect: { x: 1380, y: 260, w: 300, h: 56 } },
+    { id: 'couch', rect: { x: 1520, y: 340, w: 160, h: 56 } },
+    row('hidechat', 420),
+  ];
+  const go = (id, dir) => pickNext(sheet.find((c) => c.id === id).rect, sheet.filter((c) => c.id !== id), dir);
+  it('down walks every control in order', () => {
+    expect(go('motion', 'down')).toBe('map');
+    expect(go('map', 'down')).toBe('holiday');
+    expect(go('holiday', 'down')).toBe('couch');
+    expect(go('couch', 'down')).toBe('hidechat');
+  });
+  it('up walks them back in order', () => {
+    expect(go('hidechat', 'up')).toBe('couch');
+    expect(go('couch', 'up')).toBe('holiday');
+    expect(go('holiday', 'up')).toBe('map');
+    expect(go('map', 'up')).toBe('motion');
+  });
+});
