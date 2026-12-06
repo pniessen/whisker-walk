@@ -96,3 +96,32 @@ describe('the "Your cat\'s stars" card and the messages on a phone', () => {
     expect(css).toMatch(/body\.touch-mode:has\(\.skill-unlock\) #hud #hud-toasts#hud-toasts \{ top: auto; bottom: calc\(292px \+ env\(safe-area-inset-bottom\)\); flex-direction: column; \}/);
   });
 });
+
+// ONE VOICE AT A TIME (seen in a blind fresh-save run): at the start of walk 2 the card lay over "Tap the cat button..." (#hud-hint). Real code path: createStoryCard + its update.
+import { HINT_WAIT_S } from '../src/ui/storycard.js';
+describe('the story card and a first-walk hint', () => {
+  it('waits while the hint is up (holding the toasts), then shows once', () => {
+    const on = { '#hud-hint': [{}] };
+    const r = rig({ on });
+    expect(r.c.isOpen()).toBe(false);
+    expect(r.c.isPending()).toBe(true);
+    for (let i = 0; i < 20; i++) r.c.update(1);
+    expect(r.c.isOpen()).toBe(false);
+    delete on['#hud-hint'];
+    r.c.update(0.1);
+    expect(r.c.isOpen()).toBe(true);
+    expect(r.c.isPending()).toBe(false);
+    r.c.dispose();
+  });
+  it('never waits past the cap: a hint that stays up still lets the card show', () => {
+    const r = rig({ on: { '#hud-hint': [{}] } });
+    for (let i = 0; i < HINT_WAIT_S + 2; i++) r.c.update(1);
+    expect(r.c.isOpen()).toBe(true);
+    r.c.dispose();
+  });
+  it('shows at once when no hint is up', () => {
+    const r = rig();
+    expect(r.c.isOpen()).toBe(true);
+    r.c.dispose();
+  });
+});
