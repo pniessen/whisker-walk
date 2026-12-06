@@ -4,6 +4,9 @@
 // already fades anything tagged `userData.fadeOccluder`, so the den gets the same tag, on a group placed at the den's centre.
 import * as THREE from 'three';
 
+/** the den fades whenever the cat is this near (m): the follow camera rides above the dome, so its line to her never meets it */
+export const DEN_FADE_DIST = 6;
+
 /** @typedef {{ x: number, z: number, r: number }} DenDisc */
 
 /** the fade shape for a den: a cylinder over its footprint, up to the dome's top (the mound is squashed to 0.8 of r) */
@@ -20,5 +23,6 @@ export function fadeableDen(/** @type {THREE.Mesh} */ mesh, /** @type {DenDisc} 
   mesh.position.set(den.x, 0, den.z);
   mesh.userData.noMerge = true; // (a merged den could not fade on its own)
   mesh.userData.fadeOccluder = [denFadeShape(den)];
+  mesh.userData.fadeNearCat = DEN_FADE_DIST;
   return mesh;
 }

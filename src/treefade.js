@@ -137,7 +137,7 @@ export function findFadeOccluders(scene) {
       : { t: 'ell', x: px, y: py + sh.y * s, z: pz, r: sh.r * s, ry: sh.ry * s, p: 0 }));
     const R = Math.max(...placed.map((q) => q.r));
     const top = Math.max(...placed.map((q) => (q.t === 'cyl' ? q.y1 : q.y + q.ry)));
-    const entry = { obj: o, x: px, z: pz, R, top, shapes: placed, near: NEAR_POLE };
+    const entry = { obj: o, x: px, z: pz, R, top, shapes: placed, near: NEAR_POLE, nearCat: o.userData.fadeNearCat || 0 };
     fadeEntryOf.set(o, entry);
     out.push(entry);
   });
@@ -381,13 +381,13 @@ export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: bool
           && cam.z >= b.minZ - BUILDING_PAD && cam.z <= b.maxZ + BUILDING_PAD)
           || (camDist > SHY_OF_CAT && segmentHitsBox(cam, shy, b) && wallInTheWay(o.obj, v));
       }
-    } else if (Math.hypot(o.x - look.x, o.z - look.z) <= camDist + Math.max(o.R, o.near || 0) + PAST_LOOK) {
+    } else if (Math.hypot(o.x - look.x, o.z - look.z) <= camDist + Math.max(o.R, o.near || 0, o.nearCat || 0) + PAST_LOOK) {
       // quick reject passed: a tree farther from the cat than the fade line can reach is skipped
       // (a `near` pole is also kept when it stands within o.near of the camera)
       const dCam = Math.hypot(cam.x - o.x, cam.z - o.z);
       want = (dCam < o.R && cam.y < o.top)
         || (o.near !== undefined && dCam < o.near && cam.y < o.top)
-        || segmentBlocked(cam, far, o, LINE_PAD);
+        || (o.nearCat > 0 && Math.hypot(o.x - look.x, o.z - look.z) < o.nearCat) || segmentBlocked(cam, far, o, LINE_PAD);
       close = want && t.tree && dCam < o.R + NEAR_FOLIAGE && cam.y < o.top + 1;
     }
     wantR = want; closeR = close;

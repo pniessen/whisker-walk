@@ -41,3 +41,47 @@ describe('the Pines camp den and the camera', () => {
     expect(fade.faded().has(den)).toBe(true);
   });
 });
+
+describe('the den and the real follow camera at the kittens\' rock (390 x 844)', () => {
+  it('is faded, from every heading and zoom, while it would fill the lower screen', async () => {
+    const { createPlayer } = await import('../src/player.js');
+    const scene = pinesScene();
+    const den = scene.getObjectByName('campDen');
+    const fade = createTreeFade(findFadeOccluders(scene));
+    const camera = new THREE.PerspectiveCamera(70, 390 / 844, 0.1, 300);
+    const player = createPlayer(camera, { addEventListener() {} }, { headless: true });
+    const cat = new THREE.Group();
+    cat.position.set(ROCK.x, 0.155, ROCK.z);
+    player.setAvatar(cat, 3.5);
+    const pos = den.geometry.attributes.position;
+    const v = new THREE.Vector3();
+    for (const zoom of [0.5, 1, 1.5]) for (const yaw of [0, 0.5, -0.5, 1.5, 3.14]) {
+      player.setViewYaw(yaw);
+      player.setCameraZoom(zoom, { instant: true });
+      player.enable();
+      for (let i = 0; i < 5; i++) player.update(1 / 60, [], { minX: -999, maxX: 999, minZ: -999, maxZ: 999 }, []);
+      camera.updateMatrixWorld(true);
+      let low = 0;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(den.matrixWorld).project(camera);
+        if (v.z > -1 && v.z < 1 && Math.abs(v.x) < 1 && v.y < -0.2) low++;
+      }
+      for (let i = 0; i < 20; i++) fade.update(0.1, camera, { x: ROCK.x, y: 0.35, z: ROCK.z });
+      // either it does not reach the bottom 40% of the screen, or it is faded
+      expect(low === 0 || fade.faded().has(den), `zoom ${zoom} yaw ${yaw}`).toBe(true);
+    }
+  });
+
+  it('comes back when she leaves', () => {
+    const scene = pinesScene();
+    const den = scene.getObjectByName('campDen');
+    const fade = createTreeFade(findFadeOccluders(scene));
+    const cam = new THREE.PerspectiveCamera(70, 390 / 844, 0.1, 300);
+    cam.position.set(ROCK.x, 3, ROCK.z + 4.4);
+    fade.update(1, cam, { x: ROCK.x, y: 0.35, z: ROCK.z });
+    expect(fade.faded().has(den)).toBe(true);
+    cam.position.set(ROCK.x, 3, ROCK.z - 20);
+    for (let i = 0; i < 10; i++) fade.update(0.1, cam, { x: ROCK.x, y: 0.35, z: ROCK.z - 15 });
+    expect(fade.faded().has(den)).toBe(false);
+  });
+});
