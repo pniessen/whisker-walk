@@ -15,7 +15,7 @@ import { SKILL_IDS, hasSkill, unlockedSkills, writtenSkills, skillProgress, tria
 import { clockScale } from '../../src/trials/clock.js';
 import { chapterDue } from '../../src/placestory/lighthouse/index.js';
 import { createFight, TIMING, LONGER_LOOK } from '../../src/fight.js';
-import { renderSkillsHtml } from '../../src/ui/hometabs.js';
+import { renderSkillsHtml } from '../../src/ui/skillsheet.js';
 import { statsCardModel } from '../../src/catstats/card.js';
 import { memoryStorage } from '../helpers/storage.js';
 

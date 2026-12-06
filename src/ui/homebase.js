@@ -9,7 +9,7 @@ import { activeCat, ownRole, ownRoleStep } from '../customcats.js';
 import {
   WALKING_NAME, WALKING_NAME_HELP, WALKING_NAME_SAFETY, WALKING_NAME_RULE, walkingNameIntro, offeredWalkingName,
 } from './walkingname.js';
-import { renderFightMovesHtml, renderSkillsHtml, renderStarNamePicker, goldenFound, renderGoldenTallyHtml } from './hometabs.js';
+import { renderStarNamePicker, goldenFound, renderGoldenTallyHtml } from './hometabs.js';
 import { HOME_SHEETS, MENU_TILES, GROWNUP_SHEETS, SHEET_ICON, SHEET_NAME, resolveSheet, PLACE_PICTURE, placeWhyLine } from './dressingroom.js';
 import { createDressingRoom } from './dressingroomview.js';
 import { registerMap } from '../gamepadnav.js';
@@ -1833,12 +1833,12 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       case 'menu': loadSheetKit().catch(() => {}); return renderMenu(s, roomState); // the Journal, Gift code and map pan are one tap on: fetched before she asks
       case 'grownups': loadSheetKit().catch(() => {}); return renderGrownups();
       case 'places': loadSheetKit().catch(() => {}); return renderPlaces(s, roomState);
-      case 'skills': return `
+      case 'skills': if (!sheets.kit) return lateSheetHtml(() => shown && openSheet === 'skills', render); return `
         <section class="skills-section"><h2>Skills ⭐</h2>
           <p class="skills-intro">Abilities aren’t bought — they’re earned. Each cat earns her own: grow a stat
             to the star it asks for and the ability stays with her.</p>
-          ${renderSkillsHtml(s)}
-          ${renderFightMovesHtml(s, { owned: progression.ownedMoves(), canBuy: (id) => progression.canBuyMove(id) })}
+          ${sheets.kit.renderSkillsHtml(s)}
+          ${sheets.kit.renderFightMovesHtml(s, { owned: progression.ownedMoves(), canBuy: (id) => progression.canBuyMove(id) })}
         </section>`;
       case 'colony': return `
         <section class="colony-section"><h2>${escapeHtml(SHEET_NAME.colony)} 🐈</h2>
