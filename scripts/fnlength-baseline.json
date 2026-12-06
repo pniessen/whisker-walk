@@ -1,5 +1,6 @@
 {
   "src/audio.js::createAudio": 1063,
+  "src/boot/walkframe.js::walkFrame": 452,
   "src/cat/animator.js::pose": 525,
   "src/cat/model.js::buildCat": 1197,
   "src/clancats.js::createClanCats": 631,
@@ -29,8 +30,7 @@
   "src/game/walk.js::createWalkLifecycle": 2657,
   "src/game/walk.js::startWalk": 1983,
   "src/intruders.js::createIntruders": 361,
-  "src/main.js::init": 1461,
-  "src/boot/walkframe.js::walkFrame": 452,
+  "src/main.js::init": 574,
   "src/marketlive.js::createMarketLive": 912,
   "src/player.js::createPlayer": 785,
   "src/progression.js::createProgression": 1618,

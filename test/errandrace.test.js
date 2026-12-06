@@ -115,7 +115,7 @@ describe('running it', () => {
     expect(progression.state.points).toBe(18);
   });
   it('main.js pays through it, keeps the best time, and counts feats.race only when it paid', () => {
-    const src = readSource('src/main.js');
+    const src = readSource('src/boot/walkframe.js'); // the frame moved out of init() in main.js (review F)
     expect(src).toContain("const racePaid = session.race.pay?.(log) ?? log.awardOnce('goal', 'race-done', session.race.finishLabel);");
     expect(src).toContain('progression.recordRace(session.raceDate, session.areaId, session.race.timeMs)');
     expect(src).toContain("if (racePaid > 0) progression.recordFeat?.('race')");

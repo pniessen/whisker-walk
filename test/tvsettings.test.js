@@ -151,7 +151,9 @@ describe('the Sound & controls switch', () => {
     const main = readSource('src/main.js');
     expect(main).toMatch(/onTvChange: \(on\) => tvLoader\.apply\(on\)/);
     // the chunk is reached through one dynamic import and nothing static
-    expect(main).toMatch(/import\('\.\/tv\/index\.js'\)/);
+    const wiring = readSource('src/boot/tvwiring.js'); // the TV wiring moved out of init() in main.js (review F)
+    expect(wiring).toMatch(/import\('\.\.\/tv\/index\.js'\)/);
+    expect(wiring).not.toMatch(/from '\.\.\/tv\//);
     expect(main).not.toMatch(/from '\.\/tv\//);
   });
 });

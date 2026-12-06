@@ -348,7 +348,7 @@ describe('attachBackStack', () => {
 });
 
 describe('wiring', () => {
-  const main = readSource('src/main.js');
+  const main = readSource('src/boot/backwiring.js'); // the stack's wiring moved here from init() in main.js (review F)
   const home = readSource('src/ui/homebase.js');
   it('main.js attaches the stack to the home screen and the walk', () => {
     expect(main).toMatch(/attachBackStack\(\{/);
