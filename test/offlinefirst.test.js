@@ -290,7 +290,7 @@ describe('a fresh device: launch, home, a walk, home again', () => {
   it('no room is hosted or joined, whatever calls it', async () => {
     const g = boot();
     expect(await g.rooms.host()).toEqual({ ok: false });
-    expect(await g.rooms.join('ABCD')).toEqual({ ok: false });
+    expect(await g.rooms.join('ABCDEF')).toEqual({ ok: false });
     expect(await g.rooms.walkWithPartner()).toEqual({ ok: false });
     expect(g.rooms.getState()).toBe(null);
     expectSilent(g);
@@ -414,9 +414,13 @@ describe('a device already online behaves as before', () => {
   });
   it('with a walking name: hosting opens a live room and publishes the profile', async () => {
     const g = boot({ petName: 'Mittens' });
+    const topic = 'coop:' + 'ab'.repeat(32);
+    spy.answers.coop_room_open = { status: 'ok', topic };
+    spy.answers.coop_room_join = { status: 'ok', topic };
     const res = await g.rooms.host();
     expect(res.ok).toBe(true);
-    expect(spy.channels).toEqual(['room:' + res.code]);
+    expect(spy.channels).toEqual([topic]); // a typed room is a private channel the server named
+    expect(rpcNames()).toContain('coop_room_open');
     await settle();
     expect(rpcNames()).toContain('upsert_profile');
     await g.rooms.leave();
@@ -532,7 +536,7 @@ describe('a device with a linked cloud save and no walking name: its save, and n
   it('no room is hosted or joined, whatever calls it', async () => {
     const g = linkedOnly();
     expect(await g.rooms.host()).toEqual({ ok: false });
-    expect(await g.rooms.join('ABCD')).toEqual({ ok: false });
+    expect(await g.rooms.join('ABCDEF')).toEqual({ ok: false });
     expect(await g.rooms.walkWithPartner()).toEqual({ ok: false });
     expectSilent(g);
   });
@@ -717,7 +721,7 @@ describe('where the network can start', () => {
   });
   it('every room is opened behind the gate', () => {
     const rooms = read('game/rooms.js');
-    expect(rooms.match(/createNet\(createTransport\(\)\)/g)).toHaveLength(2); // host, joinRoom
+    expect(rooms.match(/makeTransport\(\)/g)).toHaveLength(2); // host, joinRoom
     expect(rooms.match(/if \(!MP \|\| !onlineAllowed\(\) \|\| pendingRoom \|\| roomOpInFlight\) return \{ ok: false \};/g)).toHaveLength(3);
   });
 });

@@ -88,7 +88,7 @@ function fakeRooms() {
     join: vi.fn(async () => ({ ok: true })), host: vi.fn(async () => ({ ok: true })), leave: vi.fn(async () => {}),
   };
 }
-const room = (roster) => ({ code: 'ABCD', roster, isHost: true, pair: false, starting: false, hosted: true });
+const room = (roster) => ({ code: 'ABCDEF', roster, isHost: true, pair: false, starting: false, hosted: true });
 
 function fakeCloud({ rows = [], profiles = [], blocked = [], codeRows = [], addStatus = 'added' } = {}) {
   return {
@@ -137,7 +137,7 @@ describe('the room list (lobby chips)', () => {
     for (const bad of HOSTILE) {
       rooms.set(room([{ playerId: 'me000000', petName: 'Mittens' }, { playerId: 'zz', petName: bad }]));
       const h = html();
-      expect(h).toContain('<span class="wt-roster-chip">🟢 Mystery Cat</span>');
+      expect(h).toContain('<span class="wt-roster-chip">🟢 Mystery Cat'); // the host's chip also carries Send away
       expect(h).not.toContain('src=x');
       expect(h).not.toContain('xxxxxxxxxxxxxxxxxxxx');
       expect(h).not.toContain('‮');
@@ -291,7 +291,7 @@ describe('hiding a visitor in Player pets', () => {
     const out = catchBoth();
     openSheet('colony');
     await flush();
-    expect(out.hidden).toContain('<span class="friend-name">Mystery Cat</span>');
+    expect(out.hidden).toContain('<span class="friend-name">Mystery Cat'); // the host's chip also carries Send away
     expect(out.hidden).not.toContain('src=x');
   });
   it('the Hide control is at least 44px everywhere', async () => {
@@ -403,7 +403,7 @@ describe('Host and Join with no cat name yet', () => {
       expect(html()).toContain(`<button id="${id}"`);
       expect(html()).not.toContain('You need a friend name before');
       const focused = [];
-      doc.root.querySelector = (sel) => (sel === '#wt-petname-input' ? { value: '', focus: () => focused.push(sel) } : sel === '#wt-join-code' ? { value: 'ABCD' } : null);
+      doc.root.querySelector = (sel) => (sel === '#wt-petname-input' ? { value: '', focus: () => focused.push(sel) } : sel === '#wt-join-code' ? { value: 'ABCDEF' } : null);
       await tap({ id });
       expect(html()).toContain('You need a friend name before you can play together. Type one here and click Save:');
       expect(focused).toEqual(['#wt-petname-input']);
@@ -439,7 +439,7 @@ describe("offering her own cat's name as her walking name", () => {
     const { progression, rooms } = setup({ name: null });
     makeCat(progression, 'Mango');
     openSheet('together');
-    doc.root.querySelector = (sel) => (sel === '#wt-petname-input' ? { value: '', focus() {} } : sel === '#wt-join-code' ? { value: 'ABCD' } : null);
+    doc.root.querySelector = (sel) => (sel === '#wt-petname-input' ? { value: '', focus() {} } : sel === '#wt-join-code' ? { value: 'ABCDEF' } : null);
     await tap({ id: 'wt-host' });
     await tap({ id: 'wt-join' });
     openSheet('colony');
