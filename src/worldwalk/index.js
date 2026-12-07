@@ -13,7 +13,8 @@ import { stickToMove } from '../gamepadinput.js';
 import { createWorldScene } from './scene.js';
 import { buildCat } from '../cat/model.js';
 import { CATALOG } from '../progression.js';
-import { buildDressingModel, PLACE_PICTURE } from '../ui/dressingroom.js';
+import { buildDressingModel } from '../ui/dressingroom.js';
+import { thumbUrl } from './thumbs.js';
 import './worldwalk.css';
 
 const TAP_PX = 10;
@@ -358,7 +359,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live }) {
       if (!h) return;
       if (map) { map.update(getState()); map.attach(h); return; }
       const state = getState();
-      map = createWalkMap({ state, catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: PLACE_PICTURE });
+      map = createWalkMap({ state, catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: thumbUrl });
       map.attach(h);
     },
     /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */

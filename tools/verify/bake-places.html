@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bake place pictures</title>
+<style>
+  body { margin: 0; background: #1c2431; }
+  canvas { display: block; }
+</style>
+<script type="module">
+  // World map step 3: one place, one fixed camera, the walk's own light, built through the real loader (src/world/areas.js).
+  // ?area=<id>; ?cam=px,py,pz,lx,ly,lz overrides the view. scripts/bake-places.mjs drives it (window.__ready, then
+  // window.__shot('view')) and writes public/places/thumb/<id>.webp. Pictures are never committed from here but from that script.
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { applyDusk, duskEnv } from '/src/render/dusk.js';
+  import { AREA_LOADERS } from '/src/world/areas.js';
+  import { PLACE_VIEWS, arrivalView } from '/tools/verify/bake-places-views.js';
+
+  const params = new URLSearchParams(location.search);
+  const id = params.get('area') || 'neighborhood';
+  const [W, H] = (params.get('size') || '640x360').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun();
+  scene.add(sun);
+  const wind = createWind({ reducedMotion: true });
+  const pack = await AREA_LOADERS[id]();
+  const area = pack.world.build(scene, { water: { quality: tier, reducedMotion: true }, wind });
+  const fill = createFill(area.groundBounce);
+  scene.add(fill);
+  if (area.evening === true) {
+    const look = applyDusk({ scene, sun, fill, areaData: area });
+    scene.environmentIntensity = duskEnv(scene.environmentIntensity, look);
+  }
+  const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 300);
+  const shadows = createShadowFit(sun, camera, { radius: 20, mapSize: 2048 });
+  sun.shadow.bias = SUN_BIAS;
+  assignShadowCasters(scene);
+
+  const view = params.get('cam') || PLACE_VIEWS[id] || arrivalView(area.spawn);
+  const [px, py, pz, lx, ly, lz] = view.split(',').map(Number);
+  window.__scene = scene;
+  window.__shot = (name) => {
+    camera.position.set(px, py, pz);
+    camera.lookAt(lx, ly, lz);
+    for (let i = 0; i < 3; i++) { shadows.update(); renderer.render(scene, camera); }
+    return name;
+  };
+  window.__ready = true;
+</script>
