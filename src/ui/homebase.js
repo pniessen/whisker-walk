@@ -15,7 +15,7 @@ import { HOME_SHEETS, MENU_TILES, GROWNUP_SHEETS, SHEET_ICON, SHEET_NAME, resolv
 import { createDressingRoom } from './dressingroomview.js';
 import { registerMap } from '../gamepadnav.js';
 import { WORLD_VIEW, ICON, STREET_ICON } from './territorymap.js';
-import { worldMapModel, tapTargets, focusOf } from '../worldmap.js';
+import { worldMapModel, tapTargets, focusOf } from '../worldmap.js'; import { createWalkMapDoor } from './walkmaphook.js';
 import { createCatStage } from './catstage.js';
 import { buildCat } from '../cat/model.js';
 import { candidateStarNames } from '../clannames.js';
@@ -1523,19 +1523,19 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // The world map's pan and pinch (ui/mappan.js), wired to the map each render
   // of Change place draws (Clan Edition), and the view it shows: kept across
   // renders (a card opening, a colony poll), forgotten when Change place is
-  // opened afresh. Every render detaches the last one first, so no listener
-  // is left on a map that is gone.
+  // opened afresh. Every render detaches the last one first, so no listener is left on a map that is gone.
   let mapPan = /** @type {ReturnType<typeof import('./mappan.js').attachMapPan>} */ (null);
   let mapView = /** @type {NonNullable<ReturnType<typeof import('./mappan.js').attachMapPan>>['view']} */ (null);
   let shownCard = /** @type {string | null} */ (null); // the place card the last render drew (scrolled into view when new)
+  const walkDoor = createWalkMapDoor({ root, getState: () => progression.state, getIsTouch, reduced: reducedNow, live: () => shown && openSheet === 'places' }); // the walkable Change place (src/worldwalk/), kept across renders
   function dropMapPan() {
-    const pan = mapPan;
+    walkDoor.drop(shown && openSheet === 'places'); const pan = mapPan;
     mapPan = null;
     registerMap(null);
     try { pan?.detach?.(); } catch { /* the map is gone anyway */ }
   }
   function attachWorldMap(s) {
-    const kit = sheets.kit; if (openSheet !== 'places') return; if (!kit) { const model = worldMapModel(s, CATALOG); mapView = frameMap(root.querySelector?.('.wm-frame'), WORLD_VIEW, tapTargets(model), focusOf(model), mapView) ?? mapView; loadSheetKit().then(() => { if (shown && openSheet === 'places' && !mapPan) attachWorldMap(s); }, (err) => note('ui', err)); return; } // the pan arrives a moment after the map is drawn
+    if (walkDoor.on()) { walkDoor.mount(); return; } const kit = sheets.kit; if (openSheet !== 'places') return; if (!kit) { const model = worldMapModel(s, CATALOG); mapView = frameMap(root.querySelector?.('.wm-frame'), WORLD_VIEW, tapTargets(model), focusOf(model), mapView) ?? mapView; loadSheetKit().then(() => { if (shown && openSheet === 'places' && !mapPan) attachWorldMap(s); }, (err) => note('ui', err)); return; } // the pan arrives a moment after the map is drawn
     try {
       const model = worldMapModel(s, CATALOG);
       // The drawn box (WORLD_VIEW), not the bare world: her Moor reaches
@@ -1824,7 +1824,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     const line = clanLineHtml(clanPickerModel(s), typeof partner === 'string' && partner ? partner : 'your partner', { canChoose: woodsOpen(s, CATALOG) });
     return `<section class="hb-places" aria-labelledby="hb-places-title"><h2 id="hb-places-title">Change place</h2>
       ${duskChoiceHtml(s)}
-      ${d.placesHtml({ clanLineHtml: line, hintHtml: mapHintHtml() })}
+      ${d.placesHtml(walkDoor.on() ? { clanLineHtml: line, frameHtml: walkDoor.html } : { clanLineHtml: line, hintHtml: mapHintHtml() })}
     </section>`;
   }
 
@@ -2841,7 +2841,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     if (dressing?.ui?.wardrobe) n += 1;
     if (dressing?.ui?.builder) n += 1;
     if (openSheet) n += sheetLayers(backTo);
-    if (openSheet === 'places' && dressing?.ui?.mapCard) n += 1; // a place's card, over the map
+    if (openSheet === 'places') n += walkDoor.depth() + (dressing?.ui?.mapCard ? 1 : 0); // a place's card (and the walkable map's card or list), over the map
     if (newsEl || noticeEl || momentEl || nearbyEl) n += 1;
     if (confirmCard.isOpen()) n += 1;
     return n;
@@ -2856,7 +2856,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     if (newsEl) { closeNews(true); return true; }
     if (nearbyEl && nearbyNotNow) { nearbyNotNow(); return true; }
     // A place's card closes first (its ✕); Change place stays under it.
-    if (openSheet === 'places' && dressing?.ui?.mapCard && dressing.back?.()) return true;
+    if (openSheet === 'places' && (walkDoor.back() || (dressing?.ui?.mapCard && dressing.back?.()))) return true;
     if (openSheet) { sheetBack(); return true; }
     return !!dressing?.back?.();
   }

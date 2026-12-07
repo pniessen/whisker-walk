@@ -19,6 +19,8 @@ import { RAW_STORAGE } from '../playerboot.js';
 import { watchStuckTouches } from './stuck.js';
 import { decidePath, onNativeTouch } from './touchpath.js';
 import { createTouchPlay, BOARD_TAP_PX } from './touchplay.js';
+import { createEdgeTray } from './tray.js';
+import { createPieceTracker } from './pieces.js';
 import { tracksFor, applyTracks, tracksKey, reportsButton, toggleReports, REPORTS_BUTTON } from './menu.js';
 import { decide, apply as applyProfile, readMap } from './profiles.js';
 import { readIndex, MAX_PLAYERS } from '../players.js';
@@ -45,8 +47,9 @@ export function startBoard(game = {}) {
   boardProfiles(saves);
   const stuck = watchStuckTouches({ win: window, doc: document, log });
   const play = touchPlay(game);
+  edgeTray();
   pauseMenu(saves, stuck, game, play);
-  touchBridge(stuck);
+  touchBridge(stuck, play);
 }
 
 // The cats' second home: Board.save (src/board/save.js). Resolves to the mirror, or null when it is not running.
@@ -213,9 +216,15 @@ function touchPlay(game) {
   const root = document.getElementById('hud');
   const wrap = root?.querySelector('.touch-ui');
   if (!root || !wrap || !game.walk || !game.zoomBy) { log('touch play: off (no HUD)'); return null; }
-  const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, ring: (x, y, kind) => ring(root, x, y, kind), sound: () => game.ping?.() });
+  const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, ring: (x, y, kind) => ring(root, x, y, kind), sound: () => game.ping?.(), toyMark: (t) => toyMark(root, t) });
   log('touch play: finger leads, tap to walk');
   return play;
+}
+
+// The walk's buttons again along the top edge, turned for a child across the table (src/board/tray.js).
+function edgeTray() {
+  const wrap = /** @type {HTMLElement | null} */ (document.querySelector('#hud .touch-ui'));
+  log(wrap && createEdgeTray({ wrap }) ? 'edge tray: on' : 'edge tray: off (no walk buttons)');
 }
 
 // A soft ring where a finger tapped (board.css .board-ring): a paw-print bloom for a walk, a faint one for a place that cannot be reached.
@@ -226,6 +235,15 @@ function ring(root, x, y, kind) {
   el.style.top = `${y}px`;
   root.appendChild(el);
   setTimeout(() => el.remove(), 800);
+}
+
+// The toy's halo under a piece (board.css .board-toy): the plastic hides the ground under it, so the ring is wider than the piece.
+function toyMark(root, t) {
+  let el = /** @type {HTMLElement | null} */ (root.querySelector('.board-toy'));
+  if (!t) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.className = 'board-toy'; root.appendChild(el); }
+  el.style.left = `${t.x}px`;
+  el.style.top = `${t.y}px`;
 }
 
 function readout() {
@@ -257,8 +275,12 @@ function readout() {
   requestAnimationFrame(tick);
 }
 
-/** @param {ReturnType<typeof watchStuckTouches>} stuck */
-function touchBridge(stuck) {
+/**
+ * @param {ReturnType<typeof watchStuckTouches>} stuck
+ * @param {ReturnType<typeof createTouchPlay> | null} play
+ */
+function touchBridge(stuck, play) {
+  const pieces = createPieceTracker(); // any piece on the glass is the cat's toy (src/board/pieces.js)
   let lastNative = -Infinity; // when the browser last sent its own touch or pointer event
   let mode = /** @type {import('./touchpath.js').TouchPath} */ ('deciding');
   // The browser's own touch events always win. A late one (a slow start-up made the decision below pick replay) means
@@ -298,6 +320,10 @@ function touchBridge(stuck) {
     if (frames++ === 0) log('first Board input frame');
     stuck.feed(contacts.some((c) => c.glyphId === 0 && c.phase !== BoardContactPhase.Ended && c.phase !== BoardContactPhase.Canceled));
     const now = performance.now();
+    if (play) {
+      const toy = pieces.feed(contacts, now);
+      play.setToy(toy ? { ...toCss(toy), touched: toy.touched } : null);
+    }
     const seen = new Set();
     for (const c of contacts) {
       if (c.glyphId !== 0) continue; // fingers only; Pieces are not part of this game

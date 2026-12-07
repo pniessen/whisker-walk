@@ -80,6 +80,15 @@ export function applyCsp(html, { mode = '', env = {} } = {}) {
   });
 }
 
+// The Board build's splash says so from the first frame: one more line under the save-filled edition line
+// (a separate element, so showEditionTitle in src/ui/homebase.js, which takes the first .splash-edition, never
+// touches it). It reuses .splash-edition's look and the TV scaling in src/tv/tv.css. Other modes get the page unchanged.
+export const BOARD_SPLASH_LINE = 'Board edition';
+export function applyBoardSplash(html, { mode = '' } = {}) {
+  if (!isBoard(mode)) return html;
+  return html.replace('<div class="splash-edition"></div>', `<div class="splash-edition"></div>\n          <div class="splash-board splash-edition" style="opacity:0.85">${BOARD_SPLASH_LINE}</div>`);
+}
+
 function cspPolicy(mode) {
   let env = {};
   return {
@@ -87,7 +96,7 @@ function cspPolicy(mode) {
     configResolved(config) {
       env = config.env;
     },
-    transformIndexHtml: { order: 'post', handler: (html) => applyCsp(html, { mode, env }) },
+    transformIndexHtml: { order: 'post', handler: (html) => applyCsp(applyBoardSplash(html, { mode }), { mode, env }) },
   };
 }
 
