@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { climbArcOffset } from './climbarc.js';
 import { headBoxIn } from './cat/headbox.js';
-import { waterClearance, nearestDry, shallowExcess, nearestShallow } from './world/builder.js';
+import { waterClearance, nearestDry, shallowExcess, nearestShallow } from './world/water.js';
 
 // The player's per-frame movement helpers, lifted out of createPlayer (review F, src/player.js): the soft bumps and
 // the collider and water pushes (the collision pass), the Reef's float step and the climb arc's step. Each takes the

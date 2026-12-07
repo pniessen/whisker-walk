@@ -1,0 +1,26 @@
+// The perf readout's start-up stub (start-up diet 3). The readout (perfhud.js and the frame counters it uses) is off for
+// every child; it is wanted only with ?perf or the Settings box. This stub has the readout's four calls and does nothing
+// until it is switched on, when it fetches the real one and passes every call on. A frame or two measured before the chunk
+// arrives are simply not counted. Nothing here may import perfhud.js statically; test/perfhudlazy.test.js reads the source to keep it so.
+const defaultLoad = () => import('./perfhud.js');
+
+/** @param {Parameters<typeof import('./perfhud.js').createPerfHud>[0]} opts @param {() => Promise<typeof import('./perfhud.js')>} [load] */
+export function createLazyPerfHud(opts, load = defaultLoad) {
+  let hud = /** @type {ReturnType<typeof import('./perfhud.js').createPerfHud> | null} */ (null);
+  let loading = false;
+  let wanted = false;
+  function setEnabled(on) {
+    wanted = !!on;
+    if (hud) { hud.setEnabled(wanted); return; }
+    if (!wanted || loading) return;
+    loading = true;
+    load().then((m) => { hud = m.createPerfHud(opts); hud.setEnabled(wanted); }, () => { loading = false; }); // offline: asked for again at the next setting
+  }
+  return {
+    setEnabled,
+    frameStart: (now, session) => { if (hud) hud.frameStart(now, session); },
+    frameEnd: (session, now) => { if (hud) hud.frameEnd(session, now); },
+    showDiagnostics: () => { if (hud) hud.showDiagnostics(); },
+    get enabled() { return hud ? hud.enabled : false; },
+  };
+}

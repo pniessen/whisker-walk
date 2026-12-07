@@ -6,7 +6,7 @@ import { createMouth } from '../carry.js';
 import { createCarryables } from '../carryables.js';
 import { takeHeldItemsWithRemotes } from './netevents.js';
 import { createRests } from '../rests.js';
-import { onAnyDeck } from '../world/builder.js';
+import { onAnyDeck } from '../world/water.js';
 import { isWalkableAt } from '../player.js';
 import { NO_GIFTS, createGifts, pickFoundGift } from '../gifts.js';
 import { denResidents, colonyWear, denMoment } from '../colony.js';
