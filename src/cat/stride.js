@@ -131,14 +131,16 @@ export function setCrowdStride(on) { crowdOn = !!on; }
 
 // After a pose: each leg the walk gait swung this frame (animator.js walkGait
 // leaves its phase and amplitude in userData.gait / gaitAmp) bends by its
-// lift, a crowd leg's in steps; every other leg is put back straight. Clears
-// the gait for the next frame.
+// lift, a crowd leg's in steps; every other leg is put back straight. A pose
+// may instead say a leg's bend outright (userData.bend, 0..1: the jump's tucked
+// legs, cat/jumppose.js). Clears the gait and the bend for the next frame.
 export function strideLegs(legs) {
   for (const leg of legs) {
     const ud = leg.userData, n = ud.stride?.steps;
-    let w = ud.gait == null || (n && !crowdOn) ? 0 : strideLift(ud.gait, ud.gaitAmp);
+    let w = n && !crowdOn ? 0 : ud.bend != null ? ud.bend : ud.gait == null ? 0 : strideLift(ud.gait, ud.gaitAmp);
     if (n) w = Math.round(w * n) / n;
     applyStride(leg, w);
     ud.gait = null;
+    ud.bend = null;
   }
 }

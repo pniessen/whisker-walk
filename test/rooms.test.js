@@ -6,6 +6,7 @@ import { START_GATHER_MS, MEMBER_GATHER_MS, WALKING_FRESH_MS } from '../src/game
 import { createFakeHub, createNet } from '../src/net.js';
 import { createProgression } from '../src/progression.js';
 import { BUILD_STAMP } from '../src/buildstamp.js';
+import { TOGETHER_KEY } from '../src/game/together.js';
 import { FIND_KEY } from '../src/foundwear/spots/index.js';
 import { diagnostics } from '../src/diagnostics.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
@@ -104,7 +105,7 @@ describe('rooms.walkWithPartner', () => {
 
   it('a code room is not a pair room', async () => {
     const { host } = pair(hub);
-    await host.rooms.join('ABCD');
+    await host.rooms.join('ABCDEF');
     expect(host.rooms.getState().pair).toBe(false);
     expect(host.pull).not.toHaveBeenCalled();
   });
@@ -256,7 +257,7 @@ describe('anyone can press Start, and it starts everyone', () => {
     const a = client(hub, { pid: HOST, petName: 'Mittens' });
     const b = client(hub, { pid: KID, petName: 'Robin' });
     const c = client(hub, { pid: 'cccc-cousin-03', petName: 'Pip' });
-    for (const x of [a, b, c]) await x.rooms.join('ABCD');
+    for (const x of [a, b, c]) await x.rooms.join('ABCDEF');
     c.startRoomTogether({ area: 'neighborhood', dusk: false });
     vi.advanceTimersByTime(MEMBER_GATHER_MS);
     const seed = c.walks[0].roomSeed;
@@ -406,9 +407,9 @@ describe('a room start that waits for its place', () => {
   it('stays "Starting…" while the place loads, and starts nothing twice', async () => {
     const a = client(hub, { pid: HOST, petName: 'Mittens', waits: true });
     const b = client(hub, { pid: KID, petName: 'Robin', waits: true });
-    for (const x of [a, b]) await x.rooms.join('ABCD');
+    for (const x of [a, b]) await x.rooms.join('ABCDEF');
     const other = createNet(hub.transport());
-    await other.join('ABCD', { playerId: 'cccc-cousin-03', petName: 'Pip' });
+    await other.join('ABCDEF', { playerId: 'cccc-cousin-03', petName: 'Pip' });
     expect(b.startRoomTogether({ area: 'neighborhood', dusk: false })).toBe(true);
     await vi.advanceTimersByTimeAsync(MEMBER_GATHER_MS);
     for (const x of [a, b]) {
@@ -500,15 +501,15 @@ describe('a room start that waits for its place', () => {
   it('a room left while its start waits: the next room is not "Starting…" and hears a proposal', async () => {
     const a = client(hub, { pid: HOST, petName: 'Mittens', waits: true });
     const b = client(hub, { pid: KID, petName: 'Robin', waits: true });
-    for (const x of [a, b]) await x.rooms.join('ABCD');
+    for (const x of [a, b]) await x.rooms.join('ABCDEF');
     expect(b.startRoomTogether({ area: 'neighborhood', dusk: false })).toBe(true);
     await vi.advanceTimersByTimeAsync(MEMBER_GATHER_MS);
     expect(b.walks).toHaveLength(1);
     expect(b.rooms.getState().starting).toBe(true); // her place is still on its way
     await b.rooms.leave(); // she leaves during the wait ...
     const cousin = createNet(hub.transport());
-    await cousin.join('WXYZ', { playerId: 'aaaa-cousin-03', petName: 'Pip' });
-    await b.rooms.join('WXYZ'); // ... and joins another room
+    await cousin.join('WXYZ23', { playerId: 'aaaa-cousin-03', petName: 'Pip' });
+    await b.rooms.join('WXYZ23'); // ... and joins another room
     expect(b.rooms.getState().starting).toBe(false);
     // a proposal heard in the new room is gathered and starts her
     cousin.sendEvent({ v: 1, id: 'aaaa-cousin-03', type: 'walk-config', area: 'neighborhood', dusk: false, seed: 5 });
@@ -532,8 +533,8 @@ describe('a room start that waits for its place', () => {
     expect(kid.rooms.getState().starting).toBe(true);
     kid.clearPendingRoom();
     const cousin = createNet(hub.transport());
-    await cousin.join('WXYZ', { playerId: 'aaaa-cousin-03', petName: 'Pip' });
-    await kid.rooms.join('WXYZ');
+    await cousin.join('WXYZ23', { playerId: 'aaaa-cousin-03', petName: 'Pip' });
+    await kid.rooms.join('WXYZ23');
     expect(kid.rooms.getState().starting).toBe(false);
     expect(kid.startRoomTogether({ area: 'neighborhood', dusk: false })).toBe(true); // her own Start works too
   });
@@ -560,8 +561,8 @@ describe('a room start that waits for its place', () => {
       startWalk: () => { throw new Error('sync build broke'); },
       createTransport: () => hub.transport(),
     });
-    await c.rooms.join('WXYZ');
-    await d.rooms.join('WXYZ');
+    await c.rooms.join('WXYZ23');
+    await d.rooms.join('WXYZ23');
     expect(d.startRoomTogether({ area: 'neighborhood', dusk: false })).toBe(true);
     await expect(vi.advanceTimersByTimeAsync(MEMBER_GATHER_MS)).resolves.not.toThrow();
     await flush();
@@ -690,7 +691,7 @@ describe('her cat\'s scars on the wire', () => {
     setLongDryForced(false); // (with ranks by deeds a ready-made cat's profile also carries her role: test/catranks.test.js)
     onTestFinished(() => { setJobsForced(null); setLongDryForced(null); });
     const { cloud, made } = pushing();
-    expect(JSON.stringify(made.roomProfile())).toBe(`{"playerId":"${HOST}","petName":"Mittens","breed":"tabby","accessories":{${SLOTS}},"finds":${FIND_KEY},"walkOn":2,"build":${JSON.stringify(BUILD_STAMP)},"proto":2}`);
+    expect(JSON.stringify(made.roomProfile())).toBe(`{"playerId":"${HOST}","petName":"Mittens","breed":"tabby","accessories":{${SLOTS}},"finds":${FIND_KEY},"together":${JSON.stringify(TOGETHER_KEY)},"walkOn":2,"build":${JSON.stringify(BUILD_STAMP)},"proto":2}`);
     await made.pushProfileNow();
     expect(JSON.stringify(cloud.pushProfile.mock.calls[0][0])).toBe(
       `{"playerId":"${HOST}","secret":"sec","petName":"Mittens","breed":"tabby","accessories":{${SLOTS},"home":null},"rankTitle":${JSON.stringify(cloud.pushProfile.mock.calls[0][0].rankTitle)}}`);

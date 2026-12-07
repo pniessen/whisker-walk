@@ -40,7 +40,7 @@
 // reduced motion. It never touches the camera while no fight is on, and never
 // in photo mode. Purely local: it draws no rng and moves no cat.
 
-import { SWAY_TREE } from './world/builder.js';
+import { SWAY_TREE } from './world/hashmath.js';
 import { GUST_DEPTH, MAX_INTENSITY, SIDE_AMPLITUDE_FRACTION } from './render/wind.js';
 import { FLAT_GROUND } from './ground.js';
 import { CAM_ROCK_CLEAR, CAM_CEIL_CLEAR } from './camzoom.js';

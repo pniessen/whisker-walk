@@ -21,8 +21,11 @@
 /** @typedef {{ CATALOG: typeof import('./progression.js').CATALOG, sanitizeSave: typeof import('./progression.js').sanitizeSave, mergeColony: typeof import('./colony.js').mergeColony, mergeUsage: typeof import('./usage.js').mergeUsage, sanitizeMarks: typeof import('./marks.js').sanitizeMarks, MARK_AREAS: typeof import('./marks.js').MARK_AREAS, CUSTOM_IDS: typeof import('./customcats.js').CUSTOM_IDS, CUSTOM_BASE: typeof import('./customcats.js').CUSTOM_BASE, CUSTOM_MAX: typeof import('./customcats.js').CUSTOM_MAX, OUTFIT_IDS: typeof import('./outfits.js').OUTFIT_IDS, sameWear: typeof import('./outfits.js').sameWear, mergeJobs: typeof import('./jobs/jobsave.js').mergeJobs }} SaveTools */
 // The one import: skills.js is a zero-import leaf the start-up code already holds, so it adds no start-up file.
 import { grandfatheredTrialSkills } from './skills.js';
+import { mergeDenWishes, wishRefund } from './denwishrules.js'; // a zero-import leaf too: the den cats' wishes
 import { mergeRecords, mergeSince, isBlank } from './catstats/save.js'; // (also held by start-up)
 import { startingRanks, withRank } from './catranks.js'; // (held by start-up too)
+import { cleanRoles, isDefaultRoles, withRoles, foldCatRoles } from './catroles.js'; // (held by start-up too)
+import { PICK_ROLES } from './catrole.js';
 import { mergeGarden, sanitizeGarden } from './gardenseeds.js';
 import { mergePlaceStories } from './placestory/merge.js'; // (this chunk's own; its one import is held by start-up)
 let T = /** @type {SaveTools} */ (/** @type {unknown} */ (null)); // null until useSaveTools, which runs before any merge
@@ -82,6 +85,7 @@ function balance(L, C, B) {
       if (typeof price === 'number' && price > 0) p += price;
     }
   }
+  p += wishRefund(B.denWishes, L.denWishes, C.denWishes); // a wish or feast both devices paid for is charged once
   return Math.max(0, p);
 }
 
@@ -131,14 +135,15 @@ function relocateCustom(L, C, B, live = true) {
   const sleepers = [];
   for (const m of movers) {
     const free = slots.find((id) => !taken.has(id));
-    if (free) { taken.set(free, { ...m, id: free }); rename[m.id] = free; } else { sleepers.push(withRank(withStats(m, L.catStats[m.id]), L.catRanks[m.id])); rename[m.id] = null; }
+    if (free) { taken.set(free, { ...m, id: free }); rename[m.id] = free; } else { sleepers.push(withRoles(withRank(withStats(m, L.catStats[m.id]), L.catRanks[m.id]), L.catRoles[m.id])); rename[m.id] = null; }
   }
   const scars = reslot(L.scars, rename);
   const catStats = reslot(L.catStats, rename);
   const catRanks = reslot(L.catRanks, rename);
+  const catRoles = reslot(L.catRoles, rename);
   const custom = L.equipped.custom;
   const equipped = { ...L.equipped, custom: custom && Object.hasOwn(rename, custom) ? rename[custom] : custom };
-  return { L: { ...L, scars, catStats, catRanks, equipped }, taken, sleepers };
+  return { L: { ...L, scars, catStats, catRanks, catRoles, equipped }, taken, sleepers };
 }
 
 function mergeOutfits(L, C) {
@@ -170,6 +175,27 @@ function withMergedRole(r, id, cat) {
   const merged = { born: Math.min(num(a.born), num(b.born)), pick: choice.pick ?? null, stem: choice.stem ?? null, seen: Math.max(num(a.seen), num(b.seen)) };
   return { ...cat, catRole: merged };
 }
+
+// ---- earned roles (catroles.js) ----------------------------------------------
+// One cat's two records merged: held is a union (a role earned on either device is kept), deeds are OR-ed bits (dropped for a
+// role now held), the worn role and the open quest are choices (the side that changed it, else the later save; each then
+// checked against the merged held). `b` = the base's record, undefined when there is no base to tell who changed what.
+function mergeRoles(l, c, b, ctx) {
+  const x = cleanRoles(l); const y = cleanRoles(c);
+  const held = PICK_ROLES.filter((id) => x.held.includes(id) || y.held.includes(id));
+  const deeds = {};
+  for (const id of PICK_ROLES) {
+    const bits = (x.deeds[id] ?? 0) | (y.deeds[id] ?? 0);
+    if (bits && !held.includes(id)) deeds[id] = bits;
+  }
+  // (with no base, a side that has no record has made no choice: the other's stands)
+  const choose = (k) => (b === undefined && isDefaultRoles(x) ? y[k] : b === undefined && isDefaultRoles(y) ? x[k] : newer(x[k], y[k], b?.[k], ctx));
+  const on = choose('on');
+  const quest = choose('quest');
+  return cleanRoles({ held, on: held.includes(on) ? on : null, quest: held.includes(quest) ? null : quest, deeds });
+}
+// The base's record for a cat: the default when the base has none, undefined when it has no catRoles at all.
+const baseRoles = (B, id) => (isObj(B?.catRoles) ? cleanRoles(own(B.catRoles, id)) : undefined);
 
 // ---- ranks (catranks.js) -----------------------------------------------------
 // A side that has not had the starting ranks, merged with one that has (an older build wrote it, or it is from before the
@@ -252,6 +278,8 @@ export const MERGE_RULES = Object.freeze({
   // Place jobs: the last job a place did is the local one, counts only go up (max per job), postcards are unions of bits.
   jobs: (r) => mergeJobs(r.L.jobs, r.C.jobs),
   // The new place stories: nothing earned is lost; each record's place-marker follows the side further along (src/placestory/merge.js).
+  // The den cats' wishes: per cat the larger count (never lost), feasts a union; the paws of one both sides paid for are given back once (balance).
+  denWishes: (r) => mergeDenWishes(r.L.denWishes, r.C.denWishes),
   placeStories: (r) => mergePlaceStories(r.L.placeStories, r.C.placeStories, r.B?.placeStories, r.ctx.cloudNewer),
   // The Crystal Cave: the story only moves on (step max), spark stones, rubbings, forge ingredients and tunes are unions of bits (the sanitiser fills the bits the circlet implies).
   crystal: (r) => ({
@@ -358,6 +386,17 @@ export const MERGE_RULES = Object.freeze({
     }
     return out;
   },
+  // Earned roles: per cat, held is a union, deeds are OR-ed, the worn role and the open quest follow the side that changed them
+  // (mergeRoles); a cat that woke from sleep, or sleeps on the other side, brings hers.
+  catRoles: (r) => {
+    const out = {};
+    for (const id of union(Object.keys(r.L.catRoles), Object.keys(r.C.catRoles))) out[id] = mergeRoles(own(r.L.catRoles, id), own(r.C.catRoles, id), baseRoles(r.B, id), r.ctx);
+    for (const [id, cat] of r.cats) {
+      const slept = mergeRoles(cat.roles, r.asleepRoles.get(content(cat)), undefined, r.ctx);
+      if (!isDefaultRoles(slept)) out[id] = mergeRoles(out[id], slept, baseRoles(r.B, id), r.ctx);
+    }
+    return out;
+  },
   // Either side converted is converted (ranked() gave the other its starting ranks): the earlier day.
   catRanksSince: (r) => [r.L.catRanksSince, r.C.catRanksSince].filter(Boolean).sort()[0] ?? null,
   foundWear: (r) => union(r.L.foundWear, r.C.foundWear),
@@ -377,7 +416,7 @@ export const MERGE_RULES = Object.freeze({
 // (Object keys, not strings: the word tests read string literals, and `clan` is a key here.)
 const BASE_WANTED = {
   points: 1, walks: 1, unlocked: 1, equipped: 1, customCats: 1, area: 1, lifetimePoints: 1, petName: 1, den: 1,
-  duskWalks: 1, moon: 1, reef: 1, jobs: 1, crystal: 1, snowville: 1, treehouse: 1, jungle: 1, clan: 1, visits: 1, visitPrizesSeen: 1, visitPrizePending: 1, mapMode: 1, edition: 1, wordSet: 1, clanPick: 1, fightsWon: 1, sleepingCats: 1, placeStories: 1, garden: 1,
+  duskWalks: 1, catRoles: 1, moon: 1, reef: 1, jobs: 1, crystal: 1, snowville: 1, treehouse: 1, jungle: 1, clan: 1, visits: 1, visitPrizesSeen: 1, visitPrizePending: 1, mapMode: 1, edition: 1, wordSet: 1, clanPick: 1, fightsWon: 1, sleepingCats: 1, placeStories: 1, garden: 1, denWishes: 1,
 };
 export const BASE_KEYS = Object.freeze(Object.keys(BASE_WANTED));
 
@@ -388,6 +427,18 @@ export function trimBase(save) {
   for (const k of BASE_KEYS) if (Object.hasOwn(s, k)) out[k] = JSON.parse(JSON.stringify(s[k]));
   return out;
 }
+
+// A sync base written before the roles update still carries legacy `catRole.pick`; local and cloud are folded, so fold the base's cats too
+// (a copy: the caller's base is never changed), or relocateCustom's whole-cat comparison never matches.
+const foldBase = (base) => {
+  const cc = Array.isArray(base.customCats) ? base.customCats : null;
+  const sl = Array.isArray(base.sleepingCats) ? base.sleepingCats : null;
+  if (!cc && !sl) return base;
+  const out = { ...base };
+  if (cc) out.customCats = foldCatRoles({}, cc.filter(isObj), () => false).customCats;
+  if (sl) out.sleepingCats = sl.map((x) => (isObj(x) ? withRoles(x, undefined) : x));
+  return out;
+};
 
 /**
  * mergeSaves({ local, cloud, base, now, localAt, cloudAt }) -> { save, changed }
@@ -401,7 +452,7 @@ export function mergeSaves({ local, cloud, base = null, now = Date.now(), localA
   const L0 = sanitizeSave(local);
   const C0 = sanitizeSave(cloud);
   const C = ranked(C0, L0);
-  const B = isObj(base) ? base : null;
+  const B = isObj(base) ? foldBase(base) : null;
   const live = isObj(cloud) && Array.isArray(cloud.customCats);
   const { L, taken, sleepers } = relocateCustom(ranked(L0, C0), C, B, live);
   const cats = taken;
@@ -414,14 +465,18 @@ export function mergeSaves({ local, cloud, base = null, now = Date.now(), localA
   // the same sleeping cat on both sides keeps the larger rank
   const asleep = new Map();
   for (const s of [...L.sleepingCats, ...C.sleepingCats, ...sleepers]) if (s.rank) asleep.set(content(s), Math.max(s.rank, asleep.get(content(s)) ?? 0));
-  for (const s of [...L.sleepingCats, ...cloudSleep, ...sleepers].map((c) => withRank(c, asleep.get(content(c))))) {
+  // and her roles are merged the same way (no base for a sleeper: the later save decides the choices)
+  const ctx = { cloudNewer: L0.changedAt > 0 && C0.changedAt > 0 ? C0.changedAt > L0.changedAt : cloudAt > localAt };
+  const asleepRoles = new Map();
+  for (const s of [...L.sleepingCats, ...C.sleepingCats, ...sleepers]) if (s.roles) asleepRoles.set(content(s), mergeRoles(asleepRoles.get(content(s)), s.roles, undefined, ctx));
+  for (const s of [...L.sleepingCats, ...cloudSleep, ...sleepers].map((c) => withRoles(withRank(c, asleep.get(content(c))), asleepRoles.get(content(c))))) {
     if ([...cats.values()].some((c) => content(c) === content(s)) || sleeping.some((x) => content(x) === content(s))) continue;
     const free = slots.find((id) => !cats.has(id));
     if (free) cats.set(free, { ...s, id: free }); else sleeping.push(s);
   }
   // Which side changed a choice later: the two sides' own change times when both have one (changedAt), else the cloud's save time against now.
-  const cloudNewer = L0.changedAt > 0 && C0.changedAt > 0 ? C0.changedAt > L0.changedAt : cloudAt > localAt;
-  const r = { L, C, B, ctx: { cloudNewer }, cats, sleeping: sleeping.slice(0, SLEEPING_MAX), asleep };
+  const cloudNewer = ctx.cloudNewer;
+  const r = { L, C, B, ctx: { cloudNewer }, cats, sleeping: sleeping.slice(0, SLEEPING_MAX), asleep, asleepRoles };
   const out = {};
   for (const key of Object.keys(MERGE_RULES)) out[key] = MERGE_RULES[key](r);
   // Keys neither side's rules know (a newer build's) are carried through untouched: the later side's value; the cleaner caps them.

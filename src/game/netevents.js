@@ -19,6 +19,8 @@ import { deviceMetPlayers } from '../metplayers.js';
 import { note } from '../diagnostics.js';
 import { JOB_ID_RE } from '../jobs/jobid.js';
 import { HANDOFF_GRACE_S } from './yarnshare.js';
+import { sharing } from './together.js';
+import { knockNoun } from '../propsets.js';
 
 // Gorge part 1 (R13): the receiver's own ground under a streamed [x, z].
 const groundY = (s, x, z) => (s.ground ?? FLAT_GROUND).y(x, z);
@@ -222,11 +224,10 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
     }
   }
 
-  // canon world objects (tippables/treats/collectibles) are first-come: a
-  // remote player's tip/dig/collect event may consume something we were
-  // headed for ourselves — if it happened within our own prompt range, let
-  // the player know why their prompt just vanished.
-  function maybeSnipeToast(s, ev, pos) {
+  // A canon find (tip/knock/dig/collect) a co-walker made: in a room that all agrees on game/together.js it pays this cat too (`pay`, the
+  // same once-a-walk key, so never twice) and her own award toast says so; otherwise it is first-come, and within 6 m we say who got there first.
+  function maybeSnipeToast(s, ev, pos, pay) {
+    if (pay && sharing(s, ev)) { pay(); return; }
     if (ev.quiet) return;
     if (pos && s.cat.position.distanceTo(pos) <= 6) {
       hud.toast(`${petNameFor(s, ev.id)} got there first!`);
@@ -261,7 +262,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
     }
     if (ev.type === 'tip') {
       const e = s.tippables.list.find((x) => x.id === ev.tipId);
-      if (e && s.tippables.tipById(ev.tipId)) maybeSnipeToast(s, ev, e.group.position);
+      if (e && s.tippables.tipById(ev.tipId)) maybeSnipeToast(s, ev, e.group.position, () => log.awardOnce('mischief', `tip-${e.id}`, 'a gravity check 🐾'));
     } else if (ev.type === 'knock') {
       // v21 3b Task 10 — a co-walker knocked something off a ledge. It comes
       // down here too, at the same fallTo, and stays down; no points (they
@@ -270,23 +271,23 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
       // unknown id or one already down is a no-op.
       if (typeof ev.knockId !== 'string' || !s.knockables) return;
       const k = s.knockables.list.find((x) => x.id === ev.knockId);
-      if (k && s.knockables.knockById(ev.knockId)) maybeSnipeToast(s, ev, k.group.position);
+      if (k && s.knockables.knockById(ev.knockId)) maybeSnipeToast(s, ev, k.group.position, () => log.awardOnce('mischief', 'knock-' + k.id, `the ${knockNoun(k.kind)} go over the edge 😼`));
     } else if (ev.type === 'tip-gnome') {
       const gnome = s.secrets.list.find((x) => x.key === 'gnome');
       if (gnome && !gnome.group.userData.tipped) {
         gnome.group.rotation.z = -1.4;
         gnome.group.userData.tipped = true;
-        maybeSnipeToast(s, ev, gnome.group.position);
+        maybeSnipeToast(s, ev, gnome.group.position, () => log.awardOnce('mischief', 'tip-gnome', 'a gnome bowled over 🧙'));
       }
     } else if (ev.type === 'dig') {
       const treat = s.scent.digById(ev.treatId);
-      if (treat) maybeSnipeToast(s, ev, new THREE.Vector3(treat.x, groundY(s, treat.x, treat.z), treat.z));
+      if (treat) maybeSnipeToast(s, ev, new THREE.Vector3(treat.x, groundY(s, treat.x, treat.z), treat.z), () => log.awardOnce('treasure', treat.id, 'a buried treasure!'));
     } else if (ev.type === 'collect') {
       if (s.collectibleMeshes.has(ev.collectibleId)) {
         const c = s.areaData.collectibles.find((x) => x.id === ev.collectibleId);
         s.scene.remove(s.collectibleMeshes.get(ev.collectibleId));
         s.collectibleMeshes.delete(ev.collectibleId);
-        if (c) maybeSnipeToast(s, ev, new THREE.Vector3(c.x, groundY(s, c.x, c.z), c.z));
+        if (c) maybeSnipeToast(s, ev, new THREE.Vector3(c.x, groundY(s, c.x, c.z), c.z), () => log.awardOnce('collectible', `col-${c.id}`, c.label));
       }
     } else if (ev.type === 'meow') {
       const pos = Array.isArray(ev.pos) && ev.pos.length === 2

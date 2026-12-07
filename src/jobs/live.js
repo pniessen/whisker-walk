@@ -8,6 +8,7 @@ import { validateJob } from './recipe.js';
 import { createJobRun } from './runner.js';
 import { createLadder, LADDER } from './ladder.js';
 import { createJobLog } from './joblog.js';
+import { track } from '../diagnostics.js';
 import { jobText } from './jobtext.js';
 import { finishJob, payJob } from './finish.js';
 import { createJobBox } from './jobbox.js';
@@ -165,6 +166,7 @@ function buildJob(ctx, undo) {
     session.autoTrot = null;
     if (handle) exitKind(handle, reason);
     if (reason === 'done') jobLog.stepEnd({ job: recipe.id, step: stepIndex, secs: Math.round(stepSecs), rung: topRung, retries });
+    track('job-step', { id: recipe.id, step: stepIndex, out: reason, secs: Math.round(stepSecs), help: topRung, retries }); // the reports (docs/telemetry.md): every end, not only 'done'
     beacon = null; handle = null; stepIndex = -1; hop = null;
   }
 
@@ -223,7 +225,7 @@ function buildJob(ctx, undo) {
     // Paid now, at the last step: the ending scene and the finish box follow, and leaving during them is leaving a finished job.
     try {
       payResult = payJob({ log: ctx.log, progression: ctx.progression, recipe, place: recipe.place });
-      jobLog.jobEnd({ job: recipe.id, outcome: 'done' });
+      jobLog.jobEnd({ job: recipe.id, outcome: 'done' }); track('job', { id: recipe.id, out: 'done', steps: recipe.steps.length });
       paid = true;
     } catch (err) { ctx.note?.('job', err); }
   }
@@ -371,7 +373,7 @@ function buildJob(ctx, undo) {
       disposed = true;
       active = false;
       const safe = (f) => { try { f(); } catch (err) { try { ctx.note?.('job', err); } catch { /* ignore */ } } }; // one part failing to go must not leave the rest (the camera hold, the sparkle) up
-      safe(() => { if (!paid) jobLog.jobEnd({ job: recipe.id, outcome: 'left' }); });
+      safe(() => { if (!paid) { jobLog.jobEnd({ job: recipe.id, outcome: 'left' }); track('job', { id: recipe.id, out: 'left', step: stepIndex }); } });
       safe(() => leaveStep('left'));
       safe(() => two?.dispose());
       safe(() => { glimpseLive?.dispose(); }); glimpseLive = null;
