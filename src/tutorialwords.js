@@ -88,6 +88,14 @@ export const WORDS = Object.freeze({
   'home.pick': same('The wild cats have seen you. Pick your home!'),            // 4
   'home.camp': same('Your new home is {place}. Go and see your camp!'),         // 5
   'home.way': same('The way to your home starts in {place}.'),                  // 6
+  // The first week (?firstweek=1, ui/firstweek.js), between 6 and 7. "-buy": the tap opens the place for {n}.
+  'home.week.park': same('Something new to sniff: go and explore {place}!'),
+  'home.week.park-buy': same('Open {place} for {n} 🐾 and go and explore!'),
+  'home.week.job': same('Someone needs a paw in {place}. Go and help!'),
+  'home.week.market': same('Smell that cheese? Go and see {place}!'),
+  'home.week.market-buy': same('Open {place} for {n} 🐾 and go to market!'),
+  'home.week.story': same('A story is waiting in {place}. Go and find out!'),
+  'home.week.find': same('Something to wear is hiding out there. Look for a twinkle!'),
   'home.opens': same('Explore here again to open {place}!'),                     // 7
   'home.opens-two': same('Explore here again to open {place} and {place2}!'),         // 7, two to buy
   'home.opens-three': same('Explore here again to open {place}, {place2} and {place3}!'), // 7, three to buy
