@@ -133,7 +133,7 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
     }).catch((err) => note('ui', err));
   }
   hud.setLesson?.(lesson?.kind === 'first' && !lesson.finished);
-  loadPhoneSheet(); // the phone sheet again, if boot's download failed (ui/phonesheetload.js) settleBornSkills(progression, celebration); hud.setBadges?.(writtenSkills(state)); // her stars' skills written quietly (bornskills.js), then the badges, also on a resume
+  loadPhoneSheet(); settleBornSkills(progression, celebration); hud.setBadges?.(writtenSkills(state)); // her stars' skills written quietly (bornskills.js), then the badges, also on a resume
   denShop?.setActive(areaId === 'den' && roomSeed === undefined); // never in a room walk
   getHomebase().hide();
   session.welcome = welcome;
