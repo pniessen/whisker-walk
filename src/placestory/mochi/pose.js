@@ -76,3 +76,42 @@ export function tryPose(kind, t) {
   if (rest1 > 0.6) { p.u = 0.6 - 0.6 * ease((rest1 - 0.6) / 0.4); p.h = 0; p.squash = 0.82; p.pitch = -0.3; p.roll = 0.25 * Math.sin((rest1 - 1.0) * 22) * (rest1 > 1.0 ? 1 : 0); }
   return p;
 }
+
+// ---- slice 2: the Hayloft's hops and the Hush lesson ------------------------------------------------------------------
+
+// a hop up a landing: nose up on the way up, level at the top (the lift is the arc the caller draws)
+export function leap(/** @type {number} */ k) { const p = rest(); p.pitch = -0.45 * Math.sin(Math.PI * clamp01(k)); p.squash = 1 + 0.08 * Math.sin(Math.PI * clamp01(k)); return p; }
+// into the soft hay: head over tail, then lying in it
+export function tumble(/** @type {number} */ t) {
+  const p = rest();
+  const k = clamp01(t / 0.7);
+  p.roll = TAU * ease(k); p.pitch = 0.3 * Math.sin(Math.PI * k); p.squash = k < 1 ? 1 : 0.8;
+  return p;
+}
+// shaking the straw off her head
+export function shake(/** @type {number} */ t) { const p = sit(); p.roll = 0.3 * Math.sin(t * 26) * clamp01(1 - t / 0.9); return p; }
+// flat to the ground, tail still: how she creeps once she has learned Hush
+export function creep(/** @type {number} */ t) { const p = rest(); p.pitch = 0.12; p.squash = 0.68; p.roll = 0.03 * Math.sin(t * 3); return p; }
+// "can't" for Hush: a dash at the mouse and a skid (the mouse is gone), then a sit
+export function rush(/** @type {number} */ t) { const p = rest(); p.pitch = 0.35 * Math.sin(clamp01(t / 0.5) * Math.PI); p.y = 0.05 * Math.abs(Math.sin(t * 16)) * (t < 0.6 ? 1 : 0); return p; }
+
+// The Hush try, `t` seconds in, of the given kind. u (0..1) is how far toward the prey she has got.
+//   early: rushes after two steps and the prey is gone
+//   near:  creeps nearly all the way, her tail lashes, and the pounce lands short
+//   win:   a perfect creep and a pounce that lands beside it
+/** @param {number} t @param {import('./lesson.js').TryKind} kind @returns {Pose} */
+export function hushTry(kind, t) {
+  const p = creep(t);
+  if (kind === 'early') { // two quick steps, then she is up and off at it and stops, cross
+    const k = clamp01(t / 0.5);
+    p.u = 0.5 * ease(k); p.squash = 1; p.pitch = 0.3 * Math.sin(Math.PI * k);
+    if (t > 0.9) { p.u = 0.5; p.squash = 0.82; p.pitch = -0.28; }
+    return p;
+  }
+  const reach = kind === 'win' ? 1 : 0.88;
+  p.u = reach * ease(clamp01(t / 2.2));
+  if (kind === 'near') p.roll = 0.22 * Math.sin(t * 20) * clamp01((t - 1.2) / 0.5); // the tail lashes: it shows in her whole back
+  const pounce = clamp01((t - 2.3) / 0.6);
+  if (pounce > 0) { p.y = 0.2 * Math.sin(Math.PI * pounce); p.pitch = -0.4 * Math.sin(Math.PI * pounce); p.squash = 1; p.u = reach + (kind === 'win' ? 0 : 0.0); }
+  return p;
+}

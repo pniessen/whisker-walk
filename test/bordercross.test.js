@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { readSource } from './helpers/readsrc.js';
 import { CATALOG } from '../src/progression.js';
 import { PLACE_WORDS } from '../src/clanwords.js';
 import { BORDER_POSTS } from '../src/borderposts.js';
@@ -152,5 +153,21 @@ describe('decideBorderCross', () => {
     // an id that is neither a string nor a number refuses the lot
     expect(decideBorderCross({ ...ev, id: 7 }, { ...num, remoteIds: [7, null] })).toBe(null);
     expect(decideBorderCross({ ...ev, id: 7 }, { ...num, selfId: { id: 1 } })).toBe(null);
+  });
+});
+
+describe('the guided first walk shows no locked post', () => {
+  it('hides a post she cannot go through while the lesson is open, and only then', async () => {
+    const { hidePost } = await import('../src/bordercross.js');
+    const locked = postStatus(post('town-woods'), save({}, ['neighborhood']), CATALOG, 'neighborhood');
+    const go = postStatus(post('woods-river-long'), save({ woods: 1 }), CATALOG, 'woods');
+    expect(locked.kind).toBe('locked');
+    expect(hidePost(locked, true)).toBe(true);
+    expect(hidePost({ kind: 'unexplored' }, true)).toBe(true);
+    expect(hidePost(locked, false)).toBe(false);
+    expect(hidePost(go, true)).toBe(false);
+  });
+  it('the prompt ladder asks before it offers a post', () => {
+    expect(readSource('src/game/interactprompts.js')).toMatch(/hidePost\(status, lesson\)/);
   });
 });
