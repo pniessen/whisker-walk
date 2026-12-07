@@ -12,7 +12,7 @@ import { RAW_STORAGE, PLAYER_BOOT } from './playerboot.js';
 import { tradeEffect } from './colony.js';
 import { createDiscoveryLog } from './discoveries.js';
 import { createHud } from './ui/hud.js';
-import { createPerfHud } from './ui/perfhud.js';
+import { createLazyPerfHud } from './ui/perfhudlazy.js';
 import { BUILD_STAMP } from './buildstamp.js';
 import { createHomeBase } from './ui/homebase.js';
 import { detectTouch, createTouchUI, onFirstTouch } from './ui/touchui.js';
@@ -22,7 +22,7 @@ import { answerChallenge } from './ui/fightanswer.js';
 import { createNav } from './gamepadnav.js';
 import { createZoomControl, zoomActionDir } from './camzoom.js';
 import { createAudio } from './audio.js';
-import { createMusic } from './music.js';
+import { createMusic, themeCue, hooks } from './music.js';
 import { birthdayTune } from './birthdaysong.js';
 import { createSamples } from './samples.js';
 import { createAlbum } from './album.js';
@@ -70,7 +70,6 @@ import { createFindCard, shadowMinPartNow } from './game/findcard.js';
 import { readResume, clearResume, settleAbandoned, pickUpWalk } from './game/walkresume.js';
 import { diagnostics, note, listenForErrors } from './diagnostics.js';
 import { createWalkFrame } from './boot/walkframe.js';
-import { startDeviceLogs } from './boot/devicelogs.js';
 import { attachOverlayClicks } from './boot/overlayclicks.js';
 import { createBackWiring } from './boot/backwiring.js';
 import { startColonyNews } from './boot/colonynews.js';
@@ -216,7 +215,7 @@ function init() {
     qualityAdapter.deviceChanged(e.detail);
     if (e.detail?.memoryWarning === true) releaseThumbnails();
   });
-  const perfHud = createPerfHud({ renderer, settings, coarse, adapter: qualityAdapter, diagnostics, build: BUILD_STAMP });
+  const perfHud = createLazyPerfHud({ renderer, settings, coarse, adapter: qualityAdapter, diagnostics, build: BUILD_STAMP });
   // Haptics (src/haptics.js): the app's bridge on an iPhone (an iPad in the
   // app says it has no Taptic Engine, so stays still), navigator.vibrate on a
   // touch device that has it (desktop Chrome has the function but no motor,
@@ -265,7 +264,7 @@ function init() {
   // music.setMuted() to silence the generative music. See music.js's
   // file-header comment for the full story.
   const music = createMusic(() => audio.getContext(), () => audio.getMaster());
-  audio.setVoiceHook?.(() => music.duck());
+  audio.setVoiceHook?.(() => music.duck()); if (/[?&]music2=1/.test(location.search)) import('./music2live.js').then((m) => m.install({ audio: /** @type {never} */ (audio), music, getCtx: () => audio.getContext(), getMaster: () => audio.getMaster(), hooks }));
   // Sampled pet voices: created AFTER audio so its decode hook can reach
   // audio.getContext(). Loads public/sounds/manifest.json and lazily
   // decodes every listed file; decodeAudioData works without a user gesture
@@ -364,7 +363,7 @@ function init() {
     haptics.setEnabled(settings.get('haptics'));
     loadCouch?.(); if (loadCouch === null && splitOn()) loadSplit?.(); // switched on in Settings: no reload (split once couch play has loaded)
   }
-  if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard({ walk: () => (session && player.engaged ? /** @type {import('./board/touchplay.js').Walk} */ (/** @type {unknown} */ ({ player, session, camera: /** @type {{ camera: unknown }} */ (/** @type {unknown} */ (session)).camera, act: handleTouchAction })) : null), zoomBy, ping: () => audio.chime(), settings, applySettings, onVolumeHeard: () => { audio.getContext().resume?.()?.catch?.(() => {}); audio.chime(); } })).catch((err) => note('board', err)); // the Board console builds only (src/board/)
+  if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard({ walk: () => (session && player.engaged ? /** @type {import('./board/touchplay.js').Walk} */ (/** @type {unknown} */ ({ player, session, camera: /** @type {{ camera: unknown }} */ (/** @type {unknown} */ (session)).camera, act: handleTouchAction })) : null), zoomBy, ping: () => audio.chime(), home: () => { if (session) endWalk(); }, photo: () => { if (session) snapPhoto(session); }, hold: (on) => frameLoop.hold(on), settings, applySettings, onVolumeHeard: () => { audio.getContext().resume?.()?.catch?.(() => {}); audio.chime(); } })).catch((err) => note('board', err)); // the Board console builds only (src/board/)
   applySettings();
   // TV mode: its own lazy chunk (src/tv/), loaded only when the switch is on. Nothing else in start-up may import src/tv/ (the build checks).
   // Bare home screen: no walk, no summary, no sheet or card, the visit celebration not up.
@@ -372,7 +371,7 @@ function init() {
   const { padHintsOn, tvOffer, tvLoader } = createTvWiring({ settings, hud, gamepad, homeClear, getHomebase: () => homebase });
   // Couch play (src/coop/): the Settings switch "Two-player couch mode" (per device), or ?coop=1 for this page load; ?coop=0 turns it off for this load.
   const couchOn = () => coopMode(location.search, settings.get('couchMode'));
-  startDeviceLogs({ renderer, settings, storage, qualityAdapter, couchOn, getSession: () => session, setPerfLog: (p) => { perfLog = p; } });
+  const readyMs = performance.now(); import('./boot/devicelogs.js').then((m) => m.startDeviceLogs({ renderer, settings, storage, qualityAdapter, couchOn, readyMs, getSession: () => session, setPerfLog: (p) => { perfLog = p; } })).catch((err) => note('logs', err)); // its own chunk: crash, perf and play reports stay off the start-up path
   loadCouch = () => {
     if (!couchOn()) return;
     loadCouch = null;
@@ -642,7 +641,7 @@ function init() {
   const homebaseCloud = createHomebaseCloud({ MP, pid, getCloud, getPsecret, onlineAllowed: togetherAllowed, pushProfileNow, blockList });
   // "Delete my online data" on the Cloud save sheet (src/game/onlinedelete.js).
   const onlineDelete = createOnlineDelete({ MP, pid, getCloud: openCloud, getPsecret, sync, progression });
-  const homebase = createHomeBase({ players: PLAYER_BOOT.ok && RAW_STORAGE ? { raw: RAW_STORAGE, saveKey: SAVE_KEY } : null, progression, album, onStartWalk: beginWalkFromHomebase, rooms, sync, onlineDelete, cloud: homebaseCloud, settings, onSettingsChange: applySettings, onTvChange: (on) => tvLoader.apply(on), onVisitDen: beginDenWalk, onOpenDen: (o) => denShop.openHome(o), colonySync, myId: pid, toast: cloudToast, onCelebrate: () => audio.unlockFanfare(), onBirthdaySong: () => audio.playTune(birthdayTune(), settings.get('musicVolume')), onAudioWake: () => { const c = audio.getContext(); if (c.state === 'suspended') c.resume?.()?.catch?.(() => {}); }, onCardsClosed: () => showColonyNews([]), haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });
+  const homebase = createHomeBase({ players: PLAYER_BOOT.ok && RAW_STORAGE ? { raw: RAW_STORAGE, saveKey: SAVE_KEY } : null, progression, album, onStartWalk: beginWalkFromHomebase, rooms, sync, onlineDelete, cloud: homebaseCloud, settings, onSettingsChange: applySettings, onTvChange: (on) => tvLoader.apply(on), onVisitDen: beginDenWalk, onOpenDen: (o) => denShop.openHome(o), colonySync, myId: pid, toast: cloudToast, onCelebrate: () => { audio.unlockFanfare(); themeCue('hook'); }, onBirthdaySong: () => audio.playTune(birthdayTune(), settings.get('musicVolume')), onAudioWake: () => { const c = audio.getContext(); if (c.state === 'suspended') c.resume?.()?.catch?.(() => {}); themeCue('menu'); }, onCardsClosed: () => showColonyNews([]), haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });
   // Visit milestones: count this open before show(), so the header badge has
   // the number. A milestone's celebration comes before every other card; the
   // farewell and the news follow once it closes. A plain visit shows the

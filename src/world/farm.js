@@ -10,6 +10,7 @@ import * as parts from './farmparts.js';
 import { BARN, BALE, TRACTOR, STAND, SCARECROW, GRAIN_STORE, FARM_COLORS } from './farmparts.js';
 import { cutForGates } from '../gateways.js';
 import { farmBeautyParts } from './farmbeauty.js';
+import { addSteps, addNest } from './trialsteps.js';
 
 // =============================================================================
 // Appletree Farm (docs/superpowers/specs/2026-11-18-farm-design.md), step 1:
@@ -396,6 +397,15 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
 
   // --- the goat paddock's rocks ------------------------------------------------------------
   for (const [x, z] of [[GOAT_ROCK_AT.x, GOAT_ROCK_AT.z], [-34.2, -25.4], [-33.6, -28.6], [-27.2, -31.5]]) scene.add(b.rock(x, z));
+
+  // --- the paddock fence run (the Fence Runner trial, src/trials/courses/farm.js) --------------------------------------
+  // Four posts along the paddock's outer north fence a stride apart, all 1.2 m up, and a fifth 5 m on past the last, level with it, with an egg on it:
+  // out of a plain hop and inside Fence Runner's level dash (src/climbing.js FENCE_RUN_REACH).
+  const post = (/** @type {number} */ x, /** @type {string | undefined} */ requires = undefined) => ({ x, z: -17.5, top: 1.2, size: 0.45, color: 0x8a6a48, kind: 'fence', ...(requires && { requires }) });
+  const run = addSteps(scene, [post(-25.2), post(-27.1), post(-29), post(-30.9), post(-35.9, 'fence-runner')]);
+  addNest(scene, -35.9, 1.2, -17.5);
+  for (const c of run.colliders) addC(c.x, c.z, c.r);
+  clawPerches.push(...run.perches);
 
   // --- trees -----------------------------------------------------------------------------------
   // The orchard: small round apple trees, each with its apples. A Sure Claws

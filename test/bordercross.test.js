@@ -167,7 +167,7 @@ describe('the guided first walk shows no locked post', () => {
     expect(hidePost(locked, false)).toBe(false);
     expect(hidePost(go, true)).toBe(false);
   });
-  it('interactions.js asks before it offers a post', () => {
-    expect(readSource('src/game/interactions.js')).toMatch(/hidePost\(status, lesson\)/);
+  it('the prompt ladder asks before it offers a post', () => {
+    expect(readSource('src/game/interactprompts.js')).toMatch(/hidePost\(status, lesson\)/);
   });
 });

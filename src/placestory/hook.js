@@ -5,6 +5,7 @@ import { PLACE_STORIES } from './list.js';
 import { coop } from '../coopseam.js';
 import { longDryOn } from '../longdryflag.js';
 import { dueOn } from './longdry/rules.js';
+import { roleQuestsOn, CLAN_TERRITORIES } from '../rolequestflag.js';
 
 /** @typedef {typeof import('./host.js')} Host */
 /** @typedef {{ host: Host, story: import('../types/placestory.js').PlaceStory }} Loaded */
@@ -53,7 +54,8 @@ export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resum
   here = null;
   const lesson = /** @type {{ finished?: boolean } | null | undefined} */ (session.lesson);
   const mochi = mochiHere(areaId, roomSeed, walk) && !(lesson && !lesson.finished);
-  if ((!storyRow(areaId) && !mochi) || !alone(roomSeed) || (lesson && !lesson.finished)) return;
+  const rq = roleQuestsOn() && CLAN_TERRITORIES.includes(areaId) && alone(roomSeed) && !(lesson && !lesson.finished); // (the role quests: a lazy chunk beside the place's own story)
+  if ((!storyRow(areaId) && !mochi && !rq) || !alone(roomSeed) || (lesson && !lesson.finished)) return;
   here = storyRow(areaId) ? areaId : null;
   const go = (/** @type {typeof import('./mochi/index.js') | null} */ joined) => {
     const got = loaded.get(areaId);
@@ -62,10 +64,13 @@ export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resum
     if (got) session.story = got.host.createPlaceStory(got.story, { place: areaId, session: /** @type {import('../types/placestory.js').StorySession} */ (/** @type {unknown} */ (session)), resumed, note, walk });
     if (!session.story) here = null;
     if (joined) session.story = joined.joinMochi(session, /** @type {never} */ (session.story), { place: areaId, resumed, note, walk }); // (Mochi beside the story, if any)
+    if (rqm) session.story = rqm.joinRoleQuest(session, /** @type {never} */ (session.story), { place: areaId, resumed, note, walk });
   };
+  /** @type {typeof import('../rolequest/index.js') | null} */ let rqm = null;
   const p = loadPlaceStory(areaId, false, note);
   const m = mochi ? import('./mochi/index.js').catch((err) => { note('area', err); return null; }) : null;
-  if (m) Promise.all([p, m]).then(([, joined]) => go(joined));
+  if (rq) import('../rolequest/index.js').then((x) => { rqm = x; }, (err) => note('area', err)).then(() => (m ? Promise.all([p, m]).then(([, j]) => go(j)) : p ? p.then(() => go(null)) : go(null)));
+  else if (m) Promise.all([p, m]).then(([, joined]) => go(joined));
   else if (p) p.then(() => go(null));
   else go(null);
 }

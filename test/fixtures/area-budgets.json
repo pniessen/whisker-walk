@@ -75,8 +75,8 @@
       "name": "gorge",
       "meshes": 450,
       "casters": 380,
-      "triangles": 70000,
-      "note": ""
+      "triangles": 70800,
+      "note": "gorge-highlands: the Pine Highlands are ground (the fallen pine 991, the needle floor 606, the pines that stand on them): 69,542 -> 70,349 built; 70,000 raised to 70,800, the same ~450 margin as before"
     },
     {
       "name": "farm",

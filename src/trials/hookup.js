@@ -33,11 +33,11 @@ export function walkQuietFacts(s, { player = null, overlay = null, celebration =
 }
 
 // createTrialRunner's options for this walk. `solo()` is asked again each time: cat two can join a walk under way.
-/** @param {TrialWalk} session @param {TrialHookCtx} ctx @param {() => boolean} solo @returns {TrialRunnerOpts} */
-export function runnerOpts(session, ctx, solo) {
+/** @param {TrialWalk} session @param {TrialHookCtx} ctx @param {() => boolean} solo @param {readonly import('../types/trials.js').Course[]} [extraCourses] this place's movement-skill courses (src/trials/places.js) @returns {TrialRunnerOpts} */
+export function runnerOpts(session, ctx, solo, extraCourses = []) {
   const { progression, areaId, hud, onPass, player } = ctx;
   return {
-    scene: session.scene, hud, cat: session.cat, player, session, hopOf: (id) => /** @type {{ traversal?: { hops?: { id: string; x0: number; z0: number; y0: number; x1: number; z1: number }[] } }} */ (session.areaData ?? {}).traversal?.hops?.find((h) => h.id === id) ?? null, traversal: session.traversal, areaId, state: progression.state, ground: session.ground,
+    scene: session.scene, hud, cat: session.cat, player, session, hopOf: (id) => /** @type {{ traversal?: { hops?: { id: string; x0: number; z0: number; y0: number; x1: number; z1: number }[] } }} */ (session.areaData ?? {}).traversal?.hops?.find((h) => h.id === id) ?? null, extraCourses, crossingOf: (id) => /** @type {{ traversal?: { crossings?: { id: string; ends: { x: number; y: number; z: number }[] }[] } }} */ (session.areaData ?? {}).traversal?.crossings?.find((c) => c.id === id) ?? null, perches: /** @type {{ perches?: { x: number; z: number; y: number }[] }} */ (session.areaData ?? {}).perches ?? [], traversal: session.traversal, areaId, state: progression.state, ground: session.ground,
     reducedMotion: !!session.reducedMotion, input: { doc: globalThis.document, win: globalThis.window, nav: globalThis.navigator },
     onPass: (id) => { growSeam.feat?.(/** @type {import('../types/save.js').State} */ (progression.state), 'trial', false, id); onPass(id); }, // a passed trial grows its stat, before the skill's save
     holdOffer: () => !!session.trialStory?.holdOffer(), onFail: () => session.trialStory?.failed(), // a place story running here (src/placestory/lighthouse/)
