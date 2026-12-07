@@ -15,7 +15,7 @@ const TOY = 0xc9a07a;
 const CUSHION = 0xd9708a;
 const PLATE = 0xf3ecd8;
 const CLOTH = 0xb8453f;
-const STRANDS = [3.0, 3.35, 3.7, 4.05]; // one strand per feast held, up to four
+const STRANDS = [-6, -2.4, 1.2, 4.8]; // one string of lights per feast held, across the room under the beams (z of each)
 const BULBS = [0xffd36b, 0xff9db0, 0x9bd6ff, 0xb8f0a0];
 
 const lambert = (/** @type {number} */ c) => new THREE.MeshLambertMaterial({ color: c });
@@ -75,16 +75,20 @@ function bubble(/** @type {number} */ kind) {
   return g;
 }
 
-// The feast: a cloth on the floor and a string of lights per feast held on the back wall.
+// The feast: a cloth on the floor and, per feast held, a string of lights from the east wall top to the west one.
 function feastRoom(/** @type {number} */ held) {
   const g = new THREE.Group();
   put(g, new THREE.PlaneGeometry(2.4, 1.6), lambert(CLOTH), 0, 0.015, 2).rotation.x = -Math.PI / 2;
-  const bulb = new THREE.SphereGeometry(0.07, 6, 5);
+  const bulb = new THREE.SphereGeometry(0.13, 8, 6);
+  const wire = new THREE.BoxGeometry(0.34, 0.02, 0.02);
+  const wireMat = lambert(0x303030);
+  const mats = BULBS.map(glow);
   for (let s = 0; s < Math.min(held, STRANDS.length); s++) {
-    const mat = glow(BULBS[s]);
-    for (let i = 0; i <= 14; i++) {
-      const u = i / 14;
-      put(g, bulb, mat, -7 + 14 * u, STRANDS[s] - 0.35 * Math.sin(Math.PI * u), -7.6);
+    for (let i = 0; i <= 20; i++) {
+      const u = i / 20;
+      const x = -7.7 + 15.4 * u; const y = 3.05 - 0.45 * Math.sin(Math.PI * u);
+      put(g, bulb, mats[(s + i) % mats.length], x, y, STRANDS[s]);
+      if (i < 20) put(g, wire, wireMat, x + 0.37, y, STRANDS[s]);
     }
   }
   return g;

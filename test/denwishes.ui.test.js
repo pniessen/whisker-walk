@@ -8,6 +8,8 @@ import { phrase } from '../src/clanphrases.js';
 import { inEachWordSet } from '../src/wordset.js';
 import { DEN_ITEMS, DEN_SPOTS } from '../src/den.js';
 import { attachDenWishes } from '../src/world/denwishdraw.js';
+import { nextThing, denWisher, wishSummaryHtml } from '../src/ui/nextthing.js';
+import { sanitizeSave, CATALOG } from '../src/progression.js';
 
 const W = (granted = {}, at = {}, feasts = []) => ({ granted, at, feasts });
 const NAMES = ['Biscuit', 'Mochi', 'Pickles'];
@@ -90,5 +92,29 @@ describe('the keepsakes in the room', () => {
     const scene = new THREE.Scene();
     attachDenWishes({ list: [], update() {}, dispose() {} }, scene, state());
     expect(scene.children[0].children).toHaveLength(0);
+  });
+});
+
+describe('the home screen line and the walk summary line', () => {
+  const ME = '11111111-1111-4111-8111-111111111111';
+  const colony = { id: null, partner: null, feeds: [], cats: [{ name: 'Biscuit', finder: ME, area: 'neighborhood', x: 1, z: 1, wear: null, tamedBy: ME, tamedWalk: 'walk-900' }] };
+  const allWear = Object.keys(CATALOG.accessories);
+  const save = (over = {}) => sanitizeSave({ version: 4, clanPick: { mine: 'woods' }, walks: { neighborhood: 4, woods: 1, park: 5 }, unlocked: { accessories: allWear, areas: ['neighborhood', 'woods'] }, lifetimePoints: 100, points: 150, colony, ...over });
+  it('a ready wish she can pay for is named, and says so on the walk summary', () => {
+    expect(denWisher(save())?.cat.name).toBe('Biscuit');
+    expect(nextThing(save())).toMatchObject({ rule: 8, id: 'home.wish', action: 'den' });
+    expect(nextThing(save()).text).toContain('Biscuit has a wish');
+    expect(wishSummaryHtml(save())).toContain('Biscuit has a wish');
+  });
+  it('it sits above the cheapest thing to wear', () => {
+    const fewer = allWear.filter((id) => !CATALOG.accessories[id].prize).slice(1);
+    expect(nextThing(save({ unlocked: { accessories: fewer, areas: ['neighborhood', 'woods'] }, points: 150 })).id).toBe('home.wish');
+  });
+  it('not when it cannot be paid for, has to wait for a walk, or is finished', () => {
+    expect(denWisher(save({ points: 99 }))).toBeNull();
+    expect(denWisher(save({ denWishes: W({ Biscuit: 1 }, { Biscuit: 10 }) }))).toBeNull();
+    expect(denWisher(save({ points: 900, denWishes: W({ Biscuit: 1 }, { Biscuit: 9 }) }))?.cat.name).toBe('Biscuit');
+    expect(denWisher(save({ denWishes: W({ Biscuit: 3 }) }))).toBeNull();
+    expect(wishSummaryHtml(save({ colony: undefined }))).toBe('');
   });
 });

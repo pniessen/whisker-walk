@@ -5,12 +5,12 @@
   body { margin: 0; background: #4e4e58; font: 12px Avenir, sans-serif; }
   #hud { position: fixed; bottom: 8px; left: 8px; color: #fff; background: rgba(0,0,0,.6); padding: 6px 10px; border-radius: 8px; z-index: 5; }
 </style>
-<link rel="stylesheet" href="/src/style.css">
+<link id="css" rel="stylesheet" href="/src/style.css">
 <div id="hud">loading…</div>
 <div id="den-shop" class="den-shop den-home hidden"></div>
 <script type="module">
   // Pictures of the den cats' wishes for the pull request: the room with bubbles, keepsakes and a feast, and the Wishes tab.
-  // Run:  node scripts/record-page.mjs --url http://localhost:5174/tools/verify/secret-garden.html --out tools/verify/den-wishes --shots wishes-start,wishes-some,wishes-feast,wishes-tab,wishes-tab-feast
+  // Run:  node scripts/record-page.mjs --url http://localhost:5174/tools/verify/secret-garden.html --out tools/verify/den-wishes --shots close-keepsakes,close-feast,close-bubble,wishes-start,wishes-some,wishes-feast,wishes-tab,wishes-tab-feast
   import * as THREE from 'three';
   import { buildEnvMap } from '/src/render/materials.js';
   import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
@@ -75,9 +75,14 @@
   const cats = mk(den);
   const me = buildCat('tabby', {}); me.position.set(0, 0, 4.5); me.rotation.y = Math.PI; den.scene.add(me);
   const render = (st) => { st.shadows.update(); renderer.render(st.scene, camera); };
-  const room = (label) => { cats.refreshWishes(state); cats.update(0, 1, { x: 0, z: 4 }); lifeDen.update(0.016, 1, { x: 0, z: 4 }); camera.position.set(0, 7.5, 13); camera.lookAt(0, 0.3, -1); render(den); document.getElementById('hud').textContent = label; document.getElementById('den-shop').classList.add('hidden'); };
-  const tab = (label) => { room(label); const sheet = document.getElementById('den-shop'); sheet.innerHTML = renderDenShopHtml(state, DEN_ITEMS, DEN_SPOTS, { tab: 'wishes', home: true, wishesHtml: renderWishesHtml(state) }); sheet.classList.remove('hidden'); };
+  const css = document.getElementById('css'); css.disabled = true; // the game's stylesheet dims the page behind the sheet: only the tab shots use it
+  const closeTo = (name, label, back, h) => { const e = cats.list.find((c) => c.name === name); const { x, z } = e.group.position; const fx = Math.sin(e.yaw); const fz = Math.cos(e.yaw); cats.refreshWishes(state); cats.update(0, 1, { x: 0, z: 4 }); lifeDen.update(0.016, 1, { x: 0, z: 4 }); camera.position.set(x + fx * back, h, z + fz * back); camera.lookAt(x + fx * 0.3, 0.35, z + fz * 0.3); render(den); document.getElementById('hud').textContent = label; };
+  const room = (label) => { css.disabled = true; cats.refreshWishes(state); cats.update(0, 1, { x: 0, z: 4 }); lifeDen.update(0.016, 1, { x: 0, z: 4 }); camera.position.set(0, 7.5, 13); camera.lookAt(0, 0.3, -1); render(den); document.getElementById('hud').textContent = label; document.getElementById('den-shop').classList.add('hidden'); };
+  const tab = (label) => { room(label); css.disabled = false; const sheet = document.getElementById('den-shop'); sheet.innerHTML = renderDenShopHtml(state, DEN_ITEMS, DEN_SPOTS, { tab: 'wishes', home: true, wishesHtml: renderWishesHtml(state) }); sheet.classList.remove('hidden'); };
   const SHOTS = {
+    'close-keepsakes': () => { state.denWishes = { granted: { Biscuit: 3 }, at: {}, feasts: [] }; return closeTo('Biscuit', 'Biscuit: bowl, toy and cushion at her spot', 2.8, 1.3); },
+    'close-feast': () => { state.denWishes = { granted: { Biscuit: 3, Mochi: 3, Pickles: 2 }, at: {}, feasts: [3, 6, 12] }; cats.refreshWishes(state); cats.update(0, 1, { x: 0, z: 4 }); camera.position.set(0, 1.9, 8.2); camera.lookAt(0, 1.3, -1); render(den); document.getElementById('hud').textContent = 'a feast: plates, cloth, three strings of lights'; },
+    'close-bubble': () => { state.denWishes = { granted: {}, at: {}, feasts: [] }; return closeTo('Pickles', 'a thought bubble over Pickles', 3.4, 1.3); },
     'wishes-start': () => room('six tame cats, each with a thought bubble: first wishes are ready'),
     'wishes-some': () => { state.denWishes = { granted: { Biscuit: 3, Mochi: 2, Pickles: 1 }, at: { Biscuit: 1, Mochi: 1, Pickles: 1 }, feasts: [] }; return room('Biscuit has all three keepsakes, Mochi two, Pickles a bowl'); },
     'wishes-feast': () => { state.denWishes = { granted: { Biscuit: 3, Mochi: 3, Pickles: 2, Waffles: 1 }, at: {}, feasts: [3, 6] }; return room('after two feasts: plates, lights, the cloth'); },
