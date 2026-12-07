@@ -44,7 +44,7 @@
 /** @typedef {import('./types/save.js').ColonyLink} ColonyLink */
 /** @typedef {import('./types/save.js').ScarSite} ScarSite */
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
-import { DEN_ITEMS, DEN_SPOTS } from './den.js';
+import { DEN_ITEMS, DEN_SPOTS } from './den.js'; import { CART_ACCESSORIES, cartOpen } from './cart.js'; // the Travelling Cart's wear (src/cart.js)
 import { isPlainObject } from './plainobject.js';
 import { note, crumb } from './diagnostics.js';
 import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase } from './catkey.js';
@@ -171,8 +171,8 @@ export const JOURNAL_TYPES = ['bird', 'squirrel', 'butterfly', 'duck', 'seagull'
   // Milestone N0 (docs/superpowers/plans/2026-11-27-connect-and-areas-decisions.md): 17 empty-ready ids per new area, appended as blocks
   // (sv1..sv9 + sw1..sw8 Snowville, th/tl the Treehouse, jl/jw the Jungle). Nothing shows or earns them yet.
   ...[['sv', 'sw'], ['th', 'tl'], ['jl', 'jw']].flatMap(([a, b]) => [...Array(9)].map((_, i) => a + (i + 1)).concat([...Array(8)].map((_, i) => b + (i + 1)))),
-  // The Crystal Cave's second story (src/crystalpages.js CRYSTAL_DEEP_PAGES; ids reserved in its milestone C0): the wall, the Deep, the prisms, Tink, the chime charms.
-  'ccwall', 'ccdeep', 'ccprism', 'cctink', 'ccchimes'];
+  // The Crystal Cave's second story (src/crystalpages.js CRYSTAL_DEEP_PAGES; ids reserved in its milestone C0): the wall, the Deep, the prisms, Tink, the chime charms. And the four secret tunnels' pages (src/tunnelpairs.js TUNNEL_IDS: trips made through each).
+  'ccwall', 'ccdeep', 'ccprism', 'cctink', 'ccchimes', 'tnriverseaside', 'tnpinesfarm', 'tnmoorlight', 'tngorgepark'];
 // The animals at the front of the list (everything from the first fair page on is a place's page: a ride, find, job or mission step).
 const CRITTER_TYPES = JOURNAL_TYPES.slice(0, Math.max(0, JOURNAL_TYPES.indexOf('gamecans')));
 
@@ -455,7 +455,7 @@ export const CATALOG = {
   // code gives them (`code`), nothing sells or hides them.
   // The holiday outfits (src/foundwear/holidaywear.js) come after the gift ones, before the found: earned pieces (`holiday`, prizes) and shop pieces
   // with a `season` (sold only while that holiday's shelf is open, see canBuy).
-  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories() }, GIFT_CATALOG), HOLIDAY_CATALOG), FOUND_CATALOG),
+  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories(), ...CART_ACCESSORIES }, GIFT_CATALOG), HOLIDAY_CATALOG), FOUND_CATALOG),
   areas: {
     neighborhood: { name: 'Cozy Neighborhood', price: 0 },
     park: { name: 'City Park', price: 50, requires: { area: 'neighborhood', walks: 2 } },
@@ -1936,7 +1936,7 @@ export function createProgression(storage) {
       const item = CATALOG[kind][id];
       if (!item || item.prize || api.isUnlocked(kind, id)) return false;
       // A seasonal shop item is sold only while its shelf is open (its holiday's window and the week before).
-      if (kind === 'accessories' && item.season && !shelfOpen(item.season, new Date())) return false;
+      if (kind === 'accessories' && ((item.season && !shelfOpen(item.season, new Date())) || !cartOpen(item.cart))) return false; // (a cart piece: only in its week, with the cart on)
       // A place asks areaOffer, which knows a kept offer; cats and wear their catalog entry.
       const offer = kind === 'areas' ? areaOffer(state, CATALOG, id) : item;
       if (!offer || state.points < offer.price) return false;
@@ -2030,7 +2030,7 @@ export function createProgression(storage) {
     /** @param {string} id @returns {boolean} */
     buyDenItem(id) {
       const item = DEN_ITEMS[id];
-      if (!item || state.den.owned.includes(id) || state.points < item.price) return false;
+      if (!item || state.den.owned.includes(id) || state.points < item.price || !cartOpen(item.cart)) return false;
       state.points -= item.price;
       state.den.owned.push(id);
       save();

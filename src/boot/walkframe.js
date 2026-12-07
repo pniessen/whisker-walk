@@ -16,6 +16,7 @@ import { shareYarn, toyForState } from '../game/yarnshare.js';
 import { sheetTopFrom } from '../fightcam.js';
 import { tickAutoSniff } from '../game/autosniff.js';
 import { coop } from '../coopseam.js';
+import { raceResult } from '../raceweekhook.js';
 
 // What init() handed over (see createWalkFrame), and the frame's own state, kept between frames.
 let audio, camera, clock, findCard, gamepad, hud, log, noteWalk, perfHud, player, progression, qualityAdapter,
@@ -294,8 +295,7 @@ function walkFrame() {
       if (session.raceRingShown != null && !questActive) hud.setObjective(null);
       session.raceRingShown = null;
       const r = progression.recordRace(session.raceDate, session.areaId, session.race.timeMs);
-      const secs = (session.race.timeMs / 1000).toFixed(1);
-      hud.toast(r.isBest ? `🏁 ${secs}s — today’s best!` : `🏁 ${secs}s`);
+      raceResult(hud, session, progression, r.isBest); // today's line, and with ?raceweek=1 this week's
       // v18 Task 1.4: a SECOND, dedicated tally alongside the unchanged
       // award — same reasoning as the perch tally in
       // game/interactions.js, never a retyping. 'goal' is shared with the
