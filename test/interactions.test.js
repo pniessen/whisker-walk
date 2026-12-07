@@ -358,11 +358,12 @@ describe('doPounceOrClimb — the perch tally is not farmable', () => {
     expect(h.progression.state.points).toBe(AWARDS.scenic);
     // One perch buys no traversal ability: nothing is written, the tabby's Spring Paws is from her own stars, and the
     // per-cat conversion of this save as an old one gives neither.
-    expect(h.progression.state.skills).toEqual([]);
+    const byStars = ['spring-paws', 'long-zoomies', 'tightrope-tail', 'twitchy-nose', 'whisker-sense', 'charmer', 'far-call']; // the default cats' stars (step 0), none of them from the perch
+    expect(h.progression.state.skills).toEqual(byStars);
     expect(hasSkill(h.progression.state, 'spring-paws')).toBe(true);
     expect(hasSkill(h.progression.state, 'fence-runner')).toBe(false);
     const old = JSON.stringify({ ...h.progression.state, catStatsSince: null, catStats: {}, skills: [] }); // (an old save: no records)
-    expect(createProgression(fakeStorage({ 'whisker-walk-save': old })).state.skills).toEqual([]);
+    expect(createProgression(fakeStorage({ 'whisker-walk-save': old })).state.skills).toEqual(byStars);
   });
 
   it('still counts each DISTINCT perch once, so real climbing advances', () => {

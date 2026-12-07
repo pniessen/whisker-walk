@@ -686,7 +686,7 @@ describe('the leap and the drop', () => {
       return createProgression(storage).state;
     };
     for (let i = 0; i < 19; i++) tally('cross');
-    expect(afterUpdate().skills).not.toContain('tightrope-tail');
+    expect(hasSkill(afterUpdate(), 'tightrope-tail')).toBe(false); // hers (the tabby's); the union holds the Siamese's, whose Agility is higher
     tally('cross');
     expect(progression.state.feats.cross).toBe(20);
     expect(celebrated).toBe(20);

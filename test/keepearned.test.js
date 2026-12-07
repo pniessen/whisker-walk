@@ -47,12 +47,12 @@ describe('step 0: every cat she owns has what her stars give written on her own 
     expect(asleep.stats.skills.length).toBeGreaterThan(0);
     expect(asleep.stats.skills).toEqual(SKILL_IDS.filter((id) => !isTrialSkill(id) && levelReached({ ...p.state, customCats: [asleep], catStats: { [asleep.id]: asleep.stats } }, asleep.id, id)));
   });
-  it('state.skills (the union) is left alone in memory and holds every cat\'s after the next load', () => {
+  it('state.skills (the union) holds every cat\'s, and load, write, reload changes nothing', () => {
     const { p, storage } = open(played());
-    expect(p.state.skills).toEqual([]);
+    const union = SKILL_IDS.filter((id) => ['tabby', 'siamese', 'persian'].some((cat) => p.state.catStats[cat].skills.includes(id)));
+    expect(p.state.skills).toEqual(union);
     p.addPoints(1); // any write carries the records out
-    const again = createProgression(storage).state;
-    for (const cat of ['tabby', 'siamese', 'persian']) for (const id of again.catStats[cat].skills) expect(again.skills).toContain(id);
+    expect(createProgression(storage).state).toEqual(p.state);
   });
   it('writes the skill and not Long Leap: a trial skill is earned by its trial', () => {
     const { p } = open(played());

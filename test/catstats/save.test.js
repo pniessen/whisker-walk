@@ -87,7 +87,7 @@ describe('the one-time conversion (spec 15.5)', () => {
     const storage = memoryStorage({ [SAVE]: JSON.stringify(owned({ catStatsSince: undefined })) });
     const before = storage.getItem(SAVE);
     const p = createProgression(storage);
-    expect(Object.values(p.state.catStats).every((r) => STAT_IDS.every((st) => r.grow[st] === 0))).toBe(true);
+    expect(p.state.catStats).toEqual(Object.fromEntries(Object.keys(p.state.catStats).map((id) => [id, rec({}, withStars(p.state, id, []))]))); // no growth, only her stars' skills
     expect(p.state.catStatsSince).not.toBeNull();
     expect(storage.getItem(SAVE)).toBe(before);
   });

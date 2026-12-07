@@ -5,7 +5,7 @@
 // the state it is handed; its only import is skills.js (zero-import), so the
 // edge is cycle-free.
 import { SKILL_IDS, grandfatheredTrialSkills, writtenSkills, isTrialSkill } from './skills.js';
-import { grantCatSkills, cleanSkills } from './catstats/save.js';
+import { grantCatSkills, cleanSkills, skillsUnion } from './catstats/save.js';
 import { converted, levelReached } from './catstats/held.js';
 import { walkedCatId } from './walkedcat.js';
 import { zeroGrow } from './catstats/stats.js';
@@ -119,5 +119,6 @@ export function keepEarnedSkills(state) {
     const rec = give({ ...state, customCats: [sleeper], catStats: sleeper.stats ? { [sleeper.id]: sleeper.stats } : {} }, sleeper.id, sleeper.stats);
     if (rec && rec !== sleeper.stats) { sleeper.stats = /** @type {import('./types/save.js').CatStatsRecord} */ (rec); wrote = true; }
   }
+  state.skills = skillsUnion(state.skills, state.catStats); // in memory only: the union a reload would give, so load, write, reload is a no-op
   return wrote;
 }
