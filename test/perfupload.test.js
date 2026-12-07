@@ -9,7 +9,7 @@ import { readSource } from './helpers/readsrc.js';
 
 const T0 = Date.parse('2026-11-28T10:31:40Z');
 const walk = (o = {}) => ({ kind: 'walk', time: minuteStamp(T0), device: 'iPad7,11', build: 'abc', memoryGB: 2.9, place: 'river', rung: 3, tier: 'low', medianMs: 33.5, p95Ms: 50.5, slowShare: 0.2, frames: 900, thermal: 'nominal', lowPower: false, draws: 120, triangles: 40000, ...o });
-const ALLOWED = ['kind', 'time', 'device', 'memory_gb', 'app', 'build', 'place', 'rung', 'tier', 'median_ms', 'p95_ms', 'slow_share', 'thermal', 'low_power', 'draws', 'triangles', 'first_frame_s', 'first_walk_s', 'token'].sort();
+const ALLOWED = ['kind', 'time', 'device', 'memory_gb', 'app', 'build', 'place', 'rung', 'tier', 'median_ms', 'p95_ms', 'slow_share', 'thermal', 'low_power', 'draws', 'triangles', 'first_frame_s', 'first_walk_s', 'token', 'product'].sort();
 const TOKEN = 'a'.repeat(32);
 
 describe('the row allow-list', () => {
@@ -67,14 +67,15 @@ describe('the uploader', () => {
     expect(sent.length).toBe(1);
     expect(sent[0]).toMatchObject({ kind: 'summary', place: 'river', device: 'iPad7,11' });
     expect(Object.keys(sent[0]).sort()).toEqual(ALLOWED);
+    expect(sent[0].token).toBe(''); // no per-install token is sent (2026-12-06: no ids of any kind)
     const kept = JSON.parse(storage.getItem(UPLOAD_KEY));
-    expect(kept.token).toBe(sent[0].token);
+    expect(kept.token).toBe('');
     tick(24 * 3600_000);
     saveRows(storage, [walk({ time: minuteStamp(T0 + 25 * 3600_000) })]);
     expect(up.offer(walk())).toBe(true);
     await flush();
     expect(sent.length).toBe(2);
-    expect(sent[1].token).toBe(sent[0].token);
+    expect(sent[1].token).toBe('');
   });
   it('sends a rung row when the rung changes, at most 10 a session; the first window is only the baseline', async () => {
     const { up, sent } = make();

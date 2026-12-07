@@ -58,6 +58,8 @@ export interface TokenBucket {
 export interface TransportHandlers {
   onRoster(list: PresenceProfile[]): void;
   onBroadcast(kind: string, payload: any): void;
+  /** The host sent this cat away (private rooms). */
+  onRemoved?(): void;
 }
 
 export interface JoinResult { ok: boolean; roster: PresenceProfile[] }
@@ -66,7 +68,20 @@ export interface Transport {
   join(code: string, profile: PresenceProfile, handlers: TransportHandlers): Promise<JoinResult | undefined>;
   updateProfile?(profile: PresenceProfile): Promise<void>;
   send(kind: string, payload: any): void;
+  /** The host registers a new room's code with the server before joining it. Absent when there is no server. */
+  open?(code: string): Promise<RoomAccess>;
+  /** The host sends a cat away; true when it went through. */
+  kick?(targetId: string): Promise<boolean>;
   leave(): Promise<void>;
+}
+
+/** What a private room asks of the server (src/cloud.js's coop_room_* RPCs, through game/rooms.js). */
+export interface RoomAccess { ok: boolean; status: string; topic?: string }
+export interface RoomApi {
+  open(code: string): Promise<RoomAccess>;
+  join(code: string): Promise<RoomAccess>;
+  kick(code: string, targetId: string): Promise<RoomAccess>;
+  leave(code: string): Promise<unknown>;
 }
 
 export interface NetOptions { now?: () => number }
@@ -75,6 +90,8 @@ export interface Net {
   join(roomCode: string, profile: PresenceProfile): Promise<{ ok: boolean; roster: PresenceProfile[] }>;
   leave(): Promise<void>;
   updateProfile(profile: PresenceProfile): Promise<void>;
+  /** The host sends a cat away; false when it did not go through. */
+  kick(targetId: string): Promise<boolean>;
   sendState(state: StateMsg): void;
   sendEvent(event: EventMsg): void;
   sendChat(msg: ChatMsg): void;
@@ -83,6 +100,8 @@ export interface Net {
   onChat(fn: (msg: ChatMsg) => void): () => void;
   onRoster(fn: (roster: PresenceProfile[]) => void): () => void;
   onSameCat(fn: () => void): () => void;
+  /** This device was sent away by the host. */
+  onRemoved(fn: () => void): () => void;
   isHost(): boolean;
 }
 
@@ -111,13 +130,17 @@ export interface RendererInfo {
 
 export type DiagSink = (entry: DiagEntry) => void;
 
-export interface DiagnosticsOptions { capacity?: number; now?: () => number }
+export interface DiagnosticsOptions { capacity?: number; now?: () => number; /** the reports' tap times (src/telemetry.js) */ clock?: () => number }
 
 export interface Diagnostics {
   note(kind?: string, err?: unknown, where?: DiagWhere): DiagEntry | null;
   noteMemory(info?: RendererInfo | null): void;
   crumb(name: unknown): void;
   crumbs(): string[];
+  /** One play or speed event for the reports (src/telemetry.js): a content id or a small object of ids and numbers. */
+  track(name: string, detail?: unknown): void;
+  /** The reports' tap: gets every track(), crumb and note kind, with the time; the ones made before it was set first. */
+  setTap(fn: DiagTap | null | undefined): void;
   setSink(fn: DiagSink | null | undefined): void;
   setEarlier(list: DiagEntry[]): void;
   earlier(): DiagEntry[];
@@ -127,6 +150,8 @@ export interface Diagnostics {
   readonly version: number;
   clear(): void;
 }
+
+export type DiagTap = (name: string, detail: unknown, at: number) => void;
 
 /** Anything with addEventListener (window in the game). */
 export interface ErrorTarget {

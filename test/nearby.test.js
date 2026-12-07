@@ -26,7 +26,7 @@ function fakeRooms() {
     set(next) { state = next; for (const fn of handlers) fn(); },
   };
 }
-const HOSTED = { code: 'ABCD', roster: [], isHost: true, pair: false, starting: false, hosted: true };
+const HOSTED = { code: 'ABCDEF', roster: [], isHost: true, pair: false, starting: false, hosted: true };
 
 // online: the device has been put online by choice (cloudsync.js's
 // onlineAllowed), which every test above the "put online" block assumes.
@@ -67,53 +67,53 @@ describe('pickBridge', () => {
 
 describe('sanitizeNearby: what the shell reports is not believed as it comes', () => {
   it('keeps a well-formed list', () => {
-    expect(sanitizeNearby(found(['ABCD', 'Mittens'], ['X2Y9', 'Robin Hood']))).toEqual([
-      { code: 'ABCD', name: 'Mittens' }, { code: 'X2Y9', name: 'Robin Hood' },
+    expect(sanitizeNearby(found(['ABCDEF', 'Mittens'], ['X2Y9Z3', 'Robin Hood']))).toEqual([
+      { code: 'ABCDEF', name: 'Mittens' }, { code: 'X2Y9Z3', name: 'Robin Hood' },
     ]);
   });
   it('a code must be exactly what a typed code is', () => {
-    for (const code of ['abcd', 'ABC', 'ABCDE', 'AB D', 'AB-D', '', 'P0123456789abcdef', 1234, null, undefined, {}, ['ABCD']]) {
+    for (const code of ['abcdef', 'ABC', 'ABCD', 'ABCDE', 'ABCDEFG', 'AB D', 'AB-DEF', 'ABCDE0', 'ABCDEI', '', 'P0123456789abcdef', 1234, null, undefined, {}, ['ABCDEF']]) {
       expect(sanitizeNearby({ rooms: [{ code, name: 'Mittens' }] }), String(code)).toEqual([]);
     }
-    expect(TYPED_CODE.test('ABCD')).toBe(true);
+    expect(TYPED_CODE.test('ABCDEF')).toBe(true);
     expect(TYPED_CODE.test('P0123456789abcdef')).toBe(false); // never a pair room
   });
   it('a name must pass the same check a pet name does', () => {
     for (const name of ['', 'A', '<img src=x onerror=alert(1)>', 'Mittens<b>', '"quoted"', 'Seventeen Letters X', '9Lives', 'Mit tens', 'Zoë', 42, null, undefined, { toString: () => 'Mittens' }]) {
-      expect(sanitizeNearby({ rooms: [{ code: 'ABCD', name }] }), String(name)).toEqual([]);
+      expect(sanitizeNearby({ rooms: [{ code: 'ABCDEF', name }] }), String(name)).toEqual([]);
     }
     // the pet-name word list applies here too
-    expect(sanitizeNearby({ rooms: [{ code: 'ABCD', name: 'Nazi Cat' }] })).toEqual([]);
+    expect(sanitizeNearby({ rooms: [{ code: 'ABCDEF', name: 'Nazi Cat' }] })).toEqual([]);
   });
   it('drops garbage entries and keeps the good ones, and copies only code and name', () => {
-    const out = sanitizeNearby({ rooms: [null, 7, 'ABCD', [], { code: 'ABCD' }, { name: 'Robin' }, { code: 'WXYZ', name: 'Robin', playerId: 'p1', __proto__: { x: 1 } }] });
-    expect(out).toEqual([{ code: 'WXYZ', name: 'Robin' }]);
+    const out = sanitizeNearby({ rooms: [null, 7, 'ABCDEF', [], { code: 'ABCDEF' }, { name: 'Robin' }, { code: 'WXYZ23', name: 'Robin', playerId: 'p1', __proto__: { x: 1 } }] });
+    expect(out).toEqual([{ code: 'WXYZ23', name: 'Robin' }]);
     expect(Object.keys(out[0])).toEqual(['code', 'name']);
   });
   it('anything that is not { rooms: [...] } is an empty list', () => {
-    for (const raw of [null, undefined, 'ABCD', 7, [], [{ code: 'ABCD', name: 'Mittens' }], {}, { rooms: 'ABCD' }, { rooms: { 0: { code: 'ABCD', name: 'Mittens' }, length: 1 } }]) {
+    for (const raw of [null, undefined, 'ABCDEF', 7, [], [{ code: 'ABCDEF', name: 'Mittens' }], {}, { rooms: 'ABCDEF' }, { rooms: { 0: { code: 'ABCDEF', name: 'Mittens' }, length: 1 } }]) {
       expect(sanitizeNearby(raw)).toEqual([]);
     }
   });
   it('one row per code (the first wins) and never more than MAX_NEARBY', () => {
-    expect(sanitizeNearby(found(['ABCD', 'Mittens'], ['ABCD', 'Robin']))).toEqual([{ code: 'ABCD', name: 'Mittens' }]);
-    const many = Array.from({ length: 40 }, (_, i) => [`A${String(100 + i)}`, 'Mittens']);
+    expect(sanitizeNearby(found(['ABCDEF', 'Mittens'], ['ABCDEF', 'Robin']))).toEqual([{ code: 'ABCDEF', name: 'Mittens' }]);
+    const many = Array.from({ length: 40 }, (_, i) => [`ABCD${'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[i % 31]}2`, 'Mittens']);
     const out = sanitizeNearby(found(...many));
     expect(out).toHaveLength(MAX_NEARBY);
-    expect(out[0].code).toBe('A100');
+    expect(out[0].code).toBe('ABCDA2');
   });
   it('looks at a bounded number of entries, however long the list is', () => {
     const junk = Array.from({ length: 5000 }, () => ({ code: 'bad', name: 'x' }));
-    expect(sanitizeNearby({ rooms: [...junk, { code: 'ABCD', name: 'Mittens' }] })).toEqual([]);
+    expect(sanitizeNearby({ rooms: [...junk, { code: 'ABCDEF', name: 'Mittens' }] })).toEqual([]);
   });
   it('drops this device\'s own room', () => {
-    expect(sanitizeNearby(found(['ABCD', 'Mittens'], ['WXYZ', 'Robin']), { ownCode: 'ABCD' })).toEqual([{ code: 'WXYZ', name: 'Robin' }]);
+    expect(sanitizeNearby(found(['ABCDEF', 'Mittens'], ['WXYZ23', 'Robin']), { ownCode: 'ABCDEF' })).toEqual([{ code: 'WXYZ23', name: 'Robin' }]);
   });
   it('never throws on a hostile object', () => {
     const hostile = { get rooms() { throw new Error('boom'); } };
     expect(sanitizeNearby(hostile)).toEqual([]);
     const entry = { get code() { throw new Error('boom'); }, name: 'Mittens' };
-    expect(sanitizeNearby({ rooms: [entry, { code: 'ABCD', name: 'Mittens' }] })).toEqual([{ code: 'ABCD', name: 'Mittens' }]);
+    expect(sanitizeNearby({ rooms: [entry, { code: 'ABCDEF', name: 'Mittens' }] })).toEqual([{ code: 'ABCDEF', name: 'Mittens' }]);
   });
 });
 
@@ -125,7 +125,7 @@ describe('outside the app there is no bridge', () => {
     nearby.setScreen('together');
     nearby.setVisible(true);
     rooms.set(HOSTED);
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     nearby.refresh();
     expect(nearby.rooms()).toEqual([]);
     expect(nearby.cardRoom()).toBe(null);
@@ -229,7 +229,7 @@ describe('when this device looks for rooms (browsing)', () => {
   it('stops the moment a room is pending, joined or hosted, and resumes when it is left', () => {
     const { nearby, sent, rooms } = setup();
     nearby.setScreen('together');
-    rooms.set({ code: 'WXYZ', roster: [], isHost: false, pair: false, starting: false, hosted: false });
+    rooms.set({ code: 'WXYZ23', roster: [], isHost: false, pair: false, starting: false, hosted: false });
     expect(ops(sent)).toEqual(['browse', 'stopBrowsing']);
     expect(nearby.browsing()).toBe(false);
     rooms.set(null);
@@ -238,8 +238,8 @@ describe('when this device looks for rooms (browsing)', () => {
   it('what was found is forgotten when looking stops', () => {
     const { nearby } = setup();
     nearby.setScreen('home');
-    nearby.receive(found(['WXYZ', 'Robin']));
-    expect(nearby.rooms()).toEqual([{ code: 'WXYZ', name: 'Robin' }]);
+    nearby.receive(found(['WXYZ23', 'Robin']));
+    expect(nearby.rooms()).toEqual([{ code: 'WXYZ23', name: 'Robin' }]);
     nearby.setScreen('hidden');
     expect(nearby.rooms()).toEqual([]);
     nearby.setScreen('home');
@@ -247,10 +247,10 @@ describe('when this device looks for rooms (browsing)', () => {
   });
   it('a report that arrives while not looking is ignored', () => {
     const { nearby } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(nearby.rooms()).toEqual([]);
     nearby.setScreen('other');
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(nearby.rooms()).toEqual([]);
   });
   it('a bridge that throws is a missed message, nothing more', () => {
@@ -264,7 +264,7 @@ describe('when this device can be found (advertising)', () => {
     const { nearby, sent, rooms } = setup();
     nearby.setScreen('together');
     rooms.set(HOSTED);
-    expect(sent).toEqual([{ op: 'browse' }, { op: 'stopBrowsing' }, { op: 'advertise', code: 'ABCD', name: 'Mittens' }]);
+    expect(sent).toEqual([{ op: 'browse' }, { op: 'stopBrowsing' }, { op: 'advertise', code: 'ABCDEF', name: 'Mittens' }]);
     expect(Object.keys(sent[2]).sort()).toEqual(['code', 'name', 'op']);
     expect(nearby.advertising()).toBe(true);
   });
@@ -326,7 +326,7 @@ describe('when this device can be found (advertising)', () => {
     away.nearby.setVisible(false);
     expect(ops(away.sent).at(-1)).toBe('stopAdvertising');
     away.nearby.setVisible(true);
-    expect(away.sent.at(-1)).toEqual({ op: 'advertise', code: 'ABCD', name: 'Mittens' });
+    expect(away.sent.at(-1)).toEqual({ op: 'advertise', code: 'ABCDEF', name: 'Mittens' });
   });
   it('a roster change does not send the same advertisement again', () => {
     const { nearby, sent, rooms } = setup();
@@ -341,7 +341,7 @@ describe('when this device can be found (advertising)', () => {
     rooms.set(HOSTED);
     setName('Robin');
     nearby.refresh();
-    expect(sent.at(-1)).toEqual({ op: 'advertise', code: 'ABCD', name: 'Robin' });
+    expect(sent.at(-1)).toEqual({ op: 'advertise', code: 'ABCDEF', name: 'Robin' });
   });
   it('is never on at the same time as looking', () => {
     const { nearby, rooms } = setup();
@@ -359,9 +359,9 @@ describe('the rooms found nearby', () => {
     const changed = vi.fn();
     nearby.onChange(changed);
     nearby.setScreen('home');
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(changed).toHaveBeenCalledTimes(1);
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(changed).toHaveBeenCalledTimes(1);
     nearby.receive(found());
     expect(changed).toHaveBeenCalledTimes(2);
@@ -375,16 +375,16 @@ describe('the rooms found nearby', () => {
     nearby.onChange(() => { throw new Error('boom'); });
     nearby.onChange(second);
     nearby.setScreen('home');
-    expect(() => nearby.receive(found(['WXYZ', 'Robin']))).not.toThrow();
+    expect(() => nearby.receive(found(['WXYZ23', 'Robin']))).not.toThrow();
     expect(second).toHaveBeenCalledTimes(1);
   });
   it('hands out copies: a caller cannot change the list', () => {
     const { nearby } = setup();
     nearby.setScreen('home');
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     nearby.rooms()[0].name = '<b>';
     nearby.rooms().length = 0;
-    expect(nearby.rooms()).toEqual([{ code: 'WXYZ', name: 'Robin' }]);
+    expect(nearby.rooms()).toEqual([{ code: 'WXYZ23', name: 'Robin' }]);
   });
 });
 
@@ -393,55 +393,55 @@ describe('the home card and "Not now"', () => {
     const { nearby } = setup();
     nearby.setScreen('home');
     expect(nearby.cardRoom()).toBe(null);
-    nearby.receive(found(['WXYZ', 'Robin'], ['ABCD', 'Mittens']));
-    expect(nearby.cardRoom()).toEqual({ code: 'WXYZ', name: 'Robin' });
+    nearby.receive(found(['WXYZ23', 'Robin'], ['ABCDEF', 'Mittens']));
+    expect(nearby.cardRoom()).toEqual({ code: 'WXYZ23', name: 'Robin' });
   });
   it('"Not now" hides that room\'s card, even when the room flickers away and back', () => {
     const { nearby } = setup();
     nearby.setScreen('home');
-    nearby.receive(found(['WXYZ', 'Robin']));
-    nearby.dismiss('WXYZ');
+    nearby.receive(found(['WXYZ23', 'Robin']));
+    nearby.dismiss('WXYZ23');
     expect(nearby.cardRoom()).toBe(null);
-    expect(nearby.rooms()).toEqual([{ code: 'WXYZ', name: 'Robin' }]); // the sheet's row stays
+    expect(nearby.rooms()).toEqual([{ code: 'WXYZ23', name: 'Robin' }]); // the sheet's row stays
     nearby.receive(found());
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(nearby.cardRoom()).toBe(null);
   });
   it('and stays hidden across a walk', () => {
     const { nearby } = setup();
     nearby.setScreen('home');
-    nearby.receive(found(['WXYZ', 'Robin']));
-    nearby.dismiss('WXYZ');
+    nearby.receive(found(['WXYZ23', 'Robin']));
+    nearby.dismiss('WXYZ23');
     nearby.setScreen('hidden');
     nearby.setScreen('home');
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(nearby.cardRoom()).toBe(null);
   });
   it('a new room (a new code) brings a card again', () => {
     const { nearby } = setup();
     nearby.setScreen('home');
-    nearby.receive(found(['WXYZ', 'Robin']));
-    nearby.dismiss('WXYZ');
-    nearby.receive(found(['WXYZ', 'Robin'], ['QRST', 'Robin']));
-    expect(nearby.cardRoom()).toEqual({ code: 'QRST', name: 'Robin' });
+    nearby.receive(found(['WXYZ23', 'Robin']));
+    nearby.dismiss('WXYZ23');
+    nearby.receive(found(['WXYZ23', 'Robin'], ['QRST23', 'Robin']));
+    expect(nearby.cardRoom()).toEqual({ code: 'QRST23', name: 'Robin' });
   });
   it('dismissing tells listeners, and garbage is ignored', () => {
     const { nearby } = setup();
     nearby.setScreen('home');
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     const changed = vi.fn();
     nearby.onChange(changed);
     nearby.dismiss(null);
     nearby.dismiss('nope');
     expect(changed).not.toHaveBeenCalled();
-    nearby.dismiss('WXYZ');
+    nearby.dismiss('WXYZ23');
     expect(changed).toHaveBeenCalledTimes(1);
   });
   it('no card while a room is pending', () => {
     const { nearby, rooms } = setup();
     nearby.setScreen('home');
-    nearby.receive(found(['WXYZ', 'Robin']));
-    rooms.set({ ...HOSTED, hosted: false, code: 'WXYZ' });
+    nearby.receive(found(['WXYZ23', 'Robin']));
+    rooms.set({ ...HOSTED, hosted: false, code: 'WXYZ23' });
     expect(nearby.cardRoom()).toBe(null);
   });
 });
@@ -482,7 +482,7 @@ describe('nothing on the local network until the device is online by choice', ()
     const heard = vi.fn();
     nearby.onChange(heard);
     nearby.setScreen('home');
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(nearby.rooms()).toEqual([]);
     expect(nearby.cardRoom()).toBe(null);
     expect(heard).not.toHaveBeenCalled();
@@ -508,7 +508,7 @@ describe('nothing on the local network until the device is online by choice', ()
   it('Delete my online data stops the search and forgets what was found', () => {
     const { nearby, sent, setOnline } = setup();
     nearby.setScreen('home');
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(nearby.rooms()).toHaveLength(1);
     setOnline(false);
     nearby.refresh();
