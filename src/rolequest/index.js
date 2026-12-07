@@ -10,41 +10,45 @@ import { createPlaceStory } from '../placestory/host.js';
 import { rolesOf, ceremonyWaits, deedsDone, roleOn } from '../catroles.js';
 import { setDeed, earnRole } from '../catrolewrites.js';
 import { walkedCatId } from '../walkedcat.js';
-import { effectStars, revealRange } from '../catstats/effects.js';
+import { shownName } from '../catrole.js';
+import { sanitizeCatRole } from '../catrole.js';
+import { effectStars, revealRange, BRAVE_AT } from '../catstats/effects.js';
 import { refreshOwnTag } from '../game/owntag.js';
 import { CLAN_TERRITORIES } from '../rolequestflag.js';
 import { createActor } from '../placestory/longdry/actors.js';
 import { RANK_KEYS } from '../wordset.js';
-import { mentorLook, mentorSpot, isClanPlace, hurtCat, setErrandSpots, castMember, elderSeat, leaderSeat, campSpots } from './anchors.js';
+import { mentorLook, mentorSpot, isClanPlace, hurtCat, setErrandSpots, castMember, elderSeat, leaderSeat, campSpots, oldLeaderSeat } from './anchors.js';
 import { marker, glint, herb, mouse, moss, pouch, POUCH_AT, MOUTH_AT } from './meshes.js';
 import { plantsDeed, hurtDeed, sortDeed } from './deeds.js';
 import { storiesDeed, pathDeed, freshKillDeed } from './elderdeeds.js';
 import { createTrot, trotAllowed } from './trot.js';
 import { wanderDeed, nestDeed, hideDeed, mindDeed } from './queendeeds.js';
 import { markDeed, patrolDeed, strangerDeed, sendDeed } from './deputydeeds.js';
+import { rockDeed, peaceDeed, gatherDeed, callDeed } from './leaderdeeds.js';
 import { stepAside } from './aside.js';
 import { greyMuzzle, mossCollar, deputyScar } from './look.js';
 import { lineFor, ceremonyWords, storyFor } from './words.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {import('./deeds.js').Deed} Deed */
-/** @typedef {{ update(dt: number, cat: Pt, t: number): void, afterCamera(dt: number): void, busy(): boolean, activeDeed(): Deed | null, dispose(): void }} Controller */
+/** @typedef {{ update(dt: number, cat: Pt, t: number): void, afterCamera(dt: number): void, busy(): boolean, activeDeed(): Deed | null, meow(at: Pt): void, dispose(): void }} Controller */
 
 export { CLAN_TERRITORIES };
 const HEAR = 3.4; // metres from the mentor to hear her ask
 const GLINT_AFTER = 40; // seconds of a deed without progress before a gold arrowhead shows over the next thing
 const DUTY_AFTER = 8;
 const GREET_R = 3.2;
+const FACE_R = 5; // metres: an intruder this near is faced down by a leader (stand your ground)
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-const MED = RANK_KEYS.medicine, ELD = RANK_KEYS.elder, QUE = RANK_KEYS.queen, DEP = RANK_KEYS.deputy;
-const DEEDS = { [MED]: [plantsDeed, hurtDeed, sortDeed], [ELD]: [storiesDeed, pathDeed, freshKillDeed], [QUE]: [wanderDeed, nestDeed, hideDeed], [DEP]: [markDeed, patrolDeed, strangerDeed] };
-const STATS = { [MED]: ['senses', 'senses', 'senses'], [ELD]: ['heart', 'agility', 'stealth'], [QUE]: ['heart', 'heart', 'senses'], [DEP]: ['senses', 'courage', 'courage'] }; // what each deed's place-job award grows
+const MED = RANK_KEYS.medicine, ELD = RANK_KEYS.elder, QUE = RANK_KEYS.queen, DEP = RANK_KEYS.deputy, LEA = RANK_KEYS.leader;
+const DEEDS = { [MED]: [plantsDeed, hurtDeed, sortDeed], [ELD]: [storiesDeed, pathDeed, freshKillDeed], [QUE]: [wanderDeed, nestDeed, hideDeed], [DEP]: [markDeed, patrolDeed, strangerDeed], [LEA]: [rockDeed, peaceDeed, gatherDeed] };
+const STATS = { [MED]: ['senses', 'senses', 'senses'], [ELD]: ['heart', 'agility', 'stealth'], [QUE]: ['heart', 'heart', 'senses'], [DEP]: ['senses', 'courage', 'courage'], [LEA]: ['courage', 'heart', 'courage'] }; // what each deed's place-job award grows
 // each quest's line family (words.js 'rq.<kind>.'), and the word in its award keys (never a family rank word)
-/** @type {Record<string, 'med' | 'el' | 'qu' | 'de'>} */
-const KIND = { [MED]: 'med', [ELD]: 'el', [QUE]: 'qu', [DEP]: 'de' };
-const KEY = { [MED]: 'medicine', [ELD]: 'wise', [QUE]: 'keeper', [DEP]: 'patrol' };
-const MENTOR_SLOT = { [ELD]: 1, [QUE]: 1, [DEP]: 0 }; // the cast cat who asks, in the quests whose mentor is one of the camp's own
+/** @type {Record<string, 'med' | 'el' | 'qu' | 'de' | 'le'>} */
+const KIND = { [MED]: 'med', [ELD]: 'el', [QUE]: 'qu', [DEP]: 'de', [LEA]: 'le' };
+const KEY = { [MED]: 'medicine', [ELD]: 'wise', [QUE]: 'keeper', [DEP]: 'patrol', [LEA]: 'speaker' };
+const MENTOR_SLOT = { [ELD]: 1, [QUE]: 1, [DEP]: 0, [LEA]: 0 }; // the cast cat who asks, in the quests whose mentor is one of the camp's own
 const SHARE_AFTER = 3; // seconds sitting in camp before an apprentice brings the elder a mouse
 
 /** @param {import('../types/placestory.js').StoryHost} host @param {string} place @param {{ note: (where: string, err: unknown) => void }} o @returns {Controller} */
@@ -58,7 +62,7 @@ export function createController(host, place, o) {
   const mine = home() === place;
   const roles = rolesOf(state(), id());
   const onRole = roleOn(state(), id());
-  const wornMed = onRole === MED, wornEld = onRole === ELD, wornQue = onRole === QUE, wornDep = onRole === DEP, worn = wornMed || wornEld || wornQue || wornDep;
+  const wornMed = onRole === MED, wornEld = onRole === ELD, wornQue = onRole === QUE, wornDep = onRole === DEP, wornLea = onRole === LEA, worn = wornMed || wornEld || wornQue || wornDep || wornLea;
   const head = /** @type {import('three').Object3D} */ (/** @type {{ userData: { parts?: { head?: import('three').Object3D } } }} */ (host.cat).userData.parts?.head ?? host.cat);
   const breed = () => /** @type {{ userData: { breed?: string } }} */ (host.cat).userData.breed;
   const stars = () => {
@@ -96,15 +100,18 @@ export function createController(host, place, o) {
   // the clan's own deputy is a warrior while she wears the role (aside.js), and a sharper patrol: the intruders' notice carries farther
   const unAside = wornDep ? stepAside(host.session, place, RANK_KEYS.deputy) : null;
   if (wornDep) catData.sharpPatrol = true;
+  // the old leader steps aside kindly: she joins the elders (the rock is hers) and is the leader again when the walk ends (aside.js), in her own camp only
+  const oldSeat = wornLea && mine ? oldLeaderSeat(place) : null;
+  const unOld = oldSeat ? stepAside(host.session, place, RANK_KEYS.leader, { as: RANK_KEYS.elder, to: { x: oldSeat.x, y: host.ground.y(oldSeat.x, oldSeat.z), z: oldSeat.z } }) : null;
 
-  const quest = roles.quest === MED || roles.quest === ELD || roles.quest === QUE || roles.quest === DEP ? roles.quest : null;
+  const quest = roles.quest === MED || roles.quest === ELD || roles.quest === QUE || roles.quest === DEP || roles.quest === LEA ? roles.quest : null;
   const rank = quest !== null && !roles.held.includes(quest);
-  const elderQuest = quest === ELD || quest === QUE || quest === DEP; // (a cat of the camp's own asks: the elder, the queen's elder, the deputy's leader)
+  const elderQuest = quest === ELD || quest === QUE || quest === DEP || quest === LEA; // (a cat of the camp's own asks: the elder, the queen's elder, the deputy's leader)
   const k = KIND[quest ?? MED];
   const look = elderQuest ? null : mentorLook(place);
   const elderMember = elderQuest ? castMember(place, MENTOR_SLOT[/** @type {keyof typeof MENTOR_SLOT} */ (quest)]) : null;
   /** @type {{ x: number, z: number, y?: number } | null} */
-  const seat = quest === DEP ? leaderSeat(place) : elderQuest ? elderSeat(place) : mentorSpot(place);
+  const seat = quest === DEP || quest === LEA ? leaderSeat(place) : elderQuest ? elderSeat(place) : mentorSpot(place);
   const wants = rank && mine && !!seat && (elderQuest ? !!elderMember : !!look);
   const deedsOf = DEEDS[quest ?? MED];
   const mentor = wants && look ? createActor(host, { name: 'rq:mentor', coat: /** @type {never} */ (look.style), scale: 0.95, x: seat.x, z: seat.z, yaw: 0, pose: 'perch' }) : null;
@@ -120,7 +127,8 @@ export function createController(host, place, o) {
   let greeted = false, shared = false, sitFor = 0;
   let lastCat = /** @type {Pt | null} */ (null);
   const bit = () => [0, 1, 2].find((b) => !(deedsDone(state(), id(), quest ?? MED) & (1 << b))) ?? -1;
-  const mentorName = elderMember?.name ?? look?.name ?? '';
+  const mentorName = quest === LEA ? castMember(home() ?? place, 0)?.name ?? elderMember?.name ?? '' : elderMember?.name ?? look?.name ?? '';
+  let facing = 0;
 
   const finishDeed = () => {
     const b = deedBit;
@@ -136,13 +144,16 @@ export function createController(host, place, o) {
     sceneAsked = true;
     import('../placestory/longdry/promotion.js').then(({ createApprentice }) => {
       if (disposed) return;
-      const name = host.progression.state.customCats?.find((c) => c.id === id())?.name ?? null;
+      const rec = host.progression.state.customCats?.find((c) => c.id === id());
+      const plain = rec?.name ?? null;
+      // the leader's name takes the ending she always gets (RANK_SUFFIX.leader through shownName; the everyday set keeps the name)
+      const name = quest === LEA && rec && plain ? shownName(plain, LEA, sanitizeCatRole(rec.catRole).stem) : plain;
       const words = ceremonyWords(place, { mentor: mentorName || hurtCat(place)?.name || '', name }, k);
       // the role is hers from the ceremony's start; the card shows it at once
       save((s) => earnRole(s, id(), quest ?? MED));
       w.log.awardOnce('quest', `rolequest-ceremony-${KEY[quest ?? MED]}`, lineFor(`rq.${k}.award`));
       refreshOwnTag(host.cat, host.progression.state);
-      scene = createApprentice(host, { territory: place, before: null, words, ...(quest === DEP ? { mentorRank: RANK_KEYS.leader } : {}) }); // (the deputy's mentor is the leader: she comes down from the rock to touch noses)
+      scene = createApprentice(host, { territory: place, before: null, words, ...(quest === DEP || quest === LEA ? { mentorRank: RANK_KEYS.leader } : {}), ...(quest === LEA ? { ascend: true } : {}) }); // (the deputy's and the leader's mentor is the old leader: she comes down from the rock to touch noses; the new leader goes up)
     }, (err) => o.note('area', err));
   };
 
@@ -157,13 +168,18 @@ export function createController(host, place, o) {
       mentor?.animate(dt);
       gem.position.set(seat.x, host.ground.y(seat.x, seat.z) + (seat.y ?? 0) + 1.5 + Math.sin(clock * 2.4) * 0.07, seat.z);
       gem.rotation.y = clock * 1.6;
-      gem.visible = !deed && bit() >= 0;
-      if (!deed && bit() >= 0 && dist(cat, seat) < HEAR) {
+      gem.visible = !deed && bit() >= 0 && !(quest === LEA && bit() === 2);
+      if (!deed && bit() >= 0 && !(quest === LEA && bit() === 2) && dist(cat, seat) < HEAR) {
         const b = bit();
         trot?.abort();
         deed = deedsOf[b](host, place, tools); deedBit = b; idle = 0;
         host.say(askLine(b));
       }
+    }
+    // the leader's third deed is on the Pines island, wherever her home is: her cats wait at the bridge, and it begins by itself
+    if (rank && quest === LEA && !deed && !sceneAsked && place === 'pines' && bit() === 2 && clock > 2.5 && home() && !(/** @type {{ birthday?: unknown }} */ (host.session)).birthday) {
+      deed = gatherDeed(host, place, tools, /** @type {string} */ (home())); deedBit = 2; idle = GLINT_AFTER + 1;
+      host.say(askLine(2));
     }
     if (deed) {
       idle += dt;
@@ -178,7 +194,7 @@ export function createController(host, place, o) {
       const list = /** @type {{ name: string, group: { position: import('three').Vector3 } }[]} */ (/** @type {{ clanCats?: { list?: unknown[] } }} */ (host.session).clanCats?.list ?? []);
       if (!greeted) {
         const near = list.find((c) => dist(c.group.position, cat) < GREET_R);
-        if (near && clock > 3) { greeted = true; host.say(lineFor(wornEld ? (mine ? 'rq.el.hello' : 'rq.el.guest') : wornQue ? (mine ? 'rq.qu.hello' : 'rq.qu.guest') : wornDep ? (mine ? 'rq.de.hello' : 'rq.de.guest') : mine ? 'rq.hello' : 'rq.guest', near.name)); }
+        if (near && clock > 3) { greeted = true; host.say(lineFor(wornEld ? (mine ? 'rq.el.hello' : 'rq.el.guest') : wornQue ? (mine ? 'rq.qu.hello' : 'rq.qu.guest') : wornDep ? (mine ? 'rq.de.hello' : 'rq.de.guest') : wornLea ? (mine ? 'rq.le.hello' : 'rq.le.guest') : mine ? 'rq.hello' : 'rq.guest', near.name)); }
       }
       if (duty.phase === 'wait' && clock > DUTY_AFTER && greeted && list.length) {
         trot?.abort();
@@ -186,13 +202,14 @@ export function createController(host, place, o) {
           ? { phase: 'run', d: storiesDeed(host, place, tools) }
           : wornQue ? { phase: 'run', d: mindDeed(host, place, tools) }
             : wornDep ? { phase: 'run', d: sendDeed(host, place, tools) }
+              : wornLea ? { phase: 'run', d: callDeed(host, place, tools) }
               : { phase: 'run', d: plantsDeed(host, place, tools, Math.floor((walk.seed ?? 0) % 7)) };
-        host.say(lineFor(wornEld ? 'rq.el.duty.ask' : wornQue ? 'rq.qu.duty.ask' : wornDep ? 'rq.de.duty.ask' : 'rq.duty.ask', list[0].name));
+        host.say(lineFor(wornEld ? 'rq.el.duty.ask' : wornQue ? 'rq.qu.duty.ask' : wornDep ? 'rq.de.duty.ask' : wornLea ? 'rq.le.duty.ask' : 'rq.duty.ask', list[0].name));
       } else if (duty.phase === 'run' && duty.d) {
-        if (wornEld || wornQue || wornDep) { const to = duty.d.target(); hint.visible = !!to; if (to) hint.position.set(to.x, host.ground.y(to.x, to.z) + 2.4 + Math.sin(clock * 3) * 0.1, to.z); }
+        if (wornEld || wornQue || wornDep || wornLea) { const to = duty.d.target(); hint.visible = !!to; if (to) hint.position.set(to.x, host.ground.y(to.x, to.z) + 2.4 + Math.sin(clock * 3) * 0.1, to.z); }
         if (duty.d.update(dt, cat) === 'done') {
           duty.d.dispose(); duty = { phase: 'over', d: null }; hint.visible = false;
-          w.log.award('errand', wornDep ? 'errand-brave' : wornEld || wornQue ? 'errand-lend' : 'errand-sniff', wornEld ? storyFor(place, walk.seed ?? 0) : wornQue ? lineFor('rq.qu.duty.done') : wornDep ? lineFor('rq.de.duty.done') : lineFor('rq.duty.done'));
+          w.log.award('errand', wornDep || wornLea ? 'errand-brave' : wornEld || wornQue ? 'errand-lend' : 'errand-sniff', wornEld ? storyFor(place, walk.seed ?? 0) : wornQue ? lineFor('rq.qu.duty.done') : wornDep ? lineFor('rq.de.duty.done') : wornLea ? lineFor('rq.le.duty.done') : lineFor('rq.duty.done'));
           if (wornDep) w.log.award('errand', 'errand-brave', lineFor('rq.de.duty.more')); // (a sharp patrol brings back two finds)
         }
       }
@@ -203,6 +220,12 @@ export function createController(host, place, o) {
         sitFor = c && dist(cat, c.centre) < 7 && still ? sitFor + dt : 0;
         if (sitFor >= SHARE_AFTER) { shared = true; w.log.awardOnce('gift', 'rolequest-wise-share', lineFor('rq.el.share', castMember(place, 7)?.name ?? '')); }
       }
+    }
+    // stand your ground: an intruder in her own territory leaves when she faces it for two seconds (one, at Courage 3 and more)
+    if (wornLea && mine) {
+      const si = /** @type {{ intruders?: { current?: () => { visit: number, state: string, pos: Pt } | null, flee?: (v: number) => void } }} */ (host.session).intruders;
+      const iv = si?.current?.();
+      if (iv && iv.state === 'walking' && dist(iv.pos, cat) < FACE_R) { facing += dt; if (facing >= (stars().courage >= BRAVE_AT ? 1 : 2)) { facing = 0; si?.flee?.(iv.visit); } } else facing = 0;
     }
     // the kits notice the queen and trot after her, unless a deed or her duty has them
     if (trot) trot.update(dt, cat, trotAllowed({ queen: wornQue, mine, cat, centre: trot.campCentre(), leading: !!deed || duty.phase === 'run' }));
@@ -215,9 +238,10 @@ export function createController(host, place, o) {
     busy: () => !!scene?.active(),
     activeDeed: () => deed,
     afterCamera: (/** @type {number} */ dt) => scene?.afterCamera(dt),
+    meow(/** @type {Pt} */ at) { /** @type {Deed & { meow?: (c: Pt) => void } | null} */ (deed)?.meow?.(at); /** @type {Deed & { meow?: (c: Pt) => void } | null | undefined} */ (duty.d)?.meow?.(at); },
     dispose() {
       disposed = true;
-      trot?.dispose(); deed?.dispose(); duty.d?.dispose(); scene?.dispose(); tools.mouth(false); unGrey?.(); unMoss?.(); unScar?.(); unAside?.(); delete catData.gentle; delete catData.sharpPatrol;
+      trot?.dispose(); deed?.dispose(); duty.d?.dispose(); scene?.dispose(); tools.mouth(false); unGrey?.(); unMoss?.(); unScar?.(); unAside?.(); unOld?.(); delete catData.gentle; delete catData.sharpPatrol;
       for (const m of [pouchMesh, gem, hint, mentor?.group]) m?.removeFromParent();
     },
   };
@@ -246,7 +270,7 @@ export function joinRoleQuest(session, inner, o) {
     settled() { inner?.settled?.(); },
     prompt: (/** @type {import('three').Vector3} */ p) => inner?.prompt?.(p) ?? null,
     interact() { inner?.interact?.(); },
-    meow(/** @type {import('three').Vector3} */ p) { inner?.meow?.(p); },
+    meow(/** @type {import('three').Vector3} */ p) { inner?.meow?.(p); safe(() => ctl?.meow(p)); },
     jump: () => inner?.jump?.() === true,
     noClimb: () => inner?.noClimb?.() === true,
     softPaws: () => inner?.softPaws?.() === true,

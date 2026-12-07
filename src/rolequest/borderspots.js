@@ -5,6 +5,7 @@
 import { INTRUDER_ROUTES, routeLength, routePoint } from '../intruders.js';
 import { clanCast, RAIDER_SLOTS } from '../clancast.js';
 import { campSpots } from './anchors.js';
+import { RANK_KEYS } from '../wordset.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -46,4 +47,16 @@ export function strangerOf(place) {
   const [clan, route] = row;
   const member = clanCast(clan)[RAIDER_SLOTS[0]];
   return member ? { clan, route, hold: Math.min(26, routeLength(route) * 0.34), member } : null;
+}
+
+// ---- the leader's peace deed (section 5.5): where the neighbour's leader meets her, just inside the border on the first neighbour's route ----------
+/** @param {string} place @returns {{ clan: string, route: readonly Pt[], mark: Pt, meet: Pt, from: Pt, leader: ReturnType<typeof clanCast>[number] } | null} */
+export function peaceOf(place) {
+  const row = routesOf(place)[0];
+  if (!row) return null;
+  const [clan, route] = row;
+  const leader = clanCast(clan).find((m) => m.rank === RANK_KEYS.leader);
+  if (!leader) return null;
+  const p = (/** @type {number} */ a) => { const q = routePoint(route, a); return { x: q.x, z: q.z }; };
+  return { clan, route, mark: p(EDGE), meet: p(EDGE - 2), from: p(0), leader };
 }

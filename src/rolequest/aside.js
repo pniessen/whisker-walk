@@ -6,10 +6,10 @@ import { clanCast, tagOptsFor } from '../clancast.js';
 import { makeNameTag } from '../nametag.js';
 import { RANK_KEYS } from '../wordset.js';
 
-/** @typedef {{ id: string, rank: string, slot?: number, clan?: string, name: string, group: import('three').Object3D, tag: import('three').Object3D | null }} Cat */
+/** @typedef {{ id: string, rank: string, slot?: number, clan?: string, name: string, group: import('three').Object3D, tag: import('three').Object3D | null, home?: import('three').Vector3 }} Cat */
 
-/** @param {unknown} session @param {string} place @param {string} rank the rank the camp's cat holds while she wears it @returns {() => void} */
-export function stepAside(session, place, rank) {
+/** @param {unknown} session @param {string} place @param {string} rank the rank the camp's cat holds while she wears it @param {{ as?: string, to?: { x: number, y: number, z: number } }} [o] `as`: the rank it holds meanwhile (a warrior); `to`: where it sits meanwhile (the old leader joins the elders), its seat there too @returns {() => void} */
+export function stepAside(session, place, rank, { as = RANK_KEYS.warrior, to } = {}) {
   const list = /** @type {Cat[]} */ (/** @type {{ clanCats?: { list?: unknown[] } }} */ (session).clanCats?.list ?? []);
   const cat = list.find((c) => c.rank === rank && c.clan === place);
   if (!cat) return () => {};
@@ -23,11 +23,16 @@ export function stepAside(session, place, rank) {
     tag.position.copy(old.position);
     return tag;
   };
-  const fresh = retag(RANK_KEYS.warrior);
-  cat.rank = RANK_KEYS.warrior;
+  const fresh = retag(as);
+  cat.rank = as;
+  const was = to ? cat.group.position.clone() : null;
+  const seatWas = to && cat.home ? cat.home.clone() : null;
+  if (to) { cat.group.position.set(to.x, to.y, to.z); cat.home?.set(to.x, to.y, to.z); }
   if (fresh && old) { old.removeFromParent(); cat.group.add(fresh); cat.tag = fresh; }
   return () => {
     cat.rank = rank;
+    if (was) cat.group.position.copy(was);
+    if (seatWas) cat.home?.copy(seatWas);
     if (fresh && old && cat.tag === fresh) { fresh.removeFromParent(); cat.group.add(old); cat.tag = old; }
   };
 }

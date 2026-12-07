@@ -31,12 +31,12 @@ function put(host, o, p, lift = 0) {
 // ---- kits that follow her -----------------------------------------------------------------------------------------------------------
 // `slots` are the camp kits that stand in as actors at `starts`; each follows her along `legs` (a spot to lead them to, then the next). With `hide` they
 // sit where they are until she walks up to them (a glint shows over one inside the nose's reach). Done when every kit is at the last leg.
-/** @param {StoryHost} host @param {string} place @param {Tools} tools @param {{ slots: number[], starts: Pt[], legs: Pt[], hide?: boolean }} o @returns {Deed} */
-export function packDeed(host, place, tools, { slots, starts, legs, hide = false }) {
-  const members = slots.map((s) => castMember(place, s));
+/** @param {StoryHost} host @param {string} place @param {Tools} tools @param {{ slots: number[], starts: Pt[], legs: Pt[], hide?: boolean, clan?: string }} o `clan`: whose cats follow her (another clan's, as a guest, when it is not this place's: then no camp cat is put away) @returns {Deed} */
+export function packDeed(host, place, tools, { slots, starts, legs, hide = false, clan = place }) {
+  const members = slots.map((s) => castMember(clan, s));
   if (members.some((m) => !m) || starts.length < slots.length || !legs.length) return NOTHING;
   const camp = createCampHide(host.session, (c) => slots.includes(/** @type {{ slot?: number }} */ (c).slot ?? -1));
-  camp.hide();
+  if (clan === place) camp.hide();
   const wet = (/** @type {number} */ x, /** @type {number} */ z) => !isWalkableAt(/** @type {never} */ (host.areaData), x, z);
   const mover = (/** @type {Pt} */ from, /** @type {Pt} */ to) => leadMover({ start: from, home: to, near: 2.2, far: 6, call: 10, speed: 1.8, trail: true, wet });
   const kits = slots.map((_, i) => {
