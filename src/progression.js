@@ -44,7 +44,7 @@
 /** @typedef {import('./types/save.js').ColonyLink} ColonyLink */
 /** @typedef {import('./types/save.js').ScarSite} ScarSite */
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
-import { DEN_ITEMS, DEN_SPOTS } from './den.js';
+import { DEN_ITEMS, DEN_SPOTS } from './den.js'; import { CART_ACCESSORIES, cartOpen } from './cart.js'; // the Travelling Cart's wear (src/cart.js)
 import { isPlainObject } from './plainobject.js';
 import { note, crumb } from './diagnostics.js';
 import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase } from './catkey.js';
@@ -455,7 +455,7 @@ export const CATALOG = {
   // code gives them (`code`), nothing sells or hides them.
   // The holiday outfits (src/foundwear/holidaywear.js) come after the gift ones, before the found: earned pieces (`holiday`, prizes) and shop pieces
   // with a `season` (sold only while that holiday's shelf is open, see canBuy).
-  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories() }, GIFT_CATALOG), HOLIDAY_CATALOG), FOUND_CATALOG),
+  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories(), ...CART_ACCESSORIES }, GIFT_CATALOG), HOLIDAY_CATALOG), FOUND_CATALOG),
   areas: {
     neighborhood: { name: 'Cozy Neighborhood', price: 0 },
     park: { name: 'City Park', price: 50, requires: { area: 'neighborhood', walks: 2 } },
@@ -1936,7 +1936,7 @@ export function createProgression(storage) {
       const item = CATALOG[kind][id];
       if (!item || item.prize || api.isUnlocked(kind, id)) return false;
       // A seasonal shop item is sold only while its shelf is open (its holiday's window and the week before).
-      if (kind === 'accessories' && item.season && !shelfOpen(item.season, new Date())) return false;
+      if (kind === 'accessories' && ((item.season && !shelfOpen(item.season, new Date())) || !cartOpen(item.cart))) return false; // (a cart piece: only in its week, with the cart on)
       // A place asks areaOffer, which knows a kept offer; cats and wear their catalog entry.
       const offer = kind === 'areas' ? areaOffer(state, CATALOG, id) : item;
       if (!offer || state.points < offer.price) return false;
@@ -2030,7 +2030,7 @@ export function createProgression(storage) {
     /** @param {string} id @returns {boolean} */
     buyDenItem(id) {
       const item = DEN_ITEMS[id];
-      if (!item || state.den.owned.includes(id) || state.points < item.price) return false;
+      if (!item || state.den.owned.includes(id) || state.points < item.price || !cartOpen(item.cart)) return false;
       state.points -= item.price;
       state.den.owned.push(id);
       save();
