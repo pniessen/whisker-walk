@@ -471,7 +471,7 @@ describe('every other place walks as it did', () => {
   const BEFORE = {
     park: {
       goals: ['duo-greet', 'spot-critters', 'get-scratches'],
-      gold: ['gm-park-1', 'gm-park-2', 'gm-park-3'],
+      gold: ['gm-park-1', 'gm-park-2', 'gm-park-3', 'gm-park-4', 'gm-park-5'], // gm-park-4: the drey seat's, Sure Claws'; gm-park-5: the acorn stash's, Long Zoomies' (skill trials)
       knock: ['park-cup-1', 'park-book-1', 'park-can-1'],
       critters: ['bird', 'bird', 'squirrel', 'squirrel', 'butterfly', 'butterfly', 'butterfly', 'duck', 'duck', 'duck', 'mouse', 'mouse', 'villager', 'villager'],
       first: [[-24, 30], [12, 36], [-30, 10], [28, 0], [-18, 22], [20, 12]],
@@ -479,7 +479,7 @@ describe('every other place walks as it did', () => {
     },
     neighborhood: {
       goals: ['duo-greet', 'spot-critters', 'get-scratches'],
-      gold: ['gm-neigh-1', 'gm-neigh-2', 'gm-neigh-3'],
+      gold: ['gm-neigh-1', 'gm-neigh-2', 'gm-neigh-3', 'gm-neigh-4'],
       knock: ['neighborhood-cup-1', 'neighborhood-flowerpot-1', 'neighborhood-book-1'],
       critters: ['bird', 'bird', 'squirrel', 'squirrel', 'butterfly', 'butterfly', 'mouse', 'mouse', 'villager', 'villager'],
       first: [[-6, -40], [24, 18], [-20, 22], [20, -8], [-12, 28], [12, -12]],

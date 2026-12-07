@@ -58,6 +58,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 import { henNeckFrontZ } from './hen.js';
+import { CART_KERCHIEFS } from './cartwear.js';
 
 // ---- helpers --------------------------------------------------------------
 
@@ -263,6 +264,7 @@ function subdivide(geo, levels) {
 // gap (cloth[0]) and the corners, joined all over the cloth, are the string
 // (cloth[1]); the tied ends are string too.
 const KERCHIEFS = {
+  ...CART_KERCHIEFS,
   neckerchief: { cloth: [0xf7f2ea, 0xe87a78, 0xd8403a], band: [0xd8403a, 0xc0302a], knot: [0xe85a50, 0xc0302a] },
   stringbagscarf: { cloth: [0x245a48, 0x8fd0ac], net: 1, band: [0xf0ead0, 0x6fb894], knot: [0x9fd4b4, 0x4f9a7a] },
   // the Captain's Chest (the Reef): a red cloth with white spots, the gingham's three tones as spots on red; a black-blue band
@@ -420,6 +422,8 @@ export const FOUND_NECKS = Object.freeze({
   lightscarf: addLightScarf,
   candyscarf: kerchief('candyscarf'),
   bluescarf: kerchief('bluescarf'),
+  // the Travelling Cart's scarves (src/cart.js)
+  ...Object.fromEntries(Object.keys(CART_KERCHIEFS).map((id) => [id, kerchief(id)])),
 });
 // ---- Collars --------------------------------------------------------------
 
@@ -662,6 +666,24 @@ const dressFeather = charm([0x23232b, 0xd9a63a], (u) => [
   colour(new THREE.CylinderGeometry(0.05 * u, 0.05 * u, 1.1 * u, 4).translate(0, -0.1 * u, -0.02 * u), 0x4a3a28),
 ]);
 
+// The Travelling Cart's collars (src/cart.js): small charms on a coloured band, each faces -z, one mesh.
+const dressFeathers = charm([0x8a5a32, 0xf2e6c8], (u) => [
+  ...[-1, 0, 1].map((s) => colour(new THREE.SphereGeometry(0.28 * u, 6, 4).scale(0.45, 1.5, 0.3).rotateZ(-s * 0.4).translate(s * 0.34 * u, 0.4 * u - Math.abs(s) * 0.08 * u, 0), () => [0xd8603a, 0xf2c14e, 0x3f9e8a][s + 1])),
+  colour(new THREE.CylinderGeometry(0.06 * u, 0.06 * u, 0.5 * u, 4).translate(0, -0.15 * u, 0), 0x5a3a1c),
+]);
+const dressMossPendant = charm([0x4f7a3c, 0xcfe0a8], (u) => [
+  colour(new THREE.SphereGeometry(0.5 * u, 7, 5).scale(1, 1.15, 0.5), (x, y) => (y > 0.1 * u ? 0x6fb054 : 0x4f8a3e)),
+  colour(new THREE.SphereGeometry(0.16 * u, 5, 4).translate(0.22 * u, 0.2 * u, -0.2 * u), 0xe8f2b8),
+]);
+const dressNightStar = charm([0x24305a, 0xf2d27a], (u) => [
+  ...[0, 1, 2, 3, 4].map((i) => colour(new THREE.ConeGeometry(0.26 * u, 0.7 * u, 4).translate(0, 0.35 * u, 0).rotateZ((i * Math.PI * 2) / 5), 0xffe27a)),
+  colour(new THREE.SphereGeometry(0.22 * u, 6, 4).scale(1, 1, 0.6).translate(0, 0, -0.1 * u), 0xfff6c8),
+]);
+const dressBellflower = charm([0x6a4a9a, 0xe4d4f4], (u) => [
+  colour(new THREE.ConeGeometry(0.46 * u, 0.8 * u, 6, 1, true).translate(0, 0.1 * u, 0), (x, y) => (y > 0.2 * u ? 0x9a72d0 : 0xc4a4ec)),
+  colour(new THREE.SphereGeometry(0.1 * u, 5, 3).translate(0, -0.34 * u, 0), 0xf2c14e),
+]);
+
 export const FOUND_COLLARS = Object.freeze({
   spangledcollar: Object.freeze({ ring: 0xb8442a, charmed: true, dress: dressSpangles }),
   blueribbon: Object.freeze({ ring: 0x2f6fd0, charmed: true, dress: dressBow }),
@@ -682,6 +704,10 @@ export const FOUND_COLLARS = Object.freeze({
   cakecharm: Object.freeze({ ring: 0xf2a0c0, charmed: true, dress: dressCakeCharm }),
   applecharm: Object.freeze({ ring: 0x8a5a32, charmed: true, dress: dressApple }),
   blackbirdfeather: Object.freeze({ ring: 0x23232b, charmed: true, dress: dressFeather }),
+  featherwrap: Object.freeze({ ring: 0x8a5a32, charmed: true, dress: dressFeathers }),
+  mosspendant: Object.freeze({ ring: 0x4f7a3c, charmed: true, dress: dressMossPendant }),
+  nightstar: Object.freeze({ ring: 0x24305a, charmed: true, dress: dressNightStar }),
+  bellflower: Object.freeze({ ring: 0x6a4a9a, charmed: true, dress: dressBellflower }),
 });
 
 // The found neck piece, if `id` is one; nothing otherwise.

@@ -321,7 +321,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
   const hop = addSteps(scene, [
     { x: 21, z: 2, top: 0.9, size: 0.9, color: 0x4f7a58, kind: 'crate' }, { x: 22.5, z: 2.8, top: 1.2, size: 0.9, color: 0x4f7a58, kind: 'crate' },
     { x: 24.2, z: 2.2, top: 1.9, size: 0.9, color: 0xc8a678, kind: 'crate' }, { x: 26, z: 2.8, top: 2.6, size: 2, color: 0xa8553a, kind: 'roof' },
-    { x: 26, z: 2.8, top: 4.7, bottom: 2.6, size: 0.35, color: 0x8a6a48, kind: 'roof', requires: 'spring-paws' },
+    { x: 26, z: 2.8, top: 4.7, bottom: 2.6, size: 0.35, color: 0x8a6a48, kind: 'roof', requires: 'spring-paws', label: 'the nest post', vantage: true },
   ]);
   addNest(scene, 26, 4.7, 2.8);
   for (const c of hop.colliders) addC(c.x, c.z, c.r);
@@ -385,7 +385,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
       { id: 'yarn-2', x: 5.5, z: -36.5, label: 'a blue button' },
       { id: 'yarn-3', x: 25, z: 21, label: 'a golden bell' },
       { id: 'yarn-4', x: -21, z: -19, label: 'a green bottle cap' },
-      { id: 'yarn-roof', x: -11.5, z: 15.5, y: 4.1, label: 'a legendary silver thimble' },
+      { id: 'yarn-roof', x: -11.5, z: 15.5, y: 4.1, label: 'a legendary silver thimble' }, { id: 'nest-find', x: 26.2, z: 2.8, y: 4.7, label: 'a glinting nest button' }, // the nest post's find (Spring Paws)
     ],
     scenics: [
       { id: 'playground', x: 30, z: 26, label: 'the little playground' },

@@ -154,15 +154,16 @@ export function renderDenShopHtml(state, items = DEN_ITEMS, spots = DEN_SPOTS, u
   // Two sections: the Shop (cards) and My things (the plan and the shelf). A piece in hand always shows the plan.
   // A third, Wishes, when a tame cat lives in the den (ui.wishesHtml, src/ui/denwishes.js; empty means no tab).
   const wishes = typeof ui?.wishesHtml === 'string' ? ui.wishesHtml : '';
-  const tab = hand ? 'things' : (ui && (ui.tab === 'shop' || ui.tab === 'things' || (ui.tab === 'wishes' && wishes)) ? ui.tab : (owned.length ? 'things' : 'shop'));
+  const cart = typeof ui?.cartHtml === 'string' ? ui.cartHtml : '';
+  const tab = hand ? 'things' : (ui && (ui.tab === 'shop' || ui.tab === 'things' || (ui.tab === 'wishes' && wishes) || (ui.tab === 'cart' && cart)) ? ui.tab : (owned.length ? 'things' : 'shop'));
   const shop = `<div class="ds-cards">
-      ${Object.entries(catalog).map(([id, item]) => itemCard(id, item, owned.includes(id), points, Object.values(placed).includes(id))).join('')}
+      ${Object.entries(catalog).filter(([, item]) => typeof item?.cart !== 'number').map(([id, item]) => itemCard(id, item, owned.includes(id), points, Object.values(placed).includes(id))).join('')}
       </div>`;
   const handState = hand ? { ...stage, from: fromId } : null;
   const things = `${planHtml(spotList, placed, catalog, handState, !!(ui && ui.grid))}\n      ${shelfHtml(owned, placed, catalog, handState)}`;
-  const body = tab === 'wishes' ? wishes : tab === 'things' ? things : (owned.length ? '' : '<p class="ds-hint">Buy something you like, then pick a spot for it!</p>\n      ') + shop;
+  const body = tab === 'wishes' ? wishes : tab === 'cart' ? cart : tab === 'things' ? things : (owned.length ? '' : '<p class="ds-hint">Buy something you like, then pick a spot for it!</p>\n      ') + shop;
   const tabBtn = (id, word) => `<button type="button" role="tab" class="ds-tab${tab === id ? ' on' : ''}" id="ds-tab-${id}" data-den-tab="${id}" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${escapeHtml(denWord(word))}</button>`;
-  const tabs = `<div class="ds-tabs" role="tablist" aria-label="${escapeHtml(denWord('tablist'))}">${tabBtn('shop', 'tabShop')}${tabBtn('things', 'tabThings')}${wishes ? tabBtn('wishes', 'tabWishes') : ''}</div>`;
+  const tabs = `<div class="ds-tabs" role="tablist" aria-label="${escapeHtml(denWord('tablist'))}">${tabBtn('shop', 'tabShop')}${tabBtn('things', 'tabThings')}${cart ? tabBtn('cart', 'tabCart') : ''}${wishes ? tabBtn('wishes', 'tabWishes') : ''}</div>`;
   // The pad's shortcut line: HTML made by the glyph module (or our own plain words), never from the save.
   const padKeys = ui && typeof ui.padKeysHtml === 'string' && ui.padKeysHtml ? `<p class="ds-padkeys">${ui.padKeysHtml}</p>` : '';
   const walkIn = ui && ui.home ? `<div class="ds-foot"><button type="button" class="ds-walkin" data-den-walk-in>${escapeHtml(denWord('walkInLabel'))}</button></div>` : '';
