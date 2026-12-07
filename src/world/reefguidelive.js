@@ -162,7 +162,7 @@ export function createReefGuideLive(ctx) {
       lineH = 0;
     } else if (text && !lineH && line.offsetHeight) lineH = line.offsetHeight;
     show(true);
-    movedTo = placeLine(line, doc, win, U.tv);
+    movedTo = placeLine(line, doc, win, U.tv, live.chipOn);
     lineBottom = underLine(line, doc, win);
   }
 
