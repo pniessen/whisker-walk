@@ -566,7 +566,7 @@ export function build(scene, { water, wind } = /** @type {any} */ ({})) { // esl
     const sleepers = drawSleepers(terrace);
     const moves = new THREE.Group();
     moves.name = 'roofsMoves';
-    drawCrossings(moves, M); addNook(moves); // the chimney nook and its toy (roofsnook.js)
+    drawCrossings(moves, M); addNook(moves, M.paint, prep); // the chimney nook and its toy (roofsnook.js)
     const markGlow = drawMarks(moves, M, traversal, ground);
 
     // part two: the north, the tower, the discoveries, the street, the town

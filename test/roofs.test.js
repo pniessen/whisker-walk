@@ -125,8 +125,8 @@ const centreOf = (b) => {
 // added, never merged: +1 mesh -> 117 / 68 / 37,335 (merged 59 -> 60 / 30).
 // beauty-roofs (roofsbeauty.js, folded into the alley kit paint bucket: no mesh or caster added):
 // moss, litter, splashes, weeds and pot plants on the flat roofs, +1,827 -> 117 / 68 / 39,162.
-const MEASURED_BUILT = { meshes: 126, casters: 76, triangles: 39591 }; // + the chimney nook and its line (src/world/roofsnook.js): 9 meshes, 8 casters (the 117 meshes, 68 casters and 39162 triangles before), 429 triangles
-const MEASURED_MERGED = { meshes: 67, casters: 37, triangles: 39591 }; // 60, 30 and 39162 before the chimney nook
+const MEASURED_BUILT = { meshes: 121, casters: 70, triangles: 39591 }; // + the chimney nook and its line (src/world/roofsnook.js): 4 meshes, 2 casters, drawn in the roofs' own paint material so they merge (the 117 meshes, 68 casters and 39162 triangles before), 429 triangles
+const MEASURED_MERGED = { meshes: 61, casters: 31, triangles: 39591 }; // 60, 30 and 39162 before the chimney nook
 const MEASURED_DRAWS = 0;
 const TOWN_TRIANGLES = 4960; // the far town's one mesh (Task A: 3,992 before; 4,964 until round two, Task E: its back rows lower, so their fronts have room for three lit windows fewer; 4,958 until Task G: its back row's tallest 2 m higher again, one window more)
 
