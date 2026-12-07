@@ -39,7 +39,7 @@ export const CART_PIECES = Object.freeze([
   wear(5, 'collar', 'nightstar', '⭐', 'Night Star Collar', 150), wear(5, 'neck', 'oceanscarf', '🌊', 'Ocean Scarf', 75),
   den(5, 'shellbox', '🐚', 'Shell Box', 80), den(5, 'starpillow', '🌟', 'Star Pillow', 70),
   // week 7
-  wear(6, 'head', 'explorerhat', '🧭', 'Explorer Hat', 120), wear(6, 'neck', 'stormscarf', '⛈️', 'Storm Scarf', 70),
+  wear(6, 'head', 'explorerhat', '🧭', 'Explorer Hat', 120), wear(6, 'neck', 'rainscarf', '🌧️', 'Rainy Day Scarf', 70),
   den(6, 'acornbasket', '🌰', 'Acorn Basket', 90), den(6, 'hollowlog', '🪵', 'Hollow Log', 120),
   // week 8
   wear(7, 'collar', 'bellflower', '🔔', 'Bellflower Collar', 100), wear(7, 'neck', 'honeyscarf', '🍯', 'Honey Scarf', 65),
