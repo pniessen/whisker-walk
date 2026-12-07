@@ -358,8 +358,9 @@ export function traceAll({ pinMoorDraws = true, ...opts } = {}) {
 const ABOUT = {
   gameplay: 'FROZEN. Where every moving thing in test/helpers/flattrace.js\'s scripted walk is, every 10th frame, '
     + 'on each shipped map. Compared within last-digit rounding only (test/helpers/closeto.js). Never re-record '
-    + 'this to make a test pass: a difference here is a change to how the game plays. Re-recorded only with the '
-    + 'owner\'s yes, after a field-by-field check, with UPDATE_TRACE=gameplay. `_streams`: the first values of '
+    + 'this to make a test pass: a difference here is a change to how the game plays. Re-recorded only by HQ, the '
+    + 'controlling session (never a builder), after a field-by-field check shows only intended changes, with '
+    + 'UPDATE_TRACE=gameplay; the commit says what changed and why (owner, 2026-12-06). `_streams`: the first values of '
     + 'four systems\' own streams (MOTION in that file), constants kept across every re-record.',
   render: 'RE-RECORDABLE. The same walk\'s render-only values: contact-shadow and paw-print instance matrices '
     + '(hashes every 10th frame, active slots every 100th) and the knockables\' shadow decals. When a cat\'s or '

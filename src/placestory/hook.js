@@ -20,10 +20,10 @@ export const storyRow = (/** @type {string} */ place) => (Object.hasOwn(PLACE_ST
 // and nothing a story opened.
 const alone = (/** @type {number | undefined} */ roomSeed) => roomSeed === undefined && !coop.two;
 
-// Mochi Grows Up (docs/superpowers/specs/2026-12-06-new-arcs-design.md): OFF unless the address says ?mochi=1. A test forces it.
+// Mochi Grows Up (docs/superpowers/specs/2026-12-06-new-arcs-design.md): ON for everyone (owner, 2026-12-06); ?mochi=0 turns it off for one page load, ?mochi=1 is the same as nothing. A test forces it.
 /** @type {boolean | null} */ let mochiForced = null;
 export const setMochiForced = (/** @type {boolean | null} */ v) => { mochiForced = v; };
-const mochiOn = () => mochiForced ?? new URLSearchParams(globalThis.location?.search ?? '').get('mochi') === '1';
+const mochiOn = () => mochiForced ?? new URLSearchParams(globalThis.location?.search ?? '').get('mochi') !== '0';
 // the kitten comes along (a lazy chunk, beside the place's own story): solo walks in the Neighbourhood and the Park once she is home
 const mochiHere = (/** @type {string} */ place, /** @type {number | undefined} */ roomSeed, /** @type {Record<string, unknown>} */ walk) => mochiOn() && (place === 'neighborhood' || place === 'park') && alone(roomSeed) && (/** @type {{ progression: { state: { kitten?: { stage?: number } } } }} */ (walk).progression.state.kitten?.stage ?? 0) >= 2;
 

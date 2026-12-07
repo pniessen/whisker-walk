@@ -7,7 +7,7 @@ Decided by the owner on 2026-12-05 (review items A and G, `docs/engineering-revi
 | Number | Where | Changes when |
 |---|---|---|
 | `SAVE_VERSION` (4) | `src/progression.js` | old saves can no longer be read at all (almost never; a higher one in the cloud is refused) |
-| `SAVE_FORMAT` (2) | `src/saveformat.js` | the save **grows**: a new top-level key, a new field inside one, or catalogue content (a cat, outfit, area or item id) an older build would not know |
+| `SAVE_FORMAT` (3) | `src/saveformat.js` | the save **grows**: a new top-level key, a new field inside one, or catalogue content (a cat, outfit, area or item id) an older build would not know |
 
 **Bump `SAVE_FORMAT` by one in the same pull request that grows the save.** Steps:
 1. Raise `SAVE_FORMAT` in `src/saveformat.js`.
@@ -45,3 +45,4 @@ Merge: when **both** sides have a `changedAt`, a choice both sides changed goes 
 ## Log of bumps
 
 - 2 (2026-12-06): `customCats[].look.moreScars` (up to two more builder scars after `look.scar`). A new field inside a known key. An older build keeps showing `scar` and drops `moreScars` when it re-saves (accepted by the owner).
+- 3 (2026-12-06): `garden` ({ seeds, beds }, the Secret Garden's seeds and four beds, `src/gardenseeds.js`). A new top-level key. An older build carries it through untouched (unknown keys ride along) and never reads it.
