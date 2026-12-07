@@ -34,7 +34,7 @@ const BUTTONS = '.tui-btn, .tui-pause, .tui-zoom-btn, .hud-prompt';
 
 /**
  * @typedef {{ setTouchMove: (v: { x: number, z: number, mag: number } | null) => void, addOrbit: (dx: number, dy: number) => void, yaw: number, inputYaw: number | null, perchY: number }} WalkPlayer
- * @typedef {{ cat: { position: { x: number, y: number, z: number } }, areaData: { bounds?: { minX: number, maxX: number, minZ: number, maxZ: number } }, ground?: { flat?: boolean, y: (x: number, z: number) => number, canStep?: (ax: number, az: number, bx: number, bz: number) => boolean }, cameraMode?: boolean, freezeTime?: number, walkingOn?: unknown, perched?: unknown, prompt?: { kind?: string, data?: unknown } | null }} WalkSession
+ * @typedef {{ cat: { position: { x: number, y: number, z: number } }, areaData: { bounds?: { minX: number, maxX: number, minZ: number, maxZ: number } }, ground?: { flat?: boolean, y: (x: number, z: number) => number, canStep?: (ax: number, az: number, bx: number, bz: number) => boolean }, cameraMode?: boolean, freezeTime?: number, walkingOn?: unknown, perched?: unknown, prompt?: { kind?: string, data?: unknown } | null } & Parameters<typeof pickables>[0]} WalkSession
  * @typedef {{ player: WalkPlayer, session: WalkSession, camera: import('three').Camera, act: (name: string) => void }} Walk
  * @typedef {{ id: number, x0: number, y0: number, t0: number, x: number, y: number, moveT: number, moved: boolean, dead?: boolean }} Finger
  */
@@ -74,8 +74,10 @@ export function createTouchPlay(deps) {
   let lastT = 0;
   let lastStick = false; // this layer has put a stick on the player that it has not taken off yet
 
+  /** @param {{ clientX: number, clientY: number }} t */
   const at = (t) => { const { w, h } = size(); return pagePoint(t.clientX, t.clientY, w, h, flipped()); };
 
+  /** @param {Walk} walk @param {{ x: number, z: number, mag: number } | null} vec */
   function setStick(walk, vec) {
     if (vec) { walk.player.setTouchMove(vec); lastStick = true; } else if (lastStick) { walk.player.setTouchMove(null); lastStick = false; }
   }
@@ -87,20 +89,24 @@ export function createTouchPlay(deps) {
     lastStick = false;
   }
 
+  /** @param {Walk} walk */
   const catScreen = (walk) => {
     const p = walk.session?.cat?.position;
     if (!p) return null;
     const { w, h } = size();
     return worldToScreen({ x: p.x, y: p.y + 0.3, z: p.z }, walk.camera, w, h);
   };
+  /** @param {WalkPlayer} player */
   const yawOf = (player) => (Number.isFinite(player.inputYaw) ? player.inputYaw : player.yaw) ?? 0;
 
   /** Can the walk take an automatic walk now? Not mid-climb, perched, frozen, in photo mode or off the ground. */
+  /** @param {Walk} walk */
   const free = (walk) => {
     const s = walk.session;
-    return !!s && !s.cameraMode && !(s.freezeTime > 0) && !s.walkingOn && !s.perched && !(walk.player.perchY > 0.05);
+    return !!s && !s.cameraMode && !((s.freezeTime ?? 0) > 0) && !s.walkingOn && !s.perched && !(walk.player.perchY > 0.05);
   };
 
+  /** @param {Walk} walk @param {{ x: number, z: number }} to */
   function startRoute(walk, to) {
     const s = walk.session;
     const from = s.cat.position;
@@ -111,14 +117,17 @@ export function createTouchPlay(deps) {
   }
 
   /** Is the walk's prompt the offer from the very cat (or the person's quest or stall) the tap was sent to? */
+  /** @param {WalkSession['prompt']} prompt @param {import('./pick.js').Pickable} pick */
   const offersGreet = (prompt, pick) => !!prompt && (pick.kind === 'cat' ? prompt.data === pick.ref : /^(quest|market|farm|fair)/.test(String(prompt.kind)));
   /** Walks up to a critter (stalking the last stretch), or to a cat or a person (then the game's own prompt, if it offers one). */
+  /** @param {Walk} walk @param {import('./pick.js').Pickable} pick */
   function startChase(walk, pick) {
     const standoff = pick.kind === 'critter' ? 1.0 : GREET_M;
     const chase = { pick, standoff, replan: 0, left: CHASE_MAX_S };
     route = { follower: createFollower([]), session: walk.session, best: Infinity, bestT: now(), chase };
     return replanChase(walk);
   }
+  /** @param {Walk} walk */
   function replanChase(walk) {
     const r = /** @type {NonNullable<typeof route>} */ (route);
     const c = /** @type {Chase} */ (r.chase);
@@ -132,6 +141,7 @@ export function createTouchPlay(deps) {
     return true;
   }
 
+  /** @param {Walk} walk @param {{ x: number, y: number }} f */
   function tap(walk, f) {
     if (walk.session?.cameraMode) { walk.act('tapWorld'); return; }
     if (!free(walk)) return;
@@ -197,6 +207,7 @@ export function createTouchPlay(deps) {
     if (fingers.size > 0 || route || toy) ensureLoop();
   }
   /** The cat goes to a piece's toy, stalking the last 4 m, stopping beside it; a hand on the piece (wiggling it) makes the cat run. */
+  /** @param {Walk} walk @param {number} dt */
   function toyStep(walk, dt) {
     toyWait -= dt;
     if (toyWait > 0) return;
@@ -214,6 +225,7 @@ export function createTouchPlay(deps) {
     route = { follower: createFollower(way, { endM: TOY_STAND_M, slowM: toy.touched ? 0 : 4, slowMag: 0.4 }), session: s, best: Infinity, bestT: now(), toy: true };
   }
   /** Distance still to go, for the stuck check (the straight line to the end of the route). */
+  /** @param {NonNullable<typeof route>} r @param {{ x: number, z: number }} pos */
   function distToGoal(r, pos) {
     const last = r.follower.last;
     return last ? Math.hypot(last.x - pos.x, last.z - pos.z) : 0;
@@ -221,7 +233,8 @@ export function createTouchPlay(deps) {
   function ensureLoop() { if (handle === null) handle = raf(tick); }
 
   // ---- the fingers ------------------------------------------------------------------------------------------------
-  const mine = (t) => !!t.target && wrap.contains(t.target) && !wrap.classList.contains('hidden') && !(t.target.closest && t.target.closest(BUTTONS));
+  /** @param {Touch} t */
+  const mine = (t) => !!t.target && wrap.contains(/** @type {Node} */ (t.target)) && !wrap.classList.contains('hidden') && !(/** @type {Element} */ (t.target).closest && /** @type {Element} */ (t.target).closest(BUTTONS));
 
   root.addEventListener('touchstart', (/** @type {TouchEvent} */ e) => {
     if (mode !== 'finger') return;

@@ -38,7 +38,9 @@ export function makeProp(spec, { along = { x: 1, z: 0 }, amp }) {
   group.rotation.y = Math.atan2(-along.z, along.x);
   /** @type {Prop['animate']} */
   let animate = () => {};
+  /** @param {number} a @param {number} b @param {number} k */
   const lerp = (a, b, k) => a + (b - a) * k;
+  /** @param {string} phase @param {number} k @param {number} t */
   const wiggle = (phase, k, t) => (phase === 'idle' ? 0.05 : phase === 'tell' ? 0.25 * amp * Math.sin(t * 14) : 0.6 * amp * Math.sin(t * 9) * (1 - 0.3 * k));
   if (spec.kind === 'washing') {
     // a line strung over the gap, with shirts that sway in the tell and flap while it is active

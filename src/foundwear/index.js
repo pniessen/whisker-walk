@@ -77,11 +77,13 @@ const NONE = Object.freeze(/** @type {unknown[]} */ ([]));
 
 // The records hidden in one place, in FOUND_WEAR's order. [] for a place with
 // none, an unknown id, or anything that is not a string.
+/** @param {unknown} areaId */
 export function foundWearIn(areaId) {
   return (typeof areaId === 'string' && BY_AREA.get(areaId)) || NONE;
 }
 
 // One record by id, or null.
+/** @param {unknown} id */
 export function foundRecord(id) {
   return (typeof id === 'string' && BY_ID.get(/** @type {any} */ (id))) || null;
 }
