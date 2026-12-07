@@ -20,19 +20,19 @@ export const PERSON_REAL_DRAWS = 36;
 
 const YXZ = new Set(['pelvis', 'chest', 'neck', 'head']);
 
-function mergeDetail(look, detail) {
+function mergeDetail(/** @type {import('../types/people.js').PersonLook} */ look, /** @type {import('../types/people.js').Detail} */ detail) {
   const parts = personParts(look, detail);
   const geo = mergeGeometries(parts.map((p) => p.geo), false);
   for (const p of parts) p.geo.dispose();
   return { geo, tris: /** @type {THREE.BufferAttribute} */ (geo.index).count / 3 };
 }
 
-function buildPerson(look, material) {
+function buildPerson(/** @type {import('../types/people.js').PersonLook} */ look, /** @type {THREE.Material} */ material) {
   const rest = jointRest(look.dims);
   const figure = new THREE.Group();
-  const bones = {};
+  const bones = /** @type {import('../types/people.js').Person['bones']} */ ({});
   for (const name of JOINTS) {
-    const b = new THREE.Bone();
+    const b = /** @type {import('../types/people.js').Joint} */ (new THREE.Bone());
     b.name = name;
     if (YXZ.has(name)) b.rotation.order = 'YXZ';
     const parent = JOINT_PARENT[name];
@@ -63,6 +63,7 @@ function buildPerson(look, material) {
   const H = look.height;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, H / 2, 0), 0.75 * H);
 
+  /** @type {import('../types/people.js').Person} */
   const person = {
     figure, mesh, look, bones, skeleton,
     geometries: { near: near.geo, far: far.geo },
@@ -84,7 +85,7 @@ function buildPerson(look, material) {
   return person;
 }
 
-export function buildSpot(def, { material }) {
+export function buildSpot(/** @type {import('../types/people.js').PersonDef} */ def, /** @type {{ material: THREE.Material }} */ { material }) {
   const pair = pairFor(def);
   const looks = pair ? [pair.adult, pair.child] : [personFor(def)];
   const people = withLocalUuids('person', () => looks.map((l) => buildPerson(l, material)));
