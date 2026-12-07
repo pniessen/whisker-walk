@@ -37,6 +37,7 @@ export const LOOK_POSE = Object.freeze({
 // isPieceOf(obj, id): true when `obj` is a mesh of outfit `id` as a cat
 // wears it: tagged by model.js's found-outfit hooks (userData.foundWear), a
 // hat (userData.hat, hats.js) or a pack (userData.backItem, backitems.js).
+/** @param {THREE.Object3D & { isMesh?: boolean }} obj @param {unknown} id */
 export function isPieceOf(obj, id) {
   if (!obj.isMesh || typeof id !== 'string') return false;
   const u = obj.userData;
@@ -50,6 +51,7 @@ const BARE = Object.freeze({ collar: null, head: null, face: null, neck: null, b
 // are laid), each where it sat on her; null for an id that is no record, or
 // one she wears nothing of. Boots are the front pair only. The rest of the
 // cat is dropped: it was never drawn.
+/** @param {string} id */
 export function wornPieces(id) {
   const rec = foundRecord(id);
   if (!rec) return null;
@@ -57,8 +59,8 @@ export function wornPieces(id) {
   animateCat(cat, 'follow', 0, 0, false);
   cat.updateMatrixWorld(true);
   const roots = rec.slot === 'feet' ? cat.userData.parts.legs.slice(0, 2) : [cat];
-  const meshes = [];
-  for (const root of roots) root.traverse((o) => { if (isPieceOf(o, id)) meshes.push(o); });
+  const meshes = /** @type {THREE.Object3D[]} */ ([]);
+  for (const root of roots) root.traverse((/** @type {THREE.Object3D} */ o) => { if (isPieceOf(o, id)) meshes.push(o); });
   if (meshes.length === 0) return null;
   const group = new THREE.Group();
   group.name = `wear:${id}`;
@@ -71,6 +73,7 @@ export function wornPieces(id) {
 // id it does not know (then the find shows as the pouch, and
 // test/foundlive.test.js fails for that record). A hat is built on its own;
 // every other slot is the pieces the cat wears (wornPieces).
+/** @type {Readonly<Record<string, (id: string) => THREE.Object3D | null>>} */
 export const DISPLAY_BY_SLOT = Object.freeze({
   head: (id) => buildHat(id, { simple: true }),
   face: wornPieces,
@@ -95,7 +98,7 @@ export function buildLyingHayBale(id = 'haybalepack') {
   const group = wornPieces(id);
   if (!group) return null;
   const strap = new THREE.Color(STRAP_GREY);
-  for (const m of group.children) {
+  for (const m of /** @type {THREE.Mesh[]} */ (group.children)) {
     if (!m.isMesh) continue;
     const src = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
     const names = Object.keys(src.attributes);
@@ -116,6 +119,7 @@ export function buildLyingHayBale(id = 'haybalepack') {
   return group;
 }
 
+/** @type {Readonly<Record<string, (id: string) => THREE.Object3D | null>>} */
 export const DISPLAY_BY_ID = Object.freeze({
   fishermansjumper: buildFoldedJumper,
   snowparka: buildFoldedParka, // folded, its fur-trimmed hood on top
@@ -134,6 +138,7 @@ export const DISPLAY_BY_ID = Object.freeze({
 });
 
 // A worn group pressed down to `k` of its height, as a soft thing settles.
+/** @param {THREE.Group | null} group @param {number} [k] */
 function settled(group, k = 0.65) {
   if (group) group.scale.y = k;
   return group;
@@ -141,13 +146,15 @@ function settled(group, k = 0.65) {
 
 // A worn group tipped back about x (its front, -z, turned up by `a` radians)
 // and rolled `b` radians about z.
+/** @param {THREE.Group | null} group @param {number} a @param {number} [b] */
 function tipped(group, a, b = 0) {
   if (group) group.rotation.set(a, 0, b);
   return group;
 }
 
+/** @param {THREE.Object3D} obj */
 function noShadow(obj) {
-  obj.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+  obj.traverse((/** @type {THREE.Object3D & { isMesh?: boolean }} */ o) => { if (o.isMesh) o.castShadow = false; });
   return obj;
 }
 
@@ -164,13 +171,15 @@ function noShadow(obj) {
 //     scaled where the cat wears it): it is moved inside a new holder group
 //     named as it is, and the holder is returned, so the turn and tilt go on
 //     the holder and its own placing stays inside.
+/** @param {THREE.Object3D} o */
 const atOrigin = (o) => o.position.lengthSq() === 0 && o.rotation.x === 0 && o.rotation.y === 0 && o.rotation.z === 0
   && o.scale.x === 1 && o.scale.y === 1 && o.scale.z === 1;
+/** @param {import('../types/foundwear.js').MaybeMesh} obj */
 export function seatDisplay(obj) {
   const box = new THREE.Box3();
   if (obj.isMesh && obj.children.length === 0 && atOrigin(obj)) {
     obj.geometry.computeBoundingBox();
-    box.copy(obj.geometry.boundingBox);
+    box.copy(/** @type {THREE.Box3} */ (obj.geometry.boundingBox));
     obj.geometry.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
     obj.geometry.computeBoundingBox();
     return obj;
@@ -190,17 +199,19 @@ export function seatDisplay(obj) {
 // buildFindDisplay(item) -> the outfit's own look for a wear item with a
 // builder (its own in DISPLAY_BY_ID, else its slot's), seated (seatDisplay);
 // the pouch otherwise (the pouch itself, an unknown id, no builder).
+/** @param {import('../types/foundwear.js').FindItem | null | undefined} item */
 export function buildFindDisplay(item) {
   const rec = item?.kind === 'wear' ? foundRecord(item.id) : null;
   const make = !rec ? null
     : Object.hasOwn(DISPLAY_BY_ID, rec.id) ? DISPLAY_BY_ID[rec.id]
       : Object.hasOwn(DISPLAY_BY_SLOT, rec.slot) ? DISPLAY_BY_SLOT[rec.slot] : null;
   const obj = make ? make(/** @type {NonNullable<typeof rec>} */ (rec).id) : null;
-  return noShadow(obj ? seatDisplay(obj) : buildPouch());
+  return noShadow(obj ? seatDisplay(/** @type {import('../types/foundwear.js').MaybeMesh} */ (obj)) : buildPouch());
 }
 
 const POUCH_CLOTH = 0xc9a46a, POUCH_TIE = 0x8a5a2b, POUCH_COIN = 0xf2c14e;
 
+/** @param {THREE.BufferGeometry} geo @param {number} hex */
 function coloured(geo, hex) {
   const c = new THREE.Color(hex);
   const n = geo.attributes.position.count;

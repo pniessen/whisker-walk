@@ -17,8 +17,10 @@ import { phrase } from '../clanphrases.js';
 import { HOLIDAY_IDS, shelfOpen } from '../holidays.js';
 import { sanitizeWinterMap, mergeWinterMaps } from '../holidaylights.js';
 
+/** @param {string} id @param {string} slot @param {string} emoji @param {string} holiday @param {number} bit @param {() => string} name */
 const earned = (id, slot, emoji, holiday, bit, name) => Object.freeze({ id, slot, emoji, holiday, bit, name });
 
+/** @param {string} id @param {string} slot @param {string} emoji @param {string} season @param {number} price @param {() => string} name */
 const sold = (id, slot, emoji, season, price, name) => Object.freeze({ id, slot, emoji, season, price, name });
 
 export const HOLIDAY_WEAR = Object.freeze([
@@ -49,6 +51,7 @@ export const HOLIDAY_WEAR = Object.freeze([
 export const HOLIDAY_WEAR_IDS = Object.freeze(HOLIDAY_WEAR.map((r) => r.id));
 
 // The earned pieces of one holiday, by bit (a hole is null).
+/** @param {string} holiday */
 export function holidayPrizeIds(holiday, wear = /** @type {any} */ (HOLIDAY_WEAR)) {
   const out = [];
   for (const r of wear) if (r.holiday === holiday) out[r.bit] = r.id;
@@ -72,21 +75,24 @@ export const HOLIDAY_MASK = 0xff;
 export const HOLIDAYS_MAX = 96;
 const KEY_RE = /^(winter|christmas|hanukkah)(20\d\d)$/;
 
+/** @param {string} holiday @param {number | string} year */
 export const holidayKey = (holiday, year) => `${holiday}${year}`;
+/** @param {unknown} key */
 export function parseHolidayKey(key) {
   const m = typeof key === 'string' ? KEY_RE.exec(key) : null;
   return m && HOLIDAY_IDS.includes(m[1]) ? { holiday: m[1], year: Number(m[2]) } : null;
 }
 
 // Own keys of a valid shape with a non-empty mask, each mask cut to HOLIDAY_MASK; anything else is dropped.
+/** @param {unknown} v */
 export function sanitizeHolidays(v) {
-  const out = {};
+  const out = /** @type {Record<string, number>} */ ({});
   if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
   let n = 0;
   for (const key of Object.keys(v)) {
     if (n >= HOLIDAYS_MAX) break;
     if (!parseHolidayKey(key)) continue;
-    const mask = Number(v[key]);
+    const mask = Number(/** @type {Record<string, unknown>} */ (v)[key]);
     if (!Number.isInteger(mask) || mask <= 0) continue;
     const cut = mask & HOLIDAY_MASK;
     if (cut === 0) continue;
@@ -97,8 +103,9 @@ export function sanitizeHolidays(v) {
 }
 
 // The OR of two records (a merge: nothing earned on either side is lost).
+/** @param {unknown} a @param {unknown} b */
 export function mergeHolidays(a, b) {
-  const x = sanitizeHolidays(a), y = sanitizeHolidays(b), out = {};
+  const x = sanitizeHolidays(a), y = sanitizeHolidays(b), out = /** @type {Record<string, number>} */ ({});
   for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) out[key] = (x[key] ?? 0) | (y[key] ?? 0);
   return out;
 }
@@ -111,11 +118,12 @@ export function mergeHolidays(a, b) {
 // SNOWSTARS_MAX (three for each of the four winter pieces; holidayapi.js). It is a count, never a map, and `winter2026` is not touched.
 export const HOLIDAY_FINDS_NEEDED = 3;
 export const SNOWSTARS_MAX = 4 * HOLIDAY_FINDS_NEEDED;
+/** @param {number | string} year */
 export const snowstarKey = (year) => `snowstar${year}`;
 const SNOWSTAR_RE = /^snowstar20\d\d$/;
 /** @param {unknown} v @param {Set<string> | null} [known] @returns {Record<string, number | Record<string, number>>} */
 export function sanitizeHolidayFinds(v, known = null) {
-  const out = {};
+  const out = /** @type {Record<string, number | Record<string, number>>} */ ({});
   if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
   let n = 0;
   for (const key of Object.keys(v)) {
@@ -123,11 +131,11 @@ export function sanitizeHolidayFinds(v, known = null) {
     const k = SNOWSTAR_RE.test(key) ? { holiday: 'snowstar' } : parseHolidayKey(key);
     if (!k) continue;
     if (k.holiday === 'winter') { // Winter Lights: a map { <areaId>: 0..3 } of the places' lit thirds (src/holidaylights.js), never a count
-      const m = sanitizeWinterMap(v[key], known);
+      const m = sanitizeWinterMap(/** @type {Record<string, unknown>} */ (v)[key], known);
       if (Object.keys(m).length) { out[key] = m; n += 1; }
       continue;
     }
-    const c = Number(v[key]);
+    const c = Number(/** @type {Record<string, unknown>} */ (v)[key]);
     if (!Number.isInteger(c) || c < 1) continue;
     out[key] = Math.min(c, k.holiday === 'snowstar' ? SNOWSTARS_MAX : HOLIDAY_FINDS_NEEDED);
     n += 1;
@@ -136,7 +144,7 @@ export function sanitizeHolidayFinds(v, known = null) {
 }
 /** @param {unknown} a @param {unknown} b @param {Set<string> | null} [known] */
 export function mergeHolidayFinds(a, b, known = null) {
-  const x = sanitizeHolidayFinds(a, known), y = sanitizeHolidayFinds(b, known), out = {};
+  const x = sanitizeHolidayFinds(a, known), y = sanitizeHolidayFinds(b, known), out = /** @type {Record<string, number | Record<string, number>>} */ ({});
   for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) {
     out[key] = typeof x[key] === 'object' || typeof y[key] === 'object' ? mergeWinterMaps(x[key], y[key]) : Math.max(x[key] ?? 0, y[key] ?? 0);
   }
@@ -144,6 +152,7 @@ export function mergeHolidayFinds(a, b, known = null) {
 }
 
 // The accessory ids a record owns: every bit set, in any year, names that holiday's piece.
+/** @param {unknown} holidays */
 export function holidayPiecesOwned(holidays, wear = HOLIDAY_WEAR) {
   const out = new Set();
   for (const [key, mask] of Object.entries(sanitizeHolidays(holidays))) {
@@ -154,6 +163,7 @@ export function holidayPiecesOwned(holidays, wear = HOLIDAY_WEAR) {
 }
 
 // The record with `holiday`'s bit `bit` set for window year `year` (a new object); the same record for an unknown holiday or bit.
+/** @param {unknown} holidays @param {string} holiday @param {number} year @param {number} bit */
 export function withHolidayBit(holidays, holiday, year, bit) {
   const base = sanitizeHolidays(holidays);
   if (!HOLIDAY_IDS.includes(holiday) || !Number.isInteger(year) || !/^20\d\d$/.test(String(year)) || !Number.isInteger(bit) || bit < 0 || bit > 7) return base;
@@ -165,6 +175,7 @@ export function withHolidayBit(holidays, holiday, year, bit) {
 
 // Should the shop show this catalog entry? Everything without a season always; a seasonal one while its shelf is open,
 // and always once it is owned (an owned item is never hidden).
+/** @param {{ season?: string } | null | undefined} entry @param {boolean} owned */
 export function shelfShows(entry, owned, now = new Date()) {
   if (!entry?.season) return true;
   return owned === true || shelfOpen(entry.season, now);
@@ -176,4 +187,5 @@ const PRIZE_LINES = {
   christmas: () => phrase('wear.holidayPrize.christmas'),
   hanukkah: () => phrase('wear.holidayPrize.hanukkah'),
 };
-export const holidayPrizeLine = (holiday) => (Object.hasOwn(PRIZE_LINES, holiday) ? PRIZE_LINES[holiday]() : '');
+/** @param {string} holiday */
+export const holidayPrizeLine = (holiday) => (Object.hasOwn(PRIZE_LINES, holiday) ? PRIZE_LINES[/** @type {keyof typeof PRIZE_LINES} */ (holiday)]() : '');

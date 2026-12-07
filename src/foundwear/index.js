@@ -92,6 +92,7 @@ export function foundRecord(id) {
 // none. `groups` is { head, face, neck, body, feet }, each a file's records.
 // `areaIds` are the places an outfit may be hidden in (CATALOG.areas' ids);
 // `takenIds` are the accessory ids already used by something else.
+/** @param {Record<string, unknown> | null | undefined} groups */
 export function validateFoundWear(groups, { areaIds = [], takenIds = [] } = /** @type {{ areaIds?: string[], takenIds?: string[] }} */ ({})) {
   const problems = [];
   const areas = new Set(areaIds);
