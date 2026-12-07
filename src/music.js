@@ -76,6 +76,10 @@ const BASE_BEAT_DUR = 60 / 70 / 2; // 70bpm, eighth notes
 const LOOKAHEAD = 0.25; // seconds scheduled ahead of ctx.currentTime
 const SCHEDULER_INTERVAL_MS = 120;
 
+export const hooks = /** @type {{ cue?: (k: string) => void }} */ ({}); // ?music2=1 fills this in (music2live.js install)
+/** The theme song: 'menu', 'quiet', 'hook' or 'off'. Does nothing without ?music2=1. */
+export const themeCue = (/** @type {string} */ k) => hooks.cue?.(k);
+
 export function createMusic(getCtx, getMaster) {
   let intervalId = /** @type {ReturnType<typeof setInterval> | null} */ (null);
   let musicGain = /** @type {GainNode | null} */ (null);

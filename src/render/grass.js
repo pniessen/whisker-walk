@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { fitCentre } from './shadowfit.js';
 import { GUST_DEPTH, GUST_FREQUENCY, MAX_INTENSITY } from './wind.js';
-import { waterClearance, deckDistance } from '../world/builder.js';
+import { waterClearance, deckDistance } from '../world/water.js';
 import { FLAT_GROUND, groundOf } from '../ground.js';
 import { trailReach } from '../world/pathribbon.js';
 

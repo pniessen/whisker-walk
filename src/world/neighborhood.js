@@ -1,5 +1,6 @@
 import * as b from './builder.js';
 import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
+import { addSteps, addNest } from './trialsteps.js';
 import { tintGround } from './dressing.js';
 import { lawnMottle } from './lawnmottle.js';
 import { buildOldHouseFront } from './oldhousefront.js';
@@ -315,6 +316,15 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
   scene.add(b.platform(9.4, -14, 1.1, 0, 1.0, undefined, { surface: 'wood' }));
   scene.add(b.platform(9.4, -14, 2.0, 1.1, 0.8, undefined, { surface: 'wood' }));
   addC(9.4, -14, 0.5);
+  // The garden hop (the Spring Paws trial, src/trials/courses/neighborhood.js): two bins, a crate and a shed on the east lawn, one climb
+  // each from the last, and a post over the shed with a nest on it, 2.1 m above the roof: more than a plain climb, one Spring Paws makes.
+  const hop = addSteps(scene, [
+    { x: 21, z: 2, top: 0.9, size: 0.9, color: 0x4f7a58, kind: 'crate' }, { x: 22.5, z: 2.8, top: 1.2, size: 0.9, color: 0x4f7a58, kind: 'crate' },
+    { x: 24.2, z: 2.2, top: 1.9, size: 0.9, color: 0xc8a678, kind: 'crate' }, { x: 26, z: 2.8, top: 2.6, size: 2, color: 0xa8553a, kind: 'roof' },
+    { x: 26, z: 2.8, top: 4.7, bottom: 2.6, size: 0.35, color: 0x8a6a48, kind: 'roof', requires: 'spring-paws', label: 'the nest post', vantage: true },
+  ]);
+  addNest(scene, 26, 4.7, 2.8);
+  for (const c of hop.colliders) addC(c.x, c.z, c.r);
 
   // a lean-to porch roof against the fence corner by the (-12,15) house —
   // first step of the rooftop climb chain up to its ridge.
@@ -375,7 +385,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
       { id: 'yarn-2', x: 5.5, z: -36.5, label: 'a blue button' },
       { id: 'yarn-3', x: 25, z: 21, label: 'a golden bell' },
       { id: 'yarn-4', x: -21, z: -19, label: 'a green bottle cap' },
-      { id: 'yarn-roof', x: -11.5, z: 15.5, y: 4.1, label: 'a legendary silver thimble' },
+      { id: 'yarn-roof', x: -11.5, z: 15.5, y: 4.1, label: 'a legendary silver thimble' }, { id: 'nest-find', x: 26.2, z: 2.8, y: 4.7, label: 'a glinting nest button' }, // the nest post's find (Spring Paws)
     ],
     scenics: [
       { id: 'playground', x: 30, z: 26, label: 'the little playground' },
@@ -431,6 +441,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
       // chain steps ahead of the gated records means a gated perch can never
       // displace one on a tie. It also keeps the array readable as "the
       // world, and then the ability".
+      ...hop.perches,
       ...clawPerches,
     ],
   };

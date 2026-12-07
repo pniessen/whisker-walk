@@ -23,6 +23,7 @@ import { gatewayNear } from '../gateways.js';
 import { gateStatus, gatePrompt } from '../gatecross.js';
 import { phrase } from '../clanphrases.js';
 import { tele } from '../telehook.js';
+import { weekCard } from '../raceweekhook.js';
 import * as THREE from 'three';
 import { villagerPos } from '../critters.js';
 import { REST_PROMPTS } from '../rests.js';
@@ -449,7 +450,7 @@ function ladderB(s, catP, g, lesson, k, hushed) {
     const rp = s.race.promptAt(catP);
     if (rp) {
       s.prompt = { kind: 'race' };
-      setPrompt(rp);
+      setPrompt(weekCard(rp, s.race, s.areaId));
     }
   }
   if (!s.prompt) {

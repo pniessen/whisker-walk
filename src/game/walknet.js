@@ -3,6 +3,7 @@
 // handler's remover is kept in session.netOffs (freeWalk takes them all off), and each handler re-reads
 // the session through the store, so one landing after the walk ended finds nothing and returns.
 
+import { togetherAgreed } from './together.js';
 import { findsAgreed, roomFindRoster } from '../foundwear/rules.js';
 import { NO_FIND } from '../foundwear/live.js';
 import { stateIsHere } from '../gatecross.js';
@@ -46,6 +47,7 @@ export function wireNetHandlers(session, {
         session.find = NO_FIND;
       }
       jobs.roomCheck(session, areaId, roster); // place jobs: the same rule
+      session.together = togetherAgreed(roster, session.playerId); // co-walk finds pay every cat only while every member's build agrees (game/together.js)
       const firstSync = rosterSeen === null;
       rosterSeen ??= new Set();
       for (const p of roster) {
