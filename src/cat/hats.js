@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
-import { SKULL } from './torso.js';
+import { SKULL } from './torso.js'; import { CART_CAPS, CART_BRIMS, CART_HAT_IDS, cartHatBuild } from './cartwear.js';
 
 // HATS THAT SIT ON THE HEAD (accessories polish Task 1, 2026-11-03).
 //
@@ -18,7 +18,7 @@ import { SKULL } from './torso.js';
 // the cat's head slot builds these.
 
 export const HAT_IDS = ['crown', 'tophat', 'beanie', 'wizard', 'partycrown', 'leafcrown', 'candlehat', 'papercrown', 'acorncap',
-  'paperboycap', 'buckethat', 'sailorcap', 'strawhat', 'stripedboater', 'starfishclip', 'featherplume', 'partyhat', 'birthdayhat', 'tradercap', 'keepercap', 'gardenerhat', 'crystalcirclet', 'pearlcrown', 'canopycap', 'redcozyhat', 'snowcap', 'reindeerantlers', 'bluestarbeanie', 'snowhelmet', 'detectivecap', 'cosybeanie', 'kindnesscap', 'clovercap'];
+  'paperboycap', 'buckethat', 'sailorcap', 'strawhat', 'stripedboater', 'starfishclip', 'featherplume', 'partyhat', 'birthdayhat', 'tradercap', 'keepercap', 'gardenerhat', 'crystalcirclet', 'pearlcrown', 'canopycap', 'redcozyhat', 'snowcap', 'reindeerantlers', 'bluestarbeanie', 'snowhelmet', 'detectivecap', 'cosybeanie', 'kindnesscap', 'clovercap', ...CART_HAT_IDS];
 
 // Palette. The three shop hats' colours are model.js's own (it imports these
 // for Hagrid's hats); the prize colours are the same hexes as model.js's
@@ -843,7 +843,7 @@ function frontPeak(baseAt, span, len, slope, hex, n, /** @type {any} */ top = ()
 //   extra(parts, kit, simple) adds trims (a badge, a bow, a flower); kit.wallAt(th, f, out)
 //                 is [point, outward] on the wall, th 0 the front, +pi/2 the +x side
 const STRAW = [0xe3c26b, 0xcfa94e], STRAW_DARK = [0xc9a24a, 0xb08a36], STRAW_PALE = [0xeed28a, 0xdcbc68];
-const BRIM_HATS = {
+const BRIM_HATS = { ...CART_BRIMS,
   buckethat: {
     at: [0, 0.02], crownR: 0.12, taper: 0.86, crownH: 0.05, crownTop: 'round', brimW: 0.062, brimDroop: 0.006, segs: 20, domeRows: 2,
     crown: 0xe9c46a, brim: 0xe9c46a,
@@ -999,7 +999,7 @@ const stripedboater = (simple) => brimHat('stripedboater', BRIM_HATS.stripedboat
 // a brown-and-green check (`check`: the panel's colour also turns with each
 // row, three tones as a woven check makes them), no fleck.
 const PAPERBOY = { shell: 1.05, rimFront: 0.125, rimBack: 0.045, lipH: 0.016, puff: 0.2, peakLen: 0.052, peakSlope: 0.3, span: 0.9, button: 0.012 };
-const CAP_LOOKS = {
+const CAP_LOOKS = { ...CART_CAPS,
   paperboycap: { panel: [0x7d6b58, 0x6b5a48], peak: 0x4e4136, fleck: 0x8c7a64, stitch: 0xb8a68a },
   tradercap: { panel: [0x7a4a2a, 0x3f8046, 0x7a4a2a], check: 1, peak: 0x4a3a26, stitch: 0xd8c08a },
   // The Keeper's Cap (Lighthouse milestone 4): the same cap in navy, its stitching and its button brass.
@@ -1287,7 +1287,7 @@ function reindeerantlers(simple) {
   return finish('reindeerantlers', parts);
 }
 
-const BUILD = { crown, tophat, beanie, wizard, partycrown, leafcrown, candlehat, papercrown, acorncap, paperboycap, buckethat, sailorcap, strawhat, stripedboater, starfishclip, featherplume, partyhat, birthdayhat, tradercap, keepercap, gardenerhat, crystalcirclet, pearlcrown, canopycap, redcozyhat, snowcap, reindeerantlers, bluestarbeanie, snowhelmet, detectivecap, cosybeanie, kindnesscap, clovercap };
+const BUILD = { crown, tophat, beanie, wizard, partycrown, leafcrown, candlehat, papercrown, acorncap, paperboycap, buckethat, sailorcap, strawhat, stripedboater, starfishclip, featherplume, partyhat, birthdayhat, tradercap, keepercap, gardenerhat, crystalcirclet, pearlcrown, canopycap, redcozyhat, snowcap, reindeerantlers, bluestarbeanie, snowhelmet, detectivecap, cosybeanie, kindnesscap, clovercap, ...cartHatBuild({ beanie, brimHat, peakedCap }) };
 
 // The clips' ground looks (src/foundwear/display.js): the clip as worn (the
 // simple build), turned so its face is up and propped toward -z, as if
