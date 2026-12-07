@@ -102,6 +102,9 @@ export function createFrameLoop(d) {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && glReloadPending) reloadAfterContextLoss();
   });
+  let held = false;
+  /** @param {boolean} on  hold the walk (no frames run, nothing is drawn) until it is released */
+  const hold = (on) => { held = !!on; };
   /** @param {() => boolean | void} walkFrame */
   function start(walkFrame) {
   // One try/catch around the whole frame: nothing allocated, nothing extra
@@ -109,6 +112,7 @@ export function createFrameLoop(d) {
   // the 30 fps cap skips (walkFrame gives false) ran nothing, so it does not
   // count as a good frame between two that threw.
   renderer.setAnimationLoop(() => {
+    if (held) return; // the Board console's system menu is open (src/board/lifecycle.js): the walk stands still
     try {
       if (walkFrame() !== false) frameGuard.ok();
     } catch (err) {
@@ -116,5 +120,5 @@ export function createFrameLoop(d) {
     }
   });
   }
-  return { start };
+  return { start, hold };
 }

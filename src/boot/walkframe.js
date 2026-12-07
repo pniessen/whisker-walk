@@ -9,13 +9,14 @@ import { climbBadge } from '../game/tips.js';
 import { findBusy, handleFindArrival } from '../foundwear/play.js';
 import { tickFindNose } from '../foundwear/live.js';
 import { liftForState } from '../remotecats.js';
-import { waterClearance, nearestDry } from '../world/builder.js';
+import { waterClearance, nearestDry } from '../world/water.js';
 import { nowSec } from '../game/util.js';
 import { placeInMouth } from '../carryables.js';
 import { shareYarn, toyForState } from '../game/yarnshare.js';
 import { sheetTopFrom } from '../fightcam.js';
 import { tickAutoSniff } from '../game/autosniff.js';
 import { coop } from '../coopseam.js';
+import { raceResult } from '../raceweekhook.js';
 
 // What init() handed over (see createWalkFrame), and the frame's own state, kept between frames.
 /** @typedef {import('../types/bootdeps.js').WalkFrameDeps} Deps */
@@ -285,7 +286,7 @@ function walkFrame() {
     // is taken and never gives a second one (restoreFind).
     if (arrival && handleFindArrival(session, arrival, { progression, log, hud, audio, card: findCard })) noteWalk();
     // The holiday errand's finds (a lazy chunk; none outside a window): the same frame, its own arrivals.
-    session.storyCard?.update(dt); hud.setToastHold?.(!!(session.storyCard?.isOpen?.() || session.storyCard?.isPending?.()), true); session.trial?.update(dt); // the skill trial (src/trials/, a lazy chunk; game/trialhook.js), once it has come
+    session.storyCard?.update(dt); hud.setToastHold?.(!!(session.storyCard?.isOpen?.() || session.storyCard?.isPending?.()), true); session.trial?.update(dt); session.wants?.update(dt); // the keyed spots' wants (trials/keywants.js); the skill trial (src/trials/, a lazy chunk; game/trialhook.js), once it has come
     const holidayArrival = session.holidayFinds?.update(dt, t, findFrame);
     if (holidayArrival && session.holidayFinds?.handle(holidayArrival, { progression, log, hud, audio, fx: session.fx, cat: session.cat })) noteWalk();
     session.kittenEnc.update(dt, session.cat.position);
@@ -318,8 +319,7 @@ function walkFrame() {
       if (session.raceRingShown != null && !questActive) hud.setObjective(null);
       session.raceRingShown = null;
       const r = progression.recordRace(session.raceDate, session.areaId, session.race.timeMs);
-      const secs = (session.race.timeMs / 1000).toFixed(1);
-      hud.toast(r.isBest ? `🏁 ${secs}s — today’s best!` : `🏁 ${secs}s`);
+      raceResult(hud, session, progression, r.isBest); // today's line, and with ?raceweek=1 this week's
       // v18 Task 1.4: a SECOND, dedicated tally alongside the unchanged
       // award — same reasoning as the perch tally in
       // game/interactions.js, never a retyping. 'goal' is shared with the

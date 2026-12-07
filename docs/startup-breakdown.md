@@ -87,3 +87,26 @@ on any real connection it is already there when a tile is tapped.
   prize left, and the riskiest.
 - The walk engine (`game/walk.js`, `interactions.js`, `session.js`, `fightcam.js`, `builder.js` and friends, about 90 kB) is
   imported statically by `main.js`; moving it behind the Start button is a project of its own.
+
+## Diet 3 (2026-12-06): the world kit and the perf readout
+
+Start-up went from **690.09 kB to 630.81 kB** (59.3 kB less); the build's own gzip of the entry file went 694.1 to 635.7.
+
+The cause was one seam, not many modules. `src/world/builder.js` re-exports the tree, rock and interior builders
+(`plants.js`, `rocks.js`, `interiors.js`) and every place chunk imports it, so all of it sat in start-up. Start-up code only ever
+used a handful of things from it. Those now come from small leaf modules, and `builder.js` and everything under it moved into one
+shared lazy chunk (the **world kit**, about 58.6 kB gzipped, fetched once, together with the first place the player walks in):
+
+| Moved out of start-up | How |
+|---|---|
+| `builder.js`, `plants.js`, `rocks.js`, `interiors.js`, `warehouselook.js`, `rockrelief.js`, `rockshade.js`, `dressing.js` | start-up modules no longer import them |
+| water queries (`waterClearance`, `nearestDry`, ...) | start-up imports them from `world/water.js`, where they always lived (`builder.js` still re-exports them for the place chunks and the tests) |
+| `hash01`, `SWAY_TREE` | `world/hashmath.js`; `builder.js` re-exports them |
+| `softenFoliageNormals` | `world/softnormals.js` (so `builder.js` no longer imports `plants.js` for it) |
+| `path()`, `puddle()`, `plankBridge()`, `tree()` (called by `pathribbon.js`, `borderpost.js`, `walklook.js`, `lake.js`) | `world/builderlate.js` calls through `world/builderhooks.js`, which `builder.js` and `plants.js` fill when the kit loads, before any place is built. Under vitest the kit is imported at once |
+| the perf readout (`ui/perfhud.js`, about 1.5 kB) | `ui/perfhudlazy.js`: off for children, fetched only with `?perf` or the Settings box |
+
+Budgets: `scripts/buildjson.mjs` counts the kit once (`WORLD_KIT_GZIP_CEILING_KB`, 65) and not inside each place's own ceiling,
+which is as before for what a place adds. A player notices nothing: the kit rides along with the place chunk the first walk
+already waits for (one extra file, fetched in parallel by the module preload). **A start-up module must never import `builder.js`,
+`plants.js`, `rocks.js` or `interiors.js` again**: use `water.js`, `hashmath.js` or `builderlate.js`.
