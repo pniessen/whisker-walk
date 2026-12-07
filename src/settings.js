@@ -28,6 +28,9 @@ const DEFAULTS = {
   // left the walk screen for the pause card's View chips; this brings it back
   // for a child who cannot pinch. Off by default.
   zoomButtons: false,
+  // "Walk-around map" (2026-12-07): the 3D map you walk on when you pick a place; off = the flat map.
+  // Per device, never in the save. Off by default.
+  walkMap: false,
   // TV mode (src/tv/, 2026-11-22): big text and button pictures for a Mac on
   // a TV with a pad. Off unless a grown-up turns it on or says yes to the
   // offer; "Not now" to the offer is kept in tvOfferDeclined. Per device,
@@ -98,6 +101,7 @@ function sanitize(raw) {
     haptics: typeof raw.haptics === 'boolean' ? raw.haptics : DEFAULTS.haptics,
     showTips: typeof raw.showTips === 'boolean' ? raw.showTips : DEFAULTS.showTips,
     zoomButtons: typeof raw.zoomButtons === 'boolean' ? raw.zoomButtons : DEFAULTS.zoomButtons,
+    walkMap: typeof raw.walkMap === 'boolean' ? raw.walkMap : DEFAULTS.walkMap,
     tvMode: typeof raw.tvMode === 'boolean' ? raw.tvMode : DEFAULTS.tvMode,
     tvOfferDeclined: typeof raw.tvOfferDeclined === 'boolean' ? raw.tvOfferDeclined : DEFAULTS.tvOfferDeclined,
     profileOverride: clampEnum(raw.profileOverride, PROFILE_OVERRIDE, DEFAULTS.profileOverride),

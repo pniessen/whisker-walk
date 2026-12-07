@@ -20,6 +20,7 @@ describe('createSettings', () => {
       haptics: true,
       showTips: true, // 2026-11-15, guided-first-walk design: the "Show tips" switch, on by default
       zoomButtons: false, // 2026-11-19, controls review: the + and − pair on screen, off by default
+      walkMap: false,
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       profileOverride: 'auto',
@@ -61,6 +62,7 @@ describe('createSettings', () => {
       haptics: true,
       showTips: true, // 2026-11-15, guided-first-walk design: the "Show tips" switch, on by default
       zoomButtons: false, // 2026-11-19, controls review: the + and − pair on screen, off by default
+      walkMap: false,
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       profileOverride: 'auto',
@@ -85,6 +87,7 @@ describe('createSettings', () => {
       haptics: true,
       showTips: true, // 2026-11-15, guided-first-walk design: the "Show tips" switch, on by default
       zoomButtons: false, // 2026-11-19, controls review: the + and − pair on screen, off by default
+      walkMap: false,
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       profileOverride: 'auto',
