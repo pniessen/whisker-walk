@@ -1,16 +1,16 @@
 // The chosen (owner-picked, 2026-12-06) establishing camera of each place's baked picture (scripts/bake-places.mjs), as 'px,py,pz,lx,ly,lz' in world metres.
-// Most are candidates()'s a/b/c below, written out; seaside, gorge ('|nofog' drops the haze) and moon (Dot and Earth are added by
+// Most are candidates()'s a/b/c below, written out; seaside, gorge (a '|flags' tail: nofog, thin:K, exp:E; see bake-places.html) and moon (Dot and Earth are added by
 // the page) were aimed by hand. A place not listed is drawn from its arrival view. Edit a row and run `node scripts/bake-places.mjs --only <id>` to re-bake one place.
 export const PLACE_VIEWS = {
-  neighborhood: '14.2,24.8,63.1,0,0,10',
-  park: '12.9,22.5,48.3,0,0,0',
+  neighborhood: '14.2,24.8,63.1,0,0,10|thin:0.2',
+  park: '12.9,22.5,48.3,0,0,0|thin:0.2',
   seaside: '-10,10,30,12,0.5,5',
   den: '3.6,6.8,13.5,0,0.5,0',
   docks: '-41,15,28.7,0,0,0',
-  woods: '-57.3,21,60.2,0,0,20',
-  river: '43.4,42,49.6,-20,0,20',
-  moor: '-57.3,21,20.2,0,0,-20',
-  pines: '0.7,36,57.3,-20,0,-20',
+  woods: '-57.3,21,60.2,0,0,20|thin:0.2',
+  river: '43.4,42,49.6,-20,0,20|thin:0.2',
+  moor: '-57.3,21,20.2,0,0,-20|thin:0.2',
+  pines: '0.7,36,57.3,-20,0,-20|thin:0.2',
   gorge: '-3,16,-44,-6,0,0|nofog',
   farm: '12.9,23.5,40.3,0,1,-8',
   fair: '-49.1,20,34.4,0,2,0',
@@ -19,9 +19,9 @@ export const PLACE_VIEWS = {
   house: '29.5,29,56,14,2,-2',
   lighthouse: '-72.3,27,30.2,-15,6,-10',
   greenhouse: '14.2,27.8,43.1,0,3,-10',
-  moon: '28,3,46,30,4.5,34',
-  reef: '32.1,15,-5.5,14,1,-14',
-  crystal: '29.9,16.4,1.3,10,1,-8',
+  moon: '31,2.2,47,27.5,3.95,27',
+  reef: '32.1,15,-5.5,14,1,-14|thin:0.15',
+  crystal: '18,8,3,10,1,-8|exp:2.4',
   treehouse: '12.9,26.5,48.3,0,4,0',
   jungle: '-41,17,28.7,0,2,0',
   snowville: '-36.9,15.5,25.8,0,2,0',

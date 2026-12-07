@@ -67,8 +67,14 @@
     scene.add(dot);
     console.warn('moon extras: added');
   }
-  const [view, flag] = (params.get('cam') || PLACE_VIEWS[id] || arrivalView(area.spawn)).split('|'); // 'cam|nofog' drops the haze
-  if (flag === 'nofog' || params.has('nofog')) scene.fog = null;
+  // 'cam|flags': nofog drops the haze, thin:K scales it by K (a distance fog's reach by 1/K), exp:E sets the exposure
+  const [view, flags = ''] = (params.get('cam') || PLACE_VIEWS[id] || arrivalView(area.spawn)).split('|');
+  for (const f of flags.split(',').filter(Boolean)) {
+    const [k, v] = f.split(':');
+    if (k === 'nofog') scene.fog = null;
+    else if (k === 'thin' && scene.fog) { if (scene.fog.density !== undefined) scene.fog.density *= Number(v); else { scene.fog.far /= Number(v); scene.fog.near /= Number(v); } }
+    else if (k === 'exp') renderer.toneMappingExposure = Number(v);
+  }
   const [px, py, pz, lx, ly, lz] = view.split(',').map(Number);
   window.__scene = scene;
   window.__shot = (name) => {

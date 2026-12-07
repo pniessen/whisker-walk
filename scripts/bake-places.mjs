@@ -36,7 +36,7 @@ try {
   const tryViews = opt('--views-json', null) ? JSON.parse(readFileSync(opt('--views-json'), 'utf8')) : {}; // { id: [3 views] } to try instead
   const jobs = ids.flatMap((id) => (CANDS ? (tryViews[id] ?? candidates(id)).map((cam, i) => ({ id, cam, label: `${id}-${'abc'[i]}` })) : [{ id, cam: '', label: id }]));
   for (const { id, cam, label } of jobs) {
-    const url = `http://127.0.0.1:${PORT}/tools/verify/bake-places.html?area=${id}${cam ? `&cam=${cam.split('|')[0]}${cam.includes('|') ? `&${cam.split('|')[1]}` : ''}` : ''}`;
+    const url = `http://127.0.0.1:${PORT}/tools/verify/bake-places.html?area=${id}${cam ? `&cam=${encodeURIComponent(cam)}` : ''}`;
     const r = spawnSync('node', ['scripts/record-page.mjs', '--url', url, '--out', shots, '--shots', 'view', '--size', SIZE, '--chrome', chrome], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
     if (r.status !== 0) { console.error(`FAILED ${id}`); failed++; continue; }
     const png = join(shots, 'view.png');
