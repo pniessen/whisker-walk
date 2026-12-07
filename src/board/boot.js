@@ -285,6 +285,7 @@ function ring(root, x, y, kind) {
 }
 
 // The helper's rings (board.css .board-spot): one element per ring, moved to where its thing is on the glass each frame, faded at the end.
+/** @param {HTMLElement} root @param {{ x: number, y: number, kind: string, alpha: number }[]} marks */
 function drawSpots(root, marks) {
   const have = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.board-spot')]);
   while (have.length > marks.length) /** @type {HTMLElement} */ (have.pop()).remove();
