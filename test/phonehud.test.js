@@ -21,8 +21,13 @@ describe('phonehud.css', () => {
     expect(preludes.length).toBeGreaterThan(10);
     for (const p of preludes) for (const sel of topLevel(p)) expect(sel.startsWith('html.phone'), sel).toBe(true);
   });
-  it('is loaded lazily, on a phone only, at the start of a walk (game/walkstart.js)', () => {
-    expect(readSource('../src/game/walkstart.js')).toContain("if (getProfile() == 'phone') import('../ui/phonehud.js').then((m) => m.PHONE_SHEET);");
+  it('is loaded lazily, on a phone only, at boot and again at each walk start, and a failed download is caught (ui/phonesheetload.js)', () => {
+    const load = readSource('../src/ui/phonesheetload.js');
+    expect(load).toContain("if (getProfile() != 'phone') return null;");
+    expect(load).toContain("import('./phonehud.js').then((m) => m.PHONE_SHEET).catch(");
+    expect(load).toContain('onProfile(() => loadPhoneSheet())');
+    expect(readSource('../src/main.js')).toContain('startPhoneSheet();');
+    expect(readSource('../src/game/walkstart.js')).toContain('loadPhoneSheet();');
   });
   it('gives a short phone a 72 px map as an extra rule, not a new profile value', () => {
     expect(css).toMatch(/@media \(max-height: 700px\)\s*\{\s*html\.phone body\.touch-mode \{ --map-size: 72px; \}/);

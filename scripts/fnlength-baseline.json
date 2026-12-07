@@ -20,7 +20,7 @@
   "src/game/walk.js::startWalk": 346,
   "src/intruders.js::createIntruders": 361,
   "src/main.js::init": 574,
-  "src/progression.js::createProgression": 1607,
+  "src/progression.js::createProgression": 777,
   "src/render/striptiles.js::createStripTiles": 430,
   "src/rivalcats.js::createRivalPatrol": 360,
   "src/traversallive.js::createTraversalLive": 431,

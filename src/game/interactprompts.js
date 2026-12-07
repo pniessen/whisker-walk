@@ -18,7 +18,7 @@ import { farmPromptText, farmObjective } from './farmplay.js';
 import { fairPromptText } from './fairplay.js';
 import { JOB_WORDS } from '../farmwords.js';
 import { postNear } from '../borderposts.js';
-import { postStatus, promptFor } from '../bordercross.js';
+import { postStatus, promptFor, hidePost } from '../bordercross.js';
 import { gatewayNear } from '../gateways.js';
 import { gateStatus, gatePrompt } from '../gatecross.js';
 import { phrase } from '../clanphrases.js';
@@ -563,8 +563,8 @@ function ladderC(s, catP, g, lesson, k, hushed) {
   // drop (so a held thing never hides a post). Never mid-fight.
   if (!s.prompt && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
     const post = postNear(s.areaId, catP.x, catP.z);
-    if (post) {
-      const status = postStatus(post, progression.state, CATALOG, s.areaId);
+    const status = post && postStatus(post, progression.state, CATALOG, s.areaId);
+    if (post && !hidePost(status, lesson)) { // (the guided first walk shows no locked post: it would name places she has not heard of)
       const line = promptFor(status, { inRoom: !!s.net, isHost: !!s.net?.isHost?.() });
       s.prompt = { kind: line.kind, data: { post, status } };
       setPrompt(line.text);
