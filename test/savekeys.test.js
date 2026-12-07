@@ -4,6 +4,7 @@
 // needs one entry in SENTINELS: a valid, non-default value of that key's shape.
 import { describe, it, expect } from 'vitest';
 import { sanitizeSave, freshStateKeys, CATALOG, JOURNAL_TYPES, isPrizeAccessory } from '../src/progression.js';
+import { SAVE_FORMAT } from '../src/saveformat.js';
 import { CUSTOM_IDS, CUSTOM_PERSONALITIES } from '../src/customcats.js';
 import { OUTFIT_IDS } from '../src/outfits.js';
 import { USAGE_IDS } from '../src/usage.js';
@@ -31,7 +32,7 @@ const ALSO = { area: { unlocked: { cats: [], accessories: [], areas: ['neighborh
 
 const SENTINELS = {
   version: null, // stamped by the sanitiser, checked in its own test below
-  format: 5, // a higher format than this build's is kept (it holds what a newer build wrote)
+  format: SAVE_FORMAT + 1, // a higher format than this build's is kept (it holds what a newer build wrote)
   changedAt: Date.now() - 1000, // a sane recent time is kept
   points: 7,
   walks: { park: 3 },
@@ -96,6 +97,7 @@ const SENTINELS = {
   catRanks: { tabby: 2 },
   catRanksSince: '2026-12-05',
   catRoles: { tabby: { held: [PICK_ROLES[0]], on: PICK_ROLES[0], quest: null, deeds: {} } },
+  denWishes: { granted: { Biscuit: 2 }, at: { Biscuit: 5 }, feasts: [3] },
 };
 
 
