@@ -33,10 +33,15 @@ Run them yourself first:
 
 Heavy tests (the Reef, Fair, Gorge ones) can time out when the machine is busy: run them alone before calling them broken.
 
-**Run full suites and builds on the build box**, not on the owner's Mac (where the children play): `scripts/remote-run.sh -- npx vitest run`
-runs this checkout, uncommitted edits included, on the M2 Pro Mac mini and returns the command's exit status (`docs/build-box.md`).
-A whole piece of work can go there too: `scripts/mini-agent.sh start NAME brief.md` runs a helper agent on the box in its own branch
-and returns its report, like a subagent's.
+**Use both Macs, fully** (the owner, 2026-12-06): maximize usage across both M2 machines, the laptop (12 cores) and the Mac mini
+build box (10 cores), balancing the load between them, with the goal of 100% use of both wherever possible. Neither should sit idle
+while the other is overloaded. Check both with `node scripts/macs.mjs --once` before adding work, and put new work on the idler one.
+- Heavy runs: `scripts/balanced-run.sh npx vitest run` sends a test run to whichever Mac is less busy per core (2 runs at a time on
+  each); builds stay on the laptop, because their output (dist, a Board pack, a re-recorded start-up figure) must land there.
+- `scripts/remote-run.sh -- npx vitest run` runs this checkout, uncommitted edits included, on the box directly (`docs/build-box.md`).
+- A whole piece of work can go to the box: `scripts/mini-agent.sh start NAME brief.md` runs a helper agent there in its own branch
+  and returns its report, like a subagent's (at most 3 at a time on the box).
+- Cap test workers so many runs fit (`VITEST_MAX_WORKERS`), and stop any dev server you start, by its own process id, before you finish.
 
 ## Rules that are easy to break
 
@@ -72,6 +77,9 @@ it reverts the merge at once (a revert pull request, merged on green; see `docs/
 **Ask the owner first, before merging, for these three things only** (all rare, all hard to undo):
 
 1. Anything that changes the **live Supabase project** (DDL or data) or the **saved-game format** (a migration, or a changed save or sanitizer shape).
+   A save-format change the owner has already **approved in principle** is the exception (the owner's decision, 2026-12-07): the session
+   merges it after its own review (the new format's save-keys entry is the previous one byte-for-byte plus the new keys, the full suite is green,
+   the owner has the pictures) and tells him after. A save change he has not approved still waits for him.
 2. Anything that puts a **secret, key, backup or private data** somewhere new, or changes the repository's security settings or secrets.
 3. **Privacy or legal wording** (`docs/PRIVACY.md`, `.github/SECURITY.md`): it is the owner promising things to families.
 
