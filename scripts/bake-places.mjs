@@ -4,11 +4,12 @@
 // Re-run it when a place changes:  node scripts/bake-places.mjs [--only id,id] [--out dir] [--chrome path]
 // It starts its own Vite dev server (killed at the end, by its pid) and drives scripts/record-page.mjs, one Chrome per place.
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, statSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AREA_LOADERS } from '../src/world/areas.js';
+import { candidates } from '../tools/verify/bake-places-views.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -17,6 +18,7 @@ const ids = (opt('--only', '') || Object.keys(AREA_LOADERS).join(',')).split(','
 const out = opt('--out', join(root, 'public/places/thumb'));
 const chrome = opt('--chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 const PORT = Number(opt('--port', '5199'));
+const CANDS = args.includes('--candidates'); // three views per place into a labelled contact sheet, nothing written to public/
 const SIZE = '640x360'; // rendered at 640x360, written at 400x225 (a card is under 300 px wide)
 
 mkdirSync(out, { recursive: true });
@@ -29,13 +31,17 @@ try {
     await new Promise((r) => setTimeout(r, 300));
   }
   let total = 0;
-  for (const id of ids) {
-    const url = `http://127.0.0.1:${PORT}/tools/verify/bake-places.html?area=${id}`;
+  const cdir = join(root, 'tools/verify/world-map-thumbs/cands');
+  if (CANDS) mkdirSync(cdir, { recursive: true });
+  const jobs = ids.flatMap((id) => (CANDS ? candidates(id).map((cam, i) => ({ id, cam, label: `${id}-${'abc'[i]}` })) : [{ id, cam: '', label: id }]));
+  for (const { id, cam, label } of jobs) {
+    const url = `http://127.0.0.1:${PORT}/tools/verify/bake-places.html?area=${id}${cam ? `&cam=${cam}` : ''}`;
     const r = spawnSync('node', ['scripts/record-page.mjs', '--url', url, '--out', shots, '--shots', 'view', '--size', SIZE, '--chrome', chrome], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
     if (r.status !== 0) { console.error(`FAILED ${id}`); failed++; continue; }
     const png = join(shots, 'view.png');
-    const jpg = join(shots, `${id}.png`);
+    const jpg = CANDS ? join(cdir, `${label}.png`) : join(shots, `${id}.png`);
     spawnSync('sips', ['-z', '225', '400', png, '--out', jpg], { stdio: 'ignore' });
+    if (CANDS) { console.log(label, cam); continue; }
     const file = join(out, `${id}.webp`);
     const w = spawnSync('cwebp', ['-q', '72', '-m', '6', '-quiet', jpg, '-o', file]);
     if (w.status !== 0) { console.error(`cwebp failed for ${id}`); failed++; continue; }
@@ -43,7 +49,15 @@ try {
     total += kb;
     console.log(`${id}: ${kb.toFixed(1)} kB`);
   }
-  console.log(`total ${total.toFixed(0)} kB for ${ids.length} places`);
+  if (CANDS) { // contact sheets of six places a page (three views each), labelled place/a/b/c
+    for (let p = 0; p * 6 < ids.length; p++) {
+      const rows = ids.slice(p * 6, p * 6 + 6).map((id) => `<div class=r><b>${id}</b>${'abc'.split('').map((l) => `<figure><img src="cands/${id}-${l}.png"><i>${id}/${l}</i></figure>`).join('')}</div>`).join('');
+      const html = join(root, `tools/verify/world-map-thumbs/sheet${p + 1}.html`);
+      writeFileSync(html, `<!doctype html><meta charset=utf-8><style>body{margin:0;background:#1c2431;color:#f1e0c2;font:16px sans-serif}.r{display:flex;align-items:center;gap:4px;margin:2px}b{width:90px}figure{margin:0;position:relative}i{position:absolute;left:6px;top:4px;background:#000a;padding:1px 6px;font-style:normal}</style>${rows}`);
+      spawnSync(chrome, ['--headless=new', '--hide-scrollbars', `--screenshot=${html.replace('.html', '.png')}`, '--window-size=1300,1400', `file://${html}`], { stdio: 'ignore' });
+      console.log(`sheet ${html.replace('.html', '.png')}`);
+    }
+  } else console.log(`total ${total.toFixed(0)} kB for ${ids.length} places`);
 } finally {
   vite.kill('SIGTERM');
   rmSync(shots, { recursive: true, force: true });

@@ -49,7 +49,7 @@
     scene.environmentIntensity = duskEnv(scene.environmentIntensity, look);
   }
   const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 300);
-  const shadows = createShadowFit(sun, camera, { radius: 20, mapSize: 2048 });
+  const shadows = createShadowFit(sun, camera, { radius: 45, mapSize: 4096 });
   sun.shadow.bias = SUN_BIAS;
   assignShadowCasters(scene);
 
@@ -61,6 +61,11 @@
     camera.lookAt(lx, ly, lz);
     for (let i = 0; i < 3; i++) { shadows.update(); renderer.render(scene, camera); }
     return name;
+  };
+  window.__info = () => {
+    const box = new THREE.Box3(); const tall = [];
+    scene.traverse((o) => { if (o.isMesh && !o.isLight) { const b = new THREE.Box3().setFromObject(o); const sz = b.getSize(new THREE.Vector3()); if (sz.y > 5 && sz.x < 60 && sz.z < 60) { const c = b.getCenter(new THREE.Vector3()); tall.push([Math.round(c.x), Math.round(b.max.y), Math.round(c.z)]); } } });
+    return { spawn: area.spawn, bounds: area.bounds, tall: tall.slice(0, 400) };
   };
   window.__ready = true;
 </script>
