@@ -423,7 +423,7 @@ function init() {
     if (resumeBtn) resumeBtn.textContent = resumeLabel(cardMode(session), true);
   });
   const catVoice = createCatVoice({ getSession: () => session, samples, audio });
-  const clock = new THREE.Clock();
+  const clock = new THREE.Timer(); // not connect()ed: the frame clamp already covers a hidden tab, as it did with THREE.Clock
 
   const sessionStore = createSessionStore(); let session = /** @type {import('./types/session.js').WalkSession | null} */ (null); sessionStore.onChange((next) => { session = /** @type {typeof session} */ (next); }); // the store is the one writer; `session` mirrors it for the direct reads below
   if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }));

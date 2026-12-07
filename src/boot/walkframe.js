@@ -19,6 +19,7 @@ import { coop } from '../coopseam.js';
 import { raceResult } from '../raceweekhook.js';
 
 // What init() handed over (see createWalkFrame), and the frame's own state, kept between frames.
+let clockStarted = false;
 let audio, camera, clock, findCard, gamepad, hud, log, noteWalk, perfHud, player, progression, qualityAdapter,
   renderFrame, tickCarryRain, tips, touchUI, updateAvatar, updateInteractions, updateMoments, getIsTouch, getPerfLog;
 // `session` mirrors the store, as main.js's own binding does (the store is the one writer).
@@ -71,8 +72,8 @@ function walkFrame() {
   if (session && !qualityAdapter.shouldRender(performance.now())) return false;
   perfHud.frameStart(performance.now(), session);
   getPerfLog()?.frame(performance.now(), session);
-  const dt = Math.min(clock.getDelta(), 0.05);
-  const t = clock.elapsedTime;
+  if (!clockStarted) { clock.reset(); clockStarted = true; } // THREE.Timer as Clock was: the first frame reads 0
+  clock.update(); const dt = Math.min(clock.getDelta(), 0.05), t = clock.getElapsed();
   coop.poll?.(dt);
   gamepad.poll(dt, coop.pad);
   if (!session) { perfHud.frameEnd(null, performance.now()); return; }
