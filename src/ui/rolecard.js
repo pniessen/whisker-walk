@@ -92,7 +92,7 @@ function questRows(state, id, step, name, held) {
   return QUEST_ROLES.filter((r) => rankShown(r) === r && !held.includes(r)).map((r) => {
     const rec = rolesOf(state, id);
     const lock = step < 2 ? { kind: 'rank', name } : typeof state?.clanPick?.mine !== 'string' ? { kind: 'home' }
-      : r === RANK_KEYS.leader && !held.includes(RANK_KEYS.deputy) ? { kind: 'deputy' }
+      : r === RANK_KEYS.leader && !held.includes(RANK_KEYS.deputy) ? { kind: 'before' }
         : r === RANK_KEYS.leader && state?.placeStories?.longdry?.done !== 1 ? { kind: 'story' } : null;
     const done = (rec.deeds[r] ?? 0).toString(2).replaceAll('0', '').length;
     return { id: r, word: rankWord(r), chosen: false, lock, held: false, quest: rec.quest === r ? { done, ceremony: (rec.deeds[r] ?? 0) === 7 } : true };
@@ -141,7 +141,7 @@ function pickHtml(p) {
         : p.lock?.kind === 'rank' ? lineFor('role.ui.openWhen', rankWord(RANK_KEYS.warrior), p.lock.name)
           : !p.lock ? lineFor('role.ui.pick')
       : p.lock.kind === 'walks' ? lineFor('role.ui.walks', p.lock.toGo)
-        : p.lock.kind === 'home' ? lineFor('role.ui.needHome') : p.lock.kind === 'deputy' ? lineFor('role.ui.needDeputy', rankWord(RANK_KEYS.deputy)) : p.lock.kind === 'story' ? lineFor('role.ui.needStory') : lineFor('role.ui.needPair', lineFor('menu.myCats'));
+        : p.lock.kind === 'home' ? lineFor('role.ui.needHome') : p.lock.kind === 'before' ? lineFor('role.ui.needDeputy', rankWord(RANK_KEYS.deputy)) : p.lock.kind === 'story' ? lineFor('role.ui.needStory') : lineFor('role.ui.needPair', lineFor('menu.myCats'));
   const attrs = p.lock ? ' aria-disabled="true"' : ` data-role-${p.held ? 'on' : p.quest ? 'quest' : 'pick'}="${escapeHtml(p.id)}"`;
   return `<button type="button" class="role-pick${p.chosen ? ' chosen' : ''}${p.lock ? ' locked' : ''}"${attrs}${p.chosen ? ' aria-pressed="true"' : ''}>`
     + `<b>${escapeHtml(cap(p.word))}</b><small>${escapeHtml(status)}</small></button>`;
