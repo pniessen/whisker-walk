@@ -579,7 +579,7 @@ function init() {
   } = createWalkLifecycle({
     MP, pid, coarse, envMap, overlay, blockList,
     renderer, camera, composerRig,
-    player, progression, settings, hud, audio, music, log, touchUI, catVoice,
+    player, progression, settings, hud, audio, music, log, touchUI, catVoice, haptics,
     album,
     getCloud,
     sessionStore,

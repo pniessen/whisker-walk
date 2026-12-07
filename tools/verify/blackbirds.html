@@ -57,8 +57,8 @@ const SHOTS = {
   // day 2: eggs seen in the new morning, the magpie on the lamp post in the same frame
   s2: () => { S.sync(2, 7, true); S.magpie.group.visible = true; S.magpie.place(P.LAMP); S.rest.set(S.magpie, 'chatter'); put(cat, 2.5, 0, 36, FACE(0, -1)); animateCat(cat, 'idle', 0.2, 0, true); cam(-1.5, 1.7, 44.5, 3, 2.8, 33); run(0.3); },
   s2b: () => { S.sync(2, 7, true); S.magpie.group.visible = true; S.magpie.place(P.HOPS[2]); S.rest.set(S.magpie, 'look'); S.hen.place({ x: P.NEST.x - 0.7, y: P.NEST.y + 0.6, z: P.NEST.z + 0.5 }); S.rest.set(S.hen, 'puff'); put(cat, 3.5, 0, 31, FACE(0, -1)); animateCat(cat, 'run', 0.2, 3, true); cam(1.2, 1.6, 33.5, 4.4, 2.5, 26.7); },
-  // day 3: on the branch, the close view of four wide beaks
-  s3: () => { S.sync(3, 7, true); S.nest.sync({ half: false, whole: true, eggs: false, chicks: true, grown: 3 }); S.nest.gape(1); put(cat, 4.5, 2.1, 27.3, FACE(-0.4, -0.8)); animateCat(cat, 'perch', 0.2, 0, true); cam(5.4, 3.0, 27.9, 4.1, 2.45, 26.5); S.cock.place({ x: 8, y: 3, z: 31 }); },
+  // day 3: on the branch, the close view of four wide beaks (from the east side, inside the leaves, so the cat sits to one side of the nest and never in front of it)
+  s3: () => { S.sync(3, 7, true); S.nest.sync({ half: false, whole: true, eggs: false, chicks: true, grown: 3 }); S.nest.gape(1); put(cat, 4.5, 2.1, 27.3, FACE(-0.4, -0.8)); animateCat(cat, 'perch', 0.2, 0, true); cam(5.7, 3.2, 26.0, 4.05, 2.8, 26.5); S.cock.place({ x: 8, y: 3, z: 31 }); },
   s3b: () => { S.sync(3, 7, true); S.nest.sync({ half: false, whole: true, eggs: false, chicks: true, grown: 3 }); S.nest.gape(1); put(cat, 4.5, 2.1, 27.3, FACE(-0.4, -0.8)); animateCat(cat, 'perch', 0.2, 0, true); cam(2.5, 2.9, 33, 4.5, 2.4, 27); S.cock.place({ x: 8, y: 3, z: 31 }); },
   // day 4: a fledgling hopping on the lawn toward the open path, and the bush it must reach
   s4: () => { S.sync(4, 7, true); const f = S.fledges[0]; f.group.visible = true; f.place({ x: 6.5, y: 0, z: 22.5 }); S.rest.set(f, 'peck'); put(cat, 3.6, 0, 26, FACE(1, -1)); animateCat(cat, 'stalk', 0.2, 1, true); cam(1, 1.7, 29.5, 8, 0.4, 20.5); },
