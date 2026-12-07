@@ -1,0 +1,99 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bake place pictures</title>
+<style>
+  body { margin: 0; background: #1c2431; }
+  canvas { display: block; }
+</style>
+<script type="module">
+  // World map step 3: one place, one fixed camera, the walk's own light, built through the real loader (src/world/areas.js).
+  // ?area=<id>; ?cam=px,py,pz,lx,ly,lz overrides the view. scripts/bake-places.mjs drives it (window.__ready, then
+  // window.__shot('view')) and writes public/places/thumb/<id>.webp. Pictures are never committed from here but from that script.
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { applyDusk, duskEnv } from '/src/render/dusk.js';
+  import { AREA_LOADERS } from '/src/world/areas.js';
+  import { PLACE_VIEWS, arrivalView } from '/tools/verify/bake-places-views.js';
+
+  const params = new URLSearchParams(location.search);
+  const id = params.get('area') || 'neighborhood';
+  const [W, H] = (params.get('size') || '640x360').split('x').map(Number);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun();
+  scene.add(sun);
+  const wind = createWind({ reducedMotion: true });
+  const pack = await AREA_LOADERS[id]();
+  const area = pack.world.build(scene, { water: { quality: tier, reducedMotion: true }, wind });
+  const fill = createFill(area.groundBounce);
+  scene.add(fill);
+  if (area.evening === true) {
+    const look = applyDusk({ scene, sun, fill, areaData: area });
+    scene.environmentIntensity = duskEnv(scene.environmentIntensity, look);
+  }
+  const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 300);
+  const shadows = createShadowFit(sun, camera, { radius: 45, mapSize: 4096 });
+  sun.shadow.bias = SUN_BIAS;
+  assignShadowCasters(scene);
+
+  // The Moon's Earth and Dot are the walk's own life, not the build's: add them here (sky.update puts Earth on the camera).
+  let moonSky = null;
+  if (id === 'moon') {
+    const { createMoonSky } = await import('/src/world/moonsky.js');
+    const { buildDot } = await import('/src/world/moonroverparts.js');
+    const { DOT_PARK } = await import('/src/world/moonplan.js');
+    console.warn('moon extras: imports done');
+    moonSky = createMoonSky({ scene, tier });
+    const dot = buildDot().group;
+    dot.position.set(DOT_PARK.x, 0, DOT_PARK.z);
+    dot.rotation.y = DOT_PARK.yaw;
+    scene.add(dot);
+    console.warn('moon extras: added');
+  }
+  // 'cam|flags': nofog drops the haze, thin:K scales it by K (a distance fog's reach by 1/K), exp:E sets the exposure
+  const [view, flags = ''] = (params.get('cam') || PLACE_VIEWS[id] || arrivalView(area.spawn)).split('|');
+  for (const f of flags.split(',').filter(Boolean)) {
+    const [k, v] = f.split(':');
+    if (k === 'nofog') scene.fog = null;
+    else if (k === 'thin' && scene.fog) { if (scene.fog.density !== undefined) scene.fog.density *= Number(v); else { scene.fog.far /= Number(v); scene.fog.near /= Number(v); } }
+    else if (k === 'exp') renderer.toneMappingExposure = Number(v);
+  }
+  const [px, py, pz, lx, ly, lz] = view.split(',').map(Number);
+  window.__scene = scene;
+  window.__shot = (name) => {
+    camera.position.set(px, py, pz);
+    camera.lookAt(lx, ly, lz);
+    moonSky?.update(camera, 0);
+    for (let i = 0; i < 3; i++) { shadows.update(); renderer.render(scene, camera); }
+    return name;
+  };
+  window.__info = () => {
+    const box = new THREE.Box3(); const tall = [];
+    scene.traverse((o) => { if (o.isMesh && !o.isLight) { const b = new THREE.Box3().setFromObject(o); const sz = b.getSize(new THREE.Vector3()); if (sz.y > 5 && sz.x < 60 && sz.z < 60) { const c = b.getCenter(new THREE.Vector3()); tall.push([Math.round(c.x), Math.round(b.max.y), Math.round(c.z)]); } } });
+    return { spawn: area.spawn, bounds: area.bounds, tall: tall.slice(0, 400) };
+  };
+  // Dev aid: the named things in the scene with their world positions (to aim a close-up at).
+  window.__names = () => {
+    const out = [];
+    scene.traverse((o) => { if (o.name && !o.isLight && o.parent) { const v = o.getWorldPosition(new THREE.Vector3()); out.push(`${o.name}@${v.x.toFixed(0)},${v.y.toFixed(0)},${v.z.toFixed(0)}`); } });
+    return out;
+  };
+  window.__ready = true;
+</script>
