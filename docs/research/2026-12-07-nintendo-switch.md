@@ -178,8 +178,8 @@ Today's numbers come from `test/fixtures/area-budgets.json` and the owner's perf
 
 - Saves stay on the console, with Nintendo's Save Data Cloud for families who have it.
 - No Supabase, no co-walk rooms, no friends list and no chat.
-- Replace co-walk with **two players on one console** (two Joy-Cons). The Swift edition already has "local couch play
-  with two cats", and it is the natural Switch way to play together.
+- Replace co-walk with **two players on one console** (two Joy-Cons). The web game already has couch play (`src/coop/`) and the Swift
+  edition has it too, and it is the natural Switch way to play together.
 
 This keeps us from collecting any child's personal information on Switch, which leaves COPPA and GDPR-K out of that
 edition. It also removes the online parts of certification and the membership question. Online co-walk can come later
