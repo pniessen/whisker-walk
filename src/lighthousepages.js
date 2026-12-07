@@ -6,6 +6,7 @@
 import { phrase } from './clanphrases.js';
 
 export const LIGHTHOUSE_FIND_IDS = Object.freeze(['lamproom', 'pool', 'gull', 'echo', 'bell', 'window']);
+/** @param {string} id */
 export const lighthousePageId = (id) => 'lh' + id;
 // the two jobs' pages (the kitten brought home, the lamp lit): the walks each was finished on
 export const LIGHTHOUSE_JOB_PAGES = Object.freeze({ kitten: 'lhjobkitten', lamp: 'lhjoblamp' });

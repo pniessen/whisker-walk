@@ -354,6 +354,7 @@ export function resolveQuality({ reducedMotion, override, rung = 0 } = /** @type
 // ?rung=6 (CAP_RUNG) is the lite rung with the 30 fps cap on, ?rung=7 the
 // bare bottom rung, so those states can be looked at too. `search` is location.search (the iOS app passes it
 // too: see AppScheme.startURL in ios/).
+/** @param {string} search */
 export function parseForcedRung(search, maxRung = BARE_RUNG) {
   /** @type {string | null} */ let text = null;
   try {
