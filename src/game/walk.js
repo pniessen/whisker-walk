@@ -858,7 +858,7 @@ export function createWalkLifecycle({
     const firstLesson = session.lesson?.kind === 'first' && !session.lesson.skipped ? session.lesson : null;
     const guideLines = firstLesson ? guideSummaryLines(firstLesson, progression.state.walks) : [];
     session.winterLights?.finish(); // Light the Lights: this walk's sparks go to this place
-    const winterLines = session.winterLights?.lines() ?? [];
+    const winterLines = /** @type {string[]} */ ([...(session.winterLights?.lines() ?? []), ...progression.takeSeedFind()]); // (a found seed packet rides on the summary's lines)
     return { winterLines, earned, isRecord, streak, goalsDone, discoveries, friendsGreeted, walkedWith, mochiArrived, broughtHome, guideLines, firstLesson, crossLines, stampName };
   }
 
