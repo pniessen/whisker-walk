@@ -72,6 +72,9 @@ it reverts the merge at once (a revert pull request, merged on green; see `docs/
 **Ask the owner first, before merging, for these three things only** (all rare, all hard to undo):
 
 1. Anything that changes the **live Supabase project** (DDL or data) or the **saved-game format** (a migration, or a changed save or sanitizer shape).
+   A save-format change the owner has already **approved in principle** is the exception (the owner's decision, 2026-12-07): the session
+   merges it after its own review (the new format's save-keys entry is the previous one byte-for-byte plus the new keys, the full suite is green,
+   the owner has the pictures) and tells him after. A save change he has not approved still waits for him.
 2. Anything that puts a **secret, key, backup or private data** somewhere new, or changes the repository's security settings or secrets.
 3. **Privacy or legal wording** (`docs/PRIVACY.md`, `.github/SECURITY.md`): it is the owner promising things to families.
 
