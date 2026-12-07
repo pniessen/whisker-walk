@@ -8,6 +8,7 @@ import {
   Mesh, MeshLambertMaterial, PlaneGeometry, Vector3, Group, Box3,
 } from 'three';
 import { PLAZA_R } from './graph.js';
+import { burrowMarks } from './tunnels.js';
 
 // The land's outline, in map units (src/worldmap.js's board): the west, the north, the east with its bay, the south shore.
 const COAST_MAP = [[120, 20], [1840, 20], [1850, 380], [1740, 445], [1600, 455], [1590, 860], [1500, 935], [1300, 938], [700, 938], [120, 900]];
@@ -152,6 +153,12 @@ export function buildTerrain(model) {
     soup.box(n.x, n.h + 0.5, n.z, 4.6, 0.4, 0.4, LOCK_RAIL, yaw);
     soup.box(n.x, n.h + 1.5, n.z, 4.6, 0.4, 0.4, LOCK_RAIL, yaw);
     soup.box(n.x, n.h + 0.7, n.z, 0.9, 0.9, 0.7, LOCK_GOLD, yaw);
+  }
+  // the found secret tunnels (?tunnels=1): a burrow mark at each end and a dotted line along the way under the ground
+  if (model.tunnels?.length) {
+    const { holes, dots } = burrowMarks(model.stops, model.tunnels);
+    for (const b of holes) { soup.disc(b.x, b.h + 0.22, b.z, 1.5, rgb(0x6b4f33), 12); soup.disc(b.x, b.h + 0.26, b.z, 0.95, rgb(0x17110d), 12); }
+    for (const d of dots) soup.disc(d.x, d.h + 0.14, d.z, 0.38, rgb(0x6b4f33), 6);
   }
   return soup.geometry();
 }

@@ -22,6 +22,8 @@ import { jungleOn } from './jungleflag.js';
 import { GREENHOUSE_PAGES, GREENHOUSE_PAGE_WORDS } from './greenhousepages.js';
 import { greenhouseOn } from './greenhouseflag.js';
 import { RIDE_PAGE_WORDS, FAIR_PAGE_WORDS } from './fairwords.js';
+import { TUNNEL_PAIRS, tunnelsFound } from './tunnelpairs.js';
+import { tunnelsOn } from './tunnelflag.js';
 
 // All content here is a fixed, static catalog (ids/emoji/names/hints are
 // never user- or network-supplied), so none of it needs HTML-escaping.
@@ -154,6 +156,9 @@ export function renderJournalHtml(journal, goldenFound, goldenTotal, { chasedOff
   }).join('');
   const chased = chasedOff === undefined ? ''
     : `<div class="journal-footer">🛡️ ${phrase('journal.chasedOff')}: ${Number.isFinite(chasedOff) && chasedOff > 0 ? Math.floor(chasedOff) : 0}</div>`;
+  // The secret tunnels' one line (behind ?tunnels=1): only once one is found, so the page gives none away. The same in both word sets.
+  const dug = tunnelsOn() ? tunnelsFound(j) : 0;
+  const tunnels = dug > 0 ? `<div class="journal-footer">🕳️ Secret tunnels: ${dug} of ${TUNNEL_PAIRS.length}</div>` : '';
   return `<div class="journal-grid">${cards}</div>
-    <div class="journal-footer">🥇 Golden mice: ${found}/${total}</div>${chased}`;
+    <div class="journal-footer">🥇 Golden mice: ${found}/${total}</div>${tunnels}${chased}`;
 }
