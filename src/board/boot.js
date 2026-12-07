@@ -205,7 +205,7 @@ function touchPlay(game) {
   const wrap = root?.querySelector('.touch-ui');
   if (!root || !wrap || !game.walk || !game.zoomBy) { log('touch play: off (no HUD)'); return null; }
   // ?spotter=1: a second finger is a helper, not the camera (src/board/spotter.js)
-  const spotter = spotterOn(location.search) ? createSpotter({ getWalk: game.walk, size: () => ({ w: window.innerWidth, h: window.innerHeight }), draw: (m) => drawSpots(root, m), sound: () => game.ping?.() }) : undefined;
+  const spotter = spotterOn(location.search) ? createSpotter({ getWalk: game.walk, size: () => ({ w: window.innerWidth, h: window.innerHeight }), draw: (m) => drawSpots(root, m), drawTrail: (d) => drawTrail(root, d), sound: () => game.ping?.() }) : undefined;
   const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, spotter, ring: (x, y, kind) => ring(root, x, y, kind), sound: () => game.ping?.(), toyMark: (t) => toyMark(root, t) });
   log('touch play: finger leads, tap to walk');
   return play;
@@ -233,6 +233,14 @@ function drawSpots(root, marks) {
     el.style.top = `${m.y}px`;
     el.style.opacity = String(m.alpha);
   });
+}
+
+// The helper's drawn trail (board.css .board-trail): one soft dot per point, faded at the end.
+function drawTrail(root, dots) {
+  const have = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.board-trail')]);
+  while (have.length > dots.length) /** @type {HTMLElement} */ (have.pop()).remove();
+  while (have.length < dots.length) { const el = document.createElement('div'); el.className = 'board-trail'; root.appendChild(el); have.push(el); }
+  dots.forEach((d, i) => { const el = have[i]; el.style.left = `${d.x}px`; el.style.top = `${d.y}px`; el.style.opacity = String(d.alpha); });
 }
 
 // The toy's halo under a piece (board.css .board-toy): the plastic hides the ground under it, so the ring is wider than the piece.
