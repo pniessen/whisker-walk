@@ -21,6 +21,7 @@
 /** @typedef {{ CATALOG: typeof import('./progression.js').CATALOG, sanitizeSave: typeof import('./progression.js').sanitizeSave, mergeColony: typeof import('./colony.js').mergeColony, mergeUsage: typeof import('./usage.js').mergeUsage, sanitizeMarks: typeof import('./marks.js').sanitizeMarks, MARK_AREAS: typeof import('./marks.js').MARK_AREAS, CUSTOM_IDS: typeof import('./customcats.js').CUSTOM_IDS, CUSTOM_BASE: typeof import('./customcats.js').CUSTOM_BASE, CUSTOM_MAX: typeof import('./customcats.js').CUSTOM_MAX, OUTFIT_IDS: typeof import('./outfits.js').OUTFIT_IDS, sameWear: typeof import('./outfits.js').sameWear, mergeJobs: typeof import('./jobs/jobsave.js').mergeJobs }} SaveTools */
 // The one import: skills.js is a zero-import leaf the start-up code already holds, so it adds no start-up file.
 import { grandfatheredTrialSkills } from './skills.js';
+import { mergeDenWishes, wishRefund } from './denwishrules.js'; // a zero-import leaf too: the den cats' wishes
 import { mergeRecords, mergeSince, isBlank } from './catstats/save.js'; // (also held by start-up)
 import { startingRanks, withRank } from './catranks.js'; // (held by start-up too)
 import { cleanRoles, isDefaultRoles, withRoles, foldCatRoles } from './catroles.js'; // (held by start-up too)
@@ -84,6 +85,7 @@ function balance(L, C, B) {
       if (typeof price === 'number' && price > 0) p += price;
     }
   }
+  p += wishRefund(B.denWishes, L.denWishes, C.denWishes); // a wish or feast both devices paid for is charged once
   return Math.max(0, p);
 }
 
@@ -276,6 +278,8 @@ export const MERGE_RULES = Object.freeze({
   // Place jobs: the last job a place did is the local one, counts only go up (max per job), postcards are unions of bits.
   jobs: (r) => mergeJobs(r.L.jobs, r.C.jobs),
   // The new place stories: nothing earned is lost; each record's place-marker follows the side further along (src/placestory/merge.js).
+  // The den cats' wishes: per cat the larger count (never lost), feasts a union; the paws of one both sides paid for are given back once (balance).
+  denWishes: (r) => mergeDenWishes(r.L.denWishes, r.C.denWishes),
   placeStories: (r) => mergePlaceStories(r.L.placeStories, r.C.placeStories, r.B?.placeStories, r.ctx.cloudNewer),
   // The Crystal Cave: the story only moves on (step max), spark stones, rubbings, forge ingredients and tunes are unions of bits (the sanitiser fills the bits the circlet implies).
   crystal: (r) => ({
@@ -412,7 +416,7 @@ export const MERGE_RULES = Object.freeze({
 // (Object keys, not strings: the word tests read string literals, and `clan` is a key here.)
 const BASE_WANTED = {
   points: 1, walks: 1, unlocked: 1, equipped: 1, customCats: 1, area: 1, lifetimePoints: 1, petName: 1, den: 1,
-  duskWalks: 1, catRoles: 1, moon: 1, reef: 1, jobs: 1, crystal: 1, snowville: 1, treehouse: 1, jungle: 1, clan: 1, visits: 1, visitPrizesSeen: 1, visitPrizePending: 1, mapMode: 1, edition: 1, wordSet: 1, clanPick: 1, fightsWon: 1, sleepingCats: 1, placeStories: 1, garden: 1,
+  duskWalks: 1, catRoles: 1, moon: 1, reef: 1, jobs: 1, crystal: 1, snowville: 1, treehouse: 1, jungle: 1, clan: 1, visits: 1, visitPrizesSeen: 1, visitPrizePending: 1, mapMode: 1, edition: 1, wordSet: 1, clanPick: 1, fightsWon: 1, sleepingCats: 1, placeStories: 1, garden: 1, denWishes: 1,
 };
 export const BASE_KEYS = Object.freeze(Object.keys(BASE_WANTED));
 

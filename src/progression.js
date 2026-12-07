@@ -57,7 +57,7 @@ import { AWARDS } from './discoveries.js';
 import { sanitizeJobs, freshJobs } from './jobs/jobsave.js';
 import { SKILL_IDS, friendRungs, hasSkill } from './skills.js';
 import { sanitizeCatStats, sanitizeRecord, isBlank, cleanSince, skillsUnion, adoptCatStats } from './catstats/save.js'; import { growSeam } from './catstats/seam.js'; // per-cat stats (spec 2026-12-03-cat-stats)
-import { writeSkills, adoptTrialRule } from './skillwrites.js'; // the one writer of state.skills, and the trial rule's migration
+import { writeSkills, adoptTrialRule, keepEarnedSkills } from './skillwrites.js'; // the one writer of state.skills, and the trial rule's migration
 import { cleanPlaceStories, storyWearOwned, storyAccessories } from './placestory/save.js'; // the new place stories (docs/story-host.md)
 // v20 Ruffled Fur. enemies.js owns the RULES half of the enemy system and is
 // pure (its only import is skills.js, which is zero-import), so this edge is
@@ -76,7 +76,7 @@ import { SCAR_SITES, addScar, fadeScars, sanitizeScarList, isCastId, sanitizeSca
   renderScars, SCARRED_INTRUDERS_MAX } from './scars.js';
 import { isPlayerId, emptyColony, sanitizeColony, mergeColony, feedCat, headStartFor, tradeEffect, rewardsDue,
   feedKey, isColonyId, settleTaming, tamedCats } from './colony.js';
-import { isStrayName } from './straynames.js';
+import { isStrayName } from './straynames.js'; import { emptyDenWishes, sanitizeDenWishes } from './denwishes.js'; // den cats' wishes (src/denwishes.js)
 // v21 Stream 3a: the two den-role SELECTION verdicts. clanroles.js is a leaf
 // (clanwords/rng/straynames only), so this edge is cycle-free. RANK_KEYS is the
 // one place the borrowed vocabulary's keys are spelled, so no literal is typed
@@ -171,8 +171,8 @@ export const JOURNAL_TYPES = ['bird', 'squirrel', 'butterfly', 'duck', 'seagull'
   // Milestone N0 (docs/superpowers/plans/2026-11-27-connect-and-areas-decisions.md): 17 empty-ready ids per new area, appended as blocks
   // (sv1..sv9 + sw1..sw8 Snowville, th/tl the Treehouse, jl/jw the Jungle). Nothing shows or earns them yet.
   ...[['sv', 'sw'], ['th', 'tl'], ['jl', 'jw']].flatMap(([a, b]) => [...Array(9)].map((_, i) => a + (i + 1)).concat([...Array(8)].map((_, i) => b + (i + 1)))),
-  // The Crystal Cave's second story (src/crystalpages.js CRYSTAL_DEEP_PAGES; ids reserved in its milestone C0): the wall, the Deep, the prisms, Tink, the chime charms.
-  'ccwall', 'ccdeep', 'ccprism', 'cctink', 'ccchimes'];
+  // The Crystal Cave's second story (src/crystalpages.js CRYSTAL_DEEP_PAGES; ids reserved in its milestone C0): the wall, the Deep, the prisms, Tink, the chime charms. And the four secret tunnels' pages (src/tunnelpairs.js TUNNEL_IDS: trips made through each).
+  'ccwall', 'ccdeep', 'ccprism', 'cctink', 'ccchimes', 'tnriverseaside', 'tnpinesfarm', 'tnmoorlight', 'tngorgepark'];
 // The animals at the front of the list (everything from the first fair page on is a place's page: a ride, find, job or mission step).
 const CRITTER_TYPES = JOURNAL_TYPES.slice(0, Math.max(0, JOURNAL_TYPES.indexOf('gamecans')));
 
@@ -698,7 +698,7 @@ function defaultState() {
     crystal: { step: 0, sparks: 0, album: 0, forge: 0, songs: 0, deep: 0, chimes: 0 },
     // Snowville, the Treehouse and the Jungle (milestone N0): each a story step and an album bitmask, nothing earns them yet.
     snowville: { step: 0, candles: 0, album: 0 }, treehouse: { step: 0, letters: 0, album: 0 }, jungle: { step: 0, fruit: 0, album: 0 },
-    den: { owned: [], placed: {} }, placeStories: {}, // placeStories: src/placestory/save.js; additive, SAVE_VERSION stays 4
+    den: { owned: [], placed: {} }, placeStories: {}, denWishes: emptyDenWishes(), // placeStories: src/placestory/save.js, denWishes: src/denwishes.js; additive, SAVE_VERSION stays 4
     // v18 Cat Skills. `skills` is the list of ability ids already earned —
     // stored rather than derived so a later threshold change can never
     // revoke an ability a child has already unlocked. `feats` is the
@@ -1487,7 +1487,7 @@ function sanitizeState(parsed) {
     snowville: sanitizeSnowville(parsed.snowville),
     treehouse: sanitizeTreehouse(parsed.treehouse),
     jungle: sanitizeJungle(parsed.jungle),
-    den: sanitizeDen(parsed.den), placeStories,
+    den: sanitizeDen(parsed.den), placeStories, denWishes: sanitizeDenWishes(parsed.denWishes, isStrayName),
     skills: skillsUnion(sanitizeSkills(parsed.skills), catStats), // (the union of every cat's skills too)
     feats,
     duskWalks: Math.min(DUSK_WALKS_MAX, asFiniteNonNegInt(parsed.duskWalks, 0)),
@@ -1741,7 +1741,7 @@ export function createProgression(storage) {
     state = loaded.state;
     keepMain = !!loaded.keepMain; changes.reset(state);
     const granted = adoptTrialRule(state); // the trial rule's one-time grant, written at once (src/skillwrites.js)
-    adoptCatStats(state); adoptCatRanks(state, !!loaded.failed || !readRaw(storage)); // the one-time per-cat conversions (each marker rides along with the next write)
+    adoptCatStats(state); adoptCatRanks(state, !!loaded.failed || !readRaw(storage)); keepEarnedSkills(state); // the one-time per-cat conversions (each marker rides along with the next write); step 0 keeps each cat's star-earned skills, in memory now and on disk with the next write (skillwrites.js)
     for (const id of ADDED_MOVES.get(state) ?? []) if (!pendingMoves.includes(id)) pendingMoves.push(id);
     if (loaded.farewell) {
       // The line names the preset that takes over, so it must be the one walked.
@@ -2025,11 +2025,8 @@ export function createProgression(storage) {
       const e = state.scarredIntruders.find((x) => x.id === castId);
       return e ? renderScars(e.scars, castId) : [];
     },
-    // buyDenItem(id) → bool — mirrors buy() above but against DEN_ITEMS/
-    // state.den.owned instead of CATALOG/state.unlocked: known id, not
-    // already owned, enough points. Kept separate from buy() rather than
-    // folded into CATALOG/kind because den furniture has no `requires` gate
-    // and owned is a flat array, not a per-kind bucket under `unlocked`.
+    // buyDenItem(id) → bool — mirrors buy() above but against DEN_ITEMS/state.den.owned instead of CATALOG/state.unlocked: known id,
+    // not already owned, enough points. Kept separate from buy(): den furniture has no `requires` gate and owned is a flat array.
     /** @param {string} id @returns {boolean} */
     buyDenItem(id) {
       const item = DEN_ITEMS[id];
@@ -2039,6 +2036,8 @@ export function createProgression(storage) {
       save();
       return true;
     },
+    // The den cats' wishes (src/denwishrules.js): applyDenWishes(change) runs the change (grant a wish, hold a feast; it spends the paws) on the state and saves when it says true.
+    applyDenWishes(/** @type {(s: typeof state) => boolean} */ change) { const ok = !!change(state); if (ok) save(); return ok; },
     // placeDenItem(spotId, itemId) → bool — itemId may be null to clear the
     // spot. Validates spotId is a known DEN_SPOTS id and (when not clearing)
     // itemId is a known DEN_ITEMS id the player actually owns. DECISION: a

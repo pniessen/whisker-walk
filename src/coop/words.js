@@ -32,7 +32,7 @@ export const LINES = Object.freeze({
   'coop.dig': '⟦interact⟧ dig it up',
   'coop.sniffed': 'You smell something… follow the paw prints!',
   'coop.nosniff': 'Nothing on the breeze.',
-  'coop.tally': (a, na, b, nb) => `${a} found ${na}, ${b} found ${nb}`,
+  'coop.tally': (n) => (n === 1 ? 'Together you found 1 thing!' : `Together you found ${n} things!`), // one shared count: both cats, both word sets
   'coop.left': (name) => `${name} waves goodbye.`,
   'coop.groomhint': (name) => `⟦dpad⟧ left to groom ${name}`,
   'coop.groomed': (a, b) => `${a} and ${b} groom each other 🫧`,

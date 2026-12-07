@@ -154,7 +154,6 @@ export function start(ctx) {
   let finds = /** @type {ReturnType<typeof createFinds> | null} */ (null); // cat two's finds (src/coop/finds.js), while it is in the walk
   let offBus = /** @type {(() => void) | null} */ (null);
   const tally = [0, 0]; // finds this walk by cat one and cat two: said at the walk's end, never saved
-  let tallyNames = ['', ''];
   let tallyLeft = 0;
   const own = /** @type {(string | null)[]} */ ([null, null]); // a line this chunk puts in a prompt slot (what cat two's X would do)
   let clock = 0;
@@ -236,7 +235,7 @@ export function start(ctx) {
   // The walk is over: who found what, once, plain. Never saved.
   function sayTally() {
     const n = tally[0] + tally[1];
-    if (n > 0 && cards) { cards.showTally(phrase('coop.tally', tallyNames[0], tally[0], tallyNames[1], tally[1])); tallyLeft = 10; }
+    if (n > 0 && cards) { cards.showTally(phrase('coop.tally', n)); tallyLeft = 10; }
     tally[0] = 0; tally[1] = 0;
   }
 
@@ -302,7 +301,6 @@ export function start(ctx) {
         tag = t;
       }
     }
-    tallyNames = [nameOne(), nameTwo()];
     if (ctx.progression && ctx.log) {
       finds = createFinds({
         ctx, tally, pick: () => pick,
