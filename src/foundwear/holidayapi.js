@@ -40,6 +40,16 @@ export function holidayApi(getState, save, known, accessories) {
   }
   return {
     earnHolidayPiece,
+    // earnMonthlyPiece(id) — a monthly event's piece (src/monthly.js): owned for good in unlocked.accessories (no save key of its own), never put on.
+    // True when she did not own it before; an id that is not a monthly piece is false and writes nothing.
+    /** @param {unknown} id @returns {boolean} */
+    earnMonthlyPiece(id) {
+      const state = getState();
+      if (typeof id !== 'string' || !Object.hasOwn(accessories, id) || !/** @type {{ monthly?: string }} */ (accessories[id]).monthly || state.unlocked.accessories.includes(id)) return false;
+      state.unlocked.accessories.push(id);
+      save();
+      return true;
+    },
     // recordHolidayFind(holiday[, now]) — one find of the holiday errand kept (an ornament, a dreidel, a gelt coin or a snow-star; the walk
     // counts one a walk for each holiday): { count, done, earned }. The third gives the holiday's earned piece (earned: true when it is
     // new to her); more after that change nothing. Winter Lights (snow-stars, keepSnowstar above) adds { piece, next }: the piece this
