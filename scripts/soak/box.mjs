@@ -64,7 +64,7 @@ export function adaptLanes(box, { wayland = true, renderD128 = true, renderD129 
       // a locked or blanked session stops a headed Chrome's frames: no hardware lane can play tonight (we never unlock it)
       const c = lanes.find((l) => l.lane === 'C');
       lanes = c ? [{ ...c, share: 100 }] : [];
-      notes.push('RED: the display is asleep (locked or blank screen): headed Chrome cannot draw, so the night ran the software lane (C) only. Unlock the desktop by hand and turn off the lock and screen blanking for soak nights.');
+      notes.push('RED: the display is asleep (locked or blank screen): headed Chrome cannot draw, so the night ran the software lane (C) only. Unlock the desktop by hand and turn off the lock and screen blanking for soak nights. If the cause is no monitor, plug in a monitor or an HDMI dummy plug: a headed Chrome never starts without an output.');
     } else if (!wayland || (!renderD128 && !renderD129)) {
       const c = lanes.find((l) => l.lane === 'C');
       lanes = c ? [{ ...c, share: 100 }] : [];
