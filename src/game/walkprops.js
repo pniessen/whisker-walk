@@ -1,6 +1,6 @@
 // startWalk's props, marks and collider list, lifted out of walk.js's startWalk unchanged (engineering review F).
 
-import { ownStream, TOY_BAT_SALT, NO_DEN_CATS } from './walkconsts.js';
+import { ownStream, TOY_BAT_SALT } from './walkconsts.js';
 import { yarnSpotFor, propsFor } from '../propsets.js';
 import { createMouth } from '../carry.js';
 import { createCarryables } from '../carryables.js';
@@ -9,10 +9,6 @@ import { createRests } from '../rests.js';
 import { onAnyDeck } from '../world/builder.js';
 import { isWalkableAt } from '../player.js';
 import { NO_GIFTS, createGifts, pickFoundGift } from '../gifts.js';
-import { denResidents, colonyWear, denMoment } from '../colony.js';
-import { placedKits } from '../clanroles.js';
-import { strayBreed } from '../straynames.js';
-import { CATALOG } from '../progression.js';
 import { mulberry32 } from '../rng.js';
 
 // The things on the ground: the yarn ball, tippables, carryables, knockables, the player's marks, the scent, push-throughs, rests, the birthday cake, and the colliders each one adds.
@@ -135,7 +131,7 @@ export function setupProps(areaData, areaId, bdayLife, bdayOn, bdayPerClan, bday
 }
 
 // The gifts stashed at scenic spots, the den's tamed cats, and the solo walk's gift rolls (best friends, the one found gift).
-export function setupGiftsAndDen(areaData, areaId, createDenCats, ground, isDen, progression, reducedMotion, roomSeed, scene, soloSeed, state, strayCats,) {
+export function setupGiftsAndDen(areaData, areaId, createHomeCats, ground, isDen, progression, reducedMotion, roomSeed, scene, soloSeed, state, strayCats,) {
   // v18 Task 3.2 Gift Paws — the gifts this player has stashed at scenic
   // spots on earlier walks, rendered where they were left. Read off the
   // save, joined onto THIS area's scenics by gifts.js (a spot id that no
@@ -143,34 +139,8 @@ export function setupGiftsAndDen(areaData, areaId, createDenCats, ground, isDen,
   // no scenics, so it gets the inert stub.
   const gifts = isDen ? NO_GIFTS : createGifts(scene, areaData.scenics ?? [], progression.giftsIn(areaId), { ground });
 
-  // v21 Stream 2: the colony's tamed cats live in the den, each at its fixed
-  // home spot (taming order -> DEN_HOMES index), and each UTC day gets into
-  // something different. Built from the save, draws nothing from walkRng.
-  // denResidents leaves out a tamed cat past the last home (tamed cats are
-  // never trimmed, so there can be more of them than COLONY_MAX).
-  const denCats = isDen && state.colony
-    ? createDenCats(scene, denResidents(state.colony).map(({ cat: c, home }) => ({
-      name: c.name,
-      breed: strayBreed(c.name),
-      wear: colonyWear(c.wear, CATALOG.accessories),
-      home: { x: home.x, z: home.z },
-      moment: denMoment(c.name, new Date().toISOString().slice(0, 10)),
-    })), {
-      reducedMotion,
-      // A queen's little ones sit beside her: derived from the same residents
-      // and the colony's cats (a fed one is a colony cat, so it drops out),
-      // nothing stored and no den slot of their own.
-      kits: placedKits(denResidents(state.colony), state.colony.cats),
-      // Keep cats off the den's fixed props and the furniture the player
-      // placed: areaData.colliders already holds both (fixtures plus
-      // placed pieces); boxes are the cardboard box, the paper bag and any
-      // placed box, which have no collider.
-      obstacles: [
-        ...areaData.colliders.map((c) => ({ x: c.x, z: c.z, r: c.r })),
-        ...(areaData.boxes ?? []).map((bx) => ({ x: bx.x, z: bx.z, r: 0.5 })),
-      ],
-    })
-    : NO_DEN_CATS;
+  // The den's colony cats, or the Secret Garden's hideaway (game/walkdencats.js, in the lazy live chunk).
+  const denCats = createHomeCats(scene, areaData, state, reducedMotion, isDen);
 
   if (roomSeed === undefined) {
     const soloGiftRng = mulberry32((soloSeed ^ 0x61f75a3) >>> 0);
