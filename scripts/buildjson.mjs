@@ -52,6 +52,8 @@ export function sizeProblem(gzipBytes, ceilingKb = MAIN_GZIP_CEILING_KB) {
 }
 
 export const AREA_GZIP_CEILING_KB = 110;
+// The Secret Garden (behind the den's hidden cat flap, 2026-12-06) is a small place of its own: its own, tighter ceiling.
+export const GARDEN_GZIP_CEILING_KB = 40;
 
 /** The entry file plus every file reached through static `imports`, each once. */
 export function startupFiles(manifest) {
@@ -296,6 +298,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const kb = Object.fromEntries(Object.entries(areaDownloads(manifest))
     .map(([id, fs]) => [id, fs.reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(kb));
+  if (kb.garden !== undefined) problems.push(...areaSizeProblems({ garden: kb.garden }, GARDEN_GZIP_CEILING_KB));
   const stagedKb = {};
   for (const area of STAGED_AREAS) {
     const kbs = Object.fromEntries(Object.entries(stagedAreaDownloads(manifest, area)).map(([id, fs]) => [id, fs.reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
@@ -307,7 +310,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const tvKb = tvDownloads(manifest).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ tv: tvKb }, TV_GZIP_CEILING_KB));
   console.log(`start-up ${(startBytes / 1000).toFixed(1)} kB gzipped (ceiling ${MAIN_GZIP_CEILING_KB} kB), ${start.length} files`);
-  for (const [id, v] of Object.entries(kb)) console.log(`  ${id.padEnd(13)} ${v.toFixed(1)} kB gzipped (ceiling ${AREA_GZIP_CEILING_KB} kB)`);
+  for (const [id, v] of Object.entries(kb)) console.log(`  ${id.padEnd(13)} ${v.toFixed(1)} kB gzipped (ceiling ${id === 'garden' ? GARDEN_GZIP_CEILING_KB : AREA_GZIP_CEILING_KB} kB)`);
   for (const area of STAGED_AREAS) {
     const { kbs, total } = stagedKb[area.id];
     const parts = [`A ${kbs[area.id].toFixed(1)}`, ...area.stages.map(([name, short]) => `${short} ${kbs[name].toFixed(1)}`), `all ${total.toFixed(1)}`];

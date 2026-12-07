@@ -19,6 +19,7 @@ import { RAW_STORAGE } from '../playerboot.js';
 import { watchStuckTouches } from './stuck.js';
 import { decidePath, onNativeTouch } from './touchpath.js';
 import { createTouchPlay, BOARD_TAP_PX } from './touchplay.js';
+import { createEdgeTray } from './tray.js';
 import { createPieceTracker } from './pieces.js';
 import { tracksFor, applyTracks, tracksKey } from './menu.js';
 import { decide, apply as applyProfile, readMap } from './profiles.js';
@@ -46,6 +47,7 @@ export function startBoard(game = {}) {
   boardProfiles(saves);
   const stuck = watchStuckTouches({ win: window, doc: document, log });
   const play = touchPlay(game);
+  edgeTray();
   pauseMenu(saves, stuck, game, play);
   touchBridge(stuck, play);
 }
@@ -206,6 +208,12 @@ function touchPlay(game) {
   const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, ring: (x, y, kind) => ring(root, x, y, kind), sound: () => game.ping?.(), toyMark: (t) => toyMark(root, t) });
   log('touch play: finger leads, tap to walk');
   return play;
+}
+
+// The walk's buttons again along the top edge, turned for a child across the table (src/board/tray.js).
+function edgeTray() {
+  const wrap = /** @type {HTMLElement | null} */ (document.querySelector('#hud .touch-ui'));
+  log(wrap && createEdgeTray({ wrap }) ? 'edge tray: on' : 'edge tray: off (no walk buttons)');
 }
 
 // A soft ring where a finger tapped (board.css .board-ring): a paw-print bloom for a walk, a faint one for a place that cannot be reached.
