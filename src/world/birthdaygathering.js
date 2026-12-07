@@ -33,7 +33,7 @@ import { keepOutPoint } from '../keepout.js';
 import { ISLAND_LAND, ISLAND_PERCHES, ISLAND_KEEP_OUT, BRIDGE_DECK } from './island.js';
 import { segDist } from '../segdist.js';
 import { withLocalUuids } from './localuuids.js';
-import { mulberry32, seedFromCode } from '../rng.js';
+import { mulberry32, seedFromCode } from '../rng.js'; import { themeCue } from '../music.js';
 
 const K = RANK_KEYS;
 const freeze = (o) => Object.freeze(o);
@@ -683,7 +683,7 @@ export function createBirthdayGathering(scene, plan, {
       clock += d;
       since += d;
       if (phase === 'wait' && pos && Math.hypot(pos.x - spot.x, pos.z - spot.z) <= ANNOUNCE_RANGE) {
-        go('announce');
+        go('announce'); themeCue('hook'); // the theme's hook as the Gathering begins
         say(leader, phrase('bday.announce', name), BUBBLE_LIFE, true);
       } else if (phase === 'announce' && since >= ANNOUNCE_TIME) {
         go('cheer');

@@ -16,6 +16,27 @@ import { areaOffer } from '../areaoffer.js';
 import { phrase } from '../clanphrases.js';
 import { longDryNext } from '../placestory/longdry/nextwords.js';
 import { firstWeekNudge } from './firstweek.js';
+import { jobsOn } from '../jobs/jobflag.js';
+import { mochiNext } from '../placestory/mochi/next.js';
+import { mochiOn } from '../placestory/hook.js';
+
+// The next job or story step (src/nextjob/pointer.js) is a lazy chunk: until it has come, and with jobs off, the older lines show.
+/** @type {typeof import('../nextjob/pointer.js') | null} */ let pointer = null;
+/** @type {Promise<void> | null} */ let fetching = null;
+/** Fetches it once; `done` runs when this call's fetch brings it in. A failed fetch is tried again by a later call. @param {() => void} [done] */
+export function loadPointer(done) {
+  if (pointer || fetching || !jobsOn()) return fetching;
+  fetching = import('../nextjob/pointer.js').then((m) => { pointer = m; done?.(); }, () => { fetching = null; });
+  return fetching;
+}
+
+/** The next open job or story step, as a "next thing", or null. @param {Partial<import('../types/save.js').State>} s @param {typeof CATALOG} catalog @param {string | null} here today's place */
+export function jobNext(s, catalog, here) {
+  const p = jobsOn() ? pointer?.nextOpen(/** @type {import('../types/save.js').State} */ (s), catalog, here) : null;
+  if (!p) return null;
+  const there = p.place === here;
+  return { rule: 8, id: `next.${p.kind}`, pic: p.pic, text: p.text, action: there ? 'start' : 'place', ...(there ? {} : { place: p.place }) };
+}
 
 // How close "nearly enough" is (rule 10), and how many visits a thing to wear
 // is pointed at before the line moves on (rule 8).
@@ -61,6 +82,12 @@ export function denWisher(s) {
 export function wishSummaryHtml(s) {
   const w = denWisher(s);
   return w ? `<div class="best-line">${escapeHtml(line('home.wish', { name: w.cat.name }))}</div>` : '';
+}
+
+/** The walk summary's line about what to do next time ('' when nothing is open). It sits under the numbers, where it is seen without scrolling. @param {Partial<import('../types/save.js').State>} s the save */
+export function nextSummaryHtml(s) {
+  const p = s.tutorial?.first === 'part' ? null : jobNext(s, CATALOG, s.area ?? null);
+  return p ? `<div class="best-line next-line">${escapeHtml(`${pointer?.NEXT_TIME} ${p.pic} ${p.text}`)}</div>` : '';
 }
 
 export function nextThing(state, { catalog = CATALOG, present = false, toldNow = null, denVisitedToday = false, guideName = null, now = Date.now(), touch = false, birthday = false } = /** @type {any} */ ({})) {
@@ -123,6 +150,13 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
     }
   }
 
+  // Mochi (slice 2): the Hayloft waits at the Farm. Rule 0 like the Long Dry's, after the group pick: one line, a tap takes her there.
+  const mochi = mochiOn() ? mochiNext(s) : null;
+  if (mochi && owned.includes(mochi.place)) {
+    const here = s.area === mochi.place;
+    return { rule: 0, id: 'mochi.next', pic: '🐱', text: `Mochi wants to go to ${nameOf(mochi.place)}.`, action: here ? 'start' : 'place', ...(here ? {} : { place: mochi.place }) };
+  }
+
   const here = own(areas, s.area) ? effectiveArea({ area: s.area, edition }, catalog) : null;
 
   // The first week (?firstweek=1, firstweek.js): five nudges in order. Rule 0, below the guided walk and the home group.
@@ -160,6 +194,10 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
   // the first wish is ready at once, the next after a later walk. Above the cheapest thing to wear.
   const wisher = denWisher(s);
   if (wisher) return say(8, 'home.wish', '🐾', { name: wisher.cat.name }, 'den');
+
+  // 8. A job or a story step is open: it takes the place of every line below.
+  const job = jobNext(s, catalog, here);
+  if (job) return job;
 
   // 8. She can pay for one, and has not been told about it on 3 visits already.
   const can = wearables.find((w) => w.price <= points);
