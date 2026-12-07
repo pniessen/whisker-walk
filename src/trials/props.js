@@ -29,10 +29,10 @@ function disposer(group) {
 
 /**
  * @param {HazardSpec} spec
- * @param {{ along?: { x: number, z: number }, amp: number }} o `along`: the unit direction of the gap or crossing, for a line or a gust
+ * @param {{ along?: { x: number, z: number }, amp: number, seconds?: number }} o `along`: the unit direction of the gap or crossing, for a line or a gust; `seconds`: the course's clock, the time a racer takes to run its length
  * @returns {Prop}
  */
-export function makeProp(spec, { along = { x: 1, z: 0 }, amp }) {
+export function makeProp(spec, { along = { x: 1, z: 0 }, amp, seconds = 20 }) {
   const group = new THREE.Group();
   group.position.set(spec.at.x, spec.at.y, spec.at.z);
   group.rotation.y = Math.atan2(-along.z, along.x);
@@ -57,12 +57,62 @@ export function makeProp(spec, { along = { x: 1, z: 0 }, amp }) {
     animate = (phase, k, t) => { head.position.y = phase === 'idle' ? 0.2 + 0.01 * Math.sin(t * 2) : phase === 'tell' ? 0.3 + 0.03 * amp * Math.sin(t * 12) : 0.5; body.scale.y = phase === 'active' ? 1.2 : 0.8; };
   } else if (spec.kind === 'flock' || spec.kind === 'gulls') {
     // birds on the landing: they bob in the tell and burst upward and outward when it is active
-    const color = spec.kind === 'gulls' ? 0xf4f4f4 : 0x9a9aa8;
+    const color = spec.look ?? (spec.kind === 'gulls' ? 0xf4f4f4 : 0x9a9aa8);
     const birds = [[-0.5, 0.1], [0, -0.3], [0.4, 0.3], [0.7, -0.2], [-0.2, 0.5]].map(([x, z]) => { const b = part(new THREE.SphereGeometry(0.11, 8, 6), color, x, 0.11, z); b.scale.set(1.3, 1, 1); group.add(b); return b; });
     animate = (phase, k, t) => birds.forEach((b, i) => {
       const lift = phase === 'active' ? lerp(0.2, 1.8, Math.min(1, k * 2)) * (0.7 + 0.1 * i) : phase === 'tell' ? 0.06 * amp * (1 + Math.sin(t * 16 + i)) : 0;
       b.position.y = 0.11 + lift;
     });
+  } else if (spec.kind === 'sprinkler') {
+    // a lawn sprinkler: it gurgles (a wobble and a few drops) in the tell, then the head turns and the jet sweeps round the stretch
+    const head = part(new THREE.CylinderGeometry(0.06, 0.09, 0.3, 8), 0x4a7a9a, 0, 0.15, 0);
+    const arm = new THREE.Group();
+    const jets = [0.45, 0.9, 1.35].map((r) => { const d = part(new THREE.SphereGeometry(0.07, 6, 5), 0x9ad4ff, r * Math.max(spec.radius, 1) * 0.7, 0.3 + 0.35 * r, 0, { transparent: true }); arm.add(d); return d; });
+    arm.position.y = 0.3;
+    group.add(head, arm);
+    animate = (phase, k, t) => {
+      head.rotation.z = phase === 'tell' ? 0.12 * amp * Math.sin(t * 20) : 0;
+      arm.rotation.y = phase === 'active' ? k * Math.PI * 2 * (amp > 0.5 ? 1 : 0.3) : 0;
+      jets.forEach((d, i) => { /** @type {import('three').MeshStandardMaterial} */ (d.material).opacity = phase === 'idle' ? 0 : phase === 'tell' ? 0.35 + 0.2 * Math.sin(t * 12 + i) : 0.9; d.scale.setScalar(phase === 'active' ? 1.5 : 1); });
+    };
+  } else if (spec.kind === 'butt') {
+    // a goat at its post: head down and a hoof scraping in the tell, then it rams the post (the whole goat lunges) while it is active
+    const body = part(new THREE.BoxGeometry(0.7, 0.4, 0.3), 0xe8e0d0, 0, 0.45, 0);
+    const head = part(new THREE.BoxGeometry(0.25, 0.22, 0.22), 0xd8d0c0, 0.45, 0.6, 0);
+    const horns = part(new THREE.BoxGeometry(0.05, 0.18, 0.26), 0x6a5a48, 0.55, 0.78, 0);
+    group.add(body, head, horns);
+    animate = (phase, k, t) => {
+      head.rotation.z = phase === 'idle' ? 0 : -0.5;
+      head.position.y = phase === 'idle' ? 0.6 : 0.42;
+      group.position.x = spec.at.x + (phase === 'tell' ? 0.04 * amp * Math.sin(t * 22) : phase === 'active' ? 0.5 * amp * Math.sin(Math.min(1, k * 1.4) * Math.PI) : 0);
+    };
+  } else if (spec.kind === 'crosser') {
+    // a jogger: a bell swings in the tell, then a runner crosses the path from `at` to `to` while it is active (dressing: the clock alone fails a race)
+    const to = spec.to ?? spec.at;
+    const bell = part(new THREE.SphereGeometry(0.1, 8, 6), 0xffd24a, 0, 1.5, 0, { emissive: 0x6a4a10 });
+    const body = part(new THREE.CapsuleGeometry(0.18, 0.7, 4, 8), 0x3a6ac8, 0, 0.7, 0);
+    group.add(bell, body);
+    animate = (phase, k, t) => {
+      bell.rotation.z = phase === 'tell' ? 0.6 * amp * Math.sin(t * 18) : 0;
+      bell.visible = phase !== 'idle';
+      body.visible = phase === 'active';
+      const run = phase === 'active' ? k : 0;
+      group.position.set(lerp(spec.at.x, to.x, run), lerp(spec.at.y, to.y, run), lerp(spec.at.z, to.z, run));
+    };
+  } else if (spec.kind === 'racer') {
+    // the squirrel in the race: it runs from `at` to `to` over the course's clock, bounding as it goes, and waits at the end
+    const to = spec.to ?? spec.at;
+    const body = part(new THREE.SphereGeometry(0.16, 8, 6), 0xa8743c, 0, 0.18, 0);
+    body.scale.set(1.5, 1, 1);
+    const tail = part(new THREE.SphereGeometry(0.14, 8, 6), 0xc8935a, -0.24, 0.34, 0);
+    tail.scale.set(1.3, 1.6, 0.7);
+    group.add(body, tail);
+    group.rotation.y = Math.atan2(-(to.z - spec.at.z), to.x - spec.at.x);
+    animate = (phase, k, t) => {
+      const run = seconds > 0 ? Math.min(1, t / seconds) : 1;
+      group.position.set(lerp(spec.at.x, to.x, run), lerp(spec.at.y, to.y, run), lerp(spec.at.z, to.z, run));
+      body.position.y = 0.18 + (run < 1 ? 0.12 * Math.abs(Math.sin(t * 9)) : 0);
+    };
   } else if (spec.kind === 'wave') {
     // water that heaves in the tell and breaks over the top while it is active
     const wave = part(new THREE.CylinderGeometry(spec.radius * 0.9, spec.radius * 1.1, 1, 14), 0x6ab8e8, 0, 0, 0, { transparent: true });

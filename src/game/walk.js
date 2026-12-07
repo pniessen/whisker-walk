@@ -88,7 +88,7 @@ import { spawnGhosts as spawnGhostsFor } from './walkghosts.js';
 import { mulberry32 } from '../rng.js';
 import { GOLD_PHASE_SALT, ownStream, NO_GOLD_MICE } from './walkconsts.js';
 import { unlockedSkills, skillShown } from '../skills.js'; import { bus } from '../events.js';
-import { createUnlockCelebration } from './celebrate.js'; import { escapeHtml } from './util.js';
+import { createUnlockCelebration } from './celebrate.js'; import { escapeHtml } from './util.js'; import { themeCue } from '../music.js';
 // its own line: test/session.test.js pins the one above
 
 // The recipe for a new area (builder, AREA_LOADERS line, catalog row) is in src/world/areas.js.
@@ -258,7 +258,7 @@ export function createWalkLifecycle({
   //
   // A solo start returns startWalkWhenReady's promise (it settles once the
   // walk has started, or not); a room start returns nothing.
-  function beginWalkFromHomebase({ duskMode }) {
+  function beginWalkFromHomebase({ duskMode }) { themeCue('quiet'); // the place loads: the theme sits quietly under it
     if (roofsOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'roofs' });
     // ?market=1: a solo Market walk in Clan Edition, never in a room (Market step 1).
     if (marketOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'market' });
@@ -986,7 +986,7 @@ export function createWalkLifecycle({
       onWalkEnded();
       const lines = arrivalLines(bankWalk(s));
       if (tp?.suitLine) lines.push(tp.suitLine);
-      if (tp) lines.push(tp.line);
+      if (tp?.line) lines.push(tp.line);
       crumb(`gate:${to}`);
       const move = walkOnMove(progression.state, CATALOG, to, { guest });
       if (move === 'set') progression.setArea(to);
@@ -1005,7 +1005,7 @@ export function createWalkLifecycle({
         failures = 0;
         const next = sessionStore.get();
         if (next) next.arrivedVia = twin;
-        tp?.opened(); // the swirl opens on the arrival
+        tp?.opened(progression); // the swirl opens on the arrival (a tunnel's crawl writes its find)
         // A touch walk has begun at once (its engage toasted its start
         // lines): the lines are toasted now. A desktop walk waits on its
         // Ready? card, which covers toasts, so they wait with its start

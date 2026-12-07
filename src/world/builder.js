@@ -5,7 +5,9 @@ import { skyBackground } from '../render/sky.js';
 import { withLocalUuids } from './localuuids.js';
 import { bakeWarehouse } from './warehouselook.js';
 import { waterClearance } from './water.js';
-import { softenFoliageNormals } from './plants.js';
+import { softenFoliageNormals } from './softnormals.js';
+import { hash01, SWAY_TREE } from './hashmath.js';
+import { builderHooks } from './builderhooks.js';
 
 // Some of builder.js's jobs live in their own files; their exports are
 // re-exported here so every importer keeps importing from builder.js.
@@ -488,7 +490,7 @@ export const TRUNK_SIDES = 10;
 // A scale-1 tree is deliberately set to UNIT_AMPLITUDE exactly, so the
 // vocabulary's "ordinary prop" and this file's "ordinary tree" are the same
 // 1.5°, and the two constants below are read as steps away from it.
-export const SWAY_TREE = 0.026; // ~1.5° at scale 1; see swayFor() for the growth
+export { SWAY_TREE };
 export const SWAY_BUSH = 0.014; // ~0.8°: a bush stirs, it does not wave
 export const SWAY_FLOWERS = 0.020; // ~1.1°: light, on thin stems, quickest of the three
 
@@ -1129,10 +1131,7 @@ export function house(x, z, bodyColor = 0xe8d8b0, roofColor = 0xb05a4a, bodySurf
 // `walkRng` — either would render a different canopy for the same tree on
 // two clients, which is a desync of the visible world exactly as wind.js's
 // header warns walkRng's per-frame misuse would be.
-export function hash01(x, z, salt) {
-  const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
-  return h - Math.floor(h);
-}
+export { hash01 };
 
 export function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -4940,3 +4939,4 @@ export function cardboardBox(x, z, rotY = 0) {
   g.rotation.y = rotY;
   return g;
 }
+builderHooks.path = path; builderHooks.puddle = puddle; builderHooks.plankBridge = plankBridge; // for start-up code that must not import this file (builderlate.js; tree's is set in plants.js)

@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial, surfaceProps } from '../render/materials.js';
-import { path } from './builder.js';
+import { path } from './builderlate.js';
 import { postsFor, POST_R, TOWN_FOOTPATH, FOOTPATH_W } from '../borderposts.js';
 import { LAND } from '../territories.js';
 import { FLAT_GROUND, seatOnGround } from '../ground.js';

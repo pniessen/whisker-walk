@@ -7,6 +7,7 @@ export const WORDS = Object.freeze({
   myDen: '🏠 My den',
   tabShop: 'Shop',
   tabThings: 'My things',
+  tabCart: 'Cart',
   tabWishes: 'Wishes', // the same in every word set; the Wishes tab's own lines are phrases (src/denwishwords.js)
   placeIt: 'Place it now',
   later: 'Later',

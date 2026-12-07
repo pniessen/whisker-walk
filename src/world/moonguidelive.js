@@ -153,7 +153,7 @@ export function createGuideLive(ctx) {
       nudge();
     } else if (text && !lineH && line.offsetHeight) { lineH = line.offsetHeight; nudge(); }
     show(!quiet);
-    movedTo = placeLine(line, doc, win, U.tv);
+    movedTo = placeLine(line, doc, win, U.tv, live.chipOn);
     nudge(); // (the badges follow the line when it moves)
     lineBottom = underLine(line, doc, win);
   }
