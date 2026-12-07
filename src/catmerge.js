@@ -23,6 +23,7 @@
 import { grandfatheredTrialSkills } from './skills.js';
 import { mergeRecords, mergeSince, isBlank } from './catstats/save.js'; // (also held by start-up)
 import { startingRanks, withRank } from './catranks.js'; // (held by start-up too)
+import { mergeGarden, sanitizeGarden } from './gardenseeds.js';
 import { mergePlaceStories } from './placestory/merge.js'; // (this chunk's own; its one import is held by start-up)
 let T = /** @type {SaveTools} */ (/** @type {unknown} */ (null)); // null until useSaveTools, which runs before any merge
 export function useSaveTools(t) { T = t; }
@@ -367,6 +368,8 @@ export const MERGE_RULES = Object.freeze({
   // (Winter Lights holds a map { areaId: lit thirds }: the larger of each place's, then the sanitiser caps it.)
   holidayFinds: (r) => perKey(r.L.holidayFinds, r.C.holidayFinds, (l, c) => (isObj(l) || isObj(c) ? perKey(l, c, (x, y) => Math.max(num(x), num(y))) : Math.max(num(l), num(c)))),
   sleepingCats: (r) => r.sleeping,
+  // The Secret Garden: three-way against the base (a plant or gather on one side wins), the larger growth span per bed; gardenseeds.js.
+  garden: (r) => mergeGarden(r.L.garden, r.C.garden, r.B && r.B.garden ? sanitizeGarden(r.B.garden) : null),
   trialRule: (r) => Math.max(num(r.L.trialRule), num(r.C.trialRule)), // the migration marker: once run on either side, run
 });
 
@@ -374,7 +377,7 @@ export const MERGE_RULES = Object.freeze({
 // (Object keys, not strings: the word tests read string literals, and `clan` is a key here.)
 const BASE_WANTED = {
   points: 1, walks: 1, unlocked: 1, equipped: 1, customCats: 1, area: 1, lifetimePoints: 1, petName: 1, den: 1,
-  duskWalks: 1, moon: 1, reef: 1, jobs: 1, crystal: 1, snowville: 1, treehouse: 1, jungle: 1, clan: 1, visits: 1, visitPrizesSeen: 1, visitPrizePending: 1, mapMode: 1, edition: 1, wordSet: 1, clanPick: 1, fightsWon: 1, sleepingCats: 1, placeStories: 1,
+  duskWalks: 1, moon: 1, reef: 1, jobs: 1, crystal: 1, snowville: 1, treehouse: 1, jungle: 1, clan: 1, visits: 1, visitPrizesSeen: 1, visitPrizePending: 1, mapMode: 1, edition: 1, wordSet: 1, clanPick: 1, fightsWon: 1, sleepingCats: 1, placeStories: 1, garden: 1,
 };
 export const BASE_KEYS = Object.freeze(Object.keys(BASE_WANTED));
 
