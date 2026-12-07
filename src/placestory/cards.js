@@ -11,6 +11,18 @@ import { longDryNext } from './longdry/nextwords.js';
 import { soFarNow } from './longdry/sofar.js';
 import { PLACE_STORIES } from './list.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
+import { cardHint } from './park/help.js';
+
+const PARK_PREVIEW = 'Two blackbirds are building in the oak. The wind keeps undoing it.';
+const PARK_DONE = ['The chicks have flown, and the blackbirds still sing in the oak.'];
+// (the last three lines of the season so far)
+const parkSoFar = (/** @type {import('../types/placestory.js').PlaceStoryRecord} */ rec) => [
+  ...(rec.step >= 1 ? [PARK_PREVIEW] : []),
+  ...(rec.step >= 2 ? ['The nest is whole, and the hen has settled in it.'] : []),
+  ...(rec.step >= 3 ? ['There are three blue eggs. The magpie has been seen off.'] : []),
+  ...(rec.step >= 4 ? ['The chicks have hatched. You have seen four wide beaks.'] : []),
+  ...(rec.step >= 5 ? ['Both fledglings are safe under the bush.'] : []),
+].slice(-3);
 
 /** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */
 export const STORY_CARDS = {
@@ -70,15 +82,11 @@ export const STORY_CARDS = {
   // (the last three lines of the season so far; once the chicks have flown, one line, and the Park's own card is back after it)
   park: {
     title: 'The Blackbirds’ Tree',
-    preview: 'Two blackbirds are building in the oak. The wind keeps undoing it.',
-    soFar: (rec) => [
-      ...(rec.step >= 1 ? ['Two blackbirds are building in the oak. The wind keeps undoing it.'] : []),
-      ...(rec.step >= 2 ? ['The nest is whole, and the hen has settled in it.'] : []),
-      ...(rec.step >= 3 ? ['There are three blue eggs. The magpie has been seen off.'] : []),
-      ...(rec.step >= 4 ? ['The chicks have hatched. You have seen four wide beaks.'] : []),
-      ...(rec.step >= 5 ? ['Both fledglings are safe under the bush.'] : []),
-    ].slice(-3),
-    done: ['The chicks have flown, and the blackbirds still sing in the oak.'],
+    preview: PARK_PREVIEW,
+    soFar: parkSoFar,
+    done: PARK_DONE,
+    // (a third meow near the oak adds one line, once: park/help.js)
+    lines: (rec) => [...(rec?.done ? PARK_DONE : rec && (rec.step || rec.flags) ? parkSoFar(rec) : [PARK_PREVIEW]), ...(cardHint.text ? [cardHint.text] : [])],
   },
   // (no `done` lines: when the story is told, the square's own card, with its six errands, is back)
   market: {
