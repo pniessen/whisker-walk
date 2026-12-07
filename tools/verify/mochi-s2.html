@@ -60,7 +60,7 @@ const stackView = (look) => { camera.position.set(10.2, 4.2, -3.2); camera.lookA
 window.__shot = (name) => {
   const burst = () => animals.update(0.016, 1, { cat, player: { speed: 0 }, session: { perched: null, carry: null } });
   if (name === 'den') {
-    const corner = createCorner(den.area, 1);
+    const corner = createCorner({ scene: den.scene, areaData: den.area }, 1);
     const k = kittenProportions(buildCat('calico', undefined, { kitten: true })); den.scene.add(k);
     k.position.set(7.4, 0.12, -3.0); k.rotation.y = Math.PI / 2;
     const husk = makeHusk(); k.add(husk); husk.visible = false;
