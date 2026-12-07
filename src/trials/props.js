@@ -55,12 +55,24 @@ export function makeProp(spec, { along = { x: 1, z: 0 }, amp }) {
     animate = (phase, k, t) => { head.position.y = phase === 'idle' ? 0.2 + 0.01 * Math.sin(t * 2) : phase === 'tell' ? 0.3 + 0.03 * amp * Math.sin(t * 12) : 0.5; body.scale.y = phase === 'active' ? 1.2 : 0.8; };
   } else if (spec.kind === 'flock' || spec.kind === 'gulls') {
     // birds on the landing: they bob in the tell and burst upward and outward when it is active
-    const color = spec.kind === 'gulls' ? 0xf4f4f4 : 0x9a9aa8;
+    const color = spec.look ?? (spec.kind === 'gulls' ? 0xf4f4f4 : 0x9a9aa8);
     const birds = [[-0.5, 0.1], [0, -0.3], [0.4, 0.3], [0.7, -0.2], [-0.2, 0.5]].map(([x, z]) => { const b = part(new THREE.SphereGeometry(0.11, 8, 6), color, x, 0.11, z); b.scale.set(1.3, 1, 1); group.add(b); return b; });
     animate = (phase, k, t) => birds.forEach((b, i) => {
       const lift = phase === 'active' ? lerp(0.2, 1.8, Math.min(1, k * 2)) * (0.7 + 0.1 * i) : phase === 'tell' ? 0.06 * amp * (1 + Math.sin(t * 16 + i)) : 0;
       b.position.y = 0.11 + lift;
     });
+  } else if (spec.kind === 'sprinkler') {
+    // a lawn sprinkler: it gurgles (a wobble and a few drops) in the tell, then the head turns and the jet sweeps round the stretch
+    const head = part(new THREE.CylinderGeometry(0.06, 0.09, 0.3, 8), 0x4a7a9a, 0, 0.15, 0);
+    const arm = new THREE.Group();
+    const jets = [0.45, 0.9, 1.35].map((r) => { const d = part(new THREE.SphereGeometry(0.07, 6, 5), 0x9ad4ff, r * Math.max(spec.radius, 1) * 0.7, 0.3 + 0.35 * r, 0, { transparent: true }); arm.add(d); return d; });
+    arm.position.y = 0.3;
+    group.add(head, arm);
+    animate = (phase, k, t) => {
+      head.rotation.z = phase === 'tell' ? 0.12 * amp * Math.sin(t * 20) : 0;
+      arm.rotation.y = phase === 'active' ? k * Math.PI * 2 * (amp > 0.5 ? 1 : 0.3) : 0;
+      jets.forEach((d, i) => { /** @type {import('three').MeshStandardMaterial} */ (d.material).opacity = phase === 'idle' ? 0 : phase === 'tell' ? 0.35 + 0.2 * Math.sin(t * 12 + i) : 0.9; d.scale.setScalar(phase === 'active' ? 1.5 : 1); });
+    };
   } else if (spec.kind === 'wave') {
     // water that heaves in the tell and breaks over the top while it is active
     const wave = part(new THREE.CylinderGeometry(spec.radius * 0.9, spec.radius * 1.1, 1, 14), 0x6ab8e8, 0, 0, 0, { transparent: true });

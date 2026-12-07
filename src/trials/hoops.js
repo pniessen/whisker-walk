@@ -48,12 +48,31 @@ export function createHoops(scene, hoops) {
   };
 }
 
+// The skill's badge (its emoji, src/ui/skillbadgewords.js ICONS) floating over the marker: a small sprite drawn to a canvas.
+// Null where there is no page (a headless test).
+/** @param {string} icon @returns {import('three').Sprite | null} */
+function badgeSprite(icon) {
+  if (!icon || typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 96; canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.font = '64px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(icon, 48, 52);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false }));
+  sprite.scale.set(0.9, 0.9, 1);
+  sprite.position.y = 1.9;
+  sprite.renderOrder = 10;
+  return sprite;
+}
+
 /**
- * The start marker: a glowing disc on a post. Dim when the skill is already held (the replay marker).
+ * The start marker: a glowing disc on a post, with the skill's badge over it. Dim when the skill is already held (the replay marker).
  * @param {import('three').Object3D} scene
  * @param {TrialVec3} at
+ * @param {string} [icon] the skill's badge
  */
-export function createMarker(scene, at) {
+export function createMarker(scene, at, icon = '') {
   const group = new THREE.Group();
   group.position.set(at.x, at.y, at.z);
   // the disc and its post are one mesh (one geometry merged), the flag its own so it can wave
@@ -64,6 +83,8 @@ export function createMarker(scene, at) {
   const flagGeo = new THREE.BoxGeometry(0.5, 0.3, 0.04); flagGeo.translate(0.27, 1.05, 0); // offset in the group's own frame (the group sits on the ground)
   const flag = new THREE.Mesh(flagGeo, litMaterial(0xff5a5f, { transparent: true }));
   group.add(base, flag);
+  const badge = badgeSprite(icon);
+  if (badge) group.add(badge);
   scene.add(group);
   const mats = [base, flag].map((m) => /** @type {import('three').MeshStandardMaterial} */ (m.material));
   return {
@@ -73,10 +94,12 @@ export function createMarker(scene, at) {
       const pulse = 0.85 + 0.15 * Math.sin(t * 3);
       for (const m of mats) m.opacity = (held ? 0.35 : 0.95) * pulse;
       flag.rotation.y = Math.sin(t * 2) * 0.2;
+      if (badge) { badge.position.y = 1.9 + 0.08 * Math.sin(t * 2.4); /** @type {import('three').SpriteMaterial} */ (badge.material).opacity = held ? 0.45 : 1; }
     },
     dispose() {
       scene.remove(group);
       for (const m of [base, flag]) { m.geometry.dispose(); /** @type {import('three').Material} */ (m.material).dispose(); }
+      if (badge) { /** @type {import('three').SpriteMaterial} */ (badge.material).map?.dispose(); badge.material.dispose(); }
       group.clear();
     },
   };

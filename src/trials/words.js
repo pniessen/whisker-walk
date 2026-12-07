@@ -3,8 +3,9 @@
 import { addPhrases } from '../clanphrases.js';
 
 export const TRIAL_LINES = Object.freeze({
-  'trial.offer': '🏹 Level up Long Leap now?',
-  'trial.replay': '🏹 Try the Long Leap trial again?',
+  // (icon, name): the skill's badge and name (runner: src/trials/index.js); no arguments reads as the pilot's Long Leap
+  'trial.offer': (icon = '🏹', name = 'Long Leap') => `${icon} Level up ${name} now?`,
+  'trial.replay': (icon = '🏹', name = 'Long Leap') => `${icon} Try the ${name} trial again?`,
   'trial.yes': 'Yes!',
   'trial.notnow': 'Not now',
   'trial.fail': 'Whoops! Try again?',

@@ -5,11 +5,16 @@
 // The runner is a small state machine on the walk's frame (main.js calls update(dt)):
 //   idle -> offer (the pop-up, at a quiet moment) -> running (hoops, clock ring, hazards) -> a pass or a fail.
 //   fail -> (a hazard: the tumble) -> the fail card -> Again (back to running) or Stop (idle)
-//   pass -> the skill is granted (onPass, once, not on a replay) -> the finale: the cat takes the course's long gap at once -> idle
+//   pass -> the skill is granted (onPass, once, not on a replay) -> the finale (the cat takes the course's long gap or crossing, or
+//           climbs its keyed perch, at once) -> idle
+// One runner serves every course of the place (Long Leap's, and the movement skills' from src/trials/courses/<area>.js, passed in
+// as opts.extraCourses): each course has its own marker, and the skill, its badge and its clock come from the course.
 // Everything it adds (hoops, marker, props, card, ring) is removed in dispose(); the offer stays ready after.
 
 import { phrase } from '../clanphrases.js';
-import { hasSkill } from '../skills.js';
+import { hasSkill, trialReady, SKILLS } from '../skills.js';
+import { ICONS } from '../ui/skillbadgewords.js';
+import { climbArc } from '../climbarc.js';
 import { createAttempt } from './core.js';
 import { coursesFor } from './courses.js';
 import { createHoops, createMarker } from './hoops.js';
@@ -24,33 +29,43 @@ import './words.js';
 
 // What the walk hands the runner, and when a moment is quiet enough for the offer (game/trialhook.js asks for these).
 export { runnerOpts, quietMoment, walkQuietFacts } from './hookup.js';
+// The courses of a place that its own lazy file holds (game/trialhook.js awaits this before it makes the runner).
+export { placeCourses } from './places.js';
 
 const MARKER_R = 1.2; // m: walking this close to the start marker offers the trial again
 const HAIR = 0.15; // m: feet this near the ground below the course are on it
 const FINALE_MAX = 8; // s: the finale leap gives up (and the runner goes idle) if it has not finished by then
+const CLIMB_FINALE = 1.2; // s: a perch finale's climb is shown this long before the runner goes idle
+const NAMES = new Map(SKILLS.map((k) => [k.id, k.name]));
 
 /** @param {TrialRunnerOpts} opts @returns {TrialRunner} */
 export function createTrialRunner(opts) {
   const { scene, cat, traversal, ground, player = null, reducedMotion, onPass, quiet } = opts;
-  const skill = 'long-leap';
-  const plain = coursesFor(opts.areaId)[0];
-  if (!plain) return { update() {}, busy: false, dispose() {} };
-  const course = { ...plain, seconds: plain.seconds * clockScale(opts.state) }; // a higher Agility gives a longer clock
+  // The place's courses whose skill is ready or held on this save (a Rooftops walk with Long Leap held and Tightrope Tail
+  // not yet reached shows only the Long Leap marker). Each has the clock its own stat gives.
+  const list = coursesFor(opts.areaId, opts.extraCourses)
+    .filter((c) => trialReady(opts.state, c.skill) || hasSkill(opts.state, c.skill))
+    .map((c) => ({ ...c, seconds: c.seconds * clockScale(opts.state, c.skill) }));
+  if (list.length === 0) return { update() {}, busy: false, dispose() {} };
+  let course = list.find((c) => c.skill === opts.offerDue) ?? list[0]; // the course in hand: the one on offer, then the one she said Yes to
   const ui = createTrialUi(opts.input, { touch: !!opts.input.win?.matchMedia?.('(pointer: coarse)')?.matches });
-  const marker = createMarker(scene, course.start);
-  const attempt = createAttempt(course);
+  const markers = list.map((c) => ({ course: c, marker: createMarker(scene, c.start, ICONS[c.skill] ?? '') }));
+  let attempt = createAttempt(course);
   const tumble = createTumble(cat, ground, { reducedMotion, player });
-  const held = () => passed || hasSkill(opts.state, skill);
-  let passed = false; // this walk's pass (the save may be replaced under us)
-  let granted = false;
+  const passedSkills = new Set(); // this walk's passes (the save may be replaced under us)
+  const grantedSkills = new Set();
+  const held = (c = course) => passedSkills.has(c.skill) || hasSkill(opts.state, c.skill);
+  const words = (key, c = course) => phrase(key, ICONS[c.skill] ?? '', NAMES.get(c.skill) ?? c.skill);
 
   /** @type {'idle' | 'offer' | 'running' | 'tumble' | 'failcard' | 'finale'} */
   let mode = 'idle';
   let clock = 0; // the trial's seconds (hazards run on it)
   let walkT = 0;
   let declined = opts.offerDue === null; // nothing due: no automatic offer, only the marker's
-  let away = false; // the cat has been outside the marker's radius since the last offer (set below: not at a walk's start on it)
+  let away = false; // the cat has been outside every marker's radius since the last offer (set below: not at a walk's start on one)
   let finaleT = 0;
+  let finaleFor = FINALE_MAX; // how long this finale may run
+  let finaleTimed = false; // a climb has no traversal to wait for: it runs its seconds
   /** @type {ReturnType<typeof createHoops> | null} */
   let hoops = null;
   /** @type {ReturnType<typeof createHazards> | null} */
@@ -58,7 +73,9 @@ export function createTrialRunner(opts) {
   let disposed = false;
   let failReason = 'ground';
 
-  const nearMarker = () => Math.hypot(cat.position.x - course.start.x, cat.position.z - course.start.z) <= MARKER_R && Math.abs(cat.position.y - course.start.y) < 2;
+  const nearOf = (/** @type {import('../types/trials.js').Course} */ c) => Math.hypot(cat.position.x - c.start.x, cat.position.z - c.start.z) <= MARKER_R && Math.abs(cat.position.y - c.start.y) < 2;
+  const nearCourse = () => list.find(nearOf) ?? null; // the course whose marker she stands at, if any
+  const nearMarker = () => nearCourse() !== null;
 
   away = !nearMarker();
 
@@ -74,7 +91,13 @@ export function createTrialRunner(opts) {
     declined = true;
     away = !nearMarker();
   }
+  // Back on the ground, she is on no perch: the game's perch state (src/game/interactactions.js) is cleared with her.
+  function unperch() {
+    const session = /** @type {import('../types/trials.js').TrialWalk | undefined} */ (opts.session);
+    if (session && session.perched) session.perched = null;
+  }
   function toStart() {
+    unperch();
     cat.position.set(course.start.x, course.start.y, course.start.z);
     cat.rotation.set(0, cat.rotation.y, 0);
     if (player) { player.halt(); player.perchY = Math.max(0, course.start.y - ground.y(course.start.x, course.start.z)); }
@@ -82,7 +105,7 @@ export function createTrialRunner(opts) {
   function begin() {
     ui.hideCard();
     toStart();
-    attempt.reset();
+    attempt = createAttempt(course);
     clock = 0;
     teardown();
     hoops = createHoops(scene, course.hoops);
@@ -91,10 +114,11 @@ export function createTrialRunner(opts) {
     ui.setRing(1, phrase('trial.hoop', 1, course.hoops.length));
     mode = 'running';
   }
-  function offer() {
+  function offer(/** @type {import('../types/trials.js').Course} */ c) {
+    course = c;
     mode = 'offer';
     ui.showCard({
-      title: phrase(held() ? 'trial.replay' : 'trial.offer'), first: phrase('trial.yes'), second: phrase('trial.notnow'),
+      title: words(held() ? 'trial.replay' : 'trial.offer'), first: phrase('trial.yes'), second: phrase('trial.notnow'),
       onFirst: begin,
       onSecond: () => { ui.hideCard(); mode = 'idle'; declined = true; away = !nearMarker(); },
     });
@@ -109,17 +133,46 @@ export function createTrialRunner(opts) {
       onSecond: goIdle,
     });
   }
+  // The new move, at once (spec section 3: "the cat does the new move at once as the finale"): take the long gap, walk onto the
+  // keyed crossing, or climb the keyed perch.
   function finale() {
-    const hop = opts.hopOf?.(course.finale.gap);
+    const fin = course.finale;
     teardown();
     mode = 'idle';
     declined = true;
     away = false;
-    if (!hop || !traversal.jump) return;
-    cat.position.set(hop.x0, hop.y0, hop.z0);
-    cat.rotation.set(0, Math.atan2(-(hop.x1 - hop.x0), -(hop.z1 - hop.z0)), 0);
-    if (player) { player.halt(); player.perchY = 0; }
-    if (traversal.jump({ cat, player, session: opts.session }) && traversal.busy) { mode = 'finale'; finaleT = 0; }
+    if ('gap' in fin) {
+      const hop = opts.hopOf?.(fin.gap);
+      if (!hop || !traversal.jump) return;
+      cat.position.set(hop.x0, hop.y0, hop.z0);
+      cat.rotation.set(0, Math.atan2(-(hop.x1 - hop.x0), -(hop.z1 - hop.z0)), 0);
+      if (player) { player.halt(); player.perchY = 0; }
+      if (traversal.jump({ cat, player, session: opts.session }) && traversal.busy) { mode = 'finale'; finaleT = 0; finaleFor = FINALE_MAX; finaleTimed = false; }
+    } else if ('crossing' in fin) {
+      const c = opts.crossingOf?.(fin.crossing);
+      const [a, z] = c?.ends ?? [];
+      if (!a || !z || !traversal.jump) return;
+      cat.position.set(a.x, a.y, a.z);
+      cat.rotation.set(0, Math.atan2(-(z.x - a.x), -(z.z - a.z)), 0);
+      if (player) { player.halt(); player.perchY = Math.max(0, a.y - ground.y(a.x, a.z)); }
+      if (traversal.jump({ cat, player, session: opts.session }) && traversal.busy) { mode = 'finale'; finaleT = 0; finaleFor = FINALE_MAX; finaleTimed = false; }
+    } else climbFinale(fin.perch);
+  }
+  // The keyed perch is the climb the new skill opens: she is put on it (the game's own perch state) and drawn as the climb jump.
+  function climbFinale(/** @type {{ x: number, z: number, y: number }} */ at) {
+    const perch = (opts.perches ?? []).find((q) => Math.hypot(q.x - at.x, q.z - at.z) < 0.05 && Math.abs(q.y - at.y) < 0.05);
+    const session = /** @type {import('../types/trials.js').TrialWalk | undefined} */ (opts.session);
+    if (!perch) return;
+    const from = cat.position.clone();
+    if (session) session.perched = perch;
+    if (player) { player.halt(); player.perchY = perch.y; }
+    cat.position.set(perch.x, ground.y(perch.x, perch.z) + perch.y, perch.z);
+    if (!reducedMotion && player?.startClimb) {
+      const arc = climbArc(from, cat.position, { reducedMotion: false });
+      player.startClimb(arc);
+      if (session) session.climbT = arc.dur;
+    }
+    mode = 'finale'; finaleT = 0; finaleFor = CLIMB_FINALE; finaleTimed = true;
   }
   function judge(dt) {
     clock += dt;
@@ -138,8 +191,8 @@ export function createTrialRunner(opts) {
     hoops?.setNext(r.nextHoop);
     ui.setRing(r.timeLeft / course.seconds, phrase('trial.hoop', Math.min(r.nextHoop + 1, r.total), r.total));
     if (r.status === 'passed') {
-      if (!granted && !hasSkill(opts.state, skill)) { granted = true; onPass(skill); } // a replay pass calls nothing
-      passed = true;
+      if (!grantedSkills.has(course.skill) && !hasSkill(opts.state, course.skill)) { grantedSkills.add(course.skill); onPass(course.skill); } // a replay pass calls nothing
+      passedSkills.add(course.skill);
       finale();
     } else if (r.status === 'failed') {
       failReason = r.reason ?? 'ground';
@@ -152,24 +205,28 @@ export function createTrialRunner(opts) {
     update(dt) {
       if (disposed) return;
       walkT += dt > 0 ? dt : 0;
-      marker.look(held(), walkT);
+      for (const m of markers) m.marker.look(held(m.course), walkT);
       ui.update();
       if (mode === 'idle') {
-        const near = nearMarker();
+        const near = nearCourse();
         if (!near) away = true;
-        if (quiet() && ((!declined && opts.offerDue !== null && !held() && !opts.holdOffer?.()) || (near && away))) offer();
+        const due = list.find((c) => c.skill === opts.offerDue);
+        if (quiet()) {
+          if (!declined && due && !held(due) && !opts.holdOffer?.()) offer(due);
+          else if (near && away) offer(near);
+        }
       } else if (mode === 'running') judge(dt);
-      else if (mode === 'tumble') { hazards?.update(clock += dt); if (tumble.update(dt)) failCard(failReason); } // the props keep their rhythm while she tumbles
+      else if (mode === 'tumble') { hazards?.update(clock += dt); if (tumble.update(dt)) { unperch(); failCard(failReason); } } // the props keep their rhythm while she tumbles
       else if (mode === 'finale') {
         finaleT += dt;
-        if (!traversal.busy || finaleT > FINALE_MAX) { mode = 'idle'; ui.setRing(null); }
+        if (finaleT > finaleFor || (!finaleTimed && !traversal.busy)) { mode = 'idle'; ui.setRing(null); }
       }
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       teardown();
-      marker.dispose();
+      for (const m of markers) m.marker.dispose();
       ui.dispose();
     },
   };

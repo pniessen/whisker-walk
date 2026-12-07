@@ -57,7 +57,7 @@ import { AWARDS } from './discoveries.js';
 import { sanitizeJobs, freshJobs } from './jobs/jobsave.js';
 import { SKILL_IDS, friendRungs, hasSkill } from './skills.js';
 import { sanitizeCatStats, sanitizeRecord, isBlank, cleanSince, skillsUnion, adoptCatStats } from './catstats/save.js'; import { growSeam } from './catstats/seam.js'; // per-cat stats (spec 2026-12-03-cat-stats)
-import { writeSkills, adoptTrialRule } from './skillwrites.js'; // the one writer of state.skills, and the trial rule's migration
+import { writeSkills, adoptTrialRule, keepEarnedSkills } from './skillwrites.js'; // the one writer of state.skills, and the trial rule's migration
 import { cleanPlaceStories, storyWearOwned, storyAccessories } from './placestory/save.js'; // the new place stories (docs/story-host.md)
 // v20 Ruffled Fur. enemies.js owns the RULES half of the enemy system and is
 // pure (its only import is skills.js, which is zero-import), so this edge is
@@ -1741,7 +1741,7 @@ export function createProgression(storage) {
     state = loaded.state;
     keepMain = !!loaded.keepMain; changes.reset(state);
     const granted = adoptTrialRule(state); // the trial rule's one-time grant, written at once (src/skillwrites.js)
-    adoptCatStats(state); adoptCatRanks(state, !!loaded.failed || !readRaw(storage)); // the one-time per-cat conversions (each marker rides along with the next write)
+    adoptCatStats(state); adoptCatRanks(state, !!loaded.failed || !readRaw(storage)); keepEarnedSkills(state); // the one-time per-cat conversions (each marker rides along with the next write); step 0 keeps each cat's star-earned skills, in memory now and on disk with the next write (skillwrites.js)
     for (const id of ADDED_MOVES.get(state) ?? []) if (!pendingMoves.includes(id)) pendingMoves.push(id);
     if (loaded.farewell) {
       // The line names the preset that takes over, so it must be the one walked.

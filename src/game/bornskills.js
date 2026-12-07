@@ -4,6 +4,8 @@
 import { SKILLS, unlockedSkills } from '../skills.js';
 import { isConverted, CENTURY } from '../catstats/held.js';
 import { BORN_WORDS } from '../catstats/words.js';
+import { takeKeptFor } from '../skillwrites.js';
+import { walkedId } from '../catstats/held.js';
 
 /** @typedef {import('../types/save.js').State} State */
 
@@ -26,7 +28,9 @@ const listOf = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} 
 /** @param {{ state: State, recordSkillUnlocks(ids: unknown): string[] }} progression @param {{ show(card: object): void }} celebration @returns {void} */
 export function settleBornSkills(progression, celebration) {
   const tell = firstWalkSinceUpdate(progression.state);
-  const added = progression.recordSkillUnlocks(unlockedSkills(progression.state));
+  // what this load's step 0 wrote for her (skillwrites.js keepEarnedSkills), and anything that was still new to her record
+  const wrote = new Set([...takeKeptFor(progression.state, walkedId(progression.state)), ...progression.recordSkillUnlocks(unlockedSkills(progression.state))]);
+  const added = SKILLS.filter((s) => wrote.has(s.id)).map((s) => s.id);
   if (!tell || added.length === 0) return;
   celebration.show({ kicker: BORN_WORDS.kicker, name: BORN_WORDS.name, effect: BORN_WORDS.effect(listOf(added.map((id) => NAMES.get(id) ?? id))) });
 }

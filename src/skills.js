@@ -27,6 +27,7 @@
 
 import { converted, walkedId, recordSkills, levelReached, catStars, milestoneText } from './catstats/held.js';
 import { MILESTONES } from './catstats/milestones.js';
+import { TRIAL_LIVE } from './trialswitch.js';
 
 /** @typedef {import('./types/save.js').FriendRungs} FriendRungs */
 /** @typedef {import('./types/save.js').SkillProgress} SkillProgress */
@@ -178,6 +179,7 @@ export const SKILLS = [
   // --- Traversal ---------------------------------------------------------
   {
     id: 'spring-paws',
+    trial: TRIAL_LIVE.includes('spring-paws'), // a trial skill once src/trialswitch.js says so
     family: 'traversal',
     name: 'Spring Paws',
     effect: 'Your pounce jump goes markedly higher, and you can reach perches a longer hop away.',
@@ -320,6 +322,7 @@ export const SKILLS = [
 
   {
     id: 'tightrope-tail',
+    trial: TRIAL_LIVE.includes('tightrope-tail'), // a trial skill once src/trialswitch.js says so
     family: 'traversal',
     name: 'Tightrope Tail',
     effect: 'You walk planks, ridges and washing lines quicker and steadier.',
@@ -346,7 +349,7 @@ export const SKILLS = [
     // held once state.skills lists it, written by passing a trial or by the
     // one-time grandfathering of saves that met the counter before the rule.
     progress: (state) => ({ have: featTally(state, 'leap'), need: 15 }),
-    trial: true,
+    trial: TRIAL_LIVE.includes('long-leap'),
   },
 
   // --- Senses ------------------------------------------------------------
@@ -463,6 +466,7 @@ export const SKILLS = [
   // --- Mischief ----------------------------------------------------------
   {
     id: 'sure-claws',
+    trial: TRIAL_LIVE.includes('sure-claws'), // a trial skill once src/trialswitch.js says so
     family: 'mischief',
     name: 'Sure Claws',
     effect: 'Climb anything — trees, fences, and props that used to be scenery.',

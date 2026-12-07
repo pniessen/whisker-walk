@@ -4,8 +4,11 @@
 // writeSkills, so there is exactly one code path that adds a skill. Pure over
 // the state it is handed; its only import is skills.js (zero-import), so the
 // edge is cycle-free.
-import { SKILL_IDS, grandfatheredTrialSkills, writtenSkills } from './skills.js';
-import { grantCatSkills } from './catstats/save.js';
+import { SKILL_IDS, grandfatheredTrialSkills, writtenSkills, isTrialSkill } from './skills.js';
+import { grantCatSkills, cleanSkills } from './catstats/save.js';
+import { converted, levelReached } from './catstats/held.js';
+import { walkedCatId } from './walkedcat.js';
+import { zeroGrow } from './catstats/stats.js';
 
 /** @typedef {import('./types/save.js').State} State */
 
@@ -72,4 +75,55 @@ export function adoptTrialRule(state) {
   if (state.trialRule === 1) return false;
   state.trialRule = 1;
   return writeSkills(state, grandfatheredTrialSkills(state)).length > 0;
+}
+
+// STEP 0 of the movement-skill trials (docs/superpowers/specs/2026-12-07-movement-skill-trials-design.md §3, §6, decision D4):
+// at every load, each cat she owns, awake or asleep, gets the skills her stars already give written into her own record
+// (made on the spot for a cat that has none yet). A skill with a trial is skipped (it is earned by passing it). It changes
+// nothing anyone can see (hasSkill already says yes to each of these), but it means a skill that later becomes a trial skill
+// is already written down for every cat that had reached it, so a sleeping cat never loses it. The shape is unchanged:
+// catStats[id] = { grow, skills }, a sleeping cat's own `stats`, and state.skills (the union). Returns true when it wrote
+// something. It does not write the save itself: like the conversion beside it, it rides along with the next write (the next walk's end
+// at the latest), so a load alone still writes nothing (test/savefixture.test.js, test/legacyretire.test.js).
+// What it wrote for each cat, kept in memory until the walk's start has told her about it: the one card a child who played before
+// the update sees (src/game/bornskills.js) lists the skills that were new to her record, and step 0 has now written them.
+/** @type {WeakMap<object, Map<string, string[]>>} */
+const justKept = new WeakMap();
+
+/** The skills step 0 wrote for this cat since the last call, which then forgets them. @param {State} state @param {string} cat @returns {string[]} */
+export function takeKeptFor(state, cat) {
+  const mine = justKept.get(state);
+  const ids = mine?.get(cat) ?? [];
+  mine?.delete(cat);
+  return ids;
+}
+
+/** @param {State} state @returns {boolean} */
+export function keepEarnedSkills(state) {
+  if (!converted(state) || !state.catStats || typeof state.catStats !== 'object') return false;
+  const ids = SKILL_IDS.filter((id) => !isTrialSkill(id));
+  const earned = (/** @type {State} */ view, /** @type {string} */ cat, /** @type {readonly string[]} */ have) => ids.filter((id) => !have.includes(id) && levelReached(view, cat, id));
+  const joined = new Set(state.skills);
+  let wrote = false;
+  const owned = new Set([...state.unlocked.cats, ...state.customCats.map((c) => c.id), walkedCatId(state)]);
+  for (const cat of owned) {
+    const rec = state.catStats[cat];
+    const add = earned(state, cat, rec?.skills ?? []);
+    if (add.length === 0) continue;
+    state.catStats[cat] = { grow: rec?.grow ?? zeroGrow(), skills: cleanSkills([...(rec?.skills ?? []), ...add]) };
+    if (!justKept.has(state)) justKept.set(state, new Map());
+    justKept.get(state)?.set(cat, [...(justKept.get(state)?.get(cat) ?? []), ...add]);
+    for (const id of add) joined.add(id);
+    wrote = true;
+  }
+  for (const sleeper of state.sleepingCats) {
+    const have = sleeper.stats?.skills ?? [];
+    const add = earned({ ...state, customCats: [sleeper], catStats: sleeper.stats ? { [sleeper.id]: sleeper.stats } : {} }, sleeper.id, have);
+    if (add.length === 0) continue;
+    sleeper.stats = { grow: sleeper.stats?.grow ?? zeroGrow(), skills: cleanSkills([...have, ...add]) };
+    for (const id of add) joined.add(id);
+    wrote = true;
+  }
+  if (wrote) state.skills = SKILL_IDS.filter((id) => joined.has(id));
+  return wrote;
 }

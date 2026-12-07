@@ -3,10 +3,10 @@
 import { describe, it, expect } from 'vitest';
 import { createProgression } from '../../src/progression.js';
 import { DEFAULT_LOOK } from '../../src/customcats.js';
-import { catStars } from '../../src/catstats/held.js';
+import { catStars, levelReached } from '../../src/catstats/held.js';
 import { statsCardModel } from '../../src/catstats/card.js';
 import { costTo, STAT_IDS, zeroGrow } from '../../src/catstats/stats.js';
-import { hasSkill, trialReady, SKILL_IDS } from '../../src/skills.js';
+import { hasSkill, trialReady, isTrialSkill, SKILL_IDS } from '../../src/skills.js';
 import { trialOfferDue } from '../../src/game/trialhook.js';
 import { chapterDue } from '../../src/placestory/lighthouse/index.js';
 import { clockScale } from '../../src/trials/clock.js';
@@ -74,7 +74,7 @@ describe('what the conversion never does', () => {
   it('raises nothing when the trial was not ready (14 leaps)', () => {
     const { p } = open(played({ feats: { leap: 14 } }));
     expect(trialReady(p.state, 'long-leap')).toBe(false);
-    expect(p.state.catStats).toEqual({});
+    expect(Object.values(p.state.catStats).every((r) => STAT_IDS.every((s) => r.grow[s] === 0))).toBe(true); // only the skills her stars give (step 0)
     expect(chapterDue(p.state, { done: 0, flags: 0 })).toBe(false);
   });
   it('raises nothing for a skill already passed', () => {
@@ -84,7 +84,8 @@ describe('what the conversion never does', () => {
   });
   it('keeps it for a save that holds no skill at all, and the next write stores it', () => {
     const { p, storage } = open(played({ feats: { leap: 15 }, catStats: {} }));
-    expect(p.state.skills).toEqual([]);
+    expect(p.state.skills).not.toContain('long-leap'); // none by the old rule; every cat's stars give the rest (step 0)
+    for (const cat of ['tabby', 'siamese', 'persian', 'hagrid', 'mine1']) expect(p.state.catStats[cat].skills, cat).toEqual(SKILL_IDS.filter((id) => !isTrialSkill(id) && levelReached(p.state, cat, id)));
     expect(trialReady(p.state, 'long-leap')).toBe(true);
     p.addPoints(1);
     const again = createProgression(storage);

@@ -9,7 +9,7 @@ export interface Hoop { x: number; y: number; z: number; r: number }
 /** A hazard's cycle, in seconds: idle, then `tell`, then `active`, ending at `period`. `offset` is where in its cycle it is at t = 0. */
 export interface HazardRhythm { period: number; tell: number; active: number; offset: number }
 
-export type HazardKind = 'washing' | 'sleeper' | 'flock' | 'wave' | 'wind' | 'gulls';
+export type HazardKind = 'washing' | 'sleeper' | 'flock' | 'wave' | 'wind' | 'gulls' | 'sprinkler';
 export type HazardPhase = 'idle' | 'tell' | 'active';
 
 export interface HazardSpec {
@@ -18,6 +18,8 @@ export interface HazardSpec {
   at: TrialVec3;
   radius: number;
   rhythm: HazardRhythm;
+  /** The prop's body colour, where it is not the kind's own (the park's squirrels are brown birds-on-a-roof). */
+  look?: number;
   /** The traversal gap it hangs over (washing over a return-k-* gap, the wave over the Pinnacle). */
   gap?: string;
   /** The traversal crossing it blows on (wind on the railing walk). */
@@ -27,8 +29,9 @@ export interface HazardSpec {
 /** One trial course: plain data in the lazy trial chunk. */
 export interface Course {
   id: string;
-  skill: 'long-leap';
-  area: 'roofs' | 'lighthouse';
+  /** The skill id the course earns (src/skills.js). */
+  skill: string;
+  area: string;
   start: TrialVec3;
   /** The traversal moves (gap, climb, drop and crossing ids) the hoops lead through, in order, from `start` to the finale's take-off. */
   route?: string[];
@@ -42,8 +45,11 @@ export interface Course {
    */
   floors: number[];
   hazards: HazardSpec[];
-  /** The long gap the cat takes at once on a pass; the last hoop sits at its take-off. */
-  finale: { gap: string };
+  /**
+   * What the cat does at once on a pass: take a long `gap` (the last hoop sits at its take-off), take a `crossing` (a line or
+   * ridge) from its first end, or climb to a `perch` (the record at that x, z and y in the area's perches).
+   */
+  finale: { gap: string } | { crossing: string } | { perch: { x: number; z: number; y: number } };
   /** What passing opens (badges and the keyed spot). Optional: the keys task is on hold. */
   key?: { gaps: string[]; spot: TrialVec3 };
 }
@@ -86,7 +92,7 @@ export interface Attempt {
 }
 
 /** The part of the player the runner uses. */
-export interface TrialPlayer { perchY: number; halt(): void }
+export interface TrialPlayer { perchY: number; halt(): void; startClimb?(arc: unknown): void }
 /** The part of the traversal runtime the runner uses. */
 export interface TrialTraversal {
   busy: boolean;
@@ -117,11 +123,17 @@ export interface TrialRunnerOpts {
   ground: { y(x: number, z: number): number };
   /** The traversal hop of a gap id in this area (areaData.traversal.hops), for the finale. */
   hopOf?(id: string): { x0: number; z0: number; y0: number; x1: number; z1: number } | null;
+  /** The traversal crossing of an id in this area (areaData.traversal.crossings), for a crossing finale. */
+  crossingOf?(id: string): { ends: { x: number; y: number; z: number }[] } | null;
+  /** The area's perches (areaData.perches), for a perch finale. */
+  perches?: readonly { x: number; z: number; y: number }[];
+  /** The courses of this place from its lazy file (src/trials/courses/<area>.js), beside the Long Leap ones. */
+  extraCourses?: readonly Course[];
   reducedMotion: boolean;
   input: TrialInput;
   /** A pass that earns the skill: walk.js writes it (progression.recordSkillUnlocks) and celebrates it. */
   onPass(id: string): void;
-  /** The trial skill to offer now, or null (a replay, or nothing ready). */
+  /** The trial skill (its id) to offer now, or null (a replay, or nothing ready). */
   offerDue: string | null;
   /** True while a place story wants the automatic offer to wait (the marker's offer is unaffected). */
   holdOffer?(): boolean;
@@ -152,6 +164,8 @@ export interface TrialWalk {
   job?: { active?: boolean; done?: boolean; over?: boolean } | null;
   findCard?: unknown; crossing?: unknown; walkingOn?: unknown;
   trial?: TrialRunner | null; trialWake?: (() => void) | null;
+  /** The walk's climb state (src/game/interactactions.js): the perch she stands on, and the arc's seconds being drawn. */
+  perched?: unknown; climbT?: number;
   /** What a place story asks of the course while it runs (src/placestory/lighthouse/). */
   trialStory?: { holdOffer(): boolean; failed(): void } | null;
 }
@@ -169,5 +183,5 @@ export interface TrialHookCtx {
   note: (where: string, err: unknown) => void;
   onPass(id: string): void;
   /** The chunk's loader (trialhook.js loadTrials); a test hands in a stand-in. */
-  load?: () => Promise<{ createTrialRunner(opts: TrialRunnerOpts): TrialRunner; runnerOpts(session: TrialWalk, ctx: TrialHookCtx, solo: () => boolean): TrialRunnerOpts }>;
+  load?: () => Promise<{ createTrialRunner(opts: TrialRunnerOpts): TrialRunner; runnerOpts(session: TrialWalk, ctx: TrialHookCtx, solo: () => boolean, extraCourses?: readonly Course[]): TrialRunnerOpts; placeCourses?(areaId: string): Promise<readonly Course[]> }>;
 }

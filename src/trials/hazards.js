@@ -56,7 +56,7 @@ export function createHazards(course, { scene, reducedMotion = false, traversalO
         if (phase !== 'active') continue;
         switch (spec.kind) {
         case 'washing': if (hop && hop.id === spec.gap && hop.s >= 0.2 && hop.s <= 0.8) return spec.id; break;
-        case 'sleeper': case 'flock': case 'gulls': if (near(spec, cat)) return spec.id; break;
+        case 'sleeper': case 'flock': case 'gulls': case 'sprinkler': if (near(spec, cat)) return spec.id; break;
         case 'wave': if (near(spec, cat) || (hop && hop.id === spec.gap && hop.s >= 0.5)) return spec.id; break;
         case 'wind': if (crossing && crossing === spec.crossing && speed > 0.2) return spec.id; break;
         default: break;
