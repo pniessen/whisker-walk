@@ -14,6 +14,7 @@ const young = () => rankWord(RANK_KEYS.kit);
 const queen = () => rankWord(RANK_KEYS.queen);
 const deputy = () => rankWord(RANK_KEYS.deputy);
 const warrior = () => rankWord(RANK_KEYS.warrior);
+const leader = () => rankWord(RANK_KEYS.leader);
 
 addPhrases({
   // the mentor's three asks, and what each deed says when it is done
@@ -109,9 +110,32 @@ addPhrases({
   'rq.de.duty.ask': (/** @type {string} */ who) => `${who}: Tell us where you need us today, ${deputy()}. Walk to one of the border posts.`,
   'rq.de.duty.done': 'Your two are back, and found something good!',
   'rq.de.duty.more': 'A sharp eye finds more. A second find!',
+  // the leader's quest (section 5.5): the clan's old leader asks, three deeds, her ceremony (the old leader comes down, she goes up), her duty and what the clan says
+  'rq.le.ask.0': (/** @type {string} */ who) => `${who}: ${a(leader()).replace(/^a/, 'A')} speaks to everyone. Go to the foot of the rock, and call. Everyone will come.`,
+  'rq.le.ask.1': (/** @type {string} */ who) => `${who}: ${a(leader()).replace(/^a/, 'A')} keeps the peace. Walk to our border, and touch noses with the ${leader()} of our neighbours.`,
+  'rq.le.ask.2': (/** @type {string} */ who) => `${who}: The ${leader()}s of the neighbouring lands meet on the island in the Pines. Lead three of our cats over the bridge to it.`,
+  'rq.le.done.0': 'Everyone came to hear you!',
+  'rq.le.done.1': 'Peace on the border. Your neighbours will remember it.',
+  'rq.le.done.2': (/** @type {string} */ who) => `${who}: Three of ours, safe on the island. A fine ${leader()} leads the way.`,
+  'rq.le.meow': 'Meow to call everyone, or wait here a moment.',
+  'rq.le.gathered': 'Everyone has come and sat round you.',
+  'rq.le.peace': (/** @type {string} */ who) => `${who}: Peace between our two lands. Thank you for coming.`,
+  'rq.le.gathering': 'The cats of every land gather round the tall rock.',
+  'rq.le.gather': (/** @type {string} */ lead, /** @type {string} */ clan) => `${lead}: Cats of ${clan}, gather round the rock!`,
+  'rq.le.named': (/** @type {string} */ lead, /** @type {string} */ name, /** @type {string} */ clan) => `${lead}: ${clan}, here is your new ${leader()}: ${name}!`,
+  'rq.le.namedUnnamed': (/** @type {string} */ lead, /** @type {string} */ clan) => `${lead}: ${clan}, here is your new ${leader()}: this cat!`,
+  'rq.le.ready': (/** @type {string} */ lead) => `${lead}: I have led you a long time. Now another will lead. I will sit with the old and wise.`,
+  'rq.le.mentor': (/** @type {string} */ who, /** @type {string} */ name) => `${who}: Come, ${name}. The rock is yours now.`,
+  'rq.le.mentorUnnamed': (/** @type {string} */ who) => `${who}: Come, ${leader()}. The rock is yours now.`,
+  'rq.le.cheerUnnamed': () => `Everyone: ${leader()}! ${leader()}! ${leader()}!`,
+  'rq.le.award': () => `You are ${a(leader())}!`,
+  'rq.le.hello': (/** @type {string} */ who) => `${who}: Good day, ${leader()}.`,
+  'rq.le.guest': (/** @type {string} */ who) => `${who}: ${a(leader()).replace(/^a/, 'A')} is welcome here.`,
+  'rq.le.duty.ask': (/** @type {string} */ who) => `${who}: Everyone is ready for you to speak, ${leader()}. Call us from the rock.`,
+  'rq.le.duty.done': 'Your two are back, and found something good!',
 });
 
-/** The ceremony's lines, in the apprentice ceremony's beats (promotion.js `words`); `kind` is the quest's line family ('med', 'el' or 'qu'). @param {string} territory @param {{ mentor: string, name: string | null }} who @param {'med' | 'el' | 'qu' | 'de'} [kind] */
+/** The ceremony's lines, in the apprentice ceremony's beats (promotion.js `words`); `kind` is the quest's line family ('med', 'el' or 'qu'). @param {string} territory @param {{ mentor: string, name: string | null }} who @param {'med' | 'el' | 'qu' | 'de' | 'le'} [kind] */
 export function ceremonyWords(territory, { mentor, name }, kind = 'med') {
   const lead = `${clanName(territory)} ${rankWord(RANK_KEYS.leader)}`;
   const clan = clanName(territory);

@@ -191,3 +191,19 @@ export function patrolStarts(place) {
   const L = campLayout(place);
   return L ? [{ x: L.seats.deputy.x, z: L.seats.deputy.z }, { x: L.cx, z: L.cz }] : [];
 }
+
+// ---- the leader's quest (section 5.5): the clan's leader (slot 0) is the mentor again; she speaks from the camp's rock ------------------------
+
+/** Where she stands to speak: at the rock's foot on the camp's side, clear of its stepped boulder (a cat cannot stand on the rock itself, so "reaching the rock" is reaching this spot). @param {string} place @returns {Pt | null} */
+export function rockFoot(place) {
+  const L = campLayout(place);
+  return L ? toward({ x: L.rock.x, z: L.rock.z }, { x: L.cx, z: L.cz }, L.rock.r + 1.7) : null;
+}
+
+/** Where the old leader sits while a new leader leads: with the elders, on the second seat the camp keeps for them (else beside the first). @param {string} place @returns {Pt | null} */
+export function oldLeaderSeat(place) {
+  const L = campLayout(place);
+  if (!L) return null;
+  const e = L.seats.elders;
+  return e[1] ? { x: e[1].x, z: e[1].z } : e[0] ? { x: e[0].x + 0.9, z: e[0].z + 0.5 } : null;
+}

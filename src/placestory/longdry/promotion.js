@@ -34,8 +34,8 @@ const PINK = 0xff8fb8, GOLD = 0xffe27a;
 const smooth = (/** @type {number} */ u) => { const k = Math.min(1, Math.max(0, u)); return k * k * (3 - 2 * k); };
 const lerp = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ u) => x + (y - x) * u;
 
-/** @param {StoryHost} host @param {{ territory: string, before: string | null, onDone?: () => void, words?: Readonly<Record<'gather' | 'ready' | 'named' | 'mentor' | 'touch' | 'cheer' | 'begin' | 'skip', string>>, mentorRank?: string }} spec `words`: another ceremony's lines in this one's beats (a role ceremony, src/rolequest/) @returns {{ active(): boolean, update(dt: number): void, afterCamera(dt: number): void, skip(): void, dispose(): void } | null} */
-export function createApprentice(host, { territory, before, onDone, words, mentorRank }) {
+/** @param {StoryHost} host @param {{ territory: string, before: string | null, onDone?: () => void, words?: Readonly<Record<'gather' | 'ready' | 'named' | 'mentor' | 'touch' | 'cheer' | 'begin' | 'skip', string>>, mentorRank?: string, ascend?: boolean }} spec `ascend`: at the end she goes up onto the rock (the leader ceremony; the mentor is the old leader, who has come down). `words`: another ceremony's lines in this one's beats (a role ceremony, src/rolequest/) @returns {{ active(): boolean, update(dt: number): void, afterCamera(dt: number): void, skip(): void, dispose(): void } | null} */
+export function createApprentice(host, { territory, before, onDone, words, mentorRank, ascend = false }) {
   const stand = /** @type {Record<string, { x: number, z: number }>} */ (STAND)[territory];
   if (!stand) return null;
   const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void }, camera?: THREE.Camera }} */ (/** @type {unknown} */ (host.walk));
@@ -98,7 +98,9 @@ export function createApprentice(host, { territory, before, onDone, words, mento
       // the noses, close and from the side
       { from: 16.0, to: 20.5, a: { pos: P(2.0, touchB + 0.2, 0.85), look: Q(0, touchB, 0.4) }, b: { pos: P(1.6, touchB - 0.1, 0.7), look: Q(0, touchB, 0.42) } },
       // her new name called, the clan round her
-      { from: 20.5, to: TOTAL, a: { pos: P(4.6, -0.8, 0.9), look: Q(0, touchB, 0.55) }, b: { pos: P(6.0, 1.4, 1.8), look: Q(-0.5, touchB, 0.6) } },
+      ascend
+        ? { from: 20.5, to: TOTAL, a: { pos: P(5.0, -1.4, 1.2), look: rockLook() }, b: { pos: P(6.4, 1.2, 1.9), look: rockLook() } } // (her going up onto the rock)
+        : { from: 20.5, to: TOTAL, a: { pos: P(4.6, -0.8, 0.9), look: Q(0, touchB, 0.55) }, b: { pos: P(6.0, 1.4, 1.8), look: Q(-0.5, touchB, 0.6) } },
     ];
   }
   const rockLook = () => ({ x: state.R.x, y: state.R.y + 0.5, z: state.R.z });
@@ -196,7 +198,13 @@ export function createApprentice(host, { territory, before, onDone, words, mento
     }
     if (me) {
       if (clock > 15.0 && clock < 20.5 && mentor) { faceTo(me, mentor.group.position); animateCat(me, touching ? 'sniff' : 'requestPet', clock, 0); }
-      else {
+      else if (ascend && clock >= 20.5) {
+        // up onto the rock: the way is a straight climb over 2.5 seconds, then she sits there facing the clan
+        const u = reduced ? 1 : smooth((clock - 20.5) / 2.5);
+        me.position.set(lerp(stand.x, state.R.x, u), lerp(state.level, state.R.y, u) + (reduced ? 0 : Math.sin(u * Math.PI) * 0.25), lerp(stand.z, state.R.z, u));
+        faceTo(me, u < 1 ? { x: state.R.x, z: state.R.z } : stand);
+        animateCat(me, u < 1 ? 'follow' : 'requestPet', clock, u < 1 ? 1.5 : 0);
+      } else {
         if (clock >= 20.5 && seated) faceTo(me, { x: state.R.x, z: state.R.z });
         animateCat(me, 'requestPet', clock, 0);
         if (cheering) me.position.y = state.level + Math.max(0, Math.sin((clock - 20.8) * 7 + 1)) * 0.12;
