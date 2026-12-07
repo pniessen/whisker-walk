@@ -20,7 +20,7 @@ import { coursesFor } from './courses.js';
 import { createHoops, createMarker } from './hoops.js';
 import { createHazards } from './hazards.js';
 import { createTumble } from './tumble.js';
-import { createWants } from './wants.js';
+import { createWants } from './coursewants.js';
 import { createTrialUi } from './ui.js';
 import { clockScale } from './clock.js';
 import './words.js';

@@ -40,7 +40,7 @@ const { createContactShadows } = await import('../src/render/contactshadows.js')
 // with one mesh per cave built under the cave room's withLocalUuids. The Gorge is not in the flat trace,
 // so nothing else moved.
 // polish-gorge7 builds the scree bed under local uuids, so its stones no longer draw (4488 → 2020).
-const BUILD_DRAWS = { neighborhood: 4496, park: 2328, seaside: 948, docks: 6916, woods: 11344, river: 15484, moor: 7944, pines: 11580, gorge: 2020, farm: 3236, fair: 1256, roofs: 0 }; // fair 1752 -> 1256: its four builder flower patches became fair-made tubs (polish); neighborhood 4408 -> 4496 and park 2252 -> 2300: the trial steps (src/world/trialsteps.js); slice 2: park 2300 -> 2328 (the squirrels' drey), farm 3164 -> 3236 (the paddock fence run), seaside 860 -> 948 (the seal's rock and stepping stones, src/world/trialdress.js)
+const BUILD_DRAWS = { neighborhood: 4496, park: 2360, seaside: 948, docks: 6916, woods: 11344, river: 15484, moor: 7944, pines: 11580, gorge: 2020, farm: 3284, fair: 1256, roofs: 0 }; // fair 1752 -> 1256: its four builder flower patches became fair-made tubs (polish); neighborhood 4408 -> 4496 and park 2252 -> 2300: the trial steps (src/world/trialsteps.js); slice 2: park 2300 -> 2328 (the squirrels' drey in the oak) -> 2360 (the Sure Claws drey), farm 3164 -> 3236 (the paddock fence run) -> 3284 (the hayloft door run on from it), seaside 860 -> 948 (the seal's rock and stepping stones, src/world/trialdress.js)
 
 function drawsOf(world) {
   // The flat trace builds a cat and the contact shadows around every area, and

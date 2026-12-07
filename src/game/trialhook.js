@@ -6,6 +6,7 @@
 
 import { trialReady, hasSkill, TRIAL_SKILL_IDS } from '../skills.js';
 import { coop } from '../coopseam.js';
+import { TRIAL_LIVE } from '../trialswitch.js';
 
 /** @typedef {import('../types/trials.js').TrialWalk} TrialWalk */
 /** @typedef {import('../types/trials.js').TrialHookCtx} TrialHookCtx */
@@ -14,7 +15,7 @@ import { coop } from '../coopseam.js';
 // the courses to ask (test/trialhook.test.js keeps the two equal).
 /** @type {Readonly<Record<string, readonly string[]>>} */
 export const COURSE_AREAS = Object.freeze({ 'long-leap': ['roofs', 'lighthouse'], 'spring-paws': ['neighborhood'], 'tightrope-tail': ['roofs'], 'sure-claws': ['park'], 'sea-legs': ['seaside'], 'fence-runner': ['farm'], 'long-zoomies': ['park'] });
-// The skills whose place shows the want (the badge and the "can't") before her bar is full, so the chunk comes at every walk there (src/trials/wants.js).
+// The skills whose place shows the want (the badge and the "can't") before her bar is full, so the chunk comes at every walk there (src/trials/coursewants.js).
 const WANTED = new Set(['sea-legs', 'fence-runner', 'long-zoomies']);
 
 // The trial skills with a course in this place.
@@ -53,4 +54,8 @@ export function startTrials(session, ctx) {
     })).catch((err) => { loading = false; note('trial', err); });
   };
   session.trialWake();
+  // The want of each live trial skill she does not hold yet, in this place (its badge, its "can't" and its once-a-walk moment): a lazy file of its own.
+  if (solo() && TRIAL_LIVE.some((id) => COURSE_AREAS[id]?.includes(areaId) && !hasSkill(progression.state, id))) {
+    import('../trials/wants.js').then((m) => m.startWants(session, ctx)).then((w) => { if (sessionStore.isCurrent(session)) session.wants = w; else w.dispose(); }).catch((err) => note('trial', err));
+  }
 }
