@@ -5,6 +5,7 @@ import { note } from '../diagnostics.js';
 import { clearResume } from '../game/walkresume.js';
 import { createFrameGuard, claimAutoReload, stuckNoticeHtml, WALK_ENDED_LINE } from '../game/recovery.js';
 
+/** @param {import('../types/bootdeps.js').FrameLoopDeps} d */
 export function createFrameLoop(d) {
   const { renderer, canvas, overlay, storage, player, perfHud, endWalk, noteWalk, getSession, dropSession, getIsTouch } = d;
   // The frame guard (src/game/recovery.js holds the policy and its numbers).
@@ -21,6 +22,7 @@ export function createFrameLoop(d) {
   // keeps throwing, a walk could not even be torn down, or the graphics are
   // lost and the page has reloaded itself once already this minute). The
   // loop stops, so nothing throws again, and a reload is offered.
+  /** @param {Parameters<typeof stuckNoticeHtml>[0]} kind */
   function stopLoop(kind) {
     if (loopStopped) return;
     loopStopped = true;
@@ -36,6 +38,7 @@ export function createFrameLoop(d) {
     overlay.classList.remove('hidden');
     perfHud.showDiagnostics();
   }
+  /** @param {unknown} err */
   function onFrameError(err) {
     const verdict = frameGuard.fail(performance.now());
     note('frame', err, { tag: getSession()?.areaId });
@@ -82,14 +85,14 @@ export function createFrameLoop(d) {
     // Not "running well" on the way out, so the pagehide note keeps its
     // count of tries: a walk that loses the context every time it is picked
     // up is settled after RESUME_MAX_TRIES like any walk that cannot run.
-    if (getSession()) getSession().healthy = false;
+    if (getSession()) (/** @type {import('../types/session.js').WalkSession} */ (getSession())).healthy = false;
     noteWalk();
     setTimeout(() => window.location.reload(), delay);
   }
-  canvas.addEventListener('webglcontextlost', (e) => {
+  canvas.addEventListener('webglcontextlost', (/** @type {Event} */ e) => {
     e.preventDefault(); // three.js does too; it is what allows a restore at all
     note('gl', 'graphics context lost');
-    if (getSession()) getSession().healthy = false;
+    if (getSession()) (/** @type {import('../types/session.js').WalkSession} */ (getSession())).healthy = false;
     noteWalk();
     // A hidden page (put away on an iPad) reloads when it is back in front.
     if (document.hidden) glReloadPending = true;
