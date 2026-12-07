@@ -13,9 +13,11 @@ const DT = 1 / 60;
 const stray = () => buildCat('tabby', undefined, { simple: true });
 
 // Walk the cat through n frames turning at `rate` rad/s, at `speed`. Returns the cat.
-function run(cat, { frames = 40, rate = 0, speed = 1.5, state = 'follow', t0 = 1, reducedMotion = false } = {}) {
+// off: the turn layer kept from starting (its record dropped every frame): the same cat, as before this round.
+function run(cat, { frames = 40, rate = 0, speed = 1.5, state = 'follow', t0 = 1, reducedMotion = false, off = false } = {}) {
   for (let i = 0; i < frames; i++) {
     cat.rotation.y += rate * DT;
+    if (off) delete cat.userData.turn;
     animateCat(cat, state, t0 + i * DT, speed, reducedMotion);
   }
   return cat;
@@ -31,9 +33,7 @@ function snapshot(cat) {
 describe('cat turning (look only)', () => {
   it('a cat walking straight is posed exactly as without the turn layer', () => {
     const a = run(stray(), { rate: 0 });
-    // a fresh cat posed once at the same t (no history) is the plain pose
-    const b = stray();
-    animateCat(b, 'follow', 1 + 39 * DT, 1.5, false);
+    const b = run(stray(), { rate: 0, off: true });
     expect(snapshot(a)).toEqual(snapshot(b));
     expect(a.userData.turn.on).toBe(false);
   });
@@ -53,8 +53,7 @@ describe('cat turning (look only)', () => {
   it('a left turn: the head leads into it, the tail swings out, the cat leans in', () => {
     const cat = run(stray(), { rate: 2.5, speed: 3, frames: 50 });
     const { head, body, tailPivots } = cat.userData.parts;
-    const plain = stray();
-    animateCat(plain, 'follow', 1 + 49 * DT, 3, false);
+    const plain = run(stray(), { rate: 2.5, speed: 3, frames: 50, off: true });
     const p = plain.userData.parts;
     expect(head.rotation.y - p.head.rotation.y).toBeGreaterThan(0.2); // into the turn (+: left)
     expect(body.rotation.z - p.body.rotation.z).toBeGreaterThan(0.05); // leaning in (left side down)
@@ -80,15 +79,13 @@ describe('cat turning (look only)', () => {
     expect(cat.userData.turn.lean).toBe(0);
     const full = run(stray(), { rate: 2.5, speed: 3, frames: 50 });
     const yaw = (c) => c.userData.parts.head.rotation.y;
-    const plain = stray();
-    animateCat(plain, 'follow', 1 + 49 * DT, 3, true);
+    const plain = run(stray(), { rate: 2.5, speed: 3, frames: 50, reducedMotion: true, off: true });
     expect(Math.abs(yaw(cat) - yaw(plain))).toBeLessThan(Math.abs(yaw(full) - yaw(plain)));
   });
 
   it('a lean shortens only the inside legs, keeping their paws down', () => {
     const cat = run(stray(), { rate: 2.5, speed: 3, frames: 50 });
-    const plain = stray();
-    animateCat(plain, 'follow', 1 + 49 * DT, 3, false);
+    const plain = run(stray(), { rate: 2.5, speed: 3, frames: 50, off: true });
     const legs = cat.userData.parts.legs;
     const box = new THREE.Box3();
     cat.updateMatrixWorld(true);
@@ -103,8 +100,7 @@ describe('cat turning (look only)', () => {
 
   it("holds her head's spot on the ground where the pose put it (the bumps read it)", () => {
     const cat = run(stray(), { rate: 2.5, speed: 3, frames: 30 });
-    const plain = stray();
-    animateCat(plain, 'follow', 1 + 29 * DT, 3, false);
+    const plain = run(stray(), { rate: 2.5, speed: 3, frames: 30, off: true });
     const mid = (c) => { c.rotation.y = 0; c.updateMatrixWorld(true); return catVolumes(c).head.center; };
     const a = mid(cat).clone(), b = mid(plain);
     expect(Math.abs(cat.userData.parts.head.rotation.y - plain.userData.parts.head.rotation.y)).toBeGreaterThan(0.2);
@@ -137,8 +133,8 @@ describe('cat turning (look only)', () => {
   it('settles back to the plain pose after the turn, with nothing left over', () => {
     const cat = run(stray(), { rate: 2.5, speed: 3, frames: 40 });
     run(cat, { rate: 0, speed: 3, frames: 400, t0: 1 + 40 * DT });
-    const plain = stray();
-    animateCat(plain, 'follow', 1 + 439 * DT, 3, false);
+    const plain = run(stray(), { rate: 2.5, speed: 3, frames: 40, off: true });
+    run(plain, { rate: 0, speed: 3, frames: 400, t0: 1 + 40 * DT, off: true });
     expect(cat.userData.turn.on).toBe(false);
     expect(snapshot(cat)).toEqual(snapshot(plain));
   });
