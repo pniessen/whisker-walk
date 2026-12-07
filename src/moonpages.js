@@ -16,11 +16,11 @@ export const MOON_WING_PAGES = Object.freeze([['mnstation', '🛰️', 'station'
   ['mnsled', '🛷', 'sled', 'The Moon Sled'], ['mnlap', '🏁', 'lap', 'Sled Lap']].map((p) => Object.freeze(p)));
 // Which wings are open: a page stays out of the journal until its wing is in the game. A switch to true in the wing's own milestone.
 export const WING_LIVE = { mnstation: true, mnsignal: true, mnrelay: true, mnsled: true, mnlap: true };
-export const wingPageShown = (id) => WING_LIVE[id] !== false;
+export const wingPageShown = (/** @type {string} */ id) => /** @type {Record<string, boolean>} */ (WING_LIVE)[id] !== false;
 export const MOON_JOURNAL_TYPES = Object.freeze(MOON_PAGES.map((p) => p[0]));
 
 // The hints by journal id: empty here, filled by the Moon's lazy file (world/moonwords.js) when its chunk arrives.
-export const MOON_HINTS = {};
+export const MOON_HINTS = /** @type {Record<string, string>} */ ({});
 
 // The journal's pages, by journal id.
 export const MOON_PAGE_WORDS = Object.freeze(Object.fromEntries([...MOON_PAGES, ...MOON_LIFE_PAGES, ...MOON_WING_PAGES].map(([id, , , name]) => [id, Object.freeze({

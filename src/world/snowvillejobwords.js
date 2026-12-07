@@ -9,7 +9,7 @@ import { NAMES } from './snowvillewords.js';
 
 const T = NAMES.tilly;
 // A line that takes the Clan set's flavour reads the set in use WHEN IT IS SAID (never kept).
-const clan = (everyday, flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
+const clan = (/** @type {string} */ everyday, /** @type {string} */ flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
 
 export const SNOWVILLE_JOB_LINES = Object.freeze({
   'snowville.job.cones': `${T} would love three little pinecones from the snow.`,

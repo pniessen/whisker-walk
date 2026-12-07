@@ -18,8 +18,8 @@ export const CHEST_YAW = 0.35;
 export function drawFindMarks() {
   const kit = K.createKit('reef-find');
   const M = K.reefMaterials();
-  const put = (geo, hex) => kit.put('paint', M.paint, K.paint(geo, hex), { noCast: true });
-  const sph = (r, ws = 8, hs = 6) => new THREE.SphereGeometry(r, ws, hs);
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) => kit.put('paint', M.paint, K.paint(geo, hex), { noCast: true });
+  const sph = (/** @type {number} */ r, ws = 8, hs = 6) => new THREE.SphereGeometry(r, ws, hs);
 
   // the Pearl Oyster: two scalloped halves, the upper one tipped open, and the pearl between them
   {

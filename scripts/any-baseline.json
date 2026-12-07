@@ -1,5 +1,5 @@
 {
-  "total": 655,
+  "total": 654,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -47,7 +47,7 @@
     "src/farmshapes.js": 4,
     "src/fightcam.js": 1,
     "src/foundwear/holidaywear.js": 2,
-    "src/foundwear/index.js": 2,
+    "src/foundwear/index.js": 1,
     "src/foundwear/live.js": 1,
     "src/foundwear/rules.js": 1,
     "src/fx.js": 1,
@@ -132,7 +132,7 @@
     "src/skylife.js": 1,
     "src/straycats.js": 1,
     "src/teleport.js": 3,
-    "src/teleui.js": 7,
+    "src/teleui.js": 6,
     "src/thumbnails.js": 3,
     "src/toy.js": 1,
     "src/traversallive.js": 2,
@@ -142,6 +142,7 @@
     "src/tv/padwords.js": 1,
     "src/types/net.d.ts": 33,
     "src/types/save.d.ts": 2,
+    "src/types/stages.d.ts": 1,
     "src/ui/backstack.js": 2,
     "src/ui/catstage.js": 1,
     "src/ui/colonypanel.js": 1,

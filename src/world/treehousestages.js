@@ -5,7 +5,7 @@
 //   treehousestory:    the walk's life side moved out of the branches stage (2026-11, same behaviour): the critters and the tree's cats (ST.story)
 //   treehouselift:     the basket lift, an optional extra (not built in T7: Nutmeg's post round is the branches stage's, so this slot stays empty)
 // The prompt sources read ST.branches / ST.lift; a slot with nothing in it answers null, so a later milestone never edits treehouse.js.
-export const ST = {};
+export const ST = /** @type {import('../types/stages.js').TreehouseStages} */ ({});
 
 export const TREEHOUSE_STAGE_MODULES = Object.freeze(['src/world/treehousestagebranches.js', 'src/world/treehousestagelift.js', 'src/world/treehousestagestory.js']);
 

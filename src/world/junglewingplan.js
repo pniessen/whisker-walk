@@ -10,7 +10,7 @@ import * as P from './jungleplan.js';
 import { TABLE, MOSSY } from './junglestory.js';
 
 const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
-const f = (o) => Object.freeze(o);
+/** @template T @param {T} o */ const f = (o) => Object.freeze(o);
 
 // ---- the second and third fruit ------------------------------------------------------------------------------------------------------------
 // The banana bunch lies at the foot of its plant on the river's far (north) bank; she wades or walks the log bridge (x 10, z -10.1 to -1.9) and carries it back.
