@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
+import { createGrowLife } from './gardengrow.js';
 
 // ---------------------------------------------------------------------------
 // THE PLAN: the garden's facts as data (the den's flap, its twin, lives in denflap.js). Pure, so the tests read them.
@@ -273,18 +274,7 @@ function bed(bd, wind) {
   const soil = box(2.2, 0.06, 1.1, 0x4a3626);
   soil.position.y = 0.27;
   g.add(soil);
-  // overgrown: tall grass tufts and wild flowers, ready to be replanted
-  const colors = [0xf2c84a, 0xe87aa0, 0xb58ae0, 0xf4f0e0, 0xf08a4a];
-  for (let i = 0; i < 9; i++) {
-    const x = -0.95 + (i % 5) * 0.48 + (i > 4 ? 0.2 : 0);
-    const z = i > 4 ? 0.25 : -0.22;
-    const stem = cyl(0.015, 0.02, 0.35 + (i % 3) * 0.1, 0x4f7a3a, 4);
-    stem.position.set(x, 0.45, z);
-    g.add(stem);
-    const bloom = ball(0.07, colors[i % colors.length], undefined, 5);
-    bloom.position.set(x, 0.66 + (i % 3) * 0.1, z);
-    g.add(bloom);
-  }
+  // what is planted here is drawn by the garden's growing life (gardengrow.js); an empty bed shows only its weeds
   const weeds = ball(0.5, 0x5a8a42, undefined, 5);
   weeds.scale.set(1.8, 0.35, 0.7);
   weeds.position.set(0.2, 0.4, 0.1);
@@ -387,7 +377,7 @@ function pointsOf(n, size, color, opacity) {
   return pts;
 }
 
-/** @param {{ scene: THREE.Scene, reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
+/** @param {{ scene: THREE.Scene, progression?: Parameters<typeof createGrowLife>[0]['progression'], reducedMotion?: boolean, dusk?: boolean, hop?: (o: { via: string, hopPlan: object }) => unknown }} ctx */
 export function createGardenLife(ctx) {
   const scene = ctx.scene;
   const still = !!ctx.reducedMotion;
@@ -397,6 +387,8 @@ export function createGardenLife(ctx) {
   const flies = dusk ? pointsOf(26, 0.16, 0xe8f08a, 0.95) : null;
   if (flies) scene.add(flies);
   let hopped = false;
+  // the beds she plants (gardengrow.js): only on a real walk, where the walk hands the life its progression
+  const grow = ctx.progression ? createGrowLife({ scene, progression: ctx.progression, beds: BEDS, bowl: { x: FOUNTAIN.x, y: 1.45, z: FOUNTAIN.z }, dusk, reducedMotion: still }) : null;
   const place = (pts, n, fn) => {
     const arr = pts.geometry.attributes.position.array;
     for (let i = 0; i < n; i++) fn(i, arr);
@@ -427,12 +419,16 @@ export function createGardenLife(ctx) {
   return {
     update(dt, t, pos) {
       move(t);
+      grow?.update(dt, t, pos);
       if (!hopped && pos && inFlap(GARDEN_FLAP, pos.x, pos.z)) {
         hopped = true;
         Promise.resolve(ctx.hop?.({ via: GARDEN_HOP.via, hopPlan: GARDEN_HOP })).then((r) => { if (r !== 'walked') hopped = false; }); // refused or failed: she can try again
       }
     },
+    promptAt: (pos) => grow?.promptAt(pos) ?? null,
+    interact: () => grow?.interact(),
     dispose() {
+      grow?.dispose();
       for (const p of [sparkles, flies]) {
         if (!p) continue;
         scene.remove(p);
