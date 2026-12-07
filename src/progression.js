@@ -92,7 +92,7 @@ import { FOUND_CATALOG } from './foundwear/index.js';
 import { GIFT_CATALOG } from './foundwear/gifts.js';
 import { HOLIDAY_CATALOG, sanitizeHolidays, mergeHolidays, holidayPiecesOwned, sanitizeHolidayFinds, mergeHolidayFinds } from './foundwear/holidaywear.js';
 import { holidayApi } from './foundwear/holidayapi.js';
-import { shelfOpen } from './holidays.js';
+import { shelfOpen } from './holidays.js'; import { MONTHLY_CATALOG } from './monthly.js'; // monthly events (behind ?monthly=1)
 import { sanitizeEvents, eventWear, eventWearOnOpen, isEventId, eventPresent } from './giftevents.js';
 // v21 Stream 3b: private per-area marks. marks.js is the pure rules half (its only
 // import is propsets.js, a zero-import leaf), so the edge is cycle-free. Every
@@ -455,7 +455,7 @@ export const CATALOG = {
   // code gives them (`code`), nothing sells or hides them.
   // The holiday outfits (src/foundwear/holidaywear.js) come after the gift ones, before the found: earned pieces (`holiday`, prizes) and shop pieces
   // with a `season` (sold only while that holiday's shelf is open, see canBuy).
-  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories() }, GIFT_CATALOG), HOLIDAY_CATALOG), FOUND_CATALOG),
+  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories() }, GIFT_CATALOG), HOLIDAY_CATALOG), MONTHLY_CATALOG), FOUND_CATALOG),
   areas: {
     neighborhood: { name: 'Cozy Neighborhood', price: 0 },
     park: { name: 'City Park', price: 50, requires: { area: 'neighborhood', walks: 2 } },

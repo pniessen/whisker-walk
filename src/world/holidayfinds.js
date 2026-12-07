@@ -16,6 +16,7 @@ import { phrase } from '../clanphrases.js';
 import { HOLIDAY_FIND_SPOTS, HOLIDAY_STAR_SPOTS } from './holidayspots.js';
 import { KIT, decorSet } from './holidaydecor.js';
 import { activeHolidays } from '../holidays.js';
+import { planMonthlyFinds, handleMonthly, monthlyIntro, MONTHLY_KIND, LOOKS as MONTHLY_LOOKS } from './monthlyfinds.js'; // the monthly errand (src/monthly.js), behind ?monthly=1
 
 export { bind, NEEDS, dress, decorSet, DECOR_PLACES, setLit } from './holidaydecor.js';
 
@@ -95,6 +96,7 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
       if (p.kind === 'ornament') KIT.ornament(kit, 0, 0, 0, 0, 1.6, ORNAMENT_COLOURS[Math.abs(Math.round(p.x + p.z)) % ORNAMENT_COLOURS.length]);
       else if (p.kind === 'dreidel') KIT.dreidel(kit, 0, -0.12, 0, 0, 2.4, KIT.BLUE);
       else if (p.kind === 'snowstar') snowstar(kit);
+      else if (p.kind === MONTHLY_KIND) MONTHLY_LOOKS[p.look](kit.at(0, 0, 0, 0, 1));
       else KIT.gelt(kit, 0, -0.04, 0, 6, 3);
       const group = new THREE.Group();
       for (const m of KIT.meshesOf(kit.solid, kit.glow, 'holidayFind', { reducedMotion: true, sparse: true })) group.add(m);
@@ -167,6 +169,7 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
     take(f);
     log.mark(takenKey(f.id));
     fx?.burst?.(cat?.position, 0xf2c14e, 12);
+    if (f.kind === MONTHLY_KIND) return handleMonthly(f, finds, { progression, log, hud, audio, by: a.by, petName: a.petName }, takenKey);
     const walkKey = f.holiday === 'winter' ? WINTER_WALK_KEY : WALK_KEY;
     const first = log.count(walkKey) === 0;
     log.mark(walkKey);
@@ -198,7 +201,8 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
 
 // holidayFinds(scene, { areaId, pick, seed, now, ... }) -> the walk's finds, or null when it has none (outside a window, Off, no
 // spots, the den, the guided first walk).
-export function holidayFinds(scene, { areaId, pick = 'auto', seed, now = new Date(), isDen = false, lessonKind = null, ground, reducedMotion = false, onNear } = /** @type {any} */ ({})) {
-  const plan = planHolidayFinds({ areaId, set: decorSet(pick, now), winter: winterOpen(pick, now), seed, isDen, lessonKind });
-  return plan.length ? createHolidayFinds(scene, { plan, ground, reducedMotion, onNear }) : null;
+export function holidayFinds(scene, { areaId, pick = 'auto', seed, now = new Date(), isDen = false, lessonKind = null, ground, reducedMotion = false, onNear, owned = [] } = /** @type {any} */ ({})) {
+  const plan = [...planHolidayFinds({ areaId, set: decorSet(pick, now), winter: winterOpen(pick, now), seed, isDen, lessonKind }), ...planMonthlyFinds({ areaId, owned, isDen, lessonKind, now })];
+  // `intro`: the monthly hunt's card, shown once on arrival (walkstart.js sends it as the arrival line); '' when there is no hunt.
+  return plan.length ? Object.assign(createHolidayFinds(scene, { plan, ground, reducedMotion, onNear }), { intro: monthlyIntro(plan) || null }) : null;
 }

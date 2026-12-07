@@ -117,7 +117,7 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
   hud.show();
   hud.setArea(placeName(areaId, progression.state.edition, CATALOG) || areaData.name);
   // Kittypets: the arrival line waits for the walk to start (the Ready? card covers the toasts); main.js toasts it on the first engage.
-  session.arrivalLine = strayCats.strays.some((s) => s.wanderer) && !state.colony?.cats?.some((c) => c.name === wanderName) ? wanderArrivalLine(wanderName) : null;
+  session.arrivalLine = strayCats.strays.some((s) => s.wanderer) && !state.colony?.cats?.some((c) => c.name === wanderName) ? wanderArrivalLine(wanderName) : (session.holidayFinds?.intro ?? null); // (else the monthly hunt's card, world/monthlyfinds.js)
   hud.setPoints(state.points);
   hud.setRank(session.rankTitle);
   hud.setGoals(goalRows(session.goals));
