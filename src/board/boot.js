@@ -17,6 +17,7 @@ import { forceTv, getProfile } from '../profile.js';
 import { startBoardSaves, watchWrites } from './save.js';
 import { RAW_STORAGE } from '../playerboot.js';
 import { watchStuckTouches } from './stuck.js';
+import { settleWithin, watchPause } from './lifecycle.js';
 import { decidePath, onNativeTouch } from './touchpath.js';
 import { createTouchPlay, BOARD_TAP_PX } from './touchplay.js';
 import { createPieceTracker } from './pieces.js';
@@ -32,7 +33,7 @@ const TAP_MS = 500;
 const NATIVE_WAIT_MS = 400; // how long after a Board finger lands to wait for the browser's own touch event (a busy start-up is slow)
 
 /**
- * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, walk?: () => import('./touchplay.js').Walk | null, zoomBy?: (dir: number) => void, ping?: () => void, home?: () => void, photo?: () => void }} [game]  main.js's settings and their applier, and the walk (src/board/touchplay.js)
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, walk?: () => import('./touchplay.js').Walk | null, zoomBy?: (dir: number) => void, ping?: () => void, home?: () => void, photo?: () => void, hold?: (on: boolean) => void }} [game]  main.js's settings and their applier, and the walk (src/board/touchplay.js)
  */
 export function startBoard(game = {}) {
   if (!Board.isOnDevice) {
@@ -46,7 +47,8 @@ export function startBoard(game = {}) {
   boardProfiles(saves);
   const stuck = watchStuckTouches({ win: window, doc: document, log });
   const play = touchPlay(game);
-  pauseMenu(saves, stuck, game, play);
+  const pause = watchPause({ win: window, doc: document, hold: (on) => game.hold?.(on), release: (why) => { stuck.releaseAll(why); play?.reset(); }, log });
+  pauseMenu(saves, stuck, game, play, pause);
   touchBridge(stuck, play);
 }
 
@@ -62,7 +64,8 @@ function boardSaves() {
     if (m) {
       watchWrites(storage, m);
       m.flush(); // a first install has no Board save yet: write one now, not at the game's next write
-      document.addEventListener('visibilitychange', () => { if (document.hidden) m.flush(); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) m.flush(true); });
+      window.addEventListener('pagehide', () => { m.flush(true); }); // the page may end without ever being hidden first
     }
     return m;
   }).catch((err) => { log('saves: failed to start', String(err)); return null; });
@@ -71,7 +74,7 @@ function boardSaves() {
 // Board profiles as the game's players (src/board/profiles.js): checked every 2 s while the home screen is up (a
 // switch mid-walk waits for home, so a walk is never cut off), and the console's profile switcher shown only there
 // (Board draws it top left, over the walk's HUD). Starts once the saves are settled: a restore reloads first.
-/** @param {Promise<{ flush: () => Promise<void> } | null>} saves */
+/** @param {Promise<{ flush: (force?: boolean) => Promise<void> } | null>} saves */
 function boardProfiles(saves) {
   const raw = RAW_STORAGE ?? safeStorage();
   const onHome = () => { const h = document.getElementById('homebase'); return !!h && !h.classList.contains('hidden'); };
@@ -94,7 +97,7 @@ function boardProfiles(saves) {
     if (id === seen) return;
     seen = id;
     if (!id) return;
-    const plan = decide(readMap(raw), id, readIndex(raw), MAX_PLAYERS);
+    const plan = decide(readMap(raw), id, readIndex(raw), MAX_PLAYERS, prof?.type);
     if (plan.do === 'stay') return;
     log(`profiles: this profile -> ${plan.do}${'id' in plan ? ` ${plan.id}` : ''}`); // never the child's name
     if (!applyProfile(raw, id, plan, SAVE_KEY)) return;
@@ -173,12 +176,13 @@ function perfMirror() {
 }
 
 /**
- * @param {Promise<{ flush: () => Promise<void> } | null>} saves
+ * @param {Promise<{ flush: (force?: boolean) => Promise<void> } | null>} saves
  * @param {ReturnType<typeof watchStuckTouches>} stuck
- * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, home?: () => void, photo?: () => void }} game
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, home?: () => void, photo?: () => void, hold?: (on: boolean) => void }} game
  * @param {ReturnType<typeof createTouchPlay> | null} play
+ * @param {ReturnType<typeof watchPause>} pause
  */
-function pauseMenu(saves, stuck, game, play) {
+function pauseMenu(saves, stuck, game, play, pause) {
   try {
     const { settings, applySettings, onVolumeHeard } = game;
     // Quit and "Save & quit" both keep the cat first (below).
@@ -208,6 +212,7 @@ function pauseMenu(saves, stuck, game, play) {
         log(`pause menu: volume now sounds ${Math.round(Number(settings.get('volume')) * 100)}, music ${Math.round(Number(settings.get('musicVolume')) * 100)}`);
       }
       // The menu took the glass: any finger the game still holds (the joystick) was lifted while it was open.
+      pause.resume('menu result'); // whatever the menu was, it is closed now
       if (r.action === 'resume' || r.action === 'custom_button') { stuck.releaseAll('system menu closed'); play?.reset(); }
       if (r.action === 'custom_button' && r.customButtonId === 'controls' && play) {
         play.setMode(play.mode === 'finger' ? 'joystick' : 'finger');
@@ -222,7 +227,8 @@ function pauseMenu(saves, stuck, game, play) {
         log(`screen turned ${on ? 'around' : 'back'}`);
       }
       // Quit keeps the cat first: the last few seconds of play may not be on the Board yet.
-      if (r.action === 'quit' || r.action === 'save_and_quit') saves.then((m) => m?.flush()).catch(() => {}).finally(() => Board.application.quit());
+      // Never longer than QUIT_WAIT_MS: a save that does not settle must not trap the player in the game.
+      if (r.action === 'quit' || r.action === 'save_and_quit') settleWithin(saves.then((m) => m?.flush(true))).then((how) => { if (how !== 'done') log(`quit: the save ${how}; quitting anyway`); Board.application.quit(); });
     });
   } catch (err) {
     log('pause menu failed', String(err));
