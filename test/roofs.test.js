@@ -125,8 +125,8 @@ const centreOf = (b) => {
 // added, never merged: +1 mesh -> 117 / 68 / 37,335 (merged 59 -> 60 / 30).
 // beauty-roofs (roofsbeauty.js, folded into the alley kit paint bucket: no mesh or caster added):
 // moss, litter, splashes, weeds and pot plants on the flat roofs, +1,827 -> 117 / 68 / 39,162.
-const MEASURED_BUILT = { meshes: 117, casters: 68, triangles: 39162 };
-const MEASURED_MERGED = { meshes: 60, casters: 30, triangles: 39162 };
+const MEASURED_BUILT = { meshes: 121, casters: 70, triangles: 39591 }; // + the chimney nook and its line (src/world/roofsnook.js): 4 meshes, 2 casters, drawn in the roofs' own paint material so they merge (the 117 meshes, 68 casters and 39162 triangles before), 429 triangles
+const MEASURED_MERGED = { meshes: 61, casters: 31, triangles: 39591 }; // 60, 30 and 39162 before the chimney nook
 const MEASURED_DRAWS = 0;
 const TOWN_TRIANGLES = 4960; // the far town's one mesh (Task A: 3,992 before; 4,964 until round two, Task E: its back rows lower, so their fronts have room for three lit windows fewer; 4,958 until Task G: its back row's tallest 2 m higher again, one window more)
 
@@ -2408,19 +2408,21 @@ describe('the Rooftops drawn', () => {
     const got = f.reachable(f.regionAt(ROOFS_SPAWN.x, ROOFS_SPAWN.z));
     const reached = (x, z, y = area.ground.y(x, z)) => got.has(f.regionAt(x, z, y));
     expect(area.collectibles).toEqual(ROOFS_COLLECTIBLES.map((c) => ({ ...c })));
-    expect(area.collectibles).toHaveLength(5);
+    expect(area.collectibles).toHaveLength(6);
+    // the chimney nook's find, view and mouse are Tightrope Tail's (the keyed line-3: test/trials.rewards.test.js reaches them with it)
+    const KEYED = new Set(['roofs-6', 'chimney-nook']);
     const plain = /^[a-z][a-z ’'-]+$/;
     for (const c of area.collectibles) {
       expect(c.label, c.id).toMatch(plain);
       expect(c.y, c.id).toBeUndefined(); // the walk adds the ground under it
-      expect([c.id, reached(c.x, c.z)]).toEqual([c.id, true]);
+      expect([c.id, reached(c.x, c.z)]).toEqual([c.id, !KEYED.has(c.id)]);
     }
     const inAlley = area.collectibles.filter((c) => area.ground.y(c.x, c.z) === LEVELS.GROUND && c.z > 34);
-    const onRoofs = area.collectibles.filter((c) => area.ground.y(c.x, c.z) >= LEVELS.GARAGE);
+    const onRoofs = area.collectibles.filter((c) => area.ground.y(c.x, c.z) >= LEVELS.GARAGE && !KEYED.has(c.id));
     expect([inAlley.length, onRoofs.length]).toEqual([1, 4]);
     expect(area.scenics).toEqual(ROOFS_SCENICS.map((c) => ({ ...c })));
-    expect(area.scenics.map((s) => s.label)).toEqual(['the clock tower', 'the warehouse roof', 'the terrace roofs']);
-    for (const s of area.scenics) expect([s.id, reached(s.x, s.z)]).toEqual([s.id, true]);
+    expect(area.scenics.map((s) => s.label)).toEqual(['the clock tower', 'the warehouse roof', 'the terrace roofs', 'the chimney nook']);
+    for (const s of area.scenics) expect([s.id, reached(s.x, s.z)]).toEqual([s.id, !KEYED.has(s.id)]);
     const d = area.anchors.discoveries;
     expect(d).toEqual(ROOFS_DISCOVERIES);
     expect(Object.keys(d)).toEqual(['garden', 'loft', 'vane', 'skylight', 'telescope', 'chimney']);
@@ -2744,8 +2746,8 @@ describe('The Rooftops: in every per-area list (ROOFS_REGISTRATION)', async () =
   it('three golden mice, each on one level, clear, reached without Long Leap', async () => {
     const { GOLD_MICE } = await import('../src/goldmice.js');
     const mice = REG.goldMice;
-    expect(mice.map((m) => m.id)).toEqual(['gm-roofs-1', 'gm-roofs-2', 'gm-roofs-3']);
-    const groundOf = [LEVELS.TANK, LEVELS.LANTERN, LEVELS.GROUND];
+    expect(mice.map((m) => m.id)).toEqual(['gm-roofs-1', 'gm-roofs-2', 'gm-roofs-3', 'gm-roofs-4']);
+    const groundOf = [LEVELS.TANK, LEVELS.LANTERN, LEVELS.GROUND, LEVELS.FLAT];
     const crossEnds = ROOFS_TRAVERSAL.crossings.flatMap((c) => [c.points[0], c.points[c.points.length - 1]]);
     const hopEnds = area.traversal.hops.flatMap((h) => [{ x: h.x0, z: h.z0 }, { x: h.x1, z: h.z1 }]);
     // at least 1.5 m from every collectible and discovery anchor. A crossing's or hop's
@@ -2756,6 +2758,7 @@ describe('The Rooftops: in every per-area list (ROOFS_REGISTRATION)', async () =
     mice.forEach((m, i) => {
       expect(oneLevel(m.x, m.z), `${m.id} on one level`).toBe(true);
       expect(clear(m), `${m.id} clear`).toBe(true);
+      if (m.id === 'gm-roofs-4') { expect(reachedAt(m.x, m.z), 'the chimney nook is Tightrope Tail\'s').toBe(false); return; } // the keyed mouse: test/trials.rewards.test.js
       expect(reachedAt(m.x, m.z), `${m.id} reached without Long Leap`).toBe(true);
       expect(area.ground.y(m.x, m.z), `${m.id} level`).toBeCloseTo(groundOf[i], 6);
       // a reached cell within 0.9 m whose ground is within 0.1 m of the mouse's

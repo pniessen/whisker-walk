@@ -538,6 +538,9 @@ const ELEVATED = [
   ['pines-find-10', 'pines'], // the beetle wing on the island's meeting stone, 0.4
   ['farm-5', 'farm'], // the key on the tractor's cab roof
   ['fair-5', 'fair'], // the silver whistle on the bandstand's deck
+  ['nest-find', 'neighborhood'], // the nest post's button: Spring Paws' (SKILL_KEYED)
+  ['drey-find', 'park'], // the drey seat's acorn: Sure Claws' (SKILL_KEYED)
+  ['hayloft-find', 'farm'], // the egg on the hayloft door's ledge: Fence Runner's (SKILL_KEYED)
 ].map(([id, area]) => {
   const c = AREAS[area].collectibles.find((x) => x.id === id);
   if (!c) throw new Error(`no collectible ${id} in ${area}`); // renamed or removed
@@ -557,6 +560,7 @@ const STATES = {
   none: {},
   spring: { skills: ['spring-paws'] },
   claws: { skills: [SURE_CLAWS_ID] },
+  fence: { skills: ['fence-runner'] },
   both: { skills: ['spring-paws', SURE_CLAWS_ID] },
 };
 
@@ -565,8 +569,16 @@ const STATES = {
 // reached by the house's own ledge climbs, pinned in test/housethings.test.js
 // and test/housegame.test.js. Only the house is skipped, by name, so any other
 // area missing from AREAS still fails loudly.
+// The skill trials' keyed rewards (docs/superpowers/specs/2026-12-07-movement-skill-trials-design.md section 5.3): a find and a golden mouse
+// on a perch only a trial skill reaches. They are left out of every table below, which describes what the BASE moves reach, and
+// proved on their own in 'the skill-keyed rewards' (out of reach without the skill, within it with it). The Rooftops' keyed mouse is on a
+// crossing, not a perch chain, so it is a 0 in the table like its neighbours.
+const SKILL_KEYED = Object.freeze({ 'gm-neigh-4': 'spring-paws', 'nest-find': 'spring-paws', 'gm-park-4': 'sure-claws', 'drey-find': 'sure-claws', 'gm-farm-4': 'fence-runner', 'hayloft-find': 'fence-runner' });
+// The two slice 2 rewards on the ground, which no perch chain models: the Seaside's bottle and mouse by the seal's rock (a swim, Sea Legs) and the Park's acorn stash
+// at the race's finish (a weak key, Long Zoomies). Left out of the hop tables; proved in test/trials.rewards2.test.js.
+const GROUND_KEYED = new Set(['gm-sea-4', 'gm-park-5']);
 const NOT_MODELLED = new Set(['house', 'lighthouse', 'moon', 'greenhouse', 'reef', 'crystal', 'snowville', 'jungle', 'treehouse']); // (the Treehouse's three are walked on its own plan, up its flights of stairs: test/treehousefinds.test.js) (Snowville's three are on foot, walked on its own plan: test/snowvillefinds.test.js) (the Greenhouse's three are walked on its own plan: test/greenhousegold.test.js) (Lighthouse Point's three are walked on its own plan: test/lighthousegold.test.js; the Moon's three are climbed on the Moon's own budget: test/moonfinds.test.js; the Reef's are floated to, R3)
-const CLIMB_MICE = Object.entries(GOLD_MICE).filter(([area]) => !NOT_MODELLED.has(area));
+const CLIMB_MICE = Object.entries(GOLD_MICE).filter(([area]) => !NOT_MODELLED.has(area)).map(([area, mice]) => [area, mice.filter((m) => !SKILL_KEYED[m.id] && !GROUND_KEYED.has(m.id))]);
 
 function hopTable(state, fenceRun = false) {
   const budget = climbBudget(state);
@@ -575,7 +587,7 @@ function hopTable(state, fenceRun = false) {
   for (const [area, mice] of CLIMB_MICE) {
     for (const m of mice) out[m.id] = minHops(m, seen(area), budget, fenceRun);
   }
-  for (const c of ELEVATED) {
+  for (const c of ELEVATED.filter((e) => !SKILL_KEYED[e.id])) {
     out[c.id] = minHops({ x: c.x, z: c.z, y: c.y }, seen(c.area), budget, fenceRun);
   }
   return out;
@@ -645,6 +657,7 @@ const SHIPPED_HOPS = {
   'gm-roofs-1': 0,
   'gm-roofs-2': 0,
   'gm-roofs-3': 0,
+  'gm-roofs-4': 0, // the chimney nook's (the Tightrope Tail line, a crossing)
   // The Market Square: the cheese stall's awning (crates 0.95 -> awning 2.3), a crate
   // stack's top (1.04, one hop off the cobbles) and one hidden low by the west shop fronts
   'gm-market-1': 2,
@@ -671,7 +684,7 @@ describe('shipped golden mice and rooftop collectible — no skills', () => {
   it('no mouse is reachable without a perch except the three deliberately-hidden ground ones', () => {
     const table = hopTable(STATES.none);
     const ground = Object.entries(table).filter(([, hops]) => hops === 0).map(([id]) => id);
-    expect(ground.sort()).toEqual(['gm-docks-3', 'gm-fair-3', 'gm-farm-3', 'gm-gorge-1', 'gm-gorge-3', 'gm-market-3', 'gm-moor-3', 'gm-neigh-3', 'gm-park-3', 'gm-pines-3', 'gm-pines-6', 'gm-river-3', 'gm-roofs-1', 'gm-roofs-2', 'gm-roofs-3', 'gm-sea-3', 'gm-woods-3']);
+    expect(ground.sort()).toEqual(['gm-docks-3', 'gm-fair-3', 'gm-farm-3', 'gm-gorge-1', 'gm-gorge-3', 'gm-market-3', 'gm-moor-3', 'gm-neigh-3', 'gm-park-3', 'gm-pines-3', 'gm-pines-6', 'gm-river-3', 'gm-roofs-1', 'gm-roofs-2', 'gm-roofs-3', 'gm-roofs-4', 'gm-sea-3', 'gm-woods-3']);
     for (const hops of Object.values(table)) expect(hops).toBeLessThan(Infinity);
   });
 });
@@ -914,7 +927,7 @@ describe('Fence Runner — the shipped-content pin', () => {
     for (const state of Object.values(STATES)) {
       const table = hopTable(state, true);
       const ground = Object.entries(table).filter(([, h]) => h === 0).map(([id]) => id);
-      expect(ground.sort()).toEqual(['gm-docks-3', 'gm-fair-3', 'gm-farm-3', 'gm-gorge-1', 'gm-gorge-3', 'gm-market-3', 'gm-moor-3', 'gm-neigh-3', 'gm-park-3', 'gm-pines-3', 'gm-pines-6', 'gm-river-3', 'gm-roofs-1', 'gm-roofs-2', 'gm-roofs-3', 'gm-sea-3', 'gm-woods-3']);
+      expect(ground.sort()).toEqual(['gm-docks-3', 'gm-fair-3', 'gm-farm-3', 'gm-gorge-1', 'gm-gorge-3', 'gm-market-3', 'gm-moor-3', 'gm-neigh-3', 'gm-park-3', 'gm-pines-3', 'gm-pines-6', 'gm-river-3', 'gm-roofs-1', 'gm-roofs-2', 'gm-roofs-3', 'gm-roofs-4', 'gm-sea-3', 'gm-woods-3']);
       for (const hops of Object.values(table)) expect(hops).toBeLessThan(Infinity);
     }
   });
@@ -1040,8 +1053,8 @@ describe('CF-9b — the gated perches themselves', () => {
     expect(GATED.market).toEqual([]);
   });
 
-  it('has two perches gated on another skill: the Neighborhood\'s nest post (Spring Paws, the garden hop trial) and the Farm\'s far fence post (Fence Runner)', () => {
-    expect(Object.entries(TRIAL_GATED).filter(([, l]) => l.length).map(([id, l]) => [id, l.map((p) => p.requires)])).toEqual([['neighborhood', ['spring-paws']], ['farm', ['fence-runner']]]);
+  it('has two perches gated on another skill: the Neighborhood\'s nest post (Spring Paws, the garden hop trial) and the Farm\'s far fence post and the keyed run on from the first post to the hayloft door (Fence Runner, six in all)', () => {
+    expect(Object.entries(TRIAL_GATED).filter(([, l]) => l.length).map(([id, l]) => [id, l.map((p) => p.requires)])).toEqual([['neighborhood', ['spring-paws']], ['farm', ['fence-runner', 'fence-runner', 'fence-runner', 'fence-runner', 'fence-runner', 'fence-runner']]]);
   });
 
   it('gates every one of them on Sure Claws and nothing else', () => {
@@ -1100,8 +1113,11 @@ describe('CF-9b — the gated perches themselves', () => {
     // no feats.perch tally (so a Mischief ability cannot buy the two
     // Traversal ones), and no effect on the "the Docks has the most vantage
     // perches" invariant test/docks.test.js pins.
+    // ...except the two keyed perches of the skill trials, whose view is the point (SKILL_KEYED): each carries a label and a vantage flag.
+    const keyed = (p) => p.requires === 'sure-claws' ? (p.x === 9.65 && p.z === 27.9) : p.requires === 'fence-runner' ? (p.x === -6.5 && p.z === -18) : false;
     for (const list of Object.values(GATED)) {
       for (const p of list) {
+        if (keyed(p)) { expect(typeof p.label).toBe('string'); expect(p.vantage).toBe(true); continue; }
         expect(p.label).toBeUndefined();
         expect(p.vantage).toBeUndefined();
       }
@@ -1216,7 +1232,7 @@ describe('CF-9b — the gated perches short-circuit nothing', () => {
       for (const [area, mice] of CLIMB_MICE) {
         for (const m of mice) out[m.id] = minHops(m, UNGATED[area], budget, fenceRun);
       }
-      for (const c of ELEVATED) {
+      for (const c of ELEVATED.filter((e) => !SKILL_KEYED[e.id])) {
         out[c.id] = minHops({ x: c.x, z: c.z, y: c.y }, UNGATED[c.area], budget, fenceRun);
       }
       return out;
@@ -1237,7 +1253,7 @@ describe('CF-9b — the gated perches short-circuit nothing', () => {
     // hand the player a mouse that the chain is supposed to be the price of.
     const targets = CLIMB_MICE.flatMap(([area, mice]) =>
       mice.filter((m) => m.y > 0).map((m) => ({ area, ...m })))
-      .concat(ELEVATED.map((c) => ({ area: c.area, id: c.id, x: c.x, z: c.z, y: c.y })));
+      .concat(ELEVATED.filter((e) => !SKILL_KEYED[e.id]).map((c) => ({ area: c.area, id: c.id, x: c.x, z: c.z, y: c.y })));
     for (const t of targets) {
       for (const g of GATED[t.area]) {
         const inWindow = Math.hypot(g.x - t.x, g.z - t.z) < 1.0 && Math.abs(g.y - t.y) < 0.9;
@@ -1251,7 +1267,7 @@ describe('CF-9b — the gated perches short-circuit nothing', () => {
       for (const fenceRun of [false, true]) {
         const table = hopTable(state, fenceRun);
         const ground = Object.entries(table).filter(([, h]) => h === 0).map(([id]) => id);
-        expect(ground.sort()).toEqual(['gm-docks-3', 'gm-fair-3', 'gm-farm-3', 'gm-gorge-1', 'gm-gorge-3', 'gm-market-3', 'gm-moor-3', 'gm-neigh-3', 'gm-park-3', 'gm-pines-3', 'gm-pines-6', 'gm-river-3', 'gm-roofs-1', 'gm-roofs-2', 'gm-roofs-3', 'gm-sea-3', 'gm-woods-3']);
+        expect(ground.sort()).toEqual(['gm-docks-3', 'gm-fair-3', 'gm-farm-3', 'gm-gorge-1', 'gm-gorge-3', 'gm-market-3', 'gm-moor-3', 'gm-neigh-3', 'gm-park-3', 'gm-pines-3', 'gm-pines-6', 'gm-river-3', 'gm-roofs-1', 'gm-roofs-2', 'gm-roofs-3', 'gm-roofs-4', 'gm-sea-3', 'gm-woods-3']);
         for (const hops of Object.values(table)) expect(hops).toBeLessThan(Infinity);
       }
     }
@@ -1301,4 +1317,24 @@ describe('bestPerch — the ground option (Gorge part 1)', () => {
     }
     expect(n).toBeGreaterThan(100);
   });
+});
+
+// The skill trials' keyed rewards (SKILL_KEYED): each find and golden mouse is out of reach without its skill and in reach with it, one climb
+// from a perch that only that skill shows.
+describe('the skill-keyed rewards', () => {
+  const targets = [
+    ...Object.values(GOLD_MICE).flat().filter((m) => SKILL_KEYED[m.id]).map((m) => ({ ...m, area: m.id.startsWith('gm-neigh') ? 'neighborhood' : m.id.startsWith('gm-farm') ? 'farm' : 'park' })),
+    ...ELEVATED.filter((e) => SKILL_KEYED[e.id]),
+  ];
+  it('there are two of each (a find and a mouse) for the three perch trials', () => expect(targets.map((t) => t.id).sort()).toEqual(['drey-find', 'gm-farm-4', 'gm-neigh-4', 'gm-park-4', 'hayloft-find', 'nest-find']));
+  for (const t of targets) {
+    it(`${t.id} is out of reach without ${SKILL_KEYED[t.id]} and one hop with it`, () => {
+      const skills = { skills: [SKILL_KEYED[t.id]] };
+      expect(minHops(t, visiblePerches(AREAS[t.area].perches, STATES.none), climbBudget(STATES.none))).toBe(Infinity);
+      for (const other of [STATES.spring, STATES.claws, STATES.fence]) if (other.skills[0] !== SKILL_KEYED[t.id]) expect(minHops(t, visiblePerches(AREAS[t.area].perches, other), climbBudget(other))).toBe(Infinity);
+      const hops = minHops(t, visiblePerches(AREAS[t.area].perches, skills), climbBudget(skills), SKILL_KEYED[t.id] === 'fence-runner'); // the level dashes need the fence run on
+      expect(hops).toBeGreaterThan(0);
+      expect(hops).toBeLessThan(Infinity);
+    });
+  }
 });
