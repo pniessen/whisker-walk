@@ -42,11 +42,13 @@ const DEFAULTS = {
   couchMode: false,
   // "Split screen when the cats wander apart": with couch mode on, the screen splits when the cats part (src/coop/splitview.js). On by default (owner, 2026-12-05); ?split=0 / ?split=1 override for one page load. Per device.
   splitScreen: true,
-  // "Send crash reports to the game maker" (src/crashlog.js). On by default in the family's iOS app only (build mode 'ios', 2026-11-28 owner choice); off in every other build until a grown-up turns it on. Per device; never in the save.
   // Legacy Edition's move (2026-11-28): null until this device has shown the one-time "has moved on" card, then her walk count at that moment (the
   // pick-your-crew card comes after her next walk). Per device; never in the save.
   legacyMoveWalks: null,
-  crashUpload: typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'ios',
+  // "Send play and speed reports": the ONE switch for everything sent to the game maker (crash reports, speed, walk summaries,
+  // the R&D counts; docs/telemetry.md). On by default in every build (owner, 2026-12-06: three players in development);
+  // a family turns it off in Settings, and then nothing is sent. Per device; never in the save.
+  crashUpload: true,
 };
 
 const PROFILE_OVERRIDE = ['auto', 'phone', 'tablet', 'laptop', 'tv'];

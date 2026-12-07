@@ -1,5 +1,6 @@
 import { HEAD, SKULL } from './torso.js';
-import { layScar, layNick, skullSurface, coatBase, fullColour, hangMesh, fitScars, UP, FWD, OUT } from './scarmesh.js';
+import * as THREE from 'three';
+import { layScar, layNick, skullSurface, coatBase, fullColour, hangMesh, fitScars, torsoHit, SCAR_LAYOUT, UP, FWD, OUT } from './scarmesh.js';
 
 // The builder's scar mark (builder-scars, 2026-11-27): ONE small healed stroke
 // on the cat's right, chosen in the cat builder (customcats.js SCARS) and
@@ -42,4 +43,30 @@ export function setCatMark(cat, ids) {
     strips: [...onHead.strips, ...onEar.strips], split: onHead.points.length, earSplit: points.length, earKey: onEar.points.length ? 'earR' : null,
   });
   fitScars(cat);
+}
+
+// The deputy's scar (role quests, docs/superpowers/specs/2026-12-06-role-quests-design.md section 5.4): ONE healed stroke across the right
+// shoulder, in its own mesh 'deputymark' (so neither the builder's marks nor a fight's scars are touched), laid on the torso like a body scar.
+// 4 segments: at most 8 triangles and 10 vertices. Drawn only while the role is worn (src/rolequest/look.js). Returns the way back.
+// A long stroke, running diagonally over the top of the shoulder (across the back's ridge toward the right flank) so part of it shows from either side.
+export const DEPUTY_MARK = Object.freeze({ ...SCAR_LAYOUT.shoulder, dir: [0.18, 1, -0.45], ref: FWD, toward: OUT, slant: 0.75, length: 0.3, width: 0.03, gap: 0, single: true });
+const CREAM = 0xece3cf, GREY_BROWN = 0x5e544c;
+export function setDeputyMark(cat) {
+  const parts = cat.userData.parts;
+  if (!parts?.body || parts.deputyMark || cat.userData.breed === 'hagrid') return () => {};
+  const { body } = parts;
+  const S = cat.userData.base?.bodyScale ?? body.scale.toArray();
+  const out = /** @type {{ points: import('three').Vector3[], normals: import('three').Vector3[], under: import('three').Color[], strips: number[], units: number }} */ ({ points: [], normals: [], under: [], strips: [], units: 1 });
+  if (!layScar(DEPUTY_MARK, 1, torsoHit(body.geometry, S), out) || out.points.length === 0) return () => {};
+  // pale cream on a dark or middling coat, a dark grey-brown on a pale one: always against the coat, never pink
+  const base = coatBase(body.geometry);
+  const full = new THREE.Color(base.r * 0.299 + base.g * 0.587 + base.b * 0.114 > 0.5 ? GREY_BROWN : CREAM);
+  const colours = out.under.flatMap(() => [full.r, full.g, full.b]);
+  const mesh = hangMesh(cat, 'deputymark', {
+    rest: out.points.flatMap((p) => [p.x / S[0], p.y / S[1], p.z / S[2]]), restNormal: out.normals.flatMap((v) => v.toArray()),
+    colours, under: out.under.flatMap((u) => u.toArray()), strips: out.strips, split: 0, earSplit: 0, earKey: null,
+  });
+  parts.deputyMark = mesh;
+  fitScars(cat);
+  return () => { if (parts.deputyMark !== mesh) return; mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.dispose(); delete parts.deputyMark; };
 }

@@ -132,14 +132,16 @@ export const GOLD_MICE = {
   ],
   // The Gorge (src/world/gorge.js). Its y values are heights above the ground
   // under each mouse (part 1, R4): createGoldMice adds the ground. One is
-  // deep in a cave, one up a chain, and one tucked in a den on the way up.
+  // deep in a cave, one up a chain, and one in the Pine Highlands' bed of
+  // needles, the reward for the fallen pine or the scramble (it was in the
+  // Lookout den until 2026-12-06; the id is the same).
   gorge: [
     // at the back of the Echo Cave's chamber, on the floor (ground 0)
     { id: 'gm-gorge-1', x: -29.5, z: 33.5, y: 0 },
     // top of the Summit Rock chain, on the clifftop (ground 12): boulder 0.72 -> pillar 1.9
     { id: 'gm-gorge-2', x: 25, z: -24, y: 1.9 },
-    // in the Lookout den, beside the Lookout Ledge (ground 4)
-    { id: 'gm-gorge-3', x: 4.6, z: -9.6, y: 0 },
+    // at the edge of the bed of pine needles on the Pine Highlands (ground 9)
+    { id: 'gm-gorge-3', x: -32.4, z: -40.5, y: 0 },
   ],
   // Appletree Farm (src/world/farm.js), the same shape as the street areas: two
   // on the tops of perch chains, at the perches' own numbers, and one hidden

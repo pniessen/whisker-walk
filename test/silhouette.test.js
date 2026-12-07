@@ -161,7 +161,7 @@ describe('builder — roundedBox (Wave 4.1)', () => {
     // (one per bloom colour and one for stems and leaves; they were twelve), 12 patches, 84 fewer; its kerbs, fringe, beds, tracks,
     // mailbox and lamp parts are folded into meshes the area already had, so nothing else moved.
     // Park 181 -> 182: the Sure Claws drey on the keyed seat (one merged mesh, src/world/trialsteps.js)
-    const expected = { neighborhood: 323, park: 182, docks: 521, seaside: 70, den: 288 };
+    const expected = { neighborhood: 323, park: 182, docks: 521, seaside: 70, den: 300 /* hidden cat flap, from main */ };
     const builds = {
       neighborhood: buildNeighborhood, park: buildPark, docks: buildDocks,
       seaside: buildSeaside, den: buildDen,
@@ -356,7 +356,7 @@ describe('world files — horizon band wiring (Wave 4.3)', () => {
     // it. Measured per area before the band was wired in. Seaside 26 -> 27:
     // polish-places Task 4's boardwalk end (step board and posts) stands on
     // the sand and takes a soft decal like any other low prop.
-    const expected = { neighborhood: 65, park: 46, docks: 67, seaside: 27, den: 20 };
+    const expected = { neighborhood: 65, park: 46, docks: 67, seaside: 27, den: 24 }; // den 20 -> 24: the hidden cat flap's low pieces each take a soft decal (neighborhood 61 -> 65 and park 42 -> 46: the trial steps take soft decals)
     const builds = {
       neighborhood: buildNeighborhood, park: buildPark, docks: buildDocks,
       seaside: buildSeaside, den: buildDen,

@@ -238,7 +238,7 @@ export function createIntruders(scene, areaId, {
   showNames = false,
   hostile = () => false,
   onNotice = () => {},
-  onBuild = () => {},
+  onBuild = () => {}, noticeRange = () => NOTICE_RANGE, // (noticeRange: a cat with a sharp patrol, the deputy's ability, is noticed from farther)
   ground = null,
   // Fight moves and scars: the scars (scars.js render entries) a cast member
   // wears, by its cast id, applied when its mesh is built.
@@ -468,7 +468,7 @@ export function createIntruders(scene, areaId, {
         pose = cur.stage ? cur.stage.pose : 'cross';
         speed = 0;
       } else if (cur.state !== 'fleeing' && cur.hostile && catPos
-        && Math.hypot(catPos.x - g.position.x, catPos.z - g.position.z) < NOTICE_RANGE
+        && Math.hypot(catPos.x - g.position.x, catPos.z - g.position.z) < noticeRange()
         && (!G || G.sameLevel(catPos.x, catPos.z, g.position.x, g.position.z))) {
         pose = 'cross';
         if (!cur.noticed) {

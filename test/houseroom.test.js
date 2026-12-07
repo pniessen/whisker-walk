@@ -99,9 +99,9 @@ describe('a room walks the house like any place', () => {
   }
   async function propose(members, area) {
     const hub = members.hub;
-    for (const m of members.list) await m.rooms.join('ABCD');
+    for (const m of members.list) await m.rooms.join('ABCDEF');
     const proposer = createNet(hub.transport());
-    await proposer.join('ABCD', { playerId: '0000-first-01', petName: 'Pip' });
+    await proposer.join('ABCDEF', { playerId: '0000-first-01', petName: 'Pip' });
     proposer.sendEvent({ v: 1, id: '0000-first-01', type: 'walk-config', area, dusk: false, seed: 5 });
     vi.advanceTimersByTime(MEMBER_GATHER_MS * 3);
   }
