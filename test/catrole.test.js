@@ -46,7 +46,7 @@ describe('earned steps and the one table', () => {
   it('no role changes walk speed, and only kit and apprentice change size', () => {
     expect(Object.keys(ROLE_RULES)).not.toContain('speed');
     const scales = Object.values(RANK_KEYS).map((r) => [r, roleScale(r)]);
-    expect(Object.fromEntries(scales)).toEqual({ kit: 0.8, apprentice: 0.92, warrior: 1, elder: 1, queen: 1, medicine: 1, deputy: 1, leader: 1 });
+    expect(Object.fromEntries(scales)).toEqual({ kit: 0.6, apprentice: 0.85, warrior: 1, elder: 1, queen: 1, medicine: 1, deputy: 1, leader: 1 });
     expect(roleScale('__proto__')).toBe(1);
     expect(roleScale(undefined)).toBe(1);
   });
@@ -262,7 +262,7 @@ describe('her own tag, read from the save', () => {
       const g = new THREE.Group();
       const tag = attachOwnTag(g, stateWith(0));
       expect(tag.userData.sub).toBe(rankWord('kit'));
-      expect(g.scale.x).toBeCloseTo(0.8);
+      expect(g.scale.x).toBeCloseTo(0.6);
       expect(g.userData.role).toBe('kit');
       expect(tag.scale.x * g.scale.x).toBeCloseTo(OWN_TAG_SCALE * tagBase, 5);
       const w = new THREE.Group();

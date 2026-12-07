@@ -7,7 +7,7 @@ Decided by the owner on 2026-12-05 (review items A and G, `docs/engineering-revi
 | Number | Where | Changes when |
 |---|---|---|
 | `SAVE_VERSION` (4) | `src/progression.js` | old saves can no longer be read at all (almost never; a higher one in the cloud is refused) |
-| `SAVE_FORMAT` (3) | `src/saveformat.js` | the save **grows**: a new top-level key, a new field inside one, or catalogue content (a cat, outfit, area or item id) an older build would not know |
+| `SAVE_FORMAT` (4) | `src/saveformat.js` | the save **grows**: a new top-level key, a new field inside one, or catalogue content (a cat, outfit, area or item id) an older build would not know |
 
 **Bump `SAVE_FORMAT` by one in the same pull request that grows the save.** Steps:
 1. Raise `SAVE_FORMAT` in `src/saveformat.js`.
@@ -45,4 +45,5 @@ Merge: when **both** sides have a `changedAt`, a choice both sides changed goes 
 ## Log of bumps
 
 - 2 (2026-12-06): `customCats[].look.moreScars` (up to two more builder scars after `look.scar`). A new field inside a known key. An older build keeps showing `scar` and drops `moreScars` when it re-saves (accepted by the owner).
-- 3 (2026-12-06): `catRoles` (earned special roles, open quest and deeds per cat) and `sleepingCats[].roles`; walk-count picks (`customCats[].catRole.pick`) are folded into `catRoles` on every load. An older build stops pushing to a cloud save with format 3 and asks for an update. Owner-approved shape (role quests, `docs/superpowers/specs/2026-12-06-role-quests-design.md` section 6). Known and accepted: an older build (a tab left open across the deploy) reading a format-3 LOCAL save drops `sleepingCats[].roles` and shows a folded leader as her walk rank; the cloud path is gated. A `catRoles` record is about 100 bytes with a quest and deeds, so an older build's 4 kB carry-through limit for an unknown key is passed at roughly 40 cats with records.
+- 3 (2026-12-06): `garden` ({ seeds, beds }, the Secret Garden's seeds and four beds, `src/gardenseeds.js`). A new top-level key. An older build carries it through untouched (unknown keys ride along) and never reads it.
+- 4 (2026-12-06): `catRoles` (role quests): per-cat role records; also `sleepingCats[].roles`; the old `catRole.pick` is folded into `catRoles` on load and merge. An older build stops pushing to a cloud save with format 4 and asks for an update. Owner-approved shape (role quests, `docs/superpowers/specs/2026-12-06-role-quests-design.md` section 6). Known and accepted: an older build (a tab left open across the deploy) reading a format-4 LOCAL save drops `sleepingCats[].roles` and shows a folded leader as her walk rank; the cloud path is gated. A `catRoles` record is about 100 bytes with a quest and deeds, so an older build's 4 kB carry-through limit for an unknown key is passed at roughly 40 cats with records.
