@@ -14,7 +14,6 @@ import { TERRITORIES, dueOn } from './longdry/rules.js';
 import { cardHint } from './park/help.js';
 
 const PARK_PREVIEW = 'Two blackbirds are building in the oak. The wind keeps undoing it.';
-const PARK_DONE = ['The chicks have flown, and the blackbirds still sing in the oak.'];
 // (the last three lines of the season so far)
 const parkSoFar = (/** @type {import('../types/placestory.js').PlaceStoryRecord} */ rec) => [
   ...(rec.step >= 1 ? [PARK_PREVIEW] : []),
