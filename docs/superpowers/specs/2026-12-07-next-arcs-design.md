@@ -202,6 +202,15 @@ that changes overnight.
 
 ## Owner decisions
 
+**DECIDED 2026-12-06 (owner).**
+1. Mochi's first season ENDS AT THREE beads (Up, Hush, Brave), then she leads, the Big Day, she becomes the child's cat. Sniff, Zoom and Hello become a season two only if the kids keep coming back.
+2. Slice 2 is BUILT AND SWITCHED ON for everyone when it merges: no `?mochi=2` gate; the same on-state as slice 1 (`?mochi=0` turns Mochi off for one page load).
+3. Mochi as an owned cat (save change B) is OK IN PRINCIPLE but NOT in slice 2; it is shown to the owner again before that slice (4) merges.
+4. The Blackbirds' Tree is built in the Park, one stage per calendar day (another builder builds it). Mochi's Hush set piece therefore moves to the Farm hen yard.
+5. As 4: one stage a calendar day.
+
+The numbered questions below are kept as asked.
+
 1. **Mochi's ending: three beads or six?**
    (a) Three beads (Up, Hush, Brave), then "This way!" and the Big Day; Sniff, Zoom and Hello become a season two built only
    if they return. (b) All six, as designed on 6 December, ending months away. (c) No ending yet: keep adding lessons and decide
