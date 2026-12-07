@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { createSettings } from '../src/settings.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
 
@@ -25,7 +26,7 @@ describe('createSettings', () => {
       holidayDecor: 'auto',
       couchMode: false, // 2026-11-28, couch play: off until a grown-up turns it on
       splitScreen: true, // 2026-12-05, split screen with couch play: on until turned off
-      legacyMoveWalks: null, crashUpload: false, // crash reports: off until a grown-up turns it on
+      legacyMoveWalks: null, crashUpload: true, // 2026-12-06, play and speed reports: on in every build until a family turns it off
     });
     expect(settings.get('volume')).toBe(0.8);
   });
@@ -63,7 +64,7 @@ describe('createSettings', () => {
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       profileOverride: 'auto',
-      holidayDecor: 'auto', couchMode: false, splitScreen: true, legacyMoveWalks: null, crashUpload: false,
+      holidayDecor: 'auto', couchMode: false, splitScreen: true, legacyMoveWalks: null, crashUpload: true,
     });
   });
 
@@ -87,7 +88,7 @@ describe('createSettings', () => {
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
       profileOverride: 'auto',
-      holidayDecor: 'auto', couchMode: false, splitScreen: true, legacyMoveWalks: null, crashUpload: false,
+      holidayDecor: 'auto', couchMode: false, splitScreen: true, legacyMoveWalks: null, crashUpload: true,
     });
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
@@ -249,5 +250,19 @@ describe('legacyMoveWalks (the device has shown the Legacy "moved on" card)', ()
     expect(createSettings(storage).get('legacyMoveWalks')).toBe(12);
     storage.setItem('whisker-walk-settings', JSON.stringify({ legacyMoveWalks: 'soon' }));
     expect(createSettings(storage).get('legacyMoveWalks')).toBe(null);
+  });
+});
+
+describe('crashUpload: the one "Send play and speed reports" switch (owner, 2026-12-06)', () => {
+  it('is on by default in every build mode: a constant, not a mode test', () => {
+    expect(createSettings(fakeStorage()).get('crashUpload')).toBe(true);
+    const src = readFileSync(new URL('../src/settings.js', import.meta.url), 'utf8');
+    expect(src).toMatch(/^  crashUpload: true,$/m);
+    expect(src).not.toMatch(/crashUpload:[^\n]*MODE/);
+  });
+  it('stays off once a family turns it off, across a reload', () => {
+    const storage = fakeStorage();
+    createSettings(storage).set('crashUpload', false);
+    expect(createSettings(storage).get('crashUpload')).toBe(false);
   });
 });

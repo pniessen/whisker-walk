@@ -231,6 +231,23 @@ export function createCloud({ rpc, getSecret }) {
     return { status: 'added' };
   }
 
+  // Private co-walk rooms (docs/supabase-v14-private-rooms.sql). Each answers { status, topic? }: the
+  // status is a short word ('ok', 'bad-code', 'removed', 'busy', 'denied', 'taken', 'full'...), and the
+  // topic is believed only if it has the shape the server makes (it becomes a channel name). Never throws
+  // on a bad answer: a server without the functions, or an offline one, is { status: 'offline' }.
+  async function coopCall(name, args) {
+    let r;
+    try { r = await rpc(name, args); } catch { return { status: 'offline' }; }
+    if (!r || typeof r !== 'object') return { status: 'offline' };
+    const status = typeof r.status === 'string' && /^[a-z-]{2,16}$/.test(r.status) ? r.status : 'bad';
+    const topic = typeof r.topic === 'string' && /^coop:[0-9a-f]{64}$/.test(r.topic) ? r.topic : undefined;
+    return topic ? { status, topic } : { status };
+  }
+  const coopRoomOpen = (id, secret, code) => coopCall('coop_room_open', { p_player_id: id, p_secret: secret, p_code: code });
+  const coopRoomJoin = (id, secret, code) => coopCall('coop_room_join', { p_player_id: id, p_secret: secret, p_code: code });
+  const coopRoomKick = (id, secret, code, target) => coopCall('coop_room_kick', { p_player_id: id, p_secret: secret, p_code: code, p_target: target });
+  const coopRoomLeave = (id, secret, code) => coopCall('coop_room_leave', { p_player_id: id, p_secret: secret, p_code: code });
+
   // Colony RPCs (docs/supabase-colony.sql). Pure arg mapping, results passed
   // through unchanged: colonySync's snapshot is untrusted and goes through
   // colony.js's sanitizeSnapshot before the game looks at it.
@@ -334,6 +351,7 @@ export function createCloud({ rpc, getSecret }) {
     colonyInviteOpen, colonyInviteJoin, colonyInviteAnswer, colonySync, colonyFeed, colonyDress,
     colonyTradeOffer, colonyTradeAnswer, colonyTradeCancel,
     deleteSave, deletePlayer,
+    coopRoomOpen, coopRoomJoin, coopRoomKick, coopRoomLeave,
   };
 }
 

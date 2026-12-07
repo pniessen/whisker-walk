@@ -33,7 +33,8 @@ export const KEPT_KEYS = Object.freeze([
   'whisker-walk-redeem-rest', // the guessing rest of the code box: a fresh cat must not skip it
   'whisker-walk-crash-log', // the device's sanitised crash log (src/crashlog.js): about the device, not the cat
   'whisker-walk-perf-log', // the device's performance log (src/perflog.js): numbers about the device, not the cat
-  'whisker-walk-perf-upload', // this install's random performance-report token and the day of its last summary (src/perfupload.js): not derived from the cat
+  'whisker-walk-perf-upload', // the day of this install's last performance summary (src/perfupload.js; an older device may still hold a token, no longer sent): not derived from the cat
+  'whisker-walk-telemetry', // the play and speed reports' note of how the last session ended, and an unfinished walk's row (src/telemetry.js): about the device, not the cat
   'whisker-walk-job-log', // where players got stuck in place jobs (src/jobs/joblog.js): device only, never uploaded
   'whisker-walk-mochi-log', // how Mochi's walks and her lesson went (src/placestory/mochi/log.js): device only, never uploaded
   'whisker-walk-coop', // couch co-op settings (follow, pads) are per device, like the TV mode

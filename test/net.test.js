@@ -1,12 +1,35 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createNet, createFakeHub, generateRoomCode, validPetName } from '../src/net.js';
+import { createNet, createFakeHub, generateRoomCode, validPetName, isTypedRoomCode, normalizeRoomCode, ROOM_CODE_LENGTH } from '../src/net.js';
 import { PHRASES } from '../src/chat.js';
 
 describe('room codes and names', () => {
-  it('generates 4-char codes from the safe alphabet', () => {
-    const code = generateRoomCode(() => 0.5);
-    expect(code).toHaveLength(4);
-    expect(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}$/.test(code)).toBe(true);
+  it('generates 6-char codes from the safe alphabet', () => {
+    const code = generateRoomCode();
+    expect(code).toHaveLength(ROOM_CODE_LENGTH);
+    expect(ROOM_CODE_LENGTH).toBe(6);
+    expect(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/.test(code)).toBe(true);
+    expect(isTypedRoomCode(code)).toBe(true);
+  });
+  it('draws its characters from crypto, not Math.random, and throws away the biased top of a byte', () => {
+    const spy = vi.spyOn(Math, 'random').mockImplementation(() => { throw new Error('Math.random must not be used'); });
+    try {
+      const seen = new Set();
+      for (let i = 0; i < 200; i++) for (const ch of generateRoomCode()) seen.add(ch);
+      expect(seen.size).toBeGreaterThan(25); // not stuck on a few characters
+      // bytes 248..255 are skipped (31 * 8 = 248): 255 255 ... then a good run
+      const bytes = [[255, 250, 248, 0, 1, 2, 3, 4, 5, 6, 7, 8]];
+      const code = generateRoomCode(() => bytes.shift() ?? Uint8Array.from([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]));
+      expect(code).toBe('ABCDEF');
+    } finally { spy.mockRestore(); }
+  });
+  it('a typed code is capitals and digits without look-alikes; nothing else is a code', () => {
+    for (const bad of ['ABCDE', 'ABCDEFG', 'ABCDE0', 'ABCDE1', 'ABCDEO', 'ABCDEI', 'ABCDEL', 'abcdef', 'ABC DE', 'P0123456789abcdef', '', null, 12345, undefined]) expect(isTypedRoomCode(bad), String(bad)).toBe(false);
+  });
+  it('what a child types is made into a code: capitals, spaces and dashes dropped', () => {
+    expect(normalizeRoomCode('abc def')).toBe('ABCDEF');
+    expect(normalizeRoomCode('  ab-cd ef \n')).toBe('ABCDEF');
+    expect(normalizeRoomCode(null)).toBe('');
+    expect(isTypedRoomCode(normalizeRoomCode('k7 m2 qp'))).toBe(true);
   });
   it('validates pet names', () => {
     expect(validPetName('Hagrid')).toBe(true);
