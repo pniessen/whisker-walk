@@ -16,7 +16,7 @@ import { STEP_MAX } from '../ground.js';
 import { createRoofsLife, mixHex } from '../roofslife.js';
 import { DRAWN_ID, ROOFS_BIRDS, flockPerches, perchIndex, roofsCritterSpawns } from './roofsflock.js';
 import { handAngles } from './clockhands.js';
-import { roofsBeauty } from './roofsbeauty.js';
+import { roofsBeauty } from './roofsbeauty.js'; import { addNook } from './roofsnook.js';
 import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js'; import { addWindowFlicker } from './roofsglow.js';
 
 // =============================================================================
@@ -566,7 +566,7 @@ export function build(scene, { water, wind } = /** @type {any} */ ({})) { // esl
     const sleepers = drawSleepers(terrace);
     const moves = new THREE.Group();
     moves.name = 'roofsMoves';
-    drawCrossings(moves, M);
+    drawCrossings(moves, M); addNook(moves); // the chimney nook and its toy (roofsnook.js)
     const markGlow = drawMarks(moves, M, traversal, ground);
 
     // part two: the north, the tower, the discoveries, the street, the town

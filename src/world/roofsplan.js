@@ -88,7 +88,7 @@
 // =============================================================================
 
 import { createGround } from '../ground.js'; import { noseRoom } from './noseroom.js';
-import { createTraversal, LONG_LEAP_ID } from '../traversal.js';
+import { createTraversal, LONG_LEAP_ID } from '../traversal.js'; import { NOOK_BLOCK, NOOK_LINE, NOOK_FIND, NOOK_SCENIC, NOOK_GOLD } from './roofsnookplan.js';
 
 // ---------------------------------------------------------------------------
 // Levels and bounds
@@ -185,7 +185,7 @@ export const BLOCKS = Object.freeze([
   Object.freeze({ id: 'terrace', kind: 'pitched', ...TERRACE, y: L.VOID, ridgeZ: STACK_Z, ridge: L.RIDGE }),
   flat('flatHouse', FLAT_HOUSE_X[0], FLAT_HOUSE_X[1], 3, 12, L.FLAT, { house: 7 }),
   flat('dormer', -10, -4.3, 8, 12, L.FLAT, { house: 5 }),
-  flat('roofTerrace', 14.3, 20, 8, 12, L.FLAT, { house: 10 }),
+  flat('roofTerrace', 14.3, 20, 8, 12, L.FLAT, { house: 10 }), NOOK_BLOCK,
   ...STACK_XS.map((x) => disc(`stack-${x}`, x, STACK_Z, STACK_R, L.RIDGE)),
   // The corner shop, the warehouse and what stands on it.
   flat('cornerShop', 30, 38, -13, 12, L.SHOP),
@@ -356,7 +356,7 @@ const line = (id, xa, xb) => {
   crossings.push({ id, kind: 'line', points: [P(xa, 14, o), P(xa + 0.5, 14, o), P((xa + xb) / 2, 14, o - 0.3), P(xb - 0.5, 14, o), P(xb, 14, o)] });
 };
 line('line-1', EXT_X1(2) + OUT_WIDEN - 0.4, EXT_X0(5) - OUT_WIDEN + 0.4); // out-2 <-> out-5
-line('line-2', EXT_X1(7) + OUT_WIDEN - 0.4, EXT_X0(10) - OUT_WIDEN + 0.4); // out-7 <-> out-10
+line('line-2', EXT_X1(7) + OUT_WIDEN - 0.4, EXT_X0(10) - OUT_WIDEN + 0.4); crossings.push(NOOK_LINE); // out-7 <-> out-10; and roof terrace <-> the chimney nook, Tightrope Tail's (roofsnookplan.js)
 
 // Along the back eave, flat roof to flat roof.
 crossings.push({ id: 'gutter-1', kind: 'gutter', points: [P(-4.7, 11.6, L.FLAT), P(0.4, 11.6, L.FLAT)] });
@@ -486,21 +486,21 @@ export const ROOFS_COLLECTIBLES = Object.freeze([
   { id: 'roofs-2', x: -3.25, z: 17, label: 'a wooden clothes peg' },
   { id: 'roofs-3', x: -7.6, z: 9.6, label: 'a stub of roofer’s pencil' },
   { id: 'roofs-4', x: 33, z: -5, label: 'a shiny bottle top' },
-  { id: 'roofs-5', x: 23.5, z: -15, label: 'a tin thimble' },
+  { id: 'roofs-5', x: 23.5, z: -15, label: 'a tin thimble' }, NOOK_FIND,
 ].map((o) => Object.freeze(o)));
 
 // Three view spots, each on the roof it names.
 export const ROOFS_SCENICS = Object.freeze([
   { id: 'clock-tower', x: 22.5, z: -15, label: 'the clock tower' }, // on its first ring
   { id: 'warehouse-roof', x: -10, z: -30, label: 'the warehouse roof' },
-  { id: 'terrace-roofs', x: 2.5, z: 4.5, label: 'the terrace roofs' }, // the flat-roofed house
+  { id: 'terrace-roofs', x: 2.5, z: 4.5, label: 'the terrace roofs' }, NOOK_SCENIC, // the flat-roofed house
 ].map((o) => Object.freeze(o)));
 
 // The rooftop garden on the roof terrace (discovery A): a bench along the
 // back wall, tomato pots along the east side, a watering can.
 export const GARDEN = Object.freeze({
   bench: Object.freeze({ x: 15.7, z: 8.45, len: 1.4, seat: 0.45 }),
-  pots: Object.freeze([[19.55, 9.6], [19.55, 10.4], [19.55, 11.2]].map(([x, z]) => Object.freeze({ x, z }))),
+  pots: Object.freeze([[19.55, 9.3], [19.55, 10.0], [19.55, 10.7]].map(([x, z]) => Object.freeze({ x, z }))),
   can: Object.freeze({ x: 18.9, z: 11.5 }),
 });
 // The skylight on the flat-roofed house (discovery D), flush with its roof.
@@ -732,7 +732,7 @@ export const ROOFS_REGISTRATION = Object.freeze({
   goldMice: Object.freeze([
     Object.freeze({ id: 'gm-roofs-1', x: -26.8, z: -33.6, y: 0 }), // on the water tank's lid, one climb up from the warehouse roof
     Object.freeze({ id: 'gm-roofs-2', x: 27.6, z: -15.4, y: 0 }), // on the clock tower's lantern stage, a corner below the vane
-    Object.freeze({ id: 'gm-roofs-3', x: -14.3, z: 21.7, y: 0 }), // hidden in a back yard, in the nook between bunker-4 and the party wall
+    Object.freeze({ id: 'gm-roofs-3', x: -14.3, z: 21.7, y: 0 }), NOOK_GOLD, // hidden in a back yard, in the nook between bunker-4 and the party wall
   ]),
   // src/propsets.js SETS.roofs
   propSet: Object.freeze({
@@ -792,7 +792,7 @@ export const ROOFS_REGISTRATION = Object.freeze({
   pawprints: Object.freeze({ ground: null, path: 'gravel', strip: null }),
   // The measured counts test/budget.test.js and test/roofs.test.js pin:
   // [meshes, casters, triangles] built, [meshes, casters] merged
-  budget: Object.freeze({ built: Object.freeze([117, 68, 39162]), merged: Object.freeze([60, 30]) }),
+  budget: Object.freeze({ built: Object.freeze([126, 76, 39591]), merged: Object.freeze([67, 37]) }),
   // verify-places.html VIEWS.roofs and the card picture (public/places/roofs.jpg)
   view: ROOFS_SHOTS.card,
   // src/marks.js MARK_AREAS and emptyMarks(): add 'roofs'
