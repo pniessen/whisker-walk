@@ -86,7 +86,7 @@ const EPS = 1e-9;
 // ---------------------------------------------------------------------------
 // Building
 
-function buildCrossing({ id, kind, width = 0.3, reach = 0, follow = false, points }) {
+function buildCrossing({ id, kind, width = 0.3, reach = 0, follow = false, requires = null, points }) {
   const segs = [];
   let u = 0;
   for (let i = 0; i + 1 < points.length; i++) {
@@ -110,7 +110,7 @@ function buildCrossing({ id, kind, width = 0.3, reach = 0, follow = false, point
     Object.freeze({ x: p0.x, z: p0.z, y: p0.y, inX: first.tx, inZ: first.tz }),
     Object.freeze({ x: p1.x, z: p1.z, y: p1.y, inX: -last.tx, inZ: -last.tz }),
   ]);
-  return Object.freeze({ id, kind, width, reach, follow: follow || kind === 'stair', length: u, segs: Object.freeze(segs), ends });
+  return Object.freeze({ id, kind, width, reach, requires, follow: follow || kind === 'stair', length: u, segs: Object.freeze(segs), ends });
 }
 
 function apexBase(hop) {
@@ -218,6 +218,7 @@ function checkCrossing(c, ctx, msgs) {
   const { ground } = ctx;
   const pts = c.points;
   if (!CROSSING_KINDS.includes(c.kind)) msgs.add('unknown kind');
+  if (c.requires != null && c.requires !== TIGHTROPE_TAIL_ID) msgs.add('unknown requirement');
   if (!Array.isArray(pts) || pts.length < 2) { msgs.add('needs two points or more'); return; }
   const w = c.width === undefined ? 0.3 : c.width;
   if (!finite(w) || pts.some((p) => !p || !finite(p.x) || !finite(p.y) || !finite(p.z))) { msgs.add('has a non-finite number'); return; }
@@ -316,13 +317,14 @@ export function moveAbilities(state) {
 // along that end's own segment.
 // A crossing may reach further than MOUNT_R (its `reach`, extra metres, for an end in the
 // middle of a round roof, where a wandering stick meets the rim well off the end).
-export function crossingToMount(trav, x, z, groundY, dirX, dirZ, out, skipCrossing = /** @type {unknown} */ (null), skipEnd = -1) {
+export function crossingToMount(trav, x, z, groundY, dirX, dirZ, out, skipCrossing = /** @type {unknown} */ (null), skipEnd = -1, steady = true) {
   const dl = Math.hypot(dirX, dirZ);
   if (dl < 0.2) return null;
   let best = Infinity;
   let found = false;
   for (let i = 0; i < trav.crossings.length; i++) {
     const c = trav.crossings[i];
+    if (c.requires && !steady) continue; // a keyed line (Tightrope Tail's): she cannot step onto it without the skill
     for (let k = 0; k < 2; k++) {
       const e = c.ends[k];
       const d = Math.hypot(x - e.x, z - e.z);

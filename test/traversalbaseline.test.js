@@ -87,6 +87,7 @@ const BASELINE = [
   'plank-3|plank|10.2|mount+cross|plank-3|ended|520|16,19.394',
   'line-1|line|11.6|mount+cross|line-1|ended|590|-9.944,14',
   'line-2|line|11.6|mount+cross|line-2|ended|590|15.056,14',
+  'line-3|line|6.2||null|never|0|19.987,11.62', // Tightrope Tail's keyed line to the chimney nook (the skill trials): a cat without the skill never mounts it
   'gutter-1|gutter|5.1|mount+cross|gutter-1|ended|265|0.406,11.6',
   'gutter-2|gutter|10.1|mount+cross|gutter-2|ended|515|14.706,11.6',
   'ridge-1|ridge|9.7|mount+cross|ridge-1|ended|495|-20.144,7.5',

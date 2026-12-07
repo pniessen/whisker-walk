@@ -176,7 +176,7 @@ for (const [name, course, areaId, skill] of perchCourses) {
       const f = course.finale.perch;
       const top = perchAt(f.x, f.z, f.y);
       expect(top.requires).toBe(skill);
-      expect(top.label).toBeUndefined(); // a gated perch carries no label and no vantage (src/climbing.js)
+      expect([typeof top.label, top.vantage]).toEqual(['string', true]); // the keyed perch is the trial's view (test/trials.rewards.test.js)
       const last = course.hoops[course.hoops.length - 1];
       const standing = { x: last.x, z: last.z };
       const lastY = last.y - HOOP_LIFT;
