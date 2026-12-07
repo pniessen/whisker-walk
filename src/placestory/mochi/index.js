@@ -44,6 +44,7 @@ const LOOK_GIVE_UP_S = 20;
 const LOOK_AHEAD_M = 6; // leadwait.js LEAD_AHEAD_M and LEAD_NEAR_M, as numbers (the module is not imported: it would join this chunk to another)
 const LOOK_NEAR_M = 3.5;
 const TROT_SPEED = 2.5;
+const MOUTH_Y = -0.05; // where a cat's mouth is, in her head's space
 const CREEP_R = 1.8; // the cat creeps this near to prey: the show counts (errands/stalk.js POUNCE_R)
 const HUSH_NOTICE_M = 9; // prey this near the cat: she rushes at it, the first time (her can't)
 const VOICE = { pitch: 1.35, rate: 1.3, gain: 0.85 }; // a kitten's (catvoice.js VOICES.ribbonkit)
@@ -135,7 +136,7 @@ function createMochi(session, walk, extra) {
     k.position.set(gate.x, walk.ground.y(gate.x, gate.z), gate.z);
     if (extra.place === 'den' && mochiShelfDue({ kitten: { stage: 2 }, placeStories: { mochi: record() } })) { // a keepsake of hers to put on the shelf: in from the door with it in her mouth
       const door = walk.areaData.spawn ?? { x: 0, z: 4 };
-      k.position.set(door.x + 1.2, 0, door.z); mode = 'shelve'; modeT = 0; mouth(makeHusk());
+      k.position.set(door.x + 1.2, walk.ground.y(door.x + 1.2, door.z), door.z); mode = 'shelve'; modeT = 0; mouth(makeHusk());
     }
     yaw = k.rotation.y;
     collar = createCollar(k);
@@ -158,7 +159,7 @@ function createMochi(session, walk, extra) {
     carrying?.removeFromParent();
     carrying = m;
     const head = mine?.userData.parts?.head;
-    if (m && head) { head.add(m); m.position.set(0, -0.05, -0.17); m.rotation.y = Math.PI; }
+    if (m && head) { head.add(m); m.position.set(0, MOUTH_Y, -0.17); m.rotation.y = Math.PI; }
   }
 
   // ---- the lesson's saved half-steps and the beat's events

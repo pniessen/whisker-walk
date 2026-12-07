@@ -140,10 +140,11 @@ function campHtml(r) {
 // It never takes a tap: the place under it stays tappable.
 function mochiHtml(r) {
   if (!r.mochi) return '';
-  const x = r.x + 36, y = n(labelParts(r).y - 18);
-  return `<g class="tm-mochi"><title>Mochi</title><circle class="tm-camp-badge" cx="${x}" cy="${y}" r="21" fill="${CAMP_MARK.badge}" stroke="${CAMP_MARK.edge}"/>`
-    + `<path d="M${x - 12} ${y - 4} L${x - 10} ${y - 15} L${x - 3} ${y - 9} Z M${x + 12} ${y - 4} L${x + 10} ${y - 15} L${x + 3} ${y - 9} Z" fill="#8d8a86"/>`
-    + `<circle cx="${x}" cy="${y + 1}" r="12" fill="#8d8a86"/><circle cx="${x - 4}" cy="${y}" r="1.8" fill="#2b2b2b"/><circle cx="${x + 4}" cy="${y}" r="1.8" fill="#2b2b2b"/></g>`;
+  const x = r.x + 36, y = labelParts(r).y - 18;
+  const at = (dx, dy) => `${n(x + dx)} ${n(y + dy)}`;
+  return `<g class="tm-mochi"><title>Mochi</title><circle class="tm-camp-badge" cx="${n(x)}" cy="${n(y)}" r="21" fill="${CAMP_MARK.badge}" stroke="${CAMP_MARK.edge}"/>`
+    + `<path d="M${at(-12, -4)} L${at(-10, -15)} L${at(-3, -9)} Z M${at(12, -4)} L${at(10, -15)} L${at(3, -9)} Z" fill="#8d8a86"/>`
+    + `<circle cx="${n(x)}" cy="${n(y + 1)}" r="12" fill="#8d8a86"/><circle cx="${n(x - 4)}" cy="${n(y)}" r="1.8" fill="#2b2b2b"/><circle cx="${n(x + 4)}" cy="${n(y)}" r="1.8" fill="#2b2b2b"/></g>`;
 }
 
 // Where the island is, said under its name and in its screen-reader label.

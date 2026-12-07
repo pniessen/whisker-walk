@@ -18,6 +18,8 @@ import * as P from './pose.js';
 import { HAYLOFT, KEEP_MOUSE } from './next.js';
 import { makeHusk } from './corner.js';
 
+const STRAW_Y = 0.17; // on her head
+const EAR_Y = 0.03;
 const FOOT = Object.freeze({ x: 4.6, z: -8.5 }); // where she waits, at the foot of the bales (world/farm.js BARN_BALES)
 const GOAT_AT = Object.freeze({ x: 8.2, z: -9.4 }); // where the goat stands, at the east end of the stack
 const GOAT_BACK = 1.7; // its two steps back
@@ -184,7 +186,7 @@ export function createHayloft(kit, start) {
   // ---- the little things she is given
   function strawOn(/** @type {THREE.Object3D} */ k) {
     straw = new THREE.Group();
-    for (const [x, z, r] of /** @type {[number, number, number][]} */ ([[0, 0, 0.3], [0.05, 0.03, -0.6], [-0.05, -0.02, 1.2]])) { const s = box(0.012, 0.012, 0.16, 0xe3c46a); s.position.set(x, 0.17, z); s.rotation.y = r; s.rotation.x = 0.4; straw.add(s); }
+    for (const [x, z, r] of /** @type {[number, number, number][]} */ ([[0, 0, 0.3], [0.05, 0.03, -0.6], [-0.05, -0.02, 1.2]])) { const s = box(0.012, 0.012, 0.16, 0xe3c46a); s.position.set(x, STRAW_Y, z); s.rotation.y = r; s.rotation.x = 0.4; straw.add(s); }
     k.add(straw);
     strawT = 3.2;
   }
@@ -194,7 +196,7 @@ export function createHayloft(kit, start) {
     kit.mouth(husk);
   }
   function mouseOn(/** @type {V3} */ at) {
-    if (!mouseMesh) { mouseMesh = own(new THREE.Group()); const b = box(0.1, 0.07, 0.16, 0x8a8480); const e = box(0.1, 0.01, 0.02, 0xd9a0a0); e.position.set(0, 0.03, -0.06); mouseMesh.add(b, e); walk.scene.add(mouseMesh); }
+    if (!mouseMesh) { mouseMesh = own(new THREE.Group()); const b = box(0.1, 0.07, 0.16, 0x8a8480); const e = box(0.1, 0.01, 0.02, 0xd9a0a0); e.position.set(0, EAR_Y, -0.06); mouseMesh.add(b, e); walk.scene.add(mouseMesh); }
     mouseMesh.position.set(at.x, at.y + 0.035, at.z); mouseMesh.visible = true;
   }
 

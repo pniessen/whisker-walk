@@ -6,6 +6,7 @@ import * as THREE from 'three';
 
 export const BASKET = Object.freeze({ x: 7.4, z: -3.3, r: 0.5 });
 export const SHELF = Object.freeze({ x: 8.35, y: 1.0, z: -3.3, front: 7.75 }); // `front`: where she stands to reach it
+const FLOOR = 0; // the den's floor
 export const PLACES = Object.freeze([-0.5, 0, 0.5]); // the three places along the shelf, in z from its middle
 
 const mat = (/** @type {number} */ c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 });
@@ -25,11 +26,11 @@ export function createCorner(walk, shelved) {
   group.name = 'mochi-corner';
   const basket = new THREE.Group();
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.4, 0.26, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xa97c50, roughness: 0.95, side: THREE.DoubleSide }));
-  wall.position.y = 0.13;
+  wall.position.y = FLOOR + 0.13;
   const bed = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.07, 14), mat(0x8fb0c8));
-  bed.position.y = 0.05;
+  bed.position.y = FLOOR + 0.05;
   basket.add(wall, bed);
-  basket.position.set(BASKET.x, 0, BASKET.z);
+  basket.position.set(BASKET.x, FLOOR, BASKET.z);
   const plank = box(0.34, 0.05, 1.7, 0x8a6a45); plank.position.set(SHELF.x, SHELF.y, SHELF.z);
   const brackets = [-0.6, 0.6].map((dz) => { const b = box(0.05, 0.22, 0.05, 0x5a4630); b.position.set(SHELF.x + 0.1, SHELF.y - 0.14, SHELF.z + dz); return b; });
   group.add(basket, plank, ...brackets);

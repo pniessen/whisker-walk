@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mochi Grows Up, slice 2: the Hayloft, and home</title>
+<style>body{margin:0;background:#7cb860;font:12px Avenir,sans-serif}#hud{position:fixed;bottom:8px;left:8px;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:8px}</style>
+<div id="hud">loading…</div>
+<script type="module">
+// Pictures for the owner (slice 2): the REAL Farm (world/farm.js) with the goat's tell and butt at the bale stack, Mochi mid-hop,
+// the tumble with straw, the glimpse at the hay door; and the den corner (placestory/mochi/corner.js). Shots: stack, tell, hop, tumble, glimpse, den.
+import * as THREE from 'three';
+import { buildEnvMap } from '/src/render/materials.js';
+import { setTextureTier } from '/src/render/textures.js';
+import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+import { createShadowFit } from '/src/render/shadowfit.js';
+import { build as buildFarm } from '/src/world/farm.js';
+import { build as buildDen } from '/src/world/den.js';
+import { createFarmAnimals } from '/src/farmanimals.js';
+import { buildCat } from '/src/cat/model.js';
+import { animateCat } from '/src/cat/animator.js';
+import { kittenProportions } from '/src/kitten.js';
+import { createCollar } from '/src/placestory/mochi/look.js';
+import { createCorner, makeHusk } from '/src/placestory/mochi/corner.js';
+import * as P from '/src/placestory/mochi/pose.js';
+
+const W = 960, H = 540;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+setTextureTier({ name: 'high', envIntensity: 0.45 });
+const mk = (build) => {
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer); scene.environmentIntensity = 0.45;
+  const sun = createSun(); scene.add(sun);
+  const area = build(scene);
+  scene.add(createFill(area.groundBounce));
+  return { scene, sun, area };
+};
+const farm = mk(buildFarm); const den = mk(buildDen);
+const camera = new THREE.PerspectiveCamera(60, W / H, 0.05, 300);
+const fit = (w) => { const s = createShadowFit(w.sun, camera, { radius: 20, mapSize: 2048 }); w.sun.shadow.bias = SUN_BIAS; assignShadowCasters(w.scene); return s; };
+const farmShadows = fit(farm); const denShadows = fit(den);
+const animals = createFarmAnimals(farm.scene, farm.area, { seed: 7 });
+const cat = buildCat('tabby'); farm.scene.add(cat);
+const kit = kittenProportions(buildCat('calico', undefined, { kitten: true })); farm.scene.add(kit);
+const base = kit.scale.clone();
+createCollar(kit).set(1);
+const FACE = (dx, dz) => Math.atan2(dx, dz) + Math.PI;
+const put = (o, x, y, z, yaw, pitch = 0, roll = 0, squash = 1) => {
+  o.position.set(x, y, z); o.rotation.order = 'YXZ'; o.rotation.set(pitch, yaw, roll);
+  if (o === kit) o.scale.set(base.x, base.y * squash, base.z);
+};
+const hud = (s) => { document.getElementById('hud').textContent = s; };
+const route = farm.area.anchors.baleRoute;
+const goat = animals.sim.goats[1];
+const goatAt = (x, head, yaw = -Math.PI / 2) => { goat.script = (g) => { g.x = x; g.z = -9.4; g.y = 0; g.yaw = yaw; g.head = head; g.moving = false; }; for (let i = 0; i < 4; i++) animals.sim.step(0.03, { x: 0, z: 0, y: 0, speed: 0 }, { ducks: [] }); };
+const draw = (w, shadows, label) => { shadows.update(); renderer.render(w.scene, camera); hud(label); };
+const stackView = (look) => { camera.position.set(10.2, 4.2, -3.2); camera.lookAt(look.x, look.y, look.z); };
+
+window.__shot = (name) => {
+  const burst = () => animals.update(0.016, 1, { cat, player: { speed: 0 }, session: { perched: null, carry: null } });
+  if (name === 'den') {
+    const corner = createCorner(den.area, 1);
+    const k = kittenProportions(buildCat('calico', undefined, { kitten: true })); den.scene.add(k);
+    k.position.set(7.4, 0.12, -3.0); k.rotation.y = Math.PI / 2;
+    const husk = makeHusk(); k.add(husk); husk.visible = false;
+    camera.position.set(2.6, 2.6, 1.8); camera.lookAt(7.8, 0.7, -3.3);
+    draw(den, denShadows, name);
+    return name;
+  }
+  cat.visible = true;
+  if (name === 'stack' || name === 'tell' || name === 'hop' || name === 'tumble') {
+    goatAt(name === 'tell' ? 9.9 : 8.2, name === 'tell' ? 0.8 : 0);
+    put(cat, route[0].x, route[0].y, route[0].z, FACE(-1, 0)); animateCat(cat, 'perch', 0.2, 0, true);
+    if (name === 'stack' || name === 'tell') put(kit, route[0].x + 0.45, 0, route[0].z + 1.0, FACE(0, -1), 0.0, 0, 1);
+    if (name === 'hop') put(kit, route[0].x + 0.45, route[0].y * 0.55 + 0.25, route[0].z + 0.5, FACE(0, -1), ...[P.leap(0.5).pitch, 0, 1]);
+    if (name === 'tumble') { const t = P.tumble(0.35); put(kit, route[0].x + 1.0, 0.15, route[0].z + 1.6, FACE(0, -1), t.pitch, t.roll, 1); const s = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.16), new THREE.MeshStandardMaterial({ color: 0xe3c46a })); s.position.set(0, 0.17, 0); kit.add(s); }
+    burst(); stackView({ x: 5.5, y: 1.0, z: -9.4 });
+    draw(farm, farmShadows, name);
+  } else if (name === 'glimpse') {
+    put(cat, 4.6, 0, -6.5, FACE(0, -1)); put(kit, 5.2, 0, -6.3, FACE(0, -1));
+    camera.position.set(3.6, 3.9, -4.2); camera.lookAt(0.9, 3.5, -11);
+    draw(farm, farmShadows, name);
+  }
+  return name;
+};
+window.__ready = true;
+</script>
