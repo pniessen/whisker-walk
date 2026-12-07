@@ -114,7 +114,9 @@
    "scenics": [
     "echo-mouth: the mouth of the Echo Cave",
     "gorge-view: the view down the gorge",
-    "lookout-ledge: the gorge from the Lookout Ledge"
+    "highlands-view: the clifftop and the gorge, from the Pine Highlands",
+    "lookout-ledge: the gorge from the Lookout Ledge",
+    "needle-bed: a quiet bed of pine needles"
    ]
   }
  },

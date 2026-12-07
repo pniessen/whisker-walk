@@ -60,7 +60,7 @@ describe('the Narrows tint', () => {
 
   it('the rim is lit', () => {
     const top = localTop(-30, -16);
-    expect(top).toBe(9);
+    expect(top).toBe(9.35); // the west top's rim: 9 m and the Highlands' 0.35 m kerb along the Narrows' edge (gorgehighlands.js)
     const rgb = [0.5, 0.5, 0.5];
     const rim = lum(narrowsTint(-30, top - 0.3, -16, rgb, 0));
     const below = lum(narrowsTint(-30, top - 3, -16, rgb, 0));
@@ -68,7 +68,7 @@ describe('the Narrows tint', () => {
   });
 
   it('localTop', () => {
-    expect(localTop(-30, -16)).toBe(9);
+    expect(localTop(-30, -16)).toBe(9.35); // 9 m + the kerb
     expect(localTop(-45, -16)).toBe(20);
     expect(localTop(-10, 0)).toBe(0);
   });

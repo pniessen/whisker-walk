@@ -48,7 +48,7 @@ export const LINES = Object.freeze({
   'reef.job.lanterns.finish': 'The lanterns light up and the whole reef celebrates!',
   // The Woods' three jobs (src/jobs/places/woods.js). No clan or series word (nor camp): "the old cats", "a stranger", "home".
   'woods.job.kitten.premise': 'A little kitten has wandered off, and its mother is calling.',
-  'woods.job.kitten.finish': 'Home at last! Mother licks her kitten clean.',
+  'woods.job.kitten.finish': 'Safe at last! Mother licks her kitten clean.',
   'woods.job.border.premise': 'Something smells strange on the north path, and a cat is bristling.',
   'woods.job.border.finish': 'The stranger is gone, and the border is safe again.',
   'woods.job.elders.premise': 'The old cats are hungry, and the brambles are full of mice.',
