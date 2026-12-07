@@ -236,6 +236,19 @@ export interface CustomCat {
   rank?: CatRank;
   /** only on a sleeping cat: her stats record, kept while she has no slot (src/catmerge.js) */
   stats?: CatStatsRecord;
+  /** only on a sleeping cat: her earned special roles, kept while she has no slot (src/catroles.js) */
+  roles?: CatRoles;
+}
+/** A cat's earned special roles (src/catroles.js). A cat with nothing has no entry. */
+export interface CatRoles {
+  /** PICK_ROLES ids she has earned, no repeats, in PICK_ROLES order */
+  held: string[];
+  /** the role she wears now (one of `held`), or null: her rank */
+  on: string | null;
+  /** her one open quest: a role id not in `held`, or null */
+  quest: string | null;
+  /** deeds done per unfinished quest: role id (not held) -> 1..7 (bit 0 deed 1, bit 1 deed 2, bit 2 deed 3) */
+  deeds: Record<string, number>;
 }
 /** A cat's stored rank (src/catranks.js): 1 apprentice, 2 warrior. Absent means a kit. */
 export type CatRank = 1 | 2;
@@ -516,6 +529,8 @@ export interface State {
   catRanks: Record<string, CatRank>;
   /** the day (YYYY-MM-DD) the one-time rank conversion ran, null before it (src/catranks.js) */
   catRanksSince: string | null;
+  /** cat id (preset or made) -> her earned special roles; a cat with none has no entry (src/catroles.js) */
+  catRoles: Record<string, CatRoles>;
 }
 export interface Rank {
   at: number;

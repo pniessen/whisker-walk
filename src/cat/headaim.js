@@ -83,7 +83,7 @@ export function aimHead(cat, target, dt, pose, moveSpeed = 0) {
   head.rotation.y += Math.asin(clamp(sa * cb, -1, 1));
   head.rotation.z += Math.atan2(-sa * sb, ca);
   refitNeck(cat, pose);
-  if (ud.parts.scars || ud.parts.marks) fitScars(cat);
+  if (ud.parts.scars || ud.parts.marks || ud.parts.deputyMark) fitScars(cat);
 }
 
 // THE NOTICE (place jobs, Task 14): a job's cue makes her own cat notice. A
@@ -134,6 +134,6 @@ export function aimNotice(cat, target, dt, moveSpeed = 0, opts) {
   head.rotation.y += Math.asin(clamp(sa * cb, -1, 1));
   head.rotation.z += Math.atan2(-sa * sb, ca);
   refitNeck(cat, opts?.pose);
-  if (ud.parts.scars || ud.parts.marks) fitScars(cat);
+  if (ud.parts.scars || ud.parts.marks || ud.parts.deputyMark) fitScars(cat);
   return w;
 }

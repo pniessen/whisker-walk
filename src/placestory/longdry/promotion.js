@@ -34,8 +34,8 @@ const PINK = 0xff8fb8, GOLD = 0xffe27a;
 const smooth = (/** @type {number} */ u) => { const k = Math.min(1, Math.max(0, u)); return k * k * (3 - 2 * k); };
 const lerp = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ u) => x + (y - x) * u;
 
-/** @param {StoryHost} host @param {{ territory: string, before: string | null, onDone?: () => void }} spec @returns {{ active(): boolean, update(dt: number): void, afterCamera(dt: number): void, skip(): void, dispose(): void } | null} */
-export function createApprentice(host, { territory, before, onDone }) {
+/** @param {StoryHost} host @param {{ territory: string, before: string | null, onDone?: () => void, words?: Readonly<Record<'gather' | 'ready' | 'named' | 'mentor' | 'touch' | 'cheer' | 'begin' | 'skip', string>>, mentorRank?: string }} spec `words`: another ceremony's lines in this one's beats (a role ceremony, src/rolequest/) @returns {{ active(): boolean, update(dt: number): void, afterCamera(dt: number): void, skip(): void, dispose(): void } | null} */
+export function createApprentice(host, { territory, before, onDone, words, mentorRank }) {
   const stand = /** @type {Record<string, { x: number, z: number }>} */ (STAND)[territory];
   if (!stand) return null;
   const walk = /** @type {{ audio?: { meow?: (volume?: number, pitch?: number) => void, findChime?: () => void }, camera?: THREE.Camera }} */ (/** @type {unknown} */ (host.walk));
@@ -44,8 +44,8 @@ export function createApprentice(host, { territory, before, onDone }) {
   const name = herNameNow(host.progression.state);
   const camp = createCampHide(host.session, () => true);
   // her mentor: the clan's first warrior, who is among the seated ones (campring.js)
-  const mentorMember = /** @type {import('./campring.js').Member | undefined} */ (/** @type {import('./campring.js').Member[]} */ (castFor(territory)).find((m) => m.rank === RANK_KEYS.warrior));
-  const said = { words: apprenticeWords(territory, { mentor: mentorMember?.name ?? '', before, name }) };
+  const mentorMember = /** @type {import('./campring.js').Member | undefined} */ (/** @type {import('./campring.js').Member[]} */ (castFor(territory)).find((m) => m.rank === (mentorRank ?? RANK_KEYS.warrior)));
+  const said = { words: words ?? apprenticeWords(territory, { mentor: mentorMember?.name ?? '', before, name }) };
 
   // down: the black comes over the walk; up: the camp fades in; play; ending: the black comes over the camp; back: the walk fades in
   let phase = /** @type {'down' | 'up' | 'play' | 'ending' | 'back' | 'done'} */ ('down');
