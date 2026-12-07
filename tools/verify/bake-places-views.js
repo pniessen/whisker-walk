@@ -3,10 +3,10 @@
 // per place in bake-places-closeups.js; seaside and jungle were aimed by hand. Edit a row and run
 // `node scripts/bake-places.mjs --only <id>` to re-bake one place.
 export const PLACE_VIEWS = {
-  neighborhood: '-3.5,1.5,36,-12,1.4,36|thin:0.3',
+  neighborhood: '-9.5,1.2,35.5,-10.2,1.5,33|thin:0.3',
   park: '6,1.5,27,0,1.5,20|thin:0.3',
   seaside: '12.5,1.2,21,17.2,1.3,22.2|thin:0.3',
-  den: '-1,1.2,3,-6.5,0.8,-1',
+  den: '-1,0.35,3.2,-5.5,0.8,-0.5',
   docks: '10,2,6,14,2.5,0|thin:0.3',
   woods: '-1,1.5,-8,-5,0.5,-12|thin:0.3',
   river: '-26,1,17,-30,0.3,12|thin:0.3',
@@ -22,7 +22,7 @@ export const PLACE_VIEWS = {
   greenhouse: '0,1.6,6,0,2.5,-4|thin:0.3',
   moon: '30,1.0,44,27.5,3.2,34',
   reef: '12,2,-7,14,1,-14|thin:0.15',
-  crystal: '10,3.0,4,3,1.2,-2|thin:0.1,exp:2.4',
+  crystal: '10.5,1.5,1.5,8,2.2,-1.5|thin:0.1,exp:2.4',
   treehouse: '6,2,10,0,6,0|thin:0.3',
   jungle: '-14,1.6,24,-8,3.5,15|thin:0.3',
   snowville: '5,1.5,6,0,1.5,0|thin:0.3',

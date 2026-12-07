@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AREA_LOADERS } from '../src/world/areas.js';
+import { pickChrome } from './chromepath.mjs';
 import { CLOSEUPS } from '../tools/verify/bake-places-closeups.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,7 +17,7 @@ const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : dflt; };
 const ids = (opt('--only', '') || Object.keys(AREA_LOADERS).join(',')).split(',').filter(Boolean);
 const out = opt('--out', join(root, 'public/places/thumb'));
-const chrome = opt('--chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+const chrome = opt('--chrome', pickChrome()); // $WW_CHROME, else the headless shell (no Dock icon), else the app (scripts/chromepath.mjs)
 const PORT = Number(opt('--port', '5199'));
 const CANDS = args.includes('--candidates'); // three views per place into a labelled contact sheet, nothing written to public/
 const SIZE = '640x360'; // rendered at 640x360, written at 400x225 (a card is under 300 px wide)
@@ -53,10 +54,10 @@ try {
   }
   if (CANDS) { // contact sheets of six places a page (three views each), labelled place/a/b/c
     for (let p = 0; p * 8 < ids.length; p++) {
-      const rows = ids.slice(p * 8, p * 8 + 8).map((id) => `<div class=r><b>${id}</b>${'ab'.split('').map((l) => `<figure><img src="cands/${id}-${l}.png"><i>${id}/${l}</i></figure>`).join('')}</div>`).join('');
+      const rows = ids.slice(p * 8, p * 8 + 8).map((id) => `<div class=r><b>${id}</b>${'abc'.slice(0, jobs.filter((j) => j.id === id).length).split('').map((l) => `<figure><img src="cands/${id}-${l}.png"><i>${id}/${l}</i></figure>`).join('')}</div>`).join('');
       const html = join(root, `tools/verify/world-map-thumbs/sheet${p + 1}.html`);
       writeFileSync(html, `<!doctype html><meta charset=utf-8><style>body{margin:0;background:#1c2431;color:#f1e0c2;font:16px sans-serif}.r{display:flex;align-items:center;gap:4px;margin:2px}b{width:90px}figure{margin:0;position:relative}i{position:absolute;left:6px;top:4px;background:#000a;padding:1px 6px;font-style:normal}</style>${rows}`);
-      spawnSync(chrome, ['--headless=new', '--hide-scrollbars', `--screenshot=${html.replace('.html', '.png')}`, '--window-size=900,1900', `file://${html}`], { stdio: 'ignore' });
+      spawnSync(chrome, ['--headless=new', '--hide-scrollbars', `--screenshot=${html.replace('.html', '.png')}`, '--window-size=1300,1900', `file://${html}`], { stdio: 'ignore' });
       console.log(`sheet ${html.replace('.html', '.png')}`);
     }
   } else console.log(`total ${total.toFixed(0)} kB for ${ids.length} places`);
