@@ -31,18 +31,21 @@ export const dayAdd = (/** @type {string} */ s, /** @type {number} */ n) => new 
 /** @returns {Garden} */
 export const emptyGarden = () => ({ seeds: {}, beds: Array.from({ length: BED_COUNT }, () => null) });
 
-/** @param {unknown} v @returns {Bed | null} */
-function cleanBed(v) {
+/** @param {unknown} v @param {string} limit the latest day a date may hold (tomorrow, for a clock a little ahead) @returns {Bed | null} */
+function cleanBed(v, limit) {
   if (!isObj(v)) return null;
   const o = /** @type {Record<string, unknown>} */ (v);
   if (typeof o.kind !== 'string' || !SEED_KINDS.includes(o.kind) || !validDay(o.planted)) return null;
-  const planted = /** @type {string} */ (o.planted);
-  const watered = validDay(o.watered) && dayNumber(/** @type {string} */ (o.watered)) >= dayNumber(planted) ? /** @type {string} */ (o.watered) : planted;
+  // A date far ahead (bad cloud data, a clock set forward) is held at the limit, so the bed is kept and cannot stick.
+  const cap = (/** @type {string} */ d) => (dayNumber(d) > dayNumber(limit) ? limit : d);
+  const planted = cap(/** @type {string} */ (o.planted));
+  const watered = validDay(o.watered) && dayNumber(/** @type {string} */ (o.watered)) >= dayNumber(planted) ? cap(/** @type {string} */ (o.watered)) : planted;
   return { kind: o.kind, planted, watered };
 }
 
-/** Repairs anything read from a save or the wire. @param {unknown} v @returns {Garden} */
-export function sanitizeGarden(v) {
+/** Repairs anything read from a save or the wire. @param {unknown} v @param {string} [today] the device's day (tests pass one) @returns {Garden} */
+export function sanitizeGarden(v, today = new Date().toISOString().slice(0, 10)) {
+  const limit = dayAdd(today, 1);
   const out = emptyGarden();
   if (!isObj(v)) return out;
   const o = /** @type {Record<string, unknown>} */ (v);
@@ -53,22 +56,58 @@ export function sanitizeGarden(v) {
       if (typeof n === 'number' && Number.isFinite(n) && n >= 1) out.seeds[k] = Math.min(SEEDS_MAX, Math.floor(n));
     }
   }
-  if (Array.isArray(o.beds)) for (let i = 0; i < BED_COUNT; i++) out.beds[i] = cleanBed(o.beds[i]);
+  if (Array.isArray(o.beds)) for (let i = 0; i < BED_COUNT; i++) out.beds[i] = cleanBed(o.beds[i], limit);
   return out;
 }
 
-/** Two devices' gardens: the most seeds of each kind; each bed the one further along (a planted bed beats an empty one). @param {Garden} l @param {Garden} c @returns {Garden} */
-export function mergeGarden(l, c) {
-  const out = emptyGarden();
-  for (const k of SEED_KINDS) {
-    const n = Math.max(l.seeds[k] ?? 0, c.seeds[k] ?? 0);
-    if (n) out.seeds[k] = n;
+const sameBed = (/** @type {Bed | null | undefined} */ x, /** @type {Bed | null | undefined} */ y) => (!x || !y ? !x && !y : x.kind === y.kind && x.planted === y.planted && x.watered === y.watered);
+/** The same bed grown on two devices: the earlier planting and the later watering, so it is never behind either side (the larger growth span; it may be a little generous, never short). @param {Bed} a @param {Bed} b @returns {Bed} */
+function mergeGrown(a, b) {
+  return { kind: a.kind, planted: a.planted <= b.planted ? a.planted : b.planted, watered: a.watered >= b.watered ? a.watered : b.watered };
+}
+/**
+ * One bed's two sides, with the bed as it was at the last sync (`base`: undefined when there is no base, null when it was empty).
+ * Returns the bed and the kind of a seed to give back (planted on both devices, only one bed kept), or null.
+ * @param {Bed | null} a @param {Bed | null} b @param {Bed | null | undefined} base @returns {[Bed | null, string | null]}
+ */
+function mergeBed(a, b, base) {
+  if (sameBed(a, b)) return [a, a && base === null ? a.kind : null]; // (planted alike on both devices: one seed back)
+  if (base !== undefined) {
+    if (sameBed(a, base)) return [b, null]; // only the other side changed it (planted, watered or gathered)
+    if (sameBed(b, base)) return [a, null];
   }
+  if (!a || !b) {
+    const left = /** @type {Bed} */ (a ?? b);
+    // An empty side is a gather only when the base shows this very planting; a bed planted anew since the base is kept.
+    if (base && base.kind === left.kind && base.planted === left.planted) return [null, null];
+    return [left, null];
+  }
+  if (a.kind === b.kind) return [mergeGrown(a, b), base === null ? a.kind : null]; // planted on both: one seed back
+  const key = (/** @type {Bed} */ x) => `${x.watered}|${x.planted}|${x.kind}`; // a total order, so both devices pick the same bed
+  const [win, lose] = key(a) >= key(b) ? [a, b] : [b, a];
+  return [win, base !== undefined ? lose.kind : null];
+}
+
+/**
+ * Two devices' gardens. `base` is the garden at the last sync (null or undefined when there is none).
+ * With a base, seeds and beds merge by what each side changed (a plant, a gather or a watering on one side wins over an
+ * unchanged other side); without one, the most seeds of each kind and the bed further along. A bed grown on both keeps the
+ * larger growth span. A bed only one side has is never dropped unless the base shows it was gathered. Same either way round.
+ * @param {Garden} l @param {Garden} c @param {Garden | null} [base] @returns {Garden}
+ */
+export function mergeGarden(l, c, base) {
+  const out = emptyGarden();
+  /** @type {Record<string, number>} */ const back = {};
   for (let i = 0; i < BED_COUNT; i++) {
-    const a = l.beds[i]; const b = c.beds[i];
-    if (!a || !b) { out.beds[i] = a ?? b; continue; }
-    const key = (x) => `${x.watered}|${x.planted}|${x.kind}`; // a total order, so both devices pick the same bed
-    out.beds[i] = key(a) >= key(b) ? a : b;
+    const [bed, give] = mergeBed(l.beds[i], c.beds[i], base ? base.beds[i] : undefined);
+    out.beds[i] = bed;
+    if (give) back[give] = (back[give] ?? 0) + 1;
+  }
+  for (const k of SEED_KINDS) {
+    const lk = l.seeds[k] ?? 0; const ck = c.seeds[k] ?? 0;
+    // With a base: what the base had, plus what each side added (a find, a gather) or used (a plant); a seed planted on both is given back.
+    const n = base ? Math.max(0, lk + ck - (base.seeds[k] ?? 0) + (back[k] ?? 0)) : Math.max(lk, ck);
+    if (n) out.seeds[k] = Math.min(SEEDS_MAX, n);
   }
   return out;
 }

@@ -115,6 +115,64 @@ describe('merging two devices', () => {
     expect(mergeGarden(b, a)).toEqual(m); // the same either way round
     expect(mergeGarden(a, a)).toEqual(a);
   });
+  it('keeps the larger growth span when one device forgave dry days and the other did not', () => {
+    // iPad watered days 0-4 (5 days); a phone last synced on day 0 treated 1-4 as dry, moved planted on, and watered day 5.
+    const ipad = withSeeds({}); ipad.beds[0] = { kind: 'rose', planted: D0, watered: day(4) };
+    const phone = withSeeds({}); phone.beds[0] = { kind: 'rose', planted: day(4), watered: day(5) };
+    const m = mergeGarden(ipad, phone);
+    expect(growthDays(m.beds[0], day(5))).toBeGreaterThanOrEqual(growthDays(ipad.beds[0], day(5))); // not the 1 day the later date alone gave
+    expect(m.beds[0].watered).toBe(day(5));
+    expect(mergeGarden(phone, ipad)).toEqual(m);
+  });
+  it('a bloom gathered on one device stays gathered after a sync, and a planted seed stays planted (three-way)', () => {
+    const base = withSeeds({ rose: 1 }); base.beds[0] = { kind: 'sunflower', planted: D0, watered: day(3) }; base.beds[1] = null;
+    const gathered = withSeeds({ rose: 1, sunflower: 2 }); // bloomed bed 0 gathered: +2 seeds
+    const planted = withSeeds({}); planted.beds[0] = base.beds[0]; planted.beds[1] = { kind: 'rose', planted: day(4), watered: day(4) }; // used the rose seed
+    const same = JSON.parse(JSON.stringify(base));
+    let m = mergeGarden(gathered, same, base);
+    expect(m.beds[0]).toBeNull();
+    expect(m.seeds).toEqual({ rose: 1, sunflower: 2 });
+    expect(mergeGarden(same, gathered, base)).toEqual(m);
+    m = mergeGarden(planted, same, base);
+    expect(m.beds[1].kind).toBe('rose');
+    expect(m.seeds).toEqual({}); // the planted seed does not come back
+    m = mergeGarden(gathered, planted, base); // both did something: nothing either side grew is lost
+    expect(m.beds[0]).toBeNull();
+    expect(m.beds[1].kind).toBe('rose');
+    expect(m.seeds).toEqual({ sunflower: 2 });
+  });
+  it('never drops a bed that only one side has, and gives back a seed planted on both devices', () => {
+    const base = withSeeds({ rose: 2 });
+    const a = withSeeds({ rose: 1 }); a.beds[2] = { kind: 'rose', planted: D0, watered: D0 };
+    const b = withSeeds({ rose: 1 }); b.beds[2] = { kind: 'rose', planted: D0, watered: D0 };
+    b.beds[3] = { kind: 'moonbloom', planted: D0, watered: D0 };
+    const m = mergeGarden(a, b, base);
+    expect(m.beds[2].kind).toBe('rose');
+    expect(m.beds[3].kind).toBe('moonbloom');
+    expect(m.seeds.rose).toBe(1); // 2 - 1 - 1 + 1
+    expect(mergeGarden(a, withSeeds({ rose: 2 }), null).beds[2].kind).toBe('rose'); // no base: the plant is kept
+  });
+  it('the save merge uses the base the device kept', () => {
+    const base = sanitizeSave({ garden: { seeds: {}, beds: [{ kind: 'rose', planted: D0, watered: D0 }] } });
+    const local = sanitizeSave({ garden: { seeds: { rose: 2 }, beds: [null] } });
+    const cloud = sanitizeSave({ garden: base.garden });
+    const { save } = mergeSaves({ local, cloud, base: { garden: base.garden } });
+    expect(save.garden.beds[0]).toBeNull();
+    expect(save.garden.seeds).toEqual({ rose: 2 });
+  });
+});
+
+describe('dates ahead of the device', () => {
+  it('holds a bed date more than a day ahead at the limit instead of leaving it stuck, and keeps the bed', () => {
+    const g = sanitizeGarden({ seeds: {}, beds: [{ kind: 'rose', planted: '2999-01-01', watered: '2999-02-02' }, { kind: 'rose', planted: day(1), watered: day(1) }] }, D0);
+    expect(g.beds[0]).toEqual({ kind: 'rose', planted: day(1), watered: day(1) });
+    expect(g.beds[1]).toEqual({ kind: 'rose', planted: day(1), watered: day(1) }); // a day ahead is allowed
+    expect(sanitizeGarden({ seeds: {}, beds: [{ kind: 'rose', planted: D0, watered: day(30) }] }, D0).beds[0].watered).toBe(day(1));
+    expect(growthDays(g.beds[0], day(3))).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('merging two devices (the save)', () => {
   it('the save merge carries it', () => {
     const local = sanitizeSave({ garden: withSeeds({ rose: 1 }) });
     const cloud = sanitizeSave({ garden: { seeds: { moonbloom: 2 }, beds: [{ kind: 'rose', planted: D0, watered: D0 }] } });
