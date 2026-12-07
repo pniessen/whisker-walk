@@ -15,6 +15,7 @@ import { buildCat } from '../cat/model.js';
 import { CATALOG } from '../progression.js';
 import { buildDressingModel } from '../ui/dressingroom.js';
 import { thumbUrl } from './thumbs.js';
+import { themeCue } from '../music.js';
 import './worldwalk.css';
 
 const TAP_PX = 10;
@@ -357,13 +358,13 @@ export function createDoor({ root, getState, getIsTouch, reduced, live }) {
     mount() {
       const h = host();
       if (!h) return;
-      if (map) { map.update(getState()); map.attach(h); return; }
+      themeCue('quiet'); if (map) { map.update(getState()); map.attach(h); return; }
       const state = getState();
       map = createWalkMap({ state, catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: thumbUrl });
       map.attach(h);
     },
     /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */
-    drop(/** @type {boolean} */ keep) { if (!map) return; if (keep) map.detach(); else { map.dispose(); map = null; } },
+    drop(/** @type {boolean} */ keep) { if (!map) return; if (!keep) themeCue('menu'); if (keep) map.detach(); else { map.dispose(); map = null; } },
     depth: () => map?.depth() ?? 0,
     back: () => map?.back() ?? false,
   };

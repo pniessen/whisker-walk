@@ -49,6 +49,10 @@ html:not(.board-joystick) .tui-joystick-rest { display: none; }
 .board-spot { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 7px solid rgba(255, 238, 150, 0.95); background: rgba(255, 238, 150, 0.2); box-shadow: 0 0 22px 6px rgba(255, 230, 120, 0.7); pointer-events: none; z-index: 40; }
 .board-spot-ground { width: 70px; height: 70px; margin: -35px 0 0 -35px; border-style: dotted; }
 
+/* The Board profile's picture by the cat's name (src/board/boot.js avatarBadge): a round badge, top left of the home screen, past the console's switcher. */
+#board-avatar[hidden] { display: none; }
+#board-avatar { position: fixed; top: 12px; left: 230px; width: 56px; height: 56px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,.3); pointer-events: none; z-index: 5; }
+
 /* The mirrored edge tray (src/board/tray.js): the walk's buttons again along the top edge, turned 180 degrees for a child
    across the table, and big (84 px, about 23 mm) for a whole hand. Top edge, right of the rank pill (top centre) and left of the place name and Board's menu button (top right). Taps only: the container ignores touches, the buttons take them. It is inside .touch-ui, so it
    hides with the walk's controls; it also steps aside in a fight, and the zoom pair follows the Zoom buttons setting. */
