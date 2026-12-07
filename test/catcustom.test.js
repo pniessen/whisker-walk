@@ -24,6 +24,22 @@ describe('custom looks', () => {
       expect(triangles(buildCat(breed, undefined, { look, scars, simple: true }))).toBeLessThanOrEqual(5500);
     }
   });
+  it('a full look of scars plus the deputy\'s mark (role quests) stays under 34 meshes full and 28 simple, and under the triangle caps', async () => {
+    // three builder scars (the most a look may hold), two fight scars, and the deputy's own mark on top (forced here: in play it is drawn only when a place is free)
+    const { setDeputyMark } = await import('../src/cat/scarmark.js');
+    const fight = [{ site: 'face', stage: 'full', side: 'l' }, { site: 'hind', stage: 'half', side: 'r' }];
+    for (const look of looks()) for (const breed of ['tabby', 'mainecoon']) for (const simple of [false, true]) {
+      const cat = buildCat(breed, undefined, { look: { ...look, scar: 'nose', moreScars: ['brow', 'cheek'] }, scars: fight, simple });
+      await cat.userData.markReady;
+      const base = [meshCount(cat), triangles(cat)];
+      setDeputyMark(cat);
+      expect(cat.userData.parts.deputyMark, JSON.stringify(look)).toBeTruthy();
+      expect(meshCount(cat)).toBe(base[0] + 1);
+      expect(triangles(cat) - base[1]).toBeLessThanOrEqual(8);
+      expect(meshCount(cat)).toBeLessThanOrEqual(simple ? 28 : 34);
+      expect(triangles(cat)).toBeLessThanOrEqual((simple ? 5500 : 10350) + 4 * 8); // (the caps above, plus three builder marks and the deputy's, 8 triangles each at most)
+    }
+  });
   it('colours never change the mesh count', () => {
     const n = meshCount(buildCat('tabby', undefined, { look: DEFAULT_LOOK }));
     for (const coat of Object.keys(COATS)) for (const marks of Object.keys(MARKS)) {
