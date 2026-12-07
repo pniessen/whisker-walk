@@ -47,12 +47,12 @@ const inSentence = (name) => String(name).replace(/^The /, 'the ');
 //                    which takes her to the bridge to the island
 /** The first tame den cat whose next wish she can pay for now, or null. @param {Partial<import('../types/save.js').State> | null | undefined} s the save */
 export function denWisher(s) {
-  if (!(s?.colony && typeof s.colony === 'object' && Array.isArray(s.colony.feeds) && Array.isArray(s.colony.cats))) return null;
-  const walks = s.walks && typeof s.walks === 'object' ? s.walks : {};
-  const total = Object.values(walks).reduce((a, n) => a + count(n), 0);
+  if (!Array.isArray(s?.colony?.cats)) return null;
+  const total = Object.values(s.walks ?? {}).reduce((a, n) => a + count(n), 0);
+  const w = s.denWishes;
   return denResidents(s.colony).find(({ cat }) => {
-    const n = count(s.denWishes?.granted?.[cat.name]);
-    return n < 3 && count(s.points) >= 100 * (n + 1) && (n === 0 || total > count(s.denWishes?.at?.[cat.name]));
+    const n = count(w?.granted?.[cat.name]);
+    return n < 3 && count(s.points) >= 100 * (n + 1) && (!n || total > count(w?.at?.[cat.name]));
   }) ?? null;
 }
 

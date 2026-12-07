@@ -92,7 +92,7 @@ export const WORDS = Object.freeze({
   'home.opens-two': same('Explore here again to open {place} and {place2}!'),         // 7, two to buy
   'home.opens-three': same('Explore here again to open {place}, {place2} and {place3}!'), // 7, three to buy
   'home.wear': two('You have enough for the {thing}. Tap Dress up!', 'You have enough for the {thing}. Click Dress up!'), // 8
-  'home.wish': same('{name} has a wish, and you have enough 🐾. Open your den!'), // 8, above the wear
+  'home.wish': same('{name} has a wish! Open your den.'), // 8, above the wear
   'home.feed': same('Feed {name} again: {n} of 6.'),                            // 9
   'home.nearly': same('{n} more 🐾 and the {thing} is yours.'),                 // 10
   'home.den': same('{name} is waiting in your den.'),                           // 11
