@@ -41,7 +41,7 @@ import { emptyStateHtml } from './emptystates.js';
 import { PAW } from './pawicon.js';
 import { createConfirmCard, spendAsk } from './confirmcard.js';
 import { moveById } from '../fightmoves.js';
-import { note } from '../diagnostics.js';
+import { note, track } from '../diagnostics.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 import { tvState, tvHooks } from '../tvseam.js';
 import { hintMax } from '../hints.js';
@@ -1353,18 +1353,18 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     closeWelcome();
     const partner = s.colony?.partner?.petName;
     momentEl = document.createElement('div');
-    momentEl.id = 'clan-moment';
+    momentEl.id = 'clan-moment'; track('clan-pick', { at: 'shown' });
     momentEl.className = 'colony-news join-moment';
     momentEl.setAttribute?.('data-pad-layer', '');
     momentEl.innerHTML = renderClanMomentHtml(clanPickerModel(s), typeof partner === 'string' && partner ? partner : 'your partner', { touch: !!getIsTouch() });
     momentEl.addEventListener('click', (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<PointerEvent>} */ (ev);
       const card = e.target.closest?.(`[${PICK_ATTR}]`);
       if (card) {
-        pickClan(card.getAttribute(PICK_ATTR)); // renders home under the card first,
+        track('clan-pick', { at: 'card', id: card.getAttribute(PICK_ATTR) }); pickClan(card.getAttribute(PICK_ATTR)); // renders home under the card first,
         closeClanMoment(true); // so focus lands on the new Start
         return;
       }
-      if (e.target.closest?.('.join-moment-later')) closeClanMoment(true);
+      if (e.target.closest?.('.join-moment-later')) { track('clan-pick', { at: 'not-yet' }); closeClanMoment(true); }
     });
     momentEl.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeClanMoment(true); return; }
@@ -1702,7 +1702,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     cl.moreOpen = false; // the My cat sheet opens with More shut
     // Usage counts: a sheet opened from somewhere else, not a re-open of itself.
     // (Back from a sheet to the Menu, or to For grown-ups, is not an open of it.)
-    if (next && next !== prev && !returning) { try { progression.noteUse?.(next); } catch { /* a count, never a blocker */ } }
+    if (next && next !== prev && !returning) { try { progression.noteUse?.(next); track('use', `sheet:${next}`); } catch { /* a count, never a blocker */ } }
     render();
     root.scrollTop = 0; // a sheet (or the room) opens at its top
     // Keyboard and screen-reader users land on the new screen's first control,
@@ -2153,7 +2153,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     }
     const clanCard = e.target.closest?.(`[${PICK_ATTR}]`);
     if (clanCard) {
-      pickClan(clanCard.dataset.clanPick);
+      track('clan-pick', { at: 'pill', id: clanCard.dataset.clanPick }); pickClan(clanCard.dataset.clanPick);
       return;
     }
     // Colony, no walking name yet: its button leads to the name box.

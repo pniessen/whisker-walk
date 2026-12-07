@@ -141,6 +141,7 @@ describe('supabase/migrations layout', () => {
       '0007_crash_reports_v12.sql': 'docs/supabase-v12-crash-reports.sql',
       '0008_perf_reports_v13.sql': 'docs/supabase-v13-perf-reports.sql',
       '0009_revoke_old_functions.sql': 'docs/supabase-v14-revoke-old-functions.sql',
+      '0010_telemetry_v16.sql': 'docs/supabase-v16-telemetry.sql',
     };
     for (const [mig, src] of Object.entries(whole)) {
       const m = migrations.find((x) => x.name === mig);
@@ -373,9 +374,11 @@ describe('the game client against the SQL', () => {
   it('tables the client names with .from() exist; profiles and friendships are read only through RPCs', () => {
     const tables = new Set(createdTables(migrations).map((t) => t.table));
     const fromNames = new Set();
-    for (const f of ['src/cloud.js', 'src/crashlog.js', 'src/perfupload.js']) {
+    for (const f of ['src/cloud.js', 'src/crashlog.js', 'src/perfupload.js', 'src/telemetry.js']) {
       const t = readFileSync(new URL(f, ROOT), 'utf8');
       for (const x of t.matchAll(/\.from\(\s*['"]([a-z_]+)['"]/g)) fromNames.add(x[1]);
+      // the report senders post with plain fetch (src/logsend.js, so the family build needs no cloud client): postReport('table', ...)
+      for (const x of t.matchAll(/postReport\(\s*['"]([a-z_]+)['"]/g)) fromNames.add(x[1]);
     }
     for (const t of ['crash_reports', 'perf_reports']) expect(fromNames.has(t), t).toBe(true);
     // the old table-select fallback is gone (audit finding 5): no table read, no PostgREST filter string
@@ -385,7 +388,12 @@ describe('the game client against the SQL', () => {
     // insert-only tables: the client must not select from them (anon has no select)
     const priv = anonTablePrivileges(migrations);
     for (const t of ['crash_reports', 'perf_reports']) expect([...priv.get(t)]).toEqual(['insert']);
-    const reportSenders = ['src/crashlog.js', 'src/perfupload.js'].map((f) => readFileSync(new URL(f, ROOT), 'utf8')).join('\n');
+    const reportSenders = ['src/crashlog.js', 'src/perfupload.js', 'src/telemetry.js', 'src/logsend.js'].map((f) => readFileSync(new URL(f, ROOT), 'utf8')).join('\n');
+    // the one sender only ever POSTs to /rest/v1/<table>, and never asks for the row back
+    const send = readFileSync(new URL('src/logsend.js', ROOT), 'utf8');
+    expect(send).toMatch(/method: 'POST'/);
+    expect(send).toMatch(/return=minimal/);
+    expect(send).not.toMatch(/method: '(?:GET|PATCH|PUT|DELETE)'|\/rpc\//);
     expect(reportSenders).not.toMatch(/\.from\('(?:crash|perf)_reports'\)\s*\.select/);
     expect(reportSenders).not.toMatch(/\.insert\([^)]*\)\s*\.select/);
   });
@@ -396,6 +404,76 @@ describe('the game client against the SQL', () => {
     const priv = anonTablePrivileges(migrations);
     expect(priv.has('profiles')).toBe(false);
     expect(priv.has('friendships')).toBe(false);
+  });
+});
+
+describe('v16: central play and speed reports (0010)', () => {
+  const v16 = migrations.find((m) => m.name === '0010_telemetry_v16.sql');
+  const sql = v16.sql;
+  // The detail check's pattern, as Postgres reads it (standard strings: a backslash is a backslash).
+  const pattern = sql.match(/detail::text ~ '([^']+)'/)[1];
+  const detailOk = (text) => new RegExp(pattern).test(text);
+  // How Postgres prints a jsonb object: keys sorted by length then bytes, ": " and ", " between.
+  const jsonbText = (o) => `{${Object.keys(o).sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0)).map((k) => `${JSON.stringify(k)}: ${JSON.stringify(o[k])}`).join(', ')}}`;
+
+  it('both report tables get a product column limited to the five products', () => {
+    for (const t of ['crash_reports', 'perf_reports']) {
+      expect(sql).toMatch(new RegExp(`alter table public\\.${t} add column if not exists product text not null default 'web'`));
+      expect(sql).toMatch(new RegExp(`${t}_product_check\\s+check \\(product in \\('web', 'ios-app', 'board', 'family', 'swift'\\)\\)`));
+    }
+  });
+
+  it('perf_reports takes exactly the seven kinds, and one bounded detail object', () => {
+    expect(sql).toMatch(/check \(kind in \('summary', 'rung', 'session', 'walk', 'warn', 'use', 'step'\)\)/);
+    expect(sql).toMatch(/add column if not exists detail jsonb not null default '\{\}'::jsonb/);
+    expect(sql).toMatch(/jsonb_typeof\(detail\) = 'object'/);
+    expect(sql).toMatch(/pg_column_size\(detail\) <= 1024/);
+  });
+
+  it('the detail check takes flat ids and numbers, and refuses names, typed text, nesting and too many keys', () => {
+    expect(detailOk('{}')).toBe(true);
+    expect(detailOk(jsonbText({ end: 'home', secs: 412, load_ms: 1830.5, ok: true, 'sheet:menu': 3, 'place:woods': 1, fps_min: -1 }))).toBe(true);
+    expect(detailOk(jsonbText({ name: 'Mittens' }))).toBe(false); // a capital
+    expect(detailOk(jsonbText({ typed: 'hello there' }))).toBe(false); // a space
+    expect(detailOk(jsonbText({ code: 'ABCD-1234' }))).toBe(false);
+    expect(detailOk(jsonbText({ a: { b: 1 } }))).toBe(false);
+    expect(detailOk(jsonbText({ a: [1, 2] }))).toBe(false);
+    expect(detailOk(jsonbText({ a: null }))).toBe(false);
+    expect(detailOk(jsonbText({ a: 'x'.repeat(41) }))).toBe(false);
+    expect(detailOk(jsonbText({ ['k'.repeat(41)]: 1 }))).toBe(false);
+    const many = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`k${i}`, i]));
+    expect(detailOk(jsonbText(many(40)))).toBe(true);
+    expect(detailOk(jsonbText(many(41)))).toBe(false);
+  });
+
+  it('every detail the game builds passes the check', async () => {
+    const { cleanDetail } = await import('../src/telemetry.js');
+    const samples = [
+      { startup_ms: 812.4, ready_ms: 1500, prev: 'clean', cores: 8, dpr: 2 },
+      { what: 'job-step', id: 'woods-carry', step: 2, out: 'done', secs: 41, help: 2, retries: 0 },
+      { Name: 'Mittens', 'bad key': 1, text: 'two words', nested: { a: 1 }, list: [1], huge: 1e40, ok: 'fine' },
+      Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`place:p${i}`, i])),
+    ];
+    for (const d of samples) expect(detailOk(jsonbText(cleanDetail(d))), JSON.stringify(cleanDetail(d))).toBe(true);
+  });
+
+  it('a rate limit on both tables: a security-definer gate that drops a row over the v10 limit', () => {
+    expect(sql).toMatch(/create or replace function public\.ww_report_gate\(\)\s+returns trigger language plpgsql security definer set search_path = public, pg_temp/);
+    expect(sql).toMatch(/revoke execute on function public\.ww_report_gate\(\) from public, anon, authenticated/);
+    for (const t of ['crash_reports', 'perf_reports']) {
+      expect(sql).toMatch(new RegExp(`create trigger ${t}_gate before insert on public\\.${t}\\s+for each row execute function public\\.ww_report_gate\\(\\)`));
+    }
+    for (const n of ['crash-report', 'perf-report']) {
+      expect(sql).toMatch(new RegExp(`\\('${n}',\\s+3600,`));
+      expect(sql).toMatch(new RegExp(`\\('${n}',\\s+86400,`));
+    }
+  });
+
+  it('adds no grant and no policy, refuses to run without 0003/0007/0008, and ends with a verification query', () => {
+    expect(sql).not.toMatch(/\bgrant\b/i);
+    expect(sql).not.toMatch(/create policy/i);
+    expect(sql).toMatch(/raise exception 'Whisker Walk v16/);
+    expect(v16.raw).toMatch(/-- VERIFY[\s\S]*has_function_privilege\('anon', 'public\.ww_report_gate\(\)', 'execute'\)/);
   });
 });
 

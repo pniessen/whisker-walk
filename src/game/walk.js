@@ -349,7 +349,7 @@ export function createWalkLifecycle({
   let waitTokens = 0;
   let failures = 0;
   function startWalkWhenReady(opts = {}) {
-    const areaId = opts.areaOverride ?? progression.state.area;
+    const areaId = opts.areaOverride ?? progression.state.area; crumb(`load:${areaId}`); // (the reports time the place's load from here: docs/telemetry.md)
     const inRoom = opts.roomSeed !== undefined;
     // Every start belongs to the room it was made in, or to none: a room left
     // (and perhaps another joined), or one joined, during the wait drops it.

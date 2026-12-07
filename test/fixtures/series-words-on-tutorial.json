@@ -354,12 +354,12 @@
    "keys": "TV mode could not load. Try again later."
   },
   "settings.crash-upload": {
-   "touch": "Send crash and speed reports",
-   "keys": "Send crash and speed reports"
+   "touch": "Send play and speed reports",
+   "keys": "Send play and speed reports"
   },
   "settings.crash-upload-note": {
-   "touch": "No names or save data. Only what broke, where, and how fast.",
-   "keys": "No names or save data. Only what broke, where, and how fast."
+   "touch": "No names or codes. Speed, crashes and what gets used.",
+   "keys": "No names or codes. Speed, crashes and what gets used."
   },
   "settings.crash-copy": {
    "touch": "Copy report",
@@ -374,8 +374,8 @@
    "keys": "Touch and keep the text, then choose Copy."
   },
   "settings.perf-note": {
-   "touch": "How smooth the game runs. Kept here, never sent.",
-   "keys": "How smooth the game runs. Kept here, never sent."
+   "touch": "How smooth the game runs on this device.",
+   "keys": "How smooth the game runs on this device."
   },
   "settings.perf-show": {
    "touch": "Performance log",
@@ -769,12 +769,12 @@
    "keys": "TV mode could not load. Try again later."
   },
   "settings.crash-upload": {
-   "touch": "Send crash and speed reports",
-   "keys": "Send crash and speed reports"
+   "touch": "Send play and speed reports",
+   "keys": "Send play and speed reports"
   },
   "settings.crash-upload-note": {
-   "touch": "No names or save data. Only what broke, where, and how fast.",
-   "keys": "No names or save data. Only what broke, where, and how fast."
+   "touch": "No names or codes. Speed, crashes and what gets used.",
+   "keys": "No names or codes. Speed, crashes and what gets used."
   },
   "settings.crash-copy": {
    "touch": "Copy report",
@@ -789,8 +789,8 @@
    "keys": "Touch and keep the text, then choose Copy."
   },
   "settings.perf-note": {
-   "touch": "How smooth the game runs. Kept here, never sent.",
-   "keys": "How smooth the game runs. Kept here, never sent."
+   "touch": "How smooth the game runs on this device.",
+   "keys": "How smooth the game runs on this device."
   },
   "settings.perf-show": {
    "touch": "Performance log",

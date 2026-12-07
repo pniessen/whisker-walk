@@ -111,13 +111,17 @@ export interface RendererInfo {
 
 export type DiagSink = (entry: DiagEntry) => void;
 
-export interface DiagnosticsOptions { capacity?: number; now?: () => number }
+export interface DiagnosticsOptions { capacity?: number; now?: () => number; /** the reports' tap times (src/telemetry.js) */ clock?: () => number }
 
 export interface Diagnostics {
   note(kind?: string, err?: unknown, where?: DiagWhere): DiagEntry | null;
   noteMemory(info?: RendererInfo | null): void;
   crumb(name: unknown): void;
   crumbs(): string[];
+  /** One play or speed event for the reports (src/telemetry.js): a content id or a small object of ids and numbers. */
+  track(name: string, detail?: unknown): void;
+  /** The reports' tap: gets every track(), crumb and note kind, with the time; the ones made before it was set first. */
+  setTap(fn: DiagTap | null | undefined): void;
   setSink(fn: DiagSink | null | undefined): void;
   setEarlier(list: DiagEntry[]): void;
   earlier(): DiagEntry[];
@@ -127,6 +131,8 @@ export interface Diagnostics {
   readonly version: number;
   clear(): void;
 }
+
+export type DiagTap = (name: string, detail: unknown, at: number) => void;
 
 /** Anything with addEventListener (window in the game). */
 export interface ErrorTarget {
