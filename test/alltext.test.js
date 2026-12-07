@@ -70,6 +70,7 @@ const KNOWN_HITS = new Map([
   ["src/world/snowvillecritterwords.js :: patrol", "OWNER DECIDES: 'a river patrol', ordinary English but on the banned list"],
   ["src/world/snowvillefindwords.js :: patrol", "OWNER DECIDES: 'quiet as a patrol', ordinary English but on the banned list"],
   ["src/world/treehousecritterwords.js :: patrol", "OWNER DECIDES: 'a dawn patrol call', ordinary English but on the banned list"],
+  ["src/cart.js :: storm", "OWNER DECIDES: the Travelling Cart's 'Storm Scarf' (an ordinary weather word, but on the banned list)"],
   ["src/world/treehousefindwords.js :: gathering", "OWNER DECIDES: 'a signal for a gathering', ordinary English but on the banned list"],
 ]);
 
