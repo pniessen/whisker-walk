@@ -26,11 +26,11 @@ export function createSettingsMaker({ toast, render }) {
       return `<details class="settings-maker" id="settings-maker"${open ? ' open' : ''}><summary style="cursor:pointer;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#a8c0e0;padding:10px 0;min-height:44px;display:flex;align-items:center">For the game maker</summary>
         <div class="settings-grid settings-advanced">
           ${settingsSwitchHtml('set-perf-readout', !!perfReadout, 'Performance readout (fps counter)')}
-          ${btn('set-crash-copy', 'settings.crash-copy')}
-          ${crashReportText === null ? '' : `<p class="settings-note">${escapeHtml(tutorialLine('settings.crash-copy-hint'))}</p><textarea id="set-crash-text" class="settings-crash-text" readonly rows="8">${escapeHtml(crashReportText)}</textarea>`}
           <p class="settings-note" id="set-perf-note">${escapeHtml(tutorialLine('settings.perf-note'))}</p>
           ${btn('set-perf-show', 'settings.perf-show')}${btn('set-perf-copy', 'settings.perf-copy')}${btn('set-perf-clear', 'settings.perf-clear')}
           ${perfLogText === null ? '' : `<textarea id="set-perf-text" class="settings-crash-text" readonly rows="8">${escapeHtml(perfLogText)}</textarea>`}
+          ${btn('set-crash-copy', 'settings.crash-copy')}
+          ${crashReportText === null ? '' : `<p class="settings-note">${escapeHtml(tutorialLine('settings.crash-copy-hint'))}</p><textarea id="set-crash-text" class="settings-crash-text" readonly rows="8">${escapeHtml(crashReportText)}</textarea>`}
         </div>${usageHtml(usage, usageTotals)}
         <p class="settings-note" id="hb-build">Build ${escapeHtml(BUILD_STAMP)}</p>
       </details>`;

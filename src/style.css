@@ -823,7 +823,7 @@ body.touch-mode:not(.left-handed) .hud-top {
 .settings-section select option { background: #223047; color: #f1e0c2; }
 /* "Advanced" (Launch A): the grown-up-only rows, under a quiet heading */
 .settings-group { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: #a8c0e0; margin: 4px 0 2px; }
-.settings-advanced .settings-row { font-size: 0.88rem; }
+.settings-advanced .settings-row { font-size: 0.88rem; } #settings-advanced > summary::before, #settings-maker > summary::before { content: '▸'; margin-right: 8px; font-size: 13px; } #settings-advanced[open] > summary::before, #settings-maker[open] > summary::before { content: '▾'; }
 /* Start over: a small soft-red outline pill. */
 .settings-section .danger {
   background: transparent; color: #e98a8a; border: 1px solid #e98a8a; border-radius: 999px;
