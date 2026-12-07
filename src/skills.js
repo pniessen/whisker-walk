@@ -27,6 +27,7 @@
 
 import { converted, walkedId, recordSkills, levelReached, catStars, milestoneText } from './catstats/held.js';
 import { MILESTONES } from './catstats/milestones.js';
+import { TRIAL_LIVE } from './trialswitch.js';
 
 /** @typedef {import('./types/save.js').FriendRungs} FriendRungs */
 /** @typedef {import('./types/save.js').SkillProgress} SkillProgress */
@@ -494,6 +495,9 @@ export const SKILLS = [
   // it changed family. This line exists so anyone who comes looking at the
   // end of SKILLS (where the descope note used to live) finds the trail.
 ];
+
+// A skill listed in src/trialswitch.js is a trial skill (Long Leap, and each movement skill once its trial is switched on).
+for (const s of SKILLS) if (TRIAL_LIVE.includes(s.id)) /** @type {{ trial?: boolean }} */ (s).trial = true;
 
 // Catalog ids in catalog order. progression.js's sanitizeSkills imports this
 // both for membership validation and for the array cap (a save can never

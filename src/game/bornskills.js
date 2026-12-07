@@ -2,8 +2,9 @@
 // a new player's first walk, and for a cat added later. Only what she reaches by playing gets its own card
 // (walk.js celebrateNewSkills). A child who had played before the stats had effects is told once, on one card.
 import { SKILLS, unlockedSkills } from '../skills.js';
-import { isConverted, CENTURY } from '../catstats/held.js';
+import { isConverted, CENTURY, walkedId } from '../catstats/held.js';
 import { BORN_WORDS } from '../catstats/words.js';
+import { takeKeptFor } from '../skillwrites.js';
 
 /** @typedef {import('../types/save.js').State} State */
 
@@ -26,7 +27,8 @@ const listOf = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} 
 /** @param {{ state: State, recordSkillUnlocks(ids: unknown): string[] }} progression @param {{ show(card: object): void }} celebration @returns {void} */
 export function settleBornSkills(progression, celebration) {
   const tell = firstWalkSinceUpdate(progression.state);
-  const added = progression.recordSkillUnlocks(unlockedSkills(progression.state));
+  // what this load's step 0 wrote for her (skillwrites.js keepEarnedSkills), and anything that was still new to her record
+  const added = [...new Set([...takeKeptFor(progression.state, walkedId(progression.state)), ...progression.recordSkillUnlocks(unlockedSkills(progression.state))])];
   if (!tell || added.length === 0) return;
   celebration.show({ kicker: BORN_WORDS.kicker, name: BORN_WORDS.name, effect: BORN_WORDS.effect(listOf(added.map((id) => NAMES.get(id) ?? id))) });
 }

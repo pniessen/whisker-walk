@@ -11,7 +11,7 @@ import { RANK_KEYS } from '../../wordset.js';
 import { createLadder, createWay } from './core.js';
 import { createCampHide } from './actors.js';
 import { STEP } from './rules.js';
-import { gatheringWords } from './gatheringwords.js';
+import { gatheringWords } from './gatheringwords.js'; import { themeCue } from '../../music.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, z: number }} Point */
@@ -143,7 +143,7 @@ export function buildGathering(host) {
     laid += 1;
     walk.audio?.findChime?.();
     if (laid < clues.length) return true;
-    host.advance(STEP.gathering);
+    host.advance(STEP.gathering); themeCue('hook');
     host.say(words.beavers());
     host.say(words.go());
     return true;
