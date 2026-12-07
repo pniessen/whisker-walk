@@ -156,7 +156,7 @@ describe('the life on a walk', () => {
       last = hp;
     }
     expect(hops).toBeGreaterThan(10);
-  });
+  }, 120_000); // ~6-10 s alone; the full suite and a busy CI shard are several times slower, and the 30 s default is too near
   it('the pixel visitor freezes while she looks at it within 12 m, and hops away when she is within 3 m', () => {
     const { life } = make();
     const sp = life.state.spot; const c = cam();

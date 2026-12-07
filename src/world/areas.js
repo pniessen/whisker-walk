@@ -41,6 +41,8 @@ const loaders = {
   park: () => withPeople('park', import('./park.js')),
   seaside: () => withPeople('seaside', import('./seaside.js')),
   den: () => import('./den.js').then((w) => own('den', w)),
+  // The Secret Garden: behind the den's hidden cat flap (src/world/denflap.js). No catalog row, no map entry, no gate: only the flap reaches it.
+  garden: () => import('./garden.js').then((w) => own('garden', w)),
   docks: () => withPeople('docks', import('./docks.js')),
   woods: () => import('./woods.js').then((w) => own('woods', w)),
   river: () => import('./river.js').then((w) => own('river', w)),
@@ -90,6 +92,7 @@ const entryModules = {
   park: Object.freeze(['src/world/park.js', 'src/people/index.js']),
   seaside: Object.freeze(['src/world/seaside.js', 'src/people/index.js']),
   den: Object.freeze(['src/world/den.js']),
+  garden: Object.freeze(['src/world/garden.js']),
   docks: Object.freeze(['src/world/docks.js', 'src/people/index.js']),
   woods: Object.freeze(['src/world/woods.js']),
   river: Object.freeze(['src/world/river.js']),

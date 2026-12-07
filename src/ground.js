@@ -253,7 +253,7 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
       let shape;
       if (k < S.length) {
         shape = S[k];
-        const t = stripTSeam(shape, x, z);
+        const t = shape.terr ? stripT(shape, x, z) : stripTSeam(shape, x, z); // terrain keeps its exact edges (the plain highest-wins rule); only the floors lying over it get the seam slack
         if (t < 0) continue;
         h = shape.y0 + t * shape.dy;
       } else {

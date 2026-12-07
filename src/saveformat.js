@@ -7,7 +7,7 @@
 // HIGHER format in the cloud pauses its pushes and says "update the game" (catsync.js): it never
 // writes over a save it only half understands. test/saveformat.test.js holds the key list per format
 // (test/fixtures/save-keys.json): a new key without a bump fails there. docs/save-format.md has the steps.
-export const SAVE_FORMAT = 2;
+export const SAVE_FORMAT = 4;
 export const SAVE_VERSION_LIMIT = 4; // progression.js SAVE_VERSION (test/saveformat.test.js holds them equal): a higher `version` is also "newer"
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -61,7 +61,7 @@ export function carryUnknown(parsed, known) {
 
 // The fields that are a CHOICE (the merge's `newer` rule picks a side for them): when one changes on
 // this device, changedAt moves to now. A catch-up that applies a merge is not a change (reset).
-const choiceSig = (s) => JSON.stringify([s.equipped, s.area, s.petName, s.den?.placed, s.mapMode, s.edition, s.wordSet, s.clanPick, s.clan, s.visitPrizePending, s.moon?.stamp]);
+const choiceSig = (s) => JSON.stringify([s.equipped, s.area, s.petName, s.den?.placed, s.mapMode, s.edition, s.wordSet, s.clanPick, s.clan, s.visitPrizePending, s.moon?.stamp, Object.entries(s.catRoles ?? {}).map(([id, r]) => [id, r?.on, r?.quest])]);
 export function createChangeStamp(now = Date.now) {
   /** @type {string | null} */
   let last = null;

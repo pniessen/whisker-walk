@@ -12,8 +12,9 @@ import {
 // the camera, the strays, the critters, the clan cats, the intruder, the
 // ghost, the co-walker, the toy, the knockables and the gold mice are, every
 // 10th frame. Never re-record it to make this pass. A difference is a change
-// to how the game plays; it is re-recorded only with the owner's yes and a
-// field-by-field check, with UPDATE_TRACE=gameplay.
+// to how the game plays; it is re-recorded only by HQ, the controlling session
+// (never a builder), after a field-by-field check shows only intended changes,
+// with UPDATE_TRACE=gameplay, and the commit says why (owner, 2026-12-06).
 //
 // RENDER (test/fixtures/flat-trace.render.json) MAY BE RE-RECORDED: the
 // contact shadows' and paw prints' instance matrices and the knockables'
