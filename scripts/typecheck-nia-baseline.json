@@ -591,6 +591,7 @@
  "src/ui/touchui.js": 24,
  "src/ui/visitcelebration.js": 17,
  "src/ui/walkingname.js": 2,
+ "src/ui/walkmaphook.js": 1,
  "src/usage.js": 5,
  "src/verbs.js": 7,
  "src/visitboot.js": 6,
@@ -1251,5 +1252,11 @@
  "src/world/woodsbeauty.js": 43,
  "src/world/woodssouth.js": 155,
  "src/worldmap.js": 21,
+ "src/worldwalk/graph.js": 59,
+ "src/worldwalk/index.js": 12,
+ "src/worldwalk/model.js": 19,
+ "src/worldwalk/scene.js": 106,
+ "src/worldwalk/views.js": 12,
+ "src/worldwalk/walker.js": 1,
  "src/yarddog.js": 37
 }
