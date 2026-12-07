@@ -166,6 +166,16 @@ describe('a stray', () => {
     expect(r.lines.at(-1).label).toBe('A new friend trusts you. 💗');
     r.off?.();
   });
+  it('trusts a gentle cat (a queen) one and a half times faster', () => {
+    const r = rig(spot);
+    r.cat.userData.gentle = true;
+    r.put(1.5, 0);
+    r.still(L.TRUST_S / 1.5 - 0.3);
+    expect(r.e.state).toBe('running');
+    r.still(0.6);
+    expect(r.e.state).toBe('done');
+    r.off?.();
+  });
   it('rushing at it starts the trust again; walking away ends it with nothing lost', () => {
     const r = rig(spot);
     r.put(1.5, 0);
