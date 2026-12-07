@@ -6,6 +6,7 @@ import { START_GATHER_MS, MEMBER_GATHER_MS, WALKING_FRESH_MS } from '../src/game
 import { createFakeHub, createNet } from '../src/net.js';
 import { createProgression } from '../src/progression.js';
 import { BUILD_STAMP } from '../src/buildstamp.js';
+import { TOGETHER_KEY } from '../src/game/together.js';
 import { FIND_KEY } from '../src/foundwear/spots/index.js';
 import { diagnostics } from '../src/diagnostics.js';
 import { memoryStorage as fakeStorage } from './helpers/storage.js';
@@ -690,7 +691,7 @@ describe('her cat\'s scars on the wire', () => {
     setLongDryForced(false); // (with ranks by deeds a ready-made cat's profile also carries her role: test/catranks.test.js)
     onTestFinished(() => { setJobsForced(null); setLongDryForced(null); });
     const { cloud, made } = pushing();
-    expect(JSON.stringify(made.roomProfile())).toBe(`{"playerId":"${HOST}","petName":"Mittens","breed":"tabby","accessories":{${SLOTS}},"finds":${FIND_KEY},"walkOn":2,"build":${JSON.stringify(BUILD_STAMP)},"proto":2}`);
+    expect(JSON.stringify(made.roomProfile())).toBe(`{"playerId":"${HOST}","petName":"Mittens","breed":"tabby","accessories":{${SLOTS}},"finds":${FIND_KEY},"together":${JSON.stringify(TOGETHER_KEY)},"walkOn":2,"build":${JSON.stringify(BUILD_STAMP)},"proto":2}`);
     await made.pushProfileNow();
     expect(JSON.stringify(cloud.pushProfile.mock.calls[0][0])).toBe(
       `{"playerId":"${HOST}","secret":"sec","petName":"Mittens","breed":"tabby","accessories":{${SLOTS},"home":null},"rankTitle":${JSON.stringify(cloud.pushProfile.mock.calls[0][0].rankTitle)}}`);
