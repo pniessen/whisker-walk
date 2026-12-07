@@ -1,4 +1,4 @@
-# Teleport doors: design (owner decisions needed)
+# Teleport doors: design (owner decided 2026-12-06)
 
 Status: design only, 2026-12-07. No game code. Owner's idea (2026-11-21): "teleport doors" that move the cat from place A
 to place B. His answers then: doors are **found, not bought**, and live in **natural things** (a hollow tree, a badger sett,
@@ -168,3 +168,13 @@ shortcut; (c) not on the map at all, a pure in-walk secret. *Recommend (a).*
 
 **D5. How is a find remembered?** (a) a journal id per pair, no new save field (section 4); (b) a new `doors` list in the save
 (exact shape in 4, needs your yes); (c) nothing saved: the cue plays every walk and there is no "found" page. *Recommend (a).*
+
+## 7. DECIDED (owner, 2026-12-06)
+
+- **D1 DECIDED: B, secret tunnels.**
+- **D2 DECIDED: (a)** the animal cue (a small animal pops out of the hole), "Crawl in", a 1 s dark crawl, out at the other end; one trip
+  and both ends are known. A tunnel is plugged until both its places are hers.
+- **D3 DECIDED: (a)** all four pairs (River-Seaside, Pines-Farm, Moor-Lighthouse, Gorge-Park). Built together, all behind `?tunnels=1` for now.
+- **D4 DECIDED: (a)** found tunnels show as burrow marks on the world map, and the map cat uses one as a shortcut when it is shorter.
+- **D5 DECIDED: (a)** one journal id per pair, appended the way find pages are; NO new save field. (If this ever needs a save-shape or
+  sanitizer change, stop: the owner's yes is needed first.)
