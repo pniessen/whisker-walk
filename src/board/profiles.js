@@ -24,9 +24,11 @@ export function readMap(raw) {
  * @param {string | null | undefined} profileId
  * @param {{ active: string, players: { id: string }[] }} index
  * @param {number} maxPlayers
+ * @param {string} [kind]  Board's player type ('profile', 'guest', 'ai'). A Guest gets a fresh id every launch, so
+ *   it never gets a cat of its own and is never remembered: it plays the cat that is active (nothing added, nothing lost).
  */
-export function decide(map, profileId, index, maxPlayers) {
-  if (!profileId) return { do: 'stay' };
+export function decide(map, profileId, index, maxPlayers, kind = 'profile') {
+  if (!profileId || kind !== 'profile') return { do: 'stay' };
   const mine = map[profileId];
   if (mine && index.players.some((p) => p.id === mine)) return mine === index.active ? { do: 'stay' } : { do: 'switch', id: mine };
   // Never seen (or its player was removed). The first profile ever keeps the cat already here; any later one gets

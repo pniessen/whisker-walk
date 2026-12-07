@@ -16,6 +16,7 @@ import { phrase as jobName } from '../clanphrases.js'; // phrase() under another
 export const JOB_CARD_PLACES = Object.freeze(Object.keys(JOB_CARD_TEXT)); // the ten places with only a welcome card (job sets), shown on a walk with jobs
 export const STORY_PLACES = Object.freeze(['moon', 'reef', 'crystal', 'jungle', 'snowville', 'treehouse', 'greenhouse', 'lighthouse', 'farm', 'market', 'house', 'fair']);
 export const SHOW_SECS = 30;
+export const PHONE_SHOW_SECS = 12; // a phone's short card (two lines, a tap closes it) leaves sooner; the pause card's Story button brings the whole card back
 // the card comes by itself on EVERY arrival in a place (no lesson open); the pause card's Story button brings it back
 const STATIC_PLACES = Object.freeze(['house', 'fair']); // places with no story to track: one fixed card, always "finished"
 
@@ -189,6 +190,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   els.card = card;
 
   let phone = false;
+  let short = false; // a phone's walk-start card: two lines, no title, no OK button, a tap anywhere on it closes it
   // The card stands under what is at the top of the screen, never on it: the goals, a job's box, the skill badges and the corner map where they are above it,
   // and on a phone whatever message is up too (the tip bubble, a toast). It only ever moves down while open; if that leaves too little room for a long card
   // on a phone, the card takes touches so it can be scrolled.
@@ -209,7 +211,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
       const top = Math.round(Math.min(low + 6, h * 0.55));
       Object.assign(card.style, { top: `${top}px`, maxHeight: phone ? `${h - top - 8}px` : '' });
     }
-    if (phone) card.style.pointerEvents = card.scrollHeight > card.clientHeight + 1 ? 'auto' : 'none';
+    if (phone) card.style.pointerEvents = short || card.scrollHeight > card.clientHeight + 1 ? 'auto' : 'none';
   };
 
   const size = () => {
@@ -232,8 +234,9 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     const text = cardText(place, progression?.state, { deepOn, job, jobCard });
     live.text = text;
     title.textContent = text.title;
+    title.style.display = ok.style.display = short ? 'none' : '';
     body.textContent = '';
-    text.lines.forEach((l, i) => { const p = doc.createElement('div'); p.textContent = l; if (i === 0) p.style.fontSize = '1.1em'; p.style.marginTop = i ? '0.25em' : '0'; body.appendChild(p); });
+    (short ? text.lines.slice(0, 2) : text.lines).forEach((l, i) => { const p = doc.createElement('div'); p.textContent = l; if (i === 0) p.style.fontSize = '1.1em'; p.style.marginTop = i ? '0.25em' : '0'; body.appendChild(p); });
     hint.textContent = touch ? '' : padOf() ? BUTTONS.footerPad : BUTTONS.footerKeys;
   }
   function hideOthers() { for (const e of [...(doc.querySelectorAll?.('[data-arrival-card]') ?? [])]) e.style.display = 'none'; }
@@ -245,10 +248,11 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   let waiting = false;
   let waited = 0;
   const held = () => blocked() || (waited < HINT_WAIT_S && hintUp());
-  function open() {
+  function open(how = '') {
     if (gone) return;
     waiting = false;
     crumb('card:story');
+    short = how === 'auto' && phone; // by itself on a phone: the short card (the Story button and the B key open the whole one)
     paint();
     t = 0;
     live.open = true;
@@ -271,6 +275,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   }
   const toggle = () => (live.open ? close() : open());
   ok.addEventListener?.('click', close);
+  card.addEventListener?.('click', () => { if (short) close(); });
 
   // E, Enter or Escape closes it (a mouse-locked player cannot click); B opens it again during a walk (not while the pause card or another card is up, not while typing)
   const onKey = (e) => {
@@ -283,7 +288,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   };
   doc.addEventListener?.('keydown', onKey);
 
-  if (wantsAuto({ place, lesson, jobCard })) { if (held()) waiting = true; else open(); } // once per arrival: this runs once per walk
+  if (wantsAuto({ place, lesson, jobCard })) { if (held()) waiting = true; else open('auto'); } // once per arrival: this runs once per walk
 
   return {
     state: live,
@@ -303,10 +308,10 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
         else if (edge(PAD_TOGGLE) && !blocked()) toggle();
         prev = [0, 1, 2, PAD_TOGGLE].reduce((a, i) => { a[i] = down(i); return a; }, /** @type {boolean[]} */ ([]));
       }
-      if (waiting) { waited += dt > 0 ? dt : 0; if (!held()) open(); }
+      if (waiting) { waited += dt > 0 ? dt : 0; if (!held()) open('auto'); }
       if (!live.open || !lay()) return;
       t += dt > 0 ? dt : 0;
-      if (t > SHOW_SECS) close();
+      if (t > (short ? PHONE_SHOW_SECS : SHOW_SECS)) close();
     },
     dispose() {
       if (gone) return;

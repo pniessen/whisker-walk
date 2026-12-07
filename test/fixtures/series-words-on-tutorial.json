@@ -249,6 +249,10 @@
    "touch": "You have enough for the {thing}. Tap Dress up!",
    "keys": "You have enough for the {thing}. Click Dress up!"
   },
+  "home.wish": {
+   "touch": "{name} has a wish! Open your den.",
+   "keys": "{name} has a wish! Open your den."
+  },
   "home.feed": {
    "touch": "Feed {name} again: {n} of 6.",
    "keys": "Feed {name} again: {n} of 6."
@@ -691,6 +695,10 @@
   "home.wear": {
    "touch": "You have enough for the Clan War Paint. Tap Dress up!",
    "keys": "You have enough for the Clan War Paint. Click Dress up!"
+  },
+  "home.wish": {
+   "touch": "Conkerbelly has a wish! Open your den.",
+   "keys": "Conkerbelly has a wish! Open your den."
   },
   "home.feed": {
    "touch": "Feed Conkerbelly again: 3 of 6.",

@@ -1,4 +1,4 @@
-import { nearestDry } from './builder.js';
+import { nearestDry } from './water.js';
 
 // clearSpot(p, colliders, bounds, waters, clearance) — pure and
 // deterministic: no rng, and nothing here touches a renderer, so it stays
