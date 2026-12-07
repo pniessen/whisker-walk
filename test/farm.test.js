@@ -475,7 +475,7 @@ describe('Appletree Farm: perches', () => {
   const base = climbBudget({});
   const spring = climbBudget({ skills: ['spring-paws'] });
   const free = area.perches.filter((p) => !p.requires);
-  const gated = area.perches.filter((p) => p.requires);
+  const gated = area.perches.filter((p) => p.requires === SURE_CLAWS_ID); // the Fence Runner trial's far post is gated on its own skill: test/trials.slice2.test.js
 
   // BFS over the real perch array with the game's own rule (canReach), from
   // the ground: hop counts by perch.

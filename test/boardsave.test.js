@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { memoryStorage } from '../src/safestorage.js';
 import {
-  isMirrored, snapshot, restoreInto, encode, decode, newest, startBoardSaves, watchWrites, MIRROR_MARK, SAVE_NAME, FORMAT,
+  isMirrored, snapshot, restoreInto, encode, decode, newest, fit, startBoardSaves, watchWrites, MIRROR_MARK, SAVE_NAME, FORMAT,
 } from '../src/board/save.js';
 import { classify } from '../src/savekeys.js';
 
@@ -131,14 +131,16 @@ describe('Board save mirror: start-up', () => {
     expect(storage.getItem(MIRROR_MARK)).toBeNull();
   });
 
-  it('a failed write stays dirty and is tried again', async () => {
+  it('a failed write stays dirty and is tried again once its wait is over', async () => {
     const board = fakeBoard([{ id: 's1', description: SAVE_NAME, updatedAt: 50, playedTime: 0, data: encode({ format: FORMAT, keys: {} }) }]);
     const storage = memoryStorage();
     storage.setItem(MIRROR_MARK, 's1');
-    const m = await startBoardSaves(deps(board, storage));
+    let now = 0;
+    const m = await startBoardSaves(deps(board, storage, { clock: () => now, later: () => {} }));
     board.update.mockRejectedValueOnce(new Error('service gone'));
     m.dirty();
     await m.flush();
+    now += 6000; // past the first wait (the backoff's own tests are below)
     await m.flush();
     expect(board.update).toHaveBeenCalledTimes(2);
   });
@@ -185,5 +187,68 @@ describe('Board save mirror: more than one player', () => {
     expect(back.getItem('whisker-walk-save')).toBe('{"cat":"Tabby"}');
     expect(back.getItem('whisker-walk-save.p2')).toBe('{"cat":"Static"}');
     expect(JSON.parse(back.getItem('whisker-walk-players')).active).toBe('p2');
+  });
+});
+
+describe('Board save mirror: device-only keys, size limit, backoff', () => {
+  it('the half-finished walk note stays on the device, for every player', () => {
+    for (const k of ['whisker-walk-resume', 'whisker-walk-resume.p2', 'whisker-walk-adapt', 'whisker-walk-mochi-log']) expect(isMirrored(k)).toBe(false);
+    expect(isMirrored('whisker-walk-save')).toBe(true);
+    expect(isMirrored('whisker-walk-album')).toBe(true);
+  });
+  const filled = (albumKb) => {
+    const s = new FakeStorage();
+    s.setItem('whisker-walk-save', '{"cat":"Tabby"}');
+    s.setItem('whisker-walk-album', 'x'.repeat(albumKb * 1024));
+    s.setItem('whisker-walk-album.p2', 'y'.repeat(albumKb * 1024));
+    return s;
+  };
+  it('fit keeps everything when it is small, drops only the photos when it is big, flags cats that cannot fit', () => {
+    const s = filled(10);
+    expect(fit(s, 1024 * 1024)).toMatchObject({ trimmed: false, over: false });
+    const lean = fit(s, 10 * 1024);
+    expect(lean).toMatchObject({ trimmed: true, over: false });
+    const keys = Object.keys(decode(lean.bytes).keys);
+    expect(keys).toEqual(['whisker-walk-save']);
+    expect(fit(s, 5)).toMatchObject({ trimmed: true, over: true });
+  });
+  it('a too-big blob is written without the photos, once logged, and never loses the cats', async () => {
+    const board = fakeBoard();
+    board.getMaxDataSize = () => 10 * 1024;
+    board.getMaxAppStorageSize = () => 64 * 1024;
+    const log = vi.fn();
+    const m = await startBoardSaves(deps(board, filled(10), { log }));
+    await m.flush(); await m.flush();
+    const saved = decode(board.store.get('new1').data);
+    expect(Object.keys(saved.keys)).toEqual(['whisker-walk-save']);
+    expect(log.mock.calls.filter((c) => String(c[0]).includes('too big'))).toHaveLength(1);
+  });
+  it('cats that alone are over the limit are not written (no endless failing)', async () => {
+    const board = fakeBoard();
+    board.getMaxDataSize = () => 4;
+    const m = await startBoardSaves(deps(board, filled(1)));
+    await m.flush();
+    expect(board.create).not.toHaveBeenCalled();
+  });
+  it('failed writes back off, give up after a bounded number, and Quit still tries', async () => {
+    const board = fakeBoard([{ id: 'a', description: SAVE_NAME, updatedAt: 5, playedTime: 0, data: encode({ format: FORMAT, keys: {} }) }]);
+    board.update = vi.fn(async () => { throw new Error('full'); });
+    let now = 0;
+    const timers = [];
+    const log = vi.fn();
+    const storage = filled(0);
+    storage.setItem(MIRROR_MARK, 'a');
+    const m = await startBoardSaves(deps(board, storage, { clock: () => now, log, later: (fn, ms) => timers.push([fn, ms]) }));
+    m.dirty();
+    await m.flush();
+    expect(board.update).toHaveBeenCalledTimes(1);
+    await m.flush(); // still inside the wait
+    expect(board.update).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 20; i++) { now += 400000; await m.flush(); }
+    expect(board.update.mock.calls.length).toBeLessThanOrEqual(9);
+    const calls = board.update.mock.calls.length;
+    expect(log.mock.calls.filter((c) => String(c[0]).includes('Board save failed'))).toHaveLength(2); // the first and the give-up, not every one
+    await m.flush(true); // Quit
+    expect(board.update.mock.calls.length).toBe(calls + 1);
   });
 });
