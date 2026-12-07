@@ -103,3 +103,17 @@ export function mouse(name = 'rq:mouse') {
   g.add(tail);
   return noCast(g);
 }
+
+const TUFT = new THREE.SphereGeometry(0.13, 6, 4).scale(1, 0.45, 1);
+/** A bundle of moss: three flat green tufts in a heap, lying in the grass or carried in the mouth. @param {string} [name] */
+export function moss(name = 'rq:moss') {
+  const g = new THREE.Group();
+  g.name = name;
+  [0x6f9e3e, 0x86b04a, 0x5a8a38].forEach((c, i) => {
+    const tuft = new THREE.Mesh(TUFT, litMaterial(c));
+    tuft.position.set(Math.cos(i * 2.1) * 0.08, 0.03 + i * 0.035, Math.sin(i * 2.1) * 0.08);
+    tuft.rotation.y = i * 1.1;
+    g.add(tuft);
+  });
+  return noCast(g);
+}

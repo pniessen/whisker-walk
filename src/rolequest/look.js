@@ -43,3 +43,27 @@ export function greyMuzzle(head) {
   }
   return () => { while (undo.length) /** @type {() => void} */ (undo.pop())(); };
 }
+
+// The queen's look (section 5.3), without a mesh (no new triangles): the front of the chest, where a collar of moss would sit, is tinted moss green in a
+// copy of the body's colour attribute. Put back by the function this returns.
+const MOSS = new THREE.Color(0x6b9a45);
+const COLLAR_Z = -0.17; // the body's own frame: the chest front, under the head (the nose is at -z)
+/** @param {THREE.Object3D} body the cat's body mesh @returns {() => void} the way back (always safe to call, more than once) */
+export function mossCollar(body) {
+  const mesh = /** @type {THREE.Mesh} */ (body);
+  const geo = mesh.geometry;
+  const col = geo?.getAttribute('color');
+  const pos = geo?.getAttribute('position');
+  if (!geo || !col || !pos || col.count !== pos.count || !/** @type {THREE.MeshStandardMaterial} */ (mesh.material).vertexColors) return () => {};
+  const copy = geo.clone();
+  const c = /** @type {THREE.BufferAttribute} */ (copy.getAttribute('color'));
+  const p = copy.getAttribute('position');
+  const tint = new THREE.Color();
+  for (let i = 0; i < c.count; i++) {
+    if (p.getZ(i) > COLLAR_Z) continue;
+    tint.setRGB(c.getX(i), c.getY(i), c.getZ(i)).lerp(MOSS, MIX);
+    c.setXYZ(i, tint.r, tint.g, tint.b);
+  }
+  mesh.geometry = copy;
+  return () => { if (mesh.geometry === copy) mesh.geometry = geo; copy.dispose(); };
+}

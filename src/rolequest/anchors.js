@@ -153,3 +153,27 @@ export function preySpot(place) {
   const s = row?.stalk;
   return s ? { at: { x: (s.to ?? s).x, z: (s.to ?? s).z }, prey: 'mouse' } : null;
 }
+
+// ---- the queen's quest (section 5.3): the camp's elder is the mentor again; the kits are slots 2 and 3 --------------------------------
+
+/** The spot in front of the den's door, where a kit is led home to. @param {string} place @returns {Pt | null} */
+export const homeSpot = (place) => campSpots(place)?.door ?? null;
+
+/** The soft patch the moss is gathered from: the lend errand's spot (else the sniff's, else the hop's), moved 1.5 m toward the camp (not in the gorge). @param {string} place @returns {Pt | null} */
+export function mossSpot(place) {
+  const row = Object.hasOwn(ERRAND_SPOTS, place) ? ERRAND_SPOTS[place] : null;
+  const c = campSpots(place);
+  const at = row?.lend ?? row?.sniff ?? row?.hop;
+  return at && c ? toward(at, c.centre, place === 'gorge' ? 0 : 1.5) : null;
+}
+
+/** Where the two kits hide: the first two errand-spot places more than 9 m from the den's door and 6 m from each other (the wanderer's far path is not one of them). @param {string} place @returns {Pt[]} */
+export function hideSpots(place) {
+  const door = homeSpot(place), end = pathEnd(place);
+  const out = /** @type {Pt[]} */ ([]);
+  for (const p of plantSpots(place).slice().reverse()) {
+    if (door && dist(p, door) > 9 && (!end || dist(p, end) > 4) && out.every((q) => dist(p, q) >= 6)) out.push(p);
+    if (out.length === 2) break;
+  }
+  return out;
+}

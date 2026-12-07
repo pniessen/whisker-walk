@@ -83,10 +83,10 @@ function heldPicks(state, id, role) {
   return rolesOf(state, id).held.filter((r) => rankShown(r) === r).map((r) => ({ id: r, word: rankWord(r), chosen: role === r, lock: null, held: true }));
 }
 
-// The roles with a quest, while the quests are on (?rolequests=1; src/rolequestflag.js): the medicine cat and the elder for now. A quest needs her
+// The roles with a quest, while the quests are on (?rolequests=1; src/rolequestflag.js): the medicine cat, the elder and the queen for now. A quest needs her
 // to be a warrior and to have a home group picked; once open it says how far she is. `lock` says what is missing, else she may start.
 /** @type {readonly string[]} */
-const QUEST_ROLES = [RANK_KEYS.medicine, RANK_KEYS.elder];
+const QUEST_ROLES = [RANK_KEYS.medicine, RANK_KEYS.elder, RANK_KEYS.queen];
 function questRows(state, id, step, name, held) {
   if (!roleQuestsOn()) return [];
   return QUEST_ROLES.filter((r) => rankShown(r) === r && !held.includes(r)).map((r) => {

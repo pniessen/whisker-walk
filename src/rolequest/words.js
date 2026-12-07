@@ -11,6 +11,7 @@ const a = (/** @type {string} */ word) => `${/^[aeiou]/i.test(word) ? 'an' : 'a'
 const role = () => rankWord(RANK_KEYS.medicine);
 const elder = () => rankWord(RANK_KEYS.elder);
 const young = () => rankWord(RANK_KEYS.kit);
+const queen = () => rankWord(RANK_KEYS.queen);
 
 addPhrases({
   // the mentor's three asks, and what each deed says when it is done
@@ -67,14 +68,33 @@ addPhrases({
   'rq.el.story.5': (/** @type {string} */ clan) => `On the night of the great storm, every cat in ${clan} huddled together, and the wind went away.`,
   'rq.el.story.6': () => `A ${young()} once asked the moon why it follows us. The moon said it was lonely, so we wave.`,
   'rq.el.story.7': () => 'The best catch is the one you share.',
+  // the queen's quest (section 5.3): the camp's old cat asks, three deeds, her ceremony, her duty (minding the kits) and what the clan says
+  'rq.qu.ask.0': (/** @type {string} */ who) => `${who}: One of our ${young()}s has wandered off! Look along the far path, and lead it safely home.`,
+  'rq.qu.ask.1': (/** @type {string} */ who) => `${who}: The little ones need a soft nest. Bring three bundles of moss from the soft patch, one at a time.`,
+  'rq.qu.ask.2': (/** @type {string} */ who) => `${who}: The ${young()}s are playing hide and seek, and they hide too well! Find them both, and lead them home.`,
+  'rq.qu.done.0': 'The little wanderer is safe at home!',
+  'rq.qu.done.1': 'The nest is soft and warm now.',
+  'rq.qu.done.2': (/** @type {string} */ who) => `${who}: Both safe and sound. You have a gift with the little ones.`,
+  'rq.qu.gather': (/** @type {string} */ lead, /** @type {string} */ clan) => `${lead}: Cats of ${clan}, gather round the rock!`,
+  'rq.qu.named': (/** @type {string} */ lead, /** @type {string} */ name) => `${lead}: ${name} will keep our ${young()}s safe and warm. From today, ${name} is our ${queen()}!`,
+  'rq.qu.namedUnnamed': (/** @type {string} */ lead) => `${lead}: This cat will keep our ${young()}s safe and warm. From today, you are ${a(queen())} of our home!`,
+  'rq.qu.ready': (/** @type {string} */ lead) => `${lead}: ${a(queen()).replace(/^a/, 'A')} loves every little one. Who will show the way?`,
+  'rq.qu.mentor': (/** @type {string} */ who, /** @type {string} */ name) => `${who}: Welcome, ${name}. The little ones are waiting for you.`,
+  'rq.qu.mentorUnnamed': (/** @type {string} */ who) => `${who}: Welcome, ${queen()}. The little ones are waiting for you.`,
+  'rq.qu.cheerUnnamed': () => `Everyone: ${queen()}! ${queen()}! ${queen()}!`,
+  'rq.qu.award': () => `You are ${a(queen())}!`,
+  'rq.qu.hello': (/** @type {string} */ who) => `${who}: Hello, ${queen()}!`,
+  'rq.qu.guest': (/** @type {string} */ who) => `${who}: ${a(queen()).replace(/^a/, 'A')} is welcome here.`,
+  'rq.qu.duty.ask': (/** @type {string} */ who) => `${who}: The little ones want some sunshine. Would you take them for a walk, ${queen()}?`,
+  'rq.qu.duty.done': 'The little ones are tired and happy. Thank you!',
 });
 
-/** The ceremony's lines, in the apprentice ceremony's beats (promotion.js `words`); `kind` is the quest's line family ('med' or 'el'). @param {string} territory @param {{ mentor: string, name: string | null }} who @param {'med' | 'el'} [kind] */
+/** The ceremony's lines, in the apprentice ceremony's beats (promotion.js `words`); `kind` is the quest's line family ('med', 'el' or 'qu'). @param {string} territory @param {{ mentor: string, name: string | null }} who @param {'med' | 'el' | 'qu'} [kind] */
 export function ceremonyWords(territory, { mentor, name }, kind = 'med') {
   const lead = `${clanName(territory)} ${rankWord(RANK_KEYS.leader)}`;
   const clan = clanName(territory);
   const k = `rq.${kind}.`;
-  const cheer = kind === 'el' && !name ? lineFor('rq.el.cheerUnnamed') : name ? lineFor('rq.med.cheer', name) : lineFor('rq.med.cheerUnnamed');
+  const cheer = name ? lineFor('rq.med.cheer', name) : lineFor(`${k}cheerUnnamed`);
   return Object.freeze({
     gather: lineFor(`${k}gather`, lead, clan),
     ready: lineFor(`${k}ready`, lead),
