@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" class="tv">
+<head>
+<meta charset="utf-8"><title>Board spotter ring</title>
+<style>body{margin:0;background:#8fbf7a;width:100vw;height:100vh;overflow:hidden}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}</style>
+</head>
+<body>
+<div id="hud"></div>
+<script>addEventListener('error', (e) => console.warn('ERR ' + e.message)); addEventListener('unhandledrejection', (e) => console.warn('REJ ' + (e.reason && e.reason.stack || e.reason)));</script>
+<script type="module">
+// A real cat, a stand-in squirrel and the real spotter layer (src/board/spotter.js): a ring held on the squirrel while the cat walks.
+// Needs `npm run dev`; /tools/verify/board-spotter.html. Pictures: node scripts/record-page.mjs --url ... --shots ring-held,ring-fading,ground-ping
+import * as THREE from 'three';
+import { buildCat } from '/src/cat/model.js';
+import { createSpotter } from '/src/board/spotter.js';
+await import('/src/board/board.css');
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9d6f5);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6a8a55, 1.4));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x78b05e }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const catObj = buildCat('tabby'); scene.add(catObj);
+const sq = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshLambertMaterial({ color: 0x9a6a3a })); sq.position.set(3, 0.22, -4); scene.add(sq);
+const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 200);
+let clock = 0;
+const place = () => {
+  catObj.position.set(-1 + clock * 0.4, 0, 1 - clock * 0.3); catObj.rotation.y = 2.5;
+  camera.position.set(catObj.position.x - 2, 4.5, catObj.position.z + 7); camera.lookAt(catObj.position.x + 1.5, 1, catObj.position.z - 3);
+  camera.updateMatrixWorld(true);
+};
+const session = { cat: { position: catObj.position }, critters: { list: [{ type: 'squirrel', group: sq }] }, ground: null, lookAt: null };
+const hud = document.getElementById('hud');
+function drawSpots(marks) { // as src/board/boot.js drawSpots
+  hud.replaceChildren();
+  for (const m of marks) { const el = document.createElement('div'); el.className = `board-spot board-spot-${m.kind}`; el.style.left = `${m.x}px`; el.style.top = `${m.y}px`; el.style.opacity = String(m.alpha); hud.appendChild(el); }
+}
+let t = 0;
+const spotter = createSpotter({ getWalk: () => ({ player: {}, session, camera, act() {} }), size: () => ({ w: W, h: H }), now: () => t, raf: () => 1, draw: drawSpots });
+const render = () => { place(); renderer.render(scene, camera); };
+window.__ready = true;
+window.__shot = (name) => {
+  if (name === 'ring-held') { t = 0; clock = 0; place(); const p = new THREE.Vector3(3, 0.5, -4).project(camera); spotter.tap({ session, camera }, { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H }); t = 3000; clock = 3; place(); spotter.refresh(); }
+  if (name === 'ring-fading') { t = 5500; clock = 5.5; place(); spotter.refresh(); }
+  if (name === 'ground-ping') { spotter.reset(); t = 10000; clock = 0; place(); spotter.tap({ session, camera }, { x: W * 0.35, y: H * 0.8 }); }
+  render();
+  return name;
+};
+render();
+</script>
+</body>
+</html>

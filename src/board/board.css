@@ -44,3 +44,7 @@ html:not(.board-joystick) .tui-joystick-rest { display: none; }
 
 /* A piece on the glass is the cat's toy: a soft halo wider than the piece, so it is seen round the plastic. */
 .board-toy { position: fixed; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; border: 6px dotted rgba(255, 230, 150, 0.9); background: rgba(255, 230, 150, 0.18); pointer-events: none; z-index: 40; }
+
+/* A second child's tap (?spotter=1, src/board/spotter.js): a glowing ring that stays on the thing for 6 s, then fades (its opacity is set per frame). */
+.board-spot { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 7px solid rgba(255, 238, 150, 0.95); background: rgba(255, 238, 150, 0.2); box-shadow: 0 0 22px 6px rgba(255, 230, 120, 0.7); pointer-events: none; z-index: 40; }
+.board-spot-ground { width: 70px; height: 70px; margin: -35px 0 0 -35px; border-style: dotted; }

@@ -7,6 +7,9 @@ export const PICK_PX = 72; // a tap this close (CSS px) to a thing's place on th
 const STALKABLE = new Set(['squirrel', 'bird', 'mouse', 'rat', 'rabbit', 'frog']); // what the game stalks (src/critters.js)
 const HEIGHT = { critter: 0.25, cat: 0.35, person: 1.0 };
 
+/** How high above its feet a thing's ring sits. @param {'critter' | 'cat' | 'person' | 'ground'} kind */
+export const pickHeight = (kind) => (kind === 'ground' ? 0.05 : HEIGHT[kind]);
+
 /**
  * @typedef {{ kind: 'critter' | 'cat' | 'person', ref: unknown, pos: { x: number, y: number, z: number } }} Pickable
  * @param {{ critters?: { list: { type: string, hidden?: boolean, fleeing?: boolean, people?: unknown[] | null, group: { position: { x: number, y: number, z: number } } }[] },
