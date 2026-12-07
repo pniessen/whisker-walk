@@ -23,6 +23,9 @@ migration drifts from its source.
 | 0007 | `0007_crash_reports_v12.sql` | `docs/supabase-v12-crash-reports.sql` | Table `crash_reports`, anon INSERT only. |
 | 0008 | `0008_perf_reports_v13.sql` | `docs/supabase-v13-perf-reports.sql` | Table `perf_reports`, anon INSERT only. |
 | 0009 | `0009_revoke_old_functions.sql` | `docs/supabase-v14-revoke-old-functions.sql` | 18 older functions: EXECUTE revoked from PUBLIC and `authenticated`; anon keeps it. |
+| 0010 | `0010_coop_rooms_private.sql` | `docs/supabase-v15-private-rooms.sql` | Private co-walk rooms: tables `coop_rooms`, `coop_members` (locked), RPCs `coop_room_open/join/kick/leave`, `coop_topic_ok`, and Realtime authorization policies on `realtime.messages` (private channels only). Needs 0001 (profiles, rate limits) and 0002 (`colony_authed`). Applied live 2026-12-06 (as v15_private_rooms). |
+| 0011 | `0011_telemetry_v16.sql` | `docs/supabase-v16-telemetry.sql` | `product` on `crash_reports` and `perf_reports`; perf kinds `session`, `walk`, `warn`, `use`, `step`; one bounded flat `detail` jsonb; per-visitor rate limits on both tables (`ww_report_gate` trigger on the v10 counters). anon stays INSERT only. See `docs/telemetry.md`. Applied live 2026-12-06 (as v16_telemetry). |
+| 0012 | `0012_report_retention_v17.sql` | `docs/supabase-v17-report-retention.sql` | Reports kept 180 days: the v16 gate also deletes `crash_reports` and `perf_reports` rows older than 180 days on about 1 insert in 200. Applied live 2026-12-06 (as v17_report_retention). |
 
 ### Why `docs/supabase-v11-cat-login.sql` is split in three
 
@@ -44,7 +47,7 @@ the source, ignoring blank lines.
 
 Do **not** apply `history/` to a new project. Order for the live database, as
 it happened: setup (v7) -> colony -> v7 fix (optional) -> v8 -> STEP B -> v9 ->
-v10 -> v11 steps -> v12 -> v13. After v10, re-running 0001, 0002, v8 or v9
+v10 -> v11 steps -> v12 -> v13 -> v14 (0009) -> v16 (0010). After v10, re-running 0001, 0002, v8 or v9
 re-installs the old world-wide-limit versions of six functions: run 0003 again
 straight after (v10 section D says this).
 

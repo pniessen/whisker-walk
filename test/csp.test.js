@@ -72,9 +72,14 @@ describe('applyCsp (what the build does to the meta)', () => {
   it('adds exactly the Supabase https and wss origins to connect-src', () => {
     expect(connect(applyCsp(html, { mode: 'production', env }))).toEqual(["'self'", 'https://abcd.supabase.co', 'wss://abcd.supabase.co']);
   });
-  it('adds nothing without a Supabase URL, and nothing in the family build', () => {
+  it('adds nothing without a Supabase URL', () => {
     expect(connect(applyCsp(html, { mode: 'production' }))).toEqual(["'self'"]);
-    expect(connect(applyCsp(html, { mode: FAMILY_MODE, env }))).toEqual(["'self'"]);
+    expect(connect(applyCsp(html, { mode: FAMILY_MODE }))).toEqual(["'self'"]);
+  });
+  it('the family builds get the https origin alone, for the play and speed reports: no realtime (wss), no cloud client', () => {
+    for (const mode of [FAMILY_MODE, 'board-family']) {
+      expect(connect(applyCsp(html, { mode, env }))).toEqual(["'self'", 'https://abcd.supabase.co']);
+    }
   });
   it('a malformed Supabase URL fails the build instead of shipping a broken policy', () => {
     expect(() => applyCsp(html, { mode: 'production', env: { VITE_SUPABASE_URL: 'not a url' } })).toThrow();

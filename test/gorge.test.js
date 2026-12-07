@@ -16,7 +16,7 @@ const {
 const { surfaceProps } = await import('../src/render/materials.js');
 const {
   CLIFFTOP, SHOULDER, WEST_TOP, STAND_ON, GORGE_CAVES, GORGE_DENS, WIDE_LEDGE_RECT, CAMP_DEN, CLAN_STAND_ON, mapShapes,
-  CEILINGS, MASSES, LOOKOUT_LEDGE, TURN,
+  CEILINGS, MASSES, LOOKOUT_LEDGE, TURN, HIGHLANDS,
 } = await import('../src/world/gorgeshape.js');
 const { segDist } = await import('../src/segdist.js');
 const { campDiscs } = await import('../src/world/camp.js');
@@ -384,7 +384,7 @@ describe('the Gorge: things to find, climb and nap in', () => {
       ...props.rests.map((p) => ({ what: p.id, ...p })),
       ...props.hides.map((p, i) => ({ what: `hide ${i}`, ...p })),
     ];
-    expect(list).toHaveLength(9 + 5 + 3 + 3 + 5 + 5 + 3);
+    expect(list).toHaveLength(9 + 5 + 5 + 3 + 5 + 5 + 3); // (five scenics: two on the Pine Highlands)
     const goatHide = GORGE_HIDES[2];
     const missed = list.filter((t) => !(t.x === goatHide.x && t.z === goatHide.z) && !reached(t.x, t.z)).map((t) => t.what);
     expect(missed).toEqual([]);
@@ -393,7 +393,7 @@ describe('the Gorge: things to find, climb and nap in', () => {
     expect(reached(goatHide.x, goatHide.z)).toBe(false);
   });
 
-  it('five finds, three scenics, the Summit Rock chain', () => {
+  it('five finds, five scenics, the Summit Rock chain', () => {
     expect(area.collectibles).toEqual([
       { id: 'gorge-find-1', x: -27, z: 33, label: 'a smooth white pebble' },
       { id: 'gorge-find-2', x: 24.5, z: 8, label: 'a tuft of soft grey fur' },
@@ -405,6 +405,9 @@ describe('the Gorge: things to find, climb and nap in', () => {
       { id: 'gorge-view', x: 4, z: -24, label: 'the view down the gorge' },
       { id: 'lookout-ledge', x: 3.5, z: -5, label: 'the gorge from the Lookout Ledge' },
       { id: 'echo-mouth', x: -16.5, z: 23.5, label: 'the mouth of the Echo Cave' },
+      // the Pine Highlands (the fallen pine and the scramble lead there)
+      { id: 'highlands-view', x: -20.6, z: -21.5, label: 'the clifftop and the gorge, from the Pine Highlands' },
+      { id: 'needle-bed', x: -31, z: -41.5, label: 'a quiet bed of pine needles' },
     ]);
     const low = perchAt(24, -23);
     const top = perchAt(25, -24);
@@ -437,11 +440,12 @@ describe('the Gorge: things to find, climb and nap in', () => {
     expect(GOLD_MICE.gorge).toEqual([
       { id: 'gm-gorge-1', x: -29.5, z: 33.5, y: 0 },
       { id: 'gm-gorge-2', x: 25, z: -24, y: 1.9 },
-      { id: 'gm-gorge-3', x: 4.6, z: -9.6, y: 0 },
+      { id: 'gm-gorge-3', x: -32.4, z: -40.5, y: 0 }, // on the Pine Highlands (it was in the Lookout den)
     ]);
-    const [echo, summit, lookout] = GOLD_MICE.gorge;
+    const [echo, summit, highland] = GOLD_MICE.gorge;
     expect(inRect(chamberOf('echo'), echo.x, echo.z)).toBe(true);
-    expect(inRect(denOf('denLookout'), lookout.x, lookout.z)).toBe(true);
+    expect(ground.y(highland.x, highland.z)).toBe(WEST_TOP);
+    expect(Math.hypot(highland.x - HIGHLANDS.hollow.x, highland.z - HIGHLANDS.hollow.z)).toBeLessThan(HIGHLANDS.hollow.r + 0.5);
     expect(perchAt(summit.x, summit.z)?.y).toBe(summit.y);
   });
 
@@ -631,6 +635,7 @@ describe('the Gorge: things to find, climb and nap in', () => {
       ...area.pois, ...area.scenics, ...area.collectibles, ...GOLD_MICE.gorge, ...area.perches.slice(0, 2),
       ...area.raceCourse, ...props.rests, ...props.hides, SPAWN,
       { x: -47.5, z: -14 }, { x: -5, z: 47.5 }, { x: SPAWN.x + 2, z: SPAWN.z - 3 },
+      ...HIGHLANDS.keepClear, // the fallen pine's line over the floor, and the way to the view
     ];
     for (const p of all) expect(has(p.x, p.z), `(${p.x}, ${p.z})`).toBe(true);
     expect(GORGE_KEEP_CLEAR).toHaveLength(all.length);
@@ -728,11 +733,13 @@ describe('the Gorge: tall pines, boulders, scree and grass', () => {
   // the stand, whose trees are lifted to WEST_TOP by their y.
   it('the pine stand stands on rock drawn at the west top', () => {
     const { stand } = gorgeTrees();
+    // the rock's top is a mass (rockFaces) or, where she walks the Highlands, a walkable shape (ledgeTops, flat)
     const rock = scene.getObjectByName('rockFaces');
+    const tops = scene.getObjectByName('ledgeTops');
     const down = new THREE.Raycaster();
     for (const t of stand) {
       down.set(new THREE.Vector3(t.x, 30, t.z), new THREE.Vector3(0, -1, 0));
-      const hit = down.intersectObject(rock, false)[0];
+      const hit = down.intersectObjects([rock, tops], false)[0];
       expect(hit, `stand pine (${t.x}, ${t.z})`).toBeTruthy();
       expect(Math.abs(hit.point.y - WEST_TOP), `stand pine (${t.x}, ${t.z})`).toBeLessThanOrEqual(0.01);
     }
