@@ -161,9 +161,9 @@ export function attachDenWishes(denCats, scene, state) {
       const kind = bubbleKind(w, e.name, walks);
       if (kind) {
         const b = bubble(kind);
-        b.position.set(x, 1.5, z);
+        b.position.set(x, 2.05, z);
         root.add(b);
-        bubbles.push({ g: b, y: 1.5, phase: x + z });
+        bubbles.push({ g: b, y: 2.05, phase: x + z });
       }
     }
     if (w.feasts.length) root.add(feastRoom(w.feasts.length));
