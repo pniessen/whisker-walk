@@ -250,7 +250,7 @@ describe('the Gorge job: the lead follows the cat up every leg and is never stuc
     const slow = walkHome(G.CAVES[0], 0.1, 0.7); // a dawdling cat: still done
     expect(slow.s.done).toBe(true);
   });
-  it('if the cat runs on, she stops and waits (the engine\'s rule), and goes on when the cat comes back', () => {
+  it('if the cat runs on, she runs after her (never stops because the cat runs)', () => {
     const c = G.CAVES[1];
     const MOVE = BASE.resolve(1).steps[2].mover;
     const m = leadMover(MOVE);
@@ -258,8 +258,9 @@ describe('the Gorge job: the lead follows the cat up every leg and is never stuc
     for (let i = 0; i < 40; i++) s = m.step(s, cat(c.way[2].x, c.way[2].z, false), 0.1); // the cat is far up the cave
     expect(s.done).toBe(false);
     const from = { x: s.x, z: s.z };
-    s = m.step(s, cat(from.x + 2.5, from.z, true), 0.1); // running: she stops
-    expect(s.mode).toBe('stop');
+    s = m.step(s, cat(from.x + 4, from.z, true), 0.1); // running: she goes after her, faster than her own pace
+    expect(s.mode).toBe('follow');
+    expect(Math.hypot(s.x - from.x, s.z - from.z)).toBeGreaterThan(1.9 * 0.1);
   });
 });
 

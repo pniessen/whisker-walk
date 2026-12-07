@@ -342,12 +342,12 @@ describe('the lead keeps the kitten out of the water and takes it by the log', (
     expect(s).toMatchObject({ z: 0, mode: 'follow', done: false });
     expect(s.x).toBeCloseTo(0.18, 9);
   });
-  it('she runs and it stops; she is out of its sight and it calls', () => {
+  it('she runs and it runs after her; she is far out of its sight and it calls', () => {
     const m = leadMover(MOVE);
     let s = m.init();
     s = m.step(s, cat(-14.5, 66, true), 0.1);
-    expect(s.mode).toBe('stop');
-    s = m.step(s, cat(-14.5, 55), 0.1);
+    expect(s.mode).toBe('follow');
+    s = m.step(s, cat(-14.5, 20), 0.1);
     expect(s.mode).toBe('call');
   });
 });
