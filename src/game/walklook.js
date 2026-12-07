@@ -4,7 +4,7 @@ import { walkDusk } from './session.js';
 import { applyDusk, duskEnv, addCollarGlow } from '../render/dusk.js';
 import { setCatRimLight } from '../cat/rimlight.js';
 import { hasSkill } from '../skills.js';
-import { puddle as puddleProp } from '../world/builder.js';
+import { puddle as puddleProp } from '../world/builderlate.js';
 
 // The walk's light and weather: dusk (or day), the exposure, the dusk lawn's ground list and this walk's weather with its rain puddles.
 export function setupLook(areaData, areaId, cat, composerRig, createWeather, duskMode, equipped, fill, ground, indoor, pack, progression, rainPuddleSpots, reducedMotion, rollWeather, roomSeed, scene, state, sun, tier, walkRng) {

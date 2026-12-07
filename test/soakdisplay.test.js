@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { displayState, displayVerdict, noFrames, parseLoginctl, parseScreenSaver, NO_FRAMES_MESSAGE } from '../scripts/soak/display.mjs';
+import { displayState, displayVerdict, noMonitor, noFrames, parseLoginctl, parseScreenSaver, NO_FRAMES_MESSAGE } from '../scripts/soak/display.mjs';
 import { adaptLanes, loadBoxes } from '../scripts/soak/box.mjs';
 import { newQueue, recordResult, ASLEEP_STREAK } from '../scripts/soak/queue.mjs';
 import { isHarness, countsTowardsVerdict, verdict } from '../scripts/soak/classify.mjs';
@@ -139,5 +139,22 @@ describe('the leak plant gets enough home cycles (found on the first live self-t
     expect(PLANT_TABLE.reduce((n, r) => n + r.minutes, 0)).toBeLessThan(20);
     const bot = readFileSync(join(process.cwd(), 'scripts/soak/pagebot.js'), 'utf8');
     expect(bot).toMatch(/plan\.travelling = \(cfg\.plant === 'leak' \|\| cfg\.stay\) \? 0 : 1/);
+  });
+});
+
+describe('no monitor connected (the Dell, 2026-12-06)', () => {
+  it('reads the connector statuses', () => {
+    expect(noMonitor('disconnected\ndisconnected\n')).toBe(true);
+    expect(noMonitor('disconnected\nconnected\n')).toBe(false);
+    expect(noMonitor('')).toBe(false);
+    expect(noMonitor(null)).toBe(false);
+  });
+  it('counts as a display that cannot draw, so the night runs lane C only', async () => {
+    const exec = async (cmd, args) => (cmd === 'loginctl' ? (args[0] === 'show-user' ? '2\n' : AWAKE) : cmd === 'gdbus' ? '(false,)\n' : cmd === 'sh' ? 'disconnected\ndisconnected\n' : null);
+    const s = await displayState({ platform: 'linux', env: {}, uid: 1000, exec });
+    expect(s.asleep).toBe(true);
+    expect(s.reason).toMatch(/no monitor/);
+    const ok = await displayState({ platform: 'linux', env: {}, uid: 1000, exec: async (c, a) => (c === 'sh' ? 'connected\n' : exec(c, a)) });
+    expect(ok.asleep).toBe(false);
   });
 });

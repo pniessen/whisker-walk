@@ -41,7 +41,7 @@
 // not count it as in and start another one (the same reason as builder.js's
 // DRY_EPS).
 import { CAT_RADIUS } from './player.js';
-import { waterClearance, nearestDry, waterGap } from './world/builder.js';
+import { waterClearance, nearestDry, waterGap } from './world/water.js';
 import { segT } from './segdist.js';
 
 const EPS = 1e-9;

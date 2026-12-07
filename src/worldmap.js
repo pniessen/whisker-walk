@@ -28,6 +28,8 @@ import { words } from './wordset.js';
 import { IS_FAMILY } from './familyflag.js';
 import { markNext } from './nextplace.js';
 import { STAR, territoryMapModel, placeState } from './territories.js';
+import { mochiNext } from './placestory/mochi/next.js';
+import { mochiOn } from './placestory/hook.js';
 
 export const WORLD = Object.freeze({ w: 1840, h: 920 });
 
@@ -157,6 +159,8 @@ export function worldMapModel(state, catalog, /** @type {{ touch?: boolean }} */
       ...placeState(state, catalog, p.areaId, { touch }),
     })),
   ];
+  const mochi = mochiOn() ? mochiNext(state) : null; // her face on the place she wants to go (slice 2)
+  if (mochi) for (const r of regions) if (r.areaId === mochi.place) r.mochi = true;
   const next = markNext(state, regions); // the one "where next" cue (src/nextplace.js): at most one place carries it
   return {
     world: WORLD, regions, next, island: board.island, star: board.star, lake: board.lake, pond: board.pond,
