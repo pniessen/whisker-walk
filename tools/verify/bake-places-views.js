@@ -1,30 +1,31 @@
-// The chosen (owner-picked, 2026-12-06) establishing camera of each place's baked picture (scripts/bake-places.mjs), as 'px,py,pz,lx,ly,lz' in world metres.
-// Most are candidates()'s a/b/c below, written out; seaside, gorge (a '|flags' tail: nofog, thin:K, exp:E; see bake-places.html) and moon (Dot and Earth are added by
-// the page) were aimed by hand. A place not listed is drawn from its arrival view. Edit a row and run `node scripts/bake-places.mjs --only <id>` to re-bake one place.
+// The chosen close-up camera of each place's card picture (owner steer 2026-12-06: one or two iconic details per card),
+// 'px,py,pz,lx,ly,lz|flags' in world metres (flags: nofog, thin:K, exp:E; see bake-places.html). Picked from the two candidates
+// per place in bake-places-closeups.js; seaside and jungle were aimed by hand. Edit a row and run
+// `node scripts/bake-places.mjs --only <id>` to re-bake one place.
 export const PLACE_VIEWS = {
-  neighborhood: '14.2,24.8,63.1,0,0,10|thin:0.2',
-  park: '12.9,22.5,48.3,0,0,0|thin:0.2',
-  seaside: '-10,10,30,12,0.5,5',
-  den: '3.6,6.8,13.5,0,0.5,0',
-  docks: '-41,15,28.7,0,0,0',
-  woods: '-57.3,21,60.2,0,0,20|thin:0.2',
-  river: '43.4,42,49.6,-20,0,20|thin:0.2',
-  moor: '-57.3,21,20.2,0,0,-20|thin:0.2',
-  pines: '0.7,36,57.3,-20,0,-20|thin:0.2',
-  gorge: '-3,16,-44,-6,0,0|nofog',
-  farm: '12.9,23.5,40.3,0,1,-8',
-  fair: '-49.1,20,34.4,0,2,0',
-  roofs: '54.4,39,20.4,0,3,-5',
-  market: '36.3,25,16.9,0,1,0',
-  house: '29.5,29,56,14,2,-2',
-  lighthouse: '-72.3,27,30.2,-15,6,-10',
-  greenhouse: '14.2,27.8,43.1,0,3,-10',
-  moon: '31,2.2,47,27.5,3.95,27',
-  reef: '32.1,15,-5.5,14,1,-14|thin:0.15',
-  crystal: '18,8,3,10,1,-8|exp:2.4',
-  treehouse: '12.9,26.5,48.3,0,4,0',
-  jungle: '-41,17,28.7,0,2,0',
-  snowville: '-36.9,15.5,25.8,0,2,0',
+  neighborhood: '-3.5,1.5,36,-12,1.4,36|thin:0.3',
+  park: '6,1.5,27,0,1.5,20|thin:0.3',
+  seaside: '12.5,1.2,21,17.2,1.3,22.2|thin:0.3',
+  den: '-1,1.2,3,-6.5,0.8,-1',
+  docks: '10,2,6,14,2.5,0|thin:0.3',
+  woods: '-1,1.5,-8,-5,0.5,-12|thin:0.3',
+  river: '-26,1,17,-30,0.3,12|thin:0.3',
+  moor: '-14,1.5,-28,-19,2,-35|thin:0.3',
+  pines: '6,1.5,-24,3,1,-29|thin:0.3',
+  gorge: '-4,2,-8,-9,0.5,-16|thin:0.3',
+  farm: '0,1.5,-6,0,2,-15|thin:0.3',
+  fair: '7,1.5,6,0,2,0|thin:0.3',
+  roofs: '12,10,0,26,13,-17',
+  market: '7.5,1.6,0,12,1,0',
+  house: '-6,1.5,8,-14,1,2',
+  lighthouse: '-4,9,8,-15,11,-9|thin:0.3',
+  greenhouse: '0,1.6,6,0,2.5,-4|thin:0.3',
+  moon: '30,1.0,44,27.5,3.2,34',
+  reef: '12,2,-7,14,1,-14|thin:0.15',
+  crystal: '10,3.0,4,3,1.2,-2|thin:0.1,exp:2.4',
+  treehouse: '6,2,10,0,6,0|thin:0.3',
+  jungle: '-14,1.6,24,-8,3.5,15|thin:0.3',
+  snowville: '5,1.5,6,0,1.5,0|thin:0.3',
 };
 
 /** @param {{ x: number, z: number } | undefined} spawn */
