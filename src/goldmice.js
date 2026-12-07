@@ -34,6 +34,8 @@ export const GOLD_MICE = {
     { id: 'gm-park-3', x: -35.3, z: -20.4, y: 0 },
     // on the drey seat, the Sure Claws trial's keyed perch (src/world/park.js, 2.9 m up across the longer reach)
     { id: 'gm-park-4', x: 9.9, z: 27.9, y: 2.9 },
+    // at the squirrels' acorn stash by the fountain, the finish of the Long Zoomies race (src/trials/courses/park.js finale)
+    { id: 'gm-park-5', x: 3.3, z: 23.4, y: 0 },
   ],
   seaside: [
     // first step of the dune chain — "overlook boulder"
@@ -42,6 +44,8 @@ export const GOLD_MICE = {
     { id: 'gm-sea-2', x: -29, z: 19, y: 1.9 },
     // hidden at ground level among the rocks at (-32, -10)
     { id: 'gm-sea-3', x: -32.3, z: -10.4, y: 0 },
+    // by the seal's rock in the deep water, past the shallows: the Sea Legs trial's swim (src/trials/courses/seaside.js SWIM_GOAL)
+    { id: 'gm-sea-4', x: 29.5, z: 4.2, y: 0 },
   ],
   // v18 Task 2.6 — The Old Docks. Same discipline the note at the top of this
   // file records: these three were placed AFTER src/world/docks.js's perch
@@ -153,6 +157,8 @@ export const GOLD_MICE = {
     { id: 'gm-farm-2', x: -30.5, z: -27, y: 1.5 },
     // hidden at ground level between the two vegetable beds
     { id: 'gm-farm-3', x: -24.4, z: 18.9, y: 0 },
+    // on the hayloft door's ledge, the end of the Fence Runner run (src/world/farm.js HAY_DOOR_WEST, 3.0 m up, level dashes along the fence line then two climbs)
+    { id: 'gm-farm-4', x: -6.5, z: -18, y: 3.0 },
   ],
   // The Fairground (src/world/fair.js FAIR_REGISTRATION.goldMice; test/fair.test.js
   // holds the two lists equal): two on perch chains, one hidden on the ground.

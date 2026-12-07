@@ -102,10 +102,10 @@ describe('the want moments', () => {
     ['park', 'sure-claws', { x: 6.5, z: 27.9, y: 2.3 }],
     ['roofs', 'tightrope-tail', { x: NOOK_LINE.points[0].x, z: NOOK_LINE.points[0].z, y: LEVELS.FLAT }],
   ];
-  it('each place has one want, for its skill, with a badge', async () => {
+  it('each place has a want for its skill (the Park, a second for Long Zoomies: test/trials.rewards2.test.js)', async () => {
     for (const [area, skill] of PLACES) {
       const specs = await placeWants(area);
-      expect(specs.map((s) => s.skill)).toEqual([skill]);
+      expect(specs.map((s) => s.skill)).toContain(skill);
       expect(await placeWants('docks')).toEqual([]);
     }
   });
