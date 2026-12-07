@@ -19,10 +19,10 @@ export function isStalkMag(mag, threshold = 0.45) {
   return mag > 0 && mag < threshold;
 }
 
-export function classifyTouch(startT, endT, startX, startY, endX, endY) {
+export function classifyTouch(startT, endT, startX, startY, endX, endY, tapPx = 10) {
   const dt = endT - startT;
   const dist = Math.hypot(endX - startX, endY - startY);
-  return dt < 300 && dist < 10 ? 'tap' : 'drag';
+  return dt < 300 && dist < tapPx ? 'tap' : 'drag';
 }
 
 // The page can be turned around (html.flipped: the Board console's "Turn the screen around", for a child on the
