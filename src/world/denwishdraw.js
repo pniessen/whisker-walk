@@ -68,10 +68,16 @@ const BUILD = [bowl, toy, cushion];
 // The thought bubble: a pale disc with a small picture-coloured dot (the kind of the wish), bobbing above the cat.
 function bubble(/** @type {number} */ kind) {
   const g = new THREE.Group();
-  const disc = put(g, new THREE.CircleGeometry(0.22, 14), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), 0, 0, 0);
-  disc.rotation.x = -0.35;
-  put(g, new THREE.CircleGeometry(0.11, 10), new THREE.MeshBasicMaterial({ color: [BOWL, TOY, CUSHION][kind], side: THREE.DoubleSide }), 0, 0, 0.01).rotation.x = -0.35;
-  put(g, new THREE.SphereGeometry(0.04, 6, 5), glow(0xffffff), 0.02, -0.3, 0);
+  const face = (/** @type {number} */ r, /** @type {number} */ c, /** @type {number} */ z) => {
+    const m = put(g, new THREE.CircleGeometry(r, 16), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }), 0, 0, z);
+    m.rotation.x = -0.35;
+    return m;
+  };
+  face(0.34, 0x3d5f94, 0); // a dark rim, so the bubble reads against the sky and the floor
+  face(0.29, 0xffffff, 0.01);
+  face(0.16, [BOWL, TOY, CUSHION][kind], 0.02);
+  put(g, new THREE.SphereGeometry(0.07, 8, 6), glow(0xffffff), 0.05, -0.42, 0);
+  put(g, new THREE.SphereGeometry(0.04, 8, 6), glow(0xffffff), 0.1, -0.56, 0);
   return g;
 }
 
