@@ -6,6 +6,7 @@ import { WALK_SPEED, TROT_SPEED } from '../leadwait.js';
 import { isWalkableAt } from '../player.js';
 import { line } from '../tutorialwords.js';
 import { tvState } from '../tvseam.js';
+import { track } from '../diagnostics.js';
 import { showGuide, guideInView, TURN_GAP_S, TURNS_MAX, OUT_TURN_S } from './guideview.js';
 import {
   FACTS_EVERY_S, FEED_REACH_M, GUIDE_LEAD_AHEAD_M, GUIDE_LEAD_NEAR_M, DEMO_CLEAR_M, TRAIL_EVERY_S,
@@ -205,6 +206,7 @@ export function createFirstWalk(player, progression, hud, audio, bubble, touchUI
       } else if (fx.t === 'finish') {
         finishFirst();
       } else if (fx.t === 'step') {
+        track('first-walk', { step: fx.step });
         if (fx.step > STEP.hello) dropGroundRing();
         // The last line is a chip now: the hints may have the bubble again.
         if (fx.step === STEP.free) session.hints?.setBlocked?.(false);

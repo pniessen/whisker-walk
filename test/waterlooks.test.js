@@ -40,7 +40,9 @@ const { createContactShadows } = await import('../src/render/contactshadows.js')
 // with one mesh per cave built under the cave room's withLocalUuids. The Gorge is not in the flat trace,
 // so nothing else moved.
 // polish-gorge7 builds the scree bed under local uuids, so its stones no longer draw (4488 → 2020).
-const BUILD_DRAWS = { neighborhood: 4496, park: 2300, seaside: 860, docks: 6916, woods: 11344, river: 15484, moor: 7944, pines: 11580, gorge: 2020, farm: 3164, fair: 1256, roofs: 0 }; // fair 1752 -> 1256: its four builder flower patches became fair-made tubs (polish); neighborhood 4408 -> 4496 and park 2252 -> 2300: the trial steps (src/world/trialsteps.js)
+// gorge-highlands: 2020 → 1804 (-216): the fallen pine lies across the near pine at (-13.3, -25.3), so that one pine is no longer
+// built (its meshes drew the uuids); the new meshes (gorgelog.js) are built under withLocalUuids and draw none.
+const BUILD_DRAWS = { neighborhood: 4496, park: 2300, seaside: 860, docks: 6916, woods: 11344, river: 15484, moor: 7944, pines: 11580, gorge: 1804, farm: 3164, fair: 1256, roofs: 0 }; // fair 1752 -> 1256: its four builder flower patches became fair-made tubs (polish); neighborhood 4408 -> 4496 and park 2252 -> 2300: the trial steps (src/world/trialsteps.js)
 
 function drawsOf(world) {
   // The flat trace builds a cat and the contact shadows around every area, and

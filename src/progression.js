@@ -48,7 +48,7 @@ import { DEN_ITEMS, DEN_SPOTS } from './den.js';
 import { isPlainObject } from './plainobject.js';
 import { note, crumb } from './diagnostics.js';
 import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase } from './catkey.js';
-import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js'; import { sanitizeCatRanks, adoptCatRanks, seenRank, withRank } from './catranks.js';
+import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js'; import { sanitizeCatRanks, adoptCatRanks, seenRank, withRank } from './catranks.js'; import { foldCatRoles, withRoles } from './catroles.js';
 import { sanitizeCustomCats, sanitizeLook, CUSTOM_IDS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE, CUSTOM_PERSONALITIES, roleFacts } from './customcats.js';
 import { sanitizeOutfits, wornNow, canSaveOutfit, nextOutfitId, OUTFIT_SLOTS } from './outfits.js';
 import { sanitizeUsage, bumpUsage, mergeUsage } from './usage.js';
@@ -103,7 +103,7 @@ import { HINT_IDS, HINT_COUNT_MAX } from './hints.js';
 import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
 // World map step 1: the offer a place makes this save (a pure leaf; the
 // catalog is passed in, so the edge is cycle-free).
-import { areaOffer, keptOffersOnLoad } from './areaoffer.js';
+import { areaOffer, keptOffersOnLoad } from './areaoffer.js'; import { emptyGarden, sanitizeGarden, createGardenApi } from './gardenseeds.js';
 import { SAVE_FORMAT, cleanFormat, cleanChangedAt, carryUnknown, createChangeStamp } from './saveformat.js';
 import { nextUnreadable } from './savebackupring.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
@@ -866,9 +866,9 @@ function defaultState() {
     // Her own cats that a cat-login merge had no free slot for (src/catmerge.js).
     // Never deleted: one wakes into a slot when a slot is free. Additive, so
     // SAVE_VERSION stays 4: an older save has none.
-    sleepingCats: [],
+    sleepingCats: [], garden: emptyGarden(), // garden: the Secret Garden's seeds and four beds (src/gardenseeds.js)
     trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
-    catStats: {}, catStatsSince: null, catRanks: {}, catRanksSince: null, // per cat: growth and skills (src/catstats/save.js), rank (src/catranks.js), each with the day its one-time conversion ran
+    catStats: {}, catStatsSince: null, catRanks: {}, catRanksSince: null, catRoles: {}, // per cat: growth and skills (src/catstats/save.js), rank (src/catranks.js), each with the day its one-time conversion ran
   };
 }
 
@@ -1367,7 +1367,7 @@ function sanitizeSleepingCats(v) {
     if (out.length >= SLEEPING_MAX) break;
     const one = sanitizeCustomCats([c])[0];
     const rec = sanitizeRecord(c?.stats); // a sleeping cat carries her stats record (src/catmerge.js)
-    if (one) out.push(withRank(isBlank(rec) ? one : { ...one, stats: rec }, c?.rank)); // (and her rank, src/catranks.js)
+    if (one) out.push(withRoles(withRank(isBlank(rec) ? one : { ...one, stats: rec }, c?.rank), c?.roles)); // (and her rank, src/catranks.js)
   }
   return out;
 }
@@ -1443,8 +1443,8 @@ function sanitizeState(parsed) {
 
   // Cat builder: additive, so SAVE_VERSION stays 4. equipped.custom survives only
   // if it names a custom cat that survived sanitising.
-  const customCats = sanitizeCustomCats(parsed.customCats);
-  const isPreset = (id) => Object.hasOwn(CATALOG.cats, id), catStats = sanitizeCatStats(parsed.catStats, customCats, isPreset), catRanks = sanitizeCatRanks(parsed.catRanks, customCats, isPreset);
+  const rawCats = sanitizeCustomCats(parsed.customCats);
+  const isPreset = (id) => Object.hasOwn(CATALOG.cats, id), catStats = sanitizeCatStats(parsed.catStats, rawCats, isPreset), catRanks = sanitizeCatRanks(parsed.catRanks, rawCats, isPreset), { customCats, catRoles } = foldCatRoles(parsed.catRoles, rawCats, isPreset); // (the walk-count picks move into catRoles, src/catroles.js)
   // Cats in slot 4 or 5 could only come from the purchase, so they imply it.
   const moreCatSlots = parsed.moreCatSlots === true || customCats.some((c) => CUSTOM_IDS.indexOf(c.id) >= CUSTOM_BASE);
   const wantCustom = parsed.equipped?.custom;
@@ -1521,9 +1521,9 @@ function sanitizeState(parsed) {
     events,
     holidays,
     holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds, HOLIDAY_AREAS),
-    sleepingCats: sanitizeSleepingCats(parsed.sleepingCats),
+    sleepingCats: sanitizeSleepingCats(parsed.sleepingCats), garden: sanitizeGarden(parsed.garden),
     trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
-    catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince),
+    catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince), catRoles,
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
   Object.assign(result, carryUnknown(parsed, result)); // keys a newer build added ride along untouched (size-capped)
@@ -1731,7 +1731,7 @@ export function createProgression(storage) {
       console.warn('Whisker Walk: could not write save', err);
       note('save', err);
     }
-  };
+  }; const garden = createGardenApi(() => state.garden, () => save());
 
   // One place for every load path: adopt the loaded state, persist at once if
   // retirement or the trial rule rewrote it, and queue the farewell if the equipped cat was retired.
@@ -2082,7 +2082,7 @@ export function createProgression(storage) {
       const born = totalWalks(state.walks); // her own walks (catrole.js) count from here
       state.customCats.push({ id, name: /** @type {string} */ (name), personality: /** @type {string} */ (personality), look: sanitizeLook(look), ...(born > 0 && { catRole: { born, pick: null, stem: null, seen: 0 } }) });
       // A new cat on a reused id starts clean (R17); editing keeps scars.
-      delete state.scars[id]; delete state.catStats[id]; delete state.catRanks[id];
+      delete state.scars[id]; delete state.catStats[id]; delete state.catRanks[id]; delete state.catRoles[id];
       save();
       return id;
     },
@@ -2114,25 +2114,16 @@ export function createProgression(storage) {
       save();
       return true;
     },
-    // A made cat's role (catrole.js). `change` = { pick, stem }: a key left out stays as it was; null
-    // clears it. A pick is taken only if she may be offered it now (or already holds it), a stem only
-    // as a position in the closed name list. Nothing else is touched: no walks, no paws. → true when
-    // the cat's role changed.
-    /** @param {string} id @param {{ pick?: string | null, stem?: number | null }} [change] @returns {boolean} */
+    // A made cat's name stem (catrole.js): a position in the closed name list, or null to clear it. A key left out stays. The
+    // special roles she holds are written by the My role card (src/catrolewrites.js, through savePlaceStory). No walks, no paws.
+    // -> true when the cat's stem changed.
+    /** @param {string} id @param {{ stem?: number | null }} [change] @returns {boolean} */
     setCatRole(id, change = {}) {
       const cat = state.customCats.find((c) => c.id === id);
-      if (!cat || !change || typeof change !== 'object') return false;
+      if (!cat || !change || typeof change !== 'object' || !Object.hasOwn(change, 'stem')) return false;
       const cur = sanitizeCatRole(cat.catRole);
-      const next = { ...cur };
-      if (Object.hasOwn(change, 'pick')) {
-        const p = change.pick;
-        if (p !== null && !(typeof p === 'string' && (p === cur.pick || /** @type {readonly string[]} */ (pickableRoles(roleFacts(state, catWalks(totalWalks(state.walks), cur)))).includes(p)))) return false;
-        next.pick = p;
-      }
-      if (Object.hasOwn(change, 'stem')) next.stem = /** @type {number | null} */ (change.stem);
-      const clean = sanitizeCatRole(next);
-      if (Object.hasOwn(change, 'stem') && change.stem !== null && clean.stem !== change.stem) return false;
-      if (clean.pick === cur.pick && clean.stem === cur.stem) return false;
+      const clean = sanitizeCatRole({ ...cur, stem: change.stem });
+      if (clean.stem === cur.stem || clean.stem !== change.stem) return false;
       if (isDefaultRole(clean)) delete cat.catRole; else cat.catRole = clean;
       save();
       return true;
@@ -2162,7 +2153,7 @@ export function createProgression(storage) {
       if (!gone.length && !slept) return 0;
       state.customCats = state.customCats.filter((c) => c.id === keep);
       state.sleepingCats = [];
-      for (const c of gone) { delete state.scars[c.id]; delete state.catStats[c.id]; delete state.catRanks[c.id]; }
+      for (const c of gone) { delete state.scars[c.id]; delete state.catStats[c.id]; delete state.catRanks[c.id]; delete state.catRoles[c.id]; }
       save();
       return gone.length + slept;
     },
@@ -2462,21 +2453,20 @@ export function createProgression(storage) {
     // src/birthday.js) leaves that place's walk count as it was.
     /** @param {string} [areaId] @param {WalkOpts} [opts] @returns {void} */
     completeWalk(areaId = state.area, { dusk = false, countArea = true } = /** @type {WalkOpts} */ ({})) {
-      if (countArea !== false) state.walks[areaId] += 1;
+      if (countArea !== false && state.walks[areaId] >= 0) state.walks[areaId] += 1; // (a place with no count of its own, the Secret Garden, adds nothing)
       // A walk on her home land: the first camp walk has happened.
       if (areaId === state.clanPick.mine) state.tutorial.camp = true;
       if (dusk && state.duskWalks < DUSK_WALKS_MAX) state.duskWalks += 1;
       // R1: every scar fades one step on any completed walk, den too.
       for (const key of Object.keys(state.scars)) {
         const left = fadeScars(state.scars[key]);
-        if (left.length > 0) state.scars[key] = left;
-        else delete state.scars[key];
+        if (left.length > 0) state.scars[key] = left; else delete state.scars[key];
       }
-      state.scarredIntruders = state.scarredIntruders
-        .map((e) => ({ id: e.id, scars: fadeScars(e.scars) }))
-        .filter((e) => e.scars.length > 0);
+      if (countArea !== false) garden.found(areaId, state.walks[areaId] ?? 0); // a seed packet found on this walk, about one in three outdoors
+      state.scarredIntruders = state.scarredIntruders.map((e) => ({ id: e.id, scars: fadeScars(e.scars) })).filter((e) => e.scars.length > 0);
       save();
     },
+    ...garden, // the Secret Garden: found (a packet from a walk), takeSeedFind, gardenAct (gardenseeds.js)
     // recordGreet(name, breed, walkStamp) — the ONLY place a greet count ever
     // moves. The lastWalk guard below is once-per-cat-per-walk and it is
     // load-bearing: this path persists to a backend whose record_friend_greet

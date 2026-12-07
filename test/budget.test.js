@@ -10,6 +10,7 @@ const { build: buildPark } = await import('../src/world/park.js');
 const { build: buildDocks } = await import('../src/world/docks.js');
 const { build: buildSeaside } = await import('../src/world/seaside.js');
 const { build: buildDen } = await import('../src/world/den.js');
+const { build: buildGarden } = await import('../src/world/garden.js'); // the Secret Garden (behind the den's flap)
 const { build: buildWoods } = await import('../src/world/woods.js');
 const { build: buildRiver } = await import('../src/world/river.js');
 const { build: buildMoor } = await import('../src/world/moor.js');
@@ -419,6 +420,7 @@ const AREA_BUILDERS = {
   docks: buildDocks,
   seaside: buildSeaside,
   den: buildDen,
+  garden: buildGarden,
   woods: buildWoods,
   river: buildRiver,
   moor: buildMoor,
@@ -475,6 +477,7 @@ const MERGED_AREAS = [
   ['docks', buildDocks, 370, 280],
   ['seaside', buildSeaside, 60, 40],
   ['den', buildDen, 185, 110],
+  ['garden', buildGarden, 150, 120], // the Secret Garden (2026-12-06): measured 129 meshes and 104 casters merged (273 built), +15%
   ['woods', buildWoods, 260, 205],
   ['river', buildRiver, 260, 205],
   ['moor', buildMoor, 260, 205],

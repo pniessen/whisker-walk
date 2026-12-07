@@ -1,7 +1,7 @@
 # Mochi Grows Up, slice 1: how it is built
 
 Design: `docs/superpowers/specs/2026-12-06-new-arcs-design.md` (sections 4 and 5). This page is only the map of the code and
-the numbers a builder will want to tune. **Slice 1 is behind `?mochi=1` and OFF by default.** With the switch off a walk is
+the numbers a builder will want to tune. **Slice 1 is ON for everyone (owner, 2026-12-06); `?mochi=0` turns it off for one page load.** With the switch off a walk is
 exactly as it was (Mochi circles her gate, nothing is fetched).
 
 ## What it does
