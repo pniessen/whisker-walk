@@ -44,3 +44,7 @@ html:not(.board-joystick) .tui-joystick-rest { display: none; }
 
 /* A piece on the glass is the cat's toy: a soft halo wider than the piece, so it is seen round the plastic. */
 .board-toy { position: fixed; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; border: 6px dotted rgba(255, 230, 150, 0.9); background: rgba(255, 230, 150, 0.18); pointer-events: none; z-index: 40; }
+
+/* The Board profile's picture by the cat's name (src/board/boot.js avatarBadge): a round badge, top left of the home screen, past the console's switcher. */
+#board-avatar[hidden] { display: none; }
+#board-avatar { position: fixed; top: 12px; left: 230px; width: 56px; height: 56px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,.3); pointer-events: none; z-index: 5; }
