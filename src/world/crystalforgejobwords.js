@@ -4,7 +4,7 @@
 import { addPhrases } from '../clanphrases.js';
 import { seriesMode, SERIES_ON } from '../wordset.js';
 
-const clan = (everyday, flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
+const clan = (/** @type {string} */ everyday, /** @type {string} */ flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
 
 export const CRYSTAL_FORGE_LINES = Object.freeze({
   'crystal.wc.forge.pick.cap': clan('Pick up the glow-cap', 'Pick up the glow-cap, soft as moonlight'),

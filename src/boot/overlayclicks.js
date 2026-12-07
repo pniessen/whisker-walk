@@ -6,6 +6,7 @@ import { clampZoomStep, maxZoomStep } from '../camzoom.js';
 import { pauseCardFor, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, SKIP_LESSON_ID } from '../game/walk.js';
 import { RELOAD_BUTTON_ID } from '../game/recovery.js';
 
+/** @param {import('../types/bootdeps.js').OverlayClicksDeps} d */
 export function attachOverlayClicks(d) {
   const {
     canvas, overlay, getSession, getIsTouch, crossing, findCard, guideWalk, progression, settings, player, homebase, sync,
@@ -46,7 +47,7 @@ export function attachOverlayClicks(d) {
     if (viewChip && getSession() && !viewChip.disabled) {
       const step = Number(viewChip.dataset.viewStep);
       if (Number.isInteger(step)) {
-        const next = clampZoomStep(step, maxZoomStep(getSession().areaId));
+        const next = clampZoomStep(step, maxZoomStep(getSession()?.areaId));
         settings.set('cameraZoom', next);
         player.setCameraZoom(next);
         overlay.innerHTML = pauseCardFor(getSession(), getIsTouch(), pauseSound());

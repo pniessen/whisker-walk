@@ -348,3 +348,7 @@ new `any`: eight `set<Place>(value)` test flags, four `<place>PageId(id)` helper
 `fairwords`, `walkkeys`, `quality`, `telehook`, `hoops`, `toasttime`, `toastlife`, `nameideas`, `pawicon`, `menu`, `indoor`).
 Left for step 2 among the 1-error files: the four `boot/*` factories (a `d` of dependencies, needs an interface),
 `family/index.js`, `savekeep.js`, `greenhousepages.js` (string-indexed table), and the rest.
+
+### Step 2 result
+
+45,064 -> **44,970** errors, 1,260 -> 1,210 files with errors (50 files fully cleaned; the 45,064 figure includes the 150 `src/worldwalk` errors recorded on merge). The seven 1-error files step 1 left are done: the four `boot/*` factories now take `BackWiringDeps`, `DeviceLogsDeps`, `OverlayClicksDeps`, `PageLifeDeps` (`src/types/bootdeps.d.ts`, built from `ReturnType<typeof createX>`), plus `family/index.js`, `savekeep.js`, `greenhousepages.js`. Then the 2-error files, mostly one-line parameter types (the `P(x, z)` point helpers of `jobs/places/*data.js`, the `set<Place>`/`resumable*` flag files, `clan(everyday, flavoured)` word helpers, `rng.js`, `regions.js`, ...). Left: the other ~30 two-error files, then 3-error files.

@@ -5,6 +5,7 @@ import { diagnostics } from '../diagnostics.js';
 import { BUILD_STAMP } from '../buildstamp.js';
 import { readDeviceProfile } from '../render/deviceprofile.js';
 
+/** @param {import('../types/bootdeps.js').DeviceLogsDeps} d */
 export function startDeviceLogs(d) {
   const { renderer, settings, storage, qualityAdapter, couchOn, getSession, setPerfLog } = d;
   let perfUp = /** @type {Promise<ReturnType<typeof import('../perfupload.js').startPerfUpload>> | null} */ (null); // the performance upload (src/perfupload.js), made on the first row sent

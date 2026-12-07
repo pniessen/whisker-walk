@@ -26,7 +26,7 @@ export const CRITTER_MOTION_SALT = 0xc417e125;
 export const GOLD_PHASE_SALT = 0x901d3c3e;
 export const TOY_BAT_SALT = 0x7a4ba775;
 export const GHOST_WANDER_SALT = 0x6405757a;
-export const ownStream = (seed, salt) => mulberry32(((seed >>> 0) ^ salt) >>> 0);
+export const ownStream = (/** @type {number} */ seed, /** @type {number} */ salt) => mulberry32(((seed >>> 0) ^ salt) >>> 0);
 
 // default session.ghosts before (or absent) an async spawn resolves — lets
 // the render loop/updateInteractions/endWalk call the ghosts API

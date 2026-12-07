@@ -47,7 +47,7 @@ export const KEPT_KEYS = Object.freeze([
 export const NOT_KEYS = Object.freeze(['whisker-walk-redeem-v1', 'whisker-walk-series-v1', 'whisker-walk-']); // and the bare prefix the Board save mirror matches (src/board/save.js)
 
 /** 'reset' | 'kept' | null (null: not classified, which test/freshcat.keys.test.js refuses). */
-export function classify(key) {
+export function classify(/** @type {unknown} */ key) {
   if (typeof key !== 'string') return null;
   if (KEPT_KEYS.includes(key)) return 'kept';
   if (RESET_KEYS.includes(key) || RESET_PATTERNS.some((re) => re.test(key))) return 'reset';
@@ -55,7 +55,7 @@ export function classify(key) {
 }
 
 /** Every reset key this storage holds (the known names, and any other that matches a pattern). */
-export function resetKeysIn(storage) {
+export function resetKeysIn(/** @type {Storage} */ storage) {
   const out = new Set();
   try {
     for (let i = 0; i < (storage?.length ?? 0); i++) {

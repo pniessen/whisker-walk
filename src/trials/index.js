@@ -99,7 +99,7 @@ export function createTrialRunner(opts) {
       onSecond: () => { ui.hideCard(); mode = 'idle'; declined = true; away = !nearMarker(); },
     });
   }
-  function failCard(reason) {
+  function failCard(/** @type {string} */ reason) {
     mode = 'failcard';
     opts.onFail?.(); // a place story may be counting (session.trialStory, trials/hookup.js)
     ui.setRing(null);
@@ -121,7 +121,7 @@ export function createTrialRunner(opts) {
     if (player) { player.halt(); player.perchY = 0; }
     if (traversal.jump({ cat, player, session: opts.session }) && traversal.busy) { mode = 'finale'; finaleT = 0; }
   }
-  function judge(dt) {
+  function judge(/** @type {number} */ dt) {
     clock += dt;
     hazards?.update(clock);
     const p = cat.position;
