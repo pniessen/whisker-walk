@@ -6,6 +6,9 @@ import { longDryNext } from './nextwords.js';
 import { tellSoFar } from './sofar.js';
 import { createDeepHelp } from './deep.js';
 import { coop } from '../../coopseam.js';
+import { storedRank } from '../../catranks.js';
+import { walkedCatId } from '../../walkedcat.js';
+import { herNameNow } from './hername.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {import('../../types/placestory.js').StoryLive} StoryLive */
@@ -155,10 +158,31 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
         if (next) host.say(next.text);
       };
       const quiet = () => { if (live?.over?.()) hush?.restore(); else hush?.apply(); };
+      // The apprentice ceremony (promotion.js): a kit's prologue ends with her rank raised (the host's part()); a cut sequence then shows it.
+      // It waits for the lines already up, so the clan's own are not queued behind them. A second cat on this screen puts it away.
+      const rank = () => (host.progression.state?.equipped ? storedRank(host.progression.state, walkedCatId(host.progression.state)) : 1);
+      const earns = due?.kind === 'prologue' && rank() < 1 && !coop.two;
+      const before = earns ? herNameNow(host.progression.state) : null;
+      const loading = earns ? import('./promotion.js').catch(() => null) : null; // (a lazy piece of its own: fetched while she plays)
+      let scene = /** @type {{ active(): boolean, update(dt: number): void, afterCamera(dt: number): void, dispose(): void } | null} */ (null);
+      let sceneState = /** @type {'waiting' | 'starting' | 'shown'} */ ('waiting'), waited = 0;
+      const ceremony = (/** @type {number} */ dt) => {
+        if (!earns || sceneState === 'shown' || gone) return;
+        if (scene?.active()) { scene.update(dt); return; }
+        if (sceneState === 'starting' || !live?.over?.() || rank() < 1 || coop.two) return;
+        waited += dt;
+        if (waited < 1 || (linesUp() && waited < 12)) return;
+        sceneState = 'starting';
+        void loading?.then((mod) => {
+          if (gone || coop.two || !mod) { sceneState = 'shown'; return; }
+          scene = mod.createApprentice(host, { territory, before, onDone: () => { sceneState = 'shown'; } });
+          if (!scene) sceneState = 'shown';
+        });
+      };
       // The walk builds its intruders and patrol just after it starts its story, in the same tick: hush them before the first frame.
       queueMicrotask(() => { if (!gone && !coop.two) quiet(); });
       // A part is "being played" until its closing lines have left the screen: no tip, goals chip or card pops up over them.
-      const playing = () => !!live && (live.busy ? live.busy() : !live.over?.());
+      const playing = () => (!!live && (live.busy ? live.busy() : !live.over?.())) || !!scene?.active() || sceneState === 'starting';
       let closing = 0; // seconds left for those lines
       const hear = (/** @type {number} */ dt) => {
         if (playing()) closing = CLOSING_MAX;
@@ -167,10 +191,11 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
       return {
         ...live,
         busy: () => playing() || closing > 0,
-        update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); deep?.update(dt, catPos, !live?.over?.()); tellNext(); quiet(); hear(dt); },
+        update(dt, t, catPos) { water?.show(true); live?.update?.(dt, t, catPos); deep?.update(dt, catPos, !live?.over?.()); tellNext(); quiet(); ceremony(dt); hear(dt); },
+        afterCamera(dt) { if (scene?.active()) scene.afterCamera(dt); },
         settled() { quiet(); live?.settled?.(); },
-        paused() { hush?.restore(); water?.show(false); live?.paused?.(); deep?.update(0, { x: 0, z: 0 }, false); },
-        dispose() { gone = true; tellSoFar(null); hush?.restore(); water?.show(false); live?.dispose?.(); },
+        paused() { scene?.dispose(); sceneState = 'shown'; hush?.restore(); water?.show(false); live?.paused?.(); deep?.update(0, { x: 0, z: 0 }, false); },
+        dispose() { gone = true; scene?.dispose(); tellSoFar(null); hush?.restore(); water?.show(false); live?.dispose?.(); },
       };
     },
   };

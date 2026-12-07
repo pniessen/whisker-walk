@@ -66,7 +66,7 @@ describe('the Woods jobs: the recipes', () => {
     }
   });
   it('is the job the spec says, kind by kind (W3 stops at four steps: the spring-pool fish are cut)', () => {
-    expect(byId['woods-kitten'].steps.map((s) => s.kind)).toEqual(['listen', 'listen', 'search', 'lead']);
+    expect(byId['woods-kitten'].steps.map((s) => s.kind)).toEqual(['listen', 'listen', 'search', 'carry']);
     expect(byId['woods-border'].steps.map((s) => s.kind)).toEqual(['listen', 'listen', 'sneak', 'search']);
     expect(byId['woods-elders'].steps.map((s) => s.kind)).toEqual(['listen', 'hunt', 'carry', 'carry']);
   });
@@ -197,7 +197,7 @@ describe('the Woods jobs: every point is on dry ground the cat can reach from th
   it('the cast and the mother\'s walks stand on open ground and every leg of them is clear of trunks by half a metre (the paths of actors that cannot go round)', () => {
     const w1 = byId['woods-kitten'].cast;
     const mother = w1.find((a) => a.who === 'mother');
-    for (const p of [mother.at, W.MOTHER_WAIT, W.MOTHER_CAMP, W.KITTEN_AT, W.KITTEN_HOME, W.WARRIOR_AT, W.MOOR_CAT, W.SNIFF_AT, W.WARRIOR_BACK, W.WARRIOR_BORDER, ...W.MOOR_EXIT.slice(0, 1)]) expect(clear(p.x, p.z, 0.3), JSON.stringify(p)).toBe(true);
+    for (const p of [mother.at, W.MOTHER_WAIT, W.MOTHER_CAMP, W.MEET, W.KITTEN_AT, W.KITTEN_HOME, W.WARRIOR_AT, W.MOOR_CAT, W.SNIFF_AT, W.WARRIOR_BACK, W.WARRIOR_BORDER, ...W.MOOR_EXIT.slice(0, 1)]) expect(clear(p.x, p.z, 0.3), JSON.stringify(p)).toBe(true);
     for (const route of Object.values(mother.routes)) for (let i = 0; i + 1 < route.length; i++) expect(legClear(route[i], route[i + 1]), `${JSON.stringify(route[i])} to ${JSON.stringify(route[i + 1])}`).toBe(true);
     expect(legClear(mother.at, mother.routes.trail[0])).toBe(true);
     expect(legClear(W.MOTHER_WAIT, mother.routes.home[0])).toBe(true); // from the trailhead to the camp route's first point
@@ -207,11 +207,38 @@ describe('the Woods jobs: every point is on dry ground the cat can reach from th
     const last = mother.routes.home;
     expect(last[last.length - 1]).toMatchObject({ x: W.MOTHER_CAMP.x, z: W.MOTHER_CAMP.z });
   });
-  it('the way a cat walks the kitten home is open ground all the way and goes over the log, never through the water', () => {
-    const way = [W.KITTEN_AT, ...W.LEAD_WAY, W.KITTEN_HOME];
+  it('the way a cat carries the kitten to its mother is open ground all the way and goes over the log, never through the water; the mother\'s meeting walk too', () => {
+    const way = [W.KITTEN_AT, ...W.MEET_WAY];
     for (let i = 0; i + 1 < way.length; i++) expect(legClear(way[i], way[i + 1], 0.35), `${JSON.stringify(way[i])} to ${JSON.stringify(way[i + 1])}`).toBe(true);
     expect(way.every((p) => !W.wetAt(p.x, p.z))).toBe(true);
-    expect(byId['woods-kitten'].steps[3].mover.way).toEqual(W.LEAD_WAY.map((p) => ({ x: p.x, z: p.z })));
+    expect(W.MEET_WAY.at(-1)).toMatchObject({ x: W.MEET.x, z: W.MEET.z });
+    expect(W.MEET_WAY.some((p) => p.x === -4.5 && p.z === -6)).toBe(true); // the log bridge's south end, then its north end
+    const meet = byId['woods-kitten'].cast.find((a) => a.who === 'mother').routes.meet;
+    expect(meet).toEqual(W.MEET_ROUTE.map((p) => ({ x: p.x, z: p.z })));
+    expect(legClear(W.MOTHER_WAIT, meet[0])).toBe(true);
+    for (let i = 0; i + 1 < meet.length; i++) expect(legClear(meet[i], meet[i + 1]), `meet leg ${i}`).toBe(true);
+    expect(meet.every((p) => !W.wetAt(p.x, p.z))).toBe(true);
+    expect(meet.at(-1)).toMatchObject({ x: W.MEET.x, z: W.MEET.z });
+    expect(W.MEET.z).toBeLessThan(-15.5); // beyond the bridge's north end (the camp side)
+    const st = byId['woods-kitten'].steps[3];
+    expect(st).toMatchObject({ kind: 'carry', item: 'woods-kitten', itemKind: 'kitten', autoDrop: true, where: { x: W.MEET.x, z: W.MEET.z, r: W.MEET_R } });
+    expect(st.mover).toBeUndefined();
+  });
+  it('the mother\'s column of light can be seen from the hollow and the whole way along: its top stands well over the trees from every point of the way', () => {
+    const top = W.MEET_SHAFT.height;
+    for (const p of [W.KITTEN_AT, ...W.MEET_WAY.slice(0, -1)]) {
+      const d = Math.hypot(p.x - W.MEET.x, p.z - W.MEET.z);
+      const elev = (Math.atan2(top - 1, d) * 180) / Math.PI;
+      expect(elev, `${JSON.stringify(p)} at ${Math.round(d)} m`).toBeGreaterThan(15);
+      expect(d).toBeLessThan(250); // inside the camera's 300 m
+    }
+    const st = byId['woods-kitten'].steps[3];
+    expect(st.beacon.shaft).toMatchObject({ x: W.MEET.x, z: W.MEET.z, height: top });
+    expect(W.MEET_SHAFT.scale).toBeLessThanOrEqual(1.4); // a slender beam (the camp's old column was 4 wide), gone within 15 m of Mom, brighter the farther off
+    expect(W.MEET_SHAFT.goneNear).toBeGreaterThanOrEqual(15);
+    expect(W.MEET_SHAFT.distBoost).toBeGreaterThan(1);
+    expect(W.MEET_SHAFT.grad).toBeGreaterThan(1);
+    expect(st.fx).toContain('shaft');
   });
   it('the scent trail follows open ground from the sniff spot to the end of the path', () => {
     for (const p of W.SCENT_TRAIL) expect(clear(p.x, p.z, 0.2), JSON.stringify(p)).toBe(true);
@@ -311,7 +338,7 @@ describe('the lead keeps the kitten out of the water and takes it by the log', (
     for (let i = 0; i < 30; i++) s = m.step(s, cat(-4.5, -9), 0.1);
     expect(s.z).toBeLessThan(-3.5);
   });
-  it('the mover state (and its footprints) is not part of a job snapshot: a resumed lead starts with none', () => {
+  it('the mover state (and its footprints) is not part of a job snapshot: a resumed lead starts with none (the Woods carry step has none at all)', () => {
     const r = rig(byId['woods-kitten']);
     r.frames(2);
     for (let i = 0; i < 3; i++) r.job.credit({ job: 'woods-kitten', step: i });
@@ -325,7 +352,7 @@ describe('the lead keeps the kitten out of the water and takes it by the log', (
       const step = byId[id].steps.at(-1);
       expect(step.trotWet).toBe(W.wetAt);
       expect(step.trotVia).toEqual(W.LOG_VIA.map((p) => ({ x: p.x, z: p.z })));
-      const aim = step.kind === 'lead' ? step.where : step.where;
+      const aim = step.where;
       const south = trotTarget(step, { x: -14, z: 20 }, aim);
       expect(south).toMatchObject({ x: -4.5, z: -6 }); // the log's south end: the only one she sees over dry ground
       const north = trotTarget(step, { x: 0, z: -30 }, aim);
@@ -342,12 +369,12 @@ describe('the lead keeps the kitten out of the water and takes it by the log', (
     expect(s).toMatchObject({ z: 0, mode: 'follow', done: false });
     expect(s.x).toBeCloseTo(0.18, 9);
   });
-  it('she runs and it stops; she is out of its sight and it calls', () => {
+  it('she runs and it runs after her; she is far out of its sight and it calls', () => {
     const m = leadMover(MOVE);
     let s = m.init();
     s = m.step(s, cat(-14.5, 66, true), 0.1);
-    expect(s.mode).toBe('stop');
-    s = m.step(s, cat(-14.5, 55), 0.1);
+    expect(s.mode).toBe('follow');
+    s = m.step(s, cat(-14.5, 20), 0.1);
     expect(s.mode).toBe('call');
   });
 });
@@ -565,55 +592,144 @@ describe('W1: the mother cat, the kitten and the long way home', () => {
     expect(Math.hypot(k.position.x - W.KITTEN_AT.x, k.position.z - W.KITTEN_AT.z)).toBeLessThan(0.1);
     r.job.dispose();
   });
-  it('finding the kitten is standing still by it; then the lead drives the very same kitten (no second one) and the mother runs for the camp by the log', () => {
-    const r = rig(recipe);
+  // she finds the kitten (steps 1 to 3 done, standing by it); the step then lays the kitten item
+  const toCarry = (opts = {}) => {
+    const r = rig(recipe, opts);
     r.frames(2);
     r.job.credit({ job: recipe.id, step: 0 }); r.job.credit({ job: recipe.id, step: 1 }); r.frames(3);
     r.at(W.KITTEN_AT.x + 1.0, 0, W.KITTEN_AT.z);
     r.frames(15); // still beside it
+    return r;
+  };
+  const pickUp = (r) => { r.session.carry.mouth.held = { id: 'woods-kitten', kind: 'kitten', job: true, label: 'kitten' }; };
+  it('finding the kitten is standing still by it; then the same drawn kitten is the item she picks up (hidden while it lies there) and the mother runs to the log bridge\'s far end by the log', () => {
+    const r = toCarry();
     expect(r.job.run.index).toBe(3);
+    expect(r.items.added.some((c) => c.id === 'woods-kitten' && c.kind === 'kitten')).toBe(true);
     expect(cats()).toHaveLength(2);
     const [m, k] = cats();
-    r.at(-13.5, 0, 68.8);
-    r.frames(10);
-    expect(cats()).toHaveLength(2); // the lead step made no third cat
-    expect(cats()[1]).toBe(k);
+    expect(k.visible).toBe(false); // the item is the kitten now
     const log = [];
-    for (let i = 0; i < 400; i++) { r.frame(0.1); log.push([m.position.x, m.position.z]); }
-    expect(Math.hypot(m.position.x - W.MOTHER_CAMP.x, m.position.z - W.MOTHER_CAMP.z)).toBeLessThan(0.5);
+    for (let i = 0; i < 700; i++) { r.frame(0.1); log.push([m.position.x, m.position.z]); }
+    expect(Math.hypot(m.position.x - W.MEET.x, m.position.z - W.MEET.z)).toBeLessThan(0.5);
     expect(log.some(([x, z]) => Math.abs(x + 4.5) < 0.6 && z < -8 && z > -15)).toBe(true); // over the log bridge
     expect(log.every(([x, z]) => !W.wetAt(x, z))).toBe(true);
     r.job.dispose();
   });
-  it('she walks him home in the real lead step, he never enters the water, and the job ends in the mother\'s grooming', async () => {
-    const r = rig(recipe);
-    r.frames(2);
-    r.job.credit({ job: recipe.id, step: 0 }); r.job.credit({ job: recipe.id, step: 1 }); r.frames(3);
-    r.at(W.KITTEN_AT.x + 1.0, 0, W.KITTEN_AT.z);
-    r.frames(15);
-    const k = cats()[1];
-    const way = [...W.LEAD_WAY, { x: 3.6, z: -40.6 }].map((p) => [p.x, p.z]);
-    let leg = 0, wet = 0, t = 0;
+  it('the job is done when she hands the kitten over by the mother at the far end of the bridge (not before, not without it in her mouth), and then the mother grooms it', async () => {
+    const r = toCarry();
     const c = r.session.cat.position;
-    c.set(-13.5, 0, 68.8);
-    while (r.job.active && t < 400) {
-      const d = Math.hypot(k.position.x - c.x, k.position.z - c.z);
-      if (d < 3.4 && leg < way.length) {
-        const [tx, tz] = way[leg], dd = Math.hypot(tx - c.x, tz - c.z), step = 1.4 * 0.1;
-        if (dd <= step) { c.set(tx, 0, tz); leg++; } else c.set(c.x + ((tx - c.x) / dd) * step, 0, c.z + ((tz - c.z) / dd) * step);
+    r.at(W.MEET.x + 1, 0, W.MEET.z + 1); r.frames(5);
+    expect(r.job.active).toBe(true); // by the mother without the kitten: nothing
+    r.at(W.KITTEN_AT.x + 1.0, 0, W.KITTEN_AT.z);
+    pickUp(r);
+    r.frames(5);
+    expect(r.job.active).toBe(true); // holding it, far from her: nothing
+    // carried along the way, over the log (she may also swim: the step does not care)
+    const way = [...W.MEET_WAY].map((p) => [p.x, p.z]);
+    for (const [tx, tz] of way) {
+      for (let guard = 0; guard < 4000 && Math.hypot(tx - c.x, tz - c.z) > 0.1 && r.job.active; guard++) {
+        const dd = Math.hypot(tx - c.x, tz - c.z), st = Math.min(dd, 3.5 * 0.1);
+        c.set(c.x + ((tx - c.x) / dd) * st, 0, c.z + ((tz - c.z) / dd) * st);
+        r.frame(0.1);
       }
-      r.frame(0.1);
-      if (W.wetAt(k.position.x, k.position.z)) wet++;
-      t += 0.1;
+      if (!r.job.active) break;
     }
-    expect(r.job.active).toBe(false); // the last step is done: the ending is on
-    expect(wet).toBe(0);
-    expect(Math.hypot(k.position.x - W.KITTEN_HOME.x, k.position.z - W.KITTEN_HOME.z)).toBeLessThan(2.5);
-    r.frames(40);
+    expect(r.job.active).toBe(false); // the last (only) step is done: the ending is on
+    const m = cats()[0];
+    r.frames(50);
     await new Promise((res) => setTimeout(res, 0));
+    expect(Math.hypot(m.position.x - W.MEET.x, m.position.z - W.MEET.z)).toBeLessThan(3);
     expect(r.note.mock.calls.map((c2) => c2[1]?.message ?? c2[1])).toEqual([]);
     r.job.dispose();
     expect(scene.children).toHaveLength(0);
+  });
+  it('the way back: no prints at first; standing still, or going the wrong way, for a few seconds lays faint glowing prints pointing toward the mother; going the right way fades them', () => {
+    const r = toCarry();
+    pickUp(r);
+    const mesh = () => scene.children.find((o) => o.isMesh && o.material?.color?.getHex?.() === 0xfff2c8);
+    r.at(-14.5, 0, 69.5);
+    r.frames(10);
+    expect(mesh().visible).toBe(false);
+    r.frames(50); // five seconds of standing still
+    expect(mesh().visible).toBe(true);
+    expect(mesh().material.opacity).toBeGreaterThan(0.1);
+    const n = mesh().geometry.drawRange.count / (20 * 3);
+    expect(n).toBeGreaterThanOrEqual(4);
+    const pos = mesh().geometry.attributes.position.array;
+    const first = { x: pos[0], z: pos[2] }, c = r.session.cat.position;
+    expect(Math.hypot(first.x - c.x, first.z - c.z)).toBeLessThan(5);
+    expect(Math.hypot(first.x - W.MEET_WAY[0].x, first.z - W.MEET_WAY[0].z)).toBeLessThan(Math.hypot(c.x - W.MEET_WAY[0].x, c.z - W.MEET_WAY[0].z)); // toward the way
+    // she goes the right way, steadily along it: they fade away
+    const before = mesh().material.opacity;
+    let leg = 0;
+    for (let i = 0; i < 40; i++) {
+      const to = W.MEET_WAY[leg], dd = Math.hypot(to.x - c.x, to.z - c.z), st = 3 * 0.1;
+      if (dd <= st) { c.set(to.x, 0, to.z); leg++; } else c.set(c.x + ((to.x - c.x) / dd) * st, 0, c.z + ((to.z - c.z) / dd) * st);
+      r.frame(0.1);
+    }
+    expect(mesh().material.opacity).toBeLessThan(before / 3);
+    expect(mesh().visible).toBe(false);
+    r.job.dispose();
+  });
+  it('the way prints are laid only while she holds the kitten (standing by it before she lifts it shows none)', () => {
+    const r = toCarry();
+    const mesh = () => scene.children.find((o) => o.isMesh && o.material?.color?.getHex?.() === 0xfff2c8);
+    r.frames(80); // eight seconds beside the kitten, not holding it
+    expect(mesh().visible).toBe(false);
+    pickUp(r);
+    r.frames(30); // three seconds holding it: not lost long enough yet
+    expect(mesh().visible).toBe(false);
+    r.frames(40);
+    expect(mesh().visible).toBe(true);
+    r.job.dispose();
+  });
+  it('the held kitten hangs from the front of her head by the scruff (turned nose up, nape at the mouth point) and is put back flat when she lets go', () => {
+    const r = toCarry();
+    const item = r.session.carry.items.added.find((c) => c.id === 'woods-kitten');
+    expect(item).toBeTruthy();
+    r.session.carry.items.list = r.session.carry.items.added; // (the rig's fake world has no list of its own)
+    pickUp(r);
+    r.frames(5);
+    const cat = item.mesh.children[0];
+    expect(cat.rotation.x).toBeGreaterThan(0.9); // nose turned up, body hanging
+    expect(cat.position.y).toBeLessThan(0.1);
+    r.session.carry.mouth.held = null;
+    r.frames(3);
+    expect(cat.rotation.x).toBe(0);
+    r.job.dispose();
+  });
+  it('the way-prints maths: they start ahead of her on the way, lead toward the mother and shrink the remaining way as she goes', () => {
+    const a = W.wayPrints({ x: -13.8, z: 65.2 });
+    const b = W.wayPrints({ x: 2, z: 43.5 });
+    expect(a.remaining).toBeGreaterThan(b.remaining);
+    expect(a.pts.length).toBeGreaterThanOrEqual(5);
+    for (const p of a.pts) expect(Math.hypot(p.x - -13.8, p.z - 65.2)).toBeGreaterThan(1.2);
+    const strayed = W.wayPrints({ x: -20, z: 60 });
+    expect(strayed.pts[0].z).toBeGreaterThan(55); // starts back toward the way
+    expect(strayed.remaining).toBeGreaterThan(a.remaining - 1);
+    const end = W.wayPrints({ x: W.MEET.x, z: W.MEET.z });
+    expect(end.remaining).toBeLessThan(1);
+  });
+  it('when she lifts the kitten the camera takes a short look toward the mother and returns; never in a split (co-walk) job', () => {
+    const step = (r) => { r.frame(0.1); r.job.afterCamera?.(0.1); }; // (the glimpse is driven after the camera)
+    const run = (extra) => {
+      const r = toCarry({ extra: { skipGlimpse: false, ...extra } });
+      for (let i = 0; i < 60; i++) step(r); // the opening glimpse plays out first
+      expect(r.session.glimpseHold).toBeFalsy();
+      expect(r.job.run.index).toBe(3);
+      pickUp(r);
+      step(r); step(r);
+      return r;
+    };
+    const a = run({});
+    expect(a.session.glimpseHold).toBe(true);
+    for (let i = 0; i < 60 && a.session.glimpseHold; i++) step(a);
+    expect(a.session.glimpseHold).toBeFalsy();
+    a.job.dispose();
+    const b = run({ split: true });
+    expect(b.session.glimpseHold).toBeFalsy();
+    b.job.dispose();
   });
 });
 

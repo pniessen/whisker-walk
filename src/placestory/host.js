@@ -191,6 +191,8 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
       s.prompt = { kind: 'story', data: api };
       setPrompt(line);
     },
+    // After player.update has placed the follow camera: a story's cut sequence writes the camera last (the apprentice ceremony).
+    afterCamera(/** @type {number} */ dt) { if (on()) safe(() => live?.afterCamera?.(dt), undefined); },
     // The walk has settled its view (walk.js, before the Ready and "Welcome back!" cards, which run no update).
     settled() { if (on()) safe(() => live?.settled?.(), undefined); },
     interact() { if (on()) safe(() => live?.interact?.(), undefined); },
