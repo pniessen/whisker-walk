@@ -24,6 +24,7 @@ import { createTutorial, guidedStart, STEP } from '../tutorial.js';
 import { yawToward } from '../leadwait.js';
 import { pointAlong } from '../pathfind.js';
 import { bus } from '../events.js';
+import { track } from '../diagnostics.js';
 import { isWalkableAt } from '../player.js';
 import { GUIDE_AHEAD_M, CAMP_AHEAD_M, loadCues } from './guidewalkkit.js';
 import { createFirstWalk } from './guidewalkfirst.js';
@@ -180,6 +181,7 @@ export function createGuideWalk({
       if (!L || L.finished || L.skipped) return false;
       L.skipped = true;
       if (L.kind === 'first') {
+        track('first-walk', { step: L.tutorial.step, out: 'skipped' });
         L.tutorial.skip();
         L.open = false;
         progression.setTutorialFirst('skipped');

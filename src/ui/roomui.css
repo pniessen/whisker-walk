@@ -1,0 +1,4 @@
+/* A room code is 6 characters (net.js ROOM_CODE_LENGTH), typed with or without spaces: wide enough for 6 at 16px. */
+.wt-room-code-input { width: 8em; letter-spacing: 0.14em; }
+/* The host's Send away: a quiet pill on the chip, a 44px finger (min-height) without looking big. */
+.wt-kick { min-height: 44px; margin: -8px -8px -8px 6px; padding: 0 12px; border-radius: 999px; background: transparent; border: 1px solid rgba(255,255,255,0.3); color: #e4ebf5; font: inherit; }

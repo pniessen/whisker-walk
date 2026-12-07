@@ -17,7 +17,8 @@
 import { validPetName } from './net.js';
 import { PERSONALITIES } from './cat/brain.js';
 import { walkedCatId } from './walkedcat.js';
-import { sanitizeCatRole, isDefaultRole, effectiveRole, earnedRank, catWalks, totalWalks, roleScale, shownName, stepDue, pickableRoles } from './catrole.js';
+import { roleOn } from './catroles.js';
+import { sanitizeCatRole, isDefaultRole, effectiveRole, catWalks, totalWalks, roleScale, shownName, stepDue, pickableRoles } from './catrole.js';
 import { rankStep, unseenRank } from './catranks.js';
 import { longDryOn } from './longdryflag.js';
 
@@ -236,10 +237,10 @@ export function ownRole(state) {
   const rec = ownRecord(state);
   if (!rec) {
     const a = readyMade(state);
-    return a ? { id: a.breed, role: earnedRank(rankStep(state, a.breed)), scale: 1, name: a.name, stem: null } : null;
+    return a ? { id: a.breed, role: effectiveRole(roleOn(state, a.breed), rankStep(state, a.breed)), scale: 1, name: a.name, stem: null } : null;
   }
   const { cat, stored, step } = rec;
-  const role = effectiveRole(stored, step);
+  const role = effectiveRole(roleOn(state, cat.id), step);
   return { id: cat.id, role, scale: roleScale(role), name: shownName(ownTagName(state), role, stored.stem), stem: stored.stem };
 }
 

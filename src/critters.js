@@ -8,7 +8,7 @@ import { litMaterial } from './render/materials.js'; import { freeMesh } from '.
 import { FLAT_GROUND } from './ground.js';
 import { mulberry32, seedFromCode } from './rng.js';
 import { standSpot } from './keepout.js';
-import { waterClearance } from './world/builder.js'; import { noticeScale } from './catstats/effects.js';
+import { waterClearance } from './world/water.js'; import { noticeScale } from './catstats/effects.js';
 
 const mat = (color) => litMaterial(color);
 const box = (w, h, d, color) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
