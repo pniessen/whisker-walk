@@ -1,4 +1,4 @@
-import { waterClearance, shallowExcess, deckDistance } from './world/builder.js';
+import { waterClearance, shallowExcess, deckDistance } from './world/water.js';
 
 // =============================================================================
 // THE WATER STATE MACHINE (swimming). Pure, no THREE.
