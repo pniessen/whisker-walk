@@ -76,6 +76,7 @@ export interface OverlayClicksDeps {
   setPauseMusic: (on: boolean) => void;
   pauseSound: () => Parameters<typeof pauseCardFor>[2];
   pullThenNews: () => unknown;
+  beginDenWalk?: () => unknown;
 }
 
 export interface PageLifeDeps {
