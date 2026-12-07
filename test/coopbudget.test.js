@@ -128,7 +128,7 @@ const SCENES = [
   ['moor', buildMoor, 95350, 207, 162],
   ['pines', buildPines, 98800, 244, 186],
   ['den', buildDen, 45400, 420, 297], // the hidden cat flap (world/denflap.js) added about 230 triangles and a few meshes
-  ['farm', buildFarm, 84100, 371, 297], // 84,061 with the paddock fence run's five posts and the egg's nest (skill trials slice 2); 83,940 before
+  ['farm', buildFarm, 84300, 371, 297], // 84,281 with the hayloft door run's three more posts, hay stack and door ledge (skill trials slice 2 keyed rewards); 84,061 with the paddock fence run's five posts and the egg's nest (skill trials slice 2); 83,940 before
   ['market', buildMarket, 77940, 267, 148],
   ['gorge', buildGorge, 97900, 180, 150],
   ['roofs', buildRoofs, 67250, 238, 183], // 64,019 / 226 / 174 measured: the whole scene (no zone culling) with both dressed cats, under the 70,000 of the place alone,

@@ -13,7 +13,7 @@ import { badgeSprite } from './hoops.js';
 import { ICONS } from '../ui/skillbadgewords.js';
 
 /** @typedef {'crouch' | 'scrabble' | 'wobble'} CantStyle */
-/** @typedef {{ skill: string, edge: { x: number, z: number, y: number, r: number }, badge: { x: number, y: number, z: number }, style: CantStyle, moment?: { near: { x: number, z: number, r: number }, make(scene: import('three').Object3D, reduced: boolean): { update(dt: number): boolean, dispose(): void } } }} WantSpec */
+/** @typedef {{ skill: string, edge?: { x: number, z: number, y: number, r: number }, badge?: { x: number, y: number, z: number }, style?: CantStyle, moment?: { near: { x: number, z: number, r: number }, make(scene: import('three').Object3D, reduced: boolean): { update(dt: number): boolean, dispose(): void } } }} WantSpec */
 
 const DWELL = 0.7; // s she must stand at the edge before the cat does her "can't"
 const CANT = 1.5; // s the "can't" lasts (0.8 with reduced motion)
@@ -24,8 +24,8 @@ const COOLDOWN = 10; // s before she does it again
  * @param {{ scene: import('three').Object3D, cat: import('three').Object3D, reducedMotion?: boolean, busy?: () => boolean }} o
  */
 export function createWant(spec, { scene, cat, reducedMotion = false, busy = () => false }) {
-  const sprite = badgeSprite(ICONS[spec.skill] ?? '');
-  if (sprite) { sprite.position.set(spec.badge.x, spec.badge.y, spec.badge.z); scene.add(sprite); }
+  const sprite = spec.badge ? badgeSprite(ICONS[spec.skill] ?? '') : null; // a want with no badge and no edge is a moment alone (the slice 2 places already show their own badge and "can't": src/trials/wants.js)
+  if (sprite && spec.badge) { sprite.position.set(spec.badge.x, spec.badge.y, spec.badge.z); scene.add(sprite); }
   let dwell = 0; let cooldown = 0; let t = -1; let time = 0;
   let base = { sy: 1, rx: 0, rz: 0 };
   /** @type {{ update(dt: number): boolean, dispose(): void } | null} */
@@ -35,7 +35,7 @@ export function createWant(spec, { scene, cat, reducedMotion = false, busy = () 
     /** @param {number} dt */
     update(dt) {
       time += dt;
-      if (sprite) sprite.position.y = spec.badge.y + 0.08 * Math.sin(time * 2.4);
+      if (sprite && spec.badge) sprite.position.y = spec.badge.y + 0.08 * Math.sin(time * 2.4);
       const p = cat.position;
       if (cooldown > 0) cooldown -= dt;
       if (!momentDone && !moment && spec.moment && Math.hypot(p.x - spec.moment.near.x, p.z - spec.moment.near.z) < spec.moment.near.r) moment = spec.moment.make(scene, reducedMotion);
@@ -51,6 +51,7 @@ export function createWant(spec, { scene, cat, reducedMotion = false, busy = () 
         if (t >= total) { t = -1; rest(); cooldown = COOLDOWN; dwell = 0; }
         return;
       }
+      if (!spec.edge) return;
       const near = Math.hypot(p.x - spec.edge.x, p.z - spec.edge.z) < spec.edge.r && Math.abs(p.y - spec.edge.y) < 0.6;
       dwell = near && cooldown <= 0 && !busy() ? dwell + dt : 0;
       if (dwell >= DWELL) { base = { sy: cat.scale.y, rx: cat.rotation.x, rz: cat.rotation.z }; t = 0; }

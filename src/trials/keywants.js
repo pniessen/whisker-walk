@@ -11,6 +11,8 @@ export const WANT_FILES = Object.freeze({
   neighborhood: () => import('./wants/neighborhood.js'),
   roofs: () => import('./wants/roofs.js'),
   park: () => import('./wants/park.js'),
+  seaside: () => import('./wants/seaside.js'),
+  farm: () => import('./wants/farm.js'),
 });
 
 /** @param {string} areaId @returns {Promise<readonly WantSpec[]>} */

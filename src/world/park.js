@@ -465,6 +465,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
       { id: 'feather-4', x: 11, z: 35, label: 'a tiny down feather' },
       { id: 'feather-5', x: 4.5, z: 27.3, y: 2.1, label: 'a downy feather from way up high' },
       { id: 'drey-find', x: 9.9, z: 27.9, y: 2.9, label: 'a squirrel’s hoarded acorn' }, // the drey seat's find (Sure Claws)
+      { id: 'acorn-find', x: 3.3, z: 23.4, label: 'the squirrels’ acorn stash' }, // the race's finish by the fountain (Long Zoomies; its view is the fountain scenic)
     ],
     // The park's one body of water. See the POND note in this file's header;
     // the fountain is not listed because its water disc (r 2.29) sits wholly
