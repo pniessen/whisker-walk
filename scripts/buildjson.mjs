@@ -196,6 +196,18 @@ export function tvDownloads(manifest) {
   return [...files];
 }
 
+// The walkable world map (src/worldwalk/, the default Change place; docs/research/walkable-world-map-2026-12.md) is one lazy chunk, loaded
+// only when the sheet opens. It must never fold into start-up, and has its own ceiling (its scripts and its stylesheet; three.js is start-up's).
+export const WALKMAP_ENTRY_MODULES = { walkmap: ['src/worldwalk/index.js'] };
+export const WALKMAP_GZIP_CEILING_KB = 30;
+
+/** Files the world map's chunk downloads on top of start-up: its scripts and its stylesheet. */
+export function walkmapDownloads(manifest) {
+  const files = new Set(areaDownloads(manifest, WALKMAP_ENTRY_MODULES).walkmap ?? []);
+  for (const m of WALKMAP_ENTRY_MODULES.walkmap) for (const c of manifest[m]?.css ?? []) files.add(c);
+  return [...files];
+}
+
 // The cat login's catch-up (src/game/catsync.js and the merge it loads) is one
 // lazy chunk, fetched only by a device that has a cloud link. It must never
 // fold into start-up.
@@ -275,7 +287,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   writeFileSync(join(dir, 'build.json'), JSON.stringify(buildInfo()) + '\n');
   console.log(`wrote ${dir}/build.json`);
   const manifest = JSON.parse(readFileSync(join(dir, '.vite', 'manifest.json'), 'utf8'));
-  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
+  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, WALKMAP_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
   problems.push(...wordProblems(dir));
   const start = startupFiles(manifest);
   const startBytes = start.reduce((n, f) => n + gzipOf(dir, f), 0);
@@ -302,6 +314,9 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     console.log(`  ${area.label}${parts.join(', ')} kB gzipped (ceiling ${area.stageCeiling} each, ${area.totalCeiling} all)`);
   }
   console.log(`  tv chunk      ${tvKb.toFixed(1)} kB gzipped (ceiling ${TV_GZIP_CEILING_KB} kB)`);
+  const walkmapKb = walkmapDownloads(manifest).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
+  problems.push(...areaSizeProblems({ 'world map': walkmapKb }, WALKMAP_GZIP_CEILING_KB));
+  console.log(`  world map     ${walkmapKb.toFixed(1)} kB gzipped (ceiling ${WALKMAP_GZIP_CEILING_KB} kB)`);
   const coopKb = (areaDownloads(manifest, COOP_ENTRY_MODULES).coop ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ coop: coopKb }, COOP_GZIP_CEILING_KB));
   console.log(`  coop chunk    ${coopKb.toFixed(1)} kB gzipped (ceiling ${COOP_GZIP_CEILING_KB} kB)`);

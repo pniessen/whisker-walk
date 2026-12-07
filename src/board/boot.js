@@ -18,6 +18,8 @@ import { startBoardSaves, watchWrites } from './save.js';
 import { RAW_STORAGE } from '../playerboot.js';
 import { watchStuckTouches } from './stuck.js';
 import { decidePath, onNativeTouch } from './touchpath.js';
+import { createTouchPlay, BOARD_TAP_PX } from './touchplay.js';
+import { createPieceTracker } from './pieces.js';
 import { tracksFor, applyTracks, tracksKey } from './menu.js';
 import { decide, apply as applyProfile, readMap } from './profiles.js';
 import { readIndex, MAX_PLAYERS } from '../players.js';
@@ -25,12 +27,12 @@ import { SAVE_KEY } from '../progression.js';
 import { BUILD_STAMP } from '../buildstamp.js';
 
 const log = (...a) => console.log('[board]', ...a);
-const TAP_PX = 12; // a finger that moved less than this (CSS px) and lifted within TAP_MS is a tap: it also clicks
+const TAP_PX = BOARD_TAP_PX; // a finger that moved less than this (CSS px) and lifted within TAP_MS is a tap: it also clicks
 const TAP_MS = 500;
 const NATIVE_WAIT_MS = 400; // how long after a Board finger lands to wait for the browser's own touch event (a busy start-up is slow)
 
 /**
- * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void }} [game]  main.js's settings and their applier
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, walk?: () => import('./touchplay.js').Walk | null, zoomBy?: (dir: number) => void, ping?: () => void }} [game]  main.js's settings and their applier, and the walk (src/board/touchplay.js)
  */
 export function startBoard(game = {}) {
   if (!Board.isOnDevice) {
@@ -43,8 +45,9 @@ export function startBoard(game = {}) {
   const saves = boardSaves();
   boardProfiles(saves);
   const stuck = watchStuckTouches({ win: window, doc: document, log });
-  pauseMenu(saves, stuck, game);
-  touchBridge(stuck);
+  const play = touchPlay(game);
+  pauseMenu(saves, stuck, game, play);
+  touchBridge(stuck, play);
 }
 
 // The cats' second home: Board.save (src/board/save.js). Resolves to the mirror, or null when it is not running.
@@ -144,14 +147,16 @@ function perfMirror() {
  * @param {Promise<{ flush: () => Promise<void> } | null>} saves
  * @param {ReturnType<typeof watchStuckTouches>} stuck
  * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void }} game
+ * @param {ReturnType<typeof createTouchPlay> | null} play
  */
-function pauseMenu(saves, stuck, game) {
+function pauseMenu(saves, stuck, game, play) {
   try {
     const { settings, applySettings, onVolumeHeard } = game;
     // Quit always keeps the cat first (below), so a separate "Save & quit" would only be a second Quit.
     // "Turn the screen around" for a child on the far edge of the table (board.css html.flipped; the touch controls
     // turn with it, src/touchinput.js pagePoint). Not kept: every launch starts the right way up.
-    const customButtons = [{ id: 'flip', title: 'Turn the screen around', icon: 'circulararrow' }];
+    // "Joystick or finger": the walk's touch controls as on a phone, or the finger leading the cat (src/board/touchplay.js). Not kept either.
+    const customButtons = [{ id: 'flip', title: 'Turn the screen around', icon: 'circulararrow' }, ...(play ? [{ id: 'controls', title: 'Joystick or finger', icon: '' }] : [])];
     Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false, customButtons, ...(settings && { audioTracks: tracksFor(settings) }) });
     // The home screen's own Settings sliders move the same two volumes: keep the menu's sliders showing them.
     let shown = settings ? tracksKey(settings) : '';
@@ -174,7 +179,12 @@ function pauseMenu(saves, stuck, game) {
         log(`pause menu: volume now sounds ${Math.round(Number(settings.get('volume')) * 100)}, music ${Math.round(Number(settings.get('musicVolume')) * 100)}`);
       }
       // The menu took the glass: any finger the game still holds (the joystick) was lifted while it was open.
-      if (r.action === 'resume' || r.action === 'custom_button') stuck.releaseAll('system menu closed');
+      if (r.action === 'resume' || r.action === 'custom_button') { stuck.releaseAll('system menu closed'); play?.reset(); }
+      if (r.action === 'custom_button' && r.customButtonId === 'controls' && play) {
+        play.setMode(play.mode === 'finger' ? 'joystick' : 'finger');
+        document.documentElement.classList.toggle('board-joystick', play.mode === 'joystick');
+        log(`controls: ${play.mode}`);
+      }
       if (r.action === 'custom_button' && r.customButtonId === 'flip') {
         const on = document.documentElement.classList.toggle('flipped');
         window.dispatchEvent(new Event('resize'));
@@ -186,6 +196,35 @@ function pauseMenu(saves, stuck, game) {
   } catch (err) {
     log('pause menu failed', String(err));
   }
+}
+
+// Finger leads, tap to walk, two fingers for the camera (src/board/touchplay.js). Null when the walk's HUD is not there.
+function touchPlay(game) {
+  const root = document.getElementById('hud');
+  const wrap = root?.querySelector('.touch-ui');
+  if (!root || !wrap || !game.walk || !game.zoomBy) { log('touch play: off (no HUD)'); return null; }
+  const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, ring: (x, y, kind) => ring(root, x, y, kind), sound: () => game.ping?.(), toyMark: (t) => toyMark(root, t) });
+  log('touch play: finger leads, tap to walk');
+  return play;
+}
+
+// A soft ring where a finger tapped (board.css .board-ring): a paw-print bloom for a walk, a faint one for a place that cannot be reached.
+function ring(root, x, y, kind) {
+  const el = document.createElement('div');
+  el.className = `board-ring board-ring-${kind}`;
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  root.appendChild(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+// The toy's halo under a piece (board.css .board-toy): the plastic hides the ground under it, so the ring is wider than the piece.
+function toyMark(root, t) {
+  let el = /** @type {HTMLElement | null} */ (root.querySelector('.board-toy'));
+  if (!t) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.className = 'board-toy'; root.appendChild(el); }
+  el.style.left = `${t.x}px`;
+  el.style.top = `${t.y}px`;
 }
 
 function readout() {
@@ -217,8 +256,12 @@ function readout() {
   requestAnimationFrame(tick);
 }
 
-/** @param {ReturnType<typeof watchStuckTouches>} stuck */
-function touchBridge(stuck) {
+/**
+ * @param {ReturnType<typeof watchStuckTouches>} stuck
+ * @param {ReturnType<typeof createTouchPlay> | null} play
+ */
+function touchBridge(stuck, play) {
+  const pieces = createPieceTracker(); // any piece on the glass is the cat's toy (src/board/pieces.js)
   let lastNative = -Infinity; // when the browser last sent its own touch or pointer event
   let mode = /** @type {import('./touchpath.js').TouchPath} */ ('deciding');
   // The browser's own touch events always win. A late one (a slow start-up made the decision below pick replay) means
@@ -258,6 +301,10 @@ function touchBridge(stuck) {
     if (frames++ === 0) log('first Board input frame');
     stuck.feed(contacts.some((c) => c.glyphId === 0 && c.phase !== BoardContactPhase.Ended && c.phase !== BoardContactPhase.Canceled));
     const now = performance.now();
+    if (play) {
+      const toy = pieces.feed(contacts, now);
+      play.setToy(toy ? { ...toCss(toy), touched: toy.touched } : null);
+    }
     const seen = new Set();
     for (const c of contacts) {
       if (c.glyphId !== 0) continue; // fingers only; Pieces are not part of this game
