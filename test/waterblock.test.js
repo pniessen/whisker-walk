@@ -74,6 +74,8 @@ function drive(player, cat, dir, seconds, opts = {}) {
 // 1. Blocking
 // ---------------------------------------------------------------------------
 
+const SWIM_KEYED = new Set(['bottle-find', 'seal-rock']); // the Sea Legs trial's reward spots, out in the deep water on purpose: only a swimmer reaches them (src/trials/courses/seaside.js; test/trials.rewards2.test.js)
+
 describe('a cat that cannot swim is stopped at the waterline', () => {
   let player, cat;
   beforeEach(() => { ({ player, cat } = harness()); });
@@ -511,8 +513,8 @@ describe('the dry land the player can actually stand on', () => {
       expect(land.orphans).toBe(0);
       const targets = [
         ...area.pois.map((p) => [clearSpot(p, area.colliders, area.bounds, area.waters), GATES.poi]),
-        ...area.collectibles.filter((c) => !c.y).map((c) => [c, GATES.collectible]),
-        ...area.scenics.map((s) => [s, GATES.scenic]),
+        ...area.collectibles.filter((c) => !c.y && !SWIM_KEYED.has(c.id)).map((c) => [c, GATES.collectible]),
+        ...area.scenics.filter((s) => !SWIM_KEYED.has(s.id)).map((s) => [s, GATES.scenic]),
         ...area.tippables.map((t) => [t, GATES.tippable]),
         ...area.boxes.map((b) => [b, GATES.box]),
         // the ground-tier perches, whose first step a GROUNDED cat takes:

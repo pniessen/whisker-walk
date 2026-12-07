@@ -247,7 +247,7 @@ export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent 
     spottable,
     groups: views.map((v) => v.group),
     views,
-    get riding() { return riding; },
+    get riding() { return riding; }, get loft() { return { cat: fx.barnCat.group, kittens: fx.kittens }; }, // (loft: the hayloft's own cat and kittens, which placestory/mochi/hayloft.js moves for a moment)
 
     // update(dt, t, { cat, player, session }): once a frame, after player.update.
     //   cat      the cat's Object3D

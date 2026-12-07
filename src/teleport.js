@@ -16,6 +16,8 @@ import { jungleOn } from './jungleflag.js'; // (a tiny start-up module already: 
 import { suitKit } from './cat/model.js'; // (through model.js, so the build adds no shared chunk to start-up)
 import * as ui from './teleui.js';
 import { addTeleGates, discTint } from './world/telegate.js';
+import * as tunnel from './tunnel.js'; // the secret tunnels (?tunnels=1), in this chunk
+import { tunnelsOn } from './tunnelflag.js';
 
 export const TELE_SWIRL_MS = 1200; // the swirl, full motion
 export const TELE_FADE_MS = 400; // the gentle fade, reduced motion
@@ -40,6 +42,7 @@ let H = /** @type {{ teleOn: typeof import('./teleflag.js').teleOn, greenhouseOn
 export function setup(host) {
   H = host;
   ui.setup(host);
+  tunnel.setup(host);
 }
 
 // A teleport gate's row: gatewayEnd's, plus kind 'tele' and these, defaulted so a row names only what it needs:
@@ -195,6 +198,7 @@ export function teleStatus(end, state, catalog, /** @type {{ couch?: boolean }} 
 
 // The walk-on's plan through a gate id, as gatecross.viaPlan's: { via, from, to, arrive, tele }, or null.
 export function planFor(via) {
+  if (tunnelsOn() && tunnel.tunnelHit(via)) return tunnel.tunnelPlan(via);
   const hit = typeof via === 'string' ? endById(via, TELE_ENDS) : null;
   const arrival = hit && arrivalFor(via, TELE_ENDS);
   if (!arrival) return null;
@@ -279,8 +283,8 @@ export const swirlMs = (reducedMotion) => (reducedMotion ? TELE_FADE_MS : TELE_S
 // What a room's walk-on asks of the gates (gatecross.js `tele`): this place's live gates (either edition: a guest is never
 // turned away for hers), and the place a gate id belongs to (null for an id that is none of ours).
 export const roomLook = Object.freeze({
-  ends: (areaId) => liveTeleEnds(areaId, H.catalog, { clan: true }),
-  areaOf: (via) => (typeof via === 'string' ? endById(via, TELE_ENDS)?.areaId ?? null : null),
+  ends: (areaId) => [...liveTeleEnds(areaId, H.catalog, { clan: true }), ...tunnel.tunnelRoom.ends(areaId)], // (the secret tunnels' ends too)
+  areaOf: (via) => (typeof via === 'string' ? endById(via, TELE_ENDS)?.areaId ?? tunnel.tunnelRoom.areaOf(via) : null),
 });
 
 // The walk's per-frame look at the gates. Nearing one (GATE_PREFETCH_REACH, 12 m) fetches the place beyond, once per
@@ -289,6 +293,11 @@ export const roomLook = Object.freeze({
 // the touch pill's tap and the pad's X all work), a refusal a 'gate-info' sign. Else null.
 const fetched = new WeakMap();
 export function prompt(s, catP, state, inRoom, prefetch, free, isHost = true) {
+  const gate = gatePrompt(s, catP, state, inRoom, prefetch, free, isHost);
+  const hole = tunnel.tunnelPrompt(s, catP, state, inRoom, prefetch, free, isHost); // (the secret tunnels, behind ?tunnels=1: the animal's cue runs whatever else is near)
+  return gate ?? hole;
+}
+function gatePrompt(s, catP, state, inRoom, prefetch, free, isHost = true) {
   const clan = H.isClan(state);
   const ends = liveTeleEnds(s.areaId, H.catalog, { clan });
   if (!ends.length) return null;
@@ -317,13 +326,14 @@ export function prompt(s, catP, state, inRoom, prefetch, free, isHost = true) {
 // A gate whose host place she has not walked enough is drawn dormant (the body alone, greyer, no light); `calm`: reduced
 // motion, nothing turns or drifts.
 export function draw(scene, areaId, state, ground, calm = false) {
-  return addTeleGates(scene, liveTeleEnds(areaId, H.catalog, { clan: H.isClan(state) }).filter((e) => !e.own),
-    { ground, calm, awakeOf: (e) => teleStatus(e, state, H.catalog).kind !== 'dormant' }).colliders;
+  return [...addTeleGates(scene, liveTeleEnds(areaId, H.catalog, { clan: H.isClan(state) }).filter((e) => !e.own),
+    { ground, calm, awakeOf: (e) => teleStatus(e, state, H.catalog).kind !== 'dormant' }).colliders, ...tunnel.drawTunnels(scene, areaId, state, ground, calm)];
 }
 
 // A walk-on through `via`, or null when it is not a teleport gate: the plan, the swirl as the moment, how long it
 // shows, the line the arrival toasts, what to do when the place beyond is slow, and the swirl opening on arrival.
 export function walkOn(via, state, calm = false) {
+  if (tunnelsOn() && tunnel.tunnelHit(via)) return tunnel.tunnelWalkOn(via, state, calm);
   const plan = planFor(via);
   if (!plan) return null;
   const suit = suitOf(plan.tele);

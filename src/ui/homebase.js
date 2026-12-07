@@ -1,6 +1,6 @@
 import { BUILD_STAMP } from '../buildstamp.js';
 import { escapeHtml } from '../game/util.js';
-import { CATALOG, rankFor, asFiniteNonNeg } from '../progression.js';
+import { CATALOG, rankFor, asFiniteNonNeg } from '../progression.js'; import { themeCue } from '../music.js';
 import { listPlayers, addPlayer, setActive, MAX_PLAYERS } from '../players.js';
 import { menuThumbnails, fillFoundThumbs } from '../thumbnails.js';
 import { validPetName, goodNewPetName, safeRemoteName, safeRemoteBreed } from '../net.js';
@@ -46,7 +46,7 @@ import { note, track } from '../diagnostics.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 import { tvState, tvHooks } from '../tvseam.js';
 import { hintMax } from '../hints.js';
-import { nextThing, nextThingHtml, NEXT_ATTR } from './nextthing.js';
+import { nextThing, nextThingHtml, NEXT_ATTR, loadPointer } from './nextthing.js';
 import { createHomeParty, birthdayPartyOn, partyBannerText, partyCatName, presentDue } from './party.js';
 import { BIRTHDAY_EVENT, localDay } from '../giftevents.js';
 import { birthdayDue } from '../birthday.js';
@@ -527,7 +527,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       roleStepAsked = false;
       const card = m && shown && homeVisible() && !openSheet ? m.stepCard(progression.state, due.step) : null;
       if (!card || noticeEl || momentEl || newsEl || visitOpen() || confirmCard.isOpen()) return;
-      showNotice(card.line, { title: card.title, ok: card.ok, celebrate: !settings?.all?.()?.reducedMotion, onClose: () => progression.markRoleSeen(due.id, due.step) });
+      themeCue('hook'); showNotice(card.line, { title: card.title, ok: card.ok, celebrate: !settings?.all?.()?.reducedMotion, onClose: () => progression.markRoleSeen(due.id, due.step) });
     });
     return true;
   }
@@ -2037,8 +2037,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
 
   // ---- The "next thing" line (ui/nextthing.js) ------------------------------
   // One line above Start on the home view: not in the wardrobe, and not while
-  // she is in a room with someone (the room panel is the next thing there).
-  // What it is about this render is kept for the tap.
+  // she is in a room with someone (the room panel is the next thing there). What it is about this render is kept for the tap.
   let nudgeToday = false;
   let toldNow = /** @type {string | null} */ (null); // the thing to wear the line pointed at on this visit
   const DEN_DAY_KEY = 'whisker-walk-den-day';
@@ -2046,6 +2045,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   const noteDenVisit = () => { try { momentStore()?.setItem?.(DEN_DAY_KEY, utcToday()); } catch { /* this visit only */ } };
   function nextLineHtml(s, roomState) {
     if (roomState || dressing?.ui?.wardrobe) return '';
+    loadPointer(() => { if (shown && typeof document !== 'undefined') render(); }); // (the job line's lazy chunk: drawn again when it comes)
     let thing = /** @type {(ReturnType<typeof nextThing> & { thing?: string }) | null} */ (null);
     try {
       const ctx = () => ({ catalog: CATALOG, present: celebration.hasPresent(), toldNow, denVisitedToday: denVisitedToday(), guideName: s.tutorial?.guide ?? null, touch: !!getIsTouch(), birthday: birthdayDue(progression) });
@@ -2089,7 +2089,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     const before = progression.state.clanPick?.mine ?? null;
     // The FIRST pick also opens that land and makes it today's walk
     // (progression.pickHome; guided-first-walk design, section 7).
-    const picked = progression.pickHome ? progression.pickHome(id) : progression.setClanPick(id);
+    const picked = progression.pickHome ? progression.pickHome(id) : progression.setClanPick(id); if (picked) themeCue('hook');
     if (picked === 'first') nudgeToday = true;
     if (picked && (progression.state.clanPick?.mine !== before || pushedPick !== id)) {
       pushedPick = id;

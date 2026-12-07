@@ -84,6 +84,9 @@ export function jobArgs(job, o, minutes, { builds = { web: 'dist' }, usage = SOA
   if (dir) a.push('--dist', join(o.root ?? REPO, dir));
   if (job.browser && job.browser !== 'chrome' && soakSupports('--browser', usage)) a.push('--browser', job.browser);
   if (job.faults?.length && soakSupports('--faults', usage)) a.push('--faults', job.faults.join(','));
+  // F8 (cloud trouble) runs against the stub cloud, which soak.mjs only starts when it is given a port; without one the
+  // run died at argument parsing ("F8 needs the stub cloud") and the job was skipped as a harness error (2026-12-06, lane I)
+  if (job.faults?.includes('F8') && soakSupports('--stub-port', usage)) a.push('--stub-port', 30000 + (Number(job.seed) % 20000));
   if (job.places?.length > 1 && soakSupports('--places', usage)) a.push('--places', job.places.join(','));
   if (o.chrome) a.push('--chrome', o.chrome);
   if (o.size) a.push('--size', o.size);

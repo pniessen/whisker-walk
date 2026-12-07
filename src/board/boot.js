@@ -22,6 +22,7 @@ import { decidePath, onNativeTouch } from './touchpath.js';
 import { createTouchPlay, BOARD_TAP_PX } from './touchplay.js';
 import { createEdgeTray } from './tray.js';
 import { createPieceTracker } from './pieces.js';
+import { createSpotter, spotterOn } from './spotter.js';
 import { tracksFor, applyTracks, tracksKey, reportsButton, toggleReports, REPORTS_BUTTON } from './menu.js';
 import { decide, apply as applyProfile, readMap } from './profiles.js';
 import { readIndex, MAX_PLAYERS } from '../players.js';
@@ -39,6 +40,11 @@ const NATIVE_WAIT_MS = 400; // how long after a Board finger lands to wait for t
 export function startBoard(game = {}) {
   if (!Board.isOnDevice) {
     log('not on a Board: nothing to do');
+    return;
+  }
+  // ?piecelab=1 (docs/board/): the read-only piece lab instead of everything below, so no save or profile is touched.
+  if (new URLSearchParams(location.search).get('piecelab') === '1') {
+    import('./piecelab.js').then((m) => m.startPieceLab({ board: Board, doc: document, log })).catch((err) => log('piece lab failed', String(err)));
     return;
   }
   readout();
@@ -253,7 +259,9 @@ function touchPlay(game) {
   const root = document.getElementById('hud');
   const wrap = root?.querySelector('.touch-ui');
   if (!root || !wrap || !game.walk || !game.zoomBy) { log('touch play: off (no HUD)'); return null; }
-  const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, ring: (x, y, kind) => ring(root, x, y, kind), sound: () => game.ping?.(), toyMark: (t) => toyMark(root, t) });
+  // ?spotter=1: a second finger is a helper, not the camera (src/board/spotter.js)
+  const spotter = spotterOn(location.search) ? createSpotter({ getWalk: game.walk, size: () => ({ w: window.innerWidth, h: window.innerHeight }), draw: (m) => drawSpots(root, m), drawTrail: (d) => drawTrail(root, d), sound: () => game.ping?.() }) : undefined;
+  const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, spotter, ring: (x, y, kind) => ring(root, x, y, kind), sound: () => game.ping?.(), toyMark: (t) => toyMark(root, t) });
   log('touch play: finger leads, tap to walk');
   return play;
 }
@@ -272,6 +280,28 @@ function ring(root, x, y, kind) {
   el.style.top = `${y}px`;
   root.appendChild(el);
   setTimeout(() => el.remove(), 800);
+}
+
+// The helper's rings (board.css .board-spot): one element per ring, moved to where its thing is on the glass each frame, faded at the end.
+function drawSpots(root, marks) {
+  const have = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.board-spot')]);
+  while (have.length > marks.length) /** @type {HTMLElement} */ (have.pop()).remove();
+  while (have.length < marks.length) { const el = document.createElement('div'); root.appendChild(el); have.push(el); }
+  marks.forEach((m, i) => {
+    const el = have[i];
+    el.className = `board-spot board-spot-${m.kind}`;
+    el.style.left = `${m.x}px`;
+    el.style.top = `${m.y}px`;
+    el.style.opacity = String(m.alpha);
+  });
+}
+
+// The helper's drawn trail (board.css .board-trail): one soft dot per point, faded at the end.
+function drawTrail(root, dots) {
+  const have = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.board-trail')]);
+  while (have.length > dots.length) /** @type {HTMLElement} */ (have.pop()).remove();
+  while (have.length < dots.length) { const el = document.createElement('div'); el.className = 'board-trail'; root.appendChild(el); have.push(el); }
+  dots.forEach((d, i) => { const el = have[i]; el.style.left = `${d.x}px`; el.style.top = `${d.y}px`; el.style.opacity = String(d.alpha); });
 }
 
 // The toy's halo under a piece (board.css .board-toy): the plastic hides the ground under it, so the ring is wider than the piece.
