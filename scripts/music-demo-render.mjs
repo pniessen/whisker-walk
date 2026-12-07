@@ -36,7 +36,7 @@ try {
   let ready = false;
   for (let i = 0; i < 100 && !ready; i++) { ready = await ev('window.__ready === true'); if (!ready) await sleep(200); }
   if (!ready) throw new Error('the demo page never became ready');
-  const jobs = [['theme', 'theme-song.wav'], ['area-neighborhood', 'area-neighborhood.wav'], ['area-woods', 'area-woods.wav'], ['area-seaside', 'area-seaside.wav'], ['area-house', 'area-old-house.wav'], ['effects', 'effects-before-after.wav']];
+  const jobs = [['theme', 'theme-song.wav'], ['area-neighborhood', 'area-neighborhood.wav'], ['area-woods', 'area-woods.wav'], ['area-seaside', 'area-seaside.wav'], ['area-house', 'area-old-house.wav'], ['area-park', 'area-park.wav'], ['area-docks', 'area-docks.wav'], ['area-farm', 'area-farm.wav'], ['area-reef', 'area-reef.wav'], ['effects', 'effects-before-after.wav']];
   const report = {};
   for (const [job, file] of jobs) {
     const r = await ev(`window.renderJob(${JSON.stringify(job)})`);
