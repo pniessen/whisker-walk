@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { hash01 } from './builder.js';
+import { hash01 } from './hashmath.js';
 
 // Shared helpers for the River and Moor beauty pass: vertex-coloured dressing
 // merged into one non-casting mesh, flat ground paint, and a few shape

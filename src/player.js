@@ -3,7 +3,7 @@ import { bus } from './events.js';
 import { moveDirection, moveVector, viewForward, moveKeyHeld, isLetterMoveKey } from './catcam.js';
 import { isStalkMag } from './touchinput.js';
 import { hasSkill } from './skills.js';
-import { waterClearance, shallowExcess } from './world/builder.js';
+import { waterClearance, shallowExcess } from './world/water.js';
 import { createWaterState, stepWaterState, WADE_SPEED, SHAKE_PACE } from './waterstate.js';
 import { FLAT_GROUND, MAX_PATH_GRADE, standOn } from './ground.js';
 import { createCameraRig } from './playercamera.js';

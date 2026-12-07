@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32, seedFromCode } from '../rng.js';
-import { waterClearance, waterGap, onDeck, deckDistance } from '../world/builder.js';
+import { waterClearance, waterGap, onDeck, deckDistance } from '../world/water.js';
 
 // ---------------------------------------------------------------------------
 // JUMPING FISH — now and then a little silver fish leaps out of a lake with a
