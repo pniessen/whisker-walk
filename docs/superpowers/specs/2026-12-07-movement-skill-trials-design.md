@@ -1,6 +1,6 @@
 # Trials for the other movement skills: design
 
-Status: design only, nothing built. Owner decisions needed (§8). This is step 5 of the "later steps" in
+Status: decisions made 2026-12-06 (§8); slice 1 and step 0 in build. This is step 5 of the "later steps" in
 `docs/superpowers/specs/2026-12-03-skill-trials-design.md` (the Long Leap pilot, live). Read that spec first. This one only
 says what changes for the other skills.
 
@@ -189,6 +189,12 @@ Props borrow each place's life read-only, through small interfaces in new files.
   the trial chunk, so the area triangle budgets barely move.
 
 ## 8. Decisions for the owner
+
+**DECIDED 2026-12-06 by the owner:** D1 (a) start now, without waiting for the Long Leap playtest. D2 (b) the seven movement
+skills get trials (Long Leap is done); the six senses, social and mischief skills keep opening silently at their star.
+D3 (a) Spring Paws becomes a trial, offered no earlier than the walk after the guided first walk. D4 (a) step 0, the
+write-ahead (no new field, no sanitiser change; not `trialRule: 2`). D5 (a) one place per skill for now. The options below
+are kept for the record.
 
 **D1. When to build.**
 - (a) Now.
