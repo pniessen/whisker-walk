@@ -45,3 +45,4 @@ Merge: when **both** sides have a `changedAt`, a choice both sides changed goes 
 ## Log of bumps
 
 - 2 (2026-12-06): `customCats[].look.moreScars` (up to two more builder scars after `look.scar`). A new field inside a known key. An older build keeps showing `scar` and drops `moreScars` when it re-saves (accepted by the owner).
+- 3 (2026-12-06): `denWishes` (the den cats' wishes and feasts, `src/denwishes.js`): a new top-level key. An older build carries the unknown key through untouched (docs above), and the format gate stops it writing to the cloud over a newer save. The number is provisional: it is renumbered to land after the garden (#257) and role quests (#258) bumps.

@@ -469,6 +469,8 @@ export interface State {
   den: DenState;
   /** the new place stories' records (src/placestory/save.js), one per place started */
   placeStories: import('./placestory.js').PlaceStories;
+  /** the den cats' wishes and feasts (src/denwishes.js), this child's own */
+  denWishes: import('../denwishes.js').DenWishes;
   skills: string[];
   /** feat type -> lifetime tally */
   feats: Record<string, number>;

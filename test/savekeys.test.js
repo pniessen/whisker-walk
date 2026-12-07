@@ -93,6 +93,7 @@ const SENTINELS = {
   catStatsSince: '2026-12-03',
   catRanks: { tabby: 2 },
   catRanksSince: '2026-12-05',
+  denWishes: { granted: { Biscuit: 2 }, at: { Biscuit: 5 }, feasts: [3] },
 };
 
 
