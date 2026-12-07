@@ -13,7 +13,7 @@ sends, field by field, when, the limits, and the queries to read it. `docs/repor
   per-install tokens, anything typed, IP addresses (the game sends none; Supabase's own request logs see one, see
   `docs/PRIVACY.md`). Rows carry content ids (place, job, step, sheet, button) and numbers only.
 - **Two tables, insert only.** `crash_reports` and `perf_reports`. The public key can add rows and read nothing. Schema:
-  `supabase/migrations/0007`, `0008` and `0010_telemetry_v16.sql` (this work).
+  `supabase/migrations/0007`, `0008` and `0011_telemetry_v16.sql` (this work).
 
 ## Products
 

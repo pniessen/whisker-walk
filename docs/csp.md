@@ -60,7 +60,7 @@ with the public key, asking for nothing back.
 
 What changes in the family policy: `connect-src 'self' https://HOST` (it was `'self'`). No `wss://HOST`, so no
 realtime channel can open; the anon key can only INSERT into the two report tables and read nothing
-(`supabase/migrations/0010_telemetry_v16.sql`). Nothing about the family is in a report: the rows carry content ids
+(`supabase/migrations/0011_telemetry_v16.sql`). Nothing about the family is in a report: the rows carry content ids
 and numbers only, and the `product` column says `family`. With "Send play and speed reports" off (Settings), no
 request is made. `test/csp.test.js` pins the family policy to exactly `'self'` plus the https origin.
 

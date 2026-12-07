@@ -141,7 +141,7 @@ describe('supabase/migrations layout', () => {
       '0007_crash_reports_v12.sql': 'docs/supabase-v12-crash-reports.sql',
       '0008_perf_reports_v13.sql': 'docs/supabase-v13-perf-reports.sql',
       '0009_revoke_old_functions.sql': 'docs/supabase-v14-revoke-old-functions.sql',
-      '0010_telemetry_v16.sql': 'docs/supabase-v16-telemetry.sql',
+      '0011_telemetry_v16.sql': 'docs/supabase-v16-telemetry.sql',
     };
     for (const [mig, src] of Object.entries(whole)) {
       const m = migrations.find((x) => x.name === mig);
@@ -407,8 +407,8 @@ describe('the game client against the SQL', () => {
   });
 });
 
-describe('v16: central play and speed reports (0010)', () => {
-  const v16 = migrations.find((m) => m.name === '0010_telemetry_v16.sql');
+describe('v16: central play and speed reports (0011)', () => {
+  const v16 = migrations.find((m) => m.name === '0011_telemetry_v16.sql');
   const sql = v16.sql;
   // The detail check's pattern, as Postgres reads it (standard strings: a backslash is a backslash).
   const pattern = sql.match(/detail::text ~ '([^']+)'/)[1];
