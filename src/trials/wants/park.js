@@ -47,7 +47,7 @@ export const WANTS = Object.freeze([{
   },
 }, {
   // The Long Zoomies want's moment (section 2.1): a squirrel scurries from the long walk to its acorn stash at the finish by the fountain, digs and
-  // is off, once a walk. No badge and no "can't" of its own (the course's want has them: src/trials/coursewants.js).
+  // is off, once a walk. No badge and no "can't" of its own (the course's want has them: src/trials/wants.js).
   skill: 'long-zoomies',
   moment: {
     near: { x: 0, z: 36, r: 12 },

@@ -123,12 +123,12 @@ describe('the Start a fresh cat chunk guard', () => {
 });
 
 describe('the skill trials chunk guard', () => {
-  const trialM = { ...M, 'src/trials/index.js': { file: 'assets/trials.js', isDynamicEntry: true }, 'src/trials/wants.js': { file: 'assets/wants.js', isDynamicEntry: true } };
+  const trialM = { ...M, 'src/trials/index.js': { file: 'assets/trials.js', isDynamicEntry: true }, 'src/trials/keywants.js': { file: 'assets/wants.js', isDynamicEntry: true } };
   it('a lazy trials chunk passes, with its own 25 kB ceiling', () => {
     expect(lazyProblems(trialM, TRIAL_ENTRY_MODULES)).toEqual([]);
     expect(TRIAL_GZIP_CEILING_KB).toBe(25);
     expect(TRIAL_ENTRY_MODULES.trials).toEqual(['src/trials/index.js']);
-    expect(TRIAL_ENTRY_MODULES.wants).toEqual(['src/trials/wants.js']); // the keyed spots' wants, a lazy file per place
+    expect(TRIAL_ENTRY_MODULES.wants).toEqual(['src/trials/keywants.js']); // the keyed spots' wants, a lazy file per place
     expect(WANTS_GZIP_CEILING_KB).toBe(8);
     expect(areaSizeProblems({ wants: 8.1 }, WANTS_GZIP_CEILING_KB)[0]).toMatch(/wants.*8\.1 kB/);
     expect(areaSizeProblems({ trials: 25.1 }, TRIAL_GZIP_CEILING_KB)[0]).toMatch(/trials.*25\.1 kB/);

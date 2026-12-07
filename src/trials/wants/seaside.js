@@ -1,6 +1,6 @@
 // The Sea Legs want's moment in the Seaside (docs/superpowers/specs/2026-12-07-movement-skill-trials-design.md section 2.1): a gull flies out to
 // the seal's rock, lands by the glint (the message in a bottle, src/world/seaside.js) and pecks at it, once a walk. No badge and no "can't" of its
-// own: the course's want already floats the badge over the buoy and crouches her at the shallow line (src/trials/coursewants.js).
+// own: the course's want already floats the badge over the buoy and crouches her at the shallow line (src/trials/wants.js).
 
 import { makeBit } from '../wantkit.js';
 

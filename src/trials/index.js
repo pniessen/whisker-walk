@@ -20,10 +20,11 @@ import { coursesFor } from './courses.js';
 import { createHoops, createMarker } from './hoops.js';
 import { createHazards } from './hazards.js';
 import { createTumble } from './tumble.js';
-import { createWants } from './coursewants.js';
+import { createWants } from './wants.js';
 import { createTrialUi } from './ui.js';
 import { clockScale } from './clock.js';
 import './words.js';
+import { track } from '../diagnostics.js';
 
 /** @typedef {import('../types/trials.js').TrialRunnerOpts} TrialRunnerOpts */
 /** @typedef {import('../types/trials.js').TrialRunner} TrialRunner */
@@ -224,6 +225,7 @@ export function createTrialRunner(opts) {
     });
     hoops?.setNext(r.nextHoop);
     ui.setRing(r.timeLeft / course.seconds, phrase('trial.hoop', Math.min(r.nextHoop + 1, r.total), r.total));
+    if (r.status === 'passed' || r.status === 'failed') track('trial', { id: course.id, out: r.status === 'passed' ? 'pass' : r.reason ?? 'ground', secs: Math.round(clock) });
     if (r.status === 'passed') {
       if (!grantedSkills.has(course.skill) && !hasSkill(opts.state, course.skill)) { grantedSkills.add(course.skill); onPass(course.skill); } // a replay pass calls nothing
       passedSkills.add(course.skill);

@@ -15,7 +15,7 @@ import { buildCat } from '../cat/model.js';
 export function setupCritters(areaData, areaId, camera, createPeopleKit, duskActive, equipped, ground, hud, indoor, isDen, lodNearFor, qualityAdapter, reducedMotion, resume, roomSeed, scene, soloSeed, walkPois, walkRng, weather,) {
   // Secrets (unicorn/UFO) are outdoor-only sight gags — skip them indoors
   // rather than have one spawn inside the den's 16x16 room.
-  const secrets = indoor
+  const secrets = indoor || isDen // (a den-like place, the Secret Garden too, has no unicorn or UFO)
     ? { list: [], update() {} }
     : createSecrets(scene, areaData, rollSecrets(walkRng, { eveningLight: duskActive || weather.condition === 'sunset' }), walkRng);
 

@@ -11,7 +11,7 @@ const { canReach, canFenceRun, climbBudget, visiblePerches, BASE_CLIMB_BUDGET } 
 const { isWadeableAt } = await import('../src/player.js');
 const { GOLD_MICE } = await import('../src/goldmice.js');
 const { SEAL_ROCK, SWIM_GOAL, LONG_ZOOMIES_FINALE } = { ...(await import('../src/trials/courses/seaside.js')), LONG_ZOOMIES_FINALE: (await import('../src/trials/courses/park.js')).LONG_ZOOMIES_PARK.finale.run };
-const { startWants, placeWants } = await import('../src/trials/wants.js');
+const { startWants, placeWants } = await import('../src/trials/keywants.js');
 const { startTrials } = await import('../src/game/trialhook.js');
 const { build: buildFarm, HAY_DOOR_WEST } = await import('../src/world/farm.js');
 const { build: buildSeaside } = await import('../src/world/seaside.js');

@@ -7,17 +7,34 @@ import { phrase } from '../clanphrases.js';
 import { animateCat } from '../cat/animator.js';
 import { walkMapModel, tripTo, tripToPoint } from './model.js';
 import { stopHtml, barHtml, cardHtml, listHtml } from './views.js';
-import { stepFrom, route, atNode, TAP_SNAP } from './graph.js';
+import { TAP_SNAP } from './graph.js';
 import { createWalker } from './walker.js';
+import { stickToMove } from '../gamepadinput.js';
 import { createWorldScene } from './scene.js';
 import { buildCat } from '../cat/model.js';
 import { CATALOG } from '../progression.js';
-import { buildDressingModel, PLACE_PICTURE } from '../ui/dressingroom.js';
+import { buildDressingModel } from '../ui/dressingroom.js';
+import { thumbUrl } from './thumbs.js';
 import './worldwalk.css';
 
 const TAP_PX = 10;
 const TAP_MS = 700;
+const DRAG_FULL = 70; // px of a drag that is a full push
 const stopOfNode = (node) => (node ? node.replace(/#gate$/, '') : null);
+
+/** The hand on the map this frame: held arrows, the pad's left stick, or a drag. The strongest wins. */
+function handPush(/** @type {Set<string>} */ held, /** @type {{ x: number, z: number, mag: number } | null} */ drag) {
+  let dx = (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0);
+  let dz = (held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0);
+  let mag = dx || dz ? 1 : 0;
+  if (mag) { const n = Math.hypot(dx, dz); dx /= n; dz /= n; }
+  if (drag && drag.mag > mag) ({ x: dx, z: dz, mag } = drag);
+  try {
+    const pad = [...(globalThis.navigator?.getGamepads?.() ?? [])].find((p) => p?.connected && p.mapping === 'standard');
+    if (pad) { const s = stickToMove(pad.axes[0], pad.axes[1]); if (s.mag > mag) ({ x: dx, z: dz, mag } = s); }
+  } catch { /* no pad */ }
+  return { dx, dz, mag };
+}
 
 /**
  * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string,
@@ -48,6 +65,8 @@ export function createWalkMap(deps) {
   let sceneFailed = false;
   let ro = /** @type {ResizeObserver | null} */ (null);
   let down = /** @type {{ x: number, y: number, t: number, id: number } | null} */ (null);
+  const held = new Set(); // arrow keys held now
+  let drag = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // a finger or a mouse dragging on the map: a stick
 
   const walker = createWalker({ model, reduced, onArrive: (node) => { dirty = true; const id = wanted ?? stopOfNode(node); wanted = null; if (id) showCard(id); } });
 
@@ -109,23 +128,6 @@ export function createWalkMap(deps) {
     walker.cancel();
     if (!go(tripTo(model, walker.pos, id), id)) showCard(id); // (no walk: she is there, or no road goes nearer)
   }
-  function stepKey(dx, dz) {
-    walker.cancel();
-    const at = walker.pos;
-    let from = at.node;
-    if (!from) {
-      // on a road: the end of it that lies the way she pressed
-      const ed = model.graph.edges[/** @type {number} */ (at.edge)];
-      const ends = [ed.a, ed.b].map((id) => /** @type {NonNullable<ReturnType<typeof model.graph.nodes.get>>} */ (model.graph.nodes.get(id)));
-      const best = ends.map((n) => ({ n, c: (n.x - at.x) * dx + (n.z - at.z) * dz })).sort((p, q) => q.c - p.c)[0];
-      if (best && best.c > 0) go({ ...(route(model.graph, at, atNode(model.graph, best.n.id)) ?? { pts: [], len: 0 }), to: best.n.id });
-      return;
-    }
-    const to = stepFrom(model.graph, from, dx, dz);
-    if (!to) return;
-    const r = route(model.graph, at, atNode(model.graph, to));
-    if (r) go({ ...r, to });
-  }
 
   // ---- the picture --------------------------------------------------------------------------------------------------
   function positionStops() {
@@ -143,12 +145,19 @@ export function createWalkMap(deps) {
     scene?.putCat(walker.x, walker.z, walker.h, walker.yaw);
     scene?.follow(walker.x, walker.z, walker.h);
   }
+  function steer(dt) {
+    if (listOpen) { walker.drive(0, 0, 0, dt); return; }
+    const { dx, dz, mag } = handPush(held, drag);
+    if (mag > 0 && walker.cancel()) wanted = null; // a hand on the map ends a walk she was sent on
+    if (walker.drive(dx, dz, mag, dt)) { if (cardId && !walker.pos.node) closeCard(); dirty = true; }
+  }
   function frame(ts) {
     rafId = 0;
     if (!attached) return;
     const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
     last = ts;
     if (scene) {
+      steer(dt);
       walker.tick(dt);
       applyCat();
       const cat = scene.catObject;
@@ -211,7 +220,16 @@ export function createWalkMap(deps) {
     walker.cancel(); // any input stops her
     down = { ...point(ev), t: Date.now(), id: ev.pointerId };
   });
+  view.addEventListener('pointermove', (ev) => {
+    if (!down || down.id !== ev.pointerId) return;
+    const p = point(ev);
+    const vx = p.x - down.x, vy = p.y - down.y, n = Math.hypot(vx, vy);
+    if (n <= TAP_PX) { drag = null; return; }
+    drag = { x: vx / n, z: vy / n, mag: Math.min(1, (n - TAP_PX) / DRAG_FULL + 0.35) }; // screen right is east, screen down is south
+    try { view.setPointerCapture?.(ev.pointerId); } catch { /* a nicety */ }
+  });
   view.addEventListener('pointerup', (ev) => {
+    drag = null;
     const d = down; down = null;
     if (!d || !scene || ev.target?.closest?.('[data-wwm-stop]')) return;
     const p = point(ev);
@@ -220,7 +238,7 @@ export function createWalkMap(deps) {
     if (!g) return;
     go(tripToPoint(model, walker.pos, g.x, g.z, TAP_SNAP));
   });
-  view.addEventListener('pointercancel', () => { down = null; });
+  view.addEventListener('pointercancel', () => { down = null; drag = null; });
   root.addEventListener('click', (ev) => {
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('button');
     if (!t) return;
@@ -242,15 +260,23 @@ export function createWalkMap(deps) {
     if (padded || visible) visit(/** @type {string} */ (focusedStop));
   });
   const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-  const onKey = (/** @type {KeyboardEvent} */ ev) => {
-    if (!attached || !scene || ev.altKey || ev.ctrlKey || ev.metaKey || !Object.hasOwn(ARROWS, ev.key)) return;
+  const keyOk = (/** @type {KeyboardEvent} */ ev) => {
+    if (!attached || !scene || ev.altKey || ev.ctrlKey || ev.metaKey || !Object.hasOwn(ARROWS, ev.key)) return false;
     const tag = /** @type {Element | null} */ (ev.target)?.tagName?.toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select' || listOpen) return;
-    ev.preventDefault();
-    const [dx, dz] = ARROWS[/** @type {keyof typeof ARROWS} */ (ev.key)];
-    stepKey(dx, dz);
+    return !(tag === 'input' || tag === 'textarea' || tag === 'select' || listOpen);
   };
+  // the arrows are held: she walks while they are down (the frame reads the set), and stops where she is when they are let go
+  const onKey = (/** @type {KeyboardEvent} */ ev) => {
+    if (!keyOk(ev)) return;
+    ev.preventDefault();
+    if (!held.has(ev.key)) { walker.cancel(); wanted = null; }
+    held.add(ev.key);
+  };
+  const onKeyUp = (/** @type {KeyboardEvent} */ ev) => { held.delete(ev.key); };
+  const onBlur = () => { held.clear(); drag = null; };
   doc.addEventListener('keydown', onKey);
+  doc.addEventListener('keyup', onKeyUp);
+  globalThis.addEventListener?.('blur', onBlur);
 
   // ---- the controller ----------------------------------------------------------------------------------------------
   const api = {
@@ -277,7 +303,7 @@ export function createWalkMap(deps) {
       startLoop();
     },
     /** The sheet was drawn over: stop drawing, keep everything. */
-    detach() { attached = false; stopLoop(); },
+    detach() { attached = false; held.clear(); drag = null; stopLoop(); },
     /** The save changed (a gate opened, paws were spent): draw it again, the cat where she was. */
     update(next) {
       state = next;
@@ -297,10 +323,12 @@ export function createWalkMap(deps) {
       if (top === 'card') return closeCard();
       return false;
     },
-    visit, stepKey,
+    visit,
     dispose() {
       attached = false; stopLoop();
       doc.removeEventListener('keydown', onKey);
+      doc.removeEventListener('keyup', onKeyUp);
+      globalThis.removeEventListener?.('blur', onBlur);
       ro?.disconnect(); ro = null;
       try { scene?.dispose(); } catch { /* gone */ }
       scene = null;
@@ -331,7 +359,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live }) {
       if (!h) return;
       if (map) { map.update(getState()); map.attach(h); return; }
       const state = getState();
-      map = createWalkMap({ state, catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: PLACE_PICTURE });
+      map = createWalkMap({ state, catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: thumbUrl });
       map.attach(h);
     },
     /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */

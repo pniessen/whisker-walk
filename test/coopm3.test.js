@@ -309,7 +309,7 @@ describe('couch play M3: skills and a saved outfit for cat two', () => {
 describe('couch play M3: the words', () => {
   it('every new line says its object (or its two names) and has no raw button', () => {
     for (const id of ['coop.pick', 'coop.carry', 'coop.drop']) expect(LINES[id]('sock')).toContain('sock');
-    expect(LINES['coop.tally']('Mochi', 7, 'Pip', 5)).toBe('Mochi found 7, Pip found 5');
+    expect(LINES['coop.tally'](12)).toBe('Together you found 12 things!');
   });
 });
 

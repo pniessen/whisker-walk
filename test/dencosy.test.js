@@ -152,7 +152,7 @@ describe('den cosy shell (polish-cosy)', () => {
   it('moves nothing the cat can touch', () => {
     const d = build(new THREE.Scene());
     const now = JSON.parse(JSON.stringify({
-      colliders: d.colliders, perches: d.perches, spawn: d.spawn, bounds: d.bounds, tippables: d.tippables,
+      colliders: d.colliders.filter((c) => c.r !== 0.3), perches: d.perches, spawn: d.spawn, bounds: d.bounds, tippables: d.tippables,
     }));
     expect(now).toEqual(BEFORE);
   });

@@ -1,6 +1,6 @@
 // The Fence Runner want's moment on the Farm (docs/superpowers/specs/2026-12-07-movement-skill-trials-design.md section 2.1): a hen hops post to
 // post along the keyed run, from the paddock fence to the hayloft door, and flaps up to its ledge, once a walk: the way she cannot go yet. No badge
-// and no "can't" of its own (the course's want has them: src/trials/coursewants.js). The numbers are the keyed posts' (src/world/farm.js).
+// and no "can't" of its own (the course's want has them: src/trials/wants.js). The numbers are the keyed posts' (src/world/farm.js).
 
 import { makeBit } from '../wantkit.js';
 

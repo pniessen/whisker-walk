@@ -1037,8 +1037,8 @@ describe('updateInteractions — Big Swat does not shadow other prompts', () => 
       });
 
       it('in the prompt chain, carry comes after every people prompt and before mark, border-mark, rest, gift-leave and drop', () => {
-        const src = readSource('src/game/interactions.js');
-        const body = src.slice(src.indexOf('function updateInteractions('));
+        const src = readSource('src/game/interactprompts.js'); // the ladder (ladderA, B, C in order), lifted out of interactions.js
+        const body = src.slice(src.indexOf('function ladderA('));
         const at = (kind) => {
           const i = body.indexOf(`s.prompt = { kind: '${kind}'`);
           expect(i, kind).toBeGreaterThan(-1);

@@ -11,7 +11,7 @@
 import { createLiveCloud, normalizeSaveCode, getOrCreateSecret } from '../cloud.js';
 import { summarizeSaveForPreview, sanitizeSave, CATALOG } from '../progression.js';
 import { saveIsNewer, updateLine } from '../saveformat.js';
-import { note } from '../diagnostics.js';
+import { note, track } from '../diagnostics.js';
 import { toastLifeMs } from '../ui/toastlife.js';
 import { isPlayerId } from '../colony.js';
 import { snapshotKeyState, applyKeyState, backUpCatKey, catKeyFromPayload, forgetSyncBase } from '../catkey.js';
@@ -272,7 +272,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
       }
       if (result === 'stale') {
         // Another device saved first: fetch it, merge, and send once more.
-        if (!retried) {
+        if (!retried) { track('warn', 'save-retry'); // (counted for the reports: docs/telemetry.md)
           const pulled = await runCat('pull').catch(() => null);
           if (pulled && pulled.legacy && pulled.push) return runSync(true);
           if (pulled && pulled.legacy && pulled.push === false) return { ok: true, message: 'Synced ✓' };
