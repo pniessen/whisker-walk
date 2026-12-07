@@ -9,6 +9,8 @@ import { clanName } from '../clanhomes.js';
 
 const a = (/** @type {string} */ word) => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
 const role = () => rankWord(RANK_KEYS.medicine);
+const elder = () => rankWord(RANK_KEYS.elder);
+const young = () => rankWord(RANK_KEYS.kit);
 
 addPhrases({
   // the mentor's three asks, and what each deed says when it is done
@@ -37,22 +39,55 @@ addPhrases({
   'rq.duty.done': 'Thank you! That will help so much.',
   'rq.hello': (/** @type {string} */ who) => `${who}: Hello, ${role()}!`,
   'rq.guest': (/** @type {string} */ who) => `${who}: ${a(role()).replace(/^a/, 'A')} is welcome here.`,
+  // the elder's quest (section 5.2): the camp's old cat asks, three deeds, her ceremony, her duty (a story) and what the clan says
+  'rq.el.ask.0': (/** @type {string} */ who) => `${who}: Would you sit with me? Be still beside me, and the young ones will come to hear the old stories.`,
+  'rq.el.ask.1': (/** @type {string} */ who) => `${who}: The young ones must know the old paths. Walk out to the far spot, and let ${a(rankWord(RANK_KEYS.apprentice))} follow you there.`,
+  'rq.el.ask.2': (/** @type {string} */ who) => `${who}: We are hungry, and our paws are old. Creep up on a mouse, and bring it to us.`,
+  'rq.el.done.0': 'The little ones loved the old stories!',
+  'rq.el.done.1': 'The old path is safe in a young cat\'s memory now.',
+  'rq.el.done.2': (/** @type {string} */ who) => `${who}: A mouse for the old cats! Thank you. We are lucky to have you.`,
+  'rq.el.gather': (/** @type {string} */ lead, /** @type {string} */ clan) => `${lead}: Cats of ${clan}, gather round the rock!`,
+  'rq.el.named': (/** @type {string} */ lead, /** @type {string} */ name, /** @type {string} */ clan) => `${lead}: ${name} has served ${clan} well. From today, ${name} is our ${elder()}, and the ${young()}s will hear the old stories.`,
+  'rq.el.namedUnnamed': (/** @type {string} */ lead, /** @type {string} */ clan) => `${lead}: This cat has served ${clan} well. From today, you are ${a(elder())} of our home!`,
+  'rq.el.ready': (/** @type {string} */ lead) => `${lead}: ${a(elder()).replace(/^a/, 'A')} keeps every story safe. Who will show the way?`,
+  'rq.el.mentor': (/** @type {string} */ who, /** @type {string} */ name) => `${who}: Welcome, ${name}. Come and sit with me.`,
+  'rq.el.mentorUnnamed': (/** @type {string} */ who) => `${who}: Welcome, ${elder()}. Come and sit with me.`,
+  'rq.el.cheerUnnamed': () => `Everyone: ${elder()}! ${elder()}! ${elder()}!`,
+  'rq.el.award': () => `You are ${a(elder())}!`,
+  'rq.el.hello': (/** @type {string} */ who) => `${who}: Good day, ${elder()}.`,
+  'rq.el.guest': (/** @type {string} */ who) => `${who}: ${a(elder()).replace(/^a/, 'A')} is welcome here.`,
+  'rq.el.duty.ask': (/** @type {string} */ who) => `${who}: Would you tell us a story, ${elder()}?`,
+  'rq.el.share': (/** @type {string} */ who) => `${who}: Here, ${elder()}. A nice fresh mouse, just for you.`,
+  // the stories a duty tells: eight, one a walk
+  'rq.el.story.0': (/** @type {string} */ clan) => `Long ago, ${clan} had a winter so cold that the river sat still. We kept warm by sharing.`,
+  'rq.el.story.1': (/** @type {string} */ clan) => `Once a little ${young()} followed a firefly to the edge of ${clan} and found the way home by purring.`,
+  'rq.el.story.2': (/** @type {string} */ clan) => `The oldest tree in ${clan} remembers every cat who ever napped beneath it.`,
+  'rq.el.story.3': () => 'When I was young I raced my own shadow. I never did win.',
+  'rq.el.story.4': () => 'A brave cat is not one who is never scared. A brave cat goes on anyway.',
+  'rq.el.story.5': (/** @type {string} */ clan) => `On the night of the great storm, every cat in ${clan} huddled together, and the wind went away.`,
+  'rq.el.story.6': () => `A ${young()} once asked the moon why it follows us. The moon said it was lonely, so we wave.`,
+  'rq.el.story.7': () => 'The best catch is the one you share.',
 });
 
-/** The ceremony's lines, in the apprentice ceremony's beats (promotion.js `words`). @param {string} territory @param {{ mentor: string, name: string | null }} who */
-export function ceremonyWords(territory, { mentor, name }) {
+/** The ceremony's lines, in the apprentice ceremony's beats (promotion.js `words`); `kind` is the quest's line family ('med' or 'el'). @param {string} territory @param {{ mentor: string, name: string | null }} who @param {'med' | 'el'} [kind] */
+export function ceremonyWords(territory, { mentor, name }, kind = 'med') {
   const lead = `${clanName(territory)} ${rankWord(RANK_KEYS.leader)}`;
   const clan = clanName(territory);
+  const k = `rq.${kind}.`;
+  const cheer = kind === 'el' && !name ? lineFor('rq.el.cheerUnnamed') : name ? lineFor('rq.med.cheer', name) : lineFor('rq.med.cheerUnnamed');
   return Object.freeze({
-    gather: lineFor('rq.med.gather', lead, clan),
-    ready: lineFor('rq.med.ready', lead),
-    named: name ? lineFor('rq.med.named', lead, name) : lineFor('rq.med.namedUnnamed', lead),
-    mentor: name ? lineFor('rq.med.mentor', mentor, name) : lineFor('rq.med.mentorUnnamed', mentor),
+    gather: lineFor(`${k}gather`, lead, clan),
+    ready: lineFor(`${k}ready`, lead),
+    named: name ? lineFor(`${k}named`, lead, name, clan) : lineFor(`${k}namedUnnamed`, lead, clan),
+    mentor: name ? lineFor(`${k}mentor`, mentor, name) : lineFor(`${k}mentorUnnamed`, mentor),
     touch: lineFor('rq.med.touch', mentor),
-    cheer: name ? lineFor('rq.med.cheer', name) : lineFor('rq.med.cheerUnnamed'),
+    cheer,
     begin: lineFor('rq.med.begin', lead),
     skip: lineFor('rq.skip'),
   });
 }
+
+/** One of the eight stories a duty tells, picked by the walk's seed. @param {string} place @param {number} seed */
+export const storyFor = (place, seed) => lineFor(`rq.el.story.${Math.abs(Math.floor(seed)) % 8}`, clanName(place));
 
 export { lineFor };

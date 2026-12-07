@@ -1,4 +1,4 @@
-// The role quests, the medicine cat (docs/superpowers/specs/2026-12-06-role-quests-design.md, section 5.1): a lazy chunk joined to the
+// The role quests, the medicine cat and the elder (docs/superpowers/specs/2026-12-06-role-quests-design.md, section 5.1): a lazy chunk joined to the
 // walk's story seam behind ?rolequests=1 (hook.js), on a walk alone in a clan's territory. Three modes, one per walk:
 //   quest    her open quest, in her own clan's territory: the old mentor by the den asks, three deeds (deeds.js), each paid once;
 //   ceremony all three deeds done: the apprentice ceremony's pieces with the role's words, and the role is hers from its start;
@@ -15,10 +15,12 @@ import { refreshOwnTag } from '../game/owntag.js';
 import { CLAN_TERRITORIES } from '../rolequestflag.js';
 import { createActor } from '../placestory/longdry/actors.js';
 import { RANK_KEYS } from '../wordset.js';
-import { mentorLook, mentorSpot, isClanPlace, hurtCat, setErrandSpots } from './anchors.js';
-import { marker, glint, herb, pouch, POUCH_AT, MOUTH_AT } from './meshes.js';
+import { mentorLook, mentorSpot, isClanPlace, hurtCat, setErrandSpots, castMember, elderSeat, campSpots } from './anchors.js';
+import { marker, glint, herb, mouse, pouch, POUCH_AT, MOUTH_AT } from './meshes.js';
 import { plantsDeed, hurtDeed, sortDeed } from './deeds.js';
-import { lineFor, ceremonyWords } from './words.js';
+import { storiesDeed, pathDeed, freshKillDeed } from './elderdeeds.js';
+import { greyMuzzle } from './look.js';
+import { lineFor, ceremonyWords, storyFor } from './words.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {import('./deeds.js').Deed} Deed */
@@ -31,7 +33,10 @@ const DUTY_AFTER = 8;
 const GREET_R = 3.2;
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-const DEEDS = [plantsDeed, hurtDeed, sortDeed];
+const MED = RANK_KEYS.medicine, ELD = RANK_KEYS.elder;
+const DEEDS = { [MED]: [plantsDeed, hurtDeed, sortDeed], [ELD]: [storiesDeed, pathDeed, freshKillDeed] };
+const STATS = { [MED]: ['senses', 'senses', 'senses'], [ELD]: ['heart', 'agility', 'stealth'] }; // what each deed's place-job award grows
+const SHARE_AFTER = 3; // seconds sitting in camp before an apprentice brings the elder a mouse
 
 /** @param {import('../types/placestory.js').StoryHost} host @param {string} place @param {{ note: (where: string, err: unknown) => void }} o @returns {Controller} */
 export function createController(host, place, o) {
@@ -43,19 +48,20 @@ export function createController(host, place, o) {
   const home = () => state().clanPick?.mine ?? null;
   const mine = home() === place;
   const roles = rolesOf(state(), id());
-  const worn = roleOn(state(), id()) === RANK_KEYS.medicine;
+  const onRole = roleOn(state(), id());
+  const wornMed = onRole === MED, wornEld = onRole === ELD, worn = wornMed || wornEld;
   const head = /** @type {import('three').Object3D} */ (/** @type {{ userData: { parts?: { head?: import('three').Object3D } } }} */ (host.cat).userData.parts?.head ?? host.cat);
   const breed = () => /** @type {{ userData: { breed?: string } }} */ (host.cat).userData.breed;
   const stars = () => {
     const s = effectStars(state(), id(), breed());
-    return worn ? { ...s, senses: Math.min(5, s.senses + 1) } : s; // herb nose: one star keener while she wears the role
+    return wornMed ? { ...s, senses: Math.min(5, s.senses + 1) } : s; // herb nose: one star keener while she wears the role
   };
   let mouth = /** @type {import('three').Object3D | null} */ (null);
   const tools = {
     chime: () => walk.audio?.findChime?.(),
     sparkle: (/** @type {Pt} */ at) => host.session.fx?.burst({ x: at.x, y: host.ground.y(at.x, at.z) + 0.6, z: at.z }, 0xffe27a, 12),
-    mouth(/** @type {boolean} */ on) {
-      if (on && !mouth) { mouth = herb('rq:mouth-herb'); mouth.position.set(MOUTH_AT.x, MOUTH_AT.y, MOUTH_AT.z); mouth.rotation.x = Math.PI / 2; mouth.scale.setScalar(0.8); head.add(mouth); }
+    mouth(/** @type {boolean} */ on, /** @type {'herb' | 'mouse'} */ kind = 'herb') {
+      if (on && !mouth) { mouth = kind === 'mouse' ? mouse('rq:mouth-mouse') : herb('rq:mouth-herb'); mouth.position.set(MOUTH_AT.x, MOUTH_AT.y, MOUTH_AT.z); mouth.rotation.x = Math.PI / 2; mouth.scale.setScalar(0.8); head.add(mouth); }
       else if (!on && mouth) { mouth.removeFromParent(); mouth = null; }
     },
     reach: () => revealRange(breed(), stars()),
@@ -63,15 +69,23 @@ export function createController(host, place, o) {
 
   // the look: a herb pouch at the neck, unless a collar or a neck thing is worn there
   const eq = state().equipped;
-  const pouchMesh = worn && !eq.neck && !eq.collar ? pouch() : null;
+  const pouchMesh = wornMed && !eq.neck && !eq.collar ? pouch() : null;
   if (pouchMesh) { pouchMesh.position.set(POUCH_AT.x, POUCH_AT.y, POUCH_AT.z); head.add(pouchMesh); }
 
-  const rank = roles.quest === RANK_KEYS.medicine && !roles.held.includes(RANK_KEYS.medicine);
-  const look = mentorLook(place);
-  const seat = mentorSpot(place);
-  const wants = rank && mine && !!look && !!seat;
-  const mentor = wants ? createActor(host, { name: 'rq:mentor', coat: /** @type {never} */ (look.style), scale: 0.95, x: seat.x, z: seat.z, yaw: 0, pose: 'perch' }) : null;
-  const gem = mentor ? host.add(marker()) : null;
+  // the elder's look: a grey muzzle, colour only (look.js), taken off again on dispose
+  const partsHead = /** @type {{ userData: { parts?: { head?: import('three').Object3D } } }} */ (host.cat).userData.parts?.head;
+  const unGrey = wornEld && partsHead ? greyMuzzle(partsHead) : null;
+
+  const quest = roles.quest === MED || roles.quest === ELD ? roles.quest : null;
+  const rank = quest !== null && !roles.held.includes(quest);
+  const elderQuest = quest === ELD;
+  const look = elderQuest ? null : mentorLook(place);
+  const elderMember = elderQuest ? castMember(place, 1) : null;
+  const seat = elderQuest ? elderSeat(place) : mentorSpot(place);
+  const wants = rank && mine && !!seat && (elderQuest ? !!elderMember : !!look);
+  const deedsOf = DEEDS[elderQuest ? ELD : MED];
+  const mentor = wants && look ? createActor(host, { name: 'rq:mentor', coat: /** @type {never} */ (look.style), scale: 0.95, x: seat.x, z: seat.z, yaw: 0, pose: 'perch' }) : null;
+  const gem = wants ? host.add(marker()) : null;
   const hint = host.add(glint());
   let clock = 0, idle = 0;
   /** @type {Deed | null} */ let deed = null;
@@ -79,17 +93,18 @@ export function createController(host, place, o) {
   /** @type {{ update(dt: number): void, afterCamera(dt: number): void, active(): boolean, dispose(): void } | null} */ let scene = null;
   let sceneAsked = false, doneAt = -1;
   let duty = /** @type {{ phase: 'wait' | 'run' | 'over', d: Deed | null }} */ ({ phase: 'wait', d: null });
-  let greeted = false;
-  const bit = () => [0, 1, 2].find((b) => !(deedsDone(state(), id(), RANK_KEYS.medicine) & (1 << b))) ?? -1;
-  const mentorName = look?.name ?? '';
+  let greeted = false, shared = false, sitFor = 0;
+  let lastCat = /** @type {Pt | null} */ (null);
+  const bit = () => [0, 1, 2].find((b) => !(deedsDone(state(), id(), quest ?? MED) & (1 << b))) ?? -1;
+  const mentorName = elderMember?.name ?? look?.name ?? '';
 
   const finishDeed = () => {
     const b = deedBit;
     deed?.dispose(); deed = null; deedBit = -1; idle = 0; hint.visible = false;
     if (b < 0) return;
-    save((s) => setDeed(s, id(), RANK_KEYS.medicine, b));
-    const line = [lineFor('rq.med.done.0'), lineFor('rq.med.done.1', hurtCat(place)?.name ?? ''), lineFor('rq.med.done.2', mentorName)][b];
-    w.log.awardOnce('placejob', `place-job:rolequest-medicine${b}:senses`, line);
+    save((s) => setDeed(s, id(), quest ?? MED, b));
+    const line = (elderQuest ? [lineFor('rq.el.done.0'), lineFor('rq.el.done.1'), lineFor('rq.el.done.2', mentorName)] : [lineFor('rq.med.done.0'), lineFor('rq.med.done.1', hurtCat(place)?.name ?? ''), lineFor('rq.med.done.2', mentorName)])[b];
+    w.log.awardOnce('placejob', `place-job:rolequest-${elderQuest ? 'wise' : 'medicine'}${b}:${STATS[elderQuest ? ELD : MED][b]}`, line);
     if (bit() < 0) doneAt = clock;
   };
 
@@ -98,30 +113,30 @@ export function createController(host, place, o) {
     import('../placestory/longdry/promotion.js').then(({ createApprentice }) => {
       if (disposed) return;
       const name = host.progression.state.customCats?.find((c) => c.id === id())?.name ?? null;
-      const words = ceremonyWords(place, { mentor: mentorName || hurtCat(place)?.name || '', name });
+      const words = ceremonyWords(place, { mentor: mentorName || hurtCat(place)?.name || '', name }, elderQuest ? 'el' : 'med');
       // the role is hers from the ceremony's start; the card shows it at once
-      save((s) => earnRole(s, id(), RANK_KEYS.medicine));
-      w.log.awardOnce('quest', 'rolequest-ceremony-medicine', lineFor('rq.med.award'));
+      save((s) => earnRole(s, id(), quest ?? MED));
+      w.log.awardOnce('quest', `rolequest-ceremony-${elderQuest ? 'wise' : 'medicine'}`, lineFor(elderQuest ? 'rq.el.award' : 'rq.med.award'));
       refreshOwnTag(host.cat, host.progression.state);
       scene = createApprentice(host, { territory: place, before: null, words });
     }, (err) => o.note('area', err));
   };
 
-  const askLine = (/** @type {number} */ b) => [lineFor('rq.med.ask.0', mentorName), lineFor('rq.med.ask.1', mentorName, hurtCat(place)?.name ?? ''), lineFor('rq.med.ask.2', mentorName)][b];
+  const askLine = (/** @type {number} */ b) => elderQuest ? [lineFor('rq.el.ask.0', mentorName), lineFor('rq.el.ask.1', mentorName), lineFor('rq.el.ask.2', mentorName)][b] : [lineFor('rq.med.ask.0', mentorName), lineFor('rq.med.ask.1', mentorName, hurtCat(place)?.name ?? ''), lineFor('rq.med.ask.2', mentorName)][b];
 
   /** @param {number} dt @param {Pt} cat @param {number} t */
   function update(dt, cat, t) {
     clock += dt;
     if (scene) { scene.update(dt); return; }
     if (rank && mine && ceremonyWaits(state(), id()) && !sceneAsked && clock > 2.5 && (doneAt < 0 || clock - doneAt > 3)) { startScene(); return; }
-    if (mentor && seat && gem) {
-      mentor.animate(dt);
+    if (wants && seat && gem) {
+      mentor?.animate(dt);
       gem.position.set(seat.x, host.ground.y(seat.x, seat.z) + 1.5 + Math.sin(clock * 2.4) * 0.07, seat.z);
       gem.rotation.y = clock * 1.6;
       gem.visible = !deed && bit() >= 0;
       if (!deed && bit() >= 0 && dist(cat, seat) < HEAR) {
         const b = bit();
-        deed = DEEDS[b](host, place, tools); deedBit = b; idle = 0;
+        deed = deedsOf[b](host, place, tools); deedBit = b; idle = 0;
         host.say(askLine(b));
       }
     }
@@ -133,20 +148,34 @@ export function createController(host, place, o) {
       if (to) hint.position.set(to.x, host.ground.y(to.x, to.z) + 2.4 + Math.sin(clock * 3) * 0.1, to.z);
       if (r === 'done') finishDeed();
     }
-    // the clan's duty and greetings, once she wears the role
+    // the clan's duty and greetings, once she wears a role
     if (worn && !deed) {
       const list = /** @type {{ name: string, group: { position: import('three').Vector3 } }[]} */ (/** @type {{ clanCats?: { list?: unknown[] } }} */ (host.session).clanCats?.list ?? []);
       if (!greeted) {
         const near = list.find((c) => dist(c.group.position, cat) < GREET_R);
-        if (near && clock > 3) { greeted = true; host.say(lineFor(mine ? 'rq.hello' : 'rq.guest', near.name)); }
+        if (near && clock > 3) { greeted = true; host.say(lineFor(wornEld ? (mine ? 'rq.el.hello' : 'rq.el.guest') : mine ? 'rq.hello' : 'rq.guest', near.name)); }
       }
       if (duty.phase === 'wait' && clock > DUTY_AFTER && greeted && list.length) {
-        duty = { phase: 'run', d: plantsDeed(host, place, tools, Math.floor((walk.seed ?? 0) % 7)) };
-        host.say(lineFor('rq.duty.ask', list[0].name));
+        duty = wornEld
+          ? { phase: 'run', d: storiesDeed(host, place, tools) }
+          : { phase: 'run', d: plantsDeed(host, place, tools, Math.floor((walk.seed ?? 0) % 7)) };
+        host.say(lineFor(wornEld ? 'rq.el.duty.ask' : 'rq.duty.ask', list[0].name));
       } else if (duty.phase === 'run' && duty.d) {
-        if (duty.d.update(dt, cat) === 'done') { duty.d.dispose(); duty = { phase: 'over', d: null }; w.log.award('errand', 'errand-sniff', lineFor('rq.duty.done')); }
+        if (wornEld) { const to = duty.d.target(); hint.visible = !!to; if (to) hint.position.set(to.x, host.ground.y(to.x, to.z) + 2.4 + Math.sin(clock * 3) * 0.1, to.z); }
+        if (duty.d.update(dt, cat) === 'done') {
+          duty.d.dispose(); duty = { phase: 'over', d: null }; hint.visible = false;
+          w.log.award('errand', wornEld ? 'errand-lend' : 'errand-sniff', wornEld ? storyFor(place, walk.seed ?? 0) : lineFor('rq.duty.done'));
+        }
+      }
+      // a share of fresh-kill: sitting still in her own camp a few seconds, an apprentice brings the elder a mouse (once a walk)
+      if (wornEld && mine && !shared) {
+        const c = campSpots(place);
+        const still = lastCat ? dist(lastCat, cat) / Math.max(dt, 1e-3) < 0.45 : false;
+        sitFor = c && dist(cat, c.centre) < 7 && still ? sitFor + dt : 0;
+        if (sitFor >= SHARE_AFTER) { shared = true; w.log.awardOnce('gift', 'rolequest-wise-share', lineFor('rq.el.share', castMember(place, 7)?.name ?? '')); }
       }
     }
+    lastCat = { x: cat.x, z: cat.z };
     void t;
   }
   let disposed = false;
@@ -157,7 +186,7 @@ export function createController(host, place, o) {
     afterCamera: (/** @type {number} */ dt) => scene?.afterCamera(dt),
     dispose() {
       disposed = true;
-      deed?.dispose(); duty.d?.dispose(); scene?.dispose(); tools.mouth(false);
+      deed?.dispose(); duty.d?.dispose(); scene?.dispose(); tools.mouth(false); unGrey?.();
       for (const m of [pouchMesh, gem, hint, mentor?.group]) m?.removeFromParent();
     },
   };

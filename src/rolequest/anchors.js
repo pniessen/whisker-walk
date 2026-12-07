@@ -102,3 +102,54 @@ export function pileOrder(place) {
   const all = [[1, 0, 2], [2, 0, 1], [1, 2, 0], [2, 1, 0]];
   return all[seedFromCode(`${place}|piles`) % all.length];
 }
+
+// ---- the elder's quest (section 5.2): the camp's old cat is the mentor and sits where the camp seats her -------------------------
+
+/** The cast cat in a slot (the elder is slot 1, the kits 2 and 3, the first apprentice 7). @param {string} place @param {number} slot */
+export const castMember = (place, slot) => castFor(place).find((m) => m.slot === slot) ?? null;
+
+/** Where the camp's elder sits (the cast's own seat, slot 1 is elders[0]). @param {string} place @returns {Pt | null} */
+export function elderSeat(place) {
+  const L = campLayout(place);
+  return L ? { x: L.seats.elders[0].x, z: L.seats.elders[0].z } : null;
+}
+
+/** The spot beside the elder where she sits to hear (and to tell) the old stories: 1.1 m from the elder's seat, on the side away from the den (the den's own side is wall). @param {string} place @returns {Pt | null} */
+export function sitSpot(place) {
+  const L = campLayout(place);
+  const seat = elderSeat(place);
+  if (!L || !seat) return null;
+  const from = L.den.r > 0 ? L.den : { x: L.cx, z: L.cz };
+  return toward(from, seat, dist(from, seat) + 1.1);
+}
+
+/** Where the two kits sit to hear: either side of her (across the way out from the den), a little further out. @param {string} place @returns {Pt[]} */
+export function kitSpots(place) {
+  const seat = elderSeat(place);
+  const me = sitSpot(place);
+  if (!seat || !me) return [];
+  const d = dist(seat, me) || 1;
+  const out = { x: (me.x - seat.x) / d, z: (me.z - seat.z) / d };
+  return [-1, 1].map((k) => ({ x: me.x - out.z * 0.55 * k + out.x * 0.1, z: me.z + out.x * 0.55 * k + out.z * 0.1 }));
+}
+
+/** The apprentice's place in camp, where she waits to be led: in front of the den's door, past the herb store. @param {string} place @returns {Pt | null} */
+export function apprenticeStart(place) {
+  const c = campSpots(place);
+  return c ? toward(c.den, c.centre, c.den.r + 2.6) : null;
+}
+
+/** The scenic spot the old path leads to: the territory's hop errand's start, moved 1.5 m toward the camp (not in the gorge). @param {string} place @returns {Pt | null} */
+export function pathEnd(place) {
+  const row = Object.hasOwn(ERRAND_SPOTS, place) ? ERRAND_SPOTS[place] : null;
+  const c = campSpots(place);
+  if (!row?.hop || !c) return null;
+  return toward(row.hop, c.centre, place === 'gorge' ? 0 : 1.5);
+}
+
+/** Where the mouse sits (the stalk errand's prey place) and what it is. @param {string} place @returns {{ at: Pt, prey: string } | null} */
+export function preySpot(place) {
+  const row = Object.hasOwn(ERRAND_SPOTS, place) ? ERRAND_SPOTS[place] : null;
+  const s = row?.stalk;
+  return s ? { at: { x: (s.to ?? s).x, z: (s.to ?? s).z }, prey: 'mouse' } : null;
+}

@@ -85,3 +85,21 @@ export function pouch() {
 /** Where a pouch hangs and where a herb is held, in the cat's head frame (the nose is at -z). */
 export const POUCH_AT = Object.freeze({ x: 0, y: -0.2, z: -0.09 });
 export const MOUTH_AT = Object.freeze({ x: 0, y: -0.07, z: -0.2 });
+
+const MOUSE_BODY = new THREE.SphereGeometry(0.07, 7, 5).scale(1.5, 0.8, 0.9);
+const MOUSE_EAR = new THREE.SphereGeometry(0.03, 5, 4).scale(1, 1, 0.3);
+const MOUSE_TAIL = new THREE.CylinderGeometry(0.004, 0.004, 0.14, 3).rotateZ(Math.PI / 2);
+/** The fresh-kill she carries to the elders: a small grey mouse (the prey itself is the critters' own). @param {string} [name] */
+export function mouse(name = 'rq:mouse') {
+  const g = new THREE.Group();
+  g.name = name;
+  const grey = litMaterial(0x9a9aa6), pink = litMaterial(0xd98a9a);
+  g.add(new THREE.Mesh(MOUSE_BODY, grey));
+  const ear = new THREE.Mesh(MOUSE_EAR, pink);
+  ear.position.set(0.07, 0.05, 0.035);
+  g.add(ear, ear.clone().translateZ(-0.07));
+  const tail = new THREE.Mesh(MOUSE_TAIL, pink);
+  tail.position.set(-0.17, -0.01, 0);
+  g.add(tail);
+  return noCast(g);
+}

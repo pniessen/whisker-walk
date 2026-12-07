@@ -83,11 +83,13 @@ function heldPicks(state, id, role) {
   return rolesOf(state, id).held.filter((r) => rankShown(r) === r).map((r) => ({ id: r, word: rankWord(r), chosen: role === r, lock: null, held: true }));
 }
 
-// The roles with a quest, while the quests are on (?rolequests=1; src/rolequestflag.js): the medicine cat for now. A quest needs her
+// The roles with a quest, while the quests are on (?rolequests=1; src/rolequestflag.js): the medicine cat and the elder for now. A quest needs her
 // to be a warrior and to have a home group picked; once open it says how far she is. `lock` says what is missing, else she may start.
+/** @type {readonly string[]} */
+const QUEST_ROLES = [RANK_KEYS.medicine, RANK_KEYS.elder];
 function questRows(state, id, step, name, held) {
   if (!roleQuestsOn()) return [];
-  return [RANK_KEYS.medicine].filter((r) => rankShown(r) === r && !held.includes(r)).map((r) => {
+  return QUEST_ROLES.filter((r) => rankShown(r) === r && !held.includes(r)).map((r) => {
     const rec = rolesOf(state, id);
     const lock = step < 2 ? { kind: 'rank', name } : typeof state?.clanPick?.mine !== 'string' ? { kind: 'home' } : null;
     const done = (rec.deeds[r] ?? 0).toString(2).replaceAll('0', '').length;
@@ -123,7 +125,7 @@ export function roleCardModel(state, page = 0) {
     word: rankWord(role),
     earnedWord: rankWord(earned),
     next: nextFor(state, step, walks),
-    picks: [...heldPicks(state, cat.id, role), ...questRows(state, cat.id, step, cat.name, held), ...PICK_ROLES.filter((id) => rankShown(id) === id && !held.includes(id) && !(roleQuestsOn() && id === RANK_KEYS.medicine)).map((id) => ({ id, word: rankWord(id), chosen: false, lock: lockOf(id, facts), held: false }))],
+    picks: [...heldPicks(state, cat.id, role), ...questRows(state, cat.id, step, cat.name, held), ...PICK_ROLES.filter((id) => rankShown(id) === id && !held.includes(id) && !(roleQuestsOn() && QUEST_ROLES.includes(id))).map((id) => ({ id, word: rankWord(id), chosen: false, lock: lockOf(id, facts), held: false }))],
     hasPick: roleOn(state, cat.id) !== null,
     names: stemNames(cat.id, role, cat.name, stored, page),
   };

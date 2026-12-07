@@ -12,7 +12,7 @@ import { isWalkableAt } from '../player.js';
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {import('../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ update(dt: number, cat: Pt): 'done' | null, target(): Pt | null, dispose(): void }} Deed */
-/** @typedef {{ chime(): void, sparkle(at: Pt): void, mouth(on: boolean): void, reach: () => number }} Tools */
+/** @typedef {{ chime(): void, sparkle(at: Pt): void, mouth(on: boolean, kind?: "herb" | "mouse"): void, reach: () => number }} Tools */
 
 export const GATHER_R = 1.15; // metres: a plant is picked by walking over it
 export const TEND_R = 1.9;
