@@ -300,6 +300,7 @@ function drawSpots(root, marks) {
 }
 
 // The helper's drawn trail (board.css .board-trail): one soft dot per point, faded at the end.
+/** @param {HTMLElement} root @param {{ x: number, y: number, alpha: number }[]} dots */
 function drawTrail(root, dots) {
   const have = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.board-trail')]);
   while (have.length > dots.length) /** @type {HTMLElement} */ (have.pop()).remove();
