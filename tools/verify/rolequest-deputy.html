@@ -1,0 +1,135 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Role quests: the deputy (three deeds, shoulder scar)</title>
+<style>body{margin:0;background:#7cb860;font:14px Avenir,sans-serif}#hud{position:fixed;bottom:8px;left:8px;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:8px;max-width:70%}</style>
+<div id="hud">loading…</div>
+<script type="module">
+// Pictures for the owner (docs/superpowers/specs/2026-12-06-role-quests-design.md, section 5.4): the REAL Woods, the real quest
+// pieces (src/rolequest/), the real ceremony (the apprentice ceremony's pieces with the role's words). Shots: marks, patrol, stranger,
+// scar. The words under each picture are the lines the game says at that moment.
+import * as THREE from 'three';
+import { buildEnvMap } from '/src/render/materials.js';
+import { setTextureTier } from '/src/render/textures.js';
+import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+import { createShadowFit } from '/src/render/shadowfit.js';
+import { build } from '/src/world/woods.js';
+import { buildCat } from '/src/cat/model.js';
+import { animateCat } from '/src/cat/animator.js';
+import { createActor } from '/src/placestory/longdry/actors.js';
+import { createApprentice } from '/src/placestory/longdry/promotion.js';
+import { groundOf } from '/src/ground.js';
+import * as A from '/src/rolequest/anchors.js';
+import * as M from '/src/rolequest/meshes.js';
+import * as D from '/src/rolequest/deputydeeds.js';
+import * as B from '/src/rolequest/borderspots.js';
+import { deputyScar } from '/src/rolequest/look.js';
+import { routePoint } from '/src/intruders.js';
+import { lineFor } from '/src/rolequest/words.js';
+import { setErrandSpots } from '/src/rolequest/anchors.js';
+import { ERRAND_SPOTS } from '/src/errands/spots.js';
+setErrandSpots(ERRAND_SPOTS);
+
+const W = 1280, H = 720, PLACE = 'woods';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+setTextureTier({ name: 'high', envIntensity: 0.45 });
+const scene = new THREE.Scene();
+scene.environment = buildEnvMap(renderer); scene.environmentIntensity = 0.45;
+const sun = createSun(); scene.add(sun);
+const area = build(scene, { wind: null });
+scene.add(createFill(area.groundBounce));
+const camera = new THREE.PerspectiveCamera(60, W / H, 0.05, 300);
+const shadows = createShadowFit(sun, camera, { radius: 24, mapSize: 2048 });
+sun.shadow.bias = SUN_BIAS;
+assignShadowCasters(scene);
+
+const ground = area.ground ?? { y: () => 0 };
+const state = { equipped: { cat: 'tabby', custom: null, collar: null, neck: null }, customCats: [], catRoles: {}, clanPick: { mine: PLACE }, walks: 0, placeJobs: {} };
+const session = { cat: buildCat('tabby'), clanCats: { list: [] }, fx: null };
+scene.add(session.cat);
+const host = {
+  place: PLACE, resumed: false, session, scene, areaData: area, ground, cat: session.cat, reducedMotion: true,
+  progression: { state, savePlaceStory: () => true }, walk: { camera, audio: {}, reducedMotion: true }, rng: Math.random,
+  add: (o) => { scene.add(o); return o; }, say: (t) => { says.push(t); },
+};
+const says = [];
+let mouthOn = null;
+const tools = { chime() {}, sparkle() {}, mouth(on, kind) { mouthOn = on ? kind : null; }, reach: () => 20 };
+const hud = (s) => { document.getElementById('hud').textContent = s; };
+const draw = (label) => { shadows.update(); renderer.render(scene, camera); hud(label); };
+const FACE = (dx, dz) => Math.atan2(dx, dz) + Math.PI;
+const put = (o, x, z, yaw, y = null) => { o.position.set(x, y ?? ground.y(x, z), z); o.rotation.y = yaw; };
+const look = (from, to, h = 1.7, back = 5) => {
+  const d = Math.hypot(from.x - to.x, from.z - to.z) || 1;
+  camera.position.set(from.x + ((from.x - to.x) / d) * back, ground.y(from.x, from.z) + h, from.z + ((from.z - to.z) / d) * back);
+  camera.lookAt(to.x, ground.y(to.x, to.z) + 0.5, to.z);
+};
+
+const door = A.homeSpot(PLACE), marks = B.borderMarks(PLACE), st = B.strangerOf(PLACE);
+let deed = null;
+const clear = () => { deed?.dispose(); deed = null; };
+const cam = (from, to, h = 1.4) => { camera.position.set(from.x, ground.y(from.x, from.z) + h, from.z); camera.lookAt(to.x, ground.y(to.x, to.z) + 0.5, to.z); };
+const beside = (p, q, back, side, h) => { const d = Math.hypot(q.x - p.x, q.z - p.z) || 1, ux = (q.x - p.x) / d, uz = (q.z - p.z) / d; cam({ x: p.x - ux * back - uz * side, z: p.z - uz * back + ux * side }, p, h); };
+
+window.__shot = (name) => {
+  clear();
+  const c = session.cat; c.visible = true;
+  if (name === 'marks') {
+    deed = D.markDeed(host, PLACE, tools);
+    const m = marks[0], n = marks[1];
+    put(c, m.x + 1.2, m.z + 0.6, FACE(-1, -0.5)); animateCat(c, 'follow', 0.3, 1.2, true);
+    deed.update(0.05, { x: m.x + 0.5, z: m.z + 0.2 }); // the first post is marked, the others wait
+    assignShadowCasters(scene);
+    beside(m, n, -3.6, 1.4, 1.5);
+    draw('Deed 1: mark the border. Three posts stand on the edge of the land; walking up to one leaves her scent: its band glows.');
+  } else if (name === 'patrol') {
+    deed = D.patrolDeed(host, PLACE, tools);
+    const m = marks[0];
+    const at = { x: door.x, z: door.z };
+    const kits = () => scene.children.filter((o) => /^rq:little\d$/.test(o.name));
+    let ux = 1, uz = 0;
+    for (let i = 0; i < 6000; i++) {
+      const f = kits(), far = Math.max(...f.map((k) => Math.hypot(k.position.x - at.x, k.position.z - at.z)));
+      const d = Math.hypot(m.x - at.x, m.z - at.z);
+      if (d < 3) break;
+      ux = (m.x - at.x) / d; uz = (m.z - at.z) / d;
+      if (far < 3.2 && i > 60) { at.x += ux * 0.07; at.z += uz * 0.07; }
+      deed.update(0.05, at);
+      if (Math.hypot(at.x - door.x, at.z - door.z) > 14 && far < 3.2) break;
+    }
+    put(c, at.x, at.z, FACE(ux, uz)); animateCat(c, 'follow', 0.3, 1.6, true);
+    assignShadowCasters(scene);
+    // from ahead and to the side, looking back along her path, so both followers are in shot
+    camera.position.set(at.x + ux * 3.2 - uz * 3.0, ground.y(at.x, at.z) + 1.6, at.z + uz * 3.2 + ux * 3.0);
+    camera.lookAt(at.x - ux * 1.8, ground.y(at.x, at.z) + 0.4, at.z - uz * 1.8);
+    draw('Deed 2: lead a patrol. Two warriors fall in behind her and walk the three posts with her, then home to the den.');
+  } else if (name === 'stranger') {
+    deed = D.strangerDeed(host, PLACE, tools);
+    const hold = routePoint(st.route, st.hold);
+    for (let t = 0; t < 40; t += 0.1) deed.update(0.1, { x: hold.x + 60, z: hold.z });
+    put(c, hold.x + 6, hold.z + 2, FACE(-6, -2)); animateCat(c, 'follow', 0.3, 3, true);
+    assignShadowCasters(scene);
+    cam({ x: hold.x + 10, z: hold.z + 6 }, hold, 1.8);
+    draw('Deed 3: see off a stranger. A cat of the next clan walks in and looks round. Run at it: it bolts back over the border. No fight.');
+  } else if (name === 'scar') {
+    const a = door;
+    put(c, a.x, a.z, FACE(1, 0)); animateCat(c, 'follow', 0.3, 0, true);
+    deputyScar(c, null);
+    // the walk camera: behind and above her, as in play
+    camera.position.set(a.x - 2.6, ground.y(a.x, a.z) + 1.9, a.z + 0.2); camera.lookAt(a.x + 1, ground.y(a.x, a.z) + 0.3, a.z);
+    draw('Her look in the walk camera: one healed stroke across the shoulder (its own mark, at most 8 triangles), only while the role is worn and a scar place is free.');
+  } else if (name === 'scar2') {
+    const a = door;
+    put(c, a.x, a.z, FACE(1, 0)); animateCat(c, 'follow', 0.3, 0, true);
+    deputyScar(c, null);
+    camera.position.set(a.x, ground.y(a.x, a.z) + 0.6, a.z + 0.9); camera.lookAt(a.x, ground.y(a.x, a.z) + 0.35, a.z);
+    draw('The same scar, close, from her right side.');
+  }
+  return name;
+};
+
+window.__ready = true;
+</script>

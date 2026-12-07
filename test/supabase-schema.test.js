@@ -121,8 +121,11 @@ const callable = (e) => e.anon || e.public;
 describe('supabase/migrations layout', () => {
   it('has numbered, gap-free, ordered files, each starting with a source header', () => {
     expect(migrations.length).toBeGreaterThanOrEqual(9);
+    const numbers = migrations.map((m) => Number(m.name.slice(0, 4)));
+    expect(numbers).toEqual(numbers.map((_, i) => i + 1));
     migrations.forEach((m, i) => {
-      expect(m.name, m.name).toMatch(new RegExp(`^${String(i + 1).padStart(4, '0')}_[a-z0-9_]+\\.sql$`));
+      const n = numbers[i];
+      expect(m.name, m.name).toMatch(new RegExp(`^${String(n).padStart(4, '0')}_[a-z0-9_]+\\.sql$`));
       expect(m.raw.split('\n')[0], m.name).toMatch(/^-- .*docs\/supabase-[a-z0-9-]+\.sql/);
     });
   });
@@ -141,6 +144,9 @@ describe('supabase/migrations layout', () => {
       '0007_crash_reports_v12.sql': 'docs/supabase-v12-crash-reports.sql',
       '0008_perf_reports_v13.sql': 'docs/supabase-v13-perf-reports.sql',
       '0009_revoke_old_functions.sql': 'docs/supabase-v14-revoke-old-functions.sql',
+      '0010_coop_rooms_private.sql': 'docs/supabase-v15-private-rooms.sql',
+      '0011_telemetry_v16.sql': 'docs/supabase-v16-telemetry.sql',
+      '0012_report_retention_v17.sql': 'docs/supabase-v17-report-retention.sql',
     };
     for (const [mig, src] of Object.entries(whole)) {
       const m = migrations.find((x) => x.name === mig);
@@ -262,6 +268,7 @@ describe('SECURITY DEFINER functions', () => {
     expect(open).toEqual([
       'colony_dress', 'colony_feed', 'colony_invite_answer', 'colony_invite_join', 'colony_invite_open',
       'colony_sync', 'colony_trade_answer', 'colony_trade_cancel', 'colony_trade_offer',
+      'coop_room_join', 'coop_room_kick', 'coop_room_leave', 'coop_room_open', 'coop_topic_ok',
       'delete_player', 'delete_save',
       'find_by_friend_code', 'friendships_of',
       'hop_answer', 'hop_join', 'hop_open', 'hop_poll',
@@ -306,6 +313,36 @@ describe('SECURITY DEFINER functions', () => {
   });
 });
 
+describe('private co-walk rooms (0010)', () => {
+  const m = migrations.find((x) => x.name.startsWith('0010_'));
+  it('the realtime policies let the public key in only while the channel name is a live room topic', () => {
+    const pols = [...m.sql.matchAll(/create policy\s+([a-z_]+)\s+on realtime\.messages\s+for\s+([a-z]+)\s+to\s+([a-z]+)\s+(using|with check)\s*\(([\s\S]*?)\);/gi)];
+    expect(pols.map((x) => [x[2].toLowerCase(), x[3].toLowerCase()]).sort()).toEqual([['insert', 'anon'], ['select', 'anon']]);
+    for (const x of pols) {
+      expect(x[5]).toMatch(/coop_topic_ok\(realtime\.topic\(\)\)/);
+      expect(x[5]).toMatch(/extension in \('broadcast', 'presence'\)/);
+    }
+  });
+  it('only the migration touches realtime.messages, and it never switches its security off', () => {
+    for (const x of migrations) if (x !== m) expect(x.sql).not.toMatch(/realtime\.messages/);
+    expect(m.sql).not.toMatch(/disable row level security|to (public|authenticated)\b/i);
+  });
+  it('the topic is long and random, and the room code is 6 characters of the shared alphabet', () => {
+    expect(m.sql).toMatch(/gen_random_uuid\(\)::text \|\| gen_random_uuid\(\)::text/);
+    expect(m.sql).toContain("code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'");
+  });
+  it('wrong guesses are counted per cat, and a banned cat is refused before anything else is read', () => {
+    expect(m.sql).toMatch(/ww_rate_over\('coopjoin:' \|\| p_player_id, 600, 20\)/);
+    expect(m.sql).toMatch(/perform ww_rate_hit\('coopjoin:' \|\| p_player_id, 600, 20\)/);
+    expect(m.sql).toMatch(/if coalesce\(v_banned, false\) then\s+return jsonb_build_object\('status', 'removed'\)/);
+  });
+  it('the client names the same functions, and the code alphabet in SQL is the game\'s', () => {
+    const alpha = readFileSync(new URL('src/codealphabet.js', ROOT), 'utf8').match(/CODE_ALPHABET = '([A-Z0-9]+)'/)[1];
+    expect(m.sql).toContain(alpha);
+    for (const f of ['coop_room_open', 'coop_room_join', 'coop_room_kick', 'coop_room_leave']) expect(readFileSync(new URL('src/cloud.js', ROOT), 'utf8')).toContain(`'${f}'`);
+  });
+});
+
 describe('history/ (pre-v8 upgrade path, not part of a fresh apply)', () => {
   it('its functions also pin search_path, and v8 STEP B sits inside a comment', () => {
     for (const d of functionDefs(history)) expect(d.searchPath, `${d.name} in ${d.file}`).toBe(true);
@@ -324,7 +361,7 @@ describe('the game client against the SQL', () => {
 
   // names passed as the first string argument to the client's RPC helpers
   const rpcNames = new Set(
-    [...clientSrc.matchAll(/\b(?:rpc|readRows|v11|deleteCall|hopCall)\(\s*'([a-z_0-9]+)'/g)].map((x) => x[1]),
+    [...clientSrc.matchAll(/\b(?:rpc|readRows|v11|deleteCall|hopCall|coopCall)\(\s*'([a-z_0-9]+)'/g)].map((x) => x[1]),
   );
   const defNames = new Set(functionDefs(migrations).map((d) => d.name));
   const st = executeState(migrations, [...defNames]);
@@ -373,9 +410,11 @@ describe('the game client against the SQL', () => {
   it('tables the client names with .from() exist; profiles and friendships are read only through RPCs', () => {
     const tables = new Set(createdTables(migrations).map((t) => t.table));
     const fromNames = new Set();
-    for (const f of ['src/cloud.js', 'src/crashlog.js', 'src/perfupload.js']) {
+    for (const f of ['src/cloud.js', 'src/crashlog.js', 'src/perfupload.js', 'src/telemetry.js']) {
       const t = readFileSync(new URL(f, ROOT), 'utf8');
       for (const x of t.matchAll(/\.from\(\s*['"]([a-z_]+)['"]/g)) fromNames.add(x[1]);
+      // the report senders post with plain fetch (src/logsend.js, so the family build needs no cloud client): postReport('table', ...)
+      for (const x of t.matchAll(/postReport\(\s*['"]([a-z_]+)['"]/g)) fromNames.add(x[1]);
     }
     for (const t of ['crash_reports', 'perf_reports']) expect(fromNames.has(t), t).toBe(true);
     // the old table-select fallback is gone (audit finding 5): no table read, no PostgREST filter string
@@ -385,7 +424,12 @@ describe('the game client against the SQL', () => {
     // insert-only tables: the client must not select from them (anon has no select)
     const priv = anonTablePrivileges(migrations);
     for (const t of ['crash_reports', 'perf_reports']) expect([...priv.get(t)]).toEqual(['insert']);
-    const reportSenders = ['src/crashlog.js', 'src/perfupload.js'].map((f) => readFileSync(new URL(f, ROOT), 'utf8')).join('\n');
+    const reportSenders = ['src/crashlog.js', 'src/perfupload.js', 'src/telemetry.js', 'src/logsend.js'].map((f) => readFileSync(new URL(f, ROOT), 'utf8')).join('\n');
+    // the one sender only ever POSTs to /rest/v1/<table>, and never asks for the row back
+    const send = readFileSync(new URL('src/logsend.js', ROOT), 'utf8');
+    expect(send).toMatch(/method: 'POST'/);
+    expect(send).toMatch(/return=minimal/);
+    expect(send).not.toMatch(/method: '(?:GET|PATCH|PUT|DELETE)'|\/rpc\//);
     expect(reportSenders).not.toMatch(/\.from\('(?:crash|perf)_reports'\)\s*\.select/);
     expect(reportSenders).not.toMatch(/\.insert\([^)]*\)\s*\.select/);
   });
@@ -396,6 +440,89 @@ describe('the game client against the SQL', () => {
     const priv = anonTablePrivileges(migrations);
     expect(priv.has('profiles')).toBe(false);
     expect(priv.has('friendships')).toBe(false);
+  });
+});
+
+describe('v17: reports kept 180 days (0012)', () => {
+  const v17 = migrations.find((m) => m.name === '0012_report_retention_v17.sql');
+  it('the gate deletes report rows older than 180 days, keeps the rate limit, and stays uncallable by anon', () => {
+    expect(v17).toBeTruthy();
+    const sql = v17.sql ?? v17.text ?? '';
+    expect(sql).toMatch(/delete from public\.crash_reports where created_at < now\(\) - interval '180 days'/);
+    expect(sql).toMatch(/delete from public\.perf_reports where created_at < now\(\) - interval '180 days'/);
+    expect(sql).toMatch(/ww_hit\(/);
+    expect(sql).toMatch(/revoke execute on function public\.ww_report_gate\(\) from public, anon, authenticated/);
+    expect(sql).not.toMatch(/\b(?:drop table|truncate|delete from public\.(?!crash_reports|perf_reports))/i);
+  });
+});
+
+describe('v16: central play and speed reports (0011)', () => {
+  const v16 = migrations.find((m) => m.name === '0011_telemetry_v16.sql');
+  const sql = v16.sql;
+  // The detail check's pattern, as Postgres reads it (standard strings: a backslash is a backslash).
+  const pattern = sql.match(/detail::text ~ '([^']+)'/)[1];
+  const detailOk = (text) => new RegExp(pattern).test(text);
+  // How Postgres prints a jsonb object: keys sorted by length then bytes, ": " and ", " between.
+  const jsonbText = (o) => `{${Object.keys(o).sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0)).map((k) => `${JSON.stringify(k)}: ${JSON.stringify(o[k])}`).join(', ')}}`;
+
+  it('both report tables get a product column limited to the five products', () => {
+    for (const t of ['crash_reports', 'perf_reports']) {
+      expect(sql).toMatch(new RegExp(`alter table public\\.${t} add column if not exists product text not null default 'web'`));
+      expect(sql).toMatch(new RegExp(`${t}_product_check\\s+check \\(product in \\('web', 'ios-app', 'board', 'family', 'swift'\\)\\)`));
+    }
+  });
+
+  it('perf_reports takes exactly the seven kinds, and one bounded detail object', () => {
+    expect(sql).toMatch(/check \(kind in \('summary', 'rung', 'session', 'walk', 'warn', 'use', 'step'\)\)/);
+    expect(sql).toMatch(/add column if not exists detail jsonb not null default '\{\}'::jsonb/);
+    expect(sql).toMatch(/jsonb_typeof\(detail\) = 'object'/);
+    expect(sql).toMatch(/pg_column_size\(detail\) <= 1024/);
+  });
+
+  it('the detail check takes flat ids and numbers, and refuses names, typed text, nesting and too many keys', () => {
+    expect(detailOk('{}')).toBe(true);
+    expect(detailOk(jsonbText({ end: 'home', secs: 412, load_ms: 1830.5, ok: true, 'sheet:menu': 3, 'place:woods': 1, fps_min: -1 }))).toBe(true);
+    expect(detailOk(jsonbText({ name: 'Mittens' }))).toBe(false); // a capital
+    expect(detailOk(jsonbText({ typed: 'hello there' }))).toBe(false); // a space
+    expect(detailOk(jsonbText({ code: 'ABCD-1234' }))).toBe(false);
+    expect(detailOk(jsonbText({ a: { b: 1 } }))).toBe(false);
+    expect(detailOk(jsonbText({ a: [1, 2] }))).toBe(false);
+    expect(detailOk(jsonbText({ a: null }))).toBe(false);
+    expect(detailOk(jsonbText({ a: 'x'.repeat(41) }))).toBe(false);
+    expect(detailOk(jsonbText({ ['k'.repeat(41)]: 1 }))).toBe(false);
+    const many = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`k${i}`, i]));
+    expect(detailOk(jsonbText(many(40)))).toBe(true);
+    expect(detailOk(jsonbText(many(41)))).toBe(false);
+  });
+
+  it('every detail the game builds passes the check', async () => {
+    const { cleanDetail } = await import('../src/telemetry.js');
+    const samples = [
+      { startup_ms: 812.4, ready_ms: 1500, prev: 'clean', cores: 8, dpr: 2 },
+      { what: 'job-step', id: 'woods-carry', step: 2, out: 'done', secs: 41, help: 2, retries: 0 },
+      { Name: 'Mittens', 'bad key': 1, text: 'two words', nested: { a: 1 }, list: [1], huge: 1e40, ok: 'fine' },
+      Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`place:p${i}`, i])),
+    ];
+    for (const d of samples) expect(detailOk(jsonbText(cleanDetail(d))), JSON.stringify(cleanDetail(d))).toBe(true);
+  });
+
+  it('a rate limit on both tables: a security-definer gate that drops a row over the v10 limit', () => {
+    expect(sql).toMatch(/create or replace function public\.ww_report_gate\(\)\s+returns trigger language plpgsql security definer set search_path = public, pg_temp/);
+    expect(sql).toMatch(/revoke execute on function public\.ww_report_gate\(\) from public, anon, authenticated/);
+    for (const t of ['crash_reports', 'perf_reports']) {
+      expect(sql).toMatch(new RegExp(`create trigger ${t}_gate before insert on public\\.${t}\\s+for each row execute function public\\.ww_report_gate\\(\\)`));
+    }
+    for (const n of ['crash-report', 'perf-report']) {
+      expect(sql).toMatch(new RegExp(`\\('${n}',\\s+3600,`));
+      expect(sql).toMatch(new RegExp(`\\('${n}',\\s+86400,`));
+    }
+  });
+
+  it('adds no grant and no policy, refuses to run without 0003/0007/0008, and ends with a verification query', () => {
+    expect(sql).not.toMatch(/\bgrant\b/i);
+    expect(sql).not.toMatch(/create policy/i);
+    expect(sql).toMatch(/raise exception 'Whisker Walk v16/);
+    expect(v16.raw).toMatch(/-- VERIFY[\s\S]*has_function_privilege\('anon', 'public\.ww_report_gate\(\)', 'execute'\)/);
   });
 });
 

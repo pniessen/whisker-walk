@@ -186,7 +186,7 @@ function initMover(k, h) {
 function moverCat(k, h, c, facts, keyHit) {
   const n = h.near;
   const ms = h.moverState;
-  n.x = c.x; n.z = c.z; n.running = c.running; n.stalking = c.stalking; n.pounced = facts.pounced; n.interacted = facts.interacted || keyHit;
+  n.x = c.x; n.z = c.z; n.speed = c.speed; n.running = c.running; n.stalking = c.stalking; n.pounced = facts.pounced; n.interacted = facts.interacted || keyHit;
   let bestD = Math.hypot(c.x - ms.x, c.z - ms.z);
   const list = k.session.remotes?.list;
   if (Array.isArray(list)) {
@@ -194,7 +194,7 @@ function moverCat(k, h, c, facts, keyHit) {
       const p = r?.group?.position;
       if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z) || r.group.visible === false) continue;
       const d = Math.hypot(p.x - ms.x, p.z - ms.z);
-      if (d < bestD) { bestD = d; n.x = p.x; n.z = p.z; n.running = false; n.stalking = false; }
+      if (d < bestD) { bestD = d; n.x = p.x; n.z = p.z; n.speed = undefined; n.running = false; n.stalking = false; }
     }
   }
   return n;
@@ -217,7 +217,7 @@ function baseUpdate(k, h, dt, c, facts, part) {
   if (h.mover && h.moverState) {
     h.moverState = h.mover.step(h.moverState, moverCat(k, h, c, facts, h.keyHit), dt);
     part.mover = h.moverState;
-    h.moverActor?.walkTo?.({ x: h.moverState.x, z: h.moverState.z }, (h.moverSpec.speed ?? MOVER_SPEED[h.moverSpec.type]) * (h.moverState.mode === 'hide' ? 2 : 1));
+    h.moverActor?.walkTo?.({ x: h.moverState.x, z: h.moverState.z }, (h.moverSpec.type === 'lead' && h.moverState.v ? h.moverState.v : (h.moverSpec.speed ?? MOVER_SPEED[h.moverSpec.type])) * (h.moverState.mode === 'hide' ? 2 : 1));
     if (h.moverSpec.type === 'follow' && h.moverState.mode === 'wait' && h.moverState.started) h.moverActor?.lookAt?.(c); // it stops and looks back
   }
 }
@@ -348,7 +348,7 @@ const none = { enter() {}, update() { return null; }, exit() {} };
 export const KINDS_LIVE = { listen: none, reach, wade: none, sneak: none, follow: none, lead: none, hunt: none, carry, search, repeat };
 
 export function enterKind(k, step, i) {
-  const h = { kind: step.kind, step, i, k, all: [], fx: [], actors: new Map(k.cast?.actors ?? []), lookers: [], pacers: [], timers: [], keyHit: false, near: { x: 0, z: 0, running: false, stalking: false, pounced: false, interacted: false },
+  const h = { kind: step.kind, step, i, k, all: [], fx: [], actors: new Map(k.cast?.actors ?? []), lookers: [], pacers: [], timers: [], keyHit: false, near: { x: 0, z: 0, speed: /** @type {number | undefined} */ (0), running: false, stalking: false, pounced: false, interacted: false },
     watcher: null, watcherLive: null, mover: null, moverState: null, moverSpec: null, moverActor: null, handoffHandle: null, beacon: null };
   baseEnter(k, step, i, h);
   (KINDS_LIVE[step.kind] ?? none).enter(k, step, i, h);

@@ -16,8 +16,9 @@ that can set headers, send the same policy as a header and add `frame-ancestors 
   that silently blocks it (test/csp.test.js also fails if the committed hash is stale);
 - the Supabase origin from `VITE_SUPABASE_URL` is added to `connect-src` as `https://HOST` and `wss://HOST`
   (`src/net.js` getSupabaseClient builds the client from that URL; the realtime channel and `src/cloud.js` share it).
-  Nothing else is added. A malformed URL fails the build. The family build (`--mode family`) never makes a cloud
-  client (`IS_FAMILY` in `src/net.js`) and gets no cloud origin;
+  Nothing else is added. A malformed URL fails the build. The family builds (`--mode family`, `--mode board-family`)
+  never make a cloud client (`IS_FAMILY` in `src/net.js`) and get the `https://HOST` origin **alone**, for the play
+  and speed reports only (see "The family build: a logs-only connect-src" below);
 - the iOS build (`--mode ios`) also names `whiskerwalk://app` next to every `'self'` (see below).
 
 ## The policy (source form; the website build adds the Supabase origins to connect-src)
@@ -44,10 +45,24 @@ form-action 'self'
 | `img-src data: blob:` | Cat thumbnails and album photos are `canvas.toDataURL` data URIs (`thumbnails.js`, `game/photo.js`); `blob:` for texture/bitmap decoding. The CSS has `data:` SVG backgrounds (`style.css` select arrow, paw mask). |
 | `media-src data: blob:` | No `<audio>`/`<video>` is used (audio is WebAudio, sample buffers come through `fetch`, so they are `connect-src`); kept for data:/blob: media so nothing breaks if one is added. Could be dropped. |
 | `font-src data:` | No web fonts are loaded; system font stacks only. `data:` is harmless headroom and could be dropped. |
-| `connect-src 'self' + Supabase` | Same-origin `fetch` (sound samples, `precache.json`, the service worker's own requests) plus Supabase REST/auth (https) and Realtime (wss). The only third-party origin. |
+| `connect-src 'self' + Supabase` | Same-origin `fetch` (sound samples, `precache.json`, the service worker's own requests) plus Supabase REST/auth (https) and Realtime (wss). The only third-party origin. The family builds get the https origin only (the reports). |
 | `worker-src 'self'` | The service worker (`sw.js`, website build only). The game starts no Web Workers. |
 | `manifest-src 'self'` | `manifest.webmanifest`. |
 | `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` | Plugins, `<base>` injection and form exfiltration closed. |
+
+## The family build: a logs-only connect-src (2026-12-06)
+
+The owner decided that every product, the private family edition included, sends the play and speed reports to the
+central Supabase project (`docs/telemetry.md`). The family build is cloud-less by design: no saves, no rooms, no
+profiles, and `getSupabaseClient` returns `null` there. So the reports do not use the cloud client at all. They go
+through `src/logsend.js`, one plain `fetch` POST to `https://HOST/rest/v1/crash_reports` or `/rest/v1/perf_reports`
+with the public key, asking for nothing back.
+
+What changes in the family policy: `connect-src 'self' https://HOST` (it was `'self'`). No `wss://HOST`, so no
+realtime channel can open; the anon key can only INSERT into the two report tables and read nothing
+(`supabase/migrations/0011_telemetry_v16.sql`). Nothing about the family is in a report: the rows carry content ids
+and numbers only, and the `product` column says `family`. With "Send play and speed reports" off (Settings), no
+request is made. `test/csp.test.js` pins the family policy to exactly `'self'` plus the https origin.
 
 ## Inline handlers removed
 

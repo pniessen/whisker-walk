@@ -9,7 +9,7 @@
 //
 // WHAT IS STORED, per made cat (a customCats record), is `catRole`:
 //   born  the walk total when the cat was made (her own walks start from there)
-//   pick  null, or a RANK_KEYS id she chose among the special roles
+//   pick  always null once loaded: a walk-count pick is folded into catRoles (catroles.js) by the sanitizer
 //   stem  null, or a position in the set's PREFIXES list (the closed pool a
 //         name ending is built on; never her own typed name)
 //   seen  0..2, the highest earned step whose card was shown (milestone 2)
@@ -25,6 +25,7 @@
 // few lines. Nothing takes paws, progress or a cat away.
 import { RANK_KEYS, SET_SHAPE } from './wordids.js';
 import { rankShown, wordRule, words } from './wordset.js';
+import { roleQuestsOn } from './rolequestflag.js';
 /** @typedef {import('./types/save.js').CatRole} CatRole */
 
 // ---- the ONE table of numbers (change thresholds here and nowhere else) ------
@@ -44,8 +45,10 @@ export const ROLE_RULES = Object.freeze({
   }),
   // body scale on top of the cat's own size (a Maine Coon kit is still the bigger kit)
   scale: Object.freeze({
-    [RANK_KEYS.kit]: 0.8,
-    [RANK_KEYS.apprentice]: 0.92,
+    // a kit stands as big as the game's own kittens (the job kittens 0.6 to 0.62, Mochi, camp kits and the den's little one 0.5);
+    // the apprentice sits between her and a warrior, in the clan camps' own ratio (0.72 / 0.85)
+    [RANK_KEYS.kit]: 0.6,
+    [RANK_KEYS.apprentice]: 0.85,
   }),
   // no role changes walk speed (the elder slowdown was dropped by the owner)
 });
@@ -165,19 +168,19 @@ export function pickableRoles(facts) {
   return PICK_ROLES.filter((id) => {
     const rule = /** @type {{ walks: number, homeGroup?: boolean, adopted?: boolean }} */ (ROLE_RULES.picks[id]);
     return rankShown(id) === id
+      && !(id === RANK_KEYS.medicine && roleQuestsOn()) // (with role quests on, the medicine cat is earned by its quest, not by walks)
       && walksToGo(id, f.walks) === 0
       && (!rule.homeGroup || f.homeGroup === true)
       && (!rule.adopted || f.adopted === true);
   });
 }
 
-// The role in force: her pick when this set can show it, else the earned step.
-// A pick the set cannot show (the queen under the everyday words) is KEPT in
-// the save, so switching back restores it, and reads as the earned step now.
-// A stored pick is trusted: thresholds gate the OFFERING, never the keeping.
-export function effectiveRole(role, step) {
-  const r = sanitizeCatRole(role);
-  if (r.pick !== null && rankShown(r.pick) === r.pick) return r.pick;
+// The role in force: the one she wears (catroles.js `on`) when this set can show it, else the earned step.
+// A role the set cannot show is KEPT in the save, so switching sets restores it, and reads as the earned step now.
+// A stored role is trusted: thresholds gate the OFFERING, never the keeping.
+/** @param {unknown} on @param {number} step @returns {string} */
+export function effectiveRole(on, step) {
+  if (typeof on === 'string' && /** @type {readonly string[]} */ (PICK_ROLES).includes(on) && rankShown(on) === on) return on;
   return earnedRank(step);
 }
 

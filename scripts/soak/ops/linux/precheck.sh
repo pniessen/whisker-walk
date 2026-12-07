@@ -25,6 +25,9 @@ if command -v gdbus >/dev/null 2>&1; then
   gs="$(gdbus call --session --dest org.gnome.ScreenSaver --object-path /org/gnome/ScreenSaver --method org.gnome.ScreenSaver.GetActive 2>/dev/null)"
   case "$gs" in *true*) display="display-asleep" ;; esac
 fi
+# No monitor at all (every display connector reads disconnected): headed Chrome on Wayland never finishes starting.
+conn="$(cat /sys/class/drm/card*-*/status 2>/dev/null)"
+if [ -n "$conn" ] && ! printf '%s\n' "$conn" | grep -qx connected; then display="display-asleep"; echo "soak-precheck: no monitor is connected"; fi
 printf '{"wayland":%s,"renderD128":%s,"renderD129":%s,"display":"%s","at":"%s"}\n' "$w" "$a" "$b" "$display" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$ROOT/soak-out/preflight.json"
 echo "soak-precheck: wayland=$w renderD128=$a renderD129=$b display=$display"
 if [ "$display" = "display-asleep" ]; then echo "soak-precheck: RED: the screen is locked or blank; hardware lanes will move to software"; fi

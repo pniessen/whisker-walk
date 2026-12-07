@@ -5,6 +5,7 @@ import { PLACE_STORIES } from './list.js';
 import { coop } from '../coopseam.js';
 import { longDryOn } from '../longdryflag.js';
 import { dueOn } from './longdry/rules.js';
+import { roleQuestsOn, CLAN_TERRITORIES } from '../rolequestflag.js';
 
 /** @typedef {typeof import('./host.js')} Host */
 /** @typedef {{ host: Host, story: import('../types/placestory.js').PlaceStory }} Loaded */
@@ -20,10 +21,10 @@ export const storyRow = (/** @type {string} */ place) => (Object.hasOwn(PLACE_ST
 // and nothing a story opened.
 const alone = (/** @type {number | undefined} */ roomSeed) => roomSeed === undefined && !coop.two;
 
-// Mochi Grows Up (docs/superpowers/specs/2026-12-06-new-arcs-design.md): OFF unless the address says ?mochi=1. A test forces it.
+// Mochi Grows Up (docs/superpowers/specs/2026-12-06-new-arcs-design.md): ON for everyone (owner, 2026-12-06); ?mochi=0 turns it off for one page load, ?mochi=1 is the same as nothing. A test forces it.
 /** @type {boolean | null} */ let mochiForced = null;
 export const setMochiForced = (/** @type {boolean | null} */ v) => { mochiForced = v; };
-const mochiOn = () => mochiForced ?? new URLSearchParams(globalThis.location?.search ?? '').get('mochi') === '1';
+const mochiOn = () => mochiForced ?? new URLSearchParams(globalThis.location?.search ?? '').get('mochi') !== '0';
 // the kitten comes along (a lazy chunk, beside the place's own story): solo walks in the Neighbourhood and the Park once she is home
 const mochiHere = (/** @type {string} */ place, /** @type {number | undefined} */ roomSeed, /** @type {Record<string, unknown>} */ walk) => mochiOn() && (place === 'neighborhood' || place === 'park') && alone(roomSeed) && (/** @type {{ progression: { state: { kitten?: { stage?: number } } } }} */ (walk).progression.state.kitten?.stage ?? 0) >= 2;
 
@@ -53,7 +54,8 @@ export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resum
   here = null;
   const lesson = /** @type {{ finished?: boolean } | null | undefined} */ (session.lesson);
   const mochi = mochiHere(areaId, roomSeed, walk) && !(lesson && !lesson.finished);
-  if ((!storyRow(areaId) && !mochi) || !alone(roomSeed) || (lesson && !lesson.finished)) return;
+  const rq = roleQuestsOn() && CLAN_TERRITORIES.includes(areaId) && alone(roomSeed) && !(lesson && !lesson.finished); // (the role quests: a lazy chunk beside the place's own story)
+  if ((!storyRow(areaId) && !mochi && !rq) || !alone(roomSeed) || (lesson && !lesson.finished)) return;
   here = storyRow(areaId) ? areaId : null;
   const go = (/** @type {typeof import('./mochi/index.js') | null} */ joined) => {
     const got = loaded.get(areaId);
@@ -62,10 +64,13 @@ export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resum
     if (got) session.story = got.host.createPlaceStory(got.story, { place: areaId, session: /** @type {import('../types/placestory.js').StorySession} */ (/** @type {unknown} */ (session)), resumed, note, walk });
     if (!session.story) here = null;
     if (joined) session.story = joined.joinMochi(session, /** @type {never} */ (session.story), { place: areaId, resumed, note, walk }); // (Mochi beside the story, if any)
+    if (rqm) session.story = rqm.joinRoleQuest(session, /** @type {never} */ (session.story), { place: areaId, resumed, note, walk });
   };
+  /** @type {typeof import('../rolequest/index.js') | null} */ let rqm = null;
   const p = loadPlaceStory(areaId, false, note);
   const m = mochi ? import('./mochi/index.js').catch((err) => { note('area', err); return null; }) : null;
-  if (m) Promise.all([p, m]).then(([, joined]) => go(joined));
+  if (rq) import('../rolequest/index.js').then((x) => { rqm = x; }, (err) => note('area', err)).then(() => (m ? Promise.all([p, m]).then(([, j]) => go(j)) : p ? p.then(() => go(null)) : go(null)));
+  else if (m) Promise.all([p, m]).then(([, joined]) => go(joined));
   else if (p) p.then(() => go(null));
   else go(null);
 }
