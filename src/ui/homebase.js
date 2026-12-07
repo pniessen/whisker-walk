@@ -1724,7 +1724,6 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       <div class="hb-tiles">${tiles}</div>
       ${on.includes('role') ? door('role', 'hb-row') : ''}
       ${door('controls', 'hb-row')}
-      ${door('grownups', 'hb-grownups-door')}
     </section>`;
   }
 

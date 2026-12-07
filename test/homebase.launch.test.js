@@ -174,8 +174,8 @@ describe('the Menu', () => {
     expect(h.match(/class="hb-tile"/g)).toHaveLength(MENU_TILES.length);
     expect(h).toContain('class="hb-menu-stats"');
     expect(h).toContain('<button class="hb-row" data-dr-sheet="controls">');
-    expect(h).toContain('<button class="hb-grownups-door" data-dr-sheet="grownups">');
-    // the grown-ups' sheets are behind that one door (homebase.grownups.test.js)
+    // no For grown-ups door any more (owner, 2026-12-07): the grown-ups' rows are under Settings > Advanced settings
+    expect(h).not.toContain('data-dr-sheet="grownups"');
     for (const id of ['settings', 'code']) expect(h).not.toContain(`data-dr-sheet="${id}"`);
     // Friends folded into Play together and the Journal
     expect(h).not.toContain('data-dr-sheet="social"');
@@ -189,7 +189,7 @@ describe('the Menu', () => {
     expect(h).not.toContain('data-dr-sheet="together"');
     expect(h).not.toContain('data-dr-sheet="sync"');
     expect(h.match(/class="hb-tile"/g)).toHaveLength(MENU_TILES.length - 2);
-    for (const id of ['colony', 'journal', 'album', 'skills', 'controls', 'grownups']) expect(h).toContain(`data-dr-sheet="${id}"`);
+    for (const id of ['colony', 'journal', 'album', 'skills', 'controls']) expect(h).toContain(`data-dr-sheet="${id}"`);
   });
   it('has a My den tile after Skills that says go now, and a tap visits the den', () => {
     const onVisitDen = vi.fn();
@@ -200,7 +200,6 @@ describe('the Menu', () => {
     expect(h).toContain(den);
     expect(h.indexOf(den)).toBeGreaterThan(h.indexOf('data-dr-sheet="skills"'));
     expect(h.indexOf(den)).toBeLessThan(h.indexOf('data-dr-sheet="controls"'));
-    expect(h.indexOf(den)).toBeLessThan(h.indexOf('data-dr-sheet="grownups"'));
     clickRoot({ '#btn-visit-den': {} });
     expect(onVisitDen).toHaveBeenCalledTimes(1);
   });

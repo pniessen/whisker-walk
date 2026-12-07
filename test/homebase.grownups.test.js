@@ -109,7 +109,7 @@ describe('the For grown-ups sheet id', () => {
 });
 
 describe('the Menu\'s doors', () => {
-  it('menu has seven tiles (My cat before My den) then a Settings row then one For grown-ups door', () => {
+  it('menu has seven tiles (My cat before My den) then a Settings row, and no For grown-ups door (owner, 2026-12-07: its rows are under Settings > Advanced settings)', () => {
     setup();
     openSheet('menu');
     const h = html();
@@ -118,14 +118,12 @@ describe('the Menu\'s doors', () => {
     expect(outsideTiles(h)).toContain('<button class="hb-row" data-dr-sheet="controls">');
     expect(count(h, 'data-dr-sheet="controls"')).toBe(1);
     expect(h).toMatch(/<button class="hb-row" data-dr-sheet="controls"><span[^>]*aria-hidden="true">🔊<\/span><span[^>]*>Settings<\/span>/);
-    expect(count(h, 'data-dr-sheet="grownups"')).toBe(1);
-    expect(h).toContain('<button class="hb-grownups-door" data-dr-sheet="grownups">');
-    expect(h).toMatch(/data-dr-sheet="grownups">[\s\S]*?For grown-ups[\s\S]*?<\/button>/);
+    expect(count(h, 'data-dr-sheet="grownups"')).toBe(0);
+    expect(h).not.toContain('For grown-ups');
     for (const id of ['settings', 'code']) expect(h).not.toContain(`data-dr-sheet="${id}"`);
-    // in that order: the tiles, the row, the door
+    // in that order: the tiles, then the Settings row, last
     expect(h.indexOf('class="hb-tiles"')).toBeLessThan(h.indexOf('data-dr-sheet="controls"'));
-    expect(h.indexOf('data-dr-sheet="controls"')).toBeLessThan(h.indexOf('data-dr-sheet="grownups"'));
-    // the door is quiet: nothing pink on the Menu
+    // nothing pink on the Menu
     expect(h).not.toContain('primary');
   });
   it('den tile says go now', () => {
@@ -139,7 +137,7 @@ describe('the Menu\'s doors', () => {
     const h = html();
     expect(tileOrder(h)).toEqual(['together', 'colony', 'journal', 'album', 'skills', 'sync', '#btn-visit-den']);
     expect(outsideTiles(h)).toContain('<button class="hb-row" data-dr-sheet="controls">');
-    expect(count(h, 'data-dr-sheet="grownups"')).toBe(1);
+    expect(count(h, 'data-dr-sheet="grownups"')).toBe(0);
     for (const id of ['settings', 'code']) expect(h).not.toContain(`data-dr-sheet="${id}"`);
   });
   it('offline (no rooms, no cloud): four tiles and the den, no Play together, and nothing throws', () => {
@@ -148,8 +146,8 @@ describe('the Menu\'s doors', () => {
     const h = html();
     expect(tileOrder(h)).toEqual(['colony', 'journal', 'album', 'skills', '#btn-visit-den']);
     expect(h).not.toContain('data-dr-sheet="together"');
-    expect(count(h, 'data-dr-sheet="grownups"')).toBe(1);
-    expect(() => openSheet('grownups')).not.toThrow();
+    expect(count(h, 'data-dr-sheet="grownups"')).toBe(0);
+    expect(() => openSheet('grownups')).not.toThrow(); // the old id still opens Settings with Advanced open
     expect(html()).toContain('data-sheet="grownups"');
   });
 });
