@@ -128,7 +128,7 @@ export function createWalkTeardown({ renderer, camera, composerRig, player, hud,
     session.find.dispose();
     session.holidayFinds?.dispose();
     session.storyCard?.dispose();
-    session.trial?.dispose(); // the skill trial's hoops, props, hazards and clock (game/trialhook.js); the offer stays ready
+    session.wants?.dispose(); session.trial?.dispose(); // the keyed spots' wants, and the skill trial's hoops, props, hazards and clock (game/trialhook.js); the offer stays ready
     session.rival.dispose();
     session.chasing = false;
     session.kittenEnc.dispose();
