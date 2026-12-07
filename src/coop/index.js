@@ -44,10 +44,10 @@ import { activeCat } from '../customcats.js';
 import * as THREE from 'three';
 
 /** The standard-mapped pads the page can see, in the order the browser lists them. */
-export function standardPads(nav) {
+export function standardPads(/** @type {import('../types/coop.js').CoopContext['nav']} */ nav) {
   let all;
   try { all = nav?.getGamepads?.() || []; } catch { return []; }
-  return [...all].filter((p) => p && p.connected && p.mapping === 'standard');
+  return /** @type {import('../types/coop.js').PadSnapshot[]} */ ([...all].filter((p) => p && p.connected && p.mapping === 'standard'));
 }
 
 const HOP_COOLDOWN = 0.8; // seconds between cat two's hops: a press in the air does not start another
@@ -62,7 +62,7 @@ const TAG_SCALE = 0.75; // cat one's own name tag, as game/owntag.js
 
 const nowSec = () => performance.now() / 1000;
 const FIND_TYPES = new Set(['collectible', 'legend', 'treasure', 'hunt']);
-const isFind = (e) => FIND_TYPES.has(e?.type) || (e?.type === 'perk' && e.key === 'catch');
+const isFind = (/** @type {{ type?: string, key?: string } | null | undefined} */ e) => FIND_TYPES.has(/** @type {string} */ (e?.type)) || (e?.type === 'perk' && e.key === 'catch');
 const LOOK_AHEAD = 0.3; // seconds of a cat's own pace the camera widens for
 const MAX_AHEAD = 2; // metres
 
@@ -72,7 +72,7 @@ const MAX_AHEAD = 2; // metres
  * the part of the step that goes farther from the friend, past the limit, is taken away: the cat
  * slides sideways, walks back toward its friend, and uses whatever room is left.
  */
-function stop(pos, was, other, limit) {
+function stop(/** @type {import('../types/coop.js').XZ} */ pos, /** @type {THREE.Vector2} */ was, /** @type {THREE.Vector2} */ other, /** @type {number} */ limit) {
   const rx = was.x - other.x, rz = was.y - other.y;
   const r = Math.hypot(rx, rz);
   if (r < 1e-6) return;
@@ -92,14 +92,14 @@ export const WIRE_POSE = Object.freeze({ arch: 'cross', rearUp: 'swipe', flinch:
 
 const SETTINGS_KEY = 'whisker-walk-coop'; // couch settings, per device (like the TV switch), never the save
 /** Couch settings from this device: { follow, outfit } (follow when idle, on unless switched off; cat two's saved outfit by index, -1 plain, else the first one cat one is not wearing). */
-export function readSettings(storage) {
+export function readSettings(/** @type {import('../types/coop.js').CoopContext['storage'] | null} */ storage) {
   try { const j = JSON.parse(storage?.getItem(SETTINGS_KEY) || '{}'); return { follow: j.follow !== false, outfit: Number.isInteger(j.outfit) ? j.outfit : undefined }; } catch { return { follow: true, outfit: undefined }; }
 }
 const SHARED = new Set(['ready', 'pause', 'map']); // the menus either pad may use
-const STICK = (pad) => (pad ? applyDeadZone(pad.axes?.[0] || 0, pad.axes?.[1] || 0).mag : 0);
+const STICK = (/** @type {import('../types/coop.js').PadSnapshot | undefined} */ pad) => (pad ? applyDeadZone(pad.axes?.[0] || 0, pad.axes?.[1] || 0).mag : 0);
 
 /** `p` moved a little along the way it is going (a copy-free nudge of the framing point, never of the cat). */
-function ahead(p, v) {
+function ahead(/** @type {import('../types/coop.js').XZ} */ p, /** @type {THREE.Vector2} */ v) {
   const m = Math.hypot(v.x, v.y);
   const k = m > 1e-6 ? Math.min(LOOK_AHEAD, MAX_AHEAD / m) : 0;
   p.x += v.x * k; p.z += v.y * k;
@@ -111,7 +111,7 @@ function ahead(p, v) {
  * co-walk exclude each other, so a session with a net is never ready.
  * Returns { stop, state, hub }; state is what a test or the browser pane reads.
  */
-export function start(ctx) {
+export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx) {
   const state = {
     pads: 0, ready: false, couch: false, joined: false, following: [false, false], seats: /** @type {({ index: number, lost: boolean } | null)[]} */ ([null, null]), owner: 0, second: /** @type {{ key: string, name: string } | null} */ (null), yaw: 0, level: 0, apart: 0, leash: 0, tight: false,
   };
@@ -129,10 +129,10 @@ export function start(ctx) {
   const ext = /** @type {(string | null)[]} */ ([null, null]); // a line another part of the game put in a prompt slot (handle.prompt)
   let hopHint = [0, 0]; // seconds the hop hint stays up after a cat stopped
   const toasts = createToastQueue({
-    life: (t) => tvToastTiming.life(t),
-    emit: (it) => {
-      const merge = it.key ? { merge: `coop:${it.key}`, mergeText: () => it.both ?? it.text } : undefined;
-      if (merge) ctx.toast?.(it.text, 0, merge); else ctx.toast?.(it.text);
+    life: (/** @type {string | undefined} */ t) => tvToastTiming.life(t),
+    emit: (/** @type {import('../types/coop.js').ToastItem} */ it) => {
+      const merge = it.key ? { merge: `coop:${it.key}`, mergeText: () => /** @type {string} */ (it.both ?? it.text) } : undefined;
+      if (merge) ctx.toast?.(/** @type {string} */ (it.text), 0, merge); else ctx.toast?.(/** @type {string} */ (it.text));
       hud?.chipShow(it.slots, [nameOne(), nameTwo()], tvToastTiming.life(it.text), it.text);
     },
   });
@@ -194,13 +194,13 @@ export function start(ctx) {
 
   /** The slot whose pad owns the menus now: the one that opened them, or the other when that one's pad is away. */
   function ownerSlot() {
-    const ok = (i) => !!state.seats[i] && !state.seats[i].lost;
+    const ok = (/** @type {number} */ i) => !!state.seats[i] && !state.seats[i].lost;
     return ok(menuOwner) || !ok(1 - menuOwner) ? menuOwner : 1 - menuOwner;
   }
 
-  const fairCtx = (s) => ({ hud: { toast: (t) => ctx.toast?.(t) }, audio: {}, log: ctx.log, progression: ctx.progression, session: s, once: (_k, t) => ctx.toast?.(t) }); // cat two's ride gives, through the walk's own fair events
+  const fairCtx = (/** @type {import('../types/coop.js').CoopSession} */ s) => ({ hud: { toast: (/** @type {string} */ t) => ctx.toast?.(t) }, audio: {}, log: ctx.log, progression: ctx.progression, session: s, once: (/** @type {string} */ _k, /** @type {string} */ t) => ctx.toast?.(t) }); // cat two's ride gives, through the walk's own fair events
 
-  function leave(toast, keep = false) {
+  function leave(/** @type {boolean} */ toast, keep = false) {
     if (!keep) carry = false;
     if (!state.joined) return;
     const s = cur;
@@ -240,7 +240,7 @@ export function start(ctx) {
     tally[0] = 0; tally[1] = 0;
   }
 
-  function switchSession(next) {
+  function switchSession(/** @type {typeof cur} */ next) {
     sayTally();
     fights.detach(); fightSaid = false;
     groom.cancel(); tagGame.reset(); air[0] = air[1] = false; own[0] = null;
@@ -262,10 +262,10 @@ export function start(ctx) {
   }
 
   // A spot a cat can stand beside the friend at (x, z): clear ground, and on the friend's own level where the ground is raised (never inside a cave's rock or up on a ledge over it).
-  const landsAt = (s, from, x, z) => isWalkableAt(s.areaData, x, z) && (s.ground.flat || (s.ground.sameLevel(from.x, from.z, x, z) && s.ground.canStep(from.x, from.z, x, z)));
+  const landsAt = (/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').XZ} */ from, /** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(s.areaData, x, z) && (s.ground.flat || (s.ground.sameLevel(from.x, from.z, x, z) && s.ground.canStep(from.x, from.z, x, z)));
 
   /** Where cat two stands beside cat one: to its right when that is clear, else the nearest clear ring spot round it. */
-  function spotBeside(s, p) {
+  function spotBeside(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').XZ} */ p) {
     const right = { x: p.x + Math.cos(heading.target) * START_APART, z: p.z - Math.sin(heading.target) * START_APART };
     if (landsAt(s, p, right.x, right.z)) return right;
     for (const radius of [START_APART, 2.4, 3.2, 4.4]) {
@@ -304,20 +304,20 @@ export function start(ctx) {
     }
     tallyNames = [nameOne(), nameTwo()];
     if (ctx.progression && ctx.log) {
-      finds = createFinds({
+      finds = createFinds(/** @type {Parameters<typeof createFinds>[0]} */ ({
         ctx, tally, pick: () => pick,
         drawn: () => cur?.remotes?.list.find((e) => e.playerId === SECOND_ID)?.group,
-        said: (slot, label, points) => { hud?.chipShow([slot], [nameOne(), nameTwo()], 2500); if (points > 0) handle.pop(slot, points); },
-      });
+        said: (/** @type {number} */ slot, /** @type {string} */ label, /** @type {number} */ points) => { hud?.chipShow([slot], [nameOne(), nameTwo()], 2500); if (points > 0) handle.pop(slot, points); },
+      }));
       // cat one's finds are the walk's own awards: counted here, so the summary says who found what
-      offBus = bus.on('discovery', (e) => { if (finds && !finds.busy && isFind(e)) tally[0]++; });
+      offBus = bus.on('discovery', (/** @type {{ type?: string, key?: string }} */ e) => { if (finds && !finds.busy && isFind(e)) tally[0]++; });
     }
     rides.attach(s, ctx.log && ctx.progression ? { // what a ride gives is the household's: the walk's own fair events, keyed by its log
       ride: (id) => handleFairEvent({ type: 'ride', ride: id }, fairCtx(s)),
       lap: () => handleFairEvent({ type: 'boat-lap' }, fairCtx(s)),
     } : null);
     const SEATED = SEAT_AREAS.has(s.areaId) ? s : null; // a place with a seat for cat two: fetched now, in no solo walk
-    if (SEATED) import('./seats.js').then((m) => m.loadSeat(s.areaId, { life: s.areaLife, session: () => cur, log: ctx.log, progression: ctx.progression, say: (t) => ctx.toast?.(t) })).then((x) => { if (x && cur === SEATED && state.joined) seat = x; else x?.release(null, null); }).catch(() => {});
+    if (SEATED) import('./seats.js').then((m) => m.loadSeat(s.areaId, { life: s.areaLife, session: () => cur, log: ctx.log, progression: ctx.progression, say: (/** @type {string} */ t) => ctx.toast?.(t) })).then((x) => { if (x && cur === SEATED && state.joined) seat = x; else x?.release(null, null); }).catch(() => {});
     fights.attach(s, { drawn: () => cur?.remotes?.list.find((e) => e.playerId === SECOND_ID)?.group, key: () => pick?.key, joined: () => state.joined && !!mover });
     cards?.hideTally(); tallyLeft = 0;
     idle = 0; level = ctx.player.cameraZoomLevel ?? 1; pull = 1;
@@ -328,14 +328,14 @@ export function start(ctx) {
     toasts.push({ slot: 1, one: phrase('coop.joined', nameTwo()), found: false });
   }
 
-  function turn(dir) {
+  function turn(/** @type {number} */ dir) {
     const yawNow = heading.yaw;
     if (ctx.player.inputActive && !heldOne) { ctx.player.setInputYaw(yawNow); heldOne = true; }
     if (mover?.player.inputActive && !heldTwo) { mover.player.setInputYaw(yawNow); heldTwo = true; }
     heading.turn(dir);
   }
 
-  function onEvent(ev, engaged, kind) {
+  function onEvent(/** @type {import('../types/coop.js').PadEvent} */ ev, /** @type {boolean} */ engaged, /** @type {string} */ kind) {
     if (ev.type === 'join') join();
     else if (ev.type === 'lost') { if (state.joined) { dismissed = false; if (engaged) ctx.act?.('pause'); } }
     else if (ev.type === 'back') dismissed = false;
@@ -347,7 +347,7 @@ export function start(ctx) {
       if (state.joined && engaged && !fights.on) {
         const z = zoomFor(splitCtl.ctl, ev, mover?.player.cameraZoomStep ?? 1, maxZoomStep(cur?.areaId));
         if (z !== null) /** @type {NonNullable<typeof mover>} */ (mover).player.setCameraZoom(z); // split: L1 / R1 on pad two zoom cat two's own camera (pad one's reach the walk's pad code whole)
-        else if (turnsHeading(splitCtl.ctl)) turn(ev.dir);
+        else if (turnsHeading(splitCtl.ctl)) turn(/** @type {number} */ (ev.dir));
       }
     }
     else if (ev.type === 'start') {
@@ -360,7 +360,7 @@ export function start(ctx) {
   function interact() {
     if (!finds || !cur) return;
     if (areaOffer && seat) { seat.interact(); return; } // the seat's own offer (a seal, Dot's seat): it hears the press
-    const r = finds.interact(cur, mover, /** @type {NonNullable<typeof mover>} */ (mover).body);
+    const r = finds.interact(cur, /** @type {NonNullable<typeof mover>} */ (mover), /** @type {NonNullable<typeof mover>} */ (mover).body);
     if (r?.kind === 'sniff') ctx.toast?.(phrase(r.found ? 'coop.sniffed' : 'coop.nosniff'));
   }
 
@@ -374,7 +374,7 @@ export function start(ctx) {
   }
 
   // Hop to my friend: the cat lands beside the other one, wherever it stood (the way past a wall).
-  function hopFriend(slot) {
+  function hopFriend(/** @type {number} */ slot) {
     const s = cur;
     if (!s || !mover) return;
     const me = slot === 0 ? s.cat : mover.body;
@@ -401,7 +401,7 @@ export function start(ctx) {
 
   /** Trot cat `slot` toward its friend, or give its stick back. */
   const stuck = [{ t: 0, x: 0, z: 0 }, { t: 0, x: 0, z: 0 }]; // a trotting cat that gets nowhere (a cave's wall, a cliff) hops to its friend instead of staying outside
-  function trot(slot, on, from, to, stick, dt = 0) {
+  function trot(/** @type {number} */ slot, /** @type {boolean} */ on, /** @type {import('../types/coop.js').XYZ} */ from, /** @type {import('../types/coop.js').XYZ} */ to, /** @type {number} */ stick, dt = 0) {
     const pl = slot === 0 ? ctx.player : /** @type {NonNullable<typeof mover>} */ (mover).player;
     if (on) {
       const k = stuck[slot];
@@ -440,20 +440,20 @@ export function start(ctx) {
     if (ctx.menuKind) return ctx.menuKind();
     if (ctx.player?.engaged) return 'walk';
     if (typeof doc?.querySelector !== 'function') return 'unknown'; // no page to look at: nothing is shared
-    const q = (x) => doc.querySelector(x);
+    const q = (/** @type {string} */ x) => doc.querySelector(x);
     if (q('#btn-resume')) return cur && !cur.started ? 'ready' : 'pause';
     if (q('[data-sheet="places"]')) return q('.wm-card-buy') ? 'buy' : 'map';
     return 'other';
   }
 
   // The Ready card's own line about two players, put into the card each frame it is missing (the card is rewritten now and then).
-  let readyEl = /** @type {HTMLElement | null} */ (null), readyHost = null;
-  function readyLine(show) {
+  let readyEl = /** @type {HTMLElement | null} */ (null), readyHost = /** @type {Element | null} */ (null);
+  function readyLine(/** @type {boolean} */ show) {
     const host = show ? (ctx.readyHost ? ctx.readyHost() : doc?.querySelector?.('.pause-card .screen-body')) : null;
     if (!host) { readyEl?.remove?.(); readyEl = null; readyHost = null; return; }
     if (!readyEl || readyEl.isConnected === false || readyHost !== host) {
       readyEl?.remove?.();
-      readyEl = /** @type {HTMLElement} */ (doc.createElement('p'));
+      readyEl = /** @type {HTMLElement} */ (/** @type {Document} */ (doc).createElement('p'));
       readyEl.className = 'coop-ready';
       readyEl.setAttribute('role', 'status');
       host.appendChild(readyEl);
@@ -468,14 +468,14 @@ export function start(ctx) {
   }
 
   // The standing strip of each player's own buttons, in that player's own pad pictures, while two cats walk.
-  function hintStrip(show) {
+  function hintStrip(/** @type {boolean} */ show) {
     if (!cards) return;
     if (!show) { cards.showHints(null); return; }
     const t = [phrase('coop.hints.one', nameOne()), phrase('coop.hints.two', nameTwo())];
     cards.showHints(t.map((x, i) => glyphify(x, kinds[i])), t.map((x, i) => plainify(x, kinds[i])));
   }
 
-  function joinPill(pads, engaged, couch) {
+  function joinPill(/** @type {import('../types/coop.js').PadSnapshot[]} */ pads, /** @type {boolean} */ engaged, /** @type {boolean} */ couch) {
     if (!cards) return;
     if (!couch || !cur || !engaged || state.joined || pads.length === 0) { cards.hideJoin(); return; }
     if (!state.ready) {
@@ -493,7 +493,7 @@ export function start(ctx) {
     toasts.tick(dt);
     hud?.step(dt);
     if (tallyLeft > 0 && (tallyLeft -= dt) <= 0) cards?.hideTally();
-    const s = ctx.getSession?.() ?? null;
+    const s = /** @type {NonNullable<typeof cur>} */ (ctx.getSession?.() ?? null);
     if (s !== cur) switchSession(s);
     const pads = standardPads(ctx.nav);
     state.pads = pads.length;
@@ -553,7 +553,7 @@ export function start(ctx) {
         for (const a of pad2.actions) {
           if ((a === 'interact' || a === 'meow') && fights.answer(a)) continue; // the pill is cat two's: its Square and Circle answer it
           if (a === 'pounce') hop();
-          else if (a === 'meow') { ctx.voice?.(1.26); finds?.meow(cur, mover.body); }
+          else if (a === 'meow') { ctx.voice?.(1.26); finds?.meow(/** @type {NonNullable<typeof cur>} */ (cur), mover.body); }
           else if (a === 'interact') interact();
           else if (a === 'camera') ctx.act?.('camera');
         }
@@ -604,7 +604,7 @@ export function start(ctx) {
   const calm = () => idle >= GROOM_CALM_S && (cur?.idleTime ?? 0) >= GROOM_CALM_S && !ctx.player.inputActive && !mover?.player.inputActive;
 
   // Grooming and tag, every frame the second cat is in the walk (src/coop/verbs.js).
-  function verbs(s, dt) {
+  function verbs(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {number} */ dt) {
     const names = [nameOne(), nameTwo()];
     tagGame.tick(dt);
     const hopping = [ctx.player.hopY > 0.01, /** @type {NonNullable<typeof mover>} */ (mover).player.hopY > 0.01];
@@ -636,7 +636,7 @@ export function start(ctx) {
   }
 
   // The fight sheet came up: one line says who fights and who cheers.
-  function announceFight(s) {
+  function announceFight(/** @type {import('../types/coop.js').CoopSession} */ s) {
     if (!fights.on) { fightSaid = false; return; }
     if (fightSaid) return;
     fightSaid = true;
@@ -738,7 +738,7 @@ export function start(ctx) {
     msg.yaw = body.rotation.y;
     msg.speed = speed;
     msg.h = Math.max(0, body.position.y - gy) + mover.player.floatY; // the Reef's float rides the same height, as it does on the wire
-    msg.seat = rides.seat?.rideId === 'slide' ? null : rides.seat?.id ?? null; // the slide is slid on the own clock of each device: drawn where she is
+    /** @type {typeof msg & { seat?: string | null }} */ (msg).seat = rides.seat?.rideId === 'slide' ? null : rides.seat?.id ?? null; // the slide is slid on the own clock of each device: drawn where she is
     msg.pose = rides.busy || carried ? 'perch' : mover.player.hopY > 0.01 ? 'pounce'
       : speed > 0.3 ? (mover.player.stalking ? 'stalk' : 'follow')
         : idle > NAP_AT ? 'nap' : idle > SIT_AT ? 'requestPet' : idle > GROOM_AT ? 'groom' : 'follow';
@@ -786,7 +786,7 @@ export function start(ctx) {
       ctx.camera.updateMatrixWorld(true);
       tight = pull < TIGHT_PULL || !inBox(catPoints(one, two), ctx.camera); // a building has pulled the camera in, or a cat is out of the safe box
       state.tight = tight;
-      state.pull = pull;
+      /** @type {typeof state & { pull?: number }} */ (state).pull = pull;
     }
     if (hud && !split) {
       const { w, h } = view();
@@ -809,13 +809,13 @@ export function start(ctx) {
     fights,
     get mover() { return mover; }, // the walker of cat two (a test places it)
     /** A find by cat `slot` (0 or 1): a toast with the finder's chip; two cats finding the same `key` within 1.5 s fold into "You both found". */
-    found(slot, what, key = null) {
+    found(/** @type {number} */ slot, /** @type {string} */ what, /** @type {string | null} */ key = null) {
       toasts.push({ key, slot, one: phrase('coop.found', slot ? nameTwo() : nameOne(), what), both: phrase('coop.foundboth', what) });
     },
     /** The "+N" over cat `slot`'s head, in the world. */
-    pop(slot, n) { hud?.pop(n, slot, scr[slot].x, scr[slot].y - 24, !!cur?.reducedMotion); },
+    pop(/** @type {number} */ slot, /** @type {number} */ n) { hud?.pop(n, slot, scr[slot].x, scr[slot].y - 24, !!cur?.reducedMotion); },
     /** A line in cat `slot`'s prompt slot (words with ⟦tokens⟧); null clears it. */
-    prompt(slot, text) { ext[slot] = text || null; },
+    prompt(/** @type {number} */ slot, /** @type {string | null} */ text) { ext[slot] = text || null; },
     stop() {
       leave(false);
       cards?.dispose();
@@ -823,6 +823,6 @@ export function start(ctx) {
       coop.poll = null; coop.two = false; coop.pad = null; coop.frame = null; coop.late = null; delete coop.second; delete coop.secondPos; delete coop.splitInfo; delete coop.splitRes;
     },
   };
-  if (import.meta.env?.DEV) globalThis.__coop = handle; // the browser pane's handle (development server only; not in a build)
+  if (import.meta.env?.DEV) /** @type {{ __coop?: unknown }} */ (globalThis).__coop = handle; // the browser pane's handle (development server only; not in a build)
   return handle;
 }

@@ -14,7 +14,7 @@ const REACH_STAIR = 2.6; // metres across, from the ground or a landing to the n
 const STAIR_STEP = 1.3; // metres up a jump climbs there (the landings are 1.2 apart)
 const EARS_BACK = 0.8; // fairlive.js EARS_BACK: an ear laid back at the coaster drop and on the slide
 const WOBBLE = 3; // fairsim.js RIDE.WOBBLE_TIME: seconds of a sway after the teacups
-const hopTime = (h) => Math.min(0.9, 0.28 + 0.05 * Math.max(0, h)); // fairlive.js hopDownTime
+const hopTime = (/** @type {number} */ h) => Math.min(0.9, 0.28 + 0.05 * Math.max(0, h)); // fairlive.js hopDownTime
 /** @typedef {{ id: string, x: number, y: number, z: number, yaw: number, ears: boolean, pitch?: number, seatKind: string, rideId: string }} RideSpot */
 export function createRides() {
   let seat = /** @type {RideSpot | null} */ (null); // a ride seat she is on
@@ -35,11 +35,11 @@ export function createRides() {
     /** Up on a ride, its deck or the hop down: the stick is not walking her. */
     get busy() { return !!seat || !!perch || hop.on; },
     /** The seat cat one's jump keeps clear (and the wheel's lookout, a seat like any other). */
-    attach(s, /** @type {{ ride: (id: string) => void, lap: () => void } | null} */ c = null) { credit = c; s.fair?.friendSeat?.(() => seat); },
-    detach(s) { s?.fair?.friendSeat?.(null); seat = null; perch = null; last = null; hop.on = false; wob = 0; credit = null; rode = null; swung = false; },
+    attach(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {{ ride: (id: string) => void, lap: () => void } | null} */ c = null) { credit = c; s.fair?.friendSeat?.(() => seat); },
+    detach(/** @type {import('../types/coop.js').CoopSession | null} */ s) { s?.fair?.friendSeat?.(null); seat = null; perch = null; last = null; hop.on = false; wob = 0; credit = null; rode = null; swung = false; },
 
     /** The picture of cat two after the remote cats are drawn: ears back where the ride is fast, the sway after a teacup. Visual only. */
-    look(dt, t, s, group) {
+    look(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('three').Object3D | null | undefined} */ group) {
       if (!group || s.reducedMotion) return;
       const parts = group.userData?.parts;
       if (seat?.ears && parts?.earL && parts?.earR && group.userData.breed !== 'hagrid') { parts.earL.rotation.z = EARS_BACK; parts.earR.rotation.z = -EARS_BACK; }
@@ -51,7 +51,7 @@ export function createRides() {
     },
 
     /** Cat two's jump press: true when a ride took it. */
-    jump(s, mover) {
+    jump(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover) {
       const sim = s.fair?.sim;
       if (!sim) return false;
       if (hop.on) return true;
@@ -59,7 +59,7 @@ export function createRides() {
       at.x = b.position.x; at.z = b.position.z; at.y = pl.perchY ?? 0;
       const from = seat ?? perch;
       if (!seat && helter(s, mover, at, sim)) return true;
-      const t = sim.jumpTarget(at, from, last, SLACK, s.fair.riding);
+      const t = sim.jumpTarget(at, from, last, SLACK, /** @type {RideSpot | null | undefined} */ (s.fair.riding));
       if (!t) return false;
       if (t.type === 'board' || t.type === 'hop') {
         last = t.type === 'hop' ? seat : null;
@@ -69,15 +69,15 @@ export function createRides() {
         return true;
       }
       if (t.type === 'stay') return true;
-      if (t.type === 'static') { perch = t.perch; seat = null; last = null; hold = pl.inputActive; return true; }
+      if (t.type === 'static') { perch = /** @type {RideSpot} */ (t.perch); seat = null; last = null; hold = pl.inputActive; return true; }
       if (t.type === 'off' && (seat || perch)) { down(s, mover); return true; }
       return false;
     },
 
     /** Once a frame before her own step: returns true while she is carried (her step is skipped). */
-    frame(dt, s, mover) {
+    frame(/** @type {number} */ dt, /** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover) {
       const b = mover.body, pl = mover.player;
-      const gy = (x, z) => (s.ground.flat ? 0 : s.ground.y(x, z));
+      const gy = (/** @type {number} */ x, /** @type {number} */ z) => (s.ground.flat ? 0 : s.ground.y(x, z));
       if (hop.on) {
         hop.u = Math.min(1, hop.u + dt / hop.dur);
         const k = hop.u * hop.u * (3 - 2 * hop.u);
@@ -109,11 +109,11 @@ export function createRides() {
     },
   };
 
-  const sim0 = (s) => s.fair.sim;
+  const sim0 = (/** @type {import('../types/coop.js').CoopSession} */ s) => /** @type {NonNullable<NonNullable<typeof s.fair>['sim']>} */ (/** @type {NonNullable<typeof s.fair>} */ (s.fair).sim);
 
   // The helter-skelter on foot: a jump from the ground or a landing climbs to the highest landing in reach (the stairs inside are
   // the perches of the area, which cat two does not use), and a jump on the gallery starts the slide, if the chute is free.
-  function helter(s, mover, from, sim) {
+  function helter(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover, /** @type {import('../types/coop.js').XYZ} */ from, /** @type {ReturnType<typeof import('../fairsim.js').createFairSim>} */ sim) {
     const a = s.areaData?.anchors, top = a?.helterTop;
     if (!top || !a.helterStairs) return false;
     if (perch === top) {
@@ -132,11 +132,11 @@ export function createRides() {
     return true;
   }
 
-  function down(s, mover) {
+  function down(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover) {
     const pl = mover.player, from = /** @type {RideSpot} */ (seat ?? perch);
     const d = pl.inputActive ? pl.inputDirection?.() ?? null : null;
     push.x = d ? d.x : 0; push.z = d ? d.z : 0;
-    const to = s.fair.sim.dismountSpot(from, push, s.fair.env);
+    const to = /** @type {NonNullable<typeof s.fair.sim>} */ (s.fair.sim).dismountSpot(from, push, /** @type {object | undefined} */ (s.fair.env));
     hop.on = true; hop.u = 0; hop.x0 = from.x; hop.z0 = from.z; hop.h0 = from.y; hop.x1 = to.x; hop.z1 = to.z;
     hop.dur = hopTime(from.y);
     if (from.seatKind === 'cup') wob = WOBBLE;
