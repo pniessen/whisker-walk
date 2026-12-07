@@ -349,7 +349,7 @@ describe('perches and finds sit on the ground under them', () => {
   });
 
   it('the perched collectible and knock prompts compare world heights', () => {
-    const src = readSource('src/game/interactions.js');
+    const src = readSource('src/game/interactprompts.js'); // the prompt ladder, lifted out of interactions.js
     expect(src).toMatch(/s\.knockables\.nearest\(catP, perchWorldY, KNOCK_REACH\)/);
     expect(src).toMatch(/Math\.abs\(perchWorldY - \(g\.flat \? \(c\.y \?\? 0\) : g\.y\(c\.x, c\.z\) \+ \(c\.y \?\? 0\)\)\) < 0\.9/);
   });
