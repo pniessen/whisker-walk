@@ -45,7 +45,7 @@
 /** @typedef {import('./types/save.js').ScarSite} ScarSite */
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
 import { isPlainObject } from './plainobject.js';
-import { withRank } from './catranks.js';
+import { withRank } from './catranks.js'; import { withRoles } from './catroles.js';
 import { sanitizeCustomCats } from './customcats.js';
 import { sanitizeRecord, isBlank } from './catstats/save.js';
 import { isGrudgeName } from './enemies.js';
@@ -427,7 +427,7 @@ export function sanitizeSleepingCats(v) {
     if (out.length >= SLEEPING_MAX) break;
     const one = sanitizeCustomCats([c])[0];
     const rec = sanitizeRecord(c?.stats); // a sleeping cat carries her stats record (src/catmerge.js)
-    if (one) out.push(withRank(isBlank(rec) ? one : { ...one, stats: rec }, c?.rank)); // (and her rank, src/catranks.js)
+    if (one) out.push(withRoles(withRank(isBlank(rec) ? one : { ...one, stats: rec }, c?.rank), c?.roles)); // (and her rank, src/catranks.js)
   }
   return out;
 }

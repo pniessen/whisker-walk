@@ -45,7 +45,7 @@
 /** @typedef {import('./types/save.js').ScarSite} ScarSite */
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
 import { isPlainObject } from './plainobject.js';
-import { sanitizeCatRanks } from './catranks.js';
+import { sanitizeCatRanks } from './catranks.js'; import { foldCatRoles } from './catroles.js'; import { emptyGarden, sanitizeGarden } from './gardenseeds.js';
 import { sanitizeCustomCats, CUSTOM_IDS, CUSTOM_BASE } from './customcats.js';
 import { sanitizeOutfits } from './outfits.js';
 import { sanitizeUsage } from './usage.js';
@@ -343,9 +343,9 @@ export function defaultState() {
     // Her own cats that a cat-login merge had no free slot for (src/catmerge.js).
     // Never deleted: one wakes into a slot when a slot is free. Additive, so
     // SAVE_VERSION stays 4: an older save has none.
-    sleepingCats: [],
+    sleepingCats: [], garden: emptyGarden(), // garden: the Secret Garden's seeds and four beds (src/gardenseeds.js)
     trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
-    catStats: {}, catStatsSince: null, catRanks: {}, catRanksSince: null, // per cat: growth and skills (src/catstats/save.js), rank (src/catranks.js), each with the day its one-time conversion ran
+    catStats: {}, catStatsSince: null, catRanks: {}, catRanksSince: null, catRoles: {}, // per cat: growth and skills (src/catstats/save.js), rank (src/catranks.js), each with the day its one-time conversion ran
   };
 }
 
@@ -541,8 +541,8 @@ export function sanitizeState(parsed) {
 
   // Cat builder: additive, so SAVE_VERSION stays 4. equipped.custom survives only
   // if it names a custom cat that survived sanitising.
-  const customCats = sanitizeCustomCats(parsed.customCats);
-  const isPreset = (id) => Object.hasOwn(CATALOG.cats, id), catStats = sanitizeCatStats(parsed.catStats, customCats, isPreset), catRanks = sanitizeCatRanks(parsed.catRanks, customCats, isPreset);
+  const rawCats = sanitizeCustomCats(parsed.customCats);
+  const isPreset = (id) => Object.hasOwn(CATALOG.cats, id), catStats = sanitizeCatStats(parsed.catStats, rawCats, isPreset), catRanks = sanitizeCatRanks(parsed.catRanks, rawCats, isPreset), { customCats, catRoles } = foldCatRoles(parsed.catRoles, rawCats, isPreset); // (the walk-count picks move into catRoles, src/catroles.js)
   // Cats in slot 4 or 5 could only come from the purchase, so they imply it.
   const moreCatSlots = parsed.moreCatSlots === true || customCats.some((c) => CUSTOM_IDS.indexOf(c.id) >= CUSTOM_BASE);
   const wantCustom = parsed.equipped?.custom;
@@ -619,9 +619,9 @@ export function sanitizeState(parsed) {
     events,
     holidays,
     holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds, HOLIDAY_AREAS),
-    sleepingCats: sanitizeSleepingCats(parsed.sleepingCats),
+    sleepingCats: sanitizeSleepingCats(parsed.sleepingCats), garden: sanitizeGarden(parsed.garden),
     trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
-    catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince),
+    catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince), catRoles,
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
   Object.assign(result, carryUnknown(parsed, result)); // keys a newer build added ride along untouched (size-capped)

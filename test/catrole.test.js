@@ -46,7 +46,7 @@ describe('earned steps and the one table', () => {
   it('no role changes walk speed, and only kit and apprentice change size', () => {
     expect(Object.keys(ROLE_RULES)).not.toContain('speed');
     const scales = Object.values(RANK_KEYS).map((r) => [r, roleScale(r)]);
-    expect(Object.fromEntries(scales)).toEqual({ kit: 0.8, apprentice: 0.92, warrior: 1, elder: 1, queen: 1, medicine: 1, deputy: 1, leader: 1 });
+    expect(Object.fromEntries(scales)).toEqual({ kit: 0.6, apprentice: 0.85, warrior: 1, elder: 1, queen: 1, medicine: 1, deputy: 1, leader: 1 });
     expect(roleScale('__proto__')).toBe(1);
     expect(roleScale(undefined)).toBe(1);
   });
@@ -70,9 +70,9 @@ describe('earned steps and the one table', () => {
 
 describe('picks and the role in force', () => {
   const all = { walks: 99, homeGroup: true, adopted: true };
-  it('the family words offer all five; the everyday words fold queen and deputy away', () => {
+  it('both word sets offer all five (the everyday set has its own words for the deputy and the queen since 2026-12-06)', () => {
     expect(pickableRoles(all)).toEqual(['medicine', 'queen', 'deputy', 'elder', 'leader']);
-    withOffWords(() => expect(pickableRoles(all)).toEqual(['medicine', 'elder', 'leader']));
+    withOffWords(() => expect(pickableRoles(all)).toEqual(['medicine', 'queen', 'deputy', 'elder', 'leader']));
   });
   it('walks and the group facts gate the offering', () => {
     expect(pickableRoles({ walks: 19 })).toEqual([]);
@@ -81,15 +81,16 @@ describe('picks and the role in force', () => {
     expect(pickableRoles({ walks: 30, homeGroup: true })).toEqual(['medicine', 'queen', 'deputy', 'elder']);
     expect(pickableRoles(null)).toEqual([]);
   });
-  it('effectiveRole: a pick wins, else the earned step; an unshowable pick is kept but reads as the step', () => {
-    expect(effectiveRole({ pick: 'elder' }, walkStep(0))).toBe('elder');
+  it('effectiveRole: the worn role wins, else the earned step; junk reads as the step', () => {
+    expect(effectiveRole('elder', walkStep(0))).toBe('elder');
     expect(effectiveRole(undefined, walkStep(0))).toBe('kit');
-    expect(effectiveRole({ pick: null }, walkStep(12))).toBe('warrior');
+    expect(effectiveRole(null, walkStep(12))).toBe('warrior');
+    expect(effectiveRole('kit', walkStep(12))).toBe('warrior'); // an earned step is never a worn role
+    expect(effectiveRole({ pick: 'elder' }, walkStep(12))).toBe('warrior');
     withOffWords(() => {
-      expect(effectiveRole({ pick: 'queen' }, walkStep(12))).toBe('warrior');
-      expect(effectiveRole({ pick: 'elder' }, walkStep(12))).toBe('elder');
+      expect(effectiveRole('queen', walkStep(12))).toBe('queen');
+      expect(effectiveRole('elder', walkStep(12))).toBe('elder');
     });
-    expect(effectiveRole({ pick: 'queen' }, walkStep(12))).toBe('queen'); // and back again, nothing lost
   });
   it('the everyday ranks are the daughter\'s', () => {
     withOffWords(() => expect(['kit', 'apprentice', 'warrior', 'elder', 'leader'].map(rankWord)).toEqual(['kitten', 'scout', 'ranger', 'wise cat', 'first cat']));
@@ -161,31 +162,37 @@ describe('the merge', () => {
   const save = (cats, walks = 0) => ({ ...sanitizeSave({}), walks: { ...sanitizeSave({}).walks, park: walks }, customCats: cats, equipped: { ...sanitizeSave({}).equipped } });
   const role = (o) => ({ born: 0, pick: null, stem: null, seen: 0, ...o });
   const merged = (l, c, extra = {}) => mergeSaves({ local: l, cloud: c, ...extra }).save.customCats;
+  const worn = (l, c, extra = {}) => mergeSaves({ local: l, cloud: c, ...extra }).save.catRoles.mine1?.on ?? null;
   it('only the cloud changed her role: the cloud\'s role stands', () => {
     const base = save([cat()]);
-    const m = merged(save([cat()]), save([cat({ catRole: role({ pick: 'elder' }) })]), { base: { customCats: base.customCats } });
-    expect(m).toHaveLength(1);
-    expect(m[0].catRole.pick).toBe('elder');
+    const r = mergeSaves({ local: save([cat()]), cloud: save([cat({ catRole: role({ pick: 'elder' }) })]), base: { customCats: base.customCats } }).save;
+    expect(r.customCats).toHaveLength(1);
+    expect(r.catRoles.mine1).toEqual({ held: ['elder'], on: 'elder', quest: null, deeds: {} });
+    expect(r.customCats[0].catRole).toBeUndefined(); // the pick moved into catRoles
   });
   it('only this device changed it: this device\'s role stands, no duplicate cat', () => {
     const base = save([cat()]);
-    const m = merged(save([cat({ catRole: role({ pick: 'medicine', stem: 2 }) })]), save([cat()]), { base: { customCats: base.customCats }, cloudAt: 5, localAt: 1 });
-    expect(m).toHaveLength(1);
-    expect(m[0].catRole).toEqual(role({ pick: 'medicine', stem: 2 }));
+    const r = mergeSaves({ local: save([cat({ catRole: role({ pick: 'medicine', stem: 2 }) })]), cloud: save([cat()]), base: { customCats: base.customCats }, cloudAt: 5, localAt: 1 }).save;
+    expect(r.customCats).toHaveLength(1);
+    expect(r.customCats[0].catRole).toEqual(role({ stem: 2 }));
+    expect(r.catRoles.mine1.on).toBe('medicine');
   });
-  it('both changed it: the later save wins, pick and stem together', () => {
+  it('both changed it: the later save wins the worn role; both roles are kept', () => {
     const l = save([cat({ catRole: role({ pick: 'medicine', stem: 2 }) })]);
     const c = save([cat({ catRole: role({ pick: 'elder', stem: 9 }) })]);
-    expect(merged(l, c, { cloudAt: 9, localAt: 1 })[0].catRole).toEqual(role({ pick: 'elder', stem: 9 }));
-    expect(merged(l, c, { cloudAt: 1, localAt: 9 })[0].catRole).toEqual(role({ pick: 'medicine', stem: 2 }));
+    expect(merged(l, c, { cloudAt: 9, localAt: 1 })[0].catRole).toEqual(role({ stem: 9 }));
+    expect(merged(l, c, { cloudAt: 1, localAt: 9 })[0].catRole).toEqual(role({ stem: 2 }));
+    expect(worn(l, c, { cloudAt: 9, localAt: 1 })).toBe('elder');
+    expect(worn(l, c, { cloudAt: 1, localAt: 9 })).toBe('medicine');
+    expect(mergeSaves({ local: l, cloud: c }).save.catRoles.mine1.held).toEqual(['medicine', 'elder']);
   });
   it('born keeps the smaller and seen the larger; nothing earned is lost', () => {
     const m = merged(save([cat({ catRole: role({ born: 8, seen: 2 }) })]), save([cat({ catRole: role({ born: 3, seen: 1 }) })]));
     expect(m[0].catRole).toEqual(role({ born: 3, seen: 2 }));
   });
   it('a cloud save from an older build (no role) never wipes this device\'s', () => {
-    const m = merged(save([cat({ catRole: role({ pick: 'leader' }) })]), save([cat()]));
-    expect(m[0].catRole.pick).toBe('leader');
+    const r = mergeSaves({ local: save([cat({ catRole: role({ pick: 'leader' }) })]), cloud: save([cat()]) }).save;
+    expect(r.catRoles.mine1).toEqual({ held: ['leader'], on: 'leader', quest: null, deeds: {} });
   });
 });
 
@@ -237,7 +244,7 @@ describe('her own tag, read from the save', () => {
     expect(ownRole(stateWith(3)).role).toBe('apprentice');
     expect(ownRole(stateWith(10)).role).toBe('warrior');
     expect(ownRole(stateWith(12, { born: 10, pick: null, stem: null, seen: 0 })).role).toBe('kit'); // made at walk 10
-    expect(ownRole(stateWith(1e6, { born: 0, pick: 'elder', stem: null, seen: 0 })).role).toBe('elder');
+    expect(ownRole(stateWith(1e6, undefined, { catRoles: { mine1: { held: ['elder'], on: 'elder', quest: null, deeds: {} } } })).role).toBe('elder');
   });
   it('the name is her typed name unless she has a stem', () => {
     expect(ownRole(stateWith(0)).name).toBe('Pickles');
@@ -255,7 +262,7 @@ describe('her own tag, read from the save', () => {
       const g = new THREE.Group();
       const tag = attachOwnTag(g, stateWith(0));
       expect(tag.userData.sub).toBe(rankWord('kit'));
-      expect(g.scale.x).toBeCloseTo(0.8);
+      expect(g.scale.x).toBeCloseTo(0.6);
       expect(g.userData.role).toBe('kit');
       expect(tag.scale.x * g.scale.x).toBeCloseTo(OWN_TAG_SCALE * tagBase, 5);
       const w = new THREE.Group();
@@ -266,7 +273,7 @@ describe('her own tag, read from the save', () => {
   it('a leader\'s tag goes on top by id, and the everyday words show the neutral rank', () => {
     withDoc(() => {
       const g = new THREE.Group();
-      const tag = attachOwnTag(g, stateWith(99, { born: 0, pick: 'leader', stem: null, seen: 0 }));
+      const tag = attachOwnTag(g, stateWith(99, undefined, { catRoles: { mine1: { held: ['leader'], on: 'leader', quest: null, deeds: {} } } }));
       expect(tag.userData.sub).toBe(rankWord('leader'));
       expect(tag.userData.top).toBe(true);
       withOffWords(() => {

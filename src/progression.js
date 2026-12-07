@@ -67,7 +67,7 @@ import { holidayApi } from './foundwear/holidayapi.js';
 import { shelfOpen } from './holidays.js';
 import { sanitizeEvents, eventWear, eventWearOnOpen, isEventId, eventPresent } from './giftevents.js';
 import { HINT_IDS, HINT_COUNT_MAX } from './hints.js';
-import { areaOffer } from './areaoffer.js';
+import { areaOffer } from './areaoffer.js'; import { createGardenApi } from './gardenseeds.js';
 import { createChangeStamp } from './saveformat.js';
 import { payloadApi } from './progpayload.js';
 import { colonyApi } from './progcolony.js';
@@ -107,7 +107,7 @@ export function createProgression(storage) {
       console.warn('Whisker Walk: could not write save', err);
       note('save', err);
     }
-  };
+  }; const garden = createGardenApi(() => state.garden, () => save());
 
   // One place for every load path: adopt the loaded state, persist at once if
   // retirement or the trial rule rewrote it, and queue the farewell if the equipped cat was retired.
@@ -587,21 +587,20 @@ export function createProgression(storage) {
     // src/birthday.js) leaves that place's walk count as it was.
     /** @param {string} [areaId] @param {WalkOpts} [opts] @returns {void} */
     completeWalk(areaId = state.area, { dusk = false, countArea = true } = /** @type {WalkOpts} */ ({})) {
-      if (countArea !== false) state.walks[areaId] += 1;
+      if (countArea !== false && state.walks[areaId] >= 0) state.walks[areaId] += 1; // (a place with no count of its own, the Secret Garden, adds nothing)
       // A walk on her home land: the first camp walk has happened.
       if (areaId === state.clanPick.mine) state.tutorial.camp = true;
       if (dusk && state.duskWalks < DUSK_WALKS_MAX) state.duskWalks += 1;
       // R1: every scar fades one step on any completed walk, den too.
       for (const key of Object.keys(state.scars)) {
         const left = fadeScars(state.scars[key]);
-        if (left.length > 0) state.scars[key] = left;
-        else delete state.scars[key];
+        if (left.length > 0) state.scars[key] = left; else delete state.scars[key];
       }
-      state.scarredIntruders = state.scarredIntruders
-        .map((e) => ({ id: e.id, scars: fadeScars(e.scars) }))
-        .filter((e) => e.scars.length > 0);
+      if (countArea !== false) garden.found(areaId, state.walks[areaId] ?? 0); // a seed packet found on this walk, about one in three outdoors
+      state.scarredIntruders = state.scarredIntruders.map((e) => ({ id: e.id, scars: fadeScars(e.scars) })).filter((e) => e.scars.length > 0);
       save();
     },
+    ...garden, // the Secret Garden: found (a packet from a walk), takeSeedFind, gardenAct (gardenseeds.js)
     // recordGreet(name, breed, walkStamp) — the ONLY place a greet count ever
     // moves. The lastWalk guard below is once-per-cat-per-walk and it is
     // load-bearing: this path persists to a backend whose record_friend_greet

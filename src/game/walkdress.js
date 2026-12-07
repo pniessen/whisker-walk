@@ -89,7 +89,8 @@ export function dressGround(areaData, areaId, camera, cat, createPartyBalloons, 
 }
 
 // The walk's goals (solo, duo, lesson-held), its place job pick and the area's own life.
-export function setupGoalsAndLife(areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs, lesson, lodNearFor, log, player, progression, qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot,) {
+export function setupGoalsAndLife(areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs, lesson, lodNearFor, log, player, progression, qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot, hop,) {
+  // hop is walkOn, which the den and garden flaps call.
   // No goals in the den (Task 7.2; the Old House has its own, D11) — session.goals stays null and every
   // consumer below (noteGoal's `!session?.goals` guard, hud.setGoals,
   // endWalk's goalsDone/summary) treats a null goals as "this walk has no
@@ -133,7 +134,7 @@ export function setupGoalsAndLife(areaData, areaId, audio, createPeopleKit, crit
   // The Market's takes the pack's people factory (its street musician) and its rung's near distance.
   const jobPick = quietStoryJobs(areaId, state, roomSeed, jobs.pick({ areaId, isDen, lesson, roomSeed, roster: roomAtStart?.roster, state, resume })); // place jobs: before the area's life
   const lifeViewYaw = { get: () => player.viewYaw(), set: (v) => player.setViewYaw(v) };
-  const areaLife = areaData.life?.({ jobActive: !!jobPick, jobSet: Array.isArray(jobPick), scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(sessionStore.get, areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung) }) ?? NO_AREA_LIFE;
+  const areaLife = areaData.life?.({ jobActive: !!jobPick, jobSet: Array.isArray(jobPick), scene, sun, fill, ground, reducedMotion, audio, weather, dusk: eveningLook, critters, visits: state.walks[areaId] ?? 0, holidayDecor: settings.get('holidayDecor'), player, log, toy, progression, tier, roomSeed, viewYaw: lifeViewYaw, sendEvent: areaLifeSender(sessionStore.get, areaId), people: createPeopleKit, lodNear: () => lodNearFor?.(qualityAdapter.status?.rung), hop }) ?? NO_AREA_LIFE;
   if (areaLife.musician) decals.follow(areaLife.musician.group); // the Market's street musician, a contact shadow like the stallholders'
   return [areaLife, goals, holdGoals, jobPick];
 }

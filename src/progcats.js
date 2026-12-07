@@ -46,9 +46,9 @@
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
 /** @typedef {import('./types/save.js').ProgCtx} ProgCtx */
 import { DEN_ITEMS } from './den.js';
-import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js';
+import { totalWalks, sanitizeCatRole, isDefaultRole, STEPS } from './catrole.js';
 import { seenRank } from './catranks.js';
-import { sanitizeLook, CUSTOM_IDS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE, CUSTOM_PERSONALITIES, roleFacts } from './customcats.js';
+import { sanitizeLook, CUSTOM_IDS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE, CUSTOM_PERSONALITIES } from './customcats.js';
 import { wornNow, canSaveOutfit, nextOutfitId, OUTFIT_SLOTS } from './outfits.js';
 import { bumpUsage } from './usage.js';
 import { validPetName } from './net.js';
@@ -116,7 +116,7 @@ export function catsApi(ctx) {
       const born = totalWalks(ctx.state.walks); // her own walks (catrole.js) count from here
       ctx.state.customCats.push({ id, name: /** @type {string} */ (name), personality: /** @type {string} */ (personality), look: sanitizeLook(look), ...(born > 0 && { catRole: { born, pick: null, stem: null, seen: 0 } }) });
       // A new cat on a reused id starts clean (R17); editing keeps scars.
-      delete ctx.state.scars[id]; delete ctx.state.catStats[id]; delete ctx.state.catRanks[id];
+      delete ctx.state.scars[id]; delete ctx.state.catStats[id]; delete ctx.state.catRanks[id]; delete ctx.state.catRoles[id];
       save();
       return id;
     },
@@ -148,25 +148,16 @@ export function catsApi(ctx) {
       save();
       return true;
     },
-    // A made cat's role (catrole.js). `change` = { pick, stem }: a key left out stays as it was; null
-    // clears it. A pick is taken only if she may be offered it now (or already holds it), a stem only
-    // as a position in the closed name list. Nothing else is touched: no walks, no paws. → true when
-    // the cat's role changed.
-    /** @param {string} id @param {{ pick?: string | null, stem?: number | null }} [change] @returns {boolean} */
+    // A made cat's name stem (catrole.js): a position in the closed name list, or null to clear it. A key left out stays. The
+    // special roles she holds are written by the My role card (src/catrolewrites.js, through savePlaceStory). No walks, no paws.
+    // -> true when the cat's stem changed.
+    /** @param {string} id @param {{ stem?: number | null }} [change] @returns {boolean} */
     setCatRole(id, change = {}) {
       const cat = ctx.state.customCats.find((c) => c.id === id);
-      if (!cat || !change || typeof change !== 'object') return false;
+      if (!cat || !change || typeof change !== 'object' || !Object.hasOwn(change, 'stem')) return false;
       const cur = sanitizeCatRole(cat.catRole);
-      const next = { ...cur };
-      if (Object.hasOwn(change, 'pick')) {
-        const p = change.pick;
-        if (p !== null && !(typeof p === 'string' && (p === cur.pick || /** @type {readonly string[]} */ (pickableRoles(roleFacts(ctx.state, catWalks(totalWalks(ctx.state.walks), cur)))).includes(p)))) return false;
-        next.pick = p;
-      }
-      if (Object.hasOwn(change, 'stem')) next.stem = /** @type {number | null} */ (change.stem);
-      const clean = sanitizeCatRole(next);
-      if (Object.hasOwn(change, 'stem') && change.stem !== null && clean.stem !== change.stem) return false;
-      if (clean.pick === cur.pick && clean.stem === cur.stem) return false;
+      const clean = sanitizeCatRole({ ...cur, stem: change.stem });
+      if (clean.stem === cur.stem || clean.stem !== change.stem) return false;
       if (isDefaultRole(clean)) delete cat.catRole; else cat.catRole = clean;
       save();
       return true;
@@ -196,7 +187,7 @@ export function catsApi(ctx) {
       if (!gone.length && !slept) return 0;
       ctx.state.customCats = ctx.state.customCats.filter((c) => c.id === keep);
       ctx.state.sleepingCats = [];
-      for (const c of gone) { delete ctx.state.scars[c.id]; delete ctx.state.catStats[c.id]; delete ctx.state.catRanks[c.id]; }
+      for (const c of gone) { delete ctx.state.scars[c.id]; delete ctx.state.catStats[c.id]; delete ctx.state.catRanks[c.id]; delete ctx.state.catRoles[c.id]; }
       save();
       return gone.length + slept;
     },
