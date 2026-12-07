@@ -1,6 +1,6 @@
 {
   "src/boot/walkframe.js::walkFrame": 452,
-  "src/cat/animator.js::pose": 525,
+  "src/cat/animator.js::pose": 523,
   "src/cat/model.js::buildCat": 1196,
   "src/clancats.js::createClanCats": 309,
   "src/coop/index.js::start": 715,
@@ -17,8 +17,8 @@
   "src/game/interactions.js::updateInteractions": 600,
   "src/game/netevents.js::createNetEvents": 410,
   "src/game/rooms.js::createRooms": 376,
-  "src/game/walk.js::createWalkLifecycle": 946,
-  "src/game/walk.js::startWalk": 347,
+  "src/game/walk.js::createWalkLifecycle": 945,
+  "src/game/walk.js::startWalk": 346,
   "src/intruders.js::createIntruders": 361,
   "src/main.js::init": 574,
   "src/progression.js::createProgression": 1618,
