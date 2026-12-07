@@ -66,6 +66,15 @@ scripts/mini-agent.sh rm jobs-batch-a                                # remove it
 - **Same Max plan:** agents on the box draw on the owner's one Claude plan. The box adds computer, not usage.
 - `rm` refuses while the agent runs or while its worktree has uncommitted changes, and keeps a local branch with unpushed commits.
 
+## Balancing both Macs: `scripts/balanced-run.sh`
+
+The owner wants both Macs used fully (CLAUDE.md, "Use both Macs, fully"). `scripts/balanced-run.sh <command>` runs a heavy command
+where there is room: a test run (`vitest`, `test:quick`, no build) goes to whichever Mac has the lower load per core (laptop load / 12,
+box load / 10), two runs at a time on each (5 vitest workers on the laptop, 4 on the box); when one Mac's two slots are full it takes
+the other. Builds always run on the laptop, since their output is needed there. If the box refuses a run (exit 3) it runs on the
+laptop instead. Before it existed, extra runs only went to the box once the laptop was full, and at one point the laptop sat at load
+30 on 12 cores while the box idled at 5%.
+
 ## Watching both Macs
 
 `node scripts/macs.mjs` shows this Mac and the box side by side, refreshed every few seconds: CPU, GPU, RAM, waiting

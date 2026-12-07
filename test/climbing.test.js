@@ -957,11 +957,16 @@ describe('Fence Runner — the shipped-content pin', () => {
 // world-data side of it.
 // ===========================================================================
 
+// The perches Sure Claws opens, and the plain ones. The trial slices add a few gated on another skill (the Neighborhood's nest post,
+// Spring Paws): they are neither, and are pinned on their own in test/trials.slice1.test.js.
 const GATED = Object.fromEntries(
-  Object.entries(AREAS).map(([id, a]) => [id, a.perches.filter((p) => p.requires)]),
+  Object.entries(AREAS).map(([id, a]) => [id, a.perches.filter((p) => p.requires === SURE_CLAWS_ID)]),
 );
 const UNGATED = Object.fromEntries(
   Object.entries(AREAS).map(([id, a]) => [id, a.perches.filter((p) => !p.requires)]),
+);
+const TRIAL_GATED = Object.fromEntries(
+  Object.entries(AREAS).map(([id, a]) => [id, a.perches.filter((p) => p.requires && p.requires !== SURE_CLAWS_ID)]),
 );
 
 describe('CF-9b — perch kind tags on shipped world data', () => {
@@ -1007,7 +1012,7 @@ describe('CF-9b — the gated perches themselves', () => {
     // (no tree or fence exists in the area). Docks: 8 market awnings + 2 quay
     // benches.
     expect(GATED.neighborhood).toHaveLength(15);
-    expect(GATED.park).toHaveLength(17);
+    expect(GATED.park).toHaveLength(18); // + the Sure Claws trial's far seat (src/trials/courses/park.js)
     expect(GATED.seaside).toHaveLength(5);
     expect(GATED.docks).toHaveLength(10);
     // Woods: nothing. The owner had the invisible tree-top perches on the
@@ -1035,6 +1040,10 @@ describe('CF-9b — the gated perches themselves', () => {
     expect(GATED.market).toEqual([]);
   });
 
+  it('has two perches gated on another skill: the Neighborhood\'s nest post (Spring Paws, the garden hop trial) and the Farm\'s far fence post (Fence Runner)', () => {
+    expect(Object.entries(TRIAL_GATED).filter(([, l]) => l.length).map(([id, l]) => [id, l.map((p) => p.requires)])).toEqual([['neighborhood', ['spring-paws']], ['farm', ['fence-runner']]]);
+  });
+
   it('gates every one of them on Sure Claws and nothing else', () => {
     for (const [id, list] of Object.entries(GATED)) {
       for (const p of list) expect(p.requires, `${id} ${p.x},${p.z}`).toBe(SURE_CLAWS_ID);
@@ -1045,8 +1054,8 @@ describe('CF-9b — the gated perches themselves', () => {
     // The counts the four areas shipped with. A gate accidentally added to a
     // chain step would make that chain vanish for every player without the
     // ability, which is the worst thing this change could do.
-    expect(UNGATED.neighborhood).toHaveLength(12);
-    expect(UNGATED.park).toHaveLength(5);
+    expect(UNGATED.neighborhood).toHaveLength(16); // 12, and the garden hop's four (the Spring Paws trial)
+    expect(UNGATED.park).toHaveLength(8); // 5, and the seat wall's three (the Sure Claws trial)
     expect(UNGATED.seaside).toHaveLength(5);
     expect(UNGATED.docks).toHaveLength(16);
     // the fallen log and the four steps of the Great Oak and Lookout Rocks
@@ -1064,7 +1073,7 @@ describe('CF-9b — the gated perches themselves', () => {
     expect(gorgeTors().length).toBeGreaterThanOrEqual(8);
     // the hayloft's four steps, the tractor's two, the goats' rock and stand,
     // the farmhouse bench and a round hay bale
-    expect(UNGATED.farm).toHaveLength(10);
+    expect(UNGATED.farm).toHaveLength(14); // 10, and the paddock fence run's four posts (the Fence Runner trial)
     // the helter-skelter's five landings and its gallery, three stalls' counters and
     // roofs, the bandstand, the coaster's platform, the big wheel's boarding deck,
     // three picnic tables and three benches; and (step 3) the top step of each
@@ -1102,9 +1111,9 @@ describe('CF-9b — the gated perches themselves', () => {
   it('is invisible to a player without the skill, in every area', () => {
     for (const [id, a] of Object.entries(AREAS)) {
       expect(visiblePerches(a.perches, STATES.none)).toEqual(UNGATED[id]);
-      expect(visiblePerches(a.perches, STATES.spring)).toEqual(UNGATED[id]);
-      expect(visiblePerches(a.perches, STATES.claws)).toEqual(a.perches);
-      expect(visiblePerches(a.perches, STATES.both)).toEqual(a.perches);
+      expect(visiblePerches(a.perches, STATES.spring)).toEqual(a.perches.filter((p) => !p.requires || p.requires === 'spring-paws'));
+      expect(visiblePerches(a.perches, STATES.claws)).toEqual(a.perches.filter((p) => p.requires !== 'spring-paws' && p.requires !== 'fence-runner'));
+      expect(visiblePerches(a.perches, STATES.both)).toEqual(a.perches.filter((p) => p.requires !== 'fence-runner'));
       // ...and bestPerch never picks one, standing right on top of it.
       for (const g of GATED[id]) {
         const chosen = bestPerch(a.perches, { x: g.x, z: g.z }, 0, null,

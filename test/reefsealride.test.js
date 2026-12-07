@@ -118,7 +118,7 @@ describe('on a walk', () => {
     m.tick(Math.ceil((SEAL_RIDE.friendLapse + 2) / DT));
     m.beside(0);
     expect(m.life.promptAt(m.cat.position)).toBe('Ride the seal');
-  });
+  }, 120_000); // ~6-10 s alone; the full suite and a busy CI shard are several times slower, and the 30 s default is too near
 
   it('the ride ends by itself after about 40 s with a soft "Wheee!", the cat is set down and the seal is free', () => {
     const m = make();
