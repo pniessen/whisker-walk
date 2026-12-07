@@ -98,7 +98,8 @@ async function render(name) {
       else if (fx === 'purr') a2.purr(1.9);
       else if (fx === 'chime') a2.chime();
       else if (fx === 'discovery') a2.collectArp();
-      else if (fx === 'pounce') { a2.pounceWhoosh(); clock.now = t + 0.34; a2.landThump(); }
+      else if (fx === 'jump') a2.pounceWhoosh();
+      else if (fx === 'land') a2.landThump();
       else a2.bell();
       marks.push([t, `${fx}: today`]);
       for (let k = 1; k <= 3; k++) { playFx(ctx, master, t + 2 * k, fx, k * 17 + 3); marks.push([t + 2 * k, `${fx}: new #${k}`]); }

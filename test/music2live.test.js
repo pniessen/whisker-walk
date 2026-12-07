@@ -25,17 +25,18 @@ describe('music2live (the new music, live)', () => {
     expect(made.nodes).toBe(after); // nothing more once stopped
     vi.useRealTimers();
   });
-  it('plays the new effects, skips non-meow voices and long purrs, and does nothing at volume 0', () => {
+  it('plays the new effects (every call, any purr length), lands only after a jump, and does nothing at volume 0', () => {
     const { ctx } = fakeCtx();
     let vol = 1;
     const live = createLive(() => /** @type {any} */ (ctx), () => /** @type {any} */ (ctx.destination), () => [vol, false, true]);
     expect(live.fx('meow', [1, 1, {}, 'meow'])).toBe(true);
-    expect(live.fx('meow', [1, 1, {}, 'chirp'])).toBe(false);
-    expect(live.fx('purr', [8])).toBe(false);
+    expect(live.fx('meow', [1, 1.2, { pitch: 0.8, rate: 1.3, gain: 1.1 }, 'call'])).toBe(true);
+    expect(live.fx('purr', [8])).toBe(true);
     expect(live.fx('purr', [])).toBe(true);
     expect(live.fx('landThump', [])).toBe(false);
     expect(live.fx('pounceWhoosh', [])).toBe(true);
-    expect(live.fx('landThump', [])).toBe(true); // the new jump ends with its own landing
+    expect(live.fx('landThump', [])).toBe(true); // the touchdown after a jump is the new landing
+    expect(live.fx('landThump', [])).toBe(false); // a second thump with no jump keeps today's
     vol = 0;
     expect(live.fx('chime', [])).toBe(false);
   });
@@ -49,6 +50,7 @@ describe('music2live (the new music, live)', () => {
     live.startArea(1, 'day', 'seaside');
     const m = made.nodes;
     live.cue('menu'); expect(made.nodes).toBe(m);
+    live.cue('hook'); expect(made.nodes).toBeGreaterThan(m); // a celebration's hook plays over a walk
     live.stopArea(); live.cue('off');
   });
 });

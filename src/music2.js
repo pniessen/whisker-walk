@@ -3,9 +3,9 @@
 // live (a real AudioContext) and renders offline (an OfflineAudioContext, tools/verify/music-demo.html).
 // It is meant to be loaded lazily (dynamic import) so start-up adds nothing.
 //   THEME_SONG / playTheme        a 14-bar theme for the launch and home screens (about 36 s).
-//   AREAS / TIMES / playArea      composed music per area (Neighborhood, Woods, Seaside, Old House) in
+//   AREAS / TIMES / playArea      composed music per area (eight areas: Neighborhood, Woods, Seaside, Old House, Park, Docks, Farm, Reef) in
 //                                 day, dusk and night variants (night is a lullaby).
-//   FX_NAMES / playFx             six richer sound effects, each with small random variations.
+//   FX_NAMES / playFx             seven richer sound effects, each with small random variations.
 // Pure data plus schedulers: every function takes (ctx, dest, startTime, ...) and never reads the clock.
 import { mulberry32 } from './rng.js';
 import { meowParams } from './audio.js';
@@ -25,6 +25,10 @@ export const VOICES = Object.freeze({
   flute: { p: [[1, 1, 1], [2, 0.1, 1], [3, 0.04, 1]], atk: 0.07, dec: 0.9, lp: 2600, g: 0.14, vib: [5.2, 0.008] },
   pluck: { p: [[1, 1, 1, 'triangle']], atk: 0.005, dec: 0.5, lp: 1800, g: 0.14 },
   bass: { p: [[1, 1, 1], [2, 0.18, 0.5]], atk: 0.012, dec: 1.4, lp: 600, g: 0.2 },
+  marimba: { p: [[1, 1, 1], [4, 0.3, 0.15], [9.2, 0.08, 0.06]], atk: 0.002, dec: 0.7, lp: 4500, g: 0.17 },
+  accordion: { p: [[1, 1, 1, 'sawtooth'], [1.006, 0.7, 1, 'sawtooth']], atk: 0.05, dec: 1.1, lp: 1500, g: 0.05, vib: [4.5, 0.004] },
+  banjo: { p: [[1, 1, 1, 'triangle'], [2, 0.5, 0.25], [3, 0.25, 0.15], [4, 0.1, 0.1]], atk: 0.002, dec: 0.45, lp: 3800, g: 0.15 },
+  glass: { p: [[1, 1, 1], [3, 0.14, 0.25], [5.1, 0.05, 0.12]], atk: 0.01, dec: 2.2, lp: 5000, g: 0.14 },
 });
 
 /** One note: voice name, frequency, start, ring seconds, velocity, stereo pan (-1..1). */
@@ -95,7 +99,7 @@ export function parseBar(str, scale) {
   return out;
 }
 
-const MAJOR = [0, 2, 4, 5, 7, 9, 11], DORIAN = [0, 2, 3, 5, 7, 9, 10], MINOR = [0, 2, 3, 5, 7, 8, 10];
+const MIXO = [0, 2, 4, 5, 7, 9, 10], LYDIAN = [0, 2, 4, 6, 7, 9, 11], MAJOR = [0, 2, 4, 5, 7, 9, 11], DORIAN = [0, 2, 3, 5, 7, 9, 10], MINOR = [0, 2, 3, 5, 7, 8, 10];
 
 // ---- the theme song ----------------------------------------------------------------------------------------
 // "Whisker Walk": G major, 92 bpm, 14 bars of 4/4. Bars 1-8 are the tune (a rising-and-dipping hook, then its
@@ -152,26 +156,54 @@ export const AREAS = Object.freeze({
     base: 440, scale: MAJOR, slots: 8, slot: 0.395, swing: 0.16, padG: 0.016,
     mel: THEME_SONG.mel.slice(0, 8),
     chords: [[-24, [-12, -8, -5, -1]], [-27, [-15, -12, -8, -5]], [-31, [-19, -15, -12, -8]], [-29, [-17, -12, -10, -7]]],
-    arp: [[1, 1], [2, 2], [3, 3], [5, 1], [6, 2], [7, 3]], lead: { day: 'rhodes', dusk: 'rhodes', night: 'musicbox' },
+    arp: [[1, 1], [2, 2], [3, 3], [5, 1], [6, 2], [7, 3]], lead: { day: 'rhodes', dusk: 'rhodes', night: 'musicbox' }, arpVoice: 'rhodes',
   },
   woods: {
     base: 293.66, scale: DORIAN, slots: 8, slot: 0.56, swing: 0, padG: 0.013,
     mel: ['4---3-1-', '2---0---', '1-3-4---', '7---4-3-', '4-6-7---', '9-7-4---', '8-6-4-3-', '1---0---'],
     chords: [[-24, [-12, -9, -5, -2]], [-16, [-4, 0, 3, 7]], [-14, [-2, 2, 5, 12]], [-24, [-12, -9, -5, 0]]],
-    arp: [[2, 1], [4, 2], [6, 3]], lead: { day: 'flute', dusk: 'flute', night: 'musicbox' },
+    arp: [[2, 1], [4, 2], [6, 3]], lead: { day: 'flute', dusk: 'flute', night: 'musicbox' }, arpVoice: 'pluck',
   },
   seaside: {
     base: 261.63, scale: MAJOR, slots: 8, slot: 0.5, swing: 0.28, padG: 0.018, swell: true,
     mel: ['4-2-4-5-', '7-5-4-2-', '3-5-7-5-', '4-6-8-4-', '9-7-4-7-', '5-7-9-7-', '8-7-5-3-', '4-1-2-4-'],
     chords: [[-12, [0, 4, 7, 11]], [-15, [-3, 0, 4, 7]], [-19, [-7, -3, 0, 4]], [-17, [-5, -1, 2, 5]]],
-    arp: [[1, 1], [3, 2], [5, 3], [7, 2]], lead: { day: 'uke', dusk: 'harp', night: 'celesta' },
+    arp: [[1, 1], [3, 2], [5, 3], [7, 2]], lead: { day: 'uke', dusk: 'harp', night: 'celesta' }, arpVoice: 'uke',
   },
   // a waltz: six slots to the bar, three beats of two
   house: {
     base: 440, scale: MINOR, slots: 6, slot: 0.46, swing: 0, padG: 0.015,
     mel: ['4-2-0-', '5-3-2-', '4-2-4-', '4-3-1-', '7-4-2-', '7-5-3-', '4-6-4-', '3-1-4-'],
     chords: [[-24, [-12, -9, -5]], [-28, [-16, -12, -9]], [-21, [-9, -5, -2]], [-29, [-17, -13, -10]]],
-    arp: [[2, 1], [4, 2]], lead: { day: 'musicbox', dusk: 'musicbox', night: 'celesta' },
+    arp: [[2, 1], [4, 2]], lead: { day: 'musicbox', dusk: 'musicbox', night: 'celesta' }, arpVoice: 'harp',
+  },
+  // the Park: a bouncy marimba tune in F (F, Dm, Bb, C) that skips up the chord and tumbles back down
+  park: {
+    base: 349.23, scale: MAJOR, slots: 8, slot: 0.33, swing: 0.1, padG: 0.013,
+    mel: ['0-2-4-2-', '5-4-2-0-', '3-5-7-5-', '4-6-8-6-', '7-4-2-4-', '5-7-9-7-', '8-7-5-3-', '4-2-4---'],
+    chords: [[-24, [0, 4, 7, 12]], [-27, [-3, 0, 4, 9]], [-19, [-7, -3, 0, 5]], [-17, [-5, -1, 2, 7]]],
+    arp: [[1, 1], [2, 2], [3, 3], [5, 2], [6, 1], [7, 2]], lead: { day: 'marimba', dusk: 'musicbox', night: 'celesta' }, arpVoice: 'pluck',
+  },
+  // the Docks: a rolling sea-shanty in D mixolydian (D, C, G, A7), two beats of three to the bar, on a squeezebox
+  docks: {
+    base: 293.66, scale: MIXO, slots: 6, slot: 0.3, swing: 0, padG: 0.014,
+    mel: ['0-2-4-', '6-3-1-', '3-5-7-', '4-2-1-', '7-5-4-', '6-4-3-', '5-7-8-', '4-1-4-'],
+    chords: [[-24, [0, 4, 7, 12]], [-26, [-2, 2, 5, 10]], [-19, [-7, -3, 0, 5]], [-17, [-5, -1, 2, 5]]],
+    arp: [[1, 1], [2, 2], [4, 1], [5, 2]], lead: { day: 'accordion', dusk: 'harp', night: 'celesta' }, arpVoice: 'uke',
+  },
+  // the Farm: a slow folk tune in E-flat (Eb, Ab, Bb7, Eb) on a banjo, oom-pah bass
+  farm: {
+    base: 311.13, scale: MAJOR, slots: 8, slot: 0.52, swing: 0.12, padG: 0.012,
+    mel: ['4---2-0-', '3---5-3-', '4-6-4-1-', '2---0---', '4-4-5-4-', '3-3-5-7-', '8-6-4-1-', '2-0-----'],
+    chords: [[-24, [0, 4, 7, 12]], [-19, [-7, -3, 0, 5]], [-17, [-5, -1, 2, 5]], [-24, [0, 4, 7, 12]]],
+    arp: [[2, 1], [3, 2], [6, 1], [7, 2]], lead: { day: 'banjo', dusk: 'harp', night: 'musicbox' }, arpVoice: 'pluck',
+  },
+  // the Reef: slow and floating, E lydian (Emaj7, F#7, Amaj7, B) on glass, with a harp that never stops flowing
+  reef: {
+    base: 329.63, scale: LYDIAN, slots: 8, slot: 0.62, swing: 0, padG: 0.022, swell: true,
+    mel: ['4---2-1-', '3---1---', '5-4-2---', '4-6-7---', '7---9-8-', '8---6-3-', '5-7-8-7-', '6---4---'],
+    chords: [[-24, [0, 4, 7, 11]], [-22, [2, 6, 9, 12]], [-19, [-7, -3, 0, 4]], [-17, [-5, -1, 2, 6]]],
+    arp: [[1, 1], [2, 2], [3, 3], [4, 2], [5, 1], [6, 2], [7, 3]], lead: { day: 'glass', dusk: 'celesta', night: 'musicbox' }, arpVoice: 'harp',
   },
 });
 
@@ -215,7 +247,7 @@ export function areaBar(ctx, out, t0, b, areaId, time, rng) {
     A.arp.forEach(([s, ti], k) => {
       if (T.arp === 0 || (T.arp < 1 && k % 2 === 1)) return;
       const late = s % 2 === 1 ? A.swing * slot * 0.8 : 0;
-      note(ctx, out, base * semis(tones[ti % tones.length]), t0 + s * slot + late + (rng() - 0.5) * 0.01, 1.2 * T.ring, areaId === 'neighborhood' ? 'rhodes' : areaId === 'woods' ? 'pluck' : areaId === 'seaside' ? 'uke' : 'harp', 0.5 + rng() * 0.12, -0.5 + ((k * 0.37) % 1), T.lp);
+      note(ctx, out, base * semis(tones[ti % tones.length]), t0 + s * slot + late + (rng() - 0.5) * 0.01, 1.2 * T.ring, A.arpVoice, 0.5 + rng() * 0.12, -0.5 + ((k * 0.37) % 1), T.lp);
     });
     // bass: once or twice a bar; at night a slow rock between the root and its fifth
     note(ctx, out, base * semis(bass), t0, bar * 0.92, 'bass', 1);
@@ -230,10 +262,10 @@ export function areaBar(ctx, out, t0, b, areaId, time, rng) {
 /** Seconds in one bar of an area at a time of day. */
 export const areaBarSeconds = (areaId, time) => AREAS[areaId].slot * TIMES[time].tempo * AREAS[areaId].slots;
 
-// ---- six richer sound effects -----------------------------------------------------------------------------
+// ---- seven richer sound effects -----------------------------------------------------------------------------
 // Each is built from several layers and takes a seed, so no two playings are the same: pitch, timing and level
 // wander a little, and the shapes stay the same. All of them are short (under 2 s).
-export const FX_NAMES = Object.freeze(['meow', 'purr', 'chime', 'discovery', 'pounce', 'tap']);
+export const FX_NAMES = Object.freeze(['meow', 'purr', 'chime', 'discovery', 'jump', 'land', 'tap']);
 
 const noiseBuf = (ctx, secs, rng) => {
   const n = Math.floor(ctx.sampleRate * secs), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
@@ -258,8 +290,8 @@ const osc = (ctx, dest, type, f0, f1, t, dur, g, atk = 0.004, detune = 0) => {
 const FX = {
   // the meow: three stacked, slightly detuned saw voices and an octave through two sweeping vowel bands, a
   // throaty low layer, a growing vibrato, and a breath of noise at both ends; each time a little different
-  meow(ctx, dest, t, rng) {
-    const P = meowParams('meow', { pitch: 0.94 + rng() * 0.14, rate: 0.92 + rng() * 0.16, gain: 1 });
+  meow(ctx, dest, t, rng, o = {}) {
+    const P = meowParams(o.kind ?? 'meow', { pitch: (0.94 + rng() * 0.14) * (o.pitch ?? 1), rate: (0.92 + rng() * 0.16) * (o.rate ?? 1), gain: o.gain ?? 1 });
     const mix = ctx.createGain(); env(mix, t, P.amp * 1.15, 0.03, t + P.dur + 0.1);
     const pan = ctx.createStereoPanner(); pan.pan.value = (rng() - 0.5) * 0.5; mix.connect(pan).connect(dest);
     const vib = ctx.createOscillator(); vib.frequency.value = P.vib * (0.9 + rng() * 0.2); vib.start(t); vib.stop(t + P.dur + 0.15);
@@ -282,9 +314,9 @@ const FX = {
   },
   // the purr: breathing in and out (a slow swell), a 25 Hz flutter on low noise and a low saw, plus a quiet
   // body of 50/100 Hz sines; the rate drifts a little so it never sounds like a drum machine
-  purr(ctx, dest, t, rng) {
-    const dur = 1.9, out = ctx.createGain();
-    out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(0.16, t + 0.35); out.gain.setValueAtTime(0.16, t + dur - 0.55); out.gain.linearRampToValueAtTime(0.0001, t + dur);
+  purr(ctx, dest, t, rng, o = {}) {
+    const dur = clamp(o.dur ?? 1.9, 0.4, 12), up = Math.min(0.35, dur * 0.35), down = Math.min(0.55, dur * 0.45), out = ctx.createGain();
+    out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(0.16, t + up); out.gain.setValueAtTime(0.16, t + dur - down); out.gain.linearRampToValueAtTime(0.0001, t + dur);
     const pan = ctx.createStereoPanner(); pan.pan.value = (rng() - 0.5) * 0.3; out.connect(pan).connect(dest);
     const breath = ctx.createGain(); breath.gain.value = 0.78;
     const flutter = ctx.createGain(); flutter.gain.value = 0.5; breath.connect(flutter);
@@ -322,13 +354,16 @@ const FX = {
     pad(ctx, dest, [key, key * semis(4), key * semis(7), key * semis(11)], t, 1.5, 0.04, 2200);
     noiseHit(ctx, dest, rng, t + n * step * 0.6, 0.9, { type: 'highpass', f0: 5000, f1: 8000, g: 0.016, atk: 0.3 });
   },
-  // jump and land: a soft airy whoosh with a small rising "boing", then a landing: a low thump, a soft paw pad
-  // of lowpassed noise, and sometimes (not always) the tiny ring of a collar bell
-  pounce(ctx, dest, t, rng) {
+  // the jump: a soft airy whoosh with a small rising "boing"
+  jump(ctx, dest, t, rng) {
     const pitch = 0.9 + rng() * 0.2;
     noiseHit(ctx, dest, rng, t, 0.24, { f0: 500 * pitch, f1: 1900 * pitch, q: 1.3, g: 0.06, atk: 0.08 });
     osc(ctx, dest, 'sine', 330 * pitch, 560 * pitch, t, 0.14, 0.03, 0.02);
-    const l = t + 0.34 + rng() * 0.04;
+  },
+  // the landing, played when the paws touch down: a low thump, a soft paw pad of lowpassed noise, and
+  // sometimes (not always) the tiny ring of a collar bell
+  land(ctx, dest, t, rng) {
+    const pitch = 0.9 + rng() * 0.2, l = t;
     osc(ctx, dest, 'sine', 120 * pitch, 48, l, 0.2, 0.15, 0.004);
     osc(ctx, dest, 'triangle', 220, 90, l, 0.06, 0.04, 0.002);
     noiseHit(ctx, dest, rng, l, 0.12, { type: 'lowpass', f0: 900, f1: 260, g: 0.07, atk: 0.003 });
@@ -346,14 +381,15 @@ const FX = {
 };
 
 // level trims so each effect is about as loud as today's version of it
-const FX_LEVEL = { meow: 1.4, purr: 1.7, chime: 1, discovery: 0.4, pounce: 0.7, tap: 1 };
+const FX_LEVEL = { meow: 1.4, purr: 1.7, chime: 1, discovery: 0.4, jump: 0.7, land: 0.7, tap: 1 };
 
 /** Plays one effect from `when`. Different seeds sound a little different. */
-export function playFx(ctx, dest, when, name, seed = 1) {
+/** `opts` shapes a voice: { pitch, rate, gain, kind } for the meow, { dur } for the purr. */
+export function playFx(ctx, dest, when, name, seed = 1, opts = {}) {
   const fx = FX[name];
   if (!fx) throw new Error(`music2: unknown effect ${name}`);
   const g = ctx.createGain();
   g.gain.value = FX_LEVEL[name];
   g.connect(dest);
-  fx(ctx, g, when, mulberry32((seed * 2654435761) >>> 0));
+  fx(ctx, g, when, mulberry32((seed * 2654435761) >>> 0), opts);
 }
