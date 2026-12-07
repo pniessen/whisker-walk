@@ -13,7 +13,13 @@
                              unskilled pounce, player.js)
        dressed=1             the full kit
        title=...             a caption for the sheet (e.g. "before" / "after")
-       old=1                 the animator's old poses (the jump's poses not loaded): today's jump
+       old=1                 the animator's old poses (the jump's poses not loaded): the jump before round 1
+       kind=high|long|drop   round 2: a jump up onto a 1 m ledge, across a 2 m gap (the leap's whole-cat pitch),
+                             down off a 1.2 m ledge, on the game's own arcs (climbarc.js, traversal.js), with scenery
+       kind=partner          round 2: a co-walk cat's pounce (remotecats.js), on this device's clock, hopped
+       round=1               the same jump with round 1's poses (every jump the plain pounce's; a partner held in
+                             the reach, on the ground, no landing beat): the "before" of round 2
+       rows=2                only the side close-up and the fixed camera
      Rows: side close-up (camera rides with the cat), 3/4 close-up, side with a fixed camera (the arc's height).
      window.__ready is true after the first frame; window.__shot(name) redraws and answers name. -->
 <style>
@@ -31,6 +37,11 @@
   import { animateCat } from '/src/cat/animator.js';
   import { createSun, createFill, DEFAULT_GROUND_BOUNCE } from '/src/render/rig.js';
   import { buildEnvMap, litMaterial } from '/src/render/materials.js';
+  import { climbArc } from '/src/climbarc.js';
+  import { HOP } from '/src/traversal.js';
+  import { LEAP_PITCH } from '/src/traversallive.js';
+  import { BASE_POUNCE_ARC } from '/src/player.js';
+  import { PARTNER_JUMP } from '/src/cat/jumppose.js';
 
   // The jump's poses load lazily in the game (game/jumpclock.js); here at once, when this build has them.
   if (new URLSearchParams(location.search).get('old') !== '1') try {
@@ -55,9 +66,24 @@
     land(0.25), land(0.65),
     ['settled', 'follow', undefined, AIR + LAND + 0.1],
   ];
-  const lift = (f) => (f[1] === 'pounce' ? hop * 4 * f[2] * (1 - f[2]) : 0); // player.js hopOffset
+  // Round 2's kinds: where each frame is drawn (y up, z along the jump: the cat faces -z) and what stands there.
+  const kind = params.get('kind') || '', r1 = params.get('round') === '1';
+  const up = climbArc({ x: 0, y: 0, z: 0 }, { x: 0, y: 1.0, z: -0.8 }, BASE_POUNCE_ARC);
+  const down = climbArc({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0, z: -1 }, BASE_POUNCE_ARC);
+  const leapApex = HOP.leap.apex + HOP.leap.apexPerM * 2;
+  const KIND_ARC = {
+    high: { y0: 0, y1: 1, d: 0.8, y: (u) => -up.dy * u + up.apex * 4 * u * (1 - u), boxes: [[0, 1, -0.55, -2.5]] },
+    long: { y0: 0.5, y1: 0.5, d: 2, y: (u) => 0.5 + leapApex * 4 * u * (1 - u), pitch: (u) => LEAP_PITCH * (1 - 2 * u), boxes: [[0, 0.5, 1.5, -0.3], [0, 0.5, -1.7, -3.5]] },
+    drop: { y0: 1.2, y1: 0, d: 1, y: (u) => 1.2 - down.dy * u + down.apex * 4 * u * (1 - u), boxes: [[0, 1.2, 1.5, -0.15]] },
+    partner: { y0: 0, y1: 0, d: 1.2, y: (u) => (r1 ? 0 : PARTNER_JUMP.hop * 4 * u * (1 - u)), boxes: [] },
+  }[kind];
+  const where = (f) => {
+    if (!KIND_ARC) return { y: f[1] === 'pounce' ? hop * 4 * f[2] * (1 - f[2]) : 0, z: 0, pitch: 0 }; // player.js hopOffset
+    const A = KIND_ARC, u = f[1] === 'pounce' ? f[2] : f[3] < 0 ? 0 : 1;
+    return { y: f[1] === 'pounce' ? A.y(u) : u ? A.y1 : A.y0, z: -A.d * u, pitch: f[1] === 'pounce' && A.pitch ? A.pitch(u) : 0 };
+  };
 
-  const TW = 220, TH = 250, HEAD = 34, ROWS = 3;
+  const TW = 220, TH = 250, HEAD = 34, ROWS = params.get('rows') === '2' ? 2 : 3;
   const W = TW * FRAMES.length, H = HEAD + TH * ROWS;
   const canvas = document.createElement('canvas');
   canvas.id = 'gl';
@@ -86,6 +112,11 @@
   grid.position.y = 0.002;
   scene.add(grid);
 
+  for (const [x, top, z0, z1] of KIND_ARC?.boxes ?? []) { // a ledge: [x, its top, from z, to z]
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.6, top, Math.abs(z1 - z0)), litMaterial(0x9a8a74));
+    box.position.set(x, top / 2, (z0 + z1) / 2);
+    scene.add(box);
+  }
   const cat = buildCat(breed, { ...acc });
   scene.add(cat);
   const cam = new THREE.PerspectiveCamera(30, TW / TH, 0.05, 100);
@@ -102,21 +133,27 @@
     labels.textContent = '';
     renderer.setScissor(0, 0, W, H); renderer.setViewport(0, 0, W, H);
     renderer.setClearColor(0x20242a); renderer.clear();
-    label(`${title}  ${breed}${acc.body ? ' dressed' : ''}  ·  rows: side close-up, 3/4 close-up, side fixed camera (hop ${hop} m)`, 8, 6, 'title');
+    const what = KIND_ARC ? `${kind} jump${r1 ? ' (round 1 poses)' : ''}` : `hop ${hop} m`;
+    label(`${title}  ${breed}${acc.body ? ' dressed' : ''}  ·  ${what}  ·  rows: side close-up, ${ROWS === 3 ? '3/4 close-up, ' : ''}side fixed camera`, 8, 6, 'title');
     FRAMES.forEach((f, i) => {
-      const [name, state, u, sec] = f;
+      const [name, st0, u, sec] = f;
+      const state = kind === 'partner' && r1 && st0 === 'land' ? 'follow' : st0; // round 1: the couch cat went straight back to standing
+      // the kind the clock would keep (game/jumpclock.js); round 1 knew none. A round-1 partner had no clock.
+      cat.userData.jumpClock = { pose: state, len: 1, el: 0, kind: r1 || kind === 'partner' ? '' : kind, drawn: state, lift: 0 };
       // the cat's own clock runs on, so the tail's sway is the same in both builds at the same frame
-      animateCat(cat, state, 1.3 + sec, 0, false, 1, u);
-      const y = lift(f);
-      cat.position.set(0, y, 0);
+      animateCat(cat, state, 1.3 + sec, 0, false, 1, kind === 'partner' && r1 ? undefined : u);
+      const { y, z, pitch } = where(f);
+      cat.position.set(0, y, z);
+      cat.rotation.order = 'YXZ'; cat.rotation.x = pitch;
       cat.updateMatrixWorld(true);
+      const yMid = KIND_ARC ? (KIND_ARC.y0 + KIND_ARC.y1) / 2 + 0.55 : 0.8, zMid = KIND_ARC ? -KIND_ARC.d / 2 : -0.1;
       for (let r = 0; r < ROWS; r++) {
-        const x0 = i * TW, yTop = HEAD + r * TH;
+        const x0 = i * TW, yTop = HEAD + r * TH, row = ROWS === 2 && r === 1 ? 2 : r;
         renderer.setViewport(x0, H - yTop - TH, TW, TH);
         renderer.setScissor(x0 + 1, H - yTop - TH + 1, TW - 2, TH - 2);
-        if (r === 0) { cam.fov = 30; cam.position.set(3.0, y + 0.45, -0.05); cam.lookAt(0, y + 0.3, -0.05); }
-        else if (r === 1) { cam.fov = 30; cam.position.set(2.2, y + 1.1, -1.9); cam.lookAt(0, y + 0.28, -0.05); }
-        else { cam.fov = 30; cam.position.set(4.4, 0.95, -0.1); cam.lookAt(0, 0.8, -0.1); }
+        if (row === 0) { cam.fov = 30; cam.position.set(3.0, y + 0.45, z - 0.05); cam.lookAt(0, y + 0.3, z - 0.05); }
+        else if (row === 1) { cam.fov = 30; cam.position.set(2.2, y + 1.1, z - 1.9); cam.lookAt(0, y + 0.28, z - 0.05); }
+        else { cam.fov = 30; cam.position.set(KIND_ARC ? 6.2 : 4.4, yMid + 0.15, zMid); cam.lookAt(0, yMid, zMid); }
         cam.updateProjectionMatrix();
         renderer.render(scene, cam);
         if (r === 0) label(name, x0 + 6, yTop + 4);
