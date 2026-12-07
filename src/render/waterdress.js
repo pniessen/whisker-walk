@@ -3,7 +3,7 @@ import { mulberry32, seedFromCode } from '../rng.js';
 import { waterGap, waterClearance, deckDistance } from '../world/builder.js';
 import { bankPieces, waterRamp, WATER_EVENING } from './water.js';
 import { fishSpots } from './fishjump.js';
-
+/** @import * as W from '../types/water.js' */ /** @import { Disc, XZ, Bounds, MeshNode } from '../types/render.js' */
 // ---------------------------------------------------------------------------
 // WATER DRESSING — the edge where the water meets the land (polish-water
 // Task 3). Without it every bank is a knife-straight line of grass meeting
@@ -171,7 +171,7 @@ const APRON_ROUGHNESS = 0.3;
 // Measured (HIGH, on the Gorge's ground): band 2,344, fill 424, stones 629 =
 // 3,397 (was 584). At a 1 m step the wobble's shortest wave (1.3 m) is
 // coarse, but it moves the lip only +-0.1 m; the bite carries the shape.
-const AREA_KNOBS = Object.freeze({
+const AREA_KNOBS = /** @type {Readonly<Record<string, W.Knobs>>} */ (Object.freeze({
   gorge: Object.freeze({
     horizon: 4,
     step: 1,
@@ -186,8 +186,8 @@ const AREA_KNOBS = Object.freeze({
     riffleLateral: 0.25,
     riffleClear: 0.1,
   }),
-});
-const NO_KNOBS = Object.freeze(/** @type {Record<string, any>} */ ({}));
+}));
+const NO_KNOBS = Object.freeze(/** @type {W.Knobs} */ ({}));
 
 // Stones: low-poly, grey-brown, about one every STONE_EVERY metres of bank.
 const STONE_EVERY = 4;
@@ -345,7 +345,7 @@ const FILLET_ORDER = 1;
 
 const TAU = Math.PI * 2;
 const phaseCache = new Map();
-function phases(seed) {
+function phases(/** @type {number} */ seed) {
   let p = phaseCache.get(seed);
   if (!p) {
     const r = mulberry32(seed >>> 0);
@@ -360,7 +360,7 @@ function phases(seed) {
 // closed ring (a bog) meets itself without a step.
 const WAVES = [4.7, 2.3, 1.3];
 const WEIGHTS = [0.55, 0.3, 0.15];
-function smoothNoise(seed, s, period, waves = WAVES) {
+function smoothNoise(/** @type {number} */ seed, /** @type {number} */ s, /** @type {number} */ period, waves = WAVES) {
   const p = phases(seed);
   let v = 0;
   for (let i = 0; i < 3; i++) {
@@ -377,7 +377,7 @@ function smoothNoise(seed, s, period, waves = WAVES) {
  * onto the land), smooth along `s`. Mostly over the water, so the straight
  * edge underneath is hidden.
  */
-export function bankWobble(seed, s, period = 0) {
+export function bankWobble(/** @type {number} */ seed, /** @type {number} */ s, period = 0) {
   return -0.1 + 0.2 * smoothNoise(seed, s, period);
 }
 
@@ -386,28 +386,28 @@ export function bankWobble(seed, s, period = 0) {
  * the water at `s` metres along a bank, before tapering: 'stream' 0.15..0.85,
  * 'pond' 0.10..0.60, smooth along `s` (snapped to `period` on a ring).
  */
-export function bankBite(seed, s, period = 0, kind = 'stream') {
+export function bankBite(/** @type {number} */ seed, /** @type {number} */ s, period = 0, kind = 'stream') {
   const n = smoothNoise(seed, s, period, BITE_WAVES);
   return kind === 'pond' ? 0.35 + 0.25 * n : 0.5 + 0.35 * n;
 }
 
 /** isStream(h) — a narrow rect water (min side <= 6 m), not the sea or a bog. */
-export function isStream(h) {
+export function isStream(/** @type {{ style?: string, footprint?: W.WaterShape } | null | undefined} */ h) {
   if (!h || h.style === 'sea' || h.style === 'bog') return false;
   const w = h.footprint;
   return w?.kind === 'rect' && Math.min(w.maxX - w.minX, w.maxZ - w.minZ) <= STREAM_MAX_W;
 }
 
 // The bite a water gets in this area: 'stream', 'pond' or null.
-function biteKind(areaId, h) {
+function biteKind(/** @type {string} */ areaId, /** @type {W.WaterHandle} */ h) {
   if (isStream(h)) return 'stream';
   const w = h.footprint;
-  if (h.style !== 'sea' && h.style !== 'bog' && w?.kind === 'circle' && BITE_CIRCLES[areaId]?.includes(w.id)) return 'pond';
+  if (h.style !== 'sea' && h.style !== 'bog' && w?.kind === 'circle' && /** @type {Readonly<Record<string, readonly string[]>>} */ (BITE_CIRCLES)[areaId]?.includes(/** @type {string} */ (w.id))) return 'pond';
   return null;
 }
 
 // The band's reach onto the land, 0.9..1.4 m, on its own slow wobble.
-function bankWidth(seed, s, period) {
+function bankWidth(/** @type {number} */ seed, /** @type {number} */ s, /** @type {number} */ period) {
   return 1.15 + 0.25 * smoothNoise(seed + 1, s, period);
 }
 
@@ -418,10 +418,10 @@ const NO_DRESSING = Object.freeze({ meshes: Object.freeze([]), update() {}, disp
 // Join a water's pieces end to end into polylines (shorePieces and bankPieces
 // hand them over in outline order); a chain whose end meets its start is a
 // ring.
-function chains(pieces) {
-  const out = [];
-  let cur = /** @type {{ pts: { x: number, z: number }[], closed: boolean } | null} */ (null);
-  const near = (ax, az, bx, bz) => Math.abs(ax - bx) < 1e-6 && Math.abs(az - bz) < 1e-6;
+function chains(/** @type {readonly W.ShorePiece[]} */ pieces) {
+  /** @type {W.Chain[]} */ const out = [];
+  let cur = /** @type {W.Chain | null} */ (null);
+  const near = (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => Math.abs(ax - bx) < 1e-6 && Math.abs(az - bz) < 1e-6;
   for (const p of pieces) {
     if (cur) {
       const last = cur.pts[cur.pts.length - 1];
@@ -450,11 +450,11 @@ function chains(pieces) {
 // Samples along a chain: every vertex, plus extra ones so no gap exceeds
 // STEP. Each carries its arc length `s` and the unit normal pointing onto the
 // land (`nx`, `nz`).
-function sampleChain(chain, w, step = STEP) {
+function sampleChain(/** @type {W.Chain} */ chain, /** @type {W.WaterShape} */ w, step = STEP) {
   const { pts, closed } = chain;
   const n = pts.length;
   const segs = closed ? n : n - 1;
-  const raw = [];
+  /** @type {W.BankSample[]} */ const raw = [];
   let s = 0;
   for (let i = 0; i < segs; i++) {
     const a = pts[i], b = pts[(i + 1) % n];
@@ -462,11 +462,11 @@ function sampleChain(chain, w, step = STEP) {
     const k = Math.max(1, Math.ceil(len / step));
     for (let j = 0; j < k; j++) {
       const t = j / k;
-      raw.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, s: s + len * t });
+      raw.push(/** @type {W.BankSample} */ ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, s: s + len * t }));
     }
     s += len;
   }
-  if (!closed) raw.push({ x: pts[n - 1].x, z: pts[n - 1].z, s });
+  if (!closed) raw.push(/** @type {W.BankSample} */ ({ x: pts[n - 1].x, z: pts[n - 1].z, s }));
   const m = raw.length;
   for (let i = 0; i < m; i++) {
     const prev = raw[closed ? (i - 1 + m) % m : Math.max(0, i - 1)];
@@ -483,12 +483,12 @@ function sampleChain(chain, w, step = STEP) {
 }
 
 // Split a sample run where it leaves the box (bounds + HORIZON_M).
-function clipRuns(sampled, box) {
-  const inside = (p) => p.x >= box.minX && p.x <= box.maxX && p.z >= box.minZ && p.z <= box.maxZ;
+function clipRuns(/** @type {W.Sampled} */ sampled, /** @type {Bounds} */ box) {
+  const inside = (/** @type {W.BankSample} */ p) => p.x >= box.minX && p.x <= box.maxX && p.z >= box.minZ && p.z <= box.maxZ;
   const all = sampled.samples.every(inside);
   if (all) return [{ samples: sampled.samples, closed: sampled.closed }];
-  const runs = [];
-  let cur = [];
+  /** @type {{ samples: W.BankSample[], closed: boolean }[]} */ const runs = [];
+  /** @type {W.BankSample[]} */ let cur = [];
   for (const p of sampled.samples) {
     if (inside(p)) cur.push(p);
     else { if (cur.length > 1) runs.push({ samples: cur, closed: false }); cur = []; }
@@ -504,7 +504,7 @@ function clipRuns(sampled, box) {
 // fewer triangles than a strip of its own and no seam between them.
 const PER = 6;
 
-function bankProfile(p, ctx) {
+function bankProfile(/** @type {W.BankSample} */ p, /** @type {W.BankCtx} */ ctx) {
   const { seed, period, waterY, colors, undecked } = ctx;
   const strength = colors.alpha ?? 1;
   const wob = bankWobble(seed, p.s, period);
@@ -516,8 +516,8 @@ function bankProfile(p, ctx) {
   // (and a bite's strip is land to the eye: never wet over it)
   const fillets = ctx.fillets;
   const bite = p.bite ?? 0;
-  const wet = (k, x, z) => k >= bite && waterClearance(undecked, x, z) < 0.05 && !(fillets && inFilletFill(fillets, x, z));
-  const clear = (o) => {
+  const wet = (/** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ z) => k >= bite && waterClearance(undecked, x, z) < 0.05 && !(fillets && inFilletFill(fillets, x, z));
+  const clear = (/** @type {number} */ o) => {
     let k = o;
     while (k > onLand && wet(k, p.x + p.nx * k, p.z + p.nz * k)) k -= 0.1;
     return Math.max(k, onLand);
@@ -528,7 +528,7 @@ function bankProfile(p, ctx) {
   const fa = FOAM_ALPHA * (ctx.foamA ?? 1);
   // A sample bent onto a fillet's arc: its land side lies over the fill,
   // which rides over the water, so those rows ride over the fill.
-  const landY = (y) => (p.fillTop === undefined ? y : Math.max(y, p.fillTop));
+  const landY = (/** @type {number} */ y) => (p.fillTop === undefined ? y : Math.max(y, p.fillTop));
   // Over a bite the foam row and the lip ride over the fill, wherever the
   // wobble puts them: the fill's water edge (offset 0) lies past the lip or
   // between it and onLand when wob <= 0, between the foam row and the lip when
@@ -539,14 +539,14 @@ function bankProfile(p, ctx) {
   // water side first: the foam line just off the lip, then the lip
   // itself, then up onto the land and out to nothing.
   // [offset, y, colour, alpha, foam flag, swash metres]
-  return [
+  return /** @type {W.BandRow[]} */ ([
     [wob - 0.34, waterY + LIP_LIFT, foamC, 0, 1, 0],
     [wob - 0.12, lipY, foamC, fa, 1, 0],
     [wob, lipY, wetC, BAND_ALPHA.lip * strength, 0, 0],
     [onLand, landY(waterY + LIP_LIFT), wetC, BAND_ALPHA.lip * strength, 0, 0],
     [shoulder, landY(LAND_Y), wetC, BAND_ALPHA.shoulder * strength, 0, 0],
     [outer, landY(LAND_Y), dampC, 0, 0, 0],
-  ];
+  ]);
 }
 
 // The Gorge's lighter band (AREA_KNOBS.light): three rows per sample. A mud
@@ -555,20 +555,20 @@ function bankProfile(p, ctx) {
 // already makes the edge wander, and at a 3 m step the wobble's 1.3 m waves
 // would only zig-zag.
 const LIGHT_ROWS = 3;
-function lightBankProfile(p, ctx) {
+function lightBankProfile(/** @type {W.BankSample} */ p, /** @type {W.BankCtx} */ ctx) {
   const { waterY, colors, wetC, dampC, foamC } = ctx;
   const strength = colors.alpha ?? 1;
   const width = bankWidth(ctx.seed, p.s, ctx.period);
-  const landY = (y) => (p.fillTop === undefined ? y : Math.max(y, p.fillTop));
-  return [
+  const landY = (/** @type {number} */ y) => (p.fillTop === undefined ? y : Math.max(y, p.fillTop));
+  return /** @type {W.BandRow[]} */ ([
     [-0.3, waterY + LIP_LIFT, foamC, 0, 1, 0],
     [0.02, landY(waterY + LIP_LIFT), wetC, BAND_ALPHA.lip * strength, 0, 0],
     [width, landY(LAND_Y), dampC, 0, 0, 0],
-  ];
+  ]);
 }
 
 /** seaLip(seed, s) — the foam's lace edge, metres up the beach from the slab. */
-function seaLip(seed, s) {
+function seaLip(/** @type {number} */ seed, /** @type {number} */ s) {
   const p = phases(seed);
   return SEA_LIP
     + SEA_LIP_AMP[0] * Math.sin((TAU * s) / SEA_LIP_WAVES[0] + p[0])
@@ -583,44 +583,44 @@ function seaLip(seed, s) {
 // centimetres of float are invisible from the cat's camera, and one height
 // means the strip never dips under the slab's edge.
 const SEA_ROWS = 6;
-function seaProfile(p, ctx) {
+function seaProfile(/** @type {W.BankSample} */ p, /** @type {W.SeaCtx} */ ctx) {
   const lip = seaLip(ctx.seed, p.s);
   const y = ctx.waterY + LIP_LIFT;
   const fade = ctx.fadeFrom === undefined ? 1
     : smooth01((p.s - ctx.fadeFrom) / SEA_FADE) * smooth01((ctx.fadeTo - p.s) / SEA_FADE);
   const f = ctx.foamC;
   const k = ctx.foamA ?? 1;
-  const out = (o) => Math.max(o, -SEA_OUT_MAX);
-  return [
+  const out = (/** @type {number} */ o) => Math.max(o, -SEA_OUT_MAX);
+  return /** @type {W.BandRow[]} */ ([
     [out(lip - 1.15), y, f, 0, 1, SEA_SWASH],
     [out(lip - 0.7), y, f, 0.4 * fade * k, 1, SEA_SWASH],
     [lip - 0.38, y, f, 0.22 * fade * k, 1, SEA_SWASH],
     [lip - 0.12, y, f, 0.85 * fade * k, 1, SEA_SWASH],
     [lip, y, f, 0.9 * fade * k, 1, SEA_SWASH],
     [lip + 0.14, y, f, 0, 1, SEA_SWASH],
-  ];
+  ]);
 }
 
 // A riffle's foam streak: three rows across, the middle one pale and the
 // sides gone; `p.k` fades it in and out along its length.
 const RIFFLE_ROWS = 3;
-function riffleProfile(p, ctx) {
+function riffleProfile(/** @type {W.BankSample} */ p, /** @type {W.RiffleCtx} */ ctx) {
   const y = ctx.waterY + LIP_LIFT;
   const c = ctx.foamC;
-  const a = STREAK_ALPHA * p.k * (ctx.foamA ?? 1);
-  return [
+  const a = STREAK_ALPHA * /** @type {number} */ (p.k) * (ctx.foamA ?? 1);
+  return /** @type {W.BandRow[]} */ ([
     [-ctx.halfW, y, c, 0, 1, 0],
     [0, y, c, a, 1, 0],
     [ctx.halfW, y, c, 0, 1, 0],
-  ];
+  ]);
 }
 
-function smooth01(t) {
+function smooth01(/** @type {number} */ t) {
   const k = t < 0 ? 0 : t > 1 ? 1 : t;
   return k * k * (3 - 2 * k);
 }
 
-function bandGeometry(runs) {
+function bandGeometry(/** @type {readonly W.Run[]} */ runs) {
   let verts = 0, quads = 0;
   for (const r of runs) {
     const n = r.samples.length;
@@ -692,7 +692,7 @@ function bandGeometry(runs) {
 
 // The foam line's breathe: a per-vertex flag scales its alpha by one uniform,
 // so the band and the foam share a draw and only the foam moves.
-function bandMaterial(breathe, swash) {
+function bandMaterial(/** @type {{ value: number }} */ breathe, /** @type {{ value: number }} */ swash) {
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     transparent: true,
@@ -738,14 +738,14 @@ function bandMaterial(breathe, swash) {
 
 // --- stones ------------------------------------------------------------------
 
-function stoneSpots(runs, areaData, keepOut = []) {
+function stoneSpots(/** @type {readonly W.Run[]} */ runs, /** @type {W.DressArea} */ areaData, /** @type {readonly Disc[]} */ keepOut = []) {
   const b = areaData.bounds;
   const colliders = areaData.colliders ?? [];
-  const spots = [];
+  /** @type {W.Stone[]} */ const spots = [];
   for (const run of runs) {
     const { samples, ctx } = run;
     if (ctx.noStones) continue;
-    const rng = mulberry32(ctx.stoneSeed);
+    const rng = mulberry32(/** @type {number} */ (ctx.stoneSeed));
     const every = ctx.stoneEvery ?? STONE_EVERY;
     let next = samples[0].s + rng() * every;
     for (const p of samples) {
@@ -760,9 +760,9 @@ function stoneSpots(runs, areaData, keepOut = []) {
       // a stone on a bite's strip is on land to the eye
       if (!(out < (p.bite ?? 0) - 0.05) && waterClearance(ctx.undecked, x, z) < 0.1) continue;
       if (deckDistance(areaData.waters, x, z) < 1.5) continue;
-      if (colliders.some((k) => Math.hypot(x - k.x, z - k.z) <= k.r + 0.1)) continue;
+      if (colliders.some((/** @type {Disc} */ k) => Math.hypot(x - k.x, z - k.z) <= k.r + 0.1)) continue;
       // rest spots, finds and the like have no collider: stay clear of them too
-      if (keepOut.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + STONE_KEEP_GAP)) continue;
+      if (keepOut.some((/** @type {Disc} */ k) => Math.hypot(x - k.x, z - k.z) < k.r + STONE_KEEP_GAP)) continue;
       spots.push({ x, z, r, spin, tone });
     }
   }
@@ -773,12 +773,12 @@ function stoneSpots(runs, areaData, keepOut = []) {
 // above its `floor` are kept (the ground at 0 for a bank stone, the water's
 // surface for a riffle stone: both are opaque, so what lies wholly under them
 // is never seen). That is about half the triangles of a whole stone.
-function stonesGeometry(spots, extra = /** @type {{ pos: number[], col: number[] } | null} */ (null)) {
+function stonesGeometry(/** @type {readonly W.Stone[]} */ spots, extra = /** @type {{ pos: number[], col: number[] } | null} */ (null)) {
   const tmpl = new THREE.DodecahedronGeometry(1, 0);
   const src = tmpl.getAttribute('position');
   const per = src.count;
-  const pos = [];
-  const col = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const col = [];
   const c = new THREE.Color();
   const tri = new Float32Array(9);
   for (const s of spots) {
@@ -819,7 +819,7 @@ function stonesGeometry(spots, extra = /** @type {{ pos: number[], col: number[]
 
 // The generic bank for a water: its shore runs, each carrying what the band
 // and the stones need to draw it.
-function genericRuns(h, { areaId, areaData, box, undecked, evening = /** @type {'sunset' | 'dusk' | null} */ (null), fillets = /** @type {{ x: number, z: number, r: number, samples: { x: number, z: number, nx: number, nz: number }[] }[] | null} */ (null), ground = null, knobs = NO_KNOBS }) {
+function genericRuns(/** @type {W.WaterHandle} */ h, /** @type {{ areaId: string, areaData: W.DressArea, box: Bounds, undecked: W.WaterShape[], evening?: W.Evening, fillets?: W.Fillet[] | null, ground?: W.GroundMesh | null, knobs?: W.Knobs }} */ { areaId, areaData, box, undecked, evening = null, fillets = null, ground = null, knobs = NO_KNOBS }) {
   const w = h.footprint;
   const pieces = bankPieces(w, h.waters ?? areaData.waters);
   if (pieces.length === 0) return [];
@@ -828,7 +828,7 @@ function genericRuns(h, { areaId, areaData, box, undecked, evening = /** @type {
   const kind = ground ? biteKind(areaId, h) : null;
   const fillY = (h.y ?? 0.03) + FILL_LIFT;
   const seed0 = seedFromCode(`waterdress-${areaId}-${w.id}`);
-  const out = [];
+  /** @type {W.Run[]} */ const out = [];
   // Each chain (each bank of a stream, each ring of a water) has its own
   // wobble and stone seed, so two banks of one water don't share a profile.
   // The first chain keeps the water's own seed.
@@ -837,12 +837,12 @@ function genericRuns(h, { areaId, areaData, box, undecked, evening = /** @type {
     if (fillets) for (const f of fillets) bendOntoFillet(sampled.samples, f);
     const seed = ci ? seedFromCode(`waterdress-${areaId}-${w.id}-${ci}`) : seed0;
     if (kind) biteChain(sampled, { seed: seed + 3, kind, fillets, waters: areaData.waters, heights: areaData.waterFx, fillY, box, scale: knobs.biteScale, boxDead: knobs.boxDead, boxTaper: knobs.boxTaper });
-    const ctx = {
+    const ctx = /** @type {W.BankCtx} */ ({
       seed,
       stoneSeed: seed + 7,
       period: sampled.closed ? sampled.length : 0,
       waterY: h.y ?? 0.03,
-      colors: bog ? BOG_COLORS : (BANK_COLORS[areaId] ?? BANK_COLORS.woods),
+      colors: bog ? BOG_COLORS : (/** @type {Readonly<Record<string, { wet: number, damp: number }>>} */ (BANK_COLORS)[areaId] ?? BANK_COLORS.woods),
       undecked,
       rows: knobs.light ? LIGHT_ROWS : PER,
       profile: knobs.light ? lightBankProfile : bankProfile,
@@ -852,7 +852,7 @@ function genericRuns(h, { areaId, areaData, box, undecked, evening = /** @type {
       fillY,
       chainClosed: sampled.closed,
       chainLength: sampled.length,
-    };
+    });
     ctx.wetC = new THREE.Color(ctx.colors.wet);
     ctx.dampC = new THREE.Color(ctx.colors.damp);
     const ev = bog ? null : EVENING_FOAM[/** @type {'sunset' | 'dusk'} */ (evening)];
@@ -870,7 +870,7 @@ function genericRuns(h, { areaId, areaData, box, undecked, evening = /** @type {
 // `shores`), carried on along its own line SEA_REACH metres past the
 // walkable bounds — past the slab's own end where that comes first, so the
 // waterline runs on over the apron instead of stopping with the slab.
-function seaRuns(h, { areaId, areaData, evening = /** @type {'sunset' | 'dusk' | null} */ (null) }) {
+function seaRuns(/** @type {W.WaterHandle} */ h, /** @type {{ areaId: string, areaData: W.DressArea, evening?: W.Evening }} */ { areaId, areaData, evening = null }) {
   const w = h.footprint;
   const pieces = bankPieces(w, h.waters ?? areaData.waters);
   if (pieces.length === 0) return [];
@@ -885,7 +885,7 @@ function seaRuns(h, { areaId, areaData, evening = /** @type {'sunset' | 'dusk' |
     foamC: new THREE.Color(EVENING_FOAM[/** @type {'sunset' | 'dusk'} */ (evening)]?.sea ?? SEA_FOAM),
     ...(EVENING_FOAM[/** @type {'sunset' | 'dusk'} */ (evening)] ? { foamA: EVENING_FOAM[/** @type {'sunset' | 'dusk'} */ (evening)].seaA } : {}),
   };
-  const out = [];
+  /** @type {W.Run[]} */ const out = [];
   for (const [ci, ch] of chains(pieces).entries()) {
     const a = ch.pts[0], z = ch.pts[ch.pts.length - 1];
     const len = Math.hypot(z.x - a.x, z.z - a.z);
@@ -905,14 +905,14 @@ function seaRuns(h, { areaId, areaData, evening = /** @type {'sunset' | 'dusk' |
     }
     if (!(s1 - s0 > SEA_STEP)) continue;
     const n = Math.ceil((s1 - s0) / SEA_STEP);
-    const samples = [];
+    /** @type {W.BankSample[]} */ const samples = [];
     for (let i = 0; i <= n; i++) {
       const s = s0 + ((s1 - s0) * i) / n;
       samples.push({ x: a.x + tx * s, z: a.z + tz * s, s, nx, nz });
     }
     out.push({
       samples, closed: false, w,
-      ctx: { ...ctx0, seed: ci ? seedFromCode(`waterdress-${areaId}-${w.id}-${ci}`) : ctx0.seed, fadeFrom: s0, fadeTo: s1 },
+      ctx: /** @type {W.SeaCtx} */ ({ ...ctx0, seed: ci ? seedFromCode(`waterdress-${areaId}-${w.id}-${ci}`) : ctx0.seed, fadeFrom: s0, fadeTo: s1 }),
     });
   }
   return out;
@@ -922,12 +922,12 @@ function seaRuns(h, { areaId, areaData, evening = /** @type {'sunset' | 'dusk' |
 // slab, reaching APRON_M past every edge that is not a beach, tucked
 // APRON_TUCK under the slab's open edges and none at all on a beach side.
 // Deep-sea colour, a little under the sea's surface.
-function apronQuads(h) {
+function apronQuads(/** @type {W.WaterHandle} */ h) {
   const w = h.footprint;
   if (w.kind !== 'rect') return [];
   const shores = w.shores ?? [];
-  const far = (side) => (shores.includes(side) ? 0 : APRON_M);
-  const tuck = (side) => (shores.includes(side) ? 0 : APRON_TUCK);
+  const far = (/** @type {string} */ side) => (shores.includes(side) ? 0 : APRON_M);
+  const tuck = (/** @type {string} */ side) => (shores.includes(side) ? 0 : APRON_TUCK);
   const outer = {
     minX: w.minX - far('minX'), maxX: w.maxX + far('maxX'),
     minZ: w.minZ - far('minZ'), maxZ: w.maxZ + far('maxZ'),
@@ -945,9 +945,9 @@ function apronQuads(h) {
   ].filter(([x0, x1, z0, z1]) => x1 - x0 > 1e-6 && z1 - z0 > 1e-6).map((q) => [...q, y]);
 }
 
-function apronMesh(quads, color, ev = /** @type {{ mul: number[], glow: number } | null} */ (null)) {
+function apronMesh(/** @type {readonly number[][]} */ quads, /** @type {readonly number[]} */ color, ev = /** @type {W.EveningTint | null} */ (null)) {
   const pos = new Float32Array(quads.length * 12);
-  const index = [];
+  /** @type {number[]} */ const index = [];
   let v = 0;
   for (const [x0, x1, z0, z1, y] of quads) {
     // counter-clockwise seen from above, so the face looks up
@@ -989,7 +989,7 @@ function apronMesh(quads, color, ev = /** @type {{ mul: number[], glow: number }
 // arc (see BANK_FILLETS). Each edge leaves the corner going into the water's
 // side along one axis; `u` is the radial direction of that edge's tangent
 // point, `v` the perpendicular one turning toward the corner.
-function bendOntoFillet(samples, f) {
+function bendOntoFillet(/** @type {readonly W.BankSample[]} */ samples, /** @type {W.Fillet} */ f) {
   const { x, z, r, wx, wz } = f;
   const cx = x + wx * r, cz = z + wz * r;
   const e = 1e-6;
@@ -1023,8 +1023,8 @@ function bendOntoFillet(samples, f) {
 // Samples already bent onto a fillet keep bite 0. The bite also tapers like
 // an open end toward the edge of the drawn box, where clipRuns cuts the run:
 // no square step where the strip stops.
-function biteChain(sampled, { seed, kind, fillets, waters, heights = [], fillY, box = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null), scale = 1, boxDead = BITE_END_DEAD, boxTaper = BITE_END }) {
-  const { samples, closed, length } = sampled;
+function biteChain(/** @type {W.Sampled} */ sampled, /** @type {{ seed: number, kind: string, fillets?: readonly W.Fillet[] | null, waters?: readonly W.WaterShape[], heights?: readonly W.WaterHandle[], fillY: number, box?: Bounds | null, scale?: number, boxDead?: number, boxTaper?: number }} */ { seed, kind, fillets, waters, heights = [], fillY, box = null, scale = 1, boxDead = BITE_END_DEAD, boxTaper = BITE_END }) {
+  const { samples, closed, length } = /** @type {W.Sampled & { samples: W.BittenSample[] }} */ (sampled);
   const period = closed ? length : 0;
   for (const p of samples) {
     p.x0 = p.x; p.z0 = p.z; p.nx0 = p.nx; p.nz0 = p.nz; p.bite = 0;
@@ -1045,7 +1045,7 @@ function biteChain(sampled, { seed, kind, fillets, waters, heights = [], fillY, 
     if (p.bite > 0) { p.x = p.x0 - p.nx0 * p.bite; p.z = p.z0 - p.nz0 * p.bite; }
   }
   const m = samples.length;
-  const n = [];
+  /** @type {(number[] | null)[]} */ const n = [];
   for (let i = 0; i < m; i++) {
     const p = samples[i];
     if (!(p.bite > 0)) { n.push(null); continue; }
@@ -1062,7 +1062,7 @@ function biteChain(sampled, { seed, kind, fillets, waters, heights = [], fillY, 
   for (let i = 0; i < m; i++) {
     const p = samples[i];
     const bitten = p.bite > 0;
-    if (bitten && n[i]) { p.nx = n[i][0]; p.nz = n[i][1]; }
+    if (bitten && n[i]) { p.nx = /** @type {number[]} */ (n[i])[0]; p.nz = /** @type {number[]} */ (n[i])[1]; }
     // A strip end that lies inside another water's footprint (a stream
     // running into a lake, two streams crossing) must clear that water too:
     // the fill rides FILL_LIFT over the highest water it overlaps. Samples
@@ -1083,7 +1083,7 @@ function biteChain(sampled, { seed, kind, fillets, waters, heights = [], fillY, 
   // samples (a strip end inside a higher water), the band and the fill split
   // that span's quads on different diagonals: the band rides over the higher
   // of the fills either side of it.
-  const tops = samples.map((p, i) => {
+  const tops = samples.map((/** @type {W.BittenSample} */ p, /** @type {number} */ i) => {
     if (p.fillet) return p.fillTop;
     const prev = closed ? samples[(i - 1 + m) % m] : samples[i - 1];
     const next = closed ? samples[(i + 1) % m] : samples[i + 1];
@@ -1096,7 +1096,7 @@ function biteChain(sampled, { seed, kind, fillets, waters, heights = [], fillY, 
 
 // Is (x, z) in a fillet's fill: inside the square r x r cell at the corner
 // and outside the arc?
-function inFilletFill(fillets, x, z) {
+function inFilletFill(/** @type {readonly W.FilletSpec[]} */ fillets, /** @type {number} */ x, /** @type {number} */ z) {
   for (const f of fillets) {
     const ax = (x - f.x) * f.wx, az = (z - f.z) * f.wz;
     if (ax < 0 || az < 0 || ax > f.r || az > f.r) continue;
@@ -1107,14 +1107,14 @@ function inFilletFill(fillets, x, z) {
 
 // The area's ground plane, if it is one fillets can borrow: a top-level mesh
 // tagged userData.ground (builder.js ground()) with a PlaneGeometry.
-function fillGround(scene) {
-  return scene?.children?.find((c) => c.isMesh && c.userData?.ground && c.name !== 'path' && c.visible !== false
-    && c.geometry?.type === 'PlaneGeometry' && c.geometry.parameters) ?? null;
+function fillGround(/** @type {THREE.Scene | null | undefined} */ scene) {
+  return /** @type {W.GroundMesh | null} */ (scene?.children?.find((/** @type {MeshNode & { geometry?: { parameters?: unknown } }} */ c) => c.isMesh && c.userData?.ground && c.name !== 'path' && c.visible !== false
+    && c.geometry?.type === 'PlaneGeometry' && c.geometry.parameters) ?? null);
 }
 
 // The ground's grid, ready to sample: its inverse world matrix, normal
 // matrix, plane parameters and the attributes to borrow.
-function groundSampler(ground) {
+function groundSampler(/** @type {W.GroundMesh} */ ground) {
   ground.updateWorldMatrix(true, false);
   const gg = ground.geometry;
   const { width, height, widthSegments: ws = 1, heightSegments: hs = 1 } = gg.parameters;
@@ -1122,7 +1122,7 @@ function groundSampler(ground) {
     inv: new THREE.Matrix4().copy(ground.matrixWorld).invert(),
     nmat: new THREE.Matrix3().getNormalMatrix(ground.matrixWorld),
     width, height, ws, hs,
-    attrs: ['uv', 'normal', 'color'].map((n) => [n, gg.getAttribute(n)]).filter(([, a]) => a),
+    attrs: /** @type {[string, THREE.BufferAttribute][]} */ (['uv', 'normal', 'color'].map((/** @type {string} */ n) => [n, gg.getAttribute(n)]).filter(([, a]) => a)),
     local: new THREE.Vector3(),
     nrm: new THREE.Vector3(),
   };
@@ -1133,7 +1133,7 @@ function groundSampler(ground) {
 // world space, as the fill's own matrix is the identity.
 // PlaneGeometry's vertex (ix, iy) sits at x = -w/2 + ix*w/ws,
 // y = h/2 - iy*h/hs, index iy*(ws+1)+ix.
-function sampleGround(g, x, y, z, out, v, names = /** @type {string[] | null} */ (null)) {
+function sampleGround(/** @type {W.GroundSampler} */ g, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Record<string, Float32Array>} */ out, /** @type {number} */ v, names = /** @type {string[] | null} */ (null)) {
   const { width, height, ws, hs } = g;
   g.local.set(x, y, z).applyMatrix4(g.inv);
   const gx = Math.min(ws, Math.max(0, ((g.local.x + width / 2) / width) * ws));
@@ -1154,7 +1154,7 @@ function sampleGround(g, x, y, z, out, v, names = /** @type {string[] | null} */
 }
 
 // Push triangle (a, b, c) wound to look up (+y).
-function pushUp(index, pos, a, b, c) {
+function pushUp(/** @type {number[]} */ index, /** @type {ArrayLike<number>} */ pos, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) {
   const abx = pos[b * 3] - pos[a * 3], abz = pos[b * 3 + 2] - pos[a * 3 + 2];
   const acx = pos[c * 3] - pos[a * 3], acz = pos[c * 3 + 2] - pos[a * 3 + 2];
   if (abz * acx - abx * acz >= 0) index.push(a, b, c); else index.push(a, c, b);
@@ -1166,14 +1166,14 @@ function pushUp(index, pos, a, b, c) {
 // the land's edge (x0 + nx0 * tuck) to the bitten point, at that run's fillY;
 // uv and normal sampled where each vertex lies, colour on the land beside it.
 // Quads whose two ends both have no bite are left out. Faces look up.
-function fillGeometry(fillets, biteRuns, ground) {
+function fillGeometry(/** @type {readonly W.Fillet[]} */ fillets, /** @type {readonly W.Run[]} */ biteRuns, /** @type {W.GroundMesh} */ ground) {
   const g = groundSampler(ground);
   const per = FILLET_SEGS + 2;
   const nFan = fillets.length * per;
-  const n = nFan + biteRuns.reduce((k, r) => k + r.samples.length * 2, 0);
+  const n = nFan + biteRuns.reduce((/** @type {number} */ k, /** @type {W.Run} */ r) => k + r.samples.length * 2, 0);
   const pos = new Float32Array(n * 3);
   const out = Object.fromEntries(g.attrs.map(([name, a]) => [name, new Float32Array(n * a.itemSize)]));
-  const index = [];
+  /** @type {number[]} */ const index = [];
   const vertNames = ['uv', 'normal'];
   let v = 0;
   for (const f of fillets) {
@@ -1198,7 +1198,7 @@ function fillGeometry(fillets, biteRuns, ground) {
     for (let i = 1; i <= FILLET_SEGS; i++) pushUp(index, pos, base, base + i, base + i + 1);
   }
   for (const run of biteRuns) {
-    const { samples, closed } = run;
+    const { samples, closed } = /** @type {{ samples: W.BittenSample[], closed: boolean }} */ (run);
     const base = v;
     for (const p of samples) {
       const y = p.fillY ?? run.ctx.fillY;
@@ -1232,8 +1232,8 @@ function fillGeometry(fillets, biteRuns, ground) {
 // The riffles of one stream (see RIFFLES): its stones, and its streaks as
 // band runs. Every draw comes off one rng in a fixed order per stone, before
 // any filter, so a stone dropped by a filter moves no other.
-function riffles(h, { areaId, areaData, box, undecked, evening, keepOut, knobs = NO_KNOBS }) {
-  const w = h.footprint;
+function riffles(/** @type {W.WaterHandle} */ h, /** @type {{ areaId: string, areaData: W.DressArea, box: Bounds, undecked: W.WaterShape[], evening: W.Evening, keepOut: readonly Disc[], knobs?: W.Knobs }} */ { areaId, areaData, box, undecked, evening, keepOut, knobs = NO_KNOBS }) {
+  const w = /** @type {W.RectWater} */ (h.footprint);
   const rng = mulberry32(seedFromCode(`waterdress-${areaId}-${w.id}-riffle`));
   const alongX = w.maxX - w.minX >= w.maxZ - w.minZ;
   const lo = Math.max(alongX ? w.minX : w.minZ, alongX ? box.minX : box.minZ);
@@ -1248,8 +1248,8 @@ function riffles(h, { areaId, areaData, box, undecked, evening, keepOut, knobs =
   const clear = knobs.riffleClear ?? RIFFLE_CLEAR;
   const every = knobs.riffleEvery ?? RIFFLE_EVERY, jit = knobs.riffleJit ?? RIFFLE_EVERY_JIT;
   const lateral = knobs.riffleLateral ?? RIFFLE_LATERAL;
-  const stones = [];
-  const streaks = [];
+  /** @type {(W.Stone & { y: number, water?: string })[]} */ const stones = [];
+  /** @type {(W.Run & { stone: number, ctx: W.RiffleCtx })[]} */ const streaks = [];
   for (let t = lo + RIFFLE_START * rng(); t <= hi; t += every + jit * rng()) {
     const n = Math.min(1 + Math.floor(rng() * 3), knobs.rifflePerStop ?? 3);
     for (let i = 0; i < n; i++) {
@@ -1258,7 +1258,7 @@ function riffles(h, { areaId, areaData, box, undecked, evening, keepOut, knobs =
       const r = RIFFLE_R[0] + RIFFLE_R[1] * rng();
       const spin = rng() * TAU;
       const tone = Math.floor(rng() * STONE_COLORS.length);
-      const plan = [];
+      /** @type {{ dir: number, len: number, halfW: number, side: number }[]} */ const plan = [];
       const m = 1 + (rng() < 0.5 ? 1 : 0);
       for (let j = 0; j < m; j++) {
         plan.push({
@@ -1274,17 +1274,17 @@ function riffles(h, { areaId, areaData, box, undecked, evening, keepOut, knobs =
       if (x < box.minX || x > box.maxX || z < box.minZ || z > box.maxZ) continue;
       if (!(waterClearance(undecked, x, z) < -(biteMax + clear))) continue;
       if (deckDistance(areaData.waters, x, z) < RIFFLE_DECK) continue;
-      if (colliders.some((k) => Math.hypot(x - k.x, z - k.z) <= k.r + 0.1)) continue;
-      if (keepOut.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + STONE_KEEP_GAP)) continue;
+      if (colliders.some((/** @type {Disc} */ k) => Math.hypot(x - k.x, z - k.z) <= k.r + 0.1)) continue;
+      if (keepOut.some((/** @type {Disc} */ k) => Math.hypot(x - k.x, z - k.z) < k.r + STONE_KEEP_GAP)) continue;
       // (every draw is made above, before any filter) A streak must stay on
       // open water, clear of the deepest bite by its own half width, all
       // along its length; one that would run onto a bitten bank (a stone
       // near a junction) is cut short, or dropped. A stone with no streak
       // left is dropped too: a riffle stone always trails foam.
-      const kept = [];
+      /** @type {{ dir: number, len: number, halfW: number, side: number, sx: number, sz: number }[]} */ const kept = [];
       for (const k of plan) {
         const sx = x + tx * k.dir * r * 0.6 + tz * k.side, sz = z + tz * k.dir * r * 0.6 + tx * k.side;
-        const onWater = (len) => [0, 0.5, 1].every((f) => waterClearance(undecked,
+        const onWater = (/** @type {number} */ len) => [0, 0.5, 1].every((f) => waterClearance(undecked,
           sx + tx * k.dir * len * f, sz + tz * k.dir * len * f) < -(biteMax + k.halfW));
         const len = STREAK_CUTS.map((c) => k.len * c).find(onWater);
         if (len !== undefined) kept.push({ ...k, sx, sz, len });
@@ -1313,7 +1313,7 @@ function riffles(h, { areaId, areaData, box, undecked, evening, keepOut, knobs =
 
 // The bite (metres) of a bitten ring at angle `a` round (cx, cz): the
 // nearest sample's, by angle. 0 where the ring is not bitten.
-function biteAtAngle(samples, cx, cz, a) {
+function biteAtAngle(/** @type {readonly W.BankSample[]} */ samples, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ a) {
   let best = /** @type {{ bite?: number } | null} */ (null), bd = Infinity;
   for (const p of samples) {
     const x = p.x0 ?? p.x, z = p.z0 ?? p.z;
@@ -1326,12 +1326,12 @@ function biteAtAngle(samples, cx, cz, a) {
 
 // Flat triangles for the stones mesh: positions and colours pushed per vertex.
 function triSink() {
-  const pos = [], col = [];
+  /** @type {number[]} */ const pos = [], /** @type {number[]} */ col = [];
   const c = new THREE.Color();
   return {
     pos, col,
     // (a, b, c) as [x, y, z]; `up` winds a flat-ish face to look up
-    tri(a, b, d, hex, up = false) {
+    tri(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ d, /** @type {number} */ hex, up = false) {
       if (up) {
         const abx = b[0] - a[0], abz = b[2] - a[2], adx = d[0] - a[0], adz = d[2] - a[2];
         if (abz * adx - abx * adz < 0) [b, d] = [d, b];
@@ -1346,14 +1346,14 @@ function triSink() {
 // The duck pond's reeds and lily pads (see POND_PLANTS), for one circle
 // water. Every rng draw for a clump or pad comes before its filters, so a
 // dropped one moves no other.
-function pondPlants(h, plan, { areaId, areaData, bankRuns, keepOut, sink }) {
-  const w = h.footprint;
+function pondPlants(/** @type {W.WaterHandle} */ h, /** @type {{ reedArcs: readonly number[][], lilyAt: number }} */ plan, /** @type {{ areaId: string, areaData: W.DressArea, bankRuns: readonly W.Run[], keepOut: readonly Disc[], sink: W.TriSink }} */ { areaId, areaData, bankRuns, keepOut, sink }) {
+  const w = /** @type {W.CircleWater} */ (h.footprint);
   const hy = h.y ?? 0.03;
-  const ring = bankRuns.filter((r) => r.w === w).flatMap((r) => r.samples);
+  const ring = bankRuns.filter((/** @type {W.Run} */ r) => r.w === w).flatMap((/** @type {W.Run} */ r) => r.samples);
   const colliders = areaData.colliders ?? [];
-  const blocked = (x, z, gap) => colliders.some((k) => Math.hypot(x - k.x, z - k.z) <= k.r + gap)
-    || keepOut.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + gap);
-  const reeds = [];
+  const blocked = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ gap) => colliders.some((/** @type {Disc} */ k) => Math.hypot(x - k.x, z - k.z) <= k.r + gap)
+    || keepOut.some((/** @type {Disc} */ k) => Math.hypot(x - k.x, z - k.z) < k.r + gap);
+  /** @type {XZ[]} */ const reeds = [];
   const rr = mulberry32(seedFromCode(`waterdress-${areaId}-${w.id}-reeds`));
   for (const [a0, a1] of plan.reedArcs) {
     const t0 = (a0 * Math.PI) / 180, t1 = (a1 * Math.PI) / 180;
@@ -1363,7 +1363,7 @@ function pondPlants(h, plan, { areaId, areaData, bankRuns, keepOut, sink }) {
       const out = REED_OUT + REED_OUT_JIT * rr();
       const blades = 4 + Math.floor(rr() * 3);
       const cattail = rr() < 0.5;
-      const parts = [];
+      /** @type {{ dx: number, dz: number, face: number, wide: number, tall: number, lean: number, leanAt: number, color: number }[]} */ const parts = [];
       for (let i = 0; i < blades; i++) {
         parts.push({
           dx: (rr() - 0.5) * 0.24, dz: (rr() - 0.5) * 0.24,
@@ -1387,13 +1387,13 @@ function pondPlants(h, plan, { areaId, areaData, bankRuns, keepOut, sink }) {
       if (cattail && top) {
         // a little brown head just under the tallest blade's tip, its spike
         // poking out above
-        const at = (y) => {
+        const at = (/** @type {number} */ y) => {
           const f = y / top.tip[1];
           return [top.bx + (top.tip[0] - top.bx) * f, top.bz + (top.tip[2] - top.bz) * f];
         };
         const y1 = top.tip[1] - 0.04, y0 = y1 - CATTAIL_H;
         const [cx0, cz0] = at(y0), [cx1, cz1] = at(y1);
-        const ringAt = (cx, cy, cz) => Array.from({ length: 6 }, (_, i) => {
+        const ringAt = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ cz) => Array.from({ length: 6 }, (_, i) => {
           const th = (i / 6) * TAU;
           return [cx + Math.cos(th) * CATTAIL_R, cy, cz + Math.sin(th) * CATTAIL_R];
         });
@@ -1411,10 +1411,10 @@ function pondPlants(h, plan, { areaId, areaData, bankRuns, keepOut, sink }) {
     }
   }
 
-  const lilies = [];
+  /** @type {Disc[]} */ const lilies = [];
   const lr = mulberry32(seedFromCode(`waterdress-${areaId}-${w.id}-lilies`));
-  const fish = fishSpots(areaId, areaData);
-  const undecked = (areaData.waters ?? []).map(({ decks, ...q }) => q);
+  const fish = fishSpots(areaId, /** @type {Parameters<typeof fishSpots>[1]} */ (/** @type {unknown} */ (areaData)));
+  const undecked = (areaData.waters ?? []).map(({ decks, ...q }) => /** @type {W.WaterShape} */ (q));
   for (let i = 0; i < LILY_TRIES && lilies.length < LILY_COUNT; i++) {
     const t = ((plan.lilyAt + (lr() * 2 - 1) * LILY_SPREAD) * Math.PI) / 180;
     const rad = w.r - LILY_IN + (lr() * 2 - 1) * LILY_IN_JIT;
@@ -1467,7 +1467,7 @@ const STYLE_BUILDERS = { clear: genericRuns, bog: genericRuns, sea: seaRuns };
  * the docks, the den, the neighbourhood — get a no-op stub and
  * add nothing to the scene.
  */
-export function createWaterDressing(scene, { areaId, areaData, tier, reducedMotion = false, keepOut = [], evening = null, debug = false } = /** @type {any} */ ({})) {
+export function createWaterDressing(/** @type {THREE.Scene} */ scene, /** @type {W.DressOptions} */ { areaId, areaData, tier, reducedMotion = false, keepOut = [], evening = null, debug = false } = /** @type {W.DressOptions} */ ({})) {
   if (!DRESSED_AREAS.includes(areaId) || !areaData?.waterFx?.length) return NO_DRESSING;
   const low = (typeof tier === 'string' ? tier : tier?.name) === 'low';
   const bounds = areaData.bounds ?? { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
@@ -1479,35 +1479,35 @@ export function createWaterDressing(scene, { areaId, areaData, tier, reducedMoti
   };
   // Decks are lifted out: the band may pass under a bridge, and a deck is
   // not land for a stone.
-  const undecked = (areaData.waters ?? []).map(({ decks, ...w }) => w);
+  const undecked = (areaData.waters ?? []).map(({ decks, ...w }) => /** @type {W.WaterShape} */ (w));
 
   // Rounded bank corners and bites need the ground plane to paint their
   // fill with.
-  const wantsFill = BANK_FILLETS[areaId] || areaData.waterFx.some((h) => biteKind(areaId, h));
+  const wantsFill = /** @type {Readonly<Record<string, readonly W.FilletSpec[]>>} */ (BANK_FILLETS)[areaId] || areaData.waterFx.some((/** @type {W.WaterHandle} */ h) => biteKind(areaId, h));
   const ground = wantsFill ? fillGround(scene) : null;
-  const fillets = ground && BANK_FILLETS[areaId] ? BANK_FILLETS[areaId].map((f) => {
+  const fillets = ground && /** @type {Readonly<Record<string, readonly W.FilletSpec[]>>} */ (BANK_FILLETS)[areaId] ? /** @type {Readonly<Record<string, readonly W.FilletSpec[]>>} */ (BANK_FILLETS)[areaId].map((/** @type {W.FilletSpec} */ f) => {
     // the fill rides FILL_LIFT over the highest water anywhere in its cell
     // (not just at the corner: a second water can overlap the cell's far side)
-    const cells = [];
+    /** @type {number[][]} */ const cells = [];
     for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) cells.push([f.x + f.wx * f.r * (i / 4), f.z + f.wz * f.r * (j / 4)]);
     cells.push([f.x + f.wx * 0.01, f.z + f.wz * 0.01]);
-    const ys = areaData.waterFx
-      .filter((h) => cells.some(([x, z]) => waterGap(h.footprint, x, z) < 0))
-      .map((h) => h.y ?? 0.03);
+    const ys = /** @type {W.WaterHandle[]} */ (areaData.waterFx)
+      .filter((/** @type {W.WaterHandle} */ h) => cells.some(([x, z]) => waterGap(h.footprint, x, z) < 0))
+      .map((/** @type {W.WaterHandle} */ h) => h.y ?? 0.03);
     const fillY = (ys.length ? Math.max(...ys) : 0.03) + FILL_LIFT;
-    return { ...f, fillY, fillTop: fillY + LIP_LIFT * 0.5, samples: [] };
+    return { ...f, fillY, fillTop: fillY + LIP_LIFT * 0.5, samples: /** @type {W.Fillet['samples']} */ ([]) };
   }) : null;
 
-  const runs = [];
+  /** @type {W.Run[]} */ const runs = [];
   for (const h of areaData.waterFx) {
-    const build = STYLE_BUILDERS[h.style ?? 'clear'] ?? genericRuns;
+    const build = /** @type {Record<string, typeof genericRuns>} */ (STYLE_BUILDERS)[h.style ?? 'clear'] ?? genericRuns;
     runs.push(...build(h, { areaId, areaData, box, undecked, evening, fillets, ground, knobs }));
   }
   if (runs.length === 0) return NO_DRESSING;
 
   // Mid-stream riffles: bitten streams only (so only on ground), never LOW.
-  const riffleStones = [];
-  const streakRuns = [];
+  /** @type {ReturnType<typeof riffles>['stones']} */ const riffleStones = [];
+  /** @type {ReturnType<typeof riffles>['streaks']} */ const streakRuns = [];
   if (!low && ground) {
     for (const h of areaData.waterFx) {
       if (biteKind(areaId, h) !== 'stream') continue;
@@ -1520,7 +1520,7 @@ export function createWaterDressing(scene, { areaId, areaData, tier, reducedMoti
   const bankRuns = runs.slice();
   runs.push(...streakRuns);
 
-  const meshes = [];
+  /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]} */ const meshes = [];
   const breathe = { value: BREATHE_STILL };
   const swash = { value: 0 };
   const band = new THREE.Mesh(bandGeometry(runs), bandMaterial(breathe, swash));
@@ -1528,7 +1528,7 @@ export function createWaterDressing(scene, { areaId, areaData, tier, reducedMoti
   band.renderOrder = RENDER_ORDER;
   // The sea's waterline (the foam's lace edge on the sand), for tests and
   // for anything that wants to know where the little waves reach.
-  const seaLine = runs.filter((r) => r.ctx.profile === seaProfile).flatMap((r) => r.samples.map((p) => {
+  const seaLine = runs.filter((r) => r.ctx.profile === seaProfile).flatMap((/** @type {W.Run} */ r) => r.samples.map((/** @type {W.BankSample} */ p) => {
     const lip = seaLip(r.ctx.seed, p.s);
     return { x: p.x + p.nx * lip, z: p.z + p.nz * lip };
   }));
@@ -1545,11 +1545,11 @@ export function createWaterDressing(scene, { areaId, areaData, tier, reducedMoti
 
   // The bitten runs (a run whose deepest bite is too small draws no strip).
   const biteRuns = runs.filter((r) => r.ctx.biteKind
-    && r.samples.reduce((k, p) => Math.max(k, p.bite ?? 0), 0) >= BITE_MIN);
+    && r.samples.reduce((/** @type {number} */ k, /** @type {W.BankSample} */ p) => Math.max(k, p.bite ?? 0), 0) >= BITE_MIN);
   if (biteRuns.length) {
     // for tests and anything that wants to know where the visual shore is
     band.userData.bites = biteRuns.map((r) => {
-      const out = { water: r.w.id, maxBite: r.samples.reduce((k, p) => Math.max(k, p.bite), 0) };
+      const out = { water: r.w.id, maxBite: r.samples.reduce((/** @type {number} */ k, /** @type {W.BankSample} */ p) => Math.max(k, /** @type {number} */ (p.bite)), 0) };
       if (!debug) return out;
       return {
         ...out,
@@ -1558,7 +1558,7 @@ export function createWaterDressing(scene, { areaId, areaData, tier, reducedMoti
         period: r.ctx.period,
         closed: r.ctx.chainClosed,
         length: r.ctx.chainLength,
-        samples: r.samples.map(({ x, z, nx, nz, s, x0, z0, nx0, nz0, bite, fillTop, fillY }) => ({ x, z, nx, nz, s, x0, z0, nx0, nz0, bite, fillTop, fillY })),
+        samples: r.samples.map((/** @type {W.BankSample} */ { x, z, nx, nz, s, x0, z0, nx0, nz0, bite, fillTop, fillY }) => ({ x, z, nx, nz, s, x0, z0, nx0, nz0, bite, fillTop, fillY })),
       };
     });
   }
@@ -1575,31 +1575,31 @@ export function createWaterDressing(scene, { areaId, areaData, tier, reducedMoti
         }
       }
     }
-    band.userData.fillets = fillets.map(({ x, z, r, samples }) => ({ x, z, r, samples }));
+    band.userData.fillets = fillets.map((/** @type {W.Fillet} */ { x, z, r, samples }) => ({ x, z, r, samples }));
   }
   let fill = /** @type {THREE.Mesh | null} */ (null);
   if (fillets || biteRuns.length) {
-    const { geo, filletVerts } = fillGeometry(fillets ?? [], biteRuns, ground);
-    fill = new THREE.Mesh(geo, ground.material);
+    const { geo, filletVerts } = fillGeometry(fillets ?? [], biteRuns, /** @type {W.GroundMesh} */ (ground));
+    fill = new THREE.Mesh(geo, /** @type {W.GroundMesh} */ (ground).material);
     fill.name = 'waterdress:fill';
     fill.renderOrder = FILLET_ORDER;
     fill.userData.sharedMaterial = true;
     fill.userData.filletVerts = filletVerts;
-    meshes.push(fill);
+    meshes.push(/** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material>} */ (fill));
   }
 
   // The far-sea apron, on every tier: without it the sea ends in a corner.
-  const seas = areaData.waterFx.filter((h) => h.style === 'sea');
+  const seas = areaData.waterFx.filter((/** @type {W.WaterHandle} */ h) => h.style === 'sea');
   const quads = seas.flatMap(apronQuads);
-  if (quads.length) meshes.push(apronMesh(quads, waterRamp(seas[0].color ?? 0x4a90c0).deep, WATER_EVENING[evening] ?? null));
+  if (quads.length) meshes.push(apronMesh(quads, waterRamp(seas[0].color ?? 0x4a90c0).deep, /** @type {Readonly<Record<string, W.EveningTint>>} */ (WATER_EVENING)[/** @type {string} */ (evening)] ?? null));
 
   if (!low) {
     const spots = [...stoneSpots(bankRuns, areaData, keepOut), ...riffleStones];
     // the duck pond's reeds and lily pads ride in the stones mesh
     const sink = triSink();
-    const reeds = [], lilies = [];
+    /** @type {XZ[]} */ const reeds = [], /** @type {Disc[]} */ lilies = [];
     for (const h of areaData.waterFx) {
-      const plan = POND_PLANTS[areaId]?.[h.footprint?.id];
+      const plan = /** @type {Readonly<Record<string, Readonly<Record<string, Parameters<typeof pondPlants>[1]>>>>} */ (POND_PLANTS)[areaId]?.[/** @type {string} */ (h.footprint?.id)];
       if (!plan || h.footprint.kind !== 'circle') continue;
       const got = pondPlants(h, plan, { areaId, areaData, bankRuns, keepOut, sink });
       reeds.push(...got.reeds);
@@ -1641,7 +1641,7 @@ export function createWaterDressing(scene, { areaId, areaData, tier, reducedMoti
       if (disposed) return;
       // The rain swaps the ground's material for a wet clone and later puts
       // the dry one back (and frees the clone): the fill follows, still or not.
-      if (fill && fill.material !== ground.material) fill.material = ground.material;
+      if (fill && fill.material !== /** @type {W.GroundMesh} */ (ground).material) fill.material = /** @type {W.GroundMesh} */ (ground).material;
       if (!animated) return;
       elapsed += dt;
       swash.value = ((elapsed / SEA_SWASH_S) % 1) * TAU;

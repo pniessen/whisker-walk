@@ -9,7 +9,7 @@ import { findOccluders } from '../fightcam.js';
 import { itemOwners, tileOf } from './tilesplit.js';
 import { createRuns } from './runs.js';
 import { standInOf, proxiesOf, createStandIns } from './standins.js';
-
+/** @import * as S from '../types/strips.js' */ /** @import { XZ, MeshNode } from '../types/render.js' */
 // =============================================================================
 // Strip tiles, drawn (bigger areas; the arithmetic is world/strips.js).
 //
@@ -59,7 +59,7 @@ export const TREE_COST = Object.freeze({ willow: 356, alder: 220 });
 // Each kind: how many triangles one item is, and how to write it. `w` is the
 // writer below; colours are linear.
 const _c = new THREE.Color();
-const lin = (hex) => { _c.setHex(hex); return [_c.r, _c.g, _c.b]; };
+const lin = (/** @type {number} */ hex) => { _c.setHex(hex); return [_c.r, _c.g, _c.b]; };
 const REED = lin(0x8aa05a);
 const T_ROOT = lin(0x6f7f3e);
 const T_TIP = lin(0xb8b070);
@@ -75,7 +75,7 @@ export const SMALL_KINDS = Object.freeze({
   // (builder.reedBed: 0.6-1.0 m, leaning up to 0.15 rad, within 0.25 m).
   reed: {
     triangles: REED_BLADES * 6,
-    write(w, sp, i, seed) {
+    write(/** @type {S.TriWriter} */ w, /** @type {XZ} */ sp, /** @type {number} */ i, /** @type {number} */ seed) {
       const tone = 0.9 + 0.2 * hash01(sp.x, sp.z, seed + 9);
       for (let k = 0; k < REED_BLADES; k++) {
         const h = 0.6 + 0.4 * hash01(sp.x + k, sp.z + i, seed + 1);
@@ -104,7 +104,7 @@ export const SMALL_KINDS = Object.freeze({
   // A tussock: six tapered blades, each one triangle (riverdress.js's).
   tussock: {
     triangles: 6,
-    write(w, t) {
+    write(/** @type {S.TriWriter} */ w, /** @type {S.Tussock} */ t) {
       const tone = 0.82 + 0.22 * hash01(t.x, t.z, 479);
       for (let k = 0; k < 6; k++) {
         const a = ((k + hash01(t.x + k, t.z, 493) * 0.7) / 6) * Math.PI * 2;
@@ -126,11 +126,11 @@ export const SMALL_KINDS = Object.freeze({
   // A cattail: two crossed thin quads and a four-sided brown head.
   cattail: {
     triangles: 12,
-    write(w, c) {
+    write(/** @type {S.TriWriter} */ w, /** @type {S.Cattail} */ c) {
       const lx = (hash01(c.x, c.z, 549) - 0.5) * 0.16;
       const lz = (hash01(c.z, c.x, 563) - 0.5) * 0.16;
-      const quad = (x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3) => {
-        const at = (x, y, z) => w.vertex(c.x + x + (lx * y) / c.h, y, c.z + z + (lz * y) / c.h);
+      const quad = (/** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ y1, /** @type {number} */ z1, /** @type {number} */ x2, /** @type {number} */ y2, /** @type {number} */ z2, /** @type {number} */ x3, /** @type {number} */ y3, /** @type {number} */ z3) => {
+        const at = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => w.vertex(c.x + x + (lx * y) / c.h, y, c.z + z + (lz * y) / c.h);
         at(x0, y0, z0); at(x1, y1, z1); at(x3, y3, z3);
         at(x0, y0, z0); at(x3, y3, z3); at(x2, y2, z2);
       };
@@ -151,7 +151,7 @@ export const SMALL_KINDS = Object.freeze({
   // A marsh marigold: four low round leaves and three yellow blooms.
   marigold: {
     triangles: 10,
-    write(w, f) {
+    write(/** @type {S.TriWriter} */ w, /** @type {S.Marigold} */ f) {
       const s = f.s;
       for (let k = 0; k < 4; k++) {
         const a = ((k + hash01(f.x + k, f.z, 1401) * 0.6) / 4) * Math.PI * 2;
@@ -179,7 +179,7 @@ export const SMALL_KINDS = Object.freeze({
   // A stone: a squashed, half-sunk eight-faced pebble.
   stone: {
     triangles: 8,
-    write(w, st) {
+    write(/** @type {S.TriWriter} */ w, /** @type {S.Pebble} */ st) {
       const r = st.r, ry = r * 0.62, cy = ry * 0.45;
       const yaw = hash01(st.x, st.z, 1471) * Math.PI;
       const tone = 0.82 + 0.3 * hash01(st.z, st.x, 1485);
@@ -203,10 +203,10 @@ export const SMALL_KINDS = Object.freeze({
     },
   },
 });
-const KIND_ORDER = Object.freeze(Object.keys(SMALL_KINDS));
+const KIND_ORDER = Object.freeze(/** @type {(keyof typeof SMALL_KINDS)[]} */ (Object.keys(SMALL_KINDS)));
 
 // How many triangles a tile's small layer is.
-export function smallTriangles(small) {
+export function smallTriangles(/** @type {S.SmallLayer} */ small) {
   let n = 0;
   for (const kind of KIND_ORDER) n += (small[kind]?.length ?? 0) * SMALL_KINDS[kind].triangles;
   return n;
@@ -214,7 +214,7 @@ export function smallTriangles(small) {
 
 // The writer: three flat arrays and a cursor. normal() and colour() set what
 // the following vertices carry.
-function createWriter(maxTriangles) {
+function createWriter(/** @type {number} */ maxTriangles) {
   const cap = Math.max(1, maxTriangles) * 9;
   const pos = new Float32Array(cap), nor = new Float32Array(cap), col = new Float32Array(cap);
   let n = 0;
@@ -223,9 +223,9 @@ function createWriter(maxTriangles) {
     pos, nor, col,
     get count() { return n / 3; },
     reset() { n = 0; },
-    normal(x, y, z) { const l = Math.hypot(x, y, z) || 1; nx = x / l; ny = y / l; nz = z / l; },
-    colour(cr, cg, cb) { r = cr; g = cg; b = cb; },
-    vertex(x, y, z) {
+    normal(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) { const l = Math.hypot(x, y, z) || 1; nx = x / l; ny = y / l; nz = z / l; },
+    colour(/** @type {number} */ cr, /** @type {number} */ cg, /** @type {number} */ cb) { r = cr; g = cg; b = cb; },
+    vertex(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
       pos[n] = x; pos[n + 1] = y; pos[n + 2] = z;
       nor[n] = nx; nor[n + 1] = ny; nor[n + 2] = nz;
       col[n] = r; col[n + 1] = g; col[n + 2] = b;
@@ -235,12 +235,12 @@ function createWriter(maxTriangles) {
 }
 
 // The geometry of a whole small layer at once (tests, the budget, pictures).
-export function smallGeometry(small, seed) {
+export function smallGeometry(/** @type {S.SmallLayer} */ small, /** @type {number} */ seed) {
   const w = createWriter(smallTriangles(small));
-  for (const kind of KIND_ORDER) (small[kind] ?? []).forEach((it, i) => SMALL_KINDS[kind].write(w, it, i, seed));
+  for (const kind of KIND_ORDER) (small[kind] ?? []).forEach((/** @type {XZ} */ it, /** @type {number} */ i) => /** @type {S.SmallKind} */ (SMALL_KINDS[kind]).write(w, it, i, seed));
   return writerGeometry(w);
 }
-function writerGeometry(w) {
+function writerGeometry(/** @type {S.TriWriter} */ w) {
   const n = w.count * 3;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(w.pos.slice(0, n), 3));
@@ -251,9 +251,9 @@ function writerGeometry(w) {
 
 const SMALL_SEED = 733; // the hash salt base of the small things' own shapes
 
-function triangleCount(obj) {
+function triangleCount(/** @type {THREE.Object3D} */ obj) {
   let n = 0;
-  obj.traverse((o) => {
+  obj.traverse((/** @type {MeshNode} */ o) => {
     if (!o.isMesh || !o.geometry) return;
     const g = o.geometry;
     n += (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
@@ -280,10 +280,10 @@ function triangleCount(obj) {
  * Returns { update(dt, x, z), settle(x, z), dispose(), stats, counts() }.
  * With no strips it is a no-op of the same shape.
  */
-export function createStripTiles(scene, {
+export function createStripTiles(/** @type {THREE.Scene} */ scene, /** @type {S.StripTilesOptions} */ {
   strips = [], wind = null, treeFade = () => null, decals = null, occluders = null,
   tier = () => null, reducedMotion = false, now = null, frameTriangles, frameMs, compile = null,
-} = /** @type {any} */ ({})) {
+} = {}) {
   if (!strips.length) return NO_STRIP_TILES;
 
   // One writer, sized for the fullest tile of any strip.
@@ -298,30 +298,30 @@ export function createStripTiles(scene, {
   const mergeRoot = { children: /** @type {THREE.Object3D[]} */ ([]), updateMatrixWorld() {} };
 
   // What is in the scene now, by slot key, and what is still growing in.
-  const live = new Map();
-  const rising = [];
+  /** @type {Map<string, S.LiveSlot>} */ const live = new Map();
+  /** @type {S.Rising[]} */ const rising = [];
   const stats = { geometries: 0, materials: 0, meshes: 0, triangles: 0, casters: 0, trees: 0, smallTiles: 0, maxStepMs: 0 };
-  const key = (strip, tile, layer) => `${strip.id}|${tile.index}|${layer.id}`;
-  const runKey = (strip, tile) => `${strip.id}|${tile.index}`;
+  const key = (/** @type {S.Strip} */ strip, /** @type {S.Tile} */ tile, /** @type {S.Layer} */ layer) => `${strip.id}|${tile.index}|${layer.id}`;
+  const runKey = (/** @type {S.Strip} */ strip, /** @type {S.Tile} */ tile) => `${strip.id}|${tile.index}`;
 
   // --- the core: what is already in the scene, by slot ------------------------------
   // core[stripId] = { trees: Map(slotKey -> [Group]), runs: Map(slotKey -> [runs]),
   // meshes: [{ mesh, runs }], proxies: Map(slotKey -> [part]), triangles:
   // Map(slotKey -> n) }. A tagged merged mesh keeps its vertices and is drawn in
   // runs, one per tile (render/runs.js): one draw however many tiles are near.
-  const core = new Map();
-  const coreTree = (strip, tile) => `${strip.id}|${tile}|trees`;
-  const layerIdsOf = (strip) => strip.layerIds ?? (strip.prebuilt ? ['fine', 'small', 'trees'] : ['small', 'trees']);
-  const prebuilt = strips.filter((s) => s.prebuilt);
+  /** @type {Map<string, S.CoreRecord>} */ const core = new Map();
+  const coreTree = (/** @type {S.Strip} */ strip, /** @type {number} */ tile) => `${strip.id}|${tile}|trees`;
+  const layerIdsOf = (/** @type {S.Strip} */ strip) => strip.layerIds ?? (strip.prebuilt ? ['fine', 'small', 'trees'] : ['small', 'trees']);
+  const prebuilt = strips.filter((/** @type {S.Strip} */ s) => s.prebuilt);
   for (const strip of prebuilt) core.set(strip.id, { trees: new Map(), runs: new Map(), meshes: [], proxies: new Map(), triangles: new Map() });
   // a tagged thing goes to the first core stream that has its layer
-  const streamFor = (layerId) => prebuilt.find((s) => layerIdsOf(s).includes(layerId));
-  const push = (map, k, o) => { let l = map.get(k); if (!l) map.set(k, (l = [])); l.push(o); };
-  for (const o of prebuilt.length ? scene.children.filter((c) => c.userData.stream === 'trees' || c.userData.stream === 'small') : []) {
+  const streamFor = (/** @type {string} */ layerId) => prebuilt.find((/** @type {S.Strip} */ s) => layerIdsOf(s).includes(layerId));
+  const push = /** @type {<K, V>(map: Map<K, V[]>, k: K, o: V) => void} */ ((map, k, o) => { let l = map.get(k); if (!l) map.set(k, (l = [])); l.push(o); });
+  for (const o of /** @type {THREE.Mesh[]} */ (prebuilt.length ? scene.children.filter((/** @type {THREE.Object3D} */ c) => c.userData.stream === 'trees' || c.userData.stream === 'small') : [])) {
     if (o.userData.stream === 'trees') {
       const strip = streamFor('trees');
       if (!strip) continue;
-      const rec = core.get(strip.id);
+      const rec = /** @type {S.CoreRecord} */ (core.get(strip.id));
       const k = coreTree(strip, tileOf(strip.tiles, o.position.x, o.position.z));
       o.userData.streamSlot = k;
       push(rec.trees, k, o);
@@ -331,17 +331,17 @@ export function createStripTiles(scene, {
     const layerId = o.userData.streamLayer ?? 'small';
     const strip = streamFor(layerId);
     if (!strip || !o.isMesh || Array.isArray(o.material) || o.geometry.groups.length > 1) continue; // drawn whole, as it was
-    const rec = core.get(strip.id);
+    const rec = /** @type {S.CoreRecord} */ (core.get(strip.id));
     withLocalUuids(`${strip.areaId}|${strip.id}|runs|${o.name}`, () => {
-      const items = o.userData.streamItems ?? [];
+      const items = /** @type {(XZ & { r?: number })[]} */ (o.userData.streamItems ?? []);
       const reach = o.userData.streamReach ?? 1.2;
       o.updateMatrixWorld(true);
       const identity = o.matrixWorld.equals(IDENTITY);
       const owners = itemOwners(o.geometry, identity ? null : o.matrixWorld, items, reach);
-      const itemKey = items.map((it) => `${strip.id}|${tileOf(strip.tiles, it.x, it.z)}|${layerId}`);
+      const itemKey = items.map((/** @type {XZ} */ it) => `${strip.id}|${tileOf(strip.tiles, it.x, it.z)}|${layerId}`);
       // the far proxies first, from the index as it was built
-      for (const [k, part] of proxiesOf(o, items, { reach, owners, keyOf: (i) => itemKey[i] })) push(rec.proxies, k, part);
-      const runs = createRuns(o, (t) => (owners[t] >= 0 ? itemKey[owners[t]] : null));
+      for (const [k, part] of proxiesOf(o, items, { reach, owners, keyOf: (/** @type {number} */ i) => itemKey[i] })) push(rec.proxies, k, part);
+      const runs = createRuns(o, (/** @type {number} */ t) => (owners[t] >= 0 ? itemKey[owners[t]] : null));
       o.userData.streamRuns = true;
       rec.meshes.push({ mesh: o, runs });
       for (const k of runs.keys()) { push(rec.runs, k, runs); rec.triangles.set(k, (rec.triangles.get(k) ?? 0) + runs.triangles(k)); }
@@ -350,21 +350,21 @@ export function createStripTiles(scene, {
 
   // --- the stand-ins: every tree and every small thing of every stream, a run
   // per slot --------------------------------------------------------------------------
-  const groups = [];
+  /** @type {{ key: string, parts: S.StandInPart[] }[]} */ const groups = [];
   for (const strip of strips) {
     const rec = core.get(strip.id);
     for (const tile of strip.tiles) {
       if (rec) {
-        const trees = (rec.trees.get(coreTree(strip, tile.index)) ?? []).map((g) => standInOf(g));
+        const trees = (rec.trees.get(coreTree(strip, tile.index)) ?? []).map((/** @type {THREE.Object3D} */ g) => standInOf(g));
         if (trees.length) groups.push({ key: coreTree(strip, tile.index), parts: trees });
         continue;
       }
-      const trees = strip.content(tile.index).trees.map((t, n) => stripStandIn(strip, tile, t, n)).filter((p) => p.index.length);
+      const trees = /** @type {S.GrownStrip} */ (strip).content(tile.index).trees.map((/** @type {S.StripTree} */ t, /** @type {number} */ n) => stripStandIn(/** @type {S.GrownStrip} */ (strip), tile, t, n)).filter((/** @type {S.StandInPart} */ p) => p.index.length);
       if (trees.length) groups.push({ key: `${runKey(strip, tile)}|trees`, parts: trees });
-      const small = stripProxies(strip, tile, material);
+      const small = stripProxies(/** @type {S.GrownStrip} */ (strip), tile, material);
       if (small.index.length) groups.push({ key: `${runKey(strip, tile)}|small`, parts: [small] });
     }
-    if (rec) for (const [k, parts] of rec.proxies) groups.push({ key: k, parts: parts.filter((p) => p.index.length) });
+    if (rec) for (const [k, parts] of rec.proxies) groups.push({ key: /** @type {string} */ (k), parts: parts.filter((/** @type {S.StandInPart} */ p) => p.index.length) });
   }
   // Their own material: two-sided as usual (a flat blade is lit as the side
   // the camera sees), where the strip's small things keep both sides lit alike.
@@ -380,9 +380,9 @@ export function createStripTiles(scene, {
   // `compile` (walk.js: renderer.compile), then hidden again; one hidden
   // triangle wears the strip material. The strip trees need no such thing:
   // their materials are the core trees' kinds.
-  const coreTrees = [];
+  /** @type {THREE.Object3D[]} */ const coreTrees = [];
   for (const rec of core.values()) for (const list of rec.trees.values()) coreTrees.push(...list);
-  const coreRuns = [];
+  /** @type {{ mesh: THREE.Mesh, runs: S.Runs }[]} */ const coreRuns = [];
   for (const rec of core.values()) for (const m of rec.meshes) coreRuns.push(m);
   for (const g of coreTrees) g.visible = false;
   for (const { runs } of coreRuns) runs.update();
@@ -407,12 +407,12 @@ export function createStripTiles(scene, {
     });
   }
 
-  const rise = (obj, sx, sy, sz) => {
+  const rise = (/** @type {THREE.Object3D} */ obj, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz) => {
     if (reducedMotion) return;
     obj.scale.set(sx, sy * 0.02, sz);
     rising.push({ obj, t: 0, sx, sy, sz });
   };
-  const stopRising = (obj) => {
+  const stopRising = (/** @type {THREE.Object3D} */ obj) => {
     for (let i = rising.length - 1; i >= 0; i--) {
       if (rising[i].obj !== obj) continue;
       const r = rising[i];
@@ -421,7 +421,7 @@ export function createStripTiles(scene, {
     }
   };
 
-  function addTree(strip, tile, tree, n) {
+  function addTree(/** @type {S.GrownStrip} */ strip, /** @type {S.Tile} */ tile, /** @type {S.StripTree} */ tree, /** @type {number} */ n) {
     return withLocalUuids(tileSeed(strip.areaId, strip.id, tile.index, `tree-${n}`), () => {
       const g = strip.buildTree(tree, { wind });
       g.userData.strip = strip.id;
@@ -444,7 +444,7 @@ export function createStripTiles(scene, {
       for (const o of occ) { treeFade()?.add(o); occluders?.push(o); }
       decals?.addStatic(g);
       let geos = 0, mats = 0, meshes = 0, casters = 0;
-      g.traverse((o) => {
+      g.traverse((/** @type {MeshNode} */ o) => {
         if (!o.isMesh) return;
         meshes++; geos++; mats += Array.isArray(o.material) ? o.material.length : 1;
         if (o.castShadow) casters++;
@@ -456,34 +456,34 @@ export function createStripTiles(scene, {
     });
   }
 
-  function removeTree(rec) {
+  function removeTree(/** @type {S.TreeRecord} */ rec) {
     const { g, occ } = rec;
     stopRising(g);
     wind?.remove?.(g);
     for (const o of occ) {
       treeFade()?.remove(o.obj);
       const i = occluders ? occluders.indexOf(o) : -1;
-      if (i >= 0) occluders.splice(i, 1);
+      if (i >= 0) /** @type {S.Occluder[]} */ (occluders).splice(i, 1);
     }
     g.rotation.set(0, 0, 0);
     g.updateMatrixWorld(true);
     decals?.removeStatic(g);
     scene.remove(g);
-    g.traverse((o) => {
+    g.traverse((/** @type {MeshNode} */ o) => {
       if (!o.isMesh) return;
       o.geometry?.dispose();
-      for (const m of /** @type {THREE.Material[]} */ ([]).concat(o.material)) m?.dispose?.();
+      for (const m of /** @type {THREE.Material[]} */ ([]).concat(/** @type {THREE.Material | THREE.Material[]} */ (o.material))) m?.dispose?.();
     });
     stats.geometries -= rec.geos; stats.materials -= rec.mats; stats.meshes -= rec.meshes;
     stats.casters -= rec.casters; stats.triangles -= rec.triangles; stats.trees--;
   }
 
-  function treesJob(strip, tile, layer) {
+  function treesJob(/** @type {S.GrownStrip} */ strip, /** @type {S.Tile} */ tile, /** @type {S.Layer} */ layer) {
     const trees = strip.content(tile.index).trees;
-    const made = [];
+    /** @type {S.TreeRecord[]} */ const made = [];
     let i = 0;
     return {
-      cost: () => (i < trees.length ? TREE_COST[trees[i].kind] ?? 700 : 0),
+      cost: () => (i < trees.length ? /** @type {Readonly<Record<string, number>>} */ (TREE_COST)[trees[i].kind] ?? 700 : 0),
       step() {
         if (i < trees.length) {
           const t0 = now ? now() : 0;
@@ -501,7 +501,7 @@ export function createStripTiles(scene, {
     };
   }
 
-  function smallJob(strip, tile, layer) {
+  function smallJob(/** @type {S.GrownStrip} */ strip, /** @type {S.Tile} */ tile, /** @type {S.Layer} */ layer) {
     const small = strip.content(tile.index).small;
     let k = 0, i = 0, started = false;
     // the next chunk: whole items, up to CHUNK triangles
@@ -527,7 +527,7 @@ export function createStripTiles(scene, {
         while (k < KIND_ORDER.length) {
           const kind = KIND_ORDER[k];
           const list = small[kind] ?? [];
-          const K = SMALL_KINDS[kind];
+          const K = /** @type {S.SmallKind} */ (SMALL_KINDS[kind]);
           while (i < list.length && n + K.triangles <= CHUNK) { K.write(writer, list[i], i, SMALL_SEED); n += K.triangles; i++; }
           if (i < list.length) break;
           k++; i = 0;
@@ -571,8 +571,8 @@ export function createStripTiles(scene, {
   // A core tile's layer: one step, shown. Costs its triangles, so the frame
   // budget spreads the first sight of many tiles (each a buffer upload) over
   // a few frames.
-  function coreJob(strip, tile, layer) {
-    const rec = core.get(strip.id);
+  function coreJob(/** @type {S.Strip} */ strip, /** @type {S.Tile} */ tile, /** @type {S.Layer} */ layer) {
+    const rec = /** @type {S.CoreRecord} */ (core.get(strip.id));
     const k = key(strip, tile, layer);
     const cost = rec.triangles.get(k) ?? 0;
     let done = false;
@@ -588,15 +588,15 @@ export function createStripTiles(scene, {
       cancel() {},
     };
   }
-  function dropCore(strip, tile, layer) {
-    const rec = core.get(strip.id);
+  function dropCore(/** @type {S.Strip} */ strip, /** @type {S.Tile} */ tile, /** @type {S.Layer} */ layer) {
+    const rec = /** @type {S.CoreRecord} */ (core.get(strip.id));
     const k = key(strip, tile, layer);
     for (const g of rec.trees.get(k) ?? []) g.visible = false;
     for (const runs of rec.runs.get(k) ?? []) runs.show(k, false);
     standIns.show(k, true);
   }
 
-  function dropSlot(strip, tile, layer) {
+  function dropSlot(/** @type {S.Strip} */ strip, /** @type {S.Tile} */ tile, /** @type {S.Layer} */ layer) {
     const k = key(strip, tile, layer);
     const rec = live.get(k);
     if (!rec) return;
@@ -614,14 +614,14 @@ export function createStripTiles(scene, {
     }
   }
 
-  const streamers = strips.map((strip) => createStreamer({
+  const streamers = strips.map((/** @type {S.Strip} */ strip) => createStreamer({
     tiles: strip.tiles,
     // each stream's own layers (a strip writes its small things itself, so it
     // has no `fine` layer)
-    layers: (strip.layers ?? LAYERS).filter((l) => layerIdsOf(strip).includes(l.id)),
-    begin: (tile, layer) => (strip.prebuilt ? coreJob(strip, tile, layer)
+    layers: /** @type {typeof LAYERS} */ ((strip.layers ?? LAYERS).filter((/** @type {S.Layer} */ l) => layerIdsOf(strip).includes(l.id))),
+    begin: (/** @type {S.Tile} */ tile, /** @type {S.Layer} */ layer) => (strip.prebuilt ? coreJob(strip, tile, layer)
       : layer.id === 'trees' ? treesJob(strip, tile, layer) : smallJob(strip, tile, layer)),
-    drop: (tile, layer) => (strip.prebuilt ? dropCore(strip, tile, layer) : dropSlot(strip, tile, layer)),
+    drop: (/** @type {S.Tile} */ tile, /** @type {S.Layer} */ layer) => (strip.prebuilt ? dropCore(strip, tile, layer) : dropSlot(strip, tile, layer)),
     now,
     ...(frameTriangles !== undefined ? { frameTriangles } : {}),
     ...(frameMs !== undefined ? { frameMs } : {}),
@@ -637,8 +637,8 @@ export function createStripTiles(scene, {
     standInMaterial,
     core,
     // Split screen (coop/splitsys.js): cat two's spot, so the strips load round both cats (lapses after half a second).
-    setSecond(x, z) { for (let i = 0; i < streamers.length; i++) streamers[i].setSecond(x, z); },
-    update(dt, x, z) {
+    setSecond(/** @type {number} */ x, /** @type {number} */ z) { for (let i = 0; i < streamers.length; i++) streamers[i].setSecond(x, z); },
+    update(/** @type {number} */ dt, /** @type {number} */ x, /** @type {number} */ z) {
       if (disposed) return;
       for (let i = 0; i < streamers.length; i++) streamers[i].update(x, z, dt);
       started = true;
@@ -655,7 +655,7 @@ export function createStripTiles(scene, {
     },
     // Everything in range of (x, z), built at once and at full size: for the
     // start of a walk, a picture or a count, never during a walk.
-    settle(x, z) {
+    settle(/** @type {number} */ x, /** @type {number} */ z) {
       for (const s of streamers) s.settle(x, z);
       for (const r of rising) r.obj.scale.set(r.sx, r.sy, r.sz);
       rising.length = 0;
@@ -668,11 +668,11 @@ export function createStripTiles(scene, {
     // scene, so not for every frame).
     counts() {
       const c = { meshes: 0, casters: 0, triangles: 0, standIns: standIns.drawnTriangles };
-      const add = (o) => o.traverse((m) => {
+      const add = (/** @type {THREE.Object3D} */ o) => o.traverse((/** @type {MeshNode} */ m) => {
         if (!m.isMesh || !m.visible) return;
         c.meshes++;
         if (m.castShadow) c.casters++;
-        c.triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+        c.triangles += (/** @type {THREE.BufferGeometry} */ (m.geometry).index ? /** @type {THREE.BufferAttribute} */ (/** @type {THREE.BufferGeometry} */ (m.geometry).index).count : /** @type {THREE.BufferGeometry} */ (m.geometry).attributes.position.count) / 3;
       });
       for (const g of coreTrees) if (g.visible) add(g);
       for (const { mesh, runs } of coreRuns) if (mesh.visible) { c.meshes++; c.triangles += runs.drawnTriangles; }
@@ -685,11 +685,11 @@ export function createStripTiles(scene, {
     },
     // Every streamed thing by slot, for a budget (test/helpers/growbudget.js).
     inventory() {
-      const slots = new Map();
-      const slot = (k) => { let s = slots.get(k); if (!s) slots.set(k, (s = { objects: [], runs: [] })); return s; };
+      /** @type {Map<string, { objects: THREE.Object3D[], runs: { mesh: THREE.Mesh, triangles: number }[] }>} */ const slots = new Map();
+      const slot = (/** @type {string} */ k) => { let s = slots.get(k); if (!s) slots.set(k, (s = { objects: [], runs: [] })); return s; };
       for (const rec of core.values()) {
         for (const [k, list] of rec.trees) slot(k).objects.push(...list);
-        for (const { mesh, runs } of rec.meshes) for (const k of runs.keys()) slot(k).runs.push({ mesh, triangles: runs.triangles(k) });
+        for (const { mesh, runs } of rec.meshes) for (const k of runs.keys()) slot(/** @type {string} */ (k)).runs.push({ mesh, triangles: runs.triangles(k) });
       }
       for (const [k, v] of live) {
         if (v.mesh) slot(k).objects.push(v.mesh);
@@ -717,17 +717,17 @@ const IDENTITY = new THREE.Matrix4();
 // own uuid stream (so no Math.random draw), and kept: a tile's content is a
 // pure function of its index, so its stand-ins are the same every walk.
 const STRIP_STAND_INS = new Map();
-function stripStandIn(strip, tile, tree, n) {
+function stripStandIn(/** @type {S.GrownStrip} */ strip, /** @type {S.Tile} */ tile, /** @type {S.StripTree} */ tree, /** @type {number} */ n) {
   const k = `${tileSeed(strip.areaId, strip.id, tile.index, `tree-${n}`)}|${tree.kind}|${tree.x}|${tree.z}|${tree.scale}`;
   let s = STRIP_STAND_INS.get(k);
   if (!s) {
     s = withLocalUuids(`${k}|standin`, () => {
       const g = strip.buildTree(tree, {});
       const out = standInOf(g);
-      g.traverse((o) => {
+      g.traverse((/** @type {MeshNode} */ o) => {
         if (!o.isMesh) return;
         o.geometry?.dispose();
-        for (const m of /** @type {THREE.Material[]} */ ([]).concat(o.material)) m?.dispose?.();
+        for (const m of /** @type {THREE.Material[]} */ ([]).concat(/** @type {THREE.Material | THREE.Material[]} */ (o.material))) m?.dispose?.();
       });
       return out;
     });
@@ -739,16 +739,16 @@ function stripStandIn(strip, tile, tree, n) {
 // A strip tile's small proxies: its small layer written once, measured and
 // freed (a pure function of the tile's content, so kept for later walks).
 const STRIP_PROXIES = new Map();
-function stripProxies(strip, tile, material) {
+function stripProxies(/** @type {S.GrownStrip} */ strip, /** @type {S.Tile} */ tile, /** @type {THREE.Material} */ material) {
   const k = tileSeed(strip.areaId, strip.id, tile.index, 'small-proxies');
   let p = STRIP_PROXIES.get(k);
   if (!p) {
     p = withLocalUuids(`${k}|build`, () => {
       const small = strip.content(tile.index).small;
       const geo = smallGeometry(small, SMALL_SEED);
-      const items = [];
+      /** @type {{ x: number, z: number, r: number }[]} */ const items = [];
       for (const kind of KIND_ORDER) {
-        for (const it of small[kind] ?? []) items.push({ x: it.x, z: it.z, r: SMALL_REACH[kind](it) });
+        for (const it of small[kind] ?? []) items.push({ x: it.x, z: it.z, r: /** @type {(item: XZ) => number} */ (SMALL_REACH[kind])(it) });
       }
       const mesh = new THREE.Mesh(geo, material);
       const out = proxiesOf(mesh, items, { reach: 0.6 }).get(null) ?? { pos: [], nor: [], col: [], index: [] };
@@ -761,7 +761,7 @@ function stripProxies(strip, tile, material) {
 }
 // How far each small kind's parts reach from its centre.
 const SMALL_REACH = Object.freeze({
-  reed: () => 0.3, tussock: (t) => 0.35 * t.s, cattail: () => 0.15, marigold: (f) => 0.25 * f.s, stone: (st) => st.r,
+  reed: () => 0.3, tussock: (/** @type {S.Tussock} */ t) => 0.35 * t.s, cattail: () => 0.15, marigold: (/** @type {S.Marigold} */ f) => 0.25 * f.s, stone: (/** @type {S.Pebble} */ st) => st.r,
 });
 
 export const NO_STRIP_TILES = Object.freeze({
