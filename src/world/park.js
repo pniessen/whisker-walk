@@ -5,7 +5,7 @@ import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { addTrails } from './pathribbon.js';
 import { BASIN_PROFILE, SPIRE_PROFILE, BASIN_WATER, FOUNTAIN_STONE, fountainWaterMaterial, latheGeometry, dressFountain } from './parkfountain.js';
 import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
-import { addSteps } from './trialsteps.js';
+import { addSteps, addNest } from './trialsteps.js';
 import { addParkBeauty } from './parkbeauty.js';
 import { tintGround } from './dressing.js';
 import { lawnMottle } from './lawnmottle.js';
@@ -395,6 +395,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   oakLimb.position.set((dir.x * 0.5) / s, 1.2 / s, (dir.z * 0.5) / s);
   oak.add(oakLimb);
   scene.add(oak);
+  addNest(scene, 5, 3.1, 27.6); // the squirrels' drey in the oak's crown, with a glint: a squirrel race's want (src/trials/courses/park.js)
   addC(4.5, 27.3, 0.6);
   scene.add(b.bench(3, 26, -0.5));
   // The seat wall (the Sure Claws trial, src/trials/courses/park.js): three stone seats beside the oak, one climb each from the bench,

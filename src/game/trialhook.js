@@ -13,7 +13,9 @@ import { coop } from '../coopseam.js';
 // The places that hold a course for each trial skill: a copy of the chunk's COURSE_AREAS_FOR, so start-up need not load
 // the courses to ask (test/trialhook.test.js keeps the two equal).
 /** @type {Readonly<Record<string, readonly string[]>>} */
-export const COURSE_AREAS = Object.freeze({ 'long-leap': ['roofs', 'lighthouse'], 'spring-paws': ['neighborhood'], 'tightrope-tail': ['roofs'], 'sure-claws': ['park'] });
+export const COURSE_AREAS = Object.freeze({ 'long-leap': ['roofs', 'lighthouse'], 'spring-paws': ['neighborhood'], 'tightrope-tail': ['roofs'], 'sure-claws': ['park'], 'sea-legs': ['seaside'], 'fence-runner': ['farm'], 'long-zoomies': ['park'] });
+// The skills whose place shows the want (the badge and the "can't") before her bar is full, so the chunk comes at every walk there (src/trials/wants.js).
+const WANTED = new Set(['sea-legs', 'fence-runner', 'long-zoomies']);
 
 // The trial skills with a course in this place.
 /** @param {string} areaId @returns {string[]} */
@@ -25,10 +27,10 @@ export function trialOfferDue(state, areaId, { solo = false } = {}) {
   return (solo && coursedHere(areaId).find((id) => trialReady(state, id))) || null;
 }
 
-// Whether this walk wants the trial chunk: an offer is due, or a skill is held and this place has its course (the replay marker).
+// Whether this walk wants the trial chunk: an offer is due, a skill is held and this place has its course (the replay marker), or a want is to be seen.
 /** @param {unknown} state @param {string} areaId @param {{ solo?: boolean }} [ctx] @returns {boolean} */
 export function wantsTrialChunk(state, areaId, { solo = false } = {}) {
-  return solo && coursedHere(areaId).some((id) => trialReady(state, id) || hasSkill(state, id));
+  return solo && coursedHere(areaId).some((id) => trialReady(state, id) || hasSkill(state, id) || WANTED.has(id));
 }
 
 /** @returns {Promise<typeof import('../trials/index.js')>} */

@@ -56,7 +56,7 @@ const AREAS = [
   ['seaside', buildSeaside, 27, false],
   ['den', buildDen, 20, true],
   // Appletree Farm: its buildings, bales, trees and small props.
-  ['farm', buildFarm, 51, false],
+  ['farm', buildFarm, 56, false], // 51 + the paddock fence run's five posts (src/world/trialsteps.js)
   // The Fairground: its stalls, tents, rides' bases, trees and small props.
   // (41 -> 37 in the polish pass: the four flower patches became tubs in the props' mesh;
   // 37 -> 36 on 2026-11-28: the Viking boat is a no-merge group and takes no decal, and the oak

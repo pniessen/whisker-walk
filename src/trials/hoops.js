@@ -51,7 +51,7 @@ export function createHoops(scene, hoops) {
 // The skill's badge (its emoji, src/ui/skillbadgewords.js ICONS) floating over the marker: a small sprite drawn to a canvas.
 // Null where there is no page (a headless test).
 /** @param {string} icon @returns {import('three').Sprite | null} */
-function badgeSprite(icon) {
+export function badgeSprite(icon) {
   if (!icon || typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = 96; canvas.height = 96;

@@ -34,4 +34,29 @@ export const SURE_CLAWS_PARK = deepFreeze({
   finale: { perch: { x: 9.65, z: 27.9, y: 2.9 } },
 });
 
-export const COURSES = Object.freeze([SURE_CLAWS_PARK]);
+// THE LONG ZOOMIES TRIAL (slice 2): the squirrel race. The long gravel walk from the south gate to the fountain (src/world/park.js
+// PARK_PATHS[0], x 0 from z 48 to z 20), four hoops down it, and a squirrel that runs the same stretch in the clock's time: she
+// beats the squirrel if she beats the clock, and only the clock can fail her (rule `clock`). A jogger's bell rings and he crosses
+// the path in front of her, as dressing. The key is weak (decision D2): she can now outrun the squirrel on any walk.
+//
+// The clock: 17 m from the first hoop's start to the last, at a walking pace of 3.2 m/s or so, is about 6 s; 8 is tight and fair.
+/** @type {Course} */
+export const LONG_ZOOMIES_PARK = deepFreeze({
+  id: 'long-zoomies-park',
+  skill: 'long-zoomies',
+  area: 'park',
+  rule: 'clock',
+  start: { x: 0, y: 0, z: 42.5 }, // on the walk, 2.5 m up from the gate's spawn
+  hoops: [over(0, 0, 38), over(0, 0, 33), over(0, 0, 29), over(0, 0, 25)],
+  seconds: 8,
+  floors: [-1, -1, -1, -1], // not used: only the ground rule reads them
+  hazards: [
+    { kind: 'racer', id: 'squirrel', at: { x: -1.4, y: 0, z: 42 }, to: { x: -1.4, y: 0, z: 24 }, radius: 0, rhythm: { period: 8, tell: 0, active: 0, offset: 0 } },
+    { kind: 'crosser', id: 'jogger', at: { x: -7, y: 0, z: 31 }, to: { x: 7, y: 0, z: 31 }, radius: 0, rhythm: { period: 9, tell: 1.2, active: 2.5, offset: 3 } },
+  ],
+  finale: { run: { x: 3.3, z: 23.4 } }, // a burst of zoomies past the last hoop, round the fountain's edge
+  // Every walk a squirrel dashes past her down the long walk and wins; the badge floats over the walk where it starts.
+  want: { at: { x: 0, y: 0, z: 40 }, radius: 3.2, badge: { x: 0.8, y: 1.9, z: 35 }, motion: 'dash', to: { x: -1.4, y: 0, z: 22 } },
+});
+
+export const COURSES = Object.freeze([SURE_CLAWS_PARK, LONG_ZOOMIES_PARK]);

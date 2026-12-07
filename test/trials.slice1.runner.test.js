@@ -71,8 +71,8 @@ describe('the offer is due', () => {
   it('the place file hands its courses over, and none for a place with no course', async () => {
     expect((await placeCourses('neighborhood')).map((c) => c.id)).toEqual(['spring-paws-neighborhood']);
     expect((await placeCourses('roofs')).map((c) => c.id)).toEqual(['tightrope-roofs']);
-    expect((await placeCourses('park')).map((c) => c.id)).toEqual(['sure-claws-park']);
-    expect(await placeCourses('seaside')).toEqual([]);
+    expect((await placeCourses('park')).map((c) => c.id)).toEqual(['sure-claws-park', 'long-zoomies-park']);
+    expect(await placeCourses('docks')).toEqual([]);
     expect(await placeCourses('__proto__')).toEqual([]);
   });
 });
