@@ -1,14 +1,14 @@
-// The upload half of the performance log (lazy chunk; main.js loads it only when "Send crash reports and performance
-// numbers" is on). Same switch ('crashUpload'), same sender pattern and same silence as src/crashlog.js: a failed send
-// is dropped, never retried, and nothing here may throw into the game.
+// The upload half of the performance log (lazy chunk; main.js loads it only when "Send play and speed reports" is on).
+// Same switch ('crashUpload'), same sender and same silence as src/crashlog.js: a failed send is dropped, never retried,
+// and nothing here may throw into the game.
 //
 // Two kinds of row go out, built from scratch by toPerfRow (a strict allow-list: a field not named there cannot be sent):
 //   'summary': at most one per day per install: the place walked most in the last day, from the device's own log.
 //   'rung':    when the graphics setting changes during a walk; at most RUNG_ROWS_PER_SESSION per session.
-// Plus a random per-install token (made here, kept in its own storage key, never derived from the cat, a name, a save
-// code or a device id) so rows from one install can be told apart. No names, no cat data, no save code, no IP.
-import { getSupabaseClient } from './net.js';
-import { IS_FAMILY } from './familyflag.js';
+// No per-install token any more (2026-12-06, the owner's rule for the central reports: no ids of any kind): the token
+// column is sent empty, and makeToken is kept only for a device that still has one stored. No names, no cat data, no
+// save code, no IP.
+import { postReport, PRODUCT } from './logsend.js';
 import { loadRows, minuteStamp } from './perflogcore.js';
 
 export const UPLOAD_KEY = 'whisker-walk-perf-upload';
@@ -65,6 +65,7 @@ export function toPerfRow(raw, token) {
     first_frame_s: num(r.firstFrameS, 0, 3600, 1),
     first_walk_s: num(r.firstWalkS, 0, 86400, 1),
     token: txt(token, /^[0-9a-f]{32}$/),
+    product: PRODUCT,
   };
 }
 
@@ -108,7 +109,7 @@ export function createPerfUploader({ enabled, send, storage, now = () => Date.no
   return {
     offer(walk) {
       try {
-        if (IS_FAMILY || !enabled() || typeof send !== 'function' || !walk || walk.kind !== 'walk') return false;
+        if (!enabled() || typeof send !== 'function' || !walk || walk.kind !== 'walk') return false;
         const st = readState(storage);
         let sent = false;
         // the daily summary, once per calendar day (UTC) per install
@@ -116,10 +117,9 @@ export function createPerfUploader({ enabled, send, storage, now = () => Date.no
         if (today && st.day !== today) {
           const sum = dailySummary(loadRows(storage), now());
           if (sum) {
-            if (!st.token) st.token = makeToken(random);
             st.day = today;
             writeState(storage, st);
-            push(toPerfRow({ ...sum, app: isApp || sum.app }, st.token));
+            push(toPerfRow({ ...sum, app: isApp || sum.app }, ''));
             sent = true;
           }
         }
@@ -129,8 +129,7 @@ export function createPerfUploader({ enabled, send, storage, now = () => Date.no
         if (rung !== null) lastRung = rung;
         if (changed && rungRows < limit) {
           rungRows += 1;
-          if (!st.token) { st.token = makeToken(random); writeState(storage, st); }
-          push(toPerfRow({ ...walk, kind: 'rung', app: isApp }, st.token));
+          push(toPerfRow({ ...walk, kind: 'rung', app: isApp }, ''));
           sent = true;
         }
         return sent;
@@ -140,14 +139,10 @@ export function createPerfUploader({ enabled, send, storage, now = () => Date.no
   };
 }
 
-/** The real send: the shared client (net.js), insert only. Not on the family build, not without keys, not offline. */
-export function livePerfSender({ url, key, nav = globalThis.navigator }) {
-  return async (row) => {
-    if (IS_FAMILY || !url || !key || nav?.onLine === false) return;
-    const client = await getSupabaseClient(url, key);
-    if (!client) return;
-    await client.from('perf_reports').insert(row);
-  };
+/** The real send: one plain POST (src/logsend.js), insert only. Every product, the family build too; not without keys, not offline. */
+/** @param {{ url?: string, key?: string, nav?: { onLine?: boolean } | null, fetchFn?: typeof fetch }} opts */
+export function livePerfSender({ url, key, nav = globalThis.navigator, fetchFn }) {
+  return async (row) => { await postReport('perf_reports', row, { url, key, nav, fetchFn }); };
 }
 
 /** @param {{ settings: any, storage: any, send: any, isApp: any, now?: any }} opts */

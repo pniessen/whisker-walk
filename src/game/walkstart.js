@@ -22,7 +22,7 @@ import { clearSpot } from '../world/spots.js';
 import { cameraOffset } from '../catcam.js';
 import { CAT_LOOK_Y } from '../cat/model.js';
 import { headingToward } from './guidewalk.js';
-import { note } from '../diagnostics.js';
+import { note } from '../diagnostics.js'; import { getProfile } from '../profile.js';
 
 // The end of startWalk: put the cat where this walk begins (resume, arrive, birthday, camp), then show the HUD, the resume restores, the Ready card and the music. Last in startWalk (engaging tells main.js the walk has begun).
 export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapLayer, camera, carry, cat, catVoice, celebration, createMinimap, denShop, eveningLook, fairLive, farm, getHomebase, getIsTouch, ground, hud, isDen, lesson, log, market, music, overlay, player, progression, resume, roomSeed, scene, session, sessionStore, settings, startGrowthWatch, startView, state, strayCats, touchUI, walkStamp, wanderName, weather, welcome,) {
@@ -133,8 +133,8 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
     }).catch((err) => note('ui', err));
   }
   hud.setLesson?.(lesson?.kind === 'first' && !lesson.finished);
-  settleBornSkills(progression, celebration); hud.setBadges?.(writtenSkills(state)); // her stars' skills written quietly (bornskills.js), then the badges, also on a resume
-  denShop?.setActive(isDen && roomSeed === undefined); // never in a room walk
+  if (getProfile() == 'phone') import('../ui/phonehud.js').then((m) => m.PHONE_SHEET); settleBornSkills(progression, celebration); hud.setBadges?.(writtenSkills(state)); // her stars' skills written quietly (bornskills.js), then the badges, also on a resume
+  denShop?.setActive(areaId === 'den' && roomSeed === undefined); // never in a room walk
   getHomebase().hide();
   session.welcome = welcome;
   // Her cat's picture for the Ready card (and the summary), snapped after

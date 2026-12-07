@@ -12,9 +12,11 @@
 // this module (it needs getPendingRoom from here); nothing calls into it
 // before init() has finished wiring both.
 
-import { rankFor, CATALOG } from '../progression.js';
-import { createNet, createSupabaseTransport, generateRoomCode, safeRemoteName } from '../net.js';
+import { CATALOG } from '../progression.js';
+import { createNet, createSupabaseTransport, isTypedRoomCode, safeRemoteName } from '../net.js';
 import { seedFromCode } from '../rng.js';
+import { createRoomApi, makeProfilePusher, profileThere, failReason, openHostedRoom } from './roomaccess.js';
+import { CODE_ALPHABET } from '../codealphabet.js';
 import { note } from '../diagnostics.js';
 import { catProfileFields, scarKey, roleField } from '../customcats.js';
 import { BUILD_STAMP } from '../buildstamp.js';
@@ -24,16 +26,17 @@ import { decideLobbyEvent, partnerOlder, unknownPlaceFrom, COOP_PROTO, pickRoomS
 import { WALK_ON } from '../gatecross.js';
 import { growOn } from '../grow.js';
 import { jobsCap, storyField } from '../jobs/jobflag.js';
+import { TOGETHER_KEY } from './together.js';
 import { FIND_KEY } from '../foundwear/spots/index.js';
 
 // v21 Stream 2, Task 12 — pair walks. The two siblings' room is 'P' + their
 // colony id: 16 random hex characters the server mints and never publishes,
 // so it can't be guessed, and nobody has to type it. A typed code is always
-// TYPED_CODE (4 characters), so it can never name a pair room.
+// TYPED_CODE (6 characters), so it can never name a pair room.
 const COLONY_ROOM_ID = /^[0-9a-f]{16}$/;
 // Exported for game/nearby.js: a room found nearby is believed only if its
 // code has this same shape.
-export const TYPED_CODE = /^[A-Z0-9]{4}$/;
+export const TYPED_CODE = new RegExp(`^[${CODE_ALPHABET}]{6}$`);
 
 // toast(text) is optional: main.js's cloud toast (textContent, never markup),
 // used when a Start is refused because someone in the room is already walking.
@@ -46,7 +49,7 @@ export function createRooms({
   // colonySync.pull() on join and reads its status().
   colonySync,
   toast,
-  createTransport = () => createSupabaseTransport(supabaseUrl, supabaseAnonKey),
+  createTransport = /** @type {(() => import('../types/net.js').Transport) | null} */ (null),
   // cloudsync.js's gate (2026-11-16): no room is opened, so no live
   // connection is made, on a device that has not been put online. Since
   // 2026-11-17 main.js passes the walking-name gate (togetherAllowed): a room
@@ -60,6 +63,11 @@ export function createRooms({
   // window closes. main.js passes the area loader's prefetch (never throws).
   prefetchArea = /** @type {any} */ (() => {}),
 }) {
+  // What a private (typed) room asks of the server (game/roomaccess.js): this cat's id and secret go
+  // with every call. No cloud, or a server without migration 0010, means the room is not opened.
+  const roomApi = createRoomApi({ getCloud, pid, getPsecret });
+  const makeTransport = createTransport ?? (() => createSupabaseTransport(supabaseUrl, supabaseAnonKey, roomApi));
+
   // Room state lives OUTSIDE the walk session — a room can be formed on the
   // home base screen (host/join) before anyone has clicked Start, and
   // survives across walks only until endWalk explicitly leaves it.
@@ -97,7 +105,7 @@ export function createRooms({
     // finds: this build's find-spots key (foundwear/spots/index.js), a number.
     // A room walk has finds only when every member carries the same one.
     // jobs: only where place jobs are on (jobs/jobflag.js jobsOn); absent with ?jobs=0, so such a profile is byte-identical to before.
-    return { playerId: pid, petName: st.petName, ...catProfileFields(st, progression.catScars(scarKey(st))), ...roleField(st), finds: FIND_KEY, ...(jobsCap(growOn()) ? { jobs: jobsCap(growOn()) } : {}), ...storyField(st, growOn()), walkOn: WALK_ON, build: BUILD_STAMP, proto: COOP_PROTO };
+    return { playerId: pid, petName: st.petName, ...catProfileFields(st, progression.catScars(scarKey(st))), ...roleField(st), finds: FIND_KEY, together: TOGETHER_KEY, ...(jobsCap(growOn()) ? { jobs: jobsCap(growOn()) } : {}), ...storyField(st, growOn()), walkOn: WALK_ON, build: BUILD_STAMP, proto: COOP_PROTO };
   }
 
   // Re-publish the room profile (a cat or accessory changed while a room is
@@ -107,44 +115,9 @@ export function createRooms({
     return pendingRoom.net.updateProfile(roomProfile()).catch((err) => { console.warn('Whisker Walk: retrack failed', err); note('room', err); });
   }
 
-  // Cloud profile push (Task 3): publishes what's currently equipped under
-  // this device's playerId/secret. Guarded on MP and on having a pet name —
-  // an unnamed pet was never walk-together-visible either, so there's
-  // nothing meaningful to publish yet. Fire-and-forget with a console-only
-  // catch, same pattern as sync.autoSync: profile visibility lagging by one
-  // push is fine, but it must never block or throw into a caller.
-  // Returns the push's promise (resolved even on failure, since the catch
-  // below handles it) rather than nothing — most callers still fire-and-forget
-  // it, but homebaseCloud.addFriendByCode below awaits it so a just-named
-  // pet's profile row exists before the friend-code flow's recordGreet call.
-  function pushProfileNow() {
-    if (!MP) return Promise.resolve();
-    const st = progression.state;
-    if (!st.petName) return Promise.resolve();
-    const cloud = getCloud();
-    if (!cloud) return Promise.resolve();
-    const fields = catProfileFields(st, progression.catScars(scarKey(st)));
-    return cloud.pushProfile({
-      playerId: pid,
-      secret: getPsecret(),
-      petName: st.petName,
-      breed: fields.breed,
-      accessories: {
-        ...fields.accessories,
-        // The clan pick rides the PUBLIC profile row (not the room roster) so a
-        // sibling's device can read it (colonysync.js); null before a pick.
-        // No reader iterates this object's keys.
-        home: st.clanPick?.mine ?? null,
-      },
-      rankTitle: rankFor(st.lifetimePoints).title,
-    }).then(() => true, (err) => {
-      // Resolves false on a failed push (never rejects), so a caller that
-      // cares (the clan pick) can try again; every other caller ignores it.
-      console.warn('Whisker Walk: pushProfile failed', err);
-      note('cloud', err);
-      return false;
-    });
-  }
+  // Cloud profile push (Task 3), now in game/roomaccess.js: publishes what is equipped under this
+  // device's id and secret; resolves (never rejects) and is mostly fire-and-forget.
+  const pushProfileNow = makeProfilePusher({ MP, pid, progression, getCloud, getPsecret });
 
   function clearGathering() {
     if (!gathering) return false;
@@ -292,6 +265,12 @@ export function createRooms({
       notifyRoomChange();
     });
     net.onEvent(handleLobbyEvent);
+    // The host sent this cat away: the room goes, and a gentle line says so.
+    net.onRemoved(() => {
+      if (pendingRoom !== room) return;
+      say('The host has closed that room to you. You can start a room of your own!');
+      rooms.leave().catch(() => {});
+    });
     // The same cat is here on another device (cat login M4): the roster shows it once, and this says so.
     net.onSameCat?.(() => {
       const name = roomProfile().petName;
@@ -303,14 +282,16 @@ export function createRooms({
   // Both of those end here.
   async function joinRoom(code, pair) {
     roomOpInFlight = true;
-    const net = createNet(createTransport());
+    const net = createNet(makeTransport());
+    const typed = !pair && isTypedRoomCode(code);
     try {
+      if (typed) await profileThere(pushProfileNow);
       await net.join(code, roomProfile());
     } catch (err) {
       console.warn('Whisker Walk: failed to join room', err);
       note('room', err);
       roomOpInFlight = false;
-      return { ok: false };
+      return { ok: false, reason: failReason(err) };
     }
     // defensive: shouldn't be reachable given the flag above, but if some
     // other path claimed pendingRoom while we awaited, don't clobber it —
@@ -323,7 +304,7 @@ export function createRooms({
     setupRoomNet(net, code, pair);
     roomOpInFlight = false;
     notifyRoomChange();
-    pushProfileNow(); // fire-and-forget — the room roster already carries petName/breed live
+    if (!typed) pushProfileNow(); // fire-and-forget — the room roster already carries petName/breed live
     return { ok: true, code };
   }
 
@@ -338,21 +319,25 @@ export function createRooms({
         pair: pendingRoom.pair, starting: !!gathering || starting(),
         // This child tapped Host for this room (game/nearby.js: only such a
         // room is ever made findable nearby; isHost can move to a joiner).
+        // Only she can send a cat away (the server knows who opened the room).
         hosted: pendingRoom.hosted === true,
       };
     },
     async host() {
       if (!MP || !onlineAllowed() || pendingRoom || roomOpInFlight) return { ok: false };
       roomOpInFlight = true;
-      const code = generateRoomCode();
-      const net = createNet(createTransport());
+      const transport = makeTransport();
+      const net = createNet(transport);
+      let code = '';
       try {
+        await profileThere(pushProfileNow);
+        code = await openHostedRoom(transport);
         await net.join(code, roomProfile());
       } catch (err) {
         console.warn('Whisker Walk: failed to host a room', err);
         note('room', err);
         roomOpInFlight = false;
-        return { ok: false };
+        return { ok: false, reason: failReason(err) };
       }
       // defensive: see joinRoom.
       if (pendingRoom) {
@@ -364,11 +349,11 @@ export function createRooms({
       /** @type {NonNullable<typeof startingWalk>} */ (/** @type {unknown} */ (pendingRoom)).hosted = true;
       roomOpInFlight = false;
       notifyRoomChange();
-      pushProfileNow(); // fire-and-forget — the room roster already carries petName/breed live
       return { ok: true, code };
     },
-    // A typed code. Only the 4-character shape a code room has is accepted,
-    // so nothing typed can ever reach a pair room ('P' + 16 hex).
+    // A typed code. Only the 6-character shape a code room has is accepted,
+    // so nothing typed can ever reach a pair room ('P' + 16 hex). The home base
+    // has already turned what she typed into a code (net.js's normalizeRoomCode).
     async join(code) {
       if (!MP || !onlineAllowed() || pendingRoom || roomOpInFlight) return { ok: false };
       if (typeof code !== 'string' || !TYPED_CODE.test(code)) return { ok: false };
@@ -386,6 +371,16 @@ export function createRooms({
       const res = await joinRoom('P' + id, true);
       if (res.ok) colonySync.pull({ freshPick: true });
       return { ok: res.ok };
+    },
+    // The host sends a cat away (the room's opener only; the server checks too). The cat is dropped
+    // from the room and cannot come back with the code; the others move to a new private channel.
+    async kick(playerId) {
+      const room = pendingRoom;
+      if (!room || room.pair || room.hosted !== true || typeof playerId !== 'string' || playerId === pid) return { ok: false };
+      if (!room.roster.some((p) => p?.playerId === playerId)) return { ok: false };
+      let ok = false;
+      try { ok = await room.net.kick(playerId); } catch (err) { note('room', err); }
+      return { ok };
     },
     async leave() {
       if (!pendingRoom) return;

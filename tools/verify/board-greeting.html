@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Board greeting vs visit bubble</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/src/style.css">
+<style>body{margin:0;background:#8fbf7a;width:100vw;height:100vh;overflow:hidden}.dr-stage{position:absolute;left:3%;top:4%;width:94%;height:90%;background:#9cc9ee}</style>
+</head><body>
+<div class="dr-stage" id="stage"><p class="hf-greet">Happy holidays! Your cat has been waiting to see you today.</p></div>
+<script type="module">
+// Mock of the home stage: greeting plus style-C visit bubble, real CSS. ?tv=1&s=1.5 for the Board.
+const q = new URLSearchParams(location.search);
+const r = document.documentElement;
+if (q.get('tv')) { r.classList.add('tv'); r.style.setProperty('--tv-s', q.get('s') || '1.5'); await import('/src/tv/fonts.css'); await import('/src/tv/tv.css'); await import('/src/board/board.css'); }
+if (q.get('phone')) r.classList.add('phone');
+const { FLAIR_CSS } = await import('/src/ui/holidayflair.js');
+const st = document.createElement('style'); st.textContent = FLAIR_CSS; document.head.appendChild(st);
+const b = document.getElementById('stage').getBoundingClientRect();
+const w = document.createElement('div'); w.className = 'visit-cel style-c';
+w.innerHTML = '<div class="visit-cel-wrap"><div class="visit-cel-card"><div class="visit-cel-bubble">Hi! This is our first visit together. I found something for you…</div></div></div>';
+document.body.appendChild(w);
+w.firstChild.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;--vc-bubble-w:${q.get('tv') ? 520 : 200}px`;
+window.__ready = true; window.__shot = (n) => n;
+</script></body></html>

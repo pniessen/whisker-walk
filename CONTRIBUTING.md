@@ -16,6 +16,7 @@ From package.json:
 - `npm run build:ios`, `build:family`, `preview:family`: iOS and family-edition builds.
 - `npm test`: full vitest run. `npm run test:quick` sets `WW_TEST_QUICK=1` for a faster pass.
 - `scripts/remote-run.sh -- <command>`: runs a command (a full suite, a build) on the build box, the M2 Pro Mac mini, against this checkout. See `docs/build-box.md`.
+- `scripts/balanced-run.sh <command>`: runs a heavy command where there is room, so the laptop and the Mac mini are both used fully: a test run goes to whichever Mac is less busy per core, a build stays on the laptop. `node scripts/macs.mjs` shows both. See `docs/build-box.md`.
   `npm run test:watch` watches; `npm run test:pins` runs the budget and layout pin tests.
 - `npm run typecheck`: type-check ratchet (see below).
 - `npm run lint`: ESLint over `src`.

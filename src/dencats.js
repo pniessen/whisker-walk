@@ -328,7 +328,7 @@ export function createDenCats(scene, cats, { reducedMotion = false, obstacles = 
     // The full model, not the simple one: a lying cat in the simple rig reads as
     // a hollow ring from the spawn camera, and the den is indoors with at most
     // 24 cats and no strays, so the extra meshes are affordable.
-    const group = buildCat(c.breed, /** @type {any} */ (wear));
+    const group = buildCat(c.breed, /** @type {any} */ (wear), { look: c.look }); // c.look: one of her own made cats (the Secret Garden's hideaway)
     const { act, spot } = c.moment;
     const anchor = (spot === 'home' ? c.home : spotXZ(spot)) ?? c.home;
     const base = standOff(anchor);

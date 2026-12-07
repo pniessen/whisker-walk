@@ -295,7 +295,7 @@ describe('budgets and laziness', () => {
   // "double the bling" (2026-12-04, raised on purpose at the owner's ask): the sprinkled pieces (holidaybling.js) are counted too. They are merged
   // into the place's own holiday meshes, about 1,300 to 1,700 triangles a place. Snowville 49,900 -> 51,600 (51,407), the Woods and the Pines
   // 70,500 -> 72,000 (71,831 and 71,717), the Reef 46,200 -> 46,700 (46,582), the Moon 41,200 -> 41,400 (41,210); the others fit their rows.
-  const ROWS = { snowville: 51600, woods: 72000, pines: 72000, reef: 46700, moon: 41400 }; // bare + decor, test/holidaydecor.test.js's own row (Snowville's and the Woods' and Pines' lights were raised on purpose before this too); the others use area-budgets.json
+  const ROWS = { farm: 62300, snowville: 51600, woods: 72000, pines: 72000, reef: 46700, moon: 41400 }; // bare + decor, test/holidaydecor.test.js's own row (Snowville's and the Woods' and Pines' lights were raised on purpose before this too); the others use area-budgets.json
   const MESH_ROWS = { treehouse: 8 }; // build 6 (the row) + the decor's glow and solid: no mesh of the 6 can take a lit string or a menorah, so the row is raised by the decor's two draws
   const MAKE = {};
   for (const id of AREAS) MAKE[id] = async () => (await import(`../src/world/${id}.js`)).build;
