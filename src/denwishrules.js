@@ -18,6 +18,12 @@ export function wishState(w, name, walks) {
   return n === 0 || walks > whole(own(w.at, name), WISH_AT_MAX) ? 'ready' : 'wait';
 }
 
+/** What a cat's thought bubble shows: the next wish ('bowl', 'toy' or 'cushion') when it is ready, else null (waiting or all given). @param {DenWishes} w @param {string} name @param {number} walks @returns {'bowl' | 'toy' | 'cushion' | null} */
+export function bubbleKind(w, name, walks) {
+  if (wishState(w, name, walks) !== 'ready') return null;
+  return /** @type {const} */ (['bowl', 'toy', 'cushion'])[wishesGranted(w, name)] ?? null;
+}
+
 /** Give the cat's next wish: pays from state.points. False (nothing changes) when it is not ready or not affordable. @param {{ points: number, denWishes: DenWishes }} state @param {string} name @param {number} walks @returns {boolean} */
 export function grantWish(state, name, walks) {
   const w = state.denWishes;
