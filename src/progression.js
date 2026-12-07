@@ -53,7 +53,8 @@ import { adoptCatRanks } from './catranks.js';
 import { friendRungs, hasSkill } from './skills.js';
 import { adoptCatStats } from './catstats/save.js';
 import { growSeam } from './catstats/seam.js';
-import { writeSkills, adoptTrialRule } from './skillwrites.js';
+import { cartOpen } from './cart.js';
+import { writeSkills, adoptTrialRule, keepEarnedSkills } from './skillwrites.js';
 import { isClanId, pickableClans } from './clanhomes.js';
 import { FIGHT_MOVE_IDS, moveById, earnedMoves } from './fightmoves.js';
 import { SCAR_SITES, addScar, fadeScars, isCastId, renderScars, SCARRED_INTRUDERS_MAX } from './scars.js';
@@ -117,7 +118,7 @@ export function createProgression(storage) {
     state = loaded.state;
     keepMain = !!loaded.keepMain; changes.reset(state);
     const granted = adoptTrialRule(state); // the trial rule's one-time grant, written at once (src/skillwrites.js)
-    adoptCatStats(state); adoptCatRanks(state, !!loaded.failed || !readRaw(storage)); // the one-time per-cat conversions (each marker rides along with the next write)
+    adoptCatStats(state); adoptCatRanks(state, !!loaded.failed || !readRaw(storage)); keepEarnedSkills(state); // the one-time per-cat conversions (each marker rides along with the next write); step 0 keeps each cat's star-earned skills, in memory now and on disk with the next write (skillwrites.js)
     for (const id of ADDED_MOVES.get(state) ?? []) if (!pendingMoves.includes(id)) pendingMoves.push(id);
     if (loaded.farewell) {
       // The line names the preset that takes over, so it must be the one walked.
@@ -322,7 +323,7 @@ export function createProgression(storage) {
       const item = CATALOG[kind][id];
       if (!item || item.prize || api.isUnlocked(kind, id)) return false;
       // A seasonal shop item is sold only while its shelf is open (its holiday's window and the week before).
-      if (kind === 'accessories' && item.season && !shelfOpen(item.season, new Date())) return false;
+      if (kind === 'accessories' && ((item.season && !shelfOpen(item.season, new Date())) || !cartOpen(item.cart))) return false; // (a cart piece: only in its week, with the cart on)
       // A place asks areaOffer, which knows a kept offer; cats and wear their catalog entry.
       const offer = kind === 'areas' ? areaOffer(state, CATALOG, id) : item;
       if (!offer || state.points < offer.price) return false;

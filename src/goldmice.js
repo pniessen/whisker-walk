@@ -17,6 +17,8 @@ export const GOLD_MICE = {
     { id: 'gm-neigh-2', x: 7, z: -14, y: 3.3 },
     // hidden at ground level behind the cardboard box at (-18, 8)
     { id: 'gm-neigh-3', x: -18.5, z: 8.4, y: 0 },
+    // on the nest post over the garden shed, the Spring Paws trial's keyed perch (src/world/neighborhood.js, 4.7 m up: one Spring Paws spring from the shed)
+    { id: 'gm-neigh-4', x: 26.2, z: 2.8, y: 4.7 },
   ],
   park: [
     // first step of the oak chain — the bench
@@ -30,6 +32,8 @@ export const GOLD_MICE = {
     { id: 'gm-park-2', x: 4.95, z: 27.69, y: 1.4 },
     // hidden at ground level among the bushes at (-35, -20)
     { id: 'gm-park-3', x: -35.3, z: -20.4, y: 0 },
+    // on the drey seat, the Sure Claws trial's keyed perch (src/world/park.js, 2.9 m up across the longer reach)
+    { id: 'gm-park-4', x: 9.9, z: 27.9, y: 2.9 },
   ],
   seaside: [
     // first step of the dune chain — "overlook boulder"
@@ -170,6 +174,8 @@ export const GOLD_MICE = {
     { id: 'gm-roofs-2', x: 27.6, z: -15.4, y: 0 },
     // hidden in a back yard, in the nook between bunker-4 and the party wall west of it
     { id: 'gm-roofs-3', x: -14.3, z: 21.7, y: 0 },
+    // on the chimney nook, the Tightrope Tail line's far end (src/world/roofsnookplan.js; test/trials.rewards.test.js holds the two equal)
+    { id: 'gm-roofs-4', x: 28, z: 11.2, y: 0 },
   ],
   // The Market Square (src/world/marketplan.js MARKET_REGISTRATION.goldMice; test/market.test.js
   // holds the two lists equal): one up on an awning, one on a crate stack's top, one hidden low.

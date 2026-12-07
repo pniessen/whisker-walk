@@ -26,6 +26,7 @@ import { decideLobbyEvent, partnerOlder, unknownPlaceFrom, COOP_PROTO, pickRoomS
 import { WALK_ON } from '../gatecross.js';
 import { growOn } from '../grow.js';
 import { jobsCap, storyField } from '../jobs/jobflag.js';
+import { TOGETHER_KEY } from './together.js';
 import { FIND_KEY } from '../foundwear/spots/index.js';
 
 // v21 Stream 2, Task 12 — pair walks. The two siblings' room is 'P' + their
@@ -104,7 +105,7 @@ export function createRooms({
     // finds: this build's find-spots key (foundwear/spots/index.js), a number.
     // A room walk has finds only when every member carries the same one.
     // jobs: only where place jobs are on (jobs/jobflag.js jobsOn); absent with ?jobs=0, so such a profile is byte-identical to before.
-    return { playerId: pid, petName: st.petName, ...catProfileFields(st, progression.catScars(scarKey(st))), ...roleField(st), finds: FIND_KEY, ...(jobsCap(growOn()) ? { jobs: jobsCap(growOn()) } : {}), ...storyField(st, growOn()), walkOn: WALK_ON, build: BUILD_STAMP, proto: COOP_PROTO };
+    return { playerId: pid, petName: st.petName, ...catProfileFields(st, progression.catScars(scarKey(st))), ...roleField(st), finds: FIND_KEY, together: TOGETHER_KEY, ...(jobsCap(growOn()) ? { jobs: jobsCap(growOn()) } : {}), ...storyField(st, growOn()), walkOn: WALK_ON, build: BUILD_STAMP, proto: COOP_PROTO };
   }
 
   // Re-publish the room profile (a cat or accessory changed while a room is

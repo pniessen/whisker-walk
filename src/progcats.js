@@ -45,7 +45,7 @@
 /** @typedef {import('./types/save.js').ScarSite} ScarSite */
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
 /** @typedef {import('./types/save.js').ProgCtx} ProgCtx */
-import { DEN_ITEMS } from './den.js';
+import { DEN_ITEMS } from './den.js'; import { cartOpen } from './cart.js';
 import { totalWalks, sanitizeCatRole, isDefaultRole, STEPS } from './catrole.js';
 import { seenRank } from './catranks.js';
 import { sanitizeLook, CUSTOM_IDS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE, CUSTOM_PERSONALITIES } from './customcats.js';
@@ -67,7 +67,7 @@ export function catsApi(ctx) {
     /** @param {string} id @returns {boolean} */
     buyDenItem(id) {
       const item = DEN_ITEMS[id];
-      if (!item || ctx.state.den.owned.includes(id) || ctx.state.points < item.price) return false;
+      if (!item || ctx.state.den.owned.includes(id) || ctx.state.points < item.price || !cartOpen(item.cart)) return false;
       ctx.state.points -= item.price;
       ctx.state.den.owned.push(id);
       save();

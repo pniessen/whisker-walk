@@ -11,19 +11,22 @@ import { LONG_LEAP_LIGHTHOUSE } from './longleap-lighthouse.js';
 export const COURSES = Object.freeze([LONG_LEAP_ROOFS, LONG_LEAP_LIGHTHOUSE]);
 
 /**
- * The courses in one place (an area id), in COURSES' order; empty where there are none.
+ * The courses in one place (an area id), in COURSES' order, then `extra` (the place's own lazy file, src/trials/places.js);
+ * empty where there are none.
  * @param {string} areaId
+ * @param {readonly Course[]} [extra]
  * @returns {Course[]}
  */
-export function coursesFor(areaId) {
-  return COURSES.filter((c) => c.area === areaId);
+export function coursesFor(areaId, extra = []) {
+  return [...COURSES, ...extra].filter((c) => c.area === areaId);
 }
 
 /**
- * The places that hold a course for a skill, in COURSES' order, each once; empty for a skill with no trial.
+ * The places that hold a course for a skill, in COURSES' order (then `extra`'s), each once; empty for a skill with no trial.
  * @param {string} skillId
+ * @param {readonly Course[]} [extra]
  * @returns {string[]}
  */
-export function COURSE_AREAS_FOR(skillId) {
-  return [...new Set(COURSES.filter((c) => c.skill === skillId).map((c) => c.area))];
+export function COURSE_AREAS_FOR(skillId, extra = []) {
+  return [...new Set([...COURSES, ...extra].filter((c) => c.skill === skillId).map((c) => c.area))];
 }

@@ -44,7 +44,7 @@
 /** @typedef {import('./types/save.js').ColonyLink} ColonyLink */
 /** @typedef {import('./types/save.js').ScarSite} ScarSite */
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
-import { DEN_ITEMS, DEN_SPOTS } from './den.js';
+import { DEN_ITEMS, DEN_SPOTS } from './den.js'; import { CART_ACCESSORIES } from './cart.js'; // the Travelling Cart's wear (src/cart.js)
 import { AWARDS } from './discoveries.js';
 import { SKILL_IDS } from './skills.js';
 import { storyAccessories } from './placestory/save.js';
@@ -118,8 +118,8 @@ export const JOURNAL_TYPES = ['bird', 'squirrel', 'butterfly', 'duck', 'seagull'
   // Milestone N0 (docs/superpowers/plans/2026-11-27-connect-and-areas-decisions.md): 17 empty-ready ids per new area, appended as blocks
   // (sv1..sv9 + sw1..sw8 Snowville, th/tl the Treehouse, jl/jw the Jungle). Nothing shows or earns them yet.
   ...[['sv', 'sw'], ['th', 'tl'], ['jl', 'jw']].flatMap(([a, b]) => [...Array(9)].map((_, i) => a + (i + 1)).concat([...Array(8)].map((_, i) => b + (i + 1)))),
-  // The Crystal Cave's second story (src/crystalpages.js CRYSTAL_DEEP_PAGES; ids reserved in its milestone C0): the wall, the Deep, the prisms, Tink, the chime charms.
-  'ccwall', 'ccdeep', 'ccprism', 'cctink', 'ccchimes'];
+  // The Crystal Cave's second story (src/crystalpages.js CRYSTAL_DEEP_PAGES; ids reserved in its milestone C0): the wall, the Deep, the prisms, Tink, the chime charms. And the four secret tunnels' pages (src/tunnelpairs.js TUNNEL_IDS: trips made through each).
+  'ccwall', 'ccdeep', 'ccprism', 'cctink', 'ccchimes', 'tnriverseaside', 'tnpinesfarm', 'tnmoorlight', 'tngorgepark'];
 // The animals at the front of the list (everything from the first fair page on is a place's page: a ride, find, job or mission step).
 export const CRITTER_TYPES = JOURNAL_TYPES.slice(0, Math.max(0, JOURNAL_TYPES.indexOf('gamecans')));
 
@@ -402,7 +402,7 @@ export const CATALOG = {
   // code gives them (`code`), nothing sells or hides them.
   // The holiday outfits (src/foundwear/holidaywear.js) come after the gift ones, before the found: earned pieces (`holiday`, prizes) and shop pieces
   // with a `season` (sold only while that holiday's shelf is open, see canBuy).
-  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories() }, GIFT_CATALOG), HOLIDAY_CATALOG), FOUND_CATALOG),
+  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories(), ...CART_ACCESSORIES }, GIFT_CATALOG), HOLIDAY_CATALOG), FOUND_CATALOG),
   areas: {
     neighborhood: { name: 'Cozy Neighborhood', price: 0 },
     park: { name: 'City Park', price: 50, requires: { area: 'neighborhood', walks: 2 } },

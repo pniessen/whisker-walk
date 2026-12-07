@@ -167,6 +167,8 @@ export interface ClanHome {
 export interface DenItem {
   name: string;
   price: number;
+  /** a Travelling Cart piece: the week of its cycle (0 to 7) it is sold in */
+  cart?: number;
 }
 export interface DenSpot {
   id: string;

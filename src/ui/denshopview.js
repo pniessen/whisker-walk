@@ -24,6 +24,8 @@ import { PAD_BUTTONS } from '../gamepadinput.js';
 import { escapeHtml } from '../escapehtml.js';
 import { renderWishesHtml } from './denwishes.js';
 import { createWishActions } from './denwishact.js';
+import { renderCartHtml } from './dencart.js';
+import { createCartActions } from './dencartact.js';
 
 /**
  * createDenShopView({ hud, progression, sync, player, getSession, pause, resume,
@@ -100,7 +102,7 @@ export function createDenShopView({
 
   // The last tab she used is kept on this device only (never in the save).
   const TAB_KEY = 'whisker-walk-den-tab';
-  const readTab = () => { try { const v = globalThis.localStorage?.getItem(TAB_KEY); return v === 'shop' || v === 'things' || v === 'wishes' ? v : null; } catch { return null; } };
+  const readTab = () => { try { const v = globalThis.localStorage?.getItem(TAB_KEY); return v === 'shop' || v === 'things' || v === 'wishes' || v === 'cart' ? v : null; } catch { return null; } };
   const writeTab = (v) => { try { globalThis.localStorage?.setItem(TAB_KEY, v); } catch { /* a nicety */ } };
   let tab = /** @type {string | null} */ (null);
   const spotName = (id) => SPOT_LABEL[id] ?? id;
@@ -114,7 +116,7 @@ export function createDenShopView({
   function render() {
     const body = sheet.querySelector('.ds-body');
     const scroll = body ? body.scrollTop : 0;
-    sheet.innerHTML = renderDenShopHtml(progression.state, DEN_ITEMS, DEN_SPOTS, { note, stage, tab: tab ?? undefined, home, padKeysHtml: padKeysHtml(), wishesHtml: renderWishesHtml(progression.state) });
+    sheet.innerHTML = renderDenShopHtml(progression.state, DEN_ITEMS, DEN_SPOTS, { note, stage, tab: tab ?? undefined, home, padKeysHtml: padKeysHtml(), wishesHtml: renderWishesHtml(progression.state), cartHtml: renderCartHtml(progression.state) });
     const next = sheet.querySelector('.ds-body');
     if (next) next.scrollTop = scroll;
   }
@@ -242,7 +244,7 @@ export function createDenShopView({
     sheet.querySelector?.(`[data-den-plan-spot="${q(spotId)}"]`)?.focus?.();
   }
 
-  const wishes = createWishActions({ progression, sync, hud, getSession, confirm, sheet, render, setNote: (s) => { note = s; } });
+  const wishes = createWishActions({ progression, sync, hud, getSession, confirm, sheet, render, setNote: (s) => { note = s; } }); const cart = createCartActions({ progression, sync, hud, confirm, sheet, render, setNote: (s) => { note = s; }, askDen: (id) => askBuy(id) });
   function setTab(id) {
     if (!wishes.tabIds().includes(id)) return;
     tab = id;
@@ -267,7 +269,7 @@ export function createDenShopView({
     const chip = t.closest('[data-den-hand-item]'); if (chip) { takeInHand(chip.dataset.denHandItem); return; }
     const spot = t.closest('[data-den-plan-spot]');
     if (spot) { planTap(spot.dataset.denPlanSpot); return; }
-    if (wishes.click(t)) return; // the Wishes tab's Give and Hold buttons
+    if (wishes.click(t) || cart.click(t)) return; // the Wishes tab's Give and Hold buttons, the Cart tab's Buy buttons
     const buyBtn = t.closest('[data-den-buy]');
     if (buyBtn) askBuy(buyBtn.dataset.denBuy);
   });
