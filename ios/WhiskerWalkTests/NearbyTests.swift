@@ -12,16 +12,16 @@ final class NearbyTests: XCTestCase {
         let room = NearbyRoom(code: "AB12", name: "Mittens")
         XCTAssertEqual(room?.code, "AB12")
         XCTAssertEqual(room?.name, "Mittens")
-        XCTAssertNotNil(NearbyRoom(code: "0000", name: "Al"))
-        XCTAssertNil(NearbyRoom(code: "ZZZZ", name: "Tiger-Lily Rose Bo")) // 18 characters
-        XCTAssertNotNil(NearbyRoom(code: "ZZZZ", name: "Tiger-Lily Rose"))
-        XCTAssertNotNil(NearbyRoom(code: "ZZZZ", name: "Abcdefghijklmnop")) // 16
-        XCTAssertNil(NearbyRoom(code: "ZZZZ", name: "Abcdefghijklmnopq")) // 17
+        XCTAssertNotNil(NearbyRoom(code: "000000", name: "Al"))
+        XCTAssertNil(NearbyRoom(code: "ZZZZZZ", name: "Tiger-Lily Rose Bo")) // 18 characters
+        XCTAssertNotNil(NearbyRoom(code: "ZZZZZZ", name: "Tiger-Lily Rose"))
+        XCTAssertNotNil(NearbyRoom(code: "ZZZZZZ", name: "Abcdefghijklmnop")) // 16
+        XCTAssertNil(NearbyRoom(code: "ZZZZZZ", name: "Abcdefghijklmnopq")) // 17
     }
 
     func test_codes_that_are_not_codes() {
-        let bad: [Any?] = ["abcd", "ABC", "ABCDE", "AB D", "AB-D", "", " ABCD", "ABCD ", "ABCD\n", "ＡＢＣＤ", "АВСD",
-                           "P0123456789abcdef", "AB\u{0}D", 1234, nil, ["ABCD"], NSNull()]
+        let bad: [Any?] = ["abcdef", "ABC", "ABCDEF", "ABCDE", "ABCDEFG", "AB D", "AB-DEF", "", " ABCDEF", "ABCDEF ", "ABCDEF\n",
+                           "ＡＢＣＤＥＦ", "АВСDEF", "P0123456789abcdef", "AB\u{0}DEF", 1234, nil, ["ABCDEF"], NSNull()]
         for code in bad {
             XCTAssertNil(NearbyRoom(code: code, name: "Mittens"), "\(String(describing: code))")
         }
@@ -34,16 +34,16 @@ final class NearbyTests: XCTestCase {
                            String(repeating: "a", count: 17), String(repeating: "a", count: 5000),
                            42, nil, ["Mittens"], NSNull()]
         for name in bad {
-            XCTAssertNil(NearbyRoom(code: "ABCD", name: name), "\(String(describing: name))")
+            XCTAssertNil(NearbyRoom(code: "ABCDEF", name: name), "\(String(describing: name))")
         }
     }
 
     func test_discovery_info_carries_the_code_and_the_name_and_nothing_else() {
-        let room = NearbyRoom(code: "ABCD", name: "Mittens")!
-        XCTAssertEqual(room.discoveryInfo, ["c": "ABCD", "n": "Mittens"])
+        let room = NearbyRoom(code: "ABCDEF", name: "Mittens")!
+        XCTAssertEqual(room.discoveryInfo, ["c": "ABCDEF", "n": "Mittens"])
         XCTAssertEqual(NearbyRoom(discoveryInfo: room.discoveryInfo), room)
         // Small enough for a Bonjour TXT record, whatever the name.
-        let longest = NearbyRoom(code: "ABCD", name: "Abcdefghijklmnop")!
+        let longest = NearbyRoom(code: "ABCDEF", name: "Abcdefghijklmnop")!
         let bytes = longest.discoveryInfo.reduce(0) { $0 + $1.key.utf8.count + $1.value.utf8.count + 2 }
         XCTAssertLessThan(bytes, 64)
     }
@@ -51,20 +51,20 @@ final class NearbyTests: XCTestCase {
     func test_hostile_discovery_info_is_not_a_room() {
         XCTAssertNil(NearbyRoom(discoveryInfo: nil))
         XCTAssertNil(NearbyRoom(discoveryInfo: [:]))
-        XCTAssertNil(NearbyRoom(discoveryInfo: ["c": "ABCD"]))
+        XCTAssertNil(NearbyRoom(discoveryInfo: ["c": "ABCDEF"]))
         XCTAssertNil(NearbyRoom(discoveryInfo: ["n": "Mittens"]))
-        XCTAssertNil(NearbyRoom(discoveryInfo: ["code": "ABCD", "name": "Mittens"]))
+        XCTAssertNil(NearbyRoom(discoveryInfo: ["code": "ABCDEF", "name": "Mittens"]))
         XCTAssertNil(NearbyRoom(discoveryInfo: ["c": "abcd", "n": "Mittens"]))
-        XCTAssertNil(NearbyRoom(discoveryInfo: ["c": "ABCD", "n": "<script>alert(1)</script>"]))
-        XCTAssertNil(NearbyRoom(discoveryInfo: ["c": "ABCD", "n": "Mo\"}]}));alert(1);//"]))
-        XCTAssertNil(NearbyRoom(discoveryInfo: ["c": "ABCD", "n": String(repeating: "A", count: 250)]))
+        XCTAssertNil(NearbyRoom(discoveryInfo: ["c": "ABCDEF", "n": "<script>alert(1)</script>"]))
+        XCTAssertNil(NearbyRoom(discoveryInfo: ["c": "ABCDEF", "n": "Mo\"}]}));alert(1);//"]))
+        XCTAssertNil(NearbyRoom(discoveryInfo: ["c": "ABCDEF", "n": String(repeating: "A", count: 250)]))
         // A crowd of keys is refused outright.
-        var crowded = ["c": "ABCD", "n": "Mittens"]
+        var crowded = ["c": "ABCDEF", "n": "Mittens"]
         for i in 0..<20 { crowded["k\(i)"] = "v" }
         XCTAssertNil(NearbyRoom(discoveryInfo: crowded))
         // A few extra keys are ignored, and are not carried along.
-        let extra = NearbyRoom(discoveryInfo: ["c": "ABCD", "n": "Mittens", "id": "player-1", "device": "Kid B's iPad"])
-        XCTAssertEqual(extra?.discoveryInfo, ["c": "ABCD", "n": "Mittens"])
+        let extra = NearbyRoom(discoveryInfo: ["c": "ABCDEF", "n": "Mittens", "id": "player-1", "device": "Kid B's iPad"])
+        XCTAssertEqual(extra?.discoveryInfo, ["c": "ABCDEF", "n": "Mittens"])
     }
 
     // MARK: The message vocabulary
@@ -72,26 +72,26 @@ final class NearbyTests: XCTestCase {
     @MainActor
     func test_the_four_messages_the_page_sends() {
         // The same four as src/game/nearby.js.
-        XCTAssertEqual(NearbyCommand.from(message: ["op": "advertise", "code": "ABCD", "name": "Mittens"]),
-                       .advertise(NearbyRoom(code: "ABCD", name: "Mittens")!))
+        XCTAssertEqual(NearbyCommand.from(message: ["op": "advertise", "code": "ABCDEF", "name": "Mittens"]),
+                       .advertise(NearbyRoom(code: "ABCDEF", name: "Mittens")!))
         XCTAssertEqual(NearbyCommand.from(message: ["op": "stopAdvertising"]), .stopAdvertising)
         XCTAssertEqual(NearbyCommand.from(message: ["op": "browse"]), .browse)
         XCTAssertEqual(NearbyCommand.from(message: ["op": "stopBrowsing"]), .stopBrowsing)
         XCTAssertEqual(NearbyBridge.handlerName, "nearby")
         // As WebKit hands a page's object over: an NSDictionary.
-        let bridged: NSDictionary = ["op": "advertise", "code": "ABCD", "name": "Mittens"]
-        XCTAssertEqual(NearbyCommand.from(message: bridged), .advertise(NearbyRoom(code: "ABCD", name: "Mittens")!))
+        let bridged: NSDictionary = ["op": "advertise", "code": "ABCDEF", "name": "Mittens"]
+        XCTAssertEqual(NearbyCommand.from(message: bridged), .advertise(NearbyRoom(code: "ABCDEF", name: "Mittens")!))
     }
 
     func test_anything_else_is_ignored() {
         let others: [Any] = ["browse", "", 1, true, NSNull(), ["browse"], [:] as [String: Any],
                              ["op": "BROWSE"], ["op": "browse "], ["op": "stop"], ["op": "connect"], ["op": 1], ["op": ["browse"]],
                              ["OP": "browse"],
-                             ["op": "advertise"], ["op": "advertise", "code": "ABCD"], ["op": "advertise", "name": "Mittens"],
+                             ["op": "advertise"], ["op": "advertise", "code": "ABCDEF"], ["op": "advertise", "name": "Mittens"],
                              ["op": "advertise", "code": "abcd", "name": "Mittens"],
-                             ["op": "advertise", "code": "ABCD", "name": "<b>"],
+                             ["op": "advertise", "code": "ABCDEF", "name": "<b>"],
                              ["op": "advertise", "code": 1234, "name": "Mittens"],
-                             ["op": "advertise", "code": "ABCD", "name": ["Mittens"]]]
+                             ["op": "advertise", "code": "ABCDEF", "name": ["Mittens"]]]
         for body in others {
             XCTAssertNil(NearbyCommand.from(message: body), "\(body)")
         }
@@ -114,10 +114,10 @@ final class NearbyTests: XCTestCase {
         XCTAssertTrue(plan.browsing)
         plan.apply(.stopBrowsing)
         XCTAssertFalse(plan.browsing)
-        let room = NearbyRoom(code: "ABCD", name: "Mittens")!
+        let room = NearbyRoom(code: "ABCDEF", name: "Mittens")!
         plan.apply(.advertise(room))
         XCTAssertEqual(plan.advertising, room)
-        let renamed = NearbyRoom(code: "ABCD", name: "Robin")!
+        let renamed = NearbyRoom(code: "ABCDEF", name: "Robin")!
         plan.apply(.advertise(renamed))
         XCTAssertEqual(plan.advertising, renamed)
         plan.apply(.stopAdvertising)
@@ -127,7 +127,7 @@ final class NearbyTests: XCTestCase {
     func test_never_findable_and_looking_at_once() {
         var plan = NearbyPlan()
         plan.apply(.browse)
-        plan.apply(.advertise(NearbyRoom(code: "ABCD", name: "Mittens")!))
+        plan.apply(.advertise(NearbyRoom(code: "ABCDEF", name: "Mittens")!))
         XCTAssertNotNil(plan.advertising)
         XCTAssertFalse(plan.browsing)
         plan.apply(.stopAdvertising)
@@ -143,7 +143,7 @@ final class NearbyTests: XCTestCase {
         XCTAssertTrue(plan.browsing)
 
         plan.apply(.stopBrowsing)
-        let room = NearbyRoom(code: "ABCD", name: "Mittens")!
+        let room = NearbyRoom(code: "ABCDEF", name: "Mittens")!
         plan.apply(.advertise(room))
         plan.setForeground(false)
         XCTAssertNil(plan.advertising)
@@ -157,7 +157,7 @@ final class NearbyTests: XCTestCase {
     func test_reset_forgets_what_a_lost_page_asked_for() {
         var plan = NearbyPlan()
         plan.apply(.browse)
-        plan.apply(.advertise(NearbyRoom(code: "ABCD", name: "Mittens")!))
+        plan.apply(.advertise(NearbyRoom(code: "ABCDEF", name: "Mittens")!))
         plan.reset()
         XCTAssertNil(plan.advertising)
         XCTAssertFalse(plan.browsing)
@@ -169,18 +169,18 @@ final class NearbyTests: XCTestCase {
     func test_the_event_json() {
         XCTAssertEqual(NearbyNews.eventName, "whisker-nearby")
         XCTAssertEqual(NearbyNews.json([]), #"{"rooms":[]}"#)
-        let rooms = [NearbyRoom(code: "ABCD", name: "Mittens")!, NearbyRoom(code: "WX9Z", name: "Tiger-Lily Rose")!]
+        let rooms = [NearbyRoom(code: "ABCDEF", name: "Mittens")!, NearbyRoom(code: "WX9Z", name: "Tiger-Lily Rose")!]
         XCTAssertEqual(NearbyNews.json(rooms),
-                       #"{"rooms":[{"code":"ABCD","name":"Mittens"},{"code":"WX9Z","name":"Tiger-Lily Rose"}]}"#)
+                       #"{"rooms":[{"code":"ABCDEF","name":"Mittens"},{"code":"WX9Z","name":"Tiger-Lily Rose"}]}"#)
         XCTAssertEqual(NearbyNews.eventScript([rooms[0]]),
-                       #"window.dispatchEvent(new CustomEvent('whisker-nearby', { detail: {"rooms":[{"code":"ABCD","name":"Mittens"}]} }));"#)
+                       #"window.dispatchEvent(new CustomEvent('whisker-nearby', { detail: {"rooms":[{"code":"ABCDEF","name":"Mittens"}]} }));"#)
     }
 
     func test_the_event_json_is_json_and_holds_only_plain_characters() throws {
-        let rooms = [NearbyRoom(code: "ABCD", name: "Mittens")!, NearbyRoom(code: "WX9Z", name: "Tiger-Lily Rose")!]
+        let rooms = [NearbyRoom(code: "ABCDEF", name: "Mittens")!, NearbyRoom(code: "WX9Z", name: "Tiger-Lily Rose")!]
         let json = NearbyNews.json(rooms)
         let parsed = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: [[String: String]]])
-        XCTAssertEqual(parsed, ["rooms": [["code": "ABCD", "name": "Mittens"], ["code": "WX9Z", "name": "Tiger-Lily Rose"]]])
+        XCTAssertEqual(parsed, ["rooms": [["code": "ABCDEF", "name": "Mittens"], ["code": "WX9Z", "name": "Tiger-Lily Rose"]]])
         // Nothing that could end a string, a script or a line.
         let allowed = Set(#"{}[]":, -"# + "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
         XCTAssertTrue(json.allSatisfy { allowed.contains($0) }, json)
@@ -190,11 +190,11 @@ final class NearbyTests: XCTestCase {
         // Everything found goes through NearbyRoom(discoveryInfo:) first, so
         // the only way into the list is to be a well-formed room.
         let hostile: [[String: String]] = [
-            ["c": "ABCD", "n": "x'}));alert(1);//"],
-            ["c": "ABCD", "n": "</script><script>alert(1)</script>"],
+            ["c": "ABCDEF", "n": "x'}));alert(1);//"],
+            ["c": "ABCDEF", "n": "</script><script>alert(1)</script>"],
             ["c": "AB\"D", "n": "Mittens"],
-            ["c": "ABCD", "n": "Mo\u{2028}alert(1)"],
-            ["c": "ABCD", "n": "Mo\\"],
+            ["c": "ABCDEF", "n": "Mo\u{2028}alert(1)"],
+            ["c": "ABCDEF", "n": "Mo\\"],
         ]
         let rooms = hostile.compactMap { NearbyRoom(discoveryInfo: $0) }
         XCTAssertEqual(rooms, [])
@@ -260,7 +260,7 @@ final class NearbyTests: XCTestCase {
         bridge.handle(.browse)
         bridge.handle(.browse)
         bridge.handle(.stopBrowsing)
-        bridge.handle(.advertise(NearbyRoom(code: "ABCD", name: "Mittens")!))
+        bridge.handle(.advertise(NearbyRoom(code: "ABCDEF", name: "Mittens")!))
         bridge.handle(.stopAdvertising)
         bridge.handle(.stopAdvertising)
         XCTAssertEqual(radio.log, ["browse", "stopBrowsing", "advertise ABCD Mittens", "stopAdvertising"])
@@ -270,7 +270,7 @@ final class NearbyTests: XCTestCase {
     func test_the_bridge_tells_the_page_on_every_change_and_only_then() {
         let (bridge, radio, scripts) = makeBridge()
         bridge.handle(.browse)
-        let mittens = NearbyRoom(code: "ABCD", name: "Mittens")!
+        let mittens = NearbyRoom(code: "ABCDEF", name: "Mittens")!
         let robin = NearbyRoom(code: "WXYZ", name: "Robin")!
         radio.onFound?([mittens])
         radio.onFound?([mittens])
@@ -290,7 +290,7 @@ final class NearbyTests: XCTestCase {
     func test_stopping_the_search_empties_the_pages_list() {
         let (bridge, radio, scripts) = makeBridge()
         bridge.handle(.browse)
-        radio.onFound?([NearbyRoom(code: "ABCD", name: "Mittens")!])
+        radio.onFound?([NearbyRoom(code: "ABCDEF", name: "Mittens")!])
         bridge.handle(.stopBrowsing)
         XCTAssertEqual(scripts().last, NearbyNews.eventScript([]))
         // Late news from a search that was stopped is not passed on.
@@ -303,7 +303,7 @@ final class NearbyTests: XCTestCase {
     func test_the_background_stops_the_radio_and_the_foreground_starts_it_again() {
         let (bridge, radio, scripts) = makeBridge()
         bridge.handle(.browse)
-        radio.onFound?([NearbyRoom(code: "ABCD", name: "Mittens")!])
+        radio.onFound?([NearbyRoom(code: "ABCDEF", name: "Mittens")!])
         bridge.appMoved(toForeground: false)
         XCTAssertEqual(radio.log, ["browse", "stopBrowsing"])
         XCTAssertEqual(scripts().last, NearbyNews.eventScript([]))
@@ -311,11 +311,11 @@ final class NearbyTests: XCTestCase {
         XCTAssertEqual(radio.log, ["browse", "stopBrowsing", "browse"])
 
         bridge.handle(.stopBrowsing)
-        bridge.handle(.advertise(NearbyRoom(code: "ABCD", name: "Mittens")!))
+        bridge.handle(.advertise(NearbyRoom(code: "ABCDEF", name: "Mittens")!))
         bridge.appMoved(toForeground: false)
         XCTAssertNil(radio.advertised)
         bridge.appMoved(toForeground: true)
-        XCTAssertEqual(radio.advertised, NearbyRoom(code: "ABCD", name: "Mittens")!)
+        XCTAssertEqual(radio.advertised, NearbyRoom(code: "ABCDEF", name: "Mittens")!)
     }
 
     @MainActor
@@ -337,11 +337,11 @@ final class NearbyTests: XCTestCase {
     func test_reset_stops_everything_a_lost_page_had_running() {
         let (bridge, radio, scripts) = makeBridge()
         bridge.handle(.browse)
-        radio.onFound?([NearbyRoom(code: "ABCD", name: "Mittens")!])
+        radio.onFound?([NearbyRoom(code: "ABCDEF", name: "Mittens")!])
         bridge.reset()
         XCTAssertFalse(radio.browsing)
         XCTAssertEqual(scripts().last, NearbyNews.eventScript([]))
-        bridge.handle(.advertise(NearbyRoom(code: "ABCD", name: "Mittens")!))
+        bridge.handle(.advertise(NearbyRoom(code: "ABCDEF", name: "Mittens")!))
         bridge.reset()
         XCTAssertNil(radio.advertised)
         XCTAssertEqual(bridge.plan, NearbyPlan())

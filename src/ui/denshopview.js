@@ -22,6 +22,8 @@ import { tvState, padHtml, onTv } from '../tvseam.js';
 import { denWord } from './denwords.js';
 import { PAD_BUTTONS } from '../gamepadinput.js';
 import { escapeHtml } from '../escapehtml.js';
+import { renderWishesHtml } from './denwishes.js';
+import { createWishActions } from './denwishact.js';
 
 /**
  * createDenShopView({ hud, progression, sync, player, getSession, pause, resume,
@@ -98,7 +100,7 @@ export function createDenShopView({
 
   // The last tab she used is kept on this device only (never in the save).
   const TAB_KEY = 'whisker-walk-den-tab';
-  const readTab = () => { try { const v = globalThis.localStorage?.getItem(TAB_KEY); return v === 'shop' || v === 'things' ? v : null; } catch { return null; } };
+  const readTab = () => { try { const v = globalThis.localStorage?.getItem(TAB_KEY); return v === 'shop' || v === 'things' || v === 'wishes' ? v : null; } catch { return null; } };
   const writeTab = (v) => { try { globalThis.localStorage?.setItem(TAB_KEY, v); } catch { /* a nicety */ } };
   let tab = /** @type {string | null} */ (null);
   const spotName = (id) => SPOT_LABEL[id] ?? id;
@@ -112,7 +114,7 @@ export function createDenShopView({
   function render() {
     const body = sheet.querySelector('.ds-body');
     const scroll = body ? body.scrollTop : 0;
-    sheet.innerHTML = renderDenShopHtml(progression.state, DEN_ITEMS, DEN_SPOTS, { note, stage, tab: tab ?? undefined, home, padKeysHtml: padKeysHtml() });
+    sheet.innerHTML = renderDenShopHtml(progression.state, DEN_ITEMS, DEN_SPOTS, { note, stage, tab: tab ?? undefined, home, padKeysHtml: padKeysHtml(), wishesHtml: renderWishesHtml(progression.state) });
     const next = sheet.querySelector('.ds-body');
     if (next) next.scrollTop = scroll;
   }
@@ -240,8 +242,9 @@ export function createDenShopView({
     sheet.querySelector?.(`[data-den-plan-spot="${q(spotId)}"]`)?.focus?.();
   }
 
+  const wishes = createWishActions({ progression, sync, hud, getSession, confirm, sheet, render, setNote: (s) => { note = s; } });
   function setTab(id) {
-    if (id !== 'shop' && id !== 'things') return;
+    if (!wishes.tabIds().includes(id)) return;
     tab = id;
     writeTab(id);
     stage = null;
@@ -260,12 +263,11 @@ export function createDenShopView({
     if (t.closest('[data-den-place-now]')) { startPlacing(); return; }
     const tabBtn = t.closest('[data-den-tab]');
     if (tabBtn) { setTab(tabBtn.dataset.denTab); return; }
-    const away = t.closest('[data-den-put-away]');
-    if (away) { if (stage?.kind === 'hand' && stage.from) putAway(stage.from); return; }
-    const chip = t.closest('[data-den-hand-item]');
-    if (chip) { takeInHand(chip.dataset.denHandItem); return; }
+    const away = t.closest('[data-den-put-away]'); if (away) { if (stage?.kind === 'hand' && stage.from) putAway(stage.from); return; }
+    const chip = t.closest('[data-den-hand-item]'); if (chip) { takeInHand(chip.dataset.denHandItem); return; }
     const spot = t.closest('[data-den-plan-spot]');
     if (spot) { planTap(spot.dataset.denPlanSpot); return; }
+    if (wishes.click(t)) return; // the Wishes tab's Give and Hold buttons
     const buyBtn = t.closest('[data-den-buy]');
     if (buyBtn) askBuy(buyBtn.dataset.denBuy);
   });
@@ -307,7 +309,7 @@ export function createDenShopView({
     const onTab = t?.closest?.('[data-den-tab]');
     if (onTab && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
       e.preventDefault?.();
-      setTab(e.code === 'ArrowLeft' ? 'shop' : 'things');
+      setTab(wishes.nextTab(tab, e.code === 'ArrowLeft' ? -1 : 1));
       return;
     }
     // Delete or Backspace on a standing piece (nothing in hand) puts it away.
@@ -323,7 +325,7 @@ export function createDenShopView({
   // closes. True when the panel took the press, so the zoom and resume it would have meant stay quiet.
   function padButton(i) {
     if (!open || confirm.isOpen()) return false;
-    if (i === PAD_BUTTONS.L1 || i === PAD_BUTTONS.R1) { setTab(i === PAD_BUTTONS.L1 ? 'shop' : 'things'); return true; }
+    if (i === PAD_BUTTONS.L1 || i === PAD_BUTTONS.R1) { setTab(wishes.nextTab(tab, i === PAD_BUTTONS.L1 ? -1 : 1)); return true; }
     if (i === PAD_BUTTONS.X) {
       const el = doc.activeElement;
       const onSpot = el?.closest?.('[data-den-plan-spot]');

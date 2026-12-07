@@ -31,7 +31,7 @@ import { gateStatus } from '../gatecross.js';
 import { phrase } from '../clanphrases.js';
 import { startRest, REST_TOASTS, NAP_PURR_LEN, REST_REACH } from '../rests.js';
 import { bus } from '../events.js';
-import { note } from '../diagnostics.js';
+import { note, track } from '../diagnostics.js';
 
 // How far off the cat spots the Gorge's goat for the journal: past its 6 m
 // notice (critters.js GOAT_NOTICE), so she sees it before it bolts.
@@ -127,7 +127,7 @@ export function createInteractions({
   // Touch action-cluster/pause/prompt-pill dispatch — mirrors the same
   // session/engaged/mode guards the keydown handler below applies per key.
   function handleTouchAction(name) {
-    const session = getSession();
+    const session = getSession(); track('use', `btn:${name}`);
     if (name === 'pause') {
       player.setTouchEngaged(false);
       // A hybrid device can upgrade into touch mode mid-walk while still

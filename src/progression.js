@@ -48,7 +48,7 @@ import { DEN_ITEMS, DEN_SPOTS } from './den.js';
 import { isPlainObject } from './plainobject.js';
 import { note, crumb } from './diagnostics.js';
 import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase } from './catkey.js';
-import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js'; import { sanitizeCatRanks, adoptCatRanks, seenRank, withRank } from './catranks.js';
+import { totalWalks, sanitizeCatRole, isDefaultRole, catWalks, pickableRoles, STEPS } from './catrole.js'; import { sanitizeCatRanks, adoptCatRanks, seenRank, withRank } from './catranks.js'; import { foldCatRoles, withRoles } from './catroles.js';
 import { sanitizeCustomCats, sanitizeLook, CUSTOM_IDS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE, CUSTOM_PERSONALITIES, roleFacts } from './customcats.js';
 import { sanitizeOutfits, wornNow, canSaveOutfit, nextOutfitId, OUTFIT_SLOTS } from './outfits.js';
 import { sanitizeUsage, bumpUsage, mergeUsage } from './usage.js';
@@ -57,7 +57,7 @@ import { AWARDS } from './discoveries.js';
 import { sanitizeJobs, freshJobs } from './jobs/jobsave.js';
 import { SKILL_IDS, friendRungs, hasSkill } from './skills.js';
 import { sanitizeCatStats, sanitizeRecord, isBlank, cleanSince, skillsUnion, adoptCatStats } from './catstats/save.js'; import { growSeam } from './catstats/seam.js'; // per-cat stats (spec 2026-12-03-cat-stats)
-import { writeSkills, adoptTrialRule } from './skillwrites.js'; // the one writer of state.skills, and the trial rule's migration
+import { writeSkills, adoptTrialRule, keepEarnedSkills } from './skillwrites.js'; // the one writer of state.skills, and the trial rule's migration
 import { cleanPlaceStories, storyWearOwned, storyAccessories } from './placestory/save.js'; // the new place stories (docs/story-host.md)
 // v20 Ruffled Fur. enemies.js owns the RULES half of the enemy system and is
 // pure (its only import is skills.js, which is zero-import), so this edge is
@@ -76,7 +76,7 @@ import { SCAR_SITES, addScar, fadeScars, sanitizeScarList, isCastId, sanitizeSca
   renderScars, SCARRED_INTRUDERS_MAX } from './scars.js';
 import { isPlayerId, emptyColony, sanitizeColony, mergeColony, feedCat, headStartFor, tradeEffect, rewardsDue,
   feedKey, isColonyId, settleTaming, tamedCats } from './colony.js';
-import { isStrayName } from './straynames.js';
+import { isStrayName } from './straynames.js'; import { emptyDenWishes, sanitizeDenWishes } from './denwishes.js'; // den cats' wishes (src/denwishes.js)
 // v21 Stream 3a: the two den-role SELECTION verdicts. clanroles.js is a leaf
 // (clanwords/rng/straynames only), so this edge is cycle-free. RANK_KEYS is the
 // one place the borrowed vocabulary's keys are spelled, so no literal is typed
@@ -698,7 +698,7 @@ function defaultState() {
     crystal: { step: 0, sparks: 0, album: 0, forge: 0, songs: 0, deep: 0, chimes: 0 },
     // Snowville, the Treehouse and the Jungle (milestone N0): each a story step and an album bitmask, nothing earns them yet.
     snowville: { step: 0, candles: 0, album: 0 }, treehouse: { step: 0, letters: 0, album: 0 }, jungle: { step: 0, fruit: 0, album: 0 },
-    den: { owned: [], placed: {} }, placeStories: {}, // placeStories: src/placestory/save.js; additive, SAVE_VERSION stays 4
+    den: { owned: [], placed: {} }, placeStories: {}, denWishes: emptyDenWishes(), // placeStories: src/placestory/save.js, denWishes: src/denwishes.js; additive, SAVE_VERSION stays 4
     // v18 Cat Skills. `skills` is the list of ability ids already earned —
     // stored rather than derived so a later threshold change can never
     // revoke an ability a child has already unlocked. `feats` is the
@@ -868,7 +868,7 @@ function defaultState() {
     // SAVE_VERSION stays 4: an older save has none.
     sleepingCats: [], garden: emptyGarden(), // garden: the Secret Garden's seeds and four beds (src/gardenseeds.js)
     trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
-    catStats: {}, catStatsSince: null, catRanks: {}, catRanksSince: null, // per cat: growth and skills (src/catstats/save.js), rank (src/catranks.js), each with the day its one-time conversion ran
+    catStats: {}, catStatsSince: null, catRanks: {}, catRanksSince: null, catRoles: {}, // per cat: growth and skills (src/catstats/save.js), rank (src/catranks.js), each with the day its one-time conversion ran
   };
 }
 
@@ -1367,7 +1367,7 @@ function sanitizeSleepingCats(v) {
     if (out.length >= SLEEPING_MAX) break;
     const one = sanitizeCustomCats([c])[0];
     const rec = sanitizeRecord(c?.stats); // a sleeping cat carries her stats record (src/catmerge.js)
-    if (one) out.push(withRank(isBlank(rec) ? one : { ...one, stats: rec }, c?.rank)); // (and her rank, src/catranks.js)
+    if (one) out.push(withRoles(withRank(isBlank(rec) ? one : { ...one, stats: rec }, c?.rank), c?.roles)); // (and her rank, src/catranks.js)
   }
   return out;
 }
@@ -1443,8 +1443,8 @@ function sanitizeState(parsed) {
 
   // Cat builder: additive, so SAVE_VERSION stays 4. equipped.custom survives only
   // if it names a custom cat that survived sanitising.
-  const customCats = sanitizeCustomCats(parsed.customCats);
-  const isPreset = (id) => Object.hasOwn(CATALOG.cats, id), catStats = sanitizeCatStats(parsed.catStats, customCats, isPreset), catRanks = sanitizeCatRanks(parsed.catRanks, customCats, isPreset);
+  const rawCats = sanitizeCustomCats(parsed.customCats);
+  const isPreset = (id) => Object.hasOwn(CATALOG.cats, id), catStats = sanitizeCatStats(parsed.catStats, rawCats, isPreset), catRanks = sanitizeCatRanks(parsed.catRanks, rawCats, isPreset), { customCats, catRoles } = foldCatRoles(parsed.catRoles, rawCats, isPreset); // (the walk-count picks move into catRoles, src/catroles.js)
   // Cats in slot 4 or 5 could only come from the purchase, so they imply it.
   const moreCatSlots = parsed.moreCatSlots === true || customCats.some((c) => CUSTOM_IDS.indexOf(c.id) >= CUSTOM_BASE);
   const wantCustom = parsed.equipped?.custom;
@@ -1487,7 +1487,7 @@ function sanitizeState(parsed) {
     snowville: sanitizeSnowville(parsed.snowville),
     treehouse: sanitizeTreehouse(parsed.treehouse),
     jungle: sanitizeJungle(parsed.jungle),
-    den: sanitizeDen(parsed.den), placeStories,
+    den: sanitizeDen(parsed.den), placeStories, denWishes: sanitizeDenWishes(parsed.denWishes, isStrayName),
     skills: skillsUnion(sanitizeSkills(parsed.skills), catStats), // (the union of every cat's skills too)
     feats,
     duskWalks: Math.min(DUSK_WALKS_MAX, asFiniteNonNegInt(parsed.duskWalks, 0)),
@@ -1523,7 +1523,7 @@ function sanitizeState(parsed) {
     holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds, HOLIDAY_AREAS),
     sleepingCats: sanitizeSleepingCats(parsed.sleepingCats), garden: sanitizeGarden(parsed.garden),
     trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
-    catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince),
+    catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince), catRoles,
   };
   if (fm.added.length > 0) ADDED_MOVES.set(result, fm.added);
   Object.assign(result, carryUnknown(parsed, result)); // keys a newer build added ride along untouched (size-capped)
@@ -1741,7 +1741,7 @@ export function createProgression(storage) {
     state = loaded.state;
     keepMain = !!loaded.keepMain; changes.reset(state);
     const granted = adoptTrialRule(state); // the trial rule's one-time grant, written at once (src/skillwrites.js)
-    adoptCatStats(state); adoptCatRanks(state, !!loaded.failed || !readRaw(storage)); // the one-time per-cat conversions (each marker rides along with the next write)
+    adoptCatStats(state); adoptCatRanks(state, !!loaded.failed || !readRaw(storage)); keepEarnedSkills(state); // the one-time per-cat conversions (each marker rides along with the next write); step 0 keeps each cat's star-earned skills, in memory now and on disk with the next write (skillwrites.js)
     for (const id of ADDED_MOVES.get(state) ?? []) if (!pendingMoves.includes(id)) pendingMoves.push(id);
     if (loaded.farewell) {
       // The line names the preset that takes over, so it must be the one walked.
@@ -2025,11 +2025,8 @@ export function createProgression(storage) {
       const e = state.scarredIntruders.find((x) => x.id === castId);
       return e ? renderScars(e.scars, castId) : [];
     },
-    // buyDenItem(id) → bool — mirrors buy() above but against DEN_ITEMS/
-    // state.den.owned instead of CATALOG/state.unlocked: known id, not
-    // already owned, enough points. Kept separate from buy() rather than
-    // folded into CATALOG/kind because den furniture has no `requires` gate
-    // and owned is a flat array, not a per-kind bucket under `unlocked`.
+    // buyDenItem(id) → bool — mirrors buy() above but against DEN_ITEMS/state.den.owned instead of CATALOG/state.unlocked: known id,
+    // not already owned, enough points. Kept separate from buy(): den furniture has no `requires` gate and owned is a flat array.
     /** @param {string} id @returns {boolean} */
     buyDenItem(id) {
       const item = DEN_ITEMS[id];
@@ -2039,6 +2036,8 @@ export function createProgression(storage) {
       save();
       return true;
     },
+    // The den cats' wishes (src/denwishrules.js): applyDenWishes(change) runs the change (grant a wish, hold a feast; it spends the paws) on the state and saves when it says true.
+    applyDenWishes(/** @type {(s: typeof state) => boolean} */ change) { const ok = !!change(state); if (ok) save(); return ok; },
     // placeDenItem(spotId, itemId) → bool — itemId may be null to clear the
     // spot. Validates spotId is a known DEN_SPOTS id and (when not clearing)
     // itemId is a known DEN_ITEMS id the player actually owns. DECISION: a
@@ -2082,7 +2081,7 @@ export function createProgression(storage) {
       const born = totalWalks(state.walks); // her own walks (catrole.js) count from here
       state.customCats.push({ id, name: /** @type {string} */ (name), personality: /** @type {string} */ (personality), look: sanitizeLook(look), ...(born > 0 && { catRole: { born, pick: null, stem: null, seen: 0 } }) });
       // A new cat on a reused id starts clean (R17); editing keeps scars.
-      delete state.scars[id]; delete state.catStats[id]; delete state.catRanks[id];
+      delete state.scars[id]; delete state.catStats[id]; delete state.catRanks[id]; delete state.catRoles[id];
       save();
       return id;
     },
@@ -2114,25 +2113,16 @@ export function createProgression(storage) {
       save();
       return true;
     },
-    // A made cat's role (catrole.js). `change` = { pick, stem }: a key left out stays as it was; null
-    // clears it. A pick is taken only if she may be offered it now (or already holds it), a stem only
-    // as a position in the closed name list. Nothing else is touched: no walks, no paws. → true when
-    // the cat's role changed.
-    /** @param {string} id @param {{ pick?: string | null, stem?: number | null }} [change] @returns {boolean} */
+    // A made cat's name stem (catrole.js): a position in the closed name list, or null to clear it. A key left out stays. The
+    // special roles she holds are written by the My role card (src/catrolewrites.js, through savePlaceStory). No walks, no paws.
+    // -> true when the cat's stem changed.
+    /** @param {string} id @param {{ stem?: number | null }} [change] @returns {boolean} */
     setCatRole(id, change = {}) {
       const cat = state.customCats.find((c) => c.id === id);
-      if (!cat || !change || typeof change !== 'object') return false;
+      if (!cat || !change || typeof change !== 'object' || !Object.hasOwn(change, 'stem')) return false;
       const cur = sanitizeCatRole(cat.catRole);
-      const next = { ...cur };
-      if (Object.hasOwn(change, 'pick')) {
-        const p = change.pick;
-        if (p !== null && !(typeof p === 'string' && (p === cur.pick || /** @type {readonly string[]} */ (pickableRoles(roleFacts(state, catWalks(totalWalks(state.walks), cur)))).includes(p)))) return false;
-        next.pick = p;
-      }
-      if (Object.hasOwn(change, 'stem')) next.stem = /** @type {number | null} */ (change.stem);
-      const clean = sanitizeCatRole(next);
-      if (Object.hasOwn(change, 'stem') && change.stem !== null && clean.stem !== change.stem) return false;
-      if (clean.pick === cur.pick && clean.stem === cur.stem) return false;
+      const clean = sanitizeCatRole({ ...cur, stem: change.stem });
+      if (clean.stem === cur.stem || clean.stem !== change.stem) return false;
       if (isDefaultRole(clean)) delete cat.catRole; else cat.catRole = clean;
       save();
       return true;
@@ -2162,7 +2152,7 @@ export function createProgression(storage) {
       if (!gone.length && !slept) return 0;
       state.customCats = state.customCats.filter((c) => c.id === keep);
       state.sleepingCats = [];
-      for (const c of gone) { delete state.scars[c.id]; delete state.catStats[c.id]; delete state.catRanks[c.id]; }
+      for (const c of gone) { delete state.scars[c.id]; delete state.catStats[c.id]; delete state.catRanks[c.id]; delete state.catRoles[c.id]; }
       save();
       return gone.length + slept;
     },

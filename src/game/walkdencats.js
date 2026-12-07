@@ -10,13 +10,14 @@ import { denResidents, colonyWear, denMoment } from '../colony.js';
 import { placedKits } from '../clanroles.js';
 import { strayBreed } from '../straynames.js';
 import { CATALOG } from '../progression.js';
+import { attachDenWishes } from '../world/denwishdraw.js'; // the wishes' keepsakes, bubbles and feast (a lazy chunk with the den)
 
 /** The walk's den cats: the Garden's hideaway, the den's colony, or the inert stand-in. */
 export function createHomeCats(scene, areaData, state, reducedMotion, isDen) {
   const hideaway = areaData.hideaway?.(state, CATALOG);
   if (hideaway) return createDenCats(scene, hideaway, { reducedMotion, obstacles: areaData.colliders });
   if (!isDen || !state.colony) return NO_DEN_CATS;
-  return createDenCats(scene, denResidents(state.colony).map(({ cat: c, home }) => ({
+  return attachDenWishes(createDenCats(scene, denResidents(state.colony).map(({ cat: c, home }) => ({
     name: c.name,
     breed: strayBreed(c.name),
     wear: colonyWear(c.wear, CATALOG.accessories),
@@ -33,5 +34,5 @@ export function createHomeCats(scene, areaData, state, reducedMotion, isDen) {
       ...areaData.colliders.map((c) => ({ x: c.x, z: c.z, r: c.r })),
       ...(areaData.boxes ?? []).map((bx) => ({ x: bx.x, z: bx.z, r: 0.5 })),
     ],
-  });
+  }), scene, state);
 }

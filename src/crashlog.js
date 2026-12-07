@@ -1,8 +1,8 @@
 // The crash log: a small, sanitised, bounded copy of the last failures that
 // stays on this device so a grown-up can read what happened after the fact
 // (the perf readout shows it as 'earlier', Settings can copy it), and, only
-// when a grown-up has switched "Send crash reports to the game maker" on,
-// sends each NEW failure once. Loaded lazily (main.js), never on the start-up
+// while "Send play and speed reports" is on (Settings; on by default, see
+// docs/telemetry.md), sends each NEW failure once. Loaded lazily (main.js), never on the start-up
 // path.
 //
 // What is kept, per failure: its kind, a short message with every quoted
@@ -16,8 +16,7 @@
 // disabled localStorage just means nothing is kept, and a failed upload is
 // silent and is not retried.
 
-import { getSupabaseClient } from './net.js';
-import { IS_FAMILY } from './familyflag.js';
+import { postReport, PRODUCT } from './logsend.js';
 
 export const CRASH_KEY = 'whisker-walk-crash-log';
 export const CRASH_CAPACITY = 20;
@@ -168,13 +167,13 @@ export function formatReport(records, build = '') {
 
 // ---- upload -------------------------------------------------------------
 
-// The row the table takes (docs/supabase-v12-crash-reports.sql): the record
-// without its time (the table stamps created_at itself).
-export function toRow(rec) {
+// The row the table takes (docs/supabase-v12-crash-reports.sql, product from v16): the record
+// without its time (the table stamps created_at itself), tagged with the product that sent it.
+export function toRow(rec, product = PRODUCT) {
   return {
     id: rec.id, kind: rec.kind, message: rec.msg, file: rec.file, line: rec.line,
     place: rec.place, build: rec.build, tier: rec.tier, couch: rec.couch, room: rec.room,
-    crumbs: rec.crumbs, count: rec.count,
+    crumbs: rec.crumbs, count: rec.count, product,
   };
 }
 
@@ -200,16 +199,13 @@ export function createUploader({ enabled, send, limit = CRASH_UPLOADS_PER_SESSIO
   };
 }
 
-// The real send: the shared client (net.js), an insert and nothing read back
-// (the table allows insert only). Not on the family build, not without the
-// project's keys, not while the browser says it is offline.
-export function liveSender({ url, key, nav = globalThis.navigator }) {
-  return async (row) => {
-    if (IS_FAMILY || !url || !key || nav?.onLine === false) return;
-    const client = await getSupabaseClient(url, key);
-    if (!client) return;
-    await client.from('crash_reports').insert(row);
-  };
+// The real send: one plain POST (src/logsend.js), nothing read back (the table
+// allows insert only). Every product sends, the family build too (through its
+// logs-only connect-src, docs/csp.md); not without the project's keys, not while
+// the browser says it is offline.
+/** @param {{ url?: string, key?: string, nav?: { onLine?: boolean } | null, fetchFn?: typeof fetch }} opts */
+export function liveSender({ url, key, nav = globalThis.navigator, fetchFn }) {
+  return async (row) => { await postReport('crash_reports', row, { url, key, nav, fetchFn }); };
 }
 
 // ---- wiring -------------------------------------------------------------
