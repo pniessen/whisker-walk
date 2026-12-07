@@ -70,6 +70,10 @@ describe('nextOpen: which job or story step', () => {
     expect(point(base(['woods']))).toMatchObject({ place: 'woods', kind: 'story', text: expect.stringContaining(STORY_HOOKS.longdry) });
   });
 
+  it('Mochi waiting for the Hayloft is the step, on the end card as on the home line', () => {
+    expect(point(base(['park', 'farm'], { kitten: { stage: 3 }, placeStories: { mochi: { flags: 1 } } }))).toMatchObject({ place: 'farm', kind: 'story', text: expect.stringContaining(STORY_HOOKS.mochi) });
+  });
+
   it('only places she owns, and null when everything is done', () => {
     const jobs = doneAll(...recipes('park'));
     expect(point(base(['park'], { jobs }))).toBeNull();

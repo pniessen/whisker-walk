@@ -10,7 +10,8 @@
 import { JOB_PLACES, STORY_DONE_STEP, jobsOn, storyDone } from '../jobs/jobflag.js';
 import { JOB_SET } from '../jobs/jobset.js';
 import { LINES } from '../jobs/jobwords.js';
-import { storyRow } from '../placestory/hook.js';
+import { mochiOn, storyRow } from '../placestory/hook.js';
+import { mochiNext } from '../placestory/mochi/next.js';
 import { dueOn, readSaga, TERRITORIES } from '../placestory/longdry/rules.js';
 import { longDryNext } from '../placestory/longdry/nextwords.js';
 import { storyDue as magpieDue } from '../placestory/roofs/rules.js';
@@ -82,6 +83,9 @@ export function nextOpen(s, catalog, here) {
   const owned = (Array.isArray(s.unlocked?.areas) ? s.unlocked.areas : []).filter((id) => Object.hasOwn(areas, id) && areaShown(areas[id]));
   const stop = longDryNext(s);
   if (stop && owned.includes(stop.place)) return { place: stop.place, kind: 'story', id: `longdry-${stop.kind}`, pic: '💧', text: stop.text };
+  // (Mochi's step, as the home screen's own line: it also holds the barn cat's job at the Farm)
+  const mochi = mochiOn() ? mochiNext(s) : null;
+  if (mochi && owned.includes(mochi.place)) return { place: mochi.place, kind: 'story', id: 'mochi', pic: '🐱', text: `${sentence(placeName(mochi.place, s.edition, catalog))}: ${STORY_HOOKS.mochi}` };
   const order = Object.keys(areas);
   const rank = (/** @type {string} */ id) => [id === here ? 0 : 1, depth(catalog, id), areas[id].price ?? 0, order.indexOf(id)];
   const places = owned.sort((a, b) => {

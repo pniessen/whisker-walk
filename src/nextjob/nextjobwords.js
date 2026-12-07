@@ -12,6 +12,7 @@ export const STORY_HOOKS = Object.freeze({
   roofs: 'a magpie took the pigeons’ bell',
   market: 'a boy is waiting for his boat',
   longdry: 'your story waits here',
+  mochi: 'Mochi wants to explore',
   reef: 'Marlo needs a new shell',
   treehouse: 'letters to deliver',
   jungle: 'Mossy is planning a supper',

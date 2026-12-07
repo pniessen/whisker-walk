@@ -16,6 +16,8 @@ import { areaOffer } from '../areaoffer.js';
 import { phrase } from '../clanphrases.js';
 import { longDryNext } from '../placestory/longdry/nextwords.js';
 import { jobsOn } from '../jobs/jobflag.js';
+import { mochiNext } from '../placestory/mochi/next.js';
+import { mochiOn } from '../placestory/hook.js';
 
 // The next job or story step (src/nextjob/pointer.js) is a lazy chunk: until it has come, and with jobs off, the older lines show.
 /** @type {typeof import('../nextjob/pointer.js') | null} */ let pointer = null;
@@ -145,6 +147,13 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
         if (own(areas, via) && open(via)) return say(6, 'home.way', '🧭', { place: nameOf(via) }, 'place', { place: via });
       }
     }
+  }
+
+  // Mochi (slice 2): the Hayloft waits at the Farm. Rule 0 like the Long Dry's, after the group pick: one line, a tap takes her there.
+  const mochi = mochiOn() ? mochiNext(s) : null;
+  if (mochi && owned.includes(mochi.place)) {
+    const here = s.area === mochi.place;
+    return { rule: 0, id: 'mochi.next', pic: '🐱', text: `Mochi wants to go to ${nameOf(mochi.place)}.`, action: here ? 'start' : 'place', ...(here ? {} : { place: mochi.place }) };
   }
 
   // 7. A new place opens after one more walk here. A free one first.
