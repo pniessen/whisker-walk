@@ -170,7 +170,7 @@ describe('on a walk', () => {
     for (const x of meshes(m)) expect(x.visible).toBe(false);
     expect(pts()).toBe(paid);
     expect(AWARDS.reeflab).toBe(40);
-  });
+  }, 120_000); // ~6-10 s alone; the full suite and a busy CI shard are several times slower, and the 30 s default is too near
   it('the journal page rfshow stays out until the show has been seen, in both word sets', () => {
     setReef(true);
     const hint = RP.REEF_PAGE_WORDS.rfshow.hint();
@@ -253,7 +253,7 @@ describe('on a walk', () => {
     let pointLights = 0;
     m.scene.traverse((o) => { if (o.isPointLight) pointLights++; });
     expect(pointLights).toBe(1);
-  });
+  }, 120_000); // ~6-10 s alone; the full suite and a busy CI shard are several times slower, and the 30 s default is too near
   it('reduced motion: a still glow of ribbons (the picture does not change over time), no creatures; the lower rungs draw fewer', () => {
     const m = make({ reducedMotion: true });
     m.life.story.startShow({ own: false });

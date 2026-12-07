@@ -5,6 +5,7 @@ export { createPlayerMarks } from '../render/playermarks.js';
 export { buildMapLayer, createMinimap } from '../ui/minimap.js';
 export { createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally } from '../traversallive.js';
 export { createDenCats } from '../dencats.js';
+export { createHomeCats } from './walkdencats.js';
 export { createPushThroughs } from '../pushthrough.js';
 export { createKnockables } from '../knockables.js';
 export { createTippables } from '../tippables.js';
