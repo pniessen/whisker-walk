@@ -74,8 +74,8 @@ function bubble(/** @type {number} */ kind) {
     return m;
   };
   face(0.34, 0x3d5f94, 0); // a dark rim, so the bubble reads against the sky and the floor
-  face(0.29, 0xffffff, 0.01);
-  face(0.16, [BOWL, TOY, CUSHION][kind], 0.02);
+  face(0.29, 0xffffff, 0.02);
+  face(0.16, [BOWL, TOY, CUSHION][kind], 0.04);
   put(g, new THREE.SphereGeometry(0.07, 8, 6), glow(0xffffff), 0.05, -0.42, 0);
   put(g, new THREE.SphereGeometry(0.04, 8, 6), glow(0xffffff), 0.1, -0.56, 0);
   return g;
@@ -150,7 +150,10 @@ export function attachDenWishes(denCats, scene, state) {
   const off = denCats.dispose.bind(denCats);
   denCats.update = (dt, t, catPos) => {
     update(dt, t, catPos);
-    for (const b of bubbles) b.g.position.y = b.y + 0.06 * Math.sin(t * 2 + b.phase);
+    for (const b of bubbles) {
+      b.g.position.y = b.y + 0.06 * Math.sin(t * 2 + b.phase);
+      b.g.rotation.y = Math.atan2((catPos?.x ?? 0) - b.g.position.x, (catPos?.z ?? 4) - b.g.position.z); // turned toward the player's cat
+    }
   };
   denCats.dispose = () => { off(); if (root) { scene.remove(root); dispose(root); root = null; } bubbles.length = 0; };
   Object.assign(denCats, { refreshWishes });
