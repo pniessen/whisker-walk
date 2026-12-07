@@ -7,7 +7,8 @@ import { mergeUsage } from '../../src/usage.js';
 import { sanitizeMarks, MARK_AREAS } from '../../src/marks.js';
 import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../../src/customcats.js';
 import { OUTFIT_IDS, sameWear } from '../../src/outfits.js';
-import { SKILL_IDS } from '../../src/skills.js';
+import { SKILL_IDS, isTrialSkill } from '../../src/skills.js';
+import { levelReached } from '../../src/catstats/held.js';
 import { memoryStorage } from '../helpers/storage.js';
 import { sanitizeCatStats, sanitizeRecord, mergeRecords, mergeSince, cleanSkills, skillsUnion, adoptCatStats, grantCatSkills } from '../../src/catstats/save.js';
 import { GROW_MAX, STAT_IDS } from '../../src/catstats/stats.js';
@@ -19,6 +20,8 @@ const grow = (over = {}) => ({ speed: 0, agility: 0, stealth: 0, senses: 0, cour
 const rec = (g = {}, skills = []) => ({ grow: grow(g), skills });
 const look = (coat) => ({ coat, marks: 'black', pattern: 'solid', fur: 'short', eyes: 'green', size: 1 });
 const cat = (id, name, coat = 'ginger') => ({ id, name, personality: 'keenNose', look: look(coat) });
+// Her record's skills after a load: those listed, and the ones her stars give (step 0, src/skillwrites.js), in catalogue order.
+const withStars = (state, id, listed) => SKILL_IDS.filter((sk) => listed.includes(sk) || (!isTrialSkill(sk) && levelReached(state, id, sk)));
 const fresh = (over = {}) => sanitizeSave({ version: 4, ...over });
 const merge = (local, cloud, extra = {}) => mergeSaves({ local: fresh(local), cloud: fresh(cloud), ...extra });
 
@@ -58,10 +61,10 @@ describe('the one-time conversion (spec 15.5)', () => {
   const owned = (over = {}) => ({ version: 4, unlocked: { cats: ['tabby', 'siamese', 'persian'], accessories: [], areas: [] }, equipped: { cat: 'tabby' }, retired: ['rosa'], customCats: [cat('mine1', 'Pip')], ...over });
   const open = (save) => createProgression(memoryStorage({ [SAVE]: JSON.stringify(save) }));
 
-  it('every cat she owns gets every skill the save held; the marker is set', () => {
+  it('every cat she owns gets every skill the save held, and what her own stars give; the marker is set', () => {
     const p = open(owned({ skills: ['charmer', 'long-leap'] }));
     expect(p.state.catStatsSince).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    for (const id of ['tabby', 'siamese', 'mine1']) expect(p.state.catStats[id], id).toEqual(rec({}, ['long-leap', 'charmer'].sort((a, b) => SKILL_IDS.indexOf(a) - SKILL_IDS.indexOf(b))));
+    for (const id of ['tabby', 'siamese', 'mine1']) expect(p.state.catStats[id], id).toEqual(rec({}, withStars(p.state, id, ['long-leap', 'charmer'])));
     expect(p.state.catStats.calico).toBeUndefined();
   });
   it('a cat she gets later starts with no skills, and the skills list stays the union', () => {
@@ -71,20 +74,20 @@ describe('the one-time conversion (spec 15.5)', () => {
     p.state.equipped.cat = 'calico';
     p.recordSkillUnlocks(['spring-paws']);
     expect(p.state.catStats.calico.skills).toEqual(['spring-paws']);
-    expect(p.state.catStats.tabby.skills).toEqual(['charmer']);
-    expect(p.state.skills.sort()).toEqual(['charmer', 'spring-paws'].sort());
+    expect(p.state.catStats.tabby.skills).toEqual(withStars(p.state, 'tabby', ['charmer']));
+    expect(createProgression(storage).state.skills.sort()).toEqual(SKILL_IDS.filter((sk) => ['charmer', 'spring-paws'].includes(sk) || [...p.state.unlocked.cats, 'mine1'].some((c) => p.state.catStats[c] && withStars(p.state, c, []).includes(sk))).sort());
   });
   it('a skill earned walking a made cat goes on her record, not the preset', () => {
     const p = open(owned({ skills: [], equipped: { cat: 'tabby', custom: 'mine1' } }));
     p.recordSkillUnlocks(['sea-legs']);
-    expect(p.state.catStats.mine1.skills).toEqual(['sea-legs']);
-    expect(p.state.catStats.tabby).toBeUndefined();
+    expect(p.state.catStats.mine1.skills).toEqual(withStars(p.state, 'mine1', ['sea-legs'])); // and what her stars give
+    expect(p.state.catStats.tabby.skills).not.toContain('sea-legs'); // hers only, the preset keeps just what her own stars give
   });
-  it('a fresh save has no records, only the marker, and a load writes nothing', () => {
+  it('a fresh save has no growth, only the marker (and the skills her stars give in memory), and a load writes nothing', () => {
     const storage = memoryStorage({ [SAVE]: JSON.stringify(owned({ catStatsSince: undefined })) });
     const before = storage.getItem(SAVE);
     const p = createProgression(storage);
-    expect(p.state.catStats).toEqual({});
+    expect(p.state.catStats).toEqual(Object.fromEntries(Object.keys(p.state.catStats).map((id) => [id, rec({}, withStars(p.state, id, []))]))); // no growth, only her stars' skills
     expect(p.state.catStatsSince).not.toBeNull();
     expect(storage.getItem(SAVE)).toBe(before);
   });
