@@ -1,4 +1,4 @@
-import { bus } from '../events.js';
+import { bus } from '../events.js'; import { themeCue } from '../music.js';
 import { objectiveDistance } from '../questscent.js';
 import { PAW } from './pawicon.js';
 import { toastLifeMs } from './toastlife.js';
@@ -169,7 +169,7 @@ export function createHud() {
   const toastsEl = /** @type {HTMLElement} */ (root.querySelector('#hud-toasts'));
   // TV mode: the key strip becomes the pad's, with button pictures, while the pad is the input.
   const stripEl = /** @type {HTMLElement} */ (root.querySelector('#hud-controls'));
-  let floating = false;
+  let floating = false; let shownRank = /** @type {string | null} */ (null);
   const vfEl = /** @type {HTMLElement} */ (root.querySelector('#hud-vf'));
   function paintStrip() {
     const p = tvState.input === 'pad' && padHtml(tvState.padLine?.(floating ? 'pad.strip.reef' : 'pad.strip') ?? '');
@@ -262,7 +262,7 @@ export function createHud() {
     // A toast is up or waiting (a phone's badge pop waits its turn).
     toastBusy() { return liveToasts.length > 0 || toastQueue.length > 0; },
     show() { root.classList.remove('hidden'); },
-    hide() { root.classList.add('hidden'); },
+    hide() { root.classList.add('hidden'); shownRank = null; },
     setPoints(n) { pointsEl.textContent = String(n); },
     // The area name is the caption under the corner map.
     setArea(name) { areaEl.textContent = name; },
@@ -270,7 +270,7 @@ export function createHud() {
     get mapHost() { return mapEl; },
     // The cup and the title in spans of their own: on the narrowest phones
     // the rank folds into the points pill without its cup (style.css).
-    setRank(title) {
+    setRank(title) { if (shownRank && shownRank !== title) themeCue('hook'); shownRank = title; // a new rank: the theme's hook
       rankEl.textContent = '';
       const cup = document.createElement('span');
       cup.className = 'rank-cup';

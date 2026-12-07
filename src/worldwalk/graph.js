@@ -206,7 +206,7 @@ export function nearest(g, x, z) {
   /** @type {{ edge: number, d: number, dist: number } | null} */
   let best = null;
   for (const e of g.edges) {
-    if (!e.open) continue;
+    if (!e.open || e.kind === 'tunnel') continue; // (a tap or a stop mid-way never lands underground)
     const p = project(e.pts, e.cum, x, z);
     if (!best || p.dist < best.dist) best = { edge: e.id, d: p.d, dist: p.dist };
   }
