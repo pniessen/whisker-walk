@@ -114,12 +114,19 @@ window.__shot = (name) => {
     assignShadowCasters(scene);
     cam({ x: hold.x + 10, z: hold.z + 6 }, hold, 1.8);
     draw('Deed 3: see off a stranger. A cat of the next clan walks in and looks round. Run at it: it bolts back over the border. No fight.');
-  } else if (name === 'scar' || name === 'scar2') {
-    const a = door, side = name === 'scar' ? -1 : 1;
+  } else if (name === 'scar') {
+    const a = door;
     put(c, a.x, a.z, FACE(1, 0)); animateCat(c, 'follow', 0.3, 0, true);
     deputyScar(c, null);
-    camera.position.set(a.x, ground.y(a.x, a.z) + 0.6, a.z + side * 0.9); camera.lookAt(a.x, ground.y(a.x, a.z) + 0.35, a.z);
-    draw('Her look: one healed stroke across the shoulder (its own mark, at most 8 triangles), worn only with the role and only while a scar place is free.');
+    // the walk camera: behind and above her, as in play
+    camera.position.set(a.x - 2.6, ground.y(a.x, a.z) + 1.9, a.z + 0.2); camera.lookAt(a.x + 1, ground.y(a.x, a.z) + 0.3, a.z);
+    draw('Her look in the walk camera: one healed stroke across the shoulder (its own mark, at most 8 triangles), only while the role is worn and a scar place is free.');
+  } else if (name === 'scar2') {
+    const a = door;
+    put(c, a.x, a.z, FACE(1, 0)); animateCat(c, 'follow', 0.3, 0, true);
+    deputyScar(c, null);
+    camera.position.set(a.x, ground.y(a.x, a.z) + 0.6, a.z + 0.9); camera.lookAt(a.x, ground.y(a.x, a.z) + 0.35, a.z);
+    draw('The same scar, close, from her right side.');
   }
   return name;
 };
