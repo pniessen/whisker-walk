@@ -23,7 +23,7 @@
 import { grandfatheredTrialSkills } from './skills.js';
 import { mergeRecords, mergeSince, isBlank } from './catstats/save.js'; // (also held by start-up)
 import { startingRanks, withRank } from './catranks.js'; // (held by start-up too)
-import { cleanRoles, isDefaultRoles, withRoles } from './catroles.js'; // (held by start-up too)
+import { cleanRoles, isDefaultRoles, withRoles, foldCatRoles } from './catroles.js'; // (held by start-up too)
 import { PICK_ROLES } from './catrole.js';
 import { mergePlaceStories } from './placestory/merge.js'; // (this chunk's own; its one import is held by start-up)
 let T = /** @type {SaveTools} */ (/** @type {unknown} */ (null)); // null until useSaveTools, which runs before any merge
@@ -421,6 +421,18 @@ export function trimBase(save) {
   return out;
 }
 
+// A sync base written before the roles update still carries legacy `catRole.pick`; local and cloud are folded, so fold the base's cats too
+// (a copy: the caller's base is never changed), or relocateCustom's whole-cat comparison never matches.
+const foldBase = (base) => {
+  const cc = Array.isArray(base.customCats) ? base.customCats : null;
+  const sl = Array.isArray(base.sleepingCats) ? base.sleepingCats : null;
+  if (!cc && !sl) return base;
+  const out = { ...base };
+  if (cc) out.customCats = foldCatRoles({}, cc.filter(isObj), () => false).customCats;
+  if (sl) out.sleepingCats = sl.map((x) => (isObj(x) ? withRoles(x, undefined) : x));
+  return out;
+};
+
 /**
  * mergeSaves({ local, cloud, base, now, localAt, cloudAt }) -> { save, changed }
  *   changed.local  the merged save differs from this device's
@@ -433,7 +445,7 @@ export function mergeSaves({ local, cloud, base = null, now = Date.now(), localA
   const L0 = sanitizeSave(local);
   const C0 = sanitizeSave(cloud);
   const C = ranked(C0, L0);
-  const B = isObj(base) ? base : null;
+  const B = isObj(base) ? foldBase(base) : null;
   const live = isObj(cloud) && Array.isArray(cloud.customCats);
   const { L, taken, sleepers } = relocateCustom(ranked(L0, C0), C, B, live);
   const cats = taken;
