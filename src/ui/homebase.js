@@ -690,7 +690,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
           ${canBuzz ? settingsSwitchHtml('set-haptics', s.haptics !== false, 'Vibration') : ''}
           ${settingsSwitchHtml('set-left-handed', !!s.leftHanded, 'Left-handed touch controls')}
           ${settingsSwitchHtml('set-invert-y', !!s.invertY, 'Invert look (Y axis)')}
-          ${settingsSwitchHtml('set-zoom-buttons', !!s.zoomButtons, 'Zoom buttons on screen')}
+          ${settingsSwitchHtml('set-zoom-buttons', !!s.zoomButtons, 'Zoom buttons on screen')}${typeof WebGLRenderingContext === 'undefined' ? '' : settingsSwitchHtml('set-walk-map', !!s.walkMap, 'Walk-around map')}
           <label class="settings-row settings-quality">
             <span class="settings-label">Map</span>
             <select id="set-map-mode">
@@ -1527,7 +1527,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   let mapPan = /** @type {ReturnType<typeof import('./mappan.js').attachMapPan>} */ (null);
   let mapView = /** @type {NonNullable<ReturnType<typeof import('./mappan.js').attachMapPan>>['view']} */ (null);
   let shownCard = /** @type {string | null} */ (null); // the place card the last render drew (scrolled into view when new)
-  const walkDoor = createWalkMapDoor({ root, getState: () => progression.state, getIsTouch, reduced: reducedNow, live: () => shown && openSheet === 'places' }); // the walkable Change place (src/worldwalk/), kept across renders
+  const walkDoor = createWalkMapDoor({ root, getState: () => progression.state, getIsTouch, reduced: reducedNow, settings, live: () => shown && openSheet === 'places' }); // the walkable Change place (src/worldwalk/), kept across renders
   function dropMapPan() {
     walkDoor.drop(shown && openSheet === 'places'); const pan = mapPan;
     mapPan = null;
@@ -2615,8 +2615,8 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       render();
       return;
     }
-    if (e.target.id === 'set-zoom-buttons') {
-      settings.set('zoomButtons', e.target.checked);
+    if (e.target.id === 'set-zoom-buttons' || e.target.id === 'set-walk-map') {
+      settings.set(e.target.id === 'set-walk-map' ? 'walkMap' : 'zoomButtons', e.target.checked);
       onSettingsChange?.();
       render();
       return;
