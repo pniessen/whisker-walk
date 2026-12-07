@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Blackbirds' Tree: each stage in the real Park</title>
+<style>body{margin:0;background:#7cb860;font:12px Avenir,sans-serif}#hud{position:fixed;bottom:8px;left:8px;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:8px}</style>
+<div id="hud">loading…</div>
+<script type="module">
+// Pictures of the Blackbirds' Tree (src/placestory/park/): the REAL Park, the story's own scene (park/scene.js) put at each
+// stage's moment, and the cat. Shots: s0 .. s9 (see the table below), feather (worn).
+import * as THREE from 'three';
+import { buildEnvMap } from '/src/render/materials.js';
+import { setTextureTier } from '/src/render/textures.js';
+import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+import { createShadowFit } from '/src/render/shadowfit.js';
+import { build } from '/src/world/park.js';
+import { buildCat } from '/src/cat/model.js';
+import { animateCat } from '/src/cat/animator.js';
+import { createParkScene } from '/src/placestory/park/scene.js';
+import * as P from '/src/placestory/park/spots.js';
+
+const W = 960, H = 540;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+setTextureTier({ name: 'high', envIntensity: 0.45 });
+const scene = new THREE.Scene();
+scene.environment = buildEnvMap(renderer); scene.environmentIntensity = 0.45;
+const sun = createSun(); scene.add(sun);
+const area = build(scene);
+scene.add(createFill(area.groundBounce));
+const camera = new THREE.PerspectiveCamera(60, W / H, 0.05, 300);
+const shadows = createShadowFit(sun, camera, { radius: 24, mapSize: 2048 });
+sun.shadow.bias = SUN_BIAS;
+
+const host = {
+  add: (o) => { scene.add(o); return o; }, ground: { y: () => 0 }, reducedMotion: false, session: {}, walk: {},
+  addItem() { return true; }, removeItem() {}, rng: () => 0.5,
+};
+const S = createParkScene(host);
+const cat = buildCat('tabby', { collar: new URLSearchParams(location.search).get('worn') ? 'blackbirdfeather' : null }); scene.add(cat);
+assignShadowCasters(scene);
+const hud = (s) => { document.getElementById('hud').textContent = s; };
+const FACE = (dx, dz) => Math.atan2(dx, dz) + Math.PI;
+const put = (o, x, y, z, yaw) => { o.position.set(x, y, z); o.rotation.y = yaw; };
+const cam = (x, y, z, tx, ty, tz) => { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); };
+const run = (secs) => { for (let t = 0; t < secs; t += 1 / 30) S.update(1 / 30, 10); };
+const draw = (label) => { shadows.update(); renderer.render(scene, camera); hud(label); };
+const glintsAt = (targets, at) => S.glint(targets, at);
+
+const SHOTS = {
+  // day 0: from the gate, the pair in the oak (the first frame of a Park walk), and the cat sitting still near them
+  s0: () => { S.sync(0, 0, true); put(cat, 3, 0, 31, FACE(0, -1)); animateCat(cat, 'sit', 0.2, 0, true); cam(0.6, 1.5, 38.5, 4.5, 2.4, 27); },
+  // day 1: the half-nest with one layer in, the three soft things with their glints, the oak from the side
+  s1: () => { S.sync(1, 1, true); put(cat, -3.2, 0, 16, FACE(0, -1)); animateCat(cat, 'idle', 0.2, 0, true); cam(-1.4, 1.3, 19.2, -3, 0.3, 14.8); glintsAt([{ x: -2.9, z: 15, h: 0.5 }], { x: -3, z: 16 }); },
+  s1b: () => { S.sync(1, 3, true); put(cat, 3.2, 0, 31, FACE(0, -1)); animateCat(cat, 'idle', 0.2, 0, true); cam(2, 1.6, 35, 4.2, 2.3, 26.6); },
+  // day 2: eggs seen in the new morning, the magpie on the lamp post in the same frame
+  s2: () => { S.sync(2, 7, true); S.magpie.group.visible = true; S.magpie.place(P.LAMP); S.rest.set(S.magpie, 'chatter'); put(cat, 2.5, 0, 36, FACE(0, -1)); animateCat(cat, 'idle', 0.2, 0, true); cam(-1.5, 1.7, 44.5, 3, 2.8, 33); run(0.3); },
+  s2b: () => { S.sync(2, 7, true); S.magpie.group.visible = true; S.magpie.place(P.HOPS[2]); S.rest.set(S.magpie, 'look'); S.hen.place({ x: P.NEST.x - 0.7, y: P.NEST.y + 0.6, z: P.NEST.z + 0.5 }); S.rest.set(S.hen, 'puff'); put(cat, 3.5, 0, 31, FACE(0, -1)); animateCat(cat, 'run', 0.2, 3, true); cam(1.2, 1.6, 33.5, 4.4, 2.5, 26.7); },
+  // day 3: on the branch, the close view of four wide beaks
+  s3: () => { S.sync(3, 7, true); S.nest.sync({ half: false, whole: true, eggs: false, chicks: true, grown: 3 }); S.nest.gape(1); put(cat, 4.5, 2.1, 27.3, FACE(-0.4, -0.8)); animateCat(cat, 'perch', 0.2, 0, true); cam(5.4, 3.0, 27.9, 4.1, 2.45, 26.5); S.cock.place({ x: 8, y: 3, z: 31 }); },
+  s3b: () => { S.sync(3, 7, true); S.nest.sync({ half: false, whole: true, eggs: false, chicks: true, grown: 3 }); S.nest.gape(1); put(cat, 4.5, 2.1, 27.3, FACE(-0.4, -0.8)); animateCat(cat, 'perch', 0.2, 0, true); cam(2.5, 2.9, 33, 4.5, 2.4, 27); S.cock.place({ x: 8, y: 3, z: 31 }); },
+  // day 4: a fledgling hopping on the lawn toward the open path, and the bush it must reach
+  s4: () => { S.sync(4, 7, true); const f = S.fledges[0]; f.group.visible = true; f.place({ x: 6.5, y: 0, z: 22.5 }); S.rest.set(f, 'peck'); put(cat, 3.6, 0, 26, FACE(1, -1)); animateCat(cat, 'stalk', 0.2, 1, true); cam(1, 1.7, 29.5, 8, 0.4, 20.5); },
+  // day 5: the whole family on the lawn, then above the cat, then on the bench
+  s5: () => { S.sync(5, 7, true); put(cat, 5.5, 0, 22.2, FACE(1, 1)); animateCat(cat, 'sit', 0.2, 0, true); cam(3.2, 1.3, 20, 7.4, 0.3, 25); },
+  s6: () => { S.sync(5, 7, true); put(cat, 3, 0, 33, FACE(0, -1)); animateCat(cat, 'sit', 0.2, 0, true); const c = { x: 3, z: 33 }; S.birds.forEach((b, i) => { const a = i * Math.PI / 2 + 0.6; b.group.visible = true; b.place({ x: c.x + Math.cos(a) * 3, y: 3.2 + 0.3 * i, z: c.z + Math.sin(a) * 3 }); b.face({ x: c.x + Math.cos(a - 0.4) * 3, z: c.z + Math.sin(a - 0.4) * 3 }); b.flap(); }); cam(0.5, 1.4, 38.4, 3, 2.4, 33); run(0.1); },
+  s7: () => { S.sync(6, 7, false); S.prize.visible = true; S.prize.scale.setScalar(1.6); S.prize.position.set(3, 0.35, 31.6); put(cat, 3, 0, 31, FACE(0, 1)); animateCat(cat, 'sit', 0.2, 0, true); const bx = P.BENCHES[0]; S.birds.forEach((b, i) => { b.group.visible = true; b.place({ x: bx.x + (i - 1.5) * 0.42, y: bx.y + 0.07, z: bx.z + ((i % 2) - 0.5) * 0.2 }); S.rest.set(b, i === 0 ? 'sing' : 'perch'); }); cam(1.1, 1.0, 29.3, 3.1, 0.5, 30.8); },
+  // ever after: the cock waiting at the thing worth having
+  s9: () => { S.sync(6, 7, false); S.cock.place({ x: -19.4, y: 1.4, z: 12.3 }); S.rest.set(S.cock, 'sing'); put(cat, -12, 0, 10, FACE(-1, 0.2)); animateCat(cat, 'idle', 0.2, 0, true); cam(-8, 1.5, 14, -19.4, 1.3, 12.3); },
+  // the prize, worn
+  feather: () => { S.sync(6, 7, false); put(cat, 0, 0, 38, FACE(0, 1)); animateCat(cat, 'sit', 0.2, 0, true); cam(0.35, 0.62, 39.1, 0, 0.4, 38); },
+};
+window.__shot = (name) => { if (!SHOTS[name]) throw new Error(`no shot ${name}`); cat.visible = true; SHOTS[name](); run(0.2); draw(name); return name; };
+window.__ready = true;
+</script>
