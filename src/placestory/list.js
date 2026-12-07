@@ -52,6 +52,12 @@ export const PLACE_STORIES = {
     load: () => import('./roofs/index.js'),
     journal: { emoji: '🔔', title: 'The Magpie’s Stash', line: (rec) => (rec.done ? 'The bell is home and the weathercock is back on the tower.' : rec.step ? 'A magpie stole the pigeons’ bell.' : null) },
   },
+  park: {
+    module: 'src/placestory/park/index.js',
+    load: () => import('./park/index.js'),
+    wear: [{ id: 'blackbirdfeather', name: 'Blackbird Feather', slot: 'collar', bit: 0 }],
+    journal: { emoji: '🐦', title: 'The Blackbirds’ Tree', line: (rec) => (rec.done ? 'The chicks flew. You kept the nest safe all season.' : rec.step ? 'Two blackbirds are nesting in the oak.' : null) },
+  },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),

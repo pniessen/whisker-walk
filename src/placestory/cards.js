@@ -67,6 +67,19 @@ export const STORY_CARDS = {
       ? [() => phrase('magpie.card.down'), ...(rec.flags & 32 ? [() => phrase('magpie.card.bell')] : []), ...(rec.flags & 64 ? [() => phrase('magpie.card.eye')] : [])]
       : [() => phrase('magpie.card'), () => phrase(rec.flags & 8 ? 'magpie.card.lured' : 'magpie.card.nest')]),
   },
+  // (the last three lines of the season so far; once the chicks have flown, one line, and the Park's own card is back after it)
+  park: {
+    title: 'The Blackbirds’ Tree',
+    preview: 'Two blackbirds are building in the oak. The wind keeps undoing it.',
+    soFar: (rec) => [
+      ...(rec.step >= 1 ? ['Two blackbirds are building in the oak. The wind keeps undoing it.'] : []),
+      ...(rec.step >= 2 ? ['The nest is whole, and the hen has settled in it.'] : []),
+      ...(rec.step >= 3 ? ['There are three blue eggs. The magpie has been seen off.'] : []),
+      ...(rec.step >= 4 ? ['The chicks have hatched. You have seen four wide beaks.'] : []),
+      ...(rec.step >= 5 ? ['Both fledglings are safe under the bush.'] : []),
+    ].slice(-3),
+    done: ['The chicks have flown, and the blackbirds still sing in the oak.'],
+  },
   // (no `done` lines: when the story is told, the square's own card, with its six errands, is back)
   market: {
     title: 'A Button for a Key',

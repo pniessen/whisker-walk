@@ -655,6 +655,13 @@ const dressSpangles = charm([0xb8442a, 0xffd860], (u) => [
   ...[-1, 1].map((s) => colour(new THREE.OctahedronGeometry(0.2 * u).translate(s * 0.95 * u, 0.42 * u, 0), 0x9fe4ff)),
 ]);
 
+// Blackbird Feather (the Park story's prize): a near-black band piped gold, and at the throat one black feather with a gold edge and
+// a brown quill. Faces -z, one mesh.
+const dressFeather = charm([0x23232b, 0xd9a63a], (u) => [
+  colour(new THREE.SphereGeometry(0.55 * u, 8, 6).scale(0.45, 1.5, 0.16).translate(0, 0.25 * u, 0), (x) => (Math.abs(x) > 0.19 * u ? 0xd9a63a : 0x26262e)),
+  colour(new THREE.CylinderGeometry(0.05 * u, 0.05 * u, 1.1 * u, 4).translate(0, -0.1 * u, -0.02 * u), 0x4a3a28),
+]);
+
 export const FOUND_COLLARS = Object.freeze({
   spangledcollar: Object.freeze({ ring: 0xb8442a, charmed: true, dress: dressSpangles }),
   blueribbon: Object.freeze({ ring: 0x2f6fd0, charmed: true, dress: dressBow }),
@@ -674,6 +681,7 @@ export const FOUND_COLLARS = Object.freeze({
   anchorcharm: Object.freeze({ ring: 0x24365c, charmed: true, dress: dressAnchor }),
   cakecharm: Object.freeze({ ring: 0xf2a0c0, charmed: true, dress: dressCakeCharm }),
   applecharm: Object.freeze({ ring: 0x8a5a32, charmed: true, dress: dressApple }),
+  blackbirdfeather: Object.freeze({ ring: 0x23232b, charmed: true, dress: dressFeather }),
 });
 
 // The found neck piece, if `id` is one; nothing otherwise.
