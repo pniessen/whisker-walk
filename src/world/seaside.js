@@ -793,7 +793,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
       { id: 'fish-2', x: -9, z: 8.5, label: 'a striped shell-fish' },
       { id: 'fish-3', x: -29, z: 16.5, label: 'a silver sardine' },
       { id: 'fish-4', x: 19, z: -31, label: 'a lost lure-fish' },
-      { id: 'fish-5', x: -29, z: 19, y: 1.9, label: 'a gull-dropped fish' },
+      { id: 'fish-5', x: -29, z: 19, y: 1.9, label: 'a gull-dropped fish' }, { id: 'bottle-find', x: 29.6, z: 4.6, label: 'a message in a bottle' }, // the bottle by the seal's rock, in the deep water (Sea Legs)
     ],
     scenics: [
       // v19: WAS (34, -18), six and a half metres off the side of the pier in
@@ -814,7 +814,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
       { id: 'overlook', x: -33, z: -32, label: 'the cliffside overlook' },
       // 1.0 clear of the waterline at x 25 — the sand the surf breaks on,
       // not the surf.
-      { id: 'shoreline', x: 24, z: 20, label: 'the crashing shoreline' },
+      { id: 'shoreline', x: 24, z: 20, label: 'the crashing shoreline' }, { id: 'seal-rock', x: 31.2, z: 1, label: 'the seal’s rock' }, // the rock's view, out in the deep water: only a swimmer (Sea Legs) is within the visit's 4 m
     ],
     critterSpawns: [
       { type: 'seagull', x: 22, z: 8 }, { type: 'seagull', x: 30, z: -6 },

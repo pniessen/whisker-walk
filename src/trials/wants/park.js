@@ -1,7 +1,7 @@
 // The Sure Claws want in the Park (docs/superpowers/specs/2026-12-07-movement-skill-trials-design.md section 2.1): beyond the top stone seat
 // stands a squirrels' drey on a seat she cannot reach (src/world/park.js, always there, glinting). On the top seat she scrabbles at the air
 // and slides back; the badge floats in the gap; and two squirrels race up the seat wall and across to the drey, once a walk.
-// The numbers are the seat wall's (park.js: seats at (4.7,25) 1.15, (6.4,26) 1.72, (6.5,27.9) 2.3 and the drey seat (9.9,27.9) 2.9).
+// The Long Zoomies moment follows it, below. The numbers are the seat wall's (park.js: seats at (4.7,25) 1.15, (6.4,26) 1.72, (6.5,27.9) 2.3 and the drey seat (9.9,27.9) 2.9).
 
 import { makeBit } from '../wantkit.js';
 
@@ -42,6 +42,28 @@ export const WANTS = Object.freeze([{
           return t > 4.5;
         },
         dispose: () => bits.forEach((b) => b.dispose()),
+      };
+    },
+  },
+}, {
+  // The Long Zoomies want's moment (section 2.1): a squirrel scurries from the long walk to its acorn stash at the finish by the fountain, digs and
+  // is off, once a walk. No badge and no "can't" of its own (the course's want has them: src/trials/wants.js).
+  skill: 'long-zoomies',
+  moment: {
+    near: { x: 0, z: 36, r: 12 },
+    make(scene) {
+      const sq = makeBit(scene, 0xa8743c, 0.1);
+      let t = 0;
+      return {
+        update(dt) {
+          t += dt;
+          const m = sq.mesh;
+          if (t < 2.4) { const f = t / 2.4; m.position.set(-1.4 + 4.7 * f, 0.1 + 0.08 * Math.abs(Math.sin(t * 14)), 30 - 6.6 * f); } // across the grass to the stash
+          else if (t < 4.4) m.position.set(3.3, 0.1 + (Math.sin(t * 16) > 0 ? 0.08 : 0), 23.4); // digs
+          else m.position.set(3.3 + (t - 4.4) * 3, 0.1, 23.4 - (t - 4.4) * 2); // off
+          return t > 5.4;
+        },
+        dispose: () => sq.dispose(),
       };
     },
   },

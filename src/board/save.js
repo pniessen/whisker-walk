@@ -15,7 +15,7 @@ export const QUIET_MS = 5000; // a write is mirrored once the game has been quie
 // The device's diagnostics: about this console, not the cat, and the biggest keys after the photos.
 // Also this device's moment: the half-finished walk's resume note (a per-player key, so `.p2` copies too), what its graphics
 // learned, and the Mochi log. A fresh install must not be sent back into a walk, or into another console's graphics settings.
-const DEVICE_ONLY = Object.freeze(['whisker-walk-perf-log', 'whisker-walk-perf-upload', 'whisker-walk-crash-log', 'whisker-walk-job-log', 'whisker-walk-gl-reload', 'whisker-walk-resume', 'whisker-walk-adapt', 'whisker-walk-mochi-log', 'whisker-walk-nearby-opted']);
+const DEVICE_ONLY = Object.freeze(['whisker-walk-perf-log', 'whisker-walk-perf-upload', 'whisker-walk-crash-log', 'whisker-walk-job-log', 'whisker-walk-gl-reload', 'whisker-walk-resume', 'whisker-walk-adapt', 'whisker-walk-mochi-log', 'whisker-walk-nearby-opted', 'whisker-walk-telemetry']);
 /** The photo album, per player (`whisker-walk-album`, `whisker-walk-album.p2`): the biggest thing, and the first to go when the save is too big. */
 /** @param {string} key */
 export const isAlbum = (key) => /^whisker-walk-album(\.[a-z0-9]+)?$/.test(key);

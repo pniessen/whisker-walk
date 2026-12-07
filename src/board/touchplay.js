@@ -18,6 +18,7 @@ import { createPinchTracker } from '../camzoom.js';
 import { fingerLead, worldToScreen, screenToGround } from './screenmath.js';
 import { planRoute, createFollower } from './route.js';
 import { pickables, pickAt } from './pick.js';
+import { createRoles } from './spotter.js';
 
 export const BOARD_TAP_PX = 24; // a finger on this glass moves further than a phone's while it taps (was 10)
 export const TAP_MS = 300; // under this, still: a tap; over it (or moved) the finger leads
@@ -45,12 +46,13 @@ const BUTTONS = '.tui-btn, .tui-pause, .tui-zoom-btn, .hud-prompt, .board-tray-b
  *   getWalk: () => Walk | null, onZoom: (dir: number) => void,
  *   size?: () => { w: number, h: number }, flipped?: () => boolean, now?: () => number,
  *   raf?: (fn: (t: number) => void) => unknown, caf?: (h: unknown) => void,
+ *   spotter?: { tap: (walk: Walk, p: { x: number, y: number }) => unknown, reset: () => void },
  *   ring?: (x: number, y: number, kind: string) => void, sound?: (kind: string) => void, toyMark?: (toy: { x: number, y: number } | null) => void, tapPx?: number,
  * }} deps
  */
 export function createTouchPlay(deps) {
   const {
-    root, wrap, getWalk, onZoom,
+    root, wrap, getWalk, onZoom, spotter,
     size = () => ({ w: window.innerWidth, h: window.innerHeight }),
     flipped = () => document.documentElement.classList.contains('flipped'),
     now = () => performance.now(),
@@ -61,6 +63,9 @@ export function createTouchPlay(deps) {
   let mode = /** @type {'finger' | 'joystick'} */ ('finger');
   /** @type {Map<number, Finger>} */
   const fingers = new Map();
+  /** Spotter fingers (?spotter=1): a second child's taps. Never in `fingers`, so they cannot lead, cancel or pinch. @type {Map<number, { x0: number, y0: number, t0: number, x: number, y: number }>} */
+  const spots = new Map();
+  const roles = createRoles();
   let leading = false; // one finger is leading the cat
   let gesture = false; // two fingers are the camera: no finger of this touch leads or taps again until all lift
   let pinchLast = /** @type {{ cx: number, cy: number } | null} */ (null);
@@ -241,16 +246,20 @@ export function createTouchPlay(deps) {
     const walk = getWalk();
     if (!walk) return;
     let took = false;
+    let steered = false; // a finger that is not a spotter landed
     for (const t of e.changedTouches) {
       if (!mine(t)) continue;
       took = true;
       const p = at(t);
       const n = now();
+      if (spotter && !gesture && roles.down(t.identifier) === 'spotter') { spots.set(t.identifier, { x0: p.x, y0: p.y, t0: n, x: p.x, y: p.y }); continue; }
+      steered = true;
       fingers.set(t.identifier, { id: t.identifier, x0: p.x, y0: p.y, t0: n, x: p.x, y: p.y, moveT: n, moved: false });
     }
     if (!took) return;
     e.preventDefault();
     e.stopPropagation();
+    if (!steered) return; // only spotters landed: the steerer's walk is not touched
     if (fingers.size >= 2 && !gesture) {
       // Two fingers are the camera: the walk the first one was starting is given up, and so is a route.
       gesture = true;
@@ -268,6 +277,8 @@ export function createTouchPlay(deps) {
   root.addEventListener('touchmove', (/** @type {TouchEvent} */ e) => {
     let took = false;
     for (const t of e.changedTouches) {
+      const sp = spots.get(t.identifier);
+      if (sp) { took = true; Object.assign(sp, at(t)); continue; }
       const f = fingers.get(t.identifier);
       if (!f) continue;
       took = true;
@@ -293,11 +304,20 @@ export function createTouchPlay(deps) {
     let took = false;
     const cancelled = e.type === 'touchcancel';
     for (const t of e.changedTouches) {
+      const sp = spots.get(t.identifier);
+      if (sp) {
+        took = true; spots.delete(t.identifier); roles.up(t.identifier);
+        const q = at(t);
+        const w0 = getWalk();
+        if (w0 && !cancelled && classifyTouch(sp.t0, now(), sp.x0, sp.y0, q.x, q.y, tapPx) === 'tap') spotter?.tap(w0, q);
+        continue;
+      }
       const f = fingers.get(t.identifier);
       if (!f) continue;
       took = true;
       const p = at(t);
       fingers.delete(t.identifier);
+      roles.up(t.identifier);
       const walk = getWalk();
       if (gesture) { if (fingers.size === 0) { gesture = false; pinchLast = null; } continue; }
       if (f.dead) { if (leading) release(); continue; }
@@ -315,16 +335,17 @@ export function createTouchPlay(deps) {
   return {
     get mode() { return mode; },
     get leading() { return leading; },
+    get roles() { return roles; },
     get routing() { return !!route; },
     /** @param {'finger' | 'joystick'} m */
     setMode(m) {
       if (m === mode) return;
       mode = m;
-      fingers.clear(); gesture = false; pinchLast = null;
+      fingers.clear(); spots.clear(); roles.clear(); gesture = false; pinchLast = null;
       release();
     },
     /** Lets go of everything: the system menu took the glass, or the walk ended. */
-    reset() { fingers.clear(); gesture = false; pinchLast = null; toy = null; toyMark(null); release(); },
+    reset() { fingers.clear(); spots.clear(); roles.clear(); spotter?.reset(); gesture = false; pinchLast = null; toy = null; toyMark(null); release(); },
     /** A piece is on the glass (display px, the page's frame) or is not (null). @param {{ x: number, y: number, touched: boolean } | null} t */
     setToy(t) {
       const had = !!toy;
