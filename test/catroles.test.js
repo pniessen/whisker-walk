@@ -329,6 +329,42 @@ describe('the readers and writers', () => {
   });
 });
 
+describe('a sync base written before the update still has the pick', () => {
+  const pick = { born: 0, pick: ELD, stem: null, seen: 0 };
+  const old = (over = {}) => cat({ catRole: pick, ...over }); // as the old build wrote it
+  const oldBase = (cats) => ({ customCats: cats, sleepingCats: [] });
+  const sv = (cats) => fresh({ customCats: cats }); // folded by the sanitizer
+  const merge = (l, c, base) => mergeSaves({ local: l, cloud: c, base }).save;
+  const names = (m) => m.customCats.map((x) => x.name).sort();
+  for (const withPick of [true, false]) {
+    const tag = withPick ? 'with a pick' : 'without a pick';
+    const mk = (over = {}) => (withPick ? old(over) : cat(over));
+    it(`deleted here: stays deleted (${tag})`, () => {
+      const base = oldBase([mk()]);
+      expect(names(merge(fresh({}), sv([mk()]), base))).toEqual([]);
+    });
+    it(`deleted there: stays deleted (${tag})`, () => {
+      const base = oldBase([mk()]);
+      expect(names(merge(sv([mk()]), fresh({}), base))).toEqual([]);
+    });
+    it(`renamed here: one cat, the new name (${tag})`, () => {
+      const base = oldBase([mk()]);
+      expect(names(merge(sv([mk({ name: 'Pickles Two' })]), sv([mk()]), base))).toEqual(['Pickles Two']);
+    });
+    it(`re-looked there: one cat, the new look (${tag})`, () => {
+      const base = oldBase([mk()]);
+      const m = merge(sv([mk()]), sv([mk({ look: { ...look, coat: 'black' } })]), base);
+      expect(m.customCats.map((x) => x.look.coat)).toEqual(['black']);
+    });
+  }
+  it('the caller\'s base is not changed', () => {
+    const base = oldBase([old()]);
+    const before = JSON.stringify(base);
+    merge(fresh({}), sv([old()]), base);
+    expect(JSON.stringify(base)).toBe(before);
+  });
+});
+
 describe('the format', () => {
   it('is 3, and a save written by this build says so', () => {
     expect(SAVE_FORMAT).toBe(3);
