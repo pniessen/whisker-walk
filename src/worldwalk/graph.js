@@ -284,12 +284,12 @@ export function route(g, from, to) {
 }
 
 /**
- * A step with the stick: from the node the cat is at, the neighbour (over an open road) whose way out matches the
- * direction best (dx east, dz south, in scene axes). null when nothing lies that way.
+ * The road out of a node that lies best the way the stick points (dx east, dz south, in scene axes): { edge, fwd, to } (fwd: the
+ * walk goes from the edge's a to its b), or null when nothing lies that way.
  * @param {Graph} g
  */
-export function stepFrom(g, nodeId, dx, dz) {
-  /** @type {{ c: number, to: string } | null} */ let best = null;
+export function stepEdge(g, nodeId, dx, dz) {
+  /** @type {{ c: number, edge: Graph['edges'][number], fwd: boolean, to: string } | null} */ let best = null;
   const n = Math.hypot(dx, dz) || 1;
   for (const e of g.adj.get(nodeId) ?? []) {
     if (!e.open) continue;
@@ -298,10 +298,13 @@ export function stepFrom(g, nodeId, dx, dz) {
     const here = fwd ? e.pts[0] : e.pts[e.pts.length - 1];
     const vx = out[0] - here[0], vz = out[1] - here[1];
     const c = (vx * dx + vz * dz) / ((Math.hypot(vx, vz) || 1) * n);
-    if (c > 0.35 && (!best || c > best.c)) best = { c, to: fwd ? e.b : e.a };
+    if (c > 0.35 && (!best || c > best.c)) best = { c, edge: e, fwd, to: fwd ? e.b : e.a };
   }
-  return best ? best.to : null;
+  return best;
 }
+
+/** A step with the stick: the neighbour node (over an open road) that lies that way, or null. @param {Graph} g */
+export const stepFrom = (g, nodeId, dx, dz) => stepEdge(g, nodeId, dx, dz)?.to ?? null;
 
 /** How long a walk of this length takes: quick, and never more than MAX_S (the owner's limit is 3 s). 0 under reduced motion. */
 export const BASE_SPEED = 48; // scene units a second on a short hop

@@ -101,8 +101,9 @@ describe('polish-gorge5 task 2: rounded rock arches', () => {
         if (eligible && !isTransparentMat(o.material) && !o.userData.noCast) casters++;
       });
     }
+    // gorge-highlands: +2 meshes (the fallen pine, the Highlands' needle floor) and -2 (one near pine, a trunk and its crown, moved off the Highlands' ground)
     expect(meshes).toBe(61);
-    expect(casters).toBe(36);
+    expect(casters).toBe(35);
     const names = scene.getObjectByName('gorgeRock').children.filter((o) => o.isMesh).map((o) => o.name).sort();
     expect(names).toEqual(['ledgeTops', 'lips', 'rockFaces']);
   }, 120_000);

@@ -117,7 +117,7 @@ export function skullSurface(colour) {
 // normals and painted colours, interpolated. A ray that meets no facet gives
 // null (layScar then skips that scar): setCatScars runs inside buildCat for
 // every cat that wears a scar, so it must never throw.
-function torsoHit(geo, S) {
+export function torsoHit(geo, S) {
   const pos = geo.attributes.position;
   const nor = geo.attributes.normal;
   const col = geo.attributes.color;
@@ -445,6 +445,7 @@ export function fitScars(cat) {
   if (!parts) return;
   if (parts.scars) fitMesh(parts, parts.scars);
   if (parts.marks) fitMesh(parts, parts.marks);
+  if (parts.deputyMark) fitMesh(parts, parts.deputyMark);
 }
 
 function fitMesh(parts, mesh) {

@@ -36,6 +36,8 @@
 // suspended — only actually starting playback needs the gesture — so this
 // decode-on-ready kickoff is safe to run immediately at boot.
 
+import { track } from './diagnostics.js';
+
 const NAME_RE = /^[a-z0-9-]+\.(mp3|m4a|ogg)$/;
 
 export function createSamples(baseUrl, { fetchFn = fetch, decode, playBuffer } = /** @type {any} */ ({})) {
@@ -45,11 +47,12 @@ export function createSamples(baseUrl, { fetchFn = fetch, decode, playBuffer } =
     const name = file.slice(0, file.lastIndexOf('.'));
     try {
       const res = await fetchFn(`${baseUrl}sounds/${file}`);
-      if (!res || !res.ok) return;
+      if (!res || !res.ok) { track('warn', 'sound-missing'); return; }
       const arrayBuf = await res.arrayBuffer();
       const buf = await decode(arrayBuf);
       if (buf) decoded.set(name, buf);
     } catch {
+      track('warn', 'sound-failed');
       // 404 / offline / decode error: leave `name` undecoded — has() stays
       // false and callers fall back to the synth voice, per the contract.
     }
