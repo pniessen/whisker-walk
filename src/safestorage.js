@@ -5,6 +5,8 @@
 // reads. One read here, in a try, and everything below gets a working store: this session's saves live in memory
 // and are gone at reload, which is what a private window already does. Pure and tiny: it sits in the start-up chunk.
 
+import { installQuotaGuard } from './quotaguard.js';
+
 /** An in-memory store with the parts of Storage the game uses. */
 export function memoryStorage() {
   /** @type {Map<string, string>} */
@@ -27,7 +29,7 @@ export function memoryStorage() {
 export function safeStorage(win = typeof window === 'undefined' ? undefined : window) {
   try {
     const s = win?.localStorage;
-    if (s) return s;
+    if (s) { installQuotaGuard(s); return s; }
   } catch { /* SecurityError: fall through to the in-memory store */ }
   return /** @type {Storage} */ (/** @type {unknown} */ (memoryStorage()));
 }
