@@ -361,7 +361,7 @@ describe('doPounceOrClimb — the perch tally is not farmable', () => {
     expect(h.progression.state.skills).toEqual([]);
     expect(hasSkill(h.progression.state, 'spring-paws')).toBe(true);
     expect(hasSkill(h.progression.state, 'fence-runner')).toBe(false);
-    const old = JSON.stringify({ ...h.progression.state, catStatsSince: null });
+    const old = JSON.stringify({ ...h.progression.state, catStatsSince: null, catStats: {}, skills: [] }); // (an old save: no records)
     expect(createProgression(fakeStorage({ 'whisker-walk-save': old })).state.skills).toEqual([]);
   });
 

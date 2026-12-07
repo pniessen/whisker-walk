@@ -470,7 +470,7 @@ const AREAS = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', im
 
 const MERGED_AREAS = [
   // name, builder, [meshCeiling, casterCeiling]
-  ['neighborhood', buildNeighborhood, 260, 205],
+  ['neighborhood', buildNeighborhood, 270, 205], // 267 merged since the Spring Paws garden hop (bins, crate, shed, mast, nest: skill trials slice 1)
   ['park', buildPark, 140, 110],
   ['docks', buildDocks, 370, 280],
   ['seaside', buildSeaside, 60, 40],

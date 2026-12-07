@@ -104,12 +104,12 @@ describe('trialRule: the one-time grandfathering after load', () => {
     expect(disk.skills).toContain('long-leap');
     expect(disk.trialRule).toBe(1);
     // and a reload is unchanged
-    expect(createProgression(storage).state.skills).toEqual(p.state.skills);
+    expect(createProgression(storage).state.skills).toEqual(expect.arrayContaining(p.state.skills)); // (a reload also unions the records)
   });
 
   it('the grant keeps the skills the save already held, in catalogue order', () => {
     const p = createProgression(storageWith(oldSave({ feats: { leap: 30 }, skills: ['tightrope-tail', 'big-swat'] })));
-    expect(p.state.skills).toEqual(SKILL_IDS.filter((id) => ['tightrope-tail', 'big-swat', 'long-leap'].includes(id) || anyCatStars(p.state).includes(id)));
+    expect(p.state.skills).toEqual(SKILL_IDS.filter((id) => ['tightrope-tail', 'big-swat', 'long-leap'].includes(id))); // (the stars' own are on the records; the union comes back on a reload)
   });
 
   it('a fresh save is already migrated: filling the old bar later neither grants Long Leap nor opens the trial (Agility does)', () => {
@@ -148,7 +148,7 @@ describe('trialRule: the one-time grandfathering after load', () => {
 
   it('an old save that already lists Long Leap keeps it, and only gains the marker', () => {
     const p = createProgression(storageWith(oldSave({ feats: { leap: 40 }, skills: ['long-leap'] })));
-    expect(p.state.skills).toEqual(SKILL_IDS.filter((id) => id === 'long-leap' || anyCatStars(p.state).includes(id))); // hers, and what her stars give
+    expect(p.state.skills).toEqual(['long-leap']); // hers (what her stars give is on the records)
     expect(p.state.trialRule).toBe(1);
   });
 

@@ -1394,6 +1394,8 @@ describe('the whole branch stands on the ground', () => {
     'rivalcats.js': [['mesh'], 'the border patrol foe\'s measure() poses the warrior at the origin to read its fight dims (catDims), then puts it back where it stood'],
     'game/walkcritters.js': [['questObject'], 'the quest object gets ground.y(t) added after its relative y (the quest marker, a child of the giver\'s figure, takes questMarkerY now)'],
     'fairshowpieces.js': [['built.wisp'], 'the wisp of candyfloss is a child of her head: an offset in the head\'s own frame'],
+    'trials/hoops.js': [['sprite'], 'the emoji badge floats above its hoop marker: a child offset inside the marker group (placed at the hoop)'],
+    'trials/props.js': [['arm'], 'the sprinkler arm is a child of its prop group (placed on the ground by the course)'],
     'secrets.js': [['body', 'leg', 'neck', 'head', 'horn', 'tail', 'hat', 'dome', 'ufoState.group'], 'unicorn and gnome parts are local to their group (placed on ground.y); the UFO is a sky object (R14)'],
   };
   const LITERAL_SET = /position\.set\([^,()]+, *-?[0-9.]+(e-?[0-9]+)?, *[^,()]+\)/;

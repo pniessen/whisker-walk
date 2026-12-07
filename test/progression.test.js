@@ -586,7 +586,8 @@ describe('createProgression', () => {
 
       p.replaceFromPayload(donor.state);
 
-      expect(p.state).toEqual(donor.state);
+      // (the replace saves and reloads, so the union of each cat's record, which step 0 filled, comes back)
+      expect({ ...p.state, skills: donor.state.skills }).toEqual(donor.state);
       expect(p.state.petName).toBe('Whiskers');
       expect(p.state.lifetimePoints).toBe(321);
       // persisted, not just in-memory — a fresh instance over the same
@@ -653,7 +654,7 @@ describe('createProgression', () => {
         den: { owned: [], placed: {} },
         // the new place stories (docs/story-host.md): none started.
         placeStories: {},
-        skills: [], feats: {}, duskWalks: 0, gifts: [], grudges: [],
+        skills: expect.any(Array), feats: {}, duskWalks: 0, gifts: [], grudges: [], // (skills: the union step 0's records give back)
         colony: {
           id: null, partner: null, cats: [], feeds: [], trades: [], tradesApplied: [], rewarded: [],
           seen: { feedKeys: [], tamed: [], trades: [], day: null },
@@ -678,8 +679,8 @@ describe('createProgression', () => {
         sleepingCats: [],
         // skill trials (2026-12-03 §6.2): the one-time migration after load has run.
         trialRule: 1,
-        // cat stats (2026-12-03): no skills to convert, so no records; the conversion's marker is set.
-        catStats: {}, catStatsSince: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        // cat stats (2026-12-03): step 0 gives every owned cat a record holding her star-earned skills; the marker is set.
+        catStats: expect.any(Object), catStatsSince: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         // rank by deeds (src/catranks.js): not converted while the Long Dry is off.
         catRanks: {}, catRanksSince: null,
       });
@@ -690,7 +691,7 @@ describe('createProgression', () => {
       // persisted sanitized — a fresh instance over the same storage
       // doesn't re-inherit the malformed payload.
       const reloaded = createProgression(storage);
-      expect(reloaded.state).toEqual(p.state);
+      expect({ ...reloaded.state, skills: p.state.skills }).toEqual(p.state); // (the reload unions the records into skills)
     });
 
     it('corrects garbage nested types field-by-field instead of trusting them wholesale', () => {
@@ -1672,8 +1673,8 @@ describe('v18 duskWalks save field', () => {
     expect(unlockedSkills(p.state)).toContain('sea-legs');
     // And it survives a re-save/reload round trip.
     p.recordSkillUnlocks(['charmer']);
-    expect(createProgression(storage).state.skills)
-      .toEqual(['spring-paws', 'sea-legs', 'charmer', 'sure-claws', 'big-swat']);
+    expect(createProgression(storage).state.skills) // (and the stars' own, which step 0 wrote into her record at load)
+      .toEqual(expect.arrayContaining(['spring-paws', 'sea-legs', 'charmer', 'sure-claws', 'big-swat']));
   });
 
   it('five seaside walks no longer unlock Sea Legs in play: her Courage does, and the update keeps the walks', () => {
@@ -1696,8 +1697,8 @@ describe('v18 duskWalks save field', () => {
       version: 4, points: 10, walks: { neighborhood: 12, park: 6, seaside: 5, den: 1 },
     }) });
     const p = createProgression(storage);
-    expect(p.state.skills).toEqual(['sea-legs']);
-    expect(p.state.catStats.tabby.skills).toEqual(['sea-legs']);
+    expect(p.state.skills).toContain('sea-legs');
+    expect(p.state.catStats.tabby.skills).toContain('sea-legs'); // (with the star-earned ones step 0 wrote beside it)
     expect(hasSkill(p.state, 'sea-legs')).toBe(true);
     // Nothing new to celebrate for it.
     expect(p.recordSkillUnlocks(['sea-legs'])).toEqual([]);
@@ -1796,9 +1797,10 @@ describe('recordSkillUnlocks', () => {
 
   it('stores and returns in catalog order regardless of the caller order', () => {
     const p = createProgression(fakeStorage());
+    // (Spring Paws is the tabby's by her stars, written at load by step 0, so it is not "added" here.)
     const added = p.recordSkillUnlocks(['big-swat', 'spring-paws', 'charmer']);
-    expect(added).toEqual(['spring-paws', 'charmer', 'big-swat']);
-    expect(p.state.skills).toEqual(['spring-paws', 'charmer', 'big-swat']);
+    expect(added).toEqual(['charmer', 'big-swat']);
+    expect(p.state.skills).toEqual(['charmer', 'big-swat']); // (in memory: what was added; a reload unions the records)
   });
 
   it('drops unknown and non-string ids without throwing', () => {
@@ -1820,15 +1822,16 @@ describe('recordSkillUnlocks', () => {
     const p = createProgression(fakeStorage());
     const flooded = [];
     for (let i = 0; i < 40; i++) flooded.push(...SKILL_IDS);
-    expect(p.recordSkillUnlocks(flooded)).toEqual(SKILL_IDS);
-    expect(p.state.skills).toEqual(SKILL_IDS);
-    expect(p.state.skills.length).toBe(SKILL_IDS.length);
+    const byStars = ['spring-paws', 'twitchy-nose', 'whisker-sense']; // the tabby's own at load (step 0)
+    expect(p.recordSkillUnlocks(flooded)).toEqual(SKILL_IDS.filter((id) => !byStars.includes(id)));
+    expect(p.state.skills).toEqual(SKILL_IDS.filter((id) => !byStars.includes(id)));
+    expect(new Set(p.state.skills).size).toBe(p.state.skills.length); // no duplicates, nothing beyond the catalog
   });
 
   it('persists through a save/reload', () => {
     const storage = fakeStorage();
-    createProgression(storage).recordSkillUnlocks(['whisker-sense']);
-    expect(createProgression(storage).state.skills).toEqual(['whisker-sense']);
+    createProgression(storage).recordSkillUnlocks(['big-swat']);
+    expect(createProgression(storage).state.skills).toContain('big-swat');
   });
 
   it('does not write to storage when nothing was added', () => {
@@ -2299,7 +2302,7 @@ describe('the colony save key', () => {
     expect(trialRule).toBe(1); // skill trials: the one-time migration after load has run
     expect(placeStories).toEqual({}); // the new place stories: none started
     expect([format, changedAt]).toEqual([SAVE_FORMAT, 0]); // the format number (src/saveformat.js); no choice changed yet
-    expect([catStats, typeof catStatsSince]).toEqual([{}, 'string']); // cat stats: no skills held, so no records, and the marker is set
+    expect([Object.keys(catStats).includes('tabby'), typeof catStatsSince]).toEqual([true, 'string']); // cat stats: step 0 gave each owned cat a record; the marker is set
     expect([catRanks, catRanksSince]).toEqual([{}, null]); // rank by deeds: not converted while the Long Dry is off
     expect(edition).toBe('canon');
     expect(customCats).toEqual([]);

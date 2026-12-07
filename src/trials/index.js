@@ -36,6 +36,10 @@ const MARKER_R = 1.2; // m: walking this close to the start marker offers the tr
 const HAIR = 0.15; // m: feet this near the ground below the course are on it
 const FINALE_MAX = 8; // s: the finale leap gives up (and the runner goes idle) if it has not finished by then
 const CLIMB_FINALE = 1.2; // s: a perch finale's climb is shown this long before the runner goes idle
+// Spring Paws opens at Agility 2, which many cats are born with, so its trial waits for the walk after the guided first walk
+// (decision D3): the guide's own state is 'done', 'skipped' or 'old', never null (not yet) or 'part' (left half way).
+/** @param {unknown} state @param {string} skill @returns {boolean} */
+const guideOver = (state, skill) => skill !== 'spring-paws' || ['done', 'skipped', 'old'].includes(String(/** @type {{ tutorial?: { first?: unknown } }} */ (state)?.tutorial?.first));
 const NAMES = new Map(SKILLS.map((k) => [k.id, k.name]));
 
 /** @param {TrialRunnerOpts} opts @returns {TrialRunner} */
@@ -44,7 +48,7 @@ export function createTrialRunner(opts) {
   // The place's courses whose skill is ready or held on this save (a Rooftops walk with Long Leap held and Tightrope Tail
   // not yet reached shows only the Long Leap marker). Each has the clock its own stat gives.
   const list = coursesFor(opts.areaId, opts.extraCourses)
-    .filter((c) => trialReady(opts.state, c.skill) || hasSkill(opts.state, c.skill))
+    .filter((c) => hasSkill(opts.state, c.skill) || (trialReady(opts.state, c.skill) && guideOver(opts.state, c.skill)))
     .map((c) => ({ ...c, seconds: c.seconds * clockScale(opts.state, c.skill) }));
   if (list.length === 0) return { update() {}, busy: false, dispose() {} };
   let course = list.find((c) => c.skill === opts.offerDue) ?? list[0]; // the course in hand: the one on offer, then the one she said Yes to
@@ -55,7 +59,6 @@ export function createTrialRunner(opts) {
   const passedSkills = new Set(); // this walk's passes (the save may be replaced under us)
   const grantedSkills = new Set();
   const held = (c = course) => passedSkills.has(c.skill) || hasSkill(opts.state, c.skill);
-  const words = (key, c = course) => phrase(key, ICONS[c.skill] ?? '', NAMES.get(c.skill) ?? c.skill);
 
   /** @type {'idle' | 'offer' | 'running' | 'tumble' | 'failcard' | 'finale'} */
   let mode = 'idle';
@@ -118,7 +121,7 @@ export function createTrialRunner(opts) {
     course = c;
     mode = 'offer';
     ui.showCard({
-      title: words(held() ? 'trial.replay' : 'trial.offer'), first: phrase('trial.yes'), second: phrase('trial.notnow'),
+      title: phrase(held() ? 'trial.replay' : 'trial.offer', ICONS[course.skill] ?? '', NAMES.get(course.skill) ?? course.skill), first: phrase('trial.yes'), second: phrase('trial.notnow'),
       onFirst: begin,
       onSecond: () => { ui.hideCard(); mode = 'idle'; declined = true; away = !nearMarker(); },
     });

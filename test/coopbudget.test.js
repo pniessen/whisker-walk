@@ -134,7 +134,7 @@ const SCENES = [
   ['roofs', buildRoofs, 67250, 238, 183], // 64,019 / 226 / 174 measured: the whole scene (no zone culling) with both dressed cats, under the 70,000 of the place alone,
   ['house', buildHouse, 102100, 514, 382], // the whole scene, every level's detail and stand-in at once: the worst spot (drawn set) is test/coopm5house.test.js's,
   ['lighthouse', buildLighthouse, 81500, 172, 125], // 80,912 / 168 / 121 measured: the whole scene with both dressed cats
-  ['park', buildPark, 60250, 291, 245], // 60,211 (54,898 before the Park beauty round) / 288 / 241 measured: the whole scene with both dressed cats
+  ['park', buildPark, 60450, 293, 246], // 60,387 since the Sure Claws seat wall (skill trials slice 1); 60,211 (54,898 before the Park beauty round) / 288 / 241 measured: the whole scene with both dressed cats
   ['seaside', buildSeaside, 60900, 185, 141], // 60,841 (57,777 before the Seaside beauty round) / 181 / 137 measured: the whole scene with both dressed cats
   ['greenhouse', buildGreenhouse, 86600, 187, 117], // 86,538 / 183 / 113 measured: the whole scene with both dressed cats; beauty pass 2 (2026-11-28) raised the row on purpose from 85,350 (was 85,267 measured): +1,271 for flower beds on both paths, big blooms in the pots, kitchen bed, hedge borders and hall, motes in the shafts, drip rings and lamp halos, paid in part by dropping the unseen end faces of the glass house's ribs (-1,740)
   ['treehouse', buildTreehouse, 85110, 119, 111], // 85,063 / 115 / 107 measured: the whole scene with both dressed cats (beauty round four 2026-11-28: +1,778 for hoods, boxes, bridge wear, rugs, cushions, plates, chimes, moss; was 83,450 / 83,285 measured)

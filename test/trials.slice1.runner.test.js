@@ -4,7 +4,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { fakeTrialPage } from './helpers/trialpage.js';
 
 // The three slice-1 skills as trial skills (src/trialswitch.js lists them: in the shipped game they are added a week after step 0).
-vi.mock('../src/trialswitch.js', () => ({ TRIAL_LIVE: ['long-leap', 'spring-paws', 'tightrope-tail', 'sure-claws'] }));
+vi.mock('../src/trialswitch.js', () => ({ TRIAL_LIVE: ['spring-paws', 'tightrope-tail', 'sure-claws'] }));
 stubCanvasDocument();
 
 const { createTrialRunner, placeCourses } = await import('../src/trials/index.js');
@@ -44,10 +44,17 @@ describe('the switch', () => {
 });
 
 describe('the offer is due', () => {
-  it('Spring Paws waits for the walk after the guided first walk (decision D3)', () => {
-    for (const first of [null, 'part']) expect(trialOfferDue(save(2, { tutorial: { first } }), 'neighborhood', { solo: true }), String(first)).toBeNull();
-    for (const first of ['done', 'skipped', 'old']) expect(trialOfferDue(save(2, { tutorial: { first } }), 'neighborhood', { solo: true }), first).toBe('spring-paws');
-    expect(wantsTrialChunk(save(2, { tutorial: { first: null } }), 'neighborhood', { solo: true })).toBe(false);
+  it('Spring Paws waits for the walk after the guided first walk (decision D3): the runner shows no marker or offer until then', () => {
+    for (const first of [null, 'part']) {
+      const r = rig('neighborhood', NEIGHBORHOOD, { state: save(2, { tutorial: { first } }), offerDue: 'spring-paws' });
+      r.run(3);
+      expect([String(first), r.scene.children.length, r.page.card()]).toEqual([String(first), 0, undefined]);
+    }
+    for (const first of ['done', 'skipped', 'old']) {
+      const r = rig('neighborhood', NEIGHBORHOOD, { state: save(2, { tutorial: { first } }), offerDue: 'spring-paws' });
+      r.run();
+      expect([first, r.page.texts()]).toEqual([first, expect.arrayContaining(['🦘 Level up Spring Paws now?'])]);
+    }
   });
   it('each skill is offered in its own place only, and only solo', () => {
     expect(trialOfferDue(save(3), 'roofs', { solo: true })).toBe('tightrope-tail'); // before Long Leap: catalogue order, both at Agility 3

@@ -75,7 +75,7 @@ describe('the one-time conversion (spec 15.5)', () => {
     p.recordSkillUnlocks(['spring-paws']);
     expect(p.state.catStats.calico.skills).toEqual(['spring-paws']);
     expect(p.state.catStats.tabby.skills).toEqual(withStars(p.state, 'tabby', ['charmer']));
-    expect(p.state.skills.sort()).toEqual(SKILL_IDS.filter((sk) => ['charmer', 'spring-paws'].includes(sk) || [...p.state.unlocked.cats, 'mine1'].some((c) => p.state.catStats[c] && withStars(p.state, c, []).includes(sk))).sort());
+    expect(createProgression(storage).state.skills.sort()).toEqual(SKILL_IDS.filter((sk) => ['charmer', 'spring-paws'].includes(sk) || [...p.state.unlocked.cats, 'mine1'].some((c) => p.state.catStats[c] && withStars(p.state, c, []).includes(sk))).sort());
   });
   it('a skill earned walking a made cat goes on her record, not the preset', () => {
     const p = open(owned({ skills: [], equipped: { cat: 'tabby', custom: 'mine1' } }));

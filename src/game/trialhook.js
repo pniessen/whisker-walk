@@ -19,21 +19,16 @@ export const COURSE_AREAS = Object.freeze({ 'long-leap': ['roofs', 'lighthouse']
 /** @param {string} areaId @returns {string[]} */
 const coursedHere = (areaId) => TRIAL_SKILL_IDS.filter((id) => COURSE_AREAS[id]?.includes(areaId));
 
-// Spring Paws opens at Agility 2, which many cats are born with, so its trial waits for the walk after the guided first walk
-// (decision D3): the guide's own state is 'done', 'skipped' or 'old', never null (not yet) or 'part' (left half way).
-/** @param {unknown} state @param {string} id @returns {boolean} */
-const ready = (state, id) => trialReady(state, id) && (id !== 'spring-paws' || ['done', 'skipped', 'old'].includes(String(/** @type {{ tutorial?: { first?: unknown } }} */ (state)?.tutorial?.first)));
-
 // The trial skill to offer here (its bar full, not yet held, a course in this place, a solo walk), or null.
 /** @param {unknown} state @param {string} areaId @param {{ solo?: boolean }} [ctx] @returns {string | null} */
 export function trialOfferDue(state, areaId, { solo = false } = {}) {
-  return (solo && coursedHere(areaId).find((id) => ready(state, id))) || null;
+  return (solo && coursedHere(areaId).find((id) => trialReady(state, id))) || null;
 }
 
 // Whether this walk wants the trial chunk: an offer is due, or a skill is held and this place has its course (the replay marker).
 /** @param {unknown} state @param {string} areaId @param {{ solo?: boolean }} [ctx] @returns {boolean} */
 export function wantsTrialChunk(state, areaId, { solo = false } = {}) {
-  return solo && coursedHere(areaId).some((id) => ready(state, id) || hasSkill(state, id));
+  return solo && coursedHere(areaId).some((id) => trialReady(state, id) || hasSkill(state, id));
 }
 
 /** @returns {Promise<typeof import('../trials/index.js')>} */

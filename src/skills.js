@@ -179,7 +179,6 @@ export const SKILLS = [
   // --- Traversal ---------------------------------------------------------
   {
     id: 'spring-paws',
-    trial: TRIAL_LIVE.includes('spring-paws'), // a trial skill once src/trialswitch.js says so
     family: 'traversal',
     name: 'Spring Paws',
     effect: 'Your pounce jump goes markedly higher, and you can reach perches a longer hop away.',
@@ -322,7 +321,6 @@ export const SKILLS = [
 
   {
     id: 'tightrope-tail',
-    trial: TRIAL_LIVE.includes('tightrope-tail'), // a trial skill once src/trialswitch.js says so
     family: 'traversal',
     name: 'Tightrope Tail',
     effect: 'You walk planks, ridges and washing lines quicker and steadier.',
@@ -349,7 +347,7 @@ export const SKILLS = [
     // held once state.skills lists it, written by passing a trial or by the
     // one-time grandfathering of saves that met the counter before the rule.
     progress: (state) => ({ have: featTally(state, 'leap'), need: 15 }),
-    trial: TRIAL_LIVE.includes('long-leap'),
+    trial: true,
   },
 
   // --- Senses ------------------------------------------------------------
@@ -466,7 +464,6 @@ export const SKILLS = [
   // --- Mischief ----------------------------------------------------------
   {
     id: 'sure-claws',
-    trial: TRIAL_LIVE.includes('sure-claws'), // a trial skill once src/trialswitch.js says so
     family: 'mischief',
     name: 'Sure Claws',
     effect: 'Climb anything — trees, fences, and props that used to be scenery.',
@@ -498,6 +495,9 @@ export const SKILLS = [
   // it changed family. This line exists so anyone who comes looking at the
   // end of SKILLS (where the descope note used to live) finds the trail.
 ];
+
+// A skill listed in src/trialswitch.js is a trial skill (Long Leap, and each movement skill once its trial is switched on).
+for (const s of SKILLS) if (TRIAL_LIVE.includes(s.id)) /** @type {{ trial?: boolean }} */ (s).trial = true;
 
 // Catalog ids in catalog order. progression.js's sanitizeSkills imports this
 // both for membership validation and for the array cap (a save can never

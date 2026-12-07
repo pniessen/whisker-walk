@@ -47,9 +47,12 @@ describe('step 0: every cat she owns has what her stars give written on her own 
     expect(asleep.stats.skills.length).toBeGreaterThan(0);
     expect(asleep.stats.skills).toEqual(SKILL_IDS.filter((id) => !isTrialSkill(id) && levelReached({ ...p.state, customCats: [asleep], catStats: { [asleep.id]: asleep.stats } }, asleep.id, id)));
   });
-  it('state.skills (the union) holds every cat\'s', () => {
-    const { p } = open(played());
-    for (const cat of ['tabby', 'siamese', 'persian']) for (const id of p.state.catStats[cat].skills) expect(p.state.skills).toContain(id);
+  it('state.skills (the union) is left alone in memory and holds every cat\'s after the next load', () => {
+    const { p, storage } = open(played());
+    expect(p.state.skills).toEqual([]);
+    p.addPoints(1); // any write carries the records out
+    const again = createProgression(storage).state;
+    for (const cat of ['tabby', 'siamese', 'persian']) for (const id of again.catStats[cat].skills) expect(again.skills).toContain(id);
   });
   it('writes the skill and not Long Leap: a trial skill is earned by its trial', () => {
     const { p } = open(played());
@@ -105,7 +108,7 @@ describe('with the slice-1 skills switched to trials, no sleeping cat loses one 
     const stored = JSON.parse(before.storage.getItem(SAVE));
     // after the switch: the three skills are trial skills
     vi.resetModules();
-    vi.doMock('../src/trialswitch.js', () => ({ TRIAL_LIVE: ['long-leap', 'spring-paws', 'tightrope-tail', 'sure-claws'] }));
+    vi.doMock('../src/trialswitch.js', () => ({ TRIAL_LIVE: ['spring-paws', 'tightrope-tail', 'sure-claws'] }));
     const { createProgression: load } = await import('../src/progression.js');
     const skills = await import('../src/skills.js');
     expect(skills.TRIAL_SKILL_IDS).toEqual(['spring-paws', 'tightrope-tail', 'long-leap', 'sure-claws'].sort((a, b) => skills.SKILL_IDS.indexOf(a) - skills.SKILL_IDS.indexOf(b)));
@@ -123,7 +126,7 @@ describe('with the slice-1 skills switched to trials, no sleeping cat loses one 
   });
   it('without step 0 the same switch would have taken the skill from a cat that had never been written: why step 0 comes first', async () => {
     vi.resetModules();
-    vi.doMock('../src/trialswitch.js', () => ({ TRIAL_LIVE: ['long-leap', 'spring-paws', 'tightrope-tail', 'sure-claws'] }));
+    vi.doMock('../src/trialswitch.js', () => ({ TRIAL_LIVE: ['spring-paws', 'tightrope-tail', 'sure-claws'] }));
     const skills = await import('../src/skills.js');
     const raw = { ...played(), equipped: { cat: 'tabby' }, catStats: {} };
     expect(skills.hasSkill(sanitizeSave(raw), 'spring-paws')).toBe(false); // read straight off the save, before any load wrote her record
