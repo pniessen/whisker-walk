@@ -25,8 +25,8 @@ const open = (over = {}) => {
 };
 const walk = (p) => { const log = createDiscoveryLog(p); log.startWalk(); startGrowthWatch(p.state, log); return log; };
 const grown = (p, id = 'persian') => p.state.catStats[id]?.grow ?? zeroGrow();
-// No cat has grown: every record there is holds only the skills her stars give (step 0), with zero growth.
-const noGrowth = (p) => Object.values(p.state.catStats).every((r) => STAT_IDS.every((s) => r.grow[s] === 0));
+// No cat has grown: each owned cat's record holds only the skills her stars give (step 0), with zero growth.
+const starRecords = (state) => Object.fromEntries([...state.unlocked.cats, ...state.customCats.map((c) => c.id)].map((id) => [id, { grow: { speed: 0, agility: 0, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: SKILL_IDS.filter((sk) => !isTrialSkill(sk) && levelReached(state, id, sk)) }]));
 
 beforeEach(() => { takeGrowth({ equipped: { cat: 'nobody' }, catStats: {} }); }); // no watch left over
 
@@ -60,12 +60,12 @@ describe('the growth maths', () => {
     const { p } = open({ equipped: { cat: 'persian', custom: 'mine1' }, customCats: [{ id: 'mine1', name: 'Pip', personality: 'napper', look: { coat: 'ginger', marks: 'black', pattern: 'solid', fur: 'short', eyes: 'green', size: 1 } }] });
     growFeat(p.state, 'race');
     expect(grown(p, 'mine1').speed).toBeGreaterThan(0);
-    expect(grown(p, 'persian')).toEqual(zeroGrow()); // (she has a record of the skills her stars give: step 0; no growth)
+    expect(p.state.catStats.persian).toEqual(starRecords(p.state).persian); // a record of the skills her stars give (step 0), no growth
   });
   it('a type with no growth leaves no growth', () => {
     const { p } = open();
     for (const type of ['rainbow', 'goal', 'jackpot', 'nonsense', '__proto__']) growFeat(p.state, type);
-    expect(noGrowth(p)).toBe(true);
+    expect(p.state.catStats).toEqual(starRecords(p.state));
   });
 });
 
@@ -170,7 +170,7 @@ describe('errands (the table is ready; the errands themselves are another change
   it('an errand with no known kind grows nothing', () => {
     const { p } = open();
     growFeat(p.state, 'errand', false, 'errand-moonwalk');
-    expect(noGrowth(p)).toBe(true);
+    expect(p.state.catStats).toEqual(starRecords(p.state));
   });
 });
 
@@ -191,7 +191,7 @@ describe('an old save', () => {
     const raw = JSON.stringify({ version: 4, points: 50, retired: ['rosa'], trialRule: 1 });
     const storage = memoryStorage({ [SAVE]: raw });
     const p = createProgression(storage);
-    expect(noGrowth(p)).toBe(true); // (records of the skills her stars give are in memory: step 0, written with the next write)
+    expect(p.state.catStats).toEqual(starRecords(p.state)); // (records of the skills her stars give are in memory: step 0, written with the next write)
     expect(storage.getItem(SAVE)).toBe(raw);
   });
   it('gains only a grow record when she plays, with the saved shape unchanged', () => {

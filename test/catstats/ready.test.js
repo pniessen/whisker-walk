@@ -74,7 +74,7 @@ describe('what the conversion never does', () => {
   it('raises nothing when the trial was not ready (14 leaps)', () => {
     const { p } = open(played({ feats: { leap: 14 } }));
     expect(trialReady(p.state, 'long-leap')).toBe(false);
-    expect(Object.values(p.state.catStats).every((r) => STAT_IDS.every((s) => r.grow[s] === 0))).toBe(true); // only the skills her stars give (step 0)
+    expect(p.state.catStats).toEqual(Object.fromEntries(Object.keys(p.state.catStats).map((id) => [id, { grow: Object.fromEntries(STAT_IDS.map((s) => [s, 0])), skills: SKILL_IDS.filter((sk) => !isTrialSkill(sk) && levelReached(p.state, id, sk)) }]))); // no growth, only the skills her stars give (step 0)
     expect(chapterDue(p.state, { done: 0, flags: 0 })).toBe(false);
   });
   it('raises nothing for a skill already passed', () => {
