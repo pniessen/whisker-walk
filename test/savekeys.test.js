@@ -4,6 +4,7 @@
 // needs one entry in SENTINELS: a valid, non-default value of that key's shape.
 import { describe, it, expect } from 'vitest';
 import { sanitizeSave, freshStateKeys, CATALOG, JOURNAL_TYPES, isPrizeAccessory } from '../src/progression.js';
+import { SAVE_FORMAT } from '../src/saveformat.js';
 import { CUSTOM_IDS, CUSTOM_PERSONALITIES } from '../src/customcats.js';
 import { OUTFIT_IDS } from '../src/outfits.js';
 import { USAGE_IDS } from '../src/usage.js';
@@ -14,6 +15,7 @@ import { KEPT_OFFERS } from '../src/areaoffer.js';
 import { EVENT_IDS } from '../src/giftevents.js';
 import { clanCast } from '../src/clancast.js';
 import { RANK_KEYS } from '../src/wordset.js';
+import { PICK_ROLES } from '../src/catrole.js';
 
 const fresh = sanitizeSave({});
 
@@ -30,7 +32,7 @@ const ALSO = { area: { unlocked: { cats: [], accessories: [], areas: ['neighborh
 
 const SENTINELS = {
   version: null, // stamped by the sanitiser, checked in its own test below
-  format: 5, // a higher format than this build's is kept (it holds what a newer build wrote)
+  format: SAVE_FORMAT + 1, // a higher format than this build's is kept (it holds what a newer build wrote)
   changedAt: Date.now() - 1000, // a sane recent time is kept
   points: 7,
   walks: { park: 3 },
@@ -87,12 +89,14 @@ const SENTINELS = {
   events: [EVENT_IDS[0]],
   holidays: { winter2026: 3 },
   holidayFinds: { christmas2026: 2 },
+  garden: { seeds: { rose: 2 }, beds: [{ kind: 'sunflower', planted: '2026-12-01', watered: '2026-12-02' }, null, null, null] },
   sleepingCats: [{ id: CUSTOM_IDS[1], name: 'Zzz', personality: Object.keys(CUSTOM_PERSONALITIES)[0], look: LOOK }],
   trialRule: 1,
   catStats: { tabby: { grow: { speed: 1, agility: 0, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: [SKILL_IDS[0]] } },
   catStatsSince: '2026-12-03',
   catRanks: { tabby: 2 },
   catRanksSince: '2026-12-05',
+  catRoles: { tabby: { held: [PICK_ROLES[0]], on: PICK_ROLES[0], quest: null, deeds: {} } },
   denWishes: { granted: { Biscuit: 2 }, at: { Biscuit: 5 }, feasts: [3] },
 };
 

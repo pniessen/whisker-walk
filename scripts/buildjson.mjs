@@ -269,6 +269,7 @@ export const TRIAL_GZIP_CEILING_KB = 25;
 // The new place stories (docs/story-host.md): the host and each story are lazy chunks of their own, fetched by src/placestory/hook.js
 // only on a walk in a story's place. Never in start-up; each story's download (with the host) has the ceiling below.
 export const STORY_ENTRY_MODULES = { storyhost: ['src/placestory/host.js'], 'story-mochi': ['src/placestory/mochi/index.js'], // (Mochi Grows Up, behind ?mochi=1: fetched on a solo walk in the Neighbourhood or the Park)
+  'story-rolequest': ['src/rolequest/index.js'], // (the role quests, behind ?rolequests=1: fetched on a solo walk in a clan's territory)
   'story-beavers': ['src/placestory/longdry/beavers.js'], // (the Long Dry's own: fetched by the dam walk and by a Pines walk after it)
   ...Object.fromEntries(Object.entries(PLACE_STORIES).map(([place, row]) => [`story-${place}`, [row.module, 'src/placestory/host.js']])) };
 export const STORY_GZIP_CEILING_KB = 30;

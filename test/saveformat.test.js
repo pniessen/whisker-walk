@@ -110,8 +110,8 @@ describe('the merge', () => {
     expect(mine.hats).toBe(1);
   });
   it('format and changedAt follow the larger', () => {
-    const r = mergeSaves({ local: fresh({ format: SAVE_FORMAT + 1, changedAt: NOW - 100 }), cloud: fresh({ changedAt: NOW - 50 }) }).save;
-    expect(r.format).toBe(SAVE_FORMAT + 1);
+    const r = mergeSaves({ local: fresh({ format: SAVE_FORMAT - 1, changedAt: NOW - 100 }), cloud: fresh({ changedAt: NOW - 50 }) }).save;
+    expect(r.format).toBe(SAVE_FORMAT);
     expect(r.changedAt).toBe(NOW - 50);
   });
   const area = (cat, changedAt) => fresh({ equipped: { cat }, unlocked: { cats: ['tabby', 'siamese'], accessories: [], areas: [] }, changedAt });

@@ -128,3 +128,18 @@ describe('the catch-up merge', () => {
     expect(out.denWishes.feasts).toEqual([3]);
   });
 });
+
+describe('the thought bubble picture', () => {
+  it('follows the cat\'s next wish and is gone when nothing is ready', async () => {
+    const { bubbleKind } = await import('../src/denwishrules.js');
+    const w = { granted: {}, at: {}, feasts: [] };
+    expect(bubbleKind(w, 'Biscuit', 0)).toBe('bowl');
+    w.granted.Biscuit = 1; w.at.Biscuit = 3;
+    expect(bubbleKind(w, 'Biscuit', 3)).toBe(null); // waits for a walk
+    expect(bubbleKind(w, 'Biscuit', 4)).toBe('toy');
+    w.granted.Biscuit = 2; w.at.Biscuit = 4;
+    expect(bubbleKind(w, 'Biscuit', 5)).toBe('cushion');
+    w.granted.Biscuit = 3;
+    expect(bubbleKind(w, 'Biscuit', 99)).toBe(null);
+  });
+});

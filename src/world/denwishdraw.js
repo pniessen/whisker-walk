@@ -6,7 +6,7 @@
 // attachDenWishes(denCats, scene, state) wraps the den cats' object (update, dispose) and adds refreshWishes(state): the
 // den shop calls it after a wish is given, so the bowl is there as the child closes the sheet. Nothing here is saved.
 import * as THREE from 'three';
-import { wishState, wishesGranted } from '../denwishrules.js';
+import { wishState, wishesGranted, bubbleKind } from '../denwishrules.js';
 import { WISH_KINDS } from '../denwishes.js';
 import { totalWalks } from '../catrole.js';
 
@@ -65,17 +65,40 @@ function cushion() {
 }
 const BUILD = [bowl, toy, cushion];
 
-// The thought bubble: a pale disc with a small picture-coloured dot (the kind of the wish), bobbing above the cat.
-function bubble(/** @type {number} */ kind) {
+// The thought bubble: a white disc with a dark rim and, inside, a flat picture of the wish (a bowl, a toy mouse, a cushion,
+// in the keepsake's own colours), bobbing above the cat. The pictures are a handful of triangles each.
+const flat = (/** @type {number} */ c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
+/** @param {THREE.Group} g @param {THREE.BufferGeometry} geo @param {number} c @param {number} x @param {number} y @param {number} z @param {number} sx @param {number} sy */
+function piece(g, geo, c, x, y, z, sx = 1, sy = 1) {
+  const m = put(g, geo, flat(c), x, y, z);
+  m.scale.set(sx, sy, 1);
+  m.rotation.x = -0.35;
+  return m;
+}
+const disc = (/** @type {number} */ r, /** @type {number} */ seg = 14) => new THREE.CircleGeometry(r, seg);
+/** @param {THREE.Group} g @param {string} kind */
+function icon(g, kind) {
+  if (kind === 'bowl') {
+    piece(g, disc(0.2, 14), BOWL, 0, -0.03, 0.04, 1, 0.75); // the blue dish
+    piece(g, disc(0.15, 12), 0xe8d9a8, 0, 0.04, 0.05, 1, 0.45); // the supper heaped in it
+    piece(g, disc(0.04, 6), 0x9a6b3c, 0.05, 0.07, 0.06); // a bit of sardine
+  } else if (kind === 'toy') {
+    piece(g, disc(0.2, 14), TOY, 0, -0.02, 0.04, 1.1, 0.8); // the mouse's body
+    piece(g, disc(0.07, 8), 0xe9a3a3, -0.1, 0.12, 0.05); // ears
+    piece(g, disc(0.07, 8), 0xe9a3a3, 0.06, 0.14, 0.05);
+    piece(g, new THREE.PlaneGeometry(0.2, 0.025), 0xe9a3a3, -0.27, -0.12, 0.05); // the tail
+    piece(g, disc(0.025, 6), 0x303030, 0.14, 0.0, 0.06); // an eye
+  } else if (kind === 'cushion') {
+    piece(g, new THREE.PlaneGeometry(0.4, 0.3), CUSHION, 0, 0, 0.04);
+    piece(g, disc(0.05, 6), 0xf6d3dc, 0, 0, 0.05); // the button
+    for (const [x, y] of [[-0.2, 0.15], [0.2, 0.15], [-0.2, -0.15], [0.2, -0.15]]) piece(g, disc(0.04, 6), 0xf6d3dc, x, y, 0.05); // the tassels
+  }
+}
+function bubble(/** @type {string} */ kind) {
   const g = new THREE.Group();
-  const face = (/** @type {number} */ r, /** @type {number} */ c, /** @type {number} */ z) => {
-    const m = put(g, new THREE.CircleGeometry(r, 16), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }), 0, 0, z);
-    m.rotation.x = -0.35;
-    return m;
-  };
-  face(0.34, 0x3d5f94, 0); // a dark rim, so the bubble reads against the sky and the floor
-  face(0.29, 0xffffff, 0.02);
-  face(0.16, [BOWL, TOY, CUSHION][kind], 0.04);
+  piece(g, disc(0.34, 16), 0x3d5f94, 0, 0, 0); // a dark rim, so the bubble reads against the sky and the floor
+  piece(g, disc(0.29, 16), 0xffffff, 0, 0, 0.02);
+  icon(g, kind);
   put(g, new THREE.SphereGeometry(0.07, 8, 6), glow(0xffffff), 0.05, -0.42, 0);
   put(g, new THREE.SphereGeometry(0.04, 8, 6), glow(0xffffff), 0.1, -0.56, 0);
   return g;
@@ -135,11 +158,12 @@ export function attachDenWishes(denCats, scene, state) {
         plate.position.set(x + fx * 0.9 + rx * -0.45, 0, z + fz * 0.9 + rz * -0.45);
         root.add(plate);
       }
-      if (wishState(w, e.name, walks) === 'ready') {
-        const b = bubble(n);
-        b.position.set(x, 1.5, z);
+      const kind = bubbleKind(w, e.name, walks);
+      if (kind) {
+        const b = bubble(kind);
+        b.position.set(x, 2.05, z);
         root.add(b);
-        bubbles.push({ g: b, y: 1.5, phase: x + z });
+        bubbles.push({ g: b, y: 2.05, phase: x + z });
       }
     }
     if (w.feasts.length) root.add(feastRoom(w.feasts.length));
