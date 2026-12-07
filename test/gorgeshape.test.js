@@ -7,7 +7,7 @@ import {
   FLOOR, LOOKOUT, WIDE_LEDGE, CLIFFTOP, WEST_TOP, SHOULDER, RIM, SNUG_Y, LIP_H, LIP_W,
   rect, rampZ, toStrip, subtractRects,
   WALK_SHAPES, MASSES, GORGE_CAVES, GORGE_DENS, CEILINGS, STAND_ON, CAMP_DEN, CAMP_DEN_HEADROOM, CLAN_STAND_ON, WIDE_LEDGE_RECT,
-  GORGE_GROUND_SPEC, gorgeGround, cY, mapShapes,
+  GORGE_GROUND_SPEC, gorgeGround, cY, mapShapes, HIGHLANDS,
 } from '../src/world/gorgeshape.js';
 import { floodGorge, GORGE_BOUNDS, GORGE_SPAWN, FLOOD_STEP } from './helpers/gorgeflood.js';
 
@@ -140,7 +140,9 @@ describe('the Gorge shape', () => {
   it('the legs only meet at their hairpins', () => {
     const LOOKOUT_BOX = [2.4, 8.8, -8, -2];
     const TURN_BOX = [5.8, 20, 32, 35.5];
-    const { reached } = floodGorge({ blocked: (x, z) => inBox(LOOKOUT_BOX, x, z) || inBox(TURN_BOX, x, z) });
+    // (the fallen pine and the scramble are the clifftop's other ways in, so the log's clifftop landing is shut too)
+    const LOG_LANDING = [2.35, 3.2, -27.2, -24.8];
+    const { reached } = floodGorge({ blocked: (x, z) => inBox(LOOKOUT_BOX, x, z) || inBox(TURN_BOX, x, z) || inBox(LOG_LANDING, x, z) });
     const legB = WALK_SHAPES.find((s) => s.tag === 'legB');
     const legC = WALK_SHAPES.find((s) => s.tag === 'legC');
     for (const leg of [legB, legC]) {
@@ -170,7 +172,8 @@ describe('the Gorge shape', () => {
     // is a rim.
     const westWall = atEdge.filter((m) => m.tag === 'westTopN' || m.tag === 'westTopS');
     expect(westWall.every((m) => m.y0 === WEST_TOP)).toBe(true);
-    const rims = atEdge.filter((m) => !westWall.includes(m));
+    // (nor the Highlands' own bark-height rims, 0.35 m over that same west top: the view goes over them too)
+    const rims = atEdge.filter((m) => !westWall.includes(m) && !HIGHLANDS.rims.includes(m));
     expect(rims.length).toBeGreaterThan(0);
     expect(rims.filter((m) => !(m.y0 > need)).map((m) => m.tag)).toEqual([]);
   });

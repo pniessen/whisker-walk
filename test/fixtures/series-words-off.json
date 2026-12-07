@@ -33,9 +33,9 @@
     "apprentice": "scout",
     "warrior": "ranger",
     "elder": "wise cat",
-    "queen": "ranger",
+    "queen": "kitten keeper",
     "medicine": "doc",
-    "deputy": "ranger",
+    "deputy": "patrol lead",
     "leader": "first cat"
    },
    "rankEndings": {
@@ -391,9 +391,9 @@
       "fed 4 of 6": "Clementine (scout) | Colony tab: Clementine (scout)",
       "fed 5 of 6": "Clementine (scout) | Colony tab: Clementine (scout)",
       "fed 6 of 6": "Clementine (ranger) | Colony tab: Clementine (ranger)",
-      "tamed": "Clementine (ranger)"
+      "tamed": "Clementine (kitten keeper)"
      },
-     "denRole": "ranger",
+     "denRole": "kitten keeper",
      "whenMet": " the house cat",
      "whenCross": "",
      "inColony": "",
@@ -629,9 +629,9 @@
       "fed 4 of 6": "Sir Pounce (scout) | Colony tab: Sir Pounce (scout)",
       "fed 5 of 6": "Sir Pounce (scout) | Colony tab: Sir Pounce (scout)",
       "fed 6 of 6": "Sir Pounce (ranger) | Colony tab: Sir Pounce (ranger)",
-      "tamed": "Sir Pounce (ranger)"
+      "tamed": "Sir Pounce (kitten keeper)"
      },
-     "denRole": "ranger",
+     "denRole": "kitten keeper",
      "whenMet": " the house cat",
      "whenCross": "",
      "inColony": "",
@@ -1139,9 +1139,9 @@
       "fed 4 of 6": "Ziggy (scout) | Colony tab: Ziggy (scout)",
       "fed 5 of 6": "Ziggy (scout) | Colony tab: Ziggy (scout)",
       "fed 6 of 6": "Ziggy (ranger) | Colony tab: Ziggy (ranger)",
-      "tamed": "Ziggy (ranger)"
+      "tamed": "Ziggy (kitten keeper)"
      },
-     "denRole": "ranger",
+     "denRole": "kitten keeper",
      "whenMet": " the roamer",
      "whenCross": " a loner now!",
      "inColony": "",
@@ -1193,9 +1193,9 @@
       "fed 4 of 6": "Churro (scout) | Colony tab: Churro (scout)",
       "fed 5 of 6": "Churro (scout) | Colony tab: Churro (scout)",
       "fed 6 of 6": "Churro (ranger) | Colony tab: Churro (ranger)",
-      "tamed": "Churro (ranger)"
+      "tamed": "Churro (kitten keeper)"
      },
-     "denRole": "ranger",
+     "denRole": "kitten keeper",
      "whenMet": " the roamer",
      "whenCross": " a loner now!",
      "inColony": "",
@@ -1246,9 +1246,9 @@
       "fed 4 of 6": "Popcorn (scout) | Colony tab: Popcorn (scout)",
       "fed 5 of 6": "Popcorn (scout) | Colony tab: Popcorn (scout)",
       "fed 6 of 6": "Popcorn (ranger) | Colony tab: Popcorn (ranger)",
-      "tamed": "Popcorn (ranger)"
+      "tamed": "Popcorn (kitten keeper)"
      },
-     "denRole": "ranger",
+     "denRole": "kitten keeper",
      "whenMet": " the roamer",
      "whenCross": " a loner now!",
      "inColony": "",
@@ -1809,9 +1809,9 @@
       "fed 4 of 6": "Duchess (scout) | Colony tab: Duchess (scout)",
       "fed 5 of 6": "Duchess (scout) | Colony tab: Duchess (scout)",
       "fed 6 of 6": "Duchess (ranger) | Colony tab: Duchess (ranger)",
-      "tamed": "Duchess (ranger)"
+      "tamed": "Duchess (kitten keeper)"
      },
-     "denRole": "ranger",
+     "denRole": "kitten keeper",
      "whenMet": " the house cat",
      "whenCross": "",
      "inColony": "",
@@ -1999,9 +1999,9 @@
      {
       "seat": 9,
       "rank": "deputy",
-      "rankWord": "ranger",
+      "rankWord": "patrol lead",
       "name": "Thrush",
-      "tag": "Thrush / ranger of Forest Crew",
+      "tag": "Thrush / patrol lead of Forest Crew",
       "tagOnTop": false,
       "shownOnLow": false,
       "roams": false,
@@ -2177,9 +2177,9 @@
      {
       "seat": 9,
       "rank": "deputy",
-      "rankWord": "ranger",
+      "rankWord": "patrol lead",
       "name": "Caddis",
-      "tag": "Caddis / ranger of River Crew",
+      "tag": "Caddis / patrol lead of River Crew",
       "tagOnTop": false,
       "shownOnLow": false,
       "roams": false,
@@ -2355,9 +2355,9 @@
      {
       "seat": 9,
       "rank": "deputy",
-      "rankWord": "ranger",
+      "rankWord": "patrol lead",
       "name": "Cairn",
-      "tag": "Cairn / ranger of Moor Crew",
+      "tag": "Cairn / patrol lead of Moor Crew",
       "tagOnTop": false,
       "shownOnLow": false,
       "roams": false,
@@ -2533,9 +2533,9 @@
      {
       "seat": 9,
       "rank": "deputy",
-      "rankWord": "ranger",
+      "rankWord": "patrol lead",
       "name": "Sable",
-      "tag": "Sable / ranger of Pines Crew",
+      "tag": "Sable / patrol lead of Pines Crew",
       "tagOnTop": false,
       "shownOnLow": false,
       "roams": false,
@@ -2711,9 +2711,9 @@
      {
       "seat": 9,
       "rank": "deputy",
-      "rankWord": "ranger",
+      "rankWord": "patrol lead",
       "name": "Bluff",
-      "tag": "Bluff / ranger of Gorge Crew",
+      "tag": "Bluff / patrol lead of Gorge Crew",
       "tagOnTop": false,
       "shownOnLow": false,
       "roams": false,
@@ -3218,11 +3218,11 @@
      "gorge": "wise cat of Gorge Crew"
     },
     "queen": {
-     "woods": "ranger of Forest Crew",
-     "river": "ranger of River Crew",
-     "moor": "ranger of Moor Crew",
-     "pines": "ranger of Pines Crew",
-     "gorge": "ranger of Gorge Crew"
+     "woods": "kitten keeper of Forest Crew",
+     "river": "kitten keeper of River Crew",
+     "moor": "kitten keeper of Moor Crew",
+     "pines": "kitten keeper of Pines Crew",
+     "gorge": "kitten keeper of Gorge Crew"
     },
     "medicine": {
      "woods": "doc of Forest Crew",
@@ -3232,11 +3232,11 @@
      "gorge": "doc of Gorge Crew"
     },
     "deputy": {
-     "woods": "ranger of Forest Crew",
-     "river": "ranger of River Crew",
-     "moor": "ranger of Moor Crew",
-     "pines": "ranger of Pines Crew",
-     "gorge": "ranger of Gorge Crew"
+     "woods": "patrol lead of Forest Crew",
+     "river": "patrol lead of River Crew",
+     "moor": "patrol lead of Moor Crew",
+     "pines": "patrol lead of Pines Crew",
+     "gorge": "patrol lead of Gorge Crew"
     },
     "leader": {
      "woods": "first cat of Forest Crew (on top)",
@@ -5316,15 +5316,15 @@
      "Bumble | the ranger",
      "Butterscotch | the ranger",
      "Captain Barnacle | the wise cat",
-     "Churro | the ranger",
-     "Clementine | the ranger",
+     "Churro | the kitten keeper",
+     "Clementine | the kitten keeper",
      "Cocoa | the ranger",
      "Comet | the ranger",
      "Crumpet | the wise cat",
      "Cupcake | the ranger",
      "Custard | the ranger",
      "Doppler | the ranger",
-     "Duchess | the ranger",
+     "Duchess | the kitten keeper",
      "Dumpling | the ranger",
      "Ember | the ranger",
      "Fennel | the ranger",
@@ -5350,14 +5350,14 @@
      "Petunia | the ranger",
      "Pickles | the ranger",
      "Pip | the ranger",
-     "Popcorn | the ranger",
+     "Popcorn | the kitten keeper",
      "Pretzel | the ranger",
      "Professor Whiskers | the ranger",
      "Puddle | the ranger",
      "Pumpkin | the ranger",
      "Ramen | the ranger",
      "Sardine | the wise cat",
-     "Sir Pounce | the ranger",
+     "Sir Pounce | the kitten keeper",
      "Sprout | the ranger",
      "Static | the ranger",
      "Tangerine | the wise cat",
@@ -5369,7 +5369,7 @@
      "Waffles | the wise cat",
      "Wasabi | the ranger",
      "Wiggle | the ranger",
-     "Ziggy | the ranger",
+     "Ziggy | the kitten keeper",
      "Zucchini | the ranger"
     ],
     "heldRoles": {
@@ -5379,17 +5379,17 @@
       "Pumpkin | the ranger"
      ],
      "deputy": [
-      "Noodle | the ranger",
+      "Noodle | the patrol lead",
       "Pickles | the ranger",
       "Pumpkin | the ranger"
      ],
      "bothOnOneCat": [
       "Noodle | the ranger",
       "Pickles | the ranger",
-      "Pumpkin | the doc"
+      "Pumpkin | the doc · patrol lead"
      ],
      "oneEach": [
-      "Noodle | the ranger",
+      "Noodle | the patrol lead",
       "Pickles | the doc",
       "Pumpkin | the ranger"
      ]

@@ -1,6 +1,6 @@
 // The walkable world map's picture: a low-poly continent with water around it, a plaza and a marker for each place, the roads
 // between them and a gate on the road to a place she cannot enter yet. One merged mesh for all of it (a few draw calls), and the
-// cat on top. Step 1 draws a plain marker per place (a post and a flag); step 2 gives each its landmark.
+// cat on top. Each place has its landmark (landmarks.js).
 // (three.js is start-up's: a class used here that start-up does not use would be pulled into start-up, so the few helpers
 // the game does not already carry -- a triangulator, a ray, an octahedron -- are written here, small, rather than imported.)
 import {
@@ -8,10 +8,12 @@ import {
   Mesh, MeshLambertMaterial, PlaneGeometry, Vector3, Group, Box3,
 } from 'three';
 import { PLAZA_R } from './graph.js';
+import { drawLandmark } from './landmarks.js';
 
 // The land's outline, in map units (src/worldmap.js's board): the west, the north, the east with its bay, the south shore.
 const COAST_MAP = [[120, 20], [1840, 20], [1850, 380], [1740, 445], [1600, 455], [1590, 860], [1500, 935], [1300, 938], [700, 938], [120, 900]];
 const S = 0.1;
+const LM_SCALE = 1.4; // landmarks are drawn about 9 units tall and scaled up so they read from the overview
 const GRASS = [0.6, 0.84, 0.5];
 const SAND = [0.93, 0.86, 0.65];
 const SEA = 0x5fb8e0;
@@ -49,7 +51,7 @@ export function triangulate(poly) {
 }
 
 /** A heap of coloured triangles (flat-shaded), poured into one BufferGeometry. */
-class Soup {
+export class Soup {
   constructor() { this.p = []; this.c = []; }
   tri(a, b, c, col) { for (const v of [a, b, c]) { this.p.push(v[0], v[1], v[2]); this.c.push(col[0], col[1], col[2]); } }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
@@ -138,10 +140,9 @@ export function buildTerrain(model) {
     soup.drum(s.x, s.h - 0.25, s.h + 0.18, s.z, PLAZA_R, shade(land, 1.05), shade(land, 0.7));
     soup.ring(s.x, s.h + 0.2, s.z, PLAZA_R - 0.45, PLAZA_R, shade(land, 0.82));
     if (s.selected) soup.ring(s.x, s.h + 0.24, s.z, PLAZA_R + 0.3, PLAZA_R + 1.1, rgb(0xf2c230));
-    // the marker: a post and a flag in the place's colour, set on the plaza's edge
-    const mx = s.x + 2.6, mz = s.z - 2.4;
-    soup.box(mx, s.h + 0.18, mz, 0.5, 3.2, 0.5, rgb(0x7a4a2a));
-    soup.box(mx - 0.9, s.h + 2.2, mz, 1.9, 1.1, 0.14, s.open ? shade(land, 0.9) : rgb(0x9a9aa6));
+    const from = soup.p.length;
+    drawLandmark(soup, s, rgb);
+    for (let i = from; i < soup.p.length; i += 3) { soup.p[i] = s.x + (soup.p[i] - s.x) * LM_SCALE; soup.p[i + 1] = s.h + 0.2 + (soup.p[i + 1] - s.h - 0.2) * LM_SCALE; soup.p[i + 2] = s.z + (soup.p[i + 2] - s.z) * LM_SCALE; } // bigger, so it reads at phone size
   });
   return soup.geometry();
 }

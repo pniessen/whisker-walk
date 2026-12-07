@@ -80,7 +80,7 @@ struct NearbyRoom: Hashable, Sendable {
     /// through every alphabet there is, and look-alikes with it.
     static func isCode(_ text: String) -> Bool {
         let bytes = Array(text.utf8)
-        return bytes.count == 4 && bytes.allSatisfy { isUpper($0) || isDigit($0) }
+        return bytes.count == 6 && bytes.allSatisfy { isUpper($0) || isDigit($0) }
     }
 
     static func isName(_ text: String) -> Bool {
