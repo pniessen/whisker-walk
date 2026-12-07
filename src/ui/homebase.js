@@ -46,7 +46,7 @@ import { note, track } from '../diagnostics.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 import { tvState, tvHooks } from '../tvseam.js';
 import { hintMax } from '../hints.js';
-import { nextThing, nextThingHtml, NEXT_ATTR } from './nextthing.js';
+import { nextThing, nextThingHtml, NEXT_ATTR, loadPointer } from './nextthing.js';
 import { createHomeParty, birthdayPartyOn, partyBannerText, partyCatName, presentDue } from './party.js';
 import { BIRTHDAY_EVENT, localDay } from '../giftevents.js';
 import { birthdayDue } from '../birthday.js';
@@ -2037,8 +2037,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
 
   // ---- The "next thing" line (ui/nextthing.js) ------------------------------
   // One line above Start on the home view: not in the wardrobe, and not while
-  // she is in a room with someone (the room panel is the next thing there).
-  // What it is about this render is kept for the tap.
+  // she is in a room with someone (the room panel is the next thing there). What it is about this render is kept for the tap.
   let nudgeToday = false;
   let toldNow = /** @type {string | null} */ (null); // the thing to wear the line pointed at on this visit
   const DEN_DAY_KEY = 'whisker-walk-den-day';
@@ -2046,6 +2045,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   const noteDenVisit = () => { try { momentStore()?.setItem?.(DEN_DAY_KEY, utcToday()); } catch { /* this visit only */ } };
   function nextLineHtml(s, roomState) {
     if (roomState || dressing?.ui?.wardrobe) return '';
+    loadPointer(() => { if (shown && typeof document !== 'undefined') render(); }); // (the job line's lazy chunk: drawn again when it comes)
     let thing = /** @type {(ReturnType<typeof nextThing> & { thing?: string }) | null} */ (null);
     try {
       const ctx = () => ({ catalog: CATALOG, present: celebration.hasPresent(), toldNow, denVisitedToday: denVisitedToday(), guideName: s.tutorial?.guide ?? null, touch: !!getIsTouch(), birthday: birthdayDue(progression) });
