@@ -60,6 +60,9 @@ export function postStatus(post, state, catalog, fromArea) {
   return { kind: 'go', to, name, line: '' };
 }
 
+// On the guided first walk a post she cannot go through says nothing: its lock line names places the child has never heard of.
+export const hidePost = (status, lesson) => !!lesson && status?.kind !== 'go';
+
 // The prompt line a post shows. Only a solo cat or a room's host can cross.
 export function promptFor(status, { inRoom, isHost } = /** @type {any} */ ({})) {
   const name = status.name;
