@@ -18,6 +18,7 @@ export const RESET_KEYS = Object.freeze([
   'whisker-walk-met', 'whisker-walk-blocked', // the players she met and hid
   'whisker-walk-resume', // a walk left half way
   'whisker-walk-bday-candles', 'whisker-walk-bday-song', 'whisker-walk-den-day', // once-a-day things
+  'whisker-walk-race-week', // her best race times this week, and whether the week's prize is paid (src/raceweek.js)
   'whisker-walk-roofs-guide', 'whisker-walk-buttons', // first-time guides, and which button words she has learned
 ]);
 /** Reset too, named from the word set the page was built with (src/ui/clanpicker.js): the first-time clan card. */
