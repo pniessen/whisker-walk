@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Role quests: the queen, kits trot after her</title>
+<style>body{margin:0;background:#7cb860;font:14px Avenir,sans-serif}#hud{position:fixed;bottom:8px;left:8px;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:8px;max-width:70%}</style>
+<div id="hud">loading…</div>
+<script type="module">
+// Pictures for the owner (docs/superpowers/specs/2026-12-06-role-quests-design.md, section 5.1): the REAL Woods, the real quest
+// pieces (src/rolequest/), the real ceremony (the apprentice ceremony's pieces with the role's words). Shots: trot1, trot2 (the two kits trotting after her). The words under each picture are the lines the game says at that moment.
+import * as THREE from 'three';
+import { buildEnvMap } from '/src/render/materials.js';
+import { setTextureTier } from '/src/render/textures.js';
+import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+import { createShadowFit } from '/src/render/shadowfit.js';
+import { build } from '/src/world/woods.js';
+import { buildCat } from '/src/cat/model.js';
+import { animateCat } from '/src/cat/animator.js';
+import { createActor } from '/src/placestory/longdry/actors.js';
+import { createApprentice } from '/src/placestory/longdry/promotion.js';
+import { groundOf } from '/src/ground.js';
+import * as A from '/src/rolequest/anchors.js';
+import * as M from '/src/rolequest/meshes.js';
+import { createTrot } from '/src/rolequest/trot.js';
+import { mossCollar } from '/src/rolequest/look.js';
+import { lineFor } from '/src/rolequest/words.js';
+import { setErrandSpots } from '/src/rolequest/anchors.js';
+import { ERRAND_SPOTS } from '/src/errands/spots.js';
+setErrandSpots(ERRAND_SPOTS);
+
+const W = 1280, H = 720, PLACE = 'woods';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+setTextureTier({ name: 'high', envIntensity: 0.45 });
+const scene = new THREE.Scene();
+scene.environment = buildEnvMap(renderer); scene.environmentIntensity = 0.45;
+const sun = createSun(); scene.add(sun);
+const area = build(scene, { wind: null });
+scene.add(createFill(area.groundBounce));
+const camera = new THREE.PerspectiveCamera(60, W / H, 0.05, 300);
+const shadows = createShadowFit(sun, camera, { radius: 24, mapSize: 2048 });
+sun.shadow.bias = SUN_BIAS;
+assignShadowCasters(scene);
+
+const ground = area.ground ?? { y: () => 0 };
+const state = { equipped: { cat: 'tabby', custom: null, collar: null, neck: null }, customCats: [], catRoles: {}, clanPick: { mine: PLACE }, walks: 0, placeJobs: {} };
+const session = { cat: buildCat('tabby'), clanCats: { list: [] }, fx: null };
+scene.add(session.cat);
+const host = {
+  place: PLACE, resumed: false, session, scene, areaData: area, ground, cat: session.cat, reducedMotion: true,
+  progression: { state, savePlaceStory: () => true }, walk: { camera, audio: {}, reducedMotion: true }, rng: Math.random,
+  add: (o) => { scene.add(o); return o; }, say: (t) => { says.push(t); },
+};
+const says = [];
+let mouthOn = null;
+const tools = { chime() {}, sparkle() {}, mouth(on, kind) { mouthOn = on ? kind : null; }, reach: () => 20 };
+const hud = (s) => { document.getElementById('hud').textContent = s; };
+const draw = (label) => { shadows.update(); renderer.render(scene, camera); hud(label); };
+const FACE = (dx, dz) => Math.atan2(dx, dz) + Math.PI;
+const put = (o, x, z, yaw, y = null) => { o.position.set(x, y ?? ground.y(x, z), z); o.rotation.y = yaw; };
+const look = (from, to, h = 1.7, back = 5) => {
+  const d = Math.hypot(from.x - to.x, from.z - to.z) || 1;
+  camera.position.set(from.x + ((from.x - to.x) / d) * back, ground.y(from.x, from.z) + h, from.z + ((from.z - to.z) / d) * back);
+  camera.lookAt(to.x, ground.y(to.x, to.z) + 0.5, to.z);
+};
+
+const L = A.campSpots(PLACE), kitSeats = A.kitSpots(PLACE).length ? A.kitSpots(PLACE) : [L.centre, L.centre];
+const fake = [2, 3].map((slot, i) => { const g = new THREE.Object3D(); g.position.set(kitSeats[i].x, ground.y(kitSeats[i].x, kitSeats[i].z), kitSeats[i].z); return { slot, id: 'k' + slot, rank: 'kit', group: g }; });
+session.clanCats.list = fake;
+const trot = createTrot(host, PLACE);
+let x = L.centre.x - 3, z = L.centre.z + 2.5, started = false;
+const step = (secs) => { for (let t = 0; t < secs; t += 0.05) { x += 0.075; trot.update(0.05, { x, z }, true); session.cat.position.set(x, ground.y(x, z), z); session.cat.rotation.y = FACE(1, 0); animateCat(session.cat, 'follow', t, 1.5, true); } };
+window.__shot = (name) => {
+  if (!started) { started = true; step(5.4); }
+  step(name === 'trot1' ? 0.8 : 1.2);
+  assignShadowCasters(scene);
+  const c = session.cat.position;
+  camera.position.set(c.x - 1.5, c.y + 2.2, c.z + 5.2); camera.lookAt(c.x - 1.8, c.y + 0.4, c.z);
+  shadows.update(); renderer.render(scene, camera);
+  hud('The queen walks through camp; the two kits notice her and trot after her for a few metres. ' + says.join(' '));
+  return name;
+};
+window.__ready = true;
+</script>

@@ -19,6 +19,7 @@ import { mentorLook, mentorSpot, isClanPlace, hurtCat, setErrandSpots, castMembe
 import { marker, glint, herb, mouse, moss, pouch, POUCH_AT, MOUTH_AT } from './meshes.js';
 import { plantsDeed, hurtDeed, sortDeed } from './deeds.js';
 import { storiesDeed, pathDeed, freshKillDeed } from './elderdeeds.js';
+import { createTrot, trotAllowed } from './trot.js';
 import { wanderDeed, nestDeed, hideDeed, mindDeed } from './queendeeds.js';
 import { greyMuzzle, mossCollar } from './look.js';
 import { lineFor, ceremonyWords, storyFor } from './words.js';
@@ -105,6 +106,7 @@ export function createController(host, place, o) {
   /** @type {{ update(dt: number): void, afterCamera(dt: number): void, active(): boolean, dispose(): void } | null} */ let scene = null;
   let sceneAsked = false, doneAt = -1;
   let duty = /** @type {{ phase: 'wait' | 'run' | 'over', d: Deed | null }} */ ({ phase: 'wait', d: null });
+  const trot = wornQue ? createTrot(host, place) : null; // (the kits trot after her a few metres: trot.js)
   let greeted = false, shared = false, sitFor = 0;
   let lastCat = /** @type {Pt | null} */ (null);
   const bit = () => [0, 1, 2].find((b) => !(deedsDone(state(), id(), quest ?? MED) & (1 << b))) ?? -1;
@@ -148,6 +150,7 @@ export function createController(host, place, o) {
       gem.visible = !deed && bit() >= 0;
       if (!deed && bit() >= 0 && dist(cat, seat) < HEAR) {
         const b = bit();
+        trot?.abort();
         deed = deedsOf[b](host, place, tools); deedBit = b; idle = 0;
         host.say(askLine(b));
       }
@@ -168,6 +171,7 @@ export function createController(host, place, o) {
         if (near && clock > 3) { greeted = true; host.say(lineFor(wornEld ? (mine ? 'rq.el.hello' : 'rq.el.guest') : wornQue ? (mine ? 'rq.qu.hello' : 'rq.qu.guest') : mine ? 'rq.hello' : 'rq.guest', near.name)); }
       }
       if (duty.phase === 'wait' && clock > DUTY_AFTER && greeted && list.length) {
+        trot?.abort();
         duty = wornEld
           ? { phase: 'run', d: storiesDeed(host, place, tools) }
           : wornQue ? { phase: 'run', d: mindDeed(host, place, tools) }
@@ -188,6 +192,8 @@ export function createController(host, place, o) {
         if (sitFor >= SHARE_AFTER) { shared = true; w.log.awardOnce('gift', 'rolequest-wise-share', lineFor('rq.el.share', castMember(place, 7)?.name ?? '')); }
       }
     }
+    // the kits notice the queen and trot after her, unless a deed or her duty has them
+    if (trot) trot.update(dt, cat, trotAllowed({ queen: wornQue, mine, cat, centre: trot.campCentre(), leading: !!deed || duty.phase === 'run' }));
     lastCat = { x: cat.x, z: cat.z };
     void t;
   }
@@ -199,7 +205,7 @@ export function createController(host, place, o) {
     afterCamera: (/** @type {number} */ dt) => scene?.afterCamera(dt),
     dispose() {
       disposed = true;
-      deed?.dispose(); duty.d?.dispose(); scene?.dispose(); tools.mouth(false); unGrey?.(); unMoss?.(); delete catData.gentle;
+      trot?.dispose(); deed?.dispose(); duty.d?.dispose(); scene?.dispose(); tools.mouth(false); unGrey?.(); unMoss?.(); delete catData.gentle;
       for (const m of [pouchMesh, gem, hint, mentor?.group]) m?.removeFromParent();
     },
   };
