@@ -37,6 +37,13 @@
       "note": ""
     },
     {
+      "name": "garden",
+      "meshes": 330,
+      "casters": 220,
+      "triangles": 16000,
+      "note": "The Secret Garden (2026-12-06): 273 meshes and 12,118 triangles built, +20% (walls, beds, arches, toadstools, giant flowers, trees)."
+    },
+    {
       "name": "woods",
       "meshes": 450,
       "casters": 380,
