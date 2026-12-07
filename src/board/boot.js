@@ -31,7 +31,7 @@ const TAP_MS = 500;
 const NATIVE_WAIT_MS = 400; // how long after a Board finger lands to wait for the browser's own touch event (a busy start-up is slow)
 
 /**
- * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, walk?: () => import('./touchplay.js').Walk | null, zoomBy?: (dir: number) => void }} [game]  main.js's settings and their applier, and the walk (src/board/touchplay.js)
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, walk?: () => import('./touchplay.js').Walk | null, zoomBy?: (dir: number) => void, ping?: () => void }} [game]  main.js's settings and their applier, and the walk (src/board/touchplay.js)
  */
 export function startBoard(game = {}) {
   if (!Board.isOnDevice) {
@@ -213,7 +213,7 @@ function touchPlay(game) {
   const root = document.getElementById('hud');
   const wrap = root?.querySelector('.touch-ui');
   if (!root || !wrap || !game.walk || !game.zoomBy) { log('touch play: off (no HUD)'); return null; }
-  const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, ring: (x, y, kind) => ring(root, x, y, kind) });
+  const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, ring: (x, y, kind) => ring(root, x, y, kind), sound: () => game.ping?.() });
   log('touch play: finger leads, tap to walk');
   return play;
 }
