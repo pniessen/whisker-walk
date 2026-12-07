@@ -12,9 +12,10 @@ const LOOKAHEAD = 1.2; // seconds: a bar is laid down once it starts within this
 const INTERVAL_MS = 150;
 
 /**
- * @param {{ getCtx: () => AudioContext, getMaster: () => AudioNode, volume: () => number, muted: () => boolean, inWalk: () => boolean }} d
+ * @param {() => AudioContext} getCtx @param {() => AudioNode} getMaster @param {() => [number, boolean, boolean]} st  the music's volume, muted and in-a-walk
  */
-export function createLive({ getCtx, getMaster, volume, muted, inWalk }) {
+export function createLive(getCtx, getMaster, st) {
+  const volume = () => st()[0], muted = () => st()[1], inWalk = () => st()[2];
   const ctx = getCtx();
   const bus = ctx.createGain();
   bus.connect(getMaster());
@@ -113,8 +114,7 @@ export function createLive({ getCtx, getMaster, volume, muted, inWalk }) {
 
   return {
     areaIds: M.AREA_IDS,
-    setVolume: applyLevel,
-    setMuted: applyLevel,
+    setLevel: applyLevel,
     duck: duckBus,
     /** Starts an area's new music at `mood` ('day' | 'sunset' | 'dusk' | 'rain'). The caller has checked it is composed. */
     startArea(/** @type {number} */ seed, /** @type {string} */ mood, /** @type {string} */ id) {
@@ -143,11 +143,34 @@ export function createLive({ getCtx, getMaster, volume, muted, inWalk }) {
       }
       playSong(kind);
     },
-    /** Swaps the new version of some of today's sounds into the audio object (they fall back to the old when this says no). */
-    wire(/** @type {Record<string, (...a: unknown[]) => unknown> & { isMuted(): boolean }} */ audio) {
-      for (const n of ['meow', 'purr', 'chime', 'collectArp', 'pounceWhoosh', 'landThump']) { const o = audio[n]; audio[n] = (...a) => (!audio.isMuted() && fx(n, a) ? undefined : o(...a)); }
-    },
     /** Plays the new version of one of today's sounds. True when it did (the old sound is then skipped). */
     fx,
   };
+}
+
+/** @typedef {{ start(seed: number, mood?: string, area?: string | null): void, stop(o?: { keepPending?: boolean }): void, setVolume(v: number): void, setMuted(m: boolean): void, duck(s?: number): void }} MusicLike */
+
+/**
+ * Called once from main.js behind ?music2=1: puts the new engine in front of the game's music and sounds. The four composed
+ * areas play through it, every other area keeps today's music, and the sounds in `audio` are swapped for the new ones.
+ * @param {{ audio: Record<string, (...a: unknown[]) => unknown>, music: MusicLike, getCtx: () => AudioContext, getMaster: () => AudioNode, hooks: { cue?: (k: string) => void } }} d
+ */
+export function install({ audio, music, getCtx, getMaster, hooks }) {
+  let vol = 1, mute = false, pending = /** @type {{ seed: number, mood: string, area: string | null } | null} */ (null), on = false;
+  const live = createLive(getCtx, getMaster, () => [vol, mute, !!pending]);
+  const mine = (/** @type {string | null} */ a) => !!a && live.areaIds.includes(a);
+  const orig = { start: music.start, stop: music.stop, setVolume: music.setVolume, setMuted: music.setMuted, duck: music.duck };
+  const go = () => { if (pending && mine(pending.area) && vol > 0 && !on) { on = true; live.startArea(pending.seed, pending.mood, /** @type {string} */ (pending.area)); } };
+  music.start = (seed, mood = 'day', area = null) => {
+    pending = { seed, mood, area };
+    if (on) { on = false; live.stopArea(); }
+    if (!mine(area)) { live.cue('off'); return orig.start(seed, mood, area); }
+    orig.stop(); go(); // today's scheduler is cleared, pending start and all, so a volume change cannot wake it
+  };
+  music.stop = (o) => { on = false; live.stopArea(); pending = null; return orig.stop(o); };
+  music.setVolume = (v) => { if (typeof v === 'number' && Number.isFinite(v)) vol = Math.min(1, Math.max(0, v)); live.setLevel(); orig.setVolume(v); if (vol === 0 && on) { on = false; live.stopArea(); } else go(); };
+  music.setMuted = (m) => { mute = !!m; live.setLevel(); orig.setMuted(m); };
+  music.duck = (s) => { live.duck(s); orig.duck(s); };
+  hooks.cue = live.cue;
+  for (const n of ['meow', 'purr', 'chime', 'collectArp', 'pounceWhoosh', 'landThump']) { const o = audio[n]; audio[n] = (...a) => (!audio.isMuted() && live.fx(n, a) ? undefined : o(...a)); }
 }

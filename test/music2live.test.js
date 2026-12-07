@@ -13,7 +13,7 @@ describe('music2live (the new music, live)', () => {
   it('lays an area down a bar at a time and stops cleanly', () => {
     vi.useFakeTimers();
     const { ctx, made } = fakeCtx();
-    const live = createLive({ getCtx: () => /** @type {any} */ (ctx), getMaster: () => /** @type {any} */ (ctx.destination), volume: () => 1, muted: () => false, inWalk: () => true });
+    const live = createLive(() => /** @type {any} */ (ctx), () => /** @type {any} */ (ctx.destination), () => [1, false, true]);
     live.startArea(5, 'sunset', 'woods');
     const first = made.nodes;
     expect(first).toBeGreaterThan(20);
@@ -28,7 +28,7 @@ describe('music2live (the new music, live)', () => {
   it('plays the new effects, skips non-meow voices and long purrs, and does nothing at volume 0', () => {
     const { ctx } = fakeCtx();
     let vol = 1;
-    const live = createLive({ getCtx: () => /** @type {any} */ (ctx), getMaster: () => /** @type {any} */ (ctx.destination), volume: () => vol, muted: () => false, inWalk: () => true });
+    const live = createLive(() => /** @type {any} */ (ctx), () => /** @type {any} */ (ctx.destination), () => [vol, false, true]);
     expect(live.fx('meow', [1, 1, {}, 'meow'])).toBe(true);
     expect(live.fx('meow', [1, 1, {}, 'chirp'])).toBe(false);
     expect(live.fx('purr', [8])).toBe(false);
@@ -41,7 +41,7 @@ describe('music2live (the new music, live)', () => {
   });
   it('the theme: menu plays, a walk start fades it, an area blocks a menu cue', () => {
     const { ctx, made } = fakeCtx();
-    const live = createLive({ getCtx: () => /** @type {any} */ (ctx), getMaster: () => /** @type {any} */ (ctx.destination), volume: () => 1, muted: () => false, inWalk: () => false });
+    const live = createLive(() => /** @type {any} */ (ctx), () => /** @type {any} */ (ctx.destination), () => [1, false, false]);
     live.cue('menu');
     const n = made.nodes;
     expect(n).toBeGreaterThan(100);
