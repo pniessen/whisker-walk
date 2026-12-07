@@ -40,6 +40,11 @@ export function startBoard(game = {}) {
     log('not on a Board: nothing to do');
     return;
   }
+  // ?piecelab=1 (docs/board/): the read-only piece lab instead of everything below, so no save or profile is touched.
+  if (new URLSearchParams(location.search).get('piecelab') === '1') {
+    import('./piecelab.js').then((m) => m.startPieceLab({ board: Board, doc: document, log })).catch((err) => log('piece lab failed', String(err)));
+    return;
+  }
   readout();
   bigText();
   perfMirror();
