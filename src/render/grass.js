@@ -94,12 +94,12 @@ export const WIND_DIR = Object.freeze([0.8, 0.6]);
 // hashCell(ix, iz, salt) — a deterministic value in [0, 1) for an integer
 // lattice cell. Integer mixing (no sin hash): exact and identical on every
 // client and every run, with no float-precision drift far from the origin.
-function mix32(h) {
+function mix32(/** @type {number} */ h) {
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return h ^ (h >>> 16);
 }
-export function hashCell(ix, iz, salt = 0) {
+export function hashCell(/** @type {number} */ ix, /** @type {number} */ iz, /** @type {number} */ salt = 0) {
   // Each input is folded in and fully mixed in turn (a single XOR of the
   // three products collides on whole diagonals of the lattice).
   let h = mix32(Math.imul(salt | 0, 0x9e3779b1) + 0x165667b1);
@@ -111,26 +111,26 @@ export function hashCell(ix, iz, salt = 0) {
 // The chunk-snapped lattice centre for a view centre (x, z): an integer cell
 // index on a multiple of `chunkCells`. Holds still until (x, z) crosses into
 // the next chunk, which is what stops the re-lay running every frame.
-export function snapCentre(x, z, spacing, chunkCells) {
+export function snapCentre(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ spacing, /** @type {number} */ chunkCells) {
   const cx = Math.floor(x / spacing / chunkCells) * chunkCells + (chunkCells >> 1);
   const cz = Math.floor(z / spacing / chunkCells) * chunkCells + (chunkCells >> 1);
   return { cx, cz };
 }
 
 // chunkCellsFor(spacing) — lattice cells per chunk for a spacing.
-export function chunkCellsFor(spacing) {
+export function chunkCellsFor(/** @type {number} */ spacing) {
   return Math.max(1, Math.round(CHUNK_METRES / spacing));
 }
 
 // The radius (metres, from the snapped centre) the CPU lays tufts out to: the
 // fade radius, plus the furthest the live centre can sit from the snapped one
 // (half a chunk diagonal), plus one cell of jitter.
-export function layoutRadius(radius, spacing) {
+export function layoutRadius(/** @type {number} */ radius, /** @type {number} */ spacing) {
   return radius + chunkCellsFor(spacing) * spacing * Math.SQRT1_2 + spacing;
 }
 
 // Instance capacity: lattice points within layoutRadius, upper bound.
-export function capacityFor(radius, spacing) {
+export function capacityFor(/** @type {number} */ radius, /** @type {number} */ spacing) {
   const n = Math.ceil(layoutRadius(radius, spacing) / spacing);
   let count = 0;
   for (let i = -n; i <= n; i++) {
@@ -155,8 +155,8 @@ const _o = new THREE.Vector3();
 const _ax = new THREE.Vector3();
 const _ay = new THREE.Vector3();
 const _n = new THREE.Vector3();
-export function flatFootprints(scene, ground = /** @type {{ y: (x: number, z: number) => number }} */ (FLAT_GROUND)) {
-  const out = [];
+export function flatFootprints(/** @type {import('three').Object3D} */ scene, ground = /** @type {{ y: (x: number, z: number) => number }} */ (FLAT_GROUND)) {
+  /** @type {import('../types/render.js').GrassFootprint[]} */ const out = [];
   for (const child of scene.children) {
     if (!child.isMesh || !child.geometry) continue;
     if (Array.isArray(child.userData.trail)) {
@@ -196,9 +196,9 @@ export function flatFootprints(scene, ground = /** @type {{ y: (x: number, z: nu
   return out;
 }
 
-function inFootprint(f, x, z, margin) {
-  const dx = x - f.x;
-  const dz = z - f.z;
+function inFootprint(/** @type {import('../types/render.js').GrassFootprint} */ f, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ margin) {
+  const dx = x - /** @type {number} */ (f.x);
+  const dz = z - /** @type {number} */ (f.z);
   if (f.kind === 'disc') return dx * dx + dz * dz < (f.r + margin) ** 2;
   if (f.kind === 'capsule') {
     const r = f.r + margin;
@@ -221,7 +221,7 @@ function inFootprint(f, x, z, margin) {
 // `area` is the areaData shape ({ bounds, colliders, waters, boxes }).
 // `slack` widens (positive) or narrows (negative) every keep-out by that many
 // metres; buildGrassMask uses it to classify whole cells at once.
-export function grassAllowed(area, footprints, x, z, slack = 0) {
+export function grassAllowed(/** @type {import('../types/render.js').GrassArea} */ area, /** @type {import('../types/render.js').GrassFootprint[]} */ footprints, /** @type {number} */ x, /** @type {number} */ z, slack = 0) {
   const b = area.bounds;
   const inset = BOUNDS_INSET + slack;
   if (b && (x < b.minX + inset || x > b.maxX - inset
@@ -251,7 +251,7 @@ export function grassAllowed(area, footprints, x, z, slack = 0) {
 // it. `at(x, z)` answers 1/0 (0 anywhere outside the grid); only edge cells
 // pay for the exact per-point test, so a tuft beside a path is judged at its
 // own position, not its cell's centre.
-export function buildGrassMask(area, footprints = [], cell = MASK_CELL) {
+export function buildGrassMask(/** @type {import('../types/render.js').GrassArea & { bounds: import('../types/render.js').Bounds }} */ area, /** @type {import('../types/render.js').GrassFootprint[]} */ footprints = [], cell = MASK_CELL) {
   const b = area.bounds;
   const w = Math.ceil((b.maxX - b.minX) / cell);
   const h = Math.ceil((b.maxZ - b.minZ) / cell);
@@ -267,7 +267,7 @@ export function buildGrassMask(area, footprints = [], cell = MASK_CELL) {
   }
   return {
     minX: b.minX, minZ: b.minZ, cell, w, h, data,
-    at(x, z) {
+    at(/** @type {number} */ x, /** @type {number} */ z) {
       const i = Math.floor((x - b.minX) / cell);
       const j = Math.floor((z - b.minZ) / cell);
       if (i < 0 || j < 0 || i >= w || j >= h) return 0;
@@ -279,7 +279,7 @@ export function buildGrassMask(area, footprints = [], cell = MASK_CELL) {
 }
 
 // Bilinear value noise on a `size`-metre lattice, in [0, 1].
-function patchNoise(x, z, size = PATCH_SIZE, salt = 7) {
+function patchNoise(/** @type {number} */ x, /** @type {number} */ z, size = PATCH_SIZE, salt = 7) {
   const gx = x / size;
   const gz = z / size;
   const ix = Math.floor(gx);
@@ -323,7 +323,7 @@ const LAWN = Object.freeze({
   color: null, hMin: TUFT_MIN_H, hMax: TUFT_MAX_H, width: 1, warm: 0.08, sway: SWAY_AMP, reach: 1, density: null, ground: 0.8, hue: 0.1, flowers: 0.03, // ground: polish-sheen, tufts follow the lawn mottle
 });
 
-const smooth01 = (a, b, v) => {
+const smooth01 = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ v) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
@@ -331,7 +331,7 @@ const smooth01 = (a, b, v) => {
 // x -10) and along the cliff foot (south of z -24, full by -32), in clumps
 // about 2.6m across. The boardwalk is at x 18..22 and the spawn at (18, 42),
 // so the front beach and the wet sand stay bare.
-export function duneDensity(x, z) {
+export function duneDensity(/** @type {number} */ x, /** @type {number} */ z) {
   // The cliff-foot strip stops well short of the boardwalk (x 18) and the wet
   // sand, which run the whole length of the beach.
   const zone = Math.max(smooth01(4, -10, x), smooth01(-24, -32, z) * smooth01(14, 8, x));
@@ -343,7 +343,7 @@ const DUNE = Object.freeze({
 });
 
 // The Woods' undergrowth: short, deep green, in patches among the trees.
-export function woodsDensity(x, z) {
+export function woodsDensity(/** @type {number} */ x, /** @type {number} */ z) {
   return 0.85 * smooth01(0.42, 0.72, patchNoise(x, z, 3.4, 29));
 }
 // polish-floors: a touch darker and cooler (0x5a8f45 -> 0x558a44); the tufts also follow the
@@ -354,7 +354,7 @@ const WOODLAND = Object.freeze({
 
 // The River's marsh: taller, yellower-green tufts in broad patches, so the
 // wet ground reads as reedy meadow between the paths.
-export function marshDensity(x, z) {
+export function marshDensity(/** @type {number} */ x, /** @type {number} */ z) {
   return 0.9 * smooth01(0.3, 0.6, patchNoise(x, z, 4.4, 43));
 }
 // polish-floors: yellow-lime 0x86a457 (hue 85) -> a fresh meadow green 0x7aa65c (hue 96), a touch lighter and warmer than the cooler ground so the tufts still show.
@@ -364,7 +364,7 @@ const MARSH = Object.freeze({
 
 // The Moor: knee-high tawny-green tufts in wide patches with bare earth
 // between, so the heath reads as open rough ground rather than a lawn.
-export function moorDensity(x, z) {
+export function moorDensity(/** @type {number} */ x, /** @type {number} */ z) {
   return 0.95 * smooth01(0.25, 0.55, patchNoise(x, z, 6.0, 53));
 }
 // polish-floors: pale straw 0x8f9a5a -> a heath olive-brown 0x737546, with a stronger warm
@@ -376,7 +376,7 @@ const MOOR = Object.freeze({
 
 // The Pines: a thin, short, dark-green grass between the needles, so the forest
 // floor stays mostly bare and the ferns and toadstools carry the undergrowth.
-export function pineFloorDensity(x, z) {
+export function pineFloorDensity(/** @type {number} */ x, /** @type {number} */ z) {
   return 0.7 * smooth01(0.35, 0.65, patchNoise(x, z, 5.0, 61));
 }
 const PINE_FLOOR = Object.freeze({
@@ -398,7 +398,7 @@ const GORGE_ROCK = [
   { minX: 5.4, maxX: Infinity, minZ: 34, maxZ: Infinity },
 ];
 const GORGE_WALL_CLEAR = 1;
-export function gorgeFloorDensity(x, z) {
+export function gorgeFloorDensity(/** @type {number} */ x, /** @type {number} */ z) {
   for (const r of GORGE_ROCK) {
     const d = Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
     if (d <= GORGE_WALL_CLEAR) return 0;
@@ -412,7 +412,7 @@ const GORGE_FLOOR = Object.freeze({
 // Appletree Farm: pasture grass, a little longer and rougher than a mown lawn,
 // thick where it grows and thinner between. None in the wheat field or the
 // vegetable beds (farm.js farmBare, handed over as GRASS_HOOKS.bare).
-export function pastureDensity(x, z) {
+export function pastureDensity(/** @type {number} */ x, /** @type {number} */ z) {
   return 0.58 + 0.34 * patchNoise(x, z, 4.2, 73);
 }
 const PASTURE = Object.freeze({
@@ -438,13 +438,13 @@ export const NO_GRASS_HOOKS = Object.freeze({ tint: null, bare: null });
 const styleMemo = new WeakMap(); // bare test -> Map(areaId -> style)
 // grassStyle(areaId, hooks) — GRASS_STYLES[areaId] with the area's own bare
 // test, one object per (areaId, bare test) so tuftAt always sees the same style.
-export function grassStyle(areaId, hooks = NO_GRASS_HOOKS) {
-  const style = GRASS_STYLES[areaId];
+export function grassStyle(/** @type {string} */ areaId, /** @type {import('../types/render.js').GrassHooks} */ hooks = NO_GRASS_HOOKS) {
+  const style = /** @type {Record<string, import('../types/render.js').GrassStyle>} */ (GRASS_STYLES)[areaId];
   if (!style) return undefined;
   const bare = hooks.bare ?? style.bare;
   if (bare === style.bare) return style;
-  let byArea = styleMemo.get(bare);
-  if (!byArea) styleMemo.set(bare, (byArea = new Map()));
+  let byArea = styleMemo.get(/** @type {object} */ (bare));
+  if (!byArea) styleMemo.set(/** @type {object} */ (bare), (byArea = new Map()));
   let made = byArea.get(areaId);
   if (!made) byArea.set(areaId, (made = Object.freeze({ ...style, bare })));
   return made;
@@ -465,14 +465,14 @@ export function grassStyle(areaId, hooks = NO_GRASS_HOOKS) {
 // of a `cell`-metre grid over `bounds`, filled on first read. `at(x, z, out)`
 // writes the bilinear blend into `out` and returns it; a point outside the
 // bounds clamps to the edge. `samples` counts calls to `fn`.
-export function tintSampler(fn, bounds, cell = 1) {
+export function tintSampler(/** @type {(x: number, z: number) => ArrayLike<number>} */ fn, /** @type {import('../types/render.js').Bounds} */ bounds, cell = 1) {
   const w = Math.max(2, Math.ceil((bounds.maxX - bounds.minX) / cell) + 1);
   const h = Math.max(2, Math.ceil((bounds.maxZ - bounds.minZ) / cell) + 1);
   const rgb = new Float32Array(w * h * 3);
   const filled = new Uint8Array(w * h);
   const s = {
     samples: 0,
-    at(x, z, out) {
+    at(/** @type {number} */ x, /** @type {number} */ z, /** @type {number[]} */ out) {
       let fx = (x - bounds.minX) / cell;
       let fz = (z - bounds.minZ) / cell;
       // Clamp to the grid (NaN falls to the first corner too).
@@ -495,7 +495,7 @@ export function tintSampler(fn, bounds, cell = 1) {
     },
   };
   // The rgb offset of corner (i, j), sampling `fn` there the first time.
-  function corner(i, j) {
+  function corner(/** @type {number} */ i, /** @type {number} */ j) {
     const n = j * w + i;
     if (!filled[n]) {
       const v = fn(bounds.minX + i * cell, bounds.minZ + j * cell);
@@ -520,7 +520,7 @@ const LUM = [0.2126, 0.7152, 0.0722];
 
 // tuftAt(ix, iz, spacing, style) — the tuft that lattice cell (ix, iz) always
 // grows, or null for a bare cell. Pure function of the world cell.
-export function tuftAt(ix, iz, spacing, style = /** @type {Omit<typeof LAWN, 'density'> & { bare?: ((x: number, z: number) => boolean) | null, density?: ((x: number, z: number) => number) | null }} */ (LAWN)) {
+export function tuftAt(/** @type {number} */ ix, /** @type {number} */ iz, /** @type {number} */ spacing, style = /** @type {import('../types/render.js').GrassStyle} */ (LAWN)) {
   const x = (ix + 0.5 + (hashCell(ix, iz, 2) - 0.5) * 0.8) * spacing;
   const z = (iz + 0.5 + (hashCell(ix, iz, 3) - 0.5) * 0.8) * spacing;
   if (style.bare && style.bare(x, z)) return null;
@@ -558,8 +558,8 @@ export function tuftAt(ix, iz, spacing, style = /** @type {Omit<typeof LAWN, 'de
 // level: collectibles and golden mice with no height (y absent or ~0; a fish
 // on a ledge is above any grass) and every scenic spot. walk.js keeps grass
 // clear of each, because dune grass is tall enough to bury a fish.
-export function groundFinds(areaData, goldMice = []) {
-  const low = (p) => !(p.y > 0.05);
+export function groundFinds(/** @type {{ collectibles?: import('../types/render.js').XYZ[], scenics?: import('../types/render.js').XZ[] } | null | undefined} */ areaData, /** @type {import('../types/render.js').XYZ[] | null} */ goldMice = []) {
+  const low = (/** @type {{ y: number }} */ p) => !(p.y > 0.05);
   return [
     ...(areaData?.collectibles ?? []).filter(low),
     ...(goldMice ?? []).filter(low),
@@ -569,7 +569,7 @@ export function groundFinds(areaData, goldMice = []) {
 
 // layoutTufts(cx, cz, opts, mask, emit) — call emit(tuft) for every tuft within
 // layoutRadius of lattice cell (cx, cz) that the mask allows. Returns count.
-export function layoutTufts(cx, cz, { radius, spacing }, mask, emit, style = LAWN) {
+export function layoutTufts(/** @type {number} */ cx, /** @type {number} */ cz, /** @type {{ radius: number, spacing: number }} */ { radius, spacing }, /** @type {{ at: (x: number, z: number) => number }} */ mask, /** @type {(t: NonNullable<ReturnType<typeof tuftAt>>, i: number) => void} */ emit, style = LAWN) {
   const n = Math.ceil(layoutRadius(radius, spacing) / spacing);
   let count = 0;
   for (let j = -n; j <= n; j++) {
@@ -637,7 +637,7 @@ const NO_GRASS = Object.freeze({ mesh: null, count: 0, capacity: 0, update() {},
 // clear of tufts: the walk passes its rest spots (a 2cm doormat would have
 // tufts poking through it around a napping cat) and its carryables' start and
 // landing spots (an 8cm acorn would sit hidden in 6-15cm tufts).
-export function createGrass(scene, { areaId, areaData, tier, camera, reducedMotion = false, keepOut = /** @type {{ x: number, z: number, r: number }[]} */ ([]), hooks = NO_GRASS_HOOKS }) {
+export function createGrass(/** @type {import('three').Object3D} */ scene, /** @type {{ areaId: string, areaData?: import('../types/render.js').GrassArea | null, tier?: { grassRadius?: number, grassSpacing?: number } | null, camera: THREE.Camera, reducedMotion?: boolean, keepOut?: import('../types/render.js').Disc[], hooks?: import('../types/render.js').GrassHooks }} */ { areaId, areaData, tier, camera, reducedMotion = false, keepOut = /** @type {{ x: number, z: number, r: number }[]} */ ([]), hooks = NO_GRASS_HOOKS }) {
   const style = grassStyle(areaId, hooks);
   const radius = (tier?.grassRadius ?? 0) * (style?.reach ?? 1);
   const spacing = tier?.grassSpacing ?? 0;
@@ -648,7 +648,7 @@ export function createGrass(scene, { areaId, areaData, tier, camera, reducedMoti
     ? { ...areaData, colliders: [...(areaData.colliders ?? []), ...keepOut] }
     : areaData;
   const ground = groundOf(areaData); // Gorge part 1: tufts stand on it
-  const mask = buildGrassMask(masked, flatFootprints(scene, ground));
+  const mask = buildGrassMask(/** @type {Parameters<typeof buildGrassMask>[0]} */ (masked), flatFootprints(scene, ground));
   const maskMs = performance.now() - t0;
   const chunk = chunkCellsFor(spacing);
   const groundK = style.ground ?? 0;
@@ -746,10 +746,10 @@ attribute vec4 aFlower;`)
   // Flower tips: rgb is the plain linear flower colour (the shader divides
   // out the material colour live, see the color_vertex patch). a is 1 for a
   // flowered tuft, 0 otherwise. One attribute on the one mesh.
-  const buf = (n) => new THREE.InstancedBufferAttribute(new Float32Array(capacity * n), n).setUsage(THREE.DynamicDrawUsage);
+  const buf = (/** @type {number} */ n) => new THREE.InstancedBufferAttribute(new Float32Array(capacity * n), n).setUsage(THREE.DynamicDrawUsage);
   let flowerAttr = buf(4);
   mesh.geometry.setAttribute('aFlower', flowerAttr);
-  const flowerRGB = {};
+  const flowerRGB = /** @type {Record<string, number[]>} */ ({});
   for (const [name, hex] of Object.entries(FLOWER_COLORS)) {
     const fc = new THREE.Color(hex); // sRGB hex -> linear working space
     flowerRGB[name] = [fc.r, fc.g, fc.b];
@@ -769,7 +769,7 @@ attribute vec4 aFlower;`)
   // only when ITS cell changes (about 1/s), not twice a frame.
   const slots = [{ m: mesh.instanceMatrix, c: mesh.instanceColor, f: flowerAttr, n: 0, cx: NaN, cz: NaN }];
   let slot = 0;
-  function view(k, cam) {
+  function view(/** @type {number} */ k, /** @type {THREE.Camera} */ cam) {
     if (k !== slot) {
       slots[slot].n = mesh.count;
       const sl = (slots[k] ??= { m: buf(16), c: buf(3), f: buf(4), n: 0, cx: NaN, cz: NaN });
@@ -788,7 +788,7 @@ attribute vec4 aFlower;`)
     uniforms.uFocus.value.set(centre.x, centre.z);
   }
 
-  function relay(cx, cz) {
+  function relay(/** @type {number} */ cx, /** @type {number} */ cz) {
     const n = layoutTufts(cx, cz, { radius, spacing }, mask, (t, i) => {
       q.setFromAxisAngle(up, t.rot);
       p3.set(t.x, ground.y(t.x, t.z), t.z);

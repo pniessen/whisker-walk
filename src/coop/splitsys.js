@@ -34,7 +34,7 @@ function ensureCasters(/** @type {import('../types/coop.js').CoopSession} */ ses
   swept.add(g);
   assignShadowCastersFor(g);
   const min = session.tier?.shadowMinPart;
-  if (/** @type {number} */ (min) > 0) trimShadowCasters({ children: [g], updateMatrixWorld: () => g.updateMatrixWorld(true) }, min);
+  if (/** @type {number} */ (min) > 0) trimShadowCasters({ children: [g], updateMatrixWorld: () => g.updateMatrixWorld(true) }, /** @type {number} */ (min));
 }
 
 export function createSplitSys(/** @type {{ renderer: THREE.WebGLRenderer }} */ { renderer }) {
