@@ -42,7 +42,7 @@ function bot(h, opts = {}) {
   const common = {
     player, progression: h.progression, log: { awardOnce: () => 0, award: () => 0, count: () => 0 },
     hud: { setPrompt: (t) => prompts.push(t), toast() {}, setObjective() {}, setBadges() {}, setCamera() {} },
-    audio: { trill() {}, pounceWhoosh() {}, landThump() {}, chime() {}, purr() {} }, catVoice() {}, petNameFor: () => 'x',
+    audio: { trill() {}, pounceWhoosh() {}, landThump() {}, chime() {}, purr() {}, whiskerPing() {} }, catVoice() {}, petNameFor: () => 'x',
   };
   const api = createInteractions({ MP: false, pid: 'me', getCloud: () => null, getPsecret: () => null, getSession: () => session, getIsTouch: () => false, snapPhoto() {}, completeBoop() {}, ...common });
   session.critters.list.length = 0;
