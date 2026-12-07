@@ -4,7 +4,7 @@ The game can upload two kinds of opt-in report to Supabase. Until this page they
 
 ## What is collected
 
-Only from a device where a grown-up switched on "Send crash reports and performance numbers" (one switch, `crashUpload`, off by default; never on the family build). Both tables take inserts from the public key and nothing else.
+Since 2026-12-06 every product sends, while "Send play and speed reports" is on (one switch, `crashUpload`, **on by default** in every build, the family build included). `docs/telemetry.md` is the full contract: the `product` column, the newer `session`, `walk`, `warn`, `use` and `step` rows, the limits and the queries for them. Both tables take inserts from the public key and nothing else.
 
 `crash_reports` (src/crashlog.js, supabase/migrations/0007): hash `id`, `kind`, `message` (already scrubbed on the device of quotes, urls, codes, emails and long numbers, at most 140 characters sent), script `file` name and `line`, `place`, `build` stamp, `tier` (a coarse quality word), `couch` and `room` flags, up to 8 `crumbs` (step names) and a `count`. At most 5 per session. The same failure from the same build is one row (`id` is the primary key).
 
@@ -13,10 +13,10 @@ Only from a device where a grown-up switched on "Send crash reports and performa
 Honest notes on what could identify something:
 
 - `device` is a hardware model string. It is shared by every owner of that model, but it is a device string: keep it inside the team.
-- `token` is a random per-install value (not derived from the cat, a name, a save code or a device id). It lets rows from one install be linked to each other, so it is a pseudonymous identifier. It is not in any query's output here; Q5 only counts distinct tokens.
+- `token` was a random per-install value. Since 2026-12-06 it is sent empty (no ids of any kind); older rows still have one. It is not in any query's output here; Q5 only counts distinct tokens.
 - `message`, `file`, `crumbs` are free-ish text, scrubbed on the device by a pattern list, not by understanding. A scrubber can miss something, so the summary script prints only a further-normalised message and never crumbs.
 - No user agent, URL, name, cat data, save code or IP address is a column. (Supabase's own request logs still see an IP; see docs/PRIVACY.md, "Other services involved".)
-- docs/PRIVACY.md describes the crash reports but does not mention the performance reports or the per-install token. That page should be updated before it is published.
+- docs/PRIVACY.md: the draft change of 2026-12-06 (owner's approval pending) describes all of it.
 
 ## Who can read it
 
