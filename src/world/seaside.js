@@ -10,7 +10,7 @@ import { tintGround } from './dressing.js';
 import { propsFor } from '../propsets.js';
 import { sandTint, dressBeach, KERB_COL } from './beachdress.js';
 import { wetness } from './seasidewet.js';
-import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js';
+import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js'; import { addSealRock } from './trialdress.js';
 import { dressSeasideLife } from './seasidedecor.js';
 import { createSeasideLife, jobLife } from './seasidelife.js';
 
@@ -741,7 +741,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   for (const [x, z] of SEASIDE_BUSHES) scene.add(b.bush(x, z, { wind, style: 'beach', kind: beachKind(x, z) }));
 
   // a few more rocks and beach plants scattered on the sand
-  for (const [x, z] of SEASIDE_ROCKS_EXTRA) scene.add(b.rock(x, z));
+  for (const [x, z] of SEASIDE_ROCKS_EXTRA) scene.add(b.rock(x, z)); addSealRock(scene, { rock: { x: 31.5, z: 4 }, buoy: { x: 28.4, z: 6.8 }, stones: [[25.8, 22], [25.9, 16], [25.8, 10], [26, 5]].map(([x, z]) => ({ x, z })) }); // the Sea Legs trial's seal rock, buoy and stepping rocks (src/trials/courses/seaside.js)
   for (const [x, z] of SEASIDE_BUSHES_EXTRA) scene.add(b.bush(x, z, { wind, style: 'beach', kind: beachKind(x, z) }));
 
   // driftwood washed up at the sand line. Thin-member rule: 0.15 by 0.25, so

@@ -48,6 +48,7 @@ import { litMaterial } from '../render/materials.js';
 import { DEN_SPOTS } from '../den.js';
 import { SURE_CLAWS_ID } from '../climbing.js';
 import { cosyShell } from './dencosy.js';
+import { CART_DEN_BUILDERS } from './dencart.js';
 import { IVY_FIXTURE, buildFlap, createFlapLife } from './denflap.js';
 
 const mat = (color, extra) => litMaterial(color, extra);
@@ -576,6 +577,7 @@ function buildDresser(spot) {
 }
 
 const BUILDERS = {
+  ...CART_DEN_BUILDERS,
   rug: buildRug,
   cattree: buildCatTree,
   fishtank: buildFishTank,

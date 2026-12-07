@@ -193,13 +193,15 @@ describe('skills are each cat’s own', () => {
     expect(hasSkill(p.state, 'gift-paws')).toBe(true);
   });
   it('state.skills stays the union of every cat’s', () => {
-    const p = open();
+    const storage = memoryStorage({});
+    const p = createProgression(storage);
     p.recordSkillUnlocks(unlockedSkills(p.state));
     p.state.unlocked.cats.push('siamese');
     walk(p, 'siamese');
     p.recordSkillUnlocks(unlockedSkills(p.state));
     const all = new Set(Object.values(p.state.catStats).flatMap((r) => r.skills));
-    expect([...p.state.skills].sort()).toEqual([...all].sort());
+    p.addPoints(1); // any write carries the records out
+    expect([...createProgression(storage).state.skills].sort()).toEqual([...all].sort()); // (the load unions the records)
   });
   it('a skill without a trial is held from its star, and stays once written even if a made cat is edited', () => {
     const p = open();

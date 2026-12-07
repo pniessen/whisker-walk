@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { COURSE_AREAS, trialOfferDue, wantsTrialChunk, startTrials, loadTrials } from '../src/game/trialhook.js';
 import { quietMoment, walkQuietFacts, runnerOpts } from '../src/trials/hookup.js';
 import { COURSE_AREAS_FOR } from '../src/trials/courses.js';
+import { PLACE_FILES } from '../src/trials/places.js';
 import { FLAT_GROUND } from '../src/ground.js';
 import { coop } from '../src/coopseam.js';
 import { readSource } from './helpers/readsrc.js';
@@ -60,9 +61,11 @@ describe('wantsTrialChunk', () => {
 });
 
 describe('COURSE_AREAS', () => {
-  it("is the start-up copy of the chunk's course places", () => {
-    expect(Object.keys(COURSE_AREAS)).toEqual(['long-leap']);
-    for (const [id, areas] of Object.entries(COURSE_AREAS)) expect([...areas]).toEqual(COURSE_AREAS_FOR(id));
+  it("is the start-up copy of the chunk's course places (Long Leap's, and the movement skills' in their own place files)", async () => {
+    const extra = (await Promise.all(Object.values(PLACE_FILES).map((load) => load()))).flatMap((m) => m.COURSES);
+    expect(Object.keys(COURSE_AREAS)).toEqual(['long-leap', 'spring-paws', 'tightrope-tail', 'sure-claws', 'sea-legs', 'fence-runner', 'long-zoomies']);
+    for (const [id, areas] of Object.entries(COURSE_AREAS)) expect([...areas]).toEqual(COURSE_AREAS_FOR(id, extra));
+    expect([...new Set(extra.map((c) => c.area))].sort()).toEqual(Object.keys(PLACE_FILES).sort());
   });
 });
 
@@ -206,7 +209,7 @@ describe('startTrials', () => {
     delete h.ctx.load;
     startTrials(h.session, h.ctx);
     await loadTrials();
-    await settle();
+    await vi.waitFor(() => expect(h.session.trial).toBeTruthy()); // the place's own course file comes first
     expect(h.session.trial).toBeTruthy();
     expect(h.session.trial.busy).toBe(false);
     h.session.trial.update(0.016);
