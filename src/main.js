@@ -12,7 +12,7 @@ import { RAW_STORAGE, PLAYER_BOOT } from './playerboot.js';
 import { tradeEffect } from './colony.js';
 import { createDiscoveryLog } from './discoveries.js';
 import { createHud } from './ui/hud.js';
-import { createPerfHud } from './ui/perfhud.js';
+import { createLazyPerfHud } from './ui/perfhudlazy.js';
 import { BUILD_STAMP } from './buildstamp.js';
 import { createHomeBase } from './ui/homebase.js';
 import { detectTouch, createTouchUI, onFirstTouch } from './ui/touchui.js';
@@ -215,7 +215,7 @@ function init() {
     qualityAdapter.deviceChanged(e.detail);
     if (e.detail?.memoryWarning === true) releaseThumbnails();
   });
-  const perfHud = createPerfHud({ renderer, settings, coarse, adapter: qualityAdapter, diagnostics, build: BUILD_STAMP });
+  const perfHud = createLazyPerfHud({ renderer, settings, coarse, adapter: qualityAdapter, diagnostics, build: BUILD_STAMP });
   // Haptics (src/haptics.js): the app's bridge on an iPhone (an iPad in the
   // app says it has no Taptic Engine, so stays still), navigator.vibrate on a
   // touch device that has it (desktop Chrome has the function but no motor,
