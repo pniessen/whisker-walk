@@ -130,9 +130,22 @@ function makeKit() {
         if (o.down) g.rotateX(Math.PI);
         put(o.glow ? glow : solid, g, hex, lx, ly, lz, o.tilt);
       },
-      ball: (r, lx, ly, lz, hex, o = {}) => put(o.glow ? glow : solid, new THREE.OctahedronGeometry(r, o.d ?? 1), hex, lx, ly, lz), // d 1: 32 triangles, d 0: 8
+      ball: (r, lx, ly, lz, hex, o = {}) => {
+        const g = new THREE.OctahedronGeometry(r, o.d ?? 1); // d 1: 32 triangles, d 0: 8
+        if (o.soft) { // smooth-shaded even at d 0: each normal points out from the centre (a polyhedron's detail-0 faces are flat)
+          const pos = g.attributes.position, nor = new Float32Array(pos.count * 3);
+          for (let i = 0; i < pos.count; i++) { nor[i * 3] = pos.getX(i) / r; nor[i * 3 + 1] = pos.getY(i) / r; nor[i * 3 + 2] = pos.getZ(i) / r; }
+          g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+        }
+        put(o.glow ? glow : solid, g, hex, lx, ly, lz);
+      },
       bead: (r, lx, ly, lz, hex, grp = '') => { put(glow, new THREE.OctahedronGeometry(r, 0), hex, lx, ly, lz); if (grp) tags[glow.length - 1] = grp; },
-      ring: (r, tube, rs, ts, lx, ly, lz, hex) => put(solid, new THREE.TorusGeometry(r, tube, rs, ts), hex, lx, ly, lz),
+      ring: (r, tube, rs, ts, lx, ly, lz, hex, o = {}) => {
+        const g = new THREE.TorusGeometry(r, tube, rs, ts, o.arc ?? Math.PI * 2);
+        if (o.flat) g.rotateX(-Math.PI / 2); // lying on the ground, the arc running from yaw `o.from` round to the right
+        if (o.from) g.rotateY(o.from);
+        put(solid, g, hex, lx, ly, lz);
+      },
     };
     return F;
   };

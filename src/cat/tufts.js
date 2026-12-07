@@ -193,10 +193,12 @@ export function addLock(out, P, N, T, { len, width, rise = 0.25, droop = 0.6, be
 //               also gets a back face
 //   colourAt(j, k, c)  the coat's colour at station j, k = 0 the root, 0.5
 //               the middle, 1 the edge
+//   round       how far the normals round over toward the edge (1 as built;
+//               the cheeks' less, CHEEKS.round), and the edge's shade with it
 // Three vertices a station; 4 triangles a step, 6 closed. The root row is
 // sunk under the surface and wears its normal (the light flows on from the
 // coat); the normals round over toward the edge.
-export function addBand(out, stations, { len, mid = 0.015, edge = 0, closed = false, colourAt, sink = 0.012 }) {
+export function addBand(out, stations, { len, mid = 0.015, edge = 0, closed = false, colourAt, sink = 0.012, round = 1 }) {
   const first = out.pos.length / 3;
   const put = (x, y, z, nx, ny, nz, shade) => {
     const nL = Math.hypot(nx, ny, nz) || 1;
@@ -208,9 +210,10 @@ export function addBand(out, stations, { len, mid = 0.015, edge = 0, closed = fa
     colourAt(j, 0, _c);
     put(P[0] - N[0] * sink, P[1] - N[1] * sink, P[2] - N[2] * sink, N[0], N[1], N[2], 1);
     colourAt(j, 0.5, _c);
-    put(P[0] + T[0] * a * 0.5 + N[0] * mid * h, P[1] + T[1] * a * 0.5 + N[1] * mid * h, P[2] + T[2] * a * 0.5 + N[2] * mid * h, N[0] + T[0] * 0.3, N[1] + T[1] * 0.3, N[2] + T[2] * 0.3, 1);
+    const m = 0.3 * round, e = 0.85 * round;
+    put(P[0] + T[0] * a * 0.5 + N[0] * mid * h, P[1] + T[1] * a * 0.5 + N[1] * mid * h, P[2] + T[2] * a * 0.5 + N[2] * mid * h, N[0] + T[0] * m, N[1] + T[1] * m, N[2] + T[2] * m, 1);
     colourAt(j, 1, _c);
-    put(P[0] + T[0] * a + N[0] * edge * h, P[1] + T[1] * a + N[1] * edge * h, P[2] + T[2] * a + N[2] * edge * h, N[0] * 0.75 + T[0] * 0.85, N[1] * 0.75 + T[1] * 0.85, N[2] * 0.75 + T[2] * 0.85, TUFT.edgeShade);
+    put(P[0] + T[0] * a + N[0] * edge * h, P[1] + T[1] * a + N[1] * edge * h, P[2] + T[2] * a + N[2] * edge * h, N[0] * 0.75 + T[0] * e, N[1] * 0.75 + T[1] * e, N[2] * 0.75 + T[2] * e, round === 1 ? TUFT.edgeShade : 1 - (1 - TUFT.edgeShade) * round);
   }
   const face = (a, b, c, N, sign) => {
     const p = out.pos;
@@ -408,7 +411,12 @@ export function chestTufts(s, coat, f, bs, plan, seed) {
 // (a pointed cat's mask). `R` and `scale` are the skull's own, read from its
 // mesh where it is built (its sphere's radius and the mesh's scale), so the
 // ruff sits on the head whatever shape the head is given.
-export const CHEEKS = Object.freeze({ path: [[0.96, -0.02, -0.02], [0.93, -0.36, -0.14], [0.7, -0.68, -0.22]], dir: [[0.9, -0.4, 0.3], [0.65, -0.75, 0.2]], len: 0.85, mid: 0.018 });
+// `round` (cat look, round 2, 2026-12-06): a short-haired cheek band, seen
+// edge-on from the side, showed as a faint crease down the cheek, its edge
+// row's normals rounded back toward the fur's lie and shaded darker. They
+// now round over a quarter as far, with the shade, so the light runs on
+// across the band from the skull; its scalloped outline is unchanged.
+export const CHEEKS = Object.freeze({ path: [[0.96, -0.02, -0.02], [0.93, -0.36, -0.14], [0.7, -0.68, -0.22]], dir: [[0.9, -0.4, 0.3], [0.65, -0.75, 0.2]], len: 0.85, mid: 0.018, round: 0.25 });
 export function cheekTufts(s, plan, seed, colourAt, R = SKULL.R, scale = SKULL.SCALE) {
   const out = newOut();
   if (!plan.cheeks) return out;
@@ -433,7 +441,7 @@ export function cheekTufts(s, plan, seed, colourAt, R = SKULL.R, scale = SKULL.S
       colourAt(P[0] / scale[0], P[1] / scale[1], P[2] / scale[2], c);
       return { P, N, T, r, col: [c.r, c.g, c.b] };
     });
-    addBand(out, stations, { len: size.len * CHEEKS.len * short * kLen, mid: (long ? CHEEKS.mid : 0.008) * kUp, sink: 0.008, closed: long && !plan.simple, colourAt: (j, k, into) => { const col = stations[j].col; into[0] = col[0]; into[1] = col[1]; into[2] = col[2]; } });
+    addBand(out, stations, { len: size.len * CHEEKS.len * short * kLen, mid: (long ? CHEEKS.mid : 0.008) * kUp, sink: 0.008, closed: long && !plan.simple, round: CHEEKS.round, colourAt: (j, k, into) => { const col = stations[j].col; into[0] = col[0]; into[1] = col[1]; into[2] = col[2]; } });
   }
   return inFrame(out, [0, 0, 0], scale);
 }
@@ -465,7 +473,7 @@ function lyingAway(curve, i) {
   const rx = (t) => [1, 0, 0, 0, Math.cos(t), -Math.sin(t), 0, Math.sin(t), Math.cos(t)];
   const ry = (t) => [Math.cos(t), 0, Math.sin(t), 0, 1, 0, -Math.sin(t), 0, Math.cos(t)];
   m = mul(m, rx(curve.rotX));
-  const at = [0, 0, TAIL.ROOT_Z], step = TAIL.LINK * TAIL.SCALE;
+  const at = [0, 0, TAIL.ROOT_Z], step = TAIL.LINK * TAIL.SCALE * (curve.stretch ?? 1);
   for (let k = 0; k <= i; k++) {
     m = mul(mul(m, rx(curve.pivotX[k])), ry(-curve.pivotY[k]));
     const f = k === i ? 0.5 : 1; // to the link's middle
