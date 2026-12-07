@@ -343,7 +343,7 @@ describe('the card\'s gate', () => {
     const id = p.createCustomCat({ name: 'Pickles', personality: 'keenNose', look });
     p.state.clanPick = { mine: 'woods' };
     p.state.equipped.custom = id;
-    const html = roleCardHtml({ ...roleCardModel(p.state), picks: [{ id: LEA, word: 'x', chosen: false, held: false, quest: true, lock: { kind: 'deputy' } }, { id: LEA, word: 'x', chosen: false, held: false, quest: true, lock: { kind: 'story' } }] });
+    const html = roleCardHtml({ ...roleCardModel(p.state), picks: [{ id: LEA, word: 'x', chosen: false, held: false, quest: true, lock: { kind: 'before' } }, { id: LEA, word: 'x', chosen: false, held: false, quest: true, lock: { kind: 'story' } }] });
     expect(html).toMatch(/Open once you are/);
     expect(html).toMatch(/The Long Dry is finished/);
   });
