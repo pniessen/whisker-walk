@@ -1,6 +1,6 @@
 import { BUILD_STAMP } from '../buildstamp.js';
 import { escapeHtml } from '../game/util.js';
-import { CATALOG, rankFor, asFiniteNonNeg } from '../progression.js';
+import { CATALOG, rankFor, asFiniteNonNeg } from '../progression.js'; import { themeCue } from '../music.js';
 import { listPlayers, addPlayer, setActive, MAX_PLAYERS } from '../players.js';
 import { menuThumbnails, fillFoundThumbs } from '../thumbnails.js';
 import { validPetName, goodNewPetName, safeRemoteName, safeRemoteBreed } from '../net.js';
@@ -526,7 +526,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       roleStepAsked = false;
       const card = m && shown && homeVisible() && !openSheet ? m.stepCard(progression.state, due.step) : null;
       if (!card || noticeEl || momentEl || newsEl || visitOpen() || confirmCard.isOpen()) return;
-      showNotice(card.line, { title: card.title, ok: card.ok, celebrate: !settings?.all?.()?.reducedMotion, onClose: () => progression.markRoleSeen(due.id, due.step) });
+      themeCue('hook'); showNotice(card.line, { title: card.title, ok: card.ok, celebrate: !settings?.all?.()?.reducedMotion, onClose: () => progression.markRoleSeen(due.id, due.step) });
     });
     return true;
   }
@@ -2088,7 +2088,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     const before = progression.state.clanPick?.mine ?? null;
     // The FIRST pick also opens that land and makes it today's walk
     // (progression.pickHome; guided-first-walk design, section 7).
-    const picked = progression.pickHome ? progression.pickHome(id) : progression.setClanPick(id);
+    const picked = progression.pickHome ? progression.pickHome(id) : progression.setClanPick(id); if (picked) themeCue('hook');
     if (picked === 'first') nudgeToday = true;
     if (picked && (progression.state.clanPick?.mine !== before || pushedPick !== id)) {
       pushedPick = id;

@@ -115,10 +115,12 @@ export const THEME_SONG = Object.freeze({
 export const THEME_SECONDS = (THEME_SONG.mel.length * THEME_SONG.slots * 60) / THEME_SONG.bpm / 2;
 
 /** Lays the whole theme down from `when`. Returns its length in seconds (the last note's ring is extra). */
-export function playTheme(ctx, dest, when, { seed = 7 } = {}) {
+export function playTheme(ctx, dest, when, { seed = 7, bars = /** @type {number[] | null} */ (null) } = {}) {
   const T = THEME_SONG, rng = mulberry32(seed >>> 0), slot = 60 / T.bpm / 2, bar = slot * T.slots;
   T.mel.forEach((str, b) => {
-    const t0 = when + b * bar, last = b === T.mel.length - 1, high = b >= 8;
+    const order = bars ? bars.indexOf(b) : b; // `bars`: only these bars, in this order (the short hook)
+    if (order < 0) return;
+    const t0 = when + order * bar, last = b === T.mel.length - 1, high = b >= 8;
     const [bass, tones] = /** @type {[number, number[]]} */ (T.chords[b]);
     // the tune: a music box, doubled by a quiet celesta an octave up in the lifted bars
     for (const n of parseBar(str, MAJOR)) {
@@ -138,7 +140,7 @@ export function playTheme(ctx, dest, when, { seed = 7 } = {}) {
     // a little sparkle now and then, higher in the second half
     if (rng() < (high ? 0.7 : 0.35)) note(ctx, dest, T.base * semis(scaleSemi(MAJOR, 9 + Math.floor(rng() * 4))), t0 + (1 + Math.floor(rng() * 6)) * slot, 1.6, 'celesta', 0.35, (rng() - 0.5) * 1.4);
   });
-  return THEME_SECONDS;
+  return bars ? bars.length * bar : THEME_SECONDS;
 }
 
 // ---- areas by time of day ----------------------------------------------------------------------------------
@@ -187,12 +189,19 @@ export function playArea(ctx, dest, when, seconds, areaId, time = 'day', { seed 
   const A = AREAS[areaId], T = TIMES[time];
   if (!A || !T) throw new Error(`music2: unknown area/time ${areaId}/${time}`);
   const rng = mulberry32((seed * 9973 + areaId.length * 131 + time.length) >>> 0);
-  const slot = A.slot * T.tempo, bar = slot * A.slots, lead = A.lead[time], half = A.slots / 2;
+  const bar = A.slot * T.tempo * A.slots;
   const out = ctx.createGain();
   out.gain.value = T.gain * 0.7; // 0.7: the day mix sits at today's loudness
   out.connect(dest);
-  for (let b = 0; b * bar < seconds; b++) {
-    const t0 = when + b * bar, [bass, tones] = A.chords[b % A.chords.length];
+  for (let b = 0; b * bar < seconds; b++) areaBar(ctx, out, when + b * bar, b, areaId, time, rng);
+}
+
+/** One bar of an area's music, bar number `b`, starting at `t0`, into `out`. A live scheduler lays these down a bar at a time. */
+export function areaBar(ctx, out, t0, b, areaId, time, rng) {
+  const A = AREAS[areaId], T = TIMES[time];
+  const slot = A.slot * T.tempo, bar = slot * A.slots, lead = A.lead[time], half = A.slots / 2;
+  {
+    const [bass, tones] = A.chords[b % A.chords.length];
     const base = A.base;
     // the tune; at night only the notes that fall on the strong slots, each held a bar-half longer
     for (const n of parseBar(A.mel[b % A.mel.length], A.scale)) {
@@ -217,6 +226,9 @@ export function playArea(ctx, dest, when, seconds, areaId, time = 'day', { seed 
     if (rng() < T.stars) note(ctx, out, base * 2 * semis(scaleSemi(A.scale, 2 + Math.floor(rng() * 5))), t0 + (1 + Math.floor(rng() * (A.slots - 2))) * slot, 2.2, time === 'night' ? 'celesta' : 'musicbox', time === 'night' ? 0.5 : 0.3, (rng() - 0.5) * 1.6, 1);
   }
 }
+
+/** Seconds in one bar of an area at a time of day. */
+export const areaBarSeconds = (areaId, time) => AREAS[areaId].slot * TIMES[time].tempo * AREAS[areaId].slots;
 
 // ---- six richer sound effects -----------------------------------------------------------------------------
 // Each is built from several layers and takes a seed, so no two playings are the same: pitch, timing and level

@@ -76,7 +76,16 @@ const BASE_BEAT_DUR = 60 / 70 / 2; // 70bpm, eighth notes
 const LOOKAHEAD = 0.25; // seconds scheduled ahead of ctx.currentTime
 const SCHEDULER_INTERVAL_MS = 120;
 
+export const M2 = /[?&]music2=1/.test(globalThis.location?.search ?? ''); // the new music (music2live.js), until the owner has approved the sound
+let current = /** @type {ReturnType<typeof createMusic> | null} */ (null);
+/** The theme song: 'menu', 'quiet', 'hook' or 'off'. Does nothing without ?music2=1. */
+export const themeCue = (/** @type {string} */ k) => current?.cue(k);
+
 export function createMusic(getCtx, getMaster) {
+  let live = /** @type {Awaited<ReturnType<typeof loadLive>> | null} */ (null);
+  let liveAsk = /** @type {ReturnType<typeof loadLive> | null} */ (null);
+  const loadLive = () => import('./music2live.js').then((m) => (live = m.createLive({ getCtx, getMaster, volume: () => volume, muted: () => muted, inWalk: () => !!pendingStart })));
+  const ask = () => (liveAsk ??= loadLive());
   let intervalId = /** @type {ReturnType<typeof setInterval> | null} */ (null);
   let musicGain = /** @type {GainNode | null} */ (null);
   let volume = 1; // matches audio.js's default-to-full-volume-if-unwired convention
@@ -234,7 +243,22 @@ export function createMusic(getCtx, getMaster) {
     }
   }
 
+  // ?music2=1: the four composed areas play through the new engine; every other area keeps today's music.
+  function viaLive() {
+    const p = /** @type {NonNullable<typeof pendingStart>} */ (pendingStart);
+    if (!/^(neighborhood|woods|seaside|house)$/.test(p.area ?? '')) { live?.cue('off'); return false; }
+    if (volume <= 0) return true;
+    api.stop({ keepPending: true });
+    playingFlag = true;
+    const token = startToken;
+    ask().then((l) => { if (token === startToken && pendingStart) l.startArea(pendingStart.seed, pendingStart.mood, /** @type {string} */ (pendingStart.area)); });
+    return true;
+  }
+
   const api = {
+    cue(/** @type {string} */ k) { if (M2) ask().then((l) => l.cue(k)); },
+    /** ?music2=1: loads the new engine and swaps the new sounds into `audio` (live.wire). */
+    wire(/** @type {unknown} */ audio) { ask().then((l) => l.wire(/** @type {Parameters<typeof l.wire>[0]} */ (audio))); },
     get playing() { return playingFlag; },
     // seed/mood per the brief: room walks share roomSeed so co-walkers hear
     // the same song; mood picks the root + (for dusk) a slower beat feel.
@@ -242,6 +266,7 @@ export function createMusic(getCtx, getMaster) {
       // Remembered regardless of whether this call actually starts playing —
       // see the `pendingStart` declaration above and setVolume() below.
       pendingStart = { seed: (newSeed ?? 0) >>> 0, mood: newMood, area: newArea };
+      if (M2 && viaLive()) return;
       if (newArea && !lib && newArea !== 'neighborhood') {
         // the themes load once, on the first themed walk (a small chunk); a
         // restart or stop in the meantime cancels the pending start
@@ -271,6 +296,7 @@ export function createMusic(getCtx, getMaster) {
     // (e.g. at homebase) doesn't resurrect a finished walk's song.
     stop(/** @type {{ keepPending?: boolean }} */ { keepPending = false } = {}) {
       startToken++;
+      live?.stopArea();
       if (intervalId) { clearInterval(intervalId); intervalId = null; }
       killPad();
       playingFlag = false;
@@ -285,7 +311,7 @@ export function createMusic(getCtx, getMaster) {
     // next walk.
     setVolume(v) {
       volume = typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : volume;
-      applyGain();
+      applyGain(); live?.setVolume();
       if (volume === 0 && playingFlag) {
         api.stop({ keepPending: true });
       } else if (volume > 0 && !playingFlag && pendingStart) {
@@ -298,11 +324,12 @@ export function createMusic(getCtx, getMaster) {
     // where the generated phrase already is, instead of restarting the song.
     setMuted(m) {
       muted = !!m;
-      applyGain();
+      applyGain(); live?.setMuted();
     },
     // Duck: the music sits under a meow or a story line. Dips the gain to 55%
     // for `secs` and eases back; muted and volume still win in applyGain().
     duck(secs = 1.2) {
+      live?.duck(secs);
       if (!musicGain || muted || !playingFlag) return;
       const ctx = getCtx();
       const now = ctx.currentTime;
@@ -313,5 +340,6 @@ export function createMusic(getCtx, getMaster) {
       musicGain.gain.linearRampToValueAtTime(volume, now + 0.08 + secs);
     },
   };
+  current = api;
   return api;
 }
