@@ -19,9 +19,10 @@ import { RAW_STORAGE } from '../playerboot.js';
 import { watchStuckTouches } from './stuck.js';
 import { decidePath, onNativeTouch } from './touchpath.js';
 import { createTouchPlay, BOARD_TAP_PX } from './touchplay.js';
+import { createEdgeTray } from './tray.js';
 import { createPieceTracker } from './pieces.js';
 import { createSpotter, spotterOn } from './spotter.js';
-import { tracksFor, applyTracks, tracksKey } from './menu.js';
+import { tracksFor, applyTracks, tracksKey, reportsButton, toggleReports, REPORTS_BUTTON } from './menu.js';
 import { decide, apply as applyProfile, readMap } from './profiles.js';
 import { readIndex, MAX_PLAYERS } from '../players.js';
 import { SAVE_KEY } from '../progression.js';
@@ -47,6 +48,7 @@ export function startBoard(game = {}) {
   boardProfiles(saves);
   const stuck = watchStuckTouches({ win: window, doc: document, log });
   const play = touchPlay(game);
+  edgeTray();
   pauseMenu(saves, stuck, game, play);
   touchBridge(stuck, play);
 }
@@ -157,16 +159,20 @@ function pauseMenu(saves, stuck, game, play) {
     // "Turn the screen around" for a child on the far edge of the table (board.css html.flipped; the touch controls
     // turn with it, src/touchinput.js pagePoint). Not kept: every launch starts the right way up.
     // "Joystick or finger": the walk's touch controls as on a phone, or the finger leading the cat (src/board/touchplay.js). Not kept either.
-    const customButtons = [{ id: 'flip', title: 'Turn the screen around', icon: 'circulararrow' }, ...(play ? [{ id: 'controls', title: 'Joystick or finger', icon: '' }] : [])];
-    Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false, customButtons, ...(settings && { audioTracks: tracksFor(settings) }) });
-    // The home screen's own Settings sliders move the same two volumes: keep the menu's sliders showing them.
+    // The last button is the one "Send play and speed reports" switch (docs/telemetry.md), so a family can turn it off here too.
+    const buttons = () => [{ id: 'flip', title: 'Turn the screen around', icon: 'circulararrow' }, ...(play ? [{ id: 'controls', title: 'Joystick or finger', icon: '' }] : []), ...(settings ? [reportsButton(settings)] : [])];
+    Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false, customButtons: buttons(), ...(settings && { audioTracks: tracksFor(settings) }) });
+    // The home screen's own Settings move the same two volumes and the same reports switch: keep the menu showing them.
     let shown = settings ? tracksKey(settings) : '';
+    let reportsShown = settings?.get('crashUpload') === true;
     if (settings) {
       setInterval(() => {
         const now = tracksKey(settings);
-        if (now === shown) return;
+        const reports = settings.get('crashUpload') === true;
+        if (now === shown && reports === reportsShown) return;
         shown = now;
-        try { Board.pause.updateContext({ audioTracks: tracksFor(settings) }); } catch { /* the next change tries again */ }
+        reportsShown = reports;
+        try { Board.pause.updateContext({ audioTracks: tracksFor(settings), customButtons: buttons() }); } catch { /* the next change tries again */ }
       }, 2000);
     }
     Board.pause.onResult((r) => {
@@ -185,6 +191,13 @@ function pauseMenu(saves, stuck, game, play) {
         play.setMode(play.mode === 'finger' ? 'joystick' : 'finger');
         document.documentElement.classList.toggle('board-joystick', play.mode === 'joystick');
         log(`controls: ${play.mode}`);
+      }
+      if (r.action === 'custom_button' && r.customButtonId === REPORTS_BUTTON && settings) {
+        const on = toggleReports(settings);
+        reportsShown = on;
+        applySettings?.();
+        try { Board.pause.updateContext({ customButtons: buttons() }); } catch { /* the interval puts it right */ }
+        log(`play and speed reports ${on ? 'on' : 'off'}`);
       }
       if (r.action === 'custom_button' && r.customButtonId === 'flip') {
         const on = document.documentElement.classList.toggle('flipped');
@@ -209,6 +222,12 @@ function touchPlay(game) {
   const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, spotter, ring: (x, y, kind) => ring(root, x, y, kind), sound: () => game.ping?.(), toyMark: (t) => toyMark(root, t) });
   log('touch play: finger leads, tap to walk');
   return play;
+}
+
+// The walk's buttons again along the top edge, turned for a child across the table (src/board/tray.js).
+function edgeTray() {
+  const wrap = /** @type {HTMLElement | null} */ (document.querySelector('#hud .touch-ui'));
+  log(wrap && createEdgeTray({ wrap }) ? 'edge tray: on' : 'edge tray: off (no walk buttons)');
 }
 
 // A soft ring where a finger tapped (board.css .board-ring): a paw-print bloom for a walk, a faint one for a place that cannot be reached.

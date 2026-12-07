@@ -48,3 +48,13 @@ html:not(.board-joystick) .tui-joystick-rest { display: none; }
 /* A second child's tap (?spotter=1, src/board/spotter.js): a glowing ring that stays on the thing for 6 s, then fades (its opacity is set per frame). */
 .board-spot { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 7px solid rgba(255, 238, 150, 0.95); background: rgba(255, 238, 150, 0.2); box-shadow: 0 0 22px 6px rgba(255, 230, 120, 0.7); pointer-events: none; z-index: 40; }
 .board-spot-ground { width: 70px; height: 70px; margin: -35px 0 0 -35px; border-style: dotted; }
+
+/* The mirrored edge tray (src/board/tray.js): the walk's buttons again along the top edge, turned 180 degrees for a child
+   across the table, and big (84 px, about 23 mm) for a whole hand. Top edge, right of the rank pill (top centre) and left of the place name and Board's menu button (top right). Taps only: the container ignores touches, the buttons take them. It is inside .touch-ui, so it
+   hides with the walk's controls; it also steps aside in a fight, and the zoom pair follows the Zoom buttons setting. */
+.board-tray { position: absolute; top: 12px; left: 68%; transform: translateX(-50%) rotate(180deg); display: flex; align-items: center; gap: 28px; pointer-events: none; z-index: 5; }
+.board-tray-actions, .board-tray-zoom { display: flex; gap: 16px; }
+.board-tray .board-tray-btn { pointer-events: auto; width: 84px; height: 84px; min-width: 84px; min-height: 84px; grid-column: auto; font-size: 2.4rem; }
+.board-tray .board-tray-z { width: 72px; height: 72px; min-width: 72px; min-height: 72px; }
+body:not(.zoom-buttons) .board-tray-zoom { display: none; }
+#hud.fighting .board-tray { display: none; }
