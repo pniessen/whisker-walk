@@ -231,7 +231,7 @@ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amou
     if (!item.userData.float) continue;
     item.userData.rest ??= { position: item.position.clone(), quaternion: item.quaternion.clone(), scale: item.scale.clone() };
   }
-  flutterWings(cat.userData.parts.body, t, reducedMotion, sitting);
+  flutterWings(cat.userData.parts.body, idleClock(cat, t), reducedMotion, sitting);
   if (base?.legLift) fitLongLegs(cat);
   if (base?.poseFit?.[state]) applyPoseFit(cat, base.poseFit[state]);
   // The stalk's tail root rides the body (STALK_TAIL), once the body is where
@@ -304,7 +304,7 @@ const bump = (x) => Math.sin(Math.PI * Math.min(1, Math.max(0, x))); // 0 → 1 
 function lids(cat, state, t, moveSpeed) {
   const set = cat.userData.parts.head.userData.eyes;
   if (!set) return; // Hagrid
-  const off = cat.userData.blinkSeed ?? 0; // 0..1, set by whoever places many cats (strays, clan cats)
+  const off = cat.userData.blinkSeed ?? 0; t = idleClock(cat, t); // 0..1, set by whoever places many cats (strays, clan cats)
   let open = 1;
   if (state === 'nap') open = 0;
   else {
@@ -894,8 +894,8 @@ function fitLongLegs(cat) {
 // shoulders 8; the head goes down `dy`, forward `dz` and ducks `tip`, so the neck is no longer than standing (catrealposes.test.js).
 let jumpPose = /** @type {null | ((cat: THREE.Object3D, state: string, u: number | undefined, t: number, reducedMotion: boolean, c: number) => void)} */ (null); // the jump (cat/jumppose.js), once loaded (game/jumpclock.js); until then, and on Hagrid, the old poses
 export const setJumpPose = (/** @type {typeof jumpPose} */ fn) => { jumpPose = fn; };
-let idleLife = /** @type {null | ((cat: THREE.Object3D, state: string, t: number, moveSpeed: number, reducedMotion: boolean) => void)} */ (null); // the idle life (cat/idlelife.js), installed at start-up (main.js); tests pin the pose without it
-export const setIdleLife = (/** @type {typeof idleLife} */ fn) => { idleLife = fn; };
+let idleLife = /** @type {null | ((cat: THREE.Object3D, state: string, t: number, moveSpeed: number, reducedMotion: boolean) => void)} */ (null), idleClock = (/** @type {THREE.Object3D} */ cat, /** @type {number} */ t) => t; // the idle life (cat/idlelife.js), installed at start-up (main.js); tests pin the pose without it; idleClock: a cat's own time for its resting rhythms
+export const setIdleLife = (/** @type {typeof idleLife} */ fn, /** @type {typeof idleClock} */ clock) => { idleLife = fn; idleClock = clock; };
 export const LAND_HEAD = Object.freeze({ dy: -0.075, dz: -0.02, tip: -0.1 });
 
 // The ordinary walk gait's legs, shared by the walk below and the shake (a cat shaking as it walks still walks).
@@ -978,7 +978,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
   const base = cat.userData.base ?? CAT_BASE;
   const [bsx, bsy, bsz] = base.bodyScale;
   const [hx, hy, hz] = base.headPos;
-  const walking = moveSpeed > 0.1;
+  const walking = moveSpeed > 0.1, bt = idleClock(cat, t); // bt: the cat's own time (idlelife.js); gaits and actions keep t
   // Each pivot bends the tail up by c. A pose that writes its own tail angle
   // adds c back to it, so link 0 leaves at the angle it always did.
   const c = (base.tailCurl ?? 0) * (TAIL_CURL_BY_STATE[state] ?? 0);
@@ -1018,10 +1018,10 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
   const folds = !!legs[0].userData.folds;
 
   // ear twitches: brief, occasional, alternating
-  const twitchWindow = Math.sin(t * 0.37) > 0.965 ? 1 : 0;
-  const twitch = twitchWindow * Math.max(0, Math.sin(t * 9)) * 0.3;
+  const twitchWindow = Math.sin(bt * 0.37) > 0.965 ? 1 : 0;
+  const twitch = twitchWindow * Math.max(0, Math.sin(bt * 9)) * 0.3;
   earL.rotation.z = 0.22 + twitch;
-  earR.rotation.z = -0.22 - (twitchWindow ? 0 : Math.max(0, Math.sin(t * 9 + 2)) * (Math.sin(t * 0.53) > 0.97 ? 0.3 : 0));
+  earR.rotation.z = -0.22 - (twitchWindow ? 0 : Math.max(0, Math.sin(bt * 9 + 2)) * (Math.sin(bt * 0.53) > 0.97 ? 0.3 : 0));
 
   // Hagrid fights like a hen (henfight.js): his own fight poses, nothing below.
   if (cat.userData.breed === 'hagrid' && isHenFightState(state)) { poseHen(cat, state, t, reducedMotion); return; }
@@ -1043,7 +1043,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
     head.rotation.x = -0.08;
     tail.rotation.x = -1.0; // held up out of the water
     const sway = walking ? 0.1 + moveSpeed * 0.03 : 0.16;
-    for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.y += Math.sin(t * 2.6 - i * 0.65) * sway;
+    for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.y += Math.sin(bt * 2.6 - i * 0.65) * sway;
     return;
   }
 
@@ -1056,7 +1056,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
     const a = walking ? 0.7 : 0.35;
     for (let i = 0; i < 4; i++) legs[i].rotation.x = Math.sin(t * f + PADDLE_PHASE[i]) * a;
     tail.rotation.x = -0.08;
-    for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.y = Math.sin(t * 1.8 - i * 0.5) * 0.12;
+    for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.y = Math.sin(bt * 1.8 - i * 0.5) * 0.12;
     return;
   }
 
@@ -1118,13 +1118,13 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
       const NT = napTail(cat);
       tail.rotation.set(NT.rotX, 0, 0);
       layTail(tail, tailPivots, NT, TAIL_HOOK_SIDE); // its links NT.stretch long, to reach the nose (taillay.js)
-      tailPivots[tailPivots.length - 1].rotation.y += Math.sin(t * 0.9) * NT.sway; // the tip sways
+      tailPivots[tailPivots.length - 1].rotation.y += Math.sin(bt * 0.9) * NT.sway; // the tip sways
     } else {
       // Hagrid (ruling P1): his fan rides his body (rideTail) and keeps this.
       tail.rotation.set(-0.12 + c, 0, 0);
       for (const p of tailPivots) p.rotation.y = 0.55; // wrap around the body
     }
-    body.scale.y += Math.sin(t * 1.4) * 0.015; // slow sleepy breathing
+    body.scale.y += Math.sin(bt * 1.4) * 0.015; // slow sleepy breathing
     return;
   }
 
@@ -1175,7 +1175,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
       legs[1].rotation.x = -1.15; // raised front paw
     }
     tail.rotation.x = -0.35 + c;
-    for (const p of tailPivots) p.rotation.y = Math.sin(t * 1.6) * 0.12;
+    for (const p of tailPivots) p.rotation.y = Math.sin(bt * 1.6) * 0.12;
     return;
   }
 
@@ -1232,12 +1232,12 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
       for (let i = 0; i < tailPivots.length; i++) {
         tailPivots[i].rotation.set(ST.pivotX[i], TAIL_HOOK_SIDE * ST.pivotY[i], 0);
       }
-      tailPivots[tailPivots.length - 1].rotation.y += Math.sin(t * 2.2) * ST.flick; // the tip flicks
+      tailPivots[tailPivots.length - 1].rotation.y += Math.sin(bt * 2.2) * ST.flick; // the tip flicks
       return;
     }
     tail.rotation.set(-0.1 + c, 0, 0);
     for (const p of tailPivots) p.rotation.y = 0.5; // tail curled round the front
-    tailPivots[0].rotation.y = 0.2 + Math.sin(t * 2.2) * 0.15; // tip flicks
+    tailPivots[0].rotation.y = 0.2 + Math.sin(bt * 2.2) * 0.15; // tip flicks
     return;
   }
 
@@ -1455,13 +1455,13 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
       body.rotation.z = Math.sin(t * freq * 0.5) * 0.03;
     }
   } else if (state === 'follow') {
-    body.scale.y += Math.sin(t * 1.8) * 0.012; // breathing
+    body.scale.y += Math.sin(bt * 1.8) * 0.012; // breathing
   }
 
   // lively lagged tail chain
   const sway = walking ? 0.1 + moveSpeed * 0.03 : 0.16;
   const raisedTailX = state === 'scared' ? -1.35 : state === 'cross' ? CROSS.tailRotX : state === 'arch' ? ARCH.tailRotX : base.tailRotX;
-  tail.rotation.x = raisedTailX + Math.sin(t * 2.1) * 0.08;
+  tail.rotation.x = raisedTailX + Math.sin(bt * 2.1) * 0.08;
   // The cross lash. reducedMotion is honoured the same way the walk cycle
   // honours it — the exaggeration is dropped and the ordinary sway remains,
   // so the pose still reads without a fast whipping element on screen. (In
@@ -1472,7 +1472,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
   const lashFreq = lashing ? CROSS.lashFreq : 2.6;
   const lashSway = lashing ? sway * CROSS.lashScale : sway;
   for (let i = 0; i < tailPivots.length; i++) {
-    tailPivots[i].rotation.y += Math.sin(t * lashFreq - i * 0.65) * lashSway;
+    tailPivots[i].rotation.y += Math.sin(bt * lashFreq - i * 0.65) * lashSway;
   }
   // The walking carriage (TAIL_S), on a rig with the resting curl (not Hagrid).
   if (state === 'follow' && c && moveSpeed > 0) {
@@ -1487,8 +1487,8 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
   if (state === 'stalk' && base.tailCurl) {
     const SC = STALK_CARRIAGE, TW = SC.twitch;
     // (the root keeps the generic chain's tilt and slow bob, written above)
-    const fast = reducedMotion ? 0 : Math.max(0, Math.sin(t * TW.slow)) * Math.sin(t * TW.freq);
-    const side = TW.amp * fast + TW.flick * Math.sin(t * TW.flickFreq);
+    const fast = reducedMotion ? 0 : Math.max(0, Math.sin(bt * TW.slow)) * Math.sin(bt * TW.freq);
+    const side = TW.amp * fast + TW.flick * Math.sin(bt * TW.flickFreq);
     for (let i = 0; i < tailPivots.length; i++) {
       tailPivots[i].rotation.x = SC.pivotX[i];
       tailPivots[i].rotation.y = tailPivots[i].rotation.y * SC.swayKeep[i] + TW.share[i] * side;
