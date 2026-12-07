@@ -14,12 +14,12 @@ export const NOTICE_R = 5; // metres: a kit this close to her, walking, notices
 export const TROT_DIST = 4; // metres she walks with them behind her before they stop
 export const COOLDOWN = 30; // seconds before they trot again
 export const CAMP_R = 7; // metres from the camp's centre: "in her camp"
-export const KIT_PACE = 1.5; // m/s: kitten pace
+export const KIT_PACE = 2.4; // m/s: a kitten's trot, about her walking pace
 const MOVING = 0.35; // m/s: she is walking, not sitting
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** @returns {TrotState} */
-export const trotStart = () => ({ phase: 'idle', walked: 0, cool: 5, last: null });
+export const trotStart = (cool = 5) => ({ phase: 'idle', walked: 0, cool, last: null });
 
 /**
  * One step of the rule. `f.go` is false when the reaction may not run at all (not queen, not her camp, a deed or the duty leading the kits, the flag off).
@@ -49,15 +49,15 @@ export const trotHome = (s) => ({ ...s, phase: 'idle', walked: 0, cool: COOLDOWN
  * @param {{ queen: boolean, mine: boolean, cat: Pt, centre: Pt | null, leading: boolean }} a */
 export const trotAllowed = (a) => a.queen && a.mine && !a.leading && !!a.centre && dist(a.cat, a.centre) < CAMP_R;
 
-/** @param {import('../types/placestory.js').StoryHost} host @param {string} place */
-export function createTrot(host, place) {
+/** @param {import('../types/placestory.js').StoryHost} host @param {string} place @param {number} [cool] seconds before the first trot */
+export function createTrot(host, place, cool = 5) {
   const members = [2, 3].map((slot) => castMember(place, slot));
   const L = campLayout(place);
   const homes = members.map((m, i) => L?.seats.kits[i] ?? null);
   const usable = members.every(Boolean) && homes.every(Boolean);
   const camp = createCampHide(host.session, (c) => [2, 3].includes(/** @type {{ slot?: number }} */ (c).slot ?? -1));
   /** @type {ReturnType<typeof createActor>[]} */ let actors = [];
-  let s = trotStart();
+  let s = trotStart(cool);
   const clear = () => { for (const a of actors) a.group.removeFromParent(); actors = []; camp.restore(); };
   const kitsAt = () => {
     const list = /** @type {{ slot?: number, group: { position: { x: number, z: number } } }[]} */ (/** @type {{ clanCats?: { list?: unknown[] } }} */ (host.session).clanCats?.list ?? []);

@@ -68,17 +68,17 @@ const look = (from, to, h = 1.7, back = 5) => {
 const L = A.campSpots(PLACE), kitSeats = A.kitSpots(PLACE).length ? A.kitSpots(PLACE) : [L.centre, L.centre];
 const fake = [2, 3].map((slot, i) => { const g = new THREE.Object3D(); g.position.set(kitSeats[i].x, ground.y(kitSeats[i].x, kitSeats[i].z), kitSeats[i].z); return { slot, id: 'k' + slot, rank: 'kit', group: g }; });
 session.clanCats.list = fake;
-const trot = createTrot(host, PLACE);
+const trot = createTrot(host, PLACE, 0);
 let x = L.centre.x - 3, z = L.centre.z + 2.5, started = false;
-const step = (secs) => { for (let t = 0; t < secs; t += 0.05) { x += 0.075; trot.update(0.05, { x, z }, true); session.cat.position.set(x, ground.y(x, z), z); session.cat.rotation.y = FACE(1, 0); animateCat(session.cat, 'follow', t, 1.5, true); } };
+const step = (secs) => { for (let t = 0; t < secs; t += 0.05) { x += 0.11; trot.update(0.05, { x, z }, true); session.cat.position.set(x, ground.y(x, z), z); session.cat.rotation.y = FACE(1, 0); animateCat(session.cat, 'follow', t, 1.5, true); } };
 window.__shot = (name) => {
-  if (!started) { started = true; step(5.4); }
-  step(name === 'trot1' ? 0.8 : 1.2);
+  if (!started) { started = true; for (let i = 0; i < 400 && !trot.active(); i++) step(0.05); }
+  step(name === 'trot1' ? 0.4 : 0.5);
   assignShadowCasters(scene);
   const c = session.cat.position;
-  camera.position.set(c.x - 1.5, c.y + 2.2, c.z + 5.2); camera.lookAt(c.x - 1.8, c.y + 0.4, c.z);
+  camera.position.set(c.x - 2.5, c.y + 3.6, c.z + 4.5); camera.lookAt(c.x - 1.5, c.y + 0.3, c.z - 0.5);
   shadows.update(); renderer.render(scene, camera);
-  hud('The queen walks through camp; the two kits notice her and trot after her for a few metres. ' + says.join(' '));
+  hud('The queen walks through camp; the two kits notice her and trot after her for a few metres. ' + says.join(' ') + (trot.active() ? ' [trotting]' : ' [not trotting]'));
   return name;
 };
 window.__ready = true;
