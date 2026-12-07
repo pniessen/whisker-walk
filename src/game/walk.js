@@ -713,7 +713,7 @@ export function createWalkLifecycle({
     startTrials(session, { sessionStore, progression, areaId, roomSeed, hud, player, overlay, celebration, note, onPass: (id) => celebrateNewSkills([id]) });
     startPlaceStory(session, { sessionStore, areaId, roomSeed, resumed: !!resume, note, walk: { scene, areaData, ground, player, camera, hud, audio, log, critters, people: createPeopleKit, progression, reducedMotion, seed: roomSeed ?? soloSeed } }); // src/placestory/
     if (decorMod) {
-      try { session.holidayFinds = decorMod.holidayFinds(scene, { areaId, pick: settings.get('holidayDecor'), seed: roomSeed ?? soloSeed, isDen, lessonKind: lessonPlan?.kind ?? null, ground, reducedMotion, onNear: () => audio.findChime?.(), owned: progression.state.unlocked.accessories }); } catch (err) { note('area', err); }
+      try { session.holidayFinds = decorMod.holidayFinds(scene, { areaId, pick: settings.get('holidayDecor'), seed: roomSeed ?? soloSeed, isDen, lessonKind: lessonPlan?.kind ?? null, ground, reducedMotion, onNear: () => audio.findChime?.(), owned: progression.state.unlocked.accessories, monthly: progression.state.monthly }); } catch (err) { note('area', err); }
     }
 
     const [clanHome, myBorderIds, occluders, ownedMovesNow, picks] = setupIntruders(

@@ -2,6 +2,8 @@
 // (docs/file-splitting.md). They read the state through `getState` (progression reassigns it) and write it through `save`.
 import { withHolidayBit, holidayPrizeIds, holidayKey, HOLIDAY_FINDS_NEEDED, SNOWSTARS_MAX, snowstarKey } from './holidaywear.js';
 import { holidayYear } from '../holidays.js';
+import { emptyMonthly, monthlyFindId } from '../monthlysave.js';
+import { MONTHLY_EVENTS } from '../monthly.js';
 import { applySparks, piecesDue, SPARKS_A_WALK } from '../holidaylights.js';
 
 /** @param {() => import('../types/save.js').State} getState @param {() => void} save @param {Set<string>} known the area ids a lit place may be @param {Record<string, unknown>} accessories CATALOG.accessories */
@@ -49,6 +51,21 @@ export function holidayApi(getState, save, known, accessories) {
       state.unlocked.accessories.push(id);
       save();
       return true;
+    },
+    // keepMonthlyFind(month, n) — the monthly hunt's find number n (0 up) of that month is kept (save key `monthly`, format 6): { found, total, done }.
+    // A hunt from another month starts afresh. Not an event month or a number outside it is null and writes nothing. When all are kept the hunt
+    // is over: the key clears (the piece is the record) and the caller gives the piece (earnMonthlyPiece).
+    /** @param {string} month @param {number} n @returns {{ found: number, total: number, done: boolean } | null} */
+    keepMonthlyFind(month, n) {
+      const state = getState();
+      const e = MONTHLY_EVENTS.find((x) => x.month === month);
+      if (!e || !Number.isInteger(n) || n < 0 || n >= e.count) return null;
+      const had = state.monthly.month === month ? state.monthly.found : [];
+      const found = had.includes(monthlyFindId(month, n)) ? had : [...had, monthlyFindId(month, n)];
+      const done = found.length >= e.count;
+      state.monthly = done ? emptyMonthly() : { month, found };
+      save();
+      return { found: found.length, total: e.count, done };
     },
     // recordHolidayFind(holiday[, now]) — one find of the holiday errand kept (an ornament, a dreidel, a gelt coin or a snow-star; the walk
     // counts one a walk for each holiday): { count, done, earned }. The third gives the holiday's earned piece (earned: true when it is

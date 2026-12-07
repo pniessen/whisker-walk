@@ -102,12 +102,11 @@ describe('the plan', () => {
 });
 
 describe('a walk with the hunt', () => {
-  function walk(area, now) {
+  function walk(area, now, storage = memoryStorage()) {
     setMonthly(true);
     const scene = new THREE.Scene();
-    const storage = memoryStorage();
     const progression = createProgression(storage);
-    const live = hf.holidayFinds(scene, { areaId: area, pick: 'off', seed: 7, now, owned: progression.state.unlocked.accessories });
+    const live = hf.holidayFinds(scene, { areaId: area, pick: 'off', seed: 7, now, owned: progression.state.unlocked.accessories, monthly: progression.state.monthly });
     const marks = new Map(), toasts = [], sounds = [];
     const log = { count: (k) => marks.get(k) ?? 0, mark: (k) => marks.set(k, 1) };
     const ctx = { progression, log, hud: { toast: (t) => toasts.push(t) }, audio: { fanfare: () => sounds.push('fanfare') }, fx: null, cat: null, now };
@@ -120,9 +119,8 @@ describe('a walk with the hunt', () => {
     expect(scene.children.filter((c) => c.userData.holidayFind).length).toBe(5);
     for (const f of live.finds) { let tri = 0; f.group.traverse((o) => { if (o.isMesh && o !== f.twinkle) tri += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); expect(tri).toBeLessThan(200); }
   });
-  it('finds counted along the way, the last gives the piece (once, kept across a reload, no save key)', () => {
+  it('finds counted along the way, the last gives the piece (once, kept across a reload; the hunt key is clear again)', () => {
     const { live, toasts, sounds, ctx, progression, storage } = walk('neighborhood', jan);
-    const keysBefore = Object.keys(progression.state).sort();
     live.finds.forEach((f, i) => {
       expect(live.handle({ find: f, by: 'me', petName: null }, ctx)).toBe(true);
       if (i < 4) expect(progression.state.unlocked.accessories).not.toContain('cosybeanie');
@@ -132,7 +130,7 @@ describe('a walk with the hunt', () => {
     expect(toasts[4]).toContain('Cosy Mitten Beanie');
     expect(sounds).toEqual(['fanfare']);
     expect(progression.state.unlocked.accessories).toContain('cosybeanie');
-    expect(Object.keys(progression.state).sort()).toEqual(keysBefore);
+    expect(progression.state.monthly).toEqual({ month: '', found: [] });
     expect(createProgression(storage).state.unlocked.accessories).toContain('cosybeanie');
     expect(progression.earnMonthlyPiece('cosybeanie')).toBe(false);
     expect(progression.earnMonthlyPiece('snowcap')).toBe(false);
@@ -146,6 +144,24 @@ describe('a walk with the hunt', () => {
     expect(live.handle({ find: a, by: 'me', petName: null }, ctx)).toBe(false);
     expect(live.handle({ find: b, by: 'me', petName: null }, ctx)).toBe(true);
     expect(toasts[1]).toContain('2 of 5');
+  });
+  it('a hunt carries over across two walks: the second walk has only what is left, and the last find gives the piece', () => {
+    const storage = memoryStorage();
+    const one = walk('neighborhood', jan, storage);
+    expect(one.live.finds.length).toBe(5);
+    for (const f of one.live.finds.slice(0, 3)) expect(one.live.handle({ find: f, by: 'me', petName: null }, one.ctx)).toBe(true);
+    expect(one.progression.state.monthly.found.length).toBe(3);
+    expect(one.progression.state.unlocked.accessories).not.toContain('cosybeanie');
+    const two = walk('neighborhood', jan, storage);
+    expect(two.live.finds.length).toBe(2);
+    expect(two.live.intro).toContain('2');
+    expect(two.live.finds.map((f) => f.id)).toEqual([3, 4].map((i) => `mf-2027-01-${i}`));
+    two.live.finds.forEach((f) => two.live.handle({ find: f, by: 'me', petName: null }, two.ctx));
+    expect(two.toasts[0]).toContain('4 of 5');
+    expect(two.toasts[1]).toContain('Cosy Mitten Beanie');
+    expect(two.sounds).toEqual(['fanfare']);
+    expect(two.progression.state.monthly).toEqual(emptyMonthly());
+    expect(createProgression(storage).state.unlocked.accessories).toContain('cosybeanie');
   });
   it('nothing in another month, with the flag off, or after the piece is hers', () => {
     expect(hf.holidayFinds(new THREE.Scene(), { areaId: 'neighborhood', pick: 'off', seed: 7, now: jan })).toBe(null);
@@ -188,5 +204,58 @@ describe('the pieces', () => {
     } finally { vi.useRealTimers(); }
     expect(monthlyPieceShown('2027-02', feb)).toBe(true);
     expect(monthlyPieceShown('2027-03', feb)).toBe(false);
+  });
+});
+
+const { emptyMonthly, sanitizeMonthly, mergeMonthly } = await import('../src/monthlysave.js');
+const { mergeSaves, useSaveTools } = await import('../src/catmerge.js');
+const { SAVE_FORMAT } = await import('../src/saveformat.js');
+
+describe('save format 6: the hunt carries over between walks', () => {
+  const ids = (m, ...n) => n.map((i) => `mf-${m}-${i}`);
+  it('the sanitizer keeps real finds of a real month, in order, once each, and nothing else', () => {
+    expect(sanitizeMonthly(undefined)).toEqual(emptyMonthly());
+    expect(sanitizeMonthly({ month: '2027-02', found: [...ids('2027-02', 3, 1, 3), 'mf-2027-02-5', 'mf-2027-01-0', 'x', 7, null] })).toEqual({ month: '2027-02', found: ids('2027-02', 1, 3) });
+    expect(sanitizeMonthly({ month: '2031-02', found: ids('2031-02', 0) })).toEqual(emptyMonthly()); // not an event month
+    expect(sanitizeMonthly({ month: '2027-02', found: ids('2027-01', 0) })).toEqual(emptyMonthly()); // another month's thing
+    expect(sanitizeMonthly({ month: '2027-02', found: 'mf-2027-02-0' })).toEqual(emptyMonthly());
+    expect(sanitizeMonthly({ month: ['2027-02'], found: [] })).toEqual(emptyMonthly());
+    expect(sanitizeSave({ version: 4, monthly: { month: '2027-03', found: ids('2027-03', 2, 9) } }).monthly).toEqual({ month: '2027-03', found: ids('2027-03', 2) });
+  });
+  it('a format 5 save (no key) loads into 6 with an empty hunt and the new format', () => {
+    const out = sanitizeSave({ version: 4, format: 5, points: 12 });
+    expect(out.monthly).toEqual(emptyMonthly());
+    expect(out.format).toBe(SAVE_FORMAT);
+    expect(SAVE_FORMAT).toBe(6);
+    expect(out.points).toBe(12);
+  });
+  it('the merge is the union of the finds of the same month, and the later month stands otherwise', () => {
+    const a = { month: '2027-02', found: ids('2027-02', 0, 2) }, b = { month: '2027-02', found: ids('2027-02', 2, 4) };
+    expect(mergeMonthly(a, b)).toEqual({ month: '2027-02', found: ids('2027-02', 0, 2, 4) });
+    expect(mergeMonthly(a, emptyMonthly())).toEqual(a);
+    expect(mergeMonthly(emptyMonthly(), b)).toEqual(b);
+    const mar2 = { month: '2027-03', found: ids('2027-03', 1) };
+    expect(mergeMonthly(a, mar2)).toEqual(mar2);
+    expect(mergeMonthly(mar2, a)).toEqual(mar2);
+    const L = sanitizeSave({ version: 4, monthly: a }), C = sanitizeSave({ version: 4, monthly: b });
+    useSaveTools({ CATALOG, sanitizeSave, mergeColony: (x) => x, mergeUsage: (x) => x, sanitizeMarks: (x) => x, MARK_AREAS: [], CUSTOM_IDS: [], CUSTOM_BASE: 0, CUSTOM_MAX: 0, OUTFIT_IDS: [], sameWear: () => true, mergeJobs: (x) => x });
+    expect(mergeSaves({ local: L, cloud: C }).save.monthly).toEqual({ month: '2027-02', found: ids('2027-02', 0, 2, 4) });
+  });
+  it('keepMonthlyFind keeps finds, starts a new month afresh, clears when all are kept, and refuses a made-up month', () => {
+    const p = createProgression(memoryStorage());
+    expect(p.keepMonthlyFind('2027-02', 1)).toEqual({ found: 1, total: 5, done: false });
+    expect(p.keepMonthlyFind('2027-02', 1)).toEqual({ found: 1, total: 5, done: false });
+    expect(p.keepMonthlyFind('2027-03', 0)).toEqual({ found: 1, total: 5, done: false });
+    expect(p.state.monthly).toEqual({ month: '2027-03', found: ids('2027-03', 0) });
+    expect(p.keepMonthlyFind('2031-01', 0)).toBe(null);
+    expect(p.keepMonthlyFind('2027-03', 5)).toBe(null);
+    expect(p.state.monthly.month).toBe('2027-03');
+  });
+  it('with the flag off nothing is planned or written', () => {
+    const storage = memoryStorage();
+    const progression = createProgression(storage);
+    setMonthly(false);
+    expect(hf.holidayFinds(new THREE.Scene(), { areaId: 'neighborhood', pick: 'off', seed: 7, now: jan, monthly: progression.state.monthly })).toBe(null);
+    expect(createProgression(storage).state.monthly).toEqual(emptyMonthly());
   });
 });

@@ -169,7 +169,7 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
     take(f);
     log.mark(takenKey(f.id));
     fx?.burst?.(cat?.position, 0xf2c14e, 12);
-    if (f.kind === MONTHLY_KIND) return handleMonthly(f, finds, { progression, log, hud, audio, by: a.by, petName: a.petName }, takenKey);
+    if (f.kind === MONTHLY_KIND) return handleMonthly(f, finds, { progression, log, hud, audio, by: a.by, petName: a.petName });
     const walkKey = f.holiday === 'winter' ? WINTER_WALK_KEY : WALK_KEY;
     const first = log.count(walkKey) === 0;
     log.mark(walkKey);
@@ -201,8 +201,8 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
 
 // holidayFinds(scene, { areaId, pick, seed, now, ... }) -> the walk's finds, or null when it has none (outside a window, Off, no
 // spots, the den, the guided first walk).
-export function holidayFinds(scene, { areaId, pick = 'auto', seed, now = new Date(), isDen = false, lessonKind = null, ground, reducedMotion = false, onNear, owned = [] } = /** @type {any} */ ({})) {
-  const plan = [...planHolidayFinds({ areaId, set: decorSet(pick, now), winter: winterOpen(pick, now), seed, isDen, lessonKind }), ...planMonthlyFinds({ areaId, owned, isDen, lessonKind, now })];
+export function holidayFinds(scene, { areaId, pick = 'auto', seed, now = new Date(), isDen = false, lessonKind = null, ground, reducedMotion = false, onNear, owned = [], monthly = null } = /** @type {any} */ ({})) {
+  const plan = [...planHolidayFinds({ areaId, set: decorSet(pick, now), winter: winterOpen(pick, now), seed, isDen, lessonKind }), ...planMonthlyFinds({ areaId, owned, monthly, isDen, lessonKind, now })];
   // `intro`: the monthly hunt's card, shown once on arrival (walkstart.js sends it as the arrival line); '' when there is no hunt.
   return plan.length ? Object.assign(createHolidayFinds(scene, { plan, ground, reducedMotion, onNear }), { intro: monthlyIntro(plan) || null }) : null;
 }

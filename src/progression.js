@@ -92,7 +92,7 @@ import { FOUND_CATALOG } from './foundwear/index.js';
 import { GIFT_CATALOG } from './foundwear/gifts.js';
 import { HOLIDAY_CATALOG, sanitizeHolidays, mergeHolidays, holidayPiecesOwned, sanitizeHolidayFinds, mergeHolidayFinds } from './foundwear/holidaywear.js';
 import { holidayApi } from './foundwear/holidayapi.js';
-import { shelfOpen } from './holidays.js'; import { MONTHLY_CATALOG } from './monthly.js'; // monthly events (behind ?monthly=1)
+import { shelfOpen } from './holidays.js'; import { emptyMonthly, sanitizeMonthly, mergeMonthly } from './monthlysave.js'; import { MONTHLY_CATALOG } from './monthly.js'; // monthly events (behind ?monthly=1)
 import { sanitizeEvents, eventWear, eventWearOnOpen, isEventId, eventPresent } from './giftevents.js';
 // v21 Stream 3b: private per-area marks. marks.js is the pure rules half (its only
 // import is propsets.js, a zero-import leaf), so the edge is cycle-free. Every
@@ -866,7 +866,7 @@ function defaultState() {
     // Her own cats that a cat-login merge had no free slot for (src/catmerge.js).
     // Never deleted: one wakes into a slot when a slot is free. Additive, so
     // SAVE_VERSION stays 4: an older save has none.
-    sleepingCats: [], garden: emptyGarden(), // garden: the Secret Garden's seeds and four beds (src/gardenseeds.js)
+    sleepingCats: [], monthly: emptyMonthly(), garden: emptyGarden(), // garden: the Secret Garden's seeds and four beds (src/gardenseeds.js)
     trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
     catStats: {}, catStatsSince: null, catRanks: {}, catRanksSince: null, catRoles: {}, // per cat: growth and skills (src/catstats/save.js), rank (src/catranks.js), each with the day its one-time conversion ran
   };
@@ -1521,7 +1521,7 @@ function sanitizeState(parsed) {
     events,
     holidays,
     holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds, HOLIDAY_AREAS),
-    sleepingCats: sanitizeSleepingCats(parsed.sleepingCats), garden: sanitizeGarden(parsed.garden),
+    sleepingCats: sanitizeSleepingCats(parsed.sleepingCats), monthly: sanitizeMonthly(parsed.monthly), garden: sanitizeGarden(parsed.garden),
     trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
     catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince), catRoles,
   };
@@ -3137,7 +3137,7 @@ export function createProgression(storage) {
       const localFound = state.foundWear;
       const localEvents = state.events;
       const localHolidays = state.holidays;
-      const localHolidayFinds = state.holidayFinds;
+      const localHolidayFinds = state.holidayFinds, localMonthly = state.monthly;
       const localVisits = state.visits;
       const localSeen = state.visitPrizesSeen;
       const localCustomCats = state.customCats, localMoreSlots = state.moreCatSlots;
@@ -3184,7 +3184,7 @@ export function createProgression(storage) {
       }
       // Holiday pieces likewise: either side's earned bits are kept, and their pieces owned.
       state.holidays = mergeHolidays(localHolidays, state.holidays);
-      state.holidayFinds = mergeHolidayFinds(localHolidayFinds, state.holidayFinds, HOLIDAY_AREAS);
+      state.holidayFinds = mergeHolidayFinds(localHolidayFinds, state.holidayFinds, HOLIDAY_AREAS); state.monthly = mergeMonthly(localMonthly, state.monthly); // a monthly find kept on either side stays
       for (const id of holidayPiecesOwned(state.holidays)) {
         if (!state.unlocked.accessories.includes(id)) state.unlocked.accessories.push(id);
       }
