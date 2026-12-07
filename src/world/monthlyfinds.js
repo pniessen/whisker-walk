@@ -22,15 +22,15 @@ export function planMonthlyFinds({ areaId, owned = [], isDen = false, lessonKind
 }
 
 // The words (literal ids, so the phrase-table test sees each one).
-const INTRO = { mitten: (n, name) => phrase('monthly.intro.mitten', n, name), note: (n, name) => phrase('monthly.intro.note', n, name), clover: (n, name) => phrase('monthly.intro.clover', n, name) };
+const INTRO = { mitten: (n) => phrase('monthly.intro.mitten', n), note: (n) => phrase('monthly.intro.note', n), clover: (n) => phrase('monthly.intro.clover', n) };
 const FOUND = { mitten: (k, n) => phrase('monthly.find.mitten', k, n), note: (k, n) => phrase('monthly.find.note', k, n), clover: (k, n) => phrase('monthly.find.clover', k, n) };
 // The event a hidden thing belongs to (its plan entry names the month).
 const eventOf = (f) => (f ? MONTHLY_EVENTS.find((e) => e.month === f.monthly) ?? null : null);
-// The card the walk shows once on arrival (it rides session.arrivalLine): the hunt and its prize. '' when there is nothing to hunt.
+// The card the walk shows once on arrival (it rides session.arrivalLine): the hunt (the toast is short on a phone: the prize's name comes with the last find). '' when there is nothing to hunt.
 export function monthlyIntro(plan) {
   const things = plan.filter((f) => f.kind === MONTHLY_KIND);
   const e = eventOf(things[0]);
-  return e && Object.hasOwn(INTRO, e.look) ? INTRO[e.look](things.length, MONTHLY_CATALOG[e.piece].name) : '';
+  return e && Object.hasOwn(INTRO, e.look) ? INTRO[e.look](things.length) : '';
 }
 
 // The hidden things' shapes, each a few primitives in the holiday kit (F.box, F.ball, F.cyl): about 100 triangles at most, 0.4 across.

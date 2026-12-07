@@ -4,9 +4,9 @@
 import { addPhrases, phrase } from '../clanphrases.js';
 
 export const MONTHLY_LINES = Object.freeze({
-  'monthly.intro.mitten': (n, name) => `This month's hunt: ${n} lost mittens are hidden around here. Find them all on one walk to win the ${name}! 🧤`,
-  'monthly.intro.note': (n, name) => `This month's hunt: ${n} kind notes are tucked around the Market. Find them all on one walk to win the ${name}! 💌`,
-  'monthly.intro.clover': (n, name) => `This month's hunt: ${n} lucky clovers are hiding in the Park. Find them all on one walk to win the ${name}! 🍀`,
+  'monthly.intro.mitten': (n) => `This month: find all ${n} lost mittens on one walk! 🧤`,
+  'monthly.intro.note': (n) => `This month: find all ${n} kind notes in the Market! 💌`,
+  'monthly.intro.clover': (n) => `This month: find all ${n} lucky clovers in the Park! 🍀`,
   'monthly.find.mitten': (k, n) => `A lost mitten! That is ${k} of ${n}. 🧤`,
   'monthly.find.note': (k, n) => `A kind note! That is ${k} of ${n}. 💌`,
   'monthly.find.clover': (k, n) => `A lucky clover! That is ${k} of ${n}. 🍀`,
