@@ -20,6 +20,7 @@ import { coursesFor } from './courses.js';
 import { createHoops, createMarker } from './hoops.js';
 import { createHazards } from './hazards.js';
 import { createTumble } from './tumble.js';
+import { createWants } from './wants.js';
 import { createTrialUi } from './ui.js';
 import { clockScale } from './clock.js';
 import './words.js';
@@ -37,6 +38,9 @@ const MARKER_R = 1.2; // m: walking this close to the start marker offers the tr
 const HAIR = 0.15; // m: feet this near the ground below the course are on it
 const FINALE_MAX = 8; // s: the finale leap gives up (and the runner goes idle) if it has not finished by then
 const CLIMB_FINALE = 1.2; // s: a perch finale's climb is shown this long before the runner goes idle
+const SWIM_FINALE = 7; // s: a swim finale gives up (the runner goes idle, she is wherever she has swum to) after this
+const SWIM_GLIDE = 1.6; // m/s: the first swim out, drawn at a gentle pace (the game's own swim is slower still: player.js SWIM_SPEED)
+const RUN_GLIDE = 6; // m/s: a burst of zoomies
 // Spring Paws opens at Agility 2, which many cats are born with, so its trial waits for the walk after the guided first walk
 // (decision D3): the guide's own state is 'done', 'skipped' or 'old', never null (not yet) or 'part' (left half way).
 /** @param {unknown} state @param {string} skill @returns {boolean} */
@@ -51,8 +55,10 @@ export function createTrialRunner(opts) {
   const list = coursesFor(opts.areaId, opts.extraCourses)
     .filter((c) => hasSkill(opts.state, c.skill) || (trialReady(opts.state, c.skill) && guideOver(opts.state, c.skill)))
     .map((c) => ({ ...c, seconds: c.seconds * clockScale(opts.state, c.skill) }));
-  if (list.length === 0) return { update() {}, busy: false, dispose() {} };
-  let course = list.find((c) => c.skill === opts.offerDue) ?? list[0]; // the course in hand: the one on offer, then the one she said Yes to
+  const all = coursesFor(opts.areaId, opts.extraCourses);
+  const wanting = all.filter((c) => c.want && !hasSkill(opts.state, c.skill)); // seen before she can do it (needs no trial ready)
+  if (list.length === 0 && wanting.length === 0) return { update() {}, busy: false, dispose() {} };
+  let course = list.find((c) => c.skill === opts.offerDue) ?? list[0] ?? wanting[0]; // the course in hand: the one on offer, then the one she said Yes to
   const ui = createTrialUi(opts.input, { touch: !!opts.input.win?.matchMedia?.('(pointer: coarse)')?.matches });
   const markers = list.map((c) => ({ course: c, marker: createMarker(scene, c.start, ICONS[c.skill] ?? '') }));
   let attempt = createAttempt(course);
@@ -60,6 +66,7 @@ export function createTrialRunner(opts) {
   const passedSkills = new Set(); // this walk's passes (the save may be replaced under us)
   const grantedSkills = new Set();
   const held = (c = course) => passedSkills.has(c.skill) || hasSkill(opts.state, c.skill);
+  const wants = createWants({ scene, cat, reducedMotion, held: (skill) => passedSkills.has(skill) || hasSkill(opts.state, skill) }, wanting);
 
   /** @type {'idle' | 'offer' | 'running' | 'tumble' | 'failcard' | 'finale'} */
   let mode = 'idle';
@@ -75,7 +82,11 @@ export function createTrialRunner(opts) {
   /** @type {ReturnType<typeof createHazards> | null} */
   let hazards = null;
   let disposed = false;
+  /** @type {import('../types/trials.js').FailWords} */
   let failReason = 'ground';
+  /** @type {{ x: number, z: number } | null} */
+  let swimTo = null; // a swim (or a zoomies burst) finale's goal
+  let glideSpeed = SWIM_GLIDE;
 
   const nearOf = (/** @type {import('../types/trials.js').Course} */ c) => Math.hypot(cat.position.x - c.start.x, cat.position.z - c.start.z) <= MARKER_R && Math.abs(cat.position.y - c.start.y) < 2;
   const nearCourse = () => list.find(nearOf) ?? null; // the course whose marker she stands at, if any
@@ -132,7 +143,7 @@ export function createTrialRunner(opts) {
     opts.onFail?.(); // a place story may be counting (session.trialStory, trials/hookup.js)
     ui.setRing(null);
     ui.showCard({
-      title: phrase('trial.fail'), line: reason === 'time' ? phrase('trial.fail.time') : reason === 'hazard' ? phrase('trial.fail.hazard') : phrase('trial.fail.ground'), first: phrase('trial.again'), second: phrase('trial.stop'),
+      title: phrase('trial.fail'), line: reason === 'time' ? phrase('trial.fail.time') : reason === 'hazard' ? phrase('trial.fail.hazard') : reason === 'washed' ? phrase('trial.fail.washed') : phrase('trial.fail.ground'), first: phrase('trial.again'), second: phrase('trial.stop'),
       onFirst: begin,
       onSecond: goIdle,
     });
@@ -160,7 +171,9 @@ export function createTrialRunner(opts) {
       cat.rotation.set(0, Math.atan2(-(z.x - a.x), -(z.z - a.z)), 0);
       if (player) { player.halt(); player.perchY = Math.max(0, a.y - ground.y(a.x, a.z)); }
       if (traversal.jump({ cat, player, session: opts.session }) && traversal.busy) { mode = 'finale'; finaleT = 0; finaleFor = FINALE_MAX; finaleTimed = false; }
-    } else climbFinale(fin.perch);
+    } else if ('swim' in fin) glideFinale(fin.swim, true);
+    else if ('run' in fin) glideFinale(fin.run, false);
+    else climbFinale(fin.perch);
   }
   // The keyed perch is the climb the new skill opens: she is put on it (the game's own perch state) and drawn as the climb jump.
   function climbFinale(/** @type {{ x: number, z: number, y: number }} */ at) {
@@ -178,18 +191,36 @@ export function createTrialRunner(opts) {
     }
     mode = 'finale'; finaleT = 0; finaleFor = CLIMB_FINALE; finaleTimed = true;
   }
+  // The first swim out: the skill is hers now, so the walk's player may swim (it read the save at the walk's start), and the cat is
+  // drawn swimming to the goal (the seal's rock), a gentle glide a child watches. A burst of zoomies is the same glide, quicker, on land.
+  function glideFinale(/** @type {{ x: number, z: number }} */ to, /** @type {boolean} */ swimming) {
+    if (swimming) player?.setSwim?.(true);
+    swimTo = to; glideSpeed = swimming ? SWIM_GLIDE : RUN_GLIDE;
+    mode = 'finale'; finaleT = 0; finaleFor = SWIM_FINALE; finaleTimed = true;
+  }
+  function swim(dt) {
+    if (!swimTo) return;
+    const dx = swimTo.x - cat.position.x, dz = swimTo.z - cat.position.z, d = Math.hypot(dx, dz);
+    if (player) player.halt();
+    if (d < 0.05) { cat.position.x = swimTo.x; cat.position.z = swimTo.z; swimTo = null; finaleT = finaleFor; return; }
+    const step = Math.min(d, glideSpeed * dt);
+    cat.position.x += (dx / d) * step; cat.position.z += (dz / d) * step;
+    cat.position.y = ground.y(cat.position.x, cat.position.z);
+    cat.rotation.y = Math.atan2(-dx, -dz);
+  }
   function judge(dt) {
     clock += dt;
     hazards?.update(clock);
     const p = cat.position;
     const hop = traversal.hop ? { id: traversal.hop.id, s: traversal.progress ?? 0 } : null;
-    const hit = hazards?.hits(p, hop, traversal.crossing?.id ?? null, traversal.speed ?? 0) ?? null;
+    const rule = course.rule ?? 'ground'; // what fails her besides the clock: the ground below ('ground'), a wave ('washed') or nothing ('clock')
+    const hit = rule === 'clock' ? null : hazards?.hits(p, hop, traversal.crossing?.id ?? null, traversal.speed ?? 0) ?? null;
     const st = attempt.snapshot();
     const floor = course.floors[Math.min(st.nextHoop, course.floors.length - 1)] ?? 0;
     const r = attempt.step(dt, {
       pos: p,
       grounded: !traversal.busy && mode === 'running',
-      belowCourse: p.y <= floor + HAIR && !traversal.crossing,
+      belowCourse: rule === 'ground' && p.y <= floor + HAIR && !traversal.crossing,
       hazardHit: hit,
     });
     hoops?.setNext(r.nextHoop);
@@ -200,8 +231,8 @@ export function createTrialRunner(opts) {
       passedSkills.add(course.skill);
       finale();
     } else if (r.status === 'failed') {
-      failReason = r.reason ?? 'ground';
-      if (r.reason === 'hazard') { tumble.start(p); mode = 'tumble'; ui.setRing(null); } else failCard(r.reason ?? 'ground');
+      failReason = r.reason === 'hazard' && rule === 'washed' ? 'washed' : r.reason ?? 'ground';
+      if (r.reason === 'hazard') { tumble.start(p, rule === 'washed' ? course.start : undefined); mode = 'tumble'; ui.setRing(null); } else failCard(failReason);
     }
   }
 
@@ -211,6 +242,7 @@ export function createTrialRunner(opts) {
       if (disposed) return;
       walkT += dt > 0 ? dt : 0;
       for (const m of markers) m.marker.look(held(m.course), walkT);
+      wants.update(walkT, mode !== 'idle');
       ui.update();
       if (mode === 'idle') {
         const near = nearCourse();
@@ -224,6 +256,7 @@ export function createTrialRunner(opts) {
       else if (mode === 'tumble') { hazards?.update(clock += dt); if (tumble.update(dt)) { unperch(); failCard(failReason); } } // the props keep their rhythm while she tumbles
       else if (mode === 'finale') {
         finaleT += dt;
+        if (swimTo) swim(dt);
         if (finaleT > finaleFor || (!finaleTimed && !traversal.busy)) { mode = 'idle'; ui.setRing(null); }
       }
     },
@@ -232,6 +265,7 @@ export function createTrialRunner(opts) {
       disposed = true;
       teardown();
       for (const m of markers) m.marker.dispose();
+      wants.dispose();
       ui.dispose();
     },
   };

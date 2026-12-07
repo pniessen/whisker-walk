@@ -63,7 +63,7 @@ describe('wantsTrialChunk', () => {
 describe('COURSE_AREAS', () => {
   it("is the start-up copy of the chunk's course places (Long Leap's, and the movement skills' in their own place files)", async () => {
     const extra = (await Promise.all(Object.values(PLACE_FILES).map((load) => load()))).flatMap((m) => m.COURSES);
-    expect(Object.keys(COURSE_AREAS)).toEqual(['long-leap', 'spring-paws', 'tightrope-tail', 'sure-claws']);
+    expect(Object.keys(COURSE_AREAS)).toEqual(['long-leap', 'spring-paws', 'tightrope-tail', 'sure-claws', 'sea-legs', 'fence-runner', 'long-zoomies']);
     for (const [id, areas] of Object.entries(COURSE_AREAS)) expect([...areas]).toEqual(COURSE_AREAS_FOR(id, extra));
     expect([...new Set(extra.map((c) => c.area))].sort()).toEqual(Object.keys(PLACE_FILES).sort());
   });

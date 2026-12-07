@@ -12,7 +12,7 @@ import { RAW_STORAGE, PLAYER_BOOT } from './playerboot.js';
 import { tradeEffect } from './colony.js';
 import { createDiscoveryLog } from './discoveries.js';
 import { createHud } from './ui/hud.js';
-import { createPerfHud } from './ui/perfhud.js';
+import { createLazyPerfHud } from './ui/perfhudlazy.js';
 import { BUILD_STAMP } from './buildstamp.js';
 import { createHomeBase } from './ui/homebase.js';
 import { detectTouch, createTouchUI, onFirstTouch } from './ui/touchui.js';
@@ -215,7 +215,7 @@ function init() {
     qualityAdapter.deviceChanged(e.detail);
     if (e.detail?.memoryWarning === true) releaseThumbnails();
   });
-  const perfHud = createPerfHud({ renderer, settings, coarse, adapter: qualityAdapter, diagnostics, build: BUILD_STAMP });
+  const perfHud = createLazyPerfHud({ renderer, settings, coarse, adapter: qualityAdapter, diagnostics, build: BUILD_STAMP });
   // Haptics (src/haptics.js): the app's bridge on an iPhone (an iPad in the
   // app says it has no Taptic Engine, so stays still), navigator.vibrate on a
   // touch device that has it (desktop Chrome has the function but no motor,
@@ -363,7 +363,7 @@ function init() {
     haptics.setEnabled(settings.get('haptics'));
     loadCouch?.(); if (loadCouch === null && splitOn()) loadSplit?.(); // switched on in Settings: no reload (split once couch play has loaded)
   }
-  if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard({ walk: () => (session && player.engaged ? /** @type {import('./board/touchplay.js').Walk} */ (/** @type {unknown} */ ({ player, session, camera: /** @type {{ camera: unknown }} */ (/** @type {unknown} */ (session)).camera, act: handleTouchAction })) : null), zoomBy, ping: () => audio.chime(), settings, applySettings, onVolumeHeard: () => { audio.getContext().resume?.()?.catch?.(() => {}); audio.chime(); } })).catch((err) => note('board', err)); // the Board console builds only (src/board/)
+  if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard({ walk: () => (session && player.engaged ? /** @type {import('./board/touchplay.js').Walk} */ (/** @type {unknown} */ ({ player, session, camera: /** @type {{ camera: unknown }} */ (/** @type {unknown} */ (session)).camera, act: handleTouchAction })) : null), zoomBy, ping: () => audio.chime(), home: () => { if (session) endWalk(); }, photo: () => { if (session) snapPhoto(session); }, hold: (on) => frameLoop.hold(on), settings, applySettings, onVolumeHeard: () => { audio.getContext().resume?.()?.catch?.(() => {}); audio.chime(); } })).catch((err) => note('board', err)); // the Board console builds only (src/board/)
   applySettings();
   // TV mode: its own lazy chunk (src/tv/), loaded only when the switch is on. Nothing else in start-up may import src/tv/ (the build checks).
   // Bare home screen: no walk, no summary, no sheet or card, the visit celebration not up.

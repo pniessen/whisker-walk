@@ -160,8 +160,8 @@ describe('builder — roundedBox (Wave 4.1)', () => {
     // Neighborhood 400 -> 316: the street beauty round (neighborhoodstreet.js) bakes the flower patches into five meshes each
     // (one per bloom colour and one for stems and leaves; they were twelve), 12 patches, 84 fewer; its kerbs, fringe, beds, tracks,
     // mailbox and lamp parts are folded into meshes the area already had, so nothing else moved.
-    // Park 181 -> 182: the Sure Claws drey on the keyed seat (one merged mesh, src/world/trialsteps.js)
-    const expected = { neighborhood: 323, park: 182, docks: 521, seaside: 70, den: 300 /* hidden cat flap, from main */ };
+    // Park 183 -> 184: the Sure Claws drey on the keyed seat (one merged mesh, src/world/trialsteps.js)
+    const expected = { neighborhood: 323, park: 184, docks: 521, seaside: 71, den: 300 }; // park 181 -> 184 (+1: the Sure Claws drey, trials-rewards); was 181 -> 183 (the squirrels' drey: two meshes) and seaside 70 -> 71 (the seal's rock, buoy and stepping stones, one mesh): skill trials slice 2; den 288 -> 300: the hidden cat flap (main)
     const builds = {
       neighborhood: buildNeighborhood, park: buildPark, docks: buildDocks,
       seaside: buildSeaside, den: buildDen,

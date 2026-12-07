@@ -9,6 +9,8 @@ export const PLACE_FILES = Object.freeze({
   neighborhood: () => import('./courses/neighborhood.js'),
   roofs: () => import('./courses/roofs.js'),
   park: () => import('./courses/park.js'),
+  seaside: () => import('./courses/seaside.js'),
+  farm: () => import('./courses/farm.js'),
 });
 
 /**

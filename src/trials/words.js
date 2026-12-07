@@ -11,6 +11,7 @@ export const TRIAL_LINES = Object.freeze({
   'trial.fail': 'Whoops! Try again?',
   'trial.fail.ground': 'You came down to the ground.',
   'trial.fail.time': 'The clock ran out.',
+  'trial.fail.washed': 'A wave washed you back to the sand.',
   'trial.fail.hazard': 'Watch for the warning next time!',
   'trial.again': 'Again',
   'trial.stop': 'Stop',

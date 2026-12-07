@@ -5,7 +5,7 @@
 //     high), scrabbles (a trunk), or wobbles (a line), then carries on. She is never moved, stopped or blocked by it;
 //   * a small once-a-walk moment draws the eye to the prize (a bird at the nest, squirrels up to the drey, a toy blown onto the line).
 // One want is one `spec` from a place's file (src/trials/wants/<area>.js). Everything it adds it removes in dispose(); it shortens its
-// motion under reduced motion and never removes it. It saves nothing. Lazy: game/trialhook.js loads src/trials/wants.js only on a solo walk
+// motion under reduced motion and never removes it. It saves nothing. Lazy: game/trialhook.js loads src/trials/keywants.js only on a solo walk
 // in a place with a trial skill she does not yet hold.
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';

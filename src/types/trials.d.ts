@@ -9,7 +9,7 @@ export interface Hoop { x: number; y: number; z: number; r: number }
 /** A hazard's cycle, in seconds: idle, then `tell`, then `active`, ending at `period`. `offset` is where in its cycle it is at t = 0. */
 export interface HazardRhythm { period: number; tell: number; active: number; offset: number }
 
-export type HazardKind = 'washing' | 'sleeper' | 'flock' | 'wave' | 'wind' | 'gulls' | 'sprinkler';
+export type HazardKind = 'washing' | 'sleeper' | 'flock' | 'wave' | 'wind' | 'gulls' | 'sprinkler' | 'butt' | 'crosser' | 'racer';
 export type HazardPhase = 'idle' | 'tell' | 'active';
 
 export interface HazardSpec {
@@ -24,7 +24,22 @@ export interface HazardSpec {
   gap?: string;
   /** The traversal crossing it blows on (wind on the railing walk). */
   crossing?: string;
+  /** Where a mover ends: the jogger's far side of the path, the squirrel's finish (a `racer` runs from `at` to `to` over the course's clock). */
+  to?: TrialVec3;
 }
+
+/** The want moment (docs/superpowers/specs/2026-12-07-movement-skill-trials-design.md section 4): the skill's badge floats over `badge`, and near `at` the cat does a short "can't" (a crouch and wiggle), or a squirrel dashes past her (`dash`, from `at` to `to`). Gone once the skill is held. */
+export interface Want {
+  at: TrialVec3;
+  radius: number;
+  badge: TrialVec3;
+  motion: 'crouch' | 'dash';
+  /** A dash's finish. */
+  to?: TrialVec3;
+}
+
+/** What fails an attempt besides the clock: `ground` (feet on the ground below the course: the pilot's rule), `washed` (a wave carries her back to the sand), `clock` (only the clock). */
+export type FailRule = 'ground' | 'washed' | 'clock';
 
 /** One trial course: plain data in the lazy trial chunk. */
 export interface Course {
@@ -49,7 +64,11 @@ export interface Course {
    * What the cat does at once on a pass: take a long `gap` (the last hoop sits at its take-off), take a `crossing` (a line or
    * ridge) from its first end, or climb to a `perch` (the record at that x, z and y in the area's perches).
    */
-  finale: { gap: string } | { crossing: string } | { perch: { x: number; z: number; y: number } };
+  finale: { gap: string } | { crossing: string } | { perch: { x: number; z: number; y: number } } | { swim: { x: number; z: number } } | { run: { x: number; z: number } };
+  /** What can fail her besides the clock; 'ground' where left out. */
+  rule?: FailRule;
+  /** The want moment, seen before she can do the skill. */
+  want?: Want;
   /** What passing opens (badges and the keyed spot). Optional: the keys task is on hold. */
   key?: { gaps: string[]; spot: TrialVec3 };
 }
@@ -67,6 +86,8 @@ export interface AttemptInput {
 
 export type AttemptState = 'running' | 'failed' | 'passed';
 export type AttemptFailReason = 'ground' | 'time' | 'hazard';
+/** What the fail card says: an attempt's reason, or 'washed' (a hazard hit on a course whose rule is `washed`). */
+export type FailWords = AttemptFailReason | 'washed';
 
 export interface AttemptStatus {
   status: AttemptState;
@@ -92,7 +113,7 @@ export interface Attempt {
 }
 
 /** The part of the player the runner uses. */
-export interface TrialPlayer { perchY: number; halt(): void; startClimb?(arc: unknown): void }
+export interface TrialPlayer { perchY: number; halt(): void; startClimb?(arc: unknown): void; setSwim?(v: boolean): void }
 /** The part of the traversal runtime the runner uses. */
 export interface TrialTraversal {
   busy: boolean;

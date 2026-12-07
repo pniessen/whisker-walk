@@ -1048,8 +1048,8 @@ describe('CF-9b — the gated perches themselves', () => {
     expect(GATED.market).toEqual([]);
   });
 
-  it('has one perch gated on another skill: the Neighborhood\'s nest post, Spring Paws\' (the garden hop trial)', () => {
-    expect(Object.entries(TRIAL_GATED).filter(([, l]) => l.length).map(([id, l]) => [id, l.map((p) => p.requires)])).toEqual([['neighborhood', ['spring-paws']]]);
+  it('has two perches gated on another skill: the Neighborhood\'s nest post (Spring Paws, the garden hop trial) and the Farm\'s far fence post (Fence Runner)', () => {
+    expect(Object.entries(TRIAL_GATED).filter(([, l]) => l.length).map(([id, l]) => [id, l.map((p) => p.requires)])).toEqual([['neighborhood', ['spring-paws']], ['farm', ['fence-runner']]]);
   });
 
   it('gates every one of them on Sure Claws and nothing else', () => {
@@ -1081,7 +1081,7 @@ describe('CF-9b — the gated perches themselves', () => {
     expect(gorgeTors().length).toBeGreaterThanOrEqual(8);
     // the hayloft's four steps, the tractor's two, the goats' rock and stand,
     // the farmhouse bench and a round hay bale
-    expect(UNGATED.farm).toHaveLength(10);
+    expect(UNGATED.farm).toHaveLength(14); // 10, and the paddock fence run's four posts (the Fence Runner trial)
     // the helter-skelter's five landings and its gallery, three stalls' counters and
     // roofs, the bandstand, the coaster's platform, the big wheel's boarding deck,
     // three picnic tables and three benches; and (step 3) the top step of each
@@ -1123,8 +1123,8 @@ describe('CF-9b — the gated perches themselves', () => {
     for (const [id, a] of Object.entries(AREAS)) {
       expect(visiblePerches(a.perches, STATES.none)).toEqual(UNGATED[id]);
       expect(visiblePerches(a.perches, STATES.spring)).toEqual(a.perches.filter((p) => !p.requires || p.requires === 'spring-paws'));
-      expect(visiblePerches(a.perches, STATES.claws)).toEqual(a.perches.filter((p) => p.requires !== 'spring-paws'));
-      expect(visiblePerches(a.perches, STATES.both)).toEqual(a.perches);
+      expect(visiblePerches(a.perches, STATES.claws)).toEqual(a.perches.filter((p) => p.requires !== 'spring-paws' && p.requires !== 'fence-runner'));
+      expect(visiblePerches(a.perches, STATES.both)).toEqual(a.perches.filter((p) => p.requires !== 'fence-runner'));
       // ...and bestPerch never picks one, standing right on top of it.
       for (const g of GATED[id]) {
         const chosen = bestPerch(a.perches, { x: g.x, z: g.z }, 0, null,
