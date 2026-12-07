@@ -8,6 +8,7 @@ import {
   Mesh, MeshLambertMaterial, PlaneGeometry, Vector3, Group, Box3,
 } from 'three';
 import { PLAZA_R } from './graph.js';
+import { burrowMarks } from './tunnels.js';
 import { drawLandmark } from './landmarks.js';
 
 // The land's outline, in map units (src/worldmap.js's board): the west, the north, the east with its bay, the south shore.
@@ -144,6 +145,14 @@ export function buildTerrain(model) {
     drawLandmark(soup, s, rgb);
     for (let i = from; i < soup.p.length; i += 3) { soup.p[i] = s.x + (soup.p[i] - s.x) * LM_SCALE; soup.p[i + 1] = s.h + 0.2 + (soup.p[i + 1] - s.h - 0.2) * LM_SCALE; soup.p[i + 2] = s.z + (soup.p[i + 2] - s.z) * LM_SCALE; } // bigger, so it reads at phone size
   });
+  // the found secret tunnels (?tunnels=1): a burrow mark at each end and a dotted line along the way under the ground
+  if (model.tunnels?.length) {
+    const { holes, dots } = burrowMarks(model.stops, model.tunnels);
+    // (a disc seen from above whichever way its corners were wound: both faces)
+    const spot = (x, y, z, r, col, segs) => { soup.disc(x, y, z, r, col, segs); for (let i = 0; i < segs; i++) { const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2; soup.tri([x, y, z], [x + Math.sin(a0) * r, y, z + Math.cos(a0) * r], [x + Math.sin(a1) * r, y, z + Math.cos(a1) * r], col); } };
+    for (const b of holes) { spot(b.x, b.h + 0.3, b.z, 2.1, rgb(0x6b4f33), 14); spot(b.x, b.h + 0.34, b.z, 1.4, rgb(0x17110d), 14); }
+    for (const d of dots) spot(d.x, d.h + 0.3, d.z, 0.6, rgb(0x5a3f26), 6);
+  }
   return soup.geometry();
 }
 

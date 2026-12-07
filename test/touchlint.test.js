@@ -118,7 +118,7 @@ export function findSmall(cssTexts) {
 }
 
 describe('touch targets are at least 44 px in touch mode', () => {
-  const small = findSmall([read('../src/style.css'), read('../src/tv/tv.css')]);
+  const small = findSmall([read('../src/style.css'), read('../src/tv/tv.css'), read('../src/ui/phonehud.css')]);
 
   it('the lint parses the real CSS (guard against it silently seeing nothing)', () => {
     expect(parseRules(read('../src/style.css')).length).toBeGreaterThan(1000);

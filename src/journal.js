@@ -22,6 +22,8 @@ import { jungleOn } from './jungleflag.js';
 import { GREENHOUSE_PAGES, GREENHOUSE_PAGE_WORDS } from './greenhousepages.js';
 import { greenhouseOn } from './greenhouseflag.js';
 import { RIDE_PAGE_WORDS, FAIR_PAGE_WORDS } from './fairwords.js';
+import { TUNNEL_PAIRS, tunnelsFound } from './tunnelpairs.js';
+import { tunnelsOn } from './tunnelflag.js';
 
 // All content here is a fixed, static catalog (ids/emoji/names/hints are
 // never user- or network-supplied), so none of it needs HTML-escaping.
@@ -109,6 +111,8 @@ export const CRITTER_INFO = [
   ...[...CRYSTAL_PAGES, ...CAVE_LIFE_PAGES, ...CRYSTAL_WING_PAGES, ...CRYSTAL_DEEP_PAGES].map(([id, emoji]) => ({ id, emoji, crystal: true, get name() { return CRYSTAL_PAGE_WORDS[id].name(); }, get hint() { return CRYSTAL_PAGE_WORDS[id].hint(); } })),
   // The Greenhouse's eight pages (src/greenhousepages.js): drawn only behind ?greenhouse=1 until the place is in the game.
   ...GREENHOUSE_PAGES.map(([id, emoji]) => ({ id, emoji, greenhouse: true, get name() { return GREENHOUSE_PAGE_WORDS[id].name(); }, get hint() { return GREENHOUSE_PAGE_WORDS[id].hint(); } })),
+  // The four secret tunnels' pages (src/tunnelpairs.js): never drawn as cards (later: true); the journal's one line counts them.
+  ...TUNNEL_PAIRS.map((p) => ({ id: p.id, emoji: '🕳️', name: 'Secret tunnel', hint: 'Not found yet.', later: true })),
   // N0 (Snowville, Treehouse, Jungle): 17 placeholder pages each, never drawn (later: true) until their area's milestones give them words.
   ...[['sv', 'sw', '❄️', 'Snowville'], ['th', 'tl', '🌳', 'Treehouse'], ['jl', 'jw', '🌴', 'Jungle']].flatMap(([a, b, emoji, place]) => [...Array(17)].map((_, i) => ({ id: (i < 9 ? a + (i + 1) : b + (i - 8)), emoji, name: place + ' page', hint: 'Not found yet.', later: true }))).map(livePages(SNOWVILLE_LIVE_PAGES, SNOWVILLE_HINTS, 'snowville', 3)).map(livePages(TREEHOUSE_LIVE_PAGES, TREEHOUSE_HINTS, 'treehouse', 2)).map(livePages(JUNGLE_LIVE_PAGES, JUNGLE_HINTS, 'jungle', 3)), // T3/T4: the Treehouse's six discoveries and three life pages are live (only behind ?treehouse=1), as V3 did Snowville's (behind ?snowville=0 they hide)
 ];
@@ -154,6 +158,9 @@ export function renderJournalHtml(journal, goldenFound, goldenTotal, { chasedOff
   }).join('');
   const chased = chasedOff === undefined ? ''
     : `<div class="journal-footer">🛡️ ${phrase('journal.chasedOff')}: ${Number.isFinite(chasedOff) && chasedOff > 0 ? Math.floor(chasedOff) : 0}</div>`;
+  // The secret tunnels' one line (behind ?tunnels=1): only once one is found, so the page gives none away. The same in both word sets.
+  const dug = tunnelsOn() ? tunnelsFound(j) : 0;
+  const tunnels = dug > 0 ? `<div class="journal-footer">🕳️ Secret tunnels: ${dug} of ${TUNNEL_PAIRS.length}</div>` : '';
   return `<div class="journal-grid">${cards}</div>
-    <div class="journal-footer">🥇 Golden mice: ${found}/${total}</div>${chased}`;
+    <div class="journal-footer">🥇 Golden mice: ${found}/${total}</div>${tunnels}${chased}`;
 }
