@@ -151,14 +151,14 @@ export const WORDS = Object.freeze({
   'pad.settings.tv': same('TV mode'),
   'pad.settings.tv-note': two('Big text for the sofa.', 'Big text for the sofa. Full screen: ⌃⌘F.'),
   'pad.settings.tv-failed': same('TV mode could not load. Try again later.'),
-  // Crash reports (src/crashlog.js): the Settings switch, its one-line note and the Copy report button.
-  'settings.crash-upload': same('Send crash and speed reports'),
-  'settings.crash-upload-note': same('No names or save data. Only what broke, where, and how fast.'),
+  // Play and speed reports (docs/telemetry.md): the one Settings switch for everything sent, its note and the Copy report button.
+  'settings.crash-upload': same('Send play and speed reports'),
+  'settings.crash-upload-note': same('No names or codes. Speed, crashes and what gets used.'),
   'settings.crash-copy': same('Copy report'),
   'settings.crash-copied': same('Report copied 📋'),
   'settings.crash-copy-hint': same('Touch and keep the text, then choose Copy.'),
   // Performance log (src/perflog.js): kept on this device, copied out by hand.
-  'settings.perf-note': same('How smooth the game runs. Kept here, never sent.'),
+  'settings.perf-note': same('How smooth the game runs on this device.'),
   'settings.perf-show': same('Performance log'),
   'settings.perf-copy': same('Copy log'),
   'settings.perf-clear': same('Clear'),

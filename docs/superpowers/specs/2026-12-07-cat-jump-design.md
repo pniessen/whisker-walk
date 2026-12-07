@@ -1,0 +1,93 @@
+# The cat's jump: look and feel like a real cat (2026-12-07)
+
+Part of the evergreen goal: more realistic cats, more lifelike motion. The owner: the jump "in particular needs work".
+He approves cat changes from pictures: the before/after strip is `tools/verify/verify-catjump.html`
+(`?old=1` draws today's jump; `breed=`, `dressed=1`, `hop=`), pictures under `tools/verify/catjump-pics/` (not in git).
+
+## What drives the jump today
+
+- **The pounce** (the jump button on open ground): `game/interactactions.js` sets `session.pounceTime = arc.time` (0.3 s;
+  the Moon's is longer) and `player.js` lifts the drawn cat by `hopOffset`, a parabola 0.35 m high (0.9 m with Spring
+  Paws), render only. When the timer runs out `game/avatar.js` plays the thump and holds `'land'` for 0.12 s.
+- **A perch climb drawn as a jump** (`climbarc.js`, `session.climbT`, 0.28-0.6 s) shares the `'pounce'` pose and the thump.
+- **A traversal hop** (`traversal.js` HOP: leap, climb, drop): a crouch phase drawn as `'stalk'`, the air as `'pounce'`,
+  the landing as `'land'`, plus a whole-cat pitch in a leap and a small bounce (`traversallive.js late()`).
+- **Clan kits and co-walk cats** pose `'pounce'` with no clock at all (held for as long as their own timer says).
+
+So every jump in the game is two static poses: `'pounce'` for the whole flight and `'land'` for a beat.
+
+## What is wrong today, frame by frame (tabby, Spring Paws arc; side and 3/4)
+
+| Frame | Today | A real cat |
+|---|---|---|
+| before take-off | nothing: standing, then airborne the next frame | an anticipation crouch: hindquarters lowered, weight shifted back onto the hind legs, tail low behind as a counterweight, eyes fixed on the target |
+| take-off (u 0-0.15) | the flight pose at once: level body, front legs straight forward, hind legs straight back | nose-up body (the launch angle), hind legs fully extended down and back (the push), forelegs lifted and folded to the chest |
+| rise (0.15-0.45) | the same pose | forelegs reach forward and up toward the target, the spine at full extension, hind legs trailing straight |
+| apex (0.45-0.6) | the same pose | the spine starts to flex: hind legs begin to swing forward, the body levels |
+| descent (0.6-1) | the same pose | the body tips nose-down along the arc; forelegs straighten and reach down for the ground; hind legs fold and tuck under the belly; the tail rises to balance the dropping front; the head stays near level, the eyes on the landing spot |
+| touchdown, landing (0.12 s) | a cartoon squash: the torso widened and flattened, all four legs straight, the tail jumping to its curl | forelegs land first and take the load (the chest dips, elbows give), hind paws come down just behind them and the rump sinks, then a small settle back to standing; the tail sweeps down to its carriage |
+| all through | the tail a straight horizontal spike; the body stretched to 1.15 its length; stiff, over-long legs (the long-leg fit lengthens any swung leg so its paw would reach the ground) | the tail streams behind and steers; the body changes shape through the leap (extended, then gathered); legs fold at the joints |
+
+The worst three, in the owner's terms: it does not move (one held pose for the whole flight), it does not prepare
+(no crouch, no push) and it does not land (no forelegs-first, no give).
+
+## How the three kinds of jump differ (for later rounds)
+
+- **The high jump up onto a ledge** (a perch climb, a traversal climb): a deeper, longer crouch; the body steep, nearly
+  vertical at take-off; the forelegs reach UP and hook over the edge first, the hind legs push and then scrabble or
+  tuck up after; the landing is on the forelegs at the edge, the hind legs brought up under, no deep give.
+- **The long jump across a gap** (Long Leap, a traversal leap): a lower, shallower crouch and a flatter launch; the
+  body at full stretch for longest (the classic extended flight); the forelegs reach forward to the far side; the hind
+  legs tuck late; a running landing, forelegs first, the hind legs passing close behind.
+- **Dropping down** (a traversal drop, hopping off a perch): little or no crouch; the cat leans out and reaches down
+  with its forelegs first, often sliding them down the face; the body nose-down the whole way; the tail up high as a
+  counterweight; the landing takes the most give (the chest nearly to the ground for a big drop), then a settle.
+
+## What to change, in priority order
+
+1. **The flight as a sequence, not a pose** (round 1, done): take-off nose-up with the hind legs extended and the
+   forelegs folded, the forelegs reaching at the top, the gather on the way down (hind legs forward and folded, forelegs
+   straight and reaching down, nose down), the tail streaming low on the way up and rising on the way down, steering
+   gently, the head near level and looking at the landing.
+2. **The landing as forelegs-first and a give** (round 1, done): chest dips and the body pitches nose-down over the
+   planted forelegs while the hind legs are still folding in, then the rump sinks and the cat settles back to standing;
+   the resting tail curl comes in as it settles instead of snapping.
+3. **An anticipation crouch before take-off** (round 2: needs a pre-launch beat, which delays the hop: physics).
+4. **A longer landing** (round 2: the landing beat is 0.12 s, half a real cat's; lengthening it touches `landTime`).
+5. **Per-kind jumps** (round 2): the traversal knows leap, climb and drop; the pounce clock could take the kind too,
+   and each get its own curves (above). The leap's whole-cat pitch (`traversallive.js LEAP_PITCH`) would then be
+   folded into the body pitch, so the two never add up.
+6. **A real spine** (round 3, rig): the torso is one rigid shape, so the extension and flexion of the back are only
+   a stretch and a gather of its scale. A two-part torso or a skinned spine would let the back arch and flex.
+
+## Round 1 (this change): look only
+
+The jump's gameplay is exactly as before: arc, timing, reach, controls, the landing thump and the frozen flat trace
+(`test/fixtures/flat-trace.gameplay.json`) are untouched. Only the drawn pose changes.
+
+- `src/cat/jumppose.js` (new, loaded lazily so start-up does not grow): `poseJump(cat, state, u, t, reducedMotion, c)`
+  poses `'pounce'` from `u` (0 at take-off, 1 at touchdown) and `'land'` from `v` (0 at touchdown, 1 settled), each
+  channel a curve of keys (`AIR`, `LAND`), eased without overshoot. In the air the hips, head and tail root ride the
+  pitched body; the legs keep their own length (not the ground re-fit) and bend with the walk's own stride shapes
+  (`stride.js`, now `leg.userData.bend` too), so no new triangles. A caller without a clock gets the reach (`AIR.rest`)
+  or the settle (`LAND.rest`), so the clan's kits and co-walk cats get a better still pose than the superman.
+- `src/game/jumpclock.js` (new, tiny): her own cat's progress through the air window or the landing, from
+  `pounceTime`, `climbT`, `landTime` and the traversal's own progress, kept on `cat.userData`. Writes nothing a rule reads.
+- `src/cat/animator.js`: the 7th argument `jump`; the jump's pose once loaded (cats with folds; Hagrid keeps his);
+  every leg's hip height reset each frame (the jump moves it); a leg in the air skips the long-leg ground fit; the
+  tail root rides the body in the jump as in the stretch. Line-neutral.
+- Tests: `test/catjump.test.js` (the curves, the sequence, paws out of the ground on the unskilled arc for every
+  preset bare and dressed, the landing on the ground, nothing left behind after a jump, no triangles, Hagrid unchanged,
+  the clock).
+
+## Round 2 (needs a physics or timing change: not done here)
+
+- The anticipation crouch (a pre-launch beat of ~0.1-0.15 s before the hop leaves the ground) for the pounce; the
+  traversal already has its crouch phase, drawn as the walking stalk, which could become a real gathered crouch
+  (haunches down, weight back, tail low, rump wiggle already there).
+- A landing beat of ~0.2-0.25 s instead of 0.12 s, so the give and the settle can read.
+- The kind of jump (high, long, drop) passed to the pose, each with its own curves.
+- Co-walk cats: their pounce has no clock (the wire carries the pose, not the time); a local clock from when the pose
+  started would animate them too.
+- Under reduced motion the hop is flat, so the take-off and touchdown frames put a paw 2-3 cm into the ground for a
+  frame or two; a flat arc could hold the reach pose instead.
