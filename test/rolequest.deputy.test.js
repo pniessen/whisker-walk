@@ -181,7 +181,8 @@ describe('the deputy quest end to end', () => {
     for (let i = 0; i < 200; i++) tick(at);
     await new Promise((r) => setTimeout(r, 20));
     expect(created.length).toBe(1);
-    expect(created[0].words.mentor).toContain(A.castMember(place, 4).name); // (the first warrior steps out, as in the apprentice ceremony)
+    expect(created[0].words.mentor).toContain(A.castMember(place, 0).name);
+    expect(created[0].mentorRank).toBe(RANK_KEYS.leader); // (the leader comes down from the rock and touches noses)
     expect(rolesOf(p.state, id)).toEqual({ held: [DEP], on: DEP, quest: null, deeds: {} });
     expect(awards.map((a) => a[1])).toEqual(expect.arrayContaining(['place-job:rolequest-patrol0:senses', 'place-job:rolequest-patrol1:courage', 'place-job:rolequest-patrol2:courage', 'rolequest-ceremony-patrol']));
     expect(note).not.toHaveBeenCalled();

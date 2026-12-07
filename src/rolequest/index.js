@@ -135,12 +135,12 @@ export function createController(host, place, o) {
     import('../placestory/longdry/promotion.js').then(({ createApprentice }) => {
       if (disposed) return;
       const name = host.progression.state.customCats?.find((c) => c.id === id())?.name ?? null;
-      const words = ceremonyWords(place, { mentor: (quest === DEP ? castMember(place, 4)?.name : mentorName) || hurtCat(place)?.name || '', name }, k); // (the deputy's ceremony: the leader speaks, the first warrior steps out, as the apprentice ceremony has it)
+      const words = ceremonyWords(place, { mentor: mentorName || hurtCat(place)?.name || '', name }, k);
       // the role is hers from the ceremony's start; the card shows it at once
       save((s) => earnRole(s, id(), quest ?? MED));
       w.log.awardOnce('quest', `rolequest-ceremony-${KEY[quest ?? MED]}`, lineFor(`rq.${k}.award`));
       refreshOwnTag(host.cat, host.progression.state);
-      scene = createApprentice(host, { territory: place, before: null, words });
+      scene = createApprentice(host, { territory: place, before: null, words, ...(quest === DEP ? { mentorRank: RANK_KEYS.leader } : {}) }); // (the deputy's mentor is the leader: she comes down from the rock to touch noses)
     }, (err) => o.note('area', err));
   };
 

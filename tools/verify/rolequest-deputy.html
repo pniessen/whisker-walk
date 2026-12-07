@@ -88,12 +88,23 @@ window.__shot = (name) => {
   } else if (name === 'patrol') {
     deed = D.patrolDeed(host, PLACE, tools);
     const m = marks[0];
-    const at = { x: m.x + 4, z: m.z };
-    put(c, at.x, at.z, FACE(-1, 0)); animateCat(c, 'follow', 0.3, 1.6, true);
-    for (let t = 0; t < 40; t += 0.05) { at.x -= 0.07; at.z = at.z; deed.update(0.05, at); if (at.x < m.x - 6) break; }
-    put(c, at.x, at.z, FACE(-1, 0));
+    const at = { x: door.x, z: door.z };
+    const kits = () => scene.children.filter((o) => /^rq:little\d$/.test(o.name));
+    let ux = 1, uz = 0;
+    for (let i = 0; i < 6000; i++) {
+      const f = kits(), far = Math.max(...f.map((k) => Math.hypot(k.position.x - at.x, k.position.z - at.z)));
+      const d = Math.hypot(m.x - at.x, m.z - at.z);
+      if (d < 3) break;
+      ux = (m.x - at.x) / d; uz = (m.z - at.z) / d;
+      if (far < 3.2 && i > 60) { at.x += ux * 0.07; at.z += uz * 0.07; }
+      deed.update(0.05, at);
+      if (Math.hypot(at.x - door.x, at.z - door.z) > 14 && far < 3.2) break;
+    }
+    put(c, at.x, at.z, FACE(ux, uz)); animateCat(c, 'follow', 0.3, 1.6, true);
     assignShadowCasters(scene);
-    camera.position.set(at.x + 6, ground.y(at.x, at.z) + 2.2, at.z + 3.5); camera.lookAt(at.x - 1, ground.y(at.x, at.z) + 0.5, at.z);
+    // from ahead and to the side, looking back along her path, so both followers are in shot
+    camera.position.set(at.x + ux * 3.2 - uz * 3.0, ground.y(at.x, at.z) + 1.6, at.z + uz * 3.2 + ux * 3.0);
+    camera.lookAt(at.x - ux * 1.8, ground.y(at.x, at.z) + 0.4, at.z - uz * 1.8);
     draw('Deed 2: lead a patrol. Two warriors fall in behind her and walk the three posts with her, then home to the den.');
   } else if (name === 'stranger') {
     deed = D.strangerDeed(host, PLACE, tools);
