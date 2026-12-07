@@ -45,8 +45,10 @@ export const ROLE_RULES = Object.freeze({
   }),
   // body scale on top of the cat's own size (a Maine Coon kit is still the bigger kit)
   scale: Object.freeze({
-    [RANK_KEYS.kit]: 0.8,
-    [RANK_KEYS.apprentice]: 0.92,
+    // a kit stands as big as the game's own kittens (the job kittens 0.6 to 0.62, Mochi, camp kits and the den's little one 0.5);
+    // the apprentice sits between her and a warrior, in the clan camps' own ratio (0.72 / 0.85)
+    [RANK_KEYS.kit]: 0.6,
+    [RANK_KEYS.apprentice]: 0.85,
   }),
   // no role changes walk speed (the elder slowdown was dropped by the owner)
 });

@@ -517,6 +517,8 @@ export interface State {
   /** holiday key -> finds kept (christmas, hanukkah; snowstar<year>, up to 12), or { areaId: lit thirds 0..3 } (winter) */
   holidayFinds: Record<string, number | Record<string, number>>;
   sleepingCats: CustomCat[];
+  /** the Secret Garden: seeds found and four beds (src/gardenseeds.js) */
+  garden: { seeds: Record<string, number>; beds: ({ kind: string; planted: string; watered: string } | null)[] };
   /** the skill-trial rule's one-time migration marker: 1 once run (src/skillwrites.js), 0 on a save from before it */
   trialRule: number;
   /** cat id (preset or made) -> her stats record; absent means the starting profile and no skills */

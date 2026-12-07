@@ -1399,7 +1399,7 @@ describe('in the walk: the real animals, the real prompt and E, a real save', ()
     expect(walk).toMatch(/if \(farm\.jobs\) addFarmHat\(carry, areaData\)/);
     expect(walk).toMatch(/if \(resume\) restoreFarmJobs\(farm, \{ log, carry, area: areaData \}\)/);
     expect(walk.indexOf('restoreFarmJobs(farm')).toBeGreaterThan(walk.indexOf('log.restore(resume.paid)'));
-    const inter = read('game/interactions.js');
+    const inter = read('game/interactprompts.js'); // the prompt ladder, lifted out of interactions.js
     expect(inter.indexOf("s.prompt = { kind: 'farm', data: action }")).toBeGreaterThan(inter.indexOf("s.prompt = { kind: 'quest-complete' }"));
     expect(inter.indexOf("s.prompt = { kind: 'farm', data: action }")).toBeLessThan(inter.indexOf("s.prompt = { kind: 'stray-gift', data: stray }"));
     // the objective line: a quest's comes first, and a race is left alone

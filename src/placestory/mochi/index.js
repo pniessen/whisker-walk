@@ -1,5 +1,5 @@
 // Mochi Grows Up, slice 1: "She comes along, and she can't get up" (docs/superpowers/specs/2026-12-06-new-arcs-design.md,
-// sections 4 and 5). A lazy chunk, fetched by placestory/hook.js only behind ?mochi=1 and only in the Neighbourhood and the Park,
+// sections 4 and 5). A lazy chunk, fetched by placestory/hook.js unless ?mochi=0 and only in the Neighbourhood and the Park,
 // on a walk alone, once Mochi is home.
 //
 // It is joined to the place's own story (the Neighbourhood has one) behind the one `session.story`, so the walk has no new lines:
