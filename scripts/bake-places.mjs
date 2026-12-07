@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AREA_LOADERS } from '../src/world/areas.js';
-import { candidates } from '../tools/verify/bake-places-views.js';
+import { CLOSEUPS } from '../tools/verify/bake-places-closeups.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -34,7 +34,7 @@ try {
   const cdir = join(root, 'tools/verify/world-map-thumbs/cands');
   if (CANDS) mkdirSync(cdir, { recursive: true });
   const tryViews = opt('--views-json', null) ? JSON.parse(readFileSync(opt('--views-json'), 'utf8')) : {}; // { id: [3 views] } to try instead
-  const jobs = ids.flatMap((id) => (CANDS ? (tryViews[id] ?? candidates(id)).map((cam, i) => ({ id, cam, label: `${id}-${'abc'[i]}` })) : [{ id, cam: '', label: id }]));
+  const jobs = ids.flatMap((id) => (CANDS ? (tryViews[id] ?? CLOSEUPS[id]).map((cam, i) => ({ id, cam, label: `${id}-${'abcdef'[i]}` })) : [{ id, cam: '', label: id }]));
   for (const { id, cam, label } of jobs) {
     const url = `http://127.0.0.1:${PORT}/tools/verify/bake-places.html?area=${id}${cam ? `&cam=${encodeURIComponent(cam)}` : ''}`;
     const r = spawnSync('node', ['scripts/record-page.mjs', '--url', url, '--out', shots, '--shots', 'view', '--size', SIZE, '--chrome', chrome], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
@@ -52,11 +52,11 @@ try {
     console.log(`${id}: ${kb.toFixed(1)} kB`);
   }
   if (CANDS) { // contact sheets of six places a page (three views each), labelled place/a/b/c
-    for (let p = 0; p * 6 < ids.length; p++) {
-      const rows = ids.slice(p * 6, p * 6 + 6).map((id) => `<div class=r><b>${id}</b>${'abc'.split('').map((l) => `<figure><img src="cands/${id}-${l}.png"><i>${id}/${l}</i></figure>`).join('')}</div>`).join('');
+    for (let p = 0; p * 8 < ids.length; p++) {
+      const rows = ids.slice(p * 8, p * 8 + 8).map((id) => `<div class=r><b>${id}</b>${'ab'.split('').map((l) => `<figure><img src="cands/${id}-${l}.png"><i>${id}/${l}</i></figure>`).join('')}</div>`).join('');
       const html = join(root, `tools/verify/world-map-thumbs/sheet${p + 1}.html`);
       writeFileSync(html, `<!doctype html><meta charset=utf-8><style>body{margin:0;background:#1c2431;color:#f1e0c2;font:16px sans-serif}.r{display:flex;align-items:center;gap:4px;margin:2px}b{width:90px}figure{margin:0;position:relative}i{position:absolute;left:6px;top:4px;background:#000a;padding:1px 6px;font-style:normal}</style>${rows}`);
-      spawnSync(chrome, ['--headless=new', '--hide-scrollbars', `--screenshot=${html.replace('.html', '.png')}`, '--window-size=1300,1400', `file://${html}`], { stdio: 'ignore' });
+      spawnSync(chrome, ['--headless=new', '--hide-scrollbars', `--screenshot=${html.replace('.html', '.png')}`, '--window-size=900,1900', `file://${html}`], { stdio: 'ignore' });
       console.log(`sheet ${html.replace('.html', '.png')}`);
     }
   } else console.log(`total ${total.toFixed(0)} kB for ${ids.length} places`);

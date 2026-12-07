@@ -89,5 +89,11 @@
     scene.traverse((o) => { if (o.isMesh && !o.isLight) { const b = new THREE.Box3().setFromObject(o); const sz = b.getSize(new THREE.Vector3()); if (sz.y > 5 && sz.x < 60 && sz.z < 60) { const c = b.getCenter(new THREE.Vector3()); tall.push([Math.round(c.x), Math.round(b.max.y), Math.round(c.z)]); } } });
     return { spawn: area.spawn, bounds: area.bounds, tall: tall.slice(0, 400) };
   };
+  // Dev aid: the named things in the scene with their world positions (to aim a close-up at).
+  window.__names = () => {
+    const out = [];
+    scene.traverse((o) => { if (o.name && !o.isLight && o.parent) { const v = o.getWorldPosition(new THREE.Vector3()); out.push(`${o.name}@${v.x.toFixed(0)},${v.y.toFixed(0)},${v.z.toFixed(0)}`); } });
+    return out;
+  };
   window.__ready = true;
 </script>
