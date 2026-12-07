@@ -1082,7 +1082,7 @@ describe('the visitors', () => {
 
   it('every child starts on free ground by its grown-up, whatever the seed', () => {
     for (let i = 0; i < 60; i++) for (const p of pairs(visitors(8, `start ${i}`))) childRules(p, null, 0);
-  });
+  }, 120_000); // ~6-10 s alone; the full suite and a busy CI shard are several times slower, and the 30 s default is too near
 
   it('are a handful: eight on the high tier, fewer on the lower ones, never none', () => {
     expect(VISITOR.MAX).toBe(8);
