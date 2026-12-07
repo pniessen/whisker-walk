@@ -3,7 +3,7 @@
 import './helpers/jobtools.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { createStoryCard, SHOW_SECS } from '../src/ui/storycard.js';
+import { createStoryCard, PHONE_SHOW_SECS } from '../src/ui/storycard.js';
 import { fakePage } from './helpers/moonpage.js';
 
 const box = (left, top, right, bottom) => ({ getBoundingClientRect: () => ({ left, right, top, bottom, width: right - left, height: bottom - top }) });
@@ -35,7 +35,7 @@ describe('the story card and the "Your cat\'s stars" card', () => {
     delete on['.skill-unlock'];
     r.c.update(0.1);
     expect(r.c.els.card.style.display).toBe('block');
-    r.c.update(SHOW_SECS - 1);
+    r.c.update(PHONE_SHOW_SECS - 1);
     expect(r.c.isOpen()).toBe(true);
     r.c.dispose();
   });
