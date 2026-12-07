@@ -472,7 +472,7 @@ function faceReach(l, e, t, scale) {
   if (Math.min(hi, thi) - Math.max(lo, tlo) <= 1e-9) return 0; // not across from it
   const gap = nx > 0 ? t.minX - x0 : nx < 0 ? x0 - t.maxX : nz > 0 ? t.minZ - z0 : z0 - t.maxZ;
   if (gap < -1e-9) return 0; // not beyond the edge
-  return (t.y - l.y > HEAD_CLEAR + 1e-9 ? HEAD_REACH : BODY_REACH) * scale + REACH_PAD - gap;
+  return (t.y - l.y > Math.min(HEAD_CLEAR, 0.473 * scale) + 1e-9 ? HEAD_REACH : BODY_REACH) * scale + REACH_PAD - gap;
 }
 const guardCache = new Map();
 // The guards for a cat of `scale`, rounded up to the next 0.05 (and to CAT_SCALE_MAX at most).
