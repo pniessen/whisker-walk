@@ -260,7 +260,8 @@
    "file": "src/ui/denshop.js",
    "why": "HTML fragment or token from a local/imported builder or table (SVG shapes, emblem, hint/extra slot, class lists) whose own text is escaped or constant where it is built.",
    "items": {
-    "renderDenShopHtml::ui.padKeysHtml": 1
+    "renderDenShopHtml::ui.padKeysHtml": 1,
+    "renderDenShopHtml::body": 1
    }
   },
   {
