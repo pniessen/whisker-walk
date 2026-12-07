@@ -47,6 +47,7 @@ html:not(.board-joystick) .tui-joystick-rest { display: none; }
 
 /* A second child's tap (?spotter=1, src/board/spotter.js): a glowing ring that stays on the thing for 6 s, then fades (its opacity is set per frame). */
 .board-spot { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 7px solid rgba(255, 238, 150, 0.95); background: rgba(255, 238, 150, 0.2); box-shadow: 0 0 22px 6px rgba(255, 230, 120, 0.7); pointer-events: none; z-index: 40; }
+.board-trail { position: fixed; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 244, 190, 0.95) 0%, rgba(255, 230, 120, 0.55) 45%, rgba(255, 230, 120, 0) 72%); pointer-events: none; z-index: 39; } /* the drawn trail, 8 s */
 .board-spot-ground { width: 70px; height: 70px; margin: -35px 0 0 -35px; border-style: dotted; }
 
 /* The Board profile's picture by the cat's name (src/board/boot.js avatarBadge): a round badge, top left of the home screen, past the console's switcher. */
