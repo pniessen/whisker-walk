@@ -85,6 +85,7 @@ html:not(.tv):has(.hf-greet) .visit-cel.style-c .visit-cel-bubble { top: 38px; }
 html:not(.tv):has(.visit-cel.style-c:not(.away)) .hf-greet { visibility: hidden; }
 }
 html:not(.tv):has(.hf-greet) .visit-welcome { margin-top: 30px; }
+html.tv:has(.hf-greet) .visit-cel.style-c .visit-cel-bubble { top: calc(24px + 60px * var(--tv-s, 1)); } /* the Board's greeting is two lines: the bubble hangs below it */
 .dr-title.hf-snow { position: relative; }
 .dr-title.hf-snow::after { content: ""; position: absolute; left: 6px; top: -3px; width: 3px; height: 3px; border-radius: 50%; background: #fff;
   box-shadow: 22px 3px #fffc, 58px -1px #fff, 96px 4px #fffc, 140px 0 #fff, 7px 22px #fff8, 66px 24px #fffc, 118px 21px #fff8; opacity: .85; animation: hf-drift 6s ease-in-out infinite; pointer-events: none; }

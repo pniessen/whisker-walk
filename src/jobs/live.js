@@ -8,6 +8,7 @@ import { validateJob } from './recipe.js';
 import { createJobRun } from './runner.js';
 import { createLadder, LADDER } from './ladder.js';
 import { createJobLog } from './joblog.js';
+import { track } from '../diagnostics.js';
 import { jobText } from './jobtext.js';
 import { finishJob, payJob } from './finish.js';
 import { createJobBox } from './jobbox.js';
@@ -137,7 +138,7 @@ function buildJob(ctx, undo) {
   const makePeople = ctx.people ?? jobPeopleKit(); // (the walk's own pack, else the one a place with a person loaded: places/registry.js)
   const actorCtx = { scene, people: typeof makePeople === 'function' ? () => (crowd ??= makePeople({ camera: ctx.camera, reducedMotion: reduced })) : makePeople, reducedMotion: reduced, groundY };
   const tickCrowd = () => { if (crowd && ctx.camera) { try { crowd.update(); } catch (err) { ctx.note?.('job', err); } } };
-  const kctx = { camera: ctx.camera, session, player, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state, resumed: !!ctx.saved };
+  const kctx = { camera: ctx.camera, session, player, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state, resumed: !!ctx.saved, glance: /** @type {((stops: object[]) => boolean) | undefined} */ (undefined) };
 
   // recipe.cast: the characters that span steps (Old Salty, the mother cat), built now, before the glimpse, and alive until the ending starts.
   // An ending may adopt some (ctx.cast.adopt(who) -> the actor) and then owns them: they are freed when the ending is.
@@ -155,6 +156,7 @@ function buildJob(ctx, undo) {
     session.autoTrot = null;
     if (handle) exitKind(handle, reason);
     if (reason === 'done') jobLog.stepEnd({ job: recipe.id, step: stepIndex, secs: Math.round(stepSecs), rung: topRung, retries });
+    track('job-step', { id: recipe.id, step: stepIndex, out: reason, secs: Math.round(stepSecs), help: topRung, retries }); // the reports (docs/telemetry.md): every end, not only 'done'
     beacon = null; handle = null; stepIndex = -1; hop = null;
   }
 
@@ -213,7 +215,7 @@ function buildJob(ctx, undo) {
     // Paid now, at the last step: the ending scene and the finish box follow, and leaving during them is leaving a finished job.
     try {
       payResult = payJob({ log: ctx.log, progression: ctx.progression, recipe, place: recipe.place });
-      jobLog.jobEnd({ job: recipe.id, outcome: 'done' });
+      jobLog.jobEnd({ job: recipe.id, outcome: 'done' }); track('job', { id: recipe.id, out: 'done', steps: recipe.steps.length });
       paid = true;
     } catch (err) { ctx.note?.('job', err); }
   }
@@ -233,7 +235,14 @@ function buildJob(ctx, undo) {
     ? createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, premise: premiseText, caption: !ctx.cardShowedPremise, stops: recipe.glimpse, reduced, session, onDone: () => { glimpseLive = null; } })
     : null;
   let glimpseLive = glimpse;
-  undo.push(() => glimpse?.dispose());
+  undo.push(() => glimpseLive?.dispose());
+  // A short camera glance from a step's own code (kctx.glance(stops)): the same camera drift as the opening glimpse, no caption. Never in a split (co-walk) job, on a
+  // resumed walk, while another glimpse runs; any key skips it. -> whether it started.
+  kctx.glance = (/** @type {object[]} */ stops) => {
+    if (glimpseLive || disposed || ctx.skipGlimpse || ctx.split || ctx.saved || !ctx.camera || !ctx.hudRoot || !Array.isArray(stops) || !stops.length) return false;
+    glimpseLive = createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, caption: false, stops, reduced, session, onDone: () => { glimpseLive = null; } });
+    return true;
+  };
 
   // Mine: tell the room (once per step; a credited step is never echoed). Credited: the partner's, so no send.
   function stepDone(i, jobDone, credited = false) {
@@ -357,7 +366,7 @@ function buildJob(ctx, undo) {
       disposed = true;
       active = false;
       const safe = (f) => { try { f(); } catch (err) { try { ctx.note?.('job', err); } catch { /* ignore */ } } }; // one part failing to go must not leave the rest (the camera hold, the sparkle) up
-      safe(() => { if (!paid) jobLog.jobEnd({ job: recipe.id, outcome: 'left' }); });
+      safe(() => { if (!paid) { jobLog.jobEnd({ job: recipe.id, outcome: 'left' }); track('job', { id: recipe.id, out: 'left', step: stepIndex }); } });
       safe(() => leaveStep('left'));
       safe(() => { glimpseLive?.dispose(); }); glimpseLive = null;
       safe(() => { ending?.dispose?.(); }); ending = null;

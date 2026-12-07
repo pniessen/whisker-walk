@@ -43,27 +43,51 @@ export function shaftFade(d) {
   return SHAFT_FADE.nearLeft + (1 - SHAFT_FADE.nearLeft) * u * u * (3 - 2 * u);
 }
 // -> { group, update(t, catPos?), dispose() }: also used by place code and tests directly.
-export function buildShaft(at, { reduced = false, groundY = 0, scale = 1, boost = 1, height = SHAFT.height } = {}) {
+// Options: reduced, groundY, scale (width), boost (brightness), height; and for a slender beam seen from far away (the Woods' meeting light):
+//   grad      stack the outer veil in this many bands, brightest at the foot and fading up (a beam, not a wall)
+//   goneNear  metres from the target inside which it is gone, fading in to full by `goneNear * 2` (default: the usual fade, never gone)
+//   distBoost extra brightness (a fraction, e.g. 1.2 = 2.2 times in all) that builds up between 30 and 90 m off, so a far beam still reads over the trees
+export function buildShaft(at, { reduced = false, groundY = 0, scale = 1, boost = 1, height = SHAFT.height, grad = 0, goneNear = 0, distBoost = 0 } = {}) {
   const group = new THREE.Group();
   group.name = 'job-shaft';
   group.userData.noMerge = true;
-  const far = scale > 1; // a shaft for something very far off is a little brighter
+  const far = scale > 1 || grad > 0; // a shaft for something very far off is a little brighter
   const outerBase = Math.min(0.9, (far ? SHAFT_OPACITY.farOuter : SHAFT_OPACITY.outer) * boost), coreBase = far ? SHAFT_OPACITY.farCore : SHAFT_OPACITY.core;
-  const outer = mesh(tube(12, SHAFT.foot, SHAFT.top, SHAFT.height), outerBase);
+  const r = (u) => SHAFT.foot + (SHAFT.top - SHAFT.foot) * u;
+  // the veil: one tube, or `grad` bands of it (each band's own base opacity: 1.6 at the foot down to 0.4 at the top, times outerBase)
+  const bands = [];
+  if (grad > 0) {
+    for (let i = 0; i < grad; i++) {
+      const u0 = i / grad, u1 = (i + 1) / grad;
+      const m = mesh(tube(10, r(u0), r(u1), SHAFT.height / grad), outerBase);
+      m.position.y = u0 * SHAFT.height;
+      bands.push({ m, k: 1.6 - 1.2 * (i / Math.max(1, grad - 1)) });
+      group.add(m);
+    }
+  } else {
+    const m = mesh(tube(12, SHAFT.foot, SHAFT.top, SHAFT.height), outerBase);
+    bands.push({ m, k: 1 });
+    group.add(m);
+  }
   const core = mesh(tube(10, SHAFT.foot * 0.45, SHAFT.top * 0.4, SHAFT.height), Math.min(1, coreBase * boost));
-  group.add(outer, core);
+  group.add(core);
   group.position.set(at.x, (at.y ?? groundY), at.z);
   group.scale.set(scale, height / SHAFT.height, scale); // a short shaft for something close
   return {
     group,
     update(t, cat) {
-      const fade = cat ? shaftFade(Math.hypot(cat.x - group.position.x, cat.z - group.position.z)) : 1;
-      outer.material.opacity = outerBase * fade;
-      core.material.opacity = Math.min(1, (coreBase + (reduced ? 0 : 0.03 * Math.sin(t * 1.7))) * boost) * fade;
+      const d = cat ? Math.hypot(cat.x - group.position.x, cat.z - group.position.z) : Infinity;
+      let fade = cat ? shaftFade(d) : 1;
+      if (goneNear > 0 && cat) { const u = Math.min(1, Math.max(0, (d - goneNear) / goneNear)); fade = u * u * (3 - 2 * u); } // gone inside goneNear, full from twice that
+      const lift = distBoost > 0 && cat ? 1 + distBoost * Math.min(1, Math.max(0, (d - 30) / 60)) : 1;
+      for (const b of bands) b.m.material.opacity = Math.min(0.9, outerBase * b.k * lift) * fade;
+      core.material.opacity = Math.min(1, (coreBase + (reduced ? 0 : 0.03 * Math.sin(t * 1.7))) * boost * lift) * fade;
+      for (const b of bands) b.m.visible = fade > 0.003;
+      core.visible = fade > 0.003; // (the group's own `visible` is left to whoever hides the column)
       if (reduced) return;
       group.rotation.z = 0.012 * Math.sin(t * 0.8); group.rotation.x = 0.012 * Math.cos(t * 0.6);
     },
-    dispose() { free(outer); free(core); group.parent?.remove(group); },
+    dispose() { for (const b of bands) free(b.m); free(core); group.parent?.remove(group); },
   };
 }
 
@@ -105,7 +129,7 @@ registerStepFx('shaft', {
     const raw = step.beacon?.shaft ?? step.beacon?.at ?? step.where; // one target, or a list of them
     // it always rises from the ground (a target on a roof is seen by the column passing it, from below)
     const list = (Array.isArray(raw) ? raw : [raw]).map((at) => {
-      const s = buildShaft({ x: at.x, y: k.groundY ? k.groundY(at.x, at.z) : 0, z: at.z }, { reduced: k.reduced, scale: at.scale ?? step.beacon?.shaftScale ?? 1, height: at.height ?? SHAFT.height, boost: step.beacon?.shaftBoost ?? 1 }); // (a target in a list may carry its own `scale`: a slim one beside the cat)
+      const s = buildShaft({ x: at.x, y: k.groundY ? k.groundY(at.x, at.z) : 0, z: at.z }, { reduced: k.reduced, scale: at.scale ?? step.beacon?.shaftScale ?? 1, height: at.height ?? SHAFT.height, boost: at.boost ?? step.beacon?.shaftBoost ?? 1, grad: at.grad ?? 0, goneNear: at.goneNear ?? 0, distBoost: at.distBoost ?? 0 }); // (a target in a list may carry its own `scale`: a slim one beside the cat)
       k.scene.add(s.group);
       return s;
     });

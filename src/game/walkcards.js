@@ -144,7 +144,7 @@ export function guideSummaryLines(lesson, /** @type {Record<string, number>} */ 
 // an entity) and wraps each line in its own tag. Every other character is a
 // literal or a number, so nothing else needs escaping. null where a line
 // does not apply.
-export function bankedLines({ isRecord, streak, mochiArrived, broughtHome, winterLines = [] }, { html = false } = {}) {
+export function bankedLines({ isRecord, streak, mochiArrived, broughtHome, winterLines = /** @type {string[]} */ ([]) }, { html = false } = {}) {
   const name = html ? escapeHtml(carryLabel(broughtHome)) : carryLabel(broughtHome);
   const paw = html ? PAW : '🐾';
   const nbsp = html ? '&nbsp;' : '\u00a0';

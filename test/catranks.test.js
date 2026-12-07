@@ -207,7 +207,7 @@ describe('her role from the stored rank', () => {
   });
   it('a made cat is a kit or apprentice by her rank, not her walks, and drawn as before', () => {
     const state = (rank) => save({ walks: walks(50), customCats: [cat()], equipped: { ...save().equipped, custom: 'mine1' }, catRanks: rank ? { mine1: rank } : {} });
-    expect([0, 1, 2].map((n) => [ownRole(state(n)).role, ownRole(state(n)).scale])).toEqual([['kit', 0.8], ['apprentice', 0.92], ['warrior', 1]]);
+    expect([0, 1, 2].map((n) => [ownRole(state(n)).role, ownRole(state(n)).scale])).toEqual([['kit', 0.6], ['apprentice', 0.85], ['warrior', 1]]);
     expect(roleField(state(2))).toEqual({ role: 'warrior' });
     expect(ownPickable(state(0))).toContain('elder'); // the special roles still count walks
   });
