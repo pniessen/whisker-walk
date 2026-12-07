@@ -160,7 +160,7 @@ describe('builder — roundedBox (Wave 4.1)', () => {
     // Neighborhood 400 -> 316: the street beauty round (neighborhoodstreet.js) bakes the flower patches into five meshes each
     // (one per bloom colour and one for stems and leaves; they were twelve), 12 patches, 84 fewer; its kerbs, fringe, beds, tracks,
     // mailbox and lamp parts are folded into meshes the area already had, so nothing else moved.
-    const expected = { neighborhood: 323, park: 183, docks: 521, seaside: 71, den: 288 }; // park 181 -> 183 (the squirrels' drey: two meshes) and seaside 70 -> 71 (the seal's rock, buoy and stepping stones, one mesh): skill trials slice 2
+    const expected = { neighborhood: 323, park: 183, docks: 521, seaside: 71, den: 300 }; // park 181 -> 183 (the squirrels' drey: two meshes) and seaside 70 -> 71 (the seal's rock, buoy and stepping stones, one mesh): skill trials slice 2; den 288 -> 300: the hidden cat flap (main)
     const builds = {
       neighborhood: buildNeighborhood, park: buildPark, docks: buildDocks,
       seaside: buildSeaside, den: buildDen,
@@ -355,7 +355,7 @@ describe('world files — horizon band wiring (Wave 4.3)', () => {
     // it. Measured per area before the band was wired in. Seaside 26 -> 27:
     // polish-places Task 4's boardwalk end (step board and posts) stands on
     // the sand and takes a soft decal like any other low prop.
-    const expected = { neighborhood: 65, park: 46, docks: 67, seaside: 27, den: 20 };
+    const expected = { neighborhood: 65, park: 46, docks: 67, seaside: 27, den: 24 }; // den 20 -> 24: the hidden cat flap's low pieces each take a soft decal (neighborhood 61 -> 65 and park 42 -> 46: the trial steps take soft decals)
     const builds = {
       neighborhood: buildNeighborhood, park: buildPark, docks: buildDocks,
       seaside: buildSeaside, den: buildDen,

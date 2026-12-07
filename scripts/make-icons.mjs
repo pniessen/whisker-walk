@@ -9,10 +9,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, copyFileSync, existsS
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pickChrome } from './chromepath.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const chromeAt = process.argv.indexOf('--chrome');
-const CHROME = chromeAt > 0 ? process.argv[chromeAt + 1] : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromeAt > 0 ? process.argv[chromeAt + 1] : pickChrome();
 
 const svg = readFileSync(join(root, 'public/icon.svg'), 'utf8');
 

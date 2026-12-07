@@ -54,7 +54,7 @@ const AREAS = [
   // Seaside 26 -> 27: polish-places Task 4's boardwalk end (step board and
   // two posts) is a new low prop on the sand and takes its own decal.
   ['seaside', buildSeaside, 27, false],
-  ['den', buildDen, 20, true],
+  ['den', buildDen, 24, true], // 20 -> 24: the hidden cat flap's low pieces (world/denflap.js)
   // Appletree Farm: its buildings, bales, trees and small props.
   ['farm', buildFarm, 56, false], // 51 + the paddock fence run's five posts (src/world/trialsteps.js)
   // The Fairground: its stalls, tents, rides' bases, trees and small props.

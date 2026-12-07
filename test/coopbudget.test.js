@@ -127,7 +127,7 @@ const SCENES = [
   ['river', buildRiver, 94990, 296, 254],
   ['moor', buildMoor, 95350, 207, 162],
   ['pines', buildPines, 98800, 244, 186],
-  ['den', buildDen, 45110, 417, 294],
+  ['den', buildDen, 45400, 420, 297], // the hidden cat flap (world/denflap.js) added about 230 triangles and a few meshes
   ['farm', buildFarm, 84100, 371, 297], // 84,061 with the paddock fence run's five posts and the egg's nest (skill trials slice 2); 83,940 before
   ['market', buildMarket, 77940, 267, 148],
   ['gorge', buildGorge, 97900, 180, 150],
