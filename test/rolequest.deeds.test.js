@@ -7,6 +7,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 stubCanvasDocument({ measureText: 10 });
 const D = await import('../src/rolequest/deeds.js');
 const A = await import('../src/rolequest/anchors.js');
+A.setErrandSpots((await import('../src/errands/spots.js')).ERRAND_SPOTS);
 const { startQuest, setDeed, earnRole } = await import('../src/catrolewrites.js');
 const { rolesOf, ceremonyWaits } = await import('../src/catroles.js');
 const { CLAN_TERRITORIES } = await import('../src/rolequestflag.js');

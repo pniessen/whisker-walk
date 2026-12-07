@@ -15,7 +15,7 @@ import { refreshOwnTag } from '../game/owntag.js';
 import { CLAN_TERRITORIES } from '../rolequestflag.js';
 import { createActor } from '../placestory/longdry/actors.js';
 import { RANK_KEYS } from '../wordset.js';
-import { mentorLook, mentorSpot, isClanPlace, hurtCat } from './anchors.js';
+import { mentorLook, mentorSpot, isClanPlace, hurtCat, setErrandSpots } from './anchors.js';
 import { marker, glint, herb, pouch, POUCH_AT, MOUTH_AT } from './meshes.js';
 import { plantsDeed, hurtDeed, sortDeed } from './deeds.js';
 import { lineFor, ceremonyWords } from './words.js';
@@ -45,8 +45,9 @@ export function createController(host, place, o) {
   const roles = rolesOf(state(), id());
   const worn = roleOn(state(), id()) === RANK_KEYS.medicine;
   const head = /** @type {import('three').Object3D} */ (/** @type {{ userData: { parts?: { head?: import('three').Object3D } } }} */ (host.cat).userData.parts?.head ?? host.cat);
+  const breed = () => /** @type {{ userData: { breed?: string } }} */ (host.cat).userData.breed;
   const stars = () => {
-    const s = effectStars(state(), id(), state().equipped.cat);
+    const s = effectStars(state(), id(), breed());
     return worn ? { ...s, senses: Math.min(5, s.senses + 1) } : s; // herb nose: one star keener while she wears the role
   };
   let mouth = /** @type {import('three').Object3D | null} */ (null);
@@ -57,7 +58,7 @@ export function createController(host, place, o) {
       if (on && !mouth) { mouth = herb('rq:mouth-herb'); mouth.position.set(MOUTH_AT.x, MOUTH_AT.y, MOUTH_AT.z); mouth.rotation.x = Math.PI / 2; mouth.scale.setScalar(0.8); head.add(mouth); }
       else if (!on && mouth) { mouth.removeFromParent(); mouth = null; }
     },
-    reach: () => revealRange(state().equipped.cat, stars()),
+    reach: () => revealRange(breed(), stars()),
   };
 
   // the look: a herb pouch at the neck, unless a collar or a neck thing is worn there
@@ -169,7 +170,8 @@ export function joinRoleQuest(session, inner, o) {
   const host = /** @type {import('../types/placestory.js').StoryHost | undefined} */ (inner?.host ?? own?.host);
   /** @type {ReturnType<typeof createController> | null} */ let ctl = null;
   const safe = (/** @type {() => void} */ fn) => { try { fn(); } catch (err) { o.note('area', err); ctl?.dispose(); ctl = null; } };
-  if (host && isClanPlace(o.place)) safe(() => { ctl = createController(host, o.place, o); });
+  let gone = false;
+  if (host && isClanPlace(o.place)) import('../errands/spots.js').then((m) => { setErrandSpots(m.ERRAND_SPOTS); if (!gone) safe(() => { ctl = createController(host, o.place, o); }); }, (err) => o.note('area', err));
   const base = inner ?? {};
   return {
     ...base,
@@ -189,7 +191,7 @@ export function joinRoleQuest(session, inner, o) {
     noClimb: () => inner?.noClimb?.() === true,
     softPaws: () => inner?.softPaws?.() === true,
     paw: () => inner?.paw?.() ?? null,
-    dispose() { safe(() => ctl?.dispose()); inner?.dispose?.(); own?.dispose?.(); },
+    dispose() { gone = true; safe(() => ctl?.dispose()); inner?.dispose?.(); own?.dispose?.(); },
     controller: () => ctl,
   };
 }

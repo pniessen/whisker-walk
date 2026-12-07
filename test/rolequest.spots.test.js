@@ -6,6 +6,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 
 stubCanvasDocument({ measureText: 10 });
 const A = await import('../src/rolequest/anchors.js');
+A.setErrandSpots((await import('../src/errands/spots.js')).ERRAND_SPOTS);
 const { flood } = await import('./helpers/errandflood.js');
 const { AREA_LOADERS } = await import('../src/world/areas.js');
 const { isWalkableAt } = await import('../src/player.js');

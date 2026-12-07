@@ -3,7 +3,6 @@
 // (src/errands/spots.js, each checked against the built world by test/errandspots.test.js). test/rolequest.spots.test.js checks every
 // spot made here against the built world too (on ground a cat can stand on and walk to). A lazy file (the role quests' chunk).
 import { campLayout } from '../world/camplayout.js';
-import { ERRAND_SPOTS } from '../errands/spots.js';
 import { castFor, CLAN_COATS, clanCast } from '../clancast.js';
 import { seedFromCode } from '../rng.js';
 
@@ -12,6 +11,11 @@ import { seedFromCode } from '../rng.js';
 /** The five clan territories: each has a camp, a clan and a home to be the guest of. */
 export const CLAN_PLACES = Object.freeze(['woods', 'river', 'moor', 'pines', 'gorge']);
 export const isClanPlace = (/** @type {unknown} */ p) => typeof p === 'string' && CLAN_PLACES.includes(p);
+
+// The errands' start spots (src/errands/spots.js, a lazy chunk nothing may import statically): the controller fetches them with import() and
+// hands them over before any spot is asked for (a test does the same).
+/** @type {typeof import('../errands/spots.js').ERRAND_SPOTS} */ let ERRAND_SPOTS = /** @type {never} */ (Object.freeze({}));
+export const setErrandSpots = (/** @type {typeof ERRAND_SPOTS} */ rows) => { ERRAND_SPOTS = rows; };
 
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const toward = (/** @type {Pt} */ from, /** @type {Pt} */ to, /** @type {number} */ m) => {
