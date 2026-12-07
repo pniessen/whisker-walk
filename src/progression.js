@@ -76,7 +76,7 @@ import { SCAR_SITES, addScar, fadeScars, sanitizeScarList, isCastId, sanitizeSca
   renderScars, SCARRED_INTRUDERS_MAX } from './scars.js';
 import { isPlayerId, emptyColony, sanitizeColony, mergeColony, feedCat, headStartFor, tradeEffect, rewardsDue,
   feedKey, isColonyId, settleTaming, tamedCats } from './colony.js';
-import { isStrayName } from './straynames.js';
+import { isStrayName } from './straynames.js'; import { emptyDenWishes, sanitizeDenWishes } from './denwishes.js'; // den cats' wishes (src/denwishes.js)
 // v21 Stream 3a: the two den-role SELECTION verdicts. clanroles.js is a leaf
 // (clanwords/rng/straynames only), so this edge is cycle-free. RANK_KEYS is the
 // one place the borrowed vocabulary's keys are spelled, so no literal is typed
@@ -698,7 +698,7 @@ function defaultState() {
     crystal: { step: 0, sparks: 0, album: 0, forge: 0, songs: 0, deep: 0, chimes: 0 },
     // Snowville, the Treehouse and the Jungle (milestone N0): each a story step and an album bitmask, nothing earns them yet.
     snowville: { step: 0, candles: 0, album: 0 }, treehouse: { step: 0, letters: 0, album: 0 }, jungle: { step: 0, fruit: 0, album: 0 },
-    den: { owned: [], placed: {} }, placeStories: {}, // placeStories: src/placestory/save.js; additive, SAVE_VERSION stays 4
+    den: { owned: [], placed: {} }, placeStories: {}, denWishes: emptyDenWishes(), // placeStories: src/placestory/save.js, denWishes: src/denwishes.js; additive, SAVE_VERSION stays 4
     // v18 Cat Skills. `skills` is the list of ability ids already earned —
     // stored rather than derived so a later threshold change can never
     // revoke an ability a child has already unlocked. `feats` is the
@@ -1487,7 +1487,7 @@ function sanitizeState(parsed) {
     snowville: sanitizeSnowville(parsed.snowville),
     treehouse: sanitizeTreehouse(parsed.treehouse),
     jungle: sanitizeJungle(parsed.jungle),
-    den: sanitizeDen(parsed.den), placeStories,
+    den: sanitizeDen(parsed.den), placeStories, denWishes: sanitizeDenWishes(parsed.denWishes, isStrayName),
     skills: skillsUnion(sanitizeSkills(parsed.skills), catStats), // (the union of every cat's skills too)
     feats,
     duskWalks: Math.min(DUSK_WALKS_MAX, asFiniteNonNegInt(parsed.duskWalks, 0)),
@@ -2025,11 +2025,8 @@ export function createProgression(storage) {
       const e = state.scarredIntruders.find((x) => x.id === castId);
       return e ? renderScars(e.scars, castId) : [];
     },
-    // buyDenItem(id) → bool — mirrors buy() above but against DEN_ITEMS/
-    // state.den.owned instead of CATALOG/state.unlocked: known id, not
-    // already owned, enough points. Kept separate from buy() rather than
-    // folded into CATALOG/kind because den furniture has no `requires` gate
-    // and owned is a flat array, not a per-kind bucket under `unlocked`.
+    // buyDenItem(id) → bool — mirrors buy() above but against DEN_ITEMS/state.den.owned instead of CATALOG/state.unlocked: known id,
+    // not already owned, enough points. Kept separate from buy(): den furniture has no `requires` gate and owned is a flat array.
     /** @param {string} id @returns {boolean} */
     buyDenItem(id) {
       const item = DEN_ITEMS[id];
@@ -2039,6 +2036,8 @@ export function createProgression(storage) {
       save();
       return true;
     },
+    // The den cats' wishes (src/denwishrules.js): applyDenWishes(change) runs the change (grant a wish, hold a feast; it spends the paws) on the state and saves when it says true.
+    applyDenWishes(/** @type {(s: typeof state) => boolean} */ change) { const ok = !!change(state); if (ok) save(); return ok; },
     // placeDenItem(spotId, itemId) → bool — itemId may be null to clear the
     // spot. Validates spotId is a known DEN_SPOTS id and (when not clearing)
     // itemId is a known DEN_ITEMS id the player actually owns. DECISION: a
