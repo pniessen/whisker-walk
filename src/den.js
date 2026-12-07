@@ -6,6 +6,8 @@
 // progression.js -> den.js is one-directional.
 
 import { CART_DEN_ITEMS } from './cart.js';
+import { ROOM_ITEMS, PLAYROOM_ITEMS, ROOM_OF_SPOT } from './denrooms.js';
+import { upstairsOn } from './upstairsflag.js';
 /** @typedef {import('./types/save.js').DenItem} DenItem */
 /** @typedef {import('./types/save.js').DenSpot} DenSpot */
 
@@ -39,7 +41,32 @@ export const DEN_ITEMS = {
   dresser: { name: 'Oak Dresser', price: 55 },
   // --- the Travelling Cart (src/cart.js): bought only in the piece's week, always hers after. ---
   ...CART_DEN_ITEMS,
+  // --- the Upstairs (src/denrooms.js): room 1 itself (owned, never placed) and its six pieces (only on its own spots). ---
+  ...ROOM_ITEMS,
+  ...PLAYROOM_ITEMS,
 };
+
+// May this piece stand on this spot, for a save that owns `owned`? A room is never placed. A room's piece stands only on
+// its own room's spots; a den spot takes everything else. A room spot also takes the Travelling Cart's pieces, and only
+// once the room is owned. The one rule for the sanitizer, placing, and the den shop.
+/** @param {string} spotId @param {string} itemId @param {readonly string[]} owned */
+export function canPlaceDen(spotId, itemId, owned) {
+  const item = Object.hasOwn(DEN_ITEMS, itemId) ? DEN_ITEMS[itemId] : null;
+  if (!item || item.room || !owned.includes(itemId)) return false;
+  const room = Object.hasOwn(ROOM_OF_SPOT, spotId) ? ROOM_OF_SPOT[spotId] : null;
+  if (!room) return !item.forRoom;
+  return owned.includes(room) && (item.forRoom === room || typeof item.cart === 'number');
+}
+
+// Is this den item for sale to a save that owns `owned`? The Upstairs' rows only with the switch on (src/upstairsflag.js),
+// and a room's pieces only once the room is hers. Everything else as before.
+/** @param {string} id @param {readonly string[]} owned */
+export function denForSale(id, owned) {
+  const item = Object.hasOwn(DEN_ITEMS, id) ? DEN_ITEMS[id] : null;
+  if (!item) return false;
+  if (!item.room && !item.forRoom) return true;
+  return upstairsOn() && (!item.forRoom || owned.includes(item.forRoom));
+}
 
 // ---------------------------------------------------------------------------
 // THE CAMERA WEDGE — why the room is furnished around a hole.

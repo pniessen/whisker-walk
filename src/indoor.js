@@ -6,7 +6,7 @@
 // house has goals and a map (Old House step 2, D11, D12).
 // Imports only the family flag (which imports nothing), so it sits in start-up at no cost.
 import { IS_FAMILY } from './familyflag.js';
-export const INDOOR_AREAS = Object.freeze(['den', 'house', ...(IS_FAMILY ? ['family'] : [])]); // the family build's own house is the Old House's kind
+export const INDOOR_AREAS = Object.freeze(['den', 'house', 'upstairs', 'playroom', ...(IS_FAMILY ? ['family'] : [])]); // (the den's Upstairs: its landing and its Playroom, src/world/upstairs.js) // the family build's own house is the Old House's kind
 
 export function isIndoor(id) {
   return INDOOR_AREAS.includes(id);

@@ -44,7 +44,7 @@
 /** @typedef {import('./types/save.js').ColonyLink} ColonyLink */
 /** @typedef {import('./types/save.js').ScarSite} ScarSite */
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
-import { DEN_ITEMS, DEN_SPOTS } from './den.js'; import { CART_ACCESSORIES, cartOpen } from './cart.js'; // the Travelling Cart's wear (src/cart.js)
+import { DEN_ITEMS, canPlaceDen, denForSale } from './den.js'; import { sanitizeDen, ALL_DEN_SPOT_IDS } from './denrecord.js'; import { CART_ACCESSORIES, cartOpen } from './cart.js'; // the Travelling Cart's wear (src/cart.js)
 import { isPlainObject } from './plainobject.js';
 import { note, crumb } from './diagnostics.js';
 import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase } from './catkey.js';
@@ -209,17 +209,7 @@ const VISITS_MAX = 1_000_000;
 // rejecting a hostile/corrupted cloud payload's implausible number rather
 // than persisting (and later displaying) it.
 const RACE_MS_MAX = 24 * 60 * 60 * 1000;
-// Ceiling on state.den.owned's length. There are 12 real den items (see
-// DEN_ITEMS in src/den.js — six from v17, six more from the v20 density pass),
-// so 32 is still generous headroom for future additions —
-// its real job, same as GOLD_MAX_COUNT above, is capping the array so a
-// hostile cloud payload can't pad state.den.owned with thousands of
-// known-shaped ids and bloat the save past the localStorage quota.
-const DEN_OWNED_MAX = 32;
-// Known den item/spot ids, computed once from den.js's own exports rather
-// than duplicated here — sanitizeDen and placeDenItem both need these sets.
-const DEN_ITEM_IDS = new Set(Object.keys(DEN_ITEMS));
-const DEN_SPOT_IDS = new Set(DEN_SPOTS.map((s) => s.id));
+// The den's item and spot ids (the Upstairs' rooms and spots too), and owned's cap (64): src/denrecord.js, beside its sanitizer.
 // v18 Cat Skills. Both sets are computed from the modules that OWN the
 // vocabulary — skills.js's catalog and discoveries.js's AWARDS — rather than
 // duplicated here, so adding an ability or an award type can never leave
@@ -1127,37 +1117,7 @@ export const reefLab = (b) => (b & 8 ? 15 : b & 7);
 /** @param {number} b @returns {number} */
 export const reefWreck = (b) => (b ? (1 << (32 - Math.clz32(b))) - 1 : 0);
 
-// Cloud-loaded (or otherwise externally supplied) den field: same untrusted
-// threat model as every other field in sanitizeState. owned is filtered to
-// DEN_ITEMS' own keys, deduped, and capped at DEN_OWNED_MAX (mirrors
-// sanitizeGolden's dedupe-while-capping walk). placed is a plain object whose
-// keys must be a known DEN_SPOTS id AND whose value must be a known DEN_ITEMS
-// id that also survived into the sanitized owned list above — an item placed
-// in a spot but not actually owned (e.g. a payload edited after the fact, or
-// an id that got dropped from owned by the cap) is dropped rather than kept,
-// same "don't trust it just because it parses" rule as the rest of this file.
-/** @param {Untrusted} v @returns {DenState} */
-function sanitizeDen(v) {
-  const ownedRaw = asStringArray(v?.owned).filter((id) => DEN_ITEM_IDS.has(id));
-  const owned = [];
-  const seen = new Set();
-  for (const id of ownedRaw) {
-    if (owned.length >= DEN_OWNED_MAX) break;
-    if (!seen.has(id)) {
-      seen.add(id);
-      owned.push(id);
-    }
-  }
-  const placed = {};
-  if (isPlainObject(v?.placed)) {
-    for (const [spotId, itemId] of Object.entries(v.placed)) {
-      if (!DEN_SPOT_IDS.has(spotId)) continue;
-      if (typeof itemId !== 'string' || !DEN_ITEM_IDS.has(itemId) || !owned.includes(itemId)) continue;
-      placed[spotId] = itemId;
-    }
-  }
-  return { owned, placed };
-}
+// The den record's sanitizer (and the Upstairs' rooms and spots in it) lives in src/denrecord.js.
 
 // v18: unlocked ability ids. Same untrusted threat model as every other
 // field here, and the Skills tab renders these ids' catalog entries, so an
@@ -2030,7 +1990,7 @@ export function createProgression(storage) {
     /** @param {string} id @returns {boolean} */
     buyDenItem(id) {
       const item = DEN_ITEMS[id];
-      if (!item || state.den.owned.includes(id) || state.points < item.price || !cartOpen(item.cart)) return false;
+      if (!item || state.den.owned.includes(id) || state.points < item.price || !cartOpen(item.cart) || !denForSale(id, state.den.owned)) return false;
       state.points -= item.price;
       state.den.owned.push(id);
       save();
@@ -2047,13 +2007,13 @@ export function createProgression(storage) {
     // the same time.
     /** @param {string} spotId @param {string | null} itemId @returns {boolean} */
     placeDenItem(spotId, itemId) {
-      if (!DEN_SPOT_IDS.has(spotId)) return false;
+      if (!ALL_DEN_SPOT_IDS.has(spotId)) return false;
       if (itemId === null) {
         delete state.den.placed[spotId];
         save();
         return true;
       }
-      if (typeof itemId !== 'string' || !DEN_ITEMS[itemId] || !state.den.owned.includes(itemId)) return false;
+      if (typeof itemId !== 'string' || !canPlaceDen(spotId, itemId, state.den.owned)) return false; // (an Upstairs piece only in its room: den.js)
       for (const s of Object.keys(state.den.placed)) {
         if (state.den.placed[s] === itemId) delete state.den.placed[s];
       }

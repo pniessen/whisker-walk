@@ -50,6 +50,7 @@ import { SURE_CLAWS_ID } from '../climbing.js';
 import { cosyShell } from './dencosy.js';
 import { CART_DEN_BUILDERS } from './dencart.js';
 import { IVY_FIXTURE, buildFlap, createFlapLife } from './denflap.js';
+import { buildUpDoor, withUpDoor } from './denupdoor.js'; // the painted door opens upstairs (?upstairs=1 only)
 
 const mat = (color, extra) => litMaterial(color, extra);
 const box = (w, h, d, color, extra) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, extra));
@@ -644,6 +645,7 @@ export function build(scene, { placed = {}, wind } = /** @type {any} */ ({})) {
 
   const colliders = [];
   const flap = buildFlap(scene);
+  const upDoor = buildUpDoor(scene); // null with the Upstairs switch off: the den is drawn as it always was
   // Cloned, not shared: FIXED_PERCHES is module state and a walk session holds
   // onto the perch it is standing on (game/interactions.js's session.perched),
   // so handing every den walk the same objects would let one walk's mutation
@@ -733,7 +735,7 @@ export function build(scene, { placed = {}, wind } = /** @type {any} */ ({})) {
 
   return {
     furniture,
-    life: (ctx) => createFlapLife(flap, ctx),
+    life: (ctx) => withUpDoor(createFlapLife(flap, ctx), upDoor, ctx),
     name: 'Your Den',
     colliders,
     bounds: { minX: -BOUND, maxX: BOUND, minZ: -BOUND, maxZ: BOUND },

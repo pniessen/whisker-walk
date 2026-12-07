@@ -27,6 +27,7 @@ import { startingRanks, withRank } from './catranks.js'; // (held by start-up to
 import { cleanRoles, isDefaultRoles, withRoles, foldCatRoles } from './catroles.js'; // (held by start-up too)
 import { PICK_ROLES } from './catrole.js';
 import { mergeGarden, sanitizeGarden } from './gardenseeds.js';
+import { denRefund } from './denrecord.js';
 import { mergePlaceStories } from './placestory/merge.js'; // (this chunk's own; its one import is held by start-up)
 let T = /** @type {SaveTools} */ (/** @type {unknown} */ (null)); // null until useSaveTools, which runs before any merge
 export function useSaveTools(t) { T = t; }
@@ -86,6 +87,7 @@ function balance(L, C, B) {
     }
   }
   p += wishRefund(B.denWishes, L.denWishes, C.denWishes); // a wish or feast both devices paid for is charged once
+  p += denRefund(B.den, L.den, C.den); // so is an Upstairs room or room piece (src/denrecord.js)
   return Math.max(0, p);
 }
 

@@ -134,7 +134,7 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
   }
   hud.setLesson?.(lesson?.kind === 'first' && !lesson.finished);
   loadPhoneSheet(); settleBornSkills(progression, celebration); hud.setBadges?.(writtenSkills(state)); // her stars' skills written quietly (bornskills.js), then the badges, also on a resume
-  denShop?.setActive(areaId === 'den' && roomSeed === undefined); // never in a room walk
+  denShop?.setActive((areaId === 'den' || areaId === 'playroom') && roomSeed === undefined); // never in a room walk (the Playroom upstairs has its own spots)
   getHomebase().hide();
   session.welcome = welcome;
   // Her cat's picture for the Ready card (and the summary), snapped after

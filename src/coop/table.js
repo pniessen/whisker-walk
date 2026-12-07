@@ -15,6 +15,7 @@ export const COOP_READY = {
   greenhouse: true, moon: true, reef: true, crystal: true,
   snowville: true, treehouse: true, jungle: true,
   garden: false, // the Secret Garden (behind the den's flap) is a solo place for now
+  upstairs: false, playroom: false, // the den's Upstairs (?upstairs=1): solo places, like the garden
 };
 
 export const coopReady = (areaId) => COOP_READY[areaId] === true;
