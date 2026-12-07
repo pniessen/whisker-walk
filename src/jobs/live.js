@@ -11,7 +11,7 @@ import { createJobLog } from './joblog.js';
 import { jobText } from './jobtext.js';
 import { finishJob, payJob } from './finish.js';
 import { createJobBox } from './jobbox.js';
-import { jobPeopleKit } from './places/registry.js';
+import { jobPeopleKit, jobTwoKit } from './places/registry.js';
 import { ENDINGS, registerEnding, HUSH } from './shared.js';
 import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
@@ -54,6 +54,14 @@ export function resumedState(saved) {
 export function jobHush(step, cat, held = /** @type {{ job?: unknown } | null | undefined} */ (null), mover = /** @type {{ x: number, z: number } | null | undefined} */ (null)) {
   if (!step || held?.job) return true;
   return [step.handoff?.at, step.beacon?.at, step.where, step.itemAt, mover, ...(step.items ?? []), ...(step.points ?? [])].some((p) => p && dist2d(cat, p) <= HUSH);
+}
+
+// A carry step a partner finished: the item goes from this device's mouth and world.
+function dropJobItem(session, step) {
+  if (step?.kind !== 'carry' || !step.item) return;
+  const mouth = session.carry?.mouth;
+  if (mouth?.held?.id === step.item) { mouth.held = null; mouth.grip = 0; }
+  session.carry?.items?.take?.(step.item);
 }
 
 export function startJob(ctx) {
@@ -144,11 +152,13 @@ function buildJob(ctx, undo) {
   const cast = makeCast(kctx, recipe.cast);
   kctx.cast = cast;
   undo.push(() => cast.dispose());
+  const two = jobTwoKit()?.createTwoGate(kctx, recipe.id, ctx.twoRoom) ?? null; // "needs two" (?needstwo=1, needstwolive.js): one step waits for two cats
   const adopted = new Set();
   const castApi = { get: (who) => cast.actors.get(who) ?? null, adopt: (who) => { const a = cast.actors.get(who) ?? null; if (a) adopted.add(a); return a; } };
 
   function leaveStep(reason) {
     if (stepIndex < 0) return;
+    two?.close();
     ladder.clear();
     clock.reset();
     session.notice = null;
@@ -167,7 +177,7 @@ function buildJob(ctx, undo) {
     best = aim ? dist2d(cat, aim) : Infinity;
     clock.reset();
     showBox();
-    if (!step) return;
+    if (!step || two?.open(i)) return;
     handle = enterKind(kctx, step, i);
     beacon = handle.beacon;
   }
@@ -250,13 +260,6 @@ function buildJob(ctx, undo) {
     enterStep(run.index);
   }
 
-  function dropJobItem(step) {
-    if (step?.kind !== 'carry' || !step.item) return;
-    const mouth = session.carry?.mouth;
-    if (mouth?.held?.id === step.item) { mouth.held = null; mouth.grip = 0; }
-    session.carry?.items?.take?.(step.item);
-  }
-
   function tickJob(dt, t, catPos, camera) {
     now = t;
     cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-/** @type {NonNullable<typeof dir>} */ (dir).x, -/** @type {NonNullable<typeof dir>} */ (dir).z)) : 0));
@@ -275,6 +278,7 @@ function buildJob(ctx, undo) {
     if (glimpseLive?.active) return; // the glimpse holds the walk; the ladder clock waits too
     if (!entered) { entered = true; enterStep(run.index); }
     if (stepIndex < 0) return;
+    if (two?.holding) { if (two.update(dt)) enterStep(stepIndex); return; } // the step opens once the two have done it
     const step = recipe.steps[stepIndex];
     stepSecs += dt;
     if (hop) {
@@ -331,6 +335,7 @@ function buildJob(ctx, undo) {
     hush: (cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState),
     ask(clueOnly) {
       if (disposed || !active || stepIndex < 0) return;
+      if (two?.holding) { two.ask(); return; }
       if (!clueOnly && handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
       askCount += 1;
       clock.ask();
@@ -348,10 +353,12 @@ function buildJob(ctx, undo) {
     // garbage is ignored. Only one cat holds the job item: a carry step credited here takes the item off this device's world and mouth.
     credit(ev) {
       if (disposed || !active || finishing || ev?.job !== recipe.id || !Number.isInteger(ev.step)) return;
+      if (ev.two === true) { two?.solve(ev.step); return; }
+      if (ev.two === false) ev = { job: ev.job, step: ev.step - 1 }; // a friend waits at step ev.step: everything before it is done
       const from = run.index;
       if (ev.step < from || ev.step >= recipe.steps.length) return;
       if (!run.credit(ev.step)) return;
-      for (let k = from; k <= ev.step; k++) dropJobItem(recipe.steps[k]);
+      for (let k = from; k <= ev.step; k++) dropJobItem(session, recipe.steps[k]);
       const wasIn = stepIndex >= 0;
       if (wasIn) leaveStep('done');
       if (run.done) { showBox(); beginEnding(); return; }
@@ -366,6 +373,7 @@ function buildJob(ctx, undo) {
       const safe = (f) => { try { f(); } catch (err) { try { ctx.note?.('job', err); } catch { /* ignore */ } } }; // one part failing to go must not leave the rest (the camera hold, the sparkle) up
       safe(() => { if (!paid) jobLog.jobEnd({ job: recipe.id, outcome: 'left' }); });
       safe(() => leaveStep('left'));
+      safe(() => two?.dispose());
       safe(() => { glimpseLive?.dispose(); }); glimpseLive = null;
       safe(() => { ending?.dispose?.(); }); ending = null;
       safe(() => cast.dispose());

@@ -250,7 +250,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
     if (typeof ev.job !== 'string' || ev.job.length > 24 || !JOB_ID_RE.test(ev.job)) return;
     if (!Number.isInteger(ev.step) || ev.step < 0 || ev.step > 4) return;
     if (!s.remotes?.list.some((r) => r.playerId === ev.id)) return; // only a co-walker in this walk
-    s.job?.credit?.({ job: ev.job, step: ev.step });
+    s.job?.credit?.({ job: ev.job, step: ev.step, ...(ev.type === 'job-two' ? { two: ev.done === true } : {}) }); // job-two: a "needs two" moment (jobs/needstwolive.js)
   }
 
   function applyRemoteEvent(s, ev) {
@@ -366,7 +366,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
       applyRemotePatrol(s, ev);
     } else if (ev.type === 'border-cross') onBorderCross(s, ev);
     else if (ev.type === 'area-life') { if (ev.area === s.areaId && ev.ev && typeof ev.ev === 'object') s.areaLife?.credit?.(ev.ev); } // a story step done by a partner (the Reef's fuse, lab show and hunt; the cave's show)
-    else if (ev.type === 'job-step') onJobStep(s, ev);
+    else if (ev.type === 'job-step' || ev.type === 'job-two') onJobStep(s, ev);
     else if (ev.type === 'walk-on') onWalkOn(s, ev);
     else if (ev.type === 'walk-on-ask') onWalkOnAsk(s, ev);
     else if (ev.type === 'walk-on-have') onWalkOnHave(s, ev);
