@@ -52,6 +52,8 @@ export function sizeProblem(gzipBytes, ceilingKb = MAIN_GZIP_CEILING_KB) {
 }
 
 export const AREA_GZIP_CEILING_KB = 110;
+// The Secret Garden (behind the den's hidden cat flap, 2026-12-06) is a small place of its own: its own, tighter ceiling.
+export const GARDEN_GZIP_CEILING_KB = 40;
 
 /** The entry file plus every file reached through static `imports`, each once. */
 export function startupFiles(manifest) {
@@ -196,6 +198,18 @@ export function tvDownloads(manifest) {
   return [...files];
 }
 
+// The walkable world map (src/worldwalk/, the default Change place; docs/research/walkable-world-map-2026-12.md) is one lazy chunk, loaded
+// only when the sheet opens. It must never fold into start-up, and has its own ceiling (its scripts and its stylesheet; three.js is start-up's).
+export const WALKMAP_ENTRY_MODULES = { walkmap: ['src/worldwalk/index.js'] };
+export const WALKMAP_GZIP_CEILING_KB = 30;
+
+/** Files the world map's chunk downloads on top of start-up: its scripts and its stylesheet. */
+export function walkmapDownloads(manifest) {
+  const files = new Set(areaDownloads(manifest, WALKMAP_ENTRY_MODULES).walkmap ?? []);
+  for (const m of WALKMAP_ENTRY_MODULES.walkmap) for (const c of manifest[m]?.css ?? []) files.add(c);
+  return [...files];
+}
+
 // The cat login's catch-up (src/game/catsync.js and the merge it loads) is one
 // lazy chunk, fetched only by a device that has a cloud link. It must never
 // fold into start-up.
@@ -276,7 +290,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   writeFileSync(join(dir, 'build.json'), JSON.stringify(buildInfo()) + '\n');
   console.log(`wrote ${dir}/build.json`);
   const manifest = JSON.parse(readFileSync(join(dir, '.vite', 'manifest.json'), 'utf8'));
-  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
+  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, WALKMAP_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
   problems.push(...wordProblems(dir));
   const start = startupFiles(manifest);
   const startBytes = start.reduce((n, f) => n + gzipOf(dir, f), 0);
@@ -285,6 +299,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const kb = Object.fromEntries(Object.entries(areaDownloads(manifest))
     .map(([id, fs]) => [id, fs.reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(kb));
+  if (kb.garden !== undefined) problems.push(...areaSizeProblems({ garden: kb.garden }, GARDEN_GZIP_CEILING_KB));
   const stagedKb = {};
   for (const area of STAGED_AREAS) {
     const kbs = Object.fromEntries(Object.entries(stagedAreaDownloads(manifest, area)).map(([id, fs]) => [id, fs.reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
@@ -296,13 +311,16 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const tvKb = tvDownloads(manifest).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ tv: tvKb }, TV_GZIP_CEILING_KB));
   console.log(`start-up ${(startBytes / 1000).toFixed(1)} kB gzipped (ceiling ${MAIN_GZIP_CEILING_KB} kB), ${start.length} files`);
-  for (const [id, v] of Object.entries(kb)) console.log(`  ${id.padEnd(13)} ${v.toFixed(1)} kB gzipped (ceiling ${AREA_GZIP_CEILING_KB} kB)`);
+  for (const [id, v] of Object.entries(kb)) console.log(`  ${id.padEnd(13)} ${v.toFixed(1)} kB gzipped (ceiling ${id === 'garden' ? GARDEN_GZIP_CEILING_KB : AREA_GZIP_CEILING_KB} kB)`);
   for (const area of STAGED_AREAS) {
     const { kbs, total } = stagedKb[area.id];
     const parts = [`A ${kbs[area.id].toFixed(1)}`, ...area.stages.map(([name, short]) => `${short} ${kbs[name].toFixed(1)}`), `all ${total.toFixed(1)}`];
     console.log(`  ${area.label}${parts.join(', ')} kB gzipped (ceiling ${area.stageCeiling} each, ${area.totalCeiling} all)`);
   }
   console.log(`  tv chunk      ${tvKb.toFixed(1)} kB gzipped (ceiling ${TV_GZIP_CEILING_KB} kB)`);
+  const walkmapKb = walkmapDownloads(manifest).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
+  problems.push(...areaSizeProblems({ 'world map': walkmapKb }, WALKMAP_GZIP_CEILING_KB));
+  console.log(`  world map     ${walkmapKb.toFixed(1)} kB gzipped (ceiling ${WALKMAP_GZIP_CEILING_KB} kB)`);
   const coopKb = (areaDownloads(manifest, COOP_ENTRY_MODULES).coop ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ coop: coopKb }, COOP_GZIP_CEILING_KB));
   console.log(`  coop chunk    ${coopKb.toFixed(1)} kB gzipped (ceiling ${COOP_GZIP_CEILING_KB} kB)`);

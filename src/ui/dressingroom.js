@@ -546,10 +546,11 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
 // its own Menu tile. (Legacy Edition's picture cards are gone with the edition.)
 // clanLineHtml (the clan in one line) is the owner's, verbatim.
 // hintHtml (the map's first-time line) shows above the map frame only.
-export function renderPlacesSheetHtml(model, /** @type {{ clanLineHtml?: string, hintHtml?: string }} */ { clanLineHtml = '', hintHtml = '' } = {}) {
+export function renderPlacesSheetHtml(model, /** @type {{ clanLineHtml?: string, hintHtml?: string, frameHtml?: string }} */ { clanLineHtml = '', hintHtml = '', frameHtml = '' } = {}) {
   const m = model;
   const card = m.placeCard ? renderPlaceCardHtml(m.placeCard, { picture: PLACE_PICTURE(m.placeCard.id) }) : '';
   const zoom = '<div class="wm-zoom"><button type="button" class="wm-zoom-in" data-wm-zoom="in" aria-label="Zoom in">＋</button>'
     + '<button type="button" class="wm-zoom-out" data-wm-zoom="out" aria-label="Zoom out">－</button></div>';
-  return `<div class="dr-where">${clanLineHtml}${hintHtml}<div class="wm-frame">${renderWorldMapHtml(m.worldMap)}${zoom}${card}</div></div>`;
+  // (frameHtml: the walkable map, src/worldwalk/, fills the frame in place of the pannable one)
+  return `<div class="dr-where">${clanLineHtml}${hintHtml}<div class="wm-frame${frameHtml ? ' wwm-host' : ''}"${frameHtml ? ' data-wwm-host' : ''}>${frameHtml || `${renderWorldMapHtml(m.worldMap)}${zoom}${card}`}</div></div>`;
 }
