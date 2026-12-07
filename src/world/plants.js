@@ -174,7 +174,7 @@ function oakSpheres(x, z, salt, lumps) {
 // cat's head. Pure in the geometry: same positions in, same normals out.
 const CANOPY_SOFT = 0.6; // share of the rounded normal (0 = flat facets, 1 = smooth)
 const CANOPY_RADIAL = 0.35; // share of "out from the centre" in the rounded normal
-export { softenFoliageNormals };
+export { softenFoliageNormals }; builderHooks.tree = tree; // tree() for the lake's island, which reaches it through builderlate.js
 
 // Vertex colour: a height term (0.62 under the crown up to 1.0 over its top
 // quarter) times one shade per facet (0.86-1.0, hashed off the facet's centre
@@ -377,7 +377,6 @@ export function tree(x, z, scale = 1, { wind, kind } = /** @type {any} */ ({})) 
   if (wind) wind.add(g, { sizeHint: scale, amplitude: swayFor(scale) });
   return g;
 }
-builderHooks.tree = tree; // for the lake's island (lake.js reaches it through builderlate.js)
 
 // beachClumpGeometry(x, z, kind) — the Seaside's plants, in place of the
 // garden-shrub blob: 'marram' (dune grass: 16 arching straw-green blades
