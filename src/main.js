@@ -28,7 +28,7 @@ import { createSamples } from './samples.js';
 import { createAlbum } from './album.js';
 import { askToKeepSaves } from './savekeep.js';
 import { createSettings } from './settings.js';
-import { startProfile, markTouch } from './profile.js';
+import { startProfile, markTouch } from './profile.js'; import { startPhoneSheet } from './ui/phonesheetload.js';
 import { tvWanted, tvHooks } from './tvseam.js';
 import { coop, coopMode } from './coopseam.js'; import { splitMode } from './splitflag.js';
 import { createBlockList } from './blocklist.js';
@@ -195,7 +195,7 @@ function init() {
   const album = createAlbum(storage);
   const settings = createSettings(storage);
   // The layout profile writes html.<profile> and body.touch-mode (the one writer, src/profile.js).
-  startProfile(window, document, () => settings.get('profileOverride'));
+  startProfile(window, document, () => settings.get('profileOverride')); startPhoneSheet(); // the phone layout's sheet, as early as the profile says phone
   // Adaptive Auto quality: every device starts a walk on the high rung and
   // steps down live if its frames stay slow; the step is remembered per
   // device in localStorage['whisker-walk-adapt'] (never the save).
