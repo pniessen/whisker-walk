@@ -2,7 +2,7 @@
 // test can drive it a frame at a time. Time is the caller's: tick(dt) in seconds.
 import { atNode, nearest, pointAt, measure, walkSeconds } from './graph.js';
 
-const ease = (t) => t * t * (3 - 2 * t);
+const ease = (/** @type {number} */ t) => t * t * (3 - 2 * t);
 
 /**
  * @param {{ model: ReturnType<typeof import('./model.js').walkMapModel>, reduced?: boolean, onArrive?: (node: string | null) => void }} o

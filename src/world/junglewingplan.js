@@ -9,7 +9,7 @@
 import * as P from './jungleplan.js';
 import { TABLE, MOSSY } from './junglestory.js';
 
-const r2 = (v) => Math.round(v * 100) / 100;
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 const f = (o) => Object.freeze(o);
 
 // ---- the second and third fruit ------------------------------------------------------------------------------------------------------------

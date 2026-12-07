@@ -26,6 +26,7 @@ export function createHazards(course, { scene, reducedMotion = false, traversalO
     return { spec, prop, phase: /** @type {import('../types/trials.js').HazardPhase} */ ('idle') };
   });
   let t = 0;
+  /** @param {{ at: { x: number, y: number, z: number }, radius: number }} spec @param {{ x: number, y: number, z: number }} p */
   const near = (spec, p) => Math.hypot(p.x - spec.at.x, p.z - spec.at.z) <= spec.radius && Math.abs(p.y - spec.at.y) <= NEAR_Y;
 
   return {
