@@ -17,18 +17,26 @@ import { pagePoint, classifyTouch } from '../touchinput.js';
 import { createPinchTracker } from '../camzoom.js';
 import { fingerLead, worldToScreen, screenToGround } from './screenmath.js';
 import { planRoute, createFollower } from './route.js';
+import { pickables, pickAt } from './pick.js';
 
 export const BOARD_TAP_PX = 24; // a finger on this glass moves further than a phone's while it taps (was 10)
 export const TAP_MS = 300; // under this, still: a tap; over it (or moved) the finger leads
 export const IDLE_STOP_MS = 8000; // a finger resting unmoved this long stops leading (a child who looked away)
+export const PING_MS = 700; // a finger held still this long on the ground pings the spot
+export const REPLAN_S = 0.5; // a walk after a moving thing looks again this often
+export const GREET_M = 1.7; // how close the cat stops beside a cat or person it was sent to
+export const STALK_M = 6; // a critter is walked up to at full pace until this close, then stalked
+export const CHASE_MAX_S = 25;
+export const TOY_STAND_M = 1.3; // the cat stops this far from a toy it has reached
+export const TOY_REPLAN_S = 0.4;
 export const STUCK_MS = 1600; // a route that has not got any nearer for this long is given up
 const BUTTONS = '.tui-btn, .tui-pause, .tui-zoom-btn, .hud-prompt';
 
 /**
  * @typedef {{ setTouchMove: (v: { x: number, z: number, mag: number } | null) => void, addOrbit: (dx: number, dy: number) => void, yaw: number, inputYaw: number | null, perchY: number }} WalkPlayer
- * @typedef {{ cat: { position: { x: number, y: number, z: number } }, areaData: { bounds?: { minX: number, maxX: number, minZ: number, maxZ: number } }, ground?: { flat?: boolean, y: (x: number, z: number) => number, canStep?: (ax: number, az: number, bx: number, bz: number) => boolean }, cameraMode?: boolean, freezeTime?: number, walkingOn?: unknown, perched?: unknown }} WalkSession
+ * @typedef {{ cat: { position: { x: number, y: number, z: number } }, areaData: { bounds?: { minX: number, maxX: number, minZ: number, maxZ: number } }, ground?: { flat?: boolean, y: (x: number, z: number) => number, canStep?: (ax: number, az: number, bx: number, bz: number) => boolean }, cameraMode?: boolean, freezeTime?: number, walkingOn?: unknown, perched?: unknown, prompt?: { kind?: string, data?: unknown } | null }} WalkSession
  * @typedef {{ player: WalkPlayer, session: WalkSession, camera: import('three').Camera, act: (name: string) => void }} Walk
- * @typedef {{ id: number, x0: number, y0: number, t0: number, x: number, y: number, moveT: number, moved: boolean }} Finger
+ * @typedef {{ id: number, x0: number, y0: number, t0: number, x: number, y: number, moveT: number, moved: boolean, dead?: boolean }} Finger
  */
 
 /**
@@ -37,7 +45,7 @@ const BUTTONS = '.tui-btn, .tui-pause, .tui-zoom-btn, .hud-prompt';
  *   getWalk: () => Walk | null, onZoom: (dir: number) => void,
  *   size?: () => { w: number, h: number }, flipped?: () => boolean, now?: () => number,
  *   raf?: (fn: (t: number) => void) => unknown, caf?: (h: unknown) => void,
- *   ring?: (x: number, y: number, kind: string) => void, tapPx?: number,
+ *   ring?: (x: number, y: number, kind: string) => void, sound?: (kind: string) => void, toyMark?: (toy: { x: number, y: number } | null) => void, tapPx?: number,
  * }} deps
  */
 export function createTouchPlay(deps) {
@@ -47,7 +55,7 @@ export function createTouchPlay(deps) {
     flipped = () => document.documentElement.classList.contains('flipped'),
     now = () => performance.now(),
     raf = (fn) => requestAnimationFrame(fn), caf = (h) => cancelAnimationFrame(/** @type {number} */ (h)),
-    ring = () => {}, tapPx = BOARD_TAP_PX,
+    ring = () => {}, sound = () => {}, toyMark = () => {}, tapPx = BOARD_TAP_PX,
   } = deps;
 
   let mode = /** @type {'finger' | 'joystick'} */ ('finger');
@@ -57,9 +65,13 @@ export function createTouchPlay(deps) {
   let gesture = false; // two fingers are the camera: no finger of this touch leads or taps again until all lift
   let pinchLast = /** @type {{ cx: number, cy: number } | null} */ (null);
   const pinch = createPinchTracker();
-  let route = /** @type {{ follower: ReturnType<typeof createFollower>, session: unknown, best: number, bestT: number } | null} */ (null);
+  /** @typedef {{ pick: import('./pick.js').Pickable, standoff: number, replan: number, left: number }} Chase */
+  let route = /** @type {{ follower: ReturnType<typeof createFollower>, session: unknown, best: number, bestT: number, chase?: Chase, toy?: boolean } | null} */ (null);
+  let toy = /** @type {{ x: number, y: number, touched: boolean } | null} */ (null); // a piece on the glass: the cat's toy (src/board/pieces.js)
+  let toyWait = 0;
   const memo = {};
   let handle = /** @type {unknown} */ (null);
+  let lastT = 0;
   let lastStick = false; // this layer has put a stick on the player that it has not taken off yet
 
   const at = (t) => { const { w, h } = size(); return pagePoint(t.clientX, t.clientY, w, h, flipped()); };
@@ -98,6 +110,28 @@ export function createTouchPlay(deps) {
     return true;
   }
 
+  /** Is the walk's prompt the offer from the very cat (or the person's quest or stall) the tap was sent to? */
+  const offersGreet = (prompt, pick) => !!prompt && (pick.kind === 'cat' ? prompt.data === pick.ref : /^(quest|market|farm|fair)/.test(String(prompt.kind)));
+  /** Walks up to a critter (stalking the last stretch), or to a cat or a person (then the game's own prompt, if it offers one). */
+  function startChase(walk, pick) {
+    const standoff = pick.kind === 'critter' ? 1.0 : GREET_M;
+    const chase = { pick, standoff, replan: 0, left: CHASE_MAX_S };
+    route = { follower: createFollower([]), session: walk.session, best: Infinity, bestT: now(), chase };
+    return replanChase(walk);
+  }
+  function replanChase(walk) {
+    const r = /** @type {NonNullable<typeof route>} */ (route);
+    const c = /** @type {Chase} */ (r.chase);
+    const from = walk.session.cat.position;
+    const way = planRoute(walk.session, { x: from.x, z: from.z }, { x: c.pick.pos.x, z: c.pick.pos.z }, { memo });
+    if (!way) { route = null; return false; }
+    const critter = c.pick.kind === 'critter';
+    r.follower = createFollower(way, { endM: c.standoff, slowM: critter ? STALK_M : 0, slowMag: 0.4 });
+    r.best = Infinity; r.bestT = now();
+    c.replan = REPLAN_S;
+    return true;
+  }
+
   function tap(walk, f) {
     if (walk.session?.cameraMode) { walk.act('tapWorld'); return; }
     if (!free(walk)) return;
@@ -105,6 +139,9 @@ export function createTouchPlay(deps) {
     const s = walk.session;
     const g = s.ground;
     const spot = screenToGround(f.x, f.y, w, h, walk.camera, g && g.flat === false ? (x, z) => g.y(x, z) : () => 0, s.cat.position.y);
+    const { w: sw, h: sh } = size();
+    const pick = pickAt(f, pickables(s), walk.camera, sw, sh);
+    if (pick) { if (startChase(walk, pick)) { ring(f.x, f.y, pick.kind === 'critter' ? 'stalk' : 'greet'); ensureLoop(); } else ring(f.x, f.y, 'no'); return; }
     if (!spot) { ring(f.x, f.y, 'no'); return; }
     if (startRoute(walk, spot)) ring(f.x, f.y, 'go'); else ring(f.x, f.y, 'no');
     ensureLoop();
@@ -116,11 +153,20 @@ export function createTouchPlay(deps) {
     const walk = getWalk();
     if (!walk) { release(); fingers.clear(); return; }
     const t = now();
+    const dt = Math.min(0.1, Math.max(0, (t - lastT) / 1000));
+    lastT = t;
     // A held finger past the tap time starts leading.
-    if (!gesture && fingers.size === 1 && !leading) {
+    if (!gesture && fingers.size === 1) {
       const f = /** @type {Finger} */ (fingers.values().next().value);
-      if (t - f.t0 >= TAP_MS || f.moved) { leading = true; route = null; }
+      if (!f.dead && !f.moved && t - f.t0 >= PING_MS && free(walk)) { // held still: a ping, not a walk (no network, just a ring and a sound)
+        const { w, h } = size();
+        const g = walk.session.ground;
+        if (screenToGround(f.x, f.y, w, h, walk.camera, g && g.flat === false ? (x, z) => g.y(x, z) : () => 0, walk.session.cat.position.y)) { ring(f.x, f.y, 'ping'); sound('ping'); }
+        f.dead = true;
+        release();
+      } else if (!f.dead && !leading && (t - f.t0 >= TAP_MS || f.moved)) { leading = true; route = null; }
     }
+    if (toy && !leading && !gesture && fingers.size === 0 && (!route || route.toy)) toyStep(walk, dt);
     if (leading && fingers.size === 1) {
       const f = /** @type {Finger} */ (fingers.values().next().value);
       const c = catScreen(walk);
@@ -130,16 +176,42 @@ export function createTouchPlay(deps) {
     } else if (route) {
       const pos = walk.session?.cat?.position;
       if (!pos || route.session !== walk.session || !free(walk)) { release(); } else {
-        const vec = route.follower.step(pos, yawOf(walk.player));
-        if (!vec) release();
-        else {
+        const chase = route.chase;
+        if (chase) {
+          chase.left -= dt;
+          chase.replan -= dt;
+          if (chase.replan <= 0 && !replanChase(walk)) { release(); chase.left = 0; }
+        }
+        const vec = route && !(chase && chase.left <= 0) ? route.follower.step(pos, yawOf(walk.player)) : null;
+        if (!vec) {
+          const arrived = !!(chase && route && chase.left > 0);
+          release();
+          if (arrived && chase && chase.pick.kind !== 'critter' && offersGreet(walk.session.prompt, chase.pick)) walk.act('interact'); // the game's own greet, only if the prompt is this one's
+        } else if (route) {
           setStick(walk, vec);
           const d = distToGoal(route, pos);
           if (d < route.best - 0.05) { route.best = d; route.bestT = t; } else if (t - route.bestT > STUCK_MS) release();
         }
       }
     }
-    if (fingers.size > 0 || route) ensureLoop();
+    if (fingers.size > 0 || route || toy) ensureLoop();
+  }
+  /** The cat goes to a piece's toy, stalking the last 4 m, stopping beside it; a hand on the piece (wiggling it) makes the cat run. */
+  function toyStep(walk, dt) {
+    toyWait -= dt;
+    if (toyWait > 0) return;
+    toyWait = TOY_REPLAN_S;
+    const s = walk.session;
+    const stop = () => { if (route?.toy) release(); };
+    if (!free(walk) || !toy) { stop(); return; }
+    const { w, h } = size();
+    const g = s.ground;
+    const spot = screenToGround(toy.x, toy.y, w, h, walk.camera, g && g.flat === false ? (x, z) => g.y(x, z) : () => 0, s.cat.position.y);
+    const pos = s.cat.position;
+    if (!spot || Math.hypot(spot.x - pos.x, spot.z - pos.z) <= TOY_STAND_M) { stop(); return; }
+    const way = planRoute(s, { x: pos.x, z: pos.z }, { x: spot.x, z: spot.z }, { memo });
+    if (!way) { stop(); return; }
+    route = { follower: createFollower(way, { endM: TOY_STAND_M, slowM: toy.touched ? 0 : 4, slowMag: 0.4 }), session: s, best: Infinity, bestT: now(), toy: true };
   }
   /** Distance still to go, for the stuck check (the straight line to the end of the route). */
   function distToGoal(r, pos) {
@@ -215,6 +287,7 @@ export function createTouchPlay(deps) {
       fingers.delete(t.identifier);
       const walk = getWalk();
       if (gesture) { if (fingers.size === 0) { gesture = false; pinchLast = null; } continue; }
+      if (f.dead) { if (leading) release(); continue; }
       if (leading) { release(); continue; }
       if (!walk || cancelled) continue;
       if (classifyTouch(f.t0, now(), f.x0, f.y0, p.x, p.y, tapPx) === 'tap') tap(walk, p);
@@ -238,7 +311,19 @@ export function createTouchPlay(deps) {
       release();
     },
     /** Lets go of everything: the system menu took the glass, or the walk ended. */
-    reset() { fingers.clear(); gesture = false; pinchLast = null; release(); },
+    reset() { fingers.clear(); gesture = false; pinchLast = null; toy = null; toyMark(null); release(); },
+    /** A piece is on the glass (display px, the page's frame) or is not (null). @param {{ x: number, y: number, touched: boolean } | null} t */
+    setToy(t) {
+      const had = !!toy;
+      if (t && toy && t.x === toy.x && t.y === toy.y && t.touched === toy.touched) return;
+      const { w, h } = size();
+      toy = t ? { ...pagePoint(t.x, t.y, w, h, flipped()), touched: t.touched } : null;
+      toyMark(toy);
+      if (!t) { if (had && route?.toy) release(); return; }
+      if (!had) toyWait = 0;
+      ensureLoop();
+    },
+    get toy() { return toy; },
     tick,
     stop() { if (handle !== null) caf(handle); handle = null; release(); },
   };
