@@ -309,7 +309,7 @@ function init() {
       }
     },
     onZoom: zoomBy,
-  }, { leftHanded: settings.get('leftHanded') });
+  }, { leftHanded: settings.get('leftHanded'), tapPx: __BOARD__ ? 24 : 10 }); // a child's finger on the Board's glass moves further while it taps
   // Game controller (walk only, gamepad.js): feeds the same paths as touch —
   // setTouchMove / addOrbit / handleTouchAction / zoomBy. Polled from walkFrame.
   const gamepad = createGamepad({
@@ -364,7 +364,7 @@ function init() {
     haptics.setEnabled(settings.get('haptics'));
     loadCouch?.(); if (loadCouch === null && splitOn()) loadSplit?.(); // switched on in Settings: no reload (split once couch play has loaded)
   }
-  if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard({ settings, applySettings, onVolumeHeard: () => { audio.getContext().resume?.()?.catch?.(() => {}); audio.chime(); } })).catch((err) => note('board', err)); // the Board console builds only (src/board/)
+  if (__BOARD__) import('./board/boot.js').then((m) => m.startBoard({ walk: () => (session && player.engaged ? /** @type {import('./board/touchplay.js').Walk} */ (/** @type {unknown} */ ({ player, session, camera: /** @type {{ camera: unknown }} */ (/** @type {unknown} */ (session)).camera, act: handleTouchAction })) : null), zoomBy, ping: () => audio.chime(), settings, applySettings, onVolumeHeard: () => { audio.getContext().resume?.()?.catch?.(() => {}); audio.chime(); } })).catch((err) => note('board', err)); // the Board console builds only (src/board/)
   applySettings();
   // TV mode: its own lazy chunk (src/tv/), loaded only when the switch is on. Nothing else in start-up may import src/tv/ (the build checks).
   // Bare home screen: no walk, no summary, no sheet or card, the visit celebration not up.

@@ -6,6 +6,7 @@ import { layCapeTie } from './cape.js';
 import { layNeck } from './neck.js';
 import { FOLDS, FOLD_BY_STATE, FOLD_LEG, applyFold } from './limbs.js';
 import { strideLegs } from './stride.js';
+import { layTail, resetTail } from './taillay.js';
 import { isHenFightState, poseHen, syncHenRig } from './henfight.js';
 
 const GAIT_PHASE = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5]; // 4-beat: FL, FR, BL, BR
@@ -1005,7 +1006,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
     underside.scale.set(1, 1, 1); underside.userData.drop = 0; underside.userData.aside = 0; underside.userData.neckUp = 0;
     if (underside.userData.sunk) sinkChest(body, underside, false); // getting up from a sit: the chest's own vertices go back (SIT.chestSink)
   } // the sit flattens and lowers it (SIT.chestDepth, chestDrop)
-  for (const p of tailPivots) p.rotation.set(c ? -c : 0, 0, 0); // never -0 (Hagrid)
+  resetTail(tail, tailPivots, c); // never -0 (Hagrid); every link its built length
   // The folds (body refinement Task 5, R1/R3): each leg takes its state's fold
   // (a write only when the fold changes). A rig with folds no longer squashes a
   // folded leg, and roll drops its +-ROLL.tuck leg rotations (a walking stalk
@@ -1117,9 +1118,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
       // root rides the posed body (animateCat). The tip link sways slowly.
       const NT = napTail(cat);
       tail.rotation.set(NT.rotX, 0, 0);
-      for (let i = 0; i < tailPivots.length; i++) {
-        tailPivots[i].rotation.set(NT.pivotX[i], TAIL_HOOK_SIDE * NT.pivotY[i], 0);
-      }
+      layTail(tail, tailPivots, NT, TAIL_HOOK_SIDE); // its links NT.stretch long, to reach the nose (taillay.js)
       tailPivots[tailPivots.length - 1].rotation.y += Math.sin(t * 0.9) * NT.sway; // the tip sways
     } else {
       // Hagrid (ruling P1): his fan rides his body (rideTail) and keeps this.
