@@ -4939,5 +4939,4 @@ export function cardboardBox(x, z, rotY = 0) {
   g.rotation.y = rotY;
   return g;
 }
-
-builderHooks.path = path; builderHooks.puddle = puddle; builderHooks.plankBridge = plankBridge; builderHooks.tree = tree; // for start-up code that must not import this file (builderlate.js)
+builderHooks.path = path; builderHooks.puddle = puddle; builderHooks.plankBridge = plankBridge; // for start-up code that must not import this file (builderlate.js; tree's is set in plants.js)

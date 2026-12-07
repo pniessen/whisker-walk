@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial, surfaceProps } from '../render/materials.js';
 import { withLocalUuids } from './localuuids.js';
 import { softenFoliageNormals } from './softnormals.js';
+import { builderHooks } from './builderhooks.js';
 import { makeRustleMaterial } from '../render/rustle.js';
 // dressing.js imports hash01 from builder.js, which imports this file; the
 // cycle is safe because none of the three calls another at load time
@@ -376,6 +377,7 @@ export function tree(x, z, scale = 1, { wind, kind } = /** @type {any} */ ({})) 
   if (wind) wind.add(g, { sizeHint: scale, amplitude: swayFor(scale) });
   return g;
 }
+builderHooks.tree = tree; // for the lake's island (lake.js reaches it through builderlate.js)
 
 // beachClumpGeometry(x, z, kind) — the Seaside's plants, in place of the
 // garden-shrub blob: 'marram' (dune grass: 16 arching straw-green blades

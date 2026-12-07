@@ -4,8 +4,9 @@
 // arrives are simply not counted. Nothing here may import perfhud.js statically; test/perfhudlazy.test.js reads the source to keep it so.
 const defaultLoad = () => import('./perfhud.js');
 
-/** @param {Parameters<typeof import('./perfhud.js').createPerfHud>[0]} opts @param {() => Promise<typeof import('./perfhud.js')>} [load] */
-export function createLazyPerfHud(opts, load = defaultLoad) {
+/** @typedef {Record<string, unknown>} PerfOpts */ // perfhud.js's options, passed through untouched
+/** @typedef {() => Promise<typeof import('./perfhud.js')>} PerfLoad */
+export function createLazyPerfHud(/** @type {PerfOpts} */ opts, /** @type {PerfLoad} */ load = defaultLoad) {
   let hud = /** @type {ReturnType<typeof import('./perfhud.js').createPerfHud> | null} */ (null);
   let loading = false;
   let wanted = false;
@@ -14,7 +15,7 @@ export function createLazyPerfHud(opts, load = defaultLoad) {
     if (hud) { hud.setEnabled(wanted); return; }
     if (!wanted || loading) return;
     loading = true;
-    load().then((m) => { hud = m.createPerfHud(opts); hud.setEnabled(wanted); }, () => { loading = false; }); // offline: asked for again at the next setting
+    load().then((m) => { hud = m.createPerfHud(/** @type {never} */ (opts)); hud.setEnabled(wanted); }, () => { loading = false; }); // offline: asked for again at the next setting
   }
   return {
     setEnabled,
