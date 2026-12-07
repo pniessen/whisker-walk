@@ -49,7 +49,7 @@ function bot(h, opts = {}) {
   const common = {
     player, progression: h.progression, log: { awardOnce: () => 0, award: () => 0, count: () => 0 },
     hud: { setPrompt: (t) => prompts.push(t), toast() {}, setObjective() {}, setBadges() {}, setCamera() {} },
-    audio: { trill() {}, pounceWhoosh() {}, landThump() {}, chime() {} }, catVoice() {}, petNameFor: () => 'x',
+    audio: { trill() {}, pounceWhoosh() {}, landThump() {}, chime() {}, whiskerPing() {} }, catVoice() {}, petNameFor: () => 'x',
   };
   const api = createInteractions({ MP: false, pid: 'me', getCloud: () => null, getPsecret: () => null, getSession: () => session, getIsTouch: () => false, snapPhoto() {}, completeBoop() {}, ...common });
   const acts = createInteractActions({ getSession: () => session, ...common });
@@ -409,6 +409,7 @@ describe('what the world answers with', () => {
     const heard = [], puffs = [];
     const audio = {};
     for (const name of ['findChime', 'unlockFanfare', 'playTune', 'chime', 'landThump', 'trill']) audio[name] = () => heard.push(name);
+    audio.whiskerPing = () => {}; // silent: the Park's keyed mouse (gm-park-4) is within a Whisker Sense cat's range here
     b.story().host.walk.audio = audio;
     b.session.fx = { ...b.session.fx, burst: (at) => puffs.push({ x: at.x, y: at.y, z: at.z }) };
     return { heard, puffs, clear() { heard.length = 0; puffs.length = 0; } };

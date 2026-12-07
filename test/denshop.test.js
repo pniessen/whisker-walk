@@ -4,7 +4,7 @@ import { DEN_ITEMS, DEN_SPOTS } from '../src/den.js';
 import { renderDenShopHtml, SPOT_LABEL, changedSpots } from '../src/ui/denshop.js';
 import { PLAN_CELLS } from '../src/ui/denplan.js';
 
-const ITEM_IDS = Object.keys(DEN_ITEMS);
+const ITEM_IDS = Object.keys(DEN_ITEMS).filter((id) => DEN_ITEMS[id].cart === undefined); // (cart pieces show on the Cart tab, not the Shop's)
 const count = (html, re) => (html.match(re) ?? []).length;
 const st = (over = {}) => ({ points: 0, den: { owned: [], placed: {} }, ...over });
 
