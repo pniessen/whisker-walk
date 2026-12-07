@@ -5,7 +5,7 @@ import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { addTrails } from './pathribbon.js';
 import { BASIN_PROFILE, SPIRE_PROFILE, BASIN_WATER, FOUNTAIN_STONE, fountainWaterMaterial, latheGeometry, dressFountain } from './parkfountain.js';
 import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
-import { addSteps, addNest } from './trialsteps.js';
+import { addSteps, addNest, addDrey } from './trialsteps.js';
 import { addParkBeauty } from './parkbeauty.js';
 import { tintGround } from './dressing.js';
 import { lawnMottle } from './lawnmottle.js';
@@ -403,8 +403,9 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const wall = addSteps(scene, [
     { x: 4.7, z: 25, top: 1.15, size: 1, color: 0x9c9a90, kind: 'stone' }, { x: 6.4, z: 26, top: 1.72, size: 1, color: 0x9c9a90, kind: 'stone' },
     { x: 6.5, z: 27.9, top: 2.3, size: 1, color: 0x9c9a90, kind: 'stone' },
-    { x: 9.65, z: 27.9, top: 2.9, size: 1, color: 0xb0aea2, kind: 'furniture', requires: SURE_CLAWS_ID },
+    { x: 9.65, z: 27.9, top: 2.9, size: 1, color: 0xb0aea2, kind: 'furniture', requires: SURE_CLAWS_ID, label: 'the drey seat', vantage: true },
   ]);
+  addDrey(scene, 9.9, 2.9, 27.9);
   for (const c of wall.colliders) addC(c.x, c.z, c.r);
   scene.add(b.bench(-4, 14, 0.7));
   scene.add(b.bench(-10, -20, 2.2));
@@ -463,6 +464,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
       { id: 'feather-3', x: -15.5, z: -33, label: 'a golden feather' },
       { id: 'feather-4', x: 11, z: 35, label: 'a tiny down feather' },
       { id: 'feather-5', x: 4.5, z: 27.3, y: 2.1, label: 'a downy feather from way up high' },
+      { id: 'drey-find', x: 9.9, z: 27.9, y: 2.9, label: 'a squirrel’s hoarded acorn' }, // the drey seat's find (Sure Claws)
     ],
     // The park's one body of water. See the POND note in this file's header;
     // the fountain is not listed because its water disc (r 2.29) sits wholly

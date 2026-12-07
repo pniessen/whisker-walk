@@ -184,7 +184,7 @@ export interface TrialWalk {
   /** The place job (src/jobs/live.js): active while it runs, done once paid, over once its finish box has gone. */
   job?: { active?: boolean; done?: boolean; over?: boolean } | null;
   findCard?: unknown; crossing?: unknown; walkingOn?: unknown;
-  trial?: TrialRunner | null; trialWake?: (() => void) | null;
+  trial?: TrialRunner | null; trialWake?: (() => void) | null; wants?: { update(dt: number): void; dispose(): void } | null;
   /** The walk's climb state (src/game/interactactions.js): the perch she stands on, and the arc's seconds being drawn. */
   perched?: unknown; climbT?: number;
   /** What a place story asks of the course while it runs (src/placestory/lighthouse/). */
