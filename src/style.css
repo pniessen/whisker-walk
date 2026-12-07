@@ -1839,7 +1839,7 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
 .territory-map .tm-frame { fill: none; stroke: #9b7b52; stroke-width: 6; }
 .territory-map .tm-paper, .territory-map .tm-frame, .territory-map .tm-lands,
 .territory-map .tm-water, .territory-map .tm-paths, .territory-map .tm-label { pointer-events: none; }
-.territory-map .tm-camp { pointer-events: none; }
+.territory-map .tm-camp, .territory-map .tm-mochi { pointer-events: none; }
 .territory-map .tm-camp-badge { stroke-width: 3; }
 .territory-map .tm-camp-dome { stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
 .territory-map .tm-camp-door { fill: #2a2018; }
