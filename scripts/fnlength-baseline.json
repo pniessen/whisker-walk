@@ -1,6 +1,6 @@
 {
   "src/boot/walkframe.js::walkFrame": 451,
-  "src/cat/animator.js::pose": 523,
+  "src/cat/animator.js::pose": 522,
   "src/cat/model.js::buildCat": 1196,
   "src/clancats.js::createClanCats": 309,
   "src/coop/index.js::start": 713,
