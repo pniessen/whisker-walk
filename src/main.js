@@ -685,7 +685,7 @@ function init() {
     if (isTouch) player.setTouchEngaged(true);
     else Promise.resolve(canvas.requestPointerLock()).catch(() => {}); // refused without a click: the pause card stays
   }
-  attachOverlayClicks({ canvas, overlay, getSession: () => session, getIsTouch: () => isTouch, crossing, findCard, guideWalk, progression, settings, player, homebase, sync, resumeWalk, endWalk, takeCrossing, applySettings, setPauseMusic, pauseSound, pullThenNews });
+  attachOverlayClicks({ canvas, overlay, getSession: () => session, getIsTouch: () => isTouch, crossing, findCard, guideWalk, progression, settings, player, homebase, sync, resumeWalk, endWalk, takeCrossing, applySettings, setPauseMusic, pauseSound, pullThenNews, beginDenWalk });
   const { summaryUp, padBack } = createBackWiring({ overlay, getSession: () => session, getIsTouch: () => isTouch, denShop, player, findCard, crossing, homebase, doCameraToggle, handleTouchAction, resumeWalk });
   // The keyboard during a walk: game/walkkeys.js (it reads the session through the store).
   createWalkKeys({

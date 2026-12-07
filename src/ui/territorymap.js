@@ -136,6 +136,16 @@ function campHtml(r) {
   return `<g class="${cls}"><title>${escapeHtml(phrase('map.camp', clanName(r.id)))}</title>${ring}${badge}${dome}</g>`;
 }
 
+// Mochi's face on the place she wants to go (slice 2): a small grey kitten on a light badge, in the icon's row on the right.
+// It never takes a tap: the place under it stays tappable.
+function mochiHtml(r) {
+  if (!r.mochi) return '';
+  const x = r.x + 36, y = n(labelParts(r).y - 18);
+  return `<g class="tm-mochi"><title>Mochi</title><circle class="tm-camp-badge" cx="${x}" cy="${y}" r="21" fill="${CAMP_MARK.badge}" stroke="${CAMP_MARK.edge}"/>`
+    + `<path d="M${x - 12} ${y - 4} L${x - 10} ${y - 15} L${x - 3} ${y - 9} Z M${x + 12} ${y - 4} L${x + 10} ${y - 15} L${x + 3} ${y - 9} Z" fill="#8d8a86"/>`
+    + `<circle cx="${x}" cy="${y + 1}" r="12" fill="#8d8a86"/><circle cx="${x - 4}" cy="${y}" r="1.8" fill="#2b2b2b"/><circle cx="${x + 4}" cy="${y}" r="1.8" fill="#2b2b2b"/></g>`;
+}
+
 // Where the island is, said under its name and in its screen-reader label.
 export const ISLAND_WHERE = 'in the Pines and Swamp';
 // The island's words sit west of the lake, on the open ground between the Pines and the River.
@@ -290,7 +300,7 @@ export function renderWorldMapHtml(model) {
   const button = (r, id, x, y, label) => `<g class="tm-region ${stateClasses(r)}" data-region="${escapeHtml(id)}" data-dr-map-place="${escapeHtml(r.areaId)}"`
     + ` data-x="${n(x)}" data-y="${n(y)}" role="button" tabindex="0" aria-label="${escapeHtml(label)}">`;
   const places = m.regions.map((r) => button(r, r.id, r.x, r.y, `${r.name}: ${r.line}`)
-    + `<path class="tm-hit"${onLand(r) ? ' clip-path="url(#wm-land)"' : ''} d="${shapeOf(r)}"/>${labelHtml(r)}${campHtml(r)}</g>`).join('');
+    + `<path class="tm-hit"${onLand(r) ? ' clip-path="url(#wm-land)"' : ''} d="${shapeOf(r)}"/>${labelHtml(r)}${campHtml(r)}${mochiHtml(r)}</g>`).join('');
 
   const isl = m.island;
   const island = button(isl, 'island', m.star.x, m.star.y, `${isl.name}, ${ISLAND_WHERE}: ${isl.line}`)
