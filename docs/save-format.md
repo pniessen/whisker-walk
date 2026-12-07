@@ -7,7 +7,7 @@ Decided by the owner on 2026-12-05 (review items A and G, `docs/engineering-revi
 | Number | Where | Changes when |
 |---|---|---|
 | `SAVE_VERSION` (4) | `src/progression.js` | old saves can no longer be read at all (almost never; a higher one in the cloud is refused) |
-| `SAVE_FORMAT` (1) | `src/saveformat.js` | the save **grows**: a new top-level key, a new field inside one, or catalogue content (a cat, outfit, area or item id) an older build would not know |
+| `SAVE_FORMAT` (2) | `src/saveformat.js` | the save **grows**: a new top-level key, a new field inside one, or catalogue content (a cat, outfit, area or item id) an older build would not know |
 
 **Bump `SAVE_FORMAT` by one in the same pull request that grows the save.** Steps:
 1. Raise `SAVE_FORMAT` in `src/saveformat.js`.
@@ -41,3 +41,7 @@ Sanitizer: a whole number from 1 Jan 2024 to five minutes ahead of now, else 0.
 
 Merge: when **both** sides have a `changedAt`, a choice both sides changed goes to the later `changedAt` (a tie to this device). If either side has none
 (an older save) the old rule stays: the cloud's `savedAt` against now. The merged save's `changedAt` is the larger of the two.
+
+## Log of bumps
+
+- 2 (2026-12-06): `customCats[].look.moreScars` (up to two more builder scars after `look.scar`). A new field inside a known key. An older build keeps showing `scar` and drops `moreScars` when it re-saves (accepted by the owner).
