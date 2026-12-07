@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat idle frame strip</title>
+<!-- A standing cat's idle life (cat idle life, round 1, src/cat/idlelife.js): a tabby and a dressed cat, built
+     by the real buildCat() and posed by the real animateCat('follow', t, speed 0), one tile per sampled frame
+     over about 20 s. Rows: tabby side, tabby 3/4 front, dressed side, dressed 3/4 front.
+     URL params: title=... (a caption: "before" / "after"); every=1.6 (seconds between frames); frames=13.
+     For the "before", open the same page from a checkout without idlelife.js.
+     window.__ready is true after the first frame; window.__shot(name) redraws and answers name. -->
+<style>
+  html, body { margin: 0; background: #20242a; overflow: hidden; font: 13px/1.3 system-ui, sans-serif; color: #eee; }
+  #gl { position: fixed; left: 0; top: 0; display: block; }
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  #labels span { position: absolute; background: rgba(0,0,0,.55); padding: 1px 5px; border-radius: 4px; white-space: nowrap; font-size: 12px; }
+  #labels .title { font-size: 16px; font-weight: 600; background: none; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { createSun, createFill, DEFAULT_GROUND_BOUNCE } from '/src/render/rig.js';
+  import { buildEnvMap, litMaterial } from '/src/render/materials.js';
+
+  // the game installs the idle life at start-up (main.js); a build before it has none
+  try { (await import('/src/cat/idlelife.js')).installIdleLife(); } catch { /* before: no idle life */ }
+  const params = new URLSearchParams(location.search);
+  const title = params.get('title') || '';
+  const every = Number(params.get('every') ?? 1.6) || 1.6;
+  const N = Number(params.get('frames') ?? 13) || 13;
+  const DRESSED = { collar: 'bell', head: 'tophat', face: 'glasses', neck: 'scarf', body: 'sweater', back: 'backpack', feet: 'sneakers' };
+  const BARE = { collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null };
+
+  const TW = 190, TH = 210, HEAD = 34;
+  const ROWS = [
+    ['tabby, side', 0, 'side'], ['tabby, 3/4 front', 0, 'q'],
+    ['dressed calico, side', 1, 'side'], ['dressed calico, 3/4 front', 1, 'q'],
+  ];
+  const W = TW * N, H = HEAD + TH * ROWS.length;
+  const canvas = document.createElement('canvas');
+  canvas.id = 'gl';
+  document.body.appendChild(canvas);
+  const labels = document.createElement('div'); labels.id = 'labels'; document.body.appendChild(labels);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  renderer.setScissorTest(true);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xbfd8ff);
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = false;
+  scene.add(sun);
+  scene.add(createFill(DEFAULT_GROUND_BOUNCE));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), litMaterial(0x6f9a48));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  const cats = [buildCat('tabby', { ...BARE }), buildCat('calico', { ...DRESSED })];
+  const cam = new THREE.PerspectiveCamera(30, TW / TH, 0.05, 100);
+  const _head = new THREE.Vector3();
+
+  function label(text, x, y, cls) {
+    const s = document.createElement('span');
+    s.textContent = text;
+    s.style.left = `${x}px`; s.style.top = `${y}px`;
+    if (cls) s.className = cls;
+    labels.appendChild(s);
+  }
+
+  function draw() {
+    labels.textContent = '';
+    renderer.setScissor(0, 0, W, H); renderer.setViewport(0, 0, W, H);
+    renderer.setClearColor(0x20242a); renderer.clear();
+    label(`${title}  ·  standing still, speed 0, a frame every ${every} s  ·  rows: ${ROWS.map((r) => r[0]).join(' / ')}`, 8, 6, 'title');
+    for (let i = 0; i < N; i++) {
+      const t = 1 + i * every;
+      ROWS.forEach(([name, ci, view], r) => {
+        for (const c of cats) c.visible = false;
+        const cat = cats[ci];
+        cat.visible = true;
+        if (!cat.parent) scene.add(cat);
+        animateCat(cat, 'follow', t, 0, false);
+        cat.updateMatrixWorld(true);
+        const x0 = i * TW, yTop = HEAD + r * TH;
+        renderer.setViewport(x0, H - yTop - TH, TW, TH);
+        renderer.setScissor(x0 + 1, H - yTop - TH + 1, TW - 2, TH - 2);
+        // framed on the cat's own size: the whole cat from the side, its head (ears, eyes) from the 3/4 front
+        const box = (cat.userData.frameBox ??= new THREE.Box3().setFromObject(cat));
+        const size = box.max.y, mid = (box.min.z + box.max.z) / 2;
+        cat.userData.parts.head.getWorldPosition(_head);
+        if (view === 'side') { cam.position.set(size * 3.2, size * 0.6, mid); cam.lookAt(0, size * 0.5, mid); }
+        else { cam.position.set(_head.x + size * 0.6, _head.y + size * 0.12, _head.z - size * 0.95); cam.lookAt(_head.x, _head.y - size * 0.08, _head.z + size * 0.1); }
+        cam.updateProjectionMatrix();
+        renderer.render(scene, cam);
+        if (r === 0) label(`t ${t.toFixed(1)} s`, x0 + 6, yTop + 4);
+        if (i === 0) label(name, x0 + 6, yTop + TH - 22);
+      });
+    }
+  }
+
+  for (const c of cats) scene.add(c);
+  draw();
+  window.__shot = (name) => { draw(); return name; };
+  window.__ready = true;
+</script>
+</body>
+</html>

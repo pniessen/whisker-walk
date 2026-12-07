@@ -119,6 +119,7 @@
    "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text",
    "items": {
     "renderJournalHtml::count": 1,
+    "renderJournalHtml::dug": 1,
     "renderJournalHtml::found": 1,
     "renderJournalHtml::total": 1
    }
@@ -260,7 +261,8 @@
    "file": "src/ui/denshop.js",
    "why": "HTML fragment or token from a local/imported builder or table (SVG shapes, emblem, hint/extra slot, class lists) whose own text is escaped or constant where it is built.",
    "items": {
-    "renderDenShopHtml::ui.padKeysHtml": 1
+    "renderDenShopHtml::ui.padKeysHtml": 1,
+    "renderDenShopHtml::body": 1
    }
   },
   {

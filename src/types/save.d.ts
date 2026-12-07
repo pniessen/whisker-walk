@@ -167,6 +167,8 @@ export interface ClanHome {
 export interface DenItem {
   name: string;
   price: number;
+  /** a Travelling Cart piece: the week of its cycle (0 to 7) it is sold in */
+  cart?: number;
 }
 export interface DenSpot {
   id: string;
@@ -482,6 +484,8 @@ export interface State {
   den: DenState;
   /** the new place stories' records (src/placestory/save.js), one per place started */
   placeStories: import('./placestory.js').PlaceStories;
+  /** the den cats' wishes and feasts (src/denwishes.js), this child's own */
+  denWishes: import('../denwishes.js').DenWishes;
   skills: string[];
   /** feat type -> lifetime tally */
   feats: Record<string, number>;
@@ -653,4 +657,17 @@ export interface FedCat {
 export interface ColonyLink {
   id?: string | null;
   partner?: ColonyPartner | null;
+}
+
+/** What the progression method groups (src/prog*api.js) share with createProgression's closure: the live state and its helpers. */
+export interface ProgCtx {
+  storage: SaveStorage;
+  save(): void;
+  adopt(loaded: LoadedState): void;
+  settleRoles(colony: Colony): boolean;
+  state: State;
+  pendingMoves: string[];
+  keepMain: boolean;
+  keyChanged: boolean;
+  api: ReturnType<typeof import('../progression.js').createProgression>;
 }

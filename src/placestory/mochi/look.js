@@ -15,7 +15,7 @@ const free = (/** @type {THREE.Object3D} */ o) => o.traverse((n) => {
   for (const mat of Array.isArray(m.material) ? m.material : [m.material]) mat?.dispose?.();
 });
 
-/** @param {THREE.Object3D} kitten her group (cat/model.js, kittenProportions) @returns {{ set(n: number): void, count(): number, dispose(): void }} */
+/** @param {THREE.Object3D} kitten her group (cat/model.js, kittenProportions) @returns {{ set(n: number): void, rim(i: number, on: boolean): void, count(): number, dispose(): void }} */
 export function createCollar(kitten) {
   /** @type {THREE.Object3D | null} */ let collar = null;
   /** @type {THREE.Mesh[]} */ let beads = [];
@@ -37,8 +37,15 @@ export function createCollar(kitten) {
     }
     beads.forEach((b, i) => b.position.set(CHARM[0] + (i - (beads.length - 1) / 2) * SPREAD, CHARM[1], CHARM[2]));
   };
+  // a gold rim round bead i: the First it came from was done without a tumble (slice 2)
+  const rim = (/** @type {number} */ i, /** @type {boolean} */ on) => {
+    const bead = beads[i];
+    if (!on || !bead || bead.userData.rim) return;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.007, 6, 14), new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.3, metalness: 0.6 }));
+    bead.add(ring); bead.userData.rim = ring;
+  };
   return {
-    set, count: () => beads.length,
+    set, rim, count: () => beads.length,
     dispose() { for (const b of beads) { b.removeFromParent(); free(b); } beads = []; if (collar) { collar.removeFromParent(); free(collar); collar = null; } },
   };
 }

@@ -5,6 +5,7 @@
 // objects). No import back to progression.js either, so there is no cycle:
 // progression.js -> den.js is one-directional.
 
+import { CART_DEN_ITEMS } from './cart.js';
 /** @typedef {import('./types/save.js').DenItem} DenItem */
 /** @typedef {import('./types/save.js').DenSpot} DenSpot */
 
@@ -36,6 +37,8 @@ export const DEN_ITEMS = {
   armchair: { name: 'Comfy Armchair', price: 40 },
   telly: { name: 'Telly on a Stand', price: 50 },
   dresser: { name: 'Oak Dresser', price: 55 },
+  // --- the Travelling Cart (src/cart.js): bought only in the piece's week, always hers after. ---
+  ...CART_DEN_ITEMS,
 };
 
 // ---------------------------------------------------------------------------

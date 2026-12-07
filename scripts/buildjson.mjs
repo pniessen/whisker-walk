@@ -69,9 +69,28 @@ export function startupFiles(manifest) {
   return [...new Set(files)];
 }
 
-/** { areaId: files } a place downloads on top of start-up (its modules' chunks and what they import). */
-export function areaDownloads(manifest, entryModules = AREA_ENTRY_MODULES) {
+// The shared world kit (start-up diet 3): src/world/builder.js, the tree, rock and interior builders it re-exports and what
+// they import. Every place's chunk imports it, so it is fetched once, with the first place's build, not in start-up. It has
+// its own ceiling here; each place's own ceiling counts what the place adds on top of it.
+export const WORLD_KIT_GZIP_CEILING_KB = 65;
+/** The kit's files: the shared chunk that holds builder.js and every file it reaches statically, less start-up. */
+export function worldKitFiles(manifest) {
   const start = new Set(startupFiles(manifest));
+  const seen = new Set();
+  const files = new Set();
+  const walk = (key) => {
+    if (seen.has(key) || !manifest[key]) return;
+    seen.add(key);
+    if (!start.has(manifest[key].file)) files.add(manifest[key].file);
+    for (const k of manifest[key].imports ?? []) walk(k);
+  };
+  for (const [key, c] of Object.entries(manifest)) if (/^assets\/builder-[^/]*\.js$/.test(c.file)) walk(key);
+  return [...files];
+}
+
+/** { areaId: files } a place downloads on top of start-up and the world kit (its modules' chunks and what they import). */
+export function areaDownloads(manifest, entryModules = AREA_ENTRY_MODULES) {
+  const start = new Set([...startupFiles(manifest), ...worldKitFiles(manifest)]);
   const out = {};
   for (const [id, mods] of Object.entries(entryModules)) {
     const seen = new Set();
@@ -263,8 +282,9 @@ export const TELE_GZIP_CEILING_KB = 30;
 
 // Skill trials (src/trials/index.js: the runner, the courses, the hazards and props; docs/superpowers/specs/2026-12-03-skill-trials-design.md §5)
 // are one lazy chunk, fetched by src/game/trialhook.js only on a walk that wants a trial. Never in start-up; its own ceiling.
-export const TRIAL_ENTRY_MODULES = { trials: ['src/trials/index.js'] };
+export const TRIAL_ENTRY_MODULES = { trials: ['src/trials/index.js'], wants: ['src/trials/keywants.js'] }; // the keyed spots' wants: a lazy file per place (src/trials/wants/), loaded by game/trialhook.js on a solo walk
 export const TRIAL_GZIP_CEILING_KB = 25;
+export const WANTS_GZIP_CEILING_KB = 8; // the wants entry and what only it pulls (src/trials/wantkit.js, wants/<area>.js); the shared hoops and badge code is in the trial chunk
 
 // The new place stories (docs/story-host.md): the host and each story are lazy chunks of their own, fetched by src/placestory/hook.js
 // only on a walk in a story's place. Never in start-up; each story's download (with the host) has the ceiling below.
@@ -296,6 +316,9 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const startBytes = start.reduce((n, f) => n + gzipOf(dir, f), 0);
   const startProblem = sizeProblem(startBytes);
   if (startProblem) problems.push(`${startProblem}\n  (${start.join(', ')})`);
+  const kitKb = worldKitFiles(manifest).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
+  problems.push(...areaSizeProblems({ 'world kit': kitKb }, WORLD_KIT_GZIP_CEILING_KB));
+  console.log(`  world kit     ${kitKb.toFixed(1)} kB gzipped (ceiling ${WORLD_KIT_GZIP_CEILING_KB} kB), fetched once with the first place`);
   const kb = Object.fromEntries(Object.entries(areaDownloads(manifest))
     .map(([id, fs]) => [id, fs.reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(kb));
@@ -355,9 +378,13 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const freshKb = (areaDownloads(manifest, FRESH_ENTRY_MODULES).fresh ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ fresh: freshKb }, FRESH_GZIP_CEILING_KB));
   console.log(`  fresh cat     ${freshKb.toFixed(1)} kB gzipped (ceiling ${FRESH_GZIP_CEILING_KB} kB)`);
-  const trialKb = (areaDownloads(manifest, TRIAL_ENTRY_MODULES).trials ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
+  const trialKb = (areaDownloads(manifest, { trials: TRIAL_ENTRY_MODULES.trials }).trials ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ trials: trialKb }, TRIAL_GZIP_CEILING_KB));
   console.log(`  skill trials  ${trialKb.toFixed(1)} kB gzipped (ceiling ${TRIAL_GZIP_CEILING_KB} kB)`);
+  const wantsFiles = areaDownloads(manifest, TRIAL_ENTRY_MODULES).wants ?? []; const trialFiles = new Set(areaDownloads(manifest, TRIAL_ENTRY_MODULES).trials ?? []);
+  const wantsKb = wantsFiles.filter((f) => !trialFiles.has(f)).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
+  problems.push(...areaSizeProblems({ wants: wantsKb }, WANTS_GZIP_CEILING_KB));
+  console.log(`  trial wants   ${wantsKb.toFixed(1)} kB gzipped (ceiling ${WANTS_GZIP_CEILING_KB} kB)`);
   const storyDl = areaDownloads(manifest, STORY_ENTRY_MODULES);
   const storyKbs = Object.fromEntries(Object.keys(STORY_ENTRY_MODULES).map((k) => [k, (storyDl[k] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(storyKbs, STORY_GZIP_CEILING_KB));

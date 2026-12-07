@@ -205,3 +205,27 @@ describe('soak report: writing a night to disk', () => {
     rmSync(out, { recursive: true });
   });
 });
+
+describe('soak report: planted notes and the Safari reason', () => {
+  const quota = { kind: 'diag-note', message: "QuotaExceededError: Failed to execute 'setItem' on 'Storage'", count: 3 };
+  it('counts storage-full notes of a run that injected F7 as planted, not as warnings', () => {
+    const runs = goodRuns();
+    runs[1].run.faultsInjected = ['F7']; runs[1].run.warnings = [quota];
+    const s = buildSummary({ night: nightOf(runs.map((r) => r.result)), runs });
+    expect(s.warn.length).toBe(0);
+    expect(s.verdict).toBe('green');
+    expect(s.planted).toEqual([expect.objectContaining({ fault: 'F7', count: 3 })]);
+    expect(renderMarkdown(s)).toContain('Planted by the fault injector');
+  });
+  it('still lists the same note as a warning when no F7 was injected (a real storage problem)', () => {
+    const runs = goodRuns(); runs[1].run.warnings = [quota];
+    const s = buildSummary({ night: nightOf(runs.map((r) => r.result)), runs });
+    expect(s.warn.length).toBe(1);
+    expect(s.planted).toEqual([]);
+  });
+  it('names the fix when the Safari lane is skipped because automation is off', () => {
+    const night = nightOf(goodRuns().map((r) => r.result), { skipped: [{ id: 'S01', lane: 'S', reason: 'Safari is not enabled for automation. ask the owner to run: safaridriver --enable' }] });
+    const s = buildSummary({ night, runs: goodRuns() });
+    expect(s.reasons.join('\n')).toContain('safaridriver --enable');
+  });
+});

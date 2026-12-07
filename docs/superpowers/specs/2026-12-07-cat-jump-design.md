@@ -91,3 +91,31 @@ The jump's gameplay is exactly as before: arc, timing, reach, controls, the land
   started would animate them too.
 - Under reduced motion the hop is flat, so the take-off and touchdown frames put a paw 2-3 cm into the ground for a
   frame or two; a flat arc could hold the reach pose instead.
+
+## Round 2 (2026-12-07): look only, the gameplay exactly as before
+
+The arc, its timing and reach, the input and the frozen flat trace are untouched; no pre-take-off beat was added.
+
+- **Three kinds of jump** (`cat/jumppose.js` `HIGH`, `LONG`, `DROP`, each overriding only the curves it changes): up onto
+  a ledge or perch (steep off the hind legs' push, the forelegs reaching up past level and then hooking down over the
+  edge, the hind legs tucked after; the landing on the forelegs with the rump still low, no deep give), across a gap
+  (flatter, the leap's whole-cat `LEAP_PITCH` left to carry the tilt, at full stretch for longest, the hind legs straight
+  back and tucked late; a running landing) and down (no push, leaning out nose-down, the forelegs straight and reaching
+  down early, the hind legs kept back, the tail high; the deepest landing). `jumpKind(rise, dist)` picks one from the
+  jump's own numbers: a traversal hop by its kind (a leap is long unless it is steep), a perch climb by its climb arc's
+  rise and reach (`player.climbArc`, new read-only getter); a plain pounce, or a short level hop, keeps round 1's poses.
+  The clock keeps the kind as `cat.userData.jumpClock.kind`, through the landing.
+- **Partner cats** (co-walk, remote and the couch's cat two, `remotecats.js`): `game/jumpclock.js partnerJump` runs the
+  clock from when the wire's pose began, picks up or down from the change in her sent height, lands for 0.12 s when the
+  wire goes straight from 'pounce' back to standing (the couch cat never sends 'land'), and draws a remote cat's hop (her
+  sent height leaves it out; the couch cat's carries its own). Under reduced motion a remote stays down and holds the reach.
+- **The reduced-motion pounce** stays on the ground (`FLAT_POUNCE_ARC`), so its air now holds the reach (no clock)
+  instead of the take-off and touchdown poses that put a paw 2-3 cm into the ground; the landing still plays.
+- Start-up: the kinds and the partner's steps live in the lazy `jumppose.js`; `jumpclock.js` only asks it.
+- Tests: `test/catjump2.test.js`. Pictures: `verify-catjump.html?kind=high|long|drop|partner&round=1|2&rows=2`.
+
+Still for the owner: **the anticipation crouch before a pounce** needs a beat before the hop leaves the ground (the
+arc starts at the press and leaves at full speed, so a crouch cannot be squeezed into its first frames without
+showing a crouched cat already in the air). A traversal hop already has a crouch phase (0.08-0.5 s, drawn as the
+walking stalk) that could become a gathered crouch with no change to its timing: a candidate for round 3, with the
+longer landing beat and the real spine.

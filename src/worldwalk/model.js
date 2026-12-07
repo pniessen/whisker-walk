@@ -4,6 +4,7 @@ import { worldMapModel } from '../worldmap.js';
 import { LAND } from '../territories.js';
 import { STREET_LAND, GATE_LAND, TOWN_LAND } from '../worldmap.js';
 import { SCALE, MOON_H, buildLinks, buildGraph, atNode, nearest, route, reachable } from './graph.js';
+import { foundPairs, addTunnelEdges } from './tunnels.js';
 
 const LANDS = { ...LAND, ...STREET_LAND, ...GATE_LAND, ...TOWN_LAND };
 
@@ -44,8 +45,10 @@ export function walkMapModel(state, catalog, { touch = false } = /** @type {{ to
   const blocked = stops.filter((s) => !s.open).map((s) => s.id);
   const links = buildLinks(stops, requires);
   const graph = buildGraph(stops, links, blocked);
+  const tunnels = foundPairs(state); // a found secret tunnel is also a road between its two places (?tunnels=1)
+  if (tunnels.length) addTunnelEdges(graph, stops, tunnels);
   const at = stops.find((s) => s.selected) ?? stops.find((s) => s.id === 'neighborhood') ?? stops[0];
-  return { wm, stops, links, graph, blocked, start: at.id, requires };
+  return { wm, stops, links, graph, blocked, start: at.id, requires, tunnels };
 }
 
 /** The node a trip to this place ends at: the place itself, or its gate while it is shut. */
