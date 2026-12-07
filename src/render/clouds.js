@@ -117,7 +117,7 @@ const HAZE_MAX = 0.5;
 
 // The fixed per-area seed: FNV-1a of the area id (rng.js's seedFromCode)
 // with a salt so it never shares a stream with anything else keyed on a name.
-export function areaSeed(areaId) {
+export function areaSeed(/** @type {string} */ areaId) {
   return (seedFromCode(`clouds:${areaId}`) ^ 0x5c10d5) >>> 0;
 }
 
@@ -125,7 +125,7 @@ export function areaSeed(areaId) {
 //   { v, u0, speed, base, yaw, scale, puffs: [{ x, z, r, yaw }] }
 // in its own frame (puff x along the cloud's long axis). Deterministic: the
 // same area and count always give the same sky.
-export function layoutClouds(areaId, count, baseMin = BASE_MIN) {
+export function layoutClouds(/** @type {string} */ areaId, /** @type {number} */ count, baseMin = BASE_MIN) {
   const rng = mulberry32(areaSeed(areaId));
   const clouds = [];
   for (let i = 0; i < count; i++) {
@@ -222,13 +222,13 @@ export const AREA_SKY = Object.freeze({
 });
 // The tier's cloudCount (10 on the high rungs, 6 on the low) scales an area's
 // own counts.
-export function skyCounts(areaId, cloudCount) {
-  const a = AREA_SKY[areaId] ?? { clouds: 10, banks: 0 };
+export function skyCounts(/** @type {string} */ areaId, /** @type {number} */ cloudCount) {
+  const a = AREA_SKY[/** @type {keyof typeof AREA_SKY} */ (areaId)] ?? { clouds: 10, banks: 0 };
   const k = cloudCount / 10;
   return { clouds: Math.max(1, Math.round(a.clouds * k)), banks: Math.round(a.banks * k) };
 }
 
-export function bankSeed(areaId) {
+export function bankSeed(/** @type {string} */ areaId) {
   return (seedFromCode(`cloudbanks:${areaId}`) ^ 0xba7c5) >>> 0;
 }
 
@@ -236,7 +236,7 @@ export function bankSeed(areaId) {
 //   { bank: true, bearing, dist, base, scale, swing, phase, yaw: 0, puffs }
 // stratified round the compass. baseAt(bearing, halfAngle, farDist) gives a
 // bank's base (default: the BASE_MIN floor, for tests of the shapes alone).
-export function layoutBanks(areaId, count, /** @type {(...a: any[]) => number} */ baseAt = () => BASE_MIN) {
+export function layoutBanks(/** @type {string} */ areaId, /** @type {number} */ count, /** @type {(...a: any[]) => number} */ baseAt = () => BASE_MIN) {
   const rng = mulberry32(bankSeed(areaId));
   const banks = [];
   for (let i = 0; i < count; i++) {
@@ -296,7 +296,7 @@ export function layoutBanks(areaId, count, /** @type {(...a: any[]) => number} *
 
 // bankPlace(bank, t, out) — a bank's centre relative to the camera's xz and
 // its bearing at time t: { x, z, a }.
-export function bankPlace(bank, t, out = /** @type {{ x: number, z: number, a: number } | null} */ (null)) {
+export function bankPlace(/** @type {import('../types/render.js').Bank} */ bank, /** @type {number} */ t, out = /** @type {{ x: number, z: number, a: number } | null} */ (null)) {
   const a = bank.bearing + bank.swing * Math.sin((TWO_PI * t) / BANK_SWING_PERIOD + bank.phase);
   const o = out ?? /** @type {{ x: number, z: number, a: number }} */ ({});
   o.x = Math.cos(a) * bank.dist;
@@ -308,7 +308,7 @@ export function bankPlace(bank, t, out = /** @type {{ x: number, z: number, a: n
 // bandProfile(scene, centre, bins) — the band's steepest elevation (degrees)
 // in each of `bins` equal bearing sectors, seen from (centre, EYE_Y), and
 // the band's top (world y). null when the scene has no band.
-export function bandProfile(scene, centre = { x: 0, z: 0 }, bins = 72) {
+export function bandProfile(/** @type {import('three').Object3D} */ scene, centre = { x: 0, z: 0 }, bins = 72) {
   const band = scene.getObjectByName('horizonBand');
   const pos = band?.geometry?.attributes?.position;
   if (!pos) return null;
@@ -330,7 +330,7 @@ export function bandProfile(scene, centre = { x: 0, z: 0 }, bins = 72) {
 
 // The base a bank at `bearing` (spanning ±halfAngle radians, its far edge
 // farDist out) needs over a band profile.
-export function bankBase(profile, bearing, halfAngle, farDist) {
+export function bankBase(/** @type {ReturnType<typeof bandProfile>} */ profile, /** @type {number} */ bearing, /** @type {number} */ halfAngle, /** @type {number} */ farDist) {
   if (!profile) return BASE_MIN;
   const { deg, top, bins } = profile;
   const w = TWO_PI / bins;
@@ -343,7 +343,7 @@ export function bankBase(profile, bearing, halfAngle, farDist) {
 }
 
 // wrap x into [-half, half).
-function wrap(x, half) {
+function wrap(/** @type {number} */ x, /** @type {number} */ half) {
   const w = 2 * half;
   return ((((x + half) % w) + w) % w) - half;
 }
@@ -353,7 +353,7 @@ function wrap(x, half) {
 // 1 for most of the chord): { x, z, u, half, fade }. Writes into `out` when
 // given (update() passes one scratch object, so the frame allocates nothing),
 // else returns a fresh object.
-export function cloudPlace(cloud, t, out = /** @type {{ x: number, z: number, u: number, half: number, fade: number } | null} */ (null)) {
+export function cloudPlace(/** @type {import('../types/render.js').Cloud} */ cloud, /** @type {number} */ t, out = /** @type {{ x: number, z: number, u: number, half: number, fade: number } | null} */ (null)) {
   const half = Math.sqrt(SKY_RADIUS * SKY_RADIUS - cloud.v * cloud.v);
   const u = wrap(cloud.u0 + cloud.speed * t, half);
   const d = half - Math.abs(u);
@@ -372,7 +372,7 @@ export const BILLOW = 0.12;
 const TWO_PI = Math.PI * 2;
 
 // lowbias32-style 32-bit mix of four integers -> [0, 1). Pure, no state.
-function hash01(a, b, c, salt) {
+function hash01(/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c, /** @type {number} */ salt) {
   let h = Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 1, 0x85ebca6b) ^ Math.imul(c + 1, 0xc2b2ae35) ^ Math.imul(salt + 1, 0x27d4eb2f);
   h ^= h >>> 16;
   h = Math.imul(h, 0x7feb352d);
@@ -383,7 +383,7 @@ function hash01(a, b, c, salt) {
 }
 
 // Which lap of its chord a cloud is on at absolute time t (0 at t = 0).
-export function lapOf(cloud, t) {
+export function lapOf(/** @type {import('../types/render.js').Cloud} */ cloud, /** @type {number} */ t) {
   const half = Math.sqrt(SKY_RADIUS * SKY_RADIUS - cloud.v * cloud.v);
   const w = 2 * half;
   return Math.floor((cloud.u0 + cloud.speed * t + half) / w) - Math.floor((cloud.u0 + half) / w);
@@ -391,7 +391,7 @@ export function lapOf(cloud, t) {
 
 // puffAt(cloud, ci, j, t, out) — puff j of cloud ci at time t: { x, z, r, yaw }.
 // Writes into `out` when given, else returns a fresh object.
-export function puffAt(cloud, ci, j, t, out = /** @type {{ x: number, z: number, r: number, yaw: number } | null} */ (null)) {
+export function puffAt(/** @type {import('../types/render.js').Cloud} */ cloud, /** @type {number} */ ci, /** @type {number} */ j, /** @type {number} */ t, out = /** @type {{ x: number, z: number, r: number, yaw: number } | null} */ (null)) {
   const p = cloud.puffs[j];
   const o = out ?? /** @type {{ x: number, z: number, r: number, yaw: number }} */ ({});
   const lap = lapOf(cloud, t);
@@ -419,7 +419,7 @@ export function puffAt(cloud, ci, j, t, out = /** @type {{ x: number, z: number,
 // centre, and the highest any reaches above its base (metres). For the far
 // plane check: a centre is within SKY_RADIUS, so a vertex is within
 // SKY_RADIUS + cloudReach of the camera's xz.
-export function cloudReach(cloud) {
+export function cloudReach(/** @type {{ scale: number, puffs: import('../types/render.js').Puff[] }} */ cloud) {
   let h = 0;
   let top = 0;
   // (A bank's puffs carry their own stretch, squash and lift.)
@@ -433,7 +433,7 @@ export function cloudReach(cloud) {
 // The lowest base that keeps a cloud at the disc's edge (plus its reach)
 // above the band's highest elevation seen from the area centre at cat height.
 // `bandDeg` is that elevation in degrees (bandElevation below).
-export function baseFor(bandDeg, reach = 0) {
+export function baseFor(/** @type {number} */ bandDeg, reach = 0) {
   const tan = Math.tan(((bandDeg + BAND_CLEARANCE_DEG) * Math.PI) / 180);
   return Math.max(BASE_MIN, Math.ceil(EYE_Y + tan * (SKY_RADIUS + reach)));
 }
@@ -441,7 +441,7 @@ export function baseFor(bandDeg, reach = 0) {
 // bandElevation(scene, centre) — the steepest elevation (degrees) of any
 // horizon-band vertex as seen from (centre.x, EYE_Y, centre.z). 0 when the
 // scene has no band.
-export function bandElevation(scene, centre = { x: 0, z: 0 }) {
+export function bandElevation(/** @type {import('three').Object3D} */ scene, centre = { x: 0, z: 0 }) {
   const band = scene.getObjectByName('horizonBand');
   const pos = band?.geometry?.attributes?.position;
   if (!pos) return 0;
@@ -478,7 +478,7 @@ const PEACH = new THREE.Color(0xf2b08c);
 const SUNLIT = new THREE.Color(0xffe2c4);
 const LILAC = new THREE.Color(0xa48cc0);
 const GOLD = new THREE.Color(0xffa860);
-export function cloudPalette(horizon, /** @type {any} */ mood = false, out = /** @type {{ top: THREE.Color, under: THREE.Color, haze: THREE.Color, bankUnder: THREE.Color } | null} */ (null)) {
+export function cloudPalette(/** @type {THREE.ColorRepresentation} */ horizon, /** @type {any} */ mood = false, out = /** @type {{ top: THREE.Color, under: THREE.Color, haze: THREE.Color, bankUnder: THREE.Color } | null} */ (null)) {
   const h = horizon instanceof THREE.Color ? horizon : new THREE.Color(horizon);
   const p = out ?? { top: new THREE.Color(), under: new THREE.Color(), haze: new THREE.Color(), bankUnder: new THREE.Color() };
   p.bankUnder ??= new THREE.Color();
@@ -550,7 +550,7 @@ const NO_CLOUDS = Object.freeze({ mesh: null, clouds: [], night: null, update() 
 // passes weather.condition === 'sunset'); weather never rolls on a dusk walk,
 // and a sunset lasts the whole walk, so the mood is fixed at creation while
 // the colours themselves still follow the live fog.
-export function createClouds(scene, {
+export function createClouds(/** @type {THREE.Scene} */ scene, {
   areaId, tier, camera, reducedMotion = false, dusk = false, sunset = false, centre,
 } = /** @type {any} */ ({})) {
   const count = tier?.cloudCount ?? 0;
@@ -559,7 +559,7 @@ export function createClouds(scene, {
   if (!(count > 0)) {
     if (!night) return NO_CLOUDS;
     // Clouds off, stars on.
-    return { mesh: null, clouds: [], night, update: (t = 0) => night.update(t), view: (cam) => night.view(cam), dispose: () => night.dispose() };
+    return { mesh: null, clouds: [], night, update: (t = 0) => night.update(t), view: (/** @type {THREE.Camera} */ cam) => night.view(cam), dispose: () => night.dispose() };
   }
 
   // Lay out once at the floor to learn the reach, then raise the base if the
@@ -717,7 +717,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uHaze, vHaze);`);
   // view(cam) — split screen only (coop/splitsys.js), just before a view's render. The instances are laid
   // round the main camera's xz, so sliding the whole mesh by the difference puts the same sky round `cam`
   // (no per-instance work). update() lays them round the main camera again, so the offset goes back to 0.
-  function view(cam) {
+  function view(/** @type {THREE.Camera} */ cam) {
     mesh.position.set(cam.position.x - camera.position.x, 0, cam.position.z - camera.position.z);
     mesh.updateMatrixWorld();
     night?.view(cam);

@@ -20,6 +20,7 @@ export function growOn() {
 
 // For tests and harness pages: true or false forces it, null goes back to the
 // address bar.
+/** @param {unknown} value */
 export function setGrow(value) {
   forced = value === null || value === undefined ? null : !!value;
 }

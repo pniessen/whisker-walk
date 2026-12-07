@@ -19,15 +19,38 @@ import { coop } from '../coopseam.js';
 import { raceResult } from '../raceweekhook.js';
 
 // What init() handed over (see createWalkFrame), and the frame's own state, kept between frames.
-let audio, camera, clock, findCard, gamepad, hud, log, noteWalk, perfHud, player, progression, qualityAdapter,
-  renderFrame, tickCarryRain, tips, touchUI, updateAvatar, updateInteractions, updateMoments, getIsTouch, getPerfLog;
+/** @typedef {import('../types/bootdeps.js').WalkFrameDeps} Deps */
+/** @type {Deps['audio']} */ let audio;
+/** @type {Deps['camera']} */ let camera;
+/** @type {Deps['clock']} */ let clock;
+/** @type {Deps['findCard']} */ let findCard;
+/** @type {Deps['gamepad']} */ let gamepad;
+/** @type {Deps['hud']} */ let hud;
+/** @type {Deps['log']} */ let log;
+/** @type {Deps['noteWalk']} */ let noteWalk;
+/** @type {Deps['perfHud']} */ let perfHud;
+/** @type {Deps['player']} */ let player;
+/** @type {Deps['progression']} */ let progression;
+/** @type {Deps['qualityAdapter']} */ let qualityAdapter;
+/** @type {Deps['renderFrame']} */ let renderFrame;
+/** @type {Deps['tickCarryRain']} */ let tickCarryRain;
+/** @type {Deps['tips']} */ let tips;
+/** @type {Deps['touchUI']} */ let touchUI;
+/** @type {Deps['updateAvatar']} */ let updateAvatar;
+/** @type {Deps['updateInteractions']} */ let updateInteractions;
+/** @type {Deps['updateMoments']} */ let updateMoments;
+/** @type {Deps['getIsTouch']} */ let getIsTouch;
+/** @type {Deps['getPerfLog']} */ let getPerfLog;
 // `session` mirrors the store, as main.js's own binding does (the store is the one writer).
 let session = /** @type {import('../types/session.js').WalkSession | null} */ (null);
-let findFrame, moveCtx, hudEl;
+/** @typedef {import('../types/session.js').WalkSession} WalkSession */
+/** @type {{ x: number, z: number, pawsY: number, camera: Deps['camera'], remotes: WalkSession['remotes']['list'] | null, busy: boolean }} */ let findFrame;
+/** @type {{ cat: THREE.Group | null, player: Deps['player'], session: WalkSession | null }} */ let moveCtx;
+/** @type {HTMLElement | null} */ let hudEl;
 
 // The cats that push the flaps and gaps this frame (refilled every frame,
 // never reallocated).
-const pushMovers = [];
+const pushMovers = /** @type {THREE.Vector3[]} */ ([]);
 // The cat's paws for paws.update, mutated every frame rather than rebuilt
 // (pawprints.js reads the fields and keeps no reference).
 const pawState = { x: 0, z: 0, grounded: false };
@@ -36,8 +59,8 @@ const balloonPose = { x: 0, y: 0, z: 0, yaw: 0, hidden: false };
 // The corner map's inputs, mutated every frame rather than rebuilt. The
 // remote dots come from a pool that only grows when a new co-walker joins.
 const mapView = { cx: 0, cz: 0, heading: 0 };
-const mapRemotes = [];
-const mapRemotePool = [];
+/** @type {import('../types/session.js').MapFrame['remotes']} */ const mapRemotes = [];
+/** @type {import('../types/session.js').MapFrame['remotes']} */ const mapRemotePool = [];
 // The tree fade's look point (the cat at CAT_LOOK_Y), mutated every frame.
 const treeFadeLook = { x: 0, y: 0, z: 0 };
 const mapFrame = /** @type {import('../types/session.js').MapFrame} */ ({ race: null, quest: null, scenics: null, visitedScenics: null, remotes: mapRemotes, camp: null, posts: null });
@@ -45,6 +68,7 @@ const mapFrame = /** @type {import('../types/session.js').MapFrame} */ ({ race: 
 let walkNoteAccum = 0;
 
 /** Called once by init() in main.js, where the frame used to be declared; answers the frame. */
+/** @param {Deps} d */
 export function createWalkFrame(d) {
   ({
     audio, camera, clock, findCard, gamepad, hud, log, noteWalk, perfHud, player, progression, qualityAdapter,

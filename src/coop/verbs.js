@@ -18,12 +18,12 @@ export function createGroom() {
   let on = false, t = 0;
   return {
     get active() { return on; },
-    start(apart, calm = true) {
+    start(/** @type {number} */ apart, calm = true) {
       if (on || !calm || !(apart <= GROOM_NEAR)) return false;
       on = true; t = 0;
       return true;
     },
-    step(dt, /** @type {{ apart?: number, moving?: boolean }} */ { apart = 0, moving = false } = {}) {
+    step(/** @type {number} */ dt, /** @type {{ apart?: number, moving?: boolean }} */ { apart = 0, moving = false } = {}) {
       if (!on) return { active: false, done: false };
       if (moving || !(apart <= GROOM_STRETCH)) { on = false; t = 0; return { active: false, done: false }; }
       t += Math.max(dt, 0);
@@ -42,8 +42,8 @@ export function createTag() {
   let clock = 0, chain = /** @type {{ by: number, at: number } | null} */ (null);
   return {
     get chain() { return chain; },
-    tick(dt) { clock += Math.max(dt, 0); if (chain && clock - chain.at > TAG_WINDOW_S) chain = null; },
-    land(slot, apart) {
+    tick(/** @type {number} */ dt) { clock += Math.max(dt, 0); if (chain && clock - chain.at > TAG_WINDOW_S) chain = null; },
+    land(/** @type {number} */ slot, /** @type {number} */ apart) {
       if (!(apart <= TAG_REACH)) return null;
       if (chain && chain.by !== slot) { chain = null; return 'done'; }
       chain = { by: slot, at: clock };

@@ -8,6 +8,7 @@ import { readDeviceProfile } from '../render/deviceprofile.js';
 const deviceClass = () => ['phone', 'tablet', 'laptop', 'tv'].find((c) => document.documentElement.classList.contains(c)) ?? 'desktop';
 const firstPaintMs = () => { const p = performance.getEntriesByName?.('first-contentful-paint')?.[0]; return p ? p.startTime : null; };
 
+/** @param {import('../types/bootdeps.js').DeviceLogsDeps} d */
 export function startDeviceLogs(d) {
   const { renderer, settings, storage, qualityAdapter, couchOn, getSession, setPerfLog, readyMs = performance.now() } = d;
   let perfUp = /** @type {Promise<ReturnType<typeof import('../perfupload.js').startPerfUpload>> | null} */ (null); // the performance upload (src/perfupload.js), made on the first row sent
@@ -60,6 +61,7 @@ export function startDeviceLogs(d) {
 // The play and speed reports (src/telemetry.js, its own chunk; docs/telemetry.md). Until it is here, what happens waits
 // in a short line (the diagnostics tap); it loads with the first thing that happens while "Send play and speed
 // reports" is on (so switching it on later starts it too), never under tests. Off: it does not load and sends nothing.
+/** @param {Pick<import('../types/bootdeps.js').DeviceLogsDeps, 'renderer' | 'settings' | 'storage'> & { rung: () => object, readyMs: number }} d */
 function startReports({ renderer, settings, storage, rung, readyMs }) {
   /** @type {ReturnType<typeof import('../telemetry.js').startTelemetry> | null} */ let tel = null;
   let loading = false;

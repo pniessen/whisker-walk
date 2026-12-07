@@ -10,6 +10,7 @@ export function snowvilleOn() {
     return false;
   }
 }
+/** @param {unknown} value */
 export function setSnowville(value) {
   forced = value === null || value === undefined ? null : !!value;
 }

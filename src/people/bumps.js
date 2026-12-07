@@ -31,7 +31,7 @@ export const BUMP = Object.freeze({
 });
 
 // The circles, figure frame: [{ x, z, r }], into `out` (made once per person).
-export function bumpCircles(look, out = []) {
+export function bumpCircles(/** @type {import('../types/people.js').PersonLook} */ look, /** @type {import('../types/people.js').BumpCircle[]} */ out = []) {
   out.length = 0;
   const s = look.dims.s * look.girth;
   const back = BUMP.BACK * look.dims.s;
@@ -58,20 +58,20 @@ const _e = new THREE.Euler();
 const _v = new THREE.Vector3();
 const _a = new THREE.Vector3();
 const _w = [0, 0, 0, 0, 0];
-function clothCircles(look, mode, out) {
+function clothCircles(/** @type {import('../types/people.js').PersonLook} */ look, /** @type {string} */ mode, /** @type {import('../types/people.js').BumpCircle[]} */ out) {
   const flares = flareProfiles(look);
   if (!flares.length) return out;
   const d = look.dims;
   const s = d.s * look.girth;
   const leg = legPose(look, mode);
-  for (const j of ['pelvisRot', 'thighL', 'thighR', 'shinL', 'shinR']) {
+  for (const j of /** @type {const} */ (['pelvisRot', 'thighL', 'thighR', 'shinL', 'shinR'])) {
     _q[j === 'pelvisRot' ? 'pelvis' : j].setFromEuler(_e.set(leg[j][0], leg[j][1], leg[j][2], 'XYZ'));
   }
   // a point as built, where the held pose puts it (figure frame, x and z):
   // the pelvis's turn about the hips' middle, each thigh's about its hip, a
   // shin's about its knee (on its thigh)
-  const pts = [];
-  const place = (x, y, z, hemY) => {
+  const pts = /** @type {number[]} */ ([]);
+  const place = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hemY) => {
     drapeWeights(look, hemY, x, y, z, _w);
     let px = 0, pz = 0;
     for (let j = 0; j < 4; j++) {
@@ -109,7 +109,7 @@ function clothCircles(look, mode, out) {
   // (inside the body's, knee's and foot's circles as they are: they were
   // fitted with the stiff cloth on; inside a cloth circle by CLOTH_IN)
   const n0 = out.length;
-  const inside = (x, z) => {
+  const inside = (/** @type {number} */ x, /** @type {number} */ z) => {
     for (let i = 0; i < out.length; i++) {
       const c = out[i];
       if (Math.hypot(x - c.x, z - c.z) <= c.r - (i < n0 ? 0 : BUMP.CLOTH_IN * s)) return true;

@@ -38,7 +38,7 @@ export const SQUIRREL_AWAY = Object.freeze([{ x: 9.4, y: 2.0, z: -14.4 }, { x: 9
 // =============================================================================
 // Job set B2, batch A: THE DOG YARD AND THE GATE (neighborhood-glasses, neighborhood-gate). Plain numbers; test/jobsbatcha.test.js walks every one of them on the real Neighbourhood.
 // =============================================================================
-const PT = (x, z) => Object.freeze({ x, z });
+const PT = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
 // ---- the glasses: Grandpa on the pavement by the yard's west fence, the glasses on the lawn, the world's yard dog dozing by his kennel ----------------------------------
 export const YARD = Object.freeze({ x: 22, z: -24, r: 4, kennel: PT(20.3, -26.3) }); // propsets.js dogYard

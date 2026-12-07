@@ -20,6 +20,7 @@ export const EVERYDAY_NAMES = Object.freeze([
 const WILD = ['Fern', 'Moss', 'Bramble', 'Ash', 'Willow', 'Hazel', 'Dawn', 'Sorrel', 'Birch', 'Heather',
   'Lark', 'Misty', 'Frost', 'Ivy', 'Rowan', 'Thistle', 'Dapple', 'Swift', 'Amber', 'Cloud', 'Spark', 'Reed'];
 
+/** @param {number} n */
 const hash = (n) => {
   let h = Math.imul(n + 1, 2654435761);
   h ^= h >>> 15;

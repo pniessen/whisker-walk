@@ -25,8 +25,8 @@ export function planRoute(session, from, to, { memo = {} } = {}) {
   const b = area?.bounds;
   if (!b || !Number.isFinite(to.x) || !Number.isFinite(to.z)) return null;
   const g = session.ground;
-  const canStep = g && g.flat === false && typeof g.canStep === 'function' ? (ax, az, bx, bz) => /** @type {NonNullable<typeof g.canStep>} */ (g.canStep)(ax, az, bx, bz) : null;
-  const walkable = (x, z) => isWalkableAt(area, x, z);
+  const canStep = g && g.flat === false && typeof g.canStep === 'function' ? (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => /** @type {NonNullable<typeof g.canStep>} */ (g.canStep)(ax, az, bx, bz) : null;
+  const walkable = (/** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(area, x, z);
   // A bigger map gets a coarser grid, so the search stays small.
   const cell = Math.max(1, Math.ceil(Math.sqrt(((b.maxX - b.minX) * (b.maxZ - b.minZ)) / MAX_CELLS)));
   const way = findPath(walkable, b, from, to, { cell, canStep, memo, maxCells: MAX_CELLS * 2 });

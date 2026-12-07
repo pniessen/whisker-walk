@@ -11,6 +11,7 @@ const TRACKS = Object.freeze([
   Object.freeze({ id: 'music', name: 'Music', key: 'musicVolume' }),
 ]);
 
+/** @param {unknown} v */
 const pct = (v) => Math.max(0, Math.min(100, Math.round((typeof v === 'number' && Number.isFinite(v) ? v : 0) * 100)));
 
 /** The menu's sliders, 0-100, from the settings. @param {SettingsLike} settings */

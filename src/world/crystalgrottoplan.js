@@ -12,7 +12,7 @@
 import { mulberry32 } from '../rng.js';
 
 const f = Object.freeze;
-const r2 = (v) => Math.round(v * 100) / 100;
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 export const GROTTO = f({ x: 25, z: 12, r: 5 });
 export const FORGE = f({ x: -24, z: 23, r: 5 });

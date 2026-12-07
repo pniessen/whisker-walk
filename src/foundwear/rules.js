@@ -39,6 +39,7 @@ export const HEN_SLOTS = Object.freeze(['head', 'face', 'neck', 'collar']);
 // findsAgreed(roster, key) -> true when the room lists at least one member and
 // every member's profile carries the same finds key (spec: "finds are off for
 // the whole walk unless every member has it"). An older build sends no key.
+/** @param {readonly { playerId?: string, finds?: unknown }[] | null | undefined} roster */
 export function findsAgreed(roster, key = FIND_KEY) {
   if (!Array.isArray(roster) || roster.length === 0) return false;
   for (const m of roster) if (!m || m.finds !== key) return false;
@@ -52,6 +53,7 @@ export function findsAgreed(roster, key = FIND_KEY) {
 // case. walk.js plans a room walk against this at the start, and ends the
 // walk's find when a later roster no longer agrees (a partner on an older
 // build joining mid-walk), so a find never shows for one child only.
+/** @param {readonly { playerId?: string, finds?: unknown }[] | null | undefined} roster @param {string | undefined} selfId */
 export function roomFindRoster(roster, selfId, key = FIND_KEY) {
   const others = Array.isArray(roster) ? roster.filter((m) => m?.playerId !== selfId) : [];
   return [...others, { playerId: selfId, finds: key }];
@@ -78,15 +80,16 @@ export function planFind({ areaId, isDen = false, lessonKind = null, seed, roste
 // pickFindItem(records, owned, roll) -> the outfit this find is, or the pouch.
 // Walk the place's records as a ring from the roll's start; the first one not
 // owned is it. `owned` is an array or a Set of ids.
+/** @param {readonly { id: string }[] | null | undefined} records @param {readonly string[] | Set<string> | null | undefined} owned @param {number} roll @returns {import('../types/foundwear.js').FindItem} */
 export function pickFindItem(records, owned, roll) {
   const n = Array.isArray(records) ? records.length : 0;
   if (n === 0) return { kind: 'pouch' };
-  const has = owned instanceof Set ? (id) => owned.has(id) : (id) => Array.isArray(owned) && owned.includes(id);
+  const has = owned instanceof Set ? (/** @type {string} */ id) => owned.has(id) : (/** @type {string} */ id) => Array.isArray(owned) && owned.includes(id);
   // A roll outside [0, 1) (never from planFind) still lands on the ring.
   const raw = Math.floor(roll * n) % n;
   const start = Number.isFinite(raw) ? (raw + n) % n : 0;
   for (let i = 0; i < n; i++) {
-    const rec = records[(start + i) % n];
+    const rec = /** @type {readonly { id: string }[]} */ (records)[(start + i) % n];
     if (rec && !has(rec.id)) return { kind: 'wear', id: rec.id };
   }
   return { kind: 'pouch' };
@@ -94,12 +97,14 @@ export function pickFindItem(records, owned, roll) {
 
 // catReaches(spot, spotWorldY, x, z, pawsY) -> she picks it up: the golden
 // mouse's window, sideways and up or down.
+/** @param {{ x: number, z: number }} spot @param {number} spotWorldY @param {number} x @param {number} z @param {number} pawsY */
 export function catReaches(spot, spotWorldY, x, z, pawsY) {
   return Math.hypot(x - spot.x, z - spot.z) < PICKUP.r && Math.abs(pawsY - spotWorldY) < PICKUP.dy;
 }
 
 // partnerReaches(spot, x, z) -> a partner's cat picks it up. Flat: the co-walk
 // state message carries no height (spec, "Playing together").
+/** @param {{ x: number, z: number }} spot @param {number} x @param {number} z */
 export function partnerReaches(spot, x, z) {
   return Math.hypot(x - spot.x, z - spot.z) < PICKUP.r;
 }
@@ -109,7 +114,7 @@ export function partnerReaches(spot, x, z) {
 export function createChime() {
   let armed = true;
   return {
-    step(dist) {
+    step(/** @type {number} */ dist) {
       if (armed && dist < CHIME_RANGE) { armed = false; return true; }
       if (!armed && dist > CHIME_REARM) armed = true;
       return false;
@@ -119,6 +124,7 @@ export function createChime() {
 
 // canWearNow(breed, slot) -> whether this cat shows an outfit of this slot.
 // Every cat wears everything; Hagrid only HEN_SLOTS.
+/** @param {string} breed @param {string} slot */
 export function canWearNow(breed, slot) {
   return breed !== 'hagrid' || HEN_SLOTS.includes(slot);
 }

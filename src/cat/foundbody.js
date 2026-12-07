@@ -292,7 +292,7 @@ function menorahGlow({ onBack, floatOn, floatString }) {
   [-0.072, -0.054, -0.036, -0.018, 0.018, 0.036, 0.054, 0.072].forEach((x, i) => candle(x, 0.004, i < night));
   candle(0, 0.052, true);
   for (const [gs, hex] of [[parts, 0xc9d3e0], [flames, 0xffc247]]) {
-    const m = new THREE.Mesh(mergeGeometries(/** @type {THREE.BufferGeometry[]} */ (gs).map((g) => g.toNonIndexed())).scale(1.8, 1.8, 1.8), litMaterial(hex));
+    const m = new THREE.Mesh(mergeGeometries(/** @type {THREE.BufferGeometry[]} */ (gs).map((g) => g.toNonIndexed())).scale(1.8, 1.8, 1.8), litMaterial(/** @type {number} */ (hex)));
     m.position.set(0, 0.9, 0.4);
     floatOn(m, foot);
   }

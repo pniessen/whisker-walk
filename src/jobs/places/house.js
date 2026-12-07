@@ -26,8 +26,8 @@ registerJobText({
 });
 registerHouseActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const at3 = (p, y) => ({ x: p.x, y, z: p.z });
+const at2 = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
+const at3 = (/** @type {{ x: number, z: number }} */ p, /** @type {number} */ y) => ({ x: p.x, y, z: p.z });
 const mochi = () => ({ type: 'house-mochi', who: 'mochi', at: at2(KITTEN_HOME), yaw: 0 }); // she is already in the hall: the walk's own kitten is found and used (houseacts.js)
 const dog = () => ({ type: 'house-dog', who: 'dog', at: at2(DOG_AT), yaw: DOG_YAW });
 
