@@ -32,9 +32,18 @@ export function parseScreenSaver(text) {
   return m ? m[1].toLowerCase() === 'true' : null;
 }
 
-// { asleep, reason, locked, idle, saver }. Asleep when the session says locked or idle, or the screensaver is active.
-export function displayVerdict({ loginctl = null, saver = null } = {}) {
+// `cat /sys/class/drm/card*-*/status` text (one word per line) -> true when connectors exist and none reads "connected".
+// A headed Chrome on Wayland with no output at all never finishes starting (found 2026-12-06 on the Dell: the monitor was gone,
+// every headed run died with "Chrome did not open its DevTools port"). Nothing listed or unreadable -> false (not known).
+export function noMonitor(text) {
+  const words = String(text ?? '').split('\n').map((l) => l.trim().toLowerCase()).filter(Boolean);
+  return words.length > 0 && !words.includes('connected');
+}
+
+// { asleep, reason, locked, idle, saver }. Asleep when the session says locked or idle, or the screensaver is active, or no monitor is connected.
+export function displayVerdict({ loginctl = null, saver = null, noMon = false } = {}) {
   const parts = [];
+  if (noMon) parts.push('no monitor is connected (every display connector reads disconnected)');
   if (loginctl?.locked) parts.push('the session is locked (loginctl LockedHint=yes)');
   if (loginctl?.idle) parts.push('the session is idle (loginctl IdleHint=yes)');
   if (saver === true) parts.push('the GNOME screensaver is active');
@@ -52,8 +61,9 @@ export async function displayState({ platform = process.platform, exec = run, en
   if (!sid) sid = (await exec('loginctl', ['show-user', String(uid), '-p', 'Display', '--value']))?.trim();
   const lc = sid ? await exec('loginctl', ['show-session', sid, '-p', 'LockedHint', '-p', 'IdleHint', '-p', 'Type', '-p', 'Active']) : null;
   const gs = await exec('gdbus', ['call', '--session', '--dest', 'org.gnome.ScreenSaver', '--object-path', '/org/gnome/ScreenSaver', '--method', 'org.gnome.ScreenSaver.GetActive']);
-  const v = displayVerdict({ loginctl: lc === null ? null : parseLoginctl(lc), saver: gs === null ? null : parseScreenSaver(gs) });
-  return { ...v, known: lc !== null || gs !== null, session: sid || null };
+  const drm = await exec('sh', ['-c', 'cat /sys/class/drm/card*-*/status 2>/dev/null']);
+  const v = displayVerdict({ loginctl: lc === null ? null : parseLoginctl(lc), saver: gs === null ? null : parseScreenSaver(gs), noMon: noMonitor(drm) });
+  return { ...v, known: lc !== null || gs !== null || drm !== null, session: sid || null };
 }
 
 // The in-run check: a headed page, alive, that has drawn <= 2 frames after 60 s of run time and never reached a walk.

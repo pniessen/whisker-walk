@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import * as b from './builder.js';
+import * as b from './builderlate.js';
 import { litMaterial, surfaceProps } from '../render/materials.js';
 
 // The lake's island and its bridge, written once. They are one place seen from

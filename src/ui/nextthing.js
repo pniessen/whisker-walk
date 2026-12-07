@@ -47,6 +47,23 @@ const inSentence = (name) => String(name).replace(/^The /, 'the ');
 //   birthday         her birthday Gathering is waiting (src/birthday.js
 //                    birthdayDue): the line says so and a tap is Explore,
 //                    which takes her to the bridge to the island
+/** The first tame den cat whose next wish she can pay for now, or null. @param {Partial<import('../types/save.js').State> | null | undefined} s the save */
+export function denWisher(s) {
+  if (!Array.isArray(s?.colony?.cats)) return null;
+  const total = Object.values(s.walks ?? {}).reduce((a, n) => a + count(n), 0);
+  const w = s.denWishes;
+  return denResidents(s.colony).find(({ cat }) => {
+    const n = count(w?.granted?.[cat.name]);
+    return n < 3 && count(s.points) >= 100 * (n + 1) && (!n || total > count(w?.at?.[cat.name]));
+  }) ?? null;
+}
+
+/** The walk summary's line about a waiting wish ('' when none): the same words as the home screen's line. @param {Partial<import('../types/save.js').State> | null | undefined} s the save */
+export function wishSummaryHtml(s) {
+  const w = denWisher(s);
+  return w ? `<div class="best-line">${escapeHtml(line('home.wish', { name: w.cat.name }))}</div>` : '';
+}
+
 export function nextThing(state, { catalog = CATALOG, present = false, toldNow = null, denVisitedToday = false, guideName = null, now = Date.now(), touch = false, birthday = false } = /** @type {any} */ ({})) {
   const s = state && typeof state === 'object' ? state : {};
   const edition = s.edition;
@@ -141,6 +158,11 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
     .filter((id) => !catalog.accessories[id].prize && !(Array.isArray(s.unlocked?.accessories) && s.unlocked.accessories.includes(id)))
     .map((id) => ({ id, price: count(catalog.accessories[id].price), name: catalog.accessories[id].name }))
     .sort((a, b) => a.price - b.price);
+
+  // 8. A tame cat in the den has a wish she can pay for (paws, den shop's Wishes tab; src/denwishes.js, the rules in the lazy denwishrules.js):
+  // the first wish is ready at once, the next after a later walk. Above the cheapest thing to wear.
+  const wisher = denWisher(s);
+  if (wisher) return say(8, 'home.wish', '🐾', { name: wisher.cat.name }, 'den');
 
   // 8. She can pay for one, and has not been told about it on 3 visits already.
   const can = wearables.find((w) => w.price <= points);

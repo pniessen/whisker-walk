@@ -84,7 +84,7 @@ export interface WalkSession {
   walkOnAnswer?: { via: string; at: number; pending: boolean } | null; walkOnWatch?: (() => void) | null;
   // Yarn, boops and the room (netevents.js, yarnshare.js, interactions.js)
   walk?: { carried: number; carryCap: number }; batCount?: number; batReady?: boolean; yarnSpot?: { x: number; z: number; where: string } | null;
-  yarnStuck?: number; yarnCheck?: number; yarnGrace?: number; yarnAlone?: number; rally?: { count: number; lastId: string; at: number } | null;
+  yarnStuck?: number; yarnCheck?: number; yarnGrace?: number; together?: boolean; yarnAlone?: number; rally?: { count: number; lastId: string; at: number } | null;
   pendingBoop?: unknown; incomingBoop?: unknown; tagChain?: unknown; groomTimers?: Map<string, number>; duetWindow?: unknown;
   petName?: string; isBlocked?: (id: string) => boolean; netOffs: (() => void)[];
   // Hints, prompts and the Ready card

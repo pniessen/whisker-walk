@@ -10,10 +10,13 @@
 // word from rolelines.js, so the family's words and the everyday words both work.
 import { escapeHtml } from '../escapehtml.js';
 import { ownRecord, ownRole, roleFacts } from '../customcats.js';
-import { PICK_ROLES, ROLE_RULES, STEPS, earnedRank, nextStep, walksToGo, shownName, effectiveRole } from '../catrole.js';
+import { PICK_ROLES, ROLE_RULES, STEPS, earnedRank, nextStep, walksToGo, shownName, effectiveRole, pickableRoles, sanitizeCatRole, catWalks, totalWalks } from '../catrole.js';
+import { chooseRole, startQuest } from '../catrolewrites.js';
 import { rankStep } from '../catranks.js';
+import { rolesOf, roleOn } from '../catroles.js';
 import { longDryOn } from '../longdryflag.js';
-import { rankShown, rankWord, wordRule, words } from '../wordset.js';
+import { roleQuestsOn } from '../rolequestflag.js';
+import { rankShown, rankWord, wordRule, words, RANK_KEYS } from '../wordset.js';
 // phrase() under another name: these ids are added by rolelines.js (a lazy module), so the scan that wants every
 // phrase( id in the start-up table (test/clanphrases.test.js) does not apply; test/catrole2.test.js checks each one.
 import { phrase as lineFor } from '../clanphrases.js';
@@ -74,12 +77,36 @@ function nextFor(state, step, walks) {
   return nx ? { word: rankWord(nx.role), toGo: nx.toGo } : null;
 }
 
+// The roles a cat has earned, as switch buttons: the one she wears is `chosen`. A held role the set cannot show is left out
+// (it stays in the save). Every owned cat has them, ready-made or made.
+function heldPicks(state, id, role) {
+  return rolesOf(state, id).held.filter((r) => rankShown(r) === r).map((r) => ({ id: r, word: rankWord(r), chosen: role === r, lock: null, held: true }));
+}
+
+// The roles with a quest, while the quests are on (?rolequests=1; src/rolequestflag.js): the medicine cat, the elder, the queen, the deputy and the leader (who also needs the deputy held and the Long Dry finished). A quest needs her
+// to be a warrior and to have a home group picked; once open it says how far she is. `lock` says what is missing, else she may start.
+/** @type {readonly string[]} */
+const QUEST_ROLES = [RANK_KEYS.medicine, RANK_KEYS.elder, RANK_KEYS.queen, RANK_KEYS.deputy, RANK_KEYS.leader];
+function questRows(state, id, step, name, held) {
+  if (!roleQuestsOn()) return [];
+  return QUEST_ROLES.filter((r) => rankShown(r) === r && !held.includes(r)).map((r) => {
+    const rec = rolesOf(state, id);
+    const lock = step < 2 ? { kind: 'rank', name } : typeof state?.clanPick?.mine !== 'string' ? { kind: 'home' }
+      : r === RANK_KEYS.leader && !held.includes(RANK_KEYS.deputy) ? { kind: 'before' }
+        : r === RANK_KEYS.leader && state?.placeStories?.longdry?.done !== 1 ? { kind: 'story' } : null;
+    const done = (rec.deeds[r] ?? 0).toString(2).replaceAll('0', '').length;
+    return { id: r, word: rankWord(r), chosen: false, lock, held: false, quest: rec.quest === r ? { done, ceremony: (rec.deeds[r] ?? 0) === 7 } : true };
+  });
+}
+
 // The card of a ready-made cat: her rank and the next step. null while she has none.
 function readyModel(state) {
   const me = ownRole(state);
   if (!me) return null;
   const step = rankStep(state, me.id);
-  return { catId: me.id, name: me.name, shown: me.name, role: me.role, word: rankWord(me.role), earnedWord: rankWord(me.role), next: nextFor(state, step), picks: [], hasPick: false, names: null };
+  const earned = earnedRank(step);
+  const picks = [...heldPicks(state, me.id, me.role), ...questRows(state, me.id, step, me.name, rolesOf(state, me.id).held)];
+  return { catId: me.id, name: me.name, shown: me.name, role: me.role, word: rankWord(me.role), earnedWord: rankWord(earned), next: nextFor(state, step), picks, hasPick: picks.some((p) => p.chosen), names: null };
 }
 
 // The card's facts for the save, or null when the cat she walks has no role.
@@ -88,7 +115,9 @@ export function roleCardModel(state, page = 0) {
   if (!rec) return readyModel(state);
   const { cat, stored, walks, step } = rec;
   const facts = roleFacts(state, walks);
-  const role = effectiveRole(stored, step);
+  const on = roleOn(state, cat.id);
+  const held = rolesOf(state, cat.id).held;
+  const role = effectiveRole(on, step);
   const earned = earnedRank(step);
   return {
     catId: cat.id,
@@ -98,21 +127,22 @@ export function roleCardModel(state, page = 0) {
     word: rankWord(role),
     earnedWord: rankWord(earned),
     next: nextFor(state, step, walks),
-    picks: PICK_ROLES.filter((id) => rankShown(id) === id).map((id) => {
-      const lock = lockOf(id, facts);
-      return { id, word: rankWord(id), chosen: role === id, lock };
-    }),
-    hasPick: stored.pick !== null && rankShown(stored.pick) === stored.pick,
+    picks: [...heldPicks(state, cat.id, role), ...questRows(state, cat.id, step, cat.name, held), ...PICK_ROLES.filter((id) => rankShown(id) === id && !held.includes(id) && !(roleQuestsOn() && QUEST_ROLES.includes(id))).map((id) => ({ id, word: rankWord(id), chosen: false, lock: lockOf(id, facts), held: false }))],
+    hasPick: roleOn(state, cat.id) !== null,
     names: stemNames(cat.id, role, cat.name, stored, page),
   };
 }
 
+const questStatus = (q) => (q === true ? lineFor('role.ui.quest') : q.ceremony ? lineFor('role.ui.questCeremony') : q.done ? lineFor('role.ui.questOn', q.done) : lineFor('role.ui.quest'));
 function pickHtml(p) {
   const status = p.chosen ? lineFor('role.ui.chosen')
-    : !p.lock ? lineFor('role.ui.pick')
+    : p.held ? lineFor('role.ui.switch')
+      : p.quest && !p.lock ? questStatus(p.quest)
+        : p.lock?.kind === 'rank' ? lineFor('role.ui.openWhen', rankWord(RANK_KEYS.warrior), p.lock.name)
+          : !p.lock ? lineFor('role.ui.pick')
       : p.lock.kind === 'walks' ? lineFor('role.ui.walks', p.lock.toGo)
-        : p.lock.kind === 'home' ? lineFor('role.ui.needHome') : lineFor('role.ui.needPair', lineFor('menu.myCats'));
-  const attrs = p.lock ? ' aria-disabled="true"' : ` data-role-pick="${escapeHtml(p.id)}"`;
+        : p.lock.kind === 'home' ? lineFor('role.ui.needHome') : p.lock.kind === 'before' ? lineFor('role.ui.needDeputy', rankWord(RANK_KEYS.deputy)) : p.lock.kind === 'story' ? lineFor('role.ui.needStory') : lineFor('role.ui.needPair', lineFor('menu.myCats'));
+  const attrs = p.lock ? ' aria-disabled="true"' : ` data-role-${p.held ? 'on' : p.quest ? 'quest' : 'pick'}="${escapeHtml(p.id)}"`;
   return `<button type="button" class="role-pick${p.chosen ? ' chosen' : ''}${p.lock ? ' locked' : ''}"${attrs}${p.chosen ? ' aria-pressed="true"' : ''}>`
     + `<b>${escapeHtml(cap(p.word))}</b><small>${escapeHtml(status)}</small></button>`;
 }
@@ -158,16 +188,27 @@ export function stepCard(state, step) {
   return { title: cap(rankWord(STEPS[step])), line: lineFor('role.up.line', me.name || lineFor('role.up.yourCat')), ok: lineFor('role.up.ok') };
 }
 
+// A role for a cat (null: back to her rank): a role she holds is worn, one she may be offered now is earned and worn.
+// -> true when it changed (and was saved).
+export function setRole(progression, state, catId, role) {
+  const rec = state.customCats.find((c) => c.id === catId);
+  const offered = rec ? pickableRoles(roleFacts(state, catWalks(totalWalks(state.walks), sanitizeCatRole(rec.catRole)))) : [];
+  return progression.savePlaceStory((s) => chooseRole(s, catId, role, offered));
+}
+
 // A tap inside the card. `api` = { progression, state, ui, render }; ui.page is the name list's page.
 // true when it was one of the card's.
 export function click(e, api) {
-  const t = e.target?.closest?.('[data-role-pick],[data-role-back],[data-role-stem],[data-role-keep],[data-role-more]');
+  const t = e.target?.closest?.('[data-role-pick],[data-role-on],[data-role-quest],[data-role-back],[data-role-stem],[data-role-keep],[data-role-more]');
   if (!t) return false;
   const m = roleCardModel(api.state, api.ui.page);
   if (!m) return true;
   const set = (change) => { if (api.progression.setCatRole(m.catId, change)) api.changed?.(); api.render(); };
-  if (t.hasAttribute('data-role-pick')) set({ pick: t.getAttribute('data-role-pick') });
-  else if (t.hasAttribute('data-role-back')) set({ pick: null });
+  const wear = (on) => { if (setRole(api.progression, api.state, m.catId, on)) api.changed?.(); api.render(); };
+  if (t.hasAttribute('data-role-quest')) { const role = t.getAttribute('data-role-quest'); if (api.progression.savePlaceStory((s) => startQuest(s, m.catId, /** @type {string} */ (role)))) api.changed?.(); api.render(); }
+  else if (t.hasAttribute('data-role-on')) wear(t.getAttribute('data-role-on'));
+  else if (t.hasAttribute('data-role-pick')) wear(t.getAttribute('data-role-pick'));
+  else if (t.hasAttribute('data-role-back')) wear(null);
   else if (t.hasAttribute('data-role-stem')) set({ stem: Number(t.getAttribute('data-role-stem')) });
   else if (t.hasAttribute('data-role-keep')) set({ stem: null });
   else if (t.hasAttribute('data-role-more')) { api.ui.page += 1; api.render(); }

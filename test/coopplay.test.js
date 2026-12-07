@@ -756,7 +756,7 @@ describe('couch play M3: cat two\'s finds, in the chunk', () => {
     r.setSession(null); r.tick(2);
     const card = find(r.doc, 'coop-tally');
     expect(card.hidden).toBe(false);
-    expect(card.textContent).toBe('Mochi found 0, Siamese found 1');
+    expect(card.textContent).toBe('Together you found 1 thing!');
     expect(JSON.stringify(r.progression.state)).toBe(saved);
     r.tick(60 * 11);
     expect(card.hidden).toBe(true);

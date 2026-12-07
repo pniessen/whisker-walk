@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { litMaterial, tileMetres } from '../render/materials.js';
-import { path, deckDistance, onDeck, waterGap } from './builder.js';
+import { path } from './builderlate.js';
+import { deckDistance, onDeck, waterGap } from './water.js';
 import { withLocalUuids } from './localuuids.js';
 
 // SOFT, JOINED TRAILS (polish-paths, survey-4 pass 4A-1).

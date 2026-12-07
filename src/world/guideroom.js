@@ -49,10 +49,10 @@ export function placeBelow(/** @type {HTMLElement} */ el, /** @type {Document} *
 }
 
 /**
- * @param {HTMLElement | null | undefined} line @param {Document} doc @param {{ innerHeight: number } | undefined} win @param {boolean} [tv] the couch layout keeps its own places
+ * @param {HTMLElement | null | undefined} line @param {Document} doc @param {{ innerHeight: number } | undefined} win @param {boolean} [tv] the couch layout keeps its own places @param {boolean} [chipOn] the guide's speech chip is up: on a phone the written line steps aside
  * @returns {number | null} the top it was moved to (px), or null where the stylesheet's place stands
  */
-export function placeLine(line, doc, win, tv = false) {
+export function placeLine(line, doc, win, tv = false, chipOn = false) {
   if (!line?.getBoundingClientRect) return null;
   line.setAttribute?.('data-guide-line', '1'); // (ui/storycard.js stands under it)
   const { moved, own } = stand(line, doc, win?.innerHeight ?? 0, tv ? '' : IN_THE_WAY);
@@ -60,7 +60,7 @@ export function placeLine(line, doc, win, tv = false) {
   if (!own) return null;
   const at = moved ?? own.top;
   const covered = boxes(doc, '.skill-unlock-inner').some((r) => !beside(r, own) && r.top < at + own.height && r.bottom > at); // "Your cat's stars" has the screen to itself
-  line.style.visibility = covered ? 'hidden' : '';
+  line.style.visibility = covered || (chipOn && !!doc?.documentElement?.classList?.contains?.('phone')) ? 'hidden' : '';
   return moved;
 }
 

@@ -43,7 +43,7 @@ import { placePace } from '../placephysics.js';
 import { birthdayDue, BDAY_AREA, birthdayCatName, noteCandlesBlown, bdayCountsWalk } from '../birthday.js';
 import { clearSpot } from '../world/spots.js';
 import { scarKey } from '../customcats.js';
-import { summaryCheer, summaryStatsHtml, bestWalkConfetti, countUp, prefersReducedMotion } from '../ui/screencards.js';
+import { summaryCheer, summaryStatsHtml, bestWalkConfetti, countUp, prefersReducedMotion } from '../ui/screencards.js'; import { wishSummaryHtml } from '../ui/nextthing.js'; // a den cat's wish she can now pay for
 import { PAW } from '../ui/pawicon.js';
 import { campLayout } from '../world/camplayout.js';
 import { createRemoteCats } from '../remotecats.js';
@@ -349,7 +349,7 @@ export function createWalkLifecycle({
   let waitTokens = 0;
   let failures = 0;
   function startWalkWhenReady(opts = {}) {
-    const areaId = opts.areaOverride ?? progression.state.area;
+    const areaId = opts.areaOverride ?? progression.state.area; crumb(`load:${areaId}`); // (the reports time the place's load from here: docs/telemetry.md)
     const inRoom = opts.roomSeed !== undefined;
     // Every start belongs to the room it was made in, or to none: a room left
     // (and perhaps another joined), or one joined, during the wait drops it.
@@ -858,7 +858,7 @@ export function createWalkLifecycle({
     const firstLesson = session.lesson?.kind === 'first' && !session.lesson.skipped ? session.lesson : null;
     const guideLines = firstLesson ? guideSummaryLines(firstLesson, progression.state.walks) : [];
     session.winterLights?.finish(); // Light the Lights: this walk's sparks go to this place
-    const winterLines = session.winterLights?.lines() ?? [];
+    const winterLines = /** @type {string[]} */ ([...(session.winterLights?.lines() ?? []), ...progression.takeSeedFind()]); // (a found seed packet rides on the summary's lines)
     return { winterLines, earned, isRecord, streak, goalsDone, discoveries, friendsGreeted, walkedWith, mochiArrived, broughtHome, guideLines, firstLesson, crossLines, stampName };
   }
 
@@ -896,7 +896,7 @@ export function createWalkLifecycle({
       ${walkedWith.length ? `<div class="best-line">explored with: ${walkedWith.map(escapeHtml).join(', ')}</div>` : ''}
       ${lines.streak ? `<div class="best-line">${lines.streak}</div>` : ''}
       ${lines.mochi ? `<div class="best-line">${lines.mochi}</div>` : ''}${lines.winter ? `<div class="best-line">${lines.winter}</div>` : ''}
-      ${lines.brought ? `<div class="best-line">${lines.brought}</div>` : ''}${growthCardHtml(progression.state)}
+      ${lines.brought ? `<div class="best-line">${lines.brought}</div>` : ''}${growthCardHtml(progression.state)}${wishSummaryHtml(progression.state)}
       ${stampName ? `<div class="best-line">${escapeHtml(phrase('passport.stamp', stampName))}</div>` : ''}${crossHtml}
       <button id="btn-summary-continue" class="primary">Continue${padTag('⟦confirm⟧')}</button>
       </div>

@@ -184,6 +184,7 @@ const FIELDS = [
   ['yarnSpot', "today's yarn spot { x, z, where } (propsets.js yarnSpotFor), or null"],
   ['yarnStuck', 'seconds the yarn ball has been out of every cat\'s reach (avatar.js rolls it home at 25)'],
   ['yarnCheck', 'late (avatar.js): seconds since the yarn ball\'s reach was last checked'],
+  ['together', 'late (walknet.js, each roster sync): true while every room member advertises the together key, so a co-walker\'s find pays this cat too (together.js)'],
   ['yarnGrace', 'late (netevents.js): until when a ball just handed to me cannot lose a tie (yarnshare.js)'],
   ['yarnAlone', 'late (yarnshare.js): seconds with no yarn ball on any screen of a walk together'],
   ['tKeyTold', "late (main.js): T's \"yarn balls lie around now\" toast has been shown this walk"],

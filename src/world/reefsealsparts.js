@@ -30,6 +30,15 @@ export class Soup {
     this.n[i] = nx; this.n[i + 1] = ny; this.n[i + 2] = nz;
     this.c[i] = lin(r); this.c[i + 1] = lin(g); this.c[i + 2] = lin(b);
   }
+  // vert() with the colour already linear (tube() converts each ring vertex once, not once per triangle that shares it).
+  vertLin(x, y, z, nx, ny, nz, r, g, b) {
+    const i = this.k * 3;
+    if (i + 2 >= this.p.length) return;
+    this.k++;
+    this.p[i] = x; this.p[i + 1] = y; this.p[i + 2] = z;
+    this.n[i] = nx; this.n[i + 1] = ny; this.n[i + 2] = nz;
+    this.c[i] = r; this.c[i + 1] = g; this.c[i + 2] = b;
+  }
 }
 
 // One tube. spine(s, out) fills {x,y,z} for s in 0..1 (local); rad(s) gives [rx, ry]; m is a column-major 4x4 (uniform scale) taking the local frame to the world's;
@@ -38,9 +47,17 @@ export class Soup {
 const P = [];
 const TT = { x: 0, y: 0, z: 0 };
 const SCR = new Float32Array(24 * 16 * 9); // the rings' vertices: x y z nx ny nz r g b
+// cos and sin of each side's angle, worked out once per side count (the same numbers the loop below used to work out per vertex, every frame)
+const RING_TRIG = new Map();
+const ringTrig = (sides) => {
+  let t = RING_TRIG.get(sides);
+  if (!t) { t = { c: new Float64Array(sides), s: new Float64Array(sides) }; for (let i = 0; i < sides; i++) { const f = (i / sides) * TAU; t.c[i] = Math.cos(f); t.s[i] = Math.sin(f); } RING_TRIG.set(sides, t); }
+  return t;
+};
 export function tube(soup, spine, rad, rings, sides, m, col) {
   for (let k = 0; k < rings; k++) { const s = k / (rings - 1); const o = P[k] || (P[k] = {}); spine(s, TT); o.x = TT.x; o.y = TT.y; o.z = TT.z; const r = rad(s); o.rx = r[0]; o.ry = r[1]; }
   const sc = Math.hypot(m[0], m[1], m[2]) || 1;
+  const trig = ringTrig(sides);
   for (let k = 0; k < rings; k++) {
     const cc = col.ring ? col.ring(k / (rings - 1)) : col; // (a colour that changes along the body: a fish's bands)
     const top = cc.top; const bot = cc.bot;
@@ -55,7 +72,7 @@ export function tube(soup, spine, rad, rings, sides, m, col) {
     const dr = ((b.rx + b.ry) - (a.rx + a.ry)) * 0.5 / tl; // radius change per metre of spine, for the end caps
     const irx = 1 / Math.max(q.rx, 1e-3); const iry = 1 / Math.max(q.ry, 1e-3);
     for (let i = 0; i < sides; i++) {
-      const f = (i / sides) * TAU; const cf = Math.cos(f); const sf = Math.sin(f);
+      const cf = trig.c[i]; const sf = trig.s[i];
       const px = q.x + sx * q.rx * cf + ux * q.ry * sf; const py = q.y + uy * q.ry * sf; const pz = q.z + sz * q.rx * cf + uz * q.ry * sf;
       let nx = sx * cf * irx + ux * sf * iry; let ny = uy * sf * iry; let nz = sz * cf * irx + uz * sf * iry;
       const nl0 = Math.hypot(nx, ny, nz) || 1; nx = nx / nl0 - tx * dr; ny = ny / nl0 - ty * dr; nz = nz / nl0 - tz * dr;
@@ -66,10 +83,11 @@ export function tube(soup, spine, rad, rings, sides, m, col) {
       SCR[j] = m[0] * px + m[4] * py + m[8] * pz + m[12]; SCR[j + 1] = m[1] * px + m[5] * py + m[9] * pz + m[13]; SCR[j + 2] = m[2] * px + m[6] * py + m[10] * pz + m[14];
       SCR[j + 3] = (m[0] * nx + m[4] * ny + m[8] * nz) / sc; SCR[j + 4] = (m[1] * nx + m[5] * ny + m[9] * nz) / sc; SCR[j + 5] = (m[2] * nx + m[6] * ny + m[10] * nz) / sc;
       const mc = col.mot && col.mot(k, i, w); // (a colour of its own for this vertex: a mottled coat)
-      SCR[j + 6] = mc ? mc[0] : (bot[0] + (top[0] - bot[0]) * w) * dim; SCR[j + 7] = mc ? mc[1] : (bot[1] + (top[1] - bot[1]) * w) * dim; SCR[j + 8] = mc ? mc[2] : (bot[2] + (top[2] - bot[2]) * w) * dim;
+      // (the colour, in linear light: lin() of what the Float32 scratch used to hold, once per ring vertex)
+      SCR[j + 6] = lin(Math.fround(mc ? mc[0] : (bot[0] + (top[0] - bot[0]) * w) * dim)); SCR[j + 7] = lin(Math.fround(mc ? mc[1] : (bot[1] + (top[1] - bot[1]) * w) * dim)); SCR[j + 8] = lin(Math.fround(mc ? mc[2] : (bot[2] + (top[2] - bot[2]) * w) * dim));
     }
   }
-  const put = (k, i) => { const j = (k * sides + i) * 9; soup.vert(SCR[j], SCR[j + 1], SCR[j + 2], SCR[j + 3], SCR[j + 4], SCR[j + 5], SCR[j + 6], SCR[j + 7], SCR[j + 8]); };
+  const put = (k, i) => { const j = (k * sides + i) * 9; soup.vertLin(SCR[j], SCR[j + 1], SCR[j + 2], SCR[j + 3], SCR[j + 4], SCR[j + 5], SCR[j + 6], SCR[j + 7], SCR[j + 8]); };
   for (let k = 0; k < rings - 1; k++) {
     for (let i = 0; i < sides; i++) {
       const i2 = (i + 1) % sides;

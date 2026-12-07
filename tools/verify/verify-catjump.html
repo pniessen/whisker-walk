@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat jump frame strip</title>
+<!-- The cat's jump as a frame strip (cat jump round 1, docs/superpowers/specs/2026-12-07-cat-jump-design.md):
+     one real buildCat() rig posed by the real animateCat(), one tile per frame, from standing through the
+     pounce's air window and the landing beat to standing again. Each frame passes animateCat its progress
+     (7th argument: the air's u, the landing's v); a build that ignores it draws its own fixed poses.
+     URL params:
+       breed=tabby           any preset (default tabby)
+       hop=0.9               the arc's height in metres for the fixed-camera row (0.9 Spring Paws; 0.35 the
+                             unskilled pounce, player.js)
+       dressed=1             the full kit
+       title=...             a caption for the sheet (e.g. "before" / "after")
+       old=1                 the animator's old poses (the jump's poses not loaded): today's jump
+     Rows: side close-up (camera rides with the cat), 3/4 close-up, side with a fixed camera (the arc's height).
+     window.__ready is true after the first frame; window.__shot(name) redraws and answers name. -->
+<style>
+  html, body { margin: 0; background: #20242a; overflow: hidden; font: 13px/1.3 system-ui, sans-serif; color: #eee; }
+  #gl { position: fixed; left: 0; top: 0; display: block; }
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  #labels span { position: absolute; background: rgba(0,0,0,.55); padding: 1px 5px; border-radius: 4px; white-space: nowrap; font-size: 12px; }
+  #labels .title { font-size: 16px; font-weight: 600; background: none; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { createSun, createFill, DEFAULT_GROUND_BOUNCE } from '/src/render/rig.js';
+  import { buildEnvMap, litMaterial } from '/src/render/materials.js';
+
+  // The jump's poses load lazily in the game (game/jumpclock.js); here at once, when this build has them.
+  if (new URLSearchParams(location.search).get('old') !== '1') try {
+    const [{ poseJump }, A] = await Promise.all([import('/src/cat/jumppose.js'), import('/src/cat/animator.js')]);
+    A.setJumpPose?.(poseJump);
+  } catch { /* a build before the jump's poses: its own */ }
+  const params = new URLSearchParams(location.search);
+  const breed = params.get('breed') || 'tabby';
+  const hop = Number(params.get('hop') ?? 0.9) || 0.9;
+  const title = params.get('title') || '';
+  const DRESSED = { collar: 'bell', head: 'tophat', face: 'glasses', neck: 'scarf', body: 'sweater', back: 'backpack', feet: 'sneakers' };
+  const acc = params.get('dressed') === '1' ? DRESSED : { collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null };
+
+  // The frames: [label, state, progress, seconds since the press]. The pounce's air window is 0.3 s
+  // (player.js POUNCE_HOP_TIME), the landing beat 0.12 s (game/avatar.js landTime).
+  const AIR = 0.3, LAND = 0.12;
+  const air = (u) => [`air u=${u}`, 'pounce', u, u * AIR];
+  const land = (v) => [`land v=${v}`, 'land', v, AIR + v * LAND];
+  const FRAMES = [
+    ['standing', 'follow', undefined, -0.1],
+    air(0.05), air(0.17), air(0.3), air(0.42), air(0.55), air(0.67), air(0.8), air(0.93),
+    land(0.25), land(0.65),
+    ['settled', 'follow', undefined, AIR + LAND + 0.1],
+  ];
+  const lift = (f) => (f[1] === 'pounce' ? hop * 4 * f[2] * (1 - f[2]) : 0); // player.js hopOffset
+
+  const TW = 220, TH = 250, HEAD = 34, ROWS = 3;
+  const W = TW * FRAMES.length, H = HEAD + TH * ROWS;
+  const canvas = document.createElement('canvas');
+  canvas.id = 'gl';
+  document.body.appendChild(canvas);
+  const labels = document.createElement('div'); labels.id = 'labels'; document.body.appendChild(labels);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  renderer.setScissorTest(true);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xbfd8ff);
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = false;
+  scene.add(sun);
+  scene.add(createFill(DEFAULT_GROUND_BOUNCE));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), litMaterial(0x6f9a48));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+  const grid = new THREE.GridHelper(40, 160, 0x52763a, 0x5f8744);
+  grid.position.y = 0.002;
+  scene.add(grid);
+
+  const cat = buildCat(breed, { ...acc });
+  scene.add(cat);
+  const cam = new THREE.PerspectiveCamera(30, TW / TH, 0.05, 100);
+
+  function label(text, x, y, cls) {
+    const s = document.createElement('span');
+    s.textContent = text;
+    s.style.left = `${x}px`; s.style.top = `${y}px`;
+    if (cls) s.className = cls;
+    labels.appendChild(s);
+  }
+
+  function draw() {
+    labels.textContent = '';
+    renderer.setScissor(0, 0, W, H); renderer.setViewport(0, 0, W, H);
+    renderer.setClearColor(0x20242a); renderer.clear();
+    label(`${title}  ${breed}${acc.body ? ' dressed' : ''}  ·  rows: side close-up, 3/4 close-up, side fixed camera (hop ${hop} m)`, 8, 6, 'title');
+    FRAMES.forEach((f, i) => {
+      const [name, state, u, sec] = f;
+      // the cat's own clock runs on, so the tail's sway is the same in both builds at the same frame
+      animateCat(cat, state, 1.3 + sec, 0, false, 1, u);
+      const y = lift(f);
+      cat.position.set(0, y, 0);
+      cat.updateMatrixWorld(true);
+      for (let r = 0; r < ROWS; r++) {
+        const x0 = i * TW, yTop = HEAD + r * TH;
+        renderer.setViewport(x0, H - yTop - TH, TW, TH);
+        renderer.setScissor(x0 + 1, H - yTop - TH + 1, TW - 2, TH - 2);
+        if (r === 0) { cam.fov = 30; cam.position.set(3.0, y + 0.45, -0.05); cam.lookAt(0, y + 0.3, -0.05); }
+        else if (r === 1) { cam.fov = 30; cam.position.set(2.2, y + 1.1, -1.9); cam.lookAt(0, y + 0.28, -0.05); }
+        else { cam.fov = 30; cam.position.set(4.4, 0.95, -0.1); cam.lookAt(0, 0.8, -0.1); }
+        cam.updateProjectionMatrix();
+        renderer.render(scene, cam);
+        if (r === 0) label(name, x0 + 6, yTop + 4);
+      }
+    });
+  }
+
+  draw();
+  window.__shot = (name) => { draw(); return name; };
+  window.__ready = true;
+</script>
+</body>
+</html>

@@ -170,10 +170,10 @@ describe('the Rooftops in the game, and ?roofs=1 a developer shortcut', () => {
       const hub = createFakeHub();
       const a = memberIn(hub, 'aaaa-host-0001');
       const b = memberIn(hub, 'bbbb-kid-00002');
-      await a.rooms.join('ABCD');
-      await b.rooms.join('ABCD');
+      await a.rooms.join('ABCDEF');
+      await b.rooms.join('ABCDEF');
       const proposer = createNet(hub.transport());
-      await proposer.join('ABCD', { playerId: '0000-first-01', petName: 'Pip' });
+      await proposer.join('ABCDEF', { playerId: '0000-first-01', petName: 'Pip' });
       proposer.sendEvent({ v: 1, id: '0000-first-01', type: 'walk-config', area: 'roofs', dusk: false, seed: 5 });
       vi.advanceTimersByTime(MEMBER_GATHER_MS * 3);
       for (const m of [a, b]) expect(m.walks).toEqual([{ duskMode: false, roomSeed: 5, areaOverride: 'roofs' }]);
@@ -184,10 +184,10 @@ describe('the Rooftops in the game, and ?roofs=1 a developer shortcut', () => {
       const hub = createFakeHub();
       const a = memberIn(hub, 'aaaa-host-0001');
       const b = memberIn(hub, 'bbbb-kid-00002');
-      await a.rooms.join('ABCD');
-      await b.rooms.join('ABCD');
+      await a.rooms.join('ABCDEF');
+      await b.rooms.join('ABCDEF');
       const proposer = createNet(hub.transport());
-      await proposer.join('ABCD', { playerId: '0000-first-01', petName: 'Pip' });
+      await proposer.join('ABCDEF', { playerId: '0000-first-01', petName: 'Pip' });
       proposer.sendEvent({ v: 1, id: '0000-first-01', type: 'walk-config', area: 'park', dusk: false, seed: 5 });
       vi.advanceTimersByTime(MEMBER_GATHER_MS * 3);
       for (const m of [a, b]) expect(m.walks).toEqual([{ duskMode: false, roomSeed: 5, areaOverride: 'park' }]);
