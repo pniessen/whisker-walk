@@ -40,7 +40,9 @@
   const sun = createSun();
   scene.add(sun);
   const wind = createWind({ reducedMotion: true });
-  const pack = await AREA_LOADERS[id]();
+  const load = Object.hasOwn(AREA_LOADERS, id) ? AREA_LOADERS[/** @type {keyof typeof AREA_LOADERS} */ (id)] : null;
+  if (typeof load !== 'function') throw new Error(`unknown area: ${id}`);
+  const pack = await load();
   const area = pack.world.build(scene, { water: { quality: tier, reducedMotion: true }, wind });
   const fill = createFill(area.groundBounce);
   scene.add(fill);
