@@ -9,6 +9,7 @@ import { raiseRank } from '../catranks.js';
 import { walkedCatId } from '../walkedcat.js';
 import { refreshOwnTag } from '../game/owntag.js';
 import { mulberry32 } from '../rng.js';
+import { track } from '../diagnostics.js';
 
 /** @typedef {import('../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {import('../types/placestory.js').PlaceStoryChange} PlaceStoryChange */
@@ -73,17 +74,19 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     record: rec,
     step: () => rec().step,
     isDone: () => rec().done === 1,
-    advance: (step) => write({ step }),
+    advance: (step) => { const before = rec().step; const ok = write({ step }); if (ok && before !== step) track('story', { id: place, step, out: 'step' }); return ok; },
     // The story is told: saved, and paid once ever (only the first write says true). It pays as a neighbour's quest does: an award
     // type of its own would put a new lifetime tally in the save, beyond the record.
     finish(label) {
       if (!write({ done: true })) return false;
+      track('story', { id: place, step: rec().step, out: 'done' });
       pay(label);
       return true;
     },
     // One part of a story told in parts (a Long Dry chapter): its bit saved and paid once ever, the story NOT done.
     part(bit, label, change = {}) {
       if ((rec().flags & bit) === bit || !write({ ...change, flags: bit | (change.flags ?? 0) })) return false;
+      track('story', { id: place, part: bit, out: 'part' });
       pay(label);
       if (key === 'longdry' && change.step === 1) deed(1); // (her prologue: the cat she walks is an apprentice)
       return true;
@@ -143,6 +146,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
   function dispose() {
     if (gone) return;
     gone = true;
+    try { if (rec().done !== 1) track('story', { id: place, step: rec().step, out: 'left' }); } catch { /* a report is never a failure */ }
     payOwed();
     globalThis.removeEventListener?.('pagehide', onHide);
     goalsChip(false);

@@ -46,6 +46,8 @@ verify-*.html
 !verify-badges.html
 # The owner approves the High Stone (the everyday set's leader's seat) from this page's pictures; it imports src/render/rig.js, so it is kept where a rig change cannot leave it behind.
 !verify-highstone.html
+# The cat's jump as a before/after frame strip (cat jump rounds, docs/superpowers/specs/2026-12-07-cat-jump-design.md): the owner approves the jump from its pictures.
+!verify-catjump.html
 
 # Brainstorming visual-companion scratch (mockups, server state)
 .superpowers/

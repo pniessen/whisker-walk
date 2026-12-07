@@ -277,3 +277,55 @@ describe('the picture\'s own helpers', () => {
     expect(sc.pick(400, -5000)).toBeNull(); // far above the horizon: no ground
   });
 });
+
+describe('walking by hand and opening gates', () => {
+  const drive = (w, dx, dz, secs, mag = 1) => { for (let t = 0; t < secs; t += 1 / 60) w.drive(dx, dz, mag, 1 / 60); };
+  it('a held push walks her smoothly along the road, and she stops at the place and shows it', () => {
+    const m = walkMapModel(full(), CATALOG);
+    const arrived = [];
+    const w = createWalker({ model: m, onArrive: (n) => arrived.push(n) });
+    const xs = [];
+    for (let i = 0; i < 40; i++) { w.drive(1, 0, 1, 1 / 60); xs.push(w.x); }
+    expect(w.moving).toBe(true);
+    expect(Math.max(...xs.slice(1).map((x, i) => Math.abs(x - xs[i])))).toBeLessThan(1); // no jumps
+    drive(w, 1, 0, 8);
+    expect(arrived).toEqual(['park']);
+    expect(w.pos.node).toBe('park');
+    drive(w, 1, 0, 1); // still held: she waits for a new push
+    expect(w.pos.node).toBe('park');
+    w.drive(0, 0, 0, 1 / 60); // let go
+    drive(w, -1, 0, 0.2);
+    expect(w.moving).toBe(true);
+    expect(w.pos.node).toBeNull();
+  });
+  it('she can turn round on the road, a closed road stops her, and a let-go leaves her standing', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    const w = createWalker({ model: m });
+    drive(w, 1, 0, 0.3);
+    const there = w.x;
+    expect(w.pos.node).toBeNull();
+    drive(w, -1, 0, 0.1);
+    expect(w.x).toBeLessThan(there);
+    w.drive(0, 0, 0, 1 / 60);
+    expect(w.moving).toBe(false);
+    const w2 = createWalker({ model: m });
+    for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) for (let i = 0; i < 20; i++) { drive(w2, dx, dz, 3); w2.drive(0, 0, 0, 1 / 60); }
+    expect(m.blocked).not.toContain(w2.pos.node);
+  });
+  it('a gate that is no longer shut swings open then goes; under reduced motion it only fades', async () => {
+    const { createWorldScene } = await import('../src/worldwalk/scene.js');
+    const fake = { domElement: {}, setPixelRatio() {}, setSize() {}, render() {}, dispose() {} };
+    for (const reduced of [false, true]) {
+      const sc = createWorldScene({ reduced, createRenderer: () => /** @type {any} */ (fake) });
+      sc.setModel(walkMapModel(fresh(), CATALOG));
+      expect(sc.opening).toBe(0);
+      sc.setModel(walkMapModel(full(), CATALOG));
+      expect(sc.opening).toBeGreaterThan(0);
+      let t = 0;
+      while (sc.opening && t < 5) { sc.step(1 / 30); t += 1 / 30; }
+      expect(sc.opening).toBe(0);
+      expect(t).toBeLessThan(reduced ? 0.6 : 1.5);
+      sc.dispose();
+    }
+  });
+});

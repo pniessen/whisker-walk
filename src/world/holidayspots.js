@@ -213,6 +213,11 @@ export const WINTER_STRINGS = Object.freeze({
     { points: [[1.4, 3.1, -5.5], [7.9, 3.1, -5.5]], sag: 0.2 },
     { points: [[-2.2, 2.8, -8.0], [2.2, 2.8, -8.0]], sag: 0.15 },
   ]),
+  // the Secret Garden: along the east and west walls
+  garden: Object.freeze([
+    { points: [[-9.4, 2.4, -8], [-9.4, 2.5, 0]], sag: 0.2 },
+    { points: [[9.4, 2.4, -8], [9.4, 2.5, 0]], sag: 0.2 },
+  ]),
   // across the canal from the lamp posts on its north quay to the ones on its south quay (the bridge is at x 0, the barges at x 14)
   docks: Object.freeze([
     { points: [[-12, 3.0, 8], [-12, 3.0, -8]], sag: 0.4 },
@@ -358,6 +363,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   reef: 'under the sea: coral, no trees (the wreck and the seals are lit instead: REEF_RIGS)',
   crystal: 'a cave: crystal formations, no trees',
   roofs: 'rooftops over a street: no tree anywhere',
+  garden: 'a walled garden: its fruit trees carry apples, not lights (the walls are strung instead: WINTER_STRINGS)',
   den: 'a room: its two oaks stand outside the walk (z -18, the room is 16 m square)',
   house: 'indoors: a wonder tree in the nursery only, and the Christmas decor tree has its own lights',
   gorge: 'no room: the Gorge is 69,542 triangles built against its 70,000 row, so two trees at most',

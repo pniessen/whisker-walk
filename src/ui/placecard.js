@@ -14,6 +14,7 @@
 // line and no button.
 import { escapeHtml } from '../escapehtml.js';
 import { teaserHtml } from './placeteaser.js';
+import { track } from '../diagnostics.js';
 
 // A place picture that fails to load is hidden (data-hide-on-error) or removed (data-remove-on-error). This
 // was an inline `onerror=` attribute, which the page's Content-Security-Policy (index.html, docs/csp.md) does
@@ -25,6 +26,7 @@ export function watchBrokenPictures(doc = typeof document === 'undefined' ? null
   d.addEventListener('error', (e) => {
     const el = /** @type {any} */ (e.target);
     if (!el || el.tagName !== 'IMG' || !el.hasAttribute) return;
+    track('warn', 'picture-failed');
     if (el.hasAttribute('data-hide-on-error')) el.style.display = 'none';
     else if (el.hasAttribute('data-remove-on-error')) el.remove();
   }, true);

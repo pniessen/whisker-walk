@@ -70,7 +70,6 @@ import { createFindCard, shadowMinPartNow } from './game/findcard.js';
 import { readResume, clearResume, settleAbandoned, pickUpWalk } from './game/walkresume.js';
 import { diagnostics, note, listenForErrors } from './diagnostics.js';
 import { createWalkFrame } from './boot/walkframe.js';
-import { startDeviceLogs } from './boot/devicelogs.js';
 import { attachOverlayClicks } from './boot/overlayclicks.js';
 import { createBackWiring } from './boot/backwiring.js';
 import { startColonyNews } from './boot/colonynews.js';
@@ -372,7 +371,7 @@ function init() {
   const { padHintsOn, tvOffer, tvLoader } = createTvWiring({ settings, hud, gamepad, homeClear, getHomebase: () => homebase });
   // Couch play (src/coop/): the Settings switch "Two-player couch mode" (per device), or ?coop=1 for this page load; ?coop=0 turns it off for this load.
   const couchOn = () => coopMode(location.search, settings.get('couchMode'));
-  startDeviceLogs({ renderer, settings, storage, qualityAdapter, couchOn, getSession: () => session, setPerfLog: (p) => { perfLog = p; } });
+  const readyMs = performance.now(); import('./boot/devicelogs.js').then((m) => m.startDeviceLogs({ renderer, settings, storage, qualityAdapter, couchOn, readyMs, getSession: () => session, setPerfLog: (p) => { perfLog = p; } })).catch((err) => note('logs', err)); // its own chunk: crash, perf and play reports stay off the start-up path
   loadCouch = () => {
     if (!couchOn()) return;
     loadCouch = null;

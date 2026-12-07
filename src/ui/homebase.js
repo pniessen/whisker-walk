@@ -4,6 +4,7 @@ import { CATALOG, rankFor, asFiniteNonNeg } from '../progression.js'; import { t
 import { listPlayers, addPlayer, setActive, MAX_PLAYERS } from '../players.js';
 import { menuThumbnails, fillFoundThumbs } from '../thumbnails.js';
 import { validPetName, goodNewPetName, safeRemoteName, safeRemoteBreed } from '../net.js';
+import { rosterChipHtml, joinTypedRoom } from './roomui.js';
 import { metOnly, deviceMetPlayers } from '../metplayers.js';
 import { activeCat, ownRole, ownRoleStep } from '../customcats.js';
 import {
@@ -41,7 +42,7 @@ import { emptyStateHtml } from './emptystates.js';
 import { PAW } from './pawicon.js';
 import { createConfirmCard, spendAsk } from './confirmcard.js';
 import { moveById } from '../fightmoves.js';
-import { note } from '../diagnostics.js';
+import { note, track } from '../diagnostics.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 import { tvState, tvHooks } from '../tvseam.js';
 import { hintMax } from '../hints.js';
@@ -387,7 +388,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
           <div class="wt-room-code">${renderRoomTitleHtml(st, colony)}</div>
           <div class="wt-roster">
             ${st.roster.length
-              ? roomCats(st.roster).map((p) => `<span class="wt-roster-chip">🟢 ${escapeHtml(safeRemoteName(p.petName))}</span>`).join('')
+              ? roomCats(st.roster).map((p) => rosterChipHtml(p, st, myId)).join('')
               : '<span class="tag">waiting for friends…</span>'}
           </div>
           ${nearby?.available && nearby.advertising() ? '<div class="tag wt-nearby-on">Nearby cats can join with one tap</div>' : ''}
@@ -417,7 +418,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         <div class="code-field">
           <label class="code-label" for="wt-join-code">Room code</label>
           <div class="wt-join-row">
-            <input type="text" id="wt-join-code" maxlength="4" placeholder="CODE" class="wt-code-input" value="${escapeHtml(joinCodeDraft)}" />
+            <input type="text" id="wt-join-code" maxlength="12" placeholder="CODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Room code" class="wt-code-input wt-room-code-input" value="${escapeHtml(joinCodeDraft)}" />
             <button id="wt-join">Join</button>
           </div>
         </div>
@@ -1353,18 +1354,18 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     closeWelcome();
     const partner = s.colony?.partner?.petName;
     momentEl = document.createElement('div');
-    momentEl.id = 'clan-moment';
+    momentEl.id = 'clan-moment'; track('clan-pick', { at: 'shown' });
     momentEl.className = 'colony-news join-moment';
     momentEl.setAttribute?.('data-pad-layer', '');
     momentEl.innerHTML = renderClanMomentHtml(clanPickerModel(s), typeof partner === 'string' && partner ? partner : 'your partner', { touch: !!getIsTouch() });
     momentEl.addEventListener('click', (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<PointerEvent>} */ (ev);
       const card = e.target.closest?.(`[${PICK_ATTR}]`);
       if (card) {
-        pickClan(card.getAttribute(PICK_ATTR)); // renders home under the card first,
+        track('clan-pick', { at: 'card', id: card.getAttribute(PICK_ATTR) }); pickClan(card.getAttribute(PICK_ATTR)); // renders home under the card first,
         closeClanMoment(true); // so focus lands on the new Start
         return;
       }
-      if (e.target.closest?.('.join-moment-later')) closeClanMoment(true);
+      if (e.target.closest?.('.join-moment-later')) { track('clan-pick', { at: 'not-yet' }); closeClanMoment(true); }
     });
     momentEl.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeClanMoment(true); return; }
@@ -1702,7 +1703,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     cl.moreOpen = false; // the My cat sheet opens with More shut
     // Usage counts: a sheet opened from somewhere else, not a re-open of itself.
     // (Back from a sheet to the Menu, or to For grown-ups, is not an open of it.)
-    if (next && next !== prev && !returning) { try { progression.noteUse?.(next); } catch { /* a count, never a blocker */ } }
+    if (next && next !== prev && !returning) { try { progression.noteUse?.(next); track('use', `sheet:${next}`); } catch { /* a count, never a blocker */ } }
     render();
     root.scrollTop = 0; // a sheet (or the room) opens at its top
     // Keyboard and screen-reader users land on the new screen's first control,
@@ -2153,7 +2154,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     }
     const clanCard = e.target.closest?.(`[${PICK_ATTR}]`);
     if (clanCard) {
-      pickClan(clanCard.dataset.clanPick);
+      track('clan-pick', { at: 'pill', id: clanCard.dataset.clanPick }); pickClan(clanCard.dataset.clanPick);
       return;
     }
     // Colony, no walking name yet: its button leads to the name box.
@@ -2367,7 +2368,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     if (e.target.id === 'wt-join-open') {
       if (joinOpen) {
         const typed = root.querySelector('#wt-join-code')?.value;
-        if (typeof typed === 'string') joinCodeDraft = typed.slice(0, 4);
+        if (typeof typed === 'string') joinCodeDraft = typed.slice(0, 12);
         joinOpen = false;
         joinError = null; // the line was about the closed box
         render();
@@ -2383,7 +2384,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     if ((e.target.id === 'wt-host' || e.target.id === 'wt-join') && !validPetName(progression.state.petName ?? '')) {
       if (e.target.id === 'wt-join') {
         const typed = root.querySelector('#wt-join-code')?.value; // kept for when she has a name
-        if (typeof typed === 'string') joinCodeDraft = typed.slice(0, 4);
+        if (typeof typed === 'string') joinCodeDraft = typed.slice(0, 12);
       }
       needName();
       return;
@@ -2399,17 +2400,11 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     }
     if (e.target.id === 'wt-join') {
       const input = root.querySelector('#wt-join-code');
-      if (typeof input?.value === 'string') joinCodeDraft = input.value.slice(0, 4);
-      const code = (input?.value ?? '').trim().toUpperCase();
-      if (code.length !== 4) {
-        joinError = 'Enter the 4-character room code.';
-        render();
-        return;
-      }
+      if (typeof input?.value === 'string') joinCodeDraft = input.value.slice(0, 12);
       e.target.disabled = true;
-      const res = await rooms.join(code);
-      if (!res.ok) joinError = 'Could not join that room — check the code and try again.';
-      else { joinError = null; joinCodeDraft = ''; }
+      const out = await joinTypedRoom(rooms, input?.value ?? '');
+      joinError = out.error;
+      if (out.ok) joinCodeDraft = '';
       render();
       return;
     }
@@ -2426,6 +2421,11 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       if (!res.ok) joinError = 'Could not start exploring together — try again.';
       render();
       return;
+    }
+    if (e.target.dataset?.kickId !== undefined) { // the host's Send away on a cat's chip (ui/roomui.js)
+      e.target.disabled = true;
+      if (!(await rooms.kick(e.target.dataset.kickId)).ok) joinError = 'Could not send that cat away — try again.';
+      render(); return;
     }
     if (e.target.id === 'wt-leave') {
       await rooms.leave();
@@ -2710,7 +2710,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       return;
     }
     if (e.target.id === 'wt-join-code') {
-      joinCodeDraft = String(e.target.value ?? '').slice(0, 4);
+      joinCodeDraft = String(e.target.value ?? '').slice(0, 12);
       return;
     }
     // The pairing code box: uppercase, invite characters only, 6 at most. The
