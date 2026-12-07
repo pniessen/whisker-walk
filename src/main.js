@@ -173,7 +173,7 @@ function init() {
   // only reveals itself via a real touch event, so without this the desktop
   // .hud-controls bar would keep showing alongside the touch UI after an onFirstTouch upgrade.
   const progression = createProgression(storage);
-  import('./othertab.js').then((m) => m.watchOtherTabs({ win: window, storage, saveKey: SAVE_KEY, progression })).catch(() => {}); // two tabs: src/othertab.js
+  import('./othertab.js').then((m) => m.watchOtherTabs({ win: window, storage, saveKey: SAVE_KEY, progression })).catch(() => {}); import('./cat/idlelife.js').then((m) => m.installIdleLife()).catch((err) => note('idle', err)); // two tabs: src/othertab.js; a still cat's idle life (src/cat/idlelife.js), its own small chunk
   // Which words this save reads in (its own choice, else the family's where this device can show them).
   function applyWordSet() {
     const want = wordSetFor(progression.state, seriesAvailable());
