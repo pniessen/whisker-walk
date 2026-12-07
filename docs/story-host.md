@@ -15,6 +15,9 @@ A working example that nothing ships: `test/helpers/teststory.js`, run through a
 
 Place ids: `neighborhood park seaside docks farm market greenhouse house fair lighthouse roofs`. A new id needs a change to `save.js`.
 
+The Seaside's row (`src/placestory/seaside/`, the Driftwood Raft) runs only with `?raft=1` (`src/raftflag.js`); its card is in
+`cards.js` `cardsNow()`, not `STORY_CARDS`, so that with the switch off nothing reads it.
+
 Rows may share one record: a row's `record` names it (the Long Dry's five territory rows share `longdry`, `src/placestory/longdry/`;
 they run only with `?longdry=1`, `src/longdryflag.js`). Such a card gives `lines(rec, state)` itself.
 
