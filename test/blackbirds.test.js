@@ -167,7 +167,7 @@ describe('the story is registered, saved without a change, and says nothing from
     expect(placeStoryCard('park', {}, true).lines).toEqual(['Two blackbirds are building in the oak. The wind keeps undoing it.']);
     expect(card(2).lines).toHaveLength(2);
     expect(card(5).lines).toHaveLength(3);
-    expect(card(6, 1).finished).toBe(true);
+    expect(card(6, 1)).toBeNull(); // (told: the Park's usual card is back, with its job)
     withOffWords(() => {
       const texts = [];
       for (const [step, done] of [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 1]]) texts.push(...(card(step, done)?.lines ?? []));

@@ -30,7 +30,7 @@ const { build: buildDen } = await import('../src/world/den.js');
 // checks the boundary itself first and then each consumer that depends on it:
 //
 //   * the contact-decal scan (one footprint per top-level child, counts pinned
-//     at 61/42/67/26/20 by test/contactshadows.test.js and by this file);
+//     at 65/46/67/26/20 by this file);
 //   * walk.js's caster trim (per-top-level-child height/span classification);
 //   * the dusk userData.window material swap;
 //   * the wind registry (rotates registered Groups);
@@ -48,15 +48,15 @@ const { build: buildDen } = await import('../src/world/den.js');
 
 const AREAS = [
   // name, builder, decal count (pinned, must not move), den?
-  ['neighborhood', buildNeighborhood, 61, false],
-  ['park', buildPark, 42, false],
+  ['neighborhood', buildNeighborhood, 65, false], // 61 + the garden hop's four boxes (src/world/trialsteps.js)
+  ['park', buildPark, 46, false], // 42 + the seat wall's four boxes
   ['docks', buildDocks, 67, false],
   // Seaside 26 -> 27: polish-places Task 4's boardwalk end (step board and
   // two posts) is a new low prop on the sand and takes its own decal.
   ['seaside', buildSeaside, 27, false],
-  ['den', buildDen, 20, true],
+  ['den', buildDen, 24, true], // 20 -> 24: the hidden cat flap's low pieces (world/denflap.js)
   // Appletree Farm: its buildings, bales, trees and small props.
-  ['farm', buildFarm, 51, false],
+  ['farm', buildFarm, 56, false], // 51 + the paddock fence run's five posts (src/world/trialsteps.js)
   // The Fairground: its stalls, tents, rides' bases, trees and small props.
   // (41 -> 37 in the polish pass: the four flower patches became tubs in the props' mesh;
   // 37 -> 36 on 2026-11-28: the Viking boat is a no-merge group and takes no decal, and the oak

@@ -79,14 +79,13 @@ export const STORY_CARDS = {
       ? [() => phrase('magpie.card.down'), ...(rec.flags & 32 ? [() => phrase('magpie.card.bell')] : []), ...(rec.flags & 64 ? [() => phrase('magpie.card.eye')] : [])]
       : [() => phrase('magpie.card'), () => phrase(rec.flags & 8 ? 'magpie.card.lured' : 'magpie.card.nest')]),
   },
-  // (the last three lines of the season so far; once the chicks have flown, one line, and the Park's own card is back after it)
+  // (the last three lines of the season so far; no `done` lines: once the chicks have flown, the Park's own card, with its job, is back)
   park: {
     title: 'The Blackbirds’ Tree',
     preview: PARK_PREVIEW,
     soFar: parkSoFar,
-    done: PARK_DONE,
     // (a third meow near the oak adds one line, once: park/help.js)
-    lines: (rec) => [...(rec?.done ? PARK_DONE : rec && (rec.step || rec.flags) ? parkSoFar(rec) : [PARK_PREVIEW]), ...(cardHint.text ? [cardHint.text] : [])],
+    lines: (rec) => (rec?.done ? null : [...(rec && (rec.step || rec.flags) ? parkSoFar(rec) : [PARK_PREVIEW]), ...(cardHint.text ? [cardHint.text] : [])]),
   },
   // (no `done` lines: when the story is told, the square's own card, with its six errands, is back)
   market: {

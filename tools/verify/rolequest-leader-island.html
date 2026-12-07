@@ -1,0 +1,113 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Role quests: the leader (the island deed)</title>
+<style>body{margin:0;background:#7cb860;font:14px Avenir,sans-serif}#hud{position:fixed;bottom:8px;left:8px;color:#fff;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:8px;max-width:70%}</style>
+<div id="hud">loading…</div>
+<script type="module">
+// Pictures for the owner (docs/superpowers/specs/2026-12-06-role-quests-design.md, section 5.4): the REAL Woods, the real quest
+// pieces (src/rolequest/), the real ceremony (the apprentice ceremony's pieces with the role's words). Shots: rock, peace, ceremony-down
+// (the old leader comes down to touch noses), ceremony-up (she is on the rock). The words under each picture are the lines the game says at that moment.
+import * as THREE from 'three';
+import { buildEnvMap } from '/src/render/materials.js';
+import { setTextureTier } from '/src/render/textures.js';
+import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+import { createShadowFit } from '/src/render/shadowfit.js';
+import { build } from '/src/world/pines.js';
+import { buildCat } from '/src/cat/model.js';
+import { animateCat } from '/src/cat/animator.js';
+import { createActor } from '/src/placestory/longdry/actors.js';
+import { createApprentice } from '/src/placestory/longdry/promotion.js';
+import { groundOf } from '/src/ground.js';
+import * as A from '/src/rolequest/anchors.js';
+import * as M from '/src/rolequest/meshes.js';
+import { WAY } from '/src/placestory/longdry/gathering.js';
+import * as L from '/src/rolequest/leaderdeeds.js';
+import * as B from '/src/rolequest/borderspots.js';
+import { createProgression } from '/src/progression.js';
+import { stepAside } from '/src/rolequest/aside.js';
+import { ceremonyWords } from '/src/rolequest/words.js';
+import { lineFor } from '/src/rolequest/words.js';
+import { setErrandSpots } from '/src/rolequest/anchors.js';
+import { ERRAND_SPOTS } from '/src/errands/spots.js';
+setErrandSpots(ERRAND_SPOTS);
+
+const W = 1280, H = 720, PLACE = 'pines';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+document.body.appendChild(renderer.domElement);
+setTextureTier({ name: 'high', envIntensity: 0.45 });
+const scene = new THREE.Scene();
+scene.environment = buildEnvMap(renderer); scene.environmentIntensity = 0.45;
+const sun = createSun(); scene.add(sun);
+const area = build(scene, { wind: null });
+scene.add(createFill(area.groundBounce));
+const camera = new THREE.PerspectiveCamera(60, W / H, 0.05, 300);
+const shadows = createShadowFit(sun, camera, { radius: 24, mapSize: 2048 });
+sun.shadow.bias = SUN_BIAS;
+assignShadowCasters(scene);
+
+const ground = area.ground ?? { y: () => 0 };
+const mem = new Map();
+const prog = createProgression({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) });
+const catId = prog.createCustomCat({ name: 'Pickles', personality: 'keenNose', look: { coat: 'ginger', marks: 'black', pattern: 'solid', fur: 'short', eyes: 'green', size: 1 } });
+const state = prog.state;
+state.clanPick = { ...(state.clanPick ?? {}), mine: PLACE };
+state.equipped.custom = catId;
+state.catRoles[catId] = { held: ['deputy', 'leader'], on: 'leader', quest: null, deeds: {} };
+const session = { cat: buildCat('tabby'), clanCats: { list: [] }, fx: null };
+scene.add(session.cat);
+const host = {
+  place: PLACE, resumed: false, session, scene, areaData: area, ground, cat: session.cat, reducedMotion: true,
+  progression: prog, walk: { camera, audio: {}, reducedMotion: true }, rng: Math.random,
+  add: (o) => { scene.add(o); return o; }, say: (t) => { says.push(t); },
+};
+const says = [];
+let mouthOn = null;
+const tools = { chime() {}, sparkle() {}, mouth(on, kind) { mouthOn = on ? kind : null; }, reach: () => 20 };
+const hud = (s) => { document.getElementById('hud').textContent = s; };
+const draw = (label) => { shadows.update(); renderer.render(scene, camera); hud(label); };
+const FACE = (dx, dz) => Math.atan2(dx, dz) + Math.PI;
+const put = (o, x, z, yaw, y = null) => { o.position.set(x, y ?? ground.y(x, z), z); o.rotation.y = yaw; };
+const look = (from, to, h = 1.7, back = 5) => {
+  const d = Math.hypot(from.x - to.x, from.z - to.z) || 1;
+  camera.position.set(from.x + ((from.x - to.x) / d) * back, ground.y(from.x, from.z) + h, from.z + ((from.z - to.z) / d) * back);
+  camera.lookAt(to.x, ground.y(to.x, to.z) + 0.5, to.z);
+};
+
+
+
+let deed = null;
+const WALKER = { x: 0, z: 0 };
+window.__shot = async (name) => {
+  deed?.dispose();
+  const c = session.cat; c.visible = true;
+  const starts = L.gatherStarts();
+  deed = L.gatherDeed(host, PLACE, tools, 'river');
+  const at = { x: starts[0].x - 1.5, z: starts[0].z };
+  const kits = () => scene.children.filter((o) => /^rq:little\d$/.test(o.name));
+  let r = null;
+  const pts = WAY.slice(3);
+  for (const m of pts) {
+    for (let i = 0; i < 4000 && Math.hypot(m.x - at.x, m.z - at.z) > 0.6; i++) {
+      const far = Math.max(...kits().map((k) => Math.hypot(k.position.x - at.x, k.position.z - at.z)));
+      const d = Math.hypot(m.x - at.x, m.z - at.z);
+      if (far < 3.4 || i < 20) { at.x += ((m.x - at.x) / d) * 0.07; at.z += ((m.z - at.z) / d) * 0.07; }
+      r = deed.update(0.05, at) ?? r;
+    }
+  }
+  for (let n = 0; n < 30; n++) { for (let i = 0; i < 20; i++) r = deed.update(0.05, at) ?? r; await new Promise((q) => setTimeout(q, 30)); if (says.some((t) => t.includes('gather round the tall rock'))) break; }
+  for (let i = 0; i < 40; i++) deed.update(0.05, at);
+  const prev = WAY[WAY.length - 2], last = WAY[WAY.length - 1];
+  put(c, at.x, at.z, FACE(last.x - prev.x, last.z - prev.z)); animateCat(c, 'follow', 0.3, 0, true);
+  assignShadowCasters(scene);
+  // behind her and above, the island ahead: the three of hers beside her, the ring round the tall rock
+  const dx = last.x - prev.x, dz = last.z - prev.z, d = Math.hypot(dx, dz) || 1;
+  camera.position.set(27, ground.y(27, 36) + 4.8, 38);
+  camera.lookAt(38, ground.y(38, 29) + 0.5, 29.5);
+  draw('Deed 3: three of her clan\'s cats followed her over the bridge; on the island the cats of the other clans sit round the tall rock, her own leader on top.');
+  return name;
+};
+window.__ready = true;
+</script>

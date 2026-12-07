@@ -17,10 +17,12 @@ import { forceTv, getProfile } from '../profile.js';
 import { startBoardSaves, watchWrites } from './save.js';
 import { RAW_STORAGE } from '../playerboot.js';
 import { watchStuckTouches } from './stuck.js';
+import { settleWithin, watchPause } from './lifecycle.js';
 import { decidePath, onNativeTouch } from './touchpath.js';
 import { createTouchPlay, BOARD_TAP_PX } from './touchplay.js';
+import { createEdgeTray } from './tray.js';
 import { createPieceTracker } from './pieces.js';
-import { tracksFor, applyTracks, tracksKey } from './menu.js';
+import { tracksFor, applyTracks, tracksKey, reportsButton, toggleReports, REPORTS_BUTTON } from './menu.js';
 import { decide, apply as applyProfile, readMap } from './profiles.js';
 import { readIndex, MAX_PLAYERS } from '../players.js';
 import { SAVE_KEY } from '../progression.js';
@@ -32,7 +34,7 @@ const TAP_MS = 500;
 const NATIVE_WAIT_MS = 400; // how long after a Board finger lands to wait for the browser's own touch event (a busy start-up is slow)
 
 /**
- * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, walk?: () => import('./touchplay.js').Walk | null, zoomBy?: (dir: number) => void, ping?: () => void }} [game]  main.js's settings and their applier, and the walk (src/board/touchplay.js)
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, walk?: () => import('./touchplay.js').Walk | null, zoomBy?: (dir: number) => void, ping?: () => void, home?: () => void, photo?: () => void, hold?: (on: boolean) => void }} [game]  main.js's settings and their applier, and the walk (src/board/touchplay.js)
  */
 export function startBoard(game = {}) {
   if (!Board.isOnDevice) {
@@ -46,7 +48,9 @@ export function startBoard(game = {}) {
   boardProfiles(saves);
   const stuck = watchStuckTouches({ win: window, doc: document, log });
   const play = touchPlay(game);
-  pauseMenu(saves, stuck, game, play);
+  edgeTray();
+  const pause = watchPause({ win: window, doc: document, hold: (on) => game.hold?.(on), release: (why) => { stuck.releaseAll(why); play?.reset(); }, log });
+  pauseMenu(saves, stuck, game, play, pause);
   touchBridge(stuck, play);
 }
 
@@ -62,7 +66,8 @@ function boardSaves() {
     if (m) {
       watchWrites(storage, m);
       m.flush(); // a first install has no Board save yet: write one now, not at the game's next write
-      document.addEventListener('visibilitychange', () => { if (document.hidden) m.flush(); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) m.flush(true); });
+      window.addEventListener('pagehide', () => { m.flush(true); }); // the page may end without ever being hidden first
     }
     return m;
   }).catch((err) => { log('saves: failed to start', String(err)); return null; });
@@ -71,7 +76,7 @@ function boardSaves() {
 // Board profiles as the game's players (src/board/profiles.js): checked every 2 s while the home screen is up (a
 // switch mid-walk waits for home, so a walk is never cut off), and the console's profile switcher shown only there
 // (Board draws it top left, over the walk's HUD). Starts once the saves are settled: a restore reloads first.
-/** @param {Promise<{ flush: () => Promise<void> } | null>} saves */
+/** @param {Promise<{ flush: (force?: boolean) => Promise<void> } | null>} saves */
 function boardProfiles(saves) {
   const raw = RAW_STORAGE ?? safeStorage();
   const onHome = () => { const h = document.getElementById('homebase'); return !!h && !h.classList.contains('hidden'); };
@@ -85,12 +90,16 @@ function boardProfiles(saves) {
       try { if (home) Board.application.showProfileSwitcher(); else Board.application.hideProfileSwitcher(); } catch { /* not offered */ }
       document.documentElement.classList.toggle('board-switcher', home); // board.css keeps the corner it sits in clear
     }
+    const prof = Board.session.getActiveProfile();
+    avatarBadge(prof);
+    const badge = document.getElementById('board-avatar');
+    if (badge) badge.hidden = !home; // home screen only, never over a walk
     if (!home || busy) return;
-    const id = Board.session.getActiveProfile()?.playerId ?? null;
+    const id = prof?.playerId ?? null;
     if (id === seen) return;
     seen = id;
     if (!id) return;
-    const plan = decide(readMap(raw), id, readIndex(raw), MAX_PLAYERS);
+    const plan = decide(readMap(raw), id, readIndex(raw), MAX_PLAYERS, prof?.type);
     if (plan.do === 'stay') return;
     log(`profiles: this profile -> ${plan.do}${'id' in plan ? ` ${plan.id}` : ''}`); // never the child's name
     if (!applyProfile(raw, id, plan, SAVE_KEY)) return;
@@ -103,7 +112,32 @@ function boardProfiles(saves) {
     if (!m) { log('profiles: off (no Board saves)'); return; }
     check().catch((err) => log('profiles: failed', String(err)));
     setInterval(() => { check().catch((err) => log('profiles: failed', String(err))); }, 2000);
+    // Back from the console's own profile switcher or the launcher: look at once, not at the next 2 s tick.
+    const again = () => { if (!document.hidden) check().catch((err) => log('profiles: failed', String(err))); };
+    window.addEventListener('focus', again);
+    document.addEventListener('visibilitychange', again);
   });
+}
+
+// The Board profile's picture, a small badge by the cat's name on the home screen (board.css .board-avatar). The picture is a
+// data URI from the console, set as an image's src (never markup) and only if it is a PNG data URI; shown on home only.
+/** @type {string | null} */ let badgeFor = null;
+/** @param {{ playerId: string } | null | undefined} prof */
+function avatarBadge(prof) {
+  const id = prof?.playerId ?? null;
+  if (id === badgeFor) return;
+  badgeFor = id;
+  const old = document.getElementById('board-avatar');
+  if (!prof) { old?.remove(); return; }
+  Board.avatar.forPlayer(/** @type {import('@board.fun/web-sdk').BoardPlayer} */ (prof)).then((uri) => {
+    if (badgeFor !== id || typeof uri !== 'string' || !uri.startsWith('data:image/png;base64,')) return;
+    const img = /** @type {HTMLImageElement} */ (old ?? document.createElement('img'));
+    img.id = 'board-avatar';
+    img.alt = '';
+    img.src = uri;
+    img.hidden = !document.documentElement.classList.contains('board-switcher');
+    if (!img.parentNode) document.body.appendChild(img);
+  }).catch(() => { /* no picture: no badge */ });
 }
 
 // TV mode's large type, without the rest of TV mode. Its look is plain CSS under html.tv, sized by --tv-s
@@ -144,28 +178,33 @@ function perfMirror() {
 }
 
 /**
- * @param {Promise<{ flush: () => Promise<void> } | null>} saves
+ * @param {Promise<{ flush: (force?: boolean) => Promise<void> } | null>} saves
  * @param {ReturnType<typeof watchStuckTouches>} stuck
- * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void }} game
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, home?: () => void, photo?: () => void, hold?: (on: boolean) => void }} game
  * @param {ReturnType<typeof createTouchPlay> | null} play
+ * @param {ReturnType<typeof watchPause>} pause
  */
-function pauseMenu(saves, stuck, game, play) {
+function pauseMenu(saves, stuck, game, play, pause) {
   try {
     const { settings, applySettings, onVolumeHeard } = game;
-    // Quit always keeps the cat first (below), so a separate "Save & quit" would only be a second Quit.
+    // Quit and "Save & quit" both keep the cat first (below).
     // "Turn the screen around" for a child on the far edge of the table (board.css html.flipped; the touch controls
     // turn with it, src/touchinput.js pagePoint). Not kept: every launch starts the right way up.
     // "Joystick or finger": the walk's touch controls as on a phone, or the finger leading the cat (src/board/touchplay.js). Not kept either.
-    const customButtons = [{ id: 'flip', title: 'Turn the screen around', icon: 'circulararrow' }, ...(play ? [{ id: 'controls', title: 'Joystick or finger', icon: '' }] : [])];
-    Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: false, customButtons, ...(settings && { audioTracks: tracksFor(settings) }) });
-    // The home screen's own Settings sliders move the same two volumes: keep the menu's sliders showing them.
+    // The last button is the one "Send play and speed reports" switch (docs/telemetry.md), so a family can turn it off here too.
+    const buttons = () => [...(game.home ? [{ id: 'home', title: 'Home', icon: '' }] : []), ...(game.photo ? [{ id: 'photo', title: 'Photo mode', icon: '' }] : []), { id: 'flip', title: 'Turn the screen around', icon: 'circulararrow' }, ...(play ? [{ id: 'controls', title: 'Joystick or finger', icon: '' }] : []), ...(settings ? [reportsButton(settings)] : [])];
+    Board.pause.setContext({ gameName: 'Whisker Walk', offerSaveOption: true, customButtons: buttons(), ...(settings && { audioTracks: tracksFor(settings) }) });
+    // The home screen's own Settings move the same two volumes and the same reports switch: keep the menu showing them.
     let shown = settings ? tracksKey(settings) : '';
+    let reportsShown = settings?.get('crashUpload') === true;
     if (settings) {
       setInterval(() => {
         const now = tracksKey(settings);
-        if (now === shown) return;
+        const reports = settings.get('crashUpload') === true;
+        if (now === shown && reports === reportsShown) return;
         shown = now;
-        try { Board.pause.updateContext({ audioTracks: tracksFor(settings) }); } catch { /* the next change tries again */ }
+        reportsShown = reports;
+        try { Board.pause.updateContext({ audioTracks: tracksFor(settings), customButtons: buttons() }); } catch { /* the next change tries again */ }
       }, 2000);
     }
     Board.pause.onResult((r) => {
@@ -179,11 +218,21 @@ function pauseMenu(saves, stuck, game, play) {
         log(`pause menu: volume now sounds ${Math.round(Number(settings.get('volume')) * 100)}, music ${Math.round(Number(settings.get('musicVolume')) * 100)}`);
       }
       // The menu took the glass: any finger the game still holds (the joystick) was lifted while it was open.
+      pause.resume('menu result'); // whatever the menu was, it is closed now
       if (r.action === 'resume' || r.action === 'custom_button') { stuck.releaseAll('system menu closed'); play?.reset(); }
       if (r.action === 'custom_button' && r.customButtonId === 'controls' && play) {
         play.setMode(play.mode === 'finger' ? 'joystick' : 'finger');
         document.documentElement.classList.toggle('board-joystick', play.mode === 'joystick');
         log(`controls: ${play.mode}`);
+      }
+      if (r.action === 'custom_button' && r.customButtonId === 'home') game.home?.(); // ends the walk; on the home screen already, nothing
+      if (r.action === 'custom_button' && r.customButtonId === 'photo') game.photo?.(); // one photo of what is in the middle of the view
+      if (r.action === 'custom_button' && r.customButtonId === REPORTS_BUTTON && settings) {
+        const on = toggleReports(settings);
+        reportsShown = on;
+        applySettings?.();
+        try { Board.pause.updateContext({ customButtons: buttons() }); } catch { /* the interval puts it right */ }
+        log(`play and speed reports ${on ? 'on' : 'off'}`);
       }
       if (r.action === 'custom_button' && r.customButtonId === 'flip') {
         const on = document.documentElement.classList.toggle('flipped');
@@ -191,7 +240,8 @@ function pauseMenu(saves, stuck, game, play) {
         log(`screen turned ${on ? 'around' : 'back'}`);
       }
       // Quit keeps the cat first: the last few seconds of play may not be on the Board yet.
-      if (r.action === 'quit' || r.action === 'save_and_quit') saves.then((m) => m?.flush()).catch(() => {}).finally(() => Board.application.quit());
+      // Never longer than QUIT_WAIT_MS: a save that does not settle must not trap the player in the game.
+      if (r.action === 'quit' || r.action === 'save_and_quit') settleWithin(saves.then((m) => m?.flush(true))).then((how) => { if (how !== 'done') log(`quit: the save ${how}; quitting anyway`); Board.application.quit(); });
     });
   } catch (err) {
     log('pause menu failed', String(err));
@@ -206,6 +256,12 @@ function touchPlay(game) {
   const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, ring: (x, y, kind) => ring(root, x, y, kind), sound: () => game.ping?.(), toyMark: (t) => toyMark(root, t) });
   log('touch play: finger leads, tap to walk');
   return play;
+}
+
+// The walk's buttons again along the top edge, turned for a child across the table (src/board/tray.js).
+function edgeTray() {
+  const wrap = /** @type {HTMLElement | null} */ (document.querySelector('#hud .touch-ui'));
+  log(wrap && createEdgeTray({ wrap }) ? 'edge tray: on' : 'edge tray: off (no walk buttons)');
 }
 
 // A soft ring where a finger tapped (board.css .board-ring): a paw-print bloom for a walk, a faint one for a place that cannot be reached.

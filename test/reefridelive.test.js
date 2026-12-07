@@ -233,7 +233,7 @@ describe('on a walk', () => {
         }
       }
       expect(moved).toBeGreaterThan(25); // it travelled: never stuck
-    });
+    }, 120_000); // ~6-10 s alone; the full suite and a busy CI shard are several times slower, and the 30 s default is too near
   }
 
   it('driving straight at the Sealab stops at its footprint, and a galleon keepOut handed in is kept out of too', () => {

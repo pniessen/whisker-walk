@@ -6,7 +6,7 @@
 //
 // It stays on this device, in memory. (The crash log, src/crashlog.js, may
 // keep a sanitised copy of the last few on this device, and sends one only
-// if a grown-up has switched "Send crash reports" on: see docs/PRIVACY.md.)
+// while "Send play and speed reports" is on: see docs/PRIVACY.md and docs/telemetry.md.)
 // An entry keeps only the kind, a short message and where it came from (the
 // script's file name and line, never a full URL), so no pet name, room code
 // or query string can end up in it. Repeats of the same failure collapse
@@ -31,6 +31,7 @@ export const DIAG_CAPACITY = 30;
 export const DIAG_MESSAGE_MAX = 140;
 export const DIAG_MEMORY_CAPACITY = 5;
 export const CRUMB_CAPACITY = 8;
+export const TRACK_EARLY = 60;
 
 const count = (n) => (Number.isFinite(n) ? n : 0);
 
@@ -94,7 +95,7 @@ export function whereFromStack(err) {
  * @param {DiagnosticsOptions} [opts]
  * @returns {Diagnostics}
  */
-export function createDiagnostics({ capacity = DIAG_CAPACITY, now = () => Date.now() } = /** @type {DiagnosticsOptions} */ ({})) {
+export function createDiagnostics({ capacity = DIAG_CAPACITY, now = () => Date.now(), clock = () => Date.now() } = /** @type {DiagnosticsOptions} */ ({})) {
   /** @type {DiagEntry[]} */
   const entries = []; // oldest first; the newest (or newest repeat) is last
   /** @type {import('./types/net.js').DiagMemoryReading[]} */
@@ -113,6 +114,21 @@ export function createDiagnostics({ capacity = DIAG_CAPACITY, now = () => Date.n
   // Bumped on every note and every reading, so a reader can skip a redraw
   // when nothing changed.
   let version = 0;
+  // The play and speed reports' tap (src/telemetry.js, a lazy chunk that loads only while "Send play and speed
+  // reports" is on): every track(), every crumb and the kind of every note, with the time. Until a tap is set the
+  // last TRACK_EARLY wait here. Content ids and numbers only; nothing here keeps or sends anything else.
+  /** @type {import('./types/net.js').DiagTap | null} */
+  let tap = null;
+  /** @type {[string, unknown, number][]} */
+  const early = [];
+  function track(name, detail) {
+    try {
+      const at = clock();
+      if (tap) { tap(name, detail, at); return; }
+      early.push([name, detail, at]);
+      if (early.length > TRACK_EARLY) early.shift();
+    } catch { /* a report is never a failure */ }
+  }
 
   function tell(entry) {
     if (!sink) return;
@@ -126,6 +142,7 @@ export function createDiagnostics({ capacity = DIAG_CAPACITY, now = () => Date.n
       if (!c) return;
       crumbs.push(c);
       if (crumbs.length > CRUMB_CAPACITY) crumbs.splice(0, crumbs.length - CRUMB_CAPACITY);
+      track('crumb', c);
     } catch { /* a crumb that cannot be dropped is simply not dropped */ }
   }
 
@@ -145,6 +162,7 @@ export function createDiagnostics({ capacity = DIAG_CAPACITY, now = () => Date.n
       const time = now();
       total += 1;
       version += 1;
+      track('note', k);
       for (let i = entries.length - 1; i >= 0; i--) {
         const e = entries[i];
         if (e.kind === k && e.message === message && e.source === source && e.line === line) {
@@ -190,6 +208,11 @@ export function createDiagnostics({ capacity = DIAG_CAPACITY, now = () => Date.n
     noteMemory,
     crumb,
     crumbs: () => crumbs.slice(),
+    track,
+    setTap(fn) {
+      tap = typeof fn === 'function' ? fn : null;
+      if (tap) for (const [n, d, at] of early.splice(0)) { try { tap(n, d, at); } catch { /* the next one still goes */ } }
+    },
     // The crash log's hook: sink(entry) on every note; returns nothing.
     setSink(fn) { sink = typeof fn === 'function' ? fn : null; },
     // Failures kept from earlier loads of the page (a copy), shown as 'earlier'.
@@ -221,6 +244,14 @@ export function note(kind, err, where) {
 
 export function crumb(name) {
   diagnostics.crumb(name);
+}
+
+// One play or speed event for the reports (docs/telemetry.md): track('use', 'sheet:menu') counts a use,
+// track('warn', 'audio-blocked') counts a problem that is not a crash, and track('job-step', { id, step, ... }) is one
+// R&D step. Content ids and numbers only: never a name, a code, a save or anything typed.
+/** @param {string} name @param {unknown} [detail] */
+export function track(name, detail) {
+  diagnostics.track(name, detail);
 }
 
 /** @param {RendererInfo | null} [info] */

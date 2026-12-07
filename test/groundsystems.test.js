@@ -349,7 +349,7 @@ describe('perches and finds sit on the ground under them', () => {
   });
 
   it('the perched collectible and knock prompts compare world heights', () => {
-    const src = readSource('src/game/interactions.js');
+    const src = readSource('src/game/interactprompts.js'); // the prompt ladder, lifted out of interactions.js
     expect(src).toMatch(/s\.knockables\.nearest\(catP, perchWorldY, KNOCK_REACH\)/);
     expect(src).toMatch(/Math\.abs\(perchWorldY - \(g\.flat \? \(c\.y \?\? 0\) : g\.y\(c\.x, c\.z\) \+ \(c\.y \?\? 0\)\)\) < 0\.9/);
   });
@@ -1386,6 +1386,7 @@ describe('the whole branch stands on the ground', () => {
     'tippables.js': [['pot', 'plant', 'bloom', 'canBody', 'spout', 'bin', 'lid'], 'tippable parts; the group sits at gy'],
     'yarddog.js': [['head', 'tail', 'leg'], 'dog parts; the dog group is placed on ground.y'],
     'farmmodels.js': [['head', 'leg', 'tail', 'mouth', 'skull', 'jaw', 'ears', 'e', 'beak'], 'parts of a farm animal (its neck, skull, jaw, ears, beak); its group is placed on ground.y (farmanimals.js)'],
+    'placestory/park/birds.js': [['head', 'w'], 'blackbird parts (head, wing) inside the bird group, which is placed on the ground by the scene'],
     'farmpose.js': [['m'], 'a duckling\'s body inside its group (placed on ground.y): its bob on the water, at rest under reduced motion'],
     'straylegend.js': [['glow'], 'the legendary glow, a child decal under the stray group'],
     'render/playermarks.js': [['d'], 'flatDisc: a disc inside a mark group whose origin is placed on ground.y'],
@@ -1394,6 +1395,9 @@ describe('the whole branch stands on the ground', () => {
     'rivalcats.js': [['mesh'], 'the border patrol foe\'s measure() poses the warrior at the origin to read its fight dims (catDims), then puts it back where it stood'],
     'game/walkcritters.js': [['questObject'], 'the quest object gets ground.y(t) added after its relative y (the quest marker, a child of the giver\'s figure, takes questMarkerY now)'],
     'fairshowpieces.js': [['built.wisp'], 'the wisp of candyfloss is a child of her head: an offset in the head\'s own frame'],
+    'rolequest/meshes.js': [['bud', 'bag', 'flap', 'cord', 'tip', 'ear', 'tail'], 'parts of a sprig, of the herb pouch and of the small mouse (its ears and tail): offsets inside their own group (the sprig is placed on ground.y; the pouch hangs in the head\'s frame)'],
+    'trials/hoops.js': [['sprite'], 'the emoji badge floats above its hoop marker: a child offset inside the marker group (placed at the hoop)'],
+    'trials/props.js': [['arm'], 'the sprinkler arm is a child of its prop group (placed on the ground by the course)'],
     'secrets.js': [['body', 'leg', 'neck', 'head', 'horn', 'tail', 'hat', 'dome', 'ufoState.group'], 'unicorn and gnome parts are local to their group (placed on ground.y); the UFO is a sky object (R14)'],
   };
   const LITERAL_SET = /position\.set\([^,()]+, *-?[0-9.]+(e-?[0-9]+)?, *[^,()]+\)/;
