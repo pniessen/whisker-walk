@@ -53,12 +53,28 @@
   sun.shadow.bias = SUN_BIAS;
   assignShadowCasters(scene);
 
-  const view = params.get('cam') || PLACE_VIEWS[id] || arrivalView(area.spawn);
+  // The Moon's Earth and Dot are the walk's own life, not the build's: add them here (sky.update puts Earth on the camera).
+  let moonSky = null;
+  if (id === 'moon') {
+    const { createMoonSky } = await import('/src/world/moonsky.js');
+    const { buildDot } = await import('/src/world/moonroverparts.js');
+    const { DOT_PARK } = await import('/src/world/moonplan.js');
+    console.warn('moon extras: imports done');
+    moonSky = createMoonSky({ scene, tier });
+    const dot = buildDot().group;
+    dot.position.set(DOT_PARK.x, 0, DOT_PARK.z);
+    dot.rotation.y = DOT_PARK.yaw;
+    scene.add(dot);
+    console.warn('moon extras: added');
+  }
+  const [view, flag] = (params.get('cam') || PLACE_VIEWS[id] || arrivalView(area.spawn)).split('|'); // 'cam|nofog' drops the haze
+  if (flag === 'nofog' || params.has('nofog')) scene.fog = null;
   const [px, py, pz, lx, ly, lz] = view.split(',').map(Number);
   window.__scene = scene;
   window.__shot = (name) => {
     camera.position.set(px, py, pz);
     camera.lookAt(lx, ly, lz);
+    moonSky?.update(camera, 0);
     for (let i = 0; i < 3; i++) { shadows.update(); renderer.render(scene, camera); }
     return name;
   };

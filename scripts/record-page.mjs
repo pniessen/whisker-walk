@@ -26,7 +26,7 @@ export const DEFAULT_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Go
 export const FFMPEG = '/opt/homebrew/bin/ffmpeg';
 const USAGE = 'usage: record-page.mjs --url <url> --out <dir> (--shots a,b | --tour <name>) [--size 960x540] [--fps 30] [--max-frames 2700] [--chrome <path>]';
 export const NAME = /^[\w-]+$/; // a shot or tour name
-const READY_TIMEOUT = 60e3; // ms
+const READY_TIMEOUT = Number(process.env.RECORD_READY_MS) || 60e3; // ms
 const PORT_TIMEOUT = 20e3; // ms
 
 export function parseArgs(argv) {

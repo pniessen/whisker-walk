@@ -1,18 +1,30 @@
-// The fixed camera of each place's baked picture (scripts/bake-places.mjs), as 'px,py,pz,lx,ly,lz' in world metres.
-// A place not listed is drawn from its arrival view (the walk's own start: a little behind and above the spawn, looking
-// north). Edit a row and run `node scripts/bake-places.mjs --only <id>` to re-bake one place.
+// The chosen (owner-picked, 2026-12-06) establishing camera of each place's baked picture (scripts/bake-places.mjs), as 'px,py,pz,lx,ly,lz' in world metres.
+// Most are candidates()'s a/b/c below, written out; seaside, gorge ('|nofog' drops the haze) and moon (Dot and Earth are added by
+// the page) were aimed by hand. A place not listed is drawn from its arrival view. Edit a row and run `node scripts/bake-places.mjs --only <id>` to re-bake one place.
 export const PLACE_VIEWS = {
-  neighborhood: '1,4.5,47,-1,0.5,31',
-  park: '-14,3.4,16,-14,0.2,0',
-  seaside: '5,1.1,6,14,0.8,-2',
-  docks: '0,3.6,16,0,0.4,0',
-  woods: '44,2.9,16.5,44,0.4,4',
-  river: '-24,1.8,9,-33,0.5,15',
-  moor: '24,4.5,-14,4,0.3,6',
-  pines: '-6,1.6,-2,28,1.0,28',
-  gorge: '-3,15,-40,-6,0,0',
-  farm: '9.5,2.2,6,0.5,2.4,-12',
-  house: '22,4.5,30,6,2.4,2',
+  neighborhood: '14.2,24.8,63.1,0,0,10',
+  park: '12.9,22.5,48.3,0,0,0',
+  seaside: '-10,10,30,12,0.5,5',
+  den: '3.6,6.8,13.5,0,0.5,0',
+  docks: '-41,15,28.7,0,0,0',
+  woods: '-57.3,21,60.2,0,0,20',
+  river: '43.4,42,49.6,-20,0,20',
+  moor: '-57.3,21,20.2,0,0,-20',
+  pines: '0.7,36,57.3,-20,0,-20',
+  gorge: '-3,16,-44,-6,0,0|nofog',
+  farm: '12.9,23.5,40.3,0,1,-8',
+  fair: '-49.1,20,34.4,0,2,0',
+  roofs: '54.4,39,20.4,0,3,-5',
+  market: '36.3,25,16.9,0,1,0',
+  house: '29.5,29,56,14,2,-2',
+  lighthouse: '-72.3,27,30.2,-15,6,-10',
+  greenhouse: '14.2,27.8,43.1,0,3,-10',
+  moon: '28,3,46,30,4.5,34',
+  reef: '32.1,15,-5.5,14,1,-14',
+  crystal: '29.9,16.4,1.3,10,1,-8',
+  treehouse: '12.9,26.5,48.3,0,4,0',
+  jungle: '-41,17,28.7,0,2,0',
+  snowville: '-36.9,15.5,25.8,0,2,0',
 };
 
 /** @param {{ x: number, z: number } | undefined} spawn */

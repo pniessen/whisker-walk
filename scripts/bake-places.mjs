@@ -4,7 +4,7 @@
 // Re-run it when a place changes:  node scripts/bake-places.mjs [--only id,id] [--out dir] [--chrome path]
 // It starts its own Vite dev server (killed at the end, by its pid) and drives scripts/record-page.mjs, one Chrome per place.
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,9 +33,10 @@ try {
   let total = 0;
   const cdir = join(root, 'tools/verify/world-map-thumbs/cands');
   if (CANDS) mkdirSync(cdir, { recursive: true });
-  const jobs = ids.flatMap((id) => (CANDS ? candidates(id).map((cam, i) => ({ id, cam, label: `${id}-${'abc'[i]}` })) : [{ id, cam: '', label: id }]));
+  const tryViews = opt('--views-json', null) ? JSON.parse(readFileSync(opt('--views-json'), 'utf8')) : {}; // { id: [3 views] } to try instead
+  const jobs = ids.flatMap((id) => (CANDS ? (tryViews[id] ?? candidates(id)).map((cam, i) => ({ id, cam, label: `${id}-${'abc'[i]}` })) : [{ id, cam: '', label: id }]));
   for (const { id, cam, label } of jobs) {
-    const url = `http://127.0.0.1:${PORT}/tools/verify/bake-places.html?area=${id}${cam ? `&cam=${cam}` : ''}`;
+    const url = `http://127.0.0.1:${PORT}/tools/verify/bake-places.html?area=${id}${cam ? `&cam=${cam.split('|')[0]}${cam.includes('|') ? `&${cam.split('|')[1]}` : ''}` : ''}`;
     const r = spawnSync('node', ['scripts/record-page.mjs', '--url', url, '--out', shots, '--shots', 'view', '--size', SIZE, '--chrome', chrome], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
     if (r.status !== 0) { console.error(`FAILED ${id}`); failed++; continue; }
     const png = join(shots, 'view.png');
@@ -43,9 +44,10 @@ try {
     spawnSync('sips', ['-z', '225', '400', png, '--out', jpg], { stdio: 'ignore' });
     if (CANDS) { console.log(label, cam); continue; }
     const file = join(out, `${id}.webp`);
-    const w = spawnSync('cwebp', ['-q', '72', '-m', '6', '-quiet', jpg, '-o', file]);
+    const keepPng = opt('--png', null) !== null; // --png: keep the png (the build box has no cwebp; convert at home)
+    const w = keepPng ? (copyFileSync(jpg, join(out, `${id}.png`)), { status: 0 }) : spawnSync('cwebp', ['-q', '72', '-m', '6', '-quiet', jpg, '-o', file]);
     if (w.status !== 0) { console.error(`cwebp failed for ${id}`); failed++; continue; }
-    const kb = statSync(file).size / 1024;
+    const kb = statSync(keepPng ? join(out, `${id}.png`) : file).size / 1024;
     total += kb;
     console.log(`${id}: ${kb.toFixed(1)} kB`);
   }
