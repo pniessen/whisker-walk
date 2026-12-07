@@ -30,15 +30,15 @@ rewritten to match, and test/offlinefirst.test.js holds the game to it. This
 too was checked against the code and its tests only, not the live database or
 a real device.
 
-DRAFT CHANGE of 2026-12-06 (branch central-logs) - NEEDS THE OWNER'S APPROVAL
-before it is merged (CLAUDE.md: privacy wording is the owner's call). The crash
+CHANGE of 2026-12-06 (branch central-logs), APPROVED BY THE OWNER the same day,
+with reports kept 180 days (his choice). The crash
 report switch became "Send play and speed reports", ON by default in every
 build (owner's decision for development, 3 players), and it now also sends
 speed, walk, usage-count and game-design reports (docs/telemetry.md is the
 field-by-field list). Rewritten to match: the short version, the table, "What
 stays on your device", "Before you have turned anything on", the reports
 section (was "Crash reports"), "Children", "How long data is kept", and
-appendix item 11 (new). One open choice is marked [OWNER: ...].
+appendix item 11 (new).
 -->
 
 # Whisker Walk privacy policy
@@ -71,7 +71,7 @@ Whisker Walk is a small game about walking a cat. It is run by one person, a par
 | Friend links: two device ids, how many times they have greeted, the last time | When two players greet on a walk, or one adds the other by friend code | For the Friends list and friends' visits | Until one of the two deletes their online data | **Delete my online data**, or write to us |
 | Shared colony: the cats in it, who found, fed, tamed and dressed them, tradeable accessories, trade offers | Only after two players pair their colonies | So two players can look after one colony | Until both players delete their online data. See "What stays after that" | **Delete my online data** (your part), or write to us |
 | Walking together: where your cat is, what it does, its name and look, picked phrases | While you are in a shared walk | So the other players see your cat | Not stored by the game | Nothing to delete |
-| Play and speed reports: what broke, how fast the game runs, which places, screens and buttons are used, where play gets hard. Numbers and the game's own names for things; no names, no ids | While **Send play and speed reports** is on (on unless turned off): when the game opens, after each walk, when it is put away | To fix the game and make it better | [OWNER: until the game maker deletes them, or say a limit such as 180 days] | Turn the switch off to stop them. They hold no id, so one family's reports cannot be picked out to delete |
+| Play and speed reports: what broke, how fast the game runs, which places, screens and buttons are used, where play gets hard. Numbers and the game's own names for things; no names, no ids | While **Send play and speed reports** is on (on unless turned off): when the game opens, after each walk, when it is put away | To fix the game and make it better | 180 days, then deleted automatically | Turn the switch off to stop them. They hold no id, so one family's reports cannot be picked out to delete |
 
 ## What stays on your device
 
@@ -203,7 +203,7 @@ Parents: you can see what is stored for your child by opening the game on their 
 - **Online:** cloud saves, cat profiles, friend links and shared colonies are kept until someone deletes them. **Nothing removes them automatically**, however long it has been since the game was last played. There is no time limit today.
 - The only things the database clears by itself are small housekeeping items: a colony sharing code stops working after 20 minutes and is removed when the next one is made, only the newest 50 trade offers in a colony are kept, and the counters that limit how fast the database can be used are reset as time passes.
 - Messages during a shared walk are not stored by the game.
-- Play and speed reports: [OWNER: kept until the game maker deletes them / deleted after 180 days]. They hold no id, so they cannot be deleted for one family on request.
+- Play and speed reports: deleted automatically after 180 days. They hold no id, so they cannot be deleted for one family on request.
 - The services above keep their own connection logs for their own periods.
 
 ## Deleting your data

@@ -146,6 +146,7 @@ describe('supabase/migrations layout', () => {
       '0009_revoke_old_functions.sql': 'docs/supabase-v14-revoke-old-functions.sql',
       '0010_coop_rooms_private.sql': 'docs/supabase-v15-private-rooms.sql',
       '0011_telemetry_v16.sql': 'docs/supabase-v16-telemetry.sql',
+      '0012_report_retention_v17.sql': 'docs/supabase-v17-report-retention.sql',
     };
     for (const [mig, src] of Object.entries(whole)) {
       const m = migrations.find((x) => x.name === mig);
@@ -439,6 +440,19 @@ describe('the game client against the SQL', () => {
     const priv = anonTablePrivileges(migrations);
     expect(priv.has('profiles')).toBe(false);
     expect(priv.has('friendships')).toBe(false);
+  });
+});
+
+describe('v17: reports kept 180 days (0012)', () => {
+  const v17 = migrations.find((m) => m.name === '0012_report_retention_v17.sql');
+  it('the gate deletes report rows older than 180 days, keeps the rate limit, and stays uncallable by anon', () => {
+    expect(v17).toBeTruthy();
+    const sql = v17.sql ?? v17.text ?? '';
+    expect(sql).toMatch(/delete from public\.crash_reports where created_at < now\(\) - interval '180 days'/);
+    expect(sql).toMatch(/delete from public\.perf_reports where created_at < now\(\) - interval '180 days'/);
+    expect(sql).toMatch(/ww_hit\(/);
+    expect(sql).toMatch(/revoke execute on function public\.ww_report_gate\(\) from public, anon, authenticated/);
+    expect(sql).not.toMatch(/\b(?:drop table|truncate|delete from public\.(?!crash_reports|perf_reports))/i);
   });
 });
 
