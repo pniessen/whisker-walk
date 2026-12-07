@@ -110,17 +110,50 @@ describe('leadMover', () => {
     const m = mk(); const s = run(m, m.init(), cat({ x: 5 }), 10);
     expect(5 - s.x).toBeCloseTo(2.5, 5);
   });
-  it('stops while she runs', () => {
-    const m = mk(); const s = m.step(m.init(), cat({ x: 5, running: true }), 0.5);
-    expect(s.mode).toBe('stop');
-    expect(s.x).toBe(0);
+  it('does not stop when she runs: it goes after her faster than its own pace', () => {
+    const m = mk(); const s = m.step(m.init(), cat({ x: 5, running: true }), 0.1);
+    expect(s.mode).toBe('follow');
+    expect(s.x).toBeGreaterThan(0.18);
   });
-  it('waits when she is beyond far, calls beyond call', () => {
+  it('before it has started, waits when she is beyond far, calls beyond call', () => {
     const m = mk();
     let s = m.step(m.init(), cat({ x: 8 }), 0.5);
     expect(s.mode).toBe('wait'); expect(s.x).toBe(0);
     s = m.step(s, cat({ x: 12 }), 0.5);
     expect(s.mode).toBe('call'); expect(s.x).toBe(0);
+  });
+  // a cat at a speed (m/s) walks a long route from near the start; the lead is never left more than CATCH_UP behind and is home soon after she is
+  const route = (m, v, wetAt) => {
+    let s = m.init(), x = 4, maxGap = 0, wet = 0;
+    for (let t = 0; t < 120 && !s.done; t += 0.1) {
+      x = Math.min(33, x + v * 0.1);
+      s = m.step(s, cat({ x, speed: v, running: v > 3.8 }), 0.1);
+      maxGap = Math.max(maxGap, x - s.x);
+      if (wetAt?.(s.x, s.z)) wet++;
+    }
+    return { s, maxGap, wet };
+  };
+  it.each([1.0, 2.2, 3.5, 4.5, 5.4])('keeps up with a cat walking or running at %s m/s over a long route', (v) => {
+    for (const trail of [false, true]) {
+      const { s, maxGap } = route(leadMover({ start: { x: 0, z: 0 }, home: { x: 30, z: 0 }, near: 1.6, far: 7, call: 11, speed: 1.9, trail }), v);
+      expect(s.done).toBe(true);
+      expect(maxGap).toBeLessThan(7.5);
+    }
+  });
+  it('still falls back to calling when she is left really far away (beyond 18 m)', () => {
+    const m = mk(); let s = m.step(m.init(), cat({ x: 5 }), 0.1);
+    const at = s.x;
+    s = m.step(s, cat({ x: at + 25, speed: 3.5 }), 0.1);
+    expect(s.mode).toBe('call'); expect(s.x).toBe(at);
+  });
+  it('still never steps into water, at any speed', () => {
+    const wetAt = (x) => x > 14 && x < 17; // a river across the route; she swims over it
+    for (const v of [2.2, 5.4]) {
+      const m = leadMover({ start: { x: 0, z: 0 }, home: { x: 30, z: 0 }, near: 1.6, far: 7, call: 11, speed: 1.9, trail: true, wet: wetAt });
+      const { s, wet } = route(m, v, wetAt);
+      expect(wet).toBe(0);
+      expect(s.x).toBeLessThanOrEqual(14);
+    }
   });
   it('is done within 1.5 m of home with the cat within far', () => {
     const m = leadMover({ start: { x: 29, z: 0 }, home: { x: 30, z: 0 } });
