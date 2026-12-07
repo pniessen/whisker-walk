@@ -366,8 +366,8 @@ describe('a sync base written before the update still has the pick', () => {
 });
 
 describe('the format', () => {
-  it('is 4, and a save written by this build says so', () => {
-    expect(SAVE_FORMAT).toBe(4);
+  it('records the current format, and a save written by this build says so', () => {
+    expect(SAVE_FORMAT).toBeGreaterThanOrEqual(4); // catRoles arrived in 4
     expect(fresh().format).toBe(SAVE_FORMAT);
   });
   it('setRole from the card, through the game: a pick is held and worn, never catRole.pick, and the save on disk says so', () => {

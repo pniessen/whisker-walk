@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { litMaterial } from './render/materials.js';
-import { nearestDry } from './world/builder.js';
+import { nearestDry } from './world/water.js';
 import { groundOf } from './ground.js';
 
 export function rollTreats(rng, pois, count = 2) {

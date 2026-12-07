@@ -4,8 +4,11 @@
 // writeSkills, so there is exactly one code path that adds a skill. Pure over
 // the state it is handed; its only import is skills.js (zero-import), so the
 // edge is cycle-free.
-import { SKILL_IDS, grandfatheredTrialSkills, writtenSkills } from './skills.js';
-import { grantCatSkills } from './catstats/save.js';
+import { SKILL_IDS, grandfatheredTrialSkills, writtenSkills, isTrialSkill } from './skills.js';
+import { grantCatSkills, cleanSkills, skillsUnion } from './catstats/save.js';
+import { converted, levelReached } from './catstats/held.js';
+import { walkedCatId } from './walkedcat.js';
+import { zeroGrow } from './catstats/stats.js';
 
 /** @typedef {import('./types/save.js').State} State */
 
@@ -72,4 +75,50 @@ export function adoptTrialRule(state) {
   if (state.trialRule === 1) return false;
   state.trialRule = 1;
   return writeSkills(state, grandfatheredTrialSkills(state)).length > 0;
+}
+
+// STEP 0 of the movement-skill trials (docs/superpowers/specs/2026-12-07-movement-skill-trials-design.md §3, §6, decision D4):
+// at every load, each cat she owns, awake or asleep, gets the skills her stars already give written into her own record
+// (made on the spot for a cat that has none yet). A skill with a trial is skipped (it is earned by passing it). It changes
+// nothing anyone can see (hasSkill already says yes to each of these), but it means a skill that later becomes a trial skill
+// is already written down for every cat that had reached it, so a sleeping cat never loses it. The shape is unchanged:
+// catStats[id] = { grow, skills } and a sleeping cat's own `stats`. (state.skills, the union, is left as it is: hasSkill reads
+// the records once a save is converted.) Returns true when it wrote
+// something. It does not write the save itself: like the conversion beside it, it rides along with the next write (the next walk's end
+// at the latest), so a load alone still writes nothing (test/savefixture.test.js, test/legacyretire.test.js).
+// What it wrote for the walked cat, kept in memory until the walk's start has told her about it: the one card a child who played
+// before the update sees (src/game/bornskills.js) lists the skills that were new to her record, and step 0 has now written them.
+/** @type {WeakMap<object, string[]>} */
+const justKept = new WeakMap();
+
+/** The skills step 0 wrote on this cat's record at the load, once. @param {State} state @param {string} cat @returns {string[]} */
+export function takeKeptFor(state, cat) {
+  const ids = (cat === walkedCatId(state) && justKept.get(state)) || [];
+  justKept.delete(state);
+  return ids;
+}
+
+/** @param {State} state @returns {boolean} */
+export function keepEarnedSkills(state) {
+  if (!converted(state)) return false;
+  const ids = SKILL_IDS.filter((id) => !isTrialSkill(id));
+  const walked = walkedCatId(state);
+  // her record's skills, grown by the skills her stars give; `view` is a save that holds just this cat
+  const give = (/** @type {State} */ view, /** @type {string} */ cat, /** @type {{ grow?: Record<string, number>, skills: string[] } | undefined} */ rec) => {
+    const add = ids.filter((id) => !rec?.skills.includes(id) && levelReached(view, cat, id));
+    if (add.length === 0) return rec;
+    if (cat === walked) justKept.set(state, add);
+    return { grow: rec?.grow ?? zeroGrow(), skills: cleanSkills([...(rec?.skills ?? []), ...add]) };
+  };
+  let wrote = false;
+  for (const cat of new Set([...state.unlocked.cats, ...state.customCats.map((c) => c.id), walked])) {
+    const rec = give(state, cat, state.catStats[cat]);
+    if (rec && rec !== state.catStats[cat]) { state.catStats[cat] = /** @type {import('./types/save.js').CatStatsRecord} */ (rec); wrote = true; }
+  }
+  for (const sleeper of state.sleepingCats) {
+    const rec = give({ ...state, customCats: [sleeper], catStats: sleeper.stats ? { [sleeper.id]: sleeper.stats } : {} }, sleeper.id, sleeper.stats);
+    if (rec && rec !== sleeper.stats) { sleeper.stats = /** @type {import('./types/save.js').CatStatsRecord} */ (rec); wrote = true; }
+  }
+  state.skills = skillsUnion(state.skills, state.catStats); // in memory only: the union a reload would give, so load, write, reload is a no-op
+  return wrote;
 }

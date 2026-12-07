@@ -358,11 +358,12 @@ describe('doPounceOrClimb — the perch tally is not farmable', () => {
     expect(h.progression.state.points).toBe(AWARDS.scenic);
     // One perch buys no traversal ability: nothing is written, the tabby's Spring Paws is from her own stars, and the
     // per-cat conversion of this save as an old one gives neither.
-    expect(h.progression.state.skills).toEqual([]);
+    const byStars = ['spring-paws', 'long-zoomies', 'tightrope-tail', 'twitchy-nose', 'whisker-sense', 'charmer', 'far-call']; // the default cats' stars (step 0), none of them from the perch
+    expect(h.progression.state.skills).toEqual(byStars);
     expect(hasSkill(h.progression.state, 'spring-paws')).toBe(true);
     expect(hasSkill(h.progression.state, 'fence-runner')).toBe(false);
-    const old = JSON.stringify({ ...h.progression.state, catStatsSince: null });
-    expect(createProgression(fakeStorage({ 'whisker-walk-save': old })).state.skills).toEqual([]);
+    const old = JSON.stringify({ ...h.progression.state, catStatsSince: null, catStats: {}, skills: [] }); // (an old save: no records)
+    expect(createProgression(fakeStorage({ 'whisker-walk-save': old })).state.skills).toEqual(byStars);
   });
 
   it('still counts each DISTINCT perch once, so real climbing advances', () => {
@@ -4121,7 +4122,7 @@ describe('Colony — the feed verb (v21 Stream 2)', () => {
     expect(h.progression.state.colony.cats).toEqual([
       { name: 'Pickles', finder: ME, area: 'park', x: 0, z: 1, wear: null, tamedBy: null, tamedWalk: null },
     ]);
-    expect(h.toasts.at(-1)).toBe('You fed Pickles 🐟 — 1/6');
+    expect(h.toasts.at(-1)).toBe(`You fed Pickles 🐟 — 1/6 · 6 meals and Pickles will trust you`);
     expect(h.sounds).toContain('trill');
     // The prompt is gone for the rest of the walk...
     h.scan();
@@ -4225,9 +4226,9 @@ describe('Colony — the feed verb (v21 Stream 2)', () => {
       const h = colonyHarness();
       h.stray.wanderer = true;
       feedTwice(h);
-      expect(h.toasts).toContain('You fed Pickles 🐟 — 1/6');
+      expect(h.toasts).toContain(`You fed Pickles 🐟 — 1/6 · 6 meals and Pickles will trust you`);
       expect(h.toasts).toContain(stay(h));
-      expect(h.toasts.indexOf(stay(h))).toBeGreaterThan(h.toasts.indexOf('You fed Pickles 🐟 — 1/6'));
+      expect(h.toasts.indexOf(stay(h))).toBeGreaterThan(h.toasts.indexOf(`You fed Pickles 🐟 — 1/6 · 6 meals and Pickles will trust you`));
     });
 
     it('a wanderer already in the colony gets no stay line', () => {
@@ -4273,7 +4274,7 @@ describe('Colony — the feed verb (v21 Stream 2)', () => {
       h.press();                                // greet
       expect(h.stray.group.getObjectByName('collar')).toBe(collar);
       h.press();                                // the first feed
-      expect(h.toasts).toContain('You fed Marmalade 🐟 — 1/6');
+      expect(h.toasts).toContain(`You fed Marmalade 🐟 — 1/6 · 6 meals and Marmalade will trust you`);
       expect(h.stray.group.getObjectByName('collar')).toBeUndefined();
     });
 
@@ -4298,7 +4299,7 @@ describe('Colony — the feed verb (v21 Stream 2)', () => {
       const h = colonyHarness();
       const collar = collared(h);
       feedTwice(h);
-      expect(h.toasts).toContain('You fed Pickles 🐟 — 1/6');
+      expect(h.toasts).toContain(`You fed Pickles 🐟 — 1/6 · 6 meals and Pickles will trust you`);
       expect(h.stray.group.getObjectByName('collar')).toBe(collar);
     });
 

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat gait strips</title>
+<!-- Cat gait frame strips (cat walk and trot, round 1): one full stride of the
+     real buildCat() rig posed by the real animateCat(), in `frames` equal steps,
+     one row per cat and view, on a ground that scrolls under the cat at its
+     speed (so a paw that slips on the ground shows against the grid). Under the
+     strips, a gait diagram: each leg's stance (paw back-swinging, on the
+     ground) as a bar across the same stride, left to right.
+     URL params:
+       speed=1.4           moveSpeed (stray wander 1.4, her full pace 3.5)
+       frames=12           frames per stride
+       views=side,three    side = from the cat's right, three = 3/4 front-right, rear = the walk camera
+       breeds=tabby        one row set per breed
+       dressed=1           also a dressed row set (the full kit) after the bare one
+       label=before        a word for the header
+       ramp=start|stop     instead of one stride: her own start (0 to `speed`) or stop (`speed` to 0) at 60 fps
+                           as player.js eases her speed (velocity.lerp, 1 - 0.001^dt), on the walk clock at
+                           t 600 s (ten minutes into a walk), a frame drawn every `every` steps (default 3)
+     window.__ready is true after the first draw; window.__shot(name) redraws and answers name. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+
+  const params = new URLSearchParams(location.search);
+  const speed = Number(params.get('speed') ?? 1.4);
+  const frames = Math.max(2, Number(params.get('frames') ?? 12) | 0);
+  const views = (params.get('views') || 'side,three').split(',').filter(Boolean);
+  const breeds = (params.get('breeds') || 'tabby').split(',').filter(Boolean);
+  const dressed = params.get('dressed') === '1';
+  const label = params.get('label') || '';
+  const ramp = ['start', 'stop'].includes(params.get('ramp')) ? params.get('ramp') : null;
+  const every = Math.max(1, Number(params.get('every') ?? 3) | 0);
+  const DRESSED = { collar: 'bell', head: 'tophat', face: 'glasses', neck: 'scarf', body: 'sweater', back: 'backpack', feet: 'sneakers' };
+  // walkGait's stride frequency (animator.js): one stride is 2 pi / freq seconds
+  const freq = 4.5 + speed * 1.4;
+  const period = (2 * Math.PI) / freq;
+  const T0 = 3.0; // a start time that is a whole number of nothing in particular
+
+  const CW = 200, CH = 170, HEAD = 44, LEFT = 110, DIAG = 4 * 16 + 30;
+  const rows = [];
+  for (const b of breeds) for (const d of dressed ? [false, true] : [false]) for (const v of views) rows.push({ breed: b, dressed: d, view: v });
+  const W = LEFT + frames * CW, H = HEAD + rows.length * CH + DIAG;
+
+  const gl = document.createElement('canvas');
+  const ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+
+  // the ground: a 0.25 m checker that scrolls under the cat (she walks toward -z)
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#eceef0'; cx.fillRect(0, 0, 64, 64);
+  cx.fillStyle = '#cfd3d8'; cx.fillRect(0, 0, 32, 32); cx.fillRect(32, 32, 32, 32);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(40, 40); tex.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ map: tex }));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+  // the paws' marks: a dot on the ground under each paw that is in stance
+  const LEG_COL = [0xd03030, 0xf09020, 0x2050d0, 0x20b0c0]; // FL FR BL BR
+  const dots = LEG_COL.map((c) => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.03, 16), new THREE.MeshBasicMaterial({ color: c }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.003; scene.add(m); return m;
+  });
+
+  const cats = new Map();
+  const catFor = (row) => {
+    const key = `${row.breed}|${row.dressed}`;
+    if (!cats.has(key)) { const c = buildCat(row.breed, row.dressed ? { ...DRESSED } : undefined); c.visible = false; scene.add(c); cats.set(key, c); }
+    return cats.get(key);
+  };
+  const camera = new THREE.PerspectiveCamera(26, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(0, 0.3, -0.12);
+  const DIRS = { side: [1, 0.1, 0], three: [0.65, 0.3, -0.75], rear: [0, 0.45, 1] };
+  const _p = new THREE.Vector3();
+  const stance = []; // [leg][frame] -> bool
+
+  function draw() {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+    renderer.setClearColor(0xffffff); renderer.clear();
+    for (let l = 0; l < 4; l++) stance[l] = [];
+    rows.forEach((row, ri) => {
+      const cat = catFor(row);
+      for (const c of cats.values()) c.visible = c === cat;
+      // a ramp: her speed eased frame by frame from the start, as player.js does
+      let rs = ramp === 'stop' ? speed : 0, rt = 600, rstep = 0, jump = 0;
+      if (ramp) { delete cat.userData.gaitClock; animateCat(cat, 'follow', rt - 1 / 60, ramp === 'stop' ? speed : 0, false); }
+      for (let f = 0; f < frames; f++) {
+        let t = T0 + (f / frames) * period;
+        let ahead = null;
+        if (ramp) {
+          const goal = ramp === 'stop' ? 0 : speed;
+          jump = 0;
+          for (let k = f ? every : 1; k > 0; k--) {
+            const was = cat.userData.parts.legs.map((leg) => leg.rotation.x);
+            rs += (goal - rs) * (1 - Math.pow(0.001, 1 / 60)); rt += 1 / 60; rstep++;
+            animateCat(cat, 'follow', rt, rs, false);
+            cat.userData.parts.legs.forEach((leg, l) => { jump = Math.max(jump, Math.abs(leg.rotation.x - was[l])); });
+          }
+          t = rt;
+          ahead = cat.userData.parts.legs.map((leg) => leg.rotation.x);
+        } else {
+          // stance: the leg swinging back (rotation.x falling) a moment later
+          animateCat(cat, 'follow', t + 1e-3, speed, false);
+          ahead = cat.userData.parts.legs.map((leg) => leg.rotation.x);
+          animateCat(cat, 'follow', t, speed, false);
+        }
+        cat.updateMatrixWorld(true);
+        // the ground scrolls back under her at her speed
+        tex.offset.set(0, ramp ? 0 : ((speed * t) / 0.5) % 1);
+        cat.userData.parts.legs.forEach((leg, l) => {
+          const on = !ramp && ahead[l] < leg.rotation.x;
+          leg.userData.paw.getWorldPosition(_p);
+          dots[l].position.set(_p.x, 0.003, _p.z);
+          dots[l].visible = on;
+          if (ri === 0) stance[l][f] = on;
+        });
+        const dir = new THREE.Vector3(...DIRS[row.view]).normalize();
+        camera.position.copy(target).addScaledVector(dir, row.view === 'rear' ? 3.4 : 2.5);
+        camera.lookAt(target);
+        camera.updateProjectionMatrix();
+        const x = LEFT + f * CW, yTop = HEAD + ri * CH;
+        const y = H - yTop - CH; // GL origin bottom-left
+        renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+        renderer.render(scene, camera);
+        ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+        ctx.fillText(ramp ? `${f + 1}  ${(rstep / 60).toFixed(2)} s  ${rs.toFixed(2)} m/s` : `${f + 1}`, x + 4, yTop + 13);
+        if (ramp) { ctx.fillStyle = jump > 0.12 ? '#c00' : '#060'; ctx.fillText(`leg jump ${jump.toFixed(2)} rad/frame`, x + 4, yTop + 27); }
+      }
+      ctx.fillStyle = '#222'; ctx.font = 'bold 12px system-ui';
+      ctx.fillText(row.breed + (row.dressed ? ' dressed' : ''), 6, HEAD + ri * CH + CH / 2 - 6);
+      ctx.font = '12px system-ui';
+      ctx.fillText(row.view, 6, HEAD + ri * CH + CH / 2 + 10);
+    });
+    // header
+    ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+    if (ramp) ctx.fillText(`${label}  her ${ramp}: speed eased ${ramp === 'stop' ? speed + ' to 0' : '0 to ' + speed} m/s as player.js does, 60 fps, a frame every ${every} steps, ten minutes into a walk`, 6, 18);
+    else ctx.fillText(`${label}  speed ${speed} m/s, one stride ${period.toFixed(3)} s in ${frames} frames; dots: paws in stance (FL red, FR orange, BL blue, BR cyan)`, 6, 18);
+    // gait diagram
+    const y0 = HEAD + rows.length * CH + 10;
+    if (ramp) return;
+    const names = ['FL', 'FR', 'BL', 'BR'];
+    for (let l = 0; l < 4; l++) {
+      ctx.fillStyle = '#222'; ctx.font = '12px system-ui';
+      ctx.fillText(names[l], 6, y0 + l * 16 + 11);
+      for (let f = 0; f < frames; f++) {
+        if (!stance[l][f]) continue;
+        ctx.fillStyle = '#' + LEG_COL[l].toString(16).padStart(6, '0');
+        ctx.fillRect(LEFT + f * CW, y0 + l * 16, CW, 12);
+      }
+    }
+  }
+
+  // Numbers over one stride (the first row's cat, 360 steps): the body's bob
+  // and roll, the tail tip's side swing, the paws' slip (stance back-speed over
+  // the ground speed: 1 is a planted paw) and the register (where a hind paw
+  // lands, ahead (+) or behind (-) of where its own side's fore paw landed).
+  function measure() {
+    const cat = catFor(rows[0]);
+    const { body, legs, tailPivots } = cat.userData.parts;
+    const N = 360, dt = period / N;
+    let yLo = 1, yHi = -1, rLo = 1, rHi = -1, flips = 0, lastR = 0, sxLo = 1, sxHi = -1;
+    const back = [0, 0, 0, 0], nSt = [0, 0, 0, 0], prevZ = [], prevRx = [], tds = [[], [], [], []];
+    const tip = tailPivots[tailPivots.length - 1];
+    for (let i = 0; i <= 2 * N; i++) {
+      const t = T0 + i * dt;
+      animateCat(cat, 'follow', t, speed, false);
+      cat.updateMatrixWorld(true);
+      if (i < N) {
+        yLo = Math.min(yLo, body.position.y); yHi = Math.max(yHi, body.position.y);
+        rLo = Math.min(rLo, body.rotation.z); rHi = Math.max(rHi, body.rotation.z);
+        if (i && Math.sign(body.rotation.z) !== Math.sign(lastR)) flips++;
+        lastR = body.rotation.z;
+        tip.getWorldPosition(_p); sxLo = Math.min(sxLo, _p.x); sxHi = Math.max(sxHi, _p.x);
+      }
+      legs.forEach((leg, l) => {
+        leg.userData.paw.getWorldPosition(_p);
+        const rx = leg.rotation.x;
+        if (i) {
+          if (rx < prevRx[l]) { back[l] += (_p.z - prevZ[l]) / dt; nSt[l]++; }
+          // touchdown: the swing turns from forward to back
+          if (i > 1 && prevRx[l] >= prevRx[l + 4] && rx < prevRx[l]) tds[l].push({ t, z: _p.z - speed * t });
+        }
+        prevRx[l + 4] = prevRx[l]; prevRx[l] = rx; prevZ[l] = _p.z;
+      });
+    }
+    const slip = back.map((b, l) => (b / nSt[l] / speed).toFixed(2));
+    // register: each hind touchdown against the last fore touchdown on its side before it (world z, + = ahead)
+    const reg = [[2, 0], [3, 1]].map(([h, f]) => {
+      const td = tds[h][0]; const fore = tds[f].filter((x) => x.t <= td.t).pop() ?? tds[f][0];
+      return (-(td.z - fore.z) * 100).toFixed(1);
+    });
+    return { bob: ((yHi - yLo) * 100).toFixed(1), roll: (rHi - rLo).toFixed(3), rollFlipsPerStride: flips, tailTipSwing: ((sxHi - sxLo) * 100).toFixed(1), slip, registerCm: reg };
+  }
+  window.__measure = measure;
+  window.__shot = (name) => { draw(); if (ramp) return name; const m = measure(); const ctx = ov.getContext('2d'); ctx.fillStyle = '#111'; ctx.font = '13px system-ui';
+    ctx.fillText(`bare ${rows[0].breed}: body bob ${m.bob} cm, roll ${m.roll} rad (${m.rollFlipsPerStride} sign changes a stride), tail tip side swing ${m.tailTipSwing} cm, paw slip (stance speed / ground; FL FR BL BR) ${m.slip.join(' ')}, hind lands vs own-side fore print (cm, + ahead) L ${m.registerCm[0]} R ${m.registerCm[1]}`, 6, 36);
+    return name; };
+  draw();
+  window.__ready = true;
+</script>
+</body>
+</html>
