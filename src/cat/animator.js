@@ -204,9 +204,9 @@ const ROLL = {
 // roll below, which is what actually feeds into the camera (camera.position
 // follows avatar.position every frame), leaving the leg gait itself intact.
 // amount (0..1) scales the 'shake' only (the swimming shake's envelope);
-// every other state ignores it, so existing callers are unchanged.
-export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1) {
-  pose(cat, state, t, moveSpeed, reducedMotion, amount);
+// every other state ignores it. jump (0..1): how far through the pounce's air or the landing (cat/jumppose.js).
+export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1, jump = /** @type {number | undefined} */ (undefined)) {
+  pose(cat, state, t, moveSpeed, reducedMotion, amount, jump);
   strideLegs(cat.userData.parts.legs); // a walking leg bends as it swings forward (round 4)
   // Hagrid's fight wings (henfight.js): shown in a hen state, put away otherwise.
   if (cat.userData.breed === 'hagrid') syncHenRig(cat, state);
@@ -262,7 +262,7 @@ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amou
   }
   // The stretch's tail root rides the pitched rump (cat realism A7): the tail
   // hangs on the cat, so it is carried by the body's own move from rest.
-  if (state === 'stretch' && cat.userData.parts.legs[0].userData.folds) {
+  if ((state === 'stretch' || (jumpPose && (state === 'pounce' || state === 'land'))) && cat.userData.parts.legs[0].userData.folds) {
     const { tail } = cat.userData.parts;
     carryBody(cat);
     _anchor.set(0, tail.position.y, tail.position.z).applyMatrix4(_ride);
@@ -872,8 +872,8 @@ function fitLongLegs(cat) {
     }
   }
   for (const leg of legs) {
-    // A folded leg is its fold's shape, already in the ground frame: no length
-    // re-fit, no ground cap (a capped fold would be a squash).
+    if (leg.userData.air) { leg.userData.air = false; continue; } // in a jump's air (cat/jumppose.js): its own length
+    // A folded leg is its fold's shape, already in the ground frame: no re-fit, no ground cap (a capped fold would be a squash).
     if (leg.userData.fold && leg.userData.fold !== 'stand') {
       leg.scale.y = 1;
       continue;
@@ -892,11 +892,10 @@ function fitLongLegs(cat) {
   }
 }
 
-// The landing's head (cat realism A7): the squash (body y -0.05, scale y
-// 0.78, z 1.05) carries the chest centre 6.3 cm down and 1.7 cm forward and
-// the top of the shoulders 8 cm down. The head goes down `dy` and forward
-// `dz` with them and ducks `tip` (rad, - is nose-down), so the neck is no
-// longer than the standing cat's (test/catrealposes.test.js).
+// The landing's head (cat realism A7): the squash (body y -0.05, scale y 0.78, z 1.05) takes the chest 6.3 cm down, the
+// shoulders 8; the head goes down `dy`, forward `dz` and ducks `tip`, so the neck is no longer than standing (catrealposes.test.js).
+let jumpPose = /** @type {null | ((cat: THREE.Object3D, state: string, u: number | undefined, t: number, reducedMotion: boolean, c: number) => void)} */ (null); // the jump (cat/jumppose.js), once loaded (game/jumpclock.js); until then, and on Hagrid, the old poses
+export const setJumpPose = (/** @type {typeof jumpPose} */ fn) => { jumpPose = fn; };
 export const LAND_HEAD = Object.freeze({ dy: -0.075, dz: -0.02, tip: -0.1 });
 
 // The ordinary walk gait's legs, shared by the walk below and the shake (a cat shaking as it walks still walks).
@@ -974,7 +973,7 @@ const PADDLE_PHASE = [0, Math.PI, Math.PI, 0];
 const sitTail = (cat) => cat.userData.base?.sitTail ?? SIT_TAIL;
 const napTail = (cat) => cat.userData.base?.napTail ?? NAP_TAIL;
 
-function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
+function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
   const { body, head, tail, tailPivots, legs, earL, earR } = cat.userData.parts;
   const base = cat.userData.base ?? CAT_BASE;
   const [bsx, bsy, bsz] = base.bodyScale;
@@ -984,8 +983,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
   // adds c back to it, so link 0 leaves at the angle it always did.
   const c = (base.tailCurl ?? 0) * (TAIL_CURL_BY_STATE[state] ?? 0);
 
-  // base pose reset
-  body.position.y = base.bodyY;
+  body.position.y = base.bodyY; // base pose reset
   body.position.z = 0; // only backUp and flinch move it
   body.scale.set(bsx, bsy, bsz);
   body.rotation.set(0, 0, 0);
@@ -998,7 +996,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
     // The sit moves the front hips forward (SIT.foreZ); every other state puts
     // them back where they were built (remembered the first time).
     leg.position.z = leg.userData.hipZ ??= leg.position.z;
-    leg.position.x = leg.userData.hipX ??= leg.position.x; // the stalk and the sit bring Digit's in
+    leg.position.x = leg.userData.hipX ??= leg.position.x; leg.position.y = leg.userData.hipY0 ??= leg.position.y; // the stalk and the sit bring Digit's in; a jump lifts them
   }
   tail.position.z = tail.userData.rootZ ??= tail.position.z; // the stalk moves it (STALK_TAIL)
   const { underside } = cat.userData.parts;
@@ -1027,6 +1025,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
 
   // Hagrid fights like a hen (henfight.js): his own fight poses, nothing below.
   if (cat.userData.breed === 'hagrid' && isHenFightState(state)) { poseHen(cat, state, t, reducedMotion); return; }
+  if (jumpPose && folds && (state === 'pounce' || state === 'land')) return jumpPose(cat, state, jump, t, reducedMotion, c); // the jump (cat/jumppose.js)
 
   // Swimming and wading (Task 5). Each writes its parts and returns before the
   // generic gait. waterlook.js sinks the whole group so the water hides the

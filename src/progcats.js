@@ -73,6 +73,8 @@ export function catsApi(ctx) {
       save();
       return true;
     },
+    // The den cats' wishes (src/denwishrules.js): applyDenWishes(change) runs the change (grant a wish, hold a feast; it spends the paws) on the state and saves when it says true.
+    applyDenWishes(/** @type {(s: typeof ctx.state) => boolean} */ change) { const ok = !!change(ctx.state); if (ok) save(); return ok; },
     // placeDenItem(spotId, itemId) → bool — itemId may be null to clear the
     // spot. Validates spotId is a known DEN_SPOTS id and (when not clearing)
     // itemId is a known DEN_ITEMS id the player actually owns. DECISION: a

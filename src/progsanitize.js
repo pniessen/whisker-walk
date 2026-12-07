@@ -45,7 +45,7 @@
 /** @typedef {import('./types/save.js').ScarSite} ScarSite */
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
 import { isPlainObject } from './plainobject.js';
-import { sanitizeCatRanks } from './catranks.js'; import { foldCatRoles } from './catroles.js'; import { emptyGarden, sanitizeGarden } from './gardenseeds.js';
+import { emptyDenWishes, sanitizeDenWishes } from './denwishes.js'; import { sanitizeCatRanks } from './catranks.js'; import { foldCatRoles } from './catroles.js'; import { emptyGarden, sanitizeGarden } from './gardenseeds.js';
 import { sanitizeCustomCats, CUSTOM_IDS, CUSTOM_BASE } from './customcats.js';
 import { sanitizeOutfits } from './outfits.js';
 import { sanitizeUsage } from './usage.js';
@@ -175,7 +175,7 @@ export function defaultState() {
     crystal: { step: 0, sparks: 0, album: 0, forge: 0, songs: 0, deep: 0, chimes: 0 },
     // Snowville, the Treehouse and the Jungle (milestone N0): each a story step and an album bitmask, nothing earns them yet.
     snowville: { step: 0, candles: 0, album: 0 }, treehouse: { step: 0, letters: 0, album: 0 }, jungle: { step: 0, fruit: 0, album: 0 },
-    den: { owned: [], placed: {} }, placeStories: {}, // placeStories: src/placestory/save.js; additive, SAVE_VERSION stays 4
+    den: { owned: [], placed: {} }, placeStories: {}, denWishes: emptyDenWishes(), // placeStories: src/placestory/save.js, denWishes: src/denwishes.js; additive, SAVE_VERSION stays 4
     // v18 Cat Skills. `skills` is the list of ability ids already earned —
     // stored rather than derived so a later threshold change can never
     // revoke an ability a child has already unlocked. `feats` is the
@@ -585,7 +585,7 @@ export function sanitizeState(parsed) {
     snowville: sanitizeSnowville(parsed.snowville),
     treehouse: sanitizeTreehouse(parsed.treehouse),
     jungle: sanitizeJungle(parsed.jungle),
-    den: sanitizeDen(parsed.den), placeStories,
+    den: sanitizeDen(parsed.den), placeStories, denWishes: sanitizeDenWishes(parsed.denWishes, isStrayName),
     skills: skillsUnion(sanitizeSkills(parsed.skills), catStats), // (the union of every cat's skills too)
     feats,
     duskWalks: Math.min(DUSK_WALKS_MAX, asFiniteNonNegInt(parsed.duskWalks, 0)),
