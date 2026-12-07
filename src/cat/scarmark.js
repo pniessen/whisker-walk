@@ -1,5 +1,5 @@
 import { HEAD, SKULL } from './torso.js';
-import { layScar, layNick, skullSurface, coatBase, fullColour, hangMesh, fitScars, UP, FWD, OUT } from './scarmesh.js';
+import { layScar, layNick, skullSurface, coatBase, fullColour, hangMesh, fitScars, torsoHit, SCAR_LAYOUT, SCAR_COLOURS, UP, FWD, OUT } from './scarmesh.js';
 
 // The builder's scar mark (builder-scars, 2026-11-27): ONE small healed stroke
 // on the cat's right, chosen in the cat builder (customcats.js SCARS) and
@@ -42,4 +42,26 @@ export function setCatMark(cat, ids) {
     strips: [...onHead.strips, ...onEar.strips], split: onHead.points.length, earSplit: points.length, earKey: onEar.points.length ? 'earR' : null,
   });
   fitScars(cat);
+}
+
+// The deputy's scar (role quests, docs/superpowers/specs/2026-12-06-role-quests-design.md section 5.4): ONE healed stroke across the right
+// shoulder, in its own mesh 'deputymark' (so neither the builder's marks nor a fight's scars are touched), laid on the torso like a body scar.
+// 4 segments: at most 8 triangles and 10 vertices. Drawn only while the role is worn (src/rolequest/look.js). Returns the way back.
+export const DEPUTY_MARK = Object.freeze({ ...SCAR_LAYOUT.shoulder, slant: 0.95, length: 0.115, gap: 0, single: true });
+export function setDeputyMark(cat) {
+  const parts = cat.userData.parts;
+  if (!parts?.body || parts.deputyMark || cat.userData.breed === 'hagrid') return () => {};
+  const { body } = parts;
+  const S = cat.userData.base?.bodyScale ?? body.scale.toArray();
+  const out = /** @type {{ points: import('three').Vector3[], normals: import('three').Vector3[], under: import('three').Color[], strips: number[], units: number }} */ ({ points: [], normals: [], under: [], strips: [], units: 1 });
+  if (!layScar(DEPUTY_MARK, 1, torsoHit(body.geometry, S), out) || out.points.length === 0) return () => {};
+  const full = fullColour(out.under, coatBase(body.geometry));
+  const colours = out.under.flatMap((u) => { const c = full.clone().lerp(u, SCAR_COLOURS.half); return [c.r, c.g, c.b]; }); // (healed: halfway back to the coat)
+  const mesh = hangMesh(cat, 'deputymark', {
+    rest: out.points.flatMap((p) => [p.x / S[0], p.y / S[1], p.z / S[2]]), restNormal: out.normals.flatMap((v) => v.toArray()),
+    colours, under: out.under.flatMap((u) => u.toArray()), strips: out.strips, split: 0, earSplit: 0, earKey: null,
+  });
+  parts.deputyMark = mesh;
+  fitScars(cat);
+  return () => { if (parts.deputyMark !== mesh) return; mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.dispose(); delete parts.deputyMark; };
 }

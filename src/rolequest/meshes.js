@@ -117,3 +117,16 @@ export function moss(name = 'rq:moss') {
   });
   return noCast(g);
 }
+
+const POST = new THREE.CylinderGeometry(0.045, 0.06, 0.62, 6).translate(0, 0.31, 0);
+const BAND = new THREE.CylinderGeometry(0.068, 0.068, 0.1, 6).translate(0, 0.46, 0);
+/** A border mark: a short post with a band that is dull until it is marked, then glows in her colour (`userData.mark(true)`). @param {string} [name] */
+export function borderPost(name = 'rq:post') {
+  const g = new THREE.Group();
+  g.name = name;
+  g.add(new THREE.Mesh(POST, litMaterial(0x7a5a38)));
+  const band = new THREE.Mesh(BAND, litMaterial(0x8a8a8a));
+  g.add(band);
+  g.userData.mark = (/** @type {boolean} */ on) => { band.material = litMaterial(on ? 0xe0782f : 0x8a8a8a, on ? { emissive: 0x7a3a10 } : {}); };
+  return noCast(g);
+}

@@ -177,3 +177,17 @@ export function hideSpots(place) {
   }
   return out;
 }
+
+// ---- the deputy's quest (section 5.4): the clan's leader (slot 0) is the mentor, and sits on the camp's rock -----------------------------
+
+/** Where the camp's leader sits: on the rock's top (`y` is metres above the ground under it, as the camp seats it). @param {string} place @returns {{ x: number, z: number, y: number } | null} */
+export function leaderSeat(place) {
+  const L = campLayout(place);
+  return L ? { x: L.seats.leader.x, z: L.seats.leader.z, y: L.seats.leader.y ?? L.rock.h } : null;
+}
+
+/** Where the two warriors of the patrol wait: the deputy's seat by the rock, and the camp's middle. @param {string} place @returns {Pt[]} */
+export function patrolStarts(place) {
+  const L = campLayout(place);
+  return L ? [{ x: L.seats.deputy.x, z: L.seats.deputy.z }, { x: L.cx, z: L.cz }] : [];
+}

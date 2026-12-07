@@ -12,6 +12,8 @@ const role = () => rankWord(RANK_KEYS.medicine);
 const elder = () => rankWord(RANK_KEYS.elder);
 const young = () => rankWord(RANK_KEYS.kit);
 const queen = () => rankWord(RANK_KEYS.queen);
+const deputy = () => rankWord(RANK_KEYS.deputy);
+const warrior = () => rankWord(RANK_KEYS.warrior);
 
 addPhrases({
   // the mentor's three asks, and what each deed says when it is done
@@ -87,9 +89,29 @@ addPhrases({
   'rq.qu.guest': (/** @type {string} */ who) => `${who}: ${a(queen()).replace(/^a/, 'A')} is welcome here.`,
   'rq.qu.duty.ask': (/** @type {string} */ who) => `${who}: The little ones want some sunshine. Would you take them for a walk, ${queen()}?`,
   'rq.qu.duty.done': 'The little ones are tired and happy. Thank you!',
+  // the deputy's quest (section 5.4): the clan's leader asks, three deeds, her ceremony, her duty (sending a patrol) and what the clan says
+  'rq.de.ask.0': (/** @type {string} */ who) => `${who}: Our border needs a firm paw. Walk to the three posts on the edge of our land, and leave your scent at each.`,
+  'rq.de.ask.1': (/** @type {string} */ who) => `${who}: ${a(deputy()).replace(/^a/, 'A')} leads, and does not walk alone. Take two ${warrior()}s round the three posts, and bring them home.`,
+  'rq.de.ask.2': (/** @type {string} */ who) => `${who}: A stranger is on our land! No fight. Run at it, and see it back over the border.`,
+  'rq.de.done.0': 'All three posts smell of you now!',
+  'rq.de.done.1': 'Both cats followed you all the way home.',
+  'rq.de.done.2': (/** @type {string} */ who) => `${who}: The stranger is gone, and nobody was hurt. Well done.`,
+  'rq.de.gather': (/** @type {string} */ lead, /** @type {string} */ clan) => `${lead}: Cats of ${clan}, gather round the rock!`,
+  'rq.de.named': (/** @type {string} */ lead, /** @type {string} */ name, /** @type {string} */ clan) => `${lead}: ${clan} needs a strong ${deputy()}. From today, ${name} is our ${deputy()}!`,
+  'rq.de.namedUnnamed': (/** @type {string} */ lead, /** @type {string} */ clan) => `${lead}: ${clan} needs a strong ${deputy()}. From today, you are ${a(deputy())} of our home!`,
+  'rq.de.ready': (/** @type {string} */ lead) => `${lead}: ${a(deputy()).replace(/^a/, 'A')} walks beside the ${rankWord(RANK_KEYS.leader)}. Who will show the way?`,
+  'rq.de.mentor': (/** @type {string} */ who, /** @type {string} */ name) => `${who}: Well done, ${name}. Walk with me.`,
+  'rq.de.mentorUnnamed': (/** @type {string} */ who) => `${who}: Well done, ${deputy()}. Walk with me.`,
+  'rq.de.cheerUnnamed': () => `Everyone: ${deputy()}! ${deputy()}! ${deputy()}!`,
+  'rq.de.award': () => `You are ${a(deputy())}!`,
+  'rq.de.hello': (/** @type {string} */ who) => `${who}: ${deputy()}!`,
+  'rq.de.guest': (/** @type {string} */ who) => `${who}: ${a(deputy()).replace(/^a/, 'A')} is welcome here.`,
+  'rq.de.duty.ask': (/** @type {string} */ who) => `${who}: Tell us where you need us today, ${deputy()}. Walk to one of the border posts.`,
+  'rq.de.duty.done': 'Your two are back, and found something good!',
+  'rq.de.duty.more': 'A sharp eye finds more. A second find!',
 });
 
-/** The ceremony's lines, in the apprentice ceremony's beats (promotion.js `words`); `kind` is the quest's line family ('med', 'el' or 'qu'). @param {string} territory @param {{ mentor: string, name: string | null }} who @param {'med' | 'el' | 'qu'} [kind] */
+/** The ceremony's lines, in the apprentice ceremony's beats (promotion.js `words`); `kind` is the quest's line family ('med', 'el' or 'qu'). @param {string} territory @param {{ mentor: string, name: string | null }} who @param {'med' | 'el' | 'qu' | 'de'} [kind] */
 export function ceremonyWords(territory, { mentor, name }, kind = 'med') {
   const lead = `${clanName(territory)} ${rankWord(RANK_KEYS.leader)}`;
   const clan = clanName(territory);
