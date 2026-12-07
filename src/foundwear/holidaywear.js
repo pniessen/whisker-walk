@@ -175,7 +175,7 @@ export function withHolidayBit(holidays, holiday, year, bit) {
 
 // Should the shop show this catalog entry? Everything without a season always; a seasonal one while its shelf is open,
 // and always once it is owned (an owned item is never hidden).
-/** @param {{ season?: string } | null | undefined} entry @param {boolean} owned */
+/** @param {{ season?: string, cart?: number } | null | undefined} entry @param {boolean} owned */
 export function shelfShows(entry, owned, now = new Date()) {
   if (entry && typeof entry.cart === 'number') return owned === true; // a Travelling Cart piece shows in the dressing room only once it is hers (src/cart.js)
   if (!entry?.season) return true;
