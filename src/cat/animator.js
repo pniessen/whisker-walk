@@ -8,6 +8,7 @@ import { FOLDS, FOLD_BY_STATE, FOLD_LEG, applyFold } from './limbs.js';
 import { strideLegs } from './stride.js';
 import { layTail, resetTail } from './taillay.js';
 import { isHenFightState, poseHen, syncHenRig } from './henfight.js';
+import { trotShare, walkTrot, gaitBob, settleLegs } from './gait.js';
 
 const GAIT_PHASE = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5]; // 4-beat: FL, FR, BL, BR
 const CAT_BASE = { bodyY: TORSO.CENTRE_Y, bodyScale: [...TORSO.SCALE], headPos: [...HEAD.POS], tailRotX: -0.6 };
@@ -1015,7 +1016,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
   const ff = f ? f[0] : 'stand', fh = f ? f[1] : 'stand';
   if (own) legs.forEach((leg, i) => applyFold(leg, own[i] ?? (i < 2 ? ff : fh)));
   else { applyFold(legs[0], ff); applyFold(legs[1], ff); applyFold(legs[2], fh); applyFold(legs[3], fh); }
-  const folds = !!legs[0].userData.folds;
+  const folds = !!legs[0].userData.folds, trot = walking && (state === 'follow' || state === 'shake') && folds ? trotShare(moveSpeed) : -1; // -1: today's gait
 
   // ear twitches: brief, occasional, alternating
   const twitchWindow = Math.sin(t * 0.37) > 0.965 ? 1 : 0;
@@ -1063,7 +1064,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
   if (state === 'shake') {
     // Sketch D. The body wobble is a roll of the whole group (waterlook.js),
     // so back-slot items, the name tag and the bubble go with it.
-    if (walking) walkGait(legs, t, moveSpeed);
+    if (walking && trot >= 0) walkTrot(cat, t, walkGait(legs, t, moveSpeed), trot); else if (walking) walkGait(legs, t, moveSpeed); // as she walks (gait.js)
     if (cat.userData.breed === 'hagrid') {
       // A chicken fluffs its feathers instead.
       const fluff = 1 + 0.12 * amount * (0.5 + 0.5 * Math.sin(t * 18));
@@ -1444,18 +1445,17 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
     // to STALK_SWING of it, small low steps. At the full swing a crouched
     // thigh or hock rose out of the shoulder or rump as the leg rocked about
     // its hip (Digit at speed 1.5: 5.5 cm by Task 1's single ray, 1.8 cm over
-    // the back's own top nearby; folds.test.js). A
-    // rig without folds (Hagrid) keeps today's full swing.
+    // the back's own top nearby; folds.test.js). A rig without folds (Hagrid) keeps today's full swing.
     const reach = state === 'stalk' && folds ? STALK_SWING * stalkReach(base) : 0;
-    const freq = state === 'stalk' && folds
-      ? walkGait(legs, t, moveSpeed, 1, reach, 0.6 * reach)
-      : walkGait(legs, t, moveSpeed);
+    const freq = state === 'stalk' && folds ? walkGait(legs, t, moveSpeed, 1, reach, 0.6 * reach) : walkGait(legs, t, moveSpeed);
+    const ph = trot < 0 ? t * freq : walkTrot(cat, t, freq, trot); // her walk and trot (gait.js): the legs re-timed, leaned in
     if (!reducedMotion) {
-      body.position.y += Math.abs(Math.sin(t * freq)) * 0.028;
+      body.position.y += trot < 0 ? Math.abs(Math.sin(ph)) * 0.028 : gaitBob(ph, trot);
       body.rotation.z = Math.sin(t * freq * 0.5) * 0.03;
     }
   } else if (state === 'follow') {
     body.scale.y += Math.sin(t * 1.8) * 0.012; // breathing
+    if (folds) settleLegs(cat, t); // just stopped: the legs settle (gait.js)
   }
 
   // lively lagged tail chain
