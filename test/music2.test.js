@@ -16,7 +16,7 @@ describe('music2 (the listening demo)', () => {
     for (const bar of THEME_SONG.mel) expect(bar.length).toBe(THEME_SONG.slots);
   });
   it('every area has bars as long as its slots, a chord loop and a lead for each time of day', () => {
-    expect([...AREA_IDS].sort()).toEqual(['house', 'neighborhood', 'seaside', 'woods']);
+    expect([...AREA_IDS].sort()).toEqual(['docks', 'farm', 'house', 'neighborhood', 'park', 'reef', 'seaside', 'woods']);
     for (const a of Object.values(AREAS)) {
       for (const bar of a.mel) expect(bar.length).toBe(a.slots);
       expect(a.chords.length).toBe(4);
@@ -29,7 +29,7 @@ describe('music2 (the listening demo)', () => {
     expect(TIMES.night.gain).toBeLessThan(TIMES.dusk.gain);
     expect(TIMES.dusk.gain).toBeLessThan(TIMES.day.gain);
   });
-  it('there are six effects', () => {
-    expect(FX_NAMES).toHaveLength(6);
+  it('there are seven effects', () => {
+    expect(FX_NAMES).toHaveLength(7);
   });
 });

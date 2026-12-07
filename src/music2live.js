@@ -5,7 +5,7 @@ import { mulberry32 } from './rng.js';
 import * as M from './music2.js';
 
 const MOODS = { day: 'day', sunset: 'dusk', dusk: 'night', rain: 'dusk' }; // the game's mood -> the new music's time of day
-const FX_FOR = { meow: 'meow', purr: 'purr', chime: 'chime', collectArp: 'discovery', pounceWhoosh: 'pounce' };
+const FX_FOR = { meow: 'meow', purr: 'purr', chime: 'chime', collectArp: 'discovery', pounceWhoosh: 'jump' };
 const HOOK_BARS = [0, 1, 2, 13]; // four bars of the theme: the tune, then its last bar to land on
 const LEVELS = { menu: 0.5, quiet: 0.28, hook: 0.85 };
 const LOOKAHEAD = 1.2; // seconds: a bar is laid down once it starts within this
@@ -68,48 +68,61 @@ export function createLive(getCtx, getMaster, st) {
     if (kind !== 'hook') songTimer = setTimeout(() => { songTimer = null; if (want === kind && !inWalk()) playSong(kind); }, (secs + 8) * 1000);
   }
 
+  function duckArea() {
+    if (!area) return;
+    const t = ctx.currentTime, g = area.out.gain, v = M.TIMES[area.time].gain * 0.7, secs = M.THEME_SECONDS * 0.4;
+    try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v * 0.25, t + 0.3); g.setValueAtTime(v * 0.25, t + secs); g.linearRampToValueAtTime(v, t + secs + 2); } catch { /* a duck is optional */ }
+  }
+
   function duckBus(secs = 1.2) {
     if (muted()) return;
     const t = ctx.currentTime, v = level();
     try { bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(v * 0.55, t + 0.08); bus.gain.linearRampToValueAtTime(v, t + 0.08 + secs); } catch { /* a duck is optional */ }
   }
 
-  function playFx(/** @type {string} */ name, seed, gain = 1) {
+  function playFx(/** @type {string} */ name, seed, gain = 1, opts = {}) {
     const g = ctx.createGain();
     g.gain.value = Math.min(1.5, Math.max(0, gain));
     g.connect(getMaster());
-    M.playFx(ctx, g, ctx.currentTime + 0.01, name, seed);
+    M.playFx(ctx, g, ctx.currentTime + 0.01, name, seed, opts);
     setTimeout(() => { try { g.disconnect(); } catch { /* already gone */ } }, 3000);
   }
   let seedN = 1;
 
-  // a soft pop on a button tap (never during a walk, where the touch buttons are the controls)
+  // a soft pop on a button tap; in a walk (where the touch buttons are the controls) it is quieter and follows the press, not the click
   if (typeof document !== 'undefined') {
-    document.addEventListener('click', (e) => {
+    const tap = (/** @type {Event} */ e, /** @type {boolean} */ walking) => {
       const el = /** @type {{ closest?: (s: string) => unknown } | null} */ (e.target);
-      if (muted() || volume() <= 0 || inWalk() || !el?.closest?.('button')) return;
+      if (muted() || volume() <= 0 || inWalk() !== walking || !el?.closest?.('button')) return;
       const now = Date.now();
       if (now - lastTap < 80) return;
       lastTap = now;
-      playFx('tap', seedN++, 0.8);
-    }, true);
+      playFx('tap', seedN++, walking ? 0.4 : 0.8);
+    };
+    document.addEventListener('click', (e) => tap(e, false), true);
+    document.addEventListener('pointerdown', (e) => tap(e, true), true);
   }
 
   function fx(/** @type {string} */ name, /** @type {unknown[]} */ args) {
-      if (volume() <= 0) return false;
-      if (name === 'purr' && Number(args[0]) > 3) return false; // a long nap purr keeps today's
-      if (name === 'landThump') return ctx.currentTime - lastPounce < 1.2; // the new jump already ends with its landing
-      const kind = /** @type {Record<string, string>} */ (FX_FOR)[name];
-      if (!kind) return false;
-      if (name === 'meow') {
-        if ((args[3] ?? 'meow') !== 'meow') return false; // calls, chirps and mews keep today's voices
-        duckBus();
-        playFx(kind, seedN++, Number(args[0] ?? 1));
-        return true;
-      }
-      if (name === 'pounceWhoosh') lastPounce = ctx.currentTime;
-      playFx(kind, seedN++);
+    if (volume() <= 0) return false;
+    if (name === 'landThump') { // the new landing only after a new jump (thunder, thuds and the rest keep today's)
+      if (ctx.currentTime - lastPounce > 1.5) return false;
+      lastPounce = -9;
+      playFx('land', seedN++);
       return true;
+    }
+    const kind = /** @type {Record<string, string>} */ (FX_FOR)[name];
+    if (!kind) return false;
+    if (name === 'meow') { // every call, chirp and mew too: the breed's pitch, speed and loudness shape the new voice
+      const v = /** @type {{ pitch?: number, rate?: number, gain?: number } | null} */ (args[2]) ?? {};
+      duckBus();
+      playFx(kind, seedN++, Number(args[0] ?? 1), { kind: String(args[3] ?? 'meow'), pitch: Number(args[1] ?? 1) * (v.pitch ?? 1), rate: v.rate ?? 1, gain: v.gain ?? 1 });
+      return true;
+    }
+    if (name === 'purr') { const d = Number(args[0]); playFx(kind, seedN++, 1, Number.isFinite(d) && d > 0 ? { dur: d } : {}); return true; }
+    if (name === 'pounceWhoosh') lastPounce = ctx.currentTime;
+    playFx(kind, seedN++);
+    return true;
   }
 
   return {
@@ -133,8 +146,8 @@ export function createLive(getCtx, getMaster, st) {
     cue(/** @type {string} */ kind) {
       want = kind;
       if (kind === 'off') { stopSong(1.5); return; }
+      if (kind === 'hook') { playSong('hook'); duckArea(); return; } // a celebration, in a walk too: the area music steps aside for it
       if (area) return; // a walk's own music is playing
-      if (kind === 'hook') { playSong('hook'); return; }
       if (kind !== 'menu' && kind !== 'quiet') return;
       if (song && song.kind !== 'hook') { // already playing: only the level changes
         const t = ctx.currentTime; song.g.gain.cancelScheduledValues(t); song.g.gain.setValueAtTime(song.g.gain.value, t); song.g.gain.linearRampToValueAtTime(LEVELS[kind], t + 1);
