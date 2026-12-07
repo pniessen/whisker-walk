@@ -49,8 +49,8 @@ function rootsBody(foliage) {
 function logBody() {
   const parts = [
     piece(new THREE.CylinderGeometry(0.8, 0.8, 2.8, 10, 1, false), { y: 0.8, z: -1.6, rx: Math.PI / 2, tint: 0x7b5b3c, moss: 0.8, mossTo: 0.9, wob: 0.05, salt: 21 }),
-    piece(new THREE.TorusGeometry(0.78, 0.1, 4, 10), { y: 0.8, z: -0.2, tint: 0x5e4630, wob: 0.03, salt: 22 }),
-    hole(0, 0.8, -0.28, 0.66, 0.66, 23),
+    piece(new THREE.TorusGeometry(0.78, 0.1, 4, 10), { y: 0.8, z: -0.21, tint: 0x5e4630, wob: 0.03, salt: 22 }),
+    hole(0, 0.8, -0.17, 0.66, 0.66, 23),
     piece(box(0.18, 0.5, 0.18), { x: 0.5, y: 1.5, z: -2.2, rz: 0.4, tint: 0x6b4f33, salt: 24 }),
     piece(new THREE.IcosahedronGeometry(0.22, 0).scale(1, 0.7, 1), { x: -0.9, y: 0.12, z: -0.5, tint: 0xd9534f, salt: 25 }),
     piece(new THREE.IcosahedronGeometry(0.2, 0).scale(1, 0.7, 1), { x: -1.15, y: 0.1, z: -0.8, tint: 0xe8d6a3, salt: 26 }),
@@ -60,12 +60,12 @@ function logBody() {
 function settBody() {
   const parts = [
     buryFoot(piece(new THREE.IcosahedronGeometry(1.5, 1).scale(1.9, 0.75, 1.45), { y: 0.3, z: -1.7, tint: 0x8a7650, moss: 0.5, mossTo: 0.9, wob: 0.08, salt: 31 })),
-    hole(0, 0.34, -0.45, 0.42, 0.34, 32),
-    hole(1.15, 0.3, -0.85, 0.3, 0.24, 33),
-    piece(box(0.5, 0.18, 0.5), { x: 0, y: 0.09, z: -0.35, tint: 0x6a5a3a, wob: 0.04, salt: 34 }), // the worn lip of the hole
+    hole(0, 0.34, 0.45, 0.42, 0.34, 32),
+    hole(1.15, 0.3, 0.28, 0.3, 0.24, 33),
+    piece(box(0.5, 0.18, 0.5), { x: 0, y: 0.09, z: 0.55, tint: 0x6a5a3a, wob: 0.04, salt: 34 }), // the worn lip of the hole
   ];
   for (const [x, z, t] of [[-1.2, -0.9, 0x9a6fc0], [0.7, -1.05, 0xa57ccb], [-0.4, -2.4, 0x8d63b8], [1.7, -1.7, 0x9a6fc0]]) parts.push(piece(new THREE.IcosahedronGeometry(0.28, 0).scale(1, 0.8, 1), { x, y: 0.3, z, tint: t, salt: 35 }));
-  return { geo: mergeGeometries(parts, false), plugAt: [0, 0.3, -0.2] };
+  return { geo: mergeGeometries(parts, false), plugAt: [0, 0.3, 0.3] };
 }
 function cleftBody() {
   const parts = [

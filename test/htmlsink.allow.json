@@ -119,6 +119,7 @@
    "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text",
    "items": {
     "renderJournalHtml::count": 1,
+    "renderJournalHtml::dug": 1,
     "renderJournalHtml::found": 1,
     "renderJournalHtml::total": 1
    }

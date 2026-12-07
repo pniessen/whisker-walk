@@ -157,8 +157,10 @@ export function buildTerrain(model) {
   // the found secret tunnels (?tunnels=1): a burrow mark at each end and a dotted line along the way under the ground
   if (model.tunnels?.length) {
     const { holes, dots } = burrowMarks(model.stops, model.tunnels);
-    for (const b of holes) { soup.disc(b.x, b.h + 0.22, b.z, 1.5, rgb(0x6b4f33), 12); soup.disc(b.x, b.h + 0.26, b.z, 0.95, rgb(0x17110d), 12); }
-    for (const d of dots) soup.disc(d.x, d.h + 0.14, d.z, 0.38, rgb(0x6b4f33), 6);
+    // (a disc seen from above whichever way its corners were wound: both faces)
+    const spot = (x, y, z, r, col, segs) => { soup.disc(x, y, z, r, col, segs); for (let i = 0; i < segs; i++) { const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2; soup.tri([x, y, z], [x + Math.sin(a0) * r, y, z + Math.cos(a0) * r], [x + Math.sin(a1) * r, y, z + Math.cos(a1) * r], col); } };
+    for (const b of holes) { spot(b.x, b.h + 0.3, b.z, 2.1, rgb(0x6b4f33), 14); spot(b.x, b.h + 0.34, b.z, 1.4, rgb(0x17110d), 14); }
+    for (const d of dots) spot(d.x, d.h + 0.3, d.z, 0.6, rgb(0x5a3f26), 6);
   }
   return soup.geometry();
 }

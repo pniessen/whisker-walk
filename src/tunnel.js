@@ -91,7 +91,7 @@ export function drawTunnels(scene, areaId, state, ground, calm = false) {
     const awake = tunnelStatus(e, state, H.catalog).kind !== 'plugged';
     const group = addTunnelEnds.one(scene, e, { ground, awake, calm });
     const cue = awake ? buildCueAnimal(e.animal) : null;
-    if (cue) { cue.position.set(0, 0, -0.6); group.add(cue); }
+    if (cue) { cue.position.z = -0.6; group.add(cue); }
     drawn.set(e.id, { group, cue, end: e });
     const th = { north: 0, south: Math.PI, east: -Math.PI / 2, west: Math.PI / 2 }[e.faces];
     for (const { lx, lz, r } of TUNNEL_SOLIDS[e.look]) colliders.push({ x: e.x + lx * Math.cos(th) + lz * Math.sin(th), z: e.z - lx * Math.sin(th) + lz * Math.cos(th), r });
@@ -116,7 +116,7 @@ export function cueFrame(s, catP, state, nowMs = globalThis.performance?.now?.()
     const t0 = mine?.get(e.id);
     const pose = t0 === undefined ? null : cuePose(nowMs - t0, calm);
     d.cue.visible = !!pose;
-    if (pose) { d.cue.position.set(0, 0, -0.6 + pose.out * 0.95); d.cue.rotation.y = pose.turn; }
+    if (pose) { d.cue.position.z = -0.6 + pose.out * 0.95; d.cue.rotation.y = pose.turn; }
   }
 }
 export { CUE_MS };
