@@ -113,7 +113,8 @@ describe('the wiring and the opt-in gate', () => {
     expect(send).toHaveBeenCalledTimes(2);
     const text = JSON.stringify(send.mock.calls);
     expect(text).not.toMatch(/ABCD|Biscuit/);
-    expect(Object.keys(send.mock.calls[0][0]).sort()).toEqual(['build', 'couch', 'count', 'crumbs', 'file', 'id', 'kind', 'line', 'message', 'place', 'room', 'tier']);
+    expect(Object.keys(send.mock.calls[0][0]).sort()).toEqual(['build', 'couch', 'count', 'crumbs', 'file', 'id', 'kind', 'line', 'message', 'place', 'product', 'room', 'tier']);
+    expect(send.mock.calls[0][0].product).toBe('web'); // this build's product (src/logsend.js productOf)
   });
 
   it('limits to five a session', async () => {

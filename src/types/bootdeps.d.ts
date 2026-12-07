@@ -41,6 +41,7 @@ export interface DeviceLogsDeps {
   couchOn: () => boolean;
   getSession: () => Session;
   setPerfLog: (p: ReturnType<typeof startPerfLog>) => void;
+  readyMs?: number;
 }
 
 export interface OverlayClicksDeps {

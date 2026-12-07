@@ -30,7 +30,7 @@ export const CHASE_MAX_S = 25;
 export const TOY_STAND_M = 1.3; // the cat stops this far from a toy it has reached
 export const TOY_REPLAN_S = 0.4;
 export const STUCK_MS = 1600; // a route that has not got any nearer for this long is given up
-const BUTTONS = '.tui-btn, .tui-pause, .tui-zoom-btn, .hud-prompt';
+const BUTTONS = '.tui-btn, .tui-pause, .tui-zoom-btn, .hud-prompt, .board-tray-btn';
 
 /**
  * @typedef {{ setTouchMove: (v: { x: number, z: number, mag: number } | null) => void, addOrbit: (dx: number, dy: number) => void, yaw: number, inputYaw: number | null, perchY: number }} WalkPlayer
