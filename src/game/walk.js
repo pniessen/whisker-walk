@@ -986,7 +986,7 @@ export function createWalkLifecycle({
       onWalkEnded();
       const lines = arrivalLines(bankWalk(s));
       if (tp?.suitLine) lines.push(tp.suitLine);
-      if (tp) lines.push(tp.line);
+      if (tp?.line) lines.push(tp.line);
       crumb(`gate:${to}`);
       const move = walkOnMove(progression.state, CATALOG, to, { guest });
       if (move === 'set') progression.setArea(to);
@@ -1005,7 +1005,7 @@ export function createWalkLifecycle({
         failures = 0;
         const next = sessionStore.get();
         if (next) next.arrivedVia = twin;
-        tp?.opened(); // the swirl opens on the arrival
+        tp?.opened(progression); // the swirl opens on the arrival (a tunnel's crawl writes its find)
         // A touch walk has begun at once (its engage toasted its start
         // lines): the lines are toasted now. A desktop walk waits on its
         // Ready? card, which covers toasts, so they wait with its start
