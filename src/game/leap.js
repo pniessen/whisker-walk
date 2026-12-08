@@ -37,7 +37,7 @@ export function createLeap() {
       L.x0 = from.x; L.y0 = from.y; L.z0 = from.z;
       L.dur = leapDuration(reach, dy, reduced);
       L.peak = reduced ? 0 : leapPeak(reach, dy);
-      L.yaw = reach > 0.05 ? Math.atan2(dx, dz) : 0;
+      L.yaw = reach > 0.05 ? Math.atan2(dx, dz) + Math.PI : 0; // the cat's nose is her -z (cat/model.js), as player.js turns her
       return { dur: L.dur, dx, dy, dz };
     },
     /** Advance by dt toward the target as it is now; writes the cat's world position to `out`. `floor(x, z)` is the ground's height. @param {number} dt @param {Pt} to @param {(x: number, z: number) => number} floor @param {Pt} out @returns {boolean} true on the frame she lands (out is then exactly the target) */
