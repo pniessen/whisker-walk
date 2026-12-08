@@ -22,7 +22,7 @@ export const loadJumpPoses = () => (loading ??= import('../cat/jumppose.js').the
 
 const clockOf = (/** @type {import('three').Object3D} */ cat) => (cat.userData.jumpClock ??= { pose: '', len: 0, el: 0, kind: '', drawn: '', lift: 0 });
 
-/** @param {import('three').Object3D} cat @param {{ pounceTime?: number, climbT?: number, landTime?: number, reducedMotion?: boolean, traversal?: { pose?: string | null, progress?: number, hop?: { kind: string, dy: number, dist: number } | null } | null }} s @param {string} pose @param {number} dt @param {{ climbArc?: { dx: number, dy: number, dz: number } | null }} [player] @returns {number | undefined} */
+/** @param {import('three').Object3D} cat @param {{ pounceTime?: number, climbT?: number, leapArc?: { dx: number, dy: number, dz: number } | null, landTime?: number, reducedMotion?: boolean, traversal?: { pose?: string | null, progress?: number, hop?: { kind: string, dy: number, dist: number } | null } | null }} s @param {string} pose @param {number} dt @param {{ climbArc?: { dx: number, dy: number, dz: number } | null }} [player] @returns {number | undefined} */
 export function jumpProgress(cat, s, pose, dt, player) {
   loadJumpPoses();
   const clock = clockOf(cat);
@@ -31,7 +31,7 @@ export function jumpProgress(cat, s, pose, dt, player) {
   if (hop && pose === 'pounce') { clock.pose = pose; clock.kind = hop.hop && lazy ? lazy.hopKind(hop.hop) : ''; return hop.progress; }
   const step = dt > 0 ? dt : 0;
   if (clock.pose !== pose) {
-    if (pose === 'pounce') clock.kind = s.climbT && lazy ? lazy.arcKind(player?.climbArc) : '';
+    if (pose === 'pounce') clock.kind = s.climbT && lazy ? lazy.arcKind(s.leapArc ?? player?.climbArc) : '';
     clock.pose = pose;
     clock.el = 0;
     clock.len = hop ? TRAVERSAL_LAND : (pose === 'pounce' ? Math.max(s.pounceTime ?? 0, s.climbT ?? 0) : (s.landTime ?? 0)) + step;
