@@ -224,8 +224,7 @@ function createMochi(session, walk, extra) {
 
   const lessonPose = (/** @type {Obj} */ k) => lessonPoseOf(lesson, lesson === hush, { base: tryBase, land: tryLand }, walk.ground, k); // her drawn pose from the lesson's phase; the try also moves her
 
-  // ---- the greeting
-  const away = () => mode === 'follow' || mode === 'look' || mode === 'circle' || mode === 'hay' || mode === 'shelve'; // no nuzzle is offered then
+  const away = () => mode === 'follow' || mode === 'look' || mode === 'circle' || mode === 'hay' || mode === 'shelve'; // (the greeting: none is offered then)
   const prompt = (/** @type {V3} */ cat) => {
     const k = mine;
     if (!k || away()) return null;
