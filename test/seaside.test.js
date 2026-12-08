@@ -175,8 +175,9 @@ describe('Seaside — the sea is a water surface', () => {
     const [nx, nz] = sea.rampSize;
     const at = ramp(sea);
     const j = Math.floor(nz / 2);
-    // Monotone west to east across the shelf: no band, no ring, no second rim.
-    for (let i = 1; i < 40; i++) {
+    // Monotone west to east across the shelf: no band, no ring, no second rim. The one mark is the wade line, 1.5 m in from the
+    // sand (src/render/wadeline.js), where a cat without Sea Legs stops: it is the first few texels, so the check starts past it.
+    for (let i = 7; i < 40; i++) {
       expect(at(i, j), `texel ${i} is not darker than ${i - 1}`).toBeLessThanOrEqual(at(i - 1, j));
     }
     // And flat from there to the horizon — the far half of the footprint is one

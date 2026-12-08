@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { wadeLine } from './wadeline.js';
 import { mulberry32, seedFromCode } from '../rng.js';
 import { shorePieces } from '../world/water.js';
 /** @import * as W from '../types/water.js' */ /** @import { Disc } from '../types/render.js' */
@@ -813,6 +814,7 @@ function buildRampTextures(/** @type {W.WaterShape} */ w, /** @type {{ shelf: nu
   const nz = pow2Ceil(depth / RAMP_TEXEL_M, RAMP_MIN, RAMP_MAX);
   const shores = w.kind === 'circle' ? ALL_SHORES : (w.shores ?? ALL_SHORES);
   const real = realShoreOf(w, waters, shores);
+  const wade = w.shallow > 0 ? w.shallow : 0;
   const col = new Uint8Array(nx * nz * 4);
   const rough = withRoughness ? new Uint8Array(nx * nz * 4) : null;
   const { deep, shallow, foam } = colors;
@@ -821,16 +823,13 @@ function buildRampTextures(/** @type {W.WaterShape} */ w, /** @type {{ shelf: nu
     for (let i = 0; i < nx; i++) {
       const x = box.minX + ((i + 0.5) / nx) * width;
       let d = shoreDepth(w, x, z, shores);
-      // Near the outline, and the outline partly under another water: the
-      // distance to real shore instead (see realShoreOf).
+      // Near the outline, partly under another water: distance to real shore (realShoreOf).
       if (real && d < shelf) d = Math.max(d, distToPieces(real, x, z));
-      // t: 0 at the rim, 1 once we are `shelf` metres in. Infinity (no facing
-      // shore) falls out of smoothstep as 1, i.e. open deep water.
-      const t = smoothstep(0, shelf, d);
-      // f: 1 right at the rim, 0 by `foamWidth` in. Negative d (outside the
-      // footprint — only reachable in the corners of a circle's bounding box,
-      // which the CircleGeometry never samples) clamps to 1 and is harmless.
-      const f = (1 - smoothstep(0, foamWidth, d)) * foamStrength;
+      // t: 0 at the rim, 1 once `shelf` metres in (no facing shore: Infinity, open deep water).
+      const wl = wadeLine(smoothstep(0, shelf, d), d, wade);
+      const t = wl.t;
+      // f: 1 right at the rim, 0 by `foamWidth` in (negative d, a circle's bounding-box corners, clamps to 1, harmless).
+      const f = Math.min(1, (1 - smoothstep(0, foamWidth, d)) * foamStrength + wl.line);
       const o = (j * nx + i) * 4;
       for (let c = 0; c < 3; c++) {
         col[o + c] = Math.round(mix(mix(shallow[c], deep[c], t), foam[c], f));
