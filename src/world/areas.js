@@ -43,6 +43,9 @@ const loaders = {
   den: () => import('./den.js').then((w) => own('den', w)),
   // The Secret Garden: behind the den's hidden cat flap (src/world/denflap.js). No catalog row, no map entry, no gate: only the flap reaches it.
   garden: () => import('./garden.js').then((w) => own('garden', w)),
+  // The den's Upstairs (?upstairs=1 only): the landing, behind the den's painted north door, and the Playroom behind the landing's first door. No catalog row, no map entry.
+  upstairs: () => import('./upstairs.js').then((w) => own('upstairs', w)),
+  playroom: () => import('./playroom.js').then((w) => own('playroom', w)),
   docks: () => withPeople('docks', import('./docks.js')),
   woods: () => import('./woods.js').then((w) => own('woods', w)),
   river: () => import('./river.js').then((w) => own('river', w)),
@@ -93,6 +96,8 @@ const entryModules = {
   seaside: Object.freeze(['src/world/seaside.js', 'src/people/index.js']),
   den: Object.freeze(['src/world/den.js']),
   garden: Object.freeze(['src/world/garden.js']),
+  upstairs: Object.freeze(['src/world/upstairs.js']),
+  playroom: Object.freeze(['src/world/playroom.js']),
   docks: Object.freeze(['src/world/docks.js', 'src/people/index.js']),
   woods: Object.freeze(['src/world/woods.js']),
   river: Object.freeze(['src/world/river.js']),

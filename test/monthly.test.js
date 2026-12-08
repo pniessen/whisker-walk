@@ -226,7 +226,7 @@ describe('save format 6: the hunt carries over between walks', () => {
     const out = sanitizeSave({ version: 4, format: 5, points: 12 });
     expect(out.monthly).toEqual(emptyMonthly());
     expect(out.format).toBe(SAVE_FORMAT);
-    expect(SAVE_FORMAT).toBe(6);
+    expect(SAVE_FORMAT).toBeGreaterThanOrEqual(6); // the hunt arrived in 6
     expect(out.points).toBe(12);
   });
   it('the merge is the union of the finds of the same month, and the later month stands otherwise', () => {
