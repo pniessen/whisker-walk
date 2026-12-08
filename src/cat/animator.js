@@ -208,7 +208,7 @@ const ROLL = {
 // every other state ignores it. jump (0..1): how far through the pounce's air or the landing (cat/jumppose.js).
 export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1, jump = /** @type {number | undefined} */ (undefined)) {
   pose(cat, state, t, moveSpeed, reducedMotion, amount, jump);
-  strideLegs(cat.userData.parts.legs); // a walking leg bends as it swings forward (round 4)
+  strideLegs(cat.userData.parts.legs); landGive?.(cat, state, reducedMotion); // a walking leg bends as it swings forward (round 4); a landing's legs give
   // Hagrid's fight wings (henfight.js): shown in a hen state, put away otherwise.
   if (cat.userData.breed === 'hagrid') syncHenRig(cat, state);
   // Hagrid's comb (R11) is his ears: every ear write above is damped about the
@@ -263,7 +263,7 @@ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amou
   }
   // The stretch's tail root rides the pitched rump (cat realism A7): the tail
   // hangs on the cat, so it is carried by the body's own move from rest.
-  if ((state === 'stretch' || (jumpPose && (state === 'pounce' || state === 'land'))) && cat.userData.parts.legs[0].userData.folds) {
+  if ((state === 'stretch' || cat.userData.landRide || (jumpPose && (state === 'pounce' || state === 'land'))) && cat.userData.parts.legs[0].userData.folds) {
     const { tail } = cat.userData.parts;
     carryBody(cat);
     _anchor.set(0, tail.position.y, tail.position.z).applyMatrix4(_ride);
@@ -893,8 +893,8 @@ function fitLongLegs(cat) {
 
 // The landing's head (cat realism A7): the squash (body y -0.05, scale y 0.78, z 1.05) takes the chest 6.3 cm down, the
 // shoulders 8; the head goes down `dy`, forward `dz` and ducks `tip`, so the neck is no longer than standing (catrealposes.test.js).
-let jumpPose = /** @type {null | ((cat: THREE.Object3D, state: string, u: number | undefined, t: number, reducedMotion: boolean, c: number) => void)} */ (null); // the jump (cat/jumppose.js), once loaded (game/jumpclock.js); until then, and on Hagrid, the old poses
-export const setJumpPose = (/** @type {typeof jumpPose} */ fn) => { jumpPose = fn; };
+let jumpPose = /** @type {null | ((cat: THREE.Object3D, state: string, u: number | undefined, t: number, reducedMotion: boolean, c: number) => void)} */ (null), landGive = /** @type {null | ((cat: THREE.Object3D, state: string, reducedMotion: boolean) => void)} */ (null); // the jump and its landing's give (cat/jumppose.js), once loaded (game/jumpclock.js); until then, and on Hagrid, the old poses
+export const setJumpPose = (/** @type {typeof jumpPose} */ fn, /** @type {typeof landGive} */ give = null) => { jumpPose = fn; landGive = give; };
 let idleLife = /** @type {null | ((cat: THREE.Object3D, state: string, t: number, moveSpeed: number, reducedMotion: boolean) => void)} */ (null); // the idle life (cat/idlelife.js), installed at start-up (main.js); tests pin the pose without it
 export const setIdleLife = (/** @type {typeof idleLife} */ fn) => { idleLife = fn; };
 export const LAND_HEAD = Object.freeze({ dy: -0.075, dz: -0.02, tip: -0.1 });
