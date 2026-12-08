@@ -4,7 +4,7 @@ import { atNode, nearest, pointAt, measure, walkSeconds, stepEdge } from './grap
 
 export const DRIVE_SPEED = 34; // scene units a second at a full push of the stick or a held arrow key
 
-const ease = (t) => t * t * (3 - 2 * t);
+const ease = (/** @type {number} */ t) => t * t * (3 - 2 * t);
 
 /**
  * @param {{ model: ReturnType<typeof import('./model.js').walkMapModel>, reduced?: boolean, onArrive?: (node: string | null) => void }} o

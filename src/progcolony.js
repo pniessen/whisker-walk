@@ -52,6 +52,10 @@ import { clanTitleFor } from './clannames.js';
 import { YMD_PATTERN, KNOWN_ACCESSORY_IDS, isPrizeAccessory, isTradeableAccessory } from './progcatalogue.js';
 import { asFiniteNonNegInt, sanitizeClanRoles } from './progsanitize.js';
 
+/** @param {object} e @returns {Record<string, unknown>} */
+const slotsOf = (e) => /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (e));
+
+
 /** @param {ProgCtx} ctx */
 export function colonyApi(ctx) {
   const { save, settleRoles } = ctx;
@@ -248,7 +252,7 @@ export function colonyApi(ctx) {
         if (isTradeableAccessory(eff.remove) && owned.includes(eff.remove)) {
           owned = owned.filter((id) => id !== eff.remove);
           for (const slot of Object.keys(equipped)) {
-            if (slot !== 'cat' && slot !== 'custom' && equipped[slot] === eff.remove) equipped[slot] = null;
+            if (slot !== 'cat' && slot !== 'custom' && slotsOf(equipped)[slot] === eff.remove) slotsOf(equipped)[slot] = null;
           }
           if (cats.some((c) => c.finder === me && c.wear === eff.remove)) {
             cats = cats.map((c) => (c.finder === me && c.wear === eff.remove ? { ...c, wear: null } : c));
@@ -299,10 +303,10 @@ export function colonyApi(ctx) {
     /** @param {unknown} ymd @param {ColonyShown} [shown] @returns {void} */
     markColonySeen(ymd, shown) {
       const c = ctx.state.colony;
-      const okDay = (d) => typeof d === 'string' && YMD_PATTERN.test(d);
+      const okDay = (/** @type {unknown} */ d) => typeof d === 'string' && YMD_PATTERN.test(d);
       let seen;
       if (shown && typeof shown === 'object' && !Array.isArray(shown)) {
-        const list = (v) => (Array.isArray(v) ? v : []);
+        const list = (/** @type {unknown} */ v) => (Array.isArray(v) ? v : []);
         seen = {
           feedKeys: [...c.seen.feedKeys, ...list(shown.feedKeys)],
           tamed: [...c.seen.tamed, ...list(shown.tamed)],

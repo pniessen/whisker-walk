@@ -10,7 +10,7 @@ import { LAYOUT, AFAR_IDS, GATEWAYS } from '../worldmap.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
 // The coast, as the old flat outline drew it (map units); the noise below pulls it in and out.
-const COAST = [[120, 20], [1840, 20], [1850, 380], [1740, 445], [1600, 455], [1590, 860], [1500, 935], [1300, 938], [700, 938], [120, 900]].map(([x, y]) => [x * S, y * S]);
+export const COAST = [[120, 20], [1840, 20], [1850, 380], [1740, 445], [1600, 455], [1590, 860], [1500, 935], [1300, 938], [700, 938], [120, 900]].map(([x, y]) => [x * S, y * S]);
 // The river, from the Moor's hills to the south shore (scene units). It passes east of the River place, under the Woods' road.
 export const RIVER = [[48, 6], [47, 14], [45, 22], [42.5, 30], [40, 38], [37.5, 45], [36.5, 52], [37.5, 60], [40.5, 67], [43.5, 74], [45, 82], [46, 90], [47, 100]];
 export const FLAT_IN = 7.9; // a place's terrace is flat this far from its centre (the plaza is PLAZA_R = 5)

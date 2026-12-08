@@ -34,7 +34,7 @@ export function winterLitFor(state, area, pick, now = new Date()) {
 }
 
 // The winter piece's name by bit (the same order as src/foundwear/holidaywear.js).
-const pieceName = (bit) => [phrase('wear.lanterncharm.name'), phrase('wear.snowcap.name'), phrase('wear.lightscarf.name'), phrase('wear.startopper.name')][bit] ?? '';
+const pieceName = (/** @type {number} */ bit) => [phrase('wear.lanterncharm.name'), phrase('wear.snowcap.name'), phrase('wear.lightscarf.name'), phrase('wear.startopper.name')][bit] ?? '';
 
 const rippling = new Set();
 /** @param {string} areaId */

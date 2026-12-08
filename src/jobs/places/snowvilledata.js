@@ -3,7 +3,7 @@
 // Read with src/world/snowvilleplan.js (the spawn court, the arch, the lamp posts, the brazier), src/world/snowvillecritters.js (the robin's lamps and the fox's place) and test/jobssnowville.test.js, which holds
 // every number here equal to the world's own and walks every point on foot. NO new static geometry: the baker is a person of the job's own, the robin and the fox are the world's own (driven through jobFlags).
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
 export const SPAWN = P(0, 30); // the gate court, facing north up the lane through the return arch
 export const ARCH = Object.freeze({ x: 0, z: 26.5, w: 4.4 });

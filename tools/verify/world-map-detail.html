@@ -7,7 +7,7 @@
 <script type="module">
 // Draws the walkable world map's scene alone (src/worldwalk/scene.js), every place shown, with the camera put where a shot wants
 // it, for before/after pictures of the map's detail:
-//   node scripts/record-page.mjs --url http://localhost:5199/tools/verify/world-map-detail.html --out tools/verify/map-detail --shots overview,farm,seaside,gorge,town --size 1280x800
+//   node scripts/record-page.mjs --url http://localhost:5199/tools/verify/world-map-detail.html --out tools/verify/map-detail --shots overview,farm,seaside,gorge,town,lowmoor,lowgorge --size 1280x800
 import { CATALOG } from '/src/progression.js';
 import { buildCat } from '/src/cat/model.js';
 import { walkMapModel } from '/src/worldwalk/model.js';
@@ -39,10 +39,14 @@ const shots = {
   seaside() { const p = standOn('docks', 'seaside', 0.8); sc.setOverview(false); sc.follow(p[0], p[1] - 4, p[2]); },
   gorge() { const p = standOn('gorge', 'neighborhood', 0.35); sc.setOverview(false); sc.follow(p[0], p[1] - 6, p[2]); },
   town() { const p = standOn('neighborhood', 'roofs', 0.5); sc.setOverview(false); sc.follow(p[0], p[1], p[2]); },
+  // the camera low over her shoulder (map-camera's tilt), over the hills: it must stay above the land and the landmarks
+  lowmoor() { const p = standOn('moor', 'gorge', 0.3); sc.setOverview(false); sc.follow(p[0], p[1], p[2]); sc.cam?.tiltBy(-3, true); },
+  lowgorge() { const p = standOn('gorge', 'neighborhood', 0.55); sc.setOverview(false); sc.follow(p[0], p[1], p[2]); sc.cam?.tiltBy(-3, true); },
 };
 window.__shot = async (name) => {
   shots[name]?.();
   for (let i = 0; i < 3; i++) sc.step(1);
+  if (name.startsWith('low')) sc.cam?.tiltBy(0, true); // (tilt first, then the glide settles)
   sc.render(0);
   await new Promise((r) => setTimeout(r, 300));
   return name;

@@ -7,8 +7,8 @@
 
 import { POND, HILL, HEARTH, LAMPS, COTTAGES, SQUARE_FIR, snowY } from './snowvilleplan.js';
 
-const r2 = (v) => Math.round(v * 100) / 100;
-const f = (o) => Object.freeze(o);
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
+/** @template T @param {T} o */ const f = (o) => Object.freeze(o);
 
 // ---- the pond ------------------------------------------------------------------------------------------------------------------------------
 export const ICE = f({ x: POND.x, z: POND.z, r: 7.4, y: 0.05 }); // the frozen pond is flat (the ground is flat inside 9 m of its middle)
@@ -88,7 +88,7 @@ export function lightStrings(step = 0.9) {
 }
 
 // The Great Fir's bulbs: a spiral up its tiers (n of them), from the lowest branch to just under the star. Pure.
-export function firBulbs(n) {
+export function firBulbs(/** @type {number} */ n) {
   const out = [];
   const G = GREAT_FIR;
   for (let i = 0; i < n; i++) {
