@@ -213,6 +213,6 @@ export function bothForms(id, slots = {}) {
 }
 
 /** The Advanced settings line: which edition this is and whether cloud saves are in it. */
-export function editionLine(cloudOn) {
+export function editionLine(/** @type {boolean} */ cloudOn) {
   return line(IS_FAMILY ? 'grownups.build-family' : cloudOn ? 'grownups.build-public-on' : 'grownups.build-public-off');
 }
