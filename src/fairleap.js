@@ -22,7 +22,7 @@ export function createFairLeap({ gy, reducedMotion }) {
       const j = leap.start(from, aim(rec, to), reducedMotion);
       end = { kind, rec };
       session.perched = null; session.perchHold = null; player.halt?.();
-      if (!reducedMotion) { session.climbT = j.dur; session.leapArc = { dx: j.dx, dy: j.dy, dz: j.dz }; } // the jump's poses and its one landing thump (avatar.js)
+      if (!reducedMotion) { session.climbT = j.dur; session.leapArc = { dx: -j.dx, dy: -j.dy, dz: -j.dz }; } // the jump's poses and its one landing thump (avatar.js); from less to, as climbarc.js
     },
     /** One frame: the cat on the arc toward where the seat is now. Returns what she landed on, or null while in the air. @param {number} dt @param {import('three').Object3D} cat @param {{ perchY?: number }} player @returns {{ kind: 'seat' | 'slide' | 'perch', rec: RideSpot } | null} */
     step(dt, cat, player) {

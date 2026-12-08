@@ -22,5 +22,6 @@ export async function loadSeat(/** @type {string} */ areaId, /** @type {import('
     carry(/** @type {number} */ dt, /** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) { let held = false; for (const x of seats) { if (x.carry(dt, body, player)) { held = true; break; } } return held; },
     release(/** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) { for (const x of seats) x.release(body, player); },
     get riding() { return seats.some((x) => !!x.riding?.()); },
+    get leaping() { return seats.some((x) => !!(/** @type {{ leaping?: boolean }} */ (x).leaping)); }, // in the air onto or off a seat (game/rideleap.js)
   };
 }
