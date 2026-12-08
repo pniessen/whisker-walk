@@ -20,6 +20,8 @@ const { createRests } = await import('../src/rests.js');
 const { createPushThroughs } = await import('../src/pushthrough.js');
 const { addBorderDressing } = await import('../src/world/borderpost.js');
 const { addGatewayDressing } = await import('../src/world/gateway.js');
+const { addWaterEnds, waterEndLines, END_OFF } = await import('../src/world/waterends.js');
+const { createWater } = await import('../src/render/water.js');
 
 const IDS = ['park', 'seaside', 'docks', 'woods', 'river', 'moor', 'pines', 'gorge', 'farm', 'fair', 'lighthouse', 'greenhouse'];
 /** @type {Record<string, any>} */
@@ -163,9 +165,9 @@ describe('the drawn water is the water the game knows', () => {
 });
 
 // THE AREA'S EDGE IN OPEN WATER. A river or lake that runs on past an area's bounds is drawn on under the hills (tens of
-// metres further), but a swimmer is held at the bounds. That is the one block in the water that nothing draws; it is
-// listed here so a new one cannot appear without somebody deciding it should (a prop across the water, or the bounds moved).
-// Each entry is `area edge water`.
+// metres further), and a swimmer is held at the bounds. That block is the area's edge, and it gets a visible reason
+// (src/world/waterends.js): rocks and white water, a sluice, or a buoy rope, standing on the stop line. Each edge is listed
+// here so a new one cannot appear without a blocker. Each entry is `area edge water`.
 const OPEN_WATER_EDGES = [
   'seaside maxX sea', 'seaside minZ sea', 'seaside maxZ sea',
   'docks minX canal', 'docks maxX canal',
@@ -180,21 +182,51 @@ describe('where open water meets the area edge', () => {
   it('is the list we know about', () => {
     const found = new Set();
     for (const id of IDS) {
-      const { area } = built[id];
-      const b = area.bounds;
-      for (const [edge, fixed, axis] of /** @type {const} */ ([['minX', b.minX, 'x'], ['maxX', b.maxX, 'x'], ['minZ', b.minZ, 'z'], ['maxZ', b.maxZ, 'z']])) {
-        const [lo, hi] = axis === 'x' ? [b.minZ, b.maxZ] : [b.minX, b.maxX];
-        const inward = edge.startsWith('min') ? 0.7 : -0.7;
-        for (let s = lo; s <= hi; s += 0.25) {
-          const x = axis === 'x' ? fixed : s, z = axis === 'x' ? s : fixed;
-          const ix = axis === 'x' ? x + inward : x, iz = axis === 'z' ? z + inward : z;
-          if (!wet(area.waters, x, z, 0.3) || !wet(area.waters, ix, iz, 0.3)) continue;
-          for (const w of area.waters) if (waterClearance([w], x, z) < -0.3) found.add(`${id} ${edge} ${w.id}`);
-        }
-      }
+      for (const l of waterEndLines(built[id].area)) for (const w of l.ids) found.add(`${id} ${l.edge} ${w}`);
     }
     const known = new Set(OPEN_WATER_EDGES);
     expect([...found].filter((k) => !known.has(k))).toEqual([]);
     expect([...known].filter((k) => !found.has(k))).toEqual([]);
+  });
+  for (const id of IDS) {
+    it(`${id}: a drawn blocker stands within half a metre of the stop line along the whole edge`, () => {
+      const { scene, area } = built[id];
+      const { group, lines } = addWaterEnds(scene, area, area.ground);
+      const b = area.bounds;
+      const problems = [];
+      for (const l of lines) {
+        const bound = { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }[l.edge];
+        const at = l.axis === 'x' ? l.x1 : l.z1;
+        if (Math.abs(at - bound) > Math.min(0.5, END_OFF + 1e-6) || Math.sign(at - bound) !== l.side) problems.push(`${id} ${l.edge}: the line is not on the stop line`);
+        const a = l.axis === 'x' ? Math.min(l.z1, l.z2) : Math.min(l.x1, l.x2), z = l.axis === 'x' ? Math.max(l.z1, l.z2) : Math.max(l.x1, l.x2);
+        if (a > l.lo + 1e-6 || z < l.hi - 1e-6) problems.push(`${id} ${l.edge}: the line stops short of the water`);
+      }
+      const drawn = group.children.length;
+      if (lines.length && drawn === 0) problems.push(`${id}: nothing is drawn`);
+      if (drawn > 4 + lines.length) problems.push(`${id}: ${drawn} meshes, over the allowance`);
+      expect(problems).toEqual([]);
+    });
+  }
+  it('draws only one wood, rock or buoy mesh per kind per area', () => {
+    for (const id of IDS) {
+      const scene = new THREE.Scene();
+      addWaterEnds(scene, built[id].area, built[id].area.ground);
+      const names = [];
+      scene.traverse((o) => { if (o.name?.startsWith('waterEnds:') && o.name !== 'waterEnds:foam') names.push(o.name); });
+      expect(new Set(names).size).toBe(names.length);
+    }
+  });
+});
+
+describe('the wade line is drawn', () => {
+  it('a shallow water is paler at the wading line than the same water with no wading band', () => {
+    const row = (shallow) => {
+      const w = { id: 'p' + shallow, kind: 'circle', x: 0, z: 0, r: 8, shallow };
+      const { data, width } = createWater(w, { quality: 'high', waters: [w] }).textures.color.image;
+      return (d) => { const o = (Math.floor(width / 2) * width + Math.round((d / 16) * width - 0.5)) * 4; return data[o] + data[o + 1] + data[o + 2]; };
+    };
+    const withBand = row(1.5), without = row(0);
+    expect(withBand(1.5)).toBeGreaterThan(without(1.5));
+    expect(withBand(2.4)).not.toBe(without(2.4)); // and the colour steps on past it
   });
 });
