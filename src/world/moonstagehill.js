@@ -7,7 +7,7 @@ import { createRobotsLive } from './moonrobotslive.js';
 
 Object.assign(ST, { drawWing, createStarLive, createRobotsLive });
 
-const D = (a) => (a * Math.PI) / 180;
+const D = (/** @type {number} */ a) => (a * Math.PI) / 180;
 
 // Star Hill (the observatory at -38, -32): the Star Table's yard, a tool rack and solar panels for the dome, lamps along the way.
 export const HILL_ROWS = Object.freeze([

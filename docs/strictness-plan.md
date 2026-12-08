@@ -286,3 +286,69 @@ roughly 300-500 fixed errors. Rates are guesses from the sample, not measurement
 ## Status (2026-11-29)
 
 Turned on in `jsconfig.json`, all at zero added errors (typecheck stays at 190): `alwaysStrict`, `strictBindCallApply`, `useUnknownInCatchVariables`, `noFallthroughCasesInSwitch`, and then `noImplicitReturns` (2 sites in `main.js`: one return-type annotation on `walkFrame`), `noImplicitThis` (19 sites: `@this {Object3D}` on three render hooks in `nametag.js` and `builder.js`) and `strictFunctionTypes` (8 sites: tuple-destructuring callbacks given `number[]` parameter types in `hen.js`, `moonfigures.js`, `pines.js`, `pinesstrips.js`, `clancats.js`). Remaining: `strictNullChecks`, `noImplicitAny` and the flags that need them.
+
+## 9. noImplicitAny: the plan, re-measured (2026-12-06, step 1)
+
+`strictNullChecks` is done (section 2 status), so this is the next flag. The 2026-11 figure of 46,252 was measured *before*
+SNC; with SNC on (the tree today) the flag alone adds **44,879 errors in 1,278 of 1,551 `src/` files** (273 are clean today).
+Method as in section 1: a config extending `jsconfig.json` with `noImplicitAny: true`, `tsc -p ... --pretty false`, count `error TS` lines per file.
+
+Code mix: TS7006 parameter 34,808 (78%), TS2339 2,724, TS7031 destructured parameter 2,318, TS7005 variable 2,308,
+TS7053 string-indexed 1,484, TS7034 993, the rest small.
+
+### Counts per directory (errors after step 1's 25 fixes)
+
+| dir | files with errors | errors |
+|---|---:|---:|
+| src/family | 1 | 1 |
+| src/trials | 5 | 15 |
+| src/placestory | 7 | 57 |
+| src/board | 5 | 70 |
+| src/tv | 10 | 86 |
+| src/foundwear | 9 | 121 |
+| src/boot | 9 | 169 |
+| src/people | 9 | 390 |
+| src/coop | 25 | 470 |
+| src/render | 32 | 1,199 |
+| src/ui | 51 | 1,354 |
+| src/game | 71 | 1,942 |
+| src/cat | 34 | 2,130 |
+| src/jobs | 102 | 2,711 |
+| src (root files) | 232 | 5,961 |
+| src/world | 651 | 28,178 |
+
+Distribution by file (before step 1): 47 files with 1 error, 184 with <= 3, 410 with <= 10, 829 with <= 30; 78 files
+over 100 errors hold 15,031 errors (a third of the total).
+
+### Order
+
+1. **Fewest errors first, file by file** (this is what makes each pull request small and safe): all 1-error files (mostly one
+   parameter), then 2-3, then the small directories whole (`family`, `trials`, `placestory`, `board`, `tv`, `foundwear`,
+   `boot`, `people`, `coop`), then `render`, `ui`, `game`, `cat`, `jobs`, root, and `world` last in sub-batches by file
+   prefix (`moon*`, `treehouse*`, `snowville*`: repeating patterns).
+2. Fix in place with a **one-line** JSDoc (`/** @param {string} id */`, `/** @type {X} */`). Prefer a real type or
+   `unknown` over `any` (`npm run anycheck` must not rise). Files that tests read as text (`docs/pin-tests.md`): one line only, never a block.
+3. The big pinned files (`main.js`, `game/walk.js`, `ui/homebase.js`, `builder.js`) come last; run the full suite after each.
+4. Flip `noImplicitAny` into `jsconfig.json` only when `scripts/typecheck-nia-baseline.json` is `{}`; then delete
+   `jsconfig.noimplicitany.json`, the baseline, the npm script and the CI step. Whether `src/world` ever gets there is
+   the owner's call; the ratchet is useful even if it stops at 90%.
+
+### How the baseline holds it
+
+`npm run typecheck:nia` is `scripts/typecheck.mjs` pointed (`--project`, `--baseline`) at `jsconfig.noimplicitany.json`
+(`extends` the main config, adds the flag) and `scripts/typecheck-nia-baseline.json` (file -> error count; clean files absent,
+so they cannot regress). It runs in CI next to `npm run typecheck` and fails when a file has **more** errors than its
+baseline, including a new file with any. When counts fall, run `npm run typecheck:nia -- --write` and commit the lower numbers; never raise them.
+A new file must therefore be written with typed parameters from the start.
+
+### Step 1 result
+
+44,879 -> **44,854** errors, 1,278 -> 1,253 files with errors: 25 files each fully cleaned (the 1-error files that need no
+new `any`: eight `set<Place>(value)` test flags, four `<place>PageId(id)` helpers, `plainobject`, `enemies`, `chatkeys`,
+`fairwords`, `walkkeys`, `quality`, `telehook`, `hoops`, `toasttime`, `toastlife`, `nameideas`, `pawicon`, `menu`, `indoor`).
+Left for step 2 among the 1-error files: the four `boot/*` factories (a `d` of dependencies, needs an interface),
+`family/index.js`, `savekeep.js`, `greenhousepages.js` (string-indexed table), and the rest.
+
+### Step 2 result
+
+45,064 -> **44,970** errors, 1,260 -> 1,210 files with errors (50 files fully cleaned; the 45,064 figure includes the 150 `src/worldwalk` errors recorded on merge). The seven 1-error files step 1 left are done: the four `boot/*` factories now take `BackWiringDeps`, `DeviceLogsDeps`, `OverlayClicksDeps`, `PageLifeDeps` (`src/types/bootdeps.d.ts`, built from `ReturnType<typeof createX>`), plus `family/index.js`, `savekeep.js`, `greenhousepages.js`. Then the 2-error files, mostly one-line parameter types (the `P(x, z)` point helpers of `jobs/places/*data.js`, the `set<Place>`/`resumable*` flag files, `clan(everyday, flavoured)` word helpers, `rng.js`, `regions.js`, ...). Left: the other ~30 two-error files, then 3-error files.

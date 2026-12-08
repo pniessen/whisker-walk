@@ -25,7 +25,7 @@ export const WALKING_NAME_RULE = 'A friend name is 2–16 letters, spaces, or hy
 // Above the name box while none is saved. `why` is what she was trying to do
 // when she was sent here ('walk', 'colony'), or falsy when she just opened it.
 // touch: a touch screen says "tap Save", a desktop "click Save".
-export function walkingNameIntro(why, /** @type {{ touch?: boolean }} */ { touch = false } = {}) {
+export function walkingNameIntro(/** @type {string} */ why, /** @type {{ touch?: boolean }} */ { touch = false } = {}) {
   const save = touch ? 'tap Save' : 'click Save';
   if (why === 'colony') return phrase('mycats.nameIntro', save); // the word table's: the everyday words say "your cats"
   if (why) return `You need a friend name before you can play together. Type one here and ${save}:`;
@@ -35,7 +35,7 @@ export function walkingNameIntro(why, /** @type {{ touch?: boolean }} */ { touch
 // The name to offer as her friend name: her own cat's, when she walks a cat
 // she made, has no friend name yet, and that name is one she could type in
 // herself. null otherwise. An offer only: nothing here saves anything.
-export function offeredWalkingName(state) {
+export function offeredWalkingName(/** @type {Parameters<typeof activeCat>[0]} */ state) {
   if (validPetName(state?.petName ?? '')) return null;
   const cat = activeCat(state);
   if (!cat.custom || typeof cat.name !== 'string') return null;

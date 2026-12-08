@@ -15,7 +15,7 @@ export function createSplitControl() {
   let ctl = 'shared';
   return {
     /** res: the split rule's answer { t, active } or null/undefined (flag off, one cat). Returns { ctl, changed }. */
-    step(res) {
+    step(/** @type {import('../types/coop.js').SplitResult | { t: number, active: boolean } | null | undefined} */ res) {
       const was = ctl;
       if (!res || !res.active) ctl = 'shared';
       else if (res.t >= 1) ctl = 'split';
@@ -27,13 +27,13 @@ export function createSplitControl() {
 }
 
 /** Pad two's right stick as an addOrbit(dx, dy) delta: only in the split mapping, only with a pad (a lost pad is null). */
-export const orbitFor = (ctl, pad2) => (ctl === 'split' && pad2?.orbit && (pad2.orbit.dx || pad2.orbit.dy) ? pad2.orbit : null);
+export const orbitFor = (/** @type {string} */ ctl, /** @type {{ orbit?: { dx: number, dy: number } | null } | null | undefined} */ pad2) => (ctl === 'split' && pad2?.orbit && (pad2.orbit.dx || pad2.orbit.dy) ? pad2.orbit : null);
 
 /** A hub 'turn' event (L1 dir +1 = zoom out, R1 dir -1 = zoom in) as cat two's new zoom step in the split mapping, else null (shared: the event turns the shared heading). */
-export function zoomFor(ctl, ev, cur, max) {
+export function zoomFor(/** @type {string} */ ctl, /** @type {import('../types/coop.js').PadEvent | null | undefined} */ ev, /** @type {number} */ cur, /** @type {number} */ max) {
   if (ctl !== 'split' || ev?.type !== 'turn' || ev.slot !== 1) return null;
-  return clampZoomStep(cur + ev.dir, max);
+  return clampZoomStep(cur + /** @type {number} */ (ev.dir), max);
 }
 
 /** In the split mapping a 'turn' event of either pad never turns the shared heading. */
-export const turnsHeading = (ctl) => ctl !== 'split';
+export const turnsHeading = (/** @type {string} */ ctl) => ctl !== 'split';

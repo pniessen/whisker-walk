@@ -36,7 +36,7 @@ export function firstWeekNudge(s, catalog, here) {
   if (!firstWeekOn() || seriesMode() !== SERIES_OFF || s.tutorial?.first === 'old') return null;
   const areas = catalog.areas;
   const owned = Array.isArray(s.unlocked?.areas) ? s.unlocked.areas : [];
-  const shown = (/** @type {string} */ id) => Object.hasOwn(areas, id) && areaShown(areas[id]);
+  const shown = (/** @type {string} */ id) => Object.hasOwn(areas, id) && areaShown(/** @type {Record<string, typeof areas.neighborhood>} */ (areas)[id]);
   const walked = (/** @type {string} */ id) => (s.walks?.[id] ?? 0) > 0;
   // A nudge to walk at `place`: Explore when it is today's place already, else the tap picks it. A place not yet hers
   // says its price, because the tap buys it; one she cannot open yet gives null.

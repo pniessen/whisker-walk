@@ -5,6 +5,7 @@ import * as C from '../crystalmission.js';
 
 export const introWords = () => [phrase('crystal.intro1'), phrase('crystal.intro2'), phrase('crystal.intro3')];
 
+/** @param {{ doc?: Document, win?: Window, progression?: { state?: { crystal?: unknown } } }} o */
 export function createCrystalIntro({ doc = globalThis.document, win = globalThis.window, progression }) {
   const step = () => C.normalize(progression?.state?.crystal).step;
   return createArrivalCard({ doc: step() === 0 ? doc : null, win, lines: introWords(), accent: '#f4a6d0', closeWhen: () => step() > 0 });

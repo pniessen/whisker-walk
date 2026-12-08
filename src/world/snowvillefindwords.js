@@ -6,7 +6,7 @@ import { SNOWVILLE_HINTS } from '../snowvillepages.js';
 import { seriesMode, SERIES_ON } from '../wordset.js';
 
 // A line that takes the Clan set's flavour reads the set in use WHEN IT IS SAID (never kept).
-const clan = (everyday, flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
+const clan = (/** @type {string} */ everyday, /** @type {string} */ flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
 
 export const SNOWVILLE_FIND_LINES = Object.freeze({
   'snowville.find.lantern': 'You found the Hill Lantern! It waits to be lit.',

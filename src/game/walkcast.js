@@ -121,7 +121,7 @@ export function setupCast(areaData, areaId, arrive, birthday, getPendingRoom, gr
     rng: mulberry32((seedFromCode(legend) ^ (roomSeed ?? soloSeed)) >>> 0),
   }] : wanderSpot ? [{
     name: /** @type {string} */ (wanderName), wanderer: true, spot: wanderSpot,
-    rng: mulberry32((seedFromCode(wanderName) ^ (roomSeed ?? soloSeed)) >>> 0),
+    rng: mulberry32((seedFromCode(/** @type {string} */ (wanderName)) ^ (roomSeed ?? soloSeed)) >>> 0),
   }] : [];
   // Clan Life Part 1 — in a territory with a camp, the clan's cats replace
   // strays one for one: lonersFor gives tier.strays − the clan shown − the

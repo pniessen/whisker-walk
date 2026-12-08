@@ -54,7 +54,7 @@ export const LAMP_LOOK = Object.freeze({
   poolLift: 0.035,
 });
 
-export function duskLook(areaData) {
+export function duskLook(/** @type {Parameters<typeof applyDusk>[0]['areaData'] | null | undefined} */ areaData) {
   const over = areaData?.duskLight ?? {};
   // lawnTint merges one level deep: an area that only sets { dark } keeps the
   // default desat and cool instead of leaving them undefined (NaN colours).
@@ -62,7 +62,7 @@ export function duskLook(areaData) {
   return Object.freeze({ ...DUSK, ...over, lawnTint });
 }
 
-export function applyDusk({ scene, sun, fill, areaData }) {
+export function applyDusk(/** @type {{ scene: THREE.Scene, sun: THREE.DirectionalLight, fill: THREE.HemisphereLight, areaData: { duskLight?: Partial<typeof DUSK>, skyDusk: { top: number, horizon: number, warm?: number | null }, groundBounce?: number } }} */ { scene, sun, fill, areaData }) {
   const look = duskLook(areaData);
   const { top, horizon, warm = null } = areaData.skyDusk;
   scene.background = skyBackground(top, horizon, warm);
@@ -79,7 +79,7 @@ export function applyDusk({ scene, sun, fill, areaData }) {
   fill.intensity = look.hemiIntensity;
   // dusk: house windows glow warm (bloom-friendly on the high tier; endWalk's
   // scene traversal disposes the swapped material like any other)
-  scene.traverse((o) => {
+  scene.traverse((/** @type {import('three').Object3D} */ o) => {
     if (o.userData?.window && o.userData.window !== 'glass') { // (a glass-house pane keeps its own see-through material)
       const old = o.material;
       o.material = litMaterial(0xffe0a0, { emissive: 0x8a6a20 });
@@ -118,11 +118,11 @@ export function applyDusk({ scene, sun, fill, areaData }) {
 // userData.lampPoolClip is a world rectangle { minX, maxX, minZ, maxZ } has its
 // pool's triangles cut to it (clipPools). No street lamp sets one, and a map
 // with none builds its pools exactly as before.
-export function createLampPools(scene) {
-  const lamps = [];
+export function createLampPools(/** @type {import('three').Object3D} */ scene) {
+  /** @type {{ x: number, y: number, z: number, clip: import('../types/render.js').Bounds | null }[]} */ const lamps = [];
   const p = new THREE.Vector3();
   scene.updateMatrixWorld(true);
-  scene.traverse((o) => {
+  scene.traverse((/** @type {import('three').Object3D} */ o) => {
     if (!(o.userData?.lampGlobeY > 0)) return;
     o.getWorldPosition(p);
     lamps.push({ x: p.x, y: p.y, z: p.z, clip: o.userData.lampPoolClip ?? null });
@@ -133,13 +133,13 @@ export function createLampPools(scene) {
   const per = 1 + 2 * S;
   const pos = new Float32Array(lamps.length * per * 3);
   const col = new Float32Array(lamps.length * per * 3);
-  const index = [];
+  /** @type {number[]} */ const index = [];
   const c = new THREE.Color(LAMP_LOOK.poolColor).multiplyScalar(LAMP_LOOK.poolStrength);
   const mid = c.clone().multiplyScalar(0.45);
   lamps.forEach((l, i) => {
     const base = i * per;
     const y = l.y + LAMP_LOOK.poolLift;
-    const put = (v, x, z, colour) => {
+    const put = (/** @type {number} */ v, /** @type {number} */ x, /** @type {number} */ z, /** @type {THREE.Color | null} */ colour) => {
       pos.set([x, y, z], (base + v) * 3);
       if (colour) col.set([colour.r, colour.g, colour.b], (base + v) * 3);
     };
@@ -190,13 +190,13 @@ export function createLampPools(scene) {
 // side at a time) and fanned back into triangles, wound as before. A cut edge's
 // new vertex takes the colour the GPU would blend there, so the pool looks the
 // same, only stopped at the wall. Other lamps' triangles are copied as they are.
-function clipPools(pos, col, index, lamps, triPer) {
-  const P = [];
-  const C = [];
-  const I = [];
-  const vert = (k) => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2], col[k * 3], col[k * 3 + 1], col[k * 3 + 2]];
-  const add = (v) => { P.push(v[0], v[1], v[2]); C.push(v[3], v[4], v[5]); return P.length / 3 - 1; };
-  lamps.forEach((l, i) => {
+function clipPools(/** @type {Float32Array} */ pos, /** @type {Float32Array} */ col, /** @type {number[]} */ index, /** @type {{ clip: import('../types/render.js').Bounds | null }[]} */ lamps, /** @type {number} */ triPer) {
+  /** @type {number[]} */ const P = [];
+  /** @type {number[]} */ const C = [];
+  /** @type {number[]} */ const I = [];
+  const vert = (/** @type {number} */ k) => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2], col[k * 3], col[k * 3 + 1], col[k * 3 + 2]];
+  const add = (/** @type {number[]} */ v) => { P.push(v[0], v[1], v[2]); C.push(v[3], v[4], v[5]); return P.length / 3 - 1; };
+  lamps.forEach((/** @type {(typeof lamps)[number]} */ l, /** @type {number} */ i) => {
     const sides = l.clip ? [[0, l.clip.minX, 1], [0, l.clip.maxX, -1], [2, l.clip.minZ, 1], [2, l.clip.maxZ, -1]] : [];
     for (let t = i * triPer * 3; t < (i + 1) * triPer * 3; t += 3) {
       let poly = [vert(index[t]), vert(index[t + 1]), vert(index[t + 2])];
@@ -215,7 +215,7 @@ function clipPools(pos, col, index, lamps, triPer) {
 }
 
 // The part of a convex polygon on the kept side of a line (sign × (v[axis] - lim) >= 0).
-function cutPoly(poly, axis, lim, sign) {
+function cutPoly(/** @type {number[][]} */ poly, /** @type {number} */ axis, /** @type {number} */ lim, /** @type {number} */ sign) {
   const out = [];
   for (let k = 0; k < poly.length; k++) {
     const a = poly[k];
@@ -225,17 +225,17 @@ function cutPoly(poly, axis, lim, sign) {
     if (da >= 0) out.push(a);
     if ((da >= 0) !== (db >= 0)) {
       const f = da / (da - db);
-      out.push(a.map((v, j) => v + (b[j] - v) * f));
+      out.push(a.map((/** @type {number} */ v, /** @type {number} */ j) => v + (b[j] - v) * f));
     }
   }
   return out;
 }
 
-export function duskEnv(envIntensity, look) {
+export function duskEnv(/** @type {number} */ envIntensity, /** @type {typeof DUSK} */ look) {
   return envIntensity * look.envScale;
 }
 
-export function addCollarGlow(cat, look) {
+export function addCollarGlow(/** @type {import('three').Object3D} */ cat, /** @type {typeof DUSK} */ look) {
   const light = new THREE.PointLight(
     look.collarColor, look.collarIntensity, look.collarDistance, look.collarDecay,
   );
@@ -248,10 +248,10 @@ export function addCollarGlow(cat, look) {
 
 // Lawn colour at dusk: lerp toward the colour's own luminance grey (Rec.709 on
 // the linear components), then darken and cool per channel. Returns a new Color.
-export function duskLawnColor(color, look) {
+export function duskLawnColor(/** @type {{ r: number, g: number, b: number }} */ color, /** @type {{ lawnTint: { desat: number, dark: number, cool: readonly number[] } }} */ look) {
   const { desat, dark, cool } = look.lawnTint;
   const grey = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
-  const f = (v, i) => (v + (grey - v) * desat) * dark * cool[i];
+  const f = (/** @type {number} */ v, /** @type {number} */ i) => (v + (grey - v) * desat) * dark * cool[i];
   return new THREE.Color(f(color.r, 0), f(color.g, 1), f(color.b, 2));
 }
 
@@ -276,14 +276,14 @@ export function duskLawnColor(color, look) {
 // the same rule (world/builder.js's 'horizonEdge', the hedges and walls round
 // the ground's edge, hangs off the band as a child; walk.js hands this the
 // band, a top-level mesh, and the edge comes with it).
-export function tintDuskLawn({ ground, grass, look }) {
-  const swaps = [];
+export function tintDuskLawn(/** @type {{ ground?: THREE.Mesh[] | null, grass?: { color?: THREE.Color } | null, look: { lawnTint: { desat: number, dark: number, cool: readonly number[] } } }} */ { ground, grass, look }) {
+  /** @type {{ mesh: THREE.Mesh, orig: THREE.Material | THREE.Material[], tinted: THREE.Material | THREE.Material[] }[]} */ const swaps = [];
   const attrSwaps = new Map();
   const c = new THREE.Color();
   const meshes = new Set();
   for (const mesh of ground ?? []) {
     meshes.add(mesh);
-    mesh.traverse?.((o) => { if (o !== mesh && o.isMesh && o.userData?.duskTint) meshes.add(o); });
+    mesh.traverse?.((/** @type {import('three').Object3D} */ o) => { if (o !== mesh && o.isMesh && o.userData?.duskTint) meshes.add(o); });
   }
   for (const mesh of meshes) {
     const orig = mesh.material;
@@ -323,7 +323,7 @@ export function tintDuskLawn({ ground, grass, look }) {
     swaps.push({ mesh, orig, tinted });
   }
   const saved = grass?.color ? grass.color.clone() : null;
-  if (saved) grass.color.copy(duskLawnColor(saved, look));
+  if (saved) /** @type {{ color: THREE.Color }} */ (grass).color.copy(duskLawnColor(saved, look));
   let done = false;
   return {
     dispose() {
@@ -343,7 +343,7 @@ export function tintDuskLawn({ ground, grass, look }) {
         geo.setAttribute('color', a.orig);
       }
       attrSwaps.clear();
-      if (saved) grass.color.copy(saved);
+      if (saved) /** @type {{ color: THREE.Color }} */ (grass).color.copy(saved);
     },
   };
 }
