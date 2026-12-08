@@ -12,7 +12,7 @@ import { HUSH } from './shared.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ id: string, icon?: string, noticeR?: number, noticeAt?: Pt, noticeY?: number, noticeStill?: number, also?: { type: string, at?: Pt }, trouble?: { type: string, at?: Pt }, signal?: Record<string, unknown>, signalWhen?: string, steps?: readonly { where?: Pt, handoff?: { at?: Pt, sound?: string }, beacon?: { sound?: string } }[] }} RecipeLike */
-/** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, extrasLabel?: string, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, hush?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void }} LiveJob */
+/** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, hush?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void }} LiveJob */
 /** @typedef {{ id?: string, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
 /** @typedef {{ job?: { active?: boolean, busyOwn?: boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, areaData?: { jobFlags?: Record<string, unknown> } | null }} GateSession */
 /** @typedef {{ session: GateSession, scene?: unknown, audio?: unknown, reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null, note?: (kind: string, err: unknown) => void, los?: (cat: Pt, at: Pt) => boolean }} SetCtx */
@@ -180,7 +180,6 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     get recipe() { return cur?.recipe ?? null; },
     get run() { return cur?.run ?? null; },
     get premiseText() { return cur?.premiseText ?? null; },
-    get extrasLabel() { return cur?.extrasLabel ?? ''; },
     get busyOwn() { return own.size > 0; },
     get troubles() { return troubles.map((t) => t.id); },
     canClaim(/** @type {string} */ id) { return !cur && (own.size === 0 || own.has(id)); },

@@ -242,3 +242,6 @@ html.tv .wwm-row small { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-stop.quiet .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wwm-token-face { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wwm-token-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wwm-hold-tip { font-size: calc(24px * var(--tv-s, 1)) !important; }

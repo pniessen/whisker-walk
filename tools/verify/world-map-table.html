@@ -9,6 +9,7 @@
 //   npx vite --port 5236 &
 //   node scripts/record-page.mjs --url 'http://localhost:5236/tools/verify/world-map-table.html?table=1&state=mid' \
 //     --out tools/verify/world-map-table/after --size 1280x720 --shots close,whole,card,seatTop,seatLeft,seatRight,hold
+//   (&tv=1 with --size 1920x1080: the Board's text size)
 import { startKit } from '/tools/verify/world-map-kit.js';
 const save = (cat, area, name) => JSON.stringify({ area, points: 5, equipped: name ? { custom: 'c' } : { cat }, customCats: name ? [{ id: 'c', name }] : [] });
 localStorage.clear();
@@ -16,6 +17,12 @@ localStorage.setItem('whisker-walk-players', JSON.stringify({ v: 1, active: 'p1'
 localStorage.setItem('whisker-walk-save.p2', save('tabby', 'park', 'Pebble'));
 localStorage.setItem('whisker-walk-save.p3', save('tabby', 'park', 'Biscuit <b>'));
 localStorage.setItem('whisker-walk-save.p4', save('tabby', 'seaside', 'Sir Whiskerton the Third'));
+if (new URLSearchParams(location.search).get('tv') === '1') { // the Board's TV-size text (board/boot.js bigText), on a 1920 x 1080 screen
+  await Promise.all([import('/src/tv/fonts.css'), import('/src/tv/tv.css')]);
+  document.documentElement.classList.add('tv');
+  document.documentElement.style.setProperty('--tv-s', '1.3');
+  Object.assign(document.getElementById('host').style, { width: '1920px', height: '1080px' });
+}
 const kit = startKit();
 const press = (x, y) => document.querySelector('.wwm-view').dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 9, pointerType: 'touch', button: 0, bubbles: true }));
 const lift = (x, y) => document.querySelector('.wwm-view').dispatchEvent(new PointerEvent('pointerup', { clientX: x, clientY: y, pointerId: 9, pointerType: 'touch', button: 2, bubbles: true }));

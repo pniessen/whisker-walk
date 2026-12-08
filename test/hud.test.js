@@ -30,6 +30,7 @@ class FakeEl {
   set className(v) { this.cls = new Set(String(v).split(/\s+/).filter(Boolean)); }
   appendChild(c) { this.writes += 1; this.children.push(c); c.parent = this; return c; }
   addEventListener(t, f) { (this.ls ??= {})[t] = f; }
+  setAttribute(k, v) { (this.attrs ??= {})[k] = String(v); }
   // Detaches from its parent, so "how many toasts are on screen" is countable.
   remove() {
     if (!this.parent) return;
@@ -49,7 +50,7 @@ beforeEach(() => {
   Object.defineProperty(root, 'innerHTML', {
     set(html) {
       byId.clear();
-      for (const m of html.matchAll(/<div class="([^"]*)" id="([^"]+)"/g)) {
+      for (const m of html.matchAll(/<(?:div|button type="button") class="([^"]*)" id="([^"]+)"/g)) {
         const el = new FakeEl();
         el.className = m[1];
         byId.set(m[2], el);
@@ -212,11 +213,11 @@ describe('the discovery toast', () => {
 describe('discovery lead words (polish-hud2)', () => {
   it('goals, the race finish, the jackpot and duo goals read as their own lines', () => {
     // 2026-11-15, guided-first-walk design (section 5): the goal's new title.
-    expect(discoveryText({ type: 'goal', label: 'goal complete: Spot 4 animals' })).toBe('Goal complete: Spot 4 animals');
+    expect(discoveryText({ type: 'goal', label: 'errand done: Spot 4 animals' })).toBe('Errand done: Spot 4 animals');
     expect(discoveryText({ type: 'goal', label: 'the daily zoomies race' })).toBe('You finished the daily zoomies race');
     expect(discoveryText({ type: 'goal', label: 'the climb to the clifftop' })).toBe('You finished the climb to the clifftop');
-    expect(discoveryText({ type: 'jackpot', label: 'ALL GOALS COMPLETE! 🎯' })).toBe('ALL GOALS COMPLETE! 🎯');
-    expect(discoveryText({ type: 'duogoal', label: 'a goal completed TOGETHER! 🤝' })).toBe('A goal completed TOGETHER! 🤝');
+    expect(discoveryText({ type: 'jackpot', label: 'ALL ERRANDS DONE! 🎯' })).toBe('ALL ERRANDS DONE! 🎯');
+    expect(discoveryText({ type: 'duogoal', label: 'an errand done TOGETHER! 🤝' })).toBe('An errand done TOGETHER! 🤝');
   });
 
   it('lower-cases a leading article inside the sentence, never a proper name', () => {
@@ -241,10 +242,10 @@ describe('discovery lead words (polish-hud2)', () => {
     try {
       const hud = createHud();
       const toast = vi.spyOn(hud, 'toast');
-      bus.emit('discovery', { type: 'goal', key: 'goal-1', label: 'goal complete: Spot 4 animals', points: 15, repeat: false });
-      expect(toast).toHaveBeenLastCalledWith('Goal complete: Spot 4 animals', 15);
-      bus.emit('discovery', { type: 'duogoal', key: 'd', label: 'a goal completed TOGETHER! 🤝', points: 10, repeat: false });
-      expect(toast).toHaveBeenLastCalledWith('A goal completed TOGETHER! 🤝', 10);
+      bus.emit('discovery', { type: 'goal', key: 'goal-1', label: 'errand done: Spot 4 animals', points: 15, repeat: false });
+      expect(toast).toHaveBeenLastCalledWith('Errand done: Spot 4 animals', 15);
+      bus.emit('discovery', { type: 'duogoal', key: 'd', label: 'an errand done TOGETHER! 🤝', points: 10, repeat: false });
+      expect(toast).toHaveBeenLastCalledWith('An errand done TOGETHER! 🤝', 10);
     } finally {
       vi.runAllTimers();
       vi.useRealTimers();
@@ -1004,14 +1005,14 @@ describe('toasts held while a story part is played', () => {
     const hud = createHud();
     hud.setToastHold(true);
     hud.toast('Nice view', 8);
-    hud.toast('Goal complete: Find the river', 15);
+    hud.toast('Errand done: Find the river', 15);
     expect(texts()).toEqual([]);
     hud.toast('The dam is giving way!', 0, { story: true });
     expect(texts()).toEqual(['The dam is giving way!']);
     hud.setToastHold(false);
     expect(texts()).toEqual(['The dam is giving way!', 'Nice view  +8 🐾']);
     vi.advanceTimersByTime(2500);
-    expect(texts().join('|')).toContain('Goal complete: Find the river  +15 🐾');
+    expect(texts().join('|')).toContain('Errand done: Find the river  +15 🐾');
   });
 
   it('a story card up holds the visitor toast and the rest; they show once it is gone, points kept', () => {
@@ -1030,5 +1031,43 @@ describe('toasts held while a story part is played', () => {
     for (let i = 0; i < MAX_QUEUED_TOASTS + 3; i++) hud.toast(`t${i}`, 1);
     hud.setToastHold(false);
     expect(texts()).toHaveLength(MAX_TOASTS);
+  });
+});
+
+describe('the speaker button (top-left, beside the paw pill)', () => {
+  it('is there, with a picture and aria-pressed for the sound being on; its tap goes to main.js', () => {
+    const hud = createHud();
+    const el = byId.get('hud-sound');
+    expect(el).toBeTruthy();
+    hud.setSound(true);
+    expect(el.innerHTML).toContain('<svg');
+  });
+  it('is marked up as a button with a label, an on and an off picture and no inline handler', () => {
+    const src = readSource('src/ui/hudsound.js');
+    expect(src).toMatch(/<button type="button" class="hud-sound" id="hud-sound" aria-pressed="true" aria-label="Sound on">/);
+    expect(src).toMatch(/aria-label', on \? 'Sound on' : 'Sound off'/);
+    expect(src).toMatch(/setAttribute\('aria-pressed', String\(on\)\)/);
+    expect(src).not.toMatch(/onclick=/);
+    const css = readSource('src/ui/hudtop.css');
+    expect(css).toMatch(/\.hud-sound::after \{ content: ""; position: absolute; inset: -8px; \}/); // a 44 px touch target
+  });
+  it('flips the one stored setting the M key flips, and the picture follows', async () => {
+    const { toggleMuted } = await import('../src/game/walkkeys.js');
+    const store = { muted: false };
+    const settings = { get: (k) => store[k], set: (k, v) => { store[k] = v; } };
+    const hud = createHud();
+    const el = byId.get('hud-sound');
+    const toasts = [];
+    const deps = { settings, applySettings: () => hud.setSound(!settings.get('muted')), homebase: { refresh() {} }, hud: { toast: (t) => toasts.push(t) }, overlay: { querySelector: () => null } };
+    hud.onSoundTap(() => toggleMuted(deps));
+    el.ls.click();
+    expect(store.muted).toBe(true);
+    expect(el.attrs).toEqual({ 'aria-pressed': 'false', 'aria-label': 'Sound off' });
+    expect(el.innerHTML).toContain('M16 9l5 6'); // the slash
+    el.ls.click();
+    expect(store.muted).toBe(false);
+    expect(el.attrs).toEqual({ 'aria-pressed': 'true', 'aria-label': 'Sound on' });
+    expect(el.innerHTML).toContain('a5 5 0 0 1 0 7'); // the waves
+    expect(toasts).toEqual(['Sound off 🔇', 'Sound on 🔊']);
   });
 });
