@@ -496,6 +496,8 @@ const LATER = Object.freeze({
   // ---- the passport's new-stamp line and the pause card's Back button (interconnectivity I4) ----
   'passport.stamp': (place) => `A new stamp: ${place}`,
   'walk.back': (place) => `Back to ${place}`,
+  // One kind of small thing to do (the owner, 2026-12-08): Today's errands, the daily tallies and the world errands in one list. The same in every set.
+  'errands.today': "Today's errands",
   'goals.home': 'All done! Head home whenever you like 🏡',
   // Light the Lights (src/game/winterlights.js): the walk summary's lines, the same in every set
   'winter.lit': (n) => `✨ ${n} more ${n === 1 ? 'light is' : 'lights are'} lit here`,

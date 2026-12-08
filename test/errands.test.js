@@ -54,8 +54,8 @@ describe('the pay', () => {
     progression.recordFeat('errand');
     expect(progression.state.feats.errand).toBeUndefined();
   });
-  it('the toast is the line itself, the first race of a walk still sparks the Winter Lights, and the line says no banned word', () => {
-    expect(discoveryText({ type: 'errand', label: 'Marlo is so glad! 💗', repeat: true })).toBe('Marlo is so glad! 💗');
+  it('the toast is the line, led by "Errand done:" as a finished tally is, the first race of a walk still sparks the Winter Lights, and the line says no banned word', () => {
+    expect(discoveryText({ type: 'errand', label: 'Marlo is so glad! 💗', repeat: true })).toBe('Errand done: Marlo is so glad! 💗');
     expect(sparkKind({ type: 'errand', key: 'errand-race', repeat: false })).toBe('race');
     for (const [id, line] of Object.entries(ERRAND_LINES)) {
       expect(bannedIn(line), id).toBeFalsy();

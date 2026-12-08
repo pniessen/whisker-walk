@@ -120,7 +120,7 @@ function applyAct(k, h, cue, step) {
 export function canInteract(h, c) {
   if (!h || !c) return false;
   const near = (p, r) => Math.hypot(c.x - p.x, c.z - p.z) <= r;
-  if (h.kind === 'search') return h.step.items.some((p, n) => !h.s.found.has(n) && near(p, SEARCH.FOUND));
+  if (h.kind === 'search') return h.step.items.some((p, n) => !h.s.found.has(n) && near(p, SEARCH.FOUND)) || (h.s.carry >= 0 && !!h.actors.get(h.step.give?.who)?.group?.position && near(h.actors.get(h.step.give.who).group.position, h.step.give.r * 2));
   if (h.kind === 'repeat') return h.r.phase === 'play' && h.r.points.some((p) => near(p, REPEAT.TOUCH));
   if (h.kind === 'hunt') return !!h.moverState && near(h.moverState, 1.2);
   if (h.step.sniff) return near(h.step.sniff.at, h.step.sniff.r ?? SEARCH.FOUND); // a step with something to sniff: the press by it is a sniff, not an ask
@@ -268,11 +268,22 @@ const reach = {
 const search = {
   enter(k, step, i, h) {
     const done = new Set(Array.isArray(k.saved()?.found) ? k.saved().found : []);
-    h.s = { found: done, shown: new Set(done), still: step.items.map(() => 0) };
+    h.s = { found: new Set(done), shown: new Set(done), still: step.items.map(() => 0), given: done, carry: -1 };
   },
   update(h, dt, c, facts, k) {
-    const s = h.s, items = h.step.items;
+    const s = h.s, items = h.step.items, g = h.step.give, mouth = k.session.carry?.mouth, pins = k.session.carry?.items;
     const speed = c.speed ?? 0;
+    // `give` ({ who, item, kind, r }): a found item goes into her mouth, and counts (is saved) only once she has handed it to actor `who`, who takes it.
+    if (g && s.carry >= 0 && mouth?.held?.id === `${g.item}-${s.carry}`) {
+      const at = h.actors.get(g.who)?.group?.position;
+      if (at && Math.hypot(c.x - at.x, c.z - at.z) <= (h.keyHit ? g.r * 2 : g.r)) {
+        mouth.held = null; mouth.grip = 0;
+        pins?.take?.(`${g.item}-${s.carry}`);
+        s.given.add(s.carry); s.carry = -1;
+        h.actors.get(g.who).setPins?.(1 + s.given.size); h.actors.get(g.who).call?.();
+        k.cues.play('chime', at, { loop: false });
+      }
+    }
     items.forEach((p, n) => {
       if (s.found.has(n)) return;
       const d = dist(c, p);
@@ -283,15 +294,26 @@ const search = {
       }
       if (d > SEARCH.FOUND) { s.still[n] = 0; return; }
       s.still[n] = speed < SEARCH.STILL_SPEED ? s.still[n] + dt : 0;
-      if (h.keyHit || facts.interacted || s.still[n] >= SEARCH.STILL) {
+      if ((h.keyHit || facts.interacted || s.still[n] >= SEARCH.STILL) && !(g && mouth?.held)) {
         s.found.add(n);
         k.sparkle.hide(`item${n}`);
         k.cues.play('chime', p, { loop: false });
+        if (g && mouth && pins?.addHidden) { // the pin goes into her mouth, drawn as a carry's is
+          const id = `${g.item}-${n}`;
+          pins.addHidden({ id, kind: g.kind, x: p.x, z: p.z, label: itemLabel(g.kind), mesh: buildItemMesh(g.kind) });
+          mouth.held = { id, kind: g.kind, job: true, label: itemLabel(g.kind) }; mouth.grip = 0;
+          pins.hold?.(id, k.session.cat);
+          s.carry = n;
+        }
       }
     });
-    return { items: { found: [...s.found] } };
+    return { items: { found: [...(g ? s.given : s.found)] } };
   },
-  exit(h, reason, k) { h.s?.shown.forEach((n) => k.sparkle.hide(`item${n}`)); },
+  exit(h, reason, k) {
+    h.s?.shown.forEach((n) => k.sparkle.hide(`item${n}`));
+    const g = h.step.give, mouth = k.session.carry?.mouth, id = g && `${g.item}-${h.s?.carry}`;
+    if (g && h.s?.carry >= 0 && reason !== 'done') { if (mouth?.held?.id === id) { mouth.held = null; mouth.grip = 0; } k.session.carry?.items?.take?.(id); }
+  },
 };
 
 // ---- repeat: show the order, then read the touches ---------------------------------------------
