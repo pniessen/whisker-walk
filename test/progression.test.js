@@ -679,7 +679,7 @@ describe('createProgression', () => {
         events: [],
         holidays: {},
         holidayFinds: {},
-        sleepingCats: [], garden: { seeds: {}, beds: [null, null, null, null] },
+        sleepingCats: [], monthly: { month: '', found: [] }, garden: { seeds: {}, beds: [null, null, null, null] },
         // skill trials (2026-12-03 §6.2): the one-time migration after load has run.
         trialRule: 1,
         // cat stats (2026-12-03): step 0 gives every owned cat a record holding her star-earned skills; the marker is set.
@@ -2289,7 +2289,7 @@ describe('the colony save key', () => {
     expect(p.state.version).toBe(4);
     expect(p.state.colony).toEqual(emptyColony());
     // ...and everything else came through untouched
-    const { colony, clanRoles, clan, marks, retired, redeemed, visits, visitPrizesSeen, visitPrizePending, mapMode, edition, wordSet, clanPick, customCats, moreCatSlots, outfits, usage, fightsWon, fightMoves, scars, scarredIntruders, tutorial, foundWear, events, holidays, holidayFinds, sleepingCats, garden, keptOffers, trialRule, catStats, catStatsSince, catRanks, catRanksSince, catRoles, placeStories, denWishes, format, changedAt, ...rest } = p.state;
+    const { colony, clanRoles, clan, marks, retired, redeemed, visits, visitPrizesSeen, visitPrizePending, mapMode, edition, wordSet, clanPick, customCats, moreCatSlots, outfits, usage, fightsWon, fightMoves, scars, scarredIntruders, tutorial, foundWear, events, holidays, holidayFinds, sleepingCats, monthly, garden, keptOffers, trialRule, catStats, catStatsSince, catRanks, catRanksSince, catRoles, placeStories, denWishes, format, changedAt, ...rest } = p.state;
     // World map step 1: 2 Park walks and no Seaside, so this old save keeps the old offer (after the Park, for 100).
     expect(keptOffers).toEqual(['seaside']);
     // 2026-11-15, guided-first-walk design (section 8): this save has points, so it is an existing player's.
@@ -2304,6 +2304,7 @@ describe('the colony save key', () => {
     expect(trialRule).toBe(1); // skill trials: the one-time migration after load has run
     expect(placeStories).toEqual({}); // the new place stories: none started
     expect(denWishes).toEqual({ granted: {}, at: {}, feasts: [] }); // the den cats' wishes: none given
+    expect(monthly).toEqual({ month: '', found: [] }); // the monthly errand's hunt: none kept
     expect([format, changedAt]).toEqual([SAVE_FORMAT, 0]); // the format number (src/saveformat.js); no choice changed yet
     // cat stats: step 0 gave each owned cat a record with no growth and the skills her stars give; the marker is set
     const recordOf = (cat) => ({ grow: { speed: 0, agility: 0, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: SKILL_IDS.filter((id) => !isTrialSkill(id) && levelReached(p.state, cat, id)) });

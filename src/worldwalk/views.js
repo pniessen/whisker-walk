@@ -18,9 +18,11 @@ export function stopHtml(s) {
     + `<span class="wwm-pin" aria-hidden="true">${icon}</span><span class="wwm-name" aria-hidden="true">${escapeHtml(s.name)}</span></button>`;
 }
 
-export function barHtml({ listOpen, whole, hasScene }) {
+/** The bar under the map: the list, the whole map (close up when zoomed out), and "back to cat" while the view is moved off her. */
+export function barHtml({ listOpen, whole, hasScene, back = false }) {
   return `<button type="button" class="wwm-btn" data-wwm-list aria-expanded="${!!listOpen}">🗒️ ${escapeHtml(phrase('wwm.list'))}</button>`
-    + (hasScene ? `<button type="button" class="wwm-btn" data-wwm-whole aria-pressed="${!!whole}">${whole ? '🐾' : '🔭'} ${escapeHtml(phrase(whole ? 'wwm.near' : 'wwm.whole'))}</button>` : '');
+    + (hasScene ? `<button type="button" class="wwm-btn" data-wwm-whole aria-pressed="${!!whole}">${whole ? '🐾' : '🔭'} ${escapeHtml(phrase(whole ? 'wwm.near' : 'wwm.whole'))}</button>` : '')
+    + (hasScene && back ? `<button type="button" class="wwm-btn" data-wwm-back>🐈 ${escapeHtml(phrase('wwm.back'))}</button>` : '');
 }
 
 function marksHtml(state, id) {

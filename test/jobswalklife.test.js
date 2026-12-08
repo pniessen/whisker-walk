@@ -14,9 +14,9 @@ import { diagnostics } from '../src/diagnostics.js';
 import { FLAG } from '../src/placestory/market/rules.js';
 
 const WALK_MS = 90_000;
-// (the Market's story is told in these saves: until it is, the Market has no job set at all. The stories beside the jobs: test/jobsstories.test.js)
+// (the Market's and the Park's stories are told in these saves: until it is, the Market has no job set at all. The stories beside the jobs: test/jobsstories.test.js)
 const save = (p) => {
-  p.state.placeStories = { market: { step: 6, done: 1, flags: Object.values(FLAG).reduce((a, b) => a | b, 0), keeps: 1, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] } };
+  p.state.placeStories = { market: { step: 6, done: 1, flags: Object.values(FLAG).reduce((a, b) => a | b, 0), keeps: 1, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }, park: { step: 6, done: 1, flags: 15, keeps: 1, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] } };
   p.setTutorialFirst('done');
   p.state.unlocked.areas.push('park', 'farm', 'market');
   p.state.walks.park = 2;

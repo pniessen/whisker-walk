@@ -1250,14 +1250,13 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   let momentEl = /** @type {HTMLDivElement | null} */ (null);
   let greeted = false; // the boot greeting has run: show() may now bring the moment up
   const momentStore = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
-  let momentDismissed = false; // this session's memory, for a device with no storage
+  let dismissedAt = /** @type {number | null} */ (null); // her walk count at "Not yet": offered again once she has walked since
   function momentSeen() {
-    if (momentDismissed) return true;
-    try { return momentStore()?.getItem?.(MOMENT_SEEN_KEY) === '1'; } catch { return false; }
+    try { const v = momentStore()?.getItem?.(MOMENT_SEEN_KEY); if (dismissedAt === null && v != null) dismissedAt = Number(v) || 0; } catch { /* no storage */ }
+    return dismissedAt !== null && walkCount(progression.state) <= dismissedAt;
   }
   function markMomentSeen() {
-    momentDismissed = true;
-    try { momentStore()?.setItem?.(MOMENT_SEEN_KEY, '1'); } catch { /* private window: this session only */ }
+    try { momentStore()?.setItem?.(MOMENT_SEEN_KEY, String(dismissedAt = walkCount(progression.state))); } catch { dismissedAt = walkCount(progression.state); /* private window: this session only */ }
   }
   function closeClanMoment(seen) {
     if (!momentEl) return;
@@ -1321,6 +1320,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       btns[next].focus?.();
     });
     root.after(momentEl);
+    if (!clanPickerModel(s).mine) { const mel = momentEl; import('./pickhelp.js').then((m) => { if (momentEl === mel) m.mountPickHelp(mel, clanPickerModel(progression.state)); }).catch((err) => note('ui', err)); } // help choosing: a lazy chunk
     syncNearbyCard(); // the nearby card steps aside
     // The card itself takes focus, not a clan: an Enter still held from the
     // button that brought her here must never pick one.
@@ -2851,7 +2851,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     },
     // The pad's right stick turns the hero cat while the home screen shows it (true when it did).
     spinHero(rad) {
-      return !root.classList.contains('hidden') && !!stage && !!heroStage() && stage.spinBy(rad);
+      return !root.classList.contains('hidden') && ((shown && openSheet === 'places' && !!root.querySelector?.('[data-wwm]')) || (!!stage && !!heroStage() && stage.spinBy(rad))); // (the walkable map reads the right stick itself: it looks around)
     },
   };
 }
