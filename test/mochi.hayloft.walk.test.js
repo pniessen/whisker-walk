@@ -9,7 +9,8 @@ const DT = 1 / 30;
 const tick = () => new Promise((r) => setTimeout(r, 40));
 
 describe('the Hayloft on a Farm walk', () => {
-  beforeAll(() => areas.ensureAll(['neighborhood', 'farm']));
+  // Building the Neighborhood and Farm takes ~1 s alone but is what a loaded CI box ran past the default 10 s hook limit on.
+  beforeAll(() => areas.ensureAll(['neighborhood', 'farm']), 60_000);
   beforeEach(() => { globalThis.document = fakeDocument(); setMochiForced(true); });
   afterEach(() => { delete globalThis.document; setMochiForced(null); });
 
@@ -19,11 +20,15 @@ describe('the Hayloft on a Farm walk', () => {
     h.w.startWalk({ areaOverride: 'farm' });
     await tick(); await tick();
     const session = h.getSession();
+    // (the story and the farm's loft arrive through lazy chunks: wait for them, up to 30 s, rather than a fixed 80 ms)
+    for (let i = 0; i < 750 && !(session.story?.mochi && session.farm?.loft); i++) await tick();
     return { h, session };
   };
   let clockT = 0;
   const frame = (session) => { clockT += DT; session.story?.update(DT, clockT, session.cat.position); session.kittenEnc.update(DT, session.cat.position); session.farm.update(DT, clockT, { cat: session.cat, player: { speed: 0 }, session }); };
   const frames = (session, secs, fn) => { for (let i = 0; i < secs / DT; i++) { fn?.(i); frame(session); } };
+  // The Hayloft is a lazy chunk (import('./hayloft.js') in slice2.js): a fixed 40 ms wait raced it on a loaded CI box. Wait for it to land (up to 30 s), a frame at a time.
+  const hayReady = async (session, m) => { frames(session, 1); for (let i = 0; i < 750 && !m.hay; i++) { await tick(); frames(session, 1); } };
   const rec = (h) => storyRecord(h.progression.state, 'mochi');
   const follow = (session) => { // she is greeted and following
     const m = session.story.mochi;
@@ -44,7 +49,7 @@ describe('the Hayloft on a Farm walk', () => {
     const m = follow(session);
     const route = session.areaData.anchors.baleRoute;
     session.cat.position.set(4.6, 0, -6.5);
-    frames(session, 1); await tick(); frames(session, 1);
+    await hayReady(session, m);
     const hay = m.hay;
     expect(hay).toBeTruthy();
     frames(session, 14);
@@ -80,7 +85,7 @@ describe('the Hayloft on a Farm walk', () => {
     const m = follow(session);
     const route = session.areaData.anchors.baleRoute;
     session.cat.position.set(4.6, 0, -6.5);
-    frames(session, 1); await tick(); frames(session, 1);
+    await hayReady(session, m);
     const hay = m.hay;
     frames(session, 40, () => session.cat.position.set(4.6, 0, -6.5));
     expect(hay.phase).toBe('climb');
