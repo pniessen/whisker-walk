@@ -21,7 +21,7 @@ export function createPauseCardA11y({ overlay, doc = typeof document === 'undefi
   let lastId = '';
 
   const isUp = () => !!overlay && !overlay.classList.contains('hidden') && !!overlay.querySelector('.pause-card');
-  const setInert = (on) => {
+  const setInert = (/** @type {boolean} */ on) => {
     for (const sel of inertSelectors) {
       for (const el of /** @type {Document} */ (doc).querySelectorAll(sel)) {
         if (on) el.setAttribute('inert', '');
@@ -29,8 +29,8 @@ export function createPauseCardA11y({ overlay, doc = typeof document === 'undefi
       }
     }
   };
-  const focus = (el) => { if (el && typeof el.focus === 'function') el.focus({ preventScroll: true }); };
-  const insideOverlay = (el) => !!el && el !== /** @type {Document} */ (doc).body && typeof /** @type {HTMLElement} */ (overlay).contains === 'function' && /** @type {HTMLElement} */ (overlay).contains(el);
+  const focus = (/** @type {(Element & { focus?: (o?: FocusOptions) => void }) | null} */ el) => { if (el && typeof el.focus === 'function') el.focus({ preventScroll: true }); };
+  const insideOverlay = (/** @type {Element | null} */ el) => !!el && el !== /** @type {Document} */ (doc).body && typeof /** @type {HTMLElement} */ (overlay).contains === 'function' && /** @type {HTMLElement} */ (overlay).contains(el);
 
   function sync() {
     if (!doc || !overlay) return;

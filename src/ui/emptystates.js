@@ -13,7 +13,7 @@ const GOLD = '#f2c14e';
 const MIST = '#8c9bb4';
 const MOSS = '#5f7f68';
 
-const svg = (body) => `<svg class="empty-pic" viewBox="0 0 120 90" width="120" height="90" `
+const svg = (/** @type {string} */ body) => `<svg class="empty-pic" viewBox="0 0 120 90" width="120" height="90" `
   + `aria-hidden="true" focusable="false">${body}</svg>`;
 
 // A photo frame with a cat's ears peeking up into the picture, and a little
@@ -37,7 +37,7 @@ const ALBUM_PIC = svg(
 );
 
 // One cat's head in profile, facing right; `flip` mirrors it to face left.
-const catHead = (fill, flip) => `<g${flip ? ' transform="translate(120 0) scale(-1 1)"' : ''}>`
+const catHead = (/** @type {string} */ fill, /** @type {boolean} */ flip) => `<g${flip ? ' transform="translate(120 0) scale(-1 1)"' : ''}>`
   + `<path d="M14 90 Q16 66 36 66 Q56 66 58 90 Z" fill="${fill}"/>`
   + `<path d="M22 42 L24 24 L36 35 Z" fill="${fill}"/>`
   + `<path d="M40 35 L50 22 L52 42 Z" fill="${fill}"/>`
@@ -88,8 +88,8 @@ const EMPTY = {
   friends: { pic: FRIENDS_PIC, line: 'No cat friends yet. Go exploring and touch noses! 🐾' },
 };
 
-export function emptyStateHtml(kind) {
-  const e = EMPTY[kind];
+export function emptyStateHtml(/** @type {string} */ kind) {
+  const e = /** @type {Record<string, { pic: string, line: string | (() => string), extra?: string }>} */ (EMPTY)[kind];
   if (!e) return '';
   return `<div class="empty-state empty-${kind}${e.extra || ''}">${e.pic}<p>${typeof e.line === 'function' ? e.line() : e.line}</p></div>`;
 }

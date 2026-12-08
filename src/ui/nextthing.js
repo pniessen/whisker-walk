@@ -43,10 +43,10 @@ export function jobNext(s, catalog, here) {
 export const NEARLY_POINTS = 15;
 export const TOLD_VISITS = 3;
 
-const own = (obj, k) => !!obj && typeof obj === 'object' && Object.hasOwn(obj, k);
-const count = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+const own = (/** @type {unknown} */ obj, /** @type {PropertyKey | null | undefined} */ k) => !!obj && typeof obj === 'object' && Object.hasOwn(obj, /** @type {PropertyKey} */ (k));
+const count = (/** @type {unknown} */ v) => (Number.isFinite(v) && /** @type {number} */ (v) > 0 ? Math.floor(/** @type {number} */ (v)) : 0);
 // A place's name inside a sentence: "the Woods", not "The Woods".
-const inSentence = (name) => String(name).replace(/^The /, 'the ');
+const inSentence = (/** @type {string} */ name) => String(name).replace(/^The /, 'the ');
 
 // nextThing(state, ctx) -> { rule, id, pic, text, action, place?, thing? }
 //   rule    1..12, the design's number
@@ -90,17 +90,17 @@ export function nextSummaryHtml(s) {
   return p ? `<div class="best-line next-line">${escapeHtml(`${pointer?.NEXT_TIME} ${p.pic} ${p.text}`)}</div>` : '';
 }
 
-export function nextThing(state, { catalog = CATALOG, present = false, toldNow = null, denVisitedToday = false, guideName = null, now = Date.now(), touch = false, birthday = false } = /** @type {any} */ ({})) {
+export function nextThing(/** @type {Partial<import('../types/save.js').State> | null | undefined} */ state, { catalog = CATALOG, present = false, toldNow = null, denVisitedToday = false, guideName = null, now = Date.now(), touch = false, birthday = false } = /** @type {any} */ ({})) {
   const s = state && typeof state === 'object' ? state : {};
   const edition = s.edition;
   const areas = catalog.areas;
   const walks = s.walks && typeof s.walks === 'object' ? s.walks : {};
   const owned = Array.isArray(s.unlocked?.areas) ? s.unlocked.areas : [];
   const points = count(s.points);
-  const say = (rule, id, pic, slots, action = /** @type {string | null} */ (null), extra = {}) => ({ rule, id, pic, text: line(id, { ...slots, touch: !!touch }), action, ...extra });
-  const nameOf = (areaId) => inSentence(placeName(areaId, edition, catalog) || areaId);
+  const say = (/** @type {number} */ rule, /** @type {string} */ id, /** @type {string} */ pic, /** @type {Record<string, unknown>} */ slots, action = /** @type {string | null} */ (null), extra = {}) => ({ rule, id, pic, text: line(id, { ...slots, touch: !!touch }), action, ...extra });
+  const nameOf = (/** @type {string} */ areaId) => inSentence(placeName(areaId, edition, catalog) || areaId);
   // A place's gate and price, from areaOffer, which knows a kept offer.
-  const offer = (id) => /** @type {NonNullable<ReturnType<typeof areaOffer>>} */ (areaOffer(s, catalog, id));
+  const offer = (/** @type {string} */ id) => /** @type {NonNullable<ReturnType<typeof areaOffer>>} */ (areaOffer(s, catalog, id));
 
   // 1. A present is waiting to be opened.
   if (present) return say(1, 'home.present', '🎁', {}, 'present');
@@ -131,13 +131,13 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
   {
     // 4. The pick is ready and not made.
     if (clanMomentDue(s, catalog)) return say(4, 'home.pick', '🏡', {}, 'pick');
-    const home = isClanId(s.clanPick?.mine) && own(areas, s.clanPick.mine) ? s.clanPick.mine : null;
+    const home = isClanId(s.clanPick?.mine) && own(areas, /** @type {NonNullable<typeof s.clanPick>} */ (s.clanPick).mine) ? /** @type {NonNullable<typeof s.clanPick>} */ (s.clanPick).mine : null;
     if (home) {
-      const gate = (id) => {
+      const gate = (/** @type {string} */ id) => {
         const req = offer(id).requires;
         return !req || count(walks[req.area]) >= req.walks;
       };
-      const open = (id) => owned.includes(id) || (gate(id) && points >= count(offer(id).price));
+      const open = (/** @type {string} */ id) => owned.includes(id) || (gate(id) && points >= count(offer(id).price));
       // 5. Her land is open and she has never walked there.
       if (open(home)) {
         if (count(walks[home]) === 0) return say(5, 'home.camp', '🏡', { place: nameOf(home) }, 'place', { place: home });
@@ -246,7 +246,7 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
 // somewhere, plain text when it does not. The sentence is escaped: it can
 // carry a cat's name. The band is a polite live region.
 export const NEXT_ATTR = 'data-next';
-export function nextThingHtml(thing) {
+export function nextThingHtml(/** @type {{ rule?: number, pic?: string, text?: string, action?: string | null, place?: string } | null | undefined} */ thing) {
   if (!thing || !thing.text) return '';
   const inner = `<span class="hb-next-pic" aria-hidden="true">${escapeHtml(thing.pic || '')}</span>`
     + `<span class="hb-next-text">${escapeHtml(thing.text)}</span>`;

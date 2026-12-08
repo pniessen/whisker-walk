@@ -93,7 +93,7 @@ export function createDenShopView({
   // Space or an arrow.
   const confirm = createConfirmCard({
     doc,
-    mount: (el) => {
+    mount: (/** @type {HTMLElement} */ el) => {
       el.classList.add('ds-confirm');
       el.addEventListener('keydown', (e) => e.stopPropagation());
       mountRoot.appendChild(el);
@@ -104,11 +104,11 @@ export function createDenShopView({
   // The last tab she used is kept on this device only (never in the save).
   const TAB_KEY = 'whisker-walk-den-tab';
   const readTab = () => { try { const v = globalThis.localStorage?.getItem(TAB_KEY); return v === 'shop' || v === 'things' || v === 'wishes' || v === 'cart' ? v : null; } catch { return null; } };
-  const writeTab = (v) => { try { globalThis.localStorage?.setItem(TAB_KEY, v); } catch { /* a nicety */ } };
+  const writeTab = (/** @type {string} */ v) => { try { globalThis.localStorage?.setItem(TAB_KEY, v); } catch { /* a nicety */ } };
   let tab = /** @type {string | null} */ (null);
-  const spotName = (id) => SPOT_LABEL[id] ?? id;
-  const itemName = (id) => DEN_ITEMS[id]?.name ?? id;
-  const q = (v) => String(v).replace(/["\\]/g, '');
+  const spotName = (/** @type {string} */ id) => /** @type {Readonly<Record<string, string>>} */ (SPOT_LABEL)[id] ?? id;
+  const itemName = (/** @type {string} */ id) => DEN_ITEMS[id]?.name ?? id;
+  const q = (/** @type {unknown} */ v) => String(v).replace(/["\\]/g, '');
 
   // While the pad is the input the panel says what its buttons do: pictures when the glyph
   // module is there, plain words otherwise. Nothing from the save goes in.
@@ -148,7 +148,7 @@ export function createDenShopView({
     if (walkOn) resume();
   }
 
-  function askBuy(id) {
+  function askBuy(/** @type {string} */ id) {
     const item = DEN_ITEMS[id];
     const points = progression.state?.points;
     if (!item || progression.state?.den?.owned?.includes?.(id) || !(points >= item.price)) return;
@@ -161,7 +161,7 @@ export function createDenShopView({
     });
   }
 
-  function buy(id) {
+  function buy(/** @type {string} */ id) {
     if (!progression.buyDenItem(id)) return; // she can no longer afford it: nothing changes
     sync?.autoSync?.();
     hud?.setPoints?.(progression.state.points);
@@ -187,7 +187,7 @@ export function createDenShopView({
   }
 
   // Moves the spot changes into the running den, once each.
-  function applyChanges(before) {
+  function applyChanges(/** @type {Record<string, string>} */ before) {
     for (const [sid, now] of changedSpots(before, progression.state.den.placed, shopFor(home ? null : getSession()?.areaId, progression.state.den.owned).spots)) {
       applyDenSpot(getSession(), sid, now, { player });
     }
@@ -195,7 +195,7 @@ export function createDenShopView({
 
   // The piece in hand goes to a spot. A piece already standing there trades places
   // with it when the hand's piece came from a spot, and goes back on the shelf otherwise.
-  function place(spotId, itemId) {
+  function place(/** @type {string} */ spotId, /** @type {string} */ itemId) {
     const before = { ...progression.state.den.placed };
     const there = before[spotId];
     const from = stage?.kind === 'hand' && stage.id === itemId ? stage.from : null;
@@ -214,7 +214,7 @@ export function createDenShopView({
   }
 
   // Clears a spot (the piece stays hers, on the shelf).
-  function putAway(spotId) {
+  function putAway(/** @type {string} */ spotId) {
     const before = { ...progression.state.den.placed };
     if (!before[spotId] || !progression.placeDenItem(spotId, null)) return;
     applyChanges(before);
@@ -225,7 +225,7 @@ export function createDenShopView({
   }
 
   // Takes a piece in hand: from a spot (pick up) or from the shelf. Only what she owns.
-  function takeInHand(itemId) {
+  function takeInHand(/** @type {string} */ itemId) {
     const den = progression.state?.den;
     if (!den?.owned?.includes?.(itemId)) return;
     const from = Object.keys(den.placed).find((sid) => den.placed[sid] === itemId) ?? null;
@@ -236,7 +236,7 @@ export function createDenShopView({
     sheet.querySelector?.(from ? `[data-den-plan-spot="${q(from)}"]` : '[data-den-hand-spot]')?.focus?.();
   }
 
-  function planTap(spotId) {
+  function planTap(/** @type {string} */ spotId) {
     if (stage?.kind === 'hand') { place(spotId, stage.id); return; }
     const itemId = progression.state?.den?.placed?.[spotId];
     if (itemId) { takeInHand(itemId); return; }
@@ -246,7 +246,7 @@ export function createDenShopView({
   }
 
   const wishes = createWishActions({ progression, sync, hud, getSession, confirm, sheet, render, setNote: (s) => { note = s; } }); const cart = createCartActions({ progression, sync, hud, confirm, sheet, render, setNote: (s) => { note = s; }, askDen: (id) => askBuy(id) });
-  function setTab(id) {
+  function setTab(/** @type {string} */ id) {
     if (!wishes.tabIds().includes(id)) return;
     tab = id;
     writeTab(id);
@@ -257,7 +257,7 @@ export function createDenShopView({
   }
 
   button.addEventListener('click', () => show());
-  sheet.addEventListener('click', (e) => {
+  sheet.addEventListener('click', (/** @type {{ target: import('../types/ui-hud.js').DenTarget | null }} */ e) => {
     const t = e.target;
     if (!t || !t.closest) return;
     if (t.closest('[data-den-done]')) { hide(); return; }
@@ -274,7 +274,7 @@ export function createDenShopView({
     const buyBtn = t.closest('[data-den-buy]');
     if (buyBtn) askBuy(buyBtn.dataset.denBuy);
   });
-  doc.addEventListener('keydown', (e) => {
+  doc.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
     if (open && e.code === 'Escape') {
       e.preventDefault();
       if (stage) stopPlacing(); else hide();
@@ -292,7 +292,7 @@ export function createDenShopView({
   //  * belt and braces: if a lock is gained anyway, the sheet gets out of the
   //    way rather than sitting over a walk that is running (no resume — the
   //    walk already is).
-  doc.addEventListener('click', (e) => {
+  doc.addEventListener('click', (/** @type {Event} */ e) => {
     if (open && canvas && e.target === canvas) {
       e.stopPropagation();
       e.preventDefault();
@@ -305,7 +305,7 @@ export function createDenShopView({
   //    which would stop a focused <select> stepping and a focused button
   //    pressing. Keys typed inside the sheet stop here and stay with the form
   //    control — except Escape, which bubbles on to close the sheet.
-  sheet.addEventListener('keydown', (e) => {
+  sheet.addEventListener('keydown', (/** @type {{ code: string, target: import('../types/ui-hud.js').DenTarget | null, preventDefault?: () => void, stopPropagation: () => void }} */ e) => {
     if (e.code === 'Escape') return;
     e.stopPropagation();
     const t = e.target;
@@ -326,7 +326,7 @@ export function createDenShopView({
   // The pad's own buttons while the panel is up (main.js passes them from the menu mode):
   // L1 / R1 switch tabs, X puts away the piece on the focused spot (or the one in hand), Start
   // closes. True when the panel took the press, so the zoom and resume it would have meant stay quiet.
-  function padButton(i) {
+  /** @param {number} i */ function padButton(i) {
     if (!open || confirm.isOpen()) return false;
     if (i === PAD_BUTTONS.L1 || i === PAD_BUTTONS.R1) { setTab(wishes.nextTab(tab, i === PAD_BUTTONS.L1 ? -1 : 1)); return true; }
     if (i === PAD_BUTTONS.X) {
@@ -344,10 +344,10 @@ export function createDenShopView({
 
   return {
     padButton,
-    openHome(opts = {}) { onWalkIn = typeof opts.onWalkIn === 'function' ? opts.onWalkIn : null; show(true); },
+    /** @param {{ onWalkIn?: () => void }} [opts] */ openHome(opts = {}) { onWalkIn = typeof opts.onWalkIn === 'function' ? opts.onWalkIn : null; show(true); },
     // Shown only on a den walk. Turning it off (the walk ended) closes the
     // sheet without trying to walk on.
-    setActive(on) {
+    setActive(/** @type {unknown} */ on) {
       active = !!on;
       button.classList.toggle('hidden', !active);
       doc.body.classList.toggle('den-walk', active);

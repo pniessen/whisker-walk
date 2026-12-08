@@ -10,10 +10,10 @@ import { HOLIDAY_IDS, holidayOn, holidayWindow, nightOf, hanukkahFirstNight } fr
 import { escapeHtml } from '../escapehtml.js';
 
 const DAY = 86400000;
-const startOfDay = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+const startOfDay = (/** @type {number | Date} */ t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
 
 // The day a holiday is "on" for the nearer-holiday rule: Christmas Day, or Hanukkah's first night. Winter Lights has none.
-function ownDay(id, year) {
+function ownDay(/** @type {string} */ id, /** @type {number} */ year) {
   if (id === 'christmas') return new Date(year, 11, 25).getTime();
   const [y, m, d] = hanukkahFirstNight(year);
   return new Date(y, m - 1, d).getTime();
@@ -30,8 +30,8 @@ export function pickHoliday(pick = 'auto', now = new Date()) {
   else if (on.length === 1) id = on[0];
   else if (on.length > 1) {
     const t = startOfDay(now), y = new Date(now).getFullYear();
-    const far = (h) => Math.abs(ownDay(h, y) - t);
-    const began = (h) => /** @type {{ from: number }} */ (holidayWindow(h, y)).from;
+    const far = (/** @type {string} */ h) => Math.abs(ownDay(h, y) - t);
+    const began = (/** @type {string} */ h) => /** @type {{ from: number }} */ (holidayWindow(h, y)).from;
     id = [...on].sort((a, b) => far(a) - far(b) || began(a) - began(b))[0];
   } else if (holidayOn('winter', now)) id = 'winter';
   else return null;
@@ -40,7 +40,7 @@ export function pickHoliday(pick = 'auto', now = new Date()) {
 }
 
 // The greeting line, plain words, the same in both word sets.
-export function greeting(id, night = 0) {
+export function greeting(/** @type {string} */ id, night = 0) {
   if (id === 'christmas') return 'Merry Christmas! Lights are up all over.';
   if (id === 'hanukkah') return night >= 1 && night <= 8 ? `Happy Hanukkah! Tonight is night ${night}.` : 'Happy Hanukkah!';
   return 'Happy Winter Lights!';
@@ -48,9 +48,9 @@ export function greeting(id, night = 0) {
 
 // ---- the badges (one small inline SVG each; no text in them, no six-pointed star) ----
 // The menorah: nine lights, the shamash higher in the middle, lit left to right, one more each night.
-export function menorahSvg(night) {
+export function menorahSvg(/** @type {number} */ night) {
   let s = '<svg viewBox="0 0 40 30" aria-hidden="true" focusable="false"><rect x="3" y="24" width="34" height="2.5" rx="1" fill="#c9d3e0"/><rect x="18.6" y="12" width="2.8" height="13" fill="#c9d3e0"/>';
-  const light = (x, y, h, on) => `<rect x="${x - 0.9}" y="${y}" width="1.8" height="${h}" fill="#dfe6ee"/><ellipse cx="${x}" cy="${y - 2}" rx="1.3" ry="2.1" fill="${on ? '#ffc247' : '#6f7d94'}"/>`;
+  const light = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ h, /** @type {boolean} */ on) => `<rect x="${x - 0.9}" y="${y}" width="1.8" height="${h}" fill="#dfe6ee"/><ellipse cx="${x}" cy="${y - 2}" rx="1.3" ry="2.1" fill="${on ? '#ffc247' : '#6f7d94'}"/>`;
   for (let i = 0; i < 8; i++) s += light(i < 4 ? 4.5 + i * 3.4 : 24.5 + (i - 4) * 3.4, 17, 7, i < night);
   return s + light(20, 7, 5, true) + '</svg>';
 }
@@ -101,7 +101,7 @@ html.hf-still .hf-strip, html.hf-still .hf-snow::after { animation: none; }
 `;
 
 let styled = false;
-function addStyle(doc) {
+function addStyle(/** @type {Document} */ doc) {
   if (styled || doc.getElementById?.('hf-style')) { styled = true; return; }
   const el = doc.createElement('style');
   el.id = 'hf-style';
@@ -112,7 +112,7 @@ function addStyle(doc) {
 
 // Put the flair on whatever of home and the Menu header `root` holds now (called after every render, so it is idempotent:
 // a rebuilt root has none of it yet, a root it already dressed is left alone). `reduced` freezes the lights and the snow.
-export function mountFlair(root, { pick = 'auto', reduced = false, now = new Date() } = /** @type {any} */ ({})) {
+export function mountFlair(/** @type {HTMLElement | null} */ root, { pick = 'auto', reduced = false, now = new Date() } = /** @type {any} */ ({})) {
   const doc = root?.ownerDocument;
   const hol = pickHoliday(pick, now);
   if (!doc || !hol) return false;

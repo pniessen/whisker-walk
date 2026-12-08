@@ -34,35 +34,38 @@ export const SPOT_LABEL = Object.freeze({
   get 'p1-d'() { return upWord('spotD'); }, get 'p1-e'() { return upWord('spotE'); }, get 'p1-f'() { return upWord('spotF'); },
 });
 
-function escapeHtml(str) {
+function escapeHtml(/** @type {unknown} */ str) {
   return String(str).replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[c]));
+  }[/** @type {'&' | '<' | '>' | '"' | "'"} */ (c)]));
 }
 
-const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const isObj = (/** @type {unknown} */ v) => !!v && typeof v === 'object' && !Array.isArray(v);
+/** @param {unknown} obj @param {unknown} k */
 const has = (obj, k) => isObj(obj) && typeof k === 'string' && Object.prototype.hasOwnProperty.call(obj, k);
-const spotLabel = (id) => SPOT_LABEL[id] ?? id;
+const spotLabel = (/** @type {string} */ id) => /** @type {Record<string, string>} */ (SPOT_LABEL)[id] ?? id;
 
 // What the save says, cleaned: owned ids the catalog knows (once each), and
 // placements of owned pieces at known spots. Same "unknown data is dropped,
 // never thrown on" posture as progression.js's sanitizeDen.
+/** @param {unknown} state @param {Record<string, import('../types/save.js').DenItem>} items @param {import('../types/save.js').DenSpot[]} spots */
 function readDen(state, items, spots) {
-  const den = isObj(state) && isObj(state.den) ? state.den : {};
-  const owned = [];
+  const den = /** @type {{ owned?: unknown, placed?: unknown }} */ (isObj(state) && isObj(/** @type {{ den?: unknown }} */ (state).den) ? /** @type {{ den?: unknown }} */ (state).den : {});
+  const owned = /** @type {string[]} */ ([]);
   for (const id of Array.isArray(den.owned) ? den.owned : []) {
     if (has(items, id) && !owned.includes(id)) owned.push(id);
   }
   const spotIds = new Set(spots.map((s) => s && s.id));
-  const placed = {};
+  const placed = /** @type {Record<string, string>} */ ({});
   if (isObj(den.placed)) {
-    for (const [spotId, itemId] of Object.entries(den.placed)) {
+    for (const [spotId, itemId] of Object.entries(/** @type {Record<string, string>} */ (den.placed))) {
       if (spotIds.has(spotId) && owned.includes(itemId)) placed[spotId] = itemId;
     }
   }
   return { owned, placed };
 }
 
+/** @param {string} id @param {import('../types/save.js').DenItem} item @param {boolean} owned @param {number} points */
 function itemCard(id, item, owned, points, placedHere = true) {
   const name = escapeHtml(item?.name ?? id);
   const price = asFiniteNonNeg(item?.price, 0);
@@ -83,6 +86,7 @@ function itemCard(id, item, owned, points, placedHere = true) {
 
 // A spot as a button: the piece standing there (its icon) or a dashed "+".
 // The label always reaches a screen reader (aria-label); on the plan it shows too, small.
+/** @param {import('../types/save.js').DenSpot} spot @param {Record<string, string>} placed @param {Record<string, import('../types/save.js').DenItem>} items @param {import('../types/ui-hud.js').DenStage | null} stage @param {string} mode @param {import('../types/ui-hud.js').PlanCell | null} cell */
 function spotButton(spot, placed, items, stage, mode, cell) {
   const there = placed[spot.id];
   const name = there ? (items[there]?.name ?? there) : '';
@@ -102,6 +106,7 @@ function spotButton(spot, placed, items, stage, mode, cell) {
 
 // The plan view (five columns, back wall on top), or the labelled grid when a
 // spot has no cell or the layout lies about the room (ui.grid forces it too).
+/** @param {import('../types/save.js').DenSpot[]} spotList @param {Record<string, string>} placed @param {Record<string, import('../types/save.js').DenItem>} items @param {import('../types/ui-hud.js').DenStage | null} stage @param {boolean} forceGrid */
 function planHtml(spotList, placed, items, stage, forceGrid) {
   const mode = !forceGrid && planOrderOk(spotList) ? 'plan' : 'grid';
   const buttons = spotList.map((spot) => spotButton(spot, placed, items, stage, mode, cellFor(spot.id))).join('');
@@ -113,9 +118,10 @@ function planHtml(spotList, placed, items, stage, forceGrid) {
 }
 
 // Everything she owns as chips: tap one to take it in hand (a placed one says where it stands).
+/** @param {string[]} owned @param {Record<string, string>} placed @param {Record<string, import('../types/save.js').DenItem>} items @param {import('../types/ui-hud.js').DenStage | null} stage */
 function shelfHtml(owned, placed, items, stage) {
   if (!owned.length) return `<p class="ds-hint">${escapeHtml(denWord('shelfEmpty'))}</p>`;
-  const where = {};
+  const where = /** @type {Record<string, string>} */ ({});
   for (const [spotId, itemId] of Object.entries(placed)) where[itemId] = spotId;
   const chips = owned.map((id) => {
     const at = where[id] ? spotLabel(where[id]) : denWord('notPlaced');
@@ -131,16 +137,16 @@ function shelfHtml(owned, placed, items, stage) {
  *
  * ui.note: one short line shown under the title (e.g. after a buy).
  */
-export function renderDenShopHtml(state, items = DEN_ITEMS, spots = DEN_SPOTS, ui = {}) {
-  const catalog = isObj(items) ? items : {};
+export function renderDenShopHtml(/** @type {unknown} */ state, items = DEN_ITEMS, spots = DEN_SPOTS, /** @type {import('../types/ui-hud.js').DenShopUi} */ ui = {}) {
+  const catalog = /** @type {Record<string, import('../types/save.js').DenItem>} */ (isObj(items) ? items : {});
   const spotList = Array.isArray(spots) ? spots.filter((s) => s && typeof s.id === 'string') : [];
-  const points = asFiniteNonNeg(isObj(state) ? state.points : undefined, 0);
+  const points = asFiniteNonNeg(isObj(state) ? /** @type {{ points?: unknown }} */ (state).points : undefined, 0);
   const { owned, placed } = readDen(state, catalog, spotList);
   const note = ui && typeof ui.note === 'string' && ui.note ? `<p class="ds-note">${escapeHtml(ui.note)}</p>` : '';
   // After a buy ("is yours": Place it now / Later) and while a piece is in hand
   // (a button per spot, in place of the dropdown rows; the plan view replaces
   // this in the next step). Both read the id from ui.stage, never from the save.
-  const stage = isObj(ui?.stage) && has(catalog, ui.stage.id) && owned.includes(ui.stage.id) ? ui.stage : null;
+  const stage = isObj(ui?.stage) && has(catalog, /** @type {import('../types/ui-hud.js').DenStage} */ (ui.stage).id) && owned.includes(/** @type {import('../types/ui-hud.js').DenStage} */ (ui.stage).id) ? /** @type {import('../types/ui-hud.js').DenStage} */ (ui.stage) : null;
   const stageName = stage ? escapeHtml(catalog[stage.id]?.name ?? stage.id) : '';
   const yours = stage && stage.kind === 'yours'
     ? `<div class="ds-yours" role="group" aria-label="${stageName}">
@@ -165,10 +171,10 @@ export function renderDenShopHtml(state, items = DEN_ITEMS, spots = DEN_SPOTS, u
       </div>`;
   const handState = hand ? { ...stage, from: fromId } : null;
   // the shelf says where a piece stands even when that is in the other room (a cart piece upstairs)
-  const otherSpots = /** @type {{ otherSpots?: unknown[] } | undefined} */ (ui)?.otherSpots; const everywhere = Array.isArray(otherSpots) ? readDen(state, catalog, [...spotList, ...otherSpots]).placed : placed;
+  const otherSpots = /** @type {{ otherSpots?: import('../types/save.js').DenSpot[] } | undefined} */ (ui)?.otherSpots; const everywhere = Array.isArray(otherSpots) ? readDen(state, catalog, [...spotList, ...otherSpots]).placed : placed;
   const things = `${planHtml(spotList, placed, catalog, handState, !!(ui && ui.grid))}\n      ${shelfHtml(owned, everywhere, catalog, handState)}`;
   const body = tab === 'wishes' ? wishes : tab === 'cart' ? cart : tab === 'things' ? things : (owned.length ? '' : '<p class="ds-hint">Buy something you like, then pick a spot for it!</p>\n      ') + shop;
-  const tabBtn = (id, word) => `<button type="button" role="tab" class="ds-tab${tab === id ? ' on' : ''}" id="ds-tab-${id}" data-den-tab="${id}" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${escapeHtml(denWord(word))}</button>`;
+  const tabBtn = (/** @type {string} */ id, /** @type {string} */ word) => `<button type="button" role="tab" class="ds-tab${tab === id ? ' on' : ''}" id="ds-tab-${id}" data-den-tab="${id}" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${escapeHtml(denWord(word))}</button>`;
   const tabs = `<div class="ds-tabs" role="tablist" aria-label="${escapeHtml(denWord('tablist'))}">${tabBtn('shop', 'tabShop')}${tabBtn('things', 'tabThings')}${cart ? tabBtn('cart', 'tabCart') : ''}${wishes ? tabBtn('wishes', 'tabWishes') : ''}</div>`;
   // The pad's shortcut line: HTML made by the glyph module (or our own plain words), never from the save.
   const padKeys = ui && typeof ui.padKeysHtml === 'string' && ui.padKeysHtml ? `<p class="ds-padkeys">${ui.padKeysHtml}</p>` : '';
@@ -192,11 +198,11 @@ export function renderDenShopHtml(state, items = DEN_ITEMS, spots = DEN_SPOTS, u
  * Which spots a placeDenItem call changed. One call can change two (placing a
  * piece that stood elsewhere moves it), and the running den re-places each.
  */
-export function changedSpots(before, after, spots = DEN_SPOTS) {
+export function changedSpots(/** @type {unknown} */ before, /** @type {unknown} */ after, spots = DEN_SPOTS) {
   if (!Array.isArray(spots)) return [];
-  const a = isObj(before) ? before : {};
-  const b = isObj(after) ? after : {};
-  const out = [];
+  const a = /** @type {Record<string, unknown>} */ (isObj(before) ? before : {});
+  const b = /** @type {Record<string, unknown>} */ (isObj(after) ? after : {});
+  const out = /** @type {[string, string | null][]} */ ([]);
   for (const spot of spots) {
     const id = spot && spot.id;
     if (typeof id !== 'string') continue;

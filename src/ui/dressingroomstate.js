@@ -2,11 +2,11 @@
 
 // Launch A: home is the cat, Wearing and Today's walk; Dress up opens the
 // wardrobe (the slot grid) in place, and "🔒 N more" shows the locked cats.
-/** @typedef {{ wardrobe: boolean, moreCats: boolean, openSlot: string | null, previewCat: string | null, tryOn: { slot: string, id: string } | null, choosing?: boolean, builder: { mode?: string, id?: string, confirmLeave?: boolean, draft: { name: string, personality: string, look: object } } | null, outfitAsk: string | null, mapCard: string | null }} DressingUi */
+/** @typedef {{ wardrobe: boolean, moreCats: boolean, openSlot: string | null, previewCat: string | null, tryOn: { slot: string, id: string } | null, choosing?: boolean, builder: import('../types/ui-dressing.js').Builder | null, outfitAsk: string | null, mapCard: string | null }} DressingUi */
 export const INITIAL_DRESSING_UI = /** @type {Readonly<DressingUi>} */ (Object.freeze({ wardrobe: false, moreCats: false, openSlot: null, previewCat: null, tryOn: null, builder: null, outfitAsk: null, mapCard: null }));
 
 // `choosing` (the cat picker is open) is on the state only while it is true.
-const closed = (ui) => { const { choosing, ...rest } = ui; return rest; };
+const closed = (/** @type {Readonly<DressingUi>} */ ui) => { const { choosing, ...rest } = ui; return rest; };
 
 // Pure: (ui, action) -> ui. Unknown actions return the same object.
 //   {type:'wardrobe', open}        open the wardrobe, or close it (closing
@@ -31,7 +31,7 @@ const closed = (ui) => { const { choosing, ...rest } = ui; return rest; };
 //                                   row asks at a time, and it is never saved
 //   {type:'map-card', id}          open the world map's pop-up card for that
 //                                   areaId (anything not a string closes it)
-export function reduceDressingUi(ui, action) {
+export function reduceDressingUi(/** @type {Readonly<DressingUi> | null | undefined} */ ui, /** @type {{ type?: string, open?: boolean, owned?: boolean, id?: string | null, slot?: string | null, builder?: import('../types/ui-dressing.js').Builder | null }} */ action) {
   const cur = ui && typeof ui === 'object' ? ui : INITIAL_DRESSING_UI;
   switch (action && action.type) {
     case 'wardrobe': {

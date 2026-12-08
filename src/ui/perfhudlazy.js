@@ -10,7 +10,7 @@ export function createLazyPerfHud(/** @type {PerfOpts} */ opts, /** @type {PerfL
   let hud = /** @type {ReturnType<typeof import('./perfhud.js').createPerfHud> | null} */ (null);
   let loading = false;
   let wanted = false;
-  function setEnabled(on) {
+  function setEnabled(/** @type {boolean} */ on) {
     wanted = !!on;
     if (hud) { hud.setEnabled(wanted); return; }
     if (!wanted || loading) return;
@@ -19,8 +19,8 @@ export function createLazyPerfHud(/** @type {PerfOpts} */ opts, /** @type {PerfL
   }
   return {
     setEnabled,
-    frameStart: (now, session) => { if (hud) hud.frameStart(now, session); },
-    frameEnd: (session, now) => { if (hud) hud.frameEnd(session, now); },
+    frameStart: (/** @type {number} */ now, /** @type {import('../types/ui-home.js').PerfSession | null} */ session) => { if (hud) hud.frameStart(now, session); },
+    frameEnd: (/** @type {import('../types/ui-home.js').PerfSession | null} */ session, /** @type {number} */ now) => { if (hud) hud.frameEnd(session, now); },
     showDiagnostics: () => { if (hud) hud.showDiagnostics(); },
     get enabled() { return hud ? hud.enabled : false; },
   };

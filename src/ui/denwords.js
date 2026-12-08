@@ -40,7 +40,8 @@ export const WORDS = Object.freeze({
 export const DEN_WORD_IDS = Object.freeze(Object.keys(WORDS));
 
 // denWord(id, mode, slots) -> the line, slots like {name} filled in; '' for an unknown id.
+/** @param {string} id @param {unknown} [_mode] @param {Record<string, unknown>} [slots] */
 export function denWord(id, _mode, slots = {}) {
   if (!Object.prototype.hasOwnProperty.call(WORDS, id)) return '';
-  return WORDS[id].replace(/\{(\w+)\}/g, (m, k) => (k in slots ? String(slots[k]) : m));
+  return /** @type {Readonly<Record<string, string>>} */ (WORDS)[id].replace(/\{(\w+)\}/g, (m, k) => (k in slots ? String(slots[k]) : m));
 }

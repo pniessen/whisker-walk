@@ -23,7 +23,7 @@ export function watchBrokenPictures(doc = typeof document === 'undefined' ? null
   const d = /** @type {any} */ (doc);
   if (!d || typeof d.addEventListener !== 'function' || d.__wwPictureFallback) return; // a test's stub document has no listeners
   d.__wwPictureFallback = true;
-  d.addEventListener('error', (e) => {
+  d.addEventListener('error', (/** @type {Event} */ e) => {
     const el = /** @type {any} */ (e.target);
     if (!el || el.tagName !== 'IMG' || !el.hasAttribute) return;
     track('warn', 'picture-failed');
@@ -35,6 +35,7 @@ watchBrokenPictures();
 
 // The card for the region with this areaId (the island leads to the Pines, so
 // its card is the Pines'), or null when no place on the map has it.
+/** @param {{ regions?: import('../types/ui-hud.js').PlaceRegion[] } | null | undefined} worldModel @param {string} areaId @param {number} [points] @returns {import('../types/ui-hud.js').PlaceCard | null} */
 export function placeCardFor(worldModel, areaId, points) {
   const r = worldModel?.regions?.find((x) => x.areaId === areaId);
   if (!r) return null;
@@ -52,10 +53,10 @@ export function placeCardFor(worldModel, areaId, points) {
     const have = Number.isFinite(Number(points)) ? Math.max(0, Math.floor(Number(points))) : 0;
     if (r.price > have) line = `${r.price} 🐾 · ${r.price - have} more 🐾 to go`;
   }
-  return { id: r.areaId, name: r.name, line, locked: !!r.locked, action, label };
+  return { id: /** @type {string} */ (r.areaId), name: r.name, line, locked: !!r.locked, action, label };
 }
 
-export function renderPlaceCardHtml(card, { picture } = /** @type {any} */ ({})) {
+export function renderPlaceCardHtml(/** @type {import('../types/ui-hud.js').PlaceCard} */ card, { picture } = /** @type {any} */ ({})) {
   const c = card;
   const id = escapeHtml(c.id);
   const button = c.action === 'go'

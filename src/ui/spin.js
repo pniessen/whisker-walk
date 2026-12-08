@@ -12,28 +12,28 @@ export function createSpin(/** @type {{ radPerPx?: number, friction?: number, re
   let lastX = 0;
   let holding = false;
   let velocity = 0; // rad/s while coasting
-  let samples = []; // { t, a } angle history during a drag
+  let samples = /** @type {{ t: number, a: number }[]} */ ([]); // { t, a } angle history during a drag
 
-  function trim(t) {
+  function trim(/** @type {number} */ t) {
     while (samples.length > 1 && t - samples[0].t > WINDOW_MS) samples.shift();
   }
 
   return {
     get angle() { return angle; },
-    grab(x, t) {
+    grab(/** @type {number} */ x, /** @type {number} */ t) {
       holding = true;
       velocity = 0;
       lastX = x;
       samples = [{ t, a: angle }];
     },
-    move(x, t) {
+    move(/** @type {number} */ x, /** @type {number} */ t) {
       if (!holding) return;
       angle += (x - lastX) * radPerPx;
       lastX = x;
       samples.push({ t, a: angle });
       trim(t);
     },
-    release(t) {
+    release(/** @type {number} */ t) {
       if (!holding) return;
       holding = false;
       trim(t);
@@ -49,8 +49,8 @@ export function createSpin(/** @type {{ radPerPx?: number, friction?: number, re
       samples = [];
     },
     // The pad's right stick: turn by this much, no coast.
-    nudge(da) { angle += da; },
-    step(dt) {
+    nudge(/** @type {number} */ da) { angle += da; },
+    step(/** @type {number} */ dt) {
       if (holding || Math.abs(velocity) < STOP_SPEED) {
         if (!holding) velocity = 0;
         return { angle, moving: false };

@@ -10,7 +10,7 @@ import { phrase } from '../clanphrases.js';
 // than trusted — the same escape-at-render defence-in-depth homebase.js
 // applies to streakCount and raceBestMs, which are likewise pre-sanitized
 // upstream. A hostile or absent value reads as 0, never NaN.
-export function safeCount(v) {
+export function safeCount(/** @type {unknown} */ v) {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
 }
 
@@ -23,14 +23,14 @@ export function safeCount(v) {
 // in a hostile save can never push the tally past the total.
 // ---------------------------------------------------------------------------
 
-export function goldenFound(golden, known) {
+export function goldenFound(/** @type {unknown} */ golden, /** @type {{ has(id: string): boolean } | null | undefined} */ known) {
   if (!Array.isArray(golden) || !known || typeof known.has !== 'function') return 0;
   const seen = new Set();
   for (const id of golden) if (typeof id === 'string' && known.has(id)) seen.add(id);
   return seen.size;
 }
 
-export function renderGoldenTallyHtml(found, total) {
+export function renderGoldenTallyHtml(/** @type {unknown} */ found, /** @type {unknown} */ total) {
   const t = safeCount(total);
   const f = Math.min(safeCount(found), t);
   const phrase = `${f} of ${t} golden mice`;
@@ -50,7 +50,7 @@ export function renderGoldenTallyHtml(found, total) {
 // Rank is a label: picking one of these gates nothing.
 // Every interpolated value is escaped; junk input renders nothing, never throws.
 // ---------------------------------------------------------------------------
-export function renderStarNamePicker(candidates, current) {
+export function renderStarNamePicker(/** @type {unknown} */ candidates, /** @type {unknown} */ current) {
   const options = Array.isArray(candidates)
     ? candidates.filter((c) => typeof c === 'string' && c !== '')
     : [];

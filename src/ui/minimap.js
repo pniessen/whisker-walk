@@ -42,10 +42,10 @@ const TAP_MS = 300;
 // nothing hidden (golden mice, secrets, gifts, collectibles) can reach it.
 // A strip counts as flat when it lies on the area's own ground (groundOf: the
 // Gorge's ledges and floor, FLAT_GROUND everywhere else).
-export function buildMapLayer(areaData, scene) {
+export function buildMapLayer(/** @type {import('../types/ui-map.js').MapAreaData} */ areaData, /** @type {import('three').Object3D} */ scene) {
   const ground = '#' + (areaData.mapGround ?? areaData.groundBounce ?? 0x6cb058).toString(16).padStart(6, '0');
   const rockOf = () => (areaData.mapShapes ?? []).map(({ minX, maxX, minZ, maxZ, tone }) => ({ minX, maxX, minZ, maxZ, tone }));
-  const layer = {
+  /** @type {import('../types/ui-map.js').MapLayer} */ const layer = {
     ground,
     edge: areaData.bounds,
     // Decks (the Docks' bridges, the Seaside pier) are dry crossings over
@@ -53,7 +53,7 @@ export function buildMapLayer(areaData, scene) {
     // them the canal reads as uncrossable and the pier as open sea.
     // A rect water keeps its islands (round holes of dry ground), and a strip
     // deck (a diagonal bridge) is copied by its ends and half-width.
-    water: (areaData.waters ?? []).map((w) => ({
+    water: /** @type {import('../types/ui-map.js').MapWaterRecord[]} */ (areaData.waters ?? []).map((w) => /** @type {import('../types/ui-map.js').MapWater} */ ({
       ...(w.kind === 'circle'
         ? { kind: 'circle', x: w.x, z: w.z, r: w.r }
         : {
@@ -76,7 +76,7 @@ export function buildMapLayer(areaData, scene) {
     caves: (areaData.caves ?? []).map(({ mouth }) => ({ x: mouth.x, z: mouth.z })),
     // Big colliders stand in for buildings, trees and large props; small
     // ones (bins, posts) would only be noise at this scale.
-    blocks: (areaData.colliders ?? []).filter((c) => c.r >= 1).map((c) => ({ x: c.x, z: c.z, r: c.r })),
+    blocks: /** @type {import('../types/render.js').Disc[]} */ (areaData.colliders ?? []).filter((c) => c.r >= 1).map((c) => ({ x: c.x, z: c.z, r: c.r })),
     // Trees, read off the scene (every builder.tree() tags its canopy). Their
     // trunk colliders are under the block cut, so without these the Woods,
     // the River and the park showed bare grass. A tree whose trunk is already
@@ -92,9 +92,9 @@ export function buildMapLayer(areaData, scene) {
   return layer;
 }
 
-function treesFor(areaData, scene) {
+function treesFor(/** @type {import('../types/ui-map.js').MapAreaData} */ areaData, /** @type {import('three').Object3D} */ scene) {
   if (!scene || typeof scene.traverse !== 'function') return [];
-  const big = (areaData.colliders ?? []).filter((c) => c.r >= 1);
+  const big = /** @type {import('../types/render.js').Disc[]} */ (areaData.colliders ?? []).filter((c) => c.r >= 1);
   return [...findTrees(scene), ...findPines(scene)]
     .filter((t) => !big.some((c) => Math.hypot(t.x - c.x, t.z - c.z) < 0.5))
     .map((t) => ({ x: t.x, z: t.z, r: Math.min(CROWN_MAX, t.r * CROWN) }));
@@ -104,8 +104,8 @@ function treesFor(areaData, scene) {
 // the ambient leaf-fall's sake). A swaying pine says its crown's radius in
 // userData.mapCrown, and a merged stand lists its crowns in userData.mapCrowns
 // (builder.pine / builder.pineStand), both in the object's own frame.
-function findPines(scene) {
-  const out = [];
+function findPines(/** @type {import('three').Object3D} */ scene) {
+  /** @type {import('../types/render.js').Disc[]} */ const out = [];
   scene.updateMatrixWorld(true);
   scene.traverse((o) => {
     const one = o.userData?.mapCrown;
@@ -115,7 +115,7 @@ function findPines(scene) {
     const s = Math.hypot(e[0], e[1], e[2]);
     if (one > 0) out.push({ x: e[12], z: e[14], r: one * s });
     if (Array.isArray(many)) {
-      for (const c of many) {
+      for (const c of /** @type {import('../types/render.js').Disc[]} */ (many)) {
         out.push({ x: e[0] * c.x + e[8] * c.z + e[12], z: e[2] * c.x + e[10] * c.z + e[14], r: c.r * s });
       }
     }
@@ -127,7 +127,7 @@ function findPines(scene) {
 // coatColor hands back numbers (0x2a2a30). Each colour is turned into a CSS
 // string once and remembered, so repaints build no strings.
 const cssColors = new Map();
-function cssColor(c) {
+function cssColor(/** @type {number | string | undefined} */ c) {
   if (typeof c !== 'number') return c || '#888';
   let s = cssColors.get(c);
   if (!s) {
@@ -137,7 +137,7 @@ function cssColor(c) {
   return s;
 }
 
-function cssSize(canvas) {
+function cssSize(/** @type {HTMLElement} */ canvas) {
   if (canvas.clientWidth > 0) return canvas.clientWidth;
   const touch = typeof document !== 'undefined' && document.body?.classList?.contains('touch-mode');
   return touch ? SIZE_TOUCH : SIZE_DESKTOP;
@@ -148,7 +148,7 @@ function pixelRatio() {
 }
 
 // The guided first walk's follow step: the guide cat, a big bright dot with a dark rim and a white halo, nothing else on the map like it.
-function drawGuideDot(ctx, x, y) {
+function drawGuideDot(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ x, /** @type {number} */ y) {
   ctx.beginPath();
   ctx.arc(x, y, 10, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
@@ -164,7 +164,7 @@ function drawGuideDot(ctx, x, y) {
 
 // A stable key for the marker list, rounded so sub-centimetre drift of a
 // remote cat does not count as a change.
-function markersKey(markers) {
+function markersKey(/** @type {readonly import('../types/ui-map.js').MapMarker[]} */ markers) {
   let s = '';
   for (const m of markers) {
     s += `${m.kind}:${Math.round(m.x * 20)}:${Math.round(m.z * 20)}:${m.n ?? ''}:${m.dim ? 1 : 0}:${m.filled ? 1 : 0}:${m.color ?? ''};`;
@@ -174,7 +174,7 @@ function markersKey(markers) {
 
 // getIsTouch: the walk's touch flag, read each time the label is set (a
 // touch screen's label says Tap, a desktop's Click).
-export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle, getIsTouch = () => false } = /** @type {any} */ ({})) {
+export function createMinimap(/** @type {HTMLElement} */ hostEl, { areaId, layer, mode = 'north', onToggle, getIsTouch = () => false } = /** @type {import('../types/ui-map.js').MinimapOpts} */ ({})) {
   // The layer is fixed for the map's life: whether it has islands, once.
   const hasIslands = !!layer?.water?.some((w) => w.islands?.length);
   // Markers slid out from under the badge this paint (a few, reused).
@@ -187,7 +187,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
   // only, with no focus or key to press, so announcing a button would promise
   // something a keyboard cannot do.
   canvas.setAttribute('role', 'img');
-  const label = (m) => {
+  const label = (/** @type {string} */ m) => {
     const tap = getIsTouch() ? 'Tap' : 'Click';
     return m === 'turn' ? `Map, turns with you. ${tap} to keep north up.` : `Map, north up. ${tap} to make it turn with you.`;
   };
@@ -205,12 +205,12 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
   // Taps flip the mode. Every pointer event stops here so the orbit drag and
   // the joystick never see a touch that started on the map.
   let down = /** @type {{ x: number, y: number, t: number } | null} */ (null);
-  const stop = (e) => e.stopPropagation();
-  const onDown = (e) => {
+  const stop = (/** @type {Event} */ e) => e.stopPropagation();
+  const onDown = (/** @type {PointerEvent} */ e) => {
     e.stopPropagation();
     down = { x: e.clientX, y: e.clientY, t: performance.now() };
   };
-  const onUp = (e) => {
+  const onUp = (/** @type {PointerEvent} */ e) => {
     e.stopPropagation();
     if (!down) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
@@ -218,14 +218,14 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
     down = null;
     if (moved <= TAP_PX && quick) onToggle?.();
   };
-  const onCancel = (e) => { e.stopPropagation(); down = null; };
+  const onCancel = (/** @type {Event} */ e) => { e.stopPropagation(); down = null; };
   const listeners = /** @type {any[][]} */ ([
     ['pointerdown', onDown], ['pointerup', onUp], ['pointercancel', onCancel],
     ['pointermove', stop], ['mousedown', stop], ['click', stop],
   ]);
   for (const [type, fn] of listeners) canvas.addEventListener(type, fn);
 
-  function paint(view, markers, size) {
+  function paint(/** @type {import('../types/ui-map.js').MiniView} */ view, /** @type {readonly import('../types/ui-map.js').MapMarker[]} */ markers, /** @type {number} */ size) {
     const dpr = pixelRatio();
     const px = Math.round(size * dpr);
     if (canvas.width !== px || canvas.height !== px) {
@@ -264,7 +264,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
   // The world shapes are drawn in metres through one transform that matches
   // toMap exactly: north mode is a plain scale (x right, z down); turn mode
   // adds a rotation by the heading, so the camera's forward points up.
-  function drawWorld(view, c) {
+  function drawWorld(/** @type {import('../types/ui-map.js').DiscView} */ view, /** @type {number} */ c) {
     if (!layer) return;
     const s = view.radiusPx / view.radiusM;
     ctx.translate(c, c);
@@ -369,8 +369,8 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
 
   // The rock runs past the map's edge (the Gorge's rims go to 62 m), so it is
   // clipped to the edge, past which the map stays plain cream.
-  function drawRock(e) {
-    const rock = layer.rock ?? [];
+  function drawRock(/** @type {import('../types/render.js').Bounds | undefined} */ e) {
+    const rock = /** @type {import('../types/ui-map.js').MapLayer} */ (layer).rock ?? [];
     if (!rock.length) return;
     ctx.save();
     if (e) {
@@ -379,7 +379,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
       ctx.clip();
     }
     for (const r of rock) {
-      ctx.fillStyle = ROCK_TONES[r.tone] ?? ROCK_TONES.rock;
+      ctx.fillStyle = ROCK_TONES[/** @type {keyof typeof ROCK_TONES} */ (r.tone)] ?? ROCK_TONES.rock;
       ctx.fillRect(r.minX, r.minZ, r.maxX - r.minX, r.maxZ - r.minZ);
     }
     ctx.restore();
@@ -388,7 +388,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
   // Each cave mouth on the map's face, as an upright arch 8 px wide, over the
   // world and under the markers. One that is off the face is left off: a
   // mouth is a place, not a direction.
-  function drawCaveMouths(view, c) {
+  function drawCaveMouths(/** @type {import('../types/ui-map.js').DiscView} */ view, /** @type {number} */ c) {
     const caves = layer?.caves ?? [];
     for (const m of caves) {
       const p = toMap(m.x, m.z, view);
@@ -411,7 +411,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
 
   function drawPaths() {
     ctx.fillStyle = PATH;
-    for (const p of layer.paths) {
+    for (const p of /** @type {import('../types/ui-map.js').MapLayer} */ (layer).paths) {
       ctx.save();
       ctx.translate(p.x, p.z);
       // The strip's length axis is (ux, uz); rotate so local +y runs along it.
@@ -421,7 +421,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
     }
   }
 
-  function drawMarker(m, view, c) {
+  function drawMarker(/** @type {import('../types/ui-map.js').MapMarker} */ m, /** @type {import('../types/ui-map.js').DiscView} */ view, /** @type {number} */ c) {
     // Slid along the rim out from under the N badge, which is drawn last
     // (Polish 3: the Twolegplace's post for the Moor hid there).
     const at = pinToRim(toMap(m.x, m.z, view), view.radiusPx, 6);
@@ -527,7 +527,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
     } else if (m.kind === 'post') {
       // A small brown arrow head, 9 px long and 5 wide, pointing out over the border.
       ctx.translate(x, y);
-      ctx.rotate(faceAngle(m.faces, view));
+      ctx.rotate(faceAngle(/** @type {string} */ (m.faces), view));
       ctx.beginPath();
       ctx.moveTo(4.5, 0);
       ctx.lineTo(-4.5, -2.5);
@@ -551,7 +551,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
     ctx.restore();
   }
 
-  function starPath(x, y, outer, inner) {
+  function starPath(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ outer, /** @type {number} */ inner) {
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
       const r = i % 2 ? inner : outer;
@@ -566,7 +566,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
   // The cat is the strongest mark: always the centre. In north mode its nose
   // follows the heading (forward is (-sin h, -cos h) in x/z, which is u/v
   // here); in turn mode forward is always up.
-  function drawCat(view, c) {
+  function drawCat(/** @type {import('../types/ui-map.js').DiscView} */ view, /** @type {number} */ c) {
     const nu = view.mode === 'turn' ? 0 : -Math.sin(view.heading);
     const nv = view.mode === 'turn' ? -1 : -Math.cos(view.heading);
     const pu = -nv; // perpendicular, for the nose's base
@@ -590,7 +590,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
   // The badge rides the rim at north's bearing and always reads "N" (gold),
   // upright; E, S and W are small letters on the same ring, which turns with
   // the map in turn mode. Drawn in the rim's paint, so no extra repaints.
-  function drawBadge(view, c) {
+  function drawBadge(/** @type {import('../types/ui-map.js').DiscView} */ view, /** @type {number} */ c) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const L of compassLetters(view)) {
@@ -612,14 +612,14 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
     // and no more than 30 times a second; a change that arrives too soon is
     // painted by the next call after the gap, because it is measured against
     // the last painted state.
-    update(view, frame) {
+    update(/** @type {unknown} */ view, /** @type {unknown} */ frame) { // (unknown: the split HUD holds this as (v: unknown, f: unknown))
       // The time gate comes first so a frame inside the gap builds no
       // markers or key. Nothing is recorded here, so a change in that frame
       // is still seen by the first call after the gap.
       const now = performance.now();
       if (now - lastPaintAt < MIN_FRAME_MS) return;
       layer?.refresh?.();
-      const markers = mapMarkers(frame);
+      const markers = mapMarkers(/** @type {import('../types/ui-map.js').MiniFrame} */ (frame));
       const key = markersKey(markers);
       const size = cssSize(canvas);
       const changed = !last
@@ -627,14 +627,14 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
         || last.size !== size
         || last.key !== key
         || last.ver !== layer?.mapVersion
-        || Math.hypot(view.cx - last.cx, view.cz - last.cz) > 0.05
-        || Math.abs(view.heading - last.heading) > 0.01;
+        || Math.hypot(/** @type {import('../types/ui-map.js').MiniView} */ (view).cx - last.cx, /** @type {import('../types/ui-map.js').MiniView} */ (view).cz - last.cz) > 0.05
+        || Math.abs(/** @type {import('../types/ui-map.js').MiniView} */ (view).heading - last.heading) > 0.01;
       if (!changed) return;
       lastPaintAt = now;
-      last = { cx: view.cx, cz: view.cz, heading: view.heading, key, mode: currentMode, size, ver: layer?.mapVersion };
-      paint(view, markers, size);
+      last = { cx: /** @type {import('../types/ui-map.js').MiniView} */ (view).cx, cz: /** @type {import('../types/ui-map.js').MiniView} */ (view).cz, heading: /** @type {import('../types/ui-map.js').MiniView} */ (view).heading, key, mode: currentMode, size, ver: layer?.mapVersion };
+      paint(/** @type {import('../types/ui-map.js').MiniView} */ (view), markers, size);
     },
-    setMode(next) {
+    setMode(/** @type {string} */ next) {
       currentMode = next === 'turn' ? 'turn' : 'north';
       canvas.setAttribute('aria-label', label(currentMode));
     },

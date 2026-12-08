@@ -10,6 +10,7 @@ import { PAD_BUTTONS } from '../gamepadinput.js';
 
 const defaultLoad = () => import('./denshopview.js');
 
+/** @param {Record<string, unknown> & { onUnavailable?: () => void }} [opts] */
 export function createLazyDenShop(opts = {}, load = defaultLoad) {
   let view = /** @type {ReturnType<typeof import('./denshopview.js').createDenShopView> | null} */ (null);
   let loading = /** @type {Promise<ReturnType<typeof import('./denshopview.js').createDenShopView> | null> | null} */ (null);
@@ -31,7 +32,7 @@ export function createLazyDenShop(opts = {}, load = defaultLoad) {
   }
 
   return {
-    setActive(on) {
+    setActive(/** @type {unknown} */ on) {
       active = !!on;
       if (view) { view.setActive(active); return; }
       if (!active) return;
@@ -51,18 +52,18 @@ export function createLazyDenShop(opts = {}, load = defaultLoad) {
       });
     },
     // The home screen's My den button: the sheet with no walk under it. `o.onWalkIn` runs after it closes.
-    openHome(o = {}) {
+    /** @param {{ onWalkIn?: () => void }} [o] */ openHome(o = {}) {
       if (view) { view.openHome(o); return; }
       ensure().then((v) => { if (v) v.openHome(o); else opts.onUnavailable?.(); });
     },
     // The pad's shortcut buttons while the panel is up (L1/R1 tabs, X put away, Start done); true = taken.
-    padButton(i) {
+    /** @param {number} i */ padButton(i) {
       if (!view) return false;
       // The pause card of a den walk says "Press Y for the Den shop": the pad is in menu mode there, so Y answers here too.
       if (i === PAD_BUTTONS.Y && active && !view.isOpen) { view.open(); return true; }
       return view.padButton(i);
     },
-    close(arg) { if (view) view.close(arg); else wantOpen = false; },
+    /** @param {{ walkOn?: boolean }} [arg] */ close(arg) { if (view) view.close(arg); else wantOpen = false; },
     get isOpen() { return !!view && view.isOpen; },
     get isAsking() { return !!view && view.isAsking; },
     get isActive() { return active; },

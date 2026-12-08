@@ -35,6 +35,7 @@ const RING_PAD = 7;       // px between the control and the ring
 const RING_GROW = 9;      // more, when the ring is drawn bigger (a nudge)
 
 // Is this control on the page and shown?
+/** @param {Element | null | undefined} el */
 function shown(el) {
   if (!el || typeof el.getBoundingClientRect !== 'function') return false;
   if (el.classList?.contains('hidden') || el.classList?.contains('gone')) return false;
@@ -52,14 +53,16 @@ function shown(el) {
 // Above if that is clear, else below, else to the left.
 const ARROW_REACH = 30; // the arrow's 7px gap, its 16px height and its bob
 const ARROW_HALF = 13;
+/** @param {import('../types/ui-hud.js').Box} a @param {import('../types/ui-hud.js').Box} b */
 const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+/** @param {import('../types/ui-hud.js').RingRect} rect @param {{ width: number, height: number } | null | undefined} page @param {number} [pad] @param {import('../types/ui-hud.js').RingNeighbour[]} [others] */
 export function ringBox(rect, page, pad = RING_PAD, others = []) {
-  const box = {
+  const box = /** @type {import('../types/ui-hud.js').RingBox} */ ({
     left: rect.left - pad,
     top: rect.top - pad,
     width: rect.width + pad * 2,
     height: rect.height + pad * 2,
-  };
+  });
   // The ring never covers a neighbouring button: on the side that button is on, it stops short of it.
   for (const o of others) {
     const s = o.solid;
@@ -81,10 +84,10 @@ export function ringBox(rect, page, pad = RING_PAD, others = []) {
       bottom: { left: cx - ARROW_HALF, right: cx + ARROW_HALF, top: box.top + box.height, bottom: box.top + box.height + ARROW_REACH },
       left: { left: box.left - ARROW_REACH, right: box.left, top: cy - ARROW_HALF, bottom: cy + ARROW_HALF },
     };
-    const fits = (side) => (side !== 'top' || zone.top.top >= 0)
+    const fits = (/** @type {string} */ side) => (side !== 'top' || zone.top.top >= 0)
       && (side !== 'bottom' || !page || zone.bottom.bottom <= page.height)
       && (side !== 'left' || zone.left.left >= 0)
-      && !others.some((o) => meets(zone[side], o));
+      && !others.some((o) => meets(zone[/** @type {keyof typeof zone} */ (side)], o));
     if (!fits(box.arrow)) box.arrow = ['top', 'bottom', 'left'].find(fits) ?? box.arrow;
   }
   return box;
@@ -120,8 +123,8 @@ export function createGuideBubble({ hud, root = document.getElementById('hud'), 
   ringEl.appendChild(thumbEl);
   root.appendChild(ringEl);
 
-  let hint = /** @type {{ text: string, pic: string, keys?: unknown[], more?: string, chip?: string, ring: string | null, grow?: boolean, thumb?: string } | null} */ (null);   // { text, pic, ring }
-  let guide = /** @type {{ text: string, pic: string, keys?: unknown[], more?: string, chip?: string, ring: string | null, grow?: boolean, thumb?: string } | null} */ (null);  // { text, pic, keys, more, chip, ring, grow, thumb }
+  let hint = /** @type {import('../types/ui-hud.js').GuideView | null} */ (null);   // { text, pic, ring }
+  let guide = /** @type {import('../types/ui-hud.js').GuideView | null} */ (null);  // { text, pic, keys, more, chip, ring, grow, thumb }
   let drawn = '';
   let ringKey = '';
 
@@ -155,7 +158,7 @@ export function createGuideBubble({ hud, root = document.getElementById('hud'), 
     const v = hint ?? guide;
     const touch = !!getIsTouch();
     const name = v && !v.chip ? v.ring : null;
-    const sel = name && (touch || KEYBOARD_RINGS.has(name)) ? RING_TARGETS[name] : null;
+    const sel = name && (touch || KEYBOARD_RINGS.has(name)) ? /** @type {Readonly<Record<string, string>>} */ (RING_TARGETS)[name] : null;
     const target = sel ? doc.querySelector(sel) : null;
     if (!shown(target)) {
       if (ringKey !== '') { ringKey = ''; ringEl.classList.add('hidden'); }
@@ -191,12 +194,12 @@ export function createGuideBubble({ hud, root = document.getElementById('hud'), 
 
   return {
     // A hint (src/hints.js): its line, its picture and the control it is about.
-    hint(text, pic, ring = /** @type {string | null} */ (null)) {
-      hint = typeof text === 'string' && text ? { text, pic: pic || '', ring } : null;
+    /** @param {string | null} text @param {unknown} [pic] */ hint(text, pic, ring = /** @type {string | null} */ (null)) {
+      hint = typeof text === 'string' && text ? { text, pic: /** @type {string} */ (pic || ''), ring } : null;
       draw();
     },
     // The guided walk's line, or null to put it away.
-    guide(view) {
+    /** @param {import('../types/ui-hud.js').GuideView | null} view */ guide(view) {
       guide = view && typeof view.text === 'string' && view.text ? { ...view } : null;
       draw();
     },

@@ -1,5 +1,5 @@
 {
-  "total": 635,
+  "total": 630,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -136,15 +136,12 @@
     "src/ui/colonypanel.js": 1,
     "src/ui/confirmcard.js": 3,
     "src/ui/denshopview.js": 2,
-    "src/ui/dressingroom.js": 2,
     "src/ui/dressingroomview.js": 3,
     "src/ui/fightui.js": 3,
-    "src/ui/freshcat.js": 1,
     "src/ui/guidebubble.js": 1,
     "src/ui/holidayflair.js": 1,
     "src/ui/homebase.js": 4,
-    "src/ui/mappan.js": 1,
-    "src/ui/minimap.js": 3,
+    "src/ui/minimap.js": 2,
     "src/ui/nextthing.js": 3,
     "src/ui/party.js": 1,
     "src/ui/placecard.js": 3,

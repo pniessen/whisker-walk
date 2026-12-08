@@ -25,6 +25,7 @@ export const POP_WAIT_MS = 6000; // a pop never waits longer than this for the t
 const RETRY_MS = 400;
 const NAME = new Map(SKILLS.map((s) => [s.id, s.name]));
 
+/** @param {{ root: HTMLElement, hud: { toast: (text: string, points: number) => unknown, toastBusy?: () => boolean }, setTimer?: (fn: () => void, ms: number) => number, clearTimer?: (t: number) => void, profile?: typeof getProfile }} opts */
 export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer = clearTimeout, profile = getProfile }) {
   const doc = root.ownerDocument || document;
   const el = doc.createElement('div');
@@ -33,22 +34,22 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
   el.setAttribute('role', 'group');
   root.appendChild(el);
 
-  let order = []; // earned ids shown, oldest first
-  let queue = []; // earned mid-walk, waiting to pop
-  let popping = null;
-  let fresh = null; // the id wearing the gold ring
-  let timers = [];
+  /** @type {string[]} */ let order = []; // earned ids shown, oldest first
+  /** @type {string[]} */ let queue = []; // earned mid-walk, waiting to pop
+  /** @type {string | null} */ let popping = null;
+  /** @type {string | null} */ let fresh = null; // the id wearing the gold ring
+  /** @type {number[]} */ let timers = [];
   let waited = 0;
-  const later = (fn, ms) => { const t = setTimer(fn, ms); timers.push(t); return t; };
+  const later = (/** @type {() => void} */ fn, /** @type {number} */ ms) => { const t = setTimer(fn, ms); timers.push(t); return t; };
 
-  const known = (ids) => (Array.isArray(ids) ? ids : []).filter((id) => NAME.has(id));
+  const known = (/** @type {unknown} */ ids) => (Array.isArray(ids) ? ids : []).filter((id) => NAME.has(id));
 
-  function badge(id) {
+  function badge(/** @type {string} */ id) {
     const b = doc.createElement('button');
     b.type = 'button';
     b.className = `hud-badge${id === fresh ? ' new' : ''}${id === popping ? ' pop' : ''}`;
     b.dataset.skill = id;
-    b.textContent = ICONS[id] || '🐾';
+    b.textContent = ICONS[/** @type {keyof typeof ICONS} */ (id)] || '🐾';
     b.setAttribute('aria-label', phrase('skillbadge.aria', NAME.get(id)));
     b.addEventListener('click', () => hud.toast(phrase('skillbadge.does', id), 0));
     return b;
@@ -92,7 +93,7 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
     const me = el.getBoundingClientRect();
     const h = me.height || 0;
     if (!h) return;
-    const box = (sel) => {
+    const box = (/** @type {string} */ sel) => {
       const o = root.querySelector(sel);
       if (!o || !o.offsetHeight || o.classList.contains('hidden')) return null;
       const r = o.getBoundingClientRect();
@@ -117,7 +118,7 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
     for (const sel of ['#hud-goals', '#hud-objective', '#hud-hint']) { const o = root.querySelector(sel); if (o) /** @type {ResizeObserver} */ (watcher).observe(o); }
   }
   // The job box arrives later (the lazy jobs chunk): watch for it, then follow its size like the goals pill's.
-  let jobEl = null;
+  /** @type {Element | null} */ let jobEl = null;
   const onKids = () => { const j = root.querySelector('.hud-job'); if (j && j !== jobEl) { jobEl = j; watcher?.observe(j); } place(); };
   const kids = win && typeof win.MutationObserver === 'function' ? new win.MutationObserver(onKids) : null;
   kids?.observe(root, { childList: true });
@@ -133,7 +134,7 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
       return;
     }
     waited = 0;
-    popping = queue.shift();
+    popping = /** @type {string} */ (queue.shift());
     fresh = popping;
     if (!order.includes(popping)) order.push(popping);
     render();
@@ -143,7 +144,7 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
 
   return {
     // The badges for a walk's start: the earned ids in the save, no pop.
-    set(ids) {
+    set(/** @type {unknown} */ ids) {
       for (const t of timers) clearTimer(t);
       timers = []; queue = []; popping = null; fresh = null; waited = 0;
       const have = new Set(known(ids));
@@ -151,7 +152,7 @@ export function createBadgeStrip({ root, hud, setTimer = setTimeout, clearTimer 
       render();
     },
     // Skills earned just now: each pops in, one at a time.
-    earn(ids) {
+    earn(/** @type {unknown} */ ids) {
       for (const id of known(ids)) if (!order.includes(id) && !queue.includes(id)) queue.push(id);
       pump();
     },

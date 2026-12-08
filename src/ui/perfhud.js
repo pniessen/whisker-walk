@@ -15,9 +15,9 @@ import { escapeHtml } from '../game/util.js';
 const REFRESH_MS = 500;
 const DASH = '–';
 
-const onOff = (v) => (v ? 'on' : 'off');
+const onOff = (/** @type {boolean} */ v) => (v ? 'on' : 'off');
 
-export function formatPerfLines(s) {
+export function formatPerfLines(/** @type {import('../types/ui-home.js').PerfSnapshot} */ s) {
   const f = s.frame;
   const hasData = s.fps > 0;
   const fps = hasData ? String(Math.round(s.fps)) : DASH;
@@ -42,7 +42,7 @@ export function formatPerfLines(s) {
 
 // The adaptive-quality line, from game/adaptquality.js's status object.
 // Built only in the 500 ms refresh, never per frame.
-export function formatAdapt(st) {
+export function formatAdapt(/** @type {ReturnType<typeof import('../game/adaptquality.js').createQualityAdapter>['status'] | null | undefined} */ st) {
   if (!st) return DASH;
   if (st.mode === 'manual') return 'manual';
   if (st.mode === 'reduced-motion') return 'reduced motion';
@@ -50,7 +50,7 @@ export function formatAdapt(st) {
   // The 30 fps cap is the step after the last rung (CAP_RUNG): shown as the
   // floor rung plus the cap, never as a seventh rung. The bottom rung past it
   // (BARE_RUNG) is named: 'bare' with its 30 fps pacer.
-  const rung = (r) => (r >= BARE_RUNG ? 'bare (lite, fewer pixels, no sparkle effects) + 30 fps cap'
+  const rung = (/** @type {number} */ r) => (r >= BARE_RUNG ? 'bare (lite, fewer pixels, no sparkle effects) + 30 fps cap'
     : `${Math.min(r, FLOOR_RUNG)}/${FLOOR_RUNG}${r > FLOOR_RUNG || (r === st.rung && st.cap30) ? ' + 30 fps cap' : ''}`);
   if (st.mode === 'forced') return `forced rung ${rung(st.rung)} (?rung)`;
   const start = st.startRung >= BARE_RUNG ? 'bare' : `${Math.min(st.startRung, FLOOR_RUNG)}${st.startRung > FLOOR_RUNG ? ' + cap' : ''}`;
@@ -63,14 +63,14 @@ export function formatAdapt(st) {
 // entries, newest first, when that line is tapped open. Its own element, so
 // the readout above it is never taller than before.
 export const DIAG_SHOWN = 4;
-const pad2 = (n) => String(n).padStart(2, '0');
-function clockOf(ms) {
+const pad2 = (/** @type {number} */ n) => String(n).padStart(2, '0');
+function clockOf(/** @type {number} */ ms) {
   const d = new Date(ms);
   return Number.isFinite(d.getTime()) ? `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}` : '--:--:--';
 }
 // `earlier`: failures kept on this device from earlier loads (crashlog.js
 // records), listed under this load's own, marked 'earlier'.
-export function formatDiagHtml(entries, total, open, shown = DIAG_SHOWN, earlier = []) {
+export function formatDiagHtml(/** @type {import('../types/ui-home.js').DiagEntry[]} */ entries, /** @type {number} */ total, /** @type {boolean} */ open, shown = DIAG_SHOWN, /** @type {import('../types/ui-home.js').EarlierEntry[]} */ earlier = []) {
   const hasNow = !!total && entries.length > 0;
   if (!hasNow && !earlier.length) return '';
   const earlyWord = earlier.length ? `${hasNow ? ' · ' : ''}${earlier.length} earlier` : '';
@@ -92,17 +92,17 @@ export function formatDiagHtml(entries, total, open, shown = DIAG_SHOWN, earlier
 // The renderer's memory counts read at the last walk end (diagnostics.js
 // noteMemory): one line under the failure line, or nothing before the first
 // walk has ended. A count that creeps up walk after walk is a leak.
-export function formatMemoryLine(r) {
+export function formatMemoryLine(/** @type {import('../types/ui-home.js').MemoryReading | null | undefined} */ r) {
   if (!r) return '';
   return `after last walk: ${r.geometries} geometries, ${r.textures} textures, ${r.programs} programs`;
 }
 
-export function createPerfHud({ renderer, settings, coarse, adapter, diagnostics = /** @type {{ version: number, memory: () => unknown[], entries: () => unknown[], total: number, earlier?: () => unknown[] } | null} */ (null), build = '' }) {
+export function createPerfHud(/** @type {{ renderer: import('three').WebGLRenderer, settings: ReturnType<typeof import('../settings.js').createSettings>, coarse?: boolean, adapter?: ReturnType<typeof import('../game/adaptquality.js').createQualityAdapter> | null, diagnostics?: import('../types/ui-home.js').PerfDiagnostics | null, build?: string }} */ { renderer, settings, coarse, adapter, diagnostics = /** @type {import('../types/ui-home.js').PerfDiagnostics | null} */ (null), build = '' }) {
   const stats = createFrameStats();
   const counter = createRenderCounter(renderer);
   // One snapshot object, refilled on each refresh, so formatPerfLines gets a
   // plain value bag without a fresh allocation per update.
-  const snap = {
+  const snap = /** @type {import('../types/ui-home.js').PerfSnapshot} */ ({
     fps: 0, frameMs: 0, worstMs: 0, workMs: 0,
     tierName: '', quality: '', coarse: !!coarse,
     shadowMapSize: 0, postFx: false, normalMaps: false,
@@ -111,7 +111,7 @@ export function createPerfHud({ renderer, settings, coarse, adapter, diagnostics
     device: '',
     build: String(build || ''),
     frame: counter.frame,
-  };
+  });
 
   let el = /** @type {HTMLElement} */ (/** @type {unknown} */ (null));
   let enabled = false;
@@ -155,7 +155,7 @@ export function createPerfHud({ renderer, settings, coarse, adapter, diagnostics
     return el;
   }
 
-  function setEnabled(on) {
+  function setEnabled(/** @type {boolean} */ on) {
     on = !!on;
     if (on === enabled) return;
     enabled = on;
@@ -174,14 +174,14 @@ export function createPerfHud({ renderer, settings, coarse, adapter, diagnostics
 
   // session is passed in beside the timestamp (null at the home base, where
   // there is nothing to count and we only keep the frame clock honest).
-  function frameStart(now, session) {
+  function frameStart(/** @type {number} */ now, /** @type {import('../types/ui-home.js').PerfSession | null} */ session) {
     if (!enabled) return;
     stats.tick(now);
     startedAt = now;
     if (session) counter.beginFrame(session.scene);
   }
 
-  function frameEnd(session, now) {
+  function frameEnd(/** @type {import('../types/ui-home.js').PerfSession | null} */ session, /** @type {number} */ now) {
     if (!enabled) return;
     if (!session) {
       el.classList.add('hidden');
@@ -209,7 +209,7 @@ export function createPerfHud({ renderer, settings, coarse, adapter, diagnostics
     snap.bare = !!adapter?.bareNow?.();
     snap.bufferW = renderer.domElement.width;
     snap.bufferH = renderer.domElement.height;
-    snap.strays = session.strayCats?.strays?.length ?? 0;
+    snap.strays = /** @type {{ strays?: unknown[] } | undefined} */ (session.strayCats)?.strays?.length ?? 0;
     snap.adapt = formatAdapt(adapter?.status);
     snap.device = adapter?.status?.device ?? '';
     el.textContent = formatPerfLines(snap).join('\n');

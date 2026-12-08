@@ -25,7 +25,7 @@ const A_CYCLE_HOLD_MS = 6000;
 const CONFETTI_COLORS = ['#ff8fb1', '#f2c14e', '#7ee2a0', '#7fc4ff', '#c79bff', '#ffffff'];
 
 // 1st, 2nd, 3rd, 4th ... 11th, 12th, 13th, 21st, 101st, 111th.
-export function ordinal(n) {
+export function ordinal(/** @type {unknown} */ n) {
   const v = Math.abs(Math.trunc(Number(n) || 0));
   const last2 = v % 100;
   let suffix = 'th';
@@ -40,18 +40,19 @@ export function ordinal(n) {
 
 // "a" or "an" by the first letter, so "an Admiral Hat" works if one is added.
 // Plural names ("Star Sunglasses", "Golden Paw Booties") take no article: ''.
-export function article(name) {
+export function article(/** @type {unknown} */ name) {
   const n = String(name ?? '').trim();
   if (/s$/i.test(n) && !/ss$/i.test(n)) return '';
   return /^[aeiou]/i.test(n) ? 'an' : 'a';
 }
 
-function aName(name) {
+function aName(/** @type {unknown} */ name) {
   const n = String(name ?? 'surprise');
   const a = article(n);
   return a ? `${a} ${n}` : n;
 }
 
+/** @param {number} visit @param {() => number} [rng] @param {number} [countOverride] */
 export function confettiHtml(visit, rng = Math.random, countOverride) {
   const count = countOverride ?? confettiCount(visit);
   let out = '<div class="visit-confetti" aria-hidden="true">';
@@ -68,10 +69,10 @@ export function confettiHtml(visit, rng = Math.random, countOverride) {
 // The inner markup of the card for one stage: 'start' (what shows first) or
 // 'revealed' (after the present is opened). Cycle-backs have no present, so
 // they only ever use 'start'. Pure and escaped.
-export function celebrationHtml(milestone, { petName, stage = 'start', thumb } = /** @type {any} */ ({})) {
+export function celebrationHtml(/** @type {Partial<import('../types/ui-home.js').VisitMilestone> | null | undefined} */ milestone, { petName, stage = 'start', thumb } = /** @type {any} */ ({})) {
   const m = milestone || {};
   const n = Number(m.visit) || 0;
-  const prize = m.prize || {};
+  const prize = /** @type {Partial<import('../types/ui-home.js').VisitMilestone['prize']>} */ (m.prize || {});
   const isNew = prize.isNew !== false;
   const name = escapeHtml(prize.name ?? 'surprise');
   const cat = escapeHtml(petName || 'Your cat');
@@ -124,6 +125,7 @@ export function celebrationHtml(milestone, { petName, stage = 'start', thumb } =
 const REVEAL_LOCK_MS = 500;
 const GIFT_SIZE = 56; // px, matches .visit-cel-gift
 
+/** @template {unknown[]} A @param {(...args: A) => unknown} fn @param {A} args */
 function safe(fn, ...args) {
   try { fn(...args); } catch (err) { console.warn('visit celebration callback failed', err); note('ui', err); }
 }
@@ -134,7 +136,7 @@ export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
 } = /** @type {any} */ ({})) {
   let root = /** @type {HTMLElement | null} */ (null);
   let card = /** @type {HTMLElement | null} */ (null);
-  let current = /** @type {{ milestone: { style: string, visit: number, prize: { id: string } }, petName: string | undefined, thumb: string | undefined, anchor: unknown, opened: boolean, locked: boolean, hold: number | null } | null} */ (null);
+  let current = /** @type {{ milestone: import('../types/ui-home.js').VisitMilestone, petName: string | undefined, thumb: string | undefined, anchor: import('../types/ui-home.js').CelebrationAnchor, opened: boolean, locked: boolean, hold: number | null } | null} */ (null);
   let timers = /** @type {unknown[]} */ ([]);
   // Put away (setAway) while a sheet, the wardrobe or the builder covers
   // home: hidden, its timers stopped, and back as it was when home returns.
@@ -152,7 +154,7 @@ export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
     follow = null;
   }
 
-  function startFollowing(anchor) {
+  function startFollowing(/** @type {import('../types/ui-home.js').CelebrationAnchor} */ anchor) {
     const view = mount.ownerDocument?.defaultView;
     if (!view?.addEventListener) return;
     const fn = () => { if (card) place(anchor); };
@@ -176,13 +178,13 @@ export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
     away = false;
   }
 
-  function finish(reason) {
+  function finish(/** @type {string} */ reason) {
     if (!root) return;
     teardown();
     safe(onClose, reason);
   }
 
-  function fadeThenClose(holdMs) {
+  function fadeThenClose(/** @type {number} */ holdMs) {
     if (current) current.hold = holdMs; // what setAway re-arms on the way back
     timers.push(setTimer(() => {
       if (root) root.classList.add('fade');
@@ -190,17 +192,17 @@ export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
     }, holdMs));
   }
 
-  function focusButton(sel) {
+  function focusButton(/** @type {string} */ sel) {
     try { card?.querySelector?.(sel)?.focus?.(); } catch { /* focus is a nicety */ }
   }
 
-  function setCard(stage) {
+  function setCard(/** @type {'start' | 'revealed'} */ stage) {
     const thumb = /** @type {NonNullable<typeof current>} */ (current).milestone.style === 'C' ? undefined : /** @type {NonNullable<typeof current>} */ (current).thumb;
     /** @type {NonNullable<typeof card>} */ (card).innerHTML = celebrationHtml(/** @type {NonNullable<typeof current>} */ (current).milestone, { petName: /** @type {NonNullable<typeof current>} */ (current).petName, stage, thumb });
   }
 
   // Style C hangs next to the cat. anchor is an Element or a () => DOMRect.
-  function place(anchor) {
+  function place(/** @type {import('../types/ui-home.js').CelebrationAnchor} */ anchor) {
     const view = mount.ownerDocument?.defaultView;
     const vw = view?.innerWidth || 375;
     const vh = view?.innerHeight || 812;
@@ -230,9 +232,9 @@ export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
     }
   }
 
-  function handleClick(ev) {
+  function handleClick(/** @type {{ target: unknown }} */ ev) {
     if (!root || !current) return;
-    const btn = ev?.target?.closest ? /** @type {HTMLElement} */ (ev.target).closest('[data-vc]') : null;
+    const btn = /** @type {HTMLElement | null} */ (ev?.target)?.closest ? /** @type {HTMLElement} */ (ev.target).closest('[data-vc]') : null;
     const action = /** @type {HTMLElement | null} */ (btn)?.dataset?.vc;
     const { milestone } = current;
     if (action === 'open' && !current.opened) {
@@ -264,7 +266,7 @@ export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
   }
 
   return {
-    show(milestone, { petName, anchor, thumb } = /** @type {any} */ ({})) {
+    show(/** @type {import('../types/ui-home.js').VisitMilestone | null | undefined} */ milestone, { petName, anchor, thumb } = /** @type {any} */ ({})) {
       if (root || !milestone) return false;
       const style = ['A', 'B', 'C'].includes(milestone.style) ? milestone.style : 'A';
       const m = { ...milestone, style };
@@ -298,7 +300,7 @@ export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
       else if (!isNew && style === 'C') fadeThenClose(C_CYCLE_HOLD_MS);
       else if (!isNew && style === 'A') fadeThenClose(A_CYCLE_HOLD_MS);
       if (style === 'B' || !isNew) {
-        current.opened = true;
+        /** @type {NonNullable<typeof current>} */ (current).opened = true;
         // A cycle-back has no present: the card itself is the reveal. main
         // must not wear anything when prize.isNew is false.
         safe(onOpen, m);
@@ -324,7 +326,7 @@ export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
     // setAway(true): hide it, stopping its timers, so a hold cannot run out
     // unseen; nothing closes and nothing is worn or marked. setAway(false):
     // back, with its hold started again in full.
-    setAway(on) {
+    setAway(/** @type {boolean} */ on) {
       const want = !!on && !!root;
       if (want === away) return;
       away = want;
@@ -337,7 +339,7 @@ export function createVisitCelebration(/** @type {HTMLElement} */ mount, {
         return;
       }
       root.classList.remove('away');
-      if (/** @type {NonNullable<typeof current>} */ (current).hold !== null) fadeThenClose(/** @type {NonNullable<typeof current>} */ (current).hold);
+      if (/** @type {NonNullable<typeof current>} */ (current).hold !== null) fadeThenClose(/** @type {number} */ (/** @type {NonNullable<typeof current>} */ (current).hold));
       if (/** @type {NonNullable<typeof current>} */ (current).milestone.style === 'C') place(/** @type {NonNullable<typeof current>} */ (current).anchor);
     },
   };

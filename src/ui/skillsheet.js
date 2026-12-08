@@ -26,7 +26,7 @@ import { safeCount } from './hometabs.js';
 // LOCKED CARDS SHOW THE FEAT IN FULL. The challenge text is the content of
 // this wave — a card that hid "Tip over 25 things" behind a "???" would
 // leave the player with nothing to aim at.
-function skillCard(state, skill) {
+function skillCard(/** @type {unknown} */ state, /** @type {typeof SKILLS[number]} */ skill) {
   const earned = hasSkill(state, skill.id);
   // skillProgress returns null only for an unknown id, and we're iterating
   // the catalog — but a missing entry must still not throw on a render path.
@@ -77,7 +77,7 @@ function skillCard(state, skill) {
 // save therefore renders every ability in the catalog locked at 0 (eleven as
 // v18 shipped, twelve since Sea Legs came back in v20), which is the
 // correct first-run screen, not an error case.
-export function renderSkillsHtml(state) {
+export function renderSkillsHtml(/** @type {unknown} */ state) {
   const earnedCount = SKILLS.filter((s) => hasSkill(state, s.id)).length;
   const sections = SKILL_FAMILIES.map((fam) => {
     const members = SKILLS.filter((s) => s.family === fam.id);
@@ -99,7 +99,7 @@ export function renderSkillsHtml(state) {
 // `owned` is progression.ownedMoves(); `canBuy(id)` is progression.canBuyMove.
 // Pure and total: any state or options render, a throwing canBuy counts as no.
 // ---------------------------------------------------------------------------
-export function renderFightMovesHtml(state, opts) {
+export function renderFightMovesHtml(/** @type {{ fightsWon?: unknown } | null | undefined} */ state, /** @type {{ owned?: string[], canBuy?: (id: string) => unknown } | null | undefined} */ opts) {
   const won = Number(state && state.fightsWon);
   const fightsWon = Number.isFinite(won) && won > 0 ? Math.floor(won) : 0;
   const owned = opts && Array.isArray(opts.owned) ? opts.owned : [];
