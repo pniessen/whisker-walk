@@ -205,6 +205,34 @@
    "touch": "The way to your home starts in {place}.",
    "keys": "The way to your home starts in {place}."
   },
+  "home.week.park": {
+   "touch": "Something new to sniff: go and explore {place}!",
+   "keys": "Something new to sniff: go and explore {place}!"
+  },
+  "home.week.park-buy": {
+   "touch": "Open {place} for {n} 🐾 and go and explore!",
+   "keys": "Open {place} for {n} 🐾 and go and explore!"
+  },
+  "home.week.job": {
+   "touch": "Someone needs a paw in {place}. Go and help!",
+   "keys": "Someone needs a paw in {place}. Go and help!"
+  },
+  "home.week.market": {
+   "touch": "Smell that cheese? Go and see {place}!",
+   "keys": "Smell that cheese? Go and see {place}!"
+  },
+  "home.week.market-buy": {
+   "touch": "Open {place} for {n} 🐾 and go to market!",
+   "keys": "Open {place} for {n} 🐾 and go to market!"
+  },
+  "home.week.story": {
+   "touch": "A story is waiting in {place}. Go and find out!",
+   "keys": "A story is waiting in {place}. Go and find out!"
+  },
+  "home.week.find": {
+   "touch": "Something to wear is hiding out there. Look for a twinkle!",
+   "keys": "Something to wear is hiding out there. Look for a twinkle!"
+  },
   "home.opens": {
    "touch": "Explore here again to open {place}!",
    "keys": "Explore here again to open {place}!"
@@ -623,6 +651,34 @@
   "home.way": {
    "touch": "The way to your home starts in Peopleville.",
    "keys": "The way to your home starts in Peopleville."
+  },
+  "home.week.park": {
+   "touch": "Something new to sniff: go and explore Peopleville!",
+   "keys": "Something new to sniff: go and explore Peopleville!"
+  },
+  "home.week.park-buy": {
+   "touch": "Open Peopleville for 3 🐾 and go and explore!",
+   "keys": "Open Peopleville for 3 🐾 and go and explore!"
+  },
+  "home.week.job": {
+   "touch": "Someone needs a paw in Peopleville. Go and help!",
+   "keys": "Someone needs a paw in Peopleville. Go and help!"
+  },
+  "home.week.market": {
+   "touch": "Smell that cheese? Go and see Peopleville!",
+   "keys": "Smell that cheese? Go and see Peopleville!"
+  },
+  "home.week.market-buy": {
+   "touch": "Open Peopleville for 3 🐾 and go to market!",
+   "keys": "Open Peopleville for 3 🐾 and go to market!"
+  },
+  "home.week.story": {
+   "touch": "A story is waiting in Peopleville. Go and find out!",
+   "keys": "A story is waiting in Peopleville. Go and find out!"
+  },
+  "home.week.find": {
+   "touch": "Something to wear is hiding out there. Look for a twinkle!",
+   "keys": "Something to wear is hiding out there. Look for a twinkle!"
   },
   "home.opens": {
    "touch": "Explore here again to open Peopleville!",

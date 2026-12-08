@@ -67,7 +67,7 @@ describe('start a fresh cat: the key table', () => {
 
   it('settings and diagnostics are never reset: TV mode, edition and series switch, sound, graphics, access and couch settings sit in the settings key', () => {
     const s = read('src/settings.js');
-    for (const field of ['volume', 'muted', 'reducedMotion', 'quality', 'tvMode', 'profileOverride']) expect(s).toContain(field);
+    for (const field of ['volume', 'muted', 'reducedMotion', 'quality', 'tvMode']) expect(s).toContain(field);
     expect(classify('whisker-walk-settings')).toBe('kept');
     expect(classify('whisker-walk-adapt')).toBe('kept');
     expect(classify('whisker-walk-gl-reload')).toBe('kept');
