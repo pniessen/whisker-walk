@@ -181,7 +181,6 @@ describe('the extras\' host', () => {
     const f = createLife(/** @type {any} */ ({}));
     expect(f.tick(0.016, 1)).toBe(false);
     f.update(/** @type {any} */ (null), /** @type {any} */ (null)); f.attach(); f.placed(() => null); f.intents([]); f.detach(); f.dispose();
-    expect(createTable(/** @type {any} */ ({}))).toEqual({});
   });
 });
 

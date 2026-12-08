@@ -41,7 +41,7 @@ function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /*
 /**
  * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string,
  *   createScene?: typeof createWorldScene, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document,
- *   now?: () => Date, features?: Parameters<typeof createFeatureHost>[0] }} deps
+ *   now?: () => Date, features?: Parameters<typeof createFeatureHost>[0], sound?: (kind: string) => void }} deps
  */
 export function createWalkMap(deps) {
   const doc = deps.doc ?? document;
@@ -171,7 +171,7 @@ export function createWalkMap(deps) {
   function startFeatures() {
     if (!scene?.api) return;
     const storage = safeStorage();
-    features.start({ scene: scene.api, root, view, stopsEl, getModel: () => model, getState: () => state, reduced: () => reduced, now: deps.now ?? (() => new Date()), lite: readMemory(storage).rung >= 6, storage, visit, showCard, redraw: () => loop.invalidate() });
+    features.start({ scene: scene.api, root, view, stopsEl, getModel: () => model, getState: () => state, reduced: () => reduced, now: deps.now ?? (() => new Date()), lite: readMemory(storage).rung >= 6, storage, visit, showCard, redraw: () => loop.invalidate(), sound: deps.sound });
   }
 
   // ---- the frame and the hands (loop.js, input.js) ------------------------------------------------------------------
@@ -281,7 +281,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, s
       const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: thumbUrl, createScene });
+        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: thumbUrl, createScene, sound });
         map.attach(at);
       };
       // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)

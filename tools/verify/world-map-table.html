@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>World map: the Board's table (S6)</title>
+<style>html,body{margin:0;background:#1c2431;font:15px system-ui;color:#f1e0c2}#host{position:relative;width:1280px;height:720px;padding:8px;box-sizing:border-box}</style>
+<div id="host" class="wm-frame wwm-host" data-wwm-host></div>
+<script>window.addEventListener('error', (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f88">' + String(e.message) + '</pre>'); window.__ready = true; });</script>
+<script type="module">
+// The Board's table map through the kit (world-map-kit.js), with three other made-up players in this throwaway browser's storage.
+//   npx vite --port 5236 &
+//   node scripts/record-page.mjs --url 'http://localhost:5236/tools/verify/world-map-table.html?table=1&state=mid' \
+//     --out tools/verify/world-map-table/after --size 1280x720 --shots close,whole,card,seatTop,seatLeft,seatRight,hold
+import { startKit } from '/tools/verify/world-map-kit.js';
+const save = (cat, area, name) => JSON.stringify({ area, points: 5, equipped: name ? { custom: 'c' } : { cat }, customCats: name ? [{ id: 'c', name }] : [] });
+localStorage.clear();
+localStorage.setItem('whisker-walk-players', JSON.stringify({ v: 1, active: 'p1', players: [{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }, { id: 'p4' }] }));
+localStorage.setItem('whisker-walk-save.p2', save('tabby', 'park', 'Pebble'));
+localStorage.setItem('whisker-walk-save.p3', save('tabby', 'park', 'Biscuit <b>'));
+localStorage.setItem('whisker-walk-save.p4', save('tabby', 'seaside', 'Sir Whiskerton the Third'));
+const kit = startKit();
+const press = (x, y) => document.querySelector('.wwm-view').dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 9, pointerType: 'touch', button: 0, bubbles: true }));
+const lift = (x, y) => document.querySelector('.wwm-view').dispatchEvent(new PointerEvent('pointerup', { clientX: x, clientY: y, pointerId: 9, pointerType: 'touch', button: 2, bubbles: true }));
+const base = window.__shot;
+window.__shot = async (name) => {
+  const seat = { seatTop: [640, 20], seatLeft: [20, 360], seatRight: [1260, 360] }[name];
+  if (seat) { await base('card'); press(...seat); lift(...seat); kit.step(10); await kit.wait(100); kit.still(); return name; }
+  if (name === 'hold') {
+    press(640, 700); lift(640, 700);
+    await base('card');
+    const slow = window.setTimeout; window.setTimeout = (f, ms, ...a) => (ms === 200 ? 0 : slow(f, ms, ...a)); // (the hold never finishes, so the picture can be taken)
+    const go = document.querySelector('.wwm-go');
+    const r = go?.getBoundingClientRect();
+    if (go) go.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, pointerId: 4, pointerType: 'touch', button: 0, bubbles: true }));
+    await kit.wait(300);
+    kit.step(10);
+    kit.still();
+    return name;
+  }
+  return base(name);
+};
+</script>

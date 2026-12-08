@@ -13,7 +13,7 @@ import { drawLandmark } from './landmarks.js';
 import { Soup } from './soup.js';
 import { groundH, slopeAt, drawLand, placeTints, SEA_Y, COAST } from './terrain.js';
 import { placeScenery, drawScenery, drawRiver } from './scenery.js';
-import { createCameraRig, NEAR } from './camera.js';
+import { createCameraRig, NEAR, TILT_START } from './camera.js';
 
 const DIR = new Vector3(0, 0.82, 0.57).normalize(); // the close view's direction (the style frames its overview along it)
 const LM_SCALE = 1.4; // landmarks are drawn about 9 units tall and scaled up so they read from the overview
@@ -207,7 +207,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     return Math.max(205 / (2 * t * camera.aspect), 112 / (2 * t)) * 1.02;
   }
   function fit() {
-    const o = style?.overview?.(camera, DIR); // the style's own whole-map framing (the board's), else the land's
+    const t = cam.wantTilt, dir = t === TILT_START ? DIR : new Vector3(0, Math.sin(t), Math.cos(t)); // (a held tilt, the table's, is framed along itself)
+    const o = style?.overview?.(camera, dir); // the style's own whole-map framing (the board's), else the land's
     if (o) { cam.setFrame({ centre: o.at, land: o.land, lockTilt: true }); cam.setRange(NEAR, o.dist); aim(); } else cam.setRange(NEAR, overviewDist());
   }
 
@@ -344,6 +345,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     anchorOf: (stopId) => { const s = placed.find((x) => x.id === stopId); return s ? { x: s.x, z: s.z, h: s.h, r: PLAZA_R } : null; },
     coast: style ? null : COAST,
     playGate: (node) => { openGate(makeGate(node)); },
+    refit: () => { fit(); aim(); },
   };
   return api;
 }
