@@ -177,9 +177,10 @@ describe('the whole garden is walkable', () => {
       }
     }
   });
-  it('the eight pot spots are open ground and apart from every seed spot', () => {
+  it('the eight pot spots are solid pots (since the solid pass: a clay pot is not walked through) on open ground, and apart from every seed spot', () => {
     for (const p of P.WATER_POT_SPOTS) {
-      expect(free(p.x, p.z, 0.4)).toBe(true);
+      expect(free(p.x, p.z, 0), `pot ${p.x},${p.z} is solid`).toBe(false);
+      expect(free(p.x + 1.0, p.z, 0.4) || free(p.x - 1.0, p.z, 0.4) || free(p.x, p.z + 1.0, 0.4) || free(p.x, p.z - 1.0, 0.4), `pot ${p.x},${p.z} has open ground beside it`).toBe(true);
       expect(inPond(p.x, p.z)).toBe(false);
       for (const set of P.SEED_SPOT_SETS) for (const s of set) expect(Math.hypot(s.x - p.x, s.z - p.z)).toBeGreaterThan(1.5);
     }
