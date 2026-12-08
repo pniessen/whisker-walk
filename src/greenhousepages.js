@@ -12,7 +12,7 @@ export const GREENHOUSE_FIND_IDS = Object.freeze(['palm', 'koi', 'catnip', 'orch
 export const GREENHOUSE_JOB_IDS = Object.freeze(['jobseeds', 'jobwater']);
 
 // The hints by journal id: empty here, filled by the lazy file (world/greenhousewords.js) when the chunk arrives.
-export const GREENHOUSE_HINTS = {};
+/** @type {Record<string, string>} */ export const GREENHOUSE_HINTS = {};
 
 export const GREENHOUSE_PAGE_WORDS = Object.freeze(Object.fromEntries(GREENHOUSE_PAGES.map(([id, , , name]) => [id, Object.freeze({
   name: () => name,

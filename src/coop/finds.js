@@ -29,7 +29,7 @@ import { farmPromptText } from '../game/farmplay.js';
 export const COLLECT_REACH = 1.6; // metres: cat one's own (game/interactions.js)
 export const CARRY_REACH = 1.2;
 export const FISH_HEAD_ID = 'market-fishhead-1'; // the Market stray's supper: a job item cat two may carry (test/coopm5market.test.js holds it to the mission's own id)
-const takes = (it) => it && (!it.job || it.id === FISH_HEAD_ID);
+const takes = (/** @type {import('../types/coop.js').CarryItem | null | undefined} */ it) => it && (!it.job || it.id === FISH_HEAD_ID);
 export const MOUND_REACH = 1.2;
 const GOLD = 0xf2c14e;
 const NOSE_RANGE = 22, NOSE_TRAIL_DIST = 6, NOSE_REFRESH = 3.5, NOSE_RETRY = 1;
@@ -37,25 +37,24 @@ const WHISKER_RANGE = 12, WHISKER_MIN_GAP = 0.6, WHISKER_MAX_GAP = 2.6;
 
 const air = new THREE.Vector3(), paws = new THREE.Vector3();
 /** The button's own words for a place's line: the walk's "E — ..." in the pad's picture. */
-export const padText = (text) => (text ? `⟦interact⟧ ${text.replace(/^E\s*[—-]\s*/, '')}` : null);
-export const sniffRange = (breed, stars) => sniffReach(breed, stars);
+export const padText = (/** @type {string | null | undefined} */ text) => (text ? `⟦interact⟧ ${text.replace(/^E\s*[—-]\s*/, '')}` : null);
+export const sniffRange = (/** @type {unknown} */ breed, /** @type {Parameters<typeof sniffReach>[1]} */ stars) => sniffReach(breed, stars);
 
 /**
  * ctx: { progression, log, audio } (the walk's own); `drawn()` is cat two's drawn
  * group (what a held thing hangs from); `said(slot, label, points)` lets the
  * chunk show the finder's chip and the +N over its head.
  */
-/** @param {any} opts */
-export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] }) {
-  const mouth = /** @type {{ held: { id: string, kind: string, label?: string, job?: boolean, toy?: boolean, treat?: boolean } | null, grip: number, dropped: Map<string, object> }} */ (createMouth()); // cat two's own
+export function createFinds(/** @type {{ ctx: { progression: import('../types/coop.js').CoopProgression, log: import('../types/coop.js').CoopLog, audio?: import('../types/coop.js').CoopAudio }, drawn: () => import('three').Object3D | undefined, said?: (slot: number, label: string, points: number) => void, pick?: () => import('../types/coop.js').SecondPick | null, tally?: number[] }} */ { ctx, drawn, said = () => {}, pick, tally = [0, 0] }) {
+  const mouth = /** @type {import('../types/coop.js').Mouth} */ (createMouth()); // cat two's own
   let noseAt = 0, whiskerAt = 0, busy = false; // busy: an award cat two is paying right now (so the tally credits it, not cat one)
   const now = () => performance.now() / 1000;
-  const count = (slot, label, points = 0) => { tally[slot]++; said(slot, label, points); };
+  const count = (/** @type {number} */ slot, /** @type {string} */ label, points = 0) => { tally[slot]++; said(slot, label, points); };
 
-  const pawsY = (s, body, mover) => (s.ground.flat ? 0 : s.ground.y(body.position.x, body.position.z)) + mover.player.perchY; // the Reef is not a couch place: no float height here
+  const pawsY = (/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('three').Object3D} */ body, /** @type {import('../types/coop.js').Mover} */ mover) => (s.ground.flat ? 0 : s.ground.y(body.position.x, body.position.z)) + mover.player.perchY; // the Reef is not a couch place: no float height here
 
-  function nearestCollectible(s, p, y, g) {
-    let best = /** @type {{ id: string, label?: string } | null} */ (null), bestD = COLLECT_REACH;
+  function nearestCollectible(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').XZ} */ p, /** @type {number} */ y, /** @type {import('../types/coop.js').CoopSession['ground']} */ g) {
+    let best = /** @type {import('../types/coop.js').Collectible | null} */ (null), bestD = COLLECT_REACH;
     for (const c of s.areaData.collectibles) {
       if (!s.collectibleMeshes.has(c.id)) continue;
       const d = Math.hypot(c.x - p.x, c.z - p.z);
@@ -67,12 +66,13 @@ export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] 
   }
 
   // What the Farm reads of cat two: where it stands and faces, on the ground (it does not climb).
-  const farmCat = (body, mover) => ({ x: body.position.x, z: body.position.z, fx: -Math.sin(body.rotation.y), fz: -Math.cos(body.rotation.y), perched: mover.player.perchY > 0.05, inWater: !!mover.player.inWater });
+  const farmCat = (/** @type {import('three').Object3D} */ body, /** @type {import('../types/coop.js').Mover} */ mover) => ({ x: body.position.x, z: body.position.z, fx: -Math.sin(body.rotation.y), fz: -Math.cos(body.rotation.y), perched: mover.player.perchY > 0.05, inWater: !!mover.player.inWater });
 
-  const release = (id) => { if (mouth.held?.id === id) { mouth.held = null; mouth.grip = 0; } }; // a mission took what cat two held
+  const release = (/** @type {string} */ id) => { if (mouth.held?.id === id) { mouth.held = null; mouth.grip = 0; } }; // a mission took what cat two held
 
   /** What cat two's X would do here: { kind, item, label } or null. Never touches anything. */
-  function reach(s, mover, body) {
+  /** @returns {import('../types/coop.js').Reach | null} */
+  function reach(/** @type {import('../types/coop.js').CoopSession | null | undefined} */ s, /** @type {import('../types/coop.js').Mover} */ mover, /** @type {import('three').Object3D} */ body) {
     if (!s?.walk) return null;
     const p = body.position;
     const g = s.ground;
@@ -84,7 +84,7 @@ export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] 
     if (mound?.revealed) return { kind: 'dig' };
     if (!mouth.held && !perched) {
       const it = s.carry?.items.nearest(p, CARRY_REACH);
-      if (takes(it)) return { kind: 'carry', item: it, label: carryLabel(it.kind) };
+      if (takes(it)) return { kind: 'carry', item: /** @type {import('../types/coop.js').CarryItem} */ (it), label: carryLabel(/** @type {import('../types/coop.js').CarryItem} */ (it).kind) };
     }
     if (mouth.held && !mouth.held.treat && !mouth.held.toy && (!mouth.held.job || mouth.held.id === FISH_HEAD_ID) && !perched && !mover.player.inWater) return { kind: 'drop', label: carryLabel(mouth.held.kind) };
     const fa = !perched ? s.farm?.secondAction?.(farmCat(body, mover)) : null;
@@ -93,29 +93,29 @@ export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] 
   }
 
   /** X on cat two's pad. Returns what it did ({ kind, label }) so the caller can say it. */
-  function interact(s, mover, body) {
+  function interact(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover, /** @type {import('three').Object3D} */ body) {
     busy = true;
     try { return doInteract(s, mover, body); } finally { busy = false; }
   }
-  function doInteract(s, mover, body) {
+  function doInteract(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover, /** @type {import('three').Object3D} */ body) {
     const r = reach(s, mover, body);
     const p = body.position;
     if (!r) { // nothing in reach: a sniff of the air, as cat one's E does
       if (!s.scent) return null;
       const who = pick?.();
-      const found = s.scent.sniff(p, sniffRange(who?.breed, effectStars(ctx.progression.state, who?.key, who?.breed)));
+      const found = s.scent.sniff(p, sniffRange(who?.breed, effectStars(ctx.progression.state, /** @type {string} */ (who?.key), who?.breed)));
       return { kind: 'sniff', found: !!found };
     }
     if (r.kind === 'collect') {
-      const c = r.item;
-      s.scene.remove(s.collectibleMeshes.get(c.id));
+      const c = /** @type {import('../types/coop.js').Collectible} */ (r.item);
+      s.scene.remove(/** @type {import('three').Object3D} */ (s.collectibleMeshes.get(c.id)));
       s.collectibleMeshes.delete(c.id);
       s.walk.carried += 1;
-      const paid = ctx.log.awardOnce('collectible', `col-${c.id}`, c.label);
+      const paid = ctx.log.awardOnce('collectible', `col-${c.id}`, /** @type {string} */ (c.label));
       s.fx?.burst(p, GOLD, 12);
-      count(1, c.label, paid);
+      count(1, /** @type {string} */ (c.label), paid);
     } else if (r.kind === 'farm') {
-      s.farm.secondAct(r.action, farmCat(body, mover));
+      s.farm.secondAct(/** @type {import('../types/coop.js').FarmAction} */ (r.action), farmCat(body, mover));
     } else if (r.kind === 'dig') {
       const treat = s.scent.digAt(p);
       if (treat) {
@@ -125,12 +125,12 @@ export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] 
       }
     } else if (r.kind === 'carry') {
       if (!pickUp(mouth, r.item)) return null;
-      s.carry.items.hold(r.item.id, drawn());
-      said(1, carryLabel(r.item.kind), 0);
+      s.carry.items.hold(/** @type {import('../types/coop.js').CarryItem} */ (r.item).id, drawn());
+      said(1, carryLabel(/** @type {import('../types/coop.js').CarryItem} */ (r.item).kind), 0);
     } else if (r.kind === 'drop') {
       const it = s.carry.items.list.find((x) => x.id === mouth.held?.id);
       const at = it?.mesh?.position;
-      let x = Number.isFinite(at?.x) ? at.x : p.x, z = Number.isFinite(at?.z) ? at.z : p.z;
+      let x = Number.isFinite(at?.x) ? /** @type {import('three').Vector3} */ (at).x : p.x, z = Number.isFinite(at?.z) ? /** @type {import('three').Vector3} */ (at).z : p.z;
       const b = s.areaData?.bounds;
       if (b) { x = Math.min(b.maxX, Math.max(b.minX, x)); z = Math.max(b.minZ, Math.min(b.maxZ, z)); }
       const released = putDown(mouth, x, z, it ? { x: it.homeX, z: it.homeZ } : null);
@@ -146,7 +146,7 @@ export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] 
   }
 
   /** B on cat two's pad: the meow's reactions (the voice itself is the caller's). */
-  function meow(s, body) {
+  function meow(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('three').Object3D} */ body) {
     const far = hasSkill(ctx.progression.state, 'far-call');
     s.critters?.reactToMeow?.(body.position, { far });
     s.farm?.reactToMeow?.(body.position);
@@ -155,11 +155,11 @@ export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] 
   }
 
   /** Every frame while cat two is in the walk (after the walk's own updates): golden mice, catches, senses. */
-  function frame(dt, s, mover, body, hopping) {
+  function frame(/** @type {number} */ dt, /** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover, /** @type {import('three').Object3D} */ body, /** @type {boolean} */ hopping) {
     busy = true;
     try { doFrame(dt, s, mover, body, hopping); } finally { busy = false; }
   }
-  function doFrame(dt, s, mover, body, hopping) {
+  function doFrame(/** @type {number} */ dt, /** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover, /** @type {import('three').Object3D} */ body, /** @type {boolean} */ hopping) {
     s?.farm?.secondStep?.(dt, farmCat(body, mover));
     s?.areaLife?.second?.({ x: body.position.x, z: body.position.z, speed: mover.player.speed ?? 0, heldId: mouth.held?.id ?? null, release }, s);
     if (!s?.goldMice) return;
@@ -191,7 +191,7 @@ export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] 
     const state = ctx.progression.state;
     const t = now();
     if (hasSkill(state, 'twitchy-nose') && s.scent && t >= noseAt) {
-      let target = null, bestD = NOSE_RANGE;
+      let target = /** @type {import('../types/coop.js').Collectible | null} */ (null), bestD = NOSE_RANGE;
       for (const c of s.areaData.collectibles) {
         if (!s.collectibleMeshes.has(c.id)) continue;
         const d = Math.hypot(c.x - p.x, c.z - p.z);
@@ -211,7 +211,7 @@ export function createFinds({ ctx, drawn, said = () => {}, pick, tally = [0, 0] 
   }
 
   /** Cat two leaves (or the walk ends): what it holds is put down where it stands. */
-  function letGo(s, body) {
+  function letGo(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('three').Object3D} */ body) {
     if (!mouth.held || !s?.carry) return;
     const id = mouth.held.id;
     const x = body.position.x, z = body.position.z;

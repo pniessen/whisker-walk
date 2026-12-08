@@ -379,7 +379,7 @@ export function sanitizeTutorial(v, { walked = false, earned = false, homeWalked
   /** @type {() => TutorialFirst} */
   const firstFor = () => (walked || earned ? 'old' : null);
   if (!isPlainObject(v)) return { ...emptyTutorial(), first: firstFor(), camp: !!homeWalked };
-  const hints = {};
+  /** @type {Record<string, number>} */ const hints = {};
   if (isPlainObject(v.hints)) {
     for (const id of HINT_IDS) {
       if (!Object.hasOwn(v.hints, id)) continue;
@@ -389,12 +389,12 @@ export function sanitizeTutorial(v, { walked = false, earned = false, homeWalked
   }
   const thing = isPlainObject(v.told) && typeof v.told.thing === 'string'
     && Object.hasOwn(CATALOG.accessories, v.told.thing) && !CATALOG.accessories[v.told.thing].prize ? v.told.thing : null;
-  const out = {
+  const out = /** @type {Tutorial} */ ({
     first: Object.hasOwn(v, 'first') && TUTORIAL_FIRST.includes(v.first) ? v.first : firstFor(),
     camp: typeof v.camp === 'boolean' ? v.camp : !!homeWalked,
     hints,
     told: { thing, visits: thing ? Math.min(TOLD_VISITS_MAX, asFiniteNonNegInt(v.told.visits, 0)) : 0 },
-  };
+  });
   // Two more, kept only once the guided walk has set them (so a save that
   // never met a guide has exactly the four fields above):
   //   guide  the guide cat's name, for the home line of a walk left half way
@@ -436,9 +436,9 @@ export function sanitizeClanPick(v) {
 // from the player's own id. Only append to PREFIXES once names have shipped.
 /** @param {Untrusted} v @returns {ClanName} */
 export function sanitizeClan(v) {
-  const out = { name: null, adopted: false };
+  const out = /** @type {ClanName} */ ({ name: null, adopted: false });
   if (!isPlainObject(v)) return out;
-  const has = (k) => Object.prototype.hasOwnProperty.call(v, k);
+  const has = (/** @type {string} */ k) => Object.prototype.hasOwnProperty.call(v, k);
   // The position of the title's word (clan.word, see clanhomes.js) is what a
   // save keeps since 2026-11-17; the finished text is read where there is no
   // position (every older save). Either way the title is then said in the
@@ -532,7 +532,7 @@ export function sanitizeState(parsed) {
   // (head/face/neck/body/back/feet) — each is validated the same way collar
   // is above: a value survives only if it's a string, actually unlocked, and
   // its catalog entry's slot matches the slot key it's sitting in.
-  const equippedSlots = {};
+  /** @type {Record<string, string | null>} */ const equippedSlots = {};
   for (const slotKey of ['head', 'face', 'neck', 'body', 'back', 'feet']) {
     const v = parsed.equipped?.[slotKey];
     equippedSlots[slotKey] = typeof v === 'string' && unlockedAcc.includes(v) && CATALOG.accessories[v]?.slot === slotKey
@@ -542,7 +542,7 @@ export function sanitizeState(parsed) {
   // Cat builder: additive, so SAVE_VERSION stays 4. equipped.custom survives only
   // if it names a custom cat that survived sanitising.
   const rawCats = sanitizeCustomCats(parsed.customCats);
-  const isPreset = (id) => Object.hasOwn(CATALOG.cats, id), catStats = sanitizeCatStats(parsed.catStats, rawCats, isPreset), catRanks = sanitizeCatRanks(parsed.catRanks, rawCats, isPreset), { customCats, catRoles } = foldCatRoles(parsed.catRoles, rawCats, isPreset); // (the walk-count picks move into catRoles, src/catroles.js)
+  const isPreset = (/** @type {string} */ id) => Object.hasOwn(CATALOG.cats, id), catStats = sanitizeCatStats(parsed.catStats, rawCats, isPreset), catRanks = sanitizeCatRanks(parsed.catRanks, rawCats, isPreset), { customCats, catRoles } = foldCatRoles(parsed.catRoles, rawCats, isPreset); // (the walk-count picks move into catRoles, src/catroles.js)
   // Cats in slot 4 or 5 could only come from the purchase, so they imply it.
   const moreCatSlots = parsed.moreCatSlots === true || customCats.some((c) => CUSTOM_IDS.indexOf(c.id) >= CUSTOM_BASE);
   const wantCustom = parsed.equipped?.custom;
@@ -550,7 +550,7 @@ export function sanitizeState(parsed) {
 
   const area = typeof parsed.area === 'string' && unlockedAreas.includes(parsed.area) ? parsed.area : d.area;
 
-  const walks = {};
+  /** @type {Record<string, number>} */ const walks = {};
   for (const key of Object.keys(d.walks)) walks[key] = asFiniteNonNegInt(parsed.walks?.[key], 0);
 
   // Fight keys are additive (SAVE_VERSION stays 4). R2: a save without a valid

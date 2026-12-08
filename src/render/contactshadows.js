@@ -239,7 +239,7 @@ export const MAX_SPAN = 6.5;
 
 // Gorge part 1: rule 2 is measured from the ground under the box's centre
 // (0 on every shipped map, where it is exactly the test it always was).
-export function qualifies(box, ground = /** @type {any} */ (FLAT_GROUND)) {
+export function qualifies(/** @type {THREE.Box3 | null | undefined} */ box, ground = /** @type {any} */ (FLAT_GROUND)) {
   if (!box || box.isEmpty()) return false;                    // lights, empty groups
   if (box.max.y - box.min.y < MIN_HEIGHT) return false;       // 1. lying flat
   const base = ground.flat ? 0 : ground.y((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2);
@@ -298,7 +298,7 @@ export const MIN_HALF = 0.15;
 // shared, order-sensitive stream. See the warning at the top of startWalk.
 const JITTER = 0.08;
 
-function hash01(x, z) {
+function hash01(/** @type {number} */ x, /** @type {number} */ z) {
   const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
   return h - Math.floor(h);
 }
@@ -309,12 +309,12 @@ function hash01(x, z) {
 // as a stain on the floorboards rather than as the bowls sitting on them. The
 // clamp only binds below about 31cm of half-width, so nothing larger than a
 // den toy is affected at all.
-export function halfExtent(bboxHalf) {
+export function halfExtent(/** @type {number} */ bboxHalf) {
   const spread = Math.min(FOOTPRINT_SPREAD, bboxHalf * 0.9);
   return Math.max(MIN_HALF, bboxHalf * FOOTPRINT_SHRINK + spread);
 }
 
-export function footprintFor(box) {
+export function footprintFor(/** @type {THREE.Box3} */ box) {
   const x = (box.min.x + box.max.x) / 2;
   const z = (box.min.z + box.max.z) / 2;
   const jitter = 1 - JITTER + hash01(x, z) * 2 * JITTER;
@@ -334,7 +334,7 @@ export function footprintFor(box) {
 // the scene. Recursing would give a house five decals — one under each wall
 // panel and one under the roof — which is both wrong and 380 instances instead
 // of ~90.
-export function scanFootprints(root, ground = FLAT_GROUND) {
+export function scanFootprints(/** @type {import('three').Object3D} */ root, ground = FLAT_GROUND) {
   const out = [];
   const box = new THREE.Box3();
   for (const child of root.children) {
@@ -417,7 +417,7 @@ const MOVER_OPACITY = 0.5;
 // of instance matrix, i.e. 6KB.
 const MOVER_CAPACITY = 96;
 
-function decalMaterial(opacity) {
+function decalMaterial(/** @type {number} */ opacity) {
   return new THREE.MeshBasicMaterial({
     color: 0x000000,
     alphaMap: contactShadowTexture(),
@@ -444,7 +444,7 @@ const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
 const _box = new THREE.Box3();
 
-function writeInstance(mesh, i, x, z, halfX, halfZ) {
+function writeInstance(/** @type {THREE.InstancedMesh} */ mesh, /** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ halfX, /** @type {number} */ halfZ) {
   // makeScale then setPosition, in that order: setPosition overwrites only the
   // translation column, so the result is T * S — scale about the decal's own
   // centre, then move it. Reversing them would scale the translation too.
@@ -461,7 +461,7 @@ const _n = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
-function writeGroundInstance(mesh, i, ground, x, z, halfX, halfZ) {
+function writeGroundInstance(/** @type {THREE.InstancedMesh} */ mesh, /** @type {number} */ i, /** @type {import('../types/render.js').SlopedGround} */ ground, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ halfX, /** @type {number} */ halfZ) {
   ground.gradient(x, z, _gr);
   _q.setFromUnitVectors(_up, _n.set(-_gr.x, 1, -_gr.z).normalize());
   _v.set(x, ground.y(x, z) + DECAL_Y, z);
@@ -481,7 +481,7 @@ function writeGroundInstance(mesh, i, ground, x, z, halfX, halfZ) {
  * fx, scent, shadows), so game/walk.js hangs it on the session and main.js's
  * render loop calls it beside session.shadows.update() with no new convention.
  */
-export function createContactShadows(scene, {
+export function createContactShadows(/** @type {import('three').Object3D} */ scene, {
   staticOpacity = STATIC_OPACITY,
   moverOpacity = MOVER_OPACITY,
   moverCapacity = MOVER_CAPACITY,
@@ -506,7 +506,7 @@ export function createContactShadows(scene, {
   }
   staticMesh = buildStatic();
 
-  function freeMesh(mesh) {
+  function freeMesh(/** @type {THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>} */ mesh) {
     mesh.removeFromParent();
     mesh.geometry.dispose();
     mesh.material.dispose();
@@ -524,9 +524,9 @@ export function createContactShadows(scene, {
   // matrices, never per frame. The matching is by footprint, with a tolerance
   // for the ~1e-6 m of float noise mergeprops.js's header describes.
   const SAME = 1e-4;
-  const sameFootprint = (a, b) => Math.abs(a.x - b.x) < SAME && Math.abs(a.z - b.z) < SAME
+  const sameFootprint = (/** @type {import('../types/render.js').Footprint} */ a, /** @type {import('../types/render.js').Footprint} */ b) => Math.abs(a.x - b.x) < SAME && Math.abs(a.z - b.z) < SAME
     && Math.abs(a.halfX - b.halfX) < SAME && Math.abs(a.halfZ - b.halfZ) < SAME;
-  function footprintOf(object3d) {
+  function footprintOf(/** @type {import('three').Object3D} */ object3d) {
     if (!object3d || !object3d.isObject3D) return null;
     _box.setFromObject(object3d);
     return qualifies(_box, ground) ? footprintFor(_box) : null;
@@ -535,14 +535,14 @@ export function createContactShadows(scene, {
     if (staticMesh) freeMesh(staticMesh);
     staticMesh = buildStatic();
   }
-  function addStatic(object3d) {
+  function addStatic(/** @type {import('three').Object3D} */ object3d) {
     const f = footprintOf(object3d);
     if (!f) return false;
     footprints.push(f);
     rebuildStatic();
     return true;
   }
-  function removeStatic(object3d) {
+  function removeStatic(/** @type {import('three').Object3D} */ object3d) {
     const f = footprintOf(object3d);
     if (!f) return false;
     const i = footprints.findIndex((g) => sameFootprint(f, g));
@@ -564,7 +564,7 @@ export function createContactShadows(scene, {
   prepare(moverMesh);
   scene.add(moverMesh);
 
-  function prepare(mesh) {
+  function prepare(/** @type {THREE.InstancedMesh} */ mesh) {
     mesh.renderOrder = RENDER_ORDER;
     // A shadow does not cast a shadow, and a decal must not receive one
     // either: it is already a shadow, and shading it again at a grazing sun
@@ -588,7 +588,7 @@ export function createContactShadows(scene, {
 
   // ---- movers --------------------------------------------------------------
 
-  const followers = [];
+  /** @type {{ object: THREE.Object3D, radius: number }[]} */ const followers = [];
 
   /**
    * follow(object3d, radius) — give a moving object a live decal.
@@ -601,7 +601,7 @@ export function createContactShadows(scene, {
    * a bounding box per mover per frame is exactly the kind of cost this
    * module's whole design is avoiding.
    */
-  function follow(object3d, radius) {
+  function follow(/** @type {import('three').Object3D} */ object3d, /** @type {number} */ radius) {
     if (!object3d) return;
     // Silently ignored past capacity rather than thrown: a missing shadow on
     // the 97th critter is a cosmetic non-event, and a walk that throws in the

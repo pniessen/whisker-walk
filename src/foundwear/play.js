@@ -29,6 +29,7 @@ import { bus } from '../events.js';
 // Grant: { kind: 'wear', id, by, petName } | { kind: 'pouch', points, by, petName }.
 // null when this walk has already given its find, or when there is nothing on
 // the ground to give: NO_FIND, a find already taken, a find with no item.
+/** @param {import('../types/foundwear.js').Find | null | undefined} find @param {import('../types/foundwear.js').FindArrival | null | undefined} arrival @param {{ progression: Pick<ReturnType<typeof import('../progression.js').createProgression>, 'recordFoundWear'>, log: Pick<ReturnType<typeof import('../discoveries.js').createDiscoveryLog>, 'count' | 'mark' | 'awardOnce'> }} deps @returns {import('../types/foundwear.js').FindGrant | null} */
 export function grantFind(find, arrival, { progression, log }) {
   if (!find || find.taken || !find.item || log.count(FIND_LOG_KEY) > 0) return null;
   const by = arrival?.by === 'partner' ? 'partner' : 'me';
@@ -47,6 +48,7 @@ export function grantFind(find, arrival, { progression, log }) {
 
 // restoreFind(find, { log }): a walk picked up again (walkresume.js) whose
 // log already holds the find has nothing left on the ground.
+/** @param {import('../types/foundwear.js').Find | null | undefined} find @param {{ log: Pick<Pick<ReturnType<typeof import('../discoveries.js').createDiscoveryLog>, 'count' | 'mark' | 'awardOnce'>, 'count'> }} deps */
 export function restoreFind(find, { log }) {
   if (find && log.count(FIND_LOG_KEY) > 0) find.take();
 }
@@ -54,12 +56,14 @@ export function restoreFind(find, { log }) {
 // findBusy(s) -> her own pick-up waits (live.js frame.busy): before the walk
 // has begun, in a fight, with the crossing card or a clan fight's card up, or
 // with the find card itself up. A partner's pick-up never waits.
+/** @param {import('../types/foundwear.js').FindBusySession} s */
 export function findBusy(s) {
   return !s.started || !!s.fight || !!s.crossing || !!s.clanFight?.uiShowing || !!s.findCard || !!s.trial?.busy; // not mid skill trial either
 }
 
 // handleFindArrival(s, arrival, { progression, log, hud, audio, card }) ->
 // the Grant, or null when there was nothing to give. The find is s.find.
+/** @param {import('../types/foundwear.js').FindArrivalSession} s @param {import('../types/foundwear.js').FindArrival} arrival @param {{ progression: Pick<ReturnType<typeof import('../progression.js').createProgression>, 'recordFoundWear' | 'knowHint'>, log: Pick<ReturnType<typeof import('../discoveries.js').createDiscoveryLog>, 'count' | 'mark' | 'awardOnce'>, hud: { toast(line: string): unknown }, audio: { fanfare?(): void }, card: { show(s: import('../types/foundwear.js').FindArrivalSession, id: string): unknown } }} deps */
 export function handleFindArrival(s, arrival, { progression, log, hud, audio, card }) {
   const grant = grantFind(s.find, arrival, { progression, log });
   if (!grant) return null;
@@ -84,6 +88,7 @@ export function handleFindArrival(s, arrival, { progression, log, hud, audio, ca
 // her cat wearing it (a data URL), or null for the outfit's emoji. Without
 // `canWear` (Hagrid and a slot he does not wear) there is no Wear it, and a
 // line says so. Every value is escaped.
+/** @param {{ title: string, name: string, portrait?: string | null, emoji?: string, canWear?: boolean, catName?: string }} o */
 export function findCardHtml({ title, name, portrait = null, emoji = '', canWear = false, catName = '' }) {
   const pic = portrait
     ? `<img class="find-portrait" src="${escapeHtml(portrait)}" alt="">`

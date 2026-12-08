@@ -56,6 +56,7 @@ export const LAND = Object.freeze({
 // THE THREE KINDS (round 2): the jump's own rise and reach pick one (game/jumpclock.js jumpKind; the
 // clock keeps it as cat.userData.jumpClock.kind); a plain pounce and a short level hop keep AIR and LAND.
 // Each overrides only the channels it changes. Look only: the arcs and their timing are the game's.
+/** @template {object} A @template {object} B @param {A} K @param {B} o @returns {Readonly<Omit<A, keyof B> & B>} */
 const over = (K, o) => Object.freeze({ ...K, ...o });
 // UP ONTO A LEDGE OR PERCH: steep, the body nearly upright off the hind legs' push; the forelegs reach UP,
 // then hook down over the edge; the hind legs tuck up after. The landing is on the forelegs at the edge, the
@@ -144,6 +145,7 @@ export const DROP = Object.freeze({
     tailWave: [[0, -0.6], [0.6, -0.1], [1, 0]],
   }),
 });
+/** @param {string | undefined} kind */
 const KIND = (kind) => (kind === 'high' ? HIGH : kind === 'long' ? LONG : kind === 'drop' ? DROP : null);
 // A tail link's share of tailWave (root to tip), and the steering sway (rad) and its rate.
 export const TAIL_WAVE = Object.freeze([0, 0.08, 0.12, 0.14, 0.14]);
@@ -153,6 +155,7 @@ const CHEST = Object.freeze({ up: 0.12, fwd: 0.28 });
 
 // The curve's value at x: cubic Hermite through the keys, the slopes from the neighbours, held
 // between each pair of keys (no overshoot: a hind leg eased past 1 to 0.99 would read as a crouch).
+/** @param {number[][]} keys @param {number} x */
 export function at(keys, x) {
   const n = keys.length;
   if (x <= keys[0][0]) return keys[0][1];
@@ -160,12 +163,13 @@ export function at(keys, x) {
   let i = 0;
   while (x > keys[i + 1][0]) i++;
   const [x0, y0] = keys[i], [x1, y1] = keys[i + 1], h = x1 - x0;
-  const slope = (j) => (j <= 0 || j >= n - 1 ? 0 : (keys[j + 1][1] - keys[j - 1][1]) / (keys[j + 1][0] - keys[j - 1][0]));
+  const slope = (/** @type {number} */ j) => (j <= 0 || j >= n - 1 ? 0 : (keys[j + 1][1] - keys[j - 1][1]) / (keys[j + 1][0] - keys[j - 1][0]));
   const m0 = slope(i) * h, m1 = slope(i + 1) * h, s = (x - x0) / h, s2 = s * s, s3 = s2 * s;
   const y = (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * m0 + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * m1;
   return Math.min(Math.max(y, Math.min(y0, y1)), Math.max(y0, y1));
 }
 
+/** @param {number} x */
 const clamp01 = (x) => (x > 1 ? 1 : x < 0 ? 0 : x);
 // A landing's curve at x, its swing from where it comes to rest (its last key) scaled by DEPTH (landStep's depth).
 // FADE (her own landing, which runs on into the walk): the curve's own small rest offset (the body 1 cm low, 1% squashed)
@@ -179,12 +183,13 @@ const atDeep = (keys, x) => {
 
 // Pose `cat` in 'pounce' (u through the air) or 'land' (u through the landing beat). `c` is the tail's
 // resting curl in this state (animator.js TAIL_CURL_BY_STATE), already laid by resetTail.
+/** @param {import('three').Object3D} cat @param {string} state @param {number | undefined} u @param {number} t @param {boolean} reducedMotion @param {number} c */
 export function poseJump(cat, state, u, t, reducedMotion, c) {
   const { body, head, tail, tailPivots, legs } = cat.userData.parts;
   const base = cat.userData.base;
   const [bsx, bsy, bsz] = base.bodyScale, [hx, hy, hz] = base.headPos;
   const air = state === 'pounce', clock = cat.userData.jumpClock, kind = KIND(clock?.kind);
-  const K = air ? (kind?.air ?? AIR) : (kind?.land ?? LAND);
+  const K = /** @type {Record<string, number[][]> & { rest: number }} */ (/** @type {unknown} */ (air ? (kind?.air ?? AIR) : (kind?.land ?? LAND)));
   const k = clamp01(typeof u === 'number' && u === u ? u : K.rest);
   // Landing round 1: her own landing's depth, from how far she fell (landStep); a partner's or a kit's lands as deep as ever.
   const own = !air && !!clock && clock.T > 0;

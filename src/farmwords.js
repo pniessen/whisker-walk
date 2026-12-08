@@ -23,7 +23,7 @@ export const JOB_WORDS = Object.freeze({
     start: () => phrase('farm.chicks.start'),
     done: () => phrase('farm.chicks.done'),
     found: () => phrase('farm.chicks.found'),
-    home: (n, total) => phrase('farm.chicks.home', n, total),
+    home: (/** @type {number} */ n, /** @type {number} */ total) => phrase('farm.chicks.home', n, total),
   }),
   cow: Object.freeze({
     prompt: () => phrase('farm.cow.prompt'),

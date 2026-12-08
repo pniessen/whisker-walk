@@ -61,7 +61,7 @@ import { JOURNAL_TYPES, GOLD_ID_PATTERN, YMD_PATTERN, GOLD_MAX_COUNT, STREAK_COU
 /** @param {Untrusted} v @returns {Record<string, number>} */
 export function sanitizeJournal(v) {
   if (!isPlainObject(v)) return {};
-  const out = {};
+  /** @type {Record<string, number>} */ const out = {};
   for (const type of JOURNAL_TYPES) {
     if (!Object.prototype.hasOwnProperty.call(v, type)) continue;
     const n = asFiniteNonNegInt(v[type], undefined);
@@ -129,8 +129,8 @@ export function sanitizeRace(v) {
 export const moonRelay = (b) => (b & 16 ? 31 : b & 8 ? 15 : b & 7);
 /** @param {Untrusted} v @returns {MoonState} */
 export function sanitizeMoon(v) {
-  const n = (x, hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
-  const jump = {};
+  const n = (/** @type {unknown} */ x, /** @type {number} */ hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
+  /** @type {Record<string, number>} */ const jump = {};
   if (isPlainObject(v?.jump)) {
     for (const [id, cm] of Object.entries(v.jump)) {
       if (Object.keys(jump).length < 6 && /^[a-z][a-z0-9]{1,15}$/.test(id)) jump[id] = n(cm, 2000);
@@ -147,7 +147,7 @@ export const CRYSTAL_SPARKS_AT = [0, 0, 1, 3, 7, 7, 7, 7];
 export const crystalDeep = (b) => (b & 8 ? 15 : b & 4 ? 7 : b & 2 ? 3 : b & 1);
 /** @param {Untrusted} v @returns {CrystalState} */
 export function sanitizeCrystal(v) {
-  const n = (x, hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
+  const n = (/** @type {unknown} */ x, /** @type {number} */ hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
   const step = n(v?.step, 7);
   // forge: bits 0-2 the three ingredients, bit 3 the circlet made (implies all three); songs: bits 0-2 the three tunes learned.
   // deep (second story): bits 0 wall open, 1 prisms set, 2 Tink found, 3 Tink home and the charm given; each bit implies the ones before it. chimes: the 12-bit charm album.
@@ -156,27 +156,27 @@ export function sanitizeCrystal(v) {
 export const SNOWVILLE_CANDLES_AT = [0, 0, 1, 3, 7, 7, 7, 7]; // the candles each step implies (src/world/snowvillemission.js pins the same table)
 /** @param {Untrusted} v @returns {SnowvilleState} */
 export function sanitizeSnowville(v) {
-  const n = (x, hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
+  const n = (/** @type {unknown} */ x, /** @type {number} */ hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
   const step = n(v?.step, 7);
   return { step, candles: n(v?.candles, 7) | SNOWVILLE_CANDLES_AT[step], album: n(v?.album, 4095) };
 }
 export const TREEHOUSE_LETTERS_AT = [0, 0, 1, 3, 7, 7, 7, 7]; // the letters each step implies (src/world/treehousemission.js pins the same table)
 /** @param {Untrusted} v @returns {TreehouseState} */
 export function sanitizeTreehouse(v) {
-  const n = (x, hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
+  const n = (/** @type {unknown} */ x, /** @type {number} */ hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
   const step = n(v?.step, 7);
   return { step, letters: n(v?.letters, 7) | TREEHOUSE_LETTERS_AT[step], album: n(v?.album, 4095) };
 }
 export const JUNGLE_FRUIT_AT = [0, 0, 1, 3, 7, 7, 7, 7]; // the fruit each step implies (src/world/junglemission.js pins the same table)
 /** @param {Untrusted} v @returns {JungleState} */
 export function sanitizeJungle(v) {
-  const n = (x, hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
+  const n = (/** @type {unknown} */ x, /** @type {number} */ hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
   const step = n(v?.step, 7);
   return { step, fruit: n(v?.fruit, 7) | JUNGLE_FRUIT_AT[step], album: n(v?.album, 4095) };
 }
 /** @param {Untrusted} v @returns {ReefState} */
 export function sanitizeReef(v) {
-  const n = (x, hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
+  const n = (/** @type {unknown} */ x, /** @type {number} */ hi) => Math.min(hi, asFiniteNonNegInt(x, 0));
   const step = n(v?.step, 7);
   return { step, shells: n(v?.shells, 7) | REEF_SHELLS_AT[step], album: n(v?.album, 4095), lab: reefLab(n(v?.lab, 15)), wreck: reefWreck(n(v?.wreck, 31)) };
 }
@@ -208,7 +208,7 @@ export function sanitizeDen(v) {
       owned.push(id);
     }
   }
-  const placed = {};
+  /** @type {Record<string, string>} */ const placed = {};
   if (isPlainObject(v?.placed)) {
     for (const [spotId, itemId] of Object.entries(v.placed)) {
       if (!DEN_SPOT_IDS.has(spotId)) continue;
@@ -253,7 +253,7 @@ export function sanitizeSkills(v) {
 /** @param {Untrusted} v @returns {Record<string, number>} */
 export function sanitizeFeats(v) {
   if (!isPlainObject(v)) return {};
-  const out = {};
+  /** @type {Record<string, number>} */ const out = {};
   for (const type of FEAT_TYPES) {
     if (!Object.prototype.hasOwnProperty.call(v, type)) continue;
     const n = asFiniteNonNegInt(v[type], undefined);
@@ -358,7 +358,7 @@ export function sanitizePetName(v) {
 export function sanitizeFriends(v) {
   if (!isPlainObject(v)) return {};
   const knownBreeds = new Set(Object.keys(CATALOG.cats));
-  const out = {};
+  /** @type {Record<string, Friend>} */ const out = {};
   for (const [name, f] of Object.entries(v)) {
     if (typeof name !== 'string' || name.length === 0 || name.length > 24) continue;
     if (!isPlainObject(f)) continue;
@@ -399,7 +399,7 @@ export function sanitizeFightMoves(raw, fightsWon) {
 // custom cat that still exists; lists are repaired and empty ones dropped.
 /** @param {Untrusted} raw @param {CustomCat[]} customCats @returns {Record<string, Scar[]>} */
 export function sanitizeScars(raw, customCats) {
-  const out = {};
+  /** @type {Record<string, Scar[]>} */ const out = {};
   if (!isPlainObject(raw)) return out;
   for (const key of Object.keys(raw)) {
     const ok = (Object.hasOwn(CATALOG.cats, key) && key !== 'hagrid') || customCats.some((c) => c.id === key);
@@ -421,7 +421,7 @@ export function sanitizeScars(raw, customCats) {
 export const SLEEPING_MAX = 8;
 /** @param {Untrusted} v @returns {CustomCat[]} */
 export function sanitizeSleepingCats(v) {
-  const out = [];
+  /** @type {CustomCat[]} */ const out = [];
   if (!Array.isArray(v)) return out;
   for (const c of v.slice(0, 32)) {
     if (out.length >= SLEEPING_MAX) break;

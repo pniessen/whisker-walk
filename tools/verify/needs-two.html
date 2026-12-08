@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>"Needs two" moments: the real game with a second cat</title>
+<!-- The REAL game in a full-page frame (?jobs=1&jobdev=<job>&needstwo=1). A second cat is put in the walk the way couch play puts it there (session.remotes),
+     the job is brought to the step that waits (job.credit), and both cats are placed on the marks.
+       npx vite --port 5247 --strictPort
+       for J in farm-kitten docks-kitten park-feathers; do node scripts/record-page.mjs --url "http://localhost:5247/tools/verify/needs-two.html?job=$J" --size 960x540 \
+         --out tools/verify/needs-two-pics --shots wait-$J,one-$J,done-$J; done
+     wait: both marks empty. one: one cat on the first mark. done: both marks taken and the thing has moved. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script type="module">
+  import { MOMENTS } from '/src/jobs/needstwo.js';
+  const JOB = new URLSearchParams(location.search).get('job') ?? 'farm-kitten';
+  const PLACE = JOB.split('-')[0];
+  const m = MOMENTS[JOB];
+  const f = document.getElementById('g');
+  f.src = '/?jobs=1&needstwo=1&jobdev=' + JOB;
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 90000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  const S = () => win().__ww.session;
+  const mid = { x: (m.marks[0].x + m.marks[1].x) / 2, z: (m.marks[0].z + m.marks[1].z) / 2 };
+  const away = { x: mid.x + (mid.x - m.at.x), z: mid.z + (mid.z - m.at.z) };
+  let pal = { x: away.x + 1, z: away.z };
+  function stand(at, toward) {
+    S().cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    S().cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  let started = false;
+  async function start() {
+    if (started) return;
+    started = true;
+    button(/Explore/).click();
+    await until(() => card() || doc().getElementById('hud-job-caption'), 'the walk to start');
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await until(() => !doc().getElementById('hud-job-caption') && S().job?.active, 'the glimpse to end');
+    stand(away, m.at);
+    const entry = S().remotes.upsert({ playerId: 'local:2', breed: 'siamese', petName: 'Mia', accessories: {} });
+    entry.local = true;
+    const draw = () => { if (win().__ww.session) S().remotes.applyState({ id: 'local:2', pos: [pal.x, pal.z], yaw: Math.atan2(pal.x - m.at.x, pal.z - m.at.z), pose: 'follow', speed: 0, h: 0 }, win().performance.now() / 1000); requestAnimationFrame(draw); };
+    draw();
+    await sleep(800);
+    S().job.credit({ job: JOB, step: m.step - 1 });
+    await sleep(1500);
+  }
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
+    p.setArea(PLACE);
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+  // from well back, so both marks and the thing are in the picture
+  const look = () => stand({ x: mid.x + (away.x - m.at.x) * 0.5, z: mid.z + (away.z - m.at.z) * 0.5 }, m.at);
+  const closeCards = async () => { for (let i = 0; i < 4; i++) { const ok = [...doc().querySelectorAll('button')].find((b) => b.textContent.trim() === 'OK' && b.offsetParent); if (!ok) return; ok.click(); await sleep(300); } };
+  window.__shot = async (name) => {
+    await start();
+    await closeCards();
+    win().__ww.player.setCameraZoom?.(3, { instant: true });
+    win().__ww.player.addOrbit(0, 90); // look down a little, so the ground marks read
+    const kind = name.split('-')[0];
+    const back = { x: mid.x + (away.x - m.at.x) * 0.6, z: mid.z + (away.z - m.at.z) * 0.6 };
+    if (kind === 'wait') { pal = { x: back.x + 1.2, z: back.z }; look(); }
+    if (kind === 'one') { pal = { ...m.marks[0] }; stand(back, m.at); }
+    if (kind === 'done') { pal = { ...m.marks[0] }; stand(m.marks[1], m.at); await sleep(5000); pal = { ...m.marks[0] }; }
+    await sleep(1500);
+    await closeCards();
+    await sleep(800);
+    return name;
+  };
+</script>
+</body>
+</html>
