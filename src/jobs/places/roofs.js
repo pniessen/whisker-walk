@@ -32,8 +32,8 @@ registerRoofsProps();
 // The kite job's child needs the people kit, which the Rooftops' own pack does not carry (places/registry.js loads it for a job walk).
 export const NEEDS_PEOPLE = true;
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const at3 = (p) => ({ x: p.x, y: p.y, z: p.z });
+const at2 = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
+const at3 = (/** @type {{ x: number, y: number, z: number }} */ p) => ({ x: p.x, y: p.y, z: p.z });
 const whitePigeon = () => ({ type: 'roofs-pigeon', who: 'guide', look: 'guide', at: at3(GUIDE_START), yaw: Math.PI, path: TOWER_PATH.map(at3), routes: { shed: ROUTE_SHED.map(at3), home: ROUTE_HOME.map(at3) } });
 const lostChick = () => ({ type: 'roofs-pigeon', who: 'chick', look: 'chick', at: at3(CHICK_START), yaw: Math.PI });
 
@@ -137,10 +137,11 @@ const KITE_JOB = Object.freeze({
 });
 
 // Each walk gets its own copy of the carry step's itemAt: the fx moves it to where the kite was pinned.
+// @ts-expect-error itemAt is optional on the other step kinds; a recipe's function source is part of the jobs key (test/jobskey.test.js), so the line stays as it was
 const KITE = Object.freeze({ ...KITE_JOB, resolve: () => ({ ...KITE_JOB, steps: KITE_JOB.steps.map((s) => (s.kind === 'carry' ? { ...s, itemAt: at2(s.itemAt) } : s)) }) });
 
 // ---- follow-the-leader across the chimneys ---------------------------------------------------------------------------------------
-const flockBird = (i) => ({ type: 'roofs-pigeon', who: `p${i}`, look: 'flock', at: at3(CHIMNEY_STACKS[i]), yaw: Math.PI, ...(i === 2 ? { path: LEADER_PATH.map(at3) } : {}) });
+const flockBird = (/** @type {number} */ i) => ({ type: 'roofs-pigeon', who: `p${i}`, look: 'flock', at: at3(CHIMNEY_STACKS[i]), yaw: Math.PI, ...(i === 2 ? { path: LEADER_PATH.map(at3) } : {}) });
 
 const CHIMNEYS = Object.freeze({
   id: 'roofs-chimneys', place: 'roofs', noticeAt: Object.freeze({ x: -11, z: 8.5 }), noticeY: 6, noticeR: 5, noticeStill: 0.6, also: Object.freeze({ type: 'job-beam', height: 12 }), icon: 'chick', premise: 'roofs.job.chimneys.premise', finish: 'roofs.job.chimneys.finish', ending: 'roofs-smoke-ring',

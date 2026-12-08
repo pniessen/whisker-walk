@@ -3,6 +3,7 @@
 // once it has been still for a moment (a stray pointer on a TV is just noise).
 
 /** 1 up to a 1920 px window, 2 at 3840 and beyond; a laptop is never shrunk below 1. */
+/** @param {unknown} innerWidth */
 export function uiScale(innerWidth) {
   const n = Number(innerWidth);
   if (!Number.isFinite(n) || n <= 0) return 1;
@@ -12,6 +13,7 @@ export function uiScale(innerWidth) {
 export const IDLE_CURSOR_MS = 2000;
 
 /** Sets --tv-s, --tv-safe-x and --tv-safe-y on <html> and keeps --tv-s current; returns { destroy }. */
+/** @param {Document} doc @param {Window} win */
 export function applyScale(doc, win) {
   const root = doc.documentElement;
   const set = () => {
@@ -31,6 +33,7 @@ export function applyScale(doc, win) {
 
   // The cursor goes after 2 s without a move and comes back with the next one.
   const body = doc.body;
+  /** @type {number | null} */
   let timer = null;
   const hide = () => { timer = null; body?.classList?.add('tv-idle'); };
   const onMove = () => {

@@ -138,7 +138,7 @@ export function createTrialRunner(opts) {
       onSecond: () => { ui.hideCard(); mode = 'idle'; declined = true; away = !nearMarker(); },
     });
   }
-  function failCard(reason) {
+  function failCard(/** @type {string} */ reason) {
     mode = 'failcard';
     opts.onFail?.(); // a place story may be counting (session.trialStory, trials/hookup.js)
     ui.setRing(null);
@@ -208,7 +208,7 @@ export function createTrialRunner(opts) {
     cat.position.y = ground.y(cat.position.x, cat.position.z);
     cat.rotation.y = Math.atan2(-dx, -dz);
   }
-  function judge(dt) {
+  function judge(/** @type {number} */ dt) {
     clock += dt;
     hazards?.update(clock);
     const p = cat.position;

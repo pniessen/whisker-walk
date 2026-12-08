@@ -3,7 +3,7 @@
 // Read with src/world/lighthouseplan.js (the cove, the six rock pools, the high pool ledge, the cliff path, the keeper's cottage) and test/jobslighthouse.test.js, which holds every
 // number here equal to the world's own and walks every point. The cove and the pools are flat (y 0); the cottage stands on the plateau (y 6), up the cliff path.
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
 export const SPAWN = P(14, 36); // the cove beach, facing north
 export const PLATEAU_Y = 6;

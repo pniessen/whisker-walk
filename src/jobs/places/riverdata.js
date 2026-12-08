@@ -4,7 +4,7 @@
 // here equal to the world's own and walks every point. Everything of the job happens on the pond and its banks: a cat with no Sea Legs wades the pond's shallow band (1.2 m
 // round its shore, isWadeableAt) and never swims, so the wade step is a wade out to the mother in the shallows.
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
 export const SPAWN = P(44, 40);
 export const POND = Object.freeze({ x: 44, z: -6, r: 6, shallow: 1.2 });

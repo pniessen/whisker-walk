@@ -22,36 +22,36 @@ import { assignShadowCastersFor, trimShadowCasters } from '../render/rig.js';
 import { SECOND_ID } from './second.js';
 import { shadowSplitFit, shadowScale } from './splitcentre.js';
 
-const secondGroup = (session) => session?.remotes?.list?.find((e) => e.playerId === SECOND_ID)?.group ?? null;
+const secondGroup = (/** @type {import('../types/coop.js').CoopSession | null | undefined} */ session) => session?.remotes?.list?.find((e) => e.playerId === SECOND_ID)?.group ?? null;
 /** Cat two's position (it is drawn as a remote cat), or null. */
-export const secondCatPos = (session) => secondGroup(session)?.position ?? null;
+export const secondCatPos = (/** @type {import('../types/coop.js').CoopSession | null | undefined} */ session) => secondGroup(session)?.position ?? null;
 const swept = new WeakSet();
 // A remote cat joins the scene after the walk's caster sweep, so it casts no shadow (nor does a co-walker
 // today). Cat two is half of the picture here, so it gets the same rule once, with the rung's part trim.
-function ensureCasters(session) {
+function ensureCasters(/** @type {import('../types/coop.js').CoopSession} */ session) {
   const g = secondGroup(session);
   if (!g || swept.has(g)) return;
   swept.add(g);
   assignShadowCastersFor(g);
   const min = session.tier?.shadowMinPart;
-  if (min > 0) trimShadowCasters({ children: [g], updateMatrixWorld: () => g.updateMatrixWorld(true) }, min);
+  if (/** @type {number} */ (min) > 0) trimShadowCasters({ children: [g], updateMatrixWorld: () => g.updateMatrixWorld(true) }, /** @type {number} */ (min));
 }
 
-export function createSplitSys({ renderer }) {
+export function createSplitSys(/** @type {{ renderer: THREE.WebGLRenderer }} */ { renderer }) {
   let sun = /** @type {THREE.DirectionalLight | null} */ (null); let sunScene = /** @type {THREE.Object3D | null} */ (null);
   let base = /** @type {{ radius: number, normalBias: number, pcf: number, direction: THREE.Vector3, basis: ReturnType<typeof lightBasis> } | null} */ (null); // the sun's one-view numbers, read once per walk: { radius, normalBias, pcf, direction, basis }
   let fitted = false; // the map is refitted this frame (restore it at the end)
   let wasAuto = true;
   let views = 0;
-  let cam0 = /** @type {THREE.Camera | null} */ (null); let sess = /** @type {{ grass?: { view?: (i: number, cam: unknown) => void }, clouds?: { view?: (cam: unknown) => void }, weather?: { view?: (cam: unknown) => void } } | null} */ (null);
+  let cam0 = /** @type {THREE.Camera | null} */ (null); let sess = /** @type {import('../types/coop.js').CoopSession | null} */ (null);
   let last = { radius: 0, covered: true }; // for tests and the picture page
   const centreA = new THREE.Vector3(); const centreB = new THREE.Vector3();
   const look2 = { x: 0, y: 0, z: 0 };
 
-  function findSun(scene) {
+  function findSun(/** @type {THREE.Object3D} */ scene) {
     if (sunScene === scene) return;
     sunScene = scene; sun = null; base = null;
-    scene.traverse((o) => { if (!sun && o.isDirectionalLight && o.castShadow) sun = o; });
+    scene.traverse((o) => { if (!sun && /** @type {THREE.DirectionalLight} */ (o).isDirectionalLight && o.castShadow) sun = /** @type {THREE.DirectionalLight} */ (o); });
     const sn = /** @type {THREE.DirectionalLight | null} */ (sun); if (!sn) return;
     const cam = sn.shadow.camera;
     // `direction` as shadowfit.js held it (position - target, normalised) is recoverable only while the rig has
@@ -60,7 +60,7 @@ export function createSplitSys({ renderer }) {
     base = { radius: cam.right, normalBias: sn.shadow.normalBias, pcf: sn.shadow.radius, direction: d, basis: lightBasis(d) };
   }
 
-  function beginFrame(session, cams, cats) {
+  function beginFrame(/** @type {import('../types/coop.js').CoopSession} */ session, /** @type {THREE.Camera[]} */ cams, /** @type {THREE.Vector3[]} */ cats) {
     views = 0; cam0 = cams[0]; sess = session;
     const c2 = cats[1];
     session.stripTiles?.setSecond?.(c2.x, c2.z);
@@ -96,7 +96,7 @@ export function createSplitSys({ renderer }) {
     fitted = true;
   }
 
-  function beforeView(i, camera, catPos, session) {
+  function beforeView(/** @type {number} */ i, /** @type {THREE.Camera} */ camera, /** @type {THREE.Vector3} */ catPos, /** @type {import('../types/coop.js').CoopSession} */ session) {
     session.grass?.view?.(i, camera);
     session.clouds?.view?.(camera);
     session.weather?.view?.(camera);
