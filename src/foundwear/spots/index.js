@@ -47,8 +47,9 @@ export const FIND_SPOTS = Object.freeze({ crystal: CRYSTAL_SPOTS, docks: DOCKS_S
 
 // spotsIn(areaId) -> that area's spots, or [] (own keys only).
 const NONE = Object.freeze(/** @type {never[]} */ ([]));
+/** @param {unknown} areaId */
 export function spotsIn(areaId) {
-  return typeof areaId === 'string' && Object.hasOwn(FIND_SPOTS, areaId) ? FIND_SPOTS[areaId] : NONE;
+  return typeof areaId === 'string' && Object.hasOwn(FIND_SPOTS, areaId) ? /** @type {Record<string, typeof FIND_SPOTS[keyof typeof FIND_SPOTS]>} */ (FIND_SPOTS)[areaId] : NONE;
 }
 
 // The rules' version, folded into the key: bump it when the way a spot is
@@ -58,6 +59,7 @@ export const FIND_RULES = 1;
 // findSpotsKey(spots, rules) -> a uint32 naming every spot's place. Two
 // devices on one walk compare it (the room profile's `finds`). `look` is left
 // out: it changes how the find looks, not where it is.
+/** @param {Record<string, readonly { id: string, x: number, z: number, y: number }[]>} [spots] @param {number} [rules] */
 export function findSpotsKey(spots = FIND_SPOTS, rules = FIND_RULES) {
   const text = Object.keys(spots).sort()
     .map((area) => `${area}:${spots[area].map((s) => `${s.id},${s.x},${s.z},${s.y}`).join(';')}`)

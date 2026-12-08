@@ -9,6 +9,8 @@ import { mochiShelfDue } from '../placestory/mochi/next.js';
 import { mochiOn } from '../placestory/hook.js';
 
 let shelfTried = false;
+
+/** @param {import('../types/bootdeps.js').OverlayClicksDeps} d */
 export function attachOverlayClicks(d) {
   const {
     canvas, overlay, getSession, getIsTouch, crossing, findCard, guideWalk, progression, settings, player, homebase, sync,
@@ -49,7 +51,7 @@ export function attachOverlayClicks(d) {
     if (viewChip && getSession() && !viewChip.disabled) {
       const step = Number(viewChip.dataset.viewStep);
       if (Number.isInteger(step)) {
-        const next = clampZoomStep(step, maxZoomStep(getSession().areaId));
+        const next = clampZoomStep(step, maxZoomStep(getSession()?.areaId));
         settings.set('cameraZoom', next);
         player.setCameraZoom(next);
         overlay.innerHTML = pauseCardFor(getSession(), getIsTouch(), pauseSound());

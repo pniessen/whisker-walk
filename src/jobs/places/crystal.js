@@ -19,8 +19,8 @@ registerJobText({
 });
 registerCrystalActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const at3 = (p) => ({ x: p.x, y: p.y, z: p.z });
+const at2 = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
+const at3 = (/** @type {{ x: number, y: number, z: number }} */ p) => ({ x: p.x, y: p.y, z: p.z });
 
 const JOB = Object.freeze({
   id: 'crystal-bat', place: 'crystal', noticeR: 5.5, icon: 'batpup', premise: 'crystal.job.bat.premise', finish: 'crystal.job.bat.finish', ending: 'crystal-reunion',

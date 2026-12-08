@@ -4,6 +4,7 @@ import { markKey, markOpacity, MARKS_PER_AREA, MARK_KINDS } from '../marks.js';
 import { propsFor } from '../propsets.js';
 import { litMaterial } from './materials.js';
 import { FLAT_GROUND } from '../ground.js';
+/** @typedef {{ id: string, x: number, z: number, kind: string, mesh?: boolean }} Markable */
 
 // =============================================================================
 // Player marks — the renderer half of the private per-area marks (v21 Stream
@@ -98,13 +99,13 @@ const DROP_GHOST = 0.4;
 const PROBE = 0.6;
 const PROBES = 16;
 
-function hash(str) {
+function hash(/** @type {string} */ str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
   return h >>> 0;
 }
 
-const finite = (n) => typeof n === 'number' && Number.isFinite(n);
+const finite = (/** @type {unknown} */ n) => typeof n === 'number' && Number.isFinite(n);
 
 // scratchFacing(markable, { colliders, isWalkable, spawn }) → { x, z }, a unit
 // vector on the ground: the side of the markable a cat stands on to scratch
@@ -126,7 +127,7 @@ const finite = (n) => typeof n === 'number' && Number.isFinite(n);
 //      comes in;
 //   5. and with nothing to go on, +z.
 // Pure: no randomness, so a reload turns every mark the same way.
-export function scratchFacing(m, { colliders = [], isWalkable, spawn, dogYard } = /** @type {any} */ ({})) {
+export function scratchFacing(/** @type {import('../types/render.js').XZ} */ m, { colliders = [], isWalkable, spawn, dogYard } = /** @type {any} */ ({})) {
   const held = (Array.isArray(colliders) ? colliders : []).filter((c) => finite(c?.x) && finite(c?.z) && finite(c?.r)
     && Math.hypot(m.x - c.x, m.z - c.z) < c.r);
   if (held.length) {
@@ -169,13 +170,13 @@ export function scratchFacing(m, { colliders = [], isWalkable, spawn, dogYard } 
 // already shares nothing between items, but a part-sharing group (one material
 // across a sock's two cylinders) would fade as one, and the brief asks for one
 // each. The originals are freed straight away; only the clones are ever kept.
-function ownMaterials(root) {
+function ownMaterials(/** @type {import('three').Object3D} */ root) {
   const originals = new Set();
-  root.traverse((o) => {
+  root.traverse((/** @type {import('../types/render.js').MeshNode} */ o) => {
     if (!o.material) return;
     if (Array.isArray(o.material)) {
-      o.material.forEach((m) => originals.add(m));
-      o.material = o.material.map((m) => m.clone());
+      o.material.forEach((/** @type {THREE.Material} */ m) => originals.add(m));
+      o.material = o.material.map((/** @type {THREE.Material} */ m) => m.clone());
     } else {
       originals.add(o.material);
       o.material = o.material.clone();
@@ -184,11 +185,11 @@ function ownMaterials(root) {
   originals.forEach((m) => m.dispose());
 }
 
-function materialsOf(root) {
-  const out = [];
-  root.traverse((o) => {
+function materialsOf(/** @type {import('three').Object3D} */ root) {
+  /** @type {(THREE.Material & { color: THREE.Color })[]} */ const out = [];
+  root.traverse((/** @type {import('../types/render.js').MeshNode} */ o) => {
     if (!o.material) return;
-    for (const m of Array.isArray(o.material) ? o.material : [o.material]) out.push(m);
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) out.push(/** @type {THREE.Material & { color: THREE.Color }} */ (m));
   });
   return out;
 }
@@ -196,7 +197,7 @@ function materialsOf(root) {
 // A material's own resting opacity (a decal is never fully solid) times the
 // mark's rank fade. Transparent only when the result is below 1, so a den
 // keepsake at full strength stays an ordinary opaque mesh.
-function setOpacity(root, opacity) {
+function setOpacity(/** @type {import('three').Object3D} */ root, /** @type {number} */ opacity) {
   for (const m of materialsOf(root)) {
     const o = (m.userData.baseOpacity ?? 1) * opacity;
     m.transparent = o < 1;
@@ -206,14 +207,14 @@ function setOpacity(root, opacity) {
 
 // Remember each mark-coloured material's own colour, so the contested look can
 // be taken off again. Called once, when the mark is built.
-function rememberColors(root) {
+function rememberColors(/** @type {import('three').Object3D} */ root) {
   for (const m of materialsOf(root)) {
     if (m.userData.keepColor || !m.color) continue;
     m.userData.markColor = m.color.getHex();
   }
 }
 
-function setLook(root, contested) {
+function setLook(/** @type {import('three').Object3D} */ root, /** @type {boolean} */ contested) {
   for (const m of materialsOf(root)) {
     if (m.userData.markColor === undefined) continue;
     m.color.setHex(contested ? CONTESTED_COLOR : m.userData.markColor);
@@ -221,10 +222,10 @@ function setLook(root, contested) {
 }
 
 // Free every geometry and material under a mesh, once each.
-function freeMesh(scene, root) {
+function freeMesh(/** @type {import('three').Object3D} */ scene, /** @type {import('three').Object3D} */ root) {
   scene.remove(root);
   const geos = new Set();
-  root.traverse((o) => {
+  root.traverse((/** @type {import('../types/render.js').MeshNode} */ o) => {
     if (o.geometry) geos.add(o.geometry);
   });
   geos.forEach((g) => g.dispose());
@@ -233,7 +234,7 @@ function freeMesh(scene, root) {
 
 // scent.js's flat decal: an unlit disc laid on the ground. depthWrite off and
 // a polygon offset, as bordermarks.js does, so it never fights the ground.
-function decalMaterial(color, baseOpacity) {
+function decalMaterial(/** @type {number} */ color, /** @type {number} */ baseOpacity) {
   const m = new THREE.MeshBasicMaterial({
     color,
     transparent: true,
@@ -247,7 +248,7 @@ function decalMaterial(color, baseOpacity) {
   return m;
 }
 
-function flatDisc(radius, segments, mat, x = 0, z = 0) {
+function flatDisc(/** @type {number} */ radius, /** @type {number} */ segments, /** @type {THREE.Material} */ mat, x = 0, z = 0) {
   const d = new THREE.Mesh(new THREE.CircleGeometry(radius, segments), mat);
   d.rotation.x = -Math.PI / 2;
   d.position.set(x, 0, z);
@@ -275,8 +276,8 @@ function buildPaw() {
 // Three claw stripes on a scuffed patch, upright, facing local +z. The group's
 // origin is on the ground at the foot of the patch's face. The patch keeps its
 // colour when contested (keepColor); the stripes are the mark, and go pale.
-function buildScratch(kind) {
-  const size = SCRATCH[kind] ?? SCRATCH.post;
+function buildScratch(/** @type {string | undefined} */ kind) {
+  const size = SCRATCH[/** @type {keyof typeof SCRATCH} */ (kind)] ?? SCRATCH.post;
   const g = new THREE.Group();
   const scuff = new THREE.MeshBasicMaterial({ color: SCUFF_COLOR, transparent: true, opacity: 0.85 });
   scuff.userData.baseOpacity = 0.85;
@@ -304,8 +305,8 @@ function buildScratch(kind) {
 // in), always transparent, writing no depth, and nothing casts a shadow. It
 // is never registered with walk.js's contact-decal rig either, so it gets no
 // contact shadow.
-function ghost(root) {
-  root.traverse((o) => {
+function ghost(/** @type {import('three').Object3D} */ root) {
+  root.traverse((/** @type {import('../types/render.js').MeshNode} */ o) => {
     if (o.isMesh) {
       o.castShadow = false;
       o.receiveShadow = false;
@@ -326,15 +327,15 @@ function buildPost() {
 
 // Gorge part 1: every mark and post sits on `ground` (FLAT_GROUND: y 0); a
 // keep slot's at.y is metres above the ground there (R4).
-export function createPlayerMarks(scene, areaId, marks, { keepSlots = [], colliders = [], isWalkable, spawn, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
-  const list = [];
-  const posts = [];
+export function createPlayerMarks(/** @type {import('three').Object3D} */ scene, /** @type {string} */ areaId, /** @type {import('../types/save.js').Mark[]} */ marks, { keepSlots = [], colliders = [], isWalkable, spawn, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
+  /** @type {ReturnType<typeof build>[]} */ const list = [];
+  /** @type {{ id: string, mesh: THREE.Mesh, collider: import('../types/render.js').Disc }[]} */ const posts = [];
   let disposed = false;
   const isDen = areaId === 'den';
   const markables = isDen ? [] : propsFor(areaId).markables;
-  const markableById = new Map(markables.map((m) => [m.id, m]));
+  const markableById = new Map(markables.map((/** @type {Markable} */ m) => [m.id, m]));
   const dogYard = isDen ? null : propsFor(areaId).dogYard;
-  const facings = new Map(markables.map((m) => [m.id, scratchFacing(m, { colliders, isWalkable, spawn, dogYard })]));
+  const facings = new Map(markables.map((/** @type {Markable} */ m) => [m.id, scratchFacing(m, { colliders, isWalkable, spawn, dogYard })]));
 
   for (const m of markables) {
     if (m.mesh !== true) continue;
@@ -351,9 +352,9 @@ export function createPlayerMarks(scene, areaId, marks, { keepSlots = [], collid
   // Valid marks, one per key (the save's own dedupe, newest `at` wins), newest
   // first, capped. Stable sort, so equal `at`s keep their save order.
   // A non-finite `at` counts as 0 (the oldest), so the sort never sees NaN.
-  function newestFirst(all, keepKind) {
+  function newestFirst(/** @type {import('../types/save.js').Mark[]} */ all, /** @type {(kind: import('../types/save.js').MarkKind) => boolean} */ keepKind) {
     if (!Array.isArray(all)) return [];
-    const atOf = (m) => (finite(m.at) ? m.at : 0);
+    const atOf = (/** @type {import('../types/save.js').Mark} */ m) => (finite(m.at) ? m.at : 0);
     const byKey = new Map();
     for (const m of all) {
       if (!m || typeof m !== 'object' || !keepKind(m.kind)) continue;
@@ -365,14 +366,14 @@ export function createPlayerMarks(scene, areaId, marks, { keepSlots = [], collid
   }
 
   // The den: den marks that get a slot, newest first; rank = slot.
-  function wantedDen(all) {
-    return newestFirst(all, (k) => k === 'den')
+  function wantedDen(/** @type {import('../types/save.js').Mark[]} */ all) {
+    return newestFirst(all, (/** @type {import('../types/save.js').MarkKind} */ k) => k === 'den')
       .slice(0, keepSlots.length)
       .map((mark, rank) => ({ mark, rank, at: keepSlots[rank] }));
   }
 
   // Where an outdoor mark goes, or null to skip it: { x, z, face? }.
-  function spotOf(mark) {
+  function spotOf(/** @type {import('../types/save.js').Mark} */ mark) {
     if (mark.kind === 'scratch') {
       const prop = markableById.get(mark.id);
       if (prop) return { x: prop.x, z: prop.z, face: facings.get(prop.id), propKind: prop.kind };
@@ -387,20 +388,20 @@ export function createPlayerMarks(scene, areaId, marks, { keepSlots = [], collid
   }
 
   // Outdoors: rank over every mark in the area, then drop the unplaceable.
-  function wantedOutdoors(all) {
-    const out = [];
-    newestFirst(all, (k) => MARK_KINDS.includes(k) && k !== 'den').forEach((mark, rank) => {
+  function wantedOutdoors(/** @type {import('../types/save.js').Mark[]} */ all) {
+    /** @type {{ mark: import('../types/save.js').Mark, rank: number, at: import('../types/render.js').MarkSpot }[]} */ const out = [];
+    newestFirst(all, (/** @type {import('../types/save.js').MarkKind} */ k) => MARK_KINDS.includes(k) && k !== 'den').forEach((mark, rank) => {
       const at = spotOf(mark);
       if (at) out.push({ mark, rank, at });
     });
     return out;
   }
 
-  function wanted(all) {
+  function wanted(/** @type {import('../types/save.js').Mark[]} */ all) {
     return isDen ? wantedDen(all) : wantedOutdoors(all);
   }
 
-  function buildMesh(mark, at) {
+  function buildMesh(/** @type {import('../types/save.js').Mark} */ mark, /** @type {import('../types/render.js').MarkSpot} */ at) {
     switch (mark.kind) {
       case 'scratch': return buildScratch(at.propKind);
       case 'dig': return buildDig();
@@ -415,7 +416,7 @@ export function createPlayerMarks(scene, areaId, marks, { keepSlots = [], collid
     }
   }
 
-  function build(mark, key, at) {
+  function build(/** @type {import('../types/save.js').Mark} */ mark, /** @type {string} */ key, /** @type {import('../types/render.js').MarkSpot} */ at) {
     const mesh = buildMesh(mark, at);
     rememberColors(mesh);
     // Things (den keepsakes, drops) rest on the surface: lift by however far
@@ -433,7 +434,7 @@ export function createPlayerMarks(scene, areaId, marks, { keepSlots = [], collid
     return { key, kind: mark.kind, mesh, contested: false };
   }
 
-  function place(entry, mark, at) {
+  function place(/** @type {ReturnType<typeof build>} */ entry, /** @type {import('../types/save.js').Mark} */ mark, /** @type {import('../types/render.js').MarkSpot} */ at) {
     const mesh = entry.mesh;
     switch (mark.kind) {
       case 'den':
@@ -449,11 +450,11 @@ export function createPlayerMarks(scene, areaId, marks, { keepSlots = [], collid
         mesh.position.set(at.x, ground.y(at.x, at.z) + PAW_Y + FLAT_LIFT, at.z);
         break;
       case 'scratch': {
-        const out = (SCRATCH[at.propKind] ?? SCRATCH.post).out + SCRATCH_GAP;
-        const sx = at.x + at.face.x * out;
-        const sz = at.z + at.face.z * out;
+        const out = (SCRATCH[/** @type {keyof typeof SCRATCH} */ (at.propKind)] ?? SCRATCH.post).out + SCRATCH_GAP;
+        const sx = at.x + /** @type {import('../types/render.js').XZ} */ (at.face).x * out;
+        const sz = at.z + /** @type {import('../types/render.js').XZ} */ (at.face).z * out;
         mesh.position.set(sx, ground.y(sx, sz), sz);
-        mesh.rotation.y = Math.atan2(at.face.x, at.face.z);
+        mesh.rotation.y = Math.atan2(/** @type {import('../types/render.js').XZ} */ (at.face).x, /** @type {import('../types/render.js').XZ} */ (at.face).z);
         break;
       }
       default:
@@ -461,7 +462,7 @@ export function createPlayerMarks(scene, areaId, marks, { keepSlots = [], collid
     }
   }
 
-  function sync(next) {
+  function sync(/** @type {import('../types/save.js').Mark[]} */ next) {
     if (disposed) return;
     const want = wanted(next);
     const byKey = new Map(list.map((e) => [e.key, e]));
@@ -491,14 +492,14 @@ export function createPlayerMarks(scene, areaId, marks, { keepSlots = [], collid
     // A contested mark changes appearance, never goes away. A den keepsake or
     // a border paw is never contested (P8; marks.js refuses both), so either
     // is ignored here.
-    setContested(key) {
+    setContested(/** @type {string} */ key) {
       const e = list.find((x) => x.key === key);
       if (!e || e.kind === 'border' || e.kind === 'den') return;
       e.contested = true;
       setLook(e.mesh, true);
     },
     // Nothing here moves or pulses, so there is nothing to do per frame.
-    update(t) {},
+    update(/** @type {number} */ t) {},
     dispose() {
       if (disposed) return;
       disposed = true;

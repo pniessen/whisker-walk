@@ -4,7 +4,7 @@
 // The wet band's vertex colour at (x, z): 1 (dry, the beach itself) at
 // WET_FROM, WET_TINT at the waterline, with a wavy edge where the last wave
 // reached.
-export function wetness(x, z) {
+export function wetness(/** @type {number} */ x, /** @type {number} */ z) {
   // The wet edge wanders +-0.5m along the beach; the ramp itself runs 1.7m,
   // and reaches full wet ~0.5m short of the foam strip's lace edge
   // (waterdress.js, x ~24.1..25), so the soaked sand shows behind the foam

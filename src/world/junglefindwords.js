@@ -6,6 +6,7 @@ import { JUNGLE_HINTS } from '../junglepages.js';
 import { seriesMode, SERIES_ON } from '../wordset.js';
 
 // A line that takes the family's set's flavour reads the set in use WHEN IT IS SAID (never kept).
+/** @template T @param {T} everyday @param {T} family */
 const flavoured = (everyday, family) => () => (seriesMode() === SERIES_ON ? family : everyday);
 
 export const JUNGLE_FIND_LINES = Object.freeze({

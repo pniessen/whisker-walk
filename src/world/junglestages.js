@@ -5,7 +5,7 @@
 //   junglestory: the walk's life side moved out of stage b (2026-11, same behaviour): the critters and Mossy's errand (ST.story)
 //   junglec: the raft (not built in J7: Mossy's errand is stage b's, so this slot stays empty)
 // A slot with nothing in it answers null, so a later milestone never edits jungle.js.
-export const ST = {};
+export const ST = /** @type {import('../types/stages.js').JungleStages} */ ({});
 
 export const JUNGLE_STAGE_MODULES = Object.freeze(['src/world/junglestageb.js', 'src/world/junglestagec.js', 'src/world/junglestagestory.js']);
 

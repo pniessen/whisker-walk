@@ -23,17 +23,21 @@ let lite = /** @type {{ stop(): void } | null} */ (null);
  * says the pad's button instead (plain symbols, no pictures, no TV styling). A page that
  * turns TV mode on later goes through start(), which takes over from this.
  */
+/** @typedef {{ doc: Document, win: Window & typeof globalThis, padInfo?: () => Parameters<typeof padKind>[0] }} TvCtx */
+
+/** @param {TvCtx} ctx */
 export function startLite(ctx) {
   const { doc, win } = ctx;
   if (lite || doc.documentElement.classList.contains('tv')) return lite;
   const kind = () => padKind(ctx.padInfo?.());
-  const input = createInputTracker({ win, doc, setInput: (v) => setTv({ input: v }) });
-  setTv({ text: (s) => plainify(s, kind()), html: (s) => escapeHtml(plainify(s, kind())), padLine, fix: keysToPad });
+  const input = createInputTracker({ win, doc, setInput: (/** @type {string} */ v) => setTv({ input: v }) });
+  setTv({ text: (/** @type {string} */ s) => plainify(s, kind()), html: (/** @type {string} */ s) => escapeHtml(plainify(s, kind())), padLine, fix: keysToPad });
   lite = { stop() { lite = null; input.destroy(); setTv({ input: 'keys', text: null, html: null, padLine: null, fix: null }); } };
   return lite;
 }
 
 /** Turns TV mode on for this page; returns { stop() } that puts everything back. */
+/** @param {TvCtx} ctx */
 export async function start(ctx) {
   const { doc, win } = ctx;
   lite?.stop();
@@ -43,10 +47,10 @@ export async function start(ctx) {
   forceTv(true, doc);
   // Button pictures follow the pad in use; the last input decides when they show.
   const kind = () => padKind(ctx.padInfo?.());
-  const input = createInputTracker({ win, doc, initial: 'pad', setInput: (v) => setTv({ input: v }) });
-  setTv({ text: (s) => plainify(s, kind()), html: (s) => glyphify(s, kind()), padLine, fix: keysToPad, toastTiming: tvToastTiming });
+  const input = createInputTracker({ win, doc, initial: 'pad', setInput: (/** @type {string} */ v) => setTv({ input: v }) });
+  setTv({ text: (/** @type {string} */ s) => plainify(s, kind()), html: (/** @type {string} */ s) => glyphify(s, kind()), padLine, fix: keysToPad, toastTiming: tvToastTiming });
   // The letter picker, for the cat builder's name and the walking name (their views call tvHooks.picker).
-  const mount = (el) => { const home = doc.getElementById('homebase'); if (home?.after) home.after(el); else doc.body.appendChild(el); };
+  const mount = (/** @type {HTMLElement} */ el) => { const home = doc.getElementById('homebase'); if (home?.after) home.after(el); else doc.body.appendChild(el); };
   tvHooks.picker = (opts) => openLetterPicker({ doc, mount, ...opts });
   return {
     stop() {
