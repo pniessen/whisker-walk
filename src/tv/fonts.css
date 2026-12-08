@@ -242,3 +242,7 @@ html.tv .wwm-row small { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-stop.quiet .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wwm-region { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wwm-region small { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wwm:not(.wwm-board)[data-zoom="far"] .wwm-stop .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wwm-board[data-zoom="far"] .wwm-stop .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
