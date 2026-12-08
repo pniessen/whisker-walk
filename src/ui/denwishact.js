@@ -7,6 +7,7 @@ import { spendAsk } from './confirmcard.js';
 import { WISH_KINDS } from '../denwishes.js';
 import { WISH_PRICES, FEAST_PRICES, feastOffer, grantWish, holdFeast } from '../denwishrules.js';
 import { totalWalks } from '../catrole.js';
+import { cartOn } from '../cart.js';
 
 const q = (/** @type {unknown} */ v) => String(v).replace(/["\\]/g, '');
 
@@ -14,7 +15,7 @@ const q = (/** @type {unknown} */ v) => String(v).replace(/["\\]/g, '');
 /** @param {{ progression: ReturnType<typeof import('../progression.js').createProgression>, sync: { autoSync?: () => void } | null, hud: { setPoints?: (n: number) => void } | null, getSession: () => { denCats?: { refreshWishes?: (s: unknown) => void } } | null, confirm: { ask: (o: object) => void }, sheet: Sheet, render: () => void, setNote: (s: string) => void }} o */
 export function createWishActions({ progression, sync, hud, getSession, confirm, sheet, render, setNote }) {
   const cats = () => denCatNames(progression.state);
-  const tabIds = () => (cats().length ? ['shop', 'things', 'wishes'] : ['shop', 'things']);
+  const tabIds = () => ['shop', 'things', ...(cartOn() ? ['cart'] : []), ...(cats().length ? ['wishes'] : [])];
   /** The tab a step left (-1) or right (1) of the current one. @param {string | null} tab @param {number} step */
   const nextTab = (tab, step) => { const ids = tabIds(); const i = ids.indexOf(tab ?? (progression.state?.den?.owned?.length ? 'things' : 'shop')); return ids[(i + step + ids.length) % ids.length]; };
   const done = (/** @type {string} */ line) => {

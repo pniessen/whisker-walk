@@ -28,7 +28,7 @@ import { createSamples } from './samples.js';
 import { createAlbum } from './album.js';
 import { askToKeepSaves } from './savekeep.js';
 import { createSettings } from './settings.js';
-import { startProfile, markTouch } from './profile.js';
+import { startProfile, markTouch } from './profile.js'; import { startPhoneSheet } from './ui/phonesheetload.js';
 import { tvWanted, tvHooks } from './tvseam.js';
 import { coop, coopMode } from './coopseam.js'; import { splitMode } from './splitflag.js';
 import { createBlockList } from './blocklist.js';
@@ -195,7 +195,7 @@ function init() {
   const album = createAlbum(storage);
   const settings = createSettings(storage);
   // The layout profile writes html.<profile> and body.touch-mode (the one writer, src/profile.js).
-  startProfile(window, document, () => settings.get('profileOverride'));
+  startProfile(window, document); // ?profile= still forces a layout for testing; startPhoneSheet(); // the phone layout's sheet, as early as the profile says phone
   // Adaptive Auto quality: every device starts a walk on the high rung and
   // steps down live if its frames stay slow; the step is remembered per
   // device in localStorage['whisker-walk-adapt'] (never the save).
@@ -209,7 +209,7 @@ function init() {
   // The app's news about the device while the game is open: running hot, Low
   // Power Mode, memory short. Never fired in a browser. A memory warning also
   // lets go of the menu pictures (thumbnails.js), which are remade on demand.
-  let perfLog = /** @type {ReturnType<typeof import('./perflog.js').startPerfLog> | null} */ (null); // the device performance log (src/perflog.js, its own small chunk, started below)
+  let perfLog = /** @type {ReturnType<typeof import('./perflog.js').startPerfLog> | null} */ (null); // the device performance log (src/perflog.js, its own small chunk, started below; read from Game settings > For the game maker)
   window.addEventListener(DEVICE_EVENT, (e) => {
     perfLog?.onDevice(e.detail);
     qualityAdapter.deviceChanged(e.detail);
@@ -423,7 +423,7 @@ function init() {
     if (resumeBtn) resumeBtn.textContent = resumeLabel(cardMode(session), true);
   });
   const catVoice = createCatVoice({ getSession: () => session, samples, audio });
-  const clock = new THREE.Clock();
+  const clock = new THREE.Timer(); // not connect()ed: the frame clamp already covers a hidden tab, as it did with THREE.Clock
 
   const sessionStore = createSessionStore(); let session = /** @type {import('./types/session.js').WalkSession | null} */ (null); sessionStore.onChange((next) => { session = /** @type {typeof session} */ (next); }); // the store is the one writer; `session` mirrors it for the direct reads below
   if (/[?&]soak=1\b/.test(location.search)) import('./soakseam.js').then((m) => m.install({ renderer, getSession: sessionStore.get, diagnostics, getRung: () => qualityAdapter.status?.rung }));
@@ -684,7 +684,7 @@ function init() {
     if (isTouch) player.setTouchEngaged(true);
     else Promise.resolve(canvas.requestPointerLock()).catch(() => {}); // refused without a click: the pause card stays
   }
-  attachOverlayClicks({ canvas, overlay, getSession: () => session, getIsTouch: () => isTouch, crossing, findCard, guideWalk, progression, settings, player, homebase, sync, resumeWalk, endWalk, takeCrossing, applySettings, setPauseMusic, pauseSound, pullThenNews });
+  attachOverlayClicks({ canvas, overlay, getSession: () => session, getIsTouch: () => isTouch, crossing, findCard, guideWalk, progression, settings, player, homebase, sync, resumeWalk, endWalk, takeCrossing, applySettings, setPauseMusic, pauseSound, pullThenNews, beginDenWalk });
   const { summaryUp, padBack } = createBackWiring({ overlay, getSession: () => session, getIsTouch: () => isTouch, denShop, player, findCard, crossing, homebase, doCameraToggle, handleTouchAction, resumeWalk });
   // The keyboard during a walk: game/walkkeys.js (it reads the session through the store).
   createWalkKeys({

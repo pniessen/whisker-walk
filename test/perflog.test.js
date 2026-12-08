@@ -172,10 +172,11 @@ describe('sampler', () => {
 describe('wiring', () => {
   const read = (f) => neutralise(readFileSync(new URL(f, import.meta.url), 'utf8'));
   it('settings carries the Performance log rows and lazy-loads the sampler', () => {
-    const hb = read('../src/ui/homebase.js');
+    const hb = read('../src/ui/settingsmaker.js'); // the game-maker fold (Game settings > Advanced settings > For the game maker)
     for (const id of ['set-perf-show', 'set-perf-copy', 'set-perf-clear']) expect(hb).toContain(id);
     expect(hb).toContain("import('../perflog.js')");
     expect(hb).not.toMatch(/^import .*perflog/m);
+    expect(read('../src/ui/homebase.js')).not.toContain('set-perf-show');
   });
   it('start-up files take the sampler only lazily and add no three.js symbols', () => {
     const main = read('../src/main.js');

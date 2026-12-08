@@ -167,11 +167,12 @@ describe('Appletree Farm: the area record', () => {
     }
   });
 
-  it('ships five collectibles with unique ids, each reachable', () => {
-    expect(area.collectibles).toHaveLength(5);
-    expect(new Set(area.collectibles.map((c) => c.id)).size).toBe(5);
+  it('ships six collectibles with unique ids, each reachable (the hayloft door\'s egg only with Fence Runner: test/trials.rewards2.test.js)', () => {
+    expect(area.collectibles).toHaveLength(6);
+    expect(new Set(area.collectibles.map((c) => c.id)).size).toBe(6);
     for (const c of area.collectibles) {
       expect(typeof c.label).toBe('string');
+      if (c.id === 'hayloft-find') continue;
       if (c.y) {
         const stand = area.perches.find((p) => !p.requires && dist(p, c) < 1.6 && Math.abs(p.y - c.y) < 0.9);
         expect(stand, `${c.id} has no perch to be picked up from`).toBeTruthy();
@@ -554,9 +555,9 @@ describe('Appletree Farm: perches', () => {
     for (const p of free) expect(h.has(p), `perch y${p.y} at ${p.x},${p.z}`).toBe(true);
   });
 
-  it('has four vantage perches, each with a name', () => {
+  it('has five vantage perches (the hayloft door is Fence Runner\'s), each with a name', () => {
     const v = area.perches.filter((p) => p.vantage);
-    expect(v).toHaveLength(4);
+    expect(v).toHaveLength(5);
     for (const p of v) expect(typeof p.label).toBe('string');
   });
 
@@ -659,15 +660,15 @@ describe('Appletree Farm: the duck pond', () => {
 });
 
 describe('Appletree Farm: golden mice', () => {
-  it('adds three, for thirty-three in all and fifteen in the Legacy edition', () => {
-    expect(GOLD_MICE.farm).toHaveLength(3);
+  it('adds three, and a fourth on the hayloft door for Fence Runner, for thirty-three in all and fifteen in the Legacy edition', () => {
+    expect(GOLD_MICE.farm).toHaveLength(4);
     expect(GOLD_TOTAL).toBe(CLAN_TOTAL); // 42 until the Old House added its three, 39 until the Market added its three, 36 until the Rooftops added its three, 33 until the Fairground added its
     expect(goldForEdition('canon', CATALOG).size).toBe(CLAN_TOTAL); // 42 until the Old House added its three, 39 until the Market added its three
-    expect(new Set(GOLD_MICE.farm.map((m) => m.id))).toEqual(new Set(['gm-farm-1', 'gm-farm-2', 'gm-farm-3']));
+    expect(new Set(GOLD_MICE.farm.map((m) => m.id))).toEqual(new Set(['gm-farm-1', 'gm-farm-2', 'gm-farm-3', 'gm-farm-4']));
   });
 
-  it('sits two on real perches every cat can climb to, and hides one on the ground', () => {
-    const up = GOLD_MICE.farm.filter((m) => m.y > 0);
+  it('sits two on real perches every cat can climb to, and hides one on the ground (the fourth is Fence Runner\'s)', () => {
+    const up = GOLD_MICE.farm.filter((m) => m.y > 0 && m.id !== 'gm-farm-4');
     const ground = GOLD_MICE.farm.filter((m) => m.y === 0);
     expect(up).toHaveLength(2);
     expect(ground).toHaveLength(1);

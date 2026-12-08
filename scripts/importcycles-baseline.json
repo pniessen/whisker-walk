@@ -5,7 +5,6 @@
   ],
   [
     "src/world/builder.js",
-    "src/world/dressing.js",
     "src/world/interiors.js",
     "src/world/plants.js",
     "src/world/rocks.js"

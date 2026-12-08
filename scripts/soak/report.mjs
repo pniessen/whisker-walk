@@ -19,6 +19,16 @@ export const PERF_RATIO = 1.25;
 export const PERF_MS = 4;
 export const PERF_RATIO_SOFTWARE = 1.5;
 export const BASELINE_NIGHTS = 3;
+// Notes the soak's own fault injector causes: F7 fills localStorage until a write throws, so the game logs
+// QuotaExceededError. In a run that injected F7 these are the plant's doing, not a storage problem in the game.
+export function plantedFault(w, run) {
+  const injected = run?.faultsInjected ?? [];
+  if (injected.includes('F7') && /QuotaExceededError/.test(w?.message ?? '')) return 'F7';
+  return null;
+}
+const SAFARI_OFF = /not enabled for automation|safaridriver --enable/i;
+export const SAFARI_REASON = 'the Safari lane was skipped because Safari automation is off; fix: run `safaridriver --enable` (needs the owner\'s password)';
+
 const SEVERITY = { green: 0, warn: 1, incomplete: 2, red: 3 };
 const worst = (a, b) => (SEVERITY[b] > SEVERITY[a] ? b : a);
 const round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
@@ -102,7 +112,7 @@ export function buildSummary({ night, runs, baselines = null, power = null }) {
   for (const l of night.lanes ?? []) laneRow(l.lane);
   const browserMix = {};
   let minutes = 0;
-  const crashes = []; const warned = []; const leaks = []; const harness = []; const perfEntries = new Map();
+  const crashes = []; const warned = []; const plantedCount = new Map(); const leaks = []; const harness = []; const perfEntries = new Map();
   for (const r of runs) {
     const row = laneRow(laneOf(r));
     const m = r.run?.minutes ?? r.result.minutes ?? 0;
@@ -124,7 +134,9 @@ export function buildSummary({ night, runs, baselines = null, power = null }) {
       crashes.push({ ...r.crash, runName: name, lane: laneOf(r), place: r.crash.place ?? r.run?.args?.place ?? '?', replay: r.crash.replay ?? r.run?.replay, signature: `${crashSignature(r.crash)} | ${browserOf(r)}`, repro: r.result.repro ?? null, job: r.result.id });
     }
     for (const w of r.run?.warnings ?? []) {
-      if (w.kind === 'leak') leaks.push({ lane: laneOf(r), place: r.run?.args?.place ?? '?', metric: w.source, message: w.message, run: name, replay: r.run?.replay });
+      const planted = plantedFault(w, r.run);
+      if (planted) plantedCount.set(`${planted} | ${(w.message ?? '').replace(/\d+/g, 'N').slice(0, 90)}`, (plantedCount.get(`${planted} | ${(w.message ?? '').replace(/\d+/g, 'N').slice(0, 90)}`) ?? 0) + (w.count ?? 1));
+      else if (w.kind === 'leak') leaks.push({ lane: laneOf(r), place: r.run?.args?.place ?? '?', metric: w.source, message: w.message, run: name, replay: r.run?.replay });
       else warned.push({ kind: normalizeKind(w.kind), entries: [w], runName: name, place: r.run?.args?.place ?? '?', replay: r.run?.replay, message: w.message, lane: laneOf(r), signature: `${normalizeKind(w.kind)} | ${(w.message ?? '').replace(/\d+/g, 'N').slice(0, 140)} | ${w.source ?? ''}:${w.line ?? 0} | ${browserOf(r)}` });
     }
     // perf: hardware and software lanes both collected; judged differently
@@ -147,6 +159,9 @@ export function buildSummary({ night, runs, baselines = null, power = null }) {
   });
   for (const g of fatal) for (const id of g.lanes) if (g.onlyInOneLane) laneRow(id).onlyHere.push(g.signature);
   const warn = groupCrashes(warned).map((g) => { const mine = warned.filter((w) => w.signature === g.signature); return { ...g, lanes: [...new Set(mine.map((w) => w.lane))] }; });
+
+  const planted = [...plantedCount].map(([k, count]) => ({ fault: k.split(' | ')[0], message: k.split(' | ').slice(1).join(' | '), count }));
+  if ([...(night.skipped ?? []), ...harness].some((k) => SAFARI_OFF.test(k.reason ?? k.message ?? ''))) reasons.push(SAFARI_REASON);
 
   const perf = judgePerf([...perfEntries.values()], baselines);
   const selfTest = night.selfTest ? { ok: !!night.selfTest.ok, missed: night.selfTest.missed ?? [], results: (night.selfTest.results ?? []).map((r) => ({ plant: r.plant, caught: r.caught, detail: r.detail })), skipped: night.selfTest.skipped ?? [] } : { ok: null, missed: [], results: [], skipped: [] };
@@ -173,7 +188,7 @@ export function buildSummary({ night, runs, baselines = null, power = null }) {
   const replays = [...fatal.map((g) => ({ signature: g.signature, command: g.replay, reproduced: g.reproduced })), ...leaks.map((l) => ({ signature: `leak ${l.metric}`, command: l.replay, reproduced: false }))].filter((r) => r.command);
   return {
     version: 1, night: night.night, build: night.build ?? 'unknown', box: night.box, kind, updateFailed: night.updateFailed ?? null, notes: night.notes ?? [],
-    lanes: [...lanes.values()], browserMix, minutes: round(minutes, 1), runs: runs.length, selfTest, fatal, warn, leaks, perf, harness,
+    lanes: [...lanes.values()], browserMix, minutes: round(minutes, 1), runs: runs.length, selfTest, fatal, warn, planted, leaks, perf, harness,
     skipped: night.skipped ?? [], degraded: night.degraded ?? {}, abort: night.abort ?? null, power,
     verdict, reasons, replays, baselines: baselines?.entries ? Object.fromEntries(perf.map((p) => [p.key, baselines.entries[p.key]?.history ?? []])) : {},
   };
@@ -218,7 +233,7 @@ export function mergeSummaries(list) {
     updateFailed: list.find((s) => s.updateFailed)?.updateFailed ?? null, notes: list.flatMap((s) => (s.notes ?? []).map((n) => `${s.box}: ${n}`)),
     lanes: list.flatMap((s) => (s.lanes ?? []).map((l) => ({ ...l, box: s.box }))), browserMix: {}, minutes: 0, runs: 0,
     selfTest: { ok: list.every((s) => s.selfTest?.ok !== false), perBox: Object.fromEntries(list.map((s) => [s.box, s.selfTest])), missed: list.flatMap((s) => s.selfTest?.missed ?? []), results: [], skipped: [] },
-    fatal: [], warn: [], leaks: list.flatMap((s) => (s.leaks ?? []).map((l) => ({ ...l, box: s.box }))), perf: list.flatMap((s) => s.perf ?? []), harness: list.flatMap((s) => (s.harness ?? []).map((h) => ({ ...h, box: s.box }))),
+    fatal: [], warn: [], planted: list.flatMap((s) => (s.planted ?? []).map((p) => ({ ...p, box: s.box }))), leaks: list.flatMap((s) => (s.leaks ?? []).map((l) => ({ ...l, box: s.box }))), perf: list.flatMap((s) => s.perf ?? []), harness: list.flatMap((s) => (s.harness ?? []).map((h) => ({ ...h, box: s.box }))),
     skipped: list.flatMap((s) => s.skipped ?? []), degraded: Object.assign({}, ...list.map((s) => s.degraded ?? {})), abort: list.find((s) => s.abort)?.abort ?? null, power: list.map((s) => s.power).filter(Boolean),
     verdict: 'green', reasons: [], replays: list.flatMap((s) => s.replays ?? []), baselines: Object.assign({}, ...list.map((s) => s.baselines ?? {})),
   };
@@ -290,6 +305,11 @@ export function renderMarkdown(s, compare = null) {
   if (!s.leaks.length) L.push('None.', '');
   for (const l of s.leaks) L.push(`- ${l.box ? `${l.box} ` : ''}lane ${l.lane}, ${l.place}: ${l.message}`);
   if (s.leaks.length) L.push('');
+  if ((s.planted ?? []).length) {
+    L.push('## Planted by the fault injector (not the game)', '');
+    for (const p of s.planted) L.push(`- ${p.fault}: ${short(p.message, 110)} x${p.count}${p.box ? ` (${p.box})` : ''}`);
+    L.push('');
+  }
   L.push(`## Warnings (${s.warn.length} groups)`, '');
   if (!s.warn.length) L.push('None.', '');
   for (const g of s.warn.slice(0, 15)) L.push(`- ${short(g.signature, 140)} x${g.count} (lanes ${(g.lanes ?? []).join(', ')})`);

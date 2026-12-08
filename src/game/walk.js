@@ -43,7 +43,7 @@ import { placePace } from '../placephysics.js';
 import { birthdayDue, BDAY_AREA, birthdayCatName, noteCandlesBlown, bdayCountsWalk } from '../birthday.js';
 import { clearSpot } from '../world/spots.js';
 import { scarKey } from '../customcats.js';
-import { summaryCheer, summaryStatsHtml, bestWalkConfetti, countUp, prefersReducedMotion } from '../ui/screencards.js'; import { wishSummaryHtml } from '../ui/nextthing.js'; // a den cat's wish she can now pay for
+import { summaryCheer, summaryStatsHtml, bestWalkConfetti, countUp, prefersReducedMotion } from '../ui/screencards.js'; import { wishSummaryHtml, nextSummaryHtml } from '../ui/nextthing.js'; // a den cat's wish she can now pay for, and the next job
 import { PAW } from '../ui/pawicon.js';
 import { campLayout } from '../world/camplayout.js';
 import { createRemoteCats } from '../remotecats.js';
@@ -892,7 +892,7 @@ export function createWalkLifecycle({
         ? `<div class="record-banner">${lines.best}</div>`
         : `<div class="best-line">your best: ${progression.state.bestWalk} ${PAW}</div>`}
       ${summaryStatsHtml({ earned, discoveries, friendsGreeted, goalsDone, hasGoals: !!session.goals && !firstLesson, treats: session.market?.treats ?? undefined })}
-      ${guideHtml}
+      ${guideHtml}${nextSummaryHtml(progression.state)}
       ${walkedWith.length ? `<div class="best-line">explored with: ${walkedWith.map(escapeHtml).join(', ')}</div>` : ''}
       ${lines.streak ? `<div class="best-line">${lines.streak}</div>` : ''}
       ${lines.mochi ? `<div class="best-line">${lines.mochi}</div>` : ''}${lines.winter ? `<div class="best-line">${lines.winter}</div>` : ''}

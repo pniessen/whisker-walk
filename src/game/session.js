@@ -153,6 +153,7 @@ const FIELDS = [
   ['storyCard', 'late (walkcards.js): the story card (ui/storycard.js, a lazy chunk), or null until it has loaded or where there is none'],
   ['trial', 'late (trialhook.js)'],
   ['trialWake', 'late (trialhook.js)'],
+  ['wants', 'late (trialhook.js): the keyed spots\' wants (trials/keywants.js, a lazy chunk), or undefined'],
   ['trialStory', 'late'],
   ['storyLooking', 'late (placestory/roofs): she may look for the spike, so no moon over the telescope view'],
   ['secrets', 'secret spots to find'],
