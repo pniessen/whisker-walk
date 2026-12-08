@@ -134,14 +134,10 @@ export function createQualityAdapter({
     couchDrop = 0;
     couchUndo = null;
     pendingDrops = 0;
-    const start = planStart({
-      override, reducedMotion, forced: typeof forcedRung === 'function' ? forcedRung(place) : forcedRung,
-      storage, device, wallClock, tempWanted: tempWanted(), tempWhy,
-    });
+    const forced = typeof forcedRung === 'function' ? forcedRung(place) : forcedRung;
+    const start = planStart(status, override, reducedMotion, forced, storage, device, wallClock, tempWanted(), tempWhy);
     ({ adaptive, mem, startMem, retryPending, tempDrop } = start);
     const { tier, startRung } = start;
-    status.mode = start.mode;
-    status.startReason = start.startReason;
     status.rung = startRung;
     status.startRung = startRung;
     status.change = '';

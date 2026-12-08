@@ -211,8 +211,9 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   const readCloudLink = () => readLink(storage);
   const writeCloudLink = (code, secret) => writeLink(storage, code, secret);
   const clearCloudLink = () => clearLink(storage);
+  const parts = { storage, progression, album, pid, met, blocked }; // what cloudpayload.js reads and writes
   /** @param {{ album?: boolean }} [opts] */
-  const composeCloudPayload = (opts) => composePayload({ progression, album, pid, met, blocked }, opts);
+  const composeCloudPayload = (opts) => composePayload(parts, opts);
   // 'denied' means this code/secret pair no longer authorizes writes
   // (e.g. re-linked elsewhere) — surfaced once per link, not on every
   // subsequent auto-sync, so it doesn't spam a toast after every walk.
@@ -346,7 +347,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
     },
     // "Load from cloud" step 2, after the confirm card (cloudpayload.js writes it).
     async confirmLoad(preview) {
-      const result = applyCloudLoad(preview, { storage, progression, album, met, blocked });
+      const result = applyCloudLoad(preview, parts);
       if (result.ok) {
         psecretCache = null; // read again from storage if it changed
         deniedNotified = false;

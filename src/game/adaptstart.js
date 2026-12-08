@@ -6,18 +6,21 @@ import { startRungFor } from '../render/deviceprofile.js';
 
 /** @typedef {import('../types/render.js').AdaptMemory} AdaptMemory */
 
+// Writes status.mode and status.startReason; returns the rest of the walk's starting state.
 /**
- * @param {{ override: Parameters<typeof resolveQuality>[0]['override'], reducedMotion: boolean, forced: number | null,
- *   storage: Parameters<typeof readMemory>[0] & Parameters<typeof writeMemory>[0], device: Parameters<typeof startRungFor>[0],
- *   wallClock: () => number, tempWanted: number, tempWhy: () => string }} opts
+ * @param {{ mode: string, startReason: string }} status @param {Parameters<typeof resolveQuality>[0]['override']} override
+ * @param {boolean} reducedMotion @param {number | null} forced
+ * @param {Parameters<typeof readMemory>[0] & Parameters<typeof writeMemory>[0]} storage
+ * @param {Parameters<typeof startRungFor>[0]} device @param {() => number} wallClock
+ * @param {number} tempWanted @param {() => string} tempWhy
  */
-export function planStart({ override, reducedMotion, forced, storage, device, wallClock, tempWanted, tempWhy }) {
+export function planStart(status, override, reducedMotion, forced, storage, device, wallClock, tempWanted, tempWhy) {
   let adaptive = isAdaptive({ override, reducedMotion });
   let mem = /** @type {AdaptMemory | null} */ (null);
   let startMem = /** @type {AdaptMemory | null} */ (null);
   let retryPending = false;
   let tempDrop = 0;
-  let mode, startReason, tier;
+  let tier;
   // The rung the walk starts on. The tier's own rung, except on CAP_RUNG, which is the lite tier plus the 30 fps cap.
   let startRung = -1;
   if (adaptive && forced != null) {
@@ -26,8 +29,8 @@ export function planStart({ override, reducedMotion, forced, storage, device, wa
     adaptive = false;
     tier = resolveQuality({ reducedMotion, override, rung: forced });
     startRung = forced;
-    mode = 'forced';
-    startReason = 'forced';
+    status.mode = 'forced';
+    status.startReason = 'forced';
   } else if (adaptive) {
     // No memory yet: the device profile's table says where to start (0
     // without a profile, which is the top, as it always was). From this
@@ -48,13 +51,13 @@ export function planStart({ override, reducedMotion, forced, storage, device, wa
     tempDrop = Math.min(tempWanted, BARE_RUNG - plan.rung);
     startRung = plan.rung + tempDrop;
     tier = resolveQuality({ reducedMotion, override, rung: startRung });
-    mode = 'auto';
-    startReason = (seeded > 0 ? 'device' : plan.reason) + (tempDrop > 0 ? ` +${tempDrop} ${tempWhy()}` : '');
+    status.mode = 'auto';
+    status.startReason = (seeded > 0 ? 'device' : plan.reason) + (tempDrop > 0 ? ` +${tempDrop} ${tempWhy()}` : '');
   } else {
     tier = resolveQuality({ reducedMotion, override });
-    mode = override === 'auto' ? 'reduced-motion' : 'manual';
-    startReason = mode;
+    status.mode = override === 'auto' ? 'reduced-motion' : 'manual';
+    status.startReason = status.mode;
   }
   if (startRung < 0) startRung = tier.rung;
-  return { adaptive, mem, startMem, retryPending, tempDrop, tier, startRung, mode, startReason };
+  return { adaptive, mem, startMem, retryPending, tempDrop, tier, startRung };
 }
