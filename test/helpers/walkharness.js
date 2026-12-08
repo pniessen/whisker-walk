@@ -102,12 +102,13 @@ function fakeOverlay() {
 //   isTouch            a touch device (default: false); player, homebase: the
 //                      walk's player and home screen (default: no-ops)
 //   settingsValues     settings the walk reads besides muted, by key (default: none)
+//   haptics            the haptics handle a story is handed (default: none)
 export function walkHarness({
   save = () => {}, renderer = null, pendingRoom = null,
   onWalkedOn = () => {}, onWalkEnded = () => {},
   areas: loader = areas, isOnline = () => true,
   pid = 'me', applyRemoteEvent = () => {}, blockList = new Set(),
-  isTouch = false, player = anything(), homebase = anything(), settingsValues = {},
+  isTouch = false, player = anything(), homebase = anything(), settingsValues = {}, haptics = null,
 } = {}) {
   const sessionStore = createSessionStore();
   let room = pendingRoom;
@@ -122,7 +123,7 @@ export function walkHarness({
   const w = createWalkLifecycle({
     MP: false, pid, coarse: false, envMap, overlay, blockList,
     renderer, camera, composerRig: anything(),
-    player, progression,
+    player, progression, haptics,
     settings: { get: (k) => (k === 'muted' ? true : Object.hasOwn(settingsValues, k) ? settingsValues[k] : null) },
     hud: anything({ mapHost: fakeEl(), toast: (t) => toasts.push(t) }),
     audio: anything(), music: anything(), log: anything(), touchUI: anything(),
