@@ -405,6 +405,18 @@
    "touch": "Touch and keep the text, then choose Copy.",
    "keys": "Touch and keep the text, then choose Copy."
   },
+  "grownups.build-public-on": {
+   "touch": "Edition: Public · Cloud saves: on",
+   "keys": "Edition: Public · Cloud saves: on"
+  },
+  "grownups.build-public-off": {
+   "touch": "Edition: Public · Cloud saves: off (not set up)",
+   "keys": "Edition: Public · Cloud saves: off (not set up)"
+  },
+  "grownups.build-family": {
+   "touch": "Edition: Family · Cloud saves: off (private edition)",
+   "keys": "Edition: Family · Cloud saves: off (private edition)"
+  },
   "settings.perf-note": {
    "touch": "How smooth the game runs on this device.",
    "keys": "How smooth the game runs on this device."
@@ -851,6 +863,18 @@
   "settings.crash-copy-hint": {
    "touch": "Touch and keep the text, then choose Copy.",
    "keys": "Touch and keep the text, then choose Copy."
+  },
+  "grownups.build-public-on": {
+   "touch": "Edition: Public · Cloud saves: on",
+   "keys": "Edition: Public · Cloud saves: on"
+  },
+  "grownups.build-public-off": {
+   "touch": "Edition: Public · Cloud saves: off (not set up)",
+   "keys": "Edition: Public · Cloud saves: off (not set up)"
+  },
+  "grownups.build-family": {
+   "touch": "Edition: Family · Cloud saves: off (private edition)",
+   "keys": "Edition: Family · Cloud saves: off (private edition)"
   },
   "settings.perf-note": {
    "touch": "How smooth the game runs on this device.",

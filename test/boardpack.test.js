@@ -1,7 +1,7 @@
 // The packed Board bundle keeps what the console's installer checks (web-pack, `no_sdk` and the white-screen check):
 // some .js or .html names a Board SDK global, and the entry page uses bundle-relative URLs, never "/assets/...".
 // Builds the Board mode into a temp folder (about a second), so the real config is what is tested.
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { build } from 'vite';
 import { mkdtempSync, rmSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,9 +14,10 @@ const files = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).i
 
 beforeAll(async () => {
   out = mkdtempSync(join(tmpdir(), 'ww-board-'));
+  vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co'); vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'test-anon-key'); // the public Board build refuses to build without the cloud settings (vite.config.js)
   await build({ mode: BOARD_MODE, logLevel: 'silent', build: { outDir: out, emptyOutDir: true, reportCompressedSize: false } });
 }, 120000);
-afterAll(() => { if (out) rmSync(out, { recursive: true, force: true }); });
+afterAll(() => { vi.unstubAllEnvs(); if (out) rmSync(out, { recursive: true, force: true }); });
 
 describe('packed Board bundle', () => {
   it('still names the Board SDK in some script (else the install fails with no_sdk)', () => {
