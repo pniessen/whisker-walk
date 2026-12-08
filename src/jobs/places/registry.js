@@ -58,6 +58,10 @@ export const jobPeopleKit = () => peopleKit;
 /** @type {typeof import('../card.js').cardFor | null} */ let cardOf = null; // from the cues chunk (card.js), once a place is in
 /** The welcome card's one job line (card.js cardFor), or null before any place is loaded. */
 export const jobCardFor = (/** @type {Parameters<typeof import('../card.js').cardFor>} */ ...args) => cardOf?.(...args) ?? null;
+/** @type {typeof import('../needstwolive.js') | null} */ let two = null; // "needs two" moments (?needstwo=1): their own chunk, fetched only when asked
+/** The moments' factory once loadTwo has brought it in, else null. */
+export const jobTwoKit = () => two;
+export const loadTwo = () => import('../needstwolive.js').then((m) => { two = m; }, () => {});
 // Imports the place once (and the job runner) and registers its recipes. Resolves true when they are in, false (never throws) when the fetch failed or the place is unknown.
 // A failure is not remembered, so a later walk (back online) tries again. `loaders` is for tests.
 export function loadPlace(/** @type {string} */ areaId, /** @type {Record<string, () => Promise<{ RECIPES: readonly Record<string, unknown>[], NEEDS_PEOPLE?: boolean }>>} */ loaders = PLACE_LOADERS) {

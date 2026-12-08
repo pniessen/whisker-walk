@@ -190,7 +190,12 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     // a running job answers for itself; else any trouble waiting close by
     hush(/** @type {Pt} */ cat) { return cur ? !!cur.hush?.(cat) : troubles.some((t) => dist2d(cat, troubleAnchor(t.recipe) ?? cat) <= HUSH); },
     afterCamera(/** @type {number} */ dt) { cur?.afterCamera(dt); },
-    credit(/** @type {object} */ ev) { cur?.credit?.(ev); },
+    credit(/** @type {{ job?: string, step?: number, two?: boolean }} */ ev) {
+      // a friend calls for help at a "needs two" moment she has not noticed the job of yet: it starts here at that step (as a walk picked up again: no glimpse)
+      const asked = !cur && ev.two === false ? recipes.find((r) => r.id === ev.job && !quiet.has(r.id)) : null;
+      if (asked) begin(asked, { id: asked.id, index: ev.step, state: {} });
+      else cur?.credit?.(ev);
+    },
     snapshot() { return cur ? cur.snapshot() : lastDone ? { id: lastDone, done: true } : null; },
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {Pt} */ catPos, /** @type {{ position: { clone: () => Pt }, getWorldDirection?: (v: Pt) => unknown } | null} */ camera, /** @type {unknown} */ s) {
       if (disposed) return;
