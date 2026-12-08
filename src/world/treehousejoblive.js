@@ -18,6 +18,8 @@ import * as M from './treehousemission.js';
 import * as E from './treehousejob.js';
 import './treehousejobwords.js';
 import { noteFinish } from '../jobs/jobsave.js';
+import { leaveMouth } from '../carrylook.js';
+import { carryAt } from '../carryat.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
@@ -236,12 +238,9 @@ export function createTreeErrandLive(ctx) {
       } else if (itemMesh) {
         const m = itemMesh;
         if (item === 'carried' && catPos) {
-          const yaw = session?.cat?.rotation?.y ?? 0;
-          m.position.set(catPos.x - Math.sin(yaw) * 0.45, (catPos.y ?? 0) + 0.62, catPos.z - Math.cos(yaw) * 0.45);
-          m.rotation.set(-0.9, yaw, 0, 'YXZ');
-          m.scale.setScalar(0.9);
+          carryAt(m, session, catPos);
           m.visible = true;
-        } else { place(false); m.visible = near(home); }
+        } else { leaveMouth(m); place(false); m.visible = near(home); }
       }
       void t; void camera;
     },

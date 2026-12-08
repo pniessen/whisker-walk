@@ -21,6 +21,8 @@ import * as S from './junglestory.js';
 import * as P from './jungleplan.js';
 import { createPromptArbiter } from './promptarbiter.js';
 import { ST } from './junglestages.js';
+import { leaveMouth } from '../carrylook.js';
+import { carryAt } from '../carryat.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const TABLE_LOOK = Object.freeze({ halo: 2.4, haloHigh: 0.55, rise: 1.2 });
@@ -272,11 +274,8 @@ export function createMossy(ctx) {
     const mode = fruitMode(i);
     const g = fruits[i];
     let x = f.x; let z = f.z; let y = P.jungleY(f.x, f.z) + f.y;
-    if (mode === 'carried' && catPos) {
-      const yaw = session?.cat?.rotation?.y ?? 0;
-      x = catPos.x + Math.sin(yaw) * 0.5; z = catPos.z + Math.cos(yaw) * 0.5; y = (catPos.y ?? 0) + 0.18;
-    } else if (mode === 'posted') { const s = S.TABLE.slots[i]; x = s.x; y = s.y + 0.1; z = s.z; }
-    g.position.set(x, y, z);
+    if (mode === 'posted') { const s = S.TABLE.slots[i]; x = s.x; y = s.y + 0.1; z = s.z; }
+    if (mode === 'carried' && catPos) carryAt(g, session, catPos); else { leaveMouth(g); g.position.set(x, y, z); }
     g.visible = true;
     const gl = glints[i];
     gl.visible = mode === 'home' && wanted() === i;

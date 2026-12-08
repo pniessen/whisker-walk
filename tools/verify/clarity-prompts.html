@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clarity pass: what she carries, from her own camera</title>
+<!-- The REAL game in a full-page frame, one thing put in her mouth, the follow camera as it is. Dev only.
+       npx vite --port 5461 --strictPort
+       node scripts/record-page.mjs --url "http://localhost:5461/tools/verify/clarity-prompts.html?pick=pin" --size 1280x800 --out tools/verify/clarity-prompts-pics --shots held
+     ?pick=pin (the Fairground juggler's pin), bell (the Roofs magpie story), wool (the Park blackbirds story). Then again with --size 390x844. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const PICK = new URLSearchParams(location.search).get('pick') ?? 'pin';
+  const PICKS = { pin: { place: 'fair', query: '/?jobs=1&jobdev=fair-juggler' }, bell: { place: 'roofs', query: '/?roofs=1', id: 'story-roofs-bell' }, wool: { place: 'park', query: '/', id: 'story-park-wool' } };
+  const { place, query, id } = PICKS[PICK];
+  const f = document.getElementById('g');
+  f.src = query;
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 45000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes(place)) p.state.unlocked.areas.push(place);
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    p.setArea(place);
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+  const S = () => win().__ww.session;
+  window.__shot = async () => {
+    const heard = [];
+    for (const k of ['warn', 'error']) { const was = win().console[k].bind(win().console); win().console[k] = (...a) => { heard.push(a.map(String).join(' ').slice(0, 200)); was(...a); }; }
+    button(/Explore/).click();
+    await until(() => S()?.cat, 'the walk to start');
+    await sleep(1500);
+    for (let i = 0; i < 3 && card(); i++) {
+      (doc().getElementById('btn-resume') ?? button(/explore|ok/i))?.click();
+      await sleep(1000);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+    }
+    const item = id;
+    const kind = 'ribbon';
+    if (PICK === 'pin') { // the real pick-up: the first step credited, then her paw on the first pin in the grass
+      await until(() => !doc().getElementById('hud-job-caption') && S().job?.active, 'the job');
+      S().job.credit({ v: 1, type: 'job-step', job: 'fair-juggler', step: 0 });
+      await sleep(1500);
+      const pin = S().job.recipe.steps[1].items[0];
+      for (let i = 0; i < 20 && !S().carry.mouth.held; i++) {
+        S().cat.position.set(pin.x, S().ground.y(pin.x, pin.z), pin.z + 0.3);
+        await sleep(400);
+        win().dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'e', code: 'KeyE', bubbles: true }));
+        win().dispatchEvent(new (win().KeyboardEvent)('keyup', { key: 'e', code: 'KeyE', bubbles: true }));
+        await sleep(300);
+      }
+      await sleep(2500);
+      const held = S().carry.items.list.find((i) => i.id === 'fair-pin');
+      return held ? `fair-pin ${held.mesh.visible} ${held.mesh.scale.x.toFixed(2)} held=${S().carry.mouth.held?.id}` : `no pin: step ${S().job.run.index} held ${S().carry.mouth.held?.id} prompt ${S().prompt?.kind}`;
+    }
+    const found = await until(() => S().carry.items.list.find((i) => i.id === item), 'the item ' + item, 20000)
+      .catch((e) => { throw new Error(e.message + ' | has: ' + S().carry.items.list.map((i) => i.id).join(',') + ' | story: ' + !!S().story + ' | job step ' + S().job?.run?.index + ' | heard: ' + heard.join(' // ')); });
+    const cat = S().cat;
+    const spawn = S().areaData.spawn;
+    cat.position.set(spawn.x, S().ground.y(spawn.x, spawn.z), spawn.z);
+    S().carry.mouth.held = { id: found.id, kind, job: true, story: true, label: found.label };
+    S().carry.items.hold(found.id, cat);
+    await sleep(2500);
+    return `${found.id} ${found.mesh.visible} ${found.mesh.scale.x.toFixed(2)}`;
+  };
+</script>
+</body>
+</html>

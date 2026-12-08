@@ -20,6 +20,8 @@ import * as E from './crystaldeeperrand.js';
 import { tone } from './crystaldeepwalllive.js';
 import './crystaldeeperrandwords.js';
 import { noteFinish } from '../jobs/jobsave.js';
+import { leaveMouth } from '../carrylook.js';
+import { carryAt } from '../carryat.js';
 
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -202,7 +204,8 @@ export function createDeepErrand(ctx) {
       const anchor = goalPoint();
       if (mesh) mesh.visible = !cat || dist(cat, kind === 'moss' ? spot : anchor) <= PROP_NEAR || item === 'carried';
       if (kind === 'moss' && mesh) {
-        if (item === 'carried' && cat) { mesh.position.set(cat.x, (cat.y ?? 0) + 0.75, cat.z); mesh.scale.setScalar(0.6); }
+        if (item !== 'carried') leaveMouth(mesh);
+        if (item === 'carried' && cat) carryAt(mesh, session, cat);
         else if (item === 'home') { mesh.position.set(spot.x, crystalY(spot.x, spot.z) + 0.04, spot.z); mesh.scale.setScalar(1); }
         else { mesh.position.set(nest.x + 0.3, crystalY(nest.x, nest.z) + nest.h, nest.z + 0.1); mesh.scale.setScalar(0.8); }
       }

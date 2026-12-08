@@ -9,6 +9,7 @@ import { FLAT_GROUND } from '../ground.js';
 // Renamed on import: `drop` reads better as putDown beside pickUp.
 import { pick as pickUp, drop as putDown, tickRain, carryLabel } from '../carry.js';
 import { JOB_WORDS } from '../farmwords.js';
+import { leaveMouth } from '../carrylook.js';
 
 // v21 3b: how close a thing on the ground must be to pick it up in the mouth.
 export const CARRY_REACH = 1.2;
@@ -45,7 +46,7 @@ export function yarnInReach(s, catP) {
   return Math.hypot(p.x - catP.x, p.z - catP.z) <= CARRY_REACH;
 }
 
-export function createInteractCarry({ hud, player }) {
+export function createInteractCarry({ hud, player, audio = null }) {
   // v21 3b — carry. Neither half pays, records a feat or touches the save; the
   // only trace is the mouth's own bookkeeping, which endWalk (walk.js) turns
   // into marks. The item must still be on the ground when E lands: the prompt
@@ -61,6 +62,7 @@ export function createInteractCarry({ hud, player }) {
     if (!toy?.active || toy.held || !yarnInReach(s, s.cat.position)) return false;
     if (!pickUp(s.carry.mouth, { id: 'yarn', kind: 'yarn', toy: true })) return false;
     toy.hold();
+    audio?.findChime?.();
     s.yarnStuck = 0;
     return true;
   }
@@ -69,6 +71,7 @@ export function createInteractCarry({ hud, player }) {
     if (!item?.onGround) return false;
     if (!pickUp(s.carry.mouth, item)) return false;
     s.carry.items.hold(item.id, s.cat);
+    audio?.findChime?.();
     // (a job's own item is this device's alone: farmjobs.js)
     if (s.net && !item.job) s.net.sendEvent({ v: 1, id: s.playerId, type: 'carry-pick', itemId: item.id });
     return true;
@@ -111,6 +114,7 @@ export function createInteractCarry({ hud, player }) {
     const toy = s.toy;
     const released = putDown(s.carry.mouth, 0, 0, null);
     if (!released || !toy) return released;
+    leaveMouth(toy.mesh);
     const at = toy.mesh.position;
     const g = s.ground ?? FLAT_GROUND;
     const b = s.areaData?.bounds;
