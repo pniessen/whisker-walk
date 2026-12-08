@@ -9,7 +9,8 @@ const DT = 1 / 30;
 const tick = () => new Promise((r) => setTimeout(r, 40));
 
 describe('the Hayloft on a Farm walk', () => {
-  beforeAll(() => areas.ensureAll(['neighborhood', 'farm']));
+  // Building the Neighborhood and Farm takes ~1 s alone but is what a loaded CI box ran past the default 10 s hook limit on.
+  beforeAll(() => areas.ensureAll(['neighborhood', 'farm']), 60_000);
   beforeEach(() => { globalThis.document = fakeDocument(); setMochiForced(true); });
   afterEach(() => { delete globalThis.document; setMochiForced(null); });
 
