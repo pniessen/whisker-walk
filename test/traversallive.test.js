@@ -682,11 +682,11 @@ describe('the leap and the drop', () => {
     const tally = traversalTally(progression, () => { celebrated++; });
     // The counter unlocks nothing in play any more; the per-cat conversion of an old save still reads it.
     const afterUpdate = () => {
-      mem.set('whisker-walk-save', JSON.stringify({ ...progression.state, catStatsSince: null }));
+      mem.set('whisker-walk-save', JSON.stringify({ ...progression.state, catStatsSince: null, catStats: {}, skills: [] })); // (an old save has no records)
       return createProgression(storage).state;
     };
     for (let i = 0; i < 19; i++) tally('cross');
-    expect(afterUpdate().skills).not.toContain('tightrope-tail');
+    expect(hasSkill(afterUpdate(), 'tightrope-tail')).toBe(false); // hers (the tabby's); the union holds the Siamese's, whose Agility is higher
     tally('cross');
     expect(progression.state.feats.cross).toBe(20);
     expect(celebrated).toBe(20);

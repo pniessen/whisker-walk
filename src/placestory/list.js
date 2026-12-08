@@ -52,6 +52,12 @@ export const PLACE_STORIES = {
     load: () => import('./roofs/index.js'),
     journal: { emoji: '🔔', title: 'The Magpie’s Stash', line: (rec) => (rec.done ? 'The bell is home and the weathercock is back on the tower.' : rec.step ? 'A magpie stole the pigeons’ bell.' : null) },
   },
+  // The Driftwood Raft: only with ?raft=1 (hook.js storyRow; src/raftflag.js).
+  seaside: {
+    module: 'src/placestory/seaside/index.js',
+    load: () => import('./seaside/index.js'),
+    journal: { emoji: '🪵', title: 'The Driftwood Raft', line: (rec) => (rec.step >= 2 ? 'The planks are on your raft.' : rec.step ? 'You dug an old raft out of the sand.' : null) },
+  },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),

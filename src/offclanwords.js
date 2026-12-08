@@ -18,7 +18,8 @@
 //
 // What a reader of this set never sees: a name that changes with rank, a
 // name made of two halves, a top-rank name to pick, a label on the player's
-// own cat, a second-in-command, a mother rank.
+// own cat. (A second-in-command and a mother rank used to be on this list: since 2026-12-06 they are "patrol lead" and
+// "kitten keeper", so every special role exists in both sets.)
 import { CAT_NAMES, KIT_NAMES, LEGENDARY_NAMES } from './straynames.js';
 import { RANK_KEYS } from './wordids.js';
 
@@ -129,16 +130,16 @@ export const RANK_WORDS = Object.freeze({
   [RANK_KEYS.apprentice]: 'scout',
   [RANK_KEYS.warrior]: 'ranger',
   [RANK_KEYS.elder]: 'wise cat',
-  [RANK_KEYS.queen]: 'ranger',
+  [RANK_KEYS.queen]: 'kitten keeper',
   [RANK_KEYS.medicine]: 'doc',
-  [RANK_KEYS.deputy]: 'ranger',
+  [RANK_KEYS.deputy]: 'patrol lead',
   [RANK_KEYS.leader]: 'first cat',
 });
 
-// No second-in-command and no mother rank: each is shown as an ordinary grown
-// cat. A save's stored second-in-command (clanRoles) is left where it is and
-// not read.
-export const RANK_AS = Object.freeze({ [RANK_KEYS.deputy]: RANK_KEYS.warrior, [RANK_KEYS.queen]: RANK_KEYS.warrior });
+// Every rank id has its own word here (the owner's decision, 2026-12-06: "patrol lead" for the deputy, "kitten keeper" for the
+// queen; "kitten", never "kit", is this set's word for the young), so no rank is shown as another and RANK_AS is empty. Before
+// that date the deputy and the queen read as the ranger, and a saved second-in-command was not read.
+export const RANK_AS = Object.freeze({});
 
 // ---- outside cats, people and places -----------------------------------------------
 

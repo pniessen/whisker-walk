@@ -17,7 +17,8 @@
 import { validPetName } from './net.js';
 import { PERSONALITIES } from './cat/brain.js';
 import { walkedCatId } from './walkedcat.js';
-import { sanitizeCatRole, isDefaultRole, effectiveRole, earnedRank, catWalks, totalWalks, roleScale, shownName, stepDue, pickableRoles } from './catrole.js';
+import { roleOn } from './catroles.js';
+import { sanitizeCatRole, isDefaultRole, effectiveRole, catWalks, totalWalks, roleScale, shownName, stepDue, pickableRoles } from './catrole.js';
 import { rankStep, unseenRank } from './catranks.js';
 import { longDryOn } from './longdryflag.js';
 
@@ -86,6 +87,22 @@ const own = (o, k) => isObj(o) && Object.hasOwn(o, k) ? o[k] : undefined;
 /** @template {string | null} F @param {unknown} v @param {(v: string) => boolean} has @param {F} fallback @returns {string | F} */
 const pick = (v, has, fallback) => (typeof v === 'string' && has(v) ? v : fallback);
 
+// Up to three scars (multi-scars, 2026-12-06): `scar` is the first, `moreScars` the other one or two.
+export const SCARS_MAX = 3;
+/** The two ear scars share one edge, so they never go together. @param {string} a @param {string} b */
+const sameEdge = (a, b) => (a === 'nick' && b === 'tip') || (a === 'tip' && b === 'nick');
+/** Can `id` join `have` (known, new, no clash, room)? @param {string} id @param {readonly string[]} have */
+export const scarFits = (id, have) => have.length < SCARS_MAX && id !== 'none' && SCARS.some((p) => p[0] === id) && !have.includes(id) && !have.some((h) => sameEdge(h, id));
+/** The extra scars after the first, cleaned in order: a later repeat, clash, stranger or fourth is dropped. @param {unknown} raw @param {string} first @returns {string[]} */
+function cleanMoreScars(raw, first) {
+  if (!Array.isArray(raw)) return [];
+  const have = [first];
+  for (let i = 0; i < Math.min(raw.length, 8); i++) if (typeof raw[i] === 'string' && scarFits(raw[i], have)) have.push(raw[i]);
+  return have.slice(1);
+}
+/** Every scar of a look, first to last. @param {{ scar?: string, moreScars?: readonly string[] } | null | undefined} look @returns {string[]} */
+export const lookScars = (look) => (look?.scar ? [look.scar, ...(look.moreScars ?? [])] : []);
+
 /** @param {unknown} raw @returns {CatLook} */
 export function sanitizeLook(raw) {
   const coat = pick(own(raw, 'coat'), (v) => Object.hasOwn(COATS, v), DEFAULT_LOOK.coat);
@@ -93,14 +110,15 @@ export function sanitizeLook(raw) {
   const eyes = pick(own(raw, 'eyes'), (v) => Object.hasOwn(EYES, v), DEFAULT_LOOK.eyes);
   const pattern = pick(own(raw, 'pattern'), (v) => PATTERNS.some((p) => p[0] === v), DEFAULT_LOOK.pattern);
   const fur = pick(own(raw, 'fur'), (v) => FURS.some((p) => p[0] === v), DEFAULT_LOOK.fur);
-  const scarRaw = own(raw, 'scar');
-  const scar = pick(scarRaw, (v) => v !== 'none' && SCARS.some((p) => p[0] === v), null);
+  const scar = pick(own(raw, 'scar'), (v) => v !== 'none' && SCARS.some((p) => p[0] === v), null);
+  const more = scar ? cleanMoreScars(own(raw, 'moreScars'), scar) : [];
   const s = own(raw, 'size');
   const size = typeof s === 'number' && Number.isFinite(s)
     ? Math.round(Math.min(SIZE.MAX, Math.max(SIZE.MIN, s)) * 20) / 20
     : DEFAULT_LOOK.size;
-  // additive: an unscarred look stays exactly the six keys it always was
-  return scar ? { coat, marks, pattern, fur, eyes, size, scar } : { coat, marks, pattern, fur, eyes, size };
+  // additive: an unscarred look stays exactly the six keys it always was, a one-scar look the seven
+  if (!scar) return { coat, marks, pattern, fur, eyes, size };
+  return more.length ? { coat, marks, pattern, fur, eyes, size, scar, moreScars: more } : { coat, marks, pattern, fur, eyes, size, scar };
 }
 
 /** @param {unknown} raw @returns {CustomCat[]} */
@@ -149,7 +167,7 @@ export function lookToStyle(look) {
   else if (l.pattern === 'points') s.points = true;
   else if (l.pattern === 'patches') { s.patches = true; s.patch2 = accent; s.headPatch = accent; }
   else if (l.pattern === 'socks') { s.socks = true; s.chin = true; s.bib = true; }
-  if (l.scar) s.scarMark = l.scar;
+  if (l.scar) { s.scarMark = l.scar; if (l.moreScars) s.scarMarks = lookScars(l); }
   if (l.fur === 'fluffy') s.fluffy = true;
   else if (l.fur === 'long') { s.fluffy = true; s.tufts = true; s.tailFluff = TAIL_FLUFF; }
   return Object.freeze(s);
@@ -158,7 +176,7 @@ export function lookToStyle(look) {
 /** @param {unknown} look @returns {string} */
 export function lookKey(look) {
   const l = sanitizeLook(look);
-  return JSON.stringify({ coat: l.coat, marks: l.marks, pattern: l.pattern, fur: l.fur, eyes: l.eyes, size: l.size, ...(l.scar && { scar: l.scar }) });
+  return JSON.stringify({ coat: l.coat, marks: l.marks, pattern: l.pattern, fur: l.fur, eyes: l.eyes, size: l.size, ...(l.scar && { scar: l.scar }), ...(l.moreScars && { moreScars: l.moreScars }) });
 }
 
 /** @param {Partial<State> | null | undefined} state @returns {ActiveCat} */
@@ -219,10 +237,10 @@ export function ownRole(state) {
   const rec = ownRecord(state);
   if (!rec) {
     const a = readyMade(state);
-    return a ? { id: a.breed, role: earnedRank(rankStep(state, a.breed)), scale: 1, name: a.name, stem: null } : null;
+    return a ? { id: a.breed, role: effectiveRole(roleOn(state, a.breed), rankStep(state, a.breed)), scale: 1, name: a.name, stem: null } : null;
   }
   const { cat, stored, step } = rec;
-  const role = effectiveRole(stored, step);
+  const role = effectiveRole(roleOn(state, cat.id), step);
   return { id: cat.id, role, scale: roleScale(role), name: shownName(ownTagName(state), role, stored.stem), stem: stored.stem };
 }
 

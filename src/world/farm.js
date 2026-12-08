@@ -10,6 +10,7 @@ import * as parts from './farmparts.js';
 import { BARN, BALE, TRACTOR, STAND, SCARECROW, GRAIN_STORE, FARM_COLORS } from './farmparts.js';
 import { cutForGates } from '../gateways.js';
 import { farmBeautyParts } from './farmbeauty.js';
+import { addSteps, addNest } from './trialsteps.js';
 
 // =============================================================================
 // Appletree Farm (docs/superpowers/specs/2026-11-18-farm-design.md), step 1:
@@ -269,6 +270,7 @@ const world = (at, yaw, lx, lz) => ({
 const HAY_BALE_1 = Object.freeze({ x: BARN_BALES[0].x, z: BARN_BALES[0].z + BALE_STEP, y: BALE.h, kind: 'crate' });
 const HAY_BALE_2 = Object.freeze({ x: BARN_BALES[2].x, z: BARN_BALES[2].z, y: BALE.h * 2, kind: 'crate' });
 const HAY_DOOR = Object.freeze({ x: 1.2, z: BARN_FRONT - 0.3, y: BARN.loft, kind: 'roof' });
+export const HAY_DOOR_WEST = Object.freeze({ x: -6.5, z: -18, y: BARN.loft }); // the keyed hayloft door on the barn's west gable (the Fence Runner run's end)
 const HAYLOFT = Object.freeze({ x: 0.3, z: -12.8, y: BARN.loft, kind: 'roof', label: 'the hayloft', vantage: true });
 const TRACTOR_BONNET = Object.freeze({ ...world(TRACTOR_AT, WEST, 0, TRACTOR.bonnetZ), y: TRACTOR.bonnetY, kind: 'car' });
 const TRACTOR_ROOF = Object.freeze({ ...world(TRACTOR_AT, WEST, 0, TRACTOR.roofZ), y: TRACTOR.roofY, kind: 'car', label: 'tractor roof', vantage: true });
@@ -397,6 +399,22 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   // --- the goat paddock's rocks ------------------------------------------------------------
   for (const [x, z] of [[GOAT_ROCK_AT.x, GOAT_ROCK_AT.z], [-34.2, -25.4], [-33.6, -28.6], [-27.2, -31.5]]) scene.add(b.rock(x, z));
 
+  // --- the paddock fence run (the Fence Runner trial, src/trials/courses/farm.js) --------------------------------------
+  // Four posts along the paddock's outer north fence a stride apart, all 1.2 m up, and a fifth 5 m on past the last, level with it, with an egg on it:
+  // out of a plain hop and inside Fence Runner's level dash (src/climbing.js FENCE_RUN_REACH).
+  const post = (/** @type {number} */ x, /** @type {string | undefined} */ requires = undefined) => ({ x, z: -17.5, top: 1.2, size: 0.45, color: 0x8a6a48, kind: 'fence', ...(requires && { requires }) });
+  const run = addSteps(scene, [post(-25.2), post(-27.1), post(-29), post(-30.9), post(-35.9, 'fence-runner')]);
+  addNest(scene, -35.9, 1.2, -17.5);
+  for (const c of run.colliders) addC(c.x, c.z, c.r);
+  clawPerches.push(...run.perches);
+  // The run carried on: from the first post three more level dashes east along the fence line, then a hay stack and a ledge up the barn's west gable to the hayloft door
+  // (the key: a view, a find and a golden mouse). Every one names the skill, so nothing past the first post is a plain hop (test/trials.rewards2.test.js).
+  const door = addSteps(scene, [post(-19.3, 'fence-runner'), post(-13.4, 'fence-runner'), post(-7.6, 'fence-runner'),
+    { x: -8, z: -16.2, top: 2.4, size: 0.9, color: 0xc8a24a, kind: 'crate', requires: 'fence-runner' },
+    { x: HAY_DOOR_WEST.x, z: HAY_DOOR_WEST.z, top: HAY_DOOR_WEST.y, size: 0.8, color: 0xc8a24a, kind: 'roof', requires: 'fence-runner', label: 'the hayloft door', vantage: true }]);
+  for (const c of door.colliders) addC(c.x, c.z, c.r);
+  clawPerches.push(...door.perches);
+
   // --- trees -----------------------------------------------------------------------------------
   // The orchard: small round apple trees, each with its apples. A Sure Claws
   // cat climbs to the fork, as in the Park.
@@ -472,6 +490,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
       { id: 'farm-4', x: 16, z: -36, label: 'a blue ribbon from the fair' },
       // On the tractor's cab roof, two hops up.
       { id: 'farm-5', x: TRACTOR_ROOF.x, z: TRACTOR_ROOF.z, y: TRACTOR_ROOF.y, label: 'a shiny key left on the tractor roof' },
+      { id: 'hayloft-find', x: HAY_DOOR_WEST.x, z: HAY_DOOR_WEST.z, y: HAY_DOOR_WEST.y, label: 'a warm brown egg' }, // the hayloft door's find (Fence Runner)
     ],
     scenics: [
       { id: 'red-barn', x: -2.5, z: -7.5, label: 'the big red barn' },

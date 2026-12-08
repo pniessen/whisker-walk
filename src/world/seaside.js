@@ -10,7 +10,7 @@ import { tintGround } from './dressing.js';
 import { propsFor } from '../propsets.js';
 import { sandTint, dressBeach, KERB_COL } from './beachdress.js';
 import { wetness } from './seasidewet.js';
-import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js';
+import { addWetSheen } from './seasidesheen.js'; import { swayKite } from './seasidekite.js'; import { addSealRock } from './trialdress.js';
 import { dressSeasideLife } from './seasidedecor.js';
 import { createSeasideLife, jobLife } from './seasidelife.js';
 
@@ -741,7 +741,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   for (const [x, z] of SEASIDE_BUSHES) scene.add(b.bush(x, z, { wind, style: 'beach', kind: beachKind(x, z) }));
 
   // a few more rocks and beach plants scattered on the sand
-  for (const [x, z] of SEASIDE_ROCKS_EXTRA) scene.add(b.rock(x, z));
+  for (const [x, z] of SEASIDE_ROCKS_EXTRA) scene.add(b.rock(x, z)); addSealRock(scene, { rock: { x: 31.5, z: 4 }, buoy: { x: 28.4, z: 6.8 }, stones: [[25.8, 22], [25.9, 16], [25.8, 10], [26, 5]].map(([x, z]) => ({ x, z })) }); // the Sea Legs trial's seal rock, buoy and stepping rocks (src/trials/courses/seaside.js)
   for (const [x, z] of SEASIDE_BUSHES_EXTRA) scene.add(b.bush(x, z, { wind, style: 'beach', kind: beachKind(x, z) }));
 
   // driftwood washed up at the sand line. Thin-member rule: 0.15 by 0.25, so
@@ -793,7 +793,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
       { id: 'fish-2', x: -9, z: 8.5, label: 'a striped shell-fish' },
       { id: 'fish-3', x: -29, z: 16.5, label: 'a silver sardine' },
       { id: 'fish-4', x: 19, z: -31, label: 'a lost lure-fish' },
-      { id: 'fish-5', x: -29, z: 19, y: 1.9, label: 'a gull-dropped fish' },
+      { id: 'fish-5', x: -29, z: 19, y: 1.9, label: 'a gull-dropped fish' }, { id: 'bottle-find', x: 29.6, z: 4.6, label: 'a message in a bottle' }, // the bottle by the seal's rock, in the deep water (Sea Legs)
     ],
     scenics: [
       // v19: WAS (34, -18), six and a half metres off the side of the pier in
@@ -814,7 +814,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
       { id: 'overlook', x: -33, z: -32, label: 'the cliffside overlook' },
       // 1.0 clear of the waterline at x 25 — the sand the surf breaks on,
       // not the surf.
-      { id: 'shoreline', x: 24, z: 20, label: 'the crashing shoreline' },
+      { id: 'shoreline', x: 24, z: 20, label: 'the crashing shoreline' }, { id: 'seal-rock', x: 31.2, z: 1, label: 'the seal’s rock' }, // the rock's view, out in the deep water: only a swimmer (Sea Legs) is within the visit's 4 m
     ],
     critterSpawns: [
       { type: 'seagull', x: 22, z: 8 }, { type: 'seagull', x: 30, z: -6 },

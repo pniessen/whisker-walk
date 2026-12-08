@@ -5,11 +5,14 @@ import { swallowsCanvasClick } from '../game/crossing.js';
 import { clampZoomStep, maxZoomStep } from '../camzoom.js';
 import { pauseCardFor, PAUSE_SOUND_ID, PAUSE_MUSIC_ID, PAUSE_VIEW_CLASS, SKIP_LESSON_ID } from '../game/walk.js';
 import { RELOAD_BUTTON_ID } from '../game/recovery.js';
+import { mochiShelfDue } from '../placestory/mochi/next.js';
+import { mochiOn } from '../placestory/hook.js';
 
+let shelfTried = false;
 export function attachOverlayClicks(d) {
   const {
     canvas, overlay, getSession, getIsTouch, crossing, findCard, guideWalk, progression, settings, player, homebase, sync,
-    resumeWalk, endWalk, takeCrossing, applySettings, setPauseMusic, pauseSound, pullThenNews,
+    resumeWalk, endWalk, takeCrossing, applySettings, setPauseMusic, pauseSound, pullThenNews, beginDenWalk,
   } = d;
   // During a room crossing's "Off we go!" pause a click on the game canvas
   // would re-lock the pointer (player.js's click handler): stopped here, in
@@ -72,6 +75,15 @@ export function attachOverlayClicks(d) {
       // that could not pick it (not open yet, or not enough 🐾) opens Change
       // place, where that place says what is missing.
       const c = takeCrossing();
+      // A keepsake of Mochi's waits for her shelf: home goes by way of the den, where she puts it there (placestory/mochi/). If the den will not start, home as usual.
+      const shelfDue = mochiOn() && mochiShelfDue(progression.state);
+      if (!shelfDue) shelfTried = false;
+      if (!c && shelfDue && !shelfTried && beginDenWalk) { // (once: if the den walk could not show it, the next Continue goes home)
+        shelfTried = true;
+        Promise.resolve(beginDenWalk()).then((r) => { if (r !== 'started') homebase.show(); }, () => homebase.show());
+        sync.autoSync();
+        return;
+      }
       homebase.show(c && c.clan && !c.picked ? { sheet: 'places' } : undefined);
       sync.autoSync(); // fire-and-forget; no-op when unlinked/offline
       pullThenNews(); // fire-and-forget; catches up feeds made on this walk, then the news card

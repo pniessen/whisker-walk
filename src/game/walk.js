@@ -43,7 +43,7 @@ import { placePace } from '../placephysics.js';
 import { birthdayDue, BDAY_AREA, birthdayCatName, noteCandlesBlown, bdayCountsWalk } from '../birthday.js';
 import { clearSpot } from '../world/spots.js';
 import { scarKey } from '../customcats.js';
-import { summaryCheer, summaryStatsHtml, bestWalkConfetti, countUp, prefersReducedMotion } from '../ui/screencards.js';
+import { summaryCheer, summaryStatsHtml, bestWalkConfetti, countUp, prefersReducedMotion } from '../ui/screencards.js'; import { wishSummaryHtml, nextSummaryHtml } from '../ui/nextthing.js'; // a den cat's wish she can now pay for, and the next job
 import { PAW } from '../ui/pawicon.js';
 import { campLayout } from '../world/camplayout.js';
 import { createRemoteCats } from '../remotecats.js';
@@ -66,6 +66,7 @@ import { phrase } from '../clanphrases.js';
 import { newWalkSeed, newClearSeed, resumeWelcome } from './walkresume.js';
 import { lessonFor } from './guidewalk.js';
 import { setTextureTier } from '../render/textures.js';
+import { setCrowdStride } from '../cat/stride.js';
 import { createSun, SUN_BIAS, assignShadowCasters, trimShadowCasters } from '../render/rig.js';
 import { createShadowFit, createNoShadows } from '../render/shadowfit.js';
 import { note, crumb } from '../diagnostics.js';
@@ -87,7 +88,7 @@ import { spawnGhosts as spawnGhostsFor } from './walkghosts.js';
 import { mulberry32 } from '../rng.js';
 import { GOLD_PHASE_SALT, ownStream, NO_GOLD_MICE } from './walkconsts.js';
 import { unlockedSkills, skillShown } from '../skills.js'; import { bus } from '../events.js';
-import { createUnlockCelebration } from './celebrate.js'; import { escapeHtml } from './util.js';
+import { createUnlockCelebration } from './celebrate.js'; import { escapeHtml } from './util.js'; import { themeCue } from '../music.js';
 // its own line: test/session.test.js pins the one above
 
 // The recipe for a new area (builder, AREA_LOADERS line, catalog row) is in src/world/areas.js.
@@ -228,7 +229,7 @@ export function createWalkLifecycle({
   });
 
   // Set by startWalk from the place's pack (game/walkextras.js); every use is inside a walk.
-  let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createDenCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, startGrowthWatch, growthCardHtml;
+  let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, startGrowthWatch, growthCardHtml;
   let rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, createClanFight, setupPatrolFights, createFightUi;
   // spawnGhosts (game/walkghosts.js) reads the cloud, the player id, the session store, the block list and the pack's ghost factories as they stand when it runs.
   const spawnGhosts = (mySession) => spawnGhostsFor({ getCloud, pid, sessionStore, blockList, rollGhosts, createGhosts }, mySession);
@@ -257,7 +258,7 @@ export function createWalkLifecycle({
   //
   // A solo start returns startWalkWhenReady's promise (it settles once the
   // walk has started, or not); a room start returns nothing.
-  function beginWalkFromHomebase({ duskMode }) {
+  function beginWalkFromHomebase({ duskMode }) { themeCue('quiet'); // the place loads: the theme sits quietly under it
     if (roofsOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'roofs' });
     // ?market=1: a solo Market walk in Clan Edition, never in a room (Market step 1).
     if (marketOn() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'market' });
@@ -348,7 +349,7 @@ export function createWalkLifecycle({
   let waitTokens = 0;
   let failures = 0;
   function startWalkWhenReady(opts = {}) {
-    const areaId = opts.areaOverride ?? progression.state.area;
+    const areaId = opts.areaOverride ?? progression.state.area; crumb(`load:${areaId}`); // (the reports time the place's load from here: docs/telemetry.md)
     const inRoom = opts.roomSeed !== undefined;
     // Every start belongs to the room it was made in, or to none: a room left
     // (and perhaps another joined), or one joined, during the wait drops it.
@@ -423,7 +424,7 @@ export function createWalkLifecycle({
     const { createFarmAnimals, createFairLive, createFairShow, createMarketLive, createPeopleKit, lodNearFor } = pack.life;
     // Weather, ghosts, the yard dog, the kitten and the race come beside the place (game/walkextras.js).
     ({ rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, startGrowthWatch, growthCardHtml } = pack.life.walk);
-    ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createDenCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createClanFight, setupPatrolFights, createFightUi } = pack.life.walk);
+    ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createClanFight, setupPatrolFights, createFightUi } = pack.life.walk);
     // A visit prize held for the tap (styles A and C) goes on FIRST, before
     // anything below reads state.equipped (the avatar, the collar/crown
     // perks). Style C never dims and A lets go after its reveal, so Start,
@@ -447,11 +448,10 @@ export function createWalkLifecycle({
       override: settings.get('quality'),
       nowMs: performance.now(), place: areaOverride ?? progression.state.area,
     });
-    // BEFORE ANY WORLD GEOMETRY EXISTS. render/textures.js builds its tiles
-    // lazily at first use and memoises them for the app's lifetime, so the
-    // tier that is set when the first textured prop is built is the tier that
-    // walk gets and every later walk inherits. Setting it after the build
-    // would give the first walk of a session the wrong one, permanently.
+    // BEFORE ANY WORLD GEOMETRY EXISTS. render/textures.js builds its tiles lazily at first use and memoises them for the
+    // app's lifetime, so the tier that is set when the first textured prop is built is the tier that walk gets and every
+    // later walk inherits. Setting it after the build would give the first walk of a session the wrong one, permanently.
+    setCrowdStride(tier.name !== 'low'); // the crowd's legs bend as they walk on the high rungs, stiff on the low (cat/stride.js)
     setTextureTier(tier);
     // The bottom rung: the pooled Points life is not drawn (render/baregate.js). Before the build, so every Points made after it is gated; adaptquality turns it off on any other rung.
     if (tier.bare) setBareGate(THREE.Points, true);
@@ -514,7 +514,7 @@ export function createWalkLifecycle({
     // (den.build(scene, { placed })) and a stack of walk-system guards below
     // — no weather/secrets/quest/strays/goals/race/goldMice/sky-life indoors,
     // but ghosts still visit and the kitten's home-stage still shows up.
-    const isDen = areaId === 'den';
+    const isDen = areaId === 'den' || areaId === 'garden'; // the Secret Garden is built like the den: a small place with no weather systems of the outdoor kind, no strays, goals or map
     // Indoors (indoor.js: the den and the Old House): no weather, secrets,
     // strays, legend or sky birds. Daily goals and the corner map are the den's
     // own guards: the den has neither, the house has both (Old House D11, D12).
@@ -580,7 +580,7 @@ export function createWalkLifecycle({
     const remotes = createRemoteCats(scene, { reducedMotion, ground, suitLook });
 
     const [denCats, gifts] = setupGiftsAndDen(
-      areaData, areaId, createDenCats, ground, isDen, progression, reducedMotion, roomSeed, scene, soloSeed, state, strayCats,
+      areaData, areaId, createHomeCats, ground, isDen, progression, reducedMotion, roomSeed, scene, soloSeed, state, strayCats,
     );
     const [carry, yarnSpot, toy, knockables, playerMarks, pushThroughs, rests, scent, tippables, toyGhost, bdayPlan] = setupProps(
       areaData, areaId, bdayLife, bdayOn, bdayPerClan, bdaySpeaker, buildYarnBall, cat, clanCats, createKnockables, createPlayerMarks, createPushThroughs,
@@ -647,7 +647,7 @@ export function createWalkLifecycle({
 
     const [areaLife, goals, holdGoals, jobPick] = setupGoalsAndLife(
       areaData, areaId, audio, createPeopleKit, critters, decals, eveningLook, fill, ground, isDen, jobs, lesson, lodNearFor, log, player, progression,
-      qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot,
+      qualityAdapter, reducedMotion, resume, roomAtStart, roomSeed, scene, sessionStore, settings, state, sun, tier, toy, walkRng, weather, yarnSpot, walkOn,
     );
     crumb(`walk:${areaId}`);
     const [session] = buildSession(
@@ -858,7 +858,7 @@ export function createWalkLifecycle({
     const firstLesson = session.lesson?.kind === 'first' && !session.lesson.skipped ? session.lesson : null;
     const guideLines = firstLesson ? guideSummaryLines(firstLesson, progression.state.walks) : [];
     session.winterLights?.finish(); // Light the Lights: this walk's sparks go to this place
-    const winterLines = session.winterLights?.lines() ?? [];
+    const winterLines = /** @type {string[]} */ ([...(session.winterLights?.lines() ?? []), ...progression.takeSeedFind()]); // (a found seed packet rides on the summary's lines)
     return { winterLines, earned, isRecord, streak, goalsDone, discoveries, friendsGreeted, walkedWith, mochiArrived, broughtHome, guideLines, firstLesson, crossLines, stampName };
   }
 
@@ -892,11 +892,11 @@ export function createWalkLifecycle({
         ? `<div class="record-banner">${lines.best}</div>`
         : `<div class="best-line">your best: ${progression.state.bestWalk} ${PAW}</div>`}
       ${summaryStatsHtml({ earned, discoveries, friendsGreeted, goalsDone, hasGoals: !!session.goals && !firstLesson, treats: session.market?.treats ?? undefined })}
-      ${guideHtml}
+      ${guideHtml}${nextSummaryHtml(progression.state)}
       ${walkedWith.length ? `<div class="best-line">explored with: ${walkedWith.map(escapeHtml).join(', ')}</div>` : ''}
       ${lines.streak ? `<div class="best-line">${lines.streak}</div>` : ''}
       ${lines.mochi ? `<div class="best-line">${lines.mochi}</div>` : ''}${lines.winter ? `<div class="best-line">${lines.winter}</div>` : ''}
-      ${lines.brought ? `<div class="best-line">${lines.brought}</div>` : ''}${growthCardHtml(progression.state)}
+      ${lines.brought ? `<div class="best-line">${lines.brought}</div>` : ''}${growthCardHtml(progression.state)}${wishSummaryHtml(progression.state)}
       ${stampName ? `<div class="best-line">${escapeHtml(phrase('passport.stamp', stampName))}</div>` : ''}${crossHtml}
       <button id="btn-summary-continue" class="primary">Continue${padTag('⟦confirm⟧')}</button>
       </div>
@@ -962,11 +962,11 @@ export function createWalkLifecycle({
   // (price 0, solo only), and anything else is walked this once
   // (gatecross.js walkOnMove: a walk-on never buys).
   /** @param {any} [opts] */
-  function walkOn({ via, ledBy = null, guest = false } = {}) {
+  function walkOn({ via, ledBy = null, guest = false, hopPlan = null } = {}) { // hopPlan: a flap's own plan (world/denflap.js DEN_HOP, world/garden.js GARDEN_HOP)
     const s = sessionStore.get();
     // A teleport gate (?gates=1, src/teleport.js) is planned by its own table; the map's gates and posts by the map's.
     const tp = typeof via === 'string' && tele.kit ? tele.kit.walkOn(via, progression.state, !!settings.get('reducedMotion')) : null;
-    const plan = tp?.plan ?? (typeof via === 'string' ? viaPlan(via) : null);
+    const plan = hopPlan ?? tp?.plan ?? (typeof via === 'string' ? viaPlan(via) : null);
     if (!s || s.walkingOn || !plan || plan.from !== s.areaId) return Promise.resolve('refused');
     const post = postById(via);
     const { to, arrive } = plan;
@@ -975,7 +975,7 @@ export function createWalkLifecycle({
     const roomSeed = keepRoom ? nextRoomSeed(s.roomSeed, via) : undefined;
     const duskMode = s.duskMode;
     // A teleport gate's moment is the swirl (1.2 s; a 0.4 s fade under reduced motion), else "Off to ...!" (1.2 s).
-    const momentHtml = tp ? tp.html : gateMomentHtml({ name: placeName(to, progression.state.edition, CATALOG), ledBy });
+    const momentHtml = tp ? tp.html : gateMomentHtml({ name: hopPlan?.name ?? placeName(to, progression.state.edition, CATALOG), ledBy });
     const momentMs = tp ? tp.ms : GATE_MOMENT_MS;
     const shownAt = Date.now();
     const showMoment = () => {
@@ -986,7 +986,7 @@ export function createWalkLifecycle({
       onWalkEnded();
       const lines = arrivalLines(bankWalk(s));
       if (tp?.suitLine) lines.push(tp.suitLine);
-      if (tp) lines.push(tp.line);
+      if (tp?.line) lines.push(tp.line);
       crumb(`gate:${to}`);
       const move = walkOnMove(progression.state, CATALOG, to, { guest });
       if (move === 'set') progression.setArea(to);
@@ -1005,7 +1005,7 @@ export function createWalkLifecycle({
         failures = 0;
         const next = sessionStore.get();
         if (next) next.arrivedVia = twin;
-        tp?.opened(); // the swirl opens on the arrival
+        tp?.opened(progression); // the swirl opens on the arrival (a tunnel's crawl writes its find)
         // A touch walk has begun at once (its engage toasted its start
         // lines): the lines are toasted now. A desktop walk waits on its
         // Ready? card, which covers toasts, so they wait with its start

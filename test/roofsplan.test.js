@@ -72,7 +72,10 @@ describe('the plan of the Rooftops', () => {
     const spawnR = spawnOf(flood(BASE));
     for (const ab of [BASE, LL, ALL]) {
       const f = flood(ab);
-      const stuck = [...f.reachable(spawnOf(f))].filter((r) => !flood(BASE).reachable(r).has(spawnR)).map((r) => f.levelOf(r));
+      // a region only a keyed crossing reaches (Tightrope Tail's line to the chimney nook) is walked back out with that skill: it is never taken away
+      const unkeyed = flood({ ...ab, steady: false });
+      const keyedOnly = (r) => !unkeyed.reachable(spawnOf(unkeyed)).has(r);
+      const stuck = [...f.reachable(spawnOf(f))].filter((r) => !(keyedOnly(r) ? f : flood(BASE)).reachable(r).has(spawnR)).map((r) => f.levelOf(r));
       expect(stuck).toEqual([]);
     }
   });

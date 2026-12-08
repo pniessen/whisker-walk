@@ -298,6 +298,6 @@ describe('the words', () => {
     for (const v of Object.values(LINES)) expect(v).not.toMatch(/\b(dark|lost forever|trapped|stuck|collapse|scary)\b/i);
   });
   it('the sanitiser\'s candle table is the mission\'s', () => {
-    expect(read('src/progression.js')).toContain(`const SNOWVILLE_CANDLES_AT = [${M.CANDLES_AT.join(', ')}]`);
+    expect(read('src/progfields.js')).toContain(`const SNOWVILLE_CANDLES_AT = [${M.CANDLES_AT.join(', ')}]`);
   });
 });

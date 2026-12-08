@@ -49,7 +49,7 @@ export interface WalkSession {
   chatBubbles?: FrameRig; chatWheel?: { openFromKeyboard?: () => void; closeFromKeyboard?: () => void };
   sendPhrase(...args: unknown[]): void;
   storyCard?: { open(): void; isOpen?(): boolean; isPending?(): boolean; update(...args: unknown[]): unknown; dispose?(): void } | null;
-  trial?: import('./trials.js').TrialRunner | null; trialWake?: (() => void) | null;
+  trial?: import('./trials.js').TrialRunner | null; trialWake?: (() => void) | null; wants?: { update(dt: number): void; dispose(): void } | null;
   trialStory?: { holdOffer(): boolean; failed(): void } | null; storyLooking?: boolean;
   findCard?: unknown; crossing?: unknown;
   goals?: { goals: { id?: string; duo?: boolean; done?: boolean }[]; note(type: string): unknown };
@@ -84,7 +84,7 @@ export interface WalkSession {
   walkOnAnswer?: { via: string; at: number; pending: boolean } | null; walkOnWatch?: (() => void) | null;
   // Yarn, boops and the room (netevents.js, yarnshare.js, interactions.js)
   walk?: { carried: number; carryCap: number }; batCount?: number; batReady?: boolean; yarnSpot?: { x: number; z: number; where: string } | null;
-  yarnStuck?: number; yarnCheck?: number; yarnGrace?: number; yarnAlone?: number; rally?: { count: number; lastId: string; at: number } | null;
+  yarnStuck?: number; yarnCheck?: number; yarnGrace?: number; together?: boolean; yarnAlone?: number; rally?: { count: number; lastId: string; at: number } | null;
   pendingBoop?: unknown; incomingBoop?: unknown; tagChain?: unknown; groomTimers?: Map<string, number>; duetWindow?: unknown;
   petName?: string; isBlocked?: (id: string) => boolean; netOffs: (() => void)[];
   // Hints, prompts and the Ready card

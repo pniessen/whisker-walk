@@ -43,6 +43,10 @@ describe('real-play settings', () => {
     expect(ipad).toContain('"touchCdp":true');
     expect(desk).toContain('"touchCdp":false');
   });
+  it('the page fault module is on for the stuck and lose plants even with no --faults list', () => {
+    for (const plant of ['stuck', 'lose']) expect(injectedSource(parseSoakArgs(['--plant', plant], 'linux'))).toContain('"faults":true');
+    expect(injectedSource(parseSoakArgs(['--plant', 'throw'], 'linux'))).toContain('"faults":false');
+  });
   it('the whole injected script is valid JavaScript', () => {
     expect(() => new vm.Script(injectedSource(parseSoakArgs(['--profile', 'phone'], 'linux')))).not.toThrow();
   });

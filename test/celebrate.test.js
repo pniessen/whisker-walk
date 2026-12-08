@@ -254,7 +254,8 @@ describe('unlock celebration single-fire contract', () => {
     const c = createUnlockCelebration(mount, timers);
     for (let i = 0; i < 40; i++) progression.recordFeat('mischief');
     const byId = new Map(SKILLS.map((s) => [s.id, s]));
-    const added = progression.recordSkillUnlocks(unlockedSkills(progression.state));
+    // (the tabby's star-earned skills are written at load now, so name two she has not earned yet)
+    const added = progression.recordSkillUnlocks(['charmer', 'big-swat']);
     for (const id of added) c.show(byId.get(id));
     expect(added.length).toBeGreaterThanOrEqual(2);
     expect(c.pending).toBe(added.length);
