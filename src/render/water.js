@@ -814,7 +814,7 @@ function buildRampTextures(/** @type {W.WaterShape} */ w, /** @type {{ shelf: nu
   const nz = pow2Ceil(depth / RAMP_TEXEL_M, RAMP_MIN, RAMP_MAX);
   const shores = w.kind === 'circle' ? ALL_SHORES : (w.shores ?? ALL_SHORES);
   const real = realShoreOf(w, waters, shores);
-  const wade = w.shallow > 0 ? w.shallow : 0;
+  const wade = Math.max(0, w.shallow ?? 0);
   const col = new Uint8Array(nx * nz * 4);
   const rough = withRoughness ? new Uint8Array(nx * nz * 4) : null;
   const { deep, shallow, foam } = colors;
