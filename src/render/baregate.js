@@ -26,7 +26,7 @@ let installed = false;
 // rung (a Points object built before the install keeps its own plain flag and
 // is hidden by the traverse below instead). Turning the gate off hands every
 // object its own flag back.
-export function setBareGate(Points, on, scene = /** @type {{ traverse(fn: (o: { isPoints?: boolean, visible: boolean }) => void): void } | null} */ (null)) {
+export function setBareGate(/** @type {{ prototype: object } | null | undefined} */ Points, /** @type {unknown} */ on, scene = /** @type {{ traverse(fn: (o: { isPoints?: boolean, visible: boolean }) => void): void } | null} */ (null)) {
   gateOn = !!on;
   if (on && Points && !installed) {
     installed = true;
@@ -44,8 +44,8 @@ export function bareGateOn() { return gateOn; }
 // The fog never reaches past `far`; near is pulled in with it. Cheap enough to
 // run every frame (two compares), so a weather change that swaps the fog for a
 // new one is caught on the next frame.
-export function clampFog(scene, far) {
-  const fog = scene?.fog;
+export function clampFog(/** @type {{ fog?: object | null } | null | undefined} */ scene, /** @type {number} */ far) {
+  const fog = /** @type {{ near: number, far: number } | null | undefined} */ (scene?.fog);
   if (!fog || !(far > 0) || fog.far <= far) return;
   fog.near = Math.min(fog.near, far * 0.35);
   fog.far = far;

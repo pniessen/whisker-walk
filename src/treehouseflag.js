@@ -12,6 +12,7 @@ export function treehouseOn() {
     return false;
   }
 }
+/** @param {unknown} value */
 export function setTreehouse(value) {
   forced = value === null || value === undefined ? null : !!value;
 }

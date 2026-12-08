@@ -11,7 +11,7 @@ import { VMAX as ARM_VMAX } from './reach.js'; // m/s: the scratch's hand's most
 
 const TAU = Math.PI * 2;
 const N = JOINTS.length;
-const at = (name) => JOINT_INDEX[name] * 3; // offset of a joint's x in target.rot
+const at = (/** @type {string} */ name) => JOINT_INDEX[name] * 3; // offset of a joint's x in target.rot
 
 const PELVIS = at('pelvis');
 const CHEST = at('chest');
@@ -34,7 +34,7 @@ export const POSE_MODES = Object.freeze(['stand', 'walk', 'wave', 'dismay', 'kne
 // KNEEL: going down into a kneel (an older person's bow) and up out of it
 // (the owner, 2026-11-21: about 0.7 s, so the kneel is gentle).
 export const POSE_TIMES = Object.freeze({ KNEEL: 0.7 });
-const GENTLE = (mode) => mode === 'kneel' || mode === 'bow';
+const GENTLE = (/** @type {string | null} */ mode) => mode === 'kneel' || mode === 'bow';
 // on the way into or out of a kneel (rad, at the middle of its step): the
 // right foot's toe comes up this much (see kneelLegs)
 const KNEEL_TOE = 0.7;
@@ -51,7 +51,7 @@ const KNEEL_FOOT_TURN = 0.6;
 // cur: what the bones were last given (before grounding); from: where a blend
 // started. 60 rotations then the pelvis offset.
 const STATE = new WeakMap();
-function stateOf(person) {
+function stateOf(/** @type {import('../types/people.js').Person} */ person) {
   let st = STATE.get(person);
   if (!st) {
     st = { mode: null, applied: false, w: 1, wa: 1, armEase: 0, gentle: false, kneelPath: false, from: new Float32Array(N * 3 + 3), cur: new Float32Array(N * 3 + 3) };
@@ -62,12 +62,12 @@ function stateOf(person) {
 
 // The stride phase (radians) for metres walked: one cycle is two steps, a step
 // 0.8 of the hip height (shorter for older people, see stepOf).
-export function strideFor(person, walked) {
+export function strideFor(/** @type {import('../types/people.js').Person} */ person, /** @type {number} */ walked) {
   return (walked / (2 * stepOf(person.look))) * TAU;
 }
 
 // ---- the pieces of a pose (they write target rotations) -------------------------
-function stoop(r, k) {
+function stoop(/** @type {Float32Array} */ r, /** @type {number} */ k) {
   if (!k) return;
   r[CHEST] -= 0.15 * k;
   r[NECK] += 0.1 * k;
@@ -75,7 +75,7 @@ function stoop(r, k) {
 }
 
 // Arms hang a little out from the body and a little bent.
-function relaxedArms(r, t, k, still) {
+function relaxedArms(/** @type {Float32Array} */ r, /** @type {number} */ t, /** @type {number} */ k, /** @type {boolean} */ still) {
   for (let i = 0; i < 2; i++) {
     const S = SIDES[i];
     r[S.upperArm + 2] = S.sd * 0.1 * k;
@@ -85,7 +85,7 @@ function relaxedArms(r, t, k, still) {
 }
 
 // Each foot flat on the ground under its leg (pitch and roll undone).
-function flatFeet(r) {
+function flatFeet(/** @type {Float32Array} */ r) {
   for (let i = 0; i < 2; i++) {
     const S = SIDES[i];
     r[S.foot] = -(r[S.thigh] + r[S.shin]);
@@ -93,7 +93,7 @@ function flatFeet(r) {
   }
 }
 
-function standing(r, p, look, t, still) {
+function standing(/** @type {Float32Array} */ r, /** @type {Float32Array} */ p, /** @type {import('../types/people.js').PersonLook} */ look, /** @type {number} */ t, /** @type {boolean} */ still) {
   const child = look.kind === 'child';
   const older = look.kind === 'older';
   // a slow weight shift from one leg to the other (period about 12.6 s for
@@ -135,9 +135,9 @@ const KNEE_STANCE = 0.1; // the planted knee, nearly straight (and the front kne
 const HIP_YAW = 0.08; // the hips turn with the leg that swings forward
 const HIP_ROLL = 0.025;
 const LIFT = 0.08; // the swing's lift, in leg lengths
-const amplitudeOf = (look) => (look.kind === 'older' ? 0.3 : look.kind === 'child' ? 0.46 : 0.4);
+const amplitudeOf = (/** @type {import('../types/people.js').PersonLook} */ look) => (look.kind === 'older' ? 0.3 : look.kind === 'child' ? 0.46 : 0.4);
 // older people stride shorter: their step shrinks with their swing
-const stepOf = (look) => STEP * look.dims.hipY * (look.kind === 'older' ? Math.sin(0.3) / Math.sin(0.4) : 1);
+const stepOf = (/** @type {import('../types/people.js').PersonLook} */ look) => STEP * look.dims.hipY * (look.kind === 'older' ? Math.sin(0.3) / Math.sin(0.4) : 1);
 
 const Q_PEL = new THREE.Quaternion();
 const Q_A = new THREE.Quaternion();
@@ -151,7 +151,7 @@ const G = { // the gait's numbers for the person being posed (scratch, no alloca
   ax: 0, ay: 0, az: 0, pitch: 0, // one ankle's place and the foot's pitch (out)
 };
 
-function gaitFor(look) {
+function gaitFor(/** @type {import('../types/people.js').PersonLook} */ look) {
   const d = look.dims;
   const A = amplitudeOf(look);
   G.Lt = d.hipY - d.kneeY;
@@ -178,7 +178,7 @@ function gaitFor(look) {
 }
 
 // the hips' turn and tilt at the left leg's phase uL (into Q_PEL)
-function pelvisAt(uL) {
+function pelvisAt(/** @type {number} */ uL) {
   G.yaw = -HIP_YAW * Math.cos(TAU * uL); // the left hip forward as its heel lands
   G.roll = HIP_ROLL * Math.cos(2 * TAU * uL);
   Q_PEL.setFromEuler(EUL.set(0, G.yaw, G.roll, 'YXZ'));
@@ -186,7 +186,7 @@ function pelvisAt(uL) {
 
 // The pelvis height that leg S at phase u holds up with a nearly straight
 // knee (the hips turned as Q_PEL has them).
-function hipOver(S, u) {
+function hipOver(/** @type {typeof LEFT} */ S, /** @type {number} */ u) {
   footAt(u);
   HIP.set(S.sd * G.hipX, 0, 0).applyQuaternion(Q_PEL);
   const dz = G.az - HIP.z;
@@ -196,7 +196,7 @@ function hipOver(S, u) {
 
 // a foot pitched by `pitch` about a contact point (cz, cy in the foot frame)
 // that sits at Z on the ground: where its ankle is
-function pivot(Z, cz, cy, pitch) {
+function pivot(/** @type {number} */ Z, /** @type {number} */ cz, /** @type {number} */ cy, /** @type {number} */ pitch) {
   const c = Math.cos(pitch), s = Math.sin(pitch);
   G.az = Z - (cy * s + cz * c);
   G.ay = -(cy * c - cz * s);
@@ -205,7 +205,7 @@ function pivot(Z, cz, cy, pitch) {
 
 // one leg at its phase u (0 = heel strike), in the figure frame relative to a
 // hip at z = 0: G.az, G.ay, G.pitch
-function footAt(u) {
+function footAt(/** @type {number} */ u) {
   if (u < TOE_OFF) {
     const heel = G.zStrike + u * G.C; // the planted heel's contact, moving back under her
     if (u < HEEL_FLAT) pivot(heel, G.heelZ, G.heelY, STRIKE_PITCH * (1 - smooth(u / HEEL_FLAT)));
@@ -234,7 +234,7 @@ function footAt(u) {
 // then has no turn of its own, exactly as ever).
 const Q_T = new THREE.Quaternion();
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
-function legTo(r, S, pelvisY, turn = 0, footTurn = 0) {
+function legTo(/** @type {Float32Array} */ r, /** @type {typeof LEFT} */ S, /** @type {number} */ pelvisY, turn = 0, footTurn = 0) {
   HIP.set(S.sd * G.hipX, 0, 0).applyQuaternion(Q_PEL);
   HIP.y += pelvisY;
   if (turn) Q_T.setFromAxisAngle(Y_AXIS, turn); else Q_T.identity();
@@ -269,7 +269,7 @@ function legTo(r, S, pelvisY, turn = 0, footTurn = 0) {
   r[S.foot] = EUL.x; r[S.foot + 1] = EUL.y; r[S.foot + 2] = EUL.z;
 }
 
-function walking(r, p, look, walked) {
+function walking(/** @type {Float32Array} */ r, /** @type {Float32Array} */ p, /** @type {import('../types/people.js').PersonLook} */ look, /** @type {number} */ walked) {
   gaitFor(look);
   const A = amplitudeOf(look);
   const uL = ((walked / G.C) % 1 + 1) % 1; // strideFor's phase, as a fraction of the cycle
@@ -314,7 +314,7 @@ function walking(r, p, look, walked) {
 
 // ---- pose() ------------------------------------------------------------------
 // spec: { mode, t (seconds), walked (metres, for the walk), reducedMotion }
-export function pose(person, spec) {
+export function pose(/** @type {import('../types/people.js').Person} */ person, /** @type {import('../types/people.js').PoseSpec} */ spec) {
   const look = person.look;
   const r = person.target.rot;
   const p = person.target.pelvis;
@@ -358,12 +358,12 @@ export function pose(person, spec) {
 // in the chest's frame, goes no faster than the scratch's hand may
 // (ARM_VMAX, eased: ARM_PEAK), and longer than the body's when it must.
 const ARM_R = [RIGHT.upperArm, RIGHT.forearm, RIGHT.hand];
-const ARM_R_BONES = ['upperArmR', 'forearmR', 'handR'];
+/** @type {import('../types/people.js').JointName[]} */ const ARM_R_BONES = ['upperArmR', 'forearmR', 'handR'];
 const ARM_MASK = new Uint8Array(N * 3);
 for (const j of ARM_R) ARM_MASK[j] = ARM_MASK[j + 1] = ARM_MASK[j + 2] = 1;
 const ARM_PEAK = 1.5 * 1.05; // a smoothstep blend's top speed is 1.5 times its mean (and some to spare)
-const wrapNear = (a, to) => a + TAU * Math.round((to - a) / TAU);
-function armFromBones(person, from, cur, r) {
+const wrapNear = (/** @type {number} */ a, /** @type {number} */ to) => a + TAU * Math.round((to - a) / TAU);
+function armFromBones(/** @type {import('../types/people.js').Person} */ person, /** @type {Float32Array} */ from, /** @type {Float32Array} */ cur, /** @type {Float32Array} */ r) {
   // (the bones as applyPose left them: the blend is the pose's own, as ever)
   let moved = false;
   for (let i = 0; i < 3 && !moved; i++) {
@@ -391,7 +391,7 @@ function armFromBones(person, from, cur, r) {
 const ARM_P = new THREE.Vector3();
 const ARM_Q = new THREE.Vector3();
 const Q_C = new THREE.Quaternion();
-function armPath(person, from, r) {
+function armPath(/** @type {import('../types/people.js').Person} */ person, /** @type {Float32Array} */ from, /** @type {Float32Array} */ r) {
   const B = person.bones;
   const hr = person.look.dims.hand * 0.5;
   let L = 0;
@@ -411,7 +411,7 @@ function armPath(person, from, r) {
   return L;
 }
 
-function waving(r, t, still) {
+function waving(/** @type {Float32Array} */ r, /** @type {number} */ t, /** @type {boolean} */ still) {
   // the right arm up and out, the elbow bent so the forearm stands up, the
   // palm to her, the forearm swinging from the elbow; the head tips a little
   const w = still ? 0 : Math.sin(t * 7);
@@ -425,7 +425,7 @@ function waving(r, t, still) {
   r[HEAD + 2] = -0.08;
 }
 
-function dismayed(r, look) {
+function dismayed(/** @type {Float32Array} */ r, /** @type {import('../types/people.js').PersonLook} */ look) {
   // a surprised "oh!": both hands come up by the shoulders and out to the
   // sides, palms forward, the chest back a little. The upper arms go out
   // (and a little forward), the forearms stand up and out from the elbows,
@@ -447,7 +447,7 @@ function dismayed(r, look) {
   r[CHEST] = 0.1 - 0.15 * look.dims.stoop;
 }
 
-function juggling(r, t) {
+function juggling(/** @type {Float32Array} */ r, /** @type {number} */ t) {
   for (let i = 0; i < 2; i++) {
     const S = SIDES[i];
     r[S.upperArm] = 0.35 + 0.12 * Math.sin(t * 4.6 + (S.sd > 0 ? 0 : Math.PI));
@@ -457,7 +457,7 @@ function juggling(r, t) {
   }
 }
 
-function kneeling(r, p, look) {
+function kneeling(/** @type {Float32Array} */ r, /** @type {Float32Array} */ p, /** @type {import('../types/people.js').PersonLook} */ look) {
   // down on one knee at their own spot: the right knee on the ground (the
   // reaching arm's side), the right foot pointed behind, the left knee up and
   // turned out to the left, its foot flat, forward and out to the left, a
@@ -486,7 +486,7 @@ function kneeling(r, p, look) {
   r[LEFT.upperArm] = 0.0; r[LEFT.upperArm + 2] = -0.47; r[LEFT.forearm] = 1.3;
 }
 
-function bowing(r, look) {
+function bowing(/** @type {Float32Array} */ r, /** @type {import('../types/people.js').PersonLook} */ look) {
   // an older person's hello: a bend at the waist, knees soft, both feet flat,
   // the right hand held out low, palm down
   const lean = 0.42; // the chest's whole lean, the stoop included (at most 0.5)
@@ -514,11 +514,11 @@ const KS_PEL = new Float32Array(3);
 const KS_Q = new THREE.Quaternion();
 const KS_P = new THREE.Vector3();
 const KS_V = new THREE.Vector3();
-export function kneelSpots(look, out = { kneeX: 0, kneeZ: 0, footX: 0, footZ: 0 }) {
+export function kneelSpots(/** @type {import('../types/people.js').PersonLook} */ look, out = { kneeX: 0, kneeZ: 0, footX: 0, footZ: 0 }) {
   const d = look.dims;
   KS_ROT.fill(0); KS_PEL.fill(0);
   kneeling(KS_ROT, KS_PEL, look);
-  const rot = (j, q) => q.multiply(Q_B.setFromEuler(EUL.set(KS_ROT[j], KS_ROT[j + 1], KS_ROT[j + 2], 'XYZ')));
+  const rot = (/** @type {number} */ j, /** @type {THREE.Quaternion} */ q) => q.multiply(Q_B.setFromEuler(EUL.set(KS_ROT[j], KS_ROT[j + 1], KS_ROT[j + 2], 'XYZ')));
   // the left knee: the thigh's turn on its length
   KS_Q.identity(); rot(LEFT.thigh, KS_Q);
   KS_V.set(0, d.kneeY - d.hipY, 0).applyQuaternion(KS_Q);
@@ -542,7 +542,7 @@ export function kneelSpots(look, out = { kneeX: 0, kneeZ: 0, footX: 0, footZ: 0 
 // the pelvis, both thighs and both shins (XYZ Euler, as the bones take them),
 // into `out`. Read by bumps.js, to size a person's circles from their
 // clothed kneel.
-export function legPose(look, mode, out = { pelvis: [0, 0, 0], pelvisRot: [0, 0, 0], thighL: [0, 0, 0], thighR: [0, 0, 0], shinL: [0, 0, 0], shinR: [0, 0, 0] }) {
+export function legPose(/** @type {import('../types/people.js').PersonLook} */ look, /** @type {string} */ mode, out = { pelvis: [0, 0, 0], pelvisRot: [0, 0, 0], thighL: [0, 0, 0], thighR: [0, 0, 0], shinL: [0, 0, 0], shinR: [0, 0, 0] }) {
   KS_ROT.fill(0); KS_PEL.fill(0);
   if (mode === 'bow') bowing(KS_ROT, look);
   else kneeling(KS_ROT, KS_PEL, look);
@@ -558,12 +558,12 @@ export function legPose(look, mode, out = { pelvis: [0, 0, 0], pelvisRot: [0, 0,
 }
 
 // ---- applyPose() ----------------------------------------------------------------
-const smooth = (k) => k * k * (3 - 2 * k);
+const smooth = (/** @type {number} */ k) => k * k * (3 - 2 * k);
 
 // ease (s): how long a change of pose blends, but a change into or out of a
 // kneel or a bow takes POSE_TIMES.KNEEL whatever it is (0 still snaps: no
 // blend at all); the arm's own longer blend (armEase) still counts.
-export function applyPose(person, dt, ease = 0.3) {
+export function applyPose(/** @type {import('../types/people.js').Person} */ person, /** @type {number} */ dt, ease = 0.3) {
   const st = stateOf(person);
   const { rot, pelvis } = person.target;
   const cur = st.cur;
@@ -617,13 +617,13 @@ const KNEEL_LIFT_L = 0.25; // rad: the left foot's lift at the middle of its ste
 const KNEEL_BACK_FROM = 0.45; // of the right foot's step: by then it is all going back, none lifting
 const KNEEL_SWING = 1; // of the kneel's knee turn: the squat's knee goes out that way
 const KNEEL_UP_FIRST = 0.2; // of its step: the foot comes up before it goes anywhere
-const ss = (x) => { const c = x < 0 ? 0 : x > 1 ? 1 : x; return c * c * (3 - 2 * c); };
-const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const ss = (/** @type {number} */ x) => { const c = x < 0 ? 0 : x > 1 ? 1 : x; return c * c * (3 - 2 * c); };
+const clamp01 = (/** @type {number} */ x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 // Which way round from the front the kneel's raised knee stands (rad, + to
 // the person's left), once per look.
 const KNEE_TURN = new WeakMap();
 const _ks = { kneeX: 0, kneeZ: 0, footX: 0, footZ: 0 };
-function kneeTurnOf(look) {
+function kneeTurnOf(/** @type {import('../types/people.js').PersonLook} */ look) {
   let a = KNEE_TURN.get(look);
   if (a === undefined) {
     kneelSpots(look, _ks);
@@ -645,7 +645,7 @@ const _qt = new THREE.Quaternion();
 const _qs = new THREE.Quaternion();
 const _qf = new THREE.Quaternion();
 const _ei = new THREE.Euler();
-function bendLeg(cur, S, a, turn) {
+function bendLeg(/** @type {Float32Array} */ cur, /** @type {typeof LEFT} */ S, /** @type {number} */ a, /** @type {number} */ turn) {
   if (a === 0) return;
   _ax.set(Math.cos(turn), 0, -Math.sin(turn)); // (cos, 0, -sin) x down = (-sin, 0, -cos): out toward `turn`
   _qt.setFromEuler(_ei.set(cur[S.thigh], cur[S.thigh + 1], cur[S.thigh + 2], 'XYZ'));
@@ -661,7 +661,7 @@ function bendLeg(cur, S, a, turn) {
   _ei.setFromQuaternion(_qf, 'XYZ'); cur[S.foot] = _ei.x; cur[S.foot + 1] = _ei.y; cur[S.foot + 2] = _ei.z;
 }
 
-function kneelLegs(cur, from, rot, s, into, look, kneelHipY) {
+function kneelLegs(/** @type {Float32Array} */ cur, /** @type {Float32Array} */ from, /** @type {Float32Array} */ rot, /** @type {number} */ s, /** @type {boolean} */ into, /** @type {import('../types/people.js').PersonLook} */ look, /** @type {number} */ kneelHipY) {
   const d = look.dims;
   const uA = clamp01(s / KNEEL_R);
   const uB = clamp01((s - KNEEL_DOWN) / (1 - KNEEL_DOWN));
@@ -702,8 +702,8 @@ function kneelLegs(cur, from, rot, s, into, look, kneelHipY) {
 const PT = new THREE.Vector3();
 const INV = new THREE.Matrix4();
 const REL = new THREE.Matrix4();
-const FEET = ['footL', 'footR'];
-const SHINS = ['shinL', 'shinR'];
+/** @type {import('../types/people.js').JointName[]} */ const FEET = ['footL', 'footR'];
+/** @type {import('../types/people.js').JointName[]} */ const SHINS = ['shinL', 'shinR'];
 
 // The shoe's underside (parts.js: an ellipsoid of half-length 0.5 footLen and
 // half-height 0.8 ankleY, centred 0.62 ankleY up and 0.24 footLen forward, cut
@@ -722,7 +722,7 @@ const SOLE_RINGS = (() => {
 })();
 const SOLE = new Float64Array(SOLE_RINGS.length * 2); // z, y pairs, filled per person
 
-function soleOf(d) {
+function soleOf(/** @type {import('../types/people.js').BodyDims} */ d) {
   const a = d.ankleY;
   const rz = d.footLen * 0.5;
   const z0 = -d.footLen * 0.24;
@@ -735,13 +735,13 @@ function soleOf(d) {
   return n;
 }
 
-function yIn(m, x, y, z) {
+function yIn(/** @type {THREE.Matrix4} */ m, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
   PT.set(x, y, z).applyMatrix4(m);
   return PT.y;
 }
 
 // The lowest sole or knee point, figure frame (y up from the figure's floor).
-function lowestPoint(person) {
+function lowestPoint(/** @type {import('../types/people.js').Person} */ person) {
   const d = person.look.dims;
   const B = person.bones;
   person.figure.updateMatrixWorld(true);
@@ -763,7 +763,7 @@ function lowestPoint(person) {
   return minY;
 }
 
-function ground(person) {
+function ground(/** @type {import('../types/people.js').Person} */ person) {
   const minY = lowestPoint(person);
   const pel = person.bones.pelvis;
   pel.position.y -= minY;

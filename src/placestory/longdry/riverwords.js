@@ -5,7 +5,7 @@ import { rankWord, RANK_KEYS } from '../../wordset.js';
 import { clanName } from '../../clanhomes.js';
 
 const a = (/** @type {string} */ word) => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
-const Elder = () => rankWord(RANK_KEYS.elder).replace(/^./, (c) => c.toUpperCase());
+const Elder = () => rankWord(RANK_KEYS.elder).replace(/^./, (/** @type {string} */ c) => c.toUpperCase());
 const rocks = () => phrase('landmark.river.warmRocks');
 
 addPhrases({

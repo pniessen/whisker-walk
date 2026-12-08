@@ -5,15 +5,15 @@
 // beyond three.js's own uuids.
 import * as THREE from 'three';
 
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const lerp = (a, b, k) => a + (b - a) * k;
+const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
+const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ k) => a + (b - a) * k;
 
 // A limb: a lathed tube hanging from y = 0 down to y = -len, tapering r0 -> r1
 // (with an optional bulge, the calf or the forearm's muscle), each end closed
 // by a rounded cap so two limbs overlap smoothly at the elbow or knee. The
 // caps meet the axis at a point, so their tips are zero-area triangles that
 // dropDegenerate removes.
-export function limbGeo(len, r0, r1, /** @type {{ bulge?: number, bulgeAt?: number, segs?: number, rings?: number, capTop?: number, capBot?: number, capN?: number }} */ { bulge = 0, bulgeAt = 0.3, segs = 8, rings = 6, capTop = 1, capBot = 1, capN = 2 } = {}) {
+export function limbGeo(/** @type {number} */ len, /** @type {number} */ r0, /** @type {number} */ r1, /** @type {{ bulge?: number, bulgeAt?: number, segs?: number, rings?: number, capTop?: number, capBot?: number, capN?: number }} */ { bulge = 0, bulgeAt = 0.3, segs = 8, rings = 6, capTop = 1, capBot = 1, capN = 2 } = {}) {
   const pts = [];
   for (let i = 0; i <= capN; i++) { // the bottom cap, from the tip up
     const a = (i / capN) * (Math.PI / 2);
@@ -35,8 +35,8 @@ export function limbGeo(len, r0, r1, /** @type {{ bulge?: number, bulgeAt?: numb
 // A lathed solid from [r, y] points, bottom to top, scaled in x and z. A
 // phiStart of (pi / 2) mod (2 pi / segs) puts a vertex at +-x (the flares use
 // it, so their width at the side is the profile's own radius).
-export function lathe(points, segs, sx = 1, sz = 1, phiStart = 0) {
-  const geo = new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(Math.max(0, r), y)), segs, phiStart);
+export function lathe(/** @type {number[][]} */ points, /** @type {number} */ segs, sx = 1, sz = 1, phiStart = 0) {
+  const geo = new THREE.LatheGeometry(points.map((/** @type {number[]} */ [r, y]) => new THREE.Vector2(Math.max(0, r), y)), segs, phiStart);
   geo.scale(sx, 1, sz);
   return geo;
 }
@@ -49,7 +49,7 @@ export function lathe(points, segs, sx = 1, sz = 1, phiStart = 0) {
 // ends and the thighs (L = their hipX) share their facets and their seam is a
 // clean line. Indexed; the zero-area triangles of a point or a ridge are left
 // for dropDegenerate.
-export function stadiumTube(rings, half) {
+export function stadiumTube(/** @type {number[][]} */ rings, /** @type {number} */ half) {
   const n = half * 2;
   const pos = [];
   for (const [L, rx, rz, y] of rings) {
@@ -78,12 +78,12 @@ export function stadiumTube(rings, half) {
   return geo;
 }
 
-export function ellipsoid(rx, ry, rz, ws, hs) {
+export function ellipsoid(/** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ rz, /** @type {number} */ ws, /** @type {number} */ hs) {
   return new THREE.SphereGeometry(1, ws, hs).scale(rx, ry, rz);
 }
 
 // The head's shape: an egg whose lower half narrows to a softer jaw.
-export function jawTaper(y, yr) {
+export function jawTaper(/** @type {number} */ y, /** @type {number} */ yr) {
   const k = clamp01(-y / yr); // 0 at the middle, 1 at the chin
   return { x: 1 - 0.24 * k * k, z: 1 - 0.1 * k * k };
 }
@@ -93,7 +93,7 @@ export function jawTaper(y, yr) {
 // (on a 1.80 m man about 8 cm from chin to notch, as a real one). `front` is
 // how squarely the point faces forward (v2 measured it as depth, so the rings
 // closing the chest's top inside the neck stayed up and stood above the notch).
-export function necklineDip(x, y, z, d) {
+export function necklineDip(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {import('../types/people.js').BodyDims} */ d) {
   if (z >= 0 || y < d.shoulderY - 0.01 * d.s) return 0;
   const front = -z / Math.hypot(x, z);
   const mid = clamp01(1 - Math.abs(x) / (d.neckR * 2.6));
@@ -101,7 +101,7 @@ export function necklineDip(x, y, z, d) {
   return 0.016 * d.H * front * mid * mid * up;
 }
 
-export function dipNeckline(geo, d) {
+export function dipNeckline(/** @type {THREE.BufferGeometry} */ geo, /** @type {import('../types/people.js').BodyDims} */ d) {
   const p = geo.getAttribute('position');
   for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - necklineDip(p.getX(i), p.getY(i), p.getZ(i), d));
   geo.computeVertexNormals();
@@ -111,7 +111,7 @@ export function dipNeckline(geo, d) {
 // The back of the skull ends above the nape: below the head's middle, the
 // back half is drawn in toward the neck, so the neck shows behind the jaw.
 // Head-centre frame; returns the factor for z.
-export function occiputTuck(y, z, d) {
+export function occiputTuck(/** @type {number} */ y, /** @type {number} */ z, /** @type {import('../types/people.js').BodyDims} */ d) {
   if (z <= 0 || y >= 0) return 1;
   const back = clamp01(z / d.headZr);
   const low = clamp01(-y / d.headYr);
@@ -119,7 +119,7 @@ export function occiputTuck(y, z, d) {
 }
 
 // The head, centred on the origin (parts.js sets it on the neck).
-export function headGeo(d, ws, hs) {
+export function headGeo(/** @type {import('../types/people.js').BodyDims} */ d, /** @type {number} */ ws, /** @type {number} */ hs) {
   const geo = ellipsoid(d.headXr, d.headYr, d.headZr, ws, hs);
   const p = geo.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
@@ -135,7 +135,7 @@ export function headGeo(d, ws, hs) {
 
 // The z of the face's front at (x, y), head-centre frame, `out` metres
 // further forward (a negative `out` is inside the face).
-export function onFace(d, x, y, out = 0) {
+export function onFace(/** @type {import('../types/people.js').BodyDims} */ d, /** @type {number} */ x, /** @type {number} */ y, out = 0) {
   const t = jawTaper(y, d.headYr);
   const q = 1 - (x / (d.headXr * t.x)) ** 2 - (y / d.headYr) ** 2;
   return -d.headZr * t.z * Math.sqrt(Math.max(0, q)) - out;
@@ -143,7 +143,7 @@ export function onFace(d, x, y, out = 0) {
 
 // Where the face's features sit, head-centre frame (shared by the parts and
 // the eye and mouth joints). A child's eyes are a little larger and lower.
-export function faceLayout(d) {
+export function faceLayout(/** @type {import('../types/people.js').BodyDims} */ d) {
   const child = !!d.child;
   const eyeR = d.headXr * (child ? 0.115 : 0.095);
   const smileArc = Math.PI * 0.8;           // 0.8 of a half turn
@@ -177,7 +177,7 @@ export function faceLayout(d) {
 // (the nape). The front line never comes below the brows: hair never covers
 // the eyes. `flare` pushes the lower edge out (a bob). Clamping folds rows of
 // the sphere onto the hairline; those zero-area triangles are dropped.
-export function hairShell(d, { top = 0, front, side, back, thick = 1.07, flare = 0, reach = 1 }, ws, hs) {
+export function hairShell(/** @type {import('../types/people.js').BodyDims} */ d, /** @type {import('../types/people.js').HairStyle} */ { top = 0, front, side, back, thick = 1.07, flare = 0, reach = 1 }, /** @type {number} */ ws, /** @type {number} */ hs) {
   const geo = new THREE.SphereGeometry(1, ws, hs);
   const p = geo.getAttribute('position');
   const v = new THREE.Vector3();
@@ -235,7 +235,7 @@ export const HAIR_STYLES = Object.freeze({
 // Where the neck runs and the head sits (shared by the parts and the joints).
 // The neck rises from inside the chest, a little behind the middle, leaning
 // forward; the head's middle sits forward of its top, where a skull balances.
-export function neckFrame(d) {
+export function neckFrame(/** @type {import('../types/people.js').BodyDims} */ d) {
   const headCY = d.chinY + d.headYr * 0.92;
   const baseY = d.neckY - 0.035 * d.s;        // its root, inside the chest
   const baseZ = 0.012 * d.s;                  // a touch behind the middle
@@ -252,8 +252,8 @@ export function neckFrame(d) {
 // folded onto one line still differ by a float32 step (about 1e-8 m), and
 // the thinnest real triangle here is over 1e-4 m high.
 const DEGENERATE = 1e-6; // m
-export function dropDegenerate(geo) {
-  const index = geo.index;
+export function dropDegenerate(/** @type {THREE.BufferGeometry} */ geo) {
+  const index = /** @type {THREE.BufferAttribute} */ (geo.index);
   const pos = geo.getAttribute('position');
   const a = new THREE.Vector3(); const b = new THREE.Vector3(); const c = new THREE.Vector3();
   const keep = [];
@@ -276,7 +276,7 @@ export function dropDegenerate(geo) {
     for (const name of Object.keys(geo.attributes)) {
       const attr = geo.getAttribute(name);
       const size = attr.itemSize;
-      const out = new attr.array.constructor(n * size);
+      const out = new (/** @type {Float32ArrayConstructor} */ (attr.array.constructor))(n * size);
       for (let i = 0; i < pos.count; i++) {
         const j = remap[i];
         if (j >= 0) for (let k = 0; k < size; k++) out[j * size + k] = attr.array[i * size + k];

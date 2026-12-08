@@ -12,6 +12,7 @@ export function jungleOn() {
     return false;
   }
 }
+/** @param {unknown} value */
 export function setJungle(value) {
   forced = value === null || value === undefined ? null : !!value;
 }

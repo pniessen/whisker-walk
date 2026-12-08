@@ -5,7 +5,7 @@ import { words, rankWord, RANK_KEYS } from '../../wordset.js';
 import { clanName } from '../../clanhomes.js';
 
 const a = (/** @type {string} */ word) => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
-const elder = () => rankWord(RANK_KEYS.elder).replace(/^./, (c) => c.toUpperCase());
+const elder = () => rankWord(RANK_KEYS.elder).replace(/^./, (/** @type {string} */ c) => c.toUpperCase());
 const group = () => words().CLAN_SUFFIX.toLowerCase();
 
 addPhrases({

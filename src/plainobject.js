@@ -7,6 +7,7 @@
 // instances and objects from another realm all count, and functions and
 // primitives do not. JSON.parse only ever yields literals and arrays, so this
 // is exactly the check the loaders need.
+/** @param {unknown} v */
 export function isPlainObject(v) {
   return !!v && typeof v === 'object' && !Array.isArray(v);
 }
