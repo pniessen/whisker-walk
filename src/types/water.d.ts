@@ -4,7 +4,7 @@ import type { Bounds, Disc, XZ } from './render.js';
 
 /** A dry disc cut out of a rect water. */
 export type Island = Disc;
-interface WaterBase { id?: string; shores?: readonly string[]; islands?: readonly Island[]; decks?: readonly unknown[] }
+interface WaterBase { id?: string; shallow?: number; shores?: readonly string[]; islands?: readonly Island[]; decks?: readonly unknown[] }
 export interface CircleWater extends WaterBase { kind: 'circle'; x: number; z: number; r: number }
 export interface RectWater extends WaterBase, Bounds { kind: 'rect' }
 /** One `waters` footprint record. */

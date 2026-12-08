@@ -6,6 +6,7 @@ import { CATALOG } from '../progression.js';
 import { groundOf } from '../ground.js';
 import { goatForDay } from '../critters.js';
 import { addBorderDressing } from '../world/borderpost.js';
+import { addWaterEnds } from '../world/waterends.js';
 import { tele } from '../telehook.js';
 import { createFill } from '../render/rig.js';
 import { mergeStaticProps } from '../render/mergeprops.js';
@@ -54,6 +55,7 @@ export function buildPlace(NO_GATES, addGatewayDressing, areaId, createContactSh
   // shadows and the static-prop merge so they get all three; their colliders
   // join the live list below, beside the scratch posts'.
   const dressing = !isDen ? addBorderDressing(scene, areaId, { ground }) : null;
+  if (!isDen) addWaterEnds(scene, areaData, ground); // what stops a swimmer where open water meets the area's edge (src/world/waterends.js)
   // The gateways (world map step 3), on the same terms and for the same
   // reasons as the posts: Clan Edition only, local to this screen, drawn here
   // so they get the fill light, contact shadows and the merge. Each lane is a
