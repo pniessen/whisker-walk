@@ -73,9 +73,7 @@ describe('the story card on a phone', () => {
 });
 
 describe('the rank on the pause card', () => {
-  it('shows the rank words (the walking screen keeps only the cup), escaped, only while paused', () => {
-    expect(pauseCardHtml({ touch: true, mode: 'paused', rank: 'Neighborhood Legend' })).toContain('<p class="pause-rank">🏆 Neighborhood Legend</p>');
-    expect(pauseCardHtml({ touch: true, mode: 'paused', rank: '<b>' })).not.toContain('<b>');
-    expect(pauseCardHtml({ touch: true, mode: 'ready', rank: 'X' })).not.toContain('pause-rank');
+  it('is not on the card any more (the owner, 2026-12-08): the walking screen keeps the cup', () => {
+    for (const mode of ['paused', 'ready']) expect(pauseCardHtml({ touch: true, mode, rank: 'Neighborhood Legend' })).not.toContain('pause-rank');
   });
 });
