@@ -36,7 +36,7 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {num
  * @typedef {{ position: THREE.Vector3, visible?: boolean, userData: THREE.Object3D['userData'] }} Seen
  * What the glance reads of the walk session (game/session.js).
  * @typedef {{ group?: Seen }} Held
- * @typedef {{ started?: boolean, fight?: unknown, chasing?: unknown, freezeTime?: number, rest?: unknown, lookAt?: unknown, notice?: unknown, glimpseHold?: boolean, autoTrot?: unknown,
+ * @typedef {{ started?: boolean, fight?: unknown, chasing?: unknown, freezeTime?: number, rest?: unknown, lookAt?: unknown, notice?: unknown, glimpseHold?: boolean, autoTrot?: unknown, leaping?: boolean,
  *   pounceTime?: number, climbT?: number, landTime?: number, sniffTime?: number, boxTime?: number, traversal?: { busy?: boolean }, perched?: { ride?: unknown, swim?: unknown } | null,
  *   crossing?: unknown, clanFight?: { uiShowing?: unknown }, findCard?: unknown, trial?: { busy?: boolean } | null, cameraMode?: boolean, storyCard?: { isOpen?(): boolean } | null,
  *   job?: { active?: boolean, done?: boolean, over?: boolean } | null, critters?: { list?: (Held & { type?: string, hidden?: boolean, scratch?: unknown })[] },
@@ -47,7 +47,7 @@ const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {num
 // Anything going on that is hers to attend to: no glance then.
 /** @param {Walk} s */
 export function busy(s) {
-  if (!s.started || s.fight || s.chasing || (s.freezeTime ?? 0) > 0 || s.rest || s.lookAt || s.notice || s.glimpseHold || s.autoTrot) return true;
+  if (!s.started || s.fight || s.chasing || (s.freezeTime ?? 0) > 0 || s.rest || s.lookAt || s.notice || s.glimpseHold || s.autoTrot || s.leaping) return true;
   if ((s.pounceTime ?? 0) > 0 || (s.climbT ?? 0) > 0 || (s.landTime ?? 0) > 0 || (s.sniffTime ?? 0) > 0 || (s.boxTime ?? 0) > 0 || s.traversal?.busy) return true;
   if (s.perched?.ride || s.perched?.swim || s.crossing || s.clanFight?.uiShowing || s.findCard || s.trial?.busy || s.cameraMode) return true;
   if (s.storyCard?.isOpen?.() || (s.job?.active && !s.job.done && !s.job.over)) return true;

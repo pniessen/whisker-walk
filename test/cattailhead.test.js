@@ -273,7 +273,7 @@ describe('the head', () => {
     expect(turned(watcher().cat, 'follow', 1.4)).toBeLessThan(0.01);
     for (const state of ['sniff', 'stalk', 'pounce', 'cross']) expect(turned(watcher().cat, state, 0, 15), state).toBe(turned(make(), state, 0, 15));
     for (const over of [{ fight: {} }, { lookAt: {} }, { notice: {} }, { rest: { kind: 'eat' } }, { chasing: true }, { sniffTime: 1 },
-      { job: { active: true } }, { findCard: {} }, { critters: { list: [{ scratch: {}, type: 'villager', group: new THREE.Group() }] } }]) {
+      { job: { active: true } }, { findCard: {} }, { leaping: true }, { critters: { list: [{ scratch: {}, type: 'villager', group: new THREE.Group() }] } }]) {
       expect(turned(watcher(over).cat, 'follow', 0, 20), Object.keys(over)[0]).toBeLessThan(0.01);
     }
     expect(busy(session())).toBe(false);

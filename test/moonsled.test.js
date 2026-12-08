@@ -48,8 +48,10 @@ function rig({ reducedMotion = false, tier = {}, fair = baseFair() } = {}) {
   cat.position.set(S.RACK.x + 1.8, 0, S.RACK.z + 0.6);
   let t = 0;
   const tick = (n = 1, dt = DT) => { for (let i = 0; i < n; i++) { t += dt; sled.frame(dt, t, cat.position, camera, session, prog); session.fair.update(dt, t, { cat, player, session }); } };
+  // she leaps on and off (game/rideleap.js): wait for the landing
+  const land = () => { for (let i = 0; i < 40 && session.leaping; i++) tick(1); expect(!!session.leaping).toBe(false); };
   const press = () => { const line = sled.slots.riding.promptAt(cat.position) ?? sled.slots.sled.promptAt(cat.position); const kind = sled.slots.riding.interact() ?? sled.slots.sled.interact(); return { line, kind }; };
-  return { scene, colliders, spot, prog, sled, cat, player, session, camera, tick, press, orig: fair, time: () => t };
+  return { scene, colliders, spot, prog, sled, cat, player, session, camera, tick, land, press, orig: fair, time: () => t };
 }
 
 // the walk's own collision: a cat is a circle that may not overlap a collider circle (a 0.3 m flood from the spawn, as test/moonstation.test.js)
@@ -195,6 +197,7 @@ describe('boarding, riding and hopping off', () => {
     expect(r.sled.slots.riding.promptAt(r.cat.position)).toBeNull();
     expect(r.sled.slots.sled.interact()).toBe('on');
     r.tick(2);
+    r.land();
     expect(r.sled.riding).toBe(true);
     expect(r.session.fair.riding).toEqual({ id: 'moon-sled' });
     expect(r.session.perched).toBeTruthy();
@@ -210,6 +213,7 @@ describe('boarding, riding and hopping off', () => {
     expect(r.sled.slots.sled.promptAt({ x: 0, y: 0, z: 0 })).toBeNull();
     expect(r.sled.slots.riding.interact()).toBe('off');
     r.tick(1);
+    r.land();
     expect(r.sled.riding).toBe(false);
     expect(r.session.fair.riding).toBe(null);
     expect(r.session.perched).toBe(null);
@@ -231,6 +235,7 @@ describe('boarding, riding and hopping off', () => {
     r.tick(1);
     r.sled.slots.sled.promptAt(r.cat.position); r.sled.slots.sled.interact();
     r.tick(3);
+    r.land();
     r.tick(150);
     const mid = r.sled.state.v;
     for (let i = 0; i < 150; i++) { r.player.push(Math.sin(r.sled.ride.heading), Math.cos(r.sled.ride.heading)); r.tick(1); } // straight ahead, the whole way: faster, never past 8
@@ -257,6 +262,7 @@ describe('boarding, riding and hopping off', () => {
     const r = rig();
     r.sled.slots.sled.promptAt(r.cat.position); r.sled.slots.sled.interact();
     r.tick(5);
+    r.land();
     const d0 = r.camera.position.distanceTo(r.cat.position);
     r.tick(120);
     expect(r.sled.state.camW).toBeGreaterThan(0.9);
@@ -271,6 +277,7 @@ describe('boarding, riding and hopping off', () => {
     const off = bus.on('discovery', (e) => { if (e?.key === 'moon-sled-lap') toasts.push(e); });
     r.sled.slots.sled.promptAt(r.cat.position); r.sled.slots.sled.interact();
     r.tick(3);
+    r.land();
     expect(r.prog.recordSighting.mock.calls.filter((c) => c[0] === 'mnsled')).toHaveLength(1);
     for (let i = 0; i < 30 * 40 && r.sled.laps < 2; i++) r.tick(1);
     off();
@@ -290,6 +297,7 @@ describe('every way a ride ends', () => {
     const orig = r.session.fair;
     r.sled.slots.sled.promptAt(r.cat.position); r.sled.slots.sled.interact();
     r.tick(3);
+    r.land();
     expect(r.session.fair).not.toBe(orig);
     r.tick(100);
     expect(r.sled.riding).toBe(true);
@@ -315,6 +323,7 @@ describe('every way a ride ends', () => {
     expect(r.session.fair.canBoard()).toBe(true);
     r.sled.slots.sled.promptAt(r.cat.position); r.sled.slots.sled.interact();
     r.tick(3);
+    r.land();
     expect(r.session.fair.jump()).toBe(false); // no hop physics on the sled
     expect(r.session.fair.pawKind()).toBe('none');
     expect(r.session.fair.canBoard()).toBe(false);
@@ -391,6 +400,7 @@ describe('the drawing, the lighter rungs and reduced motion', () => {
       const r = rig({ reducedMotion });
       r.sled.slots.sled.promptAt(r.cat.position); r.sled.slots.sled.interact();
       r.tick(3);
+      r.land();
       const ys = new Set(); const gl = new Set(); const x0 = r.cat.position.x; const z0 = r.cat.position.z;
       const sled = r.scene.getObjectByName('moon:sled');
       for (let i = 0; i < 90; i++) { r.tick(1); ys.add(sled.position.y.toFixed(4)); gl.add(r.sled.group.children.length && sled.children.length >= 0 ? r.cat.position.y.toFixed(4) : ''); }

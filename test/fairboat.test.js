@@ -167,6 +167,8 @@ describe('the Viking boat: climbing aboard and getting off', () => {
     const mover = { body, player: { perchY: 0, inputActive: false, halt() {} } };
     two.attach(s);
     expect(two.jump(s, mover)).toBe(true);
+    expect(two.leaping).toBe(true); // a leap in (game/leap.js), not a pop
+    for (let i = 0; i < 40 && two.leaping; i++) two.frame(0.016, s, mover);
     expect(two.seat.rideId).toBe('boat');
     two.frame(0.016, s, mover);
     expect(body.position.y).toBeCloseTo(two.seat.y, 5);

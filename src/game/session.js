@@ -87,6 +87,8 @@ const FIELDS = [
   ['perchHold', 'the perch a jump put her on with the stick already held, or null: a push does not take her off it until the stick is let go (climbing.js stickTakesOff)'],
   ['pounceTime', 'seconds left in the current pounce'],
   ['climbT', 'seconds left in a perch climb drawn as a jump (game/interactions.js; avatar.js plays the pounce pose off it)'],
+  ['leapArc', "a ride's leap in or hop down, drawn as a jump: { dx, dy, dz }, from less to as climbarc.js has it (src/fairleap.js, game/rideleap.js; game/jumpclock.js picks the jump's kind from it)"],
+  ['leaping', "late (game/rideleap.js): in the air on the way onto or off a place's own ride, so no other ride offers itself"],
   ['drawOff', "the climb jump's draw-only offset (avatar.js; game/composer.js applies it around the render)"],
   ['pounceCooldown', 'seconds until the next pounce'],
   ['landTime', 'seconds of landing squash left'],
