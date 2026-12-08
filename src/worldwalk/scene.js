@@ -4,23 +4,23 @@
 // (three.js is start-up's: a class used here that start-up does not use would be pulled into start-up, so the few helpers
 // the game does not already carry -- a triangulator, a ray, an octahedron -- are written here, small, rather than imported.)
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, BufferGeometry, Float32BufferAttribute,
+  WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, BufferGeometry,
   Mesh, MeshLambertMaterial, PlaneGeometry, Vector3, Group, Box3,
 } from 'three';
 import { PLAZA_R } from './graph.js';
 import { burrowMarks } from './tunnels.js';
 import { drawLandmark } from './landmarks.js';
+import { Soup } from './soup.js';
+import { groundH, slopeAt, drawLand, placeTints, SEA_Y } from './terrain.js';
+import { placeScenery, drawScenery, drawRiver } from './scenery.js';
 
-// The land's outline, in map units (src/worldmap.js's board): the west, the north, the east with its bay, the south shore.
-const COAST_MAP = [[120, 20], [1840, 20], [1850, 380], [1740, 445], [1600, 455], [1590, 860], [1500, 935], [1300, 938], [700, 938], [120, 900]];
-const S = 0.1;
 const LM_SCALE = 1.4; // landmarks are drawn about 9 units tall and scaled up so they read from the overview
-const GRASS = [0.6, 0.84, 0.5];
-const SAND = [0.93, 0.86, 0.65];
 const SEA = 0x5fb8e0;
-const SEA_AT = [92, -0.6, 47]; // the water, just under the land
+const SEA_AT = [92, SEA_Y, 47]; // the water (terrain.js: the land rises out of it and the coves dip under it)
 const SUN_AT = [-30, 60, 20];
 const SKY = 0xbfe6f5;
+export const ROAD_LIFT = 0.2; // a road is drawn this far over the land (its straights between points never cut a fold of it)
+const MAX_H = 16; // nothing on the land is higher (the ray for a tap starts down from here)
 const rgb = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const shade = (c, k) => c.map((v) => Math.min(1, v * k));
@@ -51,105 +51,61 @@ export function triangulate(poly) {
   return out;
 }
 
-/** A heap of coloured triangles (flat-shaded), poured into one BufferGeometry. */
-export class Soup {
-  constructor() { this.p = []; this.c = []; }
-  tri(a, b, c, col) { for (const v of [a, b, c]) { this.p.push(v[0], v[1], v[2]); this.c.push(col[0], col[1], col[2]); } }
-  quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
-  disc(x, y, z, r, col, segs = 24) {
-    for (let i = 0; i < segs; i++) {
-      const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
-      this.tri([x, y, z], [x + Math.sin(a1) * r, y, z + Math.cos(a1) * r], [x + Math.sin(a0) * r, y, z + Math.cos(a0) * r], col);
-    }
-  }
-  ring(x, y, z, r0, r1, col, segs = 28) {
-    for (let i = 0; i < segs; i++) {
-      const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
-      const P = (r, a) => [x + Math.sin(a) * r, y, z + Math.cos(a) * r];
-      this.quad(P(r0, a0), P(r1, a0), P(r1, a1), P(r0, a1), col);
-    }
-  }
-  // a short drum: top face and side
-  drum(x, y0, y1, z, r, top, side, segs = 20) {
-    this.disc(x, y1, z, r, top, segs);
-    for (let i = 0; i < segs; i++) {
-      const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
-      const A = [x + Math.sin(a0) * r, 0, z + Math.cos(a0) * r], B = [x + Math.sin(a1) * r, 0, z + Math.cos(a1) * r];
-      this.quad([A[0], y0, A[2]], [B[0], y0, B[2]], [B[0], y1, B[2]], [A[0], y1, A[2]], side);
-    }
-  }
-  cone(x, y, z, r, h, col, segs = 10) {
-    for (let i = 0; i < segs; i++) {
-      const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
-      this.tri([x + Math.sin(a0) * r, y, z + Math.cos(a0) * r], [x + Math.sin(a1) * r, y, z + Math.cos(a1) * r], [x, y + h, z], col);
-    }
-  }
-  box(x, y, z, sx, sy, sz, col, yaw = 0) {
-    const c = Math.cos(yaw), s = Math.sin(yaw);
-    const V = (i, j, k) => { const lx = (i - 0.5) * sx, lz = (k - 0.5) * sz; return [x + lx * c + lz * s, y + j * sy, z - lx * s + lz * c]; };
-    const f = (a, b, c2, d, k) => this.quad(a, b, c2, d, shade(col, k));
-    f(V(0, 1, 0), V(1, 1, 0), V(1, 1, 1), V(0, 1, 1), 1.08); // top
-    f(V(0, 0, 1), V(1, 0, 1), V(1, 1, 1), V(0, 1, 1), 1); // +z
-    f(V(1, 0, 0), V(0, 0, 0), V(0, 1, 0), V(1, 1, 0), 0.92); // -z
-    f(V(1, 0, 1), V(1, 0, 0), V(1, 1, 0), V(1, 1, 1), 0.84); // +x
-    f(V(0, 0, 0), V(0, 0, 1), V(0, 1, 1), V(0, 1, 0), 0.8); // -x
-  }
-  /** A flat band along a polyline, width w, at the heights the polyline carries (plus lift). */
-  band(pts, w, lift, col) {
-    for (let i = 1; i < pts.length; i++) {
-      const [ax, az, ah = 0] = pts[i - 1], [bx, bz, bh = 0] = pts[i];
-      const dx = bx - ax, dz = bz - az, n = Math.hypot(dx, dz) || 1;
-      const px = (-dz / n) * (w / 2), pz = (dx / n) * (w / 2);
-      this.quad([ax - px, ah + lift, az - pz], [ax + px, ah + lift, az + pz], [bx + px, bh + lift, bz + pz], [bx - px, bh + lift, bz - pz], col);
-    }
-    for (const [x, z, h = 0] of pts) this.disc(x, h + lift, z, w / 2, col, 8);
-  }
-  geometry() {
-    const g = new BufferGeometry();
-    g.setAttribute('position', new Float32BufferAttribute(this.p, 3));
-    g.setAttribute('color', new Float32BufferAttribute(this.c, 3));
-    g.computeVertexNormals();
-    return g;
-  }
-}
+export { Soup };
 
 const PATH = { road: rgb(0xe8d6a3), beam: rgb(0xf4f1ff), pier: rgb(0xb98a58) };
 const LOCK_RAIL = rgb(0xd9534f), LOCK_POST = rgb(0x7a4a2a), LOCK_GOLD = rgb(0xf2c230);
 
-/** The terrain, the plazas, the roads, the markers for this model (the gates are their own, below), as one geometry. */
-export function buildTerrain(model) {
+const normalAt = (x, z) => slopeAt(x, z).n;
+
+/** A soft round patch, darker in the middle (a landmark's contact shadow on its plaza). */
+function pool(soup, x, y, z, r, mid, rim, segs = 14) {
+  const up = [0, 1, 0];
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+    soup.tri([x, y, z], [x + Math.sin(a0) * r, y, z + Math.cos(a0) * r], [x + Math.sin(a1) * r, y, z + Math.cos(a1) * r], rim, up, up, up);
+    soup.c.splice(soup.c.length - 9, 3, ...mid);
+  }
+}
+
+/**
+ * The land, the river, the plazas, the roads, the scenery and the landmarks for this model (the gates are their own, below), as
+ * one geometry. `parts`: when given, the landmarks' moving parts (the Ferris wheel, the boats, the flags ...) are left out of
+ * it and listed there instead, each in its own frame round its pivot, so they can be turned without a rebuild.
+ * @param {{ id: string, pivot: number[], geometry: BufferGeometry }[] | null} parts
+ */
+export function buildTerrain(model, parts = null) {
   const soup = new Soup();
-  const outline = COAST_MAP.map(([x, y]) => [x * S, y * S]);
-  const tris = triangulate(outline);
-  const flat = (poly, y, col, grow = 1) => {
-    const cx = 92, cz = 47;
-    const P = (v) => [cx + (v[0] - cx) * grow, y, cz + (v[1] - cz) * grow];
-    for (const t of tris) soup.tri(P(poly[t[0]]), P(poly[t[2]]), P(poly[t[1]]), col); // (facing up)
-  };
-  flat(outline, -0.25, SAND, 1.03);
-  flat(outline, 0, GRASS);
-  // each place's patch of its own colour, a little larger than its plaza
-  model.stops.forEach((s, i) => {
-    const land = rgb(s.color);
-    if (s.afar && s.id === 'reef') soup.disc(s.x, -0.3 + i * 0.001, s.z, 9.5, rgb(0x7fc3cc), 28);
-    else if (!s.afar) soup.disc(s.x, 0.03 + i * 0.001, s.z, 8.4, mix(GRASS, land, 0.55), 28);
-  });
-  for (const l of model.links) soup.band(l.pts, l.kind === 'pier' ? 2.2 : 2.4, 0.08, PATH[l.kind] ?? PATH.road);
+  drawLand(soup, placeTints(Object.fromEntries(model.stops.filter((s) => !s.afar).map((s) => [s.regionId ?? s.id, s.color]))));
+  drawRiver(soup, model.links);
+  model.stops.forEach((s, i) => { if (s.afar && s.id === 'reef') soup.disc(s.x, -0.3 + i * 0.001, s.z, 9.5, rgb(0x7fc3cc), 40); });
+  for (const l of model.links) {
+    if (l.kind === 'pier') for (let i = 2; i < l.pts.length - 2; i += 3) for (const k of [-1, 1]) { const [x, z, h] = l.pts[i]; soup.box(x, SEA_Y - 0.4, z + k * 0.95, 0.3, h - SEA_Y + 0.3, 0.3, rgb(0x6b4426)); }
+    soup.band(l.pts, l.kind === 'pier' ? 2.2 : 2.4, l.kind === 'road' ? ROAD_LIFT : 0.08, PATH[l.kind] ?? PATH.road, l.kind === 'road' ? groundH : null, l.kind === 'road' ? normalAt : null);
+  }
+  drawScenery(soup, placeScenery(model));
   model.stops.forEach((s) => {
     const land = rgb(s.color);
-    if (s.id === 'moon') soup.cone(s.x, s.h - 6, s.z, PLAZA_R + 1, 6, shade(rgb(0xb7bad0), 0.9), 12);
-    soup.drum(s.x, s.h - 0.25, s.h + 0.18, s.z, PLAZA_R, shade(land, 1.05), shade(land, 0.7));
-    soup.ring(s.x, s.h + 0.2, s.z, PLAZA_R - 0.45, PLAZA_R, shade(land, 0.82));
-    if (s.selected) soup.ring(s.x, s.h + 0.24, s.z, PLAZA_R + 0.3, PLAZA_R + 1.1, rgb(0xf2c230));
-    const from = soup.p.length;
-    drawLandmark(soup, s, rgb);
-    for (let i = from; i < soup.p.length; i += 3) { soup.p[i] = s.x + (soup.p[i] - s.x) * LM_SCALE; soup.p[i + 1] = s.h + 0.2 + (soup.p[i + 1] - s.h - 0.2) * LM_SCALE; soup.p[i + 2] = s.z + (soup.p[i + 2] - s.z) * LM_SCALE; } // bigger, so it reads at phone size
+    if (s.id === 'moon') soup.cone(s.x, s.h - 6, s.z, PLAZA_R + 1, 6, shade(rgb(0xb7bad0), 0.9), 18);
+    soup.drum(s.x, s.h - 0.25, s.h + 0.18, s.z, PLAZA_R, shade(land, 1.05), shade(land, 0.7), 40);
+    soup.ring(s.x, s.h + 0.2, s.z, PLAZA_R - 0.45, PLAZA_R, shade(land, 0.82), 48);
+    if (s.selected) soup.ring(s.x, s.h + 0.24, s.z, PLAZA_R + 0.3, PLAZA_R + 1.1, rgb(0xf2c230), 48);
+    pool(soup, s.x + 0.5, s.h + 0.19, s.z - 2.2, 3.6, shade(land, 0.72), shade(land, 1.0)); // the landmark's own shadow on its plaza
+    const from = soup.p.length, y0 = s.h + 0.2;
+    const big = (/** @type {number[]} */ p, i0 = 0) => { for (let i = i0; i < p.length; i += 3) { p[i] = s.x + (p[i] - s.x) * LM_SCALE; p[i + 1] = y0 + (p[i + 1] - y0) * LM_SCALE; p[i + 2] = s.z + (p[i + 2] - s.z) * LM_SCALE; } }; // bigger, so it reads at phone size
+    drawLandmark(soup, s, rgb, (name, pivot, draw) => {
+      if (!parts) { draw(soup); return; } // (all in the one mesh: scaled with the rest below)
+      const ps = new Soup();
+      draw(ps);
+      big(ps.p); const at = [...pivot]; big(at);
+      parts.push({ id: `${s.id}:${name}`, pivot: at, geometry: ps.geometry(at) });
+    });
+    big(soup.p, from);
   });
   // the found secret tunnels (?tunnels=1): a burrow mark at each end and a dotted line along the way under the ground
   if (model.tunnels?.length) {
     const { holes, dots } = burrowMarks(model.stops, model.tunnels);
-    // (a disc seen from above whichever way its corners were wound: both faces)
-    const spot = (x, y, z, r, col, segs) => { soup.disc(x, y, z, r, col, segs); for (let i = 0; i < segs; i++) { const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2; soup.tri([x, y, z], [x + Math.sin(a0) * r, y, z + Math.cos(a0) * r], [x + Math.sin(a1) * r, y, z + Math.cos(a1) * r], col); } };
+    const spot = (x, y, z, r, col, segs) => soup.disc(x, y, z, r, col, segs);
     for (const b of holes) { spot(b.x, b.h + 0.3, b.z, 2.1, rgb(0x6b4f33), 14); spot(b.x, b.h + 0.34, b.z, 1.4, rgb(0x17110d), 14); }
     for (const d of dots) spot(d.x, d.h + 0.3, d.z, 0.6, rgb(0x5a3f26), 6);
   }
@@ -183,8 +139,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   const canvas = renderer.domElement;
   const scene = new Scene();
   scene.background = new Color(SKY);
-  scene.add(new HemisphereLight(0xffffff, 0x88aa88, 1.35));
-  const sun = new DirectionalLight(0xfff0d0, 1.6);
+  scene.add(new HemisphereLight(0xeef6ff, 0x8a9a70, 1.25)); // a cool sky, a warm low sun
+  const sun = new DirectionalLight(0xffe2b4, 1.75);
   sun.position.fromArray(SUN_AT);
   scene.add(sun);
   const sea = new Mesh(new PlaneGeometry(700, 500), new MeshLambertMaterial({ color: SEA }));
@@ -193,6 +149,10 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   scene.add(sea);
   const land = new Mesh(new BufferGeometry(), new MeshLambertMaterial({ vertexColors: true }));
   scene.add(land);
+  const props = new Group(); // the landmarks' moving parts, each its own small mesh round its pivot (still: nothing turns them yet)
+  scene.add(props);
+  /** @type {Map<string, Mesh>} */
+  const movers = new Map();
   const gp = gateParts();
   const gateMat = new MeshLambertMaterial({ vertexColors: true });
   /** @type {Map<string, { group: Group, left: Group, right: Group, mat: MeshLambertMaterial | null, t: number }>} */
@@ -241,6 +201,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     canvas, camera,
     get overview() { return overview; },
     get catObject() { return cat; },
+    /** The landmarks' moving parts by id ('fair:wheel', 'docks:boat' ...): each turns about its own position. */
+    get parts() { return movers; },
     /** How many gates are playing their opening now. */
     get opening() { return opening.length; },
     setOverview(on) { overview = !!on; fit(); if (reduced) { dist = wantDist; look.copy(want); aim(); } },
@@ -254,7 +216,11 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     },
     setModel(model) {
       land.geometry.dispose();
-      land.geometry = buildTerrain(model);
+      /** @type {{ id: string, pivot: number[], geometry: BufferGeometry }[]} */
+      const list = [];
+      land.geometry = buildTerrain(model, list);
+      for (const m of movers.values()) { movers.delete(m.name); m.geometry.dispose(); props.remove(m); }
+      for (const pt of list) { const m = new Mesh(pt.geometry, land.material); m.name = pt.id; m.position.fromArray(pt.pivot); props.add(m); movers.set(pt.id, m); }
       const now = new Set([...model.graph.nodes.values()].filter((n) => n.gate).map((n) => n.id));
       for (const [id, g] of gates) {
         if (now.has(id)) continue;
@@ -316,15 +282,20 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     },
     /** The ground point under a pixel (px from the canvas's top left). */
     pick(px, py) {
-      // the ray through the pixel, down to the ground (y = 0)
+      // the ray through the pixel, down from MAX_H to the first point under the land (or the water), then narrowed down
       far.set((px / w) * 2 - 1, -(py / h) * 2 + 1, 0.5).unproject(camera);
       const o = camera.position;
-      const dy = far.y - o.y;
+      const dx = far.x - o.x, dy = far.y - o.y, dz = far.z - o.z;
       if (dy >= -1e-6) return null;
-      const t = -o.y / dy;
-      return { x: o.x + (far.x - o.x) * t, z: o.z + (far.z - o.z) * t };
+      const surf = (t) => o.y + dy * t - Math.max(groundH(o.x + dx * t, o.z + dz * t), SEA_Y);
+      let t0 = Math.max(0, (MAX_H - o.y) / dy), t1 = (SEA_Y - o.y) / dy;
+      const step = Math.max(0.4 / Math.hypot(dx, dy, dz), (t1 - t0) / 2000);
+      for (let t = t0; t < t1; t += step) if (surf(t) <= 0) { t1 = t; break; } else t0 = t;
+      for (let i = 0; i < 24; i++) { const m = (t0 + t1) / 2; if (surf(m) > 0) t0 = m; else t1 = m; }
+      return { x: o.x + dx * t1, z: o.z + dz * t1 };
     },
     dispose() {
+      for (const m of movers.values()) m.geometry.dispose();
       land.geometry.dispose(); land.material.dispose(); sea.geometry.dispose(); sea.material.dispose();
       cue.geometry.dispose(); cue.material.dispose();
       for (const g of [gp.posts, gp.left, gp.right]) g.dispose();
