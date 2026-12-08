@@ -37,6 +37,7 @@
     "fnlength": "node scripts/fnlength.mjs",
     "format": "node scripts/format-changed.mjs --write",
     "format:check": "node scripts/format-changed.mjs",
+    "editions": "node scripts/editions.mjs",
     "reports": "node scripts/reports-summary.mjs"
   },
   "dependencies": {
