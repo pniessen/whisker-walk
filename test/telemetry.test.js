@@ -238,8 +238,8 @@ describe('the sender (src/logsend.js)', () => {
     expect(await postReport('crash_reports', {}, { url: 'u', key: 'k', nav: { onLine: true }, fetchFn: async () => { throw new Error('x'); } })).toBe(false);
   });
   it('tags every product by its build mode', () => {
-    expect(['production', 'development', 'ios', 'board', 'board-family', 'family', 'test'].map(productOf)).toEqual(['web', 'web', 'ios-app', 'board', 'board', 'family', 'web']);
-    expect(PRODUCTS).toEqual(['web', 'ios-app', 'board', 'family', 'swift']);
+    expect(['production', 'development', 'ios', 'board', 'board-family', 'family', 'android', 'test'].map(productOf)).toEqual(['web', 'web', 'ios-app', 'board', 'board', 'family', 'android', 'web']);
+    expect(PRODUCTS).toEqual(['web', 'ios-app', 'board', 'family', 'swift', 'android']);
     expect(reportBuild('abc1234+ · 2026-12-06')).toBe('abc1234+.2026-12-06');
     expect(reportBuild('a b')).toBe('');
   });

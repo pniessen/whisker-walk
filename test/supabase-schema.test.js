@@ -147,6 +147,7 @@ describe('supabase/migrations layout', () => {
       '0010_coop_rooms_private.sql': 'docs/supabase-v15-private-rooms.sql',
       '0011_telemetry_v16.sql': 'docs/supabase-v16-telemetry.sql',
       '0012_report_retention_v17.sql': 'docs/supabase-v17-report-retention.sql',
+      '0013_android_product.sql': 'docs/supabase-v18-android-product.sql',
     };
     for (const [mig, src] of Object.entries(whole)) {
       const m = migrations.find((x) => x.name === mig);
@@ -547,5 +548,17 @@ describe('keep-alive workflow', () => {
     for (const x of wf.matchAll(/docs\/(supabase-[a-z0-9-]+\.sql)/g)) {
       expect(() => readFileSync(new URL(`docs/${x[1]}`, ROOT))).not.toThrow();
     }
+  });
+});
+
+describe('v18: product android (0013)', () => {
+  const m = migrations.find((x) => x.name === '0013_android_product.sql');
+  it('re-adds both product checks with android, additive and idempotent', () => {
+    expect(m).toBeTruthy();
+    for (const t of ['crash_reports', 'perf_reports']) {
+      expect(m.sql).toMatch(new RegExp(`drop constraint if exists ${t}_product_check`));
+      expect(m.sql).toMatch(new RegExp(`${t}_product_check\\s+check \\(product in \\('web', 'ios-app', 'board', 'family', 'swift', 'android'\\)\\)`));
+    }
+    expect(m.sql).not.toMatch(/\b(delete|update|insert|drop table|drop column)\b/i);
   });
 });

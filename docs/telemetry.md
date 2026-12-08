@@ -24,6 +24,7 @@ sends, field by field, when, the limits, and the queries to read it. `docs/repor
 | `board` | `npm run build:board` and `build:board-family` | `src/logsend.js` | The Board's family build counts as `board` (the hardware is what matters for speed) |
 | `family` | `npm run build:family` | `src/logsend.js` | Cloud-less build: no cloud client, a **logs-only** `connect-src` (`docs/csp.md`) |
 | `swift` | the native Swift app (`../whisker-walk-native`) | its own code | See "For the Swift app" below |
+| `android` | `npm run build:android` (the Android app's web view; vite mode `android`) | `src/logsend.js` | Needs migration `0013_android_product.sql` applied first |
 
 The tag comes from the build mode (`productOf` in `src/logsend.js`). Rows from builds older than this change read `web`.
 

@@ -6,7 +6,7 @@
 // connect-src that names only this origin over https (docs/csp.md). Without the keys, offline, or for any other table:
 // nothing. A failed send is dropped, never retried: a device that cannot reach the server simply stays quiet.
 
-export const PRODUCTS = Object.freeze(['web', 'ios-app', 'board', 'family', 'swift']);
+export const PRODUCTS = Object.freeze(['web', 'ios-app', 'board', 'family', 'swift', 'android']);
 const TABLES = Object.freeze(['crash_reports', 'perf_reports']);
 export const BATCH_MAX = 20;
 
@@ -15,6 +15,7 @@ export function productOf(mode) {
   if (mode === 'ios') return 'ios-app';
   if (mode === 'board' || mode === 'board-family') return 'board';
   if (mode === 'family') return 'family';
+  if (mode === 'android') return 'android';
   return 'web';
 }
 
