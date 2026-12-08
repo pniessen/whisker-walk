@@ -260,6 +260,7 @@ export function createCritterActor(/** @type {JobActorCtx} */ ctx, /** @type {{ 
 // place writer (or run before the jobs update, which writes the final position each frame). The object is made visible.
 // ON EXIT it is NEVER disposed or removed: its position, rotation, visibility and userData.jobHeld are put back as they were found, and
 // opts.hold(false) is called.
+const LOOK_TURN = 0.9; // rad (the head's own reach, cat/headaim.js): inside it the adopted body stays put
 /** @param {JobKit} [k] */
 export function createAdoptActor(/** @type {JobActorCtx} */ ctx, /** @type {{ find?: (k: JobKit | undefined) => import('three').Object3D | null | undefined, hold?: (on: boolean) => void, who?: string }} */ opts = {}, k) {
   const obj = typeof opts.find === 'function' ? opts.find(k) : null;
@@ -275,7 +276,7 @@ export function createAdoptActor(/** @type {JobActorCtx} */ ctx, /** @type {{ fi
   hold(true);
   const actor = {
     group: obj, adopted: true, voice: 'call',
-    lookAt(/** @type {JobPoint | null} */ p) { if (p) m.faceTo(p.x, p.z); },
+    lookAt(/** @type {JobPoint | null} */ p) { if (p && m.yawGoal === null && Math.abs(wrap(yawTo(obj.position.x, obj.position.z, p.x, p.z) - obj.rotation.y)) > LOOK_TURN) m.faceTo(p.x, p.z); }, // a look turns the body only when she is well off the target, then settles (the 'look' act calls this every frame: it never tracks her round)
     faceTo(/** @type {JobPoint} */ p) { if (p) m.faceTo(p.x, p.z); },
     walkTo(/** @type {WalkTarget} */ p, speed = 1.2) { m.dest = dest(p); m.speed = speed; },
     sit() { m.dest = null; },
