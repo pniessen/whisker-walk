@@ -36,7 +36,7 @@ export function twinkle(/** @type {{ x: number, y?: number, z: number }} */ at, 
 }
 
 // Pillar: "go here". A soft gold column, brightest at the foot, that fades as the cat gets close. Callers keep at most one in view.
-const BANDS = 5;
+const BANDS = 5, FOOT_LIFT = 0.05; // the foot disc sits just above the ground the group stands on
 export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, { height = 16, radius = 0.55 } = {}) {
   S.col ??= new CylinderGeometry(1, 1.2, 1, 14, 1, true);
   S.disc ??= new RingGeometry(0, 1, 28).rotateX(-Math.PI / 2);
@@ -47,7 +47,7 @@ export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, {
     const m = new Mesh(S.col, mat(CUE.go, 0)); mats.push(m.material);
     m.scale.set(radius * (1 - 0.07 * i), height / BANDS, radius * (1 - 0.07 * i)); m.position.y = ((i + 0.5) * height) / BANDS; g.add(flag(m));
   }
-  const foot = new Mesh(S.disc, mat(CUE.go, 0)); foot.scale.setScalar(radius * 2.2); foot.position.y = 0.05; g.add(flag(foot)); mats.push(foot.material);
+  const foot = new Mesh(S.disc, mat(CUE.go, 0)); foot.scale.setScalar(radius * 2.2); foot.position.y = FOOT_LIFT; g.add(flag(foot)); mats.push(foot.material);
   const upd = (/** @type {{ x: number, z: number } | undefined} */ cat) => {
     const d = cat ? Math.hypot(cat.x - g.position.x, cat.z - g.position.z) : 99, f = Math.min(1, Math.max(0, (d - 3) / 14));
     for (let i = 0; i < BANDS; i++) mats[i].opacity = 0.4 * (1 - i / BANDS) ** 1.5 * f;
