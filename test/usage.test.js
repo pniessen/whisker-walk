@@ -16,7 +16,7 @@ describe('usage counts: the pure helpers', () => {
   });
   test('the colony row is called what the Menu door says, read when asked', () => {
     expect(USAGE_NAME.colony).toBe('My clan');
-    withOffWords(() => expect(USAGE_NAME.colony).toBe('My cats'));
+    withOffWords(() => expect(USAGE_NAME.colony).toBe('Strays I feed'));
     expect(USAGE_NAME.colony).toBe('My clan');
   });
   test('a bump adds one and stamps the visit; an unknown id changes nothing', () => {

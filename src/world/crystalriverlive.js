@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
 import { mulberry32 } from '../rng.js';
 import { createPathRide, stepPath, hopOffSpot, posAt, pathLength } from './pathride.js';
+import { createRideLeap } from '../game/rideleap.js';
 import * as R from './crystalriverplan.js';
 import * as D from './crystalriverparts.js';
 import './crystalriverwords.js';
@@ -111,6 +112,10 @@ export function createRiverLive(ctx) {
     sprayPos.needsUpdate = true;
   }
 
+  const leap = createRideLeap({ floor: (x, z) => gy(x, z), reducedMotion });
+  const aim = { x: 0, y: 0, z: 0 };
+  const seatAt = () => { seatWorld(aim); aim.y = gy(aim.x, aim.z) + Math.max(0.05, R.BOAT.seatY + R.WATER_LIFT); return aim; };
+
   // ---- the walk's hooks (session.fair) ---------------------------------------------------------------------------------------
   function seatCat(cat, player, session) {
     seatWorld(pos);
@@ -126,16 +131,17 @@ export function createRiverLive(ctx) {
     session.idleTime = 0;
   }
 
-  const blocked = (session) => !!session?.perched;
+  const blocked = (session) => !!(session?.perched || session?.leaping);
 
+  // she leaps in (game/rideleap.js); the boat waits for her (step() holds it) and goes on once she has landed
   function board(cat, player, session) {
-    riding = true;
-    player.halt?.();
-    session.perched = seatRec;
-    if (session.fair) session.fair.riding = { id: 'crystal-boat' };
-    if (ride.dwell > BOARD_DWELL) ride = { ...ride, dwell: BOARD_DWELL };
-    seatCat(cat, player, session);
-    if (!rode) { rode = true; try { ctx.progression?.recordSighting?.('ccboat'); } catch { /* a stand-in save */ } }
+    leap.begin({ cat, player, session }, { to: seatAt, land: () => {
+      riding = true;
+      if (session.fair) session.fair.riding = { id: 'crystal-boat' };
+      if (ride.dwell > BOARD_DWELL) ride = { ...ride, dwell: BOARD_DWELL };
+      seatCat(cat, player, session);
+      if (!rode) { rode = true; try { ctx.progression?.recordSighting?.('ccboat'); } catch { /* a stand-in save */ } }
+    } });
   }
 
   function getOut(cat, player, session, spots = R.HOP_SPOTS) {
@@ -144,10 +150,9 @@ export function createRiverLive(ctx) {
     session.perched = null;
     session.perchHold = null;
     if (session.fair) session.fair.riding = null;
-    player.perchY = 0;
-    cat.position.set(to.x, gy(to.x, to.z), to.z);
     cat.rotation.set(0, ride.heading + Math.PI, 0);
-    player.halt?.();
+    const down = { x: to.x, y: gy(to.x, to.z), z: to.z };
+    leap.begin({ cat, player, session }, { to: () => down }, true); // and a jump down, the same way
   }
 
   function step(dt, t, cat, player, session) {
@@ -156,7 +161,7 @@ export function createRiverLive(ctx) {
       const d = player.inputDirection();
       input = { fwd: d.x * Math.sin(ride.heading) + d.z * Math.cos(ride.heading), side: 0 };
     }
-    ride = stepPath(ride, input, dt, R.BOAT_SPEC, R.BOAT_PATH);
+    if (!leap.boarding) ride = stepPath(ride, input, dt, R.BOAT_SPEC, R.BOAT_PATH);
     if (riding) {
       before.x = cat.position.x; before.y = cat.position.y; before.z = cat.position.z;
       seatCat(cat, player, session);
@@ -176,7 +181,8 @@ export function createRiverLive(ctx) {
     update(dt, t, { cat, player, session }) {
       if (!installed) return;
       ticked = true;
-      if (wantOn && !riding) { wantOn = false; if (!blocked(session)) board(cat, player, session); }
+      leap.step(dt);
+      if (wantOn && !riding && !leap.on) { wantOn = false; if (!blocked(session)) board(cat, player, session); }
       if (wantOff && riding) { wantOff = false; getOut(cat, player, session); }
       wantOn = false;
       wantOff = false;
@@ -188,10 +194,11 @@ export function createRiverLive(ctx) {
       if (session.perched !== seatRec) session.perched = seatRec;
       session.perchHold = seatRec;
     },
-    jump() { return false; },
-    pawKind() { return riding ? 'none' : null; },
+    jump() { return leap.on; },
+    pawKind() { return riding || leap.on ? 'none' : null; },
     canBoard() { return false; },
     groundSpot() {
+      if (leap.on) { const at = leap.spot; return { x: at.x, z: at.z }; }
       if (!riding) return null;
       const to = hopOffSpot(ride, R.DOCK_SPOTS); // a walk that ends on the water is saved on a dock
       return { x: to.x, z: to.z };
@@ -210,7 +217,7 @@ export function createRiverLive(ctx) {
   function decide(catPos) {
     if (!catPos) return null;
     if (riding) return { kind: 'off', line: phrase('crystal.wc.boat.off') };
-    if (blocked(hookSession) || ride.dwell <= 0.05) return null; // only while it waits at a dock
+    if (leap.on || blocked(hookSession) || ride.dwell <= 0.05) return null; // only while it waits at a dock
     return dist(catPos, ride) <= R.BOAT.reach ? { kind: 'on', line: phrase('crystal.wc.boat.board') } : null;
   }
 
@@ -237,7 +244,7 @@ export function createRiverLive(ctx) {
       clock += d;
       camera = cam ?? camera;
       if (session) install(session);
-      if (!ticked) ride = stepPath(ride, null, d, R.BOAT_SPEC, R.BOAT_PATH); // (the walk's hook did not run this frame: the boat still moves)
+      if (!ticked && !leap.boarding) ride = stepPath(ride, null, d, R.BOAT_SPEC, R.BOAT_PATH); // (the walk's hook did not run this frame: the boat still moves)
       ticked = false;
       place(clock);
       animate(clock);
@@ -250,6 +257,7 @@ export function createRiverLive(ctx) {
       // a walk that ends while she rides: set her down on a dock, the walk's own fair back
       const s = hookSession;
       if (riding && s?.cat && ctxPlayer) getOut(s.cat, ctxPlayer, s, R.DOCK_SPOTS);
+      leap.finish(); // no walk is left to land her in: straight to the ground
       if (s && installed) {
         if (s.perched === seatRec) { s.perched = null; s.perchHold = null; }
         if (s.fair && s.fair !== hookOrig) s.fair = hookOrig;

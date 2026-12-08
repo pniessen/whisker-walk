@@ -20,7 +20,7 @@ export function layTail(tail, pivots, curve, side) {
   stretchTail(tail, pivots, curve.stretch ?? 1);
 }
 
-function stretchTail(tail, pivots, k) {
+export function stretchTail(tail, pivots, k) {
   if ((tail.userData.stretch || 1) === k) return;
   tail.userData.stretch = k === 1 ? 0 : k;
   for (let i = 0; i < pivots.length; i++) {
