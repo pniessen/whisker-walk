@@ -70,7 +70,7 @@ function wobble(g, amt, salt) {
 
 // One body piece: flat-shaded, non-indexed, position + normal + colour only (so every piece merges). `moss` greens the
 // foot of it (lower than `mossTo` metres).
-function piece(geo, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, tint, moss = 0, mossTo = 1.1, wob = 0, salt = 0 }) {
+export function piece(geo, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, tint, moss = 0, mossTo = 1.1, wob = 0, salt = 0 }) {
   let g = geo.index ? geo.toNonIndexed() : geo;
   g.deleteAttribute('uv');
   g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz);
@@ -89,7 +89,7 @@ function piece(geo, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, tint, moss = 
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
 // Which gate: the ring ----------------------------------------------------------------------------------------------
 const RING_R = 1.45; // m, the arch stones' circle
@@ -198,7 +198,7 @@ const CLEFT_FRONT = -0.85; // m, the back rock's face, where the disc sits
 // `grotto` (the Crystal Cave's gate at the Old Docks): the same rocks with no ladder and no ring buoy, a violet cast and two little
 // crystal shards at the cleft's foot.
 // The rocks' round feet are flattened at a hand below the ground, so none sinks further.
-function buryFoot(geo) {
+export function buryFoot(geo) {
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) if (pos.getY(i) < -0.1) pos.setY(i, -0.1);
   return geo;

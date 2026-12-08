@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32, seedFromCode } from '../rng.js';
-import { shorePieces } from '../world/builder.js';
+import { shorePieces } from '../world/water.js';
 /** @import * as W from '../types/water.js' */ /** @import { Disc } from '../types/render.js' */
 // =============================================================================
 // WATER — the visual for one `waters` footprint record.

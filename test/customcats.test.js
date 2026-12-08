@@ -131,7 +131,7 @@ describe('the wire', () => {
 });
 
 it('nothing outside progression, customcats and the dressing room reads equipped.cat', () => {
-  const allowed = new Set(['src/progression.js', 'src/customcats.js', 'src/walkedcat.js', 'src/ui/dressingroom.js']);
+  const allowed = new Set(['src/progression.js', 'src/progsanitize.js', 'src/progcats.js', 'src/customcats.js', 'src/walkedcat.js', 'src/ui/dressingroom.js']);
   const hits = globSync('src/**/*.js').filter((f) => !allowed.has(f))
     .filter((f) => /equipped(\?)?\.cat\b/.test(readFileSync(f, 'utf8')));
   expect(hits).toEqual([]);

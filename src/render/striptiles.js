@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { hash01 } from '../world/builder.js';
+import { hash01 } from '../world/hashmath.js';
 import { withLocalUuids } from '../world/localuuids.js';
 import { bothSidesLit } from '../world/dressing.js';
 import { createStreamer, tileSeed, LAYERS } from '../world/strips.js';

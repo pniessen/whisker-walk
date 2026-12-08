@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { onAnyDeck, waterClearance } from '../world/builder.js';
+import { onAnyDeck, waterClearance } from '../world/water.js';
 import { wetness } from '../world/seasidewet.js';
 import { FLAT_GROUND, groundOf } from '../ground.js';
 

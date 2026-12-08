@@ -6,6 +6,7 @@
 
 import { trialReady, hasSkill, TRIAL_SKILL_IDS } from '../skills.js';
 import { coop } from '../coopseam.js';
+import { TRIAL_LIVE } from '../trialswitch.js';
 
 /** @typedef {import('../types/trials.js').TrialWalk} TrialWalk */
 /** @typedef {import('../types/trials.js').TrialHookCtx} TrialHookCtx */
@@ -13,7 +14,9 @@ import { coop } from '../coopseam.js';
 // The places that hold a course for each trial skill: a copy of the chunk's COURSE_AREAS_FOR, so start-up need not load
 // the courses to ask (test/trialhook.test.js keeps the two equal).
 /** @type {Readonly<Record<string, readonly string[]>>} */
-export const COURSE_AREAS = Object.freeze({ 'long-leap': ['roofs', 'lighthouse'] });
+export const COURSE_AREAS = Object.freeze({ 'long-leap': ['roofs', 'lighthouse'], 'spring-paws': ['neighborhood'], 'tightrope-tail': ['roofs'], 'sure-claws': ['park'], 'sea-legs': ['seaside'], 'fence-runner': ['farm'], 'long-zoomies': ['park'] });
+// The skills whose place shows the want (the badge and the "can't") before her bar is full, so the chunk comes at every walk there (src/trials/wants.js).
+const WANTED = new Set(['sea-legs', 'fence-runner', 'long-zoomies']);
 
 // The trial skills with a course in this place.
 /** @param {string} areaId @returns {string[]} */
@@ -25,10 +28,10 @@ export function trialOfferDue(state, areaId, { solo = false } = {}) {
   return (solo && coursedHere(areaId).find((id) => trialReady(state, id))) || null;
 }
 
-// Whether this walk wants the trial chunk: an offer is due, or a skill is held and this place has its course (the replay marker).
+// Whether this walk wants the trial chunk: an offer is due, a skill is held and this place has its course (the replay marker), or a want is to be seen.
 /** @param {unknown} state @param {string} areaId @param {{ solo?: boolean }} [ctx] @returns {boolean} */
 export function wantsTrialChunk(state, areaId, { solo = false } = {}) {
-  return solo && coursedHere(areaId).some((id) => trialReady(state, id) || hasSkill(state, id));
+  return solo && coursedHere(areaId).some((id) => trialReady(state, id) || hasSkill(state, id) || WANTED.has(id));
 }
 
 /** @returns {Promise<typeof import('../trials/index.js')>} */
@@ -46,9 +49,13 @@ export function startTrials(session, ctx) {
   session.trialWake = () => {
     if (loading || !sessionStore.isCurrent(session) || !wantsTrialChunk(progression.state, areaId, { solo: solo() })) return;
     loading = true;
-    load().then((m) => {
-      if (sessionStore.isCurrent(session)) session.trial = m.createTrialRunner(m.runnerOpts(session, ctx, solo));
-    }, (err) => { loading = false; note('trial', err); });
+    load().then((m) => Promise.resolve(m.placeCourses?.(areaId) ?? []).then((extra) => {
+      if (sessionStore.isCurrent(session)) session.trial = m.createTrialRunner(m.runnerOpts(session, ctx, solo, extra)); // the place's own courses came with it
+    })).catch((err) => { loading = false; note('trial', err); });
   };
   session.trialWake();
+  // The want of each live trial skill she does not hold yet, in this place (its badge, its "can't" and its once-a-walk moment): a lazy file of its own.
+  if (solo() && TRIAL_LIVE.some((id) => COURSE_AREAS[id]?.includes(areaId) && !hasSkill(progression.state, id))) {
+    import('../trials/keywants.js').then((m) => m.startWants(session, ctx)).then((w) => { if (sessionStore.isCurrent(session)) session.wants = w; else w.dispose(); }).catch((err) => note('trial', err));
+  }
 }

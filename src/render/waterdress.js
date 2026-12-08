@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32, seedFromCode } from '../rng.js';
-import { waterGap, waterClearance, deckDistance } from '../world/builder.js';
+import { waterGap, waterClearance, deckDistance } from '../world/water.js';
 import { bankPieces, waterRamp, WATER_EVENING } from './water.js';
 import { fishSpots } from './fishjump.js';
 /** @import * as W from '../types/water.js' */ /** @import { Disc, XZ, Bounds, MeshNode } from '../types/render.js' */

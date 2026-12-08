@@ -76,6 +76,7 @@ export interface OverlayClicksDeps {
   setPauseMusic: (on: boolean) => void;
   pauseSound: () => Parameters<typeof pauseCardFor>[2];
   pullThenNews: () => unknown;
+  beginDenWalk?: () => unknown;
 }
 
 export interface PageLifeDeps {
@@ -93,7 +94,7 @@ export interface WalkFrameDeps {
   sessionStore: ReturnType<typeof createSessionStore<WalkSession>>;
   audio: ReturnType<typeof createAudio>;
   camera: import('three').PerspectiveCamera;
-  clock: import('three').Clock;
+  clock: import('three').Timer;
   findCard: ReturnType<typeof createFindCard>;
   gamepad: ReturnType<typeof createGamepad>;
   hud: ReturnType<typeof createHud>;

@@ -237,7 +237,7 @@ export function createTraversalLive(trav, { ground, reducedMotion = false, abili
     player.stickInput(stick);
     stickToWorld(stick.x, stick.z, yaw, world);
     const held = heldYaw !== null;
-    if (!crossingToMount(trav, p.x, p.z, ground.y(p.x, p.z), world.x, world.z, found, held ? heldCrossing : null, held ? heldEnd : -1)) return false;
+    if (!crossingToMount(trav, p.x, p.z, ground.y(p.x, p.z), world.x, world.z, found, held ? heldCrossing : null, held ? heldEnd : -1, !!abilities().steady)) return false;
     letGo();
     looking = null;
     crossing = found.crossing;
