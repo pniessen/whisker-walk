@@ -45,7 +45,7 @@
 /** @typedef {import('./types/save.js').ScarSite} ScarSite */
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
 /** @typedef {import('./types/save.js').ProgCtx} ProgCtx */
-import { DEN_ITEMS } from './den.js'; import { cartOpen } from './cart.js';
+import { DEN_ITEMS, canPlaceDen, denForSale } from './den.js'; import { ALL_DEN_SPOT_IDS } from './denrecord.js'; import { cartOpen } from './cart.js';
 import { totalWalks, sanitizeCatRole, isDefaultRole, STEPS } from './catrole.js';
 import { seenRank } from './catranks.js';
 import { sanitizeLook, CUSTOM_IDS, CUSTOM_MAX, CUSTOM_BASE, MORE_SLOTS_PRICE, CUSTOM_PERSONALITIES } from './customcats.js';
@@ -53,7 +53,7 @@ import { wornNow, canSaveOutfit, nextOutfitId, OUTFIT_SLOTS } from './outfits.js
 import { bumpUsage } from './usage.js';
 import { validPetName } from './net.js';
 import { latestMilestoneUpTo, milestoneIndex, styleFor, prizeFor, prizesWonBy } from './visits.js';
-import { VISITS_MAX, DEN_SPOT_IDS, CATALOG } from './progcatalogue.js';
+import { VISITS_MAX, CATALOG } from './progcatalogue.js';
 
 /** @param {import('./types/save.js').Equipped} e @returns {Record<string, unknown>} */
 const slotsOf = (e) => /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (e));
@@ -71,7 +71,7 @@ export function catsApi(ctx) {
     /** @param {string} id @returns {boolean} */
     buyDenItem(id) {
       const item = DEN_ITEMS[id];
-      if (!item || ctx.state.den.owned.includes(id) || ctx.state.points < item.price || !cartOpen(item.cart)) return false;
+      if (!item || ctx.state.den.owned.includes(id) || ctx.state.points < item.price || !cartOpen(item.cart) || !denForSale(id, ctx.state.den.owned)) return false;
       ctx.state.points -= item.price;
       ctx.state.den.owned.push(id);
       save();
@@ -88,13 +88,13 @@ export function catsApi(ctx) {
     // the same time.
     /** @param {string} spotId @param {string | null} itemId @returns {boolean} */
     placeDenItem(spotId, itemId) {
-      if (!DEN_SPOT_IDS.has(spotId)) return false;
+      if (!ALL_DEN_SPOT_IDS.has(spotId)) return false;
       if (itemId === null) {
         delete ctx.state.den.placed[spotId];
         save();
         return true;
       }
-      if (typeof itemId !== 'string' || !DEN_ITEMS[itemId] || !ctx.state.den.owned.includes(itemId)) return false;
+      if (typeof itemId !== 'string' || !canPlaceDen(spotId, itemId, ctx.state.den.owned)) return false; // (an Upstairs piece only in its room: den.js)
       for (const s of Object.keys(ctx.state.den.placed)) {
         if (ctx.state.den.placed[s] === itemId) delete ctx.state.den.placed[s];
       }

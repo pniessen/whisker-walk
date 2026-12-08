@@ -51,7 +51,7 @@ import { sanitizeRecord, isBlank } from './catstats/save.js';
 import { isGrudgeName } from './enemies.js';
 import { FIGHT_MOVE_IDS, earnedMoves } from './fightmoves.js';
 import { sanitizeScarList } from './scars.js';
-import { JOURNAL_TYPES, GOLD_ID_PATTERN, YMD_PATTERN, GOLD_MAX_COUNT, STREAK_COUNT_MAX, RACE_MS_MAX, DEN_OWNED_MAX, DEN_ITEM_IDS, DEN_SPOT_IDS, KNOWN_SKILL_IDS, FEAT_TYPES, FEAT_COUNT_MAX, GIFTS_MAX, GRUDGES_MAX, CATALOG, KNOWN_AREA_IDS } from './progcatalogue.js';
+import { JOURNAL_TYPES, GOLD_ID_PATTERN, YMD_PATTERN, GOLD_MAX_COUNT, STREAK_COUNT_MAX, RACE_MS_MAX, KNOWN_SKILL_IDS, FEAT_TYPES, FEAT_COUNT_MAX, GIFTS_MAX, GRUDGES_MAX, CATALOG, KNOWN_AREA_IDS } from './progcatalogue.js';
 
 // Cloud-loaded (or otherwise externally supplied) journal counts are
 // untrusted: each key must be one of the fixed JOURNAL_TYPES and each value
@@ -187,37 +187,8 @@ export const reefLab = (b) => (b & 8 ? 15 : b & 7);
 /** @param {number} b @returns {number} */
 export const reefWreck = (b) => (b ? (1 << (32 - Math.clz32(b))) - 1 : 0);
 
-// Cloud-loaded (or otherwise externally supplied) den field: same untrusted
-// threat model as every other field in sanitizeState. owned is filtered to
-// DEN_ITEMS' own keys, deduped, and capped at DEN_OWNED_MAX (mirrors
-// sanitizeGolden's dedupe-while-capping walk). placed is a plain object whose
-// keys must be a known DEN_SPOTS id AND whose value must be a known DEN_ITEMS
-// id that also survived into the sanitized owned list above — an item placed
-// in a spot but not actually owned (e.g. a payload edited after the fact, or
-// an id that got dropped from owned by the cap) is dropped rather than kept,
-// same "don't trust it just because it parses" rule as the rest of this file.
-/** @param {Untrusted} v @returns {DenState} */
-export function sanitizeDen(v) {
-  const ownedRaw = asStringArray(v?.owned).filter((id) => DEN_ITEM_IDS.has(id));
-  const owned = [];
-  const seen = new Set();
-  for (const id of ownedRaw) {
-    if (owned.length >= DEN_OWNED_MAX) break;
-    if (!seen.has(id)) {
-      seen.add(id);
-      owned.push(id);
-    }
-  }
-  /** @type {Record<string, string>} */ const placed = {};
-  if (isPlainObject(v?.placed)) {
-    for (const [spotId, itemId] of Object.entries(v.placed)) {
-      if (!DEN_SPOT_IDS.has(spotId)) continue;
-      if (typeof itemId !== 'string' || !DEN_ITEM_IDS.has(itemId) || !owned.includes(itemId)) continue;
-      placed[spotId] = itemId;
-    }
-  }
-  return { owned, placed };
-}
+// The den record's sanitizer (and the Upstairs' rooms and spots in it) lives in src/denrecord.js.
+export { sanitizeDen } from './denrecord.js';
 
 // v18: unlocked ability ids. Same untrusted threat model as every other
 // field here, and the Skills tab renders these ids' catalog entries, so an
