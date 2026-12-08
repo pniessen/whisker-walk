@@ -65,7 +65,7 @@ export const BOARD_LANDMARKS = {
       k.drum(x + dx, y + ph - 0.2, y + ph, z + dz, 1.9, 0xb98a58, 0x8a5a2b, 12);
       k.house(x + dx, z + dz + 0.2, 1.7, 1.4, 1.2, hut, 0xb5533c, { y: y + ph, win: 1 });
       k.ball(x + dx, y + ph + 4, z + dz, 2.3, 0x4e9a46, 4, 9, 0.8); k.ball(x + dx + 1, y + ph + 3.2, z + dz + 0.6, 1.3, 0x5eae52, 3, 7);
-      k.box(x + dx + 1.8, y + ph - 0.5, z + dz + 0.4, 0.2, 0.3, 0.2, 0xffd36a);
+      k.glow(() => k.box(x + dx + 1.8, y + ph - 0.5, z + dz + 0.4, 0.2, 0.3, 0.2, 0xffd36a)); // its lantern
     }
     for (let i = 0; i < 8; i++) { const t = i / 7; k.box(x - 0.8 + t * 1.8, y + 2.8 + t * 0.8 - Math.sin(t * Math.PI) * 0.4, z - 1.1, 0.25, 0.08, 0.8, 0xa8703a); }
     for (let i = 0; i < 5; i++) k.box(x - 2.6, y + i * 0.55, z + 1.2, 0.9, 0.08, 0.08, 0x8a5a2b);
@@ -111,8 +111,10 @@ export const BOARD_LANDMARKS = {
     k.quad([x - 4, y + 2.4, z + 1.2], [x + 4, y + 2.4, z + 1.2], [x + 4, y + 3.8, z - 2.6], [x - 4, y + 3.8, z - 2.6], 0x7a5a2b);
     k.quad([x + 4, y + 3.8, z - 2.6], [x - 4, y + 3.8, z - 2.6], [x - 4, y + 3.6, z - 2.7], [x + 4, y + 3.6, z - 2.7], 0x5a3a1a);
     for (let i = 0; i < 4; i++) k.box(x + 1.2, y + i * 0.25, z + 0.9 + i * 0.3, 1.4, 0.25, 0.3, 0x9a7048);
-    for (const dx of [-2.6, 0.4, 2.4]) k.box(x + dx, y + 1.7, z - 0.18, 0.7, 0.6, 0.06, 0xffe9a0);
-    for (const dx of [-3, -1, 1, 3]) k.ball(x + dx, y + 2.1, z + 1, 0.14, 0xffd36a, 3, 5);
+    k.glow(() => {
+      for (const dx of [-2.6, 0.4, 2.4]) k.box(x + dx, y + 1.7, z - 0.18, 0.7, 0.6, 0.06, 0xffe9a0);
+      for (const dx of [-3, -1, 1, 3]) k.ball(x + dx, y + 2.1, z + 1, 0.14, 0xffd36a, 3, 5);
+    });
     k.palm(x - 4.4, z + 1.4, 0.5, 0.8); k.palm(x + 4.4, z + 0.6, -0.5, 0.9);
     k.tree(x - 4.6, z - 2.6, 0.9, 0x3f9a4a); k.tree(x + 3.8, z - 3, 1, 0x58b35a);
     for (const [dx, dz] of [[-2.2, 2.6], [2.8, 2.4]]) k.ball(x + dx, y, z + dz, 0.7, 0x3f9a4a, 3, 6, 0.7);

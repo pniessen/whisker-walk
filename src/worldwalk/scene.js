@@ -334,7 +334,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   };
   /** @type {import('./sceneapi.js').WorldSceneApi} */
   const world = {
-    style, glowMat, cam,
+    style, glowMat, gateMat, cam,
     add: (o) => { scene.add(o); },
     remove: (o) => { scene.remove(o); },
     lights: { hemi, sun, get sky() { return /** @type {Color} */ (scene.background); }, seaMat: sea.material },

@@ -136,7 +136,7 @@ const STREET = {
   },
   roofs(k) { // the Rooftops: a terrace of brick houses with chimney pots, the stepped-gable clock house, garages and bins
     const { x, y, z } = k, H = [3.2, 3.8, 3.4, 4.2];
-    H.forEach((h, i) => { const bx = x - 4 + i * 1.9; k.house(bx, z - 1.2, 1.9, 2.6, h, [0xa8523f, 0x9a4a3a, 0xb5654a, 0x8e4434][i], 0x4a4a5a, { roofH: 0.9, win: 1, chim: 0.8 }); k.box(bx, y + h * 0.75, z + 0.12, 0.5, 0.45, 0.08, 0xffe9a0); });
+    H.forEach((h, i) => { const bx = x - 4 + i * 1.9; k.house(bx, z - 1.2, 1.9, 2.6, h, [0xa8523f, 0x9a4a3a, 0xb5654a, 0x8e4434][i], 0x4a4a5a, { roofH: 0.9, win: 1, chim: 0.8 }); k.glow(() => k.box(bx, y + h * 0.75, z + 0.12, 0.5, 0.45, 0.08, 0xffe9a0)); });
     const gx = x + 3.6, gz = z - 1.4;
     k.box(gx, y, gz, 2.4, 5.4, 2.4, 0xc9b8a0);
     for (let i = 0; i < 3; i++) k.box(gx, y + 5.4 + i * 0.5, gz + 1.15, 2.2 - i * 0.7, 0.5, 0.15, 0xc9b8a0);
@@ -168,9 +168,9 @@ function oldHouse(k, wall, rf) {
   k.box(x, y, z - 1.4, 5.6, 3.8, 3.4, wall);
   k.roof(x, y + 3.8, z - 1.4, 6.2, 3.9, 2.4, rf);
   k.box(x + 1.9, y + 4.6, z - 1.9, 0.7, 2.2, 0.7, 0x8a6a5a); k.box(x - 1.9, y + 4.4, z - 1.9, 0.6, 2, 0.6, 0x8a6a5a);
-  k.box(x - 1.6, y, z + 0.4, 1.6, 2, 0.6, wall); k.box(x - 1.6, y + 0.6, z + 0.72, 1.3, 0.9, 0.06, 0xffe9a0); k.roof(x - 1.6, y + 2, z + 0.4, 1.8, 0.8, 0.5, rf);
+  k.box(x - 1.6, y, z + 0.4, 1.6, 2, 0.6, wall); k.glow(() => k.box(x - 1.6, y + 0.6, z + 0.72, 1.3, 0.9, 0.06, 0xffe9a0)); k.roof(x - 1.6, y + 2, z + 0.4, 1.8, 0.8, 0.5, rf);
   k.box(x + 0.9, y, z + 0.32, 0.9, 1.6, 0.08, 0x4a2e1a); k.box(x + 0.9, y + 1.7, z + 0.55, 1.6, 0.12, 0.6, 0x8a6a5a);
-  for (const dx of [-1.8, 0, 1.8]) k.box(x + dx, y + 2.4, z + 0.32, 0.8, 0.8, 0.08, 0xffe9a0);
+  k.glow(() => { for (const dx of [-1.8, 0, 1.8]) k.box(x + dx, y + 2.4, z + 0.32, 0.8, 0.8, 0.08, 0xffe9a0); });
   k.box(x + 0.9, y, z + 2, 1, 0.04, 2.6, 0x9a8f80);
   for (const sx of [-1, 1]) k.box(x + sx * 4.2, y, z + 0.8, 0.6, 0.7, 4, 0x3f7a40);
   for (const sx of [-1, 1]) k.tree(x + sx * 4.4, z - 2.6, 0.75, 0x5eae52);
