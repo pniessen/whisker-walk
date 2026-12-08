@@ -1,0 +1,303 @@
+import { describe, it, expect, afterAll, beforeAll } from 'vitest';
+import * as THREE from 'three';
+import { buildCat } from '../src/cat/model.js';
+import { animateCat, setBodyLook, setIdleLife } from '../src/cat/animator.js';
+import { bodyLook } from '../src/cat/catlife.js';
+import { TAIL_LIFE, BLEND } from '../src/cat/taillife.js';
+import { GLANCE, busy } from '../src/cat/headlife.js';
+import { headBoxIn } from '../src/cat/headbox.js';
+import { TAIL } from '../src/cat/torso.js';
+
+// The tail's mood and the head's life (src/cat/taillife.js, headlife.js): look only, installed by the game at
+// start-up (catlife.js). Here the layer alone is switched on, without the idle life.
+
+beforeAll(() => { setIdleLife(null, (cat, t) => t); setBodyLook(bodyLook); });
+afterAll(() => setBodyLook(null));
+
+const DT = 1 / 60;
+const BREEDS = ['tabby', 'persian', 'digit', 'd2'];
+const make = (b = 'tabby') => buildCat(b);
+/** run `seconds` of frames from t0; returns the next t */
+function run(cat, state, speed, t0, seconds, rm = false, each = null) {
+  const n = Math.round(seconds / DT);
+  for (let i = 0; i < n; i++) { animateCat(cat, state, t0 + i * DT, speed, rm); each?.(i); }
+  return t0 + n * DT;
+}
+const points = (cat) => {
+  cat.updateMatrixWorld(true);
+  const ps = cat.userData.parts.tailPivots;
+  const out = ps.map((p) => p.getWorldPosition(new THREE.Vector3()));
+  out.push(new THREE.Vector3(0, 0, TAIL.LINK).applyMatrix4(ps[ps.length - 1].matrixWorld));
+  return out;
+};
+const lifts = (cat) => { const L = points(cat); return L.slice(1).map((b, i) => Math.atan2(b.y - L[i].y, Math.hypot(b.x - L[i].x, b.z - L[i].z))); };
+const tip = (cat) => points(cat).at(-1);
+const lowest = (cat) => {
+  cat.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  let low = Infinity;
+  cat.userData.parts.tail.traverse((o) => {
+    if (!o.isMesh) return;
+    const pos = o.geometry.attributes.position;
+    for (let k = 0; k < pos.count; k++) low = Math.min(low, v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld).y);
+  });
+  return low;
+};
+
+describe('the tail', () => {
+  it('is high walking, and level and streaming behind at a trot', () => {
+    for (const breed of BREEDS) {
+      const cat = make(breed);
+      let t = run(cat, 'follow', 1.4, 1, 1.5);
+      const walk = lifts(cat);
+      expect(Math.max(...walk), `${breed} walking`).toBeGreaterThan(0.8);
+      t = run(cat, 'follow', 3.5, t, 1.5);
+      lifts(cat).forEach((e, i) => {
+        expect(Math.abs(e - TAIL_LIFE.stream[i]), `${breed} link ${i}`).toBeLessThan(0.1);
+      });
+      const L = points(cat);
+      expect(L.at(-1).z - L[0].z, `${breed} it reaches back`).toBeGreaterThan(0.25);
+    }
+  }, 60_000);
+
+  it('goes from one pose to the next without a jump', () => {
+    // the most the tip moves in one frame, through walk, trot, stand, sit, stalk, nap and back
+    const cat = make();
+    const script = [['follow', 1.4], ['follow', 3.5], ['follow', 0], ['requestPet', 0], ['follow', 1.4], ['stalk', 1.2], ['follow', 3.5], ['follow', 0], ['nap', 0], ['follow', 0]];
+    let t = 1, prev = null, most = 0, plain = 0, was = null;
+    const plainCat = make();
+    for (const [state, speed] of script) {
+      t = run(cat, state, speed, t, 1.2, false, () => {
+        // relative to the tail's own root, which rides the body (and the body changes pose at once)
+        const L = points(cat), p = L.at(-1).clone().sub(L[0]);
+        if (prev) most = Math.max(most, p.distanceTo(prev));
+        prev = p;
+      });
+      setBodyLook(null);
+      animateCat(plainCat, state, t, speed, false);
+      const L = points(plainCat), p = L.at(-1).clone().sub(L[0]);
+      if (was) plain = Math.max(plain, p.distanceTo(was));
+      was = p;
+      setBodyLook(bodyLook);
+    }
+    expect(plain, 'the plain poses jump').toBeGreaterThan(0.2);
+    expect(most).toBeLessThan(0.13); // the biggest swing (up to lying curled round, and back) at its quickest
+  }, 60_000);
+
+  it('settles to the new pose once the blend is over', () => {
+    const cat = make();
+    const t = run(cat, 'follow', 1.4, 1, 1);
+    const end = run(cat, 'stretch', 0, t, BLEND.done + 0.2);
+    const twin = make();
+    setBodyLook(null);
+    animateCat(twin, 'stretch', end - DT, 0, false);
+    setBodyLook(bodyLook);
+    expect(tip(cat).distanceTo(tip(twin))).toBeLessThan(1e-9);
+  });
+
+  it('swishes slowly, sitting and lying, without leaving the height the pose laid it at', () => {
+    for (const breed of BREEDS) for (const state of ['requestPet', 'perch', 'nap']) {
+      const cat = make(breed), twin = make(breed);
+      let t = run(cat, state, 0, 1, 1.5);
+      let most = 0, dip = 0, frame = null, jerk = 0;
+      run(cat, state, 0, t, 8, false, (i) => {
+        if (i % 6) return;
+        setBodyLook(null);
+        animateCat(twin, state, t + i * DT, 0, false);
+        setBodyLook(bodyLook);
+        const a = tip(cat), b = tip(twin);
+        most = Math.max(most, a.distanceTo(b));
+        dip = Math.max(dip, lowest(twin) - lowest(cat));
+        const off = a.sub(b);
+        if (frame) jerk = Math.max(jerk, off.distanceTo(frame));
+        frame = off;
+      });
+      expect(most, `${breed} ${state} moves`).toBeGreaterThan(0.012);
+      expect(dip, `${breed} ${state} not into the ground`).toBeLessThan(0.002);
+      expect(jerk, `${breed} ${state} slowly (per 0.1 s)`).toBeLessThan(0.012);
+    }
+  }, 120_000);
+
+  it('counter-swings as the paws come down, and settles', () => {
+    const cat = make(), twin = make();
+    let t = run(cat, 'pounce', 0, 1, 0.4);
+    let most = 0, late = 0;
+    run(cat, 'land', 0, t, 1.2, false, (i) => {
+      setBodyLook(null);
+      animateCat(twin, 'land', t + i * DT, 0, false);
+      setBodyLook(bodyLook);
+      const d = Math.abs(tip(cat).x - tip(twin).x);
+      if (i * DT < 0.4) most = Math.max(most, d);
+      if (i * DT > TAIL_LIFE.land.last + 0.05) late = Math.max(late, tip(cat).distanceTo(tip(twin)));
+    });
+    expect(most).toBeGreaterThan(0.03);
+    expect(late).toBeLessThan(0.005);
+  });
+
+  it('waves less with reduced motion', () => {
+    const span = (rm) => {
+      const cat = make();
+      const t = run(cat, 'follow', 3.5, 1, 1.5, rm);
+      let lo = Infinity, hi = -Infinity;
+      run(cat, 'follow', 3.5, t, 2, rm, () => { const x = tip(cat).x; lo = Math.min(lo, x); hi = Math.max(hi, x); });
+      return hi - lo;
+    };
+    expect(span(true)).toBeLessThan(span(false));
+  });
+
+  it('leaves Hagrid, a fresh cat and the fights as the pose drew them', () => {
+    for (const [breed, state] of [['hagrid', 'follow'], ['tabby', 'cross'], ['tabby', 'swipe']]) {
+      const cat = make(breed), twin = make(breed);
+      for (let k = 0; k < 20; k++) {
+        animateCat(cat, state, 1 + k * DT, 0, false);
+        setBodyLook(null);
+        animateCat(twin, state, 1 + k * DT, 0, false);
+        setBodyLook(bodyLook);
+        expect(tip(cat).distanceTo(tip(twin)), `${breed} ${state}`).toBeLessThan(1e-9);
+      }
+    }
+    const fresh = make(), twin = make();
+    animateCat(fresh, 'follow', 5, 3.5, false);
+    setBodyLook(null);
+    animateCat(twin, 'follow', 5, 3.5, false);
+    setBodyLook(bodyLook);
+    expect(tip(fresh).distanceTo(tip(twin))).toBe(0);
+  });
+});
+
+// her head's box middle, in the world: what the soft bumps and the head scratch read
+const headMid = (cat) => {
+  cat.updateMatrixWorld(true);
+  const parts = cat.userData.parts;
+  const b = headBoxIn(parts, new THREE.Box3());
+  const r = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) / 2;
+  return new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y - r, (b.min.z + b.max.z) / 2).applyMatrix4(parts.head.matrixWorld);
+};
+const session = (over = {}) => ({ started: true, critters: { list: [] }, remotes: { list: [] }, ...over });
+// a cat of the walk's, with something to its front right
+function watcher(over = {}, friend = true) {
+  const cat = make();
+  const other = new THREE.Group();
+  other.position.set(1.2, 0, -1.2);
+  const s = session(friend ? { remotes: { list: [{ group: other }] }, ...over } : over);
+  cat.userData.walkOf = () => s;
+  return { cat, s, other };
+}
+// the most her nose turns from ahead over `seconds`
+function turned(cat, state, speed, seconds = 30, t0 = 1, rm = false) {
+  let most = 0;
+  run(cat, state, speed, t0, seconds, rm, () => { most = Math.min(most, cat.userData.parts.head.rotation.y); });
+  return -most;
+}
+
+describe('the head', () => {
+  it('stays still while the back bobs under it', () => {
+    const cat = make();
+    for (const speed of [1.4, 3.5]) {
+      let lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+      run(cat, 'follow', speed, 1 + speed, 2, false, () => {
+        [cat.userData.parts.body.position.y, cat.userData.parts.head.position.y].forEach((y, i) => { lo[i] = Math.min(lo[i], y); hi[i] = Math.max(hi[i], y); });
+      });
+      expect(hi[0] - lo[0], 'the back bobs').toBeGreaterThan(0.005);
+      expect(hi[1] - lo[1], 'the head does not').toBeLessThan(1e-9);
+    }
+  });
+
+  it('turns to a cat nearby, now and then, and comes back', () => {
+    for (const state of ['follow', 'requestPet', 'perch']) {
+      const { cat } = watcher();
+      let looked = 0, back = 0;
+      run(cat, state, 0, 1, 40, false, () => {
+        const y = cat.userData.parts.head.rotation.y;
+        if (y < -0.3) looked++; // to her right is a negative turn
+        if (Math.abs(y) < 0.02) back++;
+      });
+      expect(looked, state).toBeGreaterThan(30);
+      expect(back, state).toBeGreaterThan(looked);
+    }
+  }, 60_000);
+
+  it('turns about the middle of the head: where the head is on the ground does not move', () => {
+    const { cat } = watcher();
+    const twin = make();
+    let most = 0, drift = 0;
+    for (let i = 0; i < 40 / DT; i++) {
+      const t = 1 + i * DT;
+      animateCat(cat, 'follow', t, 0, false);
+      if (i % 5) continue;
+      animateCat(twin, 'follow', t, 0, false);
+      const y = Math.abs(cat.userData.parts.head.rotation.y);
+      if (y < 0.3) continue;
+      most = Math.max(most, y);
+      const a = headMid(cat), b = headMid(twin);
+      drift = Math.max(drift, Math.hypot(a.x - b.x, a.z - b.z));
+    }
+    expect(most).toBeGreaterThan(0.3);
+    expect(drift).toBeLessThan(1e-9);
+    expect(cat.position.lengthSq() + Math.abs(cat.rotation.y)).toBe(0);
+  }, 60_000);
+
+  it('raises the tail in greeting as it looks at a friend, standing', () => {
+    const { cat } = watcher();
+    let high = -Infinity, calm = Infinity;
+    run(cat, 'follow', 0, 1, 40, false, () => { const e = lifts(cat)[1]; high = Math.max(high, e); calm = Math.min(calm, e); });
+    expect(high).toBeGreaterThan(1.15);
+    expect(calm).toBeLessThan(0.45);
+  }, 60_000);
+
+  it('finds the cats the walk keeps: co-walkers, clan cats, strays and den cats', () => {
+    for (const [key, field] of [['remotes', 'list'], ['clanCats', 'list'], ['strayCats', 'strays'], ['denCats', 'list']]) {
+      const other = new THREE.Group();
+      other.position.set(1.2, 0, -1.2);
+      const { cat } = watcher({ [key]: { [field]: [{ group: other }] } }, false);
+      expect(turned(cat, 'follow', 0, 30), key).toBeGreaterThan(0.3);
+    }
+  }, 60_000);
+
+  it('looks at a critter only if it moves', () => {
+    const still = { type: 'squirrel', group: new THREE.Group() };
+    still.group.position.set(1.2, 0, -1.2);
+    const a = watcher({ critters: { list: [still] } }, false);
+    expect(turned(a.cat, 'follow', 0, 30)).toBeLessThan(0.01);
+    const mover = { type: 'squirrel', group: new THREE.Group() };
+    const b = watcher({ critters: { list: [mover] } }, false);
+    let most = 0;
+    run(b.cat, 'follow', 0, 1, 40, false, (i) => {
+      mover.group.position.set(1.2 + 0.3 * Math.sin(i * DT * 3), 0, -1.2);
+      most = Math.min(most, b.cat.userData.parts.head.rotation.y);
+    });
+    expect(-most).toBeGreaterThan(0.3);
+  }, 60_000);
+
+  it('never looks while she walks, acts, or is busy', () => {
+    expect(turned(watcher().cat, 'follow', 1.4)).toBeLessThan(0.01);
+    for (const state of ['sniff', 'stalk', 'pounce', 'cross']) expect(turned(watcher().cat, state, 0, 15), state).toBe(turned(make(), state, 0, 15));
+    for (const over of [{ fight: {} }, { lookAt: {} }, { notice: {} }, { rest: { kind: 'eat' } }, { chasing: true }, { sniffTime: 1 },
+      { job: { active: true } }, { findCard: {} }, { critters: { list: [{ scratch: {}, type: 'villager', group: new THREE.Group() }] } }]) {
+      expect(turned(watcher(over).cat, 'follow', 0, 20), Object.keys(over)[0]).toBeLessThan(0.01);
+    }
+    expect(busy(session())).toBe(false);
+    expect(busy(session({ started: false }))).toBe(true);
+  }, 120_000);
+
+  it('lets go quickly when something comes up', () => {
+    const { cat, s } = watcher();
+    let t = 1;
+    while (t < 60 && !(cat.userData.parts.head.rotation.y < -0.4)) { animateCat(cat, 'follow', t, 0, false); t += DT; }
+    expect(cat.userData.parts.head.rotation.y).toBeLessThan(-0.4);
+    s.fight = {};
+    run(cat, 'follow', 0, t, 0.5);
+    expect(Math.abs(cat.userData.parts.head.rotation.y)).toBeLessThan(0.01);
+  });
+
+  it('only her own cat looks, ignores what is far or behind, and turns less with reduced motion', () => {
+    const other = make();
+    expect(turned(other, 'follow', 0, 20)).toBeCloseTo(0, 12);
+    for (const [x, z] of [[GLANCE.range + 1, -1], [0.2, 2]]) {
+      const w = watcher();
+      w.other.position.set(x, 0, z);
+      expect(turned(w.cat, 'follow', 0, 30), `${x},${z}`).toBeLessThan(0.01);
+    }
+    expect(turned(watcher().cat, 'follow', 0, 40, 1, true)).toBeLessThanOrEqual(GLANCE.maxYaw * GLANCE.soft + 1e-9);
+  }, 60_000);
+});
