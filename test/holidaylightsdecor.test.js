@@ -157,7 +157,7 @@ describe('Winter Lights strings in every area', () => {
     const wide = { minX: -55, maxX: 55, minZ: -55, maxZ: 55 };
     const bounds = { neighborhood: wide, park: wide, farm: FARM_BOUNDS, market: MARKET_BOUNDS, house: HOUSE_BOUNDS, snowville: SNOWVILLE_BOUNDS,
       seaside: { minX: -48, maxX: 36, minZ: -34, maxZ: 48 }, docks: { minX: -38, maxX: 38, minZ: -40, maxZ: 40 }, lighthouse: LIGHTHOUSE_BOUNDS,
-      greenhouse: GREENHOUSE_BOUNDS, fair: FAIR_BOUNDS, roofs: ROOFS_BOUNDS, den: { minX: -8, maxX: 8, minZ: -8, maxZ: 8 }, garden: { minX: -10, maxX: 10, minZ: -10, maxZ: 10 }, woods: WIDE_CORE, river: WIDE_CORE };
+      greenhouse: GREENHOUSE_BOUNDS, fair: FAIR_BOUNDS, roofs: ROOFS_BOUNDS, den: { minX: -8, maxX: 8, minZ: -8, maxZ: 8 }, garden: { minX: -10, maxX: 10, minZ: -10, maxZ: 10 }, upstairs: { minX: -8, maxX: 8, minZ: -4, maxZ: 4 }, playroom: { minX: -6, maxX: 6, minZ: -6, maxZ: 6 }, woods: WIDE_CORE, river: WIDE_CORE };
     const sq = (h, d = h) => ({ minX: -h, maxX: h, minZ: -d, maxZ: d });
     Object.assign(bounds, {
       moor: sq(50), pines: sq(50), gorge: sq(50), moon: sq(54, 50), reef: sq(48, 42),

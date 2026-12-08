@@ -169,6 +169,10 @@ export interface DenItem {
   price: number;
   /** a Travelling Cart piece: the week of its cycle (0 to 7) it is sold in */
   cart?: number;
+  /** an Upstairs room (src/denrooms.js): owned, never placed */
+  room?: boolean;
+  /** an Upstairs room's piece: placed only on that room's spots */
+  forRoom?: string;
 }
 export interface DenSpot {
   id: string;

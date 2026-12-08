@@ -8,11 +8,12 @@ import { litMaterial } from '../render/materials.js';
 const GEO = {
   cyl: ([a, b, h]) => new THREE.CylinderGeometry(a, b, h, 10),
   cylx: ([a, b, h]) => new THREE.CylinderGeometry(a, b, h, 10).rotateZ(Math.PI / 2), // lying along x
+  cylz: ([a, b, h]) => new THREE.CylinderGeometry(a, b, h, 10).rotateX(Math.PI / 2), // lying along z (the Playroom's tunnels)
   box: ([w, h, d]) => new THREE.BoxGeometry(w, h, d),
   sph: ([r]) => new THREE.SphereGeometry(r, 9, 6),
   tor: ([R, r]) => new THREE.TorusGeometry(R, r, 6, 14).rotateX(Math.PI / 2),
 };
-/** @typedef {'cyl' | 'cylx' | 'box' | 'sph' | 'tor'} Shape */
+/** @typedef {'cyl' | 'cylx' | 'cylz' | 'box' | 'sph' | 'tor'} Shape */
 /** @param {Shape} shape @param {number[]} size @param {number[]} at @param {number} colour @param {number[]} [scale] */
 const P = (shape, size, at, colour, scale) => ({ shape, size, at, colour, scale });
 
@@ -36,9 +37,10 @@ export const CART_DEN_LOOKS = Object.freeze({
 });
 export const CART_DEN_PARTS = Object.freeze(Object.fromEntries(Object.entries(CART_DEN_LOOKS).map(([id, l]) => [id, l.parts.length])));
 
-/** The builder for one cart piece, for world/den.js's BUILDERS. @param {string} id */
-const make = (id) => (/** @type {{ x: number, z: number }} */ spot) => {
-  const look = /** @type {Record<string, { r: number, parts: ReturnType<typeof P>[] }>} */ (CART_DEN_LOOKS)[id], g = new THREE.Group();
+/** One piece from a look table row ({ r, parts }, the format above; the Playroom's pieces use it too), stood at a spot. */
+/** @param {{ r: number, parts: ReturnType<typeof P>[], perch?: number }} look @param {{ x: number, z: number }} spot */
+export function buildLook(look, spot) {
+  const g = new THREE.Group();
   for (const p of look.parts) {
     const m = new THREE.Mesh(GEO[p.shape](p.size), litMaterial(p.colour));
     m.position.set(p.at[0], p.at[1], p.at[2]);
@@ -47,5 +49,8 @@ const make = (id) => (/** @type {{ x: number, z: number }} */ spot) => {
   }
   g.position.set(spot.x, 0, spot.z);
   return { mesh: g, collider: { x: spot.x, z: spot.z, r: look.r } };
-};
+}
+/** The builder for one cart piece, for world/den.js's BUILDERS. @param {string} id */
+const make = (id) => (/** @type {{ x: number, z: number }} */ spot) => buildLook(/** @type {Record<string, { r: number, parts: ReturnType<typeof P>[] }>} */ (CART_DEN_LOOKS)[id], spot);
+export { P as lookPart };
 export const CART_DEN_BUILDERS = Object.freeze(Object.fromEntries(Object.keys(CART_DEN_LOOKS).map((/** @type {string} */ id) => [id, make(id)])));
