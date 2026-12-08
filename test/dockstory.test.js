@@ -63,13 +63,14 @@ function bot(h, opts = {}) {
   };
   const go = (p, s = DT) => { session.perched = null; player.perchY = 0; session.cat.position.set(p.x, 0, p.z); frames(s); };
   const line = () => { api.updateInteractions(session); return session.prompt?.kind === 'story' ? prompts.at(-1) : null; };
-  const press = (expected) => { expect(line()).toBe(expected); api.handleInteract(session); frames(); };
+  const land = () => { for (let i = 0; i < 90 && session.leaping; i++) frames(); }; // she leaps in and out of the punt (game/rideleap.js)
+  const press = (expected) => { expect(line()).toBe(expected); api.handleInteract(session); frames(); land(); };
   const rec = () => h.progression.state.placeStories?.docks ?? { step: 0, done: 0, flags: 0, keeps: 0, slot: [0] };
   const obj = (name) => session.scene.getObjectByName(`dockStory:${name}`);
   const look = (x, z) => { yaw = Math.atan2(-x, -z); };
   const aboard = () => obj('punt').userData.aboard;
   const dry = (p) => Math.abs(p.z) >= 4 || Math.abs(p.x) <= 2.5;
-  return { h, session, player, frames, go, line, press, rec, obj, look, aboard, dry, acts, api, yaw: () => yaw, paw: () => { acts.doPounceOrClimb(); frames(); }, end: () => h.w.endWalk() };
+  return { h, session, player, frames, go, line, press, rec, obj, look, aboard, dry, acts, api, yaw: () => yaw, paw: () => { acts.doPounceOrClimb(); frames(); land(); }, end: () => h.w.endWalk() };
 }
 
 const behind = (b) => {
@@ -343,6 +344,7 @@ describe('Where Does the Supper Go?, played through', () => {
       else if (r < 0.095 && !b.aboard()) b.session.cat.position.set(L.STEPS_X, 0, rnd() < 0.5 ? 4.7 : -4.7);
       b.frames();
       if (b.aboard()) { expect(b.player.perchY).toBeGreaterThan(0); expect(dryAt(b.session.fair.groundSpot())).toBe(true); }
+      else if (b.session.leaping) { expect(b.session.cat.position.y, `frame ${i}`).toBeGreaterThanOrEqual(-1e-9); expect(dryAt(b.session.fair.groundSpot())).toBe(true); expect(b.session.perched).toBeNull(); } // in the air: never saved over the water
       else { expect(b.player.perchY).toBe(0); expect(dryAt(b.session.cat.position), `frame ${i}`).toBe(true); expect(b.session.perched).toBeNull(); }
     }
     b.end();
