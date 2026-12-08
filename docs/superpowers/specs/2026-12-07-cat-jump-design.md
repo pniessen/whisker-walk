@@ -119,3 +119,24 @@ arc starts at the press and leaves at full speed, so a crouch cannot be squeezed
 showing a crouched cat already in the air). A traversal hop already has a crouch phase (0.08-0.5 s, drawn as the
 walking stalk) that could become a gathered crouch with no change to its timing: a candidate for round 3, with the
 longer landing beat and the real spine.
+
+## Landing round 1 (2026-12-07): the landing from a drop, look only
+
+The landing beat (`s.landTime` 0.12 s, a traversal hop's land phase), the controls, the physics and the frozen flat
+trace are untouched. The give is drawn over a short span that starts at touchdown and runs on past the beat, laid over
+the walk or the stand, so the player moves on at once and the cat recovers as it goes.
+
+- **How far she fell** (`cat/jumppose.js landStep`, called by `game/jumpclock.js`): a pounce's highest hop (`player.hopY`),
+  a perch climb's or a traversal hop's arc from its top down to where it lands (`fallOf`).
+- **Depth** (`landDepth`): scales every landing curve's swing from standing. It is nearly 1 for a Spring Paws pounce (the
+  depth round 1's landing was drawn at), `LANDING.min` for a tiny step or the flat reduced-motion pounce, and capped at
+  `LANDING.deep`. Reduced motion keeps `LANDING.rm` of it.
+- **Span** (`landSpan`): 0.14 s plus 0.2 s times the depth, under 0.4 s. The beat draws its first part; `landGive` draws the
+  rest over `'follow'`. A new jump or any other pose ends it. The hind paws come down in the first quarter of the span.
+- **The legs give** (`cat/landgive.js`): a planted leg's limb blends toward a GIVE shape (elbow back and wrist forward;
+  knee forward and hock low), and its hip comes down by the same lift, so the paw stays planted. A walking leg's stride
+  bend blends on top. No new triangles.
+- **The head stays steady**: it follows `LANDING.head` of the chest's drop and keeps `LANDING.tip` of the landing's nod.
+- Partners and kits (no span) land as round 2 drew them; Hagrid is unchanged.
+- Tests: `test/catland.test.js`. Pictures: `tools/verify/verify-catland.html?scene=wall|long`, served from this build and
+  from one before it.

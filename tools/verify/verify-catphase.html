@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat crowd phase sheet</title>
+<!-- Does a group move in step? (cat idle life, round 2, src/cat/idlelife.js idleClock). Five cats side by side with no
+     seeds set (as a den or co-walkers), posed by the real animateCat over 6 s: standing (seen from behind and above, for
+     the tails) on the left, sitting (from the front) on the right, one row per second; under them a trace of each cat's
+     breathing and tail sway, one colour per cat (lines on top of each other = in step).
+     URL params: title=... (a caption: "before" / "after"). For the "before", open it from a checkout without round 2.
+     window.__ready is true after the first frame; window.__shot(name) answers name. -->
+<style>
+  html, body { margin: 0; background: #20242a; overflow: hidden; font: 13px/1.3 system-ui, sans-serif; color: #eee; }
+  canvas { position: absolute; left: 0; display: block; }
+  span { position: absolute; background: rgba(0,0,0,.55); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+  span.title { font-size: 16px; font-weight: 600; background: none; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { createSun, createFill, DEFAULT_GROUND_BOUNCE } from '/src/render/rig.js';
+  import { buildEnvMap, litMaterial } from '/src/render/materials.js';
+
+  try { (await import('/src/cat/idlelife.js')).installIdleLife(); } catch { /* no idle life */ }
+  const title = new URLSearchParams(location.search).get('title') || '';
+  const DRESSED = { collar: 'bell', head: 'tophat', face: 'glasses', neck: 'scarf', body: 'sweater', back: 'backpack', feet: 'sneakers' };
+  const BARE = { collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null };
+  const TW = 800, TH = 190, HEAD = 30, N = 7, PLOT = 90;
+  const W = TW * 2, H = HEAD + TH * N, FULL = H + PLOT * 3;
+  const STATES = [['follow', 'standing'], ['requestPet', 'sitting']];
+  const COL = ['#ff6b6b', '#ffd93d', '#6bcB77', '#4d96ff', '#e27bff'];
+
+  const canvas = document.createElement('canvas'); document.body.appendChild(canvas);
+  const plot = document.createElement('canvas'); document.body.appendChild(plot);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  renderer.setScissorTest(true);
+  const env = buildEnvMap(renderer);
+  const label = (text, x, y, cls) => {
+    const s = document.createElement('span'); s.textContent = text; s.style.left = `${x}px`; s.style.top = `${y}px`;
+    if (cls) s.className = cls; document.body.appendChild(s);
+  };
+  renderer.setScissor(0, 0, W, H); renderer.setViewport(0, 0, W, H); renderer.setClearColor(0x20242a); renderer.clear();
+  label(`${title}  ·  five cats, 6 s, a frame a second  ·  left standing, right sitting  ·  traces below, one colour per cat (the sweater cat is blue)`, 8, 4, 'title');
+
+  const traces = [];
+  STATES.forEach(([state, name], si) => {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xbfd8ff); scene.environment = env; scene.environmentIntensity = 0.45;
+    const sun = createSun(); sun.castShadow = false; scene.add(sun, createFill(DEFAULT_GROUND_BOUNCE));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), litMaterial(0x6f9a48)); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    const cats = [0, 1, 2, 3, 4].map((i) => {
+      const c = i === 3 ? buildCat('calico', { ...DRESSED }) : buildCat('tabby', { ...BARE });
+      c.position.x = (i - 2) * 0.82; scene.add(c); return c;
+    });
+    const cam = new THREE.PerspectiveCamera(6.4, TW / TH, 0.05, 100);
+    if (state === 'follow') cam.position.set(1.6, 4.6, 11.5); else cam.position.set(-3.4, 3.4, -12);
+    cam.lookAt(0, 0.45, 0.1);
+    const read = (c) => {
+      const p = c.userData.parts;
+      return [state === 'follow' ? p.body.scale.y : p.underside.scale.x, state === 'follow' ? p.underside.scale.x : 0, p.tailPivots.at(-1).rotation.y];
+    };
+    const data = cats.map(() => []);
+    for (let k = 0; k <= 360; k++) {
+      const t = 10 + k / 60;
+      cats.forEach((c, i) => { animateCat(c, state, t, 0, false); data[i].push(read(c)); });
+      if (k % 60) continue;
+      const row = k / 60, y = HEAD + row * TH;
+      renderer.setViewport(si * TW, H - y - TH, TW, TH); renderer.setScissor(si * TW + 1, H - y - TH + 1, TW - 2, TH - 2);
+      renderer.render(scene, cam);
+      label(`${name}, ${row} s`, si * TW + 6, y + 4);
+    }
+    traces.push(data);
+  });
+
+  plot.width = W; plot.height = PLOT * 3; plot.style.top = `${H}px`;
+  const g = plot.getContext('2d');
+  const ROWS = [['standing: body breathing', 0, 0], ['standing: tail tip sway', 0, 2], ['standing: chest', 0, 1],
+    ['sitting: chest breathing', 1, 0], ['sitting: tail tip', 1, 2]];
+  ROWS.forEach(([name, si, j], r) => {
+    const x0 = r < 3 ? 0 : TW, y0 = (r % 3) * PLOT;
+    const all = traces[si].flatMap((d) => d.map((v) => v[j]));
+    const lo = Math.min(...all), span = (Math.max(...all) - lo) || 1;
+    traces[si].forEach((d, i) => {
+      g.strokeStyle = COL[i]; g.lineWidth = 1.5; g.beginPath();
+      d.forEach((v, k) => g.lineTo(x0 + 6 + (k / 360) * (TW - 12), y0 + PLOT - 6 - ((v[j] - lo) / span) * (PLOT - 24)));
+      g.stroke();
+    });
+    label(name, x0 + 6, H + y0 + 2);
+  });
+  document.body.style.height = `${FULL}px`;
+  window.__shot = (n) => n;
+  window.__ready = true;
+</script>
+</body>
+</html>

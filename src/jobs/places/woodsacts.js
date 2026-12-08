@@ -409,9 +409,11 @@ function kittenEnding(ctx) {
   const spot = { x: cat.x + ((m0.x - cat.x) / dm) * 0.9, z: cat.z + ((m0.z - cat.z) / dm) * 0.9 };
   kitten.group.position.set(spot.x, gy({ groundY: ctx.groundY }, spot.x, spot.z), spot.z);
   kitten.group.visible = true;
-  const to = { x: spot.x + 0.7, z: spot.z + 0.2 };
+  // she steps toward the kitten from where she stands (0.55 m short of it, on her own side), so she turns little and ends facing it; already close, she only turns
+  const dsm = dist2(m0, spot) || 1, near = dsm < 0.7, reach = near ? m0 : { x: spot.x + ((m0.x - spot.x) / dsm) * 0.55, z: spot.z + ((m0.z - spot.z) / dsm) * 0.55 };
+  const to = reach;
   mother.act('stand');
-  if (reduced || dist2(m0, to) > 8) { mother.group.position.set(to.x + 0.5, gy({ groundY: ctx.groundY }, to.x, to.z), to.z); mother.faceTo(spot); } else mother.walkTo(to, 1.6);
+  if (reduced || dist2(m0, to) > 8) { mother.group.position.set(to.x, gy({ groundY: ctx.groundY }, to.x, to.z), to.z); mother.faceTo(spot); } else if (near) mother.faceTo(spot); else mother.walkTo(to, 1.6);
   kitten.faceTo(to);
   kitten.sit();
   let t = 0, groomed = false;

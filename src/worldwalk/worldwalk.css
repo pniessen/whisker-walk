@@ -11,7 +11,7 @@
 .wwm-stop.here .wwm-pin { background: #f2c230; border-color: #7a4a2a; }
 .wwm-stop.shut .wwm-pin { background: #6b6b78; }
 .wwm-stop.next .wwm-pin { background: #f2c230; }
-.wwm-name { padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .88); font-size: 12px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.wwm-name { padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .88); color: #2a2118; font-size: 12px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
 .wwm-stop.shut .wwm-name { background: rgba(214, 214, 224, .9); color: #4a4a58; }
 .wwm-stop:focus-visible, body.pad-focus .wwm-stop:focus { outline: 3px solid #fff; outline-offset: 2px; border-radius: 12px; box-shadow: 0 0 0 5px #2a2118; }
 .wwm-bar { display: flex; gap: 8px; margin-top: 8px; }

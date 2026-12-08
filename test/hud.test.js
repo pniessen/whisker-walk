@@ -785,6 +785,22 @@ describe('the goals\' how line', () => {
     expect(goalsEl().cls.has('hidden')).toBe(true);
   });
 
+  it('a new player\'s walks draw the next goal alone, and the next one when it is done', () => {
+    const hud = createHud();
+    const goals = three();
+    goalsEl().cls.add('one'); // (the cue puts it there, game/greetcue.js)
+    hud.setGoals(goals);
+    expect(goalsEl().innerHTML.match(/class="goal /g)).toHaveLength(1);
+    expect(goalsEl().innerHTML).toContain('Pick up 2 treasures');
+    goals[0].done = true;
+    hud.setGoals(goals);
+    expect(goalsEl().innerHTML).toContain('Sit in a box');
+    expect(goalsEl().innerHTML).not.toContain('Pick up 2 treasures');
+    goalsEl().cls.delete('one');
+    hud.setGoals(goals);
+    expect(goalsEl().innerHTML.match(/class="goal /g)).toHaveLength(3);
+  });
+
   it('a goal with no how line (a duo goal) gets none', () => {
     expect(goalHowHtml({ id: 'duo-greet', text: 'Together: greet 5 cats' })).toBe('');
     expect(goalHowHtml({ how: '__proto__' })).toBe('');

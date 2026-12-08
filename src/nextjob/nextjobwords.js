@@ -11,6 +11,7 @@ export const STORY_HOOKS = Object.freeze({
   docks: 'where does the supper go?',
   roofs: 'a magpie took the pigeons’ bell',
   market: 'a boy is waiting for his boat',
+  park: 'two blackbirds are nesting',
   seaside: 'something glints past the pier', // (the Driftwood Raft, ?raft=1)
   raftPlanks: 'your raft needs planks',
   longdry: 'your story waits here',
