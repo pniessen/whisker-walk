@@ -114,7 +114,7 @@ const LAND = COAST; // (the coast the camera's pan keeps over: terrain.js's outl
  * the water where the land dips under it), and the landmarks standing on the plazas.
  * @param {{ x: number, z: number, h: number }[]} stops
  */
-export function groundHeight(stops, x, z) {
+export function groundHeight(stops, /** @type {number} */ x, /** @type {number} */ z) {
   let y = Math.max(groundH(x, z), SEA_Y); // the land (or the water over a cove)
   for (const s of stops) {
     const d = Math.hypot(x - s.x, z - s.z);

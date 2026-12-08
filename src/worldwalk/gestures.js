@@ -35,8 +35,7 @@ export function createGestures({ now = () => Date.now() } = {}) {
   let oneId = -1, t0 = 0;
   let mouseId = -1;
   const two = () => [...pts.values()].slice(0, 2);
-  /** @type {(a: { x: number, y: number }, b: { x: number, y: number }) => { x: number, y: number }} */
-  const centre = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  const centre = (/** @type {{ x: number, y: number }} */ a, /** @type {{ x: number, y: number }} */ b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
   /** Which two-finger gesture this is, from how the two have moved since they both landed (null: not clear yet). */
   function decide() {
     const [a, b] = two();
@@ -148,21 +147,18 @@ export function keyIntent(/** @type {string} */ key) {
   return null;
 }
 
-/** @type {(b: { value?: number, pressed?: boolean } | number | null | undefined) => number} */
-const val = (b) => (b == null ? 0 : typeof b === 'number' ? b : Number(b.value) || (b.pressed ? 1 : 0));
+const val = (/** @type {{ value?: number, pressed?: boolean } | number | null | undefined} */ b) => (b == null ? 0 : typeof b === 'number' ? b : Number(b.value) || (b.pressed ? 1 : 0));
 
 /**
  * A frame of the pad's camera controls: the right stick looks around (pan, in drag pixels), L2 / R2 zoom out / in, L1 / R1 tilt
  * lower / toward a paper map. Null when nothing is held.
  * @param {{ axes?: readonly number[], buttons?: readonly ({ value?: number, pressed?: boolean } | number)[] } | null | undefined} pad
- * @param {number} dt
  */
-export function padCamera(pad, dt) {
+export function padCamera(pad, /** @type {number} */ dt) {
   if (!pad || !(dt > 0)) return null;
   const axes = pad.axes ?? [], b = pad.buttons ?? [];
   const rs = applyDeadZone(axes[2], axes[3]);
-  /** @type {(i: number) => number} */
-  const trig = (i) => { const v = val(b[i]); return v > 0.1 ? v : 0; };
+  const trig = (/** @type {number} */ i) => { const v = val(b[i]); return v > 0.1 ? v : 0; };
   const zoom = trig(6) - trig(7), tilt = (val(b[5]) > 0.5 ? 1 : 0) - (val(b[4]) > 0.5 ? 1 : 0);
   if (!rs.mag && !zoom && !tilt) return null;
   return {

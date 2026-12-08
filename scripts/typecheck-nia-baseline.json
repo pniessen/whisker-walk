@@ -30,7 +30,7 @@
  "src/cat/foundhead.js": 13,
  "src/cat/foundneck.js": 215,
  "src/cat/glasses.js": 20,
- "src/cat/hats.js": 330,
+ "src/cat/hats.js": 325,
  "src/cat/headaim.js": 12,
  "src/cat/headbox.js": 14,
  "src/cat/hen.js": 85,
@@ -1073,7 +1073,7 @@
  "src/worldwalk/index.js": 11,
  "src/worldwalk/landmarks.js": 6,
  "src/worldwalk/model.js": 19,
- "src/worldwalk/scene.js": 55,
+ "src/worldwalk/scene.js": 53,
  "src/worldwalk/tunnels.js": 8,
  "src/worldwalk/views.js": 12,
  "src/yarddog.js": 37
