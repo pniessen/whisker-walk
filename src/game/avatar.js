@@ -350,7 +350,7 @@ export function createAvatarUpdater({
       sm.swimStep(swim, floating, player.floatY, dt, reducedMotion);
       cat.userData.swimDo ??= (/** @type {THREE.Object3D} */ c, /** @type {number} */ tt) => sm.swimDo(c, swim, tt);
     }
-    const drawn = waterPose(pose, floating ? FLOAT_STATE : ws, { hagrid: cat.userData.breed === 'hagrid', reducedMotion });
+    const drawn = waterPose(pose, floating ? FLOAT_STATE : ws, { hagrid: cat.userData.breed === 'hagrid', reducedMotion }); cat.userData.walkOf = (s.ofWalk ??= () => s); // her own cat: she glances about (cat/headlife.js)
     // Hagrid draws a fight's states as his hen ones (cat/henfight.js); the wire
     // pose above is untouched, so every other build sees the usual fight states.
     animateCat(cat, s.fight && cat.userData.breed === 'hagrid' ? henFightState(drawn) : drawn, t, speed, reducedMotion, amount, jumpProgress(cat, s, drawn, dt, player));
