@@ -6,7 +6,7 @@
 export const LINES = Object.freeze({
   'pickhelp.quiz': '🤔 Help me choose',
   'pickhelp.sniff': 'Not sure? Let my cat sniff one out',
-  'pickhelp.step': (n, of) => `Question ${n} of ${of}`,
+  'pickhelp.step': (/** @type {number} */ n, /** @type {number} */ of) => `Question ${n} of ${of}`,
   'pickhelp.q.land': 'Water or trees?',
   'pickhelp.q.land.a': '💧 Water',
   'pickhelp.q.land.b': '🌲 Trees',
@@ -17,7 +17,7 @@ export const LINES = Object.freeze({
   'pickhelp.q.spot.a': '🌼 Cosy nook',
   'pickhelp.q.spot.b': '🌬️ Big sky',
   'pickhelp.sniffing': 'Sniff, sniff...',
-  'pickhelp.fit': (name) => `You'd fit in with ${name}!`,
-  'pickhelp.join': (name) => `Join ${name}`,
+  'pickhelp.fit': (/** @type {string} */ name) => `You'd fit in with ${name}!`,
+  'pickhelp.join': (/** @type {string} */ name) => `Join ${name}`,
   'pickhelp.other': 'Pick a different one',
 });
