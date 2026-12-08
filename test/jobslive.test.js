@@ -3,6 +3,7 @@ import { installJobTools } from './helpers/jobtools.js';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { watchedNote } from './helpers/joblive.js';
+import { readSource } from './helpers/readsrc.js';
 
 const cueState = { live: new Set(), disposed: 0, plays: [] };
 vi.mock('../src/jobs/cuesound.js', () => ({
@@ -146,6 +147,15 @@ describe('the first step is not counted by the noticing itself', () => {
     expect(r.job.run.index).toBe(0);
     at(r, 21.2, 0, 0); frame(r);
     expect(r.job.run.index).toBe(1);
+  });
+});
+
+describe('the big premise caption', () => {
+  it('shows over the opening glimpse on every device: neither the walk nor the job asks what she plays on', () => {
+    const r = rig({ skipGlimpse: false, camera: new THREE.PerspectiveCamera(), cardShowedPremise: true }); // (what a keyboard walk used to say)
+    expect(hudRoot.querySelector('#hud-job-caption')?.textContent).toBe(jobText(TEST_RECIPE, 'premise'));
+    r.job.dispose();
+    expect(readSource('src/game/walk.js')).not.toContain('cardShowedPremise');
   });
 });
 
