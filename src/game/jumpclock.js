@@ -12,20 +12,21 @@
 // traversal's hop or the perch climb's arc), which picks the poses; and partner cats get a clock too
 // (partnerJump below, cat/jumppose.js partnerStep). Under reduced motion her pounce stays on the ground
 // (player.js FLAT_POUNCE_ARC), so its air holds the reach instead of the take-off and touchdown poses.
+// Landing round 1: the clock also measures her fall and times her landing's give, beat and recovery (cat/jumppose.js landStep).
 // The jump's poses (and the kinds) load after start-up, on the first call here (until then the old poses).
 import { setJumpPose } from '../cat/animator.js';
 
 export const TRAVERSAL_LAND = 0.2;
 let lazy = /** @type {null | typeof import('../cat/jumppose.js')} */ (null), loading = /** @type {Promise<unknown> | null} */ (null);
 /** The jump's poses, loaded (once). @returns {Promise<unknown>} */
-export const loadJumpPoses = () => (loading ??= import('../cat/jumppose.js').then((m) => { lazy = m; setJumpPose(m.poseJump); }, () => {})); // offline: the old poses stay
+export const loadJumpPoses = () => (loading ??= import('../cat/jumppose.js').then((m) => { lazy = m; setJumpPose(m.poseJump, m.landGive); }, () => {})); // offline: the old poses stay
 
-const clockOf = (/** @type {import('three').Object3D} */ cat) => (cat.userData.jumpClock ??= { pose: '', len: 0, el: 0, kind: '', drawn: '', lift: 0 });
+const clockOf = (/** @type {import('three').Object3D} */ cat) => (cat.userData.jumpClock ??= { pose: '', len: 0, el: 0, kind: '', drawn: '', lift: 0, fall: 0, tau: -1, T: 0, depth: 1, lk: '', k0: 0 });
 
-/** @param {import('three').Object3D} cat @param {{ pounceTime?: number, climbT?: number, leapArc?: { dx: number, dy: number, dz: number } | null, landTime?: number, reducedMotion?: boolean, traversal?: { pose?: string | null, progress?: number, hop?: { kind: string, dy: number, dist: number } | null } | null }} s @param {string} pose @param {number} dt @param {{ climbArc?: { dx: number, dy: number, dz: number } | null }} [player] @returns {number | undefined} */
+/** @param {import('three').Object3D} cat @param {{ pounceTime?: number, climbT?: number, leapArc?: { dx: number, dy: number, dz: number, apex?: number } | null, landTime?: number, reducedMotion?: boolean, traversal?: { pose?: string | null, progress?: number, hop?: { kind: string, dy: number, dist: number, apex?: number } | null } | null }} s @param {string} pose @param {number} dt @param {{ climbArc?: { dx: number, dy: number, dz: number, apex?: number } | null, hopY?: number }} [player] @returns {number | undefined} */
 export function jumpProgress(cat, s, pose, dt, player) {
   loadJumpPoses();
-  const clock = clockOf(cat);
+  const clock = clockOf(cat), landing = lazy?.landStep(clock, s, pose, dt, player); // the landing's give (landing round 1)
   if (pose !== 'pounce' && pose !== 'land') { clock.pose = ''; clock.kind = ''; return undefined; }
   const hop = s.traversal?.pose === pose ? s.traversal : null;
   if (hop && pose === 'pounce') { clock.pose = pose; clock.kind = hop.hop && lazy ? lazy.hopKind(hop.hop) : ''; return hop.progress; }
@@ -39,7 +40,7 @@ export function jumpProgress(cat, s, pose, dt, player) {
     clock.el += step;
   }
   if (pose === 'pounce' && s.reducedMotion && !hop && !((s.climbT ?? 0) > 0)) return undefined; // flat: the reach, held
-  return clock.len > 0 ? Math.min(1, clock.el / clock.len) : undefined;
+  return landing ?? (clock.len > 0 ? Math.min(1, clock.el / clock.len) : undefined);
 }
 
 // A partner's jump (remotecats.js: co-walk, remote and couch cats; cat/jumppose.js partnerStep). It leaves on

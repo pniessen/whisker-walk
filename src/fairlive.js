@@ -244,7 +244,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
         lastSeat = t.type === 'hop' ? riding : null;
         if (/** @type {NonNullable<typeof t.seat>} */ (t.seat).rideId === 'cups') noteBoardSide(sim.cups.cx, sim.cups.cz);
         if (/** @type {NonNullable<typeof t.seat>} */ (t.seat).rideId === 'boat') noteBoardSide(sim.boat.cx, sim.boat.cz);
-        beginLeap('seat', t.seat, cat, player, session); // she leaps in; landLeap seats her and, in a coaster car, sends the train off
+        beginLeap('seat', /** @type {Parameters<typeof leap.begin>[1]} */ (t.seat), cat, player, session); // she leaps in; landLeap seats her and, in a coaster car, sends the train off
         onEvent({ type: 'hop', ride: /** @type {NonNullable<typeof t.seat>} */ (t.seat).rideId });
         return true;
       }
@@ -253,13 +253,13 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
         // off the gallery and down the helter-skelter: she leaps onto the chute, and landLeap starts the slide
         lastSeat = null;
         noteBoardSide(sim.slide.cx, sim.slide.cz);
-        beginLeap('slide', t.seat, cat, player, session);
+        beginLeap('slide', /** @type {Parameters<typeof leap.begin>[1]} */ (t.seat), cat, player, session);
         return true;
       }
       if (t.type === 'static' && riding) {
         // off a seat onto one of the area's own perches (the boarding deck)
         lastSeat = null; rodeRide = null;
-        beginLeap('perch', t.perch, cat, player, session);
+        beginLeap('perch', /** @type {Parameters<typeof leap.begin>[1]} */ (t.perch), cat, player, session);
         onEvent({ type: 'hop', ride: null });
         return true;
       }

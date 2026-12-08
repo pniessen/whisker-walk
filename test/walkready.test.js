@@ -37,7 +37,7 @@ const resetRandom = () => { stream = mulberry32(20261120); queued = []; };
 
 beforeAll(async () => {
   // Warm the module cache, so a released load lands in a few microtasks.
-  await createAreaLoader().ensureAll(['park', 'den', 'farm', 'fair']);
+  await createAreaLoader().ensureAll(['park', 'seaside', 'den', 'farm', 'fair']);
 });
 beforeEach(() => {
   globalThis.document = { body: fakeEl(), createElement: fakeEl, getElementById: () => null, addEventListener() {}, removeEventListener() {} };
@@ -57,12 +57,13 @@ const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(
 const end = (life) => { if (life.getSession()) life.w.endWalk(); };
 
 describe('a place already here', () => {
+  // (the Seaside has no place story: a place with one also waits for its story chunk)
   it('a loaded place starts in the same tick, as before', async () => {
     const { areas } = controlledLoader();
-    await areas.ensure('park');
+    await areas.ensure('seaside');
     const life = lifecycle({ areas });
-    const p = life.w.startWalkWhenReady({ areaOverride: 'park' });
-    expect(life.getSession()?.areaId).toBe('park');
+    const p = life.w.startWalkWhenReady({ areaOverride: 'seaside' });
+    expect(life.getSession()?.areaId).toBe('seaside');
     expect(await p).toBe('started');
     expect(life.rec.gettingReady).toEqual([]);
     end(life);
