@@ -1,0 +1,96 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Upstairs pictures</title>
+<style>
+  body { margin: 0; background: #4e4e58; font: 12px Avenir, sans-serif; }
+  #hud { position: fixed; bottom: 8px; left: 8px; color: #fff; background: rgba(0,0,0,.6); padding: 6px 10px; border-radius: 8px; z-index: 5; }
+</style>
+<div id="hud">loading…</div>
+<script type="module">
+  // Pictures of the den's Upstairs, room 1 (?upstairs=1) for the pull request: the den's door with its sign, the
+  // landing with the three doors shut (her purse 620), the paw jar close, the landing once the Playroom is hers, and
+  // the Playroom empty and with its six pieces and two den cats napping.
+  // Run:  node scripts/record-page.mjs --url http://localhost:5174/tools/verify/upstairs.html --out tools/verify/upstairs --shots den-door,landing,landing-jar,landing-open,playroom-empty,playroom-full,playroom-enter
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { applySky } from '/src/world/builder.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { createDenCats } from '/src/dencats.js';
+  import { CATALOG } from '/src/progression.js';
+  import { build as buildDen } from '/src/world/den.js';
+  import { setUpstairsForced } from '/src/upstairsflag.js';
+  import { build as buildLanding, UP_SPAWN } from '/src/world/upstairs.js';
+  import { build as buildRoom, PLAYROOM_SPAWN } from '/src/world/playroom.js';
+  import { PLAYROOM_SPOTS, PLAYROOM_ITEMS } from '/src/denrooms.js';
+
+  const W = 960, H = 540;
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const env = buildEnvMap(renderer);
+  const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
+  const wind = createWind({ reducedMotion: false });
+
+  setUpstairsForced(true);
+  // a pretend save: 620 paws, and a colony with three tamed cats (only the picture page; nothing is saved)
+  const colony = { cats: ['Biscuit', 'Moss', 'Pebble'].map((name, i) => ({ name, tamedBy: 'pl-a', tamedWalk: `walk-${1000 + i}` })) };
+  const shut = { state: { points: 620, den: { owned: [], placed: {} } }, buyDenItem: () => false };
+  const open = { state: { points: 140, den: { owned: ['room1'], placed: {} } }, buyDenItem: () => false };
+
+  function stage(make) {
+    const scene = new THREE.Scene();
+    scene.environment = env;
+    scene.environmentIntensity = tier.envIntensity;
+    const sun = createSun();
+    scene.add(sun);
+    const area = make(scene);
+    scene.add(createFill(area.groundBounce));
+    const shadows = createShadowFit(sun, camera, { radius: 18, mapSize: 2048 });
+    sun.shadow.bias = SUN_BIAS;
+    assignShadowCasters(scene);
+    return { scene, area, shadows };
+  }
+  const SIX = Object.fromEntries(PLAYROOM_SPOTS.map((s, i) => [s.id, Object.keys(PLAYROOM_ITEMS)[i]]));
+  const den = stage((s) => buildDen(s, { placed: {}, wind }));
+  const landShut = stage((s) => buildLanding(s));
+  const landOpen = stage((s) => buildLanding(s));
+  const roomEmpty = stage((s) => buildRoom(s, { placed: {} }));
+  const roomFull = stage((s) => buildRoom(s, { placed: SIX }));
+  landShut.area.life({ progression: shut }).update(1, 1, { x: 0, z: 2 });
+  landOpen.area.life({ progression: open }).update(1, 1, { x: 0, z: 2 });
+  createDenCats(roomFull.scene, roomFull.area.hideaway({ colony, walks: { park: 0 } }, CATALOG), { reducedMotion: true, obstacles: roomFull.area.colliders }).update(0, 1, { x: 0, z: 3 });
+  const hero = (st, x, z, yaw) => { const c = buildCat('tabby', {}); c.position.set(x, 0, z); c.rotation.y = yaw; st.scene.add(c); };
+  hero(den, -6.6, -6.4, 0.3);
+  hero(landShut, -3.6, -1.6, 0.2);
+  hero(landOpen, UP_SPAWN.x, UP_SPAWN.z, 0);
+  hero(roomFull, PLAYROOM_SPAWN.x, PLAYROOM_SPAWN.z, 0);
+  hero(roomEmpty, PLAYROOM_SPAWN.x, PLAYROOM_SPAWN.z, 0);
+
+  const render = (st) => { st.shadows.update(); renderer.render(st.scene, camera); };
+  const view = (st, pos, look, label) => { camera.position.set(...pos); camera.lookAt(...look); render(st); document.getElementById('hud').textContent = label; return label; };
+  const SHOTS = {
+    'den-door': () => view(den, [-4.6, 1.9, -3.4], [-7.3, 1.2, -8.8], 'the den: the painted door, now "Upstairs"'),
+    'landing': () => view(landShut, [0, 2.6, 4.6], [0, 1.2, -3.8], 'the landing: three doors shut, her purse 620'),
+    'landing-jar': () => view(landShut, [-3.4, 1.6, -1.6], [-4.0, 1.5, -3.9], 'the Playroom door: its name and paw jar, 620 / 800'),
+    'landing-open': () => view(landOpen, [UP_SPAWN.x + 0.6, 2.3, UP_SPAWN.z + 4.2], [-3.5, 1.0, -3.6], 'the landing once the Playroom is hers'),
+    'playroom-enter': () => view(roomFull, [PLAYROOM_SPAWN.x, 2.2, PLAYROOM_SPAWN.z + 4.4], [PLAYROOM_SPAWN.x, 0.6, PLAYROOM_SPAWN.z], 'the Playroom: arriving'),
+    'playroom-empty': () => view(roomEmpty, [0, 6.2, 9.5], [0, 0.4, -1], 'the Playroom, empty'),
+    'playroom-full': () => view(roomFull, [0, 6.2, 9.5], [0, 0.4, -1], 'the Playroom: six pieces, two den cats napping'),
+  };
+  window.__shot = (name) => { SHOTS[name]?.(); return name; };
+  window.__scene = den.scene;
+  window.__ready = true;
+  document.getElementById('hud').textContent = 'ready';
+</script>

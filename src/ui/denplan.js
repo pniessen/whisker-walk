@@ -14,6 +14,9 @@ export const PLAN_CELLS = Object.freeze({
   'west-wall': { col: 0, row: 2 }, center: { col: 2, row: 2 }, shelf: { col: 4, row: 2 },
   'rug-spot': { col: 2, row: 3 },
   'corner-c': { col: 0, row: 4 }, 'corner-d': { col: 4, row: 4 },
+  // the Playroom upstairs (src/denrooms.js PLAYROOM_SPOTS), on its own plan when she stands in it
+  'p1-a': { col: 0, row: 0 }, 'p1-b': { col: 2, row: 0 }, 'p1-c': { col: 4, row: 0 },
+  'p1-f': { col: 2, row: 1 }, 'p1-d': { col: 0, row: 2 }, 'p1-e': { col: 4, row: 2 },
 });
 
 export function cellFor(spotId) {
@@ -44,6 +47,7 @@ export const ITEM_ICON = Object.freeze({
   ...CART_DEN_ICONS,
   rug: '🟫', cattree: '🌳', fishtank: '🐟', bed: '🍩', lamp: '💡', scratcher: '🪵',
   toybasket: '🧺', plant: '🪴', tunnel: '🛝', armchair: '🛋️', telly: '📺', dresser: '🗄️',
+  room1: '🚪', kickerfish: '🐠', toymobile: '🎐', tunnelmaze: '🌀', ropebridge: '🌉', climbwall: '🧗', ballpit: '🔴',
 });
 
 export const iconFor = (id) => (Object.prototype.hasOwnProperty.call(ITEM_ICON, id) ? ITEM_ICON[id] : '📦');
