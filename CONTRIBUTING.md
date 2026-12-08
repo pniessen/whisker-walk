@@ -19,6 +19,7 @@ From package.json:
 - `scripts/balanced-run.sh <command>`: runs a heavy command where there is room, so the laptop and the Mac mini are both used fully: a test run goes to whichever Mac is less busy per core, a build stays on the laptop. `node scripts/macs.mjs` shows both. See `docs/build-box.md`.
   `npm run test:watch` watches; `npm run test:pins` runs the budget and layout pin tests.
 - `npm run typecheck`: type-check ratchet (see below).
+- `npm run typecheck:nia`: the same ratchet for noImplicitAny (see below).
 - `npm run lint`: ESLint over `src`.
 - `npm run anycheck`: `any` ratchet (see below).
 - `npm run headroom`: after a build, how much room each size ceiling has left.
@@ -26,7 +27,7 @@ From package.json:
 - `npm run series:init`, `series:code`, `series:seal`: series tooling (`scripts/series.mjs`).
 - `npm run ios:refresh`, `ios:schedule`: renew the iOS app install (see `ios/README.md`).
 
-Before opening a PR, run test, typecheck, lint, anycheck and build.
+Before opening a PR, run test, typecheck, typecheck:nia, lint, anycheck and build. Adding a world? See `docs/new-world.md`.
 
 ## Formatting
 
@@ -35,12 +36,15 @@ against `origin/main`, `npm run format:check` verifies them (`--base <ref>` pick
 
 ## Ratchets
 
-Both ratchets only allow numbers to go down.
+The ratchets only allow numbers to go down.
 
 - **Type check** (`npm run typecheck`): `jsconfig.json` turns on checkJs (not strict).
   `scripts/typecheck-baseline.json` maps each file to its current error count. A file
   with more errors than its baseline fails; a file absent from the baseline counts as 0.
   After fixing errors, run `npm run typecheck -- --write` and commit the lower numbers.
+- **noImplicitAny** (`npm run typecheck:nia`): fails when a file has more noImplicitAny errors than
+  `scripts/typecheck-nia-baseline.json`. The fix is one-line JSDoc types; re-record with
+  `npm run typecheck:nia -- --write` only after the count went down.
 - **`any` count** (`npm run anycheck`): counts `any` in JSDoc types in `src/` and in
   `.d.ts` files against `scripts/any-baseline.json`, in total and per file. Replace `any`
   with real types, then run `npm run anycheck -- --write` to record the lower count.
