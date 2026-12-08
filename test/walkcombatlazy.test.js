@@ -32,3 +32,17 @@ describe('the fights are not part of start-up', () => {
     for (const k of ['createClanFight', 'setupPatrolFights', 'createFightUi']) expect(typeof pack.life.walk[k], k).toBe('function');
   });
 });
+
+// Start-up diet 4: the ground's dressing, critters and corner map (walkscenery.js) and the walk's chat (walksocial.js) come the same way.
+describe('the walk\'s scenery and chat are not part of start-up', () => {
+  const DIET4 = ['walkscenery', 'walksocial', 'walkdress', 'walkcritters', 'walkchat'].map((n) => `src/game/${n}.js`).concat('src/render/grass.js', 'src/render/ambient.js');
+
+  it('nothing start-up imports statically reaches them', () => {
+    expect(startupSources().filter((f) => DIET4.includes(f))).toEqual([]);
+  });
+
+  it('a place\'s pack has them before its walk can start', async () => {
+    const pack = await AREA_LOADERS.woods();
+    for (const k of ['dressGround', 'setupGoalsAndLife', 'setupCritters', 'buildMapLayer', 'createMinimap', 'wireChat']) expect(typeof pack.life.walk[k], k).toBe('function');
+  });
+});
