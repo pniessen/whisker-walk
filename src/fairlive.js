@@ -96,6 +96,8 @@ const EARS_BACK = 0.8; // radians: an ear laid back (the animator's upright ear 
 //                      { type: 'boat-lap' } a whole swing of the boat ridden to the end (it pays: game/fairplay.js),
 //                      { type: 'calliope', freq, chord: [f, f], volume } the bass and chord of each bar, { type: 'murmur' | 'bell', volume } the crowd, the merry-go-round's bell (MIDWAY),
 //                      { type: 'boat-whoosh' | 'boat-creak', volume } the swing of the Viking boat, heard from near it
+/** @typedef {Parameters<ReturnType<typeof createFairLeap>['begin']>} Begin */
+/** @typedef {{ halt?: () => void, perchY?: number, inputActive?: boolean, inputDirection?: () => { x: number, z: number } | null }} Rider */
 export function createFairLive(scene, area, { camera = null, reducedMotion = false, scale = 1, now = wallClock, onEvent = () => {}, ground = FLAT_GROUND, weather = null, fest = {} } = /** @type {any} */ ({})) {
   const sim = createFairSim(area, { reducedMotion });
   const rides = area.rides;
@@ -140,8 +142,8 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
   }
 
   // Leaps in (fairleap.js): from where she stands to a seat, the chute or a perch, in the air on nothing until landLeap.
-  const beginLeap = (/** @type {Parameters<typeof leap.begin>[0]} */ kind, /** @type {Parameters<typeof leap.begin>[1]} */ rec, /** @type {Parameters<typeof leap.begin>[2]} */ cat, /** @type {Parameters<typeof leap.begin>[3]} */ player, /** @type {Parameters<typeof leap.begin>[4]} */ session) => { riding = null; leap.begin(/** @type {Parameters<typeof leap.begin>[0]} */ kind, /** @type {Parameters<typeof leap.begin>[1]} */ rec, /** @type {Parameters<typeof leap.begin>[2]} */ cat, /** @type {Parameters<typeof leap.begin>[3]} */ player, /** @type {Parameters<typeof leap.begin>[4]} */ session); };
-  function landLeap(/** @type {NonNullable<ReturnType<typeof leap.step>>} */ e, /** @type {import('three').Object3D} */ cat, /** @type {{ halt?: () => void, inputActive?: boolean, perchY?: number }} */ player, /** @type {Parameters<typeof leap.begin>[4]} */ session) {
+  const beginLeap = (/** @type {Begin[0]} */ kind, /** @type {{ x: number, y: number, z: number } | null} */ rec, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {Begin[4]} */ session) => { riding = null; leap.begin(kind, /** @type {Begin[1]} */ (rec), cat, player, session); };
+  function landLeap(/** @type {NonNullable<ReturnType<typeof leap.step>>} */ e, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {Begin[4]} */ session) {
     const rec = e.rec;
     session.leapArc = null;
     if (e.kind === 'perch') { // the deck's perch: an ordinary one
@@ -157,7 +159,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     seatCat(rec, cat, player, session);
     if (e.kind === 'slide') onEvent({ type: 'slide' }); else if (rec.seatKind === 'lookout') onEvent({ type: 'lookout' }); // (the lookout at the top of the big wheel is discovery F)
   }
-  function startHopDown(seat, cat, player, /** @type {Parameters<typeof leap.begin>[4]} */ session) {
+  function startHopDown(/** @type {Begin[1]} */ seat, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {Begin[4]} */ session) {
     // the way she pushed the stick (a one-off question, as she gets off), or
     // straight off the seat when she pressed jump
     const d = player.inputActive ? player.inputDirection?.() ?? null : null;
@@ -170,7 +172,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     player.perchY = seat.y;
     cat.position.set(seat.x, gy(seat.x, seat.z) + seat.y, seat.z);
     if (seat.seatKind === 'cup') wobble = RIDE.WOBBLE_TIME; // out of a teacup: a few wobbly steps
-    if (!reducedMotion) { session.climbT = hop.dur; session.leapArc = { dx: to.x - seat.x, dy: -seat.y, dz: to.z - seat.z }; } // drawn as a jump down (the 'drop' poses)
+    if (!reducedMotion) { session.climbT = hop.dur; session.leapArc = { dx: seat.x - to.x, dy: seat.y, dz: seat.z - to.z }; } // drawn as a jump down (the 'drop' poses)
     riding = null; lastSeat = null; rodeRide = null;
   }
 
