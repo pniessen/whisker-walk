@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat landing frame strip</title>
+<!-- The cat's landing from a drop (cat landing round 1, docs/superpowers/specs/2026-12-07-cat-jump-design.md):
+     one real buildCat() rig, driven frame by frame (1/60 s) exactly as the walk drives her own cat: the traversal's
+     hop (traversal.js HOP: its air, its land phase, then she stands or walks on), through the real jump clock
+     (game/jumpclock.js jumpProgress) and animateCat. Tiles are taken at set times from late in the air to after the
+     landing. The same page on a build before round 1 draws that build's landing (its clock, its poses), so serve it
+     from both and compare.
+     URL params:
+       scene=wall|long   wall: a drop off a 1.2 m wall onto the ground, then she stands; long: a 2 m leap across a
+                         gap between two 0.5 m ledges (the leap's whole-cat pitch), then she walks on at 3 m/s
+       breed=tabby       any preset
+       title=...         a caption (e.g. "before" / "after")
+     Rows: side close-up (the camera rides with the cat), side with a fixed camera.
+     window.__ready is true after the first draw; window.__shot(name) redraws and answers name. -->
+<style>
+  html, body { margin: 0; background: #20242a; overflow: hidden; font: 13px/1.3 system-ui, sans-serif; color: #eee; }
+  #gl { position: fixed; left: 0; top: 0; display: block; }
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  #labels span { position: absolute; background: rgba(0,0,0,.55); padding: 1px 5px; border-radius: 4px; white-space: nowrap; font-size: 12px; }
+  #labels .title { font-size: 16px; font-weight: 600; background: none; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { createSun, createFill, DEFAULT_GROUND_BOUNCE } from '/src/render/rig.js';
+  import { buildEnvMap, litMaterial } from '/src/render/materials.js';
+  import { HOP } from '/src/traversal.js';
+  import { LEAP_PITCH } from '/src/traversallive.js';
+  import { jumpProgress, loadJumpPoses } from '/src/game/jumpclock.js';
+
+  await loadJumpPoses(); // the game loads them lazily; here at once (each build sets its own poses)
+  const params = new URLSearchParams(location.search);
+  const breed = params.get('breed') || 'tabby', title = params.get('title') || '', scene = params.get('scene') === 'long' ? 'long' : 'wall';
+  // The hop (traversal.js: y = y0 + dy s + 4 apex s (1 - s), its apex the lowest that clears: apexBase for these).
+  const H = scene === 'wall'
+    ? { kind: 'drop', y0: 1.2, dy: -1.2, dist: 1, apex: Math.max(HOP.drop.apex, 1.2 / 4 + 0.1), speedAfter: 0, boxes: [[1.2, 1.5, -0.12]] }
+    : { kind: 'leap', y0: 0.5, dy: 0, dist: 2, apex: HOP.leap.apex + HOP.leap.apexPerM * 2, speedAfter: 3, boxes: [[0.5, 1.5, -0.3], [0.5, -1.7, -6]] };
+  const K = HOP[H.kind], AIR = K.air + K.airPerM * H.dist, LANDT = K.land, DT = 1 / 60;
+  const hop = { kind: H.kind, dy: H.dy, dist: H.dist, apex: H.apex };
+  // The tiles: [label, seconds from take-off]. Touchdown is at AIR.
+  const at = (u) => [`air u=${u}`, u * AIR], after = (ms) => [`${ms === 0 ? 'touchdown' : `+${ms} ms`}`, AIR + ms / 1000];
+  const FRAMES = [at(0.7), at(0.85), at(0.95), after(0), after(33), after(67), after(100), after(150), after(200), after(250), after(300), after(400)];
+
+  const TW = 220, TH = 250, HEAD = 34, ROWS = 2, W = TW * FRAMES.length, Hh = HEAD + TH * ROWS;
+  const canvas = document.createElement('canvas'); canvas.id = 'gl'; document.body.appendChild(canvas);
+  const labels = document.createElement('div'); labels.id = 'labels'; document.body.appendChild(labels);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, Hh);
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  renderer.setScissorTest(true);
+  const sceneG = new THREE.Scene();
+  sceneG.background = new THREE.Color(0xbfd8ff);
+  sceneG.environment = buildEnvMap(renderer); sceneG.environmentIntensity = 0.45;
+  const sun = createSun(); sun.castShadow = false; sceneG.add(sun); sceneG.add(createFill(DEFAULT_GROUND_BOUNCE));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), litMaterial(0x6f9a48)); ground.rotation.x = -Math.PI / 2; sceneG.add(ground);
+  const grid = new THREE.GridHelper(40, 160, 0x52763a, 0x5f8744); grid.position.y = 0.002; sceneG.add(grid);
+  for (const [top, z0, z1] of H.boxes) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.6, top, Math.abs(z1 - z0)), litMaterial(0x9a8a74));
+    box.position.set(0, top / 2, (z0 + z1) / 2); sceneG.add(box);
+  }
+  const cam = new THREE.PerspectiveCamera(30, TW / TH, 0.05, 100);
+  const label = (text, x, y, cls) => { const s = document.createElement('span'); s.textContent = text; s.style.left = `${x}px`; s.style.top = `${y}px`; if (cls) s.className = cls; labels.appendChild(s); };
+
+  function draw() {
+    labels.textContent = '';
+    renderer.setScissor(0, 0, W, Hh); renderer.setViewport(0, 0, W, Hh); renderer.setClearColor(0x20242a); renderer.clear();
+    label(`${title}  ${breed}  ·  ${scene === 'wall' ? 'drop off a 1.2 m wall, then she stands' : 'leap across a 2 m gap, then she walks on (3 m/s)'}  ·  rows: side close-up, side fixed camera`, 8, 6, 'title');
+    const cat = buildCat(breed, {}); sceneG.add(cat);
+    const s = { pounceTime: 0, climbT: 0, landTime: 0, reducedMotion: false, traversal: { pose: 'pounce', progress: 0, hop } };
+    let next = 0, z = 0, y = H.y0;
+    for (let i = 0; next < FRAMES.length && i < 600; i++) {
+      const sec = i * DT;
+      let pose, speed = 0, pitch = 0;
+      if (sec < AIR) { // in the air
+        const u = sec / AIR;
+        s.traversal.pose = 'pounce'; s.traversal.progress = u; pose = 'pounce';
+        y = H.y0 + H.dy * u + 4 * H.apex * u * (1 - u); z = -H.dist * u;
+        if (H.kind === 'leap') pitch = LEAP_PITCH * (1 - 2 * u);
+      } else if (sec < AIR + LANDT) { s.traversal.pose = 'land'; pose = 'land'; y = H.y0 + H.dy; z = -H.dist; }
+      else { s.traversal = null; pose = 'follow'; speed = H.speedAfter; y = H.y0 + H.dy; z = -H.dist - speed * (sec - AIR - LANDT); }
+      animateCat(cat, pose, 1.3 + sec, speed, false, 1, jumpProgress(cat, s, pose, DT, {}));
+      if (sec + 1e-6 < FRAMES[next][1]) continue;
+      cat.position.set(0, y, z); cat.rotation.order = 'YXZ'; cat.rotation.x = pitch; cat.updateMatrixWorld(true);
+      const x0 = next * TW, yMid = Math.max(H.y0, H.y0 + H.dy) / 2 + 0.45, zMid = -H.dist / 2 - 0.3;
+      for (let r = 0; r < ROWS; r++) {
+        const yTop = HEAD + r * TH;
+        renderer.setViewport(x0, Hh - yTop - TH, TW, TH); renderer.setScissor(x0 + 1, Hh - yTop - TH + 1, TW - 2, TH - 2);
+        if (r === 0) { cam.position.set(3.4, y + 0.36, z - 0.05); cam.lookAt(0, y + 0.26, z - 0.05); }
+        else { cam.position.set(6.4, yMid + 0.15, zMid); cam.lookAt(0, yMid, zMid); }
+        cam.updateProjectionMatrix(); renderer.render(sceneG, cam);
+        if (r === 0) label(`${FRAMES[next][0]}  (${pose})`, x0 + 6, yTop + 4);
+      }
+      next++;
+    }
+    sceneG.remove(cat);
+  }
+  draw();
+  window.__shot = (name) => { draw(); return name; };
+  window.__ready = true;
+</script>
+</body>
+</html>

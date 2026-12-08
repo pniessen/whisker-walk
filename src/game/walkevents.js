@@ -44,7 +44,7 @@ export function createWalkEvents({
         log.awardOnce('duogoal', res.completed.id, 'a goal completed TOGETHER! 🤝');
       }
     }
-    if (res.jackpot) log.award('jackpot', 'jackpot', 'ALL GOALS COMPLETE! 🎯');
+    if (res.jackpot) { log.award('jackpot', 'jackpot', 'ALL GOALS COMPLETE! 🎯'); import('./homecue.js').then((m) => m.beginHomeCue(s, hud)).catch(() => {}); } // then the one gentle cue home
   }
 
   function noteGoal(type) {

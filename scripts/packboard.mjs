@@ -6,7 +6,7 @@
 // With --piecelab the bundle opens the read-only piece lab (src/board/piecelab.js): the console has no address bar, so
 // its entry is a one-line page that goes to index.html?piecelab=1. It replaces the game until a normal pack is installed.
 // Install with: board-connect install whisker-walk.webapp.zip --launch
-import { copyFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const FAMILY = process.argv.includes('--family');
@@ -14,6 +14,7 @@ const LAB = process.argv.includes('--piecelab');
 const DIST = FAMILY ? 'dist-board-family' : 'dist-board';
 const model = process.env.BOARD_MODEL || 'board-model.tflite';
 if (!existsSync(`${DIST}/index.html`)) throw new Error(`no ${DIST}/index.html: run npm run build:board first`);
+if (!FAMILY && !/connect-src [^;]*https:\/\/[^;]*wss:\/\//.test(readFileSync(`${DIST}/index.html`, 'utf8'))) throw new Error('the public Board build has no cloud origin in its connect-src: build it with .env.local in place (npm run build:board)');
 if (!existsSync(model)) throw new Error(`no touch model at ${model}: download one from dev.board.fun (see this file)`);
 copyFileSync(model, `${DIST}/model.tflite`);
 const LAB_ENTRY = `${DIST}/piecelab.html`;
