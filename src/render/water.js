@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { wadeLine } from './wadeline.js';
 import { mulberry32, seedFromCode } from '../rng.js';
 import { shorePieces } from '../world/water.js';
-
+/** @import * as W from '../types/water.js' */ /** @import { Disc } from '../types/render.js' */
 // =============================================================================
 // WATER — the visual for one `waters` footprint record.
 //
@@ -338,19 +338,19 @@ export const WATER_TUNING = Object.freeze({
 
 // --- small pure helpers ------------------------------------------------------
 
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-function smoothstep(edge0, edge1, x) {
+function smoothstep(/** @type {number} */ edge0, /** @type {number} */ edge1, /** @type {number} */ x) {
   const t = clamp01((x - edge0) / (edge1 - edge0));
   return t * t * (3 - 2 * t);
 }
 
-const mix = (a, b, t) => a + (b - a) * t;
+const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => a + (b - a) * t;
 
 // Nearest power of two at or above `v`, clamped. Powers of two are not
 // required by WebGL2, but they keep mipmap chains exact and the memory
 // arithmetic obvious.
-function pow2Ceil(v, lo, hi) {
+function pow2Ceil(/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) {
   const p = 2 ** Math.ceil(Math.log2(Math.max(1, v)));
   return Math.min(hi, Math.max(lo, p));
 }
@@ -359,7 +359,7 @@ function pow2Ceil(v, lo, hi) {
  * The footprint's axis-aligned bounding box in world x/z. Both kinds reduce to
  * one, which is what lets a single texel->world mapping serve both.
  */
-export function waterBox(w) {
+export function waterBox(/** @type {W.WaterShape} */ w) {
   if (w.kind === 'circle') {
     return { minX: w.x - w.r, maxX: w.x + w.r, minZ: w.z - w.r, maxZ: w.z + w.r };
   }
@@ -377,7 +377,7 @@ export function waterBox(w) {
  * of them. Here an edge that is 22m outside the walkable bounds is not a
  * shore, it is the far horizon, and painting surf on it would be a lie.
  */
-export function shoreDepth(w, x, z, shores = ALL_SHORES) {
+export function shoreDepth(/** @type {W.WaterShape} */ w, /** @type {number} */ x, /** @type {number} */ z, /** @type {readonly string[]} */ shores = ALL_SHORES) {
   if (w.kind === 'circle') return w.r - Math.hypot(x - w.x, z - w.z);
   let d = Infinity;
   for (const edge of shores) {
@@ -407,15 +407,15 @@ export function shoreDepth(w, x, z, shores = ALL_SHORES) {
 // paints exactly the texels it always did. And only texels within `shelf` of
 // the outline pay for it, since real shore is part of the outline and can
 // only be further away.
-function boxesMeet(a, b) {
+function boxesMeet(/** @type {W.WaterShape} */ a, /** @type {W.WaterShape} */ b) {
   const p = waterBox(a), q = waterBox(b);
   return p.minX <= q.maxX && q.minX <= p.maxX && p.minZ <= q.maxZ && q.minZ <= p.maxZ;
 }
 
 const ON_EDGE = 1e-6;
-function onAllowedEdge(w, piece, shores) {
+function onAllowedEdge(/** @type {W.WaterShape} */ w, /** @type {W.ShorePiece} */ piece, /** @type {readonly string[]} */ shores) {
   if (w.kind === 'circle') return true;
-  const on = (a, b, v) => Math.abs(a - v) < ON_EDGE && Math.abs(b - v) < ON_EDGE;
+  const on = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ v) => Math.abs(a - v) < ON_EDGE && Math.abs(b - v) < ON_EDGE;
   const edges = [];
   if (on(piece.ax, piece.bx, w.minX)) edges.push('minX');
   if (on(piece.ax, piece.bx, w.maxX)) edges.push('maxX');
@@ -429,17 +429,17 @@ function onAllowedEdge(w, piece, shores) {
  * realShoreOf(w, waters, shores) — w's own real-shore segments on its allowed
  * edges, or null when no other water overlaps w (shoreDepth is then exact).
  */
-export function realShoreOf(w, waters, shores = ALL_SHORES) {
-  if (!waters || !waters.some((o) => o !== w && o.id !== w.id && boxesMeet(o, w))) return null;
-  return shorePieces(waters).filter((p) => p.id === w.id && onAllowedEdge(w, p, shores));
+export function realShoreOf(/** @type {W.WaterShape} */ w, /** @type {readonly W.WaterShape[] | null | undefined} */ waters, /** @type {readonly string[]} */ shores = ALL_SHORES) {
+  if (!waters || !waters.some((/** @type {W.WaterShape} */ o) => o !== w && o.id !== w.id && boxesMeet(o, w))) return null;
+  return shorePieces(waters).filter((/** @type {W.ShorePiece} */ p) => p.id === w.id && onAllowedEdge(w, p, shores));
 }
 
 // Chords round a circle when it has no neighbour to clip against: the same 64
 // builder.js's shorePieces uses, so a bank drawn from either source is the
 // same polygon.
 const SHORE_CHORDS = 64;
-function ringPieces(id, x, z, r) {
-  const out = [];
+function ringPieces(/** @type {string | undefined} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) {
+  /** @type {W.ShorePiece[]} */ const out = [];
   for (let i = 0; i < SHORE_CHORDS; i++) {
     const a0 = (2 * Math.PI * i) / SHORE_CHORDS, a1 = (2 * Math.PI * (i + 1)) / SHORE_CHORDS;
     out.push({ ax: x + Math.cos(a0) * r, az: z + Math.sin(a0) * r, bx: x + Math.cos(a1) * r, bz: z + Math.sin(a1) * r, id });
@@ -454,16 +454,16 @@ function ringPieces(id, x, z, r) {
  * outline's walk order, plus any island rims). `shores: []` is no bank at
  * all. For the render-side dressing (waterdress.js).
  */
-export function bankPieces(w, waters, shores = w.shores ?? ALL_SHORES) {
+export function bankPieces(/** @type {W.WaterShape} */ w, /** @type {readonly W.WaterShape[] | null | undefined} */ waters, /** @type {readonly string[]} */ shores = w.shores ?? ALL_SHORES) {
   const real = realShoreOf(w, waters, shores);
   if (real) return real;
   if (w.kind === 'circle') return ringPieces(w.id, w.x, w.z, w.r);
   const { minX, maxX, minZ, maxZ } = w;
-  const edges = {
+  const edges = /** @type {Record<string, number[]>} */ ({
     minZ: [minX, minZ, maxX, minZ], maxX: [maxX, minZ, maxX, maxZ],
     maxZ: [maxX, maxZ, minX, maxZ], minX: [minX, maxZ, minX, minZ],
-  };
-  const out = [];
+  });
+  /** @type {W.ShorePiece[]} */ const out = [];
   for (const e of ['minZ', 'maxX', 'maxZ', 'minX']) {
     if (!shores.includes(e)) continue;
     const [ax, az, bx, bz] = edges[e];
@@ -473,7 +473,7 @@ export function bankPieces(w, waters, shores = w.shores ?? ALL_SHORES) {
   return out;
 }
 
-function distToPieces(pieces, x, z) {
+function distToPieces(/** @type {readonly W.ShorePiece[]} */ pieces, /** @type {number} */ x, /** @type {number} */ z) {
   let min = Infinity;
   for (const p of pieces) {
     const dx = p.bx - p.ax, dz = p.bz - p.az;
@@ -516,29 +516,29 @@ function distToPieces(pieces, x, z) {
  * and for two discs that overlap (a hole would cross a hole, or two notches
  * would share a stretch). No map needs any of them, so none is handled.
  */
-export function rectMinusDiscs(box, discs, segments) {
+export function rectMinusDiscs(/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ box, /** @type {readonly Disc[]} */ discs, /** @type {number} */ segments) {
   const { minX, maxX, minZ, maxZ } = box;
   const W = maxX - minX;
   const H = maxZ - minZ;
   const P = 2 * (W + H);
   const EPS = 1e-6;
   // Distance along the walk to a point on the perimeter.
-  const along = (x, z) => {
+  const along = (/** @type {number} */ x, /** @type {number} */ z) => {
     if (Math.abs(z - minZ) < 1e-9) return x - minX;
     if (Math.abs(x - maxX) < 1e-9) return W + (z - minZ);
     if (Math.abs(z - maxZ) < 1e-9) return W + H + (maxX - x);
     return 2 * W + H + (maxZ - z);
   };
-  const pointAt = (s) => {
+  const pointAt = (/** @type {number} */ s) => {
     const t = ((s % P) + P) % P;
     if (t <= W) return [minX + t, minZ];
     if (t <= W + H) return [maxX, minZ + (t - W)];
     if (t <= 2 * W + H) return [maxX - (t - W - H), maxZ];
     return [minX, maxZ - (t - 2 * W - H)];
   };
-  const inRect = (x, z) => x >= minX - 1e-9 && x <= maxX + 1e-9 && z >= minZ - 1e-9 && z <= maxZ + 1e-9;
+  const inRect = (/** @type {number} */ x, /** @type {number} */ z) => x >= minX - 1e-9 && x <= maxX + 1e-9 && z >= minZ - 1e-9 && z <= maxZ + 1e-9;
   // Strictly between a and b, walking forward from a (wrapping past 0).
-  const between = (s, a, b) => (a <= b ? s > a && s < b : s > a || s < b);
+  const between = (/** @type {number} */ s, /** @type {number} */ a, /** @type {number} */ b) => (a <= b ? s > a && s < b : s > a || s < b);
 
   const holes = [];
   const notches = [];
@@ -557,8 +557,8 @@ export function rectMinusDiscs(box, discs, segments) {
 
     // Where the circle crosses each edge, deduplicated where two edges share
     // a corner.
-    const cross = [];
-    const add = (x, z) => {
+    /** @type {number[][]} */ const cross = [];
+    const add = (/** @type {number} */ x, /** @type {number} */ z) => {
       if (!inRect(x, z)) return;
       if (cross.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1e-9)) return;
       cross.push([x, z]);
@@ -630,14 +630,14 @@ export function rectMinusDiscs(box, discs, segments) {
 
   // Walk the perimeter: each corner not inside a notch, and each notch's arc
   // in its place.
-  const events = /** @type {any[]} */ ([
+  const events = /** @type {{ s: number, corner?: number[], notch?: { start: number, end: number, arc: number[][] } }[]} */ ([
     ...[0, W, W + H, 2 * W + H].map((s) => ({ s, corner: pointAt(s) })),
     ...notches.map((nt) => ({ s: nt.start, notch: nt })),
   ]).sort((p, q) => p.s - q.s);
-  const outline = [];
+  /** @type {number[][]} */ const outline = [];
   for (const e of events) {
     if (e.notch) outline.push(...e.notch.arc);
-    else if (!notches.some((nt) => between(e.s, nt.start, nt.end))) outline.push(e.corner);
+    else if (!notches.some((nt) => between(e.s, nt.start, nt.end))) outline.push(/** @type {number[]} */ (e.corner));
   }
   return { outline, holes };
 }
@@ -648,7 +648,7 @@ export function rectMinusDiscs(box, discs, segments) {
  * is a property of this function and is far easier to assert here than by
  * staring at the encoded bytes. h(u, v) === h(u + 1, v) === h(u, v + 1).
  */
-export function rippleHeight(u, v, phases) {
+export function rippleHeight(/** @type {number} */ u, /** @type {number} */ v, /** @type {readonly number[]} */ phases) {
   let h = 0;
   for (let k = 0; k < WAVE_TRAINS.length; k++) {
     const [nu, nv, amp] = WAVE_TRAINS[k];
@@ -659,7 +659,7 @@ export function rippleHeight(u, v, phases) {
 
 // --- texture builders --------------------------------------------------------
 
-function dataTexture(buf, width, height, /** @type {{ srgb?: boolean, repeat?: boolean }} */ { srgb = false, repeat = false } = {}) {
+function dataTexture(/** @type {Uint8Array} */ buf, /** @type {number} */ width, /** @type {number} */ height, /** @type {{ srgb?: boolean, repeat?: boolean }} */ { srgb = false, repeat = false } = {}) {
   const tex = new THREE.DataTexture(buf, width, height, THREE.RGBAFormat, THREE.UnsignedByteType);
   // DataTexture defaults to NearestFilter and no mipmaps, which on a surface
   // this large would alias into a shimmering mess at any distance. Everything
@@ -685,7 +685,7 @@ function dataTexture(buf, width, height, /** @type {{ srgb?: boolean, repeat?: b
  * silently make the surface flat or spiky — SLOPE stays exactly the steepest
  * face in the map whatever the trains are.
  */
-function buildRippleTexture(seed) {
+function buildRippleTexture(/** @type {number} */ seed) {
   const n = RIPPLE_TEX;
   const rng = mulberry32(seed);
   const phases = WAVE_TRAINS.map(() => rng() * Math.PI * 2);
@@ -756,11 +756,11 @@ function buildRippleTexture(seed) {
  * in linear-sRGB, where "lightness * 0.55" is a visibly different (and much
  * darker) operation than the one these numbers were picked against.
  */
-export function waterRamp(base, style = 'clear') {
-  const hsl = /** @type {any} */ ({});
+export function waterRamp(/** @type {THREE.ColorRepresentation} */ base, style = 'clear') {
+  const hsl = /** @type {THREE.HSL} */ ({});
   new THREE.Color(base).getHSL(hsl, THREE.SRGBColorSpace);
-  const rgb = (c) => {
-    const t = {};
+  const rgb = (/** @type {THREE.Color} */ c) => {
+    const t = /** @type {THREE.RGB} */ ({});
     c.getRGB(t, THREE.SRGBColorSpace);
     return [t.r * 255, t.g * 255, t.b * 255];
   };
@@ -769,7 +769,7 @@ export function waterRamp(base, style = 'clear') {
     // The deep end keeps 90% of the authored lightness (the authored hex IS
     // the murk, so darkening it to 55% would turn a small bog into a black
     // hole), and the edge is a dull green-brown, never foam-white.
-    const at = (h, sat, l) => rgb(new THREE.Color().setHSL(h, Math.min(1, sat), l, THREE.SRGBColorSpace));
+    const at = (/** @type {number} */ h, /** @type {number} */ sat, /** @type {number} */ l) => rgb(new THREE.Color().setHSL(h, Math.min(1, sat), l, THREE.SRGBColorSpace));
     return {
       deep: at(hsl.h, hsl.s, hsl.l * 0.9),
       shallow: at((hsl.h + 0.01) % 1, hsl.s * 0.85, Math.min(0.42, hsl.l * 1.12)),
@@ -806,7 +806,7 @@ export function waterRamp(base, style = 'clear') {
  * and the canal, whose ramps are symmetric in z — but not on the seaside,
  * whose only shore is minX and whose ramp is not symmetric in anything.
  */
-function buildRampTextures(w, { shelf, foamWidth, foamStrength, colors, withRoughness, waters }) {
+function buildRampTextures(/** @type {W.WaterShape} */ w, /** @type {{ shelf: number, foamWidth: number, foamStrength: number, colors: W.RampColors, withRoughness: boolean, waters?: readonly W.WaterShape[] }} */ { shelf, foamWidth, foamStrength, colors, withRoughness, waters }) {
   const box = waterBox(w);
   const width = box.maxX - box.minX;
   const depth = box.maxZ - box.minZ;
@@ -875,12 +875,12 @@ function buildRampTextures(w, { shelf, foamWidth, foamStrength, colors, withRoug
  * baked ramp and the ripple tiling to nothing; with the plane's mapping both
  * line up exactly as they do on a rect without islands.
  */
-function islandGeometry(w, box, segments) {
+function islandGeometry(/** @type {W.RectWater} */ w, /** @type {ReturnType<typeof waterBox>} */ box, /** @type {number} */ segments) {
   const cx = (box.minX + box.maxX) / 2;
   const cz = (box.minZ + box.maxZ) / 2;
   const width = box.maxX - box.minX;
   const height = box.maxZ - box.minZ;
-  const { outline, holes } = rectMinusDiscs(box, w.islands, segments);
+  const { outline, holes } = rectMinusDiscs(box, /** @type {readonly Disc[]} */ (w.islands), segments);
   const shape = new THREE.Shape(outline.map(([x, z]) => new THREE.Vector2(x - cx, -(z - cz))));
   for (const h of holes) {
     const path = new THREE.Path();
@@ -902,13 +902,13 @@ function islandGeometry(w, box, segments) {
 /**
  * createWater(footprint, options) — the visual for one `waters` record.
  *
- * @param {any} footprint  a `waters` entry: { id, kind: 'circle', x, z, r }
+ * @param {import('../types/water.js').WaterRecord} footprint  a `waters` entry: { id, kind: 'circle', x, z, r }
  *                            or { id, kind: 'rect', minX, maxX, minZ, maxZ }.
  *                            `decks` is ignored: a deck is dry structure that
  *                            the area draws itself (the pier, the bridges),
  *                            and it stands ABOVE this surface rather than
  *                            cutting a hole in it.
- * @param {any} [options]
+ * @param {import('../types/water.js').WaterOptions} [options]
  *   y            {number}  surface height. Defaults to 0.03; pass each area's
  *                          existing value (pond 0.02, canal 0.04, sea 0.05) so
  *                          nothing re-stacks against the paths and quays.
@@ -969,7 +969,7 @@ function islandGeometry(w, box, segments) {
  *                          one ripples identically on every walk and on every
  *                          co-walker's machine.
  *
- * @returns {{ mesh, material, textures, animated, update(dt), dispose(), [k: string]: any }}
+ * @returns {import('../types/water.js').WaterHandle}
  */
 export function createWater(footprint, options = {}) {
   const {
@@ -993,7 +993,7 @@ export function createWater(footprint, options = {}) {
   } = options;
 
   const tier = (typeof quality === 'string' ? quality : quality?.name) === 'low' ? 'low' : 'high';
-  const w = shores ? { ...footprint, shores } : footprint;
+  const w = /** @type {W.WaterShape} */ (shores ? { ...footprint, shores } : footprint);
 
   // GEOMETRY IS THE DECLARATION, VERBATIM. CircleGeometry(r) and
   // PlaneGeometry(maxX-minX, maxZ-minZ) at the footprint's own centre — the
@@ -1135,7 +1135,7 @@ export function createWater(footprint, options = {}) {
     update(dt = 0) {
       if (!animated || disposed) return;
       elapsed += dt;
-      const tex = ripple.texture;
+      const tex = /** @type {NonNullable<typeof ripple>} */ (ripple).texture;
       tex.offset.set((elapsed * DRIFT_U) % 1, (elapsed * DRIFT_V) % 1);
       const swell = 1 + Math.sin((elapsed / SWELL_PERIOD) * Math.PI * 2) * SWELL_DEPTH;
       material.normalScale.set(NORMAL_SCALE * swell, NORMAL_SCALE * swell);
@@ -1168,10 +1168,10 @@ export const WATER_EVENING = Object.freeze({
  * handle made with its own `evening` tint for that mode takes it instead of
  * WATER_EVENING's; every other handle gets exactly WATER_EVENING[mode].
  */
-export function eveningWater(handles, mode) {
-  if (!WATER_EVENING[mode]) return;
+export function eveningWater(/** @type {readonly W.WaterHandle[] | null | undefined} */ handles, /** @type {string | null} */ mode) {
+  if (!/** @type {Readonly<Record<string, W.EveningTint>>} */ (WATER_EVENING)[/** @type {string} */ (mode)]) return;
   for (const h of handles ?? []) {
-    const e = h.evening?.[mode] ?? WATER_EVENING[mode];
+    const e = h.evening?.[/** @type {string} */ (mode)] ?? /** @type {Readonly<Record<string, W.EveningTint>>} */ (WATER_EVENING)[/** @type {string} */ (mode)];
     h.material.color.setRGB(e.mul[0], e.mul[1], e.mul[2]);
     h.material.emissive.setHex(e.glow);
   }
@@ -1184,11 +1184,11 @@ export function eveningWater(handles, mode) {
  * line rather than a loop. Safe on an empty list, which is every area without
  * water (the neighborhood, the den).
  */
-export function waterRig(handles = []) {
+export function waterRig(/** @type {readonly W.WaterHandle[]} */ handles = []) {
   const list = [...handles];
   return {
     bodies: list,
-    update(dt) {
+    update(/** @type {number} */ dt) {
       for (const h of list) h.update(dt);
     },
     dispose() {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32, seedFromCode } from '../rng.js';
-
+/** @typedef {{ metres: number, repeat: number[] }} SurfaceSpec */ /** @typedef {(ctx: CanvasRenderingContext2D, S: number, rand: () => number) => void} Painter */
 // Procedural, asset-free tiling surface textures.
 //
 // Everything here is painted onto a <canvas> at runtime. There are no image
@@ -176,10 +176,10 @@ const TILE_PX = 256;
 // At these alphas the hue shift is barely measurable and entirely intentional
 // — it is what stops the grain reading as dirt.
 const INK = [40, 34, 28];
-const ink = (a) => `rgba(${INK[0]},${INK[1]},${INK[2]},${a})`;
+const ink = (/** @type {number} */ a) => `rgba(${INK[0]},${INK[1]},${INK[2]},${a})`;
 
 // Rec.709 luminance, 0..1 from 0..255 channels.
-const lum = (r, g, b) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+const lum = (/** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 
 // The floor, and the stroke budget derived from it.
 //
@@ -206,7 +206,7 @@ const STACK_MAX = 0.14;
 // distance a player actually stands at. Every figure below is roughly 2-3x
 // life size, which is the same exaggeration the low-poly geometry already
 // applies to doors, windows and cats.
-const SURFACES = {
+const SURFACES = /** @type {Record<string, SurfaceSpec>} */ ({
   // Running-bond brick. 4 courses, 2 stretchers per course.
   brick: { metres: 0.9, repeat: [2, 2] },
   // Horizontal lap siding / clapboard. 6 laps per tile ~= 0.2m exposure,
@@ -247,7 +247,7 @@ const SURFACES = {
   // applied to the biggest single surfaces in the game, and a small repeat
   // on a 40m lawn produces a visible plaid that no amount of subtlety saves.
   grass: { metres: 3.0, repeat: [8, 8] },
-};
+});
 
 export const SURFACE_NAMES = Object.freeze(Object.keys(SURFACES));
 
@@ -288,7 +288,7 @@ let normalMapsEnabled = true;
 // setTextureTier('high') meaning the same thing it means in every test and
 // harness that already says it, while a real resolveQuality tier stays the
 // authority when one is passed.
-export function setTextureTier(tier) {
+export function setTextureTier(/** @type {string | { name?: string, normalMaps?: unknown } | null | undefined} */ tier) {
   const name = typeof tier === 'string' ? tier : tier && tier.name;
   if (name !== 'high' && name !== 'low') return tierName;
   tierName = name;
@@ -328,7 +328,7 @@ export function getNormalMapsEnabled() {
 // call order between this and the first walk does not matter.
 let anisotropy = 1;
 
-export function setTextureAnisotropy(max) {
+export function setTextureAnisotropy(/** @type {unknown} */ max) {
   const n = Math.floor(Number(max));
   if (!Number.isFinite(n) || n < 1) return anisotropy;
   anisotropy = n;
@@ -347,7 +347,7 @@ export function getTextureAnisotropy() {
   return anisotropy;
 }
 
-function applyAnisotropy(tex) {
+function applyAnisotropy(/** @type {THREE.Texture | null | undefined} */ tex) {
   if (!tex || tex.anisotropy === anisotropy) return;
   tex.anisotropy = anisotropy;
   // Anisotropy is a sampler parameter, so the GPU-side texture has to be told
@@ -420,7 +420,7 @@ export function __resetSurfaceTextures() {
 //   * an unknown surface name.
 //
 // opts.repeat is [x, y]; omit it to get the surface's default density.
-export function surfaceTexture(name, { repeat } = /** @type {any} */ ({})) {
+export function surfaceTexture(/** @type {string} */ name, /** @type {{ repeat?: number[] }} */ { repeat } = {}) {
   const spec = SURFACES[name];
   if (!spec) return null;
   if (tierName === 'low') return null;
@@ -466,13 +466,13 @@ export function surfaceTexture(name, { repeat } = /** @type {any} */ ({})) {
 // after the surface default, the variant cache and the "asked for the default,
 // got the base" shortcut have all had their say. There is no argument to pass
 // wrongly and nothing for a call site to remember.
-export function surfaceMaps(name, opts) {
+export function surfaceMaps(/** @type {string} */ name, /** @type {{ repeat?: number[] } | undefined} */ opts) {
   const map = surfaceTexture(name, opts);
   if (!map) return { map: null, normalMap: null };
   return { map, normalMap: normalFor(name, map.repeat.x, map.repeat.y) };
 }
 
-function normalFor(name, rx, ry) {
+function normalFor(/** @type {string} */ name, /** @type {number} */ rx, /** @type {number} */ ry) {
   if (!normalMapsEnabled) return null;
   const spec = SURFACES[name];
   if (!spec) return null;
@@ -493,7 +493,7 @@ function normalFor(name, rx, ry) {
   return variant;
 }
 
-function normalBase(name, spec) {
+function normalBase(/** @type {string} */ name, /** @type {SurfaceSpec} */ spec) {
   // `has`, not a truthy check: a FAILED derivation is cached as null too.
   // Every reason it can fail — no readback on the context, no createImageData
   // — is a property of the environment and will not change during the app's
@@ -554,7 +554,7 @@ function normalBase(name, spec) {
   return tex;
 }
 
-function fail(name) {
+function fail(/** @type {string} */ name) {
   normals.set(name, null);
   return null;
 }
@@ -646,7 +646,7 @@ const MAX_SLOPE = 0.75;
 // all. The unit test asserts it as translation equivariance (deriving from a
 // rolled tile equals rolling the derived tile), which is the strongest
 // available statement of "the edges are not special".
-export function deriveNormalPixels(rgba, size, gain = NORMAL_GAIN) {
+export function deriveNormalPixels(/** @type {ArrayLike<number>} */ rgba, /** @type {number} */ size, gain = NORMAL_GAIN) {
   const S = size;
   const h = new Float32Array(S * S);
   for (let i = 0, p = 0; i < h.length; i++, p += 4) {
@@ -710,7 +710,7 @@ export function deriveNormalPixels(rgba, size, gain = NORMAL_GAIN) {
   return out;
 }
 
-function baseTexture(name, spec) {
+function baseTexture(/** @type {string} */ name, /** @type {SurfaceSpec} */ spec) {
   let tex = bases.get(name);
   if (tex) return tex;
 
@@ -778,7 +778,7 @@ function baseTexture(name, spec) {
 //
 // Returns true when it actually ran, so a test can tell the difference
 // between "clamped" and "silently skipped".
-export function clampToFloor(ctx, size) {
+export function clampToFloor(/** @type {CanvasRenderingContext2D | null | undefined} */ ctx, /** @type {number} */ size) {
   if (!ctx || typeof ctx.getImageData !== 'function' || typeof ctx.putImageData !== 'function') {
     return false;
   }
@@ -829,12 +829,12 @@ export function clampToFloor(ctx, size) {
 // in a world file and want a repeat for a prop, you want THEIR versions, not
 // this: they speak the surface-preset vocabulary that litMaterial takes, and
 // this does not.
-export function textureTileMetres(textureName) {
+export function textureTileMetres(/** @type {string} */ textureName) {
   const spec = SURFACES[textureName];
   return spec ? spec.metres : null;
 }
 
-export function isTextureName(name) {
+export function isTextureName(/** @type {string} */ name) {
   return Object.prototype.hasOwnProperty.call(SURFACES, name);
 }
 
@@ -905,16 +905,16 @@ const GRASS_FLECK = 0.028; // a blade fleck, max
 // Deterministic per-unit jitter table. `count` entries drawn once, then
 // indexed by a possibly-negative unit index — which is how a unit drawn off
 // the left edge gets the same value as its twin drawn off the right.
-function jitterTable(rand, count, amp) {
+function jitterTable(/** @type {() => number} */ rand, /** @type {number} */ count, /** @type {number} */ amp) {
   const t = new Array(count);
   for (let i = 0; i < count; i++) t[i] = (rand() - 0.5) * 2 * amp;
   return t;
 }
-const wrapIndex = (i, n) => ((i % n) + n) % n;
+const wrapIndex = (/** @type {number} */ i, /** @type {number} */ n) => ((i % n) + n) % n;
 
 // The opaque white ground. Every painter's first call, without exception —
 // see the clamp's step 1 for what happens to a painter that skips it.
-function fillWhite(ctx, S) {
+function fillWhite(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ S) {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, S, S);
 }
@@ -928,7 +928,7 @@ function fillWhite(ctx, S) {
 // Worst-case stack: the bed joint is drawn INSIDE the mortar gap, in the
 // JOINT/2 band the bricks are inset out of, so it never lands on a brick.
 // Worst texel is therefore a single dark brick: 0.075 + 0.04 = 0.115.
-function paintBrick(ctx, S, rand) {
+function paintBrick(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ S, /** @type {() => number} */ rand) {
   const COURSES = 4;
   const PER_COURSE = 2;
   const H = S / COURSES;
@@ -967,7 +967,7 @@ function paintBrick(ctx, S, rand) {
 // one continuous thing.
 //
 // Worst-case stack: lap shadow ∘ grain = 1 - (0.90)(0.965) = 0.1315.
-function paintSiding(ctx, S, rand) {
+function paintSiding(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ S, /** @type {() => number} */ rand) {
   const LAPS = 6;
   const H = S / LAPS;
   const SHADOW = Math.max(2, Math.round(S / 72)); // ~4px at 256
@@ -1007,7 +1007,7 @@ function paintSiding(ctx, S, rand) {
 // stops existing.
 //
 // Worst-case stack: tab ∘ line = 1 - (0.945)(0.915) = 0.1352.
-function paintShingle(ctx, S, rand) {
+function paintShingle(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ S, /** @type {() => number} */ rand) {
   const COURSES = 4;
   const PER_COURSE = 4;
   const H = S / COURSES;
@@ -1047,7 +1047,7 @@ function paintShingle(ctx, S, rand) {
 // stacking, and also stops grain from a board bleeding onto its neighbour.
 //
 // Worst-case stack: board ∘ seam = 1 - (0.96)(0.90) = 0.136.
-function paintPlank(ctx, S, rand) {
+function paintPlank(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ S, /** @type {() => number} */ rand) {
   const PLANKS = 4;
   const W = S / PLANKS;
   const SEAM = Math.max(2, Math.round(S / 96));
@@ -1096,7 +1096,7 @@ function paintPlank(ctx, S, rand) {
 // other surfaces' strongest marks on purpose — a road is seen at a shallow
 // grazing angle, which stretches a grid pattern across far more screen than a
 // wall's equivalent, and the whole point of this surface is not to be a grid.
-function paintCobble(ctx, S, rand) {
+function paintCobble(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ S, /** @type {() => number} */ rand) {
   const CELLS = 4;
   const C = S / CELLS;
   fillWhite(ctx, S);
@@ -1155,7 +1155,7 @@ function paintCobble(ctx, S, rand) {
 // Worst-case stack: joint alone 0.10; on a slab, jitter then a fleck,
 // 1 - (0.95)(0.965) = 0.083. Joints and flecks never overlap (each fleck
 // is placed wholly inside its slab).
-function paintFlagstone(ctx, S, rand) {
+function paintFlagstone(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ S, /** @type {() => number} */ rand) {
   const COURSES = 2;
   const H = S / COURSES;
   const J = S * 0.012; // half a joint, in px
@@ -1250,7 +1250,7 @@ function paintFlagstone(ctx, S, rand) {
 // of tone. Do not raise it without checking that on a real screen.
 //
 // Worst-case stack: grain ∘ clump = 1 - (0.91)(0.965) = 0.122.
-function paintSand(ctx, S, rand) {
+function paintSand(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ S, /** @type {() => number} */ rand) {
   fillWhite(ctx, S);
   grainPass(ctx, S, rand, [
     { block: 8, amp: SAND_CLUMP, skew: SAND_SKEW },
@@ -1299,7 +1299,7 @@ function paintSand(ctx, S, rand) {
 // That is the tightest budget in the vocabulary and it is deliberate — gravel
 // carries the most contrast of any ground surface. Do not add a fourth layer
 // without taking amplitude out of one of these three.
-function paintGravel(ctx, S, rand) {
+function paintGravel(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ S, /** @type {() => number} */ rand) {
   fillWhite(ctx, S);
   const chips = chipField(S, rand, {
     count: GRAVEL_CHIPS,
@@ -1327,7 +1327,7 @@ function paintGravel(ctx, S, rand) {
 // max() rather than +: see paintGravel. Stones merge, they never stack.
 // Modulo wrap: a stone running off one edge continues on the other, so the
 // tile is seamless with no wrapped copies.
-function chipField(size, rand, { count, minPx, grades, amp }) {
+function chipField(/** @type {number} */ size, /** @type {() => number} */ rand, /** @type {{ count: number, minPx: number, grades: number, amp: number }} */ { count, minPx, grades, amp }) {
   const f = new Float32Array(size * size);
   for (let n = 0; n < count; n++) {
     // EVERY chip edge lands on an even coordinate, and every chip is an even
@@ -1374,7 +1374,7 @@ function chipField(size, rand, { count, minPx, grades, amp }) {
 // surface keeps whatever the fillRect layers drew. It draws no random numbers
 // in that case, so it must stay LAST in a painter or the two paths' rng
 // streams would diverge.
-function grainPass(ctx, size, rand, octaves) {
+function grainPass(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ size, /** @type {() => number} */ rand, /** @type {({ field: Float32Array, block?: undefined, amp?: undefined, skew?: undefined } | { field?: undefined, block: number, amp: number, skew: number })[]} */ octaves) {
   if (typeof ctx.getImageData !== 'function' || typeof ctx.putImageData !== 'function') {
     return false;
   }
@@ -1428,7 +1428,7 @@ function grainPass(ctx, size, rand, octaves) {
 // pile up. Four overlapping blob centres plus a fleck is 1 - (0.972)^5 =
 // 0.133, which is the practical worst case and is in budget; a deeper pile-up
 // than that is rare and is the clamp's job.
-function paintGrass(ctx, S, rand) {
+function paintGrass(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ S, /** @type {() => number} */ rand) {
   fillWhite(ctx, S);
   const BLOBS = 26;
   for (let n = 0; n < BLOBS; n++) {
@@ -1458,7 +1458,7 @@ function paintGrass(ctx, S, rand) {
   }
 }
 
-const PAINTERS = {
+const PAINTERS = /** @type {Record<string, Painter>} */ ({
   brick: paintBrick,
   siding: paintSiding,
   shingle: paintShingle,
@@ -1468,7 +1468,7 @@ const PAINTERS = {
   gravel: paintGravel,
   grass: paintGrass,
   flagstone: paintFlagstone,
-};
+});
 
 // Exposed for the pixel-level test, which needs to know what "in budget"
 // means without re-deriving it. Not used by the game.
