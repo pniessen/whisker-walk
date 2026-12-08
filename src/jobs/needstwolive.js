@@ -10,9 +10,15 @@ import { THREE, litMaterial } from './tools.js';
 
 export const OUTRO = 1.1; // seconds the thing takes to move once the two have done it, before the step opens
 const MARK = 0xfff1c4, MARK_ON = 0x7ee08a;
+/** @typedef {import('./needstwo.js').Moment} Moment */
+/** @typedef {[number, number, number]} Vec3 */
+/** @typedef {(x: number, z: number) => number} GroundY */
+/** @typedef {{ group: import('three').Group, update: (dt: number, taken: boolean[], k: number) => void }} TwoProp */
+/** @typedef {{ x: number, y: number, z: number }} Pt */
+/** @typedef {{ session: { net?: { sendEvent: (e: object) => void } | null, playerId?: unknown, notice: unknown, cat: { position: Pt }, remotes?: { list?: unknown } }, scene: import('three').Object3D, sparkle: { show: (id: string, at: Pt) => void, hide: (id: string) => void, pulse?: (id: string, n: number) => void }, cues: { play: (voice: string, at: object, o?: object) => unknown }, groundY?: GroundY, reduced?: boolean, note?: (tag: string, err: unknown) => void, now: () => number }} TwoKctx */
 const ARM_UP = 0.8; // metres from the ground at the barrier to its arm
 
-function mesh(group, geo, color, at, extra = {}) {
+function mesh(/** @type {import('three').Group} */ group, /** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ color, /** @type {Vec3} */ at, extra = {}) {
   const m = new THREE.Mesh(geo, litMaterial(color, extra));
   m.position.set(at[0], at[1], at[2]);
   m.castShadow = false;
@@ -25,14 +31,15 @@ function mesh(group, geo, color, at, extra = {}) {
 function pawMark() {
   const g = new THREE.Group();
   const material = litMaterial(MARK);
-  const disc = (r, x, z, y = 0) => { const m = new THREE.Mesh(prismGeo(14, r, 0.03), material); m.position.set(x, y, z); m.castShadow = false; m.userData.noCast = true; m.userData.noMerge = true; g.add(m); };
+  const disc = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ z, y = 0) => { const m = new THREE.Mesh(prismGeo(14, r, 0.03), material); m.position.set(x, y, z); m.castShadow = false; m.userData.noCast = true; m.userData.noMerge = true; g.add(m); };
   disc(0.24, 0, 0.1);
   disc(0.11, -0.28, -0.2); disc(0.11, 0, -0.32); disc(0.11, 0.28, -0.2);
   for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; disc(0.06, Math.cos(a) * TWO_RADIUS * 0.85, Math.sin(a) * TWO_RADIUS * 0.85); }
-  return { group: g, light: (on) => material.color?.set(on ? MARK_ON : MARK) };
+  return { group: g, light: (/** @type {boolean} */ on) => material.color?.set(on ? MARK_ON : MARK) };
 }
 
 // -> { group, update(dt, taken, k) } where k runs 0 (waiting) to 1 (moved).
+/** @type {Record<string, (m: Moment, y: GroundY) => TwoProp>} */
 const PROPS = {
   push(m, y) {
     const g = new THREE.Group(), bale = new THREE.Group();
@@ -87,10 +94,10 @@ const PROPS = {
   },
 };
 
-const freeTree = (root) => { root.removeFromParent?.(); root.traverse?.((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); };
+const freeTree = (/** @type {import('three').Object3D} */ root) => { root.removeFromParent?.(); root.traverse?.((o) => { const m = /** @type {{ geometry?: { dispose?: () => void }, material?: { dispose?: () => void } }} */ (o); m.geometry?.dispose?.(); m.material?.dispose?.(); }); };
 
 // The friends who are in this walk and drawn (couch play's cat two, or a room's co-walkers).
-export function friendCats(session) {
+export function friendCats(/** @type {TwoKctx['session']} */ session) {
   const list = session?.remotes?.list;
   return (Array.isArray(list) ? list : []).map((r) => (r?.group?.visible === false ? null : r?.group?.position)).filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.z));
 }
@@ -99,19 +106,19 @@ export function friendCats(session) {
  * The job's gate. k = live.js's kctx (session, scene, sparkle, cues, groundY, reduced, note); job = the recipe id; allowed() = in a room, every member shows these.
  * open(step) -> true when the step must wait; holding; update(dt) -> true once the step may open; solve(step) (the friend's device did it); ask(); close(); dispose().
  */
-export function createTwoGate(k, job, allowed) {
+export function createTwoGate(/** @type {TwoKctx} */ k, /** @type {string} */ job, /** @type {(() => boolean) | undefined} */ allowed) {
   return Object.hasOwn(MOMENTS, job) ? gateFor(MOMENTS[job], k, job, allowed) : null;
 }
-function gateFor(/** @type {import('./needstwo.js').Moment} */ m, k, job, allowed) {
+function gateFor(/** @type {Moment} */ m, /** @type {TwoKctx} */ k, /** @type {string} */ job, /** @type {(() => boolean) | undefined} */ allowed) {
   const session = k.session;
-  const y = (x, z) => k.groundY?.(x, z) ?? 0;
+  const y = (/** @type {number} */ x, /** @type {number} */ z) => k.groundY?.(x, z) ?? 0;
   const may = () => (!session.net || allowed?.() === true) && friendCats(session).length > 0;
   let solved = false, cur = /** @type {{ rule: ReturnType<typeof createTwoRule>, prop: { group: import('three').Group, update: (dt: number, taken: boolean[], k: number) => void }, marks: ReturnType<typeof pawMark>[], taken: boolean[], outro: number } | null} */ (null);
   let left = /** @type {{ group: import('three').Group } | null} */ (null); // the thing, moved out of the way, stays until the job goes
-  const tell = (done) => { try { session.net?.sendEvent({ v: 1, id: session.playerId, type: 'job-two', job, step: m.step, done }); } catch (err) { k.note?.('job', err); } };
+  const tell = (/** @type {boolean} */ done) => { try { session.net?.sendEvent({ v: 1, id: session.playerId, type: 'job-two', job, step: m.step, done }); } catch (err) { k.note?.('job', err); } };
   const hideTwinkles = () => m.marks.forEach((_, i) => k.sparkle.hide(`two${i}`));
   const strip = () => { if (!cur) return; hideTwinkles(); for (const mark of cur.marks) freeTree(mark.group); };
-  function finish(send) {
+  function finish(/** @type {boolean} */ send) {
     if (!cur || cur.outro > 0) return;
     solved = true;
     cur.outro = k.reduced ? 0.01 : OUTRO;
@@ -121,7 +128,7 @@ function gateFor(/** @type {import('./needstwo.js').Moment} */ m, k, job, allowe
   }
   return {
     get holding() { return !!cur; },
-    open(step) {
+    open(/** @type {number} */ step) {
       if (step !== m.step || solved || cur || !may()) return !!cur;
       const prop = PROPS[m.kind](m, y);
       k.scene.add(prop.group);
@@ -133,7 +140,7 @@ function gateFor(/** @type {import('./needstwo.js').Moment} */ m, k, job, allowe
       tell(false);
       return true;
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (!cur) return true;
       if (cur.outro > 0) {
         cur.outro -= dt;
@@ -156,7 +163,7 @@ function gateFor(/** @type {import('./needstwo.js').Moment} */ m, k, job, allowe
       if (r.done || r.gaveUp || !may()) finish(true); // done together, waited long enough, or the friend has gone: never stuck
       return false;
     },
-    solve(step) {
+    solve(/** @type {number} */ step) {
       if (step !== m.step) return;
       if (cur) finish(false); else solved = true;
     },

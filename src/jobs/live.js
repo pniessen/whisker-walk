@@ -58,10 +58,10 @@ export function jobHush(step, cat, held = /** @type {{ job?: unknown } | null | 
 }
 
 // A carry step a partner finished: the item goes from this device's mouth and world.
-function dropJobItem(session, step) {
+function dropJobItem(/** @type {{ carry?: { mouth?: { held?: { id?: unknown } | null, grip?: number }, items?: { take?: (id: unknown) => void } } }} */ session, step) {
   if (step?.kind !== 'carry' || !step.item) return;
   const mouth = session.carry?.mouth;
-  if (mouth?.held?.id === step.item) { mouth.held = null; mouth.grip = 0; }
+  if (mouth && mouth.held?.id === step.item) { mouth.held = null; mouth.grip = 0; }
   session.carry?.items?.take?.(step.item);
 }
 
