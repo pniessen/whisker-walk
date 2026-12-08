@@ -15,6 +15,7 @@ import { groundH, slopeAt, drawLand, placeTints, SEA_Y, COAST } from './terrain.
 import { placeScenery, drawScenery, drawRiver } from './scenery.js';
 import { createCameraRig, NEAR } from './camera.js';
 
+const DIR = new Vector3(0, 0.82, 0.57).normalize(); // the close view's direction (the style frames its overview along it)
 const LM_SCALE = 1.4; // landmarks are drawn about 9 units tall and scaled up so they read from the overview
 const SEA = 0x5fb8e0;
 const SEA_AT = [92, SEA_Y, 47]; // the water (terrain.js: the land rises out of it and the coves dip under it)
@@ -123,7 +124,9 @@ export function groundHeight(stops, /** @type {number} */ x, /** @type {number} 
   return y;
 }
 
-export function createWorldScene({ reduced = false, createRenderer = () => new WebGLRenderer({ antialias: true }) } = {}) {
+/** @typedef {import('./board.js').MapStyle} MapStyle a map style's hooks (board.js; ?mapstyle=board), or none: today's look */
+/** @param {{ reduced?: boolean, createRenderer?: () => WebGLRenderer, style?: MapStyle | null }} [o] */
+export function createWorldScene({ reduced = false, createRenderer = () => new WebGLRenderer({ antialias: true }), style = null } = {}) {
   const renderer = createRenderer();
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
   const canvas = renderer.domElement;
@@ -169,6 +172,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   scene.add(cue);
 
   const camera = new PerspectiveCamera(38, 1, 1, 600);
+  style?.setup?.({ scene, sea, land, rig, camera });
   let stops = /** @type {{ x: number, z: number, h: number }[]} */ ([]);
   const groundAt = (/** @type {number} */ x, /** @type {number} */ z) => groundHeight(stops, x, z);
   const cam = createCameraRig({ land: LAND, groundAt, reduced, fov: camera.fov }); // zoom, pan and tilt (camera.js)
@@ -186,10 +190,17 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     const t = Math.tan((camera.fov * Math.PI) / 360);
     return Math.max(205 / (2 * t * camera.aspect), 112 / (2 * t)) * 1.02;
   }
-  function fit() { cam.setRange(NEAR, overviewDist()); }
+  function fit() {
+    const o = style?.overview?.(camera, DIR); // the style's own whole-map framing (the board's), else the land's
+    if (o) { cam.setFrame({ centre: o.at, land: o.land, lockTilt: true }); cam.setRange(NEAR, o.dist); aim(); } else cam.setRange(NEAR, overviewDist());
+  }
 
   const api = {
-    canvas, camera, cam, groundAt,
+    canvas, camera, cam, groundAt, style,
+    /** Where a place's name goes (the style's), or null: over its plaza. */
+    anchor: (/** @type {{ id: string, x: number, z: number, h: number }} */ s) => style?.anchor?.(s) ?? null,
+    /** A tap the style takes for itself (a die, a token), or null. */
+    tap: (/** @type {number} */ px, /** @type {number} */ py) => style?.tap?.(px, py, w, h) ?? null,
     /** Zoomed all the way out (or nearly): the whole map. */
     get overview() { return cam.whole; },
     get catObject() { return cat; },
@@ -211,10 +222,11 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       land.geometry.dispose();
       /** @type {{ id: string, pivot: number[], geometry: BufferGeometry }[]} */
       const list = [];
-      land.geometry = buildTerrain(model, list);
+      land.geometry = style ? style.terrain(model) : buildTerrain(model, list);
       stops = model.stops;
       for (const m of movers.values()) { movers.delete(m.name); m.geometry.dispose(); props.remove(m); }
       for (const pt of list) { const m = new Mesh(pt.geometry, land.material); m.name = pt.id; m.position.fromArray(pt.pivot); props.add(m); movers.set(pt.id, m); }
+      if (style) fit();
       const now = new Set([...model.graph.nodes.values()].filter((n) => n.gate).map((n) => n.id));
       for (const [id, g] of gates) {
         if (now.has(id)) continue;
@@ -237,11 +249,11 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       const k = length / (Math.max(size.x, size.z) || 1);
       cat.scale.multiplyScalar(k);
       const lo = new Box3().setFromObject(cat);
-      cat.position.y -= lo.min.y; // feet on the ground
+      cat.position.y -= lo.min.y - (style?.catLift ?? 0); // feet on the ground (or the style's base)
       rig.add(cat);
     },
     /** The cat stands here, facing this way. */
-    putCat(x, z, hh, yaw) { rig.position.set(x, hh + 0.2, z); rig.rotation.y = yaw; },
+    putCat(x, z, hh, yaw) { rig.position.set(x, style?.catY ? style.catY(x, z, hh) : hh + 0.2, z); rig.rotation.y = yaw; },
     follow(x, z, hh) { cam.follow(x, z, hh); },
     /** Move the camera toward where it wants to be; true while it still moves. */
     step(dt) {
@@ -254,7 +266,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
         if (g.mat) g.mat.opacity = Math.max(0, 1 - (g.t - fadeAt) / GATE_FADE_S);
         if (g.t >= fadeAt + GATE_FADE_S) { scene.remove(g.group); g.mat?.dispose(); opening.splice(i, 1); }
       }
-      const moved = cam.step(dt) || opening.length > 0;
+      const moved = cam.step(dt) || opening.length > 0 || !!style?.step?.(dt);
       aim();
       return moved;
     },
@@ -288,7 +300,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     dispose() {
       for (const m of movers.values()) m.geometry.dispose();
       land.geometry.dispose(); land.material.dispose(); sea.geometry.dispose(); sea.material.dispose();
-      cue.geometry.dispose(); cue.material.dispose();
+      cue.geometry.dispose(); cue.material.dispose(); style?.dispose?.();
       for (const g of [gp.posts, gp.left, gp.right]) g.dispose();
       gateMat.dispose();
       for (const g of opening) g.mat?.dispose();
