@@ -51,7 +51,7 @@ import { useCatKeyBackup, dropCatKeyBackup, applyKeyState, forgetSyncBase } from
 import { mergeUsage } from './usage.js';
 import { FIGHT_MOVE_IDS, earnedMoves } from './fightmoves.js';
 import { prizesWonBy } from './visits.js';
-import { mergeHolidays, holidayPiecesOwned, mergeHolidayFinds } from './foundwear/holidaywear.js';
+import { mergeHolidays, holidayPiecesOwned, mergeHolidayFinds } from './foundwear/holidaywear.js'; import { mergeMonthly } from './monthlysave.js'; // monthly events
 import { sanitizeEvents, eventWear } from './giftevents.js';
 import { SAVE_KEY, HOLIDAY_AREAS } from './progcatalogue.js';
 import { summarizeSaveForPreview, sanitizeFoundWear } from './progsanitize.js';
@@ -79,7 +79,7 @@ export function payloadApi(ctx) {
       const localFound = ctx.state.foundWear;
       const localEvents = ctx.state.events;
       const localHolidays = ctx.state.holidays;
-      const localHolidayFinds = ctx.state.holidayFinds;
+      const localHolidayFinds = ctx.state.holidayFinds, localMonthly = ctx.state.monthly;
       const localVisits = ctx.state.visits;
       const localSeen = ctx.state.visitPrizesSeen;
       const localCustomCats = ctx.state.customCats, localMoreSlots = ctx.state.moreCatSlots;
@@ -126,7 +126,7 @@ export function payloadApi(ctx) {
       }
       // Holiday pieces likewise: either side's earned bits are kept, and their pieces owned.
       ctx.state.holidays = mergeHolidays(localHolidays, ctx.state.holidays);
-      ctx.state.holidayFinds = mergeHolidayFinds(localHolidayFinds, ctx.state.holidayFinds, HOLIDAY_AREAS);
+      ctx.state.holidayFinds = mergeHolidayFinds(localHolidayFinds, ctx.state.holidayFinds, HOLIDAY_AREAS); ctx.state.monthly = mergeMonthly(localMonthly, ctx.state.monthly); // a monthly find kept on either side stays
       for (const id of holidayPiecesOwned(ctx.state.holidays)) {
         if (!ctx.state.unlocked.accessories.includes(id)) ctx.state.unlocked.accessories.push(id);
       }

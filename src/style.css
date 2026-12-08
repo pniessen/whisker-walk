@@ -968,7 +968,7 @@ body.touch-mode:not(.left-handed) .hud-top {
 .pause-view-chip:focus-visible { outline: 3px solid #ffe27a; outline-offset: 2px; }
 .pause-card .secondary { background: transparent; color: #f1e0c2; border: 1px solid #8c9bb4;
   font-size: 0.95rem; }
-.pause-card .primary:hover { filter: brightness(1.08); }
+.pause-card .primary:hover { filter: brightness(1.08); } /* Keep exploring and Head home: one real choice, the same pill, a calm colour each */ .pause-card .choice { border-radius: 999px; min-height: 48px; min-width: 220px; padding: 12px 30px; font: inherit; font-weight: 700; font-size: 1.05rem; color: #1c2431; border: 0; cursor: pointer; } .pause-card .choice-stay { background: #a9d8c0; } .pause-card .choice-home { background: #f0d08f; } .pause-card .choice:hover { filter: brightness(1.08); }
 .pause-card .secondary:hover { background: rgba(241, 224, 194, 0.08); }
 .screen-panel .controls-hint { margin: 2px 0 0; font-size: 0.85rem; line-height: 1.45;
   color: #a8c0e0; background: rgba(28, 36, 49, 0.55); border-radius: 12px; padding: 8px 12px; }
@@ -981,7 +981,7 @@ body.touch-mode:not(.left-handed) .hud-top {
   .screen-panel h1 { font-size: 1.7rem; }
   .screen-cat { width: 96px; height: 96px; margin: 0; }
   .screen-actions { gap: 8px; }
-  .pause-card .primary, .pause-card .secondary { min-height: 44px; padding: 8px 24px; }
+  .pause-card .primary, .pause-card .secondary { min-height: 44px; padding: 8px 24px; } .pause-card .choice { min-height: 44px; padding: 8px 24px; }
   .screen-panel .controls-hint { font-size: 0.78rem; padding: 6px 10px; }
 }
 .cross-card h2 { font-size: 1.6rem; }
@@ -3050,7 +3050,7 @@ html.phone .hud-badge-more { font-size: 12px; }
   /* Ready? / Paused / the walk summary: one column, buttons as wide as the card */
   .screen-panel:has(.screen-cat) { grid-template-columns: minmax(0, 1fr); }
   .screen-cat { width: 64px; height: 64px; }
-  .pause-card .primary, .pause-card .secondary { min-width: 0; width: 100%; }
+  .pause-card .primary, .pause-card .secondary { min-width: 0; width: 100%; } .pause-card .choice { min-width: 0; width: 100%; }
 }
 
 /* --- The walk on the narrowest phones (320px: a small phone with Display

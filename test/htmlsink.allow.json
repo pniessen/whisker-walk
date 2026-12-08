@@ -211,6 +211,13 @@
    }
   },
   {
+   "file": "src/ui/pickhelp.js",
+   "why": "The crew's emblem: a constant <svg> string from the word set's EMBLEMS table (the same drawing clanpicker.js shows on the card), no player text.",
+   "items": {
+    "suggest::emblemOf(id)": 1
+   }
+  },
+  {
    "file": "src/ui/clanpicker.js",
    "why": "Boolean flag printed as a literal true/false.",
    "items": {
@@ -400,7 +407,7 @@
    "file": "src/ui/hud.js",
    "why": "Goal text comes from the static GOAL_POOL catalog (walkresume restores ids only). Audit finding 6: wrap in escapeHtml to drop this entry.",
    "items": {
-    "setGoals::sink=goals.map((g) => `<div class=\"goal ${g.done ? 'done' : ''}${g === next ? ' next' : ''}\">${g.done ? '✓' : '○'} ${g.text}` + (g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${g.target}` : '') + `</div>` + (g === next ? goalHowHtml(g) : '') ).join('')": 1,
+    "setGoals::sink=(el.classList.contains('one') && next ? [next] : goals).map((g) => `<div class=\"goal ${g.done ? 'done' : ''}${g === next ? ' next' : ''}\">${g.done ? '✓' : '○'} ${g.text}` + (g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${g.target}` : '') + `</div>` + (g === next ? goalHowHtml(g) : '') ).join('')": 1,
     "setGoals::g.text": 1
    }
   },

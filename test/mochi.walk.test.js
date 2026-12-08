@@ -40,7 +40,7 @@ describe('Mochi on a real walk', () => {
   it('switch off: the walk is as it is today, she circles her gate and nothing is fetched', async () => {
     setMochiForced(false);
     const { h, session } = await at('park');
-    expect(session.story).toBeNull(); // (the Park has no story of its own)
+    expect(session.story?.mochi).toBeUndefined(); // (the Park's own story, the Blackbirds' Tree, runs alone)
     const kit = session.kittenEnc.group;
     frames(session, 4);
     expect(kit.userData.jobHeld).toBeUndefined();
