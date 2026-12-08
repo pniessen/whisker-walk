@@ -2,7 +2,7 @@
 // a count goes up and when one is done. The deeds are counted through the walk's own goal book (session.goals.note), as a
 // pick-up or a greeting would count them: the deed itself is not filmed.
 export default {
-  id: 'tally-daily', place: 'neighborhood', title: 'Daily tallies (the goals box)',
+  id: 'tally-daily', place: 'neighborhood', title: 'Daily tallies (Today’s errands list)',
   premise: 'Three goals a walk, e.g. “Spot 4 animals”; the first unfinished one has a line saying how (src/goals.js, ui/hud.js setGoals)',
   async *run(h) {
     await h.load({ place: 'neighborhood', save: (p) => { p.state.placeStories = { ...(p.state.placeStories ?? {}), neighborhood: { step: 9, done: 1, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] } }; } });
@@ -18,7 +18,7 @@ export default {
     const g = goals().find((x) => !x.done && x.target > 1) ?? goals().find((x) => !x.done);
     yield* h.step({ title: `one towards “${g.text}”`, kind: 'count', intent: 'The number in the box goes up by one', act: () => deed(g.type), check: () => g.progress >= 1 });
     yield* h.step({
-      title: `finish “${g.text}”`, kind: 'done', intent: 'A tick in the box, a “Goal complete” toast and points; the next goal gets the how-line',
+      title: `finish “${g.text}”`, kind: 'done', intent: 'A tick in the list, an “Errand done” toast and points; the next goal gets the how-line',
       act: async () => { while (!g.done) { deed(g.type); await h.sleep(150); } }, check: () => g.done,
     });
     yield* h.step({
