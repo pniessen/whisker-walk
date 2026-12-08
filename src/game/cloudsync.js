@@ -13,8 +13,8 @@ import { summarizeSaveForPreview, sanitizeSave, CATALOG } from '../progression.j
 import { saveIsNewer, updateLine } from '../saveformat.js';
 import { note, track } from '../diagnostics.js';
 import { toastLifeMs } from '../ui/toastlife.js';
-import { isPlayerId } from '../colony.js';
-import { snapshotKeyState, applyKeyState, backUpCatKey, catKeyFromPayload, forgetSyncBase } from '../catkey.js';
+import { snapshotKeyState, applyKeyState, forgetSyncBase } from '../catkey.js';
+import { composePayload, applyCloudLoad } from './cloudpayload.js';
 import { phrase } from '../clanphrases.js';
 import { mergeColony } from '../colony.js';
 import { mergeUsage } from '../usage.js';
@@ -130,20 +130,6 @@ export function walkingNameSaved({ petName = null } = /** @type {any} */ ({})) {
 }
 
 // makeCloud is injectable for tests; the game always uses createLiveCloud.
-const SOCIAL_MAX = 500; // ids per list; the same cap the met list keeps
-function idList(list) {
-  try { return (list?.all?.() ?? []).filter(isPlayerId).slice(0, SOCIAL_MAX); } catch { return []; }
-}
-function addIds(list, ids) {
-  if (!list || !Array.isArray(ids)) return;
-  try {
-    let n = idList(list).length;
-    for (const id of ids) {
-      if (n >= SOCIAL_MAX) break;
-      if (isPlayerId(id) && !list.has(id)) { list.add(id); n += 1; }
-    }
-  } catch { /* a list that cannot be written to just stays as it is */ }
-}
 // pid, met and blocked are optional (cat login, milestone 1): this device's cat
 // id and its two lists of other players' ids. Without them the payload is as it
 // was before and a load keeps whatever cat key the device has.
@@ -225,19 +211,8 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   const readCloudLink = () => readLink(storage);
   const writeCloudLink = (code, secret) => writeLink(storage, code, secret);
   const clearCloudLink = () => clearLink(storage);
-  // deep-cloned snapshot: composed once per RPC call so an in-flight
-  // fire-and-forget send can't pick up a further mutation mid-flight.
-  function composeCloudPayload(/** @type {{ album?: boolean }} */ { album: withAlbum = true } = {}) {
-    // savedAt says which side was saved later, for a choice both devices changed.
-    // The photos go up with a plain save; a catch-up leaves them where they are.
-    const payload = { save: progression.state, savedAt: Date.now() };
-    if (withAlbum) payload.album = album.serialize();
-    // Which cat this is, so a device that loads the save can become that cat
-    // (src/catkey.js). Ids only, never the secret: that comes with the row.
-    if (isPlayerId(pid)) payload.cat = { id: pid };
-    if (met || blocked) payload.social = { met: idList(met), blocked: idList(blocked) };
-    return JSON.parse(JSON.stringify(payload));
-  }
+  /** @param {{ album?: boolean }} [opts] */
+  const composeCloudPayload = (opts) => composePayload({ progression, album, pid, met, blocked }, opts);
   // 'denied' means this code/secret pair no longer authorizes writes
   // (e.g. re-linked elsewhere) — surfaced once per link, not on every
   // subsequent auto-sync, so it doesn't spam a toast after every walk.
@@ -369,44 +344,14 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
         return { ok: false, error: 'Could not reach the cloud — check your connection and try again.' };
       }
     },
-    // "Load from cloud" step 2 (after user confirms the overwrite): the
-    // returned row secret — NOT psecret — is what future saveToCloud
-    // calls from this device must use.
+    // "Load from cloud" step 2, after the confirm card (cloudpayload.js writes it).
     async confirmLoad(preview) {
-      if (!preview) return { ok: false, error: 'Nothing to load.' };
-      const FAILED = { ok: false, error: 'That didn’t work, so nothing was changed.' };
-      // The cat that comes with the save (src/catkey.js): its id and the row
-      // secret become this device's key, so the profile, friends, colony and
-      // group name are the same cat here. Null: an older save, which keeps this
-      // device's own key as before.
-      const newKey = catKeyFromPayload(preview.payload, preview.secret);
-      let before;
-      try { before = snapshotKeyState(storage); } catch { return FAILED; }
-      // Order: the old key is kept first (with the save's own before-cloud copy,
-      // which replaceFromPayload writes), then the key and link change together,
-      // then the save. If any step fails the old four are put back.
-      if (!backUpCatKey(storage)) return FAILED;
-      const next = { ...before, code: preview.code, linkSecret: preview.secret };
-      if (newKey) { next.id = newKey.id; next.secret = newKey.secret; }
-      if (!applyKeyState(storage, next)) return FAILED;
-      let replaced = false;
-      try { replaced = progression.replaceFromPayload(preview.payload.save) !== false; } catch (err) { note('cloud', err); }
-      if (!replaced) {
-        applyKeyState(storage, before);
-        return FAILED;
+      const result = applyCloudLoad(preview, { storage, progression, album, met, blocked });
+      if (result.ok) {
+        psecretCache = null; // read again from storage if it changed
+        deniedNotified = false;
       }
-      // The same code can come back newer than the base this device kept: forget it, so the next
-      // catch-up does not count what came in twice (a changed code already forgot it, in applyKeyState).
-      forgetSyncBase(storage);
-      album.replaceFromPayload(preview.payload.album ?? { version: 1, photos: [] });
-      // The friends the cat had met, and the visitors it hid, join this device's.
-      addIds(met, preview.payload.social?.met);
-      addIds(blocked, preview.payload.social?.blocked);
-      psecretCache = null; // read again from storage if it changed
-      deniedNotified = false;
-      if (!newKey) return { ok: true, keptKey: true };
-      // The page reads the id once, at boot: a different cat needs a reload.
-      return newKey.id !== before.id || newKey.secret !== before.secret ? { ok: true, reload: true } : { ok: true };
+      return result;
     },
     async syncNow() {
       if (!readCloudLink()) return runSync();
