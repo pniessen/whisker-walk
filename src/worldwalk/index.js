@@ -65,7 +65,7 @@ export function createWalkMap(deps) {
   let barSig = '';
 
   const walker = createWalker({ model, reduced, onArrive: (node) => { loop.invalidate(); const id = wanted ?? stopOfNode(node); wanted = null; if (id) showCard(id); } });
-  const features = createFeatureHost({ own: [createSway({ scene: () => scene, reduced: () => reduced })], ...deps.features });
+  const features = createFeatureHost({ own: [createSway({ scene: () => scene, reduced: () => reduced, paced: () => !!root.hasAttribute?.('data-wwm-paced') })], ...deps.features });
 
   const root = doc.createElement('div');
   root.className = 'wwm';
