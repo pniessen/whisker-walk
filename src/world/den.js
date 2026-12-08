@@ -48,6 +48,8 @@ import { litMaterial } from '../render/materials.js';
 import { DEN_SPOTS } from '../den.js';
 import { SURE_CLAWS_ID } from '../climbing.js';
 import { cosyShell } from './dencosy.js';
+import { CART_DEN_BUILDERS } from './dencart.js';
+import { IVY_FIXTURE, buildFlap, createFlapLife } from './denflap.js';
 
 const mat = (color, extra) => litMaterial(color, extra);
 const box = (w, h, d, color, extra) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, extra));
@@ -311,6 +313,7 @@ export const DEN_FIXTURES = [
     colliders: [{ x: -7.6, z: 7.4, r: 0.35 }],
     make: () => b.logBasket(-7.6, 7.4),
   },
+  { ...IVY_FIXTURE, make: () => new THREE.Group() }, // the ivy pot and the hidden cat flap behind it (denflap.js draws both)
 ];
 
 // Flat detail: everything under ankle height, which is everything the camera
@@ -574,6 +577,7 @@ function buildDresser(spot) {
 }
 
 const BUILDERS = {
+  ...CART_DEN_BUILDERS,
   rug: buildRug,
   cattree: buildCatTree,
   fishtank: buildFishTank,
@@ -639,6 +643,7 @@ export function build(scene, { placed = {}, wind } = /** @type {any} */ ({})) {
   flatDetail(scene);
 
   const colliders = [];
+  const flap = buildFlap(scene);
   // Cloned, not shared: FIXED_PERCHES is module state and a walk session holds
   // onto the perch it is standing on (game/interactions.js's session.perched),
   // so handing every den walk the same objects would let one walk's mutation
@@ -728,6 +733,7 @@ export function build(scene, { placed = {}, wind } = /** @type {any} */ ({})) {
 
   return {
     furniture,
+    life: (ctx) => createFlapLife(flap, ctx),
     name: 'Your Den',
     colliders,
     bounds: { minX: -BOUND, maxX: BOUND, minZ: -BOUND, maxZ: BOUND },

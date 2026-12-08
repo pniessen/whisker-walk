@@ -18,6 +18,7 @@ export const RESET_KEYS = Object.freeze([
   'whisker-walk-met', 'whisker-walk-blocked', // the players she met and hid
   'whisker-walk-resume', // a walk left half way
   'whisker-walk-bday-candles', 'whisker-walk-bday-song', 'whisker-walk-den-day', // once-a-day things
+  'whisker-walk-race-week', // her best race times this week, and whether the week's prize is paid (src/raceweek.js)
   'whisker-walk-roofs-guide', 'whisker-walk-buttons', // first-time guides, and which button words she has learned
 ]);
 /** Reset too, named from the word set the page was built with (src/ui/clanpicker.js): the first-time clan card. */
@@ -33,7 +34,8 @@ export const KEPT_KEYS = Object.freeze([
   'whisker-walk-redeem-rest', // the guessing rest of the code box: a fresh cat must not skip it
   'whisker-walk-crash-log', // the device's sanitised crash log (src/crashlog.js): about the device, not the cat
   'whisker-walk-perf-log', // the device's performance log (src/perflog.js): numbers about the device, not the cat
-  'whisker-walk-perf-upload', // this install's random performance-report token and the day of its last summary (src/perfupload.js): not derived from the cat
+  'whisker-walk-perf-upload', // the day of this install's last performance summary (src/perfupload.js; an older device may still hold a token, no longer sent): not derived from the cat
+  'whisker-walk-telemetry', // the play and speed reports' note of how the last session ended, and an unfinished walk's row (src/telemetry.js): about the device, not the cat
   'whisker-walk-job-log', // where players got stuck in place jobs (src/jobs/joblog.js): device only, never uploaded
   'whisker-walk-mochi-log', // how Mochi's walks and her lesson went (src/placestory/mochi/log.js): device only, never uploaded
   'whisker-walk-coop', // couch co-op settings (follow, pads) are per device, like the TV mode
@@ -47,7 +49,7 @@ export const KEPT_KEYS = Object.freeze([
 export const NOT_KEYS = Object.freeze(['whisker-walk-redeem-v1', 'whisker-walk-series-v1', 'whisker-walk-']); // and the bare prefix the Board save mirror matches (src/board/save.js)
 
 /** 'reset' | 'kept' | null (null: not classified, which test/freshcat.keys.test.js refuses). */
-export function classify(key) {
+export function classify(/** @type {unknown} */ key) {
   if (typeof key !== 'string') return null;
   if (KEPT_KEYS.includes(key)) return 'kept';
   if (RESET_KEYS.includes(key) || RESET_PATTERNS.some((re) => re.test(key))) return 'reset';
@@ -55,7 +57,7 @@ export function classify(key) {
 }
 
 /** Every reset key this storage holds (the known names, and any other that matches a pattern). */
-export function resetKeysIn(storage) {
+export function resetKeysIn(/** @type {Storage} */ storage) {
   const out = new Set();
   try {
     for (let i = 0; i < (storage?.length ?? 0); i++) {

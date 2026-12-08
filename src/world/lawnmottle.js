@@ -9,8 +9,8 @@ import { smoothField, smoothstep, lerp3 } from './dressing.js';
 // neighbourhood's lawn (its own salt).
 const LAWN_WARM = [1.07, 1.04, 0.86];
 const LAWN_COOL = [0.86, 0.95, 0.97];
-export function lawnMottle(salt) {
-  return (x, z) => {
+export function lawnMottle(/** @type {number} */ salt) {
+  return (/** @type {number} */ x, /** @type {number} */ z) => {
     const f = 0.65 * smoothField(x, z, salt, 20) + 0.35 * smoothField(x, z, salt + 20, 9);
     const warm = smoothstep(0.05, 0.55, f);
     const cool = smoothstep(-0.05, -0.55, f);

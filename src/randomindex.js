@@ -8,7 +8,7 @@
 // above the largest multiple of n are thrown away and redrawn. For n = 256 or
 // 1,024 nothing is ever rejected; for n = 100 the chance is 96 in 2^32. The try cap
 // only matters for a broken source that never returns a usable value.
-export function randomIndex(n, nextUint32) {
+export function randomIndex(/** @type {number} */ n, /** @type {() => number} */ nextUint32) {
   const limit = Math.floor(2 ** 32 / n) * n;
   let x = nextUint32();
   for (let tries = 1; x >= limit && tries < 64; tries++) x = nextUint32();

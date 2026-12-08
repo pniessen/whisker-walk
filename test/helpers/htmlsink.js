@@ -9,7 +9,7 @@
 //      `insertAdjacentHTML(pos, rhs)`, when rhs is not itself a literal/template/safe helper
 //      (kind 'rhs'; a plain identifier there is fine only if it is on the allowlist).
 // Each `${expr}` (or non-literal `+` operand) is classified SAFE or UNCLASSIFIED.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import * as espree from 'espree';
 
@@ -506,8 +506,8 @@ function propsNamed(node, re, out = []) {
 }
 export function knownFindings({ root = process.cwd() } = {}) {
   const found = [];
-  const prog = parse(readFileSync(join(root, 'src/progression.js'), 'utf8'));
-  const pn = propsNamed(prog, /^petName$/).filter((p) => p.value.type !== 'Literal');
+  const progFiles = ['src/progression.js', 'src/progsanitize.js'].filter((f) => existsSync(join(root, f))); // the cleaning moved to progsanitize.js (#264)
+  const pn = progFiles.flatMap((f) => propsNamed(parse(readFileSync(join(root, f), 'utf8')), /^petName$/)).filter((p) => p.value.type !== 'Literal');
   if (pn.length && pn.some((p) => !hasCall(p.value, NAME_GUARDS))) found.push('F2');
   const colony = parse(readFileSync(join(root, 'src/colony.js'), 'utf8'));
   const names = propsNamed(colony, /^(petName|joinerPetName|inviterPetName)$/);

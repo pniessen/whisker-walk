@@ -3,6 +3,7 @@
 // front at the bottom. Pure data, no DOM. Not true positions: those put some
 // spots under 44 px apart on a phone. The order of x and z is kept, and
 // planOrderOk() checks it against DEN_SPOTS so a new spot cannot be forgotten.
+import { CART_DEN_ICONS } from '../cart.js';
 export const PLAN_COLS = 5;
 export const PLAN_ROWS = 5;
 
@@ -40,6 +41,7 @@ export function planOrderOk(spots, cells = PLAN_CELLS) {
 }
 
 export const ITEM_ICON = Object.freeze({
+  ...CART_DEN_ICONS,
   rug: '🟫', cattree: '🌳', fishtank: '🐟', bed: '🍩', lamp: '💡', scratcher: '🪵',
   toybasket: '🧺', plant: '🪴', tunnel: '🛝', armchair: '🛋️', telly: '📺', dresser: '🗄️',
 });

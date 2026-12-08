@@ -29,6 +29,7 @@
     "ios:refresh": "node ios/refresh.mjs",
     "ios:schedule": "node ios/schedule.mjs",
     "typecheck": "node scripts/typecheck.mjs",
+    "typecheck:nia": "node scripts/typecheck.mjs --project jsconfig.noimplicitany.json --baseline scripts/typecheck-nia-baseline.json",
     "lint": "eslint src",
     "anycheck": "node scripts/anyratchet.mjs",
     "filesize": "node scripts/filesize.mjs",

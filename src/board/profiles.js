@@ -8,7 +8,7 @@ import { readIndex, setActive, addPlayer } from '../players.js';
 export const PROFILE_MAP_KEY = 'whisker-walk-board-profiles';
 
 /** { profileId: playerId } from the raw store; {} for anything else. */
-export function readMap(raw) {
+export function readMap(/** @type {{ getItem: (k: string) => string | null }} */ raw) {
   try {
     const v = JSON.parse(raw.getItem(PROFILE_MAP_KEY) ?? '{}');
     if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
@@ -24,9 +24,11 @@ export function readMap(raw) {
  * @param {string | null | undefined} profileId
  * @param {{ active: string, players: { id: string }[] }} index
  * @param {number} maxPlayers
+ * @param {string} [kind]  Board's player type ('profile', 'guest', 'ai'). A Guest gets a fresh id every launch, so
+ *   it never gets a cat of its own and is never remembered: it plays the cat that is active (nothing added, nothing lost).
  */
-export function decide(map, profileId, index, maxPlayers) {
-  if (!profileId) return { do: 'stay' };
+export function decide(map, profileId, index, maxPlayers, kind = 'profile') {
+  if (!profileId || kind !== 'profile') return { do: 'stay' };
   const mine = map[profileId];
   if (mine && index.players.some((p) => p.id === mine)) return mine === index.active ? { do: 'stay' } : { do: 'switch', id: mine };
   // Never seen (or its player was removed). The first profile ever keeps the cat already here; any later one gets
@@ -46,7 +48,7 @@ export function decide(map, profileId, index, maxPlayers) {
  */
 export function apply(raw, profileId, plan, saveKey) {
   const map = readMap(raw);
-  const write = (id) => raw.setItem(PROFILE_MAP_KEY, JSON.stringify({ ...map, [profileId]: id }));
+  const write = (/** @type {string | undefined} */ id) => raw.setItem(PROFILE_MAP_KEY, JSON.stringify({ ...map, [profileId]: id }));
   if (plan.do === 'adopt') { write(readIndex(raw).active); return false; }
   if (plan.do === 'switch') return setActive(raw, plan.id);
   if (plan.do === 'add') {

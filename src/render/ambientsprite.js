@@ -8,7 +8,7 @@ import * as THREE from 'three';
 // inside the inscribed circle so the shader can rotate them without clipping
 // a corner.
 // ---------------------------------------------------------------------------
-export function makeSprite(kind) {
+export function makeSprite(/** @type {string} */ kind) {
   const n = 64;
   const canvas = document.createElement('canvas');
   canvas.width = n;
@@ -82,7 +82,7 @@ export function makeSprite(kind) {
 // multiplier and a per-point (rotation, squash) pair. Squashing the sprite
 // along one axis is what makes a leaf read as tumbling and a moth as beating
 // its wings, with no extra geometry.
-export function makeMaterial(k, map) {
+export function makeMaterial(/** @type {{ size: number, additive?: boolean }} */ k, /** @type {import('three').Texture} */ map) {
   const material = new THREE.PointsMaterial({
     map,
     size: k.size,

@@ -38,10 +38,10 @@ export interface WalkSession {
   story?: ReturnType<typeof import('../placestory/host.js').createPlaceStory>;
   farm: FrameRig; market?: FrameRig; job?: { update(...args: unknown[]): unknown; afterCamera(...args: unknown[]): unknown; active?: boolean; done?: boolean; over?: boolean } | null;
   winterLights?: import('../game/winterlights.js').WinterLights | null; winterLit?: number | null;
-  find: FrameRig; holidayFinds?: { update(...args: unknown[]): unknown; handle(...args: unknown[]): boolean; restore(log: unknown): void; dispose?(): void } | null;
+  find: import('./foundwear.js').Find; holidayFinds?: { update(...args: unknown[]): unknown; handle(...args: unknown[]): boolean; restore(log: unknown): void; dispose?(): void } | null;
   goldMice: FrameRig & { checkFind(pos: THREE.Vector3, y: number): { id: string } | null; remove(id: string): void };
   critters: FrameRig & { bumps?: Bumps }; dog: FrameRig; ghosts: FrameRig; knockables: FrameRig; tippables: FrameRig; pushThroughs: { update(...args: unknown[]): { by: number; kind: string }[] };
-  traversal: FrameRig & { late(...args: unknown[]): unknown; busy: boolean }; secrets: FrameRig; scent: FrameRig;
+  traversal: FrameRig & { late(...args: unknown[]): unknown; busy: boolean }; secrets: FrameRig; scent: FrameRig & { trailTo?(from: THREE.Vector3, to: { x: number; z: number }, opts?: { maxDist?: number; rand?: () => number }): unknown };
   ambient: FrameRig; balloons: FrameRig; clouds: FrameRig; decals: FrameRig; fish: FrameRig; grass: FrameRig; paws: FrameRig;
   shadows: FrameRig; stripTiles: FrameRig & { settle(x: number, z: number): void }; skyLife: FrameRig; water: FrameRig; waterDress: FrameRig; wind: FrameRig;
   rustle?: FrameRig;  treeFade?: FrameRig & { prewarm(fn: () => void): void }; birthday?: FrameRig; fightCam?: (FrameRig & { weight?: number; view?: unknown; cuts?: number }) | null;
@@ -49,7 +49,7 @@ export interface WalkSession {
   chatBubbles?: FrameRig; chatWheel?: { openFromKeyboard?: () => void; closeFromKeyboard?: () => void };
   sendPhrase(...args: unknown[]): void;
   storyCard?: { open(): void; isOpen?(): boolean; isPending?(): boolean; update(...args: unknown[]): unknown; dispose?(): void } | null;
-  trial?: import('./trials.js').TrialRunner | null; trialWake?: (() => void) | null;
+  trial?: import('./trials.js').TrialRunner | null; trialWake?: (() => void) | null; wants?: { update(dt: number): void; dispose(): void } | null;
   trialStory?: { holdOffer(): boolean; failed(): void } | null; storyLooking?: boolean;
   findCard?: unknown; crossing?: unknown;
   goals?: { goals: { id?: string; duo?: boolean; done?: boolean }[]; note(type: string): unknown };
@@ -84,7 +84,7 @@ export interface WalkSession {
   walkOnAnswer?: { via: string; at: number; pending: boolean } | null; walkOnWatch?: (() => void) | null;
   // Yarn, boops and the room (netevents.js, yarnshare.js, interactions.js)
   walk?: { carried: number; carryCap: number }; batCount?: number; batReady?: boolean; yarnSpot?: { x: number; z: number; where: string } | null;
-  yarnStuck?: number; yarnCheck?: number; yarnGrace?: number; yarnAlone?: number; rally?: { count: number; lastId: string; at: number } | null;
+  yarnStuck?: number; yarnCheck?: number; yarnGrace?: number; together?: boolean; yarnAlone?: number; rally?: { count: number; lastId: string; at: number } | null;
   pendingBoop?: unknown; incomingBoop?: unknown; tagChain?: unknown; groomTimers?: Map<string, number>; duetWindow?: unknown;
   petName?: string; isBlocked?: (id: string) => boolean; netOffs: (() => void)[];
   // Hints, prompts and the Ready card

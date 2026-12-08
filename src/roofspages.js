@@ -5,6 +5,7 @@
 import { phrase } from './clanphrases.js';
 
 export const ROOFS_FIND_IDS = Object.freeze(['garden', 'loft', 'vane', 'skylight', 'telescope', 'chimney']);
+/** @param {string} id */
 export const roofsPageId = (id) => 'roof' + id;
 export const ROOFS_JOURNAL_TYPES = Object.freeze(ROOFS_FIND_IDS.map(roofsPageId));
 

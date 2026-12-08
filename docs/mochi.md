@@ -1,7 +1,7 @@
-# Mochi Grows Up, slice 1: how it is built
+# Mochi Grows Up, slices 1 and 2: how it is built
 
 Design: `docs/superpowers/specs/2026-12-06-new-arcs-design.md` (sections 4 and 5). This page is only the map of the code and
-the numbers a builder will want to tune. **Slice 1 is behind `?mochi=1` and OFF by default.** With the switch off a walk is
+the numbers a builder will want to tune. **Slice 1 is ON for everyone (owner, 2026-12-06); `?mochi=0` turns it off for one page load.** With the switch off a walk is
 exactly as it was (Mochi circles her gate, nothing is fetched).
 
 ## What it does
@@ -63,3 +63,23 @@ behaviour.
 
 Pictures: `tools/verify/mochi-s1.html` (shots `follow`, `cant`, `try1`, `try2`, `win`, `bead`, `beadfar`), taken with
 `scripts/record-page.mjs`.
+
+## Slice 2: "The Hayloft, and home" (ON for everyone, owner 2026-12-06; no `?mochi=2`)
+
+Design: `docs/superpowers/specs/2026-12-07-next-arcs-design.md`, section A.3 (the owner's decisions are recorded at its end). **No save change:**
+every bit is in the `mochi` record's existing fields (`next.js` names them: flags bit 1 Hush, bits 6/12/18 Hayloft seen/done/clean; `keeps` bit 0
+the corn-husk mouse; `slot[2]` the keepsakes standing on her shelf). Lessons pay Heart through the existing `quest` tag.
+
+| Piece | File | Notes |
+|---|---|---|
+| She follows at the Farm, and in the den | `placestory/hook.js` | `mochiHere` gains `farm` and `den`. The Farm's `farm-kitten` job is hushed while the Hayloft waits (`quietStoryJobs`). |
+| The pointer | `mochi/next.js`, `ui/nextthing.js`, `worldmap.js`, `ui/territorymap.js` | Home line "Mochi wants to go to ..." (rule 0, after the clan pick) and her face on the Farm on the map, while Up is learned and the Hayloft is not done. Start-up. |
+| The camera | `mochi/camera.js` | During a beat, no drag for 2 s: eases to hold both cats (`coop/framing.js` maths). Any drag drops it at once. Also the Hayloft's shots. |
+| The Hayloft | `mochi/hayloft.js` (lazy chunk), `hayrules.js` (pure) | Card, 3 s glimpse, the goat's tell and butt, four hops a beat behind the cat, tumbles into the hay, the pay-off, the corn-husk mouse, the barn mouse (her first Hush can't). Silent help: goat waits longer after 3 tumbles at a landing, wanders off after 6. |
+| Hush | `mochi/index.js`, `pose.js`, `slice2.js` | Same grammar as Up. A show = the cat creeps to pouncing range (1.8 m) of prey, Mochi within 8 m; clean if the prey did not bolt. Learned: she goes flat and still when the cat creeps. Works wherever she follows. |
+| Her corner | `mochi/corner.js`, `slice2.js` | Basket and a three-place shelf on the den's east wall, drawn by the walk (not a `world/den.js` fixture, so no clash with the beauty passes). |
+| Home | `boot/overlayclicks.js` | After a walk with a keepsake not yet on her shelf, Continue goes to the den first (once), where she brings it in and shelves it. |
+
+The Hayloft is held through its climb only; before and after she is the ordinary follower. Inside the climb nothing is saved: it restarts at the foot.
+Log rows (`lesson: 'hayloft'`): `glimpse`, `climb`, `tumble`, `popped`, `done` / `done-clean`.
+Not in slice 2: the Hen House First (slice 3), the ending (4), Mochi as an owned cat (save change B, shown to the owner again first).

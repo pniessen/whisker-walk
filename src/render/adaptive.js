@@ -65,7 +65,7 @@ export function createFramePacer({ frameMs = CAP30.frameMs, slackMs = CAP30.slac
   let dueAt = -Infinity;
   return {
     reset() { dueAt = -Infinity; },
-    due(nowMs) {
+    due(/** @type {number} */ nowMs) {
       if (nowMs < dueAt - slackMs) return false;
       // More than a whole interval late (a hitch, a pause, the first call):
       // start the schedule again from here instead of racing to catch up.
@@ -115,7 +115,7 @@ export function createFrameGovernor(opts = /** @type {any} */ (ADAPT)) {
     firstKeptAt = -1;
   }
 
-  function restart(nowMs, delayMs) {
+  function restart(/** @type {number} */ nowMs, /** @type {number} */ delayMs) {
     clear();
     hasLast = false;
     wasJudged = false;
@@ -130,7 +130,7 @@ export function createFrameGovernor(opts = /** @type {any} */ (ADAPT)) {
     count--;
   }
 
-  function sample(nowMs) {
+  function sample(/** @type {number} */ nowMs) {
     const prev = last;
     const had = hasLast;
     last = nowMs;
@@ -206,10 +206,10 @@ const RETRY_WALKS = 5;
 const MIN_WAIT_DAYS = 7;
 const MAX_WAIT_DAYS = 56;
 
-function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
-function isNum(v) { return typeof v === 'number' && Number.isFinite(v); }
+function clamp(/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) { return Math.min(hi, Math.max(lo, v)); }
+/** @returns {v is number} */ function isNum(/** @type {unknown} */ v) { return typeof v === 'number' && Number.isFinite(v); }
 
-function sanitize(raw) {
+function sanitize(/** @type {Partial<import('../types/render.js').AdaptMemory> | null} */ raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_MEMORY };
   const d = DEFAULT_MEMORY;
   return {
@@ -226,7 +226,7 @@ function sanitize(raw) {
 // starting-rung table is consulted for (render/deviceprofile.js): from then
 // on what the frames said is remembered here and wins. Storage that throws
 // has no memory, so every walk starts from the table's answer.
-export function hasMemory(storage) {
+export function hasMemory(/** @type {Pick<Storage, 'getItem'>} */ storage) {
   try {
     return storage.getItem(MEMORY_KEY) != null;
   } catch {
@@ -236,7 +236,7 @@ export function hasMemory(storage) {
 
 // Safari private mode and blocked storage throw; a hand-edited value can be
 // anything. Either way the device starts fresh at the top.
-export function readMemory(storage) {
+export function readMemory(/** @type {Pick<Storage, 'getItem'>} */ storage) {
   try {
     const text = storage.getItem(MEMORY_KEY);
     if (text == null) return { ...DEFAULT_MEMORY };
@@ -246,7 +246,7 @@ export function readMemory(storage) {
   }
 }
 
-export function writeMemory(storage, mem) {
+export function writeMemory(/** @type {Pick<Storage, 'setItem'>} */ storage, /** @type {import('../types/render.js').AdaptMemory} */ mem) {
   try {
     storage.setItem(MEMORY_KEY, JSON.stringify(mem));
   } catch {
@@ -259,7 +259,7 @@ export function writeMemory(storage, mem) {
 // A device whose table row is the bottom rung (render/deviceprofile.js: A10
 // and older iPads) is held there, because its table row came from a reading
 // of a real one: climbing back to lite would only repeat five walks of 20 fps.
-export function planWalkStart(mem, nowMs, floorRung = 0) {
+export function planWalkStart(/** @type {import('../types/render.js').AdaptMemory} */ mem, /** @type {number} */ nowMs, floorRung = 0) {
   const next = { ...mem };
   // A clock that went backwards (or a hand-edited value) must not stretch the
   // wait: the wait starts now.
@@ -290,11 +290,11 @@ export function planWalkStart(mem, nowMs, floorRung = 0) {
 }
 
 // A retry walk ran a full judged window without stepping down: it held.
-export function noteRetryHeld(mem) {
+export function noteRetryHeld(/** @type {import('../types/render.js').AdaptMemory} */ mem) {
   return { ...mem, retrying: false, waitDays: MIN_WAIT_DAYS };
 }
 
-export function noteStepDown(mem, newRung, nowMs) {
+export function noteStepDown(/** @type {import('../types/render.js').AdaptMemory} */ mem, /** @type {number} */ newRung, /** @type {number} */ nowMs) {
   const next = { ...mem, rung: newRung, steppedAt: nowMs, walks: 0 };
   if (mem.retrying) {
     next.waitDays = Math.min(mem.waitDays * 2, MAX_WAIT_DAYS);

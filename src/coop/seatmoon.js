@@ -8,13 +8,13 @@ import './words.js';
 export const DOT_REACH = 2.9;
 export const DOT_SEATS = Object.freeze([Object.freeze({ x: -0.4, z: -0.02, y: 0.66 }), Object.freeze({ x: 0.4, z: -0.02, y: 0.66 })]);
 
-export function createSeat(host) {
+export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ host) {
   const at = { x: 0, z: 0 };
   let seated = false, wantIn = false, wantOut = false, target = /** @type {{ kind: string, line: string } | null} */ (null), spot = /** @type {{ x: number, z: number } | null} */ (null);
   const rover = () => host.life?.rover;
-  const gy = (x, z) => host.session()?.ground?.y(x, z) ?? 0;
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => host.session()?.ground?.y(x, z) ?? 0;
   const driving = () => { const st = rover()?.state; return !!st && st.riding && st.seat === 0; };
-  const down = (body, player) => {
+  const down = (/** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) => {
     if (!seated) return;
     seated = false;
     const sim = rover()?.sim;
@@ -24,7 +24,7 @@ export function createSeat(host) {
   };
   const source = {
     forCats: 'two',
-    promptAt(c) {
+    promptAt(/** @type {import('../types/coop.js').XYZ | null | undefined} */ c) {
       const sim = rover()?.sim;
       target = null;
       if (c && sim) {
@@ -44,7 +44,7 @@ export function createSeat(host) {
   return {
     sources: [source],
     riding: () => seated,
-    carry(dt, body, player) {
+    carry(/** @type {number} */ dt, /** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) {
       const sim = rover()?.sim;
       if (!body || !player || !sim) return false;
       if (wantIn && !seated && driving()) { seated = true; player.halt?.(); try { host.progression?.recordSighting?.('mnrover'); } catch { /* a stand-in save */ } }
@@ -62,6 +62,6 @@ export function createSeat(host) {
       player.halt?.();
       return true;
     },
-    release(body, player) { wantIn = false; wantOut = false; down(body, player); },
+    release(/** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) { wantIn = false; wantOut = false; down(body, player); },
   };
 }

@@ -5,6 +5,7 @@
 import { phrase } from './clanphrases.js';
 
 export const MARKET_FIND_IDS = Object.freeze(['fountain', 'pigeons', 'sacks', 'musician', 'basket', 'apples']);
+/** @param {string} id */
 export const marketPageId = (id) => 'market' + id;
 export const MARKET_JOURNAL_TYPES = Object.freeze(MARKET_FIND_IDS.map(marketPageId));
 

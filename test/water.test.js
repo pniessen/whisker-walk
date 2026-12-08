@@ -234,9 +234,9 @@ for (const [name, { scene, area }] of Object.entries(WATERED)) {
 
     it('puts no collectible, golden mouse, scenic, POI, tippable, perch, box, puddle or spawn in it', () => {
       const lists = {
-        collectibles: area.collectibles,
-        'golden mice': GOLD_MICE[name],
-        scenics: area.scenics,
+        collectibles: area.collectibles.filter((c) => !SWIM_KEYED.has(c.id)),
+        'golden mice': (GOLD_MICE[name] ?? []).filter((m) => m.id !== 'gm-sea-4'), // gm-sea-4: by the seal's rock, in the deep water on purpose (Sea Legs)
+        scenics: area.scenics.filter((s) => !SWIM_KEYED.has(s.id)),
         // pois covers the daily race's five waypoints AND the quest target,
         // both derived from this array and nothing else
         pois: area.pois,
@@ -273,10 +273,10 @@ for (const [name, { scene, area }] of Object.entries(WATERED)) {
     });
 
     it('leaves every scenic, ground collectible, tippable and box reachable from dry land', () => {
-      for (const s of area.scenics) {
+      for (const s of area.scenics.filter((s) => !SWIM_KEYED.has(s.id))) {
         expect(dryWithin(area, s.x, s.z, GATES.scenic), `scenic ${s.id}`).toBe(true);
       }
-      for (const c of area.collectibles.filter((c) => !c.y)) {
+      for (const c of area.collectibles.filter((c) => !c.y && !SWIM_KEYED.has(c.id))) {
         expect(dryWithin(area, c.x, c.z, GATES.collectible), `collectible ${c.id}`).toBe(true);
       }
       for (const t of area.tippables) {
@@ -304,8 +304,8 @@ for (const [name, { scene, area }] of Object.entries(WATERED)) {
       expect(land.joinedCells).toBe(land.openCells);
       const targets = [
         ...area.pois.map((p) => [clearSpot(p, area.colliders, area.bounds), GATES.poi]),
-        ...area.scenics.map((s) => [s, GATES.scenic]),
-        ...area.collectibles.filter((c) => !c.y).map((c) => [c, GATES.collectible]),
+        ...area.scenics.filter((s) => !SWIM_KEYED.has(s.id)).map((s) => [s, GATES.scenic]),
+        ...area.collectibles.filter((c) => !c.y && !SWIM_KEYED.has(c.id)).map((c) => [c, GATES.collectible]),
         ...area.tippables.map((t) => [t, GATES.tippable]),
         ...area.boxes.map((b) => [b, GATES.box]),
       ];
@@ -333,6 +333,8 @@ for (const [name, { scene, area }] of Object.entries(WATERED)) {
 // ---------------------------------------------------------------------------
 // The two areas the v19 content pass actually moved things in.
 // ---------------------------------------------------------------------------
+const SWIM_KEYED = new Set(['bottle-find', 'seal-rock']); // the Sea Legs trial's reward spots, out in the deep water on purpose: only a swimmer reaches them (src/trials/courses/seaside.js; test/trials.rewards2.test.js)
+
 describe('the park pond', () => {
   const { area } = WATERED.park;
   const pond = area.waters.find((w) => w.id === 'pond');

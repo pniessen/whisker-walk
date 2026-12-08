@@ -2,10 +2,11 @@
 // lazy, in the sheet kit (src/ui/sheetkit.js). Each function takes what it reads from homebase.js as one object, so the
 // words and the markup are exactly what they were there.
 import { escapeHtml } from '../game/util.js';
-import { validPetName, safeRemoteName } from '../net.js';
+import { validPetName } from '../net.js';
 import { candidateStarNames } from '../clannames.js';
 import { renderStarNamePicker } from './hometabs.js';
 import { renderPartnerWalkHtml, renderRoomTitleHtml } from './colonypanel.js';
+import { rosterChipHtml } from './roomui.js';
 import { emptyStateHtml } from './emptystates.js';
 import { PAW } from './pawicon.js';
 import { tvState, tvHooks } from '../tvseam.js';
@@ -26,7 +27,7 @@ export function renderWalkTogetherHtml(c) {
           <div class="wt-room-code">${renderRoomTitleHtml(st, colony)}</div>
           <div class="wt-roster">
             ${st.roster.length
-              ? roomCats(st.roster).map((p) => `<span class="wt-roster-chip">🟢 ${escapeHtml(safeRemoteName(p.petName))}</span>`).join('')
+              ? roomCats(st.roster).map((p) => rosterChipHtml(p, st, myId)).join('')
               : '<span class="tag">waiting for friends…</span>'}
           </div>
           ${nearby?.available && nearby.advertising() ? '<div class="tag wt-nearby-on">Nearby cats can join with one tap</div>' : ''}
@@ -56,7 +57,7 @@ export function renderWalkTogetherHtml(c) {
         <div class="code-field">
           <label class="code-label" for="wt-join-code">Room code</label>
           <div class="wt-join-row">
-            <input type="text" id="wt-join-code" maxlength="4" placeholder="CODE" class="wt-code-input" value="${escapeHtml(joinCodeDraft)}" />
+            <input type="text" id="wt-join-code" maxlength="12" placeholder="CODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Room code" class="wt-code-input wt-room-code-input" value="${escapeHtml(joinCodeDraft)}" />
             <button id="wt-join">Join</button>
           </div>
         </div>

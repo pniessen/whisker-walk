@@ -5,14 +5,20 @@
 // is escaped); plainify() gives plain symbols for the places that set text.
 import { escapeHtml } from '../escapehtml.js';
 
+/** @param {string} inner */
 const svg = (inner) => `<svg class="pad-glyph" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
 const disc = '<circle cx="12" cy="12" r="10.5" fill="#1c2431" stroke="currentColor" stroke-width="1.5"/>';
+/** @param {string} shape */
 const ps = (shape) => svg(disc + shape);
 // An Xbox face button: a filled disc, one letter.
+/** @param {string} letter @param {string} fill */
 const xb = (letter, fill) => svg(`<circle cx="12" cy="12" r="10.5" fill="${fill}"/><text x="12" y="17" text-anchor="middle" font-size="14" font-weight="800" font-family="sans-serif" fill="#fff">${letter}</text>`);
 // A shoulder button: a wide pill with its label.
+/** @param {string} label */
 const pill = (label) => `<svg class="pad-glyph wide" viewBox="0 0 36 24" aria-hidden="true"><rect x="1.5" y="3.5" width="33" height="17" rx="8" fill="#1c2431" stroke="currentColor" stroke-width="1.5"/><text x="18" y="16.5" text-anchor="middle" font-size="10.5" font-weight="800" font-family="sans-serif" fill="currentColor">${label}</text></svg>`;
+/** @param {string} letter */
 const stick = (letter) => svg(`${disc}<circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="12" y="15.8" text-anchor="middle" font-size="9" font-weight="800" font-family="sans-serif" fill="currentColor">${letter}</text>`);
+/** @param {number} n */
 const bars = (n) => svg(`${disc}<path d="${n === 2 ? 'M7.5 9.5h9M7.5 14.5h9' : 'M7.5 8.5h9M7.5 12h9M7.5 15.5h9'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`);
 const dpad = svg(`${disc}<path d="M10.2 5.5h3.6v4.7h4.7v3.6h-4.7v4.7h-3.6v-4.7H5.5v-3.6h4.7z" fill="currentColor"/>`);
 
@@ -76,6 +82,7 @@ const PLAIN = Object.freeze({
 });
 
 /** 'nin' for a Nintendo pad (letters swapped), 'ps' for a Sony pad (vendor 054c, or a DualSense / DualShock / "Wireless Controller" id); 'xbox' for any other pad. No pad: 'ps'. */
+/** @param {string | { id?: string, vendor?: string } | null | undefined} [info] */
 export function padKind(info) {
   if (!info) return 'ps';
   const id = typeof info === 'string' ? info : String(info.id ?? '');
@@ -86,10 +93,13 @@ export function padKind(info) {
   return 'xbox';
 }
 
+/** @typedef {Record<string, Record<string, string>>} PadTable */
 const TOKEN_RE = /⟦(\w+)⟧/g;
+/** @param {string} kind @returns {'ps' | 'xbox' | 'nin'} */
 const kindOf = (kind) => (kind === 'xbox' || kind === 'nin' ? kind : 'ps');
 
 /** Text with ⟦tokens⟧ -> HTML: each token a picture, everything else escaped. An unknown token shows its plain name. */
+/** @param {unknown} text @param {string} [kind] */
 export function glyphify(text, kind = 'ps') {
   const k = kindOf(kind);
   let out = '';
@@ -97,18 +107,19 @@ export function glyphify(text, kind = 'ps') {
   const s = String(text ?? '');
   for (const m of s.matchAll(TOKEN_RE)) {
     out += escapeHtml(s.slice(last, m.index));
-    const g = TOKEN_GLYPH[k][m[1]];
-    out += g ? (GLYPHS[k] ?? GLYPHS.xbox)[g] : escapeHtml(m[1]);
+    const g = /** @type {PadTable} */ (TOKEN_GLYPH)[k][m[1]];
+    out += g ? (/** @type {PadTable} */ (GLYPHS)[k] ?? GLYPHS.xbox)[g] : escapeHtml(m[1]);
     last = m.index + m[0].length;
   }
   return out + escapeHtml(s.slice(last));
 }
 
 /** Text with ⟦tokens⟧ -> plain text: ✕ ○ □ △ for a PlayStation pad, A B X Y for an Xbox one. */
+/** @param {unknown} text @param {string} [kind] */
 export function plainify(text, kind = 'ps') {
   const k = kindOf(kind);
-  return String(text ?? '').replace(TOKEN_RE, (_, id) => {
-    const g = TOKEN_GLYPH[k][id];
-    return g ? PLAIN[k][g] : id;
+  return String(text ?? '').replace(TOKEN_RE, (/** @type {string} */ _, /** @type {string} */ id) => {
+    const g = /** @type {PadTable} */ (TOKEN_GLYPH)[k][id];
+    return g ? /** @type {PadTable} */ (PLAIN)[k][g] : id;
   });
 }

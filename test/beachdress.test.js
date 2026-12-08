@@ -307,7 +307,7 @@ describe('beach dressing', () => {
       tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
     });
     expect(Math.round(tris)).toBeLessThanOrEqual(29600);
-    expect(meshes).toBe(70);
+    expect(meshes).toBe(71); // 70, and the Sea Legs trial's seal rock, buoy and stepping stones (one mesh, skill trials slice 2)
     expect(pos.count / 3).toBeLessThanOrEqual(1800);
   });
 
