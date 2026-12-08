@@ -11,6 +11,7 @@
 // Three meshes in all, none casting, so the place's 31-mesh / 4-caster frame is unchanged. Its own seeded streams: every existing layout stays put. Draws no random number at run time and
 // reads no clock (time arrives as `t`). Reduced motion: everything holds still (no flock, no gust, no twinkle). The lower rungs keep fewer pieces; LITE shows no shafts and no flock.
 // =============================================================================
+import { createViewFade } from './viewfade.js';
 import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import * as P from './jungleplan.js';
@@ -265,6 +266,7 @@ export function swayParts(rung = 'high') {
   // cloth banners on the veranda beam: striped, long, narrow, each in its own bold colours
   const L = P.LODGE;
   const bay = [-10.0, -2.1, -8.2, -3.9].slice(0, B2.banners);
+  const bannersAt = S.pos.length / 3; // (their run of vertices, for the view fade)
   const cloth = [[0xe8402c, 0xffc22a], [0x2fa89a, 0xff3d7a], [0x9a5ae0, 0xffd21a], [0xff7a1a, 0x2f8ae8]];
   bay.forEach((x, i) => {
     const id = mk(1 + i * 1.9, 0.9 + 0.2 * i, 0.07 + 0.02 * i, 0.03);
@@ -273,7 +275,7 @@ export function swayParts(rung = 'high') {
     S.ribbon(x + 0.17, y0, L.z1 - 0.35, 1.5, 0.32, 5, 0, () => cloth[i][1], id, 0.15);
   });
   // pass 5: the frogs on their lily pads and the sloth in its crown (triangles of this one soup; a frog sinks and a sloth's head turns in drawSway)
-  const marks = { frogs: /** @type {{ a: number, n: number, x: number, y: number, z: number }[]} */ ([]), sloth: /** @type {{ a: number, n: number, x: number, y: number, z: number } | null} */ (null) };
+  const marks = { banners: { a: bannersAt, n: S.pos.length / 3 - bannersAt }, frogs: /** @type {{ a: number, n: number, x: number, y: number, z: number }[]} */ ([]), sloth: /** @type {{ a: number, n: number, x: number, y: number, z: number } | null} */ (null) };
   creaturePlan().frogs.slice(0, B5.frogs[rung]).forEach((f) => {
     const id = mk(0, 1, 0, 0); const R = 0.78;
     for (let k = 0; k < 6; k++) { const a0 = (k / 6) * TAU; const a1 = ((k + 1) / 6) * TAU; S.tri([f.x, f.y, f.z, 0], [f.x + Math.cos(a0) * R, f.y, f.z + Math.sin(a0) * R, 0], [f.x + Math.cos(a1) * R, f.y, f.z + Math.sin(a1) * R, 0], 0x2a6a46, id, [1.15, 0.9, 0.9]); }
@@ -357,6 +359,13 @@ const shaftGeo = (s) => {
   return g;
 };
 
+// The veranda's banners hang across the view of anyone on the deck: they fade with the roof (viewfade.js; the same volume, from the posts' feet up).
+function bannerFade(/** @type {THREE.Mesh} */ mesh, /** @type {{ a: number, n: number }} */ at, /** @type {number} */ total) {
+  const R = P.LODGE_ROOF;
+  const fade = createViewFade(() => null);
+  fade.range(mesh, at.a, at.n, total, new THREE.Box3(new THREE.Vector3(P.LODGE.x0, P.LODGE.deck + 0.7, P.LODGE.wallZ), new THREE.Vector3(P.LODGE.x1, R.base, P.LODGE.z1)), { id: 'banners', pad: 0.3, under: true });
+  fade.attach();
+}
 /** createJungleBeauty2({ scene, tier, reducedMotion, audio }) -> { sway, shafts, motes, update(dt, t, catPos, rain, camera, cover), dispose() } */
 export function createJungleBeauty2({ scene, tier = null, reducedMotion = false, audio = null, sun = /** @type {THREE.DirectionalLight | null} */ (null), fill = /** @type {THREE.DirectionalLight | null} */ (null), date = null, season = null }) {
   const rung = rungOf(tier);
@@ -388,7 +397,9 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
   const sway = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: true }));
   sway.name = 'jungle:sway';
   sway.frustumCulled = false; sway.castShadow = false;
-  sway.material.color.setRGB(SE.tint[0], SE.tint[1], SE.tint[2]);
+  const cloth = /** @type {THREE.MeshBasicMaterial} */ (sway.material); // (the mesh's own material: the view fade lists clones beside it while the banners are faded)
+  cloth.color.setRGB(SE.tint[0], SE.tint[1], SE.tint[2]);
+  bannerFade(sway, marks.banners, total); // the veranda's banners step out of the camera's way
   Object.assign(sway.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(sway);
 
@@ -673,13 +684,13 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
       draw(t, rain, camera, day); grade(day); gradeWeather(ev, { fog, sun, fill, scene }); gradeVista(vst, { fog, sun, fill, scene }); gradeNight(day.night, { fog, sun, fill, scene });
       weatherVoice(t, day, rain);
       clothTint(ev, clothC); vistaCloth(vst, clothC);
-      sway.material.color.setRGB(SE.tint[0] * (1 - 0.1 * day.noon) * (0.86 + 0.28 * zc[0]) * clothC[0], SE.tint[1] * (1 - 0.06 * day.noon) * (0.86 + 0.28 * zc[1]) * clothC[1], SE.tint[2] * (1 - 0.1 * day.noon) * (0.86 + 0.28 * zc[2]) * clothC[2]); sway.material.color.r *= 1 - 0.6 * day.night; sway.material.color.g *= 1 - 0.45 * day.night; sway.material.color.b *= 1 - 0.25 * day.night; // pass 4: the saturated blossoms ease a little in the noon glare
+      cloth.color.setRGB(SE.tint[0] * (1 - 0.1 * day.noon) * (0.86 + 0.28 * zc[0]) * clothC[0], SE.tint[1] * (1 - 0.06 * day.noon) * (0.86 + 0.28 * zc[1]) * clothC[1], SE.tint[2] * (1 - 0.1 * day.noon) * (0.86 + 0.28 * zc[2]) * clothC[2]); cloth.color.r *= 1 - 0.6 * day.night; cloth.color.g *= 1 - 0.45 * day.night; cloth.color.b *= 1 - 0.25 * day.night; // pass 4: the saturated blossoms ease a little in the noon glare
       if (shafts) { shafts.material.opacity = SHAFT.opacity * Math.min(shaftCapAt(day.noon, ev.gold), day.shaft * shaftBoost(ev) * vistaShaft(vst)) * (1 - 0.6 * day.dawn) * (0.85 + 0.15 * Math.sin(t * 0.27)) * (1 - 0.7 * Math.min(1, rain)); const st = shaftTint(ev); shafts.material.color.setRGB(day.warm[0] * st[0], day.warm[1] * st[1], day.warm[2] * st[2]).lerp(tintC, 0.75 * (1 - 0.5 * ev.gold)); shafts.material.color.lerp(tintC.setRGB(0.55, 0.72, 1), 0.85 * day.night); shafts.material.opacity *= (1 - 0.35 * day.night) * (0.55 + 0.45 * capK); } // moonbeams: silver blue
     },
     dispose() {
       if (base.sunC) { /** @type {NonNullable<typeof sun>} */ (sun).color.copy(base.sunC); /** @type {NonNullable<typeof sun>} */ (sun).intensity = base.sunI; } if (fill && base.fillI) { fill.color.copy(/** @type {NonNullable<typeof base.fillC>} */ (base.fillC)); fill.intensity = base.fillI; } if (base.env !== null) { scene.environmentIntensity = base.env; scene.backgroundIntensity = 1; }
       if (fog && orig.fogC) { fog.color.copy(orig.fogC); fog.near = orig.near; fog.far = orig.far; }
-      offRx.forEach((f) => f()); beds.dispose(); scene.remove(sway, motes); geo.dispose(); sway.material.dispose(); mGeo.dispose(); mMat.dispose();
+      offRx.forEach((f) => f()); beds.dispose(); scene.remove(sway, motes); geo.dispose(); cloth.dispose(); mGeo.dispose(); mMat.dispose();
       if (shafts) { scene.remove(shafts); shafts.geometry.dispose(); shafts.material.dispose(); }
     },
   };

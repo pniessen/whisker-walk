@@ -40,6 +40,10 @@
 // own `visible` is written here and nowhere else (the fight camera hides the
 // whole group, never a pane), and swapOut / dispose always show them again.
 //
+// Parts of merged meshes (a veranda roof, a leaf clump: world/viewfade.js). A
+// place that marked them carries their controller on one mesh (userData.viewFade);
+// findFadeOccluders lists it as { view } and this fade drives it, same frame.
+//
 // Merged pine stands (builder.pineStand: occluder.obj === null, with
 // occluder.stand and occluder.index) fade one pine at a time. Every pine in a
 // stand has the same parts, merged in tree order, so pine i owns the index
@@ -127,6 +131,7 @@ export function findFadeOccluders(scene) {
   const out = [];
   scene.updateMatrixWorld(true);
   scene.traverse((o) => {
+    if (o.userData?.viewFade) out.push({ view: o.userData.viewFade });
     const shapes = o.userData?.fadeOccluder;
     if (!shapes) return;
     const e = o.matrixWorld.elements;
@@ -199,10 +204,30 @@ function cloneFor(m) {
   return c;
 }
 
+// Whether a mesh of this building really stands on the line from the camera
+// to SHY_OF_CAT short of the cat. The box says "perhaps": a cat who has walked
+// in through an open shed's front, the camera looking in after her, has
+// nothing between them, and the shed stays solid (owner's report 2026-11-19:
+// "all structures disappear when I enter"). Only asked once the line has met
+// the box, so it costs nothing for buildings that are not near the line.
+function wallInTheWay(obj, { cam, shy }) {
+  if (!obj) return true;
+  _from.set(cam.x, cam.y, cam.z);
+  _dir.set(shy.x - cam.x, shy.y - cam.y, shy.z - cam.z);
+  const len = _dir.length();
+  if (len < 1e-3) return false;
+  _ray.set(_from, _dir.divideScalar(len));
+  _ray.far = len;
+  _hits.length = 0;
+  _ray.intersectObject(obj, true, _hits);
+  return _hits.length > 0;
+}
+
 export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const trees = [];
   const stands = new Map(); // stand Group → its state (see prepareStand)
   const standTrees = [];
+  const views = occluders.flatMap((o) => (o.view ? [o.view] : [])); // marked parts of merged meshes
   const treeEntry = (occ) => ({ occ, obj: occ.obj, tree: !occ.box && occ.near === undefined && !!occ.obj.userData?.occluder, op: 1, swapped: false, meshes: null, originals: null, clones: null, base: null, trunk: null, cache: null, windows: null, winHidden: false });
   for (const occ of occluders) {
     if (occ.obj) trees.push(treeEntry(occ));
@@ -349,25 +374,6 @@ export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: bool
   // Eases the tree toward faded (in the way: FADE_OPACITY, or
   // FOLIAGE_NEAR_OPACITY for a close tree) or full; false when it is full and
   // clear, so there is nothing to do.
-  // Whether a mesh of this building really stands on the line from the camera
-  // to SHY_OF_CAT short of the cat. The box says "perhaps": a cat who has walked
-  // in through an open shed's front, the camera looking in after her, has
-  // nothing between them, and the shed stays solid (owner's report 2026-11-19:
-  // "all structures disappear when I enter"). Only asked once the line has met
-  // the box, so it costs nothing for buildings that are not near the line.
-  function wallInTheWay(obj, { cam, shy }) {
-    if (!obj) return true;
-    _from.set(cam.x, cam.y, cam.z);
-    _dir.set(shy.x - cam.x, shy.y - cam.y, shy.z - cam.z);
-    const len = _dir.length();
-    if (len < 1e-3) return false;
-    _ray.set(_from, _dir.divideScalar(len));
-    _ray.far = len;
-    _hits.length = 0;
-    _ray.intersectObject(obj, true, _hits);
-    return _hits.length > 0;
-  }
-
   function evalWant(t, v) {
     const o = t.occ;
     const { cam, far, shy, look, dist: camDist } = v;
@@ -434,11 +440,12 @@ export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: bool
     // Split screen: cat two's camera and look point (live for a few updates, so it lapses by itself).
     setSecond(camera, look) { second.camera = camera; second.look = look; second.ttl = 3; },
     update(dt, camera, look) {
-      if (disposed || (trees.length === 0 && standTrees.length === 0)) return;
+      if (disposed || (trees.length === 0 && standTrees.length === 0 && views.length === 0)) return;
       aim(V0, camera.position, look);
       two = second.ttl > 0 && !!second.camera;
       if (second.ttl > 0) second.ttl--;
       if (two) aim(V1, /** @type {NonNullable<typeof second.camera>} */ (second.camera).position, second.look);
+      for (let i = 0; i < views.length; i++) views[i].update(dt, V0, two ? V1 : null, reducedMotion);
       for (let i = 0; i < standTrees.length; i++) {
         const t = standTrees[i];
         const st = t.st;
@@ -486,7 +493,9 @@ export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: bool
         for (let k = 0; k < t.clones.length; k++) t.clones[k].opacity = st.base[k] * FADE_OPACITY;
         warm.push(st);
       }
+      for (const v of views) v.warm(true);
       try { compile(); } finally {
+        for (const v of views) v.warm(false);
         for (const t of picked) swapOut(t);
         // back to what the walk had shown
         for (const st of warm) { st.shown = null; syncStand(st); }
@@ -527,6 +536,7 @@ export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: bool
           t.clones = null;
         }
       }
+      for (const v of views) v.dispose();
       faded.clear();
       disposed = true;
     },
