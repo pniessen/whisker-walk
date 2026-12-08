@@ -51,7 +51,7 @@ import { storyAccessories } from './placestory/save.js';
 import { phrase } from './clanphrases.js';
 import { FOUND_CATALOG } from './foundwear/index.js';
 import { GIFT_CATALOG } from './foundwear/gifts.js';
-import { HOLIDAY_CATALOG } from './foundwear/holidaywear.js';
+import { HOLIDAY_CATALOG } from './foundwear/holidaywear.js'; import { MONTHLY_CATALOG } from './monthly.js'; // monthly events (behind ?monthly=1)
 import { IS_FAMILY, FAMILY_AREAS } from './familyflag.js';
 // The family build keeps its own save beside nothing else: another key, so a public save is never read
 // by it and the reverse (private edition; src/familyflag.js).
@@ -402,7 +402,7 @@ export const CATALOG = {
   // code gives them (`code`), nothing sells or hides them.
   // The holiday outfits (src/foundwear/holidaywear.js) come after the gift ones, before the found: earned pieces (`holiday`, prizes) and shop pieces
   // with a `season` (sold only while that holiday's shelf is open, see canBuy).
-  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories(), ...CART_ACCESSORIES }, GIFT_CATALOG), HOLIDAY_CATALOG), FOUND_CATALOG),
+  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories(), ...CART_ACCESSORIES }, GIFT_CATALOG), HOLIDAY_CATALOG), MONTHLY_CATALOG), FOUND_CATALOG),
   areas: {
     neighborhood: { name: 'Cozy Neighborhood', price: 0 },
     park: { name: 'City Park', price: 50, requires: { area: 'neighborhood', walks: 2 } },
