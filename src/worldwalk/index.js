@@ -180,7 +180,8 @@ export function createWalkMap(deps) {
     if (listOpen) { walker.drive(0, 0, 0, dt); return; }
     const { dx, dz, mag } = handPush(held, drag);
     if (mag > 0 && walker.cancel()) wanted = null; // a hand on the map ends a walk she was sent on
-    if (walker.drive(dx, dz, mag, dt)) { if (cardId && !walker.pos.node) closeCard(); dirty = true; }
+    const [mx, mz] = scene?.steer?.(dx, dz) ?? [dx, dz]; // (the screen's directions on the map)
+    if (walker.drive(mx, mz, mag, dt)) { if (cardId && !walker.pos.node) closeCard(); dirty = true; }
   }
   function frame(ts) {
     rafId = 0;

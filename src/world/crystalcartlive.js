@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
 import { createPathRide, stepPath, hopOffSpot } from './pathride.js';
-import { createRideLeap } from '../game/rideleap.js';
+import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 import * as C from './crystalcartplan.js';
 import * as D from './crystalcartparts.js';
 import { crystalY } from './crystalplan.js';
@@ -49,6 +49,7 @@ export function createCartLive(ctx) {
   let wantOff = false;
   let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
+  const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let clock = 0;
   let rode = false;
   const seatRec = { x: 0, z: 0, y: /** @type {number} */ (C.CART.seatY), yaw: 0, pose: 'requestPet', ride: false };
@@ -127,6 +128,7 @@ export function createCartLive(ctx) {
         const vx = camera.position.x - c.x, vy = camera.position.y - c.y, vz = camera.position.z - c.z;
         camera.position.set(c.x + vx * out, c.y + vy * out + SEAT_FRAME.camUp * camW, c.z + vz * out);
         camera.lookAt(c.x, c.y + 0.54, c.z);
+        handback.keep(camera, c, camW);
       }
     }
   }
@@ -144,7 +146,7 @@ export function createCartLive(ctx) {
       wantOn = false;
       wantOff = false;
       step(dt, t, cat, player, session);
-      if (!riding && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; }
+      if (!riding && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; handback.ease(camera, cat.position, camW); }
     },
     late(dt, t, args) {
       if (!riding) return prev().late?.(dt, t, args);
