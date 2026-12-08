@@ -30,14 +30,14 @@ export function houseOn() {
 
 // For tests and harness pages: true or false forces it, null goes back to the
 // address bar.
-export function setHouse(value) {
+export function setHouse(/** @type {unknown} */ value) {
   forced = value === null || value === undefined ? null : !!value;
 }
 
 // The places a walk note may name (W3): every id, the house among them, with the switch or without.
 // An array in (roofsflag.js's resumableAreaIds), an array out: main.js hands readResume
 // resumableHouseIds(..., progression.state). (Legacy Edition used to drop the house here; it is retired.)
-export function resumableHouseIds(ids) {
+export function resumableHouseIds(/** @type {string[]} */ ids) {
   return ids;
 }
 

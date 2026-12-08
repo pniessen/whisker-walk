@@ -77,11 +77,13 @@ const NONE = Object.freeze(/** @type {unknown[]} */ ([]));
 
 // The records hidden in one place, in FOUND_WEAR's order. [] for a place with
 // none, an unknown id, or anything that is not a string.
+/** @param {unknown} areaId */
 export function foundWearIn(areaId) {
   return (typeof areaId === 'string' && BY_AREA.get(areaId)) || NONE;
 }
 
 // One record by id, or null.
+/** @param {unknown} id */
 export function foundRecord(id) {
   return (typeof id === 'string' && BY_ID.get(/** @type {any} */ (id))) || null;
 }
@@ -90,7 +92,8 @@ export function foundRecord(id) {
 // none. `groups` is { head, face, neck, body, feet }, each a file's records.
 // `areaIds` are the places an outfit may be hidden in (CATALOG.areas' ids);
 // `takenIds` are the accessory ids already used by something else.
-export function validateFoundWear(groups, { areaIds = [], takenIds = [] } = /** @type {any} */ ({})) {
+/** @param {Record<string, unknown> | null | undefined} groups */
+export function validateFoundWear(groups, { areaIds = [], takenIds = [] } = /** @type {{ areaIds?: string[], takenIds?: string[] }} */ ({})) {
   const problems = [];
   const areas = new Set(areaIds);
   const taken = new Set(takenIds);

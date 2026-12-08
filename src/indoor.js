@@ -8,6 +8,7 @@
 import { IS_FAMILY } from './familyflag.js';
 export const INDOOR_AREAS = Object.freeze(['den', 'house', 'upstairs', 'playroom', ...(IS_FAMILY ? ['family'] : [])]); // (the den's Upstairs: its landing and its Playroom, src/world/upstairs.js) // the family build's own house is the Old House's kind
 
+/** @param {string} id */
 export function isIndoor(id) {
   return INDOOR_AREAS.includes(id);
 }

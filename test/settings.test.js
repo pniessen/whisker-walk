@@ -20,9 +20,9 @@ describe('createSettings', () => {
       haptics: true,
       showTips: true, // 2026-11-15, guided-first-walk design: the "Show tips" switch, on by default
       zoomButtons: false, // 2026-11-19, controls review: the + and − pair on screen, off by default
+      walkMap: false,
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
-      profileOverride: 'auto',
       holidayDecor: 'auto',
       couchMode: false, // 2026-11-28, couch play: off until a grown-up turns it on
       splitScreen: true, // 2026-12-05, split screen with couch play: on until turned off
@@ -61,9 +61,9 @@ describe('createSettings', () => {
       haptics: true,
       showTips: true, // 2026-11-15, guided-first-walk design: the "Show tips" switch, on by default
       zoomButtons: false, // 2026-11-19, controls review: the + and − pair on screen, off by default
+      walkMap: false,
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
-      profileOverride: 'auto',
       holidayDecor: 'auto', couchMode: false, splitScreen: true, legacyMoveWalks: null, crashUpload: true,
     });
   });
@@ -85,9 +85,9 @@ describe('createSettings', () => {
       haptics: true,
       showTips: true, // 2026-11-15, guided-first-walk design: the "Show tips" switch, on by default
       zoomButtons: false, // 2026-11-19, controls review: the + and − pair on screen, off by default
+      walkMap: false,
       tvMode: false, // 2026-11-22, TV mode: off until a grown-up turns it on
       tvOfferDeclined: false,
-      profileOverride: 'auto',
       holidayDecor: 'auto', couchMode: false, splitScreen: true, legacyMoveWalks: null, crashUpload: true,
     });
     expect(warn).toHaveBeenCalled();
@@ -226,16 +226,12 @@ describe('createSettings', () => {
     expect(s.get('tvmode')).toBeUndefined();
   });
 
-  it('profileOverride is auto by default, takes the five layouts, persists, and junk reads as auto', () => {
-    const storage = fakeStorage();
-    const settings = createSettings(storage);
-    expect(settings.get('profileOverride')).toBe('auto');
+  it('profileOverride is gone: an old stored value is dropped and nothing sets it', () => {
+    const settings = createSettings(fakeStorage({ 'whisker-walk-settings': JSON.stringify({ profileOverride: 'tablet', volume: 0.4 }) }));
+    expect(settings.all()).not.toHaveProperty('profileOverride');
+    expect(settings.get('volume')).toBe(0.4);
     settings.set('profileOverride', 'tablet');
-    expect(createSettings(storage).get('profileOverride')).toBe('tablet');
-    settings.set('profileOverride', 'bogus');
-    expect(settings.get('profileOverride')).toBe('tablet');
-    const junk = createSettings(fakeStorage({ 'whisker-walk-settings': JSON.stringify({ profileOverride: 7 }) }));
-    expect(junk.get('profileOverride')).toBe('auto');
+    expect(settings.all()).not.toHaveProperty('profileOverride');
   });
 });
 

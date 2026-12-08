@@ -38,6 +38,7 @@ export function withUpDoor(life, rig, ctx = {}) {
   let gone = false;
   return {
     ...life,
+    /** @param {number} dt @param {number} t @param {{ x: number, z: number }} [pos] */
     update(dt, t, pos) {
       life.update(dt, t, pos);
       if (!pos || gone || !inDoor(pos.x, pos.z)) return;

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat idle before/after sheet</title>
+<!-- Stacks catidle-pics/before.png over catidle-pics/after.png (made by verify-catidle.html) into one sheet for record-page.mjs. -->
+<style>html, body { margin: 0; background: #20242a; } img { display: block; }</style>
+</head>
+<body>
+<img id="a" alt="before"><img id="b" alt="after">
+<script type="module">
+  // fresh copies every time (a cached after.png once stood in for the new one)
+  const v = Date.now(); document.getElementById('a').src = `catidle-pics/before.png?v=${v}`; document.getElementById('b').src = `catidle-pics/after.png?v=${v}`;
+  await Promise.all([...document.images].map((i) => (i.complete && i.naturalWidth ? null : new Promise((r) => { i.onload = r; i.onerror = r; }))));
+  window.__shot = (name) => name;
+  window.__ready = true;
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ const PAUSE_MS = 1000; // a longer gap is a backgrounded page, not a slow frame 
  * deps: storage, renderer, build, now() clock, rung() -> { rung, tier }, device() -> the app's profile or null,
  * paint() -> seconds to the first paint or null, clock() the frame clock. Returns { frame, end, onDevice }.
  */
-export function startPerfLog({ storage, renderer = /** @type {import('three').WebGLRenderer | null} */ (null), build = '', now = () => Date.now(), rung = () => ({}), device = /** @type {() => { memoryGB?: number, model?: string, thermal: string, lowPower: boolean } | null} */ (() => null), paint = /** @type {() => number | null} */ (() => null), isApp = false, onSample = /** @type {((row: unknown) => void) | null} */ (null), boot = () => performance.now(), clock = () => performance.now() }) {
+export function startPerfLog({ storage, renderer = /** @type {import('three').WebGLRenderer | null} */ (null), build = '', now = () => Date.now(), rung = () => ({}), device = /** @type {() => { memoryGB?: number | null, model?: string, thermal: string, lowPower: boolean } | null} */ (() => null), paint = /** @type {() => number | null} */ (() => null), isApp = false, onSample = /** @type {((row: unknown) => void) | null} */ (null), boot = () => performance.now(), clock = () => performance.now() }) {
   const tally = createGapTally();
   const launch = Math.floor(now() / 1000);
   let last = -1;

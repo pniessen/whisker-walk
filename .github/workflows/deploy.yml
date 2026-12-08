@@ -81,6 +81,8 @@ jobs:
       - if: steps.stale.outputs.stale != 'true'
         run: npm run typecheck
       - if: steps.stale.outputs.stale != 'true'
+        run: npm run typecheck:nia
+      - if: steps.stale.outputs.stale != 'true'
         run: npm run lint
       - if: steps.stale.outputs.stale != 'true'
         run: npm run anycheck

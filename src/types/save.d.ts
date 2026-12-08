@@ -525,6 +525,8 @@ export interface State {
   /** holiday key -> finds kept (christmas, hanukkah; snowstar<year>, up to 12), or { areaId: lit thirds 0..3 } (winter) */
   holidayFinds: Record<string, number | Record<string, number>>;
   sleepingCats: CustomCat[];
+  /** the monthly errand's finds so far (src/monthlysave.js): the month id and the ids picked up, or '' and none */
+  monthly: { month: string; found: string[] };
   /** the Secret Garden: seeds found and four beds (src/gardenseeds.js) */
   garden: { seeds: Record<string, number>; beds: ({ kind: string; planted: string; watered: string } | null)[] };
   /** the skill-trial rule's one-time migration marker: 1 once run (src/skillwrites.js), 0 on a save from before it */
@@ -661,4 +663,17 @@ export interface FedCat {
 export interface ColonyLink {
   id?: string | null;
   partner?: ColonyPartner | null;
+}
+
+/** What the progression method groups (src/prog*api.js) share with createProgression's closure: the live state and its helpers. */
+export interface ProgCtx {
+  storage: SaveStorage;
+  save(): void;
+  adopt(loaded: LoadedState): void;
+  settleRoles(colony: Colony): boolean;
+  state: State;
+  pendingMoves: string[];
+  keepMain: boolean;
+  keyChanged: boolean;
+  api: ReturnType<typeof import('../progression.js').createProgression>;
 }

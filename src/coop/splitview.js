@@ -8,10 +8,10 @@
 import { coop } from '../coopseam.js';
 import { createSplitRule, viewRects } from './splitrule.js';
 
-export const splitWanted = (search) => /[?&]split=1\b/.test(search);
+export const splitWanted = (/** @type {string} */ search) => /[?&]split=1\b/.test(search);
 
 /** The two halves of a w x h (CSS px) canvas at pixel ratio `dpr`. */
-export function splitPlan(w, h, dpr = 1) {
+export function splitPlan(/** @type {number} */ w, /** @type {number} */ h, dpr = 1) {
   const bw = Math.max(2, Math.round(w * dpr));
   const bh = Math.max(1, Math.round(h * dpr));
   const lw = Math.floor(bw / 2);
@@ -28,8 +28,8 @@ export function splitPlan(w, h, dpr = 1) {
  * The divider is a thin DOM strip (a 2 px dark line with soft edges, pointer-events none) rather than a
  * clear-colour gap: the two views tile the buffer exactly, nothing is lost, and it costs no draw.
  */
-export function createSplit({ renderer, camera, doc = typeof document !== 'undefined' ? document : null, now = () => performance.now() }) {
-  const size = { x: 0, y: 0, set(x, y) { this.x = x; this.y = y; return this; } };
+export function createSplit(/** @type {{ renderer: import('three').WebGLRenderer, camera: import('three').PerspectiveCamera, doc?: Document | null, now?: () => number }} */ { renderer, camera, doc = typeof document !== 'undefined' ? document : null, now = () => performance.now() }) {
+  const size = { x: 0, y: 0, set(/** @type {number} */ x, /** @type {number} */ y) { this.x = x; this.y = y; return this; } };
   let el = /** @type {HTMLElement | null} */ (null);
   let last = 0; let ema = 0; let shown = 0;
   let calls = 0; let tris = 0; let ms = 0;
@@ -49,7 +49,7 @@ export function createSplit({ renderer, camera, doc = typeof document !== 'undef
 
   // S3: the HUD for each half (src/coop/splithud.js), a lazy chunk fetched the first time the split picture is up.
   let sh = /** @type {ReturnType<typeof import('./splithud.js').createSplitHud> | null} */ (null); let shLoad = false;
-  function hudStep(session, cam2) {
+  function hudStep(/** @type {import('../types/coop.js').CoopSession} */ session, /** @type {import('three').Camera} */ cam2) {
     if (!sh) {
       if (res.active && !shLoad && doc) { shLoad = true; import('./splithud.js').then((m) => { sh = m.createSplitHud({ doc }); }).catch(() => {}); }
       return;
@@ -65,7 +65,7 @@ export function createSplit({ renderer, camera, doc = typeof document !== 'undef
     import('./splitsys.js').then((m) => { sys = m.createSplitSys({ renderer }); secondCatPos = m.secondCatPos; }).catch(() => {});
   }
 
-  function readout(t1) {
+  function readout(/** @type {number} */ t1) {
     if (el && t1 - shown > 500) {
       shown = t1;
       const g = coop.splitInfo;
@@ -73,7 +73,7 @@ export function createSplit({ renderer, camera, doc = typeof document !== 'undef
     }
   }
 
-  function draw(session) {
+  function draw(/** @type {import('../types/session.js').WalkSession | null | undefined} */ session) {
     const cam2 = coop.second?.();
     const info0 = coop.splitInfo;
     if (!cam2 || !info0 || !session?.scene) {
@@ -88,9 +88,9 @@ export function createSplit({ renderer, camera, doc = typeof document !== 'undef
     lastRule = t0;
     res = rule.step({ ...info0, reducedMotion: !!session.reducedMotion, dt: dtRule, nowMs: t0 });
     coop.splitRes = res; // S4: the pads' mapping follows the picture (src/coop/padsplit.js)
-    hudStep(session, cam2);
+    hudStep(/** @type {import('../types/coop.js').CoopSession} */ (/** @type {unknown} */ (session)), cam2);
     if (!res.active) { poseFrom = null; if (divider) divider.style.display = 'none'; readout(t0); return false; }
-    renderer.getSize(size);
+    renderer.getSize(/** @type {import('three').Vector2} */ (/** @type {unknown} */ (size)));
     const dpr = renderer.getPixelRatio();
     const plan = res.t >= 1 ? splitPlan(size.x, size.y, dpr) : viewRects(size.x, size.y, dpr, res.dividerX);
     if (divider) {
@@ -98,7 +98,7 @@ export function createSplit({ renderer, camera, doc = typeof document !== 'undef
       if (plan.css[1]) divider.style.left = `${plan.css[1].x}px`;
     }
     // a perch climb is drawn as a jump on cat one (as composer.js renderFrame does)
-    const o = session.drawOff;
+    const o = /** @type {{ x: number, y: number, z: number }} */ (session.drawOff);
     const pos = o && (o.x || o.y || o.z) ? session.cat?.position : null;
     if (pos) pos.set(pos.x + o.x, pos.y + o.y, pos.z + o.z);
     const mainAspect = camera.aspect;
@@ -114,8 +114,8 @@ export function createSplit({ renderer, camera, doc = typeof document !== 'undef
     if (own) { const w = 1 - res.t * res.t * (3 - 2 * res.t); camera.position.lerpVectors(own.p, /** @type {NonNullable<typeof poseFrom>} */ (poseFrom).p, w); camera.quaternion.slerpQuaternions(own.q, /** @type {NonNullable<typeof poseFrom>} */ (poseFrom).q, w); }
     sysStep();
     const two = !!sys && plan.css.length === 2;
-    const cats = two ? [session.cat.position, coop.secondPos?.() ?? /** @type {NonNullable<typeof secondCatPos>} */ (secondCatPos)(session) ?? session.cat.position] : null;
-    if (two) /** @type {NonNullable<typeof sys>} */ (sys).beginFrame(session, cams, cats);
+    const cats = two ? [/** @type {import('three').Vector3} */ (session.cat.position), coop.secondPos?.() ?? /** @type {NonNullable<typeof secondCatPos>} */ (secondCatPos)(/** @type {import('../types/coop.js').CoopSession} */ (/** @type {unknown} */ (session))) ?? /** @type {import('three').Vector3} */ (session.cat.position)] : null;
+    if (two) /** @type {NonNullable<typeof sys>} */ (sys).beginFrame(/** @type {import('../types/coop.js').CoopSession} */ (/** @type {unknown} */ (session)), cams, /** @type {NonNullable<typeof cats>} */ (cats));
     try {
       renderer.setScissorTest(true);
       for (let i = 0; i < plan.css.length; i++) {
@@ -125,7 +125,7 @@ export function createSplit({ renderer, camera, doc = typeof document !== 'undef
         cams[i].aspect = plan.aspects[i];
         cams[i].updateProjectionMatrix();
         cams[i].updateMatrixWorld(true);
-        if (two) /** @type {NonNullable<typeof sys>} */ (sys).beforeView(i, cams[i], /** @type {NonNullable<typeof cats>} */ (cats)[i], session);
+        if (two) /** @type {NonNullable<typeof sys>} */ (sys).beforeView(i, cams[i], /** @type {NonNullable<typeof cats>} */ (cats)[i], /** @type {import('../types/coop.js').CoopSession} */ (/** @type {unknown} */ (session)));
         renderer.render(session.scene, cams[i]);
         if (two) /** @type {NonNullable<typeof sys>} */ (sys).afterView();
       }

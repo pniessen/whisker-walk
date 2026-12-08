@@ -4,6 +4,7 @@
 import { attachBackStack, walkBackAction, padBackAction } from '../ui/backstack.js';
 import { tvHooks } from '../tvseam.js';
 
+/** @param {import('../types/bootdeps.js').BackWiringDeps} d */
 export function createBackWiring(d) {
   const { overlay, getSession, getIsTouch, denShop, player, findCard, crossing, homebase, doCameraToggle, handleTouchAction, resumeWalk } = d;
   // The browser's Back (an iPad's edge-swipe) goes one level up inside the

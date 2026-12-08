@@ -4,7 +4,7 @@
 //         with the secret wonder room's later pieces (Milestone 3). There is no stage c: a slot nobody has filled answers null, so the readers use `ST.wing?.`.
 //   story: the glow shader, the day's tones and the seasons' surprises, the house's sound and the air's dust and sunbeams (housestagestory.js; moved out of the landing chunk 2026-11, same behaviour).
 // The stage grows under its own budget (scripts/buildjson.mjs, STAGED_AREAS).
-export const ST = {};
+export const ST = /** @type {import('../types/stages.js').HouseStages} */ ({});
 
 export const HOUSE_STAGE_MODULES = Object.freeze(['src/world/housestagewing.js', 'src/world/housestagestory.js']);
 

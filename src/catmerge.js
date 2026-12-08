@@ -26,8 +26,7 @@ import { mergeRecords, mergeSince, isBlank } from './catstats/save.js'; // (also
 import { startingRanks, withRank } from './catranks.js'; // (held by start-up too)
 import { cleanRoles, isDefaultRoles, withRoles, foldCatRoles } from './catroles.js'; // (held by start-up too)
 import { PICK_ROLES } from './catrole.js';
-import { mergeGarden, sanitizeGarden } from './gardenseeds.js';
-import { denRefund } from './denrecord.js';
+import { mergeGarden, sanitizeGarden } from './gardenseeds.js'; import { mergeMonthly, sanitizeMonthly } from './monthlysave.js'; import { denRefund } from './denrecord.js';
 import { mergePlaceStories } from './placestory/merge.js'; // (this chunk's own; its one import is held by start-up)
 let T = /** @type {SaveTools} */ (/** @type {unknown} */ (null)); // null until useSaveTools, which runs before any merge
 export function useSaveTools(t) { T = t; }
@@ -411,6 +410,8 @@ export const MERGE_RULES = Object.freeze({
   sleepingCats: (r) => r.sleeping,
   // The Secret Garden: three-way against the base (a plant or gather on one side wins), the larger growth span per bed; gardenseeds.js.
   garden: (r) => mergeGarden(r.L.garden, r.C.garden, r.B && r.B.garden ? sanitizeGarden(r.B.garden) : null),
+  // The monthly errand's finds (format 6): the same month is the union of both sides' finds, else the later month; monthlysave.js.
+  monthly: (/** @type {{ L: Record<string, unknown>, C: Record<string, unknown> }} */ r) => mergeMonthly(sanitizeMonthly(r.L.monthly), sanitizeMonthly(r.C.monthly)),
   trialRule: (r) => Math.max(num(r.L.trialRule), num(r.C.trialRule)), // the migration marker: once run on either side, run
 });
 

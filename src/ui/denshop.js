@@ -165,7 +165,7 @@ export function renderDenShopHtml(state, items = DEN_ITEMS, spots = DEN_SPOTS, u
       </div>`;
   const handState = hand ? { ...stage, from: fromId } : null;
   // the shelf says where a piece stands even when that is in the other room (a cart piece upstairs)
-  const everywhere = Array.isArray(ui?.otherSpots) ? readDen(state, catalog, [...spotList, ...ui.otherSpots]).placed : placed;
+  const otherSpots = /** @type {{ otherSpots?: unknown[] } | undefined} */ (ui)?.otherSpots; const everywhere = Array.isArray(otherSpots) ? readDen(state, catalog, [...spotList, ...otherSpots]).placed : placed;
   const things = `${planHtml(spotList, placed, catalog, handState, !!(ui && ui.grid))}\n      ${shelfHtml(owned, everywhere, catalog, handState)}`;
   const body = tab === 'wishes' ? wishes : tab === 'cart' ? cart : tab === 'things' ? things : (owned.length ? '' : '<p class="ds-hint">Buy something you like, then pick a spot for it!</p>\n      ') + shop;
   const tabBtn = (id, word) => `<button type="button" role="tab" class="ds-tab${tab === id ? ' on' : ''}" id="ds-tab-${id}" data-den-tab="${id}" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${escapeHtml(denWord(word))}</button>`;
