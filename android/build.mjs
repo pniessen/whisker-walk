@@ -49,7 +49,7 @@ export function readyDevices(adbDevicesOutput) {
 /** The reason there is nothing to install on, or null. */
 export function deviceProblem(serials) {
   if (serials.length === 0) return 'no phone is ready: plug it in by USB, turn on USB debugging, unlock it, and accept the "Allow USB debugging?" question';
-  if (serials.length > 1) return `more than one phone is plugged in (${serials.join(', ')}): unplug the others, or run adb install -r ${APK} by hand with -s SERIAL`;
+  if (serials.length > 1) return `more than one phone is plugged in (${serials.join(', ')}): unplug the others, or set ANDROID_SERIAL to the one to use, or run adb install -r ${APK} by hand with -s SERIAL`;
   return null;
 }
 
@@ -96,11 +96,23 @@ function main(argv) {
   console.log(`\nBuilt ${APK}`);
 
   if (install) {
-    const listed = spawnSync(adb, ['devices'], { encoding: 'utf8' });
-    const problem = deviceProblem(readyDevices(listed.stdout ?? ''));
-    if (problem) { console.error(`\n${problem}.`); process.exit(1); }
+    let target = process.env.ANDROID_SERIAL || '';
+    if (!target) {
+      const listed = spawnSync(adb, ['devices'], { encoding: 'utf8' });
+      // The same phone over Wi-Fi shows up twice (IP:port and an mDNS name): compare hardware serials.
+      const serials = readyDevices(listed.stdout ?? '');
+      const physical = new Map();
+      for (const s of serials) {
+        const r = spawnSync(adb, ['-s', s, 'shell', 'getprop', 'ro.serialno'], { encoding: 'utf8' });
+        const id = (r.stdout ?? '').trim() || s;
+        if (!physical.has(id)) physical.set(id, s);
+      }
+      const problem = deviceProblem([...physical.values()]);
+      if (problem) { console.error(`\n${problem}.`); process.exit(1); }
+      target = [...physical.values()][0];
+    }
     // -r replaces the app and keeps its data, so a child's save is never lost to an update.
-    run('Installing on the phone (keeps the saves)', adb, ['install', '-r', APK]);
+    run('Installing on the phone (keeps the saves)', adb, ['-s', target, 'install', '-r', APK]);
     console.log(`\nInstalled ${APPLICATION_ID}. Open "Whisker Walk" on the phone.`);
   }
 }

@@ -77,6 +77,14 @@ npm run android:install    # the same, then `adb install -r` on the phone
 The app is `android/app/build/outputs/apk/debug/app-debug.apk`. `install -r` replaces the app and **keeps its data**,
 so a child's save survives an update. **Never uninstall it to "fix" it**: that deletes the save on that phone.
 
+### Install over Wi-Fi
+
+1. On the phone: Settings, System, Developer options, turn on **Wireless debugging**.
+2. Once: `adb pair IP:PORT` (the pairing address on the phone's "Pair device with pairing code" screen); type the code yourself.
+3. `adb connect IP:PORT` (the port on the main Wireless debugging screen, or from `adb mdns services`).
+4. `npm run android:install`. The same phone listed twice (IP and mDNS name) counts as one. With several phones, set
+   `ANDROID_SERIAL=<serial from adb devices>` to pick one.
+
 Unit tests of the shell's pure rules (haptic words, device profile JSON, crash budget):
 `cd android && ./gradlew testDebugUnitTest`.
 
