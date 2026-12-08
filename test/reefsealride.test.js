@@ -49,8 +49,10 @@ describe('on a walk', () => {
       }
     };
     m.beside = (i) => { const s = seals[i].pos; cat.position.set(s.x + 2.8, s.y, s.z); };
-    m.board = (i = 0) => { m.tick(2); m.beside(i); m.tick(0); expect(life.promptAt(cat.position)).toBe(phrase('reef.sealride.on')); life.interact(); m.tick(2); };
-    m.hopOff = () => { expect(life.promptAt(cat.position)).toBe(phrase('reef.sealride.off')); life.interact(); m.tick(2); };
+    // she leaps on and off (game/rideleap.js): wait for the landing
+    m.land = () => { for (let i = 0; i < 80 && session.leaping; i++) m.tick(1); expect(!!session.leaping).toBe(false); };
+    m.board = (i = 0) => { m.tick(2); m.beside(i); m.tick(0); expect(life.promptAt(cat.position)).toBe(phrase('reef.sealride.on')); life.interact(); m.tick(2); m.land(); };
+    m.hopOff = () => { expect(life.promptAt(cat.position)).toBe(phrase('reef.sealride.off')); life.interact(); m.tick(2); m.land(); };
     made.push(m);
     return m;
   };
@@ -101,7 +103,7 @@ describe('on a walk', () => {
     expect(m.life.promptAt(m.cat.position)).not.toBe('Ride the seal');
     m.beside(1);
     expect(m.life.promptAt(m.cat.position)).toBe('Ride the seal');
-    m.life.interact(); m.tick(2);
+    m.life.interact(); m.tick(2); m.land();
     expect(m.life.sealRide.state.seal).toBe(1);
     expect(m.life.credit({ kind: 'seal-in', seal: 1 })).toBeNull(); // hers already
     expect(m.life.credit({ kind: 'seal-out', seal: 1 })).toBeNull(); // a partner cannot give back her seal

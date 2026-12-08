@@ -14,9 +14,13 @@ import { createSniffErrand } from './sniff.js';
 import { createStalkErrand } from './stalk.js';
 import { createBraveErrand } from './brave.js';
 import { ERRAND_REPEAT, AWARDS } from '../discoveries.js';
+import { phrase } from '../clanphrases.js';
 
 export { ERRAND_SPOTS, errandsFor };
-export { errandKey } from './pay.js';
+import { errandKey } from './pay.js';
+export { errandKey };
+
+const rowText = (/** @type {string} */ kind) => ({ race: phrase('errand.row.race'), lend: phrase('errand.row.lend'), hop: phrase('errand.row.hop'), sniff: phrase('errand.row.sniff'), stalk: phrase('errand.row.stalk'), brave: phrase('errand.row.brave') })[kind] ?? '';
 
 /** What the nth errand of one kind in a walk pays (0: the first). */
 export const errandPay = (/** @type {number} */ walkCount) => (walkCount > 0 ? ERRAND_REPEAT : AWARDS.errand);
@@ -38,7 +42,8 @@ export function createErrand(/** @type {import('./spots.js').ErrandKind} */ kind
 
 /** @typedef {import('../types/session.js').WalkSession} WalkSession */
 /** @typedef {Pick<WalkSession, 'race'|'raceRingShown'|'quest'|'carry'|'toy'|'cat'|'critters'|'scent'|'fx'|'job'|'glimpseHold'|'areaData'|'pounceTime'>} ErrandSession */
-/** @typedef {{ scene: import('three').Scene, areaId: string, ground: import('./race.js').Ground, seed: number, log: import('./pay.js').PayLog, hud: { setObjective: (t: string | null) => void }, player?: { stalking?: boolean } | null, audio?: unknown, reducedMotion?: boolean, dusk?: boolean }} ErrandWalk */
+/** @typedef {{ id: string, text: string, type: string, target: number, progress: number, done: boolean }} ListRow */
+/** @typedef {{ scene: import('three').Scene, areaId: string, rows?: ListRow[], onRows?: () => void, ground: import('./race.js').Ground, seed: number, log: import('./pay.js').PayLog, hud: { setObjective: (t: string | null) => void }, player?: { stalking?: boolean } | null, audio?: unknown, reducedMotion?: boolean, dusk?: boolean }} ErrandWalk */
 
 /**
  * A walk's errands. Puts the Race errand in session.race's place (taking the daily race down: its course is the errand's) and makes the others the place
@@ -84,6 +89,29 @@ export function createWalkErrands(
   }));
   const brave = /** @type {ReturnType<typeof createBraveErrand> | null} */ (createErrand('brave', shared));
   const others = [lend, hop, sniff, stalk, brave];
+  // Today's errands, the one list: an errand she starts gets a row (after the daily tallies), ticked when it is done; one she walks off from loses it.
+  // A kind that runs again keeps its one row. The row is data on the session (o.rows); onRows() has the HUD draw it.
+  const kinds = /** @type {const} */ ({ race, lend, hop, sniff, stalk, brave });
+  const rows = o.rows;
+  function syncRows() {
+    if (!rows) return;
+    let changed = false;
+    for (const [kind, e] of Object.entries(kinds)) {
+      const state = e?.state;
+      const at = rows.findIndex((r) => r.id === errandKey(kind));
+      if (at < 0 && (state === 'running' || state === 'done')) {
+        rows.push({ id: errandKey(kind), text: rowText(kind), type: 'errand', target: 1, progress: state === 'done' ? 1 : 0, done: state === 'done' });
+        changed = true;
+      } else if (at >= 0 && state === 'done' && !rows[at].done) {
+        Object.assign(rows[at], { progress: 1, done: true });
+        changed = true;
+      } else if (at >= 0 && state === 'idle' && !rows[at].done) {
+        rows.splice(at, 1); // walked off: nothing lost, no row
+        changed = true;
+      }
+    }
+    if (changed) o.onRows?.();
+  }
   return {
     race,
     lend,
@@ -91,7 +119,7 @@ export function createWalkErrands(
     sniff,
     stalk,
     brave,
-    update(/** @type {number} */ dt) { for (const e of others) e?.update(dt); },
+    update(/** @type {number} */ dt) { for (const e of others) e?.update(dt); syncRows(); },
     dispose() { for (const e of others) e?.dispose(); },
   };
 }

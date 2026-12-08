@@ -270,7 +270,7 @@ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amou
     tail.position.y = _anchor.y;
     tail.position.z = _anchor.z;
   }
-  cat.userData.swimDo?.(cat, t); // the Reef's swim pose, blended over this one (cat/reefswim.js; only her own cat afloat)
+  bodyLook?.(cat, state, t, moveSpeed, reducedMotion); cat.userData.swimDo?.(cat, t); // the head's and tail's life (cat/catlife.js); the Reef's swim pose, blended over this one (cat/reefswim.js; only her own cat afloat)
   // Every state, once the body is where the pose fit left it.
   floatBalloons(cat);
   fitNeckSkin(cat, state);
@@ -897,6 +897,7 @@ let jumpPose = /** @type {null | ((cat: THREE.Object3D, state: string, u: number
 export const setJumpPose = (/** @type {typeof jumpPose} */ fn, /** @type {typeof landGive} */ give = null) => { jumpPose = fn; landGive = give; };
 let idleLife = /** @type {null | ((cat: THREE.Object3D, state: string, t: number, moveSpeed: number, reducedMotion: boolean) => void)} */ (null), idleClock = (/** @type {THREE.Object3D} */ cat, /** @type {number} */ t) => t; // the idle life (cat/idlelife.js), installed at start-up (main.js); tests pin the pose without it; idleClock: a cat's own time for its resting rhythms
 export const setIdleLife = (/** @type {typeof idleLife} */ fn, /** @type {typeof idleClock} */ clock) => { idleLife = fn; idleClock = clock; };
+let bodyLook = /** @type {typeof idleLife} */ (null); export const setBodyLook = (/** @type {typeof idleLife} */ fn) => { bodyLook = fn; };
 export const LAND_HEAD = Object.freeze({ dy: -0.075, dz: -0.02, tip: -0.1 });
 
 // The ordinary walk gait's legs, shared by the walk below and the shake (a cat shaking as it walks still walks).
@@ -966,8 +967,7 @@ function stalkReach(base) {
   return base.hipY ? (LEGS.HIP_Y - top) / (base.hipY - top) : 1;
 }
 
-// Swimming (sketch A): the legs paddle in diagonal pairs.
-const PADDLE_PHASE = [0, Math.PI, Math.PI, 0];
+const PADDLE_PHASE = [0, Math.PI, Math.PI, 0]; // swimming (sketch A): the legs paddle in diagonal pairs
 
 // The lying tails: a plumed cat's own (model.js base.sitTail / napTail,
 // torso.js SIT_TAIL_PLUME / NAP_TAIL_PLUME), else today's.

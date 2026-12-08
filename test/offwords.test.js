@@ -229,9 +229,12 @@ describe('nothing in the everyday set is a word of the family\'s set', () => {
 
 const cat = (name, extra = {}) => ({ name, finder: ME, area: 'neighborhood', x: 1, z: 2, wear: null, tamedBy: null, tamedWalk: null, ...extra });
 const feeds = (name, n) => Array.from({ length: n }, (_, i) => ({ cat: name, by: ME, walk: `walk-${1000 + i}`, head: 0 }));
-const panel = (colony, over = {}) => renderColonyHtml({ colony, me: ME, members: 1, now: 0, status: { mode: 'local' }, owned: [], catalog: CATALOG, edition: 'canon', ...over });
+// The sheet draws tiles; each stray's details sit in the card its tap opens. These tests read the cards, so the page is
+// joined with every cat's card (rendered one at a time, as the sheet does).
+const withCards = (colony, render) => { const page = render(); const order = [...page.matchAll(/data-colony-open="([^"]*)"/g)].map((m) => m[1].replace(/&#39;/g, "'").replace(/&amp;/g, '&')); return page + order.map((n) => (render(n).match(/<div class="colony-overlay"[\s\S]*$/) || [''])[0]).join(''); };
+const panel = (colony, over = {}) => withCards(colony, (openCat) => renderColonyHtml({ colony, me: ME, members: 1, now: 0, status: { mode: 'local' }, owned: [], catalog: CATALOG, edition: 'canon', openCat, ...over }));
 // "<name> <rank words>" for each card of the Colony tab, as a player reads it
-const cards = (html) => html.split('class="card colony-card').slice(1).map((c) => htmlText(`<div class="card colony-card${c}`).slice(0, 2).join(' '));
+const cards = (html) => html.split('class="card colony-card colony-detail').slice(1).map((c) => htmlText(`<div class="card colony-card colony-detail${c}`).slice(0, 2).join(' '));
 const STRAYS = CAT_NAMES.filter((n) => !isKittypetName(n));
 
 describe('1. cats keep their stored names; the rank is a title beside the name', () => {

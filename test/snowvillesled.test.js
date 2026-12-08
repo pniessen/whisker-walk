@@ -112,7 +112,9 @@ function rig(reducedMotion = false) {
   const ask = () => { live.slots.riding.promptAt(cat.position) ?? live.slots.sled.promptAt(cat.position); };
   return { scene, live, cat, camera, player, session, orig, fairLog, tick, start, ask, get t() { return t; } };
 }
-const press = (r) => { const line = r.live.slots.riding.promptAt(r.cat.position) ?? r.live.slots.sled.promptAt(r.cat.position); r.live.interact(); r.tick(); return line; };
+// she leaps on and off (game/rideleap.js): wait for the landing
+const land = (r) => { for (let i = 0; i < 40 && r.session.leaping; i++) r.tick(); expect(!!r.session.leaping).toBe(false); };
+const press = (r) => { const line = r.live.slots.riding.promptAt(r.cat.position) ?? r.live.slots.sled.promptAt(r.cat.position); r.live.interact(); r.tick(); land(r); return line; };
 const freeSpot = (p) => S.HOP_SPOTS.some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 0.02);
 
 describe('on a walk', () => {
@@ -144,6 +146,7 @@ describe('on a walk', () => {
     let n = 0;
     let last = r.live.state.s;
     while (r.live.mode === 'riding' && n++ < 600) { r.tick(); expect(r.live.state.s).toBeGreaterThanOrEqual(last - 1e-9); last = r.live.state.s; heard.push(r.live.state.v); }
+    land(r);
     expect(n).toBeLessThan(400);
     expect(r.live.mode).toBe('home');
     expect(r.session.perched).toBeNull();
@@ -190,6 +193,7 @@ describe('on a walk', () => {
         r.tick();
         expect(Math.abs(r.live.state.lat)).toBeLessThanOrEqual(1.5 + 1e-6);
       }
+      land(r);
       expect(r.live.mode, JSON.stringify(st(1))).toBe('home');
       expect(freeSpot(r.cat.position)).toBe(true);
       r.live.dispose();
@@ -248,6 +252,7 @@ describe('on a walk', () => {
     r.tick(); press(r);
     expect(r.session.fair.riding?.id).toBe('snow-sled');
     for (let i = 0; i < 400 && r.live.mode === 'riding'; i++) r.tick();
+    land(r);
     expect(r.session.fair.riding).toBeNull();
     r.live.dispose();
   });
@@ -271,6 +276,7 @@ describe('the prompts and the words', () => {
     expect(p2.promptAt(r2.cat.position)).toBe('Take the sled down the hill');
     p2.interact();
     r2.tick();
+    land(r2);
     expect(r2.live.mode).toBe('riding');
     const p3 = createSnowvillePrompts(tilly, null, null, r2.live);
     expect(p3.promptAt(r2.cat.position)).toBe('Hop off');

@@ -81,7 +81,7 @@ export function summaryStatsHtml({ earned, discoveries, friendsGreeted, goalsDon
     + `${tile('🔍', discoveries, 'discoveries')}`
     + `${tile('😺', friendsGreeted, 'cats greeted')}`
     + `${Number.isInteger(treats) ? tile('😋', treats, MARKET_LINES.summaryTreats()) : ''}`
-    + `${hasGoals ? tile('⭐', goalsDone, 'goals done', '/3') : ''}</div>`;
+    + `${hasGoals ? tile('⭐', goalsDone, 'errands done', '/3') : ''}</div>`;
 }
 
 // One Settings toggle row. The whole row is a <label>, so tapping the words
