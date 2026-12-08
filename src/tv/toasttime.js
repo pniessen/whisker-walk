@@ -7,7 +7,7 @@ export const TV_TOAST_MIN_MS = 2500;
 export const TV_TOAST_MAX_MS = 5000;
 export const TV_TOAST_RIPE_MS = 1500;
 export const TV_MAX_TOASTS = 1;
-const LONG_KIND = /^(goal complete|you )/i;
+const LONG_KIND = /^(errand done|you )/i;
 
 export const tvToastTiming = Object.freeze({
   cap: TV_MAX_TOASTS,
