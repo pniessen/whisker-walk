@@ -322,6 +322,19 @@ describe('save format 6: the hunt carries over between walks', () => {
     expect(SAVE_FORMAT).toBeGreaterThanOrEqual(6); // the hunt arrived in 6
     expect(out.points).toBe(12);
   });
+  it('format 8: a 2027 monthly accessory id survives a format-8 save, and a format-7 save with one loads as format 8', () => {
+    const ids8 = ['petalcollar', 'shellcharm', 'fireflylantern', 'leafscarf', 'kitetail', 'acornsatchel', 'eggbonnet', 'pumpkinhat'];
+    const kept = sanitizeSave({ version: 4, format: 8, unlocked: { accessories: [...ids8, 'notathing'] }, equipped: { collar: 'petalcollar' } });
+    for (const id of ids8) expect(kept.unlocked.accessories).toContain(id);
+    expect(kept.unlocked.accessories).not.toContain('notathing');
+    expect(kept.equipped.collar).toBe('petalcollar');
+    expect(kept.format).toBe(SAVE_FORMAT);
+    const old = sanitizeSave({ version: 4, format: 7, unlocked: { accessories: ['petalcollar', 'notathing'] } });
+    expect(old.unlocked.accessories).toContain('petalcollar');
+    expect(old.unlocked.accessories).not.toContain('notathing');
+    expect(old.format).toBe(SAVE_FORMAT);
+    expect(SAVE_FORMAT).toBeGreaterThanOrEqual(8); // the 2027 accessory ids arrived in 8
+  });
   it('the merge is the union of the finds of the same month, and the later month stands otherwise', () => {
     const a = { month: '2027-02', found: ids('2027-02', 0, 2) }, b = { month: '2027-02', found: ids('2027-02', 2, 4) };
     expect(mergeMonthly(a, b)).toEqual({ month: '2027-02', found: ids('2027-02', 0, 2, 4) });

@@ -987,7 +987,7 @@ function brimHat(id, spec, simple) {
 const buckethat = (simple) => brimHat('buckethat', BRIM_HATS.buckethat, simple);
 const gardenerhat = (simple) => brimHat('gardenerhat', BRIM_HATS.gardenerhat, simple);
 const sailorcap = (simple) => brimHat('sailorcap', BRIM_HATS.sailorcap, simple);
-const strawhat = (simple) => brimHat('strawhat', BRIM_HATS.strawhat, simple), eggbonnet = (simple) => brimHat('eggbonnet', { ...BRIM_HATS.strawhat, crown: (i, j) => [0xf6d6e4, 0xd8ecc8][(i + j) % 2], brim: (i, j) => [0xf6d6e4, 0xd8ecc8][(i + j) % 2], edge: 0xd8a8c0, wall: [[0, 0x8fc8e8], [0.34, 0x8fc8e8], [0.38, null], [1, null]], wallSimple: [[0, 0x8fc8e8], [0.4, 0x8fc8e8], [0.45, null], [1, null]], rings: [] }, simple); // (eggbonnet: April's monthly piece: pastel checks, a blue band, and the straw hat's daisy)
+const strawhat = (simple) => brimHat('strawhat', BRIM_HATS.strawhat, simple), eggbonnet = (/** @type {boolean} */ simple) => brimHat('eggbonnet', { ...BRIM_HATS.strawhat, crown: (/** @type {number} */ i, /** @type {number} */ j) => [0xf6d6e4, 0xd8ecc8][(i + j) % 2], brim: (/** @type {number} */ i, /** @type {number} */ j) => [0xf6d6e4, 0xd8ecc8][(i + j) % 2], edge: 0xd8a8c0, wall: [[0, 0x8fc8e8], [0.34, 0x8fc8e8], [0.38, null], [1, null]], wallSimple: [[0, 0x8fc8e8], [0.4, 0x8fc8e8], [0.45, null], [1, null]], rings: [] }, simple); // (eggbonnet: April's monthly piece: pastel checks, a blue band, and the straw hat's daisy)
 const stripedboater = (simple) => brimHat('stripedboater', BRIM_HATS.stripedboater, simple);
 
 // Paperboy Cap: the beanie's crown (a shell on the skull's radii x 1.05, down
