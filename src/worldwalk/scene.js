@@ -184,7 +184,7 @@ const LAND = COAST_MAP.map(([x, y]) => [x * S, y * S]);
  * and the landmarks standing on the plazas.
  * @param {{ x: number, z: number, h: number }[]} stops
  */
-export function groundHeight(stops, x, z) {
+export function groundHeight(stops, /** @type {number} */ x, /** @type {number} */ z) {
   let y = 0; // the land
   for (const s of stops) {
     const d = Math.hypot(x - s.x, z - s.z);
