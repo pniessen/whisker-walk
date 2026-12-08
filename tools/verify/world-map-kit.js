@@ -31,7 +31,7 @@ export function startKit(host = document.getElementById('host')) {
   const hour = Number(q.get('hour') ?? 12);
   const map = createWalkMap({
     state, catalog: CATALOG, reduced: () => q.get('reduced') === '1', getIsTouch: () => false,
-    makeCat: () => buildCat('tabby', {}), picture: (id) => `/places/${id}.jpg`,
+    makeCat: () => buildCat('tabby', {}), picture: (id) => `/places/thumb/${id}.webp`, // (as the door does: thumbs.js)
     now: () => new Date(2026, 11, 8, Math.floor(hour), Math.round((hour % 1) * 60)),
     raf: (cb) => { next = cb; return 1; }, caf: () => { next = null; },
     createScene: (o) => { scene = make(o); const r = scene.render; scene.render = (s) => { renders++; r(s); }; return scene; },

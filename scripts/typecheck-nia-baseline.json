@@ -1064,11 +1064,11 @@
  "src/world/woodssouth.js": 155,
  "src/worldmap.js": 21,
  "src/worldwalk/graph.js": 57,
- "src/worldwalk/index.js": 11,
+ "src/worldwalk/index.js": 8,
  "src/worldwalk/landmarks.js": 6,
  "src/worldwalk/model.js": 19,
  "src/worldwalk/scene.js": 53,
  "src/worldwalk/tunnels.js": 8,
- "src/worldwalk/views.js": 12,
+ "src/worldwalk/views.js": 5,
  "src/yarddog.js": 37
 }
