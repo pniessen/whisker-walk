@@ -2864,7 +2864,7 @@ html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) { font-size: 15px; line-hei
 html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) .hud-hint-pic { font-size: 18px; }
 html.phone #hud:not(.lesson-on) .hud-goals { pointer-events: auto; cursor: pointer; outline: none; padding: 4px 10px; }
 html.phone #hud:not(.lesson-on) .hud-goals:not(:focus)::before { content: ""; position: absolute; inset: -8px; } /* a 44 px hit area round the small pill */
-html.phone #hud:not(.lesson-on) .hud-goals:not(:focus) .goal-how, html.phone #hud:not(.lesson-on) .hud-goals:not(:focus)::before { display: none; }
+html.phone #hud:not(.lesson-on) .hud-goals:not(:focus) .goal-how { display: none; }
 html.phone #hud:not(.lesson-on) .hud-goals:not(:focus):has(.goal.next) .goal:not(.next) { display: none; }
 html.phone #hud:not(.lesson-on) .hud-goals:not(:focus) .goal.next::after { content: " \25BE"; opacity: 0.7; }
 
@@ -3063,7 +3063,7 @@ html.phone .hud-badge-more { font-size: 12px; }
   .hud-top .hud-points, .hud-top .hud-rank { background: none; padding: 0; border-radius: 0; }
   .hud-top .hud-rank { white-space: normal; overflow: visible; font-size: 0.72rem; line-height: 1.15; opacity: 0.92; }
   .hud-rank .rank-cup { display: none; }
-  .hud-goals:has(.goal.next) .goal:not(.next), .hud-goals::before { display: none; }
+  .hud-goals:has(.goal.next) .goal:not(.next) { display: none; }
   body.touch-mode #hud-toasts,
   body.touch-mode #hud.fight-asking #hud-toasts,
   body.touch-mode #hud.fighting #hud-toasts { top: calc(max(16px, env(safe-area-inset-top)) + var(--map-size) + 124px); }

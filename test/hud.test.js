@@ -656,7 +656,7 @@ describe('HUD layout (style.css)', () => {
       const narrow = block('@media (max-width: 340px) {\n  .hud-top');
       expect(narrow).toMatch(/\.hud-top \{[^}]*background: rgba\(20,26,38,0\.55\)/);
       expect(narrow).toMatch(/\.hud-rank \.rank-cup \{ display: none; \}/);
-      expect(narrow).toContain('.hud-goals:has(.goal.next) .goal:not(.next), .hud-goals::before { display: none; }');
+      expect(narrow).toContain('.hud-goals:has(.goal.next) .goal:not(.next) { display: none; }');
       expect(narrow).toContain('var(--map-size) + 124px');
     });
     test('the key strip stays up during a hint; the hint and the prompt step up over it', () => {

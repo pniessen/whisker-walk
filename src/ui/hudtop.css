@@ -6,5 +6,6 @@
 .hud-sound svg { width: 55%; height: 55%; }
 .hud-sound[aria-pressed="false"] { color: #f0b0a8; }
 @media (max-width: 600px) { .hud-sound { width: calc(1.2em + 10px); height: calc(1.2em + 10px); } } /* the phone pill has 5px padding, not 6 */
-html.tv .hud-sound { display: none; } /* a pad has M and Settings */
-.hud-goals::before { content: attr(data-head); padding: 0 5px 2px; font-size: 0.78em; font-weight: 700; letter-spacing: 0.03em; opacity: 0.8; } /* the heading: Today's errands */
+.hud-goals::after { content: attr(data-head); order: -1; padding: 0 5px 2px; font-size: 0.78em; font-weight: 700; letter-spacing: 0.03em; opacity: 0.8; } /* the heading, Today's errands, first in the box (::before is the phone's touch target) */
+html.phone #hud:not(.lesson-on) .hud-goals:not(:focus)::after, .hud-goals.one::after { display: none; } /* the collapsed pill shows the one next errand only */
+@media (max-width: 340px) { .hud-goals::after { display: none; } }
