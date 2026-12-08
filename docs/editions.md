@@ -14,7 +14,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 9 | 0 |
 | board | 0 | 10 | 0 |
 | family | 0 | 11 | 0 |
-| swift | 17 | 0 | 4 |
+| swift | 20 | 0 | 3 |
 
 ## All entries
 
@@ -51,13 +51,13 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | board-piecelab | ?piecelab (off) | na | na | na | flag | na | na |
 | board-save-mirror |  | na | na | na | on | na | na |
 | offline-cache |  | on | na | na | na | na | na |
-| cloud-saves |  | on | on | on | na | off | na |
-| cat-codes |  | on | on | on | na | off | na |
-| co-walk |  | on | on | on | on | off | na |
-| nearby |  | on | on | on | on | off | na |
-| colony-sync |  | on | on | on | on | off | na |
-| telemetry |  | on | on | on | on | on | na |
-| world-map |  | on | on | on | on | on | missing |
+| cloud-saves |  | on | on | on | na | off | missing |
+| cat-codes |  | on | on | on | na | off | missing |
+| co-walk |  | on | on | on | on | off | missing |
+| nearby |  | on | on | on | on | off | missing |
+| colony-sync |  | on | on | on | on | off | missing |
+| telemetry |  | on | on | on | on | on | on |
+| world-map |  | on | on | on | on | on | on |
 | walk-around-map | ?map (off; ?map=new / ?map=old sets it) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
@@ -74,7 +74,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | first-week | ?firstweek (off) | flag | flag | flag | flag | flag | missing |
 | guided-walk |  | on | on | on | on | on | on |
 | journal |  | on | on | on | on | on | on |
-| skills |  | on | on | on | on | on | on |
+| skills |  | on | on | on | on | on | missing |
 | den-shop |  | on | on | on | on | on | on |
 | den-wishes |  | on | on | on | on | on | missing |
 | paw-cart | ?cart ?cartweek (off; ?cartweek pins the week) | flag | flag | flag | flag | flag | missing |
@@ -82,12 +82,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | cat-body |  | on | on | on | on | on | on |
 | clans |  | on | on | on | on | on | on |
 | rival-patrols-strays |  | on | on | on | on | on | missing |
-| series-switch |  | on | on | on | on | on | differs (uses the everyday words only; the flavour sets are browser-only) |
+| series-switch |  | on | on | on | on | on | on |
 | seasons |  | on | on | on | on | on | missing |
 | weather-time | ?holiday ?night (real calendar and clock; ?holiday and ?night pin them for a test) | on | on | on | on | on | on |
 | music |  | on | on | on | on | on | on |
-| music-two | ?music2 (off) | flag | flag | flag | na | flag | missing |
-| haptics |  | on | on | on | na | na | missing |
+| music-two | ?music2 (off) | flag | flag | flag | na | flag | na |
+| haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
