@@ -82,7 +82,7 @@ Scores: **Distinct** 1-5 (vs current worlds), **Value** 1-5 (for players aged 9 
 - **Different from.** Nearest the River and Pines island (water and a gathering) and the Lighthouse (evening), but the River is clan-rank serious, the island Gathering is one event; this is a gentle, repeatable social night. First place built around **needs-two** by choice.
 - **Reuse / new.** Reuse: the raft riding code from the Driftwood Raft and the sled's "board, steer, step off" pattern; water body shader; the Gathering's sitting ring; place jobs. New: paddling steering model (two modes), a dusk-to-night light curve for one place (shared with idea 3).
 - **Effort and risk.** M (about 13 days). Risk: the canoe is a ride on water, which the Driftwood Raft has not proved yet (build after it); co-walk framing; a dusk light curve must not break the "one PointLight" rule used in other areas. Needs no save change if progress sits in a place story record.
-- **Scores.** Distinct 4, Value 5 (social and calm; girls and boys; also good for a parent playing along), Effort M.
+- **Scores.** Distinct 4, Value 5 (social and calm; all ages; also good for a parent playing along), Effort M.
 
 ### 3. Firefly Fen (a night world)
 
@@ -199,7 +199,7 @@ and a collection) and together are a **day, dusk, night and a year** story.
 1. **Lantern Lake Campground (hub, rank 1).** The pack's home. The campfire is the shared place where the day's finds from the other three become the evening story, so the pack feels like one thing, not four.
 2. **Firefly Fen (rank 3).** The night half, a short paddle or path from the camp; low triangle cost.
 3. **Harvest Hollow (rank 4).** The cheapest build and the daytime anchor, with an easy "same place, new season" return later.
-4. **Bonebrook Valley (rank 2).** The headline place for the boy of 9 and the "wow" for any parent; its den museum gives something to show off.
+4. **Bonebrook Valley (rank 2).** The headline place for the 9-year-old and the "wow" for any parent; its den museum gives something to show off.
 
 Total estimate: about 47 builder-days for all four (13 + 12 + 8 + 14), plus about 5 for the pack plumbing (section 5) and the map
 patch and the den corner; call it 8 to 10 weeks for one builder, less for several. **Order of build:** Harvest Hollow first (cheap, proves
@@ -260,3 +260,87 @@ legal advice from someone qualified (the project already notes that a lawyer sho
 2. For the chosen world: a short design spec in `docs/superpowers/specs/` (place, plan, jobs, story steps, triangle row proposal), then a builder plan in milestones like Snowville's (V1: world, V2: story, V3: jobs, V4: polish).
 3. In parallel, a **purchase-feasibility note** (Legal and compliance team): the checks in section 5.3, with current policy text quoted and dated.
 4. Before spending effort on the Sky or Savanna prototypes, build a one-island or one-herd throwaway to measure frame cost on the iPad 7.
+
+## 7. Bundles beyond worlds (added 2026-12-08 at the owner's request)
+
+### 7.1 What a well-liked cat game's range looks like (Duet Cats, as far as I could confirm)
+
+I could not find a merchandise catalogue for Duet Cats, and the App Store page would not load for me (rate limit), so I cannot describe its
+full range or prices. What search results and store listings did confirm (sources: its App Store and Google Play listings, for example
+[Duet Cats on the App Store](https://apps.apple.com/us/app/duet-cats/id1658687701)):
+
+- It is free with in-app purchases, from the Amanotes studio. Listings mention themed **cat packs** (a spa-day pack, a banana-cat pack, Halloween packs, a pack of three "royal" cat breeds), **new song packs and albums**, cats, rooms and songs also **unlocked by playing** (with in-game coins), a VIP subscription, and a "remove pop-up ads" purchase.
+- I could not confirm price points, how outfits appear in play, or collectability mechanics. Do not treat the rest as fact.
+
+What seems to make that kind of range work (this is my reading of the listings plus general practice, not a confirmed analysis): **variety of
+kinds** (cats, rooms, songs, themes), **small themed packs** a child can describe in one phrase, **seasonal packs** tied to holidays, **earn-or-buy
+overlap** (the same kind of thing can be won by playing, so buying is a shortcut, not a gate), and items that **show up in the play itself** (the
+cat you picked is the cat on screen). What not to copy: ads, a VIP subscription, pop-ups and coin pressure; those clash with this game's
+promises (no ads, no tracking) and with the rules for apps for children. Our own range should be built from our own art and names.
+
+### 7.2 What our game already has to build bundles from
+
+Accessories with shop, prize, find-only and gift-code kinds (`CATALOG.accessories`, `src/foundwear/`, `src/giftevents.js`); outfits and the
+dressing room (`src/outfits.js`); the cat builder (coats, shapes, bodies); the den and den shop, den wishes and the paw sink (Travelling
+Cart, bigger den); a holiday window system and Winter Lights design (`src/holidays.js`, `docs/superpowers/specs/2026-11-27-holiday-merch-design.md`);
+rides (Fairground, Snowville sled, Viking boat, seal ride); music (step 2, `?music2=1`) and the theme song; photo mode; Mochi and the
+Blackbirds as story arcs; co-walk and the Board's team play. Today everything is earned with paws or by play; nothing is bought with money.
+
+**Ground rules for every bundle below (my proposal; owner decides):** cosmetic or experience only; **nothing that raises a stat, speeds a
+rank, or gives a gameplay edge** (no pay-to-win); **no loot boxes and no random paid rewards**: every item is shown before buying and
+you get exactly what the picture shows; no paw points sold for money; nothing needed to finish the free game's stories; one-time purchases,
+kept forever, restorable; seasonal items return every year (no "gone forever" pressure); everything works on a walk together.
+Prices below are illustrative tiers only.
+
+### 7.3 Ten bundle ideas
+
+Scores as in section 2 (Distinct vs what the free game already offers; Value for players aged 9 and 11 and for a paying parent; Effort S up to 6 builder-days, M 7 to 12, L more).
+
+| # | Bundle | Contents | Theme and who for | Kind | Effort | Value | Distinct |
+|---|---|---|---|---|---|---|---|
+| 1 | **Seasonal keepsake sets** (Winter Lights, Spring Bloom, Harvest Moon, Summer Splash; the free earned pieces stay free) | 4 to 6 outfit pieces, 3 den items, 1 place decor set each, in its holiday window or any time after buying | Holidays; all ages; the first one to build (rides on the holiday-window design) | Cosmetic | S to M per set (about 6 each) | 4 | 3 |
+| 2 | **Dress-up sets** (Stargazer, Explorer, Storybook, Garden Party) | A themed set of 5 to 7 pieces (hat, neck, back, face) that mix with all others | Fashion and collecting; the older player first, then everyone | Cosmetic | S (4 to 5) per set | 4 | 3 |
+| 3 | **Coats and breeds pack** (cat builder) | 8 to 10 new coats, patterns, eye colours and two new body shapes, all usable in the builder and on the ready-made cats | Players who love making "their" cat; clan-story fans | Cosmetic | M (9) | 5 | 4 |
+| 4 | **Companion pack** | A small follower that trots or floats beside the cat (duckling, hedgehog, firefly, paper kite, little crab); 3 to 4 to choose from | Younger players; photo mode; no gameplay effect (not a helper like Mochi, who is a free story) | Cosmetic (a follower) | M (8): a follower rig and its walk and idle | 4 | 4 |
+| 5 | **Den style packs** (Cabin, Seaside Cottage, Star Nook, Tea Garden) | 10 to 14 den items, a wallpaper and floor set, and one wish line each | Decorating; slow, calm play; parents like it | Cosmetic | S to M (5 to 7) per pack; uses den shop and wishes | 4 | 3 |
+| 6 | **Bonus story episodes** | A short extra arc (3 to 5 days, like the Blackbirds' Tree) with a new friend, ending in a keepsake | Players who finished the free arcs; story lovers. Free arcs stay free; this is extra | Experience | L (14+) each; best after the arc system is proven | 5 | 4 |
+| 7 | **Ride pack** | Two or three extra rides or toys (a skis-and-snowmobile run, a Viking boat sail, a hot-air balloon lap), with matching outfits | The younger player; Fairground and Snowville fans | Experience (no stats) | M (7 to 10); builds on rides already designed | 4 | 3 |
+| 8 | **Music box** | A set of calm or lively walk soundtracks and a "play it at home" shelf item (music step 2) | Parents like calm play; players who like sound | Cosmetic | S to M (5); content from a composer or licensed music, **a licence check** is needed | 3 | 3 |
+| 9 | **Special walk and photo packs** (Starlight Walk, Photo Safari) | A scripted special walk through an existing place (night lanterns, a scavenger photo hunt), frames, stickers and photo backdrops | Short, replayable experiences; families doing it together | Experience | S to M (5 to 7) | 3 | 3 |
+| 10 | **Team and duo pack** (Board and co-walk) | Matching duo outfits for two cats, two "needs-two" mini-adventures (one steers, one helps), and Board pieces glow sets | Siblings and parents playing together; the Board edition | Experience and cosmetic | M (9 to 12); needs the spotter and needs-two features first | 5 | 4 |
+
+### 7.4 Ranking
+
+Priority weighs player value and distinctness first, then effort and the chance of trouble (licensing, new tech, or a save change).
+
+| Rank | Bundle | Why |
+|---|---|---|
+| 1 | Coats and breeds pack (3) | Highest value, fits the builder, cosmetic, no new tech; one save change for new coat ids (owner approval) |
+| 2 | Seasonal keepsake sets (1) | Cheapest, repeats every year, reuses the holiday window design; the cleanest "come back" hook |
+| 3 | Dress-up sets (2) | Small and fast, builds the range's variety, and works with found outfits |
+| 4 | Companion pack (4) | Warm and photo-friendly; one new rig, then cheap variants |
+| 5 | Den style packs (5) | Reuses den shop and wishes; slow-play appeal |
+| 6 | Team and duo pack (10) | Very high value for two players together, but waits for the spotter and needs-two work |
+| 7 | Bonus story episodes (6) | Highest ceiling but the most work; after the arc system is proven |
+| 8 | Ride pack (7) | Builds on designed rides; wait for them to ship free first |
+| 9 | Special walk and photo packs (9) | Light, but thin value on its own; better folded into a world pack |
+| 10 | Music box (8) | Licence and composer cost; fold into other packs as a theme song |
+
+### 7.5 One simple storefront for a family
+
+- **One door, in a parent-gated shop** (the home screen's Settings or a parent tab; never in the walk): a single "Shop" page with five shelves: **Worlds**, **Seasons**, **Looks** (dress-up sets, coats), **Friends** (companions), **Home** (den packs, music). Each item shows the same picture the child will see in the game.
+- **Three price tiers**, like a shop window: small (a dress-up or den set), medium (coats, a companion, a ride pack), large (a world pack or a story episode). Offer a **Family Pack** that includes everything of a theme (for example the Great Outdoors pack with its outfit set, den cabin and campfire companion), cheaper than the parts. Tier prices are an owner decision; I give no figures.
+- **Children see and earn; parents buy.** In the world map and the dressing room, an unowned item shows a soft "ask a grown-up" mark; the parent page lists what is in it. Earned items (paws, finds, free arcs) remain, so the free game is whole.
+- **Gifts stay free of money:** gift codes (the birthday style) already exist; whether a code may carry paid content is an owner and store-policy question.
+- **Shared by the family:** one purchase should reach all of a family's devices (Family Sharing on Apple, Play family library) without an account, which affects where ownership is stored (section 5.2).
+
+**Owner-decision flags for bundles (same as section 5.3, which applies in full):** (1) whether to sell anything at all, and on which platforms (stores only; web and Board may be code-only or free);
+(2) the parental gate and parent page wording; (3) the purchase record and a save change (coats, companions, den items, and ownership flags are all new save keys: owner approval
+before building, per CLAUDE.md); (4) privacy wording in `docs/PRIVACY.md` and a lawyer's read; (5) the no-loot-box, no-random-reward, no-subscription, no-ads, no-countdown rules above, and
+that no paws are sold; (6) a licence check for any music, font or art not made here; (7) seasonal items and the real-date clock (device clock, per the holiday design); (8) pricing and refunds; (9) whether a bundle is
+a store exclusive on a given console (Board, Switch, Swift).
+
+### 7.6 Suggested first slice if the owner wants to test the idea
+
+A **free "preview" of one cosmetic bundle** (the first seasonal set or a coats pack) built behind a developer flag with no payment and no store code at all, so the family can judge whether the items are wanted. Then
+a purchase-feasibility note (section 6, item 3) before any real-money work. Worlds and bundles share the same storefront, so the storefront and the ownership model should be designed once.
