@@ -30,13 +30,13 @@ export const REGIONS = Object.freeze([
 ].map((r) => Object.freeze({ ...r, members: Object.freeze(r.members) })));
 
 // The region id of a place id, or null for a place in none (own-property read: '__proto__' is nothing).
-export function regionOf(areaId) {
+export function regionOf(/** @type {unknown} */ areaId) {
   const hit = typeof areaId === 'string' ? REGIONS.find((r) => r.members.includes(areaId)) : null;
   return hit ? hit.id : null;
 }
 
 // A region's name in the word set in use (every id a literal, as the phrase scan wants).
-export function regionName(regionId) {
+export function regionName(/** @type {string | null} */ regionId) {
   switch (regionId) {
     case 'urban': return phrase('region.urban');
     case 'suburban': return phrase('region.suburban');

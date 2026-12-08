@@ -82,7 +82,7 @@ export function createBoardStyle({ reduced = false, sound = null, random } = {})
         at.z -= ((y0 + y1) / 2) * (board.z1 - board.z0) * 0.4;
         d *= Math.max(x, (y1 - y0) / 2) / 0.97;
       }
-      return { at, dist: d };
+      return { at, dist: d, land: [[board.x0, board.z0], [board.x1, board.z0], [board.x1, board.z1], [board.x0, board.z1]] };
     },
     step(dt) {
       const hop = hopper.step(dt);

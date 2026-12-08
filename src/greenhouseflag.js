@@ -13,6 +13,7 @@ export function greenhouseOn() {
   }
 }
 // For tests and harness pages: true or false forces it, null goes back to the address bar.
+/** @param {unknown} value */
 export function setGreenhouse(value) {
   forced = value === null || value === undefined ? null : !!value;
 }

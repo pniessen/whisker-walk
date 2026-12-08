@@ -10,10 +10,12 @@ import {
 import { PLAZA_R } from './graph.js';
 import { burrowMarks } from './tunnels.js';
 import { drawLandmark } from './landmarks.js';
+import { createCameraRig, NEAR } from './camera.js';
 
 // The land's outline, in map units (src/worldmap.js's board): the west, the north, the east with its bay, the south shore.
 export const COAST_MAP = [[120, 20], [1840, 20], [1850, 380], [1740, 445], [1600, 455], [1590, 860], [1500, 935], [1300, 938], [700, 938], [120, 900]];
 const S = 0.1;
+const DIR = new Vector3(0, 0.82, 0.57).normalize(); // the close view's direction (the style frames its overview along it)
 const LM_SCALE = 1.4; // landmarks are drawn about 9 units tall and scaled up so they read from the overview
 const GRASS = [0.6, 0.84, 0.5];
 const SAND = [0.93, 0.86, 0.65];
@@ -174,8 +176,23 @@ const GATE_OPEN_S = 0.9; // the leaves swing, then the whole gate fades
 const GATE_FADE_S = 0.4; // (reduced motion: the fade alone)
 const smooth = (t) => t * t * (3 - 2 * t);
 
-/** The camera's way of looking: a point it looks at and how far back it stands. */
-const DIR = new Vector3(0, 0.82, 0.57).normalize();
+const LM_TOP = 9 * LM_SCALE + 0.6; // how tall a landmark stands over its plaza (camera.js keeps out of it)
+const LM_REACH = 8; // and how far from the plaza's middle it reaches (a little more, then it eases off)
+const LAND = COAST_MAP.map(([x, y]) => [x * S, y * S]);
+
+/**
+ * The ONE seam for "how high is it here" (the camera keeps above it): the land's height (flat today: hills replace this line),
+ * and the landmarks standing on the plazas.
+ * @param {{ x: number, z: number, h: number }[]} stops
+ */
+export function groundHeight(stops, /** @type {number} */ x, /** @type {number} */ z) {
+  let y = 0; // the land
+  for (const s of stops) {
+    const d = Math.hypot(x - s.x, z - s.z);
+    if (d < LM_REACH + 4) y = Math.max(y, s.h + LM_TOP * Math.min(1, (LM_REACH + 4 - d) / 4));
+  }
+  return y;
+}
 
 /** @typedef {import('./board.js').MapStyle} MapStyle a map style's hooks (board.js; ?mapstyle=board), or none: today's look */
 /** @param {{ reduced?: boolean, createRenderer?: () => WebGLRenderer, style?: MapStyle | null }} [o] */
@@ -222,35 +239,41 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
 
   const camera = new PerspectiveCamera(38, 1, 1, 600);
   style?.setup?.({ scene, sea, land, rig, camera });
-  const look = new Vector3(92, 0, 47); // where the camera is looking now
-  const want = new Vector3(92, 0, 47);
-  let dist = 60, wantDist = 60, overview = false;
+  let stops = /** @type {{ x: number, z: number, h: number }[]} */ ([]);
+  const groundAt = (/** @type {number} */ x, /** @type {number} */ z) => groundHeight(stops, x, z);
+  const cam = createCameraRig({ land: LAND, groundAt, reduced, fov: camera.fov }); // zoom, pan and tilt (camera.js)
   let w = 1, h = 1, cat = /** @type {import('three').Object3D | null} */ (null), cueAt = /** @type {{ x: number, z: number, h: number } | null} */ (null);
   const tmp = new Vector3();
   const far = new Vector3();
 
   function aim() {
-    camera.position.copy(look).addScaledVector(DIR, dist);
-    camera.lookAt(look);
+    const p = cam.pose();
+    camera.position.set(p.pos.x, p.pos.y, p.pos.z);
+    camera.lookAt(p.look.x, p.look.y, p.look.z);
     camera.updateMatrixWorld(true);
   }
   function overviewDist() {
     const t = Math.tan((camera.fov * Math.PI) / 360);
     return Math.max(205 / (2 * t * camera.aspect), 112 / (2 * t)) * 1.02;
   }
-  function fit() { wantDist = overview ? overviewDist() : 58; if (overview) want.set(93, 0, 36); const o = overview && style?.overview?.(camera, DIR); if (o) { want.copy(o.at); wantDist = o.dist; aim(); } }
+  function fit() {
+    const o = style?.overview?.(camera, DIR); // the style's own whole-map framing (the board's), else the land's
+    if (o) { cam.setFrame({ centre: o.at, land: o.land, lockTilt: true }); cam.setRange(NEAR, o.dist); aim(); } else cam.setRange(NEAR, overviewDist());
+  }
 
   const api = {
-    canvas, camera, style,
+    canvas, camera, cam, groundAt, style,
     /** Where a place's name goes (the style's), or null: over its plaza. */
     anchor: (s) => style?.anchor?.(s) ?? null,
     /** A tap the style takes for itself (a die, a token), or null. */
     tap: (px, py) => style?.tap?.(px, py, w, h) ?? null,
-    get overview() { return overview; },
+    /** Zoomed all the way out (or nearly): the whole map. */
+    get overview() { return cam.whole; },
     get catObject() { return cat; },
     /** How many gates are playing their opening now. */
     get opening() { return opening.length; },
-    setOverview(on) { overview = !!on; fit(); if (reduced) { dist = wantDist; look.copy(want); aim(); } },
+    /** Glide to the whole map, or back to the close view of the cat (reduced motion: jump). */
+    setOverview(on) { cam.setWhole(!!on); if (reduced) aim(); },
     resize(nw, nh) {
       w = Math.max(1, Math.floor(nw)); h = Math.max(1, Math.floor(nh));
       renderer.setSize(w, h, false);
@@ -262,6 +285,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     setModel(model) {
       land.geometry.dispose();
       land.geometry = style ? style.terrain(model) : buildTerrain(model);
+      stops = model.stops;
       if (style) fit();
       const now = new Set([...model.graph.nodes.values()].filter((n) => n.gate).map((n) => n.id));
       for (const [id, g] of gates) {
@@ -290,7 +314,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     },
     /** The cat stands here, facing this way. */
     putCat(x, z, hh, yaw) { rig.position.set(x, style?.catY ? style.catY(x, z, hh) : hh + 0.2, z); rig.rotation.y = yaw; },
-    follow(x, z, hh) { if (!overview) want.set(x, hh * 0.5, z + 6); }, // a little below her, so the card does not cover her
+    follow(x, z, hh) { cam.follow(x, z, hh); },
     /** Move the camera toward where it wants to be; true while it still moves. */
     step(dt) {
       for (let i = opening.length - 1; i >= 0; i--) {
@@ -302,10 +326,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
         if (g.mat) g.mat.opacity = Math.max(0, 1 - (g.t - fadeAt) / GATE_FADE_S);
         if (g.t >= fadeAt + GATE_FADE_S) { scene.remove(g.group); g.mat?.dispose(); opening.splice(i, 1); }
       }
-      const k = reduced ? 1 : 1 - Math.exp(-dt * 5);
-      const moved = look.distanceToSquared(want) > 1e-4 || Math.abs(dist - wantDist) > 0.01 || opening.length > 0 || !!style?.step?.(dt);
-      look.lerp(want, k);
-      dist += (wantDist - dist) * k;
+      const moved = cam.step(dt) || opening.length > 0 || !!style?.step?.(dt);
       aim();
       return moved;
     },

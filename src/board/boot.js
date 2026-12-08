@@ -29,7 +29,7 @@ import { readIndex, MAX_PLAYERS } from '../players.js';
 import { SAVE_KEY } from '../progression.js';
 import { BUILD_STAMP } from '../buildstamp.js';
 
-const log = (...a) => console.log('[board]', ...a);
+const log = (/** @type {unknown[]} */ ...a) => console.log('[board]', ...a);
 const TAP_PX = BOARD_TAP_PX; // a finger that moved less than this (CSS px) and lifted within TAP_MS is a tap: it also clicks
 const TAP_MS = 500;
 const NATIVE_WAIT_MS = 400; // how long after a Board finger lands to wait for the browser's own touch event (a busy start-up is slow)
@@ -255,6 +255,7 @@ function pauseMenu(saves, stuck, game, play, pause) {
 }
 
 // Finger leads, tap to walk, two fingers for the camera (src/board/touchplay.js). Null when the walk's HUD is not there.
+/** @param {NonNullable<Parameters<typeof startBoard>[0]>} game */
 function touchPlay(game) {
   const root = document.getElementById('hud');
   const wrap = root?.querySelector('.touch-ui');
@@ -273,6 +274,7 @@ function edgeTray() {
 }
 
 // A soft ring where a finger tapped (board.css .board-ring): a paw-print bloom for a walk, a faint one for a place that cannot be reached.
+/** @param {HTMLElement} root @param {number} x @param {number} y @param {string} kind */
 function ring(root, x, y, kind) {
   const el = document.createElement('div');
   el.className = `board-ring board-ring-${kind}`;
@@ -283,6 +285,7 @@ function ring(root, x, y, kind) {
 }
 
 // The helper's rings (board.css .board-spot): one element per ring, moved to where its thing is on the glass each frame, faded at the end.
+/** @param {HTMLElement} root @param {{ x: number, y: number, kind: string, alpha: number }[]} marks */
 function drawSpots(root, marks) {
   const have = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.board-spot')]);
   while (have.length > marks.length) /** @type {HTMLElement} */ (have.pop()).remove();
@@ -297,6 +300,7 @@ function drawSpots(root, marks) {
 }
 
 // The helper's drawn trail (board.css .board-trail): one soft dot per point, faded at the end.
+/** @param {HTMLElement} root @param {{ x: number, y: number, alpha: number }[]} dots */
 function drawTrail(root, dots) {
   const have = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.board-trail')]);
   while (have.length > dots.length) /** @type {HTMLElement} */ (have.pop()).remove();
@@ -305,6 +309,7 @@ function drawTrail(root, dots) {
 }
 
 // The toy's halo under a piece (board.css .board-toy): the plastic hides the ground under it, so the ring is wider than the piece.
+/** @param {HTMLElement} root @param {{ x: number, y: number } | null} t */
 function toyMark(root, t) {
   let el = /** @type {HTMLElement | null} */ (root.querySelector('.board-toy'));
   if (!t) { el?.remove(); return; }
@@ -326,7 +331,7 @@ function readout() {
   let worst = 0;
   let last = performance.now();
   let since = last;
-  const tick = (now) => {
+  const tick = (/** @type {number} */ now) => {
     frames++;
     worst = Math.max(worst, now - last);
     last = now;
@@ -353,7 +358,7 @@ function touchBridge(stuck, play) {
   // The browser's own touch events always win. A late one (a slow start-up made the decision below pick replay) means
   // every finger was reaching the game twice: the joystick and its copy read as a pinch, the zoom swung far and close and
   // the joystick dropped (owner report, Gorge, 2026-12-05). So the replayed copies end at once and replay stops for good.
-  const seenNative = (e) => {
+  const seenNative = (/** @type {Event} */ e) => {
     if (!e.isTrusted) return;
     lastNative = performance.now();
     const next = onNativeTouch(mode);
@@ -368,14 +373,14 @@ function touchBridge(stuck, play) {
   const live = new Map();
   let frames = 0;
 
-  const toCss = (c) => ({ x: c.x / devicePixelRatio, y: c.y / devicePixelRatio });
-  const makeTouch = (id, target, x, y) => new Touch({ identifier: id, target, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y, radiusX: 8, radiusY: 8, force: 1 });
-  const fire = (type, target, changed) => {
+  const toCss = (/** @type {{ x: number, y: number }} */ c) => ({ x: c.x / devicePixelRatio, y: c.y / devicePixelRatio });
+  const makeTouch = (/** @type {number} */ id, /** @type {EventTarget} */ target, /** @type {number} */ x, /** @type {number} */ y) => new Touch({ identifier: id, target, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y, radiusX: 8, radiusY: 8, force: 1 });
+  const fire = (/** @type {string} */ type, /** @type {EventTarget} */ target, /** @type {Touch[]} */ changed) => {
     const all = [...live.values()].map((l) => l.touch);
     target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, composed: true, touches: type === 'touchend' || type === 'touchcancel' ? all.filter((t) => !changed.includes(t)) : all, targetTouches: all.filter((t) => t.target === target), changedTouches: changed }));
   };
 
-  const decide = (landedAt) => {
+  const decide = (/** @type {number} */ landedAt) => {
     setTimeout(() => {
       if (mode !== 'deciding') return;
       mode = decidePath(mode, landedAt, lastNative);
@@ -417,6 +422,7 @@ function touchBridge(stuck, play) {
     for (const [id, prev] of live) if (!seen.has(id)) end(id, prev, prev.touch.clientX, prev.touch.clientY, now, false);
   });
 
+  /** @param {number} id @param {{ target: EventTarget, touch: Touch, x0: number, y0: number, t0: number }} prev @param {number} x @param {number} y @param {number} now @param {boolean} cancel */
   function end(id, prev, x, y, now, cancel) {
     prev.touch = makeTouch(id, prev.target, x, y);
     const changed = [prev.touch];

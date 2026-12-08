@@ -15,7 +15,7 @@ import { drawLandmark } from './landmarks.js';
  *   setup?(o: { scene: import('three').Scene, sea: import('three').Mesh, land: import('three').Mesh, rig: import('three').Group, camera: import('three').PerspectiveCamera }): void,
  *   terrain(model: ReturnType<typeof import('./model.js').walkMapModel>): import('three').BufferGeometry,
  *   catY?(x: number, z: number, h: number): number,
- *   overview?(camera: import('three').PerspectiveCamera, dir: import('three').Vector3): { at: import('three').Vector3, dist: number },
+ *   overview?(camera: import('three').PerspectiveCamera, dir: import('three').Vector3): { at: import('three').Vector3, dist: number, land: number[][] },
  *   step?(dt: number): boolean,
  *   anchor?(s: { id: string }): { x: number, z: number, h: number } | null,
  *   tap?(px: number, py: number, w: number, h: number): string | null,

@@ -5,7 +5,7 @@
 export const SPAWN = Object.freeze({ x: 0, z: 36 });
 export const BOUNDS = Object.freeze({ minX: -48, maxX: 48, minZ: -42, maxZ: 42 });
 export const FLOAT_MAX = 2.2; // placephysics.js reef.floatMax
-const P = (x, z) => Object.freeze({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
 // ---- R1: Sela's lost hatchling --------------------------------------------------------------------------------------------
 // Sela circles at the Kelp Garden's east edge (its middle is (-24, 16), radius 12) and keeps turning toward the kelp, where her little one hides.

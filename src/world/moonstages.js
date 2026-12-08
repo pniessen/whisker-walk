@@ -6,7 +6,7 @@
 //   hill:   Star Hill (the observatory wing, the star-watching life, the scope, the figures)
 //   launch: the Launch Complex, the Bounce Park (Beam Hops, hop board) and the bound's rifts and ring gates
 //   rover:  the Rover course, the Lava Tube (massif, cave, fill), the job board and the base's decor
-export const ST = {};
+export const ST = /** @type {import('../types/stages.js').MoonStages} */ ({});
 
 export const STAGE_ORDER = ['rover', 'hill', 'launch']; // nearest-needed first: the second power cell and Dot, then the telescope, then the rocket
 const SENTINEL = { hill: 'drawWing', launch: 'drawLaunchStanding', rover: 'drawRoverCourse', station: 'drawStation' }; // what each stage puts in ST

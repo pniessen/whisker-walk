@@ -44,7 +44,7 @@ export function createWalkMapDoor(o) {
     /** What the frame holds until the chunk arrives. */
     html: '🗺️',
     mount() { ask().then((d) => { if (o.live()) d.mount(); }).catch((err) => note('ui', err)); },
-    drop(keep) { if (kept) kept.drop(keep); },
+    drop(/** @type {boolean} */ keep) { if (kept) kept.drop(keep); },
     depth: () => kept?.depth() ?? 0,
     back: () => kept?.back() ?? false,
   };

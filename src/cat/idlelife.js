@@ -20,18 +20,25 @@
 // when in it and with what values. No Math.random, no clock, no state but the
 // rest poses remembered on first use: two cats with one seed at one t pose
 // alike, and a test can replay any frame. The seed is userData.idleSeed if a
-// caller set one, else made once from the breed and userData.blinkSeed (the
-// crowds set that per cat).
+// caller set one, else made once from the cat's own object id (so no two cats
+// share one), the breed and userData.blinkSeed.
+//
+// Round 2: each cat also has its own time (idleClock: its own rate and start)
+// for the animator's breathing, tail sway, ear twitch and lid rhythms, which
+// every cat once did in step. t 0, the pose cats are measured in (model.js
+// catDims), stays exactly 0.
 //
 // Reduced motion keeps the breathing and the slow blink only. Hagrid (no
 // folds) and every other state (walking, sniffing, the fights, the water,
 // the jump) get nothing and are put back exactly as the pose left them.
 
 import * as THREE from 'three';
+/** @typedef {THREE.Object3D['userData']} Ud */
 import { BLINK, setIdleLife } from './animator.js';
 
 export const IDLE = Object.freeze({
   still: 0.1,           // m/s: at or under this the cat is still (the lids' own idle test)
+  clock: Object.freeze({ rate: [0.86, 1.14], start: 60 }), // each cat's own pace (x) and start (s)
   breath: Object.freeze({ rate: [1.5, 2.1], wobble: 1.1, wobbleEvery: 6.5, amp: 0.028 }), // rad/s; the chest's swell
   blink: Object.freeze({ every: 8.3, p: 0.4, dur: [1.1, 1.7], low: [0.35, 0.5] }),
   ear: Object.freeze({ every: 2.9, p: 0.5, flick: 0.45, flickAmp: 0.28, swivelDur: [0.9, 1.8], swivel: [0.3, 0.6] }),
@@ -41,9 +48,10 @@ export const IDLE = Object.freeze({
 });
 const SITS = new Set(['perch', 'requestPet']);
 // the channels' salts (any distinct numbers)
-const CH = { breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97 };
+const CH = { breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101 };
 
 // a 32-bit integer hash of the integers (a, b)
+/** @param {number} a @param {number} b */
 function hash(a, b) {
   let x = Math.imul((a | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ (b | 0);
   x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
@@ -51,13 +59,17 @@ function hash(a, b) {
   return (x ^ (x >>> 16)) >>> 0;
 }
 // the k-th number (0..1) of a cat's stream on one channel
+/** @param {number} seed @param {number} ch @param {number} k */
 const rnd = (seed, ch, k) => hash(hash(seed, ch), k) / 4294967296;
+/** @param {number} r @param {number} lo @param {number} hi */
 const lerp = (r, lo, hi) => lo + (hi - lo) * r;
+/** @param {number} x */
 const smooth = (x) => x * x * (3 - 2 * x);
 
 // The event in t's slot on this channel: its progress 0..1, or -1 if none is
 // on now. EV[0], EV[1] are the event's own two random values (0..1).
 const EV = [0, 0];
+/** @param {number} seed @param {number} ch @param {number} every @param {number} p @param {number[]} dur @param {number} t */
 export function slotEvent(seed, ch, every, p, dur, t) {
   const x = t / every + rnd(seed, ch, 0x7ffff); // each cat's slots start at its own time
   const n = Math.floor(x);
@@ -71,6 +83,7 @@ export function slotEvent(seed, ch, every, p, dur, t) {
 }
 export const eventValues = () => EV;
 // A slow drift in -1..1: smooth steps between a random value per knot.
+/** @param {number} seed @param {number} ch @param {number} every @param {number} t */
 export function drift(seed, ch, every, t) {
   const x = t / every + rnd(seed, ch, 0x7fffe);
   const n = Math.floor(x);
@@ -78,12 +91,30 @@ export function drift(seed, ch, every, t) {
   return a + (b - a) * smooth(x - n);
 }
 // a flat-topped bump over 0..1: eases up over the first `edge`, holds, eases down
+/** @param {number} u @param {number} edge */
 const plateau = (u, edge) => (u < edge ? smooth(u / edge) : u > 1 - edge ? smooth((1 - u) / edge) : 1);
 
-function seedOf(ud) {
-  let h = Math.round((ud.blinkSeed ?? 0) * 1e6);
+/** @param {THREE.Object3D} cat */
+function seedOf(cat) {
+  const ud = cat.userData;
+  let h = hash(cat.id, Math.round((ud.blinkSeed ?? 0) * 1e6));
   for (const ch of String(ud.breed ?? '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return h | 0;
+}
+
+/**
+ * The cat's own time for the animator's resting rhythms: t at its own rate,
+ * from its own start. Hagrid, and t 0, are left as they are.
+ * @param {import('three').Object3D} cat
+ * @param {number} t
+ */
+export function idleClock(cat, t) {
+  const ud = cat.userData;
+  if (t === 0 || ud.breed === 'hagrid') return t;
+  const seed = (ud.idleSeed ??= seedOf(cat));
+  const rate = (ud.idleRate ??= lerp(rnd(seed, CH.rate, 1), IDLE.clock.rate[0], IDLE.clock.rate[1]));
+  const start = (ud.idleStart ??= IDLE.clock.start * rnd(seed, CH.rate, 2));
+  return t * rate + start;
 }
 
 const _v = new THREE.Vector3();
@@ -91,6 +122,7 @@ const _v = new THREE.Vector3();
 // The rest poses this writes about, kept on first use: the ears' turn (the
 // same record aimEars keeps, so a later notice turns from the true rest) and
 // each pupil's place on its eye.
+/** @param {Ud} ud @param {Ud} parts */
 function rests(ud, parts) {
   const { earL, earR } = parts;
   ud.earBase ??= { x: earL.rotation.x, y: earL.rotation.y, xr: earR.rotation.x, yr: earR.rotation.y };
@@ -100,6 +132,7 @@ function rests(ud, parts) {
 
 // Put back what the last frame's idle life moved and the pose does not rewrite
 // (the ears' x and y, the pupils' places).
+/** @param {Ud} ud @param {Ud} parts */
 function putBack(ud, parts) {
   const b = ud.earBase;
   parts.earL.rotation.x = b.x; parts.earL.rotation.y = b.y;
@@ -124,8 +157,8 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   const standing = state === 'follow';
   if (!(standing || SITS.has(state)) || !(moveSpeed <= IDLE.still)) return;
   const w = smooth(1 - Math.max(0, moveSpeed) / IDLE.still); // eases in as the last step stops
-  const seed = (ud.idleSeed ??= seedOf(ud));
-  if (standing) breathe(parts, seed, t, w);
+  const seed = (ud.idleSeed ??= seedOf(cat));
+  if (standing || !coated(parts.body)) breathe(parts, seed, t, w);
   slowBlink(parts.head.userData.eyes, seed, t, BLINK);
   if (reducedMotion) return;
   ud.idleMoved = true;
@@ -135,14 +168,25 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);
 }
 
+// Wearing a coat (a draped piece that is not a cape's cloth: model.js). The
+// sitting chest lies close under it and would show through as it swelled.
+function coated(/** @type {THREE.Object3D} */ body) {
+  for (let i = 0; i < body.children.length; i++) {
+    const ud = body.children[i].userData;
+    if (ud.drape && !ud.capeGeo) return true;
+  }
+  return false;
+}
+
 // The chest and belly swell (x, y) about the chest's centre, as the animator
 // scales it (keepChestUnderHead): position = c − K·c, so a scale change k moves
-// it by −c·k. Standing only, and only while the underside is not dropped or
-// turned (it never is standing).
+// it by −c·k. Standing and sitting (the sit's drop is a plain move, which
+// this adds to), and only while the underside is not moved aside or turned.
+/** @param {Ud} parts @param {number} seed @param {number} t @param {number} w */
 function breathe(parts, seed, t, w) {
   const u = parts.underside;
   const c = u?.userData.chestCentre;
-  if (!c || u.userData.drop || u.userData.aside || u.rotation.y) return;
+  if (!c || u.userData.aside || u.rotation.y) return;
   const B = IDLE.breath;
   const rate = lerp(rnd(seed, CH.breath, 1), B.rate[0], B.rate[1]);
   const phase = t * rate + B.wobble * drift(seed, CH.breath, B.wobbleEvery, t) + 6.283 * rnd(seed, CH.breath, 2);
@@ -155,6 +199,7 @@ function breathe(parts, seed, t, w) {
 // The idle slow blink: closes the lids further than the lids' own pass left
 // them, never opens them. The same writes as animator.js lids (about the
 // scales it remembered, userData.lidScale) with the pupil at its rest width.
+/** @param {Ud} set @param {number} seed @param {number} t @param {typeof BLINK} L */
 function slowBlink(set, seed, t, L) {
   if (!set) return;
   const B = IDLE.blink;
@@ -174,6 +219,7 @@ function slowBlink(set, seed, t, L) {
 // The glance: the pupils slide along their eyes toward one side (the
 // catchlights stay, as a reflection does). Returns the look's side × weight
 // (−1 the cat's left .. 1 its right), which the ears follow.
+/** @param {Ud} set @param {number} seed @param {number} t @param {number} w */
 function glance(set, seed, t, w) {
   const G = IDLE.glance;
   const u = slotEvent(seed, CH.glance, G.every, G.p, G.dur, t);
@@ -190,6 +236,7 @@ function glance(set, seed, t, w) {
 // Each ear on its own timer: a flick (a quick double twitch outward) or a
 // swivel (the opening turned out, held, turned back). A glance turns both
 // toward its side as well.
+/** @param {Ud} ud @param {Ud} parts @param {number} seed @param {number} t @param {number} w @param {number} look */
 function ears(ud, parts, seed, t, w, look) {
   const E = IDLE.ear, b = ud.earBase;
   for (let i = 0; i < 2; i++) {
@@ -210,6 +257,7 @@ function ears(ud, parts, seed, t, w, look) {
 // The tail: the curl's lift drifts (the root a little, the outer links more),
 // and now and then the last two links twitch side to side. Sitting, the tail
 // lies round the cat: only the twitch, sideways along the ground.
+/** @param {THREE.Object3D[]} pivots @param {number} seed @param {number} t @param {number} w @param {boolean} standing */
 function tail(pivots, seed, t, w, standing) {
   if (!pivots?.length) return;
   const T = IDLE.tail, n = pivots.length;
@@ -227,4 +275,4 @@ function tail(pivots, seed, t, w, standing) {
 }
 
 // Turn the idle life on for every cat animateCat poses (main.js, at start-up).
-export const installIdleLife = () => setIdleLife(idleLife);
+export const installIdleLife = () => setIdleLife(idleLife, idleClock);

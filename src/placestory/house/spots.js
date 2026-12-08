@@ -1,6 +1,7 @@
 // THE OLD HOUSE STORY, WHERE EVERYTHING IS (lazy story chunk). Pure numbers and checks: no THREE. x east, z south, y the paws' height (ground 0, upstairs 2.4,
 // attic 4.2, cellar -1.8). `face` is the way the little artist looked, as [x, z]. Held to the house's plan by test/housestory.test.js.
 const f = Object.freeze;
+/** @param {number} x @param {number} z @param {number} y @param {number[]} face */
 const at = (x, z, y, face) => f({ x, z, y, face: f(face) });
 const NORTH = [0, -1];
 const SOUTH = [0, 1];
@@ -44,6 +45,7 @@ export const LOOKS = f({
 });
 
 // The two little doors. `wall` is the point on the wall's face, `out` the way into the room. `step`: walk into here to go through; `land`: where she comes out.
+/** @param {string} level @param {number[]} wall @param {number[]} out @param {number} y */
 const door = (level, wall, out, y) => f({
   level, y, wall: f({ x: wall[0], z: wall[1] }), out: f(out),
   step: f({ x: wall[0] + out[0] * 0.7, z: wall[1] + out[1] * 0.7 }),
