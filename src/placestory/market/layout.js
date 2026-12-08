@@ -9,8 +9,8 @@
 import { stallById, fromStall } from '../../world/marketplan.js';
 
 const freeze = Object.freeze;
-const cm = (v) => Math.round(v * 100) / 100;
-const pt = (x, z) => freeze({ x: cm(x), z: cm(z) });
+const cm = (/** @type {number} */ v) => Math.round(v * 100) / 100;
+const pt = (/** @type {number} */ x, /** @type {number} */ z) => freeze({ x: cm(x), z: cm(z) });
 const stall = (/** @type {string} */ id) => /** @type {NonNullable<ReturnType<typeof stallById>>} */ (stallById(id));
 
 const BUTCHER_ROOF = freeze({ x: 14.51, z: -8.02 }); // the butcher's and the cheese stall's awning perches (marketplan.js)

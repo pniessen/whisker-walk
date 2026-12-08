@@ -5,7 +5,7 @@
 import { addPhrases } from '../clanphrases.js';
 import { seriesMode, SERIES_ON } from '../wordset.js';
 
-const clan = (everyday, flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
+const clan = (/** @type {string} */ everyday, /** @type {string} */ flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
 
 export const CRYSTAL_GROTTO_LINES = Object.freeze({
   'crystal.wc.grotto.name': clan('a glowing mushroom grotto', 'a glowing mushroom grotto, soft as moss'),

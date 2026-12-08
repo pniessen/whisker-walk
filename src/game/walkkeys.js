@@ -48,7 +48,7 @@ export function createWalkKeys({
     if (e.code === 'KeyE' && session && player.engaged && !e.repeat) {
       if (session.prompt) handleInteract(session);
       else {
-        keySniff(session, (m) => hud.toast(m));
+        keySniff(session, (/** @type {string} */ m) => hud.toast(m));
       }
     }
     if (e.code === 'KeyV' && session && player.engaged && !e.repeat) {

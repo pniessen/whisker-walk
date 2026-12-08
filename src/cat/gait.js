@@ -41,14 +41,17 @@ export const GAIT = Object.freeze({
 
 // walkGait's phases (animator.js GAIT_PHASE), FL FR BL BR: the walk's lateral sequence
 const WALK_PHASE = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5];
+/** @param {number} x */
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 // How far the walk has turned into a trot at this speed, 0 .. 1.
+/** @param {number} speed */
 export function trotShare(speed) {
   return smooth((speed - GAIT.trotFrom) / (GAIT.trotTo - GAIT.trotFrom));
 }
 
 // The back's height over its standing height at stride phase `ph` (radians, FL's).
+/** @param {number} ph @param {number} trot */
 export function gaitBob(ph, trot) {
   const s = Math.abs(Math.sin(ph));
   return (1 - trot) * GAIT.walkBob * (1 - s) + trot * GAIT.trotBob * s;
@@ -57,6 +60,7 @@ export function gaitBob(ph, trot) {
 // The legs walkGait swung at `freq` (each leg's amplitude in userData.gaitAmp),
 // re-timed on the running clock with the hind legs `trot` of a quarter stride
 // later, and leaned in. Returns the stride's phase (FL's, radians).
+/** @param {import('three').Object3D} cat @param {number} t @param {number} freq @param {number} trot */
 export function walkTrot(cat, t, freq, trot) {
   const legs = cat.userData.parts.legs;
   const g = (cat.userData.gaitClock ??= { t: NaN, ph: 0, last: [0, 0, 0, 0] });
@@ -74,6 +78,7 @@ export function walkTrot(cat, t, freq, trot) {
 
 // Standing in a 'follow' just after a walk: the legs ease from their last
 // swing and lean to standing over GAIT.settle s. A no-op otherwise.
+/** @param {import('three').Object3D} cat @param {number} t */
 export function settleLegs(cat, t) {
   const g = cat.userData.gaitClock;
   const s = g ? (t - g.t) / GAIT.settle : 1;

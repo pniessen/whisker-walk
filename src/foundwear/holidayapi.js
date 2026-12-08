@@ -26,7 +26,7 @@ export function holidayApi(getState, save, known, accessories) {
   // here). Every third gives the first of the four winter pieces she does not own, however the others came (snow-stars or lit places),
   // so a piece is hers once; the lighting path's earnHolidayPiece then answers false for it and nothing is said twice. With all four
   // hers, or twelve counted, nothing is written.
-  function keepSnowstar(year, now) {
+  function keepSnowstar(/** @type {number} */ year, /** @type {Date} */ now) {
     const state = getState();
     const ids = holidayPrizeIds('winter');
     const [bit, after] = ids.map((_, b) => b).filter((b) => !state.unlocked.accessories.includes(/** @type {string} */ (ids[b])));

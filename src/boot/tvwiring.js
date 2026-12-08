@@ -7,13 +7,14 @@ import { createConfirmCard } from '../ui/confirmcard.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 import { note } from '../diagnostics.js';
 
+/** @param {import('../types/bootdeps.js').TvWiringDeps} d */
 export function createTvWiring(d) {
   const { settings, hud, gamepad, homeClear, getHomebase } = d;
-  const tvContext = () => ({ doc: document, win: window, settings, toast: (m) => hud.toast(m), padInfo: () => gamepad.padInfo(), homeClear, createConfirmCard, enable: () => { tvLoader.apply(true); getHomebase().refresh(); } });
+  const tvContext = () => ({ doc: document, win: window, settings, toast: (/** @type {Parameters<typeof hud.toast>[0]} */ m) => hud.toast(m), padInfo: () => gamepad.padInfo(), homeClear, createConfirmCard, enable: () => { tvLoader.apply(true); getHomebase().refresh(); } });
   // A pad used full-screen on a big display, at home: offer TV mode, once per page load.
   // A pad without TV mode: its first use loads the small hint translator (keys -> buttons), then says so again.
   let padHintsLoading = false;
-  const padHintsOn = (i) => {
+  const padHintsOn = (/** @type {number} */ i) => {
     if (padHintsLoading) return;
     padHintsLoading = true;
     import('../tv/index.js').then((m) => { m.startLite(tvContext()); tvHooks.padUse?.(i); }).catch((err) => { padHintsLoading = false; note('tv', err); });
