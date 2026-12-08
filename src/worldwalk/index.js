@@ -136,7 +136,7 @@ export function createWalkMap(deps) {
     for (const b of /** @type {NodeListOf<HTMLElement>} */ (stopsEl.querySelectorAll('[data-wwm-stop]'))) {
       const s = model.stops.find((x) => x.id === b.getAttribute('data-wwm-stop'));
       if (!s) continue;
-      const p = scene.project(s.x, s.z, s.h + 1.5);
+      const p = scene.project(s.lx ?? s.x, s.lz ?? s.z, s.lh ?? s.h + 1.5); // (spike: under the token)
       if (!p) { b.style.visibility = 'hidden'; continue; }
       b.style.visibility = 'visible';
       b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`;
