@@ -3,20 +3,25 @@
 // Stops are the places of the world map (src/worldmap.js), one each, in scene units (map units / 10). Links are the roads
 // between them: draft 2's GATEWAYS first, then the roads of the unlock order (a place's `requires`), then the shortest
 // links that join whatever is still apart, so every place is reachable from every other. A link is a polyline
-// ([x, z, h] points, h the height above the ground: the Moon is up in the sky).
+// ([x, z, h] points, h the height of the way: the ground's (terrain.js groundH) on a road, the deck's on the pier, the beam's
+// up to the Moon, which is up in the sky). Every link is cut into short steps (STEP_LEN) so it follows the hills.
 //
 // A place she cannot enter yet is `blocked`: its own node is shut, and a gate stands on its road, GATE_D from its
 // centre. The cat can walk to the gate, never past it. When the place unlocks the model is rebuilt and the gate is gone.
 
 import { GATEWAYS, MOON_BEAM } from '../worldmap.js';
+import { groundH } from './terrain.js';
 
 export const SCALE = 0.1; // scene units per map unit
 export const MOON_H = 7; // how high the Moon's rock floats
 export const PLAZA_R = 5; // a stop's plaza
 export const GATE_D = 8; // from a blocked stop's centre to its gate, along its road
 export const TAP_SNAP = 14; // a tap this near a road (scene units) walks to it
+export const STEP_LEN = 1.5; // a link's points are at most this far apart, each at the ground's height
 
+/** @type {(a: number[], b: number[]) => number} */
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/** @type {(a: number[], b: number[], t: number) => number[]} */
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * t];
 
 function cubic(p, t) {
@@ -75,7 +80,7 @@ function project(pts, cum, x, z) {
 function gatewayPts(g, A, B) {
   const road = g.road.map((p) => [p[0], p[1]]);
   const mid = [];
-  for (let i = 1; i < 6; i++) { const [x, y] = cubic(road, i / 6); mid.push([x * SCALE, y * SCALE, 0]); }
+  for (let i = 1; i < 16; i++) { const [x, y] = cubic(road, i / 16); mid.push([x * SCALE, y * SCALE, 0]); }
   return [[A.x, A.z, 0], ...mid, [B.x, B.z, 0]];
 }
 
@@ -83,7 +88,38 @@ function gatewayPts(g, A, B) {
 function beamPts(A, B) {
   const hs = [0, 0, 1.5, 5];
   const mid = MOON_BEAM.slice(0, 4).map((p, i) => [p[0] * SCALE, p[1] * SCALE, hs[i]]);
-  return [[A.x, A.z, 0], ...mid, [B.x, B.z, B.h]];
+  return [[A.x, A.z, A.h ?? 0], ...mid, [B.x, B.z, B.h]];
+}
+
+/**
+ * A link's points every STEP_LEN or less, each at the height of its way: the ground on a road; on the pier the deck, which runs
+ * straight between its two ends and never under the land; on the beam its own rise, always clear of the hills.
+ * @param {number[][]} pts
+ */
+export function drape(pts, kind = 'road') {
+  /** @type {number[][]} */
+  const out = [];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(dist(a, b) / STEP_LEN));
+    for (let k = i === 1 ? 0 : 1; k <= n; k++) out.push(lerp(a, b, k / n));
+  }
+  let run = 0;
+  out.forEach((p, i) => {
+    const g = groundH(p[0], p[1]);
+    if (i) run += dist(out[i - 1], p);
+    p[2] = kind === 'road' ? g : kind === 'pier' ? Math.max(p[2], g) : Math.max(p[2], g + Math.min(0.8, run * 0.15));
+  });
+  if (kind !== 'road') return out;
+  // where a ridge of the land bulges over the straight between two points, a point between them, so the road goes over it
+  const fine = [out[0]];
+  /** @type {(a: number[], b: number[], depth: number) => void} */
+  const split = (a, b, depth) => {
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0];
+    m[2] = groundH(m[0], m[1]);
+    if (depth < 4 && m[2] - (a[2] + b[2]) / 2 > 0.03) { split(a, m, depth + 1); fine.push(m); split(m, b, depth + 1); }
+  };
+  for (let i = 1; i < out.length; i++) { split(out[i - 1], out[i], 0); fine.push(out[i]); }
+  return fine;
 }
 
 /**
@@ -133,6 +169,7 @@ export function buildLinks(stops, requires = {}) {
     if (!best) break;
     add(best.a, best.b, 'road');
   }
+  for (const l of links) l.pts = drape(l.pts, l.kind);
   return links;
 }
 
