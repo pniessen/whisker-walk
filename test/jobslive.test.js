@@ -79,10 +79,10 @@ beforeEach(() => {
 });
 afterEach(() => { if (prevDoc === undefined) delete globalThis.document; else globalThis.document = prevDoc; });
 
-function rig(extra = {}) {
+function rig(extra = {}, from = [0, 0]) {
   const hud = { toast: vi.fn(), setHint: vi.fn(), setObjective: vi.fn() };
   const session = {
-    cat: { position: new THREE.Vector3(0, 0, 0) }, notice: null, autoTrot: null, pounceTime: 0,
+    cat: { position: new THREE.Vector3(from[0], 0, from[1]) }, notice: null, autoTrot: null, pounceTime: 0,
     carry: { mouth: { held: null } }, scent: { trailTo: vi.fn() },
   };
   const player = { speed: 0, stalking: false, zooming: false, water: 'dry', inputActive: false };
@@ -125,6 +125,27 @@ describe('one throw inside a job never takes the walk with it', () => {
     expect(r.job.active).toBe(false);
     expect(r.session.glimpseHold).toBe(false);
     expect(r.note).toHaveBeenCalledWith('job', expect.any(Error));
+  });
+});
+
+// Step 1 is done by the player after the job card appears: a job noticed where it would already count waits for a step of her own.
+describe('the first step is not counted by the noticing itself', () => {
+  const noticedAt = (x, z) => rig({}, [x, z]); // where she stands as the card comes
+  it('noticed inside the listen’s own circle: it waits until she has walked a metre', () => {
+    const r = noticedAt(9, 0);
+    frames(r, 20);
+    expect(r.job.run.index).toBe(0);
+    at(r, 9.5, 0, 0); frame(r); // (a shuffle is not it)
+    expect(r.job.run.index).toBe(0);
+    at(r, 10.1, 0, 0); frame(r);
+    expect(r.job.run.index).toBe(1);
+  });
+  it('noticed already at what the listen points at: no skip ahead until she has walked', () => {
+    const r = noticedAt(20, 0); // (the second step's zone)
+    frames(r, 20);
+    expect(r.job.run.index).toBe(0);
+    at(r, 21.2, 0, 0); frame(r);
+    expect(r.job.run.index).toBe(1);
   });
 });
 
