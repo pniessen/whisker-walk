@@ -23,6 +23,7 @@ function setup({ session = /** @type {any} */ ({}), engaged = true, typing = fal
   const calls = [];
   const data = { muted: false };
   const toasts = [];
+  const tap = { fn: /** @type {null | (() => void)} */ (null) }; // the HUD speaker button's tap, handed to hud.onSoundTap
   const hints = {};
   const progression = {
     state: { tutorial: { hints } },
@@ -32,7 +33,7 @@ function setup({ session = /** @type {any} */ ({}), engaged = true, typing = fal
   createWalkKeys(/** @type {any} */ ({
     sessionStore: storeOf(session),
     player: { engaged },
-    hud: { toast: (m) => toasts.push(m) },
+    hud: { toast: (m) => toasts.push(m), onSoundTap: (fn) => { tap.fn = fn; } },
     settings: { get: (k) => data[k], set: (k, v) => { data[k] = v; } },
     progression,
     homebase: { refresh: () => calls.push('refresh') },
@@ -54,8 +55,23 @@ function setup({ session = /** @type {any} */ ({}), engaged = true, typing = fal
     handler(e);
     return e;
   }
-  return { press, calls, toasts, data, session, hints, doc };
+  return { press, calls, toasts, data, session, hints, doc, tap };
 }
+
+describe('the HUD speaker button', () => {
+  it('flips the same stored setting as the M key, with the same refresh and toast', () => {
+    const t = setup();
+    expect(t.tap.fn).toBeTypeOf('function');
+    t.tap.fn();
+    expect(t.data.muted).toBe(true);
+    expect(t.calls).toEqual(['apply', 'refresh']);
+    expect(t.toasts).toEqual(['Sound off 🔇']);
+    t.press('KeyM');
+    expect(t.data.muted).toBe(false);
+    t.tap.fn();
+    expect(t.data.muted).toBe(true);
+  });
+});
 
 describe('the keydown listener', () => {
   it('is one listener on the page it is given', () => {
