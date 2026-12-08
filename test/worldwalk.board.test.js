@@ -10,7 +10,8 @@ import { buildTerrain, createWorldScene, Soup } from '../src/worldwalk/scene.js'
 import { buildBoard, spaceDistances, drawPawnBase, freeAngle, segDist, SPACE_STEP, SPACE_TOP } from '../src/worldwalk/board.js';
 import { hopHeight, createHopper, HOP_H } from '../src/worldwalk/boardhop.js';
 import { createDice, dieSoup, topFace } from '../src/worldwalk/boarddice.js';
-import { declutter, labelRank } from '../src/worldwalk/declutter.js';
+import { declutter, declutterBoxes, nudgeIn, labelRank } from '../src/worldwalk/declutter.js';
+import { turnFits, turnModel, turnPoint, unturnPoint } from '../src/worldwalk/boardturn.js';
 import { createBoardStyle, boardScene } from '../src/worldwalk/boardstyle.js';
 import { createSettings } from '../src/settings.js';
 import { memoryStorage } from '../src/safestorage.js';
@@ -214,8 +215,8 @@ describe('crowded names', () => {
 
 describe('its own lazy chunk', () => {
   it('only the map\'s door fetches it, with import(), so today\'s map does not carry it', () => {
-    const board = /from\s*'\.\/(board|boardstyle|boardhop|boarddice|declutter)\.js'/;
-    const outside = globSync('src/worldwalk/*.js').map((f) => f.split('\\').join('/')).filter((f) => !/\/(board|boardstyle|boardhop|boarddice|declutter)\.js$/.test(f));
+    const board = /from\s*'\.\/(board|boardstyle|boardhop|boarddice|boardturn|declutter)\.js'/;
+    const outside = globSync('src/worldwalk/*.js').map((f) => f.split('\\').join('/')).filter((f) => !/\/(board|boardstyle|boardhop|boarddice|boardturn|declutter)\.js$/.test(f));
     for (const f of outside) expect(readSource(f), f).not.toMatch(board);
     expect(readSource('src/worldwalk/index.js')).toMatch(/import\('\.\/boardstyle\.js'\)/);
   });
@@ -239,5 +240,99 @@ describe('choosing the style', () => {
     expect(walkMapStyle('', createSettings(store))).toBe('board'); // a later page load
     expect(walkMapStyle('?mapstyle=diorama', settings)).toBe('diorama');
     expect(walkMapStyle('?mapstyle=sparkly', settings)).toBe('diorama');
+  });
+});
+
+describe('a screen taller than wide', () => {
+  const upright = (w, h, save = full()) => {
+    const sc = boardScene()({ createRenderer: () => /** @type {any} */ (fake()) });
+    const m = walkMapModel(save, CATALOG);
+    sc.setModel(m);
+    sc.resize(w, h);
+    sc.setOverview(true);
+    for (let i = 0; i < 300; i++) sc.step(1 / 30);
+    return { sc, m, style: /** @type {ReturnType<typeof createBoardStyle>} */ (/** @type {unknown} */ (sc.style)) };
+  };
+  const spread = (sc, m, k) => { const v = m.stops.map((s) => sc.project(s.x, s.z, s.h)[k]); return Math.max(...v) - Math.min(...v); };
+
+  it('turns the board a quarter, east end up, and only there', () => {
+    const board = { x0: 0, x1: 192, z0: -8, z1: 104 };
+    for (const [w, h] of [[374, 740], [320, 460], [750, 900]]) expect(turnFits(w, h, board)).toBe(true);
+    for (const [w, h] of [[1920, 1080], [1164, 740], [828, 300], [700, 700]]) expect(turnFits(w, h, board)).toBe(false);
+    const [x, z] = turnPoint(150, 40);
+    expect(unturnPoint(x, z)).toEqual([150, 40]);
+    expect(z).toBeLessThan(turnPoint(30, 40)[1]);
+  });
+  it('shows the places spread down the screen, filling its width, and comes back when the screen turns to its side', () => {
+    const { sc, m, style } = upright(374, 740);
+    expect(style.turned).toBe(true);
+    expect(spread(sc, m, 'y')).toBeGreaterThan(spread(sc, m, 'x'));
+    const b = style.bounds(); // the board's near edge reaches across the screen
+    const [left, right] = [b.x0, b.x1].map((x) => { const [mx, mz] = unturnPoint(x, b.z1); return sc.project(mx, mz, -0.6).x; });
+    expect(right - left).toBeGreaterThan(374 * 0.9);
+    for (const s of m.stops) {
+      const a = sc.anchor(s), p = sc.project(a.x, a.z, a.h);
+      expect(p.x).toBeGreaterThan(0); expect(p.x).toBeLessThan(374);
+      expect(p.y).toBeGreaterThan(0); expect(p.y).toBeLessThan(740);
+    }
+    const die = style.dice.pose(style.dice.dice[0]);
+    const [dx, dz] = unturnPoint(die.x, die.z), d = sc.project(dx, dz, die.y);
+    expect(sc.tap(d.x, d.y)).toBe('dice');
+    sc.resize(1164, 740);
+    for (let i = 0; i < 300; i++) sc.step(1 / 30);
+    expect(style.turned).toBe(false);
+    expect(spread(sc, m, 'x')).toBeGreaterThan(spread(sc, m, 'y'));
+    sc.dispose();
+  });
+  it('a tap lands on the map point it shows, and a push up the screen walks up the picture', () => {
+    const { sc, m } = upright(374, 740);
+    for (const id of ['neighborhood', 'park', 'docks', 'moor']) {
+      const s = m.stops.find((x) => x.id === id);
+      const p = sc.project(s.x, s.z, s.h), g = sc.pick(p.x, p.y);
+      expect(Math.hypot(g.x - s.x, g.z - s.z)).toBeLessThan(1.5);
+    }
+    for (const [dx, dz] of [[0, -1], [1, 0]]) {
+      const [mx, mz] = sc.steer(dx, dz);
+      const a = sc.project(92, 47, 0), b = sc.project(92 + mx * 5, 47 + mz * 5, 0);
+      expect(Math.sign(Math.round(b.x - a.x)) || 0).toBe(dx);
+      expect(Math.sign(Math.round(b.y - a.y)) || 0).toBe(dz);
+    }
+    sc.dispose();
+    const flat = upright(1280, 720);
+    expect(flat.sc.steer(0, -1)).toEqual([0, -1]);
+    flat.sc.dispose();
+  });
+  it('still pans and zooms there', () => {
+    const { sc } = upright(374, 740);
+    const far = sc.cam.dist;
+    sc.cam.zoomBy(0.5, true);
+    expect(sc.cam.dist).toBeCloseTo(far * 0.5, 3);
+    sc.step(1 / 30);
+    const before = sc.project(92, 47, 0);
+    sc.cam.panPx(0, 60, 740);
+    sc.step(1 / 30);
+    expect(sc.project(92, 47, 0).y).toBeGreaterThan(before.y + 30);
+    sc.dispose();
+  });
+  it('turns the roads, places and gates alike, within the same triangle budget, and leaves the walk\'s model alone', () => {
+    for (const save of [full(), fresh()]) {
+      const m = walkMapModel(save, CATALOG), was = m.stops.map((s) => [s.x, s.z]);
+      const t = turnModel(m);
+      expect(m.stops.map((s) => [s.x, s.z])).toEqual(was);
+      expect(t.links[0].pts[0].slice(0, 2)).toEqual(turnPoint(m.links[0].pts[0][0], m.links[0].pts[0][1]));
+      for (const [id, n] of m.graph.nodes) expect([t.graph.nodes.get(id).x, t.graph.nodes.get(id).z]).toEqual(turnPoint(n.x, n.z));
+      const b = buildBoard(t, turnPoint), pawn = new Soup(); drawPawnBase(pawn);
+      expect(b.board.z1 - b.board.z0).toBeGreaterThan(b.board.x1 - b.board.x0);
+      expect(tris(b.soup) + tris(pawn) + 2 * tris(dieSoup())).toBeLessThanOrEqual(BOARD_TRIANGLES);
+    }
+  });
+  it('keeps a name\'s card and marker clear of a more important one, and slides a name in from the edge', () => {
+    const item = (id, rank, ...boxes) => ({ id, rank, boxes: boxes.map(([x, y, w, h]) => ({ x, y, w, h })) });
+    expect([...declutterBoxes([item('here', 4, [100, 100, 80, 20]), item('under', 2, [100, 140, 80, 20], [100, 112, 22, 22])])]).toEqual(['under']);
+    expect(declutterBoxes([item('a', 4, [100, 100, 80, 20]), item('b', 2, [200, 100, 80, 20])]).size).toBe(0);
+    expect(nudgeIn(10, 80, 374)).toBe(32);
+    expect(nudgeIn(370, 80, 374)).toBe(-38);
+    expect(nudgeIn(200, 80, 374)).toBe(0);
+    expect(nudgeIn(-50, 80, 374)).toBe(0); // its place is off the screen
   });
 });

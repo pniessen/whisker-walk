@@ -146,11 +146,11 @@ export const FOUND_BODY = Object.freeze({
 // the whole-cat thumbnail's top.
 const KITE_BOWS = Object.freeze([0xe2433a, 0xf7c93b, 0x3fae5e, 0x3f8fd8, 0xf08a2c]);
 const KITE = Object.freeze([0xe2433a, 0xf7c93b]), KITE_SPAR = 0x5a3a1c;
-function kiteTail({ onBack, floatOn, floatString }) {
+const kiteTailIn = (/** @type {readonly number[]} */ bows, /** @type {readonly number[]} */ panels) => (/** @type {{ onBack: Function, floatOn: Function, floatString: Function }} */ { onBack, floatOn, floatString }) => {
   const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0, 0.86, 0.44);
   floatString(foot, top, 0.003);
   const parts = [];
-  KITE_BOWS.forEach((hex, i) => {
+  bows.forEach((hex, i) => {
     const at = foot.clone().lerp(top, 0.2 + 0.16 * i);
     for (const side of [-1, 1]) {
       const wing = new THREE.ConeGeometry(0.024, 0.056, 6, 1);
@@ -170,7 +170,7 @@ function kiteTail({ onBack, floatOn, floatString }) {
   const corners = [[0, H], [W, 0.02], [0, -H * 1.1], [-W, 0.02]];
   const pos = [], col = [];
   for (const face of [-1, 1]) for (let q = 0; q < 4; q++) {
-    const [ax, ay] = corners[q], [bx, by] = corners[(q + 1) % 4], hex = KITE[q % 2];
+    const [ax, ay] = corners[q], [bx, by] = corners[(q + 1) % 4], hex = panels[q % 2];
     const tri = [[0, 0.02, face * B], [ax, ay, 0], [bx, by, 0]];
     if (face < 0) tri.reverse();
     for (const [x, y, z] of tri) {
@@ -190,6 +190,18 @@ function kiteTail({ onBack, floatOn, floatString }) {
     parts.push(paintedGeo(spar, () => KITE_SPAR));
   }
   floatOn(new THREE.Mesh(mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g))), litMaterial(0xffffff, { vertexColors: true })), foot);
+};
+const kiteTail = kiteTailIn(KITE_BOWS, KITE);
+// The Kite Tail (August's monthly piece, src/monthly.js): the same kite and bows in sky colours: blue and white panels, blue, green, gold, orange and lilac bows.
+const monthlyKiteTail = kiteTailIn([0x3f8fd8, 0x3fae5e, 0xf7c93b, 0xf08a2c, 0xb48ad8], [0x3f8fd8, 0xfaf6ec]);
+// The Acorn Satchel (September's monthly piece): a little acorn-shaped satchel on a string tied where the tail begins: a brown nut, a darker scaled cap and a stalk to hold it by.
+function acornSatchel(/** @type {{ onBack: Function, floatOn: Function, floatString: Function }} */ { onBack, floatOn, floatString }) {
+  const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0, 0.82, 0.4);
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, /** @type {number} */ y) => { const m = new THREE.Mesh(geo.scale(1.5, 1.5, 1.5), litMaterial(hex)); m.position.set(0, y, 0.4); floatOn(m, foot); };
+  floatString(foot, top, 0.0035);
+  put(new THREE.SphereGeometry(0.048, 7, 5).scale(1, 1.2, 1), 0xb8803c, 0.865);
+  put(new THREE.SphereGeometry(0.052, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 1), 0x6e4a26, 0.9);
+  put(new THREE.CylinderGeometry(0.005, 0.006, 0.026, 5), 0x4e3418, 0.946);
 }
 
 // The Candyfloss Puff: a striped paper cone on a stick, on a string from the
@@ -273,7 +285,7 @@ function starTopperHalo({ onBack, floatOn, floatString }) {
 // tied where the tail begins.
 function geltPouch({ onBack, floatOn, floatString }) {
   const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0, 0.82, 0.4);
-  const put = (geo, hex, y) => { const m = new THREE.Mesh(geo.scale(1.5, 1.5, 1.5), litMaterial(hex)); m.position.set(0, y, 0.4); floatOn(m, foot); };
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, /** @type {number} */ y) => { const m = new THREE.Mesh(geo.scale(1.5, 1.5, 1.5), litMaterial(hex)); m.position.set(0, y, 0.4); floatOn(m, foot); };
   floatString(foot, top, 0.0035);
   put(new THREE.SphereGeometry(0.05, 7, 5), 0x2f5fb0, 0.87);
   put(mergeGeometries([0, 1].map((i) => new THREE.CylinderGeometry(0.017, 0.017, 0.005, 8).rotateX(1.3 + i * 0.4).translate(i * 0.03 - 0.015, 0.03, 0))), 0xf2c14e, 0.9);
@@ -297,7 +309,7 @@ function menorahGlow({ onBack, floatOn, floatString }) {
     floatOn(m, foot);
   }
 }
-export const FOUND_FLOATS = Object.freeze({ geltpouch: geltPouch, menorahglow: menorahGlow, kitetailribbon: kiteTail, candyflosspuff: candyfloss, bdayballoon: birthdayBalloon, littlegoldstar: littleGoldStar, startopper: starTopperHalo });
+export const FOUND_FLOATS = Object.freeze({ geltpouch: geltPouch, menorahglow: menorahGlow, kitetailribbon: kiteTail, kitetail: monthlyKiteTail, acornsatchel: acornSatchel, candyflosspuff: candyfloss, bdayballoon: birthdayBalloon, littlegoldstar: littleGoldStar, startopper: starTopperHalo });
 
 function paintedGeo(geo, hexOf) {
   const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
