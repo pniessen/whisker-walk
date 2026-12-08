@@ -174,8 +174,8 @@ describe('the Menu', () => {
     expect(h.match(/class="hb-tile"/g)).toHaveLength(MENU_TILES.length);
     expect(h).toContain('class="hb-menu-stats"');
     expect(h).toContain('<button class="hb-row" data-dr-sheet="controls">');
-    expect(h).toContain('<button class="hb-grownups-door" data-dr-sheet="grownups">');
-    // the grown-ups' sheets are behind that one door (homebase.grownups.test.js)
+    // no For grown-ups door any more (owner, 2026-12-07): the grown-ups' rows are under Settings > Advanced settings
+    expect(h).not.toContain('data-dr-sheet="grownups"');
     for (const id of ['settings', 'code']) expect(h).not.toContain(`data-dr-sheet="${id}"`);
     // Friends folded into Play together and the Journal
     expect(h).not.toContain('data-dr-sheet="social"');
@@ -189,7 +189,7 @@ describe('the Menu', () => {
     expect(h).not.toContain('data-dr-sheet="together"');
     expect(h).not.toContain('data-dr-sheet="sync"');
     expect(h.match(/class="hb-tile"/g)).toHaveLength(MENU_TILES.length - 2);
-    for (const id of ['colony', 'journal', 'album', 'skills', 'controls', 'grownups']) expect(h).toContain(`data-dr-sheet="${id}"`);
+    for (const id of ['colony', 'journal', 'album', 'skills', 'controls']) expect(h).toContain(`data-dr-sheet="${id}"`);
   });
   it('has a My den tile after Skills that says go now, and a tap visits the den', () => {
     const onVisitDen = vi.fn();
@@ -200,7 +200,6 @@ describe('the Menu', () => {
     expect(h).toContain(den);
     expect(h.indexOf(den)).toBeGreaterThan(h.indexOf('data-dr-sheet="skills"'));
     expect(h.indexOf(den)).toBeLessThan(h.indexOf('data-dr-sheet="controls"'));
-    expect(h.indexOf(den)).toBeLessThan(h.indexOf('data-dr-sheet="grownups"'));
     clickRoot({ '#btn-visit-den': {} });
     expect(onVisitDen).toHaveBeenCalledTimes(1);
   });
@@ -681,16 +680,59 @@ describe('Enter starts the walk from home', () => {
 });
 
 describe('Settings: Advanced', () => {
-  it('has an Advanced heading before the performance readout and the quality select', () => {
+  it('has an Advanced settings fold, closed by default, before the performance readout and the quality select', () => {
     setup();
     openSheet('settings');
     const h = html();
-    const adv = h.indexOf('<h3 class="settings-group">Advanced</h3>');
-    expect(adv).toBeGreaterThan(0);
+    const adv = h.indexOf('<details class="settings-advanced-fold" id="settings-advanced">');
+    expect(adv).toBeGreaterThan(0); // no `open` attribute: closed
+    expect(h).toContain('>Advanced settings</summary>');
     expect(h.indexOf('id="set-perf-readout"')).toBeGreaterThan(adv);
     expect(h.indexOf('id="set-quality"')).toBeGreaterThan(adv);
     // (the edition row is gone: Legacy Edition is retired)
     expect(h.indexOf('id="set-edition"')).toBe(-1);
+  });
+  it('the game-maker fold sits inside Advanced, closed, and holds the readout, the speed log and the crash report copy', () => {
+    setup();
+    openSheet('settings');
+    const h = html();
+    const adv = h.indexOf('id="settings-advanced"');
+    const fold = h.indexOf('<details class="settings-maker" id="settings-maker">');
+    expect(fold).toBeGreaterThan(adv);
+    expect(h).toContain('>For the game maker</summary>');
+    const inside = h.slice(fold, h.indexOf('id="btn-reset"'));
+    for (const id of ['set-perf-readout', 'set-perf-note', 'set-perf-show', 'set-perf-copy', 'set-perf-clear', 'set-crash-copy', 'hb-build']) expect(inside).toContain(`id="${id}"`);
+    expect(inside).not.toContain('id="set-crash-upload"'); // the send-reports switch stays in Advanced, outside the maker fold
+    expect(h.indexOf('id="set-crash-upload"')).toBeLessThan(fold);
+  });
+  it('Advanced holds exactly the rarely used rows, in order, and Start over is last', () => {
+    setup();
+    openSheet('settings');
+    const h = html();
+    const from = h.indexOf('id="settings-advanced"');
+    const adv = h.slice(from);
+    const order = ['set-quality', 'set-invert-y', 'set-tv-mode', 'set-tv-note', 'set-couch', 'set-split', 'set-crash-upload', 'set-crash-note', 'data-dr-sheet="code"', 'set-replay-first', 'id="settings-maker"', 'btn-reset', 'btn-fresh'];
+    const at = order.map((id) => adv.indexOf(id));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    for (const id of KIDS_MAIN) expect(h.slice(from)).not.toContain(`id="${id}"`);
+  });
+  it('the Menu\'s For grown-ups door opens Settings with Advanced open, and it stays open across a re-render', () => {
+    setup();
+    openSheet('menu');
+    openSheet('grownups');
+    expect(html()).toContain('<details class="settings-advanced-fold" id="settings-advanced" open>');
+    openSheet('menu');
+    expect(html()).not.toContain('settings-advanced');
+    openSheet('settings');
+    expect(html()).toContain('<details class="settings-advanced-fold" id="settings-advanced" open>'); // once opened, it stays open
+  });
+  it('the Gift code door inside Advanced goes back to Settings', () => {
+    setup();
+    openSheet('controls');
+    openSheet('code');
+    expect(html()).toContain('← Back');
+    expect(html()).not.toContain('← Back to my cat');
   });
   it('the grown-ups sheets have no Start dock: nothing says Start under Start over', () => {
     setup();
@@ -712,52 +754,41 @@ describe('Settings: Advanced', () => {
   });
 });
 
-describe('Settings in two halves', () => {
-  const KIDS = ['set-volume', 'set-music-volume', 'set-muted', 'set-left-handed', 'set-invert-y', 'set-map-mode', 'set-reduced-motion', 'set-hide-chat'];
-  const GROWN = ['set-quality', 'set-perf-readout', 'btn-reset'];
-  it('Sound & controls is a slim Menu row holding sound and the controls, in order, with a slim dock', () => {
+// The main Settings rows, in order (what a child sees); Advanced settings holds the rest.
+const KIDS_MAIN = ['set-muted', 'set-volume', 'set-music-volume', 'set-map-mode', 'set-show-tips', 'set-zoom-buttons', 'set-holiday', 'set-left-handed', 'set-reduced-motion', 'set-hide-chat'];
+const ADVANCED = ['set-quality', 'set-invert-y', 'set-tv-mode', 'set-couch', 'set-split', 'set-crash-upload', 'set-perf-readout', 'btn-reset'];
+describe('Settings: main rows and Advanced', () => {
+  it('Settings is a slim Menu row holding the main rows, in order, with a slim dock; the rare rows come after', () => {
     setup();
     openSheet('menu');
-    expect(html()).toMatch(/<button class="hb-row" data-dr-sheet="controls"><span class="hb-row-icon" aria-hidden="true">🔊<\/span><span class="hb-row-name">Sound &amp; controls<\/span>/);
+    expect(html()).toMatch(/<button class="hb-row" data-dr-sheet="controls"><span class="hb-row-icon" aria-hidden="true">🔊<\/span><span class="hb-row-name">Settings<\/span>/);
     openSheet('controls');
     const h = html();
     expect(h).toContain('data-sheet="controls"');
     expect(h).toContain('← Back to the menu');
-    const at = KIDS.map((id) => h.indexOf(`id="${id}"`));
+    expect(h).toContain('<h2>Settings ⚙️</h2>');
+    const at = KIDS_MAIN.map((id) => h.indexOf(`id="${id}"`));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    for (const id of GROWN) expect(h).not.toContain(`id="${id}"`);
+    const adv = h.indexOf('id="settings-advanced"');
+    expect(at.every((i) => i < adv)).toBe(true);
+    for (const id of ADVANCED) expect(h.indexOf(`id="${id}"`)).toBeGreaterThan(adv);
     expect(h).toContain('hb-sheet-dock');
     expect(h).toContain('id="btn-start"');
     expect(h).not.toContain('id="dusk-toggle"');
   });
-  it('Sound & controls ends with the TV mode switch (a children\'s sheet, drawn before the chunk loads) and its note', () => {
-    setup();
-    openSheet('controls');
-    const h = html();
-    expect(h).toContain('id="set-tv-mode"');
-    expect(h).toContain('<span class="settings-label">TV mode</span>');
-    expect(h.indexOf('id="set-tv-mode"')).toBeGreaterThan(h.indexOf('id="set-hide-chat"'));
-    expect(h).toContain('id="set-tv-note"');
-    openSheet('menu');
-    openSheet('grownups');
-    openSheet('settings');
-    expect(html()).not.toContain('id="set-tv-mode"');
-  });
-  it('Game settings, under For grown-ups, keeps the edition, graphics, the readout, and Start over last', () => {
+  it('the For grown-ups door, from the Menu, lands on the same card', () => {
     setup();
     openSheet('menu');
     openSheet('grownups');
-    expect(html()).toContain('<button class="hb-row" data-dr-sheet="settings"><span class="hb-row-icon" aria-hidden="true">⚙️</span><span class="hb-row-name">Game settings</span>');
-    openSheet('settings');
     const h = html();
-    expect(h).toContain('<h2>Game settings ⚙️</h2>');
-    for (const id of GROWN) expect(h).toContain(`id="${id}"`);
-    for (const id of KIDS) expect(h).not.toContain(`id="${id}"`);
-    // Start over and Start a fresh cat close the sheet: no dock under them
+    expect(h).toContain('data-sheet="grownups"');
+    expect(h).toContain('<h2>Settings ⚙️</h2>');
+    for (const id of [...KIDS_MAIN, ...ADVANCED]) expect(h).toContain(`id="${id}"`);
+    // Start over and Start a fresh cat close the sheet: nothing under them
     const reset = '<button id="btn-reset" class="danger">Start over</button>\n        <button id="btn-fresh" class="danger">Start a fresh cat</button>';
     expect(h).toContain(reset);
-    expect(h.slice(h.indexOf(reset) + reset.length).replace(/<\/section>|<\/div>|\s/g, '')).toBe('');
+    expect(h.slice(h.indexOf(reset) + reset.length).replace(/<\/details>|<\/section>|<\/div>|\s/g, '')).toBe('');
   });
   it('the controls keep their wiring from the new sheet', () => {
     const set = vi.fn();
@@ -776,8 +807,8 @@ describe('Settings in two halves', () => {
   });
 });
 
-// The Vibration switch (src/haptics.js): in Sound & controls, right under
-// Mute, and only where something can buzz (main.js passes haptics.available:
+// The Vibration switch (src/haptics.js): in Settings, right under
+// Music, and only where something can buzz (main.js passes haptics.available:
 // an iPhone in the app, or a touch browser with navigator.vibrate). Desktop,
 // Safari and an iPad never see a switch that does nothing.
 describe('the Vibration switch', () => {
@@ -803,8 +834,8 @@ describe('the Vibration switch', () => {
     const h = html();
     expect(h).toContain('<input type="checkbox" role="switch" id="set-haptics" checked />');
     expect(h).toContain('Vibration');
-    expect(h.indexOf('id="set-muted"')).toBeLessThan(h.indexOf('id="set-haptics"'));
-    expect(h.indexOf('id="set-haptics"')).toBeLessThan(h.indexOf('id="set-left-handed"'));
+    expect(h.indexOf('id="set-music-volume"')).toBeLessThan(h.indexOf('id="set-haptics"'));
+    expect(h.indexOf('id="set-haptics"')).toBeLessThan(h.indexOf('id="set-map-mode"'));
     controls({ haptics: true, on: false });
     expect(html()).toContain('<input type="checkbox" role="switch" id="set-haptics" />');
   });
@@ -814,10 +845,11 @@ describe('the Vibration switch', () => {
     expect(set).toHaveBeenCalledWith('haptics', false);
     expect(onChange).toHaveBeenCalled();
   });
-  it('is never on the grown-ups\' sheet', () => {
+  it('is on the one Settings card, in the main rows, above Advanced', () => {
     controls({ haptics: true });
     openSheet('settings');
-    expect(html()).not.toContain('set-haptics');
+    expect(html().indexOf('set-haptics')).toBeGreaterThan(0);
+    expect(html().indexOf('set-haptics')).toBeLessThan(html().indexOf('id="settings-advanced"'));
   });
 });
 

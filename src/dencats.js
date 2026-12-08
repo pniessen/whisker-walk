@@ -17,7 +17,8 @@
 import * as THREE from 'three';
 import { buildCat } from './cat/model.js';
 import { animateCat, refitNeck } from './cat/animator.js';
-import { NAP } from './cat/torso.js';
+import { NAP, lyingTail } from './cat/torso.js';
+import { layTail } from './cat/taillay.js';
 import { makeNameTag } from './nametag.js';
 import { DEN_SPOTS, clearsCamera } from './den.js';
 import { strayBreed } from './straynames.js';
@@ -190,8 +191,13 @@ function findPlace(anchor, base, tangent, r, placed, obstacles, fit = {}) {
 // squashed body, but the head rests forward and level where you can see it,
 // and the tail lies along the side. Applied after animateCat, which has reset
 // every part this frame.
+// The loaf's tail (2026-12-06): the nap's lying tail before it reached round
+// to the nose (torso.js NAP_TAIL, NAP_TAIL_PLUME), at its built length and
+// turned alongside, as the den has always shown it.
+const LOAF_TAIL = Object.freeze({ rotX: 0.4, pivotX: Object.freeze([0.532, 0.465, 0.537, 0.628, 0.136]), pivotY: Object.freeze([0.12, 0.12, 0.12, 0.12, 0.12]) });
+const LOAF_TAIL_PLUME = Object.freeze({ rotX: 0.361, pivotX: Object.freeze([0.512, 0.38, 0.334, 0.9, 0.136]), pivotY: LOAF_TAIL.pivotY });
 function sleepyLoaf(group) {
-  const { head, tailPivots } = group.userData.parts;
+  const { head, tail, tailPivots } = group.userData.parts;
   // 2026-11-15 (cat realism): the animator's napping head moved (down on the
   // forepaws, cat/torso.js NAP). The loaf's head is where it always was: level
   // with the body's front, 12 cm under where the cat holds it standing.
@@ -199,7 +205,9 @@ function sleepyLoaf(group) {
   head.position.y += -0.12 - NAP.head[1];  // chin up off the floor so the face shows
   head.position.z -= NAP.head[2];          // over the chest, out of the body's shadow
   head.rotation.set(0.28, 0, 0.1);
-  for (const p of tailPivots) p.rotation.y = 0.12; // tail alongside, not over the face
+  const plume = group.userData.base?.tailPlume ?? 0, loaf = plume ? lyingTail(LOAF_TAIL, LOAF_TAIL_PLUME, plume) : LOAF_TAIL;
+  tail.rotation.x = loaf.rotX;
+  layTail(tail, tailPivots, loaf, 1); // tail alongside, not over the face
   // 2026-11-17 (leftovers): the animator's nap now tucks the head round to the
   // tail and lays the chest low and aside behind it (NAP.chest). The loaf's
   // head is held forward over the chest, so its chest is the standing one, as
@@ -320,7 +328,7 @@ export function createDenCats(scene, cats, { reducedMotion = false, obstacles = 
     // The full model, not the simple one: a lying cat in the simple rig reads as
     // a hollow ring from the spawn camera, and the den is indoors with at most
     // 24 cats and no strays, so the extra meshes are affordable.
-    const group = buildCat(c.breed, /** @type {any} */ (wear));
+    const group = buildCat(c.breed, /** @type {any} */ (wear), { look: c.look }); // c.look: one of her own made cats (the Secret Garden's hideaway)
     const { act, spot } = c.moment;
     const anchor = (spot === 'home' ? c.home : spotXZ(spot)) ?? c.home;
     const base = standOff(anchor);

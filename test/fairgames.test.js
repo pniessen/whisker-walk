@@ -1082,7 +1082,7 @@ describe('the visitors', () => {
 
   it('every child starts on free ground by its grown-up, whatever the seed', () => {
     for (let i = 0; i < 60; i++) for (const p of pairs(visitors(8, `start ${i}`))) childRules(p, null, 0);
-  });
+  }, 120_000); // ~6-10 s alone; the full suite and a busy CI shard are several times slower, and the 30 s default is too near
 
   it('are a handful: eight on the high tier, fewer on the lower ones, never none', () => {
     expect(VISITOR.MAX).toBe(8);
@@ -1753,9 +1753,9 @@ describe('in the walk: the real pieces, the real prompt and E, a real save', () 
     expect(walkSrc).toMatch(/addBalloonRibbon\(carry, areaData\)/);
     expect(walkSrc).toMatch(/restoreFairGames\(fairLive, \{ log \}\)/);
     expect(walkSrc).toMatch(/for \(const g of fairShow\.groups\) decals\.follow\(g\)/);
-    const inter = code('game/interactions.js');
+    const inter = code('game/interactprompts.js'); // the prompt ladder, lifted out of interactions.js
     expect(inter).toMatch(/s\.prompt = \{ kind: 'fair', data: action \}/);
-    expect(inter).toMatch(/s\.prompt\.kind === 'fair'[\s\S]{0,300}s\.fair\.act\(s\.prompt\.data\)/);
+    expect(code('game/interactions.js')).toMatch(/s\.prompt\.kind === 'fair'[\s\S]{0,300}s\.fair\.act\(s\.prompt\.data\)/); // the E press stays in interactions.js
     expect(code('game/interactactions.js')).toMatch(/session\.fair\?\.meow\?\.\(session\.cat\.position\)/); // the meow, lifted out of interactions.js
     expect(typeof createInteractions).toBe('function');
     // the show's dice are its own: never the walk's

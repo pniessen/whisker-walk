@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { groupCrashes } from './groups.mjs';
+import { plantedFault } from './report.mjs';
 
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } };
 
@@ -14,7 +15,7 @@ export function writeSummary(outRoot) {
       const run = readJson(join(outRoot, d, 'run.json'));
       if (!run) continue;
       runs.push(run);
-      for (const w of run.warnings ?? []) warned.push({ kind: w.kind, entries: [w], runName: d, place: run.args?.place ?? '?', replay: run.replay, message: w.message });
+      for (const w of run.warnings ?? []) if (!plantedFault(w, run)) warned.push({ kind: w.kind, entries: [w], runName: d, place: run.args?.place ?? '?', replay: run.replay, message: w.message });
       const crash = readJson(join(outRoot, d, 'crash.json'));
       if (crash) crashes.push({ ...crash, runName: d });
     }

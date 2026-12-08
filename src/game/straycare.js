@@ -26,6 +26,9 @@ export const lessonOpen = (s) => s?.lesson?.open === true;
 // still happens; it just pays nothing. Counted in session.clanPaid.
 export const CLAN_PAY_CAP = Object.freeze({ friend: 4, boop: 4, patrol: 2 });
 
+// The toast for a meal. The very first meal the colony ever has says what "1/6" means (the same plain words in both word sets).
+export const feedToast = (name, have, need, first) => `You fed ${name} 🐟 — ${have}/${need}${first ? ` · ${need} meals and ${name} will trust you` : ''}`;
+
 export function createStrayCare({ progression, hud, audio, log, pid, colonySync, catVoice }) {
   // One cat's lifetime greet count off the live save. recordGreet's return
   // value names only the BASE 1/3/6 rungs, so Charmer — which moves the
@@ -241,7 +244,7 @@ export function createStrayCare({ progression, hud, audio, log, pid, colonySync,
     // shared, and seeing your sibling's share is the point of sharing it.
     const { have, need, byPlayer } = r.progress;
     const partner = progression.colonyMembers?.() === 2 ? progression.state.colony.partner : null;
-    let text = `You fed ${name} 🐟 — ${have}/${need}`;
+    let text = feedToast(name, have, need, !wasColony && progression.state.colony.cats.length === 1);
     if (partner) {
       const fedBy = (id) => byPlayer.find((p) => p.by === id)?.n ?? 0;
       text += ` (you ${fedBy(pid)} · ${partner.petName} ${fedBy(partner.playerId)})`;

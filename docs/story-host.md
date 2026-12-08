@@ -15,6 +15,9 @@ A working example that nothing ships: `test/helpers/teststory.js`, run through a
 
 Place ids: `neighborhood park seaside docks farm market greenhouse house fair lighthouse roofs`. A new id needs a change to `save.js`.
 
+The Seaside's row (`src/placestory/seaside/`, the Driftwood Raft) runs only with `?raft=1` (`src/raftflag.js`); its card is in
+`cards.js` `cardsNow()`, not `STORY_CARDS`, so that with the switch off nothing reads it.
+
 Rows may share one record: a row's `record` names it (the Long Dry's five territory rows share `longdry`, `src/placestory/longdry/`;
 they run only with `?longdry=1`, `src/longdryflag.js`). Such a card gives `lines(rec, state)` itself.
 
@@ -26,7 +29,9 @@ climbed: no jump tip or paw badge), `paw()` (`'up'` while `jump()` would climb b
 `softPaws()` (true while a cat who crept onto the yard dog's lawn may stop there unnoticed), `dispose()`,
 `paused()` (each frame instead of `update` while a
 second cat is on this screen), `settled()` (once, when the walk has settled its first view: a thing that is drawn with its
-level is redrawn here, for the Ready and "Welcome back!" cards run no `update`).
+level is redrawn here, for the Ready and "Welcome back!" cards run no `update`), `afterCamera(dt)` (each frame after the follow
+camera is placed: a cut sequence writes the camera here and holds the cat still through `session.glimpseHold`; the Long Dry's
+apprentice ceremony does, `src/placestory/longdry/promotion.js`).
 
 Your prompt wins over whatever else was offered, so give one only right beside your own thing.
 

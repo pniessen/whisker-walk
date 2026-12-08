@@ -11,6 +11,7 @@ import * as off from '../src/offclanwords.js';
 import { addWordSet, removeWordSet, setSeriesMode, SERIES_ON } from '../src/wordset.js';
 import { STAGE_LINES as MOON_STAGE_LINES } from '../src/world/moonlate.js';
 import { LINES as TELE_LINES } from '../src/teleui.js';
+import { LINES as TUNNEL_LINES } from '../src/tunnelui.js';
 import { REGION_LINES } from '../src/regions.js';
 import { PASSPORT_LINES } from '../src/passport.js';
 import { RANK_WORDS, OUTSIDE_WORDS, PLACE_WORDS, CLAN_SUFFIX } from '../src/clanwords.js';
@@ -33,6 +34,7 @@ for (const [file, mod] of Object.entries(WORD_MODULES)) {
 // Tables the glob cannot infer, because they live outside a *words.js file (each also adds itself on import):
 addPhrases(MOON_STAGE_LINES); // moonlate.js: background loading, the one line for a stage still arriving
 addPhrases(TELE_LINES); // the teleport gates' chunk (src/teleui.js)
+addPhrases(TUNNEL_LINES); // the secret tunnels' words, in the same chunk (src/tunnelui.js)
 addPhrases(REGION_LINES); // the regions' names (src/regions.js)
 addPhrases(PASSPORT_LINES); // the passport page's title and empty line (src/passport.js)
 

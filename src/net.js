@@ -67,12 +67,35 @@ const NAME_BLOCKLIST = [
   'nazi',
 ];
 
-export function generateRoomCode(rng = Math.random) {
+// A typed room's code: 6 characters, each one of CODE_ALPHABET's 31 (no look-alikes). The code is only
+// a way to ASK for the room (the server hands the private channel's name to a caller who knows it).
+export const ROOM_CODE_LENGTH = 6;
+const ROOM_CODE_RE = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
+export const isTypedRoomCode = (code) => typeof code === 'string' && ROOM_CODE_RE.test(code);
+
+// n random bytes from the browser's crypto. There is no fallback to Math.random: a code that can be
+// predicted is the bug this replaced, so a device without crypto cannot host (generateRoomCode throws).
+function cryptoBytes(n) {
+  return crypto.getRandomValues(new Uint8Array(n));
+}
+
+// A fresh code from crypto.getRandomValues. A byte at or above 248 (the largest multiple of 31 that fits
+// in a byte) is thrown away, so every character is equally likely. `randomBytes(n)` is injectable for tests.
+export function generateRoomCode(randomBytes = cryptoBytes) {
+  const limit = 256 - (256 % ROOM_CODE_ALPHABET.length);
   let code = '';
-  for (let i = 0; i < 4; i++) {
-    code += ROOM_CODE_ALPHABET[Math.floor(rng() * ROOM_CODE_ALPHABET.length)];
+  while (code.length < ROOM_CODE_LENGTH) {
+    for (const b of randomBytes(ROOM_CODE_LENGTH * 2)) {
+      if (b < limit && code.length < ROOM_CODE_LENGTH) code += ROOM_CODE_ALPHABET[b % ROOM_CODE_ALPHABET.length];
+    }
   }
   return code;
+}
+
+// What a child typed, made into a code: capitals, and any spaces, dashes or other marks dropped
+// ("abc def" and "abc-def" are ABCDEF). Not checked here: isTypedRoomCode says whether it is a code.
+export function normalizeRoomCode(text) {
+  return typeof text === 'string' ? text.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
 }
 
 export function validPetName(name) {
@@ -283,6 +306,7 @@ export function createNet(transport, { now = defaultClock } = /** @type {NetOpti
   const chatHandlers = [];
   const rosterHandlers = [];
   const sameCatHandlers = [];
+  const removedHandlers = [];
   let sameCatTold = false; // told once per stretch of "my cat is here twice"
   const limits = {
     state: createTokenBucket(RATE_LIMITS.state, now),
@@ -340,6 +364,7 @@ export function createNet(transport, { now = defaultClock } = /** @type {NetOpti
     const result = await transport.join(roomCode, profile, {
       onRoster: setRoster,
       onBroadcast: handleBroadcast,
+      onRemoved: () => { for (const fn of [...removedHandlers]) fn(); },
     });
     if (result && Array.isArray(result.roster)) setRoster(result.roster);
     return { ok: true, roster };
@@ -356,6 +381,13 @@ export function createNet(transport, { now = defaultClock } = /** @type {NetOpti
   async function updateProfile(profile) {
     if (selfId == null) return;
     await transport.updateProfile?.(profile);
+  }
+
+  // The host sends a cat away (transport.kick: the server bans it and everyone else moves to a new
+  // private channel). True when it went through. A transport with no rooms to guard does nothing.
+  async function kick(targetId) {
+    if (selfId == null || typeof targetId !== 'string' || !transport.kick) return false;
+    return transport.kick(targetId);
   }
 
   function sendState(state) {
@@ -411,6 +443,11 @@ export function createNet(transport, { now = defaultClock } = /** @type {NetOpti
     return off;
   }
 
+  // This device was sent away by the host (told once; the room is gone from under it).
+  function onRemoved(fn) {
+    return addHandler(removedHandlers, fn);
+  }
+
   function onRoster(fn) {
     const off = addHandler(rosterHandlers, fn);
     if (roster.length > 0) fn(roster);
@@ -421,7 +458,7 @@ export function createNet(transport, { now = defaultClock } = /** @type {NetOpti
     return roster.length > 0 && selfId != null && roster[0].playerId === selfId;
   }
 
-  return { join, leave, updateProfile, sendState, sendEvent, sendChat, onState, onEvent, onChat, onRoster, onSameCat, isHost };
+  return { join, leave, updateProfile, kick, sendState, sendEvent, sendChat, onState, onEvent, onChat, onRoster, onSameCat, onRemoved, isHost };
 }
 
 /**
@@ -481,6 +518,23 @@ export function createFakeHub() {
         for (const entry of room.values()) entry.handlers.onBroadcast(kind, payload);
       },
 
+      // The host sends a cat away: its endpoint(s) drop out of the room and are told. (The real transport
+      // asks the server, which bans the cat; the fake has no server.)
+      async kick(targetId) {
+        if (!joined) return false;
+        const room = rooms.get(code);
+        if (!room) return false;
+        let any = false;
+        for (const [key, entry] of [...room]) {
+          if (entry.profile.playerId !== targetId || key === playerId) continue;
+          room.delete(key);
+          any = true;
+          entry.handlers.onRemoved?.();
+        }
+        if (any) broadcastRoster(room);
+        return any;
+      },
+
       async leave() {
         if (!joined) return;
         const room = rooms.get(code);
@@ -537,82 +591,149 @@ export async function getSupabaseClient(url, key) {
 }
 
 /**
- * createSupabaseTransport(url, key) — real transport backed by a Supabase
+ * createSupabaseTransport(url, key, roomApi) — real transport backed by a Supabase
  * Realtime channel: presence for the roster, broadcast for state/event
  * messages. Uses the shared getSupabaseClient() so solo (no-multiplayer)
  * bundles never pay for @supabase/supabase-js until it's actually needed.
  *
+ * A typed room (isTypedRoomCode) is a PRIVATE channel: its name is a long random topic the server
+ * hands out through roomApi.join(code) (src/cloud.js coop_room_join) to a caller who knows the code,
+ * and Realtime authorization lets the public key into it only while that topic is live. Any other
+ * code (a pair room, 'P' + 16 hex the server never publishes) is the public channel 'room:' + code.
+ * When the host sends a cat away the topic changes: the host says so on the old channel ('ctl'),
+ * and every member asks the server again (a recheck): a cat that was banned is told it was removed,
+ * the rest move to the new topic.
+ *
  * This path is intentionally thin — no validation, no host logic, no roster
- * sorting — all of that lives in createNet. It's exercised against a live
- * Supabase project in Task 6, not by unit tests here.
+ * sorting — all of that lives in createNet. It is exercised against a live
+ * Supabase project, not by unit tests here.
  */
 /**
  * @param {string} url
  * @param {string} key
+ * @param {import('./types/net.js').RoomApi | null} [roomApi]
  * @returns {Transport}
  */
-export function createSupabaseTransport(url, key) {
+export function createSupabaseTransport(url, key, roomApi = null) {
   /** @type {Awaited<ReturnType<typeof getSupabaseClient>> | null} */ let client = null;
   /** @type {ReturnType<NonNullable<typeof client>['channel']> | null} */ let channel = null;
   /** @type {PresenceProfile | null} */ let current = null; // the profile to (re)track: join's, then any updateProfile
+  /** @type {string | null} */ let roomCode = null;
+  /** @type {string | null} */ let topic = null; // the private channel's name, or null on a public one
+  /** @type {import('./types/net.js').TransportHandlers | null} */ let handlers = null;
+  const retired = new WeakSet(); // channels this transport has moved off: they say nothing more
+  let lastRecheck = 0;
+  let rechecking = false;
   const tag = deviceTag(); // this device's short tag, kept for this transport's life (a reconnect keeps its key)
 
-  return {
-    async join(code, profile, handlers) {
-      current = profile;
-      client = await getSupabaseClient(url, key);
-      channel = client.channel('room:' + code, {
-        config: {
-          broadcast: { self: false },
-          presence: { key: presenceKey(profile.playerId, tag) },
-        },
-      });
+  // Open and subscribe one channel; resolves with its roster once SUBSCRIBED, and makes it the live one.
+  /** @param {string} name @param {boolean} isPrivate @param {import('./types/net.js').PresenceProfile} profile @param {import('./types/net.js').TransportHandlers} h */
+  function openChannel(name, isPrivate, profile, h) {
+    const ch = client.channel(name, {
+      config: {
+        ...(isPrivate ? { private: true } : {}),
+        broadcast: { self: false },
+        presence: { key: presenceKey(profile.playerId, tag) },
+      },
+    });
+    const live = () => !retired.has(ch);
+    // This subscription list MUST include every broadcast kind createNet's
+    // handleBroadcast() handles (state/event/chat) — a kind missing here is
+    // silently never delivered to peers, even though createNet is fully
+    // wired to route it. Add a new `ch.on('broadcast', ...)` line
+    // whenever a new kind is added to handleBroadcast.
+    ch.on('broadcast', { event: 'state' }, ({ payload }) => { if (live()) h.onBroadcast('state', payload); });
+    ch.on('broadcast', { event: 'event' }, ({ payload }) => { if (live()) h.onBroadcast('event', payload); });
+    ch.on('broadcast', { event: 'chat' }, ({ payload }) => { if (live()) h.onBroadcast('chat', payload); });
+    // 'ctl' is this transport's own: "the host changed who is in the room, ask the server again".
+    ch.on('broadcast', { event: 'ctl' }, () => { if (live() && isPrivate) recheck(); });
+    ch.on('presence', { event: 'sync' }, () => { if (live()) h.onRoster(flattenPresenceState(ch.presenceState())); });
 
-      // This subscription list MUST include every broadcast kind createNet's
-      // handleBroadcast() handles (state/event/chat) — a kind missing here is
-      // silently never delivered to peers, even though createNet is fully
-      // wired to route it. Add a new `channel.on('broadcast', ...)` line
-      // whenever a new kind is added to handleBroadcast.
-      channel.on('broadcast', { event: 'state' }, ({ payload }) => handlers.onBroadcast('state', payload));
-      channel.on('broadcast', { event: 'event' }, ({ payload }) => handlers.onBroadcast('event', payload));
-      channel.on('broadcast', { event: 'chat' }, ({ payload }) => handlers.onBroadcast('chat', payload));
-      channel.on('presence', { event: 'sync' }, () => {
-        handlers.onRoster(flattenPresenceState(channel.presenceState()));
-      });
-
-      return new Promise((resolve, reject) => {
-        // This status callback persists for the channel's whole lifetime,
-        // not just for the initial subscribe attempt — a normal leave()
-        // (untrack + removeChannel) itself drives the channel through
-        // 'CLOSED', and a transient CHANNEL_ERROR can also land mid-walk
-        // long after we've already resolved. `settled` distinguishes "this
-        // status change is the outcome of the join() call we're inside of"
-        // from "this is a later lifecycle event on an already-joined
-        // channel" — only the former should reject the join promise or
-        // tear down the channel; leave() owns teardown from that point on.
-        let settled = false;
-        channel.subscribe(async (status) => {
-          if (status === 'SUBSCRIBED') {
+    return new Promise((resolve, reject) => {
+      // This status callback persists for the channel's whole lifetime,
+      // not just for the initial subscribe attempt — a normal leave()
+      // (untrack + removeChannel) itself drives the channel through
+      // 'CLOSED', and a transient CHANNEL_ERROR can also land mid-walk
+      // long after we've already resolved. `settled` distinguishes "this
+      // status change is the outcome of the join() call we're inside of"
+      // from "this is a later lifecycle event on an already-joined
+      // channel" — only the former should reject the join promise or
+      // tear down the channel; leave() owns teardown from that point on.
+      let settled = false;
+      ch.subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          settled = true;
+          channel = ch;
+          await ch.track(current ?? profile); // the latest profile, so a reconnect keeps a retrack
+          resolve({ ok: true, roster: flattenPresenceState(ch.presenceState()) });
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          if (!settled) {
+            // the join itself failed — don't leak a subscribed-but-
+            // unusable channel, since the caller has no `net` to call
+            // leave() on (join() rejected before returning one).
             settled = true;
-            await channel.track(current); // the latest profile, so a reconnect keeps a retrack
-            resolve({ ok: true, roster: flattenPresenceState(channel.presenceState()) });
-          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-            if (!settled) {
-              // the join itself failed — don't leak a subscribed-but-
-              // unusable channel, since the caller has no `net` to call
-              // leave() on (join() rejected before returning one).
-              settled = true;
-              const failedChannel = channel;
-              channel = null;
-              client.removeChannel(failedChannel);
-              reject(new Error('supabase channel ' + status));
-            }
-            // else: a post-join status change (e.g. our own leave()
-            // closing the channel, or a transient error) — not our call to
-            // tear down or null the channel here.
+            retired.add(ch);
+            client.removeChannel(ch);
+            reject(new Error('supabase channel ' + status));
           }
-        });
+          // else: a post-join status change (e.g. our own leave()
+          // closing the channel, or a transient error) — not our call to
+          // tear down or null the channel here.
+        }
       });
+    });
+  }
+
+  // Move to the room's new topic: the new channel first, so a failure keeps the old one.
+  async function switchTo(newTopic) {
+    const old = channel;
+    await openChannel(newTopic, true, /** @type {PresenceProfile} */ (current), /** @type {import('./types/net.js').TransportHandlers} */ (handlers));
+    topic = newTopic;
+    if (old) {
+      retired.add(old);
+      try { await old.untrack(); } catch { /* it is closing anyway */ }
+      try { await client.removeChannel(old); } catch { /* same */ }
+    }
+  }
+
+  // Ask the server who the room's members are now. At most once in 3 s, so a flood of 'ctl' from a
+  // member costs one question, not one per message.
+  async function recheck() {
+    if (!roomApi || topic === null || rechecking || Date.now() - lastRecheck < 3000) return;
+    lastRecheck = Date.now();
+    rechecking = true;
+    try {
+      const r = await roomApi.join(/** @type {string} */ (roomCode));
+      if (r.status === 'removed') handlers?.onRemoved?.();
+      else if (r.ok && r.topic && r.topic !== topic) await switchTo(r.topic);
+    } catch (err) {
+      note('room', err);
+    } finally {
+      rechecking = false;
+    }
+  }
+
+  return {
+    async join(code, profile, h) {
+      current = profile;
+      handlers = h;
+      roomCode = code;
+      client = await getSupabaseClient(url, key);
+      if (isTypedRoomCode(code)) {
+        if (!roomApi) throw new Error('no private room service');
+        const r = await roomApi.join(code);
+        if (!r.ok || !r.topic) throw new Error('room ' + r.status);
+        topic = r.topic;
+        return openChannel(topic, true, profile, h);
+      }
+      topic = null;
+      return openChannel('room:' + code, false, profile, h);
+    },
+
+    // The host registers a room's code with the server before joining it (typed rooms only).
+    async open(code) {
+      if (!roomApi || !isTypedRoomCode(code)) return { ok: false, status: 'bad-code' };
+      return roomApi.open(code);
     },
 
     async updateProfile(profile) {
@@ -625,11 +746,25 @@ export function createSupabaseTransport(url, key) {
       channel.send({ type: 'broadcast', event: kind, payload });
     },
 
+    // The host sends a cat away (private rooms only): the server bans it and gives the new topic, the
+    // old channel is told to recheck, and the host moves over.
+    async kick(targetId) {
+      if (!roomApi || topic === null || !channel) return false;
+      const r = await roomApi.kick(/** @type {string} */ (roomCode), targetId);
+      if (!r.ok || !r.topic) return false;
+      try { await channel.send({ type: 'broadcast', event: 'ctl', payload: { type: 'recheck' } }); } catch { /* they may miss it; the next walk-in asks anyway */ }
+      await switchTo(r.topic);
+      return true;
+    },
+
     async leave() {
+      if (topic !== null && roomApi && roomCode) Promise.resolve(roomApi.leave(roomCode)).catch(() => {});
       if (channel) {
-        await channel.untrack();
-        await client.removeChannel(channel);
+        const ch = channel;
+        retired.add(ch);
         channel = null;
+        await ch.untrack();
+        await client.removeChannel(ch);
         client = null;
       }
     },

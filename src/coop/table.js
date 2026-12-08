@@ -14,6 +14,7 @@ export const COOP_READY = {
   lighthouse: true, // M5(d): test/coopm5lighthouse.test.js
   greenhouse: true, moon: true, reef: true, crystal: true,
   snowville: true, treehouse: true, jungle: true,
+  garden: false, // the Secret Garden (behind the den's flap) is a solo place for now
 };
 
 export const coopReady = (areaId) => COOP_READY[areaId] === true;

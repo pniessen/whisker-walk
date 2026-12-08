@@ -81,7 +81,7 @@ afterEach(() => {
 
 const settings = { get: () => null, set() {}, all: () => ({ volume: 1, musicVolume: 1, quality: 'auto' }) };
 const JOINED = (code) => ({ code, roster: [{ playerId: 'a', petName: 'Robin' }], isHost: false, pair: false, starting: false, hosted: false });
-const HOSTED = { code: 'ABCD', roster: [{ playerId: 'me', petName: 'Mittens' }], isHost: true, pair: false, starting: false, hosted: true };
+const HOSTED = { code: 'ABCDEF', roster: [{ playerId: 'me', petName: 'Mittens' }], isHost: true, pair: false, starting: false, hosted: true };
 
 function fakeRooms({ joinOk = true } = {}) {
   let state = null;
@@ -96,7 +96,7 @@ function fakeRooms({ joinOk = true } = {}) {
       rooms.set(JOINED(code));
       return { ok: true, code };
     }),
-    host: vi.fn(async () => { rooms.set(HOSTED); return { ok: true, code: 'ABCD' }; }),
+    host: vi.fn(async () => { rooms.set(HOSTED); return { ok: true, code: 'ABCDEF' }; }),
   };
   return rooms;
 }
@@ -154,7 +154,7 @@ describe('outside the app (Safari, desktop, Android): no bridge', () => {
     openSheet('together');
     expect(html()).toBe(plain);
     expect(html()).not.toContain('wt-nearby');
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(html()).toBe(plain);
     expect(card()).toBeUndefined();
     expect(sent).toEqual([]);
@@ -164,7 +164,7 @@ describe('outside the app (Safari, desktop, Android): no bridge', () => {
     const { rooms } = setup({ app: false });
     openSheet('together');
     rooms.set(HOSTED);
-    expect(html()).toContain('Room ABCD');
+    expect(html()).toContain('Room ABCDEF');
     expect(html()).not.toContain('Nearby cats');
   });
   it('a home base made without the option at all still works', () => {
@@ -238,7 +238,7 @@ describe('a fresh device: not online yet, so no search', () => {
   });
   it('a report that arrives anyway draws no row and no card', () => {
     const { nearby, sent } = setup({ name: null });
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(card()).toBeUndefined();
     openSheet('together');
     expect(html()).not.toContain('data-nearby-code');
@@ -281,16 +281,16 @@ describe('the rows in Play together', () => {
   });
   it('one row per room, under the two choices and above the Friends, with a big Join that carries the code', () => {
     const { nearby } = setup();
-    nearby.receive(found(['WXYZ', 'Robin'], ['QRST', 'Tiger Lily']));
+    nearby.receive(found(['WXYZ23', 'Robin'], ['QRST23', 'Tiger Lily']));
     openSheet('together');
     const h = html();
     expect(h.match(/class="wt-nearby-row"/g)).toHaveLength(2);
     expect(h).toContain('<b>Robin</b> is exploring nearby');
     expect(h).toContain('<b>Tiger Lily</b> is exploring nearby');
     // a name on the air can be anyone's: the code is there to check against the host's screen
-    expect(h).toContain('<span class="wt-nearby-code">Room WXYZ: check it&#39;s the code on their screen</span>');
-    expect(h).toContain('<span class="wt-nearby-code">Room QRST: check it&#39;s the code on their screen</span>');
-    expect(h).toContain('<button class="primary wt-nearby-join" data-nearby-code="WXYZ">Join</button>');
+    expect(h).toContain('<span class="wt-nearby-code">Room WXYZ23: check it&#39;s the code on their screen</span>');
+    expect(h).toContain('<span class="wt-nearby-code">Room QRST23: check it&#39;s the code on their screen</span>');
+    expect(h).toContain('<button class="primary wt-nearby-join" data-nearby-code="WXYZ23">Join</button>');
     expect(h.indexOf('wt-nearby-row')).toBeGreaterThan(h.indexOf('id="wt-host"'));
     expect(h.indexOf('wt-nearby-row')).toBeGreaterThan(h.indexOf('id="wt-join-open"'));
     expect(h.indexOf('wt-nearby-row')).toBeLessThan(h.indexOf('>Friends</h3>'));
@@ -301,7 +301,7 @@ describe('the rows in Play together', () => {
     const before = html();
     const slot = { innerHTML: '' };
     doc.root.querySelector = (sel) => (sel === '#wt-nearby' ? slot : null);
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(slot.innerHTML).toContain('<b>Robin</b> is exploring nearby');
     expect(html()).toBe(before); // the sheet itself was not redrawn
     nearby.receive(found());
@@ -309,7 +309,7 @@ describe('the rows in Play together', () => {
   });
   it('a name the module let through is still checked: never markup, never shown', () => {
     const { nearby } = setup();
-    nearby.rooms = () => [{ code: 'WXYZ', name: '<img src=x onerror=alert(1)>' }];
+    nearby.rooms = () => [{ code: 'WXYZ23', name: '<img src=x onerror=alert(1)>' }];
     openSheet('together');
     expect(html()).not.toContain('<img src=x');
     expect(html()).not.toContain('&lt;img src=x');
@@ -317,25 +317,25 @@ describe('the rows in Play together', () => {
   });
   it('Join with a name set calls the existing join with that code, and the room shows', async () => {
     const { nearby, rooms } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     openSheet('together');
-    const btn = { dataset: { nearbyCode: 'WXYZ' }, disabled: false };
+    const btn = { dataset: { nearbyCode: 'WXYZ23' }, disabled: false };
     await tap(btn);
     expect(rooms.join).toHaveBeenCalledTimes(1);
-    expect(rooms.join).toHaveBeenCalledWith('WXYZ');
+    expect(rooms.join).toHaveBeenCalledWith('WXYZ23');
     expect(btn.disabled).toBe(true); // a second tap can't send a second join
-    expect(html()).toContain('Room WXYZ');
+    expect(html()).toContain('Room WXYZ23');
     expect(html()).not.toContain('wt-nearby-row');
   });
   it('Join with no name does not join: it says a name is needed and puts her in the name box', async () => {
     // no walking name, yet online by choice: a device with a linked cloud save
     const { nearby, rooms } = setup({ name: null, online: true });
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     openSheet('together');
-    expect(html()).toContain('data-nearby-code="WXYZ">Join</button>'); // not disabled: it has somewhere to take her
+    expect(html()).toContain('data-nearby-code="WXYZ23">Join</button>'); // not disabled: it has somewhere to take her
     const nameBox = { focus: vi.fn() };
     doc.root.querySelector = (sel) => (sel === '#wt-petname-input' ? nameBox : null);
-    await tap({ dataset: { nearbyCode: 'WXYZ' } });
+    await tap({ dataset: { nearbyCode: 'WXYZ23' } });
     expect(rooms.join).not.toHaveBeenCalled();
     expect(html()).toContain('You need a friend name before you can play together');
     expect(html().indexOf('You need a friend name')).toBeGreaterThan(-1);
@@ -345,31 +345,31 @@ describe('the rows in Play together', () => {
   });
   it('once she has a name the line is gone and Join joins', async () => {
     const { nearby, rooms, progression } = setup({ name: null, online: true });
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     openSheet('together');
-    await tap({ dataset: { nearbyCode: 'WXYZ' } });
+    await tap({ dataset: { nearbyCode: 'WXYZ23' } });
     doc.root.querySelector = (sel) => (sel === '#wt-petname-input' ? { value: 'Mittens' } : null);
     await tap({ id: 'wt-petname-save' });
     expect(progression.state.petName).toBe('Mittens');
     expect(html()).not.toContain('You need a friend name before');
-    await tap({ dataset: { nearbyCode: 'WXYZ' } });
-    expect(rooms.join).toHaveBeenCalledWith('WXYZ');
+    await tap({ dataset: { nearbyCode: 'WXYZ23' } });
+    expect(rooms.join).toHaveBeenCalledWith('WXYZ23');
   });
   it('a join that fails says so and opens the room-code box to try', async () => {
     const { nearby } = setup({ joinOk: false });
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     openSheet('together');
-    await tap({ dataset: { nearbyCode: 'WXYZ' } });
+    await tap({ dataset: { nearbyCode: 'WXYZ23' } });
     expect(html()).toContain('Could not join that room');
     expect(html()).toContain('id="wt-join-code"');
   });
   it('the typed code still works beside the rows', async () => {
     const { nearby, rooms } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     openSheet('together');
-    doc.root.querySelector = (sel) => (sel === '#wt-join-code' ? { value: 'qrst' } : null);
+    doc.root.querySelector = (sel) => (sel === '#wt-join-code' ? { value: 'qrst 23' } : null);
     await tap({ id: 'wt-join' });
-    expect(rooms.join).toHaveBeenCalledWith('QRST');
+    expect(rooms.join).toHaveBeenCalledWith('QRST23');
   });
 });
 
@@ -378,8 +378,8 @@ describe('the hosting child', () => {
     const { sent } = setup();
     openSheet('together');
     await tap({ id: 'wt-host' });
-    expect(sent.at(-1)).toEqual({ op: 'advertise', code: 'ABCD', name: 'Mittens' });
-    expect(html()).toContain('Room ABCD');
+    expect(sent.at(-1)).toEqual({ op: 'advertise', code: 'ABCDEF', name: 'Mittens' });
+    expect(html()).toContain('Room ABCDEF');
     expect(html()).toContain('Nearby cats can join with one tap');
   });
   it('and not once Start is pressed', async () => {
@@ -393,8 +393,8 @@ describe('the hosting child', () => {
   it('a child who joined sees no such line', () => {
     const { rooms } = setup();
     openSheet('together');
-    rooms.set(JOINED('WXYZ'));
-    expect(html()).toContain('Room WXYZ');
+    rooms.set(JOINED('WXYZ23'));
+    expect(html()).toContain('Room WXYZ23');
     expect(html()).not.toContain('Nearby cats');
   });
   it('tapping Host counts as the first use too', async () => {
@@ -411,63 +411,63 @@ describe('the card over home', () => {
   it('"<Name> is starting a walk nearby. Join?" with Join and Not now', () => {
     const { nearby } = setup();
     expect(card()).toBeUndefined();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(card()).toBeTruthy();
     expect(cardLine()).toBe('Robin is exploring nearby. Join?');
-    expect(cardCode()).toBe("Room WXYZ: check it's the code on their screen");
+    expect(cardCode()).toBe("Room WXYZ23: check it's the code on their screen");
     expect(cardJoin().textContent).toBe('Join');
     expect(cardLater().textContent).toBe('Not now');
   });
   it('the name is set as text, never as markup, and only a good pet name is shown at all', () => {
     const { nearby } = setup();
-    nearby.cardRoom = () => ({ code: 'WXYZ', name: '<b>x</b>' });
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.cardRoom = () => ({ code: 'WXYZ23', name: '<b>x</b>' });
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(card().innerHTML).toBe('');
     expect(cardLine()).toBe('Mystery Cat is exploring nearby. Join?');
   });
   it('only one, however many rooms there are', () => {
     const { nearby } = setup();
-    nearby.receive(found(['WXYZ', 'Robin'], ['QRST', 'Tiger']));
-    nearby.receive(found(['WXYZ', 'Robin'], ['QRST', 'Tiger'], ['LMNO', 'Smudge']));
+    nearby.receive(found(['WXYZ23', 'Robin'], ['QRST23', 'Tiger']));
+    nearby.receive(found(['WXYZ23', 'Robin'], ['QRST23', 'Tiger'], ['LMNOPQ', 'Smudge']));
     expect(doc.body.children.filter((c) => c.id === 'nearby-card')).toHaveLength(1);
     expect(cardLine()).toContain('Robin');
   });
   it('goes when the room goes', () => {
     const { nearby } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     nearby.receive(found());
     expect(card()).toBeUndefined();
   });
   it('"Not now" hides that room\'s card until a new room appears', () => {
     const { nearby } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     cardLater().listeners.click();
     expect(card()).toBeUndefined();
     nearby.receive(found());
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(card()).toBeUndefined();
-    nearby.receive(found(['WXYZ', 'Robin'], ['QRST', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin'], ['QRST23', 'Robin']));
     expect(cardLine()).toBe('Robin is exploring nearby. Join?');
   });
   it('Escape is "Not now"', () => {
     const { nearby } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     card().listeners.keydown({ key: 'Escape' });
     expect(card()).toBeUndefined();
     expect(nearby.cardRoom()).toBe(null);
   });
   it('Join joins with that code and lands in the room on Play together', async () => {
     const { nearby, rooms } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     await cardJoin().listeners.click();
-    expect(rooms.join).toHaveBeenCalledWith('WXYZ');
+    expect(rooms.join).toHaveBeenCalledWith('WXYZ23');
     expect(card()).toBeUndefined();
     expect(html()).toContain('data-sheet="together"');
-    expect(html()).toContain('Room WXYZ');
+    expect(html()).toContain('Room WXYZ23');
   });
   it('a second tap on Join while the first is on its way does nothing', async () => {
     const { nearby, rooms } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     const join = cardJoin();
     const first = join.listeners.click();
     join.listeners.click();
@@ -477,7 +477,7 @@ describe('the card over home', () => {
   it('Join with no name: no join, Play together opens with the line and the name box', async () => {
     // no walking name, yet online by choice: a device with a linked cloud save
     const { nearby, rooms } = setup({ name: null, online: true });
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     const nameBox = { focus: vi.fn() };
     doc.root.querySelector = (sel) => (sel === '#wt-petname-input' ? nameBox : null);
     await cardJoin().listeners.click();
@@ -485,12 +485,12 @@ describe('the card over home', () => {
     expect(card()).toBeUndefined();
     expect(html()).toContain('data-sheet="together"');
     expect(html()).toContain('You need a friend name before you can play together');
-    expect(html()).toContain('data-nearby-code="WXYZ"');
+    expect(html()).toContain('data-nearby-code="WXYZ23"');
     expect(nameBox.focus).toHaveBeenCalled();
   });
   it('a join that fails says so on Play together, and that room does not ask again', async () => {
     const { nearby } = setup({ joinOk: false });
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     await cardJoin().listeners.click();
     expect(html()).toContain('data-sheet="together"');
     expect(html()).toContain('Could not join that room');
@@ -502,7 +502,7 @@ describe('the card over home', () => {
 describe('the card never stacks, and always gives way', () => {
   it('not under the boot splash: it waits for the greeting', () => {
     const { nearby, hb } = setup({ greeted: false });
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(card()).toBeUndefined();
     hb.showVisit({ milestone: null, visits: 2 });
     expect(card()).toBeTruthy();
@@ -510,7 +510,7 @@ describe('the card never stacks, and always gives way', () => {
   it('not over a sheet; it comes up when she is back on the cat', () => {
     const { nearby } = setup();
     openSheet('together');
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(card()).toBeUndefined();
     openSheet(null);
     expect(card()).toBeTruthy();
@@ -520,35 +520,35 @@ describe('the card never stacks, and always gives way', () => {
   it('not over the cat builder', () => {
     const { nearby } = setup();
     dressingMock.ui.builder = {};
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(card()).toBeUndefined();
   });
   it('not while a room is pending', () => {
     const { nearby, rooms } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
-    rooms.set(JOINED('QRST'));
+    nearby.receive(found(['WXYZ23', 'Robin']));
+    rooms.set(JOINED('QRST23'));
     expect(card()).toBeUndefined();
   });
   it('yields to a walk: gone without being dismissed, and back when home is', () => {
     const { nearby, hb } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     hb.hide();
     expect(card()).toBeUndefined();
     hb.show();
     expect(card()).toBeUndefined(); // looking has only just started again
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(card()).toBeTruthy();
   });
   it('nothing goes up over a walk', () => {
     const { nearby, hb } = setup();
     hb.hide();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(card()).toBeUndefined();
   });
   it('waits for the news card, and shows when it is dismissed', () => {
     const { nearby, hb } = setup();
     expect(hb.showNews('<button id="colony-news-ok">ok</button>', null)).toBe(true);
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(card()).toBeUndefined();
     const news = doc.body.children.find((c) => c.id === 'colony-news');
     news.listeners.click({ target: { id: 'colony-news-ok' } });
@@ -556,7 +556,7 @@ describe('the card never stacks, and always gives way', () => {
   });
   it('steps aside for the news card (not dismissed) and comes back after it', () => {
     const { nearby, hb } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(hb.showNews('<button id="colony-news-ok">ok</button>', null)).toBe(true);
     expect(card()).toBeUndefined();
     expect(doc.body.children.filter((c) => !c.removed && (c.id === 'colony-news' || c.id === 'nearby-card'))).toHaveLength(1);
@@ -565,7 +565,7 @@ describe('the card never stacks, and always gives way', () => {
   });
   it('steps aside for the farewell notice, which is never refused because of it', () => {
     const { nearby, hb } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(hb.showNotice('Bye Rosa')).toBe(true);
     expect(card()).toBeUndefined();
     const notice = doc.body.children.find((c) => c.id === 'home-notice');
@@ -574,7 +574,7 @@ describe('the card never stacks, and always gives way', () => {
   });
   it('the clan moment goes first, and the card follows its "Not yet"', () => {
     const { nearby, hb } = setup({ greeted: false, state: woodsOpened });
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     hb.showVisit({ milestone: null, visits: 2 });
     expect(moment()).toBeTruthy();
     expect(card()).toBeUndefined();
@@ -584,26 +584,26 @@ describe('the card never stacks, and always gives way', () => {
   });
   it('"Not now" lets the cards that waited behind it go up', () => {
     const { nearby, onCardsClosed } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     onCardsClosed.mockClear();
     cardLater().listeners.click();
     expect(onCardsClosed).toHaveBeenCalledTimes(1); // main.js shows unread news from here
   });
   it('a visit celebration goes first: no card while it is up, whatever arrives', () => {
     const { nearby, hb, progression } = setup({ greeted: false });
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     const visit = progression.recordVisit(); // visit 1 is a milestone
     expect(hb.showVisit(visit, { onClosed: () => {} })).toBe(true);
     expect(hb.visitOpen()).toBe(true);
     expect(card()).toBeUndefined();
-    nearby.receive(found(['WXYZ', 'Robin'], ['QRST', 'Tiger']));
+    nearby.receive(found(['WXYZ23', 'Robin'], ['QRST23', 'Tiger']));
     expect(card()).toBeUndefined();
   });
   it('Enter does not start a walk from under the card', () => {
     const { nearby } = setup();
     const start = { disabled: false, click: vi.fn() };
     doc.root.querySelector = (sel) => (sel === '#btn-start' ? start : null);
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     const e = { key: 'Enter', repeat: false, preventDefault: vi.fn() };
     for (const l of doc.docListeners.filter((x) => x.t === 'keydown')) l.f(e);
     expect(start.click).not.toHaveBeenCalled();
@@ -613,7 +613,7 @@ describe('the card never stacks, and always gives way', () => {
 describe('pad layers: the nearby card', () => {
   it('carries data-pad-layer', () => {
     const { nearby } = setup();
-    nearby.receive(found(['WXYZ', 'Robin']));
+    nearby.receive(found(['WXYZ23', 'Robin']));
     expect(card().attrs['data-pad-layer']).toBe('');
   });
 });

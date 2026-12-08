@@ -97,6 +97,23 @@ describe('the napping tail lies flush and curls round (polish-pose Task 1)', () 
     }
   }, 120_000);
 
+  // Cat look, round 2 (2026-12-06): nose to tail. The lying tail is longer
+  // (torso.js NAP_TAIL.stretch) and the head turned round to it (NAP), so the
+  // tail's end lies under the nose seen from above: within 13 cm of it, a
+  // plume's (it keeps further off the flank) within 23 cm (it was 57 cm away,
+  // at the middle of the flank), on the head's side.
+  it.each(CASES)('%s (simple %s): the tail reaches round to the nose', (b, simple) => {
+    const cat = buildCat(b, undefined, { simple });
+    for (const t of TS) {
+      napAt(cat, t);
+      const { head, tailPivots } = cat.userData.parts, s = cat.scale.x;
+      const nose = new THREE.Vector3(0, -0.022, -0.232).applyMatrix4(head.matrixWorld).divideScalar(s);
+      const end = new THREE.Vector3(0, 0, 0.14).applyMatrix4(tailPivots[4].matrixWorld).divideScalar(s);
+      expect(Math.hypot(end.x - nose.x, end.z - nose.z), `t ${t}`).toBeLessThanOrEqual(cat.userData.base.tailPlume ? 0.23 : 0.13);
+      expect(end.x, `t ${t}: on the left, under the turned face`).toBeLessThan(-0.25);
+    }
+  }, 120_000);
+
   it.each(CASES)('%s (simple %s): past the root, the tail stays 1.5 cm clear of the torso', (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     for (const t of TS) {

@@ -21,7 +21,7 @@ export function createHazards(course, { scene, reducedMotion = false, traversalO
     const hop = spec.gap && traversalOf ? traversalOf(spec.gap) : null;
     const len = hop ? Math.hypot(hop.x1 - hop.x0, hop.z1 - hop.z0) : 0;
     const along = hop && len > 0 ? { x: (hop.x1 - hop.x0) / len, z: (hop.z1 - hop.z0) / len } : { x: 1, z: 0 };
-    const prop = makeProp(spec, { along, amp });
+    const prop = makeProp(spec, { along, amp, seconds: course.seconds });
     scene.add(prop.group);
     return { spec, prop, phase: /** @type {import('../types/trials.js').HazardPhase} */ ('idle') };
   });
@@ -56,10 +56,10 @@ export function createHazards(course, { scene, reducedMotion = false, traversalO
         if (phase !== 'active') continue;
         switch (spec.kind) {
         case 'washing': if (hop && hop.id === spec.gap && hop.s >= 0.2 && hop.s <= 0.8) return spec.id; break;
-        case 'sleeper': case 'flock': case 'gulls': if (near(spec, cat)) return spec.id; break;
+        case 'sleeper': case 'flock': case 'gulls': case 'sprinkler': case 'butt': if (near(spec, cat)) return spec.id; break;
         case 'wave': if (near(spec, cat) || (hop && hop.id === spec.gap && hop.s >= 0.5)) return spec.id; break;
         case 'wind': if (crossing && crossing === spec.crossing && speed > 0.2) return spec.id; break;
-        default: break;
+        default: break; // a jogger and a racing squirrel (crosser, racer) only dress the course: the clock alone fails a race
         }
       }
       return null;
