@@ -4,6 +4,7 @@
 // the walk. The first ride's journal line and sighting are the household's: awardOnce is keyed, so two cats and two rides pay once.
 import { phrase } from '../clanphrases.js';
 import './words.js';
+import { createRideLeap } from '../game/rideleap.js';
 
 // the seal ride's numbers (world/reefsealride.js SEAL; test/coopseats.test.js holds them equal: that file is a Reef stage chunk and must not be pulled into this one)
 export const SEAL = Object.freeze({ reach: 3.6, seconds: 40, seatUp: 0.3, journalKey: 'reef-seal-ride', journalPage: 'rfseal' });
@@ -14,13 +15,16 @@ export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ ho
   const seals = () => (host.life?.spottable ?? []).filter((e) => e.type === 'rfseal').slice(0, 2);
   const sr = () => host.life?.sealRide;
   const gy = (/** @type {number} */ x, /** @type {number} */ z) => host.session()?.ground?.y(x, z) ?? 0;
+  const leap = createRideLeap({ floor: gy, reducedMotion: !!host.session()?.reducedMotion });
+  const aim = { x: 0, y: 0, z: 0 };
   const out = /** @param {boolean} [soft] */ (/** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player, soft) => {
     if (seal < 0) return;
     sr()?.credit({ kind: 'seal-out', seal });
     seal = -1; t = 0;
-    if (player) player.perchY = 0;
-    if (body) body.position.y = Math.max(body.position.y, gy(body.position.x, body.position.z) + 0.05);
-    player?.halt?.();
+    if (body && player) { // a jump down to the seabed under it (game/rideleap.js)
+      const down = { x: body.position.x, y: gy(body.position.x, body.position.z) + 0.05, z: body.position.z };
+      leap.begin({ cat: body, player }, { to: () => down }, true);
+    }
     if (soft) host.say?.(phrase('coop.seat.seal.end'));
   };
   const source = {
@@ -29,7 +33,7 @@ export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ ho
       want = null;
       if (!c) return null;
       if (seal >= 0) want = { kind: 'off', line: phrase('coop.seat.seal.off') };
-      else if (wantOn < 0) {
+      else if (wantOn < 0 && !leap.on) {
         const mine = sr()?.state?.seal;
         let best = -1, bd = /** @type {number} */ (SEAL.reach);
         seals().forEach((e, i) => {
@@ -52,8 +56,10 @@ export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ ho
   return {
     sources: [source],
     riding: () => seal >= 0,
+    get leaping() { return leap.on; },
     carry(/** @type {number} */ dt, /** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) {
       if (!body || !player) return false;
+      if (leap.on) { leap.step(dt); wantOff = false; wantOn = -1; return true; } // in the air: the stick does not walk it
       if (wantOn >= 0 && seal < 0) {
         const i = wantOn;
         if (sr()?.credit({ kind: 'seal-in', seal: i }) === 'in') { // a seal cat one holds, or one already taken, answers null
@@ -64,14 +70,17 @@ export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ ho
           } catch { /* a stand-in save */ }
           host.say?.(phrase('coop.seat.seal.tip'));
           px.x = seals()[i].pos.x; px.z = seals()[i].pos.z;
+          leap.begin({ cat: body, player }, { to: () => { const e = seals()[i].pos; aim.x = e.x; aim.y = e.y + SEAL.seatUp; aim.z = e.z; return aim; } }); // onto its back, wherever it has swum to
+          wantOn = -1;
+          return true;
         }
       }
       wantOn = -1;
-      if (wantOff && seal >= 0) { wantOff = false; out(body, player); return false; }
+      if (wantOff && seal >= 0) { wantOff = false; out(body, player); return true; }
       wantOff = false;
       if (seal < 0) return false;
       t += dt > 0 ? Math.min(dt, 0.25) : 0;
-      if (t >= SEAL.seconds) { out(body, player, true); return false; }
+      if (t >= SEAL.seconds) { out(body, player, true); return true; }
       const p = seals()[seal].pos;
       if (Math.hypot(p.x - px.x, p.z - px.z) > 0.002) yaw = Math.atan2(p.x - px.x, p.z - px.z); // the seal faces where it swims
       px.x = p.x; px.z = p.z;
@@ -82,6 +91,6 @@ export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ ho
       player.halt?.();
       return true;
     },
-    release(/** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) { wantOn = -1; wantOff = false; want = null; out(body, player); },
+    release(/** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) { wantOn = -1; wantOff = false; want = null; out(body, player); leap.finish(); },
   };
 }
