@@ -224,7 +224,7 @@ describe('Settings: switches, soft sliders, pill selects', () => {
     const s = hb();
     // Both halves of the old Settings: Sound & controls, then Game settings.
     const at = s.indexOf('function renderControls');
-    const body = s.slice(at, s.indexOf('function renderFriendCode', at));
+    const body = s.slice(at, s.indexOf('const renderFriendCode', at));
     expect(body).not.toContain('type="checkbox"');
     const adv = readSource('src/ui/settingsadvanced.js') + readSource('src/ui/settingsmaker.js');
     for (const id of ['set-muted', 'set-left-handed', 'set-reduced-motion', 'set-hide-chat']) expect(body).toMatch(new RegExp(`settingsSwitchHtml\\('${id}', `));

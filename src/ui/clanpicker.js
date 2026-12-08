@@ -136,6 +136,7 @@ export function renderClanMomentHtml(model, partnerName, /** @type {{ touch?: bo
     + `<h2 id="join-moment-title">${escapeHtml(phrase(change ? 'pick.changeTitle' : 'pick.momentTitle'))}</h2>`
     + `<p class="join-moment-ask">${escapeHtml(ask)}</p>`
     + renderClanPickerHtml(model, partnerName)
+    + (change ? '' : '<div class="join-moment-help"></div>') // pickhelp.js (lazy) fills it
     + `<div class="join-moment-foot"><button type="button" class="join-moment-later" data-${clanWord}-later>${escapeHtml(change ? phrase('pick.keep') : 'Not yet')}</button>`
     + '<p class="join-moment-note">You can change it later in 🗺️ Change place.</p></div>'
     + '</div>';

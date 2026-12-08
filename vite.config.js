@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { defineConfig } from 'vite';
 import { precacheManifest, stampServiceWorker } from './scripts/precache.mjs';
 import { HEAVY_TESTS, HeavyFirst } from './test/heavy.js';
+import { cloudProblem } from './ios/refresh-lib.mjs';
 
 // The iOS app (ios/) bundles its own copy of the game: `npm run build:ios`
 // builds with this mode into ios/web, which the Xcode project copies into the
@@ -100,6 +101,22 @@ function cspPolicy(mode) {
   };
 }
 
+// The public Board build must carry the cloud settings (like the iOS refresh): without them the Menu has no
+// "My cat" tile and a cloud save code cannot be entered. board-family leaves the cloud out on purpose.
+export function boardCloudProblem(mode, env) {
+  return mode === BOARD_MODE ? cloudProblem(env) : null;
+}
+
+function boardCloudGuard(mode) {
+  return {
+    name: 'board-cloud-guard',
+    configResolved(config) {
+      const problem = config.command === 'build' ? boardCloudProblem(mode, config.env) : null;
+      if (problem) throw new Error(`Board build refused: ${problem}. Copy .env.local into the repo root, then run npm run build:board again.`);
+    },
+  };
+}
+
 function iosPrune(outDir = IOS_OUT_DIR, name = 'ios-prune') {
   return {
     name,
@@ -141,7 +158,7 @@ export default defineConfig(({ command, mode }) => ({
   },
   // The app and the family build do not use the offline service worker (the family build is private
   // and never precached).
-  plugins: [cspPolicy(mode), ...(mode === IOS_MODE ? [iosPrune()] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : mode === BOARD_MODE ? [iosPrune(BOARD_OUT_DIR, 'board-prune')] : mode === BOARD_FAMILY_MODE ? [iosPrune(BOARD_FAMILY_OUT_DIR, 'board-family-prune')] : [precacheList()])],
+  plugins: [cspPolicy(mode), ...(mode === BOARD_MODE ? [boardCloudGuard(mode)] : []), ...(mode === IOS_MODE ? [iosPrune()] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : mode === BOARD_MODE ? [iosPrune(BOARD_OUT_DIR, 'board-prune')] : mode === BOARD_FAMILY_MODE ? [iosPrune(BOARD_FAMILY_OUT_DIR, 'board-family-prune')] : [precacheList()])],
   test: {
     // Without this a bare `npm test` also collects the copies of tests inside
     // .worktrees/ and .claude/worktrees/. The private family submodule's own tests (src/family/private/test) run too where it
