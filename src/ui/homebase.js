@@ -572,7 +572,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
           ${progression.saveWriteFailed ? `<p class="settings-note" id="set-save-note" role="status">${escapeHtml(tutorialLine('settings.save-failed'))}</p>` : ''}
         </div>
         ${settingsAdv.html({
-          s, tvOn: !!(tvState.on || tvState.pending), touch: !!getIsTouch(), familyWords: familyWordsHtml(), codeDoor: availableSheets().includes('code'), replayNote: !!replayNote,
+          s, tvOn: !!(tvState.on || tvState.pending), touch: !!getIsTouch(), familyWords: familyWordsHtml(), codeDoor: availableSheets().includes('code'), replayNote: !!replayNote, cloudOn: !!sync?.available,
           tail: `<button id="btn-reset" class="danger">Start over</button>
         <button id="btn-fresh" class="danger">Start a fresh cat</button>${freshSlot()}${playersHtml()}`,
           maker: { perfReadout: !!s.perfReadout, usage: progression.state.usage, usageTotals: { visits: progression.state.visits, walks: Object.values(progression.state.walks ?? {}).reduce((a, b) => a + asFiniteNonNeg(b, 0), 0) } },
