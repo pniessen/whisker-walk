@@ -137,7 +137,7 @@ export const STAGED_AREAS = Object.freeze([
     ['fairlive', 'live', ['src/fairlive.js']], // the rides' clock, the crowd and the beauty pass's small life: out of the landing (fairstages.js)
     ['fairshow', 'show', ['src/fairshow.js']], // the games, the visitors and the stall show
   ] },
-  { id: 'crystal', label: 'crystal stages ', stageCeiling: 65, totalCeiling: 120, stages: [
+  { id: 'crystal', label: 'crystal stages ', stageCeiling: 65, totalCeiling: 122, stages: [ // 120 until the cat's leap onto the cart and the boat (game/leap.js, game/rideleap.js: 1.1 kB, in the background stages)
     ['crystalwingc', 'wingc', ['src/world/crystalstagewingc.js']],
     ['crystalplay', 'play', ['src/world/crystalstageplay.js']],
     ['crystaldeep', 'deep', ['src/world/crystalstagedeep.js']], // the second story (the Echo Deep): empty until C1 to C7
@@ -227,6 +227,19 @@ export const WALKMAP_GZIP_CEILING_KB = 34;
 export function walkmapDownloads(manifest) {
   const files = new Set(areaDownloads(manifest, WALKMAP_ENTRY_MODULES).walkmap ?? []);
   for (const m of WALKMAP_ENTRY_MODULES.walkmap) for (const c of manifest[m]?.css ?? []) files.add(c);
+  return [...files];
+}
+
+// The world map's board-game style (src/worldwalk/boardstyle.js, ?mapstyle=board) is its own lazy chunk on top of the map's,
+// fetched only when that style is chosen, so the default map does not carry it. Its own small ceiling.
+export const BOARDMAP_ENTRY_MODULES = { boardmap: ['src/worldwalk/boardstyle.js'] };
+export const BOARDMAP_GZIP_CEILING_KB = 12;
+
+/** Files the board style downloads on top of start-up and the world map's chunk: its scripts and its stylesheet. */
+export function boardmapDownloads(manifest) {
+  const map = new Set(walkmapDownloads(manifest));
+  const files = new Set((areaDownloads(manifest, BOARDMAP_ENTRY_MODULES).boardmap ?? []).filter((f) => !map.has(f)));
+  for (const m of BOARDMAP_ENTRY_MODULES.boardmap) for (const c of manifest[m]?.css ?? []) if (!map.has(c)) files.add(c);
   return [...files];
 }
 
@@ -345,6 +358,9 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const walkmapKb = walkmapDownloads(manifest).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ 'world map': walkmapKb }, WALKMAP_GZIP_CEILING_KB));
   console.log(`  world map     ${walkmapKb.toFixed(1)} kB gzipped (ceiling ${WALKMAP_GZIP_CEILING_KB} kB)`);
+  const boardmapKb = boardmapDownloads(manifest).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
+  problems.push(...areaSizeProblems({ 'board map': boardmapKb }, BOARDMAP_GZIP_CEILING_KB));
+  console.log(`  board map     ${boardmapKb.toFixed(1)} kB gzipped (ceiling ${BOARDMAP_GZIP_CEILING_KB} kB)`);
   const coopKb = (areaDownloads(manifest, COOP_ENTRY_MODULES).coop ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ coop: coopKb }, COOP_GZIP_CEILING_KB));
   console.log(`  coop chunk    ${coopKb.toFixed(1)} kB gzipped (ceiling ${COOP_GZIP_CEILING_KB} kB)`);

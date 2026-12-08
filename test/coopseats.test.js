@@ -58,7 +58,8 @@ describe('Dot\'s passenger seat', () => {
     cat.position.set(MoonP.DOT_PARK.x - 1.9, MoonP.moonY(MoonP.DOT_PARK.x - 1.9, MoonP.DOT_PARK.z + 0.4), MoonP.DOT_PARK.z + 0.4);
     body.position.set(MoonP.DOT_PARK.x + 1.9, MoonP.moonY(MoonP.DOT_PARK.x + 1.9, MoonP.DOT_PARK.z + 0.4), MoonP.DOT_PARK.z + 0.4);
     m.run(2);
-    m.driveIn = () => { life.promptAt(cat.position); life.interact(); m.run(3); };
+    m.land = () => { for (let i = 0; i < 80 && (session.leaping || m.seat.leaping); i++) m.run(1); };
+    m.driveIn = () => { life.promptAt(cat.position); life.interact(); m.run(3); m.land(); };
     made.push(m);
     return m;
   };
@@ -71,7 +72,7 @@ describe('Dot\'s passenger seat', () => {
     expect(m.seat.promptAt(m.body.position)).toBe(phrase('coop.seat.rover.in'));
     expect(m.life.promptAt(m.cat.position)).toBe(phrase('moon.rover.out')); // cat one's own slot is not disturbed
     expect(m.seat.interact()).toBe('in');
-    m.run(2);
+    m.run(2); m.land();
     expect(m.carried).toBe(true);
     expect(m.seat.riding).toBe(true);
     expect(m.p2.perchY).toBe(DOT_SEATS[1].y);
@@ -84,16 +85,16 @@ describe('Dot\'s passenger seat', () => {
   it('cat two hops out on its own press; cat one getting out sets it down too; leaving the walk releases it', async () => {
     const m = await rig();
     m.driveIn();
-    m.seat.promptAt(m.body.position); m.seat.interact(); m.run(2);
-    m.seat.promptAt(m.body.position); expect(m.seat.interact()).toBe('out'); m.run(2);
+    m.seat.promptAt(m.body.position); m.seat.interact(); m.run(2); m.land();
+    m.seat.promptAt(m.body.position); expect(m.seat.interact()).toBe('out'); m.run(2); m.land();
     expect(m.seat.riding).toBe(false);
     expect(m.p2.perchY).toBe(0);
-    m.seat.promptAt(m.body.position); m.seat.interact(); m.run(2);
+    m.seat.promptAt(m.body.position); m.seat.interact(); m.run(2); m.land();
     expect(m.seat.riding).toBe(true);
-    m.life.promptAt(m.cat.position); expect(m.life.interact()).toBe('out'); m.run(3); // cat one hops out
+    m.life.promptAt(m.cat.position); expect(m.life.interact()).toBe('out'); m.run(3); m.land(); // cat one hops out
     expect(m.seat.riding).toBe(false);
     m.driveIn();
-    m.seat.promptAt(m.body.position); m.seat.interact(); m.run(2);
+    m.seat.promptAt(m.body.position); m.seat.interact(); m.run(2); m.land();
     expect(m.seat.riding).toBe(true);
     m.seat.release(m.body, m.p2); // cat two steps out of the walk
     expect(m.seat.riding).toBe(false);
@@ -104,7 +105,7 @@ describe('Dot\'s passenger seat', () => {
     const m = await rig();
     const spy = vi.spyOn(m.progression, 'recordSighting');
     m.driveIn();
-    m.seat.promptAt(m.body.position); m.seat.interact(); m.run(2);
+    m.seat.promptAt(m.body.position); m.seat.interact(); m.run(2); m.land();
     expect(spy.mock.calls.some((c) => c[0] === 'mnrover')).toBe(true);
   });
 });
@@ -129,7 +130,8 @@ describe('a swimming seal', () => {
     m.seat = await loadSeat('reef', { life, session: () => session, log, progression, say: (t) => m.said.push(t) });
     m.tick = (n = 1) => { for (let i = 0; i < n; i++) { m.t += DT; life.update(DT, m.t, cat.position, camera, session); session.fair.update(DT, m.t, { cat, player, session }); m.carried = m.seat.carry(DT, body, p2); } };
     m.beside = (who, i) => { const s = seals[i].pos; (who ? body : cat).position.set(s.x + 2.8, s.y, s.z); };
-    m.twoBoards = (i) => { m.beside(1, i); expect(m.seat.promptAt(body.position)).toBe('ride the seal'); m.seat.interact(); m.tick(2); };
+    m.land = () => { for (let i = 0; i < 80 && (session.leaping || m.seat.leaping); i++) m.tick(1); };
+    m.twoBoards = (i) => { m.beside(1, i); expect(m.seat.promptAt(body.position)).toBe('ride the seal'); m.seat.interact(); m.tick(2); m.land(); };
     m.tick(2);
     made.push(m);
     return m;
@@ -156,11 +158,11 @@ describe('a swimming seal', () => {
     expect(m.life.promptAt(m.cat.position)).not.toBe('Ride the seal'); // cat two has seal 0
     m.beside(0, 1);
     expect(m.life.promptAt(m.cat.position)).toBe('Ride the seal');
-    m.life.interact(); m.tick(2);
+    m.life.interact(); m.tick(2); m.land();
     expect(m.life.sealRide.state.seal).toBe(1);
     m.beside(1, 1);
     expect(m.seat.promptAt(m.body.position)).toBe('hop off the seal'); // still on its own seal; cat one's seal is not offered
-    m.seat.interact(); m.tick(2); // hops off seal 0
+    m.seat.interact(); m.tick(2); m.land(); // hops off seal 0
     expect(m.life.sealRide.credit({ kind: 'seal-in', seal: 1 })).toBeNull(); // cat one's seal cannot be claimed by anyone else
     m.beside(1, 0);
     expect(m.seat.promptAt(m.body.position)).toBe('ride the seal'); // seal 0 is free again
@@ -170,7 +172,7 @@ describe('a swimming seal', () => {
   it('hop off, the timer and leaving the walk all give the seal back', async () => {
     const m = await rig();
     m.twoBoards(0);
-    m.seat.promptAt(m.body.position); expect(m.seat.interact()).toBe('off'); m.tick(2);
+    m.seat.promptAt(m.body.position); expect(m.seat.interact()).toBe('off'); m.tick(2); m.land();
     expect(m.seat.riding).toBe(false);
     expect(m.p2.perchY).toBe(0);
     m.twoBoards(0);

@@ -349,6 +349,7 @@ describe('a walk in the Park', () => {
     const live = inner(b);
     expect(live.stageNo).toBe(-1);
     expect(live.guides).toBeTruthy();
+    if (b.session.find) b.session.find.taken = true; // the day's outfit find sits at a random spot and is a guide target too: this test is about the mouse
     b.session.goldMice.list.push({ id: 'gm-test', x: -20, z: 12, worldY: 0, group: new THREE.Group(), material: new THREE.MeshBasicMaterial() });
     b.go({ x: -10, z: 10 }, 12, 0);
     expect(live.guides.task).not.toBeNull();

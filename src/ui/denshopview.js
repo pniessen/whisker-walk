@@ -15,7 +15,8 @@
 // progression.placeDenItem(spotId, itemId | null) — which moves a piece that
 // stood elsewhere. Every spot that changed is re-placed in the running den at
 // once (game/denlive.js), without restarting the walk.
-import { DEN_ITEMS, DEN_SPOTS } from '../den.js';
+import { DEN_ITEMS } from '../den.js';
+import { shopFor } from './denroomshop.js'; // the den's spots, or the Playroom's when she stands in it
 import { renderDenShopHtml, changedSpots, SPOT_LABEL } from './denshop.js';
 import { createConfirmCard, spendAsk } from './confirmcard.js';
 import { tvState, padHtml, onTv } from '../tvseam.js';
@@ -115,8 +116,8 @@ export function createDenShopView({
 
   function render() {
     const body = sheet.querySelector('.ds-body');
-    const scroll = body ? body.scrollTop : 0;
-    sheet.innerHTML = renderDenShopHtml(progression.state, DEN_ITEMS, DEN_SPOTS, { note, stage, tab: tab ?? undefined, home, padKeysHtml: padKeysHtml(), wishesHtml: renderWishesHtml(progression.state), cartHtml: renderCartHtml(progression.state) });
+    const scroll = body ? body.scrollTop : 0, here = shopFor(home ? null : getSession()?.areaId, progression.state.den.owned); // the den's, or the Playroom's
+    sheet.innerHTML = renderDenShopHtml(progression.state, here.items, here.spots, { otherSpots: here.others, note, stage, tab: tab ?? undefined, home, padKeysHtml: padKeysHtml(), wishesHtml: renderWishesHtml(progression.state), cartHtml: renderCartHtml(progression.state) });
     const next = sheet.querySelector('.ds-body');
     if (next) next.scrollTop = scroll;
   }
@@ -187,7 +188,7 @@ export function createDenShopView({
 
   // Moves the spot changes into the running den, once each.
   function applyChanges(before) {
-    for (const [sid, now] of changedSpots(before, progression.state.den.placed, DEN_SPOTS)) {
+    for (const [sid, now] of changedSpots(before, progression.state.den.placed, shopFor(home ? null : getSession()?.areaId, progression.state.den.owned).spots)) {
       applyDenSpot(getSession(), sid, now, { player });
     }
   }

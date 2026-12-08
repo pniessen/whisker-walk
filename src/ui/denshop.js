@@ -10,6 +10,7 @@ import { asFiniteNonNeg } from '../progression.js';
 import { PAW } from './pawicon.js';
 import { DEN_ITEMS, DEN_SPOTS } from '../den.js';
 import { denWord } from './denwords.js';
+import { upWord } from '../upstairswords.js';
 import { iconFor, cellFor, planOrderOk, PLAN_COLS, PLAN_ROWS } from './denplan.js';
 
 // A short, friendly name for each anchor spot, keyed by its DEN_SPOTS id (the
@@ -28,6 +29,9 @@ export const SPOT_LABEL = Object.freeze({
   'east-mid': 'Right of the middle',
   'corner-c': 'By the fireplace',
   'corner-d': 'Front right corner',
+  // the Playroom upstairs (src/denrooms.js): its words are the Upstairs' own, said in the word set in use
+  get 'p1-a'() { return upWord('spotA'); }, get 'p1-b'() { return upWord('spotB'); }, get 'p1-c'() { return upWord('spotC'); },
+  get 'p1-d'() { return upWord('spotD'); }, get 'p1-e'() { return upWord('spotE'); }, get 'p1-f'() { return upWord('spotF'); },
 });
 
 function escapeHtml(str) {
@@ -160,7 +164,9 @@ export function renderDenShopHtml(state, items = DEN_ITEMS, spots = DEN_SPOTS, u
       ${Object.entries(catalog).filter(([, item]) => typeof item?.cart !== 'number').map(([id, item]) => itemCard(id, item, owned.includes(id), points, Object.values(placed).includes(id))).join('')}
       </div>`;
   const handState = hand ? { ...stage, from: fromId } : null;
-  const things = `${planHtml(spotList, placed, catalog, handState, !!(ui && ui.grid))}\n      ${shelfHtml(owned, placed, catalog, handState)}`;
+  // the shelf says where a piece stands even when that is in the other room (a cart piece upstairs)
+  const otherSpots = /** @type {{ otherSpots?: unknown[] } | undefined} */ (ui)?.otherSpots; const everywhere = Array.isArray(otherSpots) ? readDen(state, catalog, [...spotList, ...otherSpots]).placed : placed;
+  const things = `${planHtml(spotList, placed, catalog, handState, !!(ui && ui.grid))}\n      ${shelfHtml(owned, everywhere, catalog, handState)}`;
   const body = tab === 'wishes' ? wishes : tab === 'cart' ? cart : tab === 'things' ? things : (owned.length ? '' : '<p class="ds-hint">Buy something you like, then pick a spot for it!</p>\n      ') + shop;
   const tabBtn = (id, word) => `<button type="button" role="tab" class="ds-tab${tab === id ? ' on' : ''}" id="ds-tab-${id}" data-den-tab="${id}" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${escapeHtml(denWord(word))}</button>`;
   const tabs = `<div class="ds-tabs" role="tablist" aria-label="${escapeHtml(denWord('tablist'))}">${tabBtn('shop', 'tabShop')}${tabBtn('things', 'tabThings')}${cart ? tabBtn('cart', 'tabCart') : ''}${wishes ? tabBtn('wishes', 'tabWishes') : ''}</div>`;

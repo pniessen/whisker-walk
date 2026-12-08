@@ -52,6 +52,7 @@ while the other is overloaded. Check both with `node scripts/macs.mjs --once` be
 - **Tests that read source as text** must use `readSource` from `test/helpers/readsrc.js`. It strips **one-line** `/** @tag ... */`
   annotations, so in files those tests read, annotate on one line, never with a multi-line block.
 - **Do not reformat whole files** (`npm run format` is opt-in and for files you touch; most of the repo does not match Prettier).
+- **A new feature, place, setting or `?switch` needs its line in `features/editions.json`** (status per edition; `test/editions.test.js` fails without it).
 - **Never commit**: backups or dumps, `.env.local`, database passwords, a `service_role` key, pictures under `tools/verify/`
   (that folder's pictures are gitignored). The Supabase URL and the *anon* key are public by design.
 - **Never rewrite `main`'s history or force-push it.**

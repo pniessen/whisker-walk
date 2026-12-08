@@ -16,7 +16,7 @@ export const TILT_MAX = (89.5 * Math.PI) / 180; // straight down (exactly 90 wou
 export const CLEAR = 1.5; // how far above the ground (and anything on it) the camera stays
 export const PAN_SHOWN = 4; // map units off the cat before "back to cat" shows
 export const WHOLE_AT = 0.9; // this far along the zoom (0 near, 1 far) counts as the whole map
-const CENTRE = { x: 93, y: 0, z: 36 }; // the overview's point (the middle of the land)
+const CENTRE_LAND = { x: 93, y: 0, z: 36 }; // the overview's point (the middle of the land)
 const FOLLOW_SOUTH = 6; // the close view looks a little south of her, so the card does not cover her
 const GLIDE = 5; // per second
 
@@ -52,7 +52,8 @@ export function clampToLand(/** @type {number[][] | undefined} */ poly, /** @typ
  * @param {{ land?: number[][], groundAt?: (x: number, z: number) => number, reduced?: boolean, fov?: number }} [o]
  */
 export function createCameraRig({ land = [], groundAt = () => 0, reduced = false, fov = 38 } = {}) {
-  let near = NEAR, far = NEAR * 2;
+  let near = NEAR, far = NEAR * 2, lockTilt = false;
+  const CENTRE = { ...CENTRE_LAND }; // the overview's point; a style with its own picture (the board) moves it with setFrame
   const want = { dist: NEAR, tilt: TILT_START, px: 0, pz: 0, bx: CENTRE.x, by: 0, bz: CENTRE.z };
   const cur = { ...want };
   const along = (/** @type {number} */ d) => (far > near ? (d - near) / (far - near) : 0);
@@ -92,6 +93,14 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
       cur.dist = clamp(cur.dist, near, far);
       keepOnLand();
     },
+    /** A style's own frame (the board's): the overview's point, the area the view may pan over, and a locked tilt. */
+    setFrame(/** @type {{ centre: { x: number, z: number }, land?: number[][] | null, lockTilt?: boolean }} */ f) {
+      CENTRE.x = f.centre.x; CENTRE.z = f.centre.z;
+      if (f.land) land = f.land;
+      lockTilt = !!f.lockTilt;
+      if (lockTilt) { want.tilt = TILT_START; cur.tilt = TILT_START; }
+      keepOnLand();
+    },
     /** Where the cat is (map units, plaza height). */
     follow(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h = 0) {
       want.bx = x; want.by = h * 0.5; want.bz = z + FOLLOW_SOUTH;
@@ -112,7 +121,7 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     },
     /** Tilt by an angle (positive: more steeply down). */
     tiltBy(/** @type {number} */ a, snap = false) {
-      if (!Number.isFinite(a)) return;
+      if (lockTilt || !Number.isFinite(a)) return;
       want.tilt = clamp(want.tilt + a, TILT_MIN, TILT_MAX);
       if (snap || reduced) snapTo(['tilt']);
     },
