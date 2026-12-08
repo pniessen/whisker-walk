@@ -7,6 +7,7 @@
 //     key     the step's name: a new key is a new step      goal    { x, z } the one place the step wants her to reach
 //     caller  { x, z } the character who wants her (Call rings)      take  [{ x, z }] things to take or use (a Twinkle each)
 //     n       a count that changes when she makes progress inside the step      line  () => void  one line from the character (it may say an existing line)
+import { Group } from 'three';
 import { openStep } from '../cueladder.js';
 import { callRings, pawTrail, pillar, twinkle } from '../cuemarks.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';
@@ -20,6 +21,8 @@ const BEAT_FIRST = 4; // seconds into the walk before the first beat (the card a
 const TRAIL_SECONDS = 10;
 const HEAD_SECONDS = 1.5;
 const MOVED = 2; // metres a goal may drift (a character walking) before the ladder is told it moved
+const GROW_AT = 10; // metres: a mark farther off than this is drawn larger, so it still reads from across a square
+const grow = (/** @type {number} */ d) => Math.min(3.5, Math.max(1, d / GROW_AT));
 const near = (/** @type {Pt | null | undefined} */ a, /** @type {Pt | null | undefined} */ b, /** @type {number} */ r) => !!a && !!b && Math.hypot(a.x - b.x, a.z - b.z) < r;
 
 /** @param {StoryHost} host */
@@ -34,7 +37,7 @@ export function createStoryCues(host) {
   let cur = null;
   const rings = callRings(() => (cur?.caller && !near(cur.caller, host.cat.position, 3.5) ? { x: cur.caller.x, y: gy(cur.caller), z: cur.caller.z } : null), { reduced, max: 4.5 });
   scene.add(rings.obj);
-  /** @type {Map<string, ReturnType<typeof twinkle>>} */ const stars = new Map();
+  /** @type {Map<string, { t: ReturnType<typeof twinkle>, g: import('three').Group, p: Pt }>} */ const stars = new Map();
   /** @type {ReturnType<typeof createGlimpseLive> | null} */ let beat = null;
 
   const dropTrail = () => { if (cur?.trail) { cur.trail.dispose(); cur.trail = null; } };
@@ -72,7 +75,7 @@ export function createStoryCues(host) {
         pillar: (on) => {
           me.col?.dispose(); me.col = null;
           const at = me.goal ?? me.setAt;
-          if (on && at) { me.col = pillar({ x: at.x, y: gy(at), z: at.z }); scene.add(me.col.obj); }
+          if (on && at) { me.col = pillar({ x: at.x, y: gy(at), z: at.z }, { height: 24, radius: 1 }); scene.add(me.col.obj); }
         },
         trail: (t) => {
           me.trail?.dispose();
@@ -92,9 +95,9 @@ export function createStoryCues(host) {
     for (const p of list) {
       const id = `${p.x.toFixed(1)},${p.z.toFixed(1)}`;
       want.add(id);
-      if (!stars.has(id)) { const t = twinkle({ x: p.x, y: gy(p), z: p.z }, { reduced }); scene.add(t.obj); stars.set(id, t); }
+      if (!stars.has(id)) { const t = twinkle({ x: 0, y: 0, z: 0 }, { reduced }), g = new Group(); g.position.set(p.x, gy(p), p.z); g.add(t.obj); scene.add(g); stars.set(id, { t, g, p }); }
     }
-    for (const [id, t] of stars) if (!want.has(id)) { t.dispose(); stars.delete(id); }
+    for (const [id, s] of stars) if (!want.has(id)) { s.t.dispose(); s.g.removeFromParent(); stars.delete(id); }
   }
 
   return {
@@ -130,8 +133,8 @@ export function createStoryCues(host) {
         if (me.beatIn <= 0 && aim && !beat) startBeat(aim, cat);
       }
       syncStars(c.take ?? []);
-      for (const t of stars.values()) t.update(dt);
-      rings.update(dt);
+      for (const s of stars.values()) { s.t.update(dt); s.g.scale.setScalar(grow(Math.hypot(s.p.x - cat.x, s.p.z - cat.z))); }
+      rings.update(dt); rings.obj.scale.setScalar(me.caller ? grow(Math.hypot(me.caller.x - cat.x, me.caller.z - cat.z)) : 1);
     },
     /** After the walk's own camera is placed: the beat writes the camera. */
     afterCamera(/** @type {number} */ dt) {
