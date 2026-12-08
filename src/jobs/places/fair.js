@@ -35,7 +35,7 @@ const GO_WAIT = { ...at2(WAIT), via: WALK1.map(at2), then: { x: PIN2.x, y: 0.3, 
 const RUN = { ...at2(STAGE), via: WALK2.map(at2), then: TOWER_TOP, append: true }; // on, to the field
 
 const JUGGLE = Object.freeze({
-  id: 'fair-juggler', place: 'fair', noticeR: 5, noticeStill: 0.6, icon: 'pin', premise: 'fair.job.juggler.premise', finish: 'fair.job.juggler.finish', ending: 'fair-show',
+  id: 'fair-juggler', place: 'fair', cues: true, noticeR: 5, noticeStill: 0.6, icon: 'pin', premise: 'fair.job.juggler.premise', finish: 'fair.job.juggler.finish', ending: 'fair-show',
   cast: [juggler()], // the juggler stands on the midway from the glimpse on, and he is the one who hurries off to the field
   // the gallery of the helter-skelter, where the last pin is, then the juggler on the midway, where the job begins
   glimpse: [

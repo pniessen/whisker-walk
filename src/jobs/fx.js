@@ -12,6 +12,7 @@
 // =============================================================================
 import { registerStepFx } from './kindslive.js';
 import { THREE } from './tools.js';
+import { callRings } from '../cuemarks.js';
 
 const COLOUR = 0xffe08a; // the job sparkle's own colour: everything that belongs to today's job is this
 const free = (o) => { o.parent?.remove(o); o.geometry?.dispose?.(); o.material?.dispose?.(); };
@@ -143,8 +144,10 @@ registerStepFx('callring', {
   enter(k, step, h) {
     const who = step.beacon?.actor?.who ?? step.handoff?.actor?.who;
     const fixed = step.beacon?.ringAt ?? null; // rings from a fixed point (a waiting kitten that has no actor any more)
-    const f = { rings: /** @type {ReturnType<typeof buildRings> | null} */ (null), h, who, k };
-    f.rings = buildRings(k.scene, () => { if (fixed) return fixed; const a = h.actors.get(who); return a?.group?.visible === false ? null : a?.group?.position; }, { reduced: k.reduced });
+    const f = { rings: /** @type {{ update(dt: number): void, dispose(): void, obj?: import('three').Object3D } | null} */ (null), h, who, k };
+    const follow = () => { if (fixed) return fixed; const a = h.actors.get(who); return a?.group?.visible === false ? null : a?.group?.position; };
+    if (k.cue) { f.rings = callRings(follow, { reduced: k.reduced }); k.scene.add(f.rings.obj); } // the cue language's Call rings (src/cues.js)
+    else f.rings = buildRings(k.scene, follow, { reduced: k.reduced });
     return f;
   },
   update(f, dt) { f.rings.update(dt); },
