@@ -49,7 +49,7 @@ const timeline = [];
 function pageDoc() {
   const byId = new Map();
   const root = new FakeEl();
-  Object.defineProperty(root, 'innerHTML', { set(html) { byId.clear(); for (const m of html.matchAll(/<div class="([^"]*)" id="([^"]+)"/g)) { const e = new FakeEl(); e.className = m[1]; byId.set(m[2], e); } for (const m of html.matchAll(/<span id="([^"]+)"/g)) byId.set(m[1], new FakeEl()); } });
+  Object.defineProperty(root, 'innerHTML', { set(html) { byId.clear(); for (const m of html.matchAll(/<(?:div|button type="button") class="([^"]*)" id="([^"]+)"/g)) { const e = new FakeEl(); e.className = m[1]; byId.set(m[2], e); } for (const m of html.matchAll(/<span id="([^"]+)"/g)) byId.set(m[1], new FakeEl()); } });
   root.querySelector = (sel) => byId.get(sel.slice(1)) ?? null;
   return { byId, root, doc: { body: Object.assign(new FakeEl(), { querySelector: () => null }), getElementById: () => root, createElement: () => new FakeEl(), querySelector: () => null, addEventListener() {}, removeEventListener() {} } };
 }

@@ -13,7 +13,6 @@ import { phrase, addPhrases } from '../clanphrases.js';
 import { activeCat } from '../customcats.js';
 import { lessonFor } from './guidewalk.js';
 import { campLayout } from '../world/camplayout.js';
-import { goalRows } from '../goals.js';
 import { escapeHtml } from '../escapehtml.js';
 
 export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, note }) {
@@ -83,10 +82,8 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
   };
 }
 
-// The pause card on a job walk: the premise, and the normal goals as "today's extras" until the job is done.
-export const jobPauseProps = (s) => ({ extras: s.job && !s.job.done ? goalRows(s.goals) : null, premise: s.job ? s.job.premiseText : null, extrasLabel: s.job?.extrasLabel ?? '' });
-const progressText = (g) => (g.target > 1 ? ' — ' + Math.min(g.progress, g.target) + '/' + g.target : '');
-export function jobPauseHtml({ mode, premise, extras, extrasLabel }) {
-  return `${premise && (mode === 'ready' || mode === 'back') ? `<p class="pause-premise">${escapeHtml(premise)}</p>` : ''}${extras ? `
-    <div class="pause-extras"><p class="pause-extras-head">${escapeHtml(extrasLabel)}</p>${extras.map((g) => `<div class="goal${g.done ? ' done' : ''}">${g.done ? '✓' : '○'} ${escapeHtml(g.text)}${escapeHtml(progressText(g))}</div>`).join('')}</div>` : ''}`;
+// The pause card on a job walk: the premise (the day's errands are in the HUD only).
+export const jobPauseProps = (s) => ({ premise: s.job ? s.job.premiseText : null });
+export function jobPauseHtml({ mode, premise }) {
+  return premise && (mode === 'ready' || mode === 'back') ? `<p class="pause-premise">${escapeHtml(premise)}</p>` : '';
 }

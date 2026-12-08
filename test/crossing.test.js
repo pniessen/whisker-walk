@@ -120,7 +120,7 @@ describe('the crossing card', () => {
     expect(s.crossing).toBe(null);
   });
 
-  it('the pause card it puts back keeps the Sound and Music switches', () => {
+  it('the pause card it puts back is the trimmed one (no Sound or Music switches: the HUD button and Settings have them)', () => {
     const overlay = { innerHTML: '' };
     const s = { welcome: null, started: true, race: null, quest: null, carry: { mouth: { held: null } } };
     const sound = { sound: false, music: true };
@@ -131,7 +131,8 @@ describe('the crossing card', () => {
     crossing.ask(s, goData());
     crossing.cancel();
     expect(overlay.innerHTML).toBe(pauseCardHtml({ welcome: null, touch: true, mode: 'paused', sound }));
-    expect(overlay.innerHTML).toContain('id="pause-sound"');
+    expect(overlay.innerHTML).not.toContain('id="pause-sound"');
+    expect(overlay.innerHTML).toContain('id="btn-resume"');
   });
 
   it('re-engaging without answering drops the card', () => {
