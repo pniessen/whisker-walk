@@ -668,7 +668,7 @@ describe('where the network can start', () => {
     expect([...new Set([...sheet.matchAll(/sync\.(hop\w+)\??\./g)].map((m) => m[1]))].sort()).toEqual(['hopCloud', 'hopHost']);
   });
   it('only cloudsync.js and rooms.js can make a cloud or a transport, and only net.js a client', () => {
-    const files = ['main.js', 'boot/walkframe.js', 'boot/frameloop.js', 'boot/overlayclicks.js', 'boot/backwiring.js', 'boot/colonynews.js', 'boot/devicelogs.js', 'boot/pagelife.js', 'boot/rendersetup.js', 'boot/tvwiring.js', 'boot/wiring.js', 'game/walk.js', 'game/walkghosts.js', 'game/netevents.js', 'game/networld.js', 'game/interactions.js', 'game/colonysync.js', 'game/colonypush.js', 'game/colonypick.js', 'game/colonyactions.js',
+    const files = ['main.js', 'boot/walkframe.js', 'boot/frameloop.js', 'boot/overlayclicks.js', 'boot/backwiring.js', 'boot/colonynews.js', 'boot/devicelogs.js', 'boot/pagelife.js', 'boot/rendersetup.js', 'boot/tvwiring.js', 'boot/wiring.js', 'game/walk.js', 'game/walkghosts.js', 'game/netevents.js', 'game/networld.js', 'game/interactions.js', 'game/colonysync.js', 'game/colonypush.js', 'game/colonypick.js', 'game/colonyactions.js', 'game/colonywords.js',
       'game/onlinedelete.js', 'game/homebasecloud.js', 'ui/homebase.js', 'game/nearby.js', 'game/session.js',
       'ui/catlogin.js', 'ui/catloginwords.js', 'ui/freshcat.js', 'ui/freshcatwords.js', 'catcodes.js', 'randomindex.js', 'savecode.js', 'game/hop.js']; // (cat login M3: the sheet and the code words reach the cloud only through the sync handed to them)
     for (const f of files) {
