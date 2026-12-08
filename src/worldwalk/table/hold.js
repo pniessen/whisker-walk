@@ -10,11 +10,11 @@ export const AFTER_PRESS_MS = 1500; // a click this soon after a press on the bu
 export const HELD_BUTTONS = '[data-dr-place], [data-dr-place-buy]';
 const TIP_MS = 1400;
 
-/** @typedef {{ btn: HTMLElement, kind: 'p' | 't', id: number, also: number | null, x: number, y: number, timer: any }} Held */
+/** @typedef {{ btn: HTMLElement, kind: 'p' | 't', id: number, also: number | null, x: number, y: number, timer: ReturnType<typeof setTimeout> }} Held */
 
 /**
  * @param {{ root: HTMLElement, reduced: () => boolean, sound?: (kind: string) => void, now?: () => number,
- *   setTimer?: (fn: () => void, ms: number) => any, clearTimer?: (id: any) => void }} o
+ *   setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>, clearTimer?: (id: ReturnType<typeof setTimeout>) => void }} o
  */
 export function createHoldToGo({ root, reduced, sound, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id) }) {
   const doc = root.ownerDocument;
@@ -69,24 +69,25 @@ export function createHoldToGo({ root, reduced, sound, now = () => Date.now(), s
   const isHeld = (/** @type {'p' | 't'} */ kind, /** @type {number} */ id) => !!held && (held.kind === kind ? held.id === id : held.also === id);
   const slid = (/** @type {number} */ x, /** @type {number} */ y) => !!held && Math.hypot(x - held.x, y - held.y) > HOLD_SLOP_PX;
   const touches = (/** @type {Event} */ ev) => [.../** @type {TouchEvent} */ (ev).changedTouches ?? []];
+  const pointer = (/** @type {Event} */ ev) => /** @type {PointerEvent} */ (ev);
 
-  /** @type {[EventTarget, string, (ev: any) => void][]} */
+  /** @type {[EventTarget, string, (ev: Event) => void][]} */
   const on = [
-    [root, 'pointerdown', (/** @type {PointerEvent} */ ev) => { const b = buttonOf(ev); if (b && !(ev.button > 0)) press(b, 'p', ev.pointerId, ev.clientX, ev.clientY); }],
+    [root, 'pointerdown', (ev) => { const b = buttonOf(ev), p = pointer(ev); if (b && !(p.button > 0)) press(b, 'p', p.pointerId, p.clientX, p.clientY); }],
     [root, 'touchstart', (ev) => { const b = buttonOf(ev), t = touches(ev)[0]; if (b && t) press(b, 't', t.identifier, t.clientX, t.clientY); }],
-    [doc, 'pointermove', (/** @type {PointerEvent} */ ev) => { if (isHeld('p', ev.pointerId) && slid(ev.clientX, ev.clientY)) cancel(); }],
+    [doc, 'pointermove', (ev) => { const p = pointer(ev); if (isHeld('p', p.pointerId) && slid(p.clientX, p.clientY)) cancel(); }],
     [doc, 'touchmove', (ev) => { if (touches(ev).some((t) => isHeld('t', t.identifier) && slid(t.clientX, t.clientY))) cancel(); }],
-    [doc, 'pointerup', (/** @type {PointerEvent} */ ev) => { if (isHeld('p', ev.pointerId)) cancel(true); }],
+    [doc, 'pointerup', (ev) => { if (isHeld('p', pointer(ev).pointerId)) cancel(true); }],
     [doc, 'touchend', (ev) => { if (touches(ev).some((t) => isHeld('t', t.identifier))) cancel(true); }],
-    [doc, 'pointercancel', (/** @type {PointerEvent} */ ev) => { if (isHeld('p', ev.pointerId)) cancel(); }],
+    [doc, 'pointercancel', (ev) => { if (isHeld('p', pointer(ev).pointerId)) cancel(); }],
     [doc, 'touchcancel', (ev) => { if (touches(ev).some((t) => isHeld('t', t.identifier))) cancel(); }],
     [root, 'scroll', () => cancel()], // (the list moved under the finger)
     [root, 'contextmenu', (ev) => { if (buttonOf(ev)) ev.preventDefault(); }],
     // Capture, on the map's own root: before the map's and the home screen's click handlers.
-    [root, 'click', (/** @type {MouseEvent} */ ev) => {
+    [root, 'click', (ev) => {
       const b = buttonOf(ev);
       if (!b || b === pass) return;
-      if (ev.detail > 0 || (last?.btn === b && now() - last.at < AFTER_PRESS_MS)) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+      if (/** @type {MouseEvent} */ (ev).detail > 0 || (last?.btn === b && now() - last.at < AFTER_PRESS_MS)) { ev.preventDefault(); ev.stopImmediatePropagation(); }
     }],
   ];
   for (const [at, type, fn] of on) at.addEventListener(type, fn, true);
