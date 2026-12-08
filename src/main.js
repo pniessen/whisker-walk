@@ -18,7 +18,7 @@ import { createHomeBase } from './ui/homebase.js';
 import { detectTouch, createTouchUI, onFirstTouch } from './ui/touchui.js';
 import { createGamepad } from './gamepad.js';
 import { yOpensDen } from './gamepadinput.js';
-import { answerChallenge } from './ui/fightanswer.js';
+import { answerChallenge, flowFighting, flowPress } from './ui/fightanswer.js';
 import { createNav } from './gamepadnav.js';
 import { createZoomControl, zoomActionDir } from './camzoom.js';
 import { createAudio } from './audio.js';
@@ -299,7 +299,7 @@ function init() {
     onKick: (v) => player.setKick(v), // the touch kick button held (the Reef; the button is the pounce slot)
     onAction: (name) => {
       // The challenge pill (Fight! / Back off) is E and Q on a keyboard: Square and Circle on a pad.
-      if (answerChallenge(session?.clanFight, name)) return;
+      if (answerChallenge(session?.clanFight, name) || flowPress(session?.clanFight, 'touch', name)) return;
       const zoomDir = zoomActionDir(name);
       if (zoomDir) zoomBy(zoomDir);
       else {
@@ -314,7 +314,7 @@ function init() {
   const gamepad = createGamepad({
     getEngaged: () => !!session && player.engaged,
     getCameraMode: () => !!session?.cameraMode,
-    isFighting: () => session?.clanFight?.uiShowing === 'fight',
+    isFighting: () => session?.clanFight?.uiShowing === 'fight' && !flowFighting(), // the ?flow=1 fight leaves the pad on the walk
     isWalkingOn: () => !!session?.walkingOn,
     // Menus: the pad moves focus through whatever layer is on top; B is Back
     // (padBack, below), never a fake Escape. A walk keeps the pad otherwise.
@@ -326,7 +326,7 @@ function init() {
     onKick: (v) => player.setKick(v), // A held: the Reef's kick (nothing floats elsewhere)
     onAction: (name) => {
       // Square and Circle answer the challenge pill, same as the touch buttons (they used to fall through to a plain interact / meow).
-      if (answerChallenge(session?.clanFight, name)) return;
+      if (answerChallenge(session?.clanFight, name) || flowPress(session?.clanFight, 'pad', name)) return;
       // Y / Triangle opens the den panel on a den walk (photo mode stays on its touch and key buttons there).
       if (yOpensDen(name, denShop.isActive, session?.cameraMode)) { denShop.open(); return; }
       const zoomDir = zoomActionDir(name);

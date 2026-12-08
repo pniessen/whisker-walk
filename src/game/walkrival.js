@@ -23,7 +23,7 @@ import { assignShadowCastersFor } from '../render/rig.js';
 import { setCatScars } from '../cat/scarmesh.js';
 
 // The rival clan's border and patrol, the mark contest, the border patrol fight and the fight camera (the 3a rival slice, unchanged).
-export function setupRival(active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey, occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session, setupPatrolFights, soloSeed, state, tier, walkStamp,) {
+export function setupRival(active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey, occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session, setupPatrolFights, soloSeed, state, tier, walkStamp, /** @type {import('three').Camera} */ camera,) {
   // The rival's border and its patrol (v21 Stream 3a). Built per walk, like
   // goldMice above; the den has no rival, so everything is a no-op there.
   // Only the LOCAL cat is ever chased: session.cat is passed to update, a
@@ -126,7 +126,7 @@ export function setupRival(active, areaData, areaId, audio, borderFoe, borderSca
   // rival slice above (which holds no progression): its record is its own,
   // and a win scars the patrol warrior, a loss my cat, as at home.
   if (session.rival.foe && session.clanFight === NO_CLAN_FIGHT) {
-    const fights = setupPatrolFights(session, { progression, hud, audio, log, player, onScarsChanged, areaId, areaData, picks, state, roomSeed, soloSeed, resume, walkStamp, pid, cat, active, ground, pace, reducedMotion, clanWalkable, clanCats, NO_CLAN_CATS, myScarKey, ownedMovesNow, catDims });
+    const fights = setupPatrolFights(session, { progression, hud, audio, log, player, onScarsChanged, areaId, areaData, picks, state, roomSeed, soloSeed, resume, walkStamp, pid, cat, active, ground, pace, reducedMotion, clanWalkable, clanCats, NO_CLAN_CATS, myScarKey, ownedMovesNow, catDims, camera });
     borderIntercept = fights.intercept;
     awayBusy = fights.busy;
   }
@@ -181,6 +181,7 @@ export function setupIntruders(active, areaData, areaId, audio, camera, cat, cla
       onFight: () => session.clanFight.startFight(),
       onBackOff: () => session.clanFight.backOff(),
       onMove: (m) => session.clanFight.answer(m),
+      player, camera, // the ?flow=1 trial reads the stick and floats its icon
     }),
     audio, fx: session.fx, hud, log, areaId, walkStamp, playerId: pid,
     playerSpecial: PERSONALITIES[cat.userData.breed]?.special, playerStars: cat.userData.stars,

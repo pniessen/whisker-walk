@@ -458,7 +458,7 @@ export function createClanFight({
       edge: edgeFor(playerSpecial), look: sensesLook(playerStars, LONGER_LOOK),
       reducedMotion,
       specials: owned.map((m) => ({ id: m.id, answers: m.answers })),
-      ...(actions ? { actionTime: (e) => actionTime(e, reducedMotion), beatTime: BEAT_TIME } : {}),
+      ...(actions ? { actionTime: (e) => actionTime(e, reducedMotion), beatTime: BEAT_TIME } : {}), ...ui.flow?.timing(reducedMotion), // ?flow=1: short results
     });
     dims = actions ? { me: cleanDims(measureCat(s.cat)), it: cleanDims(intruders.measure?.(visit)) } : /** @type {typeof dims} */ (/** @type {unknown} */ (null));
     lastRound = null;
@@ -587,7 +587,7 @@ export function createClanFight({
         if (actions) {
           act.ev = e;
           act.a = actionFor(e);
-          act.len = actionTime(e, reducedMotion) - preludeTime;
+          act.len = (ui.flow?.actionTime ?? actionTime)(e, reducedMotion) - preludeTime;
           act.prevU = -1;
           act.slashed = false;
           act.thumped = false;
@@ -644,7 +644,7 @@ export function createClanFight({
 
   // The staging (clanfightstage.js) reads this fight's state through here.
   const stager = createStager({
-    intruders, fx, audio, actions, scars, reducedMotion, ground, T, onMyLevel, onLevelOf,
+    intruders, fx, audio, actions, scars, reducedMotion, ground, T, onMyLevel, onLevelOf, flow: ui.flow,
     get spot() { return spot; },
     get foeAt() { return foeAt; },
     get fight() { return fight; },
@@ -683,7 +683,7 @@ export function createClanFight({
         if (mode === 'walkover') { walkOver(dt, s); return; }
         if (act) act.t += dt;
         handle(fight.step(dt));
-        if (mode === 'fight') stagePoses(s);
+        if (mode === 'fight') { stagePoses(s); ui.frame?.(dt, s, foeAt); }
         return;
       }
       const cur = intruders.current();

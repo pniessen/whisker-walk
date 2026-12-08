@@ -233,6 +233,10 @@ html.tv .cs-pick-head h2 { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .cs-who small { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wm-card-story b { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wm-card-story span { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .hud-flow button.flow-panel { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .hud-flow .flow-hint { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .flow-tell { font-size: calc(34px * var(--tv-s, 1)) !important; }
+html.tv #hud.flow-fighting .tui-btn[data-flow]::after { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-hint { font-size: calc(24px * var(--tv-s, 1)) !important; }
