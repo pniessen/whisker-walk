@@ -18,6 +18,7 @@ export const CRYSTAL_WING_PAGES = Object.freeze([['ccboat', '🚣', 'boat', 'The
 export const CRYSTAL_DEEP_PAGES = Object.freeze([['ccwall', '🔔', 'wall', 'The Singing Wall'], ['ccdeep', '🕳️', 'deep', 'The Hidden Hall'], ['ccprism', '🔷', 'prism', 'The Prisms'],
   ['cctink', '🦇', 'tink', 'The Baby Chime-bat'], ['ccchimes', '🎐', 'chimes', 'Chime Charms']].map((p) => Object.freeze(p)));
 // Which wings are open: a page stays out of the journal until its wing is in the game (no silhouettes of places that are not there). A switch to true in the wing's own milestone.
+/** @type {{ boat: boolean, grotto: boolean, falls: boolean, forge: boolean, cart: boolean, song: boolean, deep?: boolean, tink?: boolean, wall?: boolean, prism?: boolean }} */
 export const WING_LIVE = { boat: true, grotto: true, falls: true, forge: true, cart: true, song: true }; // (the second story's five switches, wall deep prism tink chimes, are absent: off until a milestone sets each true)
 export const WING_OF = Object.freeze({ ccboat: 'boat', ccgrotto: 'grotto', ccfalls: 'falls', ccforge: 'forge', cccart: 'cart', ccsong: 'song', ccwall: 'wall', ccdeep: 'deep', ccprism: 'prism', cctink: 'tink', ccchimes: 'chimes' });
 export const wingPageShown = (id) => !WING_OF[id] || !!WING_LIVE[WING_OF[id]];

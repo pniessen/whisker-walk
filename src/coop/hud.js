@@ -37,47 +37,47 @@ html.tv .coop-pop{font-size:28px}
  * Lives on the seam object, so the split HUD's lazy chunk imports nothing from this file (a shared module between two lazy chunks reshuffled the build). */
 export const chipHook = { get fn() { return coop.chipHook ?? null; }, set fn(f) { coop.chipHook = f; } };
 
-export function createCoopHud({ doc = document, view = () => ({ w: 1920, h: 1080 }) } = /** @type {any} */ ({})) {
-  const make = (tag, cls) => { const e = doc.createElement(tag); e.style ??= {}; if (cls) e.className = cls; return e; };
+export function createCoopHud(/** @type {{ doc?: Document, view?: () => { w: number, h: number } }} */ { doc = document, view = () => ({ w: 1920, h: 1080 }) } = {}) {
+  const make = /** @type {<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string) => HTMLElementTagNameMap[K]} */ ((tag, cls) => { const e = doc.createElement(tag); /** @type {{ style?: object }} */ (e).style ??= {}; if (cls) e.className = cls; return e; });
   const style = make('style');
   style.textContent = CSS;
   (doc.head ?? doc.body)?.appendChild(style);
-  const add = (e) => { e.hidden = true; doc.body?.appendChild(e); return e; };
+  const add = (/** @type {HTMLElement} */ e) => { e.hidden = true; doc.body?.appendChild(e); return e; };
 
   const slots = [add(make('div', 'coop-slot left')), add(make('div', 'coop-slot right'))];
-  slots.forEach((e, i) => { e.style['--c'] = HEX[i]; e.setAttribute('role', 'status'); });
+  slots.forEach((e, i) => { /** @type {Record<string, string>} */ (/** @type {unknown} */ (e.style))['--c'] = HEX[i]; e.setAttribute('role', 'status'); });
   const chip = add(make('div', 'coop-chip'));
   chip.setAttribute('role', 'status');
   chip.setAttribute('aria-live', 'polite');
   const rings = [add(make('div', 'coop-ring')), add(make('div', 'coop-ring'))];
   const edges = [add(make('div', 'coop-edge s0')), add(make('div', 'coop-edge s1'))];
-  edges.forEach((e, i) => { e.style['--c'] = HEX[i]; e.setAttribute('role', 'img'); const a = make('span'); a.textContent = '➤'; e.appendChild(a); });
-  const pops = []; // { el, t, x, y }
+  edges.forEach((e, i) => { /** @type {Record<string, string>} */ (/** @type {unknown} */ (e.style))['--c'] = HEX[i]; e.setAttribute('role', 'img'); const a = make('span'); a.textContent = '➤'; e.appendChild(a); });
+  const pops = /** @type {{ el: HTMLElement, t: number, x: number, y: number, reduced: boolean }[]} */ ([]); // { el, t, x, y }
   let chipLeft = 0;
   let htmlOn = false;
 
-  const at = (e, x, y, extra = '') => { e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)${extra}`; };
+  const at = (/** @type {HTMLElement} */ e, /** @type {number} */ x, /** @type {number} */ y, extra = '') => { e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)${extra}`; };
 
   return {
     slots, chip, rings, edges, pops,
     /** A line in cat `slot`'s prompt slot (html: escaped, ⟦tokens⟧ drawn; text: the plain form). null hides it. */
-    prompt(slot, html, text) {
+    /** @param {number} slot @param {string | null} html @param {string} [text] */ prompt(slot, html, text) {
       const e = slots[slot];
       if (!html) { if (!e.hidden) { e.hidden = true; e.dataset.text = ''; } return; }
       if (e.dataset.text === text && !e.hidden) return;
-      e.innerHTML = html; e.dataset.text = text; e.setAttribute('aria-label', text); e.hidden = false;
+      e.innerHTML = html; e.dataset.text = text; e.setAttribute('aria-label', /** @type {string} */ (text)); e.hidden = false;
     },
     /** The finder chip: the cat's shape, colour and name, for `ms` milliseconds; `slots` more than one when both found it. */
-    chipShow(slotsList, names, ms, text) {
+    /** @param {number[]} slotsList @param {string[]} names @param {number} ms @param {string} [text] */ chipShow(slotsList, names, ms, text) {
       chipHook.fn?.(slotsList, text);
       const one = slotsList.length === 1;
-      chip.style['--c'] = one ? HEX[slotsList[0]] : '#ffffff';
+      /** @type {Record<string, string>} */ (/** @type {unknown} */ (chip.style))['--c'] = one ? HEX[slotsList[0]] : '#ffffff';
       chip.textContent = one ? `${SHAPE[slotsList[0]]} ${names[slotsList[0]]}` : `${SHAPE[0]} ${SHAPE[1]}`;
       chip.hidden = false;
       chipLeft = ms / 1000;
     },
     /** "+N" over a finder at pixel (x, y); it rises and fades for `life` seconds (it only fades when `reduced`). */
-    pop(n, slot, x, y, reduced = false) {
+    pop(/** @type {number} */ n, /** @type {number} */ slot, /** @type {number} */ x, /** @type {number} */ y, reduced = false) {
       const el = make('div', 'coop-pop');
       el.textContent = `+${n}`;
       el.style.color = HEX[slot];
@@ -88,7 +88,7 @@ export function createCoopHud({ doc = document, view = () => ({ w: 1920, h: 1080
       pops.push(p);
     },
     /** The fill ring over a cat that is holding the hop button; 0 hides it. */
-    ring(slot, progress, x, y) {
+    ring(/** @type {number} */ slot, /** @type {number} */ progress, /** @type {number} */ x, /** @type {number} */ y) {
       const e = rings[slot];
       if (!(progress > 0)) { e.hidden = true; return; }
       e.hidden = false;
@@ -96,23 +96,23 @@ export function createCoopHud({ doc = document, view = () => ({ w: 1920, h: 1080
       at(e, x, y);
     },
     /** An edge marker: m is rules.edgeMarker's answer; the label says who is out of sight. */
-    edge(slot, m, label) {
+    edge(/** @type {number} */ slot, /** @type {{ show: boolean, x: number, y: number, angle: number }} */ m, /** @type {string} */ label) {
       const e = edges[slot];
       if (!m.show) { e.hidden = true; return; }
       e.hidden = false;
       e.setAttribute('aria-label', label);
       at(e, m.x, m.y);
-      e.children[0].style.transform = `rotate(${m.angle}rad)`;
+      /** @type {HTMLElement} */ (e.children[0]).style.transform = `rotate(${m.angle}rad)`;
     },
     /** The html class that moves the walk's own prompt to cat one's side. */
-    setOn(on) {
+    setOn(/** @type {boolean} */ on) {
       if (on === htmlOn) return;
       htmlOn = on;
       const root = doc.documentElement ?? doc.body;
       if (!root) return;
       root.classList?.[on ? 'add' : 'remove']?.('coop-on');
     },
-    step(dt) {
+    step(/** @type {number} */ dt) {
       if (!chip.hidden) { chipLeft -= dt; if (chipLeft <= 0) chip.hidden = true; }
       for (let i = pops.length - 1; i >= 0; i--) {
         const p = pops[i];

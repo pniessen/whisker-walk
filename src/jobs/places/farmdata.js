@@ -3,7 +3,7 @@
 // Read with src/world/farm.js (the barn at (0, -15), its hay door and hayloft, the four-hop bale stair, the wheat field) and test/jobsfarm.test.js, which holds every
 // number here equal to the world's own and walks every point.
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
 export const SPAWN = P(0, 47.8);
 export const LOFT_Y = 3.0;

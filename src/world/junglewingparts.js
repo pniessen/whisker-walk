@@ -58,7 +58,7 @@ export function drawWing(kit, M) {
   const ya = gy(a.x, a.z) + W.WALK_HEIGHT;
   const yb = gy(b.x, b.z) + W.WALK_HEIGHT;
   const yAt = (u) => ya + (yb - ya) * u;
-  [[a, ya], [b, yb]].forEach(([e, ye], i) => {
+  /** @type {[{ x: number, z: number }, number][]} */ ([[a, ya], [b, yb]]).forEach(([e, ye], i) => {
     put(at(cyl(0.4, 0.55, ye - gy(e.x, e.z) + 1.0, 7), e.x, gy(e.x, e.z) + (ye - gy(e.x, e.z) + 1.0) / 2, e.z), COL.trunk, i);
     put(at(box(2.4, 0.16, 2.4), e.x, ye - 0.08, e.z), COL.wood, i, true);
     crown(e.x, e.z, ye + 1.6, 0.9, 7 + i);

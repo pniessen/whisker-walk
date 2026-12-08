@@ -37,6 +37,7 @@ const NOSE_TRAIL_M = 6;
 
 // The walk with no find (the den, the guided first walk, a room that does not
 // agree, a place with no spots): it is already taken and never arrives.
+/** @type {Readonly<import('../types/foundwear.js').Find>} */
 export const NO_FIND = Object.freeze({
   spot: null, item: null, taken: true, worldY: 0,
   update: () => null,
@@ -56,9 +57,10 @@ export const NO_FIND = Object.freeze({
 //   update  -> the arrival { by: 'me' | 'partner', playerId, petName }, the
 //           same object every time, or null. Hers first, then each partner
 //           with a first state in (water.placed), on toPos. null once taken.
+/** @param {THREE.Scene} scene */
 export function createFind(scene, { plan, item, ground = FLAT_GROUND, reducedMotion = false, onNear = () => {} } = /** @type {any} */ ({})) {
-  const spot = plan.spot;
-  const pose = Object.hasOwn(LOOK_POSE, spot.look) ? LOOK_POSE[spot.look] : LOOK_POSE.post;
+  const spot = /** @type {import('../types/foundwear.js').FindSpot} */ (plan.spot);
+  const pose = Object.hasOwn(LOOK_POSE, spot.look) ? LOOK_POSE[/** @type {keyof typeof LOOK_POSE} */ (spot.look)] : LOOK_POSE.post;
   const worldY = ground.y(spot.x, spot.z) + (spot.y ?? 0);
 
   const group = new THREE.Group();
@@ -78,8 +80,9 @@ export function createFind(scene, { plan, item, ground = FLAT_GROUND, reducedMot
   scene.add(group);
 
   const chime = createChime();
-  const arrival = { by: 'me', playerId: null, petName: null };
+  const arrival = /** @type {import('../types/foundwear.js').FindArrival} */ ({ by: 'me', playerId: null, petName: null });
 
+  /** @param {'me' | 'partner'} by @param {string | null | undefined} playerId @param {string | null | undefined} petName */
   function arrive(by, playerId, petName) {
     arrival.by = by;
     arrival.playerId = playerId;
@@ -87,6 +90,7 @@ export function createFind(scene, { plan, item, ground = FLAT_GROUND, reducedMot
     return arrival;
   }
 
+  /** @param {number} dt @param {number} t @param {import('../types/foundwear.js').FindFrame} frame */
   function update(dt, t, frame) {
     if (find.taken) return null;
     const dist = Math.hypot(frame.x - spot.x, frame.z - spot.z);
@@ -132,15 +136,16 @@ export function createFind(scene, { plan, item, ground = FLAT_GROUND, reducedMot
     if (find.taken) return;
     find.taken = true;
     scene.remove(group);
-    group.traverse((o) => {
+    group.traverse((/** @type {THREE.Object3D & { isMesh?: boolean }} */ o) => {
       if (!o.isMesh) return;
-      o.geometry.dispose();
-      if (Array.isArray(o.material)) for (const m of o.material) m.dispose();
-      else o.material.dispose();
+      const { geometry, material } = /** @type {THREE.Mesh} */ (o);
+      geometry.dispose();
+      if (Array.isArray(material)) for (const m of material) m.dispose();
+      else material.dispose();
     });
   }
 
-  const find = { spot, item, worldY, taken: false, group, update, take, dispose: take };
+  const find = /** @type {import('../types/foundwear.js').Find & { group: THREE.Group }} */ ({ spot, item, worldY, taken: false, group, update, take, dispose: take });
   return find;
 }
 
@@ -168,6 +173,7 @@ export function fixedWobble() {
 // who learns the skill mid-walk gets her trail within that. Only a frame that
 // asks hasSkill or lays a trail allocates (its options and wobble; the
 // trail's own prints are new meshes in any case).
+/** @param {import('../types/foundwear.js').FindNoseSession} session @param {number} dt @param {import('../types/save.js').State} state */
 export function tickFindNose(session, dt, state) {
   const find = session.find;
   if (!find || find.taken || !find.spot) return false;
@@ -176,7 +182,7 @@ export function tickFindNose(session, dt, state) {
   const now = session.walkTime ?? 0;
   if (now - (session.findNoseAt ?? -Infinity) < AUTO_SNIFF_EVERY_S) return false;
   if (session.autoSniffAt === now) return false;
-  if (session.prompt?.kind === 'dig' || session.perched || session.cameraMode || session.fight || session.rest
+  if (/** @type {{ kind?: string } | null | undefined} */ (session.prompt)?.kind === 'dig' || session.perched || session.cameraMode || session.fight || session.rest
     || session.chasing || session.freezeTime > 0) return false;
   const pos = session.cat?.position;
   if (!pos || Math.hypot(pos.x - find.spot.x, pos.z - find.spot.z) >= NOSE_RANGE) return false;

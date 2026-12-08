@@ -25,7 +25,7 @@ export const QUIET_S = 1.5; // seconds with nothing to challenge before the chal
  * stays). oneCan / twoCan: that cat could be challenged this frame. quiet: seconds since
  * there was anything for cat two to be challenged by.
  */
-export function pickFighter(prev, /** @type {{ busy?: boolean, oneCan?: boolean, twoCan?: boolean, quiet?: number }} */ { busy = false, oneCan = false, twoCan = false, quiet = 0 } = {}) {
+export function pickFighter(/** @type {number} */ prev, /** @type {{ busy?: boolean, oneCan?: boolean, twoCan?: boolean, quiet?: number }} */ { busy = false, oneCan = false, twoCan = false, quiet = 0 } = {}) {
   if (busy) return prev;
   if (oneCan) return 0;
   if (twoCan) return 1;
@@ -33,7 +33,7 @@ export function pickFighter(prev, /** @type {{ busy?: boolean, oneCan?: boolean,
 }
 
 /** The pad the walk's own code should read for menus and the pill while a fight is up (a copy, never the browser's snapshot). */
-export function padForPill(pad, mine) {
+export function padForPill(/** @type {import('../types/coop.js').PadSnapshot | null | undefined} */ pad, /** @type {boolean} */ mine) {
   if (!pad || mine) return pad;
   return { ...pad, buttons: (pad.buttons ?? []).map((b, i) => (i === 1 || i === 2 ? false : b)) }; // Circle and Square belong to the challenger
 }
@@ -42,10 +42,10 @@ export function padForPill(pad, mine) {
  * ctx: { progression }. Wired by index.js per walk: attach(session, { drawn, key, joined }) wraps the
  * session's fight, detach() puts it back. `state` is what a test or the pane reads.
  */
-export function createFights({ ctx }) {
-  const state = { fighter: 0, showing: null };
-  let cf = /** @type {{ update: (dt: number, sess: unknown) => unknown, uiShowing?: string, key: (k: string) => void } | null} */ (null), orig = /** @type {((dt: number, sess: unknown) => unknown) | null} */ (null), stage = null, quiet = 0, ownCan = null;
-  let getKey = /** @type {() => string | null} */ (() => null), getDrawn = /** @type {() => { position: { x: number, z: number }, rotation: { y: number } } | null} */ (() => null), isOn = () => false;
+export function createFights(/** @type {{ ctx: { progression?: import('../types/coop.js').CoopProgression } }} */ { ctx }) {
+  const state = { fighter: 0, showing: /** @type {string | null | undefined} */ (null) };
+  let cf = /** @type {import('../types/coop.js').ClanFightLike | null} */ (null), orig = /** @type {((dt: number, sess: unknown) => unknown) | null} */ (null), stage = /** @type {object | null} */ (null), quiet = 0, ownCan = null;
+  let getKey = /** @type {() => string | null | undefined} */ (() => null), getDrawn = /** @type {() => { position: { x: number, z: number }, rotation: { y: number } } | null} */ (() => null), isOn = () => false;
   let origScar = /** @type {((key: string, site: string) => unknown) | null} */ (null), wrapScar = /** @type {((key: string, site: string) => unknown) | null} */ (null);
 
   function installScar() {
@@ -65,7 +65,7 @@ export function createFights({ ctx }) {
   }
   function removeScar() {
     const p = ctx.progression;
-    if (p && wrapScar && p.scarCat === wrapScar) p.scarCat = origScar;
+    if (p && wrapScar && p.scarCat === wrapScar) p.scarCat = /** @type {NonNullable<typeof origScar>} */ (origScar);
     wrapScar = null; origScar = null;
   }
 
@@ -81,14 +81,14 @@ export function createFights({ ctx }) {
     get twoFights() { return state.fighter === 1 && (cf?.uiShowing ?? null) === 'fight'; },
     /** Where the fight last put cat two (written each frame it runs; coop.late puts the picture back there after the remote draw). */
     spot,
-    attach(s, { drawn, key, joined }) {
+    attach(/** @type {import('../types/coop.js').CoopSession | null | undefined} */ s, /** @type {{ drawn: typeof getDrawn, key: typeof getKey, joined: () => boolean }} */ { drawn, key, joined }) {
       this.detach();
       const f = s?.clanFight;
       if (!f || Object.isFrozen(f) || typeof f.update !== 'function') return false;
       cf = f; orig = f.update; getDrawn = drawn; getKey = key; isOn = joined;
       stage = Object.create(s, { cat: { get: () => getDrawn() } });
       quiet = 0; state.fighter = 0; ownCan = null;
-      f.update = function update(dt, sess) {
+      f.update = function update(/** @type {number} */ dt, /** @type {unknown} */ sess) {
         if (sess !== s || !isOn() || !getDrawn()) { state.fighter = 0; return /** @type {NonNullable<typeof orig>} */ (orig).call(f, dt, sess); }
         const busy = f.uiShowing !== null || (f.engagedVisit ?? null) !== null;
         let oneCan = false, twoCan = false;
@@ -115,14 +115,14 @@ export function createFights({ ctx }) {
       removeScar();
     },
     /** Pad two pressed Square (interact) or Circle (meow) while the pill is cat two's: it answers the pill. True when consumed. */
-    answer(name) {
+    answer(/** @type {string} */ name) {
       if (!cf || state.fighter !== 1 || cf.uiShowing !== 'challenge') return false;
       if (name !== 'interact' && name !== 'meow') return false; // ui/fightui.js answerChallenge, the walk's own rule: Square is Fight!, Circle is Back off
       cf.key(name === 'interact' ? 'e' : 'q');
       return true;
     },
     /** The walk's pad for this frame: the challenger's own while its sheet is up; cat one's with the pill's buttons taken away while the pill is cat two's. */
-    padFor(p0, p1, current) {
+    padFor(/** @type {import('../types/coop.js').PadSnapshot | undefined} */ p0, /** @type {import('../types/coop.js').PadSnapshot | undefined} */ p1, /** @type {import('../types/coop.js').PadSnapshot | null | undefined} */ current) {
       if (!cf) return current;
       if (cf.uiShowing === 'fight' && state.fighter === 1 && p1) return p1;
       if (cf.uiShowing === 'challenge' && state.fighter === 1) return padForPill(current, false);

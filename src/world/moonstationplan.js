@@ -17,7 +17,7 @@ export const PANELS = Object.freeze([0, 1].flatMap((row) => [0, 1, 2].map((i) =>
 export const BEACONS = Object.freeze([Object.freeze({ x: STATION.x, z: STATION.z, y: 6.4 }), ...WAYS.map((w) => Object.freeze({ x: w.x, z: w.z, y: WALL_TOP.pier + 0.12 }))]); // blink lights (the mast's top, a pier at each way)
 export const SPOT = Object.freeze({ x: STATION.x, z: STATION.z, y: 1.6, range: 18 }); // where the photo and the journal page look for the station
 
-const c = (x, z, r, extra = {}) => Object.freeze({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r, ...extra });
+const c = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {object} */ extra = {}) => Object.freeze({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r, ...extra });
 
 /** The wall's circles in four arcs, between the four ways (the arcs' end circles are the pillars). Each: { x, z, r, a (angle), end: 0 | 1 | 2 (middle, first, last of its arc), i (arc) }. */
 export const WALL = Object.freeze((() => {

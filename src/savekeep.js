@@ -8,6 +8,7 @@
 
 /** @type {Promise<boolean | null> | null} */ let asked = null;
 
+/** @param {Navigator | null | undefined} nav */
 async function ask(nav) {
   const storage = nav?.storage;
   if (!storage || typeof storage.persist !== 'function') return null;
@@ -18,6 +19,7 @@ async function ask(nav) {
   // stay quiet. Safari does not know the permission name and throws, so it
   // goes straight to persist().
   if (typeof nav.permissions?.query === 'function') {
+    /** @type {PermissionState | null} */
     let state = null;
     try {
       state = (await nav.permissions.query({ name: 'persistent-storage' }))?.state ?? null;
