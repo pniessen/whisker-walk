@@ -6,7 +6,7 @@ import { TREEHOUSE_HINTS } from '../treehousepages.js';
 import { seriesMode, SERIES_ON } from '../wordset.js';
 
 // A line that takes the family's set's flavour reads the set in use WHEN IT IS SAID (never kept).
-const flavoured = (everyday, family) => () => (seriesMode() === SERIES_ON ? family : everyday);
+const flavoured = (/** @type {string} */ everyday, /** @type {string} */ family) => () => (seriesMode() === SERIES_ON ? family : everyday);
 
 export const TREEHOUSE_FIND_LINES = Object.freeze({
   'treehouse.find.bakery': 'You found the Cosy Bakery! Warm bread smells float out of the window.',

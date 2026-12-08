@@ -23,7 +23,7 @@ export const PHRASES = [
 
 const BY_ID = new Map(PHRASES.map((p) => [p.id, p]));
 
-export function phraseById(id) {
+export function phraseById(/** @type {unknown} */ id) {
   return (typeof id === 'string' && BY_ID.get(id)) || null;
 }
 
@@ -45,7 +45,7 @@ export function isValidChatMsg(msg) {
 export function createChatRateLimiter({ perMs = 1200, now = () => Date.now() } = /** @type {any} */ ({})) {
   const last = new Map();
   return {
-    allow(senderId) {
+    allow(/** @type {string} */ senderId) {
       const t = now();
       const prev = last.get(senderId);
       if (prev !== undefined && t - prev < perMs) return false;

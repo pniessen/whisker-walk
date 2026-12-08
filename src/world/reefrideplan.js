@@ -15,10 +15,10 @@ export const RACKS = Object.freeze({
 export const RACK_IDS = Object.freeze(Object.keys(RACKS));
 
 // A rectangle a mount may not enter: the Sealab's footprint (the building plus its apron), and the galleon's (a later stage hands its own in).
-export const rideKeepOut = (extra = []) => [{ minX: LAB_FOOT.minX, maxX: LAB_FOOT.maxX, minZ: LAB_FOOT.minZ, maxZ: LAB_FOOT.maxZ }, ...extra.map((k) => ({ ...k }))];
+export const rideKeepOut = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }[]} */ extra = []) => [{ minX: LAB_FOOT.minX, maxX: LAB_FOOT.maxX, minZ: LAB_FOOT.minZ, maxZ: LAB_FOOT.maxZ }, ...extra.map((k) => ({ ...k }))];
 
 // The solids a rack's base adds to the world today: none (a low platform a cat steps over); the parked mounts are the live's own colliders.
 export const rackColliders = () => [];
-export const seatOf = (id) => RACKS[id]?.seatId ?? null;
+export const seatOf = (/** @type {string} */ id) => /** @type {Record<string, { seatId: string }>} */ (RACKS)[id]?.seatId ?? null;
 // How high a parked mount rests over the seabed (its middle): the scooter hovers a hand above the platform, the saucer on its three legs.
 export const REST = Object.freeze({ scooter: 0.55, saucer: 0.95 });

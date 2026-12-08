@@ -1,4 +1,4 @@
-export function mulberry32(seed) {
+export function mulberry32(/** @type {number} */ seed) {
   let a = seed >>> 0;
   return function () {
     a |= 0;
@@ -9,7 +9,7 @@ export function mulberry32(seed) {
   };
 }
 
-export function seedFromCode(code) {
+export function seedFromCode(/** @type {string} */ code) {
   let h = 0x811c9dc5;
   for (const ch of code.toUpperCase()) {
     h ^= ch.charCodeAt(0);

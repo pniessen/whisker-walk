@@ -3,7 +3,7 @@
 // Read with src/world/seasideplan.js (the castles, the bathers, the pier's posts and deck) and test/jobsseaside.test.js, which holds every number here equal to the world's own
 // and walks every point. The Seaside's ground is flat (y 0) but the pier's deck is drawn 0.25 above it: anything the job puts on the deck stands on DECK_Y.
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
 export const SPAWN = P(18, 42); // the beach's south end, facing north
 export const DECK = Object.freeze({ minX: 22, maxX: 46, minZ: -11.5, maxZ: -8.5 }); // the pier (seaside.js PIER); the walkable part ends at x 36

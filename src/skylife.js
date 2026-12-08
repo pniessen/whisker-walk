@@ -16,7 +16,7 @@ function buildBirdMesh() {
   return new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.6, 6), litMaterial(0x2a2a30));
 }
 
-export function createSkyLife(scene, { rng, reducedMotion = false, birdY = BIRD_Y } = /** @type {any} */ ({})) {
+export function createSkyLife(/** @type {import('three').Scene} */ scene, { rng, reducedMotion = false, birdY = BIRD_Y } = /** @type {any} */ ({})) {
   // reducedMotion note: birds (foreground darting motion across the view)
   // are skipped entirely.
   let birdTimer = BIRD_INTERVAL_MIN + rng() * BIRD_INTERVAL_MAX;
@@ -51,7 +51,7 @@ export function createSkyLife(scene, { rng, reducedMotion = false, birdY = BIRD_
     activeFlock = null;
   }
 
-  function update(dt) {
+  function update(/** @type {number} */ dt) {
     if (reducedMotion) return;
 
     if (activeFlock) {

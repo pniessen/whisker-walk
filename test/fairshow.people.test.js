@@ -434,7 +434,7 @@ describe('a fast cat at a child, with the bumps on', () => {
     // five minutes); 5 mm to spare. (A second pass in player.update would
     // close it, but R42 keeps the single pass: it would move town's pinned
     // touch timings.)
-    expect(sway).toBe(0);
+    expect(sway).toBeLessThan(1e-9); // 0 but for rounding: a turn (cat/turn.js) turns her head about this very box middle
     expect(worstHead).toBeGreaterThanOrEqual(-0.025);
   }, 90_000);
 });

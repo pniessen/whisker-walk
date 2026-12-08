@@ -6,7 +6,7 @@ import { GREENHOUSE_HINTS } from '../greenhousepages.js';
 import { seriesMode, SERIES_ON, rankWord, RANK_KEYS } from '../wordset.js';
 
 // The Clan set's light flavour: a line that takes it reads the set in use WHEN IT IS SAID, so the everyday set is the plain base.
-const clan = (everyday, flavoured) => () => (seriesMode() === SERIES_ON ? (typeof flavoured === 'function' ? flavoured() : flavoured) : everyday);
+const clan = (/** @type {string} */ everyday, /** @type {string | (() => string)} */ flavoured) => () => (seriesMode() === SERIES_ON ? (typeof flavoured === 'function' ? flavoured() : flavoured) : everyday);
 
 // The journal's hints by page id (the unspotted cards read them through src/greenhousepages.js; milestone G2).
 export const HINTS = Object.freeze({
@@ -29,7 +29,7 @@ export const LINES = Object.freeze({
   'greenhouse.can.hint': 'A cloud means a thirsty pot. Carry the can to it.',
   // the seed job: the gardener's lost packets, the count, the end, the seed tray's prompt and the sprouts
   'greenhouse.seed.offer': 'The gardener’s seed packets blew away! Five of them are lying about. 🌱',
-  'greenhouse.seed.found': (n) => `A seed packet! ${n} of 5. 🌱`,
+  'greenhouse.seed.found': (/** @type {number} */ n) => `A seed packet! ${n} of 5. 🌱`,
   'greenhouse.seed.all': 'That is all five! Take them to the seed tray by the potting bench. 🌱',
   'greenhouse.seed.prompt': 'E — sow the seeds',
   'greenhouse.seed.sown': 'The seeds are sown, and little green shoots pop up! 🌿',

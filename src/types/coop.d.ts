@@ -8,8 +8,8 @@ export interface CoopSession {
   scene: THREE.Scene;
   cat: THREE.Object3D;
   areaId: string;
-  areaData: Parameters<typeof groundOf>[0];
-  areaLife?: unknown;
+  areaData: CoopArea;
+  areaLife?: PlaceLife | null;
   ground: ReturnType<typeof groundOf>;
   remotes: ReturnType<typeof createRemoteCats>;
   reducedMotion?: boolean;
@@ -19,8 +19,180 @@ export interface CoopSession {
   prompt?: unknown;
   idleTime: number;
   traversal?: { busy?: boolean };
-  fair?: { riding?: unknown; hopping?: unknown; show?: { bumps?: Bumps }; friendSeat?: unknown };
-  fx?: { burst?: (pos: THREE.Vector3, color: number, count: number) => void };
-  critters?: { bumps?: Bumps };
+  fair: { riding?: { id?: string; rideId?: string } | null; hopping?: unknown; show?: { bumps?: Bumps }; friendSeat?: (seat: (() => RideSpot | null) | null) => void; sim?: ReturnType<typeof createFairSim>; env?: unknown; meow?: (pos: THREE.Vector3) => void };
+  fx: { burst: (pos: THREE.Vector3, color: number, count: number) => void };
+  critters?: { bumps?: Bumps; reactToMeow?: (pos: THREE.Vector3, opts: { far: boolean }) => void; catchAt?: (pos: THREE.Vector3) => Critter | null; pounceCatch?: (pos: THREE.Vector3) => Critter | null };
   collectibleMeshes: Map<string, THREE.Object3D>;
+  // the rest of what the finds, the rides, the fights and the split view reach
+  walk: { carried: number; carryCap: number };
+  farm: { secondStep?: (dt: number, cat: FarmCat) => void; secondAction?: (cat: FarmCat) => FarmAction | null; secondAct: (action: FarmAction, cat: FarmCat) => unknown; reactToMeow?: (pos: THREE.Vector3) => void };
+  carry: { mouth: Mouth; items: { list: (CarryItem & { mesh?: THREE.Object3D; homeX: number; homeZ: number })[]; nearest: (pos: THREE.Vector3, reach: number) => CarryItem | null; hold: (id: string, on?: THREE.Object3D) => void; placeAt: (id: string, x: number, z: number) => void } };
+  scent: { nearestMound?: (pos: THREE.Vector3, reach: number) => { revealed?: boolean } | null; sniff: (pos: THREE.Vector3, range: number) => unknown; digAt: (pos: THREE.Vector3) => { id: string } | null; trailTo: (from: THREE.Vector3, to: XZ, opts: { maxDist: number }) => unknown };
+  goldMice?: { checkFind: (pos: THREE.Vector3, y: number) => { id: string } | null; remove: (id: string) => void; nearestUnfound: (pos: THREE.Vector3, range: number, found: Set<string>) => { dist: number } | null };
+  strayCats?: { reactToMeow?: (pos: THREE.Vector3, opts: { far: boolean }) => number };
+  clanFight?: ClanFightLike;
+  perched?: XYZ | null;
+  drawOff?: XYZ;
+  tier?: { shadowMinPart?: number };
+  stripTiles?: { setSecond?: (x: number, z: number) => void };
+  ambient?: { setSecond?: (cam: THREE.Camera, pos: THREE.Vector3) => void };
+  treeFade?: { setSecond?: (cam: THREE.Camera, look: XYZ) => void };
+  grass?: { view?: (i: number, cam: THREE.Camera | null) => void };
+  clouds?: { view?: (cam: THREE.Camera | null) => void };
+  weather?: { view?: (cam: THREE.Camera | null) => void };
+  minimapKit?: MinimapKit | null;
+  race?: unknown;
+  quest?: unknown;
+  scenicsVisited?: unknown;
+  campMarker?: unknown;
+  postMarkers?: unknown;
+}
+
+/** What cat two reads of the walk's area. */
+export type CoopArea = {
+  collectibles: Collectible[];
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+  colliders: unknown[];
+  waters?: unknown[];
+  cameraGround?: ReturnType<typeof groundOf>;
+  anchors?: { helterTop?: RideSpot; helterStairs?: RideSpot[] };
+  scenics?: unknown[];
+}
+
+// ── The couch chunk's own shapes ──
+import type { createMover, pickSecond } from '../coop/second.js';
+import type { createFairSim } from '../fairsim.js';
+import type { createMouth } from '../carry.js';
+import type { createMinimap, buildMapLayer } from '../ui/minimap.js';
+import type { createSplitRule } from '../coop/splitrule.js';
+
+export type XZ = { x: number; z: number };
+export type XYZ = { x: number; y: number; z: number };
+export type Mover = ReturnType<typeof createMover>;
+export type SecondPick = ReturnType<typeof pickSecond>;
+export type SplitResult = ReturnType<ReturnType<typeof createSplitRule>['step']>;
+export type SplitInfo = { gap: number; maxSep: number; top: boolean; sameLevel: boolean };
+
+/** A browser Gamepad snapshot, or a copy of one with buttons masked out (booleans). */
+export interface PadSnapshot {
+  index: number;
+  id?: string;
+  connected?: boolean;
+  mapping?: string;
+  axes?: readonly number[];
+  buttons?: readonly (boolean | number | { pressed?: boolean; value?: number })[];
+}
+export type PadEvent = { type: 'seat' | 'join' | 'back' | 'lost' | 'swap' | 'turn' | 'start' | 'groom' | 'leave' | 'hop'; slot: number; dir?: number };
+
+/** The camera's lens, as the framing maths reads it. */
+export type Lens = { pitch: number; lookY: number; fov: number; aspect: number };
+
+export type ToastItem = { text: string | undefined; both?: string; slots: number[]; key?: string | null; merge: boolean };
+export type WaitingToast = { key?: string | null; slot: number; at: number; text: string | undefined; both?: string; slots: number[]; found: boolean; merged?: boolean };
+
+/** The start-up side's one slot for the chunk (src/coopseam.js). */
+export interface CoopSeam {
+  two: boolean;
+  poll: ((dt: number) => void) | null;
+  pad: PadSnapshot | null | undefined;
+  frame: ((dt: number) => void) | null;
+  late: ((dt: number) => void) | null;
+  second?: () => Mover['cam'] | null;
+  secondPos?: () => THREE.Vector3 | null;
+  splitInfo?: SplitInfo;
+  splitRes?: SplitResult | null;
+  chipHook?: ((slots: number[], text?: string) => void) | null;
+}
+
+/** A thing cat two can hold in its mouth (src/carry.js). */
+export type CarryItem = { id: string; kind: string; label?: string; job?: boolean; toy?: boolean; treat?: boolean };
+export type Mouth = Omit<ReturnType<typeof createMouth>, 'held' | 'dropped'> & { held: CarryItem | null; dropped: Map<string, object> };
+
+/** One seat or perch of the Fairground's rides. */
+export type RideSpot = import('../coop/rides.js').RideSpot;
+export type RideCredit = { ride: (id: string) => void; lap: () => void };
+
+export type Collectible = { id: string; x: number; z: number; y?: number; label?: string };
+export type FarmCat = XZ & { fx: number; fz: number; perched: boolean; inWater: boolean };
+export type FarmAction = { kind: string; job?: string };
+/** What cat two's X would do here (src/coop/finds.js reach). */
+export type Reach = { kind: 'collect' | 'dig' | 'carry' | 'drop' | 'farm'; item?: Collectible | CarryItem; action?: FarmAction; label?: string | null };
+export type Critter = { type: string; def?: { labelAs?: string } };
+
+/** A place's life, as cat two's seats read it (each place has only some of these). */
+export interface PlaceLife {
+  second?: (cat: XZ & { speed: number; heldId: string | null; release: (id: string) => void }, session: CoopSession) => void;
+  promptAt?: (pos: XYZ) => string | null | undefined;
+  interact?: () => unknown;
+  spottable?: { type: string; pos: XYZ }[];
+  sealRide?: { state?: { seal?: number }; credit: (ev: { kind: 'seal-in' | 'seal-out'; seal: number }) => string | null };
+  rover?: { state?: { riding: boolean; seat: number }; sim?: XZ & { yaw: number }; groundSpot?: () => XZ | null };
+}
+
+export type MinimapKit = { createMinimap: typeof createMinimap; buildMapLayer: typeof buildMapLayer };
+
+/** The walk's fight, as the couch wraps it (src/coop/fights.js). */
+export interface ClanFightLike {
+  update: (dt: number, session: unknown) => unknown;
+  uiShowing?: string | null;
+  engagedVisit?: unknown;
+  wouldChallenge?: (session: unknown) => boolean;
+  key: (k: string) => void;
+}
+
+/** What the finds, the fights and the chunk use of the walk's progression, log and audio. */
+export type CoopProgression = {
+  state: { golden?: string[]; petName?: string | null };
+  recordGolden: (id: string) => boolean;
+  recordSighting: (type: string) => unknown;
+  /** a method, so the save's own narrower site type fits */
+  scarCat?(key: string, site: string): unknown;
+  catScars: (key: string) => unknown;
+};
+export type CoopLog = { award: (type: string, key: string, label: string) => number; awardOnce: (type: string, key: string, label: string) => number };
+export type CoopAudio = { fanfare?: () => void; whiskerPing?: (k: number) => void };
+
+/** What a seat file is handed (src/coop/seats.js). */
+export interface SeatHost {
+  life?: PlaceLife | null;
+  session: () => CoopSession | null | undefined;
+  log?: { awardOnce?: (type: string, key: string, label: string) => unknown };
+  progression?: { recordSighting?: (type: string) => unknown };
+  say?: (text: string) => void;
+}
+export type SeatPlayer = { perchY: number; halt?: () => void; clearFloat?: () => void };
+export type SeatSource = { forCats: 'two'; promptAt: (pos?: XYZ | null) => string | null; interact: () => unknown };
+export type Seat = {
+  sources: SeatSource[];
+  riding?: () => boolean;
+  carry: (dt: number, body?: THREE.Object3D | null, player?: SeatPlayer | null) => boolean;
+  release: (body?: THREE.Object3D | null, player?: SeatPlayer | null) => void;
+};
+
+/** What src/main.js hands the chunk (start, in src/coop/index.js). */
+export interface CoopContext {
+  nav?: { getGamepads?: () => Iterable<Gamepad | null> };
+  doc?: Document | null;
+  view?: () => { w: number; h: number };
+  storage?: { getItem: (key: string) => string | null };
+  profile?: () => string;
+  enabled?: () => unknown;
+  /** the walk's session (src/types/session.d.ts), read here as a CoopSession */
+  getSession?: () => object | null | undefined;
+  player: ReturnType<typeof import('../player.js').createPlayer>;
+  camera: THREE.PerspectiveCamera;
+  split?: () => boolean | null | undefined;
+  getState?: () => Parameters<typeof pickSecond>[0] & Parameters<typeof import('../customcats.js').activeCat>[0];
+  catalog: Parameters<typeof pickSecond>[1];
+  progression?: CoopProgression;
+  log?: CoopLog;
+  audio?: CoopAudio;
+  act?: (action: string) => void;
+  couch?: (on: boolean, session?: unknown) => void;
+  voice?: (pitch: number) => void;
+  toast?: (text: string, points?: number, merge?: { merge: string; mergeText: () => string }) => void;
+  resume?: () => void;
+  canResume?: () => boolean;
+  menuKind?: () => string;
+  readyHost?: () => HTMLElement | null;
 }

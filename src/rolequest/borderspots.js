@@ -55,7 +55,7 @@ export function peaceOf(place) {
   const row = routesOf(place)[0];
   if (!row) return null;
   const [clan, route] = row;
-  const leader = clanCast(clan).find((m) => m.rank === RANK_KEYS.leader);
+  const leader = clanCast(clan).find((/** @type {import('../types/clancast.js').CastMember} */ m) => m.rank === RANK_KEYS.leader);
   if (!leader) return null;
   const p = (/** @type {number} */ a) => { const q = routePoint(route, a); return { x: q.x, z: q.z }; };
   return { clan, route, mark: p(EDGE), meet: p(EDGE - 2), from: p(0), leader };

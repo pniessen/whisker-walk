@@ -92,7 +92,7 @@ export const SUNSET_TINT = Object.freeze([0.82, 0.74, 0.62]);
 const WEATHER_EASE = 2;
 
 // ambientKind(areaId, { dusk }) — which effect an area gets, or null.
-export function ambientKind(areaId, /** @type {{ dusk?: boolean }} */ { dusk = false } = {}) {
+export function ambientKind(/** @type {string} */ areaId, /** @type {{ dusk?: boolean }} */ { dusk = false } = {}) {
   switch (areaId) {
     case 'park':
     case 'woods': return 'leaves';
@@ -116,22 +116,22 @@ export function ambientKind(areaId, /** @type {{ dusk?: boolean }} */ { dusk = f
 }
 
 // ambientCapacity(kind, tier) — the fixed particle buffer size for a tier.
-export function ambientCapacity(kind, tier) {
+export function ambientCapacity(/** @type {string | null} */ kind, /** @type {{ ambientScale?: number } | null | undefined} */ tier) {
   const scale = tier?.ambientScale ?? 0;
-  if (!KINDS[kind] || !(scale > 0)) return 0;
-  return Math.max(1, Math.round(KINDS[kind].base * Math.min(scale, 1)));
+  if (!KINDS[/** @type {keyof typeof KINDS} */ (kind)] || !(scale > 0)) return 0;
+  return Math.max(1, Math.round(KINDS[/** @type {keyof typeof KINDS} */ (kind)].base * Math.min(scale, 1)));
 }
 
 // findTrees(scene) — every builder.tree() in the scene, read off the
 // `userData.canopy` it tags its Group with: [{ x, z, y, r }] in world space,
 // y and r being the canopy centre height and radius. Works after
 // mergeStaticProps, which keeps every top-level Group and its transform.
-export function findTrees(scene) {
-  const out = [];
+export function findTrees(/** @type {import('three').Object3D} */ scene) {
+  /** @type {import('../types/render.js').Tree[]} */ const out = [];
   const p = new THREE.Vector3();
   const s = new THREE.Vector3();
   scene.updateMatrixWorld(true);
-  scene.traverse((o) => {
+  scene.traverse((/** @type {import('three').Object3D} */ o) => {
     const c = o.userData?.canopy;
     if (!c) return;
     o.getWorldPosition(p);
@@ -142,11 +142,11 @@ export function findTrees(scene) {
 }
 
 // findLamps(scene) — every builder.lampPost(): [{ x, z, y }], y = globe height.
-export function findLamps(scene) {
-  const out = [];
+export function findLamps(/** @type {import('three').Object3D} */ scene) {
+  /** @type {import('../types/render.js').XYZ[]} */ const out = [];
   const p = new THREE.Vector3();
   scene.updateMatrixWorld(true);
-  scene.traverse((o) => {
+  scene.traverse((/** @type {import('three').Object3D} */ o) => {
     const y = o.userData?.lampGlobeY;
     if (!(y > 0)) return;
     o.getWorldPosition(p);
@@ -174,7 +174,7 @@ const NO_AMBIENT = Object.freeze({
 //
 // Reduced motion: the stub, nothing drawn at all. A frozen leaf hanging in mid
 // air reads as a glitch, not as calm, and every effect here IS motion.
-export function createAmbient(scene, {
+export function createAmbient(/** @type {import('three').Object3D} */ scene, {
   areaId, areaData, tier, camera, dusk = false, reducedMotion = false, cat = null,
   keepOut = [], weather = null, seed, prewarm = true,
 } = /** @type {any} */ ({})) {
@@ -189,13 +189,13 @@ export function createAmbient(scene, {
 
   // Anchors: where an effect may live. Without them the effect has nowhere
   // to be, so the area gets the stub rather than a mesh drawing nothing.
-  let anchors = [];
+  /** @type {import('../types/render.js').Tree[]} */ let anchors = [];
   let shore = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null);
   let canal = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null);
   if (kind === 'leaves') anchors = findTrees(scene);
-  else if (kind === 'moths') anchors = findLamps(scene);
-  else if (kind === 'spray') shore = (areaData?.waters ?? []).find((w) => w.id === 'sea') ?? null;
-  else if (kind === 'motes') canal = (areaData?.waters ?? []).find((w) => w.kind === 'rect') ?? null;
+  else if (kind === 'moths') anchors = /** @type {import('../types/render.js').Tree[]} */ (findLamps(scene));
+  else if (kind === 'spray') shore = (areaData?.waters ?? []).find((/** @type {import('../types/render.js').Water} */ w) => w.id === 'sea') ?? null;
+  else if (kind === 'motes') canal = (areaData?.waters ?? []).find((/** @type {import('../types/render.js').Water} */ w) => w.kind === 'rect') ?? null;
   if ((kind === 'leaves' || kind === 'moths') && anchors.length === 0) return NO_AMBIENT;
   if (kind === 'spray' && !shore) return NO_AMBIENT;
   if (kind === 'motes' && !canal) return NO_AMBIENT;
@@ -210,7 +210,7 @@ export function createAmbient(scene, {
     keep[k * 3 + 1] = c.z;
     keep[k * 3 + 2] = (c.r + KEEP_OUT_PAD) ** 2;
   }
-  const kept = (x, z) => {
+  const kept = (/** @type {number} */ x, /** @type {number} */ z) => {
     for (let k = 0; k < keep.length; k += 3) {
       if ((x - keep[k]) ** 2 + (z - keep[k + 1]) ** 2 < keep[k + 2]) return true;
     }
@@ -223,7 +223,7 @@ export function createAmbient(scene, {
   const size = new Float32Array(cap);
   const spin = new Float32Array(cap * 2);
   const geometry = new THREE.BufferGeometry();
-  const attr = (arr, n) => new THREE.BufferAttribute(arr, n).setUsage(THREE.DynamicDrawUsage);
+  const attr = (/** @type {Float32Array} */ arr, /** @type {number} */ n) => new THREE.BufferAttribute(arr, n).setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute('position', attr(pos, 3));
   geometry.setAttribute('color', attr(col, 4));
   geometry.setAttribute('aSize', attr(size, 1));
@@ -253,7 +253,7 @@ export function createAmbient(scene, {
   // daytime leaf would glow in the dusk light. Moths are lit by their lamp.
   const dim = dusk && kind !== 'moths' ? 0.45 : 1;
   const tint = new THREE.Color();
-  const setColour = (i, hex) => {
+  const setColour = (/** @type {number} */ i, /** @type {number} */ hex) => {
     tint.setHex(hex);
     rgb[i * 3] = tint.r * dim;
     rgb[i * 3 + 1] = tint.g * dim;
@@ -265,11 +265,11 @@ export function createAmbient(scene, {
   const second = { camera: /** @type {THREE.Camera | null} */ (null), cat: /** @type {{ x: number, y: number, z: number } | null} */ (null), ttl: 0 };
   // The lens and cat each particle keeps clear of: [0] cat one's, [1] cat two's (split screen only).
   const views = [0, 1].map(() => ({ cam: /** @type {{ x: number, y: number, z: number } | null} */ (null), has: false, mid: new THREE.Vector3(), sx: 0, sy: 0, sz: 0, sl2: 1 }));
-  function aim(v, camPos, catPos) {
+  function aim(/** @type {(typeof views)[number]} */ v, /** @type {import('../types/render.js').XYZ} */ camPos, /** @type {import('../types/render.js').XYZ | null | undefined} */ catPos) {
     v.cam = camPos;
     v.has = !!catPos;
     if (!v.has) return;
-    v.mid.set(catPos.x, catPos.y + CAT_MID_Y, catPos.z);
+    v.mid.set(/** @type {import('../types/render.js').XYZ} */ (catPos).x, /** @type {import('../types/render.js').XYZ} */ (catPos).y + CAT_MID_Y, /** @type {import('../types/render.js').XYZ} */ (catPos).z);
     // Camera-to-cat sight line, for the capsule test.
     v.sx = v.mid.x - camPos.x; v.sy = v.mid.y - camPos.y; v.sz = v.mid.z - camPos.z;
     v.sl2 = v.sx * v.sx + v.sy * v.sy + v.sz * v.sz || 1;
@@ -300,12 +300,12 @@ export function createAmbient(scene, {
   // below does not land them all together, the others over two seconds.
   else for (let i = 0; i < cap; i++) m.wait(i, 0, kind === 'leaves' ? 10 : 2);
 
-  function simulate(t, dt, intensity) {
+  function simulate(/** @type {number} */ t, /** @type {number} */ dt, /** @type {number} */ intensity) {
     fitCentre(camera, LEAD, focusA);
     st.focus = focusA;
     const two = second.ttl > 0 && !!second.camera;
     if (second.ttl > 0) second.ttl--;
-    if (two) fitCentre(second.camera, LEAD, focusB);
+    if (two) fitCentre(/** @type {THREE.Camera} */ (second.camera), LEAD, focusB);
     const k = clamp(intensity, 0, MAX_INTENSITY);
     const gust = 1 + GUST_DEPTH * Math.sin(t * GUST_FREQUENCY);
     st.wx = WIND_DIR[0] * gust * k;
@@ -421,6 +421,6 @@ export function createAmbient(scene, {
     get wet() { return st.wet; },
     update, dispose,
     // Split screen (coop/splitsys.js): cat two's camera and position; live for a few updates, so it lapses by itself.
-    setSecond(cam, catPos) { second.camera = cam; second.cat = catPos; second.ttl = 3; },
+    setSecond(/** @type {import('three').Camera} */ cam, /** @type {import('../types/render.js').XYZ | null} */ catPos) { second.camera = cam; second.cat = catPos; second.ttl = 3; },
   };
 }

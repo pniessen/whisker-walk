@@ -9,6 +9,7 @@ export const WINDOW_DAY = 0.3; // and by day (the painted rooms glow warm in the
 // glows LANTERN_MAX * k; past half way the stalls pack up (cloths over two
 // displays, crates stacked) and the baskets of produce are put away. The
 // treats stay. Idempotent.
+/** @param {{ look?: { lantern: { emissiveIntensity: number }, windows: { emissiveIntensity: number }, windowBoost?: number, packing: { visible: boolean }, baskets: { visible: boolean }, level?: number } } | null | undefined} area @param {number} k */
 export function setMarketDusk(area, k) {
   const t = Math.min(1, Math.max(0, Number.isFinite(k) ? k : 0));
   const look = area?.look;

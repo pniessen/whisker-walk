@@ -6,7 +6,7 @@ import { clanName } from '../../clanhomes.js';
 
 const a = (/** @type {string} */ word) => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
 const elder = () => rankWord(RANK_KEYS.elder);
-const Elder = () => elder().replace(/^./, (c) => c.toUpperCase());
+const Elder = () => elder().replace(/^./, (/** @type {string} */ c) => c.toUpperCase());
 
 addPhrases({
   'longdry.woods.look': 'E — see what is wrong',

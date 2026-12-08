@@ -12,6 +12,7 @@ import { seriesMode, SERIES_ON } from '../wordset.js';
 
 // The Clan set's light flavour (the spec's section 7.6): a line that takes it is a function that reads the set in use WHEN IT IS SAID
 // (never kept), so the everyday set is the plain base and a series word is only ever in the branch the Clan set takes.
+/** @template T @param {T} everyday @param {T} flavoured */
 const clan = (everyday, flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
 
 // the journal's hints, by page id (the unspotted cards read them through src/moonpages.js)

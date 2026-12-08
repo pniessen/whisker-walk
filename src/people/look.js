@@ -5,7 +5,7 @@
 
 // The integer hash the old figure dressed from; critters.js keeps a copy
 // (spotHash: start-up code never imports src/people) for a pair's side.
-export function spotHash(x, z, salt) {
+export function spotHash(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) {
   let h = Math.imul(Math.round(x * 100) | 0, 0x27d4eb2d) ^ Math.imul(Math.round(z * 100) | 0, 0x165667b1) ^ Math.imul(salt + 1, 0x9e3779b1);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
@@ -13,9 +13,9 @@ export function spotHash(x, z, salt) {
 }
 
 // What a spot holds: salt 20 decides child / older / adult.
-export function spotKind(def = {}) {
-  const x = Number.isFinite(def.x) ? def.x : 0;
-  const z = Number.isFinite(def.z) ? def.z : 0;
+export function spotKind(/** @type {import('../types/people.js').PersonDef} */ def = {}) {
+  const x = Number.isFinite(def.x) ? /** @type {number} */ (def.x) : 0;
+  const z = Number.isFinite(def.z) ? /** @type {number} */ (def.z) : 0;
   const r = spotHash(x, z, 20);
   return r < 0.18 ? 'child' : r < 0.36 ? 'older' : 'adult';
 }
@@ -25,13 +25,13 @@ export function spotKind(def = {}) {
 // idle's phase, the blinks, the glance's side) comes from another salt, so
 // the two never blink and glance in step.
 const CHILD_SEED_SALT = 15;
-export function pairFor(def = {}) {
+export function pairFor(/** @type {import('../types/people.js').PersonDef} */ def = {}) {
   // an explicit kind wins: 'child' always pairs, 'adult'/'older' never do
   const child = def.kind === undefined ? spotKind(def) === 'child' : def.kind === 'child';
   if (!child) return null;
   const kid = personFor({ ...def, kind: 'child' });
-  const x = Number.isFinite(def.x) ? def.x : 0;
-  const z = Number.isFinite(def.z) ? def.z : 0;
+  const x = Number.isFinite(def.x) ? /** @type {number} */ (def.x) : 0;
+  const z = Number.isFinite(def.z) ? /** @type {number} */ (def.z) : 0;
   kid.seed = spotHash(x, z, 20 + CHILD_SEED_SALT);
   return { adult: personFor({ ...def, kind: 'adult' }), child: kid };
 }
@@ -48,14 +48,15 @@ const SHOES = [0x3a3330, 0x5a3a28, 0xe8e4dc, 0x2a2a30];
 const KID_SHOES = [0xd8503a, 0x4a9ad0, 0xe8e4dc, 0xf0a020];
 const HATS = [0xd8503a, 0xe8b83a, 0x4a9ad0, 0x5ab06a, 0xd070a0];
 
+/** @template T @param {readonly T[]} list @param {number} u @returns {T} */
 const pickOf = (list, u) => list[Math.floor(u * list.length) % list.length];
 
 // personFor(def) -> the person's look and body, from the spawn's spot. `def`
 // may override any field (the picture sheet shows each kind on purpose).
-export function personFor(def = {}) {
-  const x = Number.isFinite(def.x) ? def.x : 0;
-  const z = Number.isFinite(def.z) ? def.z : 0;
-  const u = (salt) => spotHash(x, z, 20 + salt);
+export function personFor(/** @type {import('../types/people.js').PersonDef} */ def = {}) {
+  const x = Number.isFinite(def.x) ? /** @type {number} */ (def.x) : 0;
+  const z = Number.isFinite(def.z) ? /** @type {number} */ (def.z) : 0;
+  const u = (/** @type {number} */ salt) => spotHash(x, z, 20 + salt);
   const kind = def.kind ?? spotKind({ x, z });
   const sex = def.sex ?? (u(1) < 0.5 ? 'm' : 'f');
   const h = u(2);
@@ -90,23 +91,23 @@ export function personFor(def = {}) {
     else if (u(11) < 0.25) hat = { kind: 'bobble', color: pickOf(HATS, u(12)) };
   }
   const shoes = kind === 'child' ? pickOf(KID_SHOES, u(13)) : pickOf(SHOES, u(13));
-  const look = {
+  const look = /** @type {import('../types/people.js').PersonLook} */ ({
     kind, sex, height, girth, skin,
     hairStyle: def.hairStyle ?? hairStyle,
-    hair: HAIR[def.hairColor ?? hairColor] ?? def.hairColor ?? HAIR.dark,
+    hair: /** @type {number} */ (HAIR[/** @type {keyof typeof HAIR} */ (def.hairColor ?? hairColor)] ?? def.hairColor ?? HAIR.dark),
     top: { ...top, ...(def.top ?? {}) },
     bottom: { ...bottom, ...(def.bottom ?? {}) },
     shoes: def.shoes ?? shoes,
     hat: def.hat === undefined ? hat : def.hat,
     glasses: def.glasses ?? glasses,
     seed: u(14), // the idle's own phase (never a roll; a pair's child: salt 20 + 15, see pairFor)
-  };
+  });
   look.dims = bodyDims(look);
   return look;
 }
 
 // The body's joints and widths, in metres, from height, kind, sex and girth.
-export function bodyDims(look) {
+export function bodyDims(/** @type {import('../types/people.js').BodyOf} */ look) {
   const H = look.height;
   const child = look.kind === 'child';
   const f = look.sex === 'f';
