@@ -55,30 +55,30 @@ export const CSS = `
 `;
 
 const HEX = [0x3b82f6, 0xf59e0b]; // the two cats' colours on the other cat's map (as src/coop/hud.js HEX)
-const clamp01 = (x) => Math.min(1, Math.max(0, x));
-const kids = (e, cls) => Array.from(e?.children ?? []).filter((c) => c.classList?.contains(cls));
-const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const clamp01 = (/** @type {number} */ x) => Math.min(1, Math.max(0, x));
+const kids = (/** @type {Element | null | undefined} */ e, /** @type {string} */ cls) => /** @type {HTMLElement[]} */ (Array.from(e?.children ?? [])).filter((c) => c.classList?.contains(cls));
+const norm = (/** @type {unknown} */ s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 /**
  * createSplitHud({ doc, deps }) -> { update(res, env), state(), fade(), dispose() }
  *  res: the split rule's answer { active, t, mode }; env: { session, cam2, camera, pos2 } (all optional).
  *  deps: { createMinimap, buildMapLayer } (tests pass stubs; the game imports ui/minimap.js on first use).
  */
-export function createSplitHud({ doc = document, deps = null, now = () => Date.now() } = /** @type {any} */ ({})) {
+export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../types/coop.js').MinimapKit | null, now?: () => number }} */ { doc = document, deps = null, now = () => Date.now() } = {}) {
   const root = doc.documentElement;
   let style = /** @type {HTMLStyleElement | null} */ (null);
   let boxes = /** @type {{ el: HTMLElement, map: HTMLElement, area: HTMLElement, obj: HTMLElement, goals: HTMLElement, badges: HTMLElement, toasts: HTMLElement, low: HTMLElement, mini: { dispose?: () => void, update: (v: unknown, f: unknown) => void } | null, frame?: { race: unknown, quest: unknown, scenics: unknown[], visitedScenics: unknown, remotes: { x: number, z: number, color: unknown }[], camp: unknown, posts: unknown, ladder: boolean } }[]} */ (/** @type {unknown} */ (null)); // [{ el, map, area, obj, goals, badges, toasts, low, mini, frame }]
   let t = 0;
-  let layerFor = null; let layer = null;
+  let layerFor = /** @type {object | null} */ (null); let layer = /** @type {ReturnType<import('../types/coop.js').MinimapKit['buildMapLayer']> | null} */ (null);
   let sig = '';
   let minis = /** @type {boolean | null} */ (null); let miniLoad = /** @type {Promise<void> | null} */ (null);
-  const pending = []; // { norm, slot, at }: toasts the coop chunk has emitted with an owner, awaiting their element
+  const pending = /** @type {{ n: string, slot: number, at: number }[]} */ ([]); // { norm, slot, at }: toasts the coop chunk has emitted with an owner, awaiting their element
   const view = [{ cx: 0, cz: 0, heading: 0 }, { cx: 0, cz: 0, heading: 0 }];
-  const el = (cls, tag = 'div') => { const e = doc.createElement(tag); e.className = cls; return e; };
+  const el = (/** @type {string} */ cls, tag = 'div') => { const e = doc.createElement(tag); e.className = cls; return e; };
 
   // The coop chunk says who a toast belongs to (chipShow, right after it toasts it).
   let chipSlot = -1;
-  chipHook.fn = (slotsList, text) => {
+  chipHook.fn = /** @param {number[]} slotsList @param {string} [text] */ (slotsList, text) => {
     chipSlot = slotsList?.length === 1 ? slotsList[0] : -1;
     if (!text || !slotsList || slotsList.length !== 1) return;
     pending.push({ n: norm(text), slot: slotsList[0], at: now() });
@@ -131,7 +131,7 @@ export function createSplitHud({ doc = document, deps = null, now = () => Date.n
 
   // The walk's one goal line, goals column and badge row, copied into both halves when they change.
   function mirror() {
-    const q = (id) => doc.getElementById(id);
+    const q = (/** @type {string} */ id) => doc.getElementById(id);
     const o = q('hud-objective'); const g = q('hud-goals'); const bd = q('hud-badges'); const a = q('hud-area');
     const next = `${o?.className}|${o?.innerHTML}|${g?.className}|${g?.innerHTML}|${bd?.className}|${bd?.innerHTML}|${a?.textContent}`;
     if (next === sig) return;
@@ -171,7 +171,7 @@ export function createSplitHud({ doc = document, deps = null, now = () => Date.n
     }
   }
 
-  async function ensureMinis(env) {
+  async function ensureMinis(/** @type {{ session?: import('../types/coop.js').CoopSession | null, cam2?: import('three').Camera | null, camera?: import('three').Camera | null, pos2?: import('../types/coop.js').XYZ | null }} */ env) {
     const s = env.session;
     if (!s?.areaData || !s.scene || miniLoad) return;
     if (minis && layerFor === s.areaData) return;
@@ -194,7 +194,7 @@ export function createSplitHud({ doc = document, deps = null, now = () => Date.n
     })().catch(() => {}).finally(() => { miniLoad = null; });
   }
 
-  function maps(env) {
+  function maps(/** @type {{ session?: import('../types/coop.js').CoopSession | null, cam2?: import('three').Camera | null, camera?: import('three').Camera | null, pos2?: import('../types/coop.js').XYZ | null }} */ env) {
     const s = env.session;
     if (!s) return;
     if (!minis || layerFor !== s.areaData) { ensureMinis(env); if (!minis) return; }
@@ -205,7 +205,7 @@ export function createSplitHud({ doc = document, deps = null, now = () => Date.n
       const e = cams[i]?.matrixWorld?.elements; // the camera looks down -z: its forward is (-e[8], -e[10]) on the ground
       if (!b.mini || !p[i] || !e) continue;
       const v = view[i];
-      v.cx = p[i].x; v.cz = p[i].z; v.heading = Math.atan2(e[8], e[10]); // the map's heading: atan2(-f.x, -f.z)
+      v.cx = /** @type {import('../types/coop.js').XYZ} */ (p[i]).x; v.cz = /** @type {import('../types/coop.js').XYZ} */ (p[i]).z; v.heading = Math.atan2(e[8], e[10]); // the map's heading: atan2(-f.x, -f.z)
       const f = /** @type {NonNullable<typeof b.frame>} */ (b.frame);
       f.race = s.race; f.quest = s.quest; f.scenics = s.areaData.scenics ?? []; f.visitedScenics = s.scenicsVisited ?? f.visitedScenics;
       f.camp = s.campMarker; f.posts = s.postMarkers; f.ladder = s.areaId === 'reef';
@@ -216,7 +216,7 @@ export function createSplitHud({ doc = document, deps = null, now = () => Date.n
   }
 
   return {
-    update(res, env = {}) {
+    update(/** @type {{ active?: boolean, t?: number, mode?: string } | null | undefined} */ res, /** @type {{ session?: import('../types/coop.js').CoopSession | null, cam2?: import('three').Camera | null, camera?: import('three').Camera | null, pos2?: import('../types/coop.js').XYZ | null }} */ env = {}) {
       if (!res?.active) { if (boxes) teardown(); t = 0; return; }
       if (!boxes) build();
       t = clamp01(res.t ?? 0);

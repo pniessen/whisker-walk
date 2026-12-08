@@ -153,7 +153,7 @@ export function payloadApi(ctx) {
       const before = readRaw(storage);
       if (before) {
         const kept = readBackup(storage, 'merge');
-        const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+        const day = (/** @type {number} */ ms) => new Date(ms).toISOString().slice(0, 10);
         if (!kept || kept.at === null || day(kept.at) !== day(Date.now())) writeBackup(storage, 'merge', before);
       }
       try {

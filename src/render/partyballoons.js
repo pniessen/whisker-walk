@@ -51,7 +51,7 @@ function balloonGeometry() {
 // createPartyBalloons(scene, { on, areaId, areaData, ground, reducedMotion, dusk })
 // — the per-walk rig in the session's { update, dispose } shape; the no-op
 // stub when the party is off or in the den.
-export function createPartyBalloons(scene, { on = false, areaId, areaData, ground = FLAT_GROUND, reducedMotion = false, dusk = false } = /** @type {any} */ ({})) {
+export function createPartyBalloons(/** @type {import('three').Object3D} */ scene, { on = false, areaId, areaData, ground = FLAT_GROUND, reducedMotion = false, dusk = false } = /** @type {any} */ ({})) {
   if (!on || areaId === 'den') return NO_BALLOONS;
   const colliders = areaData?.colliders ?? [];
   const bob = reducedMotion ? { amp: 0.025, rate: 0.7 } : { amp: 0.09, rate: 1.5 };
@@ -95,15 +95,15 @@ totalEmissiveRadiance += diffuseColor.rgb * ${dusk ? '0.4' : '0.12'};`);
   const s3 = new THREE.Vector3(1, 1, 1);
   const m4 = new THREE.Matrix4();
   const last = { x: NaN, z: NaN, vx: 0, vz: 0 }; // her last spot and eased velocity
-  const near = []; // the colliders within NEAR of nearAt; grows once, then reused
+  /** @type {import('../types/render.js').Disc[]} */ const near = []; // the colliders within NEAR of nearAt; grows once, then reused
   const nearAt = { x: NaN, z: NaN };
 
-  function setVisible(v) {
+  function setVisible(/** @type {boolean} */ v) {
     mesh.visible = v;
     lines.visible = v;
   }
 
-  function targetOf(i, x, y, z, yaw, t) {
+  function targetOf(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ t) {
     // Her forward is (sin yaw, cos yaw); her right (-cos yaw, sin yaw).
     const fx = Math.sin(yaw);
     const fz = Math.cos(yaw);
@@ -121,7 +121,7 @@ totalEmissiveRadiance += diffuseColor.rgb * ${dusk ? '0.4' : '0.12'};`);
 
   // update(dt, t, { x, y, z, yaw, hidden }) — once a frame with her cat's
   // pose; `hidden` while she swims or rides. Keeps no reference to the pose.
-  function update(dt, t, { x, y = 0, z, yaw = 0, hidden = false } = /** @type {any} */ ({})) {
+  function update(/** @type {number} */ dt, /** @type {number} */ t, { x, y = 0, z, yaw = 0, hidden = false } = /** @type {any} */ ({})) {
     if (!Number.isFinite(x) || !Number.isFinite(z)) return;
     const h = Math.min(Math.max(dt || 0, 0), 0.05);
     const jump = !Number.isFinite(last.x) || Math.hypot(x - last.x, z - last.z) > TELEPORT;
@@ -218,5 +218,5 @@ totalEmissiveRadiance += diffuseColor.rgb * ${dusk ? '0.4' : '0.12'};`);
     lineMat.dispose();
   }
 
-  return { mesh, lines, update, positionOf: (i) => pos[i], dispose };
+  return { mesh, lines, update, positionOf: (/** @type {number} */ i) => pos[i], dispose };
 }

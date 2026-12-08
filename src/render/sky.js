@@ -172,7 +172,7 @@ export function __resetSkyTextures() {
   cache.clear();
 }
 
-function hexToRgb(hex) {
+function hexToRgb(/** @type {number} */ hex) {
   return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
 }
 
@@ -180,7 +180,7 @@ function hexToRgb(hex) {
 // authored and drawn — this module has no lighting to get physically right,
 // only a canvas fillStyle to compute, so there is nothing to gain from routing
 // through THREE.Color's linear working space.
-function lerpRgb(a, b, t) {
+function lerpRgb(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ t) {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
@@ -191,14 +191,14 @@ function rgbToCss(/** @type {any} */ [r, g, b]) {
 // Rec.709 luminance, 0..1 — same weights and the same "how pale is this
 // already" question textures.js's clamp asks, just applied to one colour
 // instead of a canvas. Drives the ADAPTIVE HAZE lift described above.
-function lum([r, g, b]) {
+function lum(/** @type {number[]} */ [r, g, b]) {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 }
 
 // 0 at LUM_THRESHOLD and above, rising to HAZE_LIFT_MAX as `horizonRgb`'s
 // luminance falls toward 0. See ADAPTIVE HAZE above for the per-area numbers
 // this produces.
-function hazeLift(horizonRgb) {
+function hazeLift(/** @type {number[]} */ horizonRgb) {
   const room = (LUM_THRESHOLD - lum(horizonRgb)) / LUM_THRESHOLD;
   return HAZE_LIFT_MAX * Math.max(0, Math.min(1, room));
 }
@@ -208,7 +208,7 @@ function hazeLift(horizonRgb) {
 // same guard as every other canvas-texture call site in this repo). Null is
 // the expected answer in that case, not an error; callers use skyBackground()
 // below to fall back to the flat colour this replaces.
-export function skyTexture(top, horizon, warm = null) {
+export function skyTexture(/** @type {number} */ top, /** @type {number} */ horizon, /** @type {number | null} */ warm = null) {
   if (typeof document === 'undefined') return null;
 
   const key = warm === null ? `${top}|${horizon}` : `${top}|${horizon}|${warm}`;
@@ -262,6 +262,6 @@ export function skyTexture(top, horizon, warm = null) {
 // walk.js's dusk swap, weather.js's sunset/rain swaps — goes through this
 // rather than skyTexture directly, so "no canvas support" degrades to
 // today's behaviour instead of an undefined scene.background.
-export function skyBackground(top, horizon, warm = null) {
+export function skyBackground(/** @type {number} */ top, /** @type {number} */ horizon, /** @type {number | null} */ warm = null) {
   return skyTexture(top, horizon, warm) || new THREE.Color(top);
 }

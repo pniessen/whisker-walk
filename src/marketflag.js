@@ -23,13 +23,13 @@ export function marketOn() {
 
 // For tests and harness pages: true or false forces it, null goes back to the
 // address bar.
-export function setMarket(value) {
+export function setMarket(/** @type {unknown} */ value) {
   forced = value === null || value === undefined ? null : !!value;
 }
 
 // The places a walk note may name (main.js passes its list through this):
 // every id, the Market among them (step 4: a Market walk note resumes with the
 // switch or without).
-export function marketResumable(ids) {
+export function marketResumable(/** @type {string[]} */ ids) {
   return ids;
 }

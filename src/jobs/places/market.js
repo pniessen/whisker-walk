@@ -17,8 +17,8 @@ registerJobText({
 });
 registerMarketActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and person models face -z
+const at2 = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {{ x: number, z: number }} */ from, /** @type {{ x: number, z: number }} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and person models face -z
 const P1 = ROLL[0];
 const seller = () => ({ type: 'market-seller', who: 'seller', at: at2(SELLER_START), yaw: yawFacing(SELLER_START, { x: 0, z: 20.5 }) }); // he faces the child
 const cheese = () => ({ type: 'market-cheese', who: 'cheese', at: at2(CHEESE_START), yaw: yawFacing(CHEESE_START, P1) });

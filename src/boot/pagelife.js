@@ -4,7 +4,10 @@
 import { writeResume, snapshotWalk } from '../game/walkresume.js';
 import { createWheelStepper } from '../camzoom.js';
 
-/** Answers noteWalk: the note of the walk in progress (the render loop writes it every few seconds). */
+/**
+ * Answers noteWalk: the note of the walk in progress (the render loop writes it every few seconds).
+ * @param {import('../types/bootdeps.js').PageLifeDeps} d
+ */
 export function attachPageLife(d) {
   const { storage, player, log, haptics, zoomBy, snapPhoto, getSession, getIsTouch } = d;
   // Clan Life Part 2: a fight never waits in a hidden tab. Hiding the page
@@ -28,7 +31,8 @@ export function attachPageLife(d) {
   // tries starts over. Only here: a walk the page is killed in mid-play never
   // gets this far, and uses its tries up (walkresume.js markTried).
   const noteWalkOnHide = () => {
-    if (getSession()?.healthy) getSession().resumeTries = 0;
+    const s = getSession();
+    if (s?.healthy) s.resumeTries = 0;
     noteWalk();
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) noteWalkOnHide(); });
@@ -47,7 +51,8 @@ export function attachPageLife(d) {
   document.addEventListener('mousedown', () => {
     if (getIsTouch()) return; // touch snapping goes through tapWorld — a synthesized
     // mousedown from a button tap must not double-snap.
-    if (getSession() && player.engaged && getSession().cameraMode) snapPhoto(getSession());
+    const s = getSession();
+    if (s && player.engaged && s.cameraMode) snapPhoto(s);
   });
   return noteWalk;
 }

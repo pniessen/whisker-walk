@@ -3,7 +3,7 @@ import { ST } from './moonstages.js';
 import { drawDecor } from './moondecorparts.js';
 import { decorList } from './moondecor.js';
 
-const D = (a) => (a * Math.PI) / 180;
+const D = (/** @type {number} */ a) => (a * Math.PI) / 180;
 
 // The base: the landing site, the dome, the airlock, the Old Dish, the quiet side.
 export const BASE_ROWS = Object.freeze([

@@ -22,14 +22,14 @@ export function roofsOn() {
 
 // For tests and harness pages: true or false forces it, null goes back to the
 // address bar.
-export function setRoofs(value) {
+export function setRoofs(/** @type {unknown} */ value) {
   forced = value === null || value === undefined ? null : !!value;
 }
 
 // The places a walk note may name (main.js hands this to readResume): every
 // place in the save's walks, the Rooftops among them (step 4: a Rooftops walk
 // note resumes with the switch or without).
-export function resumableAreaIds(walks) {
+export function resumableAreaIds(/** @type {Record<string, unknown>} */ walks) {
   return Object.keys(walks);
 }
 

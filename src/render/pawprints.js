@@ -158,9 +158,9 @@ const _o = new THREE.Vector3();
 const _ax = new THREE.Vector3();
 const _ay = new THREE.Vector3();
 const _n = new THREE.Vector3();
-export function groundStrips(scene, /** @type {any} */ ground = FLAT_GROUND) {
+export function groundStrips(/** @type {import('three').Object3D} */ scene, /** @type {any} */ ground = FLAT_GROUND) {
   const out = [];
-  for (const child of scene.children) {
+  for (const child of /** @type {(THREE.Mesh<THREE.PlaneGeometry> & { isInstancedMesh?: boolean })[]} */ (scene.children)) {
     if (!child.isMesh || child.isInstancedMesh || child.geometry?.type !== 'PlaneGeometry') continue;
     const p = child.geometry.parameters;
     child.updateMatrixWorld(true);
@@ -183,7 +183,7 @@ export function groundStrips(scene, /** @type {any} */ ground = FLAT_GROUND) {
 }
 
 // wetAt(areaData, x, z) — water, a deck over water, or a puddle: no print.
-export function wetAt(areaData, x, z) {
+export function wetAt(/** @type {{ waters?: import('../types/render.js').Water[], puddles?: import('../types/render.js').Disc[], ground?: unknown } | null | undefined} */ areaData, /** @type {number} */ x, /** @type {number} */ z) {
   const waters = areaData?.waters;
   if (waters?.length && (onAnyDeck(waters, x, z) || waterClearance(waters, x, z) < 0)) return true;
   // a puddle on another level (a ledge over the floor) doesn't wet this paw
@@ -194,7 +194,7 @@ export function wetAt(areaData, x, z) {
   return false;
 }
 
-function inStrip(s, x, z) {
+function inStrip(/** @type {ReturnType<typeof groundStrips>[number]} */ s, /** @type {number} */ x, /** @type {number} */ z) {
   const dx = x - s.x;
   const dz = z - s.z;
   return Math.abs(dx * s.ux + dz * s.uz) <= s.halfL && Math.abs(-dx * s.uz + dz * s.ux) <= s.halfW;
@@ -203,8 +203,8 @@ function inStrip(s, x, z) {
 // surfaceAt(areaId, areaData, strips, x, z) — the SURFACES key a paw at
 // (x, z) presses into, or null for none. Water, decks over water (the pier,
 // the Docks' bridges) and puddles always take none.
-export function surfaceAt(areaId, areaData, strips, x, z) {
-  const rule = AREA_RULES[areaId];
+export function surfaceAt(/** @type {string} */ areaId, /** @type {Parameters<typeof wetAt>[0]} */ areaData, /** @type {ReturnType<typeof groundStrips>} */ strips, /** @type {number} */ x, /** @type {number} */ z) {
+  const rule = /** @type {Record<string, { ground: string | null, path: string, strip: string | null, wetBand?: boolean }>} */ (AREA_RULES)[areaId];
   if (!rule || wetAt(areaData, x, z)) return null;
   // A non-path strip (a sidewalk, the boardwalk) sits ON TOP of any path it
   // crosses, so it wins; among paths any one will do.
@@ -222,7 +222,7 @@ export function surfaceAt(areaId, areaData, strips, x, z) {
 // strideFor(speed) — metres of travel between one print and the next. A
 // trotting cat reaches further per step, and a longer stride also keeps a
 // sprinting cat from burning through the ring in a second or two.
-export function strideFor(speed) {
+export function strideFor(/** @type {number} */ speed) {
   return Math.min(0.6, Math.max(0.24, 0.22 + 0.06 * (speed || 0)));
 }
 
@@ -231,7 +231,7 @@ export function strideFor(speed) {
 // HOLD of its life, then a smooth fade to 0 at `life` seconds; also faded out
 // over the last RING_FADE slots before the ring reuses it. `behind` is how
 // many prints have been laid since this one.
-export function printAlpha(age, life, behind = 0, capacity = Infinity) {
+export function printAlpha(/** @type {number} */ age, /** @type {number} */ life, behind = 0, capacity = Infinity) {
   if (age < 0 || !(life > 0)) return 0;
   const u = Math.min(1, Math.max(0, (age - HOLD * life) / ((1 - HOLD) * life)));
   const ageFade = 1 - u * u * (3 - 2 * u);
@@ -241,7 +241,7 @@ export function printAlpha(age, life, behind = 0, capacity = Infinity) {
 
 // A small deterministic 0..1 hash of an integer, for per-print jitter (never
 // the walk's seeded RNG — see the header).
-function jitter(n, salt) {
+function jitter(/** @type {number} */ n, /** @type {number} */ salt) {
   let h = Math.imul((n | 0) ^ Math.imul(salt, 0x9e3779b1), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -263,13 +263,13 @@ export function createTrail(strideScale = 1) {
   let speed = 0;
   let seq = 0;
 
-  function reset(x, z) {
+  function reset(/** @type {number} */ x, /** @type {number} */ z) {
     lastX = x; lastZ = z;
     anchorX = NaN; anchorZ = NaN;
     travelled = 0;
   }
 
-  function step(x, z, grounded, dt = 1 / 60, out = /** @type {{ x: number, z: number, yaw: number, side: number, seq: number } | null} */ (null)) {
+  function step(/** @type {number} */ x, /** @type {number} */ z, /** @type {boolean} */ grounded, dt = 1 / 60, out = /** @type {{ x: number, z: number, yaw: number, side: number, seq: number } | null} */ (null)) {
     if (!Number.isFinite(lastX)) { reset(x, z); return null; }
     const dx = x - lastX;
     const dz = z - lastZ;
@@ -328,16 +328,16 @@ const NO_PRINTS = Object.freeze({ mesh: null, capacity: 0, count: 0, update() {}
 // tier with prints off.
 // With `glitter` (the birthday) the ring is GLITTER_PRINTS on every tier and
 // place; `reducedMotion` then means fewer specks, twinkling slowly.
-export function createPawPrints(scene, { areaId, areaData, tier, glitter = false, reducedMotion = false } = /** @type {any} */ ({})) {
+export function createPawPrints(/** @type {import('three').Object3D} */ scene, { areaId, areaData, tier, glitter = false, reducedMotion = false } = /** @type {any} */ ({})) {
   const capacity = glitter ? GLITTER_PRINTS : Math.floor(tier?.pawPrints ?? 0);
   const life = glitter ? GLITTER_LIFE : tier?.pawFade ?? 0;
-  if ((!glitter && !AREA_RULES[areaId]) || !(capacity > 0) || !(life > 0)) return NO_PRINTS;
+  if ((!glitter && !AREA_RULES[/** @type {keyof typeof AREA_RULES} */ (areaId)]) || !(capacity > 0) || !(life > 0)) return NO_PRINTS;
   // [share of the specks lit, twinkle rate]
   const sparkle = reducedMotion ? { density: 0.2, rate: 0.7 } : { density: 0.42, rate: 5 };
 
   const ground = groundOf(areaData);
   const strips = groundStrips(scene, ground);
-  const trail = createTrail(glitter ? 1 : AREA_RULES[areaId]?.stride ?? 1);
+  const trail = createTrail(glitter ? 1 : /** @type {Record<string, { stride?: number }>} */ (AREA_RULES)[areaId]?.stride ?? 1);
 
   const material = new THREE.MeshStandardMaterial({
     color: 0xffffff,
@@ -475,18 +475,18 @@ float pawDist(vec2 p) {
   const gn = { x: 0, z: 0 };
   const n3 = new THREE.Vector3();
   const qt = new THREE.Quaternion();
-  const colors = {};
+  const colors = /** @type {Record<string, THREE.Color>} */ ({});
   for (const [k, s] of Object.entries(SURFACES)) colors[k] = new THREE.Color(s.color);
   let laid = 0;
   let now = 0;
   // The print laid this frame, reused: update() returns it, so it is only
   // good until the next update (the render loop ignores it; tests read it
   // straight away).
-  const print = { x: 0, z: 0, yaw: 0, side: 0, seq: 0, kind: null };
+  const print = { x: 0, z: 0, yaw: 0, side: 0, seq: 0, kind: /** @type {string | null} */ (null) };
 
   // lay(print, kind) — write one print into the next ring slot.
-  function lay(pr, kind) {
-    const s = glitter ? GLITTER : SURFACES[kind];
+  function lay(/** @type {{ x: number, z: number, yaw: number }} */ pr, /** @type {string} */ kind) {
+    const s = glitter ? GLITTER : SURFACES[/** @type {keyof typeof SURFACES} */ (kind)];
     const slot = laid % capacity;
     q.setFromAxisAngle(up, pr.yaw);
     p3.set(pr.x, glitter ? GLITTER_Y : PRINT_Y, pr.z);

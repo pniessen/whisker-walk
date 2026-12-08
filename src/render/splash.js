@@ -71,7 +71,7 @@ const RING_ALPHA = 0.55;
 // `lift` is how high the cat is drawn above its paws' ground (a pounce's hop,
 // player.hopY). A running entry made mid-hop waits on st.entryPending and
 // splashes on the frame the paws come down, still in the water (Polish 3).
-export function splashEmits(st, speed, dt, reducedMotion, out, lift = 0) {
+export function splashEmits(/** @type {import('../types/render.js').WaterState} */ st, /** @type {number} */ speed, /** @type {number} */ dt, /** @type {boolean} */ reducedMotion, /** @type {{ drops: number, wake: number, ring: number, puff: number }} */ out, lift = 0) {
   out.drops = 0;
   out.wake = 0;
   out.ring = 0;
@@ -159,7 +159,7 @@ const EVENING_SPLASH = Object.freeze({
 });
 
 // createSplash(scene, { areaData, tier, reducedMotion })
-export function createSplash(scene, { areaData, tier, reducedMotion = false } = /** @type {any} */ ({})) {
+export function createSplash(/** @type {import('three').Object3D} */ scene, { areaData, tier, reducedMotion = false } = /** @type {any} */ ({})) {
   if (!areaData?.waters?.length) return NO_SPLASH;
   const dropCap = Math.max(1, Math.floor(tier?.splashDrops ?? 32));
   const ringCap = Math.max(1, Math.floor(tier?.splashRings ?? 20));
@@ -227,7 +227,7 @@ diffuseColor.a *= vRingAlpha;`);
     return seed / 4294967296;
   };
 
-  function spawnDrop(x, y, z, vx, vy, vz, ttl) {
+  function spawnDrop(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz, /** @type {number} */ ttl) {
     const o = (dropHead % dropCap) * 8;
     dropHead++;
     dp[o] = x; dp[o + 1] = y; dp[o + 2] = z;
@@ -236,7 +236,7 @@ diffuseColor.a *= vRingAlpha;`);
   }
 
   // k is the cat's scale: a kitten's ring is a kitten-sized ring (Polish 3).
-  function spawnRing(x, z, vx, vz, kind, k) {
+  function spawnRing(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ vx, /** @type {number} */ vz, /** @type {{ ttl: number, r0: number, r1: number }} */ kind, /** @type {number} */ k) {
     const o = (ringHead % ringCap) * 8;
     ringHead++;
     rp[o] = x; rp[o + 1] = z; rp[o + 2] = vx; rp[o + 3] = vz;
@@ -245,7 +245,7 @@ diffuseColor.a *= vRingAlpha;`);
 
   // n drops from around (x, z) at height y, flung out at hMin..hMax m/s
   // horizontally and vMin..vMax up.
-  function burst(n, x, y, z, spread, hMin, hMax, vMin, vMax, ttl) {
+  function burst(/** @type {number} */ n, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ spread, /** @type {number} */ hMin, /** @type {number} */ hMax, /** @type {number} */ vMin, /** @type {number} */ vMax, /** @type {number} */ ttl) {
     for (let i = 0; i < n; i++) {
       const a = ((i + rand()) / n) * Math.PI * 2;
       const c = Math.cos(a);
@@ -258,7 +258,7 @@ diffuseColor.a *= vRingAlpha;`);
   // track(st, x, z, yaw, speed, scale, dt, lift = 0) — once per frame per cat
   // in view, after its water state has stepped this frame. `lift` is the
   // cat's hop height (see splashEmits); a co-walker's is always 0.
-  function track(st, x, z, yaw, speed, scale, dt, lift = 0) {
+  function track(/** @type {import('../types/render.js').WaterState | null | undefined} */ st, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ speed, /** @type {number} */ scale, /** @type {number} */ dt, lift = 0) {
     if (!st) return;
     const k = scale > 0 ? scale : 1;
     splashEmits(st, speed, dt, reducedMotion, out, lift);
@@ -299,14 +299,14 @@ diffuseColor.a *= vRingAlpha;`);
   // emitAt(x, z, { ring = true, drops = 0, k = 1 }) — a splash from something
   // other than a cat (a jumping fish): one FISH_RING and/or `drops` droplets
   // thrown up with the entry-splash spread. Nothing under reduced motion.
-  function emitAt(x, z, /** @type {{ ring?: boolean, drops?: number, k?: number }} */ { ring = true, drops: n = 0, k = 1 } = {}) {
+  function emitAt(/** @type {number} */ x, /** @type {number} */ z, /** @type {{ ring?: boolean, drops?: number, k?: number }} */ { ring = true, drops: n = 0, k = 1 } = {}) {
     if (reducedMotion) return;
     if (ring) spawnRing(x, z, 0, 0, FISH_RING, k);
     if (n > 0) burst(n, x, RING_Y, z, 0, 0.4, 0.9, 1.4, 2.0, DROP_TTL);
   }
 
   // update(dt) — once per frame, after every track(): ages, moves and draws.
-  function update(dt) {
+  function update(/** @type {number} */ dt) {
     const t = Math.max(0, dt || 0);
     let n = 0;
     quat.identity();
@@ -378,8 +378,8 @@ diffuseColor.a *= vRingAlpha;`);
     update,
     // setEvening(null | 'sunset' | 'dusk') — tint the rings and drops; called
     // once per walk, so no per-frame cost.
-    setEvening(mode) {
-      const e = EVENING_SPLASH[mode];
+    setEvening(/** @type {string} */ mode) {
+      const e = EVENING_SPLASH[/** @type {keyof typeof EVENING_SPLASH} */ (mode)];
       ringMat.color.setHex(e ? e.ring : 0xffffff);
       dropMat.color.setHex(e ? e.drop : 0xdff3ff);
     },

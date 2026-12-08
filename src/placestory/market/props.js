@@ -21,9 +21,13 @@ function shape(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ colo
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g.applyMatrix4(_m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s));
 }
+/** @param {number} w @param {number} h @param {number} d @param {number} c @param {number} [x] @param {number} [y] @param {number} [z] @param {number} [rx] @param {number} [ry] @param {number} [rz] */
 const box = (w, h, d, c, x, y, z, rx, ry, rz) => shape(new THREE.BoxGeometry(w, h, d), c, x, y, z, rx, ry, rz);
+/** @param {number} top @param {number} bottom @param {number} h @param {number} c @param {number} [x] @param {number} [y] @param {number} [z] @param {number} [rx] @param {number} [ry] @param {number} [rz] @param {number} [sides] */
 const cyl = (top, bottom, h, c, x, y, z, rx, ry, rz, sides = 8) => shape(new THREE.CylinderGeometry(top, bottom, h, sides), c, x, y, z, rx, ry, rz);
+/** @param {number} r @param {number} c @param {number} x @param {number} y @param {number} z @param {number} [wide] @param {number} [high] */
 const ball = (r, c, x, y, z, wide = 7, high = 5) => shape(new THREE.SphereGeometry(r, wide, high), c, x, y, z);
+/** @param {number} r @param {number} tube @param {number} c @param {number} [x] @param {number} [y] @param {number} [z] @param {number} [rx] @param {number} [ry] @param {number} [rz] @param {number} [round] */
 const ring = (r, tube, c, x, y, z, rx, ry, rz, round = 10) => shape(new THREE.TorusGeometry(r, tube, 4, round), c, x, y, z, rx, ry, rz);
 // a flat three-cornered piece standing in x-y, seen from both sides
 function pennant(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ color, x = 0, y = 0, z = 0) {
@@ -34,6 +38,7 @@ function pennant(/** @type {number} */ w, /** @type {number} */ h, /** @type {nu
   g.setIndex([0, 1, 2, 3, 4, 5]);
   return shape(g, color, x, y, z);
 }
+/** @param {number} r @param {number} c @param {number} x @param {number} y @param {number} z @param {number} [sides] */
 const disc = (r, c, x, y, z, sides = 10) => cyl(r, r, 0.012, c, x, y, z, Math.PI / 2, 0, 0, sides); // facing +z
 
 // The shapes, one after another in one geometry (all are indexed, with these four attributes). Done here, not with three's

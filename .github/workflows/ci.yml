@@ -31,6 +31,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run typecheck:nia
       - run: npm run lint
       - run: npm run anycheck
       - run: npm run filesize
