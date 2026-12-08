@@ -14,6 +14,7 @@
 // sets the result as text (textContent) or escapes it (escapeHtml), never as
 // HTML.
 import { words } from './wordset.js';
+import { IS_FAMILY } from './familyflag.js';
 import { tvState, padText, padFix } from './tvseam.js';
 
 const same = (s) => Object.freeze({ touch: s, keys: s });
@@ -158,6 +159,10 @@ export const WORDS = Object.freeze({
   'settings.crash-copy': same('Copy report'),
   'settings.crash-copied': same('Report copied 📋'),
   'settings.crash-copy-hint': same('Touch and keep the text, then choose Copy.'),
+  // The grown-ups' sheet: which edition this build is and whether cloud saves are in it.
+  'grownups.build-public-on': same('Edition: Public · Cloud saves: on'),
+  'grownups.build-public-off': same('Edition: Public · Cloud saves: off (not set up)'),
+  'grownups.build-family': same('Edition: Family · Cloud saves: off (private edition)'),
   // Performance log (src/perflog.js): kept on this device, copied out by hand.
   'settings.perf-note': same('How smooth the game runs on this device.'),
   'settings.perf-show': same('Performance log'),
@@ -205,4 +210,9 @@ export function line(id, { touch = false, glyph = false, ...slots } = /** @type 
 // touch mode pick (the goals' "how" line).
 export function bothForms(id, slots = {}) {
   return { touch: line(id, { ...slots, touch: true }), keys: line(id, { ...slots, touch: false }) };
+}
+
+/** The Advanced settings line: which edition this is and whether cloud saves are in it. */
+export function editionLine(/** @type {boolean} */ cloudOn) {
+  return line(IS_FAMILY ? 'grownups.build-family' : cloudOn ? 'grownups.build-public-on' : 'grownups.build-public-off');
 }

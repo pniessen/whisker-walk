@@ -1,0 +1,131 @@
+// The walkable world map's landmarks for her board's places (the Pines, the Moor, the River, the Woods, the Gorge) and the places
+// a teleport gate leads to (the Treehouse village, the Reef, the Crystal Cave, the Moon, the Jungle lodge, Snowville): each a small
+// miniature of the place itself. See landmarks.js (the street places, and drawLandmark) and landmarkkit.js (the pieces).
+
+/** @typedef {import('./landmarkkit.js').Kit} Kit */
+
+/** @type {Record<string, (k: Kit) => void>} */
+export const BOARD_LANDMARKS = {
+  pines(k) { // the Pines and Swamp: a stand of tall firs by a reedy pool, a round tree, toadstools and rocks
+    const { x, y, z } = k;
+    for (const [dx, dz, sc, c] of [[-3.6, -1, 1.3, 0x3f7a58], [-1.6, -2, 1.75, 0x356b4e], [0.6, -1.2, 1.45, 0x4a8664], [2.4, -2.2, 1.2, 0x3f7a58], [4.2, -0.8, 1, 0x356b4e]]) k.fir(x + dx, z + dz, sc, c);
+    k.water(x - 1.2, z + 2, 1.6, 0x4f8fb0, 1.6);
+    for (let i = 0; i < 6; i++) k.cone(x - 3.6 + (i % 3) * 0.3, y, z + 1.6 + Math.floor(i / 3) * 0.6, 0.08, 1.2 + (i % 2) * 0.4, i % 2 ? 0x8a6a3a : 0x7fae5a, 3);
+    k.tree(x + 2.8, z + 1.4, 0.65, 0x6cba5a);
+    for (const dx of [1.2, 1.6]) { k.box(x + dx, y, z + 2.6, 0.12, 0.35, 0.12, 0xf3e8d0); k.cone(x + dx, y + 0.35, z + 2.6, 0.3, 0.25, 0xe5484d, 6); }
+    k.drum(x + 4.4, y - 0.1, y + 0.6, z + 2, 0.6, 0x9a98a0, 0x8a8890, 5, 0.3);
+  },
+  moor(k) { // the Moor: wide open heath, a channel of water with a log bridge, standing stones, heather and a lone tree
+    const { x, y, z } = k;
+    k.box(x - 0.6, y - 0.05, z + 1.4, 9.4, 0.08, 1.4, 0x4f8fc0);
+    k.box(x - 3.4, y + 0.1, z + 1.4, 0.7, 0.3, 2.2, 0x7a5230); k.box(x - 3.4, y + 0.15, z + 0.6, 0.12, 0.6, 0.12, 0x5a3a20);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; k.box(x + 1 + Math.sin(a) * 2.6, y, z - 1.4 + Math.cos(a) * 1.6, 0.8, 2.2 + (i % 2) * 1.4, 0.7, 0x9a98a8, a); }
+    k.box(x + 1, y + 3.4, z - 1.4, 2.4, 0.5, 0.7, 0x8a8898);
+    for (const [dx, dz] of [[-3.6, -1], [-2.4, -2.2], [-4, 0.2], [3.8, 0.4], [4.2, -2], [-1, -2.8]]) k.ball(x + dx, y, z + dz, 0.6, 0xa86ab8, 3, 6, 0.7);
+    k.tree(x - 3.4, z - 2.8, 0.8, 0x6a9a52);
+    for (const [dx, dz] of [[2.6, 2.4], [-3.8, 2.4]]) k.drum(x + dx, y - 0.1, y + 0.45, z + dz, 0.5, 0x9a98a0, 0x8a8890, 5, 0.25);
+  },
+  river(k) { // the River and Marshes: a lily pond, reeds and cattails, willows, a little jetty and stepping stones
+    const { x, y, z } = k;
+    k.water(x, z + 0.6, 2.4, 0x5a9ab8, 1.5);
+    for (const [dx, dz] of [[-1.4, 0.2], [0.8, 1], [1.6, -0.2], [-0.4, 1.6]]) { k.disc(x + dx, y + 0.08, z + dz, 0.4, 0x4ea64a, 6); }
+    k.disc(x + 0.8, y + 0.12, z + 1, 0.15, 0xf08aa8, 5);
+    for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + (i / 9) * Math.PI; k.cone(x + Math.sin(a) * 4, y, z + 0.6 + Math.cos(a) * 2.8, 0.08, 1.3 + (i % 3) * 0.3, i % 3 ? 0x7fae5a : 0x8a6a3a, 3); if (i % 3 === 0) k.box(x + Math.sin(a) * 4, y + 1.3, z + 0.6 + Math.cos(a) * 2.8, 0.14, 0.35, 0.14, 0x6b4426); }
+    for (const [dx, dz, sc] of [[-3.6, -1.8, 1], [3.4, -2, 1.15]]) { k.tree(x + dx, z + dz, sc, 0x8fbf6a); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; k.box(x + dx + Math.sin(a) * 1.1 * sc, y + 1.2 * sc, z + dz + Math.cos(a) * 1.1 * sc, 0.1, 1.2 * sc, 0.1, 0x7fae5a); } }
+    k.box(x + 2.6, y + 0.15, z + 1.6, 2.2, 0.15, 0.9, 0xa8703a); for (const e of [1.8, 3.4]) k.box(x + e, y - 0.3, z + 2, 0.16, 0.6, 0.16, 0x6b4426);
+    for (let i = 0; i < 4; i++) k.drum(x - 3 + i * 0.7, y, y + 0.12, z + 2.6 + (i % 2) * 0.3, 0.28, 0xb0aaa0, 0x9a948a, 6);
+    k.part('frog', [x + 1.6, y + 0.1, z - 0.2], () => k.ball(x + 1.6, y + 0.18, z - 0.2, 0.2, 0x4cc38a, 3, 5, 0.7));
+  },
+  woods(k) { // the Woods: a great oak, a ring of round trees, crossing dirt paths, a stream, a stump, a log and toadstools
+    const { x, y, z } = k;
+    k.box(x, y, z + 1.6, 9, 0.04, 1, 0xb08a5a); k.box(x + 1.4, y, z, 1, 0.04, 5, 0xb08a5a);
+    k.box(x - 1, y - 0.02, z - 2.6, 8.6, 0.06, 0.6, 0x5aa8d8);
+    k.drum(x - 1.4, y, y + 3, z - 0.6, 0.6, null, 0x7a5230, 7); k.ball(x - 1.4, y + 4.4, z - 0.6, 2.5, 0x5eae52, 4, 9, 0.85); k.ball(x - 0.2, y + 3.6, z - 0.2, 1.4, 0x6cba5a, 3, 7);
+    for (const [dx, dz, sc, c] of [[3.4, -1.4, 0.9, 0x4e9a46], [-4.4, 0.4, 0.75, 0x6cba5a], [4.4, 1, 0.7, 0x5eae52]]) k.tree(x + dx, z + dz, sc, c);
+    k.drum(x + 2.6, y, y + 0.4, z + 2.6, 0.45, 0xd9b98a, 0x7a5230, 8);
+    k.box(x - 3.4, y, z + 2.6, 2, 0.45, 0.45, 0x7a5230, 0.3);
+    for (const dx of [-2.2, -1.8]) { k.box(x + dx, y, z + 1, 0.12, 0.35, 0.12, 0xf3e8d0); k.cone(x + dx, y + 0.35, z + 1, 0.32, 0.25, 0xe5484d, 6); }
+    k.part('squirrel', [x + 3.4, y, z - 0.6], () => { k.box(x + 3.4, y, z - 0.6, 0.3, 0.35, 0.45, 0xc0622e); k.box(x + 3.4, y + 0.2, z - 0.95, 0.2, 0.5, 0.2, 0xc0622e); });
+  },
+  gorge(k) { // the Gorge: tall sandy canyon walls in layers, the blue stream down the middle, firs on the rims, a rope bridge
+    const { x, y, z } = k;
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 4; i++) k.box(x + sx * (2.4 + i * 0.12), y + i * 1.6, z - 2, 2.6 - i * 0.2, 1.6, 4 - i * 0.3, [0xd9c39a, 0xc9ae88, 0xe3cfa6, 0xbfa27a][i]);
+      k.fir(x + sx * 3.2, z - 2.2, 0.7, 0x3f7a58, 0, y + 6.4); k.fir(x + sx * 2.4, z - 0.4, 0.55, 0x4a8664, 0, y + 6.4);
+    }
+    k.box(x, y - 0.05, z - 1.6, 1.2, 0.1, 4.6, 0x5aa8d8);
+    k.box(x, y, z + 2.2, 2.6, 0.06, 1.6, 0xe8d6a3);
+    k.part('bridge', [x, y + 5.6, z - 1.6], () => { for (let i = 0; i < 7; i++) k.box(x - 1.5 + i * 0.5, y + 5.6 - Math.sin((i / 6) * Math.PI) * 0.35, z - 1.6, 0.4, 0.08, 0.9, 0xa8703a); for (const e of [-0.45, 0.45]) k.box(x, y + 6.2, z - 1.6 + e, 3.4, 0.04, 0.04, 0xd9c39a); });
+    for (const [dx, dz] of [[-2.2, 1.8], [2.4, 1.2]]) k.drum(x + dx, y, y + 0.5, z + dz, 0.4, 0xb0a080, 0x9a8a6a, 5, 0.2);
+  },
+  treehouse(k) { // the Treehouse village: two great trees with huts on their platforms, a rope bridge between, a ladder, lanterns
+    const { x, y, z } = k;
+    for (const [dx, dz, ph, hut] of [[-2.6, -0.8, 2.8, 0xd9a86c], [2.8, -1.4, 3.6, 0xc58a4a]]) {
+      k.drum(x + dx, y, y + ph + 3.2, z + dz, 0.75, null, 0x7a5230, 8, 0.5);
+      k.drum(x + dx, y + ph - 0.2, y + ph, z + dz, 1.9, 0xb98a58, 0x8a5a2b, 12);
+      k.house(x + dx, z + dz + 0.2, 1.7, 1.4, 1.2, hut, 0xb5533c, { y: y + ph, win: 1 });
+      k.ball(x + dx, y + ph + 4, z + dz, 2.3, 0x4e9a46, 4, 9, 0.8); k.ball(x + dx + 1, y + ph + 3.2, z + dz + 0.6, 1.3, 0x5eae52, 3, 7);
+      k.box(x + dx + 1.8, y + ph - 0.5, z + dz + 0.4, 0.2, 0.3, 0.2, 0xffd36a);
+    }
+    for (let i = 0; i < 8; i++) { const t = i / 7; k.box(x - 0.8 + t * 1.8, y + 2.8 + t * 0.8 - Math.sin(t * Math.PI) * 0.4, z - 1.1, 0.25, 0.08, 0.8, 0xa8703a); }
+    for (let i = 0; i < 5; i++) k.box(x - 2.6, y + i * 0.55, z + 1.2, 0.9, 0.08, 0.08, 0x8a5a2b);
+    for (const e of [-0.45, 0.45]) k.box(x - 2.6 + e, y, z + 1.2, 0.08, 2.8, 0.08, 0x8a5a2b);
+    k.box(x + 3.6, y, z + 2.2, 0.14, 0.9, 0.14, 0x6b4426); k.box(x + 3.6, y + 0.9, z + 2.2, 0.6, 0.4, 0.35, 0xe5484d);
+  },
+  reef(k) { // the Reef: the stone arch gate, branching coral, sea fans, seaweed, a lifebuoy, a crab and fish
+    const { x, y, z } = k;
+    for (const sx of [-1, 1]) k.box(x + sx * 1.8, y, z - 1, 1, 4, 1.1, 0x8a8f99);
+    k.box(x, y + 4, z - 1, 5, 0.9, 1.3, 0x7a808a); k.box(x, y, z - 1.45, 2.6, 4, 0.1, 0xdff4f8);
+    for (let i = 0; i < 5; i++) k.cone(x - 1.6 + i * 0.8, y + 4.9, z - 1, 0.18, 0.5, [0xff7a8a, 0xf2d24a, 0x3d8fe0, 0xb98cf0, 0x4cc38a][i], 4);
+    for (const [dx, dz, r, c] of [[-4, 0.4, 0.6, 0xff7a8a], [-3, 1.6, 0.5, 0xf5a25a], [3.4, 0.6, 0.7, 0xe86aa8], [4.2, -1.2, 0.5, 0xffb347]]) { k.cone(x + dx, y, z + dz, r, 2.4 + r * 2, c, 6); k.cone(x + dx + 0.5, y, z + dz + 0.3, r * 0.6, 1.7, k.dim(k.C(c), 1.1), 6); }
+    for (const [dx, dz] of [[3.6, 2], [-3.8, 1.6], [4.6, 1.2]]) for (let i = 0; i < 2; i++) k.cone(x + dx + i * 0.3, y, z + dz, 0.12, 2 + i * 0.5, 0x3f9a4a, 3);
+    k.ring(x + 3.2, y + 0.1, z - 2.4, 0.4, 0.75, 0xe5484d, 8);
+    k.part('crab', [x - 2.8, y, z + 2.6], () => { k.box(x - 2.8, y, z + 2.6, 1.4, 0.55, 1, 0xe5484d); for (const sx of [-1, 1]) k.box(x - 2.8 + sx * 0.95, y + 0.3, z + 2.9, 0.6, 0.35, 0.4, 0xe5484d); for (const sx of [-0.3, 0.3]) k.box(x - 2.8 + sx, y + 0.55, z + 3, 0.18, 0.35, 0.18, 0x222222); });
+    k.part('fish', [x + 2.4, y + 2.6, z - 2.4], () => { k.box(x + 2.4, y + 2.4, z - 2.4, 0.8, 0.45, 0.25, 0xf2a03a); k.tri([x + 2.8, y + 2.6, z - 2.4], [x + 3.3, y + 2.9, z - 2.4], [x + 3.3, y + 2.3, z - 2.4], 0xf2a03a); k.tri([x + 3.3, y + 2.9, z - 2.4], [x + 2.8, y + 2.6, z - 2.4], [x + 3.3, y + 2.3, z - 2.4], 0xf2a03a); });
+  },
+  crystal(k) { // the Crystal Cave: a purple cave mound with its dark mouth, great blue crystals, a glowing pool, blue mushrooms
+    const { x, y, z } = k;
+    k.ball(x, y - 0.4, z - 3, 3.6, 0x6a4a8a, 4, 10, 0.75); k.ball(x, y - 0.4, z - 0.9, 1.4, 0x241a30, 3, 8, 1.1);
+    /** @type {(gx: number, gz: number, r: number, h: number, c: number, lean?: number) => void} */
+    const gem = (gx, gz, r, h, c, lean = 0) => { k.drum(gx, y, y + h, gz, r, null, c, 6, r * 0.9); k.cone(gx + lean, y + h, gz, r * 0.9, r * 1.8, k.dim(k.C(c), 1.15), 6); };
+    gem(x - 3, z + 0.4, 0.7, 3.4, 0x7fd0f0); gem(x - 2.2, z + 1, 0.45, 2.2, 0xb98cf0); gem(x - 3.8, z + 1.2, 0.4, 1.6, 0x9fe8f8);
+    gem(x + 3, z + 0.2, 0.8, 4, 0x7fd0f0); gem(x + 3.9, z + 1, 0.45, 2, 0xe58cf0); gem(x + 2.2, z + 1.2, 0.35, 1.4, 0x9fe8d8);
+    k.water(x + 0.4, z + 2.2, 1.3, 0x9ff0f8, 1.5);
+    for (const [dx, dz, sc] of [[-3.4, 2.8, 1], [-2.9, 3.2, 0.7], [3.2, 3, 0.8]]) { k.drum(x + dx, y, y + 0.7 * sc, z + dz, 0.1, null, 0xe8e0f0, 5); k.ball(x + dx, y + 0.7 * sc, z + dz, 0.4 * sc, 0x7fb8f0, 3, 6, 0.5); }
+  },
+  moon(k) { // the Moon: a pale moon behind, the lunar lander on its legs, a flag, a monolith, craters, and the Earth hanging in the sky
+    const { x, y, z } = k;
+    k.ball(x - 1.6, y + 3.6, z - 3, 3, 0xf6f1d8, 5, 10); k.ball(x - 0.4, y + 4.8, z - 0.4, 0.6, 0xd8d1b0, 3, 6); k.ball(x - 3, y + 2.8, z - 0.5, 0.45, 0xd8d1b0, 3, 6);
+    const lx = x + 3.4, lz = z + 0.2;
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { k.box(lx + dx * 0.8, y, lz + dz * 0.8, 0.12, 1.2, 0.12, 0xb8b8b8); k.disc(lx + dx * 0.95, y + 0.03, lz + dz * 0.95, 0.25, 0xb8b8b8, 6); }
+    k.box(lx, y + 1.1, lz, 1.8, 1, 1.8, 0xe0b84a); k.box(lx, y + 2.1, lz, 1.4, 1.1, 1.4, 0xe8e8ee); k.box(lx, y + 2.4, lz + 0.71, 0.5, 0.4, 0.06, 0x223344);
+    k.flag('flag', x - 3.4, z + 2.2, 2.2, 0x3d8fe0);
+    k.box(x - 4.4, y, z - 0.6, 0.9, 3.2, 0.3, 0x2a2a30);
+    for (const [dx, dz, r] of [[0.4, 1, 0.8], [-1.4, 2.4, 0.5], [3.8, 2.6, 0.6]]) k.ring(x + dx, y + 0.04, z + dz, r * 0.6, r, 0xa8a8b0, 10); // (craters: flat)
+    k.part('earth', [x + 4, y + 7.2, z - 1.6], () => { k.ball(x + 4, y + 7.2, z - 1.6, 0.9, 0x3d8fe0, 4, 8); k.ball(x + 4.2, y + 7.5, z - 1.05, 0.45, 0x4cc38a, 2, 5, 0.4); });
+  },
+  jungle(k) { // the Jungle lodge: a long wooden lodge on stilts under a steep sloping roof, its deck and steps, palms and broad trees
+    const { x, y } = k, z = k.z - 1; // (the lodge stands back, clear of the plaza's middle)
+    for (let i = 0; i < 5; i++) for (const e of [-1, 1]) k.box(x - 3 + i * 1.5, y, z - 0.8 + e * 1.2, 0.2, 1, 0.2, 0x6b4426);
+    k.box(x, y + 1, z - 0.8, 7, 0.2, 3.2, 0xb98a58); k.box(x - 0.4, y + 1.2, z - 1.2, 5, 1.6, 2, 0xc8a070);
+    k.quad([x - 4, y + 2.4, z + 1.2], [x + 4, y + 2.4, z + 1.2], [x + 4, y + 3.8, z - 2.6], [x - 4, y + 3.8, z - 2.6], 0x7a5a2b);
+    k.quad([x + 4, y + 3.8, z - 2.6], [x - 4, y + 3.8, z - 2.6], [x - 4, y + 3.6, z - 2.7], [x + 4, y + 3.6, z - 2.7], 0x5a3a1a);
+    for (let i = 0; i < 4; i++) k.box(x + 1.2, y + i * 0.25, z + 0.9 + i * 0.3, 1.4, 0.25, 0.3, 0x9a7048);
+    for (const dx of [-2.6, 0.4, 2.4]) k.box(x + dx, y + 1.7, z - 0.18, 0.7, 0.6, 0.06, 0xffe9a0);
+    for (const dx of [-3, -1, 1, 3]) k.ball(x + dx, y + 2.1, z + 1, 0.14, 0xffd36a, 3, 5);
+    k.palm(x - 4.4, z + 1.4, 0.5, 0.8); k.palm(x + 4.4, z + 0.6, -0.5, 0.9);
+    k.tree(x - 4.6, z - 2.6, 0.9, 0x3f9a4a); k.tree(x + 3.8, z - 3, 1, 0x58b35a);
+    for (const [dx, dz] of [[-2.2, 2.6], [2.8, 2.4]]) k.ball(x + dx, y, z + dz, 0.7, 0x3f9a4a, 3, 6, 0.7);
+  },
+  snowville(k) { // Snowville: snowy ground, the great decorated tree with its star, snow-roofed cottages, lamps, bunting, a snowman
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z + 0.4, 4.6, 0xf4f8fb, 20);
+    k.fir(x, z - 2.2, 1.5, 0x2f6a52, 0xf4f8fb);
+    for (let i = 0; i < 10; i++) { const a = i * 2.3, r = 1.6 - (i % 4) * 0.3; k.box(x + Math.sin(a) * r, y + 1.4 + (i % 4) * 1.1, z - 2.2 + Math.cos(a) * r, 0.22, 0.22, 0.22, [0xe5484d, 0xf2d24a, 0x3d8fe0][i % 3]); }
+    k.part('star', [x, y + 6.4, z - 2.2], () => k.ball(x, y + 6.5, z - 2.2, 0.4, 0xf2c230, 3, 5));
+    k.house(x - 3.4, z - 0.4, 2.2, 1.8, 1.5, 0xb7855a, 0xf6fbff, { door: 0xc0392b, chim: 0.8 }); k.house(x + 3.4, z - 0.8, 2.4, 2, 1.7, 0xc0392b, 0xf6fbff, { door: 0x2f6a52 });
+    k.lamp(x - 2.2, z + 0.2, 2.6); k.lamp(x + 2.2, z + 0.2, 2.6);
+    k.bunting('bunting', [x - 2.2, y + 2.6, z + 0.2], [x + 2.2, y + 2.6, z + 0.2], 6, [0xe5484d, 0x2f6a52, 0xf2d24a]);
+    k.ball(x + 2.6, y + 0.45, z + 2.4, 0.5, 0xffffff, 3, 7); k.ball(x + 2.6, y + 1.15, z + 2.4, 0.35, 0xffffff, 3, 7); k.cone(x + 2.6, y + 1.15, z + 2.75, 0.07, 0.3, 0xf2a03a, 4);
+  },
+};

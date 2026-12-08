@@ -137,7 +137,7 @@ export const ROOM_COLLIDERS = Object.freeze([
   ...ORCHID_BENCHES2.flatMap((b) => run(b.x - b.w / 2 + 0.45, b.z, b.x + b.w / 2 - 0.45, b.z, 0.5, 0.9)),
   ...ORCHID_HIBISCUS.map((h) => c(h.x, h.z, 0.5)),
   // cactus house: a ring per cluster, the low walls
-  ...CACTUS_CLUSTERS.map((k) => c(k.x, k.z, k.r)),
+  ...CACTUS_CLUSTERS.map((k) => c(k.x, k.z, Math.max(k.r, 0.85))), // 0.85: the two small cacti at a cluster's foot reach 0.84 m out
   ...CACTUS_LOW_WALLS.flatMap((w) => run(w[0], w[1], w[2], w[3], 0.4, 0.7)),
   // butterfly room: the hedge, the shrubs, the bench
   ...BUTTERFLY_HEDGE.map((h) => c(h.x, h.z, 0.5)),

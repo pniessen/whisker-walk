@@ -219,7 +219,7 @@ describe('the card on a walk', () => {
     expect(wantsAuto({ place: 'moon', state: st, visits: 0, lesson: { finished: false, skipped: false } })).toBe(false);
     expect(wantsAuto({ place: 'moon', state: st, visits: 0, lesson: { finished: true } })).toBe(true);
     expect(wantsAuto({ place: 'house' })).toBe(true);
-    expect(wantsAuto({ place: 'park' })).toBe(false);
+    expect(wantsAuto({ place: 'seaside' })).toBe(false);
     const p = page();
     const c = createStoryCard({ doc: p.doc, win: p.win, place: 'farm', progression: prog('farm'), visits: 5 });
     expect(c.isOpen()).toBe(true);
@@ -319,7 +319,7 @@ describe('the card on a walk', () => {
   });
   it('does nothing without a page, and nothing for a place with no story', () => {
     expect(createStoryCard({ doc: null, place: 'moon', progression: prog('moon') }).isOpen()).toBe(false);
-    expect(createStoryCard({ doc: page().doc, place: 'park', progression: prog('park') }).isOpen()).toBe(false);
+    expect(createStoryCard({ doc: page().doc, place: 'seaside', progression: prog('seaside') }).isOpen()).toBe(false);
   });
 });
 

@@ -3,13 +3,14 @@
 // no clan, place or series word (a place's name comes from the word tables), so they are the same in every word set.
 export const LINES = Object.freeze({
   'wwm.title': 'Choose a place',
-  'wwm.hint.touch': 'Tap a place or a path. Your cat walks there.',
-  'wwm.hint.keys': 'Click a place or a path, or use the arrow keys. Your cat walks there.',
+  'wwm.hint.touch': 'Tap a place or a path to walk there. Two fingers zoom, look around and tilt.',
+  'wwm.hint.keys': 'Click a place or path, or use the arrows. Scroll zooms, right-drag looks around.',
   'wwm.list': 'List',
   'wwm.list.title': 'All places',
   'wwm.list.back': 'Back to the map',
   'wwm.whole': 'Whole map',
   'wwm.near': 'Close up',
+  'wwm.back': 'Back to my cat',
   'wwm.go': 'Go here',
   'wwm.open': (/** @type {number} */ n) => `Open for ${n} 🐾`,
   'wwm.close': 'Close',

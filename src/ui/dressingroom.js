@@ -27,6 +27,7 @@ import { escapeHtml } from '../escapehtml.js';
 import { areaOffer } from '../areaoffer.js';
 import { spotsIn } from '../foundwear/spots/index.js';
 import { shelfShows, holidayPrizeLine } from '../foundwear/holidaywear.js';
+import { monthlyPieceShown } from '../monthly.js';
 
 // Launch A (2026-11-05): home holds the cat, the place and Start; every other
 // screen is a sheet behind one of three doors. `menu` and `places` are the
@@ -305,7 +306,8 @@ export function renderSlotPickerHtml(state, catalog, slot, tryOn, thumbs) {
     // it), no price, no try-on.
     if (a.prize && !owned) {
       // (a Fairground prize is won at one of its games, not by visiting)
-      const how = a.holiday ? holidayPrizeLine(a.holiday) : a.fair ? phrase('fair.prize.locked') : prizeVisit(id) == null ? phrase('wear.areaPrize') : `A surprise at visit ${prizeVisit(id)}`;
+      if (a.monthly && !monthlyPieceShown(a.monthly)) return ''; // a monthly piece shows only once its month has begun, and never with the events off (src/monthly.js)
+      const how = a.monthly ? phrase('wear.monthlyPrize') : a.holiday ? holidayPrizeLine(a.holiday) : a.fair ? phrase('fair.prize.locked') : prizeVisit(id) == null ? phrase('wear.areaPrize') : `A surprise at visit ${prizeVisit(id)}`;
       return `<div class="dr-pick locked prize-surprise"><span class="gift" aria-hidden="true">🎁</span><span>${escapeHtml(how)}</span></div>`;
     }
     if (on) {
