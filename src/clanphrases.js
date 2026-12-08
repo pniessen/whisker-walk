@@ -644,6 +644,11 @@ const LATER = Object.freeze({
   'wear.snowhelmet.name': 'Snowmobile Helmet', // (a placeholder name too)
   // The Treehouse village's found cap (a placeholder name, the same in every set)
   'wear.canopycap.name': 'Canopy Cap',
+  // The monthly events' earned pieces (src/monthly.js), the same in every set.
+  'wear.cosybeanie.name': 'Cosy Mitten Beanie',
+  'wear.kindnesscap.name': 'Kindness Cap',
+  'wear.clovercap.name': 'Lucky Clover Cap',
+  'wear.monthlyPrize': 'Earned in a monthly hunt',
   // The holiday outfits (src/foundwear/holidaywear.js): real-world holiday words, the same in every set. Winter Lights, earned.
   'wear.lanterncharm.name': 'Lantern Charm',
   'wear.snowcap.name': 'Snow Cap',
