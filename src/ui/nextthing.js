@@ -15,6 +15,7 @@ import { escapeHtml } from '../escapehtml.js';
 import { areaOffer } from '../areaoffer.js';
 import { phrase } from '../clanphrases.js';
 import { longDryNext } from '../placestory/longdry/nextwords.js';
+import { firstWeekNudge } from './firstweek.js';
 import { jobsOn } from '../jobs/jobflag.js';
 import { mochiNext } from '../placestory/mochi/next.js';
 import { mochiOn } from '../placestory/hook.js';
@@ -156,8 +157,13 @@ export function nextThing(state, { catalog = CATALOG, present = false, toldNow =
     return { rule: 0, id: 'mochi.next', pic: '🐱', text: `Mochi wants to go to ${nameOf(mochi.place)}.`, action: here ? 'start' : 'place', ...(here ? {} : { place: mochi.place }) };
   }
 
-  // 7. A new place opens after one more walk here. A free one first.
   const here = own(areas, s.area) ? effectiveArea({ area: s.area, edition }, catalog) : null;
+
+  // The first week (?firstweek=1, firstweek.js): five nudges in order. Rule 0, below the guided walk and the home group.
+  const week = firstWeekNudge(s, catalog, here);
+  if (week) return say(0, week.id, week.pic, week.place ? { place: nameOf(week.place), n: week.price } : {}, week.action, week.action === 'place' ? { place: week.place } : {});
+
+  // 7. A new place opens after one more walk here. A free one first.
   const soon = Object.keys(areas).filter((id) => {
     const req = offer(id).requires;
     return !owned.includes(id) && areaShown(areas[id]) && !!req && req.area === here

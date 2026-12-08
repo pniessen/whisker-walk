@@ -660,3 +660,16 @@ export interface ColonyLink {
   id?: string | null;
   partner?: ColonyPartner | null;
 }
+
+/** What the progression method groups (src/prog*api.js) share with createProgression's closure: the live state and its helpers. */
+export interface ProgCtx {
+  storage: SaveStorage;
+  save(): void;
+  adopt(loaded: LoadedState): void;
+  settleRoles(colony: Colony): boolean;
+  state: State;
+  pendingMoves: string[];
+  keepMain: boolean;
+  keyChanged: boolean;
+  api: ReturnType<typeof import('../progression.js').createProgression>;
+}

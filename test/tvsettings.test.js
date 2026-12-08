@@ -115,7 +115,8 @@ describe('a forced load and the switch', () => {
   it('the switch shows what is in force: pending counts as on, ?tv=0 with a saved on shows off', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readSource('src/ui/homebase.js');
-    expect(src).toMatch(/settingsSwitchHtml\('set-tv-mode', !!\(tvState\.on \|\| tvState\.pending\)/);
+    expect(src).toMatch(/tvOn: !!\(tvState\.on \|\| tvState\.pending\)/);
+    expect(readSource('src/ui/settingsadvanced.js')).toContain("settingsSwitchHtml('set-tv-mode', tvOn,");
     let release;
     const loader = createTvLoader({ load: () => new Promise((r) => { release = () => r({ start: async () => ({ stop() {} }) }); }), ctx: () => ({}), settings: createSettings(memStorage()) });
     const p = loader.apply(true);
@@ -146,7 +147,8 @@ describe('the Sound & controls switch', () => {
   it('homebase draws set-tv-mode with its words, and wires it to onTvChange (source check)', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readSource('src/ui/homebase.js');
-    expect(src).toMatch(/settingsSwitchHtml\('set-tv-mode', !!\(tvState\.on \|\| tvState\.pending\), tutorialLine\('pad\.settings\.tv'\)\)/);
+    expect(src).toMatch(/tvOn: !!\(tvState\.on \|\| tvState\.pending\)/);
+    expect(readSource('src/ui/settingsadvanced.js')).toContain("settingsSwitchHtml('set-tv-mode', tvOn, tutorialLine('pad.settings.tv'))");
     expect(src).toMatch(/e\.target\.id === 'set-tv-mode'[\s\S]{0,200}onTvChange\?\.\(/);
     const main = readSource('src/main.js');
     expect(main).toMatch(/onTvChange: \(on\) => tvLoader\.apply\(on\)/);
