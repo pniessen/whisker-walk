@@ -33,8 +33,8 @@ html.tv .coop-lost{font-size:24px}
 html.tv .coop-lost .coop-card{max-width:min(80vw,34em)}
 `;
 
-export function createCards({ doc = document } = /** @type {any} */ ({})) {
-  const make = (tag, cls) => { const e = doc.createElement(tag); if (cls) e.className = cls; return e; };
+export function createCards(/** @type {{ doc?: Document }} */ { doc = document } = {}) {
+  const make = /** @type {<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string) => HTMLElementTagNameMap[K]} */ ((tag, cls) => { const e = doc.createElement(tag); if (cls) e.className = cls; return e; });
   const style = make('style');
   style.textContent = CSS;
   (doc.head ?? doc.body)?.appendChild(style);
@@ -84,7 +84,7 @@ export function createCards({ doc = document } = /** @type {any} */ ({})) {
     joinEl: join,
     lostEl: lost,
     /** The pill: `html` is already escaped (glyphify output); `text` is its plain form for the screen reader. */
-    showJoin(html, text) {
+    showJoin(/** @type {string} */ html, /** @type {string} */ text) {
       if (join.dataset.text === text && !join.hidden) return;
       join.innerHTML = html;
       join.dataset.text = text;
@@ -93,21 +93,21 @@ export function createCards({ doc = document } = /** @type {any} */ ({})) {
     },
     tallyEl: tally,
     /** The walk's tally of who found what (plain text; never saved). */
-    showTally(text) { tally.textContent = text; tally.hidden = false; },
+    showTally(/** @type {string} */ text) { tally.textContent = text; tally.hidden = false; },
     hideTally() { tally.hidden = true; },
     hintsEl: hints,
     /** The standing strip of each player's own buttons (html: glyphify output per player; text: the plain forms). null hides it. */
-    showHints(htmls, texts) {
+    /** @param {string[] | null} htmls @param {string[]} [texts] */ showHints(htmls, texts) {
       if (!htmls) { hints.hidden = true; return; }
-      if (hints.dataset.text !== texts.join('|')) {
+      if (hints.dataset.text !== /** @type {string[]} */ (texts).join('|')) {
         hintOne.innerHTML = htmls[0]; hintTwo.innerHTML = htmls[1];
-        hints.dataset.text = texts.join('|');
-        hints.setAttribute('aria-label', texts.join('. '));
+        hints.dataset.text = /** @type {string[]} */ (texts).join('|');
+        hints.setAttribute('aria-label', /** @type {string[]} */ (texts).join('. '));
       }
       hints.hidden = false;
     },
     hideJoin() { join.hidden = true; join.dataset.text = ''; },
-    showLost({ title: t, hint: h, wait: w, without: wo, onWait: a, onWithout: b }) {
+    showLost(/** @type {{ title: string, hint: string, wait: string, without: string, onWait: () => void, onWithout: () => void }} */ { title: t, hint: h, wait: w, without: wo, onWait: a, onWithout: b }) {
       title.textContent = t; hint.textContent = h; wait.textContent = w; without.textContent = wo;
       onWait = a; onWithout = b;
       lost.setAttribute('aria-label', t);

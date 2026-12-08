@@ -6,7 +6,7 @@ import { addPhrases } from '../clanphrases.js';
 export const RELAY_LINES = Object.freeze({
   'moon.ws.relay.beep': 'Faint beeps! Look by the sled lane, in the station and at Earthrise Rock.',
   'moon.ws.relay.take': 'Pick up the relay part',
-  'moon.ws.relay.got': (n) => `A relay part! ${n} of 3`,
+  'moon.ws.relay.got': (/** @type {number} */ n) => `A relay part! ${n} of 3`,
   'moon.ws.relay.ready': 'All three parts! Go to the station\'s console.',
   'moon.ws.relay.wake': 'Wake the station',
   'moon.ws.relay.awake': 'The station hums awake! Listen at Earthrise Rock.',

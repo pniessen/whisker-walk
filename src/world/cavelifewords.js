@@ -6,7 +6,7 @@ import { addPhrases } from '../clanphrases.js';
 import { CRYSTAL_HINTS } from '../crystalpages.js';
 import { seriesMode, SERIES_ON } from '../wordset.js';
 
-const clan = (everyday, flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
+const clan = (/** @type {string} */ everyday, /** @type {string} */ flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
 
 export const LINES = Object.freeze({
   'cave.life.fish': clan('a school of glowing fish', 'a school of glowing fish, bright as starlight'),

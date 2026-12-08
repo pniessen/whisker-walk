@@ -3,6 +3,7 @@
 import { JOB_PLACES, jobsAgreed, jobsApply, jobsOn, storyDone } from '../jobs/jobflag.js';
 import { growOn } from '../grow.js';
 import { recordJobDone } from '../jobs/jobsave.js';
+import { needsTwoAgreed, needsTwoOn } from '../jobs/needstwoflag.js';
 import { animateCat } from '../cat/animator.js';
 import { aimHead } from '../cat/headaim.js';
 import { buildCat } from '../cat/model.js';
@@ -17,6 +18,7 @@ import { escapeHtml } from '../escapehtml.js';
 
 export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, note }) {
   let mod = /** @type {typeof import('../jobs/index.js') | null} */ (null), loading = /** @type {Promise<void> | null} */ (null);
+  let twoRoom = false; // "needs two" (?needstwo=1): does every member of the room show the moments?
   const placed = new Set(); // areas whose recipes are in (each place is its own lazy chunk)
   // The errands (src/errands/, another lazy chunk): with the switch on, in every job place, story told or not.
   let errandsMod = /** @type {typeof import('../errands/index.js') | null} */ (null), errandsLoading = /** @type {Promise<void> | null} */ (null);
@@ -28,7 +30,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     if (!jobsApply({ areaId, isDen: areaId === 'den', lesson, roomCaps: inRoom && jobsAgreed(getPendingRoom()?.roster, pid, growOn(), areaId), storyDone: storyDone(areaId, progression.state), roomSeed: inRoom ? 0 : undefined })) return null;
     loading ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: jobThree, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone }); mod = m; }, (err) => { loading = null; note('area', err); });
     // the place's chunk only after the tools went in: a place file registers its words, endings and actors as it is imported
-    return loading.then(() => (mod ? mod.loadPlace(areaId).then((ok) => { if (ok) placed.add(areaId); }) : undefined));
+    return loading.then(() => (mod ? mod.loadPlace(areaId).then((ok) => { if (ok) placed.add(areaId); return needsTwoOn() ? mod?.loadTwo() : undefined; }) : undefined));
   };
   return {
     get mod() { return mod; },
@@ -49,6 +51,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     },
     // Which job this walk gets (a recipe or null), decided before the area's life (the Reef's errand stays quiet on a job walk). The lesson is the real one here.
     pick({ areaId, isDen, lesson, roomSeed, roster, state, resume }) {
+      twoRoom = needsTwoAgreed(roster, pid);
       return mod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && jobsAgreed(roster, pid, growOn(), areaId), storyDone: storyDone(areaId, state), roomSeed })
         ? mod.planJobs(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], resumeId: resume?.job?.id, can: (n) => (n === 'grow' ? growOn() : true) }) : null; // the recipes she may notice (a set), or one for ?jobdev=
     },
@@ -58,6 +61,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
       // job sets: a list is a set to notice (src/jobs/notice.js: the trouble waits in the world, noticing it plays the glimpse and starts it); one recipe (?jobdev=) starts at once
       const set = Array.isArray(pick);
       const recipe = set ? pick[0] : pick;
+      ctx = { ...ctx, twoRoom: () => twoRoom };
       // run() quiets the world's borrowed props while the job lives (jobs/quiet.js)
       const run = (/** @type {{ id: string }} */ r, /** @type {{ id?: string } | null | undefined} */ saved) => /** @type {NonNullable<typeof mod>} */ (mod).runQuietly(areaLife, () => /** @type {import('../jobs/notice.js').LiveJob | null} */ (/** @type {unknown} */ (/** @type {NonNullable<typeof mod>} */ (mod).startJob({ ...ctx, recipe: r, saved: saved ?? (resume?.job && resume.job.id === r.id ? resume.job : null) }))), ctx.note);
       const job = set ? /** @type {NonNullable<typeof mod>} */ (mod).createJobSet(ctx, pick, run, resume?.job ?? null) : recipe ? run(recipe, null) : null;
@@ -75,7 +79,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
       return mod && jobsOn() ? mod.cardFor(areaId, state, roomSeed, session, activeCat(state).name) : null;
     },
     // A room member without the capability (an older build joining mid-walk) ends the job: it never shows for one child only.
-    roomCheck(session, areaId, roster) { if (session.job && !jobsAgreed(roster, session.playerId, growOn(), areaId)) { session.job.dispose(); session.job = null; } },
+    roomCheck(session, areaId, roster) { twoRoom = needsTwoAgreed(roster, session.playerId); if (session.job && !jobsAgreed(roster, session.playerId, growOn(), areaId)) { session.job.dispose(); session.job = null; } },
   };
 }
 

@@ -7,4 +7,5 @@ export const PAW = '<span class="paw" aria-hidden="true">🐾</span>';
 
 // Turns every 🐾 in already-escaped HTML into the light paw. Only for text that
 // has been through escapeHtml (or is a literal): the span it adds is markup.
+/** @param {string} escapedHtml */
 export const pawify = (escapedHtml) => String(escapedHtml).replaceAll('🐾', PAW);

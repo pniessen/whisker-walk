@@ -130,7 +130,7 @@ export const MERGED_FLAG = 'mergedProps';
  * mergeGeometries itself requires to be uniform (the attribute set, and whether
  * the geometry is indexed).
  */
-export function mergeKey(mesh) {
+export function mergeKey(/** @type {THREE.Mesh & { isInstancedMesh?: boolean, isSkinnedMesh?: boolean, isBatchedMesh?: boolean }} */ mesh) {
   if (!mesh?.isMesh) return null;
   // InstancedMesh / SkinnedMesh / BatchedMesh: not merge input. Nothing in the
   // world builders produces one today; the guard is so that a future one is
@@ -156,7 +156,7 @@ export function mergeKey(mesh) {
   // because it has a child, and detaching the leaf takes nothing with it.
   if (mesh.children.length > 0) return null;
 
-  const material = mesh.material;
+  const material = /** @type {THREE.MeshStandardMaterial} */ (mesh.material);
   // Multi-material meshes draw once per geometry group anyway, and merging them
   // needs the useGroups path with its own re-indexing. Out of scope, and there
   // are none in the world builders.
@@ -233,7 +233,7 @@ export function mergeKey(mesh) {
  * a second call finds nothing left to merge, but there is no reason to make
  * one.
  */
-export function mergeStaticProps(root) {
+export function mergeStaticProps(/** @type {Pick<THREE.Object3D, 'children' | 'updateMatrixWorld'>} */ root) {
   let merged = 0;
   let removed = 0;
   let groups = 0;
@@ -264,8 +264,8 @@ export function mergeStaticProps(root) {
 
     // Bucket this child's leaves by merge key, in traversal order.
     const buckets = new Map();
-    child.traverse((obj) => {
-      const key = mergeKey(obj);
+    child.traverse((/** @type {import('three').Object3D} */ obj) => {
+      const key = mergeKey(/** @type {THREE.Mesh} */ (obj));
       if (key === null) return;
       let bucket = buckets.get(key);
       if (!bucket) buckets.set(key, bucket = []);

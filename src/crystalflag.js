@@ -13,7 +13,7 @@ export function crystalOn() {
   }
 }
 // For tests and harness pages: true or false forces it, null goes back to the address bar.
-export function setCrystal(value) {
+export function setCrystal(/** @type {unknown} */ value) {
   forced = value === null || value === undefined ? null : !!value;
 }
 
@@ -35,4 +35,4 @@ export const crystalDeepOn = () => {
   const search = globalThis.location?.search;
   return typeof search === 'string' && !/[?&]deep=0(&|$)/.test(search);
 };
-export const setCrystalDeep = (v) => { deepForced = v == null ? null : !!v; };
+export const setCrystalDeep = (/** @type {unknown} */ v) => { deepForced = v == null ? null : !!v; };

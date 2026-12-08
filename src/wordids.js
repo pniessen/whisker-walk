@@ -60,7 +60,7 @@ export const SET_SHAPE = freeze({
   CLAN_CAT_PREFIXES: { kind: 'table', keys: { woods: 16, moor: 16, river: 16, pines: 16, gorge: 16 } },
 });
 
-const isTable = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Set);
+const isTable = (/** @type {unknown} */ v) => v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Set);
 
 // Why `set` is not a complete word set, or null. The text names the first
 // thing missing ("RANK_WORDS.deputy"), so a half-written set never loads.

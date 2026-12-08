@@ -60,7 +60,7 @@ export const NO_FISH = Object.freeze({
 
 // The handle of the fish-worthy water under (x, z), or null. Where footprints
 // overlap, ANY containing non-sea, non-bog water will do.
-function lakeAt(waterFx, x, z) {
+function lakeAt(/** @type {{ style?: string, footprint?: import('../types/render.js').Water, y: number }[]} */ waterFx, /** @type {number} */ x, /** @type {number} */ z) {
   for (const h of waterFx) {
     if (h.style === 'sea' || h.style === 'bog') continue;
     const w = h.footprint;
@@ -72,7 +72,7 @@ function lakeAt(waterFx, x, z) {
 
 // fishSpots(areaId, areaData) -> [{ x, z, y }] — at most MAX_SPOTS, thinned
 // by an even stride over the grid order. Pure.
-export function fishSpots(areaId, areaData) {
+export function fishSpots(/** @type {string} */ areaId, /** @type {{ waters?: import('../types/render.js').Water[], waterFx?: Parameters<typeof lakeAt>[0], bounds?: import('../types/render.js').Bounds } | null | undefined} */ areaData) {
   if (NO_FISH_AREAS.includes(areaId)) return [];
   const waters = areaData?.waters;
   const waterFx = areaData?.waterFx;
@@ -96,7 +96,7 @@ export function fishSpots(areaId, areaData) {
 
 // jumpAt(areaId, slot) -> { at, pick, len, height, yaw }: `at` is the leap's
 // start in seconds (inside slot `slot`), the rest 0..1. Deterministic.
-export function jumpAt(areaId, slot) {
+export function jumpAt(/** @type {string} */ areaId, /** @type {number} */ slot) {
   const r = mulberry32(seedFromCode(`fish-${areaId}-${slot}`));
   const at = slot * FISH_SLOT + FISH_JITTER * r();
   return { at, pick: r(), len: r(), height: r(), yaw: r() };
@@ -119,8 +119,8 @@ function fishGeometry() {
     const a = (i / 8) * Math.PI * 2;
     ring.push([ringX, Math.cos(a) * (H / 2), Math.sin(a) * (W / 2)]);
   }
-  const v = [];
-  const tri = (a, b, c) => v.push(...a, ...b, ...c);
+  /** @type {number[]} */ const v = [];
+  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => v.push(...a, ...b, ...c);
   for (let i = 0; i < 8; i++) {
     const a = ring[i];
     const c = ring[(i + 1) % 8];
@@ -146,7 +146,7 @@ function fishGeometry() {
 // camera, now }) -> { meshes, spots, update(dt), dispose(), drawCount }
 // `cat` is a THREE object (its .position is read live), `camera` the walk's
 // camera, `now()` the wall clock in seconds.
-export function createFishJumps(scene, {
+export function createFishJumps(/** @type {import('three').Object3D} */ scene, {
   areaId, areaData, reducedMotion = false, splash, cat, camera, now = () => Date.now() / 1000,
 } = /** @type {any} */ ({})) {
   if (reducedMotion) return NO_FISH;
@@ -186,7 +186,7 @@ export function createFishJumps(scene, {
 
   // Index into `spots` of the pick-th spot 6–25 m from the cat and inside the
   // camera's forward cone, or -1 when there is none.
-  function chooseSpot(pick) {
+  function chooseSpot(/** @type {number} */ pick) {
     if (!cat?.position || !camera?.getWorldDirection) return -1;
     camera.getWorldDirection(fwd);
     fwd.y = 0;
@@ -214,7 +214,7 @@ export function createFishJumps(scene, {
     return -1;
   }
 
-  function launch(spot, j) {
+  function launch(/** @type {{ x: number, y: number, z: number }} */ spot, /** @type {ReturnType<typeof jumpAt>} */ j) {
     const o = (head % FISH_CAP) * S;
     head++;
     const yaw = j.yaw * Math.PI * 2;
@@ -231,7 +231,7 @@ export function createFishJumps(scene, {
     splash?.emitAt?.(spot.x, spot.z, LEAVE);
   }
 
-  function update(dt) {
+  function update(/** @type {number} */ dt) {
     const t = now();
     const k = Math.floor(t / FISH_SLOT);
     if (k !== slot) {

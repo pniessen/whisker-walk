@@ -27,6 +27,7 @@ export const ROCK_WET = Object.freeze({
 });
 
 // A block of its own: it reads the rock patch's varyings and calls its rockHash.
+/** @param {typeof ROCK_WET} W */
 const wetGlsl = (W) => /* glsl */`
 	{
 		highp vec3 rw = vRockW;

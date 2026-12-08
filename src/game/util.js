@@ -13,7 +13,7 @@ export { escapeHtml } from '../escapehtml.js';
 
 // volume factor for a remote meow/cluck event: full volume within earshot
 // (<=8 units), fading linearly down to a quiet 0.2 floor by 40 units.
-export function meowVolumeForDistance(dist) {
+export function meowVolumeForDistance(/** @type {number} */ dist) {
   if (dist <= 8) return 1;
   if (dist >= 40) return 0.2;
   return 1 - ((dist - 8) / (40 - 8)) * 0.8;
@@ -21,7 +21,7 @@ export function meowVolumeForDistance(dist) {
 
 // Deterministic per-cat offset for seeded reply selection (catreplies.js's
 // countsAsGreet/replyFor pool picks) — sum of char codes, no Math.random.
-export function hashName(name) {
+export function hashName(/** @type {unknown} */ name) {
   let h = 0;
   for (const ch of String(name ?? '')) h += ch.charCodeAt(0);
   return h;

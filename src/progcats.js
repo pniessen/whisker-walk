@@ -55,6 +55,10 @@ import { validPetName } from './net.js';
 import { latestMilestoneUpTo, milestoneIndex, styleFor, prizeFor, prizesWonBy } from './visits.js';
 import { VISITS_MAX, DEN_SPOT_IDS, CATALOG } from './progcatalogue.js';
 
+/** @param {import('./types/save.js').Equipped} e @returns {Record<string, unknown>} */
+const slotsOf = (e) => /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (e));
+
+
 /** @param {ProgCtx} ctx */
 export function catsApi(ctx) {
   const { save } = ctx;
@@ -204,7 +208,7 @@ export function catsApi(ctx) {
     equipAccessory(id) {
       const item = CATALOG.accessories[id];
       if (item && ctx.api.isUnlocked('accessories', id)) {
-        ctx.state.equipped[item.slot] = id;
+        slotsOf(ctx.state.equipped)[item.slot] = id;
         save();
       }
     },
@@ -219,9 +223,9 @@ export function catsApi(ctx) {
     // milestone: null | { visit, index, style, prize: { id, name, slot, isNew } }.
     /** @returns {VisitResult} */
     recordVisit() {
-      const wearNow = (id) => {
+      const wearNow = (/** @type {string} */ id) => {
         const item = CATALOG.accessories[id];
-        if (item && ctx.state.unlocked.accessories.includes(id)) ctx.state.equipped[item.slot] = id;
+        if (item && ctx.state.unlocked.accessories.includes(id)) slotsOf(ctx.state.equipped)[item.slot] = id;
       };
       if (ctx.state.visitPrizePending !== null) {
         wearNow(ctx.state.visitPrizePending);
@@ -261,13 +265,13 @@ export function catsApi(ctx) {
     },
     /** @param {string} slot @returns {void} */
     unequip(slot) {
-      ctx.state.equipped[slot] = null;
+      slotsOf(ctx.state.equipped)[slot] = null;
       save();
     },
     // Every worn accessory off, in one save (Dress up's Remove all accessories).
     /** @returns {void} */
     unequipAll() {
-      for (const slot of OUTFIT_SLOTS) ctx.state.equipped[slot] = null;
+      for (const slot of OUTFIT_SLOTS) slotsOf(ctx.state.equipped)[slot] = null;
       save();
     },
     // Saved outfits (src/outfits.js). saveOutfit() keeps what the cat has on
@@ -292,8 +296,8 @@ export function catsApi(ctx) {
       const outfit = ctx.state.outfits.find((o) => o.id === id);
       if (!outfit) return false;
       for (const slot of OUTFIT_SLOTS) {
-        const item = outfit.wear[slot];
-        ctx.state.equipped[slot] = item && ctx.state.unlocked.accessories.includes(item) ? item : null;
+        const item = /** @type {Record<string, string | null | undefined>} */ (outfit.wear)[slot];
+        slotsOf(ctx.state.equipped)[slot] = item && ctx.state.unlocked.accessories.includes(item) ? item : null;
       }
       save();
       return true;

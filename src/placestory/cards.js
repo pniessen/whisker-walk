@@ -125,7 +125,7 @@ const longDryCard = (/** @type {string} */ place) => ({
     const wait = due.kind === 'prologue' || due.kind === 'visit' ? WHERE[place] : due.kind === 'ceremony' ? CAMP_WHERE[place] : LATER_WHERE[due.kind];
     const where = wait ? [wait] : [];
     if (due.kind === 'visit') return [() => phrase('longdry.card.trust', due.trusted, due.left), ...where];
-    return [() => phrase({ prologue: 'longdry.card.water', gathering: 'longdry.card.gathering', dam: 'longdry.card.dam', ceremony: 'longdry.card.camp' }[due.kind]), ...where];
+    return [() => phrase(/** @type {Record<string, string>} */ ({ prologue: 'longdry.card.water', gathering: 'longdry.card.gathering', dam: 'longdry.card.dam', ceremony: 'longdry.card.camp' })[due.kind]), ...where];
   },
 });
 for (const place of TERRITORIES) STORY_CARDS[place] = longDryCard(place);
@@ -160,6 +160,7 @@ export function placeTeaser(place, state, cards = cardsNow()) {
   return { title: say(card.title), line: rec?.done ? null : say(card.preview), finished: !!rec?.done };
 }
 
+/** @param {string} place @param {import('../types/save.js').State | null | undefined} state @param {boolean} on */
 export function placeStoryCard(place, state, on, cards = cardsNow()) {
   const card = on && Object.hasOwn(cards, place) ? cards[place] : null;
   if (!card) return null;

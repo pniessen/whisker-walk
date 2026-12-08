@@ -3,7 +3,7 @@
 //   live: the rides' clock, the crowd's reactions and the beauty pass's small life (src/fairlive.js, fairsim.js, fairalive.js)
 //   show: the games, the visitors and the stall show (src/fairshow.js, fairgames.js, fairvisitors.js)
 // ST.live / ST.show are the two modules themselves; the loader awaits both with the base chunk, so nothing appears later than before.
-export const ST = {};
+export const ST = /** @type {import('../types/stages.js').FairStages} */ ({});
 
 export const FAIR_STAGE_MODULES = Object.freeze(['src/fairlive.js', 'src/fairshow.js']);
 

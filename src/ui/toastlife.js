@@ -6,6 +6,7 @@
 export const TOAST_MIN_LIFE_MS = 3000;
 export const TOAST_MAX_LIFE_MS = 9000;
 
+/** @param {unknown} text */
 export function toastLifeMs(text) {
   const words = String(text ?? '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   return Math.min(TOAST_MAX_LIFE_MS, Math.max(TOAST_MIN_LIFE_MS, 600 + 550 * words));

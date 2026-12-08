@@ -45,7 +45,7 @@ export function storiesDeed(host, place, tools) {
       if (!who.length) {
         if (d >= 1.8) return null;
         camp.hide();
-        who = layout.seats.kits.slice(0, 2).map((s, i) => actorOf(host, `rq:young${i}`, /** @type {never} */ (kits[i]), s, Math.atan2(seat.x - s.x, seat.z - s.z) + Math.PI, 'follow'));
+        who = layout.seats.kits.slice(0, 2).map((/** @type {Pt} */ s, /** @type {number} */ i) => actorOf(host, `rq:young${i}`, /** @type {never} */ (kits[i]), s, Math.atan2(seat.x - s.x, seat.z - s.z) + Math.PI, 'follow'));
       }
       arrived = who.reduce((n, a, i) => (a.walkTo(spots[i], 1.3, dt) ? n + 1 : n), 0);
       for (const a of who) { if (arrived === 2) { a.face(seat); a.rest('perch'); } a.animate(dt); }

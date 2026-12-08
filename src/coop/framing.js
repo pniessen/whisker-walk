@@ -24,18 +24,18 @@ const look = new THREE.Vector3();
 const p = new THREE.Vector3();
 const view = { dist: 0, height: 0 };
 
-function setLens(fov, aspect) {
+function setLens(/** @type {number} */ fov, /** @type {number} */ aspect) {
   if (cam.fov !== fov || cam.aspect !== aspect) { cam.fov = fov; cam.aspect = aspect; cam.updateProjectionMatrix(); }
 }
 
 /** The camera's offset from the look point at `level`, the heading and the pitch (into `out`). */
-export function offsetAt(level, yaw, pitch, out = new THREE.Vector3()) {
+export function offsetAt(/** @type {number} */ level, /** @type {number} */ yaw, /** @type {number} */ pitch, out = new THREE.Vector3()) {
   zoomView(level, view);
   return cameraOffset(yaw, pitch, view.dist, view.height, out);
 }
 
 /** Do all `pts` ({x, y, z} feet and heads) sit inside the safe box with the camera at `level` on `mid`? */
-export function fitsAt(pts, level, mid, yaw, { pitch, lookY, fov, aspect }) {
+export function fitsAt(/** @type {THREE.Vector3[]} */ pts, /** @type {number} */ level, /** @type {THREE.Vector3} */ mid, /** @type {number} */ yaw, /** @type {import('../types/coop.js').Lens} */ { pitch, lookY, fov, aspect }) {
   setLens(fov, aspect);
   offsetAt(level, yaw, pitch, off);
   cam.position.copy(mid).add(off);
@@ -50,7 +50,7 @@ export function fitsAt(pts, level, mid, yaw, { pitch, lookY, fov, aspect }) {
 }
 
 /** Are all `pts` inside the safe box (a little slack) as `camera` really sees them now, with whatever pulled it in? */
-export function inBox(pts, camera, slack = 0.04) {
+export function inBox(/** @type {THREE.Vector3[]} */ pts, /** @type {THREE.Camera} */ camera, slack = 0.04) {
   camera.updateMatrixWorld(true);
   for (const q of pts) {
     p.copy(q).project(camera);
@@ -61,7 +61,7 @@ export function inBox(pts, camera, slack = 0.04) {
 
 /** The two cats' feet and heads, as a list of points (reused objects: no allocation per frame). */
 const pool = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-export function catPoints(a, b) {
+export function catPoints(/** @type {import('../types/coop.js').XYZ} */ a, /** @type {import('../types/coop.js').XYZ} */ b) {
   pool[0].set(a.x, a.y, a.z); pool[1].set(a.x, a.y + CAT_TOP, a.z);
   pool[2].set(b.x, b.y, b.z); pool[3].set(b.x, b.y + CAT_TOP, b.z);
   return pool;
@@ -72,7 +72,7 @@ export function catPoints(a, b) {
  * widest step when even that does not (a bisection: more distance only ever
  * brings the cats closer to the middle of the picture). `top` is the farthest step the place allows (the Den stops at the default step).
  */
-export function neededLevel(pts, base, mid, yaw, lens, top = MAX_ZOOM_STEP) {
+export function neededLevel(/** @type {THREE.Vector3[]} */ pts, /** @type {number} */ base, /** @type {THREE.Vector3} */ mid, /** @type {number} */ yaw, /** @type {import('../types/coop.js').Lens} */ lens, top = MAX_ZOOM_STEP) {
   if (fitsAt(pts, base, mid, yaw, lens)) return base;
   if (!fitsAt(pts, top, mid, yaw, lens)) return top;
   let lo = base, hi = top;
@@ -89,7 +89,7 @@ const sepCache = new Map();
  * camera at its widest step: the leash of couch play. Read from the live
  * lens, so a 4:3 window gets less than a 16:9 television.
  */
-export function maxSeparation(lens, top = MAX_ZOOM_STEP) {
+export function maxSeparation(/** @type {import('../types/coop.js').Lens} */ lens, top = MAX_ZOOM_STEP) {
   const key = `${lens.fov}|${lens.aspect}|${lens.pitch}|${lens.lookY}|${top}`;
   if (sepCache.has(key)) return sepCache.get(key);
   const mid = new THREE.Vector3(0, 0, 0);
@@ -106,7 +106,7 @@ export function maxSeparation(lens, top = MAX_ZOOM_STEP) {
 }
 
 /** The camera's widening, eased: quick out, slow back in. Snaps under reduced motion. */
-export function easeLevel(level, target, dt, reduced) {
+export function easeLevel(/** @type {number} */ level, /** @type {number} */ target, /** @type {number} */ dt, /** @type {boolean} */ reduced) {
   if (reduced || !Number.isFinite(level)) return target;
   const tau = target > level ? IN_TAU : OUT_TAU;
   const next = level + (target - level) * (1 - Math.exp(-Math.max(dt, 0) / tau));
@@ -119,10 +119,10 @@ export function createHeading(yaw = 0) {
     target: yaw,
     yaw,
     /** Snap to the nearest quarter (the pair heading a couch walk starts from). */
-    square(from) { this.target = Math.round(from / QUARTER) * QUARTER; return this.target; },
+    square(/** @type {number} */ from) { this.target = Math.round(from / QUARTER) * QUARTER; return this.target; },
     /** One quarter: dir +1 (L1) takes the camera round to the right (the world swings left), -1 (R1) the other way, as the right stick does. */
-    turn(dir) { this.target += dir * QUARTER; },
-    step(dt, reduced) {
+    turn(/** @type {number} */ dir) { this.target += dir * QUARTER; },
+    step(/** @type {number} */ dt, /** @type {boolean} */ reduced) {
       if (reduced) this.yaw = this.target;
       else {
         const k = 1 - Math.exp(-TURN_RATE * Math.max(dt, 0));

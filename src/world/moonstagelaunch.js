@@ -11,7 +11,7 @@ import { drawStampLights } from './moonstamps.js';
 
 Object.assign(ST, { drawLaunchStanding, drawLaunchWing, drawBeams, drawLane, drawRifts, drawRingPosts, createLaunchLive, createJumpLive, createBoundLive, drawStampLights });
 
-const D = (a) => (a * Math.PI) / 180;
+const D = (/** @type {number} */ a) => (a * Math.PI) / 180;
 
 // The Launch Complex (pad at 42, -34): the tank yard, the Launch Desk's apron, the mound.
 export const LAUNCH_ROWS = Object.freeze([
