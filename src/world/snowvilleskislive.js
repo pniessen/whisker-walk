@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 import { createPathRide, stepPath, hopOffSpot } from './pathride.js';
-import { createRideLeap } from '../game/rideleap.js';
+import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 import * as P from './snowvilleplan.js';
 import * as K from './snowvilleskisplan.js';
 import { buildSkis } from './snowvilleskisparts.js';
@@ -55,6 +55,7 @@ export function createSkisLive(ctx) {
   let wantOff = false;
   let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
+  const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let clock = 0;
   let runs = 0;
   let lastPlayer = /** @type {unknown} */ (null);
@@ -174,6 +175,7 @@ export function createSkisLive(ctx) {
         if (camera.position.y < floor) camera.position.y = floor;
         const lead = SKI_FRAME.lead * camW * Math.min(1, ride.v / K.SKI_SPEC.vMax);
         camera.lookAt(c.x + Math.sin(ride.heading) * lead, c.y + 0.5, c.z + Math.cos(ride.heading) * lead);
+        handback.keep(camera, c, camW);
       }
     }
   }
@@ -194,7 +196,7 @@ export function createSkisLive(ctx) {
       wantOff = false;
       step(dt, cat, player, session);
       place();
-      if (mode !== 'riding' && camW > 0) { camW = Math.max(0, camW - dt * SKI_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; }
+      if (mode !== 'riding' && camW > 0) { camW = Math.max(0, camW - dt * SKI_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; handback.ease(camera, cat.position, camW); }
     },
     late(dt, t, args) {
       if (mode !== 'riding') return prev().late?.(dt, t, args);
