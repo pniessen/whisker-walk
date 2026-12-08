@@ -2851,7 +2851,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     },
     // The pad's right stick turns the hero cat while the home screen shows it (true when it did).
     spinHero(rad) {
-      return !root.classList.contains('hidden') && !!stage && !!heroStage() && stage.spinBy(rad);
+      return !root.classList.contains('hidden') && ((shown && openSheet === 'places' && !!root.querySelector?.('[data-wwm]')) || (!!stage && !!heroStage() && stage.spinBy(rad))); // (the walkable map reads the right stick itself: it looks around)
     },
   };
 }
