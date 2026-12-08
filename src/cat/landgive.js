@@ -28,6 +28,7 @@ export const GIVE = Object.freeze({
 const cache = new Map();
 // A leg's give: its arrays and its paw's move, by (hind, the limb's sides, its length). The limb's length is read off
 // its standing paw (limbs.js attachFolds), its sides off its vertex count (tubeArrays: (rings + 2) sides + 1).
+/** @param {import("three").Object3D} leg @param {boolean} hind */
 function baked(leg, hind) {
   const st = leg.userData.folds.stand;
   const len = Math.round((PAW_Y - st.paw.y + LEGS.LEN) * 1e4) / 1e4, sides = (st.pos.length / 3 - 1) / (LIMB_SEG.full.rings + 2);
