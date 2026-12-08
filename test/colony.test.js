@@ -1113,8 +1113,8 @@ describe('colonyNews', () => {
     });
     withOffWords(() => {
       const n = news(c);
-      expect(n.lines.at(-1)).toMatch(/ more — have a look in My cats$/);
-      expect(news({ ...c, cats: [], feeds: [] }).lines).toContain('Robin wants to swap — have a look in My cats');
+      expect(n.lines.at(-1)).toMatch(/ more — have a look in Strays I feed$/);
+      expect(news({ ...c, cats: [], feeds: [] }).lines).toContain('Robin wants to swap — have a look in Strays I feed');
     });
     expect(news(c).lines.at(-1)).toMatch(/ more — have a look in My clan$/);
   });

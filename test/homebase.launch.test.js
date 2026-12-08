@@ -135,27 +135,23 @@ describe('getting a place ready', () => {
 });
 
 describe('the top bar', () => {
-  it('has the points pill, the rank pill, the visit pill and a Menu door, and no edition switch', () => {
+  it('has the points pill and a Menu door, and no edition switch, no rank pill and no visit pill (owner, 2026-12-08)', () => {
     const { progression } = setup({ state: (st) => { st.points = 42; st.visits = 23; } });
     const h = html();
     expect(h).toMatch(/<div class="hb-pill hb-points" role="img" aria-label="42 paw points">/);
-    expect(h).toContain('class="hb-pill hb-rank"');
-    expect(h).toContain('class="hb-pill dr-visit"');
-    expect(h).toContain('Visit 23');
+    expect(h).not.toContain('hb-rank');
+    expect(h).not.toContain('dr-visit');
+    expect(h).not.toContain('Visit 23');
     expect(h).toMatch(/<button class="hb-menu-btn" data-dr-sheet="menu" aria-label="Menu">/);
     expect(h).not.toContain('data-edition-toggle');
     expect(progression.state.points).toBe(42);
   });
-  it('the pills come in order: points, rank, visit, then the Menu door', () => {
+  it('the pills come in order: points, then the Menu door', () => {
     setup({ state: (st) => { st.visits = 23; } });
     const h = html();
-    const order = ['hb-points', 'hb-rank', 'dr-visit', 'hb-menu-btn'].map((c) => h.indexOf(c));
+    const order = ['hb-points', 'hb-menu-btn'].map((c) => h.indexOf(c));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-  });
-  it('no visit pill before the first visit', () => {
-    setup();
-    expect(html()).not.toContain('dr-visit');
   });
   it('the home screen is the cat: no sheet is open and Start is handed to the dressing room', () => {
     setup();
@@ -1095,51 +1091,27 @@ describe('Back: depth() and back()', () => {
   });
 });
 
-// 2026-11-15, guided-first-walk design, sections 6 and 7: the "next thing"
-// line above Start, and the first pick opening its land.
-describe('the next-thing line and the first pick', () => {
-  const NEXT = 'button[data-next]';
-  const tapNext = (action, place = null) => clickRoot({ [NEXT]: { getAttribute: (a) => (a === 'data-next' ? action : a === 'data-next-place' ? place : null) } });
-  const rule = () => Number(html().match(/data-next-rule="(\d+)"/)?.[1] ?? 0);
+// 2026-11-15, guided-first-walk design, sections 6 and 7: the first pick opening its land. The "next thing" row above Start is
+// gone (owner, 2026-12-08: home's story line, under Today's place, took its job); the pick itself still works from its cards.
+describe('the first pick (the "next thing" row is gone from home)', () => {
   const pickCard = (id) => {
     const card = { getAttribute: (a) => (a === PICK_ATTR ? id : null) };
     moment().listeners.click({ target: { closest: (sel) => (sel === `[${PICK_ATTR}]` ? card : null) } });
   };
 
-  it('a brand-new save reads "A friend is waiting outside", just above Start', () => {
-    setup();
-    expect(rule()).toBe(2);
-    expect(html()).toContain('A friend is waiting outside. Click Explore!');
-    expect(html().indexOf('class="hb-next"')).toBeLessThan(html().indexOf('id="btn-start"'));
-    expect(html().match(/class="hb-next"/g)).toHaveLength(1); // always exactly one
-  });
-
-  it('after a first walk it says what is next, and after the second it is the pick', () => {
+  it('home has no row above Explore: not for a new save, after a walk, with a present, nor on a sheet or in a room', () => {
     const { progression, hb } = setup();
+    expect(html()).not.toContain('hb-next');
+    expect(html()).not.toContain('data-next');
+    expect(html()).not.toContain('A friend is waiting outside');
     progression.addPoints(55);
     progression.completeWalk('neighborhood');
     hb.refresh();
-    expect(rule()).toBe(7); // "Explore here again to open the Woods!" (the free place first)
-    progression.completeWalk('neighborhood');
-    hb.refresh();
-    expect(rule()).toBe(4);
-    expect(html()).toContain('The wild cats have seen you. Pick your home!');
-  });
-
-  it('the line is not there on a sheet, or in a room with someone', () => {
-    setup();
+    expect(html()).not.toContain('hb-next');
     openSheet('menu');
     expect(html()).not.toContain('hb-next');
     setup({ rooms: IN_ROOM });
     expect(html()).not.toContain('hb-next');
-  });
-
-  it('a tap on the pick line brings up the cards, even after "Not yet"', () => {
-    setup({ state: woodsOpened });
-    store.set(MOMENT_SEEN_KEY, '1');
-    expect(moment()).toBeUndefined();
-    tapNext('pick');
-    expect(moment()).toBeTruthy();
   });
 
   it('the first pick opens that land at once and makes it today\'s walk', () => {
@@ -1150,8 +1122,6 @@ describe('the next-thing line and the first pick', () => {
     expect(progression.state.clanPick.mine).toBe('pines');
     expect(progression.isUnlocked('areas', 'pines')).toBe(true);
     expect(progression.state.area).toBe('pines');
-    expect(rule()).toBe(5);
-    expect(html()).toContain('Your new home is the Pines and Swamp. Go and see your camp!');
   });
 
   it('a later change of group does not move today\'s walk or open anything', () => {
@@ -1164,57 +1134,13 @@ describe('the next-thing line and the first pick', () => {
     expect(progression.isUnlocked('areas', 'moor')).toBe(false);
   });
 
-
-  it('a tap on a place line makes that place today\'s walk', () => {
-    const { progression } = setup({ state: (st) => { st.walks.neighborhood = 2; st.clanPick = { mine: 'gorge', partner: null, partnerId: null }; } });
-    expect(rule()).toBe(6);
-    expect(html()).toContain('The way to your home starts in the Woods.');
-    tapNext('place', 'woods');
-    expect(progression.state.area).toBe('woods');
-    // junk from the page is refused
-    tapNext('place', '__proto__');
-    tapNext('place', null);
-    expect(progression.state.area).toBe('woods');
-  });
-
-  it('the thing-to-wear line counts a visit once, however often home is drawn', () => {
-    const { progression, hb } = setup({ state: (st) => { st.walks.neighborhood = 3; st.walks.woods = 1; st.clanPick = { mine: 'woods', partner: null, partnerId: null }; st.points = 55; } });
-    expect(rule()).toBe(8);
-    hb.refresh();
-    hb.refresh();
-    expect(progression.state.tutorial.told).toEqual({ thing: 'beanie', visits: 1 });
-    expect(rule()).toBe(8);
-  });
-
-  it('a first visit\'s present: the line says so, and a tap on it opens the present', () => {
-    const { progression, hb } = setup();
-    const visit = progression.recordVisit();
-    hb.show();
-    expect(hb.showVisit(visit)).toBe(true);
-    expect(rule()).toBe(1);
-    expect(html()).toContain('Click the present! 🎁');
-    expect(progression.state.equipped.head).not.toBe('partycrown');
-    tapNext('present');
-    expect(progression.state.equipped.head).toBe('partycrown'); // opened, as its own button does
-    expect(rule()).toBe(2);
-    tapNext('present'); // nothing left to open
-    expect(rule()).toBe(2);
-  });
-
-  it('on a touch screen the line says Tap, on a desktop Click', () => {
-    setup({ getIsTouch: () => true });
-    expect(html()).toContain('A friend is waiting outside. Tap Explore!');
-    doc = fakeDocument(); globalThis.document = doc;
-    setup({ getIsTouch: () => false });
-    expect(html()).toContain('A friend is waiting outside. Click Explore!');
-  });
-
-  it('the den line goes to the den and is not shown again today', () => {
-    const onVisitDen = vi.fn();
-    setup({ onVisitDen });
-    tapNext('den');
-    expect(onVisitDen).toHaveBeenCalledTimes(1);
-    expect(store.get('whisker-walk-den-day')).toBe(new Date().toISOString().slice(0, 10));
+  it('Change place\'s clan line still brings the cards up after "Not yet"', () => {
+    setup({ state: woodsOpened });
+    store.set(MOMENT_SEEN_KEY, '1');
+    expect(moment()).toBeUndefined();
+    openSheet('places');
+    clickRoot({ [`[${MOMENT_ATTR}]`]: {} });
+    expect(moment()).toBeTruthy();
   });
 });
 

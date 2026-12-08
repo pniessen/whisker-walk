@@ -489,7 +489,7 @@ const LATER = Object.freeze({
   // the Menu's tile and the sheet's heading for the player's own group of cats
   'menu.myCats': () => `My ${groupWord()}`,
   // the Menu's tile for the cat login sheet (save / load my cat on any device)
-  'menu.myCat': 'My cat',
+  'menu.myCat': 'Use my cat on another device',
   // the Journal's quiet line where the stray friends used to be; reads the tile's phrase when called
   'journal.friendsMoved': () => `Your cat friends are in ${phrase('menu.myCats')} now ›`,
 

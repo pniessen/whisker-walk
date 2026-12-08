@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Home trim: home, map, My cats, Menu</title>
+<!-- The REAL home base on a DEMO save (in memory; nothing is written to localStorage), for the owner's home-trim pictures
+     (2026-12-08). Works on any tree that has createHomeBase, so the same page takes the "before" pictures on origin/main.
+     scripts/record-page.mjs --shots home-partway,home-fresh,map-badge,map-card,mycats,menu drives window.__shot(name). -->
+</head>
+<body>
+<div id="homebase" class="hidden"></div>
+<script type="module">
+  import '/src/style.css';
+  import { createProgression } from '/src/progression.js';
+  import { createHomeBase } from '/src/ui/homebase.js';
+
+  const KEY = 'whisker-walk-save';
+  const memoryStorage = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+  const LOOKS = [
+    { coat: 'cream', marks: 'grey', pattern: 'patches', fur: 'fluffy', eyes: 'blue', size: 1 },
+    { coat: 'grey', marks: 'cream', pattern: 'stripes', fur: 'short', eyes: 'green', size: 1 },
+    { coat: 'ginger', marks: 'cream', pattern: 'stripes', fur: 'short', eyes: 'amber', size: 1 },
+  ];
+  // A demo save: three of her own cats, some paws, a collar and a hat on, the Reef open, jobs half done on the Farm.
+  function demo({ area, reef = { step: 0 }, sock = false, farm = true }) {
+    const blank = JSON.parse(JSON.stringify(createProgression(memoryStorage()).state));
+    Object.assign(blank, {
+      petName: 'Biscuit', points: 120, lifetimePoints: 400, visits: 12, edition: 'canon', area, reef,
+      customCats: ['Ember', 'Ash', 'Fern'].map((name, i) => ({ id: `mine${i + 1}`, name, personality: ['fearless', 'curious', 'gentle'][i], look: LOOKS[i] })),
+    });
+    blank.unlocked.areas = [...new Set([...blank.unlocked.areas, 'neighborhood', 'park', 'farm', 'seaside', 'reef', 'woods', 'market'])];
+    blank.unlocked.accessories = [...new Set([...blank.unlocked.accessories, 'bell', 'bandana'])];
+    blank.unlocked.cats = [...new Set([...blank.unlocked.cats, 'tabby', 'siamese'])];
+    blank.equipped = { ...blank.equipped, cat: 'tabby', custom: 'mine1', collar: 'bell' };
+    for (const a of ['neighborhood', 'park', 'farm', 'seaside']) blank.walks[a] = 3;
+    if (farm) blank.journal = { ...blank.journal, jobchicks: 2, jobcow: 1 };
+    if (sock) blank.placeStories = { ...blank.placeStories, neighborhood: { step: 1, flags: 7, done: false } };
+    const store = memoryStorage();
+    store.setItem(KEY, JSON.stringify(blank));
+    return createProgression(store);
+  }
+  let hb = null;
+  const settings = { get: () => null, set() {}, all: () => ({}) };
+  function mount(p, sync = null) {
+    if (hb) { try { hb.hide(); } catch { /* nothing open */ } }
+    const old = document.getElementById('homebase');
+    const fresh = document.createElement('div');
+    fresh.id = 'homebase'; fresh.className = 'hidden';
+    old.replaceWith(fresh);
+    hb = createHomeBase({ progression: p, album: { photos: [] }, onStartWalk: () => {}, rooms: { available: true, getState: () => null, onChange() {} }, sync, cloud: null, settings, onSettingsChange: () => {}, onVisitDen: () => {}, colonySync: null, myId: 'me', toast: () => {} });
+  }
+  const settle = (ms = 4000) => new Promise((r) => setTimeout(r, ms));
+  const click = (sel) => document.querySelector(sel)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+  window.__shot = async (name) => {
+    if (name === 'home-partway') { mount(demo({ area: 'reef', reef: { step: 1 } })); hb.show(); }
+    else if (name === 'home-fresh') { mount(demo({ area: 'reef', reef: { step: 0 } })); hb.show(); }
+    else if (name === 'map-badge') { mount(demo({ area: 'neighborhood', sock: true })); hb.show({ sheet: 'places' }); }
+    else if (name === 'map-card') {
+      mount(demo({ area: 'neighborhood', sock: true })); hb.show({ sheet: 'places' });
+      await settle(600);
+      click('[data-dr-map-place="farm"]'); await settle(400);
+      if (!document.querySelector('.wm-card, .wwm-card')) click('[data-wwm-stop="farm"], [data-wwm-place="farm"]');
+    } else if (name === 'mycats') { mount(demo({ area: 'park' })); hb.show({ sheet: 'mycats' }); if (!document.querySelector('.mycats-section')) hb.show({ sheet: 'colony' }); }
+    else if (name === 'menu') { mount(demo({ area: 'park' }), { available: true, getCode: () => null, autoSync() {} }); hb.show({ sheet: 'menu' }); }
+    else throw new Error(`no shot ${name}`);
+    await settle();
+    return name;
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>

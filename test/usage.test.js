@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { USAGE_IDS, USAGE_NAME, USAGE_MAX, sanitizeUsage, bumpUsage, mergeUsage, usageRows, usageHtml } from '../src/usage.js';
+import { USAGE_IDS, UNCOUNTED_SHEETS, USAGE_NAME, USAGE_MAX, sanitizeUsage, bumpUsage, mergeUsage, usageRows, usageHtml } from '../src/usage.js';
 import { HOME_SHEETS } from '../src/ui/dressingroom.js';
 import { createProgression } from '../src/progression.js';
 import { withOffWords } from './helpers/offwords.js';
@@ -10,13 +10,14 @@ const fakeStorage = (initial) => memoryStorage(initial, { expose: 'map' });
 
 describe('usage counts: the pure helpers', () => {
   test('every home sheet is counted, plus Dress up and the builder, each with a name', () => {
-    expect([...USAGE_IDS].sort()).toEqual([...HOME_SHEETS, 'dressup', 'builder'].sort());
+    expect([...USAGE_IDS].sort()).toEqual([...HOME_SHEETS.filter((id) => !UNCOUNTED_SHEETS.includes(id)), 'dressup', 'builder'].sort());
+    expect(UNCOUNTED_SHEETS).toEqual(['mycats']); // a new count would be a new key in the save (the My cats page, 2026-12-08)
     for (const id of USAGE_IDS) expect(USAGE_NAME[id]).toMatch(/\S/);
     expect(USAGE_NAME.code).toBe('Gift code'); // the id stays 'code'
   });
   test('the colony row is called what the Menu door says, read when asked', () => {
     expect(USAGE_NAME.colony).toBe('My clan');
-    withOffWords(() => expect(USAGE_NAME.colony).toBe('My cats'));
+    withOffWords(() => expect(USAGE_NAME.colony).toBe('Strays I feed'));
     expect(USAGE_NAME.colony).toBe('My clan');
   });
   test('a bump adds one and stamps the visit; an unknown id changes nothing', () => {

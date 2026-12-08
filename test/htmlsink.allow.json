@@ -391,7 +391,7 @@
    "file": "src/ui/homebase.js",
    "why": "The room module html() joins scanned *Html helpers (headerHtml, startRowHtml, ...).",
    "items": {
-    "render::sink=room.html({ headerHtml, startHtml: nextLineHtml(s, roomState) + startRowHtml(roomState) + haveCatHtml(roomState), extrasHtml: duskBadge, rankTitle: rank.title, })": 1
+    "render::sink=room.html({ headerHtml, startHtml: startRowHtml(roomState) + haveCatHtml(roomState), extrasHtml: duskBadge, })": 1
    }
   },
   {
