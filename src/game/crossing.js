@@ -56,7 +56,7 @@ const MAX_HAVES = 32;
 // waits for its place (walk.js session.walkingOn: the "Off to ..." moment over
 // a live, paused walk). main.js stops a game-canvas click then, so it cannot
 // re-lock the pointer for a walk that is about to end.
-export function swallowsCanvasClick(s) {
+export function swallowsCanvasClick(/** @type {Pick<import('../types/session.js').WalkSession, 'crossing' | 'walkingOn'> | null | undefined} */ s) {
   return !!s?.crossing?.going || !!s?.walkingOn;
 }
 
@@ -86,18 +86,18 @@ export function swallowsCanvasClick(s) {
   // The teleport gates' lookup for the room's decisions (null with the gates off or their code not loaded: a gate id
   // is then unknown here, and a guest answers no). A teleport gate's walk-on wants every member at WALK_ON.
   const teleLook = () => teleHook.kit?.roomLook ?? null;
-  const needFor = (via) => (teleLook()?.areaOf(via) ? WALK_ON : WALK_ON_MAP);
+  const needFor = (/** @type {string} */ via) => (teleLook()?.areaOf(via) ? WALK_ON : WALK_ON_MAP);
 
   // The pause card back; `note` is the line why nobody moved, carried on
   // the card (a toast would sit under it).
-  function restoreCard(s, note = null) {
+  function restoreCard(/** @type {import('../types/gamenet.js').CrossSession} */ s, note = /** @type {string | null} */ (null)) {
     overlay.innerHTML = pauseCardFor(s, getIsTouch(), getSound(), note);
     s.crossing = null;
   }
 
   // Who may open a card now: no card up, no fight, no walk-on waiting for its
   // place, and solo or a room's host (a guest reads the sign only).
-  function mayAsk(s) {
+  function mayAsk(/** @type {import('../types/gamenet.js').CrossSession} */ s) {
     if (s.crossing || s.fight || s.clanFight?.uiShowing || s.walkingOn) return false;
     return !(s.net && !s.net.isHost?.());
   }
@@ -106,7 +106,7 @@ export function swallowsCanvasClick(s) {
   // (a room with an older build) is followed only by this build (an older
   // one's check wants a post), so that card lists the roster's members on
   // this build, never a hidden one.
-  function togetherFor(s, { kind, endsHere, via }) {
+  function togetherFor(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {{ kind: string, endsHere: boolean, via: string }} */ { kind, endsHere, via }) {
     if (!s.net) return (s.remotes?.list ?? []).filter((r) => r.local).map((r) => r.petName); // couch play: the second cat comes too
     if (kind === 'gate' && endsHere) {
       return rosterOf()
@@ -116,13 +116,13 @@ export function swallowsCanvasClick(s) {
     return (s.remotes?.list ?? []).map((r) => r.petName);
   }
 
-  function extrasFor(s, card = /** @type {any} */ ({})) {
+  function extrasFor(/** @type {import('../types/gamenet.js').CrossSession} */ s, card = /** @type {any} */ ({})) {
     const held = s.carry?.mouth?.held;
     return crossExtras({
       raceRunning: s.race?.state === 'running',
       questActive: s.quest?.state === 'active',
       carried: held ? carryLabel(held.kind) : null,
-      buddyName: s.clanBuddy?.name ?? null,
+      buddyName: /** @type {{ name?: string } | null | undefined} */ (s.clanBuddy)?.name ?? null,
       together: togetherFor(s, card),
     });
   }
@@ -133,7 +133,7 @@ export function swallowsCanvasClick(s) {
   // says so ("Your trip ends here"); anywhere else she walks on. confirmGate
   // reads s.crossing.endsHere, never the roster again, so the card and what
   // happens always agree.
-  function showCrossing(s, { to, name, via, kind, card = null }) {
+  function showCrossing(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {{ to: string, name: string, via: string, kind: 'gate' | 'post', card?: string | null }} */ { to, name, via, kind, card = null }) {
     const endsHere = !!s.net && !roomWalksOn(getRoster(), needFor(via));
     s.crossing = { to, name, via, kind, endsHere };
     overlay.innerHTML = card ?? (endsHere ? crossCardHtml : gateCardHtml)({ name, extras: extrasFor(s, { kind, endsHere, via }) });
@@ -142,7 +142,7 @@ export function swallowsCanvasClick(s) {
 
   // A border post she can go through now (Task 10): the gate's card and the
   // gate's yes. Asking starts fetching the place beyond, as at a gate.
-  function ask(s, data) {
+  function ask(/** @type {import('../types/gamenet.js').CrossSession | null | undefined} */ s, /** @type {import('../types/gamenet.js').CrossAsk | null | undefined} */ data) {
     if (!s || !data || !data.post || !data.status || data.status.kind !== 'go') return;
     if (!mayAsk(s)) return; // only a room's host crosses
     const { to, name } = data.status;
@@ -151,7 +151,7 @@ export function swallowsCanvasClick(s) {
   }
 
   // A gate she can go through now: the crossing card, whose yes walks on.
-  function askGate(s, data) {
+  function askGate(/** @type {import('../types/gamenet.js').CrossSession | null | undefined} */ s, /** @type {import('../types/gamenet.js').CrossAsk | null | undefined} */ data) {
     if (!s || !data || !data.end || data.status?.kind !== 'go') return;
     if (!mayAsk(s)) return;
     // A teleport gate stays shut for the host while any member is on an older build: nobody is split, nobody moves.
@@ -163,7 +163,7 @@ export function swallowsCanvasClick(s) {
   }
 
   // A gate to a place she can open now: the usual "Get it?" card first.
-  function askGateBuy(s, data) {
+  function askGateBuy(/** @type {import('../types/gamenet.js').CrossSession | null | undefined} */ s, /** @type {import('../types/gamenet.js').CrossAsk | null | undefined} */ data) {
     if (!s || !data || !data.end || data.status?.kind !== 'buy') return;
     if (!mayAsk(s)) return;
     const { to, name, price } = data.status;
@@ -179,7 +179,7 @@ export function swallowsCanvasClick(s) {
   // double-tap, never within CONFIRM_DELAY_MS of the card going up), only
   // while that card is up. Bought: the gate swings open and its crossing card
   // follows. Refused: the pause card comes back and the walk goes on.
-  function buyYes(e) {
+  function buyYes(/** @type {{ detail?: number } | null | undefined} */ e) {
     const s = sessionStore.get();
     const c = s?.crossing;
     if (!c || c.kind !== 'gate' || c.asking !== 'buy' || c.going) return;
@@ -191,7 +191,7 @@ export function swallowsCanvasClick(s) {
       resumeWalk();
       return;
     }
-    s.gates?.setOpen?.(c.via, true);
+    /** @type {import('../types/gamenet.js').CrossGates | undefined} */ (s.gates)?.setOpen?.(c.via, true);
     s.crossing = null;
     askGate(s, { end, status: gateStatus(end, progression.state, catalog) });
     if (!s.crossing) { restoreCard(s); resumeWalk(); }
@@ -202,7 +202,7 @@ export function swallowsCanvasClick(s) {
   function back() {
     const s = sessionStore.get();
     if (!s?.cameFrom || !s.arrivedVia || !mayAsk(s)) return;
-    const via = s.arrivedVia;
+    const via = /** @type {string} */ (s.arrivedVia);
     if (s.net && teleLook()?.areaOf(via) && !roomWalksOn(getRoster(), WALK_ON)) { restoreCard(s, phrase('tele.older')); return; }
     const to = s.cameFrom;
     s.crossing = { to, name: placeName(to, getEdition(), catalog), via, kind: 'gate', endsHere: !!s.net && !roomWalksOn(getRoster(), needFor(via)) };
@@ -213,8 +213,8 @@ export function swallowsCanvasClick(s) {
   // the place cannot come, puts the pause card back with its line; this
   // module clears the card's state whatever the answer, so s.crossing has
   // one writer.
-  function confirmGate(s) {
-    const c = s.crossing;
+  function confirmGate(/** @type {import('../types/gamenet.js').CrossSession} */ s) {
+    const c = /** @type {import('../types/gamenet.js').CrossState} */ (s.crossing);
     if (c.asking) return; // the "Get it?" card answers through buyYes
     prefetchArea(c.to);
     c.going = true;
@@ -224,8 +224,8 @@ export function swallowsCanvasClick(s) {
     askRoom(s, c);
   }
 
-  function goOn(s, c) {
-    walkOn({ via: c.via }).then((answer) => {
+  function goOn(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {import('../types/gamenet.js').CrossState} */ c) {
+    walkOn({ via: c.via }).then((/** @type {string} */ answer) => {
       if (!sessionStore.isCurrent(s) || s.crossing !== c) return;
       if (answer === 'failed') s.crossing = null; // walk.js put the pause card back
       else if (answer === 'refused' && !s.walkingOn) restoreCard(s);
@@ -237,40 +237,40 @@ export function swallowsCanvasClick(s) {
   // drops a cat after 5 s without a state, and a paused device, or one
   // reading a card, sends none. Names may come from either.
   const rosterOf = () => { const r = getRoster(); return Array.isArray(r) ? r : []; };
-  const roomIdsOf = (s) => rosterOf().map((m) => m?.playerId).filter((id) => id !== s.playerId);
-  const remotesOf = (s) => (Array.isArray(s.remotes?.list) ? s.remotes.list : []);
+  const roomIdsOf = (/** @type {import('../types/gamenet.js').CrossSession} */ s) => rosterOf().map((m) => m?.playerId).filter((id) => id !== s.playerId);
+  const remotesOf = (/** @type {import('../types/gamenet.js').CrossSession} */ s) => (Array.isArray(s.remotes?.list) ? s.remotes.list : []);
   // A hidden visitor (ruling R17: "Hide this visitor") is in the roster but
   // never named: she is "A friend" in every line, and left out of who came.
-  const hiddenIn = (s, id) => !!s.isBlocked?.(id);
-  const petNameOf = (s, id) => (hiddenIn(s, id) ? 'A friend'
+  const hiddenIn = (/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {string} */ id) => !!s.isBlocked?.(id);
+  const petNameOf = (/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {string} */ id) => (hiddenIn(s, id) ? 'A friend'
     : remotesOf(s).find((r) => r.playerId === id)?.petName
       ?? safeRemoteName(rosterOf().find((m) => m?.playerId === id)?.petName, 'A friend'));
   // A net handler this walk-on path adds: freeWalk takes it off with the
   // walk's own (session.netOffs); the caller may take it off sooner.
-  function keepOff(s, off) {
+  function keepOff(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {(() => void) | undefined} */ off) {
     if (typeof off !== 'function') return () => {};
     if (Array.isArray(s.netOffs)) s.netOffs.push(off);
     return off;
   }
   // The place's load, started now; a loader that throws is a failed load.
-  function ensure(id) {
+  function ensure(/** @type {string} */ id) {
     try { return Promise.resolve(ensureArea(id)); } catch (err) { return Promise.reject(err); }
   }
   const notReadyLine = () => phrase(isOnline() ? 'start.notReady' : 'start.notReadyOffline');
 
   // The host's yes in a room that walks on: the moment, the ask (twice), and
   // its own place; settle decides as the answers come in.
-  function askRoom(s, c) {
+  function askRoom(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {import('../types/gamenet.js').CrossState} */ c) {
     const room = { haves: [], ready: false, failed: false, done: false, off: () => {} };
     c.room = room;
     overlay.innerHTML = gateMomentHtml({ name: c.name });
     // A friend who leaves the room mid-wait is not waited for: the roster
     // changing decides again at once (net.onRoster also replays it now).
-    room.off = keepOff(s, s.net.onRoster?.(() => settle(s, c)));
+    room.off = keepOff(s, /** @type {import('../types/gamenet.js').CrossNet} */ (s.net).onRoster?.(() => settle(s, c)));
     const ask = { v: 1, id: s.playerId, type: 'walk-on-ask', from: s.areaId, via: c.via };
-    s.net.sendEvent(ask);
+    /** @type {import('../types/gamenet.js').CrossNet} */ (s.net).sendEvent(ask);
     setTimeout(() => {
-      if (sessionStore.isCurrent(s) && s.crossing === c && !room.done) s.net.sendEvent(ask);
+      if (sessionStore.isCurrent(s) && s.crossing === c && !room.done) /** @type {import('../types/gamenet.js').CrossNet} */ (s.net).sendEvent(ask);
     }, CROSS_RESEND_MS);
     setTimeout(() => settle(s, c, { timedOut: true }), WALK_ON_WAIT_MS);
     ensure(c.to)
@@ -278,7 +278,7 @@ export function swallowsCanvasClick(s) {
       .then(() => settle(s, c));
   }
 
-  function settle(s, c, /** @type {{ timedOut?: boolean }} */ { timedOut = false } = {}) {
+  function settle(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {import('../types/gamenet.js').CrossState} */ c, /** @type {{ timedOut?: boolean }} */ { timedOut = false } = {}) {
     const room = c.room;
     if (!room) return;
     if (room.done || !sessionStore.isCurrent(s) || s.crossing !== c) { room.off(); return; }
@@ -286,10 +286,10 @@ export function swallowsCanvasClick(s) {
     const d = decideWalkOnHave(room.haves, {
       areaId: s.areaId, via: c.via, selfId: s.playerId, remoteIds: roomIdsOf(s), catalog, ready: room.ready, tele: teleLook(),
     });
-    if (d.kind === 'no') { stayHere(s, room, phrase('gate.friendNotReady', petNameOf(s, d.id))); return; }
+    if (d.kind === 'no') { stayHere(s, room, phrase('gate.friendNotReady', petNameOf(s, /** @type {string} */ (d.id)))); return; }
     if (d.kind === 'wait') {
       if (!timedOut) return;
-      stayHere(s, room, room.ready ? phrase('gate.friendNotReady', petNameOf(s, d.waiting[0])) : notReadyLine());
+      stayHere(s, room, room.ready ? phrase('gate.friendNotReady', petNameOf(s, /** @type {string} */ (d.waiting[0]))) : notReadyLine());
       return;
     }
     // Every device has the place: tell the room (twice), then walk on at
@@ -297,15 +297,15 @@ export function swallowsCanvasClick(s) {
     // goes only into the room it was made in.
     room.done = true;
     room.off();
-    const net = s.net;
-    const ev = { v: 1, id: s.playerId, type: 'walk-on', from: s.areaId, via: c.via, seed: nextRoomSeed(s.roomSeed, c.via) };
+    const net = /** @type {import('../types/gamenet.js').CrossNet} */ (s.net);
+    const ev = { v: 1, id: s.playerId, type: 'walk-on', from: s.areaId, via: c.via, seed: nextRoomSeed(/** @type {number} */ (s.roomSeed), c.via) };
     net.sendEvent(ev);
     setTimeout(() => { if (getRoomNet() === net) net.sendEvent(ev); }, CROSS_RESEND_MS);
     goOn(s, c);
   }
 
   // Nobody moves: the pause card comes back with one line.
-  function stayHere(s, room, line) {
+  function stayHere(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {import('../types/gamenet.js').CrossRoom} */ room, /** @type {string} */ line) {
     room.done = true;
     room.off();
     restoreCard(s, line);
@@ -313,7 +313,7 @@ export function swallowsCanvasClick(s) {
   }
 
   // A friend's answer reached the host.
-  function onWalkOnHave(s, ev) {
+  function onWalkOnHave(/** @type {import('../types/gamenet.js').CrossSession | null | undefined} */ s, /** @type {import('../types/net.js').EventMsg} */ ev) {
     const c = s?.crossing;
     if (!c || !c.room || c.room.done || c.room.haves.length >= MAX_HAVES) return;
     c.room.haves.push(ev);
@@ -324,7 +324,7 @@ export function swallowsCanvasClick(s) {
   // host's resend, heard while the answer is on its way (or just after), is
   // the same ask; a later one (she tried again) is answered afresh. Her own
   // load failing gives her its own line too.
-  function onWalkOnAsk(s, ev) {
+  function onWalkOnAsk(/** @type {import('../types/gamenet.js').CrossSession | null | undefined} */ s, /** @type {import('../types/net.js').EventMsg} */ ev) {
     // A walk-on of her own under way would refuse the host's: no answer.
     if (!s || !s.net || s.walkingOn) return;
     const d = decideWalkOnAsk(ev, { areaId: s.areaId, selfId: s.playerId, remoteIds: roomIdsOf(s), catalog, tele: teleLook() });
@@ -349,7 +349,7 @@ export function swallowsCanvasClick(s) {
         const have = { v: 1, id: s.playerId, type: 'walk-on-have', via: d.via, ok };
         net.sendEvent(have);
         setTimeout(() => { if (sessionStore.isCurrent(s)) net.sendEvent(have); }, CROSS_RESEND_MS);
-        if (ok) watchHost(s, net, answer, { via: d.via, to: d.to, hostId: ev.id });
+        if (ok) watchHost(s, net, answer, { via: d.via, to: /** @type {string} */ (d.to), hostId: ev.id });
       });
   }
 
@@ -360,10 +360,10 @@ export function swallowsCanvasClick(s) {
   // sends no state until it plays there, and may sit on that walk's Ready?
   // card a long while), and it is for the via she was last asked about: a
   // new ask takes it off (onWalkOnAsk), so she never follows an older way.
-  function watchHost(s, net, answer, { via, to, hostId }) {
+  function watchHost(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {import('../types/gamenet.js').CrossNet} */ net, /** @type {import('../types/gamenet.js').WalkOnAnswer} */ answer, /** @type {{ via: string, to: string, hostId: string }} */ { via, to, hostId }) {
     if (s.walkOnAnswer !== answer) return; // a newer ask came meanwhile
     let off = () => {};
-    off = keepOff(s, net.onState?.((state) => {
+    off = keepOff(s, net.onState?.((/** @type {import('../types/net.js').StateMsg} */ state) => {
       if (!sessionStore.isCurrent(s) || s.crossLed) { off(); return; }
       if (!decideHostThere(state, { hostId, to, selfId: s.playerId, remoteIds: roomIdsOf(s) })) return;
       off();
@@ -374,12 +374,12 @@ export function swallowsCanvasClick(s) {
 
   // A guest walks on behind the host: once a walk, as a guest (nothing is
   // ever spent for her), into the same next room seed (walk.js derives it).
-  function follow(s, { via, to, hostId }) {
+  function follow(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {{ via: string, to: string, hostId: string }} */ { via, to, hostId }) {
     if (s.crossLed) return;
     s.crossLed = true;
     const name = petNameOf(s, hostId);
     hud.toast(phrase('cross.leading', name, lower(targetName(to, getEdition(), catalog))));
-    walkOn({ via, ledBy: name, guest: true }).then((answer) => {
+    walkOn({ via, ledBy: name, guest: true }).then((/** @type {string} */ answer) => {
       // Her place could not come: she is still in this walk, and the host's
       // resend may lead her on.
       if (answer === 'failed' && sessionStore.isCurrent(s)) s.crossLed = false;
@@ -387,7 +387,7 @@ export function swallowsCanvasClick(s) {
   }
 
   // The host's walk-on reached a guest: follow it.
-  function onRemoteWalkOn(s, ev) {
+  function onRemoteWalkOn(/** @type {import('../types/gamenet.js').CrossSession | null | undefined} */ s, /** @type {import('../types/net.js').EventMsg | null | undefined} */ ev) {
     if (!s || !ev || s.crossLed) return;
     const d = decideWalkOn(ev, {
       areaId: s.areaId, selfId: s.playerId, remoteIds: roomIdsOf(s), catalog, roomSeed: s.roomSeed, tele: teleLook(),
@@ -409,10 +409,10 @@ export function swallowsCanvasClick(s) {
   // A room's host crossing that ends the walk (a room with a member on an
   // older build): tell the room (twice, in case one is lost), then end once
   // the broadcast has left, since endWalk closes the room.
-  function crossRoom(s, to) {
+  function crossRoom(/** @type {import('../types/gamenet.js').CrossSession} */ s, /** @type {string} */ to) {
     const ev = { v: 1, id: s.playerId, type: 'border-cross', from: s.areaId, to };
-    s.net.sendEvent(ev);
-    setTimeout(() => { if (sessionStore.isCurrent(s)) s.net.sendEvent(ev); }, CROSS_RESEND_MS);
+    /** @type {import('../types/gamenet.js').CrossNet} */ (s.net).sendEvent(ev);
+    setTimeout(() => { if (sessionStore.isCurrent(s)) /** @type {import('../types/gamenet.js').CrossNet} */ (s.net).sendEvent(ev); }, CROSS_RESEND_MS);
     overlay.innerHTML = '<div class="pause-card cross-card"><h1>Off we go! 🧭</h1></div>';
     setTimeout(() => { if (sessionStore.isCurrent(s)) endWalk({ crossTo: to }); }, CROSS_END_MS);
   }
@@ -427,7 +427,7 @@ export function swallowsCanvasClick(s) {
     resumeWalk();
   }
 
-  function onLockChange(locked) {
+  function onLockChange(/** @type {boolean} */ locked) {
     const s = sessionStore.get();
     if (locked && s && s.crossing && !s.crossing.going && !s.walkingOn) restoreCard(s);
   }
@@ -435,7 +435,7 @@ export function swallowsCanvasClick(s) {
   // The host's event reached a guest: validate it, say so, and end this walk
   // the same way, once. Who she walked with is read now, from the roster, as
   // the host's leaving empties the room before the timer fires.
-  function onRemote(s, ev) {
+  function onRemote(/** @type {import('../types/gamenet.js').CrossSession | null | undefined} */ s, /** @type {import('../types/net.js').EventMsg | null | undefined} */ ev) {
     if (!s || !ev || s.crossLed) return;
     // A post's or a gate's crossing in a room with an older build. Its room
     // and host are the roster's, as every room decision here is: a host

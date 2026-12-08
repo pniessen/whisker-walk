@@ -70,6 +70,7 @@ export { GOAT_SPOT, TREAT_COST } from './interactprompts.js';
 import { createInteractCarry, yarnInReach } from './interactcarry.js';
 export { yarnInReach } from './interactcarry.js';
 export { CLAN_PAY_CAP } from './straycare.js';
+/** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
 // How close you stand to pet a tamed cat at home in the den.
 // v21 3b Task 10: how close a perched cat must be to something on its ledge
 // to knock it off.
@@ -77,7 +78,7 @@ export { CLAN_PAY_CAP } from './straycare.js';
 // cushion to drink, eat or nap there, is rests.js's (imported above; the
 // Market's fountain and flour-sack finds read the same one).
 
-/** @param {any} opts */
+/** @param {any} opts @returns {import('../types/gameplay.js').InteractionCalls} */
 export function createInteractions({
   // getIsTouch, not a captured boolean: a hybrid device upgrades into touch
   // mode mid-session (onFirstTouch), and setPrompt must see that upgrade.
@@ -103,14 +104,14 @@ export function createInteractions({
   // Nearing a gate she can go through or open (gateStatus 'go' or 'buy'), or
   // a border post she can go through (postStatus 'go', Task 10), the place
   // beyond starts downloading, once per end or post per walk.
-  function prefetchNearGates(s, catP) {
+  function prefetchNearGates(/** @type {PlaySession} */ s, /** @type {import('three').Vector3} */ catP) {
     let done = gatesFetched.get(s);
-    const fetch = (id, to) => {
+    const fetch = (/** @type {string} */ id, /** @type {string} */ to) => {
       if (!done) { done = new Set(); gatesFetched.set(s, done); }
       done.add(id);
       prefetchArea(to);
     };
-    const near = (p) => Math.hypot(p.x - catP.x, p.z - catP.z) <= GATE_PREFETCH_REACH;
+    const near = (/** @type {{ x: number, z: number }} */ p) => Math.hypot(p.x - catP.x, p.z - catP.z) <= GATE_PREFETCH_REACH;
     for (const end of liveEndsFor(s.areaId, CATALOG)) {
       if (done?.has(end.id) || !near(end)) continue;
       const kind = gateStatus(end, progression.state, CATALOG).kind;
@@ -126,7 +127,7 @@ export function createInteractions({
 
   // Touch action-cluster/pause/prompt-pill dispatch — mirrors the same
   // session/engaged/mode guards the keydown handler below applies per key.
-  function handleTouchAction(name) {
+  function handleTouchAction(/** @type {string} */ name) {
     const session = getSession(); track('use', `btn:${name}`);
     if (name === 'pause') {
       player.setTouchEngaged(false);
@@ -153,7 +154,7 @@ export function createInteractions({
 
   // touch has no E key — the prompt pill becomes tappable there (hud.js
   // strips the "E — " prefix and wires the tap to hud.onPromptTap above).
-  function setPrompt(text) {
+  function setPrompt(/** @type {string | null} */ text) {
     hud.setPrompt(text, getIsTouch());
   }
 
@@ -174,7 +175,7 @@ export function createInteractions({
     claimFoundGift, maybeScuffle, prefetchNearGates, updateSenses, canFeedStray, catVoice, petNameFor, MP, getCloud, getPsecret,
   });
 
-  function handleInteract(s) {
+  function handleInteract(/** @type {PlaySession} */ s) {
     if (!s.prompt || s.fight) return;
     // v21 3b Task 15 — any other E action gets the cat up: pressing E to pet a
     // den cat or greet a stray beside the cushion ends the nap (or the sip)
@@ -191,7 +192,7 @@ export function createInteractions({
       putDownCarried(s);
     } else if (s.prompt.kind === 'collect' && s.walk.carried < s.walk.carryCap) {
       const c = s.prompt.data;
-      s.scene.remove(s.collectibleMeshes.get(c.id));
+      s.scene.remove(/** @type {import('three').Object3D} */ (s.collectibleMeshes.get(c.id)));
       s.collectibleMeshes.delete(c.id);
       s.walk.carried += 1;
       log.awardOnce('collectible', `col-${c.id}`, c.label);
@@ -401,13 +402,13 @@ export function createInteractions({
         if (cloud) {
           const name = ghost.petName;
           cloud.recordGreet(pid, getPsecret(), ghost.playerId, s.walkStamp)
-            .then((greets) => {
+            .then((/** @type {number | null | undefined} */ greets) => {
               // same 1/3/6 ladder wording as Task 3's completeBoop toasts
               if (greets === 1) hud.toast(`You've met ${name} before! ♡`);
               else if (greets === 3) hud.toast(`${name} is now your friend! ♥`);
               else if (greets === 6) hud.toast(`${name} is now your BEST friend! 💕`);
             })
-            .catch((err) => { console.warn('Whisker Walk: ghost recordGreet failed', err); note('cloud', err); });
+            .catch((/** @type {unknown} */ err) => { console.warn('Whisker Walk: ghost recordGreet failed', err); note('cloud', err); });
         }
       }
     } else if (s.prompt.kind === 'kitten') {
@@ -504,7 +505,7 @@ export function createInteractions({
       const rest = startRest(s.prompt.data?.kind);
       if (!rest) return;
       s.rest = rest;
-      hud.toast(REST_TOASTS[rest.kind]);
+      hud.toast(REST_TOASTS[/** @type {keyof typeof REST_TOASTS} */ (rest.kind)]);
       if (rest.kind === 'nap') { audio.purr?.(NAP_PURR_LEN); bus.emit('purr', { seconds: NAP_PURR_LEN }); }
     } else if (s.prompt.kind === 'scratch') {
       s.prompt.data.scratched = true;
@@ -512,7 +513,7 @@ export function createInteractions({
       log.award('pet', 'pet', 'blissful head scratches');
       audio.purr(2.5);
       bus.emit('purr', { seconds: 2.5 }); // the haptic purr, as long as the sound
-      if (PERSONALITIES[s.cat.userData.breed].special === 'napper') {
+      if (PERSONALITIES[/** @type {keyof typeof PERSONALITIES} */ (s.cat.userData.breed)].special === 'napper') {
         log.award('perk', 'nap-pet', 'a deep contented purr'); // Persians LIVE for this
       }
     } else if (s.prompt.kind === 'boop') {

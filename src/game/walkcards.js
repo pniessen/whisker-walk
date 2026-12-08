@@ -27,13 +27,14 @@ import { line as tutorialLine } from '../tutorialwords.js';
 //   'back'    a walk picked up again, before it goes on: "Welcome back!"
 //   'paused'  any time after the walk has begun: "Paused"
 const CARD_TITLE = { ready: 'Ready?', back: 'Welcome back!', paused: 'Paused' };
-export function resumeLabel(mode, touch) {
+export function resumeLabel(/** @type {string} */ mode, /** @type {boolean} */ touch) {
   if (mode === 'ready') return touch ? 'Tap to explore' : 'Start exploring (click)';
   return touch ? 'Keep exploring' : 'Keep exploring (click)';
 }
 // Which moment a session is in. `started` is set by main.js on the first
 // engage; `resumed` by startWalk for a walk picked up again.
-export function cardMode(s) {
+/** @returns {keyof typeof CARD_TITLE} */
+export function cardMode(/** @type {import('../types/gamewalkparts.js').CardSession | null | undefined} */ s) {
   return s?.started ? 'paused' : s?.resumed ? 'back' : 'ready';
 }
 // The card for a session as it stands. Once the walk has begun the welcome
@@ -54,7 +55,7 @@ export function cardMode(s) {
 // `note`: one line why she is back on the card (a walk-on that could not
 // go). A toast would sit under the card, so the card carries it; it is drawn
 // only when passed, so the next time the card is drawn it is gone.
-export function pauseCardFor(s, touch, sound = /** @type {ReturnType<typeof pauseSoundOf>} */ (null), note = /** @type {string | null} */ (null)) {
+export function pauseCardFor(s, /** @type {boolean} */ touch, sound = /** @type {ReturnType<typeof pauseSoundOf>} */ (null), note = /** @type {string | null} */ (null)) {
   const mode = cardMode(s);
   const L = s.lesson;
   const max = maxZoomStep(s.areaId);
@@ -68,9 +69,9 @@ export function pauseCardFor(s, touch, sound = /** @type {ReturnType<typeof paus
     back: mode === 'paused' && s.arrivedVia && s.backName && (!s.net || s.net.isHost?.()) ? s.backName : null, ...jobPauseProps(s), // (a job walk adds its premise and the day's extras)
   });
 }
-export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | null} */ (null), mode = 'ready', skip = false, oneLine = false, sound = /** @type {ReturnType<typeof pauseSoundOf>} */ (null), view = /** @type {{ step: number, max: number } | null} */ (null), room = false, note = /** @type {string | null} */ (null), back = /** @type {string | null} */ (null), story = false, extras = null, premise = null, extrasLabel = '', rank = '' }) {
+export function pauseCardHtml(/** @type {import('../types/gamewalkparts.js').PauseCardOpts} */ { welcome, touch, portrait = /** @type {string | null} */ (null), mode = 'ready', skip = false, oneLine = false, sound = /** @type {ReturnType<typeof pauseSoundOf>} */ (null), view = /** @type {{ step: number, max: number } | null} */ (null), room = false, note = /** @type {string | null} */ (null), back = /** @type {string | null} */ (null), story = false, extras = null, premise = null, extrasLabel = '', rank = '' }) {
   // TV mode with the pad as the input: the pad's words, with button pictures (src/tv/padwords.js).
-  const pad = (id) => (tvState.input === 'pad' ? tvState.padLine?.(id) : null);
+  const pad = (/** @type {string} */ id) => (tvState.input === 'pad' ? tvState.padLine?.(id) : null);
   const padSegs = pad(oneLine ? 'ready.keys' : 'pad.pause.controls')?.split(' · ');
   const go = pad(mode === 'ready' ? 'pad.go' : 'pad.keep');
   return `<div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title"><div class="screen-panel">
@@ -89,7 +90,7 @@ export const SKIP_LESSON_ID = 'btn-skip-lesson';
 // The places with a story card (ui/storycard.js, a lazy chunk; test/storycards.test.js checks the list against the catalog there).
 const STORY_PLACES_RE = /^(moon|reef|crystal|jungle|snowville|treehouse|greenhouse|lighthouse|farm|market|house|fair)$/;
 const JOB_CARD_RE = /^(neighborhood|park|seaside|docks|woods|river|moor|pines|gorge|roofs)$/; // the ten places with only a welcome card, on a walk with jobs (job sets)
-export const hasStoryCard = (areaId) => STORY_PLACES_RE.test(areaId) || (JOB_CARD_RE.test(areaId) && jobsOn());
+export const hasStoryCard = (/** @type {string} */ areaId) => STORY_PLACES_RE.test(areaId) || (JOB_CARD_RE.test(areaId) && jobsOn());
 // At walk start (walk.js): session.storyOn, then session.storyCard once its chunk has come (null until then, and where there is
 // none). `cardOpts()` is read when it comes, so the lesson and the visits are the walk's own then.
 /** @param {{ storyOn?: boolean, storyCard?: unknown }} session @param {string} areaId @param {{ isCurrent(s: unknown): boolean }} sessionStore @param {(where: string, err: unknown) => void} note @param {() => Record<string, unknown>} cardOpts */
@@ -108,7 +109,7 @@ export const TOUCH_HINT_WALKS = 3;
 // The words are in tutorialwords.js. They never say left or right: the move
 // side swaps in left-handed mode (guided-first-walk design, 2026-11-15).
 export const TOUCH_START_HINT = tutorialLine('start.touch', { touch: true });
-export function takeStartLines(session) {
+export function takeStartLines(/** @type {{ startLines?: string[] | null } | null | undefined} */ session) {
   const lines = Array.isArray(session?.startLines) ? session.startLines : [];
   if (session) session.startLines = null;
   return lines;
@@ -125,16 +126,16 @@ const KEYS_HINT = ['Arrows/WASD move', 'Shift creep', 'Space jump/climb/pounce',
 const ROOM_KEYS_HINT = ['Enter chat', '1–9 say a line'];
 // The walk's chat hint. Phones have no number keys, so they're pointed at
 // the 💬 button (in the zoom row) instead.
-export function chatHintLine(touch) {
+export function chatHintLine(/** @type {boolean} */ touch) {
   return touch ? 'Tap 💬 to chat' : 'Press 1–9 to chat · Enter for phrases';
 }
 
 // The guided first walk's own summary lines, in place of the goals tile (bankWalk). `walks` is the save's walk counts with this walk
 // in them: a walk left before the finish brings the guide back on the second one, which is no longer the first trip (the den is none).
-export function guideSummaryLines(lesson, /** @type {Record<string, number>} */ walks = {}) {
+export function guideSummaryLines(/** @type {import('../types/guidewalk.js').GuideLesson} */ lesson, /** @type {Record<string, number>} */ walks = {}) {
   const firstTrip = Object.entries(walks).reduce((n, [area, w]) => n + (area === 'den' ? 0 : w), 0) <= 1;
   const name = lesson.stray?.name ?? '';
-  return [firstTrip ? tutorialLine('guide.summary-first') : null, lesson.tutorial.did.hello ? tutorialLine('guide.summary-friend', { name }) : null, lesson.gift > 0 ? tutorialLine('guide.summary-gift', { name }) : null].filter(Boolean);
+  return [firstTrip ? tutorialLine('guide.summary-first') : null, lesson.tutorial.did.hello ? tutorialLine('guide.summary-friend', { name }) : null, /** @type {number} */ (lesson.gift) > 0 ? tutorialLine('guide.summary-gift', { name }) : null].filter(Boolean);
 }
 
 // The summary's own lines for what a walk banked (bankWalk's numbers): the
@@ -144,7 +145,7 @@ export function guideSummaryLines(lesson, /** @type {Record<string, number>} */ 
 // an entity) and wraps each line in its own tag. Every other character is a
 // literal or a number, so nothing else needs escaping. null where a line
 // does not apply.
-export function bankedLines({ isRecord, streak, mochiArrived, broughtHome, winterLines = /** @type {string[]} */ ([]) }, { html = false } = {}) {
+export function bankedLines(/** @type {import('../types/gamewalkparts.js').BankedWalk} */ { isRecord, streak, mochiArrived, broughtHome, winterLines = /** @type {string[]} */ ([]) }, { html = false } = {}) {
   const name = html ? escapeHtml(carryLabel(broughtHome)) : carryLabel(broughtHome);
   const paw = html ? PAW : '🐾';
   const nbsp = html ? '&nbsp;' : '\u00a0';
@@ -158,9 +159,9 @@ export function bankedLines({ isRecord, streak, mochiArrived, broughtHome, winte
 }
 
 export const HINT_DOT = '<span class="hint-dot"> · </span>';
-function hintHtml(segs) {
+function hintHtml(/** @type {string[]} */ segs) {
   // TV mode lays the pieces out as a grid of pairs: no dots between them. The dots are elements of their own, so
   // TV mode's CSS hides them wherever it lays out that grid without TV mode's script (the Board console build); as
   // bare text they would each take a grid cell, every hint in the left column and every dot in the right.
-  return segs.map((t) => `<span class="hint-seg">${padHtml(t) ?? escapeHtml(t)}</span>`).join(tvState.on ? '' : HINT_DOT);
+  return segs.map((/** @type {string} */ t) => `<span class="hint-seg">${padHtml(t) ?? escapeHtml(t)}</span>`).join(tvState.on ? '' : HINT_DOT);
 }

@@ -23,7 +23,7 @@ import { sharing } from './together.js';
 import { knockNoun } from '../propsets.js';
 
 // Gorge part 1 (R13): the receiver's own ground under a streamed [x, z].
-const groundY = (s, x, z) => (s.ground ?? FLAT_GROUND).y(x, z);
+const groundY = (/** @type {import('../types/gamenet.js').NetSession} */ s, /** @type {number} */ x, /** @type {number} */ z) => (s.ground ?? FLAT_GROUND).y(x, z);
 
 // v21 3b Task 8 — a co-walker who disappears takes what she was carrying with
 // her. takeHeldItemsWithRemotes(remotes, items, localCat) wraps the walk's
@@ -46,14 +46,14 @@ const groundY = (s, x, z) => (s.ground ?? FLAT_GROUND).y(x, z);
 // Call once per walk, right after both exist.
 // What an area's life is given as ctx.sendEvent: the step goes to the room as an 'area-life' event, and the partner's applyRemoteEvent hands it to
 // their areaLife.credit. Solo (no net) it does nothing.
-export function areaLifeSender(getSession, areaId) {
-  return (ev) => {
+export function areaLifeSender(/** @type {() => { net?: { sendEvent(ev: object): void } | null, playerId?: string } | null | undefined} */ getSession, /** @type {string} */ areaId) {
+  return (/** @type {object} */ ev) => {
     const s = getSession();
     if (s?.net) s.net.sendEvent({ v: 1, id: s.playerId, type: 'area-life', area: areaId, ev });
   };
 }
 
-export function takeHeldItemsWithRemotes(remotes, items, localCat, { getClanCats = () => null } = /** @type {any} */ ({})) {
+export function takeHeldItemsWithRemotes(/** @type {import('../types/gamenet.js').HeldRemotes} */ remotes, /** @type {import('../types/gamenet.js').HeldItems} */ items, /** @type {unknown} */ localCat, { getClanCats = () => null } = /** @type {any} */ ({})) {
   function release() {
     let live = /** @type {Set<unknown> | null} */ (null);
     for (const it of items.list) {
@@ -70,7 +70,7 @@ export function takeHeldItemsWithRemotes(remotes, items, localCat, { getClanCats
   // (upsert with new accessories: a new group for the same pet). What the old
   // cat held is handed to the new one before release() runs, so it stays in
   // her mouth and is never taken as gone.
-  function handOver(oldGroup, newGroup) {
+  function handOver(/** @type {import('three').Object3D} */ oldGroup, /** @type {import('three').Object3D} */ newGroup) {
     for (const it of items.list) if (it.holder === oldGroup) items.hold(it.id, newGroup);
     const clan = getClanCats();
     const list = Array.isArray(clan?.list) ? clan.list : [];
@@ -82,20 +82,20 @@ export function takeHeldItemsWithRemotes(remotes, items, localCat, { getClanCats
       }
     }
   }
-  for (const name of ['upsert', 'remove', 'update']) {
+  for (const name of /** @type {const} */ (['upsert', 'remove', 'update'])) {
     const inner = remotes[name];
     remotes[name] = name === 'upsert'
-      ? (profile, ...rest) => {
+      ? (/** @type {{ playerId?: string } | null | undefined} */ profile, /** @type {unknown[]} */ ...rest) => {
         const id = profile?.playerId;
         const was = remotes.list.find((r) => r.playerId === id) ?? null;
         const before = was?.group ?? null;
-        const out = inner(profile, ...rest);
+        const out = /** @type {import('../types/gamenet.js').HeldRemote | null | undefined} */ (inner(profile, ...rest));
         if (before && out && out.playerId === id && out.group && out.group !== before
-            && out.petName === was.petName && out.breed === was.breed) handOver(before, out.group);
+            && out.petName === /** @type {import('../types/gamenet.js').HeldRemote} */ (was).petName && out.breed === /** @type {import('../types/gamenet.js').HeldRemote} */ (was).breed) handOver(before, out.group);
         release();
         return out;
       }
-      : (...args) => {
+      : (/** @type {unknown[]} */ ...args) => {
         const out = inner(...args);
         release();
         return out;
@@ -119,19 +119,19 @@ const BOOP_CONFIRM_GRACE = 4;
 // (v21 Stream 2). Optional: without it no colony-feed is ever shown.
 // metPlayers (src/metplayers.js): a completed boop marks the other player as
 // met on this device, which is what lets her show in Player pets and as a ghost.
-export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, samples, catVoice, applyGoalResult, getPartner, onBorderCross = /** @type {any} */ (() => {}),
+export function createNetEvents(/** @type {import('../types/gamenet.js').NetEventsDeps} */ { MP, getCloud, getPsecret, log, hud, audio, samples, catVoice, applyGoalResult, getPartner, onBorderCross = /** @type {any} */ (() => {}),
   // World map step 3 (Task 9): the room's walk-on (the host's lead), the
   // host's ask before it, and each friend's answer (src/game/crossing.js).
   onWalkOn = /** @type {any} */ (() => {}), onWalkOnAsk = /** @type {any} */ (() => {}), onWalkOnHave = /** @type {any} */ (() => {}),
   metPlayers = null }) {
-  function petNameFor(s, playerId) {
+  function petNameFor(/** @type {import('../types/session.js').WalkSession} */ s, /** @type {string} */ playerId) {
     return s.remotes.list.find((r) => r.playerId === playerId)?.petName ?? 'A friend';
   }
 
   // turn the local cat to face a remote pet — reuses the same
   // "atan2(target - self) + PI" formula strayCats.greet/reactToMeow use to
   // turn a stray toward the player, just applied to our own cat instead.
-  function turnToFace(s, otherId) {
+  function turnToFace(/** @type {import('../types/session.js').WalkSession} */ s, /** @type {string} */ otherId) {
     const remote = s.remotes.list.find((r) => r.playerId === otherId);
     if (!remote) return;
     const p = remote.group.position;
@@ -146,7 +146,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // — so however many of the three paths fire, on however many clients, this
   // converges to exactly one award and one (redundant-but-harmless) confirm
   // per side without an infinite reply loop.
-  function completeBoop(s, otherId) {
+  function completeBoop(/** @type {import('../types/session.js').WalkSession} */ s, /** @type {string} */ otherId) {
     const points = log.awardOnce('boop', `boop-${otherId}`, `a nose boop with ${petNameFor(s, otherId)} 💕`);
     if (points > 0) {
       audio.purr();
@@ -165,12 +165,12 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
         if (cloud) {
           const name = petNameFor(s, otherId);
           cloud.recordGreet(s.playerId, getPsecret(), otherId, s.walkStamp)
-            .then((greets) => {
+            .then((/** @type {number} */ greets) => {
               if (greets === 1) hud.toast(`You've met ${name} before! ♡`);
               else if (greets === 3) hud.toast(`${name} is now your friend! ♥`);
               else if (greets === 6) hud.toast(`${name} is now your BEST friend! 💕`);
             })
-            .catch((err) => { console.warn('Whisker Walk: recordGreet failed', err); note('cloud', err); });
+            .catch((/** @type {unknown} */ err) => { console.warn('Whisker Walk: recordGreet failed', err); note('cloud', err); });
         }
       }
     }
@@ -180,12 +180,12 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
     if (s.incomingBoop?.fromId === otherId) s.incomingBoop = null;
   }
 
-  const isRemote = (s, id) => !!s.remotes?.list.some((r) => r.playerId === id);
+  const isRemote = (/** @type {import('../types/session.js').WalkSession} */ s, /** @type {string} */ id) => !!s.remotes?.list.some((r) => r.playerId === id);
 
   // Did this device ask `otherId` for a boop (interactions.js sets
   // pendingBoop on the child's E press beside that cat) recently enough for
   // this to be the answer? Her side has 4 s to press back, plus the trip.
-  function boopAskedOf(s, otherId) {
+  function boopAskedOf(/** @type {import('../types/session.js').WalkSession} */ s, /** @type {string} */ otherId) {
     const p = s.pendingBoop;
     return !!p && p.withId === otherId && nowSec() <= p.until + BOOP_CONFIRM_GRACE && isRemote(s, otherId);
   }
@@ -196,7 +196,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // 'tag-back' confirm addressed to us. awardOnce dedupes per pair per
   // walk exactly like completeBoop, and the outbound 'tag-back' it sends
   // is gated on points > 0 so the redundant paths stay harmless.
-  function completeTag(s, otherId) {
+  function completeTag(/** @type {import('../types/session.js').WalkSession} */ s, /** @type {string} */ otherId) {
     const points = log.awardOnce('tag', `tag-${otherId}`, `tag with ${petNameFor(s, otherId)}! 🏃`);
     if (points > 0) {
       hud.toast(`tag with ${petNameFor(s, otherId)}! 🏃`);
@@ -211,7 +211,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // (same batter twice in a row, or the rally went stale). Deliberately
   // tolerant of out-of-order network delivery: a wrong-order event just
   // resets the count rather than corrupting it.
-  function noteBat(s, batterId) {
+  function noteBat(/** @type {import('../types/session.js').WalkSession} */ s, /** @type {string} */ batterId) {
     const now = nowSec();
     if (!s.rally || now - s.rally.at > 10 || s.rally.lastId === batterId) {
       s.rally = { count: 1, lastId: batterId, at: now };
@@ -226,7 +226,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
 
   // A canon find (tip/knock/dig/collect) a co-walker made: in a room that all agrees on game/together.js it pays this cat too (`pay`, the
   // same once-a-walk key, so never twice) and her own award toast says so; otherwise it is first-come, and within 6 m we say who got there first.
-  function maybeSnipeToast(s, ev, pos, pay) {
+  function maybeSnipeToast(/** @type {import('../types/gamenet.js').NetSession} */ s, /** @type {import('../types/net.js').EventMsg} */ ev, /** @type {THREE.Vector3 | null | undefined} */ pos, /** @type {(() => unknown) | undefined} */ pay) {
     if (pay && sharing(s, ev)) { pay(); return; }
     if (ev.quiet) return;
     if (pos && s.cat.position.distanceTo(pos) <= 6) {
@@ -247,14 +247,14 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // it too, and our two worlds must stay the same.
   // Place jobs: a co-walker finished step `step` of job `job`. Sanitised here (a recipe id of at most 24 letters, digits and dashes; a step 0..4);
   // the running job ignores another job's id, an earlier step and a repeat. Nothing is sent back.
-  function onJobStep(s, ev) {
+  function onJobStep(/** @type {import('../types/gamenet.js').NetSession} */ s, /** @type {import('../types/net.js').EventMsg} */ ev) {
     if (typeof ev.job !== 'string' || ev.job.length > 24 || !JOB_ID_RE.test(ev.job)) return;
     if (!Number.isInteger(ev.step) || ev.step < 0 || ev.step > 4) return;
     if (!s.remotes?.list.some((r) => r.playerId === ev.id)) return; // only a co-walker in this walk
     s.job?.credit?.({ job: ev.job, step: ev.step, ...(ev.type === 'job-two' ? { two: ev.done === true } : {}) }); // job-two: a "needs two" moment (jobs/needstwolive.js)
   }
 
-  function applyRemoteEvent(s, ev) {
+  function applyRemoteEvent(/** @type {import('../types/gamenet.js').NetSession | null | undefined} */ s, /** @type {import('../types/net.js').EventMsg | null | undefined} */ ev) {
     if (!s || !ev || typeof ev.type !== 'string') return;
     if (s.isBlocked?.(ev.id) && !BLOCKED_PROTOCOL_EVENTS.has(ev.type)) {
       if (!BLOCKED_WORLD_EVENTS.has(ev.type)) return;
@@ -285,7 +285,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
     } else if (ev.type === 'collect') {
       if (s.collectibleMeshes.has(ev.collectibleId)) {
         const c = s.areaData.collectibles.find((x) => x.id === ev.collectibleId);
-        s.scene.remove(s.collectibleMeshes.get(ev.collectibleId));
+        s.scene.remove(/** @type {THREE.Object3D} */ (s.collectibleMeshes.get(ev.collectibleId)));
         s.collectibleMeshes.delete(ev.collectibleId);
         if (c) maybeSnipeToast(s, ev, new THREE.Vector3(c.x, groundY(s, c.x, c.z), c.z), () => log.awardOnce('collectible', `col-${c.id}`, c.label));
       }
@@ -344,7 +344,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
         s.toy.setPosition(new THREE.Vector3(ev.pos[0], groundY(s, ev.pos[0], ev.pos[1]) + 0.13, ev.pos[1]));
         s.batReady = true; // freshly acquired — ready to bat right away
         // her last report of it may still be on its way: it is mine now
-        s.remoteToy = null;
+        s.remoteToy = /** @type {never} */ (null);
         s.yarnGrace = nowSec() + HANDOFF_GRACE_S;
       }
     } else if (ev.type === 'pounce-tag') {
@@ -387,7 +387,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   //     so her loss never lets it walk on while I am fighting it.
   //   done, fled true: it flees (a later release is a no-op, so a win beats
   //     a loss in either order). If I am mid-fight on it, I am paid too.
-  function applyRemoteIntruder(s, ev) {
+  function applyRemoteIntruder(/** @type {import('../types/gamenet.js').NetSession} */ s, /** @type {import('../types/net.js').EventMsg} */ ev) {
     const intruders = s.intruders;
     if (!intruders || typeof intruders.current !== 'function') return;
     const remote = s.remotes?.list.find((r) => r.playerId === ev.id);
@@ -419,7 +419,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // `fled` exactly a boolean. fight: a counted, non-local hold, facing her
   // cat; my pill for it goes, with a toast. done: her hold is released (my
   // own fight, if any, still holds it).
-  function applyRemotePatrol(s, ev) {
+  function applyRemotePatrol(/** @type {import('../types/gamenet.js').NetSession} */ s, /** @type {import('../types/net.js').EventMsg} */ ev) {
     const foe = s.rival?.foe;
     if (!foe || typeof foe.current !== 'function') return;
     const remote = s.remotes?.list.find((r) => r.playerId === ev.id);
@@ -446,7 +446,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // `on` exactly true or false. A cat already following my cat ignores her
   // `on: true` (startBuddy refuses a cat with a buddy: first one wins on each
   // screen), and her `on: false` lets go only of a cat following her.
-  function applyRemoteBuddy(s, ev) {
+  function applyRemoteBuddy(/** @type {import('../types/gamenet.js').NetSession} */ s, /** @type {import('../types/net.js').EventMsg} */ ev) {
     const cats = s.clanCats;
     if (!cats || !Array.isArray(cats.list) || typeof ev.catId !== 'string') return;
     if (ev.on !== true && ev.on !== false) return;
@@ -476,7 +476,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // on a raised deck (ruling R42: a thing there would land under the boards;
   // a current build never sends one), or it is ignored and the item stays
   // where it was.
-  function applyRemoteCarry(s, ev) {
+  function applyRemoteCarry(/** @type {import('../types/gamenet.js').NetSession} */ s, /** @type {import('../types/net.js').EventMsg} */ ev) {
     const items = s.carry?.items;
     if (!items || typeof ev.itemId !== 'string') return;
     const remote = s.remotes?.list.find((r) => r.playerId === ev.id);
@@ -512,7 +512,7 @@ export function createNetEvents({ MP, getCloud, getPsecret, log, hud, audio, sam
   // KIT_NAMES — a fed kit is fed on a walk too — or LEGENDARY_NAMES), so nothing else can put
   // words on my screen. The toast is textContent (hud.toast), so the
   // partner's pet name is never markup.
-  function showPartnerFeed(s, ev) {
+  function showPartnerFeed(/** @type {import('../types/gamenet.js').NetSession} */ s, /** @type {import('../types/net.js').EventMsg} */ ev) {
     if (!s.colonyWalk) return;
     const partner = getPartner?.();
     if (!partner || typeof partner.playerId !== 'string' || ev.id !== partner.playerId) return;

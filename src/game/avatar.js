@@ -31,12 +31,17 @@ import { groundTilt, easeTilt } from '../ground.js';
 import { bus } from '../events.js';
 import { isWalkableAt } from '../player.js';
 import { stickTakesOff } from '../climbing.js';
+/** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
+/** @typedef {import('../types/gameplay.js').SessionArg} SessionArg */
+/** @typedef {import('../types/gameplay.js').Player} Player */
+/** @typedef {import('../types/gameplay.js').Ground} Ground */
 
 // The y the local cat is drawn at, before the water look: the ground under
 // it (Gorge part 1, R4), then perchY + hopY (where player.js drew it), a
 // fight's lift and the Market's shoo hop (s.hopLift, marketlive.js; 0 or
 // unset everywhere else). On flat ground it is exactly the old sum, with no
 // ground term.
+/** @param {Ground | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ fight?: unknown, fightLift?: number, hopLift?: number }} s */
 export function avatarBaseY(ground, cat, player, s) {
   const rel = player.perchY + player.hopY + (player.floatY || 0) + (s.fight ? (s.fightLift ?? 0) : 0) + (s.hopLift || 0);
   if (!ground || ground.flat) return rel;
@@ -49,6 +54,7 @@ export function avatarBaseY(ground, cat, player, s) {
 // eases back to level. The eased { pitch, roll } lives on the session, made
 // once per walk at the slope's own tilt, so a spawn on a slope starts leaning.
 const slopeTarget = { pitch: 0, roll: 0 };
+/** @param {Parameters<typeof groundTilt>[0] | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ slopeTilt?: { pitch: number, roll: number } }} s @param {number} dt */
 export function avatarSlopeTilt(ground, cat, player, s, dt) {
   if (!ground || ground.flat) return null;
   if (player.perchY > 0) {
@@ -73,6 +79,7 @@ export const CHASE_GAIT_SPEED = 6;
 
 // The perk line for a mid-air catch: every ready-made pouncer keeps the
 // Calico line; a custom pouncer uses its own name.
+/** @param {THREE.Object3D} cat */
 export function pounceCatchLine(cat) {
   const u = cat.userData;
   if (!u.custom) return 'a Calico masterclass';
@@ -84,6 +91,7 @@ const YARN_HOME_S = 25;
 const YARN_CHECK_S = 0.5;
 const YARN_REACH = 0.45; // a cat this close bats it (the bat's own reach is 0.5)
 // Can a cat stand within batting reach of a ball at (x, z)?
+/** @param {Parameters<typeof isWalkableAt>[0]} area @param {number} x @param {number} z */
 function reachable(area, x, z) {
   if (isWalkableAt(area, x, z)) return true;
   for (let k = 0; k < 8; k++) {
@@ -100,9 +108,10 @@ function reachable(area, x, z) {
 export const TROT_PACE = 1.4; // m/s, a walk
 const TROT_STOP = 0.8; // m from the target
 const TROT_DROP = 0.6; // m, the biggest step down she will take
+/** @param {PlaySession} s @param {Player} player @param {THREE.Object3D} cat @param {number} dt */
 function stepAutoTrot(s, player, cat, dt) {
   const a = s.autoTrot;
-  const stop = (sit) => {
+  const stop = (/** @type {boolean} */ sit) => {
     s.autoTrot = null;
     if (sit) {
       s.idleTime = 11; // past the sit (a napper sits at 5)
@@ -134,15 +143,17 @@ function stepAutoTrot(s, player, cat, dt) {
   return TROT_PACE;
 }
 
+/** @typedef {{ player: Player, progression: import('../types/gameplay.js').Progression, settings: Pick<ReturnType<typeof import('../settings.js').createSettings>, 'get'>, log: import('../types/gameplay.js').Log, hud: import('../types/gameplay.js').Hud, audio: import('../types/gameplay.js').Audio, petNameFor(s: SessionArg, playerId: string): string, completeTag(s: SessionArg, otherId: string): void, noteBat(s: SessionArg, batterId: string | undefined): void }} AvatarDeps */
+/** @param {AvatarDeps} deps @returns {Pick<import('../types/gameplay.js').PlayCalls, 'updateAvatar' | 'updateMoments'>} */
 export function createAvatarUpdater({
   player, progression, settings, log, hud, audio,
   petNameFor, completeTag, noteBat,
 }) {
   const fightTilt = { pitch: 0, roll: 0 }; // reused each frame: no allocation mid-fight
-  function updateAvatar(s, dt, t) {
+  function updateAvatar(/** @type {PlaySession} */ s, /** @type {number} */ dt, /** @type {number} */ t) {
     const { cat } = s;
     s.drawOff = player.climbOffset; // the climb jump's draw-only offset (game/composer.js applies it around the render)
-    const p = PERSONALITIES[cat.userData.breed];
+    const p = PERSONALITIES[/** @type {keyof typeof PERSONALITIES} */ (cat.userData.breed)];
 
     // v18 CF-9a — where the PAWS are, as opposed to where the cat is drawn.
     //
@@ -333,11 +344,11 @@ export function createAvatarUpdater({
     // The Reef's swim pose (cat/reefswim.js): only where the place has a float, so nothing anywhere else moves a byte.
     // Loaded the first time a place has a float, so the start-up bundle never carries it.
     if (player.canFloat && s.swimMod === undefined) { s.swimMod = null; import('../cat/reefswim.js').then((m) => { s.swimMod = m; }); }
-    const sm = s.swimMod;
+    const sm = /** @type {NonNullable<PlaySession['swimMod']>} */ (s.swimMod);
     const swim = sm ? (s.swim ??= sm.newSwim()) : null;
     if (swim) {
       sm.swimStep(swim, floating, player.floatY, dt, reducedMotion);
-      cat.userData.swimDo ??= (c, tt) => sm.swimDo(c, swim, tt);
+      cat.userData.swimDo ??= (/** @type {THREE.Object3D} */ c, /** @type {number} */ tt) => sm.swimDo(c, swim, tt);
     }
     const drawn = waterPose(pose, floating ? FLOAT_STATE : ws, { hagrid: cat.userData.breed === 'hagrid', reducedMotion });
     // Hagrid draws a fight's states as his hen ones (cat/henfight.js); the wire
@@ -497,7 +508,7 @@ export function createAvatarUpdater({
   // within batting reach of it (past a fence, in a footprint, off walkable
   // ground) does it roll back to its spot. Checked twice a second. It stays
   // this device's if it was (a co-walker keeps seeing it as the ghost ball).
-  function tickYarnHome(s, dt) {
+  function tickYarnHome(/** @type {PlaySession} */ s, /** @type {number} */ dt) {
     const toy = s.toy;
     if (!toy.spot || !s.areaData) return;
     s.yarnCheck = (s.yarnCheck ?? 0) + dt;
@@ -515,7 +526,7 @@ export function createAvatarUpdater({
     hud.toast(where ? `The yarn ball rolled back ${where} 🧶` : 'The yarn ball rolled back 🧶');
   }
 
-  function updateMoments(s, dt) {
+  function updateMoments(/** @type {PlaySession} */ s, /** @type {number} */ dt) {
     s.momentTimer -= dt;
     if (s.momentTimer <= 0 && s.areaData.moments.length) {
       s.momentTimer = 45 + Math.random() * 30;

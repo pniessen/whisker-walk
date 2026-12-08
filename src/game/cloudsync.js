@@ -32,15 +32,15 @@ import { newUuid } from '../uuid.js';
 export const CLOUD_TOAST_FADE_MS = 800;
 // The same words while they are already up are not stacked a second time (a
 // repeat tap that fails the same way says the same line once).
-export function createCloudToast(container) {
+export function createCloudToast(/** @type {HTMLElement | null} */ container) {
   const up = new Set();
-  return function cloudToast(text) {
+  return function cloudToast(/** @type {string} */ text) {
     if (up.has(text)) return;
     up.add(text);
     const el = document.createElement('div');
     el.className = 'toast';
     el.textContent = text;
-    container.appendChild(el);
+    /** @type {HTMLElement} */ (container).appendChild(el);
     let fadeTimer = /** @type {number | null} */ (null);
     let held = false;
     const go = () => {
@@ -131,10 +131,10 @@ export function walkingNameSaved({ petName = null } = /** @type {any} */ ({})) {
 
 // makeCloud is injectable for tests; the game always uses createLiveCloud.
 const SOCIAL_MAX = 500; // ids per list; the same cap the met list keeps
-function idList(list) {
+function idList(/** @type {import('../types/gamenet.js').IdList | null | undefined} */ list) {
   try { return (list?.all?.() ?? []).filter(isPlayerId).slice(0, SOCIAL_MAX); } catch { return []; }
 }
-function addIds(list, ids) {
+function addIds(/** @type {import('../types/gamenet.js').IdList | null | undefined} */ list, /** @type {unknown} */ ids) {
   if (!list || !Array.isArray(ids)) return;
   try {
     let n = idList(list).length;
@@ -158,7 +158,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   // at module scope: every call site that needs it is already downstream of
   // an MP check (getCloud() returns null when !MP), so an unconfigured (solo)
   // deploy should never generate-and-persist a secret it will never use.
-  let psecretCache = null;
+  let psecretCache = /** @type {string | null} */ (null);
   function getPsecret() {
     if (!MP) return null;
     if (!psecretCache) psecretCache = getOrCreateSecret(storage);
@@ -223,14 +223,14 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   }
 
   const readCloudLink = () => readLink(storage);
-  const writeCloudLink = (code, secret) => writeLink(storage, code, secret);
+  const writeCloudLink = (/** @type {string} */ code, /** @type {string} */ secret) => writeLink(storage, code, secret);
   const clearCloudLink = () => clearLink(storage);
   // deep-cloned snapshot: composed once per RPC call so an in-flight
   // fire-and-forget send can't pick up a further mutation mid-flight.
   function composeCloudPayload(/** @type {{ album?: boolean }} */ { album: withAlbum = true } = {}) {
     // savedAt says which side was saved later, for a choice both devices changed.
     // The photos go up with a plain save; a catch-up leaves them where they are.
-    const payload = { save: progression.state, savedAt: Date.now() };
+    /** @type {import('../types/gamenet.js').CloudPayload} */ const payload = { save: progression.state, savedAt: Date.now() };
     if (withAlbum) payload.album = album.serialize();
     // Which cat this is, so a device that loads the save can become that cat
     // (src/catkey.js). Ids only, never the secret: that comes with the row.
@@ -246,13 +246,13 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
 
   // The catch-up (src/game/catsync.js): a lazy chunk, fetched only by a device
   // that has a cloud link, and only when a catch-up is asked for.
-  let catState = null; // 'catching' | 'saved' | 'caught' | 'offline' | 'signedout' | null
+  let catState = /** @type {string | null} */ (null); // 'catching' | 'saved' | 'caught' | 'offline' | 'signedout' | null
   let catLoad = /** @type {Promise<ReturnType<Awaited<ReturnType<typeof loadCatSync>>['createCatSync']>> | null} */ (null);
-  function runCat(kind) {
-    catLoad ??= loadCatSync().then((m) => m.createCatSync({
+  function runCat(/** @type {import('../types/gamenet.js').CatReason} */ kind) {
+    catLoad ??= loadCatSync().then((/** @type {typeof import('./catsync.js')} */ m) => m.createCatSync({
       tools: { CATALOG, sanitizeSave, note, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs, saveIsNewer, updateLine }, storage, getCloud: saveCloud, readLink: readCloudLink, progression,
       compose: composeCloudPayload, atHome, toast: cloudToast, onApplied,
-      setStatus: (s) => { catState = s; try { onCatStatus(s); } catch { /* the sheet is only a view */ } },
+      setStatus: (/** @type {string} */ s) => { catState = s; try { onCatStatus(s); } catch { /* the sheet is only a view */ } },
     }));
     return /** @type {NonNullable<typeof catLoad>} */ (catLoad).then((cs) => cs[kind]());
   }
@@ -328,7 +328,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
         if (result !== 'created') {
           return { ok: false, error: 'That code was already taken — please try again.' };
         }
-        writeCloudLink(code, secret);
+        writeCloudLink(code, /** @type {string} */ (secret));
         deniedNotified = false;
         return { ok: true, code };
       } catch (err) {
@@ -339,7 +339,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
     },
     // "Load from cloud" step 1: fetch + build a local-vs-cloud comparison
     // for the confirm-overwrite card. Nothing is written yet.
-    async previewLoad(rawCode) {
+    async previewLoad(/** @type {string} */ rawCode) {
       const cloud = openCloud(); // a typed code and a tap: deliberate
       if (!cloud) return { ok: false, error: 'Cloud sync is not available.' };
       const code = normalizeSaveCode(rawCode);
@@ -372,7 +372,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
     // "Load from cloud" step 2 (after user confirms the overwrite): the
     // returned row secret — NOT psecret — is what future saveToCloud
     // calls from this device must use.
-    async confirmLoad(preview) {
+    async confirmLoad(/** @type {import('../types/gamenet.js').CloudPreview | null | undefined} */ preview) {
       if (!preview) return { ok: false, error: 'Nothing to load.' };
       const FAILED = { ok: false, error: 'That didn’t work, so nothing was changed.' };
       // The cat that comes with the save (src/catkey.js): its id and the row
@@ -380,13 +380,13 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
       // group name are the same cat here. Null: an older save, which keeps this
       // device's own key as before.
       const newKey = catKeyFromPayload(preview.payload, preview.secret);
-      let before;
+      /** @type {import('../types/gamenet.js').KeyState} */ let before;
       try { before = snapshotKeyState(storage); } catch { return FAILED; }
       // Order: the old key is kept first (with the save's own before-cloud copy,
       // which replaceFromPayload writes), then the key and link change together,
       // then the save. If any step fails the old four are put back.
       if (!backUpCatKey(storage)) return FAILED;
-      const next = { ...before, code: preview.code, linkSecret: preview.secret };
+      /** @type {import('../types/gamenet.js').KeyState} */ const next = { ...before, code: preview.code, linkSecret: preview.secret };
       if (newKey) { next.id = newKey.id; next.secret = newKey.secret; }
       if (!applyKeyState(storage, next)) return FAILED;
       let replaced = false;
@@ -423,16 +423,16 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
       const link = readCloudLink();
       const cloud = saveCloud();
       if (!link || !cloud) return { ok: false, error: phrase('catlogin.err.changed') };
-      let before;
+      /** @type {import('../types/gamenet.js').KeyState} */ let before;
       try { before = snapshotKeyState(storage); } catch { return { ok: false, error: phrase('catlogin.err.changed') }; }
       const code = (await import('../catcodes.js')).generateCatCode();
       const secret = newUuid() + newUuid();
       const answer = await cloud.rotateCatCode(link.code, link.secret, code, secret);
       if (answer !== 'ok') {
-        const error = { busy: phrase('catlogin.err.busy'), unavailable: phrase('catlogin.err.notready'), offline: phrase('catlogin.err.offline') }[answer] ?? phrase('catlogin.err.changed');
+        const error = { busy: phrase('catlogin.err.busy'), unavailable: phrase('catlogin.err.notready'), offline: phrase('catlogin.err.offline') }[/** @type {'busy' | 'unavailable' | 'offline'} */ (answer)] ?? phrase('catlogin.err.changed');
         return { ok: false, error };
       }
-      const next = { ...before, code, linkSecret: secret };
+      /** @type {import('../types/gamenet.js').KeyState} */ const next = { ...before, code, linkSecret: secret };
       if (before.secret === link.secret) next.secret = secret;
       const kept = applyKeyState(storage, next);
       psecretCache = null; // read again from storage

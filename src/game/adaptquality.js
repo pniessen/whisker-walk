@@ -83,7 +83,12 @@ export const SHADOW_FADE_MS = 1500;
 // the two readings apart. Browsers keep 0.75, and BARE itself is unchanged (quality.test.js pins it at 0.6 or more).
 export const BARE_APP_TRIAL_CAP = 0.5;
 
-export function createQualityAdapter({
+/** @typedef {{ scene?: import('three').Scene, useComposer?: boolean, shadows?: unknown }} FadeSession */
+/** @typedef {{ stop(): void, setStrength(k: number): void }} ShadowRig */
+/** @typedef {Pick<ReturnType<typeof import('./composer.js').createComposerRig>, 'setPixelRatio' | 'setBloomStrength'>} ComposerKnobs */
+/** @typedef {{ renderer: Pick<import('three').WebGLRenderer, 'getPixelRatio' | 'setPixelRatio'>, composerRig: ComposerKnobs, storage: Parameters<typeof readMemory>[0] & Parameters<typeof writeMemory>[0], devicePixelRatio?: () => number, wallClock?: () => number, forcedRung?: number | null | ((place: string | undefined) => number | null), device?: ReturnType<typeof sanitizeProfile> }} QualityDeps */
+/** @typedef {{ override: Parameters<typeof isAdaptive>[0]['override'], reducedMotion?: boolean, nowMs: number, place?: string }} BeginWalk */
+export function createQualityAdapter(/** @type {QualityDeps} */ {
   renderer,
   composerRig,
   storage,
@@ -115,7 +120,7 @@ export function createQualityAdapter({
   let halted = false;      // a frame-cap skip ends adapting for this walk
   let retryPending = false; // a retry walk not yet judged
   let baselineMeanMs = 0;  // mean frame time at this walk's first trigger (0: none yet)
-  let fadeSession = null; // the session a fade belongs to, or null
+  let fadeSession = /** @type {FadeSession | null} */ (null); // the session a fade belongs to, or null
   let fadeStart = 0;
   let fadeKind = 'bloom'; // 'bloom' (rung 2) or 'shadows' (rung 5)
   // Temporary rungs: taken because of the device's state right now, never
@@ -142,7 +147,7 @@ export function createQualityAdapter({
   // an unchanged ratio (a dpr-1 desktop stepping to rung 1) touches neither.
   // The composer is only ever set here, beside the renderer, and is built
   // from the renderer's ratio, so the two cannot drift apart while skipped.
-  function applyPixelRatio(tier) {
+  function applyPixelRatio(/** @type {{ bare?: boolean, pixelRatioCap: number }} */ tier) {
     const cap = tier.bare && deviceAtBoot ? Math.min(tier.pixelRatioCap, BARE_APP_TRIAL_CAP) : tier.pixelRatioCap;
     const pr = Math.min(devicePixelRatio(), cap);
     if (pr === renderer.getPixelRatio()) return;
@@ -150,7 +155,7 @@ export function createQualityAdapter({
     composerRig.setPixelRatio(renderer.getPixelRatio());
   }
 
-  function beginWalk({ override, reducedMotion, nowMs, place = /** @type {string | undefined} */ (undefined) }) {
+  function beginWalk(/** @type {BeginWalk} */ { override, reducedMotion, nowMs, place = /** @type {string | undefined} */ (undefined) }) {
     // A fade left over from the last walk belongs to that walk.
     fadeSession = null;
     adaptive = isAdaptive({ override, reducedMotion });
@@ -227,7 +232,7 @@ export function createQualityAdapter({
   // What a step to rung `to` changes in the walk that is running (the table
   // at the top of this file). Everything else about the rung waits for the
   // next walk to be built on it.
-  function applyLive(to, session, nowMs) {
+  function applyLive(/** @type {number} */ to, /** @type {FadeSession} */ session, /** @type {number} */ nowMs) {
     const tier = LADDER[to] ?? BARE;
     if (to === BARE_RUNG) {
       applyPixelRatio(BARE);
@@ -260,7 +265,7 @@ export function createQualityAdapter({
   // A temporary step: the same live changes as a step the frames earned,
   // with nothing judged and nothing written. On the floor rung the step is
   // the 30 fps cap, taken without the evenness test (nothing was measured).
-  function tempStep(session, nowMs, why) {
+  function tempStep(/** @type {FadeSession} */ session, /** @type {number} */ nowMs, /** @type {string} */ why) {
     const from = status.rung;
     if (from >= BARE_RUNG) return;
     const to = from + 1;
@@ -288,7 +293,7 @@ export function createQualityAdapter({
   // the walk that is on (nothing pops back); the next walk starts without
   // the rung. A change of Low Power Mode swaps the governor and gives it a
   // fresh warm-up, since every frame time has just changed meaning.
-  function deviceChanged(detail) {
+  function deviceChanged(/** @type {NonNullable<Parameters<typeof sanitizeProfile>[0]> & { memoryWarning?: unknown }} */ detail) {
     const next = sanitizeProfile(detail);
     if (!next) return;
     const wasHot = isHot(device?.thermal);
@@ -323,7 +328,7 @@ export function createQualityAdapter({
   // run again over cat two. Nothing is written: the setting and the memory
   // are the solo ones, and the next walk starts from them. Leaving puts the
   // trimmed parts back unless Auto has stepped on in the meantime.
-  function couch(on, session) {
+  function couch(/** @type {boolean} */ on, /** @type {unknown} */ session) {
     if (!adaptive || !session) return;
     const nowMs = performance.now();
     if (on) {
@@ -336,7 +341,7 @@ export function createQualityAdapter({
         governor.restart(nowMs, ADAPT.settleMs);
       }
       const min = LADDER[Math.min(status.rung, FLOOR_RUNG)].shadowMinPart;
-      if (min > 0 && session.scene && status.rung < FLOOR_RUNG) trimShadowCasters(session.scene, min, couchUndo);
+      if (min > 0 && /** @type {FadeSession} */ (session).scene && status.rung < FLOOR_RUNG) trimShadowCasters(/** @type {NonNullable<FadeSession['scene']>} */ (/** @type {FadeSession} */ (session).scene), min, couchUndo);
     } else if (couchDrop > 0) {
       couchDrop = 0;
       tempDrop -= 1;
@@ -350,7 +355,7 @@ export function createQualityAdapter({
     }
   }
 
-  function stepDown(session, nowMs) {
+  function stepDown(/** @type {FadeSession} */ session, /** @type {number} */ nowMs) {
     const from = status.rung;
     const to = from + 1;
     const mean = governor.lastMeanMs();
@@ -414,7 +419,7 @@ export function createQualityAdapter({
   }
 
   // Allocates nothing except at a step-down.
-  function frame(session, nowMs) {
+  function frame(/** @type {FadeSession | null | undefined} */ session, /** @type {number} */ nowMs) {
     if (!adaptive || !session) return;
     if (armPending) {
       armPending = false;
@@ -427,11 +432,11 @@ export function createQualityAdapter({
         // session.shadows is render/shadowfit.js's rig.
         const k = (nowMs - fadeStart) / SHADOW_FADE_MS;
         if (k >= 1) {
-          session.shadows?.stop();
+          /** @type {ShadowRig | undefined} */ (session.shadows)?.stop();
           fadeSession = null;
           governor.restart(nowMs, ADAPT.settleMs);
         } else {
-          session.shadows?.setStrength(1 - Math.max(0, k));
+          /** @type {ShadowRig | undefined} */ (session.shadows)?.setStrength(1 - Math.max(0, k));
         }
         return;
       }
@@ -473,7 +478,7 @@ export function createQualityAdapter({
   // read, so the next frame's dt covers both). Always true unless the 30 fps
   // cap is on. Time-based, so a display that is itself held at 30 (Low Power
   // Mode) is not halved again.
-  function shouldRender(nowMs) {
+  function shouldRender(/** @type {number} */ nowMs) {
     return !status.cap30 || pacer.due(nowMs);
   }
 

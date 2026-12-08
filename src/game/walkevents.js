@@ -19,7 +19,11 @@ import { crumb } from '../diagnostics.js';
 import { markSpark } from './winterlights.js';
 import { chatHintLine, pauseCardFor, takeStartLines } from './walk.js';
 
-/** @param {import('../types/walkevents.js').WalkEventsDeps} deps */
+/** @typedef {{ id: string, text: string, duo?: boolean }} Goal */
+/** @typedef {{ bonus?: Goal | null, completed?: Goal | null, jackpot?: boolean }} GoalResult */
+/** @typedef {import('../types/session.js').WalkSession} WalkSession */
+/** @typedef {WalkSession & { goals: { goals: Goal[], bonus?: Goal | null } }} GoalSession */
+/** @param {import('../types/walkevents.js').WalkEventsDeps} deps @returns {{ applyGoalResult(s: Pick<WalkSession, 'scene' | 'cat'>, res: unknown): void, noteGoal(type: string): void }} */
 export function createWalkEvents({
   sessionStore, hud, haptics, audio, progression, log, tips, overlay,
   getIsTouch, pauseSound, handleTouchAction, getCrossing, getFindCard,
@@ -31,7 +35,7 @@ export function createWalkEvents({
   // duo-goal event (applyRemoteEvent's 'goal-progress') — completion pays
   // the normal goal award either way, so a duo goal your partner finishes
   // still pays you too, plus the extra 'duogoal' bonus on a duo completion.
-  function applyGoalResult(s, res) {
+  function applyGoalResult(/** @type {GoalSession} */ s, /** @type {GoalResult} */ res) {
     hud.setGoals(s.goals.bonus ? [...s.goals.goals, s.goals.bonus] : s.goals.goals); // the three, then her role's row (goals.js goalRows)
     if (res.bonus) { // her role's extra row (game/rolewalk.js): paid like any goal, never part of the jackpot
       log.award('goal', `goal-${res.bonus.id}`, `goal complete: ${res.bonus.text}`);
@@ -44,10 +48,10 @@ export function createWalkEvents({
         log.awardOnce('duogoal', res.completed.id, 'a goal completed TOGETHER! 🤝');
       }
     }
-    if (res.jackpot) { log.award('jackpot', 'jackpot', 'ALL GOALS COMPLETE! 🎯'); import('./homecue.js').then((m) => m.beginHomeCue(s, hud)).catch(() => {}); } // then the one gentle cue home
+    if (res.jackpot) { log.award('jackpot', 'jackpot', 'ALL GOALS COMPLETE! 🎯'); import('./homecue.js').then((m) => m.beginHomeCue(/** @type {Parameters<typeof m.beginHomeCue>[0]} */ (/** @type {unknown} */ (s)), hud)).catch(() => {}); } // then the one gentle cue home
   }
 
-  function noteGoal(type) {
+  function noteGoal(/** @type {string} */ type) {
     const session = sessionStore.get();
     if (!session?.goals) return;
     // captured BEFORE note() mutates it — the duo goal may transition from
@@ -56,13 +60,13 @@ export function createWalkEvents({
     const duo = session.goals.goals.find((g) => g.duo);
     const duoWasDone = duo?.done ?? true;
     const res = session.goals.note(type);
-    applyGoalResult(session, res);
+    applyGoalResult(/** @type {GoalSession} */ (session), /** @type {GoalResult} */ (res));
     if (type === 'friend' && duo && !duoWasDone && session.net) {
       session.net.sendEvent({ v: 1, id: session.playerId, type: 'goal-progress', goalId: duo.id });
     }
   }
 
-  bus.on('discovery', ({ type, key, points, repeat }) => {
+  bus.on('discovery', (/** @type {{ type: string, key: string, points: number, repeat?: boolean }} */ { type, key, points, repeat }) => {
     markSpark(log, { type, key, repeat }); // Light the Lights: a counted finish marks its kind on the walk (game/winterlights.js)
     let session = sessionStore.get();
     hud.setPoints(progression.state.points);
@@ -78,7 +82,7 @@ export function createWalkEvents({
     // spotted 4 critters +20" over a "+20 🐾"); the rest stack (fx.js).
     if (session?.fx && points > 0) {
       session.fx.popup(session.cat.position, `+${points} 🐾`, type === 'critter'
-        ? { merge: 'critter', value: points, mergeText: (total) => `+${total} 🐾` }
+        ? { merge: 'critter', value: points, mergeText: (/** @type {number} */ total) => `+${total} 🐾` }
         : { value: points });
     }
     if (session && type !== 'goal' && type !== 'jackpot') session.discoveryCount += 1;
@@ -95,7 +99,7 @@ export function createWalkEvents({
     }
   });
 
-  bus.on('player:lockchange', ({ locked }) => {
+  bus.on('player:lockchange', (/** @type {{ locked: boolean }} */ { locked }) => {
     let session = sessionStore.get();
     if (!locked) haptics.stopPurr(); // paused: the purr stops with the walk
     // A walk-on waiting for its place: the "Off to ..." moment stays up over

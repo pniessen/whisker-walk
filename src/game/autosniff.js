@@ -11,10 +11,13 @@
 import { sniffReach } from '../catstats/effects.js';
 import { bus } from '../events.js';
 
+/** @typedef {import('../types/session.js').WalkSession} SniffSession */
+/** @typedef {{ standSniff(pos: import('three').Vector3, reach: number): unknown, sniff(pos: import('three').Vector3, reach: number): unknown }} Nose */
 export const AUTO_SNIFF_STILL_S = 2;
 export const AUTO_SNIFF_EVERY_S = 20;
 
 // How far the nose reaches: the same as an E sniff (main.js).
+/** @param {string} breed @param {Parameters<typeof sniffReach>[1]} stars */
 export function sniffRange(breed, stars) {
   return sniffReach(breed, stars);
 }
@@ -24,15 +27,16 @@ export function sniffRange(breed, stars) {
 // chase or a fright, or already at the treasure with its dig button up. Any
 // other button does not stop it: a friendly cat that follows her keeps its
 // button up for minutes, and she must still be able to sniff.
+/** @param {SniffSession} session @param {number} dt */
 export function tickAutoSniff(session, dt) {
   session.walkTime = (session.walkTime ?? 0) + dt;
-  if (!session.scent?.standSniff) return null;
+  if (!/** @type {Nose | undefined} */ (/** @type {unknown} */ (session.scent))?.standSniff) return null;
   if (session.job?.active) return null; // a place job is open: no trail, no tip (the job's own sniff, keySniff, asks its help ladder)
   if ((session.idleTime ?? 0) < AUTO_SNIFF_STILL_S) return null;
   if (session.walkTime - (session.autoSniffAt ?? -Infinity) < AUTO_SNIFF_EVERY_S) return null;
-  if (session.prompt?.kind === 'dig' || session.perched || session.cameraMode || session.fight || session.rest
+  if (/** @type {{ kind?: string } | null | undefined} */ (session.prompt)?.kind === 'dig' || session.perched || session.cameraMode || session.fight || session.rest
     || session.chasing || session.freezeTime > 0) return null;
-  const found = session.scent.standSniff(session.cat.position, sniffRange(session.cat.userData?.breed, session.cat.userData?.stars));
+  const found = /** @type {Nose} */ (/** @type {unknown} */ (session.scent)).standSniff(session.cat.position, sniffRange(session.cat.userData?.breed, session.cat.userData?.stars));
   if (!found) return null;
   session.autoSniffAt = session.walkTime;
   session.sniffTime = 1; // the nose goes down (avatar.js plays the pose)
@@ -41,10 +45,11 @@ export function tickAutoSniff(session, dt) {
 }
 
 // The E-key sniff. During a place job it is the job's quiet ask (pose only, no words, no trail of its own); otherwise today's: nose down, the trail, a toast.
+/** @param {SniffSession} session @param {(text: string) => void} toast */
 export function keySniff(session, toast) {
   session.sniffTime = 1;
-  if (session.job?.active) { session.job.ask(); return null; }
-  const found = session.scent.sniff(session.cat.position, sniffRange(session.cat.userData.breed, session.cat.userData.stars));
+  if (session.job?.active) { /** @type {{ ask(): void }} */ (/** @type {unknown} */ (session.job)).ask(); return null; }
+  const found = /** @type {Nose} */ (/** @type {unknown} */ (session.scent)).sniff(session.cat.position, sniffRange(session.cat.userData.breed, session.cat.userData.stars));
   toast(found ? 'You smell something… follow the paw prints! 👃' : 'Nothing on the breeze.');
   return found;
 }

@@ -26,12 +26,13 @@ export const HOP_LIFE_MS = 10 * 60 * 1000; // the server's own limit; the host s
 export const JOIN_WAIT_MS = 60 * 1000; // how long the joining device waits for the first device to say OK
 
 const ERRORS = new Set(['busy', 'denied', 'bad', 'unavailable', 'offline']);
-const errorOf = (status) => (ERRORS.has(status) ? status : 'bad');
+const errorOf = (/** @type {string} */ status) => (ERRORS.has(status) ? status : 'bad');
 
 /** What a kid typed -> the six characters it may be (or something that will not pass the check). */
-export const normalizeHop = (raw) => String(raw ?? '').toUpperCase().replace(/[\s\-._·]+/g, '');
-export const isHop = (s) => HOP_RE.test(s);
+export const normalizeHop = (/** @type {unknown} */ raw) => String(raw ?? '').toUpperCase().replace(/[\s\-._·]+/g, '');
+export const isHop = (/** @type {string} */ s) => HOP_RE.test(s);
 
+/** @param {() => Promise<void>} fn @param {() => boolean} isOpen @param {(v: import('../types/gamefights.js').HopView) => void} emit */
 function ticker(fn, isOpen, emit) {
   let timer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
   let dead = false;
@@ -49,13 +50,14 @@ function ticker(fn, isOpen, emit) {
   return { next, stop, get dead() { return dead; } };
 }
 
+/** @param {{ cloud: import('../types/gamefights.js').HopCloud, code: string, secret: string, isOpen?: () => boolean, onChange?: (v: object) => void, now?: () => number }} deps */
 export function createHost({ cloud, code, secret, isOpen = () => true, onChange = /** @type {(v: object) => void} */ (() => {}), now = () => Date.now() }) {
   let view = { phase: 'idle' };
-  let hop = null;
+  let hop = /** @type {string | null} */ (null);
   let startedAt = 0;
   let ended = false;
-  const set = (v) => { view = v; onChange({ ...v }); };
-  const end = (v) => { ended = true; tick?.stop(); set(v); };
+  const set = (/** @type {import('../types/gamefights.js').HopView} */ v) => { view = v; onChange({ ...v }); };
+  const end = (/** @type {import('../types/gamefights.js').HopView} */ v) => { ended = true; tick?.stop(); set(v); };
   const poll = async () => {
     if (ended) return;
     if (now() - startedAt >= HOP_LIFE_MS) { end({ phase: 'expired' }); return; }
@@ -67,7 +69,7 @@ export function createHost({ cloud, code, secret, isOpen = () => true, onChange 
     else if (r.status === 'offline') { /* a missed tick changes nothing; the next one asks again */ }
     else end({ phase: 'error', error: errorOf(r.status) });
   };
-  const tick = ticker(poll, isOpen, (v) => { ended = true; set(v); });
+  const tick = ticker(poll, isOpen, (/** @type {import('../types/gamefights.js').HopView} */ v) => { ended = true; set(v); });
   return {
     view: () => ({ ...view }),
     /** The tap on Add a device. */
@@ -104,14 +106,15 @@ export function createHost({ cloud, code, secret, isOpen = () => true, onChange 
   };
 }
 
+/** @param {{ cloud: import('../types/gamefights.js').HopCloud, isOpen?: () => boolean, onChange?: (v: object) => void, now?: () => number }} deps */
 export function createJoiner({ cloud, isOpen = () => true, onChange = /** @type {(v: object) => void} */ (() => {}), now = () => Date.now() }) {
   let view = { phase: 'idle' };
   let ended = true;
   let tick = /** @type {ReturnType<typeof ticker> | null} */ (null);
   let startedAt = 0;
-  let ticket = null;
-  const set = (v) => { view = v; onChange({ ...v }); };
-  const end = (v) => { ended = true; tick?.stop(); set(v); };
+  let ticket = /** @type {string | null} */ (null);
+  const set = (/** @type {import('../types/gamefights.js').HopView} */ v) => { view = v; onChange({ ...v }); };
+  const end = (/** @type {import('../types/gamefights.js').HopView} */ v) => { ended = true; tick?.stop(); set(v); };
   const poll = async () => {
     if (ended) return;
     if (now() - startedAt >= JOIN_WAIT_MS) { end({ phase: 'timeout' }); return; }
@@ -130,7 +133,7 @@ export function createJoiner({ cloud, isOpen = () => true, onChange = /** @type 
   return {
     view: () => ({ ...view }),
     /** The tap on Go. A code of the wrong shape sends nothing. */
-    async join(raw) {
+    async join(/** @type {unknown} */ raw) {
       tick?.stop();
       const hop = normalizeHop(raw);
       if (!HOP_RE.test(hop)) { ended = true; set({ phase: 'wrong' }); return; }
@@ -141,7 +144,7 @@ export function createJoiner({ cloud, isOpen = () => true, onChange = /** @type 
       if (r.status === 'ok' && typeof r.ticket === 'string' && r.ticket.length > 0 && r.ticket.length <= 128) {
         ticket = r.ticket; startedAt = now();
         set({ phase: 'waiting' });
-        tick = ticker(poll, isOpen, (v) => { ended = true; set(v); });
+        tick = ticker(poll, isOpen, (/** @type {import('../types/gamefights.js').HopView} */ v) => { ended = true; set(v); });
         tick.next();
       } else if (r.status === 'none') end({ phase: 'wrong' });
       else if (r.status === 'busy') end({ phase: 'busy' });

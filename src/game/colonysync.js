@@ -54,7 +54,7 @@ const NO_RESULT = () => ({ appliedTrades: [], rewards: [], settled: [] });
 // not in the schema cache" and 42883 is Postgres's "function does not exist":
 // both mean the owner hasn't run docs/supabase-colony.sql yet. Anything else
 // (a failed fetch, a timeout, a 5xx) reads as offline.
-function errorMode(err) {
+function errorMode(/** @type {import('../types/gamenet.js').RpcError} */ err) {
   const code = err && typeof err === 'object' ? err.code : undefined;
   const msg = err && typeof err === 'object' && typeof err.message === 'string' ? err.message : '';
   if (code === 'PGRST202' || code === '42883') return 'not-set-up';
@@ -64,30 +64,30 @@ function errorMode(err) {
 
 // An RPC result -> its status word: text RPCs return the word itself, jsonb
 // ones { status, ... }. Anything else (or a hostile string) is 'bad'.
-function statusWord(r) {
+function statusWord(/** @type {import('../types/gamenet.js').RpcAnswer} */ r) {
   const s = typeof r === 'string' ? r : r && typeof r === 'object' ? r.status : undefined;
   return typeof s === 'string' && STATUS_WORD.test(s) ? s : 'bad';
 }
 
-const isTradeId = (v) => Number.isSafeInteger(v) && v > 0;
-const isTradeable = (v) => typeof v === 'string' && KNOWN_ITEMS.has(v) && isTradeableAccessory(v);
+const isTradeId = (/** @type {number} */ v) => Number.isSafeInteger(v) && v > 0;
+const isTradeable = (/** @type {unknown} */ v) => typeof v === 'string' && KNOWN_ITEMS.has(v) && isTradeableAccessory(v);
 
-export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow, progression, onChange, onTradesApplied }) {
+export function createColonySync(/** @type {import('../types/gamenet.js').ColonySyncDeps} */ { MP, pid, getCloud, getPsecret, pushProfileNow, progression, onChange, onTradesApplied }) {
   // What the last pull found: 'unpaired' | 'paired' | 'offline' | 'not-set-up',
   // or null before the first one (status() then reads the local link).
   let netMode = /** @type {string | null} */ (null);
   let invite = /** @type {{ code: string, expiresAt: string | null, joinerPetName: string | null } | null} */ (null);
   let joining = /** @type {{ inviterPetName: string } | null} */ (null);
   let joiningSince = /** @type {number | null} */ (null); // when a sync first reported the current pending join
-  let lastError = null;
-  let warned = null;      // the trouble last logged, so each change logs once
+  let lastError = /** @type {string | null} */ (null);
+  let warned = /** @type {string | null} */ (null);      // the trouble last logged, so each change logs once
   let inflight = /** @type {ReturnType<typeof doPull> | null} */ (null);    // the single in-flight pull
   // The pet name the profile was last pushed for this session, or null when
   // a push is due. colony_authed needs the profile row, but pushing it on
   // every pull would upsert every 3 s under the pairing poll and log a
   // pushProfile failure per pull while offline. So: once per session, again
   // after a rename, and again after the server says 'denied'.
-  let profileFor = null;
+  let profileFor = /** @type {string | null} */ (null);
   // Cats the server answered 'full' to this session (it had no room for a new
   // cat). Their feeds are not offered again until a reload, so a refused cat
   // isn't re-sent on every pull. The cat itself stays in the save: 'full' is
@@ -96,7 +96,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   // The partner-pick fetch: when it was last ATTEMPTED (success or not), and
   // for whom, so a failing server is tried at most once a minute.
   let lastPickTry = -Infinity;
-  let lastPickFor = null;
+  let lastPickFor = /** @type {string | null} */ (null);
   let pickFails = 0;      // failed fetches in a row, for lastPickFor
 
   const hasName = () => validPetName(progression.state.petName);
@@ -109,7 +109,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
     return { mode, invite, joining, lastError };
   }
 
-  function warnOnce(key, detail) {
+  function warnOnce(/** @type {string} */ key, /** @type {unknown} */ detail) {
     if (warned === key) return;
     warned = key;
     console.warn(`Whisker Walk: colony sync — ${key}`, detail);
@@ -122,7 +122,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   // so it stays until a successful sync says otherwise). The mode then stays
   // 'unpaired' so the pairing UI keeps showing and keeps polling; lastError
   // still says the sync failed. An expired (or undated) invite is dropped.
-  function trouble(mode, reason, detail) {
+  function trouble(/** @type {string} */ mode, /** @type {string} */ reason, /** @type {unknown} */ detail) {
     const expires = invite && typeof invite.expiresAt === 'string' ? Date.parse(invite.expiresAt) : NaN;
     if (!(Number.isFinite(expires) && expires > Date.now())) invite = null;
     // A join has no expiry: keep it for the invite's window, counted from when
@@ -181,10 +181,10 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   // colony_feed's arguments for one of MY saved feeds, read from the save (the
   // cat's area and fixed spot, the feed's head start). `tamed` is set on the
   // feed that filled the bar. null when the save doesn't hold that feed.
-  function feedArgs(feed) {
+  function feedArgs(/** @type {Partial<import('../types/save.js').ColonyFeed> | null | undefined} */ feed) {
     if (!feed || typeof feed !== 'object' || (feed.by !== undefined && feed.by !== pid)) return null;
     const c = progression.state.colony;
-    const f = c.feeds.find((x) => x.cat === feed.cat && x.by === pid && x.walk === feed.walk);
+    const f = /** @type {import('../types/save.js').ColonyFeed} */ (c.feeds.find((x) => x.cat === feed.cat && x.by === pid && x.walk === feed.walk));
     const cat = f && c.cats.find((k) => k.name === f.cat);
     if (!cat) return null;
     return {
@@ -200,7 +200,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   // already holds COLONY_MAX cats, or when it answered 'full' for that cat
   // earlier this session (refusedFull). Returns the names of cats whose
   // taming went up with its feed.
-  async function pushUnsynced(cloud, secret, remote) {
+  async function pushUnsynced(/** @type {import('../types/gamenet.js').Cloud} */ cloud, /** @type {string | null} */ secret, /** @type {import('../types/save.js').ColonyRemote} */ remote) {
     const tamedSent = new Set();
     const onServer = new Set(remote.cats.map((c) => c.name));
     const serverFull = remote.cats.length >= COLONY_MAX;
@@ -231,7 +231,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   // still null, so this is safe to repeat and can't overwrite the partner.
   // Falls back to my latest feed when the taming feed itself is gone (the
   // cap-trimmed extra feed, see colony.canFeed).
-  async function pushTamed(cloud, secret, remote, skip) {
+  async function pushTamed(/** @type {import('../types/gamenet.js').Cloud} */ cloud, /** @type {string | null} */ secret, /** @type {import('../types/save.js').ColonyRemote} */ remote, /** @type {Set<string>} */ skip) {
     const remoteUntamed = new Set(remote.cats.filter((c) => c.tamedBy === null).map((c) => c.name));
     const c = progression.state.colony;
     for (const cat of c.cats) {
@@ -259,7 +259,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   // offline). Returns the remote with my wear patched in when the push went
   // through, or could not get through at all, so the merge (where the remote's
   // wear wins) doesn't undo it. A push the server answers and refuses is not.
-  async function repushWear(cloud, secret, remote) {
+  async function repushWear(/** @type {import('../types/gamenet.js').Cloud} */ cloud, /** @type {string | null} */ secret, /** @type {import('../types/save.js').ColonyRemote} */ remote) {
     const mine = new Map(progression.state.colony.cats.filter((c) => c.finder === pid).map((c) => [c.name, c.wear]));
     const cats = [];
     for (const rc of remote.cats) {
@@ -299,7 +299,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   // the co-walk wire. Two devices can briefly disagree on the patrol's name (a
   // stale cache, or a room friend who isn't the partner); that is cosmetic.
   // Any failure is swallowed: a pick never fails a pull.
-  async function fetchPartnerPick(cloud, partnerId) {
+  async function fetchPartnerPick(/** @type {import('../types/gamenet.js').Cloud} */ cloud, /** @type {string} */ partnerId) {
     if (!isPlayerId(partnerId)) return;
     const now = Date.now();
     if (partnerId !== lastPickFor) pickFails = 0;
@@ -405,7 +405,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   // Take `names` (cats of mine whose accessory just left the wardrobe) off on
   // the server. Only when this session is paired; any failure is left to the
   // wear catch-up (repushWear) on a later pull.
-  async function pushUndressed(names) {
+  async function pushUndressed(/** @type {string[]} */ names) {
     if (names.length === 0 || netMode !== 'paired') return;
     const cloud = getCloud();
     if (!cloud) return;
@@ -421,12 +421,12 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   }
 
   async function doPull() {
-    let settled = [];
+    /** @type {string[]} */ let settled = [];
     if (MP && hasName()) {
       try {
         settled = await syncWithCloud();
       } catch (err) {
-        const mode = errorMode(err);
+        const mode = errorMode(/** @type {import('../types/gamenet.js').RpcError} */ (err));
         trouble(mode, mode, err);
       }
     }
@@ -435,8 +435,8 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
     // solo colony just the same, and settling is local (a bar left full by
     // the owner's unpair is tamed here; the next paired pull tells the
     // server, through pushTamed). Settling goes first so rewards count it.
-    let appliedTrades = [];
-    let rewards = [];
+    /** @type {ReturnType<typeof progression.applyColonyTrades>} */ let appliedTrades = [];
+    /** @type {ReturnType<typeof progression.grantColonyRewards>} */ let rewards = [];
     try {
       settled = [...settled, ...progression.settleColonyTaming(pid)];
       const wearBefore = new Map(progression.state.colony.cats.filter((c) => c.finder === pid && c.wear).map((c) => [c.name, c.wear]));
@@ -492,7 +492,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   // 'error' }, i.e. "try again". It then pulls (after any pull already in
   // flight, which started before the action) so status() and the colony
   // reflect it.
-  async function action(run, ok, /** @type {{ profile?: boolean }} */ { profile = false } = {}) {
+  async function action(/** @type {(cloud: import('../types/gamenet.js').Cloud, secret: string | null) => Promise<import('../types/gamenet.js').RpcAnswer>} */ run, /** @type {(st: string) => boolean} */ ok, /** @type {{ profile?: boolean }} */ { profile = false } = {}) {
     const refused = gate();
     if (refused) return refused;
     let st;
@@ -525,7 +525,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
 
     // Fire-and-forget, right after a successful local feed. Only when paired;
     // otherwise (and on any failure) the next pull's catch-up sends it.
-    pushFeed(feed) {
+    pushFeed(/** @type {Parameters<typeof feedArgs>[0]} */ feed) {
       try {
         if (status().mode !== 'paired') return;
         const args = feedArgs(feed);
@@ -545,14 +545,14 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
       },
       // The code is uppercased and trimmed; one that can't be an invite code
       // never reaches the server.
-      join(code) {
+      join(/** @type {string} */ code) {
         const refused = gate();
         if (refused) return Promise.resolve(refused);
         const c = typeof code === 'string' ? code.trim().toUpperCase() : '';
         if (!INVITE_CODE.test(c)) return Promise.resolve({ ok: false, status: 'bad-code' });
         return action((cloud, s) => cloud.colonyInviteJoin(pid, s, c), (st) => st === 'pending', { profile: true });
       },
-      answer(accept) {
+      answer(/** @type {unknown} */ accept) {
         const yes = accept === true;
         return action((cloud, s) => cloud.colonyInviteAnswer(pid, s, yes), (st) => st === (yes ? 'paired' : 'declined'),
           { profile: true });
@@ -563,7 +563,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
     // item; null takes it off), so it works solo. When paired it is sent at
     // once; if that fails the cat stays dressed locally and the next pull's
     // wear catch-up sends it.
-    async dress(name, item) {
+    async dress(/** @type {string} */ name, /** @type {string | null} */ item) {
       if (!progression.dressColonyCat(name, item, pid)) return { ok: false, status: 'bad' };
       // Re-render now: the local dress is done whatever the network does.
       notifyIfChanged();
@@ -577,20 +577,20 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
     trade: {
       // Known, non-starter, different items only; the server re-checks
       // ownership on both sides.
-      offer(give, want) {
+      offer(/** @type {string} */ give, /** @type {string} */ want) {
         const refused = gate();
         if (refused) return Promise.resolve(refused);
         if (!isTradeable(give) || !isTradeable(want) || give === want) return Promise.resolve({ ok: false, status: 'bad' });
         return action((cloud, s) => cloud.colonyTradeOffer(pid, s, give, want), (st) => st === 'ok');
       },
-      answer(id, accept) {
+      answer(/** @type {number} */ id, /** @type {unknown} */ accept) {
         const refused = gate();
         if (refused) return Promise.resolve(refused);
         if (!isTradeId(id)) return Promise.resolve({ ok: false, status: 'bad' });
         const yes = accept === true;
         return action((cloud, s) => cloud.colonyTradeAnswer(pid, s, id, yes), (st) => st === (yes ? 'accepted' : 'declined'));
       },
-      cancel(id) {
+      cancel(/** @type {number} */ id) {
         const refused = gate();
         if (refused) return Promise.resolve(refused);
         if (!isTradeId(id)) return Promise.resolve({ ok: false, status: 'bad' });
