@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>World map: what it remembers, and who invites (wave 2, S4)</title>
+<style>html,body{margin:0;background:#1c2431;font:15px system-ui;color:#f1e0c2}#host{position:relative;width:1280px;height:720px;padding:8px;box-sizing:border-box}*,*::before,*::after{animation:none!important;transition:none!important}</style>
+<div id="host" class="wm-frame wwm-host" data-wwm-host></div>
+<script>window.addEventListener('error', (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f88">' + String(e.message) + '</pre>'); window.__ready = true; });</script>
+<script type="module">
+// The kit (world-map-kit.js) with two more saves: ?state=some (a few things done, jobs waiting) and ?state=done (most things).
+// Shots: close, mid, whole, a place's id (the view moves over it) or new (the place the bird circles). ?night=1 only PRETENDS the day/night slice (S2): it
+// lights the windows' material, to show the lanterns' glass is on it.
+//   node scripts/record-page.mjs --url 'http://localhost:5231/tools/verify/world-map-memory.html?state=done' \
+//     --out tools/verify/world-map-memory/after --size 1280x720 --shots close,mid,whole,park,woods,farm,new
+import { CATALOG } from '/src/progression.js';
+import { JOB_SET } from '/src/jobs/jobset.js';
+import { PRESETS, startKit } from '/tools/verify/world-map-kit.js';
+
+const owned = ['neighborhood', 'park', 'docks', 'seaside', 'woods', 'farm', 'market', 'river'];
+const walks = Object.fromEntries(owned.map((id) => [id, 4]));
+const recipes = JOB_SET.filter((r) => r.source === 'recipe');
+const base = { ...PRESETS.mid, walks, unlocked: { cats: ['tabby'], accessories: [], areas: owned }, points: 400 };
+PRESETS.some = { ...base, jobs: { done: { 'park-picnic': 1, 'park-feathers': 1, 'woods-kitten': 1, 'docks-key': 1 }, last: {}, album: {} }, placeStories: { park: { step: 3, done: 1 } } };
+PRESETS.done = {
+  ...base, clanPick: { mine: 'river' },
+  jobs: { done: Object.fromEntries(recipes.filter((r) => owned.includes(r.place) && r.place !== 'docks' && r.id !== 'park-butterfly').map((r) => [r.id, 1])), last: {}, album: {} },
+  placeStories: { park: { step: 3, done: 1 }, neighborhood: { step: 5, done: 1 }, market: { step: 5, done: 1 }, longdry: { step: 9, done: 1 }, mochi: { flags: 1 << 12 } },
+};
+const q = new URLSearchParams(location.search);
+const kit = startKit();
+const wait = kit.wait;
+window.__shot = async (name) => {
+  for (let i = 0; i < 4; i++) { await wait(500); kit.step(30); } // (the living map's chunk and the pointer arrive)
+  if (CATALOG.areas[name] || name === 'new') { // ('new': the place the bird circles)
+    const s = kit.map.model.stops.find((x) => (name === 'new' ? x.next : x.id === name));
+    kit.scene.cam.setWhole(false); kit.scene.cam.lookAtPoint(s.x, s.z + 3, 58); kit.map.update(kit.state); kit.step(300); // (update: names and picture drawn again, under reduced motion too) kit.still(); await wait(250); kit.still();
+  } else await kit.shot(name);
+  if (q.get('night')) {
+    const l = kit.scene.api.lights;
+    l.hemi.intensity = 0.7; l.sun.intensity = 0.35; l.sky.setHex(0x1c2748);
+    kit.scene.api.glowMat.emissive.setHex(0x9a7420);
+    kit.still(); await wait(200); kit.still();
+  }
+  return name;
+};
+</script>

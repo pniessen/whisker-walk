@@ -14,7 +14,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 12 | 0 |
 | board | 0 | 13 | 0 |
 | family | 0 | 15 | 0 |
-| swift | 23 | 0 | 3 |
+| swift | 24 | 0 | 3 |
 
 ## All entries
 
@@ -60,6 +60,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | telemetry |  | on | on | on | on | on | on |
 | world-map |  | on | on | on | on | on | on |
 | walk-around-map | ?map (off; ?map=new / ?map=old sets it) | on | on | on | on | on | missing |
+| map-memory |  (on with the walk-around map; not drawn under the board map style) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
