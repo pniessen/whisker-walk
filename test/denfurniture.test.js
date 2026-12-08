@@ -13,7 +13,7 @@ stubCanvasDocument();
 
 const { build } = await import('../src/world/den.js');
 
-const ITEM_IDS = Object.keys(DEN_ITEMS);
+const ITEM_IDS = Object.keys(DEN_ITEMS).filter((id) => !DEN_ITEMS[id].room && !DEN_ITEMS[id].forRoom); // (an Upstairs room is never placed; its pieces stand only upstairs: test/upstairs.test.js)
 const key = (o) => JSON.stringify(o);
 const sorted = (arr) => arr.map(key).sort();
 const room = (placed = {}) => {

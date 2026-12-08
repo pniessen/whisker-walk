@@ -44,7 +44,7 @@
 /** @typedef {import('./types/save.js').ColonyLink} ColonyLink */
 /** @typedef {import('./types/save.js').ScarSite} ScarSite */
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
-import { DEN_ITEMS, DEN_SPOTS } from './den.js'; import { CART_ACCESSORIES } from './cart.js'; // the Travelling Cart's wear (src/cart.js)
+import { CART_ACCESSORIES } from './cart.js'; // the Travelling Cart's wear (src/cart.js)
 import { AWARDS } from './discoveries.js';
 import { SKILL_IDS } from './skills.js';
 import { storyAccessories } from './placestory/save.js';
@@ -156,17 +156,7 @@ export const VISITS_MAX = 1_000_000;
 // rejecting a hostile/corrupted cloud payload's implausible number rather
 // than persisting (and later displaying) it.
 export const RACE_MS_MAX = 24 * 60 * 60 * 1000;
-// Ceiling on state.den.owned's length. There are 12 real den items (see
-// DEN_ITEMS in src/den.js — six from v17, six more from the v20 density pass),
-// so 32 is still generous headroom for future additions —
-// its real job, same as GOLD_MAX_COUNT above, is capping the array so a
-// hostile cloud payload can't pad state.den.owned with thousands of
-// known-shaped ids and bloat the save past the localStorage quota.
-export const DEN_OWNED_MAX = 32;
-// Known den item/spot ids, computed once from den.js's own exports rather
-// than duplicated here — sanitizeDen and placeDenItem both need these sets.
-export const DEN_ITEM_IDS = new Set(Object.keys(DEN_ITEMS));
-export const DEN_SPOT_IDS = new Set(DEN_SPOTS.map((s) => s.id));
+// The den's item and spot ids (the Upstairs' too), and owned's cap (64): src/denrecord.js, beside its sanitizer.
 // v18 Cat Skills. Both sets are computed from the modules that OWN the
 // vocabulary — skills.js's catalog and discoveries.js's AWARDS — rather than
 // duplicated here, so adding an ability or an award type can never leave
