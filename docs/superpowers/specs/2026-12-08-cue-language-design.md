@@ -97,7 +97,14 @@ Their ground rings become the Pillar, so the meaning matches everywhere else.
 
 1. **The Pillar** shows when she asks, or after the waits above (errands 30 s, jobs 45 s, stories 20 s).
 2. **One trail colour** for every paw trail (sniff, quest and errand trails all become `CUE.trail`).
-3. **The Map pin** shows only while a job or story step is open, and goes when it's done.
+3. **The Map pin** shows only while a job or story step is open, and goes when it's done. It must be **very obvious** (the owner):
+   - the biggest mark on the minimap: a teardrop pin about twice the size of any other marker, in the cue gold with a dark
+     outline, so it reads on grass, sand, snow and water;
+   - it pulses gently (a scale beat every 1.5 s; steady under reduced motion);
+   - when the goal is beyond the minimap's edge, the pin sits on the rim pointing toward it, never hidden;
+   - while it shows, the other minimap markers dim, so nothing competes with it;
+   - the same pin, larger, on the world map (Change place), on the place where the step waits.
+   Checked in pictures at phone size before it ships.
 4. Every story, job and errand gets the same marks; how much help depends on the kind (the table above); meow is asking.
 
 The pictures with this draft show today's marks and the proposed ones, side by side, in the same spots. The filmed clarity
