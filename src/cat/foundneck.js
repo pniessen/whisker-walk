@@ -279,6 +279,8 @@ const KERCHIEFS = {
   piratebandana: { cloth: [0xc8322c, 0xf2ece0, 0xa8221e], band: [0x1c2a4a, 0x2a3a5e], knot: [0x2a3a5e, 0x1c2a4a] },
   // the Sailor's Neck Scarf (the Docks' supper story): white with navy stripes
   sailorneckscarf: { cloth: [0xf2f4f8, 0x8aa0cc, 0x1f3a78], stripe: 1, band: [0x1f3a78, 0x2f4f96], knot: [0x2f4f96, 0x1f3a78] },
+  // The Leaf Scarf (November's monthly piece, src/monthly.js): gold, orange and russet checks on a russet band
+  leafscarf: { cloth: [0xf2d27a, 0xd8602c, 0x8a3a1c], band: [0x8a3a1c, 0xb0502a], knot: [0xd8602c, 0xf2a82c] },
 };
 const ginghamAt = (L, u, v, cell) => (L.net ? L.cloth[1] : L.stripe ? L.cloth[(Math.floor(v / cell) & 1) * 2] : L.cloth[(Math.floor(u / cell) & 1) + (Math.floor(v / cell) & 1)]);
 
@@ -422,6 +424,7 @@ export const FOUND_NECKS = Object.freeze({
   lightscarf: addLightScarf,
   candyscarf: kerchief('candyscarf'),
   bluescarf: kerchief('bluescarf'),
+  leafscarf: kerchief('leafscarf'), // November's monthly piece (src/monthly.js)
   // the Travelling Cart's scarves (src/cart.js)
   ...Object.fromEntries(Object.keys(CART_KERCHIEFS).map((id) => [id, kerchief(id)])),
 });
@@ -613,12 +616,29 @@ const dressRainLily = charm([0x4f9a4a, 0xf4ecd6], (u) => [
 
 // Lantern Charm (Winter Lights): an amber band piped cream, and at the throat a small six-sided lantern, a dark cap and base, a
 // ring to hang it by, pale gold glass and a little flame inside. Faces -z, one mesh.
-const dressLantern = charm([0xd9a441, 0xf6ecd0], (u) => [
-  colour(new THREE.TorusGeometry(0.22 * u, 0.07 * u, 4, 8).translate(0, 1.12 * u, 0), 0x3a3a42),
-  colour(new THREE.ConeGeometry(0.62 * u, 0.4 * u, 6).translate(0, 0.78 * u, 0), 0x3a3a42),
-  colour(new THREE.CylinderGeometry(0.46 * u, 0.4 * u, 0.95 * u, 6).translate(0, 0.08 * u, 0), (x, y, z) => (z < -0.2 * u ? 0xffe9a8 : 0xf2c86a)),
-  colour(new THREE.CylinderGeometry(0.46 * u, 0.5 * u, 0.12 * u, 6).translate(0, -0.46 * u, 0), 0x3a3a42),
-  colour(new THREE.SphereGeometry(0.15 * u, 5, 4).scale(1, 1.4, 1).translate(0, 0.02 * u, -0.1 * u), 0xff9a2e),
+const lanternDress = (/** @type {number[]} */ band, /** @type {number[]} */ [cap, front, back, flame]) => charm(band, (u) => [
+  colour(new THREE.TorusGeometry(0.22 * u, 0.07 * u, 4, 8).translate(0, 1.12 * u, 0), cap),
+  colour(new THREE.ConeGeometry(0.62 * u, 0.4 * u, 6).translate(0, 0.78 * u, 0), cap),
+  colour(new THREE.CylinderGeometry(0.46 * u, 0.4 * u, 0.95 * u, 6).translate(0, 0.08 * u, 0), (x, y, z) => (z < -0.2 * u ? front : back)),
+  colour(new THREE.CylinderGeometry(0.46 * u, 0.5 * u, 0.12 * u, 6).translate(0, -0.46 * u, 0), cap),
+  colour(new THREE.SphereGeometry(0.15 * u, 5, 4).scale(1, 1.4, 1).translate(0, 0.02 * u, -0.1 * u), flame),
+]);
+const dressLantern = lanternDress([0xd9a441, 0xf6ecd0], [0x3a3a42, 0xffe9a8, 0xf2c86a, 0xff9a2e]);
+// Firefly Lantern (July's monthly piece, src/monthly.js): the same small lantern in dusk colours: a deep green band piped cream, a dark green cap, pale
+// green-yellow glass and a warm yellow flame inside.
+const dressFirefly = lanternDress([0x2f5a3c, 0xf6ecd0], [0x2a3a2a, 0xeaf6a0, 0xc8e070, 0xfff07a]);
+
+// Petal Collar (May's monthly piece): a soft pink band piped cream, and at the throat a flower: five rounded pink petals round a gold middle. Faces -z, one mesh.
+const dressPetals = charm([0xf4a6c4, 0xfff0f6], (u) => [
+  ...[0, 1, 2, 3, 4].map((i) => { const a = (i * Math.PI * 2) / 5 + Math.PI / 2; return colour(new THREE.SphereGeometry(0.3 * u, 6, 4).scale(1, 1, 0.35).translate(Math.cos(a) * 0.38 * u, Math.sin(a) * 0.38 * u, 0), i % 2 ? 0xf8bcd2 : 0xf4a6c4); }),
+  colour(new THREE.SphereGeometry(0.22 * u, 6, 4).scale(1, 1, 0.6).translate(0, 0, -0.1 * u), 0xf2c14e),
+]);
+
+// Shell Charm (June's monthly piece): a sea-blue band piped cream, and at the throat a pale scallop shell: a flat fan with three ridges and a little hinge. Faces -z, one mesh.
+const dressShell = charm([0x4f9ab8, 0xf6ecd0], (u) => [
+  colour(new THREE.SphereGeometry(0.62 * u, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.9, 0.3).rotateX(-Math.PI / 2).translate(0, 0.1 * u, 0), (x) => (Math.abs(Math.round(x / (0.2 * u))) % 2 ? 0xf0d0bc : 0xf8e4d4)),
+  ...[-1, 0, 1].map((s) => colour(new THREE.BoxGeometry(0.07 * u, 0.7 * u, 0.1 * u).rotateZ(-s * 0.35).translate(s * 0.22 * u, 0.2 * u, -0.1 * u), 0xe2ae98)),
+  colour(new THREE.BoxGeometry(0.34 * u, 0.12 * u, 0.12 * u).translate(0, -0.34 * u, 0), 0xd8a08a),
 ]);
 
 // Jingle Collar (a Christmas shop item): a red band piped white, and at the throat one round gold bell with a dark slit and a
@@ -700,6 +720,10 @@ export const FOUND_COLLARS = Object.freeze({
   mosspendant: Object.freeze({ ring: 0x4f7a3c, charmed: true, dress: dressMossPendant }),
   nightstar: Object.freeze({ ring: 0x24305a, charmed: true, dress: dressNightStar }),
   bellflower: Object.freeze({ ring: 0x6a4a9a, charmed: true, dress: dressBellflower }),
+  // the monthly events' pieces (src/monthly.js)
+  petalcollar: Object.freeze({ ring: 0xf4a6c4, charmed: true, dress: dressPetals }),
+  shellcharm: Object.freeze({ ring: 0x4f9ab8, charmed: true, dress: dressShell }),
+  fireflylantern: Object.freeze({ ring: 0x2f5a3c, charmed: true, dress: dressFirefly }),
 });
 
 // The found neck piece, if `id` is one; nothing otherwise.

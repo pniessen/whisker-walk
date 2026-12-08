@@ -91,6 +91,8 @@ export const FOUND_HEN_HEADS = Object.freeze({
   cosybeanie: henHat('cosybeanie', CAP, true),
   kindnesscap: henHat('kindnesscap', CAP, true),
   clovercap: henHat('clovercap', CAP, true),
+  eggbonnet: henHat('eggbonnet', CROWN),
+  pumpkinhat: henHat('pumpkinhat', CAP, true),
 });
 
 // Hagrid's found hat, if `id` is one; nothing otherwise.
