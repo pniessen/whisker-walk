@@ -661,8 +661,8 @@ const dressSpangles = charm([0xb8442a, 0xffd860], (u) => [
 
 // Blackbird Feather (the Park story's prize): a near-black band piped gold, and at the throat one black feather with a gold edge and
 // a brown quill. Faces -z, one mesh.
-const dressFeather = charm([0x23232b, 0xd9a63a], (u) => [
-  colour(new THREE.SphereGeometry(0.55 * u, 8, 6).scale(0.45, 1.5, 0.16).translate(0, 0.25 * u, 0), (x) => (Math.abs(x) > 0.19 * u ? 0xd9a63a : 0x26262e)),
+const dressFeather = charm([0x23232b, 0xd9a63a], (/** @type {number} */ u) => [
+  colour(new THREE.SphereGeometry(0.55 * u, 8, 6).scale(0.45, 1.5, 0.16).translate(0, 0.25 * u, 0), (/** @type {number} */ x) => (Math.abs(x) > 0.19 * u ? 0xd9a63a : 0x26262e)),
   colour(new THREE.CylinderGeometry(0.05 * u, 0.05 * u, 1.1 * u, 4).translate(0, -0.1 * u, -0.02 * u), 0x4a3a28),
 ]);
 
