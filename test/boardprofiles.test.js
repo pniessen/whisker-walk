@@ -30,6 +30,18 @@ describe('Board profiles: what to do', () => {
   });
 });
 
+describe('Board profiles: a Guest', () => {
+  it('never adds or switches a cat, however many launches', () => {
+    // a Guest has a fresh player id every launch: each unseen id must not become a cat
+    for (let i = 0; i < 10; i++) expect(decide({ 'prof-a': 'p1' }, `guest-${i}`, idx('p1', 'p1'), MAX_PLAYERS, 'guest')).toEqual({ do: 'stay' });
+    expect(decide({}, 'guest-1', idx('p1', 'p1'), MAX_PLAYERS, 'guest')).toEqual({ do: 'stay' }); // and is not adopted as the first profile
+    expect(decide({}, 'ai-1', idx('p1', 'p1'), MAX_PLAYERS, 'ai')).toEqual({ do: 'stay' });
+  });
+  it('a real profile is unchanged', () => {
+    expect(decide({ 'prof-a': 'p1' }, 'prof-b', idx('p1', 'p1'), MAX_PLAYERS, 'profile')).toEqual({ do: 'add' });
+  });
+});
+
 describe('Board profiles: carrying it out on the raw store', () => {
   it('adopt maps the profile to the playing cat, no reload', () => {
     const raw = memoryStorage();

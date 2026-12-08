@@ -6,7 +6,9 @@ import { layCapeTie } from './cape.js';
 import { layNeck } from './neck.js';
 import { FOLDS, FOLD_BY_STATE, FOLD_LEG, applyFold } from './limbs.js';
 import { strideLegs } from './stride.js';
+import { layTail, resetTail } from './taillay.js';
 import { isHenFightState, poseHen, syncHenRig } from './henfight.js';
+import { trotShare, walkTrot, gaitBob, settleLegs } from './gait.js';
 
 const GAIT_PHASE = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5]; // 4-beat: FL, FR, BL, BR
 const CAT_BASE = { bodyY: TORSO.CENTRE_Y, bodyScale: [...TORSO.SCALE], headPos: [...HEAD.POS], tailRotX: -0.6 };
@@ -203,9 +205,9 @@ const ROLL = {
 // roll below, which is what actually feeds into the camera (camera.position
 // follows avatar.position every frame), leaving the leg gait itself intact.
 // amount (0..1) scales the 'shake' only (the swimming shake's envelope);
-// every other state ignores it, so existing callers are unchanged.
-export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1) {
-  pose(cat, state, t, moveSpeed, reducedMotion, amount);
+// every other state ignores it. jump (0..1): how far through the pounce's air or the landing (cat/jumppose.js).
+export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1, jump = /** @type {number | undefined} */ (undefined)) {
+  pose(cat, state, t, moveSpeed, reducedMotion, amount, jump);
   strideLegs(cat.userData.parts.legs); // a walking leg bends as it swings forward (round 4)
   // Hagrid's fight wings (henfight.js): shown in a hen state, put away otherwise.
   if (cat.userData.breed === 'hagrid') syncHenRig(cat, state);
@@ -261,7 +263,7 @@ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amou
   }
   // The stretch's tail root rides the pitched rump (cat realism A7): the tail
   // hangs on the cat, so it is carried by the body's own move from rest.
-  if (state === 'stretch' && cat.userData.parts.legs[0].userData.folds) {
+  if ((state === 'stretch' || (jumpPose && (state === 'pounce' || state === 'land'))) && cat.userData.parts.legs[0].userData.folds) {
     const { tail } = cat.userData.parts;
     carryBody(cat);
     _anchor.set(0, tail.position.y, tail.position.z).applyMatrix4(_ride);
@@ -277,21 +279,19 @@ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amou
   cat.userData.suitTick?.(cat, t, reducedMotion);
   slideHood(cat);
   lids(cat, state, t, moveSpeed);
+  idleLife?.(cat, state, t, moveSpeed, reducedMotion); // a still cat's breathing, ears, glance, tail (idlelife.js), once the game installs it
   // Last: a scar rides the head and torso where everything above left them.
-  if (cat.userData.parts.scars || cat.userData.parts.marks) fitScars(cat);
+  if (cat.userData.parts.scars || cat.userData.parts.marks || cat.userData.parts.deputyMark) fitScars(cat);
 }
 
-// THE LIDS (cat-beauty). A cat that never blinks reads as a toy, and one that
-// naps with its eyes wide open reads as staring. Each eye is closed by
-// flattening it (the eye's own white-less ball sinks into the skull) while
-// its pupil widens into the dark lid line; the catchlight goes out.
+// THE LIDS (cat-beauty). A cat that never blinks reads as a toy, and one that naps with its eyes wide open reads as staring.
+// Each eye is closed by flattening it (the eye's own white-less ball sinks into the skull) while its pupil widens into the dark lid line; the catchlight goes out.
 //   * nap: closed.
 //   * every state: a quick blink every BLINK.every seconds, offset per cat by
 //     userData.blinkSeed (0..1; the stray and clan crowds set it from the
 //     cat's index or id, so they do not blink in step). Two identical cats at
 //     the same t pose identically (animator.test.js, folds.test.js).
-//   * sitting, or standing still: now and then the SLOW blink, the cat's
-//     "I trust you", half closed for most of a second.
+//   * sitting, or standing still: now and then the SLOW blink, half closed for most of a second (more in idlelife.js).
 //   * pupils: wide when scared, stalking or pouncing (a hunting or frightened
 //     cat's pupils dilate), narrow slits when cross.
 // Scales only, about the built ones (remembered on first use): allocates
@@ -871,8 +871,8 @@ function fitLongLegs(cat) {
     }
   }
   for (const leg of legs) {
-    // A folded leg is its fold's shape, already in the ground frame: no length
-    // re-fit, no ground cap (a capped fold would be a squash).
+    if (leg.userData.air) { leg.userData.air = false; continue; } // in a jump's air (cat/jumppose.js): its own length
+    // A folded leg is its fold's shape, already in the ground frame: no re-fit, no ground cap (a capped fold would be a squash).
     if (leg.userData.fold && leg.userData.fold !== 'stand') {
       leg.scale.y = 1;
       continue;
@@ -891,11 +891,12 @@ function fitLongLegs(cat) {
   }
 }
 
-// The landing's head (cat realism A7): the squash (body y -0.05, scale y
-// 0.78, z 1.05) carries the chest centre 6.3 cm down and 1.7 cm forward and
-// the top of the shoulders 8 cm down. The head goes down `dy` and forward
-// `dz` with them and ducks `tip` (rad, - is nose-down), so the neck is no
-// longer than the standing cat's (test/catrealposes.test.js).
+// The landing's head (cat realism A7): the squash (body y -0.05, scale y 0.78, z 1.05) takes the chest 6.3 cm down, the
+// shoulders 8; the head goes down `dy`, forward `dz` and ducks `tip`, so the neck is no longer than standing (catrealposes.test.js).
+let jumpPose = /** @type {null | ((cat: THREE.Object3D, state: string, u: number | undefined, t: number, reducedMotion: boolean, c: number) => void)} */ (null); // the jump (cat/jumppose.js), once loaded (game/jumpclock.js); until then, and on Hagrid, the old poses
+export const setJumpPose = (/** @type {typeof jumpPose} */ fn) => { jumpPose = fn; };
+let idleLife = /** @type {null | ((cat: THREE.Object3D, state: string, t: number, moveSpeed: number, reducedMotion: boolean) => void)} */ (null); // the idle life (cat/idlelife.js), installed at start-up (main.js); tests pin the pose without it
+export const setIdleLife = (/** @type {typeof idleLife} */ fn) => { idleLife = fn; };
 export const LAND_HEAD = Object.freeze({ dy: -0.075, dz: -0.02, tip: -0.1 });
 
 // The ordinary walk gait's legs, shared by the walk below and the shake (a cat shaking as it walks still walks).
@@ -973,7 +974,7 @@ const PADDLE_PHASE = [0, Math.PI, Math.PI, 0];
 const sitTail = (cat) => cat.userData.base?.sitTail ?? SIT_TAIL;
 const napTail = (cat) => cat.userData.base?.napTail ?? NAP_TAIL;
 
-function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
+function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
   const { body, head, tail, tailPivots, legs, earL, earR } = cat.userData.parts;
   const base = cat.userData.base ?? CAT_BASE;
   const [bsx, bsy, bsz] = base.bodyScale;
@@ -983,8 +984,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
   // adds c back to it, so link 0 leaves at the angle it always did.
   const c = (base.tailCurl ?? 0) * (TAIL_CURL_BY_STATE[state] ?? 0);
 
-  // base pose reset
-  body.position.y = base.bodyY;
+  body.position.y = base.bodyY; // base pose reset
   body.position.z = 0; // only backUp and flinch move it
   body.scale.set(bsx, bsy, bsz);
   body.rotation.set(0, 0, 0);
@@ -997,7 +997,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
     // The sit moves the front hips forward (SIT.foreZ); every other state puts
     // them back where they were built (remembered the first time).
     leg.position.z = leg.userData.hipZ ??= leg.position.z;
-    leg.position.x = leg.userData.hipX ??= leg.position.x; // the stalk and the sit bring Digit's in
+    leg.position.x = leg.userData.hipX ??= leg.position.x; leg.position.y = leg.userData.hipY0 ??= leg.position.y; // the stalk and the sit bring Digit's in; a jump lifts them
   }
   tail.position.z = tail.userData.rootZ ??= tail.position.z; // the stalk moves it (STALK_TAIL)
   const { underside } = cat.userData.parts;
@@ -1005,7 +1005,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
     underside.scale.set(1, 1, 1); underside.userData.drop = 0; underside.userData.aside = 0; underside.userData.neckUp = 0;
     if (underside.userData.sunk) sinkChest(body, underside, false); // getting up from a sit: the chest's own vertices go back (SIT.chestSink)
   } // the sit flattens and lowers it (SIT.chestDepth, chestDrop)
-  for (const p of tailPivots) p.rotation.set(c ? -c : 0, 0, 0); // never -0 (Hagrid)
+  resetTail(tail, tailPivots, c); // never -0 (Hagrid); every link its built length
   // The folds (body refinement Task 5, R1/R3): each leg takes its state's fold
   // (a write only when the fold changes). A rig with folds no longer squashes a
   // folded leg, and roll drops its +-ROLL.tuck leg rotations (a walking stalk
@@ -1016,7 +1016,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
   const ff = f ? f[0] : 'stand', fh = f ? f[1] : 'stand';
   if (own) legs.forEach((leg, i) => applyFold(leg, own[i] ?? (i < 2 ? ff : fh)));
   else { applyFold(legs[0], ff); applyFold(legs[1], ff); applyFold(legs[2], fh); applyFold(legs[3], fh); }
-  const folds = !!legs[0].userData.folds;
+  const folds = !!legs[0].userData.folds, trot = walking && (state === 'follow' || state === 'shake') && folds ? trotShare(moveSpeed) : -1; // -1: today's gait
 
   // ear twitches: brief, occasional, alternating
   const twitchWindow = Math.sin(t * 0.37) > 0.965 ? 1 : 0;
@@ -1026,6 +1026,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
 
   // Hagrid fights like a hen (henfight.js): his own fight poses, nothing below.
   if (cat.userData.breed === 'hagrid' && isHenFightState(state)) { poseHen(cat, state, t, reducedMotion); return; }
+  if (jumpPose && folds && (state === 'pounce' || state === 'land')) return jumpPose(cat, state, jump, t, reducedMotion, c); // the jump (cat/jumppose.js)
 
   // Swimming and wading (Task 5). Each writes its parts and returns before the
   // generic gait. waterlook.js sinks the whole group so the water hides the
@@ -1063,7 +1064,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
   if (state === 'shake') {
     // Sketch D. The body wobble is a roll of the whole group (waterlook.js),
     // so back-slot items, the name tag and the bubble go with it.
-    if (walking) walkGait(legs, t, moveSpeed);
+    if (walking && trot >= 0) walkTrot(cat, t, walkGait(legs, t, moveSpeed), trot); else if (walking) walkGait(legs, t, moveSpeed); // as she walks (gait.js)
     if (cat.userData.breed === 'hagrid') {
       // A chicken fluffs its feathers instead.
       const fluff = 1 + 0.12 * amount * (0.5 + 0.5 * Math.sin(t * 18));
@@ -1117,9 +1118,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
       // root rides the posed body (animateCat). The tip link sways slowly.
       const NT = napTail(cat);
       tail.rotation.set(NT.rotX, 0, 0);
-      for (let i = 0; i < tailPivots.length; i++) {
-        tailPivots[i].rotation.set(NT.pivotX[i], TAIL_HOOK_SIDE * NT.pivotY[i], 0);
-      }
+      layTail(tail, tailPivots, NT, TAIL_HOOK_SIDE); // its links NT.stretch long, to reach the nose (taillay.js)
       tailPivots[tailPivots.length - 1].rotation.y += Math.sin(t * 0.9) * NT.sway; // the tip sways
     } else {
       // Hagrid (ruling P1): his fan rides his body (rideTail) and keeps this.
@@ -1446,18 +1445,17 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount) {
     // to STALK_SWING of it, small low steps. At the full swing a crouched
     // thigh or hock rose out of the shoulder or rump as the leg rocked about
     // its hip (Digit at speed 1.5: 5.5 cm by Task 1's single ray, 1.8 cm over
-    // the back's own top nearby; folds.test.js). A
-    // rig without folds (Hagrid) keeps today's full swing.
+    // the back's own top nearby; folds.test.js). A rig without folds (Hagrid) keeps today's full swing.
     const reach = state === 'stalk' && folds ? STALK_SWING * stalkReach(base) : 0;
-    const freq = state === 'stalk' && folds
-      ? walkGait(legs, t, moveSpeed, 1, reach, 0.6 * reach)
-      : walkGait(legs, t, moveSpeed);
+    const freq = state === 'stalk' && folds ? walkGait(legs, t, moveSpeed, 1, reach, 0.6 * reach) : walkGait(legs, t, moveSpeed);
+    const ph = trot < 0 ? t * freq : walkTrot(cat, t, freq, trot); // her walk and trot (gait.js): the legs re-timed, leaned in
     if (!reducedMotion) {
-      body.position.y += Math.abs(Math.sin(t * freq)) * 0.028;
+      body.position.y += trot < 0 ? Math.abs(Math.sin(ph)) * 0.028 : gaitBob(ph, trot);
       body.rotation.z = Math.sin(t * freq * 0.5) * 0.03;
     }
   } else if (state === 'follow') {
     body.scale.y += Math.sin(t * 1.8) * 0.012; // breathing
+    if (folds) settleLegs(cat, t); // just stopped: the legs settle (gait.js)
   }
 
   // lively lagged tail chain

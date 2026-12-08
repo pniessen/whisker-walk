@@ -63,12 +63,12 @@ export function pauseCardFor(s, touch, sound = /** @type {ReturnType<typeof paus
     welcome: mode === 'paused' ? null : s.welcome, touch, portrait: s.portrait, mode,
     skip: !!L && !L.finished && !L.skipped,
     oneLine: mode === 'ready' && !touch && L?.kind === 'first' && !L.skipped,
-    story: !!s.storyOn, sound, view, room: !!s.net, note,
+    story: !!s.storyOn, rank: s.rankTitle, sound, view, room: !!s.net, note,
     // Back to where she came from: only after a gate or a gateway, started walk, solo or a room's host.
     back: mode === 'paused' && s.arrivedVia && s.backName && (!s.net || s.net.isHost?.()) ? s.backName : null, ...jobPauseProps(s), // (a job walk adds its premise and the day's extras)
   });
 }
-export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | null} */ (null), mode = 'ready', skip = false, oneLine = false, sound = /** @type {ReturnType<typeof pauseSoundOf>} */ (null), view = /** @type {{ step: number, max: number } | null} */ (null), room = false, note = /** @type {string | null} */ (null), back = /** @type {string | null} */ (null), story = false, extras = null, premise = null, extrasLabel = '' }) {
+export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | null} */ (null), mode = 'ready', skip = false, oneLine = false, sound = /** @type {ReturnType<typeof pauseSoundOf>} */ (null), view = /** @type {{ step: number, max: number } | null} */ (null), room = false, note = /** @type {string | null} */ (null), back = /** @type {string | null} */ (null), story = false, extras = null, premise = null, extrasLabel = '', rank = '' }) {
   // TV mode with the pad as the input: the pad's words, with button pictures (src/tv/padwords.js).
   const pad = (id) => (tvState.input === 'pad' ? tvState.padLine?.(id) : null);
   const padSegs = pad(oneLine ? 'ready.keys' : 'pad.pause.controls')?.split(' · ');
@@ -77,7 +77,7 @@ export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | n
     ${portrait ? `<img class="screen-cat" src="${escapeHtml(portrait)}" alt="">` : ''}
     <div class="screen-body"><h1 id="pause-title">${CARD_TITLE[mode] ?? CARD_TITLE.ready}</h1>
     ${welcome ? `<p class="home-welcome">${escapeHtml(tvState.on && mode === 'back' ? welcome.replace(/^Welcome back!\s*/, '') : welcome)}</p>` : ''}${note ? `
-    <p class="pause-note" role="status">${escapeHtml(note)}</p>` : ''}${jobPauseHtml({ mode, premise, extras, extrasLabel })}
+    <p class="pause-note" role="status">${escapeHtml(note)}</p>` : ''}${rank && mode === 'paused' ? `<p class="pause-rank">🏆 ${escapeHtml(rank)}</p>` : ''}${jobPauseHtml({ mode, premise, extras, extrasLabel })}
     <div class="screen-actions">
       <button id="btn-resume" class="primary">${(go && padHtml(go)) || resumeLabel(mode, touch)}</button>${sound && mode !== 'ready' ? pauseSoundHtml(sound, view) : ''}
       ${back ? `<button id="btn-back" class="secondary">${escapeHtml(phrase('walk.back', back))}</button>` : ''}${story ? '<button id="btn-story" class="secondary">Story so far</button>' : ''}<button id="btn-end" class="secondary">Head home</button>${skip ? `
@@ -144,7 +144,7 @@ export function guideSummaryLines(lesson, /** @type {Record<string, number>} */ 
 // an entity) and wraps each line in its own tag. Every other character is a
 // literal or a number, so nothing else needs escaping. null where a line
 // does not apply.
-export function bankedLines({ isRecord, streak, mochiArrived, broughtHome, winterLines = [] }, { html = false } = {}) {
+export function bankedLines({ isRecord, streak, mochiArrived, broughtHome, winterLines = /** @type {string[]} */ ([]) }, { html = false } = {}) {
   const name = html ? escapeHtml(carryLabel(broughtHome)) : carryLabel(broughtHome);
   const paw = html ? PAW : '🐾';
   const nbsp = html ? '&nbsp;' : '\u00a0';

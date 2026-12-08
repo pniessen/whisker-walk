@@ -3,7 +3,7 @@ import { bus } from './events.js';
 import { moveDirection, moveVector, viewForward, moveKeyHeld, isLetterMoveKey } from './catcam.js';
 import { isStalkMag } from './touchinput.js';
 import { hasSkill } from './skills.js';
-import { waterClearance, shallowExcess } from './world/builder.js';
+import { waterClearance, shallowExcess } from './world/water.js';
 import { createWaterState, stepWaterState, WADE_SPEED, SHAKE_PACE } from './waterstate.js';
 import { FLAT_GROUND, MAX_PATH_GRADE, standOn } from './ground.js';
 import { createCameraRig } from './playercamera.js';
@@ -770,7 +770,7 @@ export function createPlayer(camera, canvas, /** @type {{ headless?: boolean }} 
       climbOff.x = 0; climbOff.y = 0; climbOff.z = 0;
     },
     // Metres to add to where the cat is DRAWN (and the camera looks): never to avatar.position, which stays logical.
-    get climbOffset() { return climbOff; },
+    get climbOffset() { return climbOff; }, get climbArc() { return climbS.arc; }, // (and the arc itself: the jump's poses read its rise, game/jumpclock.js)
     halt() {
       velocity.set(0, 0, 0);
       // "Stop" means stop in all three axes. This is what guarantees no

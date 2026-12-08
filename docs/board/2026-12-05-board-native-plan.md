@@ -23,6 +23,11 @@ The trial already works: touch, menu, 30 fps. What is missing is (1) safety for 
   Board's profile switcher and menu button, the pause card's dots hidden at TV scale, the place card as tall as its
   contents. The map pan and the dressing-room spin now turn with the screen too (`pagePoint`).
 - Not done from P1: avatars beside the cat's name (7, optional).
+- Built, **console check pending**: P2 step (a), the piece lab (`src/board/piecelab.js`), only behind `?piecelab=1` on
+  the console. For each piece on the glass it shows and logs (`[board] piecelab:`) the glyph id, contact id, x and y in
+  display pixels, angle in degrees, touched or not and phase, with a ring and angle line under it, the glyph ids seen so
+  far and a count of unclassified blobs. Nothing is debounced or saved. To open it: `npm run build:board`,
+  `npm run pack:board -- --piecelab`, install; then install a normal pack to get the game back.
 
 ## Owner's decisions (2026-12-05)
 

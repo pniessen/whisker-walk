@@ -69,6 +69,7 @@ export function floodTraversal(area, { step = TRAVERSAL_FLOOD_STEP, abilities = 
   };
   const join = (a, b) => edges.get(a).add(b);
   for (const c of traversal.crossings) {
+    if (c.requires && !abilities.steady) continue; // a keyed line (Tightrope Tail's)
     const [e0, e1] = c.ends;
     const a = place('crossing', c.id, 'end 0', e0.x, e0.z, e0.y);
     const b = place('crossing', c.id, 'end 1', e1.x, e1.z, e1.y);
