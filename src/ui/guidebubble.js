@@ -60,6 +60,16 @@ export function ringBox(rect, page, pad = RING_PAD, others = []) {
     width: rect.width + pad * 2,
     height: rect.height + pad * 2,
   };
+  // The ring never covers a neighbouring button: on the side that button is on, it stops short of it.
+  for (const o of others) {
+    const s = o.solid;
+    if (!s || !meets({ left: box.left, right: box.left + box.width, top: box.top, bottom: box.top + box.height }, s)) continue;
+    const dx = (s.left + s.right) / 2 - (rect.left + rect.width / 2), dy = (s.top + s.bottom) / 2 - (rect.top + rect.height / 2);
+    let { left, top } = box, right = box.left + box.width, bottom = box.top + box.height;
+    if (Math.abs(dy) >= Math.abs(dx)) { if (dy < 0) top = Math.max(top, s.bottom + 1); else bottom = Math.min(bottom, s.top - 1); }
+    else if (dx < 0) left = Math.max(left, s.right + 1); else right = Math.min(right, s.left - 1);
+    box.left = left; box.top = top; box.width = right - left; box.height = bottom - top;
+  }
   box.radius = Math.min(box.width, box.height) / 2;
   box.arrow = box.top >= 40 ? 'top' : 'bottom';
   if (page && box.arrow === 'bottom' && box.top + box.height + 40 > page.height) box.arrow = 'top';
@@ -158,7 +168,8 @@ export function createGuideBubble({ hud, root = document.getElementById('hud'), 
     for (const el of doc.querySelectorAll?.(NEIGHBOURS) ?? []) {
       if (el === target || !shown(el)) continue;
       const o = el.getBoundingClientRect();
-      others.push({ left: o.left, right: o.left + o.width, top: o.top, bottom: o.top + o.height + WORD_BELOW });
+      const w = el.querySelector?.('.tui-label')?.getBoundingClientRect(); // the button and the word under it
+      others.push({ left: o.left, right: o.left + o.width, top: o.top, bottom: o.top + o.height + WORD_BELOW, solid: { left: o.left, right: o.left + o.width, top: o.top, bottom: Math.max(o.top + o.height, w?.height > 0 ? w.bottom : 0) } });
     }
     const vv = /** @type {NonNullable<typeof v>} */ (v); const box = ringBox(r, { width: doc.documentElement?.clientWidth ?? 0, height: doc.documentElement?.clientHeight ?? 0 }, RING_PAD + (vv.grow ? RING_GROW : 0), others);
     const still = !!getReduced();
