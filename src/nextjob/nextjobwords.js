@@ -1,0 +1,27 @@
+// The words of the "next job or story step" line (src/nextjob/pointer.js). A lazy file. The line is "<place>: <what>": the
+// place's name comes from the word set in use (edition.js placeName), a job's name from jobs/jobwords.js (job.name.*). No clan
+// or series word here, so these read the same in both sets.
+
+/** One short hook per place story, by place. `longdry` is any clan territory where a part of the Long Dry waits. */
+export const STORY_HOOKS = Object.freeze({
+  neighborhood: 'socks keep vanishing',
+  fair: 'a ginger cat wants a show',
+  house: 'drawings from strange corners',
+  lighthouse: 'a kitten is out on Gull Rock',
+  docks: 'where does the supper go?',
+  roofs: 'a magpie took the pigeons’ bell',
+  market: 'a boy is waiting for his boat',
+  park: 'two blackbirds are nesting',
+  seaside: 'something glints past the pier', // (the Driftwood Raft, ?raft=1)
+  raftPlanks: 'your raft needs planks',
+  longdry: 'your story waits here',
+  mochi: 'Mochi wants to explore',
+  reef: 'Marlo needs a new shell',
+  treehouse: 'letters to deliver',
+  jungle: 'Mossy is planning a supper',
+  moon: 'Pip needs your help',
+  crystal: 'Lumi needs a little light',
+  snowville: 'lanterns to light',
+});
+
+export const NEXT_TIME = 'Next time';

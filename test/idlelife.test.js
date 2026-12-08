@@ -1,0 +1,138 @@
+import { describe, it, expect, vi } from 'vitest';
+import { animateCat } from '../src/cat/animator.js';
+import { buildCat } from '../src/cat/model.js';
+import { IDLE, slotEvent, drift, installIdleLife } from '../src/cat/idlelife.js';
+
+installIdleLife(); // the game does this at start-up (main.js)
+
+// Cat idle life, round 1 (src/cat/idlelife.js): a still cat breathes, blinks
+// slowly, flicks and swivels its ears, glances, curls and twitches its tail,
+// on irregular per-cat timers. Look only: the body and the head never move.
+
+const sample = (from, to, step) => { const out = []; for (let t = from; t <= to; t += step) out.push(Math.round(t * 1000) / 1000); return out; };
+const T = sample(0, 20, 0.05);
+const LONG = sample(0, 60, 0.05);
+const ear = (cat) => { const { earL, earR } = cat.userData.parts; return [earL.rotation.x, earL.rotation.y, earL.rotation.z, earR.rotation.x, earR.rotation.y, earR.rotation.z]; };
+const pupils = (cat) => cat.userData.parts.head.userData.eyes.pupils.map((p) => p.position.toArray()).flat();
+const tailX = (cat) => cat.userData.parts.tailPivots.map((p) => p.rotation.x);
+const tailY = (cat) => cat.userData.parts.tailPivots.map((p) => p.rotation.y);
+const firm = (cat) => {
+  const { body, head } = cat.userData.parts;
+  return [...body.position.toArray(), body.rotation.x, body.rotation.y, body.rotation.z, ...body.scale.toArray(),
+    ...head.position.toArray(), head.rotation.x, head.rotation.y, head.rotation.z, ...head.scale.toArray()];
+};
+
+describe('the idle timers', () => {
+  it('are pure functions of (seed, channel, t), irregular, and differ per seed', () => {
+    const on = (seed) => LONG.map((t) => slotEvent(seed, 5, 3, 0.5, [0.5, 1], t) >= 0);
+    expect(on(1)).toEqual(on(1));
+    expect(on(1)).not.toEqual(on(2));
+    // the starts are not evenly spaced
+    const starts = []; const a = on(7);
+    for (let i = 1; i < a.length; i++) if (a[i] && !a[i - 1]) starts.push(LONG[i]);
+    expect(starts.length).toBeGreaterThan(2);
+    const gaps = starts.slice(1).map((s, i) => s - starts[i]);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThan(0.5);
+  });
+  it('drift stays in -1..1 and is continuous', () => {
+    let prev = drift(3, 9, 2, 0);
+    for (const t of T) { const d = drift(3, 9, 2, t); expect(Math.abs(d)).toBeLessThanOrEqual(1); expect(Math.abs(d - prev)).toBeLessThan(0.2); prev = d; }
+  });
+});
+
+describe('idleLife on a standing cat', () => {
+  it('never moves the body or the head (what bumping and touch read)', () => {
+    for (const opts of [undefined, { simple: true }]) {
+      const a = buildCat('tabby', undefined, opts), b = buildCat('tabby', undefined, opts);
+      for (const t of sample(0, 20, 0.25)) {
+        animateCat(a, 'follow', t, 0, false); animateCat(b, 'follow', t, 0, true);
+        expect(firm(a)).toEqual(firm(b));
+        animateCat(a, 'requestPet', t, 0, false); animateCat(b, 'requestPet', t, 0, true);
+        expect(firm(a)).toEqual(firm(b));
+      }
+    }
+  });
+  it('uses no Math.random and poses two cats with one seed alike', () => {
+    const a = buildCat('tabby'), b = buildCat('tabby');
+    const spy = vi.spyOn(Math, 'random');
+    for (const t of sample(0, 20, 0.5)) {
+      animateCat(a, 'follow', t, 0, false); animateCat(b, 'follow', t, 0, false);
+      expect([...ear(a), ...pupils(a), ...tailX(a), ...tailY(a)]).toEqual([...ear(b), ...pupils(b), ...tailX(b), ...tailY(b)]);
+    }
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+  it('the ears flick and swivel, each on its own timer; the pupils glance; the tail curls and twitches', () => {
+    const cat = buildCat('tabby');
+    animateCat(cat, 'follow', 0, 0, true);
+    const rest = cat.userData.earBase, restP = pupils(cat);
+    let swivL = 0, swivR = 0, flick = 0, look = 0, curl = 0, twitch = 0, apart = 0;
+    const still = buildCat('tabby');
+    for (const t of LONG) {
+      animateCat(cat, 'follow', t, 0, false);
+      animateCat(still, 'follow', t, 0, true);
+      const e = ear(cat), r = ear(still);
+      const dl = Math.abs(e[1] - rest.y), dr = Math.abs(e[4] - rest.yr);
+      swivL = Math.max(swivL, dl); swivR = Math.max(swivR, dr);
+      apart = Math.max(apart, Math.abs(dl - dr));
+      flick = Math.max(flick, Math.abs(e[2] - r[2]), Math.abs(e[5] - r[5]));
+      look = Math.max(look, ...pupils(cat).map((v, i) => Math.abs(v - restP[i])));
+      curl = Math.max(curl, ...tailX(cat).map((v, i) => Math.abs(v - tailX(still)[i])));
+      twitch = Math.max(twitch, Math.abs(tailY(cat).at(-1) - tailY(still).at(-1)));
+      for (const v of tailX(cat)) expect(Math.abs(v + 0.28)).toBeLessThanOrEqual(IDLE.tail.curl + IDLE.tail.rootLift + 1e-9);
+    }
+    expect(swivL).toBeGreaterThan(0.2); expect(swivR).toBeGreaterThan(0.2);
+    expect(apart).toBeGreaterThan(0.2); // not in step
+    expect(flick).toBeGreaterThan(0.1);
+    expect(look).toBeGreaterThan(IDLE.glance.pupil * 0.5); expect(look).toBeLessThanOrEqual(IDLE.glance.pupil + 1e-9);
+    expect(curl).toBeGreaterThan(0.05);
+    expect(twitch).toBeGreaterThan(0.1);
+  });
+  it('slow-blinks now and then, besides the lids\' own, and breathes with the chest', () => {
+    const cat = buildCat('tabby');
+    const eye = cat.userData.parts.head.userData.eyes.eyes[0];
+    const u = cat.userData.parts.underside;
+    let half = 0, lo = Infinity, hi = 0;
+    for (const t of T) {
+      animateCat(cat, 'follow', t, 0, true); // reduced motion keeps both
+      const open = eye.scale.y / eye.userData.lidScale.y;
+      if (open > 0.3 && open < 0.6) half++;
+      lo = Math.min(lo, u.scale.x); hi = Math.max(hi, u.scale.x);
+    }
+    expect(half).toBeGreaterThan(10);
+    expect(hi - lo).toBeGreaterThan(IDLE.breath.amp * 0.8);
+    expect(hi).toBeLessThanOrEqual(1 + IDLE.breath.amp + 1e-9);
+  });
+  it('two crowd cats (their own blinkSeed) do not move in step', () => {
+    const a = buildCat('tabby', undefined, { simple: true }), b = buildCat('tabby', undefined, { simple: true });
+    a.userData.blinkSeed = 0.1; b.userData.blinkSeed = 0.7;
+    let same = 0;
+    for (const t of T) {
+      animateCat(a, 'follow', t, 0, false); animateCat(b, 'follow', t, 0, false);
+      if (ear(a).every((v, i) => v === ear(b)[i])) same++;
+    }
+    expect(same).toBeLessThan(T.length * 0.6);
+  });
+});
+
+describe('idleLife steps aside', () => {
+  it('walking, and in reduced motion, the ears and pupils are back at rest', () => {
+    for (const rm of [false, true]) {
+      const cat = buildCat('tabby');
+      animateCat(cat, 'follow', 0, 0, true);
+      const rest = { ...cat.userData.earBase }, restP = pupils(cat);
+      for (const t of T) animateCat(cat, 'follow', t, 0, false);
+      animateCat(cat, rm ? 'follow' : 'follow', 20.1, rm ? 0 : 1.5, rm);
+      const e = ear(cat);
+      expect([e[0], e[1], e[3], e[4]]).toEqual([rest.x, rest.y, rest.xr, rest.yr]);
+      expect(pupils(cat)).toEqual(restP);
+    }
+  });
+  it('leaves Hagrid alone', () => {
+    const a = buildCat('hagrid'), b = buildCat('hagrid');
+    for (const t of sample(0, 10, 0.5)) {
+      animateCat(a, 'follow', t, 0, false); animateCat(b, 'follow', t, 0, true);
+      expect([...ear(a), ...tailY(a)]).toEqual([...ear(b), ...tailY(b)]);
+    }
+  });
+});

@@ -58,6 +58,12 @@ export const PLACE_STORIES = {
     wear: [{ id: 'blackbirdfeather', name: 'Blackbird Feather', slot: 'collar', bit: 0 }],
     journal: { emoji: '🐦', title: 'The Blackbirds’ Tree', line: (rec) => (rec.done ? 'The chicks flew. You kept the nest safe all season.' : rec.step ? 'Two blackbirds are nesting in the oak.' : null) },
   },
+  // The Driftwood Raft: only with ?raft=1 (hook.js storyRow; src/raftflag.js).
+  seaside: {
+    module: 'src/placestory/seaside/index.js',
+    load: () => import('./seaside/index.js'),
+    journal: { emoji: '🪵', title: 'The Driftwood Raft', line: (rec) => (rec.step >= 2 ? 'The planks are on your raft.' : rec.step ? 'You dug an old raft out of the sand.' : null) },
+  },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),
