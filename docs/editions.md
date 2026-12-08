@@ -14,7 +14,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 12 | 0 |
 | board | 0 | 13 | 0 |
 | family | 0 | 14 | 0 |
-| swift | 23 | 0 | 3 |
+| swift | 23 | 0 | 4 |
 
 ## All entries
 
@@ -72,6 +72,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |
 | needs-two | ?needstwo (off) | flag | flag | flag | flag | flag | missing |
 | errands-marlo-pip |  | on | on | on | on | on | differs (owner chose errands open to every cat, not only the story cat) |
+| errands-one-list |  | on | on | on | on | on | differs (the Swift edition keeps its own goals box and pause menu) |
 | daily-race |  | on | on | on | on | on | on |
 | race-week | ?raceweek (off) | flag | flag | flag | flag | flag | missing |
 | birthday-surprise | ?bday (off (a calendar date turns it on too)) | flag | flag | flag | flag | flag | missing |

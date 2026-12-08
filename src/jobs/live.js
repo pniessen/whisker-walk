@@ -95,7 +95,7 @@ function buildJob(ctx, undo) {
   const { session, scene, player } = ctx;
   // This job was finished before the walk was put down: no job this walk (nothing is built, nothing paid, nothing resolved). A bare finished
   // stand-in stays on the session so that the walk's next snapshot still says { id, done: true } (a second interruption must not deal the job again).
-  if (ctx.saved?.done === true) return { active: false, done: true, premiseText: null, extrasLabel: '', snapshot: () => ({ id: ctx.saved.id, done: true }), over: true, update() {}, afterCamera() {}, ask() {}, credit() {}, dispose() {} };
+  if (ctx.saved?.done === true) return { active: false, done: true, premiseText: null, snapshot: () => ({ id: ctx.saved.id, done: true }), over: true, update() {}, afterCamera() {}, ask() {}, credit() {}, dispose() {} };
   const seed = jobSeed(ctx.recipe, ctx.roomSeed, ctx.recipe?.visits);
   let recipe = ctx.recipe;
   try { recipe = resolveRecipe(ctx.recipe, seed); } catch (err) { ctx.note?.('job', err); return null; }
@@ -107,7 +107,6 @@ function buildJob(ctx, undo) {
   const jobLog = ctx.jobLog ?? createJobLog();
   const groundY = (x, z) => (ctx.ground?.y ? ctx.ground.y(x, z) : 0);
   const premiseText = jobText(recipe, 'premise');
-  const extrasLabel = phrase('job.extras');
 
   let now = 0; // the walk clock, from update's t (the ladder wants clock.elapsedTime)
   let disposed = false;
@@ -332,7 +331,7 @@ function buildJob(ctx, undo) {
     get done() { return run.done || finished; },
     get over() { return finished; }, // the finish box has come and gone: nothing of the job is on screen any more
     get rung() { return clock.rung; },
-    recipe, run, premiseText, extrasLabel,
+    recipe, run, premiseText,
     // The walk asks (game/interactions.js): should the bystanders' offers (a nose touch, a nibble, a mark) keep quiet where the cat is?
     hush: (cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState),
     ask(clueOnly) {
