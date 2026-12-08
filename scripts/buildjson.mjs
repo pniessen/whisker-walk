@@ -137,7 +137,7 @@ export const STAGED_AREAS = Object.freeze([
     ['fairlive', 'live', ['src/fairlive.js']], // the rides' clock, the crowd and the beauty pass's small life: out of the landing (fairstages.js)
     ['fairshow', 'show', ['src/fairshow.js']], // the games, the visitors and the stall show
   ] },
-  { id: 'crystal', label: 'crystal stages ', stageCeiling: 65, totalCeiling: 120, stages: [
+  { id: 'crystal', label: 'crystal stages ', stageCeiling: 65, totalCeiling: 122, stages: [ // 120 until the cat's leap onto the cart and the boat (game/leap.js, game/rideleap.js: 1.1 kB, in the background stages)
     ['crystalwingc', 'wingc', ['src/world/crystalstagewingc.js']],
     ['crystalplay', 'play', ['src/world/crystalstageplay.js']],
     ['crystaldeep', 'deep', ['src/world/crystalstagedeep.js']], // the second story (the Echo Deep): empty until C1 to C7
@@ -283,9 +283,9 @@ export function jobsPlaceDownloads(manifest) {
 }
 
 // The walk's extras (src/game/walkextras.js: weather, ghosts, the yard dog, the kitten, the race; walkscene.js:
-// the scene's dressing; walklive.js: the live systems; walkcombat.js: the fights) are four lazy chunks fetched beside each place's own.
+// the scene's dressing; walklive.js: the live systems; walkcombat.js: the fights; walkscenery.js: the ground's dressing, goals and critters; walksocial.js: the chat) are six lazy chunks fetched beside each place's own.
 // None may fold into start-up, and each has its own ceiling.
-export const WALK_ENTRY_MODULES = { walk: ['src/game/walkextras.js'], scene: ['src/game/walkscene.js'], live: ['src/game/walklive.js'], combat: ['src/game/walkcombat.js'] };
+export const WALK_ENTRY_MODULES = { walk: ['src/game/walkextras.js'], scene: ['src/game/walkscene.js'], live: ['src/game/walklive.js'], combat: ['src/game/walkcombat.js'], scenery: ['src/game/walkscenery.js'], social: ['src/game/walksocial.js'] };
 export const WALK_GZIP_CEILING_KB = 30;
 
 // The teleport gates (src/teleport.js, with src/teleui.js and src/world/telegate.js in it) are one lazy chunk, fetched only
@@ -385,7 +385,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const walkDl = areaDownloads(manifest, WALK_ENTRY_MODULES);
   const walkAll = Object.fromEntries(Object.keys(WALK_ENTRY_MODULES).map((k) => [k, (walkDl[k] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(walkAll, WALK_GZIP_CEILING_KB));
-  console.log(`  walk chunks   extras ${walkAll.walk.toFixed(1)} kB gzipped, scene ${walkAll.scene.toFixed(1)} kB, live ${walkAll.live.toFixed(1)} kB, combat ${walkAll.combat.toFixed(1)} kB (ceiling ${WALK_GZIP_CEILING_KB} kB each)`);
+  console.log(`  walk chunks   extras ${walkAll.walk.toFixed(1)} kB gzipped, scene ${walkAll.scene.toFixed(1)} kB, live ${walkAll.live.toFixed(1)} kB, combat ${walkAll.combat.toFixed(1)} kB, scenery ${walkAll.scenery.toFixed(1)} kB, social ${walkAll.social.toFixed(1)} kB (ceiling ${WALK_GZIP_CEILING_KB} kB each)`);
   const catDownloads = areaDownloads(manifest, CAT_ENTRY_MODULES);
   const catAll = Object.fromEntries(Object.keys(CAT_ENTRY_MODULES).map((k) => [k, (catDownloads[k] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(catAll, CAT_GZIP_CEILING_KB));

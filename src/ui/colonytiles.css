@@ -1,0 +1,22 @@
+/* The strays sheet: a grid of small tiles (two across on a phone, three or four on a tablet or desktop). A tap opens the stray's card. */
+.colony-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 700px) { .colony-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .colony-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* A tile: picture, name, one bar, one label. The details open in .colony-detail (a card over the sheet). */
+.colony-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px; min-width: 0; min-height: 44px; cursor: pointer; text-align: center; font: inherit; color: inherit; }
+.colony-tile .colony-bar { width: 100%; }
+.colony-tile .colony-count { font-weight: 600; }
+.colony-heart { color: #ff7aa8; }
+.colony-pic { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; font-size: 1.7rem; background: #c8a26a; }
+.colony-pic::before { content: "\1F408"; }
+.colony-pic[data-breed="siamese"] { background: #e8d9c0; }
+.colony-pic[data-breed="persian"] { background: #f3f1ee; }
+.colony-pic[data-breed="black"] { background: #4a4f5c; }
+.colony-pic[data-breed="calico"] { background: #e6a45f; }
+.colony-pic[data-breed="mainecoon"] { background: #9c7b55; }
+.colony-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(8,12,24,0.7); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.colony-detail { background: #26304d; border: 1px solid rgba(255,255,255,0.25); box-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; width: min(420px, 100%); max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 18px 16px 16px; }
+.colony-detail .colony-pic { align-self: center; }
+.colony-detail .colony-bar { width: 100%; }
+.colony-close { position: absolute; top: 6px; right: 6px; min-width: 44px; min-height: 44px; border-radius: 50%; }
+.colony-back { min-height: 44px; align-self: stretch; margin-top: 6px; }

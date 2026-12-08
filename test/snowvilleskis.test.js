@@ -158,9 +158,11 @@ function rig(reducedMotion = false, extra = {}) {
   const tick = (dt = 1 / 30) => { t += dt; live.frame(dt, t, cat.position, camera, session); session.fair.update(dt, t, { cat, player, session }); session.fair.late(dt, t, { cat, player, session }); };
   return { scene, live, cat, camera, player, session, orig, fairLog, tick, chimes, bursts, added };
 }
-const press = (r) => { const line = r.live.slots.riding.promptAt(r.cat.position) ?? r.live.slots.skis.promptAt(r.cat.position); r.live.interact(); r.tick(); return line; };
+// she leaps on and off (game/rideleap.js): wait for the landing
+const land = (r) => { for (let i = 0; i < 40 && r.session.leaping; i++) r.tick(); expect(!!r.session.leaping).toBe(false); };
+const press = (r) => { const line = r.live.slots.riding.promptAt(r.cat.position) ?? r.live.slots.skis.promptAt(r.cat.position); r.live.interact(); r.tick(); land(r); return line; };
 const freeSpot = (p) => K.SKI_HOPS.some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 0.02);
-const ski = (r, stick, limit = 800) => { let n = 0; while (r.live.mode === 'riding' && n++ < limit) { r.player.inputActive = !!stick; r.player.dir = stick ? stick(r, n / 30) : { x: 0, z: 0 }; r.tick(); } return n; };
+const ski = (r, stick, limit = 800) => { let n = 0; while (r.live.mode === 'riding' && n++ < limit) { r.player.inputActive = !!stick; r.player.dir = stick ? stick(r, n / 30) : { x: 0, z: 0 }; r.tick(); } land(r); return n; };
 // the stick that leans toward the next gate (the stick's x is the world's; the ride's own side is turned from it)
 const leanStick = (r) => { const g = K.GATES.find((q) => q.s > r.live.state.s - 0.01); const h = r.live.ride.heading; const side = g ? Math.sign(g.lat) * 0.55 : 0; return { x: side * -Math.cos(h), z: side * Math.sin(h) }; };
 
@@ -191,6 +193,7 @@ describe('on a walk', () => {
     let last = r.live.state.s; let vmax = 0;
     let n = 0;
     while (r.live.mode === 'riding' && n++ < 600) { r.tick(); if (r.live.mode === 'riding') { expect(r.live.state.s).toBeGreaterThanOrEqual(last - 1e-9); last = r.live.state.s; vmax = Math.max(vmax, r.live.state.v); } }
+    land(r);
     expect(n).toBeLessThan(12 * 30 + 30);
     expect(r.live.mode).toBe('parked');
     expect(r.session.perched).toBeNull();
@@ -231,6 +234,7 @@ describe('on a walk', () => {
         r.tick();
         expect(Math.abs(r.live.state.lat)).toBeLessThanOrEqual(K.SKI_SPEC.laneHalf + 1e-6);
       }
+      land(r);
       expect(r.live.mode, String(st)).toBe('parked');
       expect(n, String(st)).toBeLessThan(12 * 30 + 30);
       expect(freeSpot(r.cat.position)).toBe(true);
@@ -325,11 +329,11 @@ describe('on a walk', () => {
     r.tick();
     const prompts = createSnowvillePrompts({ promptAt: () => null, interact: () => null }, null, null, sled, r.live);
     expect(prompts.promptAt(r.cat.position)).toBe('Put on the skis');
-    prompts.interact(); r.tick();
+    prompts.interact(); r.tick(); land(r);
     expect(r.live.mode).toBe('riding');
     expect(sled.mode).toBe('parked');
     expect(prompts.promptAt(r.cat.position)).toBe('Take the skis off');
-    prompts.interact(); r.tick();
+    prompts.interact(); r.tick(); land(r);
     expect(r.live.mode).toBe('parked');
     r.live.dispose(); sled.dispose();
     expect(r.session.fair).toBe(r.orig);

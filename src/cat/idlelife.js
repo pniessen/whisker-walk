@@ -162,7 +162,7 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   slowBlink(parts.head.userData.eyes, seed, t, BLINK);
   if (reducedMotion) return;
   ud.idleMoved = true;
-  const look = glance(parts.head.userData.eyes, seed, t, w);
+  const look = ud.headLife?.w > 0.01 ? 0 : glance(parts.head.userData.eyes, seed, t, w); // not while her head looks at something (headlife.js)
   ears(ud, parts, seed, t, w, look);
   tail(parts.tailPivots, seed, t, w, standing);
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);

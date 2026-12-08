@@ -115,13 +115,16 @@ const colonyOf = ({ cats = [], feedList = [], partner = false } = {}) => ({
   partner: partner ? { playerId: PARTNER, petName: PARTNER_NAME, wardrobe: [] } : null,
   cats, feeds: feedList,
 });
-const panel = (colony, over = {}) => renderColonyHtml({
+// The sheet draws tiles; each stray's details sit in the card its tap opens. These tests read the cards, so the page is
+// joined with every cat's card (rendered one at a time, as the sheet does).
+const withCards = (colony, render) => { const page = render(); const order = [...page.matchAll(/data-colony-open="([^"]*)"/g)].map((m) => m[1].replace(/&#39;/g, "'").replace(/&amp;/g, '&')); return page + order.map((n) => (render(n).match(/<div class="colony-overlay"[\s\S]*$/) || [''])[0]).join(''); };
+const panel = (colony, over = {}) => withCards(colony, (openCat) => renderColonyHtml({
   colony, me: ME, members: colony.partner ? 2 : 1, now: 0, status: { mode: colony.partner ? 'paired' : 'local' },
-  owned: ['bell', 'warpaint'], catalog: CATALOG, edition: 'canon', ...over,
-});
+  owned: ['bell', 'warpaint'], catalog: CATALOG, edition: 'canon', openCat, ...over,
+}));
 // The lead of each card on the Colony tab: "<name> | <rank words>".
-const cardLeads = (html) => html.split('class="card colony-card').slice(1).map((c) => {
-  const t = htmlText(`<div class="card colony-card${c}`);
+const cardLeads = (html) => html.split('class="card colony-card colony-detail').slice(1).map((c) => {
+  const t = htmlText(`<div class="card colony-card colony-detail${c}`);
   return `${t[0]} | ${t[1]}`;
 });
 
