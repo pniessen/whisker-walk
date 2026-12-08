@@ -76,7 +76,7 @@ describe('nextOpen: which job or story step', () => {
 
   it('only places she owns, and null when everything is done', () => {
     const jobs = doneAll(...recipes('park'));
-    expect(point(base(['park'], { jobs }))).toBeNull();
+    expect(point(base(['park'], { jobs, placeStories: { park: told } }))).toBeNull();
     expect(point(base(['woods'], { jobs: doneAll(...recipes('woods')), placeStories: { longdry: dry } }))).toBeNull();
     expect(point(base(['neighborhood']))).toBeNull();
   });
@@ -104,10 +104,10 @@ describe('the home line and the end card', () => {
   });
 
   it('keeps the older lines when nothing is open, and with jobs off', () => {
-    expect(nextThing(save(base(['park'], { jobs: doneAll(...recipes('park')) }))).id).toBe('home.wear');
+    expect(nextThing(save(base(['park'], { jobs: doneAll(...recipes('park')), placeStories: { park: told } }))).id).toBe('home.wear');
     setJobsForced(false);
-    expect(nextThing(save(base(['park']))).id).toBe('home.wear');
-    expect(nextSummaryHtml(save(base(['park'])))).toBe('');
+    expect(nextThing(save(base(['park'], { placeStories: { park: told } }))).id).toBe('home.wear');
+    expect(nextSummaryHtml(save(base(['park'], { placeStories: { park: told } })))).toBe('');
   });
 
   it('the walk summary ends with what to do next time', () => {
