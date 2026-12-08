@@ -16,6 +16,15 @@ A child should learn each mark once, anywhere in the game, and trust it everywhe
 of each mark. *When* help fires (waiting, escalating, one voice at a time) is already set out in the strategy review
 (`docs/game-strategy-review-2026-12.md`, section 2.5); this page does not change it.
 
+## The rule (the owner, 2026-12-08)
+
+**Every story, job and errand gets the same level of cueing, with the same marks, in every area.** No system has its own
+look, and none goes without: today the place stories (Mochi, the Long Dry, the Old House, the Market and the others) use no
+marks at all, the jobs use the full kit, and the goal places use their own arrows and rings. After this, a step that wants
+her somewhere shows the same Pillar; a thing to take shows the same Twinkle; a caller sends the same Call rings; the
+current goal gets the same Map pin. All systems share one help ladder, with one set of timings (the strategy review's
+section 2.5; today jobs use 40/90 s and the Long Dry 25/45/70 s).
+
 ## The marks (one meaning each)
 
 | Mark | Means | Look | Never used for |
@@ -42,9 +51,12 @@ Their ground rings become the Pillar, so the meaning matches everywhere else.
   `CUE.trail`) and the four builders (twinkle, pillar, rings, trail). It is small (estimated 2-3 kB) and stays inside the start-up
   budget, so stories and areas can import it without breaking the jobs chunk's size ceiling. That ceiling is why each
   system built its own copy.
+- **One shared help ladder**, `src/cueladder.js`, beside it: it decides when a mark appears for an open step, and all
+  systems call it with the same timings.
 - **One pass per system**, each its own small pull request, behind `?cues=1` until the owner has seen pictures:
-  jobs kit, then finds (Reef, Crystal, Market, Greenhouse, found outfits, errands), then goal places, then decoration, then
-  the minimap pin. When every pass has landed, the flag goes on and the old constants go.
+  jobs kit, then finds (Reef, Crystal, Market, Greenhouse, found outfits, errands), then the place stories (which gain marks
+  for the first time: each story step names its target, and the story host shows the marks), then goal places, then
+  decoration, then the minimap pin. When every pass has landed, the flag goes on and the old constants go.
 - **A test** stops new code from using the cue colours outside `src/cues.js`.
 - No save change. No new words.
 
