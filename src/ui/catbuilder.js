@@ -3,7 +3,7 @@
 
 import {
   COATS, MARKS, EYES, PATTERNS, FURS, SCARS, PERSONALITY_CHOICES, CUSTOM_PERSONALITIES,
-  SIZE, DEFAULT_LOOK, DEFAULT_PERSONALITY, sanitizeLook, presetFor, lookKey,
+  SIZE, DEFAULT_LOOK, DEFAULT_PERSONALITY, SCARS_MAX, sanitizeLook, presetFor, lookKey, lookScars, scarFits,
 } from '../customcats.js';
 import { validPetName } from '../net.js';
 import { CAT_BLURBS } from './catblurbs.js';
@@ -25,7 +25,25 @@ export function editBuilder(cat) {
   return { mode: 'edit', id: cat?.id ?? null, start: f, draft: { ...f }, confirmLeave: false };
 }
 
-const withDraft = (b, patch) => ({ ...b, draft: { ...b.draft, ...patch } });
+const withDraft = (b, patch) => ({ ...b, draft: { ...b.draft, ...patch }, scarFull: false });
+
+// The scar row is tick-on / tick-off chips, up to three (multi-scars). 'none' clears all; a fourth is refused
+// (b.scarFull, shown as a gentle note) and never bumps the oldest pick; nick and tip (one ear edge) swap.
+function toggleScar(b, id) {
+  const { scar, moreScars, ...rest } = b.draft.look;
+  const have = lookScars(b.draft.look);
+  let next;
+  if (id === 'none') next = [];
+  else if (have.includes(id)) next = have.filter((x) => x !== id);
+  else if (id === 'tip' && have.includes('nick')) next = have.map((x) => (x === 'nick' ? 'tip' : x));
+  else if (id === 'nick' && have.includes('tip')) next = have.map((x) => (x === 'tip' ? 'nick' : x));
+  else if (have.length >= SCARS_MAX) return b.scarFull ? b : { ...b, scarFull: true };
+  else if (scarFits(id, have)) next = [...have, id];
+  else return b;
+  if (next.length === have.length && next.every((x, i) => x === have[i])) return b;
+  const look = next.length ? { ...rest, scar: next[0], ...(next.length > 1 && { moreScars: next.slice(1) }) } : rest;
+  return { ...withDraft(b, { look }), scarFull: false };
+}
 
 export function reduceBuilder(b, action) {
   if (!action || typeof action !== 'object') return b;
@@ -36,8 +54,8 @@ export function reduceBuilder(b, action) {
       if (typeof value !== 'string') return b;
       const ok = Object.hasOwn(TABLES, field) ? Object.hasOwn(TABLES[field], value)
         : Object.hasOwn(LISTS, field) ? LISTS[field].some((p) => p[0] === value) : false;
+      if (field === 'scar') return ok ? toggleScar(b, value) : b;
       if (!ok || (draft.look[field] ?? 'none') === value) return b;
-      if (field === 'scar' && value === 'none') { const { scar, ...rest } = draft.look; return withDraft(b, { look: rest }); }
       return withDraft(b, { look: { ...draft.look, [field]: value } });
     }
     case 'personality':
@@ -77,7 +95,7 @@ export function buildBuilderModel(b) {
     { key: 'marks', title: 'Markings colour', kind: 'swatch', options: swatches('marks', MARKS), value: look.marks, dimmed: !!marksNote, note: marksNote },
     { key: 'pattern', title: 'Pattern', kind: 'pill', options: pills(PATTERNS), value: look.pattern },
     { key: 'fur', title: 'Fur', kind: 'pill', options: pills(FURS), value: look.fur },
-    { key: 'scar', title: 'Scar', kind: 'pill', options: pills(SCARS), value: look.scar ?? 'none' },
+    { key: 'scar', title: 'Scars', kind: 'pill', options: pills(SCARS), value: look.scar ?? 'none', values: lookScars(look).length ? lookScars(look) : ['none'], multi: true, note: b.scarFull ? 'Three scars is plenty. Tap one to take it off.' : '' },
     { key: 'eyes', title: 'Eyes', kind: 'swatch', options: swatches('eyes', EYES), value: look.eyes },
     { key: 'size', title: 'Size', kind: 'range', value: look.size },
     { key: 'personality', title: 'Personality', kind: 'personality', options: pills(PERSONALITY_CHOICES), value: draft.personality },
@@ -100,6 +118,13 @@ export function buildBuilderModel(b) {
 
 const e = escapeHtml;
 
+/** The name-idea chips (the names come from the lazy nameideas.js); empty until they are loaded. */
+function ideasHtml(ideas) {
+  if (!Array.isArray(ideas) || !ideas.length) return '';
+  return `<div class="cb-ideas" role="group" aria-label="Name ideas">${ideas.map((n) => `<button type="button" class="cb-idea" data-cb-idea="${e(n)}">${e(n)}</button>`).join('')}`
+    + '<button type="button" class="cb-idea cb-idea-more" data-cb-more-ideas>More ideas</button></div>';
+}
+
 function rowBody(row, model) {
   if (row.kind === 'swatch') {
     return `<div class="cb-colours${row.dimmed ? ' dimmed' : ''}">${row.options.map((o) =>
@@ -108,7 +133,8 @@ function rowBody(row, model) {
   }
   if (row.kind === 'pill') {
     return `<div class="cb-pills">${row.options.map((o) =>
-      `<button class="cb-pill" data-cb-pick="${row.key}" data-cb-value="${e(o.id)}" aria-pressed="${o.id === row.value}">${e(o.label)}</button>`).join('')}</div>`;
+      `<button class="cb-pill" data-cb-pick="${row.key}" data-cb-value="${e(o.id)}" aria-pressed="${(row.values ?? [row.value]).indexOf(o.id) >= 0}">${e(o.label)}</button>`).join('')}</div>`
+      + (row.note ? `<p class="cb-note">${e(row.note)}</p>` : '');
   }
   if (row.kind === 'range') {
     return `<div class="cb-size"><span>Small</span><input type="range" data-cb-size min="${SIZE.MIN}" max="${SIZE.MAX}" step="${SIZE.STEP}" value="${row.value}" aria-label="Size"><span>Big</span></div>`;
@@ -121,7 +147,7 @@ function rowBody(row, model) {
   // TV mode: the name is a big button that opens the letter picker (a pad cannot type into a box); the box stays for a keyboard.
   const open = model.pickerLabel ? `<button type="button" class="cb-name-open" data-cb-name-open>${e(model.pickerLabel)}</button>` : '';
   return open + `<input type="text" data-cb-name value="${e(row.value)}" maxlength="${NAME_MAX}" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Cat name">`
-    + '<p class="cb-hint">Use 2 to 16 letters.</p>';
+    + '<p class="cb-hint">Use 2 to 16 letters.</p>' + ideasHtml(model.ideas);
 }
 
 export const DONE_LABEL = 'Done, now dress it up →';

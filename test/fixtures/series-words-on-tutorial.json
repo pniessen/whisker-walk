@@ -205,6 +205,34 @@
    "touch": "The way to your home starts in {place}.",
    "keys": "The way to your home starts in {place}."
   },
+  "home.week.park": {
+   "touch": "Something new to sniff: go and explore {place}!",
+   "keys": "Something new to sniff: go and explore {place}!"
+  },
+  "home.week.park-buy": {
+   "touch": "Open {place} for {n} 🐾 and go and explore!",
+   "keys": "Open {place} for {n} 🐾 and go and explore!"
+  },
+  "home.week.job": {
+   "touch": "Someone needs a paw in {place}. Go and help!",
+   "keys": "Someone needs a paw in {place}. Go and help!"
+  },
+  "home.week.market": {
+   "touch": "Smell that cheese? Go and see {place}!",
+   "keys": "Smell that cheese? Go and see {place}!"
+  },
+  "home.week.market-buy": {
+   "touch": "Open {place} for {n} 🐾 and go to market!",
+   "keys": "Open {place} for {n} 🐾 and go to market!"
+  },
+  "home.week.story": {
+   "touch": "A story is waiting in {place}. Go and find out!",
+   "keys": "A story is waiting in {place}. Go and find out!"
+  },
+  "home.week.find": {
+   "touch": "Something to wear is hiding out there. Look for a twinkle!",
+   "keys": "Something to wear is hiding out there. Look for a twinkle!"
+  },
   "home.opens": {
    "touch": "Explore here again to open {place}!",
    "keys": "Explore here again to open {place}!"
@@ -220,6 +248,10 @@
   "home.wear": {
    "touch": "You have enough for the {thing}. Tap Dress up!",
    "keys": "You have enough for the {thing}. Click Dress up!"
+  },
+  "home.wish": {
+   "touch": "{name} has a wish! Open your den.",
+   "keys": "{name} has a wish! Open your den."
   },
   "home.feed": {
    "touch": "Feed {name} again: {n} of 6.",
@@ -354,12 +386,12 @@
    "keys": "TV mode could not load. Try again later."
   },
   "settings.crash-upload": {
-   "touch": "Send crash and speed reports",
-   "keys": "Send crash and speed reports"
+   "touch": "Send play and speed reports",
+   "keys": "Send play and speed reports"
   },
   "settings.crash-upload-note": {
-   "touch": "No names or save data. Only what broke, where, and how fast.",
-   "keys": "No names or save data. Only what broke, where, and how fast."
+   "touch": "No names or codes. Speed, crashes and what gets used.",
+   "keys": "No names or codes. Speed, crashes and what gets used."
   },
   "settings.crash-copy": {
    "touch": "Copy report",
@@ -374,8 +406,8 @@
    "keys": "Touch and keep the text, then choose Copy."
   },
   "settings.perf-note": {
-   "touch": "How smooth the game runs. Kept here, never sent.",
-   "keys": "How smooth the game runs. Kept here, never sent."
+   "touch": "How smooth the game runs on this device.",
+   "keys": "How smooth the game runs on this device."
   },
   "settings.perf-show": {
    "touch": "Performance log",
@@ -620,6 +652,34 @@
    "touch": "The way to your home starts in Twolegplace.",
    "keys": "The way to your home starts in Twolegplace."
   },
+  "home.week.park": {
+   "touch": "Something new to sniff: go and explore Twolegplace!",
+   "keys": "Something new to sniff: go and explore Twolegplace!"
+  },
+  "home.week.park-buy": {
+   "touch": "Open Twolegplace for 3 🐾 and go and explore!",
+   "keys": "Open Twolegplace for 3 🐾 and go and explore!"
+  },
+  "home.week.job": {
+   "touch": "Someone needs a paw in Twolegplace. Go and help!",
+   "keys": "Someone needs a paw in Twolegplace. Go and help!"
+  },
+  "home.week.market": {
+   "touch": "Smell that cheese? Go and see Twolegplace!",
+   "keys": "Smell that cheese? Go and see Twolegplace!"
+  },
+  "home.week.market-buy": {
+   "touch": "Open Twolegplace for 3 🐾 and go to market!",
+   "keys": "Open Twolegplace for 3 🐾 and go to market!"
+  },
+  "home.week.story": {
+   "touch": "A story is waiting in Twolegplace. Go and find out!",
+   "keys": "A story is waiting in Twolegplace. Go and find out!"
+  },
+  "home.week.find": {
+   "touch": "Something to wear is hiding out there. Look for a twinkle!",
+   "keys": "Something to wear is hiding out there. Look for a twinkle!"
+  },
   "home.opens": {
    "touch": "Explore here again to open Twolegplace!",
    "keys": "Explore here again to open Twolegplace!"
@@ -635,6 +695,10 @@
   "home.wear": {
    "touch": "You have enough for the Clan War Paint. Tap Dress up!",
    "keys": "You have enough for the Clan War Paint. Click Dress up!"
+  },
+  "home.wish": {
+   "touch": "Conkerbelly has a wish! Open your den.",
+   "keys": "Conkerbelly has a wish! Open your den."
   },
   "home.feed": {
    "touch": "Feed Conkerbelly again: 3 of 6.",
@@ -769,12 +833,12 @@
    "keys": "TV mode could not load. Try again later."
   },
   "settings.crash-upload": {
-   "touch": "Send crash and speed reports",
-   "keys": "Send crash and speed reports"
+   "touch": "Send play and speed reports",
+   "keys": "Send play and speed reports"
   },
   "settings.crash-upload-note": {
-   "touch": "No names or save data. Only what broke, where, and how fast.",
-   "keys": "No names or save data. Only what broke, where, and how fast."
+   "touch": "No names or codes. Speed, crashes and what gets used.",
+   "keys": "No names or codes. Speed, crashes and what gets used."
   },
   "settings.crash-copy": {
    "touch": "Copy report",
@@ -789,8 +853,8 @@
    "keys": "Touch and keep the text, then choose Copy."
   },
   "settings.perf-note": {
-   "touch": "How smooth the game runs. Kept here, never sent.",
-   "keys": "How smooth the game runs. Kept here, never sent."
+   "touch": "How smooth the game runs on this device.",
+   "keys": "How smooth the game runs on this device."
   },
   "settings.perf-show": {
    "touch": "Performance log",

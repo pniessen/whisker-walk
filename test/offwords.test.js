@@ -38,7 +38,7 @@ import { CATALOG, createProgression, sanitizeClan, sanitizeClanRoles } from '../
 import { editionTitle, gameTitle, placeName } from '../src/edition.js';
 import { FIGHT_MOVES } from '../src/fightmoves.js';
 import { validPetName } from '../src/net.js';
-import { renderColonyHtml } from '../src/ui/colonypanel.js';
+import { renderColonyHtml } from '../src/ui/colonysheet.js';
 import { renderStarNamePicker } from '../src/ui/hometabs.js';
 import { clanPickerModel, renderClanPickerHtml, renderClanMomentHtml, clanLineHtml, emblemOf, PICK_ATTR } from '../src/ui/clanpicker.js';
 import { EMBLEMS } from '../src/clanwords.js';
@@ -278,22 +278,20 @@ describe('1. cats keep their stored names; the rank is a title beside the name',
   });
 });
 
-describe('2. six ranks: no second-in-command, no mother rank', () => {
-  it('both are shown as an ordinary grown cat', () => {
+describe('2. every rank has its own word: the deputy is the patrol lead, the queen the kitten keeper (the owner, 2026-12-06)', () => {
+  it('no rank is shown as another', () => {
     withOffWords(() => {
-      expect(rankShown(RANK_KEYS.deputy)).toBe(RANK_KEYS.warrior);
-      expect(rankShown(RANK_KEYS.queen)).toBe(RANK_KEYS.warrior);
-      expect(rankWord(RANK_KEYS.deputy)).toBe('ranger');
-      expect(rankWord(RANK_KEYS.queen)).toBe('ranger');
-      for (const k of [RANK_KEYS.kit, RANK_KEYS.apprentice, RANK_KEYS.warrior, RANK_KEYS.elder, RANK_KEYS.medicine, RANK_KEYS.leader]) expect(rankShown(k)).toBe(k);
-      expect(new Set(Object.values(RANK_KEYS).map(rankWord)).size).toBe(6);
+      for (const k of Object.values(RANK_KEYS)) expect(rankShown(k)).toBe(k);
+      expect(rankWord(RANK_KEYS.deputy)).toBe('patrol lead');
+      expect(rankWord(RANK_KEYS.queen)).toBe('kitten keeper');
+      expect(new Set(Object.values(RANK_KEYS).map(rankWord)).size).toBe(8);
       // the seat that is the second-in-command's in the family's game
       const second = clanCast('woods').find((m) => m.rank === RANK_KEYS.deputy);
-      expect(tagOptsFor(second).sub).toBe('ranger of Forest Crew');
+      expect(tagOptsFor(second).sub).toBe('patrol lead of Forest Crew');
     });
   });
 
-  it('a stored second-in-command is not read on the Colony tab, and is not removed from the save', () => {
+  it('a stored second-in-command is read on the Colony tab, and stays in the save', () => {
     const [a, b, c] = STRAYS.filter((n) => roleFor(n) === RANK_KEYS.warrior);
     const queen = CAT_NAMES.find((n) => roleFor(n) === RANK_KEYS.queen);
     const names = [a, b, c, queen];
@@ -301,8 +299,8 @@ describe('2. six ranks: no second-in-command, no mother rank', () => {
     const roles = { [RANK_KEYS.medicine]: a, [RANK_KEYS.deputy]: b };
     const both = { [RANK_KEYS.medicine]: c, [RANK_KEYS.deputy]: c };
     withOffWords(() => {
-      expect(cards(panel(colony, { clanRoles: roles }))).toEqual([`${a} the doc`, `${b} the ranger`, `${c} the ranger`, `${queen} the ranger`].sort((x, y) => cards(panel(colony)).findIndex((t) => t.startsWith(x.split(' the ')[0])) - cards(panel(colony)).findIndex((t) => t.startsWith(y.split(' the ')[0]))));
-      expect(cards(panel(colony, { clanRoles: both })).find((t) => t.startsWith(c))).toBe(`${c} the doc`);
+      expect(cards(panel(colony, { clanRoles: roles }))).toEqual([`${a} the doc`, `${b} the patrol lead`, `${c} the ranger`, `${queen} the kitten keeper`].sort((x, y) => cards(panel(colony)).findIndex((t) => t.startsWith(x.split(' the ')[0])) - cards(panel(colony)).findIndex((t) => t.startsWith(y.split(' the ')[0]))));
+      expect(cards(panel(colony, { clanRoles: both })).find((t) => t.startsWith(c))).toBe(`${c} the doc · patrol lead`);
       // the save keeps the field, read or not
       expect(sanitizeClanRoles(roles)).toEqual(roles);
       const st = mem({ [KEY]: JSON.stringify({ version: 4, clanRoles: roles }) });

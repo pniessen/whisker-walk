@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Whisker Walk music demo (step 1)</title>
+<style>body{font:15px system-ui;margin:2em;max-width:44em}button{margin:.2em;padding:.4em .8em}h2{margin-top:1.4em}</style>
+<h1>Music and sound demo</h1>
+<p>Open as <code>?music2=1</code> to listen live; <code>scripts/music-demo-render.mjs</code> renders the WAV files from this page.</p>
+<div id="ui"></div>
+<script type="module">
+import { createAudio } from '/src/audio.js';
+import { createMusic } from '/src/music.js';
+import { playTheme, THEME_SECONDS, playArea, AREA_IDS, TIMES, playFx, FX_NAMES } from '/src/music2.js';
+
+const SR = 44100;
+// Today's whole bus (master -> compressor + reverb), built on whatever context we give it, so before and after share it.
+function bus(ctx) {
+  const audio = createAudio({ contextFactory: () => ctx });
+  return { audio, master: audio.getMaster() };
+}
+// A clock we move by hand: today's code reads ctx.currentTime and schedules with setInterval; offline there is
+// neither, so a proxy answers currentTime from `clock.now` and stop() with no argument stops "now".
+function clocked(real, clock) {
+  return new Proxy(real, {
+    get(t, p) {
+      if (p === 'currentTime') return clock.now;
+      const v = t[p];
+      if (p === 'createOscillator') return () => { const o = t.createOscillator(); const stop = o.stop.bind(o); o.stop = (w) => stop(w ?? clock.now); return o; };
+      return typeof v === 'function' ? v.bind(t) : v;
+    },
+  });
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Today's area music (src/music.js), played into `dest` between t0 and t0+secs of the offline timeline.
+async function todaysMusic(real, dest, t0, secs, area, mood = 'day') {
+  const clock = { now: t0 };
+  const ctx = clocked(real, clock);
+  let tick = null;
+  const realSet = window.setInterval; window.setInterval = (fn) => { tick = fn; return 1; };
+  const music = createMusic(() => ctx, () => dest);
+  music.start(1234, mood, area === 'neighborhood' ? null : area);
+  if (area !== 'neighborhood') { await sleep(300); } // the themes load lazily, then start() runs again by itself
+  window.setInterval = realSet;
+  if (!tick) throw new Error('the music scheduler never started');
+  for (clock.now = t0; clock.now < t0 + secs; clock.now += 0.1) tick();
+  clock.now = t0 + secs; music.stop();
+}
+
+function toWav(buf) {
+  const ch = buf.numberOfChannels, n = buf.length, out = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const w = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); out.setUint32(4, 36 + n * ch * 2, true); w(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, ch, true);
+  out.setUint32(24, buf.sampleRate, true); out.setUint32(28, buf.sampleRate * ch * 2, true); out.setUint16(32, ch * 2, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, n * ch * 2, true);
+  const data = [...Array(ch).keys()].map((c) => buf.getChannelData(c));
+  let o = 44, peak = 0, sq = 0;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const x = Math.max(-1, Math.min(1, data[c][i])); peak = Math.max(peak, Math.abs(x)); sq += x * x; out.setInt16(o, x * 32767, true); o += 2; }
+  return { bytes: new Uint8Array(out.buffer), peak, rms: Math.sqrt(sq / (n * ch)) };
+}
+const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+
+// A segment: its own gain into the bus, faded in and out so each cut is clean.
+function segment(ctx, master, t0, secs) {
+  const g = ctx.createGain(); g.connect(master);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(1, t0 + 0.8);
+  g.gain.setValueAtTime(1, t0 + secs - 1.6); g.gain.linearRampToValueAtTime(0.0001, t0 + secs);
+  return g;
+}
+const SEG = 20, GAP = 1.5;
+const labels = { today: 'today (day)', day: 'new day', dusk: 'new dusk', night: 'new night' };
+
+// render(name) -> { wav (base64), seconds, peak, rms, marks: [[seconds, label]] }
+async function render(name) {
+  let secs; const marks = [];
+  if (name === 'theme') secs = THEME_SECONDS + 5;
+  else if (name.startsWith('area-')) secs = 4 * SEG + 3 * GAP;
+  else if (name === 'effects') secs = FX_NAMES.length * (4 * 2 + 0.5) + 1;
+  else throw new Error('unknown job ' + name);
+  const ctx = new OfflineAudioContext(2, Math.ceil(secs * SR), SR);
+  const { master } = bus(ctx);
+  if (name === 'theme') {
+    const seg = ctx.createGain(); seg.connect(master); seg.gain.setValueAtTime(0.0001, 0); seg.gain.linearRampToValueAtTime(1, 0.6);
+    playTheme(ctx, seg, 0.4);
+    marks.push([0.4, 'theme starts'], [0.4 + THEME_SECONDS, 'last chord rings']);
+  } else if (name.startsWith('area-')) {
+    const area = name.slice(5);
+    let t = 0;
+    for (const which of ['today', 'day', 'dusk', 'night']) {
+      const seg = segment(ctx, master, t, SEG);
+      if (which === 'today') await todaysMusic(ctx, seg, t, SEG, area, 'day');
+      else playArea(ctx, seg, t, SEG, area, which, { seed: 3 });
+      marks.push([t, labels[which]]);
+      t += SEG + GAP;
+    }
+  } else {
+    let t = 0.3;
+    for (const fx of FX_NAMES) {
+      const clock = { now: t }, c2 = clocked(ctx, clock), a2 = createAudio({ contextFactory: () => c2 });
+      // today's version (the tap has none today: the nearest existing sound is bell())
+      if (fx === 'meow') a2.meow(1, 1);
+      else if (fx === 'purr') a2.purr(1.9);
+      else if (fx === 'chime') a2.chime();
+      else if (fx === 'discovery') a2.collectArp();
+      else if (fx === 'jump') a2.pounceWhoosh();
+      else if (fx === 'land') a2.landThump();
+      else a2.bell();
+      marks.push([t, `${fx}: today`]);
+      for (let k = 1; k <= 3; k++) { playFx(ctx, master, t + 2 * k, fx, k * 17 + 3); marks.push([t + 2 * k, `${fx}: new #${k}`]); }
+      t += 4 * 2 + 0.5;
+    }
+  }
+  const buf = await ctx.startRendering();
+  const { bytes, peak, rms } = toWav(buf);
+  return { wav: b64(bytes), seconds: buf.duration, peak, rms, marks };
+}
+window.renderJob = render;
+window.__ready = true;
+
+// Live listening: ?music2=1
+if (new URLSearchParams(location.search).has('music2')) {
+  const ui = document.getElementById('ui');
+  const live = new (window.AudioContext || window.webkitAudioContext)();
+  const lb = bus(live);
+  const btn = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = async () => { await live.resume(); fn(); }; ui.appendChild(b); };
+  const h = (t) => { const e = document.createElement('h2'); e.textContent = t; ui.appendChild(e); };
+  h('Theme'); btn('Play theme', () => playTheme(live, lb.master, live.currentTime + 0.1));
+  for (const a of AREA_IDS) { h(a); for (const t of Object.keys(TIMES)) btn(`${a} ${t}`, () => playArea(live, lb.master, live.currentTime + 0.1, 20, a, t, { seed: 3 })); }
+  h('Effects'); for (const f of FX_NAMES) btn(f, () => playFx(live, lb.master, live.currentTime + 0.05, f, Math.floor(Math.random() * 1e6)));
+}
+</script>

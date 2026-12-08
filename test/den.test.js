@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
+import { setCartForced, setCartWeekForced } from '../src/cart.js';
 import { DEN_ITEMS, DEN_SPOTS, DEN_HOMES, DEN_CAMERA_WEDGE, clearsCamera } from '../src/den.js';
 import {
   BASE_CLIMB_BUDGET, PERCH_KINDS, SURE_CLAWS_ID,
@@ -42,7 +43,7 @@ describe('DEN_ITEMS', () => {
   });
 
   it('prices every piece on the shipped ladder (15-60 paw points)', () => {
-    for (const [id, item] of Object.entries(DEN_ITEMS)) {
+    for (const [id, item] of Object.entries(DEN_ITEMS).filter(([, i]) => i.cart === undefined)) { // (the Travelling Cart's pieces have their own ladder, test/cart.test.js)
       expect(typeof item.name, id).toBe('string');
       expect(item.name.length, id).toBeGreaterThan(0);
       expect(Number.isInteger(item.price), id).toBe(true);
@@ -50,7 +51,7 @@ describe('DEN_ITEMS', () => {
       expect(item.price, id).toBeLessThanOrEqual(60);
     }
     // the cat tree stays the statement piece
-    const dearest = Math.max(...Object.values(DEN_ITEMS).map((i) => i.price));
+    const dearest = Math.max(...Object.values(DEN_ITEMS).filter((i) => i.cart === undefined).map((i) => i.price));
     expect(DEN_ITEMS.cattree.price).toBe(dearest);
   });
 
@@ -62,10 +63,12 @@ describe('DEN_ITEMS', () => {
     for (const [id, item] of Object.entries(DEN_ITEMS)) {
       const p = createProgression({ getItem: () => null, setItem: () => {} });
       p.state.points = item.price;
+      setCartForced(item.cart !== undefined); setCartWeekForced(item.cart === undefined ? null : item.cart + 1);
       expect(p.buyDenItem(id), id).toBe(true);
       expect(p.state.den.owned, id).toContain(id);
       expect(p.placeDenItem(DEN_SPOTS[0].id, id), id).toBe(true);
     }
+    setCartForced(null); setCartWeekForced(null);
   });
 });
 
@@ -77,7 +80,8 @@ describe('DEN_SPOTS', () => {
   });
 
   it('has an anchor for every catalog piece, so nothing is unplaceable', () => {
-    expect(DEN_SPOTS.length).toBeGreaterThanOrEqual(Object.keys(DEN_ITEMS).length);
+    // (the cart's pieces are swapped in, not added: a spot holds one at a time)
+    expect(DEN_SPOTS.length).toBeGreaterThanOrEqual(Object.values(DEN_ITEMS).filter((i) => i.cart === undefined).length);
   });
 
   it('every spot has a numeric position inside the 16x16 room (bounds ±8)', () => {

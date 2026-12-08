@@ -54,7 +54,7 @@ function me(hub) {
 
 async function friendAt(hub, extra) {
   const net = createNet(hub.transport());
-  await net.join('ABCD', { playerId: FRIEND, petName: 'Mittens', ...extra });
+  await net.join('ABCDEF', { playerId: FRIEND, petName: 'Mittens', ...extra });
   return net;
 }
 
@@ -64,7 +64,7 @@ describe('a room with a partner on another build', () => {
       const hub = createFakeHub();
       const m = me(hub);
       await friendAt(hub, extra);
-      await m.rooms.join('ABCD');
+      await m.rooms.join('ABCDEF');
       expect(m.toasts.filter((t) => t === phrase('coop.partnerOlder'))).toHaveLength(told ? 1 : 0);
     });
   }
@@ -75,7 +75,7 @@ describe('a room with a partner on another build', () => {
     const friend = await friendAt(hub, { proto: 2 });
     let seen;
     friend.onRoster((r) => { seen = r; });
-    await m.rooms.join('ABCD');
+    await m.rooms.join('ABCDEF');
     const mine = seen.find((p) => p.playerId === ME);
     expect(mine.proto).toBe(COOP_PROTO);
     expect(typeof mine.build).toBe('string');
@@ -85,7 +85,7 @@ describe('a room with a partner on another build', () => {
     const hub = createFakeHub();
     const m = me(hub);
     const friend = await friendAt(hub, { proto: 2 });
-    await m.rooms.join('ABCD');
+    await m.rooms.join('ABCDEF');
     friend.sendEvent({ v: 1, id: FRIEND, type: 'walk-config', area: 'atlantis', dusk: false, seed: 5 });
     await Promise.resolve();
     expect(m.toasts).toContain(phrase('coop.partnerNoPlace'));
@@ -97,10 +97,10 @@ describe('the wire format is unchanged', () => {
     const hub = createFakeHub();
     const events = [];
     const watcher = createNet(hub.transport());
-    await watcher.join('ABCD', { playerId: 'cccc-watch-3', petName: 'W' });
+    await watcher.join('ABCDEF', { playerId: 'cccc-watch-3', petName: 'W' });
     watcher.onEvent((e) => events.push(e));
     const m = me(hub);
-    await m.rooms.join('ABCD');
+    await m.rooms.join('ABCDEF');
     expect(m.startRoomTogether({ area: 'neighborhood', dusk: false })).toBe(true);
     const sent = events.filter((e) => e.id === ME);
     expect(sent.length).toBeGreaterThan(0);

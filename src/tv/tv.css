@@ -23,7 +23,6 @@ html.tv body.tv-idle, html.tv body.tv-idle * { cursor: none !important; }
 
 /* The focus ring is readable from the sofa. */
 html.tv .pad-focus :focus, html.tv .pad-focus :focus-visible { outline-width: 5px !important; outline-offset: 4px !important; }
-html.tv .hb-grownups-door { opacity: 1; }
 
 /* ---- Walk HUD sizes (1080p; each grows with --tv-s) ------------------------ */
 html.tv .hud-top { font-size: calc(30px * var(--tv-s, 1)) !important; }
@@ -118,8 +117,8 @@ html.tv .lp-preview {
 html.tv .lp-caret { width: calc(5px * var(--tv-s, 1)); height: 1.1em; margin-left: .08em; background: #1c2431; }
 html.tv .lp-msg { margin: 0; min-height: 1.3em; font-size: calc(28px * var(--tv-s, 1)); color: #ffd7a8; }
 html.tv .lp-grid {
-  display: grid; grid-template-columns: repeat(9, calc(80px * var(--tv-s, 1))); grid-auto-rows: calc(80px * var(--tv-s, 1));
-  gap: calc(8px * var(--tv-s, 1));
+  display: grid; grid-template-columns: repeat(20, calc(36px * var(--tv-s, 1))); grid-auto-rows: calc(80px * var(--tv-s, 1));
+  gap: calc(6px * var(--tv-s, 1));
 }
 html.tv .lp-key {
   font: inherit; font-size: calc(38px * var(--tv-s, 1)); font-weight: 800; cursor: pointer; border: 0;
@@ -131,6 +130,11 @@ html.tv .lp-key[aria-pressed="true"] { background: #f2c14e; }
 html.tv .lp-ok { background: #f2c14e; }
 html.tv .lp-ok.lp-dim { opacity: .5; }
 html.tv .lp-key:focus-visible, html.tv .lp-key:focus { outline: calc(6px * var(--tv-s, 1)) solid #fff; outline-offset: calc(3px * var(--tv-s, 1)); }
+html.tv .lp-ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(8px * var(--tv-s, 1)); max-width: calc(840px * var(--tv-s, 1)); }
+html.tv .lp-ideas:empty { display: none; }
+html.tv .lp-idea { font: inherit; font-size: calc(28px * var(--tv-s, 1)); font-weight: 700; cursor: pointer; border: 0; border-radius: calc(14px * var(--tv-s, 1)); background: #c9d8b6; color: #1c2431; padding: calc(8px * var(--tv-s, 1)) calc(16px * var(--tv-s, 1)); }
+html.tv .lp-idea-more { background: #a8c0e0; }
+html.tv .lp-idea:focus-visible, html.tv .lp-idea:focus { outline: calc(6px * var(--tv-s, 1)) solid #fff; outline-offset: calc(3px * var(--tv-s, 1)); }
 html.tv .lp-hint { margin: 0; font-size: calc(26px * var(--tv-s, 1)); color: #a8c0e0; text-align: center; }
 
 /* The name as a big button that opens the letter picker (cat builder, friend name). */

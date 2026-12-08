@@ -79,7 +79,7 @@ function renderAll() {
 // drawn once she owns them.
 // The holiday outfits: an earned piece (`holiday`) is drawn once owned; a seasonal shop item (`season`) at once while its
 // shelf is open and once owned after that.
-const drawnWhenOwned = (a, now) => !!(a?.find || a?.code || a?.holiday || (a?.season && !shelfOpen(a.season, now)));
+const drawnWhenOwned = (a, now) => !!(a?.find || a?.code || a?.holiday || typeof a?.cart === 'number' || (a?.season && !shelfOpen(a.season, now)));
 export function thumbnailIds(catalog, now = new Date()) {
   return Object.keys(catalog.accessories).filter((id) => !drawnWhenOwned(catalog.accessories[id], now));
 }

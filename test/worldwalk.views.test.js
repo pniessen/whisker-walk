@@ -1,0 +1,181 @@
+// The walkable world map's pages (src/worldwalk/views.js): the picture card and the list start the right place, a shut place offers no Go,
+// every name is escaped, the words are the same in both word sets, and nothing in start-up imports the chunk.
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { globSync, readFileSync } from 'node:fs';
+import { CATALOG } from '../src/progression.js';
+import { walkMapModel } from '../src/worldwalk/model.js';
+import { stopHtml, barHtml, cardHtml, listHtml } from '../src/worldwalk/views.js';
+import { LINES } from '../src/worldwalk/words.js';
+import { phrase } from '../src/clanphrases.js';
+import { walkMapOn, createWalkMapDoor } from '../src/ui/walkmaphook.js';
+import { memoryStorage } from '../src/safestorage.js';
+import { createSettings } from '../src/settings.js';
+import { withOffWords, bannedLeaks } from './helpers/offwords.js';
+
+const fresh = () => ({
+  edition: 'canon', points: 0, area: 'park', walks: { neighborhood: 6, park: 3, docks: 1, woods: 0, seaside: 0, den: 0 },
+  unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'park', 'docks'] }, equipped: { cat: 'tabby' },
+});
+const rich = () => ({ ...fresh(), points: 500 });
+const placeAttrs = (html) => [...html.matchAll(/data-dr-place="([^"]+)"/g)].map((m) => m[1]);
+
+describe('the picture card', () => {
+  it('Go is today\'s own place button, for the place on the card', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    for (const id of ['neighborhood', 'park', 'docks']) {
+      const html = cardHtml(m, fresh(), id, (x) => `/places/${x}.jpg`);
+      expect(placeAttrs(html), id).toEqual([id]);
+      expect(html).toContain(phrase('wwm.go'));
+      expect(html).toContain(`src="/places/${id}.jpg"`);
+    }
+  });
+  it('a place behind a gate has no Go: its line says what it waits for, with a lock', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    const html = cardHtml(m, fresh(), 'lighthouse');
+    expect(html).not.toContain('data-dr-place=');
+    expect(html).not.toContain('data-dr-place-buy');
+    expect(html).toContain('🔒');
+    expect(html).toMatch(/wwm-card-line">[^<]+</);
+  });
+  it('one she can pay for offers Open (the buy button), never Go', () => {
+    const m = walkMapModel(rich(), CATALOG);
+    const html = cardHtml(m, rich(), 'farm');
+    expect(html).toContain('data-dr-place-buy="farm"');
+    expect(html).not.toContain('data-dr-place="');
+    expect(html).toContain(phrase('wwm.open', 75));
+  });
+  it('shows the story, jobs, finds and walks marks, with words and not colour alone', () => {
+    const s = { ...fresh(), jobs: { done: { 'park-picnic': 2 }, album: {} } };
+    const html = cardHtml(walkMapModel(s, CATALOG), s, 'park');
+    expect(html).toContain(`${phrase('wwm.jobs')}: 1`);
+    expect(html).toContain(phrase('wwm.walks', 3));
+    expect(html).toContain('class="wwm-marks"');
+  });
+  it('is nothing for a place the map does not have', () => {
+    expect(cardHtml(walkMapModel(fresh(), CATALOG), fresh(), 'atlantis')).toBe('');
+  });
+});
+
+describe('the list', () => {
+  it('has every place of the map, once', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    const html = listHtml(m);
+    expect((html.match(/<li>/g) ?? []).length).toBe(m.stops.length);
+    for (const s of m.stops) expect(html).toContain(s.name.replace(/&/g, '&amp;'));
+  });
+  it('a place she can walk starts it straight from the list; a shut one shows its card', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    const html = listHtml(m);
+    const open = m.stops.filter((s) => s.open).map((s) => s.id);
+    expect(placeAttrs(html).sort()).toEqual([...open].sort());
+    for (const s of m.stops.filter((x) => !x.open)) expect(html).toContain(`data-wwm-show="${s.id}"`);
+  });
+  it('marks today\'s place', () => {
+    const html = listHtml(walkMapModel(fresh(), CATALOG));
+    expect(html).toMatch(/wwm-row here"[^>]*data-dr-place="park"/);
+  });
+});
+
+describe('what a child could be shown', () => {
+  it('escapes a place name wherever it lands', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    m.stops[0].name = '<img src=x onerror=alert(1)>"Pines"';
+    const region = m.wm.regions.find((r) => r.areaId === m.stops[0].id);
+    region.name = m.stops[0].name;
+    for (const html of [stopHtml(m.stops[0]), listHtml(m), cardHtml(m, fresh(), m.stops[0].id)]) {
+      expect(html).not.toContain('<img src=x');
+      expect(html).toContain('&lt;img');
+    }
+  });
+  it('the stop button names the place and says when it is locked or today\'s', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    expect(stopHtml(m.stops.find((s) => s.id === 'farm'))).toContain(phrase('wwm.locked'));
+    expect(stopHtml(m.stops.find((s) => s.id === 'park'))).toContain(phrase('wwm.today'));
+  });
+  it('the bar has the List button, and Whole map only when there is a picture', () => {
+    expect(barHtml({ listOpen: false, whole: false, hasScene: false })).not.toContain('data-wwm-whole');
+    const b = barHtml({ listOpen: false, whole: false, hasScene: true });
+    expect(b).toContain('data-wwm-list');
+    expect(b).toContain('data-wwm-whole');
+  });
+  it('every line is short, plain, and the same in the everyday word set', () => {
+    const say = () => Object.fromEntries(Object.keys(LINES).map((id) => [id, phrase(id, 3)]));
+    const on = say();
+    for (const [id, t] of Object.entries(on)) { expect(typeof t, id).toBe('string'); expect(t.length, id).toBeLessThanOrEqual(90); expect(t, id).not.toMatch(/undefined|NaN|\[object/); }
+    withOffWords(() => { const off = say(); expect(off).toEqual(on); expect(bannedLeaks(off)).toEqual([]); });
+  });
+  it('every line is used by the chunk', () => {
+    const src = globSync('src/worldwalk/*.js').filter((f) => !f.endsWith('words.js')).map((f) => readFileSync(f, 'utf8')).join('\n');
+    expect(Object.keys(LINES).filter((id) => !src.includes(`'${id}'`))).toEqual([]);
+  });
+});
+
+describe('the door', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('is off by default, with or without WebGL', () => {
+    vi.stubGlobal('WebGLRenderingContext', class {});
+    expect(walkMapOn('', memoryStorage())).toBe(false);
+    expect(walkMapOn('?x=1', memoryStorage())).toBe(false);
+    expect(walkMapOn('?map=old', memoryStorage())).toBe(false);
+  });
+  it('follows the setting, read each time it is asked', () => {
+    vi.stubGlobal('WebGLRenderingContext', class {});
+    const store = memoryStorage(); const settings = createSettings(store);
+    expect(walkMapOn('', store, settings)).toBe(false);
+    settings.set('walkMap', true);
+    expect(walkMapOn('', store, settings)).toBe(true);
+    settings.set('walkMap', false);
+    expect(walkMapOn('', store, settings)).toBe(false);
+  });
+  it('?map=new and ?map=old write the setting and it is remembered', () => {
+    vi.stubGlobal('WebGLRenderingContext', class {});
+    const store = memoryStorage();
+    expect(walkMapOn('?map=new', store)).toBe(true);
+    expect(createSettings(store).get('walkMap')).toBe(true);
+    expect(walkMapOn('', store)).toBe(true);
+    expect(walkMapOn('?a=1&map=old', store)).toBe(false);
+    expect(walkMapOn('', store)).toBe(false);
+  });
+  it("carries the old 'ww-map' key over once, then removes it", () => {
+    vi.stubGlobal('WebGLRenderingContext', class {});
+    const a = memoryStorage(); a.setItem('ww-map', 'new');
+    expect(walkMapOn('', a)).toBe(true);
+    expect(a.getItem('ww-map')).toBe(null);
+    const b = memoryStorage(); b.setItem('ww-map', 'old');
+    expect(walkMapOn('', b)).toBe(false);
+    expect(b.getItem('ww-map')).toBe(null);
+  });
+  it('keeps the pannable map where there is no WebGL to draw the walk', () => {
+    vi.stubGlobal('WebGLRenderingContext', undefined);
+    const s = memoryStorage(); createSettings(s).set('walkMap', true);
+    expect(walkMapOn('', s)).toBe(false);
+    expect(walkMapOn('?map=new', memoryStorage())).toBe(false);
+  });
+  it('the keeper loads the chunk on the first look, mounts nothing where there is no frame, and has no layers before a map exists', async () => {
+    const mounted = [];
+    const door = createWalkMapDoor({ root: { querySelector: () => { mounted.push('asked'); return null; } }, getState: () => fresh(), getIsTouch: () => false, reduced: () => false, live: () => true });
+    expect(door.depth()).toBe(0);
+    expect(door.back()).toBe(false);
+    door.drop(false); // (nothing to let go)
+    door.mount();
+    await vi.waitFor(() => expect(mounted).toEqual(['asked']), { timeout: 8000 }); // it looked for the frame, found none
+    expect(door.depth()).toBe(0);
+    expect(door.html).toBe('🗺️');
+  });
+  it('is a lazy chunk: only the door imports it, and only with import()', () => {
+    const hits = globSync('src/**/*.js').filter((f) => !f.startsWith('src/worldwalk/')).filter((f) => /^[^/\n]*(from|import\()\s*'[^']*worldwalk\//m.test(readFileSync(f, 'utf8')));
+    expect(hits.map((f) => f.split('\\').join('/'))).toEqual(['src/ui/walkmaphook.js']);
+    expect(readFileSync('src/ui/walkmaphook.js', 'utf8')).toMatch(/import\('\.\.\/worldwalk\/index\.js'\)/);
+    expect(readFileSync('src/ui/walkmaphook.js', 'utf8')).not.toMatch(/^import .*worldwalk/m);
+  });
+});
+
+describe('opening the map', () => {
+  it('shows no card on open: the cat stands at the last place and the roads are clear; a card comes only from arriving or a tap', () => {
+    const src = readFileSync('src/worldwalk/index.js', 'utf8');
+    const attach = src.slice(src.indexOf('attach(/** @type {Element} */ host)'), src.indexOf('/** The sheet was drawn over'));
+    expect(attach.length).toBeGreaterThan(200);
+    expect(attach).not.toMatch(/showCard\(/);
+    expect(src.match(/showCard\(/g)?.length).toBe(4); // the definition, arrival, a tap where she stands, the list
+  });
+});

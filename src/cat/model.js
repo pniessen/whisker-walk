@@ -59,7 +59,7 @@ const STYLE = {
   // stalk and the sit a standard cat's belly and rump are what touch the
   // ground, and a shallower torso would rest 2.4cm above it there — a hover.
   // The birthday kitten (2026-11-21): a calico kit on Digit's young frame,
-  // smaller again (scale 0.7 of a grown cat since 2026-11-28: Digit is 0.82, a role kit 0.8; NOT lower: below about 0.697 her head's lowest point falls under houseplan.js HEAD_CLEAR 0.33 and the Old House ledge guards, houseguards.test.js, stop being right for her), her head bigger and her tail shorter for her body as the
+  // smaller again (scale 0.7 of a grown cat since 2026-11-28: Digit is 0.82, a role kit 0.6; a bare model NOT lower: below about 0.697 her head's lowest point falls under houseplan.js HEAD_CLEAR 0.33 and the Old House ledge guards, houseguards.test.js, stop being right for her; the role kit goes lower and houseplan.js faceReach scales the head's clearance for her), her head bigger and her tail shorter for her body as the
   // lost kitten's are (kitten.js KITTEN_LOOK, gentler: `kit` [head, tail]),
   // with a red ribbon bow on her head (bow: off under a hat).
   ribbonkit: { base: 0xf0ead8, belly: 0xf8f4e8, accent: 0xd88030, scale: 0.7, patches: true, calicoMore: true, patch2: 0x2e2a2a, ears: 1.25, legLen: 1.1, body: [0.82, 1, 1], bow: true, kit: [1.15, 0.8] },
@@ -2532,7 +2532,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // opts.scars (fight moves and scars): scars.js render entries. Only a scarred
   // cat gets the scar mesh; without one, nothing here runs.
   if (opts.scars?.length) setCatScars(g, opts.scars);
-  if (s.scarMark) g.userData.markReady = import('./scarmark.js').then((m) => m.setCatMark(g, s.scarMark)); // the builder's scar (customcats.js SCARS), drawn once its chunk is in
+  if (s.scarMark) g.userData.markReady = import('./scarmark.js').then((m) => m.setCatMark(g, s.scarMarks ?? s.scarMark)); // the builder's scar (customcats.js SCARS), drawn once its chunk is in
   return g;
 }
 

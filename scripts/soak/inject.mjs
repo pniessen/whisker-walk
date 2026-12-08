@@ -18,7 +18,7 @@ export function botModules() {
 
 export function injectedSource(opts) {
   const prof = profileSettings(opts);
-  const cfg = { seed: opts.seed, place: opts.place, couch: !!opts.couch, hiddenTab: !!opts.hiddenTab, touch: !!opts.touch, touchCdp: prof.touch, plant: opts.plant ?? null, travel: true, sampler: true, cycleSec: opts.cycle || 0, stay: process.env.SOAK_STAY === '1', tour: process.env.SOAK_TOUR ? process.env.SOAK_TOUR.split(',') : null, faults: (Array.isArray(opts.faults) && opts.faults.length > 0) || opts.plant === 'lose', stubPort: opts.stubPort || 0 };
+  const cfg = { seed: opts.seed, place: opts.place, couch: !!opts.couch, hiddenTab: !!opts.hiddenTab, touch: !!opts.touch, touchCdp: prof.touch, plant: opts.plant ?? null, travel: true, sampler: true, cycleSec: opts.cycle || 0, stay: process.env.SOAK_STAY === '1', tour: process.env.SOAK_TOUR ? process.env.SOAK_TOUR.split(',') : null, faults: (Array.isArray(opts.faults) && opts.faults.length > 0) || opts.plant === 'lose' || opts.plant === 'stuck', stubPort: opts.stubPort || 0 };
   const save = JSON.stringify(buildSeedSave({ place: opts.place, cat: opts.cat }));
   const settings = JSON.stringify(seedSettings({ tv: opts.tv, couch: opts.couch, quality: opts.quality, audio: opts.audio }));
   const seed = `try { if (!localStorage.getItem('__soak_seeded')) { localStorage.setItem(${JSON.stringify(SAVE_KEY)}, ${JSON.stringify(save)}); localStorage.setItem(${JSON.stringify(SETTINGS_KEY)}, ${JSON.stringify(settings)}); localStorage.setItem('__soak_seeded', '1'); } } catch (e) {}`;

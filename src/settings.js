@@ -28,28 +28,30 @@ const DEFAULTS = {
   // left the walk screen for the pause card's View chips; this brings it back
   // for a child who cannot pinch. Off by default.
   zoomButtons: false,
+  // "Walk-around map" (2026-12-07): the 3D map you walk on when you pick a place; off = the flat map.
+  // Per device, never in the save. Off by default.
+  walkMap: false,
   // TV mode (src/tv/, 2026-11-22): big text and button pictures for a Mac on
   // a TV with a pad. Off unless a grown-up turns it on or says yes to the
   // offer; "Not now" to the offer is kept in tvOfferDeclined. Per device,
   // like the rest of this file: neither is in the save or the cloud save.
   tvMode: false,
   tvOfferDeclined: false,
-  // "Screen layout" (src/profile.js): auto reads the device. Per device, like the rest of this file.
-  profileOverride: 'auto',
   // "Holiday decorations" (src/ui/holidayflair.js): auto shows the holiday that is on; or Christmas, Hanukkah, off. Per device.
   holidayDecor: 'auto',
   // "Two-player couch mode" (src/coop/): two pads, two cats, one screen. Off unless a grown-up turns it on; ?coop=1 / ?coop=0 override for one page load. Per device.
   couchMode: false,
   // "Split screen when the cats wander apart": with couch mode on, the screen splits when the cats part (src/coop/splitview.js). On by default (owner, 2026-12-05); ?split=0 / ?split=1 override for one page load. Per device.
   splitScreen: true,
-  // "Send crash reports to the game maker" (src/crashlog.js). On by default in the family's iOS app only (build mode 'ios', 2026-11-28 owner choice); off in every other build until a grown-up turns it on. Per device; never in the save.
   // Legacy Edition's move (2026-11-28): null until this device has shown the one-time "has moved on" card, then her walk count at that moment (the
   // pick-your-crew card comes after her next walk). Per device; never in the save.
   legacyMoveWalks: null,
-  crashUpload: typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'ios',
+  // "Send play and speed reports": the ONE switch for everything sent to the game maker (crash reports, speed, walk summaries,
+  // the R&D counts; docs/telemetry.md). On by default in every build (owner, 2026-12-06: three players in development);
+  // a family turns it off in Settings, and then nothing is sent. Per device; never in the save.
+  crashUpload: true,
 };
 
-const PROFILE_OVERRIDE = ['auto', 'phone', 'tablet', 'laptop', 'tv'];
 const HOLIDAY_DECOR = ['auto', 'christmas', 'hanukkah', 'off'];
 
 // Resolved into a render tier by src/render/quality.js (resolveQuality) —
@@ -96,9 +98,9 @@ function sanitize(raw) {
     haptics: typeof raw.haptics === 'boolean' ? raw.haptics : DEFAULTS.haptics,
     showTips: typeof raw.showTips === 'boolean' ? raw.showTips : DEFAULTS.showTips,
     zoomButtons: typeof raw.zoomButtons === 'boolean' ? raw.zoomButtons : DEFAULTS.zoomButtons,
+    walkMap: typeof raw.walkMap === 'boolean' ? raw.walkMap : DEFAULTS.walkMap,
     tvMode: typeof raw.tvMode === 'boolean' ? raw.tvMode : DEFAULTS.tvMode,
     tvOfferDeclined: typeof raw.tvOfferDeclined === 'boolean' ? raw.tvOfferDeclined : DEFAULTS.tvOfferDeclined,
-    profileOverride: clampEnum(raw.profileOverride, PROFILE_OVERRIDE, DEFAULTS.profileOverride),
     holidayDecor: clampEnum(raw.holidayDecor, HOLIDAY_DECOR, DEFAULTS.holidayDecor),
     couchMode: raw.couchMode === true,
     splitScreen: typeof raw.splitScreen === 'boolean' ? raw.splitScreen : DEFAULTS.splitScreen,
@@ -149,7 +151,6 @@ export function createSettings(storage, { quiet = pageStartsQuiet() } = {}) {
       else if (key === 'musicVolume') state = { ...state, musicVolume: clampVolume(val, state.musicVolume) };
       else if (key === 'quality') state = { ...state, quality: clampEnum(val, QUALITY, state.quality) };
       else if (key === 'holidayDecor') state = { ...state, holidayDecor: clampEnum(val, HOLIDAY_DECOR, state.holidayDecor) };
-      else if (key === 'profileOverride') state = { ...state, profileOverride: clampEnum(val, PROFILE_OVERRIDE, state.profileOverride) };
       else if (key === 'legacyMoveWalks') state = { ...state, legacyMoveWalks: Number.isInteger(val) && val >= 0 && val < 1e9 ? val : state.legacyMoveWalks };
       else if (key === 'cameraZoom') state = { ...state, cameraZoom: zoomStep(val, state.cameraZoom) };
       else state = { ...state, [key]: !!val };

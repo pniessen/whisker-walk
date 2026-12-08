@@ -1,0 +1,87 @@
+// THE WALK AND THE TROT (cat walk and trot, round 1; 2026-12-07). Look only:
+// a walking cat's legs, the bob of her back and her paws' track, after
+// animator.js walkGait has swung the legs the old way. walkGait's stride (its
+// frequency and amplitude for a speed, so how fast and how far a paw goes) is
+// not changed, nor anything that a bump, a carried thing or a person reads
+// (the body's x, z, turn and roll, the head): only the legs' timing, the
+// body's height and the legs' sideways lean. Cats with folds, in a walking
+// 'follow' (and the shake, which walks as she does), only: the stalk, the
+// wade, the swim, the fights and Hagrid keep today's.
+// The plan, and what waits for round 2: docs/superpowers/specs/2026-12-07-cat-gait-design.md.
+//
+//  * The footfalls. A walking cat sets her feet down left hind, left fore,
+//    right hind, right fore (a lateral sequence: walkGait's phases already
+//    do this). Trotting, she moves them in diagonal pairs: left fore with
+//    right hind. The hind legs' phase slides a quarter stride later as the
+//    speed goes from `trotFrom` to `trotTo` (m/s; strays wander at 1.4, her
+//    full pace is 3.5), so the walk turns into the trot without a jump.
+//  * The stride's clock. walkGait swings the legs on t x freq(speed): with
+//    t the walk's clock (minutes, hours), the few frames in which she speeds
+//    up or slows down spun the legs through hundreds of radians a frame, a
+//    blur of legs every time she started or stopped. Here the phase runs on:
+//    each frame it moves on by freq x dt. At a steady speed it is t x freq,
+//    as before (its first frame, after a pause of more than `gap` s or when
+//    the clock goes back, it starts from t x freq again).
+//  * The back. A walking cat's back stays nearly level, highest as the front
+//    legs pass under the shoulders (`walkBob`, m); a trotting cat's dips as
+//    each diagonal pair takes her weight (`trotBob`, today's 2.8 cm bounce).
+//  * The track. A cat sets her paws close under her midline: walking, each
+//    leg leans in at the hip (`track`, rad: FL FR BL BR).
+//  * The stop. Stopping, the legs settle from their last swing to standing
+//    over `settle` s (they snapped there in one frame).
+// State: cat.userData.gaitClock = { t, ph, last[4] } (made on the first
+// walking frame, reused). Allocates nothing after that.
+
+export const GAIT = Object.freeze({
+  trotFrom: 1.8, trotTo: 2.8,
+  walkBob: 0.008, trotBob: 0.028,
+  track: Object.freeze([0.1, 0.1, 0.08, 0.08]),
+  gap: 0.25, settle: 0.18,
+});
+
+// walkGait's phases (animator.js GAIT_PHASE), FL FR BL BR: the walk's lateral sequence
+const WALK_PHASE = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5];
+const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+
+// How far the walk has turned into a trot at this speed, 0 .. 1.
+export function trotShare(speed) {
+  return smooth((speed - GAIT.trotFrom) / (GAIT.trotTo - GAIT.trotFrom));
+}
+
+// The back's height over its standing height at stride phase `ph` (radians, FL's).
+export function gaitBob(ph, trot) {
+  const s = Math.abs(Math.sin(ph));
+  return (1 - trot) * GAIT.walkBob * (1 - s) + trot * GAIT.trotBob * s;
+}
+
+// The legs walkGait swung at `freq` (each leg's amplitude in userData.gaitAmp),
+// re-timed on the running clock with the hind legs `trot` of a quarter stride
+// later, and leaned in. Returns the stride's phase (FL's, radians).
+export function walkTrot(cat, t, freq, trot) {
+  const legs = cat.userData.parts.legs;
+  const g = (cat.userData.gaitClock ??= { t: NaN, ph: 0, last: [0, 0, 0, 0] });
+  const dt = t - g.t;
+  if (dt !== 0) g.ph = dt > 0 && dt < GAIT.gap ? g.ph + freq * dt : t * freq;
+  g.t = t;
+  const lag = trot * Math.PI * 0.5;
+  for (let i = 0; i < 4; i++) {
+    const leg = legs[i], ud = leg.userData;
+    leg.rotation.x = g.last[i] = Math.sin((ud.gait = g.ph + WALK_PHASE[i] + (i > 1 ? lag : 0))) * ud.gaitAmp;
+    leg.rotation.z = (ud.hipX < 0 ? 1 : -1) * GAIT.track[i];
+  }
+  return g.ph;
+}
+
+// Standing in a 'follow' just after a walk: the legs ease from their last
+// swing and lean to standing over GAIT.settle s. A no-op otherwise.
+export function settleLegs(cat, t) {
+  const g = cat.userData.gaitClock;
+  const s = g ? (t - g.t) / GAIT.settle : 1;
+  if (!(s > 0 && s < 1)) return;
+  const k = 1 - smooth(s);
+  const legs = cat.userData.parts.legs;
+  for (let i = 0; i < 4; i++) {
+    legs[i].rotation.x = g.last[i] * k;
+    legs[i].rotation.z = (legs[i].userData.hipX < 0 ? 1 : -1) * GAIT.track[i] * k;
+  }
+}

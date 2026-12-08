@@ -189,6 +189,10 @@ describe('soak queue v2: job generation', () => {
     const withFaults = night(dell, dellLanes, 'k1').find((x) => x.faults.length);
     expect(jobArgs(withFaults, { out: 'o' }, 3, { usage })).not.toContain('--faults');
     expect(jobArgs(withFaults, { out: 'o' }, 3, { usage: `${usage} [--faults F]` })).toContain('--faults');
+    const f8 = jobArgs({ ...withFaults, faults: ['F8'], seed: 12345 }, { out: 'o' }, 3, { usage: `${usage} [--faults F] [--stub-port N]` });
+    expect(f8).toContain('--stub-port');
+    expect(f8[f8.indexOf('--stub-port') + 1]).toBe(42345);
+    expect(jobArgs(withFaults, { out: 'o' }, 3, { usage: `${usage} [--faults F] [--stub-port N]` })).not.toContain('--stub-port');
     const safari = night(mac, macLanes, 'k1').find((x) => x.browser === 'safari');
     expect(jobArgs(safari, { out: 'o' }, 3, { usage: `${usage} [--browser x]` })).toContain('--browser');
   });
