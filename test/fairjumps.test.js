@@ -21,8 +21,8 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 //  - on the coaster's platform and the merry-go-round's, the badge said 'down'
 //    while the press boarded, and while the train was away it said 'down'
 //    while the press did nothing.
-// Boarding has no flight to miss: she is seated on the press, in the same
-// frame, so no seat outruns her.
+// Boarding has no flight to miss: she leaps at the seat as it is NOW and lands
+// in it (game/leap.js, at most half a second later), so no seat outruns her.
 
 stubCanvasDocument();
 
@@ -68,7 +68,9 @@ function walkAt(at, T) {
     live.late(DT, clock.T, ctx);
   }
   const stick = (x, z) => { push.set(x, 0, z); player.inputActive = x !== 0 || z !== 0; };
-  return { cat, player, session, ctx, frame, stick };
+  // until she is down: a leap in (or a hop out) is over
+  const settle = () => { for (let i = 0; i < 40 && live.hopping; i++) frame(); };
+  return { cat, player, session, ctx, frame, stick, settle };
 }
 const ground = (x, z) => ({ x, y: 0, z });
 const rate = (ok, n) => (n ? ok / n : 0);
@@ -139,10 +141,12 @@ describe('the merry-go-round from the ground', () => {
         w.stick(-Math.cos(a), -Math.sin(a)); // running in at the ride
         n++;
         expect(live.jump(w.ctx)).toBe(true);
+        w.settle();
         for (let i = 0; i < 10; i++) w.frame();
         if (live.riding?.seatKind === 'deck' && w.session.perched === live.riding) on++;
         // and again, the stick still held: up onto a horse, and she stays
         live.jump(w.ctx);
+        w.settle();
         for (let i = 0; i < 10; i++) w.frame();
         if (live.riding?.seatKind === 'horse' && w.session.perched === live.riding) horse++;
         // let go, push again: off, in a short hop down
@@ -221,6 +225,7 @@ describe('the caterpillar coaster from the station', () => {
       w.stick(1, 0);
       n++;
       live.jump(w.ctx);
+      w.settle();
       for (let i = 0; i < 10; i++) w.frame();
       if (live.riding?.seatKind === 'car' && w.session.perched === live.riding) ok++;
     }
@@ -242,7 +247,7 @@ describe('the paw and the jump agree', () => {
         n++;
         clock.T += 0.25 - DT;
         w.frame();
-        if (live.jump(w.ctx) && live.riding) ok++;
+        if (live.jump(w.ctx)) { w.settle(); if (live.riding) ok++; }
       }
     }
     return { ok, n };
@@ -285,17 +290,18 @@ describe('the paw and the jump agree', () => {
     w.frame();
     expect(climbBadge(w.session, w.player, state)).toBe('up');
     live.jump(w.ctx);
-    w.frame();
+    w.settle();
     expect(live.riding.seatKind).toBe('deck');
     expect(climbBadge(w.session, w.player, state)).toBe('up');
     live.jump(w.ctx);
-    w.frame();
+    w.settle();
     expect(live.riding.seatKind).toBe('horse');
     expect(climbBadge(w.session, w.player, state)).toBe('up');
     // in a coaster car out on the track: the press takes her off, down
     w = walkAt({ ...plat, perch: plat }, RIDE.COASTER_LAP * 340 + 1);
     w.frame();
     live.jump(w.ctx);
+    w.settle();
     for (let i = 0; i < 30 * (RIDE.COASTER_WAIT + 9); i++) w.frame(); // 10 s out on the track
     expect(live.riding.seatKind).toBe('car');
     expect(climbBadge(w.session, w.player, state)).toBe('down');
