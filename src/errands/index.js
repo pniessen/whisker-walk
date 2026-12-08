@@ -20,6 +20,8 @@ export { ERRAND_SPOTS, errandsFor };
 import { errandKey } from './pay.js';
 export { errandKey };
 
+const rowText = (/** @type {string} */ kind) => ({ race: phrase('errand.row.race'), lend: phrase('errand.row.lend'), hop: phrase('errand.row.hop'), sniff: phrase('errand.row.sniff'), stalk: phrase('errand.row.stalk'), brave: phrase('errand.row.brave') })[kind] ?? '';
+
 /** What the nth errand of one kind in a walk pays (0: the first). */
 export const errandPay = (/** @type {number} */ walkCount) => (walkCount > 0 ? ERRAND_REPEAT : AWARDS.errand);
 
@@ -98,7 +100,7 @@ export function createWalkErrands(
       const state = e?.state;
       const at = rows.findIndex((r) => r.id === errandKey(kind));
       if (at < 0 && (state === 'running' || state === 'done')) {
-        rows.push({ id: errandKey(kind), text: phrase(`errand.row.${kind}`), type: 'errand', target: 1, progress: state === 'done' ? 1 : 0, done: state === 'done' });
+        rows.push({ id: errandKey(kind), text: rowText(kind), type: 'errand', target: 1, progress: state === 'done' ? 1 : 0, done: state === 'done' });
         changed = true;
       } else if (at >= 0 && state === 'done' && !rows[at].done) {
         Object.assign(rows[at], { progress: 1, done: true });
