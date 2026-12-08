@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>World map: the land, the scenery and the landmarks, close up</title>
+<style>html,body{margin:0;background:#1c2431}#host{position:fixed;inset:0}canvas{width:100%;height:100%;display:block}</style>
+<div id="host"></div>
+<script>window.addEventListener('error', (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f88;white-space:pre-wrap;position:fixed;top:0">' + String(e.message) + '</pre>'); window.__ready = true; });</script>
+<script type="module">
+// Draws the walkable world map's scene alone (src/worldwalk/scene.js), every place shown, with the camera put where a shot wants
+// it, for before/after pictures of the map's detail:
+//   node scripts/record-page.mjs --url http://localhost:5199/tools/verify/world-map-detail.html --out tools/verify/map-detail --shots overview,farm,seaside,gorge,town,lowmoor,lowgorge --size 1280x800
+import { CATALOG } from '/src/progression.js';
+import { buildCat } from '/src/cat/model.js';
+import { walkMapModel } from '/src/worldwalk/model.js';
+import { createWorldScene } from '/src/worldwalk/scene.js';
+
+const ids = Object.keys(CATALOG.areas);
+const state = {
+  edition: 'canon', points: 120, area: 'park', walks: Object.fromEntries([...ids, 'den'].map((k) => [k, 1])),
+  unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'park', 'docks', 'fair', 'farm', 'seaside', 'lighthouse', 'greenhouse', 'roofs', 'market', 'house', 'reef'] },
+  equipped: { cat: 'tabby' }, jobs: { done: {}, last: {}, album: {} }, placeStories: {},
+};
+const model = walkMapModel(state, CATALOG);
+const sc = createWorldScene({ reduced: true });
+document.getElementById('host').append(sc.canvas);
+sc.resize(innerWidth, innerHeight);
+sc.setModel(model);
+sc.setCat(buildCat('tabby', {}));
+const stop = (id) => model.stops.find((s) => s.id === id);
+// the cat on a road, part way along it (so a picture shows whether she stands on the slope)
+const standOn = (a, b, t) => {
+  const l = model.links.find((k) => (k.a === a && k.b === b) || (k.a === b && k.b === a));
+  const p = l.pts[Math.floor(l.pts.length * t)], q = l.pts[Math.floor(l.pts.length * t) + 1];
+  sc.putCat(p[0], p[1], p[2], Math.atan2(-(q[0] - p[0]), -(q[1] - p[1])));
+  return p;
+};
+const shots = {
+  overview() { const s = stop('park'); sc.putCat(s.x, s.z, s.h, 0); sc.setOverview(true); },
+  farm() { const p = standOn('park', 'farm', 0.6); sc.setOverview(false); sc.follow(p[0], p[1] - 4, p[2]); },
+  seaside() { const p = standOn('docks', 'seaside', 0.8); sc.setOverview(false); sc.follow(p[0], p[1] - 4, p[2]); },
+  gorge() { const p = standOn('gorge', 'neighborhood', 0.35); sc.setOverview(false); sc.follow(p[0], p[1] - 6, p[2]); },
+  town() { const p = standOn('neighborhood', 'roofs', 0.5); sc.setOverview(false); sc.follow(p[0], p[1], p[2]); },
+  // the camera low over her shoulder (map-camera's tilt), over the hills: it must stay above the land and the landmarks
+  lowmoor() { const p = standOn('moor', 'gorge', 0.3); sc.setOverview(false); sc.follow(p[0], p[1], p[2]); sc.cam?.tiltBy(-3, true); },
+  lowgorge() { const p = standOn('gorge', 'neighborhood', 0.55); sc.setOverview(false); sc.follow(p[0], p[1], p[2]); sc.cam?.tiltBy(-3, true); },
+};
+window.__shot = async (name) => {
+  shots[name]?.();
+  for (let i = 0; i < 3; i++) sc.step(1);
+  if (name.startsWith('low')) sc.cam?.tiltBy(0, true); // (tilt first, then the glide settles)
+  sc.render(0);
+  await new Promise((r) => setTimeout(r, 300));
+  return name;
+};
+window.__ready = true;
+</script>

@@ -223,7 +223,7 @@ function walkFrame() {
     session.weather.update(dt, camera.position, camera);
     // After the weather: a rainbow's sun write becomes the base the Gorge shades.
     session.areaLife.update(dt, t, session.cat.position, camera, session);
-    session.job?.update(dt, t, session.cat.position, camera, session); session.errands?.update(dt); // the place job (src/jobs/live.js), the errands
+    session.job?.update(dt, t, session.cat.position, camera, session); session.errands?.update(dt); session.homeCue?.tick(dt); // the place job (src/jobs/live.js), the errands
     session.secrets.update(dt, t, session.cat.position, player.speed);
     session.goldMice.update(t);
     // After player.update: a chase scamper overrides the cat's position.
@@ -353,7 +353,7 @@ function walkFrame() {
     // ...and with the Twitchy Nose, the trail to the find (after the
     // treasure sniff, which advances walkTime).
     tickFindNose(session, dt, progression.state);
-    tips.update(session, dt);
+    tips.update(session, dt); session.greetCue?.update(dt); // (the one-goal walks' cat cue, game/greetcue.js)
     session.fx.update(dt, camera);
     session.skyLife.update(dt);
     // Water and wind both stay on REAL dt/t, never the slow-mo `wdt` above.

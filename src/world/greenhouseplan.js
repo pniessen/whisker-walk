@@ -227,6 +227,24 @@ function shedWalls() {
   const fill = [x0 + 1.4, SHED.x, x1 - 1.4].map((x) => c(x, SHED.z, 1.4));
   return [...run(x0, z0, x1, z0), ...run(x0, z1, x1, z1), ...run(x0, z0 + 0.7, x0, z1 - 0.7), ...run(x1, z0 + 0.7, x1, z1 - 0.7), ...fill];
 }
+// The bean poles' A-frames (greenhouseparts.js shedKit): two rows of four, east of the cold frames. [x, z].
+export const BEAN_POLES = Object.freeze([0, 1].flatMap((r) => [0, 1, 2, 3].map((i) => Object.freeze([33 + r * 1.6, 8 + i * 1.3]))));
+export const HOOK_POST = Object.freeze({ x: POTTING.canHome.x - 0.6, z: POTTING.canHome.z - 0.3 });
+export const LIVING_POSTS = Object.freeze({
+  scarecrow: P2(KITCHEN_BED.x + 3.3, KITCHEN_BED.z - 0.2),
+  birdhouse: P2(34, 21.6),
+  pinwheel: P2(KITCHEN_BED.x - 2.6, KITCHEN_BED.z - 1.9),
+});
+const SOLID_EXTRAS = Object.freeze([
+  ...TREE_FERN_SPOTS.filter(([x, z]) => Math.hypot(x - ISLAND.x, z - ISLAND.z) > ISLAND.r).map(([x, z]) => c(x, z, 0.4)),
+  ...MONSTERA_SPOTS.map(([x, z]) => c(x, z, 0.5)),
+  ...ALL_POT_SPOTS.map((p) => c(p.x, p.z, 0.34)),
+  c(HOOK_POST.x, HOOK_POST.z, 0.1),
+  ...BEAN_POLES.map(([x, z]) => c(x, z, 0.25)),
+  c(LIVING_POSTS.scarecrow.x, LIVING_POSTS.scarecrow.z, 0.3),
+  c(LIVING_POSTS.birdhouse.x, LIVING_POSTS.birdhouse.z, 0.2),
+  c(LIVING_POSTS.pinwheel.x, LIVING_POSTS.pinwheel.z, 0.15),
+]);
 export const GREENHOUSE_COLLIDERS = Object.freeze([
   ...houseWalls(),
   ...PALM_SPOTS.map(([x, z]) => c(x, z, 0.6)),
@@ -249,6 +267,10 @@ export const GREENHOUSE_COLLIDERS = Object.freeze([
   ...COLD_FRAMES.map((f) => run(f.x - 0.45, f.z, f.x + 0.45, f.z, 0.45, 0.9)).flat(),
   ...run(LOG.x, LOG.z - LOG.length / 2 + 0.5, LOG.x, LOG.z + LOG.length / 2 - 0.5, 0.45, 0.9),
   ...TREE_SPOTS.map(([x, z]) => c(x, z, 0.5)),
+  // the solid pass (2026-12-07, a playtest: the cat walked through "a bunch of objects"): the hall's tree ferns (the one on the island is
+  // under the ring) and monstera, the fourteen clay garden pots, the can's hook post, the two rows of bean poles, the scarecrow, the
+  // birdhouse pole and the pinwheel pole (the last three are drawn by greenhouseliving.js: SCARECROW, BIRDHOUSE, PINWHEEL; a test holds the equal)
+  ...SOLID_EXTRAS,
   ...R.ROOM_COLLIDERS,
 ]);
 
