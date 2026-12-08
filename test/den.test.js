@@ -7,6 +7,11 @@ import {
   canReach, perchKind, visiblePerches,
 } from '../src/climbing.js';
 import { createProgression } from '../src/progression.js';
+import { DEN_OWNED_MAX } from '../src/denrecord.js';
+import { PLAYROOM_SPOTS } from '../src/denrooms.js';
+import { setUpstairsForced } from '../src/upstairsflag.js';
+// The den's own pieces: not the Travelling Cart's (test/cart.test.js) nor the Upstairs' rooms and room pieces (test/upstairs.test.js), which have ladders of their own.
+const downstairs = (/** @type {{ cart?: number, room?: boolean, forRoom?: string }} */ i) => i.cart === undefined && !i.room && !i.forRoom;
 import { stubCanvasDocument } from './helpers/canvas.js';
 
 // Must be installed before the world module imports.
@@ -43,7 +48,7 @@ describe('DEN_ITEMS', () => {
   });
 
   it('prices every piece on the shipped ladder (15-60 paw points)', () => {
-    for (const [id, item] of Object.entries(DEN_ITEMS).filter(([, i]) => i.cart === undefined)) { // (the Travelling Cart's pieces have their own ladder, test/cart.test.js)
+    for (const [id, item] of Object.entries(DEN_ITEMS).filter(([, i]) => downstairs(i))) { // (the cart's and the Upstairs' pieces have their own ladders)
       expect(typeof item.name, id).toBe('string');
       expect(item.name.length, id).toBeGreaterThan(0);
       expect(Number.isInteger(item.price), id).toBe(true);
@@ -51,12 +56,12 @@ describe('DEN_ITEMS', () => {
       expect(item.price, id).toBeLessThanOrEqual(60);
     }
     // the cat tree stays the statement piece
-    const dearest = Math.max(...Object.values(DEN_ITEMS).filter((i) => i.cart === undefined).map((i) => i.price));
+    const dearest = Math.max(...Object.values(DEN_ITEMS).filter(downstairs).map((i) => i.price));
     expect(DEN_ITEMS.cattree.price).toBe(dearest);
   });
 
-  it('stays inside progression.js DEN_OWNED_MAX (32) — a save can own the lot', () => {
-    expect(Object.keys(DEN_ITEMS).length).toBeLessThanOrEqual(32);
+  it('stays inside the save\'s DEN_OWNED_MAX (src/denrecord.js; 64 since the Upstairs) — a save can own the lot', () => {
+    expect(Object.keys(DEN_ITEMS).length).toBeLessThanOrEqual(DEN_OWNED_MAX);
   });
 
   it('is buyable end to end for every id, new ones included', () => {
@@ -64,11 +69,14 @@ describe('DEN_ITEMS', () => {
       const p = createProgression({ getItem: () => null, setItem: () => {} });
       p.state.points = item.price;
       setCartForced(item.cart !== undefined); setCartWeekForced(item.cart === undefined ? null : item.cart + 1);
+      setUpstairsForced(!!(item.room || item.forRoom)); // the Upstairs' rows are sold only with ?upstairs=1
+      if (item.forRoom) p.state.den.owned.push(item.forRoom); // a room's piece only once the room is hers
       expect(p.buyDenItem(id), id).toBe(true);
       expect(p.state.den.owned, id).toContain(id);
-      expect(p.placeDenItem(DEN_SPOTS[0].id, id), id).toBe(true);
+      // a room is never placed; a room's piece stands on its room's spots; everything else on the den's
+      expect(p.placeDenItem(item.forRoom ? PLAYROOM_SPOTS[0].id : DEN_SPOTS[0].id, id), id).toBe(!item.room);
     }
-    setCartForced(null); setCartWeekForced(null);
+    setCartForced(null); setCartWeekForced(null); setUpstairsForced(null);
   });
 });
 
@@ -81,7 +89,9 @@ describe('DEN_SPOTS', () => {
 
   it('has an anchor for every catalog piece, so nothing is unplaceable', () => {
     // (the cart's pieces are swapped in, not added: a spot holds one at a time)
-    expect(DEN_SPOTS.length).toBeGreaterThanOrEqual(Object.values(DEN_ITEMS).filter((i) => i.cart === undefined).length);
+    expect(DEN_SPOTS.length).toBeGreaterThanOrEqual(Object.values(DEN_ITEMS).filter(downstairs).length);
+    // (and the Playroom has a spot for each of its own pieces)
+    expect(PLAYROOM_SPOTS.length).toBeGreaterThanOrEqual(Object.values(DEN_ITEMS).filter((i) => i.forRoom === 'room1').length);
   });
 
   it('every spot has a numeric position inside the 16x16 room (bounds ±8)', () => {

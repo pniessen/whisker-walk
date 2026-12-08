@@ -194,7 +194,7 @@ describe('what is off on the Moon (spec 5.3)', () => {
   });
   it('the sound is not the den\'s fire: the Moon is not an indoor place (the list is exactly the den and the house)', () => {
     expect(isIndoor('moon')).toBe(false);
-    expect(INDOOR_AREAS).toEqual(['den', 'house']);
+    expect(INDOOR_AREAS).toEqual(['den', 'house', 'upstairs', 'playroom']); // (and the den's Upstairs)
   });
   it('the daily goals are gone on the first frame (session.goals null, the HUD panel hidden) and the birdsong and crickets are stopped; the den\'s fire is never started', () => {
     const el = { classList: { add: vi.fn() } };
