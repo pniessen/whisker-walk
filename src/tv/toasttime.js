@@ -13,6 +13,7 @@ export const tvToastTiming = Object.freeze({
   cap: TV_MAX_TOASTS,
   ripe: TV_TOAST_RIPE_MS,
   /** Milliseconds a toast with these words stays up; `waiting` is how many lines queue behind it. */
+  /** @param {unknown} text */
   life(text, waiting = 0) {
     const t = String(text ?? '');
     if (LONG_KIND.test(t)) return TV_TOAST_MAX_MS;

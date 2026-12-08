@@ -22,8 +22,8 @@ registerLighthouseActs();
 
 export const NEEDS_PEOPLE = true; // the keeper is a person and the Lighthouse pack has no people kit: the jobs layer loads it for this place (places/registry.js)
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person, critter and cat models face -z
+const at2 = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {{ x: number, z: number }} */ from, /** @type {{ x: number, z: number }} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person, critter and cat models face -z
 const CRAB_AT = CRAB_PATH[0];
 
 const GLASSES = Object.freeze({

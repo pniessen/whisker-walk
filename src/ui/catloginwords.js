@@ -14,7 +14,7 @@ export const LINES = Object.freeze({
   'catlogin.bring.label': 'Cat code from my other device',
   'catlogin.bring.placeholder': 'WORD · WORD · WORD · WORD',
   'catlogin.bring.hint': 'Type the four words. Spaces or dashes are fine.',
-  'catlogin.chip.snap': (word) => `Did you mean ${word}?`,
+  'catlogin.chip.snap': (/** @type {string} */ word) => `Did you mean ${word}?`,
   'catlogin.new.notkept': 'This device could not keep the new code. Write it down now.',
   // the sheet once the cat is saved
   'catlogin.linked.tag': 'saved to the cloud after every trip',
@@ -23,7 +23,7 @@ export const LINES = Object.freeze({
   'catlogin.change.note': 'Other devices will need the new code.',
   'catlogin.change.no': 'Keep it',
   'catlogin.change.yes': 'Yes, change it',
-  'catlogin.unlink.note': (words) => `Your cat code is ${words}. Write it down. It’s the only way to get this cat back.`,
+  'catlogin.unlink.note': (/** @type {string} */ words) => `Your cat code is ${words}. Write it down. It’s the only way to get this cat back.`,
   'catlogin.preview.cloud': 'In the cloud',
   // New player (moved here from Game settings)
   'catlogin.newplayer': 'New player',
@@ -39,7 +39,7 @@ export const LINES = Object.freeze({
   'catlogin.hop.steps': 'On the other device tap Load cat, then I have a hop code. Type:',
   'catlogin.hop.life': 'Good for 10 minutes.',
   'catlogin.hop.cancel': 'Cancel',
-  'catlogin.hop.asked': (name) => `A device wants to bring ${name || 'your cat'}. Is that you?`,
+  'catlogin.hop.asked': (/** @type {string | undefined} */ name) => `A device wants to bring ${name || 'your cat'}. Is that you?`,
   'catlogin.hop.yes': 'Yes, allow',
   'catlogin.hop.no': 'No',
   'catlogin.hop.allowed': 'Done. Your cat is going to the other device.',

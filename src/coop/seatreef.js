@@ -8,13 +8,13 @@ import './words.js';
 // the seal ride's numbers (world/reefsealride.js SEAL; test/coopseats.test.js holds them equal: that file is a Reef stage chunk and must not be pulled into this one)
 export const SEAL = Object.freeze({ reach: 3.6, seconds: 40, seatUp: 0.3, journalKey: 'reef-seal-ride', journalPage: 'rfseal' });
 
-export function createSeat(host) {
+export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ host) {
   let seal = -1, t = 0, wantOn = -1, wantOff = false, want = /** @type {{ kind: string, line: string, seal?: number } | null} */ (null), yaw = 0;
   const px = { x: 0, z: 0 };
   const seals = () => (host.life?.spottable ?? []).filter((e) => e.type === 'rfseal').slice(0, 2);
   const sr = () => host.life?.sealRide;
-  const gy = (x, z) => host.session()?.ground?.y(x, z) ?? 0;
-  const out = (body, player, soft) => {
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => host.session()?.ground?.y(x, z) ?? 0;
+  const out = /** @param {boolean} [soft] */ (/** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player, soft) => {
     if (seal < 0) return;
     sr()?.credit({ kind: 'seal-out', seal });
     seal = -1; t = 0;
@@ -25,7 +25,7 @@ export function createSeat(host) {
   };
   const source = {
     forCats: 'two',
-    promptAt(c) {
+    promptAt(/** @type {import('../types/coop.js').XYZ | null | undefined} */ c) {
       want = null;
       if (!c) return null;
       if (seal >= 0) want = { kind: 'off', line: phrase('coop.seat.seal.off') };
@@ -52,7 +52,7 @@ export function createSeat(host) {
   return {
     sources: [source],
     riding: () => seal >= 0,
-    carry(dt, body, player) {
+    carry(/** @type {number} */ dt, /** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) {
       if (!body || !player) return false;
       if (wantOn >= 0 && seal < 0) {
         const i = wantOn;
@@ -82,6 +82,6 @@ export function createSeat(host) {
       player.halt?.();
       return true;
     },
-    release(body, player) { wantOn = -1; wantOff = false; want = null; out(body, player); },
+    release(/** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) { wantOn = -1; wantOff = false; want = null; out(body, player); },
   };
 }

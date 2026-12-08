@@ -15,7 +15,7 @@ export const TRIAL_LINES = Object.freeze({
   'trial.fail.hazard': 'Watch for the warning next time!',
   'trial.again': 'Again',
   'trial.stop': 'Stop',
-  'trial.hoop': (n, total) => `Hoop ${n} of ${total}`,
+  'trial.hoop': (/** @type {number} */ n, /** @type {number} */ total) => `Hoop ${n} of ${total}`,
   'trial.cheer': 'Nice leaping! 🎉',
   'trial.footer.keys': 'E or Enter: first button    Esc: second button',
   'trial.footer.pad': 'A: first button    B: second button',

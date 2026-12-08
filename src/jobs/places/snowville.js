@@ -21,8 +21,8 @@ registerJobText({
 });
 registerSnowvilleActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person model faces -z
+const at2 = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {{ x: number, z: number }} */ from, /** @type {{ x: number, z: number }} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person model faces -z
 // the baker: a white cap and apron-white jumper, flour on his trousers' colour
 const BAKER_DRESS = { sex: 'm', skin: 0xe8c4a4, height: 1.74, top: { kind: 'jumper', color: 0xf2eee4 }, bottom: { kind: 'trousers', color: 0x6a5a4a }, shoes: 0x4a3a2c, hat: { kind: 'cap', color: 0xf8f4ea }, glasses: false };
 

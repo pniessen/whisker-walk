@@ -83,7 +83,7 @@ export function hurtSpot(place) {
 }
 
 /** The hurt warrior: the cast's first warrior (slot 4), so she knows him by his coat. @param {string} place */
-export const hurtCat = (place) => castFor(place).find((m) => m.slot === 4) ?? null;
+export const hurtCat = (place) => castFor(place).find((/** @type {import('../types/clancast.js').CastMember} */ m) => m.slot === 4) ?? null;
 
 // The old medicine cat's coat: a row of this clan's palette picked by a seed of her own (never a cast cat's seat), and her name: the
 // name of a cat of the neighbouring clan's cast (so it is a name of the set in use, never a character's, never one of this camp's).
@@ -106,7 +106,7 @@ export function pileOrder(place) {
 // ---- the elder's quest (section 5.2): the camp's old cat is the mentor and sits where the camp seats her -------------------------
 
 /** The cast cat in a slot (the elder is slot 1, the kits 2 and 3, the first apprentice 7). @param {string} place @param {number} slot */
-export const castMember = (place, slot) => castFor(place).find((m) => m.slot === slot) ?? null;
+export const castMember = (place, slot) => castFor(place).find((/** @type {import('../types/clancast.js').CastMember} */ m) => m.slot === slot) ?? null;
 
 /** Where the camp's elder sits (the cast's own seat, slot 1 is elders[0]). @param {string} place @returns {Pt | null} */
 export function elderSeat(place) {

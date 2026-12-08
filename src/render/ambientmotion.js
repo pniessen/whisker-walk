@@ -1,11 +1,11 @@
 // The per-kind spawn and step rules for ambient.js (split out of createAmbient;
 // see docs/file-splitting.md). Same numbers, same order of random draws.
 
-export const smooth = (a, b, v) => {
+export const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ v) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-export const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+export const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // Leaves.
 const LEAF_RANGE = 26; // only trees this close to the view drop leaves
@@ -41,17 +41,17 @@ const FLUFF_SPAN = 11;
 // createMotion(ctx) — ctx: { kind, cap, buf, st, rand, anchors, shore, canal,
 // bounds, colliders, ground, kept, setColour }. `buf` holds the per-particle
 // typed arrays; `st` is the shared mutable state { focus, wx, wz, wet }.
-export function createMotion(ctx) {
+export function createMotion(/** @type {import('../types/render.js').MotionCtx} */ ctx) {
   const { kind, cap, buf, st, rand, anchors, shore, canal, bounds, colliders, ground, kept, setColour } = ctx;
   const { mode, age, life, bx, by, bz, p0, p1, p2, p3, anchor, alpha } = buf;
   const leafColours = LEAF_COLOURS;
-  const wait = (i, lo, hi) => {
+  const wait = (/** @type {number} */ i, /** @type {number} */ lo, /** @type {number} */ hi) => {
     mode[i] = 0;
     age[i] = -(lo + rand() * (hi - lo));
     alpha[i] = 0;
   };
 
-  function spawnLeaf(i) {
+  function spawnLeaf(/** @type {number} */ i) {
     // Reservoir-pick a tree near the view: no array built per spawn.
     let pick = -1;
     let seen = 0;
@@ -80,7 +80,7 @@ export function createMotion(ctx) {
     setColour(i, leafColours[Math.floor(rand() * leafColours.length)]);
   }
 
-  function stepLeaf(i, dt, out) {
+  function stepLeaf(/** @type {number} */ i, /** @type {number} */ dt, /** @type {import('../types/render.js').Mote} */ out) {
     if (mode[i] === 0) {
       age[i] += dt;
       if (age[i] >= 0) spawnLeaf(i);
@@ -145,7 +145,7 @@ export function createMotion(ctx) {
     if (a > life[i] + LEAF_FADE) wait(i, 0.5, 3);
   }
 
-  function spawnSpray(i) {
+  function spawnSpray(/** @type {number} */ i) {
     if (Math.abs(st.focus.x - /** @type {NonNullable<typeof shore>} */ (shore).minX) > SPRAY_REACH) { wait(i, 1, 2); return; }
     bx[i] = /** @type {NonNullable<typeof shore>} */ (shore).minX - 0.8 + rand() * 2.4; // either side of the waterline
     bz[i] = clamp(st.focus.z + (rand() * 2 - 1) * SPRAY_SPAN, bounds.minZ + 1, bounds.maxZ - 1);
@@ -159,7 +159,7 @@ export function createMotion(ctx) {
     setColour(i, 0xf2f6f8);
   }
 
-  function stepSpray(i, dt, out) {
+  function stepSpray(/** @type {number} */ i, /** @type {number} */ dt, /** @type {import('../types/render.js').Mote} */ out) {
     age[i] += dt;
     if (mode[i] === 0 && age[i] >= 0) spawnSpray(i);
     if (mode[i] === 0) { out.y = -10; out.x = bx[i]; out.z = bz[i]; return; }
@@ -181,7 +181,7 @@ export function createMotion(ctx) {
 
   // Motes and fluff share one behaviour: born somewhere near the view, ride
   // the wind with a slow wander, fade in and out. Fluff rides it harder.
-  function spawnDrifter(i) {
+  function spawnDrifter(/** @type {number} */ i) {
     let x;
     let z;
     if (kind === 'motes') {
@@ -206,7 +206,7 @@ export function createMotion(ctx) {
     setColour(i, kind === 'motes' ? 0xfff0c8 : 0xf6f6ee);
   }
 
-  function stepDrifter(i, dt, out) {
+  function stepDrifter(/** @type {number} */ i, /** @type {number} */ dt, /** @type {import('../types/render.js').Mote} */ out) {
     age[i] += dt;
     if (mode[i] === 0 && age[i] >= 0) spawnDrifter(i);
     if (mode[i] === 0) { out.y = -10; out.x = bx[i]; out.z = bz[i]; return; }
@@ -259,14 +259,14 @@ export function createMotion(ctx) {
       near[j] = k;
     }
   }
-  function initMoth(i) {
+  function initMoth(/** @type {number} */ i) {
     p0[i] = rand() * Math.PI * 2;
     p1[i] = (rand() < 0.5 ? -1 : 1) * (1.3 + rand() * 1.0); // orbit, rad/s
     p2[i] = 0.42 + rand() * 0.3; // orbit radius, clear of the 0.22 globe
     p3[i] = 0.6 + rand() * 0.5; // bob frequency
     setColour(i, 0xf3e6c4);
   }
-  function stepMoth(i, dt, t, out) {
+  function stepMoth(/** @type {number} */ i, /** @type {number} */ dt, /** @type {number} */ t, /** @type {import('../types/render.js').Mote} */ out) {
     const lamp = near[Math.floor(i / MOTHS_PER_LAMP)];
     if (lamp !== anchor[i]) {
       anchor[i] = lamp;

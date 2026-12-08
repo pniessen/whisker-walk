@@ -68,6 +68,7 @@ export function createTrialUi(input, { touch = false } = {}) {
       card.appendChild(el('div', { fontSize: '1.1em' }, c.title));
       if (c.line) card.appendChild(el('div', { fontSize: '0.8em', opacity: '0.85', marginTop: '0.25em' }, c.line));
       const row = el('div', { display: 'flex', gap: '0.6em', justifyContent: 'center', marginTop: '0.6em' });
+      /** @param {string} label @param {boolean} primary @param {() => void} fn */
       const btn = (label, primary, fn) => {
         const b = el('button', { pointerEvents: 'auto', font: 'inherit', padding: '0.25em 1.1em', borderRadius: '1em', border: primary ? 'none' : `2px solid ${ACCENT}`, background: primary ? ACCENT : 'transparent', color: primary ? '#1e1828' : '#fff', fontWeight: '800', cursor: 'pointer' }, label);
         b.addEventListener('click', fn);
