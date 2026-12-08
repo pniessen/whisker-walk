@@ -5,6 +5,7 @@ import { LAND } from '../territories.js';
 import { STREET_LAND, GATE_LAND, TOWN_LAND } from '../worldmap.js';
 import { SCALE, MOON_H, buildLinks, buildGraph, atNode, nearest, route, reachable } from './graph.js';
 import { foundPairs, addTunnelEdges } from './tunnels.js';
+import { groundH } from './terrain.js';
 
 const LANDS = { ...LAND, ...STREET_LAND, ...GATE_LAND, ...TOWN_LAND };
 
@@ -34,7 +35,7 @@ export function walkMapModel(state, catalog, { touch = false } = /** @type {{ to
   const wm = worldMapModel(state, catalog, { touch });
   const stops = wm.regions.map((r) => ({
     id: r.areaId, regionId: r.id, name: r.name, kind: r.kind,
-    x: r.x * SCALE, z: r.y * SCALE, h: r.id === 'moon' ? MOON_H : 0,
+    x: r.x * SCALE, z: r.y * SCALE, h: r.id === 'moon' ? MOON_H : r.afar ? 0 : groundH(r.x * SCALE, r.y * SCALE), // (on its terrace)
     afar: !!r.afar, owned: !!r.owned, selected: !!r.selected, locked: !!r.locked, canOpen: !!r.canOpen, price: r.price, status: r.status,
     line: r.line, mapLine: r.mapLine, next: wm.next === r.id || wm.next === r.areaId, color: LANDS[r.id] ?? '#b9dc8f',
     open: isOpen(r),

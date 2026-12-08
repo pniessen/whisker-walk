@@ -7,6 +7,7 @@
 import { TUNNEL_PAIRS } from '../tunnelpairs.js';
 import { tunnelsOn } from '../tunnelflag.js';
 import { measure } from './graph.js';
+import { groundH } from './terrain.js';
 
 export const BURROW_OFF = 3.6; // scene units from a stop's centre, towards the other end: the burrow mark's spot (on the plaza)
 export const DIVE = 6; // how far under the land the cat goes at the middle of the way
@@ -72,7 +73,7 @@ export function burrowMarks(stops, found) {
     holes.push({ ...A, h: sa.h, yaw: Math.atan2(sb.x - sa.x, sb.z - sa.z) }, { ...B, h: sb.h, yaw: Math.atan2(sa.x - sb.x, sa.z - sb.z) });
     const len = Math.hypot(B.x - A.x, B.z - A.z);
     const n = Math.max(0, Math.floor(len / 4) - 1);
-    for (let i = 1; i <= n; i++) { const t = i / (n + 1); dots.push({ x: A.x + (B.x - A.x) * t, z: A.z + (B.z - A.z) * t, h: sa.h + (sb.h - sa.h) * t }); }
+    for (let i = 1; i <= n; i++) { const t = i / (n + 1), x = A.x + (B.x - A.x) * t, z = A.z + (B.z - A.z) * t; dots.push({ x, z, h: groundH(x, z) }); } // (on the land above the way)
   }
   return { holes, dots };
 }
