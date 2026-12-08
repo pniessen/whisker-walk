@@ -29,7 +29,7 @@
   "src/ui/denshopview.js::createDenShopView": 332,
   "src/ui/dressingroomview.js::createDressingRoom": 683,
   "src/ui/homebase.js::(anonymous in createHomeBase)#4": 515,
-  "src/ui/homebase.js::createHomeBase": 2509,
+  "src/ui/homebase.js::createHomeBase": 2508,
   "src/ui/hud.js::createHud": 313,
   "src/ui/minimap.js::createMinimap": 473,
   "src/weather.js::createWeather": 303
