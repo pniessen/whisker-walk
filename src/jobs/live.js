@@ -18,7 +18,7 @@ import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
-import { enterKind, updateKind, exitKind, resetKind, canInteract, makeCast } from './kindslive.js';
+import { enterKind, updateKind, exitKind, resetKind, canInteract, makeCast, SEARCH } from './kindslive.js';
 import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone } from './tools.js';
 
 // ENDINGS[recipe.ending](ctx) -> { update(dt) -> true when over, dispose() } | null. A place registers its finish scenes here (2 to 4 s; a still pose when reduced).
@@ -49,6 +49,24 @@ export function resumedState(saved) {
   const state = { ...(saved.state && typeof saved.state === 'object' ? saved.state : {}) };
   for (const k of CARRY_FLAGS) delete state[k];
   return { ...saved, state };
+}
+
+// Standing in the first listen's zone already (beside the juggler): the 3 s fly-away would only hold her still where she waits, so there is none; the listen answers at once.
+const inListenZone = (/** @type {StepLike | undefined} */ step, /** @type {Pt | undefined} */ cat) => step?.kind === 'listen' && !!cat && !!step.where && dist2d(cat, step.where) <= (step.where.r ?? 0);
+/** @typedef {{ x: number, z: number }} Pt */
+/** @typedef {{ kind?: string, items?: Pt[], where?: Pt & { r?: number }, handoff: { at: Pt, actor?: { who?: string } }, beacon: { actor?: { who?: string } }, notice: { x: number, y: number, z: number } }} StepLike */
+// A listen step is open and she is already AT the next step's target (one of its search items, else its zone): the listen is done, the next opens with her there.
+export const atNextTarget = (/** @type {StepLike | undefined} */ step, /** @type {StepLike | undefined} */ next, /** @type {Pt} */ cat) => step?.kind === 'listen' && !!next && (next.kind === 'search' ? (next.items ?? []).some((p) => dist2d(cat, p) <= SEARCH.FOUND) : !!next.where && !!step.where && dist2d(step.where, next.where) > (next.where.r ?? 0) && dist2d(cat, next.where) <= (next.where.r ?? 0)); // (a next zone that holds the listen's own zone is walked into, not skipped to)
+
+// A press that is no interact must never be silent: by a twinkle of a later step she cannot take yet, or beside the step's actor, the actor calls and she turns to it.
+/** @param {{ steps: StepLike[] }} recipe @param {number} stepIndex @param {{ actors: Map<string, { call?: () => void, group?: { position: Pt } }> } | null} handle @param {{ cat: { position: Pt }, notice: unknown }} session @param {{ play: (name: string, at: Pt, o: object) => unknown }} cues @param {number} now */
+function answerPress(recipe, stepIndex, handle, session, cues, now) {
+  const step = recipe.steps[stepIndex], cat = session.cat.position;
+  const a = handle?.actors.get(step.handoff.actor?.who ?? step.beacon.actor?.who ?? ''), at = a?.group?.position;
+  if (!handle || !(recipe.steps.some((s, j) => j > stepIndex && s.items?.some((p) => dist2d(cat, p) <= SEARCH.FOUND)) || (at && dist2d(cat, at) <= 3))) return;
+  a?.call?.();
+  cues.play('call', at ?? step.handoff.at, { loop: false });
+  session.notice = { at: { x: step.notice.x, y: step.notice.y, z: step.notice.z }, until: now + 1.2, kind: 'perk' };
 }
 
 // Yes while she carries a job's item, or is within HUSH metres of anything the current step is about (before the first step: always).
@@ -241,7 +259,7 @@ function buildJob(ctx, undo) {
   }
 
   // ---- the API ------------------------------------------------------------------------
-  const glimpse = !ctx.skipGlimpse && !ctx.saved && !ctx.split && ctx.camera && ctx.hudRoot
+  const glimpse = !ctx.skipGlimpse && !ctx.saved && !ctx.split && !inListenZone(recipe.steps[0], session.cat?.position) && ctx.camera && ctx.hudRoot
     ? createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, premise: premiseText, caption: !ctx.cardShowedPremise, stops: recipe.glimpse, reduced, session, onDone: () => { glimpseLive = null; } })
     : null;
   let glimpseLive = glimpse;
@@ -292,7 +310,7 @@ function buildJob(ctx, undo) {
       return;
     }
     const f = buildFacts(dt);
-    f.secs = stepSecs; // (how long this step has been up: a listen step's `hold`)
+    f.secs = stepSecs;  if (atNextTarget(step, recipe.steps[stepIndex + 1], f.cat) && run.credit(stepIndex)) return stepDone(stepIndex, false); // skip ahead: she walked straight to what the listen points at
     const r = run.tick(f);
     if (r.failed) {
       retries += 1;
@@ -339,7 +357,7 @@ function buildJob(ctx, undo) {
       if (disposed || !active || stepIndex < 0) return;
       if (two?.holding) { two.ask(); return; }
       if (!clueOnly && handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
-      askCount += 1;
+      askCount += 1; if (!clueOnly) answerPress(recipe, stepIndex, handle, session, cues, now);
       clock.ask();
       topRung = Math.max(topRung, 3);
       lastRung = 3;
