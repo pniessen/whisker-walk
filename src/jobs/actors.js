@@ -253,6 +253,7 @@ export function createCritterActor(ctx, /** @type {{ type?: string, at?: { x?: n
 // place writer (or run before the jobs update, which writes the final position each frame). The object is made visible.
 // ON EXIT it is NEVER disposed or removed: its position, rotation, visibility and userData.jobHeld are put back as they were found, and
 // opts.hold(false) is called.
+const LOOK_TURN = 0.9; // rad (the head's own reach, cat/headaim.js): inside it the adopted body stays put
 export function createAdoptActor(ctx, opts = {}, k) {
   const obj = typeof opts.find === 'function' ? opts.find(k) : null;
   if (!obj?.position || !obj.rotation) return null;
@@ -267,7 +268,7 @@ export function createAdoptActor(ctx, opts = {}, k) {
   hold(true);
   const actor = {
     group: obj, adopted: true, voice: 'call',
-    lookAt(p) { if (p) m.faceTo(p.x, p.z); },
+    lookAt(p) { if (p && m.yawGoal === null && Math.abs(wrap(yawTo(obj.position.x, obj.position.z, p.x, p.z) - obj.rotation.y)) > LOOK_TURN) m.faceTo(p.x, p.z); }, // a look turns the body only when she is well off the target, then settles (the 'look' act calls this every frame: it never tracks her round)
     faceTo(p) { if (p) m.faceTo(p.x, p.z); },
     walkTo(p, speed = 1.2) { m.dest = dest(p); m.speed = speed; },
     sit() { m.dest = null; },
