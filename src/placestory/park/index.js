@@ -12,6 +12,8 @@ import { createChicks } from './chicks.js';
 import { createHerd } from './herd.js';
 import { createFlight } from './flight.js';
 import { createGuides } from './guides.js';
+import { createGlimpse, glimpseMark } from './glimpse.js';
+import { aimFor, createIdle, thirdAsk, cardHint, HINT, PERK_FOR, TROT_M } from './help.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {{ x: number, y: number, z: number }} At */
@@ -27,13 +29,15 @@ export const running = { now: /** @type {ReturnType<typeof start> | null} */ (nu
 
 /** @param {StoryHost} host */
 export function start(host) {
-  const walk = /** @type {{ audio?: { trill?: (v?: number, p?: number) => void, cluck?: (v?: number, p?: number) => void }, player?: { speed?: number, stalking?: boolean }, hud?: { setToastHold?(on: boolean): void } }} */ (/** @type {unknown} */ (host.walk));
+  const walk = /** @type {{ audio?: { trill?: (v?: number, p?: number) => void, cluck?: (v?: number, p?: number) => void }, player?: { speed?: number, stalking?: boolean, inputActive?: boolean, viewYaw?: () => number }, hud?: { setToastHold?(on: boolean): void }, camera?: import('three').Camera, haptics?: { play?(kind: string): void } }} */ (/** @type {unknown} */ (host.walk));
   const S = createParkScene(host);
   const today = dayStamp();
   const rec0 = host.record();
   let no = stageDue(rec0, today, nestDayAlways());
   let open = no >= 0;
   let scared = false, holding = false, clock = 0, glimpsed = false;
+  const eye = createGlimpse(walk, host.reducedMotion);
+  const idler = createIdle();
   let asks = /** @type {number[]} */ ([]);
   let thought = 0;
   const away = daysSince(rec0.slot[0], today);
@@ -63,6 +67,16 @@ export function start(host) {
   if (fetch) { S.cock.place(GATE); S.rest.set(S.cock, 'sing'); }
   const hold = (/** @type {boolean} */ on) => { if (on !== holding) { holding = on; walk.hud?.setToastHold?.(on); } };
 
+  // The idle help: her cat's ears turn to the next thing after 30 s, and after 75 s she trots a few metres that way, once.
+  function help(/** @type {number} */ dt, /** @type {number} */ t, /** @type {At} */ p, /** @type {number} */ sp) {
+    const ss = /** @type {{ notice?: unknown, autoTrot?: unknown }} */ (host.session);
+    const todo = idler.step(dt, !!stage, sp, walk.player?.inputActive === true);
+    if (todo === 'none') return;
+    const at = aimFor(no, stage?.targets?.() ?? [], p);
+    if (todo === 'perk') ss.notice = { at: { x: at.x, y: 0.4 + (at.h ?? 0), z: at.z }, until: t + PERK_FOR, kind: 'perk' };
+    else if (!ss.autoTrot) ss.autoTrot = { to: { x: at.x, z: at.z }, left: TROT_M };
+  }
+
   const live = {
     ownItems: true,
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {At} */ p) {
@@ -71,6 +85,9 @@ export function start(host) {
       const d = dist(p, OAK);
       if (!glimpsed) { // the change of the day, seen as it happens
         glimpsed = true;
+        const mark = open && !host.resumed ? glimpseMark(no) : null;
+        if (mark) eye.start(mark); // (a short ease to the day's new thing; not under reduced motion)
+        if (open) walk.haptics?.play?.('tap'); // the day's stage has appeared
         if (open && host.step() === STEP.NEST) S.pop(S.nest.eggs);
         if (open && host.step() >= STEP.MET) S.sparkle({ x: NEST.x, y: NEST.y + 0.3, z: NEST.z }, 0xfff2b0, 8);
       }
@@ -80,6 +97,7 @@ export function start(host) {
       guides?.update(dt, p);
       S.glint(stage?.targets?.() ?? [], p);
       hold(!!stage && d < 22);
+      help(dt, _t, p, sp);
       if (thought > 0) {
         thought -= dt;
         const h = S.hen.group.position;
@@ -88,6 +106,7 @@ export function start(host) {
         if (thought <= 0) S.thought.visible = false;
       }
     },
+    afterCamera(/** @type {number} */ dt) { eye.afterCamera(dt, host.cat.position); },
     prompt: (/** @type {At} */ p) => stage?.prompt?.(p) ?? null,
     interact() { stage?.interact?.(); },
     // Asking: a meow near the oak, the hen chinks; a second within a minute, a picture thought over her.
@@ -97,6 +116,11 @@ export function start(host) {
       asks.push(clock);
       S.voice.chink(dist(p, OAK));
       const icon = S.icons[THOUGHT_OF[no]];
+      if (thirdAsk(asks) && HINT[no]) { // the third: one line on the story card, read once
+        cardHint.text = HINT[no];
+        /** @type {{ storyCard?: { open(): void } }} */ (host.session).storyCard?.open();
+        cardHint.text = '';
+      }
       if (asks.length >= 2 && icon) {
         for (const o of Object.values(S.icons)) o.visible = o === icon;
         S.thought.visible = true;
@@ -106,6 +130,8 @@ export function start(host) {
     dispose() {
       stage?.dispose?.();
       guides?.dispose();
+      eye.stop();
+      cardHint.text = '';
       S.dispose();
       walk.hud?.setToastHold?.(false);
       if (running.now === live) running.now = null;
