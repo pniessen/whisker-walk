@@ -90,6 +90,7 @@ const SENTINELS = {
   holidays: { winter2026: 3 },
   holidayFinds: { christmas2026: 2 },
   garden: { seeds: { rose: 2 }, beds: [{ kind: 'sunflower', planted: '2026-12-01', watered: '2026-12-02' }, null, null, null] },
+  monthly: { month: '2027-02', found: ['mf-2027-02-0', 'mf-2027-02-3'] },
   sleepingCats: [{ id: CUSTOM_IDS[1], name: 'Zzz', personality: Object.keys(CUSTOM_PERSONALITIES)[0], look: LOOK }],
   trialRule: 1,
   catStats: { tabby: { grow: { speed: 1, agility: 0, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: [SKILL_IDS[0]] } },
