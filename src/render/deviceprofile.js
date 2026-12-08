@@ -28,7 +28,7 @@ const THERMAL = ['nominal', 'fair', 'serious', 'critical'];
 // there is nothing usable (no object, or no model and no memory figure).
 // Unknown fields are dropped; a field of the wrong type takes its harmless
 // value (no model, memory unknown, nominal, not low power, no haptics).
-export function sanitizeProfile(raw) {
+export function sanitizeProfile(/** @type {import('../types/render.js').DeviceRaw | null | undefined} */ raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const model = typeof raw.model === 'string' && /^[A-Za-z0-9,_-]{1,32}$/.test(raw.model) ? raw.model : '';
   const memoryGB = typeof raw.memoryGB === 'number' && Number.isFinite(raw.memoryGB) && raw.memoryGB > 0 && raw.memoryGB < 4096
@@ -37,7 +37,7 @@ export function sanitizeProfile(raw) {
   return {
     model,
     memoryGB,
-    thermal: THERMAL.includes(raw.thermal) ? raw.thermal : 'nominal',
+    thermal: THERMAL.includes(/** @type {string} */ (raw.thermal)) ? /** @type {string} */ (raw.thermal) : 'nominal',
     lowPower: raw.lowPower === true,
     haptics: raw.haptics === true,
   };
@@ -47,7 +47,7 @@ export function sanitizeProfile(raw) {
 // that throws, or no window at all, is "no profile".
 export function readDeviceProfile(win = globalThis) {
   try {
-    return sanitizeProfile(win?.[DEVICE_GLOBAL]);
+    return sanitizeProfile(/** @type {Record<string, import('../types/render.js').DeviceRaw | undefined> | undefined} */ (/** @type {unknown} */ (win))?.[DEVICE_GLOBAL]);
   } catch (err) {
     note('bridge', err);
     return null;
@@ -56,13 +56,13 @@ export function readDeviceProfile(win = globalThis) {
 
 // 'serious' and 'critical' are the two states iOS documents as "reduce your
 // work now": the system is already slowing the device to cool it.
-export function isHot(thermal) {
+export function isHot(/** @type {string | null | undefined} */ thermal) {
   return thermal === 'serious' || thermal === 'critical';
 }
 
 // 'iPad7,11' → { kind: 'iPad', major: 7, minor: 11 }; null for anything that
 // is not an iPhone or iPad identifier (a Mac's 'arm64', an empty string).
-export function modelFamily(model) {
+export function modelFamily(/** @type {unknown} */ model) {
   const m = /^(iPad|iPhone)(\d{1,2}),(\d{1,2})$/.exec(typeof model === 'string' ? model : '');
   return m ? { kind: m[1], major: Number(m[2]), minor: Number(m[3]) } : null;
 }
@@ -112,7 +112,7 @@ const UNDER_4GB = 3.4;
 // Anything else starts at 0, exactly as before the table existed: no profile
 // (Safari, desktop), an identifier this does not recognise, a future family.
 // ---------------------------------------------------------------------------
-export function startRungFor(profile) {
+export function startRungFor(/** @type {import('../types/render.js').DeviceRaw | null | undefined} */ profile) {
   const p = sanitizeProfile(profile);
   if (!p) return 0;
   const family = modelFamily(p.model);
@@ -139,7 +139,7 @@ export function startRungFor(profile) {
 }
 
 // One line for the ?perf readout, or '' when there is no profile.
-export function describeProfile(profile) {
+export function describeProfile(/** @type {ReturnType<typeof sanitizeProfile> | undefined} */ profile) {
   if (!profile) return '';
   const mem = profile.memoryGB === null ? '? GB' : `${profile.memoryGB} GB`;
   return `${profile.model || 'unknown model'} · ${mem} · thermal ${profile.thermal} · low power ${profile.lowPower ? 'on' : 'off'}`;

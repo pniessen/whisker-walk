@@ -10,7 +10,19 @@ import './longdry/words.js';
 import { longDryNext } from './longdry/nextwords.js';
 import { soFarNow } from './longdry/sofar.js';
 import { PLACE_STORIES } from './list.js';
+import { raftOn } from '../raftflag.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
+import { cardHint } from './park/help.js';
+
+const PARK_PREVIEW = 'Two blackbirds are building in the oak. The wind keeps undoing it.';
+// (the last three lines of the season so far)
+const parkSoFar = (/** @type {import('../types/placestory.js').PlaceStoryRecord} */ rec) => [
+  ...(rec.step >= 1 ? [PARK_PREVIEW] : []),
+  ...(rec.step >= 2 ? ['The nest is whole, and the hen has settled in it.'] : []),
+  ...(rec.step >= 3 ? ['There are three blue eggs. The magpie has been seen off.'] : []),
+  ...(rec.step >= 4 ? ['The chicks have hatched. You have seen four wide beaks.'] : []),
+  ...(rec.step >= 5 ? ['Both fledglings are safe under the bush.'] : []),
+].slice(-3);
 
 /** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */
 export const STORY_CARDS = {
@@ -67,6 +79,14 @@ export const STORY_CARDS = {
       ? [() => phrase('magpie.card.down'), ...(rec.flags & 32 ? [() => phrase('magpie.card.bell')] : []), ...(rec.flags & 64 ? [() => phrase('magpie.card.eye')] : [])]
       : [() => phrase('magpie.card'), () => phrase(rec.flags & 8 ? 'magpie.card.lured' : 'magpie.card.nest')]),
   },
+  // (the last three lines of the season so far; no `done` lines: once the chicks have flown, the Park's own card, with its job, is back)
+  park: {
+    title: 'The Blackbirds’ Tree',
+    preview: PARK_PREVIEW,
+    soFar: parkSoFar,
+    // (a third meow near the oak adds one line, once: park/help.js)
+    lines: (rec) => (rec?.done ? null : [...(rec && (rec.step || rec.flags) ? parkSoFar(rec) : [PARK_PREVIEW]), ...(cardHint.text ? [cardHint.text] : [])]),
+  },
   // (no `done` lines: when the story is told, the square's own card, with its six errands, is back)
   market: {
     title: 'A Button for a Key',
@@ -112,10 +132,21 @@ const longDryCard = (/** @type {string} */ place) => ({
     const wait = due.kind === 'prologue' || due.kind === 'visit' ? WHERE[place] : due.kind === 'ceremony' ? CAMP_WHERE[place] : LATER_WHERE[due.kind];
     const where = wait ? [wait] : [];
     if (due.kind === 'visit') return [() => phrase('longdry.card.trust', due.trusted, due.left), ...where];
-    return [() => phrase({ prologue: 'longdry.card.water', gathering: 'longdry.card.gathering', dam: 'longdry.card.dam', ceremony: 'longdry.card.camp' }[due.kind]), ...where];
+    return [() => phrase(/** @type {Record<string, string>} */ ({ prologue: 'longdry.card.water', gathering: 'longdry.card.gathering', dam: 'longdry.card.dam', ceremony: 'longdry.card.camp' })[due.kind]), ...where];
   },
 });
 for (const place of TERRITORIES) STORY_CARDS[place] = longDryCard(place);
+
+// The Driftwood Raft's card, only with ?raft=1: so it is not in STORY_CARDS, and every reader asks cardsNow().
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const RAFT_CARD = {
+  title: 'The Driftwood Raft',
+  preview: 'Something glints on a sandbar past the pier. On the south beach, old posts stick out of the sand.',
+  soFar: (rec) => (rec.step >= 2
+    ? ['The planks are on your raft.', 'Something still glints out on the sandbar.']
+    : ['An old raft. It needs five things.', 'First, planks: there is driftwood along the water’s edge.']),
+};
+export const cardsNow = () => (raftOn() ? { ...STORY_CARDS, seaside: RAFT_CARD } : STORY_CARDS);
 
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 
@@ -128,7 +159,7 @@ const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (ty
  * @param {string} place
  * @param {{ placeStories?: import('../types/placestory.js').PlaceStories, clanPick?: { mine?: string | null } } | null | undefined} state
  */
-export function placeTeaser(place, state, cards = STORY_CARDS) {
+export function placeTeaser(place, state, cards = cardsNow()) {
   const card = Object.hasOwn(cards, place) ? cards[place] : null;
   if (!card) return null;
   const rec = state?.placeStories?.[PLACE_STORIES[place]?.record ?? place];
@@ -136,7 +167,8 @@ export function placeTeaser(place, state, cards = STORY_CARDS) {
   return { title: say(card.title), line: rec?.done ? null : say(card.preview), finished: !!rec?.done };
 }
 
-export function placeStoryCard(place, state, on, cards = STORY_CARDS) {
+/** @param {string} place @param {import('../types/save.js').State | null | undefined} state @param {boolean} on */
+export function placeStoryCard(place, state, on, cards = cardsNow()) {
   const card = on && Object.hasOwn(cards, place) ? cards[place] : null;
   if (!card) return null;
   const rec = state?.placeStories?.[PLACE_STORIES[place]?.record ?? place];

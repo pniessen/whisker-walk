@@ -3,7 +3,7 @@
 import { LINES } from './jobwords.js';
 
 /** @type {Record<string, Function> & { THREE?: Record<string, unknown> }} */ let T = {}; // (loose on purpose: the tools are whatever walk.js hands in)
-export function useJobTools(t) {
+export function useJobTools(/** @type {typeof T} */ t) {
   T = t;
   t.addPhrases(LINES); // the job's own lines join the phrase table
 }
@@ -20,7 +20,7 @@ export const litMaterial = (/** @type {unknown[]} */ ...a) => T.litMaterial(...a
 export const recordJobDone = (/** @type {unknown[]} */ ...a) => T.recordJobDone(...a);
 
 // A copy of src/rng.js's mulberry32 (same numbers), so the chunk does not import it.
-export function mulberry32(seed) {
+export function mulberry32(/** @type {number} */ seed) {
   let a = seed >>> 0;
   return function () {
     a |= 0;

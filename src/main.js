@@ -195,7 +195,7 @@ function init() {
   const album = createAlbum(storage);
   const settings = createSettings(storage);
   // The layout profile writes html.<profile> and body.touch-mode (the one writer, src/profile.js).
-  startProfile(window, document, () => settings.get('profileOverride')); startPhoneSheet(); // the phone layout's sheet, as early as the profile says phone
+  startProfile(window, document); // ?profile= still forces a layout for testing; startPhoneSheet(); // the phone layout's sheet, as early as the profile says phone
   // Adaptive Auto quality: every device starts a walk on the high rung and
   // steps down live if its frames stay slow; the step is remembered per
   // device in localStorage['whisker-walk-adapt'] (never the save).
@@ -209,7 +209,7 @@ function init() {
   // The app's news about the device while the game is open: running hot, Low
   // Power Mode, memory short. Never fired in a browser. A memory warning also
   // lets go of the menu pictures (thumbnails.js), which are remade on demand.
-  let perfLog = /** @type {ReturnType<typeof import('./perflog.js').startPerfLog> | null} */ (null); // the device performance log (src/perflog.js, its own small chunk, started below)
+  let perfLog = /** @type {ReturnType<typeof import('./perflog.js').startPerfLog> | null} */ (null); // the device performance log (src/perflog.js, its own small chunk, started below; read from Game settings > For the game maker)
   window.addEventListener(DEVICE_EVENT, (e) => {
     perfLog?.onDevice(e.detail);
     qualityAdapter.deviceChanged(e.detail);
@@ -579,7 +579,7 @@ function init() {
   } = createWalkLifecycle({
     MP, pid, coarse, envMap, overlay, blockList,
     renderer, camera, composerRig,
-    player, progression, settings, hud, audio, music, log, touchUI, catVoice,
+    player, progression, settings, hud, audio, music, log, touchUI, catVoice, haptics,
     album,
     getCloud,
     sessionStore,

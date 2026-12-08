@@ -7,6 +7,7 @@ import { walkMapModel, tripTo, tripToPoint } from '../src/worldwalk/model.js';
 import { atNode, nearest, route, walkSeconds, MAX_S, measure } from '../src/worldwalk/graph.js';
 import { foundPairs, burrowMarks, burrowAt, tunnelPts } from '../src/worldwalk/tunnels.js';
 import { buildTerrain } from '../src/worldwalk/scene.js';
+import { groundH } from '../src/worldwalk/terrain.js';
 import { setTunnels } from '../src/tunnelflag.js';
 
 const ids = Object.keys(CATALOG.areas);
@@ -53,8 +54,10 @@ describe('the map\'s secret tunnels', () => {
     const sa = m.stops.find((s) => s.id === e.a);
     const sb = m.stops.find((s) => s.id === e.b);
     const pts = tunnelPts(sa, sb);
-    expect(pts[1][2]).toBe(0);
-    expect(Math.min(...pts.map((p) => p[2]))).toBeLessThan(-4);
+    expect(pts[1][2]).toBe(sa.h); // (the burrow is on the plaza, at its height on the land)
+    expect(Math.min(...pts.map((p) => p[2]))).toBeLessThan(Math.min(sa.h, sb.h) - 4);
+    const mid = pts[Math.floor(pts.length / 2)];
+    expect(mid[2]).toBeLessThan(groundH(mid[0], mid[1]) - 4); // under the land, wherever the hills are
     expect(e.len).toBeCloseTo(measure(pts).len, 6);
   });
   it('the cat takes the tunnel when it is shorter, and a walk through it is within the 2.6 s cap', () => {

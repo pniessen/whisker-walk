@@ -1386,6 +1386,7 @@ describe('the whole branch stands on the ground', () => {
     'tippables.js': [['pot', 'plant', 'bloom', 'canBody', 'spout', 'bin', 'lid'], 'tippable parts; the group sits at gy'],
     'yarddog.js': [['head', 'tail', 'leg'], 'dog parts; the dog group is placed on ground.y'],
     'farmmodels.js': [['head', 'leg', 'tail', 'mouth', 'skull', 'jaw', 'ears', 'e', 'beak'], 'parts of a farm animal (its neck, skull, jaw, ears, beak); its group is placed on ground.y (farmanimals.js)'],
+    'placestory/park/birds.js': [['head', 'w'], 'blackbird parts (head, wing) inside the bird group, which is placed on the ground by the scene'],
     'farmpose.js': [['m'], 'a duckling\'s body inside its group (placed on ground.y): its bob on the water, at rest under reduced motion'],
     'straylegend.js': [['glow'], 'the legendary glow, a child decal under the stray group'],
     'render/playermarks.js': [['d'], 'flatDisc: a disc inside a mark group whose origin is placed on ground.y'],

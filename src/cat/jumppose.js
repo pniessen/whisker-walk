@@ -21,6 +21,8 @@
 // Each channel is a curve of [time, value] keys, eased between them (cubic, through the keys).
 // Signs: body pitch + lifts the nose; a leg's swing + is forward; head tip + is nose-down; the tail
 // root - lifts it, a tail link's + tips it down; bend 0 is the straight leg, 1 the stride's full bend.
+import { giveLeg, giveLift } from './landgive.js';
+
 export const AIR = Object.freeze({
   rest: 0.3,
   pitch: [[0, 0.3], [0.2, 0.24], [0.45, 0.05], [0.7, -0.12], [0.88, -0.18], [1, -0.1]],
@@ -54,6 +56,7 @@ export const LAND = Object.freeze({
 // THE THREE KINDS (round 2): the jump's own rise and reach pick one (game/jumpclock.js jumpKind; the
 // clock keeps it as cat.userData.jumpClock.kind); a plain pounce and a short level hop keep AIR and LAND.
 // Each overrides only the channels it changes. Look only: the arcs and their timing are the game's.
+/** @template {object} A @template {object} B @param {A} K @param {B} o @returns {Readonly<Omit<A, keyof B> & B>} */
 const over = (K, o) => Object.freeze({ ...K, ...o });
 // UP ONTO A LEDGE OR PERCH: steep, the body nearly upright off the hind legs' push; the forelegs reach UP,
 // then hook down over the edge; the hind legs tuck up after. The landing is on the forelegs at the edge, the
@@ -142,6 +145,7 @@ export const DROP = Object.freeze({
     tailWave: [[0, -0.6], [0.6, -0.1], [1, 0]],
   }),
 });
+/** @param {string | undefined} kind */
 const KIND = (kind) => (kind === 'high' ? HIGH : kind === 'long' ? LONG : kind === 'drop' ? DROP : null);
 // A tail link's share of tailWave (root to tip), and the steering sway (rad) and its rate.
 export const TAIL_WAVE = Object.freeze([0, 0.08, 0.12, 0.14, 0.14]);
@@ -151,6 +155,7 @@ const CHEST = Object.freeze({ up: 0.12, fwd: 0.28 });
 
 // The curve's value at x: cubic Hermite through the keys, the slopes from the neighbours, held
 // between each pair of keys (no overshoot: a hind leg eased past 1 to 0.99 would read as a crouch).
+/** @param {number[][]} keys @param {number} x */
 export function at(keys, x) {
   const n = keys.length;
   if (x <= keys[0][0]) return keys[0][1];
@@ -158,34 +163,50 @@ export function at(keys, x) {
   let i = 0;
   while (x > keys[i + 1][0]) i++;
   const [x0, y0] = keys[i], [x1, y1] = keys[i + 1], h = x1 - x0;
-  const slope = (j) => (j <= 0 || j >= n - 1 ? 0 : (keys[j + 1][1] - keys[j - 1][1]) / (keys[j + 1][0] - keys[j - 1][0]));
+  const slope = (/** @type {number} */ j) => (j <= 0 || j >= n - 1 ? 0 : (keys[j + 1][1] - keys[j - 1][1]) / (keys[j + 1][0] - keys[j - 1][0]));
   const m0 = slope(i) * h, m1 = slope(i + 1) * h, s = (x - x0) / h, s2 = s * s, s3 = s2 * s;
   const y = (2 * s3 - 3 * s2 + 1) * y0 + (s3 - 2 * s2 + s) * m0 + (-2 * s3 + 3 * s2) * y1 + (s3 - s2) * m1;
   return Math.min(Math.max(y, Math.min(y0, y1)), Math.max(y0, y1));
 }
 
+/** @param {number} x */
 const clamp01 = (x) => (x > 1 ? 1 : x < 0 ? 0 : x);
+// A landing's curve at x, its swing from where it comes to rest (its last key) scaled by DEPTH (landStep's depth).
+// FADE (her own landing, which runs on into the walk): the curve's own small rest offset (the body 1 cm low, 1% squashed)
+// fades out by the end, so the landing ends exactly standing (S: 1 for a scale, else 0) instead of stepping to it.
+let DEPTH = 1, FADE = 0;
+/** @param {number[][]} keys @param {number} x */
+const atDeep = (keys, x) => {
+  const r = keys[keys.length - 1][1], S = r > 0.5 ? 1 : 0, o = FADE ? S : r;
+  return o + (at(keys, x) - (r - S) * x * FADE - o) * DEPTH;
+};
 
 // Pose `cat` in 'pounce' (u through the air) or 'land' (u through the landing beat). `c` is the tail's
 // resting curl in this state (animator.js TAIL_CURL_BY_STATE), already laid by resetTail.
+/** @param {import('three').Object3D} cat @param {string} state @param {number | undefined} u @param {number} t @param {boolean} reducedMotion @param {number} c */
 export function poseJump(cat, state, u, t, reducedMotion, c) {
   const { body, head, tail, tailPivots, legs } = cat.userData.parts;
   const base = cat.userData.base;
   const [bsx, bsy, bsz] = base.bodyScale, [hx, hy, hz] = base.headPos;
-  const air = state === 'pounce', kind = KIND(cat.userData.jumpClock?.kind);
-  const K = air ? (kind?.air ?? AIR) : (kind?.land ?? LAND);
+  const air = state === 'pounce', clock = cat.userData.jumpClock, kind = KIND(clock?.kind);
+  const K = /** @type {Record<string, number[][]> & { rest: number }} */ (/** @type {unknown} */ (air ? (kind?.air ?? AIR) : (kind?.land ?? LAND)));
   const k = clamp01(typeof u === 'number' && u === u ? u : K.rest);
-  const p = at(K.pitch, k), dy = at(K.dy, k), sy = at(K.sy, k), sz = at(K.sz, k);
+  // Landing round 1: her own landing's depth, from how far she fell (landStep); a partner's or a kit's lands as deep as ever.
+  const own = !air && !!clock && clock.T > 0;
+  DEPTH = own ? clock.depth : 1; FADE = own ? 1 : 0;
+  const ev = air ? at : atDeep;
+  const p = ev(K.pitch, k), dy = ev(K.dy, k), sy = ev(K.sy, k), sz = ev(K.sz, k);
   const sx = air ? 1 : 1 + (1 - sy) * 0.6; // the landing widens as it gives
   body.position.y = base.bodyY + dy;
   body.scale.set(bsx * sx, bsy * sy, bsz * sz);
   body.rotation.x = p;
-  const fore = at(K.foreSwing, k), hind = at(K.hindSwing, k);
-  const foreBend = air ? at(K.foreBend, k) : 0, hindBend = at(K.hindBend, k);
+  const kh = own ? clamp01(k / LANDING.hind) : k; // her own landing's hind legs come down early in its span, then give
+  const fore = ev(K.foreSwing, k), hind = ev(K.hindSwing, kh);
+  const foreBend = air ? ev(K.foreBend, k) : 0, hindBend = ev(K.hindBend, kh);
   if (air) {
     // In the air the hips ride the pitched, stretched body (in the landing it barely pitches, and the
     // long-leg fit keeps the paws on the ground about the built hips).
-    const cp = Math.cos(p), sp = Math.sin(p), cy = base.bodyY + dy, len = at(K.hindLen, k);
+    const cp = Math.cos(p), sp = Math.sin(p), cy = base.bodyY + dy, len = ev(K.hindLen, k);
     for (let i = 0; i < 4; i++) {
       const leg = legs[i], ud = leg.userData;
       const ry = (ud.hipY0 - base.bodyY) * sy, rz = ud.hipZ * sz;
@@ -197,20 +218,21 @@ export function poseJump(cat, state, u, t, reducedMotion, c) {
       ud.air = true; // its own length, off the ground (animator.js fitLongLegs)
     }
     const ry = (hy - base.bodyY) * sy, rz = hz * sz;
-    head.position.set(hx, cy + ry * cp - rz * sp + at(K.headDY, k), ry * sp + rz * cp + at(K.headDZ, k));
+    head.position.set(hx, cy + ry * cp - rz * sp + ev(K.headDY, k), ry * sp + rz * cp + ev(K.headDZ, k));
   } else {
     for (let i = 0; i < 4; i++) {
       legs[i].rotation.x = i < 2 ? fore : hind;
       legs[i].userData.bend = i < 2 ? foreBend : hindBend;
     }
-    // the head goes down with the chest: the body's drop, its squash and its nose-down pitch there
-    head.position.set(hx, hy + dy - (1 - sy) * CHEST.up + Math.sin(p) * CHEST.fwd, hz);
+    // the head goes down with the chest (the body's drop, its squash and its nose-down pitch there), but held: less far,
+    // and kept near level (LANDING.head, .tip), so it does not bob or nod as the legs give
+    head.position.set(hx, hy + LANDING.head * (dy - (1 - sy) * CHEST.up + Math.sin(p) * CHEST.fwd), hz);
   }
-  head.rotation.x = at(K.headTip, k);
+  head.rotation.x = ev(K.headTip, k) * (air ? 1 : LANDING.tip);
   // The landing's resting curl comes in as it settles: off the straight tail of the air at its touchdown.
   const curl = air ? 0 : c * (1 - k);
-  tail.rotation.x = (air ? 0 : base.tailRotX * k) + at(K.tailX, k) + c - curl;
-  const wave = at(K.tailWave, k);
+  tail.rotation.x = (air ? 0 : base.tailRotX * k) + ev(K.tailX, k) + c - curl;
+  const wave = ev(K.tailWave, k);
   const steer = reducedMotion ? 0 : TAIL_STEER.amp;
   for (let i = 0; i < tailPivots.length; i++) {
     tailPivots[i].rotation.x += curl + wave * (TAIL_WAVE[i] ?? TAIL_WAVE[TAIL_WAVE.length - 1]);
@@ -258,4 +280,111 @@ export function partnerStep(clock, pose, dt, rise, lifts, reducedMotion) {
   if (drawn === 'pounce' && lifts && reducedMotion) return undefined;
   if (drawn === 'pounce' && lifts) clock.lift = PARTNER_JUMP.hop * 4 * u * (1 - u);
   return u;
+}
+
+// THE LANDING FROM A DROP (cat landing round 1, 2026-12-07). The forelegs reach and touch first (the air's last
+// frames and LAND's first), then the body takes the load: the elbows and hocks bend (cat/landgive.js) as the shoulders
+// and hips come down, the spine shortens a little, the head comes down less and stays near level, and the cat
+// recovers into whatever it does next. LOOK ONLY: the landing beat (s.landTime 0.12 s, a hop's land phase), the
+// controls and the physics are as before; the give runs on for a moment AFTER the beat, laid over the walk or the
+// stand (landGive), so the player moves on at once and the cat recovers as it goes.
+//   * How far she fell (landStep): a pounce's highest hop (player.hopY), a perch climb's or a traversal hop's arc
+//     from its top down to where it lands (fallOf).
+//   * The depth (landDepth): `deep` at most, nearly 1 for a Spring Paws pounce (0.9 m: the depth round 1's landing
+//     was drawn at); a tiny step barely shows (`min`, also the flat reduced-motion pounce's). Reduced motion keeps
+//     `rm` of it (a minimal give).
+//   * The span (landSpan): the whole landing, touchdown to recovered, `span` + `per` x depth seconds. The beat draws
+//     its first part ('land' at span progress), landGive the rest over 'follow'. A new jump, or any other pose, ends it.
+// head / tip: how much of the chest's drop the head follows, and of the landing's nod it keeps. hind: by this share
+// of the span the hind paws are down (a cat's hind paws land a beat after its forepaws, then the hocks give).
+export const LANDING = Object.freeze({ fall: 0.55, deep: 1.25, rm: 0.35, min: 0.1, span: 0.14, per: 0.2, head: 0.8, tip: 0.35, hind: 0.25 });
+
+/** The height (m) from the top of an arc to where it lands: y = D (1 - s) + 4 apex s (1 - s) above the landing, D how far above it the arc starts. @param {number} D @param {number} apex */
+export function fallOf(D, apex) {
+  const a = apex > 0 ? apex : 0, d = D === D ? D : 0;
+  const s = a > 0 ? clamp01((4 * a - d) / (8 * a)) : 0;
+  return Math.max(0, (1 - s) * (d + 4 * a * s));
+}
+/** A traversal hop's fall (traversal.js: dy = y1 - y0, its own apex). @param {{ dy: number, apex?: number }} hop */
+export const hopFall = (hop) => fallOf(-hop.dy, hop.apex ?? 0);
+/** A perch climb's or hop down's (climbarc.js: dy = from - to). @param {{ dy: number, apex: number } | null | undefined} arc */
+export const arcFall = (arc) => (arc ? fallOf(arc.dy, arc.apex) : 0);
+/** @param {number} fall @param {boolean} reducedMotion */
+export const landDepth = (fall, reducedMotion) => Math.max(LANDING.min, LANDING.deep * (1 - Math.exp(-Math.max(0, fall || 0) / LANDING.fall)) * (reducedMotion ? LANDING.rm : 1));
+/** @param {number} depth */
+export const landSpan = (depth) => LANDING.span + LANDING.per * depth;
+
+// Her own landing's clock (game/jumpclock.js, every frame, before the pose's own): the fall through the air, then at
+// touchdown the depth and span, and the time since (tau) through the beat and on into 'follow' until the span is over.
+// Returns the landing's progress over its span in 'land', else undefined. Writes only the clock.
+/** @param {{ pose: string, kind: string, fall: number, tau: number, T: number, depth: number, lk: string, k0: number }} clock @param {{ climbT?: number, reducedMotion?: boolean, traversal?: { pose?: string | null, hop?: { dy: number, apex?: number } | null } | null }} s @param {string} pose @param {number} dt @param {{ hopY?: number, climbArc?: { dx: number, dy: number, dz: number, apex?: number } | null }} [player] */
+export function landStep(clock, s, pose, dt, player) {
+  const step = dt > 0 ? dt : 0;
+  if (pose === 'pounce') {
+    if (clock.pose !== 'pounce') clock.fall = 0;
+    const hop = s.traversal?.pose === 'pounce' ? s.traversal.hop : null, arc = player?.climbArc;
+    const f = hop ? hopFall(hop) : (s.climbT ?? 0) > 0 ? (arc ? fallOf(arc.dy, arc.apex ?? 0) : 0) : (player?.hopY ?? 0);
+    clock.fall = Math.max(clock.fall, f || 0);
+    clock.tau = -1;
+    return undefined;
+  }
+  if (pose === 'land') {
+    if (clock.pose !== 'land') {
+      clock.depth = landDepth(clock.fall, !!s.reducedMotion);
+      clock.T = landSpan(clock.depth); clock.tau = 0; clock.lk = clock.kind; clock.fall = 0;
+    } else clock.tau += step;
+    return Math.min(1, clock.tau / clock.T);
+  }
+  if (clock.pose === 'land') clock.k0 = clock.tau / clock.T; // where the beat left off (the tail's curl eases on from there)
+  clock.tau = pose === 'follow' && clock.tau >= 0 && clock.tau + step < clock.T ? clock.tau + step : -1;
+  return undefined;
+}
+
+// THE GIVE, every frame of a landing (animator.js, after the stride): in the beat ('land') the body is poseJump's;
+// after it ('follow', walking or standing) the landing's swing from standing at the same progress is laid over the
+// pose (body, head, legs' swing, tail), so the two meet without a jump. Then each planted leg bends (landgive.js) by
+// the drop of the body at its hip, and its hip comes down as far, so its paw stays where it was. Leaves
+// userData.landRide for the animator (the tail root rides the lowered body). Her own cat only (a clock with a span),
+// cats with folds; nothing once the span is over.
+// A landing curve's swing from standing at x, at DEPTH.
+/** @param {number[][]} keys @param {number} x */
+const swingOf = (keys, x) => atDeep(keys, x) - (keys[keys.length - 1][1] > 0.5 ? 1 : 0);
+/** @param {import('three').Object3D} cat @param {string} state @param {boolean} reducedMotion */
+export function landGive(cat, state, reducedMotion) {
+  const ud = cat.userData, clock = ud.jumpClock, legs = ud.parts.legs;
+  ud.landRide = false;
+  const land = state === 'land';
+  if (!clock || !(clock.T > 0) || !(clock.tau >= 0) || (!land && state !== 'follow') || !legs[0].userData.stride) return;
+  const k = clock.tau / clock.T;
+  if (!(k < 1)) return;
+  const { body, head, tail, tailPivots } = ud.parts, base = ud.base, K = KIND(clock.lk)?.land ?? LAND, dv = (/** @type {number[][]} */ keys) => swingOf(keys, k);
+  DEPTH = clock.depth; FADE = 1;
+  let p = body.rotation.x, dy = body.position.y - base.bodyY, sy = body.scale.y / base.bodyScale[1];
+  if (!land) {
+    p = dv(K.pitch); dy = dv(K.dy); sy = 1 + dv(K.sy);
+    body.position.y += dy; body.rotation.x += p;
+    body.scale.x *= 1 + (1 - sy) * 0.6; body.scale.y *= sy; body.scale.z *= 1 + dv(K.sz);
+    head.position.y += LANDING.head * (dy - (1 - sy) * CHEST.up + Math.sin(p) * CHEST.fwd);
+    head.rotation.x += dv(K.headTip) * LANDING.tip;
+    for (let i = 0; i < 4; i++) legs[i].rotation.x += i < 2 ? dv(K.foreSwing) : swingOf(K.hindSwing, clamp01(k / LANDING.hind));
+    if (!reducedMotion) {
+      const c = base.tailCurl ?? 0, wave = dv(K.tailWave);
+      // the landing's tail root, from where the beat left it (its curl easing out over what is left of the span)
+      tail.rotation.x += (k - 1) * base.tailRotX + c * k * (1 - k) / (1 - Math.min(clock.k0, 0.95)) + dv(K.tailX);
+      for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.x += c * (1 - k) + wave * (TAIL_WAVE[i] ?? TAIL_WAVE[TAIL_WAVE.length - 1]);
+    }
+    ud.landRide = true;
+  }
+  const bend = swingOf(K.hindBend, clamp01(k / LANDING.hind));
+  for (let i = 0; i < 4; i++) {
+    const leg = legs[i], lu = leg.userData, hind = i >= 2;
+    if (lu.fold !== 'stand' || !lu.stride || !lu.folds) continue;
+    // this end of the body's drop: its own drop, its squash about the centre, and the pitch at its hip
+    const drop = -(dy + ((lu.hipY0 ?? leg.position.y) - base.bodyY) * (sy - 1) - (lu.hipZ ?? leg.position.z) * Math.sin(p));
+    const lift = giveLift(leg, hind), g = clamp01(drop / lift);
+    const w = hind && !land ? Math.max(lu.stride.w || 0, clamp01(bend)) : lu.stride.w || 0;
+    if (!(g > 0) && w === lu.stride.w) continue;
+    leg.position.y -= g * lift;
+    giveLeg(leg, hind, g, w);
+  }
 }

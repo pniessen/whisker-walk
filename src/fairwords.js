@@ -43,6 +43,7 @@ export const GAME_WORDS = Object.freeze({
     first: () => phrase('fair.cans.first'),
     won: () => phrase('fair.cans.won'),
     batPrompt: () => phrase('fair.cans.batPrompt'),
+    /** @param {number} n */
     hit: (n) => phrase('fair.cans.hit', n),
   }),
   ducks: Object.freeze({

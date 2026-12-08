@@ -9,7 +9,7 @@ import { createJobLive } from './moonjoblive.js';
 
 Object.assign(ST, { drawRoverCourse, drawMassif, drawCave, drawFill, drawLavaKit, createRoverLive, createJobLive });
 
-const D = (a) => (a * Math.PI) / 180;
+const D = (/** @type {number} */ a) => (a * Math.PI) / 180;
 
 // The Rover course (the depot at 22, 40; the track; the Far Beacon at 46, 0): the shed's yard, charging kit, and the beacon's field.
 export const ROVER_ROWS = Object.freeze([

@@ -109,7 +109,7 @@ describe('the For grown-ups sheet id', () => {
 });
 
 describe('the Menu\'s doors', () => {
-  it('menu has seven tiles (My cat before My den) then a Sound & controls row then one For grown-ups door', () => {
+  it('menu has seven tiles (My cat before My den) then a Settings row, and no For grown-ups door (owner, 2026-12-07: its rows are under Settings > Advanced settings)', () => {
     setup();
     openSheet('menu');
     const h = html();
@@ -117,15 +117,13 @@ describe('the Menu\'s doors', () => {
     expect(tilesOf(h)).not.toContain('data-dr-sheet="controls"');
     expect(outsideTiles(h)).toContain('<button class="hb-row" data-dr-sheet="controls">');
     expect(count(h, 'data-dr-sheet="controls"')).toBe(1);
-    expect(h).toMatch(/<button class="hb-row" data-dr-sheet="controls"><span[^>]*aria-hidden="true">🔊<\/span><span[^>]*>Sound &amp; controls<\/span>/);
-    expect(count(h, 'data-dr-sheet="grownups"')).toBe(1);
-    expect(h).toContain('<button class="hb-grownups-door" data-dr-sheet="grownups">');
-    expect(h).toMatch(/data-dr-sheet="grownups">[\s\S]*?For grown-ups[\s\S]*?<\/button>/);
+    expect(h).toMatch(/<button class="hb-row" data-dr-sheet="controls"><span[^>]*aria-hidden="true">🔊<\/span><span[^>]*>Settings<\/span>/);
+    expect(count(h, 'data-dr-sheet="grownups"')).toBe(0);
+    expect(h).not.toContain('For grown-ups');
     for (const id of ['settings', 'code']) expect(h).not.toContain(`data-dr-sheet="${id}"`);
-    // in that order: the tiles, the row, the door
+    // in that order: the tiles, then the Settings row, last
     expect(h.indexOf('class="hb-tiles"')).toBeLessThan(h.indexOf('data-dr-sheet="controls"'));
-    expect(h.indexOf('data-dr-sheet="controls"')).toBeLessThan(h.indexOf('data-dr-sheet="grownups"'));
-    // the door is quiet: nothing pink on the Menu
+    // nothing pink on the Menu
     expect(h).not.toContain('primary');
   });
   it('den tile says go now', () => {
@@ -139,7 +137,7 @@ describe('the Menu\'s doors', () => {
     const h = html();
     expect(tileOrder(h)).toEqual(['together', 'colony', 'journal', 'album', 'skills', 'sync', '#btn-visit-den']);
     expect(outsideTiles(h)).toContain('<button class="hb-row" data-dr-sheet="controls">');
-    expect(count(h, 'data-dr-sheet="grownups"')).toBe(1);
+    expect(count(h, 'data-dr-sheet="grownups"')).toBe(0);
     for (const id of ['settings', 'code']) expect(h).not.toContain(`data-dr-sheet="${id}"`);
   });
   it('offline (no rooms, no cloud): four tiles and the den, no Play together, and nothing throws', () => {
@@ -148,24 +146,27 @@ describe('the Menu\'s doors', () => {
     const h = html();
     expect(tileOrder(h)).toEqual(['colony', 'journal', 'album', 'skills', '#btn-visit-den']);
     expect(h).not.toContain('data-dr-sheet="together"');
-    expect(count(h, 'data-dr-sheet="grownups"')).toBe(1);
-    expect(() => openSheet('grownups')).not.toThrow();
+    expect(count(h, 'data-dr-sheet="grownups"')).toBe(0);
+    expect(() => openSheet('grownups')).not.toThrow(); // the old id still opens Settings with Advanced open
     expect(html()).toContain('data-sheet="grownups"');
   });
 });
 
 describe('the For grown-ups sheet', () => {
-  it('For grown-ups lists Game settings, Gift code and Do the first lesson again', () => {
+  it('For grown-ups opens the Settings card with Advanced open, holding Gift code and Do the first lesson again (one copy of each)', () => {
     setup();
     openSheet('menu');
     openSheet('grownups');
     const h = html();
     expect(h).toContain('data-sheet="grownups"');
-    expect(h).toContain('<h2>For grown-ups ⚙️</h2>');
-    const at = ['data-dr-sheet="settings"', 'data-dr-sheet="code"', 'id="set-replay-first"'].map((s) => h.indexOf(s));
+    expect(h).toContain('<h2>Settings ⚙️</h2>');
+    expect(h).not.toContain('hb-grownups"'); // the separate For grown-ups sheet is gone
+    expect(h).toContain('<details class="settings-advanced-fold" id="settings-advanced" open>');
+    const at = ['id="settings-advanced"', 'data-dr-sheet="code"', 'id="set-replay-first"'].map((s) => h.indexOf(s));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    expect(h).toContain('Game settings');
+    expect(count(h, 'id="set-replay-first"')).toBe(1);
+    expect(count(h, 'data-dr-sheet="code"')).toBe(1);
     expect(h).not.toContain('data-dr-sheet="sync"'); // the cloud save moved to the Menu's My cat tile
     expect(h).toContain('Gift code');
     // the same row as the three above it: an icon, the words, the ›
@@ -180,7 +181,6 @@ describe('the For grown-ups sheet', () => {
     expect(html()).not.toContain('data-dr-sheet="sync"');
     openSheet('grownups');
     const h = html();
-    expect(h).toContain('data-dr-sheet="settings"');
     expect(h).toContain('data-dr-sheet="code"');
     expect(h).toContain('id="set-replay-first"');
   });
@@ -198,12 +198,14 @@ describe('the For grown-ups sheet', () => {
     expect(html()).toContain('data-sheet="grownups"');
     expect(html()).toContain(tutorialLine('guide.replay-set'));
   });
-  it('Sound & controls no longer has the replay button', () => {
+  it('the replay button sits inside the closed Advanced fold when Settings is opened on its own', () => {
     setup();
     openSheet('menu');
     openSheet('controls');
-    expect(html()).toContain('data-sheet="controls"');
-    expect(html()).not.toContain('set-replay-first');
+    const h = html();
+    expect(h).toContain('data-sheet="controls"');
+    expect(h).toContain('<details class="settings-advanced-fold" id="settings-advanced">');
+    expect(h.indexOf('set-replay-first')).toBeGreaterThan(h.indexOf('id="settings-advanced"'));
   });
   it('has no Start dock', () => {
     setup();

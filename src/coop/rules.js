@@ -7,7 +7,7 @@ export const BAND_LEN = 3; // metres before the leash over which the slowing run
 export const BAND_MIN = 0.35; // the share of its speed a cat keeps at the leash
 
 /** The share of a step AWAY from the friend that is kept, `apart` metres from the friend, leash `limit`. Moving closer is never slowed (the caller only asks for the away part). */
-export function bandFactor(apart, limit) {
+export function bandFactor(/** @type {number} */ apart, /** @type {number} */ limit) {
   const start = limit - BAND_LEN;
   if (!(apart > start)) return 1;
   const k = Math.min(1, (apart - start) / BAND_LEN);
@@ -24,7 +24,7 @@ export function createFollow() {
   let idle = 0, going = false;
   return {
     get going() { return going; },
-    step(dt, { stick = 0, apart = 0, on = true, far = FOLLOW_FAR, stop = FOLLOW_STOP } = /** @type {any} */ ({})) {
+    step(/** @type {number} */ dt, /** @type {{ stick?: number, apart?: number, on?: boolean | null, far?: number, stop?: number }} */ { stick = 0, apart = 0, on = true, far = FOLLOW_FAR, stop = FOLLOW_STOP } = {}) {
       if (!on || stick > 0) { idle = 0; going = false; return false; }
       idle += Math.max(dt, 0);
       if (going) { if (apart <= stop) going = false; }
@@ -46,7 +46,7 @@ export const DPAD_LEFT = 14; // the groom button
 export function createHold() {
   let t = 0, clock = 0, held = false, spent = false, lastTapEnd = -Infinity;
   return {
-    step(dt, down) {
+    step(/** @type {number} */ dt, /** @type {boolean} */ down) {
       clock += Math.max(dt, 0);
       let fired = false;
       if (down) {
@@ -75,7 +75,7 @@ export const EDGE_MARGIN = 0.05; // of the width and height: the TV's safe margi
  * { show, x, y, angle }: pixel centre of the marker (inside the safe margins) and the arrow's
  * turn in radians (0 = right, counter-clockwise on screen is negative as CSS turns clockwise).
  */
-export function edgeMarker(ndc, w, h, px = EDGE_PX, force = false) {
+export function edgeMarker(/** @type {import('../types/coop.js').XYZ} */ ndc, /** @type {number} */ w, /** @type {number} */ h, px = EDGE_PX, force = false) {
   const behind = !(ndc.z <= 1);
   const out = force || behind || Math.abs(ndc.x) > 1 || Math.abs(ndc.y) > 1;
   if (!out) return { show: false, x: 0, y: 0, angle: 0 };
@@ -100,10 +100,10 @@ export const STALE_S = 10; // a found line this old is never shown late
  * push({ key, slot, one, both }): `one` is the line for a single finder, `both` for two.
  * tick(dt) moves the clock and lets the next waiting line out when the screen line is done.
  */
-export function createToastQueue({ emit, life = /** @type {any} */ (() => 3000) }) {
-  let clock = 0, freeAt = 0, shown = /** @type {{ key?: unknown, slot?: unknown, at: number, merged?: boolean } | null} */ (null); // shown: { key, slot, at, both }
-  const wait = [];
-  const out = (item) => { freeAt = clock + life(item.text) / 1000; emit(item); };
+export function createToastQueue(/** @type {{ emit: (item: import('../types/coop.js').ToastItem) => void, life?: (text: string | undefined) => number }} */ { emit, life = () => 3000 }) {
+  let clock = 0, freeAt = 0, shown = /** @type {import('../types/coop.js').WaitingToast | null} */ (null); // shown: { key, slot, at, both }
+  const wait = /** @type {import('../types/coop.js').WaitingToast[]} */ ([]);
+  const out = (/** @type {import('../types/coop.js').ToastItem} */ item) => { freeAt = clock + life(item.text) / 1000; emit(item); };
   return {
     get waiting() { return wait.length; },
     push(/** @type {{ key?: string | null, slot: number, one: string, both?: string, found?: boolean }} */ { key, slot, one, both, found = true }) {
@@ -117,11 +117,11 @@ export function createToastQueue({ emit, life = /** @type {any} */ (() => 3000) 
       wait.push({ key, slot, at: clock, text: one, both, slots: [slot], found });
       while (wait.length > KEEP) wait.shift();
     },
-    tick(dt) {
+    tick(/** @type {number} */ dt) {
       clock += Math.max(dt, 0);
       for (let i = wait.length - 1; i >= 0; i--) if (wait[i].found && clock - wait[i].at > STALE_S) wait.splice(i, 1);
       if (wait.length && clock >= freeAt) {
-        const w = wait.shift();
+        const w = /** @type {import('../types/coop.js').WaitingToast} */ (wait.shift());
         shown = w;
         w.at = clock;
         out({ text: w.text, both: w.both, slots: w.slots, key: w.key, merge: false });

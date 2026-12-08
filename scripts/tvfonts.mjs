@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 // Every stylesheet the floor reads. test/tvcss.test.js fails when a .css file under src/ is in neither this list
 // nor TV_SKIP, so a stylesheet added later (the cat stats were) cannot miss the floor the way they once did.
-export const SOURCES = Object.freeze(['src/style.css', 'src/catstats/card.css', 'src/catstats/live.css', 'src/catstats/growcard.css', 'src/ui/homefit.css', 'src/ui/placeteaser.css', 'src/ui/skillbadges.css', 'src/ui/wherenext.css', 'src/ui/wherenextring.css', 'src/ui/roomui.css', 'src/worldwalk/worldwalk.css']);
+export const SOURCES = Object.freeze(['src/style.css', 'src/catstats/card.css', 'src/catstats/live.css', 'src/catstats/growcard.css', 'src/ui/homefit.css', 'src/ui/pickhelp.css', 'src/ui/placeteaser.css', 'src/ui/skillbadges.css', 'src/ui/wherenext.css', 'src/ui/wherenextring.css', 'src/ui/roomui.css', 'src/worldwalk/worldwalk.css']);
 // .css files that are not the game's own text: TV mode's and the Board build's own sheets, and the private family submodule, and the phone-only sheet
 // (every selector starts html.phone, which is never on with html.tv: test/phonehud.test.js).
 export const TV_SKIP = Object.freeze(['src/tv/', 'src/board/', 'src/family/private/', 'src/ui/phonehud.css']);
@@ -31,7 +31,7 @@ export const GROWNUP_20 = Object.freeze([
   '#perf-readout', '#perf-diag',
   '.hb-usage > summary', '.hb-usage-table', '.hb-usage-table thead th',
   '.sync-col h3', '.sync-backup-line', '.code-label', '.redeem-input', '.redeem-msg',
-  '.settings-advanced .settings-row', '.hb-grownups-door', '.hb-grownups-door .hb-row-icon',
+  '.settings-advanced .settings-row',
   '.colony-pair-text', '.colony-pair-wait', '.colony-pair-label', '.colony-pair-input', '.colony-pair-error',
   '.wt-nearby-code, .nearby-card-code', '.wt-petname input, .wt-join-row input',
   '.walk-together .wt-heading', '.walk-together button, .friend-code-block button',

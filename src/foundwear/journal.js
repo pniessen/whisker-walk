@@ -14,6 +14,7 @@ import { escapeHtml } from '../escapehtml.js';
 import { phrase } from '../clanphrases.js';
 import { spotsIn } from './spots/index.js';
 
+/** @param {{ unlocked?: { accessories?: unknown } } | null | undefined} state */
 function ownedAccessories(state) {
   const list = state?.unlocked?.accessories;
   return Array.isArray(list) ? list : [];
@@ -21,6 +22,7 @@ function ownedAccessories(state) {
 
 // renderThingsToWearHtml(state, catalog) -> the Journal's section, or '' when
 // no found outfit is listed.
+/** @param {{ edition?: string, unlocked?: { accessories?: unknown } } | null | undefined} state @param {{ areas?: Record<string, object>, accessories?: Record<string, { find?: string, emoji?: string, name?: string }> } | null | undefined} catalog */
 export function renderThingsToWearHtml(state, catalog) {
   const edition = state?.edition;
   const owned = ownedAccessories(state);
