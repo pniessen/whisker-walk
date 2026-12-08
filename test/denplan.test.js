@@ -1,5 +1,6 @@
 // The den panel's plan-view layout (den shop UX, M1: pure data and checks).
 import { describe, it, expect } from 'vitest';
+import { PLAYROOM_SPOTS } from '../src/denrooms.js';
 import { DEN_SPOTS, DEN_ITEMS } from '../src/den.js';
 import { pickNext } from '../src/gamepadnavcore.js';
 import { PLAN_COLS, PLAN_ROWS, PLAN_CELLS, cellFor, planOrderOk, ITEM_ICON, iconFor } from '../src/ui/denplan.js';
@@ -16,7 +17,8 @@ describe('denplan layout', () => {
       expect(seen.has(k), `${s.id} shares ${k}`).toBe(false);
       seen.add(k);
     }
-    expect(Object.keys(PLAN_CELLS).sort()).toEqual(DEN_SPOTS.map((s) => s.id).sort());
+    expect(Object.keys(PLAN_CELLS).sort()).toEqual([...DEN_SPOTS, ...PLAYROOM_SPOTS].map((s) => s.id).sort()); // the Playroom's six have a plan of their own
+    expect(planOrderOk(PLAYROOM_SPOTS)).toBe(true);
     expect(cellFor('nope')).toBeNull();
   });
 

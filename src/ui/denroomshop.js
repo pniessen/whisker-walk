@@ -1,0 +1,16 @@
+// Which pieces and spots the den shop shows, by where she stands (paw sink B, the Upstairs). In the den, and from the
+// home screen: the den's twelve spots and every den piece but the Upstairs' own (a room is bought at its door, a room's
+// piece only stands in its room). In the Playroom: its six spots, its six pieces, and the Travelling Cart's pieces she
+// owns (they may stand in a room too). Pure; the den shop's chunk.
+import { DEN_ITEMS, DEN_SPOTS, denForSale } from '../den.js';
+import { PLAYROOM_SPOTS } from '../denrooms.js';
+
+const ROOM_SPOTS = /** @type {import('../types/save.js').DenSpot[]} */ ([...PLAYROOM_SPOTS]);
+const DOWNSTAIRS = Object.freeze(Object.fromEntries(Object.entries(DEN_ITEMS).filter(([, it]) => !it.room && !it.forRoom)));
+const PLAYROOM = Object.freeze(Object.fromEntries(Object.entries(DEN_ITEMS).filter(([, it]) => it.forRoom === 'room1' || typeof it.cart === 'number')));
+
+/** @param {unknown} areaId the walk's place, or null on the home screen @param {readonly string[]} owned */
+export function shopFor(areaId, owned = []) {
+  if (areaId === 'playroom' && denForSale('room1', owned) && owned.includes('room1')) return { items: PLAYROOM, spots: ROOM_SPOTS, others: DEN_SPOTS };
+  return { items: DOWNSTAIRS, spots: DEN_SPOTS, others: ROOM_SPOTS };
+}

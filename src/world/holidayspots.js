@@ -218,6 +218,13 @@ export const WINTER_STRINGS = Object.freeze({
     { points: [[-9.4, 2.4, -8], [-9.4, 2.5, 0]], sag: 0.2 },
     { points: [[9.4, 2.4, -8], [9.4, 2.5, 0]], sag: 0.2 },
   ]),
+  // the den's Upstairs (src/world/upstairs.js, playroom.js): along the landing's north wall, over its three doors; and along the Playroom's back wall
+  upstairs: Object.freeze([
+    { points: [[-6.8, 2.75, -3.8], [6.8, 2.75, -3.8]], sag: 0.2 },
+  ]),
+  playroom: Object.freeze([
+    { points: [[-5.6, 2.7, -5.75], [5.6, 2.7, -5.75]], sag: 0.25 },
+  ]),
   // across the canal from the lamp posts on its north quay to the ones on its south quay (the bridge is at x 0, the barges at x 14)
   docks: Object.freeze([
     { points: [[-12, 3.0, 8], [-12, 3.0, -8]], sag: 0.4 },

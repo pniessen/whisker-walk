@@ -116,7 +116,7 @@ describe('the camera spike (plan 2.6)', () => {
   });
   it('zoom stops at step 2 here, the way the cave does, and nothing else changes', () => {
     expect(maxZoomStep('treehouse')).toBe(2);
-    expect(ZOOM_CAPPED_AREAS).toEqual({ den: 1, crystal: 2, treehouse: 2 });
+    expect(ZOOM_CAPPED_AREAS).toEqual({ den: 1, upstairs: 1, playroom: 1, crystal: 2, treehouse: 2 }); // (the den's Upstairs rooms take the den's cap)
     expect(maxZoomStep('farm')).toBe(3);
   });
   it('the walk has no ceiling and the camera keeps the flat ground: strips only, so no `ceil` ever pulls the camera in', () => {

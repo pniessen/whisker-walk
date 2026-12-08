@@ -38,6 +38,21 @@ function handPush(/** @type {Set<string>} */ held, /** @type {{ x: number, z: nu
   return { dx, dz, mag };
 }
 
+/** Each place's name over the picture, where the scene shows it (its plaza, or the style's anchor); crowded ones sorted out. */
+function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /** @type {ReturnType<typeof walkMapModel>['stops']} */ stops, /** @type {HTMLElement} */ stopsEl) {
+  const crowd = []; // (a style that sorts out crowded names: style.declutter, the board's)
+  for (const b of /** @type {NodeListOf<HTMLElement>} */ (stopsEl.querySelectorAll('[data-wwm-stop]'))) {
+    const s = stops.find((x) => x.id === b.getAttribute('data-wwm-stop'));
+    if (!s) continue;
+    const a = scene.anchor(s) ?? { x: s.x, z: s.z, h: s.h + 1.5 }, p = scene.project(a.x, a.z, a.h);
+    if (!p) { b.style.visibility = 'hidden'; continue; }
+    b.style.visibility = 'visible';
+    b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`;
+    if (scene.style?.declutter) crowd.push({ el: b, s, x: p.x, y: p.y });
+  }
+  if (crowd.length) scene.style?.declutter?.(crowd);
+}
+
 /**
  * The map's own events: pointers, the wheel and the right button go through the gesture reader (gestures.js) to `apply`.
  * @param {HTMLElement} view @param {ReturnType<typeof createGestures>} gestures
@@ -156,17 +171,7 @@ export function createWalkMap(deps) {
   }
 
   // ---- the picture --------------------------------------------------------------------------------------------------
-  function positionStops() {
-    if (!scene) return;
-    for (const b of /** @type {NodeListOf<HTMLElement>} */ (stopsEl.querySelectorAll('[data-wwm-stop]'))) {
-      const s = model.stops.find((x) => x.id === b.getAttribute('data-wwm-stop'));
-      if (!s) continue;
-      const p = scene.project(s.x, s.z, s.h + 1.5);
-      if (!p) { b.style.visibility = 'hidden'; continue; }
-      b.style.visibility = 'visible';
-      b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`;
-    }
-  }
+  function positionStops() { if (scene) placeStops(scene, model.stops, stopsEl); }
   function applyCat() {
     scene?.putCat(walker.x, walker.z, walker.h, walker.yaw);
     scene?.follow(walker.x, walker.z, walker.h);
@@ -209,6 +214,7 @@ export function createWalkMap(deps) {
       scene = (deps.createScene ?? createWorldScene)({ reduced });
       view.prepend(scene.canvas);
       scene.canvas.className = 'wwm-canvas';
+      if (scene.style?.className) root.classList.add(scene.style.className);
       scene.canvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefault?.(); loseScene(); });
       scene.setModel(model);
       const cat = deps.makeCat?.() ?? null;
@@ -246,7 +252,12 @@ export function createWalkMap(deps) {
     for (const it of list) {
       if (it.stop) walker.cancel(); // any input stops her
       if ('walk' in it) drag = it.walk ?? null;
-      if (it.tap && scene) { const g = scene.pick(it.tap.x, it.tap.y); if (g) go(tripToPoint(model, walker.pos, g.x, g.z, TAP_SNAP)); }
+      if (it.tap && scene) {
+        const hit = scene.tap?.(it.tap.x, it.tap.y); // the style's own (a die rolls; a token is its place)
+        if (hit) { if (hit !== 'dice') visit(hit); dirty = true; continue; }
+        const g = scene.pick(it.tap.x, it.tap.y);
+        if (g) go(tripToPoint(model, walker.pos, g.x, g.z, TAP_SNAP));
+      }
       if (!scene || listOpen) continue;
       if (it.pan) scene.cam.panPx(it.pan.dx, it.pan.dy, view.clientHeight || 1);
       if (it.zoom) scene.cam.zoomBy(it.zoom, !it.smooth);
@@ -373,20 +384,28 @@ export function heroCat(state, catalog) {
 /**
  * The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
  * frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
- * @param {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean }} o
+ * @param {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean,
+ *   style?: () => string, sound?: (kind: string) => void }} o the map's style ('board': board-game, else today's) and a sound to play
  */
-export function createDoor({ root, getState, getIsTouch, reduced, live }) {
+export function createDoor({ root, getState, getIsTouch, reduced, live, style, sound }) {
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
+  let loading = false;
   const host = () => root.querySelector('[data-wwm-host]');
   return {
     mount() {
       const h = host();
       if (!h) return;
       themeCue('quiet'); if (map) { map.update(getState()); map.attach(h); return; }
-      const state = getState();
-      map = createWalkMap({ state, catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: thumbUrl });
-      map.attach(h);
+      if (loading) return;
+      const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
+        loading = false; const at = host();
+        if (map || !at) return;
+        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: thumbUrl, createScene });
+        map.attach(at);
+      };
+      // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)
+      if (style?.() === 'board') { loading = true; import('./boardstyle.js').then((m) => make(m.boardScene(sound)), () => make(undefined)); } else make(undefined);
     },
     /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */
     drop(/** @type {boolean} */ keep) { if (!map) return; if (!keep) themeCue('menu'); if (keep) map.detach(); else { map.dispose(); map = null; } },

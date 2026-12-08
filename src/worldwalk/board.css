@@ -1,0 +1,22 @@
+/* The world map's board-game style (boardstyle.js): the table under the picture, and board-game name cards with a thick ink
+   edge and a hard drop shadow. A name that would cover a more important one gives way to its small marker (declutter.js). */
+.wwm-board .wwm-view { background: #5a3416; }
+.wwm-board .wwm-pin { width: 28px; height: 28px; border: 2.5px solid #2a1a10; background: #fffbe9; box-shadow: 0 3px 0 #2a1a10; margin-bottom: -6px; position: relative; z-index: 1; font-size: 14px; }
+.wwm-board .wwm-pin:empty { display: none; }
+.wwm-board .wwm-stop.here .wwm-pin, .wwm-board .wwm-stop.next .wwm-pin { background: #f6c431; }
+.wwm-board .wwm-stop.shut .wwm-pin { background: #d8d4cc; }
+.wwm-board .wwm-name { padding: 3px 10px 4px; border-radius: 9px; border: 2.5px solid #2a1a10; background: #fffbe9; color: #2a1a10; box-shadow: 0 3px 0 #2a1a10;
+  font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif; font-size: 13px; font-weight: 900; line-height: 1.2; }
+.wwm-board .wwm-stop.here .wwm-name { background: #f6c431; }
+.wwm-board .wwm-stop.shut .wwm-name { background: #e2ded5; color: #4f4a44; border-color: #4f4a44; box-shadow: 0 3px 0 #4f4a44; }
+/* a name that gave way: only its marker, still a button (a dot when the place has no sign of its own) */
+.wwm-board .wwm-stop.quiet .wwm-name { display: none; }
+.wwm-board .wwm-stop.quiet .wwm-pin { margin: 0; }
+.wwm-board .wwm-stop.quiet .wwm-pin:empty { display: flex; width: 16px; height: 16px; border-width: 2px; box-shadow: 0 2px 0 #2a1a10; }
+/* a narrow screen (a phone held upright): smaller names on two short lines, so more of them fit side by side */
+@media (max-width: 560px) {
+  .wwm-board .wwm-name { max-width: 84px; padding: 2px 6px 3px; font-size: 11px; line-height: 1.1; white-space: normal; text-align: center; border-width: 2px; box-shadow: 0 2px 0 #2a1a10; }
+  .wwm-board .wwm-pin { width: 22px; height: 22px; font-size: 11px; margin-bottom: -4px; }
+  .wwm-board .wwm-stop.quiet .wwm-pin { width: 18px; height: 18px; font-size: 9px; }
+  .wwm-board .wwm-stop.quiet .wwm-pin:empty { width: 13px; height: 13px; }
+}

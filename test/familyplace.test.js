@@ -15,7 +15,7 @@ describe('the family house as a place', () => {
     expect(fresh().unlocked.areas).toEqual(['neighborhood']);
     expect(Object.hasOwn(LAYOUT, 'family')).toBe(false);
     expect(TOWN_PLACES.some((p) => p.id === 'family')).toBe(false);
-    expect(INDOOR_AREAS).toEqual(['den', 'house']);
+    expect(INDOOR_AREAS).toEqual(['den', 'house', 'upstairs', 'playroom']); // (the den's Upstairs is indoors in every build)
   });
 
   it('in the family build: a free place, open from the start, a town place on the map named from the catalogue, indoors', async () => {
