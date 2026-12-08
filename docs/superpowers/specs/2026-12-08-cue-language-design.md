@@ -25,6 +25,26 @@ her somewhere shows the same Pillar; a thing to take shows the same Twinkle; a c
 current goal gets the same Map pin. All systems share one help ladder, with one set of timings (the strategy review's
 section 2.5; today jobs use 40/90 s and the Long Dry 25/45/70 s).
 
+### How much help: same marks, different amounts (the owner, 2026-12-08)
+
+The marks never change their look. What changes is **how soon and how much** of the ladder a step uses. Errands are
+repetitive and simple, so they need the least. Jobs are harder and unique to each area, so they need more. Stories are the
+longest and least familiar, so they need the most. Draft levels, to be tuned in the kids' playtest:
+
+| | Errands | Jobs | Stories |
+|---|---|---|---|
+| Twinkle on the thing to take | always | always | always |
+| Call rings from a caller | n/a | always | always |
+| Camera beat on the goal when a step opens | no | first step only | every step |
+| Her cat turns its head to the goal | after 60 s | after 40 s | after 25 s |
+| Pillar over the goal | only when asked (meow or sniff) | when asked, or after 90 s | when asked, or after 45 s |
+| Paw trail | when asked | when asked | when asked |
+| Map pin | no | yes | yes |
+| One line from a character | never | on a third ask | on a second ask |
+
+**The first time counts as harder.** The first errand of each kind gets job-level help. A job she has finished once drops to
+errand-level help when it comes round again. HQ's proposal: help follows what she has not seen yet, not only the kind of task.
+
 ## The marks (one meaning each)
 
 | Mark | Means | Look | Never used for |
