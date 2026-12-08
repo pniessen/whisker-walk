@@ -53,10 +53,15 @@ describe('everything stands on ground she can walk to', () => {
   const items = [
     ...rows([area.spawn], 'spawn'), ...rows(area.collectibles, 'collectible'), ...rows(area.scenics, 'scenic'), ...rows(area.tippables, 'tippable'),
     ...rows(area.boxes, 'box'), ...rows(area.critterSpawns, 'critter'), ...rows(area.pois, 'poi'), ...rows(P.GREENHOUSE_RESTS, 'rest'),
-    ...rows(P.GREENHOUSE_HIDES, 'hide'), ...rows([...P.SEED_SPOT_SETS.flat(), ...P.ROOM_SEED_SPOT_SETS.flat()], 'seed'), ...rows(P.ALL_POT_SPOTS, 'pot'),
+    ...rows(P.GREENHOUSE_HIDES, 'hide'), ...rows([...P.SEED_SPOT_SETS.flat(), ...P.ROOM_SEED_SPOT_SETS.flat()], 'seed'),
     ...rows(area.moments.map((m) => ({ ...m, x: m.from.x, z: m.from.z })), 'moment start'),
     ...rows([P.POTTING.canHome], 'bench'),
   ];
+  // a garden pot is solid since the solid pass (2026-12-07): she is not ON it, she reaches it (the watering is within POT_R) from open ground beside it
+  it.each(rows(P.ALL_POT_SPOTS, 'pot'))('%s is a solid pot with open reached ground within 1.2 m of it', (_, p) => {
+    expect(W.walkable(p.x, p.z)).toBe(false);
+    expect([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => W.walkable(p.x + dx * 1.0, p.z + dz * 1.0) && W.reachable(p.x + dx * 1.0, p.z + dz * 1.0, 0.3))).toBe(true);
+  });
   it.each(items)('%s is walkable and reached on foot from the spawn', (_, p) => {
     expect(W.walkable(p.x, p.z)).toBe(true);
     expect(W.reachable(p.x, p.z)).toBe(true);
