@@ -3,10 +3,11 @@
 <title>tris</title>
 <pre id="out">...</pre>
 <script type="module">
-// Counts the walkable world map's triangles (the merged terrain plus one gate) for the save world-map-board.html uses.
+// Counts the walkable world map's triangles (the merged terrain, today's and the board style's) for the save world-map-board.html uses.
 import { CATALOG } from '/src/progression.js';
 import { walkMapModel } from '/src/worldwalk/model.js';
 import { buildTerrain } from '/src/worldwalk/scene.js';
+import { buildBoard } from '/src/worldwalk/board.js';
 const state = {
   edition: 'canon', points: 120, area: 'neighborhood',
   walks: { neighborhood: 6, park: 3, docks: 2, woods: 1, fair: 1, farm: 1, seaside: 2, den: 0 },
@@ -14,6 +15,6 @@ const state = {
   equipped: { cat: 'tabby' }, jobs: { done: {}, last: {}, album: {} }, placeStories: {},
 };
 const m = walkMapModel(state, CATALOG);
-const g = buildTerrain(m);
-document.getElementById('out').textContent = `TRIS terrain=${g.attributes.position.count / 3} stops=${m.stops.map((s) => s.id).join(',')} gates=${m.blocked.length}`;
+const g = buildTerrain(m), b = buildBoard(m);
+document.getElementById('out').textContent = `TRIS today=${g.attributes.position.count / 3} board=${b.soup.p.length / 9} stops=${m.stops.length} gates=${m.blocked.length}`;
 </script>

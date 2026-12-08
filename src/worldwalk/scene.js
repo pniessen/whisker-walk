@@ -5,19 +5,22 @@
 // the game does not already carry -- a triangulator, a ray, an octahedron -- are written here, small, rather than imported.)
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, BufferGeometry, Float32BufferAttribute,
-  Mesh, MeshLambertMaterial, Vector3, Group, Box3, DoubleSide,
+  Mesh, MeshLambertMaterial, PlaneGeometry, Vector3, Group, Box3,
 } from 'three';
 import { PLAZA_R } from './graph.js';
 import { burrowMarks } from './tunnels.js';
-import { boardBounds, drawBoard, drawLandEdge, drawSpaces, drawPlace, drawTrees, drawPawnBase, drawDie, SPACE_TOP, BOARD_TOP } from './board.js';
+import { drawLandmark } from './landmarks.js';
 
 // The land's outline, in map units (src/worldmap.js's board): the west, the north, the east with its bay, the south shore.
-const COAST_MAP = [[120, 20], [1840, 20], [1850, 380], [1740, 445], [1600, 455], [1590, 860], [1500, 935], [1300, 938], [700, 938], [120, 900]];
+export const COAST_MAP = [[120, 20], [1840, 20], [1850, 380], [1740, 445], [1600, 455], [1590, 860], [1500, 935], [1300, 938], [700, 938], [120, 900]];
 const S = 0.1;
-const GRASS = [0.3, 0.72, 0.16]; // (board-game spike: bright toy colours)
-const SAND = [0.98, 0.82, 0.42];
+const LM_SCALE = 1.4; // landmarks are drawn about 9 units tall and scaled up so they read from the overview
+const GRASS = [0.6, 0.84, 0.5];
+const SAND = [0.93, 0.86, 0.65];
+const SEA = 0x5fb8e0;
+const SEA_AT = [92, -0.6, 47]; // the water, just under the land
 const SUN_AT = [-30, 60, 20];
-const SKY = 0x5a3416; // what shows past the table
+const SKY = 0xbfe6f5;
 const rgb = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const shade = (c, k) => c.map((v) => Math.min(1, v * k));
@@ -110,6 +113,7 @@ export class Soup {
   }
 }
 
+const PATH = { road: rgb(0xe8d6a3), beam: rgb(0xf4f1ff), pier: rgb(0xb98a58) };
 const LOCK_RAIL = rgb(0xd9534f), LOCK_POST = rgb(0x7a4a2a), LOCK_GOLD = rgb(0xf2c230);
 
 /** The terrain, the plazas, the roads, the markers for this model (the gates are their own, below), as one geometry. */
@@ -122,19 +126,24 @@ export function buildTerrain(model) {
     const P = (v) => [cx + (v[0] - cx) * grow, y, cz + (v[1] - cz) * grow];
     for (const t of tris) soup.tri(P(poly[t[0]]), P(poly[t[2]]), P(poly[t[1]]), col); // (facing up)
   };
-  const board = boardBounds(outline, model.stops);
-  drawBoard(soup, board, outline);
-  flat(outline, -0.45, SAND, 1.035);
-  drawLandEdge(soup, outline, shade(SAND, 0.8));
+  flat(outline, -0.25, SAND, 1.03);
   flat(outline, 0, GRASS);
-  for (const s of model.stops) if (s.afar && s.id === 'reef') soup.disc(s.x, -0.5, s.z, 9.5, rgb(0x3fd0d8), 28);
-  drawDie(soup, board.x1 - 14, board.z0 - 13, 7, 0.5, [5, 3, 2]);
-  drawDie(soup, board.x1 - 2, board.z0 - 10, 7, -0.35, [2, 6, 1]);
-  drawTrees(soup, outline, model);
-  drawSpaces(soup, model);
+  // each place's patch of its own colour, a little larger than its plaza
+  model.stops.forEach((s, i) => {
+    const land = rgb(s.color);
+    if (s.afar && s.id === 'reef') soup.disc(s.x, -0.3 + i * 0.001, s.z, 9.5, rgb(0x7fc3cc), 28);
+    else if (!s.afar) soup.disc(s.x, 0.03 + i * 0.001, s.z, 8.4, mix(GRASS, land, 0.55), 28);
+  });
+  for (const l of model.links) soup.band(l.pts, l.kind === 'pier' ? 2.2 : 2.4, 0.08, PATH[l.kind] ?? PATH.road);
   model.stops.forEach((s) => {
+    const land = rgb(s.color);
     if (s.id === 'moon') soup.cone(s.x, s.h - 6, s.z, PLAZA_R + 1, 6, shade(rgb(0xb7bad0), 0.9), 12);
-    drawPlace(soup, s, model.links, rgb);
+    soup.drum(s.x, s.h - 0.25, s.h + 0.18, s.z, PLAZA_R, shade(land, 1.05), shade(land, 0.7));
+    soup.ring(s.x, s.h + 0.2, s.z, PLAZA_R - 0.45, PLAZA_R, shade(land, 0.82));
+    if (s.selected) soup.ring(s.x, s.h + 0.24, s.z, PLAZA_R + 0.3, PLAZA_R + 1.1, rgb(0xf2c230));
+    const from = soup.p.length;
+    drawLandmark(soup, s, rgb);
+    for (let i = from; i < soup.p.length; i += 3) { soup.p[i] = s.x + (soup.p[i] - s.x) * LM_SCALE; soup.p[i + 1] = s.h + 0.2 + (soup.p[i + 1] - s.h - 0.2) * LM_SCALE; soup.p[i + 2] = s.z + (soup.p[i + 2] - s.z) * LM_SCALE; } // bigger, so it reads at phone size
   });
   // the found secret tunnels (?tunnels=1): a burrow mark at each end and a dotted line along the way under the ground
   if (model.tunnels?.length) {
@@ -144,9 +153,7 @@ export function buildTerrain(model) {
     for (const b of holes) { spot(b.x, b.h + 0.3, b.z, 2.1, rgb(0x6b4f33), 14); spot(b.x, b.h + 0.34, b.z, 1.4, rgb(0x17110d), 14); }
     for (const d of dots) spot(d.x, d.h + 0.3, d.z, 0.6, rgb(0x5a3f26), 6);
   }
-  const g = soup.geometry();
-  g.userData.board = board;
-  return g;
+  return soup.geometry();
 }
 
 
@@ -168,19 +175,25 @@ const GATE_FADE_S = 0.4; // (reduced motion: the fade alone)
 const smooth = (t) => t * t * (3 - 2 * t);
 
 /** The camera's way of looking: a point it looks at and how far back it stands. */
-const DIR = new Vector3(0, 0.78, 0.62).normalize();
+const DIR = new Vector3(0, 0.82, 0.57).normalize();
 
-export function createWorldScene({ reduced = false, createRenderer = () => new WebGLRenderer({ antialias: true }) } = {}) {
+/** @typedef {import('./board.js').MapStyle} MapStyle a map style's hooks (board.js; ?mapstyle=board), or none: today's look */
+/** @param {{ reduced?: boolean, createRenderer?: () => WebGLRenderer, style?: MapStyle | null }} [o] */
+export function createWorldScene({ reduced = false, createRenderer = () => new WebGLRenderer({ antialias: true }), style = null } = {}) {
   const renderer = createRenderer();
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
   const canvas = renderer.domElement;
   const scene = new Scene();
   scene.background = new Color(SKY);
-  scene.add(new HemisphereLight(0xffffff, 0x8a7a60, 1.25));
-  const sun = new DirectionalLight(0xfff4e0, 1.9);
+  scene.add(new HemisphereLight(0xffffff, 0x88aa88, 1.35));
+  const sun = new DirectionalLight(0xfff0d0, 1.6);
   sun.position.fromArray(SUN_AT);
   scene.add(sun);
-  const land = new Mesh(new BufferGeometry(), new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }));
+  const sea = new Mesh(new PlaneGeometry(700, 500), new MeshLambertMaterial({ color: SEA }));
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.fromArray(SEA_AT);
+  scene.add(sea);
+  const land = new Mesh(new BufferGeometry(), new MeshLambertMaterial({ vertexColors: true }));
   scene.add(land);
   const gp = gateParts();
   const gateMat = new MeshLambertMaterial({ vertexColors: true });
@@ -199,20 +212,16 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     scene.add(group);
     return { group, left, right, mat: null, t: 0 };
   };
-  const rig = new Group(); // the cat, standing where the map says, on her game piece's base
+  const rig = new Group(); // the cat, standing where the map says
   scene.add(rig);
-  const pawn = new Soup();
-  const pawnTop = drawPawnBase(pawn);
-  const pawnMesh = new Mesh(pawn.geometry(), new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }));
-  rig.add(pawnMesh);
   const gem = new Soup(); // the "where next" gem: an octahedron
   for (const sy of [1, -1]) for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2, b = a + Math.PI / 2; gem.tri([Math.sin(a) * 0.9, 0, Math.cos(a) * 0.9], [Math.sin(b) * 0.9, 0, Math.cos(b) * 0.9], [0, sy * 0.9, 0], [0.95, 0.76, 0.19]); }
   const cue = new Mesh(gem.geometry(), new MeshLambertMaterial({ vertexColors: true }));
   cue.visible = false;
   scene.add(cue);
 
-  const camera = new PerspectiveCamera(38, 1, 1, 900);
-  let board = { x0: 0, x1: 196, z0: -8, z1: 104 };
+  const camera = new PerspectiveCamera(38, 1, 1, 600);
+  style?.setup?.({ scene, sea, land, rig, camera });
   const look = new Vector3(92, 0, 47); // where the camera is looking now
   const want = new Vector3(92, 0, 47);
   let dist = 60, wantDist = 60, overview = false;
@@ -227,28 +236,16 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   }
   function overviewDist() {
     const t = Math.tan((camera.fov * Math.PI) / 360);
-    return Math.max((board.x1 - board.x0 + 6) / (2 * t * camera.aspect), ((board.z1 - board.z0) * 0.86 + 6) / (2 * t)) * 1.0;
+    return Math.max(205 / (2 * t * camera.aspect), 112 / (2 * t)) * 1.02;
   }
-  function fit() {
-    wantDist = overview ? overviewDist() : 54;
-    if (!overview) return;
-    // the whole board in view: nudge the look point and the distance until its corners fit, centred
-    const L = new Vector3((board.x0 + board.x1) / 2, 0, (board.z0 + board.z1) / 2);
-    let d = wantDist;
-    const corners = [[board.x0, BOARD_TOP, board.z0], [board.x1, BOARD_TOP, board.z0], [board.x0, -3.4, board.z1], [board.x1, -3.4, board.z1]];
-    for (let it = 0; it < 30; it++) {
-      camera.position.copy(L).addScaledVector(DIR, d); camera.lookAt(L); camera.updateMatrixWorld(true);
-      let x = 0, y0 = Infinity, y1 = -Infinity;
-      for (const c of corners) { tmp.set(c[0], c[1], c[2]).project(camera); x = Math.max(x, Math.abs(tmp.x)); y0 = Math.min(y0, tmp.y); y1 = Math.max(y1, tmp.y); }
-      L.z -= ((y0 + y1) / 2) * (board.z1 - board.z0) * 0.4;
-      d *= Math.max(x, (y1 - y0) / 2) / 0.97;
-    }
-    want.copy(L); wantDist = d;
-    aim();
-  }
+  function fit() { wantDist = overview ? overviewDist() : 58; if (overview) want.set(93, 0, 36); const o = overview && style?.overview?.(camera, DIR); if (o) { want.copy(o.at); wantDist = o.dist; aim(); } }
 
   const api = {
-    canvas, camera,
+    canvas, camera, style,
+    /** Where a place's name goes (the style's), or null: over its plaza. */
+    anchor: (s) => style?.anchor?.(s) ?? null,
+    /** A tap the style takes for itself (a die, a token), or null. */
+    tap: (px, py) => style?.tap?.(px, py, w, h) ?? null,
     get overview() { return overview; },
     get catObject() { return cat; },
     /** How many gates are playing their opening now. */
@@ -264,9 +261,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     },
     setModel(model) {
       land.geometry.dispose();
-      land.geometry = buildTerrain(model);
-      board = land.geometry.userData.board ?? board;
-      fit();
+      land.geometry = style ? style.terrain(model) : buildTerrain(model);
+      if (style) fit();
       const now = new Set([...model.graph.nodes.values()].filter((n) => n.gate).map((n) => n.id));
       for (const [id, g] of gates) {
         if (now.has(id)) continue;
@@ -289,11 +285,11 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       const k = length / (Math.max(size.x, size.z) || 1);
       cat.scale.multiplyScalar(k);
       const lo = new Box3().setFromObject(cat);
-      cat.position.y -= lo.min.y - pawnTop; // feet on her base
+      cat.position.y -= lo.min.y - (style?.catLift ?? 0); // feet on the ground (or the style's base)
       rig.add(cat);
     },
     /** The cat stands here, facing this way. */
-    putCat(x, z, hh, yaw) { rig.position.set(x, hh + SPACE_TOP, z); rig.rotation.y = yaw; },
+    putCat(x, z, hh, yaw) { rig.position.set(x, style?.catY ? style.catY(x, z, hh) : hh + 0.2, z); rig.rotation.y = yaw; },
     follow(x, z, hh) { if (!overview) want.set(x, hh * 0.5, z + 6); }, // a little below her, so the card does not cover her
     /** Move the camera toward where it wants to be; true while it still moves. */
     step(dt) {
@@ -307,7 +303,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
         if (g.t >= fadeAt + GATE_FADE_S) { scene.remove(g.group); g.mat?.dispose(); opening.splice(i, 1); }
       }
       const k = reduced ? 1 : 1 - Math.exp(-dt * 5);
-      const moved = look.distanceToSquared(want) > 1e-4 || Math.abs(dist - wantDist) > 0.01 || opening.length > 0;
+      const moved = look.distanceToSquared(want) > 1e-4 || Math.abs(dist - wantDist) > 0.01 || opening.length > 0 || !!style?.step?.(dt);
       look.lerp(want, k);
       dist += (wantDist - dist) * k;
       aim();
@@ -337,8 +333,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       return { x: o.x + (far.x - o.x) * t, z: o.z + (far.z - o.z) * t };
     },
     dispose() {
-      land.geometry.dispose(); land.material.dispose(); pawnMesh.geometry.dispose(); pawnMesh.material.dispose();
-      cue.geometry.dispose(); cue.material.dispose();
+      land.geometry.dispose(); land.material.dispose(); sea.geometry.dispose(); sea.material.dispose();
+      cue.geometry.dispose(); cue.material.dispose(); style?.dispose?.();
       for (const g of [gp.posts, gp.left, gp.right]) g.dispose();
       gateMat.dispose();
       for (const g of opening) g.mat?.dispose();

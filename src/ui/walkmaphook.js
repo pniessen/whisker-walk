@@ -8,7 +8,7 @@ import { safeStorage } from '../safestorage.js';
 import { createSettings } from '../settings.js';
 
 const MAP_KEY = 'ww-map';
-/** @typedef {{ get(k: string): unknown, set(k: string, v: boolean): void }} WalkMapSettings */
+/** @typedef {{ get(k: string): unknown, set(k: string, v: boolean | string): void }} WalkMapSettings */
 
 /** @param {string} [search] @param {{ getItem(k: string): string | null, setItem(k: string, v: string): void, removeItem?(k: string): void }} [storage]
  * @param {WalkMapSettings} [settings] the live settings, so a write here is not undone by their cached copy */
@@ -21,12 +21,24 @@ export function walkMapOn(search = globalThis.location?.search ?? '', storage = 
   return !!settings.get('walkMap') && typeof globalThis.WebGLRenderingContext !== 'undefined';
 }
 
+/**
+ * The map's look: 'board' (the board-game style) or 'diorama' (today's, the default). ?mapstyle=board / ?mapstyle=diorama on the
+ * address set it, remembered per device (settings.mapStyle); there is no Settings row for it yet.
+ * @param {string} [search] @param {WalkMapSettings} [settings]
+ */
+export function walkMapStyle(search = globalThis.location?.search ?? '', settings = createSettings(safeStorage())) {
+  const asked = /[?&]mapstyle=(board|diorama)\b/.exec(search)?.[1];
+  if (asked) settings.set('mapStyle', asked);
+  return settings.get('mapStyle') === 'board' ? 'board' : 'diorama';
+}
+
 /** @param {Parameters<typeof import('../worldwalk/index.js').createDoor>[0] & { settings?: WalkMapSettings }} o */
 export function createWalkMapDoor(o) {
   /** @type {Promise<ReturnType<typeof import('../worldwalk/index.js').createDoor>> | null} */ let door = null;
   /** @type {ReturnType<typeof import('../worldwalk/index.js').createDoor> | null} */ let kept = null; // the keeper, once it is here
   let addressSeen = false;
-  const ask = () => (door ??= import('../worldwalk/index.js').then((m) => (kept = m.createDoor(o))).catch((err) => { door = null; throw err; }));
+  const style = () => walkMapStyle(undefined, o.settings);
+  const ask = () => (door ??= import('../worldwalk/index.js').then((m) => (kept = m.createDoor({ ...o, style }))).catch((err) => { door = null; throw err; }));
   return {
     on: () => { const search = addressSeen ? '' : undefined; addressSeen = true; return walkMapOn(search, undefined, o.settings); }, // the address speaks once per page, so the switch can be turned back
     /** What the frame holds until the chunk arrives. */
