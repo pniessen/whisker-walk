@@ -14,3 +14,15 @@ describe('the public Board build needs the cloud settings', () => {
     for (const m of ['board-family', 'family', 'production', 'ios']) expect(boardCloudProblem(m, {})).toBeNull();
   });
 });
+
+describe('Advanced settings says which edition this is', () => {
+  it('names the edition and whether cloud saves are in it', async () => {
+    const { editionLine } = await import('../src/tutorialwords.js');
+    expect(editionLine(true)).toMatch(/Cloud saves: on/);
+    expect(editionLine(false)).toMatch(/Cloud saves: off/);
+  });
+  it('is drawn in the Advanced fold, not a For grown-ups door', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/ui/settingsadvanced.js')).toContain('editionLine(!!cloudOn)');
+  });
+});

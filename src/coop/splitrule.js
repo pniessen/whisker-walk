@@ -13,17 +13,17 @@ export const MERGE_AT = 0.5; // of maxSeparation
 export const HOLD_MS = 1000;
 export const TRANSITION_MS = 400;
 
-const ease = (t) => t * t * (3 - 2 * t); // smoothstep
+const ease = (/** @type {number} */ t) => t * t * (3 - 2 * t); // smoothstep
 
 /** Where the divider stands (fraction of the screen width) at transition progress `t` (0 shared .. 1 split). Shared is 1: the right view has no width. */
-export const dividerAt = (t) => 1 - 0.5 * ease(Math.min(1, Math.max(0, t)));
+export const dividerAt = (/** @type {number} */ t) => 1 - 0.5 * ease(Math.min(1, Math.max(0, t)));
 
 /**
  * The two views' rectangles (CSS px, same convention as splitPlan in splitview.js: worked out in
  * device pixels so the rectangles tile the buffer exactly, then handed back in CSS px).
  * The right view is null while the divider is at the edge (shared).
  */
-export function viewRects(w, h, dpr, dividerX) {
+export function viewRects(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ dpr, /** @type {number} */ dividerX) {
   const bw = Math.max(2, Math.round(w * dpr));
   const bh = Math.max(1, Math.round(h * dpr));
   const lw = Math.min(bw, Math.max(1, Math.round(bw * Math.min(1, Math.max(0, dividerX)))));
@@ -45,7 +45,7 @@ export function createSplitRule() {
   let t = 0;
   let since = -Infinity; // nowMs of the last mode change
   let reason = 'start';
-  function step({ gap, maxSep, top, sameLevel = true, reducedMotion = false, dt = 0, nowMs = 0 }) {
+  function step(/** @type {{ gap: number, maxSep: number, top: boolean, sameLevel?: boolean, reducedMotion?: boolean, dt?: number, nowMs?: number }} */ { gap, maxSep, top, sameLevel = true, reducedMotion = false, dt = 0, nowMs = 0 }) {
     const held = nowMs - since >= HOLD_MS;
     if (held) {
       if (mode === 'shared') {

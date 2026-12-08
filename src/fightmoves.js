@@ -54,7 +54,7 @@ export function teachFor(ids) {
   let out = '';
   for (const m of FIGHT_MOVES) {
     if (!ids.includes(m.id)) continue;
-    const icon = m.answers === 'any' ? 'any' : (CLUES[m.answers] ? CLUES[m.answers].icon : m.answers);
+    const icon = m.answers === 'any' ? 'any' : (CLUES[/** @type {keyof typeof CLUES} */ (m.answers)] ? CLUES[/** @type {keyof typeof CLUES} */ (m.answers)].icon : m.answers);
     out += ` · ${icon} → ${m.short}`;
   }
   return out;

@@ -640,6 +640,7 @@ describe("a co-walker looks up at the Market's stallholder (Market step 3, Task 
       for (let i = 0; i < n; i++) {
         now += 1 / 60;
         rc.update(1 / 60, now);
+        ref.rotation.y = a.group.rotation.y; // turned as she turns (a turn bends her: cat/turn.js)
         animateCat(ref, 'follow', now, 0, false);
       }
     };

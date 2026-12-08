@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Kit size</title>
+<!-- A player kit (catrole.js scale x builder size 1) beside the Woods job kitten (0.62) and an adult, seen from behind and above
+     like the follow camera. window.__ready, window.__shot(name): side | rear. -->
+<style>html,body{margin:0;height:100%;background:#cfd8c0}#gl{position:fixed;inset:0;width:100vw;height:100vh}</style></head>
+<body><canvas id="gl"></canvas>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { roleScale } from '/src/catrole.js';
+  const canvas = document.getElementById('gl');
+  const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  r.setSize(innerWidth, innerHeight);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xcfd8c0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x88906f, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(3, 6, 4); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7a9a5a }));
+  scene.add(ground);
+  const coat = { base: 0x9c7a4f, belly: 0xd8c39a, accent: 0x6f5636, scale: 1, stripes: true, headStripes: 'M' };
+  const lineup = [
+    ['adult', 1],
+    ['player kit', roleScale('kit')],
+    ['woods kitten', 0.62],
+    ['player apprentice', roleScale('apprentice')],
+  ];
+  lineup.forEach(([name, s], i) => {
+    const cat = buildCat('tabby', undefined, { style: { ...coat } });
+    cat.scale.multiplyScalar(s);
+    cat.position.set((i - 1.5) * 1.1, 0, 0);
+    animateCat(cat, 'follow', 0.3, 0, false);
+    scene.add(cat);
+  });
+  const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 100);
+  const view = {
+    side: () => { cam.position.set(0.5, 1.3, 7.5); cam.lookAt(0, 0.4, 0); },
+    rear: () => { cam.position.set(0.5, 2.6, -5.5); cam.lookAt(0, 0.4, 0); },
+  };
+  window.__shot = (n) => { view[n](); r.render(scene, cam); return n; };
+  window.__shot('side');
+  window.__ready = true;
+</script></body></html>

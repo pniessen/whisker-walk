@@ -1,7 +1,7 @@
 // Which places couch play is ready in. A place is "not ready" until its row
 // flips here with its own tests (the plan's M3 to M5); test/coopseam.test.js
 // fails if a place in CATALOG.areas has no row, so a new place is not forgotten.
-export const COOP_READY = {
+/** @type {Record<string, boolean>} */ export const COOP_READY = {
   neighborhood: true, // milestone 1: two pads, two cats, one shared camera (src/coop/index.js)
   woods: true, river: true, moor: true, pines: true, docks: true, den: true, // milestone 3: the open places (test/coopm3.test.js, test/coopbudget.test.js)
   farm: true, // M5(b): test/coopm5farm.test.js
@@ -14,6 +14,7 @@ export const COOP_READY = {
   lighthouse: true, // M5(d): test/coopm5lighthouse.test.js
   greenhouse: true, moon: true, reef: true, crystal: true,
   snowville: true, treehouse: true, jungle: true,
+  garden: false, // the Secret Garden (behind the den's flap) is a solo place for now
 };
 
-export const coopReady = (areaId) => COOP_READY[areaId] === true;
+export const coopReady = (/** @type {string} */ areaId) => COOP_READY[areaId] === true;

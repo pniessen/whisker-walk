@@ -27,7 +27,7 @@
 // five shared shader numbers (world/fairkit.js setFairClock), set here.
 // =============================================================================
 import { createFairSim, RIDE } from './fairsim.js';
-import { waterClearance } from './world/builder.js';
+import { waterClearance } from './world/water.js';
 import { FLAT_GROUND } from './ground.js';
 import { setFairClock, setFairCat, FAIR_CLOCK } from './world/fairkit.js';
 import { createFairAlive } from './fairalive.js';

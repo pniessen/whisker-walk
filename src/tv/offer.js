@@ -12,18 +12,22 @@ import { tvHooks } from '../tvseam.js';
 const WATCH_MS = 500;
 
 /** Shows the offer; returns { card } (the confirm card, for tests). ctx: { doc, win, settings, homeClear, enable, createConfirmCard } */
+/** @typedef {{ doc: Document, win: Window, settings: { set(key: string, value: boolean): unknown }, homeClear: () => boolean, enable: () => void, createConfirmCard: typeof import('../ui/confirmcard.js').createConfirmCard }} OfferCtx */
+
+/** @param {OfferCtx} ctx */
 export function offer(ctx) {
   const { doc, win, settings, createConfirmCard } = ctx;
+  /** @type {number | null} */
   let timer = null;
   const stop = () => { if (timer != null) { win.clearInterval(timer); timer = null; } tvHooks.back = null; };
   const card = createConfirmCard({
     doc,
-    mount: (el) => {
+    mount: (/** @type {HTMLElement} */ el) => {
       const home = doc.getElementById('homebase');
       if (home?.after) home.after(el); else doc.body.appendChild(el);
     },
     blocked: () => !ctx.homeClear(),
-    onClosed: (answer) => {
+    onClosed: (/** @type {string} */ answer) => {
       stop();
       if (answer === 'no') settings.set('tvOfferDeclined', true);
     },

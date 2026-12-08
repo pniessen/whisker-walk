@@ -32,7 +32,7 @@ export const GAZE = Object.freeze({
 
 // How the turn is shared down the body: [joint, its share, the shares above
 // it so far]. They add to 1, so the head faces her.
-const TURNED = /** @type {readonly (readonly [string, number, number])[]} */ (Object.freeze([['chest', 0.18, 0], ['neck', 0.37, 0.18], ['head', 0.45, 0.55]]));
+const TURNED = /** @type {readonly (readonly [import('../types/people.js').JointName, number, number])[]} */ (Object.freeze([['chest', 0.18, 0], ['neck', 0.37, 0.18], ['head', 0.45, 0.55]]));
 // Kneeling for the head scratch (opts.turnBody; rulings R25, R31) the turn
 // toward her is shared lower down: the chest takes more of it, so the body
 // turns to her by its own joints above the hips (the legs and the hips stay
@@ -51,7 +51,7 @@ const BLINK_JIT = (GAZE.BLINK_MAX - GAZE.BLINK_MIN) / 4; // each blink moves thi
 
 // ---- blinks ----------------------------------------------------------------------
 // A small integer hash of the spot's seed and a blink's number, in [0, 1).
-function hash01(seed, k) {
+function hash01(/** @type {number} */ seed, /** @type {number} */ k) {
   let h = Math.imul(((seed * 4294967296) >>> 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(k | 0, 0xc2b2ae35);
   h ^= h >>> 16;
   h = Math.imul(h, 0x7feb352d);
@@ -63,11 +63,11 @@ function hash01(seed, k) {
 
 // Blink k starts near (k + seed) * BLINK_EVERY, moved up to BLINK_JIT either
 // way by the hash, so two blinks are always BLINK_MIN to BLINK_MAX apart.
-const blinkStart = (seed, k) => (k + seed) * BLINK_EVERY + (hash01(seed, k) * 2 - 1) * BLINK_JIT;
-const lid = (u) => (u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0);
+const blinkStart = (/** @type {number} */ seed, /** @type {number} */ k) => (k + seed) * BLINK_EVERY + (hash01(seed, k) * 2 - 1) * BLINK_JIT;
+const lid = (/** @type {number} */ u) => (u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0);
 
 // How shut the eyes are (1 = shut) for a spot's seed at the walk clock t.
-export function blinkAt(seed, t) {
+export function blinkAt(/** @type {number} */ seed, /** @type {number} */ t) {
   const k0 = Math.floor(t / BLINK_EVERY - seed);
   for (let k = k0 - 1; k <= k0 + 1; k++) {
     const b = lid((t - blinkStart(seed, k)) / GAZE.BLINK_TIME);
@@ -77,7 +77,7 @@ export function blinkAt(seed, t) {
 }
 
 // ---- the state ---------------------------------------------------------------------
-export function createGaze(look) {
+export function createGaze(/** @type {{ seed: number }} */ look) {
   return {
     seed: look.seed,
     side: look.seed < 0.5 ? 1 : -1, // the glance's side: + is the figure's left
@@ -102,7 +102,7 @@ export function createGaze(look) {
 // One step of a critically damped ease toward `to` (exact for any dt), its
 // speed held to vmax. Writes EASED.
 const EASED = { x: 0, v: 0 };
-function ease(x, v, to, omega, dt, vmax) {
+function ease(/** @type {number} */ x, /** @type {number} */ v, /** @type {number} */ to, /** @type {number} */ omega, /** @type {number} */ dt, /** @type {number} */ vmax) {
   const d = x - to;
   const e = Math.exp(-omega * dt);
   const k = (v + omega * d) * dt;
@@ -117,8 +117,8 @@ function ease(x, v, to, omega, dt, vmax) {
   EASED.v = nv;
 }
 
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-const smooth = (k) => k * k * (3 - 2 * k);
+const clamp = (/** @type {number} */ x, /** @type {number} */ a, /** @type {number} */ b) => (x < a ? a : x > b ? b : x);
+const smooth = (/** @type {number} */ k) => k * k * (3 - 2 * k);
 
 // ---- stepGaze ----------------------------------------------------------------------
 const Q = new THREE.Quaternion();
@@ -130,14 +130,14 @@ const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const FIG = new THREE.Vector3();
 const HEAD = new THREE.Vector3();
 const D = new THREE.Vector3();
-const NO_OPTS = Object.freeze(/** @type {any} */ ({}));
+const NO_OPTS = Object.freeze(/** @type {import('../types/people.js').GazeOpts} */ ({}));
 
 // target: her head's world position (the local cat only), or null.
 // near (optional): true or false says outright whether she is near, in place
 // of the person's own 4 m / 5 m (a pair's child is near exactly when its
 // grown-up is: ruling R27). turnBody: kneeling for the head scratch, the
 // chest takes more of the turn (KNEEL_YAW), eased in and out over HEAD_IN.
-export function stepGaze(person, gaze, dt, t, opts = NO_OPTS) {
+export function stepGaze(/** @type {import('../types/people.js').Person} */ person, /** @type {ReturnType<typeof createGaze>} */ gaze, /** @type {number} */ dt, /** @type {number} */ t, opts = NO_OPTS) {
   const target = opts.target ?? null;
   const reduced = !!opts.reducedMotion;
   const forced = opts.near ?? null;

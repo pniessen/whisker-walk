@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { hasSkill, trialReady, grandfatheredTrialSkills, isTrialSkill, unlockedSkills, TRIAL_SKILL_IDS, SKILL_IDS } from '../src/skills.js';
 import { createProgression, sanitizeSave } from '../src/progression.js';
 import { memoryStorage } from './helpers/storage.js';
+import { levelReached } from '../src/catstats/held.js';
 
 // The trial-skill rule (docs/superpowers/specs/2026-12-03-skill-trials-design.md §6.1):
 // a trial skill's counter only makes its trial READY; the skill is HELD only
@@ -10,6 +11,9 @@ import { memoryStorage } from './helpers/storage.js';
 // That counter rule is the first block below, over raw saves. A loaded save is converted: the walked cat's Agility
 // opens the trial, and the counter is read once, by the conversion (test/catstats/ready.test.js).
 // The tabby's Agility starts at 2 stars: 1.5 points of growth is her third.
+// What her stars give her (step 0 writes it into her record at every load): every skill without a trial that she has reached.
+const byStars = (state, cat) => SKILL_IDS.filter((id) => !isTrialSkill(id) && levelReached(state, cat, id));
+const anyCatStars = (state) => SKILL_IDS.filter((id) => Object.keys(state.catStats).some((cat) => byStars(state, cat).includes(id))); // state.skills is every cat's, joined
 const growToThree = (state) => { state.catStats.tabby = { grow: { speed: 0, agility: 1.5, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: [] }; };
 
 describe('trial skills', () => {
@@ -105,7 +109,7 @@ describe('trialRule: the one-time grandfathering after load', () => {
 
   it('the grant keeps the skills the save already held, in catalogue order', () => {
     const p = createProgression(storageWith(oldSave({ feats: { leap: 30 }, skills: ['tightrope-tail', 'big-swat'] })));
-    expect(p.state.skills).toEqual(SKILL_IDS.filter((id) => ['tightrope-tail', 'big-swat', 'long-leap'].includes(id)));
+    expect(p.state.skills).toEqual(SKILL_IDS.filter((id) => ['tightrope-tail', 'big-swat', 'long-leap'].includes(id) || anyCatStars(p.state).includes(id)));
   });
 
   it('a fresh save is already migrated: filling the old bar later neither grants Long Leap nor opens the trial (Agility does)', () => {
@@ -144,7 +148,7 @@ describe('trialRule: the one-time grandfathering after load', () => {
 
   it('an old save that already lists Long Leap keeps it, and only gains the marker', () => {
     const p = createProgression(storageWith(oldSave({ feats: { leap: 40 }, skills: ['long-leap'] })));
-    expect(p.state.skills).toEqual(['long-leap']);
+    expect(p.state.skills).toEqual(SKILL_IDS.filter((id) => id === 'long-leap' || anyCatStars(p.state).includes(id))); // hers, and what her stars give
     expect(p.state.trialRule).toBe(1);
   });
 

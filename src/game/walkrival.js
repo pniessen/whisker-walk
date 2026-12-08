@@ -14,7 +14,7 @@ import { bus } from '../events.js';
 import { createMarkContest } from '../markcontest.js';
 import { picksOf } from '../clanhomes.js';
 import { clanHomeFor, castFor } from '../clancast.js';
-import { createIntruders, NO_INTRUDERS, INTRUDER_DECAL_RADIUS, isHostile } from '../intruders.js';
+import { createIntruders, NO_INTRUDERS, INTRUDER_DECAL_RADIUS, NOTICE_RANGE, isHostile } from '../intruders.js';
 import { createFightRecord } from './fightrecord.js';
 import { PERSONALITIES } from '../cat/brain.js';
 import { createTreeFade, findFadeOccluders } from '../treefade.js';
@@ -157,6 +157,7 @@ export function setupIntruders(active, areaData, areaId, audio, camera, cat, cla
     hostile: (clan) => isHostile({ clan }, { clanHome, picks }),
     onNotice: () => audio.hiss(),
     onBuild: (g) => { assignShadowCastersFor(g); },
+    noticeRange: () => (cat.userData.sharpPatrol ? NOTICE_RANGE * 1.5 : NOTICE_RANGE),
     ground,
     scarsFor: (id) => progression.intruderScars(id),
   }) : NO_INTRUDERS;

@@ -29,6 +29,16 @@ you have turned anything on", "Deleting your data" and appendix item 1 were
 rewritten to match, and test/offlinefirst.test.js holds the game to it. This
 too was checked against the code and its tests only, not the live database or
 a real device.
+
+CHANGE of 2026-12-06 (branch central-logs), APPROVED BY THE OWNER the same day,
+with reports kept 180 days (his choice). The crash
+report switch became "Send play and speed reports", ON by default in every
+build (owner's decision for development, 3 players), and it now also sends
+speed, walk, usage-count and game-design reports (docs/telemetry.md is the
+field-by-field list). Rewritten to match: the short version, the table, "What
+stays on your device", "Before you have turned anything on", the reports
+section (was "Crash reports"), "Children", "How long data is kept", and
+appendix item 11 (new).
 -->
 
 # Whisker Walk privacy policy
@@ -42,10 +52,10 @@ Whisker Walk is a small game about walking a cat. It is run by one person, a par
 ## The short version
 
 - You can play the whole game without telling it anything about yourself. It never asks for a real name, an age, an email address or a password.
-- The game has no ads, no tracking and no analytics.
+- The game has no ads and no tracking. It does send the game maker short play and speed reports with no names and no ids in them, so the game can be fixed and made better. One switch in Settings turns them off.
 - Your game is saved on your own device.
 - **Nothing is stored online until you tap Save to cloud or save a cat name in Play together.**
-- **Until then the game does not contact its online database at all.** The only other things that reach it are ones you tap or switch on yourself: Load from cloud (it sends the code you typed), Delete my online data, and the Send crash reports switch (off until turned on). The details are in "What goes online, and when".
+- **Until then, the only thing the game sends to its online database is those reports** (while the switch is on). The only other things that reach it are ones you tap yourself: Load from cloud (it sends the code you typed) and Delete my online data. The details are in "What goes online, and when".
 - The only thing you type that other players can see is your cat's name. Please pick a cat name, not your real name.
 - Online data is not removed automatically. You can delete it from inside the game, or ask for it to be deleted.
 
@@ -61,6 +71,7 @@ Whisker Walk is a small game about walking a cat. It is run by one person, a par
 | Friend links: two device ids, how many times they have greeted, the last time | When two players greet on a walk, or one adds the other by friend code | For the Friends list and friends' visits | Until one of the two deletes their online data | **Delete my online data**, or write to us |
 | Shared colony: the cats in it, who found, fed, tamed and dressed them, tradeable accessories, trade offers | Only after two players pair their colonies | So two players can look after one colony | Until both players delete their online data. See "What stays after that" | **Delete my online data** (your part), or write to us |
 | Walking together: where your cat is, what it does, its name and look, picked phrases | While you are in a shared walk | So the other players see your cat | Not stored by the game | Nothing to delete |
+| Play and speed reports: what broke, how fast the game runs, which places, screens and buttons are used, where play gets hard. Numbers and the game's own names for things; no names, no ids | While **Send play and speed reports** is on (on unless turned off): when the game opens, after each walk, when it is put away | To fix the game and make it better | 180 days, then deleted automatically | Turn the switch off to stop them. They hold no id, so one family's reports cannot be picked out to delete |
 
 ## What stays on your device
 
@@ -68,9 +79,10 @@ The game saves these in your browser's storage (or inside the app on an iPhone o
 
 - Your progress: points, walks, what your cat owns and wears, your journal, skills, den and colony.
 - Your album: small pictures the game takes of the game world. The game never uses your camera or your photo library.
-- Your settings, and a count of how often each screen has been opened (numbers only, no times of day). The count is part of your save. It stays on the device unless you use Cloud save: the save is uploaded as it is, so the counts go with it (see "Cloud save").
+- Your settings, and a count of how often each screen has been opened (numbers only, no times of day). The count is part of your save. It stays on the device unless you use Cloud save: the save is uploaded as it is, so the counts go with it (see "Cloud save"). (The play and speed reports count screens separately; see below.)
 - Backup copies of your save, kept so a mistake can be undone.
 - A short crash log: the last 20 or so things that went wrong in the game, as a line each (what kind, a trimmed message with every quoted word, link, code and number taken out, the name of the game file and the line number, which place the walk was in, the game's version, a rough device and quality word, whether two-player couch mode and an online room were on, the time, and the last few step names before it). It holds no cat name, room code, save or id. Settings has a **Copy report** button that copies it as text, so a grown-up can paste it to the game maker if they choose to.
+- For the play and speed reports: whether the game was last put away normally or stopped while open, and the report of a walk that was still going when the game was put away, so it can be sent next time.
 - A random id and a random secret that the game makes up for this device the first time it opens. They do not come from your name, an account or the device's serial number.
 - If you use cloud save: the save code and its secret.
 - The list of players you have met, the list of visitors you have hidden, and which gift codes have been used.
@@ -86,7 +98,7 @@ The game's online parts use one database service (see "Other services involved")
 
 ### Before you have turned anything on
 
-A new player who has never tapped **Save to cloud**, never loaded a save from the cloud and never saved a cat name causes no request to the database. The game does not connect to it, in a walk or at home, and it does not make up the device's secret until it is first needed.
+A new player who has never tapped **Save to cloud**, never loaded a save from the cloud and never saved a cat name causes no request to the database other than the play and speed reports below (none at all if that switch is off). The game does not otherwise connect to it, in a walk or at home, and it does not make up the device's secret until it is first needed.
 
 Three buttons reach the database before that, and only when they are tapped:
 
@@ -96,11 +108,21 @@ Three buttons reach the database before that, and only when they are tapped:
 
 The website itself is still fetched from its host like any web page (see "Other services involved"). That is not the database, and it carries nothing from your game.
 
-### Crash reports (only if a grown-up turns them on)
+### Play and speed reports (on unless you turn them off)
 
-Settings has a switch, **Send crash reports to the game maker**. It is **off** on every device until somebody turns it on, and it is per device. While it is off, the crash log above never leaves the device, and it does not cause any request to the database.
+Settings has one switch, **Send play and speed reports**. While the game is being made, it is **on** in every version of the game: the website, the iPhone and iPad app, the Board and the family's own edition. Turn it off in Settings (on the Board, also in its system menu) and nothing below is sent. The switch is per device.
 
-While it is on, each *new* kind of failure is sent once, at most five per time the game is opened, to the same database service as the cloud save. What is sent is exactly the crash log line described above: kind, trimmed message, game file name and line, place id, game version, rough device word, two yes/no flags, step names, and a count. It does not include a cat name, a room code, the save, the device's random id or secret, or anything typed. Nothing is sent if the device is offline, and a send that fails is dropped, not retried. Turning the switch off stops sending at once. The table allows the game to add rows but not to read any. Rows are not removed automatically; ask for them to be deleted, like any other online data.
+While it is on, the game sends short reports to the same database service as the cloud save:
+
+- **When something breaks:** each new kind of failure, once (at most five each time the game is opened). It is the crash log line described above: what kind of failure, a trimmed message, the game file and line, the place, the game's version, a rough device word, whether couch mode and an online room were on, and the last few step names.
+- **How well it runs:** each time the game is opened, how long it took to start and whether the last time ended normally. After each walk: the place, how long the walk and its loading took, how smooth it ran, the graphics setting and memory. In the iPhone and iPad app, also the device model and whether it was hot or in Low Power Mode.
+- **Problems that are not crashes**, as counts: for example a save that had to try twice, or a sound or picture that did not load.
+- **What gets used**, as counts: which places are walked, and which screens and buttons are used.
+- **Where play gets hard**, for the game's design: for each step of a job, a place's story, the first guided walk, choosing a clan and a skill trial, whether it was finished or left, how long it took, and how much help the game gave.
+
+The reports use the game's own names for things (a place, a job, a screen) and numbers. They never include a cat's name, anything typed, the save, a save code, cat code, room code or friend code, the device's random id or secret, or any other id that tells one device from another. The game does not send your IP address (the database service sees it, as with any connection: see "Other services involved"). Nothing is sent while the device is offline, and a report that fails is dropped, not tried again. The game can add reports but cannot read any back; only the game maker can read them.
+
+Because the reports carry no id, they cannot be traced to a child or a device, and so one family's reports cannot be picked out and deleted.
 
 ### Once a cat name is saved or the device is linked to a cloud save
 
@@ -133,7 +155,7 @@ Your friend code is the first part of your device's random id. Share it only wit
 
 While you walk with someone, your device sends theirs where your cat is, what it is doing, and its name and look. Chat is a fixed list of phrases and emoji chosen from a wheel; the game cannot send typed messages. These messages pass through the database provider's live-message service to the other players in the room. The game does not store them.
 
-A room is joined with a four-character code. Anyone who has the code can join that room, so share room codes only with the people you mean to walk with.
+A room is joined with a six-character code. The room is a private channel: only a device that has the code and a valid cat secret can get into it, and the database service gives it the room's private channel name only then. Anyone who has the code can still join that room, so share room codes only with the people you mean to walk with. The child who started the room can send a cat away, and that cat cannot come back in with the code. A room ends after 6 hours.
 
 ### The colony
 
@@ -169,7 +191,7 @@ The game's owner does not sell or share anyone's data, and does not use it for a
 
 ## Children
 
-Whisker Walk is made for children and is meant to be set up by a parent. It is built so that a child has nothing personal to give it: there are no accounts, no typed chat and no profile beyond a cat's name. The one risk is a child typing a real name as the cat's name, so the game reminds them not to, limits names to letters, and checks them again on the server.
+Whisker Walk is made for children and is meant to be set up by a parent. It is built so that a child has nothing personal to give it: there are no accounts, no typed chat and no profile beyond a cat's name. The play and speed reports are on unless a parent turns them off in Settings; they hold no names and no ids. The one risk is a child typing a real name as the cat's name, so the game reminds them not to, limits names to letters, and checks them again on the server.
 
 The game does not ask for a parent's permission before the online features are used, and the settings a parent would use are not locked.
 
@@ -181,6 +203,7 @@ Parents: you can see what is stored for your child by opening the game on their 
 - **Online:** cloud saves, cat profiles, friend links and shared colonies are kept until someone deletes them. **Nothing removes them automatically**, however long it has been since the game was last played. There is no time limit today.
 - The only things the database clears by itself are small housekeeping items: a colony sharing code stops working after 20 minutes and is removed when the next one is made, only the newest 50 trade offers in a colony are kept, and the counters that limit how fast the database can be used are reset as time passes.
 - Messages during a shared walk are not stored by the game.
+- Play and speed reports: deleted automatically after 180 days. They hold no id, so they cannot be deleted for one family on request.
 - The services above keep their own connection logs for their own periods.
 
 ## Deleting your data
@@ -223,3 +246,4 @@ These are the places where the game as built falls short of what a stricter poli
 8. **No way to see or export what is stored**, other than opening the game on the device.
 9. **Who answers for the data.** The region is now recorded (US West, Oregon: `us-west-2`, read from the Supabase project on 2026-12-05) and named in "Other services involved". Still open: the page names a contact role but no postal address; some laws ask for one.
 10. **The save secret is handed to anyone who loads by code** (`load_save` returns it, by design, so a second device can keep saving). A save code is therefore the only protection for a cloud save.
+11. **Reports are on by default (2026-12-06, development only).** The owner chose "Send play and speed reports" ON in every build while only the family plays. Before the game is public, a lawyer is likely to ask for it OFF by default for children (the UK Children's Code asks for "high privacy" defaults; COPPA treats persistent identifiers carefully; these reports deliberately carry none). Turning the default off is one line (`crashUpload` in `src/settings.js`) plus this page.

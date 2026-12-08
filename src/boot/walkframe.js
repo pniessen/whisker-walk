@@ -9,24 +9,49 @@ import { climbBadge } from '../game/tips.js';
 import { findBusy, handleFindArrival } from '../foundwear/play.js';
 import { tickFindNose } from '../foundwear/live.js';
 import { liftForState } from '../remotecats.js';
-import { waterClearance, nearestDry } from '../world/builder.js';
+import { waterClearance, nearestDry } from '../world/water.js';
 import { nowSec } from '../game/util.js';
 import { placeInMouth } from '../carryables.js';
 import { shareYarn, toyForState } from '../game/yarnshare.js';
 import { sheetTopFrom } from '../fightcam.js';
 import { tickAutoSniff } from '../game/autosniff.js';
 import { coop } from '../coopseam.js';
+import { raceResult } from '../raceweekhook.js';
 
 // What init() handed over (see createWalkFrame), and the frame's own state, kept between frames.
-let audio, camera, clock, findCard, gamepad, hud, log, noteWalk, perfHud, player, progression, qualityAdapter,
-  renderFrame, tickCarryRain, tips, touchUI, updateAvatar, updateInteractions, updateMoments, getIsTouch, getPerfLog;
+let clockStarted = false;
+/** @typedef {import('../types/bootdeps.js').WalkFrameDeps} Deps */
+/** @type {Deps['audio']} */ let audio;
+/** @type {Deps['camera']} */ let camera;
+/** @type {Deps['clock']} */ let clock;
+/** @type {Deps['findCard']} */ let findCard;
+/** @type {Deps['gamepad']} */ let gamepad;
+/** @type {Deps['hud']} */ let hud;
+/** @type {Deps['log']} */ let log;
+/** @type {Deps['noteWalk']} */ let noteWalk;
+/** @type {Deps['perfHud']} */ let perfHud;
+/** @type {Deps['player']} */ let player;
+/** @type {Deps['progression']} */ let progression;
+/** @type {Deps['qualityAdapter']} */ let qualityAdapter;
+/** @type {Deps['renderFrame']} */ let renderFrame;
+/** @type {Deps['tickCarryRain']} */ let tickCarryRain;
+/** @type {Deps['tips']} */ let tips;
+/** @type {Deps['touchUI']} */ let touchUI;
+/** @type {Deps['updateAvatar']} */ let updateAvatar;
+/** @type {Deps['updateInteractions']} */ let updateInteractions;
+/** @type {Deps['updateMoments']} */ let updateMoments;
+/** @type {Deps['getIsTouch']} */ let getIsTouch;
+/** @type {Deps['getPerfLog']} */ let getPerfLog;
 // `session` mirrors the store, as main.js's own binding does (the store is the one writer).
 let session = /** @type {import('../types/session.js').WalkSession | null} */ (null);
-let findFrame, moveCtx, hudEl;
+/** @typedef {import('../types/session.js').WalkSession} WalkSession */
+/** @type {{ x: number, z: number, pawsY: number, camera: Deps['camera'], remotes: WalkSession['remotes']['list'] | null, busy: boolean }} */ let findFrame;
+/** @type {{ cat: THREE.Group | null, player: Deps['player'], session: WalkSession | null }} */ let moveCtx;
+/** @type {HTMLElement | null} */ let hudEl;
 
 // The cats that push the flaps and gaps this frame (refilled every frame,
 // never reallocated).
-const pushMovers = [];
+const pushMovers = /** @type {THREE.Vector3[]} */ ([]);
 // The cat's paws for paws.update, mutated every frame rather than rebuilt
 // (pawprints.js reads the fields and keeps no reference).
 const pawState = { x: 0, z: 0, grounded: false };
@@ -35,8 +60,8 @@ const balloonPose = { x: 0, y: 0, z: 0, yaw: 0, hidden: false };
 // The corner map's inputs, mutated every frame rather than rebuilt. The
 // remote dots come from a pool that only grows when a new co-walker joins.
 const mapView = { cx: 0, cz: 0, heading: 0 };
-const mapRemotes = [];
-const mapRemotePool = [];
+/** @type {import('../types/session.js').MapFrame['remotes']} */ const mapRemotes = [];
+/** @type {import('../types/session.js').MapFrame['remotes']} */ const mapRemotePool = [];
 // The tree fade's look point (the cat at CAT_LOOK_Y), mutated every frame.
 const treeFadeLook = { x: 0, y: 0, z: 0 };
 const mapFrame = /** @type {import('../types/session.js').MapFrame} */ ({ race: null, quest: null, scenics: null, visitedScenics: null, remotes: mapRemotes, camp: null, posts: null });
@@ -44,6 +69,7 @@ const mapFrame = /** @type {import('../types/session.js').MapFrame} */ ({ race: 
 let walkNoteAccum = 0;
 
 /** Called once by init() in main.js, where the frame used to be declared; answers the frame. */
+/** @param {Deps} d */
 export function createWalkFrame(d) {
   ({
     audio, camera, clock, findCard, gamepad, hud, log, noteWalk, perfHud, player, progression, qualityAdapter,
@@ -70,8 +96,8 @@ function walkFrame() {
   if (session && !qualityAdapter.shouldRender(performance.now())) return false;
   perfHud.frameStart(performance.now(), session);
   getPerfLog()?.frame(performance.now(), session);
-  const dt = Math.min(clock.getDelta(), 0.05);
-  const t = clock.elapsedTime;
+  if (!clockStarted) { clock.reset(); clockStarted = true; } // THREE.Timer as Clock was: the first frame reads 0
+  clock.update(); const dt = Math.min(clock.getDelta(), 0.05), t = clock.getElapsed();
   coop.poll?.(dt);
   gamepad.poll(dt, coop.pad);
   if (!session) { perfHud.frameEnd(null, performance.now()); return; }
@@ -224,7 +250,7 @@ function walkFrame() {
       subject: session.clanFight.cameraSubject, cameraMode: session.cameraMode, camera, cat: session.cat.position,
       sheetTop: session.clanFight.cameraSubject ? sheetTopFrom(parseFloat(/** @type {string} */ (hudEl?.style.getPropertyValue('--fight-sheet-h'))), window.innerHeight) : null,
     });
-    session.job?.afterCamera(dt); // the job's opening glimpse writes the camera last
+    session.job?.afterCamera(dt); session.story?.afterCamera(dt); // the job's opening glimpse, and a story's cut sequence, write the camera last
     // The tree fade, over the camera's final place this frame: a tree between
     // it and the cat (at CAT_LOOK_Y, the fight camera's look) turns
     // see-through. Materials only; the den's list is empty.
@@ -261,7 +287,7 @@ function walkFrame() {
     // is taken and never gives a second one (restoreFind).
     if (arrival && handleFindArrival(session, arrival, { progression, log, hud, audio, card: findCard })) noteWalk();
     // The holiday errand's finds (a lazy chunk; none outside a window): the same frame, its own arrivals.
-    session.storyCard?.update(dt); hud.setToastHold?.(!!(session.storyCard?.isOpen?.() || session.storyCard?.isPending?.()), true); session.trial?.update(dt); // the skill trial (src/trials/, a lazy chunk; game/trialhook.js), once it has come
+    session.storyCard?.update(dt); hud.setToastHold?.(!!(session.storyCard?.isOpen?.() || session.storyCard?.isPending?.()), true); session.trial?.update(dt); session.wants?.update(dt); // the keyed spots' wants (trials/keywants.js); the skill trial (src/trials/, a lazy chunk; game/trialhook.js), once it has come
     const holidayArrival = session.holidayFinds?.update(dt, t, findFrame);
     if (holidayArrival && session.holidayFinds?.handle(holidayArrival, { progression, log, hud, audio, fx: session.fx, cat: session.cat })) noteWalk();
     session.kittenEnc.update(dt, session.cat.position);
@@ -294,8 +320,7 @@ function walkFrame() {
       if (session.raceRingShown != null && !questActive) hud.setObjective(null);
       session.raceRingShown = null;
       const r = progression.recordRace(session.raceDate, session.areaId, session.race.timeMs);
-      const secs = (session.race.timeMs / 1000).toFixed(1);
-      hud.toast(r.isBest ? `🏁 ${secs}s — today’s best!` : `🏁 ${secs}s`);
+      raceResult(hud, session, progression, r.isBest); // today's line, and with ?raceweek=1 this week's
       // v18 Task 1.4: a SECOND, dedicated tally alongside the unchanged
       // award — same reasoning as the perch tally in
       // game/interactions.js, never a retyping. 'goal' is shared with the

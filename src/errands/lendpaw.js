@@ -146,7 +146,7 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
     if (!touching(s.position, PERSON_R) || speed > GENTLE) return;
     if (blocked()) { answer.no(s.position); return; }
     if (stage === 'idle') { stage = 'greet'; ctx.audio?.trill?.(0.4, 1.7); }
-    trust += dt;
+    trust += dt * (cat.userData.gentle ? 1.5 : 1); // (a queen is gentle: the role quests set this while she wears it)
     marker.visible = false;
     // a little hop of interest with each second of trust (still with reduced motion)
     s.position.y = ground.y(s.position.x, s.position.z) + (ctx.reducedMotion ? 0 : Math.max(0, Math.sin(trust * Math.PI * 2)) * 0.06);

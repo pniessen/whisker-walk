@@ -17,6 +17,8 @@ export const GOLD_MICE = {
     { id: 'gm-neigh-2', x: 7, z: -14, y: 3.3 },
     // hidden at ground level behind the cardboard box at (-18, 8)
     { id: 'gm-neigh-3', x: -18.5, z: 8.4, y: 0 },
+    // on the nest post over the garden shed, the Spring Paws trial's keyed perch (src/world/neighborhood.js, 4.7 m up: one Spring Paws spring from the shed)
+    { id: 'gm-neigh-4', x: 26.2, z: 2.8, y: 4.7 },
   ],
   park: [
     // first step of the oak chain — the bench
@@ -30,6 +32,10 @@ export const GOLD_MICE = {
     { id: 'gm-park-2', x: 4.95, z: 27.69, y: 1.4 },
     // hidden at ground level among the bushes at (-35, -20)
     { id: 'gm-park-3', x: -35.3, z: -20.4, y: 0 },
+    // on the drey seat, the Sure Claws trial's keyed perch (src/world/park.js, 2.9 m up across the longer reach)
+    { id: 'gm-park-4', x: 9.9, z: 27.9, y: 2.9 },
+    // at the squirrels' acorn stash by the fountain, the finish of the Long Zoomies race (src/trials/courses/park.js finale)
+    { id: 'gm-park-5', x: 3.3, z: 23.4, y: 0 },
   ],
   seaside: [
     // first step of the dune chain — "overlook boulder"
@@ -38,6 +44,8 @@ export const GOLD_MICE = {
     { id: 'gm-sea-2', x: -29, z: 19, y: 1.9 },
     // hidden at ground level among the rocks at (-32, -10)
     { id: 'gm-sea-3', x: -32.3, z: -10.4, y: 0 },
+    // by the seal's rock in the deep water, past the shallows: the Sea Legs trial's swim (src/trials/courses/seaside.js SWIM_GOAL)
+    { id: 'gm-sea-4', x: 29.5, z: 4.2, y: 0 },
   ],
   // v18 Task 2.6 — The Old Docks. Same discipline the note at the top of this
   // file records: these three were placed AFTER src/world/docks.js's perch
@@ -128,14 +136,16 @@ export const GOLD_MICE = {
   ],
   // The Gorge (src/world/gorge.js). Its y values are heights above the ground
   // under each mouse (part 1, R4): createGoldMice adds the ground. One is
-  // deep in a cave, one up a chain, and one tucked in a den on the way up.
+  // deep in a cave, one up a chain, and one in the Pine Highlands' bed of
+  // needles, the reward for the fallen pine or the scramble (it was in the
+  // Lookout den until 2026-12-06; the id is the same).
   gorge: [
     // at the back of the Echo Cave's chamber, on the floor (ground 0)
     { id: 'gm-gorge-1', x: -29.5, z: 33.5, y: 0 },
     // top of the Summit Rock chain, on the clifftop (ground 12): boulder 0.72 -> pillar 1.9
     { id: 'gm-gorge-2', x: 25, z: -24, y: 1.9 },
-    // in the Lookout den, beside the Lookout Ledge (ground 4)
-    { id: 'gm-gorge-3', x: 4.6, z: -9.6, y: 0 },
+    // at the edge of the bed of pine needles on the Pine Highlands (ground 9)
+    { id: 'gm-gorge-3', x: -32.4, z: -40.5, y: 0 },
   ],
   // Appletree Farm (src/world/farm.js), the same shape as the street areas: two
   // on the tops of perch chains, at the perches' own numbers, and one hidden
@@ -147,6 +157,8 @@ export const GOLD_MICE = {
     { id: 'gm-farm-2', x: -30.5, z: -27, y: 1.5 },
     // hidden at ground level between the two vegetable beds
     { id: 'gm-farm-3', x: -24.4, z: 18.9, y: 0 },
+    // on the hayloft door's ledge, the end of the Fence Runner run (src/world/farm.js HAY_DOOR_WEST, 3.0 m up, level dashes along the fence line then two climbs)
+    { id: 'gm-farm-4', x: -6.5, z: -18, y: 3.0 },
   ],
   // The Fairground (src/world/fair.js FAIR_REGISTRATION.goldMice; test/fair.test.js
   // holds the two lists equal): two on perch chains, one hidden on the ground.
@@ -168,6 +180,8 @@ export const GOLD_MICE = {
     { id: 'gm-roofs-2', x: 27.6, z: -15.4, y: 0 },
     // hidden in a back yard, in the nook between bunker-4 and the party wall west of it
     { id: 'gm-roofs-3', x: -14.3, z: 21.7, y: 0 },
+    // on the chimney nook, the Tightrope Tail line's far end (src/world/roofsnookplan.js; test/trials.rewards.test.js holds the two equal)
+    { id: 'gm-roofs-4', x: 28, z: 11.2, y: 0 },
   ],
   // The Market Square (src/world/marketplan.js MARKET_REGISTRATION.goldMice; test/market.test.js
   // holds the two lists equal): one up on an awning, one on a crate stack's top, one hidden low.

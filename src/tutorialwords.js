@@ -89,10 +89,19 @@ export const WORDS = Object.freeze({
   'home.pick': same('The wild cats have seen you. Pick your home!'),            // 4
   'home.camp': same('Your new home is {place}. Go and see your camp!'),         // 5
   'home.way': same('The way to your home starts in {place}.'),                  // 6
+  // The first week (?firstweek=1, ui/firstweek.js), between 6 and 7. "-buy": the tap opens the place for {n}.
+  'home.week.park': same('Something new to sniff: go and explore {place}!'),
+  'home.week.park-buy': same('Open {place} for {n} 🐾 and go and explore!'),
+  'home.week.job': same('Someone needs a paw in {place}. Go and help!'),
+  'home.week.market': same('Smell that cheese? Go and see {place}!'),
+  'home.week.market-buy': same('Open {place} for {n} 🐾 and go to market!'),
+  'home.week.story': same('A story is waiting in {place}. Go and find out!'),
+  'home.week.find': same('Something to wear is hiding out there. Look for a twinkle!'),
   'home.opens': same('Explore here again to open {place}!'),                     // 7
   'home.opens-two': same('Explore here again to open {place} and {place2}!'),         // 7, two to buy
   'home.opens-three': same('Explore here again to open {place}, {place2} and {place3}!'), // 7, three to buy
   'home.wear': two('You have enough for the {thing}. Tap Dress up!', 'You have enough for the {thing}. Click Dress up!'), // 8
+  'home.wish': same('{name} has a wish! Open your den.'), // 8, above the wear
   'home.feed': same('Feed {name} again: {n} of 6.'),                            // 9
   'home.nearly': same('{n} more 🐾 and the {thing} is yours.'),                 // 10
   'home.den': same('{name} is waiting in your den.'),                           // 11
@@ -144,9 +153,9 @@ export const WORDS = Object.freeze({
   'pad.settings.tv': same('TV mode'),
   'pad.settings.tv-note': two('Big text for the sofa.', 'Big text for the sofa. Full screen: ⌃⌘F.'),
   'pad.settings.tv-failed': same('TV mode could not load. Try again later.'),
-  // Crash reports (src/crashlog.js): the Settings switch, its one-line note and the Copy report button.
-  'settings.crash-upload': same('Send crash and speed reports'),
-  'settings.crash-upload-note': same('No names or save data. Only what broke, where, and how fast.'),
+  // Play and speed reports (docs/telemetry.md): the one Settings switch for everything sent, its note and the Copy report button.
+  'settings.crash-upload': same('Send play and speed reports'),
+  'settings.crash-upload-note': same('No names or codes. Speed, crashes and what gets used.'),
   'settings.crash-copy': same('Copy report'),
   'settings.crash-copied': same('Report copied 📋'),
   'settings.crash-copy-hint': same('Touch and keep the text, then choose Copy.'),
@@ -155,7 +164,7 @@ export const WORDS = Object.freeze({
   'grownups.build-public-off': same('Edition: Public · Cloud saves: off (not set up)'),
   'grownups.build-family': same('Edition: Family · Cloud saves: off (private edition)'),
   // Performance log (src/perflog.js): kept on this device, copied out by hand.
-  'settings.perf-note': same('How smooth the game runs. Kept here, never sent.'),
+  'settings.perf-note': same('How smooth the game runs on this device.'),
   'settings.perf-show': same('Performance log'),
   'settings.perf-copy': same('Copy log'),
   'settings.perf-clear': same('Clear'),
@@ -203,8 +212,7 @@ export function bothForms(id, slots = {}) {
   return { touch: line(id, { ...slots, touch: true }), keys: line(id, { ...slots, touch: false }) };
 }
 
-/** The For grown-ups line: which edition this is, whether cloud saves are in it, and the build stamp. */
-export function buildLine(cloudOn, stamp) {
-  const id = IS_FAMILY ? 'grownups.build-family' : cloudOn ? 'grownups.build-public-on' : 'grownups.build-public-off';
-  return `${line(id)} · Build ${stamp}`;
+/** The Advanced settings line: which edition this is and whether cloud saves are in it. */
+export function editionLine(cloudOn) {
+  return line(IS_FAMILY ? 'grownups.build-family' : cloudOn ? 'grownups.build-public-on' : 'grownups.build-public-off');
 }

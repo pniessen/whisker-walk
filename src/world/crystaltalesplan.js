@@ -15,7 +15,7 @@ import { decorAvoid, smallSites, beautySites } from './crystaldecor.js';
 import { POOL } from './crystalwingplan.js';
 
 const f = Object.freeze;
-const yawTo = (dx, dz) => Math.atan2(dx, dz); // local +z turned to look along (dx, dz)
+const yawTo = (/** @type {number} */ dx, /** @type {number} */ dz) => Math.atan2(dx, dz); // local +z turned to look along (dx, dz)
 
 // The five tableaux (x, z on the floor; yaw turns the prop's own +z). r is the radius the prop stays inside.
 export const CAMP = f({ x: -11, z: 19.8, yaw: yawTo(1, -0.3), r: 1.4, k: 1.6 });
@@ -68,4 +68,4 @@ export function trailPrints() {
 }
 
 // how much a rung keeps: LOW draws fewer prints and marks, and no rainbow
-export const talesRung = (rung) => (rung === 'low' ? { prints: 5, marks: 2, rainbow: false, worms: 5 } : { prints: 99, marks: 3, rainbow: true, worms: 8 });
+export const talesRung = (/** @type {string} */ rung) => (rung === 'low' ? { prints: 5, marks: 2, rainbow: false, worms: 5 } : { prints: 99, marks: 3, rainbow: true, worms: 8 });

@@ -61,7 +61,8 @@ function precacheList() {
 // written down in the source file, so the build fixes them up: the sha256 of the inline boot-splash script
 // (so editing that script cannot leave a stale hash that silently blocks it), and the Supabase origin, which
 // is only known from VITE_SUPABASE_URL at build time (https for fetch, wss for realtime). The family build
-// never makes a cloud client (src/net.js), so it gets no cloud origin. The iOS app serves the page from
+// never makes a cloud client (src/net.js): it gets the https origin alone, for the play and speed reports
+// (src/logsend.js, docs/csp.md "The family build"), and no wss. The iOS app serves the page from
 // whiskerwalk://app/ (ios/WhiskerWalk/AppScheme.swift): 'self' should already match that, and the origin is
 // named as well so a WebKit that reads 'self' strictly for a custom scheme cannot blank the app.
 export const IOS_ORIGIN = 'whiskerwalk://app';
@@ -69,14 +70,24 @@ export function applyCsp(html, { mode = '', env = {} } = {}) {
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
   return html.replace(/(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(")/, (_, a, policy, c) => {
     let out = policy.replace(/(script-src [^;]*?)(?: 'sha256-[^']*')+/, `$1 ${inline.join(' ')}`);
-    const cloud = isFamily(mode) ? '' : String(env.VITE_SUPABASE_URL || '').trim();
+    const cloud = String(env.VITE_SUPABASE_URL || '').trim();
     if (cloud) {
       const u = new URL(cloud); // a malformed URL fails the build here, not silently in the player's browser
-      out = out.replace(/(connect-src [^;]*)/, `$1 ${u.origin} ${u.protocol === 'http:' ? 'ws:' : 'wss:'}//${u.host}`);
+      const realtime = isFamily(mode) ? '' : ` ${u.protocol === 'http:' ? 'ws:' : 'wss:'}//${u.host}`; // family: reports only
+      out = out.replace(/(connect-src [^;]*)/, `$1 ${u.origin}${realtime}`);
     }
     if (mode === IOS_MODE) out = out.replace(/'self'/g, `'self' ${IOS_ORIGIN}`);
     return a + out + c;
   });
+}
+
+// The Board build's splash says so from the first frame: one more line under the save-filled edition line
+// (a separate element, so showEditionTitle in src/ui/homebase.js, which takes the first .splash-edition, never
+// touches it). It reuses .splash-edition's look and the TV scaling in src/tv/tv.css. Other modes get the page unchanged.
+export const BOARD_SPLASH_LINE = 'Board edition';
+export function applyBoardSplash(html, { mode = '' } = {}) {
+  if (!isBoard(mode)) return html;
+  return html.replace('<div class="splash-edition"></div>', `<div class="splash-edition"></div>\n          <div class="splash-board splash-edition" style="opacity:0.85">${BOARD_SPLASH_LINE}</div>`);
 }
 
 function cspPolicy(mode) {
@@ -86,7 +97,7 @@ function cspPolicy(mode) {
     configResolved(config) {
       env = config.env;
     },
-    transformIndexHtml: { order: 'post', handler: (html) => applyCsp(html, { mode, env }) },
+    transformIndexHtml: { order: 'post', handler: (html) => applyCsp(applyBoardSplash(html, { mode }), { mode, env }) },
   };
 }
 

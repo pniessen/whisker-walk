@@ -37,7 +37,7 @@ export const STRAY_BREEDS = ['tabby', 'siamese', 'persian', 'black', 'calico', '
 // Breed is derived from the name, not rolled, so a given cat (e.g. "Pickles") is
 // the same breed on every walk and on every device. This is the exact hash
 // straycats.js has always used, moved here unchanged.
-export function strayBreed(name) {
+export function strayBreed(/** @type {string} */ name) {
   return STRAY_BREEDS[[...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % STRAY_BREEDS.length];
 }
 
@@ -70,13 +70,13 @@ export const KITTYPET_NAMES = Object.freeze([
   'Duchess',
 ]);
 const KITTYPET_SET = new Set(KITTYPET_NAMES);
-export function isKittypetName(v) {
+export function isKittypetName(/** @type {unknown} */ v) {
   return typeof v === 'string' && KITTYPET_SET.has(v);
 }
 
 // A Set (one union of all three blocks), so '__proto__' and other inherited keys read as plain strangers, and
 // anything that is not a string is rejected rather than coerced.
 const NAME_SET = new Set([...CAT_NAMES, ...KIT_NAMES, ...LEGENDARY_NAMES]);
-export function isStrayName(v) {
+export function isStrayName(/** @type {unknown} */ v) {
   return typeof v === 'string' && NAME_SET.has(v);
 }

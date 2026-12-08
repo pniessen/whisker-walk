@@ -998,7 +998,7 @@ describe('what they pay, and what the save keeps', () => {
     }
     // the save's shape did not change: the same top-level keys as a save without any of it
     expect(Object.keys(reloaded).sort()).toEqual(Object.keys(createProgression(mem()).state).sort());
-    expect(read('progression.js')).toMatch(/const SAVE_VERSION = 4;/);
+    expect(read('progcatalogue.js')).toMatch(/const SAVE_VERSION = 4;/);
   });
 
   it('the farmer\'s hat leaves no mark: not in the den if the walk ends with it, not where it was put down', () => {
@@ -1399,7 +1399,7 @@ describe('in the walk: the real animals, the real prompt and E, a real save', ()
     expect(walk).toMatch(/if \(farm\.jobs\) addFarmHat\(carry, areaData\)/);
     expect(walk).toMatch(/if \(resume\) restoreFarmJobs\(farm, \{ log, carry, area: areaData \}\)/);
     expect(walk.indexOf('restoreFarmJobs(farm')).toBeGreaterThan(walk.indexOf('log.restore(resume.paid)'));
-    const inter = read('game/interactions.js');
+    const inter = read('game/interactprompts.js'); // the prompt ladder, lifted out of interactions.js
     expect(inter.indexOf("s.prompt = { kind: 'farm', data: action }")).toBeGreaterThan(inter.indexOf("s.prompt = { kind: 'quest-complete' }"));
     expect(inter.indexOf("s.prompt = { kind: 'farm', data: action }")).toBeLessThan(inter.indexOf("s.prompt = { kind: 'stray-gift', data: stray }"));
     // the objective line: a quest's comes first, and a race is left alone
