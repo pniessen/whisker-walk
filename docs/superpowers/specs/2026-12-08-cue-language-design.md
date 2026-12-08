@@ -36,15 +36,18 @@ longest and least familiar, so they need the most. Draft levels, to be tuned in 
 | Twinkle on the thing to take | always | always | always |
 | Call rings from a caller | n/a | always | always |
 | Camera beat on the goal when a step opens | no | first step only | every step |
-| Her cat turns its head to the goal | after 60 s | after 40 s | after 25 s |
-| Pillar over the goal | only when asked (meow or sniff) | when asked, or after 90 s | when asked, or after 45 s |
+| Her cat turns its head to the goal | after 15 s | after 20 s | after 10 s |
+| Pillar over the goal | when asked, or after 30 s | when asked, or after 45 s | when asked, or after 20 s |
 | Paw trail | when asked | when asked | when asked |
-| Map pin | no | yes | yes |
+| Map pin | no | yes, while a step is open | yes, while a step is open |
 | One line from a character | never | on a third ask | on a second ask |
 
-**Where the timings come from.** Jobs already use 40 s and 90 s (`src/jobs/ladder.js`), and the Long Dry uses 25/45/70 s
-(`src/placestory/longdry/core.js`). The table keeps both. The reason they differ: a job is a small puzzle, where finding is the fun,
-and she can walk away from it. A story step carries the plot, and a child stuck on one stalls the whole story.
+**The timings are the owner's (2026-12-08):** the Pillar comes after 30 s for an errand, 45 s for a job and 20 s for a story
+without progress (sooner than today's 90 s job rung, `src/jobs/ladder.js`). Progress is getting 3 m closer or any step event, and the
+clock stops while she rides, rests, reads a card, or chases something. The head turn comes at about half that time, so the cat
+looks first and the light comes later. All are tuned in the kids' playtest. A job is a small puzzle where finding is the fun, so it gets
+the longest wait; a story step carries the plot, so a stuck child gets help soonest. **Daily tallies** ("Spot 4 animals"), now
+errands too, get no marks at all: they are done anywhere, by doing the thing.
 
 **Asking for help: one way, everywhere.** Today there are three. In a job she taps the job card or sniffs. In the Park story
 she meows near the oak. In the Reef and the Crystal Cave any meow shows the goal ring for 6 s. From now on: **meow is asking**
@@ -90,11 +93,12 @@ Their ground rings become the Pillar, so the meaning matches everywhere else.
 - **A test** stops new code from using the cue colours outside `src/cues.js`.
 - No save change. No new words.
 
-## Open for the owner
+## Decided by the owner (2026-12-08)
 
-1. **The pillar's role.** Draft: always on for the current step. The strategy review would rather show it only as help (after a
-   second ask). Which?
-2. **One trail colour**, or keep the violet quest trail distinct from the yellow sniff trail?
-3. **The minimap pin**: show it in every place, or only while a job or story is open?
+1. **The Pillar** shows when she asks, or after the waits above (errands 30 s, jobs 45 s, stories 20 s).
+2. **One trail colour** for every paw trail (sniff, quest and errand trails all become `CUE.trail`).
+3. **The Map pin** shows only while a job or story step is open, and goes when it's done.
+4. Every story, job and errand gets the same marks; how much help depends on the kind (the table above); meow is asking.
 
-The pictures with this draft show today's marks and the proposed ones, side by side, in the same spots.
+The pictures with this draft show today's marks and the proposed ones, side by side, in the same spots. The filmed clarity
+checks of every job (and next, every story and errand) are the measured "before"; their fix lists are written in these terms.
