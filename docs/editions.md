@@ -9,12 +9,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 15 | 0 |
+| web | 0 | 14 | 0 |
 | ios | 0 | 12 | 0 |
 | android | 0 | 12 | 0 |
 | board | 0 | 13 | 0 |
-| family | 0 | 15 | 0 |
-| swift | 23 | 0 | 3 |
+| family | 0 | 14 | 0 |
+| swift | 24 | 0 | 4 |
 
 ## All entries
 
@@ -47,7 +47,6 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | family-extra-place | build:__PRIVATE_FAMILY__ (off in every build but the family one) | na | na | na | na | on | na |
 | crystal-echo-deep | ?deep (on; ?deep=0 turns it off) | on | on | on | on | on | on |
 | board-build | build:__BOARD__ (off except vite --mode board / board-family) | na | na | na | on | na | na |
-| board-table-map | ?table (off) | flag | na | na | on | flag | na |
 | board-spotter | ?spotter (off) | na | na | na | flag | na | na |
 | board-piecelab | ?piecelab (off) | na | na | na | flag | na | na |
 | board-save-mirror |  | na | na | na | on | na | na |
@@ -73,6 +72,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |
 | needs-two | ?needstwo (off) | flag | flag | flag | flag | flag | missing |
 | errands-marlo-pip |  | on | on | on | on | on | differs (owner chose errands open to every cat, not only the story cat) |
+| errands-one-list |  | on | on | on | on | on | differs (the Swift edition keeps its own goals box and pause menu) |
 | daily-race |  | on | on | on | on | on | on |
 | race-week | ?raceweek (off) | flag | flag | flag | flag | flag | missing |
 | birthday-surprise | ?bday (off (a calendar date turns it on too)) | flag | flag | flag | flag | flag | missing |
@@ -94,6 +94,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | music-two | ?music2 (off) | flag | flag | flag | na | flag | na |
 | haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |
+| cat-tail-head-life |  | on | on | on | on | on | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |

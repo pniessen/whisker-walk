@@ -265,7 +265,7 @@ export function start(host) {
 
   return {
     // a second cat is on this screen: she is set ashore
-    paused() { ride.ashore(); framing.release(); },
+    paused() { ride.ashore(false); framing.release(); }, // at once: nothing is stepped while paused
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {At} */ p) {
       t += dt;
       // a walk picked up again may have her on the south bank: the punt waits on her side

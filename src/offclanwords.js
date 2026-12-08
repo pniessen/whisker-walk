@@ -193,8 +193,8 @@ export const PHRASES = Object.freeze({
   'group.name': (prefix) => `${prefix} ${CLAN_SUFFIX}`,
   // the Colony card: "Pickles" then "the ranger"
   'colony.rankAfterName': (rankWords) => `the ${rankWords}`,
-  // the Menu's tile and the sheet's heading: no group word in the everyday game
-  'menu.myCats': 'My cats',
+  // the Menu's tile and the sheet's heading: the strays she feeds, no group word and no clash with her own cats
+  'menu.myCats': 'Strays I feed',
   'menu.myCat': 'My cat',
   // the My cats sheet: "cats", never a word for the group
   'mycats.empty': 'No cats here yet — touch noses with a stray, then feed it 🐟',
