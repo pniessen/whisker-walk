@@ -298,7 +298,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   let tradeBusy = false;
   let tradeError = /** @type {string | null} */ (null);
   const settingsAdv = createSettingsAdvanced({ toast: (m) => toast?.(m), render: () => render() });
-  let tradeGive = /** @type {string | null} */ (null);          // the selected items, remembered across renders
+  let colonyOpenCat = /** @type {string | null} */ (null); let tradeGive = /** @type {string | null} */ (null); // colonyOpenCat: the stray card open on the strays sheet          // the selected items, remembered across renders
   let tradeWant = /** @type {string | null} */ (null);
   let tradeConfirmId = /** @type {number | null} */ (null);     // the incoming offer whose first click was made
   let tradeConfirmShownAt = 0;   // when its confirm step appeared (ms): a double-tap must not reach "Yes"
@@ -1440,7 +1440,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     if (next === 'colony' && prev === 'journal') journalBackTo = backTo; // the Journal's own way back, before it changes
     backTo = backTargetFor(next, prev);
     if (next === 'grownups') grownupsBackTo = backTo;
-    if (next === 'colony' && prev !== 'colony') wantPlayerPets();
+    if (next === 'colony' && prev !== 'colony') wantPlayerPets(); if (next !== 'colony') colonyOpenCat = null;
     openSheet = next;
     if (next === 'grownups') settingsAdv.expand(); // the Menu's For grown-ups door opens Settings with Advanced open
     // The world map opens afresh, round today's place, from any other screen.
@@ -1596,17 +1596,15 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
           ${sheets.kit.renderColonyHtml({
             colony: s.colony, me: myId, members: progression.colonyMembers(), now: Date.now(),
             status: colonyStatus, clanRoles: s.clanRoles, clanName: ownClanTitle(s), alliesName: alliesName(s),
-            owned: s.unlocked.accessories, catalog: CATALOG,
+            owned: s.unlocked.accessories, catalog: CATALOG, openCat: colonyOpenCat,
             pairing: {
               busy: pairBusy, error: pairError, code: pairCode,
               hasPetName: validPetName(s.petName ?? ''),
             },
-            trades: { give: tradeGive, want: tradeWant, confirmId: tradeConfirmId, busy: tradeBusy, error: tradeError },
           })}
         </section>
         <section class="friends-section">
-          ${renderStrayFriends()}
-          ${renderPlayerPets()}
+          ${renderStrayFriends()}${renderPlayerPets()}
         </section>`;
       // Play together holds every code a child meets: the room's, then (from
       // the old Friends sheet) her friend code. Outside a room the friend code
@@ -1619,6 +1617,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         <section class="walk-together"><h2>Play together 👫</h2>
           ${renderWalkTogether()}
         </section>
+        ${colonySync?.status().mode === 'paired' ? `<section class="colony-section" id="colony-trading">${sheets.kit.renderTradesHtml({ colony: s.colony, me: myId, owned: s.unlocked.accessories, catalog: CATALOG, state: { give: tradeGive, want: tradeWant, confirmId: tradeConfirmId, busy: tradeBusy, error: tradeError } })}</section>` : ''}
         ${cloud && cloud.available && !choosing ? `<section class="friends-section">
           ${renderFriendCode()}
         </section>` : ''}`;
@@ -1930,13 +1929,13 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         tradeConfirmId = null;
         render();
       } else if (action === 'confirm' && hasId) {
-        // The swap is final: only a deliberate second click counts, never the
-        // tail of a double-tap on Swap! (see confirmClickAllowed).
+        // The swap is final: only a deliberate second click counts, never the tail of a double-tap on Swap! (see confirmClickAllowed).
         if (!confirmClickAllowed({ confirmId: tradeConfirmId, id, shownAt: tradeConfirmShownAt, now: Date.now(), detail: e.detail })) return;
         await runTrade(() => colonySync.trade.answer(id, true));
       }
       return;
     }
+    const cTile = e.target.closest?.('[data-colony-open],[data-colony-close]'); if (cTile) { colonyOpenCat = cTile.dataset.colonyOpen || null; render(); return; }
     if (e.target.id === 'btn-start') {
       if (dressing && !dressing.startAllowed({ detail: e.detail })) return; // the tail of a double-tap on Done
       const dusk = root.querySelector('#dusk-toggle');

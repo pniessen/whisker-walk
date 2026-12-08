@@ -1030,7 +1030,7 @@ describe('colonyNews', () => {
     expect(before.lines).toContain(`${N1} came home to the den! 🏠`);
     expect(before.lines).toContain(`Robin found a new cat: ${N2} (fed 🐟)`);
     expect(before.lines).toContain(`Robin fed ${N3} 🐟`);
-    expect(before.lines).toContain('Robin wants to swap — have a look in My clan');
+    expect(before.lines).toContain('Robin wants to swap — have a look in Play together');
     expect(before.lines.some((l) => l.startsWith('In the den: '))).toBe(true);
     const read = { ...c, seen: before.seen };
     expect(news(read)).toMatchObject({ lines: [], any: false });
@@ -1114,7 +1114,7 @@ describe('colonyNews', () => {
     withOffWords(() => {
       const n = news(c);
       expect(n.lines.at(-1)).toMatch(/ more — have a look in Strays I feed$/);
-      expect(news({ ...c, cats: [], feeds: [] }).lines).toContain('Robin wants to swap — have a look in Strays I feed');
+      expect(news({ ...c, cats: [], feeds: [] }).lines).toContain('Robin wants to swap — have a look in Play together');
     });
     expect(news(c).lines.at(-1)).toMatch(/ more — have a look in My clan$/);
   });

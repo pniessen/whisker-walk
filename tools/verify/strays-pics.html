@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Strays page pictures</title>
+<link rel="stylesheet" href="/src/style.css">
+<style>
+  body { margin: 0; background: #1a2238; color: #e8eef8; font-family: Avenir, system-ui, sans-serif; }
+  #sheet { padding: 14px 14px 40px; max-width: 1180px; margin: 0 auto; }
+</style>
+<div id="sheet"></div>
+<script type="module">
+  // Pictures for the strays-simple pull request (before = origin/main's sheet, after = this branch's), from a seeded demo colony.
+  // Run:  node scripts/record-page.mjs --url "http://localhost:PORT/tools/verify/strays-pics.html?v=after" --out tools/verify/strays-pics/after-390 --size 390x844 --shots grid,card,together
+  import { CATALOG } from '/src/progression.js';
+  import { renderWalkTogetherHtml } from '/src/ui/togethersheet.js';
+  const v = new URLSearchParams(location.search).get('v') === 'before' ? 'before' : 'after';
+  const sheet = await import(v === 'before' ? '/src/ui/colonysheet.before.tmp.js' : '/src/ui/colonysheet.js');
+  const ME = 'me-player-0001', DAD = 'dad-player-0002';
+  const names = ['Pickles', 'Biscuit', 'Mochi', 'Waffles', 'Noodle', 'Pepper', 'Marmalade', 'Sprout', 'Truffle', 'Comet'];
+  const areas = ['park', 'docks', 'woods', 'farm'];
+  const cats = names.map((name, i) => ({ name, finder: i % 3 === 2 ? DAD : ME, area: areas[i % 4], x: 1, z: 1, wear: i === 0 ? 'bell' : null,
+    tamedBy: i < 3 ? ME : null, tamedWalk: i < 3 ? 'w1' : null }));
+  const nFeeds = [6, 6, 6, 5, 4, 3, 3, 2, 1, 1];
+  const feeds = names.flatMap((name, i) => Array.from({ length: nFeeds[i] }, (_, k) => ({
+    cat: name, by: (i + k) % 3 === 0 && i > 2 ? DAD : ME, walk: `w${i}${k}`, head: i === 3 && k < 2 ? 2 : 0 })));
+  const colony = { id: 'col-1', partner: { playerId: DAD, petName: 'Dad Cat', wardrobe: ['crown', 'glow', 'tophat'] }, cats, feeds, trades: [] };
+  const owned = Object.keys(CATALOG.accessories).slice(0, 6);
+  const sheetHtml = () => sheet.renderColonyHtml({ colony, me: ME, members: 2, now: Date.now(), status: { mode: 'paired' }, owned, catalog: CATALOG,
+    pairing: {}, trades: {}, openCat: window.__open ?? null });
+  const together = () => renderWalkTogetherHtml({ rooms: { available: true, getState: () => null }, nearby: null,
+    progression: { state: { petName: 'Whisker', colony }, friendLevel: () => 'met' }, colonySync: { status: () => ({ mode: 'paired' }) },
+    cloud: null, myId: ME, roomCats: () => [], nearbyRowsHtml: () => '', nameNeeded: '', getIsTouch: () => false, joinOpen: false, joinCodeDraft: '', editingName: false });
+  const draw = (html) => { document.getElementById('sheet').innerHTML = html; };
+  window.__shot = (name) => {
+    window.__open = null;
+    if (name === 'grid') draw(`<section class="colony-section"><h2>Strays I feed 🐈</h2>${sheetHtml()}</section>`);
+    else if (name === 'card') { window.__open = 'Waffles'; draw(`<section class="colony-section"><h2>Strays I feed 🐈</h2>${sheetHtml()}</section>`); }
+    else {
+      const swap = v === 'after' ? `<section class="colony-section" id="colony-trading">${sheet.renderTradesHtml({ colony, me: ME, owned, catalog: CATALOG, state: {} })}</section>` : '';
+      draw(`<section class="walk-together"><h2>Play together 👫</h2>${together()}</section>${swap}`);
+    }
+    return name;
+  };
+  window.__ready = true;
+</script>
