@@ -98,7 +98,8 @@ function bot(h, opts = {}) {
   const line = () => { api.updateInteractions(session); return session.prompt ? prompts.at(-1) : null; };
   const press = (expected) => { expect(line()).toBe(expected); api.handleInteract(session); frames(); };
   const meow = () => { acts.doMeow(); frames(); };
-  const jump = () => { acts.doPounceOrClimb(); frames(); };
+  // a jump onto a seat is a leap now (game/leap.js, half a second at most): the press waits until she is down, so she is never pressed again in the air
+  const jump = () => { acts.doPounceOrClimb(); frames(); for (let i = 0; i < 40 && session.fair?.leaping; i++) one(); };
   const rec = () => h.progression.state.placeStories.fair ?? { step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0] };
   const thing = (name) => session.scene.getObjectByName(`fairStory:${name}`);
   const ribbonsOf = (who) => (thing(who).visible ? thing(who).userData.shown : 0);
