@@ -207,6 +207,7 @@ const FIELDS = [
   // ── Score and goals ─────────────────────────────────────────────────────
   ['goals', "this walk's goals, or null in the den (every consumer treats null as no goal HUD)"],
   ['roleWalk', "late (walk.js): her made cat's lazy role module (game/rolewalk.js: the goal row and the line a cat says to her), or null"],
+  ['greetCue', 'late: greet cue or null'],
   ['startPoints', 'points at walk start, for the summary'],
   ['discoveryCount', 'discoveries this walk'],
   ['catsGreeted', 'cats greeted this walk'],

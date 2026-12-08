@@ -5,3 +5,4 @@ export { createWaterDressing } from '../render/waterdress.js';
 export { createContactShadows } from '../render/contactshadows.js';
 export { addGatewayDressing, NO_GATES } from '../world/gateway.js';
 export { createClouds } from '../render/clouds.js';
+export { createGreetCue } from './greetcue.js'; // (one-goal walks' cat cue)

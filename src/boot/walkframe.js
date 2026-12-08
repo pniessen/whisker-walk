@@ -353,7 +353,7 @@ function walkFrame() {
     // ...and with the Twitchy Nose, the trail to the find (after the
     // treasure sniff, which advances walkTime).
     tickFindNose(session, dt, progression.state);
-    tips.update(session, dt);
+    tips.update(session, dt); session.greetCue?.update(dt); // (the one-goal walks' cat cue, game/greetcue.js)
     session.fx.update(dt, camera);
     session.skyLife.update(dt);
     // Water and wind both stay on REAL dt/t, never the slow-mo `wdt` above.
