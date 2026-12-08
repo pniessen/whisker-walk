@@ -14,7 +14,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 12 | 0 |
 | board | 0 | 13 | 0 |
 | family | 0 | 14 | 0 |
-| swift | 23 | 0 | 3 |
+| swift | 24 | 0 | 3 |
 
 ## All entries
 
@@ -93,6 +93,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | music-two | ?music2 (off) | flag | flag | flag | na | flag | na |
 | haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |
+| cat-tail-head-life |  | on | on | on | on | on | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |
