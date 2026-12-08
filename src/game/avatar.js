@@ -342,7 +342,7 @@ export function createAvatarUpdater({
     const drawn = waterPose(pose, floating ? FLOAT_STATE : ws, { hagrid: cat.userData.breed === 'hagrid', reducedMotion });
     // Hagrid draws a fight's states as his hen ones (cat/henfight.js); the wire
     // pose above is untouched, so every other build sees the usual fight states.
-    animateCat(cat, s.fight && cat.userData.breed === 'hagrid' ? henFightState(drawn) : drawn, t, speed, reducedMotion, amount, jumpProgress(cat, s, drawn, dt));
+    animateCat(cat, s.fight && cat.userData.breed === 'hagrid' ? henFightState(drawn) : drawn, t, speed, reducedMotion, amount, jumpProgress(cat, s, drawn, dt, player));
     // Her head turned to look (the Market's coo sets s.lookAt): opt-in, nothing without a target (cat/headaim.js).
     aimHead(cat, s.lookAt, dt, drawn, speed);
     // A job's cue makes her notice (s.notice = { at, until, kind }, until on the walk clock): head, then ears.

@@ -28,7 +28,7 @@ export { NEXT_TIME } from './nextjobwords.js';
 /** @typedef {{ place: string, story: { begun: boolean, along: number, gate: boolean } | null, open: string[], done: number }} PlaceNow */
 
 // A place story's number of steps (its rules file), for "furthest along". The old six use STORY_DONE_STEP.
-const STEPS = /** @type {Record<string, number>} */ ({ neighborhood: 5, fair: 2, house: 6, lighthouse: 3, docks: 4, roofs: 3, market: 5 });
+const STEPS = /** @type {Record<string, number>} */ ({ neighborhood: 5, fair: 2, house: 6, lighthouse: 3, docks: 4, roofs: 3, market: 5, seaside: 7 });
 
 /** The story waiting in a place, or null. `gate`: the place's jobs wait until it is told or this part is played. @param {State} s @param {string} place @returns {PlaceNow['story']} */
 function storyAt(s, place) {
@@ -46,6 +46,7 @@ function storyAt(s, place) {
   }
   const rec = s.placeStories?.[place] ?? { step: 0, done: 0, flags: 0, slot: [] };
   if (rec.done) return null;
+  if (place === 'seaside' && rec.step >= 2) return null; // (the raft's later parts are not built yet)
   // Two stories need a skill before they come: never promise one that would not be there.
   if (place === 'lighthouse' && !(rec.step > 0 && hasSkill(s, 'long-leap'))) return null;
   if (place === 'roofs' && !magpieDue(s, rec)) return null;
@@ -101,7 +102,7 @@ export function nextOpen(s, catalog, here) {
   // A story that has begun, or that holds the jobs, comes first; else the first job left; else a story not yet begun.
   const story = pick.story && (pick === begun || pick.story.gate || !pick.open.length);
   if (story) {
-    const hook = /** @type {Record<string, string>} */ (STORY_HOOKS)[storyRow(pick.place)?.record === 'longdry' ? 'longdry' : pick.place];
+    const hook = /** @type {Record<string, string>} */ (STORY_HOOKS)[storyRow(pick.place)?.record === 'longdry' ? 'longdry' : pick.place === 'seaside' && pick.story?.begun ? 'raftPlanks' : pick.place];
     return { place: pick.place, kind: 'story', id: pick.place, pic: '📖', text: `${name}: ${hook}` };
   }
   const row = /** @type {typeof JOB_SET[number]} */ (JOB_SET.find((r) => r.id === pick.open[0]));

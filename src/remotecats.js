@@ -3,6 +3,7 @@ import { buildCat, effectiveWear } from './cat/model.js';
 import { wireLook } from './customcats.js';
 import { wireScars } from './scars.js';
 import { animateCat } from './cat/animator.js';
+import { partnerJump } from './game/jumpclock.js';
 import { aimHead } from './cat/headaim.js';
 import { makeNameTag } from './nametag.js';
 import { PERSONALITIES } from './cat/brain.js';
@@ -319,10 +320,12 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
       const up = entry.h > 0.05 || !!seat;
       stepWaterState(entry.water, up ? null : waters, x, z, dt);
       const amount = Math.sin(Math.PI * shakeProgress(entry.water));
-      const drawn = waterPose(entry.pose, entry.water, { hagrid: entry.breed === 'hagrid', reducedMotion: rm });
-      animateCat(entry.group, drawn, now, entry.speed, rm, amount);
+      // her jump on this device's clock (game/jumpclock.js): its poses, a landing beat, and a remote cat's hop
+      const u = partnerJump(entry.group, entry.pose, dt, entry.toH - entry.fromH, !entry.local, rm), jump = entry.group.userData.jumpClock;
+      const drawn = waterPose(jump.drawn, entry.water, { hagrid: entry.breed === 'hagrid', reducedMotion: rm });
+      animateCat(entry.group, drawn, now, entry.speed, rm, amount, u);
       aimHead(entry.group, entry.lookAt, dt, drawn, entry.speed);
-      applyWaterLook(entry.group, entry.water, now, dt, rm, ground.y(x, z) + entry.h, amount, null, ground.flat || up ? null : leanOf(entry, x, z, dt));
+      applyWaterLook(entry.group, entry.water, now, dt, rm, ground.y(x, z) + entry.h + jump.lift, amount, null, ground.flat || up ? null : leanOf(entry, x, z, dt));
     }
   }
 

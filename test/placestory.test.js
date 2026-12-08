@@ -11,7 +11,8 @@ import { PLACE_STORIES } from '../src/placestory/list.js';
 import { STORY_PLACE_IDS, LIMITS, cleanRecord, cleanPlaceStories, storyAccessories } from '../src/placestory/save.js';
 import { writePlaceStory, storyRecord } from '../src/placestory/change.js';
 import { mergePlaceStories } from '../src/placestory/merge.js';
-import { STORY_CARDS, placeStoryCard } from '../src/placestory/cards.js';
+import { STORY_CARDS, placeStoryCard, cardsNow } from '../src/placestory/cards.js';
+import { setRaftForced } from '../src/raftflag.js';
 import { storyPagesHtml } from '../src/journal.js';
 import { loadPlaceStory, startPlaceStory, quietStoryJobs, placeStoryHere } from '../src/placestory/hook.js';
 import { createProgression, sanitizeSave, CATALOG, BASE_ACCESSORY_IDS } from '../src/progression.js';
@@ -135,28 +136,32 @@ describe('a find-only thing to wear', () => {
   });
 });
 
+// every card, the Seaside's too: it is there only with its switch on (cards.js cardsNow)
+const raftCards = () => { setRaftForced(true); try { return cardsNow(); } finally { setRaftForced(null); } };
+
 describe('the rules every built story keeps (src/placestory/list.js)', () => {
   const rows = Object.entries(PLACE_STORIES);
   it('has a known place, its module, a card, its own wear ids and bits, and quiet ids that are real jobs', () => {
     const ids = [];
+    const cards = raftCards();
     for (const [place, row] of rows) {
       expect(STORY_PLACE_IDS).toContain(row.record ?? place);
       expect(existsSync(row.module), row.module).toBe(true);
-      expect(STORY_CARDS[place], `${place} has no card in cards.js`).toBeTruthy();
-      if (!STORY_TEXT[place] && !JOB_CARD_TEXT[place]) expect(STORY_CARDS[place].done, `${place} has no usual card, so it needs done lines`).toBeTruthy();
+      expect(cards[place], `${place} has no card in cards.js`).toBeTruthy();
+      if (!STORY_TEXT[place] && !JOB_CARD_TEXT[place]) expect(cards[place].done, `${place} has no usual card, so it needs done lines`).toBeTruthy();
       expect(new Set((row.wear ?? []).map((w) => w.bit)).size).toBe((row.wear ?? []).length);
       for (const w of row.wear ?? []) { ids.push(w.id); expect(w.bit >= 0 && w.bit < 30).toBe(true); expect(BASE_ACCESSORY_IDS).not.toContain(w.id); expect(CATALOG.accessories[w.id]?.story).toBe(place); }
       for (const q of row.quiet ?? []) expect(jobsFor(place).map((j) => j.id)).toContain(q);
     }
     expect(new Set(ids).size).toBe(ids.length);
-    for (const place of Object.keys(STORY_CARDS)) expect(PLACE_STORIES[place], `${place} has a card and no story`).toBeTruthy();
+    for (const place of Object.keys(cards)) expect(PLACE_STORIES[place], `${place} has a card and no story`).toBeTruthy();
   });
   it('says nothing from the series in the everyday set', () => {
     withOffWords(() => {
       const say = (t) => (typeof t === 'function' ? t() : t);
       const full = rec({ step: 99, done: 1, flags: LIMITS.bits, keeps: LIMITS.bits });
       const texts = [
-        ...Object.values(STORY_CARDS).flatMap((c) => [c.title, c.preview, ...(c.done ?? []), ...(c.soFar?.(rec({ step: 1 })) ?? [])]),
+        ...Object.values(raftCards()).flatMap((c) => [c.title, c.preview, ...(c.done ?? []), ...(c.soFar?.(rec({ step: 1 })) ?? [])]),
         ...rows.flatMap(([, r]) => [r.journal?.title ?? '', r.journal?.line(full) ?? '', ...(r.wear ?? []).map((w) => w.name)]),
       ].map(say);
       expect(texts.map((t) => bannedIn(t)).filter(Boolean)).toEqual([]); // (bannedIn: null for a clean line)

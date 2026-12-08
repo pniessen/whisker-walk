@@ -1,4 +1,3 @@
-import { BUILD_STAMP } from '../buildstamp.js';
 import { escapeHtml } from '../game/util.js';
 import { CATALOG, rankFor, asFiniteNonNeg } from '../progression.js'; import { themeCue } from '../music.js';
 import { listPlayers, addPlayer, setActive, MAX_PLAYERS } from '../players.js';
@@ -33,7 +32,7 @@ import {
 } from './colonypanel.js';
 import { sheets, loadSheetKit, lateSheetHtml, frameMap, prefetchKitWhenIdle } from './sheetseam.js'; // the Journal, things to wear and gift-code drawing: a lazy chunk
 import { goldForEdition } from '../goldmice.js';
-import { usageHtml } from '../usage.js';
+import { createSettingsAdvanced } from './settingsadvanced.js';
 import { isMilestone, welcomeLine } from '../visits.js';
 import { createVisitCelebration } from './visitcelebration.js';
 import { settingsSwitchHtml } from './screencards.js';
@@ -301,8 +300,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // forget that "Swap!" was clicked once and is waiting for its second click.
   let tradeBusy = false;
   let tradeError = /** @type {string | null} */ (null);
-  let perfLogText = /** @type {string | null} */ (null);        // the Performance log summary, or the CSV when the clipboard is not available
-  let crashReportText = /** @type {string | null} */ (null);    // the Copy report text, shown in a box when the clipboard is not available
+  const settingsAdv = createSettingsAdvanced({ toast: (m) => toast?.(m), render: () => render() });
   let tradeGive = /** @type {string | null} */ (null);          // the selected items, remembered across renders
   let tradeWant = /** @type {string | null} */ (null);
   let tradeConfirmId = /** @type {number | null} */ (null);     // the incoming offer whose first click was made
@@ -657,7 +655,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // Settings ⚙️ (Task 6), in two halves since the navigation review: Sound &
   // controls (the children's: volume, music, mute, the touch and look
   // controls, the map, reduced motion, chat) and Game settings (the
-  // grown-ups': the edition, graphics, the fps readout and Start over, last
+  // grown-ups': the edition, graphics, the closed game-maker fold and Start over, last
   // with nothing under it). Only where each control is drawn changed: every
   // id and its wiring below is as it was. Every control applies live via
   // onSettingsChange — no reload, no walk restart. The volume slider is wired
@@ -674,8 +672,9 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     // tapping the map during a walk flips the same value.
     const mapMode = progression.state.mapMode;
     return `
-      <section class="settings-section"><h2>Sound &amp; controls 🔊</h2>
+      <section class="settings-section"><h2>Settings ⚙️</h2>
         <div class="settings-grid">
+          ${settingsSwitchHtml('set-muted', !!s.muted, 'Mute all sound')}
           <label class="settings-row settings-volume">
             <span class="settings-label">Volume</span>
             <input type="range" class="settings-range" id="set-volume" style="--fill:${pct}%" min="0" max="100" step="1" value="${pct}" />
@@ -686,11 +685,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
             <input type="range" class="settings-range" id="set-music-volume" style="--fill:${musicPct}%" min="0" max="100" step="5" value="${musicPct}" />
             <span id="set-music-volume-value" class="settings-volume-value">${musicPct}%</span>
           </label>
-          ${settingsSwitchHtml('set-muted', !!s.muted, 'Mute all sound')}
           ${canBuzz ? settingsSwitchHtml('set-haptics', s.haptics !== false, 'Vibration') : ''}
-          ${settingsSwitchHtml('set-left-handed', !!s.leftHanded, 'Left-handed touch controls')}
-          ${settingsSwitchHtml('set-invert-y', !!s.invertY, 'Invert look (Y axis)')}
-          ${settingsSwitchHtml('set-zoom-buttons', !!s.zoomButtons, 'Zoom buttons on screen')}
           <label class="settings-row settings-quality">
             <span class="settings-label">Map</span>
             <select id="set-map-mode">
@@ -698,48 +693,24 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
               <option value="turn" ${mapMode === 'turn' ? 'selected' : ''}>Turns with me</option>
             </select>
           </label>
-          ${settingsSwitchHtml('set-reduced-motion', !!s.reducedMotion, 'Reduced motion')}
+          ${typeof WebGLRenderingContext === 'undefined' ? '' : settingsSwitchHtml('set-walk-map', !!s.walkMap, 'Walk-around map')}
+          ${settingsSwitchHtml('set-show-tips', s.showTips !== false, tutorialLine('settings.tips'))}
+          ${settingsSwitchHtml('set-zoom-buttons', !!s.zoomButtons, 'Zoom buttons on screen')}
           <label class="settings-row settings-quality">
             <span class="settings-label">Holiday decorations</span>
             <select id="set-holiday">${['auto', 'christmas', 'hanukkah', 'off'].map((v) => `<option value="${v}"${s.holidayDecor === v ? ' selected' : ''}>${v === 'auto' ? 'Automatic' : v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select>
           </label>
-          <label class="settings-row settings-quality">
-            <span class="settings-label">Two-player couch mode</span>
-            <select id="set-couch"><option>Off</option><option${s.couchMode ? ' selected' : ''}>On</option></select>
-          </label>
-          ${settingsSwitchHtml('set-split', s.splitScreen !== false, 'Split screen when the cats wander apart')}${settingsSwitchHtml('set-hide-chat', !!s.hideChat, 'Hide chat bubbles')}
-          ${settingsSwitchHtml('set-tv-mode', !!(tvState.on || tvState.pending), tutorialLine('pad.settings.tv'))}
-          <p class="settings-note" id="set-tv-note">${escapeHtml(tutorialLine('pad.settings.tv-note', { touch: !!getIsTouch() }))}</p>
-          ${settingsSwitchHtml('set-crash-upload', s.crashUpload === true, tutorialLine('settings.crash-upload'))}
-          <p class="settings-note" id="set-crash-note">${escapeHtml(tutorialLine('settings.crash-upload-note'))}</p>
-          <button type="button" id="set-crash-copy" class="hb-row"><span class="hb-row-name">${escapeHtml(tutorialLine('settings.crash-copy'))}</span></button>
-          <p class="settings-note" id="set-perf-note">${escapeHtml(tutorialLine('settings.perf-note'))}</p>
-          <button type="button" id="set-perf-show" class="hb-row"><span class="hb-row-name">${escapeHtml(tutorialLine('settings.perf-show'))}</span></button>
-          <button type="button" id="set-perf-copy" class="hb-row"><span class="hb-row-name">${escapeHtml(tutorialLine('settings.perf-copy'))}</span></button>
-          <button type="button" id="set-perf-clear" class="hb-row"><span class="hb-row-name">${escapeHtml(tutorialLine('settings.perf-clear'))}</span></button>
-          ${perfLogText === null ? '' : `<textarea id="set-perf-text" class="settings-crash-text" readonly rows="8">${escapeHtml(perfLogText)}</textarea>`}
-          ${crashReportText === null ? '' : `<p class="settings-note">${escapeHtml(tutorialLine('settings.crash-copy-hint'))}</p><textarea id="set-crash-text" class="settings-crash-text" readonly rows="8">${escapeHtml(crashReportText)}</textarea>`}
+          ${settingsSwitchHtml('set-left-handed', !!s.leftHanded, 'Left-handed touch controls')}
+          ${settingsSwitchHtml('set-reduced-motion', !!s.reducedMotion, 'Reduced motion')}
+          ${settingsSwitchHtml('set-hide-chat', !!s.hideChat, 'Hide chat bubbles')}
+          ${progression.saveWriteFailed ? `<p class="settings-note" id="set-save-note" role="status">${escapeHtml(tutorialLine('settings.save-failed'))}</p>` : ''}
         </div>
-      </section>`;
-  }
-
-  // For grown-ups (menu review #6 and #14): one quiet door on the Menu to the
-  // grown-ups' sheets, plus Do the first lesson again (moved here from Sound &
-  // controls). Quiet full-width rows: pink is Start's alone. Cloud save only
-  // where cloud saves are set up.
-  function renderGrownups() {
-    const on = availableSheets();
-    const rows = GROWNUP_SHEETS.filter((id) => on.includes(id))
-      .map((id) => `<button class="hb-row" data-dr-sheet="${id}"><span class="hb-row-icon" aria-hidden="true">${SHEET_ICON[id]}</span>`
-        + `<span class="hb-row-name">${escapeHtml(SHEET_NAME[id])}</span><span class="hb-row-go" aria-hidden="true">›</span></button>`).join('');
-    return `
-      <section class="hb-grownups"><h2>For grown-ups ⚙️</h2>
-        <div class="hb-rows">${rows}
-          <div class="settings-replay">
-            <button type="button" id="set-replay-first" class="hb-row"><span class="hb-row-icon" aria-hidden="true">🎓</span><span class="hb-row-name">${escapeHtml(tutorialLine('guide.replay'))}</span><span class="hb-row-go" aria-hidden="true">›</span></button>
-            ${replayNote ? `<p class="settings-note" id="set-replay-note" role="status">${escapeHtml(tutorialLine('guide.replay-set'))}</p>` : ''}
-          </div>
-        </div>
+        ${settingsAdv.html({
+          s, tvOn: !!(tvState.on || tvState.pending), touch: !!getIsTouch(), familyWords: familyWordsHtml(), codeDoor: availableSheets().includes('code'), replayNote: !!replayNote,
+          tail: `<button id="btn-reset" class="danger">Start over</button>
+        <button id="btn-fresh" class="danger">Start a fresh cat</button>${freshSlot()}${playersHtml()}`,
+          maker: { perfReadout: !!s.perfReadout, usage: progression.state.usage, usageTotals: { visits: progression.state.visits, walks: Object.values(progression.state.walks ?? {}).reduce((a, b) => a + asFiniteNonNeg(b, 0), 0) } },
+        })}
       </section>`;
   }
 
@@ -784,35 +755,6 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       return '<p class="settings-note" id="set-family-locked">This save was made with the family words. Type the family code in Gift code to see them on this device.</p>';
     }
     return '';
-  }
-
-  function renderSettings() {
-    if (!settings) return '';
-    const s = settings.all();
-    return `
-      <section class="settings-section"><h2>Game settings ⚙️</h2>
-        <div class="settings-grid">
-          ${familyWordsHtml()}
-          ${settingsSwitchHtml('set-show-tips', s.showTips !== false, tutorialLine('settings.tips'))}
-          ${progression.saveWriteFailed ? `<p class="settings-note" id="set-save-note" role="status">${escapeHtml(tutorialLine('settings.save-failed'))}</p>` : ''}
-        </div>
-        <h3 class="settings-group">Advanced</h3>
-        <div class="settings-grid settings-advanced">
-          ${settingsSwitchHtml('set-perf-readout', !!s.perfReadout, 'Performance readout (fps counter)')}
-          <label class="settings-row settings-quality">
-            <span class="settings-label">Graphics quality (changes next time you explore)</span>
-            <select id="set-quality">
-              <option value="auto" ${s.quality === 'auto' ? 'selected' : ''}>Auto</option>
-              <option value="high" ${s.quality === 'high' ? 'selected' : ''}>High detail</option>
-              <option value="low" ${s.quality === 'low' ? 'selected' : ''}>Low detail</option>
-              <option value="bare" ${s.quality === 'bare' ? 'selected' : ''}>Smoothest (older iPads)</option>
-            </select>
-          </label>
-        </div>${usageHtml(progression.state.usage, { visits: progression.state.visits, walks: Object.values(progression.state.walks ?? {}).reduce((a, b) => a + asFiniteNonNeg(b, 0), 0) })}
-        <p class="settings-note" id="hb-build">Build ${escapeHtml(BUILD_STAMP)}</p>
-        <button id="btn-reset" class="danger">Start over</button>
-        <button id="btn-fresh" class="danger">Start a fresh cat</button>${freshSlot()}${playersHtml()}
-      </section>`;
   }
 
   function renderFriendCode() {
@@ -1527,7 +1469,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   let mapPan = /** @type {ReturnType<typeof import('./mappan.js').attachMapPan>} */ (null);
   let mapView = /** @type {NonNullable<ReturnType<typeof import('./mappan.js').attachMapPan>>['view']} */ (null);
   let shownCard = /** @type {string | null} */ (null); // the place card the last render drew (scrolled into view when new)
-  const walkDoor = createWalkMapDoor({ root, getState: () => progression.state, getIsTouch, reduced: reducedNow, live: () => shown && openSheet === 'places' }); // the walkable Change place (src/worldwalk/), kept across renders
+  const walkDoor = createWalkMapDoor({ root, getState: () => progression.state, getIsTouch, reduced: reducedNow, settings, live: () => shown && openSheet === 'places' }); // the walkable Change place (src/worldwalk/), kept across renders
   function dropMapPan() {
     walkDoor.drop(shown && openSheet === 'places'); const pan = mapPan;
     mapPan = null;
@@ -1674,6 +1616,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   function backTargetFor(next, prev) {
     if (!next || next === 'menu' || next === 'places') return null;
     if (prev === 'grownups' && GROWNUP_SHEETS.includes(next)) return 'grownups';
+    if ((prev === 'settings' || prev === 'controls') && next === 'code') return prev; // the Gift code door inside Advanced settings
     // back to For grown-ups from one of its sheets: it keeps its own way back
     if (next === 'grownups' && backTo === 'grownups') return grownupsBackTo;
     // My clan opened from the Journal's line goes back to the Journal, which keeps its own way back
@@ -1694,6 +1637,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     if (next === 'grownups') grownupsBackTo = backTo;
     if (next === 'colony' && prev !== 'colony') wantPlayerPets();
     openSheet = next;
+    if (next === 'grownups') settingsAdv.expand(); // the Menu's For grown-ups door opens Settings with Advanced open
     // The world map opens afresh, round today's place, from any other screen.
     if (next === 'places' && prev !== 'places') mapView = null;
     // Leaving Change place with a place's card open: the card goes with it,
@@ -1706,6 +1650,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     if (next && next !== prev && !returning) { try { progression.noteUse?.(next); track('use', `sheet:${next}`); } catch { /* a count, never a blocker */ } }
     render();
     root.scrollTop = 0; // a sheet (or the room) opens at its top
+    if (next === 'grownups') root.querySelector?.('#settings-advanced')?.scrollIntoView?.({ block: 'start' });
     // Keyboard and screen-reader users land on the new screen's first control,
     // or, going back, on the door they came through (the Menu, a tile, the card).
     try {
@@ -1779,7 +1724,6 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       <div class="hb-tiles">${tiles}</div>
       ${on.includes('role') ? door('role', 'hb-row') : ''}
       ${door('controls', 'hb-row')}
-      ${door('grownups', 'hb-grownups-door')}
     </section>`;
   }
 
@@ -1832,7 +1776,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   function renderSheetBody(id, s, colonyStatus, roomState) {
     switch (id) {
       case 'menu': loadSheetKit().catch(() => {}); return renderMenu(s, roomState); // the Journal, Gift code and map pan are one tap on: fetched before she asks
-      case 'grownups': loadSheetKit().catch(() => {}); return renderGrownups();
+      case 'grownups': loadSheetKit().catch(() => {}); return renderControls(); // the Menu's For grown-ups door: the same Settings card, Advanced open
       case 'places': loadSheetKit().catch(() => {}); return renderPlaces(s, roomState);
       case 'skills': if (!sheets.kit) return lateSheetHtml(() => shown && openSheet === 'skills', render); return `
         <section class="skills-section"><h2>Skills ⭐</h2>
@@ -1898,8 +1842,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         </div></section>`;
       case 'role': return renderRole();
       case 'sync': return `<section class="walk-together sync-cloud"><h2>${escapeHtml(SHEET_NAME.sync)} ☁️</h2>${renderSync()}</section>`;
-      case 'settings': return renderSettings();
-      case 'controls': return renderControls();
+      case 'settings': case 'controls': return renderControls();
       case 'code': return sheets.kit ? sheets.kit.renderRedeemHtml({ text: redeemText, busy: redeemBusy, result: redeemResult, catalog: CATALOG }) : lateSheetHtml(() => shown && openSheet === 'code', render);
       default: return '';
     }
@@ -1956,7 +1899,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       // sheets only where and Start. Dusk is chosen in Change place only; a
       // Start from any dock reads that choice (duskWanted).
       const dock = door || openSheet === 'grownups' || GROWNUP_SHEETS.includes(openSheet) || openSheet === 'sync' ? 'none' : openSheet === 'together' ? 'full' : 'slim';
-      const back = backTo === 'menu' ? '← Back to the menu' : backTo === 'grownups' ? '← Back' : backTo === 'journal' ? '← Back to the journal' : '← Back to my cat';
+      const back = backTo === 'menu' ? '← Back to the menu' : backTo === 'grownups' || backTo === 'settings' || backTo === 'controls' ? '← Back' : backTo === 'journal' ? '← Back to the journal' : '← Back to my cat';
       // From a sheet the Menu (or For grown-ups) opened, home is two Backs or
       // more: a cat face at the row's right goes straight there.
       const home = backTo
@@ -2561,42 +2504,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       return;
     }
     if (e.target.id === 'set-crash-upload' && settings) { settings.set('crashUpload', e.target.checked === true); onSettingsChange?.(); render(); return; }
-    if (e.target.closest?.('#set-crash-copy')) {
-      // The report (sanitised, bounded) is read from this device's crash log, in its own small chunk.
-      try {
-        const m = await import('../crashlog.js');
-        const text = m.reportText(globalThis.localStorage, BUILD_STAMP);
-        let copied = false;
-        try { await globalThis.navigator?.clipboard?.writeText(text); copied = true; } catch { copied = false; }
-        if (copied) { crashReportText = null; toast?.(tutorialLine('settings.crash-copied')); } else crashReportText = text; // no clipboard (an iPad page): show it for a long-press copy
-      } catch (err) {
-        note('error', err);
-      }
-      render();
-      return;
-    }
-    if (e.target.closest?.('#set-perf-show, #set-perf-copy, #set-perf-clear')) {
-      // The performance log is read from this device's own storage, in its own small chunk.
-      const id = /** @type {HTMLElement} */ (e.target.closest('#set-perf-show, #set-perf-copy, #set-perf-clear')).id;
-      try {
-        const m = await import('../perflog.js');
-        const store = globalThis.localStorage;
-        if (id === 'set-perf-clear') { m.clearRows(store); perfLogText = null; toast?.(tutorialLine('settings.perf-cleared')); }
-        else {
-          const rows = m.loadRows(store);
-          if (id === 'set-perf-show') perfLogText = rows.length ? m.summaryLines(rows).join('\n') : tutorialLine('settings.perf-empty');
-          else {
-            let copied = false;
-            try { await globalThis.navigator?.clipboard?.writeText(m.toCsv(rows)); copied = true; } catch { copied = false; }
-            if (copied) { perfLogText = null; toast?.(tutorialLine('settings.perf-copied')); } else perfLogText = m.toCsv(rows); // no clipboard: show it for a long-press copy
-          }
-        }
-      } catch (err) {
-        note('error', err);
-      }
-      render();
-      return;
-    }
+    if (settingsAdv.owns(e)) { await settingsAdv.onClick(e); return; } // sync check first: the other handlers below must not wait a tick
     if (e.target.id === 'set-muted') {
       settings.set('muted', e.target.checked);
       onSettingsChange?.();
@@ -2615,8 +2523,8 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       render();
       return;
     }
-    if (e.target.id === 'set-zoom-buttons') {
-      settings.set('zoomButtons', e.target.checked);
+    if (e.target.id === 'set-zoom-buttons' || e.target.id === 'set-walk-map') {
+      settings.set(e.target.id === 'set-walk-map' ? 'walkMap' : 'zoomButtons', e.target.checked);
       onSettingsChange?.();
       render();
       return;
