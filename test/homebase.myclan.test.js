@@ -99,12 +99,12 @@ describe('the phrase', () => {
   it('is built from the word set\'s group word in the family words, and plain in the everyday words', () => {
     expect(phrase('menu.myCats')).toBe(`My ${words().CLAN_SUFFIX.toLowerCase()}`);
     expect(phrase('menu.myCats')).toBe('My clan');
-    withOffWords(() => expect(phrase('menu.myCats')).toBe('My cats'));
+    withOffWords(() => expect(phrase('menu.myCats')).toBe('Strays I feed'));
   });
   it('names the sheet wherever a label is read', () => {
     expect(SHEET_NAME.colony).toBe('My clan');
     expect(SHEET_LABEL.colony).toBe('🐈 My clan');
-    withOffWords(() => expect(SHEET_LABEL.colony).toBe('🐈 My cats'));
+    withOffWords(() => expect(SHEET_LABEL.colony).toBe('🐈 Strays I feed'));
   });
 });
 
@@ -116,13 +116,13 @@ describe('My clan on the Menu and as a sheet', () => {
     openSheet('colony');
     expect(html()).toContain('<h2>My clan 🐈</h2>');
   });
-  it('says My cats in the everyday words', () => {
+  it('says Strays I feed in the everyday words', () => {
     withOffWords(() => {
       setup();
       openSheet('menu');
-      expect(tileName(html())).toBe('My cats');
+      expect(tileName(html())).toBe('Strays I feed');
       openSheet('colony');
-      expect(html()).toContain('<h2>My cats 🐈</h2>');
+      expect(html()).toContain('<h2>Strays I feed 🐈</h2>');
     });
   });
 });
@@ -295,7 +295,7 @@ describe('the Journal points to My clan', () => {
     withOffWords(() => {
       setup();
       openSheet('journal');
-      expect(lineHtml()).toContain('Your cat friends are in My cats now ›');
+      expect(lineHtml()).toContain('Your cat friends are in Strays I feed now ›');
     });
   });
   it('shows offline too (no cloud)', () => {
@@ -337,5 +337,27 @@ describe('the Journal points to My clan', () => {
     openSheet('colony');
     expect(hb.depth()).toBe(2);
     expect(html()).toContain('← Back to the menu');
+  });
+});
+
+// Strays-simple (owner, 2026-12-08): the swap box moved from the strays sheet into Play together.
+describe('the swap box lives in Play together', () => {
+  const paired = { status: () => ({ mode: 'paired' }), pull() {}, onChange() {} };
+  const run = async (colonySync, sheet) => {
+    setup({ colonySync, state: (st) => { st.colony.id = 'col-1'; st.colony.partner = { playerId: 'p2', petName: 'Dad Cat', wardrobe: ['crown'] }; st.unlocked.accessories = ['bell', 'tophat']; } });
+    openSheet(sheet);
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    return html();
+  };
+  it('is in Play together when paired, with the no-take-backs line, and not on the strays sheet', async () => {
+    const together = await run(paired, 'together');
+    expect(together).toContain('id="colony-trading"');
+    expect(together).toContain('Swaps are forever');
+    const strays = await run(paired, 'colony');
+    expect(strays).not.toContain('colony-trading');
+    expect(strays).not.toContain('Swap accessories');
+  });
+  it('is not there when not paired', async () => {
+    expect(await run({ status: () => ({ mode: 'local' }), pull() {}, onChange() {} }, 'together')).not.toContain('colony-trading');
   });
 });

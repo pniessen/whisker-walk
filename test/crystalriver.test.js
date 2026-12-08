@@ -190,6 +190,8 @@ describe('light, motion, words, journal', () => {
     const session = { cat, fair: undefined, perched: null };
     return { scene, river, player, progression, cat, session };
   };
+  // she leaps in and out (game/rideleap.js): wait for the landing
+  const land = (r) => { for (let i = 0; i < 40 && r.session.leaping; i++) tick(r, 1, 1 / 30); expect(!!r.session.leaping).toBe(false); };
   const tick = (r, n, dt = 0.05, t0 = 0) => { for (let i = 0; i < n; i++) { r.river.update(dt, t0 + i * dt, { x: r.cat.position.x, z: r.cat.position.z }, null, r.session); r.river.hooks.update(dt, t0 + i * dt, { cat: r.cat, player: r.player, session: r.session }); } };
 
   it('adds no light: the built cave has its one PointLight, and the river live adds none', () => {
@@ -216,6 +218,7 @@ describe('light, motion, words, journal', () => {
     expect(r.river.state.stop).toBe(dock.id);
     expect(r.river.interact()).toBe('on');
     tick(r, 2);
+    land(r);
     expect(r.river.riding).toBe(true);
     expect(r.session.fair.riding).toEqual({ id: 'crystal-boat' });
     expect(r.session.perched).toBeTruthy();
@@ -225,6 +228,7 @@ describe('light, motion, words, journal', () => {
     expect(Math.hypot(r.cat.position.x - r.river.ride.x, r.cat.position.z - r.river.ride.z)).toBeLessThan(0.6);
     expect(r.river.interact()).toBe('off');
     tick(r, 2);
+    land(r);
     expect(r.river.riding).toBe(false);
     expect(r.session.fair.riding).toBe(null);
     expect(r.session.perched).toBe(null);
@@ -244,6 +248,7 @@ describe('light, motion, words, journal', () => {
     for (let i = 0; i < 4000 && !offered; i++) { tick(r, 1, 1 / 30, i / 30); offered = r.river.promptAt({ x: dock.spots[0].x, z: dock.spots[0].z }); }
     r.river.interact();
     tick(r, 3);
+    land(r);
     tick(r, 200); // away from the dock, mid-river
     expect(r.river.riding).toBe(true);
     expect(r.session.fair.groundSpot()).toBeTruthy();

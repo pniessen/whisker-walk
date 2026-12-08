@@ -855,8 +855,13 @@ describe('getting off: at any moment, from any seat, onto free ground', () => {
 // (One built fair for every walk here: a ride's models are wholly set by the
 // clock each frame, so one walk leaves nothing behind for the next.)
 const walkFair = builtFair();
+// A ride's numbers are read from its models as they stand when the sim is built (fairsimrides.js), and the walks pose them: put every
+// model back as it was built, so a walk starts the same whatever the walk before it left (how many frames it took is its own business).
+const restPoses = [];
+walkFair.scene.traverse((o) => restPoses.push([o, o.rotation.clone(), o.position.clone()]));
 function walk({ at = { x: 0, z: 8 }, clock = { T: 2000 }, reducedMotion = false } = {}) {
   const made = walkFair;
+  for (const [o, r, p] of restPoses) { o.rotation.copy(r); o.position.copy(p); }
   const events = [];
   const camera = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 300);
   const live = createFairLive(made.scene, made.area, { camera, reducedMotion, now: () => clock.T, onEvent: (e) => events.push({ ...e }) });
@@ -887,6 +892,9 @@ function walk({ at = { x: 0, z: 8 }, clock = { T: 2000 }, reducedMotion = false 
     live.late(DT, clock.T, ctx);
   }
   const run = (seconds) => { for (let i = 0; i < Math.round(seconds * 30); i++) frame(); };
+  // a jump onto a seat is a leap now (game/leap.js, at most 0.5 s): these tests press it and wait until she has landed
+  const press = live.jump.bind(live);
+  live.jump = (c) => { const r = press(c); for (let i = 0; i < 40 && live.leaping; i++) frame(); return r; };
   const pushStick = (x, z) => { push.set(x, 0, z); player.inputActive = x !== 0 || z !== 0; };
   // press jump until a ride takes it (a seat has to come round)
   function jumpWhenInReach(maxSeconds = 20) {
