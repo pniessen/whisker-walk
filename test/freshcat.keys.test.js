@@ -82,7 +82,7 @@ describe('start a fresh cat: the key table', () => {
   });
 
   it('the start-up door reads the same slot key and the same swap marker the chunk writes', () => {
-    const hb = read('src/ui/homebase.js') + read('src/ui/settingssheet.js');
+    const hb = read('src/ui/homebase.js');
     expect(hb).toContain(`'${FRESH_BACKUP_KEY}'`);
     expect(hb).toContain('"role":"swap"');
     const chunk = read('src/ui/freshcat.js');
