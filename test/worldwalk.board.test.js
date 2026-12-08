@@ -27,10 +27,12 @@ const fake = () => ({ domElement: {}, setPixelRatio() {}, setSize() {}, render()
 
 // The iPad 7 budget (the owner's ask, 2026-12-07): about twice today's map. Everything the board style draws: the board, the
 // cat's base and the two dice. A change that needs more triangles moves this number on purpose, with the reason.
-const BOARD_TRIANGLES = 11000;
+// 2026-12-08: 11000 -> 14500. The detail pass (#365) doubled today's map to about 31,000 triangles and gave every landmark more
+// parts; the board draws the same landmarks on its tokens (~3,300 more). The board is still under half of today's count.
+const BOARD_TRIANGLES = 14500;
 
 describe('the board style\'s budget', () => {
-  it(`draws at most ${BOARD_TRIANGLES} triangles for the whole map, about twice today's`, () => {
+  it(`draws at most ${BOARD_TRIANGLES} triangles for the whole map, well under today's`, () => {
     for (const save of [full(), fresh()]) {
       const m = walkMapModel(save, CATALOG);
       const pawn = new Soup(); drawPawnBase(pawn);

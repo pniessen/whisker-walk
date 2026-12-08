@@ -8,8 +8,8 @@ const INK = [0.12, 0.08, 0.06];
 export const DIE_SIZE = 7;
 const ROLL_S = 0.95;
 // The face that shows each number (opposite faces add to 7) and how to turn the die (about x, about z) to put it on top.
-const UP = { 1: [0, 0], 2: [-Math.PI / 2, 0], 3: [0, Math.PI / 2], 4: [0, -Math.PI / 2], 5: [Math.PI / 2, 0], 6: [Math.PI, 0] };
-const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+const UP = /** @type {Record<number, number[]>} */ ({ 1: [0, 0], 2: [-Math.PI / 2, 0], 3: [0, Math.PI / 2], 4: [0, -Math.PI / 2], 5: [Math.PI / 2, 0], 6: [Math.PI, 0] });
+const PIPS = /** @type {Record<number, number[][]>} */ ({ 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] });
 // each face: its number, two directions along it (u, v) and its outward normal (n)
 const FACES = /** @type {[number, number[], number[], number[]][]} */ ([
   [1, [1, 0, 0], [0, 0, 1], [0, 1, 0]], [6, [1, 0, 0], [0, 0, -1], [0, -1, 0]],
@@ -23,7 +23,7 @@ export function dieSoup() {
   soup.box(0, -0.5, 0, 1, 1, 1, WHITE);
   for (const [num, u, v, n] of FACES) {
     for (const [pu, pv] of PIPS[num]) {
-      const P = (a, r) => { const cu = pu * 0.27 + Math.cos(a) * r, cv = pv * 0.27 + Math.sin(a) * r; return [0, 1, 2].map((q) => u[q] * cu + v[q] * cv + n[q] * 0.505); };
+      const P = (/** @type {number} */ a, /** @type {number} */ r) => { const cu = pu * 0.27 + Math.cos(a) * r, cv = pv * 0.27 + Math.sin(a) * r; return [0, 1, 2].map((q) => u[q] * cu + v[q] * cv + n[q] * 0.505); };
       const c = P(0, 0);
       for (let i = 0; i < 6; i++) soup.tri(c, P((i / 6) * Math.PI * 2, 0.1), P(((i + 1) / 6) * Math.PI * 2, 0.1), INK);
     }
@@ -32,7 +32,7 @@ export function dieSoup() {
 }
 
 /** Which number shows on top for a turn about x then z (Euler 'XYZ', no y): the face whose normal ends up pointing up. */
-export function topFace(rx, rz) {
+export function topFace(/** @type {number} */ rx, /** @type {number} */ rz) {
   let best = 1, by = -Infinity;
   for (const [num, , , n] of FACES) {
     // turn n about x by rx, then about z by rz (three's 'XYZ' order applies z first to a point, so: Rx * Rz * n)
@@ -50,7 +50,7 @@ export function createDice({ reduced = false, random = Math.random } = {}) {
   const dice = [{ value: 5, yaw: 0.5 }, { value: 2, yaw: -0.35 }].map((d, i) => ({
     ...d, i, home: [0, 0], rx: UP[d.value][0], rz: UP[d.value][1], t: 1, from: { yaw: d.yaw, dx: 0, dz: 0 }, spin: [0, 0, 0],
   }));
-  const ease = (t) => 1 - (1 - t) ** 3;
+  const ease = (/** @type {number} */ t) => 1 - (1 - t) ** 3;
   const api = {
     dice,
     get rolling() { return dice.some((d) => d.t < 1); },

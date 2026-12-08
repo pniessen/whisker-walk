@@ -220,7 +220,8 @@ export function tvDownloads(manifest) {
 // The walkable world map (src/worldwalk/, the default Change place; docs/research/walkable-world-map-2026-12.md) is one lazy chunk, loaded
 // only when the sheet opens. It must never fold into start-up, and has its own ceiling (its scripts and its stylesheet; three.js is start-up's).
 export const WALKMAP_ENTRY_MODULES = { walkmap: ['src/worldwalk/index.js'] };
-export const WALKMAP_GZIP_CEILING_KB = 30;
+// Raised from 30 to 34 on 2026-12-07: the owner asked for twice the detail and a living-diorama look (start-up unchanged).
+export const WALKMAP_GZIP_CEILING_KB = 34;
 
 /** Files the world map's chunk downloads on top of start-up: its scripts and its stylesheet. */
 export function walkmapDownloads(manifest) {

@@ -4,7 +4,8 @@
 // the roads as chains of round coloured spaces, toy trees and printed flowers. All of it one geometry (one draw call), drawn
 // cheaply for the iPad 7: flat n-gons, sides only on the half the camera can see (it always looks from the south, +z).
 import { Color } from 'three';
-import { Soup, triangulate, COAST_MAP } from './scene.js';
+import { Soup } from './soup.js';
+import { COAST as LAND_COAST } from './terrain.js';
 import { PLAZA_R } from './graph.js';
 import { drawLandmark } from './landmarks.js';
 
@@ -22,7 +23,34 @@ import { drawLandmark } from './landmarks.js';
  *   dispose?(): void }} MapStyle
  */
 
-export const COAST = COAST_MAP.map(([x, y]) => [x * 0.1, y * 0.1]); // the land's outline, in scene units
+export const COAST = LAND_COAST; // the land's outline, in scene units (terrain.js)
+
+/** Ear clipping: the triangles ([i, j, k] into poly, a simple polygon of [x, z], either winding). */
+export function triangulate(/** @type {number[][]} */ poly) {
+  const area = poly.reduce((/** @type {number} */ a, /** @type {number[]} */ p, /** @type {number} */ i) => { const q = poly[(i + 1) % poly.length]; return a + (p[0] * q[1] - q[0] * p[1]); }, 0);
+  const idx = poly.map((/** @type {unknown} */ _, /** @type {number} */ i) => i);
+  if (area < 0) idx.reverse();
+  const cross = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const inside = (/** @type {number[]} */ p, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0;
+  const out = [];
+  let guard = poly.length * poly.length;
+  while (idx.length > 3 && guard-- > 0) {
+    let clipped = false;
+    for (let i = 0; i < idx.length; i++) {
+      const [a, b, c] = [idx[(i + idx.length - 1) % idx.length], idx[i], idx[(i + 1) % idx.length]];
+      if (cross(poly[a], poly[b], poly[c]) <= 0) continue; // a reflex corner is no ear
+      if (idx.some((/** @type {number} */ k) => k !== a && k !== b && k !== c && inside(poly[k], poly[a], poly[b], poly[c]))) continue;
+      out.push([a, b, c]);
+      idx.splice(i, 1);
+      clipped = true;
+      break;
+    }
+    if (!clipped) break;
+  }
+  if (idx.length === 3) out.push([idx[0], idx[1], idx[2]]);
+  return out;
+}
+
 const MID = [92, 47];
 const GRASS = [0.3, 0.72, 0.16], SAND = [0.98, 0.82, 0.42];
 const TABLE = [0.42, 0.22, 0.1], TABLE2 = [0.36, 0.18, 0.08];
@@ -41,15 +69,15 @@ const PLAZA_TOP = 3.7; // the paw space she stands on
 export const SPACE_TOP = 0.42; // how high a space's face is (the cat stands on it)
 const LM_SCALE = 1.25;
 
-export const shade = (c, k) => c.map((v) => Math.min(1, v * k));
+export const shade = (/** @type {number[]} */ c, /** @type {number} */ k) => c.map((/** @type {number} */ v) => Math.min(1, v * k));
 /** A hex colour (number or '#rrggbb') as the linear rgb the vertex colours take, like scene.js's. */
-export const rgb = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
+export const rgb = (/** @type {number | string} */ hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 /** A seeded random (mulberry32), so the trees and waves stand in the same place every time. */
-export function rand(seed) {
+export function rand(/** @type {number} */ seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-export function inside(poly, x, z) {
+export function inside(/** @type {number[][]} */ poly, /** @type {number} */ x, /** @type {number} */ z) {
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [xi, zi] = poly[i], [xj, zj] = poly[j];
@@ -57,23 +85,23 @@ export function inside(poly, x, z) {
   }
   return c;
 }
-export function segDist(a, b, x, z) {
+export function segDist(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ x, /** @type {number} */ z) {
   const vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1;
   const t = Math.min(1, Math.max(0, ((x - a[0]) * vx + (z - a[1]) * vz) / l2));
   return Math.hypot(x - (a[0] + vx * t), z - (a[1] + vz * t));
 }
 /** Push a colour toward a bright, saturated toy colour. */
-const toy = (c) => { const mid = (Math.max(...c) + Math.min(...c)) / 2; return c.map((v) => Math.min(1, Math.max(0, mid + (v - mid) * 1.9))); };
-const grow = (poly, kx, kz) => poly.map(([x, z]) => [MID[0] + (x - MID[0]) * kx, MID[1] + (z - MID[1]) * kz]);
+const toy = (/** @type {number[]} */ c) => { const mid = (Math.max(...c) + Math.min(...c)) / 2; return c.map((/** @type {number} */ v) => Math.min(1, Math.max(0, mid + (v - mid) * 1.9))); };
+const grow = (/** @type {number[][]} */ poly, /** @type {number} */ kx, /** @type {number} */ kz) => poly.map((/** @type {number[]} */ p) => [MID[0] + (p[0] - MID[0]) * kx, MID[1] + (p[1] - MID[1]) * kz]);
 
 // ---- cheap pieces --------------------------------------------------------------------------------------------------
 /** A flat n-gon (a fan: n - 2 triangles). */
-export function ngon(soup, x, y, z, r, n, col, turn = 0) {
-  const P = (i) => { const a = turn + (i / n) * Math.PI * 2; return [x + Math.sin(a) * r, y, z + Math.cos(a) * r]; };
+export function ngon(/** @type {import('./soup.js').Soup} */ soup, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ n, /** @type {number[]} */ col, turn = 0) {
+  const P = (/** @type {number} */ i) => { const a = turn + (i / n) * Math.PI * 2; return [x + Math.sin(a) * r, y, z + Math.cos(a) * r]; };
   for (let i = 1; i < n - 1; i++) soup.tri(P(0), P(i), P(i + 1), col);
 }
 /** The sides of an n-sided drum the camera can see (those facing south-ish): about half of them. */
-export function frontSide(soup, x, y0, y1, z, r, n, col) {
+export function frontSide(/** @type {import('./soup.js').Soup} */ soup, /** @type {number} */ x, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ n, /** @type {number[]} */ col) {
   for (let i = 0; i < n; i++) {
     const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
     if (Math.cos((a0 + a1) / 2) < -0.25) continue; // faces north: never seen
@@ -82,25 +110,25 @@ export function frontSide(soup, x, y0, y1, z, r, n, col) {
   }
 }
 /** A chunky round chip: a top and the sides that show. */
-export function chip(soup, x, y0, y1, z, r, n, top, side) { ngon(soup, x, y1, z, r, n, top); frontSide(soup, x, y0, y1, z, r, n, side); }
+export function chip(/** @type {import('./soup.js').Soup} */ soup, /** @type {number} */ x, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ n, /** @type {number[]} */ top, /** @type {number[]} */ side) { ngon(soup, x, y1, z, r, n, top); frontSide(soup, x, y0, y1, z, r, n, side); }
 /** A thin flat strip along a polyline of [x, z] or [x, z, h] (no round joints: cheap). */
-function strip(soup, pts, w, lift, col) {
+function strip(/** @type {import('./soup.js').Soup} */ soup, /** @type {number[][]} */ pts, /** @type {number} */ w, /** @type {number} */ lift, /** @type {number[]} */ col) {
   for (let i = 1; i < pts.length; i++) {
     const [ax, az, ah = 0] = pts[i - 1], [bx, bz, bh = 0] = pts[i], n = Math.hypot(bx - ax, bz - az) || 1;
     const px = (-(bz - az) / n) * (w / 2), pz = ((bx - ax) / n) * (w / 2);
     soup.quad([ax - px, ah + lift, az - pz], [ax + px, ah + lift, az + pz], [bx + px, bh + lift, bz + pz], [bx - px, bh + lift, bz - pz], col);
   }
 }
-const flatRect = (soup, x0, z0, x1, z1, y, col) => soup.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], col);
+const flatRect = (/** @type {import('./soup.js').Soup} */ soup, /** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ y, /** @type {number[]} */ col) => soup.quad([x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], col);
 /** A paw print, centred on (x, z): a pad and four toes. */
-function paw(soup, x, y, z, k, col) {
+function paw(/** @type {import('./soup.js').Soup} */ soup, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ k, /** @type {number[]} */ col) {
   ngon(soup, x, y, z + 0.45 * k, 1.05 * k, 8, col);
   for (const [dx, dz] of [[-1.2, -0.45], [-0.42, -1.25], [0.42, -1.25], [1.2, -0.45]]) ngon(soup, x + dx * k, y, z + dz * k, 0.4 * k, 6, col);
 }
 
 // ---- the board -----------------------------------------------------------------------------------------------------
 /** The board's rectangle, from the land and the places on it. */
-export function boardBounds(stops, outline = COAST) {
+export function boardBounds(/** @type {{ x: number, z: number, h: number }[]} */ stops, outline = COAST) {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const [x, z] of outline) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   for (const s of stops) { x0 = Math.min(x0, s.x - 12); x1 = Math.max(x1, s.x + 12); z0 = Math.min(z0, s.z - 14); z1 = Math.max(z1, s.z + 10); }
@@ -109,11 +137,11 @@ export function boardBounds(stops, outline = COAST) {
 }
 
 /** The table, the board's slab with its bevel and frame, the printed sea with its waves. */
-function drawBoard(soup, b) {
+function drawBoard(/** @type {import('./soup.js').Soup} */ soup, /** @type {{ x0: number, z0: number, x1: number, z1: number }} */ b) {
   for (let x = -400, i = 0; x < 600; x += 20, i++) flatRect(soup, x, -400, x + 20, 500, BOARD_BOTTOM - 0.02, i % 2 ? TABLE : TABLE2);
   flatRect(soup, b.x0 + 1.5, b.z0 + 2, b.x1 + 3, b.z1 + 4.5, BOARD_BOTTOM, [0.16, 0.08, 0.04]); // its shadow
   const yS = BOARD_TOP - 0.45;
-  const ring = (ins) => [[b.x0 + ins, b.z0 + ins], [b.x1 - ins, b.z0 + ins], [b.x1 - ins, b.z1 - ins], [b.x0 + ins, b.z1 - ins]];
+  const ring = (/** @type {number} */ ins) => [[b.x0 + ins, b.z0 + ins], [b.x1 - ins, b.z0 + ins], [b.x1 - ins, b.z1 - ins], [b.x0 + ins, b.z1 - ins]];
   const outer = ring(0), bev = ring(BEVEL);
   for (let i = 1; i < 4; i++) { // (the far side, i = 0, faces away)
     const [a, c] = [outer[i], outer[(i + 1) % 4]], [ai, ci] = [bev[i], bev[(i + 1) % 4]];
@@ -124,7 +152,7 @@ function drawBoard(soup, b) {
     const [a, c] = [outer[i], outer[(i + 1) % 4]], [ai, ci] = [bev[i], bev[(i + 1) % 4]];
     soup.quad([a[0], yS, a[1]], [c[0], yS, c[1]], [ci[0], BOARD_TOP, ci[1]], [ai[0], BOARD_TOP, ai[1]], shade(FRAME_BEVEL, i === 2 ? 1.1 : i === 0 ? 0.8 : 0.95));
   }
-  const band = (i0, i1, y, col) => {
+  const band = (/** @type {number} */ i0, /** @type {number} */ i1, /** @type {number} */ y, /** @type {number[]} */ col) => {
     const A = ring(i0), B = ring(i1);
     for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; soup.quad([A[i][0], y, A[i][1]], [A[j][0], y, A[j][1]], [B[j][0], y, B[j][1]], [B[i][0], y, B[i][1]], col); }
   };
@@ -150,9 +178,9 @@ function drawBoard(soup, b) {
 }
 
 /** The land as a raised cut-out: a sand rim, a cream edge, the grass. */
-function drawLand(soup) {
+function drawLand(/** @type {import('./soup.js').Soup} */ soup) {
   const tris = triangulate(COAST);
-  const flat = (poly, y, col) => { for (const t of tris) soup.tri([poly[t[0]][0], y, poly[t[0]][1]], [poly[t[2]][0], y, poly[t[2]][1]], [poly[t[1]][0], y, poly[t[1]][1]], col); };
+  const flat = (/** @type {number[][]} */ poly, /** @type {number} */ y, /** @type {number[]} */ col) => { for (const t of tris) soup.tri([poly[t[0]][0], y, poly[t[0]][1]], [poly[t[2]][0], y, poly[t[2]][1]], [poly[t[1]][0], y, poly[t[1]][1]], col); };
   flat(grow(COAST, 1.035, 1.035), -0.45, SAND);
   for (let i = 0; i < COAST.length; i++) {
     const a = COAST[i], c = COAST[(i + 1) % COAST.length];
@@ -163,37 +191,37 @@ function drawLand(soup) {
 
 // ---- the roads -----------------------------------------------------------------------------------------------------
 /** Where the spaces of a road this long go, as distances along it: evenly, clear of the plazas at both ends. */
-export function spaceDistances(len) {
+export function spaceDistances(/** @type {number} */ len) {
   const from = PLAZA_R + 1.2, to = len - PLAZA_R - 1.2;
   if (to <= from) return [];
   const k = Math.max(1, Math.round((to - from) / SPACE_STEP));
   return Array.from({ length: k + 1 }, (_, j) => from + ((to - from) * j) / k);
 }
-const measure = (line) => { const cum = [0]; for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); return cum; };
-function along(line, cum, d) {
+const measure = (/** @type {number[][]} */ line) => { const cum = [0]; for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); return cum; };
+function along(/** @type {number[][]} */ line, /** @type {number[]} */ cum, /** @type {number} */ d) {
   let i = 1;
   while (i < line.length - 1 && cum[i] < d) i++;
   const t = (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
-  return line[i - 1].map((v, q) => v + (line[i][q] - v) * t);
+  return line[i - 1].map((/** @type {number} */ v, /** @type {number} */ q) => v + (line[i][q] - v) * t);
 }
 
 /**
  * The roads as chains of round spaces, with a thin printed line joining them.
  * @returns {{ pts: number[][], cum: number[], ds: number[] }[]} each road's line and the distances along it where she lands (hop.js)
  */
-function drawSpaces(soup, model) {
-  const at = new Map(model.stops.map((s) => [s.id, s]));
+function drawSpaces(/** @type {import('./soup.js').Soup} */ soup, /** @type {ReturnType<typeof import('./model.js').walkMapModel>} */ model) {
+  const at = new Map(model.stops.map((/** @type {{ id: string, x: number, z: number, h: number }} */ s) => [s.id, s]));
   const hops = [];
   let n = 0;
   for (const l of model.links) {
-    const line = l.pts.map((p) => [p[0], p[1], p[2] ?? 0]);
+    const line = l.pts.map((/** @type {number[]} */ p) => [p[0], p[1], p[2] ?? 0]);
     strip(soup, line, 0.55, 0.04, l.kind === 'beam' ? WHITE : CREAM);
     const cum = measure(line), len = cum[cum.length - 1];
     const ds = [0];
     for (const d of spaceDistances(len)) {
       const p = along(line, cum, d);
       // (a road that passes another place: no space on its plaza)
-      if (model.stops.some((s) => s.id !== l.a && s.id !== l.b && Math.hypot(p[0] - s.x, p[1] - s.z) < PLAZA_R + 0.8)) continue;
+      if (model.stops.some((/** @type {{ id: string, x: number, z: number, h: number }} */ s) => s.id !== l.a && s.id !== l.b && Math.hypot(p[0] - s.x, p[1] - s.z) < PLAZA_R + 0.8)) continue;
       const col = l.kind === 'beam' ? [0.7, 0.62, 0.95] : SPACE_COLS[n++ % SPACE_COLS.length];
       ngon(soup, p[0], p[2] + SPACE_TOP - 0.06, p[1], SPACE_R, 10, WHITE);
       frontSide(soup, p[0], p[2] - 0.1, p[2] + SPACE_TOP - 0.06, p[1], SPACE_R, 10, shade(WHITE, 0.82));
@@ -208,10 +236,10 @@ function drawSpaces(soup, model) {
 
 // ---- the places ----------------------------------------------------------------------------------------------------
 /** The direction (angle from +z, toward +x) around a stop that is farthest from its roads, leaning toward the back. */
-export function freeAngle(s, links) {
+export function freeAngle(/** @type {{ id: string, x: number, z: number, h: number, color?: string, selected?: boolean }} */ s, /** @type {{ a: string, b: string, pts: number[][] }[]} */ links) {
   const dirs = [];
   for (const l of links) {
-    for (const [id, p] of [[l.a, l.pts[1]], [l.b, l.pts[l.pts.length - 2]]]) if (id === s.id && p) dirs.push(Math.atan2(p[0] - s.x, p[1] - s.z));
+    for (const [id, p] of /** @type {[string, number[]][]} */ ([[l.a, l.pts[1]], [l.b, l.pts[l.pts.length - 2]]])) if (id === s.id && p) dirs.push(Math.atan2(p[0] - s.x, p[1] - s.z));
   }
   let best = Math.PI, score = -Infinity;
   for (let i = 0; i < 48; i++) {
@@ -224,7 +252,7 @@ export function freeAngle(s, links) {
 }
 
 /** A place: the paw space she stands on, and its token beside it with its landmark on top. Returns the token's spot. */
-function drawPlace(soup, s, links) {
+function drawPlace(/** @type {import('./soup.js').Soup} */ soup, /** @type {{ id: string, x: number, z: number, h: number, color?: string, selected?: boolean }} */ s, /** @type {{ a: string, b: string, pts: number[][] }[]} */ links) {
   const land = toy(rgb(s.color ?? '#b9dc8f'));
   chip(soup, s.x, s.h - 0.15, s.h + SPACE_TOP - 0.02, s.z, PLAZA_TOP, 14, WHITE, shade(WHITE, 0.8));
   ngon(soup, s.x, s.h + SPACE_TOP, s.z, PLAZA_TOP - 0.7, 14, shade(land, 1.08));
@@ -247,11 +275,11 @@ function drawPlace(soup, s, links) {
 
 // ---- the scenery ---------------------------------------------------------------------------------------------------
 /** Toy trees and printed flowers on the empty land, away from the places and the roads. */
-function drawScenery(soup, model) {
+function drawScenery(/** @type {import('./soup.js').Soup} */ soup, /** @type {ReturnType<typeof import('./model.js').walkMapModel>} */ model) {
   const r = rand(21);
   const shrunk = grow(COAST, 0.95, 0.92);
-  const nearRoad = (x, z, d) => model.links.some((l) => l.pts.some((p, i) => i > 0 && segDist(l.pts[i - 1], p, x, z) < d));
-  const nearStop = (x, z, d) => model.stops.some((s) => Math.hypot(s.x - x, s.z - z) < d);
+  const nearRoad = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ d) => model.links.some((/** @type {{ pts: number[][] }} */ l) => l.pts.some((/** @type {number[]} */ p, /** @type {number} */ i) => i > 0 && segDist(l.pts[i - 1], p, x, z) < d));
+  const nearStop = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ d) => model.stops.some((/** @type {{ id: string, x: number, z: number, h: number }} */ s) => Math.hypot(s.x - x, s.z - z) < d);
   const dots = [[1, 0.95, 0.4], [1, 1, 1], [0.95, 0.45, 0.6]];
   for (let n = 0, tries = 0; n < 110 && tries < 2000; tries++) {
     const x = 14 + r() * 172, z = 4 + r() * 90;
@@ -292,7 +320,7 @@ export function buildBoard(model) {
 }
 
 /** The cat's game piece: a round base in red and gold under her paws. Returns how tall it is. */
-export function drawPawnBase(soup) {
+export function drawPawnBase(/** @type {import('./soup.js').Soup} */ soup) {
   chip(soup, 0, -0.05, 0.5, 0, 2.7, 14, [0.85, 0.12, 0.08], [0.6, 0.06, 0.04]);
   chip(soup, 0, 0.5, 0.75, 0, 2.35, 14, GOLD, shade(GOLD, 0.75));
   return 0.75;

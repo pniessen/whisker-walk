@@ -31,7 +31,7 @@ export function createBoardStyle({ reduced = false, sound = null, random } = {})
   const tmp = new Vector3();
   const pose = () => { dice.dice.forEach((d, i) => { const m = dieMeshes[i], p = dice.pose(d); if (!m) return; m.outer.position.set(p.x, p.y, p.z); m.outer.rotation.y = p.ry; m.inner.rotation.set(p.rx, 0, p.rz); }); };
   /** A world point on the screen, in px, or null behind the camera. */
-  const toScreen = (x, y, z, w, h) => { if (!cam) return null; tmp.set(x, y, z).project(cam); return tmp.z > 1 ? null : { x: (tmp.x * 0.5 + 0.5) * w, y: (1 - (tmp.y * 0.5 + 0.5)) * h }; };
+  const toScreen = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ h) => { if (!cam) return null; tmp.set(x, y, z).project(cam); return tmp.z > 1 ? null : { x: (tmp.x * 0.5 + 0.5) * w, y: (1 - (tmp.y * 0.5 + 0.5)) * h }; };
 
   return {
     className: 'wwm-board',
