@@ -31,7 +31,7 @@ export const GROWNUP_20 = Object.freeze([
   '#perf-readout', '#perf-diag',
   '.hb-usage > summary', '.hb-usage-table', '.hb-usage-table thead th',
   '.sync-col h3', '.sync-backup-line', '.code-label', '.redeem-input', '.redeem-msg',
-  '.settings-advanced .settings-row', '.hb-grownups-door', '.hb-grownups-door .hb-row-icon',
+  '.settings-advanced .settings-row',
   '.colony-pair-text', '.colony-pair-wait', '.colony-pair-label', '.colony-pair-input', '.colony-pair-error',
   '.wt-nearby-code, .nearby-card-code', '.wt-petname input, .wt-join-row input',
   '.walk-together .wt-heading', '.walk-together button, .friend-code-block button',

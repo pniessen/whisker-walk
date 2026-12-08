@@ -16,6 +16,12 @@ export async function storySpots(place) {
     add('the porch crack', L.CRACK, L.R.crack);
     add('the hollow', L.HOLLOW, L.R.hollow);
   }
+  if (place === 'seaside') {
+    const L = await import('../../src/placestory/seaside/layout.js');
+    for (const [i, p] of L.DIGS.entries()) add(`heap ${i}`, p, L.R.dig);
+    for (const [i, p] of L.PLANKS.entries()) add(`plank ${i}`, p, 1);
+    for (const [i, p] of L.SLOTS.entries()) add(`plank mark ${i}`, p, L.R.lay);
+  }
   if (place === 'house') {
     const S = await import('../../src/placestory/house/spots.js');
     add('the cushion', S.CAT_AT, S.SPOT.ask);
