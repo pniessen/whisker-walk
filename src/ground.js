@@ -30,18 +30,18 @@ export const STACK_CLIMB = 0.45; // stacked floors (spec.stack): the most a floo
 const CEIL_MIN_CLEAR = 0.8;
 
 // A strip-like record with its derived numbers precomputed.
-function prep(s) {
+function prep(/** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number, terrain?: boolean }} */ s) {
   const dx = s.x1 - s.x0;
   const dz = s.z1 - s.z0;
   const len2 = dx * dx + dz * dz;
-  const y0 = s.y0 ?? s.y;
+  const y0 = /** @type {number} */ (s.y0 ?? s.y);
   const y1 = s.y1 ?? y0;
   return { x0: s.x0, z0: s.z0, dx, dz, len2, hw2: (s.width / 2) * (s.width / 2), y0, dy: y1 - y0, y: s.y, terr: s.terrain === true };
 }
 
 // Projection parameter t of (x, z) on the segment when the point is inside the
 // strip (square ends), else -1.
-function stripT(s, x, z) {
+function stripT(/** @type {{ x0: number, z0: number, dx: number, dz: number, len2: number, hw2: number }} */ s, /** @type {number} */ x, /** @type {number} */ z) {
   const px = x - s.x0;
   const pz = z - s.z0;
   let t = s.len2 > 0 ? (px * s.dx + pz * s.dz) / s.len2 : 0;
@@ -54,7 +54,7 @@ function stripT(s, x, z) {
 // stripT with a micrometre of slack at the edges: a stacked ground (scanStack) must not drop through a seam where two floors
 // of one level meet (the floor over them would otherwise be the only one found on the exact line).
 const SEAM = 1e-6;
-function stripTSeam(s, x, z) {
+function stripTSeam(/** @type {{ x0: number, z0: number, dx: number, dz: number, len2: number, hw2: number }} */ s, /** @type {number} */ x, /** @type {number} */ z) {
   const px = x - s.x0;
   const pz = z - s.z0;
   let t = s.len2 > 0 ? (px * s.dx + pz * s.dz) / s.len2 : 0;
@@ -76,17 +76,17 @@ export function standOn(/** @type {{ y: (x: number, z: number) => number, focus?
 
 export const FLAT_GROUND = Object.freeze({
   flat: true,
-  y: (x, z) => 0,
-  ceil: (x, z) => Infinity,
+  y: (/** @type {number} */ x, /** @type {number} */ z) => 0,
+  ceil: (/** @type {number} */ x, /** @type {number} */ z) => Infinity,
   canStep: () => true,
-  slide: (px, pz, out) => false,
+  slide: (/** @type {number} */ px, /** @type {number} */ pz, /** @type {import('./types/nia15b').XZ} */ out) => false,
   sameLevel: () => true,
-  gradient(x, z, out) {
+  gradient(/** @type {number} */ x, /** @type {number} */ z, /** @type {import('./types/nia15b').XZ} */ out) {
     out.x = 0;
     out.z = 0;
     return out;
   },
-  tilt(x, z, yaw, out) {
+  tilt(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {import('./types/nia15b').Tilt} */ out) {
     out.pitch = 0;
     out.roll = 0;
     return out;
@@ -94,7 +94,7 @@ export const FLAT_GROUND = Object.freeze({
 });
 
 // A strip-like record's bounding box, as [minX, maxX, minZ, maxZ].
-function stripBox(s) {
+function stripBox(/** @type {{ x0: number, z0: number, dx: number, dz: number, len2: number, hw2: number }} */ s) {
   const len = Math.sqrt(s.len2);
   const hw = Math.sqrt(s.hw2);
   // the half-width runs along the unit normal (-dz, dx) / len
@@ -119,7 +119,7 @@ const INDEX_MIN = 16;
 const BUCKET = 4;
 const BUCKET_PAD = 1e-6;
 
-function bucketGrid(boxes) {
+function bucketGrid(/** @type {number[][]} */ boxes) {
   let minX = Infinity;
   let maxX = -Infinity;
   let minZ = Infinity;
@@ -153,7 +153,7 @@ function bucketGrid(boxes) {
 }
 
 // The cell of `grid` under (x, z), or -1 off the grid.
-function cellOf(grid, x, z) {
+function cellOf(/** @type {ReturnType<typeof bucketGrid>} */ grid, /** @type {number} */ x, /** @type {number} */ z) {
   if (!(x >= grid.minX && x <= grid.maxX && z >= grid.minZ && z <= grid.maxZ)) return -1;
   const i = Math.min(grid.nx - 1, Math.floor((x - grid.minX) / BUCKET));
   const j = Math.min(grid.nz - 1, Math.floor((z - grid.minZ) / BUCKET));
@@ -174,11 +174,11 @@ function cellOf(grid, x, z) {
 // over her spot) it reads as she does, so the camera may sit under that floor, wherever it swings; otherwise it is
 // the plain highest-wins ground, so the camera never dips under any floor, and has no ceilings. `camera` is the house's camera ground: every floor still counts
 // (the camera never dips under one) except a shape lying over her own spot above her floor (her ceiling).
-export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number, terrain?: boolean }[]} */ ([]), discs = /** @type {{ x: number, z: number, r: number, y: number, terrain?: boolean }[]} */ ([]), ceilings = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number }[]} */ ([]), stack = /** @type {{ climb?: number, cell?: { y: number, x: number, z: number, under: boolean }, camera?: boolean } | null} */ (null) } = {}, /** @type {{ index?: boolean }} */ { index = true } = {}) {
+export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y?: number, terrain?: boolean }[]} */ ([]), discs = /** @type {{ x: number, z: number, r: number, y: number, terrain?: boolean }[]} */ ([]), ceilings = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y0?: number, y1?: number, y: number }[]} */ ([]), stack = /** @type {{ climb?: number, cell?: { y: number, x: number, z: number, under: boolean }, camera?: boolean } | null} */ (null) } = {}, /** @type {{ index?: boolean }} */ { index = true } = {}) {
   const STK = stack ? { climb: stack.climb ?? STACK_CLIMB, cell: stack.cell ?? { y: Infinity, x: 0, z: 0, under: false }, camera: !!stack.camera } : null;
   const S = strips.map(prep);
   const D = discs.map((d) => ({ x: d.x, z: d.z, r2: d.r * d.r, y: d.y, terr: d.terrain === true }));
-  const C = ceilings.map(prep);
+  const C = /** @type {(ReturnType<typeof prep> & { y: number })[]} */ (ceilings.map(prep));
 
   // Strips and discs share one grid (strip indices first, then discs at
   // S.length + k); ceilings have their own.
@@ -191,7 +191,7 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
   // The highest shape at (x, z) is left in `top` (a strip, a disc, or null
   // for the base), so gradient shares the one scan with y.
   let top = /** @type {(typeof S)[number] | (typeof D)[number] | null} */ (null);
-  function scan(x, z) {
+  function scan(/** @type {number} */ x, /** @type {number} */ z) {
     let best = base;
     top = null;
     let from = 0;
@@ -229,7 +229,7 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
 
   // stacked walk ground: the highest floor no more than `lim` high, over the terrain; with no floor of hers and a
   // floor over the spot, the highest of all (so a raised room from the lawn is a rim)
-  function scanStack(x, z, lim) {
+  function scanStack(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ lim) {
     let tBest = base;
     let tTop = null;
     let fBest = -Infinity;
@@ -279,11 +279,11 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
   let lastHi = -Infinity; // the highest floor at the last scanStack's spot, whatever its height
   const readsLikeHer = () => STK !== null && (!STK.camera || STK.cell.under === true); // walk ground, or camera ground while she is under a floor
 
-  function y(x, z) {
+  function y(/** @type {number} */ x, /** @type {number} */ z) {
     return STK && readsLikeHer() ? scanStack(x, z, STK.cell.y + STK.climb) : scan(x, z);
   }
 
-  function ceil(x, z) {
+  function ceil(/** @type {number} */ x, /** @type {number} */ z) {
     let best = Infinity;
     let from = 0;
     let to = C.length;
@@ -300,7 +300,7 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
     return best;
   }
 
-  function canStep(ax, az, bx, bz) {
+  function canStep(/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) {
     const dx = bx - ax;
     const dz = bz - az;
     const len = Math.sqrt(dx * dx + dz * dz);
@@ -320,7 +320,7 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
 
   // Leaves pos alone and returns false when the step from (px, pz) is legal;
   // otherwise keeps the x half, else the z half, else neither, and returns true.
-  function slide(px, pz, pos) {
+  function slide(/** @type {number} */ px, /** @type {number} */ pz, /** @type {import('./types/nia15b').XZ} */ pos) {
     if (canStep(px, pz, pos.x, pos.z)) return false;
     if (canStep(px, pz, pos.x, pz)) pos.z = pz;
     else if (canStep(px, pz, px, pos.z)) pos.x = px;
@@ -331,12 +331,12 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
     return true;
   }
 
-  function sameLevel(ax, az, bx, bz) {
+  function sameLevel(/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) {
     return Math.abs(y(ax, az) - y(bx, bz)) <= LEVEL_TOL;
   }
 
   // dy/dx, dy/dz of the highest containing strip; a disc or the base is 0.
-  function gradient(x, z, out) {
+  function gradient(/** @type {number} */ x, /** @type {number} */ z, /** @type {import('./types/nia15b').XZ} */ out) {
     if (STK && readsLikeHer()) scanStack(x, z, STK.cell.y + STK.climb);
     else scan(x, z);
     const s = /** @type {(typeof S)[number] | null} */ (top);
@@ -354,10 +354,10 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
   // intruders) and so take the ground as given.
   const self = Object.freeze({
     flat: false, y, ceil, canStep, slide, sameLevel, gradient,
-    tilt: (x, z, yaw, out) => groundTilt(self, x, z, yaw, out),
+    tilt: (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {import('./types/nia15b').Tilt} */ out) => groundTilt(self, x, z, yaw, out),
     ...(STK ? {
       stacked: true,
-      focus(fy, fx, fz) {
+      focus(/** @type {number} */ fy, /** @type {number} */ fx, /** @type {number} */ fz) {
         STK.cell.y = fy;
         STK.cell.x = fx;
         STK.cell.z = fz;
@@ -370,14 +370,17 @@ export function createGround({ base = 0, strips = /** @type {{ x0: number, z0: n
   return self;
 }
 
-export function groundOf(areaData) {
+// Two signatures: any area record (or none), and (last, so Parameters<typeof groundOf> reads it) a full one.
+/** @overload @param {object | null | undefined} areaData @returns {import('./types/nia15b').Ground} */
+/** @overload @param {import('./types/nia15b').AreaRecord} areaData @returns {import('./types/nia15b').Ground} */
+export function groundOf(/** @type {{ ground?: import('./types/nia15b').Ground | null } | null | undefined} */ areaData) {
   return areaData?.ground ?? FLAT_GROUND;
 }
 
 // Adds the ground under a placed prop's origin to its position.y. With
 // children: true each direct child of a group at the origin is seated instead
 // (addCamp builds such groups).
-export function seatOnGround(obj, ground, /** @type {{ children?: boolean }} */ { children = false } = {}) {
+export function seatOnGround(/** @type {import('three').Object3D} */ obj, /** @type {Pick<import('./types/nia15b').Ground, 'flat' | 'y'>} */ ground, /** @type {{ children?: boolean }} */ { children = false } = {}) {
   if (ground.flat) return obj;
   if (children) {
     for (let i = 0; i < obj.children.length; i++) {
@@ -401,7 +404,7 @@ export function seatOnGround(obj, ground, /** @type {{ children?: boolean }} */ 
 // and out.roll to cat.rotation.z: pitch = atan(slope along the nose), roll =
 // atan(slope along local +x), each capped at TILT_MAX.
 const gradScratch = { x: 0, z: 0 };
-export function groundTilt(ground, x, z, yaw, out = { pitch: 0, roll: 0 }) {
+export function groundTilt(/** @type {Pick<import('./types/nia15b').Ground, 'flat' | 'gradient'>} */ ground, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, out = { pitch: 0, roll: 0 }) {
   if (ground.flat) {
     out.pitch = 0;
     out.roll = 0;
@@ -424,7 +427,7 @@ export function groundTilt(ground, x, z, yaw, out = { pitch: 0, roll: 0 }) {
 // exponential ease: a frame never moves either angle by more than
 // TILT_RATE * dt * |target - cur|, which is under TILT_RATE * dt (each angle
 // is capped at TILT_MAX, so |target - cur| <= 2 * TILT_MAX < 1).
-export function easeTilt(cur, target, dt) {
+export function easeTilt(/** @type {import('./types/nia15b').Tilt} */ cur, /** @type {import('./types/nia15b').Tilt} */ target, /** @type {number} */ dt) {
   const k = 1 - Math.exp(-TILT_RATE * dt);
   cur.pitch += (target.pitch - cur.pitch) * k;
   cur.roll += (target.roll - cur.roll) * k;
@@ -436,7 +439,7 @@ export function easeTilt(cur, target, dt) {
 // position and rotation.y are final for the frame. Flat ground: nothing is
 // written, so every shipped map runs today's code.
 const leanScratch = { pitch: 0, roll: 0 };
-export function leanOnGround(obj, ground) {
+export function leanOnGround(/** @type {import('three').Object3D} */ obj, /** @type {Pick<import('./types/nia15b').Ground, 'flat' | 'gradient'>} */ ground) {
   if (ground.flat) return;
   groundTilt(ground, obj.position.x, obj.position.z, obj.rotation.y, leanScratch);
   obj.rotation.order = 'YXZ';
@@ -447,12 +450,12 @@ export function leanOnGround(obj, ground) {
 // validateGround(spec) -> string[] of problems: non-finite numbers, a strip
 // steeper than 1 in 3 (spec.maxGrade: a plan's own cap, the stairs of a house whose real flights are steeper),
 // a ceiling under CEIL_MIN_CLEAR above the ground under it.
-export function validateGround(spec = {}) {
+export function validateGround(/** @type {NonNullable<Parameters<typeof createGround>[0]> & { maxGrade?: number }} */ spec = {}) {
   const problems = [];
   const { base = 0, strips = [], discs = [], ceilings = [] } = spec;
   const maxGrade = spec.maxGrade ?? MAX_PATH_GRADE;
   // every key must be a finite number: a missing field would silently drop the shape
-  const finite = (o, keys) => keys.every((k) => Number.isFinite(o[k]));
+  const finite = (/** @type {Record<string, unknown>} */ o, /** @type {string[]} */ keys) => keys.every((k) => Number.isFinite(o[k]));
   let ok = Number.isFinite(base);
   if (!ok) problems.push('base is not finite');
   strips.forEach((s, i) => {
@@ -462,7 +465,7 @@ export function validateGround(spec = {}) {
       return;
     }
     const len = Math.hypot(s.x1 - s.x0, s.z1 - s.z0);
-    const rise = Math.abs((s.y1 ?? s.y0) - s.y0);
+    const rise = Math.abs(/** @type {number} */ (s.y1 ?? s.y0) - /** @type {number} */ (s.y0));
     if (len === 0 ? rise > 0 : rise / len > maxGrade + 1e-9) {
       problems.push(`strip ${i} is steeper than ${spec.maxGrade === undefined ? '1 in 3' : `the plan's cap of ${maxGrade}`} (${rise} m over ${len} m)`);
     }
@@ -481,7 +484,7 @@ export function validateGround(spec = {}) {
   });
   if (!ok) return problems;
   // a stacked ground is read with its own cell, a metre under each ceiling (the floor that ceiling covers)
-  const ground = createGround(spec.stack ? { ...spec, stack: { ...spec.stack, cell: { y: Infinity, x: 0, z: 0 } } } : spec);
+  const ground = createGround(/** @type {Parameters<typeof createGround>[0]} */ (spec.stack ? { ...spec, stack: { ...spec.stack, cell: { y: Infinity, x: 0, z: 0 } } } : spec));
   ceilings.forEach((c, i) => {
     const len = Math.hypot(c.x1 - c.x0, c.z1 - c.z0);
     const n = Math.max(1, Math.ceil(len / 0.5));

@@ -53,14 +53,14 @@ export function farmAnimalMaterial() {
   return litMaterial(0xffffff, { vertexColors: true, map: coatTexture(COW_COAT, DARK) });
 }
 
-function mesh(geo, material, /** @type {{ cast?: boolean }} */ { cast = false } = {}) {
+function mesh(/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Material} */ material, /** @type {{ cast?: boolean }} */ { cast = false } = {}) {
   const m = new THREE.Mesh(geo, material);
   if (!cast) m.userData.noCast = true;
   return m;
 }
 
 // A fixed frame inside a moving one: a head built nose-forward, hung nose-down.
-function frame(parent, { at: to = [0, 0, 0], rot = 0, scale = 1 } = /** @type {any} */ ({})) {
+function frame(/** @type {THREE.Object3D} */ parent, /** @type {{ at?: readonly number[], rot?: number, scale?: number | number[] }} */ { at: to = [0, 0, 0], rot = 0, scale = 1 } = ({})) {
   const g = new THREE.Group();
   g.position.set(.../** @type {[number, number, number]} */ (to));
   g.rotation.x = rot;
@@ -70,7 +70,7 @@ function frame(parent, { at: to = [0, 0, 0], rot = 0, scale = 1 } = /** @type {a
 }
 
 // An eye: a dark bead with a glint in it, on the animal's right; `pair` gives the other.
-function eye(r, x, y, z, { around = 8, rings = 3, color = EYE, glint = 0.3 } = /** @type {any} */ ({})) {
+function eye(/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ around?: number, rings?: number, color?: number, glint?: number }} */ { around = 8, rings = 3, color = EYE, glint = 0.3 } = ({})) {
   return [
     ...pair(put(ball(r, { around, rings, color }), { at: [x, y, z] })),
     ...pair(put(ball(r * glint, { around: 4, rings: 1, color: GLINT }), { at: [x + r * 0.62, y + r * 0.42, z + r * 0.5] })),
@@ -81,7 +81,7 @@ function eye(r, x, y, z, { around = 8, rings = 3, color = EYE, glint = 0.3 } = /
 // the eye's top. Squashed (scale.y LID_OPEN) it is the lid's edge under the
 // brow; at 1 the eye is shut.
 export const LID_OPEN = 0.16;
-function lids(material, r, x, y, z, color) {
+function lids(/** @type {THREE.Material} */ material, /** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ color) {
   const m = mesh(merged(pair(put(ball(r, { around: 7, rings: 2, color }), { at: [x, -r, z] }))), material);
   m.position.y = y + r;
   m.scale.y = LID_OPEN;
@@ -90,7 +90,7 @@ function lids(material, r, x, y, z, color) {
 
 // A leaf of an ear, its root at the origin, out along +x on the animal's
 // right, its hollow (pink) to the front.
-function earLeaf(len, wide, color, inner, /** @type {{ droop?: number, back?: number }} */ { droop = 0.12, back = 0.25 } = {}) {
+function earLeaf(/** @type {number} */ len, /** @type {number} */ wide, /** @type {number} */ color, /** @type {number} */ inner, /** @type {{ droop?: number, back?: number }} */ { droop = 0.12, back = 0.25 } = {}) {
   return put(loft([
     { y: 0, z: 0, w: wide * 0.5, up: wide * 0.42, down: wide * 0.42 },
     { y: len * 0.32, z: 0, w: wide, up: wide * 0.36, down: wide * 0.3 },
@@ -126,8 +126,8 @@ export const COW_RIG = Object.freeze({ HIP_Y: 0.74, UPPER: 0.36, HEAD_REST: 0.92
 // (farmanimals.js), which puts her back at COW.BACK_Y, the perch a cat sits
 // on: level from her hip bones to her withers, and nothing of her body above
 // it. Her belly clears 0.5 m, so a cat walks under her.
-export function buildCow(lookName, material) {
-  const look = COW_LOOKS[lookName] ?? COW_LOOKS.patches;
+export function buildCow(/** @type {keyof typeof COW_LOOKS} */ lookName, /** @type {THREE.Material} */ material) {
+  const look = /** @type {{ coat: number, patch?: number, face: number, blaze?: number, belly?: number, shade?: number, leg: number, lower: number, ear: number, tuft: number, muzzle: number, nostril: number, ring?: number, lid: number, horns: boolean }} */ (COW_LOOKS[lookName] ?? COW_LOOKS.patches);
   const patched = lookName === 'patches';
   const calf = lookName === 'calf';
   const group = new THREE.Group();
@@ -141,7 +141,7 @@ export function buildCow(lookName, material) {
   const B = COW_BACK;
   // Her coat without the picture: paler underneath, smoky toward her neck and
   // over her hips. The edges run along the skin's own lines (v, the way round).
-  const coat = (z, v) => {
+  const coat = (/** @type {number} */ z, /** @type {number} */ v) => {
     let c = look.coat;
     const side = Math.abs(v - 0.5);
     if (look.shade) c = mix(c, look.shade, 0.5 * Math.max(smooth(0.3, 0.85, z), 0.6 * smooth(-0.55, -0.9, z)) * smooth(0.4, 0.2, side));
@@ -149,20 +149,20 @@ export function buildCow(lookName, material) {
     return c;
   };
   // where a point beside her barrel is on the picture (a leg lying against her)
-  const wrapUV = (x, y, z) => coatUV(z, 0.5 + Math.atan2(x, y - 0.95) / (Math.PI * 2));
+  const wrapUV = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => coatUV(z, 0.5 + Math.atan2(x, y - 0.95) / (Math.PI * 2));
   // Her chest and her neck read the picture the same way where they meet: by
   // the angle round a line that runs along her barrel and then rises up her
   // neck. So the black of her neck and the white of her throat and brisket
   // run across from one to the other, with no line where her neck goes in
   // (that line, black on white, was a scarf). `vl` is the skin's own way round,
   // to keep the seam under her where it is.
-  const axisY = (z) => 0.95 + 0.11 * smooth(0.5, 0.72, z / short) + 0.2 * Math.max(0, z / short - 0.72);
-  const coatV = (x, y, z, vl) => {
+  const axisY = (/** @type {number} */ z) => 0.95 + 0.11 * smooth(0.5, 0.72, z / short) + 0.2 * Math.max(0, z / short - 0.72);
+  const coatV = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ vl) => {
     let v = 0.5 + Math.atan2(x, y - axisY(z)) / (Math.PI * 2);
     if (v - vl > 0.5) v -= 1; else if (vl - v > 0.5) v += 1;
     return v;
   };
-  const chestUV = (x, y, z, u, v) => coatUV(z, v + (coatV(x, y, z, v) - v) * smooth(0.45 * short, 0.65 * short, z));
+  const /** @type {import('./types/nia15a').UvFn} */ chestUV = (x, y, z, u, v) => coatUV(z, v + (coatV(x, y, z, v) - v) * smooth(0.45 * short, 0.65 * short, z));
   // The bones that show under her hide, pushed out of (or, the hollow in
   // front of her hips, into) the one skin: [x, y, z, reach x, y, z, metres],
   // the same both sides. Nothing rises above her back where the cat sits.
@@ -176,7 +176,7 @@ export function buildCow(lookName, material) {
     [0.23, 0.9, 0.77, 0.06, 0.07, 0.06, 0.032],         // the points of her shoulders
     [0.44, 0.88, 0.1, 0.05, 0.16, 0.26, 0.012],         // a hint of ribs, sprung
   ].map(([bx, by, bz, rx, ry, rz, d]) => [bx * slim, by + (by < 1 ? tuck / 2 : 0), bz * short, rx, ry, rz * short, d]);
-  const bulge = (x, y, z) => {
+  const /** @type {import('./types/nia15a').BulgeFn} */ bulge = (x, y, z) => {
     let d = 0;
     for (const [bx, by, bz, rx, ry, rz, h] of bones) {
       const q = ((Math.abs(x) - bx) / rx) ** 2 + ((y - by) / ry) ** 2 + ((z - bz) / rz) ** 2;
@@ -244,7 +244,7 @@ export function buildCow(lookName, material) {
   head.add(skull);
   const hs = calf ? 1.22 : 1.15;
   const inner = frame(skull, { rot: COW_RIG.HEAD_REST, scale: calf ? [hs, hs, hs * 0.84] : hs });
-  const face = (x, y, z, u, v) => {
+  const /** @type {import('./types/nia15a').ColorFn} */ face = (x, y, z, u, v) => {
     let c = look.face;
     if (look.blaze) {
       const top = Math.abs(v - 0.5) < 0.25 ? 1 : 0;
@@ -263,7 +263,7 @@ export function buildCow(lookName, material) {
     [0.0, 0.118, -0.02, 0.09, 0.03, 0.05, 0.012],
     [0.07, -0.08, 0.06, 0.03, 0.05, 0.1, -0.012],   // a little hollow below each eye
   ];
-  const skullBulge = (x, y, z) => {
+  const /** @type {import('./types/nia15a').BulgeFn} */ skullBulge = (x, y, z) => {
     let d = 0;
     for (const [bx, by, bz, rx, ry, rz, h] of ridges) {
       const q = ((Math.abs(x) - bx) / rx) ** 2 + ((y - by) / ry) ** 2 + ((z - bz) / rz) ** 2;
@@ -323,8 +323,8 @@ export function buildCow(lookName, material) {
   // thigh and gaskin down to the hock, which points back, and the same below.
   const thin = calf ? 1 : 1.12;
   const knob = calf ? 1.18 : 1;
-  const shinCoat = (x, y) => mix(look.leg, look.lower, smooth(0.0, -0.14, y));
-  const hoof = (y0, z0) => pair(put(loft([
+  const shinCoat = (/** @type {number} */ x, /** @type {number} */ y) => mix(look.leg, look.lower, smooth(0.0, -0.14, y));
+  const hoof = (/** @type {number} */ y0, /** @type {number} */ z0) => pair(put(loft([
     { y: y0 + 0.085, z: z0 - 0.004, w: 0.028, up: 0.05, down: 0.04 },
     { y: y0, z: z0 + 0.012, w: 0.035, up: 0.09, down: 0.05 },
   ], { around: 4, color: HOOF }), { at: [0.03, 0, 0] }));
@@ -384,7 +384,7 @@ export function buildCow(lookName, material) {
   }
 
   // Her tail, from the tail head between her pin bones down past her hocks to a switch.
-  const tailCoat = patched ? look.patch : look.leg;
+  const tailCoat = /** @type {number} */ (patched ? look.patch : look.leg);
   const tail = mesh(merged([
     loft([
       { y: 0.035, z: 0.05, r: 0.05 }, { y: -0.04, z: -0.025, r: 0.04 }, { y: -0.24, z: -0.045, r: 0.027 },
@@ -417,12 +417,12 @@ const GOAT_FACE = Object.freeze({ at: [0, 0.275, 0.135], rot: 0.36, scale: 1.2 }
 // straight face and a short tail turned up.
 // parts: body, head (neck and skull, hinged at the shoulder), jaw (its beard
 // hangs from it), ears, lids, legs[4], tail, mouth
-export function buildGoat(lookName, material) {
+export function buildGoat(/** @type {keyof typeof GOAT_LOOKS} */ lookName, /** @type {THREE.Material} */ material) {
   const look = GOAT_LOOKS[lookName] ?? GOAT_LOOKS.white;
   const group = new THREE.Group();
   const body = new THREE.Group(); // lifted for a hop and for standing on the rock
   group.add(body);
-  const coat = (x, y, z, u, v) => {
+  const /** @type {import('./types/nia15a').ColorFn} */ coat = (x, y, z, u, v) => {
     const side = Math.abs(v - 0.5);
     return mix(mix(look.coat, look.back, smooth(0.075, 0.03, side)), look.under, smooth(0.34, 0.42, side));
   };
@@ -464,7 +464,7 @@ export function buildGoat(lookName, material) {
     { y: 0.285, z: 0.145, w: 0.045, up: 0.048, down: 0.048 },
   ], { around: 8, along: 6, color: (x, y, z, u, v) => mix(look.coat, look.back, smooth(0.09, 0.03, Math.abs(v - 0.5)) * smooth(0.9, 0.5, u)) });
   // A long straight face, narrow at the nose; stripes from the eyes to the muzzle on the tan one.
-  const face = (x, y, z, u, v) => {
+  const /** @type {import('./types/nia15a').ColorFn} */ face = (x, y, z, u, v) => {
     const stripe = smooth(0.05, 0.02, Math.abs(Math.abs(v - 0.5) - 0.2)) * smooth(-0.02, 0.03, z) * smooth(0.21, 0.17, z);
     return mix(mix(look.face, look.mark, stripe), look.muzzle, smooth(0.2, 0.222, z));
   };
@@ -514,7 +514,7 @@ export function buildGoat(lookName, material) {
   const lid = lids(material, er * 1.2, ex - 0.003, ey, ez, look.lid);
   inner.add(lid);
 
-  const limb = (keys, hoofZ) => merged([
+  const limb = (/** @type {import('./types/nia15a').LoftKey[]} */ keys, /** @type {number} */ hoofZ) => merged([
     loft(keys, { around: 6, color: (x, y) => mix(look.leg, look.knee, smooth(-0.1, -0.2, y)) }),
     // two small claws
     ...pair(put(loft([
@@ -563,7 +563,7 @@ export function buildGoat(lookName, material) {
 // tipped over, a red collar, soft brown eyes and his tongue out: a friend.
 // parts: body, head, jaw (his tongue is on it), ears[2], lids, legs[4], tail
 const DOG_FACE = Object.freeze({ at: [0, 0.065, 0.03], rot: 0.12, scale: 1.12 });
-export function buildSheepdog(material) {
+export function buildSheepdog(/** @type {THREE.Material} */ material) {
   const BLACK = 0x2b2a2e;
   const SHEEN = 0x3a3940;
   const WHITE = 0xf2efe8;
@@ -573,8 +573,8 @@ export function buildSheepdog(material) {
   group.add(body);
   // white from the collar forward and under the chest: both edges run along
   // the mesh's own lines (a ring, a column), so neither is a row of saw teeth
-  const coat = (x, y, z, u, v) => mix(mix(BLACK, SHEEN, smooth(0.12, 0.0, Math.abs(v - 0.5))), WHITE, Math.max(smooth(0.16, 0.25, z), smooth(0.3, 0.38, Math.abs(v - 0.5)) * smooth(-0.12, 0.02, z)));
-  const fluff = (x, y, z, r, len, tilt, lean = 0, color = WHITE) => put(loft([
+  const /** @type {import('./types/nia15a').ColorFn} */ coat = (x, y, z, u, v) => mix(mix(BLACK, SHEEN, smooth(0.12, 0.0, Math.abs(v - 0.5))), WHITE, Math.max(smooth(0.16, 0.25, z), smooth(0.3, 0.38, Math.abs(v - 0.5)) * smooth(-0.12, 0.02, z)));
+  const fluff = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ len, /** @type {number} */ tilt, lean = 0, color = WHITE) => put(loft([
     { y: 0, z: 0, r: r * 0.7 }, { y: -len * 0.45, z: 0, r }, { y: -len, z: 0, r: r * 0.2 },
   ], { around: 5, color, tipEnd: len * 0.18 }), { rot: [tilt, 0, lean], at: [x, y, z] });
   const torso = merged([
@@ -619,7 +619,7 @@ export function buildSheepdog(material) {
   // A collie's soft wedge: a rounded crown, a clear stop, and a muzzle that
   // tapers from it to a small round nose. Black over his crown, ears and round
   // his eyes; a white blaze up the middle between them, a white muzzle and chin.
-  const face = (x, y, z, u, v) => {
+  const /** @type {import('./types/nia15a').ColorFn} */ face = (x, y, z, u, v) => {
     const top = Math.abs(v - 0.5) < 0.27 ? 1 : 0;
     const blaze = top * smooth(0.008, -0.008, Math.abs(x) - (0.011 + 0.16 * Math.max(0, z - 0.02)));
     const muzzle = smooth(0.092, 0.112, z);
@@ -678,7 +678,7 @@ export function buildSheepdog(material) {
   body.add(head);
 
   // black to the knee, white socks below it; feathers behind the forelegs and britches behind the thighs
-  const sock = (x, y) => mix(BLACK, WHITE, smooth(-0.13, -0.19, y));
+  const sock = (/** @type {number} */ x, /** @type {number} */ y) => mix(BLACK, WHITE, smooth(-0.13, -0.19, y));
   const fore = merged([
     loft([
       { y: 0.1, z: 0, w: 0.03, up: 0.04, down: 0.04 },
@@ -747,8 +747,8 @@ export const HEN_RIG = Object.freeze({ HIP_Y: 0.125, HEAD: [0, 0.155, 0.1] });
 // in two halves.
 // parts: body (lifted to flutter), trunk (tips at the hips to peck), head,
 // beak (the lower half), wings (open, both: hidden while folded), legs (both)
-export function buildHen(color, material) {
-  const look = HEN_LOOKS[color] ?? { hackle: mix(color, 0xffffff, 0.2), tail: mix(color, 0x000000, 0.35), tip: mix(color, 0x000000, 0.25), lobe: COMB, leg: BEAK };
+export function buildHen(/** @type {number} */ color, /** @type {THREE.Material} */ material) {
+  const look = HEN_LOOKS[/** @type {keyof typeof HEN_LOOKS} */ (color)] ?? { hackle: mix(color, 0xffffff, 0.2), tail: mix(color, 0x000000, 0.35), tip: mix(color, 0x000000, 0.25), lobe: COMB, leg: BEAK };
   const group = new THREE.Group();
   const body = new THREE.Group(); // lifts to flutter
   group.add(body);
@@ -843,7 +843,7 @@ export function buildHen(color, material) {
 
 // A small round eye: a dark bead, more sided than its size would need, so up
 // close it is a round eye and not a hexagon, with a glint up and forward in it.
-function bead(r, x, y, z) {
+function bead(/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
   return [
     ...pair(put(ball(r, { around: 8, rings: 2, color: EYE }), { scale: [0.75, 1, 1], at: [x, y, z] })),
     ...pair(put(ball(r * 0.34, { around: 4, rings: 1, color: GLINT }), { at: [x + r * 0.62, y + r * 0.38, z + r * 0.45] })),
@@ -859,7 +859,7 @@ export function chickGeometry() {
     ...[0.5, -0.5].map((turn) => solid(put(new THREE.ConeGeometry(0.007, 0.03, 3, 1, true), { scale: [1, 1, 0.6], pre: [0, 0.015, 0], rot: [Math.PI / 2, turn, 0], at: [0, 0.003, 0] }), BEAK)),
   ]);
   // down: paler on the breast and the face, a warmer yellow on the back
-  const down = (x, y, z) => mix(0xfbe78f, 0xf0c444, smooth(0.0, 0.05, y - 0.09 - z * 0.4));
+  const down = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => mix(0xfbe78f, 0xf0c444, smooth(0.0, 0.05, y - 0.09 - z * 0.4));
   const g = [
     put(ball(0.06, { around: 8, rings: 4, color: (x, y, z) => down(x, y + 0.084, z - 0.008) }), { scale: [0.98, 0.95, 1.18], at: [0, 0.084, -0.008] }),
     put(ball(0.045, { around: 8, rings: 3, color: (x, y, z) => down(x, y + 0.15, z + 0.036) }), { scale: [1, 0.96, 1.02], at: [0, 0.15, 0.036] }),
@@ -880,7 +880,7 @@ export function ducklingGeometry() {
   const Y = 0xf2d55e;
   const BROWN = 0x5e4220;
   // a mallard's duckling: dark brown on the back, yellow face, breast and sides
-  const coat = (x, y, z) => mix(Y, BROWN, smooth(0.06, 0.09, y + 0.3 * Math.max(0, -z)) * smooth(0.07, 0.02, z));
+  const coat = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => mix(Y, BROWN, smooth(0.06, 0.09, y + 0.3 * Math.max(0, -z)) * smooth(0.07, 0.02, z));
   const g = [
     loft([
       at(-0.1, 0.098, 0.066, 0.012),                    // the tail, tipped up
@@ -908,12 +908,12 @@ export function ducklingGeometry() {
 // so the cow's patches never show on them.
 // -----------------------------------------------------------------------------
 const _pc = new THREE.Color();
-function piece(geo, color, { scale, pre, rot, at: to } = /** @type {any} */ ({})) {
+function piece(/** @type {THREE.BufferGeometry} */ geo, /** @type {number | import('./types/nia15a').PointFn} */ color, /** @type {import('./types/nia15a').PutOpts} */ { scale, pre, rot, at: to } = ({})) {
   let g = geo;
-  if (scale) g.scale(...scale);
-  if (pre) g.translate(...pre); // a move before the turn (a limb's own length, so it turns about its end)
+  if (scale) g.scale(.../** @type {[number, number, number]} */ (scale));
+  if (pre) g.translate(.../** @type {[number, number, number]} */ (pre)); // a move before the turn (a limb's own length, so it turns about its end)
   if (rot) { if (rot[0]) g.rotateX(rot[0]); if (rot[1]) g.rotateY(rot[1]); if (rot[2]) g.rotateZ(rot[2]); }
-  if (to) g.translate(...to);
+  if (to) g.translate(.../** @type {[number, number, number]} */ (to));
   if (g.index) g = g.toNonIndexed();
   const pos = g.getAttribute('position');
   const col = new Float32Array(pos.count * 3);
@@ -932,12 +932,12 @@ function piece(geo, color, { scale, pre, rot, at: to } = /** @type {any} */ ({})
   g.setAttribute('uv', new THREE.BufferAttribute(tex, 2));
   return g;
 }
-const orb = (r, w = 8, h = 6) => new THREE.SphereGeometry(r, w, h);
-const tube = (rTop, rBottom, len, sides = 7) => new THREE.CylinderGeometry(rTop, rBottom, len, sides);
-const cone = (r, len, sides = 6) => new THREE.ConeGeometry(r, len, sides);
+const orb = (/** @type {number} */ r, w = 8, h = 6) => new THREE.SphereGeometry(r, w, h);
+const tube = (/** @type {number} */ rTop, /** @type {number} */ rBottom, /** @type {number} */ len, sides = 7) => new THREE.CylinderGeometry(rTop, rBottom, len, sides);
+const cone = (/** @type {number} */ r, /** @type {number} */ len, sides = 6) => new THREE.ConeGeometry(r, len, sides);
 // A barrel lying along z: a capsule, its back a little flat and its belly a
 // little full.
-function barrel(r, len, /** @type {{ radial?: number, cap?: number, rings?: number }} */ { radial = 12, cap = 5, rings = 6 } = {}) {
+function barrel(/** @type {number} */ r, /** @type {number} */ len, /** @type {{ radial?: number, cap?: number, rings?: number }} */ { radial = 12, cap = 5, rings = 6 } = {}) {
   const g = new THREE.CapsuleGeometry(r, len, cap, radial, rings);
   g.rotateX(Math.PI / 2);
   const pos = g.getAttribute('position');
@@ -983,7 +983,7 @@ export function eggNestGeometry() {
 // The owl asleep on the beam, 0.42 m tall, feet at y 0, facing +z. Its eyes
 // are shut (two dark lines); `eye` is one open eye, shown for a moment when
 // the cat meows.
-export function buildOwl(material) {
+export function buildOwl(/** @type {THREE.Material} */ material) {
   const BROWN = 0x8a6a48;
   const PALE = 0xdcc9a4;
   const DARKB = 0x5c4630;
@@ -1012,11 +1012,11 @@ export function buildOwl(material) {
 
 // The barn cat, lying on her side in the hay with her head up, nose at +z.
 // `head` lifts when a visitor comes. A grey tabby with white paws.
-export function buildBarnCat(material) {
+export function buildBarnCat(/** @type {THREE.Material} */ material) {
   const GREY = 0x8d8a86;
   const STRIPE = 0x5e5b58;
   const WHITEC = 0xf1ece2;
-  const coat = (x, y, z) => (Math.sin(z * 38) > 0.55 && y > 0.1 ? STRIPE : GREY);
+  const coat = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => (Math.sin(z * 38) > 0.55 && y > 0.1 ? STRIPE : GREY);
   const group = new THREE.Group();
   const g = [
     piece(barrel(0.13, 0.36, { radial: 8, cap: 3, rings: 3 }), coat, { scale: [1.15, 0.8, 1], at: [0, 0.11, -0.05] }),
@@ -1044,7 +1044,7 @@ export function buildBarnCat(material) {
 
 // One geometry for a kitten, curled up small with its head up, nose at +z.
 // `hex` is its coat.
-export function kittenGeometry(hex) {
+export function kittenGeometry(/** @type {number} */ hex) {
   const dark = new THREE.Color(hex).multiplyScalar(0.7).getHex();
   const g = [
     piece(orb(0.075, 7, 5), hex, { scale: [1.1, 0.75, 1.3], at: [0, 0.055, -0.03] }),

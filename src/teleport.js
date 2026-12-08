@@ -39,7 +39,7 @@ export const JUNGLE_NEED_WALKS = 2;
 let H = /** @type {{ teleOn: typeof import('./teleflag.js').teleOn, greenhouseOn: typeof import('./greenhouseflag.js').greenhouseOn, placeName: typeof import('./edition.js').placeName, walkOnMove: typeof import('./gatecross.js').walkOnMove, lower: typeof import('./territories.js').lower, padTag: typeof import('./tvseam.js').padTag, escapeHtml: typeof import('./escapehtml.js').escapeHtml, coopReady: typeof import('./coop/table.js').coopReady, catalog: typeof import('./progression.js').CATALOG, isClan: (state: unknown) => boolean, couch: () => boolean }} */ (/** @type {unknown} */ (null));
 // host: { teleOn, greenhouseOn, placeName, walkOnMove, lower, padTag, escapeHtml, coopReady, catalog, isClan, couch }
 // (catalog: CATALOG; isClan(state): Clan Edition; couch(): couch play is on this page load)
-export function setup(host) {
+export function setup(/** @type {typeof H} */ host) {
   H = host;
   ui.setup(host);
   tunnel.setup(host);
@@ -60,7 +60,7 @@ export function teleRow({ suit = /** @type {'space' | 'dive' | null} */ (null), 
   if (!Number.isInteger(needWalks) || needWalks < 0) throw new Error(`tele gate ${id}: needWalks must be a whole number, 0 or more`);
   if (!LOOKS.includes(row.look)) throw new Error(`tele gate ${id}: look "${row.look}" is not one of ${LOOKS.join(', ')}`);
   if (row.placement !== 'inside' || !row.arrive) throw new Error(`tele gate ${id}: stands inside a place, with an explicit arrive`);
-  return gatewayEnd(/** @type {Parameters<typeof gatewayEnd>[0]} */ ({ ...row, kind: 'tele', suit, wake: wake === true, edition, needWalks, own: own === true }));
+  return /** @type {import('./types/nia15c.js').TeleEnd} */ (gatewayEnd(/** @type {Parameters<typeof gatewayEnd>[0]} */ ({ ...row, kind: 'tele', suit, wake: wake === true, edition, needWalks, own: own === true })));
 }
 const end = teleRow;
 
@@ -77,8 +77,8 @@ export const ARRIVAL_FACINGS = Object.freeze({ toward: Object.freeze({ dist: 3.6
 const INWARD = { north: [0, 1], south: [0, -1], east: [-1, 0], west: [1, 0] }; // the way she lands from a gate that faces so
 const FACING_YAW = { north: 0, south: Math.PI, east: -Math.PI / 2, west: Math.PI / 2 };
 // Her landing spot beside the gate at (x, z) that faces `faces`: `dist` metres out on the side she came from.
-export function arriveFor(faces, x, z, mode = TELE_ARRIVAL_FACING) {
-  const m = ARRIVAL_FACINGS[mode];
+export function arriveFor(/** @type {import('./types/nia15c.js').Facing} */ faces, /** @type {number} */ x, /** @type {number} */ z, mode = /** @type {string} */ (TELE_ARRIVAL_FACING)) {
+  const m = ARRIVAL_FACINGS[/** @type {keyof typeof ARRIVAL_FACINGS} */ (mode)];
   if (!m) throw new Error(`tele arrival "${mode}" is not one of ${Object.keys(ARRIVAL_FACINGS).join(', ')}`);
   const [dx, dz] = INWARD[faces];
   const yaw = FACING_YAW[faces] + (m.turn ? Math.PI : 0);
@@ -153,24 +153,24 @@ export const TELE_ENDS = Object.freeze({
   ]),
 });
 
-export const teleEnds = (areaId) => (typeof areaId === 'string' && Object.hasOwn(TELE_ENDS, areaId) ? TELE_ENDS[areaId] : []);
+export const teleEnds = (/** @type {string} */ areaId) => (typeof areaId === 'string' && Object.hasOwn(TELE_ENDS, areaId) ? TELE_ENDS[/** @type {keyof typeof TELE_ENDS} */ (areaId)] : []);
 
 // Every gate place has a catalog row now (its `gate: 'tele'` keeps it out of the cards while the switch is off); these names are the fallback.
 const NAMES = { greenhouse: 'The Greenhouse', reef: 'The Reef', crystal: 'The Crystal Cave', snowville: 'Snowville', jungle: 'The Jungle Lodge', moon: 'The Moon' };
-export function placeLive(to, catalog) {
+export function placeLive(/** @type {string} */ to, /** @type {import('./types/nia15c.js').TeleCatalog | null | undefined} */ catalog) {
   const areas = catalog && catalog.areas;
   return !!areas && Object.hasOwn(areas, to);
 }
-export const teleName = (to, edition, catalog) => H.placeName(to, edition, catalog) || NAMES[to] || '';
+export const teleName = (/** @type {string} */ to, /** @type {string | null | undefined} */ edition, /** @type {typeof H.catalog} */ catalog) => H.placeName(to, edition, catalog) || NAMES[/** @type {keyof typeof NAMES} */ (to)] || '';
 
 // The gates this walk draws and offers: none without ?gates=1; a row whose place beyond is not built is dormant for
 // good (as liveEndsFor); a 'canon' row only in the main edition, an 'all' row in both.
-export function liveTeleEnds(areaId, catalog, /** @type {{ clan?: boolean }} */ { clan = true } = {}) {
+export function liveTeleEnds(/** @type {string} */ areaId, /** @type {typeof H.catalog} */ catalog, /** @type {{ clan?: boolean }} */ { clan = true } = {}) {
   if (!H.teleOn()) return [];
-  return teleEnds(areaId).filter((e) => placeLive(e.to, catalog) && (e.edition === 'all' || clan) && !(e.to === 'jungle' && !jungleOn()));
+  return teleEnds(areaId).filter((/** @type {import('./types/nia15c.js').TeleEnd} */ e) => placeLive(e.to, catalog) && (e.edition === 'all' || clan) && !(e.to === 'jungle' && !jungleOn()));
 }
 
-export function teleNear(areaId, x, z, catalog, { clan = true, reach = GATE_REACH } = /** @type {any} */ ({})) {
+export function teleNear(/** @type {string} */ areaId, /** @type {number} */ x, /** @type {number} */ z, /** @type {typeof H.catalog} */ catalog, { clan = true, reach = GATE_REACH } = /** @type {any} */ ({})) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   let best = /** @type {ReturnType<typeof liveTeleEnds>[number] | null} */ (null);
   let bestD = Infinity;
@@ -186,7 +186,7 @@ export function teleNear(areaId, x, z, catalog, { clan = true, reach = GATE_REAC
 // takes the room through, as at a map gate). 'coop': a cat two on the couch stays out of a gate only while one of the
 // two places is not couch-ready yet (then she has nowhere to play); `couch` means cat two is in the walk. lineId is
 // the phrase the refusal says.
-export function teleStatus(end, state, catalog, /** @type {{ couch?: boolean }} */ { couch = false } = {}) {
+export function teleStatus(/** @type {import('./types/nia15c.js').TeleEnd} */ end, /** @type {import('./types/nia15c.js').TeleState | null | undefined} */ state, /** @type {typeof H.catalog} */ catalog, /** @type {{ couch?: boolean }} */ { couch = false } = {}) {
   const to = end.to;
   const base = { to, name: teleName(to, state && state.edition, catalog), lineId: null };
   const host = endById(end.twin, TELE_ENDS)?.end.to;
@@ -197,12 +197,12 @@ export function teleStatus(end, state, catalog, /** @type {{ couch?: boolean }} 
 }
 
 // The walk-on's plan through a gate id, as gatecross.viaPlan's: { via, from, to, arrive, tele }, or null.
-export function planFor(via) {
+export function planFor(/** @type {string} */ via) {
   if (tunnelsOn() && tunnel.tunnelHit(via)) return tunnel.tunnelPlan(via);
   const hit = typeof via === 'string' ? endById(via, TELE_ENDS) : null;
   const arrival = hit && arrivalFor(via, TELE_ENDS);
   if (!arrival) return null;
-  return { via, from: hit.areaId, to: hit.end.to, arrive: { x: arrival.x, z: arrival.z, yaw: arrival.yaw }, tele: hit.end };
+  return { via, from: hit.areaId, to: hit.end.to, arrive: { x: arrival.x, z: arrival.z, yaw: arrival.yaw }, tele: /** @type {import('./types/nia15c.js').TeleEnd} */ (hit.end) };
 }
 
 // What one walk-on through a gate hands to the next walk, and nothing more. She is the same cat in the same clothes:
@@ -233,11 +233,11 @@ function suitQuery() {
     return v === 'space' || v === 'dive' ? v : null;
   } catch { return null; }
 }
-export const suitOf = (e) => e.suit ?? (e.id === SPIKE_SUIT_ROW ? suitQuery() : null);
+export const suitOf = (/** @type {{ id: string, suit?: 'space' | 'dive' | null }} */ e) => e.suit ?? (e.id === SPIKE_SUIT_ROW ? suitQuery() : null);
 const allEnds = () => Object.values(TELE_ENDS).flat();
 // The look every cat in `areaId` is drawn in (her own and a co-walker's alike), or null: none, the gates off, or the suit
 // kit not here yet (then nobody is drawn half-dressed: she keeps her own clothes).
-export function suitFor(areaId) {
+export function suitFor(/** @type {string} */ areaId) {
   if (!H.teleOn() || !suitKit()) return null;
   for (const e of allEnds()) {
     if (e.to !== areaId) continue;
@@ -247,22 +247,22 @@ export function suitFor(areaId) {
   return null;
 }
 // Is a suit look wanted in this place? (the kit is worth fetching) and the kit, fetched once, errors swallowed.
-export const suitWanted = (areaId) => H.teleOn() && allEnds().some((e) => e.to === areaId && suitOf(e));
+export const suitWanted = (/** @type {string} */ areaId) => H.teleOn() && allEnds().some((e) => e.to === areaId && suitOf(e));
 let kitLoading = /** @type {Promise<typeof import('./cat/suitkit.js') | null> | null} */ (null);
 export function loadSuitKit() {
   kitLoading ??= import('./cat/suitkit.js').catch(() => { kitLoading = null; return null; });
   return kitLoading.then((k) => { if (!k) return false; if (!suitKit()) k.installSuitKit(); return true; });
 }
 // The warm-up: the kit comes with the place when the place beyond wears one (a gate's prefetch, a start-up in such a place).
-export function warm(areaId) { return suitWanted(areaId) ? loadSuitKit() : Promise.resolve(false); }
+export function warm(/** @type {string} */ areaId) { return suitWanted(areaId) ? loadSuitKit() : Promise.resolve(false); }
 
 // The first-arrival montage: the body, the pack and the helmet pop on one by one as the swirl opens. Visibility only (the
 // pieces are the cat's own meshes), nothing saved. Reduced motion: no montage, the suit is simply on. Returns the pieces.
 export const SUIT_MONTAGE = Object.freeze(['body', 'pack', 'helmet']);
-export function suitUp(cat, { calm = false, later = setTimeout, startMs = 300, gapMs = 220 } = /** @type {any} */ ({})) {
+export function suitUp(/** @type {import('three').Object3D | null | undefined} */ cat, { calm = false, later = setTimeout, startMs = 300, gapMs = 220 } = /** @type {any} */ ({})) {
   if (calm || !cat || !cat.traverse) return 0;
   const steps = /** @type {import('three').Object3D[][]} */ (SUIT_MONTAGE.map(() => []));
-  cat.traverse((o) => {
+  cat.traverse((/** @type {import('three').Object3D & { isMesh?: boolean }} */ o) => {
     const i = SUIT_MONTAGE.indexOf(o.userData?.suit === 'gauge' ? 'pack' : o.userData?.suit);
     if (o.isMesh && i >= 0) steps[i].push(o);
   });
@@ -276,15 +276,15 @@ export function suitUp(cat, { calm = false, later = setTimeout, startMs = 300, g
   return n;
 }
 
-export const swirlMs = (reducedMotion) => (reducedMotion ? TELE_FADE_MS : TELE_SWIRL_MS);
+export const swirlMs = (/** @type {unknown} */ reducedMotion) => (reducedMotion ? TELE_FADE_MS : TELE_SWIRL_MS);
 
 // ---- what the walk calls (walk.js, interactions.js, crossing.js reach these through tele.kit) ----
 
 // What a room's walk-on asks of the gates (gatecross.js `tele`): this place's live gates (either edition: a guest is never
 // turned away for hers), and the place a gate id belongs to (null for an id that is none of ours).
 export const roomLook = Object.freeze({
-  ends: (areaId) => [...liveTeleEnds(areaId, H.catalog, { clan: true }), ...tunnel.tunnelRoom.ends(areaId)], // (the secret tunnels' ends too)
-  areaOf: (via) => (typeof via === 'string' ? endById(via, TELE_ENDS)?.areaId ?? tunnel.tunnelRoom.areaOf(via) : null),
+  ends: (/** @type {string} */ areaId) => [...liveTeleEnds(areaId, H.catalog, { clan: true }), ...tunnel.tunnelRoom.ends(areaId)], // (the secret tunnels' ends too)
+  areaOf: (/** @type {unknown} */ via) => (typeof via === 'string' ? endById(via, TELE_ENDS)?.areaId ?? tunnel.tunnelRoom.areaOf(via) : null),
 });
 
 // The walk's per-frame look at the gates. Nearing one (GATE_PREFETCH_REACH, 12 m) fetches the place beyond, once per
@@ -292,12 +292,12 @@ export const roomLook = Object.freeze({
 // her), it returns { text, prompt }: a gate she can go through is a 'gate' prompt (the map gates' own card and E,
 // the touch pill's tap and the pad's X all work), a refusal a 'gate-info' sign. Else null.
 const fetched = new WeakMap();
-export function prompt(s, catP, state, inRoom, prefetch, free, isHost = true) {
+export function prompt(/** @type {{ areaId: string }} */ s, /** @type {import('./types/nia15c.js').XZ} */ catP, /** @type {import('./types/nia15c.js').TeleState} */ state, /** @type {unknown} */ inRoom, /** @type {(to: string) => unknown} */ prefetch, /** @type {unknown} */ free, isHost = true) {
   const gate = gatePrompt(s, catP, state, inRoom, prefetch, free, isHost);
   const hole = tunnel.tunnelPrompt(s, catP, state, inRoom, prefetch, free, isHost); // (the secret tunnels, behind ?tunnels=1: the animal's cue runs whatever else is near)
   return gate ?? hole;
 }
-function gatePrompt(s, catP, state, inRoom, prefetch, free, isHost = true) {
+function gatePrompt(/** @type {{ areaId: string }} */ s, /** @type {import('./types/nia15c.js').XZ} */ catP, /** @type {import('./types/nia15c.js').TeleState} */ state, /** @type {unknown} */ inRoom, /** @type {(to: string) => unknown} */ prefetch, /** @type {unknown} */ free, isHost = true) {
   const clan = H.isClan(state);
   const ends = liveTeleEnds(s.areaId, H.catalog, { clan });
   if (!ends.length) return null;
@@ -318,21 +318,21 @@ function gatePrompt(s, catP, state, inRoom, prefetch, free, isHost = true) {
   if (status.kind === 'dormant') return null;
   // A room's guest reads the sign only: the host chooses (as at the map's gates).
   if (inRoom && !isHost && status.kind === 'go') return { text: phrase('tele.guest', status.name), prompt: { kind: 'gate-info', data: { end: near, status } } };
-  if (status.kind === 'go') return { text: `E — ${phrase('tele.go')}`, prompt: { kind: 'gate', data: { end: near, status, card: (extras) => ui.cardHtml({ extras, name: status.name, look: near.look, tint: discTint(near) }) } } };
+  if (status.kind === 'go') return { text: `E — ${phrase('tele.go')}`, prompt: { kind: 'gate', data: { end: near, status, card: (/** @type {Parameters<typeof ui.cardHtml>[0]['extras']} */ extras) => ui.cardHtml({ extras, name: status.name, look: near.look, tint: discTint(near) }) } } };
   return { text: phrase('tele.coop'), prompt: { kind: 'gate-info', data: { end: near, status } } };
 }
 
 // The gates of this place, drawn into the walk's scene; returns the pillars' colliders for walk.js to push.
 // A gate whose host place she has not walked enough is drawn dormant (the body alone, greyer, no light); `calm`: reduced
 // motion, nothing turns or drifts.
-export function draw(scene, areaId, state, ground, calm = false) {
-  return [...addTeleGates(scene, liveTeleEnds(areaId, H.catalog, { clan: H.isClan(state) }).filter((e) => !e.own),
-    { ground, calm, awakeOf: (e) => teleStatus(e, state, H.catalog).kind !== 'dormant' }).colliders, ...tunnel.drawTunnels(scene, areaId, state, ground, calm)];
+export function draw(/** @type {import('three').Scene} */ scene, /** @type {string} */ areaId, /** @type {import('./types/nia15c.js').TeleState} */ state, /** @type {import('./types/nia15c.js').Ground} */ ground, calm = false) {
+  return [...addTeleGates(scene, liveTeleEnds(areaId, H.catalog, { clan: H.isClan(state) }).filter((/** @type {import('./types/nia15c.js').TeleEnd} */ e) => !e.own),
+    { ground, calm, awakeOf: (/** @type {import('./types/nia15c.js').TeleEnd} */ e) => teleStatus(e, state, H.catalog).kind !== 'dormant' }).colliders, ...tunnel.drawTunnels(scene, areaId, state, ground, calm)];
 }
 
 // A walk-on through `via`, or null when it is not a teleport gate: the plan, the swirl as the moment, how long it
 // shows, the line the arrival toasts, what to do when the place beyond is slow, and the swirl opening on arrival.
-export function walkOn(via, state, calm = false) {
+export function walkOn(/** @type {string} */ via, /** @type {import('./types/nia15c.js').TeleState} */ state, calm = false) {
   if (tunnelsOn() && tunnel.tunnelHit(via)) return tunnel.tunnelWalkOn(via, state, calm);
   const plan = planFor(via);
   if (!plan) return null;
@@ -349,7 +349,7 @@ export function walkOn(via, state, calm = false) {
     ms: swirlMs(calm),
     line: phrase('tele.home', plan.tele.look),
     slowMs: TELE_SLOW_MS,
-    slow: (root) => ui.nearly(root),
+    slow: (/** @type {Parameters<typeof ui.nearly>[0]} */ root) => ui.nearly(root),
     opened: () => ui.opening({ calm }),
   };
 }

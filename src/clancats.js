@@ -60,10 +60,12 @@ const PATROL_RANKS = new Set([K.warrior, K.apprentice]);
 // every device alike, since the layout and the homes are the same everywhere).
 // A camp seat with a finite `face` (the Gorge's leader, looking out over the
 // gorge) keeps it: that yaw, rather than facing the camp's centre.
-const withFace = (seat, p) => (Number.isFinite(p.face) ? { ...seat, face: p.face } : seat);
-function seatFor(member, layout, homes) {
+/** @typedef {{ x: number, y: number, z: number, face?: number }} Seat */
+const withFace = (/** @type {Seat} */ seat, /** @type {import('./types/nia15c.js').SeatSpot} */ p) => (Number.isFinite(p.face) ? { ...seat, face: p.face } : seat);
+/** @returns {Seat | null} */
+function seatFor(/** @type {import('./types/nia15c.js').CastMember} */ member, /** @type {import('./types/nia15c.js').CampLayout | null} */ layout, /** @type {readonly import('./types/nia15c.js').XZ[]} */ homes) {
   const { rank, slot } = member;
-  if (CAMP_RANKS.has(rank)) {
+  if (CAMP_RANKS.has(/** @type {Parameters<typeof CAMP_RANKS.has>[0]} */ (rank))) {
     if (!layout) return null;
     const S = layout.seats;
     if (rank === K.leader) return withFace({ x: S.leader.x, y: S.leader.y, z: S.leader.z }, S.leader);
@@ -78,7 +80,7 @@ function seatFor(member, layout, homes) {
 }
 
 
-export function createClanCats(scene, area, cast, {
+export function createClanCats(/** @type {import('three').Scene} */ scene, /** @type {{ id?: string, bounds?: import('./types/nia15c.js').Bounds, ground?: import('./types/nia15c.js').Ground } | null} */ area, /** @type {readonly import('./types/nia15c.js').CastMember[]} */ cast, {
   campLayout = null, roamHomes = [], isWalkable = () => true, roomSeed, showNames = false,
   reducedMotion = false, onBuddyEnd = () => {}, areaId = area?.id ?? null,
   ground = area?.ground ?? null,
@@ -88,18 +90,18 @@ export function createClanCats(scene, area, cast, {
 } = /** @type {any} */ ({})) {
   const bounds = area?.bounds ?? null;
   const wanderBase = (roomSeed ?? (Math.random() * 2 ** 31)) >>> 0;
-  const ok = (x, z) => isWalkable(x, z) === true;
+  const ok = (/** @type {number} */ x, /** @type {number} */ z) => isWalkable(x, z) === true;
   // Gorge part 1 (R9): the walk's ground (src/ground.js), taken as given (this
   // module's imports are pinned), null or flat meaning flat ground. G is set
   // only when the ground has height, so a shipped map runs today's lines. On
   // it a cat stands at G.y, and a step over a rim is refused like a step onto
   // water: a roamer's leg ends, a buddy slides along the rim axis by axis.
   const G = ground && !ground.flat ? ground : null;
-  const okStep = (ax, az, bx, bz) => ok(bx, bz) && (!G || G.canStep(ax, az, bx, bz));
+  const okStep = (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => ok(bx, bz) && (!G || G.canStep(ax, az, bx, bz));
   // R7: a clan cat's lean into the slope (ground.tilt is groundTilt; set
   // outright, order 'YXZ'). Called only when G is set.
   const tilt = { pitch: 0, roll: 0 };
-  const lean = (group) => {
+  const lean = (/** @type {import('three').Object3D} */ group) => {
     G.tilt(group.position.x, group.position.z, group.rotation.y, tilt);
     group.rotation.order = 'YXZ';
     group.rotation.x = tilt.pitch;
@@ -108,17 +110,17 @@ export function createClanCats(scene, area, cast, {
   const cx = campLayout?.cx ?? 0;
   const cz = campLayout?.cz ?? 0;
   const kitSeats = campLayout?.seats?.kits ?? [];
-  const list = [];
+  const /** @type {import('./types/nia15c.js').ClanCat[]} */ list = [];
   let clock = 0;
   // The name-tag budget's scratch (update): reused every frame.
-  const tagEntries = [];
+  const /** @type {NonNullable<import('./types/nia15c.js').ClanCat['tagEntry']>[]} */ tagEntries = [];
   const tagShown = new Map();
 
   for (const member of Array.isArray(cast) ? cast : []) {
     const seat = seatFor(member, campLayout, roamHomes);
     if (!seat) continue;
     const camp = CAMP_RANKS.has(member.rank);
-    const scale = RANK_SCALE[member.rank] ?? 1;
+    const scale = RANK_SCALE[/** @type {keyof typeof RANK_SCALE} */ (member.rank)] ?? 1;
     const scars = scarsFor(member.id);
     const group = buildCat(member.breed, undefined, { simple: true, style: member.style, scars: Array.isArray(scars) ? scars : [] });
     group.userData.blinkSeed = [...String(member.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 7) / 997; // cat-beauty A1
@@ -190,9 +192,9 @@ export function createClanCats(scene, area, cast, {
     });
   }
 
-  const { holdStep, hold, postPose, updateKit, updateRoamer, updateBuddy, updateHomeward, endBuddy } = createClanMoves({
+  const { holdStep, hold, postPose, updateKit, updateRoamer, updateBuddy, updateHomeward, endBuddy } = /** @type {{ holdStep: Parameters<import('./types/nia15c.js').ClanLead>[3], hold: (cat: import('./types/nia15c.js').ClanCat, secs: number, from: import('./types/nia15c.js').XZ) => void, postPose: (cat: import('./types/nia15c.js').ClanCat) => string, updateKit: (c: import('./types/nia15c.js').ClanCat, dt: number, t: number) => void, updateRoamer: (c: import('./types/nia15c.js').ClanCat, dt: number, t: number) => void, updateBuddy: (c: import('./types/nia15c.js').ClanCat, dt: number, t: number) => void, updateHomeward: (c: import('./types/nia15c.js').ClanCat, dt: number, t: number) => void, endBuddy: (cat: import('./types/nia15c.js').ClanCat, reason?: string) => unknown }} */ (/** @type {unknown} */ (createClanMoves(/** @type {Parameters<typeof createClanMoves>[0]} */ (/** @type {unknown} */ ({
     G, ok, okStep, list, kitSeats, bounds, areaId, reducedMotion, onBuddyEnd,
-  });
+  })))));
 
 
   return {
@@ -200,8 +202,8 @@ export function createClanCats(scene, area, cast, {
     // nearest(pos, maxDist, { where }) -> the closest clan cat in range, or
     // null. `where` is asked last, only of a cat nearer than the best so far,
     // as straycats.nearest's is.
-    nearest(pos, maxDist, { where = null } = /** @type {any} */ ({})) {
-      let best = null;
+    nearest(/** @type {import('three').Vector3} */ pos, /** @type {number} */ maxDist, { where = null } = /** @type {any} */ ({})) {
+      let best = /** @type {import('./types/nia15c.js').ClanCat | null} */ (null);
       let bestD = maxDist;
       for (const c of list) {
         const d = c.group.position.distanceTo(pos);
@@ -212,11 +214,11 @@ export function createClanCats(scene, area, cast, {
       }
       return best;
     },
-    greet(cat, fromPos) {
+    greet(/** @type {import('./types/nia15c.js').ClanCat} */ cat, /** @type {import('./types/nia15c.js').XZ} */ fromPos) {
       hold(cat, GREET_HOLD, fromPos);
       cat.greeted = true;
     },
-    boop(cat, fromPos) {
+    boop(/** @type {import('./types/nia15c.js').ClanCat} */ cat, /** @type {import('./types/nia15c.js').XZ} */ fromPos) {
       hold(cat, BOOP_HOLD, fromPos);
       cat.booped = true;
     },
@@ -226,8 +228,8 @@ export function createClanCats(scene, area, cast, {
     // or apprentice of this walk with no buddy already. `remote` marks one
     // started from the wire (a co-walker's patrol): its end calls no
     // onBuddyEnd here.
-    startBuddy(cat, target, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
-      if (!cat || !list.includes(cat) || cat.buddy || !PATROL_RANKS.has(cat.rank)) return false;
+    startBuddy(/** @type {import('./types/nia15c.js').ClanCat} */ cat, /** @type {import('three').Object3D} */ target, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
+      if (!cat || !list.includes(cat) || cat.buddy || !PATROL_RANKS.has(/** @type {Parameters<typeof PATROL_RANKS.has>[0]} */ (cat.rank))) return false;
       const tp = target?.position;
       if (!tp || !Number.isFinite(tp.x) || !Number.isFinite(tp.z)) return false;
       cat.buddy = {
@@ -260,11 +262,11 @@ export function createClanCats(scene, area, cast, {
     // waiting cat, moved onto the way to the camp). Its home stays where it
     // was, so it walks back there when it is let go. false when the spot is
     // not clan ground, or the cat keeps the camp. Draws nothing.
-    standAt(cat, x, z, yaw) {
+    standAt(/** @type {import('./types/nia15c.js').ClanCat} */ cat, /** @type {number} */ x, /** @type {number} */ z, /** @type {number=} */ yaw) {
       if (!cat || !list.includes(cat) || cat.camp || cat.buddy) return false;
       if (!Number.isFinite(x) || !Number.isFinite(z) || !ok(x, z)) return false;
       cat.group.position.set(x, G ? G.y(x, z) : cat.home.y, z);
-      if (Number.isFinite(yaw)) cat.group.rotation.y = yaw;
+      if (Number.isFinite(yaw)) cat.group.rotation.y = /** @type {number} */ (yaw);
       cat.target = null;
       cat.state = 'idle';
       return true;
@@ -273,7 +275,7 @@ export function createClanCats(scene, area, cast, {
     // cat each frame and returns { pose, speed } (the first camp walk's
     // waiting cat; the leader is handed in, so this module imports nothing
     // for it). null lets it go: it walks home the way a patrol buddy does.
-    setLead(cat, fn) {
+    setLead(/** @type {import('./types/nia15c.js').ClanCat} */ cat, /** @type {import('./types/nia15c.js').ClanLead | null} */ fn) {
       if (!cat || !list.includes(cat) || cat.camp || cat.buddy) return false;
       const was = !!cat.lead;
       cat.lead = typeof fn === 'function' ? fn : null;
@@ -292,10 +294,10 @@ export function createClanCats(scene, area, cast, {
       return true;
     },
     // The paw-on-the-post look: a second's stretch where it stands. Display only.
-    markBeside(cat) {
+    markBeside(/** @type {import('./types/nia15c.js').ClanCat} */ cat) {
       if (cat?.buddy) cat.buddy.mark = MARK_TIME;
     },
-    update(dt, t, catPos) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('three').Vector3} */ catPos) {
       if (Number.isFinite(dt) && dt > 0) clock += dt;
       // Render-only: at most CAMP_TAG_MAX tags show (nearest two, the buddy's
       // always one), fading at the range edge. No cat state, no rng.
@@ -341,7 +343,7 @@ export function createClanCats(scene, area, cast, {
           // fight: `lift` metres above the ground, and `staged` keeps the
           // fight's own pitch and roll (no lean into the slope below). The
           // camp guide gives neither, and stands exactly as before.
-          const lift = Number.isFinite(r?.lift) ? r.lift : null;
+          const lift = Number.isFinite(r?.lift) ? /** @type {number} */ (/** @type {NonNullable<typeof r>} */ (r).lift) : null;
           c.staged = r?.staged === true;
           if (G) c.group.position.y = G.y(c.group.position.x, c.group.position.z) + (lift ?? 0);
           else if (lift !== null) c.group.position.y = c.home.y + lift;

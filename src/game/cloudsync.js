@@ -158,7 +158,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
   // at module scope: every call site that needs it is already downstream of
   // an MP check (getCloud() returns null when !MP), so an unconfigured (solo)
   // deploy should never generate-and-persist a secret it will never use.
-  let psecretCache = null;
+  let psecretCache = /** @type {string | null} */ (null);
   function getPsecret() {
     if (!MP) return null;
     if (!psecretCache) psecretCache = getOrCreateSecret(storage);

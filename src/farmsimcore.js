@@ -93,22 +93,22 @@ export const DOG_MODES = Object.freeze(['lie', 'come', 'beside', 'home']);
 export const DUCKLING = Object.freeze({ SPEED: 1.3, FIRST: 0.55, GAP: 0.45, NOTICE: 5 });
 
 // ---- small geometry ---------------------------------------------------------
-export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-export function turnToward(yaw, want, maxStep) {
+export const wrap = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
+export const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.min(hi, Math.max(lo, v));
+export const dist = (/** @type {import('./types/nia15b').XZ} */ a, /** @type {import('./types/nia15b').XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+export function turnToward(/** @type {number} */ yaw, /** @type {number} */ want, /** @type {number} */ maxStep) {
   const d = wrap(want - yaw);
   return Math.abs(d) <= maxStep ? wrap(want) : wrap(yaw + Math.sign(d) * maxStep);
 }
-export const inRect = (r, x, z, inset = 0) => x >= r.minX + inset && x <= r.maxX - inset && z >= r.minZ + inset && z <= r.maxZ - inset;
+export const inRect = (/** @type {import('./types/nia15b').Bounds} */ r, /** @type {number} */ x, /** @type {number} */ z, inset = 0) => x >= r.minX + inset && x <= r.maxX - inset && z >= r.minZ + inset && z <= r.maxZ - inset;
 // How far (x, z) is clear of the nearest collider's edge (negative: inside one).
-export function clearance(colliders, x, z) {
+export function clearance(/** @type {readonly import('./types/nia15b').Disc[]} */ colliders, /** @type {number} */ x, /** @type {number} */ z) {
   let best = Infinity;
   for (const c of colliders) best = Math.min(best, Math.hypot(x - c.x, z - c.z) - c.r);
   return best;
 }
 // Moves p out to `margin` from every collider it is too near. Mutates p.
-export function pushOut(p, colliders, margin) {
+export function pushOut(/** @type {import('./types/nia15b').XZ} */ p, /** @type {readonly import('./types/nia15b').Disc[]} */ colliders, /** @type {number} */ margin) {
   for (const c of colliders) {
     const dx = p.x - c.x;
     const dz = p.z - c.z;
@@ -121,14 +121,14 @@ export function pushOut(p, colliders, margin) {
   }
   return p;
 }
-export function segClear(colliders, ax, az, bx, bz, margin) {
+export function segClear(/** @type {readonly import('./types/nia15b').Disc[]} */ colliders, /** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz, /** @type {number} */ margin) {
   const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.4));
   for (let i = 0; i <= n; i++) {
     if (clearance(colliders, ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n) < margin) return false;
   }
   return true;
 }
-export function inWater(waters, x, z, margin = 0) {
+export function inWater(/** @type {readonly import('./types/nia15b').FarmWater[] | null | undefined} */ waters, /** @type {number} */ x, /** @type {number} */ z, margin = 0) {
   for (const w of waters ?? []) {
     if (w.kind === 'circle' && Math.hypot(x - w.x, z - w.z) < w.r + margin) {
       if ((w.decks ?? []).some((d) => inRect(d, x, z))) continue;
@@ -138,7 +138,7 @@ export function inWater(waters, x, z, margin = 0) {
   return false;
 }
 // One step from p toward (tx, tz), at most `step` long. Returns what is left.
-export function stepToward(p, tx, tz, step) {
+export function stepToward(/** @type {import('./types/nia15b').XZ} */ p, /** @type {number} */ tx, /** @type {number} */ tz, /** @type {number} */ step) {
   const dx = tx - p.x;
   const dz = tz - p.z;
   const d = Math.hypot(dx, dz);
@@ -147,22 +147,22 @@ export function stepToward(p, tx, tz, step) {
   p.z += (dz / d) * step;
   return d - step;
 }
-export const heading = (dx, dz) => Math.atan2(dx, dz);
+export const heading = (/** @type {number} */ dx, /** @type {number} */ dz) => Math.atan2(dx, dz);
 
 // ---- a trail: where a leader has been, for a line of followers --------------------------
 export function createTrail(spacing = 0.2, max = 80) {
-  const pts = []; // newest first
+  const pts = /** @type {import('./types/nia15b').XZ[]} */ ([]); // newest first
   return {
     pts,
-    push(x, z) {
+    push(/** @type {number} */ x, /** @type {number} */ z) {
       if (!pts.length || Math.hypot(x - pts[0].x, z - pts[0].z) >= spacing) {
         pts.unshift({ x, z });
         if (pts.length > max) pts.pop();
       }
     },
-    reset(x, z) { pts.length = 0; pts.push({ x, z }); },
+    reset(/** @type {number} */ x, /** @type {number} */ z) { pts.length = 0; pts.push({ x, z }); },
     // The spot `d` metres back along the trail from (hx, hz), the leader now.
-    behind(hx, hz, d) {
+    behind(/** @type {number} */ hx, /** @type {number} */ hz, /** @type {number} */ d) {
       let px = hx;
       let pz = hz;
       let left = d;
@@ -182,7 +182,7 @@ export function createTrail(spacing = 0.2, max = 80) {
 // When the trail is shorter than that (the leader has stopped, or turned on
 // the spot), the follower keeps the distance anyway, out on its own side, so
 // a line never piles up under a cat who stands still.
-export function lineSpot(trail, head, need, self) {
+export function lineSpot(/** @type {Pick<ReturnType<typeof createTrail>, 'behind'>} */ trail, /** @type {import('./types/nia15b').XZ} */ head, /** @type {number} */ need, /** @type {import('./types/nia15b').XZ} */ self) {
   const t = trail.behind(head.x, head.z, need);
   if (Math.hypot(t.x - head.x, t.z - head.z) >= need - 0.15) return t;
   const sx = self.x - head.x;
@@ -193,14 +193,14 @@ export function lineSpot(trail, head, need, self) {
 }
 
 // ---- a polyline, for the job cow's walk to the milking shed ------------------------------
-export function polyline(points) {
+export function polyline(/** @type {readonly import('./types/nia15b').XZ[]} */ points) {
   const cum = [0];
   for (let i = 1; i < points.length; i++) cum.push(cum[i - 1] + dist(points[i], points[i - 1]));
   const length = cum[cum.length - 1];
   return {
     points,
     length,
-    at(s) {
+    at(/** @type {number} */ s) {
       const t = clamp(s, 0, length);
       let i = 1;
       while (i < points.length - 1 && cum[i] < t) i++;
@@ -211,7 +211,7 @@ export function polyline(points) {
       return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, yaw: heading(b.x - a.x, b.z - a.z) };
     },
     // How far along the line the nearest point to (x, z) is.
-    project(x, z) {
+    project(/** @type {number} */ x, /** @type {number} */ z) {
       let best = 0;
       let bestD = Infinity;
       for (let i = 1; i < points.length; i++) {
@@ -236,13 +236,13 @@ export function polyline(points) {
 // =============================================================================
 
 // Where a rider is: over the cow's middle, at the height of her back.
-export function ridePose(cow) {
+export function ridePose(/** @type {import('./types/nia15b').Posed & { perch: { y: number } }} */ cow) {
   return { x: cow.x, z: cow.z, y: cow.perch.y, yaw: cow.yaw };
 }
 
 // Where a cat that gets off lands: beside the cow, on free ground inside the
 // bounds, never in water. `toward` (a direction, may be null) picks the side.
-export function dismountSpot(cow, toward, { colliders = [], bounds = null, waters = [] } = /** @type {{ colliders?: Parameters<typeof clearance>[0], bounds?: Parameters<typeof inRect>[0] | null, waters?: Parameters<typeof inWater>[0] }} */ ({})) {
+export function dismountSpot(/** @type {import('./types/nia15b').Posed & { scale: number }} */ cow, /** @type {import('./types/nia15b').XZ | null | undefined} */ toward, { colliders = [], bounds = null, waters = [] } = /** @type {{ colliders?: Parameters<typeof clearance>[0], bounds?: Parameters<typeof inRect>[0] | null, waters?: Parameters<typeof inWater>[0] }} */ ({})) {
   const fx = Math.sin(cow.yaw);
   const fz = Math.cos(cow.yaw);
   const rx = fz;   // the cow's right
@@ -257,7 +257,7 @@ export function dismountSpot(cow, toward, { colliders = [], bounds = null, water
   for (let r = 1.5; r <= 4; r += 0.5) {
     for (let k = 0; k < 12; k++) tries.push([Math.sin((k * Math.PI) / 6) * r, Math.cos((k * Math.PI) / 6) * r]);
   }
-  const ok = (x, z) => (!bounds || inRect(bounds, x, z, 0.4))
+  const ok = (/** @type {number} */ x, /** @type {number} */ z) => (!bounds || inRect(bounds, x, z, 0.4))
     && clearance(colliders, x, z) >= CAT_RADIUS + 0.1 && !inWater(waters, x, z, 0.4);
   for (const [ox, oz] of tries) {
     if (ok(cow.x + ox, cow.z + oz)) return { x: cow.x + ox, z: cow.z + oz };

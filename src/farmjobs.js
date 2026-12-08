@@ -61,7 +61,7 @@ export const CHICK_SPOT_SETS = Object.freeze([
 
 // Where each grain-store mouse sits, and the way it runs home: along the
 // store's front (or out of the alley beside it) to the hole in the wall.
-export function mouseRuns(A) {
+export function mouseRuns(/** @type {Pick<import('./types/nia15d').FarmJobAnchors, 'grainStoreHole' | 'grainStoreHoleFront'>} */ A) {
   const hole = A.grainStoreHole;
   const front = A.grainStoreHoleFront;
   const laneX = front.x + 0.15;
@@ -96,16 +96,16 @@ export function mouseRuns(A) {
 //   { type: 'owl-peek' } { type: 'apple-drop', n } { type: 'apple-thud' } { type: 'apple-bat' }
 //   { type: 'hat-on' } { type: 'hat-off' }
 // =============================================================================
-export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { seed = 'farm-jobs' } = {}) {
+export function createFarmJobs(/** @type {{ anchors: object, colliders?: object[], bounds?: object, waters?: object[], jobFlags?: object }} */ area, /** @type {ReturnType<typeof import('./farmsim.js').createFarmSim>} */ sim, /** @type {{ seed?: string }} */ { seed = 'farm-jobs' } = {}) {
   const rng = mulberry32(seedFromCode(String(seed)));
-  const A = area.anchors;
+  const A = /** @type {import('./types/nia15d').FarmJobAnchors} */ (area.anchors);
   const colliders = area.colliders ?? [];
   const bounds = area.bounds;
   const waters = area.waters ?? [];
-  const events = [], gate = farmGates(), gates = gate.of;
+  const events = /** @type {import('./types/nia15d').FarmJobEvent[]} */ ([]), gate = farmGates(), gates = gate.of;
   const state = { chicks: 'offer', cow: 'offer', goat: 'offer', mice: 'offer' };
-  const order = []; // the jobs under way, the newest last (for the HUD's one line)
-  const advance = (id, to) => {
+  const order = /** @type {import('./types/nia15d').FarmJobId[]} */ ([]); // the jobs under way, the newest last (for the HUD's one line)
+  const advance = (/** @type {import('./types/nia15d').FarmJobId} */ id, /** @type {string} */ to) => {
     const row = JOB_STATES[id];
     if (row.indexOf(to) <= row.indexOf(state[id])) return false; // only ever to the right
     state[id] = to;
@@ -158,7 +158,7 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
     return { id: `barn-mouse-${i + 1}`, type: 'barnmouse', line, s: 0, x: run[0].x, z: run[0].z, yaw: rng() * Math.PI * 2, mode: 'hidden', moving: false, walked: 0 };
   });
   let miceOut = 0;
-  function stepMice(dt, cat) {
+  function stepMice(/** @type {number} */ dt, /** @type {import('./types/nia15d').FarmJobCat} */ cat) {
     if (state.mice !== 'active') return;
     for (const m of mice) {
       m.moving = false;
@@ -184,14 +184,14 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
   const finds = createFarmFinds({ A, area, sim, rng, events });
   const { loftY, at2, owl, loft, scarecrow, apples, find, stepFinds } = finds;
 
-  const onGround = (cat) => !cat.perched && !cat.inWater;
+  const onGround = (/** @type {import('./types/nia15d').FarmJobCat} */ cat) => !cat.perched && !cat.inWater;
   const jobs = {
     state, events, chicks, chickSpots, saucer, goat, hat, hatGoat, route, routePoints, stops, mice, owl, loft, scarecrow, apples,
     get miceOut() { return miceOut; },
 
     takeEvents() { gate.keep(events, state); return events.splice(0, events.length); }, see: gate.see,
 
-    step(dt, cat) {
+    step(/** @type {number} */ dt, /** @type {import('./types/nia15d').FarmJobCat} */ cat) {
       if (!(dt > 0)) return;
       const step = Math.min(dt, 0.1);
       // the hat follows the mouth: picked up, or put down wherever she likes
@@ -209,7 +209,7 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
     // Couch play's cat two (src/coop/finds.js): the ground half of what a walker does here. It scares a mouse out and
     // reaches the eggs, by its OWN edges (at2), so two cats on the same find are one find (the caller pays by key). The
     // jobs' animals, the loft, the owl and the trees stay cat one's: cat two does not climb.
-    second(dt, cat) {
+    second(/** @type {number} */ dt, /** @type {import('./types/nia15d').FarmJobCat} */ cat) {
       if (!(dt > 0)) return;
       if (state.mice === 'active' && gates.mice.free()) {
         for (const m of mice) {
@@ -223,11 +223,11 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
 
     // What E would do here, or null: { kind: 'offer', job } | { kind: 'milk' } |
     // { kind: 'deliver' } | { kind: 'tryhat' } | { kind: 'hatback' }.
-    actionFor(cat) {
+    actionFor(/** @type {import('./types/nia15d').FarmJobCat} */ cat) {
       if (!onGround(cat)) return null;
       if (state.goat === 'hat' && gates.goat.free() && cat.hat && dist(cat, A.farmhouseDoor) < JOB.DOOR_R) return { kind: 'deliver' };
       if (state.cow === 'milk' && gates.cow.free() && dist(cat, saucer) < JOB.MILK_R) return { kind: 'milk' };
-      const open = !area.jobFlags?.quiet; // (a place-job walk: the farm's jobs sit out, see world/farm.js)
+      const open = !/** @type {{ quiet?: unknown } | undefined} */ (area.jobFlags)?.quiet; // (a place-job walk: the farm's jobs sit out, see world/farm.js)
       if (open && gates.chicks.free() && state.chicks === 'offer' && (dist(cat, A.coopDoor) < JOB.OFFER_R || dist(cat, sim.hens[0]) < JOB.OFFER_R)) return { kind: 'offer', job: 'chicks' };
       if (open && gates.cow.free() && state.cow === 'offer' && !cat.riding
         && (dist(cat, A.pastureGate) < JOB.OFFER_R || dist(cat, A.trough) < JOB.OFFER_R || dist(cat, sim.jobCow) < JOB.OFFER_R)) return { kind: 'offer', job: 'cow' };
@@ -238,10 +238,10 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
     },
 
     // Does what actionFor offered. Returns whether anything happened.
-    act(action, cat) {
+    act(/** @type {{ kind: string, job?: string } | null | undefined} */ action, /** @type {import('./types/nia15d').FarmJobCat} */ cat) {
       const now = jobs.actionFor(cat);
       if (!action || !now || now.kind !== action.kind || now.job !== action.job) return false;
-      if (now.kind === 'offer') return jobs.accept(now.job);
+      if (now.kind === 'offer') return jobs.accept(/** @type {string} */ (now.job));
       if (now.kind === 'milk') { sim.stopCowFollow(); return advance('cow', 'done'); }
       if (now.kind === 'deliver') { hat.at = 'door'; hat.x = A.farmhouseDoor.x; hat.z = A.farmhouseDoor.z; return advance('goat', 'done'); }
       if (now.kind === 'tryhat') { scarecrow.worn = true; events.push({ type: 'hat-on' }); find('scarecrow'); return true; }
@@ -249,8 +249,8 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
       return false;
     },
 
-    accept(id) {
-      if (state[id] !== 'offer' || !gates[id].take()) return false;
+    accept(/** @type {string} */ id) {
+      if (state[/** @type {import('./types/nia15d').FarmJobId} */ (id)] !== 'offer' || !gates[id].take()) return false;
       if (id === 'chicks') {
         sim.chicks.forEach((c, i) => sim.placeChick(c.id, chickSpots[i].x, chickSpots[i].z));
       } else if (id === 'cow') {
@@ -260,19 +260,19 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
       } else if (id === 'mice') {
         for (const m of mice) m.mode = 'idle';
       }
-      return advance(id, 'active');
+      return advance(/** @type {import('./types/nia15d').FarmJobId} */ (id), 'active');
     },
 
     // A walk picked up again (walkresume.js) that had already finished this
     // job: it is done, and nothing of it is left lying about.
-    markDone(id) {
-      if (!FARM_JOB_IDS.includes(id) || state[id] === 'done') return;
+    markDone(/** @type {string} */ id) {
+      if (!FARM_JOB_IDS.includes(id) || state[/** @type {import('./types/nia15d').FarmJobId} */ (id)] === 'done') return;
       if (id === 'goat') {
         hatGoat.carry = null; hatGoat.script = null; goat.mode = 'free';
         hat.at = 'door'; hat.x = A.farmhouseDoor.x; hat.z = A.farmhouseDoor.z;
       }
-      state[id] = 'done';
-      const i = order.indexOf(id);
+      state[/** @type {import('./types/nia15d').FarmJobId} */ (id)] = 'done';
+      const i = order.indexOf(/** @type {import('./types/nia15d').FarmJobId} */ (id));
       if (i >= 0) order.splice(i, 1);
     },
 
@@ -293,7 +293,7 @@ export function createFarmJobs(area, sim, /** @type {{ seed?: string }} */ { see
     },
 
     // A meow: an owl that hears it opens one eye, and sleeps on.
-    meow(pos, y = 0) {
+    meow(/** @type {import('./types/nia15d').Spot} */ pos, y = 0) {
       if (y < loftY || dist(pos, A.rafters) > JOB.OWL_HEAR) return false;
       owl.peek = JOB.OWL_PEEK;
       events.push({ type: 'owl-peek' });

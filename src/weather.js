@@ -33,7 +33,7 @@ export const SUNSET_LOOK = Object.freeze({
   lawnTint: Object.freeze({ desat: 0.08, dark: 0.92, cool: Object.freeze([1.16, 0.95, 0.72]) }),
 });
 
-export function rollWeather(rng) {
+export function rollWeather(/** @type {() => number} */ rng) {
   const r = rng();
   if (r < 0.5) return 'clear';
   if (r < 0.8) return 'rain';
@@ -46,7 +46,7 @@ export function rollWeather(rng) {
 // the draws, so no draw moves. Untouched on every map without onlyOn.
 // Each spot carries `y`, the ground under it (0 on every flat map), so the
 // puddle is drawn on the clifftop or a ledge when it lands there.
-export function rainPuddleSpots(area, rng, count = 3) {
+export function rainPuddleSpots(/** @type {Parameters<typeof standSpot>[0] & Parameters<typeof groundOf>[0] & { core?: import('./types/nia15d').Box, bounds: import('./types/nia15d').Box }} */ area, /** @type {() => number} */ rng, count = 3) {
   // Bigger areas: the formula below is for bounds centred on the origin, and
   // the spots are shared (the walk's stream), so they stay on the frozen core.
   const b = area.core ?? area.bounds;
@@ -61,13 +61,13 @@ export function rainPuddleSpots(area, rng, count = 3) {
   return spots;
 }
 
-export function createRainSchedule(rng) {
+export function createRainSchedule(/** @type {() => number} */ rng) {
   const stopAt = 60 + rng() * 60;
   const rainbowUntil = stopAt + 30;
   return {
     stopAt,
     rainbowUntil,
-    phase(t) {
+    phase(/** @type {number} */ t) {
       return t < stopAt ? 'rain' : t < rainbowUntil ? 'rainbow' : 'after';
     },
   };
@@ -103,11 +103,11 @@ export const CLEAR_DAY_LOOK = Object.freeze({
                      // Applied by game/composer.js's applyDayGrade from weather.exposureScale.
 });
 
-const lum709 = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+const lum709 = (/** @type {{ r: number, g: number, b: number }} */ c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 // Pure: the graded (top, horizon) hexes for an area's authored day sky.
 // Works in sRGB hex space, the way the skies are authored and painted.
-export function clearDaySky(top, horizon, look = CLEAR_DAY_LOOK) {
+export function clearDaySky(/** @type {number} */ top, /** @type {number} */ horizon, look = CLEAR_DAY_LOOK) {
   const t = new THREE.Color().setHex(top, THREE.SRGBColorSpace);
   const h = new THREE.Color().setHex(horizon, THREE.SRGBColorSpace);
   // Luminance of the authored sRGB values (no colour management involved).
@@ -135,7 +135,7 @@ export function clearDaySky(top, horizon, look = CLEAR_DAY_LOOK) {
 // An area may bring its own grade (scene.userData.dayLook, the same shape as
 // CLEAR_DAY_LOOK): the Gorge does (polish-gorgelight), and it is the only
 // way a non-flat map is graded.
-function applyClearDay(scene, ground, opts, api, look = CLEAR_DAY_LOOK) {
+function applyClearDay(/** @type {import('./types/nia15d').WeatherScene} */ scene, /** @type {object} */ ground, /** @type {import('./types/nia15d').WeatherOpts} */ opts, /** @type {{ exposureScale?: number, dispose: () => void }} */ api, look = CLEAR_DAY_LOOK) {
   const day = scene.userData?.daySky;
   const own = scene.userData?.dayLook;
   if (own) look = own;
@@ -149,7 +149,7 @@ function applyClearDay(scene, ground, opts, api, look = CLEAR_DAY_LOOK) {
   scene.fog = new THREE.Fog(new THREE.Color(g.horizon), look.fogNear, look.fogFar);
   const fill = opts.fill ?? null;
   const prevFill = fill ? fill.intensity : null;
-  if (fill) fill.intensity = prevFill * look.hemiScale;
+  if (fill) fill.intensity = /** @type {number} */ (prevFill) * look.hemiScale;
   const prevEnv = typeof scene.environmentIntensity === 'number' ? scene.environmentIntensity : null;
   if (prevEnv !== null) scene.environmentIntensity = prevEnv * look.envScale;
   // Read by walk.js, which hands it to the composer (the renderer is not ours).
@@ -158,7 +158,7 @@ function applyClearDay(scene, ground, opts, api, look = CLEAR_DAY_LOOK) {
   api.dispose = () => {
     if (disposed) return;
     disposed = true;
-    if (fill) fill.intensity = prevFill;
+    if (fill) fill.intensity = /** @type {number} */ (prevFill);
     if (prevEnv !== null) scene.environmentIntensity = prevEnv;
   };
 }
@@ -205,7 +205,7 @@ export const RAIN_LOOK = Object.freeze({
 
 // Fewer streaks on the weaker tier; an unknown/absent tier gets the full set
 // (older callers and tests pass none).
-export function rainDropCount(tier) {
+export function rainDropCount(/** @type {import('./types/nia15d').QualityTier | null | undefined} */ tier) {
   if (tier?.name === 'low') return RAIN_LOOK.dropsLow;
   if (tier?.name === 'medium') return RAIN_LOOK.dropsMedium;
   return RAIN_LOOK.dropsHigh;
@@ -213,7 +213,7 @@ export function rainDropCount(tier) {
 
 // JS mirror of the rain shader's near-camera treatment (same RAIN_LOOK numbers),
 // so the look can be tested without a GPU.
-export function streakShape(dist, halfWidth) {
+export function streakShape(/** @type {number} */ dist, /** @type {number} */ halfWidth) {
   const L = RAIN_LOOK;
   const t = Math.min(1, Math.max(0, (dist - L.nearFadeStart) / (L.nearFadeEnd - L.nearFadeStart)));
   return { alpha: t * t * (3 - 2 * t), halfWidth: Math.min(halfWidth, dist * L.maxHalfAngle) };
@@ -222,7 +222,7 @@ export function streakShape(dist, halfWidth) {
 // One merged mesh of thin vertical quads (four verts a drop), seeded so two
 // walks of the same weather draw the same sky and nothing here ever touches
 // Math.random. Returns the mesh plus the per-drop state the fall loop needs.
-function buildDrops(count) {
+function buildDrops(/** @type {number} */ count) {
   const L = RAIN_LOOK;
   const rnd = mulberry32(seedFromCode('rain-drops'));
   const positions = new Float32Array(count * 12);
@@ -260,7 +260,7 @@ function buildDrops(count) {
   geo.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
   geo.setAttribute('aHalf', new THREE.BufferAttribute(half, 1));
   geo.setIndex(new THREE.BufferAttribute(indices, 1));
-  const writeDrop = (i) => {
+  const writeDrop = (/** @type {number} */ i) => {
     const x = drop[i * 4];
     const z = drop[i * 4 + 1];
     const hw = drop[i * 4 + 2];
@@ -313,7 +313,7 @@ varying float vRainNear;`)
   mesh.frustumCulled = false;
   mesh.castShadow = false;
   mesh.receiveShadow = false;
-  const fall = (dt) => {
+  const fall = (/** @type {number} */ dt) => {
     for (let i = 0; i < count; i++) {
       bottom[i] -= speed[i] * dt;
       if (bottom[i] + len[i] < 0) bottom[i] += L.height + len[i];
@@ -326,11 +326,11 @@ varying float vRainNear;`)
 
 // Rings on the puddles: one InstancedMesh, each instance a thin ring that
 // grows and fades on its own seeded phase. Low tier gets one ring a puddle.
-function buildRings(puddles, tier) {
+function buildRings(/** @type {import('./types/nia15d').PuddleSpot[]} */ puddles, /** @type {import('./types/nia15d').QualityTier | null | undefined} */ tier) {
   const L = RAIN_LOOK;
   const per = tier?.name === 'low' ? 1 : 3;
   const rnd = mulberry32(seedFromCode('rain-rings'));
-  const items = [];
+  const items = /** @type {{ x: number, z: number, y: number, phase: number }[]} */ ([]);
   for (const p of puddles) {
     for (let k = 0; k < per; k++) {
       const a = rnd() * Math.PI * 2;
@@ -354,7 +354,7 @@ function buildRings(puddles, tier) {
   const fade = new THREE.Color(L.ringFade);
   const m4 = new THREE.Matrix4();
   const col = new THREE.Color();
-  const pose = (elapsed) => {
+  const pose = (/** @type {number} */ elapsed) => {
     items.forEach((it, i) => {
       const t = (elapsed / L.ringGrow + it.phase) % 1;
       const s = L.ringMin + (L.ringMax - L.ringMin) * t;
@@ -395,7 +395,7 @@ function dried(condition, rng, { areaId, state, roomSeed }) {
 // via opts.puddles or addPuddles(), since walk.js adds the rain's own puddles
 // after this is built. update(dt, cameraPos, camera?) — the camera, when
 // given, turns the streaks to face it.
-export function createWeather(scene, sun, condition, rng, reducedMotion = false, ground = /** @type {any} */ (FLAT_GROUND), opts = {}) {
+export function createWeather(/** @type {import('./types/nia15d').WeatherScene} */ scene, /** @type {THREE.DirectionalLight} */ sun, /** @type {string} */ condition, /** @type {() => number} */ rng, reducedMotion = false, ground = /** @type {any} */ (FLAT_GROUND), opts = /** @type {import('./types/nia15d').WeatherOpts} */ ({})) {
   // isRaining(): true only while a rainy walk is still in its rain phase (not the rainbow, not after). Reads the
   // schedule's clock; draws nothing from any rng. v21 3b: falling rain loosens the grip on whatever the cat carries.
   // setSheltered(on) (Gorge part 3, C6): the camera is under a ceiling, so
@@ -451,13 +451,13 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
     const look = { lawnTint: S.lawnTint };
     const lawnList = [...(opts.wet ?? [])];
     for (const c of scene.children ?? []) {
-      if (c.isMesh && c.name === 'horizonBand' && !lawnList.includes(c)) lawnList.push(c);
+      if (c.isMesh && c.name === 'horizonBand' && !lawnList.includes(/** @type {import('./types/nia15d').WetMesh} */ (c))) lawnList.push(/** @type {import('./types/nia15d').WetMesh} */ (c));
     }
     const lawn = tintDuskLawn({ ground: lawnList, grass: null, look });
     // The grass blades (walk.js, after this): tinted in place, once, back to the bit.
-    const tints = [];
+    const tints = /** @type {{ material: THREE.Material & { color: THREE.Color }, color: THREE.Color }[]} */ ([]);
     let disposed = false;
-    api.tintWet = (material) => {
+    api.tintWet = (/** @type {THREE.Material & { color: THREE.Color }} */ material) => {
       if (disposed || !material?.color || tints.some((t) => t.material === material)) return;
       tints.push({ material, color: material.color.clone() });
       material.color.copy(duskLawnColor(material.color, look));
@@ -524,7 +524,7 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
 
   // Wet ground: each wet mesh gets its own darker, glossier clone for the
   // rain; the original material goes straight back on afterwards, never edited.
-  const wetSwaps = [];
+  const wetSwaps = /** @type {{ mesh: THREE.Mesh, orig: THREE.Material, wet: THREE.Material }[]} */ ([]);
   for (const mesh of opts.wet ?? []) {
     const orig = mesh.material;
     if (!orig || Array.isArray(orig) || !orig.color) continue;
@@ -537,8 +537,8 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
     wetSwaps.push({ mesh, orig, wet });
   }
   // Materials tinted in place (the grass blades): original colour kept to the bit.
-  const tints = [];
-  api.tintWet = (material) => {
+  const tints = /** @type {{ material: THREE.Material & { color: THREE.Color }, color: THREE.Color }[]} */ ([]);
+  api.tintWet = (/** @type {THREE.Material & { color: THREE.Color }} */ material) => {
     if (disposed || !material?.color || tints.some((t) => t.material === material)) return;
     if (schedule.phase(elapsed) !== 'rain') return;
     tints.push({ material, color: material.color.clone() });
@@ -571,7 +571,7 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
   }
   let rings = /** @type {THREE.InstancedMesh | null} */ (null);
   let ringsPose = /** @type {((elapsed: number) => void) | null} */ (null);
-  const addPuddles = (list) => {
+  const addPuddles = (/** @type {import('./types/nia15d').PuddleSpot[] | undefined} */ list) => {
     if (reducedMotion || !list || !list.length || rings || disposed || schedule.phase(elapsed) !== 'rain') return;
     const built = buildRings(list, opts.tier);
     if (!built) return;
@@ -610,14 +610,14 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
   const viewDir = new THREE.Vector3();
   api.isRaining = () => schedule.phase(elapsed) === 'rain';
   // Only the rain phase ever shows the column again; the rainbow hid it for good.
-  api.setSheltered = (on) => {
+  api.setSheltered = (/** @type {boolean} */ on) => {
     sheltered = on;
     if (api.isRaining()) {
       if (rain) rain.visible = !sheltered;
       if (rings) rings.visible = !sheltered;
     }
   };
-  function poseRain(cameraPos, camera) {
+  function poseRain(/** @type {THREE.Vector3} */ cameraPos, /** @type {THREE.Camera | undefined} */ camera) {
     /** @type {NonNullable<typeof rain>} */ (rain).position.x = cameraPos.x;
     /** @type {NonNullable<typeof rain>} */ (rain).position.z = cameraPos.z;
     if (!ground.flat) /** @type {NonNullable<typeof rain>} */ (rain).position.y = ground.y(cameraPos.x, cameraPos.z);
@@ -629,8 +629,8 @@ export function createWeather(scene, sun, condition, rng, reducedMotion = false,
   }
   // Split screen (coop/splitsys.js), just before a view's render: the column round that view's camera.
   // (update() poses it round the main camera again next frame.)
-  api.view = (camera) => { if (rain && rain.visible) { poseRain(camera.position, camera); rain.updateMatrixWorld(); } };
-  api.update = (dt, cameraPos, camera) => {
+  api.view = (/** @type {THREE.Camera} */ camera) => { if (rain && rain.visible) { poseRain(camera.position, camera); rain.updateMatrixWorld(); } };
+  api.update = (/** @type {number} */ dt, /** @type {THREE.Vector3} */ cameraPos, /** @type {THREE.Camera | undefined} */ camera) => {
     elapsed += dt;
     const phase = schedule.phase(elapsed);
     if (phase === 'rain') {

@@ -6,7 +6,7 @@
 import { RIDE, TAU, frac, makeSeat } from './fairsimconst.js';
 
 // ---- the merry-go-round
-export function buildMgr(area) {
+export function buildMgr(/** @type {import('./types/nia15d').FairArea} */ area) {
   const R = area.rides;
   const g = R.merryGoRound;
   const cx = g.group.position.x;
@@ -25,7 +25,7 @@ export function buildMgr(area) {
   return { cx, cz, deckY, bob: g.bob, horses, deck, all: [...horses, ...deck], baseR, offOnly: false };
 }
 
-export function setMgr(mgr, angles, T) {
+export function setMgr(/** @type {ReturnType<typeof buildMgr>} */ mgr, /** @type {import('./types/nia15d').RideAngles} */ angles, /** @type {number} */ T) {
   const phi = -TAU * frac(T / RIDE.MGR_TURN);
   const bobAt = TAU * frac(T / RIDE.MGR_BOB);
   angles.mgr = phi;
@@ -52,6 +52,7 @@ export function setMgr(mgr, angles, T) {
 // hangs from the rim and stays upright, so its seat is always `drop` below
 // the rim. The LOOKOUT behind the top is a seat that does not move; the
 // boarding deck in front of the bottom is one of the area's own perches.
+/** @template P @param {import('./types/nia15d').FairArea} area @param {(at: import('./types/nia15d').XYZ) => P} areaPerch */
 export function buildWheel(area, areaPerch) {
   const R = area.rides;
   const g = R.wheel;
@@ -68,7 +69,7 @@ export function buildWheel(area, areaPerch) {
   return { cx, cz, hubY: g.hubY, radius: g.radius, gondolas, lookout, step: areaPerch(A.wheelStep), sweepX: g.radius + 0.9, sweepZ: 1.3 };
 }
 
-export function setWheel(wheel, angles, T) {
+export function setWheel(/** @type {ReturnType<typeof buildWheel>} */ wheel, /** @type {import('./types/nia15d').RideAngles} */ angles, /** @type {number} */ T) {
   const psi = TAU * frac(T / RIDE.WHEEL_TURN);
   angles.wheel = psi;
   for (let i = 0; i < wheel.gondolas.length; i++) {
@@ -82,7 +83,7 @@ export function setWheel(wheel, angles, T) {
 // The floor turns one way and every cup, on it, spins the other. She sits
 // in the middle of a cup, so the floor carries her round and the cup only
 // turns her on the spot.
-export function buildCups(area) {
+export function buildCups(/** @type {import('./types/nia15d').FairArea} */ area) {
   const R = area.rides;
   const g = R.teacups;
   const cx = g.group.position.x;
@@ -96,7 +97,7 @@ export function buildCups(area) {
   return { cx, cz, yaw0, list, baseR };
 }
 
-export function setCups(cups, angles, T) {
+export function setCups(/** @type {ReturnType<typeof buildCups>} */ cups, /** @type {import('./types/nia15d').RideAngles} */ angles, /** @type {number} */ T) {
   const alpha = TAU * frac(T / RIDE.CUPS_TURN);
   const spin = -TAU * frac(T / RIDE.CUPS_SPIN);
   angles.cups = alpha;
@@ -113,7 +114,7 @@ export function setCups(cups, angles, T) {
 // ---- the Viking boat ---------------------------------------------------------------
 // A pendulum about the beam (the x axis of the swing Group); the hull lies along z with its
 // bow on +z and the two benches are the seats. A pure function of T like the rest.
-export function buildBoat(area) {
+export function buildBoat(/** @type {import('./types/nia15d').FairArea} */ area) {
   const R = area.rides;
   const g = R.boat;
   const list = g.seats.map((b, i) => makeSeat(`boat-seat-${i}`, 'boat', 'boat', i, { ly: b.y, lz: b.z, yaw: Math.PI }));
@@ -121,10 +122,10 @@ export function buildBoat(area) {
   return o;
 }
 
-const smooth = (u) => { const k = Math.min(1, Math.max(0, u)); return k * k * (3 - 2 * k); };
+const smooth = (/** @type {number} */ u) => { const k = Math.min(1, Math.max(0, u)); return k * k * (3 - 2 * k); };
 const boatLap = RIDE.BOAT_WAIT + RIDE.BOAT_UP + RIDE.BOAT_HOLD + RIDE.BOAT_DOWN;
 // 0 while it stands, 1 at the top of the ride (a function of the clock alone)
-function boatReach(T) {
+function boatReach(/** @type {number} */ T) {
   const c = ((T % boatLap) + boatLap) % boatLap - RIDE.BOAT_WAIT;
   if (c < 0) return 0;
   if (c < RIDE.BOAT_UP) return smooth(c / RIDE.BOAT_UP);
@@ -132,7 +133,7 @@ function boatReach(T) {
   return 1 - smooth((c - RIDE.BOAT_UP - RIDE.BOAT_HOLD) / RIDE.BOAT_DOWN);
 }
 
-export function setBoat(boat, angles, reducedMotion, T) {
+export function setBoat(/** @type {ReturnType<typeof buildBoat>} */ boat, /** @type {import('./types/nia15d').RideAngles} */ angles, /** @type {boolean} */ reducedMotion, /** @type {number} */ T) {
   const amp = reducedMotion ? RIDE.BOAT_AMP_SMALL : RIDE.BOAT_AMP;
   const env = boatReach(T);
   const th = amp * env * Math.sin((TAU * T) / RIDE.BOAT_PERIOD);
@@ -157,6 +158,7 @@ export function setBoat(boat, angles, reducedMotion, T) {
 // slide (startSlide), and from then the CHUTE seat runs down the slide's
 // centre line, quick in the middle and easing onto the MAT, where it leaves
 // her sitting. The slide cannot be left half way: it is over in SLIDE_TIME.
+/** @template P @param {import('./types/nia15d').FairArea} area @param {(at: import('./types/nia15d').XYZ) => P} areaPerch */
 export function buildSlide(area, areaPerch) {
   const R = area.rides;
   const g = R.helterSkelter;
@@ -182,7 +184,7 @@ export function buildSlide(area, areaPerch) {
 
 // How far down the slide she is, 0 to 1, `u` of the way through its time: a
 // push off, a steady run, and a gentle stop on the mat.
-function slideProfile(u) {
+function slideProfile(/** @type {number} */ u) {
   const a = 0.18;
   const d = 0.14;
   const v = 1 / (1 - a / 2 - d / 2);
@@ -193,7 +195,7 @@ function slideProfile(u) {
   return v * (u - a / 2);
 }
 
-export function setSlide(slide, T) {
+export function setSlide(/** @type {ReturnType<typeof buildSlide>} */ slide, /** @type {number} */ T) {
   const on = slide.t0 !== null;
   const u = on ? Math.max(0, (T - /** @type {number} */ (slide.t0)) / RIDE.SLIDE_TIME) : 0;
   slide.sliding = on && u < 1;
@@ -222,7 +224,7 @@ export function setSlide(slide, T) {
   s.pitch = Math.asin(Math.max(-1, Math.min(1, ty / tl))); // nose down as the chute goes down
 }
 
-export function poseOnTrack(tr, s, out) {
+export function poseOnTrack(/** @type {import('./types/nia15d').Track} */ tr, /** @type {number} */ s, /** @type {import('./types/nia15d').TrackPose} */ out) {
   const n = tr.points.length;
   const u = (((s % tr.length) + tr.length) % tr.length) / tr.step;
   const i = Math.floor(u) % n;
@@ -238,6 +240,7 @@ export function poseOnTrack(tr, s, out) {
   return out;
 }
 
+/** @template P @param {import('./types/nia15d').FairArea} area @param {(at: import('./types/nia15d').XYZ) => P} areaPerch @param {import('./types/nia15d').TrackPose} pose */
 export function buildCoaster(area, areaPerch, pose) {
   const R = area.rides;
   const g = R.coaster;
@@ -248,7 +251,7 @@ export function buildCoaster(area, areaPerch, pose) {
   }));
   const N = Math.ceil(L / 0.1);
   const ds = L / N;
-  const yAt = (i) => poseOnTrack(tr, g.stationS + i * ds, pose).y;
+  const yAt = (/** @type {number} */ i) => poseOnTrack(tr, g.stationS + i * ds, pose).y;
   let top = 0;
   let topY = -Infinity;
   for (let i = 0; i <= N; i++) { const y = yAt(i); if (y > topY) { topY = y; top = i; } }
@@ -273,7 +276,7 @@ export function buildCoaster(area, areaPerch, pose) {
   };
 }
 
-export function setCoaster(coaster, pose, T) {
+export function setCoaster(/** @type {ReturnType<typeof buildCoaster>} */ coaster, /** @type {import('./types/nia15d').TrackPose} */ pose, /** @type {number} */ T) {
   const tau = (((T + coaster.shift) % RIDE.COASTER_LAP) + RIDE.COASTER_LAP) % RIDE.COASTER_LAP - RIDE.COASTER_WAIT;
   let d = 0;
   let speed = 0;

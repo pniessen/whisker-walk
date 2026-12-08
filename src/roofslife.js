@@ -123,7 +123,7 @@ export const BREATH = Object.freeze({ amp: 0.02, rate: 1.3 }); // the sleeping c
 export const STIR = Object.freeze({ r: 1.6, dy: 1.0, sniff: 0.6, stir: 3, doze: 10 });
 export const newSleeper = () => ({ phase: 'asleep', t: 0, near: 0 });
 // One step: s = { phase, t, near } changes in place; returns 'stir' on the frame it wakes, else null.
-export function stirSleeper(s, dt, isNear, sniff = /** @type {number} */ (STIR.sniff)) {
+export function stirSleeper(/** @type {{ phase: string, t: number, near: number }} */ s, /** @type {number} */ dt, /** @type {boolean} */ isNear, sniff = /** @type {number} */ (STIR.sniff)) {
   if (s.phase === 'asleep') {
     s.near = isNear ? s.near + dt : Math.max(0, s.near - dt);
     if (s.near < sniff) return null;
@@ -143,21 +143,21 @@ export function stirSleeper(s, dt, isNear, sniff = /** @type {number} */ (STIR.s
   return null;
 }
 // How far it has stirred, 0..1 (a swell up and down over STIR.stir).
-export const stirLift = (s) => (s.phase === 'stirring' ? Math.sin(Math.PI * Math.min(1, s.t / STIR.stir)) ** 2 : 0);
+export const stirLift = (/** @type {{ phase: string, t: number, near: number }} */ s) => (s.phase === 'stirring' ? Math.sin(Math.PI * Math.min(1, s.t / STIR.stir)) ** 2 : 0);
 
-const smoothstep = (a, b, x) => {
+const smoothstep = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
 
 // How far into the evening walk second `t` is: 0 at sunset, 1 at dusk.
-export function eveningAt(t) {
+export function eveningAt(/** @type {number} */ t) {
   return smoothstep(0, EVENING_RAMP, t);
 }
 
 // Two sRGB hex colours mixed channel by channel (k 0: a, 1: b), as a hex.
-export function mixHex(a, b, k) {
-  const ch = (s) => {
+export function mixHex(/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ k) {
+  const ch = (/** @type {number} */ s) => {
     const p = (a >> s) & 255;
     const q = (b >> s) & 255;
     return Math.round(p + (q - p) * k);
@@ -166,7 +166,7 @@ export function mixHex(a, b, k) {
 }
 
 // Where the bus is at walk second `t`: out.x, out.z, out.visible. Pure.
-export function busAt(t, out = {}) {
+export function busAt(/** @type {number} */ t, out = /** @type {{ x?: number, z?: number, visible?: boolean }} */ ({})) {
   const phase = ((t % BUS.every) + BUS.every) % BUS.every;
   const running = phase < BUS.run;
   out.x = running ? BUS.x0 + ((BUS.x1 - BUS.x0) * phase) / BUS.run : BUS.x0;
@@ -180,8 +180,9 @@ export function busAt(t, out = {}) {
 // birdPerches, washSway, smokePots, sleepers and anchors); ctx is walk.js's life context ({ scene, sun, fill,
 // critters, visits, reducedMotion, log, progression, viewYaw, ... }), or a picture
 // page's (which may add a `guideStore`).
-export function createRoofsLife(area) {
-  return ({ scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now, tier }) => {
+/** @typedef {NonNullable<import('./types/nia15b').RoofsArea['clockTower']>} Tower */
+export function createRoofsLife(/** @type {import('./types/nia15b').RoofsArea} */ area) {
+  return (/** @type {import('./types/nia15b').RoofsCtx} */ { scene, sun, fill, critters, visits, reducedMotion, guideStore, log, progression, doc, audio, viewYaw, now, tier }) => {
     const from = area.skySunset;
     const to = area.skyDusk;
     const sunEnd = sun.intensity;
@@ -194,25 +195,25 @@ export function createRoofsLife(area) {
     const marksFrom = marks?.userData.glowOpacity.sunset;
     const marksTo = marks?.userData.glowOpacity.dusk;
     const lights = area.eveningLights ?? null;
-    const lit = lights ? Object.values(lights).filter(Boolean) : [];
+    const lit = /** @type {import('three').MeshStandardMaterial[]} */ (lights ? Object.values(lights).filter(Boolean) : []);
     const bulbs = lights?.bulbs ?? null;
     const at = { x: 0, z: 0, visible: false };
     let walk = 0;
     let step = -1;
     let dtLast = 0;
-    let camLast = null;
+    let camLast = /** @type {import('three').Camera | null} */ (null);
     // The night sky's own dressing (world/roofssky.js): the sky canvas, the
     // stars, the moon and the clouds' light. Headless it does nothing.
     const dress = createRoofsSkyDress({ reducedMotion: reducedMotion ?? false });
     /** @type {import('three').Texture | import('three').Color | null} */ let mine = null; // the sky last put up here
 
-    function sky(k) {
+    function sky(/** @type {number} */ k) {
       const old = scene.background;
       const e = k / EVENING_STEPS;
       const top = mixHex(from.top, to.top, e);
       const horizon = mixHex(from.horizon, to.horizon, e);
       scene.background = mine = dress.skyTexture(top, horizon, e) ?? skyBackground(top, horizon);
-      if (old && old !== scene.background && old.isTexture) old.dispose();
+      if (old && old !== scene.background && /** @type {import('three').Texture} */ (old).isTexture) /** @type {import('three').Texture} */ (old).dispose();
     }
 
     function apply() {
@@ -226,7 +227,7 @@ export function createRoofsLife(area) {
       sun.intensity = sunEnd * (SUNSET_SUN + (1 - SUNSET_SUN) * e);
       fill.intensity = fillEnd * (SUNSET_FILL + (1 - SUNSET_FILL) * e);
       if (glow) {
-        glow.material.color.setRGB(
+        /** @type {import('three').MeshBasicMaterial} */ (glow.material).color.setRGB(
           glowFrom[0] + (glowTo[0] - glowFrom[0]) * e,
           glowFrom[1] + (glowTo[1] - glowFrom[1]) * e,
           glowFrom[2] + (glowTo[2] - glowFrom[2]) * e,
@@ -288,7 +289,7 @@ export function createRoofsLife(area) {
         m.rotation.y = (ROOFS_SLEEPERS[i]?.yaw ?? m.rotation.y) + (ROOFS_SLEEPERS[i]?.mirror ? -0.25 : 0.25) * lift;
       }
     }
-    function stir(dt, catPos) {
+    function stir(/** @type {number} */ dt, /** @type {import('./types/nia15b').Vec3 | null | undefined} */ catPos) {
       for (let i = 0; i < sleepers.length; i++) {
         const m = sleepers[i];
         const near = !!catPos && Math.abs(catPos.y - m.position.y) <= STIR.dy && Math.hypot(catPos.x - m.position.x, catPos.z - m.position.z) <= STIR.r;
@@ -320,20 +321,20 @@ export function createRoofsLife(area) {
     let seen = /** @type {import('three').Camera | null} */ (null);
     const inView = () => {
       if (!seen) return true; // no camera (a picture page): draw
-      probe.set(tower.focus.x, tower.focus.y, tower.focus.z).applyMatrix4(seen.matrixWorldInverse);
+      probe.set(/** @type {Tower} */ (tower).focus.x, /** @type {Tower} */ (tower).focus.y, /** @type {Tower} */ (tower).focus.z).applyMatrix4(seen.matrixWorldInverse);
       if (probe.z > 3) return false; // behind her
       probe.applyMatrix4(seen.projectionMatrix);
       return Math.abs(probe.x) < 1.4 && Math.abs(probe.y) < 1.4;
     };
     const clock = tower
-      ? createClockTicker({ now: now ?? (() => new Date()), visible: inView, apply: (m) => tower.redraw(m) })
+      ? createClockTicker({ now: now ?? (() => new Date()), visible: inView, apply: (/** @type {Parameters<Tower['redraw']>[0]} */ m) => tower.redraw(m) })
       : null;
 
     apply(); // the first frame is already sunset
     wind();
     breathe();
     return {
-      update(dt, t, catPos = null, camera = null, session = null) {
+      update(/** @type {number} */ dt, /** @type {number} */ t, catPos = null, camera = null, session = null) {
         walk += dt;
         dtLast = dt;
         camLast = camera;

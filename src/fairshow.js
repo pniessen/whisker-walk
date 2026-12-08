@@ -55,7 +55,7 @@ const JUGGLE_COLORS = Object.freeze([0xe2433a, 0x4eb86a, 0xf7c93b]);
 //   opts.seed          their own dice
 //   opts.people        the people kit's factory (src/people/index.js createPeopleKit when not a function)
 //   opts.lodNear()     the live rung's near/far switch distance (the kit's own 12 m without it)
-export function createFairShow(scene, area, {
+export function createFairShow(/** @type {THREE.Object3D} */ scene, /** @type {Parameters<typeof createFairGames>[0] & { anchors: Record<string, { x: number, z: number }> }} */ area, {
   swept = () => false, strays = 22, camera = null, portrait = () => null, coat = 0xc8a070,
   reducedMotion = false, onEvent = () => {}, ground = FLAT_GROUND, seed, people: makeKit, lodNear,
 } = /** @type {any} */ ({})) {
@@ -65,23 +65,23 @@ export function createFairShow(scene, area, {
     count: visitorCount(strays), swept, ...(seed === undefined ? {} : { seed: `${seed}-visitors` }),
   });
   const A = area.anchors;
-  const gy = (x, z) => (ground.flat ? 0 : ground.y(x, z));
-  const added = [];
-  const groups = [];   // the people: for the walk's contact shadows
-  const disposable = [];
-  const noCast = (o) => { o.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } }); return o; };
-  const place = (o) => { scene.add(o); added.push(o); return o; };
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ground.flat ? 0 : ground.y(x, z));
+  const added = /** @type {THREE.Object3D[]} */ ([]);
+  const groups = /** @type {THREE.Group[]} */ ([]);   // the people: for the walk's contact shadows
+  const disposable = /** @type {{ dispose?(): void }[]} */ ([]);
+  const noCast = /** @template {THREE.Object3D} T */ (/** @type {T} */ o) => { o.traverse((/** @type {THREE.Object3D & { isMesh?: boolean }} */ m) => { if (m.isMesh) { m.castShadow = false; m.userData.noCast = true; } }); return o; };
+  const place = (/** @type {THREE.Object3D} */ o) => { scene.add(o); added.push(o); return o; };
   // the people kit: built inside the show's own uuid block, so its draws
   // come from that local stream and the real count is unchanged
   let kit = /** @type {ReturnType<typeof createPeopleKit>} */ (/** @type {unknown} */ (null));
   // the soft bumps: every person's circles, world x/z, updated in place
-  const bumps = [];
+  const bumps = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
 
   const built = withLocalUuids('fair-show', () => {
     kit = (typeof makeKit === 'function' ? makeKit : createPeopleKit)({ camera, reducedMotion, ...(typeof lodNear === 'function' ? { lodNear } : {}) });
     const mat = litMaterial(0xffffff, { vertexColors: true, flatShading: true });
     disposable.push(mat);
-    const tinted = (geo, hex) => {
+    const tinted = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) => {
       const c = new THREE.Color(hex);
       const n = geo.getAttribute('position').count;
       const col = new Float32Array(n * 3);
@@ -94,8 +94,8 @@ export function createFairShow(scene, area, {
     // ---- the visitors ----
     // (each person in a group of its own, the figure at its middle, so a
     // pair's child stands where the simulation has it)
-    const figures = [];
-    const personGroup = (name, person, x, z, yaw) => {
+    const figures = /** @type {ReturnType<typeof figureOf>[]} */ ([]);
+    const personGroup = (/** @type {string} */ name, /** @type {ReturnType<typeof kit.buildSpot>['people'][number]} */ person, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw) => {
       const group = new THREE.Group();
       group.name = name;
       group.add(person.figure);
@@ -106,7 +106,7 @@ export function createFairShow(scene, area, {
       groups.push(group);
       return group;
     };
-    const figureOf = (person, group, v, child, juggler) => {
+    const figureOf = (/** @type {ReturnType<typeof kit.buildSpot>['people'][number]} */ person, /** @type {THREE.Group} */ group, /** @type {(typeof visitors.list)[number] | null} */ v, /** @type {boolean} */ child, /** @type {boolean} */ juggler) => {
       const f = { person, group, v, child, juggler, mode: 'stand', walked: 0, walkFor: 0, stopFor: 0, lastX: 0, lastZ: 0, sc: null,
         gaze: kit.createGaze(person.look), circles: kit.bumpCircles(person.look), at: bumps.length, upper: /** @type {number[] | null} */ (null) };
       for (const c of f.circles) bumps.push({ x: 0, z: 0, r: c.r });
@@ -117,7 +117,7 @@ export function createFairShow(scene, area, {
       const spot = kit.buildSpot({ x: v.look.x, z: v.look.z });
       figureOf(spot.people[0], personGroup(v.id, spot.people[0], v.x, v.z, v.yaw), v, false, false);
       if (spot.people[1]) {
-        const kid = figureOf(spot.people[1], personGroup(`${v.id}-child`, spot.people[1], v.childX, v.childZ, v.childYaw), v, true, false);
+        const kid = figureOf(spot.people[1], personGroup(`${v.id}-child`, spot.people[1], /** @type {number} */ (v.childX), /** @type {number} */ (v.childZ), /** @type {number} */ (v.childYaw)), v, true, false);
         kid.lastX = /** @type {number} */ (v.childX);
         kid.lastZ = /** @type {number} */ (v.childZ);
       }
@@ -133,7 +133,7 @@ export function createFairShow(scene, area, {
     // where in the pose's rotations each upper arm's pitch is (the bones are in the pose's order)
     const order = jugSpot.people[0].skeleton.bones;
     jug.upper = [order.indexOf(jugSpot.people[0].bones.upperArmL) * 3, order.indexOf(jugSpot.people[0].bones.upperArmR) * 3];
-    jug.hands = [0, 0]; // each hand's height, eased (m, from the ground)
+    /** @type {typeof jug & { hands?: number[] }} */ (jug).hands = [0, 0]; // each hand's height, eased (m, from the ground)
     const balls = JUGGLE_COLORS.map((hex, i) => {
       const m = new THREE.Mesh(tinted(new THREE.IcosahedronGeometry(GAME.BALL_R, 1), hex), mat);
       m.name = `fair-juggle-ball-${i}`;
@@ -144,7 +144,7 @@ export function createFairShow(scene, area, {
     const bg = new THREE.SphereGeometry(0.3, 10, 8).scale(1, 1.18, 1).translate(0, 0.36, 0);
     const knot = new THREE.ConeGeometry(0.05, 0.08, 5).translate(0, -0.02, 0);
     const string = new THREE.CylinderGeometry(0.008, 0.008, 0.85, 4).translate(0, -0.48, 0);
-    const paint = (geo, hex) => { const g = geo.toNonIndexed(); geo.dispose(); return tinted(g, hex); };
+    const paint = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) => { const g = geo.toNonIndexed(); geo.dispose(); return tinted(g, hex); };
     const parts = [paint(bg, 0xe2433a), paint(knot, 0xb8322c), paint(string, 0xf4f0e8)];
     const merged = new THREE.BufferGeometry();
     for (const name of ['position', 'normal', 'color']) {
@@ -178,7 +178,7 @@ export function createFairShow(scene, area, {
     return { figures, jugFig: jug, juggler, balls, balloon, wisp, face, faceMat };
   });
 
-  const simCat = { x: 0, y: 0, z: 0, perched: false, perch: null, inWater: false, speed: 0, pouncing: false, fx: 0, fz: -1, mouthFull: false };
+  const simCat = { x: 0, y: 0, z: 0, perched: false, perch: /** @type {{ y?: number } | null} */ (null), inWater: false, speed: 0, pouncing: false, fx: 0, fz: -1, mouthFull: false };
   const seeAll = !camera; // (no camera, in a test: everyone counts as in view)
   const folk = createFolk({ built, kit, games, A, gy, bumps, reducedMotion, camera });
   const pieces = createPieces({ area, games, built, simCat, A, gy, camera, portrait, reducedMotion, disposable });
@@ -186,7 +186,7 @@ export function createFairShow(scene, area, {
   // first player.update comes before the show's first update)
   folk.placeBumps();
 
-  function readCat(cat, player, session) {
+  function readCat(/** @type {THREE.Object3D} */ cat, /** @type {import('./types/nia15b').ShowPlayer} */ player, /** @type {import('./types/nia15b').ShowSession} */ session) {
     const perch = session.perched ?? null;
     simCat.x = cat.position.x;
     simCat.z = cat.position.z;
@@ -213,7 +213,7 @@ export function createFairShow(scene, area, {
     get people() { return built.figures; },
     bumps,
 
-    update(dt, t, { cat, player, session }) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ cat: THREE.Object3D, player: import('./types/nia15b').ShowPlayer, session: import('./types/nia15b').ShowSession }} */ { cat, player, session }) {
       const c = readCat(cat, player, session);
       games.step(dt, c);
       visitors.step(dt, c);
@@ -244,7 +244,7 @@ export function createFairShow(scene, area, {
     // What E would do for a game where the cat stands (fairgames.js actionFor), or null.
     actionFor() { return games.actionFor(simCat); },
     // E: does it. Returns whether anything happened.
-    act(action) {
+    act(/** @type {Parameters<typeof games.act>[0]} */ action) {
       const did = games.act(action, simCat);
       const ev = games.events;
       for (let i = 0; i < ev.length; i++) {
@@ -255,7 +255,7 @@ export function createFairShow(scene, area, {
       return did;
     },
     // A meow: the visitors near her say hello. Returns how many.
-    meow(pos) {
+    meow(/** @type {Parameters<typeof visitors.meow>[0]} */ pos) {
       const n = visitors.meow(pos);
       const ve = visitors.events;
       for (let i = 0; i < ve.length; i++) onEvent(ve[i]);

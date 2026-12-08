@@ -34,23 +34,23 @@ const NAME_RANGE = 6;         // show a name tag this close
 const WAKE_RANGE = 2.6;       // a napping or grooming cat looks up this close
 const PURR_SECS = 2.5;        // how long a pet keeps the cat sitting up
 
-const spotXZ = (id) => {
+const spotXZ = (/** @type {string} */ id) => {
   const s = DEN_SPOTS.find((d) => d.id === id);
   return s ? { x: s.x, z: s.z } : null;
 };
 
 // Small deterministic jitter from the name, so two cats don't breathe in step
 // and don't all face exactly the same way.
-const nameHash = (name) => [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 17);
+const nameHash = (/** @type {string} */ name) => [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 17);
 
-function standOff(spot) {
+function standOff(/** @type {import('./types/nia15b').XZ} */ spot) {
   const len = Math.hypot(spot.x, spot.z);
   // A spot on the very centre has no "toward the centre": step toward the open side.
   const d = len < 0.01 ? { x: 0, z: 1 } : { x: -spot.x / len, z: -spot.z / len };
   return { d, x: spot.x + d.x * STAND_OFF, z: spot.z + d.z * STAND_OFF };
 }
 
-const mat = (color) => new THREE.MeshLambertMaterial({ color });
+const mat = (/** @type {number} */ color) => new THREE.MeshLambertMaterial({ color });
 
 // How far a boxed cat sinks. It sits up (requestPet), whose torso top is 4.35 cm
 // higher than the old rig's (0.6589 vs 0.6154) since the upright sit (polish-sit,
@@ -69,7 +69,7 @@ function buildBox() {
   const flapMat = mat(0xb98450);
   const tape = mat(0xe3cf9a);
   const { w, h, t } = BOX;
-  const panel = (sx, sy, sz, x, y, z, m, rx = 0, rz = 0) => {
+  const panel = (/** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {THREE.Material} */ m, rx = 0, rz = 0) => {
     const p = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m);
     p.position.set(x, y, z);
     p.rotation.set(rx, 0, rz);
@@ -91,7 +91,7 @@ function buildBox() {
 
 // A cup or a little pot, lying on its side where it rolled. `kind` is picked
 // from the cat's name so the same cat always knocks over the same thing.
-function buildTipped(kind) {
+function buildTipped(/** @type {string} */ kind) {
   const g = new THREE.Group();
   const lying = new THREE.Group();
   if (kind === 'pot') {
@@ -152,7 +152,7 @@ const SIDES = [0, 1, -1, 2, -2, 3, -3, 4, -4];
 // `fit` lets a smaller occupant (a little one beside its mother) use its own
 // rings, sideways step and cat-to-cat spacing; the defaults are the adult ones,
 // so every existing call is unchanged.
-function findPlace(anchor, base, tangent, r, placed, obstacles, fit = {}) {
+function findPlace(/** @type {import('./types/nia15b').XZ} */ anchor, /** @type {ReturnType<typeof standOff>} */ base, /** @type {import('./types/nia15b').XZ} */ tangent, /** @type {number} */ r, /** @type {{ group: import('three').Group }[]} */ placed, /** @type {import('./types/nia15b').Disc[]} */ obstacles, fit = /** @type {{ rings?: number[], step?: number, apart?: number }} */ ({})) {
   const rings = fit.rings ?? RINGS;
   const step = fit.step ?? NUDGE_STEP;
   const apart = fit.apart ?? MIN_APART;
@@ -181,7 +181,7 @@ function findPlace(anchor, base, tangent, r, placed, obstacles, fit = {}) {
   }
   // Nothing passed the hard checks at all (cannot happen with the real den):
   // the stand-off position pulled inside the room.
-  const clamp = (v) => Math.max(-ROOM_LIMIT, Math.min(ROOM_LIMIT, v));
+  const clamp = (/** @type {number} */ v) => Math.max(-ROOM_LIMIT, Math.min(ROOM_LIMIT, v));
   return best ?? { x: clamp(base.x), z: clamp(base.z) };
 }
 
@@ -196,7 +196,7 @@ function findPlace(anchor, base, tangent, r, placed, obstacles, fit = {}) {
 // turned alongside, as the den has always shown it.
 const LOAF_TAIL = Object.freeze({ rotX: 0.4, pivotX: Object.freeze([0.532, 0.465, 0.537, 0.628, 0.136]), pivotY: Object.freeze([0.12, 0.12, 0.12, 0.12, 0.12]) });
 const LOAF_TAIL_PLUME = Object.freeze({ rotX: 0.361, pivotX: Object.freeze([0.512, 0.38, 0.334, 0.9, 0.136]), pivotY: LOAF_TAIL.pivotY });
-function sleepyLoaf(group) {
+function sleepyLoaf(/** @type {import('three').Group} */ group) {
   const { head, tail, tailPivots } = group.userData.parts;
   // 2026-11-15 (cat realism): the animator's napping head moved (down on the
   // forepaws, cat/torso.js NAP). The loaf's head is where it always was: level
@@ -221,14 +221,14 @@ function sleepyLoaf(group) {
 // `seen` is shared across every root a dispose() walks, so a geometry or
 // material that two meshes (or two roots) hold is disposed exactly once, as
 // goldmice.js documents for its own shared material.
-function disposeTree(root, seen = new Set()) {
-  const once = (x) => {
+function disposeTree(/** @type {THREE.Object3D} */ root, seen = new Set()) {
+  const once = (/** @type {import('./types/nia15b').Disposable} */ x) => {
     if (x && !seen.has(x)) {
       seen.add(x);
       x.dispose?.();
     }
   };
-  root.traverse((o) => {
+  root.traverse((/** @type {import('./types/nia15b').DrawnNode} */ o) => {
     once(o.geometry);
     const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
     for (const m of ms) {
@@ -262,7 +262,7 @@ const LITTLE_MARGIN = 0.2;   // a little one is this much nearer its mother than
 // wins, ties leaning away from her neighbours. If the den is so crowded that
 // none passes (2), the nearest free spot to her is used; if none is free at
 // all, the roomiest one, as findPlace degrades. Never stacks, never fails.
-function placeLittle(mp, footprint, others, placed, obstacles) {
+function placeLittle(/** @type {import('./types/nia15b').XZ} */ mp, /** @type {number} */ footprint, /** @type {import('./types/nia15b').XZ[]} */ others, /** @type {{ group: import('three').Group }[]} */ placed, /** @type {import('./types/nia15b').Disc[]} */ obstacles) {
   const s = footprint + 0.35;
   /** @type {{ x: number, z: number } | null} */ let ruled = null;
   let ruledScore = Infinity;
@@ -297,7 +297,7 @@ function placeLittle(mp, footprint, others, placed, obstacles) {
       }
     }
   }
-  const clamp = (v) => Math.max(-ROOM_LIMIT, Math.min(ROOM_LIMIT, v));
+  const clamp = (/** @type {number} */ v) => Math.max(-ROOM_LIMIT, Math.min(ROOM_LIMIT, v));
   return ruled ?? free ?? snug ?? { x: clamp(mp.x + s), z: clamp(mp.z) };
 }
 
@@ -315,11 +315,11 @@ const KNOCKED_R = 0.22;     // a knocked-over cup or pot, so a little one never 
 // `body` is the cat model inside it (what is animated), `tag` its name tag (if
 // one was made), `phase` the per-name idle-animation offset, and `breed` is
 // strayBreed(name), the little one's own stored-name breed.
-export function createDenCats(scene, cats, { reducedMotion = false, obstacles = [], kits = [] } = /** @type {any} */ ({})) {
-  const list = [];
-  const props = [];
+export function createDenCats(/** @type {THREE.Object3D} */ scene, /** @type {import('./types/nia15b').DenCatDef[]} */ cats, { reducedMotion = false, obstacles = [], kits = [] } = /** @type {any} */ ({})) {
+  const list = /** @type {import('./types/nia15b').DenEntry[]} */ ([]);
+  const props = /** @type {THREE.Object3D[]} */ ([]);
   const propSpots = []; // small floor props (knocked-over things) the little ones avoid
-  const littles = [];
+  const littles = /** @type {import('./types/nia15b').DenLittle[]} */ ([]);
 
   for (const c of cats) {
     const wear = c.wear && typeof c.wear.slot === 'string' && typeof c.wear.id === 'string'
@@ -390,7 +390,7 @@ export function createDenCats(scene, cats, { reducedMotion = false, obstacles = 
   // finished room instead of pushing an adult out of her place. They register
   // in `littleSpots` (shaped like `list` entries for findPlace) so they keep
   // clear of each other too.
-  const littleSpots = [...list];
+  const littleSpots = /** @type {{ group: THREE.Group }[]} */ ([...list]);
   for (const set of kits) {
     const mother = list.find((e) => e.name === set.queen);
     if (!mother) continue; // no placed mother, nothing to sit beside
@@ -421,7 +421,7 @@ export function createDenCats(scene, cats, { reducedMotion = false, obstacles = 
     }
   }
 
-  const restPose = (e) => (e.moment.act === 'nap' ? 'nap'
+  const restPose = (/** @type {import('./types/nia15b').DenEntry} */ e) => (e.moment.act === 'nap' ? 'nap'
     : e.moment.act === 'groom' ? 'groom'
       : e.moment.act === 'window' ? 'perch'
         : 'requestPet'); // box and knocked: sitting up, alert, looking at you
@@ -430,8 +430,8 @@ export function createDenCats(scene, cats, { reducedMotion = false, obstacles = 
     list,
     littles,
     // The closest den cat within r metres of pos (ground distance), or null.
-    nearest(pos, r) {
-      let best = null;
+    nearest(/** @type {import('./types/nia15b').XZ} */ pos, /** @type {number} */ r) {
+      let best = /** @type {import('./types/nia15b').DenEntry | null} */ (null);
       let bestD = r;
       for (const e of list) {
         const d = Math.hypot(e.group.position.x - pos.x, e.group.position.z - pos.z);
@@ -443,11 +443,11 @@ export function createDenCats(scene, cats, { reducedMotion = false, obstacles = 
       return best;
     },
     // A pet makes the cat sit up and purr for a moment.
-    pet(entry) {
+    pet(/** @type {import('./types/nia15b').DenEntry | null | undefined} */ entry) {
       if (entry) entry.purr = PURR_SECS;
     },
     // catPos is optional: with it, name tags appear near you and sleepers look up.
-    update(dt, t, catPos) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('./types/nia15b').XZ | null | undefined} */ catPos) {
       for (const e of list) {
         const near = catPos
           ? Math.hypot(e.group.position.x - catPos.x, e.group.position.z - catPos.z)

@@ -16,6 +16,7 @@ import { words, wordRule, rankWord, RANK_KEYS } from './wordset.js';
 import { seedFromCode, mulberry32 } from './rng.js';
 import { phrase } from './clanphrases.js';
 
+/** @typedef {import('./types/clancast').CastMember} CastMember */
 const K = RANK_KEYS;
 export const CAST_RANKS = Object.freeze([
   K.leader, K.elder, K.kit, K.kit, K.warrior, K.warrior, K.warrior, K.apprentice, K.apprentice,
@@ -39,7 +40,8 @@ export const CLAN_COLOURS = Object.freeze({
 });
 
 // A STYLE row plus `eyes`, the preset breed whose eye colour it borrows.
-const coat = (eyes, base, belly, accent, extra = {}) => Object.freeze({ eyes, base, belly, accent, scale: 1, ...extra });
+const coat = (/** @type {string} */ eyes, /** @type {number} */ base, /** @type {number} */ belly, /** @type {number} */ accent, extra = {}) => Object.freeze({ eyes, base, belly, accent, scale: 1, ...extra });
+/** @param {ReturnType<typeof coat>[]} r */
 const rows = (...r) => Object.freeze(r);
 export const CLAN_COATS = Object.freeze({
   // StormClan: browns and tabbies.
@@ -88,26 +90,26 @@ export const CLAN_COATS = Object.freeze({
   ),
 });
 
-const hasCast = (id) => isClanId(id) && Object.hasOwn(words().CLAN_CAT_PREFIXES, id) && Object.hasOwn(CLAN_COATS, id);
+const hasCast = (/** @type {string} */ id) => isClanId(id) && Object.hasOwn(words().CLAN_CAT_PREFIXES, id) && Object.hasOwn(CLAN_COATS, id);
 
 // A warrior-rung name: the suffix is hashed, then stepped past a doubled letter
 // at the join (Peat + tail) or a book name (Mint + fur).
-function warriorName(prefix, clanId, slot) {
+function warriorName(/** @type {string} */ prefix, /** @type {string} */ clanId, /** @type {number} */ slot) {
   const { WARRIOR_SUFFIXES, DENIED_NAMES } = words();
   const n = WARRIOR_SUFFIXES.length;
   let i = seedFromCode(`${clanId}|cast|${slot}`) % n;
   for (let tries = 0; tries < n; tries++, i = (i + 1) % n) {
     const suffix = WARRIOR_SUFFIXES[i];
-    if (prefix.at(-1).toLowerCase() === suffix[0]) continue;
+    if (/** @type {string} */ (prefix.at(-1)).toLowerCase() === suffix[0]) continue;
     if (DENIED_NAMES.has(prefix + suffix)) continue;
     return prefix + suffix;
   }
   return prefix + WARRIOR_SUFFIXES[0]; // unreachable with the shipped words (a test pins it)
 }
 
-function nameFor(clanId, slot, rank) {
+function nameFor(/** @type {string} */ clanId, /** @type {number} */ slot, /** @type {string} */ rank) {
   const { CLAN_CAT_PREFIXES, RANK_SUFFIX } = words();
-  const prefix = CLAN_CAT_PREFIXES[clanId][slot];
+  const prefix = /** @type {Record<string, readonly string[]>} */ (CLAN_CAT_PREFIXES)[clanId][slot];
   // A set whose cats keep one name for life: the seat's word IS the name.
   if (wordRule('storedNames')) return prefix;
   if (rank === K.kit) return prefix + RANK_SUFFIX.kit;
@@ -127,12 +129,12 @@ function castCache() {
 }
 const NONE = Object.freeze(/** @type {never[]} */ ([]));
 
-export function clanCast(clanId) {
+export function clanCast(/** @type {string} */ clanId) {
   if (!hasCast(clanId)) return NONE;
   const cache = castCache();
   let cast = cache.get(clanId);
   if (!cast) {
-    const palette = CLAN_COATS[clanId];
+    const palette = CLAN_COATS[/** @type {keyof typeof CLAN_COATS} */ (clanId)];
     cast = Object.freeze(CAST_RANKS.map((rank, slot) => {
       const style = palette[seedFromCode(`${clanId}|coat|${slot}`) % palette.length];
       const name = nameFor(clanId, slot, rank); // never a stray's name (a test pins it)
@@ -145,14 +147,14 @@ export function clanCast(clanId) {
 
 // The cast of the camp in this territory: all sixteen, or none (old areas, the
 // island, a clan with no camp disc yet). The walk shows a prefix (clanCountFor).
-export function castFor(areaId) {
+export function castFor(/** @type {string} */ areaId) {
   if (!isClanId(areaId) || TRUCE_AREAS.includes(areaId) || !Object.hasOwn(DISCS, areaId)) return NONE;
   return clanCast(areaId);
 }
 
 // How many of the cast the walk shows: the core nine on LOW; sixteen on HIGH,
 // giving the extra slots back one for one to fed colony cats beyond five.
-export function clanCountFor(tierStrays, fedHere = 0) {
+export function clanCountFor(/** @type {number} */ tierStrays, fedHere = 0) {
   if (!(tierStrays >= CAST_HIGH + INTRUDER_SLOTS + MIN_LONERS_HIGH)) return CAST_CORE;
   const fed = Number.isFinite(fedHere) ? fedHere : 0;
   return Math.min(CAST_HIGH, Math.max(CAST_CORE, CAST_HIGH - Math.max(0, fed - MIN_LONERS_HIGH)));
@@ -160,7 +162,7 @@ export function clanCountFor(tierStrays, fedHere = 0) {
 
 // Ordinary strays left after the clan and the intruder slot: tierStrays itself
 // where the area has no camp, so the old areas and the den are unchanged.
-export function lonersFor(areaId, tierStrays, fedHere = 0) {
+export function lonersFor(/** @type {string} */ areaId, /** @type {number} */ tierStrays, fedHere = 0) {
   if (castFor(areaId).length === 0) return tierStrays;
   return Math.max(0, tierStrays - clanCountFor(tierStrays, fedHere) - INTRUDER_SLOTS);
 }
@@ -169,19 +171,19 @@ export function lonersFor(areaId, tierStrays, fedHere = 0) {
 // border patrol this walk, one of its RAIDER_SLOTS, by `key` (walk.js passes
 // the room seed on a co-walk, so both screens name the same cat, else a hash
 // of the walk stamp). Null for anything without a cast.
-export function borderWarriorFor(clanId, key) {
+export function borderWarriorFor(/** @type {string} */ clanId, /** @type {unknown} */ key) {
   const cast = clanCast(clanId);
   if (cast.length === 0) return null;
-  const k = Number.isFinite(key) ? key >>> 0 : 0;
+  const k = Number.isFinite(key) ? /** @type {number} */ (key) >>> 0 : 0;
   return cast[RAIDER_SLOTS[seedFromCode(`${clanId}|border|${k}`) % RAIDER_SLOTS.length]] ?? null;
 }
 
 // At home: the territory's clan is your pick or your sibling's. (`edition` is kept as the middle argument for the callers; not read.)
-export function clanHomeFor(areaId, edition, picks) {
+export function clanHomeFor(/** @type {string} */ areaId, /** @type {unknown} */ edition, /** @type {unknown} */ picks) {
   return castFor(areaId).length > 0 && Array.isArray(picks) && picks.includes(areaId);
 }
 
-export function tagSubFor(member) {
+export function tagSubFor(/** @type {Pick<CastMember, 'rank' | 'clan'>} */ member) {
   return phrase('tag.rankOfGroup', rankWord(member.rank), clanName(member.clan));
 }
 
@@ -189,7 +191,7 @@ export function tagSubFor(member) {
 // this is the one tag that goes on top of the others (the leader's). `top` is
 // decided from the rank ID, never from the displayed word, so a change of
 // words cannot move it.
-export function tagOptsFor(member) {
+export function tagOptsFor(/** @type {Pick<CastMember, 'rank' | 'clan'>} */ member) {
   return { sub: tagSubFor(member), top: member.rank === RANK_KEYS.leader };
 }
 
@@ -222,7 +224,7 @@ const ROAM_CIRCLE_N = 16;
 const ROAM_CIRCLE_MIN = 12;
 
 // How many of n points on the circle of radius rad round (x, z) pass ok.
-function circleCount(ok, x, z, rad, n) {
+function circleCount(/** @type {(x: number, z: number) => unknown} */ ok, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ rad, /** @type {number} */ n) {
   let k = 0;
   for (let i = 0; i < n; i++) {
     const t = (i / n) * Math.PI * 2;
@@ -231,24 +233,24 @@ function circleCount(ok, x, z, rad, n) {
   return k;
 }
 
-export function roamHomes(areaId, area, isWalkable) {
+export function roamHomes(/** @type {string} */ areaId, /** @type {{ core?: import('./types/nia15d').Box, bounds?: import('./types/nia15d').Box, ground?: { flat?: boolean, sameLevel(x: number, z: number, px: number, pz: number): boolean } | null } | null | undefined} */ area, /** @type {(x: number, z: number) => unknown} */ isWalkable) {
   if (castFor(areaId).length === 0) return [];
-  const { cx, cz, r } = DISCS[areaId];
+  const { cx, cz, r } = DISCS[/** @type {keyof typeof DISCS} */ (areaId)];
   // Bigger areas: the roam homes stay on the frozen core, where they were.
   const b = area?.core ?? area?.bounds ?? { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
   const mx = (b.minX + b.maxX) / 2, hx = ((b.maxX - b.minX) / 2) * ROAM_SPREAD;
   const mz = (b.minZ + b.maxZ) / 2, hz = ((b.maxZ - b.minZ) / 2) * ROAM_SPREAD;
   const rng = mulberry32(seedFromCode(`${areaId}|roam`));
-  const ok = (x, z) => isWalkable(x, z) === true;
+  const ok = (/** @type {number} */ x, /** @type {number} */ z) => isWalkable(x, z) === true;
   const G = area?.ground && !area.ground.flat ? area.ground : null;
-  const homes = [];
+  const homes = /** @type {import('./types/nia15d').Spot[]} */ ([]);
   for (let i = 0; i < ROAM_TRIES && homes.length < ROAM_SLOTS.length; i++) {
     const x = mx + (rng() * 2 - 1) * hx;
     const z = mz + (rng() * 2 - 1) * hz;
     if (Math.hypot(x - cx, z - cz) < r + ROAM_CAMP_GAP) continue;
     if (homes.some((h) => Math.hypot(h.x - x, h.z - z) < ROAM_APART)) continue;
     if (!ok(x, z)) continue;
-    const here = G ? (px, pz) => ok(px, pz) && G.sameLevel(x, z, px, pz) : ok;
+    const here = G ? (/** @type {number} */ px, /** @type {number} */ pz) => ok(px, pz) && G.sameLevel(x, z, px, pz) : ok;
     if (circleCount(here, x, z, ROAM_RING, ROAM_RING_N) < ROAM_RING_N) continue;
     if (circleCount(here, x, z, ROAM_RADIUS, ROAM_CIRCLE_N) < ROAM_CIRCLE_MIN) continue;
     homes.push({ x, z });

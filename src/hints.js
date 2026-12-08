@@ -42,10 +42,10 @@ export const HINT_GAP_S = 60;
 export const HINT_COUNT_MAX = 3;
 
 // "Walk two" in the design's table: any walk but the very first.
-const later = (f) => f.walkNo >= 2;
+const later = (/** @type {import('./types/nia15d').HintFacts} */ f) => f.walkNo >= 2;
 
 // A hint refused during the 60 s gap is not counted; it comes back later (intended).
-export const HINTS = Object.freeze([
+export const HINTS = Object.freeze(/** @type {import('./types/nia15d').Hint[]} */ ([
   { id: 'roofs', max: 1, ring: null, when: (f) => f.place === 'roofs' },
   { id: 'market', max: 1, ring: null, when: (f) => f.place === 'market' },
   { id: 'house', max: 1, ring: null, when: (f) => f.place === 'house' },
@@ -65,8 +65,8 @@ export const HINTS = Object.freeze([
   // The found yarn ball (controls review, 2026-11-19): the first time one is
   // close and in view, no ring (there is no button to point at). `bat` is for
   // a ball she picked up and put down without batting it yet.
-  { id: 'yarn', max: 1, ring: null, when: (f) => f.yarnNear && f.bats === 0, until: (f) => f.bats > 0 || f.yarnHeld },
-  { id: 'bat', max: 1, ring: null, when: (f) => f.toy && !f.yarnHeld && f.bats === 0, until: (f) => !f.toy || f.bats > 0 },
+  { id: 'yarn', max: 1, ring: null, when: (f) => f.yarnNear && f.bats === 0, until: (f) => /** @type {number} */ (f.bats) > 0 || f.yarnHeld },
+  { id: 'bat', max: 1, ring: null, when: (f) => f.toy && !f.yarnHeld && f.bats === 0, until: (f) => !f.toy || /** @type {number} */ (f.bats) > 0 },
   { id: 'yarn-carry', max: 1, ring: null, when: (f) => f.yarnHeld, until: (f) => !f.yarnHeld },
   { id: 'find-kept', max: 1, ring: null, soon: true },
   { id: 'map', max: 1, ring: null },
@@ -85,12 +85,12 @@ export const HINTS = Object.freeze([
   // Never offered here: main.js toasts it when T is pressed, and counts it on
   // the save through this table so a few walks are enough.
   { id: 'tkey', max: 3, ring: null },
-].map((h) => Object.freeze(h)));
+]).map((h) => Object.freeze(h)));
 
 export const HINT_IDS = Object.freeze(HINTS.map((h) => h.id));
 const BY_ID = new Map(HINTS.map((h) => [h.id, h]));
 
-export function hintMax(id) {
+export function hintMax(/** @type {string} */ id) {
   return BY_ID.get(id)?.max ?? 0;
 }
 
@@ -101,7 +101,7 @@ export function hintMax(id) {
 //   show({ id, ring, slots }), hide()  -> the screen
 // Every one is optional, so a test can hand in only what it looks at.
 export function createHints({ count = () => 0, countUp = () => {}, enabled = () => true, show = () => {}, hide = () => {} } = /** @type {any} */ ({})) {
-  let showing = /** @type {{ hint: { id: string, until?: (facts: unknown) => boolean }, left: number } | null} */ (null); // { hint, left }
+  let showing = /** @type {{ hint: import('./types/nia15d').Hint, left: number } | null} */ (null); // { hint, left }
   let sinceLast = Infinity; // seconds since a hint last went up
   let blocked = false;
 
@@ -110,8 +110,8 @@ export function createHints({ count = () => 0, countUp = () => {}, enabled = () 
     showing = null;
     hide();
   };
-  const mayShow = (hint, gap = HINT_GAP_S) => !!hint && !showing && !blocked && enabled() && sinceLast >= gap && count(hint.id) < hint.max;
-  const putUp = (hint, slots) => {
+  const mayShow = (/** @type {import('./types/nia15d').Hint | undefined} */ hint, gap = HINT_GAP_S) => !!hint && !showing && !blocked && enabled() && sinceLast >= gap && count(hint.id) < hint.max;
+  const putUp = (/** @type {import('./types/nia15d').Hint} */ hint, /** @type {object | null | undefined} */ slots) => {
     showing = { hint, left: HINT_SHOW_S };
     sinceLast = 0;
     countUp(hint.id);
@@ -126,26 +126,26 @@ export function createHints({ count = () => 0, countUp = () => {}, enabled = () 
       return blocked;
     },
     // The guided walk holds the hints back while one of its steps is open.
-    setBlocked(v) {
+    setBlocked(/** @type {unknown} */ v) {
       blocked = !!v;
       if (blocked) putAway();
     },
     // The thing just happened: show its hint if the rules allow. true when it
     // went up. A hint that could not go up is not counted, so the next time
     // the thing happens it is offered again.
-    offer(id, slots) {
+    offer(/** @type {string} */ id, /** @type {object | null | undefined} */ slots) {
       const hint = BY_ID.get(id);
       if (!mayShow(hint, hint?.soon ? 0 : HINT_GAP_S)) return false;
-      putUp(hint, slots);
+      putUp(/** @type {import('./types/nia15d').Hint} */ (hint), slots);
       return true;
     },
     // The child did the thing this hint is about.
-    done(id) {
+    done(/** @type {string} */ id) {
       if (showing && showing.hint.id === id) putAway();
     },
     // Once a frame (or a few times a second) with the walk's facts. With
     // "Show tips" switched off mid-walk the hint on screen goes at once.
-    update(dt, facts) {
+    update(/** @type {number} */ dt, /** @type {import('./types/nia15d').HintFacts | null | undefined} */ facts) {
       if (Number.isFinite(dt) && dt > 0) sinceLast += dt;
       if (showing) {
         if (!enabled()) { putAway(); return; }

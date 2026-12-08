@@ -10,8 +10,11 @@
 import { mulberry32 } from './rng.js';
 import { meowParams } from './audio.js';
 
-const semis = (n) => Math.pow(2, n / 12);
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const semis = (/** @type {number} */ n) => Math.pow(2, n / 12);
+const clamp = (/** @type {number} */ x, /** @type {number} */ a, /** @type {number} */ b) => Math.min(b, Math.max(a, x));
+
+/** @typedef {{ p: [number, number, number, OscillatorType?][], atk: number, dec: number, lp: number, g: number, vib?: number[] }} Voice */
+/** @typedef {{ kind?: string, pitch?: number, rate?: number, gain?: number, dur?: number }} FxOpts */
 
 // ---- tiny voices -------------------------------------------------------------------------------------------
 // A voice is a stack of sine/triangle partials [ratio, gain, decayShare, type?], each with its own decay, into
@@ -32,13 +35,13 @@ export const VOICES = Object.freeze({
 });
 
 /** One note: voice name, frequency, start, ring seconds, velocity, stereo pan (-1..1). */
-export function note(ctx, dest, freq, when, ring, voice, vel = 1, pan = 0, lpMul = 1) {
-  const v = VOICES[voice] ?? VOICES.pluck;
+export function note(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number} */ freq, /** @type {number} */ when, /** @type {number} */ ring, /** @type {string} */ voice, vel = 1, pan = 0, lpMul = 1) {
+  const v = /** @type {Voice} */ (/** @type {unknown} */ (VOICES[/** @type {keyof typeof VOICES} */ (voice)] ?? VOICES.pluck));
   const out = ctx.createGain();
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
   lp.frequency.value = Math.max(300, v.lp * lpMul);
-  let tail = lp;
+  let tail = /** @type {AudioNode} */ (lp);
   if (ctx.createStereoPanner && pan) { const sp = ctx.createStereoPanner(); sp.pan.value = clamp(pan, -1, 1); lp.connect(sp); tail = sp; }
   tail.connect(out).connect(dest);
   out.gain.value = Math.max(0.0002, v.g * vel);
@@ -64,7 +67,7 @@ export function note(ctx, dest, freq, when, ring, voice, vel = 1, pan = 0, lpMul
 }
 
 /** A soft pad: the chord's tones doubled by two triangles detuned +-5 cents, swelling in and out over `len`. */
-export function pad(ctx, dest, freqs, when, len, g, lpHz = 900) {
+export function pad(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number[]} */ freqs, /** @type {number} */ when, /** @type {number} */ len, /** @type {number} */ g, lpHz = 900) {
   const out = ctx.createGain();
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass'; lp.frequency.value = lpHz;
@@ -84,10 +87,10 @@ export function pad(ctx, dest, freqs, when, len, g, lpHz = 900) {
 // ---- notation ----------------------------------------------------------------------------------------------
 // A bar is a string with one character per slot (an eighth note, or a third of a waltz bar's six). A digit or
 // letter is a scale index (0-9, a-c = 10-12, A-E = -1..-5), '-' holds the previous note, '.' is a rest.
-const CHAR_IDX = (c) => (c >= '0' && c <= '9' ? Number(c) : c >= 'a' && c <= 'c' ? c.charCodeAt(0) - 87 : c >= 'A' && c <= 'E' ? -(c.charCodeAt(0) - 64) : null);
-const scaleSemi = (scale, idx) => scale[((idx % scale.length) + scale.length) % scale.length] + 12 * Math.floor(idx / scale.length);
+const CHAR_IDX = (/** @type {string} */ c) => (c >= '0' && c <= '9' ? Number(c) : c >= 'a' && c <= 'c' ? c.charCodeAt(0) - 87 : c >= 'A' && c <= 'E' ? -(c.charCodeAt(0) - 64) : null);
+const scaleSemi = (/** @type {number[]} */ scale, /** @type {number} */ idx) => scale[((idx % scale.length) + scale.length) % scale.length] + 12 * Math.floor(idx / scale.length);
 /** parseBar('2-4-542-', MAJOR) -> [{ slot, semi, len }] (len in slots). */
-export function parseBar(str, scale) {
+export function parseBar(/** @type {string} */ str, /** @type {number[]} */ scale) {
   const out = [];
   for (let i = 0; i < str.length; i++) {
     const c = str[i];
@@ -119,7 +122,7 @@ export const THEME_SONG = Object.freeze({
 export const THEME_SECONDS = (THEME_SONG.mel.length * THEME_SONG.slots * 60) / THEME_SONG.bpm / 2;
 
 /** Lays the whole theme down from `when`. Returns its length in seconds (the last note's ring is extra). */
-export function playTheme(ctx, dest, when, { seed = 7, bars = /** @type {number[] | null} */ (null) } = {}) {
+export function playTheme(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number} */ when, { seed = 7, bars = /** @type {number[] | null} */ (null) } = {}) {
   const T = THEME_SONG, rng = mulberry32(seed >>> 0), slot = 60 / T.bpm / 2, bar = slot * T.slots;
   T.mel.forEach((str, b) => {
     const order = bars ? bars.indexOf(b) : b; // `bars`: only these bars, in this order (the short hook)
@@ -217,8 +220,8 @@ export const TIMES = Object.freeze({
 export const AREA_IDS = Object.keys(AREAS);
 
 /** Lays `seconds` of an area's music (at a time of day) down from `when`. Same seed, same music. */
-export function playArea(ctx, dest, when, seconds, areaId, time = 'day', { seed = 1 } = {}) {
-  const A = AREAS[areaId], T = TIMES[time];
+export function playArea(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number} */ when, /** @type {number} */ seconds, /** @type {string} */ areaId, time = 'day', { seed = 1 } = {}) {
+  const A = AREAS[/** @type {keyof typeof AREAS} */ (areaId)], T = TIMES[/** @type {keyof typeof TIMES} */ (time)];
   if (!A || !T) throw new Error(`music2: unknown area/time ${areaId}/${time}`);
   const rng = mulberry32((seed * 9973 + areaId.length * 131 + time.length) >>> 0);
   const bar = A.slot * T.tempo * A.slots;
@@ -229,11 +232,11 @@ export function playArea(ctx, dest, when, seconds, areaId, time = 'day', { seed 
 }
 
 /** One bar of an area's music, bar number `b`, starting at `t0`, into `out`. A live scheduler lays these down a bar at a time. */
-export function areaBar(ctx, out, t0, b, areaId, time, rng) {
-  const A = AREAS[areaId], T = TIMES[time];
-  const slot = A.slot * T.tempo, bar = slot * A.slots, lead = A.lead[time], half = A.slots / 2;
+export function areaBar(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ out, /** @type {number} */ t0, /** @type {number} */ b, /** @type {string} */ areaId, /** @type {string} */ time, /** @type {() => number} */ rng) {
+  const A = AREAS[/** @type {keyof typeof AREAS} */ (areaId)], T = TIMES[/** @type {keyof typeof TIMES} */ (time)];
+  const slot = A.slot * T.tempo, bar = slot * A.slots, lead = A.lead[/** @type {keyof typeof TIMES} */ (time)], half = A.slots / 2;
   {
-    const [bass, tones] = A.chords[b % A.chords.length];
+    const [bass, tones] = /** @type {[number, number[]]} */ (A.chords[b % A.chords.length]);
     const base = A.base;
     // the tune; at night only the notes that fall on the strong slots, each held a bar-half longer
     for (const n of parseBar(A.mel[b % A.mel.length], A.scale)) {
@@ -253,33 +256,33 @@ export function areaBar(ctx, out, t0, b, areaId, time, rng) {
     note(ctx, out, base * semis(bass), t0, bar * 0.92, 'bass', 1);
     if (T.bass === 2) note(ctx, out, base * semis(bass), t0 + half * slot, bar * 0.45, 'bass', 0.65);
     if (T.rock) for (let r = 0; r < 4; r++) note(ctx, out, base * semis(bass + (r % 2 ? 19 : 12)), t0 + r * (bar / 4), bar / 4 * 1.4, 'bass', 0.32, r % 2 ? 0.25 : -0.25);
-    pad(ctx, out, tones.map((s) => base * semis(s - 12)), t0, bar * (A.swell ? 1.1 : 1), A.padG * T.pad, 1000 * T.lp + 300);
+    pad(ctx, out, tones.map((s) => base * semis(s - 12)), t0, bar * (/** @type {{ swell?: boolean }} */ (A).swell ? 1.1 : 1), A.padG * T.pad, 1000 * T.lp + 300);
     // sparkle by day, stars at night: a high note from the scale
     if (rng() < T.stars) note(ctx, out, base * 2 * semis(scaleSemi(A.scale, 2 + Math.floor(rng() * 5))), t0 + (1 + Math.floor(rng() * (A.slots - 2))) * slot, 2.2, time === 'night' ? 'celesta' : 'musicbox', time === 'night' ? 0.5 : 0.3, (rng() - 0.5) * 1.6, 1);
   }
 }
 
 /** Seconds in one bar of an area at a time of day. */
-export const areaBarSeconds = (areaId, time) => AREAS[areaId].slot * TIMES[time].tempo * AREAS[areaId].slots;
+export const areaBarSeconds = (/** @type {string} */ areaId, /** @type {string} */ time) => AREAS[/** @type {keyof typeof AREAS} */ (areaId)].slot * TIMES[/** @type {keyof typeof TIMES} */ (time)].tempo * AREAS[/** @type {keyof typeof AREAS} */ (areaId)].slots;
 
 // ---- seven richer sound effects -----------------------------------------------------------------------------
 // Each is built from several layers and takes a seed, so no two playings are the same: pitch, timing and level
 // wander a little, and the shapes stay the same. All of them are short (under 2 s).
 export const FX_NAMES = Object.freeze(['meow', 'purr', 'chime', 'discovery', 'jump', 'land', 'tap']);
 
-const noiseBuf = (ctx, secs, rng) => {
+const noiseBuf = (/** @type {BaseAudioContext} */ ctx, /** @type {number} */ secs, /** @type {() => number} */ rng) => {
   const n = Math.floor(ctx.sampleRate * secs), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = rng() * 2 - 1;
   return b;
 };
-const env = (g, t, peak, atk, end) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + atk); g.gain.exponentialRampToValueAtTime(0.0005, end); };
-const noiseHit = (ctx, dest, rng, t, dur, { type = 'bandpass', f0, f1, q = 1, g = 0.05, atk = 0.01 }) => {
+const env = (/** @type {GainNode} */ g, /** @type {number} */ t, /** @type {number} */ peak, /** @type {number} */ atk, /** @type {number} */ end) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + atk); g.gain.exponentialRampToValueAtTime(0.0005, end); };
+const noiseHit = (/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {() => number} */ rng, /** @type {number} */ t, /** @type {number} */ dur, /** @type {{ type?: BiquadFilterType, f0: number, f1: number, q?: number, g?: number, atk?: number }} */ { type = 'bandpass', f0, f1, q = 1, g = 0.05, atk = 0.01 }) => {
   const s = ctx.createBufferSource(); s.buffer = noiseBuf(ctx, dur + 0.05, rng);
   const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
   const e = ctx.createGain(); env(e, t, g, atk, t + dur);
   s.connect(f).connect(e).connect(dest); s.start(t); s.stop(t + dur + 0.05);
 };
-const osc = (ctx, dest, type, f0, f1, t, dur, g, atk = 0.004, detune = 0) => {
+const osc = (/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {OscillatorType} */ type, /** @type {number} */ f0, /** @type {number} */ f1, /** @type {number} */ t, /** @type {number} */ dur, /** @type {number} */ g, atk = 0.004, detune = 0) => {
   const o = ctx.createOscillator(), e = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   if (detune) o.detune.value = detune;
@@ -290,12 +293,12 @@ const osc = (ctx, dest, type, f0, f1, t, dur, g, atk = 0.004, detune = 0) => {
 const FX = {
   // the meow: three stacked, slightly detuned saw voices and an octave through two sweeping vowel bands, a
   // throaty low layer, a growing vibrato, and a breath of noise at both ends; each time a little different
-  meow(ctx, dest, t, rng, o = {}) {
+  meow(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number} */ t, /** @type {() => number} */ rng, /** @type {FxOpts} */ o = {}) {
     const P = meowParams(o.kind ?? 'meow', { pitch: (0.94 + rng() * 0.14) * (o.pitch ?? 1), rate: (0.92 + rng() * 0.16) * (o.rate ?? 1), gain: o.gain ?? 1 });
     const mix = ctx.createGain(); env(mix, t, P.amp * 1.15, 0.03, t + P.dur + 0.1);
     const pan = ctx.createStereoPanner(); pan.pan.value = (rng() - 0.5) * 0.5; mix.connect(pan).connect(dest);
     const vib = ctx.createOscillator(); vib.frequency.value = P.vib * (0.9 + rng() * 0.2); vib.start(t); vib.stop(t + P.dur + 0.15);
-    const bands = [[P.f1, 4, 1], [P.f2, 5, 0.45], [[P.f1[0] * 0.55, P.f1[1] * 0.6], 3, 0.5]].map(([sw, q, lvl]) => {
+    const bands = /** @type {[number[], number, number][]} */ ([[P.f1, 4, 1], [P.f2, 5, 0.45], [[P.f1[0] * 0.55, P.f1[1] * 0.6], 3, 0.5]]).map(([sw, q, lvl]) => {
       const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
       bp.frequency.setValueAtTime(sw[0], t); bp.frequency.linearRampToValueAtTime(sw[1], t + P.dur);
       const bg = ctx.createGain(); bg.gain.value = lvl; bp.connect(bg).connect(mix); return bp;
@@ -314,7 +317,7 @@ const FX = {
   },
   // the purr: breathing in and out (a slow swell), a 25 Hz flutter on low noise and a low saw, plus a quiet
   // body of 50/100 Hz sines; the rate drifts a little so it never sounds like a drum machine
-  purr(ctx, dest, t, rng, o = {}) {
+  purr(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number} */ t, /** @type {() => number} */ rng, /** @type {FxOpts} */ o = {}) {
     const dur = clamp(o.dur ?? 1.9, 0.4, 12), up = Math.min(0.35, dur * 0.35), down = Math.min(0.55, dur * 0.45), out = ctx.createGain();
     out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(0.16, t + up); out.gain.setValueAtTime(0.16, t + dur - down); out.gain.linearRampToValueAtTime(0.0001, t + dur);
     const pan = ctx.createStereoPanner(); pan.pan.value = (rng() - 0.5) * 0.3; out.connect(pan).connect(dest);
@@ -335,7 +338,7 @@ const FX = {
   },
   // the paw-point chime: two bell strikes a fifth apart (each a fundamental with an inharmonic overtone and a
   // high shimmer) and a tick of sparkle; pitch drifts a little each time, always inside the same major pentatonic
-  chime(ctx, dest, t, rng) {
+  chime(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number} */ t, /** @type {() => number} */ rng) {
     const root = [880, 988, 1047][Math.floor(rng() * 3)] * (1 + (rng() - 0.5) * 0.01), pan = ctx.createStereoPanner(); pan.pan.value = (rng() - 0.5) * 0.6; pan.connect(dest);
     [[root, 0], [root * 1.5, 0.09 + rng() * 0.02]].forEach(([f, d], k) => {
       osc(ctx, pan, 'sine', f, f, t + d, 0.7, 0.07 - k * 0.012, 0.003);
@@ -346,7 +349,7 @@ const FX = {
   },
   // discovery: a rising pentatonic harp run into a held bell on the top note, with a swelling pad chord and a
   // shimmer of air; the run starts on one of three keys
-  discovery(ctx, dest, t, rng) {
+  discovery(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number} */ t, /** @type {() => number} */ rng) {
     const key = [261.63, 293.66, 349.23][Math.floor(rng() * 3)], run = [0, 2, 4, 7, 9, 12], n = 5 + Math.floor(rng() * 2), step = 0.075 + rng() * 0.015;
     for (let i = 0; i < n; i++) note(ctx, dest, key * 2 * semis(run[i + (6 - n)]), t + i * step, 0.9, 'harp', 0.9, -0.4 + i * 0.15);
     const top = key * 2 * semis(run[5]);
@@ -355,14 +358,14 @@ const FX = {
     noiseHit(ctx, dest, rng, t + n * step * 0.6, 0.9, { type: 'highpass', f0: 5000, f1: 8000, g: 0.016, atk: 0.3 });
   },
   // the jump: a soft airy whoosh with a small rising "boing"
-  jump(ctx, dest, t, rng) {
+  jump(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number} */ t, /** @type {() => number} */ rng) {
     const pitch = 0.9 + rng() * 0.2;
     noiseHit(ctx, dest, rng, t, 0.24, { f0: 500 * pitch, f1: 1900 * pitch, q: 1.3, g: 0.06, atk: 0.08 });
     osc(ctx, dest, 'sine', 330 * pitch, 560 * pitch, t, 0.14, 0.03, 0.02);
   },
   // the landing, played when the paws touch down: a low thump, a soft paw pad of lowpassed noise, and
   // sometimes (not always) the tiny ring of a collar bell
-  land(ctx, dest, t, rng) {
+  land(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number} */ t, /** @type {() => number} */ rng) {
     const pitch = 0.9 + rng() * 0.2, l = t;
     osc(ctx, dest, 'sine', 120 * pitch, 48, l, 0.2, 0.15, 0.004);
     osc(ctx, dest, 'triangle', 220, 90, l, 0.06, 0.04, 0.002);
@@ -371,7 +374,7 @@ const FX = {
     if (rng() < 0.6) { osc(ctx, dest, 'sine', 3300, 3300, l + 0.03, 0.35, 0.012, 0.002); osc(ctx, dest, 'sine', 4900, 4900, l + 0.03, 0.18, 0.006, 0.002); }
   },
   // the button tap: a woody pop and a soft glassy tick, the pitch picked from a pentatonic set so a run of taps is musical
-  tap(ctx, dest, t, rng) {
+  tap(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number} */ t, /** @type {() => number} */ rng) {
     const f = [784, 880, 988, 1175, 1319][Math.floor(rng() * 5)], pan = ctx.createStereoPanner(); pan.pan.value = (rng() - 0.5) * 0.3; pan.connect(dest);
     osc(ctx, pan, 'sine', f * 1.2, f * 0.62, t, 0.07, 0.11, 0.002);
     osc(ctx, pan, 'triangle', f * 2, f * 2, t, 0.05, 0.03, 0.001);
@@ -385,11 +388,11 @@ const FX_LEVEL = { meow: 1.4, purr: 1.7, chime: 1, discovery: 0.4, jump: 0.7, la
 
 /** Plays one effect from `when`. Different seeds sound a little different. */
 /** `opts` shapes a voice: { pitch, rate, gain, kind } for the meow, { dur } for the purr. */
-export function playFx(ctx, dest, when, name, seed = 1, opts = {}) {
-  const fx = FX[name];
+export function playFx(/** @type {BaseAudioContext} */ ctx, /** @type {AudioNode} */ dest, /** @type {number} */ when, /** @type {string} */ name, seed = 1, opts = {}) {
+  const fx = FX[/** @type {keyof typeof FX} */ (name)];
   if (!fx) throw new Error(`music2: unknown effect ${name}`);
   const g = ctx.createGain();
-  g.gain.value = FX_LEVEL[name];
+  g.gain.value = FX_LEVEL[/** @type {keyof typeof FX_LEVEL} */ (name)];
   g.connect(dest);
   fx(ctx, g, when, mulberry32((seed * 2654435761) >>> 0), opts);
 }

@@ -33,7 +33,7 @@ export const CLOUD_SAVE_MAX_BYTES = 2 * 1024 * 1024;
 export const CLOUD_SAVE_SEND_MAX_BYTES = 1.75 * 1024 * 1024;
 
 /** payloadBytes(payload) -> the UTF-8 size of its JSON, or Infinity if it can't be serialised. */
-export function payloadBytes(payload) {
+export function payloadBytes(/** @type {unknown} */ payload) {
   try {
     return new TextEncoder().encode(JSON.stringify(payload)).length;
   } catch (err) {
@@ -43,7 +43,7 @@ export function payloadBytes(payload) {
 }
 
 /** normalizeSaveCode(input) -> trimmed/uppercased/hyphen-normalized code, or '' for junk input. */
-export function normalizeSaveCode(input) {
+export function normalizeSaveCode(/** @type {unknown} */ input) {
   if (typeof input !== 'string') return '';
   return input
     .trim()
@@ -62,7 +62,7 @@ const SECRET_KEY = 'whisker-walk-secret';
  * player id; storage-guarded like main.js's pid generation so private
  * mode/quota errors degrade to a session-only secret instead of throwing.
  */
-export function getOrCreateSecret(storage) {
+export function getOrCreateSecret(/** @type {Pick<Storage, 'getItem' | 'setItem'>} */ storage) {
   try {
     const existing = storage.getItem(SECRET_KEY);
     if (existing) return existing;
@@ -74,14 +74,17 @@ export function getOrCreateSecret(storage) {
   }
 }
 
+/** @typedef {{ code?: unknown, message?: unknown }} RpcError */
+/** @typedef {(name: string, args: Record<string, unknown>) => Promise<unknown>} Rpc */
+/** @typedef {{ status?: unknown, topic?: unknown }} RpcAnswer */
 // True when an RPC error means "this function isn't on the server yet"
 // (PostgREST's PGRST202, or Postgres's undefined_function), i.e. the owner
 // hasn't run docs/supabase-v8-hardening.sql. Anything else — offline, a
 // timeout, a permission error — is a real failure and is not papered over.
-export function isMissingRpc(err) {
+export function isMissingRpc(/** @type {unknown} */ err) {
   if (!err || typeof err !== 'object') return false;
-  if (err.code === 'PGRST202' || err.code === '42883') return true;
-  return typeof err.message === 'string' && /could not find the function/i.test(err.message);
+  if (/** @type {RpcError} */ (err).code === 'PGRST202' || /** @type {RpcError} */ (err).code === '42883') return true;
+  return typeof /** @type {RpcError} */ (err).message === 'string' && /could not find the function/i.test(/** @type {string} */ (/** @type {RpcError} */ (err).message));
 }
 
 // What delete_save / delete_player can answer (docs/supabase-v9-delete.sql).
@@ -109,16 +112,16 @@ const PROFILE_IDS_PER_CALL = 100;
  * grant from anon (audit finding 5). A server without one of these RPCs now
  * fails the read, as the denied select did.
  */
-export function createCloud({ rpc, getSecret }) {
+export function createCloud(/** @type {{ rpc: Rpc, getSecret?: () => string | null | undefined }} */ { rpc, getSecret }) {
   const missing = new Set(); // the v11 RPCs a server turned out not to have (v11 below)
-  async function readRows(name, args) {
+  async function readRows(/** @type {string} */ name, /** @type {Record<string, unknown>} */ args) {
     const rows = await rpc(name, args);
     return Array.isArray(rows) ? rows : [];
   }
 
   // 'too-big' without a round trip: the same answer the v8 server gives, so
   // the caller has one path for it whichever side noticed.
-  async function saveToCloud(code, secret, payload, lifetime) {
+  async function saveToCloud(/** @type {string} */ code, /** @type {string} */ secret, /** @type {unknown} */ payload, /** @type {unknown} */ lifetime) {
     if (payloadBytes(payload) > CLOUD_SAVE_SEND_MAX_BYTES) return 'too-big';
     return rpc('upsert_save', { p_code: code, p_secret: secret, p_payload: payload, p_lifetime: lifetime });
   }
@@ -130,10 +133,10 @@ export function createCloud({ rpc, getSecret }) {
   // 'denied', 'busy', 'none', 'bad'. A server without them answers
   // { status: 'missing' } (asked once; then not again this session), and the
   // caller carries on exactly as it did before v11.
-  async function v11(name, args) {
+  async function v11(/** @type {string} */ name, /** @type {Record<string, unknown>} */ args) {
     if (missing.has(name)) return { status: 'missing' };
     try {
-      const r = await rpc(name, args);
+      const r = /** @type {{ status: string } & Record<string, unknown>} */ (await rpc(name, args));
       return r && typeof r === 'object' && V11_ANSWERS.has(r.status) ? r : { status: 'bad' };
     } catch (err) {
       if (!isMissingRpc(err)) throw err;
@@ -141,8 +144,8 @@ export function createCloud({ rpc, getSecret }) {
       return { status: 'missing' };
     }
   }
-  const peekSave = (code, secret) => v11('peek_save', { p_code: code, p_secret: secret });
-  async function syncSave(code, secret, baseRev, payload, lifetime) {
+  const peekSave = (/** @type {string} */ code, /** @type {string} */ secret) => v11('peek_save', { p_code: code, p_secret: secret });
+  async function syncSave(/** @type {string} */ code, /** @type {string} */ secret, /** @type {unknown} */ baseRev, /** @type {unknown} */ payload, /** @type {unknown} */ lifetime) {
     if (payloadBytes(payload) > CLOUD_SAVE_SEND_MAX_BYTES) return { status: 'too-big' };
     return v11('sync_save', { p_code: code, p_secret: secret, p_base_rev: baseRev, p_payload: payload, p_lifetime: lifetime });
   }
@@ -152,12 +155,12 @@ export function createCloud({ rpc, getSecret }) {
   // new device, so there is nothing meaningful to pass here. (v8 makes a
   // flood of wrong codes answer "no save" for everyone for a few minutes;
   // that looks the same as a miss here.)
-  async function loadFromCloud(code) {
+  async function loadFromCloud(/** @type {string} */ code) {
     const data = await rpc('load_save', { p_code: code, p_secret: '' });
     return data ?? null;
   }
 
-  async function pushProfile(profile) {
+  async function pushProfile(/** @type {{ playerId: string, secret: string, petName?: unknown, breed?: unknown, accessories?: unknown, rankTitle?: unknown }} */ profile) {
     return rpc('upsert_profile', {
       p_player_id: profile.playerId,
       p_secret: profile.secret,
@@ -168,11 +171,11 @@ export function createCloud({ rpc, getSecret }) {
     });
   }
 
-  async function recordGreet(myId, mySecret, otherId, walkStamp) {
+  async function recordGreet(/** @type {string} */ myId, /** @type {string} */ mySecret, /** @type {string} */ otherId, /** @type {string} */ walkStamp) {
     return rpc('record_friend_greet', { p_my_id: myId, p_my_secret: mySecret, p_other_id: otherId, p_walk: walkStamp });
   }
 
-  async function fetchProfiles(playerIds) {
+  async function fetchProfiles(/** @type {string[]} */ playerIds) {
     const out = [];
     for (let i = 0; i < playerIds.length; i += PROFILE_IDS_PER_CALL) {
       const ids = playerIds.slice(i, i + PROFILE_IDS_PER_CALL);
@@ -183,13 +186,13 @@ export function createCloud({ rpc, getSecret }) {
 
   // v8 matches the whole 8-character friend code exactly (no prefix search,
   // so the public key can't list every player).
-  async function findByFriendCode(prefix) {
+  async function findByFriendCode(/** @type {string} */ prefix) {
     return readRows('find_by_friend_code', { p_code: prefix });
   }
 
   // Without a secret friendships_of answers nothing for anyone, so the read
   // fails here, without a round trip (the table select it replaces was denied).
-  async function fetchFriendships(myId) {
+  async function fetchFriendships(/** @type {string} */ myId) {
     const secret = getSecret?.();
     if (!secret) throw new Error('no player secret: friendships are read with it');
     return readRows('friendships_of', { p_player_id: myId, p_secret: secret });
@@ -221,7 +224,7 @@ export function createCloud({ rpc, getSecret }) {
   // this fix that -1 was silently discarded and swallowed into a false
   // 'added', so a caller with no profile could believe the friend was
   // added when nothing was ever recorded server-side.
-  async function addFriendByCode(myId, mySecret, otherId) {
+  async function addFriendByCode(/** @type {string} */ myId, /** @type {string} */ mySecret, /** @type {string} */ otherId) {
     if (otherId === myId) return { status: 'self' }; // belt-and-suspenders — callers should already exclude self
     const rows = await fetchFriendships(myId);
     const already = rows.some((r) => r.a_id === otherId || r.b_id === otherId);
@@ -235,49 +238,49 @@ export function createCloud({ rpc, getSecret }) {
   // status is a short word ('ok', 'bad-code', 'removed', 'busy', 'denied', 'taken', 'full'...), and the
   // topic is believed only if it has the shape the server makes (it becomes a channel name). Never throws
   // on a bad answer: a server without the functions, or an offline one, is { status: 'offline' }.
-  async function coopCall(name, args) {
+  async function coopCall(/** @type {string} */ name, /** @type {Record<string, unknown>} */ args) {
     let r;
-    try { r = await rpc(name, args); } catch { return { status: 'offline' }; }
+    try { r = /** @type {RpcAnswer} */ (await rpc(name, args)); } catch { return { status: 'offline' }; }
     if (!r || typeof r !== 'object') return { status: 'offline' };
     const status = typeof r.status === 'string' && /^[a-z-]{2,16}$/.test(r.status) ? r.status : 'bad';
     const topic = typeof r.topic === 'string' && /^coop:[0-9a-f]{64}$/.test(r.topic) ? r.topic : undefined;
     return topic ? { status, topic } : { status };
   }
-  const coopRoomOpen = (id, secret, code) => coopCall('coop_room_open', { p_player_id: id, p_secret: secret, p_code: code });
-  const coopRoomJoin = (id, secret, code) => coopCall('coop_room_join', { p_player_id: id, p_secret: secret, p_code: code });
-  const coopRoomKick = (id, secret, code, target) => coopCall('coop_room_kick', { p_player_id: id, p_secret: secret, p_code: code, p_target: target });
-  const coopRoomLeave = (id, secret, code) => coopCall('coop_room_leave', { p_player_id: id, p_secret: secret, p_code: code });
+  const coopRoomOpen = (/** @type {string} */ id, /** @type {string} */ secret, /** @type {string} */ code) => coopCall('coop_room_open', { p_player_id: id, p_secret: secret, p_code: code });
+  const coopRoomJoin = (/** @type {string} */ id, /** @type {string} */ secret, /** @type {string} */ code) => coopCall('coop_room_join', { p_player_id: id, p_secret: secret, p_code: code });
+  const coopRoomKick = (/** @type {string} */ id, /** @type {string} */ secret, /** @type {string} */ code, /** @type {string} */ target) => coopCall('coop_room_kick', { p_player_id: id, p_secret: secret, p_code: code, p_target: target });
+  const coopRoomLeave = (/** @type {string} */ id, /** @type {string} */ secret, /** @type {string} */ code) => coopCall('coop_room_leave', { p_player_id: id, p_secret: secret, p_code: code });
 
   // Colony RPCs (docs/supabase-colony.sql). Pure arg mapping, results passed
   // through unchanged: colonySync's snapshot is untrusted and goes through
   // colony.js's sanitizeSnapshot before the game looks at it.
-  async function colonyInviteOpen(id, secret) {
+  async function colonyInviteOpen(/** @type {string} */ id, /** @type {string} */ secret) {
     return rpc('colony_invite_open', { p_player_id: id, p_secret: secret });
   }
-  async function colonyInviteJoin(id, secret, code) {
+  async function colonyInviteJoin(/** @type {string} */ id, /** @type {string} */ secret, /** @type {string} */ code) {
     return rpc('colony_invite_join', { p_player_id: id, p_secret: secret, p_code: code });
   }
-  async function colonyInviteAnswer(id, secret, accept) {
+  async function colonyInviteAnswer(/** @type {string} */ id, /** @type {string} */ secret, /** @type {unknown} */ accept) {
     return rpc('colony_invite_answer', { p_player_id: id, p_secret: secret, p_accept: accept });
   }
-  async function colonySync(id, secret, wardrobe) {
+  async function colonySync(/** @type {string} */ id, /** @type {string} */ secret, /** @type {unknown} */ wardrobe) {
     return rpc('colony_sync', { p_player_id: id, p_secret: secret, p_wardrobe: wardrobe });
   }
-  async function colonyFeed(id, secret, { cat, walk, area, x, z, head, tamed }) {
+  async function colonyFeed(/** @type {string} */ id, /** @type {string} */ secret, /** @type {{ cat?: unknown, walk?: unknown, area?: unknown, x?: unknown, z?: unknown, head?: unknown, tamed?: unknown }} */ { cat, walk, area, x, z, head, tamed }) {
     return rpc('colony_feed', {
       p_player_id: id, p_secret: secret, p_cat: cat, p_walk: walk, p_area: area, p_x: x, p_z: z, p_head: head, p_tamed: tamed,
     });
   }
-  async function colonyDress(id, secret, cat, item) {
+  async function colonyDress(/** @type {string} */ id, /** @type {string} */ secret, /** @type {string} */ cat, /** @type {string} */ item) {
     return rpc('colony_dress', { p_player_id: id, p_secret: secret, p_cat: cat, p_item: item });
   }
-  async function colonyTradeOffer(id, secret, give, want) {
+  async function colonyTradeOffer(/** @type {string} */ id, /** @type {string} */ secret, /** @type {unknown} */ give, /** @type {unknown} */ want) {
     return rpc('colony_trade_offer', { p_player_id: id, p_secret: secret, p_give: give, p_want: want });
   }
-  async function colonyTradeAnswer(id, secret, tradeId, accept) {
+  async function colonyTradeAnswer(/** @type {string} */ id, /** @type {string} */ secret, /** @type {unknown} */ tradeId, /** @type {unknown} */ accept) {
     return rpc('colony_trade_answer', { p_player_id: id, p_secret: secret, p_trade_id: tradeId, p_accept: accept });
   }
-  async function colonyTradeCancel(id, secret, tradeId) {
+  async function colonyTradeCancel(/** @type {string} */ id, /** @type {string} */ secret, /** @type {unknown} */ tradeId) {
     return rpc('colony_trade_cancel', { p_player_id: id, p_secret: secret, p_trade_id: tradeId });
   }
 
@@ -287,9 +290,9 @@ export function createCloud({ rpc, getSecret }) {
   // 'denied' | 'busy' are the server's; 'unavailable' means the functions
   // aren't on the server yet (the owner hasn't run the file), 'offline' that
   // the call didn't get an answer, and 'bad' an answer that isn't one of these.
-  async function deleteCall(name, args) {
+  async function deleteCall(/** @type {string} */ name, /** @type {Record<string, unknown>} */ args) {
     try {
-      const r = await rpc(name, args);
+      const r = /** @type {string} */ (await rpc(name, args));
       return DELETE_ANSWERS.has(r) ? r : 'bad';
     } catch (err) {
       if (isMissingRpc(err)) return 'unavailable';
@@ -297,19 +300,19 @@ export function createCloud({ rpc, getSecret }) {
       return 'offline';
     }
   }
-  async function deleteSave(code, secret) {
+  async function deleteSave(/** @type {string} */ code, /** @type {string} */ secret) {
     return deleteCall('delete_save', { p_code: code, p_secret: secret });
   }
-  async function deletePlayer(id, secret) {
+  async function deletePlayer(/** @type {string} */ id, /** @type {string} */ secret) {
     return deleteCall('delete_player', { p_player_id: id, p_secret: secret });
   }
 
   // "Change my cat code" (v11 step 2): moves the cat to a new code and a new secret. Never throws:
   // 'ok' | 'denied' | 'busy' | 'bad' are the server's; 'unavailable' means the function is not on the
   // server yet (the owner has not run step 2), 'offline' that there was no answer.
-  async function rotateCatCode(code, secret, newCode, newSecret) {
+  async function rotateCatCode(/** @type {string} */ code, /** @type {string} */ secret, /** @type {string} */ newCode, /** @type {string} */ newSecret) {
     try {
-      const r = await rpc('rotate_cat_code', { p_code: code, p_secret: secret, p_new_code: newCode, p_new_secret: newSecret });
+      const r = /** @type {string} */ (await rpc('rotate_cat_code', { p_code: code, p_secret: secret, p_new_code: newCode, p_new_secret: newSecret }));
       return ROTATE_ANSWERS.has(r) ? r : 'bad';
     } catch (err) {
       if (isMissingRpc(err)) return 'unavailable';
@@ -321,7 +324,7 @@ export function createCloud({ rpc, getSecret }) {
   // Hop codes (v11 step 3, docs/supabase-v11-cat-login.sql): add a device. Each answers one object
   // { status } ('ok' | 'wait' | 'denied' | 'busy' | 'none' | 'bad'), plus 'unavailable' when the server
   // does not have the function yet (asked once) and 'offline' when there was no answer. Never throws.
-  async function hopCall(name, args) {
+  async function hopCall(/** @type {string} */ name, /** @type {Record<string, unknown>} */ args) {
     try {
       const r = await v11(name, args);
       return r.status === 'missing' ? { status: 'unavailable' } : r;
@@ -330,13 +333,13 @@ export function createCloud({ rpc, getSecret }) {
       return { status: 'offline' };
     }
   }
-  const hopOpen = (code, secret) => hopCall('hop_open', { p_code: code, p_secret: secret });
-  const hopJoin = (hop) => hopCall('hop_join', { p_hop: hop });
-  const hopPoll = (ticket) => hopCall('hop_poll', { p_ticket: ticket });
+  const hopOpen = (/** @type {string} */ code, /** @type {string} */ secret) => hopCall('hop_open', { p_code: code, p_secret: secret });
+  const hopJoin = (/** @type {string} */ hop) => hopCall('hop_join', { p_hop: hop });
+  const hopPoll = (/** @type {string} */ ticket) => hopCall('hop_poll', { p_ticket: ticket });
   // The first device's answer; the server's one word ('ok' | 'none' | 'denied' | 'busy' | 'bad').
-  async function hopAnswer(code, secret, accept) {
+  async function hopAnswer(/** @type {string} */ code, /** @type {string} */ secret, /** @type {unknown} */ accept) {
     try {
-      const r = await rpc('hop_answer', { p_code: code, p_secret: secret, p_accept: !!accept });
+      const r = /** @type {string} */ (await rpc('hop_answer', { p_code: code, p_secret: secret, p_accept: !!accept }));
       return ROTATE_ANSWERS.has(r) || r === 'none' ? r : 'bad';
     } catch (err) {
       if (isMissingRpc(err)) return 'unavailable';
@@ -355,7 +358,7 @@ export function createCloud({ rpc, getSecret }) {
   };
 }
 
-async function realRpc(client, name, args) {
+async function realRpc(/** @type {Awaited<ReturnType<typeof getSupabaseClient>>} */ client, /** @type {string} */ name, /** @type {Record<string, unknown>} */ args) {
   const { data, error } = await client.rpc(name, args);
   if (error) throw error;
   return data;
@@ -367,11 +370,11 @@ async function realRpc(client, name, args) {
  * the realtime co-walk transport reuse one connection instead of each
  * creating their own.
  */
-export function createLiveCloud(url, key, { getSecret } = /** @type {any} */ ({})) {
+export function createLiveCloud(/** @type {string} */ url, /** @type {string} */ key, { getSecret } = /** @type {any} */ ({})) {
   // The private family build never goes online: no client is made, every call answers as an empty server.
   if (IS_FAMILY) return createCloud({ rpc: async () => null, getSecret });
   return createCloud({
-    rpc: async (name, args) => realRpc(await getSupabaseClient(url, key), name, args),
+    rpc: async (/** @type {string} */ name, /** @type {Record<string, unknown>} */ args) => realRpc(await getSupabaseClient(url, key), name, args),
     getSecret,
   });
 }

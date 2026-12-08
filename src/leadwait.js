@@ -35,11 +35,11 @@ const TURN_RATE = 9;         // how fast the heading follows, per second
 
 // The heading that looks from (x, z) toward (tx, tz), in the cats' own
 // convention (straycats.js faceToward).
-export function yawToward(x, z, tx, tz) {
+export function yawToward(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) {
   return Math.atan2(tx - x, tz - z) + Math.PI;
 }
 
-function turn(from, to, k) {
+function turn(/** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ k) {
   let d = (to - from) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2;
   if (d < -Math.PI) d += Math.PI * 2;
@@ -58,7 +58,7 @@ const WAY_BESIDE_M = 6;
 const WAY_FAR_FWD_M = 30;
 const WAY_ON_M = 2.2;
 const WAY_SLACK_M = 1.5;
-function alongWay(o, child) {
+function alongWay(/** @type {import('./types/nia15b').LeadOrder} */ o, /** @type {import('./types/nia15b').XZ} */ child) {
   let best = o.childAt;
   let bestD = WAY_BESIDE_M;
   const lo = o.childAt - WAY_BACK_M;
@@ -87,7 +87,7 @@ function alongWay(o, child) {
 // a drop from a leg that doubles back the child is not this close to it.
 const WAY_WITH_M = 2.2;
 const WAY_WITH_BACK_M = 7;
-function besideLeader(o, child) {
+function besideLeader(/** @type {import('./types/nia15b').LeadOrder} */ o, /** @type {import('./types/nia15b').XZ} */ child) {
   let best = -1;
   for (let k = 1; k < o.line.length; k++) {
     if (o.cum[k] < o.at - WAY_WITH_BACK_M || o.cum[k - 1] > o.at + 1) continue;
@@ -103,14 +103,14 @@ function besideLeader(o, child) {
   return best;
 }
 
-const points = (path) => (Array.isArray(path) ? path : [path])
+const points = (/** @type {import('./types/nia15b').XZ | import('./types/nia15b').XZ[]} */ path) => (Array.isArray(path) ? path : [path])
   .filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.z))
   .map((p) => ({ x: p.x, z: p.z }));
 
 export function createLeader({ x = 0, z = 0, yaw = 0, fix = null } = /** @type {any} */ ({})) {
   const pos = { x, z };
   let heading = yaw;
-  let order = { kind: 'sit' };
+  let order = /** @type {import('./types/nia15b').LeadOrderAny} */ ({ kind: 'sit' });
   let held = /** @type {{ name: string, left: number } | null} */ (null);     // { name, left, speed }: a pose held over the order
   let stuck = 0;
   let waiting = false; // a lead that has stopped to look back
@@ -118,7 +118,7 @@ export function createLeader({ x = 0, z = 0, yaw = 0, fix = null } = /** @type {
 
   // One stride toward (tx, tz) at `speed`; true when it is there. A stride
   // the ground gives nothing for (a wall, a bank) counts toward `stuck`.
-  function stride(tx, tz, speed, dt, reach = ARRIVE_M) {
+  function stride(/** @type {number} */ tx, /** @type {number} */ tz, /** @type {number} */ speed, /** @type {number} */ dt, reach = ARRIVE_M) {
     const dx = tx - pos.x;
     const dz = tz - pos.z;
     const d = Math.hypot(dx, dz);
@@ -135,7 +135,7 @@ export function createLeader({ x = 0, z = 0, yaw = 0, fix = null } = /** @type {
     return false;
   }
 
-  function look(child, dt) {
+  function look(/** @type {import('./types/nia15b').XZ | null | undefined} */ child, /** @type {number} */ dt) {
     if (!child) return;
     if (Math.hypot(child.x - pos.x, child.z - pos.z) < 0.05) return;
     heading = turn(heading, yawToward(pos.x, pos.z, child.x, child.z), TURN_RATE * dt);
@@ -143,7 +143,7 @@ export function createLeader({ x = 0, z = 0, yaw = 0, fix = null } = /** @type {
 
   // Walks the order's path; true at its end. A point it cannot get to is
   // given up on after STUCK_S, so it never leans on a wall for good.
-  function follow(o, dt) {
+  function follow(/** @type {import('./types/nia15b').GoOrder | import('./types/nia15b').LeadOrder} */ o, /** @type {number} */ dt) {
     while (o.i < o.path.length) {
       const p = o.path[o.i];
       const last = o.i === o.path.length - 1;
@@ -161,14 +161,14 @@ export function createLeader({ x = 0, z = 0, yaw = 0, fix = null } = /** @type {
     get arrived() { return arrived; },
     get waiting() { return waiting; },
     get posing() { return held ? held.name : null; },
-    place(nx, nz, nyaw = heading) {
+    place(/** @type {number} */ nx, /** @type {number} */ nz, nyaw = heading) {
       pos.x = nx; pos.z = nz; heading = nyaw;
     },
     sit() {
       order = { kind: 'sit' };
       waiting = false;
     },
-    goTo(path, { speed = WALK_SPEED, standoff = 0 } = /** @type {any} */ ({})) {
+    goTo(/** @type {import('./types/nia15b').XZ | import('./types/nia15b').XZ[]} */ path, { speed = WALK_SPEED, standoff = 0 } = /** @type {any} */ ({})) {
       order = { kind: 'go', path: points(path), i: 0, speed, standoff };
       arrived = order.path.length === 0;
       waiting = false; stuck = 0;
@@ -177,10 +177,10 @@ export function createLeader({ x = 0, z = 0, yaw = 0, fix = null } = /** @type {
       order = { kind: 'approach', standoff, speed, budget };
       arrived = false; waiting = false; stuck = 0;
     },
-    steps(n, opts = {}) {
+    steps(/** @type {number} */ n, opts = {}) {
       api.approach({ standoff: 1.5, ...opts, budget: Math.max(0, n) * STEP_M });
     },
-    lead(path, { speed = TROT_SPEED, ahead = LEAD_AHEAD_M, near = LEAD_NEAR_M, standoff = 0 } = /** @type {any} */ ({})) {
+    lead(/** @type {import('./types/nia15b').XZ | import('./types/nia15b').XZ[]} */ path, { speed = TROT_SPEED, ahead = LEAD_AHEAD_M, near = LEAD_NEAR_M, standoff = 0 } = /** @type {any} */ ({})) {
       const pts = points(path);
       // The way as one line from where it stands, with the metres walked to
       // each point: `at` is how far along it the leader is, `childAt` how far
@@ -192,10 +192,10 @@ export function createLeader({ x = 0, z = 0, yaw = 0, fix = null } = /** @type {
       arrived = order.path.length === 0;
       waiting = false; stuck = 0;
     },
-    pose(name, secs = 1) {
+    pose(/** @type {string} */ name, secs = 1) {
       held = { name, left: secs };
     },
-    step(dt, child) {
+    step(/** @type {number} */ dt, /** @type {import('./types/nia15b').XZ | null | undefined} */ child) {
       const d = Number.isFinite(dt) && dt > 0 ? dt : 0;
       if (held) {
         held.left -= d;

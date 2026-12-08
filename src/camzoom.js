@@ -43,7 +43,7 @@ export const DEN_MAX_ZOOM_STEP = DEFAULT_ZOOM_STEP;
 // Any input (a stored setting, a stale number, junk) → a whole step inside
 // 0..max. Junk becomes the default step rather than the nearest end, so a
 // corrupt setting gives today's camera.
-export function clampZoomStep(step, max = MAX_ZOOM_STEP) {
+export function clampZoomStep(/** @type {unknown} */ step, max = MAX_ZOOM_STEP) {
   const top = Number.isInteger(max) ? Math.min(Math.max(max, 0), MAX_ZOOM_STEP) : MAX_ZOOM_STEP;
   if (typeof step !== 'number' || !Number.isFinite(step)) return Math.min(DEFAULT_ZOOM_STEP, top);
   return Math.min(Math.max(Math.round(step), 0), top);
@@ -55,16 +55,16 @@ export function clampZoomStep(step, max = MAX_ZOOM_STEP) {
 export const ZOOM_CAPPED_AREAS = Object.freeze({ den: DEN_MAX_ZOOM_STEP, upstairs: DEN_MAX_ZOOM_STEP, playroom: DEN_MAX_ZOOM_STEP, crystal: 2, treehouse: 2 }); // (the den's Upstairs rooms are smaller than the den)
 
 // The farthest step allowed in an area. Takes the area's id; `true` still means the den (the old boolean).
-export function maxZoomStep(area) {
+export function maxZoomStep(/** @type {unknown} */ area) {
   if (area === true) return DEN_MAX_ZOOM_STEP;
-  return typeof area === 'string' && Object.hasOwn(ZOOM_CAPPED_AREAS, area) ? ZOOM_CAPPED_AREAS[area] : MAX_ZOOM_STEP;
+  return typeof area === 'string' && Object.hasOwn(ZOOM_CAPPED_AREAS, area) ? ZOOM_CAPPED_AREAS[/** @type {keyof typeof ZOOM_CAPPED_AREAS} */ (area)] : MAX_ZOOM_STEP;
 }
 
 // level is a float step index (the camera eases through the in-between
 // values). Returns the distance and height for it, interpolated linearly
 // between neighbouring steps and clamped at both ends. Pass `out` to have it
 // written into a reused object (player.update does, every frame).
-export function zoomView(level, out = { dist: 0, height: 0 }) {
+export function zoomView(/** @type {unknown} */ level, out = { dist: 0, height: 0 }) {
   const l = typeof level === 'number' && Number.isFinite(level)
     ? Math.min(Math.max(level, 0), MAX_ZOOM_STEP)
     : DEFAULT_ZOOM_STEP;
@@ -83,7 +83,7 @@ export function zoomView(level, out = { dist: 0, height: 0 }) {
 // reducedMotion jumps straight there, like every other camera-ish motion in
 // the game under that setting.
 const EASE_RATE = 12;
-export function easeZoomLevel(level, target, dt, reducedMotion = false) {
+export function easeZoomLevel(/** @type {number | null | undefined} */ level, /** @type {number} */ target, /** @type {number} */ dt, reducedMotion = false) {
   if (reducedMotion || typeof level !== 'number' || !Number.isFinite(level)) return target;
   const k = 1 - Math.exp(-EASE_RATE * Math.max(dt, 0));
   const next = level + (target - level) * k;
@@ -97,7 +97,7 @@ export function easeZoomLevel(level, target, dt, reducedMotion = false) {
 // own 3.0 / 1.5 are capped to 2.4 / 0.9 as well. Writes into `out` (which may
 // be `view` itself) and allocates nothing.
 export const CAVE_VIEW = Object.freeze({ dist: 2.4, height: 0.9 });
-export function caveView(view, blend, out = {}) {
+export function caveView(/** @type {{ dist: number, height: number }} */ view, /** @type {number} */ blend, out = /** @type {{ dist: number, height: number }} */ ({})) {
   const d = view.dist;
   const h = view.height;
   out.dist = d + (Math.min(d, CAVE_VIEW.dist) - d) * blend;
@@ -114,7 +114,7 @@ export function caveView(view, blend, out = {}) {
 // keys) works; e.code is the fallback for the US positions and the numpad.
 // Nothing else in the game binds these (main.js uses E V M T C Space, digits
 // for chat, Enter, Escape).
-export function keyZoomDir(key, code) {
+export function keyZoomDir(/** @type {string} */ key, /** @type {string} */ code) {
   if (key === '+' || key === '=') return -1;
   if (key === '-') return 1;
   if (code === 'Equal' || code === 'NumpadAdd') return -1;
@@ -123,7 +123,7 @@ export function keyZoomDir(key, code) {
 }
 
 // Touch buttons (touchui.js's zoom pair) report these action names.
-export function zoomActionDir(name) {
+export function zoomActionDir(/** @type {string} */ name) {
   if (name === 'zoomIn') return -1;
   if (name === 'zoomOut') return 1;
   return 0;
@@ -149,7 +149,7 @@ export function createWheelStepper() {
   let acc = 0;
   let lastT = -Infinity;
   let fired = false;
-  return function onWheel(deltaY, deltaMode, now) {
+  return function onWheel(/** @type {number} */ deltaY, /** @type {number} */ deltaMode, /** @type {number} */ now) {
     const px = deltaMode === 1 ? deltaY * 40 : deltaMode === 2 ? deltaY * 400 : deltaY;
     if (typeof px !== 'number' || !Number.isFinite(px)) return 0;
     if (now - lastT > WHEEL_GAP_MS) {
@@ -173,8 +173,8 @@ const PINCH_RATIO = 1.3;
 export function createPinchTracker() {
   let base = 0;
   return {
-    start(dist) { base = dist > 0 ? dist : 0; },
-    move(dist) {
+    start(/** @type {number} */ dist) { base = dist > 0 ? dist : 0; },
+    move(/** @type {number} */ dist) {
       if (!(base > 0) || !(dist > 0)) return 0;
       const r = dist / base;
       if (r >= PINCH_RATIO) { base = dist; return -1; }
@@ -191,12 +191,12 @@ export function createPinchTracker() {
 // worked and the room is simply too small. The toast is throttled to one per
 // CAPPED_TOAST_MS, so a held pinch-out cannot stack a column of them.
 const CAPPED_TOAST_MS = 2500;
-export function createZoomControl({
+export function createZoomControl(/** @type {{ settings: { get(key: 'cameraZoom'): number, set(key: 'cameraZoom', v: number): unknown }, player: { setCameraZoom(step: number): unknown }, isDen?: () => unknown, area?: (() => string | boolean | undefined) | null, onCapped?: () => void, now?: () => number }} */ {
   settings, player, isDen = () => false, area = /** @type {(() => string | boolean | undefined) | null} */ (null), onCapped = () => {}, now = () => Date.now(),
 }) {
   let lastCapped = -Infinity;
   return {
-    step(dir) {
+    step(/** @type {number} */ dir) {
       if (dir !== -1 && dir !== 1) return null;
       const max = maxZoomStep(area ? area() : !!isDen());
       const cur = clampZoomStep(settings.get('cameraZoom'), max);
@@ -260,14 +260,14 @@ const SOFT_EDGE = 1.5;
 export const MIN_CAMERA_Y = 0.5;
 
 // Shrinks scale s so that c + o*s stays inside [lo, hi] on one axis.
-function limitAxis(s, c, o, lo, hi) {
+function limitAxis(/** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ o, /** @type {number} */ lo, /** @type {number} */ hi) {
   const p = c + o * s;
   if (p > hi && o > 0) return Math.min(s, (hi - c) / o);
   if (p < lo && o < 0) return Math.min(s, (lo - c) / o);
   return s;
 }
 
-export function cameraPullScale(cat, off, dist, colliders, bounds) {
+export function cameraPullScale(/** @type {import('./types/nia15c.js').XZ} */ cat, /** @type {import('./types/nia15c.js').XZ} */ off, /** @type {number} */ dist, /** @type {readonly unknown[] | null=} */ colliders, /** @type {import('./types/nia15c.js').Bounds | null=} */ bounds) {
   const defDist = ZOOM_STEPS[DEFAULT_ZOOM_STEP].dist;
   if (!(dist > defDist)) return 1;
   const minScale = defDist / dist;
@@ -283,7 +283,7 @@ export function cameraPullScale(cat, off, dist, colliders, bounds) {
     const ux = ox / len;
     const uz = oz / len;
     for (let i = 0; i < colliders.length; i++) {
-      const c = colliders[i];
+      const c = /** @type {import('./types/nia15c.js').Disc} */ (colliders[i]);
       if (!(c && c.r >= BIG_COLLIDER_R)) continue;
       const cx = c.x - cat.x;
       const cz = c.z - cat.z;
@@ -325,7 +325,7 @@ const ROCK_SAMPLES = 12;
 // raised ground pays for them.
 const ROCK_BISECT = 12;
 
-function camBad(look, dx, dy, dz, t, ground) {
+function camBad(/** @type {import('./types/nia15c.js').XYZ} */ look, /** @type {number} */ dx, /** @type {number} */ dy, /** @type {number} */ dz, /** @type {number} */ t, /** @type {import('./types/nia15c.js').Ground} */ ground) {
   const x = look.x + dx * t;
   const y = look.y + dy * t;
   const z = look.z + dz * t;
@@ -333,7 +333,7 @@ function camBad(look, dx, dy, dz, t, ground) {
   return y < ground.y(x, z) + CAM_ROCK_CLEAR || y > ground.ceil(x, z) - CAM_CEIL_CLEAR || (ground.pit !== undefined && ground.pit(look, look.y + dy, x, z));
 }
 
-export function cameraClearFraction(look, wanted, ground) {
+export function cameraClearFraction(/** @type {import('./types/nia15c.js').XYZ} */ look, /** @type {import('./types/nia15c.js').XYZ} */ wanted, /** @type {import('./types/nia15c.js').Ground} */ ground) {
   if (ground.flat) return 1;
   const dx = wanted.x - look.x;
   const dy = wanted.y - look.y;
@@ -355,7 +355,7 @@ export function cameraClearFraction(look, wanted, ground) {
   return 1;
 }
 
-export function cameraRockFraction(look, wanted, ground) {
+export function cameraRockFraction(/** @type {import('./types/nia15c.js').XYZ} */ look, /** @type {import('./types/nia15c.js').XYZ} */ wanted, /** @type {import('./types/nia15c.js').Ground} */ ground) {
   if (ground.flat) return 1;
   const dx = wanted.x - look.x;
   const dy = wanted.y - look.y;

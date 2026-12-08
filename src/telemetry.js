@@ -37,19 +37,19 @@ const PLACE = /^[a-z0-9][a-z0-9-]{0,23}$/;
 const MODEL = /^[A-Za-z0-9,_-]{1,32}$/;
 const TIER = /^[a-z0-9][a-z0-9 -]{0,15}$/;
 
-const num = (v, lo, hi, digits = 1) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
+const num = (/** @type {unknown} */ v, /** @type {number} */ lo, /** @type {number} */ hi, digits = 1) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
   ? Math.round(v * 10 ** digits) / 10 ** digits : null);
-const txt = (v, re) => (typeof v === 'string' && re.test(v) ? v : '');
+const txt = (/** @type {unknown} */ v, /** @type {RegExp} */ re) => (typeof v === 'string' && re.test(v) ? v : '');
 
 /** A content id made safe for a detail value or a count key: lower case, no spaces; '' when nothing is left. */
-export function idOf(v) {
+export function idOf(/** @type {unknown} */ v) {
   if (typeof v !== 'string' && typeof v !== 'number') return '';
   const s = String(v).toLowerCase().replace(/[^a-z0-9._:-]/g, '').slice(0, 40);
   return ID.test(s) ? s : '';
 }
 
 /** A raw object -> the flat, bounded detail the table takes (docs/supabase-v16-telemetry.sql). Anything else is dropped. */
-export function cleanDetail(raw) {
+export function cleanDetail(/** @type {unknown} */ raw) {
   /** @type {Record<string, string | number | boolean>} */
   const out = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
@@ -73,7 +73,7 @@ export function cleanDetail(raw) {
 }
 
 /** One perf_reports row. Only these columns; each one checked again here. */
-export function reportRow(kind, f = {}, detail = {}) {
+export function reportRow(/** @type {import('./types/nia15a').ReportKind} */ kind, /** @type {import('./types/nia15a').ReportFields} */ f = {}, /** @type {object} */ detail = {}) {
   return {
     kind,
     product: PRODUCT,
@@ -87,32 +87,32 @@ export function reportRow(kind, f = {}, detail = {}) {
     median_ms: num(f.medianMs, 0, 1000, 1),
     p95_ms: num(f.p95Ms, 0, 1000, 1),
     slow_share: num(f.slowShare, 0, 1, 3),
-    thermal: THERMAL.includes(f.thermal) ? f.thermal : 'nominal',
+    thermal: THERMAL.includes(/** @type {string} */ (f.thermal)) ? f.thermal : 'nominal',
     low_power: f.lowPower === true,
     first_frame_s: num(f.firstFrameS, 0, 3600, 1),
     detail: cleanDetail(detail),
   };
 }
 
-function readState(storage) {
+function readState(/** @type {import('./types/nia15a').KeyStore | null | undefined} */ storage) {
   try {
     const s = JSON.parse(storage?.getItem(TELEMETRY_KEY) ?? 'null');
     return s && typeof s === 'object' ? s : null;
   } catch { return null; }
 }
-function writeState(storage, st) {
+function writeState(/** @type {import('./types/nia15a').KeyStore | null | undefined} */ storage, /** @type {object} */ st) {
   try { storage?.setItem(TELEMETRY_KEY, JSON.stringify(st)); } catch { /* nothing kept: the next start says 'none' */ }
 }
 
 /** The stored state of the last session -> how it ended: none (no record), clean, crash or cut (closed while open). */
-export function previousEnd(st) {
+export function previousEnd(/** @type {{ clean?: unknown, crash?: unknown } | null} */ st) {
   if (!st) return 'none';
   if (st.crash) return 'crash';
   return st.clean ? 'clean' : 'cut';
 }
 
 // The renderer's memory counts and the page's script memory where the browser tells it (Chrome): numbers only.
-function memoryDetail(renderer) {
+function memoryDetail(/** @type {{ info?: { memory?: { geometries?: number, textures?: number }, programs?: unknown } } | null} */ renderer) {
   const out = {};
   try {
     const m = renderer?.info?.memory;
@@ -131,7 +131,7 @@ function createSecondMeter() {
   let span = 0;
   let min = Infinity;
   return {
-    add(dt) {
+    add(/** @type {number} */ dt) {
       frames += 1;
       span += dt;
       if (span >= 1000) { min = Math.min(min, (frames * 1000) / span); frames = 0; span = 0; }
@@ -162,7 +162,7 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
   const sent = { rows: 0, session: 0, walk: 0, step: 0, warn: 0, use: 0 };
   /** @type {Map<string, number>} */ const uses = new Map();
   /** @type {Map<string, number>} */ const warns = new Map();
-  /** @type {object[]} */ let steps = [];
+  /** @type {ReturnType<typeof reportRow>[]} */ let steps = [];
   /** @type {Map<string, number>} */ const stepAt = new Map(); // what:id -> time of its last event, for the time a step took
   /** @type {{ clean: boolean, crash: boolean, walk: object | null }} */ let st = { clean: false, crash: false, walk: null };
   let live = { thermal: 'nominal', lowPower: false };
@@ -182,9 +182,9 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
   const on = () => { try { return enabled() === true; } catch { return false; } };
 
   // Out: the switch first, then the per-kind and per-session caps. Rows over a cap are dropped, not queued.
-  function out(rows) {
+  function out(/** @type {(ReturnType<typeof reportRow> | null)[]} */ rows) {
     if (!on()) { uses.clear(); warns.clear(); steps = []; return 0; }
-    const go = [];
+    const /** @type {ReturnType<typeof reportRow>[]} */ go = [];
     for (const r of rows) {
       if (!r || sent.rows >= LIMITS.rows || sent[r.kind] >= LIMITS[r.kind]) continue;
       sent.rows += 1;
@@ -195,7 +195,7 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
     return go.length;
   }
 
-  function countRow(kind, map) {
+  function countRow(/** @type {import('./types/nia15a').ReportKind} */ kind, /** @type {Map<string, number>} */ map) {
     if (!map.size) return null;
     const detail = Object.fromEntries([...map.entries()].sort((a, b) => b[1] - a[1]));
     map.clear();
@@ -218,7 +218,7 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
     });
   }
 
-  function endWalk(end) {
+  function endWalk(/** @type {string} */ end) {
     if (!walk) return;
     const rows = [walkRow(walk, end), countRow('use', uses), countRow('warn', warns), ...steps.splice(0)];
     ended = walk.session;
@@ -228,13 +228,13 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
     out(rows.filter(Boolean));
   }
 
-  function startWalk(session, at) {
+  function startWalk(/** @type {unknown} */ session, /** @type {number} */ at) {
     walksSeen += 1;
     walk = newWalk(session, at, loadAt >= 0 && at - loadAt < 600000 ? at - loadAt : null, num(rung().rung, 0, 7, 0), walksSeen === 1, Math.round((at - bootAt) / 100) / 10);
     loadAt = -1;
   }
 
-  function stepRow(what, detail, at) {
+  function stepRow(/** @type {string} */ what, /** @type {unknown} */ detail, /** @type {number} */ at) {
     const d = detail && typeof detail === 'object' ? /** @type {Record<string, unknown>} */ (detail) : {};
     const key = `${what}:${idOf(d.id) || idOf(d.place) || ''}`;
     const prev = stepAt.get(key) ?? (walk ? walk.start : at);
@@ -247,9 +247,9 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
     if (steps.length >= STEP_BATCH) out(steps.splice(0));
   }
 
-  const bump = (map, k) => { const id = idOf(k); if (id) map.set(id, Math.min(1e6, (map.get(id) ?? 0) + 1)); };
+  const bump = (/** @type {Map<string, number>} */ map, /** @type {unknown} */ k) => { const id = idOf(k); if (id) map.set(id, Math.min(1e6, (map.get(id) ?? 0) + 1)); };
 
-  function onCrumb(c, at) {
+  function onCrumb(/** @type {string} */ c, /** @type {number} */ at) {
     const [head, rest] = c.split(/:(.*)/);
     if (head === 'load') { loadAt = at; return; }
     if (c === 'walk-end') { endWalk('home'); return; }
@@ -259,7 +259,7 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
 
   return {
     /** The diagnostics tap (src/diagnostics.js setTap): name, detail, wall-clock time. Never throws. */
-    tap(name, detail, at = now()) {
+    tap(/** @type {string} */ name, /** @type {unknown} */ detail, at = now()) {
       try {
         if (name === 'crumb' && typeof detail === 'string') onCrumb(detail, at);
         else if (name === 'use') bump(uses, detail);
@@ -296,7 +296,7 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
       } catch { /* nothing sent */ }
     },
     /** Each walk frame (src/boot/walkframe.js through the perf log): the clock and the walk (null at home). */
-    frame(t, session) {
+    frame(/** @type {number} */ t, /** @type {unknown} */ session) {
       try {
         if (!session) { ended = null; if (walk) endWalk('other'); return; }
         if (session === ended) return;
@@ -314,9 +314,9 @@ export function createTelemetry({ enabled, send, storage = null, now = () => Dat
       } catch { /* the walk goes on */ }
     },
     /** The app's 'whisker-device' event: heat and Low Power Mode. */
-    onDevice(d) {
+    onDevice(/** @type {{ thermal?: string, lowPower?: unknown } | null | undefined} */ d) {
       if (!d || typeof d !== 'object') return;
-      if (THERMAL.includes(d.thermal)) live = { ...live, thermal: d.thermal };
+      if (THERMAL.includes(/** @type {string} */ (d.thermal))) live = { ...live, thermal: /** @type {string} */ (d.thermal) };
       if (typeof d.lowPower === 'boolean') live = { ...live, lowPower: d.lowPower };
     },
     /** The page is hidden (the app sent away, the tab closed): the counts so far go, and an open walk is kept for the next start. */

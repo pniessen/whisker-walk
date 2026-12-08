@@ -1,5 +1,5 @@
 {
-  "total": 635,
+  "total": 626,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -37,9 +37,7 @@
     "src/fairvoice.js": 1,
     "src/fairwx.js": 1,
     "src/farmanimals.js": 1,
-    "src/farmmodels.js": 5,
-    "src/farmshapes.js": 4,
-    "src/fightcam.js": 1,
+    "src/farmmodels.js": 2,
     "src/foundwear/holidaywear.js": 2,
     "src/foundwear/index.js": 1,
     "src/foundwear/live.js": 1,
@@ -84,7 +82,6 @@
     "src/leadwait.js": 4,
     "src/marketkeeper.js": 1,
     "src/music.js": 1,
-    "src/pathfind.js": 1,
     "src/people/index.js": 1,
     "src/perflog.js": 2,
     "src/perfupload.js": 5,

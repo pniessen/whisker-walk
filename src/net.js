@@ -71,11 +71,11 @@ const NAME_BLOCKLIST = [
 // a way to ASK for the room (the server hands the private channel's name to a caller who knows it).
 export const ROOM_CODE_LENGTH = 6;
 const ROOM_CODE_RE = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
-export const isTypedRoomCode = (code) => typeof code === 'string' && ROOM_CODE_RE.test(code);
+export const isTypedRoomCode = (/** @type {unknown} */ code) => typeof code === 'string' && ROOM_CODE_RE.test(code);
 
 // n random bytes from the browser's crypto. There is no fallback to Math.random: a code that can be
 // predicted is the bug this replaced, so a device without crypto cannot host (generateRoomCode throws).
-function cryptoBytes(n) {
+function cryptoBytes(/** @type {number} */ n) {
   return crypto.getRandomValues(new Uint8Array(n));
 }
 
@@ -94,11 +94,11 @@ export function generateRoomCode(randomBytes = cryptoBytes) {
 
 // What a child typed, made into a code: capitals, and any spaces, dashes or other marks dropped
 // ("abc def" and "abc-def" are ABCDEF). Not checked here: isTypedRoomCode says whether it is a code.
-export function normalizeRoomCode(text) {
+export function normalizeRoomCode(/** @type {unknown} */ text) {
   return typeof text === 'string' ? text.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
 }
 
-export function validPetName(name) {
+export function validPetName(/** @type {unknown} */ name) {
   if (typeof name !== 'string') return false;
   if (!/^[A-Za-z][A-Za-z -]{1,15}$/.test(name)) return false;
   const lower = name.toLowerCase();
@@ -138,9 +138,9 @@ const NEW_NAME_BLOCKLIST = [
 
 // A name a child may pick for her own cat now: validPetName and none of the
 // words above.
-export function goodNewPetName(name) {
+export function goodNewPetName(/** @type {unknown} */ name) {
   if (!validPetName(name)) return false;
-  const lower = name.toLowerCase();
+  const lower = (/** @type {string} */ (name)).toLowerCase();
   return !NEW_NAME_BLOCKLIST.some((bad) => lower.includes(bad));
 }
 
@@ -153,12 +153,12 @@ export const REMOTE_NAME_FALLBACK = 'Mystery Cat';
 // so anything that is not a good pet name (markup, a URL, a phone number,
 // emoji, an RTL override, 500 characters, a rude word) is shown as the
 // fallback. Letters, spaces and hyphens only, so it is also safe as text.
-export function safeRemoteName(raw, fallback = REMOTE_NAME_FALLBACK) {
-  return goodNewPetName(raw) ? raw : fallback;
+export function safeRemoteName(/** @type {unknown} */ raw, fallback = REMOTE_NAME_FALLBACK) {
+  return goodNewPetName(raw) ? /** @type {string} */ (raw) : fallback;
 }
 
 // A remote breed is shown only when it is one of the game's own breed keys.
-export function safeRemoteBreed(raw, fallback = 'cat') {
+export function safeRemoteBreed(/** @type {unknown} */ raw, fallback = 'cat') {
   return typeof raw === 'string' && Object.hasOwn(PERSONALITIES, raw) ? raw : fallback;
 }
 
@@ -227,7 +227,7 @@ export function capRoster(list, selfId) {
   return kept;
 }
 
-function messageSizeOk(msg) {
+function messageSizeOk(/** @type {unknown} */ msg) {
   try {
     return JSON.stringify(msg).length <= MAX_MESSAGE_BYTES;
   } catch (err) {
@@ -236,6 +236,7 @@ function messageSizeOk(msg) {
   }
 }
 
+/** @param {Partial<import('./types/net.js').StateMsg> | null | undefined} msg @returns {msg is import('./types/net.js').StateMsg} */
 function isValidStateMsg(msg) {
   return (
     !!msg &&
@@ -256,6 +257,7 @@ function isValidStateMsg(msg) {
   );
 }
 
+/** @param {Partial<import('./types/net.js').EventMsg> | null | undefined} msg @returns {msg is import('./types/net.js').EventMsg} */
 function isValidEventMsg(msg) {
   return (
     !!msg &&
@@ -267,7 +269,7 @@ function isValidEventMsg(msg) {
   );
 }
 
-function sortRoster(list) {
+function sortRoster(/** @type {import('./types/net.js').PresenceProfile[]} */ list) {
   return [...list].sort((a, b) => (a.playerId < b.playerId ? -1 : a.playerId > b.playerId ? 1 : 0));
 }
 
@@ -298,15 +300,15 @@ function sortRoster(list) {
  * @returns {Net}
  */
 export function createNet(transport, { now = defaultClock } = /** @type {NetOptions} */ ({})) {
-  let selfId = null;
-  let roster = [];
+  let /** @type {string | null} */ selfId = null;
+  let /** @type {import('./types/net.js').PresenceProfile[]} */ roster = [];
   let members = new Set(); // ids in the capped roster
-  const stateHandlers = [];
-  const eventHandlers = [];
-  const chatHandlers = [];
-  const rosterHandlers = [];
-  const sameCatHandlers = [];
-  const removedHandlers = [];
+  const /** @type {((msg: import('./types/net.js').StateMsg) => void)[]} */ stateHandlers = [];
+  const /** @type {((msg: import('./types/net.js').EventMsg) => void)[]} */ eventHandlers = [];
+  const /** @type {((msg: import('./types/net.js').ChatMsg) => void)[]} */ chatHandlers = [];
+  const /** @type {((roster: import('./types/net.js').PresenceProfile[]) => void)[]} */ rosterHandlers = [];
+  const /** @type {(() => void)[]} */ sameCatHandlers = [];
+  const /** @type {(() => void)[]} */ removedHandlers = [];
   let sameCatTold = false; // told once per stretch of "my cat is here twice"
   const limits = {
     state: createTokenBucket(RATE_LIMITS.state, now),
@@ -317,13 +319,13 @@ export function createNet(transport, { now = defaultClock } = /** @type {NetOpti
 
   // The same cat on two devices (cat login M4): presence keys carry a device tag, so both show up.
   // The roster below keeps one (capRoster); the device is told once, so it can say so.
-  function noteSameCat(list) {
+  function noteSameCat(/** @type {import('./types/net.js').PresenceProfile[]} */ list) {
     const twice = selfId != null && Array.isArray(list) && list.filter((p) => p && p.playerId === selfId).length > 1;
     if (twice && !sameCatTold) for (const fn of [...sameCatHandlers]) fn();
     sameCatTold = twice;
   }
 
-  function setRoster(list) {
+  function setRoster(/** @type {import('./types/net.js').PresenceProfile[]} */ list) {
     noteSameCat(list);
     roster = capRoster(list, selfId);
     const next = new Set(roster.map((p) => p.playerId));
@@ -336,11 +338,11 @@ export function createNet(transport, { now = defaultClock } = /** @type {NetOpti
 
   // A message from someone this device is not showing, or past its sender's
   // rate, is dropped silently.
-  function admit(bucket, id) {
+  function admit(/** @type {keyof typeof limits} */ bucket, /** @type {string} */ id) {
     return members.has(id) && limits[bucket].take(id);
   }
 
-  function handleBroadcast(kind, payload) {
+  function handleBroadcast(/** @type {string} */ kind, /** @type {import('./types/net.js').BroadcastPayload} */ payload) {
     if (kind === 'state') {
       if (!isValidStateMsg(payload)) return;
       if (payload.id === selfId) return; // echo suppression
@@ -355,11 +357,11 @@ export function createNet(transport, { now = defaultClock } = /** @type {NetOpti
       if (!isValidChatMsg(payload)) return;
       if (payload.id === selfId) return; // echo suppression
       if (!admit('chat', payload.id)) return;
-      for (const fn of [...chatHandlers]) fn(payload);
+      for (const fn of [...chatHandlers]) fn(/** @type {import('./types/net.js').ChatMsg} */ (payload));
     }
   }
 
-  async function join(roomCode, profile) {
+  async function join(/** @type {string} */ roomCode, /** @type {import('./types/net.js').PresenceProfile} */ profile) {
     selfId = profile.playerId;
     const result = await transport.join(roomCode, profile, {
       onRoster: setRoster,
@@ -378,35 +380,36 @@ export function createNet(transport, { now = defaultClock } = /** @type {NetOpti
   }
 
   // Re-publish this player's profile to the room (a cat or outfit changed).
-  async function updateProfile(profile) {
+  async function updateProfile(/** @type {import('./types/net.js').PresenceProfile} */ profile) {
     if (selfId == null) return;
     await transport.updateProfile?.(profile);
   }
 
   // The host sends a cat away (transport.kick: the server bans it and everyone else moves to a new
   // private channel). True when it went through. A transport with no rooms to guard does nothing.
-  async function kick(targetId) {
+  async function kick(/** @type {unknown} */ targetId) {
     if (selfId == null || typeof targetId !== 'string' || !transport.kick) return false;
     return transport.kick(targetId);
   }
 
-  function sendState(state) {
+  function sendState(/** @type {import('./types/net.js').StateMsg} */ state) {
     if (!isValidStateMsg(state)) return;
     transport.send('state', state);
   }
 
-  function sendEvent(event) {
+  function sendEvent(/** @type {import('./types/net.js').EventMsg} */ event) {
     if (!isValidEventMsg(event)) return;
     transport.send('event', event);
   }
 
-  function sendChat(msg) {
+  function sendChat(/** @type {import('./types/net.js').ChatMsg} */ msg) {
     if (!isValidChatMsg(msg)) return;
     transport.send('chat', msg);
   }
 
   // Adds fn and returns a remover for that one handler (by identity); calling
   // it again does nothing.
+/** @template F @param {F[]} list @param {F} fn */
   function addHandler(list, fn) {
     list.push(fn);
     return () => {
@@ -415,15 +418,15 @@ export function createNet(transport, { now = defaultClock } = /** @type {NetOpti
     };
   }
 
-  function onState(fn) {
+  function onState(/** @type {(msg: import('./types/net.js').StateMsg) => void} */ fn) {
     return addHandler(stateHandlers, fn);
   }
 
-  function onEvent(fn) {
+  function onEvent(/** @type {(msg: import('./types/net.js').EventMsg) => void} */ fn) {
     return addHandler(eventHandlers, fn);
   }
 
-  function onChat(fn) {
+  function onChat(/** @type {(msg: import('./types/net.js').ChatMsg) => void} */ fn) {
     return addHandler(chatHandlers, fn);
   }
 
@@ -437,18 +440,18 @@ export function createNet(transport, { now = defaultClock } = /** @type {NetOpti
   // first populates.
   // Like onRoster, safe to call late: a handler added while the cat is already here twice hears it at once
   // (the join itself may have seen the other device before the caller got to register).
-  function onSameCat(fn) {
+  function onSameCat(/** @type {() => void} */ fn) {
     const off = addHandler(sameCatHandlers, fn);
     if (sameCatTold) fn();
     return off;
   }
 
   // This device was sent away by the host (told once; the room is gone from under it).
-  function onRemoved(fn) {
+  function onRemoved(/** @type {() => void} */ fn) {
     return addHandler(removedHandlers, fn);
   }
 
-  function onRoster(fn) {
+  function onRoster(/** @type {(roster: import('./types/net.js').PresenceProfile[]) => void} */ fn) {
     const off = addHandler(rosterHandlers, fn);
     if (roster.length > 0) fn(roster);
     return off;
@@ -472,13 +475,13 @@ export function createNet(transport, { now = defaultClock } = /** @type {NetOpti
  */
 /** @returns {FakeHub} */
 export function createFakeHub() {
-  const rooms = new Map(); // code -> Map(playerId -> { profile, handlers })
+  const /** @type {Map<string, import('./types/nia15c.js').HubRoom>} */ rooms = new Map(); // code -> Map(playerId -> { profile, handlers })
 
-  function rosterFor(room) {
+  function rosterFor(/** @type {import('./types/nia15c.js').HubRoom} */ room) {
     return Array.from(room.values()).map((entry) => entry.profile);
   }
 
-  function broadcastRoster(room) {
+  function broadcastRoster(/** @type {import('./types/nia15c.js').HubRoom} */ room) {
     const roster = rosterFor(room);
     for (const entry of room.values()) entry.handlers.onRoster(roster);
   }
@@ -491,38 +494,38 @@ export function createFakeHub() {
     const device = ++endpoints;
 
     return {
-      async join(roomCode, profile, handlers) {
+      async join(/** @type {string} */ roomCode, /** @type {import('./types/net.js').PresenceProfile} */ profile, /** @type {import('./types/net.js').TransportHandlers} */ handlers) {
         code = roomCode;
         playerId = presenceKey(profile.playerId, String(device));
         if (!rooms.has(code)) rooms.set(code, new Map());
-        const room = rooms.get(code);
+        const room = /** @type {import('./types/nia15c.js').HubRoom} */ (rooms.get(code));
         room.set(playerId, { profile, handlers });
         joined = true;
         broadcastRoster(room);
         return { ok: true, roster: rosterFor(room) };
       },
 
-      async updateProfile(profile) {
+      async updateProfile(/** @type {import('./types/net.js').PresenceProfile} */ profile) {
         if (!joined) return;
-        const room = rooms.get(code);
-        const entry = room?.get(playerId);
+        const room = rooms.get(/** @type {string} */ (code));
+        const entry = room?.get(/** @type {string} */ (playerId));
         if (!entry) return;
         entry.profile = profile;
-        broadcastRoster(room);
+        broadcastRoster(/** @type {import('./types/nia15c.js').HubRoom} */ (room));
       },
 
-      send(kind, payload) {
+      send(/** @type {string} */ kind, /** @type {unknown} */ payload) {
         if (!joined) return;
-        const room = rooms.get(code);
+        const room = rooms.get(/** @type {string} */ (code));
         if (!room) return;
         for (const entry of room.values()) entry.handlers.onBroadcast(kind, payload);
       },
 
       // The host sends a cat away: its endpoint(s) drop out of the room and are told. (The real transport
       // asks the server, which bans the cat; the fake has no server.)
-      async kick(targetId) {
+      async kick(/** @type {string} */ targetId) {
         if (!joined) return false;
-        const room = rooms.get(code);
+        const room = rooms.get(/** @type {string} */ (code));
         if (!room) return false;
         let any = false;
         for (const [key, entry] of [...room]) {
@@ -537,9 +540,9 @@ export function createFakeHub() {
 
       async leave() {
         if (!joined) return;
-        const room = rooms.get(code);
+        const room = rooms.get(/** @type {string} */ (code));
         if (room) {
-          room.delete(playerId);
+          room.delete(/** @type {string} */ (playerId));
           broadcastRoster(room);
         }
         joined = false;
@@ -552,7 +555,7 @@ export function createFakeHub() {
 
 // The presence key: the cat id and a short tag for the device, so one cat on two devices has two
 // keys (cat login M4). The id the roster and the messages use stays the cat id (it is in the profile).
-export const presenceKey = (playerId, tag) => `${playerId}:${tag}`;
+export const presenceKey = (/** @type {string} */ playerId, /** @type {string} */ tag) => `${playerId}:${tag}`;
 function deviceTag() {
   const a = CODE_ALPHABET;
   let bytes;
@@ -560,7 +563,7 @@ function deviceTag() {
   return Array.from(bytes, (b) => a[b % a.length]).join('');
 }
 
-function flattenPresenceState(state) {
+function flattenPresenceState(/** @type {Record<string, (import('./types/net.js').PresenceProfile & { presence_ref?: unknown })[]>} */ state) {
   const roster = [];
   for (const key in state) {
     const presences = state[key];
@@ -580,7 +583,7 @@ function flattenPresenceState(state) {
 // share one underlying connection instead of each creating their own.
 const clientCache = new Map();
 
-export async function getSupabaseClient(url, key) {
+export async function getSupabaseClient(/** @type {string} */ url, /** @type {string} */ /** @type {string} */ key) {
   if (IS_FAMILY) return null; // the private family build never creates a client
   const cacheKey = url + '|' + key;
   if (!clientCache.has(cacheKey)) {
@@ -642,9 +645,9 @@ export function createSupabaseTransport(url, key, roomApi = null) {
     // silently never delivered to peers, even though createNet is fully
     // wired to route it. Add a new `ch.on('broadcast', ...)` line
     // whenever a new kind is added to handleBroadcast.
-    ch.on('broadcast', { event: 'state' }, ({ payload }) => { if (live()) h.onBroadcast('state', payload); });
-    ch.on('broadcast', { event: 'event' }, ({ payload }) => { if (live()) h.onBroadcast('event', payload); });
-    ch.on('broadcast', { event: 'chat' }, ({ payload }) => { if (live()) h.onBroadcast('chat', payload); });
+    ch.on('broadcast', { event: 'state' }, (/** @type {{ payload?: unknown }} */ { payload }) => { if (live()) h.onBroadcast('state', payload); });
+    ch.on('broadcast', { event: 'event' }, (/** @type {{ payload?: unknown }} */ { payload }) => { if (live()) h.onBroadcast('event', payload); });
+    ch.on('broadcast', { event: 'chat' }, (/** @type {{ payload?: unknown }} */ { payload }) => { if (live()) h.onBroadcast('chat', payload); });
     // 'ctl' is this transport's own: "the host changed who is in the room, ask the server again".
     ch.on('broadcast', { event: 'ctl' }, () => { if (live() && isPrivate) recheck(); });
     ch.on('presence', { event: 'sync' }, () => { if (live()) h.onRoster(flattenPresenceState(ch.presenceState())); });
@@ -660,7 +663,7 @@ export function createSupabaseTransport(url, key, roomApi = null) {
       // channel" — only the former should reject the join promise or
       // tear down the channel; leave() owns teardown from that point on.
       let settled = false;
-      ch.subscribe(async (status) => {
+      ch.subscribe(async (/** @type {string} */ status) => {
         if (status === 'SUBSCRIBED') {
           settled = true;
           channel = ch;
@@ -685,7 +688,7 @@ export function createSupabaseTransport(url, key, roomApi = null) {
   }
 
   // Move to the room's new topic: the new channel first, so a failure keeps the old one.
-  async function switchTo(newTopic) {
+  async function switchTo(/** @type {string} */ newTopic) {
     const old = channel;
     await openChannel(newTopic, true, /** @type {PresenceProfile} */ (current), /** @type {import('./types/net.js').TransportHandlers} */ (handlers));
     topic = newTopic;
