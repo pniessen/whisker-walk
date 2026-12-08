@@ -4,13 +4,13 @@
 import { addPhrases, phrase } from '../clanphrases.js';
 
 export const MONTHLY_LINES = Object.freeze({
-  'monthly.intro.mitten': (n) => `This month: ${n} lost mittens to find, over as many walks as you like! 🧤`,
-  'monthly.intro.note': (n) => `This month: ${n} kind notes to find in the Market, over as many walks as you like! 💌`,
-  'monthly.intro.clover': (n) => `This month: ${n} lucky clovers to find in the Park, over as many walks as you like! 🍀`,
-  'monthly.find.mitten': (k, n) => `A lost mitten! That is ${k} of ${n}. 🧤`,
-  'monthly.find.note': (k, n) => `A kind note! That is ${k} of ${n}. 💌`,
-  'monthly.find.clover': (k, n) => `A lucky clover! That is ${k} of ${n}. 🍀`,
-  'monthly.done': (name) => `That is all of them! The ${name} is yours for keeps. 🌟`,
-  'monthly.partner': (name) => `${name} found one, and it counts for you both.`,
+  'monthly.intro.mitten': (/** @type {number} */ n) => `This month: ${n} lost mittens to find, over as many walks as you like! 🧤`,
+  'monthly.intro.note': (/** @type {number} */ n) => `This month: ${n} kind notes to find in the Market, over as many walks as you like! 💌`,
+  'monthly.intro.clover': (/** @type {number} */ n) => `This month: ${n} lucky clovers to find in the Park, over as many walks as you like! 🍀`,
+  'monthly.find.mitten': (/** @type {number} */ k, /** @type {number} */ n) => `A lost mitten! That is ${k} of ${n}. 🧤`,
+  'monthly.find.note': (/** @type {number} */ k, /** @type {number} */ n) => `A kind note! That is ${k} of ${n}. 💌`,
+  'monthly.find.clover': (/** @type {number} */ k, /** @type {number} */ n) => `A lucky clover! That is ${k} of ${n}. 🍀`,
+  'monthly.done': (/** @type {string} */ name) => `That is all of them! The ${name} is yours for keeps. 🌟`,
+  'monthly.partner': (/** @type {string} */ name) => `${name} found one, and it counts for you both.`,
 });
 addPhrases(MONTHLY_LINES);

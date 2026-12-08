@@ -410,7 +410,7 @@ export const MERGE_RULES = Object.freeze({
   // The Secret Garden: three-way against the base (a plant or gather on one side wins), the larger growth span per bed; gardenseeds.js.
   garden: (r) => mergeGarden(r.L.garden, r.C.garden, r.B && r.B.garden ? sanitizeGarden(r.B.garden) : null),
   // The monthly errand's finds (format 6): the same month is the union of both sides' finds, else the later month; monthlysave.js.
-  monthly: (r) => mergeMonthly(sanitizeMonthly(r.L.monthly), sanitizeMonthly(r.C.monthly)),
+  monthly: (/** @type {{ L: Record<string, unknown>, C: Record<string, unknown> }} */ r) => mergeMonthly(sanitizeMonthly(r.L.monthly), sanitizeMonthly(r.C.monthly)),
   trialRule: (r) => Math.max(num(r.L.trialRule), num(r.C.trialRule)), // the migration marker: once run on either side, run
 });
 

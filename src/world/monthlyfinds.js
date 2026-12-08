@@ -12,7 +12,7 @@ import { monthlyEvent, monthlyOn, MONTHLY_CATALOG, MONTHLY_EVENTS } from '../mon
 export const MONTHLY_KIND = 'monthly';
 
 // The spots of a place, in a fixed order: its four find spots, then its three snow-star spots (each place has at least five of them).
-const spotsOf = (area) => [...(Object.hasOwn(HOLIDAY_FIND_SPOTS, area) ? HOLIDAY_FIND_SPOTS[area] : []), ...(Object.hasOwn(HOLIDAY_STAR_SPOTS, area) ? HOLIDAY_STAR_SPOTS[area] : [])];
+const spotsOf = (/** @type {string} */ area) => [...(Object.hasOwn(HOLIDAY_FIND_SPOTS, area) ? HOLIDAY_FIND_SPOTS[/** @type {keyof typeof HOLIDAY_FIND_SPOTS} */ (area)] : []), ...(Object.hasOwn(HOLIDAY_STAR_SPOTS, area) ? HOLIDAY_STAR_SPOTS[/** @type {keyof typeof HOLIDAY_STAR_SPOTS} */ (area)] : [])];
 
 // planMonthlyFinds({ areaId, owned, monthly, isDen, lessonKind, now }) -> [{ id, kind: 'monthly', look, monthly, holiday: null, x, z }]: the event's things
 // still to find in its own place (`monthly` is the save's hunt: the ones already kept are left out), or none (flag off, outside the event, another
@@ -25,11 +25,12 @@ export function planMonthlyFinds({ areaId, owned = [], monthly = null, isDen = f
 }
 
 // The words (literal ids, so the phrase-table test sees each one).
-const INTRO = { mitten: (n) => phrase('monthly.intro.mitten', n), note: (n) => phrase('monthly.intro.note', n), clover: (n) => phrase('monthly.intro.clover', n) };
-const FOUND = { mitten: (k, n) => phrase('monthly.find.mitten', k, n), note: (k, n) => phrase('monthly.find.note', k, n), clover: (k, n) => phrase('monthly.find.clover', k, n) };
+/** @type {Record<string, (n: number) => string>} */ const INTRO = { mitten: (n) => phrase('monthly.intro.mitten', n), note: (n) => phrase('monthly.intro.note', n), clover: (n) => phrase('monthly.intro.clover', n) };
+/** @type {Record<string, (k: number, n: number) => string>} */ const FOUND = { mitten: (k, n) => phrase('monthly.find.mitten', k, n), note: (k, n) => phrase('monthly.find.note', k, n), clover: (k, n) => phrase('monthly.find.clover', k, n) };
 // The event a hidden thing belongs to (its plan entry names the month).
-const eventOf = (f) => (f ? MONTHLY_EVENTS.find((e) => e.month === f.monthly) ?? null : null);
+const eventOf = (/** @type {{ monthly?: string } | null | undefined} */ f) => (f ? MONTHLY_EVENTS.find((e) => e.month === f.monthly) ?? null : null);
 // The card the walk shows once on arrival (it rides session.arrivalLine): the hunt (the toast is short on a phone: the prize's name comes with the last find). '' when there is nothing to hunt.
+/** @param {Array<{ kind: string, monthly?: string }>} plan */
 export function monthlyIntro(plan) { // plan: the things still to find
   const things = plan.filter((f) => f.kind === MONTHLY_KIND);
   const e = eventOf(things[0]);
@@ -37,6 +38,8 @@ export function monthlyIntro(plan) { // plan: the things still to find
 }
 
 // The hidden things' shapes, each a few primitives in the holiday kit (F.box, F.ball, F.cyl): about 100 triangles at most, 0.4 across.
+/** @typedef {Record<string, Function>} Kit */
+/** @type {Readonly<Record<string, (F: Kit) => void>>} */
 export const LOOKS = Object.freeze({
   // a red mitten with a white cuff and a thumb
   mitten: (F) => { F.box(0.2, 0.26, 0.07, 0, 0.14, 0, 0xd8403c); F.box(0.12, 0.1, 0.07, -0.12, 0.12, 0, 0xd8403c, { tilt: 0.7 }); F.box(0.22, 0.07, 0.08, 0, 0, 0, 0xf4f1ea); },
@@ -48,6 +51,8 @@ export const LOOKS = Object.freeze({
 
 // One pick-up (`f` is one of the plan's monthly things, already off the ground and marked in the walk's log). The find is kept in the save
 // (keepMonthlyFind), so it counts on every later walk; the last one gives the piece. Returns true (the walk's note is written).
+/** @typedef {{ progression: ReturnType<typeof import('../progression.js').createProgression>, log?: unknown, hud: { toast: (s: string) => void }, audio?: { fanfare?: () => void } | null, by?: string, petName?: string | null }} MonthlyCtx */
+/** @param {{ n: number, look: string, monthly?: string }} f @param {unknown} _things @param {MonthlyCtx} ctx */
 export function handleMonthly(f, _things, { progression, log, hud, audio, by = 'me', petName = null }) {
   void log;
   const e = eventOf(f);

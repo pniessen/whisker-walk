@@ -18,7 +18,7 @@ export const MONTHLY_EVENTS = Object.freeze([
   Object.freeze({ month: '2027-03', from: [2027, 3, 1], to: [2027, 4, 1], area: 'park', look: 'clover', count: 5, piece: 'clovercap' }),
 ]);
 
-const earned = (id, slot, emoji, month, name) => Object.freeze({ id, slot, emoji, month, name });
+const earned = (/** @type {string} */ id, /** @type {string} */ slot, /** @type {string} */ emoji, /** @type {string} */ month, /** @type {() => string} */ name) => Object.freeze({ id, slot, emoji, month, name });
 export const MONTHLY_WEAR = Object.freeze([
   // Meshes: hats.js (cosybeanie is the Beanie's shape, kindnesscap and clovercap the Peaked Cap's), foundhead.js (Hagrid's).
   earned('cosybeanie', 'head', '🧶', '2027-01', () => phrase('wear.cosybeanie.name')),
@@ -49,7 +49,7 @@ export function monthlyOn() {
   try { const v = new URLSearchParams(globalThis.location?.search).get('monthly'); return v === '1' || monthlyPin() !== null; } catch { return false; }
 }
 // For tests and harness pages: true or false forces it, a 'YYYY-MM' string forces it on and pins that month, null reads the address bar.
-export function setMonthly(value) { forced = value === null || value === undefined ? null : value; }
+export function setMonthly(/** @type {boolean | string | null | undefined} */ value) { forced = value === null || value === undefined ? null : value; }
 
 // The event whose window holds `now` (or the pinned one), or null: nothing off, or in a month with no entry yet.
 export function monthlyEvent(now = new Date()) {
@@ -62,7 +62,7 @@ export function monthlyEvent(now = new Date()) {
 }
 
 // Has `piece`'s month begun (so the dress-up may show its "earned in the monthly errand" card)? Never when the events are off.
-export function monthlyPieceShown(monthKey, now = new Date()) {
+export function monthlyPieceShown(/** @type {string} */ monthKey, now = new Date()) {
   if (!monthlyOn() || typeof monthKey !== 'string') return false;
   const pin = monthlyPin();
   const t = now instanceof Date ? now.getTime() : Number(now);
@@ -70,4 +70,4 @@ export function monthlyPieceShown(monthKey, now = new Date()) {
   return !!e && (pin ? pin >= monthKey : t >= at([...e.from]));
 }
 
-export const monthlyEventOf = (id) => MONTHLY_EVENTS.find((e) => e.piece === id) ?? null;
+export const monthlyEventOf = (/** @type {string} */ id) => MONTHLY_EVENTS.find((e) => e.piece === id) ?? null;

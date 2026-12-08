@@ -341,10 +341,10 @@ function wizard(simple) {
 // white pompom on top.
 const BEANIE = { shell: 1.06, rimFront: 0.09, rimBack: 0.02, cuffH: 0.036, cuffOut: 0.022, pompom: 0.034 };
 // The holiday caps (src/foundwear/holidaywear.js) are this cap in other colours: a white cuff and pompom on red, an icy knit with a blue cuff.
-const BEANIE_LOOK = { body: BEANIE_COLOR, pom: POMPOM };
+/** @type {{ body: number, pom: number, cuff?: number }} */ const BEANIE_LOOK = { body: BEANIE_COLOR, pom: POMPOM };
 const redcozyhat = (simple) => beanie(simple, 'redcozyhat', { body: 0xc8303a, cuff: 0xf5f1e8, pom: 0xfbfaf6 });
 const bluestarbeanie = (simple) => beanie(simple, 'bluestarbeanie', { body: 0x2f5fb0, cuff: 0xdfe6ee, pom: 0xf4f7fb });
-const snowcap = (simple) => beanie(simple, 'snowcap', { body: 0xe6eef8, cuff: 0x7aaee0, pom: 0xffffff }), cosybeanie = (simple) => beanie(simple, 'cosybeanie', { body: 0x3a4f8c, cuff: 0xf0c75a, pom: 0xf0c75a }); // (cosybeanie: January's monthly piece, src/monthly.js)
+const snowcap = (simple) => beanie(simple, 'snowcap', { body: 0xe6eef8, cuff: 0x7aaee0, pom: 0xffffff }), cosybeanie = (/** @type {boolean} */ simple) => beanie(simple, 'cosybeanie', { body: 0x3a4f8c, cuff: 0xf0c75a, pom: 0xf0c75a }); // (cosybeanie: January's monthly piece, src/monthly.js)
 const beanieRim = (phi) => (BEANIE.rimFront + BEANIE.rimBack) / 2 + ((BEANIE.rimFront - BEANIE.rimBack) / 2) * Math.cos(phi);
 function beanie(simple, id = 'beanie', L = BEANIE_LOOK) {
   const segs = simple ? 12 : 24, rows = simple ? 5 : 7;
