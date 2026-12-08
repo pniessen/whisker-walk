@@ -161,7 +161,7 @@ describe('the Fairground rides credit the household once', () => {
   it('the first frame on a ride credits it once; a whole swing alone pays one lap', () => {
     const m = rigRides();
     expect(m.r.jump(m.s, m.mover)).toBe(true);
-    for (let i = 0; i < 5; i++) m.r.frame(0.05, m.s, m.mover);
+    for (let i = 0; i < 16; i++) m.r.frame(0.05, m.s, m.mover);
     expect(m.calls).toEqual([['ride', 'boat']]);
     m.boat.calm = false; m.r.frame(0.05, m.s, m.mover); m.r.frame(0.05, m.s, m.mover);
     m.boat.calm = true; m.r.frame(0.05, m.s, m.mover); m.r.frame(0.05, m.s, m.mover);
