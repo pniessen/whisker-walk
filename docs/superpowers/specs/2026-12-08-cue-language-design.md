@@ -42,6 +42,16 @@ longest and least familiar, so they need the most. Draft levels, to be tuned in 
 | Map pin | no | yes | yes |
 | One line from a character | never | on a third ask | on a second ask |
 
+**Where the timings come from.** Jobs already use 40 s and 90 s (`src/jobs/ladder.js`), and the Long Dry uses 25/45/70 s
+(`src/placestory/longdry/core.js`). The table keeps both. The reason they differ: a job is a small puzzle, where finding is the fun,
+and she can walk away from it. A story step carries the plot, and a child stuck on one stalls the whole story.
+
+**Asking for help: one way, everywhere.** Today there are three. In a job she taps the job card or sniffs. In the Park story
+she meows near the oak. In the Reef and the Crystal Cave any meow shows the goal ring for 6 s. From now on: **meow is asking**
+(the V key, the meow button on touch, a pad button), in every errand, job and story. Tapping the task card does the same.
+The sniff stays the Nose (scent and the paw trail). Each ask within a minute climbs one rung: first the Pillar,
+then the paw trail, then one line from a character, whichever of those the task's level allows.
+
 **The first time counts as harder.** The first errand of each kind gets job-level help. A job she has finished once drops to
 errand-level help when it comes round again. HQ's proposal: help follows what she has not seen yet, not only the kind of task.
 
