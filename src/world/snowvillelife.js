@@ -21,7 +21,7 @@ import * as M from './snowvillemission.js';
 import * as S from './snowvillestory.js';
 import { snowY } from './snowvilleplan.js';
 import { dotTexture } from './snowvilleparts.js';
-import { createPromptArbiter } from './promptarbiter.js';
+import { createPromptArbiter } from './promptarbiter.js'; import { carryAtMouth } from './carryspot.js';
 import { ST } from './snowvillestages.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
@@ -273,11 +273,9 @@ export function createTilly(ctx) {
     const mode = candleMode(i);
     const g = candles[i];
     let x = c.x; let z = c.z; let y = S.candleWorldY(c) - S.CANDLE_Y + 0.02;
-    if (mode === 'carried' && catPos) {
-      const yaw = session?.cat?.rotation?.y ?? 0;
-      x = catPos.x + Math.sin(yaw) * 0.5; z = catPos.z + Math.cos(yaw) * 0.5; y = catPos.y + 0.18;
-    } else if (mode === 'given') { const l = LANT[i]; x = l.x + 0.5; z = l.z; y = snowY(l.x, l.z) + l.h - 0.6; }
+    if (mode === 'given') { const l = LANT[i]; x = l.x + 0.5; z = l.z; y = snowY(l.x, l.z) + l.h - 0.6; }
     g.position.set(x, y, z);
+    if (mode === 'carried' && catPos) carryAtMouth(g, session?.cat, catPos, catPos.y + 0.18, 0.11);
     g.visible = mode !== 'given'; // a lit candle is inside its lantern
     const gl = glints[i];
     gl.visible = mode === 'home' && wanted() === i;

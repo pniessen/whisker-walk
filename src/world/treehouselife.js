@@ -19,7 +19,7 @@ import { bus } from '../events.js';
 import * as M from './treehousemission.js';
 import * as S from './treehousestory.js';
 import { isLowTier } from './treehouselight.js';
-import { createPromptArbiter } from './promptarbiter.js';
+import { createPromptArbiter } from './promptarbiter.js'; import { carryAtMouth } from './carryspot.js';
 import { ST } from './treehousestages.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
@@ -247,11 +247,9 @@ export function createNutmeg(ctx) {
     const mode = letterMode(i);
     const g = letters[i];
     let x = l.x; let z = l.z; let y = l.y + 0.02;
-    if (mode === 'carried' && catPos) {
-      const yaw = session?.cat?.rotation?.y ?? 0;
-      x = catPos.x + Math.sin(yaw) * 0.5; z = catPos.z + Math.cos(yaw) * 0.5; y = (catPos.y ?? 0) + 0.18;
-    } else if (mode === 'posted') { const h = HOUSES[i]; x = h.sill.x; y = h.sill.y; z = h.sill.z; }
+    if (mode === 'posted') { const h = HOUSES[i]; x = h.sill.x; y = h.sill.y; z = h.sill.z; }
     g.position.set(x, y, z);
+    if (mode === 'carried' && catPos) carryAtMouth(g, session?.cat, catPos, (catPos.y ?? 0) + 0.18);
     g.visible = true;
     const gl = glints[i];
     gl.visible = mode === 'home' && wanted() === i;
