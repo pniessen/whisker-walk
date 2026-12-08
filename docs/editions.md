@@ -9,12 +9,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 11 | 0 |
-| ios | 0 | 9 | 0 |
-| android | 0 | 9 | 0 |
-| board | 0 | 10 | 0 |
-| family | 0 | 11 | 0 |
-| swift | 20 | 0 | 3 |
+| web | 0 | 13 | 0 |
+| ios | 0 | 11 | 0 |
+| android | 0 | 11 | 0 |
+| board | 0 | 12 | 0 |
+| family | 0 | 13 | 0 |
+| swift | 21 | 0 | 3 |
 
 ## All entries
 
@@ -61,6 +61,8 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | walk-around-map | ?map (off; ?map=new / ?map=old sets it) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
+| monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
+| park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
 | raft-arc | ?raft (off) | flag | flag | flag | flag | flag | missing |
 | long-dry | ?longdry (on; ?longdry=0 turns it off) | on | on | on | on | on | missing |
 | mochi-arc | ?mochi (on; ?mochi=0 turns it off) | on | on | on | on | on | on |
