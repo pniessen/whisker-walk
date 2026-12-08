@@ -36,7 +36,7 @@ describe('the Ready? and pause cards', () => {
     expect(hint).not.toContain(' · '); // a grid of glyph + word pairs, no dots
     expect(hint.match(/hint-seg/g)).toHaveLength(7); // walk look jump do-it meow photo zoom; pause is the card you are on
     expect(hint).not.toMatch(/WASD|Shift|Space|Esc|⟦/);
-    expect(h).toMatch(/<button id="btn-resume" class="primary">Keep exploring <svg [^]*<\/svg><\/button>/);
+    expect(h).toMatch(/<button id="btn-resume" class="choice choice-stay">Keep exploring <svg [^]*<\/svg><\/button>/);
     expect(h).not.toContain('(click)');
   });
 
