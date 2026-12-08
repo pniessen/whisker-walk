@@ -7,3 +7,5 @@ export { createRedeemer, renderRedeemHtml } from '../redeem.js';
 export { attachMapPan } from './mappan.js';
 export { renderSkillsHtml, renderFightMovesHtml } from './skillsheet.js';
 export { renderColonyHtml } from './colonysheet.js';
+export { renderBackups, onlineDeleteAsk, onlineDeleteMessage, BACKUP_ASK } from './settingssheet.js';
+export { renderWalkTogetherHtml, renderFriendCodeHtml, renderPlayerPetsHtml, renderStrayFriendsHtml } from './togethersheet.js';

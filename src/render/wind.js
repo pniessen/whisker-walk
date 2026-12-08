@@ -68,7 +68,7 @@ export const GUST_DEPTH = 0.4;
 // only a few degrees — see test/wind.test.js's bound check.
 export const MAX_INTENSITY = 2;
 
-function clamp(v, lo, hi) {
+function clamp(/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
@@ -94,7 +94,7 @@ function clamp(v, lo, hi) {
 // SAME tree without either of them drawing from anything shared or ordered
 // at all: it's arithmetic on a coordinate both clients already agree on,
 // because both built the same world from the same area data.
-export function windPhase(x, z) {
+export function windPhase(/** @type {number} */ x, /** @type {number} */ z) {
   const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
   return (h - Math.floor(h)) * Math.PI * 2;
 }
@@ -114,7 +114,7 @@ export function windPhase(x, z) {
 // everything at once, which dispose() covers (see main.js's other per-area
 // systems — skyLife, weather, fx — for the same shape).
 export function createWind(/** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
-  const entries = [];
+  /** @type {{ object3d: THREE.Object3D, target: THREE.Object3D, pivotInfo: { parent: THREE.Object3D, originalPosition: THREE.Vector3 } | null, baseRotX: number, baseRotZ: number, amp: number, freq: number, phase: number, sidePhase: number }[]} */ const entries = [];
 
   // add(object3d, opts) — register one object for sway.
   //
@@ -163,7 +163,7 @@ export function createWind(/** @type {{ reducedMotion?: boolean }} */ { reducedM
   // fixture, or a caller that registers before scene.add()), pivotY is
   // silently ignored and object3d is rotated directly instead of throwing —
   // there is nothing to reparent it under.
-  function add(object3d, opts = {}) {
+  function add(/** @type {THREE.Object3D} */ object3d, /** @type {{ sizeHint?: number, amplitude?: number, frequency?: number, pivotY?: number }} */ opts = {}) {
     const sizeHint = typeof opts.sizeHint === 'number' && opts.sizeHint > 0
       ? opts.sizeHint
       : (object3d.scale.x + object3d.scale.y + object3d.scale.z) / 3;
@@ -228,7 +228,7 @@ export function createWind(/** @type {{ reducedMotion?: boolean }} */ { reducedM
   // Allocates nothing: every value below is a local primitive (numbers), and
   // the loop only assigns into `.rotation.x/z`, which THREE.Object3D already
   // owns — no per-frame object, array, or vector is created.
-  function update(t, intensity = 1) {
+  function update(/** @type {number} */ t, intensity = 1) {
     if (reducedMotion) return; // kill the sway entirely — same "drop the exaggeration" rule as cat/animator.js's body-bob and fx.js's particles
     const gust = (1 + GUST_DEPTH * Math.sin(t * GUST_FREQUENCY)) * clamp(intensity, 0, MAX_INTENSITY);
     for (let i = 0; i < entries.length; i++) {
@@ -260,7 +260,7 @@ export function createWind(/** @type {{ reducedMotion?: boolean }} */ { reducedM
   // remove(object3d) — stop swaying ONE object and put it back as add() found
   // it (bigger areas: a strip tile's trees come and go during a walk). Nothing
   // happens for an object that was never added.
-  function remove(object3d) {
+  function remove(/** @type {THREE.Object3D} */ object3d) {
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i];
       if (e.object3d !== object3d) continue;

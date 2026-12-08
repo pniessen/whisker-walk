@@ -496,6 +496,7 @@ const LATER = Object.freeze({
   // ---- the passport's new-stamp line and the pause card's Back button (interconnectivity I4) ----
   'passport.stamp': (place) => `A new stamp: ${place}`,
   'walk.back': (place) => `Back to ${place}`,
+  'goals.home': 'All done! Head home whenever you like 🏡',
   // Light the Lights (src/game/winterlights.js): the walk summary's lines, the same in every set
   'winter.lit': (n) => `✨ ${n} more ${n === 1 ? 'light is' : 'lights are'} lit here`,
   'winter.piece': (name) => `The ${name} is yours for keeps! ✨`,
@@ -644,6 +645,11 @@ const LATER = Object.freeze({
   'wear.snowhelmet.name': 'Snowmobile Helmet', // (a placeholder name too)
   // The Treehouse village's found cap (a placeholder name, the same in every set)
   'wear.canopycap.name': 'Canopy Cap',
+  // The monthly events' earned pieces (src/monthly.js), the same in every set.
+  'wear.cosybeanie.name': 'Cosy Mitten Beanie',
+  'wear.kindnesscap.name': 'Kindness Cap',
+  'wear.clovercap.name': 'Lucky Clover Cap',
+  'wear.monthlyPrize': 'Earned in a monthly hunt',
   // The holiday outfits (src/foundwear/holidaywear.js): real-world holiday words, the same in every set. Winter Lights, earned.
   'wear.lanterncharm.name': 'Lantern Charm',
   'wear.snowcap.name': 'Snow Cap',

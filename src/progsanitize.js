@@ -60,7 +60,7 @@ import { RANK_KEYS } from './wordset.js';
 import { DEFAULT_EDITION, sanitizeEdition, legacyCarry } from './edition.js';
 import { prizesWonBy } from './visits.js';
 import { fairPrizesWonBy } from './fairprizes.js';
-import { sanitizeHolidays, holidayPiecesOwned, sanitizeHolidayFinds } from './foundwear/holidaywear.js';
+import { sanitizeHolidays, holidayPiecesOwned, sanitizeHolidayFinds } from './foundwear/holidaywear.js'; import { emptyMonthly, sanitizeMonthly } from './monthlysave.js'; // monthly events
 import { sanitizeEvents, eventWear } from './giftevents.js';
 import { emptyMarks, sanitizeMarks } from './marks.js';
 import { HINT_IDS, HINT_COUNT_MAX } from './hints.js';
@@ -343,7 +343,7 @@ export function defaultState() {
     // Her own cats that a cat-login merge had no free slot for (src/catmerge.js).
     // Never deleted: one wakes into a slot when a slot is free. Additive, so
     // SAVE_VERSION stays 4: an older save has none.
-    sleepingCats: [], garden: emptyGarden(), // garden: the Secret Garden's seeds and four beds (src/gardenseeds.js)
+    sleepingCats: [], monthly: emptyMonthly(), garden: emptyGarden(), // garden: the Secret Garden's seeds and four beds (src/gardenseeds.js)
     trialRule: 1, // skill trials (spec 2026-12-03 §6.2): a fresh save starts under the trial rule; an older one has none (src/skillwrites.js)
     catStats: {}, catStatsSince: null, catRanks: {}, catRanksSince: null, catRoles: {}, // per cat: growth and skills (src/catstats/save.js), rank (src/catranks.js), each with the day its one-time conversion ran
   };
@@ -619,7 +619,7 @@ export function sanitizeState(parsed) {
     events,
     holidays,
     holidayFinds: sanitizeHolidayFinds(parsed.holidayFinds, HOLIDAY_AREAS),
-    sleepingCats: sanitizeSleepingCats(parsed.sleepingCats), garden: sanitizeGarden(parsed.garden),
+    sleepingCats: sanitizeSleepingCats(parsed.sleepingCats), monthly: sanitizeMonthly(parsed.monthly), garden: sanitizeGarden(parsed.garden),
     trialRule: parsed.trialRule === 1 ? 1 : 0, // only the number 1; adopt() migrates anything else once
     catStats, catStatsSince: cleanSince(parsed.catStatsSince), catRanks, catRanksSince: cleanSince(parsed.catRanksSince), catRoles,
   };

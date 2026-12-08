@@ -9,6 +9,7 @@ import { walkMapModel, tripTo, tripToPoint } from './model.js';
 import { stopHtml, barHtml, cardHtml, listHtml } from './views.js';
 import { TAP_SNAP } from './graph.js';
 import { createWalker } from './walker.js';
+import { createGestures, wheelIntent, keyIntent, padCamera } from './gestures.js';
 import { stickToMove } from '../gamepadinput.js';
 import { createWorldScene } from './scene.js';
 import { buildCat } from '../cat/model.js';
@@ -18,10 +19,12 @@ import { thumbUrl } from './thumbs.js';
 import { themeCue } from '../music.js';
 import './worldwalk.css';
 
-const TAP_PX = 10;
-const TAP_MS = 700;
-const DRAG_FULL = 70; // px of a drag that is a full push
 const stopOfNode = (node) => (node ? node.replace(/#gate$/, '') : null);
+
+/** The first standard game pad, or null. */
+function standardPad() {
+  try { return [...(globalThis.navigator?.getGamepads?.() ?? [])].find((p) => p?.connected && p.mapping === 'standard') ?? null; } catch { return null; }
+}
 
 /** The hand on the map this frame: held arrows, the pad's left stick, or a drag. The strongest wins. */
 function handPush(/** @type {Set<string>} */ held, /** @type {{ x: number, z: number, mag: number } | null} */ drag) {
@@ -30,11 +33,31 @@ function handPush(/** @type {Set<string>} */ held, /** @type {{ x: number, z: nu
   let mag = dx || dz ? 1 : 0;
   if (mag) { const n = Math.hypot(dx, dz); dx /= n; dz /= n; }
   if (drag && drag.mag > mag) ({ x: dx, z: dz, mag } = drag);
-  try {
-    const pad = [...(globalThis.navigator?.getGamepads?.() ?? [])].find((p) => p?.connected && p.mapping === 'standard');
-    if (pad) { const s = stickToMove(pad.axes[0], pad.axes[1]); if (s.mag > mag) ({ x: dx, z: dz, mag } = s); }
-  } catch { /* no pad */ }
+  const pad = standardPad();
+  if (pad) { const s = stickToMove(pad.axes[0], pad.axes[1]); if (s.mag > mag) ({ x: dx, z: dz, mag } = s); }
   return { dx, dz, mag };
+}
+
+/**
+ * The map's own events: pointers, the wheel and the right button go through the gesture reader (gestures.js) to `apply`.
+ * @param {HTMLElement} view @param {ReturnType<typeof createGestures>} gestures
+ * @param {(list: import('./gestures.js').Intent[]) => void} apply @param {() => boolean} canWheel
+ */
+function listenView(view, gestures, apply, canWheel) {
+  const point = (/** @type {PointerEvent} */ ev) => { const r = view.getBoundingClientRect(); return { id: ev.pointerId, x: ev.clientX - r.left, y: ev.clientY - r.top, type: ev.pointerType, button: ev.button }; };
+  const onStop = (/** @type {Event} */ ev) => !!(/** @type {Element | null} */ (ev.target))?.closest?.('[data-wwm-stop]');
+  const capture = (/** @type {PointerEvent} */ ev) => { try { view.setPointerCapture?.(ev.pointerId); } catch { /* a nicety */ } };
+  view.addEventListener('pointerdown', (ev) => {
+    if (onStop(ev) && gestures.mode === 'none') return; // a place's own button
+    const p = point(ev);
+    if (p.type === 'mouse' && p.button > 0) capture(ev);
+    apply(gestures.down(p));
+  });
+  view.addEventListener('pointermove', (ev) => { const out = gestures.move(point(ev)); if (out.some((i) => i.walk)) capture(ev); apply(out); });
+  view.addEventListener('pointerup', (ev) => { const out = gestures.up(point(ev)); apply(onStop(ev) ? out.filter((i) => !i.tap) : out); });
+  view.addEventListener('pointercancel', (ev) => apply(gestures.cancel(ev.pointerId)));
+  view.addEventListener('wheel', (ev) => { const it = canWheel() ? wheelIntent(ev) : null; if (it) { ev.preventDefault(); apply([it]); } }, { passive: false });
+  view.addEventListener('contextmenu', (ev) => ev.preventDefault()); // the right button looks around
 }
 
 /**
@@ -65,7 +88,9 @@ export function createWalkMap(deps) {
   let scene = /** @type {ReturnType<typeof createWorldScene> | null} */ (null);
   let sceneFailed = false;
   let ro = /** @type {ResizeObserver | null} */ (null);
-  let down = /** @type {{ x: number, y: number, t: number, id: number } | null} */ (null);
+  const gestures = createGestures();
+  let looking = false; // a hand is moving the view this frame, so her walking does not pull it back yet
+  let barSig = '';
   const held = new Set(); // arrow keys held now
   let drag = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // a finger or a mouse dragging on the map: a stick
 
@@ -87,7 +112,7 @@ export function createWalkMap(deps) {
 
   // ---- the page's pieces (views.js draws them) ---------------------------------------------------------------------
   function drawStops() { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dirty = true; positionStops(); }
-  function drawBar() { barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene }); }
+  function drawBar() { barSig = `${!!scene?.overview}|${!!scene?.cam.panned}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, back: !!scene?.cam.panned }); }
   function drawHint() { hintEl.textContent = sceneFailed ? phrase('wwm.nopicture') : phrase(isTouch() ? 'wwm.hint.touch' : 'wwm.hint.keys'); }
   function paintLayers() {
     cardSlot.innerHTML = cardId ? cardHtml(model, state, cardId, picture) : '';
@@ -159,6 +184,7 @@ export function createWalkMap(deps) {
     last = ts;
     if (scene) {
       steer(dt);
+      lookAround(dt);
       walker.tick(dt);
       applyCat();
       const cat = scene.catObject;
@@ -166,6 +192,7 @@ export function createWalkMap(deps) {
         try { animateCat(cat, walker.moving ? 'follow' : 'requestPet', ts / 1000, walker.moving ? 4 : 0, reduced); } catch { /* a cat that cannot pose still stands */ }
       }
       const moved = scene.step(dt);
+      if (`${scene.overview}|${scene.cam.panned}` !== barSig) drawBar(); // the whole-map and back-to-cat buttons follow the camera
       if (moved || walker.moving || dirty) positionStops();
       const idle = !walker.moving && !moved && !dirty;
       if (!idle || ts - lastRender > (reduced ? 1000 : 66)) { scene.render(ts / 1000); lastRender = ts; }
@@ -208,38 +235,33 @@ export function createWalkMap(deps) {
     const r = view.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
     scene.resize(r.width, r.height);
-    scene.setOverview(scene.overview);
     applyCat();
     dirty = true;
     positionStops();
   }
 
   // ---- input --------------------------------------------------------------------------------------------------------
-  const point = (ev) => { const r = view.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
-  view.addEventListener('pointerdown', (ev) => {
-    if (ev.target?.closest?.('[data-wwm-stop]') || (ev.button !== undefined && ev.button > 0)) return;
-    walker.cancel(); // any input stops her
-    down = { ...point(ev), t: Date.now(), id: ev.pointerId };
-  });
-  view.addEventListener('pointermove', (ev) => {
-    if (!down || down.id !== ev.pointerId) return;
-    const p = point(ev);
-    const vx = p.x - down.x, vy = p.y - down.y, n = Math.hypot(vx, vy);
-    if (n <= TAP_PX) { drag = null; return; }
-    drag = { x: vx / n, z: vy / n, mag: Math.min(1, (n - TAP_PX) / DRAG_FULL + 0.35) }; // screen right is east, screen down is south
-    try { view.setPointerCapture?.(ev.pointerId); } catch { /* a nicety */ }
-  });
-  view.addEventListener('pointerup', (ev) => {
-    drag = null;
-    const d = down; down = null;
-    if (!d || !scene || ev.target?.closest?.('[data-wwm-stop]')) return;
-    const p = point(ev);
-    if (Math.hypot(p.x - d.x, p.y - d.y) > TAP_PX || Date.now() - d.t > TAP_MS) return;
-    const g = scene.pick(p.x, p.y);
-    if (!g) return;
-    go(tripToPoint(model, walker.pos, g.x, g.z, TAP_SNAP));
-  });
-  view.addEventListener('pointercancel', () => { down = null; drag = null; });
+  /** Carry out what a hand means (gestures.js): walk her, tap to travel, or move the camera. */
+  function apply(/** @type {import('./gestures.js').Intent[]} */ list) {
+    for (const it of list) {
+      if (it.stop) walker.cancel(); // any input stops her
+      if ('walk' in it) drag = it.walk ?? null;
+      if (it.tap && scene) { const g = scene.pick(it.tap.x, it.tap.y); if (g) go(tripToPoint(model, walker.pos, g.x, g.z, TAP_SNAP)); }
+      if (!scene || listOpen) continue;
+      if (it.pan) scene.cam.panPx(it.pan.dx, it.pan.dy, view.clientHeight || 1);
+      if (it.zoom) scene.cam.zoomBy(it.zoom, !it.smooth);
+      if (it.tilt) scene.cam.tiltBy(it.tilt, !it.smooth);
+      dirty = true;
+    }
+  }
+  /** The pad's camera (right stick, triggers, shoulders), and her walking pulling the view back to her. */
+  function lookAround(dt) {
+    const cam = listOpen || !scene ? null : padCamera(standardPad(), dt);
+    if (cam) apply([{ ...(cam.pan ? { pan: cam.pan } : {}), zoom: cam.zoom, tilt: cam.tilt }]);
+    looking = !!cam?.pan || ['mouse', 'pinch', 'tilt'].includes(gestures.mode);
+    if (scene && walker.moving && !looking && (scene.cam.pan.x || scene.cam.pan.z)) scene.cam.backToCat();
+  }
+  listenView(view, gestures, apply, () => !!scene && !listOpen);
   root.addEventListener('click', (ev) => {
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('button');
     if (!t) return;
@@ -247,6 +269,7 @@ export function createWalkMap(deps) {
     if (t.hasAttribute('data-wwm-close')) { closeCard(); return; }
     if (t.hasAttribute('data-wwm-list')) { setList(!listOpen); return; }
     if (t.hasAttribute('data-wwm-list-close')) { setList(false); return; }
+    if (t.hasAttribute('data-wwm-back')) { scene?.cam.backToCat(); dirty = true; return; }
     if (t.hasAttribute('data-wwm-whole')) { closeCard(); scene?.setOverview(!scene.overview); scene?.follow(walker.x, walker.z, walker.h); drawBar(); dirty = true; return; }
     if (t.hasAttribute('data-wwm-show')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-show')); setList(false); visit(id); showCard(id); }
   });
@@ -261,20 +284,22 @@ export function createWalkMap(deps) {
     if (padded || visible) visit(/** @type {string} */ (focusedStop));
   });
   const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-  const keyOk = (/** @type {KeyboardEvent} */ ev) => {
-    if (!attached || !scene || ev.altKey || ev.ctrlKey || ev.metaKey || !Object.hasOwn(ARROWS, ev.key)) return false;
+  const keyOk = (/** @type {KeyboardEvent} */ ev, any = false) => {
+    if (!attached || !scene || ev.altKey || ev.ctrlKey || ev.metaKey || !(any || Object.hasOwn(ARROWS, ev.key))) return false;
     const tag = /** @type {Element | null} */ (ev.target)?.tagName?.toLowerCase();
     return !(tag === 'input' || tag === 'textarea' || tag === 'select' || listOpen);
   };
   // the arrows are held: she walks while they are down (the frame reads the set), and stops where she is when they are let go
   const onKey = (/** @type {KeyboardEvent} */ ev) => {
+    const zoom = keyIntent(ev.key); // + or = in, - out
+    if (zoom && keyOk(ev, true)) { ev.preventDefault(); apply([zoom]); return; }
     if (!keyOk(ev)) return;
     ev.preventDefault();
     if (!held.has(ev.key)) { walker.cancel(); wanted = null; }
     held.add(ev.key);
   };
   const onKeyUp = (/** @type {KeyboardEvent} */ ev) => { held.delete(ev.key); };
-  const onBlur = () => { held.clear(); drag = null; };
+  const onBlur = () => { held.clear(); drag = null; gestures.reset(); };
   doc.addEventListener('keydown', onKey);
   doc.addEventListener('keyup', onKeyUp);
   globalThis.addEventListener?.('blur', onBlur);
@@ -290,7 +315,7 @@ export function createWalkMap(deps) {
     attach(/** @type {Element} */ host) {
       host.replaceChildren(root);
       attached = true;
-      reduced = reducedNow();
+      reduced = reducedNow(); scene?.cam.setReduced(reduced);
       drawHint();
       if (!stopsEl.childElementCount) drawStops();
       makeScene();
@@ -304,7 +329,7 @@ export function createWalkMap(deps) {
       startLoop();
     },
     /** The sheet was drawn over: stop drawing, keep everything. */
-    detach() { attached = false; held.clear(); drag = null; stopLoop(); },
+    detach() { attached = false; held.clear(); drag = null; gestures.reset(); stopLoop(); },
     /** The save changed (a gate opened, paws were spent): draw it again, the cat where she was. */
     update(next) {
       state = next;
