@@ -6,7 +6,7 @@
          headers, so it is a <meta>; frame-ancestors, report-uri and sandbox are ignored there. The hash is of
          the one inline script below (vite.config.js re-computes it at build and adds the Supabase origins to
          connect-src; test/csp.test.js fails if the hash here is stale). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iJbgo03JOxPxtLq4QGlc51JGBJ7fp/KFNl14t4xBkQY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eBs+dSC3QItosGwr8WMF4dGHfunlYm2d5oEsZPqUvdM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Whisker Walk 2</title>
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -87,6 +87,10 @@
         try {
           var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.launch;
           if (bridge) requestAnimationFrame(function () { requestAnimationFrame(function () { try { bridge.postMessage('painted'); } catch (e) { /* the app's own timer takes the cover away */ } }); });
+        } catch (e) { /* no bridge */ }
+        try { // the Android app's equivalent (android/.../LaunchCover.kt)
+          var droid = window.WhiskerAndroid;
+          if (droid && droid.painted) requestAnimationFrame(function () { requestAnimationFrame(function () { try { droid.painted(); } catch (e) { /* its own timer covers it */ } }); });
         } catch (e) { /* no bridge */ }
         window.addEventListener('load', function () { setTimeout(hide, 750); });
         setTimeout(hide, 4000); // fallback

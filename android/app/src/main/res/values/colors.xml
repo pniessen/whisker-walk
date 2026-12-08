@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The page's splash colour (#1c2431, index.html theme-color), so the hand-over has no flash. -->
+    <color name="launch_background">#1C2431</color>
+</resources>

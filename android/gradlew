@@ -1,0 +1,11 @@
+#!/bin/sh
+# Gradle wrapper launcher (minimal, written by hand). It needs gradle/wrapper/gradle-wrapper.jar, which is
+# generated once with `gradle wrapper --gradle-version 8.10.2` (see android/README.md) and is not in the repo yet.
+APP_HOME=$(cd "$(dirname "$0")" && pwd -P)
+JAR="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
+if [ ! -f "$JAR" ]; then
+  echo "gradle-wrapper.jar is missing. Run: gradle wrapper --gradle-version 8.10.2 (in android/), see android/README.md" >&2
+  exit 1
+fi
+if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then JAVACMD="$JAVA_HOME/bin/java"; else JAVACMD=java; fi
+exec "$JAVACMD" -Xmx64m -Xms64m -Dorg.gradle.appname=gradlew -classpath "$JAR" org.gradle.wrapper.GradleWrapperMain "$@"

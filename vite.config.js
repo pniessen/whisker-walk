@@ -13,6 +13,12 @@ import { HEAVY_TESTS, HeavyFirst } from './test/heavy.js';
 export const IOS_MODE = 'ios';
 export const IOS_OUT_DIR = 'ios/web';
 
+// The Android app (android/) does the same: `npm run build:android` builds with this mode into the Gradle project's
+// assets, which the shell serves from https://appassets.androidplatform.net/assets/web/ (WebViewAssetLoader). A
+// relative base again; 'self' in the page's policy is that https origin, so the policy needs no change (docs/csp.md).
+export const ANDROID_MODE = 'android';
+export const ANDROID_OUT_DIR = 'android/app/src/main/assets/web';
+
 // The app does not need the offline service worker (src/swpolicy.js never
 // registers it in the app).
 const IOS_PRUNE = ['sw.js', '.vite'];
@@ -130,18 +136,19 @@ export function buildStamp(now = new Date()) {
 // that base path; dev stays at / so localhost play is unaffected.
 export default defineConfig(({ command, mode }) => ({
   define: { __BUILD_STAMP__: JSON.stringify(buildStamp()), __PRIVATE_FAMILY__: JSON.stringify(isFamily(mode)), __BOARD__: JSON.stringify(isBoard(mode)) },
-  base: mode === IOS_MODE || isFamily(mode) || isBoard(mode) ? './' : command === 'build' ? '/whisker-walk/' : '/',
+  base: mode === IOS_MODE || mode === ANDROID_MODE || isFamily(mode) || isBoard(mode) ? './' : command === 'build' ? '/whisker-walk/' : '/',
   // The manifest is how scripts/buildjson.mjs and the tests tell start-up from places.
   build: {
     manifest: true,
     ...(mode === IOS_MODE && { outDir: IOS_OUT_DIR, emptyOutDir: true }),
+    ...(mode === ANDROID_MODE && { outDir: ANDROID_OUT_DIR, emptyOutDir: true }),
     ...(mode === FAMILY_MODE && { outDir: FAMILY_OUT_DIR, emptyOutDir: true }),
     ...(mode === BOARD_MODE && { outDir: BOARD_OUT_DIR, emptyOutDir: true }),
     ...(mode === BOARD_FAMILY_MODE && { outDir: BOARD_FAMILY_OUT_DIR, emptyOutDir: true }),
   },
   // The app and the family build do not use the offline service worker (the family build is private
   // and never precached).
-  plugins: [cspPolicy(mode), ...(mode === IOS_MODE ? [iosPrune()] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : mode === BOARD_MODE ? [iosPrune(BOARD_OUT_DIR, 'board-prune')] : mode === BOARD_FAMILY_MODE ? [iosPrune(BOARD_FAMILY_OUT_DIR, 'board-family-prune')] : [precacheList()])],
+  plugins: [cspPolicy(mode), ...(mode === IOS_MODE ? [iosPrune()] : mode === ANDROID_MODE ? [iosPrune(ANDROID_OUT_DIR, 'android-prune')] : mode === FAMILY_MODE ? [iosPrune(FAMILY_OUT_DIR, 'family-prune')] : mode === BOARD_MODE ? [iosPrune(BOARD_OUT_DIR, 'board-prune')] : mode === BOARD_FAMILY_MODE ? [iosPrune(BOARD_FAMILY_OUT_DIR, 'board-family-prune')] : [precacheList()])],
   test: {
     // Without this a bare `npm test` also collects the copies of tests inside
     // .worktrees/ and .claude/worktrees/. The private family submodule's own tests (src/family/private/test) run too where it

@@ -7,7 +7,7 @@
 // plays it with Apple's feedback generators; iOS's web view has no
 // navigator.vibrate. An iPad has the same bridge but no Taptic Engine, so the
 // shell says so in its device profile (`haptics: false`) and nothing is sent.
-// A browser with navigator.vibrate (Android) gets short patterns instead. In
+// The Android app does the same through window.WhiskerAndroid.haptic(word) (androidHapticBridge). A browser with navigator.vibrate gets short patterns instead. In
 // Safari and on desktop there is nothing to buzz and nothing happens.
 //
 // Kept sparse on purpose, so a buzz still means something: a light tap for a
@@ -43,6 +43,17 @@ const PRIORITY = Object.freeze({ tap: 1, double: 2, hit: 3, success: 4 });
 export const MIN_GAP_MS = 80;     // at most one haptic this often, unless a stronger one follows
 export const PURR_BEAT_MS = 420;  // one soft beat this often: a calm, breathing rhythm
 export const PURR_MAX_S = 6;      // no single ask purrs longer than this, whatever it says
+
+// The Android app (android/) injects window.WhiskerAndroid with haptic(word); this wraps it as the same
+// postMessage shape the iOS handler has, or null anywhere else. Never throws.
+export function androidHapticBridge(/** @type {object | null | undefined} */ win = globalThis) {
+  try {
+    const a = /** @type {{ WhiskerAndroid?: { haptic?: (word: string) => void } } | null | undefined} */ (win)?.WhiskerAndroid;
+    return a && typeof a.haptic === 'function' ? { postMessage: (/** @type {string} */ word) => a.haptic?.(word) } : null;
+  } catch {
+    return null;
+  }
+}
 
 // Which output this page has: 'bridge', 'vibrate' or 'none'.
 export function pickOutput({ bridge = null, deviceHaptics = false, vibrate = null } = /** @type {any} */ ({})) {

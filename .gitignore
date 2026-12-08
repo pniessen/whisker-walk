@@ -91,3 +91,13 @@ whisker-walk-backups/
 *.dump.enc
 !verify-river-clumps.html
 tools/verify/music-demo/
+
+# Android app (android/): the bundled game build and Gradle output
+android/app/src/main/assets/web/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/*.iml
+android/captures/

@@ -82,6 +82,15 @@ custom scheme's own origin; because that is the one thing here that cannot be pr
 nothing). The WKWebView `launch` message handler and `window.webkit.messageHandlers.haptic` are native bridges, not
 network loads, and are unaffected by CSP. **Unverified on a device**: check the first launch after the change.
 
+## Android app
+
+`android/` serves the build from `https://appassets.androidplatform.net/assets/web/` (androidx.webkit
+`WebViewAssetLoader`, `MainActivity.kt`). That is a real https origin to the page, so `'self'` matches it and
+**nothing in the policy is changed** for `--mode android`; the Supabase origins are added from `VITE_SUPABASE_URL`
+as for the website, so cloud saves connect the same way (`test/androidshell.test.js` pins both). The
+`window.WhiskerAndroid` interface (`haptic`, `painted`) is a native bridge, not a network load, and CSP does not
+touch it. **Unverified on a device**: the shell has not been compiled yet.
+
 ## What this does not cover
 
 - Style injection (above). Framing/clickjacking and reporting (meta limitation).

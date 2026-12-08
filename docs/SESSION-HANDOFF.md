@@ -28,6 +28,7 @@ inside seeded generation, thread the injected RNG (`src/rng.js`) through.
 | Tests | `npm test` (`vitest run`) runs every test and takes minutes. `npm run test:quick` leaves out the slowest files (listed in `test/heavy.js`). While working, run single files, for example `npx vitest run test/redeem.test.js`. No counts in docs: the number of files and tests drifts. |
 | Production build | `npm run build` (output in `dist/`) |
 | iOS web bundle | `npm run build:ios` (Vite `ios` mode, output in `ios/web/`) |
+| Android app (not yet compiled) | `npm run android:build`, `npm run android:install` (see `android/README.md`); web bundle `npm run build:android` |
 | Refresh iPhone/iPad installs | `npm run ios:refresh`; `npm run ios:schedule` turns on the nightly 7 pm run (see `ios/README.md`) |
 
 Deploy: every push to `main` runs `.github/workflows/deploy.yml` (the tests on
