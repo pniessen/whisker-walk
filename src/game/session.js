@@ -120,6 +120,7 @@ const FIELDS = [
   ['fair', "the Fairground's rides (fairlive.js), or NO_FAIR anywhere else"],
   ['market', "the Market Square's stallholders and treats (marketlive.js), or NO_MARKET"],
   ['traversal', 'the balance walk, leaps, drops and climb-ups (traversallive.js), or NO_TRAVERSAL where the area places none'],
+  ['homeCue', 'late (game/homecue.js): the one gentle pointer home after ALL GOALS COMPLETE, or null'],
   ['farmObjective', "late (interactions.js): whether the HUD's objective line is showing a Farm job"],
   ['kittenEnc', 'late (walk.js): the lost-kitten encounter, or null'],
   ['kittenPlanKind', 'late (walk.js): which kitten encounter was planned, or null'],
@@ -207,6 +208,7 @@ const FIELDS = [
   // ── Score and goals ─────────────────────────────────────────────────────
   ['goals', "this walk's goals, or null in the den (every consumer treats null as no goal HUD)"],
   ['roleWalk', "late (walk.js): her made cat's lazy role module (game/rolewalk.js: the goal row and the line a cat says to her), or null"],
+  ['greetCue', 'late: greet cue or null'],
   ['startPoints', 'points at walk start, for the summary'],
   ['discoveryCount', 'discoveries this walk'],
   ['catsGreeted', 'cats greeted this walk'],

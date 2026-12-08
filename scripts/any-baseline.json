@@ -1,5 +1,5 @@
 {
-  "total": 644,
+  "total": 635,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -112,10 +112,6 @@
     "src/render/sky.js": 1,
     "src/render/splash.js": 1,
     "src/render/standins.js": 1,
-    "src/render/striptiles.js": 1,
-    "src/render/textures.js": 1,
-    "src/render/water.js": 5,
-    "src/render/waterdress.js": 2,
     "src/rests.js": 1,
     "src/rivalcats.js": 2,
     "src/samples.js": 1,
