@@ -1,6 +1,6 @@
 // The story line (src/ui/storyline.js, ui/storylineseam.js): one pure function for home and the map's place card, by state.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readSource } from './helpers/readsrc.js';
 import { storyLine, MISSION_STEPS } from '../src/ui/storyline.js';
 import { storyLineHtml, storyLineOf, storyOnIn } from '../src/ui/storylineseam.js';
 import { chapterFor, stepOf } from '../src/ui/storycard.js';
@@ -118,11 +118,11 @@ describe('the seam and the HTML', () => {
     expect(storyOnIn('reef', reef({ step: 7 }))).toBe(false);
   });
   it('the seam never imports the chunk statically (it is lazy: the start-up size)', () => {
-    const src = readFileSync('src/ui/storylineseam.js', 'utf8');
+    const src = readSource('src/ui/storylineseam.js');
     expect(src).not.toMatch(/^import[^\n]*['"]\.\/storyline\.js['"]/m);
     expect(src).toMatch(/import\('\.\/storyline\.js'\)/);
     for (const f of ['src/ui/dressingroom.js', 'src/ui/placecard.js', 'src/ui/homebase.js', 'src/worldwalk/views.js']) {
-      expect(readFileSync(f, 'utf8')).not.toMatch(/from '(\.\.?\/)+(ui\/)?storyline\.js'/);
+      expect(readSource(f)).not.toMatch(/from '(\.\.?\/)+(ui\/)?storyline\.js'/);
     }
   });
 });
