@@ -19,7 +19,7 @@ export function beginHomeCue(s, hud) {
   let trailIn = 0;
   let shown = false;
   s.homeCue = {
-    tick(dt) {
+    tick(/** @type {number} */ dt) {
       if (!s.homeCue || !s.cat) return;
       const cat = s.cat.position;
       const busy = s.quest?.state === 'active' || s.farmObjective || (s.race?.state && s.race.state !== 'idle' && s.race.state !== 'done');
@@ -29,7 +29,7 @@ export function beginHomeCue(s, hud) {
       trailIn -= dt;
       if (trailIn > 0) return;
       trailIn = TRAIL_EVERY_S;
-      const walkable = (x, z) => isWalkableAt(s.areaData, x, z);
+      const walkable = (/** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(s.areaData, x, z);
       const way = findPath(walkable, s.areaData.bounds, cat, camp, {}) ?? [{ x: camp.x, z: camp.z }];
       if (pathLength(cat, way) > 1.5) layTrail(s, pointAlong(cat, way, TRAIL_AHEAD_M), wobble, !!s.reducedMotion);
     },
