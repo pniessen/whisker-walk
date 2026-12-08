@@ -12,6 +12,17 @@ import { soFarNow } from './longdry/sofar.js';
 import { PLACE_STORIES } from './list.js';
 import { raftOn } from '../raftflag.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
+import { cardHint } from './park/help.js';
+
+const PARK_PREVIEW = 'Two blackbirds are building in the oak. The wind keeps undoing it.';
+// (the last three lines of the season so far)
+const parkSoFar = (/** @type {import('../types/placestory.js').PlaceStoryRecord} */ rec) => [
+  ...(rec.step >= 1 ? [PARK_PREVIEW] : []),
+  ...(rec.step >= 2 ? ['The nest is whole, and the hen has settled in it.'] : []),
+  ...(rec.step >= 3 ? ['There are three blue eggs. The magpie has been seen off.'] : []),
+  ...(rec.step >= 4 ? ['The chicks have hatched. You have seen four wide beaks.'] : []),
+  ...(rec.step >= 5 ? ['Both fledglings are safe under the bush.'] : []),
+].slice(-3);
 
 /** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */
 export const STORY_CARDS = {
@@ -71,14 +82,10 @@ export const STORY_CARDS = {
   // (the last three lines of the season so far; no `done` lines: once the chicks have flown, the Park's own card, with its job, is back)
   park: {
     title: 'The Blackbirds’ Tree',
-    preview: 'Two blackbirds are building in the oak. The wind keeps undoing it.',
-    soFar: (rec) => [
-      ...(rec.step >= 1 ? ['Two blackbirds are building in the oak. The wind keeps undoing it.'] : []),
-      ...(rec.step >= 2 ? ['The nest is whole, and the hen has settled in it.'] : []),
-      ...(rec.step >= 3 ? ['There are three blue eggs. The magpie has been seen off.'] : []),
-      ...(rec.step >= 4 ? ['The chicks have hatched. You have seen four wide beaks.'] : []),
-      ...(rec.step >= 5 ? ['Both fledglings are safe under the bush.'] : []),
-    ].slice(-3),
+    preview: PARK_PREVIEW,
+    soFar: parkSoFar,
+    // (a third meow near the oak adds one line, once: park/help.js)
+    lines: (rec) => (rec?.done ? null : [...(rec && (rec.step || rec.flags) ? parkSoFar(rec) : [PARK_PREVIEW]), ...(cardHint.text ? [cardHint.text] : [])]),
   },
   // (no `done` lines: when the story is told, the square's own card, with its six errands, is back)
   market: {
