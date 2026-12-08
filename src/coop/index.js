@@ -737,7 +737,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     msg.speed = speed;
     msg.h = Math.max(0, body.position.y - gy) + mover.player.floatY; // the Reef's float rides the same height, as it does on the wire
     /** @type {typeof msg & { seat?: string | null }} */ (msg).seat = rides.seat?.rideId === 'slide' ? null : rides.seat?.id ?? null; // the slide is slid on the own clock of each device: drawn where she is
-    msg.pose = rides.leaping ? 'pounce' : rides.busy || carried ? 'perch' : mover.player.hopY > 0.01 ? 'pounce'
+    msg.pose = rides.leaping || seat?.leaping ? 'pounce' : rides.busy || carried ? 'perch' : mover.player.hopY > 0.01 ? 'pounce'
       : speed > 0.3 ? (mover.player.stalking ? 'stalk' : 'follow')
         : idle > NAP_AT ? 'nap' : idle > SIT_AT ? 'requestPet' : idle > GROOM_AT ? 'groom' : 'follow';
     if (fightTwo) { // the fight's pose, lift and pace, on cat two's picture

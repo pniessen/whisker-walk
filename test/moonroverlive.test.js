@@ -63,7 +63,9 @@ function rig({ save = { step: 1, cells: 0 }, tier = { name: 'high', shadows: tru
   };
   const run = (secs) => { for (let i = 0; i < Math.round(secs / DT); i++) frame(); };
   const at = (x, z) => { cat.position.set(x, gy(x, z), z); };
-  const press = () => { const line = life.promptAt(cat.position); const kind = line ? life.interact() : null; frame(); frame(); return { line, kind }; };
+  // she leaps in and out (game/rideleap.js): wait for the landing
+  const land = () => { for (let i = 0; i < 40 && session.leaping; i++) frame(); expect(!!session.leaping).toBe(false); };
+  const press = () => { const line = life.promptAt(cat.position); const kind = line ? life.interact() : null; frame(); frame(); land(); frame(); return { line, kind }; };
   const hopIn = () => { at(P.DOT_PARK.x - 1.9, P.DOT_PARK.z + 0.4); frame(); return press(); };
   const dot = () => life.rover.state;
   return { scene, area, life, camera, cat, player, session, progression, events, frame, run, at, press, hopIn, dot, tour: () => life.rover, dispose() { off(); life.dispose(); } };
@@ -579,14 +581,14 @@ describe('the Rover Tour (the fallback: ROVER_FREE false)', () => {
       let t = 0;
       const frame = () => { t += DT; rover.update(DT, t, cat.position, camera, session); session.fair.update(DT, t, { cat, player, session }); session.fair.late(DT, t, { cat, player, session }); };
       frame();
-      rover.promptAt(cat.position); rover.interact(); frame(); frame();
+      rover.promptAt(cat.position); rover.interact(); frame(); while (session.leaping) frame(); frame(); // she leaps in; the loop starts when she lands
       player.push(-1, 0); // a stick pushing the wrong way
       const trail = [];
       for (let i = 0; i < 300; i++) { frame(); trail.push([rover.sim.x, rover.sim.z]); }
       const s0 = tourNearest(P.DOT_PARK.x, P.DOT_PARK.z);
       const p = tourPoint(s0 + 6 * (302 * DT));
       expect(Math.hypot(rover.sim.x - p.x, rover.sim.z - p.z)).toBeLessThan(0.5);
-      rover.promptAt(cat.position); expect(rover.interact()).toBe('out'); frame(); frame();
+      rover.promptAt(cat.position); expect(rover.interact()).toBe('out'); frame(); frame(); while (session.leaping) frame();
       expect(rover.riding).toBe(false);
       rover.dispose();
       return trail;
@@ -693,6 +695,7 @@ describe('the whole of chapter 1 with Dot: the Rover cell by the rover', () => {
     expect(r.life.promptAt(r.cat.position)).toBe(phrase('moon.rover.prompt'));
     r.life.interact();
     r.frame(); r.frame();
+    r.run(0.6); // she leaps in
     expect(r.dot().riding).toBe(true);
     expect(r.life.base.state.carrying).toBe(1);
     r.player.push(0, 1);

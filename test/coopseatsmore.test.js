@@ -96,6 +96,9 @@ describe('the pillion: cat two on the back of cat one\'s ride', () => {
     return { cat, rec, session, body, player, seat, said };
   };
 
+  // cat two leaps on and off (game/rideleap.js): wait for the landing
+  const land = (m) => { for (let i = 0; i < 40 && m.seat.leaping; i++) m.seat.carry(1 / 30, m.body, m.player); expect(m.seat.leaping).toBe(false); };
+
   it('every id is one a ride really sets (read from the ride files, so a renamed id cannot slip past)', () => {
     const src = ['crystalriverlive', 'crystalcartlive', 'snowvillesledlive', 'snowvilleskislive', 'snowvillemobilelive', 'moonsledlive'].map((f) => readSource(`src/world/${f}.js`)).join('\n');
     for (const id of PILLION_RIDES) expect(src, id).toContain(`'${id}'`);
@@ -107,6 +110,8 @@ describe('the pillion: cat two on the back of cat one\'s ride', () => {
     expect(m.seat.promptAt(m.body.position)).toBe(phrase('coop.seat.pillion.on'));
     expect(m.seat.interact()).toBe('on');
     expect(m.seat.carry(1 / 30, m.body, m.player)).toBe(true);
+    land(m);
+    expect(m.seat.carry(1 / 30, m.body, m.player)).toBe(true);
     expect(m.seat.riding).toBe(true);
     expect(Math.hypot(m.body.position.x - 10, m.body.position.z - 4)).toBeCloseTo(PILLION.side, 5);
     expect(m.player.perchY).toBeCloseTo(0.6, 5);
@@ -114,6 +119,8 @@ describe('the pillion: cat two on the back of cat one\'s ride', () => {
     expect(m.seat.carry(1 / 30, m.body, m.player)).toBe(true);
     expect(m.body.position.x).toBeGreaterThan(13);
     m.session.perched = null; m.session.fair.riding = null; // cat one hops off
+    expect(m.seat.carry(1 / 30, m.body, m.player)).toBe(true); // jumping down
+    land(m);
     expect(m.seat.carry(1 / 30, m.body, m.player)).toBe(false);
     expect(m.seat.riding).toBe(false);
     expect(m.player.perchY).toBe(0);
@@ -123,12 +130,13 @@ describe('the pillion: cat two on the back of cat one\'s ride', () => {
 
   it('cat two hops off on its own press; leaving the walk sets it down; a parked ride offers nothing', async () => {
     const m = await rig('crystal', 'crystal-boat');
-    m.seat.promptAt(m.body.position); m.seat.interact(); m.seat.carry(1 / 30, m.body, m.player);
+    m.seat.promptAt(m.body.position); m.seat.interact(); m.seat.carry(1 / 30, m.body, m.player); land(m);
     expect(m.seat.promptAt(m.body.position)).toBe(phrase('coop.seat.pillion.off'));
     expect(m.seat.interact()).toBe('off');
     m.seat.carry(1 / 30, m.body, m.player);
     expect(m.seat.riding).toBe(false);
-    m.seat.promptAt(m.body.position); m.seat.interact(); m.seat.carry(1 / 30, m.body, m.player);
+    land(m);
+    m.seat.promptAt(m.body.position); m.seat.interact(); m.seat.carry(1 / 30, m.body, m.player); land(m);
     expect(m.seat.riding).toBe(true);
     m.seat.release(m.body, m.player);
     expect(m.seat.riding).toBe(false);
@@ -139,8 +147,10 @@ describe('the pillion: cat two on the back of cat one\'s ride', () => {
 
   it('a different ride taking cat one\'s seat record does not keep cat two seated on the old one', async () => {
     const m = await rig();
-    m.seat.promptAt(m.body.position); m.seat.interact(); m.seat.carry(1 / 30, m.body, m.player);
+    m.seat.promptAt(m.body.position); m.seat.interact(); m.seat.carry(1 / 30, m.body, m.player); land(m);
     m.session.perched = { ...m.rec }; m.session.fair.riding = { id: 'snow-skis' };
+    expect(m.seat.carry(1 / 30, m.body, m.player)).toBe(true); // jumping down
+    land(m);
     expect(m.seat.carry(1 / 30, m.body, m.player)).toBe(false);
     expect(m.seat.riding).toBe(false);
   });
@@ -161,7 +171,7 @@ describe('the Fairground rides credit the household once', () => {
   it('the first frame on a ride credits it once; a whole swing alone pays one lap', () => {
     const m = rigRides();
     expect(m.r.jump(m.s, m.mover)).toBe(true);
-    for (let i = 0; i < 16; i++) m.r.frame(0.05, m.s, m.mover);
+    for (let i = 0; i < 15; i++) m.r.frame(0.05, m.s, m.mover); // she leaps in, then rides
     expect(m.calls).toEqual([['ride', 'boat']]);
     m.boat.calm = false; m.r.frame(0.05, m.s, m.mover); m.r.frame(0.05, m.s, m.mover);
     m.boat.calm = true; m.r.frame(0.05, m.s, m.mover); m.r.frame(0.05, m.s, m.mover);
@@ -170,6 +180,7 @@ describe('the Fairground rides credit the household once', () => {
   it('with cat one on the boat too, cat one\'s own event pays the swing: cat two adds none', () => {
     const m = rigRides(true);
     m.r.jump(m.s, m.mover);
+    for (let i = 0; i < 15; i++) m.r.frame(0.05, m.s, m.mover); // she leaps in
     m.boat.calm = false; m.r.frame(0.05, m.s, m.mover);
     m.boat.calm = true; m.r.frame(0.05, m.s, m.mover);
     expect(m.calls.filter((c) => c[0] === 'lap')).toHaveLength(0);
@@ -177,7 +188,7 @@ describe('the Fairground rides credit the household once', () => {
   it('with no credit (a walk without a save) nothing is called; detach clears it', () => {
     const m = rigRides();
     m.r.attach(m.s, null);
-    m.r.jump(m.s, m.mover); m.r.frame(0.05, m.s, m.mover);
+    m.r.jump(m.s, m.mover); for (let i = 0; i < 15; i++) m.r.frame(0.05, m.s, m.mover);
     expect(m.calls).toEqual([]);
   });
 });
