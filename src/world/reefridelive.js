@@ -22,7 +22,7 @@ import { phrase } from '../clanphrases.js';
 import { RIDES, RIDE, createRide, stepRide, dismountSpot } from './reefride.js';
 import { RACKS, RACK_IDS, REST, rideKeepOut } from './reefrideplan.js';
 import './reefridewords.js';
-import { createRideLeap } from '../game/rideleap.js';
+import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 
 export const SEAT_FRAME = Object.freeze({ camOut: 0.4, camUp: 0.45, camEase: 2.4, lead: 1.2 });
 export const TRAIL = Object.freeze({ max: 16, low: 8, every: 0.1, ttl: 1.2, size: 0.16 });
@@ -93,6 +93,7 @@ export function createRideLive(ctx) {
   let wantOff = false;
   let camera = /** @type {import('three').Camera | null} */ (null);
   let camW = 0;
+  const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let clock = 0;
   const told = {}; // the soft first line and the journal count, once a walk per mount
   const seatRec = { x: 0, z: 0, y: 0.9, yaw: 0, pose: 'requestPet', swim: true, reefRide: true, ride: false };
@@ -218,6 +219,7 @@ export function createRideLive(ctx) {
       camera.position.set(camera.position.x + cat.position.x - before.x, camera.position.y + cat.position.y - before.y, camera.position.z + cat.position.z - before.z);
       camW += (1 - camW) * Math.min(1, dt * SEAT_FRAME.camEase);
       applyCamera(cat.position, sim);
+      handback.keep(camera, cat.position, camW);
     }
   }
 
@@ -246,6 +248,7 @@ export function createRideLive(ctx) {
       else if (camW > 0) {
         camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3));
         if (camW < 0.004) camW = 0;
+        handback.ease(camera, cat.position, camW);
       }
     },
     late(dt, t, { session }) {
