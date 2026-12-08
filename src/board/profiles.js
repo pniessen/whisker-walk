@@ -8,7 +8,7 @@ import { readIndex, setActive, addPlayer } from '../players.js';
 export const PROFILE_MAP_KEY = 'whisker-walk-board-profiles';
 
 /** { profileId: playerId } from the raw store; {} for anything else. */
-export function readMap(raw) {
+export function readMap(/** @type {{ getItem: (k: string) => string | null }} */ raw) {
   try {
     const v = JSON.parse(raw.getItem(PROFILE_MAP_KEY) ?? '{}');
     if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
@@ -48,7 +48,7 @@ export function decide(map, profileId, index, maxPlayers, kind = 'profile') {
  */
 export function apply(raw, profileId, plan, saveKey) {
   const map = readMap(raw);
-  const write = (id) => raw.setItem(PROFILE_MAP_KEY, JSON.stringify({ ...map, [profileId]: id }));
+  const write = (/** @type {string | undefined} */ id) => raw.setItem(PROFILE_MAP_KEY, JSON.stringify({ ...map, [profileId]: id }));
   if (plan.do === 'adopt') { write(readIndex(raw).active); return false; }
   if (plan.do === 'switch') return setActive(raw, plan.id);
   if (plan.do === 'add') {

@@ -3,7 +3,7 @@
 // start-up module into itself). Every number copied from the Pines' own plan (the spawn, the bay and its shallow band, the island, the bridge, the camp disc) is held equal to its source
 // by test/jobspines.test.js. x east, z south (north is -z); the core is x, z +-50 (the west ring and the north strip are grow-only and never used here).
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
 export const SPAWN = P(-26, 44);
 

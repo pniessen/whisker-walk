@@ -108,10 +108,16 @@ const ARCS = {
 };
 
 describe('the three kinds of jump: on their own arcs', () => {
-  it('keep every paw out of the ground, dressed and bare, every preset', () => {
-    for (const [kind, arc] of Object.entries(ARCS)) for (const breed of PRESETS) for (const acc of [undefined, DRESSED]) {
+  // One cat per breed and dress, built once and re-posed for every sample (building ~150 cats per kind was most of the time);
+  // each sample sets the clock and the pose afresh, and the 'leave nothing behind' test below pins that no pose state lingers.
+  const cats = new Map();
+  const catFor = (breed, acc) => { const k = breed + (acc ? '+' : ''); if (!cats.has(k)) cats.set(k, buildCat(breed, acc)); return cats.get(k); };
+  // Split by kind so each test fits the 30 s limit with room to spare on a loaded machine (the three together were 11 s alone).
+  for (const [kind, arc] of Object.entries(ARCS)) it(`keep every paw out of the ground, dressed and bare, every preset: ${kind}`, () => {
+    for (const breed of PRESETS) for (const acc of [undefined, DRESSED]) {
+      const cat = catFor(breed, acc);
       for (let u = 0.03; u < 0.995; u += 0.04) {
-        const cat = buildCat(breed, acc);
+        cat.rotation.set(0, 0, 0); cat.rotation.order = 'XYZ';
         cat.userData.jumpClock = { pose: 'pounce', len: 1, el: 0, kind, drawn: 'pounce', lift: 0 };
         animateCat(cat, 'pounce', 1.3, 0, false, 1, u);
         if (arc.pitch) { cat.rotation.order = 'YXZ'; cat.rotation.x = arc.pitch(u); }
@@ -121,7 +127,13 @@ describe('the three kinds of jump: on their own arcs', () => {
   });
   it('land on the ground, never in it, all the way through', () => {
     for (const kind of Object.keys(KINDS)) for (const breed of PRESETS) for (const acc of [undefined, DRESSED]) {
-      for (let v = 0; v <= 1; v += 0.1) expect(lowest(posed(breed, 'land', v, kind, acc)), `${kind} ${breed} v ${v.toFixed(1)}`).toBeGreaterThanOrEqual(-0.01);
+      const cat = catFor(breed, acc);
+      for (let v = 0; v <= 1; v += 0.1) {
+        cat.rotation.set(0, 0, 0); cat.rotation.order = 'XYZ';
+        cat.userData.jumpClock = { pose: 'land', len: 1, el: 0, kind, drawn: 'land', lift: 0 };
+        animateCat(cat, 'land', 1.3, 0, false, 1, v);
+        expect(lowest(cat), `${kind} ${breed} v ${v.toFixed(1)}`).toBeGreaterThanOrEqual(-0.01);
+      }
     }
   });
   it('leave nothing behind, and add no triangles', () => {

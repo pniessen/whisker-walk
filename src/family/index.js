@@ -12,6 +12,7 @@ const own = /** @type {{ FAMILY_PLAN?: typeof FAMILY_PLACEHOLDER_PLAN } | undefi
 export { FAMILY_SENTINEL };
 export const FAMILY_PLAN = own?.FAMILY_PLAN ?? FAMILY_PLACEHOLDER_PLAN;
 
+/** @param {import('three').Scene} scene @param {Record<string, unknown>} [opts] */
 export function build(scene, opts = {}) {
   return buildHouse(scene, { ...opts, plan: FAMILY_PLAN });
 }

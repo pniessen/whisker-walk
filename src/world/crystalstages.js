@@ -6,7 +6,7 @@
 //   crystalstory: the cave's life side moved out of the landing chunk (2026-11, same behaviour): beauty round 3's alive creatures, layer 4's cave life and C7's errand (ST.story)
 //   crystaldeep:  the second story, the Echo Deep behind the singing wall (C0 reserves the slot; empty until its milestones fill it)
 // The prompt sources read ST.wingc / ST.play / ST.deep; a slot with nothing in it answers null, so a later milestone never edits crystal.js.
-export const ST = {};
+export const ST = /** @type {import('../types/stages.js').CrystalStages} */ ({});
 
 export const CRYSTAL_STAGE_MODULES = Object.freeze(['src/world/crystalstagewingc.js', 'src/world/crystalstageplay.js', 'src/world/crystalstagedeep.js', 'src/world/crystalstagestory.js']);
 

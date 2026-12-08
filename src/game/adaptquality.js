@@ -109,8 +109,8 @@ export function createQualityAdapter({
     device: describeProfile(device),
   };
   let adaptive = false;
-  let mem = /** @type {typeof DEFAULT_MEMORY | null} */ (null);
-  let startMem = /** @type {typeof DEFAULT_MEMORY | null} */ (null);     // the memory beginWalk wrote, restored on a frame-cap skip
+  let mem = /** @type {import('../types/render.js').AdaptMemory | null} */ (null);
+  let startMem = /** @type {import('../types/render.js').AdaptMemory | null} */ (null);     // the memory beginWalk wrote, restored on a frame-cap skip
   let armPending = false;  // the warm-up starts at the first frame, after the area build
   let halted = false;      // a frame-cap skip ends adapting for this walk
   let retryPending = false; // a retry walk not yet judged
@@ -379,7 +379,7 @@ export function createQualityAdapter({
           applyLive(BARE_RUNG, session, nowMs);
           status.cap30 = true;
           pacer.reset();
-          mem = noteStepDown(mem, BARE_RUNG, wallClock());
+          mem = noteStepDown(/** @type {import('../types/render.js').AdaptMemory} */ (mem), BARE_RUNG, wallClock());
           writeMemory(storage, mem);
           retryPending = false;
           status.rung = BARE_RUNG;
@@ -393,7 +393,7 @@ export function createQualityAdapter({
       }
       status.cap30 = true;
       pacer.reset();
-      mem = noteStepDown(mem, rememberedAfterStep(), wallClock());
+      mem = noteStepDown(/** @type {import('../types/render.js').AdaptMemory} */ (mem), rememberedAfterStep(), wallClock());
       writeMemory(storage, mem);
       retryPending = false;
       status.rung = to;
@@ -401,7 +401,7 @@ export function createQualityAdapter({
       return;
     }
     applyLive(to, session, nowMs);
-    mem = noteStepDown(mem, rememberedAfterStep(), wallClock());
+    mem = noteStepDown(/** @type {import('../types/render.js').AdaptMemory} */ (mem), rememberedAfterStep(), wallClock());
     writeMemory(storage, mem);
     retryPending = false;
     status.rung = to;
@@ -463,7 +463,7 @@ export function createQualityAdapter({
       // (A retry judged while a temporary rung is on was not judged on the
       // rung being retried: it stays pending and the next walk tries again.)
       retryPending = false;
-      mem = noteRetryHeld(mem);
+      mem = noteRetryHeld(/** @type {import('../types/render.js').AdaptMemory} */ (mem));
       writeMemory(storage, mem);
     }
   }
