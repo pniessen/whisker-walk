@@ -33,7 +33,7 @@ export const LINES = Object.freeze({
   // the fog bell's rope
   'lighthouse.bell.prompt': 'E — ring the fog bell',
   // the kitten job: the offer (the cottage's house cat), what she hears, finds, and the end
-  'lighthouse.kitten.offer': (house) => `The cottage ${house} keeps looking down at the shore. Her kitten is missing! 🐾`,
+  'lighthouse.kitten.offer': (/** @type {string} */ house) => `The cottage ${house} keeps looking down at the shore. Her kitten is missing! 🐾`,
   'lighthouse.kitten.hear': 'Mew! Mew! Where is that coming from?',
   'lighthouse.kitten.found': 'There you are, little one! Stay close. 💕',
   'lighthouse.kitten.prompt': 'E — say hello to the kitten',
@@ -44,7 +44,7 @@ export const LINES = Object.freeze({
   'lighthouse.find.gull': 'A gull lands next to you and chats about fish. 🐦',
   'lighthouse.find.echo': 'Mew-ew-ew… the cave sings your call back! 🎶',
   'lighthouse.find.bell': 'Clang! The gulls flap up all at once. 🔔',
-  'lighthouse.find.window': (people) => `A warm room, and one of the ${people} asleep in a chair. A purr from somewhere. 🏮`,
+  'lighthouse.find.window': (/** @type {string} */ people) => `A warm room, and one of the ${people} asleep in a chair. A purr from somewhere. 🏮`,
 });
 
 addPhrases(LINES);

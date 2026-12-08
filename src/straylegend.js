@@ -42,7 +42,7 @@ const LEGEND_PULSE_SCALE = [0.95, 1.05];
 
 // legendPulse(t) → { opacity, scale } at clock time t (seconds). Bounded,
 // smooth, and total: a non-finite t reads as the top of the breath.
-export function legendPulse(t) {
+export function legendPulse(/** @type {number} */ t) {
   const k = Number.isFinite(t) ? 0.5 + 0.5 * Math.cos((2 * Math.PI * t) / LEGEND_PULSE_PERIOD) : 1;
   const lerp = (/** @type {number[]} */ [lo, hi]) => lo + (hi - lo) * k;
   return { opacity: lerp(LEGEND_PULSE_OPACITY), scale: lerp(LEGEND_PULSE_SCALE) };

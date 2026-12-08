@@ -10,8 +10,9 @@ import {
   dropDegenerate, HAIR_STYLES,
 } from './shapes.js';
 
-const lerp = (a, b, k) => a + (b - a) * k;
+const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ k) => a + (b - a) * k;
 
+/** @type {readonly import('../types/people.js').JointName[]} */
 export const JOINTS = Object.freeze(['root', 'pelvis', 'chest', 'neck', 'head', 'eyeL', 'eyeR', 'mouth',
   'upperArmL', 'forearmL', 'handL', 'upperArmR', 'forearmR', 'handR',
   'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR']);
@@ -31,9 +32,10 @@ export const JOINT_PARENT = Object.freeze({
 // limb, not 24, so the Fairground's twelve people fit the owner's 75,000
 // with room to spare (ruling R21; the hair, the shoes, the hands, the neck,
 // the collar and the eyes keep their shapes).
+/** @typedef {{ limb: number, ring: number, cap: number, torso: number, head: [number, number], hair: [number, number], hand: [number, number], foot: [number, number] }} Segments */
 export const SEGMENTS = Object.freeze({
-  near: Object.freeze({ limb: 8, ring: 4, cap: 2, torso: 10, head: [12, 8], hair: [12, 8], hand: [6, 4], foot: [8, 5] }),
-  far: Object.freeze({ limb: 4, ring: 1, cap: 1, torso: 6, head: [6, 4], hair: [6, 4], hand: [4, 3], foot: [4, 3] }),
+  near: Object.freeze(/** @type {Segments} */ ({ limb: 8, ring: 4, cap: 2, torso: 10, head: [12, 8], hair: [12, 8], hand: [6, 4], foot: [8, 5] })),
+  far: Object.freeze(/** @type {Segments} */ ({ limb: 4, ring: 1, cap: 1, torso: 6, head: [6, 4], hair: [6, 4], hand: [4, 3], foot: [4, 3] })),
 });
 
 const EYE = 0x2a211c;
@@ -43,16 +45,16 @@ const LIP = 0xa8605a;
 const GLASSES = 0x3a3a42;
 const BOBBLE = 0xf4f0e8;
 
-const darken = (hex, k) => new THREE.Color(hex).multiplyScalar(k).getHex();
+const darken = (/** @type {number} */ hex, /** @type {number} */ k) => new THREE.Color(hex).multiplyScalar(k).getHex();
 // The cheeks under the eyes: the skin a shade warmer (its red kept, a
 // little less green and blue), never lighter, so it reads on every skin tone.
-const warm = (hex) => {
+const warm = (/** @type {number} */ hex) => {
   const c = new THREE.Color(hex);
   return new THREE.Color(c.r, c.g * 0.94, c.b * 0.9).getHex();
 };
 
 // Paint a geometry one colour and bind every vertex of it to one joint.
-function part(geo, color, joint, tag) {
+function part(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color, /** @type {string} */ joint, /** @type {string} */ tag) {
   if (!geo.index) throw new Error('parts are indexed');
   if (!(joint in JOINT_INDEX)) throw new Error(`no joint ${joint}`);
   dropDegenerate(geo);
@@ -80,7 +82,7 @@ const SIDES = /** @type {[number, string][]} */ ([[-1, 'L'], [1, 'R']]); // the 
 // color }]. Flares are sized from the thighs' outer edge, so a standing leg
 // never pokes through. (Also read by bumps.js: her soft bumps cover a
 // person's cloth as it hangs in their kneel, ruling R32.)
-export function flareProfiles(look) {
+export function flareProfiles(/** @type {import('../types/people.js').PersonLook} */ look) {
   const d = look.dims;
   const top = look.top;
   const dress = top.kind === 'dress';
@@ -143,11 +145,11 @@ export const DRAPE = Object.freeze({
   MIRROR: 0.7, // of the left half's back share: taken as the right thigh's swing the other way
   SHIN: 0.6, // of a share at a hem below the knee: the shin's
 });
-const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smooth01 = (v) => { const c = clamp01(v); return c * c * (3 - 2 * c); };
+const clamp01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const smooth01 = (/** @type {number} */ v) => { const c = clamp01(v); return c * c * (3 - 2 * c); };
 // a share down the flare: 0 at the waist, `hip` at the hips, `hem` at the hem
-const shareDown = (k, kHip, /** @type {any} */ [hip, hem]) => (k <= kHip ? hip * smooth01(k / kHip) : hip + (hem - hip) * smooth01((k - kHip) / (1 - kHip)));
-export function drapeWeights(look, hemY, x, y, z, out) {
+const shareDown = (/** @type {number} */ k, /** @type {number} */ kHip, /** @type {number[]} */ [hip, hem]) => (k <= kHip ? hip * smooth01(k / kHip) : hip + (hem - hip) * smooth01((k - kHip) / (1 - kHip)));
+export function drapeWeights(/** @type {import('../types/people.js').PersonLook} */ look, /** @type {number} */ hemY, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number[]} */ out) {
   const d = look.dims;
   const zn = z / 0.8; // the flares' depth over width
   const h = Math.hypot(x, zn);
@@ -175,7 +177,7 @@ export function drapeWeights(look, hemY, x, y, z, out) {
 }
 
 const _dw = [0, 0, 0, 0, 0];
-function drape(geo, look, hemY) {
+function drape(/** @type {THREE.BufferGeometry} */ geo, /** @type {import('../types/people.js').PersonLook} */ look, /** @type {number} */ hemY) {
   const pos = geo.getAttribute('position');
   const si = geo.getAttribute('skinIndex');
   const sw = geo.getAttribute('skinWeight');
@@ -191,14 +193,15 @@ function drape(geo, look, hemY) {
 const FLARE_RINGS = [1 / 3, 2 / 3];
 
 // A vertex at +-x on a lathe of `segs` sides (see lathe()).
-const sidePhi = (segs) => (Math.PI / 2) % ((Math.PI * 2) / segs);
+const sidePhi = (/** @type {number} */ segs) => (Math.PI / 2) % ((Math.PI * 2) / segs);
 
 // The joints' rest places, figure frame (Task 3 makes them parent-relative).
-export function jointRest(d) {
+export function jointRest(/** @type {import('../types/people.js').BodyDims} */ d) {
   const nk = neckFrame(d);
   const f = faceLayout(d);
   const elbowY = d.shoulderY - d.upperArm;
   const wristY = elbowY - d.forearm;
+  /** @type {Record<string, number[]>} */
   const at = {
     root: [0, 0, 0],
     pelvis: [0, d.hipY, 0],
@@ -225,12 +228,13 @@ export function jointRest(d) {
 
 // personParts(look, detail) -> [{ geo, tag, joint }], every geo indexed with
 // position, normal, uv, color, skinIndex and skinWeight (ready to merge).
-export function personParts(look, detail = 'near') {
+export function personParts(/** @type {import('../types/people.js').PersonLook} */ look, detail = 'near') {
   const near = detail !== 'far';
   const S = near ? SEGMENTS.near : SEGMENTS.far;
   const d = look.dims;
+  /** @type {import('../types/people.js').PersonPart[]} */
   const out = [];
-  const add = (geo, color, joint, tag) => { out.push(part(geo, color, joint, tag)); };
+  const add = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color, /** @type {string} */ joint, /** @type {string} */ tag) => { out.push(part(geo, color, joint, tag)); };
   const skin = look.skin;
   const top = look.top;
   const bot = look.bottom;
@@ -444,7 +448,7 @@ export function personParts(look, detail = 'near') {
   }
 
   // ---- hair ----
-  const style = HAIR_STYLES[look.hairStyle] ?? HAIR_STYLES.short;
+  const style = HAIR_STYLES[/** @type {keyof typeof HAIR_STYLES} */ (look.hairStyle)] ?? HAIR_STYLES.short;
   const hatOn = !!look.hat;
   if (!(hatOn && look.hairStyle === 'bald')) {
     add(hairShell(d, hatOn ? { ...style, top: 0.3 * Math.PI } : style, ...S.hair), look.hair, 'head', 'hair');
@@ -468,14 +472,15 @@ export function personParts(look, detail = 'near') {
 
   // ---- hats ----
   if (hatOn) {
-    const hc = look.hat.color;
-    if (look.hat.kind === 'bobble') {
+    const hat = /** @type {import('../types/people.js').Garment} */ (look.hat);
+    const hc = hat.color;
+    if (hat.kind === 'bobble') {
       add(hairShell(d, { front: 0.3 * Math.PI, side: 0.42 * Math.PI, back: 0.5 * Math.PI, thick: 1.13 }, ...S.hair), hc, 'head', 'hat');
       add(ellipsoid(d.headXr * 0.3, d.headXr * 0.3, d.headXr * 0.3, ...S.hand).translate(0, d.headYr * 1.16, 0), BOBBLE, 'head', 'hat');
-    } else if (look.hat.kind === 'cap') {
+    } else if (hat.kind === 'cap') {
       add(hairShell(d, { front: 0.27 * Math.PI, side: 0.34 * Math.PI, back: 0.42 * Math.PI, thick: 1.12 }, ...S.hair), hc, 'head', 'hat');
       add(ellipsoid(d.headXr * 0.85, d.headYr * 0.05, d.headZr * 0.5, ...S.foot).translate(0, d.headYr * 0.5, -d.headZr * 0.82), darken(hc, 0.9), 'head', 'hat');
-    } else if (look.hat.kind === 'sunhat') {
+    } else if (hat.kind === 'sunhat') {
       add(hairShell(d, { front: 0.3 * Math.PI, side: 0.36 * Math.PI, back: 0.4 * Math.PI, thick: 1.14 }, ...S.hair), hc, 'head', 'hat');
       add(new THREE.CylinderGeometry(d.headXr * 2.2, d.headXr * 2.255, d.headYr * 0.05, near ? S.torso + 4 : S.torso).translate(0, d.headYr * 0.48, 0), hc, 'head', 'hat');
     }

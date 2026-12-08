@@ -382,16 +382,17 @@ export const SURFACE_PRESET_NAMES = Object.freeze(Object.keys(SURFACE_PRESETS));
 //
 // Once per NAME, shared across every lookup in this file, so a mistyped
 // surface produces one line rather than one line per prop per frame.
+/** @typedef {{ roughness: number, metalness: number, texture?: string, normalScale?: number }} SurfacePreset */
 const warned = new Set();
-function warnOnce(name, message) {
+function warnOnce(/** @type {string} */ name, /** @type {string} */ message) {
   if (warned.has(name)) return;
   warned.add(name);
   if (typeof console !== 'undefined') console.warn(message);
   note('asset', message);
 }
 
-function presetFor(name) {
-  const preset = SURFACE_PRESETS[name];
+function presetFor(/** @type {string} */ name) {
+  const preset = /** @type {Record<string, SurfacePreset>} */ (SURFACE_PRESETS)[name];
   if (preset) return preset;
   warnOnce(name, `[materials] unknown surface "${name}"`);
   return null;
@@ -413,8 +414,8 @@ function presetFor(name) {
 //   * a known preset with no map (glass, bark, paintedMetal, …) — a fair
 //     question with a real answer: this surface has no tiles. Silent.
 //   * a name in neither vocabulary — a typo. Warns.
-function mapNameFor(name) {
-  const preset = SURFACE_PRESETS[name];
+function mapNameFor(/** @type {string} */ name) {
+  const preset = /** @type {Record<string, SurfacePreset>} */ (SURFACE_PRESETS)[name];
   if (preset) return preset.texture ?? null;
   if (isTextureName(name)) return name;
   warnOnce(name, `[materials] unknown surface "${name}"`);
@@ -427,7 +428,7 @@ function mapNameFor(name) {
 // null rather than 0: a caller dividing by this gets Infinity or NaN, which
 // surfaces immediately, whereas 0 reads as a legitimate number right up until
 // it silently poisons an arithmetic chain.
-export function tileMetres(surface) {
+export function tileMetres(/** @type {string} */ surface) {
   const mapName = mapNameFor(surface);
   return mapName ? textureTileMetres(mapName) : null;
 }
@@ -452,7 +453,7 @@ export function tileMetres(surface) {
 // litMaterial treats it as "no repeat given" and falls back to the surface's
 // own default density (which is right), and any caller that tries to do
 // arithmetic on it or spread it fails loudly and immediately.
-export function repeatFor(surface, width, height) {
+export function repeatFor(/** @type {string} */ surface, /** @type {number} */ width, /** @type {number} */ height) {
   const t = tileMetres(surface);
   if (!t) return null;
   return [Math.max(1, Math.round(width / t)), Math.max(1, Math.round(height / t))];
@@ -461,7 +462,7 @@ export function repeatFor(surface, width, height) {
 // Returns the plain { roughness, metalness } a preset claims, with no texture
 // lookup and no THREE material built. For callers (and tests) that want to
 // reason about a surface without a DOM.
-export function surfaceProps(name) {
+export function surfaceProps(/** @type {string} */ name) {
   const preset = presetFor(name);
   if (!preset) return { roughness: 0.9, metalness: 0.0 };
   return { roughness: preset.roughness, metalness: preset.metalness };
@@ -480,7 +481,7 @@ export function surfaceProps(name) {
 // warns about parameters it does not recognise). Everything else in `extra`
 // is applied AFTER the preset, so a call site can always override a preset's
 // roughness for one prop without editing the table.
-export function litMaterial(color, extra = {}) {
+export function litMaterial(/** @type {THREE.ColorRepresentation} */ color, /** @type {THREE.MeshStandardMaterialParameters & { surface?: string, repeat?: number[] | null }} */ extra = {}) {
   // The original line, kept literally. No spread of a possibly-undefined
   // `map`, no extra keys, no reordering: a no-surface call produces exactly
   // the material it produced before this module grew presets.
@@ -488,11 +489,11 @@ export function litMaterial(color, extra = {}) {
     return new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.0, ...extra });
   }
   const { surface, repeat, ...rest } = extra;
-  const preset = presetFor(surface);
+  const preset = presetFor(/** @type {string} */ (surface));
   if (!preset) {
     return new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.0, ...rest });
   }
-  const params = { color, roughness: preset.roughness, metalness: preset.metalness };
+  const params = /** @type {THREE.MeshStandardMaterialParameters} */ ({ color, roughness: preset.roughness, metalness: preset.metalness });
   if (preset.texture) {
     const opts = repeat ? { repeat } : undefined;
     // Wave 5.1. `strength` decides whether a normal map is even DERIVED, not
@@ -542,7 +543,7 @@ export function litMaterial(color, extra = {}) {
 //     surface.
 // In both, the preset's roughness/metalness is still exactly right — an oak
 // post is still 'wood' — so this keeps that half and drops the other.
-export function surfaceMaterialNoMap(surface, color, extra = {}) {
+export function surfaceMaterialNoMap(/** @type {string} */ surface, /** @type {THREE.ColorRepresentation} */ color, /** @type {THREE.MeshStandardMaterialParameters} */ extra = {}) {
   return litMaterial(color, { ...surfaceProps(surface), ...extra });
 }
 
@@ -550,7 +551,7 @@ export function surfaceMaterialNoMap(surface, color, extra = {}) {
 //   surfaceMaterial('brick', 0xb05a4a, { repeat: repeatFor('brick', 4.2, 3) })
 // Identical to litMaterial(color, { surface, ...extra }); it exists because
 // the surface is the interesting part of such a call and belongs first.
-export function surfaceMaterial(surface, color, extra = {}) {
+export function surfaceMaterial(/** @type {string} */ surface, /** @type {THREE.ColorRepresentation} */ color, /** @type {THREE.MeshStandardMaterialParameters & { repeat?: number[] | null }} */ extra = {}) {
   return litMaterial(color, { surface, ...extra });
 }
 
@@ -558,7 +559,7 @@ export function surfaceMaterial(surface, color, extra = {}) {
 // fetch, no HDRI asset, just an in-process procedural room. Callers keep the
 // returned texture for the app's lifetime and reuse it across every walk;
 // it is never disposed per-walk.
-export function buildEnvMap(renderer) {
+export function buildEnvMap(/** @type {THREE.WebGLRenderer} */ renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   pmrem.dispose();

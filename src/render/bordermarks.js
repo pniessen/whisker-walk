@@ -25,7 +25,7 @@ const BASE_OPACITY = 0.6;
 const CONTESTED_OPACITY = 0.75;
 
 // Gorge part 1: each mark sits Y over `ground` (FLAT_GROUND: y 0).
-export function createBorderMarks(scene, areaId, { contested = [], maxMarks, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
+export function createBorderMarks(/** @type {import('three').Object3D} */ scene, /** @type {string} */ areaId, { contested = [], maxMarks, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   // `ring` is each mark's index in borderMarks(areaId), kept through the tier
   // filter: a saved border mark of the player's names its ring (Task 12), and
   // finds its decal by it on either tier. `contested` and setContested take
@@ -36,7 +36,7 @@ export function createBorderMarks(scene, areaId, { contested = [], maxMarks, gro
     pts = pts.filter((_, i) => i % k === 0);
   }
 
-  const make = (color, opacity) =>
+  const make = (/** @type {number} */ color, /** @type {number} */ opacity) =>
     new THREE.MeshBasicMaterial({
       color,
       transparent: true,
@@ -57,7 +57,7 @@ export function createBorderMarks(scene, areaId, { contested = [], maxMarks, gro
     return { x: p.x, z: p.z, ring: p.ring, mesh, contested: false };
   });
 
-  function setContested(index) {
+  function setContested(/** @type {number} */ index) {
     if (!Number.isInteger(index) || index < 0 || index >= list.length) return;
     list[index].contested = true;
     list[index].mesh.material = contestedMat;
@@ -68,7 +68,7 @@ export function createBorderMarks(scene, areaId, { contested = [], maxMarks, gro
   return {
     list,
     // gentle pulse on the two shared materials; no allocation
-    update(t) {
+    update(/** @type {number} */ t) {
       if (!list.length) return;
       const s = Math.sin(t * 1.5);
       normalMat.opacity = BASE_OPACITY + 0.08 * s;

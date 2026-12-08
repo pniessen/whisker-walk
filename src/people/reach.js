@@ -94,9 +94,9 @@ const POLE_NEAR = Object.freeze([1, -0.25, 0.3]);
 
 const UP = new THREE.Vector3(0, 1, 0);
 const TAU = Math.PI * 2;
-const smooth = (k) => k * k * (3 - 2 * k);
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-const wrapPi = (a) => a - TAU * Math.floor((a + Math.PI) / TAU);
+const smooth = (/** @type {number} */ k) => k * k * (3 - 2 * k);
+const clamp = (/** @type {number} */ x, /** @type {number} */ a, /** @type {number} */ b) => (x < a ? a : x > b ? b : x);
+const wrapPi = (/** @type {number} */ a) => a - TAU * Math.floor((a + Math.PI) / TAU);
 
 // ---- her head and body -------------------------------------------------------------
 // Boxes in the parts' own frames, measured once per head and body part.
@@ -111,7 +111,7 @@ const _box = new THREE.Box3();
 // it, hats too, but not ears that stand wholly off her midline, nor
 // whiskers). Her head's top for the touch is the top of what she wears: the
 // palm rests on a hat, never in it.
-function headBox(cat) {
+function headBox(/** @type {THREE.Object3D} */ cat) {
   const parts = cat.userData.parts;
   const head = parts.head;
   let box = HEAD_BOX.get(head);
@@ -130,13 +130,13 @@ const OFF_EARS = new WeakMap();
 const EAR_SINK = 0.05; // (head frame) the ear from this far under her head's top
 const EAR_CAP = new WeakMap();
 const _hm = new THREE.Matrix4();
-function earCapsule(head, ear) {
+function earCapsule(/** @type {THREE.Object3D} */ head, /** @type {THREE.Object3D} */ ear) {
   let cap = EAR_CAP.get(ear);
   if (cap) return cap;
   head.updateWorldMatrix(true, true);
   _inv.copy(head.matrixWorld).invert();
   const pts = [];
-  const all = [];
+  const all = /** @type {THREE.Vector3[]} */ ([]);
   ear.traverse((o) => {
     if (!o.isMesh) return;
     const pos = o.geometry?.attributes?.position;
@@ -178,7 +178,7 @@ function earCapsule(head, ear) {
   return cap;
 }
 
-function bodyBox(cat) {
+function bodyBox(/** @type {THREE.Object3D} */ cat) {
   const body = cat.userData.parts.body;
   let box = BODY_BOX.get(body);
   if (box) return box;
@@ -195,7 +195,7 @@ const _q = new THREE.Quaternion();
 
 // Her head part's top above its origin (m, world scale): the walk's headTop
 // is the head part's world position plus this, straight up.
-export function headTopOffset(cat) {
+export function headTopOffset(/** @type {THREE.Object3D} */ cat) {
   const head = cat.userData.parts.head;
   const box = headBox(cat);
   head.updateWorldMatrix(true, false);
@@ -210,7 +210,7 @@ const _ax = new THREE.Vector3();
 // her head's top (where the walk's headTop is), and a body capsule along the
 // body part's long axis. out (optional) is filled in place.
 const newEar = () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), r0: 0, r1: 0 });
-export function catVolumes(cat, out) {
+export function catVolumes(/** @type {THREE.Object3D} */ cat, /** @type {import('../types/people.js').CatVolumes=} */ out) {
   const v = out ?? { head: new THREE.Sphere(), headFlat: 0, body: { a: new THREE.Vector3(), b: new THREE.Vector3(), r: 0 }, ears: [newEar(), newEar()], earN: 0 };
   const { head, body } = cat.userData.parts;
   const hb = headBox(cat);
@@ -271,7 +271,7 @@ const _p2 = new THREE.Vector3();
 
 // The closest point's place along a-b (0..1) is left in SEG_K by both.
 let SEG_K = 0;
-function pointSeg(c, a, b) {
+function pointSeg(/** @type {THREE.Vector3} */ c, /** @type {THREE.Vector3} */ a, /** @type {THREE.Vector3} */ b) {
   _d1.subVectors(b, a);
   const L2 = _d1.lengthSq();
   const k = L2 > 1e-12 ? clamp(_rr.subVectors(c, a).dot(_d1) / L2, 0, 1) : 0;
@@ -280,7 +280,7 @@ function pointSeg(c, a, b) {
 }
 
 // the closest distance between segments p1-q1 and p2-q2 (Ericson, 5.1.9)
-function segSeg(p1, q1, p2, q2) {
+function segSeg(/** @type {THREE.Vector3} */ p1, /** @type {THREE.Vector3} */ q1, /** @type {THREE.Vector3} */ p2, /** @type {THREE.Vector3} */ q2) {
   _d1.subVectors(q1, p1);
   _d2.subVectors(q2, p2);
   _rr.subVectors(p1, p2);
@@ -315,7 +315,7 @@ const ARM = {
   reached: false,
   folded: false, // the solve wanted a tighter fold than the arm goes
 };
-let PERSON = /** @type {{ bones: Record<string, import('three').Object3D & { parent: import('three').Object3D }> } | null} */ (null); // the person of the stepScratch call under way (armOf); let go at its end
+let PERSON = /** @type {import('../types/people.js').Person | null} */ (null); // the person of the stepScratch call under way (armOf); let go at its end
 const _eul = new THREE.Euler(0, 0, 0, 'YXZ');
 const _qc = new THREE.Quaternion();
 const _qcw = new THREE.Quaternion();
@@ -328,7 +328,7 @@ const _pole = new THREE.Vector3();
 const _u1 = new THREE.Vector3();
 const _u2 = new THREE.Vector3();
 
-function armOf(person) {
+function armOf(/** @type {import('../types/people.js').Person} */ person) {
   PERSON = person;
   const d = person.look.dims;
   ARM.a = d.upperArm;
@@ -341,7 +341,7 @@ function armOf(person) {
 }
 
 // The chest's world matrix and quaternion with `lean` more forward lean.
-function chestAt(lean) {
+function chestAt(/** @type {number} */ lean) {
   const chest = /** @type {NonNullable<typeof PERSON>} */ (PERSON).bones.chest;
   _eul.set(chest.rotation.x - lean, chest.rotation.y, chest.rotation.z, chest.rotation.order);
   _qc.setFromEuler(_eul);
@@ -349,19 +349,19 @@ function chestAt(lean) {
   _qcw.multiplyQuaternions(_qpw, _qc);
 }
 
-function shoulderAt(lean, out) {
+function shoulderAt(/** @type {number} */ lean, /** @type {THREE.Vector3} */ out) {
   chestAt(lean);
   return out.copy(/** @type {NonNullable<typeof PERSON>} */ (PERSON).bones.upperArmR.position).applyMatrix4(_mc);
 }
 
 // the hand's heading on the ground (world yaw, 0 = +z) as a unit vector
-const dirOf = (yaw, out) => out.set(Math.sin(yaw), 0, Math.cos(yaw));
-const yawOf = (v) => Math.atan2(v.x, v.z);
+const dirOf = (/** @type {number} */ yaw, /** @type {THREE.Vector3} */ out) => out.set(Math.sin(yaw), 0, Math.cos(yaw));
+const yawOf = (/** @type {THREE.Vector3} */ v) => Math.atan2(v.x, v.z);
 
 // The palm's place on the hand (hand frame): the mitten's middle (parts.js:
 // 0.92 hr below the wrist, 0.004 out), on its palm side (-x, toward the thigh
 // at rest), 0.36 hr from the middle.
-const palmLocal = (hr, out) => out.set(0.004 - 0.36 * hr, -0.92 * hr, 0);
+const palmLocal = (/** @type {number} */ hr, /** @type {THREE.Vector3} */ out) => out.set(0.004 - 0.36 * hr, -0.92 * hr, 0);
 
 // The hand-off (see HANDOFF): for a moment at the start the hand is not yet
 // palm down but turning to it from the pose's own turn (START_HQ, world), by
@@ -377,7 +377,7 @@ const _hz = new THREE.Vector3();
 const _hb = new THREE.Matrix4();
 // the hand's world turn, palm down along f (its x up, its -y along f), turned
 // back toward START_HQ while HAND_K < 1
-function handQ(f, out) {
+function handQ(/** @type {THREE.Vector3} */ f, /** @type {THREE.Quaternion} */ out) {
   _hx.copy(UP);
   _hy.copy(f).negate();
   _hz.crossVectors(_hx, _hy);
@@ -388,7 +388,7 @@ function handQ(f, out) {
 const _hq2 = new THREE.Quaternion();
 
 // The palm where the solved arm puts it (ARM.W), palm down along f.
-function palmOfArm(f, out) {
+function palmOfArm(/** @type {THREE.Vector3} */ f, /** @type {THREE.Vector3} */ out) {
   const hr = ARM.hr;
   if (HAND_K < 1) return out.copy(ARM.W).add(palmLocal(hr, _hl).applyQuaternion(handQ(f, _hq)));
   return out.copy(ARM.W).addScaledVector(UP, -(0.36 * hr - 0.004)).addScaledVector(f, 0.92 * hr);
@@ -396,7 +396,7 @@ function palmOfArm(f, out) {
 
 // The wrist for the palm at P, palm down, fingers along f: the hand's x is up,
 // its -y is f.
-function wristFor(P, f, out) {
+function wristFor(/** @type {THREE.Vector3} */ P, /** @type {THREE.Vector3} */ f, /** @type {THREE.Vector3} */ out) {
   const hr = ARM.hr;
   if (HAND_K < 1) return out.copy(P).sub(palmLocal(hr, _hl).applyQuaternion(handQ(f, _hq)));
   return out.copy(P).addScaledVector(UP, 0.36 * hr - 0.004).addScaledVector(f, -0.92 * hr);
@@ -405,7 +405,7 @@ function wristFor(P, f, out) {
 const _s = new THREE.Vector3();
 // The least lean (0..avail) that brings the wrist W within `len` of the
 // shoulder, or -1.
-function leanFor(W, len) {
+function leanFor(/** @type {THREE.Vector3} */ W, /** @type {number} */ len) {
   if (shoulderAt(0, _s).distanceTo(W) <= len) return 0;
   if (ARM.avail <= 0 || shoulderAt(ARM.avail, _s).distanceTo(W) > len) return -1;
   let lo = 0, hi = ARM.avail;
@@ -421,7 +421,7 @@ const HAND_SIDE = 0.36; // the hand's half width with the thumb, over its length
 const _ep = new THREE.Vector3();
 // How clear a limb (a tapered tube a-b, radii r0 to r1) is of her volumes
 // (rSide: its radius toward her ears, if more).
-function limbClear(a, b, r0, r1, vol, rSide = 0) {
+function limbClear(/** @type {THREE.Vector3} */ a, /** @type {THREE.Vector3} */ b, /** @type {number} */ r0, /** @type {number} */ r1, /** @type {import('../types/people.js').CatVolumes} */ vol, rSide = 0) {
   const h = vol.head;
   let m = pointSeg(h.center, a, b) - h.radius - (r0 + (r1 - r0) * SEG_K);
   const by = vol.body;
@@ -452,14 +452,14 @@ const _q1 = new THREE.Vector3();
 const _p0 = new THREE.Vector3();
 const _ref = new THREE.Vector3();
 // The elbow for pole direction p (unit, perpendicular to n): ARM.E.
-function elbowAt(p, ca, sa) {
+function elbowAt(/** @type {THREE.Vector3} */ p, /** @type {number} */ ca, /** @type {number} */ sa) {
   ARM.E.copy(ARM.S).addScaledVector(_n, ARM.a * ca).addScaledVector(p, ARM.a * sa);
 }
 // the pole turned phi round the shoulder-wrist line, from _p0 toward _q1
-function poleAt(phi, out) {
+function poleAt(/** @type {number} */ phi, /** @type {THREE.Vector3} */ out) {
   return out.copy(_p0).multiplyScalar(Math.cos(phi)).addScaledVector(_q1, Math.sin(phi));
 }
-const elbowClear = (vol) => Math.min(limbClear(ARM.S, ARM.E, ARM.ua0, ARM.ua1, vol), limbClear(ARM.E, ARM.W, ARM.fa0, ARM.fa1, vol)) - GAP;
+const elbowClear = (/** @type {import('../types/people.js').CatVolumes} */ vol) => Math.min(limbClear(ARM.S, ARM.E, ARM.ua0, ARM.ua1, vol), limbClear(ARM.E, ARM.W, ARM.fa0, ARM.fa1, vol)) - GAP;
 
 const PHI_MAX = 2.2; // rad: the elbow swings this far at most from its own way, up past out to the side
 const PHI_N = 11;
@@ -469,7 +469,7 @@ const PHI_N = 11;
 // its own way (out, down, a little back); if that puts the upper arm or the
 // forearm in her, it swings round the shoulder-wrist line, up through out to
 // the side, as little as clears her.
-function solveArm(P, f, lean, vol) {
+function solveArm(/** @type {THREE.Vector3} */ P, /** @type {THREE.Vector3} */ f, /** @type {number} */ lean, /** @type {import('../types/people.js').CatVolumes | null} */ vol) {
   shoulderAt(lean, ARM.S);
   wristFor(P, f, ARM.W);
   const { a, b } = ARM;
@@ -524,7 +524,7 @@ function solveArm(P, f, lean, vol) {
 }
 
 // How clear the solved arm is of her volumes (m; < 0 is too near).
-function clearOf(vol) {
+function clearOf(/** @type {import('../types/people.js').CatVolumes | null} */ vol) {
   if (!vol) return Infinity;
   // the hand is wider than it is thick (and has a thumb): to the side, where
   // her ears are, it is HAND_SIDE of its length across
@@ -535,7 +535,7 @@ const _wr = new THREE.Vector3();
 // The arm solved for P (fingers f), the chest leaning as little as reaches it
 // (all it has when it cannot): its clearance. Leaves the lean in LEAN.
 let LEAN = 0;
-function tryAt(P, f, vol) {
+function tryAt(/** @type {THREE.Vector3} */ P, /** @type {THREE.Vector3} */ f, /** @type {import('../types/people.js').CatVolumes | null} */ vol) {
   wristFor(P, f, _wr);
   const lean = leanFor(_wr, REACH_OUT * (ARM.a + ARM.b));
   LEAN = lean < 0 ? ARM.avail : lean;
@@ -555,12 +555,12 @@ const OUT = new THREE.Vector3();
 const _back = new THREE.Vector3();
 const RELAX = 0.8;
 let GUARD_S = 0;
-function wayOut(P, back, s, out) {
+function wayOut(/** @type {THREE.Vector3} */ P, /** @type {THREE.Vector3 | null} */ back, /** @type {number} */ s, /** @type {THREE.Vector3} */ out) {
   if (!back) return out.copy(P).addScaledVector(UP, s * LIFT_MAX);
   if (s <= 0.5) return out.lerpVectors(P, back, s * 2);
   return out.copy(back).addScaledVector(UP, (s - 0.5) * 2 * LIFT_MAX);
 }
-function guard(P, f, vol, back, s0, dt, need = 0) {
+function guard(/** @type {THREE.Vector3} */ P, /** @type {THREE.Vector3} */ f, /** @type {import('../types/people.js').CatVolumes | null} */ vol, /** @type {THREE.Vector3 | null} */ back, /** @type {number} */ s0, /** @type {number} */ dt, need = 0) {
   let s = clamp(s0, 0, 1);
   if (tryAt(wayOut(P, back, s, OUT), f, vol) >= need) {
     const lo = Math.max(0, s - RELAX * dt);
@@ -609,7 +609,7 @@ function guard(P, f, vol, back, s0, dt, need = 0) {
 // palm never goes faster than VMAX.
 const RAMP = 0.25;
 const PEAK = 1 / (1 - RAMP); // the top speed, in lengths per duration
-function ease(x) {
+/** @returns {number} */ function ease(/** @type {number} */ x) {
   if (x <= 0) return 0;
   if (x >= 1) return 1;
   if (x < RAMP) return PEAK * (x / 2 - (RAMP / TAU) * Math.sin((Math.PI * x) / RAMP));
@@ -617,7 +617,7 @@ function ease(x) {
   return PEAK * (RAMP / 2 + (x - RAMP));
 }
 // how long a move of length L takes (at least `least`)
-const timeFor = (L, least) => Math.max(least, (PEAK * L * 1.05) / VMAX);
+const timeFor = (/** @type {number} */ L, /** @type {number} */ least) => Math.max(least, (PEAK * L * 1.05) / VMAX);
 
 // ---- the way in ----------------------------------------------------------------------
 // Through key places, as a Catmull-Rom curve walked by its length: from where
@@ -635,7 +635,7 @@ const _wq = new THREE.Vector3();
 const _ready = new THREE.Vector3();
 
 // The way's key places for this frame (module state: _top, _T, _s0, _ready).
-function keysFor(from, viaReady, drawIn) {
+function keysFor(/** @type {THREE.Vector3} */ from, /** @type {boolean} */ viaReady, /** @type {number} */ drawIn) {
   KEY_N = 0;
   KEYS[KEY_N++].copy(from);
   if (viaReady) KEYS[KEY_N++].copy(_ready);
@@ -667,7 +667,7 @@ const ROOM_GIVE = 0.04; // m: the rise key's palm keeps this much more room from
 // The ways in planWay tries, in turn: [by the ready place?, drawn in how much]
 const WAYS = Object.freeze([[0, DRAW_IN], [1, DRAW_IN], [0, DRAW_IN / 3], [1, DRAW_IN / 3], [0, 0], [1, 0]]);
 // the curve at v in 0..1 (uniform Catmull-Rom through KEYS, ends doubled)
-function curveAt(v, out) {
+function curveAt(/** @type {number} */ v, /** @type {THREE.Vector3} */ out) {
   const segs = KEY_N - 1;
   const x = clamp(v, 0, 1) * segs;
   const i = Math.min(segs - 1, Math.floor(x));
@@ -682,13 +682,13 @@ function curveAt(v, out) {
   );
 }
 // the way at v (0..1 along the curve), risen by the plan there
-function riseAt(plan, v, out) {
+function riseAt(/** @type {Float64Array} */ plan, /** @type {number} */ v, /** @type {THREE.Vector3} */ out) {
   curveAt(v, out);
   out.y += planAt(plan, v);
   return out;
 }
 // the risen way's length table (by the curve's v)
-function measureWay(plan) {
+function measureWay(/** @type {Float64Array} */ plan) {
   riseAt(plan, 0, _wq);
   WAY_LEN[0] = 0;
   for (let i = 1; i <= WAY_S; i++) {
@@ -699,14 +699,14 @@ function measureWay(plan) {
   return WAY_LEN[WAY_S];
 }
 // the planned rise at v (smoothly between the WAY_N + 1 places)
-function planAt(plan, v) {
+function planAt(/** @type {Float64Array} */ plan, /** @type {number} */ v) {
   const x = clamp(v, 0, 1) * WAY_N;
   const i = Math.min(WAY_N - 1, Math.floor(x));
   const k = smooth(x - i);
   return plan[i] + (plan[i + 1] - plan[i]) * k;
 }
 // the way's v at a, the fraction of its (risen) length (after measureWay)
-function vAt(a) {
+function vAt(/** @type {number} */ a) {
   const want = clamp(a, 0, 1) * WAY_LEN[WAY_S];
   let i = 1;
   while (i < WAY_S && WAY_LEN[i] < want) i++;
@@ -715,7 +715,7 @@ function vAt(a) {
   return (i - 1 + k) / WAY_S;
 }
 // the risen way's point at a (after measureWay)
-const wayAt = (plan, a, out) => riseAt(plan, vAt(a), out);
+const wayAt = (/** @type {Float64Array} */ plan, /** @type {number} */ a, /** @type {THREE.Vector3} */ out) => riseAt(plan, vAt(a), out);
 
 // planWay(sc, touchYaw, vol) reads this frame's module state, set by
 // stepScratch before it: _top (her head's top), _T (the touch), _s0 (the
@@ -732,7 +732,7 @@ const WAY_N = 12;
 const PLAN_RISE = 0.35;
 const PLAN_ROUNDS = 6;
 const _plan = new Float64Array(WAY_N + 1);
-function planWay(sc, touchYaw, vol) {
+function planWay(/** @type {ReturnType<typeof createScratch>} */ sc, /** @type {number} */ touchYaw, /** @type {import('../types/people.js').CatVolumes | null} */ vol) {
   for (let w = 0; w < WAYS.length; w++) {
     const via = w;
     keysFor(sc.palm, WAYS[w][0] === 1, WAYS[w][1]);
@@ -801,7 +801,7 @@ function planWay(sc, touchYaw, vol) {
 
 // The way back's time: its length (to where the held hand is now) at VMAX,
 // eased, with room for the held place moving meanwhile.
-function withdrawTime(sc) {
+function withdrawTime(/** @type {ReturnType<typeof createScratch>} */ sc) {
   let L = 0;
   withdrawAt(sc.from, _held, 0, _wq);
   for (let i = 1; i <= 16; i++) {
@@ -813,7 +813,7 @@ function withdrawTime(sc) {
 }
 
 // The way back: up first, then over and down to the held hand.
-function withdrawAt(from, held, u, out) {
+function withdrawAt(/** @type {THREE.Vector3} */ from, /** @type {THREE.Vector3} */ held, /** @type {number} */ u, /** @type {THREE.Vector3} */ out) {
   _c1.copy(from).addScaledVector(UP, RISE * 1.5);
   _c2.copy(held); _c2.y = Math.max(held.y, from.y + RISE);
   return cubic(from, _c1, _c2, held, u, out);
@@ -859,7 +859,7 @@ export function createScratch() {
 
 // The palm's place in the world (for tests and the picture sheet).
 const _pl = new THREE.Vector3();
-export function palmPoint(person, out) {
+export function palmPoint(/** @type {import('../types/people.js').Person} */ person, /** @type {THREE.Vector3=} */ out) {
   person.bones.handR.updateWorldMatrix(true, false);
   return person.bones.handR.localToWorld(palmLocal(person.look.dims.hand * 0.5, out ?? _pl));
 }
@@ -883,7 +883,7 @@ const _best = new THREE.Vector3();
 const _pa = new THREE.Vector3();
 const STEP_GIVE = 1.15; // a palm step may be this much over VMAX * dt (the arm's own give)
 
-function cubic(p0, p1, p2, p3, u, out) {
+function cubic(/** @type {THREE.Vector3} */ p0, /** @type {THREE.Vector3} */ p1, /** @type {THREE.Vector3} */ p2, /** @type {THREE.Vector3} */ p3, /** @type {number} */ u, /** @type {THREE.Vector3} */ out) {
   const v = 1 - u;
   const k0 = v * v * v, k1 = 3 * v * v * u, k2 = 3 * v * u * u, k3 = u * u * u;
   return out.set(
@@ -893,7 +893,7 @@ function cubic(p0, p1, p2, p3, u, out) {
   );
 }
 
-function begin(sc, state) {
+function begin(/** @type {ReturnType<typeof createScratch>} */ sc, /** @type {string} */ state) {
   sc.gs = state === 'held' ? sc.gh : 0;
   sc.gh = 0;
   sc.state = state;
@@ -903,7 +903,7 @@ function begin(sc, state) {
   sc.vel.set(0, 0, 0);
 }
 
-function towardYaw(cur, to, most) {
+function towardYaw(/** @type {number} */ cur, /** @type {number} */ to, /** @type {number} */ most) {
   const dlt = wrapPi(to - cur);
   return cur + clamp(dlt, -most, most);
 }
@@ -914,7 +914,7 @@ function towardYaw(cur, to, most) {
 // level away from her, along each axis, where it was), else the clearest, so
 // a hand she has come over works its way out. Leaves the arm solved for it
 // (in OUT).
-function stepClear(sc, P, f, vol, dt) {
+function stepClear(/** @type {ReturnType<typeof createScratch>} */ sc, /** @type {THREE.Vector3} */ P, /** @type {THREE.Vector3} */ f, /** @type {import('../types/people.js').CatVolumes | null} */ vol, /** @type {number} */ dt) {
   const most = VMAX * dt;
   let best = -Infinity;
   for (let i = 0; i < 10; i++) {
@@ -948,7 +948,7 @@ function stepClear(sc, P, f, vol, dt) {
 // costly step, 1-3 ms; the walk lets one person plan a frame), and
 // sc.wantPlan says one would have been; sc.planned says one was.
 // Returns the state: 'held' | 'reaching' | 'resting' | 'withdrawing'.
-export function stepScratch(person, sc, dt, /** @type {any} */ opts = NO_OPTS) {
+export function stepScratch(/** @type {import('../types/people.js').Person} */ person, /** @type {ReturnType<typeof createScratch>} */ sc, /** @type {number} */ dt, /** @type {import('../types/people.js').ScratchOpts} */ opts = NO_OPTS) {
   const headTop = opts.headTop ?? null;
   const vol = opts.volumes ?? null;
   const mayPlan = opts.mayPlan !== false;
@@ -1097,7 +1097,7 @@ export function stepScratch(person, sc, dt, /** @type {any} */ opts = NO_OPTS) {
       if (planWay(sc, touchYaw, vol)) { begin(sc, 'reaching'); sc.readyTried = false; sc.blocked = false; }
       else if (sc.blocked) sc.planWait = PLAN_RETRY;
       else if (!sc.readyTried) { sc.readyTried = true; sc.toReady = true; }
-      else { sc.blocked = true; sc.blockedAt.copy(headTop); sc.readyTried = false; sc.toReady = false; sc.planWait = PLAN_RETRY; }
+      else { sc.blocked = true; sc.blockedAt.copy(/** @type {THREE.Vector3} */ (headTop)); sc.readyTried = false; sc.toReady = false; sc.planWait = PLAN_RETRY; }
     }
   } else if (sc.state === 'held') {
     sc.readyTried = soon; // (never blocked here: that ends when she cannot be reached, above)
@@ -1196,7 +1196,7 @@ const _X = new THREE.Vector3(1, 0, 0);
 // The solved arm (ARM, _u1, _u2) into the bones: the upper arm so its -y runs
 // to the elbow and its -z toward the bend, the elbow a hinge about its x, and
 // the hand palm down along f, all in the chest's frame (_qcw, as leaned).
-function setArm(person, f) {
+function setArm(/** @type {import('../types/people.js').Person} */ person, /** @type {THREE.Vector3} */ f) {
   const B = person.bones;
   _qa.copy(_qcw).invert();
   const u1 = _ey.copy(_u1).applyQuaternion(_qa);

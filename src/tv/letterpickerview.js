@@ -13,14 +13,17 @@ const PAD = { X: 2, L1: 4, R1: 5, START: 9 }; // gamepadinput.js PAD_BUTTONS (no
 
 let up = false; // one picker at a time
 
+/** @param {import('./letterpicker.js').PickerKey} k */
 const label = (k) => (k.kind === 'letter' ? k.ch : padLine(`pad.picker.${k.id}`));
 
 /** The card's markup for a model (the text and the keys). */
+/** @param {string[]} ideas */
 const chipsHtml = (ideas) => (ideas.length
   ? ideas.map((n) => `<button type="button" class="lp-idea" data-lp-idea="${esc(n)}">${esc(n)}</button>`).join('')
     + '<button type="button" class="lp-idea lp-idea-more" data-lp-more>More ideas</button>'
   : '');
 
+/** @param {ReturnType<typeof pickerModel>} model @param {{ title: string | null, hint: string, ideas?: string[] }} opts */
 export function pickerHtml(model, { title, hint, ideas = [] }) {
   const keys = model.keys.map((k) => {
     const cls = `lp-key lp-${k.kind}${k.id === 'ok' ? ' lp-ok' : ''}${k.id === 'ok' && !model.canOk ? ' lp-dim' : ''}`;
@@ -41,6 +44,9 @@ export function pickerHtml(model, { title, hint, ideas = [] }) {
  * Opens the picker. opts: { doc, mount(el), title, initial, alphabet, max, min, valid }.
  * Resolves with the final text (OK) or null (cancel); a second open while one is up resolves null at once.
  */
+/** @typedef {{ doc: Document, mount: (el: HTMLElement) => void, titleId?: string, ideas?: (round: number) => string[], initial?: string, alphabet?: string, max?: number, min?: number, valid?: ((t: string) => boolean) | null }} PickerOpts */
+
+/** @param {PickerOpts} opts */
 export function openLetterPicker(opts) {
   const { doc, mount } = opts;
   if (up) return Promise.resolve(null);
@@ -68,7 +74,7 @@ export function openLetterPicker(opts) {
       tvHooks.back = back;
       tvHooks.button = button;
       root.remove();
-      try { returnTo?.focus?.({ preventScroll: true }); } catch { /* a nicety */ }
+      try { /** @type {HTMLElement | null} */ (returnTo)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ }
       resolve(p.done === 'ok' ? p.text : null);
     };
     const patch = () => {
@@ -82,6 +88,7 @@ export function openLetterPicker(opts) {
       root.querySelector('[data-lp-key="shift"]')?.setAttribute('aria-pressed', String(m.shift));
       root.classList.toggle('lp-lower', !m.capital); // the letters show the case they will type
     };
+    /** @param {import('./letterpicker.js').PickerAction | null} action */
     const act = (action) => {
       if (!action) return;
       p = reducePicker(p, action);
@@ -89,7 +96,7 @@ export function openLetterPicker(opts) {
     };
     root.addEventListener('click', (e) => {
       const id = e?.target?.closest?.('[data-lp-key]')?.getAttribute?.('data-lp-key');
-      if (id) { act(actionFor(id)); return; }
+      if (id) { act(actionFor(id) ?? null); return; }
       const idea = e?.target?.closest?.('[data-lp-idea]')?.getAttribute?.('data-lp-idea');
       if (idea) { act({ type: 'set', text: idea }); return; }
       if (e?.target?.closest?.('[data-lp-more]')) {

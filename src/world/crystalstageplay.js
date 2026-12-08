@@ -9,4 +9,4 @@ import { SONG_SLOTS } from './crystalsongstage.js';
 
 for (const r of plan.CLEARS) if (!CRYSTAL_CLEARS.some((c) => c.minX === r.minX && c.minZ === r.minZ)) CRYSTAL_CLEARS.push({ ...r });
 
-Object.assign(ST, { play: Object.freeze({ plan, createCartLive, credit: (ev) => SONG_SLOTS.credit(ev), createSong: SONG_SLOTS.createSong, pads: SONG_SLOTS.pads }) });
+Object.assign(ST, { play: Object.freeze({ plan, createCartLive, credit: (/** @type {Parameters<typeof SONG_SLOTS.credit>[0]} */ ev) => SONG_SLOTS.credit(ev), createSong: SONG_SLOTS.createSong, pads: SONG_SLOTS.pads }) });

@@ -6,10 +6,12 @@
 export const STRIP_FADE_MS = 60000;
 
 /** Watches #hud; returns { stop() } that puts everything back. */
+/** @param {Document} doc @param {Window & typeof globalThis} win @param {number} [ms] */
 export function watchStrip(doc, win, ms = STRIP_FADE_MS) {
   const hud = doc.getElementById?.('hud');
   const body = doc.body;
   if (!hud || !body || typeof win.MutationObserver !== 'function') return { stop() {} };
+  /** @type {number | null} */
   let timer = null;
   let shown = !hud.classList.contains('hidden');
   const arm = () => {

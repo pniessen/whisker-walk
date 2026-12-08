@@ -5,8 +5,8 @@
 export const FARM_JOB_IDS = Object.freeze(['chicks', 'cow', 'goat', 'mice']);
 export const FARM_FIND_IDS = Object.freeze(['loftcats', 'eggs', 'owl', 'scarecrow', 'apples', 'ducklings']);
 // The journal ids (progression.js JOURNAL_TYPES), one a job and one a find.
-export const jobJournalId = (id) => `job${id}`;
-export const findJournalId = (id) => `find${id}`;
+export const jobJournalId = (/** @type {string} */ id) => `job${id}`;
+export const findJournalId = (/** @type {string} */ id) => `find${id}`;
 export const FARM_JOURNAL_TYPES = Object.freeze([...FARM_JOB_IDS.map(jobJournalId), ...FARM_FIND_IDS.map(findJournalId)]);
 
 // Every state a job has, in order. A job only ever moves to the right.
