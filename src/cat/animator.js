@@ -895,8 +895,8 @@ function fitLongLegs(cat) {
 // shoulders 8; the head goes down `dy`, forward `dz` and ducks `tip`, so the neck is no longer than standing (catrealposes.test.js).
 let jumpPose = /** @type {null | ((cat: THREE.Object3D, state: string, u: number | undefined, t: number, reducedMotion: boolean, c: number) => void)} */ (null), landGive = /** @type {null | ((cat: THREE.Object3D, state: string, reducedMotion: boolean) => void)} */ (null); // the jump and its landing's give (cat/jumppose.js), once loaded (game/jumpclock.js); until then, and on Hagrid, the old poses
 export const setJumpPose = (/** @type {typeof jumpPose} */ fn, /** @type {typeof landGive} */ give = null) => { jumpPose = fn; landGive = give; };
+let idleLife = /** @type {null | ((cat: THREE.Object3D, state: string, t: number, moveSpeed: number, reducedMotion: boolean) => void)} */ (null), idleClock = (/** @type {THREE.Object3D} */ cat, /** @type {number} */ t) => t; // the idle life (cat/idlelife.js), installed at start-up (main.js); tests pin the pose without it; idleClock: a cat's own time for its resting rhythms
 export const setIdleLife = (/** @type {typeof idleLife} */ fn, /** @type {typeof idleClock} */ clock) => { idleLife = fn; idleClock = clock; };
->>>>>>> origin/main
 export const LAND_HEAD = Object.freeze({ dy: -0.075, dz: -0.02, tip: -0.1 });
 
 // The ordinary walk gait's legs, shared by the walk below and the shake (a cat shaking as it walks still walks).
