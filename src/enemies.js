@@ -386,6 +386,7 @@ export const SCUFFLE_MAX_PER_WALK = 3;
 // does not roll cross again and the per-walk ceiling does not start over.
 /** @param {Partial<EnemyWalkSnapshot> | null} [saved] @returns {EnemyWalkLog} */
 export function createEnemyWalkLog(saved = null) {
+  /** @param {unknown} list */
   const names = (list) => (Array.isArray(list) ? list.filter(isGrudgeName) : []);
   const scuffled = new Set(names(saved?.scuffled));
   const forgiven = new Set(names(saved?.forgiven));

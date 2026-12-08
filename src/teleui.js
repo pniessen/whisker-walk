@@ -90,7 +90,7 @@ export function nearly(root) {
 }
 
 // The swirl going away over the arrival: a screen of its own on the page, gone in under a second.
-export function opening({ calm = false, doc = globalThis.document, later = setTimeout } = /** @type {any} */ ({})) {
+export function opening({ calm = false, doc = globalThis.document, later = setTimeout } = /** @type {{ calm?: boolean, doc?: Document, later?: typeof setTimeout }} */ ({})) {
   try {
     ensureStyle(doc);
     const el = doc.createElement('div');

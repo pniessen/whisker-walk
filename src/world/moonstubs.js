@@ -5,6 +5,7 @@
 // =============================================================================
 const noop = () => {};
 const none = () => null;
+/** @param {Record<string, unknown>} o */
 const inert = (o) => ({ promptAt: none, interact: none, credit: noop, update: noop, frame: noop, dispose: noop, ...o });
 
 export const createStubs = () => ({
@@ -13,6 +14,6 @@ export const createStubs = () => ({
   jump: () => inert({ last: null, count: () => 0 }),
   bound: () => inert({ active: false, lift: 0, boundY: 0 }),
   rover: () => inert({ riding: false, state: { riding: false, x: 0, z: 0 } }),
-  robots: (spottable) => inert({ spottable }),
+  robots: (/** @type {unknown} */ spottable) => inert({ spottable }),
   job: () => inert({ state: {}, plan: null, goal: none, onHop: noop }),
 });

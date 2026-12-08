@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { TORSO, HEAD, PAW_HALF, SIT, SIT_TAIL, NAP_TAIL, LEGS, REF_RIG, BOW, NAP, GROOM, NECK, SEAM, CHEST_BLEND, blendIntoTorso, weldedNormals, seamNormals } from './torso.js';
-import { fitScars } from './scarmesh.js';
+import { fitScars } from './scarmesh.js'; import { turnCat, turnLegs } from './turn.js'; // how a cat turns (look only)
 import { HOOD, slideHoodTo } from './backitems.js';
 import { layCapeTie } from './cape.js';
 import { layNeck } from './neck.js';
@@ -207,7 +207,7 @@ const ROLL = {
 // amount (0..1) scales the 'shake' only (the swimming shake's envelope);
 // every other state ignores it. jump (0..1): how far through the pounce's air or the landing (cat/jumppose.js).
 export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1, jump = /** @type {number | undefined} */ (undefined)) {
-  pose(cat, state, t, moveSpeed, reducedMotion, amount, jump);
+  pose(cat, state, t, moveSpeed, reducedMotion, amount, jump); turnCat(cat, state, t, moveSpeed, reducedMotion); // bent as its heading turns (cat/turn.js)
   strideLegs(cat.userData.parts.legs); // a walking leg bends as it swings forward (round 4)
   // Hagrid's fight wings (henfight.js): shown in a hen state, put away otherwise.
   if (cat.userData.breed === 'hagrid') syncHenRig(cat, state);
@@ -234,7 +234,7 @@ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amou
   }
   flutterWings(cat.userData.parts.body, idleClock(cat, t), reducedMotion, sitting);
   if (base?.legLift) fitLongLegs(cat);
-  if (base?.poseFit?.[state]) applyPoseFit(cat, base.poseFit[state]);
+  if (base?.poseFit?.[state]) applyPoseFit(cat, base.poseFit[state]); turnLegs(cat); // a lean's inside legs, after the long-leg fit (cat/turn.js)
   // The stalk's tail root rides the body (STALK_TAIL), once the body is where
   // the long-leg fit left it. Cats with folds only: Hagrid's tail rides his
   // body already (rideTail).

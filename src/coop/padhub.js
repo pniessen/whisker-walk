@@ -17,18 +17,18 @@ const SELECT = 8; // Back / View / Create: held on pad two, it steps out of the 
 export const LEAVE_HOLD = 0.8; // seconds
 const FIRM = 0.5; // a stick push that counts as "somebody is there"
 
-const live = (pad) => (pad.buttons ?? []).some(isPressed)
+const live = (/** @type {import('../types/coop.js').PadSnapshot} */ pad) => (pad.buttons ?? []).some(isPressed)
   || Math.hypot(pad.axes?.[0] || 0, pad.axes?.[1] || 0) > FIRM
   || Math.hypot(pad.axes?.[2] || 0, pad.axes?.[3] || 0) > FIRM;
 
-const downSet = (pad) => new Set((pad.buttons ?? []).flatMap((b, i) => (isPressed(b) ? [i] : [])));
+const downSet = (/** @type {import('../types/coop.js').PadSnapshot} */ pad) => new Set((pad.buttons ?? []).flatMap((b, i) => (isPressed(b) ? [i] : [])));
 
-const seat = (index) => ({ index, lost: false, held: /** @type {Set<number>} */ (new Set()), prev: /** @type {boolean[]} */ ([]), pad: createPadState(), hold: createHold(), progress: 0, out: 0 });
+const seat = (/** @type {number} */ index) => ({ index, lost: false, held: /** @type {Set<number>} */ (new Set()), prev: /** @type {boolean[]} */ ([]), pad: createPadState(), hold: createHold(), progress: 0, out: 0 });
 
 export function createPadHub() {
   const slots = /** @type {(ReturnType<typeof seat> | null)[]} */ ([null, null]);
 
-  const claim = (slot, pad, type, events) => {
+  const claim = (/** @type {number} */ slot, /** @type {import('../types/coop.js').PadSnapshot} */ pad, /** @type {import('../types/coop.js').PadEvent['type']} */ type, /** @type {import('../types/coop.js').PadEvent[]} */ events) => {
     const was = slots[slot];
     slots[slot] = Object.assign(was ?? seat(pad.index), { index: pad.index, lost: false, held: downSet(pad), prev: /** @type {boolean[]} */ ([]), pad: createPadState(), hold: createHold(), progress: 0, out: 0 });
     events.push({ type, slot });
@@ -38,7 +38,7 @@ export function createPadHub() {
     /** Who holds each slot: null, or { index, lost }. */
     seats() { return slots.map((s) => (s ? { index: s.index, lost: s.lost } : null)); },
     /** Gives a slot back (the walk went on without it). */
-    release(slot) { slots[slot] = null; },
+    release(/** @type {number} */ slot) { slots[slot] = null; },
     /** How far each slot's hop-to-friend hold has filled (0 to 1). */
     holds() { return slots.map((s) => (s && !s.lost ? s.progress : 0)); },
     reset() { slots[0] = null; slots[1] = null; },
@@ -50,8 +50,8 @@ export function createPadHub() {
      * Returns { events, two, pressed }: `pressed[slot]` says that seat's pad had a new button or a firm stick push this frame (who is using the menu); events are { type: 'seat' | 'join' | 'back' | 'lost' | 'turn' | 'start' | 'hop' | 'groom', slot, dir? };
      * `two` is stepPad's answer for slot 1's pad ({ move, actions }) or null.
      */
-    step(pads, { joinOpen = false, engaged = true, dt = 1 / 60 } = /** @type {any} */ ({})) {
-      const events = [];
+    step(/** @type {import('../types/coop.js').PadSnapshot[]} */ pads, /** @type {{ joinOpen?: boolean, engaged?: boolean, dt?: number }} */ { joinOpen = false, engaged = true, dt = 1 / 60 } = {}) {
+      const events = /** @type {import('../types/coop.js').PadEvent[]} */ ([]);
       const byIndex = new Map(pads.map((p) => [p.index, p]));
       for (let i = 0; i < 2; i++) {
         const s = slots[i];
@@ -73,7 +73,7 @@ export function createPadHub() {
       for (let i = 0; i < 2; i++) {
         const s = slots[i];
         if (!s || s.lost) continue;
-        const pad = byIndex.get(s.index);
+        const pad = /** @type {import('../types/coop.js').PadSnapshot} */ (byIndex.get(s.index));
         const raw = (pad.buttons ?? []).map(isPressed);
         for (const b of [...s.held]) if (!raw[b]) s.held.delete(b);
         const cur = raw.map((d, b) => d && !s.held.has(b));
@@ -105,7 +105,7 @@ export function createPadHub() {
       return { events, two, pressed };
     },
     /** The pad snapshot cat one's walk code should read (or undefined for "whichever, as today"). */
-    padOf(slot, pads) {
+    padOf(/** @type {number} */ slot, /** @type {import('../types/coop.js').PadSnapshot[]} */ pads) {
       const s = slots[slot];
       return s && !s.lost ? pads.find((p) => p.index === s.index) : undefined;
     },
@@ -118,7 +118,7 @@ export function createPadHub() {
  * view has a fixed heading and turns in quarters), so they are taken out; in a
  * menu the pad is whole. A new object, so the browser's snapshot is untouched.
  */
-export function padForWalk(pad, engaged, split = false) {
+export function padForWalk(/** @type {import('../types/coop.js').PadSnapshot | null | undefined} */ pad, /** @type {boolean} */ engaged, split = false) {
   if (!pad || !engaged || split) return pad; // split (docs/split-screen-s4.md): each cat has its own camera, so the right stick and L1/R1 are whole
   const a = pad.axes ?? [];
   return { ...pad, axes: [a[0] || 0, a[1] || 0, 0, 0], buttons: (pad.buttons ?? []).map((b, i) => (i === PAD_BUTTONS.L1 || i === PAD_BUTTONS.R1 ? false : b)) };

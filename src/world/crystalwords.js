@@ -6,7 +6,7 @@ import { addPhrases } from '../clanphrases.js';
 import { CRYSTAL_HINTS } from '../crystalpages.js';
 import { seriesMode, SERIES_ON } from '../wordset.js';
 
-const clan = (everyday, flavoured) => () => (seriesMode() === SERIES_ON ? (typeof flavoured === 'function' ? flavoured() : flavoured) : everyday);
+const clan = (/** @type {string} */ everyday, /** @type {string | (() => string)} */ flavoured) => () => (seriesMode() === SERIES_ON ? (typeof flavoured === 'function' ? flavoured() : flavoured) : everyday);
 
 export const HINTS = Object.freeze({
   ccrose: 'A great rose-pink crystal waits in the first hall.',

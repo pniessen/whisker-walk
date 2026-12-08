@@ -5,7 +5,7 @@
 //   snowvillestory: the village's life side moved out of the landing chunk (2026-11, same behaviour): beauty passes 4 to 8 (wonder, living, weather, vista, reactions, the alive creatures) and the sound beds (ST.story)
 //   snowvillec: the sled run (a later milestone; V7 has no ride, so it stays empty. Tilly's errand of the day is stage b's)
 // A slot with nothing in it answers null, so a later milestone never edits snowville.js.
-export const ST = {};
+export const ST = /** @type {import('../types/stages.js').SnowvilleStages} */ ({});
 
 export const SNOWVILLE_STAGE_MODULES = Object.freeze(['src/world/snowvillestageb.js', 'src/world/snowvillestagec.js', 'src/world/snowvillestagestory.js']);
 

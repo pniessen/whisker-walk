@@ -119,7 +119,7 @@ export function giftsApi(ctx) {
     /** @param {unknown} area @returns {Mark[]} */
     marksIn(area) {
       if (typeof area !== 'string' || !MARK_AREAS.includes(area)) return [];
-      const list = ctx.state.marks?.[area];
+      const list = /** @type {Record<string, Mark[] | undefined> | undefined} */ (ctx.state.marks)?.[area];
       return Array.isArray(list) ? list.map((m) => ({ ...m })) : [];
     },
 

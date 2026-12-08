@@ -183,11 +183,11 @@ export function confirmClickAllowed({ confirmId, id, shownAt, now, detail = 1 } 
 // isHost, pair, starting }. These three go into homebase.js's hero and its
 // 👫 Play together sheet.
 
-function partnerOf(colony) {
+function partnerOf(/** @type {{ partner?: unknown } | null | undefined} */ colony) {
   const p = colony && colony.partner;
   return p && typeof p === 'object' ? p : null;
 }
-const partnerNameOf = (partner) => (partner && partner.petName ? String(partner.petName) : 'your partner');
+const partnerNameOf = (/** @type {{ petName?: unknown } | null} */ partner) => (partner && partner.petName ? String(partner.petName) : 'your partner');
 
 // The home base's Start. In a room every member gets the same button: the
 // host's starts everyone, anyone else's asks the host (game/rooms.js), so

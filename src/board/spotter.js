@@ -134,7 +134,7 @@ export function createSpotter(deps) {
       drawTrail(pts); trailShown = true;
     } else if (trailShown) { drawTrail([]); trailShown = false; }
   };
-  const groundAt = (walk, p) => {
+  /** @param {import('./touchplay.js').Walk} walk @param {{ x: number, y: number }} p */ const groundAt = (walk, p) => {
     const { w, h } = size();
     const g = walk.session.ground;
     return screenToGround(p.x, p.y, w, h, walk.camera, g && g.flat === false ? (x, z) => g.y(x, z) : () => 0, walk.session.cat.position.y);

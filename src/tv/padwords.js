@@ -89,27 +89,30 @@ let busy = false;
  * Looks in the word set's own PAD_LINES, then PAD_WORDS, then falls back to the keyboard
  * form of line() (a line with no pad form still reads, in its key words).
  */
+/** @param {string} id @param {Record<string, unknown>} [slots] */
 export function padLine(id, slots = {}) {
   if (busy) return null; // the fallback below calls line(), which asks us again
   const own = /** @type {any} */ (words()).PAD_LINES;
-  const text = (own && Object.hasOwn(own, id) && own[id]) || (Object.hasOwn(PAD_WORDS, id) && PAD_WORDS[id]) || null;
+  const text = (own && Object.hasOwn(own, id) && own[id]) || (Object.hasOwn(PAD_WORDS, id) && /** @type {Record<string, string>} */ (PAD_WORDS)[id]) || null;
   if (text == null) {
     busy = true;
     try { return line(id, { ...slots, touch: false }) || null; } finally { busy = false; }
   }
-  return text.replace(/\{(\w+)\}/g, (_, k) => (Object.hasOwn(slots, k) && slots[k] != null ? String(slots[k]) : ''));
+  return text.replace(/\{(\w+)\}/g, (/** @type {string} */ _, /** @type {string} */ k) => (Object.hasOwn(slots, k) && slots[k] != null ? String(slots[k]) : ''));
 }
 
 // The keyboard's words in a plain line -> the pad's tokens, for the many lines
 // that hard-code a key ("E — pet Mochi", "press Esc"). A line with a pad form of
 // its own (PAD_WORDS) is better; this is the net under every line that has none.
 // Only whole key words match, so "Escape" and "Eat" are left alone.
+/** @type {Record<string, string>} */
 const KEY_TOKEN = { E: 'interact', Space: 'jump', Esc: 'pause', V: 'meow', C: 'photo', Enter: 'confirm', M: 'pause' };
+/** @param {string} text */
 export function keysToPad(text) {
   if (typeof text !== 'string' || text === '') return text;
   return text
     .replace(/^E\s+—\s+/, '⟦interact⟧ — ')
-    .replace(/\b(press|Press|hit|Hit)\s+(E|Space|Esc|V|C|Enter)\b/g, (_, v, k) => `${v} ⟦${KEY_TOKEN[k]}⟧`)
+    .replace(/\b(press|Press|hit|Hit)\s+(E|Space|Esc|V|C|Enter)\b/g, (/** @type {string} */ _, /** @type {string} */ v, /** @type {string} */ k) => `${v} ⟦${KEY_TOKEN[k]}⟧`)
     .replace(/←↑↓→\/WASD|Arrows\/WASD|arrow keys|Arrow keys/g, '⟦move⟧')
     .replace(/\b(Esc|Space)\b/g, (k) => `⟦${KEY_TOKEN[k]}⟧`)
     .replace(/\b([Cc])lick to\b/g, (_, c) => `${c === 'C' ? 'Press' : 'press'} ⟦confirm⟧ to`)

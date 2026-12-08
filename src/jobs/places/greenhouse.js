@@ -21,8 +21,8 @@ registerJobText({
 });
 registerGreenhouseActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the bird and person models face -z
+const at2 = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {{ x: number, z: number }} */ from, /** @type {{ x: number, z: number }} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the bird and person models face -z
 const BIRD_END = BIRD_PATH[BIRD_PATH.length - 1];
 
 const JOB = Object.freeze({

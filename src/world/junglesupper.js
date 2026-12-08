@@ -12,8 +12,8 @@ import { PLATES, WINDOW_COUNT, LANTERN_COUNT, YARD } from './junglewingplan.js';
 
 export const SUPPER = Object.freeze({ secs: 20, payAt: 10.5, flies: 36, windows: WINDOW_COUNT, bulbs: LANTERN_COUNT, plates: PLATES.length, seed: 0x73757070 });
 
-const clamp01 = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
-const smooth = (t) => { const k = clamp01(t); return k * k * (3 - 2 * k); };
+const clamp01 = (/** @type {number} */ v) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
+const smooth = (/** @type {number} */ t) => { const k = clamp01(t); return k * k * (3 - 2 * k); };
 export const CANDLES_AT = 1.5; // the plates' candles are lit from here
 export const BULB_FIRST = 2.5;
 export const BULB_GAP = 0.45;
@@ -31,7 +31,7 @@ const STARTS = (() => {
 
 // supperAt(k) -> { active, k, candles 0..1, bulbs: [10 glows 0..1], windows: [3 glows 0..1], rain 0..1, rainbow 0..1, beat 0..1, glow 0..1, pay, flies: [{ x, y, z, hue }], flyOpacity }
 // `active` is false before the start and after SUPPER.secs (then the lights read as lit: the lodge after the supper). A NaN or a negative k is "not started".
-export function supperAt(kRaw) {
+export function supperAt(/** @type {number} */ kRaw) {
   const k = Number.isFinite(kRaw) ? kRaw : -1;
   const active = k >= 0 && k <= SUPPER.secs;
   if (!active) {
