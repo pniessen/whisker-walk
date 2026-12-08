@@ -105,17 +105,16 @@ describe('the pause card markup', () => {
   });
 });
 
-describe('a job on the pause card (place jobs)', () => {
-  const extras = [{ text: 'Find <3 fish>', progress: 1, target: 3, done: false }, { text: 'Sniff a bush', progress: 1, target: 1, done: true }];
-  it('lists the extras under their heading only when given', () => {
-    const html = pauseCardHtml({ welcome: null, touch: true, mode: 'paused', extras, extrasLabel: "Today's <extras>" });
-    expect(html).toContain("Today&#39;s &lt;extras&gt;");
-    expect(html).toContain('○ Find &lt;3 fish&gt; — 1/3');
-    expect(html).toContain('✓ Sniff a bush');
-    expect(html).not.toContain('<3 fish>');
-    const none = pauseCardHtml({ welcome: null, touch: true, mode: 'paused', extras: null, extrasLabel: 'Extras' });
-    expect(none).not.toContain('Extras');
-    expect(pauseCardHtml({ welcome: null, touch: true, mode: 'paused' })).not.toContain('pause-extras');
+describe('the trimmed pause card (the owner, 2026-12-08)', () => {
+  it('keeps the cat, the title, Keep exploring, Head home and Story so far, and drops the rank, the errands list, Sound, Music, View and the controls list', () => {
+    const html = pauseCardHtml({ welcome: null, touch: true, mode: 'paused', portrait: 'data:image/png;base64,AA', story: true, rank: 'Whisker Legend', extras: [{ text: 'Spot 4 animals', done: false, progress: 0, target: 4 }], sound: { sound: true, music: true, zoom: 1 } });
+    expect(html).toContain('class="screen-cat"');
+    expect(html).toContain('<h1 id="pause-title">Paused</h1>');
+    expect(html).toContain('id="btn-resume"');
+    expect(html).toContain('id="btn-end"');
+    expect(html).toContain('id="btn-story"');
+    for (const gone of ['pause-rank', 'Whisker Legend', 'pause-extras', 'Spot 4 animals', 'pause-sound', 'pause-music', 'pause-view', 'controls-hint']) expect(html, gone).not.toContain(gone);
+    expect(pauseCardHtml({ welcome: null, touch: true, mode: 'paused' })).not.toContain('btn-story');
   });
   it('shows the premise under the title in ready and back modes only, escaped', () => {
     for (const mode of ['ready', 'back']) {
@@ -125,14 +124,12 @@ describe('a job on the pause card (place jobs)', () => {
     expect(pauseCardHtml({ welcome: null, touch: true, mode: 'paused', premise: 'Mail run' })).not.toContain('pause-premise');
     expect(pauseCardHtml({ welcome: 'Hi', touch: true, mode: 'ready' })).not.toContain('pause-premise');
   });
-  it('pauseCardFor passes the job through, and hides the extras once the job is done', () => {
+  it('pauseCardFor passes the job\'s premise through and never lists the errands (they are in the HUD)', () => {
     const goals = { goals: [{ text: 'Meow twice', progress: 0, target: 2, done: false }], bonus: null };
-    const s = { started: true, welcome: null, portrait: null, goals, job: { done: false, premiseText: 'Mail run', extrasLabel: 'Extras' } };
-    const html = pauseCardFor(s, true);
-    expect(html).toContain('Meow twice — 0/2');
-    expect(html).not.toContain('pause-premise');
-    expect(pauseCardFor({ ...s, job: { ...s.job, done: true } }, true)).not.toContain('Meow twice');
-    expect(pauseCardFor({ ...s, started: false, job: { ...s.job } }, true)).toContain('Mail run');
-    expect(pauseCardFor({ started: true, welcome: null, portrait: null, goals }, true)).not.toContain('Meow twice');
+    const s = { started: true, welcome: null, portrait: null, goals, job: { done: false, premiseText: 'Mail run' } };
+    expect(pauseCardFor(s, true)).not.toContain('Meow twice');
+    expect(pauseCardFor(s, true)).not.toContain('pause-premise');
+    expect(pauseCardFor({ ...s, started: false }, true)).toContain('Mail run');
+    expect(pauseCardFor({ ...s, started: false }, true)).not.toContain('Meow twice');
   });
 });
