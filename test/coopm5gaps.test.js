@@ -46,7 +46,8 @@ function fairWalk(at, T = 3000.37) {
   w.two = () => r.two().group.position;
   w.putTwo = (x, z) => { r.h.mover.body.position.set(x, 0, z); };
   w.one = () => w.live.jump({ cat: s.cat, player: r.player, session: s });
-  w.press = () => { set(r, pad(0), pad(1, [A])); w.tick(2); set(r, pad(0), pad(1)); w.tick(2); }; // A on the pad of cat two
+  // A on the pad of cat two; a jump onto a seat is a leap now (game/leap.js), so she is given the half second to land
+  w.press = () => { set(r, pad(0), pad(1, [A])); w.tick(2); set(r, pad(0), pad(1)); w.tick(2); w.tick(32); };
   w.stickTwo = (x, y) => { set(r, pad(0), pad(1, [], [x, y, 0, 0])); };
   return w;
 }
