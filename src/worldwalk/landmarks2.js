@@ -86,6 +86,7 @@ export const BOARD_LANDMARKS = {
   crystal(k) { // the Crystal Cave: a purple cave mound with its dark mouth, great blue crystals, a glowing pool, blue mushrooms
     const { x, y, z } = k;
     k.ball(x, y - 0.4, z - 3, 3.6, 0x6a4a8a, 4, 10, 0.75); k.ball(x, y - 0.4, z - 0.9, 1.4, 0x241a30, 3, 8, 1.1);
+    /** @type {(gx: number, gz: number, r: number, h: number, c: number, lean?: number) => void} */
     const gem = (gx, gz, r, h, c, lean = 0) => { k.drum(gx, y, y + h, gz, r, null, c, 6, r * 0.9); k.cone(gx + lean, y + h, gz, r * 0.9, r * 1.8, k.dim(k.C(c), 1.15), 6); };
     gem(x - 3, z + 0.4, 0.7, 3.4, 0x7fd0f0); gem(x - 2.2, z + 1, 0.45, 2.2, 0xb98cf0); gem(x - 3.8, z + 1.2, 0.4, 1.6, 0x9fe8f8);
     gem(x + 3, z + 0.2, 0.8, 4, 0x7fd0f0); gem(x + 3.9, z + 1, 0.45, 2, 0xe58cf0); gem(x + 2.2, z + 1.2, 0.35, 1.4, 0x9fe8d8);

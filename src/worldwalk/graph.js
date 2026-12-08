@@ -19,7 +19,9 @@ export const GATE_D = 8; // from a blocked stop's centre to its gate, along its 
 export const TAP_SNAP = 14; // a tap this near a road (scene units) walks to it
 export const STEP_LEN = 1.5; // a link's points are at most this far apart, each at the ground's height
 
+/** @type {(a: number[], b: number[]) => number} */
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/** @type {(a: number[], b: number[], t: number) => number[]} */
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * t];
 
 function cubic(p, t) {
@@ -92,8 +94,10 @@ function beamPts(A, B) {
 /**
  * A link's points every STEP_LEN or less, each at the height of its way: the ground on a road; on the pier the deck, which runs
  * straight between its two ends and never under the land; on the beam its own rise, always clear of the hills.
+ * @param {number[][]} pts
  */
 export function drape(pts, kind = 'road') {
+  /** @type {number[][]} */
   const out = [];
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(dist(a, b) / STEP_LEN));
@@ -108,6 +112,7 @@ export function drape(pts, kind = 'road') {
   if (kind !== 'road') return out;
   // where a ridge of the land bulges over the straight between two points, a point between them, so the road goes over it
   const fine = [out[0]];
+  /** @type {(a: number[], b: number[], depth: number) => void} */
   const split = (a, b, depth) => {
     const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0];
     m[2] = groundH(m[0], m[1]);

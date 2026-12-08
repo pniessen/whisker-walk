@@ -19,6 +19,7 @@ const GRID = 2.6;
 const SHADOW = [0.55, -0.36];
 
 // What grows near each place: [kind, chance per grid spot]. 'country' is everywhere else.
+/** @type {Record<string, [string, number][]>} */
 const THEME = {
   pines: [['fir', 0.72]], snowville: [['snowfir', 0.5]], woods: [['tree', 0.62]], river: [['reeds', 0.32], ['tree', 0.2]],
   park: [['tree', 0.28], ['flowers', 0.18]], moor: [['heather', 0.36], ['rock', 0.1]], gorge: [['rock', 0.22], ['fir', 0.16]],
@@ -28,11 +29,20 @@ const THEME = {
   roofs: [['tree', 0.1]], market: [['tree', 0.12]], house: [['tree', 0.2], ['bush', 0.1]], family: [['tree', 0.2], ['flowers', 0.12]],
 };
 const OPEN = new Set(['seaside', 'moor', 'docks', 'market']); // (open places: their own things only)
+/** @type {Record<string, string>} */
 const WOODS = { snowville: 'snowfir', pines: 'fir', jungle: 'palm', gorge: 'fir', farm: 'tree' };
+/** @type {Record<string, number>} */
 const R = { fir: 1.2, snowfir: 1.2, tree: 1.3, bigtree: 2, palm: 1, reeds: 0.6, flowers: 0.6, heather: 0.7, bush: 0.7, rock: 0.8, hay: 0.6, tent: 1.2, crystal: 0.6, crates: 0.6, cottage: 2, pond: 2.5, field: 3.6, fence: 0.3 };
 const TALL = new Set(['fir', 'snowfir', 'tree', 'bigtree', 'palm', 'tent', 'cottage', 'crystal']);
 
 /** @typedef {{ kind: string, x: number, z: number, r: number, s: number, yaw: number, v: number, len?: number }} Thing */
+/** @typedef {{ kind: string, pts: number[][] }} Link */
+/** @typedef {{ id: string, x: number, z: number, afar?: boolean }} Stop */
+/** @typedef {(x: number, z: number, r: number, low?: boolean) => boolean} Clear */
+/** @typedef {(x: number, z: number, r: number) => boolean} Free */
+/** @typedef {(t: Thing) => void} Put */
+/** @typedef {(x: number, z: number) => Stop | null} Near */
+/** @typedef {import('./soup.js').Soup} Soup */
 
 /** The ground a thing covers, as points with a radius round each: a field's corners and middle, a fence's ends and middle, else its middle. */
 export function footprint(/** @type {Thing} */ t) {
@@ -51,6 +61,7 @@ export function placeScenery(model) {
     const xs = w.pts.map((p) => p[0]), zs = w.pts.map((p) => p[1]);
     return { ...w, box: [Math.min(...xs) - 8, Math.max(...xs) + 8, Math.min(...zs) - 8, Math.max(...zs) + 8] }; // (a quick no for a far road)
   });
+  /** @type {Clear} */
   const clear = (x, z, r, low = false) => { // (a low thing, a fence or a field, cannot hide her: it may come nearer a road)
     for (const s of stops) {
       const dx = x - s.x, dz = z - s.z;
@@ -58,10 +69,13 @@ export function placeScenery(model) {
     }
     return ways.every((w) => x < w.box[0] || x > w.box[1] || z < w.box[2] || z > w.box[3] || lineDist(w.pts, x, z) > (low ? w.half + 0.8 : Math.max(ROAD_CLEAR, w.half + 0.4)) + r);
   };
-  const near = (x, z) => { let best = /** @type {(typeof stops)[number] | null} */ (null), bd = 26; for (const s of stops) { const d = Math.hypot(x - s.x, z - s.z); if (d < bd) { bd = d; best = s; } } return best; };
+  /** @type {Near} */
+  const near = (x, z) => { let best = /** @type {Stop | null} */ (null), bd = 26; for (const s of stops) { const d = Math.hypot(x - s.x, z - s.z); if (d < bd) { bd = d; best = s; } } return best; };
   /** @type {Thing[]} */
   const out = [];
+  /** @type {number[][]} */
   const taken = [];
+  /** @type {Free} */
   const free = (x, z, r) => taken.every(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) > r + tr);
   const put = (/** @type {Thing} */ t) => { out.push(t); taken.push([t.x, t.z, t.r]); };
   roadside(model.links, clear, free, put);
@@ -89,7 +103,7 @@ export function placeScenery(model) {
   return out;
 }
 
-/** Cottages along the roads, each with a garden fence on the road side. */
+/** Cottages along the roads, each with a garden fence on the road side. @param {Link[]} links @param {Clear} clear @param {Free} free @param {Put} put */
 function roadside(links, clear, free, put) {
   links.forEach((l, li) => {
     if (l.kind !== 'road') return;
@@ -110,7 +124,7 @@ function roadside(links, clear, free, put) {
   });
 }
 
-/** Crop fields (by the Farm, and here and there in the low country) and ponds. */
+/** Crop fields (by the Farm, and here and there in the low country) and ponds. @param {Clear} clear @param {Free} free @param {Put} put @param {Near} near @param {Stop | undefined} farmAt */
 function fieldsAndPonds(clear, free, put, near, farmAt) {
   for (let j = 0; j < 16; j++) for (let i = 0; i < 30; i++) {
     const x = 8 + (i + 0.2 + hash(i, j, 41) * 0.6) * 6.2, z = 4 + (j + 0.2 + hash(i, j, 42) * 0.6) * 6.2;
@@ -135,29 +149,34 @@ function fieldsAndPonds(clear, free, put, near, farmAt) {
   }
 }
 
+/** @type {(hex: number) => number[]} */
 const rgb = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+/** @type {(c: number[], k: number) => number[]} */
 const dim = (c, k) => c.map((v) => Math.min(1, v * k));
 const LEAF = [0x4e9a46, 0x5eae52, 0x6cba5a, 0x4a8f4e].map(rgb), FIR = [0x3f7a58, 0x356b4e, 0x4a8664].map(rgb);
 const CROPS = [[0xe3c25a, 0xd4ae48], [0x8cc265, 0x79b055], [0xa8794e, 0x956a43], [0xc8d86a, 0xb5c85c]].map((p) => p.map(rgb));
 const WALLS = [0xf3e3c3, 0xe9c9a0, 0xdfe6ee, 0xf1d7a6, 0xcfe0c8], ROOFS = [0xb5533c, 0x8a4a3a, 0x4a6a8a, 0x6b4a3a];
 const WATER = rgb(0x6cc3e8);
+/** @type {(x: number, z: number) => number[]} */
 const normalAt = (x, z) => slopeAt(x, z).n;
 
-/** A patch on the land, its corners at the land's own height (lift above it), as a fan round (x, z): `mid` colour in the middle, `rim` at the edge. */
+/** A patch on the land, its corners at the land's own height (lift above it), as a fan round (x, z): `mid` colour in the middle, `rim` at the edge. @param {Soup} soup @param {number} x @param {number} z @param {number} r @param {number} segs @param {number} lift @param {number[]} mid @param {number[]} rim */
 function patch(soup, x, z, r, segs, lift, mid, rim, sx = 1) {
   const n = slopeAt(x, z).n, c = [x, groundH(x, z) + lift, z];
+  /** @type {(a: number) => number[]} */
   const P = (a) => { const px = x + Math.sin(a) * r * sx, pz = z + Math.cos(a) * r; return [px, groundH(px, pz) + lift, pz]; };
+  /** @type {(v: number[], col: number[]) => void} */
   const put = (v, col) => { soup.p.push(v[0], v[1], v[2]); soup.c.push(col[0], col[1], col[2]); soup.n.push(n[0], n[1], n[2]); };
   for (let i = 0; i < segs; i++) { put(c, mid); put(P((i / segs) * Math.PI * 2), rim); put(P(((i + 1) / segs) * Math.PI * 2), rim); }
 }
 
-/** A baked contact shadow under a thing of footprint r: the land's colour, darker in the middle, a little off toward the shade. */
+/** A baked contact shadow under a thing of footprint r: the land's colour, darker in the middle, a little off toward the shade. @param {Soup} soup @param {number} x @param {number} z @param {number} r */
 export function shadow(soup, x, z, r, tall = 1) {
   const cx = x + SHADOW[0] * r * 0.35 * tall, cz = z + SHADOW[1] * r * 0.35 * tall, g = landColor(cx, cz);
   patch(soup, cx, cz, r * 1.2, 7, 0.1, dim(g, 0.6), dim(g, 0.86));
 }
 
-/** Pours the scenery into the soup. */
+/** Pours the scenery into the soup. @param {Soup} soup @param {Thing[]} things */
 export function drawScenery(soup, things) {
   const k = landmarkKit(soup, { id: '', x: 0, z: 0, h: 0 }, rgb, (_n, _p, draw) => draw(soup)); // (the landmarks' own trees and cottages)
   for (const t of things) {
@@ -192,8 +211,10 @@ export function drawScenery(soup, things) {
   }
 }
 
+/** @param {Soup} soup @param {Thing} t */
 function fence(soup, t) {
   const len = t.len ?? 4, n = Math.max(2, Math.round(len / 1.4)), ex = Math.sin(t.yaw), ez = Math.cos(t.yaw), col = rgb(0xf3ece0);
+  /** @type {number[][]} */
   const pts = [];
   for (let i = 0; i <= n; i++) { const u = (i / n - 0.5) * len, px = t.x + ex * u, pz = t.z + ez * u; pts.push([px, pz, groundH(px, pz)]); }
   for (const [px, pz, h] of pts) soup.box(px, h - 0.1, pz, 0.14, 0.85, 0.14, col, t.yaw);
@@ -203,8 +224,10 @@ function fence(soup, t) {
   }
 }
 
+/** @param {Soup} soup @param {Thing} t */
 function field(soup, t) {
   const [c0, c1] = CROPS[Math.floor(t.v * CROPS.length)], c = Math.cos(t.yaw), s = Math.sin(t.yaw);
+  /** @type {(u: number, w: number) => number[]} */
   const P = (u, w) => { const x = t.x + u * c + w * s, z = t.z - u * s + w * c; return [x, groundH(x, z) + 0.12, z]; };
   const n = normalAt(t.x, t.z);
   for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) {
@@ -213,7 +236,7 @@ function field(soup, t) {
   }
 }
 
-/** The river (wider toward the sea) and a little bridge wherever a road crosses it. */
+/** The river (wider toward the sea) and a little bridge wherever a road crosses it. @param {Soup} soup @param {Link[]} links */
 export function drawRiver(soup, links) {
   const pts = drape(RIVER.map(([x, z]) => [x, z, 0]), 'road');
   const third = Math.floor(pts.length / 3);

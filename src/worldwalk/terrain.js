@@ -18,14 +18,17 @@ const FLAT_OUT = 11; // and blends into the land by here (the nearest two places
 export const SEA_Y = -0.6; // the water's surface (scene.js's sea)
 export const STEP = 2; // the land's grid
 
+/** @type {(a: number, b: number, v: number) => number} */
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** A number in [0, 1) for a grid corner and a seed. */
+/** @param {number} i @param {number} j */
 export function hash(i, j, s = 0) {
   let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(s | 0, 1440662683);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 /** Smooth value noise in [0, 1]. */
+/** @param {number} x @param {number} z */
 export function noise(x, z, s = 0) {
   const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j;
   const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
@@ -34,6 +37,7 @@ export function noise(x, z, s = 0) {
 }
 
 /** Distance from (x, z) to a polyline of [x, z, ...] points. */
+/** @param {number[][]} pts @param {number} x @param {number} z */
 export function lineDist(pts, x, z) {
   let best = Infinity;
   for (let i = 1; i < pts.length; i++) {
@@ -48,6 +52,7 @@ export function lineDist(pts, x, z) {
 
 /** How far inside the coast (x, z) is (negative: out at sea), with the coves' wobble. */
 const COAST_LOOP = [...COAST, COAST[0]];
+/** @param {number} x @param {number} z */
 export function coastDist(x, z) {
   let d = lineDist(COAST_LOOP, x, z), inside = false;
   for (let i = 0, j = COAST.length - 1; i < COAST.length; j = i++) {
@@ -70,6 +75,7 @@ const WAYS = [
   ...PLACES.flatMap((a, i) => PLACES.slice(i + 1).filter((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 36).map((b) => [a, b])),
 ];
 const WAY_BOX = WAYS.map((w) => [Math.min(...w.map((p) => p[0])) - 7, Math.max(...w.map((p) => p[0])) + 7, Math.min(...w.map((p) => p[1])) - 7, Math.max(...w.map((p) => p[1])) + 7]);
+/** @type {(x: number, z: number) => number} */
 const nearWay = (x, z) => {
   let d = Infinity;
   WAYS.forEach((w, i) => { const b = WAY_BOX[i]; if (x > b[0] && x < b[1] && z > b[2] && z < b[3]) d = Math.min(d, lineDist(w, x, z)); });
@@ -77,6 +83,7 @@ const nearWay = (x, z) => {
 };
 
 /** The land before the places' terraces: hills, the river's valley and the coast. */
+/** @param {number} x @param {number} z */
 function shaped(x, z) {
   let h = 0.6 + 2.6 * smooth(72, 8, z);
   for (const [hx, hz, a, r] of HILLS) { const q = ((x - hx) ** 2 + (z - hz) ** 2) / (r * r); if (q < 9) h += a * Math.exp(-q); }
@@ -93,6 +100,7 @@ function shaped(x, z) {
 export const TERRACES = Object.entries(LAYOUT).filter(([id]) => !AFAR_IDS.includes(id)).map(([id, [mx, my]]) => ({ id, x: mx * S, z: my * S, h: shaped(mx * S, my * S) }));
 
 /** The shaped land with its terraces, before it is cut into the grid's triangles. */
+/** @param {number} x @param {number} z */
 function fieldH(x, z) {
   const h = shaped(x, z);
   for (const t of TERRACES) {
@@ -107,10 +115,12 @@ function fieldH(x, z) {
 const X0 = 2, Z0 = -8, NX = 97, NZ = 57;
 /** @type {Float64Array | null} */ let grid = null;
 /** @type {Float64Array | null} */ let normals = null; // (each corner's smooth normal, from the shaped land)
+/** @type {(x: number, z: number, e: number) => number[]} */
 const fieldNormal = (x, z, e) => {
   const gx = (fieldH(x + e, z) - fieldH(x - e, z)) / (2 * e), gz = (fieldH(x, z + e) - fieldH(x, z - e)) / (2 * e), n = Math.hypot(gx, 1, gz);
   return [-gx / n, 1 / n, -gz / n];
 };
+/** @type {(i: number, j: number) => number} */
 const corner = (i, j) => {
   if (!grid) {
     grid = new Float64Array((NX + 1) * (NZ + 1)); normals = new Float64Array(grid.length * 3);
@@ -124,6 +134,7 @@ const corner = (i, j) => {
 };
 
 /** The ground's height at (x, z), on the land's triangles as drawn: the one function the land, the roads, the plazas, the scenery and the cat all use. */
+/** @param {number} x @param {number} z */
 export function groundH(x, z) {
   const gx = (x - X0) / STEP, gz = (z - Z0) / STEP;
   if (gx < 0 || gz < 0 || gx >= NX || gz >= NZ) return fieldH(x, z); // (off the grid: out at sea)
@@ -134,6 +145,7 @@ export function groundH(x, z) {
 }
 
 /** The ground's slope (rise per unit) at (x, z), and its smooth normal (from the shaped land, not its triangles' facets). */
+/** @param {number} x @param {number} z */
 export function slopeAt(x, z) {
   const gx = (x - X0) / STEP, gz = (z - Z0) / STEP;
   let n;
@@ -141,6 +153,7 @@ export function slopeAt(x, z) {
   else {
     corner(0, 0);
     const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j, N = /** @type {Float64Array} */ (normals);
+    /** @type {(ii: number, jj: number, c: number) => number} */
     const at = (ii, jj, c) => N[(jj * (NX + 1) + ii) * 3 + c];
     const v = [0, 1, 2].map((c) => (at(i, j, c) * (1 - fx) + at(i + 1, j, c) * fx) * (1 - fz) + (at(i, j + 1, c) * (1 - fx) + at(i + 1, j + 1, c) * fx) * fz);
     const l = Math.hypot(v[0], v[1], v[2]);
@@ -151,13 +164,16 @@ export function slopeAt(x, z) {
 
 const GRASS = [0.58, 0.82, 0.46], GRASS2 = [0.5, 0.76, 0.42], UPLAND = [0.64, 0.74, 0.45];
 const ROCK = [0.74, 0.6, 0.45], SAND = [0.93, 0.86, 0.65], WET = [0.76, 0.7, 0.54], SNOW = [0.95, 0.97, 1];
+/** @type {(a: number[], b: number[], t: number) => number[]} */
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+/** @type {(hex: string) => number[]} */
 const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
 
 /**
  * The land's colour at (x, z): grass (drier higher up), sand on the beaches, rock on the steep sides, snow on the peaks, and
  * each place's own colour around its plaza. `tints` is { x, z, rgb }[] (the places' land colours).
  */
+/** @param {number} x @param {number} z */
 export function landColor(x, z, tints = /** @type {{ x: number, z: number, rgb: number[] }[]} */ ([]), at = /** @type {{ h: number, slope: number, hollow: number } | null} */ (null)) {
   const h = at ? at.h : groundH(x, z), slope = at ? at.slope : slopeAt(x, z).slope, c = coastDist(x, z);
   let col = mix(mix(GRASS, GRASS2, noise(x / 7, z / 7, 3)), UPLAND, smooth(2.5, 6, h));
@@ -171,7 +187,7 @@ export function landColor(x, z, tints = /** @type {{ x: number, z: number, rgb: 
   return col.map((v) => v * k);
 }
 
-/** The places' land colours, for landColor (from LAYOUT and their colour table). */
+/** The places' land colours, for landColor (from LAYOUT and their colour table). @param {Record<string, string>} colors */
 export function placeTints(colors) {
   return TERRACES.filter((t) => colors[t.id]).map((t) => ({ x: t.x, z: t.z, rgb: hexRgb(colors[t.id]) }));
 }
@@ -186,13 +202,17 @@ let cache = null;
 export function drawLand(soup, tints = /** @type {{ x: number, z: number, rgb: number[] }[]} */ ([])) {
   const key = JSON.stringify(tints);
   if (!cache || cache.key !== key) {
-    const V = [];
+    /** @typedef {{ x: number, y: number, z: number, col: number[], n: number[] }} LandV */
+    /** @type {LandV[]} */ const V = [];
     for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
       const x = X0 + i * STEP, z = Z0 + j * STEP, y = corner(i, j), { slope, n } = slopeAt(x, z);
       const hollow = (corner(i + 1, j) + corner(i - 1, j) + corner(i, j + 1) + corner(i, j - 1)) / 4 - y;
       V.push({ x, y, z, col: landColor(x, z, tints, { h: y, slope, hollow: hollow * 1.6 }), n });
     }
-    const p = [], c = [], n = [];
+    /** @type {number[]} */ const p = [];
+    /** @type {number[]} */ const c = [];
+    /** @type {number[]} */ const n = [];
+    /** @type {(v: LandV) => void} */
     const put = (v) => { p.push(v.x, v.y, v.z); c.push(...v.col); n.push(...v.n); };
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
       const a = V[j * (NX + 1) + i], b = V[j * (NX + 1) + i + 1], d = V[(j + 1) * (NX + 1) + i], e = V[(j + 1) * (NX + 1) + i + 1];

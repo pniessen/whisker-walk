@@ -20,10 +20,12 @@ const CENTRE = { x: 93, y: 0, z: 36 }; // the overview's point (the middle of th
 const FOLLOW_SOUTH = 6; // the close view looks a little south of her, so the card does not cover her
 const GLIDE = 5; // per second
 
+/** @type {(v: number, lo: number, hi: number) => number} */
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+/** @type {(t: number) => number} */
 const smooth01 = (t) => { const u = clamp(t, 0, 1); return u * u * (3 - 2 * u); };
 
-/** Is the point inside the polygon (a list of [x, z])? */
+/** Is the point inside the polygon (a list of [x, z])? @param {number[][]} poly @param {number} x @param {number} z */
 export function inside(poly, x, z) {
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -33,7 +35,7 @@ export function inside(poly, x, z) {
   return c;
 }
 
-/** The point itself when it is over the land, else the nearest point of the coast. */
+/** The point itself when it is over the land, else the nearest point of the coast. @param {number[][]} poly @param {number} x @param {number} z */
 export function clampToLand(poly, x, z) {
   if (!poly?.length || inside(poly, x, z)) return { x, z };
   let best = { x, z, d: Infinity };
@@ -55,8 +57,9 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
   let near = NEAR, far = NEAR * 2;
   const want = { dist: NEAR, tilt: TILT_START, px: 0, pz: 0, bx: CENTRE.x, by: 0, bz: CENTRE.z };
   const cur = { ...want };
+  /** @type {(d: number) => number} */
   const along = (d) => (far > near ? (d - near) / (far - near) : 0);
-  /** The point looked at for these values: the cat's spot sliding to the map's middle as it zooms out, plus the pan. */
+  /** The point looked at for these values: the cat's spot sliding to the map's middle as it zooms out, plus the pan. @param {typeof want} v */
   const lookOf = (v) => {
     const s = smooth01(along(v.dist));
     const bx = v.bx + (CENTRE.x - v.bx) * s, bz = v.bz + (CENTRE.z - v.bz) * s;
@@ -68,6 +71,7 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     const c = clampToLand(land, l.x, l.z);
     want.px = c.x - l.bx; want.pz = c.z - l.bz;
   };
+  /** @type {(keys: (keyof typeof want)[]) => void} */
   const snapTo = (keys) => { for (const k of keys) cur[k] = want[k]; };
 
   const rig = {
@@ -83,8 +87,9 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
     get whole() { return along(want.dist) >= WHOLE_AT; },
     /** Looked away from the cat: the "back to cat" button shows then. */
     get panned() { return Math.hypot(want.px, want.pz) > PAN_SHOWN; },
+    /** @param {boolean} on */
     setReduced(on) { reduced = !!on; },
-    /** The zoom's two ends; the far one follows the screen's shape. Zoomed all the way out stays all the way out. */
+    /** The zoom's two ends; the far one follows the screen's shape. Zoomed all the way out stays all the way out. @param {number} n @param {number} f */
     setRange(n, f) {
       const pinned = want.dist >= far - 1e-6;
       near = n; far = Math.max(n, f);
@@ -92,38 +97,38 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
       cur.dist = clamp(cur.dist, near, far);
       keepOnLand();
     },
-    /** Where the cat is (map units, plaza height). */
+    /** Where the cat is (map units, plaza height). @param {number} x @param {number} z */
     follow(x, z, h = 0) {
       want.bx = x; want.by = h * 0.5; want.bz = z + FOLLOW_SOUTH;
       keepOnLand();
     },
-    /** Zoom by a factor (below 1 closer). `snap`: at once (a pinch follows the fingers), else a glide. */
+    /** Zoom by a factor (below 1 closer). `snap`: at once (a pinch follows the fingers), else a glide. @param {number} k */
     zoomBy(k, snap = false) {
       if (!(k > 0) || !Number.isFinite(k)) return;
       want.dist = clamp(want.dist * k, near, far);
       keepOnLand();
       if (snap || reduced) snapTo(['dist', 'px', 'pz']);
     },
-    /** The whole map (true) or the close view of the cat (false), as a glide; the pan is let go. */
+    /** The whole map (true) or the close view of the cat (false), as a glide; the pan is let go. @param {boolean} on */
     setWhole(on) {
       want.dist = on ? far : near;
       want.px = 0; want.pz = 0;
       if (reduced) snapTo(['dist', 'px', 'pz']);
     },
-    /** Tilt by an angle (positive: more steeply down). */
+    /** Tilt by an angle (positive: more steeply down). @param {number} a */
     tiltBy(a, snap = false) {
       if (!Number.isFinite(a)) return;
       want.tilt = clamp(want.tilt + a, TILT_MIN, TILT_MAX);
       if (snap || reduced) snapTo(['tilt']);
     },
-    /** Move the view by map units. */
+    /** Move the view by map units. @param {number} dx @param {number} dz */
     panBy(dx, dz, snap = false) {
       if (!Number.isFinite(dx) || !Number.isFinite(dz)) return;
       want.px += dx; want.pz += dz;
       keepOnLand();
       if (snap || reduced) snapTo(['px', 'pz']);
     },
-    /** A drag of (dx, dy) pixels on a view `viewH` pixels tall: the ground under the finger follows it. */
+    /** A drag of (dx, dy) pixels on a view `viewH` pixels tall: the ground under the finger follows it. @param {number} dx @param {number} dy @param {number} viewH */
     panPx(dx, dy, viewH, snap = true) {
       const k = (2 * cur.dist * Math.tan((fov * Math.PI) / 360)) / Math.max(1, viewH);
       rig.panBy(-dx * k, (-dy * k) / Math.max(0.45, Math.sin(cur.tilt)), snap); // (low down, not the full foreshortening: it would race)
@@ -134,7 +139,7 @@ export function createCameraRig({ land = [], groundAt = () => 0, reduced = false
       keepOnLand();
       if (reduced) snapTo(['px', 'pz']);
     },
-    /** One frame's glide; true while it still moves. */
+    /** One frame's glide; true while it still moves. @param {number} dt */
     step(dt) {
       const k = reduced ? 1 : 1 - Math.exp(-Math.max(0, dt) * GLIDE);
       let moved = false;
