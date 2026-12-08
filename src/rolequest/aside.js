@@ -13,7 +13,7 @@ export function stepAside(session, place, rank, { as = RANK_KEYS.warrior, to } =
   const list = /** @type {Cat[]} */ (/** @type {{ clanCats?: { list?: unknown[] } }} */ (session).clanCats?.list ?? []);
   const cat = list.find((c) => c.rank === rank && c.clan === place);
   if (!cat) return () => {};
-  const member = clanCast(place).find((m) => m.id === cat.id);
+  const member = clanCast(place).find((/** @type {import('../types/clancast.js').CastMember} */ m) => m.id === cat.id);
   const old = cat.tag;
   const retag = (/** @type {string} */ to) => {
     if (!old || !member) return null;

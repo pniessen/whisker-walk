@@ -41,7 +41,7 @@ export function createFrameStats(/** @type {{ capacity?: number, windowMs?: numb
   let ema = 0;        // 0 means no interval recorded yet
   let workEma = 0;
 
-  function tick(nowMs) {
+  function tick(/** @type {number} */ nowMs) {
     const prev = last;
     last = nowMs;
     if (prev < 0) return;
@@ -56,11 +56,11 @@ export function createFrameStats(/** @type {{ capacity?: number, windowMs?: numb
     ema = ema === 0 ? dt : ema + (dt - ema) * smoothing;
   }
 
-  function work(ms) {
+  function work(/** @type {number} */ ms) {
     workEma = workEma === 0 ? ms : workEma + (ms - workEma) * smoothing;
   }
 
-  function worstMs(nowMs) {
+  function worstMs(/** @type {number} */ nowMs) {
     const from = nowMs - windowMs;
     let worst = 0;
     for (let i = 0; i < count; i++) {
@@ -90,7 +90,7 @@ export function createFrameStats(/** @type {{ capacity?: number, windowMs?: numb
 
 // Per-frame draw-call counting. Call beginFrame(scene) before the frame's
 // first render and endFrame() after its last; read `frame` afterwards.
-export function createRenderCounter(renderer) {
+export function createRenderCounter(/** @type {import('three').WebGLRenderer} */ renderer) {
   let info = renderer.info;
   const frame = {
     calls: 0,
@@ -102,7 +102,7 @@ export function createRenderCounter(renderer) {
     renders: 0,
   };
 
-  let walkScene = null;
+  /** @type {import('three').Object3D | null} */ let walkScene = null;
   let shadowTotal = 0;   // shadow draws this frame
   let shadowInRender = 0; // shadow draws inside the render currently running
   let sceneCalls = 0;
@@ -114,7 +114,7 @@ export function createRenderCounter(renderer) {
   let origShadowRender = /** @type {typeof renderer.shadowMap.render | null} */ (null);
   let installed = false;
 
-  const wrappedShadow = function (lights, scene, camera) {
+  const wrappedShadow = function (/** @type {import('three').Light[]} */ lights, /** @type {import('three').Scene} */ scene, /** @type {import('three').Camera} */ camera) {
     const before = info.render.calls;
     /** @type {typeof renderer.shadowMap.render} */ (origShadowRender).call(renderer.shadowMap, lights, scene, camera);
     const d = info.render.calls - before;
@@ -122,7 +122,7 @@ export function createRenderCounter(renderer) {
     shadowInRender += d;
   };
 
-  const wrappedRender = function (scene, camera) {
+  const wrappedRender = function (/** @type {import('three').Object3D} */ scene, /** @type {import('three').Camera} */ camera) {
     const before = info.render.calls;
     shadowInRender = 0;
     const out = /** @type {typeof renderer.render} */ (origRender).call(renderer, scene, camera);
@@ -161,7 +161,7 @@ export function createRenderCounter(renderer) {
       }
       renderer.info.autoReset = true;
     },
-    beginFrame(scene) {
+    beginFrame(/** @type {import('three').Object3D} */ scene) {
       if (installed) {
         // After a context restore, info and shadowMap are new objects.
         if (renderer.info !== info) {

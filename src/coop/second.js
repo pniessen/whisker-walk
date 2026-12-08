@@ -18,23 +18,23 @@ import { effectStars, paceFor } from '../catstats/effects.js';
 export const SECOND_ID = 'local:2'; // a remote's id; nothing ever sends it anywhere
 const LOANERS = ['siamese', 'black', 'calico', 'persian', 'mainecoon', 'tabby'];
 
-const readyMade = (catalog, id) => Object.hasOwn(catalog.cats, id) && id !== 'hagrid' && Object.hasOwn(PERSONALITIES, id);
+const readyMade = (/** @type {Parameters<typeof pickSecond>[1]} */ catalog, /** @type {string} */ id) => Object.hasOwn(catalog.cats, id) && id !== 'hagrid' && Object.hasOwn(PERSONALITIES, id);
 
 /**
  * The saved outfit cat two puts on: one of the household's own (state.outfits, never a new one),
  * the one this device's couch settings name (`outfit`: its index, or -1 for plain), else the first
  * that cat one is not wearing. Returns a wear map or null.
  */
-export function outfitFor(state, catalog, index) {
+export function outfitFor(/** @type {Parameters<typeof pickSecond>[0]} */ state, /** @type {Parameters<typeof pickSecond>[1]} */ catalog, /** @type {number | undefined} */ index) {
   const all = sanitizeOutfits(state?.outfits, catalog);
   if (index === -1 || all.length === 0) return null;
-  if (Number.isInteger(index) && all[index]) return all[index].wear;
+  if (Number.isInteger(index) && all[/** @type {number} */ (index)]) return all[/** @type {number} */ (index)].wear;
   const mine = wornNow(state?.equipped, catalog);
   return (all.find((o) => !sameWear(o.wear, mine)) ?? all[0]).wear;
 }
 
 /** The cat that walks as cat two: { key, breed, name, look, wear } for the save `state` (and the game's CATALOG, which main hands in); `outfit` is the couch setting. */
-export function pickSecond(state, catalog, outfit) {
+export function pickSecond(/** @type {(Parameters<typeof activeCat>[0] & { unlocked?: { cats?: string[] }, customCats?: unknown, outfits?: unknown, equipped?: unknown }) | null | undefined} */ state, /** @type {Parameters<typeof sanitizeOutfits>[1] & { cats: Record<string, { name: string }> }} */ catalog, /** @type {number | undefined} */ outfit) {
   const mine = activeCat(state);
   const mineKey = mine.custom ?? mine.breed;
   const unlocked = Array.isArray(state?.unlocked?.cats) ? state.unlocked.cats : [];
@@ -51,7 +51,7 @@ export function pickSecond(state, catalog, outfit) {
 }
 
 /** The profile remotecats.upsert takes for cat two. */
-export function profileOf(pick) {
+export function profileOf(/** @type {ReturnType<typeof pickSecond>} */ pick) {
   return { playerId: SECOND_ID, breed: pick.breed, petName: pick.name, accessories: { ...(pick.wear ?? {}), ...(pick.look ? { look: pick.look } : {}) } };
 }
 
@@ -60,7 +60,7 @@ export function profileOf(pick) {
  * walk sets once per walk, it sets: the ground, the save's swimming and
  * zoomies, reduced motion. Its camera is a dummy that is never drawn.
  */
-export function createMover({ ground, state, pick, at, reducedMotion = false, place = /** @type {string | null} */ (null) }) {
+export function createMover(/** @type {{ ground: import('../types/coop.js').CoopSession['ground'], state: Parameters<typeof effectStars>[0] & Parameters<typeof zoomTuning>[0], pick: { key: string, breed: string }, at: { x: number, z: number, yaw?: number }, reducedMotion?: boolean, place?: string | null }} */ { ground, state, pick, at, reducedMotion = false, place = null }) {
   const body = new THREE.Object3D();
   body.position.set(at.x, ground.y(at.x, at.z), at.z);
   body.rotation.y = at.yaw ?? 0;

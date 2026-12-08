@@ -16,7 +16,7 @@ const EASE = 6; // per second
 
 // Patch a material so its stems lean away from uniforms.uCat. Returns the
 // uniforms; the mesh keeps them on userData.rustle for createRustle to find.
-export function makeRustleMaterial(material) {
+export function makeRustleMaterial(/** @type {THREE.Material} */ material) {
   const uniforms = {
     uCat: { value: new THREE.Vector3(0, -100, 0) },
     uPush: { value: 0 },
@@ -48,9 +48,9 @@ uniform float uTime;`)
 }
 
 // Finds every rustling mesh in the scene and drives it from the cat.
-export function createRustle(scene, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
-  const sets = [];
-  scene.traverse((o) => { if (o.isMesh && o.userData.rustle) sets.push(o.userData.rustle); });
+export function createRustle(/** @type {THREE.Object3D} */ scene, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+  /** @type {ReturnType<typeof makeRustleMaterial>[]} */ const sets = [];
+  scene.traverse((/** @type {import('../types/render.js').MeshNode} */ o) => { if (o.isMesh && o.userData.rustle) sets.push(o.userData.rustle); });
   const last = new THREE.Vector3();
   let have = false;
   let push = 0;
@@ -58,7 +58,7 @@ export function createRustle(scene, /** @type {{ reducedMotion?: boolean }} */ {
   let time = 0;
   return {
     count: sets.length,
-    update(dt, catPos) {
+    update(/** @type {number} */ dt, /** @type {import('../types/render.js').XYZ | null | undefined} */ catPos) {
       if (sets.length === 0 || !catPos || !(dt > 0)) return;
       const speed = have ? Math.hypot(catPos.x - last.x, catPos.z - last.z) / dt : 0;
       last.set(catPos.x, catPos.y, catPos.z);

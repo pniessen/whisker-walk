@@ -21,8 +21,8 @@ registerJobText({
 registerTreehouseActs();
 export const NEEDS_PEOPLE = true; // the kid is a person: the jobs layer loads the people kit for this place (places/registry.js)
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const at3 = (p, y) => ({ x: p.x, y, z: p.z });
+const at2 = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
+const at3 = (/** @type {{ x: number, z: number }} */ p, /** @type {number} */ y) => ({ x: p.x, y, z: p.z });
 const KITE_HIGH = at3(KITE_AT, CROWN_Y + 0.9); // the glint sits on the kite
 const kid = () => ({
   type: 'tree-kid', who: 'kid', at: at2(KID_HOME), out: at2(KID_OUT), foot: at2(KID_FOOT), yaw: Math.PI, scale: 1.5,

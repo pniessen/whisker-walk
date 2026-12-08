@@ -81,7 +81,7 @@ export function newerSave(parsed) {
 /** @param {SaveStorage} storage @param {string} kind @returns {SaveBackup | null} */
 export function readBackup(storage, kind) {
   try {
-    const w = parseOrNull(storage.getItem(BACKUP_KEYS[kind]));
+    const w = parseOrNull(storage.getItem(/** @type {Record<string, string>} */ (BACKUP_KEYS)[kind]));
     if (!isPlainObject(w) || typeof w.raw !== 'string' || !w.raw) return null;
     return { at: asFiniteNonNeg(w.at, null), raw: w.raw };
   } catch (err) {
@@ -94,7 +94,7 @@ export function readBackup(storage, kind) {
 /** @param {SaveStorage} storage @param {string} kind @param {string} raw @returns {boolean} */
 export function writeBackup(storage, kind, raw) {
   try {
-    storage.setItem(BACKUP_KEYS[kind], JSON.stringify({ at: Date.now(), raw }));
+    storage.setItem(/** @type {Record<string, string>} */ (BACKUP_KEYS)[kind], JSON.stringify({ at: Date.now(), raw }));
     return true;
   } catch (err) {
     console.warn('Whisker Walk: could not write save backup', err);
@@ -104,12 +104,12 @@ export function writeBackup(storage, kind, raw) {
 }
 /** @param {SaveStorage} storage @param {string} kind @returns {void} */
 export function removeBackup(storage, kind) {
-  try { storage.removeItem?.(BACKUP_KEYS[kind]); } catch (err) { console.warn('Whisker Walk: could not clear save backup', err); note('save', err); }
+  try { storage.removeItem?.(/** @type {Record<string, string>} */ (BACKUP_KEYS)[kind]); } catch (err) { console.warn('Whisker Walk: could not clear save backup', err); note('save', err); }
 }
 // The first unreadable save stays main; later ones wait beside it as `more` (savebackupring.js).
 /** @param {SaveStorage} storage @param {string} raw @returns {void} */
 export function backUpUnreadable(storage, raw) {
-  const kept = readBackup(storage, 'unreadable'), w = kept ? parseOrNull(storage.getItem(BACKUP_KEYS.unreadable)) : null, more = (isPlainObject(w) && Array.isArray(w.more) ? w.more : []).filter((m) => isPlainObject(m) && typeof m.raw === 'string' && m.raw).map((m) => ({ at: asFiniteNonNeg(m.at, null), raw: m.raw }));
+  const kept = readBackup(storage, 'unreadable'), w = kept ? parseOrNull(storage.getItem(BACKUP_KEYS.unreadable)) : null, more = (isPlainObject(w) && Array.isArray(w.more) ? w.more : []).filter((/** @type {{ at?: number, raw?: string }} */ m) => isPlainObject(m) && typeof m.raw === 'string' && m.raw).map((/** @type {{ at?: number, raw?: string }} */ m) => ({ at: asFiniteNonNeg(m.at, null), raw: m.raw }));
   const next = nextUnreadable(kept, more, raw, Date.now(), (r) => isPlainObject(parseOrNull(r)));
   if (next) try { storage.setItem(BACKUP_KEYS.unreadable, JSON.stringify(next)); } catch (err) { console.warn('Whisker Walk: could not write save backup', err); note('save', err); }
 }

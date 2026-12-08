@@ -38,10 +38,10 @@ export interface WalkSession {
   story?: ReturnType<typeof import('../placestory/host.js').createPlaceStory>;
   farm: FrameRig; market?: FrameRig; job?: { update(...args: unknown[]): unknown; afterCamera(...args: unknown[]): unknown; active?: boolean; done?: boolean; over?: boolean } | null;
   winterLights?: import('../game/winterlights.js').WinterLights | null; winterLit?: number | null;
-  find: FrameRig; holidayFinds?: { update(...args: unknown[]): unknown; handle(...args: unknown[]): boolean; restore(log: unknown): void; dispose?(): void } | null;
+  find: import('./foundwear.js').Find; holidayFinds?: { update(...args: unknown[]): unknown; handle(...args: unknown[]): boolean; restore(log: unknown): void; dispose?(): void } | null;
   goldMice: FrameRig & { checkFind(pos: THREE.Vector3, y: number): { id: string } | null; remove(id: string): void };
   critters: FrameRig & { bumps?: Bumps }; dog: FrameRig; ghosts: FrameRig; knockables: FrameRig; tippables: FrameRig; pushThroughs: { update(...args: unknown[]): { by: number; kind: string }[] };
-  traversal: FrameRig & { late(...args: unknown[]): unknown; busy: boolean }; secrets: FrameRig; scent: FrameRig;
+  traversal: FrameRig & { late(...args: unknown[]): unknown; busy: boolean }; secrets: FrameRig; scent: FrameRig & { trailTo?(from: THREE.Vector3, to: { x: number; z: number }, opts?: { maxDist?: number; rand?: () => number }): unknown };
   ambient: FrameRig; balloons: FrameRig; clouds: FrameRig; decals: FrameRig; fish: FrameRig; grass: FrameRig; paws: FrameRig;
   shadows: FrameRig; stripTiles: FrameRig & { settle(x: number, z: number): void }; skyLife: FrameRig; water: FrameRig; waterDress: FrameRig; wind: FrameRig;
   rustle?: FrameRig;  treeFade?: FrameRig & { prewarm(fn: () => void): void }; birthday?: FrameRig; fightCam?: (FrameRig & { weight?: number; view?: unknown; cuts?: number }) | null;

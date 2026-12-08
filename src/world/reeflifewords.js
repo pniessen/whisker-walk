@@ -7,6 +7,7 @@ import { REEF_HINTS } from '../reefpages.js';
 import { seriesMode, SERIES_ON } from '../wordset.js';
 
 // A line that takes the Clan set's flavour reads the set in use WHEN IT IS READ (never kept).
+/** @template T @param {T} everyday @param {T} flavoured */
 const clan = (everyday, flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
 
 export const LINES = Object.freeze({

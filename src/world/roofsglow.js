@@ -23,6 +23,7 @@ export const FIRE = 1;
 export const TV = 2;
 
 // What the window `q` ({ x, y, z, cell }) does: [0 | FIRE | TV, phase].
+/** @param {{ x: number, y: number, z: number, cell: number }} q */
 export function flickerOf(q) {
   const light = WINDOW_CELLS[q.cell]?.light;
   const h = hash01(q.x + q.y, q.z, FLICKER.salt);

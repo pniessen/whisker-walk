@@ -313,7 +313,7 @@ export function createSun() {
 
 // The fill, taking the area's own ground bounce (areaData.groundBounce), or
 // DEFAULT_GROUND_BOUNCE for an area that has not been threaded.
-export function createFill(groundBounce) {
+export function createFill(/** @type {THREE.ColorRepresentation | null | undefined} */ groundBounce) {
   return new THREE.HemisphereLight(
     HEMI_SKY,
     groundBounce ?? DEFAULT_GROUND_BOUNCE,
@@ -322,7 +322,7 @@ export function createFill(groundBounce) {
 }
 
 // Array-aware: a multi-material mesh is transparent if any of its slots is.
-export function isTransparentMat(material) {
+export function isTransparentMat(/** @type {THREE.Material | THREE.Material[] | null | undefined} */ material) {
   return Array.isArray(material)
     ? material.some(isTransparentMat)
     : !!material?.transparent;
@@ -331,7 +331,7 @@ export function isTransparentMat(material) {
 // The eligibility rule for one top-level child's world bounding box: clears
 // CAST_FLAT_HEIGHT AND (clears CAST_TALL_HEIGHT OR clears CAST_WIDE_SPAN). An
 // empty box (a light, an empty group) is never eligible.
-export function castsFromBox(box) {
+export function castsFromBox(/** @type {THREE.Box3} */ box) {
   if (box.isEmpty()) return false;
   const height = box.max.y - box.min.y;
   const span = Math.max(
@@ -347,7 +347,7 @@ export function castsFromBox(box) {
 // material is opaque. Returns how many meshes it set and how many of them
 // cast, for a harness HUD.
 const casterBox = new THREE.Box3();
-export function assignShadowCasters(scene) {
+export function assignShadowCasters(/** @type {import('three').Object3D} */ scene) {
   let meshes = 0;
   let casters = 0;
   for (const child of scene.children) {
@@ -361,13 +361,13 @@ export function assignShadowCasters(scene) {
 // The same rule for ONE top-level child — the sweep above is this, per child.
 // Exported for a prop that joins the scene after the sweep has run: the den
 // shop's furniture, placed during a den walk (game/denlive.js).
-export function assignShadowCastersFor(child) {
+export function assignShadowCastersFor(/** @type {import('three').Object3D | null | undefined} */ child) {
   let meshes = 0;
   let casters = 0;
   if (!child || !child.isObject3D) return { meshes, casters };
   casterBox.setFromObject(child);
   const eligible = castsFromBox(casterBox);
-  child.traverse((obj) => {
+  child.traverse((/** @type {import('../types/render.js').MeshNode} */ obj) => {
     // userData.contactDecal is render/contactshadows.js's two
     // InstancedMeshes opting out. They are already shadows: casting from
     // them would draw a hard black quad into the shadow map under every
@@ -441,12 +441,12 @@ export const TRIM_REL = 0.2;
 const trimBox = new THREE.Box3();
 const trimSize = new THREE.Vector3();
 
-function largestSide(box) {
+function largestSide(/** @type {THREE.Box3} */ box) {
   box.getSize(trimSize);
   return Math.max(trimSize.x, trimSize.y, trimSize.z);
 }
 
-export function trimShadowCasters(scene, minPart, undo = /** @type {import('three').Object3D[] | null} */ (null)) {
+export function trimShadowCasters(/** @type {Pick<THREE.Object3D, 'children' | 'updateMatrixWorld'>} */ scene, /** @type {number} */ minPart, undo = /** @type {import('three').Object3D[] | null} */ (null)) {
   let trimmed = 0;
   let casters = 0;
   if (!(minPart > 0) || !scene?.children) return { trimmed, casters };
@@ -454,7 +454,7 @@ export function trimShadowCasters(scene, minPart, undo = /** @type {import('thre
   for (const child of scene.children) {
     const ears = new Set();
     let any = false;
-    child.traverse((obj) => {
+    child.traverse((/** @type {import('../types/render.js').MeshNode} */ obj) => {
       if (obj.userData.earL) ears.add(obj.userData.earL);
       if (obj.userData.earR) ears.add(obj.userData.earR);
       if (obj.isMesh && obj.castShadow) any = true;
@@ -462,13 +462,13 @@ export function trimShadowCasters(scene, minPart, undo = /** @type {import('thre
     if (!any) continue;
     trimBox.setFromObject(child);
     const keepFrom = Math.min(minPart, largestSide(trimBox) * TRIM_REL);
-    child.traverse((obj) => {
+    child.traverse((/** @type {import('../types/render.js').MeshNode} */ obj) => {
       if (!obj.isMesh || !obj.castShadow) return;
       if (obj.isInstancedMesh || ears.has(obj)) { casters++; return; }
       let small = !!obj.userData.window;
       if (!small && obj.geometry) {
         if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
-        trimBox.copy(obj.geometry.boundingBox).applyMatrix4(obj.matrixWorld);
+        trimBox.copy(/** @type {THREE.Box3} */ (obj.geometry.boundingBox)).applyMatrix4(obj.matrixWorld);
         small = largestSide(trimBox) < keepFrom;
       }
       if (small) { obj.castShadow = false; undo?.push(obj); trimmed++; } else casters++;

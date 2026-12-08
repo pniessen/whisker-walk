@@ -3,7 +3,7 @@
 // Read with src/world/treehouseplan.js (the decks, stairs and bridges), treehousefolk.js (the swings) and treehousecritters.js (the owl), and test/jobstreehouse.test.js, which holds every number
 // here equal to the world's own and walks every point on foot (the stairs and bridges are real ground: no hop and no skill is needed anywhere on the way).
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 
 export const SPAWN = P(0, 25); // the roots, facing north
 export const CROWN_Y = 5.6;

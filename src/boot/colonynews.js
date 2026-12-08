@@ -6,6 +6,7 @@ import { renderNewsHtml } from '../ui/colonypanel.js';
 import { CATALOG } from '../progression.js';
 import { whenSplashGone, startVisitGreeting } from '../visitboot.js';
 
+/** @param {import('../types/bootdeps.js').ColonyNewsDeps} d */
 export function startColonyNews(d) {
   const { progression, homebase, colonySync, pid, resuming, visit, getSession } = d;
   // Rosa's one-time farewell goes up before the news (showNews yields while it is up).
@@ -23,6 +24,7 @@ export function startColonyNews(d) {
   // the news is derived from the save and stays unread until dismissed, and the
   // rewards that pull granted wait in pendingRewards for the next card.
   let pendingRewards = new Set(); // a Set: two callers can share one in-flight pull and both hand over its rewards
+  /** @param {Iterable<string> | null} [rewards] */
   function showColonyNews(rewards) {
     for (const r of rewards || []) pendingRewards.add(r);
     if (getSession() || visitHolding()) return; // the celebration's close shows it

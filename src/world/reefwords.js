@@ -9,7 +9,7 @@ import { REEF_HINTS } from '../reefpages.js';
 import { seriesMode, SERIES_ON } from '../wordset.js';
 
 // A line that takes the Clan set's flavour reads the set in use WHEN IT IS SAID (never kept), so the everyday set is the plain base.
-const clan = (everyday, flavoured) => () => (seriesMode() === SERIES_ON ? (typeof flavoured === 'function' ? flavoured() : flavoured) : everyday);
+const clan = (/** @type {string} */ everyday, /** @type {string | (() => string)} */ flavoured) => () => (seriesMode() === SERIES_ON ? (typeof flavoured === 'function' ? flavoured() : flavoured) : everyday);
 
 // the journal's hints, by page id (the unspotted cards read them through src/reefpages.js)
 export const HINTS = Object.freeze({
