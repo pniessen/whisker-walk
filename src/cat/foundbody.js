@@ -146,7 +146,7 @@ export const FOUND_BODY = Object.freeze({
 // the whole-cat thumbnail's top.
 const KITE_BOWS = Object.freeze([0xe2433a, 0xf7c93b, 0x3fae5e, 0x3f8fd8, 0xf08a2c]);
 const KITE = Object.freeze([0xe2433a, 0xf7c93b]), KITE_SPAR = 0x5a3a1c;
-const kiteTailIn = (/** @type {readonly number[]} */ bows, /** @type {readonly number[]} */ panels) => ({ onBack, floatOn, floatString }) => {
+const kiteTailIn = (/** @type {readonly number[]} */ bows, /** @type {readonly number[]} */ panels) => (/** @type {{ onBack: Function, floatOn: Function, floatString: Function }} */ { onBack, floatOn, floatString }) => {
   const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0, 0.86, 0.44);
   floatString(foot, top, 0.003);
   const parts = [];
@@ -195,9 +195,9 @@ const kiteTail = kiteTailIn(KITE_BOWS, KITE);
 // The Kite Tail (August's monthly piece, src/monthly.js): the same kite and bows in sky colours: blue and white panels, blue, green, gold, orange and lilac bows.
 const monthlyKiteTail = kiteTailIn([0x3f8fd8, 0x3fae5e, 0xf7c93b, 0xf08a2c, 0xb48ad8], [0x3f8fd8, 0xfaf6ec]);
 // The Acorn Satchel (September's monthly piece): a little acorn-shaped satchel on a string tied where the tail begins: a brown nut, a darker scaled cap and a stalk to hold it by.
-function acornSatchel({ onBack, floatOn, floatString }) {
+function acornSatchel(/** @type {{ onBack: Function, floatOn: Function, floatString: Function }} */ { onBack, floatOn, floatString }) {
   const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0, 0.82, 0.4);
-  const put = (geo, hex, y) => { const m = new THREE.Mesh(geo.scale(1.5, 1.5, 1.5), litMaterial(hex)); m.position.set(0, y, 0.4); floatOn(m, foot); };
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, /** @type {number} */ y) => { const m = new THREE.Mesh(geo.scale(1.5, 1.5, 1.5), litMaterial(hex)); m.position.set(0, y, 0.4); floatOn(m, foot); };
   floatString(foot, top, 0.0035);
   put(new THREE.SphereGeometry(0.048, 7, 5).scale(1, 1.2, 1), 0xb8803c, 0.865);
   put(new THREE.SphereGeometry(0.052, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 1), 0x6e4a26, 0.9);
@@ -285,7 +285,7 @@ function starTopperHalo({ onBack, floatOn, floatString }) {
 // tied where the tail begins.
 function geltPouch({ onBack, floatOn, floatString }) {
   const foot = new THREE.Vector3(...onBack(0, 0.5, 0.31)), top = new THREE.Vector3(0, 0.82, 0.4);
-  const put = (geo, hex, y) => { const m = new THREE.Mesh(geo.scale(1.5, 1.5, 1.5), litMaterial(hex)); m.position.set(0, y, 0.4); floatOn(m, foot); };
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, /** @type {number} */ y) => { const m = new THREE.Mesh(geo.scale(1.5, 1.5, 1.5), litMaterial(hex)); m.position.set(0, y, 0.4); floatOn(m, foot); };
   floatString(foot, top, 0.0035);
   put(new THREE.SphereGeometry(0.05, 7, 5), 0x2f5fb0, 0.87);
   put(mergeGeometries([0, 1].map((i) => new THREE.CylinderGeometry(0.017, 0.017, 0.005, 8).rotateX(1.3 + i * 0.4).translate(i * 0.03 - 0.015, 0.03, 0))), 0xf2c14e, 0.9);
@@ -304,7 +304,7 @@ function menorahGlow({ onBack, floatOn, floatString }) {
   [-0.072, -0.054, -0.036, -0.018, 0.018, 0.036, 0.054, 0.072].forEach((x, i) => candle(x, 0.004, i < night));
   candle(0, 0.052, true);
   for (const [gs, hex] of [[parts, 0xc9d3e0], [flames, 0xffc247]]) {
-    const m = new THREE.Mesh(mergeGeometries(/** @type {THREE.BufferGeometry[]} */ (gs).map((g) => g.toNonIndexed())).scale(1.8, 1.8, 1.8), litMaterial(hex));
+    const m = new THREE.Mesh(mergeGeometries(/** @type {THREE.BufferGeometry[]} */ (gs).map((g) => g.toNonIndexed())).scale(1.8, 1.8, 1.8), litMaterial(/** @type {number} */ (hex)));
     m.position.set(0, 0.9, 0.4);
     floatOn(m, foot);
   }

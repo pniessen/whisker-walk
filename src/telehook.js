@@ -16,6 +16,7 @@ export const tele = { kit: /** @type {typeof import('./teleport.js') | null} */ 
 let loading = /** @type {Promise<typeof import('./teleport.js') | null> | null} */ (null);
 
 // `area`: the place she will walk in; if it draws a suit the kit is fetched too (a start there after closing the app).
+/** @param {string} area */
 export function teleLoad(area) {
   if (!teleOn()) return Promise.resolve(null);
   loading ??= Promise.all([import('./teleport.js'), import('./coop/table.js')])

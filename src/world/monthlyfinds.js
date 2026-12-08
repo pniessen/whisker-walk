@@ -21,11 +21,17 @@ export const MONTHLY_PICKS = Object.freeze({
   treehouse: ['fw-treehouse-1', 'fw-treehouse-2', 'fw-treehouse-3', 'fw-treehouse-4'],
 });
 export const MONTHLY_EXTRA_SPOTS = Object.freeze({ treehouse: Object.freeze([Object.freeze([14, -15])]) });
+/** @typedef {Readonly<Record<string, readonly (readonly number[])[]>>} SpotTable */
+/** @type {SpotTable} */ const HOLIDAY_FIND = HOLIDAY_FIND_SPOTS;
+/** @type {SpotTable} */ const HOLIDAY_STAR = HOLIDAY_STAR_SPOTS;
+/** @type {SpotTable} */ const EXTRA = MONTHLY_EXTRA_SPOTS;
+/** @type {Readonly<Record<string, readonly string[]>>} */ const PICKS = MONTHLY_PICKS;
+/** @type {Readonly<Record<string, readonly { id: string, x: number, z: number }[]>>} */ const OWN_SPOTS = FIND_SPOTS;
 export const spotsOf = (/** @type {string} */ area) => {
-  if (Object.hasOwn(HOLIDAY_FIND_SPOTS, area)) return [...HOLIDAY_FIND_SPOTS[area], ...(Object.hasOwn(HOLIDAY_STAR_SPOTS, area) ? HOLIDAY_STAR_SPOTS[area] : [])];
-  if (!Object.hasOwn(MONTHLY_PICKS, area)) return [];
-  const own = FIND_SPOTS[area] ?? [];
-  return [...MONTHLY_PICKS[area].map((id) => own.find((s) => s.id === id)).filter(Boolean).map((s) => [s.x, s.z]), ...(Object.hasOwn(MONTHLY_EXTRA_SPOTS, area) ? MONTHLY_EXTRA_SPOTS[area] : [])];
+  if (Object.hasOwn(HOLIDAY_FIND, area)) return [...HOLIDAY_FIND[area], ...(Object.hasOwn(HOLIDAY_STAR, area) ? HOLIDAY_STAR[area] : [])];
+  if (!Object.hasOwn(PICKS, area)) return [];
+  const own = OWN_SPOTS[area] ?? [];
+  return [...PICKS[area].map((id) => own.find((s) => s.id === id)).filter((s) => !!s).map((s) => [s?.x ?? 0, s?.z ?? 0]), ...(Object.hasOwn(EXTRA, area) ? EXTRA[area] : [])];
 };
 
 // planMonthlyFinds({ areaId, owned, monthly, isDen, lessonKind, now }) -> [{ id, kind: 'monthly', look, monthly, holiday: null, x, z }]: the event's things
@@ -39,11 +45,12 @@ export function planMonthlyFinds({ areaId, owned = [], monthly = null, isDen = f
 }
 
 // The words (literal ids, so the phrase-table test sees each one).
-const INTRO = { mitten: (n) => phrase('monthly.intro.mitten', n), note: (n) => phrase('monthly.intro.note', n), clover: (n) => phrase('monthly.intro.clover', n), egg: (n) => phrase('monthly.intro.egg', n), petal: (n) => phrase('monthly.intro.petal', n), shell: (n) => phrase('monthly.intro.shell', n), firefly: (n) => phrase('monthly.intro.firefly', n), kite: (n) => phrase('monthly.intro.kite', n), acorn: (n) => phrase('monthly.intro.acorn', n), pumpkin: (n) => phrase('monthly.intro.pumpkin', n), leaf: (n) => phrase('monthly.intro.leaf', n) };
-const FOUND = { mitten: (k, n) => phrase('monthly.find.mitten', k, n), note: (k, n) => phrase('monthly.find.note', k, n), clover: (k, n) => phrase('monthly.find.clover', k, n), egg: (k, n) => phrase('monthly.find.egg', k, n), petal: (k, n) => phrase('monthly.find.petal', k, n), shell: (k, n) => phrase('monthly.find.shell', k, n), firefly: (k, n) => phrase('monthly.find.firefly', k, n), kite: (k, n) => phrase('monthly.find.kite', k, n), acorn: (k, n) => phrase('monthly.find.acorn', k, n), pumpkin: (k, n) => phrase('monthly.find.pumpkin', k, n), leaf: (k, n) => phrase('monthly.find.leaf', k, n) };
+/** @type {Record<string, (n: number) => string>} */ const INTRO = { mitten: (n) => phrase('monthly.intro.mitten', n), note: (n) => phrase('monthly.intro.note', n), clover: (n) => phrase('monthly.intro.clover', n), egg: (n) => phrase('monthly.intro.egg', n), petal: (n) => phrase('monthly.intro.petal', n), shell: (n) => phrase('monthly.intro.shell', n), firefly: (n) => phrase('monthly.intro.firefly', n), kite: (n) => phrase('monthly.intro.kite', n), acorn: (n) => phrase('monthly.intro.acorn', n), pumpkin: (n) => phrase('monthly.intro.pumpkin', n), leaf: (n) => phrase('monthly.intro.leaf', n) };
+/** @type {Record<string, (k: number, n: number) => string>} */ const FOUND = { mitten: (k, n) => phrase('monthly.find.mitten', k, n), note: (k, n) => phrase('monthly.find.note', k, n), clover: (k, n) => phrase('monthly.find.clover', k, n), egg: (k, n) => phrase('monthly.find.egg', k, n), petal: (k, n) => phrase('monthly.find.petal', k, n), shell: (k, n) => phrase('monthly.find.shell', k, n), firefly: (k, n) => phrase('monthly.find.firefly', k, n), kite: (k, n) => phrase('monthly.find.kite', k, n), acorn: (k, n) => phrase('monthly.find.acorn', k, n), pumpkin: (k, n) => phrase('monthly.find.pumpkin', k, n), leaf: (k, n) => phrase('monthly.find.leaf', k, n) };
 // The event a hidden thing belongs to (its plan entry names the month).
-const eventOf = (f) => (f ? MONTHLY_EVENTS.find((e) => e.month === f.monthly) ?? null : null);
+const eventOf = (/** @type {{ monthly?: string } | null | undefined} */ f) => (f ? MONTHLY_EVENTS.find((e) => e.month === f.monthly) ?? null : null);
 // The card the walk shows once on arrival (it rides session.arrivalLine): the hunt (the toast is short on a phone: the prize's name comes with the last find). '' when there is nothing to hunt.
+/** @param {Array<{ kind: string, monthly?: string }>} plan */
 export function monthlyIntro(plan) { // plan: the things still to find
   const things = plan.filter((f) => f.kind === MONTHLY_KIND);
   const e = eventOf(things[0]);
@@ -51,6 +58,8 @@ export function monthlyIntro(plan) { // plan: the things still to find
 }
 
 // The hidden things' shapes, each a few primitives in the holiday kit (F.box, F.ball, F.cyl): about 100 triangles at most, 0.4 across.
+/** @typedef {Record<string, Function>} Kit */
+/** @type {Readonly<Record<string, (F: Kit) => void>>} */
 export const LOOKS = Object.freeze({
   // a red mitten with a white cuff and a thumb
   mitten: (F) => { F.box(0.2, 0.26, 0.07, 0, 0.14, 0, 0xd8403c); F.box(0.12, 0.1, 0.07, -0.12, 0.12, 0, 0xd8403c, { tilt: 0.7 }); F.box(0.22, 0.07, 0.08, 0, 0, 0, 0xf4f1ea); },
@@ -78,6 +87,8 @@ export const LOOKS = Object.freeze({
 
 // One pick-up (`f` is one of the plan's monthly things, already off the ground and marked in the walk's log). The find is kept in the save
 // (keepMonthlyFind), so it counts on every later walk; the last one gives the piece. Returns true (the walk's note is written).
+/** @typedef {{ progression: ReturnType<typeof import('../progression.js').createProgression>, log?: unknown, hud: { toast: (s: string) => void }, audio?: { fanfare?: () => void } | null, by?: string, petName?: string | null }} MonthlyCtx */
+/** @param {{ n: number, look: string, monthly?: string }} f @param {unknown} _things @param {MonthlyCtx} ctx */
 export function handleMonthly(f, _things, { progression, log, hud, audio, by = 'me', petName = null }) {
   void log;
   const e = eventOf(f);

@@ -25,6 +25,7 @@ export function createHoops(scene, hoops) {
     return mesh;
   });
   scene.add(group);
+  /** @param {number} i */
   function setNext(i) {
     meshes.forEach((m, k) => {
       const look = LOOK[k < i ? 'passed' : k === i ? 'current' : 'upcoming'];

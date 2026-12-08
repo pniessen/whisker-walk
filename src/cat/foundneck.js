@@ -629,14 +629,14 @@ const dressLantern = lanternDress([0xd9a441, 0xf6ecd0], [0x3a3a42, 0xffe9a8, 0xf
 const dressFirefly = lanternDress([0x2f5a3c, 0xf6ecd0], [0x2a3a2a, 0xeaf6a0, 0xc8e070, 0xfff07a]);
 
 // Petal Collar (May's monthly piece): a soft pink band piped cream, and at the throat a flower: five rounded pink petals round a gold middle. Faces -z, one mesh.
-const dressPetals = charm([0xf4a6c4, 0xfff0f6], (u) => [
+const dressPetals = charm([0xf4a6c4, 0xfff0f6], (/** @type {number} */ u) => [
   ...[0, 1, 2, 3, 4].map((i) => { const a = (i * Math.PI * 2) / 5 + Math.PI / 2; return colour(new THREE.SphereGeometry(0.3 * u, 6, 4).scale(1, 1, 0.35).translate(Math.cos(a) * 0.38 * u, Math.sin(a) * 0.38 * u, 0), i % 2 ? 0xf8bcd2 : 0xf4a6c4); }),
   colour(new THREE.SphereGeometry(0.22 * u, 6, 4).scale(1, 1, 0.6).translate(0, 0, -0.1 * u), 0xf2c14e),
 ]);
 
 // Shell Charm (June's monthly piece): a sea-blue band piped cream, and at the throat a pale scallop shell: a flat fan with three ridges and a little hinge. Faces -z, one mesh.
-const dressShell = charm([0x4f9ab8, 0xf6ecd0], (u) => [
-  colour(new THREE.SphereGeometry(0.62 * u, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.9, 0.3).rotateX(-Math.PI / 2).translate(0, 0.1 * u, 0), (x) => (Math.abs(Math.round(x / (0.2 * u))) % 2 ? 0xf0d0bc : 0xf8e4d4)),
+const dressShell = charm([0x4f9ab8, 0xf6ecd0], (/** @type {number} */ u) => [
+  colour(new THREE.SphereGeometry(0.62 * u, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.9, 0.3).rotateX(-Math.PI / 2).translate(0, 0.1 * u, 0), (/** @type {number} */ x) => (Math.abs(Math.round(x / (0.2 * u))) % 2 ? 0xf0d0bc : 0xf8e4d4)),
   ...[-1, 0, 1].map((s) => colour(new THREE.BoxGeometry(0.07 * u, 0.7 * u, 0.1 * u).rotateZ(-s * 0.35).translate(s * 0.22 * u, 0.2 * u, -0.1 * u), 0xe2ae98)),
   colour(new THREE.BoxGeometry(0.34 * u, 0.12 * u, 0.12 * u).translate(0, -0.34 * u, 0), 0xd8a08a),
 ]);

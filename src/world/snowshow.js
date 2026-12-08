@@ -11,8 +11,8 @@ import { FIR_STAR } from './snowvillewingplan.js';
 
 export const SHOW = Object.freeze({ secs: 20, payAt: 10.5, motes: 36, top: 7, lanterns: 3, windows: 7 });
 
-const clamp01 = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
-const smooth = (t) => { const k = clamp01(t); return k * k * (3 - 2 * k); };
+const clamp01 = (/** @type {number} */ v) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
+const smooth = (/** @type {number} */ t) => { const k = clamp01(t); return k * k * (3 - 2 * k); };
 // the seconds each lantern flares (the Square's, the Pond's, the Hill's) and the first window; the other windows follow 0.9 s apart; the Great Fir climbs from FIR_FROM to FIR_TO
 export const LANTERN_AT = Object.freeze([2.5, 5, 7.5]);
 export const WINDOW_FIRST = 3.5;
@@ -23,7 +23,7 @@ export const MOTE_HUES = Object.freeze([0xffd45a, 0xffa86a, 0xf4ecd8, 0x9ad0ff])
 
 // showAt(k) -> { active, k, lanterns: [3 flares 0..1], windows: [7 glows 0..1], fir: fraction of the bulbs lit 0..1, star, pay, motes: [{ x, y, z, hue }], moteOpacity }
 // `active` is false before the start and after SHOW.secs (then the lanterns read as lit and the fir as lit: the village after the show). A NaN or a negative k is "not started".
-export function showAt(kRaw) {
+export function showAt(/** @type {number} */ kRaw) {
   const k = Number.isFinite(kRaw) ? kRaw : -1;
   const active = k >= 0 && k <= SHOW.secs;
   if (!active) {

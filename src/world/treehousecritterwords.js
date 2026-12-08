@@ -7,7 +7,7 @@ import { TREEHOUSE_HINTS } from '../treehousepages.js';
 import { seriesMode, SERIES_ON } from '../wordset.js';
 
 // A line that takes the Clan set's flavour reads the set in use WHEN IT IS SAID (never kept).
-const clan = (everyday, flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
+const clan = (/** @type {string} */ everyday, /** @type {string} */ flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
 
 export const LINES = Object.freeze({
   'treehouse.life.bird': clan('a rail songbird', 'a rail songbird, sweet as a dawn patrol call'),

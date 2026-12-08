@@ -5,7 +5,7 @@
 import { addPhrases } from '../clanphrases.js';
 import { seriesMode, SERIES_ON } from '../wordset.js';
 
-const clan = (everyday, flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
+const clan = (/** @type {string} */ everyday, /** @type {string} */ flavoured) => () => (seriesMode() === SERIES_ON ? flavoured : everyday);
 
 export const CRYSTAL_SONG_LINES = Object.freeze({
   'crystal.wc.song.prompt': 'Wake the singing stones',

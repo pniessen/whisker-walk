@@ -169,7 +169,7 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
     take(f);
     log.mark(takenKey(f.id));
     fx?.burst?.(cat?.position, 0xf2c14e, 12);
-    if (f.kind === MONTHLY_KIND) return handleMonthly(f, finds, { progression, log, hud, audio, by: a.by, petName: a.petName });
+    if (f.kind === MONTHLY_KIND) return handleMonthly(f, null, { progression, log, hud, audio, by: a.by, petName: a.petName });
     const walkKey = f.holiday === 'winter' ? WINTER_WALK_KEY : WALK_KEY;
     const first = log.count(walkKey) === 0;
     log.mark(walkKey);

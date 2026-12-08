@@ -3,8 +3,8 @@
 // Read with src/world/marketplan.js (the fountain, the cheese and fish stalls, the crate stack, the lamps and clutter) and test/jobsmarket.test.js, which holds every number here
 // equal to the world's own and walks every point.
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
-const list = (...pts) => Object.freeze(pts.map((p) => Object.freeze(p)));
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
+const list = (.../** @type { x: number, z: number }[] */ pts) => Object.freeze(pts.map((p) => Object.freeze(p)));
 
 export const SPAWN = P(0, 20.5);
 // The cheese seller (he ran out after his cheese, so his own stall's keeper sits out) waits in plain view up the square from the spawn, 6.5 m off, at the cheese's feet.

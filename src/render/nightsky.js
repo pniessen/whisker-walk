@@ -39,14 +39,14 @@ const DEG = Math.PI / 180;
 // Bearings in this file turn clockwise seen from above (to the RIGHT, the
 // way the player turns with a right swipe): bearing 0 looks down +z, and
 // bearing b looks along (-sin b, 0, cos b).
-function bearingOf(x, z) {
+function bearingOf(/** @type {number} */ x, /** @type {number} */ z) {
   return Math.atan2(-x, z);
 }
 
 // layoutStars(areaId, count) — unit directions plus per-star size (px),
 // brightness (already faded at the horizon) and twinkle phase. Its own seeded
 // stream per area, so every client sees the same sky and walkRng is untouched.
-export function layoutStars(areaId, count = STAR_COUNT) {
+export function layoutStars(/** @type {string} */ areaId, count = STAR_COUNT) {
   const rng = mulberry32(seedFromCode(`stars:${areaId}`));
   const dir = new Float32Array(count * 3);
   const size = new Float32Array(count);
@@ -71,13 +71,13 @@ export function layoutStars(areaId, count = STAR_COUNT) {
 }
 
 // 0 at or below 3 degrees, 1 at or above 8: the horizon glow swallows them.
-export function starFade(elevDeg) {
+export function starFade(/** @type {number} */ elevDeg) {
   const k = Math.min(Math.max((elevDeg - 3) / 5, 0), 1);
   return k * k * (3 - 2 * k);
 }
 
 // The moon's direction for a walk that started looking along bearing `yaw`.
-export function moonDirection(yaw) {
+export function moonDirection(/** @type {number} */ yaw) {
   const b = yaw + MOON_OFFSET;
   const c = Math.cos(MOON_ELEV_DEG * DEG);
   return new THREE.Vector3(-Math.sin(b) * c, Math.sin(MOON_ELEV_DEG * DEG), Math.cos(b) * c);
@@ -149,7 +149,7 @@ function moonTexture() {
   return tex;
 }
 
-function skyFlags(obj) {
+function skyFlags(/** @type {import('three').Object3D} */ obj) {
   obj.castShadow = false;
   obj.receiveShadow = false;
   // Centred on the camera by construction; a cached bound would be stale.
@@ -159,7 +159,7 @@ function skyFlags(obj) {
 
 // createNightSky(scene, { areaId, camera, reducedMotion }) — the stars and
 // moon, in the session's { update, dispose } shape. `moon` is null headless.
-export function createNightSky(scene, { areaId, camera, reducedMotion = false } = /** @type {any} */ ({})) {
+export function createNightSky(/** @type {import('three').Object3D} */ scene, { areaId, camera, reducedMotion = false } = /** @type {any} */ ({})) {
   const { dir, size, bright, phase } = layoutStars(areaId);
   const pos = new Float32Array(dir.length);
   for (let i = 0; i < dir.length; i++) pos[i] = dir[i] * STAR_RADIUS;
@@ -227,7 +227,7 @@ export function createNightSky(scene, { areaId, camera, reducedMotion = false } 
 
   // view(cam) — split screen only (coop/splitsys.js), just before a view's render: the sky sphere and the
   // moon round that view's camera. update() puts cat one's back on the next frame.
-  function view(cam) {
+  function view(/** @type {THREE.Camera} */ cam) {
     stars.position.copy(cam.position);
     if (moon) {
       moon.position.copy(cam.position).addScaledVector(moonDir, MOON_RADIUS);
