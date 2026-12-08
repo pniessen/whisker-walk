@@ -8,7 +8,7 @@
 import { crumb } from '../diagnostics.js';
 import { onTv } from '../tvseam.js';
 import { chapterLines, STORY_TEXT, BUTTONS, JOB_CARD_TEXT, JOB_LINES } from './storycardwords.js';
-import { STORY_CARDS, placeStoryCard } from '../placestory/cards.js';
+import { cardsNow, placeStoryCard } from '../placestory/cards.js';
 import { placeStoryHere } from '../placestory/hook.js';
 import { phrase as jobName } from '../clanphrases.js'; // phrase() under another name, as in rolelines.js: the id is a job's nameKey (jobs/jobset.js), so test/clanphrases.test.js's literal-id scan does not apply; test/jobset.test.js checks every nameKey
 
@@ -148,7 +148,7 @@ export function cardText(place, state, /** @type {{ deepOn?: boolean, job?: { st
 // Does the card come by itself on this walk? Every arrival in a place with a card, unless a lesson is open.
 export function wantsAuto({ place, lesson = /** @type {{ finished?: boolean, skipped?: boolean } | null} */ (null), jobCard = false }) {
   if (lesson && !lesson.finished && !lesson.skipped) return false;
-  return STORY_TEXT[place] !== undefined || STORY_CARDS[place] !== undefined || (jobCard && JOB_CARD_TEXT[place] !== undefined);
+  return STORY_TEXT[place] !== undefined || cardsNow()[place] !== undefined || (jobCard && JOB_CARD_TEXT[place] !== undefined);
 }
 
 const PAD_CLOSE = [0, 1, 2]; // A, B, X (standard layout); a press closes the card
@@ -164,7 +164,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   const live = { open: false, text: /** @type {{ title: string, lines: string[], finished: boolean } | null} */ (null) };
   const els = { card: null };
   const noop = { state: live, els, update() {}, open() {}, close() {}, toggle() {}, isOpen: () => false, dispose() {} };
-  if (!doc?.body || typeof doc.createElement !== 'function' || !(STORY_TEXT[place] ?? STORY_CARDS[place] ?? (jobCard && JOB_CARD_TEXT[place]))) return noop;
+  if (!doc?.body || typeof doc.createElement !== 'function' || !(STORY_TEXT[place] ?? cardsNow()[place] ?? (jobCard && JOB_CARD_TEXT[place]))) return noop;
   const host = doc.getElementById?.('hud') ?? doc.body;
   doc.querySelector?.('[data-story-card]')?.remove?.();
   const ACCENT = '#ffd98a';

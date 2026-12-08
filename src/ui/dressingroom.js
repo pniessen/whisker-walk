@@ -51,8 +51,8 @@ export const SHEET_NAME = {
   // read when asked, so the word set in use decides it (My clan / My cats)
   get colony() { return phrase('menu.myCats'); },
   get sync() { return phrase('menu.myCat'); }, // the cat login sheet: a Menu tile now
-  journal: 'Journal', album: 'Album', role: 'My role', settings: 'Game settings', code: 'Gift code',
-  controls: 'Sound & controls', grownups: 'For grown-ups',
+  journal: 'Journal', album: 'Album', role: 'My role', settings: 'Settings', code: 'Gift code',
+  controls: 'Settings', grownups: 'For grown-ups',
 };
 export const SHEET_LABEL = Object.defineProperties({}, Object.fromEntries(HOME_SHEETS.map((id) => [id, { enumerable: true, get: () => `${SHEET_ICON[id]} ${SHEET_NAME[id]}` }])));
 // The den shop is not a home sheet: it lives inside the den (ui/denshopview.js).

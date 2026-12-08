@@ -192,7 +192,7 @@ describe('Board save mirror: more than one player', () => {
 
 describe('Board save mirror: device-only keys, size limit, backoff', () => {
   it('the half-finished walk note stays on the device, for every player', () => {
-    for (const k of ['whisker-walk-resume', 'whisker-walk-resume.p2', 'whisker-walk-adapt', 'whisker-walk-mochi-log']) expect(isMirrored(k)).toBe(false);
+    for (const k of ['whisker-walk-resume', 'whisker-walk-resume.p2', 'whisker-walk-adapt', 'whisker-walk-mochi-log', 'whisker-walk-telemetry']) expect(isMirrored(k)).toBe(false);
     expect(isMirrored('whisker-walk-save')).toBe(true);
     expect(isMirrored('whisker-walk-album')).toBe(true);
   });

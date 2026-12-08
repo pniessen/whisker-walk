@@ -10,6 +10,7 @@ import './longdry/words.js';
 import { longDryNext } from './longdry/nextwords.js';
 import { soFarNow } from './longdry/sofar.js';
 import { PLACE_STORIES } from './list.js';
+import { raftOn } from '../raftflag.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
 
 /** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */
@@ -129,6 +130,17 @@ const longDryCard = (/** @type {string} */ place) => ({
 });
 for (const place of TERRITORIES) STORY_CARDS[place] = longDryCard(place);
 
+// The Driftwood Raft's card, only with ?raft=1: so it is not in STORY_CARDS, and every reader asks cardsNow().
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const RAFT_CARD = {
+  title: 'The Driftwood Raft',
+  preview: 'Something glints on a sandbar past the pier. On the south beach, old posts stick out of the sand.',
+  soFar: (rec) => (rec.step >= 2
+    ? ['The planks are on your raft.', 'Something still glints out on the sandbar.']
+    : ['An old raft. It needs five things.', 'First, planks: there is driftwood along the water’s edge.']),
+};
+export const cardsNow = () => (raftOn() ? { ...STORY_CARDS, seaside: RAFT_CARD } : STORY_CARDS);
+
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 
 // The card a story puts in place of the place's usual one, or null. `on`: the story runs on this walk (a walk alone).
@@ -140,7 +152,7 @@ const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (ty
  * @param {string} place
  * @param {{ placeStories?: import('../types/placestory.js').PlaceStories, clanPick?: { mine?: string | null } } | null | undefined} state
  */
-export function placeTeaser(place, state, cards = STORY_CARDS) {
+export function placeTeaser(place, state, cards = cardsNow()) {
   const card = Object.hasOwn(cards, place) ? cards[place] : null;
   if (!card) return null;
   const rec = state?.placeStories?.[PLACE_STORIES[place]?.record ?? place];
@@ -148,7 +160,7 @@ export function placeTeaser(place, state, cards = STORY_CARDS) {
   return { title: say(card.title), line: rec?.done ? null : say(card.preview), finished: !!rec?.done };
 }
 
-export function placeStoryCard(place, state, on, cards = STORY_CARDS) {
+export function placeStoryCard(place, state, on, cards = cardsNow()) {
   const card = on && Object.hasOwn(cards, place) ? cards[place] : null;
   if (!card) return null;
   const rec = state?.placeStories?.[PLACE_STORIES[place]?.record ?? place];
