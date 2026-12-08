@@ -7,6 +7,7 @@
 // placeScenery is pure (no THREE): a list the tests can check; drawScenery pours it into scene.js's Soup.
 import { groundH, slopeAt, landColor, noise, hash, lineDist, RIVER, SEA_Y } from './terrain.js';
 import { drape } from './graph.js';
+import { landmarkKit } from './landmarkkit.js';
 
 export const ROAD_CLEAR = 3.2; // from a road's middle to anything that stands up: farther than a 4-unit tree can hide her
 export const PLAZA_CLEAR = 7.5; // from a place's middle: past its plaza and its landmark
@@ -136,9 +137,9 @@ function fieldsAndPonds(clear, free, put, near, farmAt) {
 
 const rgb = (hex) => [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
 const dim = (c, k) => c.map((v) => Math.min(1, v * k));
-const LEAF = [0x4e9a46, 0x5eae52, 0x6cba5a, 0x4a8f4e].map(rgb), FIR = [0x3f7a58, 0x356b4e, 0x4a8664].map(rgb), TRUNK = rgb(0x6b4426);
+const LEAF = [0x4e9a46, 0x5eae52, 0x6cba5a, 0x4a8f4e].map(rgb), FIR = [0x3f7a58, 0x356b4e, 0x4a8664].map(rgb);
 const CROPS = [[0xe3c25a, 0xd4ae48], [0x8cc265, 0x79b055], [0xa8794e, 0x956a43], [0xc8d86a, 0xb5c85c]].map((p) => p.map(rgb));
-const WALLS = [0xf3e3c3, 0xe9c9a0, 0xdfe6ee, 0xf1d7a6, 0xcfe0c8].map(rgb), ROOFS = [0xb5533c, 0x8a4a3a, 0x4a6a8a, 0x6b4a3a].map(rgb);
+const WALLS = [0xf3e3c3, 0xe9c9a0, 0xdfe6ee, 0xf1d7a6, 0xcfe0c8], ROOFS = [0xb5533c, 0x8a4a3a, 0x4a6a8a, 0x6b4a3a];
 const WATER = rgb(0x6cc3e8);
 const normalAt = (x, z) => slopeAt(x, z).n;
 
@@ -158,32 +159,14 @@ export function shadow(soup, x, z, r, tall = 1) {
 
 /** Pours the scenery into the soup. */
 export function drawScenery(soup, things) {
+  const k = landmarkKit(soup, { id: '', x: 0, z: 0, h: 0 }, rgb, (_n, _p, draw) => draw(soup)); // (the landmarks' own trees and cottages)
   for (const t of things) {
     const y = groundH(t.x, t.z) - 0.08, s = t.s, x = t.x, z = t.z;
     if (TALL.has(t.kind) || t.kind === 'rock') shadow(soup, x, z, t.r * s, TALL.has(t.kind) ? 1 : 0.4);
     switch (t.kind) {
-      case 'fir': case 'snowfir': {
-        const leaf = FIR[Math.floor(t.v * 3)], snow = t.kind === 'snowfir';
-        soup.drum(x, y, y + 1.1 * s, z, 0.22 * s, null, TRUNK, 4);
-        soup.cone(x, y + 0.9 * s, z, 1.25 * s, 2.3 * s, leaf, 7);
-        soup.cone(x, y + 2.2 * s, z, 0.9 * s, 1.9 * s, snow ? rgb(0xf4f8fb) : dim(leaf, 1.1), 7);
-        break;
-      }
-      case 'tree': case 'bigtree': {
-        const k = t.kind === 'bigtree' ? 1.6 : 1;
-        soup.drum(x, y, y + 1.4 * s * k, z, 0.22 * s * k, null, TRUNK, 4);
-        soup.ball(x, y + 2.3 * s * k, z, 1.25 * s * k, LEAF[Math.floor(t.v * 4)], 3, 6, false, 0.85);
-        break;
-      }
-      case 'palm': {
-        const lean = (t.v - 0.5) * 1.2, top = y + 3.6 * s, tx = x + lean;
-        soup.drum(x, y, top, z, 0.2 * s, null, rgb(0x8a5a2b), 4, 0.14 * s);
-        for (let i = 0; i < 5; i++) {
-          const a = t.yaw + (i / 5) * Math.PI * 2, ex = Math.sin(a), ez = Math.cos(a);
-          soup.sheet([tx, top + 0.2, z], [tx + ex * 1.9 * s - ez * 0.35, top - 0.5, z + ez * 1.9 * s + ex * 0.35], [tx + ex * 1.9 * s + ez * 0.35, top - 0.5, z + ez * 1.9 * s - ex * 0.35], [tx, top + 0.2, z], i % 2 ? rgb(0x3f9a4a) : rgb(0x58b35a));
-        }
-        break;
-      }
+      case 'fir': case 'snowfir': k.fir(x, z, s * 0.8, FIR[Math.floor(t.v * 3)], t.kind === 'snowfir' ? 0xf4f8fb : 0, y); break;
+      case 'tree': case 'bigtree': k.tree(x, z, s * (t.kind === 'bigtree' ? 1.5 : 0.95), LEAF[Math.floor(t.v * 4)], y); break;
+      case 'palm': k.palm(x, z, (t.v - 0.5) * 1.4, s * 0.78, y); break;
       case 'reeds': for (let i = 0; i < 3; i++) soup.cone(x + Math.sin(i * 2.1 + t.yaw) * 0.4, y, z + Math.cos(i * 2.1 + t.yaw) * 0.4, 0.12, 1.2 + i * 0.25, rgb(i === 2 ? 0x8a6a3a : 0x7fae5a), 3); break;
       case 'flowers': case 'heather': case 'bush': {
         const c = t.kind === 'heather' ? rgb(0xa86ab8) : t.kind === 'flowers' ? rgb([0xf08aa8, 0xf2d24a, 0xffffff, 0xe5484d][Math.floor(t.v * 4)]) : LEAF[1];
@@ -200,29 +183,13 @@ export function drawScenery(soup, things) {
         for (let i = 0; i < 6; i++) { const a0 = (i / 6) * Math.PI * 2, a1 = ((i + 1) / 6) * Math.PI * 2; soup.tri([x + Math.sin(a0) * 1.1, y, z + Math.cos(a0) * 1.1], [x + Math.sin(a1) * 1.1, y, z + Math.cos(a1) * 1.1], [x, y + 2, z], i % 2 ? c : rgb(0xffffff)); }
         break;
       }
-      case 'cottage': cottage(soup, t, y); break;
+      case 'cottage': k.house(x, z, 2.2 * s, 1.8 * s, 1.3 * s, WALLS[Math.floor(t.v * WALLS.length)], ROOFS[Math.floor(t.v * 7) % ROOFS.length], { y, chim: t.v > 0.4 ? 0.8 : 0 }); break;
       case 'fence': fence(soup, t); break;
       case 'field': field(soup, t); break;
       case 'pond': patch(soup, x, z, t.r + 0.5, 12, 0.1, rgb(0xb7a77a), rgb(0x9c8e66)); patch(soup, x, z, t.r, 12, 0.13, dim(WATER, 0.9), WATER, 1.25); break;
       default: break;
     }
   }
-}
-
-function cottage(soup, t, y) {
-  const { x, z, s, yaw } = t, w = 2.2 * s, d = 1.8 * s, wh = 1.3 * s, c = Math.cos(yaw), sn = Math.sin(yaw);
-  const L = (u, v, hh) => [x + u * c + v * sn, y + hh, z - u * sn + v * c];
-  const wall = WALLS[Math.floor(t.v * WALLS.length)], roofC = ROOFS[Math.floor(t.v * 7) % ROOFS.length];
-  soup.box(x, y, z, w, wh, d, wall, yaw);
-  const top = wh + 0.9 * s, ow = w * 0.6, od = d * 0.62;
-  soup.quad(L(-ow, od, wh), L(ow, od, wh), L(ow, 0, top), L(-ow, 0, top), roofC);
-  soup.quad(L(ow, -od, wh), L(-ow, -od, wh), L(-ow, 0, top), L(ow, 0, top), dim(roofC, 0.8));
-  soup.tri(L(w / 2, d / 2, wh), L(w / 2, -d / 2, wh), L(w / 2, 0, top), dim(wall, 0.85));
-  soup.tri(L(-w / 2, -d / 2, wh), L(-w / 2, d / 2, wh), L(-w / 2, 0, top), dim(wall, 0.8));
-  const door = L(-w * 0.2, d / 2 + 0.03, 0), win = L(w * 0.22, d / 2 + 0.03, wh * 0.4);
-  soup.box(door[0], y, door[2], 0.42 * s, 0.8 * s, 0.08, rgb(0x6b4426), yaw);
-  soup.box(win[0], y + wh * 0.4, win[2], 0.45 * s, 0.38 * s, 0.08, rgb(0xffe9a0), yaw);
-  if (t.v > 0.4) { const ch = L(w * 0.25, -0.2, top - 0.5); soup.box(ch[0], ch[1], ch[2], 0.3, 0.8, 0.3, rgb(0x9a6a5a), yaw); }
 }
 
 function fence(soup, t) {

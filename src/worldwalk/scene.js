@@ -1,8 +1,8 @@
-// The walkable world map's picture: a low-poly continent with water around it, a plaza and a marker for each place, the roads
-// between them and a gate on the road to a place she cannot enter yet. One merged mesh for all of it (a few draw calls), and the
-// cat on top. Each place has its landmark (landmarks.js).
+// The walkable world map's picture: a low-poly continent of hills with water around it (terrain.js), scenery between the places
+// (scenery.js), a plaza and a landmark for each place (landmarks.js), the roads between them and a gate on the road to a place she
+// cannot enter yet. One merged mesh for all of it, a few small meshes for the parts that may move one day, and the cat on top.
 // (three.js is start-up's: a class used here that start-up does not use would be pulled into start-up, so the few helpers
-// the game does not already carry -- a triangulator, a ray, an octahedron -- are written here, small, rather than imported.)
+// the game does not already carry -- a ray marched to the land, an octahedron -- are written here, small, rather than imported.)
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, BufferGeometry,
   Mesh, MeshLambertMaterial, PlaneGeometry, Vector3, Group, Box3,
@@ -25,32 +25,6 @@ const MAX_H = 16; // nothing on the land is higher (the ray for a tap starts dow
 const rgb = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const shade = (c, k) => c.map((v) => Math.min(1, v * k));
-
-/** Ear clipping: the triangles ([i, j, k] into poly, a simple polygon of [x, z], either winding). */
-export function triangulate(poly) {
-  const area = poly.reduce((a, p, i) => { const q = poly[(i + 1) % poly.length]; return a + (p[0] * q[1] - q[0] * p[1]); }, 0);
-  const idx = poly.map((_, i) => i);
-  if (area < 0) idx.reverse();
-  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  const inside = (p, a, b, c) => cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0;
-  const out = [];
-  let guard = poly.length * poly.length;
-  while (idx.length > 3 && guard-- > 0) {
-    let clipped = false;
-    for (let i = 0; i < idx.length; i++) {
-      const [a, b, c] = [idx[(i + idx.length - 1) % idx.length], idx[i], idx[(i + 1) % idx.length]];
-      if (cross(poly[a], poly[b], poly[c]) <= 0) continue; // a reflex corner is no ear
-      if (idx.some((k) => k !== a && k !== b && k !== c && inside(poly[k], poly[a], poly[b], poly[c]))) continue;
-      out.push([a, b, c]);
-      idx.splice(i, 1);
-      clipped = true;
-      break;
-    }
-    if (!clipped) break;
-  }
-  if (idx.length === 3) out.push([idx[0], idx[1], idx[2]]);
-  return out;
-}
 
 export { Soup };
 
