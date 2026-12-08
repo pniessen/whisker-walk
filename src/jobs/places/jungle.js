@@ -19,8 +19,8 @@ registerJobText({
 });
 registerJungleActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const at3 = (p) => ({ x: p.x, y: p.y, z: p.z });
+const at2 = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
+const at3 = (/** @type {{ x: number, y: number, z: number }} */ p) => ({ x: p.x, y: p.y, z: p.z });
 const NEST_HIGH = { x: NEST_AT.x, y: BRANCH_Y + 0.8, z: NEST_AT.z };
 
 const JOB = Object.freeze({

@@ -4,7 +4,7 @@ import { addPhrases } from '../clanphrases.js';
 import { CRYSTAL_HINTS, WING_LIVE } from '../crystalpages.js';
 import { crystalDeepOn } from '../crystalflag.js';
 
-const same = (line) => () => line;
+const same = (/** @type {string} */ line) => () => line;
 
 export const CRYSTAL_DEEP_WALL_LINES = Object.freeze({
   'crystal.deep.wall.prompt': same('Hum back to the wall'),

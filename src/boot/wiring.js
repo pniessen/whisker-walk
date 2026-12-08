@@ -4,6 +4,7 @@
 import { bus } from '../events.js';
 import { callVoice } from '../catvoice.js';
 
+/** @param {import('../types/bootdeps.js').CatVoiceDeps} d */
 export function createCatVoice(d) {
   const { getSession, samples, audio } = d;
   // Hagrid is a chicken; chickens cluck. pitch defaults to 1 (normal voice);
@@ -11,7 +12,7 @@ export function createCatVoice(d) {
   // Breed-aware: every breed gets its own formant voice via voiceFor().
   const catVoice = (pitch = 1) => {
     if (!getSession()) return;
-    const breed = getSession().cat.userData.breed;
+    const breed = (/** @type {import('../types/session.js').WalkSession} */ (getSession())).cat.userData.breed;
     // A recorded family voice, once decoded, takes priority over every
     // synth branch below (hagrid's cluck included) — if the family records
     // Hagrid, he gets his real cluck too. See src/samples.js's has()
@@ -25,6 +26,7 @@ export function createCatVoice(d) {
   return catVoice;
 }
 
+/** @param {import('../types/bootdeps.js').ResizeDeps} d */
 export function attachResize(d) {
   const { camera, renderer, composerRig } = d;
   window.addEventListener('resize', () => {
@@ -35,6 +37,7 @@ export function attachResize(d) {
   });
 }
 
+/** @param {import('../types/bootdeps.js').BusHapticsDeps} d */
 export function attachBusHaptics(d) {
   const { haptics, progression, log, getSession } = d;
   // The haptic moments that are not awards: a pounce landing (avatar.js), a
@@ -42,9 +45,9 @@ export function attachBusHaptics(d) {
   // head scratches and naps (interactions.js, avatar.js).
   bus.on('pounce:land', () => haptics.play('tap'));
   bus.on('fight:hit', () => haptics.play('hit'));
-  bus.on('purr', ({ seconds }) => haptics.purr(seconds));
+  bus.on('purr', (/** @type {{ seconds: number }} */ { seconds }) => haptics.purr(seconds));
   bus.on('purr:end', () => haptics.stopPurr());
-  bus.on('villager:wave', ({ id }) => {
+  bus.on('villager:wave', (/** @type {{ id: string }} */ { id }) => {
     if (getSession() && progression.state.equipped.neck === 'bandana') {
       log.award('perk', `wave-${id}`, 'a friendly wave back');
     }

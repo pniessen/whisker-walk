@@ -122,7 +122,7 @@ export const SHADOW_INTENSITY = 0.8;
 // target), x = normalize(up x z), y = z x x, with the shadow camera's default
 // up of world +Y. So z here points FROM the target TOWARD the light, the same
 // direction `sun.position` sits in.
-export function lightBasis(direction, up = WORLD_UP) {
+export function lightBasis(/** @type {THREE.Vector3} */ direction, up = WORLD_UP) {
   const z = direction.clone().normalize();
   const x = new THREE.Vector3().crossVectors(up, z);
   // Degenerate only if the sun is straight overhead or straight below, which
@@ -151,7 +151,7 @@ export function lightBasis(direction, up = WORLD_UP) {
 // compared as a continuous value, not bucketed into a grid, so quantising it
 // would buy nothing and would add a periodic depth wobble of its own — which
 // is exactly the kind of thing that turns into intermittent acne.
-export function snapToTexelGrid(centre, basis, texelSize, out = new THREE.Vector3()) {
+export function snapToTexelGrid(/** @type {THREE.Vector3} */ centre, /** @type {ReturnType<typeof lightBasis>} */ basis, /** @type {number} */ texelSize, out = new THREE.Vector3()) {
   const lateralX = Math.round(centre.dot(basis.x) / texelSize) * texelSize;
   const lateralY = Math.round(centre.dot(basis.y) / texelSize) * texelSize;
   const depth = centre.dot(basis.z);
@@ -173,7 +173,7 @@ export function snapToTexelGrid(centre, basis, texelSize, out = new THREE.Vector
 // way. Taking the y out here means a player who only looks around, without
 // moving, moves the fit centre in a plane rather than in space, which is one
 // fewer axis for the snapping to have to hold still.
-export function fitCentre(camera, lead, out = new THREE.Vector3(), groundY = 0) {
+export function fitCentre(/** @type {THREE.Camera} */ camera, /** @type {number} */ lead, out = new THREE.Vector3(), groundY = 0) {
   out.set(0, 0, -1).applyQuaternion(camera.quaternion);
   out.y = 0;
   // Camera pointing straight down or straight up: the horizontal forward is
@@ -202,7 +202,7 @@ export function fitCentre(camera, lead, out = new THREE.Vector3(), groundY = 0) 
 //
 // `lead` defaults from the radius and exists as an option purely so
 // verify-lighting.html can sweep it; nothing in the game passes it.
-export function createShadowFit(sun, camera, {
+export function createShadowFit(/** @type {THREE.DirectionalLight} */ sun, /** @type {THREE.Camera} */ camera, /** @type {{ radius: number, mapSize: number, lead?: number, softness?: number, intensity?: number }} */ {
   radius, mapSize, lead = radius * LEAD_FRACTION,
   softness = SHADOW_SOFTNESS_M, intensity = SHADOW_INTENSITY,
 }) {
@@ -257,7 +257,7 @@ export function createShadowFit(sun, camera, {
 
   return {
     // After stop() there is no map to fit, so the per-frame work goes too.
-    update(catGroundY, dt) {
+    update(/** @type {number} */ catGroundY, /** @type {number} */ dt) {
       if (!stopped) update(catGroundY, dt);
     },
     // The live step to the lite rung (game/adaptquality.js): the shadows fade
@@ -265,7 +265,7 @@ export function createShadowFit(sun, camera, {
     //
     // setStrength(k) scales how dark the shadows are, 1 (as built) to 0. It
     // is a uniform, so a fade costs nothing and recompiles nothing.
-    setStrength(k) {
+    setStrength(/** @type {number} */ k) {
       if (stopped) return;
       sun.shadow.intensity = intensity * Math.min(1, Math.max(0, k));
     },
@@ -303,7 +303,7 @@ export function createShadowFit(sun, camera, {
 // no shadow pass and compiles every material without shadow code. The sun
 // keeps its authored position, which is all a directional light's direction
 // needs; the contact decals (contactshadows.js) are what grounds things.
-export function createNoShadows(sun) {
+export function createNoShadows(/** @type {THREE.DirectionalLight} */ sun) {
   sun.castShadow = false;
   return {
     update() {},

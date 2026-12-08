@@ -49,11 +49,11 @@ const _v = new THREE.Vector3();
 const _c = new THREE.Color();
 
 // Every vertex of a mesh in world space, with its colour (linear).
-function meshVertices(mesh) {
+function meshVertices(/** @type {THREE.Mesh} */ mesh) {
   const g = mesh.geometry;
   const pos = g.attributes.position;
   const col = g.attributes.color;
-  const mat = [].concat(mesh.material)[0];
+  const mat = /** @type {THREE.MeshStandardMaterial[]} */ (/** @type {unknown[]} */ ([]).concat(mesh.material))[0];
   const useVc = !!(mat?.vertexColors && col);
   const base = mat?.color ?? _c.setRGB(1, 1, 1);
   const out = [];
@@ -66,7 +66,7 @@ function meshVertices(mesh) {
 }
 
 // One part's ring points and colours, written into `p` (a part builder).
-function addLathe(p, verts, { sides, bands, caps }) {
+function addLathe(/** @type {{ count: number, vertex: (x: number, y: number, z: number, c: number[]) => number, tri: (a: number, b: number, c: number) => void }} */ p, /** @type {import('../types/render.js').Vert[]} */ verts, /** @type {{ sides: number, bands: readonly (readonly number[])[], caps: boolean }} */ { sides, bands, caps }) {
   let minY = Infinity, maxY = -Infinity, cx = 0, cz = 0;
   for (const v of verts) { minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y); cx += v.x; cz += v.z; }
   cx /= verts.length; cz /= verts.length;
@@ -118,26 +118,26 @@ function addLathe(p, verts, { sides, bands, caps }) {
  *
  * The stand-in of one built tree (a Group, merged or not), from its meshes.
  */
-export function standInOf(object) {
+export function standInOf(/** @type {import('three').Object3D} */ object) {
   object.updateMatrixWorld(true);
-  const pos = [], col = [], index = [];
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), index = /** @type {number[]} */ ([]);
   const p = {
     get count() { return pos.length / 3; },
-    vertex(x, y, z, c) { pos.push(x, y, z); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; },
-    tri(a, b, c) { index.push(a, b, c); },
+    vertex(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number[]} */ c) { pos.push(x, y, z); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; },
+    tri(/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) { index.push(a, b, c); },
   };
   const blades = builder();
-  object.traverse((o) => {
+  object.traverse((/** @type {import('../types/render.js').MeshNode} */ o) => {
     if (!o.isMesh || !o.geometry?.attributes?.position || o.userData.contactDecal) return;
     // a curtain of strands: a blade a strand, not a solid skirt
-    const tris = trianglesOf(o);
+    const tris = trianglesOf(/** @type {THREE.Mesh} */ (o));
     const parts = partsOf(tris).map((q) => ({ q, m: measure(q) }));
     const thin = parts.filter((x) => x.m.thin);
     if (parts.length >= 4 && thin.length >= 0.8 * parts.length) {
       thin.forEach((x, i) => addBlade(blades, x.q, x.m, turnOf(x.m.minX + i, x.m.minZ)));
       return;
     }
-    const verts = meshVertices(o);
+    const verts = meshVertices(/** @type {THREE.Mesh} */ (o));
     if (!verts.length) return;
     let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (const v of verts) {
@@ -176,11 +176,11 @@ const FLAT = 0.12; // metres: anything lower than this has no far proxy
 // { x, y, z, r, g, b } in world space): triangles that share a corner, to a
 // tenth of a millimetre, are one part. A reed clump is five blades; a willow's
 // curtain, its strands.
-function partsOf(tris) {
-  const parent = tris.map((_, i) => i);
-  const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+function partsOf(/** @type {import('../types/render.js').Vert[][]} */ tris) {
+  const parent = tris.map((/** @type {unknown} */ _, /** @type {number} */ i) => i);
+  const find = (/** @type {number} */ i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
   const seen = new Map();
-  tris.forEach((t, i) => {
+  tris.forEach((/** @type {import('../types/render.js').Vert[]} */ t, /** @type {number} */ i) => {
     for (const v of t) {
       const k = `${Math.round(v.x * 1e4)},${Math.round(v.y * 1e4)},${Math.round(v.z * 1e4)}`;
       const j = seen.get(k);
@@ -189,13 +189,13 @@ function partsOf(tris) {
     }
   });
   const groups = new Map();
-  tris.forEach((t, i) => { const r = find(i); let g = groups.get(r); if (!g) groups.set(r, (g = [])); g.push(t); });
+  tris.forEach((/** @type {import('../types/render.js').Vert[]} */ t, /** @type {number} */ i) => { const r = find(i); let g = groups.get(r); if (!g) groups.set(r, (g = [])); g.push(t); });
   return [...groups.values()];
 }
 
 // A part's measures: extent, area, colour, and whether it is a thin upright
 // thing (a blade, a stem, a strand).
-function measure(part) {
+function measure(/** @type {import('../types/render.js').Vert[][]} */ part) {
   let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   let area = 0, r = 0, g = 0, b = 0;
   for (const [a, c, d] of part) {
@@ -222,18 +222,18 @@ function measure(part) {
 // thing seen from any side; a flat triangle's is a quarter of base x height),
 // its base at the top unless the foot is plainly wider (a reed's tops are
 // what shows over the grass; a strand hangs from its top).
-function addBlade(out, part, m, turn) {
+function addBlade(/** @type {ReturnType<typeof builder>} */ out, /** @type {import('../types/render.js').Vert[][]} */ part, /** @type {ReturnType<typeof measure>} */ m, /** @type {number} */ turn) {
   const lo = [], hi = [];
   for (const t of part) for (const v of t) {
     if (v.y <= m.minY + 0.25 * m.h) lo.push(v);
     if (v.y >= m.maxY - 0.25 * m.h) hi.push(v);
   }
-  const spread = (vs) => {
+  const spread = (/** @type {import('../types/render.js').Vert[]} */ vs) => {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const v of vs) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); }
     return Math.max(x1 - x0, z1 - z0);
   };
-  const mid = (vs) => { let x = 0, z = 0; for (const v of vs) { x += v.x; z += v.z; } return [x / vs.length, z / vs.length]; };
+  const mid = (/** @type {import('../types/render.js').Vert[]} */ vs) => { let x = 0, z = 0; for (const v of vs) { x += v.x; z += v.z; } return [x / vs.length, z / vs.length]; };
   // the top unless the foot is plainly the wider: grass hides a reed's foot,
   // and a strand hangs from its top
   const baseLow = spread(lo) > 1.5 * spread(hi);
@@ -255,7 +255,7 @@ function addBlade(out, part, m, turn) {
 
 // A spike: three triangles from a three-cornered foot to a point at the top,
 // for a squat thing (a tussock, an osier).
-function addSpike(out, m, lo, hi, turn) {
+function addSpike(/** @type {ReturnType<typeof builder>} */ out, /** @type {ReturnType<typeof measure>} */ m, /** @type {number[]} */ lo, /** @type {number[]} */ hi, /** @type {number} */ turn) {
   const radius = Math.min(m.wide / 2, Math.max(0.03, (m.area / 4) / (0.75 * m.h)));
   const cx = (m.minX + m.maxX) / 2, cz = (m.minZ + m.maxZ) / 2;
   const top = out.vertex(cx, m.maxY, cz, [0, 1, 0], hi);
@@ -269,12 +269,12 @@ function addSpike(out, m, lo, hi, turn) {
   for (let k = 0; k < 3; k++) out.tri(ring[(k + 1) % 3], ring[k], top);
 }
 
-const turnOf = (x, z) => ((((x * 12.9898 + z * 78.233) % 1) + 1) % 1) * Math.PI * 2;
+const turnOf = (/** @type {number} */ x, /** @type {number} */ z) => ((((x * 12.9898 + z * 78.233) % 1) + 1) % 1) * Math.PI * 2;
 
 // A thing's far proxy, written into `out`: a blade for each thin part when it
 // is made of thin parts (fewer triangles than it has), else a spike; nothing
 // for a flat thing.
-function addProxy(out, tris) {
+function addProxy(/** @type {ReturnType<typeof builder>} */ out, /** @type {import('../types/render.js').Vert[][]} */ tris) {
   if (!tris.length) return;
   const m = measure(tris);
   if (m.h < FLAT || !(m.area > 0)) return;
@@ -286,8 +286,8 @@ function addProxy(out, tris) {
   }
   // the lower and the upper half's colours, for a spike
   const half = m.minY + m.h / 2;
-  const lo = measure(tris.filter((t) => (t[0].y + t[1].y + t[2].y) / 3 < half));
-  const hi = measure(tris.filter((t) => (t[0].y + t[1].y + t[2].y) / 3 >= half));
+  const lo = measure(tris.filter((/** @type {import('../types/render.js').Vert[]} */ t) => (t[0].y + t[1].y + t[2].y) / 3 < half));
+  const hi = measure(tris.filter((/** @type {import('../types/render.js').Vert[]} */ t) => (t[0].y + t[1].y + t[2].y) / 3 >= half));
   addSpike(out, m, lo.area > 0 ? lo.col : m.col, hi.area > 0 ? hi.col : m.col, turnOf(m.minX, m.minZ));
 }
 
@@ -296,23 +296,23 @@ function builder() {
   return {
     out,
     get count() { return out.pos.length / 3; },
-    vertex(x, y, z, n, c) {
+    vertex(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number[]} */ n, /** @type {number[]} */ c) {
       out.pos.push(x, y, z); out.nor.push(n[0], n[1], n[2]); out.col.push(c[0], c[1], c[2]);
       return out.pos.length / 3 - 1;
     },
-    tri(a, b, c) { out.index.push(a, b, c); },
+    tri(/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) { out.index.push(a, b, c); },
   };
 }
 
 // The triangles of a mesh as vertex records, world space, coloured.
-function trianglesOf(mesh, which = /** @type {((t: number) => boolean) | null} */ (null)) {
+function trianglesOf(/** @type {THREE.Mesh} */ mesh, which = /** @type {((t: number) => boolean) | null} */ (null)) {
   const g = mesh.geometry;
   const pos = g.attributes.position, colA = g.attributes.color, index = g.index;
-  const mat = [].concat(mesh.material)[0];
+  const mat = /** @type {THREE.MeshStandardMaterial[]} */ (/** @type {unknown[]} */ ([]).concat(mesh.material))[0];
   const vc = !!(mat?.vertexColors && colA);
   const base = mat?.color ?? new THREE.Color(1, 1, 1);
   const identity = mesh.matrixWorld.equals(IDENTITY);
-  const vert = (i) => {
+  const vert = (/** @type {number} */ i) => {
     _d.fromBufferAttribute(pos, i);
     if (!identity) _d.applyMatrix4(mesh.matrixWorld);
     return {
@@ -324,7 +324,7 @@ function trianglesOf(mesh, which = /** @type {((t: number) => boolean) | null} *
   const out = [];
   for (let t = 0; t < n; t++) {
     if (which && !which(t)) continue;
-    const i = (k) => (index ? index.getX(t * 3 + k) : t * 3 + k);
+    const i = (/** @type {number} */ k) => (index ? index.getX(t * 3 + k) : t * 3 + k);
     out.push([vert(i(0)), vert(i(1)), vert(i(2))]);
   }
   return out;
@@ -340,15 +340,15 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3
  * by keyOf(itemIndex) (default: all under one key, null). `owners`
  * (tilesplit.itemOwners' answer) may be handed in if it is known already.
  */
-export function proxiesOf(mesh, items, { reach = 1.2, keyOf = () => null, owners: known = null } = /** @type {any} */ ({})) {
+export function proxiesOf(/** @type {THREE.Mesh} */ mesh, /** @type {{ x: number, z: number, r?: number }[]} */ items, { reach = 1.2, keyOf = () => null, owners: known = null } = /** @type {any} */ ({})) {
   mesh.updateMatrixWorld(true);
   const identity = mesh.matrixWorld.equals(IDENTITY);
   const owners = known ?? itemOwners(mesh.geometry, identity ? null : mesh.matrixWorld, items, reach);
   const tris = trianglesOf(mesh);
-  const per = items.map(() => []);
+  const per = items.map(() => /** @type {import('../types/render.js').Vert[][]} */ ([]));
   for (let t = 0; t < tris.length; t++) if (owners[t] >= 0) per[owners[t]].push(tris[t]);
   const outs = new Map();
-  items.forEach((_, i) => {
+  items.forEach((/** @type {unknown} */ _, /** @type {number} */ i) => {
     if (!per[i].length) return;
     const k = keyOf(i);
     let b = outs.get(k);
@@ -359,7 +359,7 @@ export function proxiesOf(mesh, items, { reach = 1.2, keyOf = () => null, owners
   for (const [k, b] of outs) result.set(k, b.out);
   return result;
 }
-const unit3 = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+const unit3 = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
 
 /**
  * createStandIns(groups, material) -> { mesh, show(key, on), shown(key), has(key),
@@ -369,7 +369,7 @@ const unit3 = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, 
  *             the index each (render/runs.js); all start hidden
  *   material  shared, not owned
  */
-export function createStandIns(groups, material) {
+export function createStandIns(/** @type {{ key: unknown, parts: { pos: number[], nor: number[], col: number[], index: number[] }[] }[]} */ groups, /** @type {THREE.Material} */ material) {
   let verts = 0, indices = 0;
   for (const g of groups) for (const s of g.parts) { verts += s.pos.length / 3; indices += s.index.length; }
   const pos = new Float32Array(verts * 3), nor = new Float32Array(verts * 3), col = new Float32Array(verts * 3);
@@ -395,7 +395,7 @@ export function createStandIns(groups, material) {
   mesh.castShadow = false;
   mesh.receiveShadow = false;
   mesh.userData.noCast = true;
-  const runs = createRuns(mesh, (t) => triKey[t]);
+  const runs = createRuns(mesh, (/** @type {number} */ t) => triKey[t]);
   return {
     mesh,
     get drawnTriangles() { return runs.drawnTriangles; },

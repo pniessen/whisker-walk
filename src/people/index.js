@@ -25,7 +25,7 @@ export { STEP_MAX } from '../ground.js';
 
 export const LOD = Object.freeze({ NEAR: 12, NEAR_LOW: 7, HYSTERESIS: 1 });
 
-export function lodNearFor(rung) {
+export function lodNearFor(/** @type {number} */ rung) {
   return rung >= LOW_RUNG ? LOD.NEAR_LOW : LOD.NEAR;
 }
 
@@ -36,7 +36,7 @@ const _m = new THREE.Matrix4();
 const _frustum = new THREE.Frustum();
 // Every live kit, so split screen (coop/splitsys.js) can hand them all cat two's camera without reaching into each place.
 const liveKits = new Set();
-export function setSecondCameraAll(cam2) { for (const k of liveKits) k.setSecond(cam2); }
+export function setSecondCameraAll(/** @type {THREE.Camera} */ cam2) { for (const k of liveKits) k.setSecond(cam2); }
 const _cam2 = new THREE.Vector3();
 const _frustum2 = new THREE.Frustum();
 const _sphere = new THREE.Sphere();
@@ -70,14 +70,14 @@ export function createPeopleKit({ camera, reducedMotion = false, lodNear = () =>
     catVolumes,
     createScratch,
     stepScratch,
-    buildSpot(def) {
+    buildSpot(/** @type {import('../types/people.js').PersonDef} */ def) {
       const spot = buildSpot(def, { material });
       for (const p of spot.people) kit.people.push(p);
       return spot;
     },
     // Split screen (coop/splitsys.js): cat two's camera. A person counts as near, and in view, for EITHER camera
     // (live for a few updates, so it lapses by itself).
-    setSecond(cam2) { second.camera = cam2; second.ttl = 3; },
+    setSecond(/** @type {THREE.Camera} */ cam2) { second.camera = cam2; second.ttl = 3; },
     update() {
       camera.updateMatrixWorld();
       camera.getWorldPosition(_cam);
@@ -103,7 +103,7 @@ export function createPeopleKit({ camera, reducedMotion = false, lodNear = () =>
         // (the figure's matrix, just refreshed by getWorldPosition; the
         // mesh's own waits for the render, and its local transform is the
         // identity)
-        _sphere.copy(p.mesh.boundingSphere).applyMatrix4(p.figure.matrixWorld);
+        _sphere.copy(/** @type {THREE.Sphere} */ (p.mesh.boundingSphere)).applyMatrix4(p.figure.matrixWorld);
         p.inView = _frustum.intersectsSphere(_sphere) || (two && _frustum2.intersectsSphere(_sphere));
       }
     },

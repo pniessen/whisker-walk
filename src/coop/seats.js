@@ -10,17 +10,17 @@ const moon = () => import('./seatmoon.js'), reef = () => import('./seatreef.js')
 // a row is a list of seat files for the place (their sources join one arbiter; the first one that carries cat two holds it)
 export const SEATS = { moon: [moon, pillion], reef: [reef], crystal: [pillion, lend], snowville: [pillion, lend], greenhouse: [lend], lighthouse: [lend], jungle: [lend], treehouse: [lend] };
 
-export async function loadSeat(areaId, host) {
-  const row = SEATS[areaId];
+export async function loadSeat(/** @type {string} */ areaId, /** @type {import('../types/coop.js').SeatHost} */ host) {
+  const row = /** @type {Record<string, (() => Promise<{ createSeat: (host: import('../types/coop.js').SeatHost) => import('../types/coop.js').Seat }>)[]>} */ (SEATS)[areaId];
   if (!row) return null;
   const [mods, { createPromptArbiter }] = await Promise.all([Promise.all(row.map((f) => f())), import('../world/promptarbitercat.js')]);
   const seats = mods.map((m) => m.createSeat(host));
   const arb = createPromptArbiter(seats.flatMap((x) => x.sources));
   return {
-    promptAt: (pos) => arb.promptAt(pos, 1),
+    promptAt: (/** @type {import('../types/coop.js').XYZ} */ pos) => arb.promptAt(pos, 1),
     interact: () => arb.interact(1),
-    carry(dt, body, player) { let held = false; for (const x of seats) { if (x.carry(dt, body, player)) { held = true; break; } } return held; },
-    release(body, player) { for (const x of seats) x.release(body, player); },
+    carry(/** @type {number} */ dt, /** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) { let held = false; for (const x of seats) { if (x.carry(dt, body, player)) { held = true; break; } } return held; },
+    release(/** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) { for (const x of seats) x.release(body, player); },
     get riding() { return seats.some((x) => !!x.riding?.()); },
   };
 }
