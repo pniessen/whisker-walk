@@ -12,8 +12,15 @@ import { PAW } from './pawicon.js';
 import { tvState, tvHooks } from '../tvseam.js';
 import { WALKING_NAME, WALKING_NAME_HELP, WALKING_NAME_SAFETY, offeredWalkingName, walkingNameIntro } from './walkingname.js';
 
+/** @type {Record<string, string>} */
 const LEVEL_ICON = { best: '💕', friend: '♥', met: '♡' };
+/** @typedef {{ state: Parameters<typeof offeredWalkingName>[0] & { petName?: string, colony?: unknown, friends: Record<string, { greets: number, breed: string }> }, friendLevel(name: string): string }} TogetherProgression */
+/** @typedef {{ petNameError?: string | null }} NameErrorCtx */
+/** @typedef {{ cloud?: { available?: boolean, myId: string } | null, progression: TogetherProgression, friendCodeBusy?: boolean, friendCodeError?: string | null, friendCodeSuccess?: string | null, friendCodeCandidate?: { petName: string, breed: string } | null }} FriendCodeCtx */
+/** @typedef {NameErrorCtx & FriendCodeCtx & { rooms?: { available?: boolean, getState(): (Parameters<typeof rosterChipHtml>[1] & { roster: Parameters<typeof rosterChipHtml>[0][] }) | null } | null, nearby?: { available?: boolean, advertising(): boolean } | null, colonySync?: { status(): NonNullable<Parameters<typeof renderPartnerWalkHtml>[0]>['status'] | null } | null, joinOpen?: boolean, joinCodeDraft?: string, joinError?: string | null, editingName?: boolean, myId: string, roomCats(roster: Parameters<typeof rosterChipHtml>[0][]): Parameters<typeof rosterChipHtml>[0][], nearbyRowsHtml(): string, nameNeeded: string, getIsTouch(): boolean }} WalkTogetherCtx */
 
+
+/** @param {WalkTogetherCtx} c */
 export function renderWalkTogetherHtml(c) {
     const { rooms, nearby, progression, colonySync, cloud, joinOpen, joinCodeDraft, joinError, editingName, myId, roomCats, nearbyRowsHtml } = c;
     if (!rooms || !rooms.available) {
@@ -72,6 +79,7 @@ export function renderWalkTogetherHtml(c) {
 }
 
 // Her friend name, saved: one quiet row, and the ✏️ opens the box again.
+/** @param {string} name @param {NameErrorCtx} ctx */
 function renderSavedName(name, { petNameError }) {
     return `
       <div class="wt-name-row">
@@ -83,6 +91,7 @@ function renderSavedName(name, { petNameError }) {
 
 // The name box. The line above it names it until a name is saved; after
 // that (the pencil reopened it) its label does.
+/** @param {string} name @param {boolean} hasValidPetName @param {NameErrorCtx & { progression: TogetherProgression, nameNeeded: string, getIsTouch(): boolean }} ctx */
 function renderNameBox(name, hasValidPetName, { progression, nameNeeded, getIsTouch, petNameError }) {
     // Walking a cat she made and named, with no friend name yet: that name
     // is offered as a button. A tap saves it; nothing saves it for her.
@@ -100,8 +109,9 @@ function renderNameBox(name, hasValidPetName, { progression, nameNeeded, getIsTo
       </div>`;
 }
 
+/** @param {FriendCodeCtx} ctx */
 export function renderFriendCodeHtml({ cloud, progression, friendCodeBusy, friendCodeError, friendCodeSuccess, friendCodeCandidate }) {
-    const code = `CAT-${cloud.myId.slice(0, 8).toUpperCase()}`;
+    const code = `CAT-${/** @type {{ myId: string }} */ (cloud).myId.slice(0, 8).toUpperCase()}`;
     // Gated the same as Host/Join above: addFriendByCode's recordGreet call
     // validates the CALLER's own profile row, which only exists once a
     // valid pet name has been set — without one, "Add a friend by code"
@@ -134,6 +144,7 @@ export function renderFriendCodeHtml({ cloud, progression, friendCodeBusy, frien
       </div>`;
 }
 
+/** @param {{ cloud?: { available?: boolean } | null, playerPetsShown?: 'failed' | { roster: string, hidden: string } | null }} ctx */
 export function renderPlayerPetsHtml({ cloud, playerPetsShown }) {
     if (!cloud || !cloud.available || playerPetsShown === 'failed') return '';
     return `
@@ -144,6 +155,7 @@ export function renderPlayerPetsHtml({ cloud, playerPetsShown }) {
       </div>`;
 }
 
+/** @param {{ progression: TogetherProgression }} ctx */
 export function renderStrayFriendsHtml({ progression }) {
     const s = progression.state;
     const entries = Object.entries(s.friends);

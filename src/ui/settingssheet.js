@@ -3,11 +3,13 @@
 // and the markup are exactly what they were there. (The Settings card itself is drawn by homebase.js and settingsadvanced.js.)
 import { escapeHtml } from '../game/util.js';
 
+/** @typedef {{ kind: string, points: number | null, restorable?: boolean, newer?: boolean }} BackupInfo */
+/** @param {{ progression: { backupInfo?: () => BackupInfo[] }, backupMsg?: string | null }} args */
 export function renderBackups({ progression, backupMsg }) {
-    let info = [];
+    /** @type {BackupInfo[]} */ let info = [];
     try { info = progression.backupInfo?.() ?? []; } catch { info = []; }
-    const find = (kind) => info.find((b) => b.kind === kind);
-    const pts = (b) => (b.points === null ? '' : ` <small class="sync-backup-pts">(${escapeHtml(b.points)} 🐾)</small>`);
+    const find = (/** @type {string} */ kind) => info.find((b) => b.kind === kind);
+    const pts = (/** @type {BackupInfo} */ b) => (b.points === null ? '' : ` <small class="sync-backup-pts">(${escapeHtml(b.points)} 🐾)</small>`);
     const rows = [];
     const cloudCopy = find('cloud');
     if (cloudCopy?.restorable) rows.push(`<button data-backup-restore="cloud">Undo the last cloud load${pts(cloudCopy)}</button>`);
@@ -28,7 +30,7 @@ export function renderBackups({ progression, backupMsg }) {
 
 // "Delete my online data": the confirm card, and the line for each answer.
 const KEEPS = 'The game on this device stays as it is, except that your friend name is cleared. This can’t be undone.';
-export function onlineDeleteAsk(code) {
+export function onlineDeleteAsk(/** @type {string | null | undefined} */ code) {
     return {
       text: 'Delete this device’s online data?',
       note: code
@@ -39,6 +41,7 @@ export function onlineDeleteAsk(code) {
     };
 }
 const NOTHING = 'Nothing was deleted.';
+/** @param {{ outcome: string, player?: string, save?: string }} res @param {boolean} [touch] */
 export function onlineDeleteMessage({ outcome, player, save }, touch) {
     if (outcome === 'done') return 'Done. Your online data is deleted. To play together again, pick a friend name in Play together.';
     if (outcome === 'unavailable') return `Deleting isn’t switched on yet. ${NOTHING}`;
