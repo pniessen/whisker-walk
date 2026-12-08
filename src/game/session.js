@@ -27,6 +27,7 @@ const FIELDS = [
   ['scene', 'the THREE.Scene this walk renders'],
   ['areaData', 'the area definition (bounds, colliders, spawn, scenics…) the walk was built from'],
   ['areaId', 'late (walk.js): the area id, set beside the race'],
+  ['ofWalk', 'late (game/avatar.js): answers this session, hung on her own cat so she can glance about (cat/headlife.js)'],
   ['swim', 'late (game/avatar.js): the Reef swim pose blend, 0 on the sand to 1 when floating'],
   ['story', 'late (placestory/hook.js): the place story running on this walk (placestory/host.js), or null'],
   ['job', 'late (walk.js): the walk\'s place job (jobs/live.js startJob), or null when this walk has none'],
@@ -171,6 +172,7 @@ const FIELDS = [
   ['balkedPuddles', 'puddles the cat has already balked at'],
   ['race', 'late (walk.js): the climb race, or null'],
   ['raceDate', "late (walk.js): today's date, for the race's once-a-day best"],
+  ['errandRows', 'late (walkencounters.js): the world errands she has started this walk, as rows of the one errands list (goals.js goalRows), or null'],
   ['errands', 'late (walk.js): the walk\'s errands (src/errands/index.js), or null with the jobs switch off'],
 
   // ── Quest, carry, toy ───────────────────────────────────────────────────

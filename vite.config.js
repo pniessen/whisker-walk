@@ -195,6 +195,14 @@ export default defineConfig(({ command, mode }) => ({
     // `npm run test:quick` (WW_TEST_QUICK=1) leaves them out; `npm test`
     // always runs every file. The exclude list repeats vitest's default.
     sequence: { sequencer: HeavyFirst },
+    // Off unless `--coverage` is given (scripts/testdiet.mjs does); docs/test-diet.md.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      reporter: ['text-summary', 'json-summary'],
+      reportsDirectory: './coverage',
+      reportOnFailure: true,
+    },
     ...(process.env.WW_TEST_QUICK && {
       exclude: ['**/node_modules/**', '**/.git/**', ...HEAVY_TESTS.map((f) => `**/${f}`)],
     }),
