@@ -11,7 +11,7 @@ export { registerActor, registerStepFx, atGround } from './kindslive.js';
 export { registerEnding } from './shared.js';
 export { createJobSet } from './notice.js';
 export { availableJobs, cardLine, promoteJob, jobsFor, JOB_SET } from './jobset.js';
-export { jobCardFor as cardFor } from './places/registry.js';
+export { jobCardFor as cardFor, loadTwo } from './places/registry.js';
 export { RECIPES_BY_PLACE, registerPlace, loadPlace }; // each place is its own lazy chunk (places/registry.js); only loaded places deal jobs
 
 // DEV AID: ?jobs=1&jobdev=<recipe-id> (both spelled out: jobs being on by default is not enough) deals that recipe in any pilot place, whatever the place's own list says, so a real walk can be played and
