@@ -31,7 +31,7 @@ describe('home: the story line under Today\'s place', () => {
     expect(today).toMatch(/<button type="button" class="dr-story" data-dr-story="reef" aria-label="Story so far: Marlo and the Reef">/);
     expect(today).toContain('📖');
     expect(today).toContain('Marlo and the Reef · part 2 of 7');
-    expect(today).toContain('Last time: ');
+    expect(today).not.toContain('Last time: '); // nothing is done yet at part 2
     expect(today).toContain('Next: ');
     expect(today.indexOf('dr-today-card')).toBeLessThan(today.indexOf('data-dr-story'));
   });
@@ -57,8 +57,8 @@ describe('home: Explore names the place, and changing place changes the picture,
   };
   it('says "Explore <place> 🐾"; as a cat that is only a look says so after the place; in a room it stays "together"', () => {
     const { button } = startFor(partway);
-    expect(button).toContain(`Explore ${placeName('reef', 'canon', CATALOG)} `);
-    expect(renderStartButtonHtml(null, { place: 'The Reef', as: 'Tabby' })).toContain('Explore The Reef as Tabby');
+    expect(button).toContain(`Explore ${placeName('reef', 'canon', CATALOG).replace(/^The /, 'the ')} `);
+    expect(renderStartButtonHtml(null, { place: 'The Reef', as: 'Tabby' })).toContain('Explore the Reef as Tabby');
     expect(renderStartButtonHtml(null)).toMatch(/>Explore <span/);
     expect(renderStartButtonHtml({ starting: false, roster: [] }, { place: 'The Reef' })).toContain('Explore together');
     expect(renderStartButtonHtml(null, { place: '<b>x</b>' })).not.toContain('<b>x');

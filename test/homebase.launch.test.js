@@ -15,7 +15,7 @@ vi.mock('../src/ui/dressingroomview.js', () => ({
     dressingMock.placesArgs = [];
     dressingMock.closeWardrobe = vi.fn();
     return {
-      html: ({ headerHtml, startHtml, extrasHtml }) => `<header>${headerHtml}</header>${extrasHtml ?? ''}${startHtml}`,
+      html: ({ headerHtml, startHtml, extrasHtml, promptHtml }) => `<header>${headerHtml}</header>${extrasHtml ?? ''}${promptHtml ?? ''}${startHtml}`,
       placesHtml: (o) => { dressingMock.placesArgs.push(o); return `<div class="dr-where">${o?.clanLineHtml ?? ''}${o?.denHtml ?? ''}</div>`; },
       closeWardrobe: () => dressingMock.closeWardrobe(),
       afterRender() {}, handleClick() { return false; }, clearPreview() {},
@@ -1103,7 +1103,6 @@ describe('the first pick (the "next thing" row is gone from home)', () => {
     const { progression, hb } = setup();
     expect(html()).not.toContain('hb-next');
     expect(html()).not.toContain('data-next');
-    expect(html()).not.toContain('A friend is waiting outside');
     progression.addPoints(55);
     progression.completeWalk('neighborhood');
     hb.refresh();
@@ -1112,6 +1111,30 @@ describe('the first pick (the "next thing" row is gone from home)', () => {
     expect(html()).not.toContain('hb-next');
     setup({ rooms: IN_ROOM });
     expect(html()).not.toContain('hb-next');
+  });
+
+  it('the two lines that must not be lost take the story line\'s place: first walk, then pick your home, then the story line', () => {
+    const fresh = setup();
+    const first = html();
+    expect(first).toContain('A friend is waiting outside. Click Explore!');
+    expect(first).toContain('data-prompt="start"');
+    const start = { click: vi.fn() };
+    doc.root.querySelector = (sel) => (sel === '#btn-start' ? start : null);
+    doc.root.listeners.click({ target: { id: '', dataset: {}, closest: (sel) => (sel === '[data-prompt]' ? { getAttribute: () => 'start' } : null) } });
+    expect(start.click).toHaveBeenCalledTimes(1);
+    fresh.progression.addPoints(55);
+    fresh.progression.completeWalk('neighborhood'); fresh.progression.completeWalk('neighborhood'); // two walks, no pick: pick your home
+    fresh.hb.refresh();
+    const pick = html();
+    expect(pick).toContain('Pick your home!');
+    expect(pick).toContain('data-prompt="pick"');
+    expect(pick).not.toContain('A friend is waiting outside');
+    expect(moment()).toBeUndefined();
+    doc.root.listeners.click({ target: { id: '', dataset: {}, closest: (sel) => (sel === '[data-prompt]' ? { getAttribute: () => 'pick' } : null) } });
+    expect(moment()).toBeTruthy(); // the five clan cards
+    fresh.progression.state.clanPick = { mine: 'moor', partner: null, partnerId: null };
+    fresh.hb.refresh();
+    expect(html()).not.toContain('data-prompt');
   });
 
   it('the first pick opens that land at once and makes it today\'s walk', () => {

@@ -206,7 +206,7 @@ const partnerNameOf = (/** @type {{ petName?: unknown } | null} */ partner) => (
  */
 export function renderStartButtonHtml(room, { as = null, gettingReady = false, place = null } = /** @type {{ as?: string | null, gettingReady?: boolean, place?: string | null }} */ ({})) {
   const who = typeof as === 'string' && as ? escapeHtml(as) : null;
-  const where = typeof place === 'string' && place ? ` ${escapeHtml(place)}` : ''; // "Explore the Reef 🐾": the place today's walk goes to
+  const where = typeof place === 'string' && place ? ` ${escapeHtml(place.replace(/^The /, 'the '))}` : ''; // "Explore the Reef 🐾": the place today's walk goes to
   if (gettingReady && !room?.starting) return `<button id="btn-start" class="primary" disabled>${escapeHtml(phrase('start.gettingReady'))}</button>`;
   if (!room) return `<button id="btn-start" class="primary">${who ? `Explore${where} as ${who}` : `Explore${where}`} ${PAW}</button>`;
   if (room.starting) return '<button id="btn-start" class="primary" disabled>Starting…</button>';

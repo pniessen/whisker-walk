@@ -12,3 +12,12 @@
 .wm-card-storyline .dr-story-text span { font-size: 14px; }
 .tm-story-icon { pointer-events: none; }
 @media (max-width: 480px) { .dr .dr-story { padding: 6px 10px; } .dr-story-text b { font-size: 14px; } .dr-story-text span { font-size: 12px; } }
+/* Phone and iPad portrait: the story line (or the first-walk / pick-your-home line) gets its own full-width row under the cat, so it
+   fits in three short lines (the grid is in style.css; .dr-today stops being a box so its parts can sit in the grid). */
+@media (max-width: 600px), (orientation: portrait) and (max-width: 1100px) {
+  .dr.dr-view-home:not(.dr-building) { grid-template-rows: auto minmax(0, 1fr) auto auto auto; grid-template-areas: "header header" "hero hero" "wearing today" "story story" "dock dock"; }
+  .dr-view-home .dr-today { display: contents; }
+  .dr-view-home .dr-today .dr-label { display: none; }
+  .dr-view-home .dr-today-frame { grid-area: today; }
+  .dr-view-home .dr-today > .dr-story { grid-area: story; margin-top: 0; }
+}

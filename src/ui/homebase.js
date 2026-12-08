@@ -44,7 +44,7 @@ import { note, track } from '../diagnostics.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 import { tvState, tvHooks } from '../tvseam.js';
 import { hintMax } from '../hints.js';
-import { loadStoryLine } from './storylineseam.js';
+import { loadStoryLine } from './storylineseam.js'; import { promptHtml, promptTap } from './homeprompt.js';
 import { createHomeParty, birthdayPartyOn, partyBannerText, partyCatName, presentDue } from './party.js';
 import { BIRTHDAY_EVENT, localDay } from '../giftevents.js';
 import { activeHolidays } from '../holidays.js';
@@ -1765,7 +1765,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     if (room.deferRender?.(root)) return; // she is typing her cat's name: runs on blur
     const f = room.captureFocus(root);
     root.innerHTML = room.html({
-      headerHtml, startHtml: startRowHtml(roomState) + haveCatHtml(roomState), extrasHtml: duskBadge,
+      headerHtml, startHtml: startRowHtml(roomState) + haveCatHtml(roomState), extrasHtml: duskBadge, promptHtml: roomState || dressing?.ui?.wardrobe ? '' : promptHtml(s, { catalog: CATALOG, touch: !!getIsTouch() }),
     });
     room.afterRender(root);
     // The first pick (or the line's own tap) changed today's walk: its card
@@ -1794,6 +1794,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   let storyCard = /** @type {{ dispose: () => void } | null} */ (null);
   // A tap on the story line opens its "Story so far" card; on the My cats page a tap on a cat walks as it and goes home, + New cat goes to the builder (the dressing room does the switching).
   function ownTap(e) {
+    if (promptTap(e.target, { pick: () => showClanMoment({ force: true }), start: () => root.querySelector('#btn-start')?.click?.() })) return true;
     const storyBtn = e.target.closest?.('[data-dr-story]');
     if (storyBtn) {
       dropStoryCard();
@@ -1807,7 +1808,6 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     return false;
   }
   const dropStoryCard = () => { try { storyCard?.dispose(); } catch { /* a nicety */ } storyCard = null; };
-
   // A clan card: save the pick, then tell the sibling's
   // device (fire-and-forget; a refusal changes nothing and sends nothing).
   // Re-picking the clan already picked sends nothing once that pick has been

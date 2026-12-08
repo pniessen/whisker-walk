@@ -6,7 +6,7 @@
 <title>Home trim: home, map, My cats, Menu</title>
 <!-- The REAL home base on a DEMO save (in memory; nothing is written to localStorage), for the owner's home-trim pictures
      (2026-12-08). Works on any tree that has createHomeBase, so the same page takes the "before" pictures on origin/main.
-     scripts/record-page.mjs --shots home-partway,home-fresh,map-badge,map-card,mycats,menu drives window.__shot(name). -->
+     scripts/record-page.mjs --shots home-partway,home-fresh,home-pick-home,home-first,map-badge,map-card,mycats,menu drives window.__shot(name). -->
 </head>
 <body>
 <div id="homebase" class="hidden"></div>
@@ -23,7 +23,7 @@
     { coat: 'ginger', marks: 'cream', pattern: 'stripes', fur: 'short', eyes: 'amber', size: 1 },
   ];
   // A demo save: three of her own cats, some paws, a collar and a hat on, the Reef open, jobs half done on the Farm.
-  function demo({ area, reef = { step: 0 }, sock = false, farm = true }) {
+  function demo({ area, reef = { step: 0 }, sock = false, farm = true, pick = false, first = false }) {
     const blank = JSON.parse(JSON.stringify(createProgression(memoryStorage()).state));
     Object.assign(blank, {
       petName: 'Biscuit', points: 120, lifetimePoints: 400, visits: 12, edition: 'canon', area, reef,
@@ -34,6 +34,8 @@
     blank.unlocked.cats = [...new Set([...blank.unlocked.cats, 'tabby', 'siamese'])];
     blank.equipped = { ...blank.equipped, cat: 'tabby', custom: 'mine1', collar: 'bell' };
     for (const a of ['neighborhood', 'park', 'farm', 'seaside']) blank.walks[a] = 3;
+    if (!pick) blank.clanPick = { mine: 'moor', partner: null, partnerId: null }; // her home is picked, so the clan line is not due
+    if (first) for (const a of Object.keys(blank.walks)) blank.walks[a] = 0; // no walk ever: the first-walk line
     if (farm) blank.journal = { ...blank.journal, jobchicks: 2, jobcow: 1 };
     if (sock) blank.placeStories = { ...blank.placeStories, neighborhood: { step: 1, flags: 7, done: false } };
     const store = memoryStorage();
@@ -56,6 +58,8 @@
   window.__shot = async (name) => {
     if (name === 'home-partway') { mount(demo({ area: 'reef', reef: { step: 1 } })); hb.show(); }
     else if (name === 'home-fresh') { mount(demo({ area: 'reef', reef: { step: 0 } })); hb.show(); }
+    else if (name === 'home-pick-home') { mount(demo({ area: 'reef', reef: { step: 1 }, pick: true })); hb.show(); }
+    else if (name === 'home-first') { mount(demo({ area: 'neighborhood', first: true })); hb.show(); }
     else if (name === 'map-badge') { mount(demo({ area: 'neighborhood', sock: true })); hb.show({ sheet: 'places' }); }
     else if (name === 'map-card') {
       mount(demo({ area: 'neighborhood', sock: true })); hb.show({ sheet: 'places' });

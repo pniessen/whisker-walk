@@ -464,7 +464,7 @@ function wearingHtml(m, ui, thumbs) {
 // opens the Change place sheet.
 // extrasHtml (the dusk moon, when dusk is chosen in Change place) sits on the
 // card's top-left corner, beside the card, not inside it.
-function todayHtml(m, extrasHtml = '') {
+function todayHtml(m, extrasHtml = '', promptHtml = '') {
   const p = m.currentPlace;
   const emblem = p.clan && emblemOf(p.clan) ? `<span class="dr-today-emblem">${emblemOf(p.clan)}</span>` : '';
   const label = `Going to: ${p.name}. Change place`;
@@ -478,14 +478,14 @@ function todayHtml(m, extrasHtml = '') {
     </button>
     ${extrasHtml ? `<div class="dr-today-extras">${extrasHtml}</div>` : ''}
     </div>
-    ${storyLineHtml(p.story, { button: p.id })}
+    ${promptHtml || storyLineHtml(p.story, { button: p.id })}
   </section>`;
 }
 
 // headerHtml / startHtml / extrasHtml are pre-rendered, already escaped HTML
 // from the owner (homebase), inserted verbatim, once each. (The rank is in the
 // Menu; home shows the cat's personality under its name.)
-export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '', extrasHtml = '', ui = {}, thumbs } = /** @type {any} */ ({})) {
+export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '', extrasHtml = '', promptHtml = '', ui = {}, thumbs } = /** @type {any} */ ({})) {
   const m = model;
   const h = m.hero;
   const building = typeof ui.builderHtml === 'string' && ui.builderHtml !== '';
@@ -532,7 +532,7 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
     <div class="dr-strip">${stripHtml(m, ui, thumbs)}</div>
   </section>
   ${wearingHtml(m, ui, thumbs)}
-  ${ui.wardrobe ? '' : todayHtml(m, extrasHtml)}
+  ${ui.wardrobe ? '' : todayHtml(m, extrasHtml, promptHtml)}
   <footer class="dr-dock">
     <div class="where"><img src="${escapeHtml(PLACE_PICTURE(m.currentPlace.id))}" alt="" data-hide-on-error>Going to <b>${escapeHtml(m.currentPlace.name)}</b></div>
     ${ui.wardrobe ? extrasHtml : ''}

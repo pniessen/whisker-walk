@@ -29,6 +29,20 @@ export const MISSION_STEPS = Object.freeze({
 const fill = (/** @type {string} */ t, /** @type {Record<string, unknown>} */ ctx) => t.replace(/\{(\w+)\}/g, (_, k) => (Object.hasOwn(ctx, k) ? String(ctx[k]) : ''));
 const sentence = (/** @type {string} */ t) => t.charAt(0).toUpperCase() + t.slice(1);
 const frame = (/** @type {'last' | 'next'} */ k, /** @type {string} */ text) => fill(LINE_FRAMES[k], { text });
+// A card line made short for the story line: its first sentence, cut at the first colon (the route list), at most SHORT_WORDS words.
+export const SHORT_WORDS = 12;
+export function short(/** @type {string} */ text, max = SHORT_WORDS) {
+  let t = String(text).trim().split(/(?<=[.!?])\s/)[0];
+  const colon = t.indexOf(':');
+  if (colon > 0) t = t.slice(0, colon);
+  t = t.replace(/\.$/, '');
+  if (t.split(/\s+/).length > max) {
+    const comma = t.indexOf(', ');
+    if (comma > 0 && t.slice(0, comma).split(/\s+/).length >= 3) t = t.slice(0, comma);
+  }
+  const w = t.split(/\s+/);
+  return w.length > max ? `${w.slice(0, max).join(' ')}…` : t;
+}
 const hookOf = (/** @type {string} */ place) => (Object.hasOwn(STORY_HOOKS, place) ? sentence(/** @type {Record<string, string>} */ (STORY_HOOKS)[place]) : null);
 
 const line = (/** @type {string} */ place, /** @type {StoryLine['kind']} */ kind, /** @type {string} */ title, /** @type {string[]} */ lines) => ({ place, kind, title, lines, badge: kind === 'partway' });
@@ -45,16 +59,16 @@ export function storyLine(place, state, /** @type {{ deepOn?: boolean }} */ opts
     const step = Math.min(M.chapters.length - 1, stepOf(/** @type {Record<string, unknown>} */ (/** @type {unknown} */ (s))[M.rec], M.bits));
     if (c.finished) {
       // what is left there: the card's own line for it (a cave cell, a relay)
-      const more = /** @type {string[]} */ (c.keys ?? []).slice(1, 2).map((k) => fill(chapterLines(place, k)[0] ?? '', ctx)).filter(Boolean);
+      const more = /** @type {string[]} */ (c.keys ?? []).slice(1, 2).map((k) => short(fill(chapterLines(place, k)[0] ?? '', ctx))).filter(Boolean);
       return line(place, 'done', title(place), [LINE_FRAMES.done, ...more]);
     }
     if (step < 1) return line(place, 'hook', title(place), [hookOf(place) ?? title(place)]);
     const now = M.chapters[step];
-    const before = M.chapters[step - 1];
-    const lastLines = chapterLines(place, before);
     const nowLines = chapterLines(place, now);
-    const last = fill((before === now ? nowLines[0] : lastLines[0]) ?? '', ctx);
-    const next = fill(nowLines[1] ?? nowLines[0] ?? '', ctx);
+    // Last time: what she just finished, in the card's own words. A chapter's first line says what its coming true was ("Both power
+    // cells are in!"); the first chapter after meeting the character, and a chapter still being worked through, have none yet.
+    const last = step >= 2 && now !== M.chapters[step - 1] ? short(fill(nowLines[0] ?? '', ctx)) : '';
+    const next = short(fill(nowLines[1] ?? nowLines[0] ?? '', ctx));
     return line(place, 'partway', title(place), [`${title(place)} · ${fill(LINE_FRAMES.part, { n: step + 1, m: M.chapters.length })}`, ...(last ? [frame('last', last)] : []), ...(next ? [frame('next', next)] : [])]);
   }
   // 2. the new place stories (the Odd Sock Mystery, the Long Dry, ...)
@@ -64,9 +78,9 @@ export function storyLine(place, state, /** @type {{ deepOn?: boolean }} */ opts
     if (teaser.finished) return line(place, 'done', teaser.title, [LINE_FRAMES.done]);
     if (!(rec && (rec.step || rec.flags))) return line(place, 'hook', teaser.title, [hookOf(place) ?? teaser.line ?? teaser.title]);
     const lines = placeStoryCard(place, s, true)?.lines ?? [];
-    const last = lines.length > 1 ? lines[0] : '';
-    const next = lines.length ? lines[lines.length - 1] : '';
-    return line(place, 'partway', teaser.title, [teaser.title, ...(last ? [frame('last', last)] : []), ...(next ? [frame('next', next)] : [])]);
+    // (a story's card lists what has happened so far, newest last: that is the last thing she did; it has no text for the next step)
+    const last = lines.length > 1 ? short(lines[lines.length - 1]) : '';
+    return line(place, 'partway', teaser.title, [teaser.title, ...(last ? [frame('last', last)] : lines[0] ? [short(lines[0])] : [])]);
   }
   // 3. the job places with a job list (the Farm, the Greenhouse): "2 of 4 jobs done", and the next one
   const T = /** @type {{ title: string, intro: string[], count: string, next: string, jobs: Record<string, string> } | undefined} */ (/** @type {Record<string, unknown>} */ (STORY_TEXT)[place]);
@@ -74,7 +88,7 @@ export function storyLine(place, state, /** @type {{ deepOn?: boolean }} */ opts
     const c = chapterFor(place, s);
     if (c.finished) return line(place, 'done', T.title, [LINE_FRAMES.done]);
     if (!c.done?.length) return line(place, 'hook', T.title, [hookOf(place) ?? T.intro[0]]);
-    return line(place, 'partway', T.title, [T.title, fill(T.count, { n: c.done.length, total: c.total }), ...(c.next ? [fill(T.next, { job: T.jobs[c.next] })] : [])]);
+    return line(place, 'partway', T.title, [T.title, fill(T.count, { n: c.done.length, total: c.total }), ...(c.next ? [fill(T.next, { job: short(T.jobs[c.next]) })] : [])]);
   }
   // 4. a place with only a welcome line (the job places)
   const W = Object.hasOwn(JOB_CARD_TEXT, place) ? JOB_CARD_TEXT[/** @type {keyof typeof JOB_CARD_TEXT} */ (place)] : null;
