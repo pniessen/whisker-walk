@@ -28,7 +28,8 @@ Run them yourself first:
 | `npm run cycles` | a file joined an import cycle that `scripts/importcycles-baseline.json` does not list (static imports only) | Move the shared helper down into a module both sides import. Re-record with `node scripts/importcycles.mjs --write` only after cycles went **down**. |
 | `npm run fnlength` | a function over 300 lines (outside `src/world/`) that `scripts/fnlength-baseline.json` does not list, or a listed one that grew | Lift a block into a named helper or module (`docs/file-splitting.md`). Re-record with `node scripts/fnlength.mjs --write` only after lengths went **down**. |
 | `npm run lint` | `eslint src` (real-bug rules: undefined names, dangerous HTML sinks, `eval`) | Fix the code; do not disable the rule. |
-| `npm run test:quick` | any test (the full suite is `npx vitest run`) | Fix the cause. Never skip, disable or weaken a test to get green. |
+| `npm run test:quick` | any test (the full suite is `npx vitest run`) | Fix the cause. Never skip, disable or weaken a test to get green (the one exception: a test-diet PR, `docs/test-diet.md`, owner's decision 2026-12-08). |
+| `node scripts/testdiet.mjs --check` (diet PRs only) | line or branch coverage over `src/` fell more than 0.5 points below `test/fixtures/test-diet-baseline.json` | Put back the test that guarded it, or show it redundant (`docs/test-diet.md`). |
 | `npm run build`, then `npm run headroom` | a size budget (`scripts/buildjson.mjs`, per-area ceilings) or the recorded start-up size (`test/fixtures/startup-kb.json` plus 0.5 kB) | Move code to a lazy stage. Only if the growth is real and intended: `node scripts/recordstartup.mjs`, and say why in the commit. The 720 kB start-up ceiling is not for raising. |
 
 Heavy tests (the Reef, Fair, Gorge ones) can time out when the machine is busy: run them alone before calling them broken.
@@ -45,12 +46,14 @@ while the other is overloaded. Check both with `node scripts/macs.mjs --once` be
 
 ## Rules that are easy to break
 
+- **New beauty passes add rows to the area's `*.contract.test.js`, not a new test file.**
 - **Player text never reaches HTML unescaped.** Build HTML with `escapeHtml` (`src/escapehtml.js`). `test/htmlsink.scan.test.js`
   fails on a new unreviewed interpolation; its allowlist (`test/htmlsink.allow.json`) is for constants only, with a written reason.
 - **Content-Security-Policy** (`docs/csp.md`): no inline `on...=` attributes, no `eval`, no new inline script. Inline *styles* are allowed.
 - **Tests that read source as text** must use `readSource` from `test/helpers/readsrc.js`. It strips **one-line** `/** @tag ... */`
   annotations, so in files those tests read, annotate on one line, never with a multi-line block.
 - **Do not reformat whole files** (`npm run format` is opt-in and for files you touch; most of the repo does not match Prettier).
+- **A new feature, place, setting or `?switch` needs its line in `features/editions.json`** (status per edition; `test/editions.test.js` fails without it).
 - **Never commit**: backups or dumps, `.env.local`, database passwords, a `service_role` key, pictures under `tools/verify/`
   (that folder's pictures are gitignored). The Supabase URL and the *anon* key are public by design.
 - **Never rewrite `main`'s history or force-push it.**

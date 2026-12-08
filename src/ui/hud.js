@@ -1,6 +1,8 @@
 import { bus } from '../events.js'; import { themeCue } from '../music.js';
 import { objectiveDistance } from '../questscent.js';
 import { PAW } from './pawicon.js';
+import { phrase } from '../clanphrases.js';
+import { soundButtonHtml, bindSoundButton } from './hudsound.js';
 import { toastLifeMs } from './toastlife.js';
 import { bothForms, hasLine } from '../tutorialwords.js';
 import { tvState, padHtml, padText, padFix, onTv } from '../tvseam.js';
@@ -28,7 +30,7 @@ export const MAX_QUEUED_TOASTS = 6;
 const withPoints = (text, points) => (points ? `${text}  +${points} 🐾` : text);
 // Several critters spotted in a row fold into one toast that counts them.
 const crittersText = (n, points) => withPoints(`You spotted ${n} critters`, points);
-const GOAL_LEAD = 'goal complete: ';
+const GOAL_LEAD = 'errand done: ';
 const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // Mid-sentence, a label's leading article is lower-case ("You spotted the Crystal Circlet"); the proper name after it keeps its capitals.
 const inSentence = (s) => s.replace(/^(The|An|A) /, (m) => m.toLowerCase());
@@ -36,17 +38,18 @@ const inSentence = (s) => s.replace(/^(The|An|A) /, (m) => m.toLowerCase());
 // The words a discovery toast leads with. Most finds are something you
 // spotted ("You spotted a daisy", "Again — a daisy"). A chased-off intruder's
 // label is a whole sentence of its own ("You chased off Mossjaw! 🛡️"). A
-// goal reads "Goal complete: …", the race finish (also type 'goal') "You
+// tally reads "Errand done: …", as a world errand does, the race finish (also type 'goal') "You
 // finished the daily zoomies race", and the jackpot and duo-goal lines stand
-// on their own, capitalised ("A goal completed TOGETHER! 🤝").
+// on their own, capitalised ("An errand done TOGETHER! 🤝").
 export function discoveryText({ type, label, repeat }) {
   // The Farm's jobs and finds say their own whole line (src/farmwords.js), as
   // does the Old House's finds, a found outfit's pouch (foundwear/play.js) and
   // the Market's treats and teamwork (src/marketwords.js).
-  if (type === 'intruder' || type === 'border' || type === 'farmjob' || type === 'farmfind' || type === 'fairgame' || type === 'fairfind' || type === 'boatride' || type === 'housefind' || type === 'roofsfind' || type === 'marketfind' || type === 'marketjob' || type === 'marketnote' || type === 'lighthousejob' || type === 'lighthousefind' || type === 'lighthouseship' || type === 'lighthousenote' || type === 'greenhousenote' || type === 'pouch' || type === 'treat' || type === 'teamtreat' || type === 'housewing' || type === 'placejob' || type === 'placejobfirst' || type === 'errand') return label;
+  if (type === 'intruder' || type === 'border' || type === 'farmjob' || type === 'farmfind' || type === 'fairgame' || type === 'fairfind' || type === 'boatride' || type === 'housefind' || type === 'roofsfind' || type === 'marketfind' || type === 'marketjob' || type === 'marketnote' || type === 'lighthousejob' || type === 'lighthousefind' || type === 'lighthouseship' || type === 'lighthousenote' || type === 'greenhousenote' || type === 'pouch' || type === 'treat' || type === 'teamtreat' || type === 'housewing' || type === 'placejob' || type === 'placejobfirst') return label;
+  if (type === 'errand') return `Errand done: ${label}`; // a world errand's ending line, led as a finished tally is
   if (type === 'goal') {
     return label.startsWith(GOAL_LEAD)
-      ? `Goal complete: ${label.slice(GOAL_LEAD.length)}`
+      ? `Errand done: ${label.slice(GOAL_LEAD.length)}`
       : `You finished ${label}`;
   }
   if (type === 'jackpot' || type === 'duogoal') return capitalise(label);
@@ -145,13 +148,13 @@ export function createHud() {
   const root = /** @type {HTMLElement} */ (document.getElementById('hud'));
   root.innerHTML = `
     <div class="hud-top">
-      <div class="hud-points" role="group" aria-label="Paw points">${PAW} <span id="hud-points-value">0</span></div>
+      <div class="hud-top-row"><div class="hud-points" role="group" aria-label="Paw points">${PAW} <span id="hud-points-value">0</span></div>${soundButtonHtml()}</div>
       <div class="hud-rank" id="hud-rank"></div>
     </div>
     <div class="hud-map" id="hud-map"><div class="hud-area" id="hud-area"></div></div>
     <div class="hud-roster hidden" id="hud-roster"></div>
     <div class="hud-objective hidden" id="hud-objective"></div>
-    <div class="hud-goals hidden" id="hud-goals" tabindex=0 role="group" aria-label="Goals"></div>
+    <div class="hud-goals hidden" id="hud-goals" tabindex=0 role="group" aria-label="${escapeHtml(phrase('errands.today'))}" data-head="${escapeHtml(phrase('errands.today'))}"></div>
     <div class="hud-hint hidden" id="hud-hint" role="status" aria-live="polite"><span id="hud-hint-pic" class="hud-hint-pic" aria-hidden="true"></span><span id="hud-hint-text" class="hud-hint-text"></span></div>
     <div class="hud-toasts" id="hud-toasts" role="status" aria-live="polite"></div>
     <div class="hud-prompt hidden" id="hud-prompt"></div>
@@ -163,7 +166,7 @@ export function createHud() {
     </div>
   `;
   const pointsEl = /** @type {HTMLElement} */ (root.querySelector('#hud-points-value'));
-  const areaEl = /** @type {HTMLElement} */ (root.querySelector('#hud-area'));
+  const areaEl = /** @type {HTMLElement} */ (root.querySelector('#hud-area')); const sound = bindSoundButton(root);
   const rankEl = /** @type {HTMLElement} */ (root.querySelector('#hud-rank'));
   const mapEl = /** @type {HTMLElement} */ (root.querySelector('#hud-map'));
   const toastsEl = /** @type {HTMLElement} */ (root.querySelector('#hud-toasts'));
@@ -263,7 +266,7 @@ export function createHud() {
     toastBusy() { return liveToasts.length > 0 || toastQueue.length > 0; },
     show() { root.classList.remove('hidden'); },
     hide() { root.classList.add('hidden'); shownRank = null; },
-    setPoints(n) { pointsEl.textContent = String(n); },
+    setPoints(n) { pointsEl.textContent = String(n); }, setSound: sound.set, onSoundTap: sound.onTap, // (the speaker button: ui/hudsound.js)
     // The area name is the caption under the corner map.
     setArea(name) { areaEl.textContent = name; },
     // Where the corner map's canvas goes (createMinimap's host).

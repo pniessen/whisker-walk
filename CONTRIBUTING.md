@@ -27,6 +27,8 @@ From package.json:
 - `npm run ios:refresh`, `ios:schedule`: renew the iOS app install (see `ios/README.md`).
 
 Before opening a PR, run test, typecheck, lint, anycheck and build.
+Never skip, disable or weaken a test to get green; the one exception is a test-diet PR (`docs/test-diet.md`), which also runs `node scripts/testdiet.mjs --check`.
+New beauty passes add rows to the area's `*.contract.test.js`, not a new test file.
 
 ## Formatting
 
@@ -67,3 +69,7 @@ decision.
 - `docs/`: design notes, setup guides, SQL for Supabase, handoff and review docs.
 - `ios/`: the iPhone/iPad home-screen app; `ios/README.md` has the details.
 - `src/`, `test/`, `scripts/`: game code, tests, tooling.
+
+## The feature list (editions)
+
+Every player-facing feature, place and `?switch` has one line in `features/editions.json` saying, for each edition (web, ios, android, board, family, swift), whether it is on, off, behind a switch, not applicable, a deliberate difference (with a reason) or missing. `test/editions.test.js` fails when a switch or setting in `src/` has no entry (the top of that test shows how to add one). `npm run editions` prints the gaps; `npm run editions -- --md` regenerates `docs/editions.md`.

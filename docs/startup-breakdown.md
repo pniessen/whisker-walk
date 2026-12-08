@@ -110,3 +110,24 @@ Budgets: `scripts/buildjson.mjs` counts the kit once (`WORLD_KIT_GZIP_CEILING_KB
 which is as before for what a place adds. A player notices nothing: the kit rides along with the place chunk the first walk
 already waits for (one extra file, fetched in parallel by the module preload). **A start-up module must never import `builder.js`,
 `plants.js`, `rocks.js` or `interiors.js` again**: use `water.js`, `hashmath.js` or `builderlate.js`.
+
+## Diet 4 (2026-12-08): the walk's dressing, critters, corner map and chat
+
+Start-up went from **645.83 kB to 622.02 kB** (23.8 kB less; 98 kB under the 720 kB ceiling).
+
+**The record had been stale.** `test/fixtures/startup-kb.json` still said 693.97 kB although `main` built at about 646 kB: diet 3's
+lower figure was lost in a merge, and diet 2 then recorded its saving against the old number. The test allows anything under the
+record plus 0.5 kB, so for that time it could not have caught about 48 kB of growth. It now says 622.02. **After a merge, compare the
+record with what `npm run build` prints.**
+
+| Moved out of start-up | How |
+|---|---|
+| the ground's dressing and goals (`game/walkdress.js`, `render/grass.js`, `ambient*.js`, `fishjump.js`, `world/pathribbon.js`), the critters, quest and secrets (`game/walkcritters.js`) | `game/walkscenery.js` |
+| the corner map (`ui/minimap.js`, already lazy in `walklive.js`, but it held the grass and ambient modules once they left start-up) | moved from `walklive.js` to `walkscenery.js` |
+| the walk's chat (`game/walkchat.js`, `walknet.js`, `chatbubble.js`, `ui/chatwheel.js`, `catreplies.js`) | `game/walksocial.js` |
+
+Both are walk chunks like the other four: `world/areas.js` fetches them beside the place (`life.walk`) and `startWalk` reads them
+there, so there is no new wait point and no late arrival. The first walk's download is about 27 kB larger, in parallel with the place.
+
+Not done: `game/walkrival.js` (about 8 kB more). It takes `intruders.js` out of start-up, and the role quests' own download, which uses
+it, would then be 33.0 kB against its 30 kB ceiling. It needs the route table split from the intruders first.

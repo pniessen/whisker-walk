@@ -27,6 +27,7 @@
 // five shared shader numbers (world/fairkit.js setFairClock), set here.
 // =============================================================================
 import { createFairSim, RIDE } from './fairsim.js';
+import { createFairLeap } from './fairleap.js';
 import { waterClearance } from './world/water.js';
 import { FLAT_GROUND } from './ground.js';
 import { setFairClock, setFairCat, FAIR_CLOCK } from './world/fairkit.js';
@@ -95,6 +96,8 @@ const EARS_BACK = 0.8; // radians: an ear laid back (the animator's upright ear 
 //                      { type: 'boat-lap' } a whole swing of the boat ridden to the end (it pays: game/fairplay.js),
 //                      { type: 'calliope', freq, chord: [f, f], volume } the bass and chord of each bar, { type: 'murmur' | 'bell', volume } the crowd, the merry-go-round's bell (MIDWAY),
 //                      { type: 'boat-whoosh' | 'boat-creak', volume } the swing of the Viking boat, heard from near it
+/** @typedef {Parameters<ReturnType<typeof createFairLeap>['begin']>} Begin */
+/** @typedef {{ halt?: () => void, perchY?: number, inputActive?: boolean, inputDirection?: () => { x: number, z: number } | null }} Rider */
 export function createFairLive(scene, area, { camera = null, reducedMotion = false, scale = 1, now = wallClock, onEvent = () => {}, ground = FLAT_GROUND, weather = null, fest = {} } = /** @type {any} */ ({})) {
   const sim = createFairSim(area, { reducedMotion });
   const rides = area.rides;
@@ -125,8 +128,8 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
 
   // A seat's height, and the hop's, are metres above the ground under them.
   const gy = (x, z) => (ground.flat ? 0 : ground.y(x, z));
+  const leap = createFairLeap({ gy, reducedMotion });
   const catAt = (cat, player) => { paws.x = cat.position.x; paws.z = cat.position.z; paws.y = player.perchY ?? 0; return paws; };
-
 
   function seatCat(seat, cat, player, session) {
     session.perched = seat;
@@ -138,24 +141,39 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     player.halt?.();
   }
 
-  function startHopDown(seat, cat, player) {
+  // Leaps in (fairleap.js): from where she stands to a seat, the chute or a perch, in the air on nothing until landLeap.
+  const beginLeap = (/** @type {Begin[0]} */ kind, /** @type {{ x: number, y: number, z: number } | null} */ rec, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {Begin[4]} */ session) => { riding = null; leap.begin(kind, /** @type {Begin[1]} */ (rec), cat, player, session); };
+  function landLeap(/** @type {NonNullable<ReturnType<typeof leap.step>>} */ e, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {Begin[4]} */ session) {
+    const rec = e.rec;
+    session.leapArc = null;
+    if (e.kind === 'perch') { // the deck's perch: an ordinary one
+      session.perched = rec;
+      session.perchHold = player.inputActive ? rec : null;
+      player.perchY = rec.y;
+      cat.position.set(rec.x, gy(rec.x, rec.z) + rec.y, rec.z);
+      player.halt?.();
+      return;
+    }
+    if (e.kind === 'slide') sim.startSlide(); else if (rec.seatKind === 'car') sim.departNow(); // the train leaves a beat after she sits down
+    riding = rec;
+    seatCat(rec, cat, player, session);
+    if (e.kind === 'slide') onEvent({ type: 'slide' }); else if (rec.seatKind === 'lookout') onEvent({ type: 'lookout' }); // (the lookout at the top of the big wheel is discovery F)
+  }
+  function startHopDown(/** @type {Begin[1]} */ seat, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {Begin[4]} */ session) {
     // the way she pushed the stick (a one-off question, as she gets off), or
     // straight off the seat when she pressed jump
     const d = player.inputActive ? player.inputDirection?.() ?? null : null;
-    push.x = d ? d.x : 0;
-    push.z = d ? d.z : 0;
+    push.x = d ? d.x : 0; push.z = d ? d.z : 0;
     const to = sim.dismountSpot(seat, push, env);
-    hop.on = true;
-    hop.u = 0;
+    hop.on = true; hop.u = 0;
     hop.x0 = seat.x; hop.z0 = seat.z; hop.h0 = seat.y;
     hop.x1 = to.x; hop.z1 = to.z;
     hop.dur = hopDownTime(seat.y);
     player.perchY = seat.y;
     cat.position.set(seat.x, gy(seat.x, seat.z) + seat.y, seat.z);
     if (seat.seatKind === 'cup') wobble = RIDE.WOBBLE_TIME; // out of a teacup: a few wobbly steps
-    riding = null;
-    lastSeat = null;
-    rodeRide = null;
+    if (!reducedMotion) { session.climbT = hop.dur; session.leapArc = { dx: seat.x - to.x, dy: seat.y, dz: seat.z - to.z }; } // drawn as a jump down (the 'drop' poses)
+    riding = null; lastSeat = null; rodeRide = null;
   }
 
   // Step 3: the games, the finds and the visitors (src/fairshow.js), attached
@@ -175,12 +193,13 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     get games() { return show ? show.games : null; },
     friendSeat(f) { friend = f ?? (() => null); },
     attach(s) { show = s ?? null; return api; },
-    actionFor() { return show && !riding && !hop.on ? show.actionFor() : null; },
+    actionFor() { return show && !riding && !hop.on && !leap.on ? show.actionFor() : null; },
     act(action) { return show ? show.act(action) : false; },
     meow(pos) { return show ? show.meow(pos) : 0; },
     get riding() { return riding; },
     get wobble() { return wobble; },
-    get hopping() { return hop.on; },
+    get hopping() { return hop.on || leap.on; },
+    get leaping() { return leap.on; }, // in the air on the way onto a seat or a perch (game/leap.js)
     get cameraWeight() { return rideCam.weight(); },
 
     // groundSpot() → { x, z } where she would be put down right now, or null
@@ -195,7 +214,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     // canBoard(cat, player, session): would the jump button put her on a ride
     // now? (For the jump hint: game/tips.js.)
     canBoard(cat, player, session) {
-      if (hop.on || riding) return false;
+      if (hop.on || leap.on || riding) return false;
       return sim.jumpTarget(catAt(cat, player), session.perched ?? null, null, 0, friend())?.type === 'board';
     },
 
@@ -207,7 +226,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     // business. Asked with no slack: the jump reaches a little further
     // (RIDE.JUMP_SLACK), so a press always finds the seat the paw promised.
     pawKind(cat, player, session) {
-      if (hop.on) return 'none';
+      if (hop.on || leap.on) return 'none';
       const t = sim.jumpTarget(catAt(cat, player), session.perched ?? null, lastSeat, 0, friend());
       if (!t) return null;
       if (t.type === 'board' || t.type === 'hop') return 'up';
@@ -217,7 +236,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
 
     // jump({ cat, player, session }) → true when a ride took the jump.
     jump({ cat, player, session }) {
-      if (hop.on) return true; // in the air on the way down: nothing to do
+      if (hop.on || leap.on) return true; // in the air: nothing to do
       const from = session.perched ?? null;
       const t = sim.jumpTarget(catAt(cat, player), from, lastSeat, RIDE.JUMP_SLACK, friend());
       if (!t) return false;
@@ -225,40 +244,29 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
         lastSeat = t.type === 'hop' ? riding : null;
         if (/** @type {NonNullable<typeof t.seat>} */ (t.seat).rideId === 'cups') noteBoardSide(sim.cups.cx, sim.cups.cz);
         if (/** @type {NonNullable<typeof t.seat>} */ (t.seat).rideId === 'boat') noteBoardSide(sim.boat.cx, sim.boat.cz);
-        riding = t.seat;
-        if (/** @type {NonNullable<typeof t.seat>} */ (t.seat).seatKind === 'car') sim.departNow(); // the train leaves a beat after she sits down
-        seatCat(t.seat, cat, player, session);
+        beginLeap('seat', /** @type {Parameters<typeof leap.begin>[1]} */ (t.seat), cat, player, session); // she leaps in; landLeap seats her and, in a coaster car, sends the train off
         onEvent({ type: 'hop', ride: /** @type {NonNullable<typeof t.seat>} */ (t.seat).rideId });
-        // (a hook for step 3: the lookout at the top of the big wheel is discovery F)
-        if (/** @type {NonNullable<typeof t.seat>} */ (t.seat).seatKind === 'lookout') onEvent({ type: 'lookout' });
         return true;
       }
       if (t.type === 'stay') return true; // waiting where she is for the next seat to come by
       if (t.type === 'slide') {
-        // off the gallery and down the helter-skelter
-        sim.startSlide();
+        // off the gallery and down the helter-skelter: she leaps onto the chute, and landLeap starts the slide
         lastSeat = null;
         noteBoardSide(sim.slide.cx, sim.slide.cz);
-        riding = t.seat;
-        seatCat(t.seat, cat, player, session);
-        onEvent({ type: 'slide' });
+        beginLeap('slide', /** @type {Parameters<typeof leap.begin>[1]} */ (t.seat), cat, player, session);
         return true;
       }
       if (t.type === 'static' && riding) {
         // off a seat onto one of the area's own perches (the boarding deck)
-        riding = null; lastSeat = null; rodeRide = null;
-        session.perched = t.perch;
-        session.perchHold = player.inputActive ? t.perch : null;
-        player.perchY = /** @type {NonNullable<typeof t.perch>} */ (t.perch).y;
-        cat.position.set(/** @type {NonNullable<typeof t.perch>} */ (t.perch).x, gy(/** @type {NonNullable<typeof t.perch>} */ (t.perch).x, /** @type {NonNullable<typeof t.perch>} */ (t.perch).z) + /** @type {NonNullable<typeof t.perch>} */ (t.perch).y, /** @type {NonNullable<typeof t.perch>} */ (t.perch).z);
-        player.halt?.();
+        lastSeat = null; rodeRide = null;
+        beginLeap('perch', /** @type {Parameters<typeof leap.begin>[1]} */ (t.perch), cat, player, session);
         onEvent({ type: 'hop', ride: null });
         return true;
       }
       if (t.type === 'off' && riding) {
         const seat = riding;
         session.perched = null;
-        startHopDown(seat, cat, player);
+        startHopDown(seat, cat, player, session);
         return true;
       }
       return false;
@@ -316,6 +324,10 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
         player.perchY = seat.y;
         cat.position.set(seat.x, gy(seat.x, seat.z) + seat.y, seat.z);
         cat.rotation.y = seat.yaw;
+      } else if (leap.on) {
+        // the leap in: toward where the seat is NOW, along the arc (game/leap.js)
+        const landed = leap.step(dt, cat, player);
+        if (landed) landLeap(landed, cat, player, session);
       } else if (hop.on) {
         // the hop down: across in a straight line, down in an arc
         hop.u = Math.min(1, hop.u + dt / hop.dur);
@@ -327,6 +339,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
         player.perchY = y;
         if (hop.u >= 1) {
           hop.on = false;
+          session.leapArc = null;
           player.perchY = 0;
           player.halt?.();
           onEvent({ type: 'dismount' });
@@ -335,10 +348,10 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
       if (wobble > 0) wobble = Math.max(0, wobble - dt);
       // A ride is not a rest: she does not get off one and curl straight up
       // for a nap (game/avatar.js counts how long she has been still).
-      if (seat || hop.on) session.idleTime = 0;
+      if (seat || hop.on || leap.on) session.idleTime = 0;
 
       // The camera (fairlivecam.js)
-      rideCam.carry(cat, player, seat, hop.on, dt);
+      rideCam.carry(cat, player, seat, hop.on || leap.on, dt);
       if (show) show.update(dt, t, { cat, player, session });
     },
 
@@ -353,7 +366,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
         player.perchY = /** @type {NonNullable<typeof riding>} */ (riding).y;
         cat.position.y = gy(/** @type {NonNullable<typeof riding>} */ (riding).x, /** @type {NonNullable<typeof riding>} */ (riding).z) + /** @type {NonNullable<typeof riding>} */ (riding).y;
       } else if (riding && session.perched !== riding) {
-        if (!session.perched) startHopDown(riding, cat, player);
+        if (!session.perched) startHopDown(riding, cat, player, session);
         else { riding = null; lastSeat = null; rodeRide = null; } // onto an ordinary perch: it has placed her
       }
       // going fast: ears back, and nose down the slope she is on (a cat enjoying it)
@@ -378,6 +391,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
       riding = null;
       lastSeat = null;
       hop.on = false;
+      leap.cancel();
       rideCam.reset();
       wobble = 0;
     },

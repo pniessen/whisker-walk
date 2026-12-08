@@ -1,4 +1,4 @@
-// After ALL GOALS COMPLETE: one gentle pointer home, shown once, never a card.
+// After ALL ERRANDS DONE: one gentle pointer home, shown once, never a card.
 // A camp walk lights the same things the first camp walk does (the "Your home base" pill with its metre count and
 // the paw prints toward the camp); anywhere without a camp, one short line. Nothing here is saved.
 

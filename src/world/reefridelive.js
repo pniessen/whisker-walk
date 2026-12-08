@@ -22,6 +22,7 @@ import { phrase } from '../clanphrases.js';
 import { RIDES, RIDE, createRide, stepRide, dismountSpot } from './reefride.js';
 import { RACKS, RACK_IDS, REST, rideKeepOut } from './reefrideplan.js';
 import './reefridewords.js';
+import { createRideLeap } from '../game/rideleap.js';
 
 export const SEAT_FRAME = Object.freeze({ camOut: 0.4, camUp: 0.45, camEase: 2.4, lead: 1.2 });
 export const TRAIL = Object.freeze({ max: 16, low: 8, every: 0.1, ttl: 1.2, size: 0.16 });
@@ -133,6 +134,10 @@ export function createRideLive(ctx) {
     if (prop && !reducedMotion) prop.rotation.z += (riding?.id === 'scooter' ? 9 + sims.scooter.speed * 3 : 0.6) * dt;
   }
 
+  const leap = createRideLeap({ floor: gy, reducedMotion });
+  const aim = { x: 0, y: 0, z: 0 };
+  let mounting = /** @type {string | null} */ (null); // the mount she is in the air toward
+
   // ---- the walk's hooks (session.fair) ---------------------------------------------------------------------------------------
   function seatCat(cat, player, session) {
     const sim = sims[/** @type {{ id: string }} */ (riding).id];
@@ -152,27 +157,31 @@ export function createRideLive(ctx) {
   }
 
   function blocked(session) {
-    if (session?.perched) return true;
+    if (session?.perched || session?.leaping) return true;
     if ((ctxPlayer?.floatY ?? 0) > 1.6) return true; // she climbs on from the sand, not from high over it
     return false;
   }
 
-  function board(id, cat, player, session) {
+  function board(/** @type {keyof typeof RACKS} */ id, cat, player, session) {
     const sim = sims[id];
-    riding = { id };
+    mounting = id;
     setParked(id, false);
     sim.speed = 0;
     sim.hold = RIDES[id].seatY;
-    player.halt?.();
     player.clearFloat?.();
-    session.perched = seatRec;
-    if (session.fair) session.fair.riding = { id: RACKS[id].seatId, rideId: 'reef' };
-    seatCat(cat, player, session);
-    if (!told[id]) {
-      told[id] = true;
-      try { ctx.progression?.recordSighting?.(RACKS[id].page); } catch { /* a stand-in save */ }
-      ctx.say?.(id === 'saucer' ? phrase('reef.ride.tip.saucer') : phrase('reef.ride.tip.scooter'));
-    }
+    // she leaps on (game/rideleap.js); the mount answers the stick once she has landed
+    const to = () => { seatWorld(sim, aim); aim.y = sim.y + RIDES[id].seatsAt[0].y; return aim; };
+    leap.begin({ cat, player, session }, { to, abort: () => { mounting = null; setParked(id, true); }, land: () => {
+      mounting = null;
+      riding = { id };
+      if (session.fair) session.fair.riding = { id: RACKS[id].seatId, rideId: 'reef' };
+      seatCat(cat, player, session);
+      if (!told[id]) {
+        told[id] = true;
+        try { ctx.progression?.recordSighting?.(RACKS[id].page); } catch { /* a stand-in save */ }
+        ctx.say?.(id === 'saucer' ? phrase('reef.ride.tip.saucer') : phrase('reef.ride.tip.scooter'));
+      }
+    } });
   }
 
   function getOut(cat, player, session) {
@@ -184,10 +193,9 @@ export function createRideLive(ctx) {
     session.perched = null;
     session.perchHold = null;
     if (session.fair) session.fair.riding = null;
-    player.perchY = 0;
-    cat.position.set(to.x, gy(to.x, to.z), to.z);
     cat.rotation.set(0, sim.yaw + Math.PI, 0);
-    player.halt?.();
+    const down = { x: to.x, y: gy(to.x, to.z), z: to.z };
+    leap.begin({ cat, player, session }, { to: () => down }, true); // and a jump down, the same way
     player.clearFloat?.();
     setParked(id, true);
   }
@@ -229,7 +237,8 @@ export function createRideLive(ctx) {
   const hooks = {
     update(dt, t, { cat, player, session }) {
       if (!installed) return;
-      if (wantOn && !riding) { const id = wantOn; wantOn = null; if (!blocked(session)) board(id, cat, player, session); }
+      leap.step(dt);
+      if (wantOn && !riding && !leap.on) { const id = wantOn; wantOn = null; if (!blocked(session)) board(/** @type {keyof typeof RACKS} */ (id), cat, player, session); }
       if (wantOff && riding) { wantOff = false; getOut(cat, player, session); }
       wantOn = null;
       wantOff = false;
@@ -244,10 +253,11 @@ export function createRideLive(ctx) {
       if (session.perched !== seatRec) session.perched = seatRec;
       session.perchHold = seatRec;
     },
-    jump() { return false; },
-    pawKind() { return riding ? 'none' : null; },
+    jump() { return leap.on; },
+    pawKind() { return riding || leap.on ? 'none' : null; },
     canBoard() { return false; },
     groundSpot() {
+      if (leap.on) { const at = leap.spot; return { x: at.x, z: at.z }; }
       if (!riding) return null;
       const to = dismountSpot(sims[riding.id], env, null);
       return { x: to.x, z: to.z };
@@ -289,7 +299,7 @@ export function createRideLive(ctx) {
   function decide(catPos) {
     if (!catPos) return null;
     if (riding) return { kind: 'off', line: phrase('reef.ride.off') };
-    if (blocked(hookSession)) return null;
+    if (leap.on || blocked(hookSession)) return null;
     let best = /** @type {string | null} */ (null);
     let bestD = Infinity;
     for (const id of RACK_IDS) {
@@ -330,6 +340,7 @@ export function createRideLive(ctx) {
       // a walk that ends while she rides: set her down on free ground, the gauge running again, the walk's own fair back
       const s = hookSession;
       if (riding && s?.cat && ctxPlayer) getOut(s.cat, ctxPlayer, s);
+      leap.finish(); // no walk is left to land her in
       for (const id of RACK_IDS) setParked(id, false);
       if (s && installed) {
         if (s.perched === seatRec) { s.perched = null; s.perchHold = null; }
