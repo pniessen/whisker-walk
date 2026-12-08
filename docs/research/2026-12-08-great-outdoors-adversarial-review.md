@@ -1,6 +1,6 @@
 # The Great Outdoors and Around the World packs: adversarial review (design research)
 
-Parts: A (sections 0 to 11) reviews the Great Outdoors pack. **Part B (sections 12 to 17)** reviews `docs/research/2026-12-08-world-landmarks-pack.md` ("Around the World", Venice "Canal Cat" in its section 8). **Part C (section 18)** is the head-to-head and the recommendation.
+Parts: A (sections 0 to 11) reviews the Great Outdoors pack. **Part B (sections 12 to 17)** reviews `docs/research/2026-12-08-world-landmarks-pack.md` ("Around the World", Venice "Canal Cat" in its section 8). **Part C (sections 18 to 20)** is the head-to-head, the recommendation, and the two-bundle / World Tour season assessment (owner direction, 2026-12-08: two separate bundles, "Great Outdoors" and "World Tour").
 
 Status: review, 2026-12-08. Docs only; nothing built or watched in play. Reviews `docs/research/2026-12-08-great-outdoors-stories-jobs.md`
 (the "stories doc") and its parent `docs/research/2026-12-08-world-pack-ideas.md` (the "parent doc"), on branch `world-pack-ideas`, PR #377.
@@ -385,3 +385,83 @@ Scores are **[J]**, 1 (poor) to 5 (strong), for **players aged 9 and 11** unless
 3. The real name "Venice" on a postcard line only; in-game name "The Lantern Canals"?
 4. Earned-stamps-only Postcard Album as a game-wide feature?
 5. Venice free or sold, alone or as a bundle?
+
+## 20. Two bundles: "Great Outdoors" and "World Tour" as a season (owner direction)
+
+The owner leans to two separate products, and to run World Tour like a *touring season* (only the idea of a season that moves from place to
+place; nothing of any show's content). Assessment, with owner decisions flagged, not decided.
+
+### (a) Two separate products: which first, and why [J, with evidence]
+
+| | Great Outdoors | World Tour |
+|---|---|---|
+| Nature of the product | A **place-set**: all pieces matter together (camp, orchard, bones) | A **series**: each stop stands alone, the album joins them |
+| Fits a one-time purchase | Yes | Yes, or per stop (see d) |
+| Fits a staged release | Poorly: the camp frame needs the other places | **Well**: one stop is a complete visit (arrive, signature job, send-off, stamp) |
+| Earliest proof | Harvest Hollow, 8 to 10 days | **Venice V1 + V2, 12 to 14 days** |
+| Long-lead outside work | none | Italian reader and heritage-image check per stop |
+
+**Which first: World Tour's first stop (Venice), with Great Outdoors' Harvest Hollow running in parallel, then Great Outdoors as the first *shipped* product.** Reasons:
+1. Venice is the owner's own excitement and the only proof of the one risky new technique; learning that in 12 days is cheap. **[J]**
+2. Great Outdoors is the safer *first release* (no cultural review, Hollow and Bonebrook have no new risk beyond the rig) while World Tour's stops need external reading for each place. **[J]**
+3. Do not ship either as "the pack" until the first-slice gate passes (section 18). If Venice's boat-hop fails, World Tour is a calendar of nothing; Great Outdoors still stands. **[J]**
+So: **build order Venice-proof and Hollow in parallel; release order Great Outdoors bundle first (or Venice first if the proof is good and the Hollow plumbing is not yet through review); World Tour opens with Venice as stop 1.** The release order is the owner's call.
+
+### (b) World Tour as a season [J unless cited]
+
+**Why a season suits this game, and the evidence.**
+- **[E]** Each stop needs about 26 to 30 builder-days (Venice v2) to 11 days (a ridge or terrace world with 4 short stages): too long to give a stop every few weeks from one builder lane, but **three lanes in a staggered pipeline give one stop about every 3 to 4 weeks** once the first is proved. A season lets the *build schedule* be the *release schedule* instead of one big drop after ~100 days.
+- **[E]** The game already has a calendar rhythm: monthly events (PR #317, `src/monthly.js`) are **keyed to the local date, identical on every device**, one find-errand per month in a fixed place plus one earned piece, behind `?monthly=1`. A tour stop is the same shape at a larger size: **"the balloon lands in a new place" on a date**, shown by the same arrival card path the monthly card rides.
+- **[E]** Stories already pace themselves one stage a day (Blackbirds' Tree, Driftwood Raft), so a stop's 4 stages fill 4 days of a month; a month can hold *one stop's story and the monthly find* without crowding each other.
+
+**Season shape (proposal):**
+| Part | What | Notes |
+|---|---|---|
+| Opening | Juniper's balloon appears over the map; the Postcard Album's first page | free to see, even unowned |
+| Stops | One every 3 to 4 weeks: Venice, then Wall, Terraces, Rock-carved city | Each opens by **local date** (like the monthly calendar) |
+| Per-stop loop | 4 daily stages, the stop's 3 or 4 jobs, a stamp, a true fact | A stop is **never withdrawn** once open |
+| Season finale | **The Balloon Festival**: all earned stops appear in the sky above one place, a single evening show built from the stamps (the Snowville Lantern Night show, reused), a finale keepsake | Shows only the stops she has stamped; no gaps shown |
+| After | The album stays; a second season could tour new stops | The "season 2" promise is the pack's long tail |
+
+**Return habit, and the anti-goal check.**
+- The kids' return habit is the *point* of a season (the fun review: no reason to come back; "day 7 thinning"). A new stop every few weeks gives a calendar reason without a daily chore. **[J]**
+- **[E]** The project's anti-goals forbid streaks, decay, timers that scold and "a checklist with a stopwatch" (v21 spec section 5; parent doc 5.3 item 7: no countdown, no "limited time"). So: **a stop that has opened never closes; a missed stop costs nothing; no count-down on screen; the "next stop" is shown only as the balloon's silhouette on the map** (a world cue, not a timer).
+- **Risk: the 9 and 11 do not play at the same pace.** One may finish a stop in 4 days, the other in 10. Stories are per-cat (`slot[0]` in the story record); the stamp and album are per-cat; **no joint finale gate**, so neither waits for the other. [J]
+
+**Season versus all at once.**
+| | Season (one stop every 3 to 4 weeks) | All four at once |
+|---|---|---|
+| Return habit | **Strong** | Weak after the first week (the fun review's finding) |
+| Builder load | Smooth, three lanes staggered | One spike |
+| Risk | A bad first stop is found early; later stops improve | A bad pattern is found in all four |
+| Store process | **Each stop is a release** on iOS, Android and Board unless it ships dormant | One release |
+| Buyer feel | A promise: "four stops over three months" (a parent must trust it) | What you see is what you get |
+| Public repo | Dormant content would sit in a **public** repository before its date | Not an issue |
+
+**The release-mechanics catch [E for the facts, J for the call].** Web deploys itself on `main` (`CLAUDE.md`), but iOS, Android and Board each pass a store review per release (the owner's own Board and Apple steps; `docs/RELEASING.md`). Two ways: (1) **date-gated dormant content** (ship stops 1 to 4 in the binary, unlock by local date, like monthly events), which keeps cadence but puts unreleased work in a public repo and in the app, and needs the stop's *paid* flag to work before it opens; or (2) **a real release per stop**, which fits web but ties each stop's date to a store review. **Recommended:** (1) for the *world* and its dates, (2) only for large art; but this is an owner decision, and the "public repository bypass" the parent doc already flags (section 5.3 item 5) applies in full.
+
+### (c) Sharing tech and builders without blocking [E for dependencies, J for the plan]
+
+| Shared piece | Source | Consumer | Plan |
+|---|---|---|---|
+| The ridden boat | **Docks punt** (exists: `src/placestory/docks/punt.js`) | Lake canoe, Venice gondola and water bus | **Both use the punt now.** Neither waits for the other or for the Raft (ride not built). Extract the common boat-seat helper once, in whichever lands first. |
+| Light-in-turn show | Snowville (`world/snowshow.js`) | Fen/Lake night, Venice parade, Wall beacons, the Balloon Festival | Built; reuse as is. |
+| Collection record | Fossil Gallery (new) | Venice glass shelf, firefly kinds, album | **One small collection helper** built once, with the first of them (Venice if it goes first). Save change: one request. |
+| Story-record plumbing, map patch, locked-place gate, parental gate | Pack plumbing (5 days, parent doc) | Both bundles | Build once, by the Hollow lane (the cheapest place), so both bundles use it. |
+| Postcard Album | `journalpage.js`, place album | Both | Derived from records; no save field. |
+| Large-animal rig | Bonebrook | Terraces (llamas) | Reuse the Farm rig for llamas; do not wait for the long-neck. |
+
+Builder lanes (no blocking): **Lane A** Venice (world, ride, story, jobs); **Lane B** plumbing + Harvest Hollow, then Bonebrook; **Lane C** (later) the Lake, then Wall. The only real dependency is *plumbing before the first release*; everything else is independent if the punt is the shared base.
+
+### (d) Pricing and storefront shape (owner decisions flagged, none decided)
+
+Not legal or store-policy advice; the parent doc's section 5.3 checks (Kids Category parental gate, COPPA, receipts as identifiers, Family Sharing, restore) apply to every option below.
+1. **Two one-time unlocks**: *Great Outdoors* (the three places) and *World Tour* (the season). Simple; a parent buys what they see. World Tour sold up front while only Venice exists is a **pre-sale of a promise**: flag for the owner and check the store's rules on selling content not yet released.
+2. **World Tour as per-stop one-time unlocks** with a **season bundle** at a lower price: a parent can try Venice alone and add stops as they come; this fits the "series" nature and softens the pre-sale risk. Costs more IAP products and receipts (more to verify, restore and explain).
+3. **World Tour with the first stop free** (Venice as the free flagship, per section 18) and the later stops paid: strongest conversion and trust; costs the revenue of the best stop, and the "free" stop must not make the free game feel to have *removed* things.
+4. **Never**: a subscription, a limited-time stop, a countdown, a child-facing price, paws as the paid currency (parent doc 5.3). A season is a *delivery schedule*, never a pressure schedule.
+**Storefront:** one shelf per bundle on the parent page behind the parental gate; in the world, a locked map patch per place (a gate with a sign), the balloon silhouette for the next stop. **Owner decisions:** bundle vs per-stop; free first stop; whether web and Board are code-unlock only; where ownership is stored; how a family with one owner and two children shares it.
+
+### Updated recommendation (replaces the last line of section 18 where it differs)
+
+**Treat the two as separate products on one shared platform.** Start now: **Venice proof (Lane A) and plumbing + Harvest Hollow (Lane B)**, parallel. After the 12-to-14-day Venice gate, release **Great Outdoors first** (it needs no review lead time, and Hollow has proved the plumbing), then open **World Tour** with Venice as stop 1 and a stop every 3 to 4 weeks after it, each a *complete* small visit with a stamp, never withdrawn, with a finale festival. The season idea is strong **because** it turns the build pipeline into a return habit; its price is store-release mechanics and a promise that a parent must trust, which is why the first stop being free (or a small one-time buy) is the safest shape. **[J]**
