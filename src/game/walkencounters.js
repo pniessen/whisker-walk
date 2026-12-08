@@ -5,7 +5,7 @@ import { propsFor } from '../propsets.js';
 import { seedFromCode } from '../rng.js';
 import { storyHolds } from '../placestory/hook.js';
 import { isWalkableAt } from '../player.js';
-import { chaseAllowed } from '../rivalcats.js';
+import { chaseAllowed } from '../chaseallowed.js';
 import { bus } from '../events.js';
 import { lessonOpen } from './guidewalk.js';
 
