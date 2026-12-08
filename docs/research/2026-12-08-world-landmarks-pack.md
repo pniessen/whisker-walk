@@ -43,7 +43,8 @@ one gate, a facade, a terrace), with distant silhouettes as flat shapes in fog, 
 - **Scores:** Distinct 4, Effort M, Value 5 (llamas).
 - **Postcard fact:** the Inca built stone terraces so crops could grow on steep mountainsides; the citadel stands at about 2,400 m.
 
-### 2.3 Canal city (Venice-inspired, Italy)
+### 2.3 Canal city (Venice-inspired, Italy): see the full treatment in section 8
+**Update 2026-12-08:** the owner reacted warmly ("cat Venice would be super cool"), so Venice is now the **lead candidate to build first**; the earlier "Lagoon Lanes" canal-town idea in the first document is **merged into it** and should be read as the same world. Scores below are revised in section 8.
 - **Cat does:** rides a ferry or poled boat between islands, crosses hump-backed bridges, watches glassmakers. **Verb:** **boat ride** (the Docks, raft and canoe code).
 - **Local lead:** *a ferryman's cat* and pigeons and gulls.
 - **Jobs:** (1) ferry a passenger to a landing; (2) deliver a bakery basket by boat and bridge; (3) light the evening lamps along the canal; (4) needs-two: one cat holds the bridge-lift plate while the other crosses (gate).
@@ -138,7 +139,7 @@ one gate, a facade, a terrace), with distant silhouettes as flat shapes in fog, 
 | 2 | Andean terraces | 4 | M (12d) | 5 | High | Llamas; low new tech |
 | 3 | Rock-carved city (Petra-inspired) | 4 | M (11d) | 4 | High | Echo verb; low cultural risk |
 | 4 | Hill-path shrine village (Kyoto-inspired) | 4 | M (11d) | 4 | Medium (risk) | Beautiful but the most sensitive |
-| 5 | Canal city (Venice-inspired) | 3 | L (17d) | 4 | Medium | Moving boats; duplicates "Lagoon Lanes" |
+| 5 -> **1 (owner's pick)** | Canal city (Venice-inspired): see section 8 | 4 | M-L (12 to 17d, sliced) | 5 | **High, build first** | Owner reaction; merges "Lagoon Lanes"; heavy reuse |
 | 6 | Himalayan trail | 3 | M (12d) | 4 | Medium-low | Overlaps Snowville and the Gorge |
 | 7 | Serengeti plains | 3 | L (15d) | 4 | Medium-low | Same as "Sunset Savanna"; herd cost |
 | 8 | Giza desert | 3 | M (10d) | 4 | Low (risk) | Tombs and religion; recommend only with advice |
@@ -207,3 +208,82 @@ from the records (no extra field).
 3. Prototype the Great Wall ridge as the cheapest measure of triangle cost on the iPad 7 (repeating wall modules in fog).
 4. Decide whether the cast is animals-only (recommended) or includes people.
 5. Same real-money, children's-app flags as the first document (section 5.3): store parental gate, COPPA, the privacy promises, where ownership is stored, and a save change (four story records).
+
+## 8. Venice-inspired world in depth: "Canal Cat" (working title; the place is made up, named "The Lantern Canals" or similar)
+
+Why it moves up: it is the most **cat-shaped** of the ten (boats to leap between, ledges, rooftops and chimneys, a city that really has
+had cats on its boats and in its courtyards, as far as I recall; verify the history before writing it), it shares more code with what the
+game already has than any other landmark, and the owner is excited by it. The earlier distinctness score of 3 is revised to **4**: no current
+world is a *built* place whose streets are water, and none has **moving boats as ground**, a **tide-level moment** or a **glassmaking** craft.
+
+### 8.1 What a cat does there (the verbs)
+
+- **Boat-hop:** leap between moored boats, onto window ledges and across bridges' low parapets (the Rooftops' leap rules; a miss is a soft splash and a swim back: swimming already exists, and the game already lets a cat shake off and climb out).
+- **Ride:** the cat sits on the **stern of a gondola** (a poled boat: a ride the cat boards, steers lightly by choosing a canal at each junction, and steps off), and a **vaporetto**-style water bus that stops at fixed landings (Docks and Raft ride code; the Fairground's boarding pattern).
+- **Rooftops and chimneys:** a stretch of tiled roofs with rooftop wooden terraces (Venice has these, called *altane*) and chimney pots with flared tops: use the Rooftops' take-off glow and chains of moves, kept low and with parapets.
+- **Square and pigeons:** a big paved square with a tall bell tower, an arcade and a basilica facade seen **from the ground**: nothing to climb. Pigeons here are friends: **cats do not hunt them** (the game's anti-goal about harming animals; the `hunt` job kind is not used here); the pigeons lead, follow, steal a biscuit.
+- **Craft:** watch a glassmaker on the island of Murano and carry a **finished cooled glass bead or ornament**; the furnace is a warm glow behind a rail, never a danger (no burning, no fail).
+- **Tide moment:** **acqua alta** (high water): on some autumn and winter days the lowest streets and the square fill ankle-deep; wooden walkway boards go down; boots appear. Here it is a **light weather moment**, a few minutes, calm and a little funny (the pigeons stand on the boards; a cat may paddle or take the boards). The real city has barriers now that protect it on the worst days (verify before stating).
+
+### 8.2 Lead and cast
+
+- **Lead local cat: Baffo** (a plain Italian word for "whisker" or "moustache"; check with an Italian or Venetian speaker before use), an old grey-and-white canal cat who sits on the same gondola stern each evening and keeps the **harbour bell**. Venetian dialect and names should be checked with a native speaker, not guessed.
+- **Helpers:** a baker's cat (Burano-style biscuits), a young glassmaker's kitten at Murano, pigeons, a gull, a family of ducks on the canal. A **gondolier** can be shown as a quiet figure in ordinary work clothes (no costume cliche, no striped-shirt joke), or kept off screen (the boat poles itself; the recommended animals-only cast).
+- **The winged lion:** the city's old emblem (a winged lion, tied to Saint Mark, the city's patron). Show it as a **statue and carved relief** to admire (on a column and in plaques), never to climb, and never as a logo (several companies use it; see 8.7). The cat can **sit under it** for a photo.
+
+### 8.3 Story: "The Bell Before Carnival" (5 stages, one a day)
+
+Baffo's old bell, which rings the evening landing, has gone quiet the night before the city's Carnival parade, and the whole canal waits.
+
+| Stage | Name | What happens | Beat |
+|---|---|---|---|
+| 1 | The Quiet Landing | The cat arrives on the water bus. Baffo sits by an empty bell hook; the boats wait with their lamps dark. The cat hops across three boats to a fish-market crate and brings back a first clue (a bell cord). | Curious, the city waiting |
+| 2 | Pigeon Roof | Pigeons carried the bell's cord up to a rooftop terrace. The cat follows a pigeon over tiles and chimney pots, never hunting, and finds the bell ringer's small clapper tucked in a flower box. | Playful chase of a friend |
+| 3 | The Glass Bell | The bell itself is cracked. At Murano a young glassmaker blows a **new glass bell** (the cat watches from the safe rail, fetches the cooled glass in a straw-lined basket, carries it back by boat). | Making and carrying |
+| 4 | High Water | That night the tide rises; the boards go down, the square shines like a mirror. The cat helps neighbours: carries the new bell along the boards, steadies a plank, rescues a drifting mask. | Gentle peril, kindness |
+| 5 | The Carnival Boats | At dusk the boats form a procession with lamps and paper masks. Baffo hangs the glass bell; it rings (the first sound the whole place has been waiting for). The cat rides the lead boat's stern as the lamps light down the canal. | Joy, shared ending |
+
+Keepsakes: a **Glass Bell** (a den item that chimes softly), Baffo's **bell-ribbon** (a collar), and the album **postcard** with its fact. After the story the Canal's jobs continue (8.4); the story is **told alone** (stories never run in a room), the jobs can be done together.
+
+### 8.4 Jobs (5; one offered a walk; story first)
+
+| # | Job (kid words) | Steps (existing kinds) | Verbs | Needs two | Reward / replay |
+|---|---|---|---|---|---|
+| C1 | **"Parcel by boat"** | carry a parcel from a bakery to a window two canals away: hop across moored boats (some bob), take the bridge, reach the ledge | carry, leap (boat-hop **[NEW surface]**), swim if a miss | **gate**: one cat holds a loose boat plank at one end while the other crosses | a different parcel and route each day; first-time bonus; a ledge find |
+| C2 | **"The lost lamp"** | listen to a splash; follow a duck family to a drifting lamp; carry it to the landing and hang it | follow, carry | none | a different lamp spot by day |
+| C3 | **"Pigeon follow"** | follow the pigeons across the square to a hidden courtyard (they never get hurt, they simply fly up a few steps ahead); sit and watch them gather | follow, sit | none | a different courtyard by day; a photo for the album |
+| C4 | **"Glass bead run"** | wait at the workshop rail until a bead is cool (watch the glow turn to colour), carry it to a market stall (Market's stalls) | carry, sit | **push**: two cats carry a big glass bowl by leaning on a cart | a different colour each day; pairs with the glass keepsake |
+| C5 | **"Light the lamps"** | at dusk light five lamps along the canal by hopping boats and ledges (Light the lights) | carry, leap | **calm**: both cats on two stones steady a swaying lamp-boat | the canal glows, a seasonal set at Carnival |
+
+Stat tags: C1 Agility; C2 Heart; C3 Senses; C4 Heart/Agility; C5 Courage. **Found outfits:** a set of **Carnival masks** hidden on walks, hand-placed like the other found outfits (brand-new, find-only, as the found-outfits design): a plain white oval, a feathered half-mask, a gold sun and moon, a long-nosed bird mask (the plague-doctor bird mask exists in history but is **associated with disease**: recommend leaving it out for children), a jester cap, a silk ribbon and cloak. Masks are cat-sized craft pieces, made of paper and paint in the real tradition; avoid mocking or generic "fancy dress".
+
+### 8.5 What is new compared with our current worlds (and the merged idea)
+
+| Compared to | Venice shares | Venice adds |
+|---|---|---|
+| **Docks** | boats, water edge, swimming, crates | boats as ground, a rider's seat on a stern, a whole district of water streets |
+| **Rooftops** | take-off glow, leaps, chimneys, chains of moves | tile terraces and rooftop wooden decks as a *view of a canal*, kept lower and with parapets |
+| **Market Square** | stalls, missions, baker, lanterns | stalls on a quay, a glass workshop, Carnival masks as the find set |
+| **Seaside and Lighthouse** | shore water, evening light, a bell | a **tide moment** (the water plane rises and falls), a bell as the story's heart |
+| **Lagoon Lanes (my earlier idea)** | the same: a town on water | **merged here**; keep one world |
+| **Great Outdoors Lake** | the canoe ride code | a *city*, not a camp: stone, tile and bridges, not tents and reeds |
+
+### 8.6 Reuse, new tech and effort
+
+- **Reuse:** the Rooftops (`roofs.js`, `roofsplan.js`) leap rules, window atlas and chimneys; the Docks boats and swimming; Market stalls and missions; the Raft and canoe ride boarding and path-following; the Fairground rides' boarding; Light the Lights; found outfits; the people figures (or none); photo mode; the place-story host and the jobs system.
+- **New:** (1) **moving boats as walk surfaces** (the first moving ground in the game: start with boats that bob in place and a gondola ride on a fixed rail, and only later boats that drift); (2) a **water level change** for high water (the water plane's height and a set of boards that appear: a small, one-place effect); (3) bridge and stair modules; (4) a glass-workshop prop set; (5) a tower and arcade as flat or lightly modelled backdrops.
+- **Triangle plan (the iPad 7 is graphics-bound):** repeat a few house, arch, bridge and boat modules (merged by material); put the far skyline and the basilica façade on flat cards in fog; keep canals water as quads with one shader; cap casters; one PointLight at most (a lamp). The Docks row is 90,000 triangles and the Market row is lower; a Venice row near the Docks' size is plausible but **must be measured** on a one-street slice early.
+- **Effort (estimate, sliced so it can ship in steps):** V1 world with static moored boats, bridges and the square (about 10 days); V2 gondola and water-bus ride (3); V3 high-water moment and boards (3); V4 the 5-stage story (6); V5 five jobs (9); V6 Carnival mask finds and keepsakes (3). Total about **34 builder-days**, or about **12 days to a first playable world** (V1+V2) to check feel and budget before spending the rest. Merged with the old Lagoon Lanes (17 days), the total is smaller because the story, jobs and finds are shared.
+- **Save:** a new story record `canal` (flag, like the Great Outdoors records); found masks use the existing found-outfit save keys (check if new ids need a sanitizer change: flag).
+
+### 8.7 First-visit guidance, respect and IP
+
+- **How the world leads her:** she arrives on the water bus; the 3-second glimpse drifts along the canal and ends on Baffo and the empty bell hook; the boats' lamps are dark and a faint bell-less *clunk* sounds from the hook; the landing lamps light in turn as the first step ends (the world points to the next). Help ladder as the guidance standard: ears, a trot, a trail on request.
+- **What the 9-year-old gets:** boat-hopping, rooftop chases, the splash-and-climb-out comedy, a glass bell that rings. **The 11-year-old gets:** a beautiful city to explore, the Carnival mask finds, a gentle story about a tradition kept, and a postcard album page.
+- **Respect:** real Venetian foods and crafts only (small bar snacks called *cicchetti*, fried carnival dough, Burano-style biscuits, Murano glass, papier-mache masks, wooden boat carving); no cliches (no gondolier stereotype songs, no mafia or "carnival of fools" jokes); Carnival masks are a craft, handled with care; the basilica and churches are places of worship (admired, never climbed or used as a playground); the plague-doctor mask left out for children; the winged lion shown as a civic emblem, not a logo. Have an Italian or Venetian reader check words and facts.
+- **IP and heritage (owner and lawyer):** Italy regulates **commercial use of images of cultural-heritage buildings** (recollection: verify the current rules); do not reproduce the basilica or the Doge's palace façade closely, use inspired shapes; avoid logo-like use of the winged lion (several companies and festivals use it); check any use of the city's official name or logo; Murano glass has its own trade protections (a "Murano" origin label is protected, recollection): call the place a glassmaking island without selling "Murano" items as products.
+- **Postcard fact (verify):** the city is built on many small islands, its buildings standing on wooden piles driven into the lagoon, and its streets are canals; Murano's glassmakers have worked there for centuries. **Parent hook:** a true, readable fact, and a Carnival craft they can try (a paper mask).
+
+### 8.8 Recommendation on order
+
+Venice can be built **first, as a single flagship world, without waiting for a full pack**: it has the strongest reuse, the owner's interest, and a clear first slice that proves the one new piece of tech (moving boats). I would run it **in parallel** with the Great Outdoors, not instead of it: the Great Outdoors needs a **different builder** (and also reuses the canoe code the Lake builds, which the canal's gondola ride then shares). Start the heritage-image check and the cultural reading now so they do not block the world. If only one lane is free, **build Venice's V1 and V2 first** (a playable world and a ride in about 12 days), then decide with the family's reaction whether to continue with the story and jobs or switch to Harvest Hollow.

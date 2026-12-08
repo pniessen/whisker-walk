@@ -150,7 +150,7 @@ Scores: **Distinct** 1-5 (vs current worlds), **Value** 1-5 (for players aged 9 
 - **Effort and risk.** L (about 18 days). Risk: highest. A drop that looks like a fall conflicts with the anti-goals; gliding needs a new movement state, a camera fix, a never-stuck test and gamepad/phone control passes. Likely **a save-free** build but a physics row change touches shared files.
 - **Scores.** Distinct 5, Value 4, Effort L.
 
-### 9. Lagoon Lanes (a town on canals)
+### 9. Lagoon Lanes (a town on canals): **merged into the Venice-inspired world in `2026-12-08-world-landmarks-pack.md` section 8 (owner liked it, 2026-12-08)**
 
 - **Pitch.** A pastel town where the streets are canals: little boats, hump-backed bridges, window flower boxes, a floating market, and ducks everywhere. You move by bridge, jetty and, best of all, by hopping aboard a drifting boat.
 - **Signature verb.** Hop between boats and ride a gondola-style ferry along the canals.
