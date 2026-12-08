@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat turning sheet</title>
+<!-- Cat turning, round 1 (src/cat/turn.js): a before/after sheet. The real buildCat() rig, posed by the real
+     animateCat() at 60 fps along a steered path; `frames` frames sampled across each turn. For every cat and
+     scenario, per view, a BEFORE row (the turn layer off: its record dropped every frame, so it never starts) and an
+     AFTER row (as the game draws it).
+     Scenarios:
+       wide   a wide turn at walk: 1.4 m/s, 0.8 rad/s for 2 s (90 degrees)
+       tight  a tight turn at trot: 3.5 m/s, 3 rad/s for 0.6 s (about 100 degrees)
+       spot   a turn on the spot: standing, 2.6 rad/s for 1.2 s (180 degrees)
+     Views: top = from straight above (world-aligned; her start heading is up the sheet), three = 3/4 from the front right
+     of her start heading. The camera follows her. URL params:
+       scen=wide,tight,spot  views=top,three  breeds=tabby  dressed=1 (adds a dressed cat)  frames=6
+     window.__ready is true after the first draw; window.__shot(name) redraws and answers name. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+
+  const params = new URLSearchParams(location.search);
+  const scens = (params.get('scen') || 'wide,tight,spot').split(',').filter(Boolean);
+  const views = (params.get('views') || 'top,three').split(',').filter(Boolean);
+  const breeds = (params.get('breeds') || 'tabby').split(',').filter(Boolean);
+  const dressed = params.get('dressed') === '1';
+  const frames = Math.max(2, Number(params.get('frames') ?? 6) | 0);
+  const DRESSED = { collar: 'bell', head: 'tophat', face: 'glasses', neck: 'scarf', body: 'sweater', back: 'backpack', feet: 'sneakers' };
+  // lead: straight (or still) before the turn; turn: its length; after: straight after; samples span lead-0.1 .. turn end+0.3
+  const SCEN = {
+    wide: { label: 'wide turn, walk', speed: 1.4, rate: 0.8, lead: 0.6, turn: Math.PI / 2 / 0.8, after: 0.6 },
+    tight: { label: 'tight turn, trot', speed: 3.5, rate: 3, lead: 0.5, turn: 0.6, after: 0.5 },
+    spot: { label: 'turn on the spot', speed: 0, rate: 2.6, lead: 0.4, turn: Math.PI / 2.6, after: 0.5 },
+  };
+  const DT = 1 / 60;
+
+  const CW = 170, CH = 140, HEAD = 30, LEFT = 150;
+  const rows = [];
+  for (const b of breeds) for (const d of dressed ? [false, true] : [false]) for (const s of scens) for (const v of views) for (const after of [false, true]) rows.push({ breed: b, dressed: d, scen: s, view: v, after });
+  const W = LEFT + frames * CW, H = HEAD + rows.length * CH;
+
+  const gl = document.createElement('canvas');
+  const ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#eceef0'; cx.fillRect(0, 0, 64, 64);
+  cx.fillStyle = '#cfd3d8'; cx.fillRect(0, 0, 32, 32); cx.fillRect(32, 32, 32, 32);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(60, 60); tex.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ map: tex }));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+  // her path: a line of small dots where her root has been
+  const trail = new THREE.InstancedMesh(new THREE.CircleGeometry(0.012, 8), new THREE.MeshBasicMaterial({ color: 0x3060c0 }), 400);
+  trail.rotation.x = -Math.PI / 2; trail.position.y = 0.002; scene.add(trail);
+
+  const camera = new THREE.PerspectiveCamera(30, CW / CH, 0.05, 50);
+  const _m = new THREE.Matrix4();
+
+  function draw() {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+    renderer.setClearColor(0xffffff); renderer.clear();
+    ctx.fillStyle = '#222'; ctx.font = 'bold 14px system-ui';
+    ctx.fillText('Cat turning, round 1: BEFORE (grey label) and AFTER (green label) rows, frames left to right through the turn', 8, 20);
+    rows.forEach((row, ri) => {
+      const S = SCEN[row.scen];
+      const cat = buildCat(row.breed, row.dressed ? { ...DRESSED } : undefined);
+      scene.add(cat);
+      const total = S.lead + S.turn + S.after;
+      const n = Math.round(total / DT);
+      const from = S.lead - 0.15, to = S.lead + S.turn + 0.35;
+      const at = new Set(Array.from({ length: frames }, (_, f) => Math.round((from + (f / (frames - 1)) * (to - from)) / DT)));
+      let x = 0, z = 0, yaw = 0, f = 0, trailN = 0;
+      const yaw0 = 0;
+      for (let i = 0; i <= n; i++) {
+        const tt = i * DT;
+        const turning = tt >= S.lead && tt < S.lead + S.turn;
+        if (turning) yaw += S.rate * DT;
+        x += -Math.sin(yaw) * S.speed * DT; z += -Math.cos(yaw) * S.speed * DT;
+        cat.position.set(x, 0, z); cat.rotation.y = yaw;
+        if (!row.after) delete cat.userData.turn;
+        animateCat(cat, 'follow', 600 + tt, S.speed, false);
+        if (i % 3 === 0 && trailN < 400) { _m.makeTranslation(x, -z, 0); trail.setMatrixAt(trailN++, _m); }
+        if (!at.has(i)) continue;
+        trail.count = trailN; trail.instanceMatrix.needsUpdate = true;
+        const cx0 = LEFT + f * CW, cy0 = HEAD + ri * CH;
+        const c = new THREE.Vector3(x, 0.2, z);
+        if (row.view === 'top') { camera.up.set(0, 0, -1); camera.position.set(x, 3.2, z); }
+        else { camera.up.set(0, 1, 0); const d = new THREE.Vector3(0.75, 0.5, -0.9).normalize().multiplyScalar(3.1); camera.position.copy(c).add(d); }
+        camera.lookAt(c);
+        renderer.setViewport(cx0, H - cy0 - CH, CW, CH); renderer.setScissor(cx0, H - cy0 - CH, CW, CH);
+        renderer.setClearColor(0xffffff); renderer.clear();
+        renderer.render(scene, camera);
+        ctx.fillStyle = '#555'; ctx.font = '11px system-ui';
+        ctx.fillText(`t ${(tt - S.lead).toFixed(2)} s, turned ${Math.round(((yaw - yaw0) * 180) / Math.PI)}°`, cx0 + 4, cy0 + CH - 6);
+        f++;
+      }
+      scene.remove(cat);
+      ctx.fillStyle = row.after ? '#1a7a2a' : '#777'; ctx.font = 'bold 13px system-ui';
+      ctx.fillText(row.after ? 'AFTER' : 'BEFORE', 8, HEAD + ri * CH + 22);
+      ctx.fillStyle = '#222'; ctx.font = '12px system-ui';
+      ctx.fillText(`${row.dressed ? 'dressed ' : ''}${row.breed}`, 8, HEAD + ri * CH + 40);
+      ctx.fillText(S.label, 8, HEAD + ri * CH + 56);
+      ctx.fillText(row.view === 'top' ? 'from above' : 'three-quarter', 8, HEAD + ri * CH + 72);
+      ctx.strokeStyle = row.after ? '#bbb' : '#eee'; ctx.beginPath(); ctx.moveTo(0, HEAD + (ri + 1) * CH - 0.5); ctx.lineTo(W, HEAD + (ri + 1) * CH - 0.5); ctx.stroke();
+    });
+  }
+  draw();
+  window.__shot = (name) => { draw(); return name; };
+  window.__ready = true;
+</script>
+</body>
+</html>
