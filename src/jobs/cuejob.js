@@ -6,7 +6,9 @@ import { pawTrail, pillar, twinkle } from '../cuemarks.js';
 
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
 /** @typedef {{ add(o: unknown): void }} SceneLike */
-/** @typedef {{ session: { cat: { position: Pt }, notice: unknown, cuePin?: unknown, cueAsk?: unknown, reducedMotion?: boolean }, cues: { play(name: string, at: unknown, o: object): unknown }, scene: SceneLike, groundY?: (x: number, z: number) => number, now(): number }} Kit */
+/** @typedef {{ session: { cat: { position: Pt }, findCard?: unknown, storyCard?: { isOpen?: () => boolean }, notice: unknown, cuePin?: unknown, cueAsk?: unknown, reducedMotion?: boolean }, cues: { play(name: string, at: unknown, o: object): unknown }, scene: SceneLike, groundY?: (x: number, z: number) => number, now(): number }} Kit */
+// A card is up: the pause card (#overlay), a place story's card, or a find card.
+const cardUp = (/** @type {{ findCard?: unknown, storyCard?: { isOpen?: () => boolean } }} */ s) => !!s.findCard || !!s.storyCard?.isOpen?.() || !!(globalThis.document?.querySelector('#overlay:not(.hidden) .pause-card'));
 const TRAIL_SECONDS = 10;
 const HEAD_SECONDS = 1.5;
 
@@ -58,6 +60,7 @@ export function createCueStep(/** @type {Kit} */ k, /** @type {{ notice: Pt, han
   });
   return {
     update(/** @type {number} */ dt, /** @type {{ x: number, z: number }} */ cat, /** @type {{ event?: boolean, paused?: boolean }} */ ev) {
+      ev.paused = !!ev.paused || cardUp(k.session); // the clock also waits while a card is read
       h.update(dt, cat, ev);
       col?.update(dt, cat);
       if (trail && (trailLeft -= dt) <= 0) dropTrail();

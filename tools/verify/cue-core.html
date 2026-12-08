@@ -77,14 +77,22 @@
     win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
   }
   const JUG = { x: 0, z: 38.5 }, PIN1 = { x: -2.3, z: 30.5 }, TEA = { x: -19, z: -2.5 };
-  async function dismiss() { for (let i = 0; i < 6; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*OK\s*$/.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); } }
-  async function ready() { await start(); await dismiss(); await until(() => !doc().getElementById('hud-job-caption') && job()?.active, 'the glimpse to end'); await sleep(300); }
+  const esc = () => { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); };
+  async function dismiss() { if (doc().body.textContent.includes('Press E or Esc to close')) { esc(); await sleep(500); } for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*OK\s*$/.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); } }
+  async function ready() {
+    await start(); await dismiss();
+    await until(() => !doc().getElementById('hud-job-caption') && job()?.active, 'the glimpse to end');
+    if (S().weather?.condition !== 'clear') throw new Error('WEATHER ' + S().weather?.condition); // the shots want a clear day: run again for another roll
+    await sleep(300);
+  }
+  const hold = async (at, toward, ms) => { stand(at, toward); await sleep(ms); await dismiss(); stand(at, toward); await sleep(ms); await dismiss(); await sleep(300); };
+  const step1 = async () => { job().credit({ v: 1, type: 'job-step', job: JOB, step: 0 }); await until(() => S().cuePin && S().cueAsk, 'the cue step', 90000); };
   const shots = {
-    async debug() { await ready(); job().credit({ v: 1, type: 'job-step', job: JOB, step: 0 }); await sleep(500); await until(() => S().cuePin, 'pin', 90000); stand({ x: -8, z: 20 }, TEA); await sleep(4000); const c = S().cat.position; throw new Error(JSON.stringify({ cat: [c.x, c.z], area: S().areaId, cues: win().location.search, rung: job().rung, idx: job().run.index, pin: S().cuePin, ask: typeof S().cueAsk, cueflag: job().recipe.cues })); },
-    async arrival() { await ready(); stand({ x: 0, z: 45 }, JUG); await sleep(6000); stand({ x: 0, z: 45 }, JUG); await sleep(300); await dismiss(); },
-    async twinkle() { await ready(); job().credit({ v: 1, type: 'job-step', job: JOB, step: 0 }); await until(() => S().cuePin && S().cueAsk, 'the cue step', 90000); stand({ x: 1.5, z: 36 }, PIN1); await sleep(5000); stand({ x: 1.5, z: 36 }, PIN1); await sleep(300); },
-    async pillar() { await ready(); job().credit({ v: 1, type: 'job-step', job: JOB, step: 0 }); await until(() => S().cuePin && S().cueAsk, 'the cue step', 90000); stand({ x: -8, z: 20 }, TEA); await sleep(2000); S().cueAsk(); await sleep(5000); stand({ x: -8, z: 20 }, TEA); await sleep(400); },
-    async rim() { await ready(); job().credit({ v: 1, type: 'job-step', job: JOB, step: 0 }); await until(() => S().cuePin && S().cueAsk, 'the cue step', 90000); stand({ x: 0, z: 45 }, TEA); await sleep(3000); S().cueAsk(); await sleep(4000); stand({ x: 0, z: 45 }, TEA); await sleep(300); },
+    async arrival() { await ready(); await until(() => !S().glimpseHold, 'the glimpse hold to end', 60000); await sleep(2500); await hold({ x: 0, z: 44 }, JUG, 4500); },
+    async twinkle() { await ready(); await step1(); await hold({ x: 1.5, z: 36 }, PIN1, 3500); },
+    async close() { await ready(); await step1(); await hold({ x: -0.3, z: 33 }, PIN1, 3500); },
+    async pillar() { await ready(); await step1(); await hold({ x: -8, z: 20 }, TEA, 2000); S().cueAsk(); await sleep(3500); await dismiss(); },
+    async rim() { await ready(); await step1(); await hold({ x: 0, z: 45 }, TEA, 2500); S().cueAsk(); await sleep(3500); await dismiss(); },
   };
   window.__shot = async (name) => { await shots[name](); return name; };
 </script>
