@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { createCameraRig, clampToLand, inside, NEAR, TILT_MIN, TILT_MAX, TILT_START, CLEAR, PAN_SHOWN } from '../src/worldwalk/camera.js';
 import { createGestures, wheelIntent, keyIntent, padCamera, TAP_PX, TILT_PER_PX } from '../src/worldwalk/gestures.js';
 import { groundHeight } from '../src/worldwalk/scene.js';
+import { groundH, SEA_Y } from '../src/worldwalk/terrain.js';
 
 const LAND = [[12, 2], [184, 2], [185, 38], [174, 44.5], [160, 45.5], [159, 86], [150, 93.5], [130, 93.8], [70, 93.8], [12, 90]];
 const FAR = 200;
@@ -117,9 +118,11 @@ describe('the camera rig', () => {
       }
     }
   });
-  it('the scene\'s height seam is the land (flat) and stands tall over each plaza\'s landmark', () => {
+  it('the scene\'s height seam is the land (its hills, as drawn) and stands tall over each plaza\'s landmark', () => {
     const stops = [{ x: 50, z: 50, h: 0 }, { x: 120, z: 30, h: 7 }];
-    expect(groundHeight(stops, 90, 80)).toBe(0);
+    expect(groundHeight(stops, 90, 80)).toBe(Math.max(groundH(90, 80), SEA_Y));
+    expect(groundHeight([], 87, 21.5)).toBeGreaterThan(6); // (the Gorge's mesa: the camera keeps above the hills)
+    expect(groundHeight([], 87, 21.5)).toBe(groundH(87, 21.5));
     expect(groundHeight(stops, 50, 50)).toBeGreaterThan(12);
     expect(groundHeight(stops, 120, 30)).toBeGreaterThan(19);
   });
