@@ -3,7 +3,7 @@ import { TORSO, HEAD, PAW_HALF, SIT, SIT_TAIL, NAP_TAIL, LEGS, REF_RIG, BOW, NAP
 import { fitScars } from './scarmesh.js'; import { turnCat, turnLegs } from './turn.js'; // how a cat turns (look only)
 import { HOOD, slideHoodTo } from './backitems.js';
 import { layCapeTie } from './cape.js';
-import { layNeck } from './neck.js';
+import { layNeck } from './neck.js'; import { restHead } from './restlook.js';
 import { FOLDS, FOLD_BY_STATE, FOLD_LEG, applyFold } from './limbs.js';
 import { strideLegs } from './stride.js';
 import { layTail, resetTail } from './taillay.js';
@@ -1241,10 +1241,10 @@ const napTail = (/** @type {THREE.Object3D} */ cat) => cat.userData.base?.napTai
     tailPivots[0].rotation.y = 0.2 + Math.sin(bt * 2.2) * 0.15; // tip flicks
     return;
   }
-
   if (state === 'sniff') {
-    head.position.set(hx, hy - 0.18, hz - 0.06);
-    head.rotation.x = 0.6 + Math.sin(t * 10) * 0.04; // snuffling
+    const rl = cat.userData.restKind ? restHead(cat.userData.restKind, cat.userData.restT ?? t, reducedMotion) : null; // at water or food: the lap or the nibble (cat/restlook.js)
+    head.position.set(hx, hy - 0.18 + (rl ? rl.dy : 0), hz - 0.06 + (rl ? rl.dz : 0));
+    head.rotation.set(rl ? 0.6 + rl.rx : 0.6 + Math.sin(t * 10) * 0.04, 0, rl ? rl.rz : 0); // snuffling
   }
 
   if (state === 'stalk') {
