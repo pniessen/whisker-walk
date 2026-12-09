@@ -164,12 +164,19 @@ function makeGull(actorCtx, opts = {}) {
 // The listen step shows both lost pins at once: each glints where it lies, and the juggler looks from one to the other.
 const glints = {
   enter(k) {
-    const at = [PIN1, PIN2].map((p) => atGround(k, p, 0.2));
-    at.forEach((q, n) => k.sparkle.show(`glint${n}`, q));
+    // each lost pin lies on its side in the grass, big enough to see from the gate (the step's 'spot' puts a column of light on each)
+    const list = [PIN1, PIN2].map((p, n) => {
+      const m = pinMesh(3);
+      m.rotation.z = Math.PI / 2;
+      m.rotation.y = n + 0.7;
+      m.position.set(p.x, (k.groundY ? k.groundY(p.x, p.z) : 0) + 0.12, p.z);
+      k.scene.add(m);
+      return m;
+    });
     k.cast?.actors?.get('juggler')?.act?.('between');
-    return { k };
+    return { k, list };
   },
-  exit(f) { f.k.sparkle.hide?.('glint0'); f.k.sparkle.hide?.('glint1'); f.k.cast?.actors?.get('juggler')?.act?.('stand'); },
+  exit(f) { for (const m of f.list) freeTree(m); f.k.cast?.actors?.get('juggler')?.act?.('stand'); },
 };
 const pins = {
   enter(k, step, h) {

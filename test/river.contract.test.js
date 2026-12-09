@@ -312,3 +312,79 @@ describe('River contract: riverdress.js bank clumps (RIV-2)', () => {
     }
   });
 });
+
+describe('River contract: riverbeauty.js stepping-stone weathering (RIV-3)', async () => {
+  const B = await import('../src/world/builder.js');
+  const { dropHiddenBottoms } = await import('../src/world/riverbeauty.js');
+  const S = river.RIVER_STONES;
+  const sc = new THREE.Scene();
+  build(sc);
+  const stones = sc.getObjectByName('steppingStones');
+  const plain = dropHiddenBottoms(B.steppingStones(S.x, S.z1, S.x, S.z2, S.n, S));
+  const col = stones.geometry.attributes.color, pos = stones.geometry.attributes.position;
+  const nor = stones.geometry.attributes.normal;
+  const pcol = plain.geometry.attributes.color;
+  const per = pos.count / S.n;
+  const cz = (i) => S.z1 + (S.z2 - S.z1) * (i / (S.n - 1));
+  const rgb = (a, v) => [a.getX(v), a.getY(v), a.getZ(v)];
+
+  it('only colour changes: same shape, same triangles, colours inside [0, 1]', () => {
+    expect(Number.isInteger(per)).toBe(true);
+    expect(Array.from(pos.array)).toEqual(Array.from(plain.geometry.attributes.position.array));
+    expect(triCount(stones.geometry)).toBe(triCount(plain.geometry));
+    let changed = 0;
+    for (let v = 0; v < col.count; v++) {
+      for (const k of rgb(col, v)) {
+        expect(k).toBeGreaterThanOrEqual(0);
+        expect(k).toBeLessThanOrEqual(1);
+      }
+      if (rgb(col, v).some((k, j) => k !== rgb(pcol, v)[j])) changed++;
+    }
+    expect(changed).toBeGreaterThan(col.count * 0.5);
+  });
+
+  it('every stone owns its own run of vertices', () => {
+    for (let i = 0; i < S.n; i++) {
+      let mz = 0;
+      for (let v = i * per; v < (i + 1) * per; v++) mz += pos.getZ(v);
+      expect(Math.abs(mz / per - cz(i))).toBeLessThan(0.05);
+    }
+  });
+
+  it('the waterline band is darker than the dry crown', () => {
+    const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+    let darker = 0;
+    for (let i = 0; i < S.n; i++) {
+      let foot = 0, nf = 0, crown = 0;
+      for (let v = i * per; v < (i + 1) * per; v++) {
+        if (nor.getY(v) > 0.5) {
+          if (Math.hypot(pos.getX(v) - S.x, pos.getZ(v) - cz(i)) < 0.02) crown = lum(rgb(col, v));
+        } else if (pos.getY(v) < 0.035) {
+          foot += lum(rgb(col, v));
+          nf++;
+        }
+      }
+      if (foot / nf < crown) darker++;
+    }
+    expect(darker).toBe(S.n);
+  });
+
+  it('cap rims carry green-dominant moss, the same every build', () => {
+    let green = 0;
+    for (let v = 0; v < pos.count; v++) {
+      if (nor.getY(v) <= 0.5 || pos.getY(v) < 0.05) continue;
+      const [r, g, b] = rgb(col, v);
+      if (g > r && g > b) green++;
+    }
+    expect(green).toBeGreaterThan(S.n);
+    const again = new THREE.Scene();
+    build(again);
+    const c2 = again.getObjectByName('steppingStones').geometry.attributes.color;
+    expect(Array.from(c2.array)).toEqual(Array.from(col.array));
+  });
+
+  it('adds no mesh and no draw: the stones stay one mesh', () => {
+    expect(sc.children.filter((c) => c.name === 'steppingStones').length).toBe(1);
+    expect(stones.userData.noCast).toBe(true);
+  });
+});
