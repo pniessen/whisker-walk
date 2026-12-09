@@ -289,4 +289,64 @@ describe('the Moor dressing', () => {
     for (let i = 0; i < col.count; i += 37) seen.add(col.getX(i).toFixed(2));
     expect(seen.size).toBeGreaterThan(5);
   });
+
+  // MOR-2: cloud shadows are a patch on the ground's own material (moorshade.js)
+  describe('cloud shadows (MOR-2)', () => {
+    const counts = (s) => {
+      let meshes = 0, tris = 0;
+      s.traverse((o) => {
+        if (!o.isMesh) return;
+        meshes++;
+        const g = o.geometry;
+        tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      });
+      return { meshes, tris, children: s.children.length };
+    };
+    const built = (water) => { const s = new THREE.Scene(); const a = build(s, { water }); return { s, a, g: s.children.find((c) => c.userData.ground) }; };
+
+    it('adds no mesh, no draw and no triangle: a high-tier moor counts the same as a low-tier one', () => {
+      const hi = built({ quality: 'high' });
+      const lo = built({ quality: 'low' });
+      expect(counts(hi.s)).toEqual(counts(lo.s));
+      expect(hi.g.userData.cloudShade).toBeTruthy();
+    });
+
+    it('is absent on the low tier', () => {
+      const lo = built({ quality: 'low' });
+      expect(lo.g.userData.cloudShade).toBeUndefined();
+      expect(lo.g.material.onBeforeCompile.toString()).not.toContain('uShade');
+    });
+
+    it('drifts along the wind with the lake clock, and stands still, fainter, under reduced motion', () => {
+      const hi = built({ quality: 'high' });
+      const u = hi.g.userData.cloudShade;
+      expect(u.x).toBe(0);
+      hi.a.waterFx[0].update(10);
+      expect(u.x).toBeCloseTo(10 * 1.7, 5); // a shadow crosses ~100 m in about a minute
+      hi.a.waterFx[0].update(5);
+      expect(u.x).toBeCloseTo(15 * 1.7, 5);
+      const still = built({ quality: 'high', reducedMotion: true });
+      const v = still.g.userData.cloudShade;
+      still.a.waterFx[0].update(30);
+      expect(v.x).toBe(0);
+      expect(v.z).toBeLessThan(u.z);
+      expect(v.z).toBeGreaterThan(0);
+    });
+
+    it('is a function of time and a seed only: two builds agree', () => {
+      const a = built({ quality: 'high' });
+      const b = built({ quality: 'high' });
+      for (const x of [a, b]) x.a.waterFx[0].update(12.5);
+      expect(a.g.userData.cloudShade.toArray()).toEqual(b.g.userData.cloudShade.toArray());
+    });
+
+    it('keeps the patch on the clone dusk and rain put on the ground', () => {
+      const { g } = built({ quality: 'high' });
+      const c = g.material.clone();
+      const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
+      c.onBeforeCompile(shader, {});
+      expect(shader.uniforms.uShade).toBeTruthy();
+      expect(shader.fragmentShader).toContain('uShade');
+    });
+  });
 });
