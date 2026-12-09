@@ -173,7 +173,7 @@ function init() {
   // only reveals itself via a real touch event, so without this the desktop
   // .hud-controls bar would keep showing alongside the touch UI after an onFirstTouch upgrade.
   const progression = createProgression(storage);
-  import('./othertab.js').then((m) => m.watchOtherTabs({ win: window, storage, saveKey: SAVE_KEY, progression })).catch(() => {}); import('./cat/idlelife.js').then((m) => m.installIdleLife()).catch((err) => note('idle', err)); // two tabs: src/othertab.js; a still cat's idle life (src/cat/idlelife.js), its own small chunk
+  import('./othertab.js').then((m) => m.watchOtherTabs({ win: window, storage, saveKey: SAVE_KEY, progression })).catch(() => {}); import('./cat/catlife.js').then((m) => m.installCatLife()).catch((err) => note('idle', err)); // two tabs: src/othertab.js; the cats' idle, tail and head life (src/cat/catlife.js), their own chunk
   // Which words this save reads in (its own choice, else the family's where this device can show them).
   function applyWordSet() {
     const want = wordSetFor(progression.state, seriesAvailable());
@@ -354,7 +354,7 @@ function init() {
     audio.setVolume(settings.get('volume'));
     audio.setMuted(settings.get('muted'));
     music.setVolume(settings.get('musicVolume'));
-    music.setMuted(settings.get('muted'));
+    music.setMuted(settings.get('muted')); hud.setSound(!settings.get('muted')); // the HUD's speaker button follows the one setting, whoever changed it
     player.setInvertY(settings.get('invertY'));
     touchUI.setLeftHanded(settings.get('leftHanded'));
     touchUI.setZoomButtons(settings.get('zoomButtons'));
@@ -579,7 +579,7 @@ function init() {
   } = createWalkLifecycle({
     MP, pid, coarse, envMap, overlay, blockList,
     renderer, camera, composerRig,
-    player, progression, settings, hud, audio, music, log, touchUI, catVoice,
+    player, progression, settings, hud, audio, music, log, touchUI, catVoice, haptics,
     album,
     getCloud,
     sessionStore,
@@ -641,7 +641,7 @@ function init() {
   const homebaseCloud = createHomebaseCloud({ MP, pid, getCloud, getPsecret, onlineAllowed: togetherAllowed, pushProfileNow, blockList });
   // "Delete my online data" on the Cloud save sheet (src/game/onlinedelete.js).
   const onlineDelete = createOnlineDelete({ MP, pid, getCloud: openCloud, getPsecret, sync, progression });
-  const homebase = createHomeBase({ players: PLAYER_BOOT.ok && RAW_STORAGE ? { raw: RAW_STORAGE, saveKey: SAVE_KEY } : null, progression, album, onStartWalk: beginWalkFromHomebase, rooms, sync, onlineDelete, cloud: homebaseCloud, settings, onSettingsChange: applySettings, onTvChange: (on) => tvLoader.apply(on), onVisitDen: beginDenWalk, onOpenDen: (o) => denShop.openHome(o), colonySync, myId: pid, toast: cloudToast, onCelebrate: () => { audio.unlockFanfare(); themeCue('hook'); }, onBirthdaySong: () => audio.playTune(birthdayTune(), settings.get('musicVolume')), onAudioWake: () => { const c = audio.getContext(); if (c.state === 'suspended') c.resume?.()?.catch?.(() => {}); themeCue('menu'); }, onCardsClosed: () => showColonyNews([]), haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });
+  const homebase = createHomeBase({ players: PLAYER_BOOT.ok && RAW_STORAGE ? { raw: RAW_STORAGE, saveKey: SAVE_KEY } : null, progression, album, onStartWalk: beginWalkFromHomebase, rooms, sync, onlineDelete, cloud: homebaseCloud, settings, onSettingsChange: applySettings, onTvChange: (on) => tvLoader.apply(on), onVisitDen: beginDenWalk, onOpenDen: (o) => denShop.openHome(o), colonySync, myId: pid, toast: cloudToast, onCelebrate: () => { audio.unlockFanfare(); themeCue('hook'); }, onBirthdaySong: () => audio.playTune(birthdayTune(), settings.get('musicVolume')), onAudioWake: () => { const c = audio.getContext(); if (c.state === 'suspended') c.resume?.()?.catch?.(() => {}); themeCue('menu'); }, onCardsClosed: () => showColonyNews([]), onMapSound: (k) => { if (k === 'dice') { audio.tick(); for (const [ms, v] of [[110, 0.8], [230, 0.6]]) setTimeout(() => audio.tick(v), ms); setTimeout(() => audio.landThump(), 560); } }, haptics: haptics.available, nearby, getIsTouch: () => isTouch, family: { tryCode: tryFamilyCode }, onWordsChange: () => wordsChanged() });
   // Visit milestones: count this open before show(), so the header badge has
   // the number. A milestone's celebration comes before every other card; the
   // farewell and the news follow once it closes. A plain visit shows the

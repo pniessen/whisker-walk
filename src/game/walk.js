@@ -72,15 +72,11 @@ import { createShadowFit, createNoShadows } from '../render/shadowfit.js';
 import { note, crumb } from '../diagnostics.js';
 import { createWalkTeardown } from './walkend.js';
 import { finishStart } from './walkstart.js';
-import { wireChat } from './walkchat.js';
 import { setupEncounters } from './walkencounters.js';
-import { setupRival, setupIntruders } from './walkrival.js';
 import { buildSession } from './walksession.js';
-import { dressGround, setupGoalsAndLife } from './walkdress.js';
 import { setupAreaLive } from './walkareas.js';
 import { setupProps, setupGiftsAndDen } from './walkprops.js';
 import { setupCast } from './walkcast.js';
-import { setupCritters } from './walkcritters.js';
 import { buildPlace } from './walkbuild.js';
 import { setupSelf } from './walkself.js';
 import { setupLook } from './walklook.js';
@@ -113,7 +109,7 @@ export { resumeLabel, cardMode, pauseCardFor, pauseCardHtml, SKIP_LESSON_ID, has
 export function createWalkLifecycle({
   MP, pid, coarse, envMap, overlay, blockList,
   renderer, camera, composerRig,
-  player, progression, settings, hud, audio, music, log, touchUI, catVoice,
+  player, progression, settings, hud, audio, music, log, touchUI, catVoice, haptics = null,
   // the photo Album (album.js): her birthday photo goes in it. Optional.
   album = null,
   getCloud, sessionStore, getIsTouch, getHomebase,
@@ -229,8 +225,8 @@ export function createWalkLifecycle({
   });
 
   // Set by startWalk from the place's pack (game/walkextras.js); every use is inside a walk.
-  let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, startGrowthWatch, growthCardHtml;
-  let rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, createClanFight, setupPatrolFights, createFightUi;
+  let createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, startGrowthWatch, growthCardHtml;
+  let rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders; // (the last six are startWalk's own blocks: game/walkscenery.js, walksocial.js, walkrival.js)
   // spawnGhosts (game/walkghosts.js) reads the cloud, the player id, the session store, the block list and the pack's ghost factories as they stand when it runs.
   const spawnGhosts = (mySession) => spawnGhostsFor({ getCloud, pid, sessionStore, blockList, rollGhosts, createGhosts }, mySession);
 
@@ -424,7 +420,7 @@ export function createWalkLifecycle({
     const { createFarmAnimals, createFairLive, createFairShow, createMarketLive, createPeopleKit, lodNearFor } = pack.life;
     // Weather, ghosts, the yard dog, the kitten and the race come beside the place (game/walkextras.js).
     ({ rollWeather, createWeather, rainPuddleSpots, rollGhosts, createGhosts, createYardDog, kittenPlan, createKittenEncounter, raceCourse, createRace, startGrowthWatch, growthCardHtml } = pack.life.walk);
-    ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createClanFight, setupPatrolFights, createFightUi } = pack.life.walk);
+    ({ createWaterDressing, createContactShadows, createClouds, createStripTiles, createPawPrints, createPlayerMarks, buildMapLayer, createMinimap, createGreetCue, createTraversalLive, NO_TRAVERSAL, traversalEventEffects, traversalTally, createHomeCats, addGatewayDressing, NO_GATES, createSplash, createPartyBalloons, createPushThroughs, createKnockables, createTippables, createToy, buildYarnBall, createFx, createScent, createClanFight, setupPatrolFights, createFightUi, dressGround, setupGoalsAndLife, setupCritters, wireChat, setupRival, setupIntruders } = pack.life.walk);
     // A visit prize held for the tap (styles A and C) goes on FIRST, before
     // anything below reads state.equipped (the avatar, the collar/crown
     // perks). Style C never dims and A lets go after its reveal, so Start,
@@ -514,7 +510,7 @@ export function createWalkLifecycle({
     // (den.build(scene, { placed })) and a stack of walk-system guards below
     // — no weather/secrets/quest/strays/goals/race/goldMice/sky-life indoors,
     // but ghosts still visit and the kitten's home-stage still shows up.
-    const isDen = areaId === 'den' || areaId === 'garden'; // the Secret Garden is built like the den: a small place with no weather systems of the outdoor kind, no strays, goals or map
+    const isDen = areaId === 'den' || areaId === 'garden' || areaId === 'upstairs' || areaId === 'playroom'; // the Secret Garden and the den's Upstairs are built like the den: a small place with no weather systems of the outdoor kind, no strays, goals or map
     // Indoors (indoor.js: the den and the Old House): no weather, secrets,
     // strays, legend or sky birds. Daily goals and the corner map are the den's
     // own guards: the den has neither, the house has both (Old House D11, D12).
@@ -711,7 +707,7 @@ export function createWalkLifecycle({
     startStoryCard(session, areaId, sessionStore, note, () => ({ place: areaId, progression, visits: state.walks[areaId] ?? 0, lesson: session.lesson, deepOn: crystalDeepOn(), touch: getIsTouch(), jobCard: true, job: jobs.cardJob(areaId, state, roomSeed, session) }));
     // The skill trial (src/trials/, a lazy chunk; game/trialhook.js): session.trial on a solo walk in a course place once a trial skill's bar is full, or held (replay).
     startTrials(session, { sessionStore, progression, areaId, roomSeed, hud, player, overlay, celebration, note, onPass: (id) => celebrateNewSkills([id]) });
-    startPlaceStory(session, { sessionStore, areaId, roomSeed, resumed: !!resume, note, walk: { scene, areaData, ground, player, camera, hud, audio, log, critters, people: createPeopleKit, progression, reducedMotion, seed: roomSeed ?? soloSeed } }); // src/placestory/
+    startPlaceStory(session, { sessionStore, areaId, roomSeed, resumed: !!resume, note, walk: { scene, areaData, ground, player, camera, hud, audio, haptics, log, critters, people: createPeopleKit, progression, reducedMotion, seed: roomSeed ?? soloSeed } }); // src/placestory/
     if (decorMod) {
       try { session.holidayFinds = decorMod.holidayFinds(scene, { areaId, pick: settings.get('holidayDecor'), seed: roomSeed ?? soloSeed, isDen, lessonKind: lessonPlan?.kind ?? null, ground, reducedMotion, onNear: () => audio.findChime?.(), owned: progression.state.unlocked.accessories, monthly: progression.state.monthly }); } catch (err) { note('area', err); }
     }
@@ -754,7 +750,7 @@ export function createWalkLifecycle({
     if (roomSeed === undefined && MP && areaData.strays !== false && !areaData.strayCap) spawnGhosts(session);
 
     finishStart(
-      areaData, areaId, arrive, audio, birthday, buildMapLayer, camera, carry, cat, catVoice, celebration, createMinimap, denShop, eveningLook, fairLive,
+      areaData, areaId, arrive, audio, birthday, buildMapLayer, camera, carry, cat, catVoice, celebration, createGreetCue, createMinimap, denShop, eveningLook, fairLive,
       farm, getHomebase, getIsTouch, ground, hud, isDen, lesson, log, market, music, overlay, player, progression, resume, roomSeed, scene, session,
       sessionStore, settings, startGrowthWatch, startView, state, strayCats, touchUI, walkStamp, wanderName, weather, welcome,
     );

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { PLAYROOM_SPOTS } from '../src/denrooms.js';
 import { PAW } from '../src/ui/pawicon.js';
 import { DEN_ITEMS, DEN_SPOTS } from '../src/den.js';
 import { renderDenShopHtml, SPOT_LABEL, changedSpots } from '../src/ui/denshop.js';
@@ -9,14 +10,14 @@ const count = (html, re) => (html.match(re) ?? []).length;
 const st = (over = {}) => ({ points: 0, den: { owned: [], placed: {} }, ...over });
 
 describe('SPOT_LABEL', () => {
-  it('gives every DEN_SPOTS id a short friendly label, and nothing else', () => {
-    for (const spot of DEN_SPOTS) {
+  it('gives every DEN_SPOTS id (and the Playroom spots) a short friendly label, and nothing else', () => {
+    for (const spot of [...DEN_SPOTS, ...PLAYROOM_SPOTS]) {
       expect(typeof SPOT_LABEL[spot.id]).toBe('string');
       expect(SPOT_LABEL[spot.id].length).toBeGreaterThan(0);
       expect(SPOT_LABEL[spot.id].length).toBeLessThanOrEqual(24);
       expect(SPOT_LABEL[spot.id]).not.toContain('-');
     }
-    expect(Object.keys(SPOT_LABEL).length).toBe(DEN_SPOTS.length);
+    expect(Object.keys(SPOT_LABEL).length).toBe(DEN_SPOTS.length + PLAYROOM_SPOTS.length);
   });
 
   it('labels are all different, so two rows never read the same', () => {

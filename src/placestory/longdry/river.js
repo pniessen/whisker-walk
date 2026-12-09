@@ -212,6 +212,13 @@ function build(host, due) {
       }
       for (const a of all) a.animate(dt);
     },
+    // what the open step wants of her, for the cue marks (?cues=1)
+    cue() {
+      const old0 = old[0].group.position;
+      if (stage === 'meet') return { key: 'meet', goal: old0, caller: old0, n: said };
+      if (stage === 'go' || stage === 'flying') return { key: 'go', goal: nextStep(host.cat.position, swimmer) };
+      return stage === 'print' ? { key: 'print', goal: PRINT, take: [PRINT] } : null;
+    },
     soFar() {
       if (stage === 'meet') return said ? [words.nowListen()] : null;
       if (stage === 'print') return [words.nowPrint()];

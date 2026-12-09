@@ -12,8 +12,9 @@ import { liftForState } from '../remotecats.js';
 import { waterClearance, nearestDry } from '../world/water.js';
 import { nowSec } from '../game/util.js';
 import { placeInMouth } from '../carryables.js';
+import { leaveMouth } from '../carrylook.js';
 import { shareYarn, toyForState } from '../game/yarnshare.js';
-import { sheetTopFrom } from '../fightcam.js';
+import { sheetTopFrom } from '../sheettop.js';
 import { tickAutoSniff } from '../game/autosniff.js';
 import { coop } from '../coopseam.js';
 import { raceResult } from '../raceweekhook.js';
@@ -223,7 +224,7 @@ function walkFrame() {
     session.weather.update(dt, camera.position, camera);
     // After the weather: a rainbow's sun write becomes the base the Gorge shades.
     session.areaLife.update(dt, t, session.cat.position, camera, session);
-    session.job?.update(dt, t, session.cat.position, camera, session); session.errands?.update(dt); // the place job (src/jobs/live.js), the errands
+    session.job?.update(dt, t, session.cat.position, camera, session); session.errands?.update(dt); session.homeCue?.tick(dt); // the place job (src/jobs/live.js), the errands
     session.secrets.update(dt, t, session.cat.position, player.speed);
     session.goldMice.update(t);
     // After player.update: a chase scamper overrides the cat's position.
@@ -345,7 +346,7 @@ function walkFrame() {
     session.tippables.update(dt);
     session.knockables.update(dt); // v21 3b: a knocked thing's fall off its ledge
     session.carry.items.update(dt); // v21 3b: a held thing follows its holder's mouth
-    if (session.toy.held) placeInMouth(session.toy.mesh, session.cat); // ...and so does the yarn ball
+    if (session.toy.held) placeInMouth(session.toy.mesh, session.cat); else leaveMouth(session.toy.mesh); // ...and so does the yarn ball (its own size again however it left her)
     tickCarryRain(session, dt); // v21 3b: falling rain loosens the grip; the item slips
     session.scent.update(dt);
     // The stand-still sniff, then the hints (both this device's own).
@@ -353,7 +354,7 @@ function walkFrame() {
     // ...and with the Twitchy Nose, the trail to the find (after the
     // treasure sniff, which advances walkTime).
     tickFindNose(session, dt, progression.state);
-    tips.update(session, dt);
+    tips.update(session, dt); session.greetCue?.update(dt); // (the one-goal walks' cat cue, game/greetcue.js)
     session.fx.update(dt, camera);
     session.skyLife.update(dt);
     // Water and wind both stay on REAL dt/t, never the slow-mo `wdt` above.
@@ -430,7 +431,7 @@ function walkFrame() {
       mapFrame.visitedScenics = session.scenicsVisited;
       mapFrame.camp = session.campMarker;
       mapFrame.posts = session.postMarkers;
-      mapFrame.ladder = session.areaId === 'reef'; mapFrame.guide = session.lesson?.open && session.lesson.tutorial?.step === 4 ? session.lesson.stray?.group.position ?? null : null; // the guided first walk's follow step (STEP.follow): the guide's dot
+      mapFrame.cuePin = session.cuePin ?? null; mapFrame.ladder = session.areaId === 'reef'; mapFrame.guide = session.lesson?.open && session.lesson.tutorial?.step === 4 ? session.lesson.stray?.group.position ?? null : null; // the guided first walk's follow step (STEP.follow): the guide's dot
       mapRemotes.length = 0;
       // a co-walker's dot from its first state, as its cat is drawn (remotecats.js)
       for (const r of session.remotes.placed) {

@@ -1,0 +1,83 @@
+// The place stories' cue marks (src/placestory/cuestory.js, the cue() of the Market, the Seaside, the Long Dry and Mochi): what the open step wants,
+// how the engine opens, answers and closes a step, and that with the flag off nothing is drawn.
+import { describe, it, expect, afterEach } from 'vitest';
+import { Scene } from 'three';
+import { setCuesForced } from '../src/cues.js';
+import { createStoryCues } from '../src/placestory/cuestory.js';
+import { marketCue } from '../src/placestory/market/cue.js';
+import { mochiCue } from '../src/placestory/mochi/cue.js';
+import { readState } from '../src/placestory/market/rules.js';
+import { BOY, HOMES } from '../src/placestory/market/layout.js';
+
+afterEach(() => { setCuesForced(null); delete globalThis.document; });
+// a canvas that draws nothing: the Twinkle's texture (the pictures cover how it looks)
+const noCanvas = () => {
+  const ctx = new Proxy({}, { get: (_t, k) => (k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+};
+
+const fakeHost = () => {
+  const bursts = [];
+  const session = { fx: { burst: (...a) => bursts.push(a) }, cuePin: null, cueAsk: null, notice: null };
+  const scene = new Scene();
+  return { bursts, session, scene, host: { place: 'market', session, scene, ground: { y: () => 0 }, cat: { position: { x: 0, y: 0, z: 0 } }, reducedMotion: true, walk: {} } };
+};
+
+describe('the Market cue', () => {
+  const start = readState({ step: 0, flags: 0, slot: [] });
+  it('the first step: the button to take, the boy who wants it', () => {
+    const c = marketCue(start, { x: 0, z: 0 });
+    expect(c.take).toEqual([HOMES.button]);
+    expect(c.caller).toEqual(BOY);
+  });
+  it('with the button in her mouth the goal is a stall that will swap it', () => {
+    const c = marketCue({ ...start, mouth: 'button' }, { x: 0, z: 0 });
+    expect(c.goal).toBeTruthy();
+    expect(c.key).not.toBe(marketCue(start, { x: 0, z: 0 }).key);
+  });
+  it('is over once the flag is home', () => {
+    expect(marketCue({ ...start, flags: 16 }, { x: 0, z: 0 })).toBeNull();
+  });
+});
+
+describe('the Mochi cue', () => {
+  it('calls her to the gate until greeted, and sends her to the find', () => {
+    const k = { position: { x: 1, z: 2 } };
+    expect(mochiCue(k, 'gate', false, { x: 3, z: 0 }, null).caller).toEqual({ x: 1, z: 2 });
+    expect(mochiCue(k, 'gate', true, { x: 3, z: 0 }, null)).toBeNull();
+    expect(mochiCue(k, 'look', true, null, { x: 9, z: 9 }).take).toEqual([{ x: 9, z: 9 }]);
+    expect(mochiCue(null, 'gate', false, { x: 3, z: 0 }, null)).toBeNull();
+  });
+});
+
+describe('the story cue engine', () => {
+  it('opens a step: a Twinkle on what to take, Call rings, the map pin; the ask brings the Pillar; a new step answers with a burst', () => {
+    noCanvas();
+    const { host, session, scene, bursts } = fakeHost();
+    const eng = createStoryCues(host);
+    const cat = { x: 0, z: 0 };
+    const a = { key: 'a', goal: { x: 30, z: 0 }, caller: { x: 30, z: 0 }, take: [{ x: 5, z: 5 }] };
+    eng.update(0.1, cat, a);
+    expect(eng.open).toBe('a');
+    expect(session.cuePin).toBeTruthy();
+    expect(scene.getObjectByName('cue:twinkle')).toBeTruthy();
+    expect(scene.getObjectByName('cue:pillar')).toBeFalsy();
+    session.cueAsk();
+    expect(scene.getObjectByName('cue:pillar')).toBeTruthy();
+    eng.update(0.1, cat, { key: 'b', goal: { x: 0, z: 40 } });
+    expect(bursts.length).toBe(2); // white and pink, never gold
+    expect(scene.getObjectByName('cue:twinkle')).toBeFalsy();
+    eng.update(0.1, cat, null);
+    expect(session.cuePin).toBeNull();
+    eng.dispose();
+    expect(scene.children.length).toBe(0);
+  });
+  it('the Pillar comes by itself after 20 s without progress', () => {
+    const { host, scene } = fakeHost();
+    const eng = createStoryCues(host);
+    const c = { key: 'a', goal: { x: 40, z: 0 } };
+    for (let i = 0; i < 22; i++) eng.update(1, { x: 0, z: 0 }, c);
+    expect(scene.getObjectByName('cue:pillar')).toBeTruthy();
+    eng.dispose();
+  });
+});

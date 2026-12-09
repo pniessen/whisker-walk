@@ -1,0 +1,236 @@
+// The production line: backlog by department, the next jobs per Mac, what is running, and the open pull requests.
+//   node scripts/ops/line.mjs           prints the panel and writes line-all.json and line.html
+//   node scripts/ops/line.mjs --watch   refreshes every 60 s
+//   node scripts/ops/line.mjs --json    writes the files only
+// It only reads. Env: TRIPQ_DIR (this Mac's queue folder, default ~/tripq-laptop), TRIPQ_AGENTS (default ~/agents-laptop),
+// WW_BUILD_BOX (the mini, as in scripts/mini-agent.sh), WW_BOX_TRIPQ / WW_BOX_AGENTS (folders on the mini, default ~/tripq, ~/agents),
+// LINE_SCRATCH (folder with lanes.md, merge-queue.txt, merge-queue.done, merge-chain.log; default TRIPQ_DIR).
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HOME = homedir();
+const REPO = join(fileURLToPath(import.meta.url), '../../..');
+
+/** Lane tag or name to department (owner, 2026-12-08). */
+const LANE_DEPT = [
+  [/swift/i, 'Swift'],
+  [/code health|code review|long function|noimplicitany|start-up|test diet|file size/i, 'Engineering'],
+  [/world plan|future world/i, 'R&D'],
+  [/clarity|cues?|phone|cat motion|beauty|people|accessor|holiday/i, 'Core'],
+];
+export const laneDept = (name) => { for (const [re, d] of LANE_DEPT) if (re.test(name)) return d; return 'Core'; };
+
+/** jobs.txt: `NAME FROM AFTER` per line, # comments skipped. */
+export function parseJobs(text) {
+  const out = [];
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const [name, from = 'main', after = '-'] = line.split(/\s+/);
+    out.push({ name, lane: '', from, after });
+  }
+  return out;
+}
+
+/** lanes.md: `L1 CLARITY (tag "x"): ...`, `E3 BEAUTY PASS, PEOPLE ...`, and the "never start these" list as held. */
+export function parseLanes(text) {
+  const lanes = [];
+  let held = '';
+  const lines = String(text || '').split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^([LE]\d+)\s+([A-Z][A-Z0-9 ,+&/-]*?)(?:\s*\(|:|\s*=|\s*$)/.exec(lines[i]);
+    if (m) {
+      const tag = /tags? "([^"]+)"/.exec(lines[i]);
+      lanes.push({ id: m[1], name: m[2].trim(), tag: tag ? tag[1] : '', dept: laneDept(m[2] + ' ' + (tag ? tag[1] : '')), text: lines[i].replace(/^\S+\s+/, '').slice(0, 220) });
+    } else if (/never start these/i.test(lines[i])) held = lines.slice(i).join(' ').replace(/\s+/g, ' ').replace(/^.*?never start these \(owner\):\s*/i, '');
+  }
+  return { lanes, held: held.split(/,\s*|;\s*/).map((s) => s.trim()).filter(Boolean) };
+}
+
+/** BACKLOG.md: `## N. Department` sections with Now/Next/Waiting/Later lists. */
+export function parseBacklog(md) {
+  const depts = [];
+  let cur = null, bucket = 'Now';
+  for (const raw of String(md || '').split('\n')) {
+    const h = /^##\s+(?:\d+b?\.\s+)?(.+?)\s*(?:\(.*)?$/.exec(raw);
+    if (h && !raw.startsWith('###')) { cur = { name: h[1].trim(), items: [] }; depts.push(cur); bucket = 'Now'; continue; }
+    if (!cur) continue;
+    const b = /^(Now|Next|Waiting|Later)\b[^:]*:\s*(.*)$/.exec(raw);
+    if (b) { bucket = b[1]; if (b[2].trim()) cur.items.push({ bucket, text: b[2].trim().slice(0, 240) }); continue; }
+    const li = /^-\s+(.*)$/.exec(raw);
+    if (li) cur.items.push({ bucket, text: li[1].trim().slice(0, 240) });
+  }
+  // Skip the capacity and organisation preamble: only sections with a department name count.
+  return depts.filter((d) => !/^capacity/i.test(d.name));
+}
+
+/** Short department name from a backlog heading. */
+export function deptKey(name) {
+  if (/^core/i.test(name)) return 'Core';
+  if (/^family/i.test(name)) return 'Family';
+  if (/^board/i.test(name)) return 'Board';
+  if (/^android/i.test(name)) return 'Android';
+  if (/^swift/i.test(name)) return 'Swift';
+  if (/^engineering/i.test(name)) return 'Engineering';
+  if (/^legal/i.test(name)) return 'Legal';
+  if (/^r&d/i.test(name)) return 'R&D';
+  return name;
+}
+
+/** One chip per open pull request: green (checks passed), queued (green and in the merge queue), running, red, owner (waits on pictures), held. */
+export function classifyPr(pr, queue = []) {
+  const checks = pr.statusCheckRollup || [];
+  const bad = (c) => ['FAILURE', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED', 'ERROR'].includes(c.conclusion || c.state);
+  const done = (c) => (c.status ? c.status === 'COMPLETED' : c.state !== 'PENDING' && c.state !== 'EXPECTED');
+  const labels = (pr.labels || []).map((l) => String(l.name || l).toLowerCase());
+  let state = 'running', why = 'checks running';
+  if (pr.isDraft || labels.includes('hold') || labels.includes('held')) { state = 'held'; why = pr.isDraft ? 'draft' : 'held'; }
+  else if (labels.some((l) => /picture|owner/.test(l)) || /pictures?\b.*\bowner|owner.*pictures?/i.test(pr.title || '')) { state = 'owner'; why = 'waiting on owner pictures'; }
+  else if (checks.some(bad)) { state = 'red'; why = 'a check failed'; }
+  else if (pr.mergeStateStatus === 'DIRTY') { state = 'red'; why = 'conflicts'; }
+  else if (checks.length && checks.every(done)) { state = queue.includes(pr.number) ? 'queued' : 'green'; why = state === 'queued' ? 'green and in the merge queue' : 'green, not queued'; }
+  return { number: pr.number, title: pr.title, branch: pr.headRefName, state, why };
+}
+
+/** merge-chain.log lines that say something merged, newest last. */
+export function lastMerges(log, n = 5) {
+  return String(log || '').split('\n').filter((l) => /\bmerged\b|== train/i.test(l)).slice(-n);
+}
+
+const num = (t) => String(t || '').split('\n').map((l) => parseInt(l, 10)).filter(Number.isFinite);
+const read = (f) => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
+const sh = (cmd, args, opts = {}) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 25000, maxBuffer: 16e6, ...opts }); } catch { return ''; } };
+
+/** This Mac's snapshot: line.json if there, else the queue files. */
+function localSnapshot(machine, dir, agents) {
+  const f = join(dir, 'line.json');
+  if (existsSync(f)) { try { return { ...JSON.parse(read(f)), machine, source: 'line.json' }; } catch { /* fall through */ } }
+  return fromFiles(machine, read(join(dir, 'queue.env')), parseJobs(read(join(dir, 'jobs.txt'))), listAgents(agents));
+}
+
+function listAgents(dir) {
+  let names = [];
+  try { names = readdirSync(dir); } catch { return []; }
+  const out = [];
+  for (const n of names) {
+    const pidf = join(dir, n, 'pid');
+    if (!existsSync(pidf)) continue;
+    const pid = parseInt(read(pidf), 10);
+    let alive = false;
+    try { process.kill(pid, 0); alive = true; } catch { /* gone */ }
+    out.push({ name: n, started: statSync(pidf).mtimeMs, alive, exited: existsSync(join(dir, n, 'exit')) });
+  }
+  return out;
+}
+
+export function fromFiles(machine, env, jobs, agents, now = Date.now()) {
+  const cap = /MAXRUN=(\d+)/.exec(env || '');
+  const running = agents.filter((a) => a.alive && !a.exited).map((a) => ({ name: a.name, lane: '', started: new Date(a.started).toISOString(), minutes: Math.round((now - a.started) / 60000) }));
+  return { machine, cap: cap ? +cap[1] : null, running, queued: jobs, lastRefill: null, source: 'files' };
+}
+
+/** The mini: line.json over ssh, else one remote listing of the same files. */
+function miniSnapshot() {
+  const host = process.env.WW_BUILD_BOX || 'Peters-Mac-mini.local';
+  const t = process.env.WW_BOX_TRIPQ || '~/tripq', a = process.env.WW_BOX_AGENTS || '~/agents';
+  const ssh = (cmd) => sh('ssh', ['-o', 'ConnectTimeout=5', '-o', 'BatchMode=yes', host, cmd]);
+  const j = ssh(`cat ${t}/line.json`);
+  if (j.trim()) { try { return { ...JSON.parse(j), machine: 'mini', source: 'line.json' }; } catch { /* fall through */ } }
+  const listing = ssh(`cat ${t}/queue.env 2>/dev/null; echo '@@jobs'; cat ${t}/jobs.txt 2>/dev/null; echo '@@agents'; for d in ${a}/*/; do n=$(basename "$d"); [ -f "$d/pid" ] || continue; p=$(cat "$d/pid"); if kill -0 "$p" 2>/dev/null; then al=1; else al=0; fi; e=0; [ -f "$d/exit" ] && e=1; echo "$n $(stat -f %m "$d/pid") $al $e"; done`);
+  if (!listing.trim()) return { machine: 'mini', cap: null, running: [], queued: [], lastRefill: null, source: 'unreachable' };
+  const [env, rest = ''] = listing.split('@@jobs');
+  const [jobs, ag = ''] = rest.split('@@agents');
+  const agents = ag.trim().split('\n').filter(Boolean).map((l) => { const [name, m, al, ex] = l.split(' '); return { name, started: +m * 1000, alive: al === '1', exited: ex === '1' }; });
+  return fromFiles('mini', env, parseJobs(jobs), agents);
+}
+
+/** BACKLOG.md is not always tracked: look in this checkout, then the main one (git's common dir). */
+function backlogFile(env) {
+  if (env.LINE_BACKLOG) return env.LINE_BACKLOG;
+  const here = join(REPO, '.superpowers/BACKLOG.md');
+  if (existsSync(here)) return here;
+  const common = sh('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: REPO }).trim();
+  return common ? join(common, '..', '.superpowers/BACKLOG.md') : here;
+}
+
+export function gather(env = process.env) {
+  const dir = env.TRIPQ_DIR || join(HOME, 'tripq-laptop');
+  const agents = env.TRIPQ_AGENTS || join(HOME, 'agents-laptop');
+  const scratch = env.LINE_SCRATCH || dir;
+  const lanes = parseLanes(read(join(scratch, 'lanes.md')) || read(join(dir, 'lanes.md')));
+  const backlog = parseBacklog(read(backlogFile(env)));
+  const prs = JSON.parse(sh('gh', ['pr', 'list', '--state', 'open', '--limit', '100', '--json', 'number,title,headRefName,mergeStateStatus,statusCheckRollup,isDraft,labels'], { cwd: REPO }) || '[]');
+  const queue = num(read(join(scratch, 'merge-queue.txt'))), done = num(read(join(scratch, 'merge-queue.done')));
+  const depts = {};
+  for (const d of backlog) { const k = deptKey(d.name); (depts[k] ||= { items: [], lanes: [] }).items.push(...d.items); }
+  for (const l of lanes.lanes) (depts[l.dept] ||= { items: [], lanes: [] }).lanes.push(l);
+  return {
+    asOf: new Date().toISOString(),
+    backlog: depts,
+    held: lanes.held,
+    macs: [localSnapshot('laptop', dir, agents), miniSnapshot()],
+    merges: { prs: prs.map((p) => classifyPr(p, queue)), queue, doneCount: done.length, recent: lastMerges(read(join(scratch, 'merge-chain.log'))) },
+  };
+}
+
+/** Traffic light for a Mac's load (5-min load per core) and memory (% used); undefined input gives ''. */
+export const loadLight = (v) => (v == null ? '' : v < 0.6 ? 'green' : v <= 1.0 ? 'amber' : 'red');
+export const memLight = (v) => (v == null ? '' : v < 70 ? 'green' : v <= 85 ? 'amber' : 'red');
+const bar = (used, cap, w = 20) => { const n = cap ? Math.min(w, Math.round((used / cap) * w)) : 0; return '[' + '#'.repeat(n) + '.'.repeat(w - n) + ']'; };
+/** "used X of Y units [###...] load 0.4 green mem 62% green"; each part only when the snapshot has it. */
+export function capacityLine(m) {
+  const p = [];
+  if (m.capacity != null) p.push(`used ${m.usedUnits ?? 0} of ${m.capacity} units ${bar(m.usedUnits ?? 0, m.capacity)}`);
+  if (m.load != null) p.push(`load ${m.load} ${loadLight(m.load)}`);
+  if (m.mem != null) p.push(`mem ${m.mem}% ${memLight(m.mem)}`);
+  return p.join('  ');
+}
+const wt = (j) => (j.weight != null ? ` w${j.weight}` : '');
+
+const STATE_MARK = { green: 'GREEN', queued: 'QUEUED', running: 'RUN', red: 'RED', owner: 'OWNER', held: 'HELD' };
+const pad = (s, n) => (String(s) + ' '.repeat(n)).slice(0, n);
+
+export function panel(all) {
+  const W = Math.max(70, Math.min(process.stdout.columns || 100, 140)), half = Math.floor((W - 3) / 2);
+  const o = [`PRODUCTION LINE   as of ${all.asOf.slice(11, 16)} UTC`, ''];
+  o.push('(a) BACKLOG BY DEPARTMENT');
+  for (const [d, v] of Object.entries(all.backlog)) {
+    const c = (b) => v.items.filter((i) => i.bucket === b).length;
+    o.push(`  ${pad(d, 12)} now ${c('Now')}  next ${c('Next')}  waiting ${c('Waiting')}  later ${c('Later')}  standing lanes ${v.lanes.map((l) => l.id).join(' ') || '-'}`);
+  }
+  if (all.held.length) o.push(`  HELD: ${all.held.join('; ')}`.slice(0, W));
+  o.push('', '(b) NEXT 10 PER MAC');
+  const [lap, mini] = all.macs;
+  const q = (m, i) => { const j = m.queued[i]; return j ? `${i + 1}. ${j.name}${j.lane ? ' [' + j.lane + ']' : ''}${wt(j)}${j.after && j.after !== '-' ? ' after ' + j.after : ''}` : ''; };
+  o.push(`  ${pad(lap.machine + ' (' + lap.queued.length + ' queued)', half)} | ${mini.machine} (${mini.queued.length} queued)`);
+  for (let i = 0; i < 10; i++) if (q(lap, i) || q(mini, i)) o.push(`  ${pad(q(lap, i), half)} | ${q(mini, i)}`);
+  o.push('', '(c) IN FLIGHT');
+  for (const m of all.macs) {
+    o.push(`  ${m.machine}: ${m.running.length}${m.cap ? '/' + m.cap : ''} running${m.source === 'files' ? ' (from files)' : m.source === 'unreachable' ? ' (unreachable)' : ''}`);
+    if (capacityLine(m)) o.push(`    ${capacityLine(m)}`);
+    for (const r of m.running) o.push(`    ${pad(r.name, 28)} ${pad(r.lane || '-', 8)} ${r.minutes} min${wt(r)}`);
+  }
+  o.push('', '(d) PENDING MERGES');
+  for (const p of all.merges.prs) o.push(`  ${pad(STATE_MARK[p.state], 6)} #${pad(p.number, 4)} ${p.title.slice(0, W - 20)}`);
+  if (!all.merges.prs.length) o.push('  none open');
+  for (const l of all.merges.recent) o.push(`  log: ${l}`.slice(0, W));
+  return o.join('\n');
+}
+
+export async function main(argv) {
+  const out = process.env.TRIPQ_DIR || join(HOME, 'tripq-laptop');
+  const { renderPage } = await import('./linepage.mjs');
+  const once = () => {
+    const all = gather();
+    writeFileSync(join(out, 'line-all.json'), JSON.stringify(all, null, 1));
+    writeFileSync(join(out, 'line.html'), renderPage(all));
+    if (!argv.includes('--json')) { if (argv.includes('--watch')) process.stdout.write('\x1b[2J\x1b[H'); console.log(panel(all)); }
+  };
+  once();
+  if (argv.includes('--watch')) setInterval(once, 60000);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main(process.argv.slice(2));

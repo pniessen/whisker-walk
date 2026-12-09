@@ -1,0 +1,174 @@
+{
+  "date": "2026-12-08",
+  "commit": "15a8e7a7",
+  "files": 1491,
+  "tests": 30228,
+  "skipped": 61,
+  "lineCoverage": 97.37,
+  "branchCoverage": 89.46,
+  "fnCoverage": 93.63,
+  "wallSeconds": 2269,
+  "slowest": [
+    {
+      "file": "test/treehousebeauty19.test.js",
+      "seconds": 1367.3
+    },
+    {
+      "file": "test/catdrape.test.js",
+      "seconds": 1347.7
+    },
+    {
+      "file": "test/housecamera.test.js",
+      "seconds": 1230.9
+    },
+    {
+      "file": "test/fairgames.test.js",
+      "seconds": 1102.1
+    },
+    {
+      "file": "test/gorge.test.js",
+      "seconds": 1001.6
+    },
+    {
+      "file": "test/builder.test.js",
+      "seconds": 877.5
+    },
+    {
+      "file": "test/folds.test.js",
+      "seconds": 842.9
+    },
+    {
+      "file": "test/dogs.test.js",
+      "seconds": 730.4
+    },
+    {
+      "file": "test/marketlive.test.js",
+      "seconds": 665.5
+    },
+    {
+      "file": "test/reeflabshow.test.js",
+      "seconds": 656.5
+    },
+    {
+      "file": "test/farmsim.test.js",
+      "seconds": 627.5
+    },
+    {
+      "file": "test/moonflowlive.test.js",
+      "seconds": 612.1
+    },
+    {
+      "file": "test/catnap.test.js",
+      "seconds": 576.3
+    },
+    {
+      "file": "test/walkcast.test.js",
+      "seconds": 572
+    },
+    {
+      "file": "test/housebudget.test.js",
+      "seconds": 475.3
+    },
+    {
+      "file": "test/errandhopplay.test.js",
+      "seconds": 442.5
+    },
+    {
+      "file": "test/housewonder.test.js",
+      "seconds": 441.5
+    },
+    {
+      "file": "test/reefridelive.test.js",
+      "seconds": 410.9
+    },
+    {
+      "file": "test/holidaywear.test.js",
+      "seconds": 410.2
+    },
+    {
+      "file": "test/stalktail.test.js",
+      "seconds": 375.5
+    },
+    {
+      "file": "test/people.reach.test.js",
+      "seconds": 367.6
+    },
+    {
+      "file": "test/catcodes.test.js",
+      "seconds": 363
+    },
+    {
+      "file": "test/longdryguide5.test.js",
+      "seconds": 349
+    },
+    {
+      "file": "test/houseguards.test.js",
+      "seconds": 325.8
+    },
+    {
+      "file": "test/budget.test.js",
+      "seconds": 317.5
+    },
+    {
+      "file": "test/catrealposes.test.js",
+      "seconds": 315.2
+    },
+    {
+      "file": "test/catsitupright.items.test.js",
+      "seconds": 297.1
+    },
+    {
+      "file": "test/scarmesh.test.js",
+      "seconds": 283.5
+    },
+    {
+      "file": "test/roofs.test.js",
+      "seconds": 278.4
+    },
+    {
+      "file": "test/catmodel.test.js",
+      "seconds": 265.9
+    },
+    {
+      "file": "test/jobsreef.test.js",
+      "seconds": 249.3
+    },
+    {
+      "file": "test/fightcamworld.moor.test.js",
+      "seconds": 248.9
+    },
+    {
+      "file": "test/bumps.test.js",
+      "seconds": 243.2
+    },
+    {
+      "file": "test/fightcamworld.pines.test.js",
+      "seconds": 230.8
+    },
+    {
+      "file": "test/wadingroutes.test.js",
+      "seconds": 210.8
+    },
+    {
+      "file": "test/fightcamworld.test.js",
+      "seconds": 210.7
+    },
+    {
+      "file": "test/longdryguide2.test.js",
+      "seconds": 210.1
+    },
+    {
+      "file": "test/roofsbeampad.test.js",
+      "seconds": 208
+    },
+    {
+      "file": "test/housegame.test.js",
+      "seconds": 207.1
+    },
+    {
+      "file": "test/foundwearfit.test.js",
+      "seconds": 197.4
+    }
+  ],
+  "wallNote": "wallSeconds is from the first full coverage run on a laptop with 6 workers (38 min); the run that supplied the counts and coverage ran at load ~40 and took over 2 hours, so its own time is not used."
+}

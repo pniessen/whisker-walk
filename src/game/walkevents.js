@@ -11,6 +11,7 @@
 // can end the walk, so the code after it reads again.
 
 import { bus as sharedBus } from '../events.js';
+import { goalRows } from '../goals.js';
 import { rankFor } from '../progression.js';
 import { hapticForDiscovery } from '../haptics.js';
 import { takeArrivalLine } from '../housecats.js';
@@ -32,19 +33,19 @@ export function createWalkEvents({
   // the normal goal award either way, so a duo goal your partner finishes
   // still pays you too, plus the extra 'duogoal' bonus on a duo completion.
   function applyGoalResult(s, res) {
-    hud.setGoals(s.goals.bonus ? [...s.goals.goals, s.goals.bonus] : s.goals.goals); // the three, then her role's row (goals.js goalRows)
+    hud.setGoals(goalRows(s.goals, s.errandRows)); // the three, her role's row, then the world errands started (goals.js goalRows)
     if (res.bonus) { // her role's extra row (game/rolewalk.js): paid like any goal, never part of the jackpot
-      log.award('goal', `goal-${res.bonus.id}`, `goal complete: ${res.bonus.text}`);
+      log.award('goal', `goal-${res.bonus.id}`, `errand done: ${res.bonus.text}`);
       s.fx?.burst(s.cat.position, 0x8ae08a, 14);
     }
     if (res.completed) {
-      log.award('goal', `goal-${res.completed.id}`, `goal complete: ${res.completed.text}`);
+      log.award('goal', `goal-${res.completed.id}`, `errand done: ${res.completed.text}`);
       s.fx?.burst(s.cat.position, 0x8ae08a, 14);
       if (res.completed.duo) {
-        log.awardOnce('duogoal', res.completed.id, 'a goal completed TOGETHER! 🤝');
+        log.awardOnce('duogoal', res.completed.id, 'an errand done TOGETHER! 🤝');
       }
     }
-    if (res.jackpot) log.award('jackpot', 'jackpot', 'ALL GOALS COMPLETE! 🎯');
+    if (res.jackpot) { log.award('jackpot', 'jackpot', 'ALL ERRANDS DONE! 🎯'); import('./homecue.js').then((m) => m.beginHomeCue(s, hud)).catch(() => {}); } // then the one gentle cue home
   }
 
   function noteGoal(type) {

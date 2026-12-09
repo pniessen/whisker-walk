@@ -31,9 +31,9 @@
 const withPeople = (id, world) => Promise.all([world, import('../people/index.js'), walkExtras()])
   .then(([w, p, walk]) => ({ id, world: w, life: { walk, createPeopleKit: p.createPeopleKit, lodNearFor: p.lodNearFor } }));
 
-// The weather, the friends' ghosts, the yard dog, the kitten and the race (game/walkextras.js) are one
-// chunk beside the place's, never in start-up. Every pack carries it as life.walk.
-const walkExtras = () => Promise.all([import('../game/walkextras.js'), import('../game/walkscene.js'), import('../game/walklive.js'), import('../game/walkcombat.js')]).then(([a, b, c, d]) => ({ ...a, ...b, ...c, ...d }));
+// The weather, the friends' ghosts, the yard dog, the kitten and the race (game/walkextras.js, and the other
+// walk*.js parts listed below) are chunks beside the place's, never in start-up. Every pack carries it as life.walk.
+const walkExtras = () => Promise.all([import('../game/walkextras.js'), import('../game/walkscene.js'), import('../game/walklive.js'), import('../game/walkcombat.js'), import('../game/walkscenery.js'), import('../game/walksocial.js'), import('../game/walkrival.js')]).then((parts) => Object.assign({}, ...parts));
 const own = (id, world) => walkExtras().then((walk) => ({ id, world, life: { walk } }));
 
 const loaders = {
@@ -43,6 +43,9 @@ const loaders = {
   den: () => import('./den.js').then((w) => own('den', w)),
   // The Secret Garden: behind the den's hidden cat flap (src/world/denflap.js). No catalog row, no map entry, no gate: only the flap reaches it.
   garden: () => import('./garden.js').then((w) => own('garden', w)),
+  // The den's Upstairs (?upstairs=1 only): the landing, behind the den's painted north door, and the Playroom behind the landing's first door. No catalog row, no map entry.
+  upstairs: () => import('./upstairs.js').then((w) => own('upstairs', w)),
+  playroom: () => import('./playroom.js').then((w) => own('playroom', w)),
   docks: () => withPeople('docks', import('./docks.js')),
   woods: () => import('./woods.js').then((w) => own('woods', w)),
   river: () => import('./river.js').then((w) => own('river', w)),
@@ -93,6 +96,8 @@ const entryModules = {
   seaside: Object.freeze(['src/world/seaside.js', 'src/people/index.js']),
   den: Object.freeze(['src/world/den.js']),
   garden: Object.freeze(['src/world/garden.js']),
+  upstairs: Object.freeze(['src/world/upstairs.js']),
+  playroom: Object.freeze(['src/world/playroom.js']),
   docks: Object.freeze(['src/world/docks.js', 'src/people/index.js']),
   woods: Object.freeze(['src/world/woods.js']),
   river: Object.freeze(['src/world/river.js']),

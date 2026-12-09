@@ -19,7 +19,9 @@ import { thumbUrl } from './thumbs.js';
 import { themeCue } from '../music.js';
 import './worldwalk.css';
 
-const stopOfNode = (node) => (node ? node.replace(/#gate$/, '') : null);
+/** @typedef {import('../types/save.js').State} State */
+
+const stopOfNode = (/** @type {string | null} */ node) => (node ? node.replace(/#gate$/, '') : null);
 
 /** The first standard game pad, or null. */
 function standardPad() {
@@ -36,6 +38,21 @@ function handPush(/** @type {Set<string>} */ held, /** @type {{ x: number, z: nu
   const pad = standardPad();
   if (pad) { const s = stickToMove(pad.axes[0], pad.axes[1]); if (s.mag > mag) ({ x: dx, z: dz, mag } = s); }
   return { dx, dz, mag };
+}
+
+/** Each place's name over the picture, where the scene shows it (its plaza, or the style's anchor); crowded ones sorted out. */
+function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /** @type {ReturnType<typeof walkMapModel>['stops']} */ stops, /** @type {HTMLElement} */ stopsEl) {
+  const crowd = []; // (a style that sorts out crowded names: style.declutter, the board's)
+  for (const b of /** @type {NodeListOf<HTMLElement>} */ (stopsEl.querySelectorAll('[data-wwm-stop]'))) {
+    const s = stops.find((x) => x.id === b.getAttribute('data-wwm-stop'));
+    if (!s) continue;
+    const a = scene.anchor(s) ?? { x: s.x, z: s.z, h: s.h + 1.5 }, p = scene.project(a.x, a.z, a.h);
+    if (!p) { b.style.visibility = 'hidden'; continue; }
+    b.style.visibility = 'visible';
+    b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`;
+    if (scene.style?.declutter) crowd.push({ el: b, s, x: p.x, y: p.y });
+  }
+  if (crowd.length) scene.style?.declutter?.(crowd);
 }
 
 /**
@@ -121,7 +138,7 @@ export function createWalkMap(deps) {
     root.classList.toggle('has-list', listOpen);
     drawBar();
   }
-  function showCard(id) {
+  function showCard(/** @type {string} */ id) {
     if (!model.stops.some((s) => s.id === id)) return;
     cardId = id;
     layers = layers.filter((l) => l !== 'card');
@@ -129,7 +146,7 @@ export function createWalkMap(deps) {
     paintLayers();
   }
   function closeCard() { if (!cardId) return false; cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers(); return true; }
-  function setList(on) {
+  function setList(/** @type {boolean} */ on) {
     if (on === listOpen) return;
     listOpen = on;
     if (on) { cardId = null; layers = layers.filter((l) => l !== 'card'); }
@@ -141,7 +158,7 @@ export function createWalkMap(deps) {
   }
 
   // ---- walking -----------------------------------------------------------------------------------------------------
-  function go(trip, place = null) {
+  function go(/** @type {ReturnType<typeof tripTo> | ReturnType<typeof tripToPoint>} */ trip, place = /** @type {string | null} */ (null)) {
     if (!trip) return false;
     wanted = place;
     closeCard();
@@ -150,34 +167,25 @@ export function createWalkMap(deps) {
     return true;
   }
   /** Walk to a place; already standing there, show its card. */
-  function visit(id) {
+  function visit(/** @type {string} */ id) {
     walker.cancel();
     if (!go(tripTo(model, walker.pos, id), id)) showCard(id); // (no walk: she is there, or no road goes nearer)
   }
 
   // ---- the picture --------------------------------------------------------------------------------------------------
-  function positionStops() {
-    if (!scene) return;
-    for (const b of /** @type {NodeListOf<HTMLElement>} */ (stopsEl.querySelectorAll('[data-wwm-stop]'))) {
-      const s = model.stops.find((x) => x.id === b.getAttribute('data-wwm-stop'));
-      if (!s) continue;
-      const p = scene.project(s.x, s.z, s.h + 1.5);
-      if (!p) { b.style.visibility = 'hidden'; continue; }
-      b.style.visibility = 'visible';
-      b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`;
-    }
-  }
+  function positionStops() { if (scene) placeStops(scene, model.stops, stopsEl); }
   function applyCat() {
     scene?.putCat(walker.x, walker.z, walker.h, walker.yaw);
     scene?.follow(walker.x, walker.z, walker.h);
   }
-  function steer(dt) {
+  function steer(/** @type {number} */ dt) {
     if (listOpen) { walker.drive(0, 0, 0, dt); return; }
     const { dx, dz, mag } = handPush(held, drag);
     if (mag > 0 && walker.cancel()) wanted = null; // a hand on the map ends a walk she was sent on
-    if (walker.drive(dx, dz, mag, dt)) { if (cardId && !walker.pos.node) closeCard(); dirty = true; }
+    const [mx, mz] = scene?.steer?.(dx, dz) ?? [dx, dz]; // (the screen's directions on the map)
+    if (walker.drive(mx, mz, mag, dt)) { if (cardId && !walker.pos.node) closeCard(); dirty = true; }
   }
-  function frame(ts) {
+  function frame(/** @type {number} */ ts) {
     rafId = 0;
     if (!attached) return;
     const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
@@ -209,6 +217,7 @@ export function createWalkMap(deps) {
       scene = (deps.createScene ?? createWorldScene)({ reduced });
       view.prepend(scene.canvas);
       scene.canvas.className = 'wwm-canvas';
+      if (scene.style?.className) root.classList.add(scene.style.className);
       scene.canvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefault?.(); loseScene(); });
       scene.setModel(model);
       const cat = deps.makeCat?.() ?? null;
@@ -246,7 +255,12 @@ export function createWalkMap(deps) {
     for (const it of list) {
       if (it.stop) walker.cancel(); // any input stops her
       if ('walk' in it) drag = it.walk ?? null;
-      if (it.tap && scene) { const g = scene.pick(it.tap.x, it.tap.y); if (g) go(tripToPoint(model, walker.pos, g.x, g.z, TAP_SNAP)); }
+      if (it.tap && scene) {
+        const hit = scene.tap?.(it.tap.x, it.tap.y); // the style's own (a die rolls; a token is its place)
+        if (hit) { if (hit !== 'dice') visit(hit); dirty = true; continue; }
+        const g = scene.pick(it.tap.x, it.tap.y);
+        if (g) go(tripToPoint(model, walker.pos, g.x, g.z, TAP_SNAP));
+      }
       if (!scene || listOpen) continue;
       if (it.pan) scene.cam.panPx(it.pan.dx, it.pan.dy, view.clientHeight || 1);
       if (it.zoom) scene.cam.zoomBy(it.zoom, !it.smooth);
@@ -255,7 +269,7 @@ export function createWalkMap(deps) {
     }
   }
   /** The pad's camera (right stick, triggers, shoulders), and her walking pulling the view back to her. */
-  function lookAround(dt) {
+  function lookAround(/** @type {number} */ dt) {
     const cam = listOpen || !scene ? null : padCamera(standardPad(), dt);
     if (cam) apply([{ ...(cam.pan ? { pan: cam.pan } : {}), zoom: cam.zoom, tilt: cam.tilt }]);
     looking = !!cam?.pan || ['mouse', 'pinch', 'tilt'].includes(gestures.mode);
@@ -331,7 +345,7 @@ export function createWalkMap(deps) {
     /** The sheet was drawn over: stop drawing, keep everything. */
     detach() { attached = false; held.clear(); drag = null; gestures.reset(); stopLoop(); },
     /** The save changed (a gate opened, paws were spent): draw it again, the cat where she was. */
-    update(next) {
+    update(/** @type {State} */ next) {
       state = next;
       model = walkMapModel(state, catalog, { touch: isTouch() });
       walker.setModel(model);
@@ -365,7 +379,7 @@ export function createWalkMap(deps) {
 }
 
 /** The cat on the map: the one she is walking as, built as the dressing room builds her. */
-export function heroCat(state, catalog) {
+export function heroCat(/** @type {State} */ state, /** @type {typeof CATALOG} */ catalog) {
   const m = buildDressingModel(state, catalog, {});
   return buildCat(m.hero.breed, Object.fromEntries(m.slots.map((x) => [x.slot, x.itemId])), m.hero.look ? { look: m.hero.look } : undefined);
 }
@@ -373,20 +387,28 @@ export function heroCat(state, catalog) {
 /**
  * The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
  * frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
- * @param {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean }} o
+ * @param {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean,
+ *   style?: () => string, sound?: (kind: string) => void }} o the map's style ('board': board-game, else today's) and a sound to play
  */
-export function createDoor({ root, getState, getIsTouch, reduced, live }) {
+export function createDoor({ root, getState, getIsTouch, reduced, live, style, sound }) {
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
+  let loading = false;
   const host = () => root.querySelector('[data-wwm-host]');
   return {
     mount() {
       const h = host();
       if (!h) return;
-      themeCue('quiet'); if (map) { map.update(getState()); map.attach(h); return; }
-      const state = getState();
-      map = createWalkMap({ state, catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: thumbUrl });
-      map.attach(h);
+      themeCue('quiet'); if (map) { map.update(/** @type {State} */ (getState())); map.attach(h); return; }
+      if (loading) return;
+      const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
+        loading = false; const at = host();
+        if (map || !at) return;
+        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene });
+        map.attach(at);
+      };
+      // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)
+      if (style?.() === 'board') { loading = true; import('./boardstyle.js').then((m) => make(m.boardScene(sound)), () => make(undefined)); } else make(undefined);
     },
     /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */
     drop(/** @type {boolean} */ keep) { if (!map) return; if (!keep) themeCue('menu'); if (keep) map.detach(); else { map.dispose(); map = null; } },

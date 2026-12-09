@@ -527,6 +527,23 @@ describe('v16: central play and speed reports (0011)', () => {
   });
 });
 
+// PostgREST runs pg_safeupdate: an UPDATE or DELETE with no WHERE fails for any request through
+// the REST API ("UPDATE requires a WHERE clause"), and PGlite does not load it, so only this text
+// check catches one. The clean-up tick shipped with two and failed on its first live call (2026-12-08).
+describe('pg_safeupdate', () => {
+  it('every UPDATE and DELETE in the migrations has a WHERE', () => {
+    const bad = [];
+    for (const m of migrations) {
+      for (const st of m.sql.split(';')) {
+        const s = st.trim().replace(/\s+/g, ' ');
+        const hit = s.match(/(?:^|\b(?:then|begin|loop|else|\$\$|\$function\$)\s+)((?:update|delete from)\s.*)$/i);
+        if (hit && !/\bon conflict\b/i.test(s) && !/\bwhere\b/i.test(hit[1])) bad.push(`${m.name}: ${hit[1].slice(0, 80)}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
 describe('keep-alive workflow', () => {
   const wf = readFileSync(new URL('.github/workflows/keepalive.yml', ROOT), 'utf8');
 
@@ -542,6 +559,13 @@ describe('keep-alive workflow', () => {
     expect(body).toBeTruthy();
     expect(body[0]).toMatch(/\bstable\b/i);
     expect(body[1]).not.toMatch(/ww_rate_hit|ww_rate_over|ww_hit|ww_over|\binsert\b|\bupdate\b|\bdelete\b/i);
+  });
+
+  it('also runs the clean-up tick, which exists and is anon-callable, and keeps the ping first', () => {
+    expect(wf).toMatch(/rest\/v1\/rpc\/ww_cleanup_tick/);
+    expect(wf.indexOf('rpc/profiles_by_ids')).toBeLessThan(wf.indexOf('rpc/ww_cleanup_tick'));
+    const st = executeState(migrations, ['ww_cleanup_tick']).get('ww_cleanup_tick');
+    expect(callable(st)).toBe(true);
   });
 
   it('every file the workflow cites in docs/ still exists', () => {

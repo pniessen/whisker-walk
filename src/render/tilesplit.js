@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-
+/** @import { Tile } from '../types/strips.js' */
 // =============================================================================
 // Which item each triangle of a merged scatter mesh belongs to (bigger areas,
 // step 2; the seam is described in world/streamcore.js).
@@ -18,7 +18,7 @@ import * as THREE from 'three';
 const CELL = 2; // metres, the items' lookup grid
 
 // The index of the tile (x, z) is on (the nearest, off the grid).
-export function tileOf(tiles, x, z) {
+export function tileOf(/** @type {readonly Tile[]} */ tiles, /** @type {number} */ x, /** @type {number} */ z) {
   for (let i = 0; i < tiles.length; i++) {
     const t = tiles[i];
     if (x >= t.minX && x < t.maxX && z >= t.minZ && z < t.maxZ) return t.index;
@@ -39,12 +39,12 @@ export function tileOf(tiles, x, z) {
  * the index of the item it belongs to, or -1. `matrix` (or null) is applied
  * to the vertices first.
  */
-export function itemOwners(geo, matrix, items, reach = 1.2) {
+export function itemOwners(/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Matrix4 | null} */ matrix, /** @type {readonly { x: number, z: number, r?: number }[]} */ items, reach = 1.2) {
   const pos = geo.attributes.position;
   const index = geo.index;
   const triCount = (index ? index.count : pos.count) / 3;
   const grid = new Map();
-  const key = (cx, cz) => `${cx},${cz}`;
+  const key = (/** @type {number} */ cx, /** @type {number} */ cz) => `${cx},${cz}`;
   items.forEach((it, i) => {
     const span = (it.r ?? 0) + reach;
     for (let cz = Math.floor((it.z - span) / CELL); cz <= Math.floor((it.z + span) / CELL); cz++) {

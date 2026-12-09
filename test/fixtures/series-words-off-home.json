@@ -15,7 +15,6 @@
     "[aria-label] 0 paw points",
     "🐾",
     "0",
-    "🏆 House Cat",
     "[aria-label] Menu",
     "☰",
     "Menu"
@@ -56,6 +55,7 @@
     "Split screen when the cats wander apart",
     "Send play and speed reports",
     "No names or codes. Speed, crashes and what gets used.",
+    "Edition: Public · Cloud saves: off (not set up)",
     "🎁",
     "Gift code",
     "›",
@@ -86,7 +86,7 @@
     "Play together",
     "0",
     "never",
-    "My cats",
+    "Strays I feed",
     "0",
     "never",
     "Journal",
@@ -136,12 +136,12 @@
     "Friends see this name when you play together. Pick a cat name, not your real name.",
     "Going to",
     "Peopleville",
-    "Explore",
+    "Explore Peopleville",
     "🐾"
    ],
    "colony": [
     "← Back to my cat",
-    "My cats 🐈",
+    "Strays I feed 🐈",
     "Buttercup Crew",
     "Just you for now",
     "No cats here yet — touch noses with a stray, then feed it 🐟",
@@ -553,7 +553,7 @@
     "[aria-label] Not found yet",
     "🧶",
     "Found in the Old Docks",
-    "Your cat friends are in My cats now ›",
+    "Your cat friends are in Strays I feed now ›",
     "Going to",
     "Peopleville",
     "Explore",
@@ -563,7 +563,7 @@
   "picked": {
    "woods": [
     "← Back to my cat",
-    "My cats 🐈",
+    "Strays I feed 🐈",
     "Forest Crew",
     "Just you for now",
     "No cats here yet — touch noses with a stray, then feed it 🐟",
@@ -576,7 +576,7 @@
    ],
    "river": [
     "← Back to my cat",
-    "My cats 🐈",
+    "Strays I feed 🐈",
     "River Crew",
     "Just you for now",
     "No cats here yet — touch noses with a stray, then feed it 🐟",
@@ -589,7 +589,7 @@
    ],
    "moor": [
     "← Back to my cat",
-    "My cats 🐈",
+    "Strays I feed 🐈",
     "Moor Crew",
     "Just you for now",
     "No cats here yet — touch noses with a stray, then feed it 🐟",
@@ -602,7 +602,7 @@
    ],
    "pines": [
     "← Back to my cat",
-    "My cats 🐈",
+    "Strays I feed 🐈",
     "Pines Crew",
     "Just you for now",
     "No cats here yet — touch noses with a stray, then feed it 🐟",
@@ -615,7 +615,7 @@
    ],
    "gorge": [
     "← Back to my cat",
-    "My cats 🐈",
+    "Strays I feed 🐈",
     "Gorge Crew",
     "Just you for now",
     "No cats here yet — touch noses with a stray, then feed it 🐟",

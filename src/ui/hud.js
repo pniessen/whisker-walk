@@ -1,6 +1,8 @@
 import { bus } from '../events.js'; import { themeCue } from '../music.js';
 import { objectiveDistance } from '../questscent.js';
 import { PAW } from './pawicon.js';
+import { phrase } from '../clanphrases.js';
+import { soundButtonHtml, bindSoundButton } from './hudsound.js';
 import { toastLifeMs } from './toastlife.js';
 import { bothForms, hasLine } from '../tutorialwords.js';
 import { tvState, padHtml, padText, padFix, onTv } from '../tvseam.js';
@@ -28,7 +30,7 @@ export const MAX_QUEUED_TOASTS = 6;
 const withPoints = (text, points) => (points ? `${text}  +${points} 🐾` : text);
 // Several critters spotted in a row fold into one toast that counts them.
 const crittersText = (n, points) => withPoints(`You spotted ${n} critters`, points);
-const GOAL_LEAD = 'goal complete: ';
+const GOAL_LEAD = 'errand done: ';
 const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // Mid-sentence, a label's leading article is lower-case ("You spotted the Crystal Circlet"); the proper name after it keeps its capitals.
 const inSentence = (s) => s.replace(/^(The|An|A) /, (m) => m.toLowerCase());
@@ -36,17 +38,18 @@ const inSentence = (s) => s.replace(/^(The|An|A) /, (m) => m.toLowerCase());
 // The words a discovery toast leads with. Most finds are something you
 // spotted ("You spotted a daisy", "Again — a daisy"). A chased-off intruder's
 // label is a whole sentence of its own ("You chased off Mossjaw! 🛡️"). A
-// goal reads "Goal complete: …", the race finish (also type 'goal') "You
+// tally reads "Errand done: …", as a world errand does, the race finish (also type 'goal') "You
 // finished the daily zoomies race", and the jackpot and duo-goal lines stand
-// on their own, capitalised ("A goal completed TOGETHER! 🤝").
+// on their own, capitalised ("An errand done TOGETHER! 🤝").
 export function discoveryText({ type, label, repeat }) {
   // The Farm's jobs and finds say their own whole line (src/farmwords.js), as
   // does the Old House's finds, a found outfit's pouch (foundwear/play.js) and
   // the Market's treats and teamwork (src/marketwords.js).
-  if (type === 'intruder' || type === 'border' || type === 'farmjob' || type === 'farmfind' || type === 'fairgame' || type === 'fairfind' || type === 'boatride' || type === 'housefind' || type === 'roofsfind' || type === 'marketfind' || type === 'marketjob' || type === 'marketnote' || type === 'lighthousejob' || type === 'lighthousefind' || type === 'lighthouseship' || type === 'lighthousenote' || type === 'greenhousenote' || type === 'pouch' || type === 'treat' || type === 'teamtreat' || type === 'housewing' || type === 'placejob' || type === 'placejobfirst' || type === 'errand') return label;
+  if (type === 'intruder' || type === 'border' || type === 'farmjob' || type === 'farmfind' || type === 'fairgame' || type === 'fairfind' || type === 'boatride' || type === 'housefind' || type === 'roofsfind' || type === 'marketfind' || type === 'marketjob' || type === 'marketnote' || type === 'lighthousejob' || type === 'lighthousefind' || type === 'lighthouseship' || type === 'lighthousenote' || type === 'greenhousenote' || type === 'pouch' || type === 'treat' || type === 'teamtreat' || type === 'housewing' || type === 'placejob' || type === 'placejobfirst') return label;
+  if (type === 'errand') return `Errand done: ${label}`; // a world errand's ending line, led as a finished tally is
   if (type === 'goal') {
     return label.startsWith(GOAL_LEAD)
-      ? `Goal complete: ${label.slice(GOAL_LEAD.length)}`
+      ? `Errand done: ${label.slice(GOAL_LEAD.length)}`
       : `You finished ${label}`;
   }
   if (type === 'jackpot' || type === 'duogoal') return capitalise(label);
@@ -145,13 +148,12 @@ export function createHud() {
   const root = /** @type {HTMLElement} */ (document.getElementById('hud'));
   root.innerHTML = `
     <div class="hud-top">
-      <div class="hud-points" role="group" aria-label="Paw points">${PAW} <span id="hud-points-value">0</span></div>
-      <div class="hud-rank" id="hud-rank"></div>
+      <div class="hud-top-row"><div class="hud-points" role="group" aria-label="Paw points">${PAW} <span id="hud-points-value">0</span></div>${soundButtonHtml()}</div>
     </div>
     <div class="hud-map" id="hud-map"><div class="hud-area" id="hud-area"></div></div>
     <div class="hud-roster hidden" id="hud-roster"></div>
     <div class="hud-objective hidden" id="hud-objective"></div>
-    <div class="hud-goals hidden" id="hud-goals" tabindex=0 role="group" aria-label="Goals"></div>
+    <div class="hud-goals hidden" id="hud-goals" tabindex=0 role="group" aria-label="${escapeHtml(phrase('errands.today'))}" data-head="${escapeHtml(phrase('errands.today'))}"></div>
     <div class="hud-hint hidden" id="hud-hint" role="status" aria-live="polite"><span id="hud-hint-pic" class="hud-hint-pic" aria-hidden="true"></span><span id="hud-hint-text" class="hud-hint-text"></span></div>
     <div class="hud-toasts" id="hud-toasts" role="status" aria-live="polite"></div>
     <div class="hud-prompt hidden" id="hud-prompt"></div>
@@ -163,8 +165,7 @@ export function createHud() {
     </div>
   `;
   const pointsEl = /** @type {HTMLElement} */ (root.querySelector('#hud-points-value'));
-  const areaEl = /** @type {HTMLElement} */ (root.querySelector('#hud-area'));
-  const rankEl = /** @type {HTMLElement} */ (root.querySelector('#hud-rank'));
+  const areaEl = /** @type {HTMLElement} */ (root.querySelector('#hud-area')); const sound = bindSoundButton(root);
   const mapEl = /** @type {HTMLElement} */ (root.querySelector('#hud-map'));
   const toastsEl = /** @type {HTMLElement} */ (root.querySelector('#hud-toasts'));
   // TV mode: the key strip becomes the pad's, with button pictures, while the pad is the input.
@@ -193,7 +194,7 @@ export function createHud() {
   const toastQueue = [];
   // How many toasts may show at once: MAX_TOASTS, or fewer while a guided
   // step is open (setToastCap), so its bubble is never buried.
-  let toastCap = MAX_TOASTS;
+  let toastCap = MAX_TOASTS
   let cardHold = false; let toastHold = false; // a story card is up (the walk sets it), or a story part is played: the walk's toasts wait (nextToast, above) // (nextToast, above)
   // A phone shows one at a time (device profiles M2; VALUES.phone.toasts): the rest wait their turn.
   const cap = () => Math.min(toastCap, tvState.toastTiming?.cap ?? MAX_TOASTS - Number(getProfile() == 'phone'));
@@ -263,23 +264,13 @@ export function createHud() {
     toastBusy() { return liveToasts.length > 0 || toastQueue.length > 0; },
     show() { root.classList.remove('hidden'); },
     hide() { root.classList.add('hidden'); shownRank = null; },
-    setPoints(n) { pointsEl.textContent = String(n); },
+    setPoints(n) { pointsEl.textContent = String(n); }, setSound: sound.set, onSoundTap: sound.onTap, // (the speaker button: ui/hudsound.js)
     // The area name is the caption under the corner map.
     setArea(name) { areaEl.textContent = name; },
     // Where the corner map's canvas goes (createMinimap's host).
     get mapHost() { return mapEl; },
-    // The cup and the title in spans of their own: on the narrowest phones
-    // the rank folds into the points pill without its cup (style.css).
-    setRank(title) { if (shownRank && shownRank !== title) themeCue('hook'); shownRank = title; // a new rank: the theme's hook
-      rankEl.textContent = '';
-      const cup = document.createElement('span');
-      cup.className = 'rank-cup';
-      cup.textContent = '🏆 ';
-      const name = document.createElement('span');
-      name.className = 'rank-title';
-      name.textContent = title;
-      rankEl.append(cup, name);
-    },
+    // The walk draws no rank (the owner, 2026-12-08): it is in the home Menu. This only plays the theme's hook when the title changes.
+    setRank(title) { if (shownRank && shownRank !== title) themeCue('hook'); shownRank = title; },
     // tappable: on touch devices there's no E key, so the prompt pill itself
     // becomes a button — strip the "E — " keyboard-hint prefix for display
     // and fire onPromptTap handlers when it's tapped. Desktop keeps the
@@ -403,8 +394,7 @@ export function createHud() {
       pumpToasts();
     },
     setToastHold(on, card = false) { const was = toastHold || cardHold; if (card) cardHold = !!on; else toastHold = !!on; if (was !== (toastHold || cardHold)) pumpToasts(); }, // a story part is played, or (card) the story card is up: the walk's toasts, the visitor's too, wait in the queue (nextToast), then show
-    // Only the first unfinished goal shows its "how" line, so there is one
-    // thing to read at a time (guided-first-walk design, section 5).
+    // Only the first unfinished goal shows its "how" line: one thing to read at a time (guided-first-walk design, section 5).
     setGoals(goals) {
       const el = /** @type {HTMLElement} */ (root.querySelector('#hud-goals'));
       el.classList.toggle('hidden', !goals);
@@ -412,7 +402,7 @@ export function createHud() {
         const next = goals.find((g) => !g.done);
         // `next` marks the first unfinished goal: the narrowest phones show
         // only that one (style.css).
-        el.innerHTML = goals.map((g) =>
+        el.innerHTML = (el.classList.contains('one') && next ? [next] : goals).map((g) =>
           `<div class="goal ${g.done ? 'done' : ''}${g === next ? ' next' : ''}">${g.done ? '✓' : '○'} ${g.text}` +
           (g.target > 1 ? ` — ${Math.min(g.progress, g.target)}/${g.target}` : '') + `</div>` +
           (g === next ? goalHowHtml(g) : '')

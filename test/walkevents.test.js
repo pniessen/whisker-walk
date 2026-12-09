@@ -141,7 +141,7 @@ describe('a goal', () => {
     const t = setup({ session: makeSession({ goals: { goals: [], bonus: null }, fx: { burst() {} } }) });
     t.events.applyGoalResult(t.session, { completed: { id: 'together', text: 'meet a friend', duo: true }, bonus: null, jackpot: true });
     expect(names(t.log.filter((l) => l[0].startsWith('log.')))).toEqual(['log.award', 'log.awardOnce', 'log.award']);
-    expect(t.log).toContainEqual(['log.award', 'jackpot', 'jackpot', 'ALL GOALS COMPLETE! 🎯']);
+    expect(t.log).toContainEqual(['log.award', 'jackpot', 'jackpot', 'ALL ERRANDS DONE! 🎯']);
   });
 
   it('noteGoal in a walk with no goals does nothing', () => {

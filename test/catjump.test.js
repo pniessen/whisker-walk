@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat, setJumpPose } from '../src/cat/animator.js';
 import { poseJump, AIR, LAND, at } from '../src/cat/jumppose.js';
-import { jumpProgress, TRAVERSAL_LAND } from '../src/game/jumpclock.js';
+import { jumpProgress, loadJumpPoses } from '../src/game/jumpclock.js';
 import { BASE_POUNCE_HOP, hopOffset, BASE_POUNCE_ARC } from '../src/player.js';
 import { PRESETS, DRESSED, triangles, fingerprintCat } from './helpers/catfingerprint.js';
 
 // Cat jump round 1 (docs/superpowers/specs/2026-12-07-cat-jump-design.md): the pounce's air and its
 // landing as a sequence of poses (cat/jumppose.js), driven by her own cat's jump clock (game/jumpclock.js).
 
-beforeAll(() => setJumpPose(poseJump));
+beforeAll(async () => { await loadJumpPoses(); setJumpPose(poseJump); });
 afterAll(() => setJumpPose(null));
 
 const lowest = (obj) => { obj.updateMatrixWorld(true); return new THREE.Box3().setFromObject(obj).min.y; };
@@ -133,7 +133,9 @@ describe('the jump clock (game/jumpclock.js)', () => {
     expect(us[us.length - 1]).toBeGreaterThan(0.9);
     s.landTime = 0.12 - dt;
     expect(jumpProgress(cat, s, 'land', dt)).toBe(0);
-    expect(jumpProgress(cat, s, 'land', dt)).toBeCloseTo(dt / 0.12, 9);
+    // landing round 1: the landing runs over its whole span (cat/jumppose.js landStep), the beat its first part (catland.test.js)
+    expect(jumpProgress(cat, s, 'land', dt)).toBeCloseTo(dt / cat.userData.jumpClock.T, 9);
+    expect(cat.userData.jumpClock.T).toBeGreaterThan(0.12);
     expect(jumpProgress(cat, s, 'follow', dt)).toBeUndefined();
   });
   it("takes a perch climb's window and a traversal hop's own progress", () => {
@@ -145,6 +147,6 @@ describe('the jump clock (game/jumpclock.js)', () => {
     const landing = new THREE.Group();
     hop.traversal.pose = 'land';
     expect(jumpProgress(landing, hop, 'land', dt)).toBe(0);
-    expect(jumpProgress(landing, hop, 'land', dt)).toBeCloseTo(dt / TRAVERSAL_LAND, 9);
+    expect(jumpProgress(landing, hop, 'land', dt)).toBeCloseTo(dt / landing.userData.jumpClock.T, 9); // its span (landing round 1)
   });
 });

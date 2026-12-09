@@ -25,7 +25,7 @@ import { headingToward } from './guidewalk.js';
 import { note } from '../diagnostics.js'; import { loadPhoneSheet } from '../ui/phonesheetload.js';
 
 // The end of startWalk: put the cat where this walk begins (resume, arrive, birthday, camp), then show the HUD, the resume restores, the Ready card and the music. Last in startWalk (engaging tells main.js the walk has begun).
-export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapLayer, camera, carry, cat, catVoice, celebration, createMinimap, denShop, eveningLook, fairLive, farm, getHomebase, getIsTouch, ground, hud, isDen, lesson, log, market, music, overlay, player, progression, resume, roomSeed, scene, session, sessionStore, settings, startGrowthWatch, startView, state, strayCats, touchUI, walkStamp, wanderName, weather, welcome,) {
+export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapLayer, camera, carry, cat, catVoice, celebration, /** @type {typeof import('./greetcue.js').createGreetCue} */ createGreetCue, createMinimap, denShop, eveningLook, fairLive, farm, getHomebase, getIsTouch, ground, hud, isDen, lesson, log, market, music, overlay, player, progression, resume, roomSeed, scene, session, sessionStore, settings, startGrowthWatch, startView, state, strayCats, touchUI, walkStamp, wanderName, weather, welcome,) {
   // The corner map, everywhere but the den: the den is one small room and
   // has no map, so session.minimap is null there and every use guards for
   // it. The Old House has one, its floor plan (D12).
@@ -121,6 +121,7 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
   if (!session.arrivalLine) session.arrivalLine = session.holidayFinds?.intro ?? null; // (else the monthly hunt's card, world/monthlyfinds.js)
   hud.setPoints(state.points);
   hud.setRank(session.rankTitle);
+  session.greetCue = createGreetCue(session, { camera, player, state });
   hud.setGoals(goalRows(session.goals));
   // Her made cat's role (game/rolewalk.js, lazy): an extra goal row and what the camp says to her. Not a
   // plain warrior's, not the guided first walk's (its goals are held aside), not a walk with no goals.
@@ -135,7 +136,7 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
   }
   hud.setLesson?.(lesson?.kind === 'first' && !lesson.finished);
   loadPhoneSheet(); settleBornSkills(progression, celebration); hud.setBadges?.(writtenSkills(state)); // her stars' skills written quietly (bornskills.js), then the badges, also on a resume
-  denShop?.setActive(areaId === 'den' && roomSeed === undefined); // never in a room walk
+  denShop?.setActive((areaId === 'den' || areaId === 'playroom') && roomSeed === undefined); // never in a room walk (the Playroom upstairs has its own spots)
   getHomebase().hide();
   session.welcome = welcome;
   // Her cat's picture for the Ready card (and the summary), snapped after

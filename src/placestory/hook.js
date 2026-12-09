@@ -3,6 +3,7 @@
 // through import() alone.
 import { PLACE_STORIES } from './list.js';
 import { coop } from '../coopseam.js';
+import { cuesOn } from '../cues.js';
 import { longDryOn } from '../longdryflag.js';
 import { raftOn } from '../raftflag.js';
 import { dueOn } from './longdry/rules.js';
@@ -10,7 +11,7 @@ import { mochiHayloftWaits } from './mochi/next.js';
 import { roleQuestsOn, CLAN_TERRITORIES } from '../rolequestflag.js';
 
 /** @typedef {typeof import('./host.js')} Host */
-/** @typedef {{ host: Host, story: import('../types/placestory.js').PlaceStory }} Loaded */
+/** @typedef {{ host: Host, story: import('../types/placestory.js').PlaceStory, cue?: typeof import('./cuestory.js') | null }} Loaded */
 
 /** @type {Map<string, Loaded>} */
 const loaded = new Map();
@@ -38,7 +39,7 @@ export const placeStoryHere = (/** @type {string} */ place) => here === place;
 export function loadPlaceStory(areaId, inRoom, note = () => {}) {
   const row = storyRow(areaId);
   if (inRoom || coop.two || !row || loaded.has(areaId)) return null;
-  return Promise.all([import('./host.js'), row.load()]).then(([host, m]) => { loaded.set(areaId, { host, story: m.story }); }, (err) => note('area', err));
+  return Promise.all([import('./host.js'), row.load(), cuesOn() ? import('./cuestory.js') : null]).then(([host, m, cue]) => { loaded.set(areaId, { host, story: m.story, cue }); }, (err) => note('area', err));
 }
 
 // walk.js waits for a place's extras together: `other` (a promise or null) with the story's fetch folded in.
@@ -63,7 +64,7 @@ export function startPlaceStory(session, { sessionStore, areaId, roomSeed, resum
     const got = loaded.get(areaId);
     if (!sessionStore.isCurrent(session)) return;
     // (a chunk that did not come, or a story that will not start: the place's usual card, nothing promised)
-    if (got) session.story = got.host.createPlaceStory(got.story, { place: areaId, session: /** @type {import('../types/placestory.js').StorySession} */ (/** @type {unknown} */ (session)), resumed, note, walk });
+    if (got) session.story = got.host.createPlaceStory(got.story, { place: areaId, session: /** @type {import('../types/placestory.js').StorySession} */ (/** @type {unknown} */ (session)), resumed, note, walk, cues: got.cue });
     if (!session.story) here = null;
     if (joined) session.story = joined.joinMochi(session, /** @type {never} */ (session.story), { place: areaId, resumed, note, walk }); // (Mochi beside the story, if any)
     if (rqm) session.story = rqm.joinRoleQuest(session, /** @type {never} */ (session.story), { place: areaId, resumed, note, walk });

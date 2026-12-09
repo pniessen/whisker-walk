@@ -1,0 +1,18 @@
+/* My cats (src/ui/mycatspage.js): two columns on a phone, three or four on an iPad or desktop. */
+.mycats-section { padding: 4px 4px 24px; }
+.mc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+@media (min-width: 600px) { .mc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .mc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.mc-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 10px 8px 12px; min-height: 44px;
+  border-radius: 16px; border: 2px solid transparent; background: #2b3a55; color: inherit; font: inherit; cursor: pointer; }
+.mc-tile:hover { background: #34486a; }
+.mc-tile.on { border-color: #ffd98a; background: #3a4a6c; box-shadow: 0 0 0 2px rgba(255, 217, 138, .25); }
+.mc-pic { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1 / 1; max-width: 160px; border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, .06); }
+.mc-pic img { width: 100%; height: 100%; object-fit: contain; }
+.mc-dot { display: inline-flex; align-items: center; justify-content: center; width: 56%; aspect-ratio: 1 / 1; border-radius: 50%; background: var(--sw, #c9a66b); color: #1e1828; font-weight: 800; font-size: 28px; }
+.mc-name { font-size: 16px; font-weight: 800; text-align: center; overflow-wrap: anywhere; }
+.mc-now { position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 999px; background: #ffd98a; color: #1e1828; font-size: 12px; font-weight: 800; }
+.mc-add { justify-content: center; border: 2px dashed rgba(241, 224, 194, .4); background: transparent; min-height: 150px; }
+.mc-plus { font-size: 44px; line-height: 1; opacity: .85; }
+.mc-remove { display: block; margin: 28px auto 0; min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #5b6c88; background: transparent; color: inherit; font: inherit; font-size: 13px; opacity: .75; cursor: pointer; }
+.mc-remove:hover { opacity: 1; background: rgba(255, 255, 255, .06); }

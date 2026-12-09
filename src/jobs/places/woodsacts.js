@@ -9,6 +9,7 @@ import { registerEnding } from '../shared.js';
 import { createCatActor, createCritterActor, createAdoptActor } from '../actors.js';
 import { THREE, animateCat, aimHead } from '../tools.js';
 import { buildShaft } from '../fx.js';
+import { cuesOn } from '../../cues.js';
 import { glowMesh, freeProp } from './docksprops.js';
 import {
   MOOR_SCENT, SNIFF_AT, SNIFF_R, SCENT_TRAIL, SCENT_END, POST_ITEMS, POST_PATH, POST_RIVER, ELDER_SLOTS, ELDER_WALK, ELDER_LOOK, FOOD_PILE, MEET, wayPrints,
@@ -238,7 +239,7 @@ const marks = {
     // a column of light over each post until she has marked it (the two are 18 m apart: one column would not say both)
     const shafts = POST_ITEMS.map((_, i) => { const p = posts[i], s = buildShaft({ x: p.x, y: gy(k, p.x, p.z), z: p.z }, { reduced: k.reduced, scale: 1.4, boost: 1.9 }); k.scene.add(s.group); return { s, t: 0 }; });
     // a sparkle burst on each post and a pulse ring round it that grows as she comes near
-    const rings = posts.map((p) => { const m = glowMesh(annulus(0.7, 1), 0xfff2c8, 0.8); m.position.set(p.x, gy(k, p.x, p.z) + 0.08, p.z); k.scene.add(m); return m; });
+    const rings = posts.map((p) => { const m = glowMesh(annulus(0.7, 1), 0xfff2c8, 0.8); m.visible = !cuesOn(); m.position.set(p.x, gy(k, p.x, p.z) + 0.08, p.z); k.scene.add(m); return m; });
     posts.forEach((p, i) => k.sparkle.show(`post${i}`, atGround(k, p)));
     return { k, h, decals, shafts, rings, posts, t: 0, seen: new Set() };
   },
@@ -409,9 +410,11 @@ function kittenEnding(ctx) {
   const spot = { x: cat.x + ((m0.x - cat.x) / dm) * 0.9, z: cat.z + ((m0.z - cat.z) / dm) * 0.9 };
   kitten.group.position.set(spot.x, gy({ groundY: ctx.groundY }, spot.x, spot.z), spot.z);
   kitten.group.visible = true;
-  const to = { x: spot.x + 0.7, z: spot.z + 0.2 };
+  // she steps toward the kitten from where she stands (0.55 m short of it, on her own side), so she turns little and ends facing it; already close, she only turns
+  const dsm = dist2(m0, spot) || 1, near = dsm < 0.7, reach = near ? m0 : { x: spot.x + ((m0.x - spot.x) / dsm) * 0.55, z: spot.z + ((m0.z - spot.z) / dsm) * 0.55 };
+  const to = reach;
   mother.act('stand');
-  if (reduced || dist2(m0, to) > 8) { mother.group.position.set(to.x + 0.5, gy({ groundY: ctx.groundY }, to.x, to.z), to.z); mother.faceTo(spot); } else mother.walkTo(to, 1.6);
+  if (reduced || dist2(m0, to) > 8) { mother.group.position.set(to.x, gy({ groundY: ctx.groundY }, to.x, to.z), to.z); mother.faceTo(spot); } else if (near) mother.faceTo(spot); else mother.walkTo(to, 1.6);
   kitten.faceTo(to);
   kitten.sit();
   let t = 0, groomed = false;

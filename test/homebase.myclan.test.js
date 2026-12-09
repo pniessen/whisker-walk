@@ -99,12 +99,12 @@ describe('the phrase', () => {
   it('is built from the word set\'s group word in the family words, and plain in the everyday words', () => {
     expect(phrase('menu.myCats')).toBe(`My ${words().CLAN_SUFFIX.toLowerCase()}`);
     expect(phrase('menu.myCats')).toBe('My clan');
-    withOffWords(() => expect(phrase('menu.myCats')).toBe('My cats'));
+    withOffWords(() => expect(phrase('menu.myCats')).toBe('Strays I feed')); // "My cats" is the page of her own cats (2026-12-08)
   });
   it('names the sheet wherever a label is read', () => {
     expect(SHEET_NAME.colony).toBe('My clan');
     expect(SHEET_LABEL.colony).toBe('🐈 My clan');
-    withOffWords(() => expect(SHEET_LABEL.colony).toBe('🐈 My cats'));
+    withOffWords(() => expect(SHEET_LABEL.colony).toBe('🐈 Strays I feed'));
   });
 });
 
@@ -116,13 +116,13 @@ describe('My clan on the Menu and as a sheet', () => {
     openSheet('colony');
     expect(html()).toContain('<h2>My clan 🐈</h2>');
   });
-  it('says My cats in the everyday words', () => {
+  it('says Strays I feed in the everyday words', () => {
     withOffWords(() => {
       setup();
       openSheet('menu');
-      expect(tileName(html())).toBe('My cats');
+      expect(tileName(html())).toBe('Strays I feed');
       openSheet('colony');
-      expect(html()).toContain('<h2>My cats 🐈</h2>');
+      expect(html()).toContain('<h2>Strays I feed 🐈</h2>');
     });
   });
 });
@@ -295,7 +295,7 @@ describe('the Journal points to My clan', () => {
     withOffWords(() => {
       setup();
       openSheet('journal');
-      expect(lineHtml()).toContain('Your cat friends are in My cats now ›');
+      expect(lineHtml()).toContain('Your cat friends are in Strays I feed now ›');
     });
   });
   it('shows offline too (no cloud)', () => {

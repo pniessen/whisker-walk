@@ -1,7 +1,7 @@
 // The monthly events (src/monthly.js, src/world/monthlyfinds.js; behind ?monthly=1): the calendar by the local date, the flag, the hidden
 // things and their spots, the piece earned on a walk that finds them all and kept in unlocked.accessories (no save key), the dress-up card,
 // and the words in both sets.
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
@@ -17,11 +17,13 @@ const mf = await import('../src/world/monthlyfinds.js');
 const { MONTHLY_EVENTS, MONTHLY_WEAR, MONTHLY_CATALOG, MONTHLY_IDS, monthlyEvent, monthlyOn, monthlyPieceShown, setMonthly } = await import('../src/monthly.js');
 const { createProgression, sanitizeSave, CATALOG, isPrizeAccessory, isTradeableAccessory } = await import('../src/progression.js');
 const { HOLIDAY_FIND_SPOTS, HOLIDAY_STAR_SPOTS } = await import('../src/world/holidayspots.js');
+const { FIND_SPOTS } = await import('../src/foundwear/spots/index.js');
 const { MONTHLY_LINES } = await import('../src/world/monthlywords.js');
 const { phrase } = await import('../src/clanphrases.js');
 const { renderSlotPickerHtml } = await import('../src/ui/dressingroom.js');
 
 afterEach(() => setMonthly(null));
+const startOf = (e) => new Date(e.from[0], e.from[1] - 1, e.from[2], 12); // noon on the event's first day
 const jan = new Date(2027, 0, 20, 12), feb = new Date(2027, 1, 14, 12), mar = new Date(2027, 2, 31, 23, 59);
 
 describe('the calendar', () => {
@@ -37,8 +39,23 @@ describe('the calendar', () => {
     expect(monthlyEvent(new Date(2027, 1, 1, 0, 0))?.month).toBe('2027-02');
     expect(monthlyEvent(feb)?.piece).toBe('kindnesscap');
     expect(monthlyEvent(mar)?.piece).toBe('clovercap');
-    expect(monthlyEvent(new Date(2027, 3, 1, 0, 0))).toBe(null);
     expect(monthlyEvent(NaN)).toBe(null);
+  });
+  it('April to November 2027 each run from the 1st to the end of the month, with the listed place, piece and look; December is left to Winter Lights', () => {
+    setMonthly(true);
+    const want = [
+      [4, 'farm', 'eggbonnet', 'egg'], [5, 'park', 'petalcollar', 'petal'], [6, 'seaside', 'shellcharm', 'shell'], [7, 'neighborhood', 'fireflylantern', 'firefly'],
+      [8, 'fair', 'kitetail', 'kite'], [9, 'treehouse', 'acornsatchel', 'acorn'], [10, 'farm', 'pumpkinhat', 'pumpkin'], [11, 'park', 'leafscarf', 'leaf'],
+    ];
+    for (const [m, area, piece, look] of want) {
+      const key = `2027-${String(m).padStart(2, '0')}`;
+      expect(monthlyEvent(new Date(2027, m - 1, 1, 0, 0))).toMatchObject({ month: key, area, piece, look, count: 5 });
+      expect(monthlyEvent(new Date(2027, m, 0, 23, 59))?.month).toBe(key); // the last minute of the month
+      expect(monthlyEvent(new Date(2027, m - 1, 15, 12))?.piece).toBe(piece);
+    }
+    expect(monthlyEvent(new Date(2027, 11, 1, 0, 0))).toBe(null);
+    expect(monthlyEvent(new Date(2027, 11, 20))).toBe(null);
+    expect(MONTHLY_EVENTS.map((e) => e.month)).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map((m) => `2027-${m}`));
   });
   it('a pinned month (the address ?monthly=2027-02) wins over the clock; an unknown one is no event', () => {
     setMonthly('2027-02');
@@ -55,7 +72,7 @@ describe('the calendar', () => {
       expect(Object.hasOwn(mf.LOOKS, e.look)).toBe(true);
       expect(MONTHLY_IDS).toContain(e.piece);
       expect(seen.has(e.piece)).toBe(false); seen.add(e.piece);
-      expect([...HOLIDAY_FIND_SPOTS[e.area], ...HOLIDAY_STAR_SPOTS[e.area]].length).toBeGreaterThanOrEqual(5);
+      expect(mf.spotsOf(e.area).length, e.month).toBeGreaterThanOrEqual(5);
       if (i) expect(new Date(...MONTHLY_EVENTS[i - 1].to.map((v, k) => (k === 1 ? v - 1 : v))).getTime()).toBeLessThanOrEqual(new Date(...e.from.map((v, k) => (k === 1 ? v - 1 : v))).getTime());
     });
     expect(MONTHLY_WEAR.map((r) => r.id)).toEqual(MONTHLY_EVENTS.map((e) => e.piece));
@@ -77,19 +94,24 @@ describe('the plan', () => {
   it('is the same on every call (no random draw), five distinct spots from the proven ones', () => {
     setMonthly(true);
     expect(plan()).toEqual(plan());
-    for (const [area, now] of [['neighborhood', jan], ['market', feb], ['park', mar]]) {
-      const p = mf.planMonthlyFinds({ areaId: area, now });
+    for (const e of MONTHLY_EVENTS) {
+      const p = mf.planMonthlyFinds({ areaId: e.area, now: startOf(e) });
+      expect(p.length, e.month).toBe(5);
       expect(new Set(p.map((f) => f.id)).size).toBe(5);
       expect(new Set(p.map((f) => `${f.x},${f.z}`)).size).toBe(5);
-      const known = [...HOLIDAY_FIND_SPOTS[area], ...HOLIDAY_STAR_SPOTS[area]].map((s) => s.join(','));
+      const known = mf.spotsOf(e.area).map((s) => s.join(','));
       for (const f of p) expect(known).toContain(`${f.x},${f.z}`);
+      // each spot is a proven one: a holiday find or star spot, or a found outfit's ground spot, or the one extra spot proved below
+      const proven = [...(HOLIDAY_FIND_SPOTS[e.area] ?? []), ...(HOLIDAY_STAR_SPOTS[e.area] ?? []), ...(FIND_SPOTS[e.area] ?? []).filter((t) => t.y === 0).map((t) => [t.x, t.z]), ...(mf.MONTHLY_EXTRA_SPOTS[e.area] ?? [])].map((q) => q.join(','));
+      for (const f of p) expect(proven, `${e.month} ${f.x},${f.z}`).toContain(`${f.x},${f.z}`);
     }
   });
   it('the cards: each month has a plain, clean intro and found line, the same in both sets', () => {
     setMonthly(true);
-    for (const [area, now] of [['neighborhood', jan], ['market', feb], ['park', mar]]) {
+    for (const e of MONTHLY_EVENTS) {
+      const area = e.area, now = startOf(e);
       const intro = mf.monthlyIntro(mf.planMonthlyFinds({ areaId: area, now }));
-      expect(intro).toContain('5');
+      expect(intro, e.month).toContain('5');
       expect(bannedIn(intro)).toBe(null);
       expect(withOffWords(() => mf.monthlyIntro(mf.planMonthlyFinds({ areaId: area, now })))).toBe(intro);
     }
@@ -170,17 +192,88 @@ describe('a walk with the hunt', () => {
   });
 });
 
+describe('every month of 2027 from April: a whole hunt, start to piece', () => {
+  const NEW = MONTHLY_EVENTS.filter((e) => e.month >= '2027-04');
+  it('there are eight, April to November', () => { expect(NEW.map((e) => e.month)).toEqual(['04', '05', '06', '07', '08', '09', '10', '11'].map((m) => `2027-${m}`)); });
+  it.each(NEW.map((e) => [e.month, e]))('%s: five things at five spots, kept across walks, the fifth gives its piece (in the catalogue), once', (month, e) => {
+    const now = startOf(e);
+    setMonthly(true);
+    const progression = createProgression(memoryStorage());
+    const make = () => hf.holidayFinds(new THREE.Scene(), { areaId: e.area, pick: 'off', seed: 7, now, owned: progression.state.unlocked.accessories, monthly: progression.state.monthly });
+    const toasts = [], sounds = [];
+    const ctx = { progression, log: { count: () => 0, mark: () => {} }, hud: { toast: (t) => toasts.push(t) }, audio: { fanfare: () => sounds.push('fanfare') }, fx: null, cat: null, now };
+    const one = make();
+    expect(one.finds.length).toBe(5);
+    expect(one.intro).toContain('5');
+    expect(CATALOG.accessories[e.piece]).toBeTruthy();
+    for (const f of one.finds.slice(0, 2)) expect(one.handle({ find: f, by: 'me', petName: null }, ctx)).toBe(true);
+    expect(toasts[1]).toContain('2 of 5');
+    expect(progression.state.unlocked.accessories).not.toContain(e.piece);
+    const two = make();
+    expect(two.finds.length).toBe(3);
+    for (const f of two.finds) two.handle({ find: f, by: 'me', petName: null }, ctx);
+    expect(toasts.at(-1)).toContain(CATALOG.accessories[e.piece].name);
+    expect(sounds).toEqual(['fanfare']);
+    expect(progression.state.unlocked.accessories).toContain(e.piece);
+    expect(make()).toBe(null); // the piece is hers: the things stop appearing
+  });
+  it('every look is a small cheap group of the holiday kit (under 200 triangles), and every plan thing is drawn', () => {
+    setMonthly(true);
+    for (const e of NEW) {
+      const live = hf.holidayFinds(new THREE.Scene(), { areaId: e.area, pick: 'off', seed: 7, now: startOf(e) });
+      for (const f of live.finds) { let tri = 0; f.group.traverse((o) => { if (o.isMesh && o !== f.twinkle) tri += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); expect(tri, e.month).toBeGreaterThan(0); expect(tri, e.month).toBeLessThan(200); }
+    }
+  });
+});
+
+describe('the Seaside, Fairground and Treehouse spots are proven against the built place', () => {
+  const BUILD = { seaside: '../src/world/seaside.js', fair: '../src/world/fair.js', treehouse: '../src/world/treehouse.js' };
+  describe.each(Object.keys(BUILD))('%s', (areaId) => {
+    let area;
+    let reach;
+    beforeAll(async () => {
+      const { isWalkableAt } = await import('../src/player.js');
+      const { floodFrom } = await import('./helpers/flood.js');
+      area = (await import(BUILD[areaId])).build(new THREE.Scene());
+      reach = floodFrom(area, area.spawn, (x, z) => isWalkableAt(area, x, z));
+    }, 60_000);
+    it('five spots: on open ground, reached on foot, 15 m from the spawn, in the core, clear of colliders, mice and collectibles, 3 m from the yarn, apart', async () => {
+      const { isWalkableAt } = await import('../src/player.js');
+      const { GOLD_MICE } = await import('../src/goldmice.js');
+      const { yarnSpotsFor } = await import('../src/propsets.js');
+      const { SPAWN_CLEAR, PICKUP } = await import('../src/foundwear/rules.js');
+      const spots = mf.spotsOf(areaId), b = area.core ?? area.bounds;
+      expect(spots.length).toBeGreaterThanOrEqual(5);
+      for (const [x, z] of spots) {
+        const tag = `${areaId} ${x},${z}`;
+        expect(isWalkableAt(area, x, z), tag).toBe(true);
+        expect(reach.reachesWithin(x, z, PICKUP.r), tag).toBe(true);
+        expect(Math.hypot(x - area.spawn.x, z - area.spawn.z), tag).toBeGreaterThanOrEqual(SPAWN_CLEAR);
+        expect(x >= b.minX + 1.5 && x <= b.maxX - 1.5 && z >= b.minZ + 1.5 && z <= b.maxZ - 1.5, tag).toBe(true);
+        for (const c of area.colliders) expect(Math.hypot(x - c.x, z - c.z), `${tag} collider`).toBeGreaterThan(c.r + 0.5);
+        for (const m of GOLD_MICE[areaId] ?? []) expect(Math.hypot(x - m.x, z - m.z), `${tag} mouse`).toBeGreaterThanOrEqual(2);
+        for (const c of area.collectibles ?? []) expect(Math.hypot(x - c.x, z - c.z), `${tag} collectible`).toBeGreaterThanOrEqual(2);
+        for (const y of yarnSpotsFor(areaId)) expect(Math.hypot(x - y.x, z - y.z), `${tag} yarn`).toBeGreaterThanOrEqual(3);
+        for (const [ox, oz] of spots) if (ox !== x || oz !== z) expect(Math.hypot(x - ox, z - oz), `${tag} apart`).toBeGreaterThanOrEqual(3);
+        const marks = [...(area.pois ?? []), ...(area.scenics ?? []), ...(area.perches ?? []).filter((p) => p.label)];
+        for (const m of marks) expect(Math.hypot(x - m.x, z - m.z), `${tag} point of interest`).toBeGreaterThanOrEqual(1.5);
+      }
+    });
+  });
+});
+
 describe('the pieces', () => {
-  it('are prizes in the catalog, never sold or traded, hats of the cheap kind, named alike in both sets', () => {
+  it('are prizes in the catalog, never sold or traded, of the cheap kind, named alike in both sets', () => {
     for (const r of MONTHLY_WEAR) {
       const a = CATALOG.accessories[r.id];
       expect(a).toBe(MONTHLY_CATALOG[r.id]);
-      expect(a.prize).toBe(true); expect(a.price).toBe(0); expect(a.slot).toBe('head'); expect(a.monthly).toMatch(/^20\d\d-\d\d$/);
+      expect(a.prize).toBe(true); expect(a.price).toBe(0); expect(['head', 'collar', 'neck', 'back']).toContain(a.slot); expect(a.slot).toBe(r.slot); expect(a.monthly).toMatch(/^20\d\d-\d\d$/);
       expect(isPrizeAccessory(r.id)).toBe(true); expect(isTradeableAccessory(r.id)).toBe(false);
       expect(bannedIn(r.name())).toBe(null);
       expect(withOffWords(() => r.name())).toBe(r.name());
       for (const breed of PRESETS) {
-        const bare = buildCat(breed, { head: null }), worn = buildCat(breed, { head: r.id });
+        const bare = buildCat(breed, { [r.slot]: null }), worn = buildCat(breed, { [r.slot]: r.id });
+        expect(triangles(worn) - triangles(bare), `${r.id} ${breed}`).toBeGreaterThan(0);
         expect(triangles(worn) - triangles(bare), `${r.id} ${breed}`).toBeLessThanOrEqual(900);
       }
     }
@@ -226,8 +319,21 @@ describe('save format 6: the hunt carries over between walks', () => {
     const out = sanitizeSave({ version: 4, format: 5, points: 12 });
     expect(out.monthly).toEqual(emptyMonthly());
     expect(out.format).toBe(SAVE_FORMAT);
-    expect(SAVE_FORMAT).toBe(6);
+    expect(SAVE_FORMAT).toBeGreaterThanOrEqual(6); // the hunt arrived in 6
     expect(out.points).toBe(12);
+  });
+  it('format 8: a 2027 monthly accessory id survives a format-8 save, and a format-7 save with one loads as format 8', () => {
+    const ids8 = ['petalcollar', 'shellcharm', 'fireflylantern', 'leafscarf', 'kitetail', 'acornsatchel', 'eggbonnet', 'pumpkinhat'];
+    const kept = sanitizeSave({ version: 4, format: 8, unlocked: { accessories: [...ids8, 'notathing'] }, equipped: { collar: 'petalcollar' } });
+    for (const id of ids8) expect(kept.unlocked.accessories).toContain(id);
+    expect(kept.unlocked.accessories).not.toContain('notathing');
+    expect(kept.equipped.collar).toBe('petalcollar');
+    expect(kept.format).toBe(SAVE_FORMAT);
+    const old = sanitizeSave({ version: 4, format: 7, unlocked: { accessories: ['petalcollar', 'notathing'] } });
+    expect(old.unlocked.accessories).toContain('petalcollar');
+    expect(old.unlocked.accessories).not.toContain('notathing');
+    expect(old.format).toBe(SAVE_FORMAT);
+    expect(SAVE_FORMAT).toBeGreaterThanOrEqual(8); // the 2027 accessory ids arrived in 8
   });
   it('the merge is the union of the finds of the same month, and the later month stands otherwise', () => {
     const a = { month: '2027-02', found: ids('2027-02', 0, 2) }, b = { month: '2027-02', found: ids('2027-02', 2, 4) };

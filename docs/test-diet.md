@@ -1,0 +1,49 @@
+# The test diet
+
+## Why
+
+The suite had grown to about 30,000 tests in about 1,500 files. CI ran `npx vitest run --shard=N/4` at 6-10 minutes a
+shard, and a full run on one busy Mac took 30-37 minutes. Most of the growth is beauty passes that each added a new
+test file pinning exact numbers. The goal: about 15-18k tests, a full single-Mac run of 10-12 minutes, CI at 5-6
+minutes, with no loss of protection.
+
+## The rules (owner's decision 2026-12-08)
+
+"Never skip, disable or weaken a test" holds everywhere EXCEPT a test-diet PR that proves all of:
+
+(a) line AND branch coverage over src/ drop no more than 0.5 points vs `test/fixtures/test-diet-baseline.json`
+(`node scripts/testdiet.mjs --check`);
+
+(b) untouched: flat-trace fixtures and `test/flattrace*.test.js`, every save-format/save-keys/sanitizer/catmerge/cloud
+test, the security scans (htmlsink, CSP, eval/inline checks), `scripts/smoke.mjs`, walk simulations
+(`*.walk.test.js`), size budgets (`budget*.test.js`, buildjson);
+
+(c) nothing that guarded behaviour is lost: an exact pinned number may become a CEILING at today's value, a behaviour
+assertion is kept, moved into the consolidated test as a table row, or shown redundant (name the kept test that
+asserts it);
+
+(d) the PR body has a before/after table: files, tests, full-suite time, coverage (line, branch).
+
+## The protected list
+
+Exactly (b) above. A diet PR does not edit these files at all.
+
+## Tools
+
+- `node scripts/testdiet.mjs --record` runs the full suite with coverage and rewrites the baseline fixture. Only the
+  first step and an owner-approved re-baseline do this.
+- `node scripts/testdiet.mjs --check` runs the same and fails on a coverage drop over 0.5 points; it prints the
+  before/after table to paste into the PR. It honours `VITEST_MAX_WORKERS`.
+- `grid(items, { keep, sample, seed })` in `test/helpers/grid.js`: a table test runs the `keep` items plus a seeded
+  sample on pull requests, and every item when `WW_TEST_GRID=full`. The nightly workflow
+  (`.github/workflows/nightly-full.yml`) runs the full grid and the coverage check; it is not a required check.
+- Coverage is off unless `--coverage` is passed; reports land in `coverage/` (gitignored).
+
+## The steps
+
+0. Tooling, the baseline and this page (no test changes).
+1-3. Beauty-pass files folded into one contract file per area (`<area>.contract.test.js`), rows instead of files.
+4. Grids sampled on pull requests, the full grid nightly.
+5. Later: duplicates found by per-test coverage.
+
+New beauty passes add rows to their area's contract file, not a new test file.
