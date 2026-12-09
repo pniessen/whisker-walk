@@ -22,11 +22,21 @@ const CSS = `.bar{background:#ddd;border-radius:5px;height:10px;margin:3px 0}.ba
 .cols{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:760px){.cols{grid-template-columns:1fr 1fr}}
 .card{background:#fff;border-radius:8px;padding:8px 10px;box-shadow:0 1px 2px #0002}ol,ul{margin:4px 0;padding-left:20px}li{margin:2px 0}
 .chip{display:inline-block;border-radius:10px;padding:0 8px;font-size:12px;font-weight:600;color:#fff;margin-right:6px}.g{background:#2a8a3c}.a{background:#c98a00}.r{background:#c0392b}.x{background:#777}
-.n{color:#666;font-size:13px}details summary{cursor:pointer;font-weight:600}`;
+.card table{border-collapse:collapse;font-size:14px;width:100%}td,th{padding:2px 6px;text-align:left}.n{color:#666;font-size:13px}details summary{cursor:pointer;font-weight:600}`;
 
 export function renderPage(all) {
   const h = [`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Production line</title><style>${CSS}</style></head><body>`];
   h.push(`<h1>Production line</h1><div class="n">as of ${esc(all.asOf.slice(11, 16))} UTC (${esc(all.asOf.slice(0, 10))})</div>`);
+  if (all.hardware) {
+    const p = (v) => (v == null ? 'n/a' : v.toFixed(1) + '%');
+    h.push('<div class="card"><b>Merged-work utilization</b> <span class="n">= busy x yield</span><table>');
+    h.push('<tr><th></th><th>util</th><th>busy</th><th>yield</th><th>load&gt;1/core</th></tr>');
+    for (const w of ['24h', '7d']) for (const k of ['combined', 'laptop', 'mini']) {
+      const x = all.hardware[w][k];
+      h.push(`<tr><td>${w} ${k}</td><td><b>${p(x.utilization)}</b></td><td>${p(x.busy)}</td><td>${p(x.yield)}</td><td><span class="chip ${x.hotPct > 10 ? 'r' : 'g'}">${p(x.hotPct)}</span></td></tr>`);
+    }
+    h.push('</table></div>');
+  }
   if (all.flow) {
     const f = all.flow, med = Object.entries(f.medians || {}).map(([k, v]) => `${esc(k)} ${esc(v)}m`).join(' · ');
     h.push(`<div class="card"><b>Flow</b> <span class="chip ${f.outrunsMerging ? 'r' : 'g'}">${f.outrunsMerging ? 'production outruns merging' : 'merging keeps up'}</span><br>finished ${esc(f.finishedPerHour ?? '?')}/h · merged ${esc(f.mergedPerHour)}/h (${esc(f.merged24h)} in 24 h) · ${esc(f.waiting)} PRs waiting${med ? `<div class="n">median minutes per lane: ${med}</div>` : ''}</div>`);

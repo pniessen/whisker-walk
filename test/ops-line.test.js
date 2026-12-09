@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { mergeRate, flow, capacityLine, parseJobs, parseLanes, parseBacklog, classifyPr, deptKey, fromFiles, lastMerges } from '../scripts/ops/line.mjs';
+import { parseCsv, utilization, hardware, mergeRate, flow, capacityLine, parseJobs, parseLanes, parseBacklog, classifyPr, deptKey, fromFiles, lastMerges } from '../scripts/ops/line.mjs';
 import { renderPage } from '../scripts/ops/linepage.mjs';
 
 const fx = (f) => readFileSync(new URL(`./fixtures/ops/${f}`, import.meta.url), 'utf8');
@@ -58,5 +58,14 @@ describe('production line parsing', () => {
     const f = flow([{ roster: { finishedPerHour: 3, medianMinutesByLane: { L3: 40 }, last24h: { started: 5, finished: 4, failed: 1 } } }, {}], { perHour: 2, merged24h: 3, waiting: 7 });
     expect(f).toMatchObject({ finishedPerHour: 3, outrunsMerging: true, waiting: 7, medians: { L3: 40 } });
     expect(flow([{}], { perHour: 1, merged24h: 1, waiting: 0 }).finishedPerHour).toBe(null);
+  });
+  it('works out utilization, busy, yield and the load guard rail', () => {
+    const now = new Date('2026-12-09T01:00:00').getTime(), iso = (h, m) => new Date(2026, 11, 9, h, m).toISOString();
+    const load = parseCsv('time,load,mem,capacity,used,running\n2026-12-09 00:00:00,24,10,10,5,x\n2026-12-09 00:10:00,6,10,10,5,x');
+    const roster = parseCsv('name,machine,lane,weight,from,started,finished,minutes,exit,pr\na,m,L1,3,main,x,' + iso(0, 30) + ',10,0,7\nb,m,L1,,main,x,' + iso(0, 40) + ',5,0,8\nc,m,L1,2,main,x,' + iso(0, 40) + ',50,0,9');
+    const u = utilization(roster, load, new Set(['7', '8']), now, 864e5, 12);
+    // two 10-minute rows hold: 200 available and 100 used unit-minutes; merged = 3x10 + 2x5 = 40; hot only in the first row
+    expect(u).toMatchObject({ availableUM: 200, usedUM: 100, mergedUM: 40, hotMin: 10, spanMin: 20 });
+    expect(hardware(u)).toMatchObject({ utilization: 20, busy: 50, yield: 40, hotPct: 50 });
   });
 });
