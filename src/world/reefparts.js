@@ -297,7 +297,7 @@ export function drawSpawn(/** @type {ReturnType<typeof createKit>} */ kit, /** @
 // beauty round 5: no two clumps of one colour are quite the same colour (a seeded nudge of hue, saturation and lightness), and tips and rims run paler
 const _t = new THREE.Color();
 export function nudge(/** @type {number} */ hex, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) { return _t.setHex(hex).offsetHSL(a, b, c).getHex(); }
-export function coralGeometry(/** @type {ReturnType<typeof P.scatterCoralAll>[number]} */ k, /** @type {number} */ i) {
+export function coralGeometry(/** @type {Omit<ReturnType<typeof P.scatterCoralAll>[number], 'zone'>} */ k, /** @type {number} */ i) {
   const j = hash3(Math.round(k.x * 10), 1, Math.round(k.z * 10));
   const hue = nudge(COL.coral[k.hue], (j - 0.5) * 0.05, (j * 7 % 1 - 0.5) * 0.2, (j * 13 % 1 - 0.5) * 0.1);
   const deep = nudge(COL.coralDeep[k.hue], (j - 0.5) * 0.05, 0, (j * 5 % 1 - 0.5) * 0.08);

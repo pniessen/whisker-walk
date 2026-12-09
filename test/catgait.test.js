@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
 import { GAIT, trotShare, gaitBob, strideFor } from '../src/cat/gait.js';
+import { START_STOP } from '../src/cat/startstop.js';
 
 // The walk and the trot (cat walk and trot, round 1, src/cat/gait.js): the
 // footfalls go from a walk's lateral sequence to a trot's diagonal pairs, the
@@ -214,5 +215,134 @@ describe('the walk and the trot', () => {
     }
     expect(legX(b)).toEqual(legX(a));
     expect(b.userData.parts.body.position.y).toBe(a.userData.parts.body.position.y);
+  });
+});
+
+// Starting and stopping (cat gait round 2 item 5, src/cat/startstop.js): a short damped pitch and a
+// head dip on a start, a rock back and a fore-leg brace on a stop. Look only. `off` drops the
+// record every frame, which is the same cat as before this layer.
+describe('starting and stopping a walk', () => {
+  const crowd = () => buildCat('tabby', undefined, { simple: true });
+  const num = (o) => [o.rotation.x, o.rotation.y, o.rotation.z, o.position.x, o.position.y, o.position.z];
+  // speedAt(t) for t seconds from 0 (the clock runs from -1 s, so a cat stands 1 s first); one entry per frame
+  function drive(cat, speedAt, { secs = 2, off = false, reduced = false } = {}) {
+    const out = [];
+    for (let k = 0; k < Math.round(secs * 60); k++) {
+      const t = k * FPS - 1;
+      if (off) delete cat.userData.startStop;
+      animateCat(cat, 'follow', 100 + t, speedAt(t), reduced);
+      const p = cat.userData.parts;
+      out.push({ t, pitch: p.body.rotation.x, head: p.head.rotation.x, fore: p.legs[0].rotation.x, snap: [p.body, p.head, p.tail, ...p.legs].flatMap(num) });
+    }
+    return out;
+  }
+  const pair = (mk, f, o = {}) => [drive(mk(), f, o), drive(mk(), f, { ...o, off: true })];
+  const gap = (a, b, key = 'pitch') => a.map((r, i) => r[key] - b[i][key]);
+  const same = (a, b) => a.forEach((f, i) => f.snap.forEach((v, j) => expect(Math.abs(v - b[i].snap[j])).toBeLessThan(1e-9)));
+  // her speed as player.js eases it: a start from 0 at t = 0.5, a stop from 1.4 at t = 1.5
+  const startF = (t) => (t < 0.5 ? 0 : 1.4 * (1 - Math.pow(0.001, t - 0.5)));
+  const walkStopF = (t) => (t < 0 ? 0 : t < 1.5 ? 1.4 : 1.4 * Math.pow(0.001, t - 1.5));
+  const startMax = START_STOP.START.pitch, stopMax = START_STOP.STOP.pitch;
+
+  it('at a standstill nothing changes', () => {
+    const [a, b] = pair(make, () => 0);
+    same(a, b);
+  });
+
+  it('a start pitches the body nose-down by at most the stated maximum, and it is level again by 0.5 s', () => {
+    const [a, b] = pair(make, startF, { secs: 3 });
+    const d = gap(a, b), at = a.findIndex((f) => f.t >= 0.5);
+    expect(Math.max(...d.slice(at, at + 18))).toBeGreaterThan(startMax * 0.9);
+    expect(Math.max(...d)).toBeLessThanOrEqual(startMax + 1e-9);
+    expect(Math.min(...d)).toBeGreaterThanOrEqual(-1e-9); // never the wrong way
+    d.slice(at + 30).forEach((v) => expect(Math.abs(v)).toBeLessThan(1e-9));
+    expect(Math.max(...gap(a, b, 'head'))).toBeGreaterThan(0.01); // the head dips
+    expect(Math.max(...gap(a, b, 'head'))).toBeLessThanOrEqual(START_STOP.START.head + 1e-9);
+  });
+
+  it('a stop rocks back (nose-up) by at most the stated maximum and braces the fore legs, level by 0.5 s', () => {
+    const a = make();
+    const A = drive(a, walkStopF, { secs: 5 }), B = drive(make(), walkStopF, { secs: 5, off: true });
+    const stopAt = a.userData.startStop.stopAt, d = gap(A, B), fore = gap(A, B, 'fore');
+    expect(stopAt).toBeGreaterThan(0);
+    expect(Math.min(...d)).toBeLessThan(-stopMax * 0.9);
+    expect(Math.min(...d)).toBeGreaterThanOrEqual(-stopMax - 1e-9);
+    expect(Math.max(...fore)).toBeGreaterThan(START_STOP.STOP.brace * 0.9); // + is ahead: the fore legs brace forward
+    expect(Math.max(...fore)).toBeLessThanOrEqual(START_STOP.STOP.brace + 1e-9);
+    const late = A.map((f, i) => i).filter((i) => A[i].t + 100 > stopAt + 0.5);
+    expect(late.length).toBeGreaterThan(60);
+    late.forEach((i) => { expect(Math.abs(d[i])).toBeLessThan(1e-9); expect(Math.abs(fore[i])).toBeLessThan(1e-9); });
+    same(late.map((i) => A[i]), late.map((i) => B[i]));
+  });
+
+  it('at a steady speed the pose is exactly today\'s', () => {
+    for (const speed of [0.8, 1.4, 3.5]) {
+      const [a, b] = pair(make, () => speed);
+      same(a.slice(60), b.slice(60));
+    }
+  });
+
+  it('reduced motion adds nothing', () => {
+    const [a, b] = pair(make, (t) => (t < 0.5 ? 0 : t < 1.5 ? 1.4 : 0), { secs: 3, reduced: true });
+    same(a, b);
+  });
+
+  it('a crowd cat gets half of it; Hagrid none', () => {
+    const half = Math.max(...gap(...pair(crowd, startF, { secs: 2 })));
+    expect(half).toBeGreaterThan(startMax * 0.45);
+    expect(half).toBeLessThan(startMax * 0.55);
+    const hen = make('hagrid');
+    drive(hen, startF, { secs: 2 });
+    expect(hen.userData.startStop).toBeUndefined();
+  });
+
+  it('never moves the group, its heading, or the body\'s cached box', () => {
+    const cat = make();
+    cat.position.set(3, 0, -2); cat.rotation.y = 0.7;
+    const g = cat.userData.parts.body.geometry;
+    g.computeBoundingBox();
+    const box = g.boundingBox.clone();
+    for (let k = 0; k < 300; k++) {
+      animateCat(cat, 'follow', 100 + k * FPS, walkStopF(k * FPS - 1), false);
+      expect(cat.position.toArray()).toEqual([3, 0, -2]);
+      expect(cat.rotation.y).toBe(0.7);
+    }
+    expect(cat.userData.startStop.startAt).toBeGreaterThan(0); // it did fire
+    expect(cat.userData.startStop.stopAt).toBeGreaterThan(0);
+    expect(g.boundingBox.equals(box)).toBe(true);
+  });
+
+  it('a cat that starts and stops every frame never builds up or flutters', () => {
+    for (const mk of [crowd, make]) {
+      for (const run of [1, 2, 3, 7, 17]) {
+        const f = (t) => (Math.floor(Math.round((t + 1) * 60) / run) % 2 ? 0.12 : 0); // a square wave around 0.1 m/s
+        const [a, b] = pair(mk, f, { secs: 4 });
+        // a cat that had stood a while leans once on the first step; after that each flip is under the hold: no more
+        const d = gap(a, b);
+        expect(Math.max(...d)).toBeLessThanOrEqual(startMax + 1e-9);
+        expect(Math.min(...d)).toBeGreaterThanOrEqual(-1e-9);
+        d.slice(run + 30).forEach((v) => expect(Math.abs(v)).toBeLessThan(1e-9));
+      }
+      // a faster flip between standing and a real walk: bounded by the stated maxima, whatever the period
+      for (const run of [5, 12, 20, 30]) {
+        const f = (t) => (Math.floor(Math.round((t + 1) * 60) / run) % 2 ? 1.4 : 0);
+        const [a, b] = pair(mk, f, { secs: 6 });
+        const d = gap(a, b);
+        expect(Math.max(...d)).toBeLessThanOrEqual(startMax + 1e-9);
+        expect(Math.min(...d)).toBeGreaterThanOrEqual(-stopMax - 1e-9);
+        d.forEach((v, i) => i && expect(Math.abs(v - d[i - 1])).toBeLessThan(0.02)); // no jump from one frame to the next
+      }
+    }
+  });
+
+  it('two calls with the same inputs give the same pose', () => {
+    const f = (t) => (t < 0.5 ? 0 : t < 1.5 ? 1.4 : 0);
+    const a = drive(make(), f, { secs: 3 }), b = drive(make(), f, { secs: 3 });
+    expect(b.map((x) => x.snap)).toEqual(a.map((x) => x.snap));
+    const cat = make();
+    for (let k = 0; k < 90; k++) animateCat(cat, 'follow', 100 + k * FPS, f(k * FPS), false);
+    const once = cat.userData.parts.body.rotation.x;
+    animateCat(cat, 'follow', 100 + 89 * FPS, f(89 * FPS), false);
+    expect(cat.userData.parts.body.rotation.x).toBe(once);
   });
 });

@@ -36,8 +36,10 @@ export function renderPage(all) {
     const p = (v) => (v == null ? 'n/a' : v.toFixed(1) + '%');
     h.push('<div class="card"><b>Merged-work utilization</b> <span class="n">= busy x yield</span><table>');
     h.push('<tr><th></th><th>util</th><th>busy</th><th>yield</th><th>load&gt;1/core</th></tr>');
-    for (const w of ['24h', '7d']) for (const k of ['combined', 'laptop', 'mini']) {
+    for (const w of ['24h', '7d']) for (const k of ['combined', 'laptop', 'mini', 'gcp', 'cloud']) {
       const x = all.hardware[w][k];
+      if (!x) continue;
+      if (!x.availableUM) { h.push(`<tr><td>${w} ${k}</td><td colspan="4" class="n">no runs yet</td></tr>`); continue; }
       h.push(`<tr><td>${w} ${k}</td><td><b>${p(x.utilization)}</b></td><td>${p(x.busy)}</td><td>${p(x.yield)}</td><td><span class="chip ${x.hotPct > 10 ? 'r' : 'g'}">${p(x.hotPct)}</span></td></tr>`);
     }
     h.push('</table></div>');
@@ -57,13 +59,13 @@ export function renderPage(all) {
   if (all.held?.length) h.push(`<p class="n">Held: ${esc(all.held.join('; '))}</p>`);
   h.push('<h2>Next 10 per Mac</h2><div class="cols">');
   for (const m of all.macs) {
-    h.push(`<div class="card"><b>${esc(m.machine)}</b> <span class="n">${m.queued.length} queued${m.source === 'files' ? ' (from files)' : ''}</span><ol>`);
+    h.push(`<div class="card"><b>${esc(m.machine)}</b> <span class="n">${m.queued.length} queued${m.source === 'files' ? ' (from files)' : ''}${m.note ? ' - ' + esc(m.note) : ''}</span><ol>`);
     for (const j of m.queued.slice(0, 10)) h.push(`<li>${esc(j.name)}${j.lane ? ` <span class="n">${esc(j.lane)}</span>` : ''}${wt(j)}${j.after && j.after !== '-' ? ` <span class="n">after ${esc(j.after)}</span>` : ''}</li>`);
     h.push('</ol></div>');
   }
   h.push('</div><h2>In flight</h2><div class="cols">');
   for (const m of all.macs) {
-    h.push(`<div class="card"><b>${esc(m.machine)}</b> <span class="n">${m.running.length} jobs${m.capacity != null ? `, ${esc(m.usedUnits ?? 0)}/${esc(m.capacity)} units` : ''}${m.source === 'unreachable' ? ' (unreachable)' : ''}</span>${gauge(m)}<ul>`);
+    h.push(`<div class="card"><b>${esc(m.machine)}</b> <span class="n">${m.running.length} jobs${m.capacity != null ? `, ${esc(m.usedUnits ?? 0)}/${esc(m.capacity)} units` : ''}${m.source === 'unreachable' ? ' (unreachable)' : ''}${m.note ? ' - ' + esc(m.note) : ''}</span>${gauge(m)}<ul>`);
     for (const r of m.running) h.push(`<li>${esc(r.name)} <span class="n">${esc(r.lane || '')} ${esc(r.minutes)} min</span>${wt(r)}</li>`);
     h.push('</ul></div>');
   }
