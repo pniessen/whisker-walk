@@ -380,7 +380,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | walk.safety.test.js | game/walk.js | exact text/shape of code | C | 1 | 0 | 5 | 0 |  |
 | walkingname.test.js | customcats.js, progression.js, ui/dressingroom.js, ui/walkingname.js | forbidden text / purity | B | 0 | 1 | 0 | 2 |  |
 | walkresume.test.js | discoveries.js, enemies.js, game/walk.js, game/walkresume.js ...(+4) | forbidden text / purity | C | 1 | 0 | 0 | 1 | converted (fairsim groundSpot pin) |
-| waterdress.test.js | render/dusk.js, render/fishjump.js, render/quality.js, render/waterdress.js ...(+10) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 5 | 1 |  |
+| river.contract.test.js (was waterdress.test.js) | render/dusk.js, render/fishjump.js, render/quality.js, render/waterdress.js ...(+10) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 5 | 1 |  |
 | weather.test.js | game/walk.js, ground.js, render/sky.js, rng.js ...(+1) | exact text/shape of code | C | 1 | 0 | 7 | 0 |  |
 | woods.test.js | climbing.js, goldmice.js, player.js, race.js ...(+7) | forbidden text / purity | C | 0 | 1 | 0 | 1 |  |
 | wordids.test.js | clanwords.js, offclanwords.js, wordids.js, wordset.js + computed | exact text/shape of code | B | 0 | 1 | 1 | 0 |  |

@@ -1,3 +1,4 @@
+// The Moor: the one contract for the Moor dressing (src/world/moordress.js). Test diet step 5 (docs/test-diet.md): replaces test/moordress.test.js. New passes add rows here, not a new file.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { createHash } from 'node:crypto';

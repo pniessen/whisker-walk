@@ -64,7 +64,7 @@ const nearestLine = (lines, x, z) => {
 };
 
 // grass.js's WIND_DIR (x, z), restated so this module needs no render import;
-// test/moordress.test.js holds the two equal.
+// test/moor.contract.test.js holds the two equal.
 export const MOOR_WIND = Object.freeze([0.8, 0.6]);
 
 // The tors the clitter rings and everything else keeps off: the four scenery
