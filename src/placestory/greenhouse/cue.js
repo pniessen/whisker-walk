@@ -10,7 +10,7 @@ const d2 = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a
  * @param {{ no: number, teasel: Pt, ahead: Pt, held: boolean, high: { x: number, z: number, y: number }[], trips: number }} n @param {Pt} cat
  * @returns {Cue | null}
  */
-export function moonflowerCue({ no, teasel, ahead, held, high, trips }, cat) {
+export function bloomCue({ no, teasel, ahead, held, high, trips }, cat) {
   if (no === 0) return { key: 'follow', goal: { x: ahead.x, z: ahead.z }, n: Math.round(d2(ahead, BY_BUD)) };
   if (no === 1) return held ? { key: `water-${trips}`, goal: { x: BUD.x, z: BUD.z }, n: trips } : { key: `can-${trips}`, goal: { x: CAN_AT.x, z: CAN_AT.z }, take: [{ x: CAN_AT.x, z: CAN_AT.z }], n: trips };
   if (no === 2) {

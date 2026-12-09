@@ -1,6 +1,6 @@
 // THE MOONFLOWER, the Greenhouse's bonus story (a lazy chunk on the place story host, docs/story-host.md; the design is episode B of
-// docs/superpowers/specs/2026-12-09-bonus-episodes-design.md), only with ?moonflower=1 (src/moonflowerflag.js). A hedgehog, Teasel, waits
-// by a moonflower bud that has stayed shut all year. ONE STAGE A CALENDAR DAY, four days: she follows Teasel to the bud; carries the
+// docs/superpowers/specs/2026-12-09-bonus-episodes-design.md), only with ?teasel=1 (src/teaselflag.js). A hedgehog, Teasel, waits
+// by a Moonflower bud that has stayed shut all year. ONE STAGE A CALENDAR DAY, four days: she follows Teasel to the bud; carries the
 // small can to it (softly, or half spills); hops at the seed-fluffs caught in the court's baskets so Teasel can roll in them; and sits
 // still beside her while the flower opens. The keepsake is the Moonflower Pin. Saved in the Greenhouse's ordinary story record
 // (rules.js: no save change). Nothing in it speaks: no toast, no new button, nothing is lost and nothing can be failed for good; a
@@ -10,7 +10,7 @@ import * as P from './props.js';
 import { BUD, BY_BUD, START, WAYS, CAN_AT, FLUFFS, R } from './spots.js';
 import { STEP, dayStamp, moonDayAlways, stageDue, cleanBit, fluffBit, trip, softly, bloomStep, MOVING } from './rules.js';
 import { createGlimpse } from '../park/glimpse.js';
-import { moonflowerCue } from './cue.js';
+import { bloomCue } from './cue.js';
 import { cuesOn } from '../../cues.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -227,7 +227,7 @@ export function start(host) {
     cue() {
       if (no < 0) return null;
       const ahead = WAYS[Math.min(leg, WAYS.length - 1)];
-      return moonflowerCue({ no, teasel: here, ahead, held: !!host.holding(), high: fluffs.filter((f) => f.state === 'high').map((f) => f.at), trips }, host.cat.position);
+      return bloomCue({ no, teasel: here, ahead, held: !!host.holding(), high: fluffs.filter((f) => f.state === 'high').map((f) => f.at), trips }, host.cat.position);
     },
     dispose() { glimpse.stop(); if (running.now === live) running.now = null; },
     // (for the tests)

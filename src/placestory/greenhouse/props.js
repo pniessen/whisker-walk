@@ -1,5 +1,5 @@
 // The Moonflower's shapes: low-poly pieces folded into one vertex-coloured mesh each (one draw), sharing nothing, so the host frees them
-// at walk end. No text, no clock, no dice. Every mesh is named moonflowerStory:<name>.
+// at walk end. No text, no clock, no dice. Every mesh is named bloomStory:<name>.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../../render/materials.js';
@@ -30,7 +30,7 @@ function mesh(/** @type {string} */ name, /** @type {THREE.BufferGeometry[]} */ 
   const geo = mergeGeometries(parts);
   for (const p of parts) p.dispose();
   const m = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true, ...look }));
-  m.name = `moonflowerStory:${name}`;
+  m.name = `bloomStory:${name}`;
   m.castShadow = false;
   m.userData.noCast = true;
   return m;
@@ -45,7 +45,7 @@ export const teasel = () => mesh('teasel', [
   ...[-1, 1].map((s) => ball(0.04, NOSE, [s * 0.07, 0.25, 0.37])),
   ...[-1, 1].map((s) => ball(0.05, FACE, [s * 0.14, 0.04, 0.12], [1, 0.7, 1.4])),
 ]);
-// The moonflower's bud: a cluster of green sepals round a pale tip; the dry one is a brown husk. Facing every way.
+// The Moonflower's bud: a cluster of green sepals round a pale tip; the dry one is a brown husk. Facing every way.
 const sepals = (/** @type {number} */ body, /** @type {number} */ tip) => [
   ...[0, 1, 2, 3, 4, 5].map((i) => part(new THREE.SphereGeometry(0.22, 6, 5), body, [Math.sin((i * Math.PI) / 3) * 0.13, 0.4, Math.cos((i * Math.PI) / 3) * 0.13], [0.25 * Math.cos((i * Math.PI) / 3), 0, -0.25 * Math.sin((i * Math.PI) / 3)], [0.55, 1.5, 0.55])),
   ball(0.12, tip, [0, 0.72, 0], [1, 1.3, 1]),

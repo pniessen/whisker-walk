@@ -77,7 +77,6 @@ const KNOWN_GAPS = {
 /** @type {Record<string, string>} */
 const KNOWN_RECORD_GAPS = {
   farm: 'reserved with the story foundation (2026-12-03); no Farm story row yet. Saves may hold it, so it stays allowed',
-  greenhouse: 'reserved with the story foundation (2026-12-03); no Greenhouse story row yet. Saves may hold it, so it stays allowed',
 };
 // A story record that belongs to no single world.
 /** @type {Record<string, string>} */

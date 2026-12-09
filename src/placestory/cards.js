@@ -11,7 +11,7 @@ import { longDryNext } from './longdry/nextwords.js';
 import { soFarNow } from './longdry/sofar.js';
 import { PLACE_STORIES } from './list.js';
 import { raftOn } from '../raftflag.js';
-import { moonflowerOn } from '../moonflowerflag.js';
+import { teaselOn } from '../teaselflag.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
 import { cardHint } from './park/help.js';
 
@@ -147,7 +147,7 @@ const RAFT_CARD = {
     ? ['The planks are on your raft.', 'Something still glints out on the sandbar.']
     : ['An old raft. It needs five things.', 'First, planks: there is driftwood along the water’s edge.']),
 };
-// The Moonflower's card, only with ?moonflower=1 (the Greenhouse's usual card is back once the flower has opened).
+// The Moonflower's card, only with ?teasel=1 (the Greenhouse's usual card is back once the flower has opened).
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const MOONFLOWER_CARD = {
   title: 'The Moonflower',
@@ -161,7 +161,7 @@ const MOONFLOWER_CARD = {
   lines: (rec) => (rec?.done ? null : rec && rec.step ? MOONFLOWER_CARD.soFar?.(rec) ?? null : [MOONFLOWER_CARD.preview]),
 };
 /** @returns {Record<string, import('../types/placestory.js').StoryCardDef>} */
-export const cardsNow = () => ({ ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(moonflowerOn() ? { greenhouse: MOONFLOWER_CARD } : {}) });
+export const cardsNow = () => (raftOn() || teaselOn() ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}) } : STORY_CARDS);
 
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 

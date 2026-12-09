@@ -3541,18 +3541,18 @@ describe('pass 56', () => {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // THE MOONFLOWER (the bonus story, src/placestory/greenhouse/; docs/superpowers/specs/2026-12-09-bonus-episodes-design.md, episode B).
 // Rows: the day gate, the pure rules, the spots against the area's colliders, the register and the keepsake, and a bot through the four days.
-describe('the Moonflower: a bonus story, behind ?moonflower=1', () => {
+describe('the Moonflower: a bonus story, behind ?teasel=1', () => {
   let R, S, rulesM, hookM, listM, saveM, cardsM, flagM, progM, journalM, harnessM, running;
   beforeAll(async () => {
     [rulesM, S, hookM, listM, saveM, cardsM, flagM, progM, journalM, harnessM] = await Promise.all([
       import('../src/placestory/greenhouse/rules.js'), import('../src/placestory/greenhouse/spots.js'), import('../src/placestory/hook.js'),
-      import('../src/placestory/list.js'), import('../src/placestory/save.js'), import('../src/placestory/cards.js'), import('../src/moonflowerflag.js'),
+      import('../src/placestory/list.js'), import('../src/placestory/save.js'), import('../src/placestory/cards.js'), import('../src/teaselflag.js'),
       import('../src/progression.js'), import('../src/placestory/journalpage.js'), import('./helpers/walkharness.js'),
     ]);
     R = rulesM;
     ({ running } = await import('../src/placestory/greenhouse/index.js'));
   });
-  afterEach(() => { flagM.setMoonflowerForced(null); R.setMoonDayForced(null); });
+  afterEach(() => { flagM.setTeaselForced(null); R.setMoonDayForced(null); });
   const REC = { step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] };
 
   it('is off unless asked for: no row, no card, no journal page; on, all three', () => {
@@ -3560,7 +3560,7 @@ describe('the Moonflower: a bonus story, behind ?moonflower=1', () => {
     expect(cardsM.cardsNow().greenhouse).toBeUndefined();
     const stories = { greenhouse: { ...REC, step: 2 } };
     expect(journalM.storyPagesBelowHtml(stories)).not.toContain('The Moonflower');
-    flagM.setMoonflowerForced(true);
+    flagM.setTeaselForced(true);
     expect(hookM.storyRow('greenhouse')).toBe(listM.PLACE_STORIES.greenhouse);
     expect(cardsM.placeStoryCard('greenhouse', { placeStories: {} }, true).lines).toEqual(['A hedgehog waits beside a flower bud that has never opened.']);
     expect(cardsM.placeStoryCard('greenhouse', { placeStories: { greenhouse: { ...REC, step: 4, done: 1 } } }, true)).toBeNull();
@@ -3573,9 +3573,9 @@ describe('the Moonflower: a bonus story, behind ?moonflower=1', () => {
   it('saves in the Greenhouse’s existing record and hands out one thing to wear, once its bit is on', () => {
     expect(saveM.STORY_PLACE_IDS).toContain('greenhouse');
     expect(listM.PLACE_STORIES.greenhouse.record).toBeUndefined();
-    expect(progM.CATALOG.accessories.moonflowerpin).toMatchObject({ slot: 'collar', story: 'greenhouse', prize: true, price: 0 });
-    expect(progM.sanitizeSave({ version: 4, placeStories: { greenhouse: { keeps: 1 } } }).unlocked.accessories).toContain('moonflowerpin');
-    expect(progM.sanitizeSave({ version: 4, placeStories: { greenhouse: { keeps: 2 } } }).unlocked.accessories).not.toContain('moonflowerpin');
+    expect(progM.CATALOG.accessories.bloompin).toMatchObject({ slot: 'collar', story: 'greenhouse', prize: true, price: 0 });
+    expect(progM.sanitizeSave({ version: 4, placeStories: { greenhouse: { keeps: 1 } } }).unlocked.accessories).toContain('bloompin');
+    expect(progM.sanitizeSave({ version: 4, placeStories: { greenhouse: { keeps: 2 } } }).unlocked.accessories).not.toContain('bloompin');
   });
   it('opens one stage a calendar day, every walk with ?moonday=1, and none once told', () => {
     const rec = (step, day, done = 0) => ({ step, done, slot: [day] });
@@ -3622,11 +3622,11 @@ describe('the Moonflower: a bonus story, behind ?moonflower=1', () => {
     beforeAll(async () => {
       H = harnessM;
       await H.areas.ensureAll(['greenhouse']);
-      flagM.setMoonflowerForced(true);
+      flagM.setTeaselForced(true);
       await hookM.loadPlaceStory('greenhouse', false);
     });
     const was = {};
-    beforeEach(() => { Object.assign(was, { document: globalThis.document, innerWidth: globalThis.innerWidth, innerHeight: globalThis.innerHeight }); globalThis.document = H.fakeDocument(); globalThis.innerWidth = 375; globalThis.innerHeight = 812; flagM.setMoonflowerForced(true); });
+    beforeEach(() => { Object.assign(was, { document: globalThis.document, innerWidth: globalThis.innerWidth, innerHeight: globalThis.innerHeight }); globalThis.document = H.fakeDocument(); globalThis.innerWidth = 375; globalThis.innerHeight = 812; flagM.setTeaselForced(true); });
     afterEach(() => { Object.assign(globalThis, was); });
     const walker = (h, opts = {}) => {
       h.w.startWalk({ areaOverride: 'greenhouse', ...opts });
@@ -3723,7 +3723,7 @@ describe('the Moonflower: a bonus story, behind ?moonflower=1', () => {
       expect(b.rec().step).toBe(4);
       expect(b.rec().done).toBe(1);
       expect(b.rec().keeps & 1).toBe(1);
-      expect(h.progression.state.unlocked.accessories).toContain('moonflowerpin');
+      expect(h.progression.state.unlocked.accessories).toContain('bloompin');
       b.end();
       // ever after: nothing opens, the flower stays
       R.setMoonDayForced(true);
@@ -3734,13 +3734,13 @@ describe('the Moonflower: a bonus story, behind ?moonflower=1', () => {
     }, 60000);
   });
   it('the cue names the day’s one thing', async () => {
-    const { moonflowerCue } = await import('../src/placestory/greenhouse/cue.js');
+    const { bloomCue } = await import('../src/placestory/greenhouse/cue.js');
     const base = { teasel: S.START, ahead: S.WAYS[0], held: false, high: S.FLUFFS, trips: 0 };
-    expect(moonflowerCue({ ...base, no: 0 }, S.START).key).toBe('follow');
-    expect(moonflowerCue({ ...base, no: 1 }, S.START)).toMatchObject({ key: 'can-0', goal: S.CAN_AT });
-    expect(moonflowerCue({ ...base, no: 1, held: true }, S.START)).toMatchObject({ key: 'water-0', goal: S.BUD });
-    expect(moonflowerCue({ ...base, no: 2 }, S.START).take).toHaveLength(3);
-    expect(moonflowerCue({ ...base, no: 3 }, S.START).goal).toEqual(S.BY_BUD);
-    expect(moonflowerCue({ ...base, no: -1 }, S.START)).toBeNull();
+    expect(bloomCue({ ...base, no: 0 }, S.START).key).toBe('follow');
+    expect(bloomCue({ ...base, no: 1 }, S.START)).toMatchObject({ key: 'can-0', goal: S.CAN_AT });
+    expect(bloomCue({ ...base, no: 1, held: true }, S.START)).toMatchObject({ key: 'water-0', goal: S.BUD });
+    expect(bloomCue({ ...base, no: 2 }, S.START).take).toHaveLength(3);
+    expect(bloomCue({ ...base, no: 3 }, S.START).goal).toEqual(S.BY_BUD);
+    expect(bloomCue({ ...base, no: -1 }, S.START)).toBeNull();
   });
 });
