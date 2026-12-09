@@ -112,7 +112,7 @@ export const COW_LOOKS = Object.freeze({
   calf: { coat: 0xc9a070, belly: 0xeedfc2, shade: 0xa57c50, face: 0xc49a68, leg: 0xc9a070, lower: 0xb08658, ear: 0xb88a5a, tuft: 0x8a6a48, muzzle: 0x6a5048, nostril: 0x2a2220, ring: 0xf6ecd8, lid: 0xc49a68, horns: false },
 });
 // The top of her back, in the model's own metres: COW.SIZE times this is
-// COW.BACK_Y, the perch a cat sits on (test/farmanimals.test.js holds it there).
+// COW.BACK_Y, the perch a cat sits on (test/farm.contract.test.js holds it there).
 export const COW_BACK = 1.364;
 // Where her joints are, for farmanimals.js: the length of a leg above and
 // below the knee or hock, and how her head hangs at rest.
