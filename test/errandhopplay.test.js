@@ -16,6 +16,7 @@ import { placeBudget } from '../src/placephysics.js';
 import { isWadeableAt } from '../src/player.js';
 import { BASE_ABILITIES } from '../src/traversal.js';
 import { FLAT_GROUND } from '../src/ground.js';
+import { grid } from './helpers/grid.js';
 
 const JUMP_SKILLS = ['spring-paws', 'sure-claws', 'fence-runner'];
 const SKILL_SETS = Array.from({ length: 1 << JUMP_SKILLS.length }, (_, n) => JUMP_SKILLS.filter((_s, i) => n & (1 << i)));
@@ -130,7 +131,9 @@ describe.each(JOB_PLACES)('the hop course of %s, played on a walk', (place) => {
   }, 240_000);
   afterAll(() => h?.w.endWalk());
 
-  it.each(SKILL_SETS.map((s) => [s.join(' + ') || 'no jump skill', s]))('can be finished with %s', (_name, skills) => {
+  // PRs: none, each skill alone and all three, plus one seeded pair (more skills only ever make a course easier); WW_TEST_GRID=full runs all eight.
+  const SKILL_ROWS = SKILL_SETS.map((s) => [s.join(' + ') || 'no jump skill', s]);
+  it.each(grid(SKILL_ROWS, { keep: SKILL_ROWS.filter(([, s]) => s.length <= 1 || s.length === JUMP_SKILLS.length), sample: 1, seed: 'errandhopplay' }))('can be finished with %s', (_name, skills) => {
     expect(play(place, session, cells, skills)).toBe(ERRAND_SPOTS[place].hop.course.length);
   }, 120_000);
 });
