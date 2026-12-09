@@ -13,7 +13,7 @@ import { track } from '../diagnostics.js';
 
 /** @typedef {import('../types/placestory.js').StoryHost} StoryHost */
 /** @typedef {import('../types/placestory.js').PlaceStoryChange} PlaceStoryChange */
-/** @typedef {{ place: string, session: import('../types/placestory.js').StorySession, resumed: boolean, note: (where: string, err: unknown) => void, walk: Record<string, unknown> }} Start */
+/** @typedef {{ place: string, session: import('../types/placestory.js').StorySession, resumed: boolean, note: (where: string, err: unknown) => void, walk: Record<string, unknown>, cues?: typeof import('./cuestory.js') | null }} Start */
 /**
  * @typedef {{ scene: import('three').Scene, areaData: import('../types/placestory.js').StoryAreaData, ground: { y(x: number, z: number): number },
  *   progression: { state: import('../types/save.js').State, savePlaceStory(apply: (state: import('../types/save.js').State) => boolean): boolean },
@@ -35,7 +35,7 @@ function freeObject(/** @type {import('three').Object3D} */ object) {
 }
 
 /** @param {import('../types/placestory.js').PlaceStory} story @param {Start} start */
-export function createPlaceStory(story, { place, session, resumed, note, walk }) {
+export function createPlaceStory(story, { place, session, resumed, note, walk, cues: cueMod }) {
   const w = /** @type {Walk} */ (/** @type {unknown} */ (walk));
   const added = /** @type {import('three').Object3D[]} */ ([]);
   const pushed = /** @type {[object[], object][]} */ ([]);
@@ -142,6 +142,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
 
   globalThis.addEventListener?.('pagehide', onHide);
   let live = /** @type {import('../types/placestory.js').StoryLive | null} */ (null);
+  /** @type {{ update(dt: number, cat: { x: number, z: number }, live: unknown): void, afterCamera(dt: number): void, dispose(): void, open: string | null } | null} */ let cues = null;
   let gone = false;
   function dispose() {
     if (gone) return;
@@ -151,6 +152,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     globalThis.removeEventListener?.('pagehide', onHide);
     goalsChip(false);
     w.hud.setToastHold?.(false);
+    try { cues?.dispose(); } catch (err) { note('area', err); }
     try { live?.dispose?.(); } catch (err) { note('area', err); }
     for (const id of items) drop(String(id));
     for (const [from, thing] of pushed) { const i = from.indexOf(thing); if (i >= 0) from.splice(i, 1); }
@@ -165,6 +167,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
   // A second cat joining on this screen pauses the story; what it has put in the world stays.
   const on = () => !coop.two;
 
+  cues = cueMod?.createStoryCues(host) ?? null; // ?cues=1: the shared marks and help ladder for the open step (cuestory.js; hook.js fetched it)
   live = safe(() => story.start(host), null);
   if (!live) { dispose(); return null; }
 
@@ -173,6 +176,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     host,
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('three').Vector3} */ catPos) {
       safe(() => (on() ? live?.update?.(dt, t, catPos) : live?.paused?.()), undefined);
+      safe(() => cues?.update(dt, catPos, on() ? /** @type {never} */ (live) : null), undefined);
       if (key === 'longdry') { const busy = api.busy(); goalsChip(busy); w.hud.setToastHold?.(busy); }
     },
     // The interact line, offered over whatever else was chosen (game/interactions.js): a story speaks only by its own things.
@@ -196,7 +200,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
       setPrompt(line);
     },
     // After player.update has placed the follow camera: a story's cut sequence writes the camera last (the apprentice ceremony).
-    afterCamera(/** @type {number} */ dt) { if (on()) safe(() => live?.afterCamera?.(dt), undefined); },
+    afterCamera(/** @type {number} */ dt) { if (on()) safe(() => { live?.afterCamera?.(dt); cues?.afterCamera(dt); }, undefined); },
     // The walk has settled its view (walk.js, before the Ready and "Welcome back!" cards, which run no update).
     settled() { if (on()) safe(() => live?.settled?.(), undefined); },
     interact() { if (on()) safe(() => live?.interact?.(), undefined); },
@@ -209,6 +213,7 @@ export function createPlaceStory(story, { place, session, resumed, note, walk })
     softPaws: () => on() && safe(() => live?.softPaws?.() === true, false),
     // what the jump button would do by one of the story's things, for the paw's badge (game/tips.js), else null
     paw: () => (on() ? safe(() => live?.paw?.() ?? null, null) : null),
+    cueOpen: () => !!cues?.open,
     dispose,
   };
   return api;
