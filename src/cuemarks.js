@@ -73,10 +73,10 @@ export function callRings(/** @type {() => { x: number, y?: number, z: number } 
     const p = at();
     g.visible = !!p;
     if (p) g.position.set(p.x, (p.y ?? 0) + 0.08, p.z);
-    ms.forEach((m, i) => {
-      const u = reduced ? 0.35 + 0.3 * i : (((t / 2.4 - i / 3) % 1) + 1) % 1;
+    for (let i = 0; i < ms.length; i++) { // (a plain loop: this runs every frame, and a callback would be a new one each time)
+      const m = ms[i], u = reduced ? 0.35 + 0.3 * i : (((t / 2.4 - i / 3) % 1) + 1) % 1;
       m.scale.setScalar(k * (0.4 + max * u)); /** @type {MeshBasicMaterial} */ (m.material).opacity = 0.9 * (1 - u) ** 1.1;
-    });
+    }
   };
   upd();
   return { obj: g, update(/** @type {number} */ dt) { t += dt; upd(); }, dispose: () => free(g, ms.map((m) => /** @type {MeshBasicMaterial} */ (m.material))) };
