@@ -17,6 +17,7 @@ import {
   LOFT_Y, CHICK_HOME, GUIDE_LOFT, ROUTE_HOME,
   KITE_STACK, KITE_NOTICE, KITE_LISTEN, KITE_REACH, KITE_RETRY, KITE_STAIRS, KITE_RUN, EAVE, KITE_CHILD,
   CHIMNEY_STACKS, CHIMNEY_ORDER, CHIMNEY_LISTEN, WARM_STACK, LEADER_PATH, LEADER_RETRY,
+  THIMBLE, LL_RIM, LL_NOTICE, LL_GUIDE_START, LL_DROP, LL_PERCH, LL_PATH, LL_START, HOME_RETRY,
 } from './roofsdata.js';
 
 registerJobText({
@@ -26,6 +27,8 @@ registerJobText({
   'roofs.job.kite.finish': () => phrase('roofs.job.kite.finish'),
   'roofs.job.chimneys.premise': () => phrase('roofs.job.chimneys.premise'),
   'roofs.job.chimneys.finish': () => phrase('roofs.job.chimneys.finish'),
+  'roofs.job.longleap.premise': () => phrase('roofs.job.longleap.premise'),
+  'roofs.job.longleap.finish': () => phrase('roofs.job.longleap.finish'),
 });
 registerRoofsActs();
 registerRoofsProps();
@@ -180,4 +183,47 @@ const CHIMNEYS = Object.freeze({
   ],
 });
 
-export const RECIPES = Object.freeze([JOB, KITE, CHIMNEYS]);
+// ---- the Long Leap job ------------------------------------------------------------------------------------------------------------
+// The Rooftops' front door for the Long Leap (design 2026-12-09): a pigeon drops a thimble on the lantern roof; the tank's rim shows the lock (the 🏹, src/trials/wants.js); the pigeon
+// leads her down and west over the three side-return leaps to the trial's start; the trial's own offer ("Level up Long Leap now?") is step 3, and passing it takes her over the gap.
+// Offered only while the trial is ready and the skill is not held (needs: longleap, answered in game/walkjobs.js). offerOk on step 3 lets the trial's card appear while the job waits.
+const llGuide = () => ({ type: 'roofs-pigeon', who: 'guide', look: 'guide', at: at3(LL_GUIDE_START), yaw: Math.PI / 2, path: LL_PATH.map(at3) });
+const thimble = () => ({ type: 'roofs-thimble', who: 'thimble', at: at3(THIMBLE) });
+
+const LONG_LEAP = Object.freeze({
+  id: 'roofs-long-leap', place: 'roofs', needs: ['longleap'], noticeAt: LL_NOTICE, noticeY: 11, noticeR: 1.5, noticeStill: 0.6, icon: 'chick', premise: 'roofs.job.longleap.premise', finish: 'roofs.job.longleap.finish', ending: 'roofs-long-leap-coo',
+  cast: [llGuide(), thimble()], // the guide waits on the warehouse roof east of the lantern; the thimble is hidden until the pigeon drops it
+  // the lantern roof across the gap (the thimble's place), then the course's start on ext-7 where the pigeon waits
+  glimpse: [
+    { x: -29, y: 15, z: -31.5, lookX: THIMBLE.x, lookY: 12.8, lookZ: THIMBLE.z },
+  ],
+  steps: [
+    { // 1. the pigeon swoops over the lantern roof and drops something shiny; it glints there across the gap, and the pigeon coos from the rim
+      kind: 'listen', where: { x: LL_RIM.x, z: LL_RIM.z, y: LL_RIM.y, r: LL_RIM.r },
+      handoff: { sight: 'A pigeon flaps over the lantern roof and drops something shiny', at: at3(LL_DROP), sound: 'call', actor: { who: 'guide', act: 'walkTo', to: at3(LL_DROP) } },
+      beacon: { sight: 'the shiny thing sparkles on the far roof; the pigeon coos from the tank\'s rim', at: at3(THIMBLE), sound: 'call', actor: { who: 'guide', act: 'walkTo', to: at3(LL_PERCH) } },
+      notice: { x: THIMBLE.x, y: 13.4, z: THIMBLE.z }, state: 'she is at the tank\'s rim, looking across at the shiny thing', stamp: '✨',
+      kidSays: 'A pigeon dropped something shiny on the far roof! The gap is too wide for me yet, but I look across.',
+      fx: ['roofs-thimble-drop', 'callring'],
+    },
+    { // 2. the pigeon hops ahead and waits at each landing: down the warehouse, back to the extensions, west over the three little leaps to the course's start
+      kind: 'follow', where: { x: LL_START.x, y: LL_START.y, z: LL_START.z, r: 3 }, retry: at2(HOME_RETRY),
+      mover: { type: 'follow', path: LL_PATH.map((p) => ({ x: p.x, z: p.z, stop: 1.2 })), wake: 12, lag: 13, speed: 3.8, actor: { who: 'guide' } },
+      handoff: { sight: 'it coos from the rim and flies on', at: at3(LL_PERCH), sound: 'call', actor: { who: 'guide', act: 'call' } },
+      beacon: { sight: 'rings from the pigeon as it hops from roof to roof, and over the little gaps', at: at3(LL_PATH[1]), sound: 'call', actor: { who: 'guide', act: 'look' } },
+      notice: { x: LL_PATH[1].x, y: LL_PATH[1].y + 0.6, z: LL_PATH[1].z }, state: 'she is on the back extension where the leaping course starts, beside the pigeon', stamp: '🏙️',
+      kidSays: 'The pigeon hops ahead and waits for me at every roof, even over the little gaps! I follow it.',
+      fx: ['callring', 'spot'],
+    },
+    { // 3. the course's own marker glows here (🏹) and the pigeon waits on it; the trial card asks; on a pass she leaps the long gap and lands where the shiny thing lies
+      kind: 'reach', offerOk: true, where: { x: THIMBLE.x, y: THIMBLE.y, z: THIMBLE.z, r: 1.8 }, retry: at2(HOME_RETRY),
+      handoff: { sight: 'the pigeon waits on the glowing marker and coos', at: at3(LL_START), sound: 'call', actor: { who: 'guide', act: 'call' } },
+      beacon: { sight: 'far away the shiny thing sparkles on the lantern roof', at: at3(THIMBLE), sound: 'call', actor: { who: 'guide', act: 'call' } },
+      notice: { x: LL_START.x, y: LL_START.y + 0.6, z: LL_START.z }, state: 'she has leaped the long gap and is by the shiny thing', stamp: '🏹',
+      kidSays: 'The pigeon waits on the glowing marker, and the shiny thing sparkles far away. I learn the long leap, and sail across!',
+      fx: ['callring'],
+    },
+  ],
+});
+
+export const RECIPES = Object.freeze([JOB, KITE, CHIMNEYS, LONG_LEAP]);
