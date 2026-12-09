@@ -280,6 +280,8 @@ function subdivide(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} *
   // the Sailor's Neck Scarf (the Docks' supper story): white with navy stripes
   sailorneckscarf: { cloth: [0xf2f4f8, 0x8aa0cc, 0x1f3a78], stripe: 1, band: [0x1f3a78, 0x2f4f96], knot: [0x2f4f96, 0x1f3a78] },
   // The Leaf Scarf (November's monthly piece, src/monthly.js): gold, orange and russet checks on a russet band
+  // The Hare's Scarf (Pocket and the Snow's prize, Snowville): soft grey-brown and cream checks on a warm rose band
+  haresscarf: { cloth: [0xf2e8d8, 0xcdb9a0, 0x9a8068], band: [0xd9808a, 0xf0b0b4], knot: [0xcdb9a0, 0xf2e8d8] },
   leafscarf: { cloth: [0xf2d27a, 0xd8602c, 0x8a3a1c], band: [0x8a3a1c, 0xb0502a], knot: [0xd8602c, 0xf2a82c] },
 };
 const ginghamAt = (/** @type {Kerchief} */ L, /** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ cell) => (L.net ? L.cloth[1] : L.stripe ? L.cloth[(Math.floor(v / cell) & 1) * 2] : L.cloth[(Math.floor(u / cell) & 1) + (Math.floor(v / cell) & 1)]);
@@ -420,6 +422,7 @@ export const FOUND_NECKS = Object.freeze({
   sailorneckscarf: kerchief('sailorneckscarf'),
   prismcharm: kerchief('prismcharm'),
   snowflakescarf: kerchief('snowflakescarf'),
+  haresscarf: kerchief('haresscarf'),
   // the holiday outfits (src/foundwear/holidaywear.js)
   lightscarf: addLightScarf,
   candyscarf: kerchief('candyscarf'),
