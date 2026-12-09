@@ -125,8 +125,9 @@ const centreOf = (b) => {
 // added, never merged: +1 mesh -> 117 / 68 / 37,335 (merged 59 -> 60 / 30).
 // beauty-roofs (roofsbeauty.js, folded into the alley kit paint bucket: no mesh or caster added):
 // moss, litter, splashes, weeds and pot plants on the flat roofs, +1,827 -> 117 / 68 / 39,162.
-const MEASURED_BUILT = { meshes: 121, casters: 70, triangles: 39591 }; // + the chimney nook and its line (src/world/roofsnook.js): 4 meshes, 2 casters, drawn in the roofs' own paint material so they merge (the 117 meshes, 68 casters and 39162 triangles before), 429 triangles
-const MEASURED_MERGED = { meshes: 61, casters: 31, triangles: 39591 }; // 60, 30 and 39162 before the chimney nook
+const MEASURED_BUILT = { meshes: 122, casters: 70, triangles: 39843 }; // + the damp patches (ROF-3, src/world/roofspuddles.js): 1 mesh casting nothing, 252 triangles (121 / 39,591 before)
+// // + the chimney nook and its line (src/world/roofsnook.js): 4 meshes, 2 casters, drawn in the roofs' own paint material so they merge (the 117 meshes, 68 casters and 39162 triangles before), 429 triangles
+const MEASURED_MERGED = { meshes: 62, casters: 31, triangles: 39843 }; // 60, 30 and 39162 before the chimney nook
 const MEASURED_DRAWS = 0;
 const TOWN_TRIANGLES = 4960; // the far town's one mesh (Task A: 3,992 before; 4,964 until round two, Task E: its back rows lower, so their fronts have room for three lit windows fewer; 4,958 until Task G: its back row's tallest 2 m higher again, one window more)
 
@@ -2929,5 +2930,91 @@ describe('The Rooftops: the first roof, and the picture views', async () => {
     }
     expect(ROOFS_LIFE_SHOTS.guide.t).toBe(0);
     expect(ROOFS_LIFE_SHOTS.washing.t).toBe(240.5);
+  });
+});
+
+// =============================================================================
+// ROF-3 (src/world/roofspuddles.js): rain puddles in the low corners of the flat roofs she climbs to.
+// =============================================================================
+describe('The Rooftops: the puddles on the flat roofs (ROF-3)', async () => {
+  const { roofPuddleSpots, PUDDLE_DRY, PUDDLE_WET } = await import('../src/world/roofspuddles.js');
+  const { readFileSync } = await import('node:fs');
+  const damp = area.roofPuddles;
+  const spots = damp.userData.spots;
+  const blockOf = (id) => BLOCKS.find((b) => b.id === id);
+
+  it('is one mesh, casting nothing, in the scene, and the area keeps its empty puddle list', () => {
+    expect(damp.isMesh).toBe(true);
+    expect(damp.userData.noCast).toBe(true);
+    expect(scene.getObjectById(damp.id)).toBeTruthy();
+    expect(meshes.filter((m) => m.name === 'roofsPuddles')).toHaveLength(1);
+    expect(spots.length).toBeGreaterThan(3);
+    expect(area.puddles).toEqual([]); // she does not balk at them (avatar.js)
+    expect(area.colliders).toEqual(ROOFS_COLLIDERS.map((c) => ({ ...c })));
+  });
+
+  it('every puddle lies on its roof, on none of a path, a perch, a poi, a collectible or a pot plant', () => {
+    for (const p of spots) {
+      const b = blockOf(p.roof);
+      expect(p.x - p.r * 1.15).toBeGreaterThan(b.x0);
+      expect(p.x + p.r * 1.15).toBeLessThan(b.x1);
+      expect(p.z - p.r * 1.15).toBeGreaterThan(b.z0);
+      expect(p.z + p.r * 1.15).toBeLessThan(b.z1);
+      expect(area.ground.y(p.x, p.z)).toBeCloseTo(b.y, 6);
+      for (const c of ROOFS_TRAVERSAL.crossings) for (const q of c.points) expect(Math.hypot(q.x - p.x, q.z - p.z), c.id).toBeGreaterThan(p.r + 0.3);
+      for (const q of [...area.perches, ...area.pois, ...area.collectibles, ...damp.userData.pots]) expect(Math.hypot(q.x - p.x, q.z - p.z)).toBeGreaterThan(p.r + 0.4);
+      for (const c of area.colliders) expect(Math.hypot(c.x - p.x, c.z - p.z)).toBeGreaterThan(p.r + c.r);
+    }
+    expect(damp.userData.pots.length).toBeGreaterThan(0);
+  });
+
+  it('is the same scatter on two builds, and draws no random number', () => {
+    const again = build(new THREE.Scene()).roofPuddles;
+    expect(again.userData.spots).toEqual(spots);
+    expect(Array.from(again.geometry.attributes.position.array)).toEqual(Array.from(damp.geometry.attributes.position.array));
+    expect(readFileSync(new URL('../src/world/roofspuddles.js', import.meta.url), 'utf8')).not.toMatch(/Math\.random/);
+  });
+
+  it('is built dry: a dark damp colour only, and setWet gives it the water look and back', () => {
+    const m = damp.material;
+    expect(damp.userData.wet).toBe(false);
+    expect(m.color.getHex()).toBe(PUDDLE_DRY.color);
+    expect(m.opacity).toBe(PUDDLE_DRY.opacity);
+    expect(m.roughness).toBeGreaterThan(0.9);
+    expect(m.depthWrite).toBe(false);
+    damp.userData.setWet(true);
+    expect(m.color.getHex()).toBe(PUDDLE_WET.color);
+    expect(m.roughness).toBeCloseTo(0.12, 6); // the shared still-water preset
+    expect(m.opacity).toBe(PUDDLE_WET.opacity);
+    damp.userData.setWet(false);
+    expect(m.color.getHex()).toBe(PUDDLE_DRY.color);
+    expect(m.roughness).toBeGreaterThan(0.9);
+  });
+
+  it('lies flat, facing up, within the triangle ceiling', () => {
+    const g = damp.geometry;
+    const [P, I] = [g.attributes.position, g.index];
+    for (let i = 0; i < I.count; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(P, I.getX(i + k)));
+      expect(new THREE.Triangle(a, b, c).getNormal(new THREE.Vector3()).y).toBeGreaterThan(0.99);
+    }
+    expect(I.count / 3).toBe(spots.length * 36);
+    expect(budgetStats(scene).triangles).toBeLessThanOrEqual(60000);
+  });
+
+  it('none on a low tier, kept on a high one, and only on the climbable roofs', () => {
+    const lifeOn = (tier) => {
+      const a = build(new THREE.Scene());
+      const s = new THREE.Scene();
+      s.add(a.roofPuddles);
+      a.life({ scene: s, sun: { intensity: 1 }, fill: { intensity: 1 }, tier });
+      return [a.roofPuddles, s];
+    };
+    const [lo] = lifeOn({ name: 'low', shadows: false });
+    expect(lo.parent).toBe(null);
+    const [hi, s2] = lifeOn({ name: 'high', shadows: true });
+    expect(hi.parent).toBe(s2);
+    expect(roofPuddleSpots({ roofs: [], clear: () => true, avoid: [] })).toEqual([]);
+    for (const p of spots) expect(['flatHouse', 'roofTerrace', 'cornerShop', 'warehouse', 'garages', 'dormer']).toContain(p.roof.split('-')[0]);
   });
 });

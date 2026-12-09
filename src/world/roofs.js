@@ -16,7 +16,7 @@ import { STEP_MAX } from '../ground.js';
 import { createRoofsLife, mixHex } from '../roofslife.js';
 import { DRAWN_ID, ROOFS_BIRDS, flockPerches, perchIndex, roofsCritterSpawns } from './roofsflock.js';
 import { handAngles } from './clockhands.js';
-import { roofsBeauty } from './roofsbeauty.js'; import { addNook } from './roofsnook.js';
+import { roofsBeauty } from './roofsbeauty.js'; import { addNook } from './roofsnook.js'; import { roofPuddleSpots, roofPuddleMesh } from './roofspuddles.js';
 import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js'; import { addWindowFlicker } from './roofsglow.js';
 
 // =============================================================================
@@ -552,13 +552,13 @@ export function build(scene, { water, wind } = /** @type {any} */ ({})) { // esl
     drawAlley(AK, alley, M, ground);
     const drawn = []; // the birds' drawn perches (the header)
     drawYards(AK, alley, M, drawn);
-    // the beauty round (roofsbeauty.js): moss, litter, splashes, weeds and pot plants, into the alley kit paint bucket
+    const pots = /** @type {{ x: number, z: number }[]} */ ([]); // the beauty round (roofsbeauty.js): moss, litter, splashes, weeds and pot plants, into the alley kit paint bucket
     roofsBeauty({
       roofs: BLOCKS.filter((k) => k.kind === 'flat' && (FELT_PATCHES[k.id] ?? FELT_PATCHES[k.id.split('-')[0]] ?? GARDEN_ROOFS.has(k.id))),
       put: (geo, color) => AK.put('paint', M.paint, geo, { color, noCast: true }),
       clear: (roof, x, z, r, avoid) => feltClear(ground, roof.y, x, z, r, avoid),
-      avoid: FELT_KEEP_OUT,
-    });
+      avoid: FELT_KEEP_OUT, potSpots: pots,
+    }); const dampMesh = roofPuddleMesh(roofPuddleSpots({ roofs: BLOCKS.filter((k) => k.kind === 'flat'), clear: (roof, x, z, r, avoid) => feltClear(ground, roof.y, x, z, r, avoid), avoid: FELT_KEEP_OUT, others: [...plan.pois, ...plan.collectibles], pots }), pots); if (dampMesh) alley.add(dampMesh); // ROF-3 (roofspuddles.js): rain puddles in the low corners, one noCast mesh
     for (const m of AK.meshes()) alley.add(m);
     const terrace = new THREE.Group();
     terrace.name = 'roofsTerrace';
@@ -610,7 +610,7 @@ export function build(scene, { water, wind } = /** @type {any} */ ({})) { // esl
       scenics: plan.scenics.map((c) => ({ ...c })),
       critterSpawns: [], // the birds, below: one critter each, at its home (step 3)
       moments: [],
-      puddles: [],
+      puddles: [], roofPuddles: dampMesh, // puddles stays empty: the cat balks at an area's puddles (avatar.js), and these are damp patches
       groundBounce: ROOFS_GROUND_COLOR,
       skyDusk: { ...SKY_DUSK },
       skySunset: { ...SKY_SUNSET },

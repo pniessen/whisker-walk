@@ -265,6 +265,13 @@ export function createRoofsLife(area) {
     // The windows' flicker (world/roofsglow.js): none under reduced motion or on a low tier.
     const flick = lights?.windows?.userData.flicker ?? null;
     const flickAmp = reducedMotion || tier?.name === 'low' || tier?.shadows === false ? 0 : 1;
+    // The damp patches on the flat roofs (world/roofspuddles.js): none on a low tier.
+    const damp = area.roofPuddles ?? null;
+    if (damp && (tier?.name === 'low' || tier?.shadows === false)) {
+      damp.removeFromParent();
+      damp.geometry.dispose();
+      damp.material.dispose();
+    }
     function wind() {
       if (flick) {
         flick.uFlickT.value = walk;
