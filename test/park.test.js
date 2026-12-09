@@ -541,3 +541,89 @@ describe('grass beside the gravel walks', () => {
     }
   });
 });
+
+// PRK-2 (park beauty pass: dappled light under the trees, src/world/parkdapple.js): one merged noCast mesh of soft quads under
+// the ten widest crowns, the same on every build, a day look only, and none on the low tier.
+describe('City Park — dappled light under the trees (PRK-2)', async () => {
+  const { dappleTrees, dappleSpots, DAPPLE } = await import('../src/world/parkdapple.js');
+  const { PARK_PATHS } = await import('../src/world/park.js');
+  const { PARK_BENCHES, PARK_LAMPS } = await import('../src/world/parkbeauty.js');
+  const { trailReach } = await import('../src/world/pathribbon.js');
+  const { BENCH, CHILD, LIMB, HUNT, HUNT_RETRY } = await import('../src/jobs/places/park.js');
+  const { applyDusk } = await import('../src/render/dusk.js');
+  const low = { water: { quality: { name: 'low' } } };
+  const dapple = (scene) => scene.children.find((o) => o.name === 'parkDapple');
+  const verts = (mesh) => { const p = mesh.geometry.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getZ(i)]); };
+  const meshCount = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const triCount = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; }); return n; };
+  const segDist = (px, pz, [x1, z1, x2, z2]) => {
+    const dx = x2 - x1, dz = z2 - z1;
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(px - (x1 + t * dx), pz - (z1 + t * dz));
+  };
+
+  it('adds exactly one mesh: noCast, flat, additive, and no collider or perch', () => {
+    const { scene, area } = built();
+    const bare = built(low);
+    expect(meshCount(scene) - meshCount(bare.scene)).toBe(1);
+    const m = dapple(scene);
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(m.material.blending).toBe(THREE.AdditiveBlending);
+    m.geometry.computeBoundingBox();
+    expect(m.geometry.boundingBox.max.y).toBeLessThan(0.05);
+    expect(area.colliders).toEqual(bare.area.colliders);
+    expect(area.perches).toEqual(bare.area.perches);
+    expect(triCount(scene) - triCount(bare.scene)).toBe(dappleSpots(dappleTrees(scene)).length * 4);
+  });
+
+  it('shades the ten widest crowns, the oak with the golden mouse limb among them', () => {
+    const { scene } = built();
+    const trees = dappleTrees(scene);
+    expect(trees).toHaveLength(DAPPLE.trees);
+    expect(trees.some((t) => t.x === 4.5 && t.z === 27.3)).toBe(true);
+    const spots = dappleSpots(trees);
+    expect(spots.some((s) => Math.hypot(s.x - 4.5, s.z - 27.3) < 2.7)).toBe(true);
+  });
+
+  it('keeps every quad off the walks, the fountain, the benches, the lamps and the job spots', () => {
+    const { scene } = built();
+    const reach = trailReach(1.5, 'gravel');
+    const jobs = [BENCH, CHILD, LIMB, HUNT_RETRY, ...HUNT];
+    for (const [x, z] of verts(dapple(scene))) {
+      for (const p of PARK_PATHS) expect(segDist(x, z, p)).toBeGreaterThan(reach);
+      expect(Math.hypot(x, z - 20)).toBeGreaterThan(5.3); // the fountain's beds end at 5.04
+      expect(Math.hypot(x + 14, z - 2)).toBeGreaterThan(7.35); // the pond's shore stones
+      for (const [bx, bz] of PARK_BENCHES) expect(Math.hypot(x - bx, z - bz)).toBeGreaterThan(1.1);
+      for (const [lx, lz] of PARK_LAMPS) expect(Math.hypot(x - lx, z - lz)).toBeGreaterThan(0.6);
+      for (const j of jobs) expect(Math.hypot(x - j.x, z - j.z)).toBeGreaterThan(0.45);
+    }
+  });
+
+  it('is the same scatter on every build, drawn from no random stream', () => {
+    const a = Array.from(dapple(built().scene).geometry.attributes.position.array);
+    const spy = vi.spyOn(Math, 'random');
+    const b = Array.from(dapple(built().scene).geometry.attributes.position.array);
+    spy.mockRestore();
+    expect(b).toEqual(a);
+    expect(a.length).toBeGreaterThan(0);
+  });
+
+  it('is absent on the low tier and at dusk', () => {
+    expect(dapple(built(low).scene)).toBeUndefined();
+    const { scene, area } = built();
+    expect(dapple(scene).visible).toBe(true);
+    const sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight();
+    applyDusk({ scene, sun, fill, areaData: area });
+    expect(dapple(scene).visible).toBe(false);
+  });
+
+  it('stands still: no per-frame hook and no animated shader, so reduced motion changes nothing', () => {
+    const { scene } = built();
+    const m = dapple(scene);
+    const before = Array.from(m.geometry.attributes.position.array);
+    expect(m.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
+    expect(m.material.onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+    expect(Array.from(m.geometry.attributes.position.array)).toEqual(before);
+  });
+});

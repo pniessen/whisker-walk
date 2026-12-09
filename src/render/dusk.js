@@ -94,6 +94,9 @@ export function applyDusk(/** @type {{ scene: THREE.Scene, sun: THREE.Directiona
     } else if (o.userData?.duskWindow) {
       // ...and the Woods' cottages show their lit windows
       o.visible = true;
+    } else if (o.userData?.dayOnly) {
+      // ...and a day-only light (the Park's leaf-light dapples) goes out
+      o.visible = false;
     }
   });
   return look;
