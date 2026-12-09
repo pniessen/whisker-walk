@@ -14,7 +14,7 @@ import { nowSec } from '../game/util.js';
 import { placeInMouth } from '../carryables.js';
 import { leaveMouth } from '../carrylook.js';
 import { shareYarn, toyForState } from '../game/yarnshare.js';
-import { sheetTopFrom } from '../fightcam.js';
+import { sheetTopFrom } from '../sheettop.js';
 import { tickAutoSniff } from '../game/autosniff.js';
 import { coop } from '../coopseam.js';
 import { raceResult } from '../raceweekhook.js';
@@ -431,7 +431,7 @@ function walkFrame() {
       mapFrame.visitedScenics = session.scenicsVisited;
       mapFrame.camp = session.campMarker;
       mapFrame.posts = session.postMarkers;
-      mapFrame.ladder = session.areaId === 'reef'; mapFrame.guide = session.lesson?.open && session.lesson.tutorial?.step === 4 ? session.lesson.stray?.group.position ?? null : null; // the guided first walk's follow step (STEP.follow): the guide's dot
+      mapFrame.cuePin = session.cuePin ?? null; mapFrame.ladder = session.areaId === 'reef'; mapFrame.guide = session.lesson?.open && session.lesson.tutorial?.step === 4 ? session.lesson.stray?.group.position ?? null : null; // the guided first walk's follow step (STEP.follow): the guide's dot
       mapRemotes.length = 0;
       // a co-walker's dot from its first state, as its cat is drawn (remotecats.js)
       for (const r of session.remotes.placed) {

@@ -100,12 +100,14 @@ describe('visitBadgeHtml', () => {
 });
 
 describe('the home base on a visit', () => {
-  it('puts the visit pill in the top bar after the points and rank pills, before the Menu door', () => {
+  it('leaves the visit pill and the rank pill out of the top bar (owner, 2026-12-08): points, then the Menu door', () => {
     const { progression, hb } = setup();
     progression.recordVisit();
     hb.show();
     const h = doc.root.innerHTML;
-    expect(h).toMatch(/<\/h1><div class="hb-pill hb-points"[^>]*>[\s\S]*?<\/div><div class="hb-pill hb-rank">[\s\S]*?<\/div><div class="hb-pill dr-visit milestone">🎉 Visit 1<\/div><button class="hb-menu-btn"/);
+    expect(h).toMatch(/<\/h1><div class="hb-pill hb-points"[^>]*>[\s\S]*?<\/div><button class="hb-menu-btn"/);
+    expect(h).not.toContain('dr-visit');
+    expect(h).not.toContain('hb-rank');
   });
 
   it("a milestone visit whose celebration cannot open shows the welcome line and no celebration", () => {
@@ -288,12 +290,13 @@ describe('Start while a locked cat or a try-on is on show', () => {
     hb.show();
     dressingMock.walkingAs = 'Tabby';
     dressingMock.opts.onChange();
-    expect(doc.root.innerHTML).toContain('<button id="btn-start" class="primary">Explore as Tabby');
+    expect(doc.root.innerHTML).toMatch(/<button id="btn-start" class="primary">Explore [^<]+ as Tabby/); // at home it names the place too
     dressingMock.opts.onOpenSheet('journal');
     expect(doc.root.innerHTML).toContain('Explore as Tabby');
     dressingMock.walkingAs = null;
     dressingMock.opts.onOpenSheet(null);
-    expect(doc.root.innerHTML).toContain('<button id="btn-start" class="primary">Explore <');
+    expect(doc.root.innerHTML).toMatch(/<button id="btn-start" class="primary">Explore [^<]+<span/);
+    expect(doc.root.innerHTML).not.toContain('as Tabby');
   });
 });
 

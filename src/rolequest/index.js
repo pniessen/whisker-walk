@@ -24,8 +24,6 @@ import { plantsDeed, hurtDeed, sortDeed } from './deeds.js';
 import { storiesDeed, pathDeed, freshKillDeed } from './elderdeeds.js';
 import { createTrot, trotAllowed } from './trot.js';
 import { wanderDeed, nestDeed, hideDeed, mindDeed } from './queendeeds.js';
-import { markDeed, patrolDeed, strangerDeed, sendDeed } from './deputydeeds.js';
-import { rockDeed, peaceDeed, gatherDeed, callDeed } from './leaderdeeds.js';
 import { stepAside } from './aside.js';
 import { greyMuzzle, mossCollar, deputyScar } from './look.js';
 import { lineFor, ceremonyWords, storyFor } from './words.js';
@@ -44,7 +42,12 @@ const FACE_R = 5; // metres: an intruder this near is faced down by a leader (st
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 const MED = RANK_KEYS.medicine, ELD = RANK_KEYS.elder, QUE = RANK_KEYS.queen, DEP = RANK_KEYS.deputy, LEA = RANK_KEYS.leader;
-const DEEDS = { [MED]: [plantsDeed, hurtDeed, sortDeed], [ELD]: [storiesDeed, pathDeed, freshKillDeed], [QUE]: [wanderDeed, nestDeed, hideDeed], [DEP]: [markDeed, patrolDeed, strangerDeed], [LEA]: [rockDeed, peaceDeed, gatherDeed] };
+/** @typedef {import("./deeds.js").Tools} Tools */
+/** @type {Record<string, ((host: import("../types/placestory.js").StoryHost, place: string, tools: Tools) => import("./deeds.js").Deed)[]>} */
+const DEEDS = { [MED]: [plantsDeed, hurtDeed, sortDeed], [ELD]: [storiesDeed, pathDeed, freshKillDeed], [QUE]: [wanderDeed, nestDeed, hideDeed] };
+// The deputy's and the leader's deeds are a download of their own (seniordeeds.js), handed in before any controller is built.
+let senior = /** @type {typeof import('./seniordeeds.js')} */ (/** @type {unknown} */ (null));
+export const setSeniorDeeds = (/** @type {typeof import('./seniordeeds.js')} */ m) => { senior = m; DEEDS[DEP] = [m.markDeed, m.patrolDeed, m.strangerDeed]; DEEDS[LEA] = [m.rockDeed, m.peaceDeed, m.gatherDeed]; };
 const STATS = { [MED]: ['senses', 'senses', 'senses'], [ELD]: ['heart', 'agility', 'stealth'], [QUE]: ['heart', 'heart', 'senses'], [DEP]: ['senses', 'courage', 'courage'], [LEA]: ['courage', 'heart', 'courage'] }; // what each deed's place-job award grows
 // each quest's line family (words.js 'rq.<kind>.'), and the word in its award keys (never a family rank word)
 /** @type {Record<string, 'med' | 'el' | 'qu' | 'de' | 'le'>} */
@@ -181,7 +184,7 @@ export function createController(host, place, o) {
     }
     // the leader's third deed is on the Pines island, wherever her home is: her cats wait at the bridge, and it begins by itself
     if (rank && quest === LEA && !deed && !sceneAsked && place === 'pines' && bit() === 2 && clock > 2.5 && home() && !(/** @type {{ birthday?: unknown }} */ (host.session)).birthday) {
-      deed = gatherDeed(host, place, tools, /** @type {string} */ (home())); deedBit = 2; idle = GLINT_AFTER + 1;
+      deed = senior.gatherDeed(host, place, tools, /** @type {string} */ (home())); deedBit = 2; idle = GLINT_AFTER + 1;
       host.say(askLine(2));
     }
     if (deed) {
@@ -204,8 +207,8 @@ export function createController(host, place, o) {
         duty = wornEld
           ? { phase: 'run', d: storiesDeed(host, place, tools) }
           : wornQue ? { phase: 'run', d: mindDeed(host, place, tools) }
-            : wornDep ? { phase: 'run', d: sendDeed(host, place, tools) }
-              : wornLea ? { phase: 'run', d: callDeed(host, place, tools) }
+            : wornDep ? { phase: 'run', d: senior.sendDeed(host, place, tools) }
+              : wornLea ? { phase: 'run', d: senior.callDeed(host, place, tools) }
               : { phase: 'run', d: plantsDeed(host, place, tools, Math.floor((walk.seed ?? 0) % 7)) };
         host.say(lineFor(wornEld ? 'rq.el.duty.ask' : wornQue ? 'rq.qu.duty.ask' : wornDep ? 'rq.de.duty.ask' : wornLea ? 'rq.le.duty.ask' : 'rq.duty.ask', list[0].name));
       } else if (duty.phase === 'run' && duty.d) {
@@ -258,7 +261,7 @@ export function joinRoleQuest(session, inner, o) {
   /** @type {ReturnType<typeof createController> | null} */ let ctl = null;
   const safe = (/** @type {() => void} */ fn) => { try { fn(); } catch (err) { o.note('area', err); ctl?.dispose(); ctl = null; } };
   let gone = false;
-  if (host && isClanPlace(o.place)) import('../errands/spots.js').then((m) => { setErrandSpots(m.ERRAND_SPOTS); if (!gone) safe(() => { ctl = createController(host, o.place, o); }); }, (err) => o.note('area', err));
+  if (host && isClanPlace(o.place)) Promise.all([import('../errands/spots.js'), import('./seniordeeds.js')]).then(([m, s]) => { setErrandSpots(m.ERRAND_SPOTS); setSeniorDeeds(s); if (!gone) safe(() => { ctl = createController(host, o.place, o); }); }, (err) => o.note('area', err));
   const base = inner ?? {};
   return {
     ...base,

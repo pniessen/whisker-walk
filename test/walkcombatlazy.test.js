@@ -46,3 +46,23 @@ describe('the walk\'s scenery and chat are not part of start-up', () => {
     for (const k of ['dressGround', 'setupGoalsAndLife', 'setupCritters', 'buildMapLayer', 'createMinimap', 'wireChat']) expect(typeof pack.life.walk[k], k).toBe('function');
   });
 });
+
+// Start-up diet 5: the rival border, the intruders and the fight camera (walkrival.js) come the same way.
+describe('the rival cats and intruders are not part of start-up', () => {
+  const DIET5 = ['src/game/walkrival.js', 'src/intruders.js', 'src/rivalcats.js', 'src/fightcam.js', 'src/treefade.js', 'src/markcontest.js', 'src/render/bordermarks.js', 'src/render/striptiles.js', 'src/game/fightrecord.js'];
+
+  it('nothing start-up imports statically reaches them', () => {
+    expect(startupSources().filter((f) => DIET5.includes(f))).toEqual([]);
+  });
+
+  it('a place\'s pack has them before its walk can start', async () => {
+    const pack = await AREA_LOADERS.woods();
+    for (const k of ['setupRival', 'setupIntruders', 'createStripTiles']) expect(typeof pack.life.walk[k], k).toBe('function');
+  });
+
+  it('the role quests\' runner leaves the deputy\'s and leader\'s deeds to their own download', () => {
+    const src = readFileSync(join(ROOT, 'src/rolequest/index.js'), 'utf8');
+    expect(src).not.toMatch(/^import [^\n]*(deputydeeds|leaderdeeds|borderspots|seniordeeds|intruders)\.js/m);
+    expect(src).toContain("import('./seniordeeds.js')");
+  });
+});

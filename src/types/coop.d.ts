@@ -196,3 +196,41 @@ export interface CoopContext {
   menuKind?: () => string;
   readyHost?: () => HTMLElement | null;
 }
+
+/** What the files of the couch chunk share (start, in src/coop/index.js, makes it); `w` is what changes (src/coop/run.js). */
+export interface CoopKit {
+  ctx: CoopContext;
+  state: CoopState;
+  w: ReturnType<typeof import('../coop/run.js').createRun>;
+  hub: ReturnType<typeof import('../coop/padhub.js').createPadHub>;
+  heading: ReturnType<typeof import('../coop/framing.js').createHeading>;
+  splitCtl: ReturnType<typeof import('../coop/padsplit.js').createSplitControl>;
+  doc: Document | null;
+  cards: ReturnType<typeof import('../coop/cards.js').createCards> | null;
+  hud: ReturnType<typeof import('../coop/hud.js').createCoopHud> | null;
+  follows: ReturnType<typeof import('../coop/rules.js').createFollow>[];
+  /** this chunk set that cat's move (so only this chunk clears it) */
+  trotting: boolean[];
+  toasts: ReturnType<typeof import('../coop/rules.js').createToastQueue>;
+  fights: ReturnType<typeof import('../coop/fights.js').createFights>;
+  groom: ReturnType<typeof import('../coop/verbs.js').createGroom>;
+  tagGame: ReturnType<typeof import('../coop/verbs.js').createTag>;
+  rides: ReturnType<typeof import('../coop/rides.js').createRides>;
+  /** each cat was in the air last frame */
+  air: boolean[];
+  /** finds this walk by cat one and cat two */
+  tally: number[];
+  /** a line this chunk puts in a prompt slot */
+  own: (string | null)[];
+  /** each player's own pad picture */
+  kinds: string[];
+  /** where each cat stood last frame */
+  prev: { a: THREE.Vector2; b: THREE.Vector2 };
+  settings: { follow: boolean; outfit: number | undefined };
+  nameOne: () => string;
+  nameTwo: () => string;
+}
+export interface CoopState {
+  pads: number; ready: boolean; couch: boolean; joined: boolean; following: boolean[]; seats: ({ index: number; lost: boolean } | null)[];
+  owner: number; second: { key: string; name: string } | null; yaw: number; level: number; apart: number; leash: number; tight: boolean;
+}
