@@ -1,6 +1,6 @@
 {
   "src/boot/walkframe.js::walkFrame": 451,
-  "src/cat/animator.js::pose": 522,
+  "src/cat/animator.js::pose": 518,
   "src/cat/model.js::buildCat": 1196,
   "src/game/avatar.js::createAvatarUpdater": 402,
   "src/game/avatar.js::updateAvatar": 352,
