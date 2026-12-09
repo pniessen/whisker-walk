@@ -12,6 +12,7 @@ import { soFarNow } from './longdry/sofar.js';
 import { PLACE_STORIES } from './list.js';
 import { raftOn } from '../raftflag.js';
 import { teaselOn } from '../teaselflag.js';
+import { roundupOn } from '../roundupflag.js';
 import { TERRITORIES, dueOn } from './longdry/rules.js';
 import { cardHint } from './park/help.js';
 
@@ -147,6 +148,19 @@ const RAFT_CARD = {
     ? ['The planks are on your raft.', 'Something still glints out on the sandbar.']
     : ['An old raft. It needs five things.', 'First, planks: there is driftwood along the water’s edge.']),
 };
+// Gaffer's Round-up's card, only with ?roundup=1: so it is not in STORY_CARDS, and every reader asks cardsNow(). (No `done` lines: when the
+// round-up is told, the Farm's own card is back.)
+/** @type {import('../types/placestory.js').StoryCardDef} */
+const ROUNDUP_CARD = {
+  title: 'Gaffer’s Round-up',
+  preview: 'Gaffer the old sheepdog lies by his kennel and whines toward the hen run. There are no hens in it.',
+  soFar: (rec) => [
+    'Gaffer’s hips are stiff. You are his legs.',
+    ...(rec.step >= 1 ? ['The gap in the hen run is mended.'] : []),
+    ...(rec.step >= 2 ? ['Four hens are home. One more is still out.'] : []),
+    ...(rec.step >= 3 ? ['All five hens are home, and a gust has let them out again.'] : []),
+  ].slice(-3),
+};
 // The Moonflower's card, only with ?teasel=1 (the Greenhouse's usual card is back once the flower has opened).
 /** @type {import('../types/placestory.js').StoryCardDef} */
 const MOONFLOWER_CARD = {
@@ -161,7 +175,7 @@ const MOONFLOWER_CARD = {
   lines: (rec) => (rec?.done ? null : rec && rec.step ? MOONFLOWER_CARD.soFar?.(rec) ?? null : [MOONFLOWER_CARD.preview]),
 };
 /** @returns {Record<string, import('../types/placestory.js').StoryCardDef>} */
-export const cardsNow = () => (raftOn() || teaselOn() ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}) } : STORY_CARDS);
+export const cardsNow = () => (raftOn() || roundupOn() || teaselOn() ? { ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}), ...(teaselOn() ? { greenhouse: MOONFLOWER_CARD } : {}) } : STORY_CARDS);
 
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 

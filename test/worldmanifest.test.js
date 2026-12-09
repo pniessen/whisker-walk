@@ -76,7 +76,6 @@ const KNOWN_GAPS = {
 // A story record id the save keeps that no src/placestory/list.js row writes.
 /** @type {Record<string, string>} */
 const KNOWN_RECORD_GAPS = {
-  farm: 'reserved with the story foundation (2026-12-03); no Farm story row yet. Saves may hold it, so it stays allowed',
 };
 // A story record that belongs to no single world.
 /** @type {Record<string, string>} */

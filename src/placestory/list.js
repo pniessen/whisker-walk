@@ -71,6 +71,13 @@ export const PLACE_STORIES = {
     load: () => import('./seaside/index.js'),
     journal: { emoji: '🪵', title: 'The Driftwood Raft', line: (rec) => (rec.step >= 2 ? 'The planks are on your raft.' : rec.step ? 'You dug an old raft out of the sand.' : null) },
   },
+  // Gaffer's Round-up (the Farm's bonus episode): only with ?roundup=1 (hook.js storyRow; src/roundupflag.js). The Farm's own record.
+  farm: {
+    module: 'src/placestory/farm/index.js',
+    load: () => import('./farm/index.js'),
+    wear: [{ id: 'shepherdsbell', name: 'Shepherd’s Bell', slot: 'collar', bit: 0 }],
+    journal: { emoji: '🐕', title: 'Gaffer’s Round-up', book: { where: 'The Farm', days: 4, keep: 'Shepherd’s Bell', keepEmoji: '🔔', colour: '#b9823a' }, line: (rec) => (rec.done ? 'All five hens are home. Gaffer gave you his bell.' : rec.step ? `The hens keep getting out. Days of the round-up done: ${rec.step}.` : null) },
+  },
   market: {
     module: 'src/placestory/market/index.js',
     load: () => import('./market/index.js'),

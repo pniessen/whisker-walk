@@ -67,6 +67,30 @@ describe('the Fairground job: the recipe', () => {
     }
     expect(/\bkits?\b/i.test(JSON.stringify(R))).toBe(false);
   });
+  it('clarity: the juggler wears a tall column of light from the gate, and each lost pin has one; step 2 marks the pins left and leads from him to the first', () => {
+    const [s1, s2] = R.steps;
+    expect(s1.fx).toContain('spot');
+    const spots = s1.beacon.spot;
+    expect(spots[0]).toMatchObject({ x: D.JUGGLER.x, z: D.JUGGLER.z });
+    expect(spots[0].h).toBeGreaterThanOrEqual(8);
+    expect(spots.slice(1).map((p) => [p.x, p.z])).toEqual([[D.PIN1.x, D.PIN1.z], [D.PIN2.x, D.PIN2.z]]);
+    expect(s2.fx).toEqual(expect.arrayContaining(['spot', 'wisp']));
+    expect(s2.beacon.path.map((p) => [p.x, p.z])).toEqual([[D.JUGGLER.x, D.JUGGLER.z], [D.PIN1.x, D.PIN1.z]]);
+  });
+  it('clarity: step 1 needs a real walk up the midway (not met at the spawn, nor at the gate) and ends within two metres of him; both pins lie in view while it runs', () => {
+    const L = R.steps[0].where;
+    const fromSpawn = Math.hypot(D.SPAWN.x - L.x, D.SPAWN.z - L.z);
+    expect(fromSpawn).toBeGreaterThan(L.r + 5);
+    expect(Math.hypot(L.x - D.JUGGLER.x, L.z - D.JUGGLER.z) - L.r).toBeLessThan(1);
+    expect(L.r).toBeLessThanOrEqual(1.8);
+    expect(near({ x: L.x, z: L.z }), 'reachable on foot').toBe(true);
+    const r = rig();
+    r.frames(3);
+    const lying = () => scene.children.filter((o) => o.name.startsWith('job-item-pin') && o.parent === scene && Math.abs(o.rotation.z - Math.PI / 2) < 1e-6);
+    expect(lying()).toHaveLength(2);
+    r.job.credit({ job: R.id, step: 0 }); r.frames(3);
+    r.job.dispose();
+  });
   it('uses no light pillar at all: the juggler is in sight from the spawn, the gull and the walking juggler show the tower', () => {
     for (const s of R.steps) expect([...(s.fx ?? []), ...(s.beacon.fx ?? []), ...(s.handoff.fx ?? [])]).not.toContain('shaft');
     expect(JSON.stringify(R)).not.toMatch(/shaft/);

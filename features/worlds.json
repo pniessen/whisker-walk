@@ -95,7 +95,7 @@
       ],
       "nameKey": "CATALOG.areas.farm.name",
       "region": "suburban",
-      "storyPlace": false,
+      "storyPlace": true,
       "storyRecord": "farm",
       "walksKey": "farm"
     },
