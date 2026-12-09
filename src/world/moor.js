@@ -14,6 +14,7 @@ import { withLocalUuids } from './localuuids.js';
 import {
   addMoorDressing, moorGroundTint, moorGrass, moorClitter, moorBoulders, moorShoreStones,
 } from './moordress.js';
+import { addCloudShade, shadeProps, shadeGrass } from './moorshade.js';
 import { growOn } from '../grow.js';
 import * as north from './moornorth.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -584,6 +585,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const colliders = [];
   const addC = (x, z, r) => colliders.push({ x, z, r });
   const perches = [];
+  const shaded = /** @type {THREE.Object3D[]} */ ([]); // what stands on the ground and wears the clouds' shade (moorshade.js)
 
   // --- the water --------------------------------------------------------------
   // Each mesh is built from its footprint record and added to the scene root
@@ -599,6 +601,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     scene.add(fx.mesh);
     return fx;
   });
+  // MOR-2: cloud shadows slide over the ground (a patch on its own material, clocked by the lake)
+  addCloudShade(groundMesh, waterFx[0], { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false });
 
   // --- the crossings ----------------------------------------------------------
   const bridge = b.logBridge(LOG_X, LOG_BRIDGE.minZ, LOG_X, LOG_BRIDGE.maxZ, LOG_W, LOG_TOP, LOG_FLAT);
@@ -645,7 +649,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   for (const { x, z, r, name } of CHAIN_ROCKS) {
     const rock = greyBoulder(x, z, grey);
     if (name) rock.name = name;
-    scene.add(rock);
+    scene.add(rock); shaded.push(rock);
     addC(x, z, r);
   }
   addC(HAWTHORN_ROOT.x, HAWTHORN_ROOT.z, HAWTHORN_ROOT.r);
@@ -656,7 +660,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   );
   pillar.name = 'highTor';
   pillar.position.set(T.x, T.y / 2, T.z);
-  scene.add(pillar);
+  scene.add(pillar); shaded.push(pillar);
   addC(T.x, T.z, T.r);
   perches.push(...CHAIN_PERCHES.map((p) => ({ ...p })));
 
@@ -664,7 +668,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   TORS.forEach(({ x, z, r, h }, i) => {
     const t = b.tor(x, z, { r, h, seed: i });
     t.name = `tor-${i}`;
-    scene.add(t);
+    scene.add(t); shaded.push(t);
     addC(x, z, r);
     perches.push({ x, z, y: h, kind: 'stone' });
   });
@@ -699,6 +703,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   for (const [name, bed] of beds) {
     bed.name = name;
     scene.add(bed);
+    if (name === 'heather' || name === 'gorse') shaded.push(bed);
   }
 
   // --- the hidden mouse's bushes, and the puddles -------------------------------
@@ -720,6 +725,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // and the clitter, boulders, shore stones, moor grass and far tors
   // (dressing). Every Three object in it draws its uuid from a local stream.
   const dress = withLocalUuids('moor-dressing', () => addMoorDressing(scene));
+  // MOR-2: what stands on the ground wears its shade (heather, gorse, rocks, tors, dressing), so nothing glows inside a shadow
+  for (const o of [...shaded, dress.dressing]) shadeProps(o, groundMesh);
 
   // --- the north strip (bigger areas) -----------------------------------------------
   // After everything of the core, so the core's objects, colliders and
@@ -781,4 +788,4 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
 }
 
 // What the grass asks this area for (render/grass.js grassStyle, createGrass).
-export const GRASS_HOOKS = Object.freeze({ tint: moorGroundTint, bare: null });
+export const GRASS_HOOKS = Object.freeze({ tint: moorGroundTint, bare: null, shade: shadeGrass });

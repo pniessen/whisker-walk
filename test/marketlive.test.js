@@ -2098,3 +2098,73 @@ describe('the tours (Task 14)', () => {
     for (const t of [sneak, team]) { t.A.r.live.dispose(); t.B?.r.live.dispose(); }
   }, 90_000);
 });
+
+describe('the stallholders dress for their trade (people pass)', () => {
+  const TRADES = [...TREAT_STALLS];
+  it('the same ten keepers stand where the plan puts them, facing as it says', () => {
+    const { scene, area } = buildSquare();
+    const spots = [];
+    const live = createMarketLive(scene, area, { people: createPeopleKit, seed: 1, now: () => 0, figure: (spot) => { spots.push(spot); return marketFigure({ ...spot, people: createPeopleKit }); } });
+    expect(Object.keys(live.keepers).sort()).toEqual([...KEEPER_IDS].sort());
+    expect(spots).toHaveLength(KEEPER_IDS.length);
+    for (const id of KEEPER_IDS) {
+      const { group } = live.keepers[id];
+      const spot = spots.find((s) => s.x === area.keepers[id].x && s.z === area.keepers[id].z);
+      expect(group.name, id).toBe('marketKeeper:' + id);
+      expect(spot.yaw, id).toBe(area.keepers[id].yaw);
+      expect(spot.trade, id).toBe(id);
+    }
+    live.dispose();
+  });
+  it('the eight trades have eight different (top colour, hat) pairs, and arm, hand and headY are finite', () => {
+    const seen = new Set();
+    const { area } = buildSquare();
+    for (const id of TRADES) {
+      const p = area.keepers[id];
+      const k = marketFigure({ x: p.x, z: p.z, yaw: 0, people: createPeopleKit, trade: id });
+      const l = k.person.look;
+      seen.add(l.top.color + '|' + (l.hat ? l.hat.kind : 'none'));
+      expect(Number.isFinite(k.headY), id).toBe(true);
+      expect(Number.isFinite(k.hand.x + k.hand.y + k.hand.z), id).toBe(true);
+      expect(k.arm.isBone, id).toBe(true);
+      k.dispose();
+    }
+    expect(seen.size).toBe(8);
+  });
+  it('they differ in height and girth, and two builds give the same look', () => {
+    const heights = new Set();
+    const girths = new Set();
+    for (const id of TRADES) {
+      const mk = () => marketFigure({ x: 3, z: 4, yaw: 0, people: createPeopleKit, trade: id });
+      const a = mk();
+      const b = mk();
+      expect(b.person.look, id).toEqual(a.person.look);
+      expect(b.headY, id).toBe(a.headY);
+      heights.add(a.person.look.height);
+      girths.add(a.person.look.girth);
+      a.dispose();
+      b.dispose();
+    }
+    expect(heights.size).toBeGreaterThanOrEqual(7);
+    expect(girths.size).toBeGreaterThanOrEqual(7);
+  });
+  it('a figure with no trade (the street musician) keeps the kit default, and juggles', () => {
+    const plain = marketFigure({ x: 1, z: 2, yaw: 0, people: createPeopleKit });
+    const kit = createPeopleKit();
+    const ref = kit.buildSpot({ x: 1, z: 2 }).people[0];
+    expect(plain.person.look.top).toEqual(ref.look.top);
+    expect(plain.person.look.height).toBe(ref.look.height);
+    const j = marketFigure({ x: 1, z: 2, yaw: 0, people: createPeopleKit, mode: 'juggle' });
+    expect(Number.isFinite(j.headY)).toBe(true);
+    expect(j.person.detail).toBe('far');
+    plain.dispose();
+    j.dispose();
+    kit.dispose();
+  });
+  it('a dressed keeper still turns near and far', () => {
+    const k = marketFigure({ x: 1, z: 2, yaw: 0, people: createPeopleKit, trade: 'baker' });
+    expect(k.detail(0)).toBe('near');
+    expect(k.detail(50)).toBe('far');
+    k.dispose();
+  });
+});

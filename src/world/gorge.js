@@ -24,7 +24,7 @@ import { createGorgeLife, GORGE_BIRD_Y } from '../gorgelife.js';
 import { smoothNormals } from './rocknormals.js';
 import { gorgeBeautyParts } from './gorgebeauty.js'; import { addHighlands } from './gorgelog.js'; import { moreStandPines } from './gorgepines2.js';
 import { noise3 } from './rockrelief.js';
-import { wetRock } from './rockwet.js';
+import { wetRock } from './rockwet.js'; import { addHangingFerns } from './gorgehang.js';
 import { ZOOM_STEPS, DEFAULT_ZOOM_STEP, CAM_CEIL_CLEAR } from '../camzoom.js';
 
 // =============================================================================
@@ -1902,7 +1902,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // --- CliffClan's camp (part 4) ---------------------------------------------------
   // The leader's rock on the Wide Ledge and the bedding in the den behind it,
   // set on the ground; one collider, the rock (the den is cut into the rock).
-  addCamp(scene, { colliders, ground }, 'gorge'); addHighlands(scene, { colliders, ground }); // the fallen pine and the Highlands' floor (gorgelog.js)
+  addCamp(scene, { colliders, ground }, 'gorge'); addHighlands(scene, { colliders, ground }); addHangingFerns(scene, rockFaces, { walls: FLOOR_WALLS, ok: (/** @type {number} */ x, /** @type {number} */ z) => holeDist(x, z) > 0.3 && keepClearDist(x, z) >= 0.9 && mouthDist(x, z) >= 2 && pathDist(x, z) >= 1.2, low: (typeof water.quality === 'string' ? water.quality : /** @type {{ name?: string } | undefined} */ (water.quality)?.name) === 'low' }); // the fallen pine and the Highlands' floor (gorgelog.js); hanging ferns (gorgehang.js, GRG-2)
 
   return {
     name: 'The Gorge',
