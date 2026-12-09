@@ -76,3 +76,27 @@ jobs:
             echo "::error::Expected an empty list from profiles_by_ids, got something else."
             exit 1
           fi
+
+      # The clean-up tick (docs/supabase-v10-limits.sql, AFTER RUNNING step 4; the owner
+      # switched the clean-up on 2026-12-08). Unlike the ping it writes: it sweeps the
+      # rate-limit counters and, at most once every 20 hours and only while
+      # ww_cleanup_state.enabled is true, removes saves and profiles unused for `months`
+      # (12), at most `max_rows` (200) of each. Off switch: set enabled = false in the
+      # database; this request then only sweeps the counters. The answer is "ok".
+      - name: Run the clean-up tick
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          body_file=$(mktemp)
+          code=$(curl -sS -o "$body_file" -w '%{http_code}' \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/ww_cleanup_tick" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}')
+          echo "Supabase responded with HTTP $code"
+          answer=$(tr -d '[:space:]' < "$body_file")
+          if [ "$code" != "200" ] || [ "$answer" != '"ok"' ]; then
+            echo "::error::The clean-up tick did not answer ok (HTTP $code)."
+            exit 1
+          fi

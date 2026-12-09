@@ -226,7 +226,7 @@ export function createDressingRoom({
     return out;
   }
 
-  function html(/** @type {{ headerHtml?: string, startHtml?: string, extrasHtml?: string, rankTitle?: string }} */ { headerHtml = '', startHtml = '', extrasHtml = '', rankTitle = '' } = {}) {
+  function html(/** @type {{ headerHtml?: string, startHtml?: string, extrasHtml?: string, promptHtml?: string }} */ { headerHtml = '', startHtml = '', extrasHtml = '', promptHtml = '' } = {}) {
     const state = progression.state;
     const t = getThumbs();
     const m = model();
@@ -248,7 +248,7 @@ export function createDressingRoom({
     const wearing = snapWorn(m, t);
     const pickerHtml = ui.wardrobe && ui.openSlot ? renderSlotPickerHtml(state, catalog, ui.openSlot, ui.tryOn, t) : '';
     return renderDressingRoomHtml({
-      model: m, headerHtml, startHtml, extrasHtml, rankTitle, thumbs: { ...t, wearing, outfitPics: ui.wardrobe && m.outfits.length ? snapOutfits(m, t) : {} },
+      model: m, headerHtml, startHtml, extrasHtml, promptHtml, thumbs: { ...t, wearing, outfitPics: ui.wardrobe && m.outfits.length ? snapOutfits(m, t) : {} },
       ui: { statsHtml: m.hero.custom && !ui.wardrobe ? liveStats(onChange)?.heroNotesHtml(state, m.hero.id) : '', wardrobe: ui.wardrobe, moreCats: ui.moreCats, openSlot: ui.openSlot, outfitAsk: ui.outfitAsk ?? null, pickerHtml },
     });
   }

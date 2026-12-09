@@ -16,8 +16,9 @@ import { burst, callRings, pawTrail, pillar, twinkle, widest } from '../cuemarks
 /** @typedef {{ add(o: unknown): void }} SceneLike */
 /** @typedef {{ kind: string, where: Pt & { r?: number }, items?: Pt[], itemAt?: Pt, item?: string, holding?: string, give?: { who: string }, fx?: string[], handoff: { at: Pt, actor?: { who?: string } }, beacon: { at: Pt, fx?: string[], beckon?: string, actor?: { who?: string } } }} Step */
 /** @typedef {{ actors: Map<string, Actor>, s?: { found: Set<number>, carry: number }, moverState?: Pt | null, moverActor?: Actor | null }} Handle */
-/** @typedef {{ session: { cat: { position: Pt }, notice: unknown, cuePin?: unknown, cueAsk?: unknown, reducedMotion?: boolean, carry?: { mouth?: { held?: { id: string, kind?: string, job?: boolean } | null }, items?: { list?: Item[] } } }, cues: { play(name: string, at: unknown, o: object): unknown }, scene: SceneLike, groundY?: (x: number, z: number) => number, now(): number, cast?: { actors: Map<string, Actor> } }} Kit */
-
+/** @typedef {{ session: { cat: { position: Pt }, findCard?: unknown, storyCard?: { isOpen?: () => boolean }, notice: unknown, cuePin?: unknown, cueAsk?: unknown, reducedMotion?: boolean, carry?: { mouth?: { held?: { id: string, kind?: string, job?: boolean } | null }, items?: { list?: Item[] } } }, cues: { play(name: string, at: unknown, o: object): unknown }, scene: SceneLike, groundY?: (x: number, z: number) => number, now(): number, cast?: { actors: Map<string, Actor> } }} Kit */
+// A card is up: the pause card (#overlay), a place story's card, or a find card.
+const cardUp = (/** @type {{ findCard?: unknown, storyCard?: { isOpen?: () => boolean } }} */ s) => !!s.findCard || !!s.storyCard?.isOpen?.() || !!(globalThis.document?.querySelector?.('#overlay:not(.hidden) .pause-card'));
 const TRAIL_SECONDS = 10;
 const HEAD_SECONDS = 1.5;
 const NEAR_ITEM = 2.5; // metres past a step's zone at which the next step's item counts as lying "there"
@@ -135,7 +136,7 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
     const drawTakes = (/** @type {number} */ dt) => {
       now.take.forEach((p, n) => {
         if (!stars[n]) { stars[n] = twinkle(p, { reduced }); k.scene.add(stars[n].obj); }
-        stars[n].obj.position.set(p.x, (p.y ?? 0) + 0.7, p.z);
+        stars[n].obj.position.set(p.x, (p.y ?? 0) + 0.9, p.z);
         stars[n].update(dt);
       });
       while (stars.length > now.take.length) stars.pop()?.dispose();
@@ -177,7 +178,7 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
         // an item found in a search step: that is a finished thing too
         if (event && step.kind === 'search') celebrate({ x: cat.x, y: cat.y ?? 0, z: cat.z });
         if (event) h.setTarget(now.goal); else h.moveTarget(now.goal);
-        h.update(dt, cat, { event, paused });
+        h.update(dt, cat, { event, paused: paused || cardUp(k.session) }); // the clock also waits while a card is read
         drawTakes(dt);
         rings?.update(dt);
         col?.obj.position.set(now.goal.x, now.goal.y ?? 0, now.goal.z);

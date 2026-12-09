@@ -56,7 +56,7 @@ The sniff stays the Nose (scent and the paw trail). Each ask within a minute cli
 then the paw trail, then one line from a character, whichever of those the task's level allows.
 
 **The first time counts as harder.** The first errand of each kind gets job-level help. A job she has finished once drops to
-errand-level help when it comes round again. HQ's proposal: help follows what she has not seen yet, not only the kind of task.
+errand-level help when it comes round again. The owner decided this (2026-12-08): help follows what she has not seen yet, not only the kind of task.
 
 ## The marks (one meaning each)
 
@@ -106,6 +106,8 @@ Their ground rings become the Pillar, so the meaning matches everywhere else.
    - the same pin, larger, on the world map (Change place), on the place where the step waits.
    Checked in pictures at phone size before it ships.
 4. Every story, job and errand gets the same marks; how much help depends on the kind (the table above); meow is asking.
+5. First time counts as harder (the owner, 2026-12-08): the first errand of a kind gets job-level help; a job finished before drops to errand-level.
+6. The switch (`?cues=1`) goes on for everyone once the owner approves the pictures.
 
 The pictures with this draft show today's marks and the proposed ones, side by side, in the same spots. The filmed clarity
 checks of every job (and next, every story and errand) are the measured "before"; their fix lists are written in these terms.

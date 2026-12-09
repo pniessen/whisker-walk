@@ -1,7 +1,7 @@
 // The cue language's marks (docs/superpowers/specs/2026-12-08-cue-language-design.md): five builders, so every system looks the same. The colours are cues.js's.
 // Each builder returns { obj, update(dt, cat?), dispose() }: geometries and textures are shared, nothing is allocated per frame,
 // and `reduced` (reduced motion) holds the motion still. Not start-up code: the lazy chunks that draw marks import it (the jobs kit, later the stories).
-import { Box3, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, RingGeometry, SRGBColorSpace, Sprite, SpriteMaterial, Vector3 } from 'three';
+import { AdditiveBlending, Box3, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, RingGeometry, SRGBColorSpace, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { CUE, cueCss } from './cues.js';
 
 // ---- shared pieces, made on first use ----------------------------------------------------------------------------------------
@@ -19,39 +19,42 @@ const mat = (/** @type {number} */ color, /** @type {number} */ opacity, /** @ty
 const free = (/** @type {import('three').Object3D} */ o, /** @type {import('three').Material[]} */ own) => { o.parent?.remove(o); for (const m of own) m.dispose(); };
 
 // Twinkle: "you can take or use this". One four-point warm-gold star, upright to the camera, swelling slowly (about 3 s).
-export function twinkle(/** @type {{ x: number, y?: number, z: number }} */ at, { size = 0.9, reduced = false } = {}) {
+const FAR = 12; // metres: past this the star and the column grow with distance, so they keep their size on screen (fog and rain do not hide them)
+export function twinkle(/** @type {{ x: number, y?: number, z: number }} */ at, { size = 1.7, reduced = false } = {}) {
   S.star ??= new SpriteMaterial({ map: tex(128, (g) => {
     const h = g.createRadialGradient(64, 64, 0, 64, 64, 60);
     h.addColorStop(0, 'rgba(255,214,110,.55)'); h.addColorStop(1, 'rgba(255,200,60,0)');
     g.fillStyle = h; g.fillRect(0, 0, 128, 128);
-    g.fillStyle = cueCss(CUE.take); g.beginPath();
-    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4 - Math.PI / 2, r = i % 2 ? 9 : 62; g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
-    g.fill();
-    g.fillStyle = '#fff6d6'; g.beginPath(); g.arc(64, 64, 9, 0, 7); g.fill();
+    g.fillStyle = cueCss(CUE.take); g.strokeStyle = 'rgba(110,60,0,.8)'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath();
+    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4 - Math.PI / 2, r = i % 2 ? 11 : 62; g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
+    g.closePath(); g.stroke(); g.fill(); // (a dark rim so it parts from yellow litter on the ground)
+    g.fillStyle = '#fffbe8'; g.beginPath(); g.arc(64, 64, 11, 0, 7); g.fill();
   }), transparent: true, depthWrite: false, fog: false });
   const s = flag(new Sprite(S.star));
-  s.name = 'cue:twinkle'; s.position.set(at.x, (at.y ?? 0) + 0.7, at.z); s.scale.setScalar(size);
-  let t = at.x * 7 + at.z * 3; // each star starts at its own point of the swell
-  return { obj: s, update(/** @type {number} */ dt) { t += dt; s.scale.setScalar(reduced ? size : size * (1 + 0.18 * Math.sin((t * 2 * Math.PI) / 3))); }, dispose: () => free(s, []) };
+  s.name = 'cue:twinkle'; s.position.set(at.x, (at.y ?? 0) + 0.9, at.z); s.scale.setScalar(size); s.renderOrder = 5;
+  let t = at.x * 7 + at.z * 3, k = 1; // each star starts at its own point of the swell; k: the growth with distance
+  s.onBeforeRender = (_r, _s, camera) => { k = Math.max(1, Math.hypot(camera.position.x - s.position.x, camera.position.y - s.position.y, camera.position.z - s.position.z) / FAR); };
+  return { obj: s, update(/** @type {number} */ dt) { t += dt; s.scale.setScalar(size * k * (reduced ? 1 : 1 + 0.18 * Math.sin((t * 2 * Math.PI) / 3))); }, dispose: () => free(s, []) };
 }
 
 // Pillar: "go here". A soft gold column, brightest at the foot, that fades as the cat gets close. Callers keep at most one in view.
 const BANDS = 5, FOOT_LIFT = 0.05; // the foot disc sits just above the ground the group stands on
-export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, { height = 16, radius = 0.55 } = {}) {
+export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, { height = 24, radius = 0.8 } = {}) {
   S.col ??= new CylinderGeometry(1, 1.2, 1, 14, 1, true);
   S.disc ??= new RingGeometry(0, 1, 28).rotateX(-Math.PI / 2);
   const g = flag(new Group());
   g.name = 'cue:pillar'; g.position.set(at.x, at.y ?? 0, at.z);
   /** @type {MeshBasicMaterial[]} */ const mats = [];
   for (let i = 0; i < BANDS; i++) {
-    const m = new Mesh(S.col, mat(CUE.go, 0)); mats.push(m.material);
+    const m = new Mesh(S.col, mat(CUE.go, 0, { blending: AdditiveBlending })); mats.push(m.material);
     m.scale.set(radius * (1 - 0.07 * i), height / BANDS, radius * (1 - 0.07 * i)); m.position.y = ((i + 0.5) * height) / BANDS; g.add(flag(m));
   }
-  const foot = new Mesh(S.disc, mat(CUE.go, 0)); foot.scale.setScalar(radius * 2.2); foot.position.y = FOOT_LIFT; g.add(flag(foot)); mats.push(foot.material);
+  const foot = new Mesh(S.disc, mat(CUE.go, 0, { blending: AdditiveBlending })); foot.scale.setScalar(radius * 2.2); foot.position.y = FOOT_LIFT; g.add(flag(foot)); mats.push(foot.material);
   const upd = (/** @type {{ x: number, z: number } | undefined} */ cat) => {
     const d = cat ? Math.hypot(cat.x - g.position.x, cat.z - g.position.z) : 99, f = Math.min(1, Math.max(0, (d - 3) / 14));
-    for (let i = 0; i < BANDS; i++) mats[i].opacity = 0.4 * (1 - i / BANDS) ** 1.5 * f;
-    mats[BANDS].opacity = 0.35 * f;
+    for (let i = 0; i < BANDS; i++) mats[i].opacity = 0.7 * (1 - i / BANDS) ** 1.2 * f;
+    mats[BANDS].opacity = 0.6 * f;
+    const w = cat ? Math.max(1, d / 20) : 1; g.scale.set(w, 1, w); // wider from far off: seen across the whole place
     g.visible = f > 0.01;
   };
   upd(undefined);
@@ -60,18 +63,19 @@ export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, {
 
 // Call rings: "someone is calling you". Pale rings spreading on the ground from the caller; `at` is read each frame, so it can follow a walking caller.
 export function callRings(/** @type {() => { x: number, y?: number, z: number } | null | undefined} */ at, { reduced = false, max = 3.4 } = {}) {
-  S.ring ??= new RingGeometry(0.88, 1, 40).rotateX(-Math.PI / 2);
+  S.ring ??= new RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2); // a broad band, so from a distance and a low angle it still reads as a ring on the ground, never a sparkle
   const g = flag(new Group());
   g.name = 'cue:rings';
   const ms = [0, 1, 2].map(() => { const m = flag(new Mesh(S.ring, mat(CUE.call, 0))); g.add(m); return m; });
-  let t = 0;
+  let t = 0, k = 1; // k: growth with distance (past 10 m the rings keep their size on screen)
+  ms[0].onBeforeRender = (_r, _s, camera) => { k = Math.max(1, Math.hypot(camera.position.x - g.position.x, camera.position.y - g.position.y, camera.position.z - g.position.z) / 10); };
   const upd = () => {
     const p = at();
     g.visible = !!p;
     if (p) g.position.set(p.x, (p.y ?? 0) + 0.08, p.z);
     ms.forEach((m, i) => {
       const u = reduced ? 0.35 + 0.3 * i : (((t / 2.4 - i / 3) % 1) + 1) % 1;
-      m.scale.setScalar(0.4 + max * u); /** @type {MeshBasicMaterial} */ (m.material).opacity = 0.75 * (1 - u) ** 1.2;
+      m.scale.setScalar(k * (0.4 + max * u)); /** @type {MeshBasicMaterial} */ (m.material).opacity = 0.9 * (1 - u) ** 1.1;
     });
   };
   upd();

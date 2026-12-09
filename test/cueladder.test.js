@@ -169,3 +169,22 @@ describe('the map pin', () => {
     a.close();
   });
 });
+
+describe('the card pause (jobs wiring)', () => {
+  it('the clock waits while a story card is open, and runs again when it closes', async () => {
+    const { createCueJob } = await import('../src/jobs/cuejob.js');
+    let open = true;
+    const session = { cat: { position: { x: 0, y: 0, z: 0 } }, notice: null, storyCard: { isOpen: () => open } };
+    const k = { session, cues: { play() {} }, scene: { add() {} }, now: () => 0 };
+    const step = { kind: 'reach', where: { x: 30, z: 0, r: 2 }, handoff: { at: { x: 1, z: 1 } }, beacon: { at: { x: 30, y: 0, z: 0 } } };
+    const cs = createCueJob({ scene: { add() {} } });
+    cs.open(k, { id: 'x', place: 'fair', steps: [step] }, 0, null, true);
+    for (let i = 0; i < 1000; i++) cs.update(0.1, cat0, false);
+    expect(session.cuePin).toBeTruthy();
+    expect(session.notice).toBeNull(); // no head turn: no time passed
+    open = false;
+    for (let i = 0; i < 250; i++) cs.update(0.1, cat0, false);
+    expect(session.notice).not.toBeNull(); // 25 s later (job level, first time: head at 20 s)
+    cs.dispose();
+  });
+});
