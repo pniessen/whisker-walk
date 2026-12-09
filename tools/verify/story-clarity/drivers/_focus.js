@@ -1,7 +1,7 @@
 // Focused cue-mark pictures (?cues=1): a = arrival with the Call rings, d = the camera beat, b = a Twinkle close by, c = the Pillar (after a meow, then after 22 s).
 export async function* arrival(h, secs = 9) {
   yield await h.arrive();
-  for (let i = 1; i <= secs; i++) { await h.sleep(1000); if (i % 2 === 1 || i > 3) yield h.shot(`a-d-t${String(i + 4).padStart(2, '0')}`, 'a', `a/d: ${i + 4} s into the walk${h.S().glimpseHold ? ' (camera beat running)' : ''}`); }
+  for (let i = 1; i <= secs * 2; i++) { await h.sleep(500); if (i <= 8 || i % 2 === 0) yield h.shot(`a-d-t${String(i).padStart(2, '0')}`, 'a', `a/d: ${(i / 2).toFixed(1)} s after the arrival picture${h.S().glimpseHold ? ' (camera beat running)' : ''}`); }
 }
 export async function* twinkle(h, item, from) {
   h.put(from, item); await h.sleep(300);
@@ -16,6 +16,6 @@ export async function* pillar(h, goal, from) {
   yield h.shot('c-meow', 'c', 'c: after one meow (the Pillar)');
 }
 export async function* pillarWait(h, goal, from) {
-  h.put(from, goal); await h.sleep(22000);
-  yield h.shot('c-wait', 'c', 'c: after 22 s standing still (the Pillar comes by itself)');
+  h.put(from, goal); await h.sleep(32000);
+  yield h.shot('c-wait', 'c', 'c: after 32 s standing still, the card long closed (the Pillar comes by itself at 20 s)');
 }
