@@ -142,7 +142,7 @@ const PIECES = {
   },
   // five-pointed, on a stake, always lit
   star(c) {
-    const F = c.F, hex = c.index % 2 ? ICELIGHT : GOLD, y = 1.2;
+    const F = c.F, hex = c.index % 2 ? ICELIGHT : c.tools.STAKE ?? GOLD, y = 1.2;
     F.box(0.06, y, 0.06, 0, y / 2, 0, WOOD);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;

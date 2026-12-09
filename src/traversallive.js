@@ -63,6 +63,10 @@ import {
 
 const EPS = 1e-9;
 
+// The climb's pose (cat/stairclimb.js), lazy: loaded on her first stair; until then, and offline, the plain gait.
+let climbMod = /** @type {null | typeof import('./cat/stairclimb.js')} */ (null), climbLoading = /** @type {Promise<unknown> | null} */ (null);
+export const loadStairClimb = () => (climbLoading ??= import('./cat/stairclimb.js').then((m) => { climbMod = m; }, () => {}));
+
 // How she looks (late()). First guesses, to tune from the recording.
 export const WOBBLE = Object.freeze({ every: 3.2, len: 0.7, amp: 0.07, rate: 9, steady: 0.4 }); // s, s, rad, rad/s, x amp with Tightrope Tail
 export const TAIL_OUT = Object.freeze({ rootX: -0.25, sway: 0.2, rate: 8.8 }); // rad, rad, rad/s
@@ -500,11 +504,11 @@ export function createTraversalLive(trav, { ground, reducedMotion = false, abili
         }
         // Pitched to the rail: the grade along her nose (local -z).
         crossingPoint(crossing, st.u, pt);
-        const ry = cat.rotation.y;
-        const along = -Math.sin(ry) * pt.tx - Math.cos(ry) * pt.tz;
+        const ry = cat.rotation.y, along = -Math.sin(ry) * pt.tx - Math.cos(ry) * pt.tz;
         const pitch = Math.atan(pt.grade * along);
         cat.rotation.order = 'YXZ';
         cat.rotation.x = pitch > RAIL_PITCH_MAX ? RAIL_PITCH_MAX : pitch < -RAIL_PITCH_MAX ? -RAIL_PITCH_MAX : pitch;
+        if (stair && own) { loadStairClimb(); climbMod?.stairClimb(cat, dt, t, reducedMotion, pitch, Math.abs(st.v)); } // a rising flight is climbed (cat/stairclimb.js)
         // Now and then, a careful wobble.
         if (!reducedMotion && !stair) {
           const p = onTime % WOBBLE.every;
