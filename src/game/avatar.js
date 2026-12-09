@@ -91,6 +91,7 @@ export function pounceCatchLine(cat) {
 }
 
 // The yarn ball's roll home (tickYarnHome).
+let swimWarned = false; // the swim chunk's load failure is logged once
 const YARN_HOME_S = 25;
 const YARN_CHECK_S = 0.5;
 const YARN_REACH = 0.45; // a cat this close bats it (the bat's own reach is 0.5)
@@ -514,7 +515,7 @@ export function createAvatarUpdater({
     const sp = shakeProgress(ws), amount = Math.sin(Math.PI * sp); cat.userData.shakeP = sp > 0 ? sp : undefined; // the shake's wave reads the progress (cat/shakewave.js)
     // The Reef's swim pose (cat/reefswim.js): only where the place has a float, so nothing anywhere else moves a byte.
     // Loaded the first time a place has a float, so the start-up bundle never carries it.
-    if (player.canFloat && s.swimMod === undefined) { s.swimMod = null; import('../cat/reefswim.js').then((m) => { s.swimMod = m; }); }
+    if (player.canFloat && s.swimMod === undefined) { s.swimMod = null; import('../cat/reefswim.js').then((m) => { s.swimMod = m; }).catch((err) => { s.swimMod = undefined; if (!swimWarned) { swimWarned = true; console.warn('swim chunk failed to load; will retry', err); } }); }
     const sm = s.swimMod;
     const swim = sm ? (s.swim ??= sm.newSwim()) : null;
     if (swim) {
