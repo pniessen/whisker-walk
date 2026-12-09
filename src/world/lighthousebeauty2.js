@@ -11,7 +11,7 @@
 // hash01's. The lantern's light is the glow material's own emissive, never a real light.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn, deco } from '../cues.js';
 import { hash01 } from './builder.js';
 import * as P from './lighthouseplan.js';
 import { COL, paint, paintBy, bx, bm, cy, sp } from './lighthouseparts.js';
@@ -120,11 +120,15 @@ function drawBoatsAndSparkle(kit, M) {
   // low gold sun glitter: four-point glints scattered on both seas, more thickly near the shore, additive
   const S = new Soup();
   const glint = (x, z, r, seed, cross = true) => {
-    const gold = mixHex(0xa08a4a, 0xe0c878, h01(seed, 1, 811));
-    const hot = 0xfff0b8;
+    const gold = mixHex(deco(0xa08a4a, 0x8a94a4), deco(0xe0c878, 0xc8d4e4), h01(seed, 1, 811));
+    const hot = deco(0xfff0b8, 0xf4f8ff);
     const a = h01(seed, 2, 811) * 0.5;
     const ca = Math.cos(a); const sa = Math.sin(a);
     const q = (u, w) => [x + u * ca - w * sa, 0.09, z + u * sa + w * ca];
+    if (cuesOn()) { // a small round fleck, not a four-point glint
+      for (let i = 0; i < (cross ? 8 : 4); i++) { const n = cross ? 8 : 4, a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2; S.tri(q(0, 0), q(Math.cos(a0) * r * 0.45, Math.sin(a0) * r * 0.45), q(Math.cos(a1) * r * 0.45, Math.sin(a1) * r * 0.45), hot, 0x000000, 0x000000); }
+      return;
+    }
     S.tri(q(-r, 0), q(r, 0), q(0, r * 0.18), 0x000000, 0x000000, hot);
     S.tri(q(-r, 0), q(r, 0), q(0, -r * 0.18), 0x000000, 0x000000, hot);
     if (!cross) return; // (pass 3: the far glints are a few pixels wide, a flat diamond says all they can)

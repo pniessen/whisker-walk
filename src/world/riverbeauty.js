@@ -1,5 +1,5 @@
 import { hash01 } from './builder.js';
-import { Tris, lin } from './dressing.js';
+import { Tris, lin, scale3 } from './dressing.js';
 import { RIVER_STONES, RIVER_WATERS } from './river.js';
 
 // The River beauty round (docs/beauty-backlog.md RIV-1, the version that needs
@@ -163,5 +163,55 @@ export function dropHiddenBottoms(mesh) {
     keep.push(a, b, c);
   }
   g.setIndex(keep);
+  return mesh;
+}
+
+// RIV-3: the stones are weathered in their vertex colours only (no triangle,
+// mesh or draw is added, no position moves). Per stone, on its own hash
+// stream: a wet band darkening toward the river's dark tone from the water up
+// (strongest below it, gone ~0.12 m above), 2-3 soft moss blotches leaning
+// upstream (west, where the water hits) on the cap rim and the shaded top of the
+// side, and a pale dry crown at the middle of the cap. Blotches are read by the
+// angle round the stone's axis, so the stone's own turn does not matter.
+const WET_DARK = lin(0x2f4a52);
+const WET_REACH = 0.12;
+const MOSS = lin(0x5f8232);
+const CROWN = lin(0xb9b3a4);
+const mix3 = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const soft = (/** @type {number} */ e0, /** @type {number} */ e1, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+
+export function weatherStones(/** @type {import("three").Mesh} */ mesh) {
+  const S = RIVER_STONES;
+  const g = mesh.geometry;
+  const pos = g.getAttribute('position'), nor = g.getAttribute('normal'), col = g.getAttribute('color');
+  const per = pos.count / S.n; // one CylinderGeometry's vertices a stone, in stone order
+  const water = Y['river-east'];
+  for (let i = 0; i < S.n; i++) {
+    const cx = S.x, cz = S.z1 + (S.z2 - S.z1) * (i / (S.n - 1));
+    const h = (/** @type {number} */ k) => hash01(i, k, 2301);
+    const blotches = [];
+    const nb = 2 + (h(1) > 0.5 ? 1 : 0);
+    for (let k = 0; k < nb; k++) blotches.push({ a: Math.PI + (h(10 + k) - 0.5) * 2.4, w: 0.5 + 0.35 * h(20 + k), s: 0.7 + 0.3 * h(30 + k) });
+    for (let v = i * per; v < (i + 1) * per; v++) {
+      const x = pos.getX(v) - cx, z = pos.getZ(v) - cz, y = pos.getY(v);
+      const cap = nor.getY(v) > 0.5, middle = Math.hypot(x, z) < 0.02;
+      let c = [col.getX(v), col.getY(v), col.getZ(v)];
+      if (cap && middle) c = mix3(c, CROWN, 0.3);
+      else {
+        const ang = Math.atan2(z, x);
+        let m = 0;
+        for (const b of blotches) {
+          const d = Math.abs(Math.atan2(Math.sin(ang - b.a), Math.cos(ang - b.a)));
+          m = Math.max(m, b.s * (1 - soft(b.w * 0.3, b.w, d)));
+        }
+        const up = y - water > 0.05; // the top ring and the cap, not the sunk foot
+        if (up) c = mix3(c, scale3(MOSS, 0.85 + 0.3 * hash01(i, v - i * per, 2302)), m * (cap ? 0.8 : 0.6));
+      }
+      const wet = soft(0, 1, 1 - (y - water) / WET_REACH) * (cap ? 0.5 : 1);
+      c = mix3(c, scale3(WET_DARK, 1 + 0.2 * hash01(i, v - i * per, 2303)), wet * 0.6);
+      col.setXYZ(v, Math.min(1, c[0]), Math.min(1, c[1]), Math.min(1, c[2]));
+    }
+  }
+  col.needsUpdate = true;
   return mesh;
 }
