@@ -97,7 +97,7 @@ export function createReact({ rung = 'high', motion = true, voice = /** @type {R
   }
 
   /** One frame. cat = { x, y, z }, session = the walk's session or null, fwd = the camera's direction (or null). */
-  function step(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null} */ cat, /** @type {{ pounceTime: number, sniffTime: number, idleTime: number, perched: boolean, wasZooming: boolean } | null} */ session, fwd = /** @type {{ x: number, z: number } | null} */ (null)) {
+  function step(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null} */ cat, /** @type {{ pounceTime: number, sniffTime: number, idleTime: number, perched?: boolean, wasZooming?: boolean } | null} */ session, fwd = /** @type {{ x: number, z: number } | null} */ (null)) {
     if (!cat) return;
     if (fwd && (fwd.x || fwd.z)) c.fa = Math.atan2(fwd.z, fwd.x);
     c.x = cat.x; c.z = cat.z; c.y = Number.isFinite(cat.y) ? cat.y : 0;

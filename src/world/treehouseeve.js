@@ -8,10 +8,16 @@
 // Pure numbers: the date and hour come in (ctx.now, ctx.hour, ctx.eve), no clock is read here.
 import { activeHolidays, nightOf } from '../holidays.js';
 
+/** @typedef {{ kind: string, night: number } | null} Fest the festival the village wears (null: none) */
+/** @typedef {{ nb: number, lights: boolean, trunkN: number[], nTrunk: number, harvest: boolean, strM: number, strG: number, tail: number, trunkM: number, trunkG: number, winN: number, sil: number, wxKind: string, drops: number, splash: number, band: number, mistG: number, flakes: number, s: number, m: number, g: number }} EveLayout the plan's slot counts */
+/** @typedef {{ dawn: number, night: number, noon: number, gold: number }} DayHours */
+/** @typedef {{ dusk: number, dim?: number, night?: number, rh: object | null, sway: number, pulse: number, lit?: (b: number, p: number) => number }} EveFrame */
+/** @typedef {{ x: number, y: number, z: number }} EveXyz */
+/** @typedef {{ S: object, M: object, G: object, put(pool: never, i: number, x: number, y: number, z: number, r: number, g: number, b: number, a: number): void, o: Record<string, number>, L: object, still: boolean, sd: number, fest: Fest, railAt: (b: number, p: number, off: number, out: EveXyz) => void, trees: { x: number, z: number, r: number }[], windows: EveXyz[], decks: readonly { x: number, y: number, z: number, w: number, d: number }[], ground?: { y?: (x: number, z: number) => number } | null, catAt?: EveXyz, seed?: number, forced?: string | null }} EveHost what the Treehouse hands createEve */
 const TAU = Math.PI * 2;
-const fr = (v) => v - Math.floor(v);
-const sm = (u) => { const t = u < 0 ? 0 : u > 1 ? 1 : u; return t * t * (3 - 2 * t); };
-const hx = (i, k) => fr(Math.sin(i * 127.1 + k * 311.7) * 43758.5453);
+const fr = (/** @type {number} */ v) => v - Math.floor(v);
+const sm = (/** @type {number} */ u) => { const t = u < 0 ? 0 : u > 1 ? 1 : u; return t * t * (3 - 2 * t); };
+const hx = (/** @type {number} */ i, /** @type {number} */ k) => fr(Math.sin(i * 127.1 + k * 311.7) * 43758.5453);
 export const SLOT = 300; // seconds of the walk per weather slot
 export const LIFE = 70; // how long one event lasts
 export const NIGHT_BELL_GAP = 75;
@@ -33,12 +39,12 @@ const PAL = Object.freeze({
   winter: [[1, 0.8, 0.42], [0.88, 0.95, 1]],
   harvest: [[1, 0.58, 0.18], [0.95, 0.75, 0.25], [0.8, 0.32, 0.14], [0.62, 0.7, 0.24]],
 });
-export const paletteOf = (fest, i) => { const k = fest ? fest.kind : 'plain'; const p = k === 'both' ? PAL[i % 2 ? 'hanukkah' : 'christmas'] : PAL[k]; return p[(k === 'both' ? i >> 1 : i) % p.length]; };
+export const paletteOf = (/** @type {Fest} */ fest, /** @type {number} */ i) => { const k = fest ? fest.kind : 'plain'; const p = k === 'both' ? PAL[i % 2 ? 'hanukkah' : 'christmas'] : PAL[/** @type {keyof typeof PAL} */ (k)]; return p[(k === 'both' ? i >> 1 : i) % p.length]; };
 
 /** the slots the plan wants: { s, m, g } counts (n scales them by the rung) and the layout the draw reads. */
-export function planEve({ sd, fest, n, trunks }) {
+export function planEve(/** @type {{ sd: number, fest: Fest, n: (v: number) => number, trunks: number }} */ { sd, fest, n, trunks }) {
   const nb = n(9); const lights = !!fest && fest.kind !== 'harvest';
-  const L = { nb, lights, trunkN: lights ? [n(22), n(10), n(10)] : [0, 0, 0], nTrunk: lights ? trunks : 0, harvest: fest?.kind === 'harvest' };
+  const L = /** @type {EveLayout} */ ({ nb, lights, trunkN: lights ? [n(22), n(10), n(10)] : [0, 0, 0], nTrunk: lights ? trunks : 0, harvest: fest?.kind === 'harvest' });
   L.strM = 2 * nb; L.strG = 2 * nb; L.tail = L.harvest ? 2 * nb : 0;
   L.trunkM = L.trunkN.reduce((a, b) => a + b, 0); L.trunkG = L.trunkM;
   L.winN = sd === 3 ? 0 : 3; L.sil = 3;
@@ -49,7 +55,7 @@ export function planEve({ sd, fest, n, trunks }) {
 }
 
 /** the weather event at the walk's time: { on 0..1, age } (pure). forced: 'on' | 'off' | null; roll thresholds follow the day-part so a shower likes the afternoon and a mist the dawn. */
-export function eventAt(t, { seed = 0, rh, sd, forced = null }) {
+export function eventAt(/** @type {number} */ t, /** @type {{ seed?: number, rh: DayHours, sd: number, forced?: string | null }} */ { seed = 0, rh, sd, forced = null }) {
   if (forced === 'off') return { on: 0, age: 0 };
   if (forced === 'on') { const a = t % (LIFE + 10); return { on: sm(a / 8) * (1 - sm((a - (LIFE - 12)) / 12)), age: a }; }
   const k = Math.floor(t / SLOT); const thr = 0.15 + 0.2 * (sd === 2 ? rh.dawn + 0.4 * rh.night : 0.6 * rh.noon + rh.gold);
@@ -59,12 +65,12 @@ export function eventAt(t, { seed = 0, rh, sd, forced = null }) {
 }
 
 /** createEve(h) -> { draw(t, f), counts }. h: { S, M, G, put, away, o (the offsets), L (the plan), still, sd, fest, ground, railAt, trees, windows, frost, wx }; f: { dusk, dim, night, rh, sway, pulse } */
-export function createEve(h) {
-  const { S, M, G, put, o, L, still, sd, fest, railAt, trees, windows } = h; const live = { x: 0, y: 0, z: 0 };
+export function createEve(/** @type {EveHost} */ h) {
+  const { S, M, G, o, still, sd, fest, railAt, trees, windows } = h; const L = /** @type {EveLayout} */ (h.L); const put = /** @type {(pool: object, i: number, x: number, y: number, z: number, r: number, g: number, b: number, a: number) => void} */ (h.put); const live = { x: 0, y: 0, z: 0 };
   let gk = 1; // the caps' gate, eased
-  const gy = (x, z) => (h.ground?.y ? h.ground.y(x, z) : 0);
-  const out = { wx: 0, age: 0, winter: 0 }; const bow = { on: false, x: 0, y: 0, z: 0 }; const hd = { x: 0, z: -1 }; let px = null; let pz = 0;
-  function strings(t, f) {
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => (h.ground?.y ? h.ground.y(x, z) : 0);
+  const out = { wx: 0, age: 0, winter: 0 }; const bow = { on: false, x: 0, y: 0, z: 0 }; const hd = { x: 0, z: -1 }; let px = /** @type {number | null} */ (null); let pz = 0;
+  function strings(/** @type {number} */ t, /** @type {EveFrame} */ f) {
     const base = still ? 0.85 : 0.18 + 0.82 * f.dusk; const harv = L.harvest;
     for (let b = 0; b < 2; b++) for (let i = 0; i < L.nb; i++) {
       const p = (i + 1) / (L.nb + 1); railAt(b, p, b ? -0.62 : 0.62, live); const sag = 0.2 * Math.sin(Math.PI * fr(p * (L.nb + 1) / 3)); const k = b * L.nb + i; const c = paletteOf(fest, i);
@@ -76,7 +82,7 @@ export function createEve(h) {
       put(G, o.strG + k, live.x + sw, live.y + 0.1 - sag, live.z + sw * 0.4, c[0], c[1], c[2], Math.min(0.9, 0.2 + 0.7 * base * tw));
     }
   }
-  function trunkLights(t, f) {
+  function trunkLights(/** @type {number} */ t, /** @type {EveFrame} */ f) {
     if (!L.lights) return;
     const base = still ? 0.9 : 0.25 + 0.75 * f.dusk; let k = 0;
     for (let tr = 0; tr < L.nTrunk; tr++) {
@@ -89,8 +95,8 @@ export function createEve(h) {
       }
     }
   }
-  function windowsAt(t, f) { // the windows glow warm at night with a figure that moves behind them now and then (pass 14: the glow thins while the figure shows, so the dark shape reads from the play camera)
-    const glow = still ? 0.8 : sm((f.rh.gold + f.rh.night) * 1.2);
+  function windowsAt(/** @type {number} */ t, /** @type {EveFrame} */ f) { // the windows glow warm at night with a figure that moves behind them now and then (pass 14: the glow thins while the figure shows, so the dark shape reads from the play camera)
+    const glow = still ? 0.8 : sm((/** @type {DayHours} */ (f.rh).gold + /** @type {DayHours} */ (f.rh).night) * 1.2);
     for (let w = 0; w < 3; w++) {
       const q = windows[w];
       const u = still ? 0.3 : fr(t / 23 + w * 0.31); const show = glow * (still ? 1 : sm(u * 8) * (1 - sm((u - 0.55) / 0.1))) * (still ? 0.8 : 1);
@@ -99,8 +105,8 @@ export function createEve(h) {
       put(M, o.sil + w, q.x + dx, q.y - 0.12, q.z + 0.03, 0.08, 0.05, 0.04, show * 0.95); put(S, o.silH + w, q.x + dx, q.y + 0.1, q.z + 0.03, 0.08, 0.05, 0.04, show * 0.95);
     }
   }
-  function weather(t) {
-    const w = still ? 0 : gk * out.wx; const age = out.age; const c = h.catAt;
+  function weather(/** @type {number} */ t) {
+    const w = still ? 0 : gk * out.wx; const age = out.age; const c = /** @type {EveXyz} */ (h.catAt);
     if (L.wxKind === 'shower') {
       for (let i = 0; i < L.drops; i++) { const u = fr(t * (0.9 + 0.25 * hx(i, 3)) + hx(i, 4)); // big drops falling through the canopy near her
         put(M, o.drops + i, c.x + (hx(i, 5) - 0.5) * 18, c.y + 5.5 - 5.2 * u, c.z + (hx(i, 6) - 0.5) * 18, 0.75, 0.88, 1, w * 0.8 * (u < 0.9 ? 1 : 0)); }
@@ -123,10 +129,10 @@ export function createEve(h) {
   }
   return {
     out,
-    draw(t, f, gate, catAt) {
+    draw(/** @type {number} */ t, /** @type {EveFrame} */ f, /** @type {number} */ gate, /** @type {EveXyz} */ catAt) {
       h.catAt = catAt; if (px !== null && !still) { const mx = catAt.x - px; const mz = catAt.z - pz; const m = Math.hypot(mx, mz); if (m > 0.02 && m < 3) { hd.x = hd.x * 0.97 + (mx / m) * 0.03; hd.z = hd.z * 0.97 + (mz / m) * 0.03; const q = Math.hypot(hd.x, hd.z) || 1; hd.x /= q; hd.z /= q; } } px = catAt.x; pz = catAt.z;
       const target = gate > 0 ? 1 : 0; gk += (target - gk) * (still ? 1 : 0.04);
-      const e = still ? { on: 0, age: 0 } : eventAt(t, { seed: h.seed, rh: f.rh, sd, forced: h.forced });
+      const e = still ? { on: 0, age: 0 } : eventAt(t, { seed: h.seed, rh: /** @type {DayHours} */ (f.rh), sd, forced: h.forced });
       out.wx = e.on; out.age = e.age; if (e.on <= 0) bow.on = false;
       strings(t, f); trunkLights(t, f); windowsAt(t, f); weather(t);
     },

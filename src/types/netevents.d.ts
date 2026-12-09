@@ -105,7 +105,7 @@ export interface NetAudio { purr(): unknown }
 export interface NetSamples { has(breed: unknown): boolean; play(breed: unknown, opts: { rate: number; volume: number }): unknown }
 export interface NetCloud { recordGreet(id: string | undefined, secret: unknown, otherId: string | undefined, walkStamp: unknown): Promise<number> }
 export interface MetPlayersLike { add(id: string | undefined): unknown }
-export type NetHandler = (s: NetSession, ev: NetEvent) => unknown;
+export type NetHandler = { bivarianceHack(s: NetSession, ev: NetEvent): unknown }['bivarianceHack'];
 export interface NetDeps {
   MP?: boolean;
   getCloud: () => NetCloud | null | undefined;
@@ -115,7 +115,7 @@ export interface NetDeps {
   audio: NetAudio & object;
   samples: NetSamples;
   catVoice: (rate: number) => unknown;
-  applyGoalResult: (s: NetSession, result: unknown) => unknown;
+  applyGoalResult: { bivarianceHack(s: NetSession, result: unknown): unknown }['bivarianceHack'];
   getPartner?: () => ColonyPartner | null | undefined;
   onBorderCross?: NetHandler;
   onWalkOn?: NetHandler;
