@@ -139,7 +139,7 @@
  "src/game/recovery.js": 5,
  "src/game/rolewalk.js": 12,
  "src/game/roomaccess.js": 12,
- "src/game/rooms.js": 30,
+ "src/game/rooms.js": 23,
  "src/game/session.js": 4,
  "src/game/straycare.js": 42,
  "src/game/tips.js": 61,
