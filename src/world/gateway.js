@@ -509,8 +509,8 @@ export function addGatewayDressing(scene, areaId, { ground = FLAT_GROUND, ends =
       // paw prints find path strips by that name. Paving is a pavement strip
       // (PAVING_W above). The flag tells a gate's lane apart.
       const lane = seatOnGround(end.laneLook === 'paving'
-        ? sidewalk(...end.lane, PAVING_W, { surface: 'cobble' })
-        : path(...end.lane, LANE_W, { surface: 'gravel' }), ground);
+        ? sidewalk(...(/** @type {[number, number, number, number]} */ (end.lane)), PAVING_W, { surface: 'cobble' })
+        : path(...(/** @type {[number, number, number, number]} */ (end.lane)), LANE_W, { surface: 'gravel' }), ground);
       lane.userData.gateLane = true;
       lane.userData.noCast = true;
       scene.add(lane);

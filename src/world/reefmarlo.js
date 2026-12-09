@@ -14,7 +14,7 @@
 // Draws no random number and reads no clock of its own (the walk's dt only).
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { softDisc } from './reeflight.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
@@ -233,6 +233,8 @@ export function createMarlo(ctx) {
   const bubble = makeBubble();
   const ring = pointsOf(RING.points, 0.2, 0xcff8ff, 0.9);
   ring.name = 'reef:meowRing';
+  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
+  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
   const pockets = pointsOf(S.POCKETS.length * 8, 0.26, 0xfff0d0, 0.85);
   pockets.name = 'reef:pockets';
   pockets.visible = true;
@@ -350,10 +352,11 @@ export function createMarlo(ctx) {
     pos.needsUpdate = true;
   }
 
-  function placeRing(t, catPos) {
+  function placeRing(t, catPos, /** @type {{ cuePin?: unknown } | null | undefined} */ session) {
     const rk = clock - ringT;
-    if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
+    if (rk < 0 || rk >= RING.secs) { ring.visible = false; goalMark?.update(0, null); return; }
     const gp = goal();
+    goalMark?.update(0, gp, catPos, session?.cuePin);
     const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
     ring.material.opacity = 0.9 * fade;
     ring.material.color.setHex(gp.g.kind === 'lantern' ? LANTERN_COLORS[/** @type {number} */ (gp.g.lantern)] ?? 0xcff8ff : 0xcff8ff); // the next lantern coral's own colour
@@ -493,7 +496,7 @@ export function createMarlo(ctx) {
         bubble.sprite.material.opacity = smooth(bk / 0.25) * (1 - smooth((bk - (RING.bubble - 0.6)) / 0.6));
       } else bubble.sprite.visible = false;
 
-      placeRing(t, catPos);
+      placeRing(t, catPos, session);
 
       // the bubble columns
       placePockets(t);
@@ -503,6 +506,7 @@ export function createMarlo(ctx) {
       if (disposed) return;
       disposed = true;
       offMeow?.();
+      goalMark?.dispose();
       carrying = null; // a shell in her mouth when the walk ends is not kept: the next walk finds it at its own spot
       bubble.dispose();
       gtex?.dispose();
