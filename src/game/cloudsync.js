@@ -57,9 +57,9 @@ export function createCloudToast(container) {
 // ── Cloud save sync ────────────────────────────────────────────────
 // A linked device stores its save-code + that ROW's secret locally.
 // The row secret is NOT the player secret (psecret): psecret only ever
-// authorizes profile/friendship writes (Task 3) and, once, seeds a
-// freshly-created row's secret — after that the row's own returned
-// secret (from create or a later load) is what future writes must use.
+// authorizes profile/friendship/colony writes, and a new row gets a fresh
+// secret of its own (2026-12-09: rows made before then share psecret). The
+// row's secret (from create or a later load) is what future writes use.
 const CLOUD_CODE_KEY = 'whisker-walk-cloudcode';
 const CLOUD_SECRET_KEY = 'whisker-walk-cloudsecret';
 
@@ -138,8 +138,8 @@ export function walkingNameSaved({ petName = null } = /** @type {any} */ ({})) {
 // do when the catch-up's state changes or its merge was applied.
 /** @param {any} opts */
 export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, progression, album, cloudToast, makeCloud = createLiveCloud, pid = null, met = null, blocked = null, atHome = () => true, onCatStatus = () => {}, onApplied = () => {}, loadCatSync = () => import('./catsync.js') }) {
-  // the capability secret that authorizes profile/friendship writes (and, for
-  // a freshly-created save row, doubles as that row's initial secret) —
+  // the capability secret that authorizes profile/friendship writes (never a
+  // save row's secret: those are made fresh, see saveToCloud) —
   // memoized lazily via getPsecret() below, on first actual use, rather than
   // at module scope: every call site that needs it is already downstream of
   // an MP check (getCloud() returns null when !MP), so an unconfigured (solo)
@@ -279,10 +279,9 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
     getCode() {
       return readCloudLink()?.code ?? null;
     },
-    // unlinked "Save to cloud": generate a fresh code, upload under it,
-    // and — since this is a brand-new row — seed its secret with the
-    // player's own psecret (the row's secret then becomes the thing
-    // future writes must present, not psecret itself).
+    // unlinked "Save to cloud": a fresh code and a fresh row secret of its own, as changeCode makes
+    // (2026-12-09). Never psecret: load_save hands the row secret to anyone with the code, and a
+    // shared code must not hand over the profile, friends, colony or delete_player too.
     async saveToCloud() {
       const cloud = openCloud(); // the tap that opts in
       if (!cloud) return { ok: false, error: 'Cloud sync is not available.' };
@@ -292,7 +291,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
         // not had the v11 step 2 yet and answers 'bad' (asked once; then not again this session)
         let code = newShapeRefused ? (await import('../savecode.js')).generateSaveCode() : (await import('../catcodes.js')).generateCatCode();
         const payload = composeCloudPayload();
-        const secret = getPsecret();
+        const secret = newUuid() + newUuid();
         let result = await cloud.saveToCloud(code, secret, payload, payload.save.lifetimePoints ?? 0);
         if (result === 'bad' && !newShapeRefused) {
           newShapeRefused = true;
@@ -363,8 +362,8 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
     },
     // "Change my cat code" (v11 step 2): a new code and a new secret, moved by one call; then the
     // link and the cat key change together (all four values, or none). -> { ok, code, notKept? } or
-    // { ok: false, error } in kid words. The device secret follows only when it was the row secret
-    // (an older link keeps its own, so the profile and colony still answer).
+    // { ok: false, error } in kid words. The device secret follows only when it was the row secret (a row
+    // made before 2026-12-09: rotate_cat_code moves the profile to the new one); else it keeps its own.
     async changeCode() {
       const link = readCloudLink();
       const cloud = saveCloud();
