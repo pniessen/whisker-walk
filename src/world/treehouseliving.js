@@ -48,11 +48,11 @@ const WOOD = { x: -0.7, y: 3.4, z: P.OAK.z + P.OAK.r + 0.1 }; // the woodpecker'
 /** @typedef {'up' | 'low' | 'cg' | 'rain' | 'st'} BedKey */
 /** @typedef {{ intensity: number, color: import('three').Color }} Lamp */
 /** @typedef {{ getContext?: () => AudioContext | null, isMuted?: () => boolean, getMaster?: () => AudioNode }} Aud */
-/** @typedef {{ scene: import('three').Scene, audio?: Aud | null, sun: Lamp, fill?: Lamp | null, dusk?: boolean, hour?: number | null, now?: Date | (() => Date) }} LivingCtx */
+/** @typedef {{ scene: import('three').Scene, audio?: Aud | null, sun?: Lamp, fill?: Lamp | null, dusk?: boolean, hour?: number | null, now?: Date | (() => Date) }} LivingCtx */
 /** @typedef {{ dotTexture: () => import('three').Texture, hash01: (a: number, b: number) => number, rung?: string, reducedMotion?: boolean, season?: unknown }} LivingEnv */
 /** @param {LivingCtx} ctx @param {LivingEnv} env */
 export function createLiving(ctx, env) {
-  const { scene } = ctx; const audio = /** @type {Aud} */ (ctx.audio); const { hash01, rung, reducedMotion: still } = env; const lite = rung === 'lite'; const high = rung === 'high';
+  const { scene } = ctx; const sunL = /** @type {Lamp} */ (ctx.sun); const audio = /** @type {Aud} */ (ctx.audio); const { hash01, rung, reducedMotion: still } = env; const lite = rung === 'lite'; const high = rung === 'high';
   const rh = rhythm(0); const out = /** @type {Pt} */ ({ x: 0, y: 0, z: 0 }); const ears = { hear: -1 }; // pass 8: the squirrels sit up and listen when she calls (set by treehousereact.js)
   const night = createNight(ctx, { rung, reducedMotion: still, dotTexture: env.dotTexture }); // beauty pass 9: night life (treehousenight.js), its big slots are the last of these
   const NS = 4 + 2 + 2 + 1 + (lite ? 0 : 2) + (high ? 8 : 0) + night.big; // squirrels, woodpecker, snail, bridge-rail gap, feeder, feeder birds, bats, dragonflies, the night's
@@ -145,10 +145,10 @@ export function createLiving(ctx, env) {
   function blip(f, at, dur, gain, glide = 1.35) { const ac = aud(); if (!ac) return; if (at === 0 && !takeVoice(ac.currentTime, dur + 0.5)) return; // pass 10: at most four voices at once (a run's first note takes the place, the rest follow)
     const o = ac.createOscillator(); const g = ac.createGain(); const w = ac.currentTime + at; o.type = 'sine'; o.frequency.setValueAtTime(f, w); o.frequency.exponentialRampToValueAtTime(f * glide, w + dur); g.gain.setValueAtTime(0.0001, w); g.gain.exponentialRampToValueAtTime(gain, w + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, w + dur); o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); o.start(w); o.stop(w + dur + 0.02); }
 
-  const sun0 = ctx.sun && !ctx.dusk ? { i: ctx.sun.intensity, c: ctx.sun.color.clone(), fi: ctx.fill?.intensity ?? 0, fc: ctx.fill?.color?.clone() ?? null } : null; const MOON = new THREE.Color(0x8fa6ea);
+  const sun0 = ctx.sun && !ctx.dusk ? { i: sunL.intensity, c: sunL.color.clone(), fi: ctx.fill?.intensity ?? 0, fc: ctx.fill?.color?.clone() ?? null } : null; const MOON = new THREE.Color(0x8fa6ea);
   /** @param {number} k */
   function moon(k) { // the sun is dimmed and turned to moonlight after dark (the lamps and the lit windows carry the village); the cat keeps enough light to read
-    if (!sun0) return; ctx.sun.intensity = sun0.i * (1 - 0.62 * k); ctx.sun.color.copy(sun0.c).lerp(MOON, 0.7 * k);
+    if (!sun0) return; sunL.intensity = sun0.i * (1 - 0.62 * k); sunL.color.copy(sun0.c).lerp(MOON, 0.7 * k);
     if (ctx.fill && sun0.fc) { ctx.fill.intensity = sun0.fi * (1 - 0.3 * k); ctx.fill.color.copy(sun0.fc).lerp(MOON, 0.5 * k); }
   }
   let lastClock = -99;
@@ -189,7 +189,7 @@ export function createLiving(ctx, env) {
       if (t > chirpAt && rh.dawn > 0.3 && rh.night < 0.5 && wx.state.rain < 0.3) { const vs = 1 + Math.floor(wx.state.mist * 5); chirpAt = t + 2.4 + 2 * hash01(Math.floor(t), 531); const f = 1700 + 280 * Math.floor(hash01(Math.floor(t), 532) * vs); for (let i = 0; i < 3; i++) blip(f + 90 * i, i * 0.13, 0.09, 0.008); } // the dawn chorus: one more bird joins as the mist thickens
     },
     dispose() {
-      wx.dispose(); night.dispose(); if (sun0) { ctx.sun.intensity = sun0.i; ctx.sun.color.copy(sun0.c); if (ctx.fill && sun0.fc) { ctx.fill.intensity = sun0.fi; ctx.fill.color.copy(sun0.fc); } } scene.remove(crit, mist); geo.dispose(); crit.material.dispose(); mist.geometry.dispose(); mist.material.dispose();
+      wx.dispose(); night.dispose(); if (sun0) { sunL.intensity = sun0.i; sunL.color.copy(sun0.c); if (ctx.fill && sun0.fc) { ctx.fill.intensity = sun0.fi; ctx.fill.color.copy(sun0.fc); } } scene.remove(crit, mist); geo.dispose(); crit.material.dispose(); mist.geometry.dispose(); mist.material.dispose();
       if (bed) { for (const o of [bed.src, bed.cr, bed.lfo]) { try { o.stop(); o.disconnect(); } catch { /* gone */ } } for (const g of [bed.up, bed.low, bed.cg, bed.rain, bed.st]) { try { g.disconnect(); } catch { /* gone */ } } bed = null; }
       if (sky) sky.lampK = 1; // (the shafts and the dapple go with the area)
     },

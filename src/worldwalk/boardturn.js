@@ -14,7 +14,8 @@ export const unturnPoint = (/** @type {number} */ x, /** @type {number} */ z) =>
 
 /** The model with its places, roads and gates where the turned board draws them (a copy: the walk's own is untouched). */
 export function turnModel(/** @type {ReturnType<typeof import('./model.js').walkMapModel>} */ model) {
-  const at = (/** @type {{ x: number, z: number }} */ p) => { const [x, z] = turnPoint(p.x, p.z); return { ...p, x, z }; };
+  /** @template {{ x: number, z: number }} P @param {P} p @returns {P} */
+  const at = (p) => { const [x, z] = turnPoint(p.x, p.z); return { ...p, x, z }; };
   return {
     ...model,
     stops: model.stops.map((s) => /** @type {typeof s} */ (at(s))),

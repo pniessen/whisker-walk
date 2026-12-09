@@ -14,7 +14,7 @@
 // water surface (the fountain's water is a flat disc, not a body of water: `puddles` and `waters` stay
 // empty, as in the den); the hideaway cats are built by game/walkprops.js from `hideaway` below, with the
 // den cats' own code (dencats.js), so petting one works as it does there.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
 import { createGrowLife } from './gardengrow.js';
@@ -382,9 +382,9 @@ export function createGardenLife(ctx) {
   const scene = ctx.scene;
   const still = !!ctx.reducedMotion;
   const dusk = !!ctx.dusk;
-  const sparkles = pointsOf(14, 0.1, 0xfff0b8, 0.85);
+  const sparkles = pointsOf(14, 0.1, deco(0xfff0b8, 0xffffff), 0.85);
   scene.add(sparkles);
-  const flies = dusk ? pointsOf(26, 0.16, 0xe8f08a, 0.95) : null;
+  const flies = dusk ? pointsOf(26, 0.16, deco(0xe8f08a, 0xe4f2ff), 0.95) : null;
   if (flies) scene.add(flies);
   let hopped = false;
   // the beds she plants (gardengrow.js): only on a real walk, where the walk hands the life its progression

@@ -1874,5 +1874,6 @@ describe('what it costs to draw', () => {
   });
 });
 
-const MEASURED_PEOPLE = { high: 5706, mid: 3934, low: 2130 };
+// (2026-12-08: +80 on each tier, the juggler's costume: the jester hat's three balled points and the ruff.)
+const MEASURED_PEOPLE = { high: 5786, mid: 4014, low: 2210 };
 const SHOW_CAP = 8000;
