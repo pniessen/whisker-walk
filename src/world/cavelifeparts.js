@@ -5,7 +5,7 @@
 // adds no light. A blob is turned by a 3 x 4 matrix (rotation scaled uniformly, then where it stands): frame() makes one, child() hangs one on another.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 
 // sRGB hex to linear 0..1 (the colour attribute is linear), cached
 const _lin = new Map();
@@ -160,7 +160,7 @@ export function makeFireflies(scene, n) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
-  const mat = new THREE.PointsMaterial({ map: dot(), alphaTest: 0.02, size: 0.16, sizeAttenuation: true, color: 0xf2ff9a, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+  const mat = new THREE.PointsMaterial({ map: dot(), alphaTest: 0.02, size: 0.16, sizeAttenuation: true, color: deco(0xf2ff9a, 0xe8f4ff), vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
   const pts = new THREE.Points(geo, mat);
   pts.name = 'crystal:fireflies'; pts.frustumCulled = false; Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(pts);
