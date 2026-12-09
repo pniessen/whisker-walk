@@ -1,7 +1,7 @@
 // THE DECORATION RULE (?cues=1; docs/superpowers/specs/2026-12-08-cue-language-design.md): what is only for looks never wears the cue gold or the Twinkle star.
 // DECORATIONS below is the list of decoration materials the rule covers. Each names the file and how many colour switches (`deco(off, on)`) it holds; the test reads
 // every `on` colour from the source and fails if one is a CUE colour or near enough to the cue gold to be taken for it. A new gold sparkle: add it here.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Scene, Vector3 } from 'three';
 import { readSource } from './helpers/readsrc.js';
 import { CUE, setCuesForced, deco, decoHex, decoRgb, isCueGold, rgbHex } from '../src/cues.js';
@@ -133,14 +133,16 @@ describe('the decoration rule', () => {
 describe("the goal places' Pillar", () => {
   const pillars = (scene) => scene.children.filter((o) => o.name === 'cue:pillar' && o.visible);
   const far = { x: 40, z: 0 };
+  const fetched = () => vi.dynamicImportSettled(); // the mark's code is fetched with the first ask
 
   it('is nothing with the flag off', () => {
     expect(goalPillar(new Scene())).toBe(null);
   });
-  it('at most one is in view; a higher rank takes it over, and it is handed back', () => {
+  it('at most one is in view; a higher rank takes it over, and it is handed back', async () => {
     setCuesForced(true);
     const scene = new Scene();
     const a = goalPillar(scene), b = goalPillar(scene), c = goalPillar(scene, { rank: 1 });
+    await fetched();
     a.update(0.1, { x: 0, z: 0 }, far); b.update(0.1, { x: 5, z: 0 }, far);
     expect(pillars(scene)).toHaveLength(1);
     expect([a.shown, b.shown]).toEqual([true, false]);
@@ -151,10 +153,11 @@ describe("the goal places' Pillar", () => {
     for (const g of [a, b, c]) g.dispose();
     expect(scene.children).toHaveLength(0);
   });
-  it('steps aside for an open job or story step, and for another Pillar', () => {
+  it('steps aside for an open job or story step, and for another Pillar', async () => {
     setCuesForced(true);
     const scene = new Scene();
     const a = goalPillar(scene);
+    await fetched();
     a.update(0.1, { x: 0, z: 0 }, far, { x: 1, z: 1 });
     expect(a.shown).toBe(false);
     const ladders = new Scene().add(); ladders.name = 'cue:pillar'; scene.add(ladders);
@@ -165,11 +168,12 @@ describe("the goal places' Pillar", () => {
     expect(a.shown).toBe(true);
     a.dispose();
   });
-  it('stands on the next hoop of a running race, and nowhere before or with the flag off', () => {
+  it('stands on the next hoop of a running race, and nowhere before or with the flag off', async () => {
     const course = [10, 20, 30, 40, 50].map((x) => ({ x, z: 0 }));
-    const run = () => {
+    const run = async () => {
       const scene = new Scene();
       const race = createRace(scene, course, { x: 0, z: 0 });
+      await fetched();
       race.update(0.1, { x: -20, z: 0 });
       const before = pillars(scene).length;
       race.begin(); race.update(0.1, { x: -20, z: 0 });
@@ -177,8 +181,8 @@ describe("the goal places' Pillar", () => {
       race.dispose();
       return { before, at };
     };
-    expect(run()).toEqual({ before: 0, at: [] });
+    expect(await run()).toEqual({ before: 0, at: [] });
     setCuesForced(true);
-    expect(run()).toEqual({ before: 0, at: [10] });
+    expect(await run()).toEqual({ before: 0, at: [10] });
   });
 });
