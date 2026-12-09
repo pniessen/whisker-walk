@@ -195,3 +195,129 @@ describe('the Cozy Neighborhood — wind', () => {
     expect(area.perches.some((p) => p.x === -6 && p.z === -40 && p.kind === 'tree')).toBe(true);
   });
 });
+
+// ---------------------------------------------------------------------------
+// NBH-3: worn pavements and the wet sheen on the puddles (world/neighborhoodwet.js)
+// ---------------------------------------------------------------------------
+describe('the Cozy Neighborhood — worn pavements and puddle sheen (NBH-3)', () => {
+  const strips = (scene) => planesOfWidth(scene, 1.2).filter((m) => m.geometry.parameters.height === 100);
+  const pavementColours = () => strips(built()).map((m) => [...m.geometry.attributes.color.array]);
+  const rainy = (raining = true) => ({ condition: 'rain', isRaining: () => raining });
+  const walkIn = (weather, extra = {}) => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const life = area.life({ scene, weather, ...extra });
+    return { scene, area, life, sheen: scene.getObjectByName('puddleSheen') };
+  };
+  const ringOf = (sheen) => {
+    const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
+    sheen.material.onBeforeCompile(sh);
+    return sh.uniforms.uT;
+  };
+
+  it('wears the four pavement strips the same way on every build, and only them', async () => {
+    const a = pavementColours();
+    expect(a).toHaveLength(4);
+    expect(pavementColours()).toEqual(a);
+    const { sidewalk, path } = await import('../src/world/builder.js');
+    const plain = sidewalk(-3.2, -50, -3.2, 50, undefined, { surface: 'cobble' }).geometry.attributes.color.array;
+    // the street dressing (kerb, gutter, grass fringe) is appended after the strip's own vertices
+    const worn = strips(built())[0].geometry.attributes.color.array.slice(0, plain.length);
+    expect(plain.length).toBeGreaterThan(0);
+    let paler = 0, darker = 0;
+    for (let i = 0; i < worn.length; i++) { if (worn[i] > plain[i] + 1e-4) paler++; if (worn[i] < plain[i] - 1e-4) darker++; }
+    expect(paler).toBeGreaterThan(10);
+    expect(darker).toBeGreaterThan(10);
+    // a street is untouched
+    const street = planesOfWidth(built(), 5)[0].geometry.attributes.color.array;
+    const fresh = path(0, -50, 0, 50, 5, { surface: 'gravel' }).geometry.attributes.color.array;
+    expect([...street]).toEqual([...fresh]);
+  });
+
+  it('adds nothing solid on a clear walk: no mesh, no collider, no path row', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const meshes = scene.children.length;
+    const colliders = JSON.stringify(area.colliders);
+    area.life({ scene, weather: { condition: 'clear', isRaining: () => false } });
+    expect(scene.children.length).toBe(meshes);
+    expect(JSON.stringify(area.colliders)).toBe(colliders);
+  });
+
+  it('builds the sheen only on a rainy walk: one noCast mesh above its disc, and the puddle is still no water rig', () => {
+    expect(walkIn({ condition: 'clear', isRaining: () => false }).sheen).toBeUndefined();
+    expect(walkIn(undefined).sheen).toBeUndefined();
+    const { scene, area, sheen } = walkIn(rainy());
+    expect(scene.children.filter((o) => o.name === 'puddleSheen')).toHaveLength(1);
+    expect(sheen.userData.noCast).toBe(true);
+    expect(sheen.castShadow).toBe(false);
+    expect(sheen.material.blending).toBe(THREE.AdditiveBlending);
+    expect(sheen.material.depthWrite).toBe(false);
+    const discs = scene.children.filter((o) => o.userData.puddle);
+    expect(discs).toHaveLength(area.puddles.length);
+    for (const d of discs) {
+      expect(d.geometry.type).toBe('CircleGeometry');
+      expect(d.geometry.parameters.segments).toBe(12);
+    }
+    // every sheen vertex sits above the disc, by a hair that is still more than the depth buffer can lose
+    const pos = sheen.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) expect(pos.getY(i)).toBeGreaterThan(discs[0].position.y + 0.004);
+    expect(sheen.renderOrder).toBeGreaterThan(discs[0].renderOrder);
+    expect(sheen.renderOrder).toBeLessThan(0);
+    // faces up
+    const idx = sheen.geometry.index.array;
+    const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(pos, idx[k]));
+    expect(b.clone().sub(a).cross(c.clone().sub(a)).y).toBeGreaterThan(0);
+  });
+
+  it('is dry as today in dry weather, brighter in the rain, and dry again later', async () => {
+    const { sheenLevel } = await import('../src/world/neighborhoodwet.js');
+    expect(sheenLevel(0)).toBe(0);
+    expect(sheenLevel(1)).toBeGreaterThan(sheenLevel(0.3));
+    const state = { raining: true };
+    const { sheen, life } = walkIn({ condition: 'rain', isRaining: () => state.raining });
+    expect(sheen.visible).toBe(false);
+    for (let i = 0; i < 60; i++) life.update(0.1);
+    expect(sheen.visible).toBe(true);
+    const wet = sheen.userData.wet;
+    expect(wet).toBeGreaterThan(0.8);
+    state.raining = false;
+    for (let i = 0; i < 20; i++) life.update(0.1);
+    expect(sheen.userData.wet).toBeLessThan(wet);
+    for (let i = 0; i < 4000; i++) life.update(0.1);
+    expect(sheen.userData.wet).toBe(0);
+    expect(sheen.visible).toBe(false);
+  });
+
+  it('moves its ring only while it rains, and holds it still under reduced motion', () => {
+    const state = { raining: true };
+    const moving = walkIn({ condition: 'rain', isRaining: () => state.raining });
+    const t0 = ringOf(moving.sheen).value;
+    moving.life.update(0.5);
+    const t1 = ringOf(moving.sheen).value;
+    expect(t1).not.toBe(t0);
+    state.raining = false;
+    moving.life.update(0.5);
+    expect(ringOf(moving.sheen).value).toBe(t1);
+    const still = walkIn(rainy(), { reducedMotion: true });
+    const s0 = ringOf(still.sheen).value;
+    still.life.update(0.5);
+    still.life.update(0.5);
+    expect(ringOf(still.sheen).value).toBe(s0);
+  });
+
+  it('goes with the walk and draws no random number', () => {
+    const real = Math.random;
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    Math.random = () => { throw new Error('Math.random'); };
+    try {
+      const life = area.life({ scene, weather: rainy() });
+      expect(scene.getObjectByName('puddleSheen')).toBeDefined();
+      life.dispose();
+      expect(scene.getObjectByName('puddleSheen')).toBeUndefined();
+    } finally {
+      Math.random = real;
+    }
+  });
+});
