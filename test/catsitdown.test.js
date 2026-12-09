@@ -4,6 +4,9 @@ import { buildCat } from '../src/cat/model.js';
 import { animateCat, setBodyLook, setIdleLife } from '../src/cat/animator.js';
 import { bodyLook } from '../src/cat/catlife.js';
 import { SIT_MOVE } from '../src/cat/sitdown.js';
+import { swimLook } from '../src/cat/swimpose.js';
+import { headLife } from '../src/cat/headlife.js';
+import { tailLife } from '../src/cat/taillife.js';
 
 // Sitting down and getting up (src/cat/sitdown.js): look only, installed with the tail's and the head's life
 // (catlife.js). Driven frame by frame, follow -> sit -> follow, against a twin posed without any layer.
@@ -16,9 +19,11 @@ const DT = 1 / 60;
 const BREEDS = ['tabby', 'digit', 'persian', 'd2'];
 const DRESSED = [{ body: 'sweater' }, { body: 'cape' }, { body: 'confetticape' }, { back: 'wings' }, { back: 'balloon' }, { neck: 'scarf' }, { body: 'raincoat' }];
 
+// the twin: every layer the game installs except sitting down and getting up
+const without = (cat, state, t, moveSpeed, rm) => { swimLook(cat, state, t, moveSpeed, rm); headLife(cat, state, t, moveSpeed, rm); tailLife(cat, state, t, moveSpeed, rm); };
 /** One frame, with the layer or without. */
 function frame(cat, state, i, { speed = 0, rm = false, on = true } = {}) {
-  setBodyLook(on ? bodyLook : null);
+  setBodyLook(on ? bodyLook : without);
   animateCat(cat, state, 10 + i * DT, speed, rm);
 }
 
