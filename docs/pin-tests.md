@@ -34,7 +34,7 @@ Counts are per test file; a file with several pins takes its dominant category. 
 | fairsim.test.js, game/walkresume.js: `const down = session.fair?.groundSpot?.() ?? session.traversal?.groundSpot?.() ?? null` and the `x/z: down ? ...` lines | walkresume.test.js "on a ride or a crossing the note holds the ground spot beside it": `snapshotWalk` with fake `fair`/`traversal` | dropping the fair term; reverting `x: down ? down.x : ...` |
 | backstack.test.js, ui/backstack.js: `pushState({ [BACK_KEY]: pos + 1 }, '')` | backstack.test.js "adds one entry per open layer and never names a URL": entries `{wwBack: 1}`, `{wwBack: 2}`, title `''`, url undefined | state `pos` instead of `pos+1`; title `x`; a URL argument |
 | moonroverlive.test.js, fairnone.js: `export const NO_FAIR = Object.freeze` | imports `NO_FAIR`, `Object.isFrozen`, `groundSpot()` is null | removing `Object.freeze` |
-| junglebeauty18.test.js, junglebeauty14.js: `export function note(` | `F.note` is a function | making `note` non-exported |
+| jungle.contract.test.js (pass 18), junglebeauty14.js: `export function note(` | `F.note` is a function | making `note` non-exported |
 | findcard.test.js, farmanimals.js: `catHat.userData.borrowed = true` after the name | farmanimals.test.js "the scarecrow's hat": the real Farm's hat is flagged and survives `redressSessionCat` on her new head, nothing freed | deleting the `borrowed` line |
 | chatwheel-a11y.test.js (3 pins), ui/chatwheel.js: aria-label, aria-pressed, aria-expanded setAttribute calls | same file, driving `createChatWheel` on a small fake DOM, reading attributes after open/close/toggle/mute clicks | removing each of the three setAttribute calls |
 | awayfights.test.js, game/awayfight.js: `sendEvent: () => {}` | already covered by awayfight.test.js "nothing goes on the wire" (hands the fight a recording `sendEvent`); text pin deleted | removing `sendEvent: () => {}` fails the wire test (2 events sent); the old pin was the only thing it replaced |
@@ -216,11 +216,11 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | iosautorefresh.test.js | - | exact text/shape of code | A (candidate) | 0 | 1 | 25 | 0 |  |
 | iosrefresh.test.js | main.js + computed | exact text/shape of code; forbidden text / purity | C | 0 | 2 | 14 | 2 |  |
 | journal.test.js | journal.js, lighthouseflag.js, moonflag.js, moonpages.js ...(+2) | exact text/shape of code; forbidden text / purity | C | 1 | 0 | 15 | 12 |  |
-| junglebeauty14.test.js | events.js, world/junglebeauty12.js, world/junglebeauty13.js, world/junglebeauty14.js ...(+3) + computed | forbidden text / purity | B | 0 | 3 | 0 | 3 |  |
-| junglebeauty15.test.js | world/junglebeauty13.js, world/junglebeauty15.js, world/jungleplan.js, world/junglereact.js | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 2 | 2 | 1 |  |
-| junglebeauty16.test.js | world/junglebeauty13.js, world/junglebeauty15.js, world/junglebeauty16.js, world/junglereact.js | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 2 | 3 | 1 |  |
-| junglebeauty17.test.js | world/junglebeauty13.js, world/junglebeauty16.js, world/junglebeauty17.js, world/junglereact.js | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 2 | 2 | 1 |  |
-| junglebeauty18.test.js | world/junglebeauty13.js, world/junglebeauty14.js, world/junglebeauty17.js, world/junglebeauty18.js ...(+1) + computed | forbidden text / purity | B | 0 | 3 | 0 | 2 | `note` export pin converted; rest kept |
+| jungle.contract.test.js (pass 14) | events.js, world/junglebeauty12.js, world/junglebeauty13.js, world/junglebeauty14.js ...(+3) + computed | forbidden text / purity | B | 0 | 3 | 0 | 3 |  |
+| jungle.contract.test.js (pass 15) | world/junglebeauty13.js, world/junglebeauty15.js, world/jungleplan.js, world/junglereact.js | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 2 | 2 | 1 |  |
+| jungle.contract.test.js (pass 16) | world/junglebeauty13.js, world/junglebeauty15.js, world/junglebeauty16.js, world/junglereact.js | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 2 | 3 | 1 |  |
+| jungle.contract.test.js (pass 17) | world/junglebeauty13.js, world/junglebeauty16.js, world/junglebeauty17.js, world/junglereact.js | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 2 | 2 | 1 |  |
+| jungle.contract.test.js (pass 18) | world/junglebeauty13.js, world/junglebeauty14.js, world/junglebeauty17.js, world/junglebeauty18.js ...(+1) + computed | forbidden text / purity | B | 0 | 3 | 0 | 2 | `note` export pin converted; rest kept |
 | junglecritters.test.js | clanphrases.js, journal.js, jungleflag.js, junglepages.js ...(+7) + computed | forbidden text / purity | B | 0 | 4 | 0 | 7 |  |
 | junglefinds.test.js | clanphrases.js, discoveries.js, events.js, foundwear/spots/index.js ...(+13) + computed | exact text/shape of code; forbidden text / purity | C | 0 | 4 | 2 | 9 |  |
 | junglejob.test.js | catmerge.js, clanphrases.js, colony.js, customcats.js ...(+20) + computed | forbidden text / purity | C | 0 | 1 | 0 | 11 |  |
@@ -236,11 +236,11 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | limbs.test.js | cat/coat.js, cat/limbs.js, cat/model.js, cat/torso.js ...(+1) | forbidden text / purity | B | 0 | 2 | 0 | 3 |  |
 | markcontest.test.js | clanhomes.js, clanphrases.js, game/walk.js, markcontest.js ...(+5) | exact text/shape of code; forbidden text / purity | C | 1 | 1 | 4 | 1 |  |
 | market.test.js | climbing.js, colony.js, foundwear/spots/index.js, goldmice.js ...(+18) | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 4 | 1 |  |
-| marketpass12.test.js | world/marketfest.js, world/marketplan.js, world/marketrhythm.js, world/marketsound.js ...(+2) | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
-| marketpass13.test.js | world/marketfest.js, world/marketplan.js, world/marketrhythm.js, world/marketsound.js ...(+1) | forbidden text / purity | B | 0 | 2 | 0 | 2 |  |
+| market.contract.test.js (pass 12) | world/marketfest.js, world/marketplan.js, world/marketrhythm.js, world/marketsound.js ...(+2) | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
+| market.contract.test.js (pass 13) | world/marketfest.js, world/marketplan.js, world/marketrhythm.js, world/marketsound.js ...(+1) | forbidden text / purity | B | 0 | 2 | 0 | 2 |  |
 | mergeprops.test.js | cat/model.js, game/walk.js, render/contactshadows.js, render/materials.js ...(+10) | text facts | C | 1 | 0 | 0 | 0 |  |
 | moonbase.test.js | clancast.js, climbing.js, indoor.js, moonflag.js ...(+10) + computed | forbidden text / purity | C | 0 | 3 | 0 | 3 |  |
-| moonbeauty.test.js | main.js, world/moon.js, world/moonbeauty.js, world/moonbeautyplan.js ...(+8) + computed | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 7 | 5 |  |
+| moon.contract.test.js | main.js, world/moon.js, world/moonbeauty.js, world/moonbeautyplan.js ...(+8) + computed | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 7 | 5 |  |
 | moonbound.test.js | catmerge.js, climbing.js, colony.js, customcats.js ...(+17) + computed | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 1 | 1 |  |
 | moonfinds.test.js | cat/model.js, clanphrases.js, climbing.js, discoveries.js ...(+16) + computed | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 3 | 1 |  |
 | moonflow.test.js | clanphrases.js, tv/glyphs.js, tv/padwords.js, world/moonflow.js ...(+4) + computed | exact text/shape of code; forbidden text / purity | B | 0 | 1 | 10 | 5 |  |
