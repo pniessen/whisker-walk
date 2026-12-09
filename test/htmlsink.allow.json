@@ -141,10 +141,10 @@
    }
   },
   {
-   "file": "src/main.js",
-   "why": "pauseCardFor (game/walk.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there.",
+   "file": "src/boot/guidance.js",
+   "why": "pauseCardFor (game/walk.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there. (This handler moved out of init() in main.js, same code.)",
    "items": {
-    "onLessonChange::sink=pauseCardFor(s, isTouch, pauseSound())": 1
+    "onLessonChange::sink=pauseCardFor(s, getIsTouch(), pauseSound())": 1
    }
   },
   {
