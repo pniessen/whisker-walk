@@ -32,7 +32,7 @@ const clear = (/** @type {number} */ x, /** @type {number} */ z, /** @type {numb
 // The ten widest crowns (crown radius times the tree's scale) among the scene's trees, the oak always one of them;
 // trees under a holiday prop are left out so that decor sits clean.
 export function dappleTrees(/** @type {THREE.Scene} */ scene) {
-  const crowns = scene.children
+  const crowns = (scene.children ?? [])
     .filter((o) => o.userData?.canopy && !nearHoliday(o.position.x, o.position.z))
     .map((o) => ({ x: o.position.x, z: o.position.z, R: o.userData.canopy.r * o.scale.x, s: o.scale.x }));
   crowns.sort((a, b) => b.R - a.R || a.x - b.x || a.z - b.z);
