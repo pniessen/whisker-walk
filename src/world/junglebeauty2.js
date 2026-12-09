@@ -605,7 +605,7 @@ export function createJungleBeauty2({ scene, tier = null, reducedMotion = false,
   let nextCricket = 1.5; let crickets = 0; let nextDistant = SOUND_GAP.distant.first; let distant = 0; let nextDrip = 0;
   let hoot2 = 0; let nextOwl = 6; let owls = 0; let nextBreeze = 2; let nextChime = 4; let chimes = 0; let nextFrog = 9; let frogs = 0; let nextWind = 3; let winds = 0; let nextRustle = 0; let nextMonkey = 0; let monkeys = 0; let stirred = 0; let lastFlush = -99; let last = /** @type {{ x: number, z: number } | null} */ (null);
   // pass 6: the weather's voice: far thunder, louder frogs in the rain, a dawn chorus that starts up bird by bird, a whoosh as a gust comes
-  let nextRainFrog = 0; let rainFrogs = 0; let nextDawn = 0; let dawnCalls = 0; let gustKey = null;
+  let nextRainFrog = 0; let rainFrogs = 0; let nextDawn = 0; let dawnCalls = 0; let gustKey = /** @type {number | string | null} */ (null);
   function weatherVoice(t, day, rain) {
     if (rain > 0.3 && t >= nextRainFrog) { croakNote(audio, 300 + rainFrogs); rainFrogs++; nextRainFrog = t + 1.4 + 2.6 * hash(rainFrogs * 3 + 9); }
     const th = ok.weather ? thunderDue(thunder, t, rain) : -1; if (th > 0) { for (let k = 0; k < 3; k++) rumbles.push(t + k * 0.5); }
