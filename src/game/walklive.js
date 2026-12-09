@@ -12,6 +12,7 @@ export { createTippables } from '../tippables.js';
 export { createToy, buildYarnBall } from '../toy.js';
 export { createFx } from '../fx.js';
 export { createScent } from '../scent.js';
+export { createCueCollectibles } from '../cuetakes.js';
 export { createPawPrints } from '../render/pawprints.js';
 export { createSplash } from '../render/splash.js';
 export { createPartyBalloons } from '../render/partyballoons.js';

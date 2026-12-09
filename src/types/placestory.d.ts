@@ -39,6 +39,16 @@ export interface StoryWear {
   /** 0..29 */
   bit: number;
 }
+/** A bonus story's book on the journal's shelf (journalpage.js): where it is, how many days, its keepsake, its colour. */
+export interface StoryBook {
+  where: string;
+  days: number;
+  keep: string;
+  /** the keepsake's emoji */
+  keepEmoji: string;
+  /** the book's colour, '#rrggbb' */
+  colour: string;
+}
 /** One built story, in src/placestory/list.js (start-up). */
 export interface StoryRow {
   /** the story's module, for the build's lazy-chunk check: 'src/placestory/<place>/index.js' */
@@ -49,7 +59,7 @@ export interface StoryRow {
   /** ids of place jobs that stay quiet until this story is done (they borrow its character or prop) */
   quiet?: readonly string[];
   wear?: readonly StoryWear[];
-  journal?: { emoji: string; title: StoryText; line: (rec: PlaceStoryRecord, group: string) => string | null };
+  journal?: { emoji: string; title: StoryText; line: (rec: PlaceStoryRecord, group: string) => string | null; book?: StoryBook };
 }
 /** The start-of-walk card of a story (src/placestory/cards.js, lazy). */
 export interface StoryCardDef {
@@ -133,6 +143,8 @@ export interface StoryLive {
   paw?(): 'up' | 'down' | null;
   /** each frame instead of update while a second cat is on this screen (what must not be seen or stay open then) */
   paused?(): void;
+  /** ?cues=1: what the open step wants of her, for the shared marks (placestory/cuestory.js), or null */
+  cue?(): import('../placestory/cuestory.js').Cue | null;
   /** each frame after the walk's own camera is placed: a cut sequence writes the camera here (the Long Dry's apprentice ceremony) */
   afterCamera?(dt: number): void;
   /** the walk has settled its view at its start (before any update): redraw what follows the area's own drawing */
