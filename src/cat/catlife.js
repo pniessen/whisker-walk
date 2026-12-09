@@ -7,6 +7,7 @@ import { scaredEase } from './scaredease.js';
 import { installIdleLife } from './idlelife.js';
 import { headLife } from './headlife.js';
 import { tailLife } from './taillife.js';
+import { askPet } from './askpet.js';
 import { swimLook } from './swimpose.js';
 import { sitMove } from './sitdown.js';
 
@@ -15,6 +16,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   swimLook(cat, state, t, moveSpeed, reducedMotion); // before the tail's mood, which blends what it is given
   headLife(cat, state, t, moveSpeed, reducedMotion); // first: whom she looks at says whether the tail greets
   tailLife(cat, state, t, moveSpeed, reducedMotion);
+  askPet(cat, state, t, reducedMotion); // the sitting cat that asks to be petted tilts her head and lifts a paw (cat/askpet.js)
   sitMove(cat, state, t, moveSpeed, reducedMotion); // last: it draws the change between standing and sitting over the pose
 }
 
