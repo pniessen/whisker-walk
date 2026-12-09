@@ -123,7 +123,7 @@
  "src/game/hop.js": 26,
  "src/game/interactactions.js": 11,
  "src/game/interactcarry.js": 15,
- "src/game/interactions.js": 13,
+ "src/game/interactions.js": 7,
  "src/game/interactmarks.js": 14,
  "src/game/interactprompts.js": 30,
  "src/game/interactsenses.js": 23,
