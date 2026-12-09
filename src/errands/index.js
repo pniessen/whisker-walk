@@ -14,6 +14,8 @@ import { createSniffErrand } from './sniff.js';
 import { createStalkErrand } from './stalk.js';
 import { createBraveErrand } from './brave.js';
 import { nearAny } from '../game/stepnear.js';
+import { createCueErrands } from './cueerrands.js';
+import { cuesOn } from '../cues.js';
 import { ERRAND_REPEAT, AWARDS } from '../discoveries.js';
 import { phrase } from '../clanphrases.js';
 
@@ -48,7 +50,7 @@ export function createErrand(/** @type {import('./spots.js').ErrandKind} */ kind
 
 /**
  * A walk's errands. Puts the Race errand in session.race's place (taking the daily race down: its course is the errand's) and makes the others the place
- * has. -> { race, lend, hop, sniff, stalk, brave (each or null), update(dt), dispose() }; the race is run and freed as session.race, by whoever ran it before.
+ * has. -> { race, lend, hop, sniff, stalk, brave (each or null), update(dt, t), dispose() }; the race is run and freed as session.race, by whoever ran it before.
  */
 export function createWalkErrands(
   /** @type {ErrandSession} */ session,
@@ -115,7 +117,10 @@ export function createWalkErrands(
     }
     if (changed) o.onRows?.();
   }
+  // ?cues=1: the one look for all six (cueerrands.js)
+  const cue = cuesOn() ? createCueErrands(/** @type {never} */ (session), kinds, { scene, ground, log: o.log, reducedMotion: o.reducedMotion }) : null;
   return {
+    cue,
     race,
     lend,
     hop,
@@ -129,7 +134,7 @@ export function createWalkErrands(
       return on(race) || on(hop) || (on(lend) && nearAny(at, [lend?.point()])) || (on(sniff) && nearAny(at, [sniff?.target()]))
         || (on(stalk) && nearAny(at, [spots.stalk?.to ?? spots.stalk])) || (on(brave) && nearAny(at, [brave?.goal.position]));
     },
-    update(/** @type {number} */ dt) { for (const e of others) e?.update(dt); syncRows(); },
-    dispose() { for (const e of others) e?.dispose(); },
+    update(/** @type {number} */ dt, /** @type {number | undefined} */ t = undefined) { for (const e of others) e?.update(dt); cue?.update(dt, t); syncRows(); },
+    dispose() { cue?.dispose(); for (const e of others) e?.dispose(); },
   };
 }
