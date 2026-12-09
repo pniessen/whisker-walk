@@ -7,14 +7,16 @@
 //     key     the step's name: a new key is a new step      goal    { x, z } the one place the step wants her to reach
 //     caller  { x, z } the character who wants her (Call rings)      take  [{ x, z }] things to take or use (a Twinkle each)
 //     n       a count that changes when she makes progress inside the step      line  () => void  one line from the character (it may say an existing line)
+//     beat    false: no camera beat for this step (a timed moment, or indoors where a beat would look through walls)
+//   A point may carry `level` (the world height it stands at: a roof, a floor above) and a thing to take `id` (a moving one keeps its Twinkle).
 import { openStep } from '../cueladder.js';
 import { callRings, pawTrail, pillar, twinkle } from '../cuemarks.js';
 import { Raycaster, Vector3 } from 'three';
 import { frameBeat } from '../cuebeat.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';
 
-/** @typedef {{ x: number, z: number }} Pt */
-/** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null }} Cue */
+/** @typedef {{ x: number, z: number, level?: number, id?: string }} Pt */
+/** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean }} Cue */
 /** @typedef {import('../types/placestory.js').StoryHost} StoryHost */
 
 const BEAT_FAR = 10; // metres: a goal nearer than this is already in her view
@@ -28,8 +30,9 @@ const near = (/** @type {Pt | null | undefined} */ a, /** @type {Pt | null | und
 export function createStoryCues(host) {
   const { session, scene } = host;
   const walk = /** @type {{ camera?: import('three').Camera, audio?: { meow?: (v?: number, p?: number) => void } }} */ (/** @type {unknown} */ (host.walk));
-  const ses = /** @type {{ notice?: unknown, glimpseHold?: boolean, rest?: unknown, chasing?: unknown, fair?: { riding?: unknown }, fx?: { burst?(at: object, color: number, count?: number): void } }} */ (/** @type {unknown} */ (session));
-  const gy = (/** @type {Pt} */ p) => host.ground.y(p.x, p.z);
+  const ses = /** @type {{ perched?: unknown, notice?: unknown, glimpseHold?: boolean, rest?: unknown, chasing?: unknown, fair?: { riding?: unknown }, fx?: { burst?(at: object, color: number, count?: number): void } }} */ (/** @type {unknown} */ (session));
+  const gy = (/** @type {Pt} */ p) => p.level ?? host.ground.y(p.x, p.z);
+  const at = (/** @type {Pt} */ p) => ({ x: p.x, z: p.z, level: p.level }); // a copy: a story's point may be a live thing
   const reduced = host.reducedMotion;
   let age = 0, now = 0, broken = false;
   /** @type {{ key: string, n: number, goal: Pt | null, setAt: Pt | null, caller: Pt | null, line: (() => void) | null, h: ReturnType<typeof openStep>, col: ReturnType<typeof pillar> | null, trail: ReturnType<typeof pawTrail> | null, trailLeft: number, beatIn: number } | null} */
@@ -57,7 +60,7 @@ export function createStoryCues(host) {
   function stopBeat() { beat?.dispose(); beat = null; }
   function startBeat(/** @type {Pt} */ goal, /** @type {Pt} */ cat) {
     const cam = walk.camera;
-    if (!cam || ses.glimpseHold || near(goal, cat, BEAT_FAR)) return;
+    if (!cam || ses.glimpseHold || ses.perched || ses.fair?.riding || near(goal, cat, BEAT_FAR)) return;
     const ray = new Raycaster();
     // blocked: something solid (a tree, a wall) stands between the camera spot and the goal
     const blocked = (/** @type {{ x: number, y: number, z: number }} */ a, /** @type {{ x: number, y: number, z: number }} */ b) => {
@@ -73,20 +76,20 @@ export function createStoryCues(host) {
 
   function open(/** @type {Cue} */ c, /** @type {Pt} */ cat) {
     const aim = c.goal ?? c.caller ?? c.take?.[0] ?? cat;
-    const me = /** @type {NonNullable<typeof cur>} */ ({ key: c.key, n: c.n ?? 0, goal: c.goal ?? null, setAt: { x: aim.x, z: aim.z }, caller: c.caller ?? null, line: c.line ?? null, h: /** @type {never} */ (null), col: null, trail: null, trailLeft: 0, beatIn: age < BEAT_FIRST ? BEAT_FIRST - age : 0.4 });
+    const me = /** @type {NonNullable<typeof cur>} */ ({ key: c.key, n: c.n ?? 0, goal: c.goal ?? null, setAt: at(aim), caller: c.caller ?? null, line: c.line ?? null, h: /** @type {never} */ (null), col: null, trail: null, trailLeft: 0, beatIn: age < BEAT_FIRST ? BEAT_FIRST - age : 0.4 });
     me.h = openStep({
-      kind: 'story', target: { x: aim.x, z: aim.z }, place: host.place, session: /** @type {never} */ (session),
+      kind: 'story', target: at(aim), place: host.place, session: /** @type {never} */ (session),
       hooks: {
         head: (t) => { ses.notice = { at: { x: t.x, y: gy(t) + 1, z: t.z }, until: now + HEAD_SECONDS, kind: 'perk' }; },
         pillar: (on) => {
           me.col?.dispose(); me.col = null;
-          const at = me.goal ?? me.setAt;
-          if (on && at) { me.col = pillar({ x: at.x, y: gy(at), z: at.z }); scene.add(me.col.obj); }
+          const g = me.goal ?? me.setAt;
+          if (on && g) { me.col = pillar({ x: g.x, y: gy(g), z: g.z }); scene.add(me.col.obj); }
         },
         trail: (t) => {
           me.trail?.dispose();
           const c0 = host.cat.position, n = Math.max(3, Math.min(10, Math.round(Math.hypot(t.x - c0.x, t.z - c0.z) / 1.5)));
-          me.trail = pawTrail({ x: c0.x, y: gy(c0), z: c0.z }, t, { steps: n });
+          me.trail = pawTrail({ x: c0.x, y: c0.y ?? gy(c0), z: c0.z }, t, { steps: n }); // (from her paws: she may be on a roof)
           scene.add(me.trail.obj);
           me.trailLeft = TRAIL_SECONDS;
         },
@@ -99,9 +102,11 @@ export function createStoryCues(host) {
   function syncStars(/** @type {readonly Pt[]} */ list) {
     const want = new Set();
     for (const p of list) {
-      const id = `${p.x.toFixed(1)},${p.z.toFixed(1)}`;
+      const id = p.id ?? `${p.x.toFixed(1)},${p.z.toFixed(1)},${p.level ?? ''}`;
       want.add(id);
-      if (!stars.has(id)) { const t = twinkle({ x: p.x, y: gy(p), z: p.z }, { reduced }); scene.add(t.obj); stars.set(id, t); }
+      let t = stars.get(id);
+      if (!t) { t = twinkle({ x: p.x, y: gy(p), z: p.z }, { reduced }); scene.add(t.obj); stars.set(id, t); }
+      else if (p.id) { t.obj.position.x = p.x; t.obj.position.z = p.z; } // (a thing adrift)
     }
     for (const [id, t] of stars) if (!want.has(id)) { t.dispose(); stars.delete(id); }
   }
@@ -112,7 +117,7 @@ export function createStoryCues(host) {
     age += dt; now += dt;
     if (!c) {
       if (cur) answer(cur.goal ?? cur.caller);
-      closeStep(); syncStars([]);
+      stopBeat(); closeStep(); syncStars([]); // (the beat too: with no cue, as with a second cat in, afterCamera never ends it and glimpseHold would keep her still)
       rings.update(dt);
       return;
     }
@@ -126,7 +131,7 @@ export function createStoryCues(host) {
     const me = /** @type {NonNullable<typeof cur>} */ (cur);
     me.caller = c.caller ?? null; me.line = c.line ?? me.line; me.goal = c.goal ?? null;
     const aim = me.goal ?? me.caller ?? c.take?.[0];
-    if (aim && me.setAt && !near(aim, me.setAt, MOVED)) { me.setAt = { x: aim.x, z: aim.z }; me.h.setTarget(me.setAt); }
+    if (aim && me.setAt && !near(aim, me.setAt, MOVED)) { me.setAt = at(aim); me.h.setTarget(me.setAt); }
     if (aim && me.col) { me.col.obj.position.set(aim.x, gy(aim), aim.z); }
     const card = globalThis.document?.querySelector?.('[data-story-card]');
     const paused = !!(ses.rest || ses.chasing || ses.glimpseHold || ses.fair?.riding || (card && /** @type {HTMLElement} */ (card).style.display !== 'none'));
@@ -135,7 +140,7 @@ export function createStoryCues(host) {
     if (me.trail && (me.trailLeft -= dt) <= 0) dropTrail();
     if (me.beatIn > 0 && !event) {
       me.beatIn -= dt;
-      if (me.beatIn <= 0 && aim && !beat) startBeat(aim, cat);
+      if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(aim, cat);
     }
     syncStars(c.take ?? []);
     for (const t of stars.values()) t.update(dt);
