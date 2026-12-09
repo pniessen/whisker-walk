@@ -41,6 +41,17 @@ describe('people look', () => {
     expect(seen.size).toBe(3);
   });
 
+  it("no visitor is ever dealt the juggler's costume (opt-in only: src/jugglercostume.js)", () => {
+    const tops = new Set(), hats = new Set();
+    for (let i = 0; i < 4000; i++) {
+      const def = { x: (i % 97) * 1.37 - 60, z: (i % 89) * 2.11 - 90 + i * 0.01 };
+      const pair = pairFor(def);
+      for (const l of pair ? [pair.adult, pair.child] : [personFor(def)]) { tops.add(l.top.kind); hats.add(l.hat?.kind ?? null); }
+    }
+    expect([...tops].sort()).toEqual(['coat', 'dress', 'jumper', 'tshirt']);
+    expect(hats).toEqual(new Set([null, 'bobble', 'cap', 'sunhat']));
+  });
+
   it('proportions', () => {
     for (const s of spots) {
       const l = personFor(s);

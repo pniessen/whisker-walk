@@ -540,7 +540,7 @@ function westPaintParts() {
  * is tagged userData.strip, so a test (and the budget) can tell the strip
  * from the core. Returns { waterFx } for the still pool.
  */
-export function addWestStrip(/** @type {THREE.Scene} */ scene, /** @type {{ groundMesh: THREE.Mesh, water?: { quality?: string, reducedMotion?: boolean }, waters?: NonNullable<Parameters<typeof createWater>[1]>['waters'], waterColor?: unknown }} */ { groundMesh, water = /** @type {{ quality?: string, reducedMotion?: boolean }} */ ({}), waters, waterColor }) {
+export function addWestStrip(/** @type {THREE.Scene} */ scene, /** @type {{ groundMesh: THREE.Mesh<THREE.PlaneGeometry>, water?: { quality?: string, reducedMotion?: boolean }, waters?: NonNullable<Parameters<typeof createWater>[1]>['waters'], waterColor?: unknown }} */ { groundMesh, water = /** @type {{ quality?: string, reducedMotion?: boolean }} */ ({}), waters, waterColor }) {
   return withLocalUuids('river-west-strip', () => {
     const tag = (/** @type {THREE.Object3D} */ o) => { o.userData.strip = WEST.id; return o; };
     // more of the same ground, tinted as the core's is

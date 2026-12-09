@@ -30,7 +30,7 @@ export const DRAPE = Object.freeze({ clear: 0.012, flat: 0.03, slope: 1.6, ease:
 // `scale` into metres about the torso's centre, each face sampled DRAPE.grid
 // a side. Pushes flat [x, y, z, lift] per sample onto `out`, lift the height
 // the cloth keeps over it.
-export function haunchPoints(pos, idx, t, m, scale, out = [], D = DRAPE) {
+/** @param {ArrayLike<number>} pos @param {ArrayLike<number>} idx @param {ArrayLike<number>} t @param {ArrayLike<number>} m @param {ArrayLike<number>} scale @param {number[]} [out] */ export function haunchPoints(pos, idx, t, m, scale, out = [], D = DRAPE) {
   const P = new Float64Array(pos.length), lift = new Float64Array(t.length);
   for (let i = 0; i < t.length; i++) {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
@@ -42,7 +42,7 @@ export function haunchPoints(pos, idx, t, m, scale, out = [], D = DRAPE) {
   }
   // every corner once, every edge's inner points once, then each face's own
   const n = D.grid, edges = new Set();
-  const put = (a, b, c, u, v) => {
+  const put = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c, /** @type {number} */ u, /** @type {number} */ v) => {
     const w = 1 - u - v;
     out.push(
       P[a * 3] * w + P[b * 3] * u + P[c * 3] * v,
@@ -69,7 +69,7 @@ export function haunchPoints(pos, idx, t, m, scale, out = [], D = DRAPE) {
 // How far out along unit direction (nx, ny, nz) from the torso's centre the
 // cloth must lie to clear the haunch `pts` (haunchPoints): metres, -Infinity
 // where no haunch point is near the line.
-export function drapeRadius(nx, ny, nz, pts, D = DRAPE) {
+/** @param {number} nx @param {number} ny @param {number} nz @param {ArrayLike<number>} pts */ export function drapeRadius(nx, ny, nz, pts, D = DRAPE) {
   let need = -Infinity;
   for (let j = 0; j < pts.length; j += 4) {
     const hx = pts[j], hy = pts[j + 1], hz = pts[j + 2];
@@ -90,7 +90,7 @@ export function drapeRadius(nx, ny, nz, pts, D = DRAPE) {
 // `lift` over a cloth of their own (a cape's dots), and each moves as one, by
 // what the cloth under its middle moves. Returns a new array, or null when
 // no point moves.
-export function drapeOver(pos, scale, haunches, toCat, { pieces = 0, lift = 0 } = {}, D = DRAPE) {
+/** @param {Float32Array} pos @param {readonly number[]} scale @param {number[][]} haunches @param {ArrayLike<number>} toCat */ export function drapeOver(pos, scale, haunches, toCat, { pieces = 0, lift = 0 } = {}, D = DRAPE) {
   const out = pos.slice();
   let moved = 0;
   const [sx, sy, sz] = scale;
@@ -105,7 +105,7 @@ export function drapeOver(pos, scale, haunches, toCat, { pieces = 0, lift = 0 } 
     }
     return { pts, x, y, z, r, far };
   });
-  const push = (x, y, z, under) => {
+  const push = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ under) => {
     const qx = x * sx, qy = y * sy, qz = z * sz;
     const r = Math.hypot(qx, qy, qz);
     if (r < 1e-9) return 0;

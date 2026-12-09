@@ -35,7 +35,7 @@ const STREET = {
     for (const s of [-1, 1]) for (const e of [-0.4, 0.4]) k.sheet([wx + s * 2, y, wz + e], [wx + s * 1.6, y, wz + e], [wx + s * 0.12, wy, wz + e], [wx + s * 0.32, wy, wz + e], 0x7a5aa0);
     k.part('wheel', [wx, wy, wz], () => {
       for (let i = 0; i < 16; i++) {
-        const a0 = (i / 16) * Math.PI * 2, a1 = ((i + 1) / 16) * Math.PI * 2, P = (r, a) => [wx + Math.sin(a) * r, wy + Math.cos(a) * r, wz];
+        const a0 = (i / 16) * Math.PI * 2, a1 = ((i + 1) / 16) * Math.PI * 2, P = (/** @type {number} */ r, /** @type {number} */ a) => [wx + Math.sin(a) * r, wy + Math.cos(a) * r, wz];
         k.sheet(P(R - 0.22, a0), P(R + 0.22, a0), P(R + 0.22, a1), P(R - 0.22, a1), 0xf2d24a);
         if (i % 2 === 0) { k.sheet(P(0, a0), P(0.18, a0 + 0.06), P(R, a0 + 0.02), P(R, a0 - 0.02), 0xffffff); const g = P(R + 0.4, a0); k.box(g[0], g[1] - 0.6, wz, 0.75, 0.7, 0.75, [0xe5484d, 0x3d8fe0, 0x4cc38a, 0xf2a03a][(i / 2) % 4]); }
       }
@@ -121,7 +121,7 @@ const STREET = {
   greenhouse(k) { // the Greenhouse: an arched glass hall with palms inside, a lily pond and flowers
     const { x, y, z } = k, w = 7, d = 4, cz = z - 1.4;
     k.box(x, y, cz, w, 1.4, d, 0xcfeee8);
-    const arch = (t) => [Math.cos(t) * (d / 2), Math.sin(t) * 1.8];
+    const arch = (/** @type {number} */ t) => [Math.cos(t) * (d / 2), Math.sin(t) * 1.8];
     for (let i = 0; i < 8; i++) {
       const [z0, h0] = arch((i / 8) * Math.PI), [z1, h1] = arch(((i + 1) / 8) * Math.PI);
       k.quad([x + w / 2, y + 1.4 + h0, cz + z0], [x + w / 2, y + 1.4 + h1, cz + z1], [x - w / 2, y + 1.4 + h1, cz + z1], [x - w / 2, y + 1.4 + h0, cz + z0], i % 2 ? 0xbfe8e2 : 0xd4f2ee);
@@ -163,7 +163,7 @@ const STREET = {
 };
 
 /** The Old House (and the family's own): two storeys, a bay window, a porch on posts, a garden path, hedges and a gate. */
-function oldHouse(k, wall, rf) {
+function oldHouse(/** @type {Kit} */ k, /** @type {number} */ wall, /** @type {number} */ rf) {
   const { x, y, z } = k;
   k.box(x, y, z - 1.4, 5.6, 3.8, 3.4, wall);
   k.roof(x, y + 3.8, z - 1.4, 6.2, 3.9, 2.4, rf);

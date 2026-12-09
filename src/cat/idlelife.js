@@ -95,7 +95,7 @@ export function drift(seed, ch, every, t) {
 const plateau = (u, edge) => (u < edge ? smooth(u / edge) : u > 1 - edge ? smooth((1 - u) / edge) : 1);
 
 /** @param {THREE.Object3D} cat */
-function seedOf(cat) {
+export function seedOf(cat) {
   const ud = cat.userData;
   let h = hash(cat.id, Math.round((ud.blinkSeed ?? 0) * 1e6));
   for (const ch of String(ud.breed ?? '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
