@@ -534,7 +534,7 @@ const warmCell = (/** @type {number} */ x, /** @type {number} */ z) => PLAIN_WAR
 const SKY_SUNSET = Object.freeze({ top: 0x55609a, horizon: 0xe8925a });
 const SKY_DUSK = Object.freeze({ top: 0x24305c, horizon: 0x765266 });
 
-export function build(/** @type {THREE.Group} */ scene, { water, wind } = /** @type {any} */ ({})) { // eslint-disable-line no-unused-vars
+export function build(/** @type {THREE.Scene} */ scene, { water, wind } = /** @type {any} */ ({})) { // eslint-disable-line no-unused-vars
   const plan = roofsArea();
   const { ground, traversal } = plan;
   return withLocalUuids('roofs-models', () => {
@@ -822,7 +822,7 @@ const CHANNEL_Y = 0.012;
 const SETT_TILE = 0.75;
 // --- the ground at 0: cobbles in the alley, flags in the yards, grass in the
 // west garden. Top-level, as builder.ground is, and casting nothing.
-function drawGround(/** @type {THREE.Group} */ scene, /** @type {ReturnType<typeof buildMaterials>} */ M) {
+function drawGround(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeof buildMaterials>} */ M) {
   /** @type {Record<string, [string, THREE.MeshStandardMaterial, number]>} */ const looks = {
     alley: ['cobble', M.cobble, SETT_TILE], shopYard: ['cobble', M.cobble, SETT_TILE], ginnel: ['cobble', M.cobble, SETT_TILE],
     backYards: ['flags', M.flags, TILE.flagstone], westGarden: ['grass', M.grass, TILE.grass],
@@ -2591,7 +2591,7 @@ function drawDiscoveries(/** @type {ReturnType<typeof makeKit>} */ K, /** @type 
 
 // --- the street below (R3): the road and its pavements at -4, three lamps,
 // the end house over the street's west end, and the bus. Returns the bus.
-function drawStreet(/** @type {THREE.Group} */ scene, /** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {(x: number, y: number, z: number, nx: number, nz: number, w: number, h: number, cell?: number) => unknown} */ win) {
+function drawStreet(/** @type {THREE.Scene} */ scene, /** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {(x: number, y: number, z: number, nx: number, nz: number, w: number, h: number, cell?: number) => unknown} */ win) {
   const K = makeKit('roofsStreet');
   const wall = (/** @type {THREE.BufferGeometry} */ g) => K.put('wall', M.wall, g, { tile: TILE.brick, color: NORTH.endHouse });
   const stone = (/** @type {THREE.BufferGeometry} */ g) => K.put('stone', M.stone, g);
@@ -2712,7 +2712,7 @@ function roadMarks(/** @type {ReturnType<typeof makeKit>} */ K, /** @type {Retur
 // The bus, built along +x round its own centre on the road, then put at the
 // start of its route (roofslife.js moves it and hides it between runs).
 const BUS_GLOW = Object.freeze({ none: 0.125, window: 0.375, lamp: 0.625, tail: 0.875 });
-function drawBus(/** @type {THREE.Group} */ scene) {
+function drawBus(/** @type {THREE.Scene} */ scene) {
   const data = new Uint8Array([0, 0, 0, 255, 255, 196, 120, 255, 255, 246, 220, 255, 255, 52, 30, 255]);
   const glow = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
   glow.colorSpace = THREE.SRGBColorSpace;
@@ -2812,7 +2812,7 @@ const TOWN_STREETS = Object.freeze([-34, 0, 31]);
 const TOWN_STREET_HALF = 3.2;
 const TOWN_LAMP = Object.freeze({ s: 50, to: 100, every: 7, kerb: 2.3, y: 4.2, size: 0.5 });
 const TOWN_GAPS = Object.freeze([58.8, 74.2]);
-function drawTown(/** @type {THREE.Group} */ scene) {
+function drawTown(/** @type {THREE.Scene} */ scene) {
   /** @type {number[]} */ const pos = [];
   /** @type {number[]} */ const col = [];
   const c = new THREE.Color();
@@ -3073,7 +3073,7 @@ function drawTown(/** @type {THREE.Group} */ scene) {
 // 0.44 m globe; at 1.6 m and 0.55 the glow reaches about 0.4 m past it.
 const HALO = Object.freeze({ size: 1.6, color: 0xffb060, opacity: 0.55 });
 const HALO_CORNERS = Object.freeze([-1, -1, 1, -1, 1, 1, -1, 1]); // (right, up) of each corner, counter-clockwise from the camera
-function drawLampHalos(/** @type {THREE.Group} */ scene) {
+function drawLampHalos(/** @type {THREE.Scene} */ scene) {
   /** @type {THREE.Vector3[]} */ const globes = [];
   scene.traverse((o) => {
     if (!(o.userData?.lampGlobeY > 0)) return;
@@ -3180,7 +3180,7 @@ const SKY_GLOW = Object.freeze({
   sunset: Object.freeze([0.22, 0.1, 0.045]),
   dusk: Object.freeze([0.13, 0.08, 0.085]), // and at dusk: rose and weaker (round two, Task E: less magenta than 0.14, 0.08, 0.11, now the band is strongest at the horizon)
 });
-function drawSkyGlow(/** @type {THREE.Group} */ scene) {
+function drawSkyGlow(/** @type {THREE.Scene} */ scene) {
   const { r, seg, rings, ringK, base, warm, belt } = SKY_GLOW;
   const cx = (ROOFS_BOUNDS.minX + ROOFS_BOUNDS.maxX) / 2;
   const cz = (ROOFS_BOUNDS.minZ + ROOFS_BOUNDS.maxZ) / 2;
