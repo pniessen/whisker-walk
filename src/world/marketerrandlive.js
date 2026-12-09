@@ -26,7 +26,7 @@ import { createMarketCues } from './marketcues.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ carry?: { mouth?: { held?: { id?: string } | null, grip?: number }, items?: { addHidden?: (o: object) => void, placeAt?: (id: string, x: number, z: number) => void, showAt?: (id: string, x: number, z: number) => void, take?: (id: string) => void } }, perched?: number | string | boolean | null, rest?: unknown }} ErrSession */
-/** @typedef {{ scene?: THREE.Scene | null, ground?: { y?: (x: number, z: number) => number } | null, area?: Parameters<typeof createMarketCues>[0]['area'], log?: { count: (k: string) => number, awardOnce: (a: string, k: string, line: string) => number } | null, progression?: Parameters<typeof noteFinish>[0] & { state?: { journal?: { mkstray?: number } }, recordSighting?: (id: string) => void }, reducedMotion?: boolean, tink?: ((d: number) => void) | null }} ErrandCtx */
+/** @typedef {{ scene?: THREE.Scene | null, ground?: { y?: (x: number, z: number) => number } | null, area?: Parameters<typeof createMarketCues>[0]['area'], log?: object | null, progression?: object | null, reducedMotion?: boolean, tink?: ((d: number) => void) | null }} ErrandCtx */
 const SAY = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'marketnote', key, label, points: 0, repeat: false });
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const popcount = (/** @type {number} */ b) => { let n = 0; for (let v = b >>> 0; v; v >>>= 1) n += v & 1; return n; };
@@ -74,7 +74,9 @@ function buildPigeon() {
 // createErrands(ctx) -> { update(dt, t, catPos, session), state, dispose() }
 // ctx: { scene, ground, area, log, progression, reducedMotion, tink(d) (the parked bicycle's bell, d m off) }
 export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
-  const { scene = null, ground = null, area = null, log = null, progression = null, reducedMotion = false } = ctx;
+  const { scene = null, ground = null, area = null, reducedMotion = false } = ctx;
+  const log = /** @type {{ count: (k: string) => number, awardOnce: (a: string, k: string, line: string) => number } | null} */ (ctx.log ?? null);
+  const progression = /** @type {(Parameters<typeof noteFinish>[0] & { state?: { journal?: { mkstray?: number } }, recordSighting?: (id: string) => void }) | null} */ (ctx.progression ?? null);
   const y0 = (/** @type {number} */ x, /** @type {number} */ z) => (ground?.y ? ground.y(x, z) : 0);
   const state = Object.fromEntries(ERRAND_IDS.map((id) => [id, initial(id)]));
   const said = new Set();
@@ -360,10 +362,10 @@ export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
   // Cat two, once a frame (couch play): `p` is { x, z, speed, heldId, release(id), session }, or null when it has gone.
   // What needs no one's mouth (the mouse, the pigeons, the song's ear and the stray's eyes) is read from its spot here and in
   // update(); what needs a held thing (the glove, the fish head) is given here, by the same steps cat one's frame takes.
-  function second(/** @type {{ x: number, z: number, speed: number, heldId?: string, release?: (id: string) => void } | null} */ p, session = /** @type {ErrSession | null} */ (null)) {
+  function second(/** @type {{ x: number, z: number, speed?: number, heldId?: string, release?: (id: string) => void } | null} */ p, session = /** @type {ErrSession | null} */ (null)) {
     if (disposed) return;
     if (!p) { two = null; twoAge = 99; return; }
-    two = p;
+    two = /** @type {typeof two} */ (p);
     twoAge = 0;
     const pos = { x: p.x, z: p.z };
     if (state.mouse.n < 4) {

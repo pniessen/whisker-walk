@@ -11,7 +11,7 @@ import { progressMarks } from './model.js';
 addPhrases(LINES);
 
 /** A place's name button, over the picture (positioned by the controller). Colour is never the only cue: a lock, a paw, a sparkle. */
-export function stopHtml(s) {
+export function stopHtml(/** @type {import('./model.js').WalkStop} */ s) {
   const shut = !s.open;
   const icon = shut ? '🔒' : s.selected ? '🐾' : s.next ? '✨' : '';
   const label = shut ? `${s.name}. ${phrase('wwm.locked')}` : s.selected ? `${s.name}. ${phrase('wwm.today')}` : s.name;
@@ -20,13 +20,13 @@ export function stopHtml(s) {
 }
 
 /** The bar under the map: the list, the whole map (close up when zoomed out), and "back to cat" while the view is moved off her. */
-export function barHtml({ listOpen, whole, hasScene, back = false }) {
+export function barHtml(/** @type {{ listOpen?: boolean, whole?: boolean, hasScene?: boolean, back?: boolean }} */ { listOpen, whole, hasScene, back = false }) {
   return `<button type="button" class="wwm-btn" data-wwm-list aria-expanded="${!!listOpen}">🗒️ ${escapeHtml(phrase('wwm.list'))}</button>`
     + (hasScene ? `<button type="button" class="wwm-btn" data-wwm-whole aria-pressed="${!!whole}">${whole ? '🐾' : '🔭'} ${escapeHtml(phrase(whole ? 'wwm.near' : 'wwm.whole'))}</button>` : '')
     + (hasScene && back ? `<button type="button" class="wwm-btn" data-wwm-back>🐈 ${escapeHtml(phrase('wwm.back'))}</button>` : '');
 }
 
-function marksHtml(state, id) {
+function marksHtml(/** @type {import('../types/save.js').State | null | undefined} */ state, /** @type {string} */ id) {
   const card = withTeaser({ id }, state);
   const m = progressMarks(state, id, /** @type {{ story?: { finished?: boolean } }} */ (card).story ?? null);
   const items = [];
@@ -42,7 +42,7 @@ function marksHtml(state, id) {
  * (data-dr-place) and Open its buy button (data-dr-place-buy), so a pick goes through the same code as Change place always has.
  * A place behind a gate has no button but Open (when she can pay).
  */
-export function cardHtml(model, state, id, picture = (/** @type {string} */ _id) => '') {
+export function cardHtml(/** @type {import('./model.js').WalkModel} */ model, /** @type {import('../types/save.js').State | null | undefined} */ state, /** @type {string} */ id, picture = (/** @type {string} */ _id) => '') {
   const s = model.stops.find((x) => x.id === id);
   const card = s ? placeCardFor(model.wm, id, state?.points) : null;
   if (!s || !card) return '';
@@ -61,7 +61,7 @@ export function cardHtml(model, state, id, picture = (/** @type {string} */ _id)
 }
 
 /** Every place, to tap straight in: a place she can walk starts it (Go), a shut one shows its card. */
-export function listHtml(model) {
+export function listHtml(/** @type {import('./model.js').WalkModel} */ model) {
   const rows = model.stops.map((s) => {
     const sid = escapeHtml(s.id);
     const here = s.selected && s.open;
