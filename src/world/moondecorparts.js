@@ -61,12 +61,11 @@ const cairn = (p, it) => {
 
 // (Hill beauty) a long low shadow patch for the game's fixed north-west sun: a dark ellipse a hair over the dust (a floor piece, never a caster). The row's yaw turns its long
 // axis away from the sun and the row's place is the prop's foot (c 0: a flag's pole and banner, 1: a pair of solar panels, 2: a dish).
-/** @type {(hx: number, hz: number, dx: number) => { geo: THREE.BufferGeometry, dx: number }} */
-const patch = (hx, hz, dx) => ({ geo: new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2).scale(hx, 1, hz), dx });
-const SHADES = [[patch(2.2, 0.07, 2.2), patch(0.42, 0.24, 3.9)], [patch(1.9, 0.85, 1.2)], [patch(1.1, 0.55, 1.0)]];
+// Each patch is [half length, half width, how far along the row's yaw]; the geometry is made when drawn, so loading the Moon makes none.
+const SHADES = [[[2.2, 0.07, 2.2], [0.42, 0.24, 3.9]], [[1.9, 0.85, 1.2]], [[1.1, 0.55, 1.0]]];
 /** @type {(p: Put, it: Item) => void} */
 const shade = (p, it) => {
-  for (const s of SHADES[it.c] ?? []) p(s.geo.clone(), C.shade, 0.045, { flat: true, dx: s.dx });
+  for (const [hx, hz, dx] of SHADES[it.c] ?? []) p(new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2).scale(hx, 1, hz), C.shade, 0.045, { flat: true, dx });
 };
 
 const KINDS = {
