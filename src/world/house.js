@@ -510,11 +510,11 @@ function furnish(/** @type {THREE.Object3D} */ scene, /** @type {THREE.MeshStand
 // level, a level detail like the furniture, so the drawing shows only the levels in full.
 function drawMarks(/** @type {THREE.Object3D} */ scene, /** @type {{ hops: import('../types/housedraw.js').HopRow[] }} */ traversal, /** @type {string} */ start) {
   const full = fullLevels(start, activePlan().links);
-  const byLevel = /** @type {Map<string, object[]>} */ (new Map());
+  const byLevel = /** @type {Map<string, import('../types/housedraw.js').MarkSpot[]>} */ (new Map());
   for (const h of traversal.hops) {
     const level = zoneOfRoom(roomOf(roomAt(h.x0, h.z0)));
     if (!byLevel.has(level)) byLevel.set(level, []);
-    /** @type {object[]} */ (byLevel.get(level)).push({ x: h.x0, y: h.y0, z: h.z0, yaw: Math.atan2(h.x1 - h.x0, h.z1 - h.z0) });
+    /** @type {import('../types/housedraw.js').MarkSpot[]} */ (byLevel.get(level)).push(/** @type {import('../types/housedraw.js').MarkSpot} */ ({ x: h.x0, y: h.y0, z: h.z0, yaw: Math.atan2(h.x1 - h.x0, h.z1 - h.z0) }));
   }
   for (const [level, spots] of byLevel) {
     const m = pawMarksMesh(level, spots);
@@ -587,12 +587,12 @@ const NO_THINGS = freeze({
 // stairs, glass and level drawing, over its own rooms. A plan with `dressing` (the Old House) also gets
 // the garden, the hedge, the neighbours and the things she does there; any other plan brings its own
 // furniture, lamps and `things` (optional rows, houseplan.js) or has none.
-export function build(/** @type {THREE.Object3D} */ scene, { wind, gateEnds = [], plan: given = OLD_HOUSE_PLAN } = /** @type {any} */ ({})) {
+export function build(/** @type {THREE.Scene} */ scene, { wind, gateEnds = [], plan: given = OLD_HOUSE_PLAN } = /** @type {any} */ ({})) {
   const P = planOf(given);
   return withPlan(P, () => buildPlan(scene, P, { wind, gateEnds }));
 }
 
-function buildPlan(/** @type {THREE.Object3D} */ scene, /** @type {ReturnType<typeof activePlan> & import('../types/housedraw.js').HousePlanExtra} */ P, /** @type {{ wind: import('../types/housedraw.js').Wind, gateEnds: import('../types/housedraw.js').GateEnd[] }} */ { wind, gateEnds }) {
+function buildPlan(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeof activePlan> & import('../types/housedraw.js').HousePlanExtra} */ P, /** @type {{ wind: import('../types/housedraw.js').Wind, gateEnds: import('../types/housedraw.js').GateEnd[] }} */ { wind, gateEnds }) {
   // gateEnds: the walk's gate ends; a house-town end makes the front door one that opens
   const openDoor = gateEnds.some((/** @type {import('../types/housedraw.js').GateEnd} */ e) => e.id === 'house-town');
   const old = P === OLD_HOUSE_PLAN;

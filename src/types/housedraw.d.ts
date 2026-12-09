@@ -30,4 +30,5 @@ export interface LifeArgs {
   scene: THREE.Object3D; reducedMotion: boolean; log: unknown; audio: unknown; toy: unknown; dusk: unknown; now: unknown; rain: unknown; mood: unknown;
   sun: unknown; fill: unknown; tier: unknown; holidayDecor: unknown; jobActive: unknown;
 }
-export interface Crossing { ends: { x: number; z: number }[] }
+export interface Crossing { id: string; segs: { len: number; grade: number; dx: number; dz: number; dy: number; x0: number; y0: number; z0: number }[]; width: number; ends: { x: number; z: number }[] }
+export interface MarkSpot { x: number; y: number; z: number; nx: number; nz: number; yaw: number }

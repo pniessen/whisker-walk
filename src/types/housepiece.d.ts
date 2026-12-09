@@ -8,5 +8,5 @@ export interface HousePiece {
   cyl(r0: number, r1: number, y0: number, y1: number, seg: number, look: string, x: number, z: number, turn?: ((g: THREE.BufferGeometry) => unknown) | null): void;
 }
 /** What a builder is told of its piece: the footprint size (and the rest of the placed record). */
-export interface HouseDims { w: number; d: number; h: number; [k: string]: unknown }
+export type HouseDims = import('./houseparts.js').Fixture;
 export type HouseBuilder = (p: HousePiece, f: HouseDims) => void;
