@@ -17,6 +17,6 @@
   "src/ui/dressingroomview.js::createDressingRoom": 683,
   "src/ui/homebase.js::(anonymous in createHomeBase)#4": 508,
   "src/ui/homebase.js::createHomeBase": 2474,
-  "src/ui/hud.js::createHud": 313,
+  "src/ui/hud.js::createHud": 301,
   "src/ui/minimap.js::createMinimap": 473
 }
