@@ -185,3 +185,95 @@ describe('idleLife steps aside', () => {
     }
   });
 });
+
+describe('the sneeze', () => {
+  const S = IDLE.sneeze;
+  // the times (s) at which a seed's sneezes start, found from its own timer
+  const starts = (seed, to) => {
+    const out = []; let on = false;
+    for (let t = 0; t <= to; t += 0.01) {
+      const u = slotEvent(seed, 109, S.every, S.p, [S.win, S.win], t), now = u >= 0 && u * S.win < S.dur;
+      if (now && !on) out.push(Math.round(t * 100) / 100);
+      on = now;
+    }
+    return out;
+  };
+  const pose = (cat, t, rm = false, state = 'follow', speed = 0) => { animateCat(cat, state, t, speed, rm); return cat.userData.parts; };
+  const headX = (cat) => cat.userData.parts.head.rotation.x;
+  const eye = (c) => c.userData.parts.head.userData.eyes.eyes[0].scale.y;
+  it('never comes twice within 25 s, and is rare (20 minutes scanned)', () => {
+    for (const seed of [1, 2, 3, 7, 11, 42]) {
+      const s = starts(seed, 1200);
+      expect(s.length).toBeGreaterThan(2);
+      expect(s.length).toBeLessThan(20);
+      for (let i = 1; i < s.length; i++) expect(s[i] - s[i - 1]).toBeGreaterThanOrEqual(25);
+    }
+    expect(starts(1, 1200)).not.toEqual(starts(2, 1200)); // never in step
+  });
+  it('is a pure function of (seed, t)', () => {
+    const t0 = starts(7, 400)[0];
+    const a = twin('tabby'), b = twin('tabby');
+    for (const t of [t0 + 0.1, t0 + 0.3, t0 + 0.5, t0 + 0.9]) {
+      pose(a, t); pose(b, t);
+      expect(headX(a)).toBe(headX(b));
+      expect(ear(a)).toEqual(ear(b));
+    }
+  });
+  it('dips the head by the stated amount at its snap, and starts and ends at the plain pose', () => {
+    for (const state of ['follow', 'requestPet']) {
+      const t0 = starts(7, 400)[0];
+      const a = twin('tabby'), still = twin('tabby');
+      let peak = 0, side = 0;
+      for (let q = -0.3; q <= 1.3; q += 0.01) {
+        pose(a, t0 + q, false, state); pose(still, t0 + q, true, state);
+        const d = headX(a) - headX(still);
+        if (q < 0 || q > 1.0) expect(Math.abs(d)).toBeLessThan(1e-6);
+        if (Math.abs(d) > Math.abs(peak)) peak = d;
+        side = Math.max(side, Math.abs(a.userData.parts.head.rotation.y - still.userData.parts.head.rotation.y));
+      }
+      expect(Math.abs(peak)).toBeGreaterThan(S.dip * 0.85);
+      expect(Math.abs(peak)).toBeLessThanOrEqual(S.dip + 1e-9);
+      expect(side).toBeGreaterThan(S.shake * 0.5);
+      expect(side).toBeLessThanOrEqual(S.shake + 1e-9);
+    }
+  });
+  it('squeezes the eyes shut and flattens the ears, then they are back', () => {
+    const t0 = starts(7, 400)[0];
+    const a = twin('tabby'), still = twin('tabby');
+    let eyeMin = Infinity, earMax = 0;
+    for (let q = -0.3; q <= 1.3; q += 0.01) {
+      pose(a, t0 + q); pose(still, t0 + q, true);
+      eyeMin = Math.min(eyeMin, eye(a) / eye(still));
+      earMax = Math.max(earMax, Math.abs(ear(a)[0] - ear(still)[0]));
+      if (q > 1.05) expect(Math.abs(eye(a) - eye(still))).toBeLessThan(1e-6);
+    }
+    expect(eyeMin).toBeLessThan(0.3);
+    expect(earMax).toBeGreaterThan(0.2);
+  });
+  it('is not for reduced motion, Hagrid or a moving cat, and the body never moves', () => {
+    const t0 = starts(7, 400)[0];
+    const rm = twin('tabby'), walk = twin('tabby'), base = twin('tabby'), hag = buildCat('hagrid'), hagRm = buildCat('hagrid');
+    hag.userData.idleSeed = hagRm.userData.idleSeed = 7;
+    for (let q = 0; q <= 1; q += 0.02) {
+      pose(rm, t0 + q, true); pose(base, t0 + q, true);
+      expect(headX(rm)).toBe(headX(base));
+      pose(walk, t0 + q, false, 'follow', 1.5);
+      expect(headX(walk)).toBe(headX(base));
+      pose(hag, t0 + q); pose(hagRm, t0 + q, true);
+      expect(hag.userData.parts.head.rotation.x).toBe(hagRm.userData.parts.head.rotation.x);
+    }
+    const a = twin('tabby'), b = twin('tabby');
+    for (let q = -0.2; q <= 1.2; q += 0.02) {
+      pose(a, t0 + q); pose(b, t0 + q, true);
+      const [fa, fb] = [firm(a), firm(b)];
+      expect(fa.slice(0, 9)).toEqual(fb.slice(0, 9)); // the body's place, turn and scale
+      expect(fa.slice(15)).toEqual(fb.slice(15)); // the head's scale
+    }
+  });
+  it('is not while her head looks at something', () => {
+    const t0 = starts(7, 400)[0];
+    const a = twin('tabby'), b = twin('tabby');
+    a.userData.headLife = { w: 1 };
+    for (let q = 0; q <= 1; q += 0.02) { pose(a, t0 + q); pose(b, t0 + q, true); expect(headX(a)).toBe(headX(b)); }
+  });
+});
