@@ -105,11 +105,12 @@ const ease = (k) => k * k * (3 - 2 * k);
 /** @typedef {{ pendulum?: import('three').Object3D | null, keys?: import('three').Object3D[], lid?: import('three').Object3D | null, toys?: { mesh: import('three').Object3D, from: import('three').Vector3, rest: import('three').Vector3, yaw: number }[] }} Parts */
 /** @typedef {{ awardOnce: (...a: unknown[]) => unknown }} FindLog */
 /** @typedef {{ playTune: (notes: object[]) => void, purr: (v: number) => void, musicBoxNote: (hz: number) => void }} FindAudio */
-/** @param {{ finds: Find[], secret?: Secret | null, colliders?: Collider[], parts?: Parts, log?: FindLog | null, audio?: FindAudio | null, reducedMotion?: boolean, now?: () => Date }} o */
+/** @param {{ finds: unknown[], secret?: Secret | null, colliders?: Collider[], parts?: Record<string, unknown>, log?: FindLog | null, audio?: FindAudio | null, reducedMotion?: boolean, now?: () => Date }} o */
 export function createHouseFinds({
-  finds, secret = /** @type {{ group?: import('three').Object3D | null, stair?: object[], open?: object[], shut?: object[] } | null} */ (null), colliders = [], parts = /** @type {any} */ ({}), log = /** @type {{ awardOnce: (...a: unknown[]) => unknown } | null} */ (null), audio = /** @type {{ playTune: (notes: object[]) => void, purr: (v: number) => void, musicBoxNote: (hz: number) => void } | null} */ (null), reducedMotion = false, now = () => new Date(),
+  finds: finds0, secret = /** @type {{ group?: import('three').Object3D | null, stair?: object[], open?: object[], shut?: object[] } | null} */ (null), colliders = [], parts = /** @type {any} */ ({}), log = /** @type {{ awardOnce: (...a: unknown[]) => unknown } | null} */ (null), audio = /** @type {{ playTune: (notes: object[]) => void, purr: (v: number) => void, musicBoxNote: (hz: number) => void } | null} */ (null), reducedMotion = false, now = () => new Date(),
 }) {
   const B = SECRET_BOOKCASE;
+  const finds = /** @type {Find[]} */ (finds0);
   const state = finds.map((f) => ({ f, done: false, ledge: f.ledge ? HOUSE_LEDGES.find((/** @type {{ id: string }} */ l) => l.id === f.ledge) : null }));
   // a cat watched: its hold and arming at each find, its piano key and keys played (as bits),
   // where it was last frame (its speed), and how loud its purr is
@@ -137,7 +138,7 @@ export function createHouseFinds({
     }
   }
   let strikeLeft = 0; // s the strike now sounding has still to run
-  const { pendulum = null, keys = [], lid = null, toys = [] } = parts;
+  const { pendulum = null, keys = [], lid = null, toys = [] } = /** @type {Parts} */ (parts);
   const pivot = secret?.group ?? null;
   const leaf = pivot?.userData.leaf ?? null;
   let open = false;

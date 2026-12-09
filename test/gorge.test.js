@@ -1640,3 +1640,63 @@ describe('Gorge meadow (polish #1b)', () => {
     expect(count(true)).toBe(count(false));
   }, 120_000);
 });
+
+describe('Gorge hanging ferns and vines (beauty GRG-2)', () => {
+  const rockFaces = scene.getObjectByName('gorgeRock').getObjectByName('rockFaces');
+  const spotsOf = (s) => {
+    const m = s.getObjectByName('gorgeHang');
+    const out = [], mat = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, mat); mat.decompose(p, q, sc); out.push(p.clone()); }
+    return out;
+  };
+  const hang = scene.getObjectByName('gorgeHang');
+  const spots = spotsOf(scene);
+
+  it('is one still, noCast instanced mesh with no collider', () => {
+    expect(hang.isInstancedMesh).toBe(true);
+    expect(scene.children.filter((c) => c.name === 'gorgeHang')).toHaveLength(1);
+    expect(hang.castShadow).toBe(false);
+    expect(hang.userData.noCast).toBe(true);
+    expect(hang.geometry.attributes.position.count / 3).toBeLessThan(60);
+    expect(area.colliders.every((c) => !spots.some((p) => Math.hypot(p.x - c.x, p.z - c.z) < 0.05))).toBe(true);
+  });
+
+  it('has a fixed number of instances, the same on two builds', () => {
+    expect(hang.count).toBe(90);
+    const again = new THREE.Scene();
+    build(again);
+    expect(spotsOf(again)).toEqual(spots);
+    // the instances' real triangles stay under the entry's 3k
+    expect((hang.count * hang.geometry.attributes.position.count) / 3).toBeLessThan(3000);
+  }, 120_000);
+
+  it('hangs none over a path, a job spot, a find, a cave or den, or a climbing line', () => {
+    for (const p of spots) {
+      for (const s of GORGE_PATHS) expect(segDist(p.x, p.z, ...s)).toBeGreaterThanOrEqual(1.2);
+      for (const [x, z] of GORGE_KEEP_CLEAR) expect(Math.hypot(p.x - x, p.z - z)).toBeGreaterThanOrEqual(0.9);
+      for (const r of GORGE_KEEP_CLEAR_RECTS) expect(rectDist(r, p.x, p.z)).toBeGreaterThan(0.3);
+    }
+  });
+
+  it('sits within 0.3 m of a wall face, 0.6 to 3 m above the floor', () => {
+    const ray = new THREE.Raycaster();
+    for (const p of spots) {
+      expect(p.y).toBeGreaterThanOrEqual(0.6);
+      expect(p.y).toBeLessThanOrEqual(3);
+      let near = Infinity;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        ray.set(new THREE.Vector3(p.x - dx * 0.4, p.y, p.z - dz * 0.4), new THREE.Vector3(dx, 0, dz));
+        const hit = ray.intersectObject(rockFaces, true)[0];
+        if (hit) near = Math.min(near, hit.distance - 0.4);
+      }
+      expect(near).toBeLessThanOrEqual(0.3);
+    }
+  });
+
+  it('draws fewer on the low tier', () => {
+    const s = new THREE.Scene();
+    build(s, { water: { quality: 'low' } });
+    expect(s.getObjectByName('gorgeHang').count).toBeLessThan(hang.count);
+    expect(s.getObjectByName('gorgeHang').count).toBe(45);
+  }, 120_000);
+});

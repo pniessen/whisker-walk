@@ -130,8 +130,9 @@ export function createCreatures(rung = 'high') {
     sl.ang += Math.max(-0.35 * dt, Math.min(0.35 * dt, da));
   }
   /** A point of the creature set: fills out { x, y, z, g, size }. part names the point. */
-  /** @param {{ kind: string, i: number, size: number, side?: number }} c @param {number} t @param {{ dusk: number }} day @param {{ x: number, y: number, z: number, g: number, size: number }} out */
-  function at(c, t, day, out) {
+  /** @param {{ kind: string, i?: number, size?: number, side?: number }} c0 @param {number} t @param {{ dusk: number }} day @param {{ x: number, y: number, z: number, g: number, size: number }} out */
+  function at(c0, t, day, out) {
+    const c = /** @type {{ kind: string, i: number, size: number, side?: number }} */ (c0);
     out.size = c.size;
     if (c.kind === 'dragon' || c.kind === 'dragonwing') {
       const d = dragons[c.i]; const slot = Math.floor((t + d.ph) / DART_SLOT); const u = ((t + d.ph) / DART_SLOT) - slot; const k = sstep(u * 6); // a quick dart each slot, then a hover
