@@ -1,3 +1,4 @@
+// The Docks: the one contract for the harbour dressing (src/world/docksdressing.js). Test diet step 5 (docs/test-diet.md): replaces test/docksdressing.test.js. New passes add rows here, not a new file.
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
