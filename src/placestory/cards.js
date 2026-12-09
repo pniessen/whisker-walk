@@ -160,7 +160,7 @@ const ROUNDUP_CARD = {
     ...(rec.step >= 3 ? ['All five hens are home, and a gust has let them out again.'] : []),
   ].slice(-3),
 };
-export const cardsNow = () => /** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */ ({ ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}) });
+export const cardsNow = () => (raftOn() || roundupOn() ? /** @type {Record<string, import('../types/placestory.js').StoryCardDef>} */ ({ ...STORY_CARDS, ...(raftOn() ? { seaside: RAFT_CARD } : {}), ...(roundupOn() ? { farm: ROUNDUP_CARD } : {}) }) : STORY_CARDS);
 
 const say = (/** @type {import('../types/placestory.js').StoryText} */ t) => (typeof t === 'function' ? t() : t);
 

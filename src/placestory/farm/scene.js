@@ -11,6 +11,8 @@ import { homeHens, STEP, TUFT } from './rules.js';
 /** @typedef {{ x: number, y?: number, z: number }} At */
 const HEN_SCALE = 1.35; // (the farm's hens are small: a child can see these ones from across the yard)
 const STRAW = 0xe2c066;
+const POST = 0.9; // (the leaning posts at the hole, as tall as the netting's)
+const RING_LIFT = 0.06; // (the glowing ring, just over the grass)
 const strawBundle = (/** @type {number} */ s = 1) => {
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ color: STRAW, roughness: 1 });
@@ -62,15 +64,15 @@ export function createFarmScene(host) {
     const g = new THREE.Group();
     const wood = new THREE.MeshStandardMaterial({ color: 0x8a7a64, roughness: 1 });
     for (const s of [-1, 1]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.9, 0.12), wood);
-      post.position.set(s * 1.1, 0.45, 0);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, POST, 0.12), wood);
+      post.position.set(s * 1.1, POST / 2, 0);
       post.rotation.z = s * 0.28;
       post.userData.noCast = true;
       g.add(post);
     }
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.06, 6, 20), new THREE.MeshBasicMaterial({ color: 0xfff0a8, transparent: true, opacity: 0.8 }));
     ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.06;
+    ring.position.y = RING_LIFT;
     ring.name = 'roundup:mark';
     g.add(ring);
     g.position.set(GAP.x, y(GAP), GAP.z);
