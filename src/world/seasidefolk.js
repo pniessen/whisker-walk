@@ -22,8 +22,10 @@
 //   toss           both forearms up in front (the people's juggle at t 0),
 //                  once; the ball goes between the two on an arc that is a
 //                  pure function of time (held in the hands under reduced motion)
-//   sit-dig        the sit, bent over the sand, the forearms scooping (her own beat)
-//   lie-read       leaning back on the towel, a book held up, a page turned now and then
+//   sit-dig        legs apart on the towel, leaning well forward over a small sand hole, one hand
+//                  scooping in it (her own beat), the other hand on the sand, a mound beside the hole
+//   lie-read       knees up on the towel, leaning back a little, a small open book held in both
+//                  hands at chest height, the head tipped to it (only the head moves, a little)
 //   shade-eyes     stand; one hand to the brow, the head slowly turning to the sea
 //   throw / catch  the ball players: the thrower winds up and lets go as the ball leaves,
 //                  the catcher holds both hands open and closes them as it arrives
@@ -33,6 +35,8 @@
 //                  WAVE_NEAR m, and otherwise stands. Nobody ever steps toward
 //                  her cat, turns to follow it or blocks it (the stands are
 //                  the only solid things, seasideplan.js).
+// The book, and the digger's hole and mound, are ONE extra mesh for the whole beach (vertex-coloured,
+// one material, placed from the posed hands once): one draw call in all, none per person.
 // Each figure is near or far detail by her cat's distance (the walk's rung's
 // near distance, hysteresis 1 m, as marketkeeper.js does); one further than
 // FAR_POSE metres is not posed that frame. Everything is made inside
@@ -40,6 +44,7 @@
 // Math.random; no clock is read.
 // =============================================================================
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { withLocalUuids } from './localuuids.js';
 import { litMaterial } from '../render/materials.js';
 import { part } from './seasidedecor.js';
@@ -53,6 +58,14 @@ const TOSS_SECONDS = 2.6;
 const SEED_SALT = 41;
 const BALL_R = 0.15;
 const BALL_COLOURS = [0xe2433a, 0xf4efe4, 0x3d7cc9, 0xf4efe4, 0xf7c93b, 0xf4efe4];
+
+// the reader's two arms (both hands up to the book) and the digger's scooping arm, as arm() takes them
+const READ_ARM = Object.freeze({ fwd: 0.5, out: 0.12, elbow: 1.45 });
+const DIG_R = Object.freeze({ fwd: 1.4, out: 0.15, elbow: 0.05 });
+// how the two sitters' legs lie, over the plain sit: the reader's knees up, the digger's legs apart
+const KNEES_UP = Object.freeze({ thigh: 1.95, spread: 0.12, shin: -1.7, foot: 0.3 });
+const LEGS_APART = Object.freeze({ thigh: 1.5, spread: 0.5, shin: -0.12, foot: 0.05 });
+const SAND = 0xe8d3a0; const SAND_WET = 0x7a5f3a;
 
 export const NO_FOLK = Object.freeze({ group: null, figures: Object.freeze([]), ball: null, update() {}, hide() {}, dispose() {} });
 
@@ -90,12 +103,44 @@ function swimDef(e, kind, id = '') {
   };
 }
 
+// A small open book (two page halves on their covers, opening toward the reader) held with its
+// middle at `at`, its face toward `eyes`, `span` wide: one geometry, in the beach's own frame.
+function bookGeometry(/** @type {THREE.Vector3} */ at, /** @type {THREE.Vector3} */ eyes, /** @type {number} */ span) {
+  const z = eyes.clone().sub(at).normalize();
+  const x = new THREE.Vector3(0, 1, 0).cross(z).normalize();
+  const y = z.clone().cross(x);
+  const h = span * 0.8; const open = 0.3;
+  const halves = /** @type {THREE.BufferGeometry[]} */ ([]);
+  for (const s of [-1, 1]) {
+    const hinge = (/** @type {THREE.BufferGeometry} */ g) => { g.translate(s * span / 4, 0, 0); g.rotateY(-s * open); return g; };
+    halves.push(hinge(part(new THREE.BoxGeometry(span / 2 + 0.012, h + 0.012, 0.012).translate(0, 0, -0.016), 0x2f8f9d)));
+    halves.push(hinge(part(new THREE.BoxGeometry(span / 2, h, 0.022).translate(0, 0, -0.004), 0xf4efe4)));
+  }
+  const geo = mergeGeometries(halves, false);
+  for (const g of halves) g.dispose();
+  geo.applyMatrix4(new THREE.Matrix4().makeBasis(x, y, z).setPosition(at));
+  return geo;
+}
+
+// A shallow hole (a dark floor in a ring of heaped sand) at `at` on the sand, and a small mound of sand
+// `side` metres along `dir` from it, the heap the digger has made.
+function digGeometry(/** @type {THREE.Vector3} */ at, /** @type {number} */ ground, /** @type {THREE.Vector3} */ dir, /** @type {number} */ side) {
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const floor = part(new THREE.CircleGeometry(0.15, 10).rotateX(-Math.PI / 2).translate(at.x, ground + 0.012, at.z), SAND_WET);
+  const rim = part(new THREE.TorusGeometry(0.17, 0.035, 5, 12).rotateX(Math.PI / 2).scale(1, 0.7, 1).translate(at.x, ground + 0.012, at.z), SAND);
+  const mound = part(new THREE.SphereGeometry(0.2, 9, 5).scale(1, 0.55, 1).translate(at.x + dir.x * side, ground + 0.01, at.z + dir.z * side), SAND);
+  parts.push(floor, rim, mound);
+  const geo = mergeGeometries(parts, false);
+  for (const g of parts) g.dispose();
+  return geo;
+}
+
 export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung = 0 } = /** @type {any} */ ({})) {
   if (typeof people !== 'function') return NO_FOLK;
   const maxRank = RANK_FOR_RUNG(rung);
   const group = withLocalUuids('seaside-folk-group', () => new THREE.Group());
   group.name = 'seasideFolk';
-  const figures = [];
+  const figures = /** @type {Folk[]} */ ([]);
   const crowd = withLocalUuids('seaside-folk-crowd', () => people({ reducedMotion, lodNear }));
 
   // one person at the spot: the crowd's, the unwanted half of a child's pair freed at once
@@ -149,18 +194,19 @@ export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung
   // The arms' own lives, each on the figure's own phase (f.seed): scooping sand,
   // a book held up with a page turned now and then, a hand to the brow, and
   // the ball players' wind-up and open hands.
-  const dig = (/** @type {Folk} */ f, /** @type {number} */ t) => {
-    for (const L of ['L', 'R']) {
-      const w = wave01(f, t + (L === 'L' ? 0 : 1.4), 2.2);
-      arm(f.person, L, 0.55 + 0.12 * w, 0.3, 0.5 + 0.4 * Math.max(0, w));
-    }
-    f.person.target.rot[joint(f.person, 'chest')] = -0.3; // leaning over the sand
+  // lift 0..1: 0 is the scooping hand at the bottom of the hole, 1 is a scoop lifted out of it
+  const scoop = (/** @type {Folk} */ f, /** @type {number} */ lift) => {
+    arm(f.person, 'R', DIG_R.fwd - 0.2 * lift, DIG_R.out, DIG_R.elbow + 0.3 * lift);
+    arm(f.person, 'L', 0.85, 0.3, 0.45); // the other hand on the sand
+    f.person.target.rot[joint(f.person, 'chest')] = -0.9; // well forward over the hole
+    f.person.target.rot[joint(f.person, 'neck')] = 0.3;
   };
-  // leaning back on the towel (a positive chest turn is back), the head tipped down to the book
-  const read = (/** @type {Folk} */ f, /** @type {number} */ t) => {
+  const dig = (/** @type {Folk} */ f, /** @type {number} */ t) => scoop(f, 0.5 + 0.5 * wave01(f, t, 2.2));
+  // knees up, leaning back a little (a positive chest turn is back), both hands holding the book, the head tipped to it
+  const read = (/** @type {Folk} */ f) => {
     const pr = f.person;
-    arm(pr, 'L', 0.7, 0.1, 1.65); arm(pr, 'R', 0.7, 0.1, 1.65 + 0.25 * Math.max(0, wave01(f, t, 0.5)) ** 6);
-    pr.target.rot[joint(pr, 'chest')] = 0.8; pr.target.rot[joint(pr, 'neck')] = -0.6;
+    arm(pr, 'L', READ_ARM.fwd, READ_ARM.out, READ_ARM.elbow); arm(pr, 'R', READ_ARM.fwd, READ_ARM.out, READ_ARM.elbow);
+    pr.target.rot[joint(pr, 'chest')] = 0.2; pr.target.rot[joint(pr, 'neck')] = -0.45;
   };
   const shade = (/** @type {Folk} */ f) => { arm(f.person, 'R', 1.15, -0.25, 2.25); };
   const tossOrder = /** @type {Folk[]} */ ([]);
@@ -181,13 +227,13 @@ export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung
 
   // legs out in front: the rotations set on the targets, kept (f.base) and put back each frame
   // under the figure's own arms; the head turns toward the sea
-  function sit(/** @type {Folk} */ f, /** @type {(f: Folk, t: number) => void} */ tweak) {
+  function sit(/** @type {Folk} */ f, /** @type {(f: Folk, t: number) => void} */ tweak, legs = { thigh: 1.5, spread: 0.12, shin: -0.12, foot: 0.05 }) {
     const pr = f.person;
     crowd.pose(pr, { mode: 'stand', t: 0, reducedMotion: true });
     const r = pr.target.rot;
     for (const [side, s] of /** @type {any[][]} */ ([['L', -1], ['R', 1]])) {
-      r[joint(pr, `thigh${side}`)] = 1.5; r[joint(pr, `thigh${side}`) + 2] = s * 0.12;
-      r[joint(pr, `shin${side}`)] = -0.12; r[joint(pr, `foot${side}`)] = 0.05;
+      r[joint(pr, `thigh${side}`)] = legs.thigh; r[joint(pr, `thigh${side}`) + 2] = s * legs.spread;
+      r[joint(pr, `shin${side}`)] = legs.shin; r[joint(pr, `foot${side}`)] = legs.foot;
       r[joint(pr, `upperArm${side}`)] = 0.42; r[joint(pr, `upperArm${side}`) + 2] = s * 0.1;
       r[joint(pr, `forearm${side}`)] = 1.05;
     }
@@ -204,14 +250,14 @@ export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung
     pr.target.rot.set(f.base.rot); pr.target.pelvis.set(f.base.pel);
     if (f.tweak) f.tweak(f, t);
     crowd.applyPose(pr, dt);
-    f.neck.rotation.y = 0.35 * Math.sin(t * 0.35 + f.seed * 6.2832);
+    f.neck.rotation.y = (f.pose === 'lie-read' ? 0.08 : 0.35) * Math.sin(t * 0.35 + f.seed * 6.2832); // the reader's eyes stay on the page
   };
 
   for (const e of SEASIDE_FOLK) {
     const f = add(e.id, e.role, swimDef(e, e.kind, e.id), e.kind, e, e.yaw, e.rank);
     if (!f) continue;
     f.pose = POSE_OF[e.id] ??(e.role === 'toss' ? 'throw' : e.role);
-    if (e.role === 'sit') sit(f, e.id === 'sit-b' ? read : dig);
+    if (e.role === 'sit') sit(f, e.id === 'sit-b' ? read : dig, e.id === 'sit-b' ? KNEES_UP : LEGS_APART);
     else if (e.role === 'kneel') pose(f, 'kneel', 0, 0);
     else if (e.role === 'toss') { tossOrder.push(f); f.tweak = toss; pose(f, 'stand', 0, 0); }
     else {
@@ -235,6 +281,40 @@ export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung
     };
     const f = add(`${v.id}-vendor`, 'vendor', def, 'adult', v.vendorAt, v.yaw ?? SEA_YAW, v.rank);
     if (f) pose(f, 'stand', 0, 0);
+  }
+
+  // the book and the sand hole: placed once from the posed hands (the sitters are still but for the head and
+  // the scooping hand), in one mesh with one material
+  /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material> | null} */
+  let props = null;
+  {
+    const digger = figures.find((f) => f.id === 'sit-a');
+    if (digger) { scoop(digger, 0); crowd.applyPose(digger.person, 0); } // the hole goes where the hand is at its lowest
+    group.updateMatrixWorld(true);
+    const at =(/** @type {Folk} */ f, /** @type {string} */ bone) => f.person.bones[/** @type {import('../types/people.js').JointName} */ (bone)].getWorldPosition(new THREE.Vector3());
+    const reader = figures.find((f) => f.id === 'sit-b');
+    const geos = /** @type {THREE.BufferGeometry[]} */ ([]);
+    if (reader) {
+      const l = at(reader, 'handL'); const r = at(reader, 'handR');
+      const mid = l.clone().add(r).multiplyScalar(0.5);
+      geos.push(withLocalUuids('seaside-folk:book', () => bookGeometry(mid.add(new THREE.Vector3(0, 0.05, 0)), at(reader, 'head'), l.distanceTo(r) + 0.06)));
+    }
+    if (digger) {
+      const h = at(digger, 'handR');
+      const out = h.clone().sub(at(digger, 'pelvis')).setY(0).normalize(); // the heap lies beyond the hole, away from her
+      geos.push(withLocalUuids('seaside-folk:hole', () => digGeometry(h, footY(h.x, h.z), out, 0.36)));
+    }
+    if (geos.length) {
+      props = withLocalUuids('seaside-folk-props', () => {
+        const geo = mergeGeometries(geos, false);
+        for (const g of geos) g.dispose();
+        const m = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true }));
+        m.name = 'seasideFolkProps';
+        m.userData.noCast = true;
+        return m;
+      });
+      group.add(props);
+    }
   }
 
   // the ball: one mesh, six stripes, thrown from one to the other
@@ -285,6 +365,7 @@ export function createSeasideFolk({ people, lodNear, reducedMotion = false, rung
     dispose() {
       group.removeFromParent();
       if (ball) { ball.geometry.dispose(); ball.material.dispose(); }
+      if (props) { props.geometry.dispose(); props.material.dispose(); }
       crowd.dispose();
       figures.length = 0;
     },

@@ -173,6 +173,27 @@ describe('seaside folk: variety', () => {
     f.dispose();
   });
 
+  it('gives the reader a book between both hands and the digger a hole under her hand, in one extra mesh', () => {
+    const f = make();
+    for (let i = 0; i < 80; i++) f.update(0.1, 3 + i * 0.1, { x: 0, z: 0 });
+    f.group.updateMatrixWorld(true);
+    const meshes = f.group.children.filter((c) => c.name === 'seasideFolkProps');
+    expect(meshes.length).toBe(1);
+    const props = /** @type {THREE.Mesh} */ (meshes[0]);
+    expect(props.userData.noCast).toBe(true);
+    const wp = (id, bone) => f.figures.find((q) => q.id === id).person.bones[bone].getWorldPosition(new THREE.Vector3());
+    const pos = props.geometry.attributes.position;
+    const nearest = (p) => { let m = Infinity; for (let i = 0; i < pos.count; i++) m = Math.min(m, p.distanceTo(new THREE.Vector3().fromBufferAttribute(pos, i))); return m; };
+    const l = wp('sit-b', 'handL'); const r = wp('sit-b', 'handR');
+    expect(nearest(l)).toBeLessThan(0.25); expect(nearest(r)).toBeLessThan(0.25); // both hands at the book
+    expect(l.y).toBeLessThan(wp('sit-b', 'head').y); // at chest height, below the eyes
+    const h = wp('sit-a', 'handR');
+    expect(h.y - plan.footY(h.x, h.z)).toBeLessThan(0.2); // the scooping hand down at the sand, over the hole
+    expect(nearest(new THREE.Vector3(h.x, plan.footY(h.x, h.z), h.z))).toBeLessThan(0.2);
+    f.dispose();
+    expect(f.group.parent).toBeNull();
+  });
+
   it('gives each person their own beat: no two neighbours share an idle phase', () => {
     const f = make();
     const phases = f.figures.map((x) => x.person.look.seed);
