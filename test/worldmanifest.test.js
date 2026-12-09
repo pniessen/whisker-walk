@@ -55,11 +55,18 @@ function pictures(dir, ext) {
 
 // A world that rightly has no line somewhere: 'id' -> { table key: why }. An entry that stops being true fails the test.
 const HOME = 'home, not a place to unlock: built from the home screen';
+const UPSTAIRS = 'the den\'s Upstairs (?upstairs=1): a room behind the den\'s north door, no catalog row, map entry, picture or walk count';
 const FLAP = 'the Secret Garden: reached only by the den\'s hidden cat flap, so that it stays a secret';
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
   den: {
     catalog: HOME, region: HOME, map: HOME, layout: HOME, land: HOME, icon: HOME, jobplaces: `${HOME}; jobs never apply in the den`, jobloader: HOME,
+  },
+  upstairs: {
+    catalog: UPSTAIRS, walks: UPSTAIRS, region: UPSTAIRS, map: UPSTAIRS, layout: UPSTAIRS, land: UPSTAIRS, icon: UPSTAIRS, jobplaces: UPSTAIRS, jobloader: UPSTAIRS, picture: UPSTAIRS, thumb: UPSTAIRS,
+  },
+  playroom: {
+    catalog: UPSTAIRS, walks: UPSTAIRS, region: UPSTAIRS, map: UPSTAIRS, layout: UPSTAIRS, land: UPSTAIRS, icon: UPSTAIRS, jobplaces: UPSTAIRS, jobloader: UPSTAIRS, picture: UPSTAIRS, thumb: UPSTAIRS,
   },
   garden: {
     catalog: FLAP, walks: `${FLAP}; it counts no walks (progression.completeWalk, countArea false)`, region: FLAP, map: FLAP, layout: FLAP,

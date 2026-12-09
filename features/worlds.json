@@ -342,6 +342,23 @@
     },
 
     {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "playroom",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/playroom.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    },
+
+    {
       "budget": "staged",
       "flag": null,
       "gate": "tele",
@@ -460,6 +477,23 @@
       "storyPlace": false,
       "storyRecord": null,
       "walksKey": "treehouse"
+    },
+
+    {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "upstairs",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/upstairs.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
     },
 
     {
