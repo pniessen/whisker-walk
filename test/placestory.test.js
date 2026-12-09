@@ -13,6 +13,7 @@ import { writePlaceStory, storyRecord } from '../src/placestory/change.js';
 import { mergePlaceStories } from '../src/placestory/merge.js';
 import { STORY_CARDS, placeStoryCard, cardsNow } from '../src/placestory/cards.js';
 import { setRaftForced } from '../src/raftflag.js';
+import { setTeaselForced } from '../src/teaselflag.js';
 import { setRoundupForced } from '../src/roundupflag.js';
 import { setPocketForced } from '../src/pocketflag.js';
 import { storyPagesHtml } from '../src/journal.js';
@@ -139,7 +140,7 @@ describe('a find-only thing to wear', () => {
 });
 
 // every card, the Seaside's too: it is there only with its switch on (cards.js cardsNow)
-const raftCards = () => { setRaftForced(true); setRoundupForced(true); setPocketForced(true); try { return cardsNow(); } finally { setRaftForced(null); setRoundupForced(null); setPocketForced(null); } };
+const raftCards = () => { setRaftForced(true); setRoundupForced(true); setTeaselForced(true); setPocketForced(true); try { return cardsNow(); } finally { setRaftForced(null); setRoundupForced(null); setTeaselForced(null); setPocketForced(null); } };
 
 describe('the rules every built story keeps (src/placestory/list.js)', () => {
   const rows = Object.entries(PLACE_STORIES);

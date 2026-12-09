@@ -6,6 +6,7 @@ import { coop } from '../coopseam.js';
 import { cuesOn } from '../cues.js';
 import { longDryOn } from '../longdryflag.js';
 import { raftOn } from '../raftflag.js';
+import { teaselOn } from '../teaselflag.js';
 import { roundupOn } from '../roundupflag.js';
 import { pocketOn } from '../pocketflag.js';
 import { dueOn } from './longdry/rules.js';
@@ -19,8 +20,8 @@ import { roleQuestsOn, CLAN_TERRITORIES } from '../rolequestflag.js';
 const loaded = new Map();
 let here = /** @type {string | null} */ (null);
 
-// A place's row, or null: no story there, or a story with its switch off (the Long Dry, the Seaside's raft: then the place is as if it had none).
-export const storyRow = (/** @type {string} */ place) => (Object.hasOwn(PLACE_STORIES, place) && (PLACE_STORIES[place].record !== 'longdry' || longDryOn()) && (place !== 'seaside' || raftOn()) && (place !== 'farm' || roundupOn()) && (place !== 'snowville' || pocketOn()) ? PLACE_STORIES[place] : null);
+// A place's row, or null: no story there, or a story with its switch off (the Long Dry, the Seaside's raft, the Greenhouse's Moonflower, the Farm's round-up: then the place is as if it had none).
+export const storyRow = (/** @type {string} */ place) => (Object.hasOwn(PLACE_STORIES, place) && (PLACE_STORIES[place].record !== 'longdry' || longDryOn()) && (place !== 'seaside' || raftOn()) && (place !== 'greenhouse' || teaselOn()) && (place !== 'farm' || roundupOn()) && (place !== 'snowville' || pocketOn()) ? PLACE_STORIES[place] : null);
 
 // Stories run on a walk alone only: never in a room, never with a second cat on this screen. A room walk therefore has no story
 // and nothing a story opened.
