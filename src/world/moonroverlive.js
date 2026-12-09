@@ -32,8 +32,10 @@ import { ROVER, ROVER_FREE, createRover, stepRover, dismountSpot, tourPoint, tou
 import { buildDot, DOT_SEATS } from './moonroverparts.js';
 import { createMoonSound } from './moonsound.js';
 import { wayDown } from './moonperch.js';
-import { placeBudget } from '../placephysics.js';
-import { createRideLeap } from '../game/rideleap.js';
+import { placeBudget, placeArc, gentleHop } from '../placephysics.js';
+import { climbArc } from '../climbarc.js';
+import { pounceArc } from '../player.js';
+import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 
 export const FAR_DRAWN = 70; // m (milestone 5): parked Dot is not drawn farther than this from her
 export const SEAT_FRAME = Object.freeze({ camOut: 0.45, camUp: 0.55, camEase: 2.6, lead: 1.4 });
@@ -124,6 +126,7 @@ export function createRoverLive(ctx) {
   let wantOut = false;
   let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
+  const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let tourS = 0;
   let rode = false; // counted on the journal page this walk
   let told = false;
@@ -246,6 +249,7 @@ export function createRoverLive(ctx) {
       camera.position.add(off);
       camW += (1 - camW) * Math.min(1, dt * SEAT_FRAME.camEase);
       applyCamera(cat.position);
+      handback.keep(camera, cat.position, camW);
     }
   }
 
@@ -265,13 +269,25 @@ export function createRoverLive(ctx) {
     perches: ctx.perches ?? P.MOON_PERCHES, perched: session.perched, cat: cat.position, perchY: player.perchY, budget: placeBudget(progression?.state, 'moon'),
     state: progression?.state, ground: session.ground ?? ground, colliders, bounds: P.MOON_BOUNDS, fwd: player.forward?.(),
   });
+  // drawn as a jump down, as every hop off a perch is (game/interactactions.js startClimbJump): the move itself is already made, under the Moon's gravity
+  /** @param {THREE.Vector3} from @param {THREE.Object3D} cat @param {{ startClimb?: (arc: ReturnType<typeof climbArc>) => void }} player @param {{ cat?: THREE.Object3D, climbT?: number }} session */
+  function drawHop(from, cat, player, session) {
+    const breed = session.cat?.userData?.breed;
+    const base = placeArc(pounceArc(progression?.state, { reducedMotion: false }), 'moon', breed);
+    const g = gentleHop('moon', breed);
+    const arc = climbArc(from, cat.position, g ? { ...base, apexMul: g.height, durMul: g.hang } : base);
+    player.startClimb?.(arc);
+    session.climbT = arc.dur;
+  }
   function hopDown(cat, player, session) {
     const spot = downSpot(cat, player, session);
     if (!spot) return false;
+    const from = cat.position.clone();
     session.perched = session.perchHold = null;
     player.perchY = 0;
     cat.position.set(spot.x, gy(spot.x, spot.z), spot.z);
     session.fx?.burst(cat.position, 0xcbb8a0, 8);
+    if (!session.reducedMotion) drawHop(from, cat, player, session);
     return true;
   }
 
@@ -288,6 +304,7 @@ export function createRoverLive(ctx) {
       else if (camW > 0) {
         camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3));
         if (camW < 0.004) camW = 0;
+        handback.ease(camera, cat.position, camW);
       }
     },
     late(dt, t, { cat, session }) {

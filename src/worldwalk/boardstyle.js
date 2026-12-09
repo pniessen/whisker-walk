@@ -1,6 +1,6 @@
 // The world map's board-game style (?mapstyle=board, kept per device; ui/walkmaphook.js): board.js's board, the cat on a
 // pawn's base hopping space to space (boardhop.js), two dice on the table to roll for fun (boarddice.js), the whole board
-// framed for the overview, and the names at the tokens' feet, the less important giving way when they crowd (declutter.js).
+// framed for the overview (turned a quarter on an upright screen: boardturn.js), and the names at the tokens' feet, the less important giving way when they crowd (declutter.js).
 // It plugs into scene.js through createWorldScene's `style` hooks, so today's look is untouched, and it is its own lazy chunk
 // (index.js imports it only when the style is chosen; scripts/buildjson.mjs gives it its own ceiling).
 import { Color, DoubleSide, Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
@@ -9,6 +9,7 @@ import { buildBoard, drawPawnBase, BOARD_TOP, BOARD_BOTTOM, SPACE_TOP } from './
 import { createHopper } from './boardhop.js';
 import { createDice, dieSoup, DIE_SIZE } from './boarddice.js';
 import { quietCrowded } from './declutter.js';
+import { turningScene, turnPoint, pictureGround } from './boardturn.js';
 import { Soup } from './scene.js';
 import './board.css';
 
@@ -17,7 +18,7 @@ const TAP_R = 34; // px around a die's middle that rolls it
 
 /**
  * @param {{ reduced?: boolean, sound?: ((kind: string) => void) | null, random?: () => number }} [o]
- * @returns {import('./board.js').MapStyle & { readonly rolls: number, readonly dice: ReturnType<typeof createDice> }}
+ * @returns {import('./board.js').MapStyle & { turned: boolean, view: { w: number, h: number }, bounds(): { x0: number, x1: number, z0: number, z1: number }, readonly rolls: number, readonly dice: ReturnType<typeof createDice> }}
  */
 export function createBoardStyle({ reduced = false, sound = null, random } = {}) {
   const hopper = createHopper({ reduced });
@@ -35,7 +36,11 @@ export function createBoardStyle({ reduced = false, sound = null, random } = {})
 
   return {
     className: 'wwm-board',
-    declutter: quietCrowded,
+    turned: false, // the picture a quarter round (turningScene sets it from the view's shape, `view`)
+    view: { w: 1, h: 1 },
+    bounds: () => board,
+    declutter(crowd) { quietCrowded(crowd, this.view.w < this.view.h ? this.view : null); },
+    ground(x, z) { return pictureGround(this.turned, x, z); },
     get catLift() { return pawnTop; },
     get rolls() { return rolls; },
     dice,
@@ -62,7 +67,7 @@ export function createBoardStyle({ reduced = false, sound = null, random } = {})
       pose();
     },
     terrain(model) {
-      const b = buildBoard(model);
+      const b = buildBoard(model, this.turned ? turnPoint : undefined);
       board = b.board; tokens = b.tokens;
       hopper.setRoads(b.hops);
       dice.place(board);
@@ -111,4 +116,7 @@ export function createBoardStyle({ reduced = false, sound = null, random } = {})
 }
 
 /** createWalkMap's createScene for the board style (index.js picks it when the setting says so). */
-export const boardScene = (/** @type {((kind: string) => void) | null} */ sound = null) => (/** @type {{ reduced?: boolean }} */ o = {}) => createWorldScene({ ...o, style: createBoardStyle({ reduced: o.reduced, sound }) });
+export const boardScene = (/** @type {((kind: string) => void) | null} */ sound = null) => (/** @type {{ reduced?: boolean, createRenderer?: () => import('three').WebGLRenderer }} */ o = {}) => {
+  const style = createBoardStyle({ reduced: o.reduced, sound });
+  return turningScene(createWorldScene({ ...o, style }), style);
+};
