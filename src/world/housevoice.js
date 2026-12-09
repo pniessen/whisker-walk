@@ -14,7 +14,7 @@
 // Pass 13 (housenooks.js) adds a third run (VX.nooks, `voice.nooks`): the fish tank's fish and bubbles, the bath's soap bubbles, the library's bookworm, the hall's paper plane and the cellar's shy friend; pass 14 adds the bath's duck, the kitchen's ladybird, the solarium's butterfly, the cellar's firefly jar and the hall's rainbow; pass 15 adds the attic's bat, the cellar's drip, the pantry's snail, the stair's ball and the hall closet's marble. Pass 16 adds the solarium hummingbird, the bath frog, the kitchen pie and the hall dust bunny. Pass 17 adds the solarium bee, the bath paper boat and the hall red balloon, and gives the pie, snail and bunny more shape. Pass 18 adds the library owl, the attic's spinning top, the cellar cricket and the bedroom pinwheel.
 // Pass 10 lends the pool out (emit, glints, puff, facing) to housenight.js (a mouse along the skirting) and houseseasons.js (a sparkle when a jigsaw piece goes in).
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import { hash01 } from './builder.js';
 import { bus } from '../events.js';
 import { HOUSE_FURNITURE, HOUSE_LAMPS, HOUSE_WINDOWS, HOUSE_ROOMS } from './houseplan.js';
@@ -118,7 +118,7 @@ export function createHouseVoice({ scene = null, audio = null, reducedMotion = f
   const rise = (x, y, z, cnt, rgb, life = 2.4, spread = 0.35) => { // a haze that lifts and thins
     for (let i = 0; i < cnt; i++) { const a = h(20 + i) * TAU; take(life, { x: x + Math.cos(a) * spread * h(21 + i), y: y + 0.1, z: z + Math.sin(a) * spread * h(22 + i), vx: 0.08 * Math.cos(a), vz: 0.08 * Math.sin(a), vy: 0.3 + 0.25 * h(23 + i), size: 0.8, rgb, g: 0.5, fade: life * 0.6, delay: 0.04 * i }); }
   };
-  const glints = (x, y, z, cnt, life = 1.8, rgb = GOLD, r = 0.35) => { // gold specks that hover and flicker
+  const glints = (x, y, z, cnt, life = 1.8, rgb = deco(GOLD, [0.95, 0.97, 1]), r = 0.35) => { // gold specks that hover and flicker
     for (let i = 0; i < cnt; i++) { const a = (i / cnt) * TAU + h(30); take(life, { x: x + Math.cos(a) * r, y: y + 0.1 * Math.sin(i * 2), z: z + Math.sin(a) * r, vy: 0.22 + 0.1 * h(31 + i), size: 0.5, rgb, g: 1, fl: 0.55, fw: 10 + i, fade: life * 0.5, delay: 0.1 * i }); }
   };
   const fall = (x, y, z, cnt, rgb = HAZE) => { // dust shaken down from a height

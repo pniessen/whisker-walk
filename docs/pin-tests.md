@@ -74,7 +74,7 @@ Looked at and left as B (A1): catcodes, chickenvoice, perfupload, traversalyard 
 - Import-boundary and purity guards (B): awayfights.test.js, borderfight.test.js, clancast.test.js, clancats.test.js, fightmoves.test.js, markcontest.test.js, intruders.test.js, buildsize.test.js, fight.test.js ("imports nothing"), cavelife.test.js, crystaldecor.test.js ("no Math.random / Date.now").
 - Wiring in walk.js / main.js / interactions.js / homebase.js (C): adaptquality, dusk, cowalkstreams, foundwiring, haptics, farmjobs (interactions `sendEvent` lines), groundsystems, diagnostics.sites ... kept, on `readSource`.
 - Slice-and-scan pins (clanfight.test.js `// LOST:` / `// WON:` blocks, intruders `stage` allocation): the property (no allocation per call, no `onWon(` in the lost branch) is not observable without instrumenting internals.
-- `greenhousebeauty18.test.js` `canHome: !held` / `canHome: o.canHome !== false`: needs a full greenhouse area to observe; left.
+- `greenhouse.contract.test.js` `canHome: !held` / `canHome: o.canHome !== false`: needs a full greenhouse area to observe; left.
 
 ## walk.js is read as it was before its split (engineering review F, 2026-12-06)
 
@@ -186,23 +186,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | gorge.test.js | camzoom.js, cat/model.js, catcam.js, clanwords.js ...(+29) | exact text/shape of code; forbidden text / purity | C | 4 | 1 | 4 | 5 |  |
 | gorgelife.test.js | game/walk.js, gorgelife.js, grow.js, world/areas.js ...(+1) | forbidden text / purity | C | 1 | 1 | 0 | 2 |  |
 | gorgerock-guard.test.js | render/rig.js, world/gorge.js, world/gorgeshape.js | text facts | C | 0 | 1 | 0 | 0 |  |
-| greenhousebeauty15.test.js | world/greenhouse.js, world/greenhousebeds.js, world/greenhouseliving.js, world/greenhouseseasons.js + computed | forbidden text / purity | B | 0 | 1 | 0 | 2 |  |
-| greenhousebeauty16.test.js | world/greenhouse.js, world/greenhouseliving.js | forbidden text / purity | B | 0 | 1 | 0 | 2 |  |
-| greenhousebeauty17.test.js | world/greenhouse.js, world/greenhousebeds.js, world/greenhouseliving.js + computed | forbidden text / purity | B | 0 | 1 | 0 | 2 |  |
-| greenhousebeauty18.test.js | world/greenhouse.js, world/greenhouselife.js, world/greenhouseliving.js, world/greenhouseseasons.js | forbidden text / purity | B | 0 | 3 | 0 | 2 |  |
-| greenhousebeauty19.test.js | world/greenhouse.js, world/greenhousebeds.js, world/greenhouselife.js, world/greenhouseliving.js | forbidden text / purity | B | 0 | 2 | 0 | 2 |  |
-| greenhousebeauty20.test.js | world/greenhouse.js, world/greenhouseliving.js | forbidden text / purity | B | 0 | 1 | 0 | 2 |  |
-| greenhousebeauty21.test.js | world/greenhouse.js, world/greenhouseliving.js | forbidden text / purity | B | 0 | 1 | 0 | 2 |  |
-| greenhousepass11.test.js | world/greenhouse.js, world/greenhousegrow.js | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
-| greenhousepass12.test.js | world/greenhouse.js, world/greenhouseseasons.js | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
-| greenhousepass13.test.js | world/greenhouse.js, world/greenhousebutterflies.js, world/greenhousefeast.js, world/greenhouseseasons.js ...(+3) + computed | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
-| greenhousepass14.test.js | world/greenhouse.js, world/greenhousebeds.js, world/greenhousefeast.js, world/greenhousegardener.js ...(+2) + computed | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
-| greenhousepass4.test.js | world/greenhouse.js, world/greenhouseglass.js, world/greenhouseplan.js, world/greenhousestory.js | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
-| greenhousepass5.test.js | world/greenhouse.js, world/greenhousecreatures.js, world/greenhousesound.js | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
-| greenhousepass6.test.js | world/greenhouse.js, world/greenhouseglass.js, world/greenhouseplants.js, world/greenhouseweather.js | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
-| greenhousepass7.test.js | world/greenhouse.js, world/greenhousevista.js | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
-| greenhousepass8.test.js | events.js, world/greenhouse.js, world/greenhousevoice.js | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
-| greenhousepass9.test.js | world/greenhouse.js, world/greenhousecreatures.js, world/greenhouseglass.js, world/greenhousenight.js | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
+| greenhouse.contract.test.js | world/greenhouse*.js (the `PURE` and `PINS` tables) | forbidden text / purity; three wiring pins | B | 3 | 0 | 3 | 14 | was the greenhouse pass files (test diet step 1) |
 | greenhouserooms.test.js | discoveries.js, greenhousepages.js, progression.js, rng.js ...(+6) + computed | forbidden text / purity | B | 0 | 2 | 0 | 2 |  |
 | greenhousesound.test.js | world/greenhousebutterflies.js, world/greenhouselife.js, world/greenhouseparts.js, world/greenhouseplants.js ...(+2) | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
 | groundsystems.test.js | camzoom.js, carryables.js, cat/animator.js, cat/model.js ...(+46) + computed | exact text/shape of code; forbidden text / purity | C | 4 | 4 | 28 | 1 |  |
