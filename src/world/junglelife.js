@@ -21,8 +21,7 @@ import * as S from './junglestory.js';
 import * as P from './jungleplan.js';
 import { createPromptArbiter } from './promptarbiter.js';
 import { ST } from './junglestages.js';
-import { leaveMouth } from '../carrylook.js';
-import { carryAt } from '../carryat.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const TABLE_LOOK = Object.freeze({ halo: 2.4, haloHigh: 0.55, rise: 1.2 });

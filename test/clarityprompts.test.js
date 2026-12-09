@@ -8,7 +8,8 @@ import { createMouth } from '../src/carry.js';
 import { createDiscoveryLog } from '../src/discoveries.js';
 import { createProgression } from '../src/progression.js';
 import { stepNear, STEP_NEAR } from '../src/game/stepnear.js';
-import { placeInMouth, leaveMouth, CARRY_SPAN } from '../src/carrylook.js';
+import { placeInMouth, leaveMouth } from '../src/carrylook.js';
+import { CARRY_SPAN } from '../src/carryfit.js';
 import { tickAutoSniff, keySniff } from '../src/game/autosniff.js';
 import { memoryStorage } from './helpers/storage.js';
 

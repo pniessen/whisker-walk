@@ -18,8 +18,7 @@ import * as M from './treehousemission.js';
 import * as E from './treehousejob.js';
 import './treehousejobwords.js';
 import { noteFinish } from '../jobs/jobsave.js';
-import { leaveMouth } from '../carrylook.js';
-import { carryAt } from '../carryat.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });

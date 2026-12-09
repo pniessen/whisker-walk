@@ -18,8 +18,7 @@ import { bus } from '../events.js';
 import * as M from '../crystalmission.js';
 import * as S from './crystalstory.js';
 import { crystalY, HUE_COLOURS } from './crystalplan.js';
-import { leaveMouth } from '../carrylook.js';
-import { carryAt } from '../carryat.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const GLINT = Object.freeze({ color: 0xfff2c0, size: 0.6 });

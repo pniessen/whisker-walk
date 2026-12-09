@@ -13,7 +13,7 @@
 <iframe id="g" title="the game"></iframe>
 <script>
   const PICK = new URLSearchParams(location.search).get('pick') ?? 'pin';
-  const PICKS = { pin: { place: 'fair', query: '/?jobs=1&jobdev=fair-juggler' }, bell: { place: 'roofs', query: '/?roofs=1', id: 'story-roofs-bell' }, wool: { place: 'park', query: '/', id: 'story-park-wool' } };
+  const PICKS = { pin: { place: 'fair', query: '/?jobs=1&jobdev=fair-juggler' }, bell: { place: 'roofs', query: '/', id: 'story-roofs-bell' }, wool: { place: 'park', query: '/', id: 'story-park-wool' } };
   const { place, query, id } = PICKS[PICK];
   const f = document.getElementById('g');
   f.src = query;
@@ -39,11 +39,18 @@
     const p = win().__ww.progression;
     if (!p.state.unlocked.areas.includes(place)) p.state.unlocked.areas.push(place);
     p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    if (place === 'roofs') { // the magpie story's first way: the walked cat holds the Long Leap
+      p.state.trialRule = 1;
+      p.state.catStats ??= {};
+      for (const id of new Set(['tabby', p.state.selectedCat].filter(Boolean))) p.state.catStats[id] = { grow: { speed: 0, agility: 1.5, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: ['long-leap'] };
+      p.state.skills = ['long-leap'];
+    }
     p.setArea(place);
     await sleep(500);
     window.__ready = true;
   })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
   const S = () => win().__ww.session;
+  const shut = async () => { for (let i = 0; i < 4; i++) { const ok = [...doc().querySelectorAll('button')].find((b) => b.getClientRects().length && /^ok$/i.test(b.textContent.trim())); if (!ok) break; ok.click(); await sleep(600); } };
   window.__shot = async () => {
     const heard = [];
     for (const k of ['warn', 'error']) { const was = win().console[k].bind(win().console); win().console[k] = (...a) => { heard.push(a.map(String).join(' ').slice(0, 200)); was(...a); }; }
@@ -69,19 +76,34 @@
         win().dispatchEvent(new (win().KeyboardEvent)('keyup', { key: 'e', code: 'KeyE', bubbles: true }));
         await sleep(300);
       }
+      await shut();
       await sleep(2500);
-      const held = S().carry.items.list.find((i) => i.id === 'fair-pin');
-      return held ? `fair-pin ${held.mesh.visible} ${held.mesh.scale.x.toFixed(2)} held=${S().carry.mouth.held?.id}` : `no pin: step ${S().job.run.index} held ${S().carry.mouth.held?.id} prompt ${S().prompt?.kind}`;
+      const id = S().carry.mouth.held?.id;
+      const held = S().carry.items.list.find((i) => i.id === id);
+      if (held) return 'held';
+      throw new Error( `no pin: step ${S().job.run.index} held ${id} prompt ${S().prompt?.kind}`);
     }
-    const found = await until(() => S().carry.items.list.find((i) => i.id === item), 'the item ' + item, 20000)
-      .catch((e) => { throw new Error(e.message + ' | has: ' + S().carry.items.list.map((i) => i.id).join(',') + ' | story: ' + !!S().story + ' | job step ' + S().job?.run?.index + ' | heard: ' + heard.join(' // ')); });
+    const found = await until(() => S().carry.items.list.find((i) => i.id === item), 'the item ' + item, 60000)
+      .catch((e) => { throw new Error(e.message + ' | has: ' + S().carry.items.list.map((i) => i.id).join(',') + ' | story: ' + !!S().story + ' | job step ' + S().job?.run?.index + ' | heard: ' + heard.join(' // ') + ' | store: ' + Object.entries(win().localStorage).filter(([k]) => /diag|error/i.test(k)).map(([k, v]) => k + '=' + v.slice(-600)).join(' ') + ' | roofs ' + S().areaData?.id + ' lesson ' + !!S().lesson); });
     const cat = S().cat;
-    const spawn = S().areaData.spawn;
-    cat.position.set(spawn.x, S().ground.y(spawn.x, spawn.z), spawn.z);
+    const stand = () => { // on open ground, the camera behind her as the walk keeps it
+      const sp = S().areaData.spawn;
+      const off = (new URLSearchParams(location.search).get('off') ?? (place === 'park' ? '-9,-4' : '0,0')).split(',').map(Number);
+      const at = { x: sp.x + off[0], z: sp.z + off[1] };
+      cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+      cat.rotation.y = 0;
+      win().__ww.player.setViewYaw(0);
+    };
+    stand();
+    await sleep(2000);
+    stand();
     S().carry.mouth.held = { id: found.id, kind, job: true, story: true, label: found.label };
     S().carry.items.hold(found.id, cat);
-    await sleep(2500);
-    return `${found.id} ${found.mesh.visible} ${found.mesh.scale.x.toFixed(2)}`;
+    await sleep(place === 'park' ? 16000 : 3000); // (the Park story's opening look at the oak has to end)
+    stand();
+    await shut();
+    await sleep(1200);
+    return 'held';
   };
 </script>
 </body>

@@ -50,8 +50,7 @@ import { createSeasons } from './greenhouseseasons.js';
 import { festivalOf } from './greenhousefeast.js';
 import { allocate, capGain, lightShare } from './greenhousebudget.js';
 import { noteFinish } from '../jobs/jobsave.js';
-import { leaveMouth } from '../carrylook.js';
-import { carryAt } from '../carryat.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const GH_SEED_SALT = 0x6e5d1;
 export const GH_WATER_SALT = 0x6e5d2;

@@ -22,8 +22,7 @@ import { crystalY } from './crystalplan.js';
 import { CRYSTAL_COLLECTIBLES } from './crystalfindsplan.js';
 import './crystalerrandwords.js';
 import { noteFinish } from '../jobs/jobsave.js';
-import { leaveMouth } from '../carrylook.js';
-import { carryAt } from '../carryat.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 export const PICK_REACH = 1.8; // m: pick the glove or the stone up

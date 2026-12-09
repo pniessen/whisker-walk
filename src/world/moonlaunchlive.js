@@ -28,8 +28,7 @@ import * as L from './moonlaunch.js';
 import { createZones } from './moonzones.js';
 import { createMoonSound } from './moonsound.js';
 import { createStampPicker, createEarthView, drawStamp } from './moonstamps.js';
-import { leaveMouth } from '../carrylook.js';
-import { carryAt } from '../carryat.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const REACH_L = Object.freeze({ desk: P.MESSAGE_DESK.reach, rocket: P.ROCKET.reach, button: P.LAUNCH_DESK.reach, level: 1.4 });
 export const FAR_ROCKET = 60; // m: beyond this the rocket casts no shadow (the shadow pass is a draw call)

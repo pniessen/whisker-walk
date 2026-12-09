@@ -22,8 +22,7 @@ import { reefY } from './reefplan.js';
 import { REEF_COLLECTIBLES } from './reeffindsplan.js';
 import './reeferrandwords.js';
 import { noteFinish } from '../jobs/jobsave.js';
-import { leaveMouth } from '../carrylook.js';
-import { carryAt } from '../carryat.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn

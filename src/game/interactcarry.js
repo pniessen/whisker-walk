@@ -46,7 +46,7 @@ export function yarnInReach(s, catP) {
   return Math.hypot(p.x - catP.x, p.z - catP.z) <= CARRY_REACH;
 }
 
-export function createInteractCarry({ hud, player, audio = null }) {
+export function createInteractCarry({ hud, player, audio = /** @type {{ findChime?(): void } | null} */ (null) }) {
   // v21 3b — carry. Neither half pays, records a feat or touches the save; the
   // only trace is the mouth's own bookkeeping, which endWalk (walk.js) turns
   // into marks. The item must still be on the ground when E lands: the prompt

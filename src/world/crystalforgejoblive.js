@@ -15,8 +15,7 @@ import { bus } from '../events.js';
 import * as J from './crystalforgejob.js';
 import * as D from './crystalforgejobplan.js';
 import { crystalY } from './crystalplan.js';
-import { leaveMouth } from '../carrylook.js';
-import { carryAt } from '../carryat.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 import './crystalforgejobwords.js';
 
 const SILVER = 0xd5dbe6;

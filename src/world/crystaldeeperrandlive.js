@@ -20,8 +20,7 @@ import * as E from './crystaldeeperrand.js';
 import { tone } from './crystaldeepwalllive.js';
 import './crystaldeeperrandwords.js';
 import { noteFinish } from '../jobs/jobsave.js';
-import { leaveMouth } from '../carrylook.js';
-import { carryAt } from '../carryat.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

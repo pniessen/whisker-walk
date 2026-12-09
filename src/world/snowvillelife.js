@@ -23,8 +23,7 @@ import { snowY } from './snowvilleplan.js';
 import { dotTexture } from './snowvilleparts.js';
 import { createPromptArbiter } from './promptarbiter.js';
 import { ST } from './snowvillestages.js';
-import { leaveMouth } from '../carrylook.js';
-import { carryAt } from '../carryat.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const STAND_LOOK = Object.freeze({ near: 9, up: -0.4, paws: 0.14 }); // her picture shows as her cat comes this near; the tilt of her body looking up the fir, and leaning to the fire
