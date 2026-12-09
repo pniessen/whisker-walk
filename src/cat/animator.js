@@ -321,7 +321,7 @@ const _hingeAxis = new THREE.Vector3();
 const _hingeAt = new THREE.Vector3();
 const _standQ = new THREE.Quaternion();
 const _X1 = new THREE.Vector3(1, 0, 0);
-/** @param {THREE.Object3D} body @param {number} t @param {boolean} reducedMotion @param {boolean} sitting */ function flutterWings(body, t, reducedMotion, sitting) {
+/** @param {THREE.Object3D} body @param {number} t @param {boolean} reducedMotion @param {boolean} sitting */ export function flutterWings(body, t, reducedMotion, sitting) {
   const kids = body.children;
   const stand = sitting ? -WING_FLUTTER.sitStand * body.rotation.x : 0;
   for (let i = 0; i < kids.length; i++) {
@@ -634,7 +634,7 @@ const _neckM = new THREE.Matrix4();
     _neckM.multiplyMatrices(head.matrix, _X);
   }
   const geo = underside.geometry;
-  layNeck(neck, body.matrix, head.matrix, _neckM, underside.matrix, geo, state === 'perch' || state === 'requestPet' ? NECK.SIT_DIP : 0);
+  layNeck(neck, body.matrix, head.matrix, _neckM, underside.matrix, geo, cat.userData.sitDip ?? (state === 'perch' || state === 'requestPet' ? NECK.SIT_DIP : 0)); // sitDip: part-way down (cat/sitdown.js)
   // layNeck sends only the neck's own points to the graphics chip. When the
   // sitting chest was rewritten this frame (sinkChest sets `resend`) the whole
   // arrays go once: before 2026-11-16 the neck's range replaced that write, so
