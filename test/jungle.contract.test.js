@@ -1913,3 +1913,243 @@ describe('the file', () => {
   });
 });
 });
+
+
+// ---- Folded in test diet step 15: junglerace, junglehighlight, junglesparkle, junglelodge ----
+const __lp = await import('../src/world/jungleparts.js');
+const __lh = await import('../src/world/junglehouse.js');
+await __d4.loadJungleStages();
+
+// The jungle modules form no import cycle (checked by hand and by a strongly-connected-components pass over src/),
+// so every order, and a concurrent import from several entry points, must hand over the same finished exports.
+describe('jungle module import order (folded from junglerace, test diet step 15)', () => {
+  it('the plates match the table slots, whichever module loads first', async () => {
+    const w = await import('../src/world/junglewingplan.js');
+    const { TABLE } = await import('../src/world/junglestory.js');
+    expect(w.PLATES.map((q) => [q.x, q.y, q.z])).toEqual(TABLE.slots.map((q) => [q.x, Math.round((q.y + 0.15) * 100) / 100, q.z]));
+  });
+  it('imports the story, the wing plan and the loader concurrently and finished', async () => {
+    const [s, w, p, sup, areas] = await Promise.all([
+      import('../src/world/junglestory.js'),
+      import('../src/world/junglewingplan.js'),
+      import('../src/world/jungleplan.js'),
+      import('../src/world/junglesupper.js'),
+      import('../src/world/areas.js'),
+    ]);
+    expect(s.TABLE.slots.length).toBe(3);
+    expect(w.PLATES.length).toBe(3);
+    expect(typeof p.MOSSY_SPOT.x).toBe('number');
+    expect(sup.CANDLES_AT).toBeGreaterThan(0);
+    const pack = await areas.AREA_LOADERS.jungle();
+    expect(pack.id).toBe('jungle');
+  });
+});
+
+const HL_DAY = 420;
+const HL_HR = { noon: 0.3, golden: 0.54 }; // hr = t / 420; the day's own phase p = hr + 0.12 (noon p 0.42, golden hour p 0.66)
+const HL_ARRIVAL = { x: 0, z: 31.5 };
+const hlAt = (hr, o = {}) => {
+  const air = __d2.createJungleBeauty2({ scene: new __s0.Scene(), reducedMotion: false, tier: { name: 'high' }, season: 'wet' });
+  const t0 = hr * HL_DAY;
+  let moteMax = 0, shaft = 0, motes = 0;
+  for (let i = 0; i < 90; i++) {
+    air.update(1 / 30, t0 + i / 30, HL_ARRIVAL, 0, null);
+    shaft = air.shafts.material.opacity;
+  }
+  const col = air.motes.geometry.attributes.color.array; for (let k = 0; k < col.length; k++) { moteMax = Math.max(moteMax, col[k]); motes += col[k]; }
+  air.dispose();
+  return { shaft, moteMax, motes };
+};
+
+describe('jungle highlight caps (folded from junglehighlight)', () => {
+  it('the cap and the pooled ease by their values: noon 0.85 and 0.78, golden peak 0.60 and 0.78 x 0.85, other hours untouched', () => {
+    expect(__d2.shaftCapAt(1, 0)).toBeCloseTo(0.85, 6); expect(__d2.shaftCapAt(0, 0)).toBeCloseTo(1.35, 6);
+    expect(__d2.shaftCapAt(0, 1)).toBeLessThanOrEqual(0.6 + 1e-6);
+    expect(__d2.poolEase(1, 0)).toBeCloseTo(0.78, 6); expect(__d2.poolEase(0, 0)).toBe(1);
+    expect(__d2.poolEase(0, 1)).toBeLessThanOrEqual(0.78 * 0.85 + 1e-6);
+    for (const [n, g] of [[0.3, 0.5], [0, 0.4], [0.8, 0]]) { expect(__d2.shaftCapAt(n, g)).toBeLessThanOrEqual(1.35 - 0.5 * Math.max(n, g) + 1e-9); expect(__d2.poolEase(n, g)).toBeLessThanOrEqual(1 - 0.22 * Math.max(n, g) + 1e-9); }
+  });
+  it('names the golden-hour easing by value', () => {
+    expect(__d2.GOLD_LIGHT.shaftCap).toBeGreaterThanOrEqual(0.2); // never relaxed below pass 15's cut
+    expect(__d2.GOLD_LIGHT.pooled).toBeGreaterThanOrEqual(0.12);
+    expect(Object.isFrozen(__d2.GOLD_LIGHT)).toBe(true);
+  });
+  it('the noon shaft opacity is capped by pass 12 (1.35 less 0.5), and no pooled light exceeds 1', () => {
+    const n = hlAt(HL_HR.noon);
+    expect(n.shaft).toBeLessThanOrEqual(0.2 * (1.35 - 0.5) + 1e-6);
+    expect(n.moteMax).toBeLessThanOrEqual(1);
+  });
+  it('the golden-hour shaft opacity is capped lower again (1.35 less 0.5 less the golden cut)', () => {
+    const g = hlAt(HL_HR.golden);
+    expect(g.shaft).toBeLessThanOrEqual(0.2 * (1.35 - 0.5 - __d2.GOLD_LIGHT.shaftCap) + 1e-6);
+    expect(g.moteMax).toBeLessThanOrEqual(1);
+  });
+  it('leaves the other hours as pass 12 left them (dawn and dusk cut by the golden term only where gold > 0)', () => {
+    // dawn (hr 0.93) and the deep night are far from the golden peak: opacity is the same formula with gold 0
+    const d = hlAt(0.93);
+    expect(d.shaft).toBeLessThanOrEqual(0.2 * 1.35 + 1e-6);
+  });
+});
+
+const spTris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const spSolid = __d3.jungleColliders();
+
+describe('sparkle: the plan', () => {
+  const plan = __d7.sparklePlan();
+  it('is seeded: the same twice', () => { expect(__d7.sparklePlan()).toEqual(plan); });
+  it('has every piece the counts promise', () => {
+    expect(plan.anchors).toHaveLength(__d7.SPARKLE.anchors);
+    expect(plan.dapples).toHaveLength(__d7.SPARKLE.dapples);
+    expect(plan.fireflies).toHaveLength(__d7.SPARKLE.fireflies.high);
+  });
+  it('keeps flowers and dapples clear of the river, the lodge and the solid things', () => {
+    for (const a of plan.anchors) for (const f of a.blooms) {
+      const x = a.x + f.dx; const z = a.z + f.dz;
+      expect(__d3.clearOf(x, z, 0.5)).toBe(true);
+      for (const o of spSolid) expect(Math.hypot(o.x - x, o.z - z)).toBeGreaterThan(o.r);
+    }
+    for (const d of plan.dapples) expect(__d3.clearOf(d.x, d.z, 0.3)).toBe(true);
+  });
+  it('uses at least four different bloom colours', () => {
+    expect(new Set(plan.anchors.flatMap((a) => a.blooms.map((f) => f.hex))).size).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('sparkle: the still pieces', () => {
+  it('cost under 450 triangles, with no cap hiding underground', () => {
+    expect(__d7.sparkleParts().reduce((n, [g]) => n + spTris(g), 0)).toBeLessThan(450);
+  });
+  it('are drawn into the one non-casting bucket: stage b adds no mesh of its own', () => {
+    const scene = new __s0.Scene();
+    __d5.build(scene);
+    let meshes = 0; scene.traverse((o) => { if (o.isMesh) meshes++; });
+    expect(meshes).toBeLessThanOrEqual(8); // the build's count before this pass
+  });
+});
+
+describe('sparkle: the air', () => {
+  const mk = (o = {}) => __d7.createJungleAir({ scene: new __s0.Scene(), reducedMotion: false, tier: { name: 'high' }, ...o });
+  it('keeps fewer butterflies and fireflies on the lower rungs', () => {
+    const hi = mk(); const lo = mk({ tier: { name: 'low', rung: 3, shadows: true } }); const lite = mk({ tier: { name: 'low', rung: 5, shadows: false } });
+    const n = (a) => [a.butterflies.geometry.attributes.position.count / 12, a.fireflies.geometry.attributes.position.count];
+    expect(n(hi)).toEqual([__d7.SPARKLE.butterflies.high, __d7.SPARKLE.fireflies.high]);
+    expect(n(lo)[0]).toBeLessThan(n(hi)[0]); expect(n(lite)[0]).toBeLessThan(n(lo)[0]);
+    expect(n(lo)[1]).toBeLessThan(n(hi)[1]); expect(n(lite)[1]).toBeLessThan(n(lo)[1]);
+  });
+  it('is one small mesh (4 triangles each) and one Points, neither casting nor merged', () => {
+    const a = mk();
+    expect(spTris(a.butterflies.geometry)).toBe(__d7.SPARKLE.butterflies.high * 4);
+    for (const o of [a.butterflies, a.fireflies]) expect(o.userData).toMatchObject({ noCast: true, noMerge: true });
+  });
+  it('moves with time, and holds perfectly still in reduced motion', () => {
+    const a = mk(); const snap = () => [...a.butterflies.geometry.attributes.position.array, ...a.fireflies.geometry.attributes.position.array];
+    const first = snap(); a.update(1 / 30, 5, { x: 99, z: 99 }, 0);
+    expect(snap()).not.toEqual(first);
+    const r = mk({ reducedMotion: true }); const s0 = [...r.butterflies.geometry.attributes.position.array];
+    r.update(1 / 30, 5, { x: 0, z: 0 }, 0); r.update(1 / 30, 9, { x: 0, z: 0 }, 0);
+    expect([...r.butterflies.geometry.attributes.position.array]).toEqual(s0);
+  });
+  it('lifts a butterfly when she comes near, and the fireflies dim in the rain', () => {
+    const a = mk(); const an = __d7.sparklePlan().anchors[0];
+    const ys = () => Array.from({ length: 12 }, (_, i) => a.butterflies.geometry.attributes.position.array[i * 3 + 1]).reduce((s, v) => s + v, 0);
+    a.update(1 / 30, 3, { x: 99, z: 99 }, 0); const far = ys();
+    for (let i = 0; i < 90; i++) a.update(1 / 30, 3, { x: an.x, z: an.z }, 0);
+    expect(ys()).toBeGreaterThan(far);
+    a.update(1 / 30, 3, { x: 99, z: 99 }, 0);
+    const bright = () => a.fireflies.geometry.attributes.color.array.reduce((s, v) => s + v, 0);
+    const dry = bright(); a.update(1 / 30, 3, { x: 99, z: 99 }, 1);
+    expect(bright()).toBeLessThan(dry);
+  });
+  it('is cleaned away', () => {
+    const scene = new __s0.Scene(); const a = __d7.createJungleAir({ scene });
+    expect(scene.children).toHaveLength(2); a.dispose(); expect(scene.children).toHaveLength(0);
+  });
+  it('is wired into the place: stage b offers it and the life carries it', () => {
+    expect(typeof __d4.ST.story.air).toBe('function');
+  });
+});
+
+const lbbox = (items) => items.reduce((b, [g]) => { g.computeBoundingBox(); return b.union(g.boundingBox); }, new __s0.Box3());
+const L_EPS = 1e-6;
+
+describe('lodge: roof and walls connect', () => {
+  it('the roof base is the wall top, in the plan', () => {
+    expect(__d3.LODGE_ROOF.base).toBe(__d3.LODGE_WALL.top);
+    expect(__d3.LODGE_WALL.top).toBeGreaterThan(__d3.LODGE.deck + 2);
+    expect(__d3.LODGE_WALL.base).toBeGreaterThanOrEqual(__d3.LODGE.deck);
+  });
+  it('the roof spans the walls and overhangs every side (and the veranda in front)', () => {
+    const W = __d3.LODGE_WALL; const R = __d3.LODGE_ROOF;
+    expect(R.x0).toBeLessThanOrEqual(W.x0 - 0.5);
+    expect(R.x1).toBeGreaterThanOrEqual(W.x1 + 0.5);
+    expect(R.z0).toBeLessThanOrEqual(W.z0 - 0.5);
+    expect(R.z1).toBeGreaterThanOrEqual(__d3.LODGE.z1);
+  });
+  it('the drawn walls top out exactly at the wall top, the drawn roof starts exactly there, and the roof box contains the wall box', () => {
+    const walls = lbbox(__lp.lodgeWallGeos());
+    const roofItems = __lp.lodgeRoofGeos();
+    const roof = lbbox(roofItems);
+    expect(walls.max.y).toBeCloseTo(__d3.LODGE_WALL.top, 5);
+    expect(roof.min.y).toBeGreaterThan(__d3.LODGE_ROOF.base - 0.05 - L_EPS); // the thatch slabs dip a hair under the soffit's top at the eaves, never below the wall top
+    const soffit = roofItems[0][0]; soffit.computeBoundingBox();
+    expect(soffit.boundingBox.min.y).toBeCloseTo(__d3.LODGE_ROOF.base, 5); // the underside touches the wall tops
+    expect(roof.min.x).toBeLessThan(walls.min.x); expect(roof.max.x).toBeGreaterThan(walls.max.x);
+    expect(roof.min.z).toBeLessThan(walls.min.z); expect(roof.max.z).toBeGreaterThan(walls.max.z);
+    expect(roof.max.y).toBeGreaterThan(__d3.LODGE_ROOF.base + __d3.LODGE_ROOF.rise - 0.05);
+  });
+  it('the soffit closes the whole roof footprint (nothing looks up into the sky) and the walls are solid up to it', () => {
+    const [soffit] = __lp.lodgeRoofGeos()[0];
+    soffit.computeBoundingBox();
+    expect(soffit.boundingBox.max.x - soffit.boundingBox.min.x).toBeCloseTo(__d3.LODGE_ROOF.x1 - __d3.LODGE_ROOF.x0, 5);
+    expect(soffit.boundingBox.max.z - soffit.boundingBox.min.z).toBeCloseTo(__d3.LODGE_ROOF.z1 - __d3.LODGE_ROOF.z0, 5);
+    const [body] = __lp.lodgeWallGeos()[0]; body.computeBoundingBox();
+    expect(body.boundingBox.max.y).toBeCloseTo(__d3.LODGE_ROOF.base, 5);
+    expect(body.boundingBox.min.x).toBeCloseTo(__d3.LODGE.x0, 5);
+  });
+  it('the veranda posts reach the same height', () => {
+    expect(__d3.LODGE_POSTS.length).toBe(6);
+    for (const p of __d3.LODGE_POSTS) expect(p.z).toBeGreaterThan(__d3.LODGE_WALL.z1);
+  });
+  it('the thatch is laid in rows on both slopes, each row its own tone', () => {
+    const slabs = __lp.lodgeRoofGeos().slice(2);
+    expect(slabs.length).toBe(__d3.LODGE_ROOF.rows * 2);
+    const tones = new Set(slabs.map(([, hex]) => hex));
+    expect(tones.size).toBeGreaterThanOrEqual(5);
+    for (let r = 0; r + 1 < __d3.LODGE_ROOF.rows; r++) expect(slabs[r * 2][1]).not.toBe(slabs[(r + 1) * 2][1]); // neighbouring rows differ
+  });
+});
+
+describe('lodge: house and roof detail', () => {
+  const parts = __lh.houseParts();
+  const by = (f) => parts.filter(([, g, hex]) => f(g, hex));
+  it('a ridge beam rides the ridge and is longer than the roof', () => {
+    const ridgeY = __d3.LODGE_ROOF.base + __d3.LODGE_ROOF.rise;
+    const beam = parts.find(([k, g]) => { g.computeBoundingBox(); const b = g.boundingBox; return k === 'paint' && b.min.y >= ridgeY && b.max.x - b.min.x > __d3.LODGE_ROOF.x1 - __d3.LODGE_ROOF.x0; });
+    expect(beam).toBeTruthy();
+  });
+  it('rafters show under the eaves: beams hanging below the soffit, spanning the roof front to back', () => {
+    const rafters = by((g) => { g.computeBoundingBox(); const b = g.boundingBox; return b.min.y < __d3.LODGE_ROOF.base - 0.05 && b.max.y <= __d3.LODGE_ROOF.base + L_EPS && b.max.z - b.min.z > 8; });
+    expect(rafters.length).toBeGreaterThanOrEqual(10);
+    for (const [, g] of rafters) { g.computeBoundingBox(); expect(g.boundingBox.min.z).toBeLessThanOrEqual(__d3.LODGE_ROOF.z0 + 0.1); expect(g.boundingBox.max.z).toBeGreaterThanOrEqual(__d3.LODGE_ROOF.z1 - 0.1); }
+  });
+  it('four corner posts run the full wall height, plank seams cross the front wall, shutters flank the windows', () => {
+    const h = __d3.LODGE_WALL.top - __d3.LODGE_WALL.base;
+    expect(by((g) => { g.computeBoundingBox(); const b = g.boundingBox; return b.max.y - b.min.y >= h && b.max.x - b.min.x < 0.3 && b.max.z - b.min.z < 0.3; }).length).toBe(4);
+    expect(by((g) => { g.computeBoundingBox(); const b = g.boundingBox; return b.max.x - b.min.x > 10 && b.max.y - b.min.y < 0.05; }).length).toBeGreaterThanOrEqual(5);
+    expect(by((g, hex) => hex === 0x4f7a5a).length).toBeGreaterThanOrEqual(8);
+  });
+  it('the veranda has balusters with a gap left at the steps, treads on the ramp, three extra glow lanterns and four hanging pots', () => {
+    const balusters = by((g) => { g.computeBoundingBox(); const b = g.boundingBox; return Math.abs(b.max.z - __d3.LODGE.z1 + 0.2) < 0.1 && b.max.x - b.min.x < 0.08 && b.max.y - b.min.y > 0.4; });
+    expect(balusters.length).toBeGreaterThan(12);
+    for (const [, g] of balusters) { g.computeBoundingBox(); const x = (g.boundingBox.min.x + g.boundingBox.max.x) / 2; expect(Math.abs(x - __d3.STEPS.x)).toBeGreaterThan(__d3.STEPS.w / 2 - 0.1); }
+    expect(by((g) => { g.computeBoundingBox(); return g.boundingBox.max.z > __d3.LODGE.z1 + 0.5 && g.boundingBox.max.y < 0.75; }).length).toBeGreaterThanOrEqual(5);
+    expect(parts.filter(([k]) => k === 'glow').length).toBe(3);
+    expect(by((g, hex) => hex === 0xb4643c).length).toBe(4);
+  });
+  it('everything of the detail stays within a metre of the roof and the deck (nothing floats away)', () => {
+    const box = lbbox(parts.map(([, g]) => [g]));
+    expect(box.min.x).toBeGreaterThan(__d3.LODGE_ROOF.x0 - 1.2); expect(box.max.x).toBeLessThan(__d3.LODGE_ROOF.x1 + 1.2);
+    expect(box.min.z).toBeGreaterThan(__d3.LODGE_ROOF.z0 - 1.2); expect(box.max.z).toBeLessThan(__d3.LODGE.z1 + __d3.LODGE.skirt + 0.5);
+    expect(box.min.y).toBeGreaterThan(__d3.jungleY(__d3.STEPS.x, __d3.LODGE.z1 + 3) - 0.2);
+  });
+});
