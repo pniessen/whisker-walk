@@ -59,7 +59,7 @@ export function createMarkErrand(
     const at = new Vector3().copy(cat.position);
     at.y += 0.6;
     ctx.fx?.()?.popup?.(at, '✨');
-    ctx.fx?.()?.burst?.(at, 0xffe27a, 14);
+    if (!cuesOn()) ctx.fx?.()?.burst?.(at, 0xffe27a, 14); // (?cues=1: the shared confetti, cueerrands.js)
     ctx.audio?.trill?.(0.7, 1.4);
     payErrand(log, parts.kind, parts.line());
   }

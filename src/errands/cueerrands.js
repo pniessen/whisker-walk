@@ -4,7 +4,7 @@
 // only the world errands are given to this file. One step at a time: the running errand, else the nearest start not yet done on this walk; none while a
 // job (or any other step with a map pin) is open, so there is never a second Pillar. Nothing is saved or sent. A lazy file (the errands chunk).
 import { openStep } from '../cueladder.js';
-import { pawTrail, pillar } from '../cuemarks.js';
+import { burst, pawTrail, pillar } from '../cuemarks.js';
 import { createTakeMarks } from '../cuetakes.js';
 import { errandKey } from './pay.js';
 
@@ -37,6 +37,18 @@ export function createCueErrands(
   let col = /** @type {ReturnType<typeof pillar> | null} */ (null);
   let trail = /** @type {ReturnType<typeof pawTrail> | null} */ (null), trailLeft = 0;
   let now = 0;
+  const finished = new Set(); // the kinds showing 'done' now: confetti once each time
+  const parties = /** @type {Set<ReturnType<typeof burst>>} */ (new Set()); // "you did it": the shared burst, never gold
+  function celebrate() {
+    for (const [kind, e] of Object.entries(kinds)) {
+      if (e?.state !== 'done') { finished.delete(kind); continue; }
+      known.add(kind);
+      if (finished.has(kind)) continue;
+      finished.add(kind);
+      const b = burst(session.cat.position, { reduced: reducedMotion });
+      scene.add(b.obj); parties.add(b);
+    }
+  }
 
   const dropTrail = () => { trail?.dispose(); trail = null; };
   const dropPillar = () => { col?.dispose(); col = null; };
@@ -87,7 +99,8 @@ export function createCueErrands(
     get key() { return key; },
     update(/** @type {number} */ dt, t = now + dt) {
       now = t;
-      for (const [kind, e] of Object.entries(kinds)) if (e?.state === 'done') known.add(kind);
+      celebrate();
+      for (const b of parties) if (!b.update(dt)) { b.dispose(); parties.delete(b); }
       markTakes();
       takes.update(dt, session.cat.position);
       const running = Object.keys(kinds).find((k) => kinds[k]?.state === 'running');
@@ -105,6 +118,6 @@ export function createCueErrands(
       if (col) { col.obj.position.set(aim.x, ground.y(aim.x, aim.z), aim.z); col.update(dt, session.cat.position); }
       if (trail && (trailLeft -= dt) <= 0) dropTrail();
     },
-    dispose() { close(); takes.dispose(); },
+    dispose() { close(); takes.dispose(); for (const b of parties) b.dispose(); parties.clear(); },
   };
 }

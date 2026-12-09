@@ -24,7 +24,6 @@ const { SKILLS } = await import('/src/skills.js');
 createHud();
 document.getElementById('hud').classList.remove('hidden');
 document.getElementById('hud-points-value').textContent = '388';
-document.getElementById('hud-rank').textContent = 'Apprentice';
 document.getElementById('hud-area').textContent = 'Appletree Farm';
 const strip = createBadgeStrip({ root: document.getElementById('hud'), hud: { toast() {} } });
 strip.set(SKILLS.slice(0, 6).map((k) => k.id));

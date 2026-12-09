@@ -44,17 +44,20 @@ describe('Twinkles', () => {
   it('finds: nothing with the flag off; with it, one per find still to make', () => {
     const scene = new THREE.Scene();
     const spots = { one: { x: 0, z: 0 }, two: { x: 5, z: 0 } };
-    expect(createFindMarks(scene, spots, { done: () => false })).toBeNull();
+    const found = new Set(), opts = { found, key: (id) => `find-${id}`, log: { count: (k) => (k === 'find-two' ? two : 0) } };
+    let two = 0;
+    expect(createFindMarks(scene, spots, opts)).toBeNull();
     setCuesForced(true);
-    const found = new Set();
-    const m = createFindMarks(scene, spots, { done: (id) => found.has(id) });
+    const m = createFindMarks(scene, spots, opts);
     m.update(0.1, { x: 0, z: 0 });
     expect(twinkles(scene).length).toBe(2);
     found.add('one');
     m.update(0.1, { x: 0, z: 0 });
     expect(twinkles(scene).length).toBe(1);
-    m.dispose();
+    two = 1; // the walk's log knows it (a walk picked up again)
+    m.update(0.1, { x: 0, z: 0 });
     expect(twinkles(scene).length).toBe(0);
+    m.dispose();
   });
   it('collectibles: the shown orbs, the golden mice, a found outfit and holiday finds; their old glints hidden', () => {
     const scene = new THREE.Scene();
@@ -200,6 +203,9 @@ describe('errands in the cue language', () => {
     expect(twinkles(r.scene).length).toBe(0);
     expect(pillars(r.scene).length).toBe(0);
     expect(r.cue.step).toBeNull(); // done on this walk: its start is not pointed at again
+    expect(named(r.scene, 'cue:burst').length).toBe(1);
+    r.run(2);
+    expect(named(r.scene, 'cue:burst').length).toBe(0);
   });
   it('the race flag and pad, the lend marker and the hop chalk are not shown', () => {
     setCuesForced(true);
