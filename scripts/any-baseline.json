@@ -1,5 +1,5 @@
 {
-  "total": 613,
+  "total": 611,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -267,7 +267,6 @@
     "src/world/moonroverlive.js": 1,
     "src/world/moonzones.js": 1,
     "src/world/moor.js": 2,
-    "src/world/moorbeauty.js": 2,
     "src/world/moornorth.js": 5,
     "src/world/narrows.js": 1,
     "src/world/oldhousefront.js": 1,
