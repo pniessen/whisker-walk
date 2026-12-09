@@ -1064,7 +1064,7 @@ const napTail = (/** @type {THREE.Object3D} */ cat) => cat.userData.base?.napTai
   if (state === 'shake') {
     // Sketch D. The body wobble is a roll of the whole group (waterlook.js),
     // so back-slot items, the name tag and the bubble go with it.
-    if (walking && trot >= 0) walkTrot(cat, t, walkGait(legs, t, moveSpeed), trot); else if (walking) walkGait(legs, t, moveSpeed); // as she walks (gait.js)
+    if (walking && trot >= 0) { walkGait(legs, t, moveSpeed); walkTrot(cat, t, moveSpeed, trot); } else if (walking) walkGait(legs, t, moveSpeed); // as she walks (gait.js)
     if (cat.userData.breed === 'hagrid') {
       // A chicken fluffs its feathers instead.
       const fluff = 1 + 0.12 * amount * (0.5 + 0.5 * Math.sin(t * 18));
@@ -1448,7 +1448,7 @@ const napTail = (/** @type {THREE.Object3D} */ cat) => cat.userData.base?.napTai
     // the back's own top nearby; folds.test.js). A rig without folds (Hagrid) keeps today's full swing.
     const reach = state === 'stalk' && folds ? STALK_SWING * stalkReach(base) : 0;
     const freq = state === 'stalk' && folds ? walkGait(legs, t, moveSpeed, 1, reach, 0.6 * reach) : walkGait(legs, t, moveSpeed);
-    const ph = trot < 0 ? t * freq : walkTrot(cat, t, freq, trot); // her walk and trot (gait.js): the legs re-timed, leaned in
+    const ph = trot < 0 ? t * freq : walkTrot(cat, t, moveSpeed, trot); // her walk and trot (gait.js): the legs re-timed, leaned in
     if (!reducedMotion) {
       body.position.y += trot < 0 ? Math.abs(Math.sin(ph)) * 0.028 : gaitBob(ph, trot);
       body.rotation.z = Math.sin(t * freq * 0.5) * 0.03;
