@@ -38,7 +38,7 @@ export function createMagpieStage(c) {
     targets: () => [],
     update(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ p, /** @type {number} */ sp) {
       const d = dist(p, OAK);
-      m.group.visible = phase === 'tell' || phase === 'hop' || phase === 'driven' || phase === 'gone';
+      m.group.visible = phase !== 'quiet'; // (the last visit's fly-off, 'rest', is seen too)
       if (phase === 'quiet') {
         if (!henOn) { // the hen waits above until the cat has sat still below the oak
           sit = d < 9 && sp <= MOVING ? sit + dt : 0;

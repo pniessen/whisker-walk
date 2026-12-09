@@ -13,6 +13,8 @@ export const STORY_HOOKS = Object.freeze({
   market: 'a boy is waiting for his boat',
   park: 'two blackbirds are nesting',
   seaside: 'something glints past the pier', // (the Driftwood Raft, ?raft=1)
+  greenhouse: 'a hedgehog waits by a flower bud', // (the Moonflower, ?teasel=1)
+  farm: 'Gaffer’s hens are out', // (Gaffer’s Round-up, ?roundup=1)
   raftPlanks: 'your raft needs planks',
   longdry: 'your story waits here',
   mochi: 'Mochi wants to explore',

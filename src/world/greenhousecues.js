@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hash01 } from './warehouselook.js';
 import { GREENHOUSE_FIND_ZONES } from './greenhouseplan.js';
+import { takeMarks } from '../cues.js';
 
 export const CUE_SALT = 0x6e5d9;
 const GOLD = new THREE.Color(0xffe27a);
@@ -42,6 +43,7 @@ export function createFindCues({ scene, ground = { y: () => 0 }, quality = 'high
   mesh.frustumCulled = false;
   Object.assign(mesh.userData, { noCast: true, noContactShadow: true, noMerge: true });
   const done = new Set();
+  const takes = scene ? takeMarks(scene, { reduced: reducedMotion }) : null; // ?cues=1: the shared Twinkle at each spot, and no motes
   const rebuild = () => {
     const geos = [];
     for (const id of all) {
@@ -50,7 +52,8 @@ export function createFindCues({ scene, ground = { y: () => 0 }, quality = 'high
     }
     mesh.geometry.dispose();
     mesh.geometry = geos.length ? mergeGeometries(geos) : new THREE.BufferGeometry();
-    mesh.visible = geos.length > 0;
+    mesh.visible = !takes && geos.length > 0;
+    for (const id of all) cuePoints(id).forEach((/** @type {{ x: number, z: number }} */ p, /** @type {number} */ i) => takes?.set(`${id}:${i}`, done.has(id) ? null : { x: p.x, y: ground.y(p.x, p.z), z: p.z }));
   };
   rebuild();
   scene?.add(mesh);
@@ -58,7 +61,7 @@ export function createFindCues({ scene, ground = { y: () => 0 }, quality = 'high
     mesh,
     get remaining() { return all.filter((id) => !done.has(id)); },
     setFound(ids2) { let changed = false; for (const id of ids2) if (!done.has(id)) { done.add(id); changed = true; } if (changed) rebuild(); },
-    update(t) { mat.opacity = reducedMotion ? 0.7 : 0.55 + 0.2 * Math.sin(t * 2.2); },
-    dispose() { scene?.remove(mesh); mesh.geometry.dispose(); mat.dispose(); },
+    update(t, dt = 0, /** @type {{ x: number, z: number } | null} */ cat = null) { mat.opacity = reducedMotion ? 0.7 : 0.55 + 0.2 * Math.sin(t * 2.2); takes?.update(dt, cat); },
+    dispose() { takes?.dispose(); scene?.remove(mesh); mesh.geometry.dispose(); mat.dispose(); },
   };
 }
