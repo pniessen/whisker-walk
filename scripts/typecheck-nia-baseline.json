@@ -604,7 +604,6 @@
  "src/world/junglelife.js": 57,
  "src/world/junglelight.js": 24,
  "src/world/junglemission.js": 20,
- "src/world/jungleparts.js": 76,
  "src/world/jungleplan.js": 68,
  "src/world/junglepolish.js": 19,
  "src/world/jungleprops.js": 14,
@@ -853,7 +852,6 @@
  "src/world/snowvillebeauty8.js": 48,
  "src/world/snowvillebeautyplan.js": 15,
  "src/world/snowvillecoherence.js": 29,
- "src/world/snowvillecritters.js": 76,
  "src/world/snowvilledetailplan.js": 31,
  "src/world/snowvillefestival.js": 21,
  "src/world/snowvillefinds.js": 14,
@@ -945,7 +943,6 @@
  "src/world/treeshow.js": 3,
  "src/world/tunnelend.js": 32,
  "src/world/water.js": 1,
- "src/world/woods.js": 77,
  "src/world/woodsbeauty.js": 43,
  "src/worldmap.js": 21,
  "src/yarddog.js": 37
