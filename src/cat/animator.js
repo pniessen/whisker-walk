@@ -8,7 +8,7 @@ import { FOLDS, FOLD_BY_STATE, FOLD_LEG, applyFold } from './limbs.js';
 import { strideLegs } from './stride.js';
 import { layTail, resetTail } from './taillay.js'; import { shakeJoint } from './shakewave.js';
 import { isHenFightState, poseHen, syncHenRig } from './henfight.js';
-import { trotShare, walkTrot, gaitBob, settleLegs } from './gait.js'; import { creepPose } from './stalkcreep.js';
+import { trotShare, walkTrot, gaitBob, settleLegs } from './gait.js'; import { wadePose, WADE } from './wadepose.js'; import { creepPose } from './stalkcreep.js';
 
 const GAIT_PHASE = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5]; // 4-beat: FL, FR, BL, BR
 const CAT_BASE = { bodyY: TORSO.CENTRE_Y, bodyScale: [...TORSO.SCALE], headPos: [...HEAD.POS], tailRotX: -0.6 };
@@ -1032,19 +1032,18 @@ const napTail = (/** @type {THREE.Object3D} */ cat) => cat.userData.base?.napTai
   // generic gait. waterlook.js sinks the whole group so the water hides the
   // rest; these only shape what shows above it.
   if (state === 'wade') {
-    // Sketch C: belly-deep, high careful steps — a slower, higher stride.
-    if (walking) {
-      const freq = walkGait(legs, t, moveSpeed, 0.7, 1.5, 0.75);
-      if (!reducedMotion) {
-        body.position.y += Math.abs(Math.sin(t * freq)) * 0.028;
-        body.rotation.z = Math.sin(t * freq * 0.5) * 0.03;
+    // Sketch C: belly-deep, high careful steps. A cat with folds picks her paws up one at a time (cat/wadepose.js); Hagrid keeps the old stride.
+    if (folds) wadePose(cat, t, moveSpeed, reducedMotion, hy);
+    else {
+      if (walking) {
+        const freq = walkGait(legs, t, moveSpeed, 0.7, 1.5, 0.75);
+        if (!reducedMotion) { body.position.y += Math.abs(Math.sin(t * freq)) * 0.028; body.rotation.z = Math.sin(t * freq * 0.5) * 0.03; }
       }
+      head.position.y = hy + 0.03; head.rotation.x = -0.08;
     }
-    head.position.y = hy + 0.03;
-    head.rotation.x = -0.08;
-    tail.rotation.x = -1.0; // held up out of the water
+    tail.rotation.x = -1.0; // held up out of the water; stepping, it sways quicker than standing (wadepose.js)
     const sway = walking ? 0.1 + moveSpeed * 0.03 : 0.16;
-    for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.y += Math.sin(bt * 2.6 - i * 0.65) * sway;
+    for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.y += Math.sin(bt * (folds && walking ? WADE.tailRate : 2.6) - i * 0.65) * sway;
     return;
   }
 

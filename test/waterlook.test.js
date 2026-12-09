@@ -474,3 +474,92 @@ describe('the shake travels down the body', () => {
     expect([body.scale.x, body.scale.y, body.scale.z, head.rotation.x]).toEqual([bsx * fluff, bsy * fluff, bsz, 0.1]);
   });
 });
+
+describe('wading steps: paws lift one at a time (cat motion)', () => {
+  const SPEED = 1.5, N = 48, period = (2 * Math.PI) / ((4.5 + SPEED * 1.4) * 0.55);
+  const v = new THREE.Vector3();
+  const pawY = (cat) => { cat.updateMatrixWorld(true); return cat.userData.parts.legs.map((l) => l.userData.paw.getWorldPosition(v).y); };
+  const stride = (breed = 'tabby', reducedMotion = false) => {
+    const cat = buildCat(breed), rows = [];
+    for (let k = 0; k < N; k++) {
+      animateCat(cat, 'wade', 3 + (k / N) * period, SPEED, reducedMotion);
+      const { head, body } = cat.userData.parts;
+      rows.push({ paws: pawY(cat), head: head.position.y, body: body.position.y });
+    }
+    return rows;
+  };
+  const standing = () => { const cat = buildCat('tabby'); animateCat(cat, 'wade', 1.3, 0); return pawY(cat); };
+
+  it('the four paws peak at four different phases', () => {
+    const rows = stride();
+    const peaks = [0, 1, 2, 3].map((i) => rows.reduce((best, r, k) => (r.paws[i] > rows[best].paws[i] ? k : best), 0));
+    expect(new Set(peaks).size).toBe(4);
+  });
+
+  it('each paw rises above its planted height and comes back to it exactly', () => {
+    const rows = stride(), planted = standing();
+    for (let i = 0; i < 4; i++) {
+      const ys = rows.map((r) => r.paws[i]);
+      expect(Math.max(...ys) - planted[i]).toBeGreaterThan(0.05);
+      expect(Math.min(...ys)).toBeCloseTo(planted[i], 9);
+      expect(ys.filter((y) => Math.abs(y - planted[i]) < 1e-9).length).toBeGreaterThan(N / 2); // down for more than half the stride
+    }
+  });
+
+  it("the head's height does not follow the body's bob", () => {
+    const rows = stride();
+    const span = (k) => Math.max(...rows.map((r) => r[k])) - Math.min(...rows.map((r) => r[k]));
+    expect(span('body')).toBeGreaterThan(0.005);
+    expect(span('head')).toBeLessThan(1e-9);
+    const still = buildCat('tabby'); animateCat(still, 'wade', 1.3, 0);
+    expect(rows[0].head).toBeLessThan(still.userData.parts.head.position.y); // a touch lower than standing in the water
+  });
+
+  it('is deterministic for the same t', () => {
+    const a = buildCat('tabby'), b = buildCat('tabby');
+    animateCat(a, 'wade', 2.7, SPEED); animateCat(b, 'wade', 9.9, SPEED); animateCat(b, 'wade', 2.7, SPEED);
+    expect(pawY(a)).toEqual(pawY(b));
+    expect(a.userData.parts.body.position.toArray()).toEqual(b.userData.parts.body.position.toArray());
+    expect(a.userData.parts.head.position.toArray()).toEqual(b.userData.parts.head.position.toArray());
+  });
+
+  it('reducedMotion keeps the legs still and the body inside today\'s wade limits', () => {
+    const rows = stride('tabby', true), planted = standing(), cat = buildCat('tabby');
+    for (const r of rows) r.paws.forEach((y, i) => expect(y).toBeCloseTo(planted[i], 9));
+    expect(new Set(rows.map((r) => r.body)).size).toBe(1);
+    expect(rows[0].body).toBeLessThanOrEqual(cat.userData.base.bodyY + 0.028);
+  });
+
+  it('standing still in water is today\'s pose', () => {
+    const cat = buildCat('tabby'), { legs, head, tail, body } = cat.userData.parts, base = cat.userData.base;
+    animateCat(cat, 'wade', 1.3, 0);
+    expect(head.position.y).toBeCloseTo(base.headPos[1] + 0.03, 3);
+    expect(head.position.z).toBeCloseTo(base.headPos[2], 3);
+    expect(head.rotation.x).toBeCloseTo(-0.08, 3);
+    expect(tail.rotation.x).toBeCloseTo(-1.0, 3);
+    expect(body.position.y).toBeCloseTo(base.bodyY, 3);
+    expect(body.rotation.z).toBeCloseTo(0, 3);
+    for (const l of legs) expect(l.rotation.x).toBeCloseTo(0, 3);
+  });
+
+  it('the stepping tail sways quicker than the standing one', () => {
+    const swing = (speed) => {
+      const cat = buildCat('tabby'); let crossings = 0, last = 0;
+      for (let k = 0; k < 400; k++) { animateCat(cat, 'wade', k * 0.01, speed); const y = cat.userData.parts.tailPivots[2].rotation.y; if (last < 0 !== y < 0) crossings++; last = y; }
+      return crossings;
+    };
+    expect(swing(SPEED)).toBeGreaterThan(swing(0));
+  });
+
+  it('Hagrid wades exactly as before: the ordinary walk gait, a bigger step, one hop', () => {
+    const hen = buildCat('hagrid'), { legs, body, head } = hen.userData.parts, base = hen.userData.base;
+    const t = 2.3, freq = (4.5 + SPEED * 1.4) * 0.7, amp = Math.min(0.75, (0.25 + SPEED * 0.09) * 1.5);
+    animateCat(hen, 'wade', t, SPEED);
+    const phase = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5];
+    legs.forEach((l, i) => expect(l.rotation.x).toBe(Math.sin(t * freq + phase[i]) * amp));
+    expect(body.position.y).toBe(base.bodyY + Math.abs(Math.sin(t * freq)) * 0.028);
+    expect(body.rotation.z).toBe(Math.sin(t * freq * 0.5) * 0.03);
+    expect(head.position.y).toBe(base.headPos[1] + 0.03);
+    expect(head.rotation.x).toBe(-0.08);
+  });
+});
