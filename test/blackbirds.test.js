@@ -1,7 +1,8 @@
 // The Blackbirds' Tree (src/placestory/park/), played by a bot on a real Park walk: the day gate (one stage a calendar day, and
 // ?nestday=1), each of the six stages by what the bird does and what is saved, the failures that are safe, the guides, and what the
 // save and the words hold.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { mulberry32 } from '../src/rng.js';
 import * as THREE from 'three';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
@@ -28,7 +29,7 @@ beforeAll(async () => {
   await loadPlaceStory('park', false);
 });
 beforeEach(() => { globalThis.document = fakeDocument(); globalThis.innerWidth = 375; globalThis.innerHeight = 812; });
-afterEach(() => { delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; setNestDayForced(null); });
+afterEach(() => { vi.restoreAllMocks(); delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; setNestDayForced(null); });
 
 const REC = { step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] };
 const atPark = (rec) => walkHarness({ save: (p) => { p.setTutorialFirst('done'); p.setArea('park'); if (rec) p.state.placeStories = { park: { ...REC, ...rec } }; } });
@@ -255,13 +256,31 @@ describe('a walk in the Park', () => {
     for (let guard = 0; guard < 2000 && live.stageNo === 2; guard++) {
       const m = live.scene.magpie;
       const hunting = m.group.visible && live.scene.rest.get(m) !== 'chatter';
-      if (hunting && live.stage.chased === chased) {
+      if (hunting && chased < 3 && live.stage.chased === chased) { // (after the third it flies off, seen: no more charging)
         b.go({ x: m.group.position.x, z: m.group.position.z + 3 }, DT, 4);
         if (live.stage.chased > chased) chased = live.stage.chased;
       } else b.go({ x: P.OAK.x, z: P.OAK.z + 8 }, DT, 0);
     }
     expect(b.rec().step).toBe(3);
     expect(b.rec().flags & cleanBit(2)).toBe(cleanBit(2));
+    b.end();
+  });
+  it('stage 2: the magpie is seen flying off after every chase, the deciding third too (review 2026-12-09)', () => {
+    setNestDayForced(true);
+    const h = atPark({ step: 2 });
+    const b = bot(h);
+    const live = inner(b);
+    const seen = [];
+    let chased = 0;
+    for (let guard = 0; guard < 2000 && chased < 3; guard++) {
+      const m = live.scene.magpie;
+      const hunting = m.group.visible && live.scene.rest.get(m) !== 'chatter';
+      if (hunting) {
+        b.go({ x: m.group.position.x, z: m.group.position.z + 3 }, DT, 4);
+        if (live.stage.chased > chased) { chased = live.stage.chased; b.go({ x: P.OAK.x, z: P.OAK.z + 8 }, DT, 0); seen.push(m.group.visible); }
+      } else b.go({ x: P.OAK.x, z: P.OAK.z + 8 }, DT, 0);
+    }
+    expect(seen).toEqual([true, true, true]);
     b.end();
   });
   it('stage 2: too slow, and the hen drives it off; it counts as a miss and no egg is touched', () => {
@@ -316,6 +335,9 @@ describe('a walk in the Park', () => {
     b.end();
   });
   it('stage 4: rushing flutters it but never into the pond, and it is never lost', () => {
+    // A flutter goes in a random direction off the walk's seed (Math.random), and rare seeds flutter both fledglings into their bushes
+    // inside the 400 frames, which rightly ends the stage (live.stage null). Pin the seed so this walk is the same every run.
+    vi.spyOn(Math, 'random').mockImplementation(mulberry32(1));
     setNestDayForced(true);
     const h = atPark({ step: 4 });
     const b = bot(h);

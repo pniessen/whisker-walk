@@ -5,6 +5,7 @@ import { animateCat, refitNeck } from '../src/cat/animator.js';
 import { SIT } from '../src/cat/torso.js';
 import { PRESETS, colourDistance } from './helpers/catfingerprint.js';
 import { ready, firstHitRaycaster } from './helpers/bvh.js';
+import { grid, cover } from './helpers/grid.js';
 
 // The upright sit's back items, chest drop and bib (polish-sit Task 3), split
 // out of catsitupright.test.js so the two halves run in parallel; the cases
@@ -15,7 +16,8 @@ import { ready, firstHitRaycaster } from './helpers/bvh.js';
 
 const BREEDS = PRESETS.filter((b) => b !== 'hagrid');
 const SITS = ['requestPet', 'perch'];
-const CASES = BREEDS.flatMap((b) => [false, true].flatMap((simple) => SITS.map((s) => [b, simple, s])));
+const ALL_CASES = BREEDS.flatMap((b) => [false, true].flatMap((simple) => SITS.map((s) => [b, simple, s])));
+const CASES = grid(ALL_CASES, { keep: [ALL_CASES[0], ALL_CASES[ALL_CASES.length - 1], ...cover(ALL_CASES)], sample: 3, seed: 'catsitupright.items' }); // PRs: the edges, every breed, both builds, every state once, plus a seeded sample; WW_TEST_GRID=full runs all
 
 const posed = (breed, state, simple, t = 1.3) => {
   const cat = buildCat(breed, undefined, { simple });

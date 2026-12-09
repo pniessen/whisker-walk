@@ -73,7 +73,7 @@ export function build(scene) {
       evening: true,
       // no strays, and with them no ghosts, no wanderer, no rival, no clan cats
       strays: false,
-      goalTypes: Object.freeze(['collectible', 'photo', 'scenic']),
+      goalTypes: Object.freeze(['collectible', 'photo', 'scenic', 'play', 'treasure']),
       ground: P.createJungleGround(),
       jobFlags,
       // the mist, the rain and its rainbow, the lantern's glow, and Mossy with chapter one (junglemission.js)

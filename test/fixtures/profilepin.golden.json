@@ -965,6 +965,15 @@
  "body:not(.zoom-buttons) .chat-wheel": [
   "@media (pointer: coarse) | right: max(88px, calc(72px + env(safe-area-inset-right)))"
  ],
+ "html:not(.tv) body.touch-mode .settings-section input[type=\"range\"]": [
+  "height: 44px"
+ ],
+ "html:not(.tv) body.touch-mode .settings-section input[type=\"range\"]::-moz-range-thumb": [
+  "width: 44px;height: 44px"
+ ],
+ "html:not(.tv) body.touch-mode .settings-section input[type=\"range\"]::-webkit-slider-thumb": [
+  "width: 44px;height: 44px;margin-top: -18px"
+ ],
  "__phoneCleanup": [
   "html.phone body.touch-mode | --map-size: 88px",
   "html.phone body.touch-mode .hud-map | width: auto;align-items: flex-end",

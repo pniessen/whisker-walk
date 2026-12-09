@@ -9,7 +9,7 @@
 //   WIND       (rare) pennants and the balloon streaming, leaves and paper swirling over the midway, a whoosh
 // Reduced motion: none of it moves (fairalive returns first). Lite: fewer. Hash of counters only; no Math.random.
 // =============================================================================
-import { FAIR_CLOCK, GLOW_MAX, LAMP_LOOK } from './world/fairkit.js';
+import { FAIR_CLOCK, GLOW_MAX, LAMP_LOOK } from './world/fairkit.js'; import { deco, decoHex } from './cues.js';
 import { SPOTS, WIND, BEAT } from './fairpals.js';
 import { FLAT_GROUND } from './ground.js';
 
@@ -53,6 +53,7 @@ export function createFairWx({ scene, area, k = 1, onEvent = () => {}, weather =
   let lastThunder = -1; let nextDrum = 0; let gustN = -1; let lastK = -1; let wet = /** @type {{ m: import('three').MeshStandardMaterial, r: number }[] | null} */ (null); let rainbow = /** @type {import('three').Object3D | null | undefined} */ (null);
   const lam = (a) => { FAIR_CLOCK.lit.value = a; const g = area?.glow; if (!g?.material) return; g.material.emissiveIntensity = GLOW_MAX * a; for (const m of g.lamps ?? []) m.emissiveIntensity = LAMP_LOOK.max * a; g.level = a; };
   const put = (p, i, x, y, z, r, g, b, s) => { const o = (p.at + i) * 3; p.pos[o] = x; p.pos[o + 1] = y; p.pos[o + 2] = z; p.col[o] = r; p.col[o + 1] = g; p.col[o + 2] = b; if (s) p.siz[p.at + i] = s; };
+  const flyRgb = deco([1.1, 1.3, 0.4], [1.0, 1.2, 1.35]), emberRgb = deco([1, 0.62, 0.22], [1, 0.75, 0.95]), litterHex = [0xe8403a, 0xf7c93b, 0x3b8de0, 0xc8782a, 0x7a9a3a, 0xffffff].map(decoHex);
   const off = (p, i) => { p.col[(p.at + i) * 3] = p.col[(p.at + i) * 3 + 1] = p.col[(p.at + i) * 3 + 2] = 0; p.pos[(p.at + i) * 3 + 1] = -999; };
 
   function shine(w) { // wet midway: the sawdust path's gloss, put back as it dries
@@ -115,12 +116,12 @@ export function createFairWx({ scene, area, k = 1, onEvent = () => {}, weather =
         const bl = SPOTS.bales[s & 3]; const fl = smooth(0.4, 0.75, lit) * (1 - rw);
         if (fl < 0.02 || lit < 0.4) { off(P, i); continue; }
         const bk = Math.max(0, Math.sin(T * (0.9 + hash(s, 15)) + s * 2)) ** 3 * fl;
-        put(P, i, bl.x + Math.sin(T * 0.45 + s * 1.7) * 1.4, 0.45 + 0.7 * (0.5 + 0.5 * Math.sin(T * 0.8 + s * 2.3)), bl.z + Math.cos(T * 0.37 + s * 2.9) * 1.4, 1.1 * bk, 1.3 * bk, 0.4 * bk, 0.8);
+        put(P, i, bl.x + Math.sin(T * 0.45 + s * 1.7) * 1.4, 0.45 + 0.7 * (0.5 + 0.5 * Math.sin(T * 0.8 + s * 2.3)), bl.z + Math.cos(T * 0.37 + s * 2.9) * 1.4, flyRgb[0] * bk, flyRgb[1] * bk, flyRgb[2] * bk, 0.8);
       }
       for (let s = 0; s < 8; s++, i++) { // sparks from the calliope, rising on its beat
         const u = frac(T / (2 * BEAT.bar) + s / 8); const fl = smooth(0.3, 0.7, lit) * (1 - rw) * (1 - u) ** 1.5;
         if (fl < 0.01) { off(P, i); continue; }
-        put(P, i, calli.x + Math.sin(s * 2.1 + u * 5) * 0.5 * u + u * 1.4 * WIND.x, calli.y + 0.6 + u * 2.8, calli.z + Math.cos(s * 1.3) * 0.4 * u + u * 1.4 * WIND.z, fl, 0.62 * fl, 0.22 * fl, 0.32);
+        put(P, i, calli.x + Math.sin(s * 2.1 + u * 5) * 0.5 * u + u * 1.4 * WIND.x, calli.y + 0.6 + u * 2.8, calli.z + Math.cos(s * 1.3) * 0.4 * u + u * 1.4 * WIND.z, emberRgb[0] * fl, emberRgb[1] * fl, emberRgb[2] * fl, 0.32);
       }
       // ---- the normal-blended pool: kites on a sunny day, leaves and paper in a gust ----
       const B = bits; let j = 0;
@@ -139,7 +140,7 @@ export function createFairWx({ scene, area, k = 1, onEvent = () => {}, weather =
         if (g < 0.05) { B.pos[(B.at + j) * 3 + 1] = -999; continue; }
         const sp = 4 + 5 * g; const x = (((hash(s, 21) * 30 + T * sp * WIND.x * (0.6 + hash(s, 22)) - c.x) % 30) + 45) % 30 - 15 + c.x;
         const z = c.z - 1 - hash(s, 23) * 14 + T * sp * 0.3 * WIND.z % 3 + Math.sin(T * 2.2 + s) * 1.4; const y = 0.5 + 2.2 * Math.abs(Math.sin(T * 1.6 + s * 1.9)) * g + hash(s, 24) * 0.6;
-        const pal = [0xe8403a, 0xf7c93b, 0x3b8de0, 0xc8782a, 0x7a9a3a, 0xffffff][s % 6];
+        const pal = litterHex[s % 6];
         put(B, j, x, y, z, (pal >> 16) / 255 * dim, ((pal >> 8) & 255) / 255 * dim, (pal & 255) / 255 * dim, 2.8);
       }
       // ---- the finale: four lanes of bursts (sparks in the fire pool's extra slots) ----
