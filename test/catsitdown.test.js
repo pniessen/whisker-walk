@@ -7,6 +7,7 @@ import { SIT_MOVE } from '../src/cat/sitdown.js';
 import { swimLook } from '../src/cat/swimpose.js';
 import { headLife } from '../src/cat/headlife.js';
 import { tailLife } from '../src/cat/taillife.js';
+import { askPet } from '../src/cat/askpet.js';
 
 // Sitting down and getting up (src/cat/sitdown.js): look only, installed with the tail's and the head's life
 // (catlife.js). Driven frame by frame, follow -> sit -> follow, against a twin posed without any layer.
@@ -20,7 +21,7 @@ const BREEDS = ['tabby', 'digit', 'persian', 'd2'];
 const DRESSED = [{ body: 'sweater' }, { body: 'cape' }, { body: 'confetticape' }, { back: 'wings' }, { back: 'balloon' }, { neck: 'scarf' }, { body: 'raincoat' }];
 
 // the twin: every layer the game installs except sitting down and getting up
-const without = (cat, state, t, moveSpeed, rm) => { swimLook(cat, state, t, moveSpeed, rm); headLife(cat, state, t, moveSpeed, rm); tailLife(cat, state, t, moveSpeed, rm); };
+const without = (cat, state, t, moveSpeed, rm) => { swimLook(cat, state, t, moveSpeed, rm); headLife(cat, state, t, moveSpeed, rm); tailLife(cat, state, t, moveSpeed, rm); askPet(cat, state, t, rm); };
 /** One frame, with the layer or without. */
 function frame(cat, state, i, { speed = 0, rm = false, on = true } = {}) {
   setBodyLook(on ? bodyLook : without);
@@ -223,7 +224,7 @@ describe('sitting down and getting up', () => {
       for (const state of ['pounce', 'scared', 'nap', 'stalk', 'stretch', 'swim', 'land']) {
         for (const acc of [{ body: 'sweater' }, { body: 'cape' }]) {
           for (const [from, at] of [['follow', 12], ['requestPet', 8]]) {
-            const cat = buildCat(breed, { ...acc }), twin = buildCat(breed, { ...acc });
+            const cat = buildCat(breed, { ...acc }), twin = buildCat(breed, { ...acc }); cat.userData.idleSeed = twin.userData.idleSeed = 7;
             let i = 0;
             const both = (s, n) => { for (let k = 0; k < n; k++, i++) { frame(cat, s, i); frame(twin, s, i, { on: false }); } };
             if (from === 'requestPet') both('requestPet', 10);
@@ -241,7 +242,7 @@ describe('sitting down and getting up', () => {
   });
 
   it('drops the move when she moves while the pose still says sit; turning back half way starts from what is drawn', () => {
-    const cat = buildCat('tabby'), twin = buildCat('tabby');
+    const cat = buildCat('tabby'), twin = buildCat('tabby'); cat.userData.idleSeed = twin.userData.idleSeed = 7;
     let i = 0;
     const both = (s, n, speed = 0) => { for (let k = 0; k < n; k++, i++) { frame(cat, s, i, { speed }); frame(twin, s, i, { speed, on: false }); } };
     both('follow', 20);
@@ -261,7 +262,7 @@ describe('sitting down and getting up', () => {
   });
 
   it('sits down from the groom with the licking paw lowered smoothly', () => {
-    const cat = buildCat('tabby'), twin = buildCat('tabby');
+    const cat = buildCat('tabby'), twin = buildCat('tabby'); cat.userData.idleSeed = twin.userData.idleSeed = 7;
     let was = null, most = 0, i = 0;
     for (const [s, n] of [['groom', 30], ['requestPet', 45]]) {
       for (let k = 0; k < n; k++, i++) {
@@ -313,7 +314,7 @@ describe('sitting down and getting up', () => {
   });
 
   it('leaves her place and heading alone, and the bumps read the pose\'s own head and body', () => {
-    const cat = buildCat('digit'), twin = buildCat('digit');
+    const cat = buildCat('digit'), twin = buildCat('digit'); cat.userData.idleSeed = twin.userData.idleSeed = 7;
     cat.position.set(3, 0, -2); cat.rotation.y = 1.1; twin.position.copy(cat.position); twin.rotation.y = 1.1;
     let i = 0, seen = 0;
     for (const [s, n] of PLAN) {
