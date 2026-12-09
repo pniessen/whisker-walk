@@ -2,7 +2,7 @@
 // card rules, and a tiny test-only story (test/helpers/teststory.js) run through a real walk.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
-import { readSource } from './helpers/readsrc.js';
+import { readSource, readHome } from './helpers/readsrc.js';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
@@ -365,8 +365,8 @@ describe('a story on a real walk', () => {
 describe('the hooks the walk keeps (a lost line here turns every story off)', () => {
   const src = (f) => (f === 'game/walk.js' ? readSource('src/game/walk.js') : readFileSync(`src/${f}`, 'utf8'));
   it('shows the story pages on the journal screen', () => {
-    expect(src('ui/homebase.js')).toContain('${k.storyPagesBelowHtml(s.placeStories)}');
-    expect(src('ui/homebase.js')).toContain('${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}');
+    expect(readHome()).toContain('${k.storyPagesBelowHtml(s.placeStories)}');
+    expect(readHome()).toContain('${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}');
   });
   it('updates, hears the meow and the jump, and is torn down', () => {
     expect(src('boot/walkframe.js')).toContain('session.story?.update(dt, t, session.cat.position)');
