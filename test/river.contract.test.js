@@ -3,7 +3,11 @@ import * as THREE from 'three';
 import { createHash } from 'node:crypto';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
-// The River's marsh dressing (polish-rivermoor Task 2): mud banks, tussocks,
+// The River: the one contract for its beauty passes (the test diet, docs/test-diet.md).
+// A new pass adds rows to the describes here, not a new test file. Numbers are ceilings or
+// pins of the seeded scatter: change them only with the reason in the commit.
+//
+// src/world/riverdress.js: the River's marsh dressing (polish-rivermoor Task 2): mud banks, tussocks,
 // cattails, osier clumps, flowering lilies, the mossy log and stones. All of
 // it is looks only: nothing here may move gameplay data, stand on a path or a
 // find, or stand taller than its class.
@@ -87,7 +91,7 @@ const GAMEPLAY = (area) => JSON.stringify({
 const scene = new THREE.Scene();
 const area = build(scene);
 
-describe('the River marsh dressing', () => {
+describe('River contract: riverdress.js marsh dressing', () => {
   it('gameplay data is byte-identical', () => {
     expect(createHash('sha256').update(GAMEPLAY(area)).digest('hex'))
       .toBe('2e9113dcf19895e95233d2ad9cbe63492506334e47f4ab0b8bd96796b2910599');
@@ -258,7 +262,7 @@ describe('the River marsh dressing', () => {
   });
 });
 
-describe('the bank clumps (RIV-2)', () => {
+describe('River contract: riverdress.js bank clumps (RIV-2)', () => {
   const clumps = D.riverBankClumps();
   const longDryMud = 1.1; // placestory/longdry/river.js WIDE: the widest mud bank
 
