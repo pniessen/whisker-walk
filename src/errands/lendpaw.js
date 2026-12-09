@@ -13,6 +13,7 @@ import { placeInMouth } from '../carryables.js';
 import { markerMesh, itemMesh, catMesh, drop } from './lendprops.js';
 import { payErrand } from './pay.js';
 import { createAnswer } from './answer.js';
+import { cuesOn } from '../cues.js';
 import { phrase } from '../clanphrases.js';
 
 export const TOUCH_R = 1.2; // metres: she is at a thing
@@ -75,6 +76,7 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
   const markerLift = () => (neighbor ? questMarkerY(/** @type {never} */ (neighbor)) : who === 'door' || who.startsWith('keeper:') ? 2 : 1.2);
 
   const marker = add(markerMesh(), spot.x, spot.z);
+  if (cuesOn()) scene.remove(marker); // ?cues=1: no marker of its own: the Pillar, and a Twinkle on the thing to take (cueerrands.js)
   const answer = createAnswer(ctx, () => marker);
   const strayCat = deed === 'greet' ? add(catMesh(seed), spot.x, spot.z) : null;
 
@@ -169,6 +171,14 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
       }
     },
     abandon() { if (stage !== 'idle' && stage !== 'done') { armed = false; reset(); } },
+    /** @returns {import('./cueerrands.js').ErrandCue} */
+    cue() {
+      if (stage === 'done') return {};
+      if (stage === 'carry') return { to: whereFriend(0), n: 1 };
+      if (stage === 'seek') return { to: spot, take: item?.position, n: 0 };
+      if (strayCat) return { to: strayCat.position, n: 2 };
+      return deed === 'fetch' ? { to: whereFriend(0) } : { to: spot, take: item?.position };
+    },
     update(/** @type {number} */ dt) {
       clock += dt;
       const speed = last && dt > 0 ? dist(last, cat.position) / dt : 0;

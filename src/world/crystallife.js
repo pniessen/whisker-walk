@@ -18,6 +18,7 @@ import { bus } from '../events.js';
 import * as M from '../crystalmission.js';
 import * as S from './crystalstory.js';
 import { crystalY, HUE_COLOURS } from './crystalplan.js';
+import { takeMarks } from '../cues.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const GLINT = Object.freeze({ color: 0xfff2c0, size: 0.6 });
@@ -232,6 +233,7 @@ export function createLumi(ctx) {
     sp.scale.setScalar(GLINT.size);
     return sp;
   });
+  const takes = takeMarks(scene, { reduced: ctx.reducedMotion }); // ?cues=1: the shared Twinkle stands in for the stones' own glints
   const tailHalo = mark(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: COLORS.bright, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: true })));
   tailHalo.name = 'crystal:lumi:halo';
   tailHalo.scale.setScalar(0.9);
@@ -336,6 +338,7 @@ export function createLumi(ctx) {
       gl.position.set(x, y + 0.5, z);
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
     }
+    if (takes) { takes.set(`stone${i}`, gl.visible ? { x, y, z } : null); gl.visible = false; }
   }
 
   function placeRing(t, catPos) {
@@ -509,6 +512,7 @@ export function createLumi(ctx) {
       tailHalo.position.set(lumi.x - Math.sin(lumi.yaw) * 0.5, crystalY(lumi.x, lumi.z) + 0.25 + bobY, lumi.z - Math.cos(lumi.yaw) * 0.5);
 
       for (let i = 0; i < stones.length; i++) placeStone(i, t, catPos, session);
+      takes?.update(dt, catPos);
       placeGlow(r.step, step, catPos);
       if (jfGlow > 0) { tailHalo.scale.setScalar(tailHalo.scale.x + 1.7 * jfGlow); tailHalo.material.opacity = Math.min(1, tailHalo.material.opacity + 0.6 * jfGlow); } // (a job has her glowing)
       // all three stones set: a moment later the passages light (taken once, saved as step 5)
@@ -538,6 +542,7 @@ export function createLumi(ctx) {
       carrying = null; // a stone in her mouth when the walk ends is not kept: the next walk finds it at its own spot
       if (light) { light.intensity = 0; light.color.setHex(/** @type {NonNullable<typeof lightHome>} */ (lightHome).color); light.position.set(/** @type {NonNullable<typeof lightHome>} */ (lightHome).x, /** @type {NonNullable<typeof lightHome>} */ (lightHome).y, /** @type {NonNullable<typeof lightHome>} */ (lightHome).z); }
       bubble.dispose();
+      takes?.dispose();
       tex?.dispose();
       for (const o of objects) {
         scene.remove(o);

@@ -5,6 +5,7 @@ import { Vector3 } from 'three';
 import { drop } from './lendprops.js';
 import { payErrand } from './pay.js';
 import { createAnswer } from './answer.js';
+import { cuesOn } from '../cues.js';
 
 export const TOUCH_R = 1.2; // metres: she is at the mark
 export const REARM_R = 2.5; // she must leave it this far before touching it starts another
@@ -23,16 +24,16 @@ export const flat = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x
 
 /**
  * parts: { kind, mark (the mesh at the spot), line() -> the ending's words, begin() -> false when it cannot start, run(dt) -> 'done' | 'off' | undefined,
- * reset() puts its things away, dispose() frees them }.
+ * reset() puts its things away, dispose() frees them, cue() -> while running, what the cue language marks ({ to, take, n }) }.
  */
 export function createMarkErrand(
   /** @type {MarkCtx} */ ctx,
-  /** @type {{ kind: string, mark: import('three').Object3D, line: () => string, begin?: () => boolean | void, run: (dt: number) => ('done'|'off'|void), reset?: () => void, dispose?: () => void }} */ parts,
+  /** @type {{ kind: string, mark: import('three').Object3D, line: () => string, begin?: () => boolean | void, run: (dt: number) => ('done'|'off'|void), reset?: () => void, dispose?: () => void, cue?: () => import('./cueerrands.js').ErrandCue }} */ parts,
 ) {
   const { scene, spot, ground, cat, log, blocked = () => false } = ctx;
   const { mark } = parts;
   mark.position.set(spot.x, ground.y(spot.x, spot.z), spot.z);
-  scene.add(mark);
+  if (!cuesOn()) scene.add(mark); // ?cues=1: no start mark of its own; the Pillar shows the way (cueerrands.js)
 
   let state = /** @type {'idle'|'running'|'done'} */ ('idle');
   let armed = true;
@@ -68,6 +69,8 @@ export function createMarkErrand(
     mark,
     get state() { return state; },
     start,
+    /** @returns {import('./cueerrands.js').ErrandCue} */
+    cue: () => (state === 'idle' ? { to: spot } : state === 'running' ? parts.cue?.() ?? {} : {}),
     abandon() { if (state === 'running') reset(); },
     update(/** @type {number} */ dt) {
       if (state === 'idle') {

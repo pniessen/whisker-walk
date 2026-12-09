@@ -24,6 +24,7 @@ import * as M from '../reefmission.js';
 import * as S from './reefstory.js';
 import * as K from './reefparts.js';
 import { reefY } from './reefplan.js';
+import { takeMarks } from '../cues.js';
 import { LANTERNS, LANTERN_COLORS, SNAIL_HOME } from './reefwing.js';
 
 const _mouth = new THREE.Vector3();
@@ -227,6 +228,7 @@ export function createMarlo(ctx) {
     sp.userData.noMerge = true; sp.userData.noCast = true;
     glints[i] = sp;
   });
+  const takes = takeMarks(scene, { reduced: reducedMotion }); // ?cues=1: the shared Twinkle stands in for the shells' own glints
   const snail = makeSnailHome(M2);
   snail.position.set(SNAIL_HOME.x, reefY(SNAIL_HOME.x, SNAIL_HOME.z), SNAIL_HOME.z);
   snail.rotation.y = 0.7;
@@ -335,6 +337,7 @@ export function createMarlo(ctx) {
       gl.position.set(x, y + 0.45, z);
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
     }
+    if (takes) { takes.set(`shell${i}`, gl.visible ? { x, y, z } : null); gl.visible = false; }
   }
 
   function placePockets(t) {
@@ -475,6 +478,7 @@ export function createMarlo(ctx) {
       if (!M.lanternsLit(lit) && rr.step >= M.STEP.lit) lit = M.LANTERN_COUNT;
 
       for (let i = 0; i < shells.length; i++) placeShell(i, t, catPos, session);
+      takes?.update(dt, catPos);
 
       // the first hint about the ledge: once a walk, when she comes near it for the second shell and is still on the sand
       if (catPos && r.step === M.STEP.small && carrying === null && !told.has('ledge') && dist(catPos, S.SHELLS[1]) < 7) {
@@ -505,6 +509,7 @@ export function createMarlo(ctx) {
       offMeow?.();
       carrying = null; // a shell in her mouth when the walk ends is not kept: the next walk finds it at its own spot
       bubble.dispose();
+      takes?.dispose();
       gtex?.dispose();
       for (const o of [group, snail, ...shells, ...glints, bubble.sprite, ring, pockets]) {
         scene.remove(o);
