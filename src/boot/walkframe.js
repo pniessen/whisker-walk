@@ -13,7 +13,7 @@ import { waterClearance, nearestDry } from '../world/water.js';
 import { nowSec } from '../game/util.js';
 import { placeInMouth } from '../carryables.js';
 import { shareYarn, toyForState } from '../game/yarnshare.js';
-import { sheetTopFrom } from '../fightcam.js';
+import { sheetTopFrom } from '../sheettop.js';
 import { tickAutoSniff } from '../game/autosniff.js';
 import { coop } from '../coopseam.js';
 import { raceResult } from '../raceweekhook.js';

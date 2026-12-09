@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MAIN_GZIP_CEILING_KB, mainScript, sizeProblem, startupFiles, areaDownloads, lazyProblems, areaSizeProblems, TV_ENTRY_MODULES, TV_GZIP_CEILING_KB, tvDownloads, CAT_ENTRY_MODULES, WALK_ENTRY_MODULES, WALK_GZIP_CEILING_KB, FRESH_ENTRY_MODULES, FRESH_GZIP_CEILING_KB, TRIAL_ENTRY_MODULES, TRIAL_GZIP_CEILING_KB, WANTS_GZIP_CEILING_KB } from '../scripts/buildjson.mjs';
+import { MAIN_GZIP_CEILING_KB, mainScript, sizeProblem, startupFiles, areaDownloads, lazyProblems, areaSizeProblems, TV_ENTRY_MODULES, TV_GZIP_CEILING_KB, tvDownloads, CAT_ENTRY_MODULES, WALK_ENTRY_MODULES, WALK_GZIP_CEILING_KB, FRESH_ENTRY_MODULES, FRESH_GZIP_CEILING_KB, TRIAL_ENTRY_MODULES, TRIAL_GZIP_CEILING_KB, WANTS_GZIP_CEILING_KB, storyDownloads, STORY_ENTRY_MODULES, STORY_GZIP_CEILING_KB } from '../scripts/buildjson.mjs';
 import { precacheManifest } from '../scripts/precache.mjs';
 import { readSource } from './helpers/readsrc.js';
 
@@ -142,7 +142,7 @@ describe('the skill trials chunk guard', () => {
 });
 
 describe('the walk extras chunk guard', () => {
-  const walkM = { ...M, 'src/game/walkextras.js': { file: 'assets/walkextras.js', isDynamicEntry: true, imports: ['_three.js'] }, 'src/game/walkscene.js': { file: 'assets/walkscene.js', isDynamicEntry: true }, 'src/game/walklive.js': { file: 'assets/walklive.js', isDynamicEntry: true }, 'src/game/walkcombat.js': { file: 'assets/walkcombat.js', isDynamicEntry: true }, 'src/game/walkscenery.js': { file: 'assets/walkscenery.js', isDynamicEntry: true }, 'src/game/walksocial.js': { file: 'assets/walksocial.js', isDynamicEntry: true } };
+  const walkM = { ...M, 'src/game/walkextras.js': { file: 'assets/walkextras.js', isDynamicEntry: true, imports: ['_three.js'] }, 'src/game/walkscene.js': { file: 'assets/walkscene.js', isDynamicEntry: true }, 'src/game/walklive.js': { file: 'assets/walklive.js', isDynamicEntry: true }, 'src/game/walkcombat.js': { file: 'assets/walkcombat.js', isDynamicEntry: true }, 'src/game/walkscenery.js': { file: 'assets/walkscenery.js', isDynamicEntry: true }, 'src/game/walksocial.js': { file: 'assets/walksocial.js', isDynamicEntry: true }, 'src/game/walkrival.js': { file: 'assets/walkrival.js', isDynamicEntry: true } };
   it('a walk-extras chunk that is lazy passes, with its own 30 kB ceiling', () => {
     expect(lazyProblems(walkM, WALK_ENTRY_MODULES)).toEqual([]);
     expect(WALK_GZIP_CEILING_KB).toBe(30);
@@ -152,10 +152,22 @@ describe('the walk extras chunk guard', () => {
     expect(lazyProblems(bad, WALK_ENTRY_MODULES)[0]).toMatch(/src\/game\/walkextras\.js/);
   });
   it('guards the scene and live chunks too', () => {
-    for (const mod of ['src/game/walkscene.js', 'src/game/walklive.js', 'src/game/walkcombat.js', 'src/game/walkscenery.js', 'src/game/walksocial.js']) {
+    for (const mod of ['src/game/walkscene.js', 'src/game/walklive.js', 'src/game/walkcombat.js', 'src/game/walkscenery.js', 'src/game/walksocial.js', 'src/game/walkrival.js']) {
       const bad = { ...walkM, 'index.html': { ...walkM['index.html'], imports: [...walkM['index.html'].imports, mod] } };
       expect(lazyProblems(bad, WALK_ENTRY_MODULES).join('\n')).toContain(mod);
     }
+  });
+});
+
+describe('the role quests\' two downloads', () => {
+  const entries = { ...Object.fromEntries(Object.values(STORY_ENTRY_MODULES).flat().map((m) => [m, { file: `assets/${m}`, isDynamicEntry: true }])),
+    'src/rolequest/index.js': { file: 'assets/runner.js', isDynamicEntry: true, imports: ['_shared.js'] }, 'src/rolequest/seniordeeds.js': { file: 'assets/senior.js', isDynamicEntry: true, imports: ['_shared.js', '_routes.js'] },
+    '_shared.js': { file: 'assets/shared.js' }, '_routes.js': { file: 'assets/routes.js' } };
+  it('the runner counts all of its files; the senior deeds count only what they add to it', () => {
+    const out = storyDownloads({ ...M, ...entries });
+    expect(out['story-rolequest']).toEqual(['assets/runner.js', 'assets/shared.js']);
+    expect(out['story-rolequest-senior']).toEqual(['assets/senior.js', 'assets/routes.js']);
+    expect(STORY_GZIP_CEILING_KB).toBe(30);
   });
 });
 

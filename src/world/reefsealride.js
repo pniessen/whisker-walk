@@ -14,7 +14,7 @@
 // =============================================================================
 import { phrase } from '../clanphrases.js';
 import './reefsealridewords.js';
-import { createRideLeap } from '../game/rideleap.js';
+import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 
 export const SEAL_RIDE = Object.freeze({ reach: 3.6, seconds: 40, seatUp: 0.3, camOut: 0.35, camUp: 0.4, camEase: 2.4, friendLapse: 60, journalKey: 'reef-seal-ride', journalPage: 'rfseal' });
 const SEAT_ID = 'reef-seal';
@@ -31,6 +31,7 @@ export function createSealRide(ctx) {
   let wantOff = false;
   let camera = /** @type {import('three').Camera | null} */ (null);
   let camW = 0;
+  const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let hookSession = /** @type {{ cat?: import('three').Object3D, perched?: unknown, perchHold?: unknown, fair?: { update?: ((...a: unknown[]) => unknown), late?: ((...a: unknown[]) => unknown), jump?: ((...a: unknown[]) => unknown), pawKind?: ((...a: unknown[]) => unknown), groundSpot?: ((...a: unknown[]) => unknown), riding?: { id?: string } | null } | null } | null} */ (null);
   let hookOrig = /** @type {{ update?: ((...a: unknown[]) => unknown), late?: ((...a: unknown[]) => unknown), jump?: ((...a: unknown[]) => unknown), pawKind?: ((...a: unknown[]) => unknown), groundSpot?: ((...a: unknown[]) => unknown), riding?: { id?: string } | null } | null | undefined} */ (null);
   let installed = false;
@@ -124,6 +125,7 @@ export function createSealRide(ctx) {
       camera.position.set(camera.position.x + cat.position.x - before.x, camera.position.y + cat.position.y - before.y, camera.position.z + cat.position.z - before.z);
       camW += (1 - camW) * Math.min(1, dt * SEAL_RIDE.camEase);
       applyCamera(cat.position, ride.pose(mine));
+      handback.keep(camera, cat.position, camW);
     }
   }
 
@@ -150,6 +152,7 @@ export function createSealRide(ctx) {
     } else if (camW > 0) {
       camW = Math.max(0, camW - dt * SEAL_RIDE.camEase * (camW + 0.3));
       if (camW < 0.004) camW = 0;
+      handback.ease(camera, cat.position, camW);
     }
   };
   const hooks = {

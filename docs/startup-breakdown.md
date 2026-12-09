@@ -129,5 +129,21 @@ record with what `npm run build` prints.**
 Both are walk chunks like the other four: `world/areas.js` fetches them beside the place (`life.walk`) and `startWalk` reads them
 there, so there is no new wait point and no late arrival. The first walk's download is about 27 kB larger, in parallel with the place.
 
-Not done: `game/walkrival.js` (about 8 kB more). It takes `intruders.js` out of start-up, and the role quests' own download, which uses
-it, would then be 33.0 kB against its 30 kB ceiling. It needs the route table split from the intruders first.
+Not done then: `game/walkrival.js`, because the role quests' own download would have gone over its 30 kB ceiling. Done in diet 5.
+
+## Diet 5 (2026-12-08): the rival cats, intruders and fight camera
+
+Start-up went from **624.5 kB to 607.61 kB** (16.9 kB less; 112 kB under the 720 kB ceiling).
+
+| Moved out of start-up | How |
+|---|---|
+| the rival border and patrol, mark contest, intruders, clan fight's record, fight camera, tree fade (`game/walkrival.js` and what only it imports) | a seventh walk chunk, fetched beside the place like the other six |
+| the strip tiles (`render/striptiles.js`) | from `walkextras.js` to `walkrival.js`: they read the fight camera's tree shapes, and `walkextras.js` would have been 32 kB |
+| two helpers that held whole modules in start-up | `chaseallowed.js` and `sheettop.js` are leaves; `rivalcats.js` and `fightcam.js` re-export them |
+
+**The role quests are two downloads now.** `rolequest/index.js` is the runner (20.4 kB, with the medicine cat's, elder's and
+queen's deeds); `rolequest/seniordeeds.js` is the deputy's and leader's deeds and the intruder routes only they read (14.4 kB beyond
+the runner, which `storyDownloads` in `scripts/buildjson.mjs` subtracts). Both are fetched together before the controller is built.
+
+The tightest ceiling after this is the new `walkrival.js` chunk: 28.5 kB of 30.
+
