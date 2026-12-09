@@ -560,7 +560,6 @@
  "src/world/housemood.js": 17,
  "src/world/housemoves.js": 14,
  "src/world/housenight.js": 46,
- "src/world/houseplan.js": 154,
  "src/world/houseplanextras.js": 36,
  "src/world/houseseasons.js": 5,
  "src/world/housesound.js": 20,
@@ -990,11 +989,9 @@
  "src/world/treehousewingplan.js": 2,
  "src/world/treeshow.js": 3,
  "src/world/tunnelend.js": 32,
- "src/world/warehouselook.js": 152,
  "src/world/water.js": 95,
  "src/world/woods.js": 77,
  "src/world/woodsbeauty.js": 43,
- "src/world/woodssouth.js": 155,
  "src/worldmap.js": 21,
  "src/yarddog.js": 37
 }
