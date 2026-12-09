@@ -531,7 +531,7 @@ const STAND_SEED = seedFromCode('pines-strip-stand');
  * trail-side pines are tagged to stream (world/streamcore.js); the ground,
  * the waters, the trails and the two landmarks are whole.
  */
-/** @param {Scene} scene @param {{ groundMesh?: import("three").Mesh, water?: { quality?: string, reducedMotion?: boolean }, wind?: unknown }} [opts] */
+/** @param {Scene} scene @param {{ groundMesh: import("three").Mesh<import("three").PlaneGeometry>, water?: { quality?: string, reducedMotion?: boolean }, wind?: unknown }} [opts] */
 export function addPinesStrips(scene, { groundMesh, water = {}, wind } = /** @type {any} */ ({})) {
   return withLocalUuids('pines-strips', () => {
     const tag = /** @template {import('three').Object3D} O @param {O} o @param {string} [id] @returns {O} */ (o, id = 'strips') => { o.userData.strip = id; return o; };
