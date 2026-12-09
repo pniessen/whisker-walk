@@ -140,6 +140,15 @@ function swish(cat, state, t, reducedMotion, w) {
   }
 }
 
+/** While sitting down or getting up (cat/sitdown.js) the tail is drawn there: nothing of its own to fade, the swish eases in after. @param {import('three').Object3D} cat */
+export function holdTail(cat) {
+  const r = /** @type {TailRecord | undefined} */ (cat.userData.tailLife);
+  if (!r) return;
+  r.off.fill(0);
+  r.since = 0;
+  read(cat, r.last);
+}
+
 /** The tail's mood, after pose() and its fits. @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
 export function tailLife(cat, state, t, moveSpeed, reducedMotion) {
   const ud = cat.userData, parts = ud.parts;
