@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
 import { STRIDE, strideLift, applyStride, setCrowdStride } from '../src/cat/stride.js';
+import { strideFor } from '../src/cat/gait.js';
 
 // Bending legs (cat realism round 4, src/cat/stride.js): a walking leg bends at
 // the elbow and wrist, or the knee and hock, while it swings forward, and is
@@ -21,8 +22,8 @@ const pose = (cat, state, t = 1.3, speed = 0) => {
 };
 const box = (obj) => new THREE.Box3().setFromObject(obj, true);
 const limbArray = (leg) => Array.from(leg.children[0].geometry.attributes.position.array);
-// One stride at speed 1.5, in 16 steps (walkGait: freq 4.5 + 1.4 x speed)
-const PERIOD = (2 * Math.PI) / (4.5 + 1.4 * 1.5);
+// One stride at speed 1.5, in 16 steps (the planted-paw stride, gait.js strideFor)
+const PERIOD = (2 * Math.PI) / strideFor(1.5).freq;
 const STEPS = Array.from({ length: 16 }, (_, k) => 1 + (k * PERIOD) / 16);
 
 describe('the stride', () => {
@@ -57,6 +58,9 @@ describe('the stride', () => {
       const standing = ref.userData.parts.legs.map(limbArray);
       const seen = new Set(), bent = new Set();
       let changes = 0, last = cat.userData.parts.legs.map(() => 0);
+      // count the writes after the first frame: the window may open with a leg already mid-bend (that is no write)
+      pose(cat, 'follow', STEPS[0], 1.5);
+      last = cat.userData.parts.legs.map((leg) => leg.userData.stride.w);
       for (const t of STEPS) {
         pose(cat, 'follow', t, 1.5);
         cat.userData.parts.legs.forEach((leg, i) => {

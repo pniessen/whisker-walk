@@ -15,7 +15,7 @@ import { WIND } from './junglebeauty5.js';
 
 /** @typedef {'high' | 'low' | 'lite'} Rung */
 /** @typedef {'bank' | 'dew' | 'gold' | 'fly' | 'splash' | 'drop' | 'eave' | 'sheen' | 'steam' | 'glow'} WxKind */
-/** @typedef {{ storm: number, steam: number, mist: number, gold: number, gust: number, gustAge: number, gustK: number | string }} Events */
+/** @typedef {Record<string, number>} Events */
 /** @typedef {{ x: number, y: number, z: number, g: number, size: number }} WxOut */
 /** @param {number} n */ const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /** @param {number} u */ const sstep = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
@@ -58,7 +58,7 @@ export function eventsAt(t, rain, day, forcedGust = null, out = /** @type {Event
   out.steam = out.storm > 0.02 ? 0 : P.rainSchedule.rainbow(t) * 0.85;
   out.mist = day.dawn * (1 - 0.7 * out.storm);
   out.gold = goldenAt(t) * (1 - out.storm);
-  const g = gustEvent(t, forcedGust); out.gust = g.on ? sstep(g.age / 0.9) * sstep((g.dur - g.age) / 1.4) * (1 - out.storm) : 0; out.gustAge = g.age; out.gustK = g.k;
+  const g = gustEvent(t, forcedGust); out.gust = g.on ? sstep(g.age / 0.9) * sstep((g.dur - g.age) / 1.4) * (1 - out.storm) : 0; out.gustAge = g.age; out.gustK = /** @type {number} */ (g.k);
   return out;
 }
 
@@ -87,7 +87,7 @@ export function weatherPoints(rung) {
 }
 
 /** One point of the weather at time t, for the cat at c (x, z) and the events ev: fills out { x, y, z, g, size }. */
-/** @param {{ i: number, w: string, size: number }} p @param {number} t @param {Events} ev @param {{ x: number, z: number }} c @param {WxOut} out */
+/** @param {{ i: number, w: string | number, size: number }} p @param {number} t @param {Events} ev @param {{ x: number, z: number }} c @param {WxOut} out */
 export function weatherAt(p, t, ev, c, out) {
   const i = p.i; const w = p.w; out.size = p.size; out.g = 0; out.x = c.x; out.z = c.z; out.y = -50;
   const open = 1 - (P.sheltered(c.x, c.z) ? 0.9 : 0); // under the roof only a little of it reaches the lens

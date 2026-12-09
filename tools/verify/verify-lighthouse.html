@@ -576,6 +576,9 @@
     Object.assign(PLACE_SHOTS, {
       // milestone 3: the life
       kittenpool: { at: [21.6, 20], face: [1, -0.3], secs: 0, visits: 0, warm: 0.5 },
+      // guidance audit H5 (?cues=1): the kitten follows and the cat comes up to the cottage door (flag off: the same view, before)
+      kittendoor: { at: [-23.5, -7], face: [-1, 0], secs: 0, visits: 0, follow: true, warm: 4 },
+      kittendoorlit: { at: [-23.5, -7], face: [-1, -0.25], secs: 0, visits: 0, follow: true, warm: 4 },
       kittencave: { at: [-6, -17.6], face: [-1, 0], secs: 0, visits: 1, warm: 0.5 },
       kittenboat: { at: [9, 33], face: [-1, -0.3], secs: 0, visits: 2, warm: 0.5 },
       kittenprints: { at: [14, 36], face: [-0.4, -1], secs: 0, visits: 2, warm: 0.2 },
@@ -626,6 +629,7 @@
     reset(s.at[0], s.at[1], s.face[0], s.face[1], s.yawFrom ?? s.face);
     visitsNow = s.visits !== undefined && kittenIndexOf ? kittenIndexOf(s.visits) : 0;
     remakeLife();
+    if (s.follow) lamp.cats.interact(); // (a state the kitten is in: it follows)
     if (s.lit) pullLever();
     if (s.bell) pullBell();
     if (s.stick) stick(...s.stick);
