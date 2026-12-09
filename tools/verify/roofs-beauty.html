@@ -8,7 +8,6 @@
     view=climb|largest   climb: the roof with a puddle nearest the spawn (the first she climbs to);
                          largest: the biggest roof that holds puddles (default climb)
     puddles=0            the before picture: the puddle mesh taken out
-    wet=1                the wet look (userData.setWet(true)); default is the dry, damp-patch look
     size=1280x800        the picture size (390x844 for a phone)
   window.__ready is true after the first frame; window.__shot(name) takes view names (climb, largest) for
   scripts/record-page.mjs (--shots climb,largest). Pictures go to tools/verify/roofs-puddles-pics/ (gitignored).
@@ -33,7 +32,6 @@
 
   const damp = area.roofPuddles;
   if (params.get('puddles') === '0') damp.removeFromParent();
-  else if (params.get('wet') === '1') damp.userData.setWet(true);
 
   const spots = damp.userData.spots;
   const block = (id) => BLOCKS.find((b) => b.id === id);
@@ -50,6 +48,13 @@
     const b = block(p.roof);
     const c = new THREE.Vector3((b.x0 + b.x1) / 2, b.y, (b.z0 + b.z1) / 2);
     const reach = Math.max(b.x1 - b.x0, b.z1 - b.z0);
+    if (name === 'largest') { // a big roof: stand 9 m in from the puddle, towards the roof's middle, and look at it
+      const d = new THREE.Vector3(c.x - p.x, 0, c.z - p.z).normalize();
+      camera.position.set(p.x + d.x * 9, b.y + 5, p.z + d.z * 9);
+      camera.lookAt(p.x, b.y, p.z);
+      renderer.render(scene, camera);
+      return;
+    }
     camera.position.set(p.x + reach * 0.35, b.y + Math.max(3.2, reach * 0.35), p.z + reach * 0.55);
     camera.lookAt((p.x + c.x) / 2, b.y, (p.z + c.z) / 2);
     renderer.render(scene, camera);

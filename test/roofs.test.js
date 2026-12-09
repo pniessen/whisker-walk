@@ -125,9 +125,9 @@ const centreOf = (b) => {
 // added, never merged: +1 mesh -> 117 / 68 / 37,335 (merged 59 -> 60 / 30).
 // beauty-roofs (roofsbeauty.js, folded into the alley kit paint bucket: no mesh or caster added):
 // moss, litter, splashes, weeds and pot plants on the flat roofs, +1,827 -> 117 / 68 / 39,162.
-const MEASURED_BUILT = { meshes: 122, casters: 70, triangles: 39843 }; // + the damp patches (ROF-3, src/world/roofspuddles.js): 1 mesh casting nothing, 252 triangles (121 / 39,591 before)
+const MEASURED_BUILT = { meshes: 122, casters: 70, triangles: 40375 }; // + the puddles (ROF-3, src/world/roofspuddles.js): 1 mesh casting nothing, 784 triangles (121 / 39,591 before)
 // // + the chimney nook and its line (src/world/roofsnook.js): 4 meshes, 2 casters, drawn in the roofs' own paint material so they merge (the 117 meshes, 68 casters and 39162 triangles before), 429 triangles
-const MEASURED_MERGED = { meshes: 62, casters: 31, triangles: 39843 }; // 60, 30 and 39162 before the chimney nook
+const MEASURED_MERGED = { meshes: 62, casters: 31, triangles: 40375 }; // 60, 30 and 39162 before the chimney nook
 const MEASURED_DRAWS = 0;
 const TOWN_TRIANGLES = 4960; // the far town's one mesh (Task A: 3,992 before; 4,964 until round two, Task E: its back rows lower, so their fronts have room for three lit windows fewer; 4,958 until Task G: its back row's tallest 2 m higher again, one window more)
 
@@ -2937,7 +2937,7 @@ describe('The Rooftops: the first roof, and the picture views', async () => {
 // ROF-3 (src/world/roofspuddles.js): rain puddles in the low corners of the flat roofs she climbs to.
 // =============================================================================
 describe('The Rooftops: the puddles on the flat roofs (ROF-3)', async () => {
-  const { roofPuddleSpots, PUDDLE_DRY, PUDDLE_WET } = await import('../src/world/roofspuddles.js');
+  const { roofPuddleSpots, PUDDLE_SEGMENTS, PUDDLE_BANDS } = await import('../src/world/roofspuddles.js');
   const { readFileSync } = await import('node:fs');
   const damp = area.roofPuddles;
   const spots = damp.userData.spots;
@@ -2975,20 +2975,34 @@ describe('The Rooftops: the puddles on the flat roofs (ROF-3)', async () => {
     expect(readFileSync(new URL('../src/world/roofspuddles.js', import.meta.url), 'utf8')).not.toMatch(/Math\.random/);
   });
 
-  it('is built dry: a dark damp colour only, and setWet gives it the water look and back', () => {
+  it('reads as water: a painted sky mirror, a bright sheen line and a dark wet edge, bigger on a big roof', () => {
     const m = damp.material;
-    expect(damp.userData.wet).toBe(false);
-    expect(m.color.getHex()).toBe(PUDDLE_DRY.color);
-    expect(m.opacity).toBe(PUDDLE_DRY.opacity);
-    expect(m.roughness).toBeGreaterThan(0.9);
+    expect(m.vertexColors).toBe(true);
     expect(m.depthWrite).toBe(false);
-    damp.userData.setWet(true);
-    expect(m.color.getHex()).toBe(PUDDLE_WET.color);
-    expect(m.roughness).toBeCloseTo(0.12, 6); // the shared still-water preset
-    expect(m.opacity).toBe(PUDDLE_WET.opacity);
-    damp.userData.setWet(false);
-    expect(m.color.getHex()).toBe(PUDDLE_DRY.color);
-    expect(m.roughness).toBeGreaterThan(0.9);
+    expect(m.polygonOffset).toBe(true);
+    const C = damp.geometry.attributes.color;
+    expect(C.itemSize).toBe(4);
+    const lum = (i) => 0.2126 * C.getX(i) + 0.7152 * C.getY(i) + 0.0722 * C.getZ(i);
+    const per = damp.geometry.attributes.position.count / spots.length;
+    expect(per).toBe(1 + PUDDLE_SEGMENTS * 4);
+    const n = PUDDLE_SEGMENTS;
+    for (let k = 0; k < spots.length; k++) {
+      const o = k * per;
+      // ring 3 (the sheen line) is brighter than the body inside it and the edge outside it
+      const ring = (r) => Array.from({ length: n }, (_, s) => lum(o + 1 + r * n + s));
+      const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+      expect(avg(ring(2))).toBeGreaterThan(avg(ring(1)));
+      expect(avg(ring(2))).toBeGreaterThan(avg(ring(3)) * 4);
+      expect(avg(ring(3))).toBeLessThan(0.05); // the wet edge is dark, not a hole: the sheen inside it is bright
+      expect(avg(ring(2))).toBeGreaterThan(0.4);
+    }
+    const small = Math.min(...spots.map((p) => p.r));
+    const large = Math.max(...spots.map((p) => p.r));
+    expect(small).toBeGreaterThan(0.6); // well over a cat's paw: seen at a glance on a phone
+    expect(large).toBeGreaterThan(small);
+    const big = spots.filter((p) => p.roof.startsWith('warehouse')).map((p) => p.r);
+    const little = spots.filter((p) => p.roof.startsWith('flatHouse')).map((p) => p.r);
+    expect(Math.min(...big)).toBeGreaterThan(Math.max(...little));
   });
 
   it('lies flat, facing up, within the triangle ceiling', () => {
@@ -2998,7 +3012,7 @@ describe('The Rooftops: the puddles on the flat roofs (ROF-3)', async () => {
       const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(P, I.getX(i + k)));
       expect(new THREE.Triangle(a, b, c).getNormal(new THREE.Vector3()).y).toBeGreaterThan(0.99);
     }
-    expect(I.count / 3).toBe(spots.length * 36);
+    expect(I.count / 3).toBe(spots.length * PUDDLE_SEGMENTS * (1 + 2 * PUDDLE_BANDS));
     expect(budgetStats(scene).triangles).toBeLessThanOrEqual(60000);
   });
 
