@@ -14,6 +14,7 @@ import { withLocalUuids } from './localuuids.js';
 import {
   addMoorDressing, moorGroundTint, moorGrass, moorClitter, moorBoulders, moorShoreStones,
 } from './moordress.js';
+import { addCloudShade } from './moorshade.js';
 import { growOn } from '../grow.js';
 import * as north from './moornorth.js';
 import { coreStreams, streamTree, streamSmall } from './streamcore.js';
@@ -599,6 +600,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     scene.add(fx.mesh);
     return fx;
   });
+  // MOR-2: cloud shadows slide over the ground (a patch on its own material, clocked by the lake)
+  addCloudShade(groundMesh, waterFx[0], { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false });
 
   // --- the crossings ----------------------------------------------------------
   const bridge = b.logBridge(LOG_X, LOG_BRIDGE.minZ, LOG_X, LOG_BRIDGE.maxZ, LOG_W, LOG_TOP, LOG_FLAT);
