@@ -30,7 +30,7 @@ describe('Two-player couch mode: the Settings switch and the URL', () => {
     expect(createSettings(st).get('splitScreen')).toBe(false);
     st.setItem('whisker-walk-settings', JSON.stringify({ splitScreen: 'no' }));
     expect(createSettings(st).get('splitScreen')).toBe(true);
-    const src = readSource('src/ui/homebase.js');
+    const src = readSource('src/ui/homebase.js') + readSource('src/ui/homebaseclick.js') + readSource('src/ui/hometogetherclick.js') + readSource('src/ui/homesettingsclick.js');
     expect(readSource('src/ui/settingsadvanced.js')).toContain("settingsSwitchHtml('set-split', s.splitScreen !== false,");
     expect(src).toContain("settings.set('splitScreen', e.target.checked)");
     expect(readSource('src/main.js')).toContain("splitMode(location.search, couchOn() && settings.get('splitScreen') !== false)");
@@ -47,7 +47,7 @@ describe('Two-player couch mode: the Settings switch and the URL', () => {
 
   it('the Settings row is a select with Off and On, wired to couchMode', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readSource('src/ui/homebase.js');
+    const src = readSource('src/ui/homebase.js') + readSource('src/ui/homebaseclick.js') + readSource('src/ui/hometogetherclick.js') + readSource('src/ui/homesettingsclick.js');
     expect(readSource('src/ui/settingsadvanced.js')).toContain('Two-player couch mode');
     expect(src).toContain("settings.set('couchMode', e.target.value === 'On')");
   });

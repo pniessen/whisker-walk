@@ -9,7 +9,7 @@ import { LEGACY_BODY } from './torso.js';
 // Everything here works on each vertex's UNDEFORMED unit direction
 // (torsoGeometry's userData.unit), nose at -z, spine at +y.
 
-export const WHITE_FUR = 0xf5f5f5;
+/** @import { CoatStyle } from '../types/catwear.js' */ /** @typedef {ReturnType<typeof coatFromStyle>} Coat */ /** @typedef {[number, number, number]} Dir3 */ export const WHITE_FUR = 0xf5f5f5;
 
 // How far past a patch's ellipse its edge fades out, in units of that ellipse.
 export const PATCH_EDGE = 0.12;
@@ -17,12 +17,12 @@ export const PATCH_EDGE = 0.12;
 // The tabby pattern: ~7 broken, uneven bands from nose to tail, a dark line
 // down the spine, all fading out before the belly. 0 is clean base fur, 1 is
 // full accent. Copied verbatim from the approved Version 2 sketch.
-export function tabbyMix(x, y, z) {
+/** @param {number} x @param {number} y @param {number} z */ export function tabbyMix(x, y, z) {
   const a = Math.atan2(x, y);                          // 0 on the spine, ±π under the belly
   const wob = 0.10 * Math.sin(a * 3.1 + z * 4.7) + 0.05 * Math.sin(a * 7.3 - z * 9.1);
   const t = (z + 1) * 3.4 + wob;                       // ~7 bands nose to tail
   const k = Math.floor(t), f = t - k;
-  const h = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const h = (/** @type {number} */ n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const width = 0.16 + 0.16 * h(k);                    // each band its own width
   const edge = 0.10;
   let band = 1 - Math.min(1, Math.max(0, (Math.abs(f - 0.5) - width) / edge));
@@ -33,14 +33,14 @@ export function tabbyMix(x, y, z) {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-const poleFrame = (dir) => new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(...dir).normalize()).invert();
+const poleFrame = (/** @type {Dir3} */ dir) => new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(...dir).normalize()).invert();
 const v = new THREE.Vector3();
 
 // How much of a patch covers the unit direction `unit`: the same tangent-plane
 // ellipse model.js's patchGeometry draws (halfX/halfZ are tangent half-extents
 // at the patch's pole), 1 inside it, fading linearly to 0 over PATCH_EDGE,
 // and 0 on the far hemisphere. `toPole` is an optional precomputed frame.
-export function patchMask(unit, { dir, halfX, halfZ }, toPole = poleFrame(dir)) {
+/** @param {ArrayLike<number>} unit @param {{ dir: Dir3, halfX: number, halfZ: number }} patch @param {THREE.Quaternion} [toPole] */ export function patchMask(unit, { dir, halfX, halfZ }, toPole = poleFrame(dir)) {
   v.set(unit[0], unit[1], unit[2]).applyQuaternion(toPole);
   if (v.y <= 0) return 0;
   const e = Math.hypot(v.x / v.y / halfX, v.z / v.y / halfZ);
@@ -72,7 +72,7 @@ export const COAT_DETAIL = Object.freeze({
   legBars: 0.5, legAt: Object.freeze([2 / 9, 4 / 9, 6 / 9]), legW: 0.09,
 });
 // How much of a necklace bar lies at the unit direction `d` from the chest's centre (cat frame).
-export function necklaceMix(d) {
+export function necklaceMix(/** @type {ArrayLike<number>} */ d) {
   const front = Math.min(1, Math.max(0, (-d[2] - 0.1) / 0.3));
   if (front <= 0) return 0;
   let bar = 0;
@@ -80,7 +80,7 @@ export function necklaceMix(d) {
   return bar <= 0 ? 0 : bar * front * COAT_DETAIL.necklace;
 }
 // The leg bars' share of the stripe colour at curve parameter t (0 hip .. 1 paw).
-export function legBarMix(t) {
+export function legBarMix(/** @type {number} */ t) {
   let bar = 0;
   for (const at of COAT_DETAIL.legAt) bar = Math.max(bar, 1 - Math.abs(t - at) / COAT_DETAIL.legW);
   return Math.max(0, bar) * COAT_DETAIL.legBars;
@@ -89,7 +89,7 @@ export function legBarMix(t) {
 // A STYLE row's coat. Patch `at` points are in the old torso's frame
 // (LEGACY_BODY), where they were authored; `frame` is the row's body factors.
 // `detail`: the coat detail above (off unless asked for).
-export function coatFromStyle(s, /** @type {{ detail?: boolean }} */ { detail = false } = {}) {
+export function coatFromStyle(/** @type {CoatStyle} */ s, /** @type {{ detail?: boolean }} */ { detail = false } = {}) {
   const patches = [];
   if (s.patches) {
     patches.push({ at: [0.12, 0.54, -0.08], halfX: 0.62, halfZ: 0.72, colour: s.accent });
@@ -130,12 +130,12 @@ export function coatFromStyle(s, /** @type {{ detail?: boolean }} */ { detail = 
 // A coat's patches, resolved once into the torso's unit-direction frame.
 // Cached per coat object (a coat is built once per cat and never edited).
 const prepared = new WeakMap();
-function prepare(coat) {
+function prepare(/** @type {Coat} */ coat) {
   let p = prepared.get(coat);
   if (p) return p;
   const scale = LEGACY_BODY.SCALE.map((k, i) => k * coat.frame[i]);
   const patches = coat.patches.map((q) => {
-    const dir = q.at.map((a, i) => (a - LEGACY_BODY.CENTRE[i]) / scale[i]);
+    const dir = /** @type {Dir3} */ (q.at.map((a, i) => (a - LEGACY_BODY.CENTRE[i]) / scale[i]));
     return { dir, halfX: q.halfX, halfZ: q.halfZ, colour: new THREE.Color(q.colour), toPole: poleFrame(dir) };
   });
   p = { patches, base: new THREE.Color(coat.base), accent: new THREE.Color(coat.accent), belly: new THREE.Color(coat.belly) };
@@ -146,7 +146,7 @@ function prepare(coat) {
 // The base fur `out` (a THREE.Color, changed in place) with the coat detail's
 // paler underside (eased toward `belly`) and darker line along the back at
 // the undeformed unit direction `unit` (COAT_DETAIL).
-export function furDetail(out, belly, unit) {
+/** @param {THREE.Color} out @param {THREE.Color} belly @param {ArrayLike<number>} unit */ export function furDetail(out, belly, unit) {
   const D = COAT_DETAIL;
   const k = Math.min(1, Math.max(0, (unit[1] - D.underFrom) / (D.underTo - D.underFrom)));
   if (k > 0) out.lerp(belly, D.under * k * k * (3 - 2 * k));
@@ -157,7 +157,7 @@ export function furDetail(out, belly, unit) {
 // The colour `coat` paints at the undeformed unit direction `unit` ([x, y, z]):
 // base fur, then the tabby pattern toward `accent`, then each patch in order.
 // paintCoat paints every torso vertex with it; a limb's top blends from it.
-export function coatColourAt(coat, unit, out = new THREE.Color()) {
+/** @param {Coat} coat @param {ArrayLike<number>} unit */ export function coatColourAt(coat, unit, out = new THREE.Color()) {
   const { patches, base, accent, belly } = prepare(coat);
   out.copy(base);
   if (coat.detail) furDetail(out, belly, unit);
@@ -177,7 +177,7 @@ export function coatColourAt(coat, unit, out = new THREE.Color()) {
 // the limb tops (limbs.js) and the underside's eased rim (undersideColourAt)
 // take it too and every seam still matches. Colour only.
 export const FUR_SHADE = Object.freeze({ low: 0.2, joint: 0.1, from: -0.05, to: -0.85 });
-export function furShade(x, y, z) {
+/** @param {number} x @param {number} y @param {number} z */ export function furShade(x, y, z) {
   const k = Math.min(1, Math.max(0, (y - FUR_SHADE.from) / (FUR_SHADE.to - FUR_SHADE.from)));
   const low = k * k * (3 - 2 * k);
   const j = Math.max(0, Math.abs(z) - 0.35) / 0.65; // toward the shoulders' and hips' ends
@@ -185,7 +185,7 @@ export function furShade(x, y, z) {
 }
 
 // Paint `coat` into `geo`'s colour attribute, per vertex of geo.userData.unit.
-export function paintCoat(geo, coat) {
+/** @param {THREE.BufferGeometry} geo @param {Coat} coat */ export function paintCoat(geo, coat) {
   const unit = geo.userData.unit;
   const n = unit.length / 3;
   const c = new THREE.Color();
@@ -237,7 +237,7 @@ const paleC = new THREE.Color();
 // the part's centre (`unitFromPartCentre`, cat frame) lies on `front`, easing
 // over `band` to coatColourAt(coat, unitOnTorso) — `unitOnTorso` being the
 // UNDEFORMED torso direction under the vertex (torso.js torsoUnitAt).
-export function undersideColourAt(coat, bellyHex, unitFromPartCentre, unitOnTorso, out = new THREE.Color(),
+/** @param {Coat} coat @param {THREE.ColorRepresentation} bellyHex @param {ArrayLike<number>} unitFromPartCentre @param {ArrayLike<number>} unitOnTorso @param {THREE.Color} [out] @param {ArrayLike<number>} [front] @param {{ inner: number, outer: number }} [band] */ export function undersideColourAt(coat, bellyHex, unitFromPartCentre, unitOnTorso, out = new THREE.Color(),
   front = UNDER_FRONT.chest, band = UNDER_BLEND) {
   const cd = 1 - (unitFromPartCentre[0] * front[0] + unitFromPartCentre[1] * front[1] + unitFromPartCentre[2] * front[2]);
   const x = Math.min(1, Math.max(0, (cd - band.inner) / (band.outer - band.inner)));
