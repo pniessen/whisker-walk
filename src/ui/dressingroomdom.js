@@ -14,11 +14,13 @@ const YOUR_CAT = 'Your cat'; // the builder's hero name while the name box is em
 // render, or after the builder): a background render for the same pick
 // leaves the strip where she has scrolled it (Polish 3: it snapped back to
 // her cat mid-scroll). (Test fakes have no layout: skipped.)
-/** @param {HTMLElement} rootEl @param {number | null} stripScroll @param {string} pick @param {string | null} revealedFor @returns {string | null} */
-export function revealStrip(rootEl, stripScroll, pick, revealedFor) {
+/** @param {HTMLElement} rootEl @param {number | null} stripScroll @param {{ cat?: string | null, custom?: string | null } | null | undefined} equipped @param {string | null} previewCat @param {string | null} revealedFor @returns {string | null} */
+export function revealStrip(rootEl, stripScroll, equipped, previewCat, revealedFor) {
   const strip = rootEl.querySelector?.('.dr-strip');
   if (!strip || typeof strip.getBoundingClientRect !== 'function') return revealedFor;
   if (stripScroll !== null) strip.scrollLeft = stripScroll;
+  const { cat, custom } = equipped ?? {};
+  const pick = JSON.stringify([cat ?? null, custom ?? null, previewCat]);
   if (pick === revealedFor) return revealedFor;
   const tile = strip.querySelector?.('.dr-portrait[aria-pressed="true"]');
   if (!tile || typeof tile.getBoundingClientRect !== 'function') return pick;
@@ -52,16 +54,16 @@ export function applyFocus(root, twin, saved) {
 /** The builder's name box and size slider change the draft without a render; only what shows the change is patched. true = it was ours. */
 /**
  * @param {Event} e
- * @param {{ ui: import('./dressingroomstate.js').DressingUi, stage: { setPose?: Function, show: Function } | null, builderOp: (a: Record<string, unknown>) => void,
+ * @param {{ getUi: () => import('./dressingroomstate.js').DressingUi, stage: { setPose?: Function, show: Function } | null, builderOp: (a: Record<string, unknown>) => void,
  *   builderKey: (bm: { breed: string, look: unknown }) => string, builderPose: string, progression: ReturnType<typeof import('../progression.js').createProgression>, onChange: () => void, setLastShown: (k: string) => void }} c
  */
-export function patchBuilderInput(e, { ui, stage, builderOp, builderKey, builderPose, progression, onChange, setLastShown }) {
+export function patchBuilderInput(e, { getUi, stage, builderOp, builderKey, builderPose, progression, onChange, setLastShown }) {
   const t = e?.target;
   const d = t?.dataset;
-  if (!d || !ui.builder) return false;
+  if (!d || !getUi().builder) return false;
   if (d.cbName !== undefined) {
     builderOp({ type: 'name', value: String(t.value ?? '') });
-    const bm = buildBuilderModel(ui.builder);
+    const bm = buildBuilderModel(getUi().builder);
     const root = t.closest?.('.dr');
     const done = root?.querySelector?.('[data-cb-done]');
     if (done) { done.classList?.toggle?.(DONE_WAIT_CLASS, !bm.canDone); done.textContent = doneLabel(bm.canDone); }
@@ -71,7 +73,7 @@ export function patchBuilderInput(e, { ui, stage, builderOp, builderKey, builder
   }
   if (d.cbSize !== undefined) {
     builderOp({ type: 'size', value: Number(t.value) }); // a range value is a string
-    const bm = buildBuilderModel(ui.builder);
+    const bm = buildBuilderModel(getUi().builder);
     if (stage) {
       setLastShown(builderKey(bm));
       stage.setPose?.(builderPose, { redraw: false });
@@ -79,7 +81,7 @@ export function patchBuilderInput(e, { ui, stage, builderOp, builderKey, builder
     }
     const card = t.closest?.('.dr')?.querySelector?.('.cs-live');
     const live = card ? liveStats(onChange) : null;
-    if (card && live) live.patchBuilderStats(card, progression.state, ui.builder);
+    if (card && live) live.patchBuilderStats(card, progression.state, /** @type {NonNullable<ReturnType<typeof getUi>["builder"]>} */ (getUi().builder));
     return true;
   }
   return false;

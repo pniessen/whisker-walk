@@ -186,7 +186,7 @@ export function createDressingRoom({
 
   const builderKey = (bm) => JSON.stringify(['builder', bm.breed, lookKey(bm.look), builderPose]);
 
-  const revealSelected = (rootEl) => { revealedFor = revealStrip(rootEl, stripScroll, JSON.stringify([progression.state?.equipped?.cat ?? null, progression.state?.equipped?.custom ?? null, ui.previewCat]), revealedFor); };
+  const revealSelected = (rootEl) => { revealedFor = revealStrip(rootEl, stripScroll, progression.state?.equipped, ui.previewCat, revealedFor); };
 
   function afterRender(rootEl) {
     if (ui.builder) revealedFor = null; // Done or Leave shows her pick again
@@ -302,7 +302,7 @@ export function createDressingRoom({
   // render (a render would rebuild the <input> and drop the keyboard or the
   // drag); only what shows the change is patched. true = it was ours.
   function handleInput(e) {
-    return patchBuilderInput(e, { ui, stage, builderOp, builderKey, builderPose, progression, onChange, setLastShown: (k) => { lastShown = k; } });
+    return patchBuilderInput(e, { getUi: () => ui, stage, builderOp, builderKey, builderPose, progression, onChange, setLastShown: (k) => { lastShown = k; } });
   }
 
   // Typing must never lose the keyboard: the owner re-renders the whole room
