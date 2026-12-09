@@ -58,6 +58,13 @@ export const PLACE_STORIES = {
     wear: [{ id: 'blackbirdfeather', name: 'Blackbird Feather', slot: 'collar', bit: 0 }],
     journal: { emoji: '🐦', title: 'The Blackbirds’ Tree', line: (rec) => (rec.done ? 'The chicks flew. You kept the nest safe all season.' : rec.step ? 'Two blackbirds are nesting in the oak.' : null) },
   },
+  // The Moonflower (a bonus story): only with ?moonflower=1 (hook.js storyRow; src/moonflowerflag.js). Four days, one stage a calendar day.
+  greenhouse: {
+    module: 'src/placestory/greenhouse/index.js',
+    load: () => import('./greenhouse/index.js'),
+    wear: [{ id: 'moonflowerpin', name: 'Moonflower Pin', slot: 'collar', bit: 0 }],
+    journal: { emoji: '🦔', title: 'The Moonflower', line: (rec) => (rec.done ? '● ● ● ● The flower opened, and Teasel is your friend. Keepsake: a Moonflower Pin 🌸 (to wear)' : rec.step ? `${Array.from({ length: 4 }, (_, i) => (i < rec.step ? '●' : '○')).join(' ')} A hedgehog is waiting for a flower that has never opened.` : null) },
+  },
   // The Driftwood Raft: only with ?raft=1 (hook.js storyRow; src/raftflag.js).
   seaside: {
     module: 'src/placestory/seaside/index.js',
