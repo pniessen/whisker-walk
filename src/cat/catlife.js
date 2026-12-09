@@ -1,7 +1,9 @@
 // What the game adds to every cat's pose at start-up (main.js), in one lazy chunk: the idle life (idlelife.js), the
 // swim (swimpose.js), and the tail's mood and the head's life (taillife.js, headlife.js). Until it is installed, and in tests that pin a
 // pose, animateCat draws the plain pose.
-import { setBodyLook } from './animator.js';
+import { setBodyLook, setStretchEase } from './animator.js';
+import { stretchEase } from './stretchease.js';
+import { scaredEase } from './scaredease.js';
 import { installIdleLife } from './idlelife.js';
 import { headLife } from './headlife.js';
 import { tailLife } from './taillife.js';
@@ -17,4 +19,5 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
 export function installCatLife() {
   installIdleLife();
   setBodyLook(bodyLook);
+  setStretchEase((cat, state, bt, reducedMotion) => { stretchEase(cat, state, bt, reducedMotion); scaredEase(cat, state, bt, reducedMotion); }); // the wake-up stretch and the startle share the animator's one ease hook
 }
