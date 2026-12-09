@@ -224,6 +224,7 @@ export function createTrialRunner(opts) {
       hazardHit: hit,
     });
     hoops?.setNext(r.nextHoop);
+    hoops?.aim(dt, p);
     ui.setRing(r.timeLeft / course.seconds, phrase('trial.hoop', Math.min(r.nextHoop + 1, r.total), r.total));
     if (r.status === 'passed' || r.status === 'failed') track('trial', { id: course.id, out: r.status === 'passed' ? 'pass' : r.reason ?? 'ground', secs: Math.round(clock) });
     if (r.status === 'passed') {
