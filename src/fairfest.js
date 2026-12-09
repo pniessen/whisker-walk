@@ -19,7 +19,7 @@ import { SPOTS } from './fairpals.js';
 import { FLAT_GROUND } from './ground.js';
 
 export const FEST = Object.freeze({
-  // the lemonade stall's counter (the east side, facing west), copied from world/fair.js STALLS (test/fair9.test.js checks it)
+  // the lemonade stall's counter (the east side, facing west), copied from world/fair.js STALLS (test/fair.contract.test.js checks it)
   lemon: Object.freeze({ x: 4.85, z: 26.5, top: 0.9 }),
   counters: Object.freeze([[-4.85, 40], [4.85, 40]]), // the candyfloss and popcorn counters (autumn pumpkins)
   note: Object.freeze({ n: 4, life: 2.1, rise: 1.5, size: 1.0, rim: 5.3, y: 2.2 }), // the notes puff out past the merry-go-round's edge on the side she is on and rise to its canopy (rim: just past MGR.canopyR; y: well under MGR.canopyY, so the whole rise is in the camera's frame; a test checks)
