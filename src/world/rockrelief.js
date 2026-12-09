@@ -175,7 +175,7 @@ function capTopFor(r, masses) {
 const inClosed = (s, x, z, e = 0) => x >= s.minX - e && x <= s.maxX + e && z >= s.minZ - e && z <= s.maxZ + e;
 const inOpen = (s, x, z) => x > s.minX && x < s.maxX && z > s.minZ && z < s.maxZ;
 
-export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] }) {
+export function createRockRelief(/** @type {import('../types/worldprops.js').RockReliefArgs} */ { walks, masses, ceilings, seed = 0, keep = [] }) {
   const all = [...walks, ...masses];
   const frame = {
     minX: Math.min(...all.map((s) => s.minX)),

@@ -13,7 +13,7 @@
 // Reduced motion: the dust, the warmth and the far glow stay (they only fade slowly); no wave and no pulse; the hum is kept. Lite: smaller pools. Bare rung: nothing is built.
 // Draws no random number and reads no clock (time arrives as `t`). Memory is fixed: every array here is made once. Audio is the game's own object and optional-safe.
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn } from '../cues.js';
 import { planBeauty2, ZONE_RGB } from './crystaldecor.js';
 import { crystalY, CRYSTAL_BOUNDS } from './crystalplan.js';
 import { humNote } from './crystallife.js';
@@ -48,7 +48,8 @@ export function spriteAtlas() {
   const dot = g.createRadialGradient(32, 32, 0, 32, 32, 31); [[0, 1], [0.25, 0.66], [0.5, 0.38], [0.75, 0.14], [1, 0]].forEach(([o, a]) => dot.addColorStop(o, `rgba(255,255,255,${a})`)); g.fillStyle = dot; g.fillRect(0, 0, 64, 64);
   const poly = (pts, ox, shade) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(ox + x, y) : g.moveTo(ox + x, y))); g.closePath(); g.fillStyle = `rgb(${shade},${shade},${shade})`; g.fill(); };
   poly([[32, 2], [21, 16], [32, 14]], 64, 255); poly([[32, 2], [32, 14], [43, 16]], 64, 214); poly([[21, 16], [32, 14], [32, 62], [18, 58]], 64, 232); poly([[32, 14], [43, 16], [46, 58], [32, 62]], 64, 168); // a pointed prism, lit from the left
-  poly([[32, 3], [37, 27], [61, 32], [37, 37], [32, 61], [27, 37], [3, 32], [27, 27]], 128, 255); // a four-point star
+  if (cuesOn()) { g.fillStyle = '#fff'; g.beginPath(); g.arc(160, 32, 17, 0, 7); g.fill(); } // ?cues=1: a round bead
+  else poly([[32, 3], [37, 27], [61, 32], [37, 37], [32, 61], [27, 37], [3, 32], [27, 27]], 128, 255); // a four-point star
   const glow = g.createRadialGradient(160, 32, 0, 160, 32, 12); glow.addColorStop(0, 'rgba(255,255,255,0.9)'); glow.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = glow; g.fillRect(148, 20, 24, 24);
   poly([[32, 4], [50, 58], [14, 58]], 192, 255); // an ear
   const tex = new THREE.CanvasTexture(cv); tex.needsUpdate = true; return tex;

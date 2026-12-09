@@ -39,10 +39,10 @@ const WALKING = 0.3;
 const TURN = 4;
 
 const TAU = 2 * Math.PI;
-const wrap = (a) => a - TAU * Math.round(a / TAU);
-const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+const wrap = (/** @type {number} */ a) => a - TAU * Math.round(a / TAU);
+const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (v < lo ? lo : v > hi ? hi : v);
 
-export function aimHead(cat, target, dt, pose, moveSpeed = 0) {
+/** @param {import('three').Object3D} cat @param {{ x: number, y: number, z: number } | null | undefined} target @param {number} dt @param {string} pose */ export function aimHead(cat, target, dt, pose, moveSpeed = 0) {
   const ud = cat?.userData;
   const head = ud?.parts?.head;
   if (!head) return;
@@ -98,7 +98,7 @@ export function aimHead(cat, target, dt, pose, moveSpeed = 0) {
 
 export const NOTICE_MAX_SPEED = 3.5 * 0.85;
 
-export function aimNotice(cat, target, dt, moveSpeed = 0, opts) {
+/** @param {import('three').Object3D} cat @param {{ x: number, y: number, z: number } | null | undefined} target @param {number} dt @param {{ kind?: string, pose?: string }} [opts] */ export function aimNotice(cat, target, dt, moveSpeed = 0, opts) {
   const ud = cat?.userData;
   const head = ud?.parts?.head;
   if (!head) return 0;
