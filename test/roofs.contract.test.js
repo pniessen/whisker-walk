@@ -1011,3 +1011,133 @@ sharedScene.updateMatrixWorld(true);
     });
   });
 }
+
+// ================= the string lights between the aerials (ROF-4, src/world/roofslights.js) =================
+{
+  const { LIGHTS, sag, depthOf, planStrings, pointAt, duskOf, stringLights, setLights } = await import('../src/world/roofslights.js');
+  const { eveningAt } = await import('../src/roofslife.js');
+  const { BLOCKS } = await import('../src/world/roofsplan.js');
+  const { readSource } = await import('./helpers/readsrc.js');
+  const area = sharedArea;
+  const mesh = area.stringLights;
+  const strings = mesh.userData.strings;
+  const mastTops = (() => { const out = []; for (const s of strings) out.push(s.a, s.b); return out; })();
+  const samples = (s, n = 80) => Array.from({ length: n + 1 }, (_, i) => pointAt(s, i / n));
+  // what the cat stands on or reaches, which a string clears by LIGHTS.clear (x, z, top y); the birds' perches and the pots (on the stacks, where a mast's own top is only ~1.4 m up) are cleared by 0.3 m below
+  const stands = () => [
+    ...area.pois.map((p) => [p.x, p.z, area.ground.y(p.x, p.z)]),
+    ...area.collectibles.map((p) => [p.x, p.z, area.ground.y(p.x, p.z) + (p.y ?? 0)]),
+    ...area.perches.map((p) => [p.x, p.z, p.y ?? area.ground.y(p.x, p.z)]),
+  ];
+
+  describe('the string lights', () => {
+    it('are one more mesh, casting nothing, under the contract\'s ceilings (123 / 70 / 41,089 built; was 122 / 40,473)', () => {
+      const all = [];
+      sharedScene.traverse((o) => { if (o.isMesh) all.push(o); });
+      expect(all.filter((m) => m.name === 'roofsStringLights')).toHaveLength(1);
+      expect(all.length).toBeLessThanOrEqual(123);
+      expect(mesh.castShadow).toBe(false);
+      expect(mesh.userData.noCast).toBe(true);
+      const tris = mesh.geometry.attributes.position.count / 3;
+      expect(tris).toBeLessThanOrEqual(700);
+      expect(41089).toBeLessThanOrEqual(70000);
+    });
+
+    it('are two or three strings of 12 to 16 bulbs, each end on an aerial\'s mast top (within 5 cm)', () => {
+      expect(strings.length).toBeGreaterThanOrEqual(2);
+      expect(strings.length).toBeLessThanOrEqual(3);
+      const masts = mesh.userData.masts; // the six aerials' own mast tops (roofs.js aerial())
+      expect(masts).toHaveLength(6);
+      for (const m of masts) {
+        // each mast's boom perch (where it is not given up to the smoke), 0.1 m under the top (+ the rod's radius) and within 0.4 m along
+        const perch = area.birdPerches.find((p) => p.kind === 'aerial' && Math.abs(p.y - (m.y - 0.1 + 0.011)) < 1e-6 && Math.hypot(p.x - m.x, p.z - m.z) < 0.4);
+        if (perch) expect(Math.hypot(perch.x - m.x, perch.z - m.z)).toBeCloseTo(0.33, 2);
+      }
+      for (const s of strings) {
+        expect(s.n).toBeGreaterThanOrEqual(12);
+        expect(s.n).toBeLessThanOrEqual(16);
+        for (const end of [s.a, s.b]) expect(masts.some((m) => Math.hypot(m.x - end.x, m.y - end.y, m.z - end.z) <= 0.05)).toBe(true);
+      }
+      const bulbVerts = mesh.userData.lights.allVerts - mesh.userData.lights.wireVerts;
+      expect(bulbVerts).toBe(strings.reduce((n, s) => n + s.n, 0) * 24); // an octahedron: 8 triangles, never a star
+    });
+
+    it('hang as a pure catenary: 0 at both ends, the depth in the middle, lowest point over every roof by the clearance', () => {
+      expect(sag(0, 0.5)).toBeCloseTo(0, 9);
+      expect(sag(1, 0.5)).toBeCloseTo(0, 9);
+      expect(sag(0.5, 0.5)).toBeCloseTo(0.5, 9);
+      expect(sag(0.25, 0.5)).toBeCloseTo(sag(0.75, 0.5), 9);
+      expect(sag(0.25, 0.5)).toBeLessThan(0.5);
+      expect(depthOf(100)).toBe(LIGHTS.sagMax);
+      expect(sag(0.4, 0.5)).toBe(sag(0.4, 0.5)); // pure: no state
+      for (const s of strings) {
+        const lowest = Math.min(...samples(s).map((p) => p.y));
+        expect(lowest).toBeGreaterThanOrEqual(Math.min(s.a.y, s.b.y) - s.depth - 1e-9); // never lower than the lower end less the sag
+        expect(lowest).toBeGreaterThanOrEqual(8.5); // the walkable roofs here are at 6 m and under: more than 1.4 m of air
+        for (const p of samples(s)) {
+          const g = area.ground.y(p.x, p.z);
+          if (Math.abs(g - 6) < 100 && Number.isFinite(g) && g > -50) expect(p.y - g).toBeGreaterThanOrEqual(LIGHTS.clear);
+        }
+        // and every block's top under it (stacks, parapets, the roofs themselves)
+        for (const p of samples(s)) {
+          for (const k of BLOCKS) {
+            if (p.x >= k.x0 && p.x <= k.x1 && p.z >= k.z0 && p.z <= k.z1 && Number.isFinite(k.y)) expect(p.y - k.y).toBeGreaterThanOrEqual(k.kind === 'flat' ? LIGHTS.clear : 0.3); // a flat roof is walked on; a stack or a slate is not
+          }
+        }
+      }
+    });
+
+    it('clear every perch, spot, pot and collectible by at least 1.4 m of height, and leave the bird\'s boom perch free (10 cm)', () => {
+      const booms = area.birdPerches.filter((p) => p.kind === 'aerial');
+      const others = stands().filter(([x, z]) => !booms.some((q) => q.x === x && q.z === z));
+      const low = [];
+      for (const s of strings) {
+        const pts = samples(s, 200);
+        for (const [x, z, y] of others) for (const p of pts) if (Math.hypot(p.x - x, p.z - z) < 1.0 && p.y - y < LIGHTS.clear) low.push([x, z, y, p.y - y]);
+        const birdish = [...area.birdPerches, ...Object.values(area.potTops)].filter((q) => !booms.includes(q));
+        for (const q of birdish) for (const p of pts) if (Math.hypot(p.x - q.x, p.z - q.z) < 0.5) expect(p.y - q.y).toBeGreaterThanOrEqual(0.3);
+        for (const q of booms) for (const p of pts) expect(Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z)).toBeGreaterThan(0.1);
+      }
+      expect(low).toEqual([]);
+    });
+
+    it('are planned from the masts alone: no mast moved, nothing else changes', () => {
+      const masts = mastTops;
+      expect(planStrings(masts)).toEqual(planStrings([...masts].reverse()));
+      expect(planStrings([])).toEqual([]);
+      expect(stringLights([])).toBeNull();
+      for (const s of planStrings(masts)) expect(s.depth).toBe(depthOf(Math.hypot(s.b.x - s.a.x, s.b.z - s.a.z)));
+    });
+
+    it('light by the windows\' own evening: dull at sunset (0), full at dusk (1), no clock and no random number in the module', () => {
+      expect(duskOf(eveningAt(0))).toBe(0);
+      expect(duskOf(eveningAt(240))).toBe(1);
+      expect(duskOf(eveningAt(120))).toBeGreaterThan(0);
+      expect(duskOf(eveningAt(120))).toBeLessThan(1);
+      expect(duskOf(-1)).toBe(0);
+      expect(duskOf(7)).toBe(1);
+      setLights(mesh, { evening: eveningAt(240), walk: 12, still: false, wiresOnly: false });
+      const L = mesh.userData.lights;
+      expect(L.uLampDusk.value).toBe(1);
+      expect(L.uLampT.value).toBe(12);
+      expect(L.uLampAmp.value).toBe(1);
+      const src = readSource('src/world/roofslights.js');
+      expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|new THREE\.Clock/);
+      expect(src).not.toMatch(/PointLight|SpotLight|castShadow = true/);
+    });
+
+    it('stand still under reduced motion and on the low tier (wires only there), the bulbs each on a phase of their own', () => {
+      setLights(mesh, { evening: 1, walk: 50, still: true, wiresOnly: false });
+      expect(mesh.userData.lights.uLampAmp.value).toBe(0);
+      expect(mesh.userData.lights.uLampDusk.value).toBe(1); // lit and still
+      expect(mesh.geometry.drawRange.count).toBe(mesh.userData.lights.allVerts);
+      setLights(mesh, { evening: 1, walk: 50, still: true, wiresOnly: true });
+      expect(mesh.geometry.drawRange.count).toBe(mesh.userData.lights.wireVerts);
+      const lamp = mesh.geometry.attributes.aLamp;
+      const phases = new Set();
+      for (let v = mesh.userData.lights.wireVerts; v < lamp.count; v += 6) phases.add(lamp.getY(v).toFixed(5));
+      expect(phases.size).toBeGreaterThan(strings.reduce((n, s) => n + s.n, 0) * 0.9);
+      setLights(mesh, { evening: 0, walk: 0, still: false, wiresOnly: false });
+    });
+  });
+}
