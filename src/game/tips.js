@@ -14,6 +14,7 @@
 // session.hints (setBlocked(true) while one of its steps is open).
 
 import { createHints } from '../hints.js';
+import { questForSigns } from './questpause.js';
 import { line } from '../tutorialwords.js';
 import { onTv } from '../tvseam.js';
 import { bus } from '../events.js';
@@ -158,7 +159,7 @@ export function walkFacts(session, { player, state }, f = {}) {
   f.nearBox = (session.areaData.boxes ?? []).some((b) => dist(b, cat) < BOX_NEAR_M);
 
   f.helpInView = false;
-  if (session.quest?.state === 'offered' && session.questGiver) {
+  if (questForSigns(session, session.quest)?.state === 'offered' && session.questGiver) { // (no "someone needs help" tip while a place job is open)
     const p = villagerPos(session.questGiver, helpAt);
     f.helpInView = dist(p, cat) < HELP_NEAR_M && ahead(cat, fwd, p);
   }

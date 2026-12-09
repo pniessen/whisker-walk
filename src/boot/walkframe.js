@@ -17,6 +17,7 @@ import { shareYarn, toyForState } from '../game/yarnshare.js';
 import { sheetTopFrom } from '../sheettop.js';
 import { tickAutoSniff } from '../game/autosniff.js';
 import { coop } from '../coopseam.js';
+import { questForSigns } from '../game/questpause.js';
 import { raceResult } from '../raceweekhook.js';
 
 // What init() handed over (see createWalkFrame), and the frame's own state, kept between frames.
@@ -426,7 +427,7 @@ function walkFrame() {
       mapView.cz = session.cat.position.z;
       mapView.heading = Math.atan2(-f.x, -f.z);
       mapFrame.race = session.race;
-      mapFrame.quest = session.quest;
+      mapFrame.quest = questForSigns(session, session.quest);
       mapFrame.scenics = session.areaData.scenics;
       mapFrame.visitedScenics = session.scenicsVisited;
       mapFrame.camp = session.campMarker;

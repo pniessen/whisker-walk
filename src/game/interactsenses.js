@@ -8,6 +8,7 @@
 
 import { hasSkill } from '../skills.js';
 import { questTrailStep } from '../questscent.js';
+import { questForSigns } from './questpause.js';
 import { FLAT_GROUND } from '../ground.js';
 import { GIFT_LEAVE_RANGE } from '../gifts.js';
 import { isBrave } from '../catstats/effects.js';
@@ -92,7 +93,7 @@ export function createInteractSenses({ progression, hud, audio, log, player, get
     // wall clock the other sense throttles use.
     const sinceLay = now - (s.questTrailAt ?? -Infinity);
     const qt = questTrailStep({
-      quest: s.quest, scent: s.scent, catPos: catP,
+      quest: questForSigns(s, s.quest), scent: s.scent, catPos: catP,
       since: sinceLay, reducedMotion: !!getSession?.()?.reducedMotion,
     });
     if (qt.laid) s.questTrailAt = now;

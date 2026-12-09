@@ -1,9 +1,10 @@
 // One thing on the E button (clarity pass). While a job, story or errand step is open and its target is within reach, the walk's other offers
 // (a stray's nose, an acorn, a mark, a nap) and other systems' tips keep quiet; they are back the moment the step is done or she walks away.
+import { questForSigns } from './questpause.js';
 export const STEP_NEAR = 5; // metres
 
 /** @typedef {{ x: number, z: number }} Spot */
-/** @typedef {{ near?(at: Spot): boolean }} Asks */
+/** @typedef {{ near?(at: Spot): boolean, active?: boolean }} Asks */
 /** @typedef {{ job?: Asks | null, story?: Asks | null, errands?: Asks | null, quest?: { state: string, target?: unknown } | null, farm?: { jobs?: { objective?(): { target?: unknown } | null | undefined } | null } | null }} Walk */
 
 export const nearAny = (/** @type {Spot} */ at, /** @type {unknown[]} */ points) =>
@@ -12,5 +13,5 @@ export const nearAny = (/** @type {Spot} */ at, /** @type {unknown[]} */ points)
 // `own`: the place's own mission already offers a line here. A place job answers with its own reach (jobs/shared.js HUSH).
 export function stepNear(/** @type {Walk} */ s, /** @type {Spot} */ at, /** @type {unknown} */ own) {
   return !!(own || s.job?.near?.(at) || s.story?.near?.(at) || s.errands?.near?.(at)
-    || nearAny(at, [s.quest?.state === 'active' ? s.quest.target : null, s.farm?.jobs?.objective?.()?.target]));
+    || nearAny(at, [questForSigns(s, s.quest)?.state === 'active' ? s.quest?.target : null, s.farm?.jobs?.objective?.()?.target]));
 }

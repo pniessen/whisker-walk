@@ -30,6 +30,7 @@ import { REST_PROMPTS } from '../rests.js';
 import { note } from '../diagnostics.js';
 import { lessonOpen } from './straycare.js';
 import { stepNear } from './stepnear.js';
+import { questPaused, syncQuestSigns } from './questpause.js';
 import { overDeck, yarnInReach, CARRY_REACH } from './interactcarry.js';
 
 // How far off the cat spots the Gorge's goat for the journal: past its 6 m
@@ -185,7 +186,7 @@ function ladderA(s, catP, g, perchWorldY, k) {
       setPrompt('E — dig it up');
     }
   }
-  if (!s.prompt && s.quest && s.questGiver) {
+  if (!s.prompt && s.quest && s.questGiver && !questPaused(s)) { // (a quest waits while a place job is open: questpause.js)
     if (s.quest.state === 'offered' &&
         villagerPos(s.questGiver, _vpos).distanceTo(catP) < 2.5) {
       s.prompt = { kind: 'quest-accept' };
@@ -601,7 +602,10 @@ function ladderC(s, catP, g, lesson, k, hushed) {
   // an unchanged readout touches nothing). Only while the quest is active:
   // after completion the accept/complete paths own the objective text, and
   // den walks have no quest at all.
-  if (s.quest?.state === 'active' && s.quest.target) {
+  syncQuestSigns(s);
+  if (s.quest?.state === 'active' && s.quest.target && questPaused(s)) {
+    hud.setObjective(null); // (the quest's line waits while a place job is open; the next free frame sets it again)
+  } else if (s.quest?.state === 'active' && s.quest.target) {
     hud.setObjective(
       s.quest.texts.objective,
       Math.hypot(s.quest.target.x - catP.x, s.quest.target.z - catP.z),
