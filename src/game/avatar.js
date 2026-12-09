@@ -327,7 +327,7 @@ export function createAvatarUpdater({
     // remote works out its own water look from where this cat is. The new
     // fight states go out as states every build knows (R8); the drawn pose
     // below stays `pose`.
-    s.pose = wirePose(pose); cat.userData.stretchT = pose === 'stretch' ? Math.min(1, Math.max(0, 1 - s.stretchTime)) : undefined; // how far through the wake-up stretch (cat/stretchease.js)
+    s.pose = wirePose(pose); cat.userData.stretchT = pose === 'stretch' ? Math.min(1, Math.max(0, 1 - s.stretchTime)) : undefined; cat.userData.scaredT = pose === 'scared' ? (cat.userData.scaredT === undefined ? 0 : cat.userData.scaredT + dt) : undefined; cat.userData.scaredLeft = s.freezeTime; // how far through the wake-up stretch (cat/stretchease.js); how long scared, how long left (cat/scaredease.js)
     const reducedMotion = settings.get('reducedMotion');
     const ws = player.waterState;
     const sp = shakeProgress(ws), amount = Math.sin(Math.PI * sp); cat.userData.shakeP = sp > 0 ? sp : undefined; // the shake's wave reads the progress (cat/shakewave.js)
