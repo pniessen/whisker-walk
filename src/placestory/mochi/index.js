@@ -364,8 +364,7 @@ function createMochi(session, walk, extra) {
   }
 
   function draw(/** @type {Obj} */ k, /** @type {import('./pose.js').Pose} */ pose) {
-    drawn = pose;
-    k.userData.noNuzzle = away(); // (the walk's own nuzzle offer too: kitten.js)
+    drawn = pose; k.userData.noNuzzle = away(); // (the walk's own nuzzle offer too: kitten.js)
     k.position.y += mode === 'follow' && lesson.s.phase === 'try' ? 0 : pose.y; // (the try puts its own lift in)
     k.rotation.y = yaw + pose.yaw;
     k.rotation.x = pose.pitch; k.rotation.z = pose.roll;
@@ -396,7 +395,6 @@ export function joinMochi(session, inner, o) {
   return {
     ...inner, // every hook the place's story has, so the walk never calls one that is not there; those below add Mochi's part or answer with no story
     host: inner?.host,
-    afterCamera: (/** @type {number} */ dt) => inner?.afterCamera?.(dt),
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('three').Vector3} */ catPos) {
       inner?.update?.(dt, t, catPos);
       safe(() => mochi.update(dt, catPos));

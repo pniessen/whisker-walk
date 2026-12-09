@@ -157,8 +157,7 @@ function buildJob(ctx, undo) {
   const box = createJobBox(ctx.hudRoot, { reduced, onTap: () => api.ask() });
   undo.push(() => box.dispose());
   const showBox = () => box.set({ heading: premiseText, stamps: run.stamps(), current: run.index });
-  showBox();
-  const wait = firstStepWait(recipe.steps[0], recipe.steps[1], session.cat?.position); // from where she stands as the card comes
+  showBox(); const wait = firstStepWait(recipe.steps[0], recipe.steps[1], session.cat?.position); // from where she stands as the card comes
 
   // ---- per-step machinery: kindslive.js owns the hand-off, beacon, watcher, mover, actors and the kind's own part ----------
   let stepIndex = -1;
