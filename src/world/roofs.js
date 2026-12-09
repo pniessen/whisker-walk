@@ -17,7 +17,7 @@ import { createRoofsLife, mixHex } from '../roofslife.js';
 import { DRAWN_ID, ROOFS_BIRDS, flockPerches, perchIndex, roofsCritterSpawns } from './roofsflock.js';
 import { handAngles } from './clockhands.js';
 import { roofsBeauty } from './roofsbeauty.js'; import { addNook } from './roofsnook.js'; import { roofPuddleSpots, roofPuddleMesh } from './roofspuddles.js';
-import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js'; import { addWindowFlicker } from './roofsglow.js';
+import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js'; import { addWindowFlicker } from './roofsglow.js'; import { planStrings, stringLights } from './roofslights.js';
 
 // =============================================================================
 // THE ROOFTOPS, DRAWN (Rooftops step 2). Every position comes from
@@ -550,7 +550,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water, wind } = /** @t
     alley.name = 'roofsAlley';
     const AK = makeKit('roofsAlley');
     drawAlley(AK, alley, M, ground);
-    /** @type {{ id: string, kind: string, x: number, y: number, z: number }[]} */ const drawn = []; // the birds' drawn perches (the header)
+    /** @type {{ id: string, kind: string, x: number, y: number, z: number }[] & { masts?: { x: number, y: number, z: number }[] }} */ const drawn = []; // the birds' drawn perches (the header)
     drawYards(AK, alley, M, drawn);
     const pots = /** @type {{ x: number, z: number }[]} */ ([]); // the beauty round (roofsbeauty.js): moss, litter, splashes, weeds and pot plants, into the alley kit paint bucket
     roofsBeauty({
@@ -588,7 +588,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water, wind } = /** @t
     // every window of the place: one mesh on the one atlas
     const panes = new THREE.Mesh(addWindowFlicker(mergeGeometries([addWindowQuads(windows).geometry, upQuads(skyWindows)]), windows, M.windows), M.windows);
     panes.name = 'roofsWindows';
-    terrace.add(finish(panes, true));
+    terrace.add(finish(panes, true)); const strings =stringLights(planStrings(drawn.masts ?? [])); if (strings) { strings.userData.masts = drawn.masts; terrace.add(strings); } // ROF-4 (roofslights.js): string lights between the aerials, one noCast mesh
 
     const lamp = b.lampPost(ALLEY_LAMP.x, ALLEY_LAMP.z);
     lamp.name = 'roofsAlleyLamp';
@@ -610,7 +610,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water, wind } = /** @t
       scenics: plan.scenics.map((c) => ({ ...c })),
       critterSpawns: [], // the birds, below: one critter each, at its home (step 3)
       moments: [],
-      puddles: [], roofPuddles: dampMesh, // puddles stays empty: the cat balks at an area's puddles (avatar.js), and these are damp patches
+      puddles: [], roofPuddles: dampMesh, stringLights: strings, // puddles stays empty: the cat balks at an area's puddles (avatar.js), and these are damp patches
       groundBounce: ROOFS_GROUND_COLOR,
       skyDusk: { ...SKY_DUSK },
       skySunset: { ...SKY_SUNSET },
@@ -1303,7 +1303,7 @@ function aerial(/** @type {(geo: THREE.BufferGeometry) => unknown} */ put, /** @
     put(wire(at(AERIAL.boom[0]), at(AERIAL.boom[1]), AERIAL.rod));
     for (const [t, half] of AERIAL.elements) put(wire(at(t, -half), at(t, half), AERIAL.rod * 0.8));
     const perch = at(AERIAL.perch);
-    return { x: perch.x, y: y + AERIAL.rod, z: perch.z };
+    return { x: perch.x, y: y + AERIAL.rod, z: perch.z, mast: { x: mx, y: top, z: mz } }; // `mast`: the mast's top, where roofslights.js hangs a string
   }
   return null;
 }
@@ -1328,7 +1328,7 @@ function dish(/** @type {(geo: THREE.BufferGeometry, color: number) => unknown} 
 
 // --- the terrace: the houses, their extensions and outriggers, the slates,
 // the flat roofs, the stacks and every window.
-function drawTerrace(/** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {(x: number, y: number, z: number, nx: number, nz: number, w: number, h: number, cell?: number) => unknown} */ win, /** @type {ReturnType<typeof roofsArea>['ground']} */ ground, /** @type {{ id: string, kind: string, x: number, y: number, z: number }[]} */ drawn) {
+function drawTerrace(/** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /** @type {ReturnType<typeof buildMaterials>} */ M, /** @type {(x: number, y: number, z: number, nx: number, nz: number, w: number, h: number, cell?: number) => unknown} */ win, /** @type {ReturnType<typeof roofsArea>['ground']} */ ground, /** @type {{ id: string, kind: string, x: number, y: number, z: number }[] & { masts?: { x: number, y: number, z: number }[] }} */ drawn) {
   const K = makeKit('roofsTerrace');
   // `color`: whose brick (lookOf(k).wall), or a colour of its own
   const wall = (/** @type {THREE.BufferGeometry} */ geo, color = /** @type {number | THREE.Color | ((x: number, y: number) => THREE.Color) | null} */ (null)) => K.put('wall', M.wall, geo, { tile: TILE.brick, color });
@@ -1469,7 +1469,7 @@ function drawTerrace(/** @type {THREE.Group<THREE.Object3DEventMap>} */ group, /
     group.add(own(s.id, M.wall, quarters.map((q) => box(...proud(q), q.y0, s.y, q.z0, q.z1)), { tile: TILE.brick, color: brick, tag: { block: s.id } }));
     for (const q of quarters) { const [x0, x1] = proud(q); wall(box(x0 - 0.06, x1 + 0.06, s.y - 0.16, s.y - 0.06, q.z0 - 0.06, q.z1 + 0.06), brick); } // the oversailing course
     const mast = AERIAL_STACKS.has(s.id) ? aerial(iron, s, quarters, ground) : null;
-    if (mast) drawn.push({ id: DRAWN_ID.aerial(s.x), kind: 'aerial', ...mast });
+    if (mast) { drawn.push({ id: DRAWN_ID.aerial(s.x), kind: 'aerial', x: mast.x, y: mast.y, z: mast.z }); (drawn.masts ??= []).push(mast.mast); }
     for (const side of [-1, 1]) {
       // a pot each side of the ridge's line, on the quarters that reach it
       const reach = quarters.filter((q) => (side < 0 ? s.z - q.z0 : q.z1 - s.z) >= STACK.pot + 0.13);
