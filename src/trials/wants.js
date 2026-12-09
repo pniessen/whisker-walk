@@ -20,7 +20,7 @@ export function createWants({ scene, cat, reducedMotion = false, held }, courses
   const amp = reducedMotion ? 0.4 : 1;
   const list = courses.filter((c) => c.want).map((c) => {
     const w = /** @type {NonNullable<Course['want']>} */ (c.want);
-    const badge = badgeSprite(ICONS[c.skill] ?? '');
+    const badge = badgeSprite(/** @type {Record<string, string>} */ (ICONS)[c.skill] ?? '');
     if (badge) { badge.position.set(w.badge.x, w.badge.y, w.badge.z); scene.add(badge); }
     return { skill: c.skill, w, badge, last: -AGAIN, t0: -1, squirrel: /** @type {ReturnType<typeof makeProp> | null} */ (null) };
   });
