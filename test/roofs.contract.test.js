@@ -872,3 +872,142 @@ sharedScene.updateMatrixWorld(true);
   });
 
 }
+
+// ================= the Long Leap job, which opens The Magpie's Stash (docs/superpowers/specs/2026-12-09-long-leap-job-design.md) =================
+{
+  await import('./helpers/jobtools.js');
+  const R = await import('../src/world/roofsplan.js');
+  const { BASE_ABILITIES } = await import('../src/traversal.js');
+  const { floodTraversal } = await import('./helpers/traversalflood.js');
+  const { checkRecipeHooks } = await import('./helpers/recipehooks.js');
+  const D = await import('../src/jobs/places/roofsdata.js');
+  const { RECIPES } = await import('../src/jobs/places/roofs.js');
+  const { validateJob } = await import('../src/jobs/recipe.js');
+  const { ENDINGS } = await import('../src/jobs/live.js');
+  const { LINES } = await import('../src/jobs/jobwords.js');
+  const { JOB_SET } = await import('../src/jobs/jobset.js');
+  const { planJobs } = await import('../src/jobs/index.js');
+  const { walkQuietFacts, quietMoment } = await import('../src/trials/hookup.js');
+  const { storyDue } = await import('../src/placestory/roofs/rules.js');
+  const { LONG_LEAP_ROOFS } = await import('../src/trials/longleap-roofs.js');
+  const { createWants } = await import('../src/trials/wants.js');
+  const { wantsTrialChunk } = await import('../src/game/trialhook.js');
+
+  const JOB = RECIPES.find((r) => r.id === 'roofs-long-leap');
+  const T = R.ROOFS_TRAVERSAL;
+  const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const READY = { feats: { leap: 15 }, skills: [] }; // an old (unconverted) save whose Long Leap bar is full: the trial is ready
+  const HELD = { feats: { leap: 15 }, skills: ['long-leap'] };
+
+  describe('the Long Leap job: the recipe', () => {
+    it('is a fourth Rooftops job, valid, with every hook it names, needing the trial to be ready', () => {
+      expect(JOB.place).toBe('roofs');
+      expect(validateJob(JOB)).toEqual([]);
+      expect(checkRecipeHooks(JOB, [1, 2, 3])).toEqual([]);
+      expect(ENDINGS[JOB.ending]).toBeTypeOf('function');
+      expect(JOB.needs).toEqual(['longleap']);
+      expect(JOB.steps.map((s) => s.kind)).toEqual(['listen', 'follow', 'reach']);
+      expect(JOB_SET.find((r) => r.id === 'roofs-long-leap')).toMatchObject({ place: 'roofs', stats: ['agility', 'courage'] });
+    });
+    it('only step 3 lets the trial\'s offer through, and no step carries words', () => {
+      expect(JOB.steps.map((s) => s.offerOk === true)).toEqual([false, false, true]);
+      for (const st of JOB.steps) for (const key of ['text', 'line', 'hint', 'label', 'say', 'toast', 'title', 'words', 'caption']) expect(st[key]).toBeUndefined();
+    });
+    it('is dealt only while the trial is ready (the walk\'s `can`), and an older recipe set is unchanged', () => {
+      const ids = (can) => planJobs('roofs', { can, search: '' }).map((r) => r.id);
+      expect(ids((n) => n !== 'longleap')).toEqual(['roofs-pigeon', 'roofs-kite', 'roofs-chimneys']);
+      expect(ids(() => true)).toContain('roofs-long-leap');
+    });
+    it('the premise and the finish exist, fit in 90 characters, and the finish points at the lantern roof where the magpie is', () => {
+      for (const which of ['premise', 'finish']) expect(LINES[JOB[which]].length).toBeLessThanOrEqual(90);
+      expect(LINES[JOB.finish]).toMatch(/magpie/);
+    });
+    it('each handoff is within sight (or hearing) of where the last step ended; step 3 starts where step 2 ends', () => {
+      for (let i = 1; i < JOB.steps.length; i++) expect(d2(JOB.steps[i - 1].where, JOB.steps[i].handoff.at)).toBeLessThanOrEqual(JOB.steps[i].handoff.sound ? 45 : 30);
+      expect(d2(JOB.steps[1].where, JOB.steps[2].handoff.at)).toBeLessThan(0.01);
+    });
+  });
+
+  describe('the Long Leap job: where things are (on the baseline moves, no skill)', () => {
+    const area = R.roofsArea();
+    const flood = floodTraversal(area, { abilities: BASE_ABILITIES });
+    const reach = flood.reachable(flood.regionAt(R.ROOFS_SPAWN.x, R.ROOFS_SPAWN.z));
+    const onRoof = (p) => { const r = flood.regionAt(p.x, p.z, p.y); return r >= 0 && reach.has(r); };
+    it('the pigeon\'s perches stand on roofs of the height they say, all reached from the spawn without Long Leap', () => {
+      const onRail = (p) => T.crossings.some((c) => c.kind === 'ridge' && p.y === c.points[0].y && p.x >= c.points[0].x && p.x <= c.points[c.points.length - 1].x && Math.abs(p.z - c.points[0].z) < 0.01);
+      for (const p of D.LL_PATH) {
+        if (onRail(p)) { expect(onRoof({ x: 20.15, z: 7.5, y: p.y }), 'the ridge\'s own end is reached').toBe(true); continue; } // on a ridge: the crossing's rail
+        expect(Math.abs(area.ground.y(p.x, p.z) - p.y), `ground at ${p.x}, ${p.z}`).toBeLessThan(0.06);
+        expect(onRoof(p), `reach ${p.x}, ${p.z}, ${p.y}`).toBe(true);
+      }
+      expect(onRoof(D.LL_RIM)).toBe(true); // the tank's rim, where the lock is
+      expect(onRoof({ x: D.LL_NOTICE.x, z: D.LL_NOTICE.z, y: 11.1 })).toBe(true);
+    });
+    it('no baseline route reaches the thimble: it lies on the lantern roof, across the gap only Long Leap crosses', () => {
+      expect(Math.abs(area.ground.y(D.THIMBLE.x, D.THIMBLE.z) - D.THIMBLE.y)).toBeLessThan(0.06);
+      expect(onRoof(D.THIMBLE)).toBe(false);
+    });
+    it('the perches are no more than 12 m apart, and the three leaps are the plan\'s side-return gaps, west', () => {
+      for (let i = 1; i < D.LL_PATH.length; i++) expect(d2(D.LL_PATH[i - 1], D.LL_PATH[i])).toBeLessThanOrEqual(12.1);
+      const gaps = new Map(T.gaps.map((g) => [g.id, g]));
+      for (const [id, from, to] of [['return-9-west', 15.4, 13.1], ['return-8-west', 10.4, 8.1], ['return-7-west', 5.4, 3.1]]) {
+        const g = gaps.get(id);
+        expect(g, id).toBeTruthy();
+        expect(g.requires).toBeUndefined(); // a base move
+        expect(D.LL_PATH.some((p) => p.x === from && p.z === 18)).toBe(true);
+        expect(D.LL_PATH.some((p) => p.x === to && p.z === 18)).toBe(true);
+      }
+      expect(D.LL_START).toMatchObject({ x: LONG_LEAP_ROOFS.start.x, y: LONG_LEAP_ROOFS.start.y, z: LONG_LEAP_ROOFS.start.z });
+      const lantern = T.gaps.find((g) => g.id === 'long-lantern');
+      expect(lantern.requires).toBe('long-leap');
+      expect(d2(lantern.from, D.LL_RIM)).toBeLessThan(0.1);
+    });
+  });
+
+  describe('the Long Leap job: the lock, the offer and the story', () => {
+    it('the course has its want on the tank\'s rim: a badge that flashes once on the look, gone when the skill is held', () => {
+      const w = LONG_LEAP_ROOFS.want;
+      expect(w).toMatchObject({ motion: 'crouch', look: 'long-lantern' });
+      expect(d2(w.at, LONG_LEAP_ROOFS.hoops.at(-1))).toBeLessThan(0.5);
+      let held = false, eye = null;
+      const cat = new THREE.Group(); cat.position.set(-25, 12.6, -34);
+      const scene = new THREE.Scene();
+      const wants = createWants({ scene, cat, held: () => held, looking: () => eye }, [LONG_LEAP_ROOFS]);
+      const badge = scene.children[0];
+      wants.update(1, false);
+      expect(badge.visible).toBe(true);
+      eye = 'long-lantern';
+      wants.update(1.1, false);
+      wants.update(1.4, false);
+      expect(badge.scale.x).toBeGreaterThan(0.95); // grown, flashing
+      wants.update(3, false);
+      expect(badge.scale.x).toBeCloseTo(0.9, 5); // the flash is over; one look is one flash
+      held = true;
+      wants.update(4, false);
+      expect(badge.visible).toBe(false);
+      wants.dispose();
+    });
+    it('the trial\'s chunk comes at every solo Rooftops walk (to draw the lock) and not at the lighthouse', () => {
+      expect(wantsTrialChunk({ feats: { leap: 3 }, skills: [] }, 'roofs', { solo: true })).toBe(true);
+      expect(wantsTrialChunk({ feats: { leap: 3 }, skills: [] }, 'lighthouse', { solo: true })).toBe(false);
+    });
+    it('the offer is let through while the job waits on the trial (step 3), and shut out by the job\'s other steps and a finished job\'s box', () => {
+      const live = (index, extra = {}) => ({ job: { active: true, recipe: JOB, run: { index }, ...extra } });
+      const facts = (s) => walkQuietFacts(s, {});
+      expect(facts(live(0)).jobBoxOpen).toBe(true);
+      expect(facts(live(1)).jobBoxOpen).toBe(true);
+      expect(facts(live(2)).jobBoxOpen).toBe(false);
+      expect(quietMoment(facts(live(2)))).toBe(true);
+      expect(facts({ job: { active: false, done: true, over: false, recipe: JOB, run: { index: 2 } } }).jobBoxOpen).toBe(true); // the finish box is up
+      expect(facts({ job: { active: true, recipe: RECIPES[0], run: { index: 2 } } }).jobBoxOpen).toBe(true); // another job: unchanged
+    });
+    it('the Magpie\'s Stash waits for the Long Leap: ready is no longer enough, a held skill is, and a story begun is never taken away', () => {
+      expect(storyDue(READY, { step: 0 })).toBe(false);
+      expect(storyDue({ ...READY, jobs: { last: {}, done: { 'roofs-long-leap': 1 }, album: {} } }, { step: 0 })).toBe(true); // the job done on this save, another cat ready
+      expect(storyDue({ feats: { leap: 3 }, skills: [] }, { step: 0 })).toBe(false);
+      expect(storyDue(HELD, { step: 0 })).toBe(true); // the job's trial gave it; a save that held it already is never stuck either
+      expect(storyDue(READY, { step: 1 })).toBe(true); // begun before: kept exactly
+      expect(storyDue({ feats: { leap: 0 }, skills: [] }, { step: 3 })).toBe(true);
+    });
+  });
+}
