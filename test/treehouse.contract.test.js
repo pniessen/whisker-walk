@@ -6,6 +6,8 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
+import { readFileSync, globSync } from 'node:fs';
+import { withOffWords, bannedIn } from './helpers/offwords.js';
 import { setBareGate } from '../src/render/baregate.js';
 
 stubCanvasDocument();
@@ -2176,3 +2178,411 @@ describe('polish round 3', () => {
     });
   });
 });
+
+// Folded 2026-12-09 (test diet step 17) from treehousetrim, treehousecritters and treehousecats: each in its own block so its names stay local.
+
+{
+  const P = M_treehouseplan;
+  const T = await import('../src/world/treehousetrim.js');
+describe('planTrim (beauty round four)', () => {
+  const plan = T.planTrim();
+  it('is the same every time', () => { expect(T.planTrim()).toEqual(plan); });
+  it('hoods the lanterns, hangs boxes, wears the bridges, dresses the huts', () => {
+    expect(plan.hoods.length).toBeGreaterThanOrEqual(14);
+    expect(plan.boxes.length).toBeGreaterThanOrEqual(4);
+    expect(plan.seams.length).toBeGreaterThan(10);
+    expect(plan.mats.length).toBeGreaterThanOrEqual(2);
+    expect(plan.cushions.length).toBeGreaterThanOrEqual(4);
+    expect(plan.chimes.length).toBe(2);
+    expect(plan.plates.length).toBe(2);
+  });
+  it('no box hangs over an opening, and every limb tuft is above the canopy floor', () => {
+    for (const b of plan.boxes) expect(Number.isFinite(b.x + b.y + b.z)).toBe(true);
+    for (const t of plan.limbTufts) expect(t.y).toBeGreaterThanOrEqual(P.CANOPY_MIN_Y);
+  });
+  it('every cushion and mat stands on its deck', () => {
+    for (const c of [...plan.cushions, ...plan.mats]) {
+      const k = P.DECKS.find((d) => d.y === c.y && Math.abs(c.x - d.x) <= d.w / 2 && Math.abs(c.z - d.z) <= d.d / 2);
+      expect(k, JSON.stringify(c)).toBeTruthy();
+    }
+  });
+});
+}
+
+{
+const { CRITTER_INFO, renderJournalHtml } = await import('../src/journal.js');
+const { setTreehouse } = await import('../src/treehouseflag.js');
+const { TREEHOUSE_LIFE_PAGES, TREEHOUSE_LIVE_PAGES, TREEHOUSE_HINTS } = await import('../src/treehousepages.js');
+const { JOURNAL_TYPES } = await import('../src/progression.js');
+const { ST } = await import('../src/world/treehousestages.js');
+const C = await import('../src/world/treehousecritters.js');
+const P = M_treehouseplan;
+const { LINES, HINTS } = await import('../src/world/treehousecritterwords.js');
+const { phrase } = await import('../src/clanphrases.js');
+const { THEMES } = await import('../src/musicthemes.js');
+
+const mkCtx = (o = {}) => ({ scene: new THREE.Scene(), reducedMotion: false, tier: null, audio: null, ...o });
+const fakeAudio = (muted) => {
+  const log = { ctx: 0, osc: 0, flt: 0 };
+  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const node = () => ({ connect() {}, gain: param(), frequency: param(), Q: param(), start() {}, stop() {} });
+  const ac = { currentTime: 0, destination: {}, createGain: node, createOscillator: () => { log.osc++; return node(); }, createBiquadFilter: () => { log.flt++; return node(); } };
+  return { log, isMuted: () => muted, getContext: () => { log.ctx++; return ac; } };
+};
+
+describe('the poses are pure and gentle', () => {
+  it('a bird keeps to its own deck rail, perched at the ends and in the air between', () => {
+    for (let i = 0; i < 3; i++) {
+      const [a, b] = C.birdPosts(i);
+      expect(a.y).toBeGreaterThan(P.deckOf(C.BIRD_DECKS[i]).y + P.RAIL_H);
+      let air = 0;
+      for (let t = 0; t < 120; t += 0.1) {
+        const o = C.birdPose(i, t, {}); const again = C.birdPose(i, t, {});
+        expect(o).toEqual(again);
+        expect(o.k).toBeGreaterThanOrEqual(0); expect(o.k).toBeLessThanOrEqual(1);
+        const k = (o.x - a.x) / (b.x - a.x); expect(k).toBeCloseTo(o.k, 6);
+        if (o.flying) air++;
+      }
+      expect(air).toBeGreaterThan(5); expect(air).toBeLessThan(500);
+      expect(C.birdPose(i, 33, {}, true).flying).toBe(false);
+    }
+  });
+  it('fireflies wander near their places and glow between 0 and 1; leaves fall from the canopy to the floor', () => {
+    for (let i = 0; i < 18; i++) for (const t of [0, 5.5, 140]) {
+      const f = C.fireflyAt(i, t, {}); const c = C.FIREFLY_PLACES[i % C.FIREFLY_PLACES.length];
+      expect(Math.hypot(f.x - c.x, f.z - c.z)).toBeLessThan(4.2);
+      expect(f.y).toBeGreaterThan(c.y); expect(f.y).toBeLessThan(c.y + 2);
+      expect(f.glow).toBeGreaterThanOrEqual(0); expect(f.glow).toBeLessThanOrEqual(1);
+    }
+    for (let i = 0; i < 20; i++) for (let t = 0; t < 200; t += 7) {
+      const l = C.leafAt(i, t, {});
+      expect(l.y).toBeGreaterThan(0); expect(l.y).toBeLessThanOrEqual(C.LEAF_FALL.top);
+      expect(Math.abs(l.x)).toBeLessThan(C.LEAF_FALL.spread);
+    }
+  });
+  it('the owl sits on its ledge on the Bell Tower, clear of the wall and the window', () => {
+    const k = P.deckOf('crown');
+    expect(C.OWL.y).toBeGreaterThan(k.y + 2); expect(C.OWL.y).toBeLessThan(k.y + k.hut.h);
+    expect(Math.abs(C.OWL.x - k.hut.x)).toBeGreaterThan(0.6); expect(Math.abs(C.OWL.x - k.hut.x)).toBeLessThan(k.hut.r * 0.95);
+  });
+});
+
+describe('the life on a walk', () => {
+  it('is wired into the area, spottable as three journal pages, and cleans up after itself', () => {
+    expect(ST.story.critters).toBe(C.createTreehouseCritters);
+    expect(ST.branches.finds).toBeTruthy(); // the T3 slot stays
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const life = area.life({ scene, reducedMotion: false, tier: null, audio: null, progression: null, sendEvent: () => {} });
+    expect(life.spottable.map((s) => s.type)).toEqual(['tl1', 'tl2', 'tl3']);
+    for (const s of life.spottable) { expect(JOURNAL_TYPES).toContain(s.type); expect(s.label).toMatch(/\S/); expect(s.range).toBeGreaterThan(0); }
+    const names = () => scene.children.filter((o) => /^treehouse:(bird|owl|ledge|fireflies|fallingleaves)/.test(o.name)).length;
+    expect(names()).toBe(7);
+    life.update(0.016, 1, { x: 0, y: 0, z: 25 }, null, null);
+    life.dispose();
+    expect(names()).toBe(0);
+  });
+  it('the lower rungs keep fewer birds, fireflies and leaves, and no light is added', () => {
+    const run = (tier) => { const c = mkCtx({ tier }); const l = C.createTreehouseCritters(c); const n = { rung: l.rung, ...l.counts }; const lights = []; c.scene.traverse((o) => o.isLight && lights.push(o)); l.dispose(); return { n, lights: lights.length }; };
+    const hi = run(null); const low = run({ name: 'low' }); const lite = run({ shadows: false });
+    expect([hi.n.rung, low.n.rung, lite.n.rung]).toEqual(['high', 'low', 'lite']);
+    expect(hi.n.birds).toBeGreaterThan(low.n.birds); expect(low.n.birds).toBeGreaterThan(lite.n.birds);
+    expect(hi.n.flies).toBeGreaterThan(low.n.flies); expect(low.n.flies).toBeGreaterThan(lite.n.flies);
+    expect(hi.n.leaves).toBeGreaterThan(low.n.leaves); expect(low.n.leaves).toBeGreaterThan(lite.n.leaves);
+    expect(hi.lights + low.lights + lite.lights).toBe(0);
+  });
+  it('reduced motion draws once, keeps fewer leaves and holds still', () => {
+    const c = mkCtx({ reducedMotion: true }); const l = C.createTreehouseCritters(c);
+    const snap = () => c.scene.children.map((o) => (o.isPoints ? Array.from(o.geometry.attributes.position.array).join() : o.position.toArray().join() + o.rotation.y + o.scale.y)).join('|');
+    const first = snap();
+    for (let t = 1; t < 30; t += 1) l.update(0.5, t, { x: 0, y: 0, z: 25 });
+    expect(snap()).toBe(first);
+    expect(l.counts.leaves).toBe(C.STILL_LEAVES);
+    expect(c.scene.getObjectByName('treehouse:bird0').userData.noMerge).toBe(true);
+    l.dispose();
+  });
+  it('moves with the clock when motion is allowed', () => {
+    const c = mkCtx(); const l = C.createTreehouseCritters(c);
+    const lv = c.scene.getObjectByName('treehouse:fallingleaves'); const a = Array.from(lv.geometry.attributes.position.array);
+    l.update(0.5, 10, { x: 0, y: 0, z: 25 });
+    expect(Array.from(lv.geometry.attributes.position.array)).not.toEqual(a);
+    l.dispose();
+  });
+  it('draws no random number and reads no clock; allocates nothing per frame', () => {
+    for (const f of ['src/world/treehousecritters.js', 'src/world/treehousecritterwords.js']) {
+      const code = readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '');
+      expect(code, f).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date|new THREE\.PointLight|SpotLight/);
+    }
+    const code = readSource('src/world/treehousecritters.js').replace(/\/\/.*$/gm, '');
+    const upd = code.slice(code.indexOf('function draw(t)'), code.indexOf('draw(0);'));
+    expect(upd).not.toMatch(/new THREE\.|new Float32Array|\.clone\(\)/);
+    const nb = code.slice(code.indexOf('export function nearBridge'), code.indexOf('export function createTreehouseCritters'));
+    expect(nb).not.toMatch(/new |\[\s*\.\.\.|\.map\(|\.filter\(/);
+  });
+});
+
+describe('the sound', () => {
+  it('is silent when muted: no context is asked for and no node made', () => {
+    const a = fakeAudio(true);
+    expect(C.chimeNote(a, 0)).toBe(false); expect(C.creakNote(a, 0)).toBe(false);
+    const l = C.createTreehouseCritters(mkCtx({ audio: a }));
+    for (let i = 0; i < 200; i++) l.update(0.1, i * 0.5, { x: i * 0.5, y: 3, z: 25 });
+    expect(a.log).toEqual({ ctx: 0, osc: 0, flt: 0 });
+    l.dispose();
+  });
+  it('creaks on every stride on the wood but not on the ground or on a jump, and chimes now and then', () => {
+    const a = fakeAudio(false);
+    const l = C.createTreehouseCritters(mkCtx({ audio: a }));
+    l.update(0.1, 1, { x: 0, y: 0, z: 25 });
+    for (let i = 1; i <= 20; i++) l.update(0.1, 1 + i * 0.1, { x: 0, y: 0, z: 25 - i * 0.5 }); // 10 m on the ground
+    expect(a.log.flt).toBe(0);
+    l.update(0.1, 3.2, { x: 0, y: 2.8, z: 5 }); // up a deck: a jump, nothing
+    for (let i = 1; i <= 20; i++) l.update(0.1, 3.2 + i * 0.1, { x: 0, y: 2.8, z: 5 - i * 0.5 }); // 10 m on a deck
+    expect(a.log.flt).toBe(Math.floor(10 / C.STEP_METRES));
+    expect(a.log.osc).toBe(a.log.flt + 4); // no timed chime yet, only the arrival chime (pass 5: her first step onto a platform; two notes, a partial each)
+    const before = a.log.flt;
+    l.update(0.1, C.CHIME_GAP.first + 0.5, { x: 30, y: 0, z: -20 }); // time to chime (and a jump)
+    expect(a.log.flt).toBe(before);
+    expect(a.log.osc).toBe(before + 8); // the arrival chime and now the timed one, two notes and a partial each
+    l.update(0.1, C.CHIME_GAP.first + 1, { x: 30, y: 0, z: -20 });
+    expect(a.log.osc).toBe(before + 8); // the next is a long while off
+    l.dispose();
+  });
+  it('without a height the bridge itself creaks', () => {
+    const w = P.BRIDGE_LINES[0][2];
+    expect(C.nearBridge(w.x, w.z)).toBe(true); expect(C.nearBridge(0, 25)).toBe(false);
+  });
+  it('has its music theme: light woody marimba with a bell now and then', () => {
+    expect(THEMES.treehouse).toMatchObject({ voice: 'mar', altVoice: 'chime', root: 4, beat: 0.5 });
+  });
+});
+
+describe('the life pages, both word sets', () => {
+  it('tl1..tl3 are live, named alike in both sets, hidden behind the flag; hints and lines exist and are kind', () => {
+    expect(TREEHOUSE_LIFE_PAGES.map((p) => p[0])).toEqual(['tl1', 'tl2', 'tl3']);
+    expect(TREEHOUSE_LIVE_PAGES).toHaveLength(13); // (nine, T5's two story pages th7, th8 and T7's two activity pages tl4, tl5)
+    for (const [id, , name] of TREEHOUSE_LIFE_PAGES) {
+      expect(HINTS[id]).toMatch(/\S/); expect(TREEHOUSE_HINTS[id]).toBe(HINTS[id]);
+      const card = CRITTER_INFO.find((c) => c.id === id);
+      expect(card.treehouse).toBe(true); expect(card.name).toBe(name); expect(card.later).toBeUndefined();
+      withOffWords(() => { expect(bannedIn(name), id).toBeNull(); expect(bannedIn(HINTS[id]), id).toBeNull(); });
+      expect(`${name} ${HINTS[id]}`).not.toMatch(/\b(dark|lost forever|trapped|stuck|collapse|scary)\b/i);
+    }
+    try {
+      setTreehouse(false); expect(renderJournalHtml({ tl1: 1 }, 0, 9)).not.toContain('The Rail Songbirds');
+      setTreehouse(true); expect(renderJournalHtml({ tl1: 1 }, 0, 9)).toContain('The Rail Songbirds');
+    } finally { setTreehouse(null); }
+  });
+  it('the everyday set has no series word and no literal Clan; neither set has a banned word', () => {
+    const ids = Object.keys(LINES);
+    expect(ids).toEqual(['treehouse.life.bird', 'treehouse.life.owl', 'treehouse.life.firefly']);
+    for (const id of ids) {
+      expect(phrase(id)).toMatch(/\S/);
+      expect(phrase(id)).not.toMatch(/\b(dark|lost forever|trapped|stuck|collapse|scary)\b/i);
+      expect(withOffWords(() => bannedIn(phrase(id))), id).toBeNull();
+      expect(phrase(id).length).toBeLessThan(80);
+    }
+    expect(withOffWords(() => phrase('treehouse.life.owl'))).toBe('a sleepy owl');
+    expect(phrase('treehouse.life.owl')).not.toBe('a sleepy owl');
+    for (const f of globSync('src/world/treehousecritter*.js')) expect(readFileSync(f, 'utf8').replace(/\/\/.*$/gm, ''), f).not.toMatch(/\bClan\b/);
+  });
+});
+}
+
+{
+const P = M_treehouseplan;
+const K = await import('../src/world/treehousecatparts.js');
+const C = await import('../src/world/treehousecats.js');
+const M = await import('../src/world/treehousecatmesh.js');
+const { frameStats } = await import('./helpers/lifebudget.js');
+const { LINES } = await import('../src/world/treehousecatwords.js');
+const { phrase, hasPhrase } = await import('../src/clanphrases.js');
+
+const noop = () => {};
+const progression = { get: () => 0, getMany: () => ({}), set: noop, has: () => false, on: () => noop, addPoints: noop, recordFeat: noop, data: {} };
+const log = { startWalk: noop, record: noop, found: () => false, has: () => false, count: () => 0, restore: noop, on: () => noop };
+const made = async (tier = { name: 'high' }) => {
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  const ctx = { scene, ground: area.ground, audio: null, log, progression, reducedMotion: false, tier, makeSprite: (text) => { const s = new THREE.Sprite(new THREE.SpriteMaterial()); s.userData.text = text; return s; }, roomSeed: 1, visits: 0, sendEvent: noop, camera: new THREE.PerspectiveCamera() };
+  const life = area.life(ctx);
+  return { scene, area, life };
+};
+const treeCatGroups = (scene) => { const out = []; scene.traverse((o) => { if (o.name?.startsWith('treehouse:cat:')) out.push(o); }); return out; };
+
+describe('the tree cats are made headless and stay out of the way', () => {
+  it('three cats stand in three distinct places, on the high rung', async () => {
+    const { scene, life } = await made();
+    const cats = treeCatGroups(scene);
+    expect(cats.length).toBe(3);
+    expect(life.treeCats.cats.map((c) => c.id).sort()).toEqual(['cushion', 'hollow', 'rail']);
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) expect(cats[i].position.distanceTo(cats[j].position)).toBeGreaterThan(4);
+    life.dispose();
+  });
+  it('the lower rungs keep two, then one', async () => {
+    expect(C.catCount({ name: 'low' })).toBe(2);
+    expect(C.catCount({ shadows: false })).toBe(1);
+    const { scene, life } = await made({ name: 'low' });
+    expect(treeCatGroups(scene).length).toBe(2);
+    life.dispose();
+  });
+  it('no collider, no perch, no ground strip: a cat is never a platform or a wall', async () => {
+    const { area, life } = await made();
+    const plain = build(new THREE.Scene());
+    expect(area.colliders.length).toBe(plain.colliders.length);
+    expect(area.perches.length).toBe(plain.perches.length);
+    for (const c of K.CATS) {
+      expect(area.colliders.some((k) => Math.hypot(k.x - c.x, k.z - c.z) < 0.5 && k.r < 1)).toBe(false); // nothing small stands under a cat
+      expect(area.perches.some((p) => Math.hypot(p.x - c.x, p.z - c.z) < 0.6)).toBe(false);
+    }
+    life.dispose();
+  });
+  it('none stands on a walking route: not on a stair, a bridge strip or within 0.8 m of a flight', () => {
+    for (const c of K.CATS) {
+      for (const s of P.STAIRS) {
+        const dx = s.x1 - s.x0; const dz = s.z1 - s.z0; const L2 = dx * dx + dz * dz;
+        const u = Math.max(0, Math.min(1, ((c.x - s.x0) * dx + (c.z - s.z0) * dz) / L2));
+        expect(Math.hypot(c.x - (s.x0 + dx * u), c.z - (s.z0 + dz * u)), `${c.id} near ${s.id}`).toBeGreaterThan(1.2);
+      }
+      for (const line of P.BRIDGE_LINES) for (let i = 0; i + 1 < line.length; i++) {
+        const a = line[i]; const b = line[i + 1];
+        const dx = b.x - a.x; const dz = b.z - a.z; const u = Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.z - a.z) * dz) / (dx * dx + dz * dz)));
+        expect(Math.hypot(c.x - (a.x + dx * u), c.z - (a.z + dz * u)) > 1.0 || Math.abs(c.y - a.y) > 0.6, `${c.id} on a bridge`).toBe(true);
+      }
+    }
+  });
+  it('each cat sits on something drawn (a cushion, a rail, a hollow) at its own height', () => {
+    expect(K.CATS.find((c) => c.id === 'cushion').y).toBeCloseTo(P.deckOf('bakery').y + K.CUSHION.h, 6);
+    expect(K.CATS.find((c) => c.id === 'rail').y).toBeGreaterThan(P.deckOf('far').y + P.RAIL_H);
+        expect(K.CATS.find((c) => c.id === 'hollow').y).toBe(0);
+    for (const c of K.CATS) { expect(c.x).toBeGreaterThan(P.TREEHOUSE_BOUNDS.minX); expect(c.x).toBeLessThan(P.TREEHOUSE_BOUNDS.maxX); }
+  });
+  it('they cast no shadow, carry no name tag, and add no mesh to the village build', async () => {
+    const { scene, life } = await made();
+    for (const g of treeCatGroups(scene)) {
+      g.traverse((o) => { if (o.isMesh) { expect(o.castShadow).toBe(false); expect(o.userData.noCast).toBe(true); } expect(o.isSprite).not.toBe(true); });
+    }
+    const bare = new THREE.Scene();
+    build(bare);
+    expect(bare.children.length).toBeGreaterThan(0);
+    life.dispose();
+  });
+});
+
+describe('the friend moment', () => {
+  it('her cat near one: the head turns to her and the hello shows once, then not again for a while', async () => {
+    const { scene, life } = await made();
+    const cat = K.CATS.find((c) => c.id === 'rail');
+    const g = life.treeCats.cats.find((c) => c.id === 'rail').mesh;
+    const pos = { x: cat.x + 2, y: cat.y, z: cat.z + 2 };
+    let sprites = 0;
+    const count = () => { let n = 0; g.traverse((o) => { if (o.isSprite) n++; }); return n; };
+    life.treeCats.update(1 / 30, 1, pos);
+    sprites = count();
+    expect(sprites).toBe(1); // the hello
+    let said = null; g.traverse((o) => { if (o.isSprite) said = o.userData.text; });
+    expect(said).toBe(phrase('treehouse.cat.hello.rail'));
+    for (let i = 0; i < 20; i++) life.treeCats.update(1 / 30, 2 + i / 30, pos);
+    expect(count()).toBe(1); // still the same one, not a second
+    life.treeCats.update(1 / 30, 6, pos); // 5 s on: the bubble has gone
+    expect(count()).toBe(0);
+    life.treeCats.update(1 / 30, 7, { x: pos.x + 30, y: 0, z: pos.z }); life.treeCats.update(1 / 30, 8, pos); // leaves and returns inside HELLO_EVERY: no second hello
+    expect(count()).toBe(0);
+    life.treeCats.update(1 / 30, 9, { x: pos.x + 30, y: 0, z: pos.z }); life.treeCats.update(1 / 30, 60, pos); // and again after it
+    expect(count()).toBe(1);
+    const rest = K.CATS.find((c) => c.id === 'rail').yaw;
+    expect(Math.abs(g.rotation.y - rest)).toBeGreaterThan(0.05); // turned toward her
+    expect(Math.abs(g.rotation.y - rest)).toBeLessThanOrEqual(C.TURN_MAX + 1e-9);
+    life.treeCats.update(1 / 30, 3, { x: pos.x + 20, y: pos.y, z: pos.z }); for (let i = 0; i < 90; i++) life.treeCats.update(1 / 30, 4 + i / 30, { x: pos.x + 20, y: pos.y, z: pos.z });
+    expect(Math.abs(g.rotation.y - rest)).toBeLessThan(0.01); // and eased back
+    life.dispose();
+    void scene;
+  });
+  it('the napper sits up near her and lies down when she goes', async () => {
+    const { life } = await made();
+    const nap = life.treeCats.cats.find((c) => c.id === 'cushion');
+    expect(nap.pose).toBe('nap');
+    life.treeCats.update(1 / 30, 1, { x: nap.mesh.position.x + 1, y: 1.4, z: nap.mesh.position.z });
+    expect(nap.pose).toBe('sit');
+    life.treeCats.update(1 / 30, 2, { x: nap.mesh.position.x + 9, y: 1.4, z: nap.mesh.position.z });
+    expect(nap.pose).toBe('nap');
+    life.dispose();
+  });
+  it('a cat beyond SHOW_R is hidden', async () => {
+    const { life } = await made();
+    life.treeCats.update(1 / 30, 1, { x: 0, y: 0, z: 25 });
+    const visible = life.treeCats.cats.filter((c) => c.mesh.visible).map((c) => c.id);
+    for (const c of life.treeCats.cats) {
+      const d = Math.hypot(c.mesh.position.x, c.mesh.position.z - 25);
+      expect(c.mesh.visible).toBe(d <= C.SHOW_R);
+    }
+    void visible;
+    life.dispose();
+  });
+});
+
+describe('the words and the freeing', () => {
+  it('every hello is in the phrase table, short, kind and free of banned words', () => {
+    for (const [id, text] of Object.entries(LINES)) {
+      expect(hasPhrase(id)).toBe(true);
+      expect(phrase(id)).toBe(text);
+      expect(text.length).toBeLessThanOrEqual(16);
+      expect(bannedIn(text)).toBeNull();
+      expect(text).not.toMatch(/fight|attack|clan|star|warrior/i);
+    }
+    expect(Object.keys(LINES).length).toBe(3);
+  });
+  it('dispose frees every geometry and material and removes the cats from the scene', async () => {
+    const { scene, life } = await made();
+    const freed = [];
+    const groups = treeCatGroups(scene);
+    for (const g of groups) g.traverse((o) => {
+      if (o.geometry) o.geometry.addEventListener('dispose', () => freed.push('g'));
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) m.addEventListener('dispose', () => freed.push('m'));
+    });
+    let geos = 0; let mats = 0;
+    for (const g of groups) g.traverse((o) => { if (o.geometry) geos++; mats += (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []).length; });
+    life.dispose();
+    expect(freed.filter((x) => x === 'g').length).toBeGreaterThanOrEqual(geos);
+    expect(freed.filter((x) => x === 'm').length).toBeGreaterThanOrEqual(1);
+    expect(treeCatGroups(scene).length).toBe(0);
+    life.dispose(); // twice is harmless
+    void mats;
+  });
+  it('the lazy files import no start-up module that is not already there, and use no Math.random or clock', () => {
+    for (const f of ['src/world/treehousecats.js', 'src/world/treehousecatparts.js', 'src/world/treehousecatwords.js']) {
+      const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+      expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    }
+  });
+});
+
+describe('the budget: low-poly cats, one mesh each, inside the village row', () => {
+  it('each cat is one mesh of at most 1,300 triangles, in both poses', () => {
+    for (const c of K.CATS) for (const pose of ['sit', 'nap']) {
+      const geo = M.catGeometry(c.look, pose);
+      expect(M.triCount(geo), `${c.id} ${pose}`).toBeLessThanOrEqual(1300);
+      expect(geo.attributes.color).toBeTruthy();
+      geo.dispose();
+    }
+  });
+  it('the three cats are three meshes, no caster, and the whole frame (build + life + cats, made at once) stays within the Treehouse row of 23 / 2 / 66,200', () => {
+    const r = measureWithLife(build);
+    const only = new THREE.Scene();
+    // the cats' own share: the life's meshes named treehouse:cat:
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const life = area.life({ scene, ground: area.ground, audio: null, log, progression, reducedMotion: false, tier: { name: 'high' }, roomSeed: 1, visits: 0, sendEvent: noop, camera: new THREE.PerspectiveCamera() });
+    for (const g of treeCatGroups(scene)) only.add(g.clone());
+    const cats = frameStats(only);
+    life.dispose();
+    console.log('TREE CATS whole', JSON.stringify(r.whole), 'cats', JSON.stringify(cats));
+    expect(cats.meshes).toBe(3);
+    expect(cats.casters).toBe(0);
+    expect(cats.triangles, JSON.stringify(cats)).toBeLessThanOrEqual(3900);
+    expect(r.whole.meshes, JSON.stringify(r.whole)).toBeLessThanOrEqual(23);
+    expect(r.whole.casters).toBeLessThanOrEqual(2);
+    expect(r.whole.triangles, JSON.stringify(r.whole)).toBeLessThanOrEqual(66200);
+  });
+});
+}
