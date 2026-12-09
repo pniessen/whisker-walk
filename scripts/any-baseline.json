@@ -1,5 +1,5 @@
 {
-  "total": 614,
+  "total": 613,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -299,7 +299,6 @@
     "src/world/seaside.js": 1,
     "src/world/seasidefolk.js": 2,
     "src/world/snowvillealive.js": 1,
-    "src/world/snowvilleliving.js": 1,
     "src/world/snowvillemark.js": 2,
     "src/world/snowvillemission.js": 1,
     "src/world/snowvillemobilelive.js": 2,
