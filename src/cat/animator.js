@@ -1,6 +1,6 @@
 /** @import { Underside, RigNode, ClothFit } from '../types/catmodel.js' */ import * as THREE from 'three';
 import { TORSO, HEAD, PAW_HALF, SIT, SIT_TAIL, NAP_TAIL, LEGS, REF_RIG, NAP, NECK, SEAM, CHEST_BLEND, blendIntoTorso, weldedNormals, seamNormals } from './torso.js';
-import { fitScars } from './scarmesh.js'; import { turnCat, turnLegs } from './turn.js'; // how a cat turns (look only)
+import { fitScars } from './scarmesh.js'; import { turnCat, turnLegs } from './turn.js'; import { startStopCat } from './startstop.js'; // how a cat turns, starts and stops (look only)
 import { HOOD, slideHoodTo } from './backitems.js';
 import { layCapeTie } from './cape.js';
 import { layNeck } from './neck.js';
@@ -116,7 +116,7 @@ const HEAD_NECKWEAR = new Set(['swim']);
 // amount (0..1) scales the 'shake' only (the swimming shake's envelope);
 // every other state ignores it. jump (0..1): how far through the pounce's air or the landing (cat/jumppose.js).
 /** @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed */ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1, jump = /** @type {number | undefined} */ (undefined)) {
-  pose(cat, state, t, moveSpeed, reducedMotion, amount, jump); stretchEase?.(cat, state, idleClock(cat, t), reducedMotion); turnCat(cat, state, t, moveSpeed, reducedMotion); // bent as its heading turns (cat/turn.js)
+  pose(cat, state, t, moveSpeed, reducedMotion, amount, jump); stretchEase?.(cat, state, idleClock(cat, t), reducedMotion); turnCat(cat, state, t, moveSpeed, reducedMotion); startStopCat(cat, state, t, moveSpeed, reducedMotion); // bent as its heading turns (cat/turn.js)
   strideLegs(cat.userData.parts.legs); landGive?.(cat, state, reducedMotion); // a walking leg bends as it swings forward (round 4); a landing's legs give
   // Hagrid's fight wings (henfight.js): shown in a hen state, put away otherwise.
   if (cat.userData.breed === 'hagrid') syncHenRig(cat, state);
@@ -321,7 +321,7 @@ const _hingeAxis = new THREE.Vector3();
 const _hingeAt = new THREE.Vector3();
 const _standQ = new THREE.Quaternion();
 const _X1 = new THREE.Vector3(1, 0, 0);
-/** @param {THREE.Object3D} body @param {number} t @param {boolean} reducedMotion @param {boolean} sitting */ function flutterWings(body, t, reducedMotion, sitting) {
+/** @param {THREE.Object3D} body @param {number} t @param {boolean} reducedMotion @param {boolean} sitting */ export function flutterWings(body, t, reducedMotion, sitting) {
   const kids = body.children;
   const stand = sitting ? -WING_FLUTTER.sitStand * body.rotation.x : 0;
   for (let i = 0; i < kids.length; i++) {
@@ -634,7 +634,7 @@ const _neckM = new THREE.Matrix4();
     _neckM.multiplyMatrices(head.matrix, _X);
   }
   const geo = underside.geometry;
-  layNeck(neck, body.matrix, head.matrix, _neckM, underside.matrix, geo, state === 'perch' || state === 'requestPet' ? NECK.SIT_DIP : 0);
+  layNeck(neck, body.matrix, head.matrix, _neckM, underside.matrix, geo, cat.userData.sitDip ?? (state === 'perch' || state === 'requestPet' ? NECK.SIT_DIP : 0)); // sitDip: part-way down (cat/sitdown.js)
   // layNeck sends only the neck's own points to the graphics chip. When the
   // sitting chest was rewritten this frame (sinkChest sets `resend`) the whole
   // arrays go once: before 2026-11-16 the neck's range replaced that write, so
