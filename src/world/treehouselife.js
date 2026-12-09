@@ -12,7 +12,7 @@
 // the room is credited the same way (credit), and a step of hers is sent as a `th-` event.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
@@ -185,6 +185,8 @@ export function createNutmeg(/** @type {NutmegCtx} */ ctx) {
   const bubble = makeBubble();
   const ring = sparkles(RING.points, 0.2, 0xfff0d0, 0.9, tex);
   ring.name = 'treehouse:meowRing';
+  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
+  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
   const objects = [group, ...letters, ...glints, ...halos, bubble.sprite, ring];
   for (const o of objects) scene.add(o);
 
@@ -284,10 +286,11 @@ export function createNutmeg(/** @type {NutmegCtx} */ ctx) {
     }
   }
 
-  function placeRing(/** @type {number} */ t, /** @type {TPt | null} */ catPos) {
+  function placeRing(/** @type {number} */ t, /** @type {TPt | null} */ catPos, /** @type {{ cuePin?: unknown } | null | undefined} */ session) {
     const rk = clock - ringT;
-    if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
+    if (rk < 0 || rk >= RING.secs) { ring.visible = false; goalMark?.update(0, null); return; }
     const gp = goal();
+    goalMark?.update(0, gp, catPos, session?.cuePin);
     const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
     ring.material.opacity = 0.9 * fade;
     ring.visible = true;
@@ -405,13 +408,14 @@ export function createNutmeg(/** @type {NutmegCtx} */ ctx) {
         bubble.sprite.material.opacity = smooth(bk / 0.25) * (1 - smooth((bk - (RING.bubble - 0.6)) / 0.6));
       } else bubble.sprite.visible = false;
 
-      placeRing(t, catPos);
+      placeRing(t, catPos, session);
       if (clock - goalAt > 0.5) { goalCur = null; goalAt = clock; }
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       offMeow?.();
+      goalMark?.dispose();
       carrying = null; // a letter in her mouth when the walk ends is not kept: the next walk finds it in the box
       bubble.dispose();
       for (const o of objects) {

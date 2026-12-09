@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+/** @import { NumArray } from '../types/catmodel.js' */ import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // The cat's "Version 2" proportions (docs/superpowers/specs/2026-10-31-cat-body-design.md):
@@ -49,7 +49,7 @@ export const LEGS = { LEN: 0.35, HIP_Y: 0.39, FRONT_Z: -0.24, HIND_Z: 0.24, FRON
 export const TAIL = { LINK: 0.14, R: 0.072, TAPER: 0.8125, CURL: 0.28, ROOT_TILT: 0.28, SCALE: 0.85, ROOT_DY: 0.10, ROOT_Z: 0.33, ROOT_BALL: 0.072, SEAM_LIFT: 0.33 };
 
 // The tail's radius at fraction u of its length (0 root, 1 tip).
-export const tailR = (u) => TAIL.R * (1 - TAIL.TAPER * u);
+export const tailR = (/** @type {number} */ u) => TAIL.R * (1 - TAIL.TAPER * u);
 
 // The plume (polish-tails, 2026-11-03): a long-furred cat's tail radius at
 // u = 0, 0.2, ... 1, in the same units as tailR. Thicker all along, widest
@@ -60,7 +60,7 @@ export const PLUME = Object.freeze([0.074, 0.090, 0.097, 0.088, 0.062, 0.024]);
 
 // The tail's radius at u with `plume` (0 none, 1 full) of the PLUME blended in,
 // linear between the knots. plume 0 is exactly tailR(u).
-export function tailRadius(u, plume = 0) {
+export function tailRadius(/** @type {number} */ u, plume = 0) {
   const r = tailR(u);
   if (!plume) return r;
   const n = PLUME.length - 1, x = Math.min(n, Math.max(0, u * n)), k = Math.min(n - 1, Math.floor(x));
@@ -80,7 +80,7 @@ export const PAW_HALF = 0.062 * 0.62;
 // where the crouching poses sit on the ground. Blended on the undeformed unit y.
 export const SHELL_INFLATE = 1.06;
 export const SHELL_INFLATE_UNDER = 1.01;
-export function shellInflate(uy) {
+export function shellInflate(/** @type {number} */ uy) {
   const t = Math.min(1, Math.max(0, (uy + 0.55) / 0.5));
   return SHELL_INFLATE_UNDER + (SHELL_INFLATE - SHELL_INFLATE_UNDER) * t * t * (3 - 2 * t);
 }
@@ -435,13 +435,13 @@ export const NAP_TAIL_PLUME = Object.freeze({
 });
 
 // A lying tail `plume` of the way from `thin` (today's) to `full` (the plume's).
-export function lyingTail(thin, full, plume) {
-  const mix = (a, b) => (Array.isArray(a) ? Object.freeze(a.map((v, i) => mix(v, b[i]))) : a + plume * (b - a));
-  return Object.freeze(Object.fromEntries(Object.keys(thin).map((k) => [k, mix(thin[k], full[k])])));
+/** @typedef {number | readonly LieVal[]} LieVal */ /** @template T @typedef {{ readonly [K in keyof T]: T[K] extends number ? number : T[K] }} Lying */ /** @template {Record<string, LieVal>} T @param {T} thin @param {Record<keyof T, LieVal>} full @param {number} plume @returns {Lying<T>} */ export function lyingTail(thin, full, plume) {
+  /** @type {(a: LieVal, b: LieVal) => LieVal} */ const mix = (a, b) => (Array.isArray(a) ? Object.freeze(a.map((v, i) => mix(v, /** @type {readonly LieVal[]} */ (b)[i]))) : /** @type {number} */ (a) + plume * (/** @type {number} */ (b) - /** @type {number} */ (a)));
+  return /** @type {Lying<T>} */ (Object.freeze(Object.fromEntries(Object.keys(thin).map((k) => [k, mix(thin[k], full[k])]))));
 }
 
 // A point on the unit sphere (nose at -z, rump at +z) pushed into the cat's torso.
-export function deformTorso(x, y, z, S = TORSO.SHAPE) {
+export function deformTorso(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, S = TORSO.SHAPE) {
   const front = Math.max(0, -z), back = Math.max(0, z);
   const x0 = x, y0 = y, z0 = z;
   const waist = Math.exp(-((z - S.waistZ) ** 2) / S.waistW);
@@ -475,7 +475,7 @@ export function deformTorso(x, y, z, S = TORSO.SHAPE) {
 
 // One welded, deformed surface. Poles sit at nose and rump, the seam runs along
 // the belly. `userData.unit` keeps each vertex's undeformed direction.
-export function torsoGeometry(r, around, along) {
+export function torsoGeometry(/** @type {number} */ r, /** @type {number} */ around, /** @type {number} */ along) {
   let geo = /** @type {any} */ (new THREE.SphereGeometry(r, around, along).rotateX(Math.PI / 2).rotateZ(Math.PI / 2));
   geo.deleteAttribute('uv');
   geo.deleteAttribute('normal');
@@ -495,7 +495,7 @@ export function torsoGeometry(r, around, along) {
 }
 
 // The body-local point (before the mesh's scale) along unit direction `dir`.
-export function torsoSurface(dir) {
+export function torsoSurface(/** @type {ArrayLike<number>} */ dir) {
   const L = Math.hypot(dir[0], dir[1], dir[2]);
   const [x, y, z] = deformTorso(dir[0] / L, dir[1] / L, dir[2] / L);
   return new THREE.Vector3(x * TORSO.R, y * TORSO.R, z * TORSO.R);
@@ -507,7 +507,7 @@ export function torsoSurface(dir) {
 // (coat.js), so a part hung on the torso reads the coat under it through this.
 // Fixed-point: nudge u by how far its deformed direction misses `dir`. The
 // deformation only stretches by 0.7-1.3, so 8 steps land within ~1e-6.
-export function torsoUnitAt(dir, out = [0, 0, 0]) {
+export function torsoUnitAt(/** @type {ArrayLike<number>} */ dir, out = [0, 0, 0]) {
   const L = Math.hypot(dir[0], dir[1], dir[2]);
   const d0 = dir[0] / L, d1 = dir[1] / L, d2 = dir[2] / L;
   let u0 = d0, u1 = d1, u2 = d2;
@@ -537,14 +537,14 @@ export const SEAM = { reach: 0.07, underReach: 0.05, tailReach: 0.05, square: 0.
 
 // The torso's outward normal at the undeformed unit direction `u`, in the
 // torso mesh's own frame (before the body's scale), by finite differences.
-export function torsoNormalAt(u, out = [0, 0, 0]) {
+export function torsoNormalAt(/** @type {ArrayLike<number>} */ u, out = [0, 0, 0]) {
   const e = 1e-3;
   // two directions square to u
   let ax = -u[1], ay = u[0], az = 0;
   if (Math.abs(u[2]) > 0.9) { ax = 0; ay = -u[2]; az = u[1]; }
   const aL = Math.hypot(ax, ay, az); ax /= aL; ay /= aL; az /= aL;
   const bx = u[1] * az - u[2] * ay, by = u[2] * ax - u[0] * az, bz = u[0] * ay - u[1] * ax;
-  const at = (dx, dy, dz) => {
+  const at = (/** @type {number} */ dx, /** @type {number} */ dy, /** @type {number} */ dz) => {
     const x = u[0] + dx, y = u[1] + dy, z = u[2] + dz, L = Math.hypot(x, y, z);
     return deformTorso(x / L, y / L, z / L);
   };
@@ -565,7 +565,7 @@ export function torsoNormalAt(u, out = [0, 0, 0]) {
 // `scale` the body's scale, for measuring how far out a vertex is in metres.
 // Only vertices [from, to) are touched. Returns nor.
 const _su = [0, 0, 0], _sn = [0, 0, 0], _sd = [0, 0, 0];
-export function seamNormals(pos, nor, m, scale, reach = SEAM.reach, from = 0, to = pos.length / 3) {
+/** @template {NumArray} N @param {ArrayLike<number>} pos @param {N} nor @param {ArrayLike<number>} m @param {ArrayLike<number>} scale @returns {N} */ export function seamNormals(pos, nor, m, scale, reach = SEAM.reach, from = 0, to = pos.length / 3) {
   for (let i = from; i < to; i++) {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
     _sd[0] = (m[0] * x + m[4] * y + m[8] * z + m[12]) / TORSO.R;
@@ -629,7 +629,7 @@ export const CHEST_BLEND = Object.freeze({ toe: 0.03, rim: Object.freeze([0.006,
 // untouched) and the undeformed unit direction of the torso under it.
 const _bd = [0, 0, 0], _bu = [0, 0, 0];
 const ONE3 = Object.freeze([1, 1, 1]), ZERO3 = Object.freeze([0, 0, 0]);
-export function blendIntoTorso(pos, from, to, scale, k = ONE3, o = ZERO3, each = /** @type {((i: number, out: number, unit: number[]) => void) | null} */ (null), toe = CHEST_BLEND.toe, floor = 0) {
+/** @template {NumArray} N @param {N} pos @param {number} from @param {number} to @param {ArrayLike<number>} scale @returns {N} */ export function blendIntoTorso(pos, from, to, scale, k = ONE3, o = ZERO3, each = /** @type {((i: number, out: number, unit: number[]) => void) | null} */ (null), toe = CHEST_BLEND.toe, floor = 0) {
   for (let i = from; i < to; i++) {
     _bd[0] = (pos[i * 3] * k[0] + o[0]) / TORSO.R;
     _bd[1] = (pos[i * 3 + 1] * k[1] + o[1]) / TORSO.R;
@@ -659,7 +659,7 @@ export function blendIntoTorso(pos, from, to, scale, k = ONE3, o = ZERO3, each =
 // points at the same place sharing one sum (a sphere's seam and poles are
 // doubled points), so no line shows along a seam. Faces of `idx` with a
 // corner outside the range are skipped.
-export function weldedNormals(pos, nor, idx, from, to) {
+/** @template {NumArray} N @param {ArrayLike<number>} pos @param {N} nor @param {ArrayLike<number>} idx @param {number} from @param {number} to @returns {N} */ export function weldedNormals(pos, nor, idx, from, to) {
   const sums = new Map(), keyOf = new Array(to - from);
   for (let i = from; i < to; i++) {
     const key = `${Math.round(pos[i * 3] * 1e5)},${Math.round(pos[i * 3 + 1] * 1e5)},${Math.round(pos[i * 3 + 2] * 1e5)}`;
@@ -685,8 +685,8 @@ export function weldedNormals(pos, nor, idx, from, to) {
 // After seamNormals on an indexed part: any face (of `idx`) that the turned
 // normals `nor` now light from behind, and that the part's `own` normals did
 // not, gets its three vertices' own normals back. Returns nor.
-export function keepFacing(pos, nor, own, idx) {
-  const lit = (n, a, b, c, wx, wy, wz) => wx * (n[a] + n[b] + n[c]) + wy * (n[a + 1] + n[b + 1] + n[c + 1]) + wz * (n[a + 2] + n[b + 2] + n[c + 2]);
+/** @template {NumArray} N @param {ArrayLike<number>} pos @param {N} nor @param {ArrayLike<number>} own @param {ArrayLike<number>} idx @returns {N} */ export function keepFacing(pos, nor, own, idx) {
+  const lit = (/** @type {ArrayLike<number>} */ n, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c, /** @type {number} */ wx, /** @type {number} */ wy, /** @type {number} */ wz) => wx * (n[a] + n[b] + n[c]) + wy * (n[a + 1] + n[b + 1] + n[c + 1]) + wz * (n[a + 2] + n[b + 2] + n[c + 2]);
   for (let pass = 0; pass < 4; pass++) {
     let fixed = 0;
     for (let f = 0; f < idx.length; f += 3) {
@@ -712,7 +712,7 @@ export function keepFacing(pos, nor, own, idx) {
 // floating) just rises with the torso, 0.09.
 // Returned in the cat group's own frame (g-local, before g.scale and before the
 // leg lift), as [x, y, z].
-export function torsoRetarget(point, f = [1, 1, 1], minRho = 0) {
+export function torsoRetarget(/** @type {readonly number[]} */ point, f = [1, 1, 1], minRho = 0) {
   const [px, py, pz] = point;
   const c = LEGACY_BODY.CENTRE, ls = LEGACY_BODY.SCALE;
   const u = [0, 1, 2].map((i) => ([px, py, pz][i] - c[i]) / (TORSO.R * ls[i] * f[i]));

@@ -7,7 +7,7 @@
 // fireflies and leaves. No light is added. Nothing is made per frame (scratch values only). The sounds ask for no audio context while muted. Stage chunk code (treehousestagebranches.js);
 // start-up never imports it. Modelled on Snowville's snowvillecritters.js.
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import * as P from './treehouseplan.js';
@@ -25,12 +25,12 @@ import { capGlow, setEvents, takeVoice, gate } from './treehousecaps.js';
 import { tapNote, tokNote, rustleNote, ropeNote, glowNote } from './treehousenooksound.js';
 
 export const TAU = Math.PI * 2;
-export const hash01 = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((s | 0) + 0x7f4a7c15, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
-const fr = (v) => v - Math.floor(v);
+export const hash01 = (/** @type {number} */ n, /** @type {number} */ s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((s | 0) + 0x7f4a7c15, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
+const fr = (/** @type {number} */ v) => v - Math.floor(v);
 const _fwd = new THREE.Vector3(); let _dt = 0.033;
-const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+const smooth = (/** @type {number} */ u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
-export const lifeRung = (tier) => (tier && tier.shadows === false ? 'lite' : isLowTier(tier) ? 'low' : 'high');
+export const lifeRung = (/** @type {{ shadows?: boolean, bare?: boolean } | null | undefined} */ tier) => (tier && tier.shadows === false ? 'lite' : isLowTier(tier) ? 'low' : 'high');
 export const COUNTS = Object.freeze({ high: Object.freeze({ birds: 3, flies: 18, leaves: 30, motes: 14 }), low: Object.freeze({ birds: 2, flies: 12, leaves: 16, motes: 6 }), lite: Object.freeze({ birds: 1, flies: 6, leaves: 6, motes: 0 }) }); // motes: pollen in the sun (beauty pass 2), more falling leaves (their gust drift is leafAt's)
 export const FAIRY = Object.freeze({ high: 48, low: 30, lite: 16 }); // winter fairy lights strung along the deck rails (slots of the fireflies Points; beauty pass 4)
 export const SURPRISE_SLOTS = Object.freeze({ high: 72, low: 40, lite: 20 }); // the rare heart and lantern halos (the same Points); the lanterns' bodies are LANTERN_SLOTS of the falling-leaves Points
@@ -46,7 +46,7 @@ export const RANGES = Object.freeze({ tl1: 9, tl2: 7, tl3: 8 }); // how near she
 // The birds: bird i keeps to one deck's back (north) railing and hops between its two ends (the corner lanterns are at the very corners, so the ends are a metre in).
 export const BIRD_DECKS = Object.freeze(['bakery', 'books', 'crown']);
 export const BIRD_REST = 0.04; // a bird's feet stand this far over the rail's top
-export const birdPosts = (i) => { const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf(BIRD_DECKS[i % BIRD_DECKS.length])); const y = k.y + P.RAIL_H + BIRD_REST; return [{ x: k.x - k.w / 2 + 1.0, y, z: k.z - k.d / 2 }, { x: k.x + k.w / 2 - 1.0, y, z: k.z - k.d / 2 }]; };
+export const birdPosts = (/** @type {number} */ i) => { const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf(BIRD_DECKS[i % BIRD_DECKS.length])); const y = k.y + P.RAIL_H + BIRD_REST; return [{ x: k.x - k.w / 2 + 1.0, y, z: k.z - k.d / 2 }, { x: k.x + k.w / 2 - 1.0, y, z: k.z - k.d / 2 }]; };
 // The owl: on a little ledge on the Bell Tower's front, to one side of the lit window and the bell.
 const OWL_SCALE = 1.4; // (beauty pass 5: she read too small at the walk's distance)
 export const OWL = Object.freeze((() => { const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>> & { hut: { x: number, z: number, r: number, h: number } }} */ (P.deckOf('crown')); const h = k.hut; const y = k.y + h.h * 0.74; return { x: h.x + 1.05, y, z: h.z + h.r * 0.95 + 0.17, yaw: 0.35, ledgeY: y - 0.04 }; })());
@@ -57,7 +57,7 @@ export const LEAF_FALL = Object.freeze({ top: 11, life: 40, spread: 56 }); // me
 
 // ---- the poses (pure) ------------------------------------------------------------------------------------------------------------------------
 // Bird i at time t: perched on one end of its rail, a quick little flight to the other end, a rest, and back. `k` 0 on the first post, 1 on the second. `still` holds it perched.
-export function birdPose(i, t, out = {}, still = false) {
+export function birdPose(/** @type {number} */ i, /** @type {number} */ t, out = /** @type {import('../types/treehousecritters.js').BirdPose} */ ({}), still = false) {
   const [a, b] = birdPosts(i);
   const T = 13 + 3 * (i % 3);
   const u = still ? 0 : fr(t / T + hash01(i, 51));
@@ -72,7 +72,7 @@ export function birdPose(i, t, out = {}, still = false) {
   return out;
 }
 // Firefly i at time t: a slow wander round its place, its glow swelling and fading ({ x, y, z, glow 0..1 }).
-export function fireflyAt(i, t, out = {}) {
+export function fireflyAt(/** @type {number} */ i, /** @type {number} */ t, out = /** @type {import('../types/treehousecritters.js').GlowPoint} */ ({})) {
   const c = FIREFLY_PLACES[i % FIREFLY_PLACES.length];
   const a = hash01(i, 61) * TAU + t * (0.22 + 0.1 * hash01(i, 62)) * (i % 2 ? -1 : 1);
   const r = 1.2 + 1.6 * hash01(i, 63);
@@ -83,7 +83,7 @@ export function fireflyAt(i, t, out = {}) {
   return out;
 }
 // Leaf i at time t: let go at the canopy, a long sway down; `u` runs 0 (up in the leaves) to 1 (on the floor).
-export function leafAt(i, t, out = {}) {
+export function leafAt(/** @type {number} */ i, /** @type {number} */ t, out = /** @type {import('../types/treehousecritters.js').LeafPoint} */ ({})) {
   const life = LEAF_FALL.life * (0.8 + 0.4 * hash01(i, 71));
   const u = fr(t / life + hash01(i, 72));
   out.u = u;
@@ -94,7 +94,7 @@ export function leafAt(i, t, out = {}) {
 }
 
 // Pollen mote i at time t: a dim speck drifting slowly up through the sun among the firefly places ({ x, y, z, glow }); k counts from the first mote.
-export function moteAt(k, t, out = {}) {
+export function moteAt(/** @type {number} */ k, /** @type {number} */ t, out = /** @type {import('../types/treehousecritters.js').GlowPoint} */ ({})) {
   const c = FIREFLY_PLACES[k % FIREFLY_PLACES.length];
   out.x = c.x + (hash01(k, 81) - 0.5) * 9 + 1.2 * Math.sin(t * 0.17 + k * 1.3);
   out.z = c.z + (hash01(k, 82) - 0.5) * 9 + 1.2 * Math.cos(t * 0.13 + k * 0.9);
@@ -104,7 +104,7 @@ export function moteAt(k, t, out = {}) {
 }
 
 // ---- drawing: each creature is one vertex-coloured mesh -------------------------------------------------------------------------------------
-const B = (r, x, y, z, sx, sy, sz, hex, seg = 7) => paint(new THREE.SphereGeometry(r, seg, seg - 2).scale(sx, sy, sz).translate(x, y, z), hex);
+const B = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, /** @type {number} */ hex, seg = 7) => paint(new THREE.SphereGeometry(r, seg, seg - 2).scale(sx, sy, sz).translate(x, y, z), hex);
 const COL = Object.freeze({ bird: 0x6d8fb8, wing: 0x4f6f98, breast: 0xf0c27a, beak: 0xe8a23a, dark: 0x2c2a38, owl: 0xa88460, owlLight: 0xeadcb4, tuft: 0x6e5238, ledge: 0x8a6240, leaf: 0xd8b25a, leaf2: 0x7cbc54, leaf3: 0xc9803a, fly: 0xf4f0a0 });
 
 export function birdGeometry() {
@@ -145,19 +145,19 @@ const dotTexture = (() => {
   };
 })();
 
-const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
+const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 
 // ---- the sounds (silent when muted: no audio context is asked for) ------------------------------------------------------------------------
 const CHIME_NOTES = Object.freeze([784, 880, 1046.5, 1174.7, 1318.5]); // a pentatonic run, like the crystals' own
 export const CHIME_GAP = Object.freeze({ first: 12, min: 24, span: 22 }); // seconds before the first chime, and between two (the walk's own time)
 export const STEP_METRES = 0.85; // one creak for each stride's worth of walking on the wood
 export const WOOD_Y = 1; // she is on a deck or the bridge when she stands over this high
-function soundCtx(audio) {
+function soundCtx(/** @type {import('../types/treehousecritters.js').CritterAudio | null | undefined} */ audio) {
   if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return null;
   return audio.getContext() ?? null;
 }
 // A wind chime: two soft glassy notes close together, each a sine and a bright partial, quick to start and a long, quiet fade.
-export function chimeNote(audio, k = 0, pitch = 1) {
+export function chimeNote(/** @type {import('../types/treehousecritters.js').CritterAudio | null | undefined} */ audio, k = 0, pitch = 1) {
   const ac = soundCtx(audio);
   if (!ac) return false;
   const now = ac.currentTime;
@@ -169,7 +169,7 @@ export function chimeNote(audio, k = 0, pitch = 1) {
     g.gain.setValueAtTime(0.0001, at);
     g.gain.exponentialRampToValueAtTime(0.016, at + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, at + 2.2);
-    g.connect(audio.getMaster?.() ?? ac.destination);
+    g.connect(audio?.getMaster?.() ?? ac.destination);
     for (const [m, v] of [[1, 1], [3.01, 0.18]]) {
       const o = ac.createOscillator(); const og = ac.createGain();
       o.type = 'sine'; o.frequency.value = CHIME_NOTES[first + n] * m * pitch; og.gain.value = v;
@@ -179,7 +179,7 @@ export function chimeNote(audio, k = 0, pitch = 1) {
   return true;
 }
 // The creak of a plank: a low triangle wave sliding down a little through a lowpass, a touch lower on every other step.
-export function creakNote(audio, k = 0, loud = 1) {
+export function creakNote(/** @type {import('../types/treehousecritters.js').CritterAudio | null | undefined} */ audio, k = 0, loud = 1) {
   const ac = soundCtx(audio);
   if (!ac) return false;
   const now = ac.currentTime;
@@ -188,12 +188,12 @@ export function creakNote(audio, k = 0, loud = 1) {
   o.type = 'triangle'; o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(f * 0.7, now + 0.26);
   flt.type = 'lowpass'; flt.frequency.value = 520; flt.Q.value = 2.5;
   g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.012 * loud, now + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
-  o.connect(flt); flt.connect(g); g.connect(audio.getMaster?.() ?? ac.destination);
+  o.connect(flt); flt.connect(g); g.connect(audio?.getMaster?.() ?? ac.destination);
   o.start(now); o.stop(now + 0.32);
   return true;
 }
 // A leaf shaken loose by a landing: burst leaf k of n, `age` seconds after it let go, over the landing spot (cx, cy, cz). Pure ({ x, y, z, fade }), each leaf its own seeded scatter.
-export function burstLeaf(k, age, cx, cy, cz, out = {}) {
+export function burstLeaf(/** @type {number} */ k, /** @type {number} */ age, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ cz, out = /** @type {import('../types/treehousecritters.js').BurstPoint} */ ({})) {
   const a = hash01(k, 91) * TAU; const r = 0.4 + 1.6 * hash01(k, 92);
   const u = age / BURST.life;
   out.x = cx + Math.cos(a) * r * (0.4 + u) + 0.5 * Math.sin(age * 3 + k);
@@ -203,7 +203,7 @@ export function burstLeaf(k, age, cx, cy, cz, out = {}) {
   return out;
 }
 // The soft thump of a landing on the boards: a low sine dropping fast through a lowpass, with a creak after it; `strength` is 0..1.
-export function thumpNote(audio, strength = 0.5) {
+export function thumpNote(/** @type {import('../types/treehousecritters.js').CritterAudio | null | undefined} */ audio, strength = 0.5) {
   const ac = soundCtx(audio);
   if (!ac) return false;
   const now = ac.currentTime;
@@ -211,7 +211,7 @@ export function thumpNote(audio, strength = 0.5) {
   o.type = 'sine'; o.frequency.setValueAtTime(110, now); o.frequency.exponentialRampToValueAtTime(48, now + 0.18);
   flt.type = 'lowpass'; flt.frequency.value = 320;
   g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.02 + 0.03 * strength, now + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
-  o.connect(flt); flt.connect(g); g.connect(audio.getMaster?.() ?? ac.destination);
+  o.connect(flt); flt.connect(g); g.connect(audio?.getMaster?.() ?? ac.destination);
   o.start(now); o.stop(now + 0.32);
   return true;
 }
@@ -219,9 +219,9 @@ export function thumpNote(audio, strength = 0.5) {
 export const CHIME_SPOTS = Object.freeze(/** @type {[string, number][]} */ ([['bakery', 0.8], ['books', -0.8]]).map(([id, a]) => { const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>> & { hut: { x: number, z: number, r: number, h: number } }} */ (P.deckOf(id)); const R = k.hut.r + 0.45; return Object.freeze({ x: k.hut.x + Math.sin(a) * (R - 0.15), y: k.y + k.hut.h - 0.02, z: k.hut.z + Math.cos(a) * (R - 0.15) }); }));
 export const CHIME_REACH = 2.6; // metres from a chime (all three ways) that sets it ringing
 export const CHIME_COOL = 7; // seconds before the same walk can ring one again
-export const nearChime = (x, y, z) => CHIME_SPOTS.some((c) => Math.hypot(x - c.x, y - c.y + 2.2, z - c.z) < CHIME_REACH); // (her feet are a couple of metres under the eaves)
+export const nearChime = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => CHIME_SPOTS.some((c) => Math.hypot(x - c.x, y - c.y + 2.2, z - c.z) < CHIME_REACH); // (her feet are a couple of metres under the eaves)
 // Is a spot over the bridge's planks (within a metre of the line), as far as the ground plan can tell? Pure, allocation-free.
-export function nearBridge(x, z) {
+export function nearBridge(/** @type {number} */ x, /** @type {number} */ z) {
   for (const line of P.BRIDGE_LINES) {
     for (let i = 0; i + 1 < line.length; i++) {
       const a = line[i]; const b = line[i + 1];
@@ -234,21 +234,21 @@ export function nearBridge(x, z) {
 }
 
 // createTreehouseCritters(ctx) -> { spottable, update(dt, t, catPos), dispose(), counts }; ctx is walk.js's life context (scene, reducedMotion, tier, audio).
-export function createTreehouseCritters(ctx) {
+export function createTreehouseCritters(/** @type {import('../types/treehousecritters.js').CritterCtx} */ ctx) {
   const { scene, reducedMotion = false, tier = null, audio = null } = ctx;
   const rung = lifeRung(tier);
   const N = /** @type {{ -readonly [K in keyof (typeof COUNTS)[keyof typeof COUNTS]]: number }} */ ({ ...COUNTS[rung] });
   if (reducedMotion) N.leaves = Math.min(N.leaves, STILL_LEAVES);
   const lit = new THREE.MeshLambertMaterial({ vertexColors: true });
   const geos = { bird: birdGeometry(), owl: owlGeometry() };
-  const make = (name, geo) => { const m = mark(new THREE.Mesh(geo, lit)); m.name = `treehouse:${name}`; scene.add(m); return m; };
+  const make = (/** @type {string} */ name, /** @type {THREE.BufferGeometry} */ geo) => { const m = mark(new THREE.Mesh(geo, lit)); m.name = `treehouse:${name}`; scene.add(m); return m; };
   const birds = Array.from({ length: N.birds }, (_, i) => make(`bird${i}`, geos.bird));
   const owl = make('owl', geos.owl);
   const ledge = make('ledge', paint(new THREE.BoxGeometry(0.7, 0.07, 0.34), COL.ledge));
   ledge.position.set(OWL.x, OWL.ledgeY, OWL.z - 0.02);
 
   // the fireflies (additive glow, black when dim) and the falling leaves (plain, in their own gold and green): one Points each
-  const points = (n, name, mat) => {
+  const points = (/** @type {number} */ n, /** @type {string} */ name, /** @type {THREE.Material} */ mat) => {
     const pos = new Float32Array(n * 3); const col = new Float32Array(n * 3);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -274,17 +274,17 @@ export function createTreehouseCritters(ctx) {
     { type: 'tl2', label: phrase('treehouse.life.owl'), pos: new THREE.Vector3(OWL.x, OWL.y + 0.3, OWL.z), range: RANGES.tl2 },
     { type: 'tl3', label: phrase('treehouse.life.firefly'), pos: new THREE.Vector3(), range: RANGES.tl3 },
   ];
-  const pose = {}; const fly = {}; const leaf = {};
-  const cFly = new THREE.Color(COL.fly);
+  const pose = /** @type {import('../types/treehousecritters.js').BirdPose} */ ({}); const fly = /** @type {import('../types/treehousecritters.js').BurstPoint} */ ({}); const leaf = /** @type {import('../types/treehousecritters.js').LeafPoint} */ ({});
+  const cFly = new THREE.Color(deco(COL.fly, 0xe4f2ff));
   const cLeaf = [0, 1, 2].map((j) => { const c = new THREE.Color(0); for (let q = 0; q < 4; q++) c.r += new THREE.Color(LEAF_COLORS[q][j]).r * season[q], c.g += new THREE.Color(LEAF_COLORS[q][j]).g * season[q], c.b += new THREE.Color(LEAF_COLORS[q][j]).b * season[q]; return c; });
   const cFair = FAIRY_COLORS.map((h) => new THREE.Color(h));
   // the fairy lights: festoons along each deck's three rails (the south side keeps its gap), sagging between the posts, thinned to the slot count
-  const fairy = [];
+  const fairy = /** @type {{ x: number, y: number, z: number }[]} */ ([]);
   if (nFairy && season[3] > 0.3) {
-    const all = [];
+    const all = /** @type {{ x: number, y: number, z: number }[]} */ ([]);
     for (const k of P.DECKS) {
       const x0 = k.x - k.w / 2; const x1 = k.x + k.w / 2; const z0 = k.z - k.d / 2; const z1 = k.z + k.d / 2; const y = k.y + P.RAIL_H - 0.04;
-      const edge = (ax, az, bx, bz, ox, oz) => { const len = Math.hypot(bx - ax, bz - az); const m = Math.max(2, Math.round(len / 0.6)); for (let i = 0; i < m; i++) { const t = (i + 0.5) / m; all.push({ x: ax + (bx - ax) * t + ox, z: az + (bz - az) * t + oz, y: y - 0.12 * Math.abs(Math.sin(t * len * Math.PI / 1.4)) }); } };
+      const edge = (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz, /** @type {number} */ ox, /** @type {number} */ oz) => { const len = Math.hypot(bx - ax, bz - az); const m = Math.max(2, Math.round(len / 0.6)); for (let i = 0; i < m; i++) { const t = (i + 0.5) / m; all.push({ x: ax + (bx - ax) * t + ox, z: az + (bz - az) * t + oz, y: y - 0.12 * Math.abs(Math.sin(t * len * Math.PI / 1.4)) }); } };
       edge(x0, z0, x1, z0, 0, -0.06); edge(x0, z0, x0, z1, -0.06, 0); edge(x1, z0, x1, z1, 0.06, 0);
     }
     const stride = Math.max(1, all.length / nFairy);
@@ -293,17 +293,17 @@ export function createTreehouseCritters(ctx) {
 
   owl.position.set(OWL.x, OWL.y, OWL.z); owl.rotation.y = OWL.yaw; owl.scale.setScalar(OWL_SCALE);
   const living = createLiving(ctx, { dotTexture, hash01, season, reducedMotion, rung }); // beauty pass 5: creatures, the day's rhythm and the sound beds (treehouseliving.js)
-  const vista = createVista(ctx, { rung, reducedMotion, hash01, dotTexture, chime: (i) => chimeNote(audio, 40 + i, living.pitch) }); // beauty pass 7: photogenic vistas and the golden moment (treehousevista.js)
+  const vista = createVista(ctx, { rung, reducedMotion, hash01, dotTexture, chime: (/** @type {number} */ i) => chimeNote(audio, 40 + i, living.pitch) }); // beauty pass 7: photogenic vistas and the golden moment (treehousevista.js)
 
   const hear = { owl: { hear: -1 } };
-  const fest = FEST.on && !tier?.bare ? createFest(ctx, { rung, reducedMotion, season, dotTexture, tea: ctx.tea ?? hash01(ctx.roomSeed ?? 0, 91) < 0.3, busy: () => sur.active, voice: { chime: (k, p) => chimeNote(audio, k, living.pitch * p), bird: (k) => chirp(audio, 1900 + 140 * (k % 4), 3, 160, 0.08, 0.008), squirrel: (k) => chirp(audio, 1300 - 60 * (k % 3), 4, -40, 0.045, 0.006), tap: (k) => tapNote(audio, k), tok: (k) => tokNote(audio, k), rustle: () => rustleNote(audio), rope: (k) => ropeNote(audio, k), glow: (k) => glowNote(audio, k) } }) : null; // beauty pass 11: the date's season and festivals, surprises and story props (treehousefest.js; nothing on the bare rung)
+  const fest = FEST.on && !tier?.bare ? createFest(ctx, { rung, reducedMotion, season, dotTexture, tea: ctx.tea ?? hash01(ctx.roomSeed ?? 0, 91) < 0.3, busy: () => sur.active, voice: { chime: (/** @type {number} */ k, /** @type {number} */ p) => chimeNote(audio, k, living.pitch * p), bird: (/** @type {number} */ k) => chirp(audio, 1900 + 140 * (k % 4), 3, 160, 0.08, 0.008), squirrel: (/** @type {number} */ k) => chirp(audio, 1300 - 60 * (k % 3), 4, -40, 0.045, 0.006), tap: (/** @type {number} */ k) => tapNote(audio, k), tok: (/** @type {number} */ k) => tokNote(audio, k), rustle: () => rustleNote(audio), rope: (/** @type {number} */ k) => ropeNote(audio, k), glow: (/** @type {number} */ k) => glowNote(audio, k) } }) : null; // beauty pass 11: the date's season and festivals, surprises and story props (treehousefest.js; nothing on the bare rung)
   const react = createReact({ rung, motion: !reducedMotion, sky: scene.getObjectByName('treehouse:leaves')?.material?.userData?.sky ?? null, owl: hear.owl, squirrels: living.ears, nearBridge,
     voice: { chime: (k, p) => chimeNote(audio, k, living.pitch * p), bird: (k) => chirp(audio, 1900 + 140 * (k % 4), 3, 160, 0.08, 0.008), squirrel: (k) => chirp(audio, 1300 - 60 * (k % 3), 4, -40, 0.045, 0.006), tap: (k) => tapNote(audio, k), tok: (k) => tokNote(audio, k), rustle: () => rustleNote(audio), rope: (k) => ropeNote(audio, k) } });
-  const offRx = [bus.on('tip:did', (e) => { if (e && e.id === 'call') { react.meow(); fest?.meow(); } }), bus.on('pounce:land', () => react.land())];
+  const offRx = [bus.on('tip:did', (/** @type {{ id?: string } | null | undefined} */ e) => { if (e && e.id === 'call') { react.meow(); fest?.meow(); } }), bus.on('pounce:land', () => react.land())];
   for (let k = 0; k < rxN[0]; k++) F.pos[(rxF + k) * 3 + 1] = -200;
   for (let k = 0; k < rxN[1]; k++) L.pos[(N.leaves + burst + k) * 3 + 1] = -200;
   const rxOut = { x: 0, y: 0, z: 0, g: 0, rgb: null }; let rxShown = false; let rxK = 0; let owlTurn = 0;
-  function drawReact(t, catPos, session, camera) { // her voice and moves, answered; the owl turns to her
+  function drawReact(/** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos, /** @type {import('../types/walkdeps.js').LiveSession | null} */ session, /** @type {THREE.Camera | null | undefined} */ camera) { // her voice and moves, answered; the owl turns to her
     if (catPos) { _fwd.set(0, 0, 0); if (camera?.getWorldDirection) camera.getWorldDirection(_fwd); react.step(_dt, t, catPos, session, _fwd); }
     if (!rxN[0] && !rxN[1]) return;
     const lv = react.live(t); const on = lv > 0; rxK += ((on ? 1 : 0) - rxK) * Math.min(1, 6 * _dt); if (!on && !rxShown && rxK < 0.01) return; rxShown = on;
@@ -312,7 +312,7 @@ export function createTreehouseCritters(ctx) {
     F.g.attributes.position.needsUpdate = true; F.g.attributes.color.needsUpdate = true; L.g.attributes.position.needsUpdate = true; L.g.attributes.color.needsUpdate = true;
   }
 
-  function draw(t) {
+  function draw(/** @type {number} */ t) {
     for (let i = 0; i < birds.length; i++) {
       birdPose(i, t, pose, reducedMotion);
       birds[i].position.set(pose.x, pose.y + pose.bob, pose.z); birds[i].rotation.set(pose.flying ? -0.25 : 0, pose.yaw, 0);
@@ -356,7 +356,7 @@ export function createTreehouseCritters(ctx) {
   // the shower from a landing (its leaves are the last `burst` slots of L): sky.reaction.landedAt says when
   const sky = scene.getObjectByName('treehouse:leaves')?.material?.userData?.sky ?? null;
   let seenLand = sky ? sky.reaction.landedAt : 0; let showerAt = -99; let sx = 0; let sy = 0; let sz = 0;
-  const shower = (t) => {
+  const shower = (/** @type {number} */ t) => {
     const age = t - showerAt;
     for (let k = 0; k < burst; k++) {
       const i = N.leaves + k;
@@ -371,7 +371,7 @@ export function createTreehouseCritters(ctx) {
   // the rare surprise (treehousesurprise.js): lanterns, rainbow, owl glide or a firefly heart; nothing at all under reduced motion, nor while a place job runs (the job drives the owl)
   const spec = reducedMotion ? null : SU.planSurprise({ seed: ctx.roomSeed ?? 0, visits: ctx.visits ?? 0, dusk: !!ctx.dusk, raining: ctx.weather?.condition === 'rain', forced: ctx.surprise ?? null, forcedAt: ctx.surpriseAt ?? 1 });
   const sur = { active: false, lifted: false, hooted: 0, anchor: { x: 0, y: 0, z: 0, rx: 1, rz: 0 }, have: false };
-  const sp = {}; const cHeart = new THREE.Color(0xffc468);
+  const sp = /** @type {import('../types/treehousecritters.js').SurprisePoint} */ ({}); const cHeart = new THREE.Color(0xffc468);
   owl.rotation.order = 'YXZ';
   function stopSurprise() {
     sur.active = false; sur.lifted = false; sur.hooted = 0; sur.have = false;
@@ -381,10 +381,10 @@ export function createTreehouseCritters(ctx) {
     for (let k = 0; k < nSur; k++) F.pos[(surOff + k) * 3 + 1] = -200;
     F.g.attributes.position.needsUpdate = true; L.g.attributes.position.needsUpdate = true;
   }
-  function runSurprise(t, catPos, camera) {
+  function runSurprise(/** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos, /** @type {THREE.Camera | null | undefined} */ camera) {
     if (!spec) return;
     const age = t - spec.at;
-    if (ctx.jobFlags?.quiet || !(age >= 0 && age <= SU.DUR[spec.kind])) { if (sur.active) stopSurprise(); return; }
+    if (ctx.jobFlags?.quiet || !(age >= 0 && age <= SU.DUR[/** @type {keyof typeof SU.DUR} */ (spec.kind)])) { if (sur.active) stopSurprise(); return; }
     sur.active = true;
     if (spec.kind === 'rainbow') sky?.setRain(SU.rainK(age));
     else if (spec.kind === 'lanterns') {
@@ -429,7 +429,7 @@ export function createTreehouseCritters(ctx) {
     rung,
     spottable,
     counts: { rung, ...N, meshes: birds.length + 2 },
-    update(dt, t, catPos, camera, session = null) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos, /** @type {THREE.Camera | null | undefined} */ camera, session = null) {
       const d = dt > 0 ? Math.min(dt, 1) : 0; _dt = d;
       if (!reducedMotion && catPos) { // the owl turns her head to her after a meow, and eases back
         const want = t < hear.owl.hear ? Math.max(-1, Math.min(1, ((Math.atan2(catPos.x - OWL.x, catPos.z - OWL.z) - OWL.yaw + Math.PI * 3) % TAU) - Math.PI)) : 0;
@@ -450,7 +450,7 @@ export function createTreehouseCritters(ctx) {
       runSurprise(t, catPos, camera);
       living.update(dt, t, catPos);
       vista.update(t, catPos, camera);
-      fest?.update(t, dt, catPos, session);
+      fest?.update(t, dt, /** @type {{ x: number, y: number, z: number }} */ (catPos), session);
       L.o.material.size = 0.46 * (1 + 0.5 * rxK) + (t - arriveAt < 2.7 ? 0.6 * (reducedMotion ? 0 : Math.max(0, 1 - (t - arriveAt) / 2.6)) : 0); F.o.material.size = 0.34 * capGlow(1 + 0.55 * rxK + 0.6 * react.fx.flare * gate.voice); // the leaves swell for a breath; the glints and leaves swell while she is being answered
       if (!arrived && catPos && catPos.y > WOOD_Y) { arrived = true; if (burst) { showerAt = t; sx = catPos.x; sy = catPos.y; sz = catPos.z; } chimeNote(audio, 3, living.pitch); arriveAt = t; } // her first step onto a platform: leaves swirl and a chime
       if (living.stormK > 0.3 && t >= stormChime) { stormChime = t + 1.7 + 1.2 * hash01(chimes, 33); chimeNote(audio, chimes + 3, living.pitch); chimeNote(audio, chimes + 5, living.pitch * 1.0595); chimes++; } // the storm sets the chimes clashing (a note and its neighbour a semitone up)
