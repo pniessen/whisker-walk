@@ -48,19 +48,27 @@ describe('"Skills ›" on the home screen', () => {
 
 describe('the walk\'s skill badges', () => {
   const css = read('../src/ui/skillbadges.css');
-  const base = read('../src/style.css');
   const sizes = [
-    { name: 'tablet', box: 28, row: 'html:not(.tv) body.touch-mode .hud-badges', hit: 'html:not(.tv) body.touch-mode .hud-badge::before', above: 0 },
-    { name: 'phone', box: 24, row: 'html.phone:not(.tv) body.touch-mode .hud-badges', hit: 'html.phone:not(.tv) body.touch-mode .hud-badge::before', above: 8 },
+    { name: 'tablet', box: 28, row: 'html:not(.tv) body.touch-mode .hud-badges', above: 0 },
+    { name: 'phone', box: 24, row: 'html.phone:not(.tv) body.touch-mode .hud-badges', above: 8 },
   ];
+  // the hit area: a 44px square centred on the badge (not an inset, which a screen's border rounding would shift)
+  const hit = rule(css, 'html:not(.tv) body.touch-mode .hud-badge::before');
+  it('each badge has a 44px square hit area centred on it', () => {
+    expect(px(hit, 'width')).toBe(44);
+    expect(px(hit, 'height')).toBe(44);
+    expect(hit).toMatch(/left: 50%; top: 50%/);
+    expect(px(hit, 'margin')).toBe(-22);
+  });
   for (const s of sizes) {
-    it(`${s.name}: each is a 44px target, and no two overlap each other or the goals pill`, () => {
-      const border = Number(/\.hud-badge \{[^}]*border: ([\d.]+)px/.exec(base)[1]);
-      const out = -px(rule(css, s.hit), 'inset') - border; // how far past the drawn badge a finger counts
-      expect(s.box + 2 * out).toBeGreaterThanOrEqual(44);
-      expect(px(rule(css, s.row), 'gap')).toBeGreaterThanOrEqual(2 * out);
+    it(`${s.name}: neighbouring hit areas do not overlap each other (either way) or the goals pill`, () => {
+      const gap = px(rule(css, s.row), 'gap');
+      // badge i spans [i*(box+gap), i*(box+gap)+box]; its hit area reaches (44-box)/2 past each side
+      const reach = (44 - s.box) / 2;
+      const area = (i) => [i * (s.box + gap) - reach, i * (s.box + gap) + s.box + reach];
+      for (let i = 0; i < 7; i++) expect(area(i)[1]).toBeLessThanOrEqual(area(i + 1)[0]);
       // the goals pill is above; a phone's has its own hit area 8px past itself
-      expect(px(rule(css, s.row), '--hud-gap')).toBeGreaterThanOrEqual(out + s.above);
+      expect(px(rule(css, s.row), '--hud-gap')).toBeGreaterThanOrEqual(reach + s.above);
     });
   }
   it('the strip brings the sheet with it', () => {
@@ -80,6 +88,10 @@ describe('the walk\'s skill badges', () => {
     strip.set(SKILL_IDS);
     // 320 - 32 - 88 - 12 = 188px of row: four 24px badges with 20px between, on two lines
     expect(strip.element.children.length).toBe(8);
+    // every skill is still reachable: the badges shown plus the "+n" they fold into add up to all of them
+    const [more, ...shown] = strip.element.children;
+    expect(shown.length + Number(more.own.slice(1))).toBe(SKILL_IDS.length);
+    expect(shown.map((b) => b.dataset.skill)).toEqual(SKILL_IDS.slice(-shown.length));
     view.innerWidth = 220; // 88px: two to a line, four in all
     strip.set(SKILL_IDS);
     expect(strip.element.children.length).toBe(4);
