@@ -3,7 +3,7 @@ import type * as THREE from 'three';
 import type { bodyDims } from '../people/look.js';
 
 export type PersonKind = 'child' | 'older' | 'adult';
-export interface Garment { kind: string; color: number }
+export interface Garment { kind: string; color: number; color2?: number }
 /** The spot a person stands on, and any part of their look dressed by hand. */
 export interface PersonDef {
   x?: number;
