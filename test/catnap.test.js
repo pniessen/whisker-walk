@@ -6,6 +6,7 @@ import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
 import { PRESETS } from './helpers/catfingerprint.js';
 import { closeDiffs } from './helpers/closeto.js';
+import { gridCover } from './helpers/grid.js';
 
 // polish-pose Task 1 (2026-11-02): the napping tail lies flush and curls
 // round. Before, the nap lowered the body 10 cm and squashed it, but the tail
@@ -20,7 +21,7 @@ import { closeDiffs } from './helpers/closeto.js';
 // her own size.
 
 const BREEDS = PRESETS.filter((b) => b !== 'hagrid');
-const CASES = BREEDS.flatMap((b) => [false, true].map((simple) => [b, simple]));
+const CASES = gridCover(BREEDS.flatMap((b) => [false, true].map((simple) => [b, simple])), { seed: 'catnap' }); // PRs: first, last, every breed and both builds, a seeded sample; WW_TEST_GRID=full runs all
 const TS = Array.from({ length: 13 }, (_, i) => i * 0.25);
 
 const v = new THREE.Vector3();
