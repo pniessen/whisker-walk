@@ -8,7 +8,7 @@ import { PAW } from '../src/ui/pawicon.js';
 import { clanName } from '../src/clanhomes.js';
 import { spotsIn } from '../src/foundwear/spots/index.js';
 import { monthlyPieceShown } from '../src/monthly.js';
-import { shelfShows } from '../src/foundwear/holidaywear.js'; // a seasonal outfit shows only while its shelf is open (or once owned): the same rule the screen uses
+import { shelfShows, pieceLive } from '../src/foundwear/holidaywear.js'; // a seasonal outfit shows only while its shelf is open (or once owned): the same rule the screen uses
 import { areaShown as areaInEdition } from '../src/edition.js'; // (what a child is shown: the Greenhouse hides behind the gates switch)
 import {
   HOME_SHEETS, SHEET_LABEL, resolveSheet, PLACE_PICTURE,
@@ -43,7 +43,8 @@ describe('previewing a locked cat or trying something on', () => {
     expect(h).toContain('<div class="dr-hero-rank dr-hero-looking">Just looking. Unlock to play as this cat.</div>');
     expect(h).not.toContain('House Cat');
     const own = renderDressingRoomHtml({ model: buildDressingModel(defaultishState(), CATALOG), rankTitle: 'House Cat', ui: {} });
-    expect(own).toContain('<div class="dr-hero-rank">House Cat</div>');
+    expect(own).not.toContain('House Cat'); // the rank pill is gone from home (2026-12-08): the rank is in the Menu
+    expect(own).not.toContain('dr-hero-rank');
     expect(own).not.toContain('Just looking');
   });
   it('walkingAs names the owned cat while a locked cat or a not-owned try-on is up', () => {
@@ -130,7 +131,7 @@ describe('slot picker', () => {
     // (a gift outfit not given is not shown at all)
     const want = Object.entries(CATALOG.accessories).filter(([id, a]) => a.slot === 'head'
       && !(a.code && !owned.includes(id))
-      && shelfShows(a, owned.includes(id))
+      && shelfShows(a, owned.includes(id)) && (owned.includes(id) || pieceLive(a)) // a held holiday piece (format 9) shows nowhere until its holiday is on
       && !(a.monthly && !owned.includes(id) && !monthlyPieceShown(a.monthly)) // a monthly piece shows once its month has begun (the events are off here)
       && (!a.find || owned.includes(id)
         || (areaInEdition(CATALOG.areas?.[a.find], state.edition) && spotsIn(a.find).length > 0))).length;
@@ -249,7 +250,10 @@ describe('dressing-room renderer', () => {
     expect(html).toContain('id="dr-stage"');
     expect(html).toContain('data-view="home"');
     expect(html).toContain('dr dr-view-home');
-    expect(html).toContain('drag to spin');
+    // the trimmed home (owner, 2026-12-08): no spin hint, no Pick a cat button
+    expect(html).not.toContain('drag to spin');
+    expect(html).not.toContain('data-dr-choose');
+    expect(html).not.toContain('Pick a cat');
     // home: the extras (the day/dusk switch) ride on the Today's walk card,
     // beside the card's button, never inside it
     const today = html.slice(html.indexOf('class="dr-today"'), html.indexOf('<footer class="dr-dock"'));
@@ -379,7 +383,7 @@ describe('sheets and pictures', () => {
     expect(SHEET_LABEL['den-shop']).toBeUndefined();
   });
   it('labels name the two doors, the Menu tiles, My role, Settings, For grown-ups and its sheets, in that order', () => {
-    expect(HOME_SHEETS.map((id) => SHEET_LABEL[id])).toEqual(['☰ Menu', '🗺️ Change place', '👫 Play together', '🐈 My clan', '📖 Journal', '📸 Album', '⭐ Skills', '☁️ My cat', '🎖️ My role', '🔊 Settings', '⚙️ For grown-ups', '⚙️ Settings', '🎁 Gift code']);
+    expect(HOME_SHEETS.map((id) => SHEET_LABEL[id])).toEqual(['☰ Menu', '🗺️ Change place', '👫 Play together', '🐱 My cats', '🐈 My clan', '📖 Journal', '📸 Album', '⭐ Skills', '☁️ Use my cat on another device', '🎖️ My role', '🔊 Settings', '⚙️ For grown-ups', '⚙️ Settings', '🎁 Gift code']);
   });
   it('Play together is a sheet of its own', () => {
     expect(resolveSheet('together')).toBe('together');
@@ -495,7 +499,7 @@ describe('her own cats in the dressing room', () => {
     expect(h).toContain('2 more cat slots — 30');
     expect(h).not.toMatch(/<button[^>]*data-dr-make/);
     expect(h).not.toMatch(/delete|let this cat go/i);
-    expect(h.match(/data-dr-remove-cats/g) || []).toHaveLength(1); // the one confirmed action, not one per cat
+    expect(h).not.toContain('data-dr-remove-cats'); // Remove my other cats lives on the My cats page now (test/mycatspage.test.js)
   });
   it('at three cats with too few points the buy tile is greyed and says how many are needed', () => {
     const m = buildDressingModel({ ...withMine(3), points: 10 }, CATALOG);
@@ -750,14 +754,15 @@ describe('Launch A: the home screen (cat, place, go)', () => {
 
   describe('the sheets', () => {
     it('the Menu holds the kid tiles, Sound & controls and For grown-ups, which opens two sheets; the doors are menu and places', () => {
-      expect(MENU_TILES).toEqual(['together', 'colony', 'journal', 'album', 'skills', 'sync']);
+      expect(MENU_TILES).toEqual(['together', 'mycats', 'colony', 'journal', 'album', 'skills', 'sync']);
       expect(GROWNUP_SHEETS).toEqual(['settings', 'code']);
       expect(HOME_SHEETS).toEqual(['menu', 'places', ...MENU_TILES, 'role', 'controls', 'grownups', ...GROWNUP_SHEETS]);
     });
-    it('My cat is the name for sync; Friends is folded into Play together', () => {
+    it('Use my cat on another device is the name for sync; Friends is folded into Play together', () => {
       expect(SHEET_LABEL.social).toBeUndefined();
       expect(resolveSheet('social')).toBe('together');
-      expect(SHEET_LABEL.sync).toBe('☁️ My cat');
+      expect(SHEET_LABEL.sync).toBe('☁️ Use my cat on another device');
+      expect(SHEET_LABEL.mycats).toBe('🐱 My cats');
     });
   });
 });

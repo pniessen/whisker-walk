@@ -178,8 +178,8 @@ export function makePigeon(/** @type {JobActorCtx} */ actorCtx, /** @type {Place
       go(p, spd);
     },
     sit() { dest = null; flight = null; route = null; },
-    call() { callT = 0.8; },
-    act(/** @type {string} */ a) { if (a === 'hop' || a === 'shoo') hopT = 0.4; else if (a === 'call') callT = 0.8; },
+    call() { callT = 0.8; if (chick) hopT = 0.4; }, // (a chick hops as it cheeps)
+    act(/** @type {string} */ a) { if (a === 'hop' || a === 'shoo') hopT = 0.4; else if (a === 'call') { callT = 0.8; if (chick) hopT = 0.4; } },
     update(/** @type {number} */ dt) {
       if (dead) return;
       t += dt;

@@ -15,6 +15,7 @@
 import { registerStepFx, registerActor, REPEAT } from './kindslive.js';
 import { buildShaft, buildRings } from './fx.js';
 import { THREE } from './tools.js';
+import { CUE, cuesOn } from '../cues.js';
 export { cardFor } from './card.js'; // the welcome card's job line rides in this chunk (card.js)
 /** @typedef {import('../types/jobs.js').JobKit} JobKit */
 /** @typedef {import('../types/jobs.js').PlaceActorOpts} PlaceOpts */
@@ -154,7 +155,7 @@ export function pointAlong(/** @type {JobPoint[]} */ pts, /** @type {number} */ 
 registerStepFx('wisp', {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) {
     const motes = Array.from({ length: WISP.motes }, () => {
-      const m = flat(ball(0.17, 6, 4), 0xffd23d, 0.95);
+      const m = flat(ball(0.17, 6, 4), cuesOn() ? CUE.trail : 0xffd23d, 0.95);
       m.name = 'job-wisp';
       k.scene.add(m);
       return m;
@@ -183,7 +184,7 @@ registerStepFx('sitspot', {
     const g = new THREE.Group();
     g.name = 'job-sitspot';
     g.userData.noMerge = true;
-    const add = (/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { const m = flat(geo, 0xffc21f, 0.78); m.position.set(x, y, z); g.add(m); return m; };
+    const add = (/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { const m = flat(geo, cuesOn() ? CUE.call : 0xffc21f, 0.78); m.position.set(x, y, z); g.add(m); return m; };
     add(column(0.26, 0.5, 0.12), 0, 0, 0); // the sitting body, wide at the haunches
     add(ball(0.15, 8, 6), 0, 0.62, -0.04);
     for (const s of [-1, 1]) add(column(0.06, 0.14, 0.005, 4), s * 0.08, 0.72, -0.04);
@@ -299,7 +300,7 @@ registerStepFx('repeatshow', {
     const list = h.r.points.map((/** @type {JobPoint} */ p, /** @type {number} */ i) => {
       const color = step.colors?.[i] ?? SHOW_COLOURS[i % SHOW_COLOURS.length];
       const y = gy(k, p.x, p.z);
-      const col = flat(column(0.32, height), color, SHOW.wait);
+      const col = flat(cuesOn() ? column(0.5, height, 0.02) : column(0.32, height), color, SHOW.wait); // (?cues=1: a game piece is a pointed shape, never a column like the Pillar)
       const ring = flat(column(0.9, 0.06, 0.65, 18), color, 0.8);
       const orb = flat(ball(0.28, 8, 6), color, 1);
       col.position.set(p.x, y, p.z); ring.position.set(p.x, y + 0.04, p.z); orb.position.set(p.x, y + height, p.z);

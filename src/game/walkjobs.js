@@ -2,6 +2,7 @@
 // jobs are on (jobflag.js jobsOn) and this walk gets one (jobsApply). A failed fetch never stops the walk: it goes without a job.
 import { JOB_PLACES, jobsAgreed, jobsApply, jobsOn, storyDone } from '../jobs/jobflag.js';
 import { growOn } from '../grow.js';
+import { trialReady } from '../skills.js';
 import { recordJobDone } from '../jobs/jobsave.js';
 import { needsTwoAgreed, needsTwoOn } from '../jobs/needstwoflag.js';
 import { animateCat } from '../cat/animator.js';
@@ -13,7 +14,6 @@ import { phrase, addPhrases } from '../clanphrases.js';
 import { activeCat } from '../customcats.js';
 import { lessonFor } from './guidewalk.js';
 import { campLayout } from '../world/camplayout.js';
-import { goalRows } from '../goals.js';
 import { escapeHtml } from '../escapehtml.js';
 
 export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, note }) {
@@ -53,7 +53,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     pick({ areaId, isDen, lesson, roomSeed, roster, state, resume }) {
       twoRoom = needsTwoAgreed(roster, pid);
       return mod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && jobsAgreed(roster, pid, growOn(), areaId), storyDone: storyDone(areaId, state), roomSeed })
-        ? mod.planJobs(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], resumeId: resume?.job?.id, can: (n) => (n === 'grow' ? growOn() : true) }) : null; // the recipes she may notice (a set), or one for ?jobdev=
+        ? mod.planJobs(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], resumeId: resume?.job?.id, can: (n) => (n === 'grow' ? growOn() : n === 'longleap' ? trialReady(state, 'long-leap') : true) }) : null; // the recipes she may notice (a set), or one for ?jobdev=
     },
     // The walk's job (src/jobs/live.js): one per walk. A saved job the pick would not deal now (recipes changed, another day) is ignored: a fresh job.
     // Without one the Reef's errand of the day is back, as on any walk with no job.
@@ -83,10 +83,8 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
   };
 }
 
-// The pause card on a job walk: the premise, and the normal goals as "today's extras" until the job is done.
-export const jobPauseProps = (s) => ({ extras: s.job && !s.job.done ? goalRows(s.goals) : null, premise: s.job ? s.job.premiseText : null, extrasLabel: s.job?.extrasLabel ?? '' });
-const progressText = (g) => (g.target > 1 ? ' — ' + Math.min(g.progress, g.target) + '/' + g.target : '');
-export function jobPauseHtml({ mode, premise, extras, extrasLabel }) {
-  return `${premise && (mode === 'ready' || mode === 'back') ? `<p class="pause-premise">${escapeHtml(premise)}</p>` : ''}${extras ? `
-    <div class="pause-extras"><p class="pause-extras-head">${escapeHtml(extrasLabel)}</p>${extras.map((g) => `<div class="goal${g.done ? ' done' : ''}">${g.done ? '✓' : '○'} ${escapeHtml(g.text)}${escapeHtml(progressText(g))}</div>`).join('')}</div>` : ''}`;
+// The pause card on a job walk: the premise (the day's errands are in the HUD only).
+export const jobPauseProps = (s) => ({ premise: s.job ? s.job.premiseText : null });
+export function jobPauseHtml({ mode, premise }) {
+  return premise && (mode === 'ready' || mode === 'back') ? `<p class="pause-premise">${escapeHtml(premise)}</p>` : '';
 }

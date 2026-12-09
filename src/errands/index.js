@@ -13,10 +13,17 @@ import { createHopErrand } from './hop.js';
 import { createSniffErrand } from './sniff.js';
 import { createStalkErrand } from './stalk.js';
 import { createBraveErrand } from './brave.js';
+import { nearAny } from '../game/stepnear.js';
+import { createCueErrands } from './cueerrands.js';
+import { cuesOn } from '../cues.js';
 import { ERRAND_REPEAT, AWARDS } from '../discoveries.js';
+import { phrase } from '../clanphrases.js';
 
 export { ERRAND_SPOTS, errandsFor };
-export { errandKey } from './pay.js';
+import { errandKey } from './pay.js';
+export { errandKey };
+
+const rowText = (/** @type {string} */ kind) => ({ race: phrase('errand.row.race'), lend: phrase('errand.row.lend'), hop: phrase('errand.row.hop'), sniff: phrase('errand.row.sniff'), stalk: phrase('errand.row.stalk'), brave: phrase('errand.row.brave') })[kind] ?? '';
 
 /** What the nth errand of one kind in a walk pays (0: the first). */
 export const errandPay = (/** @type {number} */ walkCount) => (walkCount > 0 ? ERRAND_REPEAT : AWARDS.errand);
@@ -37,12 +44,13 @@ export function createErrand(/** @type {import('./spots.js').ErrandKind} */ kind
 }
 
 /** @typedef {import('../types/session.js').WalkSession} WalkSession */
-/** @typedef {Pick<WalkSession, 'race'|'raceRingShown'|'quest'|'carry'|'toy'|'cat'|'critters'|'scent'|'fx'|'job'|'glimpseHold'|'areaData'|'pounceTime'>} ErrandSession */
-/** @typedef {{ scene: import('three').Scene, areaId: string, ground: import('./race.js').Ground, seed: number, log: import('./pay.js').PayLog, hud: { setObjective: (t: string | null) => void }, player?: { stalking?: boolean } | null, audio?: unknown, reducedMotion?: boolean, dusk?: boolean }} ErrandWalk */
+/** @typedef {Pick<WalkSession, 'race'|'raceRingShown'|'quest'|'carry'|'toy'|'cat'|'critters'|'scent'|'fx'|'job'|'glimpseHold'|'areaData'|'pounceTime'|'notice'>} ErrandSession */
+/** @typedef {{ id: string, text: string, type: string, target: number, progress: number, done: boolean }} ListRow */
+/** @typedef {{ scene: import('three').Scene, areaId: string, rows?: ListRow[], onRows?: () => void, ground: import('./race.js').Ground, seed: number, log: import('./pay.js').PayLog, hud: { setObjective: (t: string | null) => void }, player?: { stalking?: boolean } | null, audio?: unknown, reducedMotion?: boolean, dusk?: boolean }} ErrandWalk */
 
 /**
  * A walk's errands. Puts the Race errand in session.race's place (taking the daily race down: its course is the errand's) and makes the others the place
- * has. -> { race, lend, hop, sniff, stalk, brave (each or null), update(dt), dispose() }; the race is run and freed as session.race, by whoever ran it before.
+ * has. -> { race, lend, hop, sniff, stalk, brave (each or null), update(dt, t), dispose() }; the race is run and freed as session.race, by whoever ran it before.
  */
 export function createWalkErrands(
   /** @type {ErrandSession} */ session,
@@ -79,19 +87,54 @@ export function createWalkErrands(
     hidden: () => race?.group.visible === false,
   }));
   const sniff = /** @type {ReturnType<typeof createSniffErrand> | null} */ (createErrand('sniff', shared));
+  const preyLook = { x: 0, y: 0, z: 0 }, preyNotice = { at: preyLook, until: Infinity, kind: 'look' };
   const stalk = /** @type {ReturnType<typeof createStalkErrand> | null} */ (createErrand('stalk', {
     ...shared, player: () => o.player, pounce: () => session.pounceTime || 0,
+    look: (/** @type {{ x: number, y: number, z: number } | null} */ at) => { if (at && !(session.notice && session.notice !== preyNotice)) { Object.assign(preyLook, at); session.notice = preyNotice; } else if (!at && session.notice === preyNotice) session.notice = null; }, // her head and ears follow the prey she creeps up on (cat/headaim.js aimNotice, cat/earaim.js); a job's own cue is never taken over
   }));
   const brave = /** @type {ReturnType<typeof createBraveErrand> | null} */ (createErrand('brave', shared));
   const others = [lend, hop, sniff, stalk, brave];
+  // Today's errands, the one list: an errand she starts gets a row (after the daily tallies), ticked when it is done; one she walks off from loses it.
+  // A kind that runs again keeps its one row. The row is data on the session (o.rows); onRows() has the HUD draw it.
+  const kinds = /** @type {const} */ ({ race, lend, hop, sniff, stalk, brave });
+  const rows = o.rows;
+  function syncRows() {
+    if (!rows) return;
+    let changed = false;
+    for (const [kind, e] of Object.entries(kinds)) {
+      const state = e?.state;
+      const at = rows.findIndex((r) => r.id === errandKey(kind));
+      if (at < 0 && (state === 'running' || state === 'done')) {
+        rows.push({ id: errandKey(kind), text: rowText(kind), type: 'errand', target: 1, progress: state === 'done' ? 1 : 0, done: state === 'done' });
+        changed = true;
+      } else if (at >= 0 && state === 'done' && !rows[at].done) {
+        Object.assign(rows[at], { progress: 1, done: true });
+        changed = true;
+      } else if (at >= 0 && state === 'idle' && !rows[at].done) {
+        rows.splice(at, 1); // walked off: nothing lost, no row
+        changed = true;
+      }
+    }
+    if (changed) o.onRows?.();
+  }
+  // ?cues=1: the one look for all six (cueerrands.js)
+  const cue = cuesOn() ? createCueErrands(/** @type {never} */ (session), kinds, { scene, ground, log: o.log, reducedMotion: o.reducedMotion }) : null;
   return {
+    cue,
     race,
     lend,
     hop,
     sniff,
     stalk,
     brave,
-    update(/** @type {number} */ dt) { for (const e of others) e?.update(dt); },
-    dispose() { for (const e of others) e?.dispose(); },
+    // an errand under way and what it is about in reach (game/stepnear.js); a race or a hop course is all one step
+    near(/** @type {{ x: number, z: number }} */ at) {
+      const on = (/** @type {{ state?: string } | null} */ e) => e?.state === 'running';
+      const spots = ERRAND_SPOTS[place];
+      return on(race) || on(hop) || (on(lend) && nearAny(at, [lend?.point()])) || (on(sniff) && nearAny(at, [sniff?.target()]))
+        || (on(stalk) && nearAny(at, [spots.stalk?.to ?? spots.stalk])) || (on(brave) && nearAny(at, [brave?.goal.position]));
+    },
+    update(/** @type {number} */ dt, /** @type {number | undefined} */ t = undefined) { for (const e of others) e?.update(dt); cue?.update(dt, t); syncRows(); },
+    dispose() { cue?.dispose(); for (const e of others) e?.dispose(); },
   };
 }

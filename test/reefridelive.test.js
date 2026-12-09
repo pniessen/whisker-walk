@@ -99,8 +99,10 @@ describe('on a walk', () => {
         session.fair.late(DT, m.t, { cat, player, session });
       }
     };
-    m.board = () => { const q = life.ride.sims[at]; cat.position.set(q.x + 1.5, P.reefY(q.x + 1.5, q.z), q.z); m.tick(2); expect(life.promptAt(cat.position)).toBe(phrase(`reef.ride.${at}`)); life.interact(); m.tick(2); };
-    m.hopOff = () => { expect(life.promptAt(cat.position)).toBe(phrase('reef.ride.off')); life.interact(); m.tick(2); };
+    // she leaps on and off (game/rideleap.js): wait for the landing
+    m.land = () => { for (let i = 0; i < 40 && session.leaping; i++) m.tick(1); expect(!!session.leaping).toBe(false); };
+    m.board = () => { const q = life.ride.sims[at]; cat.position.set(q.x + 1.5, P.reefY(q.x + 1.5, q.z), q.z); m.tick(2); expect(life.promptAt(cat.position)).toBe(phrase(`reef.ride.${at}`)); life.interact(); m.tick(2); m.land(); };
+    m.hopOff = () => { expect(life.promptAt(cat.position)).toBe(phrase('reef.ride.off')); life.interact(); m.tick(2); m.land(); };
     made.push(m);
     return m;
   };
@@ -227,8 +229,8 @@ describe('on a walk', () => {
           // back on: stand beside the mount
           m.cat.position.set(sim.x + R.RIDES[kind].radius * 0.5 + 1.2, P.reefY(sim.x + 2, sim.z), sim.z);
           m.tick(2);
-          if (m.life.promptAt(m.cat.position)) { m.life.interact(); m.tick(2); }
-          if (!m.life.ride.riding) { m.cat.position.set(sim.x + 1, P.reefY(sim.x, sim.z), sim.z); m.tick(1); m.life.promptAt(m.cat.position); m.life.interact(); m.tick(2); }
+          if (m.life.promptAt(m.cat.position)) { m.life.interact(); m.tick(2); m.land(); }
+          if (!m.life.ride.riding) { m.cat.position.set(sim.x + 1, P.reefY(sim.x, sim.z), sim.z); m.tick(1); m.life.promptAt(m.cat.position); m.life.interact(); m.tick(2); m.land(); }
           expect(m.life.ride.riding).toBe(true);
         }
       }
@@ -344,7 +346,7 @@ describe('the words, the journal and the source rules', () => {
       const src = read(f).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
       expect(src, f).not.toMatch(/Zissou|Belafonte|Aquatic|beanie|\bcap\b|lost forever|trapped|scary|cave-in|collapse/i);
       expect(src, f).not.toMatch(/Math\.random|Date\.now|performance\.now|PointLight|localStorage/);
-      for (const [, spec] of read(f).matchAll(/^import .*?from '(.+?)';/gm)) expect(spec, `${f} imports ${spec}`).toMatch(/^(\.\/reef(ride|rideparts|rideplan|ridelive|ridewords)\.js|\.\.\/clanphrases\.js|\.\/reeflabplan\.js|\.\/reefstages\.js)$/);
+      for (const [, spec] of read(f).matchAll(/^import .*?from '(.+?)';/gm)) expect(spec, `${f} imports ${spec}`).toMatch(/^(\.\/reef(ride|rideparts|rideplan|ridelive|ridewords)\.js|\.\.\/clanphrases\.js|\.\/reeflabplan\.js|\.\/reefstages\.js|\.\.\/game\/rideleap\.js)$/);
     }
     expect(read('src/world/reefstageride.js')).toMatch(/import \{ ST \} from '\.\/reefstages\.js'/);
   });

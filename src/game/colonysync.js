@@ -26,51 +26,21 @@
 // Merging always goes through progression.mergeColonySnapshot (it carries the
 // known-accessory list and refuses a snapshot without a valid colony id), and
 // the inbound snapshot always goes through colony.sanitizeSnapshot first.
-import { sanitizeSnapshot, unsyncedFeeds, COLONY_MAX, isPlayerId } from '../colony.js';
-import { CATALOG, isTradeableAccessory } from '../progression.js';
+import { sanitizeSnapshot } from '../colony.js';
 import { validPetName } from '../net.js';
-import { CODE_ALPHABET } from '../codealphabet.js';
 import { clanTitleFor } from '../clannames.js';
 import { note } from '../diagnostics.js';
+import { KNOWN_ITEMS, errorMode, isTradeable } from './colonywords.js';
+import { createColonyPush, FEED_PUSH_MAX } from './colonypush.js';
+import { createPartnerPick, PICK_FETCH_MS, PICK_RETRY_MS } from './colonypick.js';
+import { createColonyActions } from './colonyactions.js';
 
 // A kept pending join (see trouble()) has no expiry of its own; give it the
 // invite's window so an offline player isn't polled at forever.
 export const JOIN_KEEP_MS = 20 * 60 * 1000;
-// The partner's clan pick is read from their profile at most this often.
-export const PICK_FETCH_MS = 60_000;
-// A failed partner-pick fetch is retried after PICK_RETRY_MS, doubling each
-// failure in a row up to PICK_FETCH_MS; a success goes back to once a minute.
-export const PICK_RETRY_MS = 5_000;
-export const FEED_PUSH_MAX = 40;     // most catch-up feeds pushed by one pull
+export { PICK_FETCH_MS, PICK_RETRY_MS, FEED_PUSH_MAX };
 const WARDROBE_MAX = 40;             // colony_sync stores at most 40 items
-const KNOWN_ITEMS = new Set(Object.keys(CATALOG.accessories));
-// The invite alphabet (no 0/O, 1/I/L), as colony_invite_open mints it.
-const INVITE_CODE = new RegExp(`^[${CODE_ALPHABET}]{6}$`);
-// Every status word the colony RPCs return is lower-case letters and dashes.
-const STATUS_WORD = /^[a-z-]{1,24}$/;
 const NO_RESULT = () => ({ appliedTrades: [], rewards: [], settled: [] });
-
-// A thrown RPC error -> the mode it means. PGRST202 is PostgREST's "function
-// not in the schema cache" and 42883 is Postgres's "function does not exist":
-// both mean the owner hasn't run docs/supabase-colony.sql yet. Anything else
-// (a failed fetch, a timeout, a 5xx) reads as offline.
-function errorMode(err) {
-  const code = err && typeof err === 'object' ? err.code : undefined;
-  const msg = err && typeof err === 'object' && typeof err.message === 'string' ? err.message : '';
-  if (code === 'PGRST202' || code === '42883') return 'not-set-up';
-  if (/could not find the function|function\s+\S+\s+does not exist/i.test(msg)) return 'not-set-up';
-  return 'offline';
-}
-
-// An RPC result -> its status word: text RPCs return the word itself, jsonb
-// ones { status, ... }. Anything else (or a hostile string) is 'bad'.
-function statusWord(r) {
-  const s = typeof r === 'string' ? r : r && typeof r === 'object' ? r.status : undefined;
-  return typeof s === 'string' && STATUS_WORD.test(s) ? s : 'bad';
-}
-
-const isTradeId = (v) => Number.isSafeInteger(v) && v > 0;
-const isTradeable = (v) => typeof v === 'string' && KNOWN_ITEMS.has(v) && isTradeableAccessory(v);
 
 export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow, progression, onChange, onTradesApplied }) {
   // What the last pull found: 'unpaired' | 'paired' | 'offline' | 'not-set-up',
@@ -88,18 +58,10 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   // pushProfile failure per pull while offline. So: once per session, again
   // after a rename, and again after the server says 'denied'.
   let profileFor = null;
-  // Cats the server answered 'full' to this session (it had no room for a new
-  // cat). Their feeds are not offered again until a reload, so a refused cat
-  // isn't re-sent on every pull. The cat itself stays in the save: 'full' is
-  // never a reason to drop anything locally.
-  const refusedFull = new Set();
-  // The partner-pick fetch: when it was last ATTEMPTED (success or not), and
-  // for whom, so a failing server is tried at most once a minute.
-  let lastPickTry = -Infinity;
-  let lastPickFor = null;
-  let pickFails = 0;      // failed fetches in a row, for lastPickFor
 
   const hasName = () => validPetName(progression.state.petName);
+  const { feedArgs, pushUnsynced, pushTamed, repushWear, pushUndressed } = createColonyPush({ pid, getCloud, getPsecret, progression, warnOnce, paired: () => netMode === 'paired' });
+  const partnerPick = createPartnerPick({ progression, warnOnce });
 
   function status() {
     let mode;
@@ -178,152 +140,6 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
     return [...new Set(progression.state.unlocked.accessories)].filter(isTradeable).slice(0, WARDROBE_MAX);
   }
 
-  // colony_feed's arguments for one of MY saved feeds, read from the save (the
-  // cat's area and fixed spot, the feed's head start). `tamed` is set on the
-  // feed that filled the bar. null when the save doesn't hold that feed.
-  function feedArgs(feed) {
-    if (!feed || typeof feed !== 'object' || (feed.by !== undefined && feed.by !== pid)) return null;
-    const c = progression.state.colony;
-    const f = c.feeds.find((x) => x.cat === feed.cat && x.by === pid && x.walk === feed.walk);
-    const cat = f && c.cats.find((k) => k.name === f.cat);
-    if (!cat) return null;
-    return {
-      cat: f.cat, walk: f.walk, area: cat.area, x: cat.x, z: cat.z, head: f.head,
-      tamed: cat.tamedBy === pid && cat.tamedWalk === f.walk,
-    };
-  }
-
-  // Step 6a: re-push my feeds the server lacks, oldest first, at most
-  // FEED_PUSH_MAX per pull. A throw stops this pull's catch-up (the next pull
-  // retries); a refusal ('unpaired'/'denied') stops it too. A cat the server
-  // doesn't have yet is skipped while the server is full: when its snapshot
-  // already holds COLONY_MAX cats, or when it answered 'full' for that cat
-  // earlier this session (refusedFull). Returns the names of cats whose
-  // taming went up with its feed.
-  async function pushUnsynced(cloud, secret, remote) {
-    const tamedSent = new Set();
-    const onServer = new Set(remote.cats.map((c) => c.name));
-    const serverFull = remote.cats.length >= COLONY_MAX;
-    let n = 0;
-    for (const f of unsyncedFeeds(progression.state.colony, remote, pid)) {
-      if (n >= FEED_PUSH_MAX) break;
-      if (!onServer.has(f.cat) && (serverFull || refusedFull.has(f.cat))) continue;
-      const args = feedArgs(f);
-      if (!args) continue;
-      n++;
-      let r;
-      try {
-        r = statusWord(await cloud.colonyFeed(pid, secret, args));
-      } catch (err) {
-        warnOnce('feed push failed', err);
-        return null;
-      }
-      if (r === 'unpaired' || r === 'denied') return null;
-      if (r === 'full') refusedFull.add(args.cat);
-      if (args.tamed && r === 'ok') tamedSent.add(args.cat);
-    }
-    return tamedSent;
-  }
-
-  // Cats I tamed (by a feed, or by settleColonyTaming) that the server still
-  // shows untamed: re-send my taming feed with tamed: true. colony_feed's
-  // insert is a no-op for a feed it has, and it sets tamed_by only where it is
-  // still null, so this is safe to repeat and can't overwrite the partner.
-  // Falls back to my latest feed when the taming feed itself is gone (the
-  // cap-trimmed extra feed, see colony.canFeed).
-  async function pushTamed(cloud, secret, remote, skip) {
-    const remoteUntamed = new Set(remote.cats.filter((c) => c.tamedBy === null).map((c) => c.name));
-    const c = progression.state.colony;
-    for (const cat of c.cats) {
-      if (cat.tamedBy !== pid || !remoteUntamed.has(cat.name) || skip.has(cat.name)) continue;
-      let f = c.feeds.find((x) => x.cat === cat.name && x.by === pid && x.walk === cat.tamedWalk);
-      if (!f) {
-        for (const x of c.feeds) {
-          if (x.cat === cat.name && x.by === pid && (!f || Number(x.walk.slice(5)) > Number(f.walk.slice(5)))) f = x;
-        }
-      }
-      const args = f && feedArgs(f);
-      if (!args) continue;
-      try {
-        const r = statusWord(await cloud.colonyFeed(pid, secret, { ...args, tamed: true }));
-        if (r === 'unpaired' || r === 'denied') return;
-      } catch (err) {
-        warnOnce('feed push failed', err);
-        return;
-      }
-    }
-  }
-
-  // Step 6b: the finder is the only one who can dress a cat, so for MY finds
-  // the local wear is the truth: re-push it where the server differs (dressed
-  // offline). Returns the remote with my wear patched in when the push went
-  // through, or could not get through at all, so the merge (where the remote's
-  // wear wins) doesn't undo it. A push the server answers and refuses is not.
-  async function repushWear(cloud, secret, remote) {
-    const mine = new Map(progression.state.colony.cats.filter((c) => c.finder === pid).map((c) => [c.name, c.wear]));
-    const cats = [];
-    for (const rc of remote.cats) {
-      const wear = mine.get(rc.name);
-      if (rc.finder === pid && mine.has(rc.name) && wear !== rc.wear) {
-        try {
-          if (statusWord(await cloud.colonyDress(pid, secret, rc.name, wear)) === 'ok') {
-            cats.push({ ...rc, wear });
-            continue;
-          }
-          // The server answered and refused: its value stands.
-        } catch (err) {
-          warnOnce('dress push failed', err);
-          // The push never got through (offline, a 5xx): my local wear is
-          // still the truth for my finds, so keep it for this merge. Otherwise
-          // the server's stale value would win it back, e.g. putting a
-          // traded-away item back on the cat. The next pull retries.
-          cats.push({ ...rc, wear });
-          continue;
-        }
-      }
-      cats.push(rc);
-    }
-    return { ...remote, cats };
-  }
-
-  // The partner's clan pick. Each device publishes its own pick as `home`
-  // inside the `accessories` jsonb of its PUBLIC profile row (rooms.js
-  // pushProfileNow), so reading it needs no SQL step: both devices already
-  // push that row and upsert_profile stores any jsonb. A paired pull reads the
-  // partner's row at most once a minute (and at once for a new partner, or on
-  // a freshPick pull such as joining the siblings' room); after a failure it
-  // tries again sooner (PICK_RETRY_MS, doubling, up to the minute). A row with no valid
-  // `home` (an old build, or no pick yet) NEVER clears the cached pick for the
-  // same partner: only a valid pick replaces it. A NEW partner resets the
-  // cache first (progression.setPartnerClanPick). Nothing goes on
-  // the co-walk wire. Two devices can briefly disagree on the patrol's name (a
-  // stale cache, or a room friend who isn't the partner); that is cosmetic.
-  // Any failure is swallowed: a pick never fails a pull.
-  async function fetchPartnerPick(cloud, partnerId) {
-    if (!isPlayerId(partnerId)) return;
-    const now = Date.now();
-    if (partnerId !== lastPickFor) pickFails = 0;
-    const wait = pickFails > 0 ? Math.min(PICK_FETCH_MS, PICK_RETRY_MS * 2 ** (pickFails - 1)) : PICK_FETCH_MS;
-    if (partnerId === lastPickFor && now - lastPickTry < wait) return;
-    lastPickFor = partnerId;
-    lastPickTry = now;
-    try {
-      const rows = await cloud.fetchProfiles([partnerId]);
-      pickFails = 0;
-      if (!Array.isArray(rows)) return; // "no row", silently
-      const row = rows.find((r) => r && typeof r === 'object' && r.player_id === partnerId);
-      const acc = row && row.accessories;
-      if (!acc || typeof acc !== 'object' || Array.isArray(acc)) return;
-      const home = Object.hasOwn(acc, 'home') ? acc.home : null;
-      // setPartnerClanPick sanitises: a new partner with no valid home resets the
-      // cache to null for that partner; the same partner keeps their cached pick.
-      progression.setPartnerClanPick(partnerId, home);
-    } catch (err) {
-      if (lastPickFor === partnerId) pickFails += 1;
-      warnOnce('partner pick fetch failed', err);
-    }
-  }
-
   // -> the cat names settleColonyTaming tamed during this sync.
   async function syncWithCloud() {
     const cloud = getCloud();
@@ -387,9 +203,9 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
       progression.adoptClanName(clanTitleFor(pid < other ? pid : other));
     }
     // The partner's pick is read alongside the colony's own catch-up and
-    // merge (it never fails: fetchPartnerPick swallows its errors), and is in
+    // merge (it never fails: colonypick.js swallows its errors), and is in
     // before the pull resolves.
-    const picking = remote.partner ? fetchPartnerPick(cloud, remote.partner.playerId) : null;
+    const picking = remote.partner ? partnerPick.fetch(cloud, remote.partner.playerId) : null;
     try {
       const tamedSent = await pushUnsynced(cloud, secret, remote);
       progression.mergeColonySnapshot(await repushWear(cloud, secret, remote));
@@ -399,24 +215,6 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
       return settled;
     } finally {
       await picking;
-    }
-  }
-
-  // Take `names` (cats of mine whose accessory just left the wardrobe) off on
-  // the server. Only when this session is paired; any failure is left to the
-  // wear catch-up (repushWear) on a later pull.
-  async function pushUndressed(names) {
-    if (names.length === 0 || netMode !== 'paired') return;
-    const cloud = getCloud();
-    if (!cloud) return;
-    const secret = getPsecret();
-    for (const name of names) {
-      try {
-        await cloud.colonyDress(pid, secret, name, null);
-      } catch (err) {
-        warnOnce('dress push failed', err);
-        return;
-      }
     }
   }
 
@@ -470,7 +268,7 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
   function pull(/** @type {{ freshPick?: boolean }} */ { freshPick = false } = {}) {
     // Cleared before the single-flight check, so it applies even when this
     // call joins a pull already in flight.
-    if (freshPick) lastPickTry = -Infinity;
+    if (freshPick) partnerPick.expire();
     if (!inflight) {
       inflight = doPull()
         .catch((err) => { note('cloud', err); return NO_RESULT(); })
@@ -479,38 +277,11 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
     return inflight;
   }
 
-  // A refusal before any network, or null to go ahead.
-  function gate() {
-    if (!MP) return { ok: false, status: 'local' };
-    if (!hasName()) return { ok: false, status: 'needs-name' };
-    return null;
-  }
-
-  // One action RPC: `run(cloud, secret)` -> its raw result, `ok(status)` says
-  // whether that status is success. Any throw — offline, the SQL missing, a
-  // deadlock between two mutual invites (40P01) — is { ok: false, status:
-  // 'error' }, i.e. "try again". It then pulls (after any pull already in
-  // flight, which started before the action) so status() and the colony
-  // reflect it.
-  async function action(run, ok, /** @type {{ profile?: boolean }} */ { profile = false } = {}) {
-    const refused = gate();
-    if (refused) return refused;
-    let st;
-    try {
-      const cloud = getCloud();
-      if (!cloud) throw new Error('cloud unavailable');
-      if (profile) await ensureProfile();
-      st = statusWord(await run(cloud, getPsecret()));
-      if (st === 'denied') profileFor = null;
-    } catch (err) {
-      console.warn('Whisker Walk: colony action failed', err);
-      note('cloud', err);
-      st = 'error';
-    }
-    if (inflight) await inflight;
-    await pull();
-    return { ok: ok(st), status: st };
-  }
+  const actions = createColonyActions({
+    MP, pid, getCloud, getPsecret, progression, hasName, status, pull, notifyIfChanged, ensureProfile,
+    forgetProfile: () => { profileFor = null; },
+    running: () => inflight,
+  });
 
   return {
     available: MP,
@@ -537,65 +308,6 @@ export function createColonySync({ MP, pid, getCloud, getPsecret, pushProfileNow
         warnOnce('feed push failed', err);
       }
     },
-
-    pairing: {
-      // The profile row must exist before colony_authed can pass.
-      open() {
-        return action((cloud, s) => cloud.colonyInviteOpen(pid, s), (st) => st === 'ok', { profile: true });
-      },
-      // The code is uppercased and trimmed; one that can't be an invite code
-      // never reaches the server.
-      join(code) {
-        const refused = gate();
-        if (refused) return Promise.resolve(refused);
-        const c = typeof code === 'string' ? code.trim().toUpperCase() : '';
-        if (!INVITE_CODE.test(c)) return Promise.resolve({ ok: false, status: 'bad-code' });
-        return action((cloud, s) => cloud.colonyInviteJoin(pid, s, c), (st) => st === 'pending', { profile: true });
-      },
-      answer(accept) {
-        const yes = accept === true;
-        return action((cloud, s) => cloud.colonyInviteAnswer(pid, s, yes), (st) => st === (yes ? 'paired' : 'declined'),
-          { profile: true });
-      },
-    },
-
-    // Dressing happens in the save first (only the finder, only an owned
-    // item; null takes it off), so it works solo. When paired it is sent at
-    // once; if that fails the cat stays dressed locally and the next pull's
-    // wear catch-up sends it.
-    async dress(name, item) {
-      if (!progression.dressColonyCat(name, item, pid)) return { ok: false, status: 'bad' };
-      // Re-render now: the local dress is done whatever the network does.
-      notifyIfChanged();
-      if (status().mode !== 'paired') {
-        await pull();
-        return { ok: true, status: 'ok' };
-      }
-      return action((cloud, s) => cloud.colonyDress(pid, s, name, item), (st) => st === 'ok');
-    },
-
-    trade: {
-      // Known, non-starter, different items only; the server re-checks
-      // ownership on both sides.
-      offer(give, want) {
-        const refused = gate();
-        if (refused) return Promise.resolve(refused);
-        if (!isTradeable(give) || !isTradeable(want) || give === want) return Promise.resolve({ ok: false, status: 'bad' });
-        return action((cloud, s) => cloud.colonyTradeOffer(pid, s, give, want), (st) => st === 'ok');
-      },
-      answer(id, accept) {
-        const refused = gate();
-        if (refused) return Promise.resolve(refused);
-        if (!isTradeId(id)) return Promise.resolve({ ok: false, status: 'bad' });
-        const yes = accept === true;
-        return action((cloud, s) => cloud.colonyTradeAnswer(pid, s, id, yes), (st) => st === (yes ? 'accepted' : 'declined'));
-      },
-      cancel(id) {
-        const refused = gate();
-        if (refused) return Promise.resolve(refused);
-        if (!isTradeId(id)) return Promise.resolve({ ok: false, status: 'bad' });
-        return action((cloud, s) => cloud.colonyTradeCancel(pid, s, id), (st) => st === 'cancelled');
-      },
-    },
+    ...actions,
   };
 }

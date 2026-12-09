@@ -204,13 +204,14 @@ export interface JobSession {
   pounceTime?: number;
   fair?: { riding?: unknown };
   carry?: {
-    mouth?: { held?: { id?: string; job?: unknown } | null; grip?: number };
+    mouth?: { held?: { id?: string; kind?: string; job?: unknown; label?: string } | null; grip?: number };
     items?: {
       list?: JobItem[];
       addHidden?(item: { id: string; kind: string; x: number; z: number; label: string; mesh?: THREE.Object3D | null }): { mesh?: THREE.Object3D } | null | undefined;
       placeAt?(id: string, x: number, z: number): void;
       showAt?(id: string, x: number, z: number): void;
       take?(id: string): void;
+      hold?(id: string, cat: unknown): void;
     };
   };
   remotes?: { list?: { group: THREE.Object3D }[] };
@@ -222,10 +223,13 @@ export interface JobSession {
   dog?: { group?: THREE.Object3D; update?: (dt: number, ...rest: unknown[]) => void };
   job?: { canClaim?: boolean } | null;
   glimpseHold?: boolean;
+  chasing?: unknown;
 }
 
 /** What a step, its kind and its effects are handed (live.js builds it, kindslive.js and the places read it). */
 export interface JobKit {
+  /** ?cues=1: the cue language's state (live.js sets it from the `cue` option) */
+  cue?: boolean;
   camera?: THREE.Camera | null;
   session: JobSession;
   player?: { setViewYaw?(yaw: number): void; speed?: number } | null;
@@ -322,6 +326,8 @@ export interface JobStep {
   /** the repeat show's columns (showcues.js) */
   showHeight?: number;
   colors?: number[];
+  /** a search step's hand-over: a found item goes in her mouth and counts once given to actor `who` */
+  give?: { who: string; item: string; kind: string; r: number };
 }
 
 /** A looping or one-shot cue sound that is playing. */
@@ -355,7 +361,7 @@ export interface StepHandle {
   /** a carry (or holding) step's item (only those steps' effects read it) */
   itemId: string;
   /** the search kind's own part */
-  s: { found: Set<number>; shown: Set<number>; still: number[] };
+  s: { found: Set<number>; shown: Set<number>; still: number[]; given: Set<number>; carry: number };
   /** the repeat kind's own part */
   r: { points: JobPoint[]; phase: 'show' | 'play' | 'dim'; j: number; t: number; at: number; latch: number; dwell: number; lit: number | null; pressLit: number; idle: number };
 }

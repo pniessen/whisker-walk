@@ -47,7 +47,7 @@ export const JOB_SET = Object.freeze(/** @type {readonly JobRow[]} */ ([
   R('jungle', 'jungle-chick', 'chick', ['heart', 'agility']), ...kinds('jungle', ['umbrella', 'frog', 'boat', 'vines', 'rain', 'slipper']),
   R('snowville', 'snowville-ginger', 'ginger', ['senses', 'heart']), ...kinds('snowville', ['cones', 'otter', 'button', 'cup', 'lights']),
   // batch-E
-  R('fair', 'fair-fortune', 'fortune', ['speed', 'heart']), R('fair', 'fair-tune', 'tune', ['senses', 'stealth']), R('roofs', 'roofs-kite', 'kite', ['speed', 'courage']), R('roofs', 'roofs-chimneys', 'chimneys', ['senses', 'agility']),
+  R('fair', 'fair-fortune', 'fortune', ['speed', 'heart']), R('fair', 'fair-tune', 'tune', ['senses', 'stealth']), R('roofs', 'roofs-kite', 'kite', ['speed', 'courage']), R('roofs', 'roofs-chimneys', 'chimneys', ['senses', 'agility']), R('roofs', 'roofs-long-leap', 'longleap', ['agility', 'courage']),
   // batch-E end
 ].map((r) => Object.freeze(r))));
 

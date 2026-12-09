@@ -9,6 +9,7 @@
 // the save, the discovery log or a ride event of its own: what a ride gives is the HOUSEHOLD's, so the walk hands in a `credit` ({ ride(id), lap() }, S5b) that sends the same
 // events cat one's ride sends (game/fairplay.js): the journal page and the boat's paws are keyed by the walk's discovery log, so two cats on one ride or one after the other count once,
 // and a boat swing both cats are on is paid by cat one's own event, never twice.
+import { createLeap } from '../game/leap.js';
 const SLACK = 0.6; // metres a jump reaches past a ride from outside it (fairsim.js RIDE.JUMP_SLACK)
 const REACH_STAIR = 2.6; // metres across, from the ground or a landing to the next landing of the helter-skelter
 const STAIR_STEP = 1.3; // metres up a jump climbs there (the landings are 1.2 apart)
@@ -27,16 +28,22 @@ export function createRides() {
   let swung = false; // on the boat and it has swung since she got on
   let hold = false; // jumped on with the stick still held: it holds her until it is let go once
   const hop = { on: false, u: 0, dur: 0.3, x0: 0, z0: 0, x1: 0, z1: 0, h0: 0 };
+  // the leap in (game/leap.js): onto a seat, a deck perch, the gallery's chute or a stair, as cat one's does, instead of popping in
+  const leap = createLeap();
+  let leapTo = /** @type {{ kind: 'seat' | 'perch' | 'slide', rec: RideSpot, hold: boolean } | null} */ (null);
+  const lFrom = { x: 0, y: 0, z: 0 }, lTo = { x: 0, y: 0, z: 0 }, lOut = { x: 0, y: 0, z: 0 };
   const at = { x: 0, y: 0, z: 0 };
   const push = { x: 0, z: 0 };
 
   const api = {
     get seat() { return seat; },
     /** Up on a ride, its deck or the hop down: the stick is not walking her. */
-    get busy() { return !!seat || !!perch || hop.on; },
+    get busy() { return !!seat || !!perch || hop.on || leap.state.on; },
+    /** In the air on the way onto a seat or a perch. */
+    get leaping() { return leap.state.on; },
     /** The seat cat one's jump keeps clear (and the wheel's lookout, a seat like any other). */
     attach(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {{ ride: (id: string) => void, lap: () => void } | null} */ c = null) { credit = c; s.fair?.friendSeat?.(() => seat); },
-    detach(/** @type {import('../types/coop.js').CoopSession | null} */ s) { s?.fair?.friendSeat?.(null); seat = null; perch = null; last = null; hop.on = false; wob = 0; credit = null; rode = null; swung = false; },
+    detach(/** @type {import('../types/coop.js').CoopSession | null} */ s) { s?.fair?.friendSeat?.(null); seat = null; perch = null; last = null; hop.on = false; leap.cancel(); leapTo = null; wob = 0; credit = null; rode = null; swung = false; },
 
     /** The picture of cat two after the remote cats are drawn: ears back where the ride is fast, the sway after a teacup. Visual only. */
     look(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('three').Object3D | null | undefined} */ group) {
@@ -54,7 +61,7 @@ export function createRides() {
     jump(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover) {
       const sim = s.fair?.sim;
       if (!sim) return false;
-      if (hop.on) return true;
+      if (hop.on || leap.state.on) return true;
       const b = mover.body, pl = mover.player;
       at.x = b.position.x; at.z = b.position.z; at.y = pl.perchY ?? 0;
       const from = seat ?? perch;
@@ -63,13 +70,11 @@ export function createRides() {
       if (!t) return false;
       if (t.type === 'board' || t.type === 'hop') {
         last = t.type === 'hop' ? seat : null;
-        seat = /** @type {RideSpot} */ (t.seat); perch = null;
-        hold = pl.inputActive;
-        if (seat.seatKind === 'car') sim.departNow();
+        startLeap('seat', /** @type {RideSpot} */ (t.seat), s, mover, pl.inputActive);
         return true;
       }
       if (t.type === 'stay') return true;
-      if (t.type === 'static') { perch = /** @type {RideSpot} */ (t.perch); seat = null; last = null; hold = pl.inputActive; return true; }
+      if (t.type === 'static') { last = null; startLeap('perch', /** @type {RideSpot} */ (t.perch), s, mover, pl.inputActive); return true; }
       if (t.type === 'off' && (seat || perch)) { down(s, mover); return true; }
       return false;
     },
@@ -78,6 +83,17 @@ export function createRides() {
     frame(/** @type {number} */ dt, /** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover) {
       const b = mover.body, pl = mover.player;
       const gy = (/** @type {number} */ x, /** @type {number} */ z) => (s.ground.flat ? 0 : s.ground.y(x, z));
+      if (leap.state.on) {
+        const e = /** @type {NonNullable<typeof leapTo>} */ (leapTo);
+        lTo.x = e.rec.x; lTo.z = e.rec.z; lTo.y = gy(e.rec.x, e.rec.z) + e.rec.y;
+        const landed = leap.step(dt, lTo, gy, lOut);
+        b.position.set(lOut.x, lOut.y, lOut.z);
+        pl.perchY = Math.max(0, lOut.y - gy(lOut.x, lOut.z));
+        if (landed) landLeap(s, e);
+        else b.rotation.y = leap.yaw;
+        pl.halt?.();
+        return true;
+      }
       if (hop.on) {
         hop.u = Math.min(1, hop.u + dt / hop.dur);
         const k = hop.u * hop.u * (3 - 2 * hop.u);
@@ -118,7 +134,7 @@ export function createRides() {
     if (!top || !a.helterStairs) return false;
     if (perch === top) {
       if (sim.slide.t0 !== null) return true; // the chute is in use (cat one is on it): she waits on the gallery
-      sim.startSlide(); seat = sim.slide.chute; perch = null; last = null; hold = true;
+      last = null; startLeap('slide', sim.slide.chute, s, mover, true);
       return true;
     }
     let best = /** @type {RideSpot | null} */ (null);
@@ -128,8 +144,25 @@ export function createRides() {
       if (!best || p.y > best.y) best = p;
     }
     if (!best) return false;
-    perch = best; hold = mover.player.inputActive;
+    startLeap('perch', best, s, mover, mover.player.inputActive);
     return true;
+  }
+
+  // She leaves the seat or perch she is on (or the ground) in the air toward `rec`; landLeap puts her on it.
+  function startLeap(/** @type {'seat' | 'perch' | 'slide'} */ kind, /** @type {RideSpot} */ rec, /** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover, /** @type {boolean} */ holds) {
+    const b = mover.body, gy = (/** @type {number} */ x, /** @type {number} */ z) => (s.ground.flat ? 0 : s.ground.y(x, z));
+    lFrom.x = b.position.x; lFrom.y = b.position.y; lFrom.z = b.position.z;
+    lTo.x = rec.x; lTo.z = rec.z; lTo.y = gy(rec.x, rec.z) + rec.y;
+    leap.start(lFrom, lTo, !!s.reducedMotion);
+    leapTo = { kind, rec, hold: holds };
+    seat = null; perch = null;
+  }
+  function landLeap(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {NonNullable<typeof leapTo>} */ e) {
+    leapTo = null;
+    hold = e.hold;
+    if (e.kind === 'seat') { seat = e.rec; if (seat.seatKind === 'car') sim0(s).departNow(); }
+    else if (e.kind === 'slide') { sim0(s).startSlide(); seat = e.rec; }
+    else perch = e.rec;
   }
 
   function down(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover) {

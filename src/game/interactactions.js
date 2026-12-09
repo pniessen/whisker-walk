@@ -25,6 +25,7 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
     catVoice();
     bus.emit('tip:did', { id: 'call' }); // she knows how to call a cat over
     bus.emit('guide:did', { what: 'meow' }); // the guided walk's guide answers
+    session.cueAsk?.(); // the meow is asking (?cues=1): the open step climbs one rung of the help ladder
     // v18 Far Call ('far-call'): the same meow, carried farther — strays AND
     // curious critters in the outer band come over to see who shouted
     // (movement only; see straycats.reactToMeow and critters.reactToMeow).

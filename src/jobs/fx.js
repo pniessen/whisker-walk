@@ -16,6 +16,8 @@ import { THREE } from './tools.js';
 /** @typedef {import('../types/jobs.js').JobKit} JobKit */
 /** @typedef {import('../types/jobs.js').JobStep} JobStep */
 /** @typedef {import('../types/jobs.js').StepHandle} StepHandle */
+import { callRings } from '../cuemarks.js';
+import { CUE, cuesOn } from '../cues.js';
 
 const COLOUR = 0xffe08a; // the job sparkle's own colour: everything that belongs to today's job is this
 const free = (/** @type {import('three').Object3D & { geometry?: { dispose?: () => void }, material?: { dispose?: () => void } }} */ o) => { o.parent?.remove(o); o.geometry?.dispose?.(); o.material?.dispose?.(); };
@@ -29,8 +31,8 @@ function tube(/** @type {number} */ sides, /** @type {number} */ r0, /** @type {
   g.setIndex(idx);
   return g;
 }
-function mesh(/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ opacity) {
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: COLOUR, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+function mesh(/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ opacity, color = COLOUR) {
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   m.castShadow = false; m.receiveShadow = false;
   m.userData.noMerge = true; m.userData.noCast = true;
   return m;
@@ -77,6 +79,7 @@ export function buildShaft(/** @type {JobPoint} */ at, { reduced = false, ground
   group.add(core);
   group.position.set(at.x, (at.y ?? groundY), at.z);
   group.scale.set(scale, height / SHAFT.height, scale); // a short shaft for something close
+  if (cuesOn()) group.traverse((o) => o.layers.disableAll()); // ?cues=1: the only column of light is the cue language's Pillar, so this one is never drawn
   return {
     group,
     /** @param {JobPoint} [cat] */
@@ -108,7 +111,7 @@ function ringGeo(/** @type {number} */ r0, /** @type {number} */ r1, sides = 20)
 }
 // Rings spread from `follow()` (a point). -> { emit(), update(dt), dispose() }
 export function buildRings(/** @type {import('three').Scene} */ scene, /** @type {() => JobPoint | null | undefined} */ follow, { reduced = false, every = RING_EVERY, lift = 0.5 } = {}) {
-  const rings = [0, 1, 2].map(() => { const m = mesh(ringGeo(0.9, 1), 0); m.visible = false; scene.add(m); return { m, age: -1 }; });
+  const rings = [0, 1, 2].map(() => { const m = mesh(ringGeo(0.9, 1), 0, cuesOn() ? CUE.call : COLOUR); m.visible = false; scene.add(m); return { m, age: -1 }; });
   let since = every < 1e8 ? every : 0; // emit at once (an `every` of 1e9 means: only when told)
   const place = (/** @type {typeof rings[number]} */ r, /** @type {number} */ u) => { const p = follow(); if (!p) return; r.m.position.set(p.x, (p.y ?? 0) + lift, p.z); r.m.scale.setScalar(0.3 + (RING_MAX - 0.3) * u); r.m.material.opacity = 0.5 * (1 - u); };
   const api = {
@@ -148,8 +151,10 @@ registerStepFx('callring', {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const who = step.beacon?.actor?.who ?? step.handoff?.actor?.who;
     const fixed = step.beacon?.ringAt ?? null; // rings from a fixed point (a waiting kitten that has no actor any more)
-    const f = { rings: /** @type {ReturnType<typeof buildRings>} */ (/** @type {unknown} */ (null)), h, who, k };
-    f.rings = buildRings(k.scene, () => { if (fixed) return fixed; const a = h.actors.get(/** @type {string} */ (who)); return a?.group?.visible === false ? null : a?.group?.position; }, { reduced: k.reduced });
+    const f = { rings: /** @type {{ update(dt: number): void, dispose(): void, obj?: import('three').Object3D }} */ (/** @type {unknown} */ (null)), h, who, k };
+    const follow = () => { if (fixed) return fixed; const a = h.actors.get(/** @type {string} */ (who)); return a?.group?.visible === false ? null : a?.group?.position; };
+    if (k.cue) { f.rings = callRings(follow, { reduced: k.reduced }); k.scene.add(/** @type {import('three').Object3D} */ (f.rings.obj)); } // the cue language's Call rings (src/cues.js)
+    else f.rings = buildRings(k.scene, follow, { reduced: k.reduced });
     return f;
   },
   update(f, /** @type {number} */ dt) { f.rings.update(dt); },
@@ -164,7 +169,7 @@ export function buildStairs(/** @type {JobPoint[]} */ points, { reduced = false 
   group.name = 'job-stairs';
   group.userData.noMerge = true;
   const pads = points.map((/** @type {JobPoint} */ p) => { // one mesh each: a glowing cone that rises from the perch
-    const spark = mesh(tube(8, 0.75, 0.08, 1.4), 0.4);
+    const spark = mesh(tube(8, 0.75, 0.08, 1.4), 0.4, cuesOn() ? CUE.trail : COLOUR); // (?cues=1: "follow this" has one colour)
     spark.position.set(p.x, /** @type {number} */ (p.y) + 0.04, p.z);
     group.add(spark);
     return { spark };
@@ -197,7 +202,7 @@ registerStepFx('stairglow', {
 
 // ---- a pool of light ---------------------------------------------------------------------------------------------------
 export function buildPool(/** @type {JobPoint} */ at, { r = 1.3, reduced = false } = {}) {
-  const m = mesh(ringGeo(0, r, 18), 0.4);
+  const m = mesh(ringGeo(0, r, 18), 0.4, cuesOn() ? CUE.call : COLOUR); // (?cues=1: a pale light, not the take-me gold)
   m.position.set(at.x, (at.y ?? 0) + 0.05, at.z);
   return { mesh: m, update(/** @type {number} */ t) { m.material.opacity = reduced ? 0.45 : 0.38 + 0.14 * Math.sin(t * 3); }, dispose() { free(m); } };
 }

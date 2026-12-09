@@ -136,7 +136,7 @@ function applyAct(/** @type {JobKit} */ k, /** @type {StepHandle} */ h, /** @typ
 export function canInteract(/** @type {StepHandle} */ h, /** @type {XZ} */ c) {
   if (!h || !c) return false;
   const near = (/** @type {JobPoint} */ p, /** @type {number} */ r) => Math.hypot(c.x - p.x, c.z - p.z) <= r;
-  if (h.kind === 'search') return h.step.items.some((/** @type {JobPoint} */ p, /** @type {number} */ n) => !h.s.found.has(n) && near(p, SEARCH.FOUND));
+  if (h.kind === 'search') return h.step.items.some((/** @type {JobPoint} */ p, /** @type {number} */ n) => !h.s.found.has(n) && near(p, SEARCH.FOUND)) || (h.s.carry >= 0 && !!h.step.give && !!h.actors.get(h.step.give.who)?.group?.position && near(/** @type {JobPoint} */ (h.actors.get(h.step.give.who)?.group?.position), h.step.give.r * 2));
   if (h.kind === 'repeat') return h.r.phase === 'play' && h.r.points.some((/** @type {JobPoint} */ p) => near(p, REPEAT.TOUCH));
   if (h.kind === 'hunt') return !!h.moverState && near(h.moverState, 1.2);
   if (h.step.sniff) return near(h.step.sniff.at, h.step.sniff.r ?? SEARCH.FOUND); // a step with something to sniff: the press by it is a sniff, not an ask
@@ -281,14 +281,33 @@ function freeMesh(/** @type {import('three').Object3D} */ root) {
 };
 
 // ---- search: an item shows itself within 5 m; found by standing by it or pressing E ---------------
+/** The pin number in a held id `${item}-${n}`, or -1. */
+function givenIndex(/** @type {string} */ item, /** @type {unknown} */ id) {
+  if (typeof id !== 'string' || !id.startsWith(item) || id[item.length] !== '-') return -1;
+  const n = Number(id.slice(item.length + 1));
+  return Number.isInteger(n) && n >= 0 ? n : -1;
+}
 /** @type {KindLive} */ const search = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {number} */ i, /** @type {StepHandle} */ h) {
     const done = new Set(Array.isArray(k.saved()?.found) ? k.saved().found : []);
-    h.s = { found: done, shown: new Set(done), still: step.items.map(() => 0) };
+    h.s = { found: new Set(done), shown: new Set(done), still: step.items.map(() => 0), given: done, carry: -1 };
   },
   update(/** @type {StepHandle} */ h, /** @type {number} */ dt, c, facts, /** @type {JobKit} */ k) {
-    const s = h.s, items = h.step.items;
+    const s = h.s, items = h.step.items, g = h.step.give, mouth = k.session.carry?.mouth, pins = k.session.carry?.items;
     const speed = c.speed ?? 0;
+    // `give` ({ who, item, kind, r }): a found item goes into her mouth, and counts (is saved) only once she has handed it to actor `who`, who takes it.
+    // (by the held pin's own id: one put down and picked up again after she found the other is still hers to give)
+    const heldN = g && mouth?.held?.job ? givenIndex(g.item, mouth.held.id) : -1;
+    if (g && mouth && heldN >= 0 && s.found.has(heldN) && !s.given.has(heldN)) {
+      const at = h.actors.get(g.who)?.group?.position;
+      if (at && Math.hypot(c.x - at.x, c.z - at.z) <= (h.keyHit ? g.r * 2 : g.r)) {
+        mouth.held = null; mouth.grip = 0;
+        pins?.take?.(`${g.item}-${heldN}`);
+        s.given.add(heldN); if (s.carry === heldN) s.carry = -1;
+        const who = h.actors.get(g.who); who?.setPins?.(1 + s.given.size); who?.call?.();
+        k.cues.play('chime', at, { loop: false });
+      }
+    }
     items.forEach((/** @type {JobPoint} */ p, /** @type {number} */ n) => {
       if (s.found.has(n)) return;
       const d = dist(c, p);
@@ -299,15 +318,32 @@ function freeMesh(/** @type {import('three').Object3D} */ root) {
       }
       if (d > SEARCH.FOUND) { s.still[n] = 0; return; }
       s.still[n] = speed < SEARCH.STILL_SPEED ? s.still[n] + dt : 0;
-      if (h.keyHit || facts.interacted || s.still[n] >= SEARCH.STILL) {
+      if ((h.keyHit || facts.interacted || s.still[n] >= SEARCH.STILL) && !(g && mouth?.held)) {
         s.found.add(n);
         k.sparkle.hide(`item${n}`);
         k.cues.play('chime', p, { loop: false });
+        if (g && mouth && pins?.addHidden) { // the pin goes into her mouth, drawn as a carry's is
+          const id = `${g.item}-${n}`;
+          pins.addHidden({ id, kind: g.kind, x: p.x, z: p.z, label: itemLabel(g.kind), mesh: buildItemMesh(g.kind) });
+          mouth.held = { id, kind: g.kind, job: true, label: itemLabel(g.kind) }; mouth.grip = 0;
+          pins.hold?.(id, k.session.cat);
+          s.carry = n;
+        }
       }
     });
-    return { items: { found: [...s.found] } };
+    return { items: { found: [...(g ? s.given : s.found)] } };
   },
-  exit(/** @type {StepHandle} */ h, reason, /** @type {JobKit} */ k) { h.s?.shown.forEach((/** @type {number} */ n) => k.sparkle.hide(`item${n}`)); },
+  exit(h, reason, k) {
+    h.s?.shown.forEach((n) => k.sparkle.hide(`item${n}`));
+    const g = h.step.give, mouth = k.session.carry?.mouth;
+    if (!g || !h.s || reason === 'done') return;
+    for (const n of h.s.found) { // every pin found and not given, in her mouth or put down, goes
+      if (h.s.given.has(n)) continue;
+      const id = `${g.item}-${n}`;
+      if (mouth?.held?.id === id) { mouth.held = null; mouth.grip = 0; }
+      k.session.carry?.items?.take?.(id);
+    }
+  },
 };
 
 // ---- repeat: show the order, then read the touches ---------------------------------------------
