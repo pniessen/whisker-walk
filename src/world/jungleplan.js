@@ -192,7 +192,7 @@ const TALL = Object.freeze([0.9, 1.15, 1.0, 1.25, 0.85, 1.1]);
 function shaped() {
   let j = 0; let p = 0;
   return (/** @type {{ x: number, z: number, s: number, kind: string, rim: boolean }} */ k) => {
-    if (k.rim) return k;
+    if (k.rim) return /** @type {{ x: number, z: number, s: number, kind: string, rim: boolean, shape: string, variant: number, tall: number, top: number }} */ (k); // rim trees carry no shape fields (nothing reads them): typed as the full tree, as the untyped code was
     const i = k.kind === 'palm' ? p++ : j++;
     const shape = k.kind === 'palm' ? 'palm' : SHAPE_ORDER[i % SHAPE_ORDER.length];
     const tall = TALL[(i * 5 + (k.kind === 'palm' ? 1 : 3)) % TALL.length];

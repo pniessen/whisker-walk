@@ -37,7 +37,7 @@ export const DECKS = Object.freeze([
   D('far', 'the far platform', 7, -5.7, 4, 5, 4.2, null),
   D('crown', 'the Crown deck', 0, -16, 8, 6, 5.6, Object.freeze({ x: 0, z: -17.7, r: 1.7, h: 4.6, roof: 'bell' })),
 ]);
-export const deckOf = (/** @type {string} */ id) => DECKS.find((k) => k.id === id) ?? null;
+export const deckOf = (/** @type {unknown} */ id) => DECKS.find((k) => k.id === id) ?? null;
 export const DECK_THICK = 0.22;
 export const RAIL_H = 0.9; // the railing round every deck and the bridge
 
