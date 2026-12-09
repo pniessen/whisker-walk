@@ -15,11 +15,11 @@ export const GROUND_SIZE = 150; // the drawn ground reaches 75 m from the middle
 export const HILL = Object.freeze({ x: 22, z: -18, r: 17, h: 3 }); // the sled hill's bank (stage B dresses it; the ground is here)
 export const POND = Object.freeze({ x: -24, z: -10, r: 8 }); // flat; stage B draws the ice
 
-const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+const smooth = (/** @type {number} */ t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // ---- the zones (plan 1.4) --------------------------------------------------------------------------------------------------
-const Z = (id, x, z, r, name) => Object.freeze({ id, x, z, r, name });
+const Z = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {string} */ name) => Object.freeze({ id, x, z, r, name });
 export const ZONES = Object.freeze([
   Z('court', 0, 30, 6, 'Gate Court'),
   Z('square', -4, 8, 11, 'Village Square'),
@@ -27,7 +27,7 @@ export const ZONES = Object.freeze([
   Z('hill', HILL.x, HILL.z, 14, 'Sled Hill'),
   Z('wood', 0, -26, 10, 'Fir Wood'),
 ]);
-export const zoneAt = (x, z) => ZONES.find((k) => Math.hypot(x - k.x, z - k.z) <= k.r)?.id ?? null;
+export const zoneAt = (/** @type {number} */ x, /** @type {number} */ z) => ZONES.find((k) => Math.hypot(x - k.x, z - k.z) <= k.r)?.id ?? null;
 
 // ---- the spawn: the return arch (the gate row marks it `own`; it stands at (0, 26.5) facing north, so she lands at z 30.1) ----------------
 export const ARCH = Object.freeze({ x: 0, z: 26.5, w: 4.4, h: 3.4, depth: 1.1 });
@@ -35,11 +35,11 @@ export const ARCH = Object.freeze({ x: 0, z: 26.5, w: 4.4, h: 3.4, depth: 1.1 })
 // ---- the ground ------------------------------------------------------------------------------------------------------------
 // One smooth snow ground: soft drifts (under 0.2 m), flat in the spawn court, the square and the pond, and the sled hill's bank (3 m, never steeper than 0.5 anywhere).
 // Past the walkable bounds it carries on level with the nearest edge.
-const hillBump = (x, z) => {
+const hillBump = (/** @type {number} */ x, /** @type {number} */ z) => {
   const t = Math.hypot(x - HILL.x, z - HILL.z) / HILL.r;
   return t >= 1 ? 0 : HILL.h * (1 - t * t) * (1 - t * t);
 };
-export function snowY(x, z) {
+export function snowY(/** @type {number} */ x, /** @type {number} */ z) {
   const px = clamp(x, SNOWVILLE_BOUNDS.minX, SNOWVILLE_BOUNDS.maxX);
   const pz = clamp(z, SNOWVILLE_BOUNDS.minZ, SNOWVILLE_BOUNDS.maxZ);
   const drift = 0.12 * Math.sin(px * 0.13 + 0.4) * Math.cos(pz * 0.11 + 0.9) + 0.07 * Math.sin(px * 0.29 - pz * 0.23 + 0.5) + 0.05 * Math.cos(pz * 0.41 + px * 0.17);
@@ -52,7 +52,7 @@ const EPS = 0.25;
 // The ground in the shape the walk reads (src/ground.js's), made from the function above; a step legal under the same rule as every raised ground.
 export function createSnowvilleGround() {
   const y = snowY;
-  function canStep(ax, az, bx, bz) {
+  function canStep(/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) {
     const dx = bx - ax;
     const dz = bz - az;
     const len = Math.sqrt(dx * dx + dz * dz);
@@ -68,7 +68,7 @@ export function createSnowvilleGround() {
     }
     return true;
   }
-  function slide(px, pz, pos) {
+  function slide(/** @type {number} */ px, /** @type {number} */ pz, /** @type {XZ} */ pos) {
     if (canStep(px, pz, pos.x, pos.z)) return false;
     if (canStep(px, pz, pos.x, pz)) pos.z = pz;
     else if (canStep(px, pz, px, pos.z)) pos.x = px;
@@ -81,20 +81,20 @@ export function createSnowvilleGround() {
     ceil: () => Infinity, // open sky: no real ceiling
     canStep,
     slide,
-    sameLevel: (ax, az, bx, bz) => Math.abs(y(ax, az) - y(bx, bz)) <= LEVEL_TOL,
-    gradient(x, z, out) {
+    sameLevel: (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => Math.abs(y(ax, az) - y(bx, bz)) <= LEVEL_TOL,
+    gradient(/** @type {number} */ x, /** @type {number} */ z, /** @type {XZ} */ out) {
       out.x = (y(x + EPS, z) - y(x - EPS, z)) / (2 * EPS);
       out.z = (y(x, z + EPS) - y(x, z - EPS)) / (2 * EPS);
       return out;
     },
-    tilt: (x, z, yaw, out) => groundTilt(self, x, z, yaw, out),
+    tilt: (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {{ pitch: number, roll: number }} */ out) => groundTilt(self, x, z, yaw, out),
   });
   return self;
 }
 
 // ---- the village --------------------------------------------------------------------------------------------------------------
 // A cottage's door is its local +z side; `to` is the point it faces. Footprint w (across the door side) x d, wall height h.
-const C = (id, x, z, w, d, h, to, wall, roof) => Object.freeze({ id, x, z, w, d, h, yaw: Math.round(Math.atan2(to[0] - x, to[1] - z) * 1000) / 1000, wall, roof });
+const C = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ h, /** @type {number[]} */ to, /** @type {number} */ wall, /** @type {number} */ roof) => Object.freeze({ id, x, z, w, d, h, yaw: Math.round(Math.atan2(to[0] - x, to[1] - z) * 1000) / 1000, wall, roof });
 export const COTTAGES = Object.freeze([
   C('baker', 11, 1, 6, 4.6, 2.7, [-2, 5], 0xd9b98a, 0x8a4a3c), // the baker's house, beside the cocoa stall
   C('west1', -16, 14, 5, 4, 2.5, [-4, 10], 0xc79a6a, 0x5a6a86),
@@ -131,20 +131,22 @@ export const KEEP_OUT = Object.freeze([
   [BRAZIER.x, BRAZIER.z, 2.5], [STALL.x, STALL.z, 3.4],
 ].map((k) => Object.freeze(k)));
 
-export function clearOf(x, z, extra = 0) {
+export function clearOf(/** @type {number} */ x, /** @type {number} */ z, extra = 0) {
   for (const [kx, kz, kr] of KEEP_OUT) if (Math.hypot(x - kx, z - kz) < kr + extra) return false;
   for (const c of COTTAGES) if (Math.hypot(x - c.x, z - c.z) < Math.hypot(c.w, c.d) / 2 + 1 + extra) return false;
   const m = 2.5;
   return x >= SNOWVILLE_BOUNDS.minX + m && x <= SNOWVILLE_BOUNDS.maxX - m && z >= SNOWVILLE_BOUNDS.minZ + m && z <= SNOWVILLE_BOUNDS.maxZ - m;
 }
 
+/** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {{ x: number, z: number, s: number, tiers: number, rim: boolean }} Fir */
 // ---- the firs, drifts and rocks ------------------------------------------------------------------------------------------------
 // Firs: { x, z, s (scale, 1 = 4.5 m), tiers }. Inside the walk they are solid (a trunk circle); beyond the bounds they make the treeline that closes the edge.
 export const FIR_COUNT = Object.freeze({ wood: 22, scatter: 26, rim: 56 });
 export function scatterFirs() {
   const rng = mulberry32(0x666972);
-  const out = [];
-  const add = (x, z, s, rim) => { out.push({ x, z, s, tiers: s > 1.1 ? 4 : 3, rim }); };
+  const out = /** @type {Fir[]} */ ([]);
+  const add = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {boolean} */ rim) => { out.push({ x, z, s, tiers: s > 1.1 ? 4 : 3, rim }); };
   let tries = 0;
   let n = 0;
   while (n < FIR_COUNT.wood && tries++ < 4000) { // the fir wood
@@ -167,7 +169,7 @@ export function scatterFirs() {
     add(x, z, s, false); n++;
   }
   const B = SNOWVILLE_BOUNDS;
-  const side = (k, f) => { for (let i = 0; i < k; i++) { const t = (i + 0.2 + rng() * 0.6) / k; add(...f(t), 1.2 + rng() * 1.1, true); } };
+  const side = (/** @type {number} */ k, /** @type {(t: number) => [number, number]} */ f) => { for (let i = 0; i < k; i++) { const t = (i + 0.2 + rng() * 0.6) / k; add(...f(t), 1.2 + rng() * 1.1, true); } };
   const off = () => 2 + rng() * 5;
   side(18, (t) => [B.minX + t * (B.maxX - B.minX), B.minZ - off()]);
   side(14, (t) => [B.minX + t * (B.maxX - B.minX), B.maxZ + off()]);
@@ -181,7 +183,7 @@ export const firColliders = () => scatterFirs().filter((k) => !k.rim).map((k) =>
 // Drifts (soft mounds against the cottages and in the open) and boulders. { x, z, s, yaw }. Drifts are not solid; the larger boulders are.
 export function scatterDrifts() {
   const rng = mulberry32(0x64726674);
-  const out = [];
+  const out = /** @type {Array<{ x: number, z: number, s: number, yaw: number }>} */ ([]);
   let tries = 0;
   while (out.length < 40 && tries++ < 4000) {
     const x = SNOWVILLE_BOUNDS.minX + rng() * (SNOWVILLE_BOUNDS.maxX - SNOWVILLE_BOUNDS.minX);
@@ -195,7 +197,7 @@ export function scatterDrifts() {
 }
 export function scatterRocks() {
   const rng = mulberry32(0x726f636b);
-  const out = [];
+  const out = /** @type {Array<{ x: number, z: number, s: number, yaw: number }>} */ ([]);
   let tries = 0;
   while (out.length < 14 && tries++ < 4000) {
     const x = SNOWVILLE_BOUNDS.minX + 3 + rng() * (SNOWVILLE_BOUNDS.maxX - SNOWVILLE_BOUNDS.minX - 6);
@@ -220,7 +222,7 @@ export const FLAKES = Object.freeze({ count: 60, reduced: 20, low: 30, box: 16, 
 
 // ---- everything solid --------------------------------------------------------------------------------------------------------------
 // The arch's two pillars, each cottage (a chain of circles along its long side), the square's fir, the stall, the board, the lamp posts, the snowman, the firs and the big rocks.
-export function cottageColliders(c) {
+export function cottageColliders(/** @type {{ x: number, z: number, w: number, d: number, yaw: number }} */ c) {
   const long = Math.max(c.w, c.d);
   const short = Math.min(c.w, c.d);
   const along = c.w >= c.d ? [Math.cos(c.yaw), -Math.sin(c.yaw)] : [Math.sin(c.yaw), Math.cos(c.yaw)];

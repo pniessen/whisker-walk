@@ -13,9 +13,14 @@ import * as P from './jungleplan.js';
 import { dayAt } from './junglereact.js';
 import { WIND } from './junglebeauty5.js';
 
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const sstep = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const frac = (v) => v - Math.floor(v);
+/** @typedef {{ storm: number, steam: number, mist: number, gold: number, gust: number, gustAge: number, gustK: number | string }} Events */
+/** @typedef {{ x: number, y: number, z: number, g: number, size: number }} WxOut */
+/** @typedef {{ kind: string, w: string, i: number, size: number, rgb: number[] }} WxPoint */
+/** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {{ r: number, g: number, b: number }} Rgb */
+const hash = (/** @type {number} */ n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const sstep = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const frac = (/** @type {number} */ v) => v - Math.floor(v);
 
 export const W6 = Object.freeze({
   bank: Object.freeze({ high: 9, low: 5, lite: 2 }), dew: Object.freeze({ high: 18, low: 10, lite: 4 }), gold: Object.freeze({ high: 18, low: 10, lite: 4 }), fly: Object.freeze({ high: 6, low: 4, lite: 2 }),
@@ -28,10 +33,10 @@ const RGB = { bank: [1, 0.86, 0.8], dew: [0.9, 1, 0.9], gold: [1, 0.78, 0.36], f
 const LEAFS = Object.freeze([[0.4, 0.85, 0.25], [0.8, 0.95, 0.3], [1, 0.45, 0.7], [1, 0.8, 0.3]]); // leaves and petals in a gust
 
 /** Golden hour 0..1: the warm stretch before the dusk. Pure. */
-export function goldenAt(t) { const p = dayAt(t).p; const d = Math.abs(p - 0.66); return sstep(1 - d / 0.1); }
+export function goldenAt(/** @type {number} */ t) { const p = dayAt(t).p; const d = Math.abs(p - 0.66); return sstep(1 - d / 0.1); }
 
 /** The rare gust: { on, age, dur, k } at walk time t; one every ~130 s (not in every slot). Pure and seeded. forcedAt (or null) is a gust the picture page asks for. */
-export function gustEvent(t, forcedAt = null) {
+export function gustEvent(/** @type {number} */ t, /** @type {number | null} */ forcedAt = null) {
   const G = W6.gust;
   if (forcedAt !== null && t >= forcedAt && t - forcedAt < G.dur) return { on: true, age: t - forcedAt, dur: G.dur, k: 'f' };
   const slot = Math.floor(t / G.every); const t0 = slot * G.every + 25 + G.span * hash(slot * 7 + 3);
@@ -39,12 +44,12 @@ export function gustEvent(t, forcedAt = null) {
   return { on, age: on ? t - t0 : 0, dur: G.dur, k: slot };
 }
 /** How hard the gust's front is on a point whose coordinate along the wind is s, when the front stands at f. 0..1. Pure. */
-export const gustWave = (s, f) => { const d = (s - f) / 6.5; return Math.exp(-d * d); };
+export const gustWave = (/** @type {number} */ s, /** @type {number} */ f) => { const d = (s - f) / 6.5; return Math.exp(-d * d); };
 /** where the front is, along the wind, for a viewer at wind-coordinate sc */
-export const gustFront = (age, sc) => sc + (age - 3.2) * W6.gust.speed;
+export const gustFront = (/** @type {number} */ age, /** @type {number} */ sc) => sc + (age - 3.2) * W6.gust.speed;
 
 /** The events at a moment: storm 0..1 (the shower), steam (after it), mist (dawn), gold, gust. Fills and returns out. Pure. */
-export function eventsAt(t, rain, day, forcedGust = null, out = {}) {
+export function eventsAt(/** @type {number} */ t, /** @type {number} */ rain, /** @type {{ dawn: number }} */ day, /** @type {number | null} */ forcedGust = null, out = /** @type {Events} */ ({})) {
   out.storm = Math.min(1, Math.max(0, rain));
   out.steam = out.storm > 0.02 ? 0 : P.rainSchedule.rainbow(t) * 0.85;
   out.mist = day.dawn * (1 - 0.7 * out.storm);
@@ -55,7 +60,7 @@ export function eventsAt(t, rain, day, forcedGust = null, out = {}) {
 
 // ---- the thunder: a far rumble some seconds into each shower (pure) -------------------------------------------------------------------------------
 /** Due rumbles: state { at: -1, n: 0 } -> the next index when the shower has run long enough, else -1. Two or three rolls a shower, each a bit apart. */
-export function thunderDue(state, t, storm) {
+export function thunderDue(/** @type {{ at: number, n: number }} */ state, /** @type {number} */ t, /** @type {number} */ storm) {
   if (storm < 0.6) { state.at = -1; return -1; }
   if (state.at < 0) { state.at = t + 4 + 5 * hash(Math.floor(t) * 3 + 1); state.n = 0; }
   if (t >= state.at && state.n < 3) { state.n++; state.at = t + 6 + 5 * hash(state.n * 5 + Math.floor(t)); return state.n; }
@@ -64,19 +69,20 @@ export function thunderDue(state, t, storm) {
 
 // ---- the weather points -----------------------------------------------------------------------------------------------------------------------
 const gy = P.jungleY;
-const wrap = (v, c, B) => ((((v - c) % (2 * B)) + 2 * B) % (2 * B)) - B + c;
+const wrap = (/** @type {number} */ v, /** @type {number} */ c, /** @type {number} */ B) => ((((v - c) % (2 * B)) + 2 * B) % (2 * B)) - B + c;
+/** @type {(x: number, z: number, c: XZ, r: number) => [number, number]} */
 const away = (x, z, c, r) => { const dx = x - c.x; const dz = z - c.z; const d = Math.hypot(dx, dz); if (d >= r) return [x, z]; const k = r / (d || 1); return d < 1e-3 ? [c.x + r, c.z] : [c.x + dx * k, c.z + dz * k]; };
 
 /** The points this pass adds (descriptors for the motes list), at the rung's counts. */
-export function weatherPoints(rung) {
-  const pts = [];
-  for (const w of ['bank', 'dew', 'gold', 'fly', 'splash', 'drop', 'eave', 'sheen', 'steam', 'glow']) for (let i = 0; i < W6[w][rung]; i++) pts.push({ kind: 'wx', w, i, size: SIZE[w], rgb: RGB[w] });
+export function weatherPoints(/** @type {'high' | 'low' | 'lite'} */ rung) {
+  const pts = /** @type {WxPoint[]} */ ([]);
+  for (const w of /** @type {Array<'bank' | 'dew' | 'gold' | 'fly' | 'splash' | 'drop' | 'eave' | 'sheen' | 'steam' | 'glow'>} */ (['bank', 'dew', 'gold', 'fly', 'splash', 'drop', 'eave', 'sheen', 'steam', 'glow'])) for (let i = 0; i < W6[w][rung]; i++) pts.push({ kind: 'wx', w, i, size: SIZE[w], rgb: RGB[w] });
   for (let i = 0; i < W6.leaf[rung]; i++) pts.push({ kind: 'wx', w: 'leaf', i, size: SIZE.leaf, rgb: LEAFS[i % LEAFS.length] });
   return pts;
 }
 
 /** One point of the weather at time t, for the cat at c (x, z) and the events ev: fills out { x, y, z, g, size }. */
-export function weatherAt(p, t, ev, c, out) {
+export function weatherAt(/** @type {WxPoint} */ p, /** @type {number} */ t, /** @type {Events} */ ev, /** @type {XZ} */ c, /** @type {WxOut} */ out) {
   const i = p.i; const w = p.w; out.size = p.size; out.g = 0; out.x = c.x; out.z = c.z; out.y = -50;
   const open = 1 - (P.sheltered(c.x, c.z) ? 0.9 : 0); // under the roof only a little of it reaches the lens
   if (w === 'bank') { // dense low banks of dawn mist, drifting on the wind, kept clear of her
@@ -119,15 +125,15 @@ export function weatherAt(p, t, ev, c, out) {
 }
 
 /** The sway cloth's extra push this frame: rain bows the leaves, a gust bends them in a travelling front. Returns the multiplier added to the cloth's own gust. */
-export function swayBoost(ev, cx, cz, catAt) {
+export function swayBoost(/** @type {Events} */ ev, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {XZ} */ catAt) {
   let k = 0.9 * ev.storm;
   if (ev.gust > 0.01) { const s = cx * WIND.x + cz * WIND.z; const sc = catAt.x * WIND.x + catAt.z * WIND.z; k += 3.6 * ev.gust * gustWave(s, gustFront(ev.gustAge, sc)); }
   return k;
 }
 
 // ---- the light's grade (applied after the day's own, on the same fog, sun, fill and background) ----------------------------------------------
-const lerp = (c, r, g, b, k) => { c.r += (r - c.r) * k; c.g += (g - c.g) * k; c.b += (b - c.b) * k; };
-export function gradeWeather(ev, { fog, sun, fill, scene }) {
+const lerp = (/** @type {Rgb} */ c, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, /** @type {number} */ k) => { c.r += (r - c.r) * k; c.g += (g - c.g) * k; c.b += (b - c.b) * k; };
+export function gradeWeather(/** @type {Events} */ ev, /** @type {{ fog?: { color: Rgb, near: number, far: number } | null, sun?: { color: Rgb, intensity: number } | null, fill?: { color: Rgb, intensity: number } | null, scene?: { environmentIntensity?: number, backgroundIntensity: number, background?: unknown } | null }} */ { fog, sun, fill, scene }) {
   const s = ev.storm; const g = ev.gold; const m = ev.mist; const st = ev.steam;
   if (fog) {
     lerp(fog.color, 0.3, 0.5, 0.36, 0.85 * s); lerp(fog.color, 1, 0.62, 0.26, 0.6 * g); lerp(fog.color, 0.9, 0.95, 0.88, 0.3 * st + 0.15 * m);
@@ -138,9 +144,9 @@ export function gradeWeather(ev, { fog, sun, fill, scene }) {
   if (scene) { if (scene.environmentIntensity !== undefined) scene.environmentIntensity *= 1 - 0.35 * s; if (scene.background) scene.backgroundIntensity *= 1 - 0.4 * s + 0.06 * g; }
 }
 /** the cloth's colour multipliers for the weather: [r, g, b] (an orange rim at the golden hour, deeper green in the storm, bright with dew at dawn) */
-export const clothTint = (ev, out = [1, 1, 1]) => { out[0] = 1 + 0.35 * ev.gold - 0.2 * ev.storm; out[1] = 1 - 0.04 * ev.gold + 0.02 * ev.storm + 0.05 * ev.mist; out[2] = 1 - 0.45 * ev.gold - 0.15 * ev.storm; return out; };
-export const shaftBoost = (ev) => 1 + 1.4 * ev.gold + 0.6 * ev.mist;
-export const shaftTint = (ev) => [1, 1 - 0.18 * ev.gold, 1 - 0.45 * ev.gold];
+export const clothTint = (/** @type {Events} */ ev, out = [1, 1, 1]) => { out[0] = 1 + 0.35 * ev.gold - 0.2 * ev.storm; out[1] = 1 - 0.04 * ev.gold + 0.02 * ev.storm + 0.05 * ev.mist; out[2] = 1 - 0.45 * ev.gold - 0.15 * ev.storm; return out; };
+export const shaftBoost = (/** @type {Events} */ ev) => 1 + 1.4 * ev.gold + 0.6 * ev.mist;
+export const shaftTint = (/** @type {Events} */ ev) => [1, 1 - 0.18 * ev.gold, 1 - 0.45 * ev.gold];
 
-export const MIST_FAST = (ev) => 1 + 2.5 * ev.storm; // the low mist runs fast in a downpour
-export const MIST_MORE = (ev) => 0.25 * ev.storm;
+export const MIST_FAST = (/** @type {Events} */ ev) => 1 + 2.5 * ev.storm; // the low mist runs fast in a downpour
+export const MIST_MORE = (/** @type {Events} */ ev) => 0.25 * ev.storm;
