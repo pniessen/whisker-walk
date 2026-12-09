@@ -9,15 +9,16 @@
 // placed in a room the save does not own is dropped, the same way an unowned piece always was.
 import { DEN_ITEMS, DEN_SPOTS, canPlaceDen } from './den.js';
 import { PLAYROOM_SPOTS, ROOM_ITEMS, PLAYROOM_ITEMS } from './denrooms.js';
+import { DENPACK_ITEMS, STYLE_SPOT_IDS } from './denpacks.js';
 /** @typedef {import('./types/save.js').DenState} DenState */
 
 // Ceiling on den.owned's length. 12 den pieces + 16 of the Travelling Cart's (which still fitted under the old 32) +
 // room 1 and its six pieces is 35, so the Upstairs raises it to 64 (the design's number, room for rooms 2 and 3). Its
 // real job is capping the array so a hostile cloud payload cannot pad it past the localStorage quota.
-export const DEN_OWNED_MAX = 64;
+export const DEN_OWNED_MAX = 128; // 64 before the style packs (48 more ids; 83 at most today, room for rooms 2 and 3)
 const ITEM_IDS = new Set(Object.keys(DEN_ITEMS));
 // every spot den.placed may name: the den's own and the rooms'
-export const ALL_DEN_SPOT_IDS = new Set([...DEN_SPOTS, ...PLAYROOM_SPOTS].map((s) => s.id));
+export const ALL_DEN_SPOT_IDS = new Set([...DEN_SPOTS, ...PLAYROOM_SPOTS].map((s) => s.id).concat(STYLE_SPOT_IDS));
 
 const isPlainObject = (/** @type {unknown} */ v) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 
@@ -42,7 +43,7 @@ export function sanitizeDen(v) {
 // The merge's refund (catmerge.js balance): paws merge as base plus both sides' changes and den.owned is a union, so a
 // room (or a room's piece) both devices bought since the base was paid twice and is owned once. It is given back once, at
 // its catalogue price, as the shop's own items are. Only the Upstairs' ids: the den's small pieces keep their old merge.
-const REFUNDED = Object.freeze({ ...ROOM_ITEMS, ...PLAYROOM_ITEMS });
+const REFUNDED = Object.freeze({ ...ROOM_ITEMS, ...PLAYROOM_ITEMS, ...DENPACK_ITEMS });
 /** @param {unknown} b the base's den @param {{ owned: string[] }} l @param {{ owned: string[] }} c */
 export function denRefund(b, l, c) {
   const bo = isPlainObject(b) ? /** @type {{ owned?: unknown }} */ (b).owned : null;

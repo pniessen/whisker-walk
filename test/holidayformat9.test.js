@@ -26,7 +26,7 @@ const fresh = (over = {}) => sanitizeSave({ version: 4, ...over });
 
 describe('format 9: the number and the key list', () => {
   it('is 9, and its entry is format 8\'s byte for byte (no new top-level key)', () => {
-    expect(SAVE_FORMAT).toBe(9);
+    expect(SAVE_FORMAT).toBeGreaterThanOrEqual(9); // 10 since the den style packs
     expect(JSON.stringify(fixture.formats[9])).toBe(JSON.stringify(fixture.formats[8]));
   });
 });
@@ -83,7 +83,7 @@ describe('format 9: older saves and the older build\'s gate', () => {
     expect(out.holidays).toEqual({ winter2026: 5, christmas2026: 1 });
     expect(out.holidayFinds).toEqual({ christmas2026: 2, snowstar2026: 6 });
     expect(out.unlocked.accessories).toEqual(expect.arrayContaining(['bell', 'bandana', 'lanterncharm', 'lightscarf', 'littlegoldstar']));
-    expect(out.format).toBe(9);
+    expect(out.format).toBe(SAVE_FORMAT);
     expect(JSON.stringify(sanitizeSave(JSON.parse(JSON.stringify(out))))).toBe(JSON.stringify(out));
   });
   it('a format-9 save is "newer" to a build that only knows 8 (the same rule this build applies to 10): it stops pushing and asks for an update', () => {

@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Den style packs pictures</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #4e4e58; font: 12px Avenir, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  #hud { position: fixed; bottom: 8px; left: 8px; color: #fff; background: rgba(0,0,0,.6); padding: 6px 10px; border-radius: 8px; z-index: 5; }
+</style>
+<link id="css" rel="stylesheet" href="/src/style.css">
+<div id="hud">loading…</div>
+<div id="den-shop" class="den-shop den-home hidden"></div>
+<script type="module">
+  // Pictures of the den style packs for the pull request. Switch on with ?denpacks=1 in this page's address; shots named
+  // shipped (the room as it always was), cabin, sea, star, tea (paper and floor), live (shipped -> star through the running den's
+  // restyle), shop-* (the Shop tab, switch on, three states).
+  // Run:  node scripts/record-page.mjs --url 'http://localhost:5191/tools/verify/den-packs-pics.html?denpacks=1' --out tools/verify/den-packs-pics --size 1280x800 --shots shipped,cabin,sea,star,tea,live,shop-owned
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build as buildDen } from '/src/world/den.js';
+  import { renderDenShopHtml } from '/src/ui/denshop.js';
+  import { shopFor } from '/src/ui/denroomshop.js';
+
+  const W = innerWidth, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+  const tier = { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const env = buildEnvMap(renderer);
+  const camera = new THREE.PerspectiveCamera(W < H ? 80 : 62, W / H, 0.1, 300);
+  const wind = createWind({ reducedMotion: false });
+
+  function stage(placed) {
+    const scene = new THREE.Scene();
+    scene.environment = env;
+    scene.environmentIntensity = tier.envIntensity;
+    const sun = createSun();
+    scene.add(sun);
+    const area = buildDen(scene, { placed, wind });
+    scene.add(createFill(area.groundBounce));
+    const shadows = createShadowFit(sun, camera, { radius: 24, mapSize: 2048 });
+    sun.shadow.bias = SUN_BIAS;
+    assignShadowCasters(scene);
+    const me = buildCat('tabby', {}); me.position.set(0, 0, 3); me.rotation.y = Math.PI; scene.add(me);
+    return { scene, area, shadows };
+  }
+  const PLACED = { cabin: { 'style-wall': 'cabwall', 'style-floor': 'cabfloor' }, sea: { 'style-wall': 'seawall', 'style-floor': 'seafloor' }, star: { 'style-wall': 'starwall', 'style-floor': 'starfloor' }, tea: { 'style-wall': 'teawall', 'style-floor': 'teafloor' } };
+  const css = document.getElementById('css'); css.disabled = true;
+  const hud = document.getElementById('hud');
+  const sheet = document.getElementById('den-shop');
+  let current = null;
+  const show = (st, label) => {
+    css.disabled = true; sheet.classList.add('hidden');
+    camera.position.set(0, W < H ? 9.5 : 7.5, W < H ? 15 : 13); camera.lookAt(0, 0.3, -1);
+    st.shadows.update(); renderer.render(st.scene, camera); hud.textContent = label; current = st;
+  };
+  const shopShot = (state, label) => {
+    show(current ?? stage({}), label); css.disabled = false;
+    const { items, spots } = shopFor('den', state.den.owned);
+    sheet.innerHTML = renderDenShopHtml(state, items, spots, { tab: 'shop', home: true });
+    sheet.classList.remove('hidden');
+    const scroll = () => { const row = sheet.querySelector('[data-den-item="seawall"]'); // scroll every scrolling ancestor so the owned paper and floor rows show
+      for (let el = row?.parentElement; el && el !== document.body; el = el.parentElement) {
+        if (el.scrollHeight > el.clientHeight + 4) el.scrollTop += row.getBoundingClientRect().top - el.getBoundingClientRect().top - 40;
+      }
+      hud.textContent += ' [scrolled]'; };
+    scroll(); requestAnimationFrame(scroll); setTimeout(scroll, 250);
+  };
+  const SHOTS = {
+    shipped: () => show(stage({}), 'switch as shipped: no style on'),
+    cabin: () => show(stage(PLACED.cabin), 'Cabin: paper and floor'),
+    sea: () => show(stage(PLACED.sea), 'Seaside Cottage: paper and floor'),
+    star: () => show(stage(PLACED.star), 'Star Nook: paper and floor'),
+    tea: () => show(stage(PLACED.tea), 'Tea Garden: paper and floor'),
+    live: () => { const st = stage({}); st.area.restyle(PLACED.star); show(st, 'the running den, repapered live (shipped -> Star Nook)'); },
+    'live-back': () => { const st = stage(PLACED.star); st.area.restyle({}); show(st, 'the running den, Star Nook put away (back to shipped)'); },
+    'shop-owned': () => { current = stage(PLACED.sea); show(current, ''); shopShot({ points: 120, den: { owned: ['seawall', 'seafloor', 'seashell', 'cabwall'], placed: { 'style-wall': 'seawall' } } }, 'the Shop tab: Seaside paper on ("Put away"), floor and Cabin paper owned ("Use it")'); },
+  };
+  window.__shot = (name) => { SHOTS[name]?.(); return name; };
+  window.__ready = true;
+  hud.textContent = 'ready';
+</script>

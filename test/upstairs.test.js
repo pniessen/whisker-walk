@@ -95,8 +95,8 @@ describe('the save: the den record, no new key', () => {
     const d = sanitizeDen({ owned: ['room1', 'ballpit', 'rug'], placed: { 'rug-spot': 'ballpit', 'p1-a': 'rug', center: 'room1', 'p1-b': 'room1', window: 'rug' } });
     expect(d.placed).toEqual({ window: 'rug' });
   });
-  it('drops unknown room spots and ids, and caps owned at 64', () => {
-    expect(DEN_OWNED_MAX).toBe(64);
+  it('drops unknown room spots and ids, and caps owned (64 here, 128 since the den style packs)', () => {
+    expect(DEN_OWNED_MAX).toBe(128);
     expect(sanitizeDen({ owned: ['room1', 'room9'], placed: { 'p9-a': 'room1', 'p1-z': 'room1' } })).toEqual({ owned: ['room1'], placed: {} });
     const all = Object.keys(DEN_ITEMS);
     expect(all.length).toBeGreaterThan(32); // the Upstairs passed the old cap of 32
