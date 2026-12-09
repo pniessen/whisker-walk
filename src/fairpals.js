@@ -14,7 +14,7 @@ import { catGeometry } from './world/treehousecatmesh.js';
 import { litMaterial } from './render/materials.js';
 
 // the one wind (it blows towards +x and a little +z, over the fair), and the one beat (the music box's note, 3 to a calliope bar: test/fairlights checks it is TUNE.NOTE)
-// Where things stand, copied from world/fair.js and fairrides.js (the stage must not import the place: it would pull the place into the start-up chunk); test/fair5.test.js checks they agree.
+// Where things stand, copied from world/fair.js and fairrides.js (the stage must not import the place: it would pull the place into the start-up chunk); test/fair.contract.test.js checks they agree.
 const E = Math.PI / 2;
 export const SPOTS = Object.freeze({
   gateZ: 45, gateHalf: 3.3, mgr: Object.freeze({ x: 0, z: 0 }), wheelR: 6.3,

@@ -64,7 +64,7 @@ const SKY_BLACK = 0x010208;
 
 // The height of the hop now, from the pounce window the walk keeps (session.pounceTime counts down from arc.time): the
 // same parabola player.js draws, so the camera and the cat agree. 0 when she is not hopping.
-/** @param {Parameters<typeof hopOffset>[1]} arc @param {number} pounceTime */
+/** @param {NonNullable<Parameters<typeof hopOffset>[1]>} arc @param {number} pounceTime */
 export function hopNow(arc, pounceTime) {
   if (!(pounceTime > 0)) return 0;
   return hopOffset(arc.time - pounceTime, arc);
@@ -227,7 +227,7 @@ export function createMoonLife({ scene, reducedMotion = false, tier, progression
     promptAt: (/** @type {unknown} */ catPos) => arbiter.promptAt(catPos),
     interact: () => arbiter.interact(),
     // 'relay-' events go to the station (dropped while it is not in, never to the base); the rest as before
-    credit(/** @type {{ kind?: string } | null | undefined} */ ev) {
+    credit(/** @type {{ kind: string, cell?: number }} */ ev) {
       const k = `${ev?.kind}`;
       return k.startsWith('relay-') ? ST.station?.relay?.credit?.(ev) ?? null : k.startsWith('rover-') ? rover.credit(ev) : k === 'launch' ? launch.credit(ev) : k === 'job' ? job.credit(ev) : base.credit(ev);
     },

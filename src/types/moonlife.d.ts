@@ -7,11 +7,11 @@ export interface MoonLifeCtx {
   reducedMotion?: boolean;
   tier?: { shadows?: boolean } | null;
   progression: { state: object };
-  ground?: unknown;
-  colliders?: unknown;
+  ground?: { y: (x: number, z: number) => number };
+  colliders?: readonly unknown[];
   perches?: unknown;
   log?: unknown;
-  audio?: unknown;
+  audio?: { fanfare?: () => unknown, stopAmbient?: () => unknown } | null;
   doc?: Document;
   win?: Window;
   clock?: unknown;
@@ -21,7 +21,7 @@ export interface MoonLifeCtx {
   boundOn?: unknown;
   stages?: { drawn: Record<string, boolean>, pending: string[], stop?: () => void } | null;
   sendEvent?: unknown;
-  jf?: unknown;
+  jf?: { quiet?: boolean } | null;
 }
 
 /** A moving thing the Moon's life reads where it is (her position, a camera's). */
