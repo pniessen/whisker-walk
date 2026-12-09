@@ -350,8 +350,8 @@ function buildJob(ctx, undo) {
     get over() { return finished; }, // the finish box has come and gone: nothing of the job is on screen any more
     get rung() { return cue ? cue.rung : clock.rung; },
     recipe, run, premiseText,
-    // The walk asks (game/interactions.js): should the bystanders' offers (a nose touch, a nibble, a mark) keep quiet where the cat is?
-    hush: (cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState),
+    hush: (cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState), // the walk asks: should the bystanders' offers (a nose touch, a nibble, a mark) keep quiet where the cat is?
+    near: (/** @type {{ x: number, z: number }} */ cat) => api.active && stepIndex >= 0 && jobHush(recipe.steps[stepIndex], cat, null, handle?.moverState), // an open step's target in reach (game/stepnear.js)
     ask(clueOnly) {
       if (disposed || !active || stepIndex < 0) return;
       if (two?.holding) { two.ask(); return; }

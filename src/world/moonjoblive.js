@@ -210,7 +210,7 @@ export function createJobLive(ctx) {
     return at(spot.x, spot.z, SAY['moon.job.glove']());
   }
 
-  let session0 = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown>, job?: { canClaim?: (id: string) => boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null } | null} */ (null);
+  let session0 = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown>, job?: { canClaim?: (id: string) => boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, carry?: { items?: { placeInMouth?: (mesh: import('three').Object3D, holder: import('three').Object3D) => void, leaveMouth?: (mesh: import('three').Object3D) => void } } } | null} */ (null);
   const presentNow = () => new Set(session0?.collectibleMeshes && typeof session0.collectibleMeshes.keys === 'function' ? [...session0.collectibleMeshes.keys()] : []);
 
   // ---- the action button ----------------------------------------------------------------------------------------------------------
@@ -301,12 +301,11 @@ export function createJobLive(ctx) {
         if (glove === 'carried' && (base?.state?.carrying ?? null) !== null) glove = 'home'; // a cell in her mouth takes the place: the glove goes back where it lay
         const bob = reducedMotion ? 0 : 0.04 * Math.sin(clock * 1.6);
         if (glove === 'carried' && catPos) {
-          const yaw = session?.cat?.rotation?.y ?? 0;
-          gloveMesh.position.set(catPos.x - Math.sin(yaw) * 0.45, catPos.y + 0.62, catPos.z - Math.cos(yaw) * 0.45);
-          gloveMesh.rotation.set(-0.9, yaw, 0, 'YXZ'); // fingers up and forward, where she can be seen to hold it
-          gloveMesh.scale.setScalar(1.0);
+          const held = session?.carry?.items?.placeInMouth; // (carrylook.js by way of the walk's carry: this file imports the Moon's chunk alone)
+          if (held && session?.cat) held(gloveMesh, session.cat); else gloveMesh.position.set(catPos.x, catPos.y + 0.62, catPos.z); // (a walk with no carry system)
           gloveMesh.visible = true;
         } else {
+          session?.carry?.items?.leaveMouth?.(gloveMesh);
           gloveMesh.scale.setScalar(1.8);
           gloveMesh.position.set(spot.x, ground.y(spot.x, spot.z) + 0.06 + bob, spot.z);
           gloveMesh.rotation.set(0, 0.8, 0);
