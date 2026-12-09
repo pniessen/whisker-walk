@@ -454,8 +454,8 @@
       ],
       "nameKey": "CATALOG.areas.snowville.name",
       "region": "other",
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "snowville",
       "walksKey": "snowville"
     },
 
