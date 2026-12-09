@@ -7,9 +7,13 @@
 //   * the ears: each on its own timer, a quick flick or a swivel to listen;
 //   * a glance: the pupils slide to one side and both ears turn that way;
 //   * the tail: its curl slowly lifts and settles, and the tip twitches;
-//   * a weight shift: the legs lean a hair, as if the cat moved its weight.
-// Never the body's or the head's place, turn or scale (the player's bumping
-// and the people's touch read those: playermove.js, people/reach.js).
+//   * a weight shift: the legs lean a hair, as if the cat moved its weight;
+//   * a scratch (rare, sitting only; sitscratch.js): a hind paw up behind the ear, 4 to 6 strokes, 1.4 s in all;
+//   * a sneeze (rare, 25 s apart at least): eyes squeezed, a quick head dip and shake with
+//     the ears flat, a settle and a slow blink, about a second in all.
+// Never the body's place, turn or scale, nor the head's place or scale (the player's bumping
+// and the people's touch read those: playermove.js, people/reach.js). Only the sneeze turns
+// the head, about its own box's middle (turn.js).
 //
 // Installed once at start-up (main.js: installIdleLife, its own small chunk):
 // until then, and in tests that pin a pose, animateCat is exactly as before.
@@ -35,6 +39,8 @@
 import * as THREE from 'three';
 /** @typedef {THREE.Object3D['userData']} Ud */
 import { BLINK, setIdleLife } from './animator.js';
+import { turnHeadInPlace } from './turn.js';
+import { SCRATCH, sitScratch } from './sitscratch.js';
 
 export const IDLE = Object.freeze({
   still: 0.1,           // m/s: at or under this the cat is still (the lids' own idle test)
@@ -45,10 +51,13 @@ export const IDLE = Object.freeze({
   glance: Object.freeze({ every: 6.7, p: 0.55, dur: [1.4, 2.8], pupil: 0.011, ear: 0.35 }),
   tail: Object.freeze({ curlEvery: 5.3, curl: 0.32, rootLift: 0.1, twitchEvery: 3.7, p: 0.6, dur: [0.45, 0.8], twitch: 0.26 }),
   shift: Object.freeze({ every: 9.1, lean: 0.03 }),
+  // a window of `win` s starts anywhere in each slot of `every` s, and the sneeze is the window's first `dur` s:
+  // two are never nearer than every - (win - dur) = 25 s apart
+  sneeze: Object.freeze({ every: 50, win: 26, p: 0.5, dur: 1, wind: 0.25, snap: 0.12, settle: 0.65, dip: 0.2, shake: 0.09, ears: 0.5 }),
 });
 const SITS = new Set(['perch', 'requestPet']);
 // the channels' salts (any distinct numbers)
-const CH = { breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101 };
+const CH = { breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150 };
 
 // a 32-bit integer hash of the integers (a, b)
 /** @param {number} a @param {number} b */
@@ -95,7 +104,7 @@ export function drift(seed, ch, every, t) {
 const plateau = (u, edge) => (u < edge ? smooth(u / edge) : u > 1 - edge ? smooth((1 - u) / edge) : 1);
 
 /** @param {THREE.Object3D} cat */
-function seedOf(cat) {
+export function seedOf(cat) {
   const ud = cat.userData;
   let h = hash(cat.id, Math.round((ud.blinkSeed ?? 0) * 1e6));
   for (const ch of String(ud.breed ?? '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
@@ -164,8 +173,16 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   ud.idleMoved = true;
   const look = ud.headLife?.w > 0.01 ? 0 : glance(parts.head.userData.eyes, seed, t, w); // not while her head looks at something (headlife.js)
   ears(ud, parts, seed, t, w, look);
+  if (!(ud.headLife?.w > 0.01)) sneeze(cat, parts, seed, t, w); // nor while her head looks at something
   tail(parts.tailPivots, seed, t, w, standing);
+  if (!standing && !(ud.headLife?.w > 0.01)) scratch(cat, seed, t, w); // nor while her head looks at something
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);
+}
+
+/** @param {THREE.Object3D} cat @param {number} seed @param {number} t @param {number} w */
+function scratch(cat, seed, t, w) {
+  const u = slotEvent(seed, CH.scratch, SCRATCH.every, SCRATCH.p, [SCRATCH.dur, SCRATCH.dur], t);
+  if (u >= 0) sitScratch(cat, u, EV[0], EV[1], w);
 }
 
 // Wearing a coat (a draped piece that is not a cape's cloth: model.js). The
@@ -205,7 +222,12 @@ function slowBlink(set, seed, t, L) {
   const B = IDLE.blink;
   const u = slotEvent(seed, CH.blink, B.every, B.p, B.dur, t);
   if (u < 0) return;
-  const open = 1 - (1 - lerp(EV[0], B.low[0], B.low[1])) * plateau(u, 0.3);
+  lidsTo(set, 1 - (1 - lerp(EV[0], B.low[0], B.low[1])) * plateau(u, 0.3), L);
+}
+
+// Close the lids to `open` (1 open .. 0 shut) if they are not shut further already.
+/** @param {Ud} set @param {number} open @param {typeof BLINK} L */
+function lidsTo(set, open, L) {
   const e0 = set.eyes[0], b0 = e0.userData.lidScale;
   if (!b0 || e0.scale.y / b0.y <= open) return;
   const lid = Math.max(L.shut, open);
@@ -214,6 +236,29 @@ function slowBlink(set, seed, t, L) {
     const b = p.userData.lidScale;
     p.scale.set(b.x * (1 + (L.lineWide - 1) * (1 - open)), b.y * Math.max(L.line, lid), b.z);
   }
+}
+
+// The sneeze, in one second: the head lifts a hair and the eyes squeeze shut
+// (0.25 s), a fast snap (0.12 s) dips the head forward and shakes it, the ears
+// flat, then it settles and the eyes open in a slow blink. The head turns about
+// its box's middle, so it stays where it was on the ground.
+/** @param {THREE.Object3D} cat @param {Ud} parts @param {number} seed @param {number} t @param {number} w */
+function sneeze(cat, parts, seed, t, w) {
+  const S = IDLE.sneeze;
+  const u = slotEvent(seed, CH.sneeze, S.every, S.p, [S.win, S.win], t);
+  const q = u * S.win; // seconds into the sneeze (the window's first second holds it)
+  if (u < 0 || q >= S.dur) return;
+  const side = EV[0] < 0.5 ? -1 : 1;
+  const sn = (q - S.wind) / S.snap, st = (q - S.wind - S.snap) / (S.settle - S.wind - S.snap);
+  let dip = 0, shake = 0, squeeze = 0.9, flat = 0;
+  if (q < S.wind) { const k = smooth(q / S.wind); dip = -0.25 * k; squeeze *= k; flat = 0.3 * k; } // anticipation
+  else if (q < S.wind + S.snap) { const k = smooth(sn); dip = -0.25 + 1.25 * k; shake = Math.sin(Math.PI * 2 * sn) * (1 - 0.3 * sn); flat = 0.3 + 0.7 * k; } // the snap
+  else if (q < S.settle) { const k = smooth(st); dip = 1 - k; shake = 0.35 * Math.sin(Math.PI * 4 * st) * (1 - st); flat = 1 - k; } // the settle
+  else squeeze *= 1 - smooth((q - S.settle) / (S.dur - S.settle)); // the slow blink open
+  if (dip || shake) turnHeadInPlace(cat, parts.head, S.dip * dip * w, S.shake * shake * side * w, 0);
+  if (flat) for (const ear of [parts.earL, parts.earR]) ear.rotation.x += S.ears * flat * w;
+  const set = parts.head.userData.eyes;
+  if (set && squeeze) lidsTo(set, 1 - squeeze * w, BLINK);
 }
 
 // The glance: the pupils slide along their eyes toward one side (the

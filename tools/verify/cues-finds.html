@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cue language, finds and errands: before (flag off) and after (?cues=1), from the cat's own camera</title>
+<!-- The REAL game in a full-page frame. ?place=<area>&cues=0|1; the shots are named below, one place per run:
+       npx vite --port 5247 --strictPort
+       node scripts/record-page.mjs --url "http://localhost:5247/tools/verify/cues-finds.html?place=park&cues=1" --size 1280x800 --out tools/verify/cues-finds-errands-pics/after --shots errandstart,trail,orb
+     The cat is placed, not walked. "Ask" shots press the meow's own hook (session.cueAsk), which is nothing with the flag off. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script type="module">
+  import { ERRAND_SPOTS } from '/src/errands/spots.js';
+  const here = new URLSearchParams(location.search);
+  const PLACE = here.get('place') ?? 'park';
+  const f = document.getElementById('g');
+  f.src = '/?cues=' + (here.get('cues') === '1' ? '1' : '0');
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 40000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  const S = () => win().__ww.session;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    if (PLACE === 'reef') p.state.reef = { ...(p.state.reef ?? {}), step: 1, shells: 0 };
+    if (PLACE === 'crystal') p.state.crystal = { ...(p.state.crystal ?? {}), step: 1, sparks: 0 };
+    if (PLACE === 'greenhouse') p.state.walks = { ...(p.state.walks ?? {}), greenhouse: 2 };
+    p.setArea(PLACE);
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  let started = false;
+  async function dismiss() {
+    if (doc().body.textContent.includes('Press E or Esc to close')) { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); await sleep(500); }
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*OK\s*$/.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  async function start() {
+    if (started) return;
+    started = true;
+    button(/Explore/).click();
+    await until(() => card() || S()?.cat, 'the walk to start', 90000);
+    await sleep(1500);
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await sleep(2500);
+    await dismiss();
+  }
+  function stand(at, toward) {
+    const cat = S().cat;
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  const hold = async (at, toward, ms = 2500) => { stand(at, toward); await sleep(ms); await dismiss(); stand(at, toward); await sleep(ms); await dismiss(); await sleep(300); };
+  // a spot `d` metres from `to`, on the side of the place's middle (so the camera is not in a wall at the edge)
+  const back = (to, d) => { const l = Math.hypot(to.x, to.z) || 1; return { x: to.x - (to.x / l) * d, z: to.z - (to.z / l) * d }; };
+  const ask = async (n = 1) => { for (let i = 0; i < n; i++) { S().cueAsk?.(); await sleep(300); } };
+  const spot = (kind) => ERRAND_SPOTS[PLACE][kind];
+
+  const shots = {
+    async errandstart() { await start(); const s = spot('sniff') ?? spot('brave'); await hold(back(s, 12), s); await ask(1); await sleep(1500); await dismiss(); },
+    async trail() {
+      await start();
+      const s = spot('sniff');
+      await hold(back(s, 6), s, 800);
+      stand(s, back(s, -3)); await until(() => S().errands?.sniff?.state === 'running', 'the sniff errand');
+      const way = S().errands.sniff.trail();
+      await hold(way[0], way[Math.min(5, way.length - 1)], 2000);
+    },
+    async parcel() { await start(); const s = spot('lend'); await hold(back(s, 6), s); await ask(1); await sleep(1200); },
+    async glint() { await start(); const s = spot('brave'); await hold(back(s, 5), s, 800); stand(s, s.to); await until(() => S().errands?.brave?.state === 'running', 'brave it'); const t = s.to, d = Math.hypot(t.x - s.x, t.z - s.z); await hold({ x: t.x - ((t.x - s.x) / d) * 7, z: t.z - ((t.z - s.z) / d) * 7 }, t, 2000); },
+    async orb() { await start(); const c = S().areaData.collectibles.find((x) => !x.y && S().collectibleMeshes.has(x.id)); await hold(back(c, 5), c); },
+    async find() {
+      await start();
+      let at;
+      if (PLACE === 'greenhouse') { const m = await import('/src/world/greenhouseplan.js'); at = Object.values(m.GREENHOUSE_FIND_ZONES)[0][0]; }
+      if (PLACE === 'market') { const m = await import('/src/world/marketfinds.js'); at = m.MARKET_FIND_ANCHORS.apples; }
+      if (PLACE === 'reef') { const m = await import('/src/world/reeffindsplan.js'); at = m.REEF_FIND_MARKS.oyster; }
+      if (PLACE === 'crystal') { const m = await import('/src/world/crystalfindsplan.js'); at = m.CRYSTAL_FIND_MARKS.rose; }
+      await hold(back(at, 6), at);
+    },
+    async storyitem() {
+      await start();
+      const m = await import(PLACE === 'reef' ? '/src/world/reefstory.js' : '/src/world/crystalstory.js');
+      const at = (m.STORY_SHELLS ?? m.STONES)[0];
+      await hold(back(at, 6), at);
+    },
+    async outfit() { await start(); const fd = await until(() => S().find?.spot, 'a found outfit', 5000); await hold(back(fd, 6), fd); },
+  };
+  window.__shot = async (name) => { await shots[name](); return name; };
+</script>
+</body>
+</html>

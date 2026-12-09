@@ -1,9 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { setStretchEase } from '../src/cat/animator.js';
+import { stretchEase, stretchShare } from '../src/cat/stretchease.js';
+import { purrFlutter, purrFreq, PURR } from '../src/cat/purrflutter.js';
+import { purrStep } from '../src/rests.js';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
 import { PRESETS } from './helpers/catfingerprint.js';
 import { closeDiffs } from './helpers/closeto.js';
+import { gridCover } from './helpers/grid.js';
 
 // polish-pose Task 1 (2026-11-02): the napping tail lies flush and curls
 // round. Before, the nap lowered the body 10 cm and squashed it, but the tail
@@ -18,7 +23,7 @@ import { closeDiffs } from './helpers/closeto.js';
 // her own size.
 
 const BREEDS = PRESETS.filter((b) => b !== 'hagrid');
-const CASES = BREEDS.flatMap((b) => [false, true].map((simple) => [b, simple]));
+const CASES = gridCover(BREEDS.flatMap((b) => [false, true].map((simple) => [b, simple])), { seed: 'catnap' }); // PRs: first, last, every breed and both builds, a seeded sample; WW_TEST_GRID=full runs all
 const TS = Array.from({ length: 13 }, (_, i) => i * 0.25);
 
 const v = new THREE.Vector3();
@@ -149,5 +154,154 @@ describe('the napping tail lies flush and curls round (polish-pose Task 1)', () 
     expect(closeDiffs(tail.position.toArray(), [0, 0.3872391733223395, 0.2848])).toEqual([]);
     expect(tail.rotation.toArray().slice(0, 3)).toEqual([-0.12, 0, 0]);
     expect(tailPivots.map((p) => p.rotation.toArray().slice(0, 3))).toEqual([[0, 0.55, 0], [0, 0.55, 0], [0, 0.55, 0], [0, 0.55, 0], [0, 0.55, 0]]);
+  });
+});
+
+// THE WAKE-UP STRETCH EASES IN AND OUT (cat motion, look only; cat/stretchease.js). Her own cat is told how far through
+// the second she is (userData.stretchT, set by game/avatar.js); the pose is the standing cat at 0 and 1, today's play
+// bow in the hold, and eases between. A cat with no stretchT, and Hagrid, keep the full bow.
+describe('the wake-up stretch eases in and out', () => {
+  const posed = (b, T, reducedMotion = false, state = 'stretch') => {
+    const cat = buildCat(b);
+    cat.userData.stretchT = T;
+    animateCat(cat, state, 1.3, 0, reducedMotion);
+    cat.updateMatrixWorld(true);
+    return cat;
+  };
+  // every joint the pose writes, plus the legs' own limb vertices
+  const joints = (cat) => {
+    const { body, head, tail, tailPivots, legs } = cat.userData.parts;
+    return [
+      ...[body, head, tail, ...tailPivots, ...legs].flatMap((o) => [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, ...o.scale.toArray()]),
+      ...legs.flatMap((l) => [...(l.children[0]?.geometry?.attributes.position.array ?? [])]),
+    ];
+  };
+  // (the follow pose breathes the torso 1.2%, which the stretch leaves to the idle life: its y scale is not compared)
+  const noBreath = (j) => j.map((x, i) => (i === 7 ? 0 : x));
+  const maxDiff = (a, b) => a.reduce((m, x, i) => Math.max(m, Math.abs(x - b[i])), 0);
+  const bows = (b) => joints(posed(b, undefined));
+  beforeAll(() => setStretchEase(stretchEase));
+  afterAll(() => setStretchEase(null));
+
+  it.each(BREEDS)('%s: at progress 0 and 1 she stands as the idle pose does', (b) => {
+    const stand = noBreath(joints(posed(b, undefined, false, 'follow')));
+    expect(maxDiff(noBreath(joints(posed(b, 0))), stand)).toBeLessThan(1e-6);
+    expect(maxDiff(noBreath(joints(posed(b, 1))), stand)).toBeLessThan(1e-6);
+  });
+
+  it.each(BREEDS)('%s: at the middle she is exactly today\'s full bow, quiver or not', (b) => {
+    expect(maxDiff(joints(posed(b, 0.5)), bows(b))).toBe(0);
+    expect(maxDiff(joints(posed(b, 0.5, true)), bows(b))).toBe(0);
+  });
+
+  it.each(BREEDS)('%s: height and pitch change one way on the way in and the other on the way out, with no snap', (b) => {
+    const at = (T) => { const { body, head } = posed(b, T, true).userData.parts; return [body.position.y, body.rotation.x, head.position.y]; };
+    const steps = (from, to) => Array.from({ length: Math.round((to - from) / 0.01) + 1 }, (_, i) => at(from + i * 0.01));
+    for (const [from, to] of [[0, 0.33], [0.68, 1]]) {
+      const run = steps(from, to);
+      for (let k = 0; k < 3; k++) {
+        const d = run.slice(1).map((r, i) => r[k] - run[i][k]), sign = Math.sign(run[run.length - 1][k] - run[0][k]);
+        expect(d.every((x) => x * sign >= -1e-9), `${b} ${from}-${to} value ${k} goes one way`).toBe(true);
+        expect(Math.max(...d.map(Math.abs)), `${b} ${from}-${to} value ${k} snap`).toBeLessThan(k === 1 ? 0.06 : 0.02);
+      }
+    }
+    // the bow builds over about a third of the second
+    expect(Math.abs(at(0.33)[1])).toBeCloseTo(Math.abs(at(0.5)[1]), 9);
+    expect(Math.abs(at(0.1)[1])).toBeLessThan(Math.abs(at(0.5)[1]) * 0.3);
+  });
+
+  it('the hold quivers a little; reducedMotion holds the bow still', () => {
+    const still = joints(posed('tabby', 0.5, true));
+    const frames = [0.4, 0.45, 0.55, 0.6].map((T) => maxDiff(joints(posed('tabby', T)), still));
+    expect(Math.max(...frames)).toBeGreaterThan(1e-4);
+    expect(Math.max(...frames)).toBeLessThan(0.05); // a tremble, not a move
+    for (const T of [0.4, 0.45, 0.55, 0.6]) expect(maxDiff(joints(posed('tabby', T, true)), still)).toBe(0);
+  });
+
+  it('Hagrid keeps his front-down butt-up stretch, whatever the progress', () => {
+    const was = joints(posed('hagrid', undefined));
+    for (const T of [0, 0.2, 0.5, 1]) expect(maxDiff(joints(posed('hagrid', T)), was)).toBe(0);
+  });
+
+  it('a cat with no progress (a remote one) keeps the full bow', () => {
+    expect(stretchShare(0.5)).toBe(1);
+    setStretchEase(null);
+    const off = joints(posed('tabby', undefined));
+    setStretchEase(stretchEase);
+    expect(maxDiff(joints(posed('tabby', undefined)), off)).toBe(0);
+  });
+});
+
+// The purr you can see (cat motion, look only): a fine, fast flutter of the chest, belly and throat (the underside's scale)
+// riding on the slow nap breath, fading in over 0.4 s and out over 0.8 s. Nothing else on the cat moves.
+describe('the napping cat shows her purr (cat/purrflutter.js)', () => {
+  beforeAll(() => setStretchEase((cat, _state, bt, reduced) => purrFlutter(cat, bt, reduced)));
+  afterAll(() => setStretchEase(null));
+  const snap = (cat) => {
+    const { body, head, tail, legs, earL, earR, underside, tailPivots } = cat.userData.parts;
+    const out = [];
+    for (const o of [body, head, tail, earL, earR, ...legs, ...tailPivots]) out.push(...o.position.toArray(), ...o.rotation.toArray().slice(0, 3), ...o.scale.toArray());
+    return { rest: out, under: underside ? underside.scale.toArray() : [] };
+  };
+  const nap = (breed, t, purr, reduced = false, seed = undefined) => {
+    const cat = buildCat(breed);
+    if (seed !== undefined) cat.userData.idleSeed = seed;
+    if (purr !== undefined) cat.userData.purr = purr;
+    animateCat(cat, 'nap', t, 0, reduced);
+    return cat;
+  };
+  const maxD = (a, b) => Math.max(...a.map((x, i) => Math.abs(x - b[i])));
+
+  it('with the amount 0 (or none) every pose value equals the plain nap', () => {
+    for (const t of [0.3, 1.1, 2.7]) {
+      const plain = snap(nap('tabby', t, undefined));
+      const zero = snap(nap('tabby', t, 0));
+      expect(maxD(zero.rest, plain.rest)).toBeLessThan(1e-6);
+      expect(maxD(zero.under, plain.under)).toBeLessThan(1e-6);
+    }
+  });
+
+  it("with the amount 1 only the underside differs: a term of PURR.amp at the cat's own frequency", () => {
+    const seed = 12345, f = purrFreq(seed);
+    expect(f).toBeGreaterThanOrEqual(22);
+    expect(f).toBeLessThanOrEqual(28);
+    let peak = 0;
+    for (let i = 0; i < 40; i++) {
+      const t = 1 + i / 600;
+      const plain = snap(nap('tabby', t, 0, false, seed)), on = snap(nap('tabby', t, 1, false, seed));
+      expect(maxD(on.rest, plain.rest), `t ${t}: body, head, legs, tail and ears are the plain nap`).toBeLessThan(1e-6);
+      const want = PURR.amp * Math.sin(2 * Math.PI * f * t);
+      for (let k = 0; k < 3; k++) expect(on.under[k] / plain.under[k] - 1).toBeCloseTo(want, 6);
+      peak = Math.max(peak, Math.abs(on.under[0] / plain.under[0] - 1));
+    }
+    expect(peak).toBeGreaterThan(PURR.amp * 0.5);
+    expect(peak).toBeLessThanOrEqual(PURR.amp + 1e-9);
+    expect(PURR.amp).toBeLessThan(0.003); // a shimmer: well under a millimetre of a chest 30 cm across
+  });
+
+  it('the amount ramps in over 0.4 s and out over 0.8 s with no pop', () => {
+    let a = 0, steps = 0, worst = 0;
+    while (a < 1) { const n = purrStep(a, true, 1 / 60); worst = Math.max(worst, n - a); a = n; steps++; }
+    expect(steps / 60).toBeCloseTo(0.4, 1);
+    while (a > 0) { const n = purrStep(a, false, 1 / 60); worst = Math.max(worst, a - n); a = n; }
+    expect(worst).toBeLessThan(1 / 60 / 0.4 + 1e-9); // at most 4.2% of the full term per frame
+    expect(purrStep(1, false, 0.8)).toBe(0);
+    expect(purrStep(1, false, 0.4)).toBeCloseTo(0.5, 9);
+    expect(purrStep(0, true, 0.2)).toBeCloseTo(0.5, 9);
+  });
+
+  it('two seeds give two frequencies, and the same inputs give the same frame', () => {
+    expect(new Set([1, 2, 3, 99, 4242, 777777].map(purrFreq)).size).toBe(6);
+    const a = snap(nap('tabby', 1.234, 0.7, false, 5)), b = snap(nap('tabby', 1.234, 0.7, false, 5));
+    expect(maxD(a.under, b.under)).toBe(0);
+    expect(maxD(a.rest, b.rest)).toBe(0);
+  });
+
+  it("reduced motion gets exactly today's pose, and so does Hagrid", () => {
+    const plain = snap(nap('tabby', 1.234, 0, true)), calm = snap(nap('tabby', 1.234, 1, true));
+    expect(maxD(calm.under, plain.under)).toBe(0);
+    expect(maxD(calm.rest, plain.rest)).toBe(0);
+    const h0 = snap(nap('hagrid', 1.234, 0)), h1 = snap(nap('hagrid', 1.234, 1));
+    expect(maxD(h1.rest, h0.rest)).toBe(0);
   });
 });
