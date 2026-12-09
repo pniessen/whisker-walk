@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+/** @import { CatStyle } from '../types/catparts.js' */ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bibLocks, tuftSeed } from './tufts.js';
 
@@ -63,10 +63,10 @@ export const RUFF = Object.freeze({
 // with the points); simple 100 + 2·24 + 5·10 = 198 (was 208).
 const SEG = { full: { bib: [12, 9], jaw: [6, 4] }, simple: { bib: [10, 6], jaw: [4, 4] } };
 
-const placed = (geo, pos, rot, scale) => geo.applyMatrix4(new THREE.Matrix4().compose(
+/** @param {THREE.BufferGeometry} geo @param {readonly number[]} pos @param {readonly number[]} rot @param {readonly number[]} scale */ const placed = (geo, pos, rot, scale) => geo.applyMatrix4(new THREE.Matrix4().compose(
   new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...scale)));
 
-const coloured = (geo, colour) => {
+const coloured = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Color} */ colour) => {
   geo.deleteAttribute('uv');
   const col = new Float32Array(geo.attributes.position.count * 3);
   for (let i = 0; i < col.length; i += 3) { col[i] = colour.r; col[i + 1] = colour.g; col[i + 2] = colour.b; }
@@ -79,7 +79,7 @@ const coloured = (geo, colour) => {
 // from the bib's colour (Euclidean, linear RGB). A coat close to its belly
 // (persian, mainecoon) is unchanged by the cap; a dark coat on a white chest
 // (D2, a dark custom look) would otherwise show as grey patches on the bib.
-export function jawFluffColour(s) {
+export function jawFluffColour(/** @type {CatStyle} */ s) {
   const belly = new THREE.Color(s.belly);
   const j = new THREE.Color(s.base).lerp(belly, RUFF.JAW_MIX);
   const d = Math.hypot(j.r - belly.r, j.g - belly.g, j.b - belly.b);
@@ -90,7 +90,7 @@ export function jawFluffColour(s) {
 // vertex-coloured, without uv. userData.parts gives the
 // bib's, the jaw fluff's and the fringe's vertex ranges; userData.fringeBases
 // each point's open base ring as [first vertex, count].
-export function ruffGeometry(s, simple = false) {
+export function ruffGeometry(/** @type {CatStyle} */ s, simple = false) {
   const seg = SEG[simple ? 'simple' : 'full'];
   const [ax, ay, az] = RUFF.AT;
   const belly = new THREE.Color(s.belly);
@@ -112,10 +112,10 @@ export function ruffGeometry(s, simple = false) {
     g.setIndex(lock.idx);
     return g;
   });
-  const parts = {};
+  const parts = /** @type {Record<string, number[]>} */ ({});
   let at = 0;
   for (const [k, list] of Object.entries(/** @type {Record<string, any>} */ ({ bib, jaw, fringe }))) {
-    const n = list.reduce((sum, g) => sum + g.attributes.position.count, 0);
+    const n = list.reduce((/** @type {number} */ sum, /** @type {THREE.BufferGeometry} */ g) => sum + g.attributes.position.count, 0);
     parts[k] = [at, at + n];
     at += n;
   }
