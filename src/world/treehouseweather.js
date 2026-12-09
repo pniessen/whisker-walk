@@ -40,7 +40,7 @@ const BOX = 26; const TOP = 10;
 
 /** createWeather(ctx, env) -> { update(t, catPos, rh), shaftK, lampK, stormK, dispose() }. env: { hash01, rung, reducedMotion, dotTexture, sky, wind, aud, blip }. */
 /** @typedef {{ x: number, z: number }} WxWind */
-/** @param {{ scene: THREE.Scene, wx?: string | null, wxAge?: number | string, roomSeed?: number, weather?: { condition?: string | null } | null, audio: { getMaster?: () => AudioNode } }} ctx @param {{ hash01: (k: number, salt: number) => number, rung: string, reducedMotion: boolean, dotTexture: () => THREE.Texture, sky?: { setWx: (...a: number[]) => void } | null, wind: WxWind, aud: () => AudioContext | null, blip?: (...a: never[]) => unknown }} env */
+/** @param {{ scene: THREE.Scene, wx?: string | null, wxAge?: number | string, roomSeed?: number, weather?: { condition?: string | null } | null, audio?: { getMaster?: () => AudioNode } | null }} ctx @param {{ hash01: (k: number, salt: number) => number, rung?: string, reducedMotion?: boolean, dotTexture: () => THREE.Texture, sky?: { setWx: (...a: number[]) => void } | null, wind: WxWind, aud: () => AudioContext | null, blip?: (...a: never[]) => unknown }} env */
 export function createWeather(ctx, env) {
   const { scene } = ctx; const { hash01, rung, reducedMotion: still, sky, wind: WIND } = env; const lite = rung === 'lite';
   const NR = lite ? 80 : 260; const ND = 15; const NM = lite ? 0 : 64; const NT = NR + ND + NM;
@@ -67,7 +67,7 @@ export function createWeather(ctx, env) {
     const ac = aud(); if (!ac) return; const w = ac.currentTime + delay; const g = ac.createGain(); const f = ac.createBiquadFilter(); const o = ac.createOscillator();
     f.type = 'lowpass'; f.frequency.value = 140; o.type = 'sawtooth'; o.frequency.setValueAtTime(48, w); o.frequency.exponentialRampToValueAtTime(34, w + 3.4);
     g.gain.setValueAtTime(0.0001, w); g.gain.exponentialRampToValueAtTime(0.05, w + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, w + 3.6);
-    o.connect(f); f.connect(g); g.connect(ctx.audio.getMaster?.() ?? ac.destination); o.start(w); o.stop(w + 3.8);
+    o.connect(f); f.connect(g); g.connect(ctx.audio?.getMaster?.() ?? ac.destination); o.start(w); o.stop(w + 3.8);
   }
 
   function setLook() {
