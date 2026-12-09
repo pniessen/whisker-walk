@@ -44,4 +44,11 @@ describe('createQuest', () => {
       expect(q.texts.objective).not.toMatch(/sparkle|look for/i);
     }
   });
+
+  it('the letter offer names only what she can see: the purple light, no sparkle', () => {
+    const q = createQuest(rngQueue(0.5, 0), SPOTS);
+    expect(q.type).toBe('letter');
+    expect(q.texts.offer).not.toMatch(/sparkl|drop-off/i);
+    expect(q.texts.offer).toMatch(/purple light/);
+  });
 });

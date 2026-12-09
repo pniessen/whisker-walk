@@ -8,7 +8,7 @@ const TEXTS = {
     done: 'You found the kitten! She purrs and scampers home.',
   },
   letter: {
-    offer: '"Could you deliver this letter to the sparkly drop-off for me?"',
+    offer: '"Could you deliver this letter to the purple light for me?"',
     objective: 'Deliver the letter 📨',
     prompt: 'E — deliver the letter',
     done: 'Letter delivered! The neighbor will be thrilled.',
