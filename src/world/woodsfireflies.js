@@ -1,14 +1,20 @@
 import * as THREE from 'three';
 import { hash01 } from './builder.js';
 import { waterGap } from './water.js';
+import { withLocalUuids } from './localuuids.js';
 
 // Woods beauty pass (docs/beauty-backlog.md WDS-4): dusk fireflies. One pooled THREE.Points (no mesh, no light, no
 // collider, no shadow, 0 triangles), at most 16 dots (8 on the low tier, none on lite or bare). Each is a soft warm-yellow
 // dot that pulses slowly and drifts round a small closed loop about a home spot. The homes come from hash01 of the slot
 // (no random draws), in the clearing and beside the paths, clear of every collider, so a walk and its co-walker see the
-// same ones. Hidden by day: the Points starts invisible, and render/dusk.js applyDusk shows it (the way it shows the
-// cottages' lit windows, userData.duskWindow). Under reduced motion each holds still at its home and glows steady.
+// same ones. Three.js names the Points, its geometry and material with Math.random uuids, so they are made under
+// withLocalUuids (the build's global draw count stays what it was). A few COMPANIONS (3; 2 on low) drift 3-6 m from the
+// cat: the chase camera sits close behind her, so the fixed homes are often out of frame. They ease toward a spot 3.5 m
+// ahead of the camera on the ground and glow steady (no flashing). Hidden by day: the Points starts invisible, and
+// render/dusk.js applyDusk shows it (the way it shows the cottages' lit windows, userData.duskWindow). Under reduced
+// motion each holds still at its home and glows steady.
 
+const COMPANIONS = 3;
 const MAX = 16;
 const LOW = 8;
 const SALT = 0x4ff1;
@@ -71,28 +77,44 @@ export function addFireflies(scene, { colliders, paths, clearing, waters, qualit
   const n = fireflyCount(quality);
   if (!n) return null;
   const homes = fireflyHomes(colliders, paths, clearing, waters, n);
-  const pos = new Float32Array(homes.length * 3); const col = new Float32Array(homes.length * 3);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const points = new THREE.Points(geo, new THREE.PointsMaterial({
-    map: softDot(), alphaTest: 0.02, size: 0.34, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1,
-    blending: THREE.AdditiveBlending, depthWrite: false, fog: true,
-  }));
-  points.name = 'woods:fireflies'; points.frustumCulled = false; points.visible = false; points.renderOrder = 5;
-  Object.assign(points.userData, { noCast: true, noContactShadow: true, noMerge: true, duskFireflies: true });
-  const update = (/** @type {number} */ t) => {
-    homes.forEach((h, i) => {
-      const th = reducedMotion ? h.ph : h.w * t + h.ph; // a closed loop about the home
-      pos[i * 3] = h.x + h.a * Math.cos(th); pos[i * 3 + 1] = h.y + 0.18 * Math.sin(2 * th); pos[i * 3 + 2] = h.z + h.b * Math.sin(2 * th);
-      const glow = reducedMotion ? 0.8 : 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(0.9 * t + h.pw)) ** 1.5;
-      col[i * 3] = WARM[0] * glow; col[i * 3 + 1] = WARM[1] * glow; col[i * 3 + 2] = WARM[2] * glow;
-    });
-    geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
-  };
-  update(0);
-  // self-driven while drawn (only at dusk, when visible), so no life stage has to carry it
-  if (!reducedMotion) points.onBeforeRender = () => update(performance.now() / 1000);
-  Object.assign(points.userData, { fireflies: { homes, update } });
-  scene.add(points);
-  return points;
+  const nc = n < MAX ? COMPANIONS - 1 : COMPANIONS;
+  const pos = new Float32Array((homes.length + nc) * 3); const col = new Float32Array((homes.length + nc) * 3);
+  return withLocalUuids('woods-fireflies', () => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const points = new THREE.Points(geo, new THREE.PointsMaterial({
+      map: softDot(), alphaTest: 0.02, size: 0.34, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 1,
+      blending: THREE.AdditiveBlending, depthWrite: false, fog: true,
+    }));
+    points.name = 'woods:fireflies'; points.frustumCulled = false; points.visible = false; points.renderOrder = 5;
+    Object.assign(points.userData, { noCast: true, noContactShadow: true, noMerge: true, duskFireflies: true });
+    const anchor = { x: 0, z: 0, ready: false, t: 0 };
+    const dir = new THREE.Vector3();
+    const update = (/** @type {number} */ t, /** @type {THREE.Camera | undefined} */ cam) => {
+      if (cam) { // the anchor eases toward the ground 3.5 m ahead of the camera (where the cat is)
+        cam.getWorldDirection(dir); const l = Math.hypot(dir.x, dir.z) || 1;
+        const k = !anchor.ready || reducedMotion ? 1 : Math.min(1, 2.5 * Math.max(0, t - anchor.t));
+        anchor.x += (cam.position.x + 3.5 * dir.x / l - anchor.x) * k; anchor.z += (cam.position.z + 3.5 * dir.z / l - anchor.z) * k;
+        anchor.ready = true; anchor.t = t;
+      }
+      homes.forEach((h, i) => {
+        const th = reducedMotion ? h.ph : h.w * t + h.ph; // a closed loop about the home
+        pos[i * 3] = h.x + h.a * Math.cos(th); pos[i * 3 + 1] = h.y + 0.18 * Math.sin(2 * th); pos[i * 3 + 2] = h.z + h.b * Math.sin(2 * th);
+        const glow = reducedMotion ? 0.8 : 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(0.9 * t + h.pw)) ** 1.5;
+        col[i * 3] = WARM[0] * glow; col[i * 3 + 1] = WARM[1] * glow; col[i * 3 + 2] = WARM[2] * glow;
+      });
+      for (let c = 0; c < nc; c++) { // companions: steady glow, a slow loop 1.4-2.6 m about the anchor
+        const i = homes.length + c; const th = (reducedMotion ? 0 : 0.2 * t) + c * 2.1; const r = 1.4 + 0.6 * c;
+        pos[i * 3] = anchor.x + r * Math.cos(th); pos[i * 3 + 1] = 1 + 0.35 * c + 0.12 * Math.sin(2 * th); pos[i * 3 + 2] = anchor.z + r * Math.sin(th);
+        col[i * 3] = WARM[0] * 0.9; col[i * 3 + 1] = WARM[1] * 0.9; col[i * 3 + 2] = WARM[2] * 0.9;
+      }
+      geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+    };
+    update(0, undefined);
+    // self-driven while drawn (only at dusk, when visible), so no life stage has to carry it
+    points.onBeforeRender = (_r, _s, cam) => update(reducedMotion ? 0 : performance.now() / 1000, cam);
+    Object.assign(points.userData, { fireflies: { homes, companions: nc, update } });
+    scene.add(points);
+    return points;
+  });
 }

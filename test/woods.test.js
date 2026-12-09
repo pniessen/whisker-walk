@@ -621,10 +621,10 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     expect(hi.pts[0].userData).toMatchObject({ noCast: true, noContactShadow: true, noMerge: true });
   });
 
-  it('has at most 16 points, 8 on the low tier, none on lite', () => {
-    expect(n(hi.pts[0])).toBe(16);
-    expect(n(buildWith('low').pts[0])).toBe(8);
-    expect(n(buildWith({ name: 'low', rung: 3 }).pts[0])).toBe(8);
+  it('has at most 16 homes plus 3 companions, 8 plus 2 on the low tier, none on lite', () => {
+    expect(n(hi.pts[0])).toBe(16 + 3);
+    expect(n(buildWith('low').pts[0])).toBe(8 + 2);
+    expect(n(buildWith({ name: 'low', rung: 3 }).pts[0])).toBe(8 + 2);
     expect(buildWith({ name: 'bare', rung: 7 }).pts).toHaveLength(0);
   });
 
@@ -646,6 +646,22 @@ describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', (
     const { applyDusk } = await import('../src/render/dusk.js');
     applyDusk({ scene: hi.sc, sun: new THREE.DirectionalLight(), fill: new THREE.HemisphereLight(), areaData: hi.a });
     expect(hi.pts[0].visible).toBe(true);
+  });
+
+  it('keeps its companions within 6 m of the cat (3.5 m ahead of the camera), steady, wherever she walks', () => {
+    const p = buildWith('high').pts[0]; const f = p.userData.fireflies; const h = f.homes.length;
+    expect(f.companions).toBe(3);
+    for (const [cx, cz, yaw] of [[4, 12, 0], [-20, 30, 2], [30, -10, 4]]) {
+      const cam = new THREE.PerspectiveCamera(); cam.position.set(cx, 3, cz); cam.rotation.set(0, yaw, 0); cam.updateMatrixWorld(true);
+      for (let k = 0; k < 60; k++) f.update(100 + k, cam); // the anchor has eased in
+      const catX = cx - 3.5 * Math.sin(yaw); const catZ = cz - 3.5 * Math.cos(yaw);
+      const pos = p.geometry.attributes.position.array; const col = p.geometry.attributes.color.array;
+      for (let c = 0; c < 3; c++) {
+        const d = Math.hypot(pos[(h + c) * 3] - catX, pos[(h + c) * 3 + 2] - catZ);
+        expect(d).toBeGreaterThan(1); expect(d).toBeLessThan(6);
+        expect(col[(h + c) * 3]).toBeCloseTo(0.9, 5);
+      }
+    }
   });
 
   it('holds still and glows steady under reduced motion, and drifts otherwise', () => {
