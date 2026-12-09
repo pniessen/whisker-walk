@@ -18,10 +18,17 @@ import { bedWeight } from './housesound.js';
 import { eveningOf } from './housefest.js';
 import { HOUSE_LEVELS } from './houseplan.js';
 
-const lvl = (id) => HOUSE_LEVELS.find((l) => l.id === id).y;
+/** @typedef {{ x: number, y: number, z: number }} WPt */
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} WBox */
+/** @typedef {{ freq: number, at: number, dur: number }} WNote */
+/** @typedef {{ isMuted?: () => boolean, playTune?: (notes: readonly WNote[], v: number) => void }} WAudio */
+/** @typedef {{ x: number, y: number, z: number, size: number, rgb: readonly number[], g: number, fl: number, fw: number, ph: number, on: number }} WFx */
+/** @typedef {{ kind: string, k: number, bx: number, by: number, bz: number, size: number, rgb: readonly number[], g: number, fl: number, fw: number, f?: WFx }} WSlot */
+
+const lvl = (/** @type {string} */ id) => HOUSE_LEVELS.find((/** @type {{ id: string, y: number }} */ l) => l.id === id).y;
 const ATTIC = lvl('attic'), UP = lvl('upstairs');
 const SALT = 0x7c21;
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const sst = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const TAU = Math.PI * 2;
 
 export const WONDER = Object.freeze({
@@ -35,7 +42,7 @@ export const WONDER = Object.freeze({
   spider: Object.freeze({ near: 4.2, wait: 2.5, len: 8, every: 70 }),
   fade: 1.6,
 });
-const inBox = (b, y0, c) => !!c && Number.isFinite(c.y) && Math.abs(c.y - y0) < 1.6 && c.x >= b.minX && c.x <= b.maxX && c.z >= b.minZ && c.z <= b.maxZ;
+const inBox = (/** @type {WBox} */ b, /** @type {number} */ y0, /** @type {WPt | null | undefined} */ c) => !!c && Number.isFinite(c.y) && Math.abs(c.y - y0) < 1.6 && c.x >= b.minX && c.x <= b.maxX && c.z >= b.minZ && c.z <= b.maxZ;
 
 // ---- the sound beds -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Each { id, x, z, y, r } is one bed's heart (bedWeight: 1 at the heart, easing to 0 at r, on its own floor); the same shape housesound.js's pass 5 beds use.
@@ -48,7 +55,7 @@ export const BEDS12 = Object.freeze([
   Object.freeze({ id: 'lullaby', x: -3, z: -11, y: UP, r: 7.5 }),
   Object.freeze({ id: 'chimes', x: 46.5, z: -9, y: ATTIC, r: 7.5 }),
 ]);
-const T = (list, dur = 0.06) => Object.freeze(list.map(([freq, at]) => Object.freeze({ freq, at, dur })));
+const T = (/** @type {readonly (readonly number[])[]} */ list, dur = 0.06) => Object.freeze(list.map(([freq, at]) => Object.freeze({ freq, at, dur })));
 const CLINK = T([[2349, 0], [3136, 0.08]], 0.05), CLUNK = T([[196, 0]], 0.09), WHOOMF = T([[70, 0]], 0.45), TRILL = T([[2637, 0], [3136, 0.07], [2794, 0.14]]);
 const DRIP = T([[1568, 0], [1046, 0.06]], 0.06), CHIMES = T([[1568, 0], [2093, 0.2], [1760, 0.45]], 0.5), JINGLE = T([[2349, 0], [3136, 0.07]], 0.06), HELLO = T([[1568, 0], [1976, 0.12]], 0.08);
 export const LULLABY = T([[659, 0], [784, 0.55], [880, 1.1], [784, 1.65], [659, 2.2], [587, 2.75], [659, 3.3], [784, 3.85], [659, 4.4], [587, 4.95], [523, 5.5]], 0.5);
@@ -68,10 +75,10 @@ export function createHouseBeds({ audio = null, rain = false, rhythm = null } = 
   for (let i = 0; i < n; i++) timer[i] = 0.8 + 1.7 * i;
   const out = { gains: gain, total: 0, sounds: 0, ids: BEDS12.map((b) => b.id) };
   let clock = 0, lastAt = -9;
-  const play = (notes, v) => { try { if (audio && !audio.isMuted?.() && v > 0.004) audio.playTune?.(notes, Math.min(1, v)); } catch { /* the walk's audio only, and optional */ } };
-  const tick = (v) => { try { if (audio && !audio.isMuted?.() && v > 0.004) audio.tick?.(Math.min(1, v)); } catch { /* optional */ } };
-  const peep = (v) => { try { if (audio && !audio.isMuted?.() && v > 0.004) audio.peep?.(Math.min(1, v)); } catch { /* optional */ } };
-  function fire(i, v) {
+  const play = (/** @type {readonly WNote[]} */ notes, /** @type {number} */ v) => { try { if (audio && !audio.isMuted?.() && v > 0.004) audio.playTune?.(notes, Math.min(1, v)); } catch { /* the walk's audio only, and optional */ } };
+  const tick = (/** @type {number} */ v) => { try { if (audio && !audio.isMuted?.() && v > 0.004) audio.tick?.(Math.min(1, v)); } catch { /* optional */ } };
+  const peep = (/** @type {number} */ v) => { try { if (audio && !audio.isMuted?.() && v > 0.004) audio.peep?.(Math.min(1, v)); } catch { /* optional */ } };
+  function fire(/** @type {number} */ i, /** @type {number} */ v) {
     const id = BEDS12[i].id, k = count[i]++;
     if (id === 'clock') tick(0.12 * v); // a softer second tick between the clock's own: tick, tock (a tick, so the hour's strike stays the only tune there)
     else if (id === 'clatter') { play(CLINK, 0.14 * v); if (k % 3 === 2) play(CLUNK, 0.12 * v); }
@@ -86,7 +93,7 @@ export function createHouseBeds({ audio = null, rain = false, rhythm = null } = 
   }
   return {
     out,
-    update(dt, cat) {
+    update(/** @type {number} */ dt, /** @type {WPt} */ cat) {
       if (!(dt > 0) || !cat) return out;
       clock += dt;
       const y = Number.isFinite(cat.y) ? cat.y : 0;
@@ -113,7 +120,7 @@ export function createHouseBeds({ audio = null, rain = false, rhythm = null } = 
 }
 
 // ---- the wonder room and the attic window --------------------------------------------------------------------------------------------------------------------------------------------------
-const lin = (c) => c.map((v) => v ** 2.2); // the points' vertex colours are linear
+const lin = (/** @type {readonly number[]} */ c) => c.map((/** @type {number} */ v) => v ** 2.2); // the points' vertex colours are linear
 const MINT = lin([0.4, 1, 0.55]), CREAM = lin([1, 0.93, 0.62]), SILK = lin([0.88, 0.92, 0.97]), SUN = lin([1, 0.9, 0.55]), MOON = lin([0.62, 0.76, 1]), BROWN = lin([0.42, 0.27, 0.18]), WHITE = lin([1, 1, 1]);
 const CHARM = [lin([1, 0.78, 0.18]), lin([1, 0.35, 0.42]), lin([0.92, 0.96, 1]), lin([0.3, 0.7, 1]), lin([0.72, 0.4, 1])];
 const FAIRY = [lin([1, 0.8, 0.4]), lin([1, 0.55, 0.6]), lin([0.6, 1, 0.75]), lin([1, 0.9, 0.6])];
@@ -122,8 +129,8 @@ const COUNTS = { stars: [22, 12, 6], fairy: [12, 8, 4], spokes: [6, 6, 4], dew: 
 
 /** the slots of the room and the window, in the order they are cut to the rung's room: { kind, k, bx, by, bz, size, rgb, g, fl, fw }. Pure. */
 export function wonderPlan(rung = 0) {
-  const out = [];
-  const add = (kind, k, bx, by, bz, size, rgb, g, fl = 0, fw = 6) => out.push({ kind, k, bx, by, bz, size, rgb, g, fl, fw });
+  const out = /** @type {WSlot[]} */ ([]);
+  const add = (/** @type {string} */ kind, /** @type {number} */ k, /** @type {number} */ bx, /** @type {number} */ by, /** @type {number} */ bz, /** @type {number} */ size, /** @type {readonly number[]} */ rgb, /** @type {number} */ g, fl = 0, fw = 6) => out.push({ kind, k, bx, by, bz, size, rgb, g, fl, fw });
   const M = WONDER.mobile;
   add('mobile', 0, M.x, M.y + 0.05, M.z, 1.3, lin([1, 0.85, 0.55]), 0.12, 0.1, 1.2); add('mobile', 1, M.x, M.y + 0.02, M.z, 0.2, lin([0.9, 0.75, 0.3]), 1);
   for (let i = 0; i < 3; i++) add('string', i, M.x, M.y + 0.2 + 0.16 * i, M.z, 0.1, lin([0.8, 0.65, 0.3]), 0.9);
@@ -151,10 +158,10 @@ export function wonderPlan(rung = 0) {
 }
 
 /** the dew's brightness for an hour: 0 at night, building through the early morning, 0.1 by afternoon. Pure. */
-export const dewOf = (hour) => (hour >= 5.5 && hour <= 11 ? 0.25 + 0.75 * Math.sin(Math.PI * (hour - 5.5) / 5.5) : 0.12);
+export const dewOf = (/** @type {number} */ hour) => (hour >= 5.5 && hour <= 11 ? 0.25 + 0.75 * Math.sin(Math.PI * (hour - 5.5) / 5.5) : 0.12);
 
 /** whether this date has the sunbeam in it (about one in four). Pure. */
-export const beamDay = (dayKey) => hash01(dayKey, 21, SALT) < WONDER.beam.chance;
+export const beamDay = (/** @type {number} */ dayKey) => hash01(dayKey, 21, SALT) < WONDER.beam.chance;
 
 /**
  * createHouseWonder({ voice, audio, reducedMotion, low, lite, part, dayKey, now }) -> { out, update(dt, cat), state, slots, force(kind) }.
@@ -169,15 +176,15 @@ export function createHouseWonder({ voice = null, audio = null, reducedMotion = 
   const toys = WONDER.toys.map((t) => ({ ox: 0, oz: 0, vx: 0, vz: 0, hop: 0, id: t.id, bx: t.x, bz: t.z }));
   slots.forEach((s, i) => { const f = fx[i]; Object.assign(f, { x: s.bx, y: s.by, z: s.bz, size: s.size, rgb: s.rgb, g: 0, fl: motion ? s.fl : 0, fw: s.fw, ph: i * 1.7, on: 0 }); s.f = f; });
   st.placed = slots.length;
-  const say = (fn) => { try { if (audio && !audio.isMuted?.()) fn(audio); } catch { /* the walk's audio only, and optional */ } };
-  const by = (kind) => slots.filter((s) => s.kind === kind);
+  const say = (/** @type {(a: WAudio) => void} */ fn) => { try { if (audio && !audio.isMuted?.()) fn(audio); } catch { /* the walk's audio only, and optional */ } };
+  const by = (/** @type {string} */ kind) => slots.filter((s) => s.kind === kind);
   const nStars = by('star').length, nFairy = by('fairy').length, nDew = by('dew').length, nBeam = by('beam').length, webs = by('web'), hasSpider = by('body').length > 0;
   const W = WONDER.window, M = WONDER.mobile;
   const dew = () => (motion ? dewOf(st.hour < 0 ? 12 : st.hour) : 0.7);
 
-  function place(s, on, g, x = s.bx, y = s.by, z = s.bz) { const f = s.f; f.on = on; f.g = on > 0 ? g : 0; f.x = x; f.y = y; f.z = z; }
+  function place(/** @type {WSlot} */ s, /** @type {number} */ on, /** @type {number} */ g, x = s.bx, y = s.by, z = s.bz) { const f = /** @type {WFx} */ (s.f); f.on = on; f.g = on > 0 ? g : 0; f.x = x; f.y = y; f.z = z; }
 
-  function room(dt, cat) {
+  function room(/** @type {number} */ dt, /** @type {WPt} */ cat) {
     const eve = motion ? eveningOf(part) : 1; // the same at every hour under reduced motion
     const glow = 0.55 + 0.45 * eve;
     const t = st.t, on = out.room;
@@ -197,7 +204,7 @@ export function createHouseWonder({ voice = null, audio = null, reducedMotion = 
       }
     }
   }
-  function attic(dt, cat) {
+  function attic(/** @type {number} */ dt, /** @type {WPt} */ cat) {
     const on = out.attic, d = dew();
     out.dew = d;
     const e = out.beam, moon = eveningOf(part) > 0.6;
@@ -207,7 +214,7 @@ export function createHouseWonder({ voice = null, audio = null, reducedMotion = 
         case 'hub': place(s, on, 0.7); break;
         case 'web': place(s, on, 0.5); break;
         case 'dew': { const w = webs[(s.k * 3 + 1) % Math.max(1, webs.length)]; if (w) place(s, on, 0.9 * d, w.bx, w.by, w.bz + 0.02); else place(s, 0, 0); break; }
-        case 'beam': { const u = (s.k + 0.5) / nBeam; place(s, e > 0 ? on : 0, 0.15 * e * (1 - 0.3 * u), W.x + 0.25 + 3.3 * u, W.y - (W.y - ATTIC - 0.1) * u * u * 0.95 - 0.1 * u, W.z); s.f.size = 1.1 + 1.0 * u; s.f.rgb = moon ? MOON : SUN; break; }
+        case 'beam': { const u = (s.k + 0.5) / nBeam; place(s, e > 0 ? on : 0, 0.15 * e * (1 - 0.3 * u), W.x + 0.25 + 3.3 * u, W.y - (W.y - ATTIC - 0.1) * u * u * 0.95 - 0.1 * u, W.z); const f = /** @type {WFx} */ (s.f); f.size = 1.1 + 1.0 * u; f.rgb = moon ? MOON : SUN; break; }
         default: break;
       }
     }
@@ -224,14 +231,14 @@ export function createHouseWonder({ voice = null, audio = null, reducedMotion = 
     }
   }
 
-  function toysStep(dt, cat) {
+  function toysStep(/** @type {number} */ dt, /** @type {WPt} */ cat) {
     for (let i = 0; i < toys.length; i++) {
       const q = toys[i];
       const dx = q.bx + q.ox - cat.x, dz = q.bz + q.oz - cat.z, d = Math.hypot(dx, dz);
       if (d < WONDER.near && d > 1e-3) {
         const k = 1 - d / WONDER.near; // she passes: it is nudged away and rocks
         if (motion) { q.vx += (dx / d) * 5.5 * k * dt; q.vz += (dz / d) * 5.5 * k * dt; }
-        if (i === 2 && st.clock - st.jingleAt > 3 && k > 0.35) { st.jingleAt = st.clock; st.jingles++; say((a) => a.playTune?.(JINGLE, 0.14)); }
+        if (i === 2 && st.clock - st.jingleAt > 3 && k > 0.35) { st.jingleAt = st.clock; st.jingles++; say((/** @type {WAudio} */ a) => a.playTune?.(JINGLE, 0.14)); }
         if (k > 0.3) st.wobbles++;
       }
       if (!motion) { q.ox = q.oz = q.vx = q.vz = q.hop = 0; continue; }
@@ -241,7 +248,7 @@ export function createHouseWonder({ voice = null, audio = null, reducedMotion = 
     }
   }
 
-  function windowStep(dt, cat) {
+  function windowStep(/** @type {number} */ dt, /** @type {WPt} */ cat) {
     const nearWin = out.attic > 0.5 && Math.hypot(cat.x - W.x, cat.z - W.z) < WONDER.spider.near;
     // the beam: the first time she settles in the attic on a day that has it
     if (st.beamAge >= 0) {
@@ -260,10 +267,10 @@ export function createHouseWonder({ voice = null, audio = null, reducedMotion = 
     else {
       st.spiderIn = Math.max(0, st.spiderIn - dt);
       st.spiderNear = nearWin ? st.spiderNear + dt : 0;
-      if (motion && nearWin && st.spiderNear >= WONDER.spider.wait && st.spiderIn <= 0 && hasSpider) { st.spiderAge = 0; st.spiders++; say((a) => a.playTune?.(HELLO, 0.1)); }
+      if (motion && nearWin && st.spiderNear >= WONDER.spider.wait && st.spiderIn <= 0 && hasSpider) { st.spiderAge = 0; st.spiders++; say((/** @type {WAudio} */ a) => a.playTune?.(HELLO, 0.1)); }
     }
   }
-  function startBeam() { st.beamDone = true; st.beamAge = 0; say((a) => a.playTune?.(BEAM_TUNE, 0.18)); }
+  function startBeam() { st.beamDone = true; st.beamAge = 0; say((/** @type {WAudio} */ a) => a.playTune?.(BEAM_TUNE, 0.18)); }
 
   return {
     out,
@@ -271,8 +278,8 @@ export function createHouseWonder({ voice = null, audio = null, reducedMotion = 
     slots,
     toys,
     /** the picture page's and tests' hand: 'beam' starts the sunbeam now, `age` s in; 'spider' sends the spider out now, `age` s in. */
-    force(kind, age = 0) { if (kind === 'beam') { st.beamDone = true; st.beamAge = age; say((a) => a.playTune?.(BEAM_TUNE, 0.18)); } else if (kind === 'spider' && motion) { st.spiderAge = age; st.spiders++; } },
-    update(dt, cat) {
+    force(/** @type {string} */ kind, age = 0) { if (kind === 'beam') { st.beamDone = true; st.beamAge = age; say((/** @type {WAudio} */ a) => a.playTune?.(BEAM_TUNE, 0.18)); } else if (kind === 'spider' && motion) { st.spiderAge = age; st.spiders++; } },
+    update(/** @type {number} */ dt, /** @type {WPt} */ cat) {
       if (!voice || !(dt >= 0)) return out;
       if (!cat || !Number.isFinite(cat.y)) return out;
       if (dt > 0) { st.clock += dt; if (motion) st.t += dt; }
