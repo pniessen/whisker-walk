@@ -453,7 +453,7 @@ function walkFrame() {
     session.weather.update(dt, camera.position, camera);
     // After the weather: a rainbow's sun write becomes the base the Gorge shades.
     session.areaLife.update(dt, t, session.cat.position, camera, session);
-    session.job?.update(dt, t, session.cat.position, camera, session); session.errands?.update(dt); session.homeCue?.tick(dt); // the place job (src/jobs/live.js), the errands
+    session.job?.update(dt, t, session.cat.position, camera, session); session.errands?.update(dt, t); session.cueTakes?.update(dt); session.homeCue?.tick(dt); // the place job (src/jobs/live.js), the errands
     session.secrets.update(dt, t, session.cat.position, player.speed);
     session.goldMice.update(t);
     // After player.update: a chase scamper overrides the cat's position.

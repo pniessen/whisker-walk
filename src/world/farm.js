@@ -356,6 +356,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
     crops: parts.crops(VEG_BEDS, farmBeautyParts({
       wheat: WHEAT_FIELD, wheatTrack: WHEAT_TRACK, pasture: PASTURE, paddock: GOAT_PADDOCK, henRun: HEN_RUN,
       pastureGate: PASTURE_GATE, goatGate: GOAT_GATE, beds: VEG_BEDS, pond: POND, jetty: JETTY,
+      shed: TRACTOR_SHED_AT, bales: BARN_BALES, barnFront: BARN_FRONT,
     })),
     wheat: parts.wheat(parts.wheatSpots(WHEAT_FIELD, (x, z) => !wheatGrowsAt(x, z))),
   }));

@@ -1,7 +1,8 @@
-// The River and its water: the one contract for the River marsh dressing (riverdress.js, RIV-2 bank clumps) and the
-// shared water dressing (src/render/waterdress.js: bands, foam, stones, fillets, stream bites, riffles; it dresses
-// eight areas, the River among them). The test diet, step 5 (docs/test-diet.md): this file replaces
-// test/riverdress.test.js and test/waterdress.test.js. A new pass adds rows to the tables here, not a new test file.
+// The River and its water: the one contract for the River's beauty passes and the shared water dressing
+// (src/render/waterdress.js: bands, foam, stones, fillets, stream bites, riffles; it dresses eight areas, the
+// River among them). The test diet, step 5 (docs/test-diet.md): this file replaces test/riverdress.test.js and
+// test/waterdress.test.js. A new pass adds rows to the describes here, not a new test file. Numbers are ceilings or
+// pins of the seeded scatter: change them only with the reason in the commit.
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { createHash } from 'node:crypto';
@@ -12,7 +13,7 @@ stubCanvasDocument({ measureText: 10, pointerLock: true });
 
 // ---------- the River marsh dressing ----------
 {
-// The River's marsh dressing (polish-rivermoor Task 2): mud banks, tussocks,
+// src/world/riverdress.js: the River's marsh dressing (polish-rivermoor Task 2): mud banks, tussocks,
 // cattails, osier clumps, flowering lilies, the mossy log and stones. All of
 // it is looks only: nothing here may move gameplay data, stand on a path or a
 // find, or stand taller than its class.
@@ -95,7 +96,7 @@ const GAMEPLAY = (area) => JSON.stringify({
 const scene = new THREE.Scene();
 const area = build(scene);
 
-describe('the River marsh dressing', () => {
+describe('River contract: riverdress.js marsh dressing', () => {
   it('gameplay data is byte-identical', () => {
     expect(createHash('sha256').update(GAMEPLAY(area)).digest('hex'))
       .toBe('2e9113dcf19895e95233d2ad9cbe63492506334e47f4ab0b8bd96796b2910599');
@@ -266,7 +267,7 @@ describe('the River marsh dressing', () => {
   });
 });
 
-describe('the bank clumps (RIV-2)', () => {
+describe('River contract: riverdress.js bank clumps (RIV-2)', () => {
   const clumps = D.riverBankClumps();
   const longDryMud = 1.1; // placestory/longdry/river.js WIDE: the widest mud bank
 
@@ -314,6 +315,82 @@ describe('the bank clumps (RIV-2)', () => {
     for (const p of clumps.flatMap((c) => [...c.reeds, ...c.lilies])) {
       for (const q of busy) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.x},${p.z}`).toBeGreaterThanOrEqual(2.5);
     }
+  });
+});
+
+describe('River contract: riverbeauty.js stepping-stone weathering (RIV-3)', async () => {
+  const B = await import('../src/world/builder.js');
+  const { dropHiddenBottoms } = await import('../src/world/riverbeauty.js');
+  const S = river.RIVER_STONES;
+  const sc = new THREE.Scene();
+  build(sc);
+  const stones = sc.getObjectByName('steppingStones');
+  const plain = dropHiddenBottoms(B.steppingStones(S.x, S.z1, S.x, S.z2, S.n, S));
+  const col = stones.geometry.attributes.color, pos = stones.geometry.attributes.position;
+  const nor = stones.geometry.attributes.normal;
+  const pcol = plain.geometry.attributes.color;
+  const per = pos.count / S.n;
+  const cz = (i) => S.z1 + (S.z2 - S.z1) * (i / (S.n - 1));
+  const rgb = (a, v) => [a.getX(v), a.getY(v), a.getZ(v)];
+
+  it('only colour changes: same shape, same triangles, colours inside [0, 1]', () => {
+    expect(Number.isInteger(per)).toBe(true);
+    expect(Array.from(pos.array)).toEqual(Array.from(plain.geometry.attributes.position.array));
+    expect(triCount(stones.geometry)).toBe(triCount(plain.geometry));
+    let changed = 0;
+    for (let v = 0; v < col.count; v++) {
+      for (const k of rgb(col, v)) {
+        expect(k).toBeGreaterThanOrEqual(0);
+        expect(k).toBeLessThanOrEqual(1);
+      }
+      if (rgb(col, v).some((k, j) => k !== rgb(pcol, v)[j])) changed++;
+    }
+    expect(changed).toBeGreaterThan(col.count * 0.5);
+  });
+
+  it('every stone owns its own run of vertices', () => {
+    for (let i = 0; i < S.n; i++) {
+      let mz = 0;
+      for (let v = i * per; v < (i + 1) * per; v++) mz += pos.getZ(v);
+      expect(Math.abs(mz / per - cz(i))).toBeLessThan(0.05);
+    }
+  });
+
+  it('the waterline band is darker than the dry crown', () => {
+    const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+    let darker = 0;
+    for (let i = 0; i < S.n; i++) {
+      let foot = 0, nf = 0, crown = 0;
+      for (let v = i * per; v < (i + 1) * per; v++) {
+        if (nor.getY(v) > 0.5) {
+          if (Math.hypot(pos.getX(v) - S.x, pos.getZ(v) - cz(i)) < 0.02) crown = lum(rgb(col, v));
+        } else if (pos.getY(v) < 0.035) {
+          foot += lum(rgb(col, v));
+          nf++;
+        }
+      }
+      if (foot / nf < crown) darker++;
+    }
+    expect(darker).toBe(S.n);
+  });
+
+  it('cap rims carry green-dominant moss, the same every build', () => {
+    let green = 0;
+    for (let v = 0; v < pos.count; v++) {
+      if (nor.getY(v) <= 0.5 || pos.getY(v) < 0.05) continue;
+      const [r, g, b] = rgb(col, v);
+      if (g > r && g > b) green++;
+    }
+    expect(green).toBeGreaterThan(S.n);
+    const again = new THREE.Scene();
+    build(again);
+    const c2 = again.getObjectByName('steppingStones').geometry.attributes.color;
+    expect(Array.from(c2.array)).toEqual(Array.from(col.array));
+  });
+
+  it('adds no mesh and no draw: the stones stay one mesh', () => {
+    expect(sc.children.filter((c) => c.name === 'steppingStones').length).toBe(1);
+    expect(stones.userData.noCast).toBe(true);
   });
 });
 }
