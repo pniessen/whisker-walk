@@ -63,7 +63,7 @@ export const PATCH = Object.freeze({ minX: 9, maxX: 25.5, minZ: -10, maxZ: 10, s
 export const SCARECROW = Object.freeze({ x: 21, z: -6.4, yaw: -0.5 });
 export function pumpkins() {
   const rnd = mulberry32(0x70a1);
-  const out = [];
+  /** @type {{ x: number, z: number, r: number, tone: number }[]} */ const out = [];
   for (let z = PATCH.minZ + 1; z <= PATCH.maxZ - 1; z += PATCH.step) {
     for (let x = PATCH.minX + 1.2; x <= PATCH.maxX - 1; x += PATCH.step) {
       const jx = (rnd() - 0.5) * 0.8, jz = (rnd() - 0.5) * 0.8, size = 0.28 + rnd() * 0.3, keep = rnd(), tone = rnd();
@@ -96,7 +96,7 @@ function room(/** @type {number} */ x, /** @type {number} */ z, /** @type {numbe
 }
 export function ringTrees() {
   const rnd = mulberry32(0x4a11);
-  const out = [];
+  /** @type {{ x: number, z: number, s: number, colour: number, hue: number }[]} */ const out = [];
   const colour = () => { const k = rnd(); const list = k < 0.4 ? RING.reds : k < 0.8 ? RING.golds : RING.oranges; return list[Math.floor(rnd() * list.length)]; };
   const add = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s) => {
     if (!room(x, z, 0.5 * s)) return;

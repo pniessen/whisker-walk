@@ -41,7 +41,7 @@ export function hollowGroundTint(/** @type {number} */ x, /** @type {number} */ 
   return _g;
 }
 
-export function build(scene) {
+export function build(/** @type {import('three').Scene} */ scene) {
   return withLocalUuids('hollow-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     const lawn = b.ground(120, P.LOOK.grass, { surface: 'grass' });

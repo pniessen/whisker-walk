@@ -9,7 +9,7 @@ import { hash01 } from './hashmath.js';
 const APPLE = 0xc8352a, APPLE_FALLEN = 0xb02e26;
 const PUMPKIN = [0xe8791f, 0xdd6a1a, 0xf08a2c, 0xd45f18];
 
-function drawOrchard(kit, M) {
+function drawOrchard(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.orchardTrees().forEach((t, i) => {
     K.autumnTree(kit, M, t.x, t.z, t.s, i % 3 === 1 ? 0x8aa23c : 0x9bae44, hash01(t.x, t.z, 3), { leafy: 3 }); // green-gold: not yet turned
     for (let a = 0; a < P.ORCHARD.apples; a++) {
@@ -23,7 +23,7 @@ function drawOrchard(kit, M) {
   });
 }
 
-function drawPatch(kit, M) {
+function drawPatch(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (const p of P.pumpkins()) {
     const col = PUMPKIN[Math.floor(p.tone * PUMPKIN.length) % PUMPKIN.length];
     kit.put('pumpkins', M.paint, K.paint(K.place(new THREE.SphereGeometry(p.r, 9, 6), p.x, p.r * 0.72, p.z, { sy: 0.78 }), col, p.tone * 2 - 1));
@@ -32,9 +32,9 @@ function drawPatch(kit, M) {
   }
 }
 
-function drawScarecrow(kit, M) {
+function drawScarecrow(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const { x, z, yaw } = P.SCARECROW;
-  const at = (g, dx, y, dz, o = {}) => K.place(g, x + dx, y, z + dz, { yaw, ...o });
+  const at = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ dx, /** @type {number} */ y, /** @type {number} */ dz, o = {}) => K.place(g, x + dx, y, z + dz, { yaw, ...o });
   kit.put('wood', M.paint, K.paint(at(new THREE.CylinderGeometry(0.05, 0.06, 2.3, 6), 0, 1.15, 0), 0x6b4a2e, 0));
   kit.put('wood', M.paint, K.paint(at(new THREE.CylinderGeometry(0.04, 0.04, 1.9, 6), 0, 1.7, 0, { roll: Math.PI / 2 }), 0x6b4a2e, 0)); // the crossbar
   kit.put('cloth', M.paint, K.paint(at(new THREE.BoxGeometry(0.55, 0.85, 0.3), 0, 1.45, 0), 0x3f6a8c, 0)); // a blue coat
@@ -49,7 +49,7 @@ function drawScarecrow(kit, M) {
   kit.put('dark', M.paint, K.paint(at(new THREE.SphereGeometry(0.035, 5, 4), 0.08, 2.18, 0.2), 0x2a1c14, 0));
 }
 
-function drawBurrow(kit, M) {
+function drawBurrow(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const B = P.BURROW, O = P.GREAT_OAK;
   kit.put('mound', M.paint, K.paint(K.place(new THREE.SphereGeometry(B.r, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), B.x, 0, B.z, { sy: 0.72 }), 0x8a9a3e, 0));
   kit.put('mound', M.paint, K.paint(K.blob(B.x + 1.1, 0.5, B.z - 0.6, 1.0, 11), 0x9aa648, 0.5)); // grass tufts and roots over it
@@ -62,7 +62,7 @@ function drawBurrow(kit, M) {
   K.autumnTree(kit, M, O.x, O.z, O.s, 0xe0a830, 0.3, { leafy: 4 });
 }
 
-function drawLeafPiles(kit, M) {
+function drawLeafPiles(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.LEAF_PILES.forEach((p, i) => {
     for (let k = 0; k < 3; k++) {
       const ang = (k / 3) * Math.PI * 2 + i, off = k ? p.r * 0.45 : 0;
@@ -73,7 +73,7 @@ function drawLeafPiles(kit, M) {
 }
 
 /** Scattered single leaves on the grass (flat, seeded): the autumn floor. */
-function drawLeafLitter(kit, M) {
+function drawLeafLitter(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const cols = [0xc84c30, 0xe0a830, 0xd8782c, 0xb8402c, 0xeab640];
   for (let i = 0; i < 160; i++) {
     const x = (hash01(i, 1, 501) - 0.5) * 56, z = (hash01(i, 2, 502) - 0.5) * 56;

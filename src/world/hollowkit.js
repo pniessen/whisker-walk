@@ -27,7 +27,7 @@ export function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number
 }
 
 /** Moves a geometry: scale, then yaw, then to (x, y, z). Returns it. */
-export function place(/** @type {THREE.BufferGeometry} */ geo, x, y, z, { sx = 1, sy = 1, sz = 1, yaw = 0, pitch = 0, roll = 0 } = {}) {
+export function place(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, { sx = 1, sy = 1, sz = 1, yaw = 0, pitch = 0, roll = 0 } = {}) {
   geo.scale(sx, sy, sz);
   if (roll) geo.rotateZ(roll);
   if (pitch) geo.rotateX(pitch);
@@ -36,6 +36,8 @@ export function place(/** @type {THREE.BufferGeometry} */ geo, x, y, z, { sx = 1
   return geo;
 }
 
+/** @typedef {ReturnType<typeof createKit>} Kit */
+/** @typedef {ReturnType<typeof hollowMaterials>} Mats */
 /** The pieces gathered by bucket key; `meshes()` makes one merged mesh per bucket. */
 export function createKit(/** @type {string} */ prefix) {
   const buckets = new Map();
@@ -59,7 +61,7 @@ export function createKit(/** @type {string} */ prefix) {
 }
 
 /** A lumpy blob (a low-poly leaf mass): an icosahedron whose points are pushed in and out by hash01 of the blob's place. */
-export function blob(x, y, z, r, salt, { detail = 1, squash = 0.85 } = {}) {
+export function blob(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ salt, { detail = 1, squash = 0.85 } = {}) {
   const g = new THREE.IcosahedronGeometry(r, detail);
   const p = g.attributes.position;
   const seen = new Map();
@@ -75,7 +77,7 @@ export function blob(x, y, z, r, salt, { detail = 1, squash = 0.85 } = {}) {
 }
 
 /** An autumn tree into the kit: a trunk and a few leaf masses in `hex` (and a lighter and a deeper tone of it); `s` is the size (1 is about 3.6 m tall). Returns the trunk's radius. */
-export function autumnTree(kit, M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ hex, hue = 0, { leafy = 3 } = {}) {
+export function autumnTree(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ hex, hue = 0, { leafy = 3 } = {}) {
   const lean = (hash01(x, z, 7) - 0.5) * 0.12;
   kit.put('bark', M.paint, paint(place(new THREE.CylinderGeometry(0.2 * s, 0.32 * s, 2.4 * s, 7, 1), x, 1.2 * s, z, { roll: lean }), 0x6b4a2e, hue));
   const spots = [[0, 3.1, 0, 1.55], [0.85, 2.55, 0.35, 1.05], [-0.8, 2.7, -0.5, 1.15], [0.2, 2.35, -0.95, 0.95], [-0.45, 2.4, 0.85, 1.0]].slice(0, leafy + 1);
