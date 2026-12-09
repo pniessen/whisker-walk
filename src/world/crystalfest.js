@@ -13,7 +13,7 @@
 // slots; the bare rung builds nothing (crystalecho.js returns first). Draws no random number (a hash of a counter) and reads no clock of its own: time arrives as `t`, the date as `now`.
 // Audio is the game's own object and every call is optional-safe. Memory is fixed: every array is made once.
 // =============================================================================
-import { crystalY, domeY } from './crystalplan.js';
+import { crystalY, domeY } from './crystalplan.js'; import { deco, decoRgb } from '../cues.js';
 import { planBeauty2, planDecor, ZONE_RGB } from './crystaldecor.js';
 import { STATUE } from './crystaltalesplan.js';
 import { hangPose } from './cavelife.js';
@@ -128,7 +128,7 @@ export function createFestLayer({ rung = 'high', reducedMotion = false, audio = 
   const TR = CF.tiers[rung]; const NL = CF.lights[rung]; const NK = CF.sparks[rung]; const NG = CF.glints[rung]; const NP = CF.puff[rung]; const NA = CF.aurora[rung];
   const NT = TR[0] + TR[1] + TR[2];
   const o = { t: 0 }; o.l = o.t + NT; o.s = o.l + NL; o.k = o.s + 2; o.g = o.k + NK; o.m = o.g + NG; o.b = o.m + 3; o.p = o.b + 3; o.q = o.p + NP; o.e = o.q + 2; o.a = o.e + 4; const n = o.a + NA;
-  const pal = fest ? palOf(fest) : PAL.christmas; const hero = planBeauty2('high').hero; const stag = planDecor('high').stag;
+  const warm = deco(0.65, 1); const pal = (fest ? palOf(fest) : PAL.christmas).map(decoRgb); const hero = planBeauty2('high').hero; const stag = planDecor('high').stag;
   const sites = hero.map((h) => ({ x: h.x, z: h.z, top: crystalY(h.x, h.z) + 1.4 + h.s * 1.2, rgb: ZONE_RGB[h.hue] ?? [1, 0.8, 0.5] }));
   const treeY = crystalY(CF.tree.x, CF.tree.z); const pose = {}; const tip = {};
   const tint = [1, 1, 1];
@@ -193,7 +193,7 @@ export function createFestLayer({ rung = 'high', reducedMotion = false, audio = 
         out.a = rm ? 0.9 : 0.62 + 0.38 * Math.max(0, Math.sin(t * 2.1 - i * 0.8)) ** 2; return out;
       }
       if (j < o.k) { // the star on top and its halo
-        const i = j - o.s; out.x = CF.tree.x; out.z = CF.tree.z; out.y = treeY + CF.tree.h + 0.1; if (i) rgb(out, 1, 0.86, 0.4); else rgb(out, 1, 0.95, 0.7);
+        const i = j - o.s; out.x = CF.tree.x; out.z = CF.tree.z; out.y = treeY + CF.tree.h + 0.1; const top = i ? deco([1, 0.86, 0.4], [1, 0.8, 0.92]) : deco([1, 0.95, 0.7], [1, 1, 1]); rgb(out, top[0], top[1], top[2]);
         if (i) { out.s = 3.2; out.a = 0.35; return out; } out.h = 2; out.s = 2.6; out.a = rm ? 0.95 : 0.8 + 0.2 * Math.sin(t * 2.6); return out;
       }
       if (j < o.g) { // tiny sparkles that come and go round the tree
@@ -209,17 +209,17 @@ export function createFestLayer({ rung = 'high', reducedMotion = false, audio = 
       const age = t - st.meowAt; if (age < 0) return out;
       if (j < o.b) { const i = j - o.m; const e = sst((age - 0.22) / 0.15) * (1 - sst((age - 0.5) / 1.4)); if (e <= 0) return out; const s = sites[st.near[i] % sites.length]; out.x = s.x; out.z = s.z; out.y = s.top + 0.5; out.h = 2; out.s = (i ? 1.6 : 2.4) * (0.9 + 0.1 * e); rgb(out, s.rgb[0] * 0.4 + 0.6, s.rgb[1] * 0.4 + 0.6, s.rgb[2] * 0.4 + 0.6); out.a = e * (i ? 0.5 : 0.9); return out; }
       const i = j - o.b; const e = sst((age - 1.2) / 0.12) * (1 - sst((age - 1.4) / 0.9)); if (e <= 0) return out; hangPose(i, st.clock, pose);
-      out.x = pose.x; out.z = pose.z; out.y = pose.y + 0.3; out.h = 2; out.s = 1.1; rgb(out, 1, 0.9, 0.62); out.a = e * 0.85; return out;
+      out.x = pose.x; out.z = pose.z; out.y = pose.y + 0.3; out.h = 2; out.s = 1.1; rgb(out, 1, 0.9, warm); out.a = e * 0.85; return out;
     }
     if (j < o.q) { // a landing's soft puff of crystal dust
       if (rm) return out;
       const i = j - o.p; const age = t - st.puffAt; if (age < 0 || age > 1.3) return out;
       const u = age / 1.3; const a = (i / NP) * TAU + 0.4; const r = 0.15 + 0.7 * Math.sqrt(u);
-      out.x = st.px + Math.cos(a) * r; out.z = st.pz + Math.sin(a) * r; out.y = crystalY(out.x, out.z) + 0.1 + 0.5 * u - 0.3 * u * u * (i % 2); out.s = 1.3 + 0.7 * u; if (i % 2) rgb(out, 0.82, 0.9, 1); else rgb(out, 1, 0.9, 0.7); out.a = 0.75 * (1 - u) * (1 - u) * Math.min(1, age / 0.06); return out;
+      out.x = st.px + Math.cos(a) * r; out.z = st.pz + Math.sin(a) * r; out.y = crystalY(out.x, out.z) + 0.1 + 0.5 * u - 0.3 * u * u * (i % 2); out.s = 1.3 + 0.7 * u; if (i % 2) rgb(out, 0.82, 0.9, 1); else rgb(out, 1, 0.9, warm); out.a = 0.75 * (1 - u) * (1 - u) * Math.min(1, age / 0.06); return out;
     }
     if (j < o.e) { // the plink: a glint where the note came from
       const age = t - st.plinkAt; if (age < 0 || age > 1.1) return out;
-      const i = j - o.q; const u = age / 1.1; out.x = st.sx; out.z = st.sz; out.y = crystalY(st.sx, st.sz) + (i ? 0.9 : 1.2) + 0.3 * u; out.h = i ? 1 : 2; out.s = i ? 1.0 : 1.8; if (i) rgb(out, 0.8, 0.9, 1); else rgb(out, 1, 0.9, 0.6); out.a = (1 - u) * (1 - u) * (i ? 0.6 : 0.85); return out;
+      const i = j - o.q; const u = age / 1.1; out.x = st.sx; out.z = st.sz; out.y = crystalY(st.sx, st.sz) + (i ? 0.9 : 1.2) + 0.3 * u; out.h = i ? 1 : 2; out.s = i ? 1.0 : 1.8; if (i) rgb(out, 0.8, 0.9, 1); else rgb(out, 1, 0.9, warm); out.a = (1 - u) * (1 - u) * (i ? 0.6 : 0.85); return out;
     }
     if (j < o.a) { // the stone cat's ears twitch: each flicks up and out for a moment, left, right, left
       if (rm) return out;

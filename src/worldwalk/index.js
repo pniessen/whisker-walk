@@ -21,7 +21,9 @@ import { thumbUrl } from './thumbs.js';
 import { themeCue } from '../music.js';
 import './worldwalk.css';
 
-const stopOfNode = (node) => (node ? node.replace(/#gate$/, '') : null);
+/** @typedef {import('../types/save.js').State} State */
+
+const stopOfNode = (/** @type {string | null} */ node) => (node ? node.replace(/#gate$/, '') : null);
 
 /** Each place's name over the picture, where the scene shows it (its plaza, or the style's anchor); crowded ones sorted out. */
 function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /** @type {ReturnType<typeof walkMapModel>['stops']} */ stops, /** @type {HTMLElement} */ stopsEl) {
@@ -105,7 +107,7 @@ export function createWalkMap(deps) {
     root.classList.toggle('has-list', listOpen);
     drawBar();
   }
-  function showCard(id) {
+  function showCard(/** @type {string} */ id) {
     if (!model.stops.some((s) => s.id === id)) return;
     cardId = id;
     layers = layers.filter((l) => l !== 'card');
@@ -114,7 +116,7 @@ export function createWalkMap(deps) {
     fetchCards();
   }
   function closeCard() { if (!cardId) return false; cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers(); return true; }
-  function setList(on) {
+  function setList(/** @type {boolean} */ on) {
     if (on === listOpen) return;
     listOpen = on;
     if (on) { cardId = null; layers = layers.filter((l) => l !== 'card'); }
@@ -126,7 +128,7 @@ export function createWalkMap(deps) {
   }
 
   // ---- walking -----------------------------------------------------------------------------------------------------
-  function go(trip, place = null) {
+  function go(/** @type {ReturnType<typeof tripTo> | ReturnType<typeof import('./model.js').tripToPoint>} */ trip, place = /** @type {string | null} */ (null)) {
     if (!trip) return false;
     wanted = place;
     closeCard();
@@ -135,7 +137,7 @@ export function createWalkMap(deps) {
     return true;
   }
   /** Walk to a place; its card is up at once, while she goes. */
-  function visit(id) {
+  function visit(/** @type {string} */ id) {
     walker.cancel();
     go(tripTo(model, walker.pos, id), id); // (no walk: she is there, or no road goes nearer)
     showCard(id);
@@ -238,7 +240,7 @@ export function createWalkMap(deps) {
     /** The sheet was drawn over: stop drawing, keep everything. */
     detach() { attached = false; input.release(); loop.stop(); features.detach(); },
     /** The save changed (a gate opened, paws were spent): draw it again, the cat where she was. */
-    update(next) {
+    update(/** @type {State} */ next) {
       state = next;
       model = walkMapModel(state, catalog, { touch: isTouch() });
       walker.setModel(model);
@@ -272,7 +274,7 @@ export function createWalkMap(deps) {
 }
 
 /** The cat on the map: the one she is walking as, built as the dressing room builds her. */
-export function heroCat(state, catalog) {
+export function heroCat(/** @type {State} */ state, /** @type {typeof CATALOG} */ catalog) {
   const m = buildDressingModel(state, catalog, {});
   return buildCat(m.hero.breed, Object.fromEntries(m.slots.map((x) => [x.slot, x.itemId])), m.hero.look ? { look: m.hero.look } : undefined);
 }
@@ -292,12 +294,12 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, s
     mount() {
       const h = host();
       if (!h) return;
-      themeCue('quiet'); if (map) { map.update(getState()); map.attach(h); return; }
+      themeCue('quiet'); if (map) { map.update(/** @type {State} */ (getState())); map.attach(h); return; }
       if (loading) return;
       const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: thumbUrl, createScene });
+        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene });
         map.attach(at);
       };
       // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)

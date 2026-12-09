@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { withLocalUuids } from './localuuids.js';
 import { docksBeautyParts } from './docksbeauty.js';
-
+import { harbourItems, harbourLow, harbourParts, harbourShader, holdStill } from './docksharbour.js';
 export { withLocalUuids };
 
 // =============================================================================
@@ -221,6 +221,7 @@ export function itemsOf() {
     ...FLOAT_GULLS.map((g) => ({ x: g.x, z: g.z, y: g.y, r: 0.25, what: 'gull' })),
     ...BOATS.map((b) => ({ x: b.x, z: b.z, r: Math.hypot(b.len / 2, BEAM / 2), what: 'boat' })),
     ...GLINT_PUDDLES.map((p) => ({ x: p.x, z: p.z, r: p.r, what: 'glint' })),
+    ...harbourItems(),
   ];
 }
 
@@ -568,6 +569,7 @@ if (aGull.w > 0.5) {
   transformed = aGull.xyz + gTurn * (transformed - aGull.xyz);
   transformed.y += gullLift(aGull);
 }`);
+    harbourShader(shader); // the drips and feathers (docksharbour.js)
   };
   material.customProgramCacheKey = () => GULL_SHADER_KEY;
   return uniforms;
@@ -990,8 +992,6 @@ function skylineMesh() {
   return mesh;
 }
 
-// ---- the build ---------------------------------------------------------------
-
 // ---- the stone and the glints ------------------------------------------------
 
 // Smooth value noise in [0, 1] on a `cell`-metre lattice, from hash01 alone.
@@ -1147,19 +1147,19 @@ const tag = (mesh, receive = true) => {
   return mesh;
 };
 
-// `area` is the record build() is about to return; nothing here writes to it
-// (rule 2), and later dressing reads it.
+// `area` is the record build() is about to return; nothing here writes to it (rule 2), later dressing reads it.
 // `reducedMotion` (walk.js's setting, via docks.js's water options) leaves the
-// gulls perfectly still: no shader patch, no per-frame hook.
-export function dressDocks(scene, area, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+// gulls, drips and feathers still: no shader patch, no per-frame hook.
+export function dressDocks(scene, area, /** @type {{ reducedMotion?: boolean, quality?: Parameters<typeof harbourLow>[0] }} */ { reducedMotion = false, quality } = {}) {
   const meshes = withLocalUuids(DRESSING_SEED, () => {
     const parts = [];
     for (const c of CLUSTERS) parts.push(...partsOf(c));
     for (const g of GULL_SPOTS) parts.push(...gullParts(g));
     for (const b of BOATS) parts.push(...boatParts(b));
     for (const g of FLOAT_GULLS) parts.push(...gullParts(g, true));
-    // everything that is not a gull holds still (aGull.w 0)
-    for (const geo of parts) if (!geo.attributes.aGull) setGull(geo, [0, 0, 0, 0]);
+    parts.push(...harbourParts(harbourLow(quality))); // rope, boards, stencils, drips, feathers
+    // everything that is not a gull holds still (aGull.w 0, aLife.w 0 unless it drips or drifts)
+    for (const geo of parts) { if (!geo.attributes.aGull) setGull(geo, [0, 0, 0, 0]); holdStill(geo); }
     const props = tag(new THREE.Mesh(mergeParts(parts), dressingMaterial({ roughness: 0.85 })));
     props.name = 'docksDressing';
     if (!reducedMotion) {

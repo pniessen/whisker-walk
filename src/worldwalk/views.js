@@ -33,14 +33,14 @@ export function stopHtml(/** @type {Stop} */ s) {
 }
 
 /** The bar under the map: the list, the whole map (close up when zoomed out), and "back to cat" while the view is moved off her. */
-export function barHtml({ listOpen, whole, hasScene, back = false }) {
+export function barHtml(/** @type {{ listOpen?: boolean, whole?: boolean, hasScene?: boolean, back?: boolean }} */ { listOpen, whole, hasScene, back = false }) {
   return `<button type="button" class="wwm-btn" data-wwm-list aria-expanded="${!!listOpen}">🗒️ ${escapeHtml(phrase('wwm.list'))}</button>`
     + (hasScene ? `<button type="button" class="wwm-btn" data-wwm-whole aria-pressed="${!!whole}">${whole ? '🐾' : '🔭'} ${escapeHtml(phrase(whole ? 'wwm.near' : 'wwm.whole'))}</button>` : '')
     + (hasScene && back ? `<button type="button" class="wwm-btn" data-wwm-back>🐈 ${escapeHtml(phrase('wwm.back'))}</button>` : '');
 }
 
 /** Every place, to tap straight in: a place she can walk starts it (Go), a shut one shows its card. */
-export function listHtml(model) {
+export function listHtml(/** @type {import('./model.js').WalkModel} */ model) {
   const rows = model.stops.map((s) => {
     const sid = escapeHtml(s.id);
     const here = s.selected && s.open;

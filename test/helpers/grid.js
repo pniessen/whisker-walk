@@ -48,3 +48,30 @@ export function grid(items, { keep = [], sample = 12, seed = 'grid' } = {}) {
   // Never empty: an empty grid would turn a table test into a silent pass.
   return out.length || !items.length ? out : [items[0]];
 }
+
+/**
+ * The tuples to `keep` so every value of every position (breed, item, simple...) appears in at least one kept tuple:
+ * greedy, deterministic, in list order. Use as `grid(CASES, { keep: cover(CASES), seed })`.
+ * @template {any[]} T
+ * @param {T[]} items
+ * @returns {T[]}
+ */
+export function cover(items) {
+  const seen = items.length ? items[0].map(() => new Set()) : [];
+  const out = [];
+  const fresh = (/** @type {T} */ it) => it.reduce((n, v, k) => n + (seen[k].has(v) ? 0 : 1), 0);
+  const total = seen.length ? new Set(items.flatMap((it) => it.map((v, k) => k + '|' + String(v)))).size : 0;
+  let got = 0;
+  while (got < total) {
+    let best = null, bestN = 0;
+    for (const it of items) { const n = fresh(it); if (n > bestN) { best = it; bestN = n; } }
+    if (!best) break;
+    best.forEach((v, k) => seen[k].add(v));
+    got += bestN;
+    out.push(best);
+  }
+  return items.filter((it) => out.includes(it));
+}
+
+/** A grid of tuples for PRs: the first and last, `cover` (every value of every position at least once) and a seeded sample. @template {any[]} T @param {T[]} items @param {{ seed: string, sample?: number }} o @returns {T[]} */
+export const gridCover = (items, { seed, sample = 4 }) => grid(items, { keep: items.length ? [items[0], items[items.length - 1], ...cover(items)] : [], sample, seed });
