@@ -199,6 +199,76 @@ function cloneFor(m) {
   return c;
 }
 
+// First use of a stand: its meshes, and whether each splits into one equal
+// index range per tree (every pine has the same parts). If not, never again.
+function prepareStand(st) {
+  if (st.ok !== null) return st.ok;
+  const n = st.group.userData?.occluderStand?.trees?.length ?? 0;
+  const meshes = [];
+  st.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  st.ok = n > 0 && meshes.length > 0
+    && st.trees.every((t) => t.index >= 0 && t.index < n)
+    && meshes.every((m) => {
+      const idx = m.geometry?.index;
+      return idx && idx.count > 0 && idx.count % (n * 3) === 0
+        && m.geometry.groups.length === 0 && !Array.isArray(m.material);
+    });
+  if (!st.ok) return false;
+  st.meshes = meshes;
+  st.originals = meshes.map((m) => m.material);
+  st.base = st.originals.map((m) => m.opacity);
+  st.trunk = meshes.map((m) => m.name === 'standTrunks');
+  st.per = meshes.map((m) => m.geometry.index.count / n);
+  return true;
+}
+
+// Put a stand's meshes into the state for the given faded trees (sorted by
+// index): the originals when there are none, else material arrays + groups.
+function applyStand(st, fadedTrees) {
+  for (let k = 0; k < st.meshes.length; k++) {
+    const m = st.meshes[k], geo = m.geometry, orig = st.originals[k];
+    geo.clearGroups();
+    if (fadedTrees.length === 0) { m.material = orig; continue; }
+    const mats = [orig];
+    const per = st.per[k];
+    let runStart = 0; // start of the current run of unfaded trees
+    for (const t of fadedTrees) {
+      const start = t.index * per;
+      if (start > runStart) geo.addGroup(runStart, start - runStart, 0);
+      if (!t.clones) t.clones = st.originals.map(cloneFor);
+      mats.push(t.clones[k]);
+      geo.addGroup(start, per, mats.length - 1);
+      runStart = start + per;
+    }
+    if (runStart < geo.index.count) geo.addGroup(runStart, geo.index.count - runStart, 0);
+    m.material = mats;
+  }
+  st.applied = fadedTrees.length > 0;
+}
+
+function setStandOpacity(t) {
+  const st = t.st;
+  const floor = Math.max(t.op, FADE_OPACITY);
+  for (let k = 0; k < t.clones.length; k++) t.clones[k].opacity = st.base[k] * (st.trunk[k] ? floor : t.op);
+}
+
+// After the per-tree pass, for a stand one of whose trees moved this frame:
+// rebuild it when its set of faded trees changed, then set the opacities.
+function syncStand(st) {
+  if (!st.ok) return;
+  const fadedTrees = st.trees.filter((t) => t.op < 1).sort((a, b) => a.index - b.index);
+  const key = fadedTrees.map((t) => t.index).join(',');
+  if (key !== st.shown) { applyStand(st, fadedTrees); st.shown = key; }
+  for (const t of fadedTrees) setStandOpacity(t);
+}
+
+function restoreStand(st) {
+  if (!st.ok) return;
+  if (st.applied) applyStand(st, []);
+  st.shown = '';
+  for (const t of st.trees) t.op = 1;
+}
+
 export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const trees = [];
   const stands = new Map(); // stand Group → its state (see prepareStand)
@@ -274,76 +344,6 @@ export function createTreeFade(occluders = [], /** @type {{ reducedMotion?: bool
     for (let i = 0; i < t.meshes.length; i++) t.meshes[i].material = t.originals[i];
     t.swapped = false;
     faded.delete(t.obj);
-  }
-
-  // First use of a stand: its meshes, and whether each splits into one equal
-  // index range per tree (every pine has the same parts). If not, never again.
-  function prepareStand(st) {
-    if (st.ok !== null) return st.ok;
-    const n = st.group.userData?.occluderStand?.trees?.length ?? 0;
-    const meshes = [];
-    st.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
-    st.ok = n > 0 && meshes.length > 0
-      && st.trees.every((t) => t.index >= 0 && t.index < n)
-      && meshes.every((m) => {
-        const idx = m.geometry?.index;
-        return idx && idx.count > 0 && idx.count % (n * 3) === 0
-          && m.geometry.groups.length === 0 && !Array.isArray(m.material);
-      });
-    if (!st.ok) return false;
-    st.meshes = meshes;
-    st.originals = meshes.map((m) => m.material);
-    st.base = st.originals.map((m) => m.opacity);
-    st.trunk = meshes.map((m) => m.name === 'standTrunks');
-    st.per = meshes.map((m) => m.geometry.index.count / n);
-    return true;
-  }
-
-  // Put a stand's meshes into the state for the given faded trees (sorted by
-  // index): the originals when there are none, else material arrays + groups.
-  function applyStand(st, fadedTrees) {
-    for (let k = 0; k < st.meshes.length; k++) {
-      const m = st.meshes[k], geo = m.geometry, orig = st.originals[k];
-      geo.clearGroups();
-      if (fadedTrees.length === 0) { m.material = orig; continue; }
-      const mats = [orig];
-      const per = st.per[k];
-      let runStart = 0; // start of the current run of unfaded trees
-      for (const t of fadedTrees) {
-        const start = t.index * per;
-        if (start > runStart) geo.addGroup(runStart, start - runStart, 0);
-        if (!t.clones) t.clones = st.originals.map(cloneFor);
-        mats.push(t.clones[k]);
-        geo.addGroup(start, per, mats.length - 1);
-        runStart = start + per;
-      }
-      if (runStart < geo.index.count) geo.addGroup(runStart, geo.index.count - runStart, 0);
-      m.material = mats;
-    }
-    st.applied = fadedTrees.length > 0;
-  }
-
-  function setStandOpacity(t) {
-    const st = t.st;
-    const floor = Math.max(t.op, FADE_OPACITY);
-    for (let k = 0; k < t.clones.length; k++) t.clones[k].opacity = st.base[k] * (st.trunk[k] ? floor : t.op);
-  }
-
-  // After the per-tree pass, for a stand one of whose trees moved this frame:
-  // rebuild it when its set of faded trees changed, then set the opacities.
-  function syncStand(st) {
-    if (!st.ok) return;
-    const fadedTrees = st.trees.filter((t) => t.op < 1).sort((a, b) => a.index - b.index);
-    const key = fadedTrees.map((t) => t.index).join(',');
-    if (key !== st.shown) { applyStand(st, fadedTrees); st.shown = key; }
-    for (const t of fadedTrees) setStandOpacity(t);
-  }
-
-  function restoreStand(st) {
-    if (!st.ok) return;
-    if (st.applied) applyStand(st, []);
-    st.shown = '';
-    for (const t of st.trees) t.op = 1;
   }
 
   // Eases the tree toward faded (in the way: FADE_OPACITY, or
