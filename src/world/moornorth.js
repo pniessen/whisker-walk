@@ -726,7 +726,7 @@ export function northGroundTint(/** @type {number} */ x, /** @type {number} */ z
  * is tagged userData.strip, so a test (and the budget) can tell the strip
  * from the core. Returns { waterFx } for the tarn.
  */
-export function addNorthStrip(/** @type {THREE.Scene} */ scene, /** @type {{ groundMesh: THREE.Mesh, water?: { quality?: string, reducedMotion?: boolean }, waters: readonly import('../types/water.js').WaterShape[], waterColor: number }} */ { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
+export function addNorthStrip(/** @type {THREE.Scene} */ scene, /** @type {{ groundMesh: THREE.Mesh<THREE.PlaneGeometry>, water?: { quality?: string, reducedMotion?: boolean }, waters: readonly import('../types/water.js').WaterShape[], waterColor: number }} */ { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
   return withLocalUuids('moor-north-strip', () => {
     const tag = (/** @type {THREE.Object3D} */ o) => { o.userData.strip = NORTH.id; return o; };
     // more of the same ground, tinted as the core's is

@@ -612,7 +612,7 @@ export function coarseGround(/** @type {THREE.PlaneGeometry} */ geo, /** @type {
  * Each top-level object is tagged userData.strip = 'south'. Returns
  * { waterFx } for the pool.
  */
-export function addSouthStrip(/** @type {THREE.Scene} */ scene, /** @type {{ groundMesh: THREE.Mesh, water?: { quality?: string, reducedMotion?: boolean }, waters: readonly import('../types/water.js').WaterShape[], waterColor: number }} */ { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
+export function addSouthStrip(/** @type {THREE.Scene} */ scene, /** @type {{ groundMesh: THREE.Mesh<THREE.PlaneGeometry>, water?: { quality?: string, reducedMotion?: boolean }, waters: readonly import('../types/water.js').WaterShape[], waterColor: number }} */ { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
   return withLocalUuids('river-south-strip', () => {
     const tag = (/** @type {THREE.Object3D} */ o) => { o.userData.strip = SOUTH.id; return o; };
     // more of the same ground, tinted as the core's is
