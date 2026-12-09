@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+/** @typedef {{ scale?: number[], rot?: [number, number, number], pos?: number[] }} Placing */ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // HAGRID'S PARTS (body refinement, Task 8; R10-R12). The family's hen is a
@@ -73,17 +73,17 @@ const HEN_TAIL_TILT = -0.3;
 
 const _c = new THREE.Color();
 const _v = new THREE.Vector3();
-const hexColour = (h) => new THREE.Color(h);
-const mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
+const hexColour = (/** @type {THREE.ColorRepresentation} */ h) => new THREE.Color(h);
+/** @param {THREE.ColorRepresentation} a @param {THREE.ColorRepresentation} b @param {number} k */ const mix = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
 
 // position + normal only (no uv), so parts merge.
-function clean(geo) {
+/** @template {THREE.BufferGeometry} G @param {G} geo @returns {G} */ function clean(geo) {
   if (geo.attributes.uv) geo.deleteAttribute('uv');
   return geo;
 }
 
 // Vertex colours from fn(v, colour) per vertex (v in the geometry's frame).
-function paint(geo, fn) {
+/** @template {THREE.BufferGeometry} G @param {G} geo @param {(v: THREE.Vector3, out: THREE.Color) => unknown} fn @returns {G} */ function paint(geo, fn) {
   const p = geo.attributes.position;
   const col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
@@ -94,10 +94,10 @@ function paint(geo, fn) {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return geo;
 }
-const solid = (geo, colour) => { const c = colour.isColor ? colour : hexColour(colour); return paint(geo, (v, out) => out.copy(c)); };
+/** @template {THREE.BufferGeometry} G @param {G} geo @param {THREE.Color | number} colour */ const solid = (geo, colour) => { const c = /** @type {THREE.Color} */ (/** @type {THREE.Color} */ (colour).isColor ? colour : hexColour(colour)); return paint(geo, (v, out) => out.copy(c)); };
 
 // Scale, then rotate (Euler XYZ), then move: a mesh's own transform order.
-function place(geo, { scale = [1, 1, 1], rot = [0, 0, 0], pos = [0, 0, 0] } = /** @type {any} */ ({})) {
+/** @template {THREE.BufferGeometry} G @param {G} geo @param {Placing} [placing] @returns {G} */ function place(geo, { scale = [1, 1, 1], rot = [0, 0, 0], pos = [0, 0, 0] } = /** @type {any} */ ({})) {
   const m = new THREE.Matrix4().compose(
     new THREE.Vector3(...pos),
     new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)),
@@ -106,12 +106,12 @@ function place(geo, { scale = [1, 1, 1], rot = [0, 0, 0], pos = [0, 0, 0] } = /*
   return geo.applyMatrix4(m);
 }
 
-function ball(r, w, h, opts, colour) {
+/** @param {number} r @param {number} w @param {number} h @param {Placing} [opts] @param {THREE.Color | number} [colour] @returns {THREE.BufferGeometry} */ function ball(r, w, h, opts, colour) {
   const g = place(clean(new THREE.SphereGeometry(r, w, h)), opts);
   return colour === undefined ? g : solid(g, colour);
 }
 
-function merge(parts) {
+function merge(/** @type {THREE.BufferGeometry[]} */ parts) {
   const ranges = [];
   let at = 0;
   for (const g of parts) {
@@ -123,7 +123,7 @@ function merge(parts) {
   return { geo: out, ranges };
 }
 
-const smooth = (a, b, x) => {
+const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
@@ -131,7 +131,7 @@ const smooth = (a, b, x) => {
 // A tube along `curve` with radius radius(u) and `sides` sides, closed at the
 // far end with a cone to `tipOut` beyond the last ring (0: open). Rings are
 // framed by the curve's Frenet frames. Returns an indexed geometry.
-function tube(curve, rings, sides, radius, /** @type {{ flatX?: number, closeEnd?: number }} */ { flatX = 1, closeEnd = 0 } = {}) {
+/** @param {THREE.Curve<THREE.Vector3>} curve @param {number} rings @param {number} sides @param {(u: number) => number} radius */ function tube(curve, rings, sides, radius, /** @type {{ flatX?: number, closeEnd?: number }} */ { flatX = 1, closeEnd = 0 } = {}) {
   const frames = curve.computeFrenetFrames(rings - 1, false);
   const pos = [];
   const idx = [];
@@ -220,15 +220,15 @@ function henHackles() {
 }
 
 // The core's deformation (henCore) of a unit-sphere point's y and z.
-function coreY(uy, uz) {
+function coreY(/** @type {number} */ uy, /** @type {number} */ uz) {
   const front = Math.max(0, -uz), back = Math.max(0, uz);
   let y = uy;
   if (y < 0.2) y -= 0.18 * front * (1 - y);
   if (y > 0) y += 0.18 * back * back;
   return y * HEN_BODY.R[1];
 }
-const coreZ = (uz) => uz * (1 + 0.08 * Math.max(0, -uz)) * HEN_BODY.R[2];
-function invert(f, target, lo, hi) {
+const coreZ = (/** @type {number} */ uz) => uz * (1 + 0.08 * Math.max(0, -uz)) * HEN_BODY.R[2];
+/** @param {(x: number) => number} f @param {number} target @param {number} lo @param {number} hi */ function invert(f, target, lo, hi) {
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2;
     if (f(mid) < target) lo = mid; else hi = mid;
@@ -237,7 +237,7 @@ function invert(f, target, lo, hi) {
 }
 // The core's half-width at (y, z) in the cat's frame (its surface's x there),
 // held to a sliver past the silhouette so a wing tip there stays on the body.
-export function henBodyHalfWidth(y, z) {
+export function henBodyHalfWidth(/** @type {number} */ y, /** @type {number} */ z) {
   const uz = invert(coreZ, z, -1, 1);
   const lim = Math.sqrt(Math.max(0, 1 - uz * uz));
   const uy = invert((v) => coreY(v, uz), y, -lim, lim);
@@ -268,14 +268,14 @@ const BLADE_U = [0, 0.1, 0.28, 0.48, 0.66, 0.8, 0.9, 0.97];
 // One blade: root (y, z), length, downward tilt (rad), half-width, layer depth
 // (x), root colour. Four vertices a ring: upper edge, outer face, lower edge,
 // inner face; closed at the root and the tip by a single vertex each.
-function wingBlade({ y0, z0, len, tilt, w, layer, root, edge = /** @type {number | null} */ (null) }) {
+/** @param {{ y0: number, z0: number, len: number, tilt: number, w: number, layer: number, root: THREE.ColorRepresentation, edge?: THREE.ColorRepresentation | null }} blade */ function wingBlade({ y0, z0, len, tilt, w, layer, root, edge = /** @type {number | null} */ (null) }) {
   const dy = -Math.sin(tilt), dz = Math.cos(tilt); // along the blade
   const ny = Math.cos(tilt), nz = Math.sin(tilt); // across it, toward its upper edge
   const tip = mix(HEN.DARK, HEN.TAIL, 0.6), rootC = hexColour(root);
-  const pos = [], col = [];
-  const put = (x, y, z, c) => { pos.push(x, y, z); col.push(c.r, c.g, c.b); };
-  const colourAt = (u) => rootC.clone().lerp(tip, smooth(0.6, 0.8, u));
-  const centre = (u) => {
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
+  /** @param {number} x @param {number} y @param {number} z @param {THREE.Color} c */ const put = (x, y, z, c) => { pos.push(x, y, z); col.push(c.r, c.g, c.b); };
+  const colourAt = (/** @type {number} */ u) => rootC.clone().lerp(tip, smooth(0.6, 0.8, u));
+  const centre = (/** @type {number} */ u) => {
     const sag = 0.02 * u * u; // the tip curls down a little, as a folded primary does
     return [y0 + dy * len * u - sag, z0 + dz * len * u];
   };
@@ -316,7 +316,7 @@ function wingBlade({ y0, z0, len, tilt, w, layer, root, edge = /** @type {number
   g.setIndex(idx);
   return g;
 }
-function henWing(s) {
+function henWing(/** @type {number} */ s) {
   const k = 0.85;
   // the shoulder covert, a rounded lobe over the blades' roots; its inner face
   // is the wing's inner face (x 0)
@@ -365,7 +365,7 @@ export function henBodyGeometry(/** @type {{ wings?: boolean }} */ { wings = tru
   const bladesL = wingL.userData.blades, bladesR = wingR.userData.blades;
   const { geo, ranges } = merge([henCore(), henHackles(), wingL, wingR]);
   geo.scale(1 / sx, 1 / sy, 1 / sz);
-  const shift = (bl, [s]) => bl.map(([a, n]) => [s + a, n]);
+  const shift = (/** @type {number[][]} */ bl, /** @type {number[]} */ [s]) => bl.map(([a, n]) => [s + a, n]);
   geo.userData.ranges = {
     body: ranges[0], hackles: ranges[1], wingL: ranges[2], wingR: ranges[3],
     wingFeathersL: shift(bladesL, ranges[2]), wingFeathersR: shift(bladesR, ranges[3]),
@@ -376,7 +376,7 @@ export function henBodyGeometry(/** @type {{ wings?: boolean }} */ { wings = tru
 // One folded wing on its own (s = -1 left, +1 right): exactly the wing
 // henBodyGeometry merges, in the cat's frame about the body centre (cat units,
 // not divided by SCALE), its blades' ranges in userData.blades.
-export function henWingGeometry(s) {
+export function henWingGeometry(/** @type {number} */ s) {
   return henWing(s);
 }
 
@@ -384,7 +384,7 @@ export function henWingGeometry(s) {
 // the top front of the folded wing, on the flank, where a hen's wing joins
 // her. henfight.js turns the fight wing about it.
 export const HEN_WING_HINGE = Object.freeze({ Y: 0.095, Z: -0.165 });
-export function henWingHinge(s) {
+export function henWingHinge(/** @type {number} */ s) {
   const { Y, Z } = HEN_WING_HINGE;
   return [s * (henBodyHalfWidth(Y, Z) - WING_SINK), Y, Z];
 }
@@ -395,7 +395,7 @@ export function henWingHinge(s) {
 function henNeckCurve(neck = HEN_NECK) {
   return new THREE.QuadraticBezierCurve3(...[neck.P0, neck.P1, neck.P2].map((a) => new THREE.Vector3(...a)));
 }
-function henNeckRadius(u, neck = HEN_NECK) {
+function henNeckRadius(/** @type {number} */ u, neck = HEN_NECK) {
   const [a, m, b] = neck.R;
   const c = 2 * m - (a + b) / 2; // the control value that puts r(0.5) at m
   return a * (1 - u) ** 2 + 2 * u * (1 - u) * c + b * u * u;
@@ -403,7 +403,7 @@ function henNeckRadius(u, neck = HEN_NECK) {
 
 // The neck at u (0 top .. 1 base): its centre, its unit tangent (downward)
 // and the unit "front" normal (perpendicular to it, pointing forward and down).
-export function henNeckAt(u) {
+export function henNeckAt(/** @type {number} */ u) {
   const curve = henNeckCurve();
   const centre = curve.getPoint(u);
   const tangent = curve.getTangent(u);
@@ -490,7 +490,7 @@ const COMB_POINTS = Object.freeze([
   return g;
 }
 export function henCombHalves(points = COMB_POINTS) {
-  const blade = (z) => ball(1, 8, 6, { scale: [0.017, 0.028, 0.024], pos: [0, 0.122, z] });
+  const blade = (/** @type {number} */ z) => ball(1, 8, 6, { scale: [0.017, 0.028, 0.024], pos: [0, 0.122, z] });
   const front = [blade(-0.011), ...points.slice(0, 3).map(combPoint)];
   const back = [blade(0.011), ...points.slice(3).map(combPoint)];
   const comb = hexColour(HEN.COMB);
@@ -526,7 +526,7 @@ export function henEyeGeometry() {
 // Rings are bunched toward the tip so the round reads.
 const FEATHER_SIDES = 6;
 const FEATHER_U = [0, 0.15, 0.3, 0.45, 0.6, 0.72, 0.82, 0.9, 0.96];
-function tailFeather(len, rise, colour) {
+function tailFeather(/** @type {number} */ len, /** @type {number} */ rise, /** @type {THREE.Color} */ colour) {
   const curve = new THREE.QuadraticBezierCurve3(
     new THREE.Vector3(0, 0, -0.03),
     new THREE.Vector3(0, rise, len * 0.55),
@@ -575,7 +575,7 @@ export function henTailGeometries() {
       .multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, a * 0.6, a * 2.2)));
     f.applyMatrix4(m);
     f.computeBoundingBox();
-    const x = (f.boundingBox.min.x + f.boundingBox.max.x) / 2;
+    const x = (/** @type {THREE.Box3} */ (f.boundingBox).min.x + /** @type {THREE.Box3} */ (f.boundingBox).max.x) / 2;
     f.boundingBox = null;
     sets[Math.abs(i - 3) <= 1 ? 0 : x < 0 ? 1 : 2].push(f);
   }
@@ -656,7 +656,7 @@ export function henFootGeometry() {
 
 // The z of the neck's front surface (x 0) at head-local height y: the front
 // line S(u) = centre + front·radius, interpolated where it crosses y.
-export function henNeckFrontZ(y) {
+export function henNeckFrontZ(/** @type {number} */ y) {
   let prev = /** @type {THREE.Vector3 | null} */ (null);
   for (let i = 0; i <= 200; i++) {
     const { centre, front, radius } = henNeckAt(i / 200);
