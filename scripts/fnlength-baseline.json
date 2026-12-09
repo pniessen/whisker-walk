@@ -12,6 +12,5 @@
   "src/game/walk.js::startWalk": 346,
   "src/main.js::init": 574,
   "src/traversallive.js::createTraversalLive": 431,
-  "src/ui/homebase.js::(anonymous in createHomeBase)#4": 508,
-  "src/ui/homebase.js::createHomeBase": 2474
+  "src/ui/homebase.js::createHomeBase": 1866
 }
