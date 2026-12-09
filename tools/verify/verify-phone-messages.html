@@ -26,13 +26,24 @@
 <script type="module">
   import '/src/style.css';
   import { createStoryCard } from '/src/ui/storycard.js';
+  import { createJobBox } from '/src/jobs/jobbox.js';
+  import { useJobTools } from '/src/jobs/tools.js';
+  import { phrase, addPhrases } from '/src/clanphrases.js';
+  useJobTools({ phrase, addPhrases });
   const touch = new URLSearchParams(location.search).get('desktop') !== '1';
   if (touch) document.body.classList.add('touch-mode');
   if (touch && !new URLSearchParams(location.search).has('before')) { document.documentElement.classList.add('phone'); await import('/src/ui/phonehud.css'); } // ?before=1: the old look (no phone sheet)
   const card = createStoryCard({ doc: document, win: window, nav: null, place: 'snowville', progression: { state: { walks: {}, snowville: { step: 3, candles: 3 } } }, visits: 3, touch });
+  const jobBox = createJobBox(document.getElementById('hud'), { onTap: () => {} });
   window.__shot = (name) => {
     const box = document.getElementById('hud-toasts');
-    box.textContent = ''; document.querySelectorAll('#hud-hint, [data-guide-line]').forEach((e) => e.remove());
+    box.textContent = ''; jobBox.set(null);
+    if (name === 'job' || name === 'jobtoast') { // a long job line (and for jobtoast, a toast: the job box steps aside for it)
+      card.dispose(); document.querySelectorAll('[data-story-card]').forEach((e) => e.remove());
+      jobBox.set({ heading: "The barn cat's kitten wandered off behind the old hay wagon: find her and bring her home before supper time", stamps: ['🐱', '', '', ''], current: 1 });
+      if (name === 'jobtoast') { const el = document.createElement('div'); el.className = 'toast'; el.textContent = '+2 paws: you caught a mouse!'; box.appendChild(el); }
+      return name;
+    } document.querySelectorAll('#hud-hint, [data-guide-line]').forEach((e) => e.remove());
     if (name === 'toasts') {
       card.close();
       for (const t of ['+2 paws: you caught a mouse!', 'Nice pounce. Robbie the mouse is not impressed with how that went and tells everyone about it.', 'Your friend Pip is walking with you now', 'New place on the map: Snowville']) {

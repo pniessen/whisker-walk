@@ -41,6 +41,21 @@ describe('phone messages stay under a quarter of the screen', () => {
     expect(rule('html.phone .toast[data-full]')).toMatch(/-webkit-line-clamp: unset; overflow-y: auto/);
     expect(readFileSync(new URL('../src/ui/hud.js', import.meta.url), 'utf8')).toContain("t.el.setAttribute?.('data-full', '1')");
   });
+  it('the job box is 14 px or more, two lines at most with the stamps on one row, and at most 25% tall on both phones', () => {
+    const box = rule('html.phone .hud-job:not(.hidden)');
+    const head = rule('html.phone .hud-job .job-head');
+    expect(box).toMatch(/max-height: 25vh/);
+    expect(num(head, 'font-size')).toBeGreaterThanOrEqual(14);
+    expect(num(rule('html.phone .hud-job li'), 'font-size')).toBeGreaterThanOrEqual(14);
+    expect(clamp(head)).toBe(2);
+    expect(rule('html.phone .hud-job ol')).toMatch(/flex-wrap: nowrap/);
+    const h = Math.max(clamp(head) * num(head, 'font-size') * num(head, 'line-height'), num(rule('html.phone .hud-job li'), 'height')) + 2 * 3;
+    for (const [, screenH] of SCREENS) expect(h, `job box at ${screenH}`).toBeLessThanOrEqual(screenH * 0.25);
+  });
+  it('the job box has a 44 px hit area and steps aside (hidden, not cancelled) for a story card or a toast', () => {
+    expect(rule('html.phone .hud-job.tap::before')).toMatch(/height: 44px/);
+    expect(css).toMatch(/html\.phone:has\(\[data-story-card\][^{]*\) \.hud-job, html\.phone:has\(#hud-toasts > \.toast\) \.hud-job \{ visibility: hidden !important; \}/);
+  });
   it('the new skill pill is 14 px or more', () => {
     expect(num(rule('html.phone .skill-unlock-effect'), 'font-size')).toBeGreaterThanOrEqual(14);
     expect(num(rule('html.phone .skill-unlock-name'), 'font-size')).toBeGreaterThanOrEqual(14);
