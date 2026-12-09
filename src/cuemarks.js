@@ -1,7 +1,7 @@
-// The cue language's marks (docs/superpowers/specs/2026-12-08-cue-language-design.md): four builders, so every system looks the same. The colours are cues.js's.
+// The cue language's marks (docs/superpowers/specs/2026-12-08-cue-language-design.md): five builders, so every system looks the same. The colours are cues.js's.
 // Each builder returns { obj, update(dt, cat?), dispose() }: geometries and textures are shared, nothing is allocated per frame,
 // and `reduced` (reduced motion) holds the motion still. Not start-up code: the lazy chunks that draw marks import it (the jobs kit, later the stories).
-import { CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, RingGeometry, SRGBColorSpace, Sprite, SpriteMaterial } from 'three';
+import { Box3, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, RingGeometry, SRGBColorSpace, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { CUE, cueCss } from './cues.js';
 
 // ---- shared pieces, made on first use ----------------------------------------------------------------------------------------
@@ -96,4 +96,32 @@ export function pawTrail(/** @type {{ x: number, y?: number, z: number }} */ fro
     m.rotation.y = Math.atan2(dx, dz) + Math.PI; g.add(flag(m));
   }
   return { obj: g, update() {}, dispose: () => free(g, own) };
+}
+
+// Celebration: "you did it". A short burst of confetti, white and many colours, never a gold star. update(dt) says whether it is still going.
+const CONFETTI = [0xffffff, 0xff6f86, 0x6fe88a, 0x6fb4ff, 0xc78bff];
+export const BURST_SECONDS = 1.4;
+export function burst(/** @type {{ x: number, y?: number, z: number }} */ at, { reduced = false, bits = 25 } = {}) {
+  const g = flag(new Group());
+  g.name = 'cue:burst'; g.position.set(at.x, (at.y ?? 0) + 0.6, at.z);
+  const own = CONFETTI.map((c) => new SpriteMaterial({ color: c, transparent: true, depthWrite: false, fog: false }));
+  const parts = Array.from({ length: bits }, (_, i) => {
+    const s = flag(new Sprite(own[i % own.length])), a = i * 2.4, r = 0.45 + 0.55 * ((i * 7) % bits) / bits;
+    s.scale.setScalar(0.09); g.add(s);
+    return { s, vx: Math.cos(a) * r, vy: 0.5 + 0.9 * ((i * 3) % bits) / bits, vz: Math.sin(a) * r };
+  });
+  let t = 0;
+  const upd = () => {
+    const u = reduced ? 0.4 : Math.min(1, t / BURST_SECONDS);
+    for (const p of parts) p.s.position.set(p.vx * u * 1.4, p.vy * u * 2.2 - 1.6 * u * u, p.vz * u * 1.4);
+    for (const m of own) m.opacity = reduced ? 1 - t / BURST_SECONDS : 1 - u ** 3;
+  };
+  upd();
+  return { obj: g, update(/** @type {number} */ dt) { t += dt; upd(); return t < BURST_SECONDS; }, dispose: () => free(g, own) };
+}
+
+/** The longest side of an object's box, in metres (how big a carried thing is drawn). */
+export function widest(/** @type {import('three').Object3D} */ o) {
+  const s = new Box3().setFromObject(o).getSize(new Vector3());
+  return Math.max(s.x, s.y, s.z);
 }

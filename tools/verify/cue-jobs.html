@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cue language: a place job step, from the cat's own camera (flag off or on)</title>
+<!-- The REAL game in a full-page frame (as jobs-place.html), one job step a shot:
+       npx vite --port 5231 --strictPort
+       node scripts/record-page.mjs --url "http://localhost:5231/tools/verify/cue-jobs.html?place=park&job=park-butterfly&cues=1" --size 1280x800 --out tools/verify/cues-jobs-pics --shots s2
+     Shot names: s<N> = step N (from 1) open, the cat a few metres short of its target; a<N> = the same after asking (E or the card) twice;
+     g<N> = step N entered with the thing of the step before it in her mouth; d<N> = half a second after step N is finished. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const PLACE = here.get('place'), JOB = here.get('job'), CUES = here.get('cues') === '1';
+  const f = document.getElementById('g');
+  f.src = '/?jobs=1&jobdev=' + JOB + (CUES ? '&cues=1' : '');
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 90000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
+    if (PLACE === 'neighborhood') p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    p.setArea(PLACE);
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  const S = () => win().__ww.session;
+  const job = () => S().job;
+  const run = () => job().run;
+  const steps = () => job().recipe.steps;
+  let started = false;
+  async function dismiss() { for (let i = 0; i < 6; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*(OK|Got it|Let's go)\b/i.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); } }
+  async function start() {
+    if (started) return;
+    button(/Explore/).click();
+    await until(() => card() || doc().getElementById('hud-job-caption') || job()?.active, 'the walk to start');
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await dismiss();
+    await until(() => !doc().getElementById('hud-job-caption') && job()?.active && run(), 'the job');
+    await sleep(1500);
+    await until(() => !S().glimpseHold, 'the glimpse to end', 120000);
+    await sleep(500);
+    started = true;
+  }
+  // `back` metres short of `to`, coming from `from`, looking at `to`
+  function stand(from, to, back) {
+    const cat = S().cat;
+    let dx = to.x - from.x, dz = to.z - from.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.5) { dx = 0; dz = -1; } else { dx /= d; dz /= d; }
+    const at = { x: to.x - dx * back, z: to.z - dz * back };
+    cat.position.set(at.x, to.y > 1.5 ? to.y : S().ground.y(at.x, at.z), at.z);
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  const targetOf = (s) => (s.kind === 'search' ? s.items[0] : s.itemAt && S().carry.mouth.held?.id !== (s.item ?? s.holding) ? s.itemAt : s.where);
+  async function goTo(i) {
+    while (run().index < i) { job().credit({ v: 1, type: 'job-step', job: JOB, step: run().index }); await sleep(250); }
+  }
+  function look(i, back) {
+    const s = steps()[i], to = targetOf(s);
+    stand(i ? steps()[i - 1].where : { x: to.x, z: to.z + 8 }, to, back);
+  }
+  async function frame(i, back, wait) { look(i, back); await sleep(wait); await dismiss(); look(i, back); await sleep(700); }
+  const BACK = Number(here.get('back') ?? 5);
+  window.__shot = async (name) => {
+    await start();
+    const [, mode, n] = /^([sagd])(\d)$/.exec(name);
+    const i = Number(n) - 1;
+    if (mode === 'g') { // step i-1 is the grab: take its thing, and the step after it opens with it in her mouth
+      await goTo(i - 1);
+      const s = steps()[i - 1];
+      stand({ x: s.itemAt.x, z: s.itemAt.z + 3 }, s.itemAt, 3);
+      await sleep(2500);
+      S().carry.mouth.held = { id: s.item, kind: s.itemKind, job: true, label: s.itemKind };
+      S().carry.items.hold(s.item, S().cat);
+      await until(() => run().index >= i, 'the grab');
+      await frame(i, BACK, 4000);
+    } else if (mode === 'd') {
+      await goTo(i);
+      await frame(i, 2, 2500);
+      job().credit({ v: 1, type: 'job-step', job: JOB, step: i });
+      await sleep(450);
+    } else {
+      await goTo(i);
+      await frame(i, BACK, 3500);
+      if (mode === 'a') { job().ask(true); await sleep(300); job().ask(true); await frame(i, BACK, 900); }
+    }
+    if (here.get('debug')) { const c = S().cat.position, cam = S().camera?.position ?? win().__ww.camera?.position; const names = []; S().scene.traverse((o) => { if (o.name.startsWith('cue:') || o.name.startsWith('job')) names.push(o.name + '@' + o.position.x.toFixed(0) + ',' + o.position.y.toFixed(1) + ',' + o.position.z.toFixed(0)); }); throw new Error(JSON.stringify({ cat: [c.x, c.y, c.z], vis: S().cat.visible, cam: cam && [cam.x, cam.y, cam.z], idx: run().index, pin: S().cuePin, search: win().location.search, names })); }
+    return name;
+  };
+</script>
+</body>
+</html>

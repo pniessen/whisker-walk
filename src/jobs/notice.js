@@ -4,6 +4,7 @@
 // createJobSet() is what session.job is on a walk with a set: it looks like one job to the rest of the game (the pause card, the walk save, the key sniff,
 // the room credits) and runs the real job (src/jobs/live.js) inside it from the moment one is noticed.
 import { createSparkle } from './sparkle.js';
+import { jobCueKit } from './places/registry.js';
 import { createCueSounds } from './cuesound.js';
 import { createCritterActor } from './actors.js';
 import { buildActor } from './kindslive.js';
@@ -105,7 +106,8 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
   let disposed = false;
   /** @type {Pt | null} */ let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)
 
-  const shared = () => ({ sparkle: (sparkle ??= createSparkle(ctx.scene, { reduced: !!ctx.reducedMotion })), cues: (cues ??= createCueSounds(ctx.audio)) });
+  const marks = () => jobCueKit()?.createTroubleRings({ scene: /** @type {{ add(o: unknown): void }} */ (ctx.scene), reduced: !!ctx.reducedMotion, groundY: ctx.ground?.y?.bind(ctx.ground) }) ?? createSparkle(ctx.scene, { reduced: !!ctx.reducedMotion }); // (?cues=1: someone calling is Call rings)
+  const shared = () => ({ sparkle: (sparkle ??= marks()), cues: (cues ??= createCueSounds(ctx.audio)) });
   const defaultCue = (/** @type {RecipeLike} */ recipe, /** @type {Pt} */ anchor) => {
     const parts = shared();
     const type = CRITTER_FOR[/** @type {keyof typeof CRITTER_FOR} */ (recipe.icon)] ?? 'mouse';

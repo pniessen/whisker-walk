@@ -155,6 +155,14 @@ describe('the map pin', () => {
     expect(e.cuePin).toBeUndefined();
     b.close();
   });
+  it('goes with a goal that moves, without starting the clock again', () => {
+    const j = {}; const a = openStep({ kind: 'job', target, session: j });
+    run(a, 30);
+    a.moveTarget({ x: 40, z: 0 });
+    expect(j.cuePin).toMatchObject({ x: 40, z: 0 });
+    expect(a.idle).toBeGreaterThan(29);
+    a.close();
+  });
   it('is still under reduced motion', () => {
     const j = { reducedMotion: true }; const a = openStep({ kind: 'story', target, session: j });
     expect(j.cuePin.still).toBe(true);
