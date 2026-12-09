@@ -68,6 +68,7 @@
 // home after LOFT_REST seconds, out of her sight (roofsbirds.js).
 // =============================================================================
 
+/** @import { Pt3, BirdKind, BirdKindName, Perch, PerchDraft, Link, FlightPlan, Crossing, Hop, Traversal, Ground, FlockGraph, FlockBird, Choice, BirdHome, CritterSpawn, DrawnPerch } from '../types/roofsflock.js' */
 import { LEVELS, STREETS, PITCHED, BLOCKS, skylineY, ROOFS_COLLIDERS, ROOFS_DISCOVERIES, ROOFS_PERCHES } from './roofsplan.js';
 import { hash01 } from './warehouselook.js';
 
@@ -77,15 +78,15 @@ export const OUT_OF_SIGHT = 30; // m from her, for that going home
 
 const ALL_KINDS = Object.freeze(['move', 'ridge', 'roof', 'loft', 'ground', 'pot', 'aerial', 'parapet', 'post', 'wall']);
 const DRAWN_KINDS = new Set(['pot', 'aerial', 'parapet', 'post', 'wall']);
-const birdKind = (k) => Object.freeze({ ...k, hop: Object.freeze(k.hop), perches: Object.freeze(k.perches) });
+const birdKind = (/** @type {BirdKind} */ k) => Object.freeze({ ...k, hop: Object.freeze(k.hop), perches: Object.freeze(k.perches) });
 // `below`: the perches a kind lands on are lower than this (m). The sparrow's
 // 'gutter' is the plan's word for its gutter perches: today the gutters'
 // perches are their crossings' ends, kind 'move'.
-export const BIRD_KINDS = Object.freeze({
+export const BIRD_KINDS = Object.freeze(/** @type {Record<BirdKindName, BirdKind>} */ ({
   pigeon: birdKind({ critter: 'bird', scale: 1, hop: { min: 3, max: 10 }, perches: ALL_KINDS.filter((k) => k !== 'post'), below: Infinity, leads: true }),
   sparrow: birdKind({ critter: 'bird', scale: 0.65, hop: { min: 3, max: 6 }, perches: ['post', 'wall', 'roof', 'move', 'gutter'], below: 7, leads: false }),
   gull: birdKind({ critter: 'seagull', scale: 1.6, hop: { min: 4, max: 10 }, perches: ['parapet', 'pot', 'aerial'], below: Infinity, leads: false }),
-});
+}));
 
 // The ids of the spots roofs.js draws and pushes as perches (ruling R3):
 //   pot(stack, side)    a pot's top: `stack` the stack's x (its block is
@@ -101,14 +102,14 @@ export const BIRD_KINDS = Object.freeze({
 //   wall(i)             YARD_WALLS[i]'s coping, at its middle.
 const PARAPET_BLOCKS = new Set(['warehouse', 'cornerShop', 'tower-1']);
 export const DRAWN_ID = Object.freeze({
-  pot: (stack, side) => `pot:${stack}:${side}`,
-  aerial: (stack) => `aerial:${stack}`,
-  parapet: (block, n) => {
+  pot: (/** @type {number} */ stack, /** @type {number} */ side) => `pot:${stack}:${side}`,
+  aerial: (/** @type {number} */ stack) => `aerial:${stack}`,
+  parapet: (/** @type {string} */ block, /** @type {number} */ n) => {
     if (!PARAPET_BLOCKS.has(block)) throw new Error(`roofsflock: no parapet perches on ${block}`);
     return `parapet:${block}:${n}`;
   },
-  post: (i, end) => `post:${i}:${end}`,
-  wall: (i) => `wall:${i}`,
+  post: (/** @type {number} */ i, /** @type {number} */ end) => `post:${i}:${end}`,
+  wall: (/** @type {number} */ i) => `wall:${i}`,
 });
 
 // The fourteen birds (S2) and their homes. The pigeons wait at moves' far
@@ -157,7 +158,7 @@ const GUIDE_SPOT = Object.freeze({ x: 5.5, z: 36.5 });
 // How far a move perch sits over the ground there, by its id: the bin bags'
 // heap is drawn 0.08 m over the cobbles where she lands on it (roofs.js
 // drawBinBags), so a bird stands on the bags, not in them.
-export const PERCH_LIFT = Object.freeze({ 'garages-bags:to': 0.08 });
+export const PERCH_LIFT = Object.freeze(/** @type {Record<string, number>} */ ({ 'garages-bags:to': 0.08 }));
 
 // The peck spots (`roof`): about where each lies, as [x, z]; the spot is the
 // point of the roof's 1 m grid within PECK_NEAR of it, clear of the rules
@@ -184,9 +185,9 @@ const PECK_CLEAR = Object.freeze({ takeoff: 0.8, rail: 0.5, edge: 0.4, things: 1
 // way up (loft-up) and the pipe's end on its south side.
 const LOFT_SPOTS = Object.freeze([[-35.5, -45.5], [-35.5, -47.5], [-33, -47.5], [-30.5, -47.5], [-30.5, -45.6], [-35.5, -43.6]]);
 
-const inRect = (r, x, z) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
+const inRect = (/** @type {{ x0: number, x1: number, z0: number, z1: number }} */ r, /** @type {number} */ x, /** @type {number} */ z) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
 
-function segDist(px, pz, a, b) {
+function segDist(/** @type {number} */ px, /** @type {number} */ pz, /** @type {Pt3} */ a, /** @type {Pt3} */ b) {
   const dx = b.x - a.x;
   const dz = b.z - a.z;
   const n = dx * dx + dz * dz;
@@ -194,13 +195,13 @@ function segDist(px, pz, a, b) {
   return Math.hypot(px - a.x - dx * t, pz - a.z - dz * t);
 }
 
-const hopsOf = (traversal) => [...(traversal.gaps || []), ...(traversal.climbs || []), ...(traversal.drops || [])];
+const hopsOf = (/** @type {Traversal} */ traversal) => [...(traversal.gaps || []), ...(traversal.climbs || []), ...(traversal.drops || [])];
 
 // A grid point of `block` a peck spot may take: on the roof's own height all
 // round (0.4 m from its edge and from anything standing on it), open to the
 // sky, off the moves' ends and rails, the colliders, the discoveries and her
 // perches.
-function peckable(x, z, block, ground, traversal) {
+function peckable(/** @type {number} */ x, /** @type {number} */ z, /** @type {{ y: number }} */ block, /** @type {Ground} */ ground, /** @type {Traversal} */ traversal) {
   const y = block.y;
   const e = PECK_CLEAR.edge;
   const k = e * Math.SQRT1_2;
@@ -221,7 +222,7 @@ function peckable(x, z, block, ground, traversal) {
   return true;
 }
 
-function peckSpot(blockId, [cx, cz], ground, traversal) {
+function peckSpot(/** @type {string} */ blockId, /** @type {readonly number[]} */ [cx, cz], /** @type {Ground} */ ground, /** @type {Traversal} */ traversal) {
   const b = BLOCK[blockId];
   let best = /** @type {{ x: number, z: number } | null} */ (null);
   let bestH = Infinity;
@@ -242,12 +243,12 @@ function peckSpot(blockId, [cx, cz], ground, traversal) {
 // a smoking pot's top (its drawn spot) and no lower than SMOKE_CLEAR.below
 // under it (the smoke rises; a perch beside and below the pot stays).
 export const SMOKE_CLEAR = Object.freeze({ r: 0.6, below: 0.3 }); // m
-export function flockPerches({ traversal, ground, drawn = /** @type {{ id: unknown, kind: string, x: number, y: number, z: number }[]} */ ([]), smoking = /** @type {unknown[]} */ ([]) }) {
-  const out = [];
+export function flockPerches(/** @type {{ traversal: Traversal, ground: Ground, drawn?: DrawnPerch[], smoking?: unknown[] }} */ { traversal, ground, drawn = [], smoking = [] }) {
+  const out = /** @type {PerchDraft[]} */ ([]);
   const smoke = new Set(smoking);
   const smokeTops = drawn.filter((d) => smoke.has(d.id));
-  const inSmoke = (x, y, z) => smokeTops.some((t) => Math.hypot(t.x - x, t.z - z) < SMOKE_CLEAR.r && y >= t.y - SMOKE_CLEAR.below);
-  const add = (id, kind, x, y, z) => {
+  const inSmoke = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => smokeTops.some((t) => Math.hypot(t.x - x, t.z - z) < SMOKE_CLEAR.r && y >= t.y - SMOKE_CLEAR.below);
+  const add = (/** @type {string} */ id, /** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     if (STREETS.some((s) => inRect(s, x, z))) return;
     if (inSmoke(x, y, z)) return;
     if (!OVER_SLATES.has(kind) && y < L.FLAT && PITCHED.some((r) => inRect(r, x, z))) return;
@@ -262,14 +263,14 @@ export function flockPerches({ traversal, ground, drawn = /** @type {{ id: unkno
     add(`${c.id}:1`, 'move', pts[pts.length - 1].x, pts[pts.length - 1].y, pts[pts.length - 1].z);
   }
   for (const h of hopsOf(traversal)) {
-    for (const [end, q] of [['from', h.from], ['to', h.to]]) {
+    for (const [end, q] of /** @type {[string, Pt3][]} */ ([['from', h.from], ['to', h.to]])) {
       const id = `${h.id}:${end}`;
       add(id, 'move', q.x, ground.y(q.x, q.z) + (PERCH_LIFT[id] ?? 0), q.z);
     }
   }
 
   // every 2 m along each ridge rail, between its ends
-  for (const c of (traversal.crossings || []).filter((r) => r.kind === 'ridge')) {
+  for (const c of (traversal.crossings || []).filter((/** @type {Crossing} */ r) => r.kind === 'ridge')) {
     const a = c.points[0];
     const b = c.points[c.points.length - 1];
     const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / RIDGE_EVERY);
@@ -295,7 +296,7 @@ export function flockPerches({ traversal, ground, drawn = /** @type {{ id: unkno
 }
 
 // Every perch by its id and by each of its aliases.
-export function perchIndex(perches) {
+export function perchIndex(/** @type {readonly Perch[]} */ perches) {
   const m = new Map();
   for (const p of perches) {
     m.set(p.id, p);
@@ -307,12 +308,12 @@ export function perchIndex(perches) {
 // ---------------------------------------------------------------------------
 // Flights
 
-const smoothstep = (s) => s * s * (3 - 2 * s);
+const smoothstep = (/** @type {number} */ s) => s * s * (3 - 2 * s);
 // smoothstep's inverse on [0, 1]: the s at which a flight is share f across
-const unsmooth = (f) => 0.5 - Math.sin(Math.asin(1 - 2 * f) / 3);
+const unsmooth = (/** @type {number} */ f) => 0.5 - Math.sin(Math.asin(1 - 2 * f) / 3);
 
-const clamp01 = (u) => (u < 0 ? 0 : u > 1 ? 1 : u);
-const ease = (u) => smoothstep(clamp01(u));
+const clamp01 = (/** @type {number} */ u) => (u < 0 ? 0 : u > 1 ? 1 : u);
+const ease = (/** @type {number} */ u) => smoothstep(clamp01(u));
 // The 'step', in shares of s: up over its first 0.45, across from 0.25 to
 // 0.85, down onto its perch from 0.6; `lift` m over its higher end.
 const STEP = Object.freeze({ lift: 0.4, up: 0.45, across0: 0.25, across: 0.6, down0: 0.6 });
@@ -323,7 +324,7 @@ const STEP = Object.freeze({ lift: 0.4, up: 0.45, across0: 0.25, across: 0.6, do
 // 'step': the link's); and the step's `top`.
 // `out`, if given, is filled and returned instead of a new object (the
 // choice's own scratch, so a bird retrying its flight allocates nothing).
-export function flightPlan(a, b, shape = 'arc', out = /** @type {{ d: number, h: number, time: number, shape: string, top: number } | null} */ (null)) {
+export function flightPlan(/** @type {Pt3} */ a, /** @type {Pt3} */ b, shape = 'arc', out = /** @type {{ d: number, h: number, time: number, shape: string, top: number } | null} */ (null)) {
   const d = Math.hypot(b.x - a.x, b.z - a.z);
   const o = out ?? /** @type {{ d: number, h: number, time: number, shape: string, top: number }} */ ({});
   o.d = d;
@@ -345,7 +346,8 @@ export function flightPlan(a, b, shape = 'arc', out = /** @type {{ d: number, h:
 // smoothstep(s), up the straight line between its ends plus the bump. The
 // step: up to its top, across, and down onto b. Either is at a for s 0 and
 // exactly at b for s 1.
-export function flightPoint(a, b, plan, s, out) {
+export function flightPoint(/** @type {Pt3 | null} */ from, /** @type {Pt3 | null} */ to, /** @type {FlightPlan} */ plan, /** @type {number} */ s, /** @type {Pt3} */ out) {
+  const a = /** @type {Pt3} */ (from); const b = /** @type {Pt3} */ (to); // (roofsbirds.js passes a bird's `from` and `dest` while a flight is set: never null then)
   if (plan.shape === 'step') {
     const f = ease((s - STEP.across0) / STEP.across);
     out.x = a.x + (b.x - a.x) * f;
@@ -369,7 +371,7 @@ const STEP_SAMPLES = 50; // the step's sky check, s every 0.02
 // The flight keeps FLIGHT.clearSky over what lies under it (`under(x, z)`:
 // the skyline, or a crossing's rail), except within SKY_ENDS of either end.
 // The arc is sampled every SKY_STEP across; the step, finer, by s.
-function clears(a, b, plan, under) {
+function clears(/** @type {Pt3} */ a, /** @type {Pt3} */ b, /** @type {FlightPlan} */ plan, /** @type {(x: number, z: number) => number} */ under) {
   const step = plan.shape === 'step';
   const n = step ? STEP_SAMPLES : Math.max(1, Math.ceil(plan.d / SKY_STEP));
   for (let i = 0; i <= n; i++) {
@@ -381,9 +383,9 @@ function clears(a, b, plan, under) {
 }
 
 // A crossing's rail height under (x, z): at the rail's nearest point.
-function railUnder(c) {
+function railUnder(/** @type {Crossing} */ c) {
   const pts = c.points;
-  return (x, z) => {
+  return (/** @type {number} */ x, /** @type {number} */ z) => {
     let best = Infinity;
     let y = pts[0].y;
     for (let i = 1; i < pts.length; i++) {
@@ -402,7 +404,7 @@ function railUnder(c) {
 // A link a bird of kind K may fly: onto a perch of its kinds, under its
 // `below`; a hop within its hop range; a move link of any length for a kind
 // that leads, else within its hop range too.
-function usable(K, l, to) {
+function usable(/** @type {BirdKind} */ K, /** @type {Link} */ l, /** @type {Perch} */ to) {
   if (!K.perches.includes(to.kind) || to.y >= K.below) return false;
   return l.kind === 'hop' ? l.d >= K.hop.min && l.d <= K.hop.max : K.leads || l.d <= K.hop.max;
 }
@@ -413,17 +415,17 @@ function usable(K, l, to) {
 // of them, pruned until none is left without one, so no bird lands where it
 // could only flutter for ever (the bin bags under the garages' drop: one
 // flight in, none out).
-export function flightGraph(perches, traversal) {
+export function flightGraph(/** @type {readonly Perch[]} */ perches, /** @type {Traversal} */ traversal) {
   const index = perchIndex(perches);
-  const links = new Map(perches.map((p) => [p.id, []]));
-  const has = (a, b) => links.get(a.id).some((l) => l.to === b.id);
-  const tryLink = (a, b, kind, shape = 'arc', under = skylineY) => {
+  const links = /** @type {Map<string, readonly Link[]>} */ (new Map(perches.map((/** @type {Perch} */ p) => [p.id, []])));
+  const has = (/** @type {Perch} */ a, /** @type {Perch} */ b) => /** @type {readonly Link[]} */ (links.get(a.id)).some((/** @type {Link} */ l) => l.to === b.id);
+  const tryLink = (/** @type {Perch} */ a, /** @type {Perch} */ b, /** @type {string} */ kind, shape = 'arc', under = skylineY) => {
     if (!a || !b || a === b || has(a, b)) return;
     const plan = flightPlan(a, b, shape);
     if (kind === 'move' ? plan.d > FLIGHT.maxMove : plan.d < FLIGHT.min || plan.d > FLIGHT.maxHop) return;
     if (b.y - a.y > FLIGHT.up || a.y - b.y > FLIGHT.down) return;
     if (!clears(a, b, plan, under)) return;
-    links.get(a.id).push(Object.freeze({ to: b.id, kind, d: plan.d, shape }));
+    /** @type {Link[]} */ (links.get(a.id)).push(Object.freeze({ to: b.id, kind, d: plan.d, shape }));
   };
   for (const c of traversal.crossings || []) {
     const a = index.get(`${c.id}:0`);
@@ -444,17 +446,17 @@ export function flightGraph(perches, traversal) {
 
   // homeDist: flights to a loft perch, breadth first back from the loft, over
   // the perches a pigeon may use
-  const ok = (p) => BIRD_KINDS.pigeon.perches.includes(p.kind);
-  const into = new Map(perches.map((p) => [p.id, []]));
-  for (const [id, l] of links) for (const { to } of l) into.get(to).push(id);
-  const homeDist = new Map(perches.map((p) => [p.id, Infinity]));
-  let ring = perches.filter((p) => p.kind === 'loft').map((p) => p.id);
+  const ok = (/** @type {Perch} */ p) => BIRD_KINDS.pigeon.perches.includes(p.kind);
+  const into = /** @type {Map<string, string[]>} */ (new Map(perches.map((/** @type {Perch} */ p) => [p.id, []])));
+  for (const [id, l] of links) for (const { to } of l) /** @type {string[]} */ (into.get(to)).push(id);
+  const homeDist = new Map(perches.map((/** @type {Perch} */ p) => [p.id, Infinity]));
+  let ring = perches.filter((/** @type {Perch} */ p) => p.kind === 'loft').map((/** @type {Perch} */ p) => p.id);
   for (const id of ring) homeDist.set(id, 0);
   for (let n = 1; ring.length; n++) {
-    const next = [];
+    const next = /** @type {string[]} */ ([]);
     for (const id of ring) {
-      for (const from of into.get(id)) {
-        if (homeDist.get(from) === Infinity && ok(index.get(from))) { homeDist.set(from, n); next.push(from); }
+      for (const from of /** @type {string[]} */ (into.get(id))) {
+        if (homeDist.get(from) === Infinity && ok(/** @type {Perch} */ (index.get(from)))) { homeDist.set(from, n); next.push(from); }
       }
     }
     ring = next;
@@ -465,13 +467,13 @@ export function flightGraph(perches, traversal) {
   for (const c of traversal.crossings || []) for (const k of [0, 1]) if (index.has(`${c.id}:${k}`)) moveEnds.add(index.get(`${c.id}:${k}`).id);
   for (const h of hopsOf(traversal)) if (!h.requires && index.has(`${h.id}:to`)) moveEnds.add(index.get(`${h.id}:to`).id);
 
-  const landable = {};
+  const landable = /** @type {Record<string, Set<string>>} */ ({});
   for (const [kind, K] of Object.entries(BIRD_KINDS)) {
-    const set = new Set(perches.filter((p) => K.perches.includes(p.kind) && p.y < K.below).map((p) => p.id));
+    const set = new Set(perches.filter((/** @type {Perch} */ p) => K.perches.includes(p.kind) && p.y < K.below).map((/** @type {Perch} */ p) => p.id));
     for (let pruned = true; pruned;) {
       pruned = false;
       for (const id of set) {
-        if (!links.get(id).some((l) => set.has(l.to) && usable(K, l, index.get(l.to)))) {
+        if (!/** @type {readonly Link[]} */ (links.get(id)).some((/** @type {Link} */ l) => set.has(l.to) && usable(K, l, /** @type {Perch} */ (index.get(l.to))))) {
           set.delete(id);
           pruned = true;
         }
@@ -494,12 +496,12 @@ const TIE = 0.25; // the hash's share of a score
 // they seldom wait where her moves end).
 const END = 1;
 const TIE_SALT = 7;
-const dist3 = (p, c) => Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
+const dist3 = (/** @type {Pt3} */ p, /** @type {Pt3} */ c) => Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z);
 
 // The rules near her: it lands 4 m from her and 0.5 m further than it was,
 // and keeps 1.5 m from her on the way.
 const planTmp = { d: 0, h: 0, time: 0, shape: 'arc', top: 0 };
-function keepsOff(from, to, cat, shape) {
+function keepsOff(/** @type {Perch} */ from, /** @type {Perch} */ to, /** @type {Pt3} */ cat, /** @type {string} */ shape) {
   const end = dist3(to, cat);
   if (end < FLIGHT.landFromCat || end <= dist3(from, cat) + 0.5) return false;
   return passesOff(from, to, cat, shape);
@@ -507,7 +509,7 @@ function keepsOff(from, to, cat, shape) {
 // ... and on the way, never within FLIGHT.clearCat of her (the follower's
 // flights too: chooseFollow). With `vel` (her velocity, m/s) she is taken to
 // walk on at it while the bird flies: at s she is at cat + vel x s x time.
-function passesOff(from, to, cat, shape, vel = /** @type {{ x: number, y: number, z: number } | null} */ (null)) {
+function passesOff(/** @type {Perch} */ from, /** @type {Perch} */ to, /** @type {Pt3} */ cat, /** @type {string} */ shape, vel = /** @type {{ x: number, y: number, z: number } | null} */ (null)) {
   const plan = flightPlan(from, to, shape, planTmp);
   for (let i = 0; i <= CAT_SAMPLES; i++) {
     const s = CAT_S0 + ((CAT_S1 - CAT_S0) * i) / CAT_SAMPLES;
@@ -519,24 +521,24 @@ function passesOff(from, to, cat, shape, vel = /** @type {{ x: number, y: number
   return true;
 }
 
-function isTaken(p, taken) {
+function isTaken(/** @type {Perch} */ p, /** @type {Set<string>} */ taken) {
   if (taken.has(p.id)) return true;
   for (const a of p.aliases) if (taken.has(a)) return true;
   return false;
 }
-const NO_LINKS = /** @type {{ to: string, kind: string, shape: unknown }[]} */ (/** @type {unknown} */ (Object.freeze([])));
+const NO_LINKS = /** @type {Link[]} */ (/** @type {unknown} */ (Object.freeze([])));
 
 // Where a flushed bird flies: { to, kind, shape } (`to` a perch id; `shape`
 // for flightPlan), or null for a flutter where it is. `bird` is
 // { index, kind, at, flights, guideStep }; her spot `cat` is { x, y, z };
 // `taken` holds the perches other birds are on. For the guide on its route
 // the flight also carries `guideStep`, the bird's guideStep once it lands.
-export function chooseFlight(graph, index, bird, cat, taken) {
+export function chooseFlight(/** @type {FlockGraph} */ graph, /** @type {Map<string, Perch>} */ index, /** @type {FlockBird} */ bird, /** @type {Pt3} */ cat, /** @type {Set<string>} */ taken) {
   const from = index.get(bird.at);
   if (!from) throw new Error(`roofsflock: ${bird.at} is not a perch`);
   const links = graph.links.get(from.id) || NO_LINKS;
 
-  const K = BIRD_KINDS[bird.kind];
+  const K = BIRD_KINDS[/** @type {BirdKindName} */ (bird.kind)];
   const lands = graph.landable[bird.kind];
 
   // the guide, on its route: its next stop, else the first later stop it can
@@ -548,25 +550,25 @@ export function chooseFlight(graph, index, bird, cat, taken) {
     for (let k = bird.guideStep; k < GUIDE.route.length; k++) {
       const stop = index.get(GUIDE.route[k]);
       if (!stop || !lands.has(stop.id) || isTaken(stop, taken)) continue;
-      let link = /** @type {{ to: string, kind: string, shape: unknown } | null} */ (null);
+      let link = /** @type {Link | null} */ (null);
       for (const l of links) if (l.to === stop.id) { link = l; break; }
       if (!link || !keepsOff(from, stop, cat, link.shape)) continue;
       return { to: stop.id, kind: link.kind, shape: link.shape, guideStep: k + 1 < GUIDE.route.length ? k + 1 : -1 };
     }
   }
 
-  const here = graph.homeDist.get(from.id);
-  let best = /** @type {{ to: string, kind: string, shape: unknown } | null} */ (null);
+  const here = /** @type {number} */ (graph.homeDist.get(from.id));
+  let best = /** @type {Link | null} */ (null);
   let bestScore = -Infinity;
   for (const l of links) {
-    const to = index.get(l.to);
+    const to = /** @type {Perch} */ (index.get(l.to));
     if (!usable(K, l, to) || !lands.has(to.id) || isTaken(to, taken)) continue;
     if (!keepsOff(from, to, cat, l.shape)) continue;
     // the plan's hash01(index, flights, 7), offset by where the link lands
     // so that it breaks ties between links rather than adding the same to all
     const tie = TIE * hash01(bird.index + to.x, bird.flights + to.z, TIE_SALT);
     const move = /** @type {any} */ (l.kind === 'move');
-    const there = graph.homeDist.get(to.id);
+    const there = /** @type {number} */ (graph.homeDist.get(to.id));
     const waits = graph.moveEnds.has(to.id) && (move || there <= here); // at a move end of hers
     const score = K.leads ? 2 * move + /** @type {any} */ (there < here) + END * /** @type {any} */ (waits) + tie : -Math.abs(l.d - 5) / 5 + tie;
     if (score > bestScore) { best = l; bestScore = score; }
@@ -598,17 +600,17 @@ const FOLLOW_GAIN = 1; // m nearer her a follower's landing must be than its per
 // follower never lands at her feet on the way she is walking.
 const followPlan = { d: 0, h: 0, time: 0, shape: 'arc', top: 0 };
 const ahead = { x: 0, y: 0, z: 0 };
-export function chooseFollow(graph, index, bird, cat, taken, vel = /** @type {{ x: number, y: number, z: number } | null} */ (null)) {
+export function chooseFollow(/** @type {FlockGraph} */ graph, /** @type {Map<string, Perch>} */ index, /** @type {FlockBird} */ bird, /** @type {Pt3} */ cat, /** @type {Set<string>} */ taken, vel = /** @type {{ x: number, y: number, z: number } | null} */ (null)) {
   const from = index.get(bird.at);
   if (!from) throw new Error(`roofsflock: ${bird.at} is not a perch`);
   const here = dist3(from, cat);
   if (here <= FOLLOW.far) return null;
-  const K = BIRD_KINDS[bird.kind];
+  const K = BIRD_KINDS[/** @type {BirdKindName} */ (bird.kind)];
   const lands = graph.landable[bird.kind];
-  let best = /** @type {{ to: string, kind: string, shape: unknown } | null} */ (null);
+  let best = /** @type {Link | null} */ (null);
   let bestScore = -Infinity;
   for (const l of graph.links.get(from.id) || NO_LINKS) {
-    const to = index.get(l.to);
+    const to = /** @type {Perch} */ (index.get(l.to));
     if (!usable(K, l, to) || !lands.has(to.id) || isTaken(to, taken)) continue;
     const now = dist3(to, cat);
     if (now < FOLLOW.near || now > here - FOLLOW_GAIN) continue;
@@ -631,12 +633,13 @@ export function chooseFollow(graph, index, bird, cat, taken, vel = /** @type {{ 
 // ---------------------------------------------------------------------------
 // The birds as critters (critters.js): one each, at its home.
 
-export function roofsCritterSpawns(birds, index) {
-  return birds.map((b) => {
+export function roofsCritterSpawns(/** @type {readonly BirdHome[]} */ birds, /** @type {Map<string, Perch>} */ index) {
+  // (roofs.js starts critterSpawns as `[]`, which the checker reads as never[]: typing that line is its own step)
+  return /** @type {never[]} */ (/** @type {unknown} */ (birds.map((/** @type {BirdHome} */ b) => {
     const home = index.get(b.home);
     if (!home) throw new Error(`roofsflock: ${b.id}'s home ${b.home} is not a perch`);
-    const spawn = { type: BIRD_KINDS[b.kind].critter, x: home.x, z: home.z, roofBird: b.id };
+    const spawn = /** @type {CritterSpawn} */ ({ type: BIRD_KINDS[/** @type {BirdKindName} */ (b.kind)].critter, x: home.x, z: home.z, roofBird: b.id });
     if (b.kind === 'pigeon') spawn.labelAs = 'pigeon';
     return Object.freeze(spawn);
-  });
+  })));
 }

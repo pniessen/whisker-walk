@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { personFor } from '../src/people/look.js';
 import { HAIR_STYLES, neckFrame, dropDegenerate, limbGeo, hairShell } from '../src/people/shapes.js';
 import { JOINTS, JOINT_INDEX, JOINT_PARENT, jointRest, personParts } from '../src/people/parts.js';
+import { JUGGLER_COSTUME } from '../src/jugglercostume.js';
 
 const HATS = [null, { kind: 'bobble', color: 0xd8503a }, { kind: 'cap', color: 0x8a7a5a }, { kind: 'sunhat', color: 0xe8d8a8 }];
 const TOPS = ['tshirt', 'jumper', 'coat', 'dress'];
@@ -386,6 +387,44 @@ describe('people parts', () => {
     expect(counts.near[1]).toBeLessThanOrEqual(2800);
     expect(counts.far[1]).toBeLessThanOrEqual(600);
   }, 60000);
+
+  it("the juggler's costume: a jester hat with three balled points, a harlequin top in halves, a ruff, inside the triangle targets", () => {
+    const { top, bottom, hat } = JUGGLER_COSTUME;
+    const colourOf = (p) => { const c = p.geo.getAttribute('color'); return new THREE.Color(c.getX(0), c.getY(0), c.getZ(0)).getHex(); };
+    const middle = (p) => { p.geo.computeBoundingBox(); return p.geo.boundingBox.getCenter(new THREE.Vector3()); };
+    expect(top.color).not.toBe(top.color2);
+    expect(hat.color).not.toBe(hat.color2);
+    for (const height of [1.76, 2.1]) {
+      const look = personFor({ x: 311.5, z: 77.25, kind: 'adult', sex: 'm', height, ...JUGGLER_COSTUME });
+      const d = look.dims;
+      for (const detail of DETAILS) {
+        const parts = personParts(look, detail);
+        expect(tris(parts), detail).toBeLessThanOrEqual(detail === 'near' ? 2800 : 600);
+        // the chest in two halves, each its own colour; each sleeve the other half's
+        const chest = tagged(parts, 'chest').sort((a, b) => middle(a).x - middle(b).x);
+        expect(chest.map(colourOf)).toEqual([top.color, top.color2]);
+        for (const p of tagged(parts, 'arm')) expect(colourOf(p)).toBe(p.joint.endsWith('L') ? top.color2 : top.color);
+        expect(new Set(tagged(parts, 'leg').map(colourOf))).toEqual(new Set([bottom.color, bottom.color2]));
+        // the hat: both colours, a point out each side past the head, one standing above it
+        const hp = tagged(parts, 'hat');
+        expect(new Set(hp.map(colourOf))).toEqual(new Set([hat.color, hat.color2]));
+        let left = 0, right = 0, high = 0, eyeTop = -Infinity;
+        for (const [x, y] of verts(hp)) { left = Math.min(left, x); right = Math.max(right, x); high = Math.max(high, y); }
+        expect(-left).toBeGreaterThan(d.headXr * 3);
+        expect(right).toBeGreaterThan(d.headXr * 3);
+        expect(high).toBeGreaterThan(d.H + d.headYr);
+        for (const [, y] of verts(tagged(parts, 'eye'))) eyeTop = Math.max(eyeTop, y);
+        for (const [x, y, z] of verts(hp)) if (z < -d.headZr * 0.8 && Math.abs(x) < d.headXr) expect(y).toBeGreaterThan(eyeTop);
+        // the ruff: a collar wider than the neck by far
+        const ruff = tagged(parts, 'collar')[0];
+        ruff.geo.computeBoundingBox();
+        expect(ruff.geo.boundingBox.max.x).toBeGreaterThan(d.neckR * 2.5);
+        // wound outward: the ruff's top faces up
+        const n = ruff.geo.getAttribute('normal');
+        expect(n.getY(0)).toBeGreaterThan(0);
+      }
+    }
+  });
 
   it('far keeps the neck, drops the face', () => {
     for (const kind of KINDS) {

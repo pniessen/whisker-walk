@@ -23,7 +23,7 @@ const GRASS = [0x4a7a3c, 0x365f30, 0x5a8a40].map(lin);
 const PETAL = lin(0x7a8ee0);
 const HEART = lin(0xf0e6a0);
 
-const flat = (/** @type {import('../types/beautyparts.js').TriSoup} */ t, /** @type {import('../types/beautyparts.js').Vec3} */ A, /** @type {import('../types/beautyparts.js').Vec3} */ B, /** @type {import('../types/beautyparts.js').Vec3} */ C, /** @type {import('../types/beautyparts.js').Vec3} */ col) => {
+const flat = (/** @type {import('./dressing.js').Tris} */ t, /** @type {import('../types/beautyparts.js').Vec3} */ A, /** @type {import('../types/beautyparts.js').Vec3} */ B, /** @type {import('../types/beautyparts.js').Vec3} */ C, /** @type {import('../types/beautyparts.js').Vec3} */ col) => {
   // wound so the face looks up
   const n = (B[0] - A[0]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[0] - A[0]);
   if (n <= 0) tri(t, A, B, C, col); else tri(t, A, C, B, col);
@@ -32,7 +32,7 @@ const flat = (/** @type {import('../types/beautyparts.js').TriSoup} */ t, /** @t
 const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 // A fallen twig: a thin flat quad 0.35-0.6 m long, and a short fork off it.
-function twig(/** @type {import('../types/beautyparts.js').TriSoup} */ t, /** @type {number} */ x, /** @type {number} */ z) {
+function twig(/** @type {import('./dressing.js').Tris} */ t, /** @type {number} */ x, /** @type {number} */ z) {
   const L = 0.6 + 0.45 * hash01(x, z, 201);
   const yaw = hash01(x, z, 202) * Math.PI;
   const c = Math.cos(yaw), s = Math.sin(yaw), w = 0.03;
@@ -54,7 +54,7 @@ function twig(/** @type {import('../types/beautyparts.js').TriSoup} */ t, /** @t
 
 // A root rib: a flat tapered quad running out of the trunk, high at the trunk
 // and sinking into the ground (two triangles).
-function root(/** @type {import('../types/beautyparts.js').TriSoup} */ t, /** @type {number} */ tx, /** @type {number} */ tz, /** @type {number} */ scale, /** @type {number} */ k) {
+function root(/** @type {import('./dressing.js').Tris} */ t, /** @type {number} */ tx, /** @type {number} */ tz, /** @type {number} */ scale, /** @type {number} */ k) {
   const a = hash01(tx, tz, 211 + k) * Math.PI * 2;
   const c = Math.cos(a), s = Math.sin(a);
   const r0 = 0.25 * scale, r1 = (1.0 + 0.5 * hash01(tx, tz, 215 + k)) * scale;
@@ -69,7 +69,7 @@ function root(/** @type {import('../types/beautyparts.js').TriSoup} */ t, /** @t
 }
 
 // A small toadstool of a fairy ring: a 4-sided cap on a one-triangle stem.
-function toadstool(/** @type {import('../types/beautyparts.js').TriSoup} */ t, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ k) {
+function toadstool(/** @type {import('./dressing.js').Tris} */ t, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ k) {
   const r = 0.07 + 0.03 * hash01(x, z, 221), h = 0.08 + 0.04 * hash01(x, z, 222);
   const a = hash01(x, z, 223) * Math.PI;
   sliver(t, [x - Math.cos(a) * 0.008, 0, z - Math.sin(a) * 0.008], [x + Math.cos(a) * 0.008, 0, z + Math.sin(a) * 0.008], [x, h, z], STEM);
@@ -82,7 +82,7 @@ function toadstool(/** @type {import('../types/beautyparts.js').TriSoup} */ t, /
 }
 
 // A grass tuft of three blades, now and then with a harebell beside it.
-function tuft(/** @type {import('../types/beautyparts.js').TriSoup} */ t, /** @type {number} */ x, /** @type {number} */ z) {
+function tuft(/** @type {import('./dressing.js').Tris} */ t, /** @type {number} */ x, /** @type {number} */ z) {
   for (let k = 0; k < 3; k++) {
     const a = hash01(x + k, z, 231) * Math.PI * 2;
     const h = 0.22 + 0.2 * hash01(x, z + k, 232);
@@ -158,7 +158,7 @@ export function pinesBeauty(/** @type {import('../types/beautyparts.js').PinesBe
   ];
   return {
     twigs, roots, rings, tufts, items,
-    draw(/** @type {import('../types/beautyparts.js').TriSoup} */ t) {
+    draw(/** @type {import('./dressing.js').Tris} */ t) {
       for (const [x, z] of twigs) twig(t, x, z);
       for (const r of roots) for (const k of r.rs) root(t, r.x, r.z, r.scale, k);
       for (const r of rings) r.pts.forEach(([x, z], i) => toadstool(t, x, z, i));

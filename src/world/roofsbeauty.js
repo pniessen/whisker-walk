@@ -21,8 +21,8 @@ const GREENS = Object.freeze([0x3f6b35, 0x4e7d3c, 0x5c8c43, 0x35603a]);
 const BLOOMS = Object.freeze([0xd04a4a, 0xe8c63c, 0xf0ece0, 0xd980a8, 0x9a6ac8]);
 
 // how many of each a roof gets, by its id or the prefix of it
-const POT_ROOFS = /** @type {Readonly<Record<string, number>>} */ (Object.freeze({ flatHouse: 2, roofTerrace: 2, cornerShop: 3, warehouse: 4, garages: 2, ext: 0, dormer: 1 }));
-const keyOf = (/** @type {import('../types/beautyparts.js').FlatRoof} */ r) => (r.id in POT_ROOFS ? r.id : r.id.split('-')[0]);
+export const POT_ROOFS = /** @type {Readonly<Record<string, number>>} */ (Object.freeze({ flatHouse: 2, roofTerrace: 2, cornerShop: 3, warehouse: 4, garages: 2, ext: 0, dormer: 1 }));
+export const keyOf = (/** @type {import('../types/beautyparts.js').FlatRoof} */ r) => (r.id in POT_ROOFS ? r.id : r.id.split('-')[0]);
 
 // A point on the roof margin: s along its perimeter (0..1), `in` metres inside.
 function onMargin(/** @type {import('../types/beautyparts.js').FlatRoof} */ r, /** @type {number} */ s, /** @type {number} */ inside) {
@@ -91,7 +91,7 @@ function weedTuft(/** @type {import('../types/beautyparts.js').RoofsBeautyArgs['
 
 // `roofs`: the flat BLOCKS; `put(geo, color)`: into the paint bucket;
 // `clear(roof, x, z, r, avoid)`: roofs.js feltClear; `avoid`: its keep-out list.
-export function roofsBeauty(/** @type {import('../types/beautyparts.js').RoofsBeautyArgs} */ { roofs, put, clear, avoid }) {
+export function roofsBeauty(/** @type {import('../types/beautyparts.js').RoofsBeautyArgs} */ { roofs, put, clear, avoid, potSpots = [] }) {
   const made = /** @type {string[]} */ ([]);
   for (const r of /** @type {import('../types/beautyparts.js').FlatRoof[]} */ (roofs)) {
     const [W, D] = [r.x1 - r.x0, r.z1 - r.z0];
@@ -179,6 +179,7 @@ export function roofsBeauty(/** @type {import('../types/beautyparts.js').RoofsBe
       for (let k = 0; k < n; k++) {
         const along = (k - (n - 1) / 2) * 0.3;
         potClump(put, x - nz * along, r.y, z + nx * along, Math.floor(seed0 * 11) + j * 5 + k);
+        potSpots.push({ x: x - nz * along, z: z + nx * along }); // the puddles (roofspuddles.js) keep clear of them
         made.push('pot');
       }
       planted++;

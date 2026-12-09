@@ -18,6 +18,7 @@ import { createMossy, createJunglePrompts } from './junglelife.js';
 import './junglewords.js';
 import { ST } from './junglestages.js'; // the two stages' slots (filled by their chunks, loaded with this one: areas.js)
 import { createDoorLight, ringDoor } from './doorlight.js';
+import { createJungleFade } from './junglefade.js';
 
 export { JUNGLE_NAME, JUNGLE_BOUNDS, JUNGLE_SPAWN } from './jungleplan.js';
 
@@ -46,7 +47,9 @@ export function build(scene) {
     K.drawFerns(kit, M);
     K.drawStones(kit, M);
     ST.b?.draw?.(kit, M); // the banana plant, the low branch, the canopy walk, the sloth's tree, the orchid and the supper's lanterns (milestone J5, in the merged buckets)
-    for (const m of kit.meshes()) scene.add(m);
+    const fade = createJungleFade(); // the roof, walls, trees and big leaves step out of the camera's way (viewfade.js)
+    for (const m of kit.meshes(fade.mark)) scene.add(m);
+    fade.attach();
     const door = createDoorLight(M.glow, ringDoor(P.RING)); // the way home's sheet of light steps aside for her (doorlight.js)
     scene.add(K.drawLight()); // the place's one real light (the veranda lantern's)
     const area = {
@@ -73,7 +76,7 @@ export function build(scene) {
       evening: true,
       // no strays, and with them no ghosts, no wanderer, no rival, no clan cats
       strays: false,
-      goalTypes: Object.freeze(['collectible', 'photo', 'scenic']),
+      goalTypes: Object.freeze(['collectible', 'photo', 'scenic', 'play', 'treasure']),
       ground: P.createJungleGround(),
       jobFlags,
       // the mist, the rain and its rainbow, the lantern's glow, and Mossy with chapter one (junglemission.js)

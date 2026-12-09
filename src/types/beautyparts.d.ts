@@ -2,9 +2,7 @@
 import type * as THREE from 'three';
 
 /** A point or a colour as three numbers. */
-export type Vec3 = readonly number[];
-/** A triangle soup: `v` adds one vertex (x, y, z, normal, colour). */
-export interface TriSoup { v(x: number, y: number, z: number, n: Vec3, color: Vec3): void }
+export type Vec3 = number[];
 /** A tree spot of the Pines. */
 export interface PinesTree { x: number; z: number; scale: number }
 /** A fit rule: can something go at (x, z)? */
@@ -19,8 +17,9 @@ export interface FlatRoof { id: string; x0: number; x1: number; z0: number; z1: 
 export interface RoofsBeautyArgs {
   roofs: readonly unknown[];
   put: (geo: THREE.BufferGeometry, color: number) => unknown;
-  clear: (roof: FlatRoof, x: number, z: number, r: number, avoid: unknown) => boolean;
-  avoid: unknown;
+  clear(roof: { y: number }, x: number, z: number, r: number, avoid: readonly { x: number; z: number; r: number }[]): boolean;
+  avoid: readonly { x: number; z: number; r: number }[];
+  potSpots?: { x: number; z: number }[];
 }
 /** A point on the eel's spine. */
 export interface EelPoint { x: number; y: number; z: number; r: number }
