@@ -98,7 +98,8 @@ import { inWatchZone } from '../marketrules.js';
 import { createMusician } from './marketfolk.js';
 import { createMarketSound, BELL } from './marketsound.js';
 import { loudness } from './roofssound.js';
-import { findAt, noteMarketFind, MARKET_FIND_ANCHORS } from './marketfinds.js';
+import { findAt, noteMarketFind, marketFindKey, MARKET_FIND_ANCHORS } from './marketfinds.js';
+import { findMarks } from '../cues.js';
 import { createErrands } from './marketerrandlive.js';
 import { createRoofsSmoke } from './roofsair.js';
 import { dayPart, toneAt, openAt, closeAt } from './marketreact.js';
@@ -217,6 +218,7 @@ export function createMarketLife(area, ctx = {}) {
   const log = ctx.log ?? null;
   const progression = ctx.progression ?? null;
   const found = new Set(); // this walk's
+  const marks = scene ? findMarks(scene, Object.fromEntries(Object.entries(MARKET_FIND_ANCHORS).map(([id, a]) => [id, { x: a.x, y: /** @type {{ y?: number }} */ (a).y ?? (id === 'musician' ? 1.2 : 0), z: a.z }])), { reduced: reducedMotion, found, log, key: marketFindKey }) : null; // ?cues=1: a Twinkle on each find still to make (over the musician's head)
   const spot = { x: 0, y: 0, z: 0, speed: 0, still: 0, perched: /** @type {boolean | null} */ (null), rest: /** @type {unknown} */ (null), pigeonFlush: /** @type {{ x: number, z: number } | null} */ (null), crateTipped: false, yaw: /** @type {number | null} */ (null) };
   const flush = { x: 0, z: 0 };
   const restAt = { x: 0, y: 0, z: 0, set: false };
@@ -361,6 +363,7 @@ export function createMarketLife(area, ctx = {}) {
       basket(catPos, session);
       rocking(dt);
       if (catPos) errands?.update(dt, t, catPos, session);
+      marks?.update(dt, catPos);
       if (catPos) {
         const resting = !!session?.rest;
         stillness(dt, catPos, resting);
@@ -446,6 +449,7 @@ export function createMarketLife(area, ctx = {}) {
     },
     dispose() {
       disposed = true;
+      marks?.dispose();
       found.clear();
       partnersIn.clear();
       if (bicycle) bicycle.rotation.x = rockFrom;

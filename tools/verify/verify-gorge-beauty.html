@@ -47,6 +47,7 @@
   const area = build(scene, { water: { quality: Q.get('wet') === '0' ? 'low' : tier, reducedMotion: false }, wind });
   scene.add(createFill(area.groundBounce));
   if (Q.get('day') === '1') paintGorgeDay(scene);
+  if (Q.get('hang') === '0') scene.remove(scene.getObjectByName('gorgeHang')); // the before picture (GRG-2)
   const water = waterRig(area.waterFx ?? []);
 
   const camera = new THREE.PerspectiveCamera(70, W / H, 0.1, 300);
@@ -66,6 +67,8 @@
     ledge:   { pos: [8, 9.3, 40], look: [14, 8.3, 44] },
     lookout: { pos: [4, 4.3, -3], look: [8, 4.0, -6] },
     far:     { pos: [-45, 12, 0], look: [-5, 0, -5] },
+    hangwall: { pos: [-30, 1.0, -8.5], look: [-37, 2.2, -16] },
+    hangcrev: { pos: [-14.2, 1.7, -21], look: [-18.2, 2.5, -24] },
   };
   let t = 0;
   const render = () => { shadows.update(); renderer.render(scene, camera); };

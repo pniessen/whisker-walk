@@ -13,7 +13,7 @@
 // A pure function of the walk's seconds (hash01, no Math.random, no clock read here: the date comes in as ctx.now). Reduced motion keeps
 // the lights and bunting still and shows no steam, box playing or parade; lite and bare draw none. Everything is made once.
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn, deco } from '../cues.js';
 import { hash01 } from './warehouselook.js';
 import { withLocalUuids } from './localuuids.js';
 import { activeHolidays, nightOf } from '../holidays.js';
@@ -88,7 +88,7 @@ function paintSheet(/** @type {CanvasRenderingContext2D} */ g) {
   at(FCELLS.flagA, () => kid({ shirt: '#e06a8a', hair: '#7a4a20', step: 1, prop: 'flag' })); at(FCELLS.flagB, () => kid({ shirt: '#e06a8a', hair: '#7a4a20', step: 2, prop: 'flag' }));
   at(FCELLS.conf, () => R('#ffffff', 7, 8, 18, 15));
   at(FCELLS.confLong, () => R('#ffffff', 2, 11, 28, 9));
-  at(FCELLS.sparkle, () => { glow(16, 16, 11, '255,240,190', 0.9); R('#fffbe8', 15, 5, 2, 22); R('#fffbe8', 5, 15, 22, 2); });
+  at(FCELLS.sparkle, () => { glow(16, 16, 11, deco('255,240,190', '255,255,255'), 0.9); if (cuesOn()) return; R('#fffbe8', 15, 5, 2, 22); R('#fffbe8', 5, 15, 22, 2); });
   paintVoice({ g, at, R, E }); // beauty pass 12 (marketvoice.js): cells 18 to 27
   paintStreet({ g, at, R, E }); // beauty pass 13 (marketstreet.js): cells 32 to 38
 }
