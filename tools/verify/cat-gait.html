@@ -107,7 +107,8 @@
       for (const c of cats.values()) c.visible = c === cat;
       // a ramp: her speed eased frame by frame from the start, as player.js does
       let rs = ramp === 'stop' ? speed : 0, rt = 600, rstep = 0, jump = 0;
-      if (ramp) { delete cat.userData.gaitClock; animateCat(cat, 'follow', rt - 1 / 60, ramp === 'stop' ? speed : 0, false); }
+      // (primed: a start after 0.4 s standing, a stop after 0.5 s walking, as the start/stop lean needs)
+      if (ramp) { delete cat.userData.gaitClock; delete cat.userData.startStop; for (let k = 30; k > 0; k--) { if (params.get('off') === '1') delete cat.userData.startStop; animateCat(cat, 'follow', rt - k / 60, ramp === 'stop' ? speed : 0, false); } }
       for (let f = 0; f < frames; f++) {
         let t = T0 + (f / frames) * period;
         let ahead = null;
@@ -117,6 +118,7 @@
           for (let k = f ? every : 1; k > 0; k--) {
             const was = cat.userData.parts.legs.map((leg) => leg.rotation.x);
             rs += (goal - rs) * (1 - Math.pow(0.001, 1 / 60)); rt += 1 / 60; rstep++;
+            if (params.get('off') === '1') delete cat.userData.startStop; // off=1: without the start/stop lean (what main draws)
             animateCat(cat, 'follow', rt, rs, false);
             cat.userData.parts.legs.forEach((leg, l) => { jump = Math.max(jump, Math.abs(leg.rotation.x - was[l])); });
           }
