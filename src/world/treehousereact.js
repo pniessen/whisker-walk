@@ -10,14 +10,16 @@
 // Reduced motion: the sounds only (no slot, no shader number). Lite: fewer slots. Draws no random number at run time (a hash of a counter) and reads no clock (time arrives as `t`).
 // =============================================================================
 const TAU = Math.PI * 2;
-const sstep = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const sstep = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const hash = (/** @type {number} */ n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 export const RX = Object.freeze({ gap: 1.5, still: 2.2, glow: Object.freeze({ high: 64, low: 36, lite: 16 }), leaf: Object.freeze({ high: 30, low: 16, lite: 8 }), scale: Object.freeze({ high: 1, low: 0.6, lite: 0.35 }), bakery: Object.freeze({ x: -9.6, y: 2.8, z: 7.5 }) });
 const BIRD = Object.freeze([[1, 0.85, 0.3], [0.5, 0.75, 1], [1, 0.55, 0.35], [0.7, 1, 0.5]]);
+/** @typedef {{ x: number, y: number, z: number, g: number, rgb: number[] | null }} RxOut */
 const LEAF = Object.freeze([[0.45, 0.8, 0.2], [0.85, 0.6, 0.15], [0.8, 0.35, 0.12], [0.6, 0.7, 0.2]]);
 
 /** A short bird or squirrel voice on the walk's own audio object only (silent when muted or absent): n quick blips from f Hz, each a little higher (bird) or lower (squirrel). */
+/** @param {import('../types/treehousecritters.js').CritterAudio | null | undefined} audio @param {number} f @param {number} n @param {number} step @param {number} dur @param {number} gain */
 export function chirp(audio, f, n, step, dur, gain) {
   if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return false;
   const ac = audio.getContext(); if (!ac || !ac.createOscillator || !ac.createGain) return false;
@@ -31,20 +33,22 @@ export function chirp(audio, f, n, step, dur, gain) {
 }
 
 /** opts { rung, motion, voice { chime(k, pitch), bird(k), squirrel(k) }, sky (the glow's sky: .fx and .lampList), owl (state { hear }), squirrels (state { hear }), nearBridge(x, z) }. */
-export function createReact({ rung = 'high', motion = true, voice = /** @type {Record<string, (k: number, p: number) => void> | null} */ (null), sky = /** @type {{ fx: object } | null} */ (null), owl = /** @type {{ hear?: number } | null} */ (null), squirrels = /** @type {{ hear?: number } | null} */ (null), nearBridge = /** @type {any} */ (() => false) }) {
+export function createReact({ rung = /** @type {keyof typeof RX.glow} */ ('high'), motion = true, voice = /** @type {Record<string, (k: number, p: number) => void> | null} */ (null), sky = /** @type {{ fx: object } | null} */ (null), owl = /** @type {{ hear?: number } | null} */ (null), squirrels = /** @type {{ hear?: number } | null} */ (null), nearBridge = /** @type {any} */ (() => false) }) {
   const NG = motion ? RX.glow[rung] : 0; const NL = motion ? RX.leaf[rung] : 0; const K = RX.scale[rung];
   const mkp = () => ({ t0: -1, life: 0, fade: 0.5, mode: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ay: 0, floor: -99, a0: 0, spin: 0, r0: 0, r1: 0, y0: 0, y1: 0, dur: 1, bob: 0, g: 0.6, fl: 0, fw: 10, ph: 0, rgb: BIRD[0] });
   const pools = [Array.from({ length: NG }, mkp), Array.from({ length: NL }, mkp)]; // 0 = glow (additive), 1 = leaves
   const heads = [0, 0]; let seq = 1;
-  const cool = {}; const queue = []; const c = { x: 0, y: 0, z: 0, fa: 0 };
+  const cool = /** @type {Record<string, number>} */ ({}); const queue = /** @type {{ at: number, fn: string, k: number, v: number | undefined }[]} */ ([]); const c = { x: 0, y: 0, z: 0, fa: 0 };
   const st = { prevPounce: 0, prevSniff: 0, armedSit: true, zoomOn: false, zoomT: 0, nextTrail: 0, meowed: false, landed: false, meowAt: -99, landAt: -99, zoomUntil: -99, counts: { meow: 0, land: 0, pounce: 0, sniff: 0, sit: 0, zoom: 0 } };
   const fxo = { flare: 0, sway: 0, flex: 0, shake: 0 };
-  const h = (k) => hash(seq * 7 + k * 13);
-  const ready = (kind, t) => { if (t < (cool[kind] ?? -1)) return false; cool[kind] = t + RX.gap; st.counts[kind]++; return true; };
-  const n = (full) => Math.max(1, Math.round(full * K));
+  const h = (/** @type {number} */ k) => hash(seq * 7 + k * 13);
+  const ready = (/** @type {keyof typeof st.counts} */ kind, /** @type {number} */ t) => { if (t < (cool[kind] ?? -1)) return false; cool[kind] = t + RX.gap; st.counts[kind]++; return true; };
+  const n = (/** @type {number} */ full) => Math.max(1, Math.round(full * K));
+  /** @param {number} pool @param {number} t0 @param {number} life @param {Partial<ReturnType<typeof mkp>>} o */
   function take(pool, t0, life, o) { const a = pools[pool]; if (!a.length) return; const p = a[heads[pool]]; heads[pool] = (heads[pool] + 1) % a.length; seq++; Object.assign(p, mkp(), { t0, life, ph: h(1) * TAU }, o); }
-  const say = (t, at, fn, k, v) => { if (voice) queue.push({ at: t + at, fn, k, v }); };
+  const say = /** @type {(t: number, at: number, fn: string, k: number, v?: number) => void} */ ((t, at, fn, k, v) => { if (voice) queue.push({ at: t + at, fn, k, v }); });
 
+  /** @param {number} t @param {boolean} emit */
   function meow(t, emit) {
     const base = c.fa; st.meowAt = t;
     if (emit) {
@@ -60,12 +64,14 @@ export function createReact({ rung = 'high', motion = true, voice = /** @type {R
     say(t, 0.25, 'bird', 3 + st.counts.meow); say(t, 0.8, 'bird', 7 + st.counts.meow); say(t, 1.2, 'squirrel', 2 + st.counts.meow);
     if (owl) owl.hear = t + 4; if (squirrels) squirrels.hear = t + 3.5;
   }
+  /** @param {number} t @param {number} cnt @param {number} vmul */
   function leaves(t, cnt, vmul, from = 0) {
     for (let i = 0; i < cnt; i++) {
       const a = h(20 + i) * TAU; const s = (1.1 + 1.5 * h(21 + i)) * vmul;
       take(1, t, 1.2 + 0.4 * h(22 + i), { x: c.x + Math.cos(a) * 0.25, y: c.y + 0.2, z: c.z + Math.sin(a) * 0.25, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: (2.3 + 1.6 * h(23 + i)) * vmul, ay: -9, floor: c.y + 0.05, rgb: LEAF[(i + from) % 4], g: 1, fl: 0, fade: 0.4 });
     }
   }
+  /** @param {number} t */
   function land(t) {
     leaves(t, n(14), 1);
     for (let i = 0; i < n(10); i++) { // leaves shaken down from the boughs overhead
@@ -74,6 +80,7 @@ export function createReact({ rung = 'high', motion = true, voice = /** @type {R
     }
     st.landAt = t;
   }
+  /** @param {number} t */
   function sniff(t) {
     const B = RX.bakery; const dx = B.x - c.x; const dz = B.z - c.z; const d = Math.hypot(dx, dz);
     const dur = 2.4 + Math.min(1.8, d * 0.07);
@@ -84,6 +91,7 @@ export function createReact({ rung = 'high', motion = true, voice = /** @type {R
     }
     say(t, 0.3, 'chime', 20 + st.counts.sniff, 1.5);
   }
+  /** @param {number} t */
   function sit(t) {
     for (let i = 0; i < n(14); i++) { // fireflies gather to her, slow, and dust motes with them
       const mote = i >= n(9);
@@ -91,17 +99,19 @@ export function createReact({ rung = 'high', motion = true, voice = /** @type {R
     }
     take(1, t + 0.4, 10, { mode: 1, a0: 0.6, spin: 0.15, r0: 0.45, r1: 0.06, y0: c.y + 3.2, y1: c.y + 0.5, dur: 4.2, bob: 0.02, rgb: LEAF[(st.counts.sit + 1) % 4], g: 1, fl: 0, fade: 1.5 }); // a leaf comes down and lands on her back
   }
+  /** @param {number} t */
   function trail(t) { // the zoomies' wake: leaves caught up and whirling where she has been
     const cnt = n(3);
     for (let i = 0; i < cnt; i++) take(1, t, 1.5, { mode: 3, x: c.x, z: c.z, a0: h(60 + i) * TAU, spin: 7 * (i % 2 ? 1 : -1), r0: 0.3, r1: 0.95, y0: c.y + 0.15, vy: 1.5 + h(61 + i), dur: 1.5, rgb: LEAF[(i + (st.zoomT | 0)) % 4], g: 1, fl: 0, fade: 0.4 });
   }
 
   /** One frame. cat = { x, y, z }, session = the walk's session or null, fwd = the camera's direction (or null). */
+  /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null | undefined} cat @param {import('../types/walkdeps.js').LiveSession | null | undefined} session */
   function step(dt, t, cat, session, fwd = /** @type {{ x: number, z: number } | null} */ (null)) {
     if (!cat) return;
     if (fwd && (fwd.x || fwd.z)) c.fa = Math.atan2(fwd.z, fwd.x);
     c.x = cat.x; c.z = cat.z; c.y = Number.isFinite(cat.y) ? cat.y : 0;
-    while (queue.length && queue[0].at <= t) { const q = queue.shift(); try { /** @type {NonNullable<typeof voice>} */ (voice)[q.fn](q.k, q.v); } catch { /* the walk's audio only, and optional */ } }
+    while (queue.length && queue[0].at <= t) { const q = /** @type {(typeof queue)[number]} */ (queue.shift()); try { /** @type {NonNullable<typeof voice>} */ (voice)[q.fn](q.k, /** @type {number} */ (q.v)); } catch { /* the walk's audio only, and optional */ } }
     queue.sort((a, b) => a.at - b.at);
     if (st.meowed) { st.meowed = false; if (ready('meow', t)) meow(t, motion); }
     if (st.landed) { st.landed = false; if (ready('land', t) && motion) land(t); }
@@ -125,6 +135,7 @@ export function createReact({ rung = 'high', motion = true, voice = /** @type {R
     }
   }
   /** One slot of pool `pool` at time t: fills out { x, y, z, g, rgb }. Pure. */
+  /** @param {number} pool @param {number} i @param {number} t @param {RxOut} out */
   function at(pool, i, t, out) {
     const p = pools[pool][i]; const age = t - p.t0; out.rgb = p.rgb; out.g = 0; out.x = c.x; out.z = c.z; out.y = -200;
     if (p.t0 < 0 || age < 0 || age > p.life) return out;
@@ -135,6 +146,6 @@ export function createReact({ rung = 'high', motion = true, voice = /** @type {R
     out.g = p.g * env * (1 - p.fl + p.fl * (0.5 + 0.5 * Math.sin(age * p.fw + p.ph)));
     return out;
   }
-  const live = (t) => { let k = 0; const o = {}; for (let q = 0; q < 2; q++) for (let i = 0; i < pools[q].length; i++) { at(q, i, t, o); if (o.g > 0) k++; } return k; };
+  const live = (/** @type {number} */ t) => { let k = 0; const o = /** @type {RxOut} */ ({}); for (let q = 0; q < 2; q++) for (let i = 0; i < pools[q].length; i++) { at(q, i, t, o); if (o.g > 0) k++; } return k; };
   return { step, at, live, sizes: [NG, NL], pools, state: st, queue, fx: fxo, meow() { st.meowed = true; }, land() { st.landed = true; } };
 }
