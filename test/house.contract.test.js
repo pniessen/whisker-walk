@@ -1925,8 +1925,8 @@ describe('the old house glow', () => {
 });
 
 // ───────────────────────────── HSE-2: the cat's things in the rooms (beauty pass) ─────────────────────────────
-// A feather wand and a felt mouse on the hall runner, a scratching post in the living room, pulled threads on a wing chair's arm
-// and the pantry door's foot, a cat bed in the bedroom, a bowl, a water dish and some kibble in the kitchen (housetoyplan.js rows,
+// A feather wand and a felt mouse on the hall runner, a scratching post in the living room, pulled threads on a wing chair arm,
+// a cat bed in the bedroom, a bowl, a water dish and some kibble in the kitchen (housetoyplan.js rows,
 // housetoys.js builders). Still, low, walked over; no collider, perch, path or spot moves. Drawn into the room's walked-over mesh
 // (the post into its prop merge, no caster), so no level gains a mesh. Triangles, before -> after, by the budget test's measure
 // (test/housebudget.test.js, dusk, her cat alone): the ground floor 70,255 -> 70,567 against its 70,600 (the pieces: 312 of them);
@@ -1950,13 +1950,13 @@ describe('HSE-2: the cat\'s things', () => {
   };
   const tris = (f) => { const g = HP.furnitureGeometry(f); return g.index ? g.index.count / 3 : g.attributes.position.count / 3; };
 
-  it('is nine rows in the plan, apart from the rooms\' own rows, on their rooms\' levels', () => {
-    expect(rows.length).toBe(9);
-    expect(plan.length).toBe(9);
+  it('is eight rows in the plan, apart from the rooms\' own rows, on their rooms\' levels', () => {
+    expect(rows.length).toBe(8);
+    expect(plan.length).toBe(8);
     expect(new Set(P.furniture.map((f) => f.id)).size).toBe(P.furniture.length);
     expect(HOUSE_FURNITURE.some((f) => rows.some((t) => t.id === f.id))).toBe(false); // the rooms' own rows are what they were (housewingplan.test.js pins their hash)
     for (const f of plan) expect(f.level, f.id).toBe(P.rooms.find((r) => r.id === f.room).level);
-    expect(new Set(rows.map((f) => f.kind))).toEqual(new Set(['toy', 'scratchpost', 'armwear', 'catbed', 'bowl', 'doorwear']));
+    expect(new Set(rows.map((f) => f.kind))).toEqual(new Set(['toy', 'smallpost', 'armwear', 'catbed', 'bowl']));
   });
 
   it('every one lies inside its room\'s floor, clear of every other piece (0.15 m), doorway, stair, route and story spot', () => {
@@ -1995,7 +1995,7 @@ describe('HSE-2: the cat\'s things', () => {
     for (const f of plan) {
       expect(f.h, f.id).toBeLessThan(TALL_H);
       expect(f.ledge, f.id).toBeUndefined(); expect(f.fade, f.id).toBeUndefined();
-      if (f.kind === 'scratchpost') { expect(f.r, f.id).toBeGreaterThan(0); expect(f.nocast, f.id).toBe(true); expect(f.h, f.id).toBeLessThanOrEqual(0.6); expect(Math.min(f.w, f.d), f.id).toBeLessThanOrEqual(0.4); } else expect(f.r, f.id).toBe(0);
+      if (f.kind === 'smallpost') { expect(f.r, f.id).toBeGreaterThan(0); expect(f.nocast, f.id).toBe(true); expect(f.h, f.id).toBeLessThanOrEqual(0.6); expect(Math.min(f.w, f.d), f.id).toBeLessThanOrEqual(0.4); } else expect(f.r, f.id).toBe(0);
     }
     const colliders = houseColliders(P);
     expect(colliders.filter((c) => plan.some((f) => f.r === 0 && !wear(f) && Math.hypot(c.x - f.x, c.z - f.z) < f.w / 2)).length).toBe(0); // the flat ones have none under them
@@ -2012,13 +2012,23 @@ describe('HSE-2: the cat\'s things', () => {
       expect(m.isMesh, room).toBe(true); expect(m.castShadow, room).toBe(false); expect(m.userData.noMerge && m.userData.houseFlat, room).toBeTruthy(); // the one mesh of the room's walked-over things, as before
       expect(list.some((f) => flat.includes(f)), room).toBe(true);
     }
-    const post = plan.find((f) => f.kind === 'scratchpost');
+    const post = plan.find((f) => f.kind === 'smallpost');
     expect(HP.furnitureMesh(post, mat).castShadow).toBe(false);
     // triangles by level, then in all: ceilings with the ground floor's 400 of room in the house budget (housebudget.test.js)
     const by = {}; for (const f of plan) { const t = tris(f); expect(t, f.id).toBeLessThanOrEqual(200); by[f.level] = (by[f.level] ?? 0) + t; }
     expect(by.ground).toBeLessThanOrEqual(330);
     expect(by.upstairs).toBeLessThanOrEqual(200);
     expect(Object.values(by).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(520);
+  });
+
+  it('gives every toy builder its own name: none overrides a wing builder, and the wonder room\'s post is still the wing\'s', async () => {
+    const { TOY_BUILDERS } = await import('../src/world/housetoys.js');
+    const { WING_BUILDERS } = await import('../src/world/housewingparts.js');
+    const { ST } = await import('../src/world/housestages.js');
+    for (const k of Object.keys(TOY_BUILDERS)) expect(Object.keys(WING_BUILDERS), k).not.toContain(k);
+    const wonderPost = P.furniture.find((f) => f.id === 'wonder-post');
+    expect(wonderPost.kind).toBe('scratchpost');
+    expect(ST.wing.builders[wonderPost.kind]).toBe(WING_BUILDERS.scratchpost);
   });
 
   it('is drawn inside its footprint and height, the same every time (no clock, no chance, no light, no texture, no mesh of its own)', () => {

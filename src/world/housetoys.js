@@ -1,6 +1,6 @@
 // THE OLD HOUSE, THE CAT'S THINGS DRAWN (beauty pass HSE-2; the rows are housetoyplan.js). Builders in houseparts.js's
 // piece frame (the middle of the footprint on the floor, front +z): a feather wand and a felt mouse, a scratching post, a
-// cat bed with a dent, a bowl, a water dish, spilled kibble, and the pale pulled threads of a chair arm and a door's foot.
+// cat bed with a dent, a bowl, a water dish, spilled kibble, and the pale pulled threads of a chair arm.
 // Flat swatch colours from the house's own atlas, under 200 triangles a piece (the ground floor's together 370: the house's
 // ground-floor ceiling, test/housebudget.test.js, has about 400 to spare), still. houseparts.js looks a kind up here after
 // its own, so they join their room's flats mesh (or, the post, its prop merge): no mesh of their own.
@@ -29,7 +29,7 @@ export const TOY_BUILDERS = Object.freeze({
   },
 
   // a post wrapped in sisal rope on a carpeted base, with a carpeted top
-  scratchpost(/** @type {Brush} */ p, /** @type {Fixture} */ { w, h }) {
+  smallpost(/** @type {Brush} */ p, /** @type {Fixture} */ { w, h }) {
     const hw = w / 2;
     p.box(-hw, hw, 0, 0.04, -hw, hw, 'sage', ['y-']);
     p.cyl(0.045, 0.045, 0.04, h - 0.06, 5, 'tan', 0, 0);
@@ -64,13 +64,4 @@ export const TOY_BUILDERS = Object.freeze({
     for (let i = 0; i < 3; i++) {
       p.prim(new THREE.BoxGeometry(0.008, 0.17 - 0.015 * i, 0.012), i % 2 ? 'tan' : 'white', x - 0.003, 0.52 - 0.006 * i, zTop - 0.05 * i, (g) => g.rotateX((i % 2 ? 1 : -1) * (0.08 + 0.06 * i)));
     }
-  },
-
-  // scratches at the foot of a cupboard door (the host's frame: the door's face is at +d/2, the right leaf's panel x 0.07 to 0.5)
-  doorwear(/** @type {Brush} */ p, /** @type {Fixture} */ { d }) {
-    const z = d / 2 + 0.001;
-    for (let i = 0; i < 1; i++) {
-      p.prim(new THREE.BoxGeometry(0.012, 0.2 - 0.03 * i, 0.006), i % 2 ? 'tan' : 'white', 0.2 + 0.12 * i, 0.38, z, (g) => g.rotateZ(0.12 - 0.15 * i));
-    }
-  },
-});
+  },});
