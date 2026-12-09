@@ -125,6 +125,6 @@ export function createFeatureHost({ loaders = featureLoaders(), idle = whenIdle,
     intents: all.intents,
     attach() { attached = true; all.attach(); },
     detach() { attached = false; all.detach(); },
-    dispose() { disposed = true; attached = false; all.dispose(); },
+    dispose() { disposed = true; all.dispose(); },
   };
 }
