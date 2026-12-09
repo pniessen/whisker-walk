@@ -4,8 +4,8 @@ A thin Kotlin shell around the web game, the Android twin of `ios/`: tap the cat
 full screen, with no browser around it. It carries its own copy of the game, so it starts without the internet
 (cloud saves and walking together still need it).
 
-**Status: written, not yet compiled.** No JDK, Android SDK or adb was on the machine when this was written, so
-nothing here has been built or run. Expect to fix a small compile error or two on the first build.
+**Status: compiles.** `./gradlew assembleDebug` succeeded on the Mac mini build box (2026-12-09, JDK 21 Temurin,
+Android SDK platform 35, build-tools 35.0.0, Gradle 8.10.2): no code changes were needed. Not yet run on a phone.
 
 Family use first: installed on a phone over USB with `adb`. No Play Store, no signing key (a debug build).
 
@@ -59,6 +59,19 @@ as for the website (`docs/csp.md`, "Android app").
    Commit the jar then.
 5. Node and the repo's `npm install`, as for the rest of the game, and `.env.local` with the Supabase URL and anon
    key (the build refuses a game without cloud saves, as the iOS refresh does).
+
+### Build box recipe (tools under `~/soak`, nothing system-wide)
+
+```bash
+export JAVA_HOME=~/soak/jdk/jdk-21.0.13.1+2/Contents/Home   # Temurin 21 (17 also works)
+export ANDROID_HOME=~/soak/android-sdk                       # cmdline-tools/latest/ inside
+export PATH=$JAVA_HOME/bin:$PATH
+yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+npm run android:build
+```
+
+The wrapper jar is already in the repo, so step 4 above is not needed. Without `.env.local` the build refuses; a build
+with placeholder cloud values compiles but has no working cloud saves.
 
 ## Setting up the phone (once)
 
