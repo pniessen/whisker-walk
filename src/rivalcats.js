@@ -198,19 +198,8 @@ const smooth = (u) => u * u * (3 - 2 * u);
 const facing = (dx, dz) => Math.atan2(dx, dz) + Math.PI;
 const NO_PATROL = { update() {}, dispose() {}, get state() { return 'none'; }, get pos() { return null; }, foe: null, chaseNow() {}, lag: 0 };
 
-// chaseAllowed(player, session) -> bool: the walk's canChase. No chase while
-// the cat is perched (perchY above the ground) or while photo mode is open, so
-// a child framing a photo of the rival cat is never scampered out mid-shot.
-// Nor while another chase already owns the cat (session.chasing — v21 3b Task
-// 16's yard dog shares this gate), so the rival and the dog never both write
-// the cat's position: whichever started first finishes, and the other waits.
-// Nor while my cat is in a clan fight (Clan Life Part 2): nothing moves a
-// fighting cat but the fight. Nor during the guided first walk's steps
-// (session.lesson.open, game/guidewalk.js): nothing takes the cat out of a
-// new child's hands (the dog still barks).
-// Nor while she is on a crossing or in a hop: the moves own her position.
-export const chaseAllowed = (player, session) => player.perchY === 0 && !session.cameraMode && session.chasing !== true
-  && session.fight == null && session.lesson?.open !== true && session.traversal?.busy !== true;
+// chaseAllowed(player, session) -> bool, the walk's canChase: chaseallowed.js.
+export { chaseAllowed } from './chaseallowed.js';
 
 // createRivalPatrol(scene, areaId, opts) -> { update(dt, catPos, avatar?), dispose(), state, pos }
 //
