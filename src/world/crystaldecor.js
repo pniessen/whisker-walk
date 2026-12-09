@@ -23,17 +23,20 @@ export const DECOR_COUNT = Object.freeze({
   high: Object.freeze({ mush: 14, garden: 10, moss: 10, stag: 12, pools: 30, pebble: 20 }),
   low: Object.freeze({ mush: 7, garden: 5, moss: 5, stag: 6, pools: 15, pebble: 10 }),
 });
+/** @param {{ shadows?: boolean, name?: string, rung?: number } | null | undefined} tier */
 export const decorRung = (tier) => (tier && (tier.shadows === false || tier.name === 'low' || (tier.rung ?? 0) >= 3) ? 'low' : 'high');
 
 // The mice the scatter keeps out of: the original three. A later mouse never reshuffles the decor (test/crystalx0.test.js).
 export const CRYSTAL_GOLD_SCATTER_IDS = Object.freeze(['gm-crystal-1', 'gm-crystal-2', 'gm-crystal-3']);
 
+/** @param {number} v @param {number} lo @param {number} hi */
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // Every disc the small decor keeps out of: [x, z, r]. Solid things and everything a cat or Lumi comes to.
 let _avoid = /** @type {readonly (readonly number[])[] | null} */ (null);
 export function decorAvoid() {
   if (_avoid) return _avoid;
+  /** @type {number[][]} */
   const d = [];
   for (const c of P.crystalColliders()) d.push([c.x, c.z, c.r + 0.5]);
   for (const k of P.KEEP_OUT) d.push([k[0], k[1], k[2]]);
@@ -51,12 +54,17 @@ export function decorAvoid() {
   for (const k of W.PASSAGES.flatMap((p) => p.lamps)) d.push([k.x, k.z, 0.5]);
   return (_avoid = Object.freeze(d.map((k) => Object.freeze(k))));
 }
-const clearOf = (x, z, rad, taken) => decorAvoid().every((k) => Math.hypot(x - k[0], z - k[1]) >= k[2] + rad) && taken.every((k) => Math.hypot(x - k.x, z - k.z) >= k.rad + rad + 0.3);
+/** @typedef {{ x: number, z: number, rad: number }} Taken */
+/** @param {number} x @param {number} z @param {number} rad @param {Taken[]} taken */
+const clearOf = (x, z, rad, taken) => decorAvoid().every((/** @type {readonly number[]} */ k) => Math.hypot(x - k[0], z - k[1]) >= k[2] + rad) && taken.every((k) => Math.hypot(x - k.x, z - k.z) >= k.rad + rad + 0.3);
+/** @param {number} x @param {number} z @param {number} [m] */
 const inside = (x, z, m = 2.5) => x >= P.CRYSTAL_BOUNDS.minX + m && x <= P.CRYSTAL_BOUNDS.maxX - m && z >= P.CRYSTAL_BOUNDS.minZ + m && z <= P.CRYSTAL_BOUNDS.maxZ - m;
 
 // Spread `n` sites over the chambers in round-robin order (so a prefix is a fair mix), each between 0.3 and 0.95 of its chamber's radius from the middle.
+/** @template {object} E @param {number} salt @param {number} n @param {number} rad @param {(rng: () => number) => E} extra @param {Taken[]} taken @param {number} [lo] @param {number} [hi] */
 function sites(salt, n, rad, extra, taken, lo = 0.3, hi = 0.95) {
   const rng = mulberry32(salt);
+  /** @type {(Taken & { hue: string, yaw: number } & E)[]} */
   const out = [];
   for (let i = 0; i < n; i++) {
     const c = CH[i % CH.length];
@@ -72,17 +80,21 @@ function sites(salt, n, rad, extra, taken, lo = 0.3, hi = 0.95) {
   }
   return out;
 }
+/** @param {() => number} rng @param {number} n @param {number} spread @param {number} lo @param {number} hi */
 const members = (rng, n, spread, lo, hi) => Array.from({ length: n }, () => {
   const a = rng() * Math.PI * 2; const r = Math.sqrt(rng()) * spread;
   return { dx: Math.cos(a) * r, dz: Math.sin(a) * r, s: lo + rng() * (hi - lo), yaw: rng() * Math.PI * 2, lean: (rng() - 0.5) * 0.3 };
 });
 
 // The decor lists for a rung: { mush, garden, moss, stag, pools, pebble }. Pure: the same twice.
+/** @type {Record<string, ReturnType<typeof buildDecor>>} */
 const _cache = {};
-export function planDecor(rung = 'high') {
-  if (_cache[rung]) return _cache[rung];
+export function planDecor(rung = 'high') { return (_cache[rung] ??= buildDecor(rung)); }
+/** @param {string} rung */
+function buildDecor(rung) {
   const N = DECOR_COUNT[rung === 'high' ? 'high' : 'low'];
   const full = DECOR_COUNT.high;
+  /** @type {Taken[]} */
   const taken = []; // every placed small site, so the lists keep clear of each other (always the HIGH lists, so LOW is a prefix of HIGH)
   const mush = sites(SALTS.mush, full.mush, 0.9, (r) => ({ n: 3 + Math.floor(r() * 3), parts: members(r, 5, 0.75, 0.14, 0.34) }), taken);
   const garden = sites(SALTS.garden, full.garden, 0.9, (r) => ({ parts: members(r, 4 + Math.floor(r() * 3), 0.7, 0.16, 0.46) }), taken, 0.35, 0.9);
@@ -92,11 +104,12 @@ export function planDecor(rung = 'high') {
   const stag = stalagmiteGroups(full.stag);
   const pools = lightPools(full.pools);
   const out = { mush: mush.slice(0, N.mush), garden: garden.slice(0, N.garden), moss: moss.slice(0, N.moss), stag: stag.slice(0, N.stag), pools: pools.slice(0, N.pools), pebble: pebble.slice(0, N.pebble) };
-  for (const k of Object.keys(out)) Object.freeze(out[k]);
-  return (_cache[rung] = Object.freeze(out));
+  for (const k of Object.keys(out)) Object.freeze(out[/** @type {keyof typeof out} */ (k)]);
+  return Object.freeze(out);
 }
 
 // The nearest chamber's hue for a place.
+/** @param {number} x @param {number} z */
 export function hueNear(x, z) {
   let best = CH[0]; let bd = Infinity;
   for (const c of CH) { const d = Math.hypot(x - c.x, z - c.z) - c.r * 0.2; if (d < bd) { bd = d; best = c; } }
@@ -104,9 +117,11 @@ export function hueNear(x, z) {
 }
 
 // Stalagmite groups: just OUTSIDE the walkable edge (0.6 to 2.2 m beyond it), a clump of three to five spikes each, never in the arch's gap.
+/** @param {number} n */
 function stalagmiteGroups(n) {
   const rng = mulberry32(SALTS.stag);
   const B = P.CRYSTAL_BOUNDS;
+  /** @type {{ x: number, z: number, rad: number, hue: string, yaw: number, parts: object[] }[]} */
   const out = [];
   for (let i = 0; i < n; i++) {
     const side = i % 4; // north, east, south, west: so a prefix is spread round the cave
@@ -126,10 +141,12 @@ function stalagmiteGroups(n) {
 }
 
 // Pools of light: one round, soft disc of the cluster's hue on the floor under each, the great ones first, then the biggest. { x, z, r, hue, k (strength 0..1) }.
+/** @param {number} n */
 function lightPools(n) {
   const all = [...P.scatterClusters(), W.BLUE_GREAT, W.GOLD_GREAT, W.HEART_GREAT, ...W.POOL_RING, ...W.GOLD_ROW, ...W.HEART_RING];
   const list = all.map((k, i) => ({ k, i })).sort((a, b) => (b.k.great ? 9 : b.k.s) - (a.k.great ? 9 : a.k.s) || a.i - b.i).slice(0, n);
   // interleave by hue so a prefix still has every colour
+  /** @type {Record<string, (typeof all)[number][]>} */
   const byHue = {};
   for (const { k } of list) (byHue[k.hue] ??= []).push(k);
   const out = [];
@@ -138,6 +155,7 @@ function lightPools(n) {
 }
 
 // Three small glowing shards round each light pool's cluster (secondary crystals), one in hue-tinted gradient with a glint on its tip. Flat decoration at the pool's rim.
+/** @param {{ x: number, z: number, r: number, hue: string, k: number }[]} pools @param {number} n */
 function shardSatellites(pools, n) {
   const rng = mulberry32(BEAUTY_SALTS.sat);
   return pools.slice(0, n).map((p) => Object.freeze({
@@ -151,6 +169,7 @@ function shardSatellites(pools, n) {
 
 // Soft warm and cool pools of colour that cross the chambers' own hues (a teal one in the warm halls, an amber one in the cool ones). Round-robin over the chambers.
 const WARM = Object.freeze([1, 0.62, 0.28]); const COOL = Object.freeze([0.22, 0.8, 0.78]);
+/** @param {number} n */
 function colourPockets(n) {
   const rng = mulberry32(BEAUTY_SALTS.pocket);
   return Array.from({ length: n }, (_, i) => {
@@ -173,9 +192,11 @@ export const BEAUTY_COUNT = Object.freeze({
   high: Object.freeze({ sats: 30, veins: 10, mini: 14, pockets: 8 }),
   low: Object.freeze({ sats: 15, veins: 5, mini: 7, pockets: 4 }),
 });
+/** @type {Record<string, ReturnType<typeof buildBeauty>>} */
 const _bcache = {};
-export function planBeauty(rung = 'high') {
-  if (_bcache[rung]) return _bcache[rung];
+export function planBeauty(rung = 'high') { return (_bcache[rung] ??= buildBeauty(rung)); }
+/** @param {string} rung */
+function buildBeauty(rung) {
   const N = BEAUTY_COUNT[rung === 'high' ? 'high' : 'low']; const full = BEAUTY_COUNT.high;
   const taken = smallSites('high').map((m) => ({ x: m.x, z: m.z, rad: m.rad }));
   const veins = sites(BEAUTY_SALTS.vein, full.veins, 1.1, (r) => ({ ang: r() * Math.PI, len: 1.6 + r() * 0.6, wob: r() * 6, fork: r() }), taken, 0.25, 0.9);
@@ -183,8 +204,8 @@ export function planBeauty(rung = 'high') {
   const sats = shardSatellites(planDecor('high').pools, full.sats);
   const pockets = colourPockets(full.pockets);
   const out = { sats: sats.slice(0, N.sats), veins: veins.slice(0, N.veins), mini: mini.slice(0, N.mini), pockets: pockets.slice(0, N.pockets) };
-  for (const k of Object.keys(out)) Object.freeze(out[k]);
-  return (_bcache[rung] = Object.freeze(out));
+  for (const k of Object.keys(out)) Object.freeze(out[/** @type {keyof typeof out} */ (k)]);
+  return Object.freeze(out);
 }
 export const beautySites = (rung = 'high') => { const d = planBeauty(rung); return [...d.veins, ...d.mini]; };
 
@@ -192,22 +213,24 @@ export const beautySites = (rung = 'high') => { const d = planBeauty(rung); retu
 // Things that read at a glance from the play camera: HERO crystals (tall, strongly graded spikes standing INSIDE the footprint of the biggest existing clusters, so nothing new is
 // solid or standable) with a glow halo each, a big colour WASH under every chamber (rose, cyan, amber, violet), light SHAFTS from the dome, MOTES that rise with trails and
 // water RIPPLES on the Blue Pool. Planned apart again (own salts), pure data; LOW keeps about half of each list, a prefix of HIGH. The drawing animates them in the shader.
-export const ZONE_RGB = Object.freeze({ rose: Object.freeze([1, 0.4, 0.68]), blue: Object.freeze([0.1, 0.56, 0.78]), gold: Object.freeze([1, 0.64, 0.18]), heart: Object.freeze([0.6, 0.36, 1]), amber: Object.freeze([1, 0.7, 0.28]) }); // (amber: the Entry Hall's lantern warmth, the start of the colour journey: amber, rose, blue, gold, violet)
+export const ZONE_RGB = /** @type {Readonly<Record<string, readonly number[]>>} */ (Object.freeze({ rose: Object.freeze([1, 0.4, 0.68]), blue: Object.freeze([0.1, 0.56, 0.78]), gold: Object.freeze([1, 0.64, 0.18]), heart: Object.freeze([0.6, 0.36, 1]), amber: Object.freeze([1, 0.7, 0.28]) })); // (amber: the Entry Hall's lantern warmth, the start of the colour journey: amber, rose, blue, gold, violet)
 export const BEAUTY2_SALTS = Object.freeze({ hero: 0x6865726f, shaft: 0x73686674, mote: 0x6d6f7465, ripple: 0x72697070 });
 export const BEAUTY2_COUNT = Object.freeze({
   high: Object.freeze({ hero: 8, wash: 4, shafts: 8, motes: 56, ripples: 8 }),
   low: Object.freeze({ hero: 4, wash: 4, shafts: 4, motes: 28, ripples: 4 }),
 });
 export const SHAFT_TOP = 14; // metres up: the dome's roots, where the shafts begin
+/** @type {Record<string, ReturnType<typeof buildBeauty2>>} */
 const _b2 = {};
-export function planBeauty2(rung = 'high') {
-  if (_b2[rung]) return _b2[rung];
+export function planBeauty2(rung = 'high') { return (_b2[rung] ??= buildBeauty2(rung)); }
+/** @param {string} rung */
+function buildBeauty2(rung) {
   const N = BEAUTY2_COUNT[rung === 'high' ? 'high' : 'low']; const full = BEAUTY2_COUNT.high;
   // the biggest clusters (the four greats first), interleaved by hue so a prefix still has every colour
   const all = [...P.scatterClusters(), W.BLUE_GREAT, W.GOLD_GREAT, W.HEART_GREAT, P.ROSE_GREAT, ...W.POOL_RING, ...W.GOLD_ROW, ...W.HEART_RING]
     .filter((k, i, arr) => arr.findIndex((o) => o.x === k.x && o.z === k.z) === i)
     .map((k, i) => ({ k, i })).sort((a, b) => (b.k.great ? 9 : b.k.s) - (a.k.great ? 9 : a.k.s) || a.i - b.i).slice(0, full.hero);
-  const byHue = {}; for (const { k } of all) (byHue[k.hue] ??= []).push(k);
+  /** @type {Record<string, (typeof all)[number]['k'][]>} */ const byHue = {}; for (const { k } of all) (byHue[k.hue] ??= []).push(k);
   const order = []; for (let i = 0; order.length < all.length; i++) for (const h of P.HUES) if (byHue[h]?.[i]) order.push(byHue[h][i]);
   const rng = mulberry32(BEAUTY2_SALTS.hero);
   const hero = order.map((k) => {
@@ -235,28 +258,33 @@ export function planBeauty2(rung = 'high') {
     return Object.freeze({ x: W.POOL.x + Math.cos(a) * r, z: W.POOL.z + Math.sin(a) * r, ph: i / full.ripples + rr() * 0.1, reach: 1.3 + rr() * 0.8, speed: 0.17 + rr() * 0.08 });
   });
   const out = { hero: hero.slice(0, N.hero), wash: wash.slice(0, N.wash), shafts: shafts.slice(0, N.shafts), motes: motes.slice(0, N.motes), ripples: ripples.slice(0, N.ripples) };
-  for (const k of Object.keys(out)) Object.freeze(out[k]);
-  return (_b2[rung] = Object.freeze(out));
+  for (const k of Object.keys(out)) Object.freeze(out[/** @type {keyof typeof out} */ (k)]);
+  return Object.freeze(out);
 }
 
 // ---- beauty round 3 (2026-11-28): THE CAVE REACTS AND LIVES ----------------------------------------------------------------------------------------
 // Low mist banks drifting over the chamber floors (kind 6 in the light mesh) and the creatures' and meteor's homes (the Points are drawn in crystalalive.js). Pure data again, own salts.
 export const BEAUTY3_SALTS = Object.freeze({ mist: 0x6d697374, creature: 0x63726561 });
-const _m3 = {};
-export function planMist() {
-  if (_m3.mist) return _m3.mist;
+/** @type {ReturnType<typeof buildMist> | null} */
+let _mist = null;
+/** @type {Record<string, ReturnType<typeof buildCreatures>>} */
+const _crew = {};
+export function planMist() { return (_mist ??= buildMist()); }
+function buildMist() {
   const rng = mulberry32(BEAUTY3_SALTS.mist);
-  return (_m3.mist = Object.freeze(Array.from({ length: 6 }, (_, i) => {
+  return (Object.freeze(Array.from({ length: 6 }, (_, i) => {
     const c = CH[i % CH.length]; let x = c.x; let z = c.z;
     for (let t = 0; t < 40; t++) { const a = rng() * 6.28; const r = c.r * (0.1 + rng() * 0.6); x = c.x + Math.cos(a) * r; z = c.z + Math.sin(a) * r * 0.9; if (inside(x, z)) break; }
     return Object.freeze({ x, z, r: 4.2 + rng() * 2.2, rgb: ZONE_RGB[c.hue], wob: rng() * 6, ph: rng(), speed: 0.012 + rng() * 0.01 });
   })));
 }
 // The glow creatures' homes: a handful round each hero crystal (hue-coloured), so they gather where the crystals are.
-export function planCreatures(n = 14) {
-  if (_m3[`c${n}`]) return _m3[`c${n}`];
+/** @param {number} [n] */
+export function planCreatures(n = 14) { return (_crew[`c${n}`] ??= buildCreatures(n)); }
+/** @param {number} n */
+function buildCreatures(n) {
   const hero = planBeauty2('high').hero; const rng = mulberry32(BEAUTY3_SALTS.creature);
-  return (_m3[`c${n}`] = Object.freeze(Array.from({ length: n }, (_, i) => {
+  return (Object.freeze(Array.from({ length: n }, (_, i) => {
     const h = hero[i % hero.length]; const a = rng() * 6.28;
     return Object.freeze({ x: h.x + Math.cos(a) * (h.s * 0.8 + 0.8), z: h.z + Math.sin(a) * (h.s * 0.8 + 0.8), y: 0.7 + rng() * 2.2, hue: h.hue, rgb: ZONE_RGB[h.hue], ph: rng() * 6.28, rate: 0.35 + rng() * 0.4, rad: 0.7 + rng() * 0.9 });
   })));

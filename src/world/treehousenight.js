@@ -7,8 +7,11 @@ import * as P from './treehouseplan.js';
 import { gate } from './treehousecaps.js';
 
 const TAU = Math.PI * 2;
+/** @param {number} v */
 const fr = (v) => v - Math.floor(v);
+/** @param {number} u */
 const sm = (u) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
+/** @param {number} i @param {number} k */
 const hx = (i, k) => fr(Math.sin(i * 127.1 + k * 311.7) * 43758.5453);
 export const NIGHT = Object.freeze({
   stars: Object.freeze({ high: 40, low: 24, lite: 12 }), owls: Object.freeze({ high: 2, low: 2, lite: 1 }), clouds: Object.freeze({ high: 3, low: 2, lite: 0 }),
@@ -16,6 +19,7 @@ export const NIGHT = Object.freeze({
 });
 const CLOUD_AT = Object.freeze([[-5, 2.5, 11], [6, 5.2, -2], [-2, 6.5, -12]]);
 const GLIDE = Object.freeze({ every: 26, len: 4.2 }); // the flying squirrel: one glide each `every` seconds, `len` seconds in the air
+/** @param {string} id */
 const HUT = (id) => /** @type {NonNullable<ReturnType<typeof P.deckOf>> & { hut: NonNullable<NonNullable<ReturnType<typeof P.deckOf>>['hut']> }} */ (P.deckOf(id));
 const WIN = (() => { // the lit windows (the huts' own glass spots, a little proud of the wall) and the bell
   const b = HUT('bakery'); const o = HUT('books'); const c = HUT('crown');
@@ -27,6 +31,7 @@ const WIN = (() => { // the lit windows (the huts' own glass spots, a little pro
 })();
 const BELL_AT = (() => { const c = HUT('crown'); return { x: 0, y: c.y + c.hut.h - 0.9, z: c.hut.z + c.hut.r * 0.95 + 0.28 }; })();
 const CHIMNEY = (() => { const b = HUT('bakery'); return { x: b.hut.x + 0.95, y: b.y + b.hut.h + 1.15, z: b.hut.z + 0.55 }; })();
+/** @param {number} y */
 const TRUNK_R = (y) => (P.OAK.r - ((P.OAK.r - P.OAK.r * 0.62) * y) / P.OAK.h) * 0.97; // the oak's radius at height y (treehouseparts.js drawOak: a tapering 14-sided post)
 const OWLS = Object.freeze([{ a: 1.15, y: 7.4 }, { a: -0.95, y: 6.2 }].map((o) => Object.freeze({ ...o, x: P.OAK.x + (TRUNK_R(o.y) + 0.12) * Math.sin(o.a), z: P.OAK.z + (TRUNK_R(o.y) + 0.12) * Math.cos(o.a), tx: Math.cos(o.a), tz: -Math.sin(o.a), ox: Math.sin(o.a), oz: Math.cos(o.a) })));
 export const HOLLOW = Object.freeze({ x: P.OAK.x - 0.5 * (TRUNK_R(1.7) + 0.04), y: 1.7, z: P.OAK.z + 0.866 * (TRUNK_R(1.7) + 0.04), ox: -0.5, oz: 0.866, every: 23 }); // the friend's knothole in the oak (the lift stage's shader darkens it: treehouseglow.js), facing the Bakery's stairs
@@ -35,23 +40,28 @@ export const BELL_EVERY = 64;
 const SLEEP = (() => { const k = HUT('far'); return { x: k.x - k.w / 2 + 0.55, y: k.y + 0.66, z: k.z + 0.25 }; })(); // the hammock on the far platform (treehousetales.js hammockPlan, copied: the lift stage's file)
 
 /** night slots a rung needs: { big, small } (the creatures Points' extra slots, this module's own Points) */
+/** @typedef {'high' | 'low' | 'lite'} Rung */
+/** @param {Rung} rung @param {boolean} [still] */
 export function nightSlots(rung, still) {
   const o = still ? 0 : NIGHT.squirrel[rung] * 2;
   return { big: NIGHT.owls[rung] * 2 + WIN.length + 1 + 3 + 1 + o, small: NIGHT.stars[rung] + NIGHT.owls[rung] * 2 + 2 + NIGHT.moths[rung] + NIGHT.clouds[rung] * 8 + 1 + NIGHT.smoke[rung] };
 }
 
 // Where the owl's eyes and the raccoon's eyes are at time t (pure, tested): the head turns slowly one way then the other, and she blinks.
+/** @param {number} i @param {number} t @param {boolean} [still] */
 export function eyesAt(i, t, still) {
   const turn = still ? 0 : Math.sin(t * 0.21 + i * 2.4) * 0.8; const blink = still ? 1 : (fr(t / (6.5 + i) + i * 0.3) < 0.025 ? 0 : 1);
   return { turn, open: blink * (1 - 0.35 * Math.abs(turn)) };
 }
 /** the friend in the hollow: peeks for 6 of every 23 s (eyes open, a blink, then gone); k = how much of the eyes show 0..1 */
+/** @param {number} t @param {boolean} [still] */
 export function peekAt(t, still) {
   if (still) return { k: 1, blink: 1 };
   const u = fr(t / HOLLOW.every); const k = sm(u / 0.04) * (1 - sm((u - 0.26) / 0.04)); const b = fr(u * 9) < 0.12 && u > 0.08 && u < 0.2 ? 0 : 1;
   return { k, blink: b };
 }
 /** the flying squirrel's glide at time t: arc between the oak and the friend tree ({ on, x, y, z, yaw, spread }) */
+/** @param {number} t @param {{ on?: boolean, x?: number, y?: number, z?: number, yaw?: number, spread?: number }} [out] */
 export function glideAt(t, out = {}) {
   const c = Math.floor(t / GLIDE.every); const u = (t - c * GLIDE.every - 6) / GLIDE.len; out.on = u >= 0 && u <= 1;
   const dir = c % 2; const a = { x: P.OAK.x - 2.7, y: 11.5, z: P.OAK.z - 0.8 }; const b = { x: -23.2, y: 5.2, z: -6.5 };
@@ -61,6 +71,7 @@ export function glideAt(t, out = {}) {
 }
 
 /** createNight(ctx, env) -> { big, small, draw(t, night, put, away, catPos), sound(t, night, catPos, tone), dispose() }; env: { rung, reducedMotion, dotTexture } */
+/** @param {{ scene: THREE.Scene }} ctx @param {{ rung: Rung, reducedMotion: boolean, dotTexture: () => THREE.Texture }} env */
 export function createNight(ctx, env) {
   const { scene } = ctx; const { rung, reducedMotion: still } = env;
   const N = nightSlots(rung, still); const ns = NIGHT.stars[rung]; const nOwl = NIGHT.owls[rung]; const nCloud = NIGHT.clouds[rung]; const nMoth = NIGHT.moths[rung]; const nSmoke = NIGHT.smoke[rung]; const nSq = still ? 0 : NIGHT.squirrel[rung];
@@ -69,13 +80,18 @@ export function createNight(ctx, env) {
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: env.dotTexture(), alphaTest: 0.02, size: 0.16, sizeAttenuation: true, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   pts.name = 'treehouse:nightsmall'; pts.frustumCulled = false; pts.castShadow = pts.receiveShadow = false; Object.assign(pts.userData, { noMerge: true, noCast: true, noContactShadow: true }); pts.visible = false; scene.add(pts);
   let n = 0; let nowK = 0;
+  /** @param {number} x @param {number} y @param {number} z @param {number} r @param {number} g @param {number} b @param {number} [k] */
   const S = (x, y, z, r, g, b, k = 1) => { const i = n++; pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; const m = k * nowK; col[i * 3] = r * m; col[i * 3 + 1] = g * m; col[i * 3 + 2] = b * m; };
   const stars = Array.from({ length: ns }, (_, i) => { const a = hx(i, 1) * TAU; const el = 0.17 + hx(i, 2) * 0.4; const r = 40; return [P.OAK.x + Math.cos(a) * Math.cos(el) * r, Math.sin(el) * r, P.OAK.z + Math.sin(a) * Math.cos(el) * r, 0.5 + 0.5 * hx(i, 3)]; });
-  const gl = {}; const fly = (j, i, t, o) => { o.x = CLOUD_AT[j][0] + 2.6 * Math.sin(t * 0.09 + j * 2) + 1.1 * Math.sin(t * 0.7 + i * 1.9 + j); o.y = CLOUD_AT[j][1] + 0.55 * Math.sin(t * 0.5 + i * 2.3) + 0.3 * Math.sin(t * 0.13 + j); o.z = CLOUD_AT[j][2] + 2.6 * Math.cos(t * 0.07 + j * 2) + 1.1 * Math.cos(t * 0.6 + i * 1.3); return o; };
+  /** @type {{ x: number, y: number, z: number }} */
+  const gl = { x: 0, y: 0, z: 0 };
+  /** @param {number} j @param {number} i @param {number} t @param {{ x: number, y: number, z: number }} o */ const fly = (j, i, t, o) => { o.x = CLOUD_AT[j][0] + 2.6 * Math.sin(t * 0.09 + j * 2) + 1.1 * Math.sin(t * 0.7 + i * 1.9 + j); o.y = CLOUD_AT[j][1] + 0.55 * Math.sin(t * 0.5 + i * 2.3) + 0.3 * Math.sin(t * 0.13 + j); o.z = CLOUD_AT[j][2] + 2.6 * Math.cos(t * 0.07 + j * 2) + 1.1 * Math.cos(t * 0.6 + i * 1.3); return o; };
 
+  /** @param {number} t @param {number} night @param {(x: number, y: number, z: number, hex: number) => void} put @param {() => void} away */
   function draw(t, night, put, away) { // `put(x, y, z, hex)` and `away()` fill the creatures Points' extra slots, in order, N.big of them
     nowK = night; n = 0; pts.visible = night > 0.02;
-    const on = night > 0.04; const B = (x, y, z, hex, ok = true) => (on && ok ? put(x, y, z, hex) : away());
+    const on = night > 0.04;
+    /** @param {number} x @param {number} y @param {number} z @param {number} hex @param {boolean} [ok] */ const B = (x, y, z, hex, ok = true) => (on && ok ? put(x, y, z, hex) : away());
     for (let i = 0; i < ns; i++) { const s = stars[i]; const tw = still ? 0.8 : 0.65 + 0.35 * Math.sin(t * (0.6 + hx(i, 4)) + i * 3); S(s[0], s[1], s[2], 0.75, 0.85, 1.0, s[3] * tw); }
     for (let i = 0; i < nOwl; i++) { // owls on the oak: a body and a head of dots, two eyes that slide as the head turns and shut in a blink
       const o = OWLS[i]; const e = eyesAt(i, t, still); const br = still ? 0 : 0.012 * Math.sin(t * 1.2 + i);
@@ -86,7 +102,7 @@ export function createNight(ctx, env) {
     B(BELL_AT.x, BELL_AT.y, BELL_AT.z, 0xffe29a); // the lit bell
     { const k = SLEEP; const br = still ? 0 : 0.012 * Math.sin(t * 0.9); B(k.x, k.y + br, k.z - 0.4, 0x1a1c30); B(k.x, k.y - 0.02 + br, k.z, 0x1a1c30); B(k.x, k.y + 0.03 + br, k.z + 0.42, 0x23263c); } // the sleeper in the hammock
     B(CHIMNEY.x, CHIMNEY.y - 0.05, CHIMNEY.z, 0x4a2a24); // the chimney's pot (a dark brick cap over the painted stack on the roof: treehouseglow.js)
-    if (nSq) { const g = glideAt(t, gl); B(g.x, g.y, g.z, 0x4a3a30, g.on && gate.visitor > 0); B(g.x, g.y - 0.1, g.z, 0xa09078, g.on && g.spread > 0.2 && gate.visitor > 0); } // the flying squirrel and its spread skin
+    if (nSq) { const g = /** @type {Required<ReturnType<typeof glideAt>>} */ (glideAt(t, gl)); B(g.x, g.y, g.z, 0x4a3a30, g.on && gate.visitor > 0); B(g.x, g.y - 0.1, g.z, 0xa09078, g.on && g.spread > 0.2 && gate.visitor > 0); } // the flying squirrel and its spread skin
     { const p = peekAt(t, still); const sh = p.k * p.blink * gate.visitor; for (const sd of [-1, 1]) S(HOLLOW.x + HOLLOW.ox * 0.1 + sd * 0.13 * -HOLLOW.oz, HOLLOW.y, HOLLOW.z + HOLLOW.oz * 0.1 + sd * 0.13 * HOLLOW.ox, 0.35, 1.0, 0.45, sh * 1.3); } // glowing eyes, kind and curious
     for (let m = 0; m < nMoth; m++) { // moths round the lanterns nearest the oak's decks
       const L = MOTH_AT[m % MOTH_AT.length]; const a = still ? m : t * (1.6 + 0.3 * m) + m * 2; S(L.x + Math.cos(a) * 0.3, L.y + 0.12 * Math.sin(a * 1.7), L.z + Math.sin(a) * 0.3, 0.9, 0.9, 0.75, still ? 0.7 : 0.55 + 0.45 * Math.sin(a * 5));
@@ -103,6 +119,7 @@ export function createNight(ctx, env) {
     geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
   }
   let hootAt = 8; let tollAt = 20;
+  /** @param {number} t @param {number} night @param {{ x: number, z: number } | null | undefined} catPos @param {(f: number, at: number, dur: number, gain: number, k?: number) => void} tone */
   function sound(t, night, catPos, tone) { // an owl's hoot now and then, a far bell, only at night and only near enough to hear (the caller's `tone(freq, at, dur, gain)` is the game's own audio)
     if (night < 0.5 || still || !catPos) return;
     if (t > hootAt) { const i = Math.floor(t / 20) % Math.max(1, nOwl); const o = OWLS[i] ?? OWLS[0]; hootAt = t + 14 + 12 * hx(Math.floor(t), 9); const near = Math.max(0, 1 - Math.hypot(catPos.x - o.x, catPos.z - o.z) / 34); if (near > 0.05) { tone(400, 0, 0.32, 0.03 * near, 0.85); tone(335, 0.42, 0.55, 0.03 * near, 0.9); } }
