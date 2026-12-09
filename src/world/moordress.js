@@ -490,7 +490,7 @@ function farTorParts() {
       const z = t.z + Math.sin(a) * t.r * drift;
       parts.push(rockPart(x, z, t.r * rs, t.h * tall, 1711 + i * 7 + k, { buried: k === 0 ? 0.4 : 0.15, y0: t.h * foot }));
     });
-    for (let k = 0; k < 1; k++) { // beauty-moor: one fallen rock, not two (far and past the bounds)
+    for (let k = 0; k < 0; k++) { // beauty-moor: no fallen rock at the far tors (past the bounds; the triangles went to MOR-3's stones)
       const a = hash01(t.z, t.x + k, 1771) * Math.PI * 2;
       const d = t.r * (1.15 + 0.35 * hash01(t.x + k, t.z, 1785));
       const rr = 0.4 + 0.35 * hash01(k, t.x, 1799);
@@ -567,5 +567,5 @@ export function addMoorDressing(scene) {
   const paint = paintMesh([...paintParts(), ...beauty.paint], { name: 'groundPaint' });
   scene.add(paint);
   scene.add(dressing);
-  return { dressing, paint };
+  return { dressing, paint, cairns: beauty.cairns, ring: beauty.ring };
 }

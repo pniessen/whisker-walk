@@ -7,16 +7,18 @@
 //     key     the step's name: a new key is a new step      goal    { x, z } the one place the step wants her to reach
 //     caller  { x, z } the character who wants her (Call rings)      take  [{ x, z }] things to take or use (a Twinkle each)
 //     n       a count that changes when she makes progress inside the step      line  () => void  one line from the character (it may say an existing line)
+//     paused  she is busy elsewhere (a ride): the help clock and the camera beat wait      a take point may carry `up`: metres above the ground it lies on
 //     beat    false: no camera beat for this step (a timed moment, or indoors where a beat would look through walls)
 //   A point may carry `level` (the world height it stands at: a roof, a floor above) and a thing to take `id` (a moving one keeps its Twinkle).
+// A story kept in a world area (not placestory/list.js) hooks up through areacues.js.
 import { openStep } from '../cueladder.js';
 import { callRings, pawTrail, pillar, twinkle } from '../cuemarks.js';
 import { Raycaster, Vector3 } from 'three';
 import { frameBeat } from '../cuebeat.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';
 
-/** @typedef {{ x: number, z: number, level?: number, id?: string }} Pt */
-/** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean }} Cue */
+/** @typedef {{ x: number, z: number, level?: number, id?: string, up?: number }} Pt */
+/** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean, paused?: boolean }} Cue */
 /** @typedef {import('../types/placestory.js').StoryHost} StoryHost */
 
 const BEAT_FAR = 10; // metres: a goal nearer than this is already in her view
@@ -105,7 +107,7 @@ export function createStoryCues(host) {
       const id = p.id ?? `${p.x.toFixed(1)},${p.z.toFixed(1)},${p.level ?? ''}`;
       want.add(id);
       let t = stars.get(id);
-      if (!t) { t = twinkle({ x: p.x, y: gy(p), z: p.z }, { reduced }); scene.add(t.obj); stars.set(id, t); }
+      if (!t) { t = twinkle({ x: p.x, y: gy(p) + (p.up ?? 0), z: p.z }, { reduced }); scene.add(t.obj); stars.set(id, t); }
       else if (p.id) { t.obj.position.x = p.x; t.obj.position.z = p.z; } // (a thing adrift)
     }
     for (const [id, t] of stars) if (!want.has(id)) { t.dispose(); stars.delete(id); }
@@ -134,11 +136,11 @@ export function createStoryCues(host) {
     if (aim && me.setAt && !near(aim, me.setAt, MOVED)) { me.setAt = at(aim); me.h.setTarget(me.setAt); }
     if (aim && me.col) { me.col.obj.position.set(aim.x, gy(aim), aim.z); }
     const card = globalThis.document?.querySelector?.('[data-story-card]');
-    const paused = !!(ses.rest || ses.chasing || ses.glimpseHold || ses.fair?.riding || (card && /** @type {HTMLElement} */ (card).style.display !== 'none'));
+    const paused = !!(c.paused || ses.rest|| ses.chasing || ses.glimpseHold || ses.fair?.riding || (card && /** @type {HTMLElement} */ (card).style.display !== 'none'));
     me.h.update(dt, cat, { event, paused });
     me.col?.update(dt, cat);
     if (me.trail && (me.trailLeft -= dt) <= 0) dropTrail();
-    if (me.beatIn > 0 && !event) {
+    if (me.beatIn > 0 && !event && !c.paused) {
       me.beatIn -= dt;
       if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(aim, cat);
     }

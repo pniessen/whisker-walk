@@ -1,6 +1,5 @@
 {
-  "src/boot/walkframe.js::walkFrame": 451,
-  "src/cat/animator.js::pose": 522,
+  "src/cat/animator.js::pose": 518,
   "src/cat/model.js::buildCat": 1196,
   "src/game/avatar.js::createAvatarUpdater": 402,
   "src/game/avatar.js::updateAvatar": 352,
@@ -10,7 +9,6 @@
   "src/game/rooms.js::createRooms": 368,
   "src/game/walk.js::createWalkLifecycle": 945,
   "src/game/walk.js::startWalk": 346,
-  "src/main.js::init": 574,
   "src/traversallive.js::createTraversalLive": 431,
   "src/ui/homebase.js::createHomeBase": 1866
 }
