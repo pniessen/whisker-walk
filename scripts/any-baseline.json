@@ -1,5 +1,5 @@
 {
-  "total": 613,
+  "total": 612,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -204,7 +204,6 @@
     "src/world/holidaydecor.js": 4,
     "src/world/holidayfinds.js": 3,
     "src/world/house.js": 1,
-    "src/world/housealive.js": 1,
     "src/world/housefest.js": 1,
     "src/world/housefinds.js": 1,
     "src/world/houseglow.js": 2,
