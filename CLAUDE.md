@@ -41,7 +41,7 @@ while the other is overloaded. Check both with `node scripts/macs.mjs --once` be
   each); builds stay on the laptop, because their output (dist, a Board pack, a re-recorded start-up figure) must land there.
 - `scripts/remote-run.sh -- npx vitest run` runs this checkout, uncommitted edits included, on the box directly (`docs/build-box.md`).
 - A whole piece of work can go to the box: `scripts/mini-agent.sh start NAME brief.md` runs a helper agent there in its own branch
-  and returns its report, like a subagent's (at most 3 at a time on the box).
+  and returns its report, like a subagent's (at most 5 builders at a time on the box, 6 on the laptop; owner 2026-12-08).
 - Cap test workers so many runs fit (`VITEST_MAX_WORKERS`), and stop any dev server you start, by its own process id, before you finish.
 
 ## Rules that are easy to break
