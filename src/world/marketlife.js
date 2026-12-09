@@ -111,6 +111,16 @@ import { createFest } from './marketfest.js';
 import { nightOn } from './marketnight.js';
 import { bus } from '../events.js';
 
+/** @typedef {import('three').Object3D} Obj3 */
+/** @typedef {{ x: number, y: number, z: number }} Pos3 */
+/** @typedef {{ value: number }} NumUniform */
+/** @typedef {{ lantern: { emissive?: import('three').Color, emissiveIntensity: number }, windows: { emissiveIntensity: number }, windowBoost?: number, packing: { visible: boolean }, baskets: { visible: boolean }, level?: number }} MarketLook */
+/** @typedef {{ uMkPud?: { value: { x: number, y: number, z: number, w: number }[] }, uMkTone: { value: number[] }, uMkDay: { value: import('three').Vector2 }, uMkCat: { value: import('three').Vector3 }, uMkR: NumUniform, uMkSpark: NumUniform, uMkRip: NumUniform, uMkCloud: NumUniform, uMkSway: NumUniform }} MarketReact */
+/** @typedef {{ vista: unknown, update: (...a: unknown[]) => void, dispose: () => void, glow?: number, amp?: number, gust?: number, mood?: { wet?: number } }} Weather */
+/** @typedef {import('../types/walkdeps.js').LiveEntry & { group: Obj3 }} Entry */
+/** @typedef {{ look?: MarketLook, anchors?: { apples?: { x: number, z: number } | null }, flutter?: { uMkAmp: NumUniform, uMkT: NumUniform }[], react?: MarketReact | null, chimneys?: unknown[], bicycle?: Obj3 | null, keepers?: Record<string, { live?: { group?: Obj3 } }>, jobFlags?: { quiet?: boolean, keeperAway?: boolean } }} MarketBuilt */
+/** @typedef {{ dusk?: boolean, scene?: import('three').Scene | null, reducedMotion?: boolean, tier?: import('../types/walkdeps.js').WalkTier | null, season?: string, now?: Date, ground?: { y?: (x: number, z: number) => number } | null, force?: string, weather?: unknown, sun?: unknown, fill?: unknown, festival?: unknown, night?: unknown, vista?: string, vgold?: unknown, rhythm?: string, festive?: string, voice?: string, fest?: unknown, vforce?: unknown, street?: unknown, visits?: unknown, parade?: unknown, people?: unknown, lodNear?: number, critters?: { list?: { type?: string, def?: { labelAs?: string }, fleeing?: boolean, group: Obj3 }[] }, audio?: unknown, log?: unknown, progression?: unknown, jobActive?: boolean, jobSet?: boolean }} MarketCtx */
+
 export const MARKET_BUCKET_ID = 'market-bucket-1';
 const CRATE_KIND = 'applecrate';
 const BASKET_KIND = 'yarnbasket';
@@ -124,7 +134,7 @@ const PLAN_AREA = marketArea();
 // The wool rolls only across calm cobbles: out of every treat stall's watch zone (a metre of margin
 // round it, in its own frame) and off each hide's dash to its treat, so a ball never lands where a stallholder looks
 const DASH_CLEAR = 0.6;
-function woolAvoid(x, z) {
+function woolAvoid(/** @type {number} */ x, /** @type {number} */ z) {
   for (const id of TREAT_STALLS) {
     const s = /** @type {any} */ (stallById(id));
     if (inWatchZone(s, x, z, false)) return true;
@@ -147,9 +157,9 @@ export const BASKET_ROCK = Object.freeze({ amp: (2 * Math.PI) / 180, secs: 1.5, 
 const PARTNER_IN = Object.freeze({ near: 0.15, below: 0.2 });
 const BASKET = MARKET_FIND_ANCHORS.basket;
 
-function findBy(list, key, value) {
+function findBy(/** @type {import('../types/walkdeps.js').LiveEntry[] | undefined | null} */ list, /** @type {'kind' | 'id'} */ key, /** @type {string} */ value) {
   if (!list) return null;
-  for (let i = 0; i < list.length; i++) if (list[i][key] === value) return list[i];
+  for (let i = 0; i < list.length; i++) if (list[i][key] === value) return /** @type {Entry} */ (list[i]);
   return null;
 }
 
@@ -158,12 +168,12 @@ function findBy(list, key, value) {
 // and `sound` are marketfolk.js's and marketsound.js's, or null without a
 // people factory or an audio.
 const KEEPER_ID = 'cheese'; // the cheese stall's keeper, who sits out on a job walk (src/jobs/places/marketdata.js KEEPER_ID)
-export function createMarketLife(area, ctx = {}) {
+export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @type {MarketCtx} */ ({})) {
   setMarketDusk(area, ctx.dusk ? 1 : 0);
   const scene = ctx.scene ?? null;
   const reducedMotion = ctx.reducedMotion ?? false;
   const crateAt = area?.anchors?.apples ?? null;
-  const bucketRow = /** @type {any} */ (MARKET_REGISTRATION.propSet.knockables).find((k) => k.id === MARKET_BUCKET_ID);
+  const bucketRow = /** @type {any} */ (MARKET_REGISTRATION.propSet.knockables).find((/** @type {{ id: string }} */ k) => k.id === MARKET_BUCKET_ID);
   let petals = scene && bucketRow ? createPetals(scene, bucketRow.fallTo) : null;
   let blooms = scene && bucketRow ? createBucketBlooms() : null;
   let bloomsIn = false;
@@ -188,7 +198,7 @@ export function createMarketLife(area, ctx = {}) {
   // beauty pass 5 (marketcreatures.js): the square's small creatures, one pooled Points
   const creatures = scene && react ? createCreatures(scene, { reducedMotion, tier: ctx.tier }) : null;
   // beauty pass 6 (marketweather.js): weather and atmosphere as events: rain, morning mist, golden hour, a festival evening, a gust
-  const weather = scene && react && ctx.force !== 'off' ? createMarketWeather(scene, area, { reducedMotion, tier: ctx.tier, dusk: ctx.dusk, now: ctx.now, weather: ctx.weather, sun: ctx.sun, fill: ctx.fill, force: ctx.force, festival: ctx.festival, night: ctx.night }) : null;
+  const weather = /** @type {Weather | null} */ (/** @type {unknown} */ (scene && react && ctx.force !== 'off' ? createMarketWeather(scene, area, { reducedMotion, tier: ctx.tier, dusk: ctx.dusk, now: ctx.now, weather: ctx.weather, sun: ctx.sun, fill: ctx.fill, force: ctx.force, festival: ctx.festival, night: ctx.night }) : null));
   // beauty pass 7 (marketvista.js): five photogenic spots tuned for the play camera and a golden moment; ctx.vista 'off' is the square without them (a picture's 'before'), ctx.vgold a picture's quick moment
   const vista = weather && ctx.vista !== 'off' ? createVista({ reducedMotion, force: !!ctx.vgold }) : null;
   // beauty pass 10 (marketrhythm.js): the square's people and rhythm, one pooled Points and the stallholders' left arm
@@ -198,7 +208,7 @@ export function createMarketLife(area, ctx = {}) {
   // beauty pass 12 (marketvoice.js): her voice and moves. The game's own events, heard here once each frame: a meow (the 'call' tip) and a landing
   let meowed = false;
   let landed = false;
-  const offVoice = fest || rhythm ? [bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; }), bus.on('pounce:land', () => { landed = true; })] : [];
+  const offVoice = fest || rhythm ? [bus.on('tip:did', (/** @type {{ id?: string } | null} */ e) => { if (e && e.id === 'call') meowed = true; }), bus.on('pounce:land', () => { landed = true; })] : [];
   let greeted = false;
   const still = reducedMotion || lite;
   const smoke = scene && !lite && area?.chimneys?.length ? createRoofsSmoke(scene, area.chimneys, { reducedMotion }) : null;
@@ -228,7 +238,7 @@ export function createMarketLife(area, ctx = {}) {
   // PLACE JOBS (src/jobs/places/market.js): WHILE a job runs the stallholders' treats and the cheese stall's own keeper sit out (the job's seller stands in for him: area.jobFlags,
   // read by marketlive.js actionFor and below): jobQuiet. The job's ending already lets the keeper back (jobFlags.keeperAway = false). restoreErrand() gives a dealt job's walk its missions.
   const jobFlags = area?.jobFlags ?? null;
-  const makeErrands = () => (scene ? createErrands({ scene, ground: ctx.ground, area, log, progression, reducedMotion, tink: (d) => sound?.voice('tink', d) }) : null);
+  const makeErrands = () => (scene ? createErrands({ scene, ground: ctx.ground, area, log, progression, reducedMotion, tink: (/** @type {number} */ d) => sound?.voice('tink', d) }) : null);
   let errands = ctx.jobActive && !ctx.jobSet ? null : makeErrands(); // (on a job set walk the missions wait their turn, jobgate.js)
 
   // the bicycle
@@ -238,9 +248,9 @@ export function createMarketLife(area, ctx = {}) {
   let inBasket = false;
   const partnersIn = new Set(); // remotes' entries in the basket now (a partner who left is dropped)
   let listNow = /** @type {unknown[] | null} */ (null); // the remotes' list this frame, for dropGone
-  const dropGone = (e) => { if (!listNow || !listNow.includes(e)) partnersIn.delete(e); };
+  const dropGone = (/** @type {unknown} */ e) => { if (!listNow || !listNow.includes(e)) partnersIn.delete(e); };
 
-  function stillness(dt, p, resting) {
+  function stillness(/** @type {number} */ dt, /** @type {Pos3} */ p, /** @type {boolean} */ resting) {
     const moved = !restAt.set || Math.hypot(p.x - restAt.x, p.y - restAt.y, p.z - restAt.z) >= STILL_EPS;
     if (moved || (restWas && !resting)) {
       restAt.x = p.x;
@@ -255,7 +265,7 @@ export function createMarketLife(area, ctx = {}) {
   }
 
   // her speed: her paws' over the frame (a snap keeps the last)
-  function speedOf(dt, p) {
+  function speedOf(/** @type {number} */ dt, /** @type {Pos3} */ p) {
     if (last.set && dt > 0) {
       const v = Math.hypot(p.x - last.x, p.z - last.z) / dt;
       if (v <= SNAP_SPEED) last.speed = v;
@@ -267,7 +277,7 @@ export function createMarketLife(area, ctx = {}) {
   }
 
   // the nearest pigeon that took off this frame, within 3 m or not (findAt judges)
-  function pigeonsUp(p) {
+  function pigeonsUp(/** @type {Pos3 | null} */ p) {
     let best = Infinity;
     for (let i = 0; i < pigeons.length; i++) {
       const c = pigeons[i];
@@ -291,7 +301,7 @@ export function createMarketLife(area, ctx = {}) {
     rockT = 0;
   }
 
-  function rocking(dt) {
+  function rocking(/** @type {number} */ dt) {
     if (rockT < 0 || !bicycle) return;
     rockT += dt;
     if (rockT >= BASKET_ROCK.secs) {
@@ -303,11 +313,11 @@ export function createMarketLife(area, ctx = {}) {
     bicycle.rotation.x = rockFrom + BASKET_ROCK.amp * k * Math.sin(2 * Math.PI * BASKET_ROCK.hz * rockT);
   }
 
-  const atBasket = (p) => !!p && Math.hypot(p.x - BASKET.x, p.z - BASKET.z) <= 0.05;
+  const atBasket = (/** @type {{ x: number, z: number } | null | undefined} */ p) => !!p && Math.hypot(p.x - BASKET.x, p.z - BASKET.z) <= 0.05;
 
   // her landing, and her partners'
-  function basket(catPos, session) {
-    const now = atBasket(session?.perched);
+  function basket(/** @type {Pos3 | null} */ catPos, /** @type {import('../types/walkdeps.js').LiveSession | null} */ session) {
+    const now = atBasket(/** @type {{ x: number, z: number } | null | undefined} */ (/** @type {unknown} */ (session?.perched)));
     if (now && !inBasket) {
       errands?.bellRung();
       rock();
@@ -321,7 +331,7 @@ export function createMarketLife(area, ctx = {}) {
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       const q = e?.group?.position;
-      const isIn = !!q && Math.hypot(q.x - BASKET.x, q.z - BASKET.z) <= PARTNER_IN.near && (e.h ?? 0) >= BASKET.y - PARTNER_IN.below;
+      const isIn = !!q && Math.hypot(q.x - BASKET.x, q.z - BASKET.z) <= PARTNER_IN.near && (/** @type {number | undefined} */ (e.h) ?? 0) >= BASKET.y - PARTNER_IN.below;
       if (isIn && !partnersIn.has(e)) {
         partnersIn.add(e);
         rock();
@@ -341,8 +351,8 @@ export function createMarketLife(area, ctx = {}) {
     meow() { meowed = true; }, land() { landed = true; }, // beauty pass 12: a picture's or a test's own meow and landing
     get vista() { return vista; }, // beauty pass 7: the vista (state, done), for the tests and the pictures
     // Couch play's cat two (src/coop/finds.js), once a frame: its spot, speed and mouth for the six missions; null when it leaves.
-    second(p, session = null) { errands?.second(p, session); },
-    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {import('../types/walkdeps.js').LiveSession | null} */ (null)) {
+    second(/** @type {Pos3 | null} */ p, session = null) { errands?.second(p, session); },
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = /** @type {import('../types/walkdeps.js').LiveSession | null} */ (null)) {
       if (disposed) return;
       if (jobFlags) { const keeper = area.keepers?.[KEEPER_ID]?.live?.group; if (keeper && keeper.visible === jobFlags.keeperAway) keeper.visible = !jobFlags.keeperAway; }
       for (const u of flutter) u.uMkT.value = t;
