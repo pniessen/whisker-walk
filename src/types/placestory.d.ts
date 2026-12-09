@@ -142,6 +142,8 @@ export interface StoryLive {
   dispose?(): void;
   /** true when only the story's own prompt offers its things (the walk's own "pick up" of them is put away) */
   ownItems?: boolean;
+  /** where the open step points (what the glints show): near one, other offers keep quiet (game/stepnear.js) */
+  targets?(): { x: number; z: number }[];
   /** true while a part of a story is being played: pick-ups and new-skill cards wait for it */
   busy?(): boolean;
 }

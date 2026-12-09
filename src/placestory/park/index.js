@@ -83,6 +83,7 @@ export function start(host) {
 
   const live = {
     ownItems: true,
+    targets: () => stage?.targets?.() ?? [],
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {At} */ p) {
       clock += dt;
       const sp = walk.player?.speed ?? 0;

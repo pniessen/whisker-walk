@@ -149,7 +149,6 @@ export function createHud() {
   root.innerHTML = `
     <div class="hud-top">
       <div class="hud-top-row"><div class="hud-points" role="group" aria-label="Paw points">${PAW} <span id="hud-points-value">0</span></div>${soundButtonHtml()}</div>
-      <div class="hud-rank" id="hud-rank"></div>
     </div>
     <div class="hud-map" id="hud-map"><div class="hud-area" id="hud-area"></div></div>
     <div class="hud-roster hidden" id="hud-roster"></div>
@@ -167,7 +166,6 @@ export function createHud() {
   `;
   const pointsEl = /** @type {HTMLElement} */ (root.querySelector('#hud-points-value'));
   const areaEl = /** @type {HTMLElement} */ (root.querySelector('#hud-area')); const sound = bindSoundButton(root);
-  const rankEl = /** @type {HTMLElement} */ (root.querySelector('#hud-rank'));
   const mapEl = /** @type {HTMLElement} */ (root.querySelector('#hud-map'));
   const toastsEl = /** @type {HTMLElement} */ (root.querySelector('#hud-toasts'));
   // TV mode: the key strip becomes the pad's, with button pictures, while the pad is the input.
@@ -271,18 +269,8 @@ export function createHud() {
     setArea(name) { areaEl.textContent = name; },
     // Where the corner map's canvas goes (createMinimap's host).
     get mapHost() { return mapEl; },
-    // The cup and the title in spans of their own: on the narrowest phones
-    // the rank folds into the points pill without its cup (style.css).
-    setRank(title) { if (shownRank && shownRank !== title) themeCue('hook'); shownRank = title; // a new rank: the theme's hook
-      rankEl.textContent = '';
-      const cup = document.createElement('span');
-      cup.className = 'rank-cup';
-      cup.textContent = '🏆 ';
-      const name = document.createElement('span');
-      name.className = 'rank-title';
-      name.textContent = title;
-      rankEl.append(cup, name);
-    },
+    // The walk draws no rank (the owner, 2026-12-08): it is in the home Menu. This only plays the theme's hook when the title changes.
+    setRank(title) { if (shownRank && shownRank !== title) themeCue('hook'); shownRank = title; },
     // tappable: on touch devices there's no E key, so the prompt pill itself
     // becomes a button — strip the "E — " keyboard-hint prefix for display
     // and fire onPromptTap handlers when it's tapped. Desktop keeps the

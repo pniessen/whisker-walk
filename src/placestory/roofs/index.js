@@ -343,6 +343,7 @@ export function start(host) {
       last.x = p.x; last.y = p.y; last.z = p.z;
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
+    targets: () => (doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps)),
     interact() { act(host.cat.position)?.run(); },
     jump() {
       const p = host.cat.position;
