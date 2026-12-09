@@ -42,7 +42,7 @@ export const COLLIDER_STEP = 0.25;
 export const TALL_H = 1.6;
 const LAWN_MARGIN = 12;
 const freeze = Object.freeze;
-/** @template {object} T @param {readonly T[]} list */
+/** @param {readonly object[]} list @returns {any} */
 const frozenAll = (list) => freeze(list.map((o) => freeze(o)));
 
 export const HOUSE_LEVELS = frozenAll(/** @type {{ id: string, y: number }[]} */ ([
@@ -75,7 +75,7 @@ export const HOUSE_STAIRS = frozenAll(/** @type {import('../types/houseplan.js')
 
 // The old levels' links (the level drawing's neighbours). The wing's stair is not one: its zones
 // join the old house by position (zoneAt, WING_JOINS), so the old levels draw exactly as before.
-export const LEVEL_LINKS = freeze(HOUSE_STAIRS.filter((s) => !WING_STAIRS.some((w) => w.id === s.id)).map((s) => freeze([s.from, s.to])));
+export const LEVEL_LINKS = freeze(HOUSE_STAIRS.filter((/** @type {import('../types/houseplan.js').Stair} */ s) => !WING_STAIRS.some((w) => w.id === s.id)).map((/** @type {import('../types/houseplan.js').Stair} */ s) => freeze([s.from, s.to])));
 
 // `axis` is the wall line's fixed coordinate: 'x' means the wall runs along z at x.
 export const HOUSE_DOORWAYS = frozenAll(/** @type {import('../types/houseplan.js').Doorway[]} */ ([
@@ -167,11 +167,11 @@ export const HOUSE_SPAWN = freeze({ x: HOUSE_FRONT_DOOR.arrive.x, z: HOUSE_FRONT
 // circle would cross the shut door and the hall lamp.
 export const HOUSE_KITTEN_HOME = freeze({ x: 0, z: 7.5 });
 
-const levelY = (/** @type {string} */ id) => /** @type {{ y: number }} */ (HOUSE_LEVELS.find((l) => l.id === id)).y;
-const roomById = (/** @type {string} */ id) => /** @type {import('../types/houseplan.js').Room} */ (HOUSE_ROOMS.find((r) => r.id === id));
+const levelY = (/** @type {string} */ id) => /** @type {{ y: number }} */ (HOUSE_LEVELS.find((/** @type {{ id: string, y: number }} */ l) => l.id === id)).y;
+const roomById = (/** @type {string} */ id) => /** @type {import('../types/houseplan.js').Room} */ (HOUSE_ROOMS.find((/** @type {import('../types/houseplan.js').Room} */ r) => r.id === id));
 // The same lookups over any plan (the engine takes its plan as an argument; the Old House is the default).
-const levelYOf = (/** @type {import('../types/houseplan.js').Plan} */ plan) => (plan === OLD_HOUSE_PLAN ? levelY : (/** @type {string} */ id) => /** @type {{ y: number }} */ (plan.levels.find((l) => l.id === id)).y);
-const roomByIdOf = (/** @type {import('../types/houseplan.js').Plan} */ plan) => (plan === OLD_HOUSE_PLAN ? roomById : (/** @type {string} */ id) => /** @type {import('../types/houseplan.js').Room} */ (plan.rooms.find((r) => r.id === id)));
+const levelYOf = (/** @type {import('../types/houseplan.js').Plan} */ plan) => (plan === OLD_HOUSE_PLAN ? levelY : (/** @type {string} */ id) => /** @type {{ y: number }} */ (plan.levels.find((/** @type {{ id: string, y: number }} */ l) => l.id === id)).y);
+const roomByIdOf = (/** @type {import('../types/houseplan.js').Plan} */ plan) => (plan === OLD_HOUSE_PLAN ? roomById : (/** @type {string} */ id) => /** @type {import('../types/houseplan.js').Room} */ (plan.rooms.find((/** @type {import('../types/houseplan.js').Room} */ r) => r.id === id)));
 
 // ---- lamps ----
 
@@ -412,7 +412,7 @@ function footprint(/** @type {import('../types/houseplan.js').Piece} */ f) {
   return { minX: f.x - hx, maxX: f.x + hx, minZ: f.z - hz, maxZ: f.z + hz };
 }
 // Every ledge row's top: its footprint at its level's height plus its own.
-export const HOUSE_LEDGES = frozenAll(HOUSE_FURNITURE.filter((f) => f.ledge).map((f) => ({
+export const HOUSE_LEDGES = frozenAll(HOUSE_FURNITURE.filter((/** @type {import('../types/houseplan.js').Piece} */ f) => f.ledge).map((/** @type {import('../types/houseplan.js').Piece} */ f) => ({
   id: f.id, room: f.room, level: f.level, ...footprint(f), y: levelY(f.level) + f.h,
 })));
 
@@ -483,14 +483,14 @@ export function houseLedgeGuards(scale = 1) {
   const tops = /** @type {Record<string, import('../types/houseplan.js').Circle[]>} */ ({});
   for (const l of HOUSE_LEDGES) {
     const room = roomById(l.room);
-    const tall = /** @type {{ h: number }} */ (HOUSE_FURNITURE.find((q) => q.id === l.id)).h >= TALL_H;
+    const tall = /** @type {{ h: number }} */ (HOUSE_FURNITURE.find((/** @type {import('../types/houseplan.js').Piece} */ q) => q.id === l.id)).h >= TALL_H;
     for (const e of edgesOf(l)) {
       const at = e[4] ? e[0] : e[1]; // the edge's line
       const wall = e[4] ? (e[4] < 0 ? room.minX : room.maxX) : (e[5] < 0 ? room.minZ : room.maxZ);
       if (Math.abs(at - wall) <= WALL_BACK) continue;
       const row = /** @type {import('../types/houseplan.js').Circle[]} */ ([]);
       guardRow(row, e, 0, ledgeStandoff(key), l.level);
-      feet.push(...row.filter((c) => !HOUSE_LEDGES.some((q) => q !== l && q.level === l.level && onRect(q, c.x, c.z, 1e-6))));
+      feet.push(...row.filter((c) => !HOUSE_LEDGES.some((/** @type {import('../types/houseplan.js').Ledge} */ q) => q !== l && q.level === l.level && onRect(q, c.x, c.z, 1e-6))));
       let reach = tall ? LEDGE_RIM : 0;
       for (const t of HOUSE_LEDGES) if (t.level === l.level && t.y > l.y + 0.3) reach = Math.max(reach, faceReach(l, e, t, key));
       if (reach > 0) guardRow(tops[l.id] || (tops[l.id] = []), e, RIM_OUT, reach, l.level);
@@ -519,7 +519,7 @@ function groundSpec(/** @type {import('../types/houseplan.js').Plan} */ plan, /*
     const outer = { minX: plan.bounds.minX - LAWN_MARGIN, maxX: plan.bounds.maxX + LAWN_MARGIN, minZ: plan.bounds.minZ - LAWN_MARGIN, maxZ: plan.bounds.maxZ + LAWN_MARGIN };
     // the lawn is cut out where the ground drops: the sunk rooms (the Old House's cellar) and the stairs down to them
     const sunk = (/** @type {string} */ id) => levelY(id) < LAWN_Y - 1e-9;
-    const holes = [...plan.rooms.filter((r) => sunk(r.level)), ...plan.stairs.filter((s) => sunk(s.from) || sunk(s.to)).map(stairRect)];
+    const holes = [...plan.rooms.filter((/** @type {import('../types/houseplan.js').Room} */ r) => sunk(r.level)), ...plan.stairs.filter((/** @type {import('../types/houseplan.js').Stair} */ s) => sunk(s.from) || sunk(s.to)).map(stairRect)];
     for (const r of rectMinus(outer, holes)) {
       const z = (r.minZ + r.maxZ) / 2;
       strips.push(terrain({ x0: r.minX, z0: z, x1: r.maxX, z1: z, width: r.maxZ - r.minZ, y: LAWN_Y }));
@@ -570,7 +570,7 @@ function wallFeet(/** @type {import('../types/houseplan.js').Plan} */ plan) {
     }
     if (s.kind !== 'stair') continue; // only walls and stair sides get a foot (step 2's attic beams hang overhead)
     // a stair's side: its slope along it (no further, so the stair's own mouths keep their ramp)
-    const st = /** @type {import('../types/houseplan.js').Stair} */ (plan.stairs.find((q) => q.id === s.owner));
+    const st = /** @type {import('../types/houseplan.js').Stair} */ (plan.stairs.find((/** @type {import('../types/houseplan.js').Stair} */ q) => q.id === s.owner));
     const sl = Math.hypot(st.x1 - st.x0, st.z1 - st.z0);
     const at = (/** @type {number} */ x, /** @type {number} */ z) => ((x - st.x0) * (st.x1 - st.x0) + (z - st.z0) * (st.z1 - st.z0)) / (sl * sl);
     const ya = levelY(st.from) + (levelY(st.to) - levelY(st.from)) * at(s.x0, s.z0);
@@ -604,13 +604,13 @@ export function stairAt(/** @type {number} */ x, /** @type {number} */ z) {
 // A room's zone: the wing's rooms name theirs, every old room is its level's.
 export const zoneOfRoom = (/** @type {import('../types/houseplan.js').Room} */ r) => r.zone ?? r.level;
 export const HOUSE_ZONES = frozenAll([
-  ...HOUSE_LEVELS.map((l) => ({ id: l.id, level: l.id, wing: false })),
+  ...HOUSE_LEVELS.map((/** @type {{ id: string, y: number }} */ l) => ({ id: l.id, level: l.id, wing: false })),
   ...WING_ZONES.map((z) => ({ id: z.id, level: z.level, wing: true })),
 ]);
 const WING_ZONE_IDS = /** @type {Set<string>} */ (new Set(WING_ZONES.map((z) => z.id)));
 export const isWingZone = (/** @type {string} */ id) => WING_ZONE_IDS.has(id);
-const wingStair = /** @type {import('../types/houseplan.js').Stair} */ (HOUSE_STAIRS.find((s) => s.id === 'wing'));
-const wonderStair = /** @type {import('../types/houseplan.js').Stair} */ (HOUSE_STAIRS.find((s) => s.id === 'wonderstair'));
+const wingStair = /** @type {import('../types/houseplan.js').Stair} */ (HOUSE_STAIRS.find((/** @type {import('../types/houseplan.js').Stair} */ s) => s.id === 'wing'));
+const wonderStair = /** @type {import('../types/houseplan.js').Stair} */ (HOUSE_STAIRS.find((/** @type {import('../types/houseplan.js').Stair} */ s) => s.id === 'wonderstair'));
 // The wing zone she is in, by where she stands (not by her paws' height: the wing's floors share
 // heights with the old levels): a wing room's, or on the wing stair the zone of her half of it.
 // null anywhere else, and the old levels read their own height as they always did.
@@ -640,7 +640,7 @@ export const LID_T = 0.16;
 export const LID_OVER = 0.15; // past the walls' outer faces
 function cellarLid() {
   const room = roomById('cellar');
-  const st = /** @type {import('../types/houseplan.js').Stair} */ (HOUSE_STAIRS.find((q) => q.to === 'cellar'));
+  const st = /** @type {import('../types/houseplan.js').Stair} */ (HOUSE_STAIRS.find((/** @type {import('../types/houseplan.js').Stair} */ q) => q.to === 'cellar'));
   const h = WALL_T / 2;
   const len = Math.hypot(st.x1 - st.x0, st.z1 - st.z0);
   const ux = (st.x1 - st.x0) / len;
@@ -717,7 +717,7 @@ function along(/** @type {import('../types/houseplan.js').Edge} */ edge, /** @ty
 function stairOpenings(/** @type {import('../types/houseplan.js').Room} */ room, /** @type {import('../types/houseplan.js').Edge} */ edge, /** @type {import('../types/houseplan.js').Stair[]} */ stairs) {
   const out = [];
   for (const s of stairs) {
-    const ends = [[s.x0, s.z0, s.from], [s.x1, s.z1, s.to]];
+    const ends = /** @type {[number, number, string][]} */ ([[s.x0, s.z0, s.from], [s.x1, s.z1, s.to]]);
     for (const [px, pz, level] of ends) {
       if (level !== room.level) continue;
       // the stair must run across this edge, not along it
@@ -738,38 +738,38 @@ function buildSections(/** @type {import('../types/houseplan.js').Plan} */ plan,
   const levelY = levelYOf(plan);
   const roomById = roomByIdOf(plan);
   const HOUSE_ROOMS = plan.rooms;
-  const sameLevelAt = (/** @type {number} */ x, /** @type {number} */ z, /** @type {string} */ level) => HOUSE_ROOMS.some((r) => r.level === level && inRect(r, x, z)); // a room of THIS level at the spot (a stacked plan's others lie over or under it)
+  const sameLevelAt = (/** @type {number} */ x, /** @type {number} */ z, /** @type {string} */ level) => HOUSE_ROOMS.some((/** @type {import('../types/houseplan.js').Room} */ r) => r.level === level && inRect(r, x, z)); // a room of THIS level at the spot (a stacked plan's others lie over or under it)
   const HOUSE_DOORWAYS = plan.doorways;
   const HOUSE_WINDOWS = plan.windows;
   const sections = [];
   const make = (/** @type {object} */ o) => freeze({ window: null, ...o });
-  HOUSE_ROOMS.forEach((room, ri) => {
+  HOUSE_ROOMS.forEach((/** @type {import('../types/houseplan.js').Room} */ room, /** @type {number} */ ri) => {
     const y = levelY(room.level);
     const wallH = room.wallH ?? WALL_H; if (room.open) return; // a tall room or a low rail (a deck); a room with no walls (a patio): a floor and nothing round it
     for (const side of EDGES) {
       const edge = edgeOf(room, side);
       // an edge shared with an earlier room on this level is that room's to draw
-      const shared = HOUSE_ROOMS.slice(0, ri).some((q) => q.level === room.level && EDGES.some((sd) => {
+      const shared = HOUSE_ROOMS.slice(0, ri).some((/** @type {import('../types/houseplan.js').Room} */ q) => q.level === room.level && EDGES.some((sd) => {
         const o = edgeOf(q, sd);
         return o.run === edge.run && Math.abs(o.fixed - edge.fixed) < 1e-9 && Math.min(o.hi, edge.hi) - Math.max(o.lo, edge.lo) > 1e-9;
       }));
       if (shared) continue;
-      const doors = HOUSE_DOORWAYS.filter((d) => d.rooms.includes(room.id) && (edge.run === 'z' ? d.axis === 'x' && Math.abs(d.x - edge.fixed) < 1e-9 : d.axis === 'z' && Math.abs(d.z - edge.fixed) < 1e-9));
-      const doorSpans = doors.map((d) => { const c = edge.run === 'z' ? d.z : d.x; return [c - d.width / 2, c + d.width / 2]; });
+      const doors = HOUSE_DOORWAYS.filter((/** @type {import('../types/houseplan.js').Doorway} */ d) => d.rooms.includes(room.id) && (edge.run === 'z' ? d.axis === 'x' && Math.abs(d.x - edge.fixed) < 1e-9 : d.axis === 'z' && Math.abs(d.z - edge.fixed) < 1e-9));
+      const doorSpans = doors.map((/** @type {import('../types/houseplan.js').Doorway} */ d) => { const c = edge.run === 'z' ? d.z : d.x; return [c - d.width / 2, c + d.width / 2]; });
       const openings = [...doorSpans, ...stairOpenings(room, edge, stairs)];
       let k = 0;
       for (const [a, b] of solidRuns(edge.lo, edge.hi, openings)) {
-        const runWins = plan.windowEach ? HOUSE_WINDOWS.filter((w) => w.room === room.id && w.side === side && w.at - w.width / 2 >= a - 1e-9 && w.at + w.width / 2 <= b + 1e-9).sort((p, q) => p.at - q.at) : [];
+        const runWins = plan.windowEach ? HOUSE_WINDOWS.filter((/** @type {import('../types/houseplan.js').Win} */ w) => w.room === room.id && w.side === side && w.at - w.width / 2 >= a - 1e-9 && w.at + w.width / 2 <= b + 1e-9).sort((/** @type {import('../types/houseplan.js').Win} */ p, /** @type {import('../types/houseplan.js').Win} */ q) => p.at - q.at) : [];
         for (const [pa, pb] of plan.windowEach ? windowPieces(a, b, runWins, pieces, SECTION_MAX) : pieces(a, b)) {
           const seg = along(edge, pa, pb);
           const probe = side === 'n' ? [(seg.x0 + seg.x1) / 2, seg.z0 - 0.5] : side === 's' ? [(seg.x0 + seg.x1) / 2, seg.z0 + 0.5]
             : side === 'w' ? [seg.x0 - 0.5, (seg.z0 + seg.z1) / 2] : [seg.x0 + 0.5, (seg.z0 + seg.z1) / 2];
           const outer = !sameLevelAt(probe[0], probe[1], room.level);
-          const window = HOUSE_WINDOWS.find((w) => w.room === room.id && w.side === side && w.at - w.width / 2 >= pa - 1e-9 && w.at + w.width / 2 <= pb + 1e-9) ?? null;
+          const window = HOUSE_WINDOWS.find((/** @type {import('../types/houseplan.js').Win} */ w) => w.room === room.id && w.side === side && w.at - w.width / 2 >= pa - 1e-9 && w.at + w.width / 2 <= pb + 1e-9) ?? null;
           sections.push(make({ id: `${room.id}-${side}-${k++}`, kind: 'wall', level: room.level, owner: room.id, side, ...seg, base: y, height: wallH, stub: STUB_H, outer, window }));
         }
       }
-      for (const d of doors.filter((q) => !q.open)) { // an open doorway (a plan's open-plan join) has no wall over it either
+      for (const d of doors.filter((/** @type {import('../types/houseplan.js').Doorway} */ q) => !q.open)) { // an open doorway (a plan's open-plan join) has no wall over it either
         const c = edge.run === 'z' ? d.z : d.x;
         const seg = along(edge, c - d.width / 2, c + d.width / 2);
         sections.push(make({ id: `${room.id}-${side}-${k++}`, kind: 'lintel', level: room.level, owner: room.id, side, ...seg, base: y + (plan.doorH ?? DOOR_H), height: Math.max(0.1, wallH - (plan.doorH ?? DOOR_H)), stub: 0, outer: false })); // a plan may set its doors' height (a house built bigger)
@@ -778,7 +778,7 @@ function buildSections(/** @type {import('../types/houseplan.js').Plan} */ plan,
       // its top to the wall's, so the stair never shows through from across the library. A
       // lintel: it sinks to nothing when the camera on the stair looks back at her.
       // the same over the kids' wardrobe in the kids' north wall (the wonder stair's mouth), when the plan has the wing
-      for (const B of [plan.secret ? SECRET_BOOKCASE : null, plan.wing?.wardrobe ?? null]) {
+      for (const B of /** @type {(typeof SECRET_BOOKCASE)[]} */ ([plan.secret ? SECRET_BOOKCASE : null, plan.wing?.wardrobe ?? null])) {
         for (const [a, b] of B ? stairOpenings(room, edge, stairs) : []) {
           if (edge.run !== 'x' || Math.abs(edge.fixed - B.z) > 1e-9 || Math.abs(a - (B.x - B.w / 2)) > 1e-9 || Math.abs(b - (B.x + B.w / 2)) > 1e-9) continue;
           sections.push(make({ id: `${room.id}-${side}-${k++}`, kind: 'lintel', level: room.level, owner: room.id, side, ...along(edge, a, b), base: y + B.h, height: WALL_H - B.h, stub: 0, outer: false }));
@@ -795,9 +795,9 @@ function buildSections(/** @type {import('../types/houseplan.js').Plan} */ plan,
     // a stair named like a room (the cellar stair) gets its own id stem
     const stem = roomById(s.id) ? `${s.id}stair` : s.id;
     // the two long edges, named by the side they face
-    const edges = alongZ
+    const edges = /** @type {[string, number, number][]} */ (alongZ
       ? [['w', s.x0 - hw, -1], ['e', s.x0 + hw, 1]]
-      : [['n', s.z0 - hw, -1], ['s', s.z0 + hw, 1]];
+      : [['n', s.z0 - hw, -1], ['s', s.z0 + hw, 1]]);
     for (const [side, fixed, dir] of edges) {
       const n = Math.max(1, Math.ceil(Math.hypot(s.x1 - s.x0, s.z1 - s.z0) / SECTION_MAX - 1e-9));
       for (let k = 0; k < n; k++) {
@@ -908,10 +908,10 @@ const planned = new WeakMap();
 export function planOf(plan = OLD_HOUSE_PLAN) {
   if (plan === OLD_HOUSE_PLAN) return plan;
   if (planned.has(plan)) return planned.get(plan);
-  const levelIds = plan.levels.map((l) => l.id);
+  const levelIds = plan.levels.map((/** @type {{ id: string, y: number }} */ l) => l.id);
   const full = freeze({
-    links: freeze(plan.stairs.map((s) => freeze([s.from, s.to]))),
-    zones: frozenAll(levelIds.map((id) => ({ id, level: id, wing: false }))),
+    links: freeze(plan.stairs.map((/** @type {import('../types/houseplan.js').Stair} */ s) => freeze([s.from, s.to]))),
+    zones: frozenAll(levelIds.map((/** @type {string} */ id) => ({ id, level: id, wing: false }))),
     spawn: freeze({ x: plan.frontDoor.arrive.x, z: plan.frontDoor.arrive.z }),
     furniture: freeze([]),
     lamps: freeze([]),
@@ -938,7 +938,7 @@ export function withPlan(/** @type {import('../types/houseplan.js').Plan} */ giv
   const prev = active;
   active = planOf(given);
   try {
-    return fn(active);
+    return fn(/** @type {import('../types/houseplan.js').Plan} */ (active));
   } finally {
     active = prev;
   }

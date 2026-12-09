@@ -6,7 +6,8 @@ import * as THREE from 'three';
 /** @typedef {ReturnType<typeof pieceBuffer>} Pb */
 /** @typedef {ReturnType<typeof lookFor>} Look */
 /** @typedef {{ n: number[], r: number[], u: number[] }} FaceDef */
-/** @typedef {THREE.Mesh<any, any>} Piece */
+/** @typedef {THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>} Piece */
+/** @typedef {THREE.BufferGeometry & { parameters: { width: number, height: number, depth: number } }} Boxed */
 
 // =============================================================================
 // polish-docks2: warehouses with character.
@@ -135,7 +136,7 @@ export function pieceBuffer() {
     const hn = Math.abs(dot(half, f.n));
     /** @param {number} sr @param {number} su */
     const at = (sr, su) => [0, 1, 2].map((k) => c[k] + f.n[k] * hn + f.r[k] * hr * sr + f.u[k] * hu * su);
-    const lo = /** @type {Vec3} */ (/** @type {any} */ (rgb).bottom ?? rgb), hi = /** @type {Vec3} */ (/** @type {any} */ (rgb).top ?? rgb);
+    const lo = /** @type {Vec3} */ (/** @type {{ bottom?: Vec3, top?: Vec3 }} */ (rgb).bottom ?? rgb), hi = /** @type {Vec3} */ (/** @type {{ bottom?: Vec3, top?: Vec3 }} */ (rgb).top ?? rgb);
     const colors = f.u[1] !== 0 ? [lo, lo, hi, hi] : [lo, lo, lo, lo];
     quad([at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)], f.n, colors, uvScale, f, uvFixed);
   }
@@ -321,7 +322,7 @@ function bakeBody(w, d, h, rows, look, coping) {
   // Authored from the ground up; the body mesh sits at y = h / 2.
   geo.translate(0, -h / 2, 0);
   // viewclear2 reads the footprint off children[0].geometry.parameters.
-  /** @type {any} */ (geo).parameters = { width: w, height: h, depth: d };
+  /** @type {Boxed} */ (geo).parameters = { width: w, height: h, depth: d };
   return geo;
 }
 
@@ -404,7 +405,7 @@ function bakeLintel(lintel, panes, w, d, h, look) {
   const lp = lintel.position;
   const trim = pieceBuffer();
   for (const p of panes) {
-    const gable = p.geometry.parameters.width < p.geometry.parameters.depth;
+    const gable = /** @type {Boxed} */ (p.geometry).parameters.width < /** @type {Boxed} */ (p.geometry).parameters.depth;
     if (gable) {
       const s = Math.sign(p.position.x);
       trimPane(trim, 'x', s, s * w / 2, p.position.z, p.position.y, look);
@@ -522,7 +523,7 @@ function hoist(pb, d, h, bx, tint, uvFixed) {
 /** @param {Piece} lip @param {number} lw @param {number} ld @param {Vec3} roofRgb @param {Pb | null} extra */
 function bakeLip(lip, lw, ld, roofRgb, extra) {
   const pb = pieceBuffer();
-  pb.box(0, 0, 0, lw, lip.geometry.parameters.height, ld, roofRgb, { skip: ['-y'] });
+  pb.box(0, 0, 0, lw, /** @type {Boxed} */ (lip.geometry).parameters.height, ld, roofRgb, { skip: ['-y'] });
   if (!extra) return pb.toGeometry();
   const lp = lip.position;
   return mergeInto(pb, extra, [-lp.x, -lp.y, -lp.z]);
