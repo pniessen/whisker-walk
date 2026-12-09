@@ -94,7 +94,7 @@ export function applyDusk(/** @type {{ scene: THREE.Scene, sun: THREE.Directiona
     } else if (o.userData?.duskWindow) {
       // ...and the Woods' cottages show their lit windows
       o.visible = true;
-    }
+    } else if (o.userData?.duskFireflies) o.visible = true; // ...and the Woods' fireflies come out (woodsfireflies.js)
   });
   return look;
 }

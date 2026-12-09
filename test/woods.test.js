@@ -598,3 +598,64 @@ describe('the Woods: things to find, climb and race', () => {
     for (const p of course) expect(area.pois).toContain(p);
   });
 });
+
+describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', () => {
+  const buildWith = (quality, reducedMotion = false) => {
+    const sc = new THREE.Scene();
+    const a = build(sc, { water: { quality, reducedMotion } });
+    return { sc, a, pts: sc.children.filter((o) => o.isPoints && o.name === 'woods:fireflies') };
+  };
+  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
+  const meshes = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const count = (sc, test) => { let n = 0; sc.traverse((o) => { if (test(o)) n++; }); return n; };
+  const hi = buildWith('high');
+  const lite = buildWith({ name: 'lite', rung: 5 });
+  const n = (p) => p.geometry.attributes.position.count;
+
+  it('adds exactly one Points and no mesh, light or triangle', () => {
+    expect(hi.pts).toHaveLength(1);
+    expect(lite.pts).toHaveLength(0);
+    expect(meshes(hi.sc)).toBe(meshes(lite.sc));
+    expect(tris(hi.sc)).toBe(tris(lite.sc));
+    expect(count(hi.sc, (o) => o.isLight)).toBe(count(lite.sc, (o) => o.isLight));
+    expect(hi.pts[0].userData).toMatchObject({ noCast: true, noContactShadow: true, noMerge: true });
+  });
+
+  it('has at most 16 points, 8 on the low tier, none on lite', () => {
+    expect(n(hi.pts[0])).toBe(16);
+    expect(n(buildWith('low').pts[0])).toBe(8);
+    expect(n(buildWith({ name: 'low', rung: 3 }).pts[0])).toBe(8);
+    expect(buildWith({ name: 'bare', rung: 7 }).pts).toHaveLength(0);
+  });
+
+  it('puts the same fireflies in the same places on every build', () => {
+    const again = buildWith('high');
+    expect(Array.from(again.pts[0].geometry.attributes.position.array)).toEqual(Array.from(hi.pts[0].geometry.attributes.position.array));
+    expect(again.pts[0].userData.fireflies.homes).toEqual(hi.pts[0].userData.fireflies.homes);
+  });
+
+  it('keeps every home 1 m or more from every collider and out of the water', () => {
+    for (const h of hi.pts[0].userData.fireflies.homes) {
+      for (const c of hi.a.colliders) expect(Math.hypot(h.x - c.x, h.z - c.z) - c.r, `home ${h.x},${h.z} near ${c.x},${c.z}`).toBeGreaterThanOrEqual(1);
+      for (const w of WOODS_WATERS) expect(waterGap(w, h.x, h.z)).toBeGreaterThan(0);
+    }
+  });
+
+  it('is hidden by day and shown by the dusk look', async () => {
+    expect(hi.pts[0].visible).toBe(false);
+    const { applyDusk } = await import('../src/render/dusk.js');
+    applyDusk({ scene: hi.sc, sun: new THREE.DirectionalLight(), fill: new THREE.HemisphereLight(), areaData: hi.a });
+    expect(hi.pts[0].visible).toBe(true);
+  });
+
+  it('holds still and glows steady under reduced motion, and drifts otherwise', () => {
+    const p = buildWith('high', true).pts[0];
+    const before = Array.from(p.geometry.attributes.position.array); const glow = Array.from(p.geometry.attributes.color.array);
+    p.userData.fireflies.update(5); p.userData.fireflies.update(50);
+    expect(Array.from(p.geometry.attributes.position.array)).toEqual(before);
+    expect(Array.from(p.geometry.attributes.color.array)).toEqual(glow);
+    expect(Math.min(...glow)).toBeGreaterThan(0);
+    const q = hi.pts[0]; const a0 = Array.from(q.geometry.attributes.position.array); q.userData.fireflies.update(20);
+    expect(Array.from(q.geometry.attributes.position.array)).not.toEqual(a0);
+  });
+});
