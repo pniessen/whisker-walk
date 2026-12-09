@@ -45,10 +45,18 @@ export const IDLE = Object.freeze({
   glance: Object.freeze({ every: 6.7, p: 0.55, dur: [1.4, 2.8], pupil: 0.011, ear: 0.35 }),
   tail: Object.freeze({ curlEvery: 5.3, curl: 0.32, rootLift: 0.1, twitchEvery: 3.7, p: 0.6, dur: [0.45, 0.8], twitch: 0.26 }),
   shift: Object.freeze({ every: 9.1, lean: 0.03 }),
+  // The sleeper's dream (look only): a short run of front-paw twitches, an ear flick on its own side, a tail-tip flick and,
+  // every ~20 s, a deeper breath (body.scale.y, a hair) that settles as a sigh. Eased in over the first `ease` seconds.
+  dream: Object.freeze({
+    ease: 1.5, paw: Object.freeze({ every: 14, p: 0.7, dur: [0.8, 1.4], amp: 0.2 }),
+    ear: Object.freeze({ every: 9, p: 0.35, dur: [0.5, 0.8], amp: 0.22 }),
+    tail: Object.freeze({ every: 11, p: 0.6, dur: [0.7, 1.1], amp: 0.2 }),
+    sigh: Object.freeze({ every: 20, dur: [4, 5], amp: 0.018 }),
+  }),
 });
 const SITS = new Set(['perch', 'requestPet']);
 // the channels' salts (any distinct numbers)
-const CH = { breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101 };
+const CH = { breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, paw: 109, dEarL: 113, dEarR: 127, sigh: 131, dTail: 137 };
 
 // a 32-bit integer hash of the integers (a, b)
 /** @param {number} a @param {number} b */
@@ -154,6 +162,7 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   if (!parts?.earL || !parts.head || ud.breed === 'hagrid' || !parts.legs?.[0]?.userData.folds) return;
   rests(ud, parts);
   if (ud.idleMoved) putBack(ud, parts);
+  if (state === 'nap') { if (!reducedMotion) dream(cat, ud, parts, t); return; }
   const standing = state === 'follow';
   if (!(standing || SITS.has(state)) || !(moveSpeed <= IDLE.still)) return;
   const w = smooth(1 - Math.max(0, moveSpeed) / IDLE.still); // eases in as the last step stops
@@ -166,6 +175,39 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   ears(ud, parts, seed, t, w, look);
   tail(parts.tailPivots, seed, t, w, standing);
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);
+}
+
+// The sleeper's dream (the nap pose, animator.js): written after the pose, adds
+// to the front legs' and ears' angles, the tail tip and the body's height-scale
+// only; never the body's or the head's place or turn. A pure function of
+// (seed, t); at t 0 and under reduced motion (the caller) nothing.
+/** @param {THREE.Object3D} cat @param {Ud} ud @param {Ud} parts @param {number} t */
+function dream(cat, ud, parts, t) {
+  const D = IDLE.dream, seed = (ud.idleSeed ??= seedOf(cat));
+  const w = smooth(Math.min(1, Math.max(0, t / D.ease)));
+  if (!(w > 0)) return;
+  ud.idleMoved = true;
+  const u = slotEvent(seed, CH.paw, D.paw.every, D.paw.p, D.paw.dur, t);
+  if (u >= 0) {
+    const beats = 3 + Math.floor(EV[0] * 3), a = D.paw.amp * w * Math.sin(Math.PI * u);
+    parts.legs[0].rotation.x += a * Math.sin(u * Math.PI * 2 * beats);
+    parts.legs[1].rotation.x += a * lerp(EV[1], 0.4, 1) * Math.sin(u * Math.PI * 2 * beats + 1.3);
+  }
+  const b = ud.earBase;
+  for (let i = 0; i < 2; i++) {
+    const ear = i ? parts.earR : parts.earL, side = i ? 1 : -1;
+    const e = slotEvent(seed, i ? CH.dEarR : CH.dEarL, D.ear.every, D.ear.p, D.ear.dur, t);
+    ear.rotation.x = i ? b.xr : b.x;
+    if (e < 0) continue;
+    const out = D.ear.amp * w * Math.sin(Math.PI * 4 * e) ** 2 * Math.sin(Math.PI * e);
+    ear.rotation.x -= 0.5 * out;
+    ear.rotation.z += side * out;
+  }
+  const n = parts.tailPivots?.length;
+  const f = n ? slotEvent(seed, CH.dTail, D.tail.every, D.tail.p, D.tail.dur, t) : -1;
+  if (f >= 0) parts.tailPivots[n - 1].rotation.y += D.tail.amp * w * Math.sin(f * Math.PI * 4) * Math.sin(Math.PI * f) * (EV[0] < 0.5 ? -1 : 1);
+  const s = slotEvent(seed, CH.sigh, D.sigh.every, 2, D.sigh.dur, t); // p 2: every slot holds one
+  if (s >= 0) parts.body.scale.y += D.sigh.amp * w * Math.sin(Math.PI * s) ** 2;
 }
 
 // Wearing a coat (a draped piece that is not a cape's cloth: model.js). The

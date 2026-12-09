@@ -21,8 +21,8 @@
 <script type="module">
   import * as THREE from 'three';
   import { buildCat } from '/src/cat/model.js';
-  import { animateCat, setBodyLook, setJumpPose } from '/src/cat/animator.js';
-  import { installIdleLife } from '/src/cat/idlelife.js';
+  import { animateCat, setBodyLook, setJumpPose, setIdleLife } from '/src/cat/animator.js';
+  import { installIdleLife, idleLife, idleClock } from '/src/cat/idlelife.js';
   import { bodyLook } from '/src/cat/catlife.js';
   import { poseJump, landGive } from '/src/cat/jumppose.js';
   import { jumpProgress, loadJumpPoses } from '/src/game/jumpclock.js';
@@ -31,7 +31,10 @@
   const scen = params.get('scen') || 'walk';
   const views = (params.get('views') || 'side,rear').split(',').filter(Boolean);
   const breeds = (params.get('breeds') || 'tabby').split(',').filter(Boolean);
-  const frames = Math.max(2, Number(params.get('frames') ?? 7) | 0);
+  // at=1.5,4,9.2 samples exactly those seconds (ascending) instead of `frames` evenly spaced ones; far / aim=x,y,z: the camera's distance and target (close-ups)
+  const atList = (params.get('at') || '').split(',').filter(Boolean).map(Number);
+  const ats = atList.length ? atList.map((s) => Math.round(s * 60)) : null;
+  const frames = ats ? ats.length : Math.max(2, Number(params.get('frames') ?? 7) | 0);
   const wear = Object.fromEntries((params.get('wear') || '').split(',').filter(Boolean).map((w) => w.split(':')));
   installIdleLife();
   await loadJumpPoses();
@@ -79,6 +82,7 @@
     cat.userData.idleSeed = 7;
     scene.add(cat);
     setBodyLook(row.after ? bodyLook : null);
+    if (scen === 'nap') setIdleLife(row.after ? idleLife : null, idleClock); // the nap's dream (idlelife.js): BEFORE has the idle life off
     let friend = null;
     const s = { started: true, critters: { list: [] }, remotes: { list: [] } };
     if (scene0.friend) {
@@ -90,7 +94,7 @@
     // the greet scene samples the first glance, wherever the cat's own slots put it (found with the layer on)
     let { from, to } = scene0;
     if (scene0.friend) ({ from, to } = greetSpan);
-    const marks = Array.from({ length: frames }, (_, k) => Math.round((from + ((to - from) * k) / (frames - 1)) / DT));
+    const marks = ats ?? Array.from({ length: frames }, (_, k) => Math.round((from + ((to - from) * k) / (frames - 1)) / DT));
     const session = {}, player = { hopY: 0.4 };
     let k = 0, now = null;
     for (let i = 0; i <= marks[marks.length - 1]; i++) {
@@ -137,14 +141,15 @@
         cat.updateMatrixWorld(true);
         const dir = new THREE.Vector3(...DIRS[row.view]).normalize();
         const far = row.view === 'top' ? 4 : row.view === 'rear' ? 3.1 : scene0.friend ? 4.2 : scen === 'nap' || scen === 'sit' ? 2.4 : 2.9;
-        camera.position.copy(target).addScaledVector(dir, far);
+        if (params.get('aim')) target.set(...params.get('aim').split(',').map(Number));
+        camera.position.copy(target).addScaledVector(dir, params.get('far') ? Number(params.get('far')) : far);
         camera.lookAt(target);
         camera.updateProjectionMatrix();
         const x = LEFT + k * CW, y = H - yTop - CH;
         renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
         renderer.render(scene, camera);
         ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
-        ctx.fillText(`${(sec - (scene0.friend ? greetSpan.from : scene0.from)).toFixed(2)} s`, x + 4, yTop + 13);
+        ctx.fillText(`${(sec - (ats ? 0 : scene0.friend ? greetSpan.from : scene0.from)).toFixed(2)} s`, x + 4, yTop + 13);
       });
       ctx.fillStyle = row.after ? '#0a5c2e' : '#7a1f1f'; ctx.font = 'bold 13px system-ui';
       ctx.fillText(row.after ? 'AFTER' : 'BEFORE', 6, yTop + CH / 2 - 8);
