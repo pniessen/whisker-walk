@@ -17,6 +17,8 @@ import { TRIAL_LIVE } from '../trialswitch.js';
 export const COURSE_AREAS = Object.freeze({ 'long-leap': ['roofs', 'lighthouse'], 'spring-paws': ['neighborhood'], 'tightrope-tail': ['roofs'], 'sure-claws': ['park'], 'sea-legs': ['seaside'], 'fence-runner': ['farm'], 'long-zoomies': ['park'] });
 // The skills whose place shows the want (the badge and the "can't") before her bar is full, so the chunk comes at every walk there (src/trials/wants.js).
 const WANTED = new Set(['sea-legs', 'fence-runner', 'long-zoomies']);
+// The same for a skill whose place shows the want in one of its two places only (Long Leap's lock is on the Rooftops, not at the lighthouse), as 'skill:place'.
+const WANTED_AT = new Set(['long-leap:roofs']);
 
 // The trial skills with a course in this place.
 /** @param {string} areaId @returns {string[]} */
@@ -31,7 +33,7 @@ export function trialOfferDue(state, areaId, { solo = false } = {}) {
 // Whether this walk wants the trial chunk: an offer is due, a skill is held and this place has its course (the replay marker), or a want is to be seen.
 /** @param {unknown} state @param {string} areaId @param {{ solo?: boolean }} [ctx] @returns {boolean} */
 export function wantsTrialChunk(state, areaId, { solo = false } = {}) {
-  return solo && coursedHere(areaId).some((id) => trialReady(state, id) || hasSkill(state, id) || WANTED.has(id));
+  return solo && coursedHere(areaId).some((id) => trialReady(state, id) || hasSkill(state, id) || WANTED.has(id) || WANTED_AT.has(`${id}:${areaId}`));
 }
 
 /** @returns {Promise<typeof import('../trials/index.js')>} */

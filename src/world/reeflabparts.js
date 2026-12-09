@@ -15,6 +15,7 @@
 
 import * as L from './reeflabplan.js';
 import { hullParts } from './reeflabhull.js';
+import { drawLabDressing } from './reeflabdress.js';
 
 // three and the merge are handed in by the Reef (reef.js, through register): a stage chunk that imported them itself would take three out of start-up's file
 // into a chunk of its own, and one that imported them from the Reef's drawing file would split that file off the Reef's chunk (a build rule, test/lazybuild.test.js).
@@ -56,7 +57,12 @@ function tone(/** @type {Geo} */ geo, /** @type {number} */ hex) {
   return g;
 }
 // A box standing on y (its bottom), centred on (x, z), turned ry.
-const bx = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, ry = 0) => tone(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y + h / 2, z), hex);
+// (A box standing on the floor leaves out its underside: nothing sees it. REF-4 paid for its triangles with these.)
+const bx = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, ry = 0) => {
+  const g = new THREE.BoxGeometry(w, h, d);
+  if (y === 0 && g.index) g.setIndex(Array.from(g.index.array).filter((_, i) => i < 18 || i >= 24)); // faces in order +x -x +y -y +z -z, six indices each
+  return tone(g.rotateY(ry).translate(x, y + h / 2, z), hex);
+};
 const cy = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, seg = 8) => tone(new THREE.CylinderGeometry(rt, rb, h, seg, 1).translate(x, y + h / 2, z), hex);
 // A flat disc looking `face` ('n' looks toward -z, 's' +z, 'e' +x, 'w' -x, 'u' up, 'd' down), middle at (x, y, z).
 const FACE = Object.freeze({ n: [Math.PI, 0, 0], s: [0, 0, 0], e: [0, Math.PI / 2, 0], w: [0, -Math.PI / 2, 0], u: [-Math.PI / 2, 0, 0], d: [Math.PI / 2, 0, 0] });
@@ -118,7 +124,7 @@ function rivet(/** @type {number} */ x, /** @type {number} */ y, /** @type {numb
   const d = Math.hypot(tx - x, tz - z) || 1;
   const nx = (tx - x) / d;
   const nz = (tz - z) / d;
-  const g = new THREE.ConeGeometry(0.05, 0.06, 4).rotateX(Math.PI / 2).rotateY(Math.atan2(nx, nz)).translate(x + nx * 0.03, y, z + nz * 0.03);
+  const g = new THREE.ConeGeometry(0.05, 0.06, 4, 1, true).rotateX(Math.PI / 2).rotateY(Math.atan2(nx, nz)).translate(x + nx * 0.03, y, z + nz * 0.03);
   return tone(g, COL.brass);
 }
 // the dome's ring: a solid sill, then glass (the glass mesh)
@@ -346,12 +352,15 @@ export function buildLab(/** @type {import('three').Object3D} */ scene, /** @typ
   walls.name = 'lab:walls';
   walls.frustumCulled = false;
   Object.assign(walls.userData, FLAGS, { rooms: L.ROOM_IDS.filter((id, i) => wallGeos[i].attributes.position) });
-  const fixtureMesh = meshOf([...fx.f, ...portholeRings()], M.paint, 'lab:fixtures');
-  const detailMesh = meshOf([...fx.D, ...rivets], M.paint, 'lab:detail');
+  const dr = drawLabDressing({ THREE, tone, bx, cy, COL }, lowTier); // REF-4 (reeflabdress.js): into the same buckets
+  const fixtureMesh = meshOf([...fx.f, ...portholeRings(), ...dr.f], M.paint, 'lab:fixtures');
+  const detailMesh = meshOf([...fx.D, ...rivets, ...dr.D], M.paint, 'lab:detail');
   const gl = glow();
-  const glowMesh = meshOf(gl.parts, M.glow, 'lab:glow');
+  const beadAt = [...gl.parts, ...dr.glow].reduce((n, q) => n + q.attributes.position.count, 0);
+  const glowMesh = meshOf([...gl.parts, ...dr.glow, ...dr.beads.map((b) => b.g)], M.glow, 'lab:glow');
   glowMesh.userData.led = gl.led;
-  const glassMesh = meshOf(glass(), M.glass, 'lab:glass');
+  glowMesh.userData.beads = { start: beadAt, verts: dr.beads[0]?.g.attributes.position.count ?? 0, specs: dr.beads.map((b) => b.spec) };
+  const glassMesh = meshOf([...glass(), ...dr.glass], M.glass, 'lab:glass');
   glassMesh.renderOrder = 3;
   const roofMesh = meshOf(roof(), M.roof, 'lab:roof');
   interior.add(walls, fixtureMesh, detailMesh, glowMesh, glassMesh, roofMesh);

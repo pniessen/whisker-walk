@@ -20,7 +20,7 @@
 // Draws no random number and reads no clock: every number is a constant here or a walk second.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 import * as P from './moonplan.js';
@@ -178,6 +178,7 @@ export function createBaseLife(ctx) {
   glow.renderOrder = 2;
   for (const m of [glow]) { m.castShadow = false; m.receiveShadow = false; m.userData.noMerge = true; m.userData.noCast = true; m.frustumCulled = false; }
   scene.add(...cells, ring, shaft, bubble.sprite, glow);
+  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and the column
 
   const pip = createPip({ scene, ground, colliders, reducedMotion, awake: rec().step >= M.STEP.pip });
   const cellMode = /** @type {(string | null)[]} */ ([null, null, null]); // 'home' | 'carried' | 'plugged'
@@ -508,6 +509,7 @@ export function createBaseLife(ctx) {
         shaft.scale.set(w, BEACON.tall, w);
         ring.scale.setScalar(reducedMotion || !ringing ? 1 : 1 + 0.12 * Math.sin(t * 3));
       } else { ring.visible = shaft.visible = false; }
+      if (goalMark) { goalMark.update(step, gc && (ringing || beaconOn) ? ring.position : null, catPos, /** @type {{ cuePin?: unknown } | null} */ (session)?.cuePin); ring.visible = shaft.visible = false; }
       const bk = clock - bubbleT;
       if (bk >= 0 && bk < RING.bubble) {
         bubble.sprite.visible = true;
@@ -530,6 +532,7 @@ export function createBaseLife(ctx) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      goalMark?.dispose();
       offMeow?.();
       offFinds();
       sound.dispose();
