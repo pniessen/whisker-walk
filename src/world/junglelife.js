@@ -12,7 +12,7 @@
 // (credit), and a step of hers is sent as a `jl-` event.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
@@ -225,6 +225,8 @@ export function createMossy(ctx) {
   const bubble = makeBubble();
   const ring = sparkles(RING.points, 0.2, 0xfff0d0, 0.9, tex);
   ring.name = 'jungle:meowRing';
+  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
+  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
   const objects = [group, ...scenery, ...fruits, ...glints, halo, bubble.sprite, ring];
   for (const o of objects) scene.add(o);
 
@@ -312,11 +314,12 @@ export function createMossy(ctx) {
     halo.material.opacity = TABLE_LOOK.haloHigh * smooth(lit);
   }
 
-  /** @param {number} t @param {{ x: number, y: number, z: number } | null} catPos */
-  function placeRing(t, catPos) {
+  /** @param {number} t @param {{ x: number, y: number, z: number } | null} catPos @param {{ cuePin?: unknown } | null | undefined} session */
+  function placeRing(t, catPos, session) {
     const rk = clock - ringT;
-    if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
+    if (rk < 0 || rk >= RING.secs) { ring.visible = false; goalMark?.update(0, null); return; }
     const gp = goal();
+    goalMark?.update(0, gp, catPos, session?.cuePin);
     const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
     ring.material.opacity = 0.9 * fade;
     ring.visible = true;
@@ -406,7 +409,7 @@ export function createMossy(ctx) {
       wobble = clock;
       return effect;
     },
-    /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null} [catPos] @param {THREE.Camera | null} [camera] @param {unknown} [session] */
+    /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null} [catPos] @param {THREE.Camera | null} [camera] @param {{ cuePin?: unknown } | null} [session] */
     update(dt, t, catPos = null, camera = null, session = null) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
@@ -438,13 +441,14 @@ export function createMossy(ctx) {
         bubble.sprite.material.opacity = smooth(bk / 0.25) * (1 - smooth((bk - (RING.bubble - 0.6)) / 0.6));
       } else bubble.sprite.visible = false;
 
-      placeRing(t, catPos);
+      placeRing(t, catPos, session);
       if (clock - goalAt > 0.5) { goalCur = null; goalAt = clock; }
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       offMeow?.();
+      goalMark?.dispose();
       carrying = null; // a fruit in her mouth when the walk ends is not kept: the next walk finds it under the tree
       bubble.dispose();
       for (const o of objects) {

@@ -2,6 +2,8 @@
 // is brave enough to reach, and the dark that closes in. A lazy file (the errands chunk). Each returns an Object3D for the scene; none casts a shadow.
 import { BoxGeometry, CircleGeometry, ConeGeometry, Group, Mesh, MeshBasicMaterial, OctahedronGeometry, PlaneGeometry, RingGeometry, ShaderMaterial, SphereGeometry, TorusGeometry } from 'three';
 import { litMaterial } from '../render/materials.js';
+import { cuesOn } from '../cues.js';
+import { pawDecal } from '../cuemarks.js';
 
 const quiet = (/** @type {import('three').Object3D} */ o) => { o.traverse((m) => { m.castShadow = false; m.userData.noCast = true; }); return o; };
 const part = (/** @type {import('three').BufferGeometry} */ geo, /** @type {import('three').Material} */ mat, x = 0, y = 0, z = 0) => {
@@ -68,10 +70,15 @@ export function pawMark() {
 
 /** One print of a scent trail (they share a shape and a colour). */
 export function trailPrints() {
+  // ?cues=1: the one paw print; make(yaw) turns it the way the trail leads
+  if (cuesOn()) {
+    const made = /** @type {Mesh[]} */ ([]);
+    return { make(yaw = 0) { const m = pawDecal(yaw); m.name = 'errand:print'; made.push(m); return m; }, dispose() { for (const m of made.splice(0)) /** @type {import('three').Material} */ (m.material).dispose(); } };
+  }
   const geo = new CircleGeometry(0.16, 10);
   const mat = decal(SCENT, 0.95);
   return {
-    make() { const m = onFloor(new Mesh(geo, mat)); m.name = 'errand:print'; return quiet(m); },
+    make(/** @type {number} */ _yaw = 0) { const m = onFloor(new Mesh(geo, mat)); m.name = 'errand:print'; return quiet(m); },
     dispose() { geo.dispose(); mat.dispose(); },
   };
 }

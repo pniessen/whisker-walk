@@ -15,6 +15,7 @@ import { TOP, NEAR_POST, FAR_POST, PEBBLE_AT, PORCH, LIP, BLANKET_AT, RIGHT, TAK
 import { buildThings, blanket } from './things.js';
 import { createRopes } from './ropes.js';
 import { createRescue } from './rescue.js';
+import { pebbleCue } from './cue.js';
 
 const LEAP = 'long-leap';
 // (host.addItem names a story's items story-<place>-<id>)
@@ -143,6 +144,7 @@ function chapter(/** @type {import('../../types/placestory.js').StoryHost} */ ho
     prompt: (/** @type {import('three').Vector3} */ p) => action(p)?.line ?? null,
     interact() { action(host.cat.position)?.run(); },
     meow() { rescue.answer(); },
+    cue: () => (busy() || rescue.lifting ? null : pebbleCue({ step: host.step(), held: host.holding(), tied: ropes.tied, wrong: ropes.wrong, leaps: leaps(), phase: rescue.phase, pulls: rescue.pulls }, host.cat.position)),
     jump: () => rescue.lifting, // with Pebble in the air the button does nothing: she cannot be taken across
     dispose() {
       if (session.trialStory === hooks) session.trialStory = null;
