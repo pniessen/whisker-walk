@@ -12,7 +12,6 @@ export function cuesOn() {
   try { return new URLSearchParams(globalThis.location?.search ?? '').get('cues') === '1'; } catch { return false; }
 }
 
-<<<<<<< HEAD
 // Twinkles for the place chunks (finds, story items): the builders are handed in by cuetakes.js (a walk chunk), so no place's download carries them.
 /** @typedef {{ x: number, y?: number, z: number }} CuePt */
 /** @typedef {{ add(o: unknown): void }} CueScene */
@@ -25,7 +24,7 @@ export const takeKit = {};
 export const takeMarks = (/** @type {CueScene} */ scene, /** @type {{ reduced?: boolean }} */ o) => (cuesOn() ? takeKit.takes?.(scene, o) ?? null : null);
 /** A Twinkle on each find still to make (cuetakes.js createFindMarks), or null with the flag off. */
 export const findMarks = (/** @type {CueScene} */ scene, /** @type {Record<string, CuePt>} */ spots, /** @type {FindOpts} */ o) => (cuesOn() ? takeKit.finds?.(scene, spots, o) ?? null : null);
-=======
+
 /** The decoration rule: a thing that is only for looks takes `on` instead of its own colour with the flag on (never the cue gold). @template T @param {T} off @param {T} on @returns {T} */
 export const deco = (off, on) => (cuesOn() ? on : off);
 /** A colour near enough to the cue gold to be taken for it: a warm, saturated yellow. */
@@ -40,4 +39,3 @@ const PINK = 0xff9fc8;
 export const decoHex = (/** @type {number} */ c) => (cuesOn() && isCueGold(c) ? PINK : c);
 export const rgbHex = (/** @type {readonly number[]} */ c) => { const m = Math.max(1, ...c); return c.reduce((n, v) => n * 256 + Math.round((Math.max(0, v) / m) * 255), 0); };
 export const decoRgb = (/** @type {number[]} */ c) => (cuesOn() && isCueGold(rgbHex(c)) ? [1, 0.62, 0.8] : c);
->>>>>>> origin/main
