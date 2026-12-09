@@ -2410,7 +2410,7 @@ describe('the Rooftops drawn', () => {
     const reached = (x, z, y = area.ground.y(x, z)) => got.has(f.regionAt(x, z, y));
     expect(area.collectibles).toEqual(ROOFS_COLLECTIBLES.map((c) => ({ ...c })));
     expect(area.collectibles).toHaveLength(6);
-    // the chimney nook's find, view and mouse are Tightrope Tail's (the keyed line-3: test/trials.rewards.test.js reaches them with it)
+    // the chimney nook's find, view and mouse are Tightrope Tail's (the keyed line-3: test/trials.contract.test.js reaches them with it)
     const KEYED = new Set(['roofs-6', 'chimney-nook']);
     const plain = /^[a-z][a-z ’'-]+$/;
     for (const c of area.collectibles) {
@@ -2759,7 +2759,7 @@ describe('The Rooftops: in every per-area list (ROOFS_REGISTRATION)', async () =
     mice.forEach((m, i) => {
       expect(oneLevel(m.x, m.z), `${m.id} on one level`).toBe(true);
       expect(clear(m), `${m.id} clear`).toBe(true);
-      if (m.id === 'gm-roofs-4') { expect(reachedAt(m.x, m.z), 'the chimney nook is Tightrope Tail\'s').toBe(false); return; } // the keyed mouse: test/trials.rewards.test.js
+      if (m.id === 'gm-roofs-4') { expect(reachedAt(m.x, m.z), 'the chimney nook is Tightrope Tail\'s').toBe(false); return; } // the keyed mouse: test/trials.contract.test.js
       expect(reachedAt(m.x, m.z), `${m.id} reached without Long Leap`).toBe(true);
       expect(area.ground.y(m.x, m.z), `${m.id} level`).toBeCloseTo(groundOf[i], 6);
       // a reached cell within 0.9 m whose ground is within 0.1 m of the mouse's
