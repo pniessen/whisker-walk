@@ -7,7 +7,6 @@ import { RANK_KEYS } from '../wordids.js';
 export const LINES = Object.freeze({
   'job.first': 'A first time! 🌟',
   'job.ask': 'Sniff for a clue', // screen readers only (the job box's aria-label), never shown
-  'job.extras': "Today's extras",
   // what a carried job item is called in the E prompts ("E — pick up the sardine"); one per kind in recipe.js's ITEM_KINDS
   'job.item.sardine': 'sardine',
   'job.item.key': 'key',
@@ -198,8 +197,10 @@ export const LINES = Object.freeze({
   'roofs.job.kite.finish': 'The kite floats down to a happy wave from the street!',
   'roofs.job.chimneys.premise': 'The pigeons play follow-the-pigeon across the chimneys. Can you copy them?',
   'roofs.job.chimneys.finish': 'You copied every chimney! The pigeons coo and the smoke curls round.',
+  'roofs.job.longleap.premise': 'A pigeon dropped something shiny on a far roof.',
+  'roofs.job.longleap.finish': 'The pigeon has its thimble back. A magpie is eyeing the lantern roof.',
   'job.name.fair.fortune': 'the rolling crystal ball', 'job.name.fair.tune': "the music box's tune",
-  'job.name.roofs.kite': 'the snagged kite', 'job.name.roofs.chimneys': 'the chimney game',
+  'job.name.roofs.kite': 'the snagged kite', 'job.name.roofs.chimneys': 'the chimney game', 'job.name.roofs.longleap': 'the long leap',
   'fair.job.fortune.item': 'crystal ball',
   // batch-E end
 });

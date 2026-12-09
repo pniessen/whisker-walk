@@ -91,3 +91,5 @@ whisker-walk-backups/
 *.dump.enc
 !verify-river-clumps.html
 tools/verify/music-demo/
+coverage/
+coverage-dup/

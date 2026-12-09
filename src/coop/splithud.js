@@ -27,7 +27,7 @@ export const CSS = `
 .sp-hud.sp1{right:var(--tv-safe-x,5vw);text-align:right}
 .sp-head{display:flex;gap:calc(14px * var(--sp-s));align-items:flex-start}
 .sp-hud.sp1 .sp-head{flex-direction:row-reverse}
-.sp-hud.sp0 .sp-head{padding-right:calc(100px * var(--sp-s))} /* the centre is the rank pill's: the goal pills stop short of it */
+.sp-hud.sp0 .sp-head{padding-right:calc(100px * var(--sp-s))} /* the goal pills stop short of the screen's middle */
 .sp-hud.sp1 .sp-head{padding-left:calc(100px * var(--sp-s))}
 .sp-map{position:relative;flex:none;width:var(--map-size);display:flex;flex-direction:column;align-items:center;gap:5px}
 .sp-map .hud-area{font-size:calc(20px * var(--sp-s));padding:calc(3px * var(--sp-s)) calc(12px * var(--sp-s))}

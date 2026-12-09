@@ -21,8 +21,8 @@ body.touch-mode { --map-size: 110px; }
 html.phone { --pv-map: 88; --pv-toasts: 1; --pv-cap: 1.5; }
 html.tablet { --pv-map: 110; --pv-toasts: 2; --pv-cap: 1.5; }
 html.laptop { --pv-map: 150; --pv-toasts: 2; --pv-cap: 2; }
-/* Points on the left, rank centred in what is left. The right edge stops
-   short of the corner map, so the rank can never slide under it. */
+/* Points on the left. The right edge stops short of the corner map, so
+   nothing in the row can slide under it. */
 .hud-top {
   position: absolute;
   top: max(16px, env(safe-area-inset-top));
@@ -32,8 +32,6 @@ html.laptop { --pv-map: 150; --pv-toasts: 2; --pv-cap: 2; }
   text-shadow: 0 1px 3px rgba(0,0,0,0.5);
 }
 .hud-points { background: rgba(20,26,38,0.7); padding: 6px 14px; border-radius: 999px; }
-.hud-rank { background: rgba(20,26,38,0.7); padding: 6px 14px; border-radius: 999px; font-size: 1rem;
-  margin: 0 auto; }
 /* The corner map, top-right: the disc (a canvas minimap.js adds) with the
    area name as a small caption pill under it. z-index 2 lifts it over the
    full-screen .touch-ui layer (z1) so a tap lands on the map, not the orbit
@@ -76,9 +74,8 @@ body.touch-mode .hud-area { font-size: 0.82rem; padding: 2px 8px; }
   background: rgba(20,26,38,0.55); padding: 3px 10px; border-radius: 999px;
   font-size: 0.8rem;
 }
-/* The race/quest objective, centred in the band left of the corner map (the
-   band the rank pill is centred in), so a long objective never runs under
-   the map or the roster below it. */
+/* The race/quest objective, centred in the band left of the corner map, so a
+   long objective never runs under the map or the roster below it. */
 .hud-objective {
   position: absolute; top: calc(max(16px, env(safe-area-inset-top)) + 48px);
   left: max(16px, env(safe-area-inset-left));
@@ -375,7 +372,7 @@ body.touch-mode #hud.fight-asking .hud-toasts { bottom: calc(360px + env(safe-ar
 }
 /* A phone on its side: the bottom anchors above put the walk toasts mid-screen,
    on the player's cat, for the first seconds of every walk. They go to the top
-   centre instead, under the rank pill and level with the goals panel (which
+   centre instead, under the top row and level with the goals panel (which
    hugs the left edge), mirroring the portrait rule above. The width is capped
    so a long toast wraps rather than running under the goals panel. The fight
    sheet is a bottom sheet and the challenge pill rides the prompt's place, so
@@ -787,8 +784,7 @@ body.touch-mode:not(.left-handed) .hud-top {
 @media (prefers-reduced-motion: reduce) {
   .settings-switch .switch, .settings-switch .switch::after { transition: none; }
 }
-/* Sliders: an 8px rounded track, pink up to the thumb (--fill is the value,
-   kept in step by the input listener), a 22px cream thumb with a pink ring. */
+/* Sliders: an 8px track, pink up to the thumb (--fill, kept by the input listener), a 22px cream thumb with a pink ring; a finger gets 44px (like .cb-size), touch only. */
 .settings-section input[type="range"] {
   -webkit-appearance: none; appearance: none; accent-color: #e7a9a0;
   flex: 1; min-width: 0; max-width: 240px; height: 22px; margin: 0; background: transparent; cursor: pointer;
@@ -798,17 +794,18 @@ body.touch-mode:not(.left-handed) .hud-top {
   background: linear-gradient(to right, #e7a9a0 var(--fill, 50%), #33425e var(--fill, 50%));
 }
 .settings-section input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -7px;
-  border-radius: 50%; background: #f1e0c2; border: 3px solid #e7a9a0; box-sizing: border-box;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -7px; border-radius: 50%;
+  background: #f1e0c2; border: 3px solid #e7a9a0; box-sizing: border-box; box-shadow: 0 1px 3px rgba(0,0,0,0.35);
 }
-.settings-section input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: #33425e; }
-.settings-section input[type="range"]::-moz-range-progress { height: 8px; border-radius: 999px; background: #e7a9a0; }
+.settings-section input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: #33425e; } .settings-section input[type="range"]::-moz-range-progress { height: 8px; border-radius: 999px; background: #e7a9a0; }
 .settings-section input[type="range"]::-moz-range-thumb {
   width: 22px; height: 22px; border-radius: 50%; background: #f1e0c2; border: 3px solid #e7a9a0;
   box-sizing: border-box; box-shadow: 0 1px 3px rgba(0,0,0,0.35);
 }
 .settings-section input[type="range"]:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 999px; }
+html:not(.tv) body.touch-mode .settings-section input[type="range"] { height: 44px; }
+html:not(.tv) body.touch-mode .settings-section input[type="range"]::-webkit-slider-thumb { width: 44px; height: 44px; margin-top: -18px; }
+html:not(.tv) body.touch-mode .settings-section input[type="range"]::-moz-range-thumb { width: 44px; height: 44px; }
 .settings-volume-value { min-width: 3.2em; text-align: right; color: #f1e0c2; opacity: 0.8; font-size: 0.85rem; }
 /* Selects: a pill with a cream ▾ drawn in. */
 .settings-section select {
@@ -1062,23 +1059,8 @@ body:has(#overlay:not(.hidden) .cross-card) #hud-prompt { display: none; }
      pause now rides the top row), so the objective drops below the map and its
      caption, level with the roster. */
   .hud-objective { top: calc(max(16px, env(safe-area-inset-top)) + var(--map-size) + 44px); }
-  /* The top row shares its width with the map (and the touch pause button),
-     so side by side the rank was always cut off ("Mythic…"). On a phone the
-     rank goes on a second line under the points, a size smaller, where the
-     longest titles ("Neighborhood Legend", "Mythical Feline") fit whole in
-     either hand. The ellipsis stays only as a last fallback. */
-  .hud-top { font-size: 1rem; flex-direction: column; align-items: flex-start; gap: 4px; }
-  .hud-points, .hud-rank { padding: 5px 10px; white-space: nowrap; }
-  .hud-points { flex-shrink: 0; }
-  .hud-rank {
-    font-size: 0.82rem; padding: 3px 8px; margin: 0;
-    max-width: 100%; overflow: hidden; text-overflow: ellipsis;
-  }
-  /* The goals list steps down under the two-line top row (points and rank,
-     4px apart: about 55-66px tall, the taller end with the emoji's line
-     height), with at least ~10px of air. Its three lines then end ~156px down, just above the
-     objective (map + 34px = 160px). */
-  .hud-goals { top: calc(max(16px, env(safe-area-inset-top)) + 76px); }
+  .hud-top { font-size: 1rem; }
+  .hud-points { padding: 5px 10px; white-space: nowrap; flex-shrink: 0; }
   .hud-roster-chip { font-size: 0.68rem; padding: 2px 8px; }
   /* Edge to edge: the scrim spans the screen, and padding (not a max-width
      margin) keeps the content in. */
@@ -1443,7 +1425,7 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
    above would centre it vertically, right over the action buttons (they fill
    roughly 165–287px of an 812×375 screen), and 170px from the top lands there
    too. The only clear right-hand strip is the top, so it sits there, over the
-   area/rank pill, which matters less during a reading than the buttons. */
+   area pill, which matters less during a reading than the buttons. */
 @media (max-height: 500px) {
   #perf-readout { font-size: 10px; top: calc(env(safe-area-inset-top) + 8px); transform: none; }
 }
@@ -2256,15 +2238,6 @@ button.hb-pick-line { width: 100%; min-height: 48px; padding: 10px 16px; border:
 .hud-den-shop:hover { background: rgba(20,26,38,0.9); }
 /* left-handed mode moves the ⏸ button to the top right */
 body.left-handed .hud-den-shop { right: auto; left: max(16px, env(safe-area-inset-left)); }
-/* On a phone the rank sits on a second line under the points (polish-hud2),
-   so the top row ends about 66px below the top inset and the left-handed
-   button at 64px covered the rank's bottom. It steps down to + 76px, the
-   goals list's phone spot: a den walk has no goals (walk.js, Task 7.2) and
-   no quest objective, so that band is free there. This rule must follow the
-   one above (same selector), so it lives here, not in the phone block. */
-@media (max-width: 480px) {
-  body.left-handed .hud-den-shop { top: calc(max(16px, env(safe-area-inset-top)) + 76px); }
-}
 /* desktop hint: only on a den walk, only with a mouse, only while the pause card is up */
 .den-shop-hint { display: none; }
 @media (hover: hover) and (pointer: fine) {
@@ -3054,15 +3027,10 @@ html.phone .hud-badge-more { font-size: 12px; }
 }
 
 /* --- The walk on the narrowest phones (320px: a small phone with Display
-   Zoom). Controls review, 2026-11-19: the rank was cut ("Mythical F…"), the
-   goals ran to three or four lines each and the toasts landed on them. The
-   rank folds into the points pill (no cup, wrapping if it must), only the
-   goal being worked on shows, and the toasts start lower. --- */
+   Zoom). Controls review, 2026-11-19: the goals ran to three or four lines
+   each and the toasts landed on them. Only the goal being worked on shows,
+   and the toasts start lower. --- */
 @media (max-width: 340px) {
-  .hud-top { gap: 1px; width: fit-content; padding: 5px 10px; border-radius: 14px; background: rgba(20,26,38,0.55); }
-  .hud-top .hud-points, .hud-top .hud-rank { background: none; padding: 0; border-radius: 0; }
-  .hud-top .hud-rank { white-space: normal; overflow: visible; font-size: 0.72rem; line-height: 1.15; opacity: 0.92; }
-  .hud-rank .rank-cup { display: none; }
   .hud-goals:has(.goal.next) .goal:not(.next) { display: none; }
   body.touch-mode #hud-toasts,
   body.touch-mode #hud.fight-asking #hud-toasts,

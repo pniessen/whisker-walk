@@ -15,12 +15,21 @@ import { WIND, gustAt } from './houseglow.js';
 
 const HIDE = -999;
 const K = 3.3; // a point's size in metres to the material's pixel scale (a point's size is over the projection's own tan(fov/2), so this is about the game's camera)
+/** @type {Record<string, number>} */
 const LAMP_Y = { table: 1.15, standard: 1.7, lantern: 1.45 }; // the lamp's light, above its floor
+/** @type {Record<string, number>} */
 const LEVEL_Y = { ground: 0, upstairs: 2.4, attic: 4.2 };
+
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Rect */
+/** @typedef {{ x: number, z: number, hx: number, hz: number, vx: number, vz: number, rest: number, roll: number, r: Rect }} Bunny */
+/** @typedef {{ dt: number, x: number, y: number, z: number, fast: boolean, dc: number, dw: number, dd: number }} Tick */
+/** @typedef {{ lvl: string, run: (c: Tick) => void, a: number, b: number, on: boolean, g: number }} Creature */
+/** @typedef {{ room: string, kind: string, x: number, z: number }} HouseLamp */
 
 // ---- pure helpers ----
 // A dust bunny at (x, z) with velocity (vx, vz), a cat at (cx, cz) dashing (speed > DASH): it is flung away from her; friction; and, at rest a while, it drifts home. Writes into `b`.
 export const DASH = 4.2;
+/** @param {Bunny} b @param {number} dt @param {number} cx @param {number} cz @param {boolean} fast */
 export function bunnyStep(b, dt, cx, cz, fast) {
   const dx = b.x - cx, dz = b.z - cz, d = Math.hypot(dx, dz);
   if (fast && d < 2.2 && d > 1e-3) { b.vx = (dx / d) * 3.4; b.vz = (dz / d) * 3.4; b.rest = 0; }
@@ -37,6 +46,7 @@ export function bunnyStep(b, dt, cx, cz, fast) {
 }
 // The mouse's run, u in 0..1, along the kitchen wall and in under the dresser (x, z; it is at its hole at 0 and out of sight at 1).
 const RUN = [[4.45, -0.9], [4.9, -1.2], [4.9, -2.5], [4.5, -3.2]];
+/** @param {number} u @param {{ x: number, z: number, dx: number, dz: number }} [out] */
 export function mousePos(u, out = { x: 0, z: 0, dx: 1, dz: 0 }) {
   const n = RUN.length - 1, k = Math.min(n - 1e-6, Math.max(0, u) * n), i = Math.floor(k), f = k - i;
   const a = RUN[i], b = RUN[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -58,20 +68,36 @@ function roundTexture() {
 
 // createHouseCreatures({ scene, audio, reducedMotion, low, season, dayKey, lamps, rhythm, rain, wallUp }) -> { points, update(dt, cat, full), dispose }
 // `rhythm` is houseglow.js's live { day, lamp }; `wallUp()` is how far the hall's south wall stands (0..1; the robin's sill is on it); `lamps` is the plan's lamp list.
+/** @param {{ scene: THREE.Object3D, audio?: import('../types/net.js').AudioApi | null, reducedMotion?: boolean, low?: boolean, dayKey?: number, lamps?: HouseLamp[], rhythm: { day: number, lamp: number }, rain?: boolean, wallUp?: () => number, mood?: { steam: number } | null, jobFlags?: { dog?: { on?: boolean, look: number }, robinAway?: boolean, mouseAway?: boolean } | null }} o */
 export function createHouseCreatures({ scene, audio = /** @type {import('../types/net.js').AudioApi | null} */ (null), reducedMotion = false, low = false, dayKey = 0, lamps = [], rhythm, rain = false, wallUp = () => 1, mood = /** @type {{ steam: number } | null} */ (null), jobFlags = /** @type {{ dog?: { on?: boolean, look: number }, robinAway?: boolean, mouseAway?: boolean } | null} */ (null) }) {
-  const pos = [], col = [], siz = [];
+  /** @type {number[]} */
+  const pos = [];
+  /** @type {number[]} */
+  const col = [];
+  /** @type {number[]} */
+  const siz = [];
+  /** @param {number} c */
   const lin = (c) => c * c * (0.35 + 0.65 * c); // an sRGB-looking colour (the way these are written) to the linear value the material wants
+  /** @param {number} r @param {number} g @param {number} b @param {number} s */
   const add = (r, g, b, s) => { pos.push(0, HIDE, 0); col.push(lin(r), lin(g), lin(b)); siz.push(s * K); return siz.length - 1; };
+  /** @param {number} n @param {number} r @param {number} g @param {number} b @param {number} s */
   const adds = (n, r, g, b, s) => { const i0 = siz.length; for (let i = 0; i < n; i++) add(r, g, b, s); return i0; };
+  /** @type {Creature[]} */
   const creatures = [];
+  /** @param {number} k */
   const I = (k) => k * 3; // an index's offset in pos
   let P = /** @type {Float32Array} */ (/** @type {unknown} */ (null)), SZ = /** @type {Float32Array} */ (/** @type {unknown} */ (null)), CL = /** @type {Float32Array} */ (/** @type {unknown} */ (null)), T = 0;
+  /** @param {number} i @param {number} x @param {number} y @param {number} z */
   const at = (i, x, y, z) => { const o = I(i); P[o] = x; P[o + 1] = y; P[o + 2] = z; };
+  /** @param {number} i @param {number} [n] */
   const hide = (i, n = 1) => { for (let k = 0; k < n; k++) P[I(i + k) + 1] = HIDE; };
+  /** @param {number} n */
   const seed = (n) => hash01(dayKey, n, 0x5a17);
+  /** @param {number} u */
   const ease = (u) => { const c = Math.min(1, Math.max(0, u)); return c * c * (3 - 2 * c); };
   const still = reducedMotion;
   let from = 0;
+  /** @param {string} lvl @param {(c: Tick) => void} run @param {number} [g] */
   const mk = (lvl, run, g = 1) => { creatures.push({ lvl, run, a: from, b: siz.length, on: false, g }); from = siz.length; }; // g: beauty pass 6, a creature drawn bigger so it reads at the play camera
 
   // ---- the mouse: a hole low in the kitchen's west wall, then a dart along it and in under the dresser ----
@@ -109,10 +135,12 @@ export function createHouseCreatures({ scene, audio = /** @type {import('../type
 
   // ---- dust bunnies: a grey puff with two dark eyes each, scooting off when she dashes by ----
   {
+    /** @param {number} minX @param {number} maxX @param {number} minZ @param {number} maxZ */
     const R = (minX, maxX, minZ, maxZ) => ({ minX, maxX, minZ, maxZ });
     const homes = [[3.4, 3.4, 'ground', R(-4, 4, 2, 12)], [-12.9, 10.9, 'ground', R(-14, -4, 2, 12)], [5.3, 3.0, 'ground', R(4, 14, 2, 12)], [-6.7, -7.6, 'upstairs', R(-8, 2, -16, -6.4)], [-15.4, -14.2, 'attic', R(-24, -14, -16, -6)]];
-    /** @type {any[][]} */ (homes).forEach(([hx, hz, lvl, r], n) => {
+    /** @type {[number, number, string, Rect][]} */ (/** @type {unknown} */ (homes)).forEach(([hx, hz, lvl, r], n) => {
       const body = add(0.84, 0.82, 0.78, 0.2), eye = adds(2, 0.1, 0.08, 0.08, 0.04);
+      /** @type {Bunny} */
       const b = { x: hx, z: hz, hx, hz, vx: 0, vz: 0, rest: 0, roll: n, r };
       const y = LEVEL_Y[lvl];
       mk(lvl, (c) => {
@@ -145,6 +173,7 @@ export function createHouseCreatures({ scene, audio = /** @type {import('../type
     list.forEach((l, n) => {
       const lvl = l.room === 'bedroom' ? 'upstairs' : l.room === 'attic' ? 'attic' : 'ground';
       const per = low ? 1 : 2;
+      /** @type {{ b: number, w: number, p: number }[]} */
       const m = [];
       for (let k = 0; k < per; k++) m.push({ b: add(0.96, 0.93, 0.8, 0.085), w: add(1, 0.98, 0.9, 0.1), p: k * 3.1 + n * 1.7 });
       mk(lvl, () => {
@@ -265,6 +294,7 @@ export function createHouseCreatures({ scene, audio = /** @type {import('../type
     points,
     count: N,
     // cat { x, y, z }; full: the Set of drawn levels (houselife drawing.full)
+    /** @param {number} dt @param {{ x: number, y: number, z: number }} cat @param {Set<string>} full */
     update(dt, cat, full) {
       if (!(dt > 0) && !still) return;
       if (!still) T += dt;

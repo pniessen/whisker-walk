@@ -4,6 +4,7 @@
 // told in the world: the only words are the prompt lines.
 import { createMarketScene } from './scene.js';
 import { createKeyView } from './view.js';
+import { marketCue } from './cue.js';
 import { FLAG, LABELS, KEY_IDS, ITEMS, STALL_IDS, isKey, readState, slotsOf, placeOf, take, putBack, offer, atBoy, finishLunch, neededStalls } from './rules.js';
 import { BOY, BASKET, HOMES, BALCONY, BOY_R, BASKET_R, KEY_R, FLAG_R, OFFER_R, SEEN_R, AWAY_R, MIDDLE_R, offerSpot, keySpot } from './layout.js';
 
@@ -203,6 +204,7 @@ export function start(host) {
       gestures(dt, p);
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
+    cue: () => marketCue(st, session.cat.position),
     interact() { act(session.cat.position)?.run(); },
     paused() { view.close(); }, // a second cat has joined on this screen: nothing of the story's stays over it
     dispose() {

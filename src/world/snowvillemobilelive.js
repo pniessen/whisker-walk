@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 import { createPathRide, stepPath, hopOffSpot } from './pathride.js';
+import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 import * as P from './snowvilleplan.js';
 import * as M from './snowvillemobileplan.js';
 import { buildMobile } from './snowvillemobileparts.js';
@@ -50,6 +51,7 @@ export function createMobileLive(ctx) {
   let wantOff = false;
   let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
+  const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let clock = 0;
   let chug = 0;
   let rides = 0;
@@ -59,6 +61,14 @@ export function createMobileLive(ctx) {
   let partner = /** @type {{ group: THREE.Object3D, seat: number } | null} */ (null); // { group, seat } of a partner riding on her own device, drawn here
   const seatRec = { x: 0, z: 0, y: M.MOBILE.seatY, yaw: 0, pose: 'requestPet', ride: false };
   const before = new THREE.Vector3();
+  const leap = createRideLeap({ floor: gy, reducedMotion });
+  const aim = { x: 0, y: 0, z: 0 };
+  // where her seat is now: behind a partner who is aboard, the machine is where they have driven it
+  const seatAt = () => {
+    if (partner && length === M.MOBILE_LEN) ride = fresh(M.nearestS(partner.group.position.x, partner.group.position.z));
+    const s = M.seatRecord(ride, seat);
+    aim.x = s.x; aim.y = gy(s.x, s.z) + s.y; aim.z = s.z; return aim;
+  };
 
   function place() {
     if (mode === 'riding') {
@@ -112,10 +122,9 @@ export function createMobileLive(ctx) {
     }
   }
 
-  const blocked = (session) => !!session?.perched;
+  const blocked = (session) => !!(session?.perched || session?.leaping);
 
   function board(cat, player, session) {
-    mode = 'riding';
     travelled = 0;
     length = M.RIDE_LEN;
     seat = 0;
@@ -125,10 +134,12 @@ export function createMobileLive(ctx) {
       ride = fresh(M.nearestS(partner.group.position.x, partner.group.position.z));
       length = M.MOBILE_LEN;
     }
-    player.halt?.();
-    session.perched = seatRec;
-    if (session.fair) session.fair.riding = { id: M.SEAT_IDS[seat], seat };
-    seatCat(cat, player, session);
+    // she leaps on (game/rideleap.js); it drives off when she has landed
+    leap.begin({ cat, player, session }, { to: seatAt, land: () => {
+      mode = 'riding';
+      if (session.fair) session.fair.riding = { id: M.SEAT_IDS[seat], seat };
+      seatCat(cat, player, session);
+    } });
   }
 
   function getOut(cat, player, session, spots = M.MOBILE_HOPS, cheer = false) {
@@ -137,10 +148,9 @@ export function createMobileLive(ctx) {
     session.perched = null;
     session.perchHold = null;
     if (session.fair) session.fair.riding = null;
-    player.perchY = 0;
-    cat.position.set(to.x, gy(to.x, to.z), to.z);
     cat.rotation.set(0, ride.heading + Math.PI, 0);
-    player.halt?.();
+    const down = { x: to.x, y: gy(to.x, to.z), z: to.z };
+    leap.begin({ cat, player, session }, { to: () => down }, true); // and a jump down, the same way
     rides++;
     if (cheer) {
       say('snowville-mobile-land', phrase('snowville.mobile.land'));
@@ -184,6 +194,7 @@ export function createMobileLive(ctx) {
         if (camera.position.y < floor) camera.position.y = floor;
         const lead = MOBILE_FRAME.lead * camW * Math.min(1, ride.v / M.MOBILE_SPEC.vMax);
         camera.lookAt(c.x + Math.sin(ride.heading) * lead, c.y + 0.5, c.z + Math.cos(ride.heading) * lead);
+        handback.keep(camera, c, camW);
       }
     }
   }
@@ -197,13 +208,14 @@ export function createMobileLive(ctx) {
       lastPlayer = player;
       lastSession = session;
       ticked = true;
-      if (wantOn && mode === 'parked') { wantOn = false; if (!blocked(session)) board(cat, player, session); }
+      leap.step(dt);
+      if (wantOn && mode === 'parked' && !leap.on) { wantOn = false; if (!blocked(session)) board(cat, player, session); }
       if (wantOff && mode === 'riding') { wantOff = false; getOut(cat, player, session); }
       wantOn = false;
       wantOff = false;
       step(dt, cat, player, session);
       place();
-      if (mode !== 'riding' && camW > 0) { camW = Math.max(0, camW - dt * MOBILE_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; }
+      if (mode !== 'riding' && camW > 0) { camW = Math.max(0, camW - dt * MOBILE_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; handback.ease(camera, cat.position, camW); }
     },
     late(dt, t, args) {
       if (mode !== 'riding') return prev().late?.(dt, t, args);
@@ -212,10 +224,11 @@ export function createMobileLive(ctx) {
       session.perchHold = seatRec;
       return undefined;
     },
-    jump(...a) { return mode === 'riding' ? false : (prev().jump?.(...a) ?? false); },
-    pawKind(...a) { return mode === 'riding' ? 'none' : (prev().pawKind?.(...a) ?? null); },
-    canBoard(...a) { return mode === 'riding' ? false : (prev().canBoard?.(...a) ?? false); },
+    jump(...a) { return leap.on ? true : mode === 'riding' ? false : (prev().jump?.(...a) ?? false); },
+    pawKind(...a) { return mode === 'riding' || leap.on ? 'none' : (prev().pawKind?.(...a) ?? null); },
+    canBoard(...a) { return mode === 'riding' || leap.on ? false : (prev().canBoard?.(...a) ?? false); },
     groundSpot(...a) {
+      if (leap.on) { const at = leap.spot; return { x: at.x, z: at.z }; }
       if (mode !== 'riding') return prev().groundSpot?.(...a) ?? null;
       const to = hopOffSpot(ride, M.MOBILE_HOPS); // a walk that ends on the lane is saved on a free spot
       return { x: to.x, z: to.z };
@@ -234,7 +247,7 @@ export function createMobileLive(ctx) {
   function decide(catPos) {
     if (!catPos) return null;
     if (mode === 'riding') return { kind: 'off', line: phrase('snowville.mobile.off') };
-    if (blocked(hookSession)) return null;
+    if (leap.on || blocked(hookSession)) return null;
     const near = (a) => dist(catPos, a) <= M.REACH && Math.abs((catPos.y ?? 0) - gy(a.x, a.z)) < 1.2;
     // the bench's helmet lies out once she has ridden a few times and has not got it (so nobody is shut out of it)
     if (rides >= M.HELMET_RIDES && progression && !hasHelmet() && dist(catPos, M.BENCH) <= M.REACH - 1.0 && Math.abs((catPos.y ?? 0) - gy(M.BENCH.x, M.BENCH.z)) < 1.2) return { kind: 'helmet', line: phrase('snowville.mobile.bench') };
@@ -282,6 +295,7 @@ export function createMobileLive(ctx) {
       // a walk that ends while she rides: set her down on a free spot, the fair she found put back (only if it is still ours)
       const s = hookSession;
       if (mode === 'riding' && s?.cat && lastPlayer) getOut(s.cat, lastPlayer, s);
+      leap.finish(); // no walk is left to land her in: straight to the ground
       if (s && installed) {
         if (s.perched === seatRec) { s.perched = null; s.perchHold = null; }
         if (s.fair && s.fair.update === hooks.update) s.fair = hookOrig;

@@ -194,8 +194,8 @@ export const PHRASES = Object.freeze({
   // the Colony card: "Pickles" then "the ranger"
   'colony.rankAfterName': (rankWords) => `the ${rankWords}`,
   // the Menu's tile and the sheet's heading: no group word in the everyday game
-  'menu.myCats': 'My cats',
-  'menu.myCat': 'My cat',
+  'menu.myCats': 'Strays I feed', // the strays sheet (owner 2026-12-08): "My cats" is the page of her own cats now
+  'menu.myCat': 'Use my cat on another device',
   // the My cats sheet: "cats", never a word for the group
   'mycats.empty': 'No cats here yet — touch noses with a stray, then feed it 🐟',
   'mycats.notSetUp': "Sharing your cats isn't switched on yet",

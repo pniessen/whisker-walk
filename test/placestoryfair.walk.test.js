@@ -98,7 +98,7 @@ function bot(h, opts = {}) {
   const line = () => { api.updateInteractions(session); return session.prompt ? prompts.at(-1) : null; };
   const press = (expected) => { expect(line()).toBe(expected); api.handleInteract(session); frames(); };
   const meow = () => { acts.doMeow(); frames(); };
-  const jump = () => { acts.doPounceOrClimb(); frames(); };
+  const jump = () => { acts.doPounceOrClimb(); frames(); for (let i = 0; i < 90 && session.fair.leaping; i++) frames(); }; // onto a ride she leaps (src/fairleap.js): wait for the landing
   const rec = () => h.progression.state.placeStories.fair ?? { step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0] };
   const thing = (name) => session.scene.getObjectByName(`fairStory:${name}`);
   const ribbonsOf = (who) => (thing(who).visible ? thing(who).userData.shown : 0);

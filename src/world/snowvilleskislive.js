@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 import { createPathRide, stepPath, hopOffSpot } from './pathride.js';
+import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 import * as P from './snowvilleplan.js';
 import * as K from './snowvilleskisplan.js';
 import { buildSkis } from './snowvilleskisparts.js';
@@ -54,6 +55,7 @@ export function createSkisLive(ctx) {
   let wantOff = false;
   let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
+  const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let clock = 0;
   let runs = 0;
   let lastPlayer = /** @type {unknown} */ (null);
@@ -62,9 +64,12 @@ export function createSkisLive(ctx) {
   let paid = false;
   const seatRec = { x: 0, z: 0, y: K.SKIS.lift, yaw: 0, pose: 'follow', ride: false };
   const before = new THREE.Vector3();
+  const leap = createRideLeap({ floor: gy, reducedMotion });
+  const aim = { x: 0, y: 0, z: 0 };
+  const standAt = () => { aim.x = ride.x; aim.y = gy(ride.x, ride.z) + K.SKIS.lift; aim.z = ride.z; return aim; };
 
   function place() {
-    skis.visible = mode === 'riding';
+    skis.visible = mode === 'riding' || leap.boarding; // the skis wait at the start while she jumps onto them
     if (!skis.visible) return;
     skis.position.set(ride.x, gy(ride.x, ride.z) + 0.01, ride.z);
     skis.rotation.set(0, ride.heading, 0);
@@ -101,16 +106,17 @@ export function createSkisLive(ctx) {
     partnerSkis.rotation.set(0, on.rotation.y - Math.PI, 0);
   }
 
-  const blocked = (session) => !!session?.perched;
+  const blocked = (session) => !!(session?.perched || session?.leaping);
 
   function board(cat, player, session) {
-    mode = 'riding';
     cleared = new Set();
     ride = createPathRide(K.SKI_PATH, /** @type {any} */ (K.SKI_SPEC), 0);
-    player.halt?.();
-    session.perched = seatRec;
-    if (session.fair) session.fair.riding = { id: 'snow-skis' };
-    standCat(cat, player, session);
+    // she leaps onto them (game/rideleap.js); she glides when she has landed
+    leap.begin({ cat, player, session }, { to: standAt, land: () => {
+      mode = 'riding';
+      if (session.fair) session.fair.riding = { id: 'snow-skis' };
+      standCat(cat, player, session);
+    } });
   }
 
   function getOut(cat, player, session, spots = K.SKI_HOPS, cheer = false) {
@@ -119,10 +125,9 @@ export function createSkisLive(ctx) {
     session.perched = null;
     session.perchHold = null;
     if (session.fair) session.fair.riding = null;
-    player.perchY = 0;
-    cat.position.set(to.x, gy(to.x, to.z), to.z);
     cat.rotation.set(0, ride.heading + Math.PI, 0);
-    player.halt?.();
+    const down = { x: to.x, y: gy(to.x, to.z), z: to.z };
+    leap.begin({ cat, player, session }, { to: () => down }, true); // and a jump down, the same way
     runs++;
     const all = cleared.size >= K.GATE_COUNT;
     if (cheer) {
@@ -170,6 +175,7 @@ export function createSkisLive(ctx) {
         if (camera.position.y < floor) camera.position.y = floor;
         const lead = SKI_FRAME.lead * camW * Math.min(1, ride.v / K.SKI_SPEC.vMax);
         camera.lookAt(c.x + Math.sin(ride.heading) * lead, c.y + 0.5, c.z + Math.cos(ride.heading) * lead);
+        handback.keep(camera, c, camW);
       }
     }
   }
@@ -183,13 +189,14 @@ export function createSkisLive(ctx) {
       lastPlayer = player;
       lastSession = session;
       ticked = true;
-      if (wantOn && mode === 'parked') { wantOn = false; if (!blocked(session)) board(cat, player, session); }
+      leap.step(dt);
+      if (wantOn && mode === 'parked' && !leap.on) { wantOn = false; if (!blocked(session)) board(cat, player, session); }
       if (wantOff && mode === 'riding') { wantOff = false; getOut(cat, player, session); }
       wantOn = false;
       wantOff = false;
       step(dt, cat, player, session);
       place();
-      if (mode !== 'riding' && camW > 0) { camW = Math.max(0, camW - dt * SKI_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; }
+      if (mode !== 'riding' && camW > 0) { camW = Math.max(0, camW - dt * SKI_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; handback.ease(camera, cat.position, camW); }
     },
     late(dt, t, args) {
       if (mode !== 'riding') return prev().late?.(dt, t, args);
@@ -198,10 +205,11 @@ export function createSkisLive(ctx) {
       session.perchHold = seatRec;
       return undefined;
     },
-    jump(...a) { return mode === 'riding' ? false : (prev().jump?.(...a) ?? false); },
-    pawKind(...a) { return mode === 'riding' ? 'none' : (prev().pawKind?.(...a) ?? null); },
-    canBoard(...a) { return mode === 'riding' ? false : (prev().canBoard?.(...a) ?? false); },
+    jump(...a) { return leap.on ? true : mode === 'riding' ? false : (prev().jump?.(...a) ?? false); },
+    pawKind(...a) { return mode === 'riding' || leap.on ? 'none' : (prev().pawKind?.(...a) ?? null); },
+    canBoard(...a) { return mode === 'riding' || leap.on ? false : (prev().canBoard?.(...a) ?? false); },
     groundSpot(...a) {
+      if (leap.on) { const at = leap.spot; return { x: at.x, z: at.z }; }
       if (mode !== 'riding') return prev().groundSpot?.(...a) ?? null;
       const to = hopOffSpot(ride, K.SKI_HOPS); // a walk that ends on the slope is saved on a free spot
       return { x: to.x, z: to.z };
@@ -220,7 +228,7 @@ export function createSkisLive(ctx) {
   function decide(catPos) {
     if (!catPos) return null;
     if (mode === 'riding') return { kind: 'off', line: phrase('snowville.skis.off') };
-    if (blocked(hookSession)) return null;
+    if (leap.on || blocked(hookSession)) return null;
     const near = (a) => dist(catPos, a) <= K.REACH && Math.abs((catPos.y ?? 0) - gy(a.x, a.z)) < 1.2;
     // the bench's goggles lie out once she has skied a few runs and has not got them (so nobody is shut out of them)
     if (runs >= K.GOGGLE_RUNS && progression && !hasGoggles() && dist(catPos, K.BENCH) <= K.REACH - 1.0 && Math.abs((catPos.y ?? 0) - gy(K.BENCH.x, K.BENCH.z)) < 1.2) return { kind: 'goggles', line: phrase('snowville.skis.bench') };
@@ -267,6 +275,7 @@ export function createSkisLive(ctx) {
       // a walk that ends while she skis: set her down on a free spot, the fair she found put back (only if it is still ours)
       const s = hookSession;
       if (mode === 'riding' && s?.cat && lastPlayer) getOut(s.cat, lastPlayer, s);
+      leap.finish(); // no walk is left to land her in: straight to the ground
       if (s && installed) {
         if (s.perched === seatRec) { s.perched = null; s.perchHold = null; }
         if (s.fair && s.fair.update === hooks.update) s.fair = hookOrig;

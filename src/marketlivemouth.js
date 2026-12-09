@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { MARKET } from './marketrules.js';
 import { withLocalUuids } from './world/localuuids.js';
 import { buildTreatMesh } from './world/marketparts.js';
-import { placeInMouth } from './carryables.js';
+import { placeInMouth, leaveMouth } from './carrylook.js';
 
 export function meshFor(rec, kind) {
     let m = rec.meshes[kind];
@@ -28,8 +28,10 @@ export function freeMeshes(rec) {
 export function showInMouth(mesh, holder, t) {
     if (!mesh) return;
     const left = t <= MARKET.HOLD_S ? 1 : Math.max(0.001, 1 - (t - MARKET.HOLD_S) / MARKET.MUNCH_S);
-    mesh.scale.setScalar(left);
+    leaveMouth(mesh);
+    mesh.scale.setScalar(1);
     if (holder) placeInMouth(mesh, holder);
+    mesh.scale.multiplyScalar(left); // (eaten: it shrinks away)
   }
 
 export function stepRemoteMunch(rec, dt) {

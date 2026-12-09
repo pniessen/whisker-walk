@@ -1,0 +1,160 @@
+// THE HEAD'S LIFE (tail and head life, round 1, 2026-12-08). Look only.
+//
+// The head stays steady as she walks without anything here: the pose holds it still while the back bobs under it
+// (cat/gait.js; test/catgait.test.js). What this adds is the glance. Standing or sitting idle, HER OWN cat now and
+// then turns her head to something near (another cat, a person, a critter that is moving), holds it a moment and
+// looks back. Never while anything is going on (busy below), never over a job's or a stallholder's own look
+// (cat/headaim.js). The head turns about the middle of its own box (cat/turn.js turnHeadInPlace), so it stays where it was on the ground. Standing and looking at a cat or a
+// person, her tail goes up in greeting (cat/taillife.js reads userData.greeting).
+//
+// Her own cat is the one the walk marks (game/avatar.js: userData.walkOf answers the walk session). When she glances
+// is the idle life's seeded slots; whom, the nearest thing in front. One record per cat; no per-frame allocation.
+
+import * as THREE from 'three';
+import { turnHeadInPlace } from './turn.js';
+import { slotEvent, drift } from './idlelife.js';
+
+export const GLANCE = Object.freeze({
+  every: 5.5, p: 0.65, dur: Object.freeze([1.7, 2.8]),
+  still: 0.9, // s standing still before the first look
+  watch: 0.25, // s a critter is watched to see that it moves
+  moved: 0.01, // m it must have moved in that time
+  range: 4.5, // m on the ground
+  behind: 1.9, // rad off her nose: further round than this she does not look
+  maxYaw: 0.75, maxUp: 0.3, maxDown: 0.2,
+  in: 0.16, out: 0.2, quit: 0.07, // the ease's time constants: turning, turning back, and when something comes up
+  soft: 0.6, // reduced motion: the turn's share, and the eases that much slower
+});
+
+const IDLE_STATES = new Set(['follow', 'perch', 'requestPet']);
+const SALT = 227;
+const TAU = 2 * Math.PI;
+const wrap = (/** @type {number} */ a) => a - TAU * Math.round(a / TAU);
+const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (v < lo ? lo : v > hi ? hi : v);
+
+/**
+ * @typedef {{ position: THREE.Vector3, visible?: boolean, userData: THREE.Object3D['userData'] }} Seen
+ * What the glance reads of the walk session (game/session.js).
+ * @typedef {{ group?: Seen }} Held
+ * @typedef {{ started?: boolean, fight?: unknown, chasing?: unknown, freezeTime?: number, rest?: unknown, lookAt?: unknown, notice?: unknown, glimpseHold?: boolean, autoTrot?: unknown, leaping?: boolean,
+ *   pounceTime?: number, climbT?: number, landTime?: number, sniffTime?: number, boxTime?: number, traversal?: { busy?: boolean }, perched?: { ride?: unknown, swim?: unknown } | null,
+ *   crossing?: unknown, clanFight?: { uiShowing?: unknown }, findCard?: unknown, trial?: { busy?: boolean } | null, cameraMode?: boolean, storyCard?: { isOpen?(): boolean } | null,
+ *   job?: { active?: boolean, done?: boolean, over?: boolean } | null, critters?: { list?: (Held & { type?: string, hidden?: boolean, scratch?: unknown })[] },
+ *   remotes?: { list?: Held[] }, clanCats?: { list?: Held[] }, strayCats?: { strays?: Held[] }, denCats?: { list?: Held[] }, farm?: { groups?: Seen[] } }} Walk
+ * @typedef {{ t: number, still: number, w: number, yaw: number, up: number, on: boolean, armed: number, target: Seen | null, rise: number, friend: boolean }} HeadRecord
+ */
+
+// Anything going on that is hers to attend to: no glance then.
+/** @param {Walk} s */
+export function busy(s) {
+  if (!s.started || s.fight || s.chasing || (s.freezeTime ?? 0) > 0 || s.rest || s.lookAt || s.notice || s.glimpseHold || s.autoTrot || s.leaping) return true;
+  if ((s.pounceTime ?? 0) > 0 || (s.climbT ?? 0) > 0 || (s.landTime ?? 0) > 0 || (s.sniffTime ?? 0) > 0 || (s.boxTime ?? 0) > 0 || s.traversal?.busy) return true;
+  if (s.perched?.ride || s.perched?.swim || s.crossing || s.clanFight?.uiShowing || s.findCard || s.trial?.busy || s.cameraMode) return true;
+  if (s.storyCard?.isOpen?.() || (s.job?.active && !s.job.done && !s.job.over)) return true;
+  const list = s.critters?.list; // a head scratch: a person's hand is on her head
+  if (list) for (let i = 0; i < list.length; i++) if (list[i].scratch) return true;
+  return false;
+}
+
+// Every thing near enough to look at, to `see` (thing, its eye height over its feet, is it a cat or a person, must it move).
+/** @param {Walk} s @param {(o: Seen, up: number, friend: boolean, moving: boolean) => void} see */
+function around(s, see) {
+  for (const cats of [s.remotes?.list, s.clanCats?.list, s.strayCats?.strays, s.denCats?.list]) {
+    if (cats) for (let i = 0; i < cats.length; i++) { const g = cats[i].group; if (g) see(g, 0.45, true, false); }
+  }
+  const critters = s.critters?.list;
+  if (critters) for (let i = 0; i < critters.length; i++) {
+    const c = critters[i];
+    if (!c.group || c.hidden) continue;
+    if (c.type === 'villager') see(c.group, 1.2, true, false);
+    else see(c.group, 0.15, false, true);
+  }
+  const farm = s.farm?.groups;
+  if (farm) for (let i = 0; i < farm.length; i++) see(farm[i], 0.5, false, true);
+}
+
+// The scan's scratch (one cat looks at a time; no closure is made per scan).
+let _cat = /** @type {THREE.Object3D | null} */ (null), _best = /** @type {Seen | null} */ (null), _score = 0, _up = 0, _friend = false;
+/** @param {Seen} o */
+const note = (o) => { const u = o.userData; u.seenX = o.position.x; u.seenZ = o.position.z; };
+/** @param {Seen} o @param {number} up @param {boolean} friend @param {boolean} moving */
+function weigh(o, up, friend, moving) {
+  const cat = /** @type {THREE.Object3D} */ (_cat);
+  if (o === cat || o.visible === false) return;
+  const dx = o.position.x - cat.position.x, dz = o.position.z - cat.position.z;
+  const d = Math.hypot(dx, dz);
+  if (!(d <= GLANCE.range && d > 0.15) || Math.abs(o.position.y - cat.position.y) > 2) return;
+  if (Math.abs(wrap(Math.atan2(-dx, -dz) - cat.rotation.y)) > GLANCE.behind) return;
+  if (moving && !(Math.hypot(o.position.x - (o.userData.seenX ?? o.position.x), o.position.z - (o.userData.seenZ ?? o.position.z)) > GLANCE.moved)) return;
+  const score = moving ? d * 0.7 : d; // something stirring catches the eye first
+  if (score < _score) { _score = score; _best = o; _up = up; _friend = friend; }
+}
+
+// Aim r at its target: the turn and lift from her head to it (held to the glance's limits), eased so a target moving
+// past never flicks the head. @param first: take it outright (the look has no weight yet).
+/** @param {THREE.Object3D} cat @param {HeadRecord} r @param {number} dt @param {boolean} first */
+function aim(cat, r, dt, first) {
+  const o = r.target;
+  if (!o) return;
+  const head = cat.userData.parts.head;
+  const dx = o.position.x - cat.position.x, dz = o.position.z - cat.position.z;
+  const yaw = clamp(wrap(Math.atan2(-dx, -dz) - cat.rotation.y), -GLANCE.maxYaw, GLANCE.maxYaw);
+  const dy = o.position.y + r.rise - (cat.position.y + head.position.y * cat.scale.y);
+  const up = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -GLANCE.maxDown, GLANCE.maxUp);
+  if (!Number.isFinite(yaw) || !Number.isFinite(up)) return;
+  if (first) { r.yaw = yaw; r.up = up; return; }
+  const most = 4 * dt;
+  r.yaw += clamp(yaw - r.yaw, -most, most);
+  r.up += clamp(up - r.up, -most, most);
+}
+
+// The glance's step: arm on a new slot, choose after GLANCE.watch, hold, let go.
+/** @param {THREE.Object3D} cat @param {HeadRecord} r @param {Walk} s @param {number} t @param {number} dt @param {boolean} idle */
+function look(cat, r, s, t, dt, idle) {
+  const ud = cat.userData;
+  const free = idle && !busy(s) && !(ud.headAim?.w > 0) && !(ud.noticeAim?.w > 0);
+  r.still = free ? r.still + dt : 0;
+  const seed = ud.idleSeed ?? 0;
+  const on = r.still > GLANCE.still && slotEvent(seed, SALT, GLANCE.every, GLANCE.p, /** @type {number[]} */ (GLANCE.dur), t) >= 0;
+  if (on && !r.on && !(r.w > 0.01)) { r.armed = 0; r.target = null; around(s, note); }
+  else if (on && r.armed >= 0) {
+    r.armed += dt;
+    if (r.armed >= GLANCE.watch) {
+      _cat = cat; _best = null; _score = Infinity;
+      around(s, weigh);
+      r.target = _best; r.rise = _up; r.friend = _friend; r.armed = -1;
+      _cat = null; _best = null;
+      aim(cat, r, dt, true);
+    }
+  }
+  if (!on) r.armed = -1;
+  r.on = on;
+  return free;
+}
+
+/** The head's life, after pose() and its fits, before the neck is fitted. Her own cat only. @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
+export function headLife(cat, state, t, moveSpeed, reducedMotion) {
+  const ud = cat.userData, parts = ud.parts;
+  const s = ud.walkOf?.(); // only her own cat is marked
+  if (!s || ud.breed === 'hagrid' || !parts?.head || !parts.legs?.[0]?.userData.folds) return;
+  ud.greeting = false;
+  let r = /** @type {HeadRecord | undefined} */ (ud.headLife);
+  if (!r) r = ud.headLife = { t, still: 0, w: 0, yaw: 0, up: 0, on: false, armed: -1, target: null, rise: 0, friend: false };
+  let dt = t - r.t;
+  const jumped = !(dt >= 0 && dt <= 0.25);
+  if (jumped) { r.still = 0; r.w = 0; r.target = null; r.armed = -1; r.on = false; dt = 0; }
+  r.t = t;
+
+  if (!IDLE_STATES.has(state)) { r.w = 0; r.still = 0; r.target = null; r.armed = -1; r.on = false; return; } // the pose's own head from the first frame
+  const free = look(cat, r, s, t, dt, moveSpeed <= 0.1);
+  const want = free && r.on && r.target && r.target.visible !== false ? 1 : 0;
+  const slow = reducedMotion ? 1 / GLANCE.soft : 1;
+  const tau = (want ? GLANCE.in : free ? GLANCE.out : GLANCE.quit) * slow;
+  r.w += (want - r.w) * (1 - Math.exp(-dt / tau));
+  if (want) aim(cat, r, dt, false);
+  if (!want && r.w < 1e-3) { r.w = 0; return; }
+  const k = r.w * (reducedMotion ? GLANCE.soft : 1);
+  // a hair of tilt with the look, as a curious cat's head does
+  turnHeadInPlace(cat, parts.head, r.up * k, r.yaw * k, 0.05 * k * drift(ud.idleSeed ?? 0, SALT + 1, 4.1, t));
+  ud.greeting = !!want && r.friend && state === 'follow';
+}

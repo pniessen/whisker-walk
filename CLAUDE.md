@@ -13,7 +13,7 @@ is on GitHub Pages and **`main` deploys itself**; there is an iOS wrapper app (`
 
 Maps: `docs/SESSION-HANDOFF.md` (project), `docs/typing-plan.md` and `docs/strictness-plan.md` (types), `docs/csp.md`,
 `docs/security-audit.md`, `docs/htmlsink-check.md` (security), `docs/RECOVERY.md`, `docs/save-format.md` (the save format number), `docs/RELEASING.md`,
-`docs/security-settings.md` (operations), `docs/pin-tests.md` (tests that read source as text).
+`docs/security-settings.md` (operations), `docs/pin-tests.md` (tests that read source as text), `docs/new-world.md` (adding a world).
 
 ## Before you push: the gates
 
@@ -23,12 +23,14 @@ Run them yourself first:
 | Command | What fails it | The fix |
 |---|---|---|
 | `npm run typecheck` | a file has more type errors than `scripts/typecheck-baseline.json` | Fix the types, in place, with one-line JSDoc (`/** @type {X} */`). Lower the baseline with `node scripts/typecheck.mjs --write` only after errors went **down**. Never raise it. |
+| `npm run typecheck:nia` | a file has more noImplicitAny errors than `scripts/typecheck-nia-baseline.json` | Add one-line JSDoc types (`/** @type {X} */`). Re-record with `npm run typecheck:nia -- --write` only after errors went **down**. Never raise it. |
 | `npm run anycheck` | more `any` annotations than `scripts/any-baseline.json` | Use a real type (`typeof CONST`, an interface in `src/types/`). Re-record only when the count fell. |
 | `npm run filesize` | a file in `scripts/filesize-baseline.json` grew, or a new file is over 800 lines | Make the edit line-neutral, or move code into a new module. `docs/file-splitting.md` has the seams. |
 | `npm run cycles` | a file joined an import cycle that `scripts/importcycles-baseline.json` does not list (static imports only) | Move the shared helper down into a module both sides import. Re-record with `node scripts/importcycles.mjs --write` only after cycles went **down**. |
 | `npm run fnlength` | a function over 300 lines (outside `src/world/`) that `scripts/fnlength-baseline.json` does not list, or a listed one that grew | Lift a block into a named helper or module (`docs/file-splitting.md`). Re-record with `node scripts/fnlength.mjs --write` only after lengths went **down**. |
 | `npm run lint` | `eslint src` (real-bug rules: undefined names, dangerous HTML sinks, `eval`) | Fix the code; do not disable the rule. |
-| `npm run test:quick` | any test (the full suite is `npx vitest run`) | Fix the cause. Never skip, disable or weaken a test to get green. |
+| `npm run test:quick` | any test (the full suite is `npx vitest run`) | Fix the cause. Never skip, disable or weaken a test to get green (the one exception: a test-diet PR, `docs/test-diet.md`, owner's decision 2026-12-08). |
+| `node scripts/testdiet.mjs --check` (diet PRs only) | line or branch coverage over `src/` fell more than 0.5 points below `test/fixtures/test-diet-baseline.json` | Put back the test that guarded it, or show it redundant (`docs/test-diet.md`). |
 | `npm run build`, then `npm run headroom` | a size budget (`scripts/buildjson.mjs`, per-area ceilings) or the recorded start-up size (`test/fixtures/startup-kb.json` plus 0.5 kB) | Move code to a lazy stage. Only if the growth is real and intended: `node scripts/recordstartup.mjs`, and say why in the commit. The 720 kB start-up ceiling is not for raising. |
 
 Heavy tests (the Reef, Fair, Gorge ones) can time out when the machine is busy: run them alone before calling them broken.
@@ -40,11 +42,12 @@ while the other is overloaded. Check both with `node scripts/macs.mjs --once` be
   each); builds stay on the laptop, because their output (dist, a Board pack, a re-recorded start-up figure) must land there.
 - `scripts/remote-run.sh -- npx vitest run` runs this checkout, uncommitted edits included, on the box directly (`docs/build-box.md`).
 - A whole piece of work can go to the box: `scripts/mini-agent.sh start NAME brief.md` runs a helper agent there in its own branch
-  and returns its report, like a subagent's (at most 3 at a time on the box).
+  and returns its report, like a subagent's (at most 5 builders at a time on the box, 6 on the laptop; owner 2026-12-08).
 - Cap test workers so many runs fit (`VITEST_MAX_WORKERS`), and stop any dev server you start, by its own process id, before you finish.
 
 ## Rules that are easy to break
 
+- **New beauty passes add rows to the area's `*.contract.test.js`, not a new test file.**
 - **Player text never reaches HTML unescaped.** Build HTML with `escapeHtml` (`src/escapehtml.js`). `test/htmlsink.scan.test.js`
   fails on a new unreviewed interpolation; its allowlist (`test/htmlsink.allow.json`) is for constants only, with a written reason.
 - **Content-Security-Policy** (`docs/csp.md`): no inline `on...=` attributes, no `eval`, no new inline script. Inline *styles* are allowed.

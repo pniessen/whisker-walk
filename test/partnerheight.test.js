@@ -68,6 +68,9 @@ function pair({ T = 5000, at, wire = (s) => s } = {}) {
   }
   const drawn = () => remotes.list[0].group;
   const run = (s) => { for (let i = 0; i < Math.round(s / DT); i++) frame(); };
+  // a jump onto a seat is a leap now (game/leap.js, at most 0.5 s): press it and wait until she has landed
+  const press = hers.jump.bind(hers);
+  hers.jump = (c) => { const r = press(c); for (let i = 0; i < 40 && hers.leaping; i++) frame(); return r; };
   function jumpWhenInReach(max = 60) {
     for (let i = 0; i < max / DT; i++) { if (hers.jump(ctx) && hers.riding) return true; frame(); }
     return false;
