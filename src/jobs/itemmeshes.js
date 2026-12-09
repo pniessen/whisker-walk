@@ -63,6 +63,30 @@ export function spindleGeo(len, ry, rz, sides = 6) {
   return geometry(pos, index);
 }
 
+// A round ball of radius r: `sides` round, `rings` from the bottom to the top (2 * sides * (rings - 1) triangles).
+function ballGeo(/** @type {number} */ r, sides = 10, rings = 7) {
+  const pos = [0, -r, 0, 0, r, 0];
+  for (let j = 1; j < rings; j++) {
+    const b = (j / rings) * Math.PI - Math.PI / 2;
+    for (let i = 0; i < sides; i++) { const a = (i / sides) * Math.PI * 2; pos.push(Math.cos(a) * Math.cos(b) * r, Math.sin(b) * r, Math.sin(a) * Math.cos(b) * r); }
+  }
+  const index = /** @type {number[]} */ ([]), at = (/** @type {number} */ j, /** @type {number} */ i) => 2 + j * sides + (i % sides), top = rings - 2;
+  for (let i = 0; i < sides; i++) {
+    index.push(0, at(0, i), at(0, i + 1), 1, at(top, i + 1), at(top, i));
+    for (let j = 0; j < top; j++) index.push(at(j, i), at(j + 1, i), at(j + 1, i + 1), at(j, i), at(j + 1, i + 1), at(j, i + 1));
+  }
+  return geometry(pos, index);
+}
+
+// A ball as a mesh of its own, lit like the world, that casts no shadow (the fair juggler's juggling balls).
+export function ballMesh(/** @type {number} */ r, /** @type {number} */ colour, /** @type {string} */ name) {
+  const m = new THREE.Mesh(ballGeo(r), /** @type {import('three').Material} */ (litMaterial(colour)));
+  m.name = name;
+  m.castShadow = false;
+  m.userData.noCast = true;
+  return m;
+}
+
 // A prism standing on y, `sides` round, radius r, height h, capped (4 * sides triangles).
 export function prismGeo(sides, r, h) {
   const pos = [0, -h / 2, 0, 0, h / 2, 0];
