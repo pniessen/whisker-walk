@@ -75,9 +75,9 @@ describe('a phone\'s toasts stand under the direction line', () => {
 });
 
 describe('a floating line stands under the top of the screen', () => {
-  it('a job\'s caption: under the rank pill, the place\'s name and the skill badges', () => {
+  it('a job\'s caption: under the points, the place\'s name and the skill badges', () => {
     const caption = mover({ left: 40, right: 350, top: 80, height: 90 });
-    room.placeBelow(caption, page({ '.hud-rank': [box(70, 52, 178, 78)], '#hud-area': [box(244, 112, 374, 128)], '#hud-badges': [box(16, 125, 121, 149)] }), phone);
+    room.placeBelow(caption, page({ '.hud-points': [box(70, 52, 178, 78)], '#hud-area': [box(244, 112, 374, 128)], '#hud-badges': [box(16, 125, 121, 149)] }), phone);
     expect(caption.style.top).toBe('155px');
   });
   it('the Reef\'s soft line: never on the points', () => {
