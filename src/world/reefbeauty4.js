@@ -14,7 +14,7 @@
 // Lite rung: fewer of everything and no props. Bare rung: not made at all (reeflife.js). Nothing here is a rule.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as P from './reefplan.js';
 import { makeGlow, glintPose } from './reefbeauty2.js';
@@ -89,7 +89,7 @@ export function propGeometries() {
       put(flat(new THREE.CircleGeometry(0.05, 6)).translate(-0.04, top, -0.02), m.x, m.z, 0, 0, 0xff7a96);
       put(flat(new THREE.CircleGeometry(0.05, 6)).translate(0.04, top, -0.02), m.x, m.z, 0, 0, 0xff7a96);
       put(flat(new THREE.CircleGeometry(0.1, 3)).rotateY(Math.PI).translate(0, top, 0.03), m.x, m.z, 0, 0, 0xff7a96);
-    } else if (i === 1) put(flat(new THREE.CircleGeometry(0.11, 5)).translate(0, top, 0), m.x, m.z, 0, 0.4, 0xffd45a); // a star-ish pentagon
+    } else if (i === 1) put(flat(new THREE.CircleGeometry(0.11, 5)).translate(0, top, 0), m.x, m.z, 0, 0.4, deco(0xffd45a, 0xffffff)); // a star-ish pentagon
     else put(flat(new THREE.CircleGeometry(0.11, 3)).translate(0, top, 0), m.x, m.z, 0, 0.9, 0x6adcf0); // a triangle sail
   });
   // the octopus's rock: a low mound and a dark hole on its front
