@@ -105,7 +105,7 @@
       await goTo(i);
       await frame(i, 2, 2500);
       job().credit({ v: 1, type: 'job-step', job: JOB, step: i });
-      await sleep(450);
+      await sleep(Number(here.get("after") ?? 60));
     } else {
       await goTo(i);
       await frame(i, BACK, 3500);
