@@ -10,6 +10,17 @@ The manifest is only a checklist the test can read:
   what a child's save may hold.
 - It does not say which edition has the world.
 
+## The generator (a world behind a dev switch)
+
+`node scripts/newworld.mjs --id <id> --name "<Name>" [--desc "..."] [--dry]` does the steps below that are the same for every new world, for a world reached only
+with `?<id>=1` (no catalog row, map place, gate, walks key or save change): the loader and entry-module lines (`src/world/areas.js`), the switch (`src/devworlds.js`,
+which `walk.js` reads, so `walk.js` is never edited again), a `STAGED_AREAS` row (`scripts/buildjson.mjs`), the manifest row, the `features/editions.json` line, the
+`KNOWN_GAPS` entry in `test/worldmanifest.test.js`, and the files `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` and
+`test/<id>.contract.test.js`. It refuses an id that is already a world and writes nothing if a table has lost its anchor. `test/newworld.test.js` builds a fixture world
+with it and compares the golden file `test/fixtures/newworld-golden.json` (regenerate with `--write-golden`, see the test's header, and read the diff).
+Then fill the plan and the stage, and work through "What this test does not check". Putting the world on the map, a walks key, a story record or a catalog row is
+NOT generated: that is the save and the owner's say (see below). The first world made this way is Harvest Hollow (`docs/research/2026-12-08-world-pack-ideas.md`).
+
 ## Steps
 
 1. Add the world's row to `features/worlds.json`, saying what the world **should** have. Keep rows sorted by `id`, keys in the
