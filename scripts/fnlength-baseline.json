@@ -1,7 +1,5 @@
 {
   "src/cat/model.js::buildCat": 1196,
-  "src/game/avatar.js::createAvatarUpdater": 402,
-  "src/game/avatar.js::updateAvatar": 352,
   "src/game/crossing.js::createCrossing": 393,
   "src/game/interactions.js::createInteractions": 465,
   "src/game/interactions.js::handleInteract": 355,
