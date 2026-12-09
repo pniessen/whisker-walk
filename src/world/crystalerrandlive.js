@@ -11,6 +11,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
+import { cuesOn } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { jobGate } from '../jobgate.js';
@@ -244,7 +245,7 @@ export function createCaveErrandLive(ctx) {
       if (kind === 'change' && glow) {
         if (startIds?.has(/** @type {NonNullable<typeof changed>} */ (changed).id) && !presentNow().has(/** @type {NonNullable<typeof changed>} */ (changed).id)) { complete(); return; }
         glow.position.set(/** @type {NonNullable<typeof changed>} */ (changed).x, crystalY(/** @type {NonNullable<typeof changed>} */ (changed).x, /** @type {NonNullable<typeof changed>} */ (changed).z) + 0.4 + bob, /** @type {NonNullable<typeof changed>} */ (changed).z);
-        glow.visible = presentNow().has(/** @type {NonNullable<typeof changed>} */ (changed).id) && near(changed);
+        glow.visible = !cuesOn() && presentNow().has(/** @type {NonNullable<typeof changed>} */ (changed).id) && near(changed); // (?cues=1: the collectible wears the Twinkle itself)
       } else if (kind === 'follow' && sparkMesh) {
         const was = sparkP;
         sparkP = E.sparkStep(sparkP, catPos && gate.free() ? dist(catPos, E.sparkAt(sparkP)) : 99, step);

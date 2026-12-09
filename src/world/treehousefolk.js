@@ -13,7 +13,8 @@ import * as P from './treehouseplan.js';
 /** @typedef {{ night: number, gold: number, noon: number }} RH */
 /** @typedef {{ dusk: number, rh: object | null, lit?: (b: number, p: number) => number }} Frame */
 /** @typedef {{ steam: number, scent: number, post: boolean, iBaker: number, iSteam: number, iScent: number, iKid: number, iLight: number, iHedge: number, iBalloon: number, iPost: number, iPane: number, s: number, m: number, g: number, p: number }} Layout */
-/** @typedef {{ S: unknown, M: unknown, G: unknown, P: unknown, put: (pts: unknown, i: number, x: number, y: number, z: number, r: number, g: number, b: number, a: number) => void, base: { s: number, m: number, g: number }, L: Layout, still: boolean, railAt: (b: number, p: number, off: number, out: { x: number, y?: number, z: number }) => void, ground?: { y?: (x: number, z: number) => number }, jobFlags?: { kids?: boolean }, windows: { x: number, y: number, z: number }[] }} FolkHost */
+/** @typedef {{ pos: Float32Array, col: Float32Array }} Buf */
+/** @typedef {{ S: Buf, M: Buf, G: Buf, P: Buf, put(pts: Buf, i: number, x: number, y: number, z: number, r: number, g: number, b: number, a: number): void, base: { s: number, m: number, g: number }, L: Record<string, number>, still: boolean, railAt: (b: number, p: number, off: number, out: { x: number, y?: number, z: number }) => void, ground?: { y?: (x: number, z: number) => number }, jobFlags?: { kids?: boolean, quiet?: boolean, owl?: unknown }, windows: { x: number, y: number, z: number }[] }} FolkHost */
 const TAU = Math.PI * 2;
 const fr = (/** @type {number} */ v) => v - Math.floor(v);
 const sm = (/** @type {number} */ u) => { const t = u < 0 ? 0 : u > 1 ? 1 : u; return t * t * (3 - 2 * t); };
