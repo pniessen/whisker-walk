@@ -330,7 +330,7 @@ export function createAvatarUpdater({
     s.pose = wirePose(pose); cat.userData.stretchT = pose === 'stretch' ? Math.min(1, Math.max(0, 1 - s.stretchTime)) : undefined; cat.userData.scaredT = pose === 'scared' ? (cat.userData.scaredT === undefined ? 0 : cat.userData.scaredT + dt) : undefined; cat.userData.scaredLeft = s.freezeTime; // how far through the wake-up stretch (cat/stretchease.js); how long scared, how long left (cat/scaredease.js)
     const reducedMotion = settings.get('reducedMotion');
     const ws = player.waterState;
-    const amount = Math.sin(Math.PI * shakeProgress(ws));
+    const sp = shakeProgress(ws), amount = Math.sin(Math.PI * sp); cat.userData.shakeP = sp > 0 ? sp : undefined; // the shake's wave reads the progress (cat/shakewave.js)
     // The Reef's swim pose (cat/reefswim.js): only where the place has a float, so nothing anywhere else moves a byte.
     // Loaded the first time a place has a float, so the start-up bundle never carries it.
     if (player.canFloat && s.swimMod === undefined) { s.swimMod = null; import('../cat/reefswim.js').then((m) => { s.swimMod = m; }); }
