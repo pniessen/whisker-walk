@@ -88,6 +88,7 @@ const GABLE_PEAK = EAVE + BAY * PITCH;
 // The cross gable's eave corner (x = BAY + OVER) and where its slopes meet the main roof.
 const GX = BAY + 0.3;
 const GY = GABLE_PEAK - GX * PITCH;
+/** @param {number} y */
 const valleyZ = (y) => FRONT - (y - EAVE) / PITCH;
 
 // Windows: [x, y (pane centre), w, h], on the front wall (z FRONT) or the bay (z BAY_FRONT).
@@ -101,8 +102,10 @@ const FAN_R = DOOR_W / 2;
 
 // --- the brick: hand-made quads and triangles with the town's brick UVs ------
 function brickGeometry() {
-  const pos = [], uv = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const uv = [];
   // A planar polygon (fan), u from `along` (metres along the wall), v from y.
+  /** @param {number[][]} pts @param {(p: number[]) => number} along */
   const face = (pts, along) => {
     for (let i = 1; i < pts.length - 1; i++) {
       for (const p of [pts[0], pts[i], pts[i + 1]]) {
@@ -112,7 +115,10 @@ function brickGeometry() {
     }
   };
   // wound so each face looks outward (counter-clockwise seen from outside)
-  const byX = (p) => p[0], byZ = (p) => p[2];
+  /** @param {number[]} p */
+  const byX = (p) => p[0];
+  /** @param {number[]} p */
+  const byZ = (p) => p[2];
   face([[-W, 0, FRONT], [W, 0, FRONT], [W, EAVE, FRONT], [-W, EAVE, FRONT]], byX);
   face([[W, 0, BACK], [-W, 0, BACK], [-W, EAVE, BACK], [W, EAVE, BACK]], byX);
   // the side walls run up into their gables
@@ -126,6 +132,7 @@ function brickGeometry() {
 }
 
 // A body part from its positions and UVs, all one colour.
+/** @param {number[]} pos @param {number[]} uv @param {number} hex */
 function bodyPart(pos, uv, hex) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -133,6 +140,7 @@ function bodyPart(pos, uv, hex) {
   geo.computeVertexNormals();
   return paint(geo, hex);
 }
+/** @param {THREE.BufferGeometry} geo @param {number} hex */
 function paint(geo, hex) {
   const c = new THREE.Color(hex), n = geo.attributes.position.count, col = new Float32Array(n * 3);
   for (let i = 0; i < n * 3; i += 3) { col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b; }
@@ -142,11 +150,13 @@ function paint(geo, hex) {
 
 // --- the roof: the main ridge along the front, the door's gable across it ----
 function roofGeometry() {
-  const pos = [], uv = [];
+  /** @type {number[]} */ const pos = [];
+  /** @type {number[]} */ const uv = [];
   const slope = Math.hypot(1, PITCH);
   // A quad [a, b, c, d], both faces (the eaves' undersides): the brick tile at a
   // slate's size, 0.3 m across the eave by 0.2 m up the slope (u, v by
   // SLATE_U, SLATE_V against the walls' / 5, / 3), so its courses read as slates.
+  /** @param {number[][]} pts @param {(p: number[]) => number} u @param {(p: number[]) => number} up */
   const quad = (pts, u, up) => {
     for (const t of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) {
       for (const i of t) {
@@ -175,6 +185,8 @@ const SLATE_V = 2.4;
 // A box from point a to point b (its length), `w` wide in the plane whose
 // normal is `n`, `d` deep along n.
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4();
+/** @typedef {ReturnType<typeof pieceKit>} Kit */
+/** @param {Kit} k @param {number[]} a @param {number[]} b @param {number} w @param {number} d @param {number[]} n @param {number} hex */
 function beam(k, a, b, w, d, n, hex) {
   _x.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const len = _x.length();
@@ -189,19 +201,23 @@ function beam(k, a, b, w, d, n, hex) {
 
 // A ring of `n` quads between radii r0 and r1 about (cx, cy) on the plane z,
 // from angle a0 to a1 (a whole ring by default), facing +z.
+/** @param {Kit} k @param {number} cx @param {number} cy @param {number} z @param {number} r0 @param {number} r1 @param {number} n @param {number} hex @param {number} [a0] @param {number} [a1] */
 function ring(k, cx, cy, z, r0, r1, n, hex, a0 = 0, a1 = Math.PI * 2) {
   for (let i = 0; i < n; i++) {
     const t0 = a0 + (a1 - a0) * i / n, t1 = a0 + (a1 - a0) * (i + 1) / n;
+    /** @param {number} r @param {number} t */
     const p = (r, t) => [cx + r * Math.cos(t), cy + r * Math.sin(t), z];
     k.poly([p(r0, t0), p(r1, t0), p(r1, t1), p(r0, t1)], [0, 0, 1], hex);
   }
 }
 
 // A flat cream rectangle facing +z, centred on (x, y).
+/** @param {Kit} k @param {number} x @param {number} y @param {number} w @param {number} h @param {number} z @param {number} [turn] */
 const flat = (k, x, y, w, h, z, turn = 0) => k.poly([[x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z]], [0, 0, 1], TRIM, turn);
 
 // A sash window: the pane (glass), a frame, the meeting rail and a glazing
 // bar, a sill and a stone lintel.
+/** @param {Kit} k @param {Kit} glass @param {number} x @param {number} y @param {number} w @param {number} h @param {number} z */
 function sashWindow(k, glass, x, y, w, h, z) {
   const f = 0.1;
   const fz = z + 0.05;
@@ -217,12 +233,14 @@ function sashWindow(k, glass, x, y, w, h, z) {
   k.box(w + 2 * f + 0.2, 0.16, 0.08, x, y + h / 2 + f + 0.08, z + 0.04, TRIM);
 }
 
+/** @param {number[]} rep */
 function trimAndGlass(rep) {
   const k = pieceKit(true);
   const glass = pieceKit(false);
 
   // Plinth (stone, to the door's sill), string courses and the cornice, round
   // the front, the bay and both sides.
+  /** @param {number} y0 @param {number} y1 @param {number} out @param {number} hex */
   const band = (y0, y1, out, hex) => {
     const h = y1 - y0, y = (y0 + y1) / 2;
     k.box(2 * W + 2 * out, h, out * 2, 0, y, FRONT, hex);
@@ -382,12 +400,13 @@ function colliders() {
 // buildOldHouseFront(scene, { wind }) -> { group, colliders }: adds the house's
 // front to `scene` (one top-level group, 'oldhousefront'). `wind` is taken so
 // it reads like the town's other builders and is unused: nothing on it sways.
+/** @param {THREE.Object3D} scene @param {{ wind?: unknown }} [opts] */
 export function buildOldHouseFront(scene, { wind } = /** @type {any} */ ({})) { // eslint-disable-line no-unused-vars
   const group = withLocalUuids('oldhousefront', () => {
     const g = new THREE.Group();
     g.name = 'oldhousefront';
     const rep = repeatFor('brick', 5, 3);
-    const { trim, glass: glassGeo } = trimAndGlass(rep);
+    const { trim, glass: glassGeo } = trimAndGlass(/** @type {number[]} */ (rep));
     const body = new THREE.Mesh(mergeGeometries([brickGeometry(), roofGeometry(), trim]),
       litMaterial(0xffffff, { surface: 'brick', repeat: rep, vertexColors: true }));
     body.name = 'oldHouseBody';
