@@ -1,5 +1,5 @@
 {
-  "total": 620,
+  "total": 617,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -163,7 +163,6 @@
     "src/world/crystaldeeptink.js": 1,
     "src/world/crystaldeeptinklive.js": 1,
     "src/world/crystalecho.js": 1,
-    "src/world/crystalfest.js": 1,
     "src/world/crystalgrow.js": 1,
     "src/world/crystalparts.js": 1,
     "src/world/crystalplan.js": 2,
@@ -224,7 +223,6 @@
     "src/world/housewonder.js": 2,
     "src/world/interiors.js": 1,
     "src/world/island.js": 1,
-    "src/world/junglebeauty15.js": 1,
     "src/world/junglebeauty16.js": 1,
     "src/world/junglebeauty17.js": 1,
     "src/world/junglebeauty8.js": 1,
@@ -313,7 +311,6 @@
     "src/world/telegate.js": 2,
     "src/world/traversalyard.js": 1,
     "src/world/treehousefest.js": 1,
-    "src/world/treehousefolk.js": 1,
     "src/world/treehousemission.js": 2,
     "src/world/treehouseplan.js": 2,
     "src/world/treehousereact.js": 1,
