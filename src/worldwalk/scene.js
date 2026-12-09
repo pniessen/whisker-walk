@@ -269,7 +269,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
         if (g.mat) g.mat.opacity = Math.max(0, 1 - (g.t - fadeAt) / GATE_FADE_S);
         if (g.t >= fadeAt + GATE_FADE_S) { scene.remove(g.group); g.mat?.dispose(); opening.splice(i, 1); }
       }
-      const moved = cam.step(dt) || opening.length > 0 || !!style?.step?.(dt);
+      const styled = !!style?.step?.(dt); // every frame: the hop and the dice must not wait for the camera to settle
+      const moved = cam.step(dt) || opening.length > 0 || styled;
       aim();
       return moved;
     },
