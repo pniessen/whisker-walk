@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { parseCsv, utilization, hardware, mergeRate, flow, capacityLine, parseJobs, parseLanes, parseBacklog, classifyPr, deptKey, fromFiles, lastMerges } from '../scripts/ops/line.mjs';
+import { shipped, nudges, parseCsv, utilization, hardware, mergeRate, flow, capacityLine, parseJobs, parseLanes, parseBacklog, classifyPr, deptKey, fromFiles, lastMerges } from '../scripts/ops/line.mjs';
 import { renderPage } from '../scripts/ops/linepage.mjs';
 
 const fx = (f) => readFileSync(new URL(`./fixtures/ops/${f}`, import.meta.url), 'utf8');
@@ -67,5 +67,16 @@ describe('production line parsing', () => {
     // two 10-minute rows hold: 200 available and 100 used unit-minutes; merged = 3x10 + 2x5 = 40; hot only in the first row
     expect(u).toMatchObject({ availableUM: 200, usedUM: 100, mergedUM: 40, hotMin: 10, spanMin: 20 });
     expect(hardware(u)).toMatchObject({ utilization: 20, busy: 50, yield: 40, hotPct: 50 });
+  });
+  it('counts shipped work, cancels reverted and red-deploy merges, and reads nudges', () => {
+    const now = Date.parse('2026-12-09T12:00:00Z'), ago = (h) => new Date(now - h * 36e5).toISOString();
+    const merged = new Map([['1', { number: 1, title: 'A', mergedAt: ago(2) }], ['2', { number: 2, title: 'B', mergedAt: ago(3) }], ['3', { number: 3, title: 'C', mergedAt: ago(4) }], ['4', { number: 4, title: 'Revert #2', mergedAt: ago(1) }], ['5', { number: 5, title: 'D', mergedAt: ago(30) }]]);
+    const roster = [[{ pr: '1', weight: '3' }, { pr: '2', weight: '3' }, { pr: '3', weight: '' }, { pr: '5', weight: '4' }]];
+    const s = shipped(roster, merged, now, '10:00 #3 merged as abc12345\n10:10 gate: deploy of abc12345 red');
+    expect(s).toMatchObject({ shipped24h: 3, merged24h: 3 });
+    expect(s.shippedDaily).toEqual([0, 0, 0, 0, 0, 4, 3]);
+    const n = nudges('time,what,should\n2026-12-09 10:00:00,"the cat, again",check x\n2026-11-01 10:00:00,old,old', now);
+    expect(n).toMatchObject({ nudges24h: 1, nudges7d: 1, lastNudge: { what: 'the cat, again' } });
+    expect(nudges('', now)).toMatchObject({ nudges24h: 0, lastNudge: null });
   });
 });

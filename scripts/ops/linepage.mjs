@@ -22,11 +22,16 @@ const CSS = `.bar{background:#ddd;border-radius:5px;height:10px;margin:3px 0}.ba
 .cols{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:760px){.cols{grid-template-columns:1fr 1fr}}
 .card{background:#fff;border-radius:8px;padding:8px 10px;box-shadow:0 1px 2px #0002}ol,ul{margin:4px 0;padding-left:20px}li{margin:2px 0}
 .chip{display:inline-block;border-radius:10px;padding:0 8px;font-size:12px;font-weight:600;color:#fff;margin-right:6px}.g{background:#2a8a3c}.a{background:#c98a00}.r{background:#c0392b}.x{background:#777}
-.card table{border-collapse:collapse;font-size:14px;width:100%}td,th{padding:2px 6px;text-align:left}.n{color:#666;font-size:13px}details summary{cursor:pointer;font-weight:600}`;
+.card table{border-collapse:collapse;font-size:14px;width:100%}td,th{padding:2px 6px;text-align:left}.spark{display:flex;align-items:flex-end;gap:3px;height:32px;margin:4px 0}.spark i{display:block;width:14px;background:#2a8a3c;border-radius:2px}.n{color:#666;font-size:13px}details summary{cursor:pointer;font-weight:600}`;
 
 export function renderPage(all) {
   const h = [`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Production line</title><style>${CSS}</style></head><body>`];
   h.push(`<h1>Production line</h1><div class="n">as of ${esc(all.asOf.slice(11, 16))} UTC (${esc(all.asOf.slice(0, 10))})</div>`);
+  if (all.shippedDaily) {
+    const mx = Math.max(1, ...all.shippedDaily), n = all.nudges24h > 0 || all.nudges7d > 0;
+    h.push(`<div class="card"><b>Shipped work per day</b> <span class="chip g">${esc(all.shipped24h)} units</span> ${esc(all.merged24h)} PRs merged in 24 h<div class="spark">${all.shippedDaily.map((v) => `<i title="${esc(v)}" style="height:${Math.round((v / mx) * 28) + 2}px"></i>`).join('')}</div><div class="n">last 7 days: ${esc(all.shippedDaily.join(' '))}</div>`);
+    h.push(`<div><b>Owner nudges</b> <span class="chip ${n ? 'r' : 'g'}">24 h ${esc(all.nudges24h)}</span><span class="chip ${all.nudges7d > 0 ? 'r' : 'g'}">7 d ${esc(all.nudges7d)}</span>${all.lastNudge ? `<div class="n">latest: ${esc(all.lastNudge.what)} (should have caught: ${esc(all.lastNudge.should)})</div>` : ''}</div></div>`);
+  }
   if (all.hardware) {
     const p = (v) => (v == null ? 'n/a' : v.toFixed(1) + '%');
     h.push('<div class="card"><b>Merged-work utilization</b> <span class="n">= busy x yield</span><table>');

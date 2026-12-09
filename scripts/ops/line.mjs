@@ -171,11 +171,61 @@ export function hardwareAll(perMac, now, cores, mergedPrs) {
 /** Merged pull request numbers, cached in the scratch folder so a gh hiccup does not blank the figures. */
 function mergedPrs(scratch) {
   const f = join(scratch, 'line-merged.json');
-  const fresh = sh('gh', ['pr', 'list', '--state', 'merged', '--limit', '400', '--json', 'number'], { cwd: REPO });
-  let nums = [];
-  try { nums = JSON.parse(fresh).map((p) => p.number); if (nums.length) writeFileSync(f, JSON.stringify(nums)); } catch { /* use the cache */ }
-  if (!nums.length) { try { nums = JSON.parse(read(f)); } catch { nums = []; } }
-  return new Set(nums.map(String));
+  const fresh = sh('gh', ['pr', 'list', '--state', 'merged', '--limit', '400', '--json', 'number,mergedAt,title'], { cwd: REPO });
+  let list = [];
+  try { list = JSON.parse(fresh); if (list.length) writeFileSync(f, JSON.stringify(list)); } catch { /* use the cache */ }
+  if (!list.length) { try { list = JSON.parse(read(f)); } catch { list = []; } }
+  if (list.length && typeof list[0] === 'number') list = list.map((number) => ({ number }));
+  return new Map(list.map((p) => [String(p.number), p]));
+}
+
+/** Pull request numbers cancelled by a later Revert PR (named by number or by the reverted title). */
+export function revertedPrs(merged) {
+  const all = [...merged.values()], out = new Set();
+  for (const r of all.filter((p) => /^revert\b/i.test(p.title || ''))) {
+    for (const m of (r.title || '').matchAll(/#(\d+)/g)) out.add(m[1]);
+    const quoted = /^revert\s+"(.+)"/i.exec(r.title || '');
+    if (quoted) for (const p of all) if (p.title === quoted[1] && Date.parse(p.mergedAt) <= Date.parse(r.mergedAt)) out.add(String(p.number));
+  }
+  return out;
+}
+
+/** Deploys that went red, from merge-chain.log lines like "gate: deploy of <sha> red". A merged PR whose sha is named there does not count as shipped. */
+export function redDeploys(log) {
+  const shas = [];
+  for (const l of String(log || '').split('\n')) { const m = /deploy of (\w+) (?:red|failed)/i.exec(l); if (m) shas.push(m[1]); }
+  return shas;
+}
+
+/** Shipped work: sum of weights (blank counts 2) of jobs whose PR merged in the window, was not reverted and whose deploy was not red. */
+export function shipped(rosters, merged, now, chain = '') {
+  const reverted = revertedPrs(merged), red = redDeploys(chain), weightByPr = new Map();
+  for (const j of rosters.flat()) if (j.pr) weightByPr.set(String(j.pr), (weightByPr.get(String(j.pr)) || 0) + (+j.weight || 2));
+  const mergedAs = new Map();
+  for (const l of String(chain).split('\n')) { const m = /#(\d+) merged as (\w+)/.exec(l); if (m) mergedAs.set(m[1], m[2]); }
+  const days = Array(7).fill(0);
+  let shipped24h = 0, merged24h = 0;
+  for (const [n, p] of merged) {
+    const age = now - Date.parse(p.mergedAt);
+    if (!(age >= 0 && age < 7 * 864e5) || /^revert\b/i.test(p.title || '')) continue;
+    if (age < 864e5) merged24h++;
+    const sha = mergedAs.get(n), w = weightByPr.get(n);
+    if (!w || reverted.has(n) || (sha && red.some((r) => sha.startsWith(r) || r.startsWith(sha)))) continue;
+    days[6 - Math.floor(age / 864e5)] += w;
+    if (age < 864e5) shipped24h += w;
+  }
+  return { shipped24h, merged24h, shippedDaily: days };
+}
+
+/** One CSV line split on commas outside double quotes. */
+const splitCsv = (l) => { const o = []; let c = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { o.push(c); c = ''; } else c += ch; } o.push(c); return o; };
+
+/** Owner nudges: counts in the last 24 h and 7 days and the latest row (time, what he pointed at, what HQ should have caught). */
+export function nudges(csv, now) {
+  const rows = String(csv || '').trim().split('\n').slice(1).filter(Boolean).map(splitCsv).map(([time, what, should]) => ({ t: Date.parse(String(time).replace(' ', 'T')), time, what, should })).filter((r) => Number.isFinite(r.t)).sort((a, b) => a.t - b.t);
+  const within = (ms) => rows.filter((r) => now - r.t < ms).length;
+  const last = rows[rows.length - 1];
+  return { nudges24h: within(864e5), nudges7d: within(6048e5), lastNudge: last ? { time: last.time, what: last.what, should: last.should } : null };
 }
 
 function hardwareFiles(dir) {
@@ -267,6 +317,7 @@ export function gather(env = process.env) {
   for (const l of lanes.lanes) (depts[l.dept] ||= { items: [], lanes: [] }).lanes.push(l);
   const chain = read(join(scratch, 'merge-chain.log'));
   const macs = [localSnapshot('laptop', dir, agents), miniSnapshot()];
+  const files = hardwareFiles(dir), mergedMap = mergedPrs(scratch), now = Date.now();
   const merged = { prs: prs.map((p) => classifyPr(p, queue)), queue, doneCount: done.length, recent: lastMerges(chain) };
   return {
     asOf: new Date().toISOString(),
@@ -274,7 +325,9 @@ export function gather(env = process.env) {
     held: lanes.held,
     macs,
     merges: merged,
-    hardware: hardwareAll(hardwareFiles(dir), Date.now(), [cpus().length, +(env.WW_BOX_CORES || 10)], mergedPrs(scratch)),
+    hardware: hardwareAll(files, now, [cpus().length, +(env.WW_BOX_CORES || 10)], mergedMap),
+    ...shipped(files.map((f) => f.roster), mergedMap, now, chain),
+    ...nudges(read(join(dir, 'out/nudges.csv')), now),
     flow: flow(macs, { ...mergeRate(chain), waiting: merged.prs.filter((p) => !['held'].includes(p.state)).length }),
   };
 }
@@ -299,6 +352,12 @@ const pad = (s, n) => (String(s) + ' '.repeat(n)).slice(0, n);
 export function panel(all) {
   const W = Math.max(70, Math.min(process.stdout.columns || 100, 140)), half = Math.floor((W - 3) / 2);
   const o = [`PRODUCTION LINE   as of ${all.asOf.slice(11, 16)} UTC`, ''];
+  if (all.shippedDaily) {
+    const blocks = '▁▂▃▄▅▆▇█', mx = Math.max(1, ...all.shippedDaily), spark = all.shippedDaily.map((v) => blocks[Math.min(7, Math.round((v / mx) * 7))]).join('');
+    o.push(`SHIPPED WORK/DAY  ${all.shipped24h} units (merged, deployed green, not reverted)   ${all.merged24h} PRs merged in 24 h   7 days ${spark} (${all.shippedDaily.join(' ')})`);
+    o.push(`OWNER NUDGES  24 h ${all.nudges24h}  7 d ${all.nudges7d}${all.nudges24h > 0 || all.nudges7d > 0 ? '  RED' : ''}${all.lastNudge ? `   latest: ${all.lastNudge.what} -> should have caught: ${all.lastNudge.should}` : ''}`.slice(0, 200));
+    o.push('');
+  }
   if (all.hardware) {
     const p = (v) => (v == null ? ' n/a' : v.toFixed(1) + '%');
     o.push('MERGED-WORK UTILIZATION  (busy x yield)');
