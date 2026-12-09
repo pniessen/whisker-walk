@@ -16,10 +16,13 @@ export const GROUND_SIZE = 160; // the drawn ground reaches 80 m from the middle
 export const CANOPY_HILL = Object.freeze({ x: 24, z: -24, r: 14, h: 1.4 }); // the canopy walk's rise (stage B dresses it; the ground is here)
 export const GROVE = Object.freeze({ x: -26, z: 2, r: 8 });
 
+/** @param {number} t */
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+/** @param {number} v @param {number} lo @param {number} hi */
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // ---- the zones (plan 3.4) --------------------------------------------------------------------------------------------------
+/** @param {string} id @param {number} x @param {number} z @param {number} r @param {string} name */
 const Z = (id, x, z, r, name) => Object.freeze({ id, x, z, r, name });
 export const ZONES = Object.freeze([
   Z('ring', 0, 32, 6, 'Stone Ring'),
@@ -28,6 +31,7 @@ export const ZONES = Object.freeze([
   Z('river', 10, -6, 7, 'River and Log Bridge'),
   Z('canopy', CANOPY_HILL.x, CANOPY_HILL.z, 10, 'Canopy Walk'),
 ]);
+/** @param {number} x @param {number} z */
 export const zoneAt = (x, z) => ZONES.find((k) => Math.hypot(x - k.x, z - k.z) <= k.r)?.id ?? null;
 
 // ---- the spawn: the stone ring (the gate row marks it `own`; it stands at (0, 28) facing north, so she lands at z 31.6) -----------
@@ -51,6 +55,7 @@ export const LANTERN = Object.freeze({ x: -6, z: 16.6, y: 2.9 }); // the veranda
 export const RIVER_PATH = Object.freeze([[-44, -6], [-32, -9], [-20, -6], [-8, -9], [4, -6], [10, -6], [20, -9], [32, -7], [44, -10]].map((p) => Object.freeze(p)));
 export const RIVER_W = 3.1; // half the width of the water
 export const RIVER_DEPTH = 0.24;
+/** @param {number} x @param {number} z */
 export function riverDist(x, z) {
   let best = 1e9;
   for (let i = 0; i < RIVER_PATH.length - 1; i++) {
@@ -66,15 +71,18 @@ export const STEPPING = Object.freeze([[-14.2, -3.6], [-13.2, -5.4], [-12.4, -7.
 // ---- the ground ------------------------------------------------------------------------------------------------------------
 // One smooth green ground: gentle rises (a third of a metre or so), flat in the ring court, the lodge, the grove and the river's crossing, the canopy walk's 1.4 m rise, the lodge's
 // raised deck, and the river bed. Never steeper than 0.5. Past the walkable bounds it carries on level with the nearest edge.
+/** @param {number} x @param {number} z */
 const hillBump = (x, z) => {
   const t = Math.hypot(x - CANOPY_HILL.x, z - CANOPY_HILL.z) / CANOPY_HILL.r;
   return t >= 1 ? 0 : CANOPY_HILL.h * (1 - t * t) * (1 - t * t);
 };
+/** @param {number} x @param {number} z */
 const deckBump = (x, z) => {
   const dx = Math.max(LODGE.x0 - x, 0, x - LODGE.x1);
   const dz = Math.max(LODGE.z0 - z, 0, z - LODGE.z1);
   return LODGE.deck * (1 - smooth(Math.hypot(dx, dz) / LODGE.skirt));
 };
+/** @param {number} x @param {number} z */
 export function jungleY(x, z) {
   const px = clamp(x, JUNGLE_BOUNDS.minX, JUNGLE_BOUNDS.maxX);
   const pz = clamp(z, JUNGLE_BOUNDS.minZ, JUNGLE_BOUNDS.maxZ);
@@ -89,6 +97,7 @@ const EPS = 0.25;
 // The ground in the shape the walk reads (src/ground.js's), made from the function above; a step legal under the same rule as every raised ground.
 export function createJungleGround() {
   const y = jungleY;
+  /** @param {number} ax @param {number} az @param {number} bx @param {number} bz */
   function canStep(ax, az, bx, bz) {
     const dx = bx - ax;
     const dz = bz - az;
@@ -105,6 +114,7 @@ export function createJungleGround() {
     }
     return true;
   }
+  /** @param {number} px @param {number} pz @param {{ x: number, z: number }} pos */
   function slide(px, pz, pos) {
     if (canStep(px, pz, pos.x, pos.z)) return false;
     if (canStep(px, pz, pos.x, pz)) pos.z = pz;
@@ -118,12 +128,15 @@ export function createJungleGround() {
     ceil: () => Infinity, // open sky above the leaves: no real ceiling
     canStep,
     slide,
+    /** @param {number} ax @param {number} az @param {number} bx @param {number} bz */
     sameLevel: (ax, az, bx, bz) => Math.abs(y(ax, az) - y(bx, bz)) <= LEVEL_TOL,
+    /** @param {number} x @param {number} z @param {{ x: number, z: number }} out */
     gradient(x, z, out) {
       out.x = (y(x + EPS, z) - y(x - EPS, z)) / (2 * EPS);
       out.z = (y(x, z + EPS) - y(x, z - EPS)) / (2 * EPS);
       return out;
     },
+    /** @param {number} x @param {number} z @param {number} yaw @param {{ pitch: number, roll: number }} out */
     tilt: (x, z, yaw, out) => groundTilt(self, x, z, yaw, out),
   });
   return self;
@@ -146,6 +159,7 @@ export const KEEP_OUT = Object.freeze([
   [CANOPY_HILL.x, CANOPY_HILL.z, 8], [26, -26, 2.5], [30, -30, 3], [-34, -16, 3], [36, 10, 3], // the canopy walk and its branch, the lookout, the sloth, the orchid
 ].map((k) => Object.freeze(k)));
 
+/** @param {number} x @param {number} z */
 export function clearOf(x, z, extra = 0) {
   for (const [kx, kz, kr] of KEEP_OUT) if (Math.hypot(x - kx, z - kz) < kr + extra) return false;
   if (x > LODGE.x0 - 2.5 - extra && x < LODGE.x1 + 2.5 + extra && z > LODGE.z0 - 2.5 - extra && z < LODGE.z1 + 4 + extra) return false; // the lodge, its deck and ramp
@@ -161,7 +175,8 @@ export function clearOf(x, z, extra = 0) {
 export const TREE_COUNT = Object.freeze({ scatter: 40 });
 export function scatterTrees() {
   const rng = mulberry32(0x6a6e676c);
-  const out = [];
+  const out = /** @type {{ x: number, z: number, s: number, kind: string, rim: boolean }[]} */ ([]);
+  /** @param {number} x @param {number} z @param {number} s @param {boolean} rim */
   const add = (x, z, s, rim) => out.push({ x, z, s, kind: rng() < 0.3 ? 'palm' : 'broad', rim });
   let tries = 0;
   let n = 0;
@@ -174,12 +189,13 @@ export function scatterTrees() {
     add(x, z, s, false); n++;
   }
   const B = JUNGLE_BOUNDS;
+  /** @param {number} k @param {(t: number) => [number, number]} f */
   const side = (k, f) => { for (let i = 0; i < k; i++) { const t = (i + 0.2 + rng() * 0.6) / k; add(...f(t), 1.3 + rng() * 1.1, true); } };
   const off = () => 2 + rng() * 5;
-  side(18, (t) => [B.minX + t * (B.maxX - B.minX), B.minZ - off()]);
-  side(16, (t) => [B.minX + t * (B.maxX - B.minX), B.maxZ + off()]);
-  side(14, (t) => [B.minX - off(), B.minZ + t * (B.maxZ - B.minZ)]);
-  side(14, (t) => [B.maxX + off(), B.minZ + t * (B.maxZ - B.minZ)]);
+  side(18, (/** @type {number} */ t) => [B.minX + t * (B.maxX - B.minX), B.minZ - off()]);
+  side(16, (/** @type {number} */ t) => [B.minX + t * (B.maxX - B.minX), B.maxZ + off()]);
+  side(14, (/** @type {number} */ t) => [B.minX - off(), B.minZ + t * (B.maxZ - B.minZ)]);
+  side(14, (/** @type {number} */ t) => [B.maxX + off(), B.minZ + t * (B.maxZ - B.minZ)]);
   // the ring's own gap stays open
   return out.filter((k) => !k.rim || Math.hypot(k.x - RING.x, k.z - RING.z) > 6).map(shaped());
 }
@@ -188,12 +204,13 @@ export function scatterTrees() {
 export const TREE_SHAPES = Object.freeze({ broad: [5, 2.5], emergent: [8.2, 2.2], lean: [4.4, 2.5], fork: [3.4, 3.7], snag: [4.8, 0.6], palm: [6.4, 0.5] });
 const SHAPE_ORDER = Object.freeze(['broad', 'emergent', 'lean', 'fork', 'broad', 'snag', 'emergent', 'lean', 'broad', 'fork']);
 const TALL = Object.freeze([0.9, 1.15, 1.0, 1.25, 0.85, 1.1]);
+/** @typedef {{ x: number, z: number, s: number, kind: string, rim: boolean, shape: keyof typeof TREE_SHAPES, variant: number, tall: number, top: number }} JungleTree */
 function shaped() {
   let j = 0; let p = 0;
-  return (k) => {
-    if (k.rim) return k;
+  return (/** @type {{ x: number, z: number, s: number, kind: string, rim: boolean }} */ k) => {
+    if (k.rim) return /** @type {JungleTree} */ (k); // the green wall keeps its plain look (no shape fields; nothing reads them)
     const i = k.kind === 'palm' ? p++ : j++;
-    const shape = k.kind === 'palm' ? 'palm' : SHAPE_ORDER[i % SHAPE_ORDER.length];
+    const shape = /** @type {keyof typeof TREE_SHAPES} */ (k.kind === 'palm' ? 'palm' : SHAPE_ORDER[i % SHAPE_ORDER.length]);
     const tall = TALL[(i * 5 + (k.kind === 'palm' ? 1 : 3)) % TALL.length];
     return { ...k, shape, variant: k.kind === 'palm' ? i % 2 : 0, tall, top: (TREE_SHAPES[shape][0] * tall + TREE_SHAPES[shape][1]) * k.s };
   };
@@ -203,7 +220,7 @@ export const treeColliders = () => scatterTrees().filter((k) => !k.rim).map((k) 
 // Ferns (low clumps, never solid), flowers (a few bright heads in them) and mossy stones. { x, z, s, yaw }.
 export function scatterFerns() {
   const rng = mulberry32(0x6665726e);
-  const out = [];
+  const out = /** @type {{ x: number, z: number, s: number, yaw: number, flower: number }[]} */ ([]);
   let tries = 0;
   while (out.length < 110 && tries++ < 6000) {
     const x = JUNGLE_BOUNDS.minX + rng() * (JUNGLE_BOUNDS.maxX - JUNGLE_BOUNDS.minX);
@@ -218,7 +235,7 @@ export function scatterFerns() {
 }
 export function scatterStones() {
   const rng = mulberry32(0x6d6f7373);
-  const out = [];
+  const out = /** @type {{ x: number, z: number, s: number, yaw: number }[]} */ ([]);
   let tries = 0;
   while (out.length < 14 && tries++ < 4000) {
     const x = JUNGLE_BOUNDS.minX + 3 + rng() * (JUNGLE_BOUNDS.maxX - JUNGLE_BOUNDS.minX - 6);
@@ -247,8 +264,9 @@ export const RAIN_SEED = 0x7261696e;
 export const RAIN = Object.freeze({ firstClear: 45, clearMin: 60, clearVar: 40, shower: 30, rainbow: 20, ramp: 3, fade: 2.5 });
 export function createRainSchedule(seed = RAIN_SEED) {
   const rng = mulberry32(seed);
-  const cycles = [];
+  const cycles = /** @type {{ start: number, rainAt: number, bowAt: number, end: number }[]} */ ([]);
   let end = 0;
+  /** @param {number} t */
   const extend = (t) => {
     while (end <= t && cycles.length < 20000) {
       const clear = (cycles.length ? RAIN.clearMin : RAIN.firstClear) + rng() * RAIN.clearVar;
@@ -257,6 +275,7 @@ export function createRainSchedule(seed = RAIN_SEED) {
       end = c.end;
     }
   };
+  /** @param {number} t @returns {[{ start: number, rainAt: number, bowAt: number, end: number }, number]} */
   const cycleAt = (t) => {
     const tt = Number.isFinite(t) && t > 0 ? Math.min(t, 1e6) : 0;
     extend(tt);
@@ -265,11 +284,14 @@ export function createRainSchedule(seed = RAIN_SEED) {
     return [cycles[lo], tt];
   };
   return {
-    cycleAt: (t) => cycleAt(t)[0],
+    cycleAt: (/** @type {number} */ t) => cycleAt(t)[0],
+    /** @param {number} t */
     phase(t) { const [c, tt] = cycleAt(t); return tt < c.rainAt ? 'clear' : tt < c.bowAt ? 'rain' : 'rainbow'; },
     // 0 to 1: the shower's strength, easing in and out over RAIN.ramp seconds
+    /** @param {number} t */
     intensity(t) { const [c, tt] = cycleAt(t); return smooth(Math.min((tt - c.rainAt) / RAIN.ramp, (c.bowAt - tt) / RAIN.ramp, 1)); },
     // 0 to 1: how much of the rainbow shows, fading in and out over RAIN.fade seconds
+    /** @param {number} t */
     rainbow(t) { const [c, tt] = cycleAt(t); return smooth(Math.min((tt - c.bowAt) / RAIN.fade, (c.end - tt) / RAIN.fade, 1)); },
   };
 }
@@ -279,6 +301,7 @@ export const rainSchedule = createRainSchedule();
 export const DROPS = Object.freeze({ count: 110, low: 55, box: 11, top: 9, fall: 11, len: 0.55 }); // start
 
 // Under cover: the veranda and the giant leaves. Rain is hidden round her while she stands in one of these.
+/** @param {number} x @param {number} z */
 export function sheltered(x, z) {
   if (x >= VERANDA.x0 && x <= VERANDA.x1 && z >= VERANDA.z0 && z <= VERANDA.z1) return true;
   return LEAVES.some((l) => Math.hypot(x - l.x, z - l.z) <= l.r * 0.85);
@@ -316,7 +339,7 @@ export const JUNGLE_POIS = Object.freeze(
 export const MIST_COUNT = 22;
 export function scatterMist() {
   const rng = mulberry32(0x6d697374);
-  const out = [];
+  const out = /** @type {{ x: number, z: number, y: number, size: number, phase: number }[]} */ ([]);
   for (let i = 0; i < MIST_COUNT; i++) {
     const along = rng() * (RIVER_PATH.length - 1);
     const k = Math.min(Math.floor(along), RIVER_PATH.length - 2);

@@ -30,6 +30,7 @@ export const CANOPY_MIN_Y = 11;
 export const CANOPY_MAX_Y = 17;
 
 // ---- the decks (axis-aligned slabs: centre, size, top height) ----------------------------------------------------------
+/** @param {string} id @param {string} name @param {number} x @param {number} z @param {number} w @param {number} d @param {number} y */
 const D = (id, name, x, z, w, d, y, hut = /** @type {{ x: number, z: number, r: number, h: number, roof: string } | null} */ (null)) => Object.freeze({ id, name, x, z, w, d, y, hut });
 export const DECKS = Object.freeze([
   D('bakery', 'the Bakery deck', -9, 9, 7, 5, 1.4, Object.freeze({ x: -9.6, z: 7.5, r: 2.0, h: 2.4, roof: 'thatch' })),
@@ -37,6 +38,7 @@ export const DECKS = Object.freeze([
   D('far', 'the far platform', 7, -5.7, 4, 5, 4.2, null),
   D('crown', 'the Crown deck', 0, -16, 8, 6, 5.6, Object.freeze({ x: 0, z: -17.7, r: 1.7, h: 4.6, roof: 'bell' })),
 ]);
+/** @param {string | number} id */
 export const deckOf = (id) => DECKS.find((k) => k.id === id) ?? null;
 export const DECK_THICK = 0.22;
 export const RAIL_H = 0.9; // the railing round every deck and the bridge
@@ -46,6 +48,7 @@ export const RAIL_H = 0.9; // the railing round every deck and the bridge
 // walk's ground at its own height, so a cat on foot climbs a flight by walking up it, walks along a deck or a bridge, and walks back down. A rim of 0.3 m or more is a wall
 // (ground.js canStep), so the rail side of a flight, a deck's edge and a bridge's side hold her in; she never falls off. A flight starts on the level below and ends exactly on the
 // edge of the level above (a step never jumps more than a ramp's own rise), and none is steeper than 1 in 3 (checked by the tests): the longer flights start well back on the deck.
+/** @param {string} id @param {number} x0 @param {number} z0 @param {number} y0 @param {number} x1 @param {number} z1 @param {number} y1 */
 const S = (id, x0, z0, y0, x1, z1, y1, w = 0.9) => Object.freeze({ id, x0, z0, y0, x1, z1, y1, w });
 export const STAIRS = Object.freeze([
   S('bakery-front', -9.0, 15.9, 0, -9.0, 11.5, 1.4), // the ladder-stair: ground to the Bakery deck's front edge, through the railing's gap
@@ -53,14 +56,17 @@ export const STAIRS = Object.freeze([
   S('books-far', 7.7, 2.4, 2.8, 7.7, -3.2, 4.2), // from the Bookshop deck, across the gap, to the far platform's front edge
   S('far-crown', 4.4, -8.6, 4.2, 0.6, -13.0, 5.6), // from the rope bridge's middle, up to the Crown deck's front edge
 ]);
+/** @param {string} id */
 export const stairOf = (id) => STAIRS.find((k) => k.id === id) ?? null;
 export const STAIR_GRADE_MAX = 1 / 3; // ground.js MAX_PATH_GRADE (copied: this file reads no player code)
+/** @param {{ x0: number, z0: number, y0: number, x1: number, z1: number, y1: number }} k */
 export const stairGrade = (k) => Math.abs(k.y1 - k.y0) / Math.hypot(k.x1 - k.x0, k.z1 - k.z0);
 // The landing at the branch walk's first plank (the walk's drawing, treehouseparts.js): its west edge is the Bakery deck's east edge.
 export const LANDING = Object.freeze({ x: -4.55, z: 8.0, w: 1.9, d: 1.6, y: 2.8 });
 
 // ---- the perches: one point per hop, every hop within HOP_MAX up and HOP_SPAN across ------------------------------------
 // kind 'roof' (smooth, no claw lift). The branch walk (the rope bridge) is a line of level perches along the planks, 2.3 m or less apart.
+/** @param {string} id @param {number} x @param {number} z @param {number} y */
 const P = (id, x, z, y, extra = {}) => Object.freeze({ id, x, z, y, kind: 'roof', ...extra });
 const BRIDGE_A = Object.freeze([ // the branch walk, from the stair landing to the Bookshop deck (level 2.8)
   P('w1', -4.4, 8.0, 2.8), P('w2', -2.4, 6.8, 2.8), P('w3', -0.2, 6.0, 2.8), P('w4', 1.475, 4.75, 2.8), P('w5', 3.15, 3.5, 2.8), P('w6', 4.825, 2.25, 2.8), P('w7', 6.5, 1.0, 2.8),
@@ -90,6 +96,7 @@ export const ANCHORS = Object.freeze({
 });
 
 // ---- the colliders (circles, ground level only: a perched cat is never pushed) ---------------------------------------
+/** @param {{ x: number, z: number, w: number, d: number }} k */
 const corners = (k) => [[k.x - k.w / 2, k.z - k.d / 2], [k.x + k.w / 2, k.z - k.d / 2], [k.x - k.w / 2, k.z + k.d / 2], [k.x + k.w / 2, k.z + k.d / 2]];
 // A few trees that stand in the village itself (each a trunk to walk round): [x, z, r].
 export const FRIEND_TREES = Object.freeze([[-22, 18, 0.6], [22, 16, 0.6], [-24, -6, 0.7], [-16, -22, 0.6], [20, -22, 0.7], [26, 4, 0.6], [-12, 24, 0.5], [14, 26, 0.5]].map((t) => Object.freeze(t)));
@@ -124,14 +131,15 @@ export const LIGHT_AT = Object.freeze({ x: 0, y: 3.2, z: 24 }); // the one Point
 // ---- the forest rim: trees outside the walk's edge, and the leaf canopy overhead (seeded streams) ----------------------------
 export function scatterRim() {
   const rng = mulberry32(0x74726565);
-  const out = [];
+  const out = /** @type {{ x: number, z: number, s: number, yaw: number, kind: number }[]} */ ([]);
   const B = TREEHOUSE_BOUNDS;
+  /** @param {number} n @param {(t: number) => { x: number, z: number }} f */
   const side = (n, f) => { for (let i = 0; i < n; i++) { const t = (i + 0.15 + rng() * 0.7) / n; out.push({ ...f(t), s: 1.3 + rng() * 1.1, yaw: rng() * 6.28, kind: rng() < 0.35 ? 1 : 0 }); } };
   const off = () => 3.5 + rng() * 4;
-  side(10, (t) => ({ x: B.minX + t * (B.maxX - B.minX), z: B.minZ - off() }));
-  side(10, (t) => ({ x: B.minX + t * (B.maxX - B.minX), z: B.maxZ + off() }));
-  side(10, (t) => ({ x: B.minX - off(), z: B.minZ + t * (B.maxZ - B.minZ) }));
-  side(10, (t) => ({ x: B.maxX + off(), z: B.minZ + t * (B.maxZ - B.minZ) }));
+  side(10, (/** @type {number} */ t) => ({ x: B.minX + t * (B.maxX - B.minX), z: B.minZ - off() }));
+  side(10, (/** @type {number} */ t) => ({ x: B.minX + t * (B.maxX - B.minX), z: B.maxZ + off() }));
+  side(10, (/** @type {number} */ t) => ({ x: B.minX - off(), z: B.minZ + t * (B.maxZ - B.minZ) }));
+  side(10, (/** @type {number} */ t) => ({ x: B.maxX + off(), z: B.minZ + t * (B.maxZ - B.minZ) }));
   return out.filter((k) => Math.hypot(k.x - 0, k.z - 33) > 5); // the south signpost's gap stays open
 }
 // Leaf clumps of the canopy: { x, y, z, s }. Every one is at or above CANOPY_MIN_Y over its lowest point, so the camera at zoom step 2 never clips one.
@@ -173,9 +181,11 @@ export function scatterFerns() {
 // ---- the area's ground: flat earth, with the decks, the landing, the bridges and the flights of stairs raised on it (strips, src/ground.js). No `ceil`: the camera is never pulled in
 // (the walk's camera keeps the flat ground, treehouse.js cameraGround), so the leaves above must not be near (CANOPY_MIN_Y). ----
 const BRIDGE_W = 1.2;
+/** @param {{ x: number, z: number }} a @param {{ x: number, z: number, y: number }} b @param {number} m */
 const extend = (a, b, m) => { const d = Math.hypot(b.x - a.x, b.z - a.z); return { x: b.x + ((b.x - a.x) / d) * m, z: b.z + ((b.z - a.z) / d) * m, y: b.y }; };
 export function treehouseGroundSpec() {
   const strips = [];
+  /** @param {number} x0 @param {number} z0 @param {number} x1 @param {number} z1 @param {number} width @param {number} y */
   const flat = (x0, z0, x1, z1, width, y) => strips.push({ x0, z0, x1, z1, width, y });
   for (const k of DECKS) flat(k.x - k.w / 2, k.z, k.x + k.w / 2, k.z, k.d, k.y);
   flat(LANDING.x - LANDING.w / 2, LANDING.z, LANDING.x + LANDING.w / 2, LANDING.z, LANDING.d, LANDING.y);
@@ -191,13 +201,16 @@ export const TREEHOUSE_GROUND = createGround(treehouseGroundSpec());
 
 // ---- the proofs -------------------------------------------------------------------------------------------------------------
 const STEP = 0.5;
+/** @param {number} x @param {number} z @param {{ x: number, z: number, r: number }[]} cs @param {{ minX: number, maxX: number, minZ: number, maxZ: number }} b */
 const walkable = (x, z, cs, b) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && cs.every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + CAT_R);
 // The ground cells a cat on foot can stand on from the spawn (0.5 m grid, four neighbours): [{ x, z }].
 export function groundFlood(colliders = treehouseColliders(), bounds = TREEHOUSE_BOUNDS, spawn = TREEHOUSE_SPAWN, ground = TREEHOUSE_GROUND) {
   const nx = Math.round((bounds.maxX - bounds.minX) / STEP) + 1;
   const nz = Math.round((bounds.maxZ - bounds.minZ) / STEP) + 1;
   const seen = new Uint8Array(nx * nz);
-  const at = (i, j) => [bounds.minX + i * STEP, bounds.minZ + j * STEP];
+  /** @param {number} i @param {number} j */
+  const at = (i, j) => /** @type {[number, number]} */ ([bounds.minX + i * STEP, bounds.minZ + j * STEP]);
+  /** @param {number} i @param {number} j */
   const ok = (i, j) => { const [x, z] = at(i, j); return walkable(x, z, colliders, bounds) && ground.y(x, z) < 0.05; }; // standing at y 0: not on a flight, a deck or a bridge
   const si = Math.round((spawn.x - bounds.minX) / STEP);
   const sj = Math.round((spawn.z - bounds.minZ) / STEP);
@@ -225,7 +238,9 @@ export function walkFlood({ colliders = treehouseColliders(), bounds = TREEHOUSE
   const nx = Math.round((bounds.maxX - bounds.minX) / step) + 1;
   const nz = Math.round((bounds.maxZ - bounds.minZ) / step) + 1;
   const seen = new Uint8Array(nx * nz);
-  const at = (i, j) => [bounds.minX + i * step, bounds.minZ + j * step];
+  /** @param {number} i @param {number} j */
+  const at = (i, j) => /** @type {[number, number]} */ ([bounds.minX + i * step, bounds.minZ + j * step]);
+  /** @param {number} i @param {number} j */
   const ok = (i, j) => { const [x, z] = at(i, j); return walkable(x, z, colliders, bounds); };
   const si = Math.round((spawn.x - bounds.minX) / step);
   const sj = Math.round((spawn.z - bounds.minZ) / step);
@@ -252,8 +267,8 @@ export function walkFlood({ colliders = treehouseColliders(), bounds = TREEHOUSE
 // The no-skills reach test: from every ground cell the cat can walk to (standing at y 0), follow canReach hops under `budget` (no skill: the baseline) across the perches.
 // { reached, missing, hops: { id: hops from the ground }, maxHop: the tallest gain in any hop used, maxSpan: the widest reach in any hop between two perches,
 //   down: perches that cannot step down to the lowest deck by hops that never climb (none) }.
-export function reachReport({ perches = TREEHOUSE_PERCHES, budget = BASE_CLIMB_BUDGET, ground = groundFlood() } = /** @type {any} */ ({})) {
-  const hops = {};
+export function reachReport({ perches = TREEHOUSE_PERCHES, budget = BASE_CLIMB_BUDGET, ground = groundFlood() } = /** @type {{ perches?: typeof TREEHOUSE_PERCHES, budget?: typeof BASE_CLIMB_BUDGET, ground?: { x: number, z: number }[] }} */ ({})) {
+  const hops = /** @type {Record<string, number>} */ ({});
   let maxHop = 0;
   let maxSpan = 0;
   let frontier = perches.filter((p) => ground.some((g) => canReach(p, g, 0, budget)));

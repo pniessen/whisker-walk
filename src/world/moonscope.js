@@ -24,17 +24,21 @@ export const ZOOM = Object.freeze({ min: 0.5, max: 2.5, step: 1.35 }); // the te
 export const VIEW_LIMITS = Object.freeze({ minE: 6, maxE: 82 });
 // the band's middle line on the sky: bearing and elevation
 const MILKY = Object.freeze(Array.from({ length: 37 }, (_, i) => { const b = i * 10; return Object.freeze([b, 38 + 26 * Math.sin(((b - 130) * Math.PI) / 180)]); }));
+/** @param {number} b */
 const wrap = (b) => ((b % 360) + 360) % 360;
+/** @param {number} v @param {number} lo @param {number} hi */
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const KEYS = Object.freeze({
   left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
   pin: ['Space', 'Enter', 'NumpadEnter'], close: ['Escape', 'Backspace', 'KeyE', 'KeyQ'], hint: ['KeyH'], zoomIn: ['Equal', 'NumpadAdd'], zoomOut: ['Minus', 'NumpadSubtract'],
 });
-const keyOf = (code) => Object.keys(KEYS).find((k) => KEYS[k].includes(code)) ?? null;
+/** @param {string} code */
+const keyOf = (code) => /** @type {(keyof typeof KEYS)[]} */ (Object.keys(KEYS)).find((k) => KEYS[k].includes(code)) ?? null;
 
 // createScope(opts) -> { open(at), close(), update(dt, t), draw(), isOpen, view, ... }
 // opts: doc, win (the page, injectable for tests), pads() -> the pad list, sky: [{ b, e, m }] the background stars, solver, hint,
 //   line(key) -> text, reducedMotion, lite, onResult(res), onClose(), onAsk()
+/** @param {import('../types/moonscope.js').ScopeOpts} opts */
 export function createScope(opts) {
   const { doc, win, solver, hint, sky = [], reducedMotion = false } = opts;
   const PICS = opts.pictures ?? CONSTELLATIONS; // (milestone 9) the five, plus the day's guest as a sixth while Pip's errand asks for it
@@ -52,8 +56,8 @@ export function createScope(opts) {
   let isOpen = false;
   const view = { b: 340, e: 34 };
   const goal = /** @type {{ b: number | null, e: number | null, t: number, b0: number, e0: number }} */ ({ b: null, e: null, t: 0, b0: 0, e0: 0 }); // an eased slide of the view (to Earth once it is found)
-  const held = { left: false, right: false, up: false, down: false };
-  const drag = { on: false, id: null, x: 0, y: 0, moved: 0 };
+  const held = /** @type {Record<string, boolean>} */ ({ left: false, right: false, up: false, down: false });
+  const drag = { on: false, id: /** @type {number | null} */ (null), x: 0, y: 0, moved: 0 };
   let pulse = 0;
   let flash = /** @type {{ c: number, i: number, t: number, x?: number, y?: number } | null} */ (null); // { c, i, t } the last wrong star: a grey ring that fades
   let said = /** @type {{ text: string, t: number } | null} */ (null); // { text, t }
@@ -61,11 +65,11 @@ export function createScope(opts) {
   let lastPin = { c: -1, i: -1 };
   let strong = false; // the bulb was pressed: a stronger pulse and the line to the next star
   const pad = { a: false, b: false, x: false, l1: false, r1: false };
-  const unbind = [];
+  const unbind = /** @type {(() => void)[]} */ ([]);
   let last = 'none'; // the input used last: 'mouse', 'touch' (or a pen), 'pad' (the ring's size follows it)
   let zoom = 1; // eases to zoomGoal; back to 1 when the scope closes
   let zoomGoal = 1;
-  const fingers = new Map(); // pinch: the pointers down
+  const fingers = /** @type {Map<number, { x: number, y: number }>} */ (new Map()); // pinch: the pointers down
   let pinch = /** @type {{ d: number, z: number } | null} */ (null); // { d, z } the distance and zoom when the second finger went down
   let earthPulse = /** @type {{ t: number } | null} */ (null); // { t } Earth was tapped: it twinkles
   let doneBtn = /** @type {HTMLElement | null} */ (null);
@@ -74,6 +78,7 @@ export function createScope(opts) {
   let objective = ''; // the written objective at the top
   let hits = /** @type {{ c: number, i: number, x: number, y: number }[]} */ ([]); // the screen places of the stars, for taps
 
+  /** @param {EventTarget | null | undefined} target @param {string} type @param {EventListener} fn @param {boolean} [cap] */
   const on = (target, type, fn, cap) => {
     target?.addEventListener?.(type, fn, cap);
     unbind.push(() => target?.removeEventListener?.(type, fn, cap));
@@ -81,16 +86,22 @@ export function createScope(opts) {
 
   // ---- the window ----------------------------------------------------------------------------------------------------------
   const k = () => scopeScale(W, H) * zoom;
+  /** @param {number} b */
   const toX = (b) => W / 2 + angleTo(view.b, b) * k();
+  /** @param {number} e */
   const toY = (e) => H / 2 - (e - view.e) * k();
+  /** @param {number} z */
   const setZoom = (z, now = false) => { zoomGoal = clamp(z, ZOOM.min, ZOOM.max); if (now || reducedMotion) zoom = zoomGoal; };
+  /** @param {number} dir */
   const stepZoom = (dir) => setZoom(zoomGoal * (dir > 0 ? ZOOM.step : 1 / ZOOM.step));
   // zoomed out, the window must not show more than the sky: the middle's elevation keeps the top and bottom edges within 8 degrees of the zenith and the horizon (1x and in: the plain limits)
+  /** @param {number} e */
   const fitE = (e) => {
     if (zoom >= 1) return clamp(e, VIEW_LIMITS.minE, VIEW_LIMITS.maxE);
     const half = H / 2 / k(); const lo = Math.max(VIEW_LIMITS.minE, half - 8); const hi = Math.min(VIEW_LIMITS.maxE, 98 - half);
     return lo <= hi ? clamp(e, lo, hi) : (lo + hi) / 2;
   };
+  /** @param {number} db @param {number} de */
   const panBy = (db, de) => { view.b = wrap(view.b + db); view.e = fitE(view.e + de); goal.b = null; };
 
   // the buttons: the close cross (top right) and the hint bulb (top left) are pills with a word beside the picture (56 px high, 84 px on a TV at 1080p, inside the 5 % safe margin);
@@ -114,6 +125,7 @@ export function createScope(opts) {
   // ---- the cards -------------------------------------------------------------------------------------------------------------
   const cardPx = () => (T.tv ? Math.round(30 * T.s) : (W >= 700 ? 22 : 17));
   function hideCard() { if (card) { card.el.remove?.(); card = null; } }
+  /** @param {string} kind */
   function showCard(kind) {
     hideCard();
     if (!root) return;
@@ -128,6 +140,7 @@ export function createScope(opts) {
       background: 'rgba(8,14,32,.94)', border: '2px solid rgba(255,255,255,.4)', borderRadius: `${Math.round(px * 0.9)}px`, padding: `${Math.round(px * 0.8)}px ${Math.round(px * 0.9)}px`,
       color: '#fff', font: `600 ${px}px/1.35 system-ui, sans-serif`, textAlign: 'center', zIndex: '3',
     });
+    /** @param {string} text @param {Record<string, string>} [style] */
     const add = (text, style = {}) => { const d = doc.createElement('div'); d.textContent = text; Object.assign(d.style ?? {}, { margin: `${Math.round(px * 0.3)}px 0` }, style); el.appendChild(d); };
     if (intro) { add(line('moon.scope.intro.1')); add(line('moon.scope.intro.2')); add(line('moon.scope.intro.3'), { color: '#ffe9a8' }); } else {
       add(line('moon.scope.found.title'), { fontSize: `${Math.round(px * 1.5)}px`, fontWeight: '800', color: '#9fffe0' });
@@ -139,8 +152,8 @@ export function createScope(opts) {
     go.textContent = line(intro ? 'moon.scope.intro.go' : 'moon.scope.found.go');
     go.setAttribute?.('aria-label', go.textContent);
     Object.assign(go.style ?? {}, { marginTop: `${Math.round(px * 0.5)}px`, minHeight: `${Math.round(px * 2.4)}px`, padding: `0 ${Math.round(px * 1.6)}px`, font: `800 ${Math.round(px * 1.1)}px system-ui, sans-serif`, color: '#fff', background: '#2f8f5b', border: '2px solid #bff5d6', borderRadius: `${Math.round(px * 1.2)}px`, cursor: 'pointer', touchAction: 'manipulation' });
-    go.addEventListener?.('click', (e) => { e.stopPropagation?.(); cardGo(); });
-    go.addEventListener?.('pointerdown', (e) => e.stopPropagation?.());
+    go.addEventListener?.('click', (/** @type {Event} */ e) => { e.stopPropagation?.(); cardGo(); });
+    go.addEventListener?.('pointerdown', (/** @type {Event} */ e) => e.stopPropagation?.());
     el.appendChild(go);
     root.appendChild(el);
     card = { el, kind };
@@ -169,7 +182,7 @@ export function createScope(opts) {
   // ---- the stars on screen, by picture --------------------------------------------------------------------------------------
   function place() {
     hits = [];
-    PICS.forEach((c, ci) => {
+    PICS.forEach((/** @type {(typeof CONSTELLATIONS)[number]} */ c, /** @type {number} */ ci) => {
       for (let i = 0; i < c.pts.length; i++) {
         const s = starSky(c, i);
         const x = toX(s.b);
@@ -189,6 +202,7 @@ export function createScope(opts) {
   }
   const snapped = () => { const p = profile(); return pickStar(hits, W / 2, H / 2, p.reach, solver.next()); };
   // a tap at (x, y): the star within reach of the finger (the next star wins when it is one of them), else the star in the ring when the tap is inside the ring
+  /** @param {number} x @param {number} y @param {string} type */
   function tapAt(x, y, type) {
     const kindWas = last;
     last = type === 'mouse' ? 'mouse' : 'touch';
@@ -202,6 +216,7 @@ export function createScope(opts) {
 
   // ---- an answer to a tap or a pin -------------------------------------------------------------------------------------------
   // Earth is a friendly thing to touch: it twinkles and says hello (nothing is counted)
+  /** @param {number} x @param {number} y */
   function earthAt(x, y) {
     const ex = toX(EARTH_AT.b); const ey = toY(EARTH_AT.e);
     return Math.hypot(x - ex, y - ey) <= Math.max(EARTH_AT.r * k() * 1.15, profile().ring);
@@ -212,6 +227,7 @@ export function createScope(opts) {
     opts.onEarth?.();
     return { kind: 'earth', c: -1, i: -1, bits: solver.bits };
   }
+  /** @param {{ c: number, i: number } | null} s @param {number} x @param {number} y */
   function tapStar(s, x, y) {
     if (!s) return earthAt(x, y) ? hello() : null;
     const before = solver.bits;
@@ -229,6 +245,7 @@ export function createScope(opts) {
   }
 
   // ---- input ---------------------------------------------------------------------------------------------------------------
+  /** @param {KeyboardEvent} e */
   function onKeyDown(e) {
     if (!isOpen) return;
     const what = keyOf(e.code);
@@ -244,16 +261,19 @@ export function createScope(opts) {
     if (what === 'hint') { hint.ask(); strong = true; return opts.onAsk?.(); }
     if (what in held) held[what] = true;
   }
+  /** @param {KeyboardEvent} e */
   function onKeyUp(e) {
     const what = keyOf(e.code);
     if (what && what in held) held[what] = false;
   }
-  const fingerGap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  const fingerGap = () => { const [a, b] = /** @type {{ x: number, y: number }[]} */ ([...fingers.values()]); return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  /** @param {WheelEvent} e */
   function onWheel(e) {
     if (!isOpen) return;
     e.preventDefault?.();
     setZoom(zoomGoal * Math.exp(-(e.deltaY ?? 0) * 0.0015));
   }
+  /** @param {PointerEvent} e */
   function onPointerDown(e) {
     if (!isOpen) return;
     e.preventDefault?.();
@@ -270,6 +290,7 @@ export function createScope(opts) {
     drag.y = e.clientY;
     drag.moved = 0;
   }
+  /** @param {PointerEvent} e */
   function onPointerMove(e) {
     if (!isOpen) return;
     if (doc?.pointerLockElement) { panBy(-(e.movementX ?? 0) / k(), (e.movementY ?? 0) / k()); return; }
@@ -283,6 +304,7 @@ export function createScope(opts) {
     drag.y = e.clientY;
     if (drag.moved > 8) panBy(-dx / k(), dy / k());
   }
+  /** @param {PointerEvent} e */
   function onPointerUp(e) {
     if (!isOpen) return;
     const wasPinch = pinch;
@@ -304,6 +326,7 @@ export function createScope(opts) {
     Object.assign(canvas.style ?? {}, { position: 'absolute', inset: '0', width: '100%', height: '100%', touchAction: 'none' });
     g = /** @type {CanvasRenderingContext2D} */ (canvas.getContext?.('2d') ?? null);
     root.appendChild(canvas);
+    /** @param {string} text @param {string} label @param {string} side @param {() => void} fn */
     const btn = (text, label, side, fn, kind = 'corner', word = '') => {
       const b = doc.createElement('button');
       b.type = 'button';
@@ -313,9 +336,9 @@ export function createScope(opts) {
       } else b.textContent = text;
       b.setAttribute?.('aria-label', label);
       Object.assign(b.style ?? {}, { position: 'absolute', borderRadius: '50%', border: '2px solid rgba(255,255,255,.45)', background: 'rgba(20,30,52,.78)', color: '#fff', lineHeight: '1', cursor: 'pointer', touchAction: 'manipulation', whiteSpace: 'nowrap' });
-      b.addEventListener?.('click', (e) => { e.stopPropagation?.(); fn(); });
-      b.addEventListener?.('pointerdown', (e) => e.stopPropagation?.());
-      b.addEventListener?.('wheel', (e) => e.stopPropagation?.());
+      b.addEventListener?.('click', (/** @type {Event} */ e) => { e.stopPropagation?.(); fn(); });
+      b.addEventListener?.('pointerdown', (/** @type {Event} */ e) => e.stopPropagation?.());
+      b.addEventListener?.('wheel', (/** @type {Event} */ e) => e.stopPropagation?.());
       /** @type {HTMLElement} */ (root).appendChild(b);
       btns.push({ b, side, kind });
       return b;
@@ -329,13 +352,13 @@ export function createScope(opts) {
     bar = makeHintBar({ doc, root, text: line('moon.pad.scope'), scale: T });
     doc.body.appendChild(root);
     layout();
-    on(canvas, 'pointerdown', onPointerDown);
-    on(canvas, 'pointermove', onPointerMove);
-    on(canvas, 'pointerup', onPointerUp);
-    on(canvas, 'wheel', onWheel);
-    on(canvas, 'pointercancel', (e) => { drag.on = false; fingers.delete(e?.pointerId); pinch = null; });
-    on(win, 'keydown', onKeyDown, true);
-    on(win, 'keyup', onKeyUp, true);
+    on(canvas, 'pointerdown', /** @type {EventListener} */ (/** @type {unknown} */ (onPointerDown)));
+    on(canvas, 'pointermove', /** @type {EventListener} */ (/** @type {unknown} */ (onPointerMove)));
+    on(canvas, 'pointerup', /** @type {EventListener} */ (/** @type {unknown} */ (onPointerUp)));
+    on(canvas, 'wheel', /** @type {EventListener} */ (/** @type {unknown} */ (onWheel)));
+    on(canvas, 'pointercancel', (e) => { drag.on = false; fingers.delete(/** @type {PointerEvent} */ (e)?.pointerId); pinch = null; });
+    on(win, 'keydown', /** @type {EventListener} */ (/** @type {unknown} */ (onKeyDown)), true);
+    on(win, 'keyup', /** @type {EventListener} */ (/** @type {unknown} */ (onKeyUp)), true);
     on(win, 'resize', layout);
   }
 
@@ -383,6 +406,7 @@ export function createScope(opts) {
   }
 
   // ---- each frame ----------------------------------------------------------------------------------------------------------
+  /** @param {number} dt */
   function update(dt, t = 0) {
     if (!isOpen) return;
     const step = dt > 0 ? Math.min(dt, 0.1) : 0;
@@ -391,9 +415,11 @@ export function createScope(opts) {
     const p = pads()[0];
     if (p) {
       const ax = p.axes ?? [];
-      const dz = (v) => (Math.abs(v ?? 0) < 0.18 ? 0 : v);
+      /** @param {number | undefined} v */
+      const dz = (v) => (Math.abs(v ?? 0) < 0.18 ? 0 : /** @type {number} */ (v));
       px += dz(ax[0]) + dz(ax[2]);
       py += -dz(ax[1]) - dz(ax[3]);
+      /** @param {number} i */
       const down = (i) => !!p.buttons?.[i]?.pressed;
       px += (down(15) ? 1 : 0) - (down(14) ? 1 : 0); // the d-pad pans too (a thumb on the buttons, not the stick)
       py += (down(12) ? 1 : 0) - (down(13) ? 1 : 0);
@@ -447,9 +473,11 @@ export function createScope(opts) {
     for (const [key, v] of Object.entries(o.vars)) text = text.split(`{${key}}`).join(String(v));
     return text;
   }
+  /** @param {string} text @param {number} maxW @param {number} px */
   function wrapText(text, maxW, px) {
+    /** @param {string} str */
     const w = (str) => g.measureText?.(str)?.width ?? str.length * px * 0.55;
-    const out = [];
+    const out = /** @type {string[]} */ ([]);
     let cur = '';
     for (const word of text.split(' ')) {
       const tryLine = cur ? `${cur} ${word}` : word;
@@ -549,13 +577,14 @@ export function createScope(opts) {
     // the Great Cat, once all five are traced (faint, behind the pictures)
     if ((solver.bits & 31) === 31) {
       g.strokeStyle = 'rgba(150,200,255,.5)'; g.lineWidth = 2 * m;
+      /** @param {readonly (readonly number[])[]} pts @param {boolean} close2 */
       const trace = (pts, close2) => { g.beginPath(); let qx = 0; let qb = 0; pts.forEach(([x, y], i) => { const c = catSky(x, y); qx = i ? qx + angleTo(qb, c.b) * k() : toX(c.b); qb = c.b; (i ? g.lineTo : g.moveTo).call(g, qx, toY(c.e)); }); if (close2) g.closePath(); g.stroke(); };
       trace(GREAT_CAT.outline, true);
       trace(GREAT_CAT.tail, false);
     }
     // the pictures
     place();
-    PICS.forEach((c, ci) => {
+    PICS.forEach((/** @type {(typeof CONSTELLATIONS)[number]} */ c, /** @type {number} */ ci) => {
       const n = solver.pins(ci);
       const guide = ci === 0 && solver.bits === 0 && n === 0; // the first picture, drawn faintly the first time
       const lit = ((solver.bits >> ci) & 1) === 1;
@@ -630,6 +659,7 @@ export function createScope(opts) {
 
   return {
     open, close, update, draw, showEarth,
+    /** @param {string} text */
     caption(text) { said = text ? { text, t: 0 } : null; },
     get isOpen() { return isOpen; },
     get view() { return view; },
@@ -643,7 +673,7 @@ export function createScope(opts) {
     setZoom, stepZoom, cardGo,
     get objective() { return objective; },
     get profile() { return profile(); },
-    place, tap: (x, y, kind = 'touch') => tapStar(tapAt(x, y, kind), x, y),
+    place, tap: (/** @type {number} */ x, /** @type {number} */ y, kind = 'touch') => tapStar(tapAt(x, y, kind), x, y),
     pinSnapped: () => tapStar(snapped(), W / 2, H / 2),
     dispose: close,
     WINDOW,
