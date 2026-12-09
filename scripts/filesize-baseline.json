@@ -1,5 +1,5 @@
 {
- "src/cat/animator.js": 1494,
+ "src/cat/animator.js": 986,
  "src/cat/backitems.js": 870,
  "src/cat/hats.js": 1317,
  "src/cat/model.js": 858,
@@ -15,7 +15,6 @@
  "src/render/water.js": 1266,
  "src/render/waterdress.js": 1661,
  "src/style.css": 3075,
- "src/ui/homebase.js": 2014,
  "src/world/beachdress.js": 1051,
  "src/world/builder.js": 4942,
  "src/world/camp.js": 1888,
