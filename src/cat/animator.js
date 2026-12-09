@@ -8,7 +8,7 @@ import { FOLDS, FOLD_BY_STATE, FOLD_LEG, applyFold } from './limbs.js';
 import { strideLegs } from './stride.js';
 import { layTail, resetTail } from './taillay.js'; import { shakeJoint } from './shakewave.js';
 import { isHenFightState, poseHen, syncHenRig } from './henfight.js';
-import { trotShare, walkTrot, gaitBob, settleLegs } from './gait.js';
+import { trotShare, walkTrot, gaitBob, settleLegs } from './gait.js'; import { creepPose } from './stalkcreep.js';
 
 const GAIT_PHASE = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5]; // 4-beat: FL, FR, BL, BR
 const CAT_BASE = { bodyY: TORSO.CENTRE_Y, bodyScale: [...TORSO.SCALE], headPos: [...HEAD.POS], tailRotX: -0.6 };
@@ -1440,14 +1440,10 @@ const napTail = (/** @type {THREE.Object3D} */ cat) => cat.userData.base?.napTai
     return;
   }
 
-  if (walking) {
-    // A creeping stalk: a folded (crouched) leg takes the walk's stride damped
-    // to STALK_SWING of it, small low steps. At the full swing a crouched
-    // thigh or hock rose out of the shoulder or rump as the leg rocked about
-    // its hip (Digit at speed 1.5: 5.5 cm by Task 1's single ray, 1.8 cm over
-    // the back's own top nearby; folds.test.js). A rig without folds (Hagrid) keeps today's full swing.
-    const reach = state === 'stalk' && folds ? STALK_SWING * stalkReach(base) : 0;
-    const freq = state === 'stalk' && folds ? walkGait(legs, t, moveSpeed, 1, reach, 0.6 * reach) : walkGait(legs, t, moveSpeed);
+  if (state === 'stalk' && folds) creepPose(cat, t, moveSpeed, reducedMotion, STALK_SWING * stalkReach(base)); // the hunting creep (cat/stalkcreep.js)
+  else if (walking) {
+    // (the stalk's low creep is cat/stalkcreep.js; a rig without folds (Hagrid) keeps today's full swing)
+    const freq = walkGait(legs, t, moveSpeed);
     const ph = trot < 0 ? t * freq : walkTrot(cat, t, moveSpeed, trot); // her walk and trot (gait.js): the legs re-timed, leaned in
     if (!reducedMotion) {
       body.position.y += trot < 0 ? Math.abs(Math.sin(ph)) * 0.028 : gaitBob(ph, trot);
