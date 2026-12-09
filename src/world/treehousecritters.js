@@ -450,7 +450,7 @@ export function createTreehouseCritters(/** @type {import('../types/treehousecri
       runSurprise(t, catPos, camera);
       living.update(dt, t, catPos);
       vista.update(t, catPos, camera);
-      fest?.update(t, dt, catPos, session);
+      fest?.update(t, dt, /** @type {{ x: number, y: number, z: number }} */ (catPos), session);
       L.o.material.size = 0.46 * (1 + 0.5 * rxK) + (t - arriveAt < 2.7 ? 0.6 * (reducedMotion ? 0 : Math.max(0, 1 - (t - arriveAt) / 2.6)) : 0); F.o.material.size = 0.34 * capGlow(1 + 0.55 * rxK + 0.6 * react.fx.flare * gate.voice); // the leaves swell for a breath; the glints and leaves swell while she is being answered
       if (!arrived && catPos && catPos.y > WOOD_Y) { arrived = true; if (burst) { showerAt = t; sx = catPos.x; sy = catPos.y; sz = catPos.z; } chimeNote(audio, 3, living.pitch); arriveAt = t; } // her first step onto a platform: leaves swirl and a chime
       if (living.stormK > 0.3 && t >= stormChime) { stormChime = t + 1.7 + 1.2 * hash01(chimes, 33); chimeNote(audio, chimes + 3, living.pitch); chimeNote(audio, chimes + 5, living.pitch * 1.0595); chimes++; } // the storm sets the chimes clashing (a note and its neighbour a semitone up)

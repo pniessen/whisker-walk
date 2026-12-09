@@ -141,7 +141,7 @@ export function createKit(/** @type {string} */ prefix) {
   return {
     // a finished mesh of its own (a glow, a contact shadow): added to the place as it stands
     addExtra(/** @type {THREE.Object3D} */ mesh) { extras.push(mesh); },
-    put(/** @type {string} */ key, /** @type {THREE.Material} */ mat, /** @type {THREE.BufferGeometry} */ geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
+    put(/** @type {string} */ key, /** @type {THREE.Material} */ mat, /** @type {THREE.BufferGeometry | THREE.BufferGeometry[]} */ geo, /** @type {{ noCast?: boolean }} */ { noCast = false } = {}) {
       const k = `${key}${noCast ? ':nc' : ''}`;
       let b = buckets.get(k);
       if (!b) buckets.set(k, (b = { key, mat, noCast, geos: [] }));

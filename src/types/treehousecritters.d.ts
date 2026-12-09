@@ -10,11 +10,12 @@ export interface BurstPoint { x: number; y: number; z: number; fade: number; glo
 /** The one scratch object the surprise's poses are written into (lantern, heart, owl): every field any of them sets. */
 export interface SurprisePoint { x: number; y: number; z: number; hue: number[]; fade: number; glow: number; pitch: number; yaw: number; bank: number; spread: number }
 /** What the sound functions read of the audio module. */
-export interface CritterAudio { getContext?: () => AudioContext | null; getMaster?: () => AudioNode | null; isMuted?: () => boolean }
+export interface CritterAudio { getContext?: () => AudioContext | null; getMaster?: () => AudioNode; isMuted?: () => boolean }
 /** walk.js's life context, as the Treehouse critters read it. */
 export interface CritterCtx {
   scene: import('three').Scene; reducedMotion?: boolean; tier?: { shadows?: boolean; bare?: boolean; name?: string; rung?: number } | null; audio?: CritterAudio | null;
   roomSeed?: number; visits?: number; dusk?: boolean; weather?: { condition?: string } | null; surprise?: string | null; surpriseAt?: number; tea?: boolean;
-  jobFlags?: { quiet?: boolean; owl?: { on?: boolean; yaw: number; up: number } | null } | null;
+  jobFlags?: { quiet?: boolean; owl?: { on?: boolean; yaw: number; up: number } | null };
+  holidayDecor?: string; now?: Date; post?: boolean; doc?: Document | null; ground?: { y?: (x: number, z: number) => number }; eve?: string | null;
   [key: string]: unknown;
 }
