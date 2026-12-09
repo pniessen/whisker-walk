@@ -8,7 +8,7 @@
 // The plan is world/crystaldecor.js. Built once in the cave's life (the tier is known there).
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 import * as P from './crystalplan.js';
@@ -88,11 +88,12 @@ function shards(list, glow, light) {
 function glint(x, y, z, r, hex, yaw) {
   _a.setHex(hex).lerp(_b.setScalar(1), 0.55);
   const pos = []; const col = [];
+  const round = cuesOn(); // ?cues=1: a round fleck (eight even corners), never a four-point star
   for (const rot of [0, Math.PI / 2]) {
     const ca = Math.cos(yaw + rot); const sa = Math.sin(yaw + rot);
-    const c = [[0, 0, 0.9], [r * 1.8, 0, 0], [0, r * 1.8, 0], [-r * 1.8, 0, 0], [0, -r * 1.8, 0]];
+    const c = round ? [[0, 0, 0.9], ...Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * r, Math.sin((i * Math.PI) / 4) * r, 0])] : [[0, 0, 0.9], [r * 1.8, 0, 0], [0, r * 1.8, 0], [-r * 1.8, 0, 0], [0, -r * 1.8, 0]];
     const v = (k) => { const q = c[k]; pos.push(x + q[0] * ca, y + q[1], z + q[0] * sa); const f = q[2]; col.push(_a.r * f, _a.g * f, _a.b * f); };
-    for (let k = 1; k <= 4; k++) { v(0); v(k); v(k === 4 ? 1 : k + 1); }
+    for (let k = 1; k < c.length; k++) { v(0); v(k); v(k === c.length - 1 ? 1 : k + 1); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));

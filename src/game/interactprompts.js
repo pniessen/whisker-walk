@@ -29,6 +29,7 @@ import { villagerPos } from '../critters.js';
 import { REST_PROMPTS } from '../rests.js';
 import { note } from '../diagnostics.js';
 import { lessonOpen } from './straycare.js';
+import { stepNear } from './stepnear.js';
 import { overDeck, yarnInReach, CARRY_REACH } from './interactcarry.js';
 
 // How far off the cat spots the Gorge's goat for the journal: past its 6 m
@@ -135,7 +136,7 @@ function scanWorld(s, catP, k) {
 
 function ladderA(s, catP, g, perchWorldY, k) {
   const { setPrompt } = k;
-  for (const c of s.areaData.collectibles) {
+  for (const c of s.stepNear ? [] : s.areaData.collectibles) {
     if (!s.collectibleMeshes.has(c.id)) continue;
     if (Math.hypot(c.x - catP.x, c.z - catP.z) < 1.6 &&
         Math.abs(perchWorldY - (g.flat ? (c.y ?? 0) : g.y(c.x, c.z) + (c.y ?? 0))) < 0.9) {
@@ -158,14 +159,14 @@ function ladderA(s, catP, g, perchWorldY, k) {
   // while perched, so the two never compete; what this outranks is the tip
   // and everything after it. Guarded so a stand-in test session without
   // knockables simply never offers it.
-  if (!s.prompt && s.perched && s.knockables) {
+  if (!s.prompt && !s.stepNear && s.perched && s.knockables) {
     const thing = s.knockables.nearest(catP, perchWorldY, KNOCK_REACH);
     if (thing) {
       s.prompt = { kind: 'knock', data: thing };
       setPrompt('E — knock it off! 😼');
     }
   }
-  if (!s.prompt) {
+  if (!s.prompt && !s.stepNear) {
     const tippable = s.tippables.nearest(catP, 1.3);
     const gnome = s.secrets.list.find((e) => e.key === 'gnome');
     if (tippable) {
@@ -177,7 +178,7 @@ function ladderA(s, catP, g, perchWorldY, k) {
       setPrompt('E — paw over the gnome');
     }
   }
-  if (!s.prompt) {
+  if (!s.prompt && !s.stepNear) {
     const mound = s.scent.nearestMound(catP, 1.2);
     if (mound && mound.revealed) {
       s.prompt = { kind: 'dig' };
@@ -223,7 +224,7 @@ function ladderA(s, catP, g, perchWorldY, k) {
   // The Market Square's treats (marketlive.js): a treat out within reach,
   // from the ground, with no treat already in her mouth. NO_MARKET (every
   // other place) offers nothing; a stand-in session without one, nothing.
-  if (!s.prompt && s.market) {
+  if (!s.prompt && !s.stepNear && s.market) {
     const action = s.market.actionFor(s);
     if (action) {
       s.prompt = { kind: 'market', data: action };
@@ -232,7 +233,7 @@ function ladderA(s, catP, g, perchWorldY, k) {
   }
 }
 
-function ladderB(s, catP, g, lesson, k, hushed) {
+function ladderB(s, catP, g, lesson, k, hushed, /** @type {string | null | undefined} */ own) {
   const { progression, player, pid, setPrompt, spendablePoints, outsider, livesElsewhere, restInReach } = k;
   if (!s.prompt) {
     // v20 Ruffled Fur. ONE branch, in the exact slot the greet prompt has
@@ -381,7 +382,7 @@ function ladderB(s, catP, g, lesson, k, hushed) {
   }
   // The guided first walk (steps 1 to 5) keeps the yellow button for the
   // guide: no lost-kitten, race, mark or gift offer competes with it.
-  if (!s.prompt && s.kittenEnc && !lesson) {
+  if (!s.prompt && !s.stepNear && s.kittenEnc && !lesson) {
     const kp = s.kittenEnc.promptAt(catP);
     if (kp) {
       s.prompt = { kind: 'kitten' };
@@ -389,12 +390,9 @@ function ladderB(s, catP, g, lesson, k, hushed) {
     }
   }
   // An area life's own offer (Lighthouse Point's kitten): its promptAt(catP) says the line, or null.
-  if (!s.prompt && !lesson && s.areaLife?.promptAt) {
-    const lp = s.areaLife.promptAt(catP);
-    if (lp) {
-      s.prompt = { kind: 'area-life' };
-      setPrompt(lp);
-    }
+  if (!s.prompt && own) {
+    s.prompt = { kind: 'area-life' };
+    setPrompt(own);
   }
   if (!s.prompt && s.denCats) {
     // v21 Stream 2: a tamed colony cat at home in the den.
@@ -446,7 +444,7 @@ function ladderB(s, catP, g, lesson, k, hushed) {
       setPrompt(`E — pet ${dc.name}`);
     }
   }
-  if (!s.prompt && !lesson && !s.job?.active) { // (no zoomies race on a place-job walk: its pad is hidden there)
+  if (!s.prompt && !lesson && !s.stepNear && !s.job?.active) { // (no zoomies race on a place-job walk: its pad is hidden there)
     const rp = s.race.promptAt(catP);
     if (rp) {
       s.prompt = { kind: 'race' };
@@ -488,7 +486,7 @@ function ladderC(s, catP, g, lesson, k, hushed) {
   // a carry simply never offers it; every real walk has one (inert in the den).
   const carry = s.carry;
   if (!s.prompt && carry && !carry.mouth.held && !s.perched) {
-    const item = carry.items.nearest(catP, CARRY_REACH);
+    const item = carry.items.nearest(catP, CARRY_REACH, s.stepNear);
     if (item) {
       s.prompt = { kind: 'carry', data: item };
       setPrompt(item.job && !item.label ? JOB_WORDS.goat.pickPrompt() : `E — pick up the ${item.label ?? carryLabel(item.kind)}`);
@@ -498,7 +496,7 @@ function ladderC(s, catP, g, lesson, k, hushed) {
   // same mouth, once it has slowed down, never from a perch or swimming. A
   // ball that is a co-walker's (shown as the ghost ball) is not this
   // device's to pick up: her toy is inactive here.
-  if (!s.prompt && carry && !carry.mouth.held && !s.perched && !player.swimming && yarnInReach(s, catP)) {
+  if (!s.prompt && carry && !carry.mouth.held && !s.perched && !player.swimming && !s.stepNear && yarnInReach(s, catP)) {
     s.prompt = { kind: 'yarn-pick' };
     setPrompt(`E — pick up the ${carryLabel('yarn')}`);
   }
@@ -637,7 +635,7 @@ export function createPromptScan(k) {
   return function updateInteractions(s) {
     const catP = s.cat.position;
     scanWorld(s, catP, k);
-    s.prompt = null; const hushed = !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
+    s.prompt = null;
     // Clan Life Part 2: no prompts during a fight (the sheet owns the keys).
     if (s.fight) {
       setPrompt(null);
@@ -652,8 +650,11 @@ export function createPromptScan(k) {
     const perchWorldY = g.flat ? (s.perched?.y ?? 0)
       : s.perched ? g.y(s.perched.x, s.perched.z) + s.perched.y : g.y(catP.x, catP.z);
     const lesson = lessonOpen(s);
+    const own = lesson ? null : s.areaLife?.promptAt?.(catP);
+    s.stepNear = stepNear(s, catP, own); // (an open step's target in reach: it has the button to itself; game/stepnear.js)
+    const hushed = s.stepNear || !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
     ladderA(s, catP, g, perchWorldY, k);
-    ladderB(s, catP, g, lesson, k, hushed);
+    ladderB(s, catP, g, lesson, k, hushed, own);
     ladderC(s, catP, g, lesson, k, hushed);
     // Approach-trill: a short "brrrup?" the moment a stray first comes
     // within greeting range, distinct from the "meow" played on the actual

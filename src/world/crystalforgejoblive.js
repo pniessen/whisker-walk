@@ -15,6 +15,7 @@ import { bus } from '../events.js';
 import * as J from './crystalforgejob.js';
 import * as D from './crystalforgejobplan.js';
 import { crystalY } from './crystalplan.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 import './crystalforgejobwords.js';
 
 const SILVER = 0xd5dbe6;
@@ -149,11 +150,13 @@ export function createForgeJobLive(ctx) {
       const isCarried = carrying === i && !!catPos;
       m.visible = open && !inForge && (isCarried || carrying !== i);
       let x = home[i].x, z = home[i].z, y = crystalY(x, z) + 0.12 + (reducedMotion ? 0 : 0.05 * Math.sin(t * 1.6 + i));
-      let sc = 1;
-      if (isCarried) { const yaw = session?.cat?.rotation?.y ?? 0; x = catPos.x + Math.sin(yaw) * 0.5; z = catPos.z + Math.cos(yaw) * 0.5; y = catPos.y + 0.2; sc = 0.8; }
-      m.position.set(x, y, z);
-      m.scale.setScalar(sc);
-      m.rotation.y = reducedMotion ? 0.6 : t * 0.5 + i;
+      if (isCarried) carryAt(m, session, catPos);
+      else {
+        leaveMouth(m);
+        m.position.set(x, y, z);
+        m.scale.setScalar(1);
+        m.rotation.y = reducedMotion ? 0.6 : t * 0.5 + i;
+      }
       const showHalo = m.visible && !isCarried;
       hp.setXYZ(i, showHalo ? x : 0, showHalo ? y + 0.15 : -50, showHalo ? z : 0);
     }

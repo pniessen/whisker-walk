@@ -19,7 +19,7 @@ let THREE = /** @type {typeof import('three')} */ (/** @type {unknown} */ (null)
 export const NEEDS = Object.freeze(['BufferGeometry', 'BufferAttribute', 'BoxGeometry', 'ConeGeometry', 'CylinderGeometry', 'OctahedronGeometry', 'TorusGeometry', 'Mesh', 'MeshStandardMaterial', 'MeshBasicMaterial', 'Group']);
 // `classes` are those, in NEEDS order (an array: the names are not repeated in the start-up bundle)
 export function bind(classes) { THREE = /** @type {typeof import('three')} */ (Object.fromEntries(NEEDS.map((k, i) => [k, classes[i]]))); }
-import { activeHolidays, nightOf } from '../holidays.js';
+import { activeHolidays, nightOf } from '../holidays.js'; import { deco } from '../cues.js';
 import { NEIGHBORHOOD, PARK, FARM, MARKET, MARKET_STALLS, HOUSE, SNOWVILLE, WINTER_STRINGS, HOLIDAY_EXTRAS, paletteOf } from './holidayspots.js';
 import { addBling, GLOW_ONLY } from './holidaybling.js';
 import { treesOf, spiralBulbs, treeBulbR, wheelBulbs, carouselBulbs, helterBulbs, coasterBulbs, moonGroups, rocketBulbs, reefGroups, sealCollar, linesOf, lineBulbs } from './holidaytrees.js';
@@ -523,7 +523,7 @@ function blingParts(areaId, set, sparse, own) {
   const kit = makeKit();
   kit.areaId = areaId;
   kit.wireGlow = GLOW_ONLY.includes(areaId);
-  const items = addBling(kit, set, { rng: hash(`bling-${areaId}`), sparse, colours: bulbColors(set) }, { menorah, dreidel, gelt, string, world, onSkirts, WARM: BULBS_CHRISTMAS, BLUEWHITE: BULBS_BLUEWHITE });
+  const items = addBling(kit, set, { rng: hash(`bling-${areaId}`), sparse, colours: bulbColors(set) }, { menorah, dreidel, gelt, string, world, onSkirts, WARM: BULBS_CHRISTMAS, BLUEWHITE: BULBS_BLUEWHITE, STAKE: deco(0xf0bc40, 0xf27ab0) }); // STAKE: the star on a stake, never cue gold
   // their string bulbs are shared out like a tree's, topping up whichever third the place's own bulbs left short
   for (const [i, g] of Object.entries(kit.tags)) if (g === 's') kit.tags[i] = 'Ts';
   thirdsOf(kit.tags, [1, 2, 3].map((n) => Object.values(own).filter((g) => g === String(n)).length));

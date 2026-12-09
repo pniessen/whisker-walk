@@ -816,11 +816,11 @@ begin
   if not found then return 'ok'; end if;
   if st.last_sweep is null or st.last_sweep < now() - interval '5 minutes' then
     perform ww_counts_sweep();
-    update ww_cleanup_state s set last_sweep = now();
+    update ww_cleanup_state s set last_sweep = now() where s.id; -- a WHERE: PostgREST runs pg_safeupdate
   end if;
   if st.enabled and (st.last_cleanup is null or st.last_cleanup < now() - interval '20 hours') then
     v_result := ww_cleanup(false, st.max_rows, st.months);
-    update ww_cleanup_state s set last_cleanup = now(), last_result = v_result;
+    update ww_cleanup_state s set last_cleanup = now(), last_result = v_result where s.id;
   end if;
   return 'ok';
 end $$;
@@ -924,9 +924,12 @@ backups, if the plan has them).
    .github/workflows/keepalive.yml, beside the ping,
      POST $SUPABASE_URL/rest/v1/rpc/ww_cleanup_tick   with the body {}
    using the same public key. It runs Monday and Thursday; each run removes
-   at most max_rows saves and max_rows profiles. THE WORKFLOW HAS NOT BEEN
-   EDITED: adding that request is what makes the job delete data, so it is
-   your call. Keep the ping as it is (the tick writes; the ping must not).
+   at most max_rows saves and max_rows profiles. Done 2026-12-08 with the
+   owner's go-ahead (the clean-up was switched on the same day). Keep the
+   ping as it is (the tick writes; the ping must not). The tick's two
+   updates carry a WHERE: requests through PostgREST run pg_safeupdate,
+   which refuses an UPDATE or DELETE without one (the first live call failed
+   with "UPDATE requires a WHERE clause"; PGlite tests cannot see this).
    Alternative, if you enable pg_cron (Dashboard, Database, Extensions):
      select cron.schedule('ww-cleanup', '23 4 * * *', 'select public.ww_cleanup_tick()');
    Both can run together; the tick does the real clean-up at most once every

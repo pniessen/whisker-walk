@@ -394,12 +394,12 @@ describe('the lessons at a walk\'s start', () => {
     const plain = life();
     plain.w.startWalk({ areaOverride: 'park' });
     plain.w.endWalk();
-    expect(plain.overlay.innerHTML).toContain('goals done');
+    expect(plain.overlay.innerHTML).toContain('errands done');
     const guided = newChild();
     guided.w.startWalk({ areaOverride: 'neighborhood' });
     expect(guided.getSession().lesson?.kind).toBe('first');
     guided.w.endWalk();
     expect(guided.overlay.innerHTML).toContain('summary-stats');
-    expect(guided.overlay.innerHTML).not.toContain('goals done');
+    expect(guided.overlay.innerHTML).not.toContain('errands done');
   }, 90_000);
 });

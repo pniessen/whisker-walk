@@ -83,6 +83,7 @@ Linux in CI, so float fixtures should compare with a tolerance.
 | `CREDITS.md` | Third-party libraries and where every asset comes from. Add a row when a library or an asset file is added. The project's own licence is all rights reserved: see `LICENSE` |
 | `docs/family/` | Family keepsakes that are not part of the website (the old Clan Edition announcement page, without its gift codes). Nothing here is built or deployed; keep gift codes and personal details out of `public/` |
 | `docs/VISUAL-PASS.md` | Running log of visual and performance passes |
+| `docs/review-followups-status.md` | One page: each of the fun review's 13 ranked changes and the guidance audit's cheap fixes and worst ten steps, with whether it is done, behind a flag, queued, held for the owner or open (checked against `main`, 2026-12-09) |
 | `docs/superpowers/` | Specs, plans and handoffs for every wave |
 
 ### Each place is its own download (F6)

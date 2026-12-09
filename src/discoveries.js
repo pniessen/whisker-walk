@@ -157,7 +157,8 @@ export function createDiscoveryLog(progression) {
       const n = seen.get(key) || 0;
       seen.set(key, n + 1);
       const base = AWARDS[type];
-      const points = n === 0 ? base : type === 'errand' ? ERRAND_REPEAT : Math.max(1, Math.round(base / 2));
+      // ONE rule for a finished errand, a tally or a world errand: the first of its kind in a walk pays its award (goal and errand are both 15), a repeat ERRAND_REPEAT
+      const points = n === 0 ? base : type === 'errand' || type === 'goal' ? ERRAND_REPEAT : Math.max(1, Math.round(base / 2));
       return pay(type, key, label, points, n > 0);
     },
     awardOnce(type, key, label) {

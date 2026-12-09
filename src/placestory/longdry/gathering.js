@@ -179,6 +179,7 @@ export function buildGathering(host) {
       if (laid >= clues.length && since > KEPT) for (const s of clues) s.visible = false;
       for (const c of cats) animateCat(c.group, 'requestPet', clock + c.phase, 0);
     },
+    cue: () => (spoken ? null : { key: 'come', goal: front, caller: rock }), // (the cue marks, ?cues=1)
     // (until she is there the card keeps its own two lines, which say the way: ../cards.js)
     soFar: () => (spoken && laid < clues.length ? [words.nowLay(clues.length - laid)] : null),
     prompt: (/** @type {THREE.Vector3} */ cat) => (spoken && laid < clues.length && near(cat) ? words.lay() : null),

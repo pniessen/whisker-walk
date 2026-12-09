@@ -5,6 +5,7 @@
 // =============================================================================
 import * as THREE from 'three';
 import { SHOW } from './fairshowconst.js';
+import { placeInMouth, leaveMouth } from './carrylook.js';
 
 const ease = (from, to, k) => from + (to - from) * Math.min(1, Math.max(0, k));
 const smooth = (k) => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
@@ -74,10 +75,9 @@ export function createPieces({ area, games, built, simCat, A, gy, camera, portra
       const d = games.ducks[i];
       const m = duckMeshes[i];
       if (d.held) {
-        // in her mouth: just ahead of her nose
-        m.position.set(cat.position.x + simCat.fx * 0.34, cat.position.y + 0.3, cat.position.z + simCat.fz * 0.34);
-        m.rotation.set(0, cat.rotation.y + Math.PI / 2, 0);
+        placeInMouth(m, cat);
       } else {
+        leaveMouth(m);
         const bob = reducedMotion ? 0 : Math.sin(t * 1.7 + i * 1.3) * 0.012;
         m.position.set(d.x, duckY + bob, d.z);
         m.rotation.set(0, d.yaw, reducedMotion ? 0 : Math.sin(t * 1.3 + i) * 0.06);

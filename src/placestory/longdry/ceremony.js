@@ -166,6 +166,10 @@ export function buildCeremony(host) {
       else if (!over && !near(cat)) scent(cat); // (walked off: the spots bring her back)
       for (const c of cats) animateCat(c.group, 'requestPet', clock + c.phase, 0);
     },
+    // what the open step wants of her, for the cue marks (?cues=1)
+    cue() {
+      return said ? null : { key: 'come', goal: stand, caller: { x: rock.x, z: rock.z } };
+    },
     soFar: () => (said && !over ? [words.now()] : null),
     settled: () => camp.hide(),
     prompt: (/** @type {THREE.Vector3} */ cat) => (ready(cat) ? (said > 1 ? words.listen() : words.step()) : null),

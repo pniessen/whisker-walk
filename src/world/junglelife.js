@@ -12,7 +12,7 @@
 // (credit), and a step of hers is sent as a `jl-` event.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
@@ -21,6 +21,7 @@ import * as S from './junglestory.js';
 import * as P from './jungleplan.js';
 import { createPromptArbiter } from './promptarbiter.js';
 import { ST } from './junglestages.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const TABLE_LOOK = Object.freeze({ halo: 2.4, haloHigh: 0.55, rise: 1.2 });
@@ -209,6 +210,8 @@ export function createMossy(ctx) {
   const bubble = makeBubble();
   const ring = sparkles(RING.points, 0.2, 0xfff0d0, 0.9, tex);
   ring.name = 'jungle:meowRing';
+  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
+  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
   const objects = [group, ...scenery, ...fruits, ...glints, halo, bubble.sprite, ring];
   for (const o of objects) scene.add(o);
 
@@ -272,11 +275,8 @@ export function createMossy(ctx) {
     const mode = fruitMode(i);
     const g = fruits[i];
     let x = f.x; let z = f.z; let y = P.jungleY(f.x, f.z) + f.y;
-    if (mode === 'carried' && catPos) {
-      const yaw = session?.cat?.rotation?.y ?? 0;
-      x = catPos.x + Math.sin(yaw) * 0.5; z = catPos.z + Math.cos(yaw) * 0.5; y = (catPos.y ?? 0) + 0.18;
-    } else if (mode === 'posted') { const s = S.TABLE.slots[i]; x = s.x; y = s.y + 0.1; z = s.z; }
-    g.position.set(x, y, z);
+    if (mode === 'posted') { const s = S.TABLE.slots[i]; x = s.x; y = s.y + 0.1; z = s.z; }
+    if (mode === 'carried' && catPos) carryAt(g, session, catPos); else { leaveMouth(g); g.position.set(x, y, z); }
     g.visible = true;
     const gl = glints[i];
     gl.visible = mode === 'home' && wanted() === i;
@@ -292,10 +292,11 @@ export function createMossy(ctx) {
     halo.material.opacity = TABLE_LOOK.haloHigh * smooth(lit);
   }
 
-  function placeRing(t, catPos) {
+  function placeRing(t, catPos, /** @type {{ cuePin?: unknown } | null | undefined} */ session) {
     const rk = clock - ringT;
-    if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
+    if (rk < 0 || rk >= RING.secs) { ring.visible = false; goalMark?.update(0, null); return; }
     const gp = goal();
+    goalMark?.update(0, gp, catPos, session?.cuePin);
     const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
     ring.material.opacity = 0.9 * fade;
     ring.visible = true;
@@ -413,13 +414,14 @@ export function createMossy(ctx) {
         bubble.sprite.material.opacity = smooth(bk / 0.25) * (1 - smooth((bk - (RING.bubble - 0.6)) / 0.6));
       } else bubble.sprite.visible = false;
 
-      placeRing(t, catPos);
+      placeRing(t, catPos, session);
       if (clock - goalAt > 0.5) { goalCur = null; goalAt = clock; }
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       offMeow?.();
+      goalMark?.dispose();
       carrying = null; // a fruit in her mouth when the walk ends is not kept: the next walk finds it under the tree
       bubble.dispose();
       for (const o of objects) {

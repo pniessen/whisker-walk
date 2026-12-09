@@ -7,10 +7,10 @@
 export const QUIT_WAIT_MS = 3000;
 
 /** Resolves when `work` settles (either way) or after `ms`, whichever is first. Never rejects. */
-export function settleWithin(work, ms = QUIT_WAIT_MS, wait = (fn, t) => setTimeout(fn, t)) {
+export function settleWithin(/** @type {unknown} */ work, ms = QUIT_WAIT_MS, wait = (/** @type {() => void} */ fn, /** @type {number} */ t) => setTimeout(fn, t)) {
   return new Promise((resolve) => {
     let done = false;
-    const finish = (how) => { if (!done) { done = true; resolve(how); } };
+    const finish = (/** @type {string} */ how) => { if (!done) { done = true; resolve(how); } };
     wait(() => finish('timeout'), ms);
     Promise.resolve(work).then(() => finish('done'), () => finish('failed'));
   });
@@ -23,7 +23,7 @@ export function settleWithin(work, ms = QUIT_WAIT_MS, wait = (fn, t) => setTimeo
  */
 export function watchPause({ win, doc, hold, release, log = () => {} }) {
   let held = false;
-  const set = (on, why) => {
+  const set = (/** @type {boolean} */ on, /** @type {string} */ why) => {
     if (on === held) return;
     held = on;
     try { hold(on); } catch { /* the walk is not built yet */ }

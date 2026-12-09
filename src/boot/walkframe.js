@@ -12,8 +12,9 @@ import { liftForState } from '../remotecats.js';
 import { waterClearance, nearestDry } from '../world/water.js';
 import { nowSec } from '../game/util.js';
 import { placeInMouth } from '../carryables.js';
+import { leaveMouth } from '../carrylook.js';
 import { shareYarn, toyForState } from '../game/yarnshare.js';
-import { sheetTopFrom } from '../fightcam.js';
+import { sheetTopFrom } from '../sheettop.js';
 import { tickAutoSniff } from '../game/autosniff.js';
 import { coop } from '../coopseam.js';
 import { raceResult } from '../raceweekhook.js';
@@ -345,7 +346,7 @@ function walkFrame() {
     session.tippables.update(dt);
     session.knockables.update(dt); // v21 3b: a knocked thing's fall off its ledge
     session.carry.items.update(dt); // v21 3b: a held thing follows its holder's mouth
-    if (session.toy.held) placeInMouth(session.toy.mesh, session.cat); // ...and so does the yarn ball
+    if (session.toy.held) placeInMouth(session.toy.mesh, session.cat); else leaveMouth(session.toy.mesh); // ...and so does the yarn ball (its own size again however it left her)
     tickCarryRain(session, dt); // v21 3b: falling rain loosens the grip; the item slips
     session.scent.update(dt);
     // The stand-still sniff, then the hints (both this device's own).
@@ -430,7 +431,7 @@ function walkFrame() {
       mapFrame.visitedScenics = session.scenicsVisited;
       mapFrame.camp = session.campMarker;
       mapFrame.posts = session.postMarkers;
-      mapFrame.ladder = session.areaId === 'reef'; mapFrame.guide = session.lesson?.open && session.lesson.tutorial?.step === 4 ? session.lesson.stray?.group.position ?? null : null; // the guided first walk's follow step (STEP.follow): the guide's dot
+      mapFrame.cuePin = session.cuePin ?? null; mapFrame.ladder = session.areaId === 'reef'; mapFrame.guide = session.lesson?.open && session.lesson.tutorial?.step === 4 ? session.lesson.stray?.group.position ?? null : null; // the guided first walk's follow step (STEP.follow): the guide's dot
       mapRemotes.length = 0;
       // a co-walker's dot from its first state, as its cat is drawn (remotecats.js)
       for (const r of session.remotes.placed) {

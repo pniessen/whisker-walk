@@ -22,6 +22,10 @@ import { createRustle } from '../render/rustle.js';
 import { assignShadowCastersFor } from '../render/rig.js';
 import { setCatScars } from '../cat/scarmesh.js';
 
+// A walk chunk of its own, never start-up (start-up diet 5): walk.js reads these through the pack's life.walk. The strip tiles
+// ride here because they read the fight camera's tree shapes (and setupIntruders below is what builds them).
+export { createStripTiles } from '../render/striptiles.js';
+
 // The rival clan's border and patrol, the mark contest, the border patrol fight and the fight camera (the 3a rival slice, unchanged).
 export function setupRival(active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey, occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session, setupPatrolFights, soloSeed, state, tier, walkStamp, /** @type {import('three').Camera} */ camera,) {
   // The rival's border and its patrol (v21 Stream 3a). Built per walk, like

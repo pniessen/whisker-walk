@@ -1,0 +1,440 @@
+// The Crystal Cave: the one contract for its beauty passes (the test diet, step 1; docs/test-diet.md).
+// A new pass adds rows to the tables here (and, for new behaviour, a describe block at the end), not a new test file.
+// Counts are CEILINGS: lower them when a pass saves something, never raise them without the reason in the commit.
+// Nothing here may depend on the hour: clocks are handed in or forced.
+import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
+import * as THREE from 'three';
+import { stubCanvasDocument } from './helpers/canvas.js';
+
+stubCanvasDocument();
+const h_lifebudget = await import('./helpers/lifebudget.js');
+const m_crystal = await import('../src/world/crystal.js');
+const m_crystalcalm = await import('../src/world/crystalcalm.js');
+const m_crystaldecor = await import('../src/world/crystaldecor.js');
+const m_crystalecho = await import('../src/world/crystalecho.js');
+const m_crystalfest = await import('../src/world/crystalfest.js');
+const m_crystalgrow = await import('../src/world/crystalgrow.js');
+const m_crystalmood = await import('../src/world/crystalmood.js');
+const m_crystalparts = await import('../src/world/crystalparts.js');
+const m_crystalplan = await import('../src/world/crystalplan.js');
+const m_crystalseason = await import('../src/world/crystalseason.js');
+const m_crystaltalesplan = await import('../src/world/crystaltalesplan.js');
+const m_crystalvista = await import('../src/world/crystalvista.js');
+const m_crystalvoice = await import('../src/world/crystalvoice.js');
+const m_events = await import('../src/events.js');
+const m_marketfest = await import('../src/world/marketfest.js');
+const { measureWithLife } = h_lifebudget;
+const { build } = m_crystal;
+const { createCrystalMood } = m_crystalmood;
+const { bus } = m_events;
+const E = m_crystalecho;
+const S = m_crystalseason;
+const { STATUE } = m_crystaltalesplan;
+const G = m_crystalgrow;
+const { calm } = m_crystalcalm;
+const F = m_crystalfest;
+const { drawGreats } = m_crystalparts;
+const P = m_crystalplan;
+const { planDecor } = m_crystaldecor;
+const { festivalOf: marketFest } = m_marketfest;
+
+afterEach(() => { vi.useRealTimers(); calm.reset(); });
+
+// ---------- the frame ----------
+// Ceilings: every mesh is a draw (test/helpers/lifebudget.js).
+const CEILING = { build: { meshes: 13, casters: 1, triangles: 20314 }, whole: { meshes: 28, casters: 1, triangles: 39582 } };
+const FRAMES = [
+  ['the real clock', null],
+  ['a June noon', '2026-06-03T12:00:00'],
+  ['a June night', '2026-06-03T22:00:00'],
+  ['the solstice at noon', '2026-12-21T12:00:00'],
+  ['the solstice at night', '2026-12-21T22:00:00'],
+  ['Christmas Eve', '2026-12-24T22:00:00'],
+];
+
+describe('the frame, with the walk\'s life', () => {
+  const seen = new Map();
+  beforeAll(() => {
+    for (const [name, when] of FRAMES) {
+      if (when) { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(when)); }
+      seen.set(name, measureWithLife(build));
+      vi.useRealTimers();
+    }
+  }, 120000);
+  it('inside the ceilings at every clock', () => {
+    for (const [name] of FRAMES) for (const part of Object.keys(CEILING)) for (const [key, max] of Object.entries(CEILING[part])) expect(seen.get(name)[part][key], `${name}: ${part} ${key}`).toBeLessThanOrEqual(max);
+  });
+  it('exactly one caster at every clock', () => { for (const [name] of FRAMES) expect(seen.get(name).whole.casters, name).toBe(1); });
+});
+
+// ---------- behaviour, pass by pass ----------
+
+// The Crystal Cave, beauty pass 8 (2026-11-28): photogenic vistas, no new triangle, mesh or caster.
+describe('pass 8', () => {
+  const V = m_crystalvista;
+  describe('crystal beauty pass 8', () => {
+    it('five vistas, each found at its own spot and only facing its own way', () => {
+      expect(V.VISTAS).toHaveLength(5);
+      for (const v of V.VISTAS) {
+        const at = V.pick({ x: v.x, z: v.z }, { x: v.dx, z: v.dz });
+        expect(at.v.id).toBe(v.id); expect(at.k).toBeGreaterThan(0.9);
+        expect(V.pick({ x: v.x, z: v.z }, { x: -v.dx, z: -v.dz }).k).toBeLessThan(0.2);
+        expect(V.pick({ x: v.x + 30, z: v.z }, null).k).toBe(0);
+        for (const w of [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]) { const p = V.palette(v, w); for (const c of [p.near, p.mid, p.far]) c.forEach((x) => expect(x).toBeGreaterThanOrEqual(0)); expect(p.edge).toBeGreaterThan(0.9); }
+      }
+      expect(V.pick(null).k).toBe(0);
+    });
+    it('the golden moment: 3 s still, sparkles and one chime, once per vista; reduced motion makes none', () => {
+      const rings = []; const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+      const node = () => ({ connect() {}, gain: param(), frequency: param(), start() { rings.push(1); }, stop() {} });
+      const audio = { isMuted: () => false, getContext: () => ({ currentTime: 0, destination: {}, createGain: node, createOscillator: node }) };
+      const scene = new THREE.Scene(); const mood = createCrystalMood({ scene, audio, reducedMotion: false });
+      const v = V.VISTAS[2]; const cat = { x: v.x, y: 0, z: v.z }; const cam = { position: { x: v.x - v.dx * 4.5, y: 2.2, z: v.z - v.dz * 4.5 } };
+      const pts = scene.getObjectByName('crystal:vista'); expect(pts.visible).toBe(false);
+      let t = 0; const run = (s) => { for (let i = 0; i < s * 30; i++) { t += 1 / 30; mood.update(1 / 30, t, cat, cam); } };
+      run(2); expect(pts.visible).toBe(false);
+      const before = rings.length; run(1.5); expect(pts.visible).toBe(true); expect(rings.length).toBeGreaterThan(before);
+      run(8); expect(pts.visible).toBe(false); run(8); expect(pts.visible).toBe(false);
+      mood.dispose();
+      const s2 = new THREE.Scene(); const m2 = createCrystalMood({ scene: s2, audio: null, reducedMotion: true });
+      expect(s2.getObjectByName('crystal:vista')).toBeFalsy(); for (let i = 0; i < 200; i++) m2.update(1 / 30, i / 30, cat, cam); m2.dispose();
+    });
+  });
+});
+
+// The Crystal Cave, beauty pass 9 (2026-11-28): the cave answers her voice and moves. No new triangle, mesh or caster; visual and audio only.
+describe('pass 9', () => {
+  const V = m_crystalvoice;
+  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+  const mkAudio = (rings) => { const node = () => ({ connect() {}, gain: param(), frequency: param(), start() { rings.push(1); }, stop() {} }); return { isMuted: () => false, getContext: () => ({ currentTime: 0, destination: {}, createGain: node, createOscillator: node }) }; };
+  const mkUniforms = () => ({ mood: { value: new THREE.Vector4(0, 0, 0, 0) } });
+  const mk = (o = {}) => { const scene = new THREE.Scene(); const u = mkUniforms(); const v = V.createCrystalVoice({ scene, decor: { uniforms: u }, ...o }); return { scene, u, v }; };
+  const cat = { x: -13, y: 0, z: 16.5 };
+  let base = 0;
+  const run = (v, from, s, session = null) => { let t = from; for (let i = 0; i < s * 30; i++) { t += 1 / 30; if (v.u) v.u.mood.value.x = base; v.update(1 / 30, t, cat, null, session); } return t; };
+  const live = (v, t) => v.ps.filter((p) => p.t0 >= 0 && t - p.t0 >= 0 && t - p.t0 < p.life).length;
+
+  describe('crystal beauty pass 9', () => {
+    it('a meow: crystals light outward and sing, resonance lifts then falls back, moths scatter; a second inside 1.5 s is ignored', () => {
+      const rings = []; const { v, u } = mk({ audio: mkAudio(rings) }); v.u = u;
+      bus.emit('tip:did', { id: 'call' }); let t = run(v, 0, 0.1);
+      expect(v.state.counts.meow).toBe(1); expect(live(v, t)).toBe(0);
+      t = run(v, t, 1.0); expect(live(v, t)).toBeGreaterThan(3); expect(u.mood.value.x).toBeGreaterThan(0.5); expect(u.mood.value.x).toBeLessThanOrEqual(1);
+      expect(rings.length).toBeGreaterThan(0);
+      bus.emit('tip:did', { id: 'call' }); t = run(v, t, 0.2); expect(v.state.counts.meow).toBe(1);
+      t = run(v, t, 5); expect(u.mood.value.x).toBe(0);
+      bus.emit('tip:did', { id: 'sit' }); run(v, t, 0.1); expect(v.state.counts.meow).toBe(1);
+      v.dispose();
+    });
+    it('lift never passes the mood top', () => { for (const x of [0, 0.4, 1]) for (const e of [0, 0.5, 1]) { const y = V.liftX(x, e); expect(y).toBeGreaterThanOrEqual(x); expect(y).toBeLessThanOrEqual(1); } expect(V.meowEnv(-1)).toBe(0); expect(V.meowEnv(0.5)).toBeGreaterThan(0.9); expect(V.meowEnv(4)).toBe(0); });
+    it('a landing sends a floor ring and falling dust; pounce, sniff, still and zoomies each answer once per cooldown', () => {
+      const { v } = mk(); bus.emit('pounce:land', {}); let t = run(v, 0, 0.5); expect(v.state.counts.land).toBe(1); expect(live(v, t)).toBeGreaterThan(8);
+      const s = { pounceTime: 0, sniffTime: 0, idleTime: 0, wasZooming: false };
+      t = run(v, t, 3, s); s.pounceTime = 1; t = run(v, t, 0.2, s); expect(v.state.counts.pounce).toBe(1);
+      s.sniffTime = 1; t = run(v, t, 0.5, s); expect(v.state.counts.sniff).toBe(1); expect(live(v, t)).toBeGreaterThan(3);
+      s.sniffTime = 0; s.pounceTime = 0; s.idleTime = 3; t = run(v, t, 0.5, s); expect(v.state.counts.sit).toBe(1); expect(v.state.lean).toBeTruthy();
+      s.idleTime = 0; s.wasZooming = true; t = run(v, t, 1, s); expect(v.state.counts.zoom).toBe(1); expect(live(v, t)).toBeGreaterThan(4);
+      v.dispose();
+    });
+    it('reduced motion: sounds only, no points, no mood lift; lite has the smaller pool', () => {
+      const rings = []; const { v, u, scene } = mk({ audio: mkAudio(rings), reducedMotion: true });
+      expect(scene.getObjectByName('crystal:voice')).toBeUndefined();
+      bus.emit('tip:did', { id: 'call' }); const t = run(v, 0, 2); expect(rings.length).toBeGreaterThan(0); expect(u.mood.value.x).toBe(0); expect(live(v, t)).toBe(0);
+      expect(mk({ tier: { name: 'low', rung: 5, shadows: false } }).v.ps.length).toBe(V.CV.pool.lite);
+      v.dispose();
+    });
+    it('no audio object is fine, and the floor is dimmed where it is already bright', () => {
+      const { v } = mk(); bus.emit('tip:did', { id: 'call' }); expect(() => run(v, 0, 2)).not.toThrow(); v.dispose();
+      expect(V.floorCalm(0, 0)).toBe(1); expect(V.floorCalm(22, -22)).toBeLessThan(0.6); expect(V.floorCalm(-12.5, -19.5)).toBeLessThan(0.7);
+    });
+  });
+});
+
+// The Crystal Cave, beauty pass 11 (2026-11-28): the cave remembers her. No new triangle or caster; one pooled normal-blend Points; visual and audio only.
+describe('pass 11', () => {
+  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+  const mkAudio = (rings) => { const node = () => ({ connect() {}, gain: param(), frequency: param(), start() { rings.push(1); }, stop() {} }); return { isMuted: () => false, getContext: () => ({ currentTime: 0, destination: {}, createGain: node, createOscillator: node }) }; };
+  const mk = (o = {}) => { const scene = new THREE.Scene(); const v = E.createCrystalEcho({ scene, holidayDecor: 'off', ...o }); return { scene, v }; };
+  const walk = (v, t0, x0, z0, x1, z1, s) => { let t = t0; const n = Math.round(s * 30); for (let i = 1; i <= n; i++) { t += 1 / 30; v.update(1 / 30, t, { x: x0 + ((x1 - x0) * i) / n, y: 0, z: z0 + ((z1 - z0) * i) / n }, null, null); } return t; };
+  const lit = (v, t) => { const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0] }; let n = 0; for (let i = 0; i < v.points.geometry.attributes.position.count; i++) { v.at(i, t, o); if (o.a > 0.004) n++; } return n; };
+
+  describe('crystal beauty pass 11', () => {
+    it('walking lays prints that fade away; the ring never grows', () => {
+      const { v } = mk(); let t = walk(v, 0, -10, 20, 10, 20, 12);
+      expect(v.state.laid).toBeGreaterThan(10); expect(lit(v, t)).toBeGreaterThan(10);
+      const len = v.pr.length; t = walk(v, t, 10, 20, -10, 20, 60); expect(v.pr.length).toBe(len); expect(v.points.geometry.attributes.position.count).toBeLessThan(260 + v.fest.n);
+      t += 100; expect(v.pr.filter((q) => t - q.t0 < E.CE.life).length).toBe(0);
+      v.dispose();
+    });
+    it('a path walked again glows warmer', () => {
+      const { v } = mk(); let t = walk(v, 0, -10, 20, 10, 20, 6); t = walk(v, t, 10, 20, -10, 20, 6); walk(v, t, -10, 20, 10, 20, 6);
+      expect(Math.max(...v.pr.map((q) => q.often))).toBeGreaterThanOrEqual(3); expect(E.printGlow(5, 3)).toBeGreaterThan(E.printGlow(5, 1)); expect(E.printGlow(-1, 1)).toBe(0); expect(E.printGlow(90, 1)).toBe(0);
+      v.dispose();
+    });
+    it('a returning wave after a landing, once per gap; none under reduced motion', () => {
+      const { v } = mk(); bus.emit('pounce:land', {}); let t = walk(v, 0, 0, 20, 0, 20, 1); expect(v.state.waves).toBe(1);
+      t = walk(v, t, 0, 20, 0, 20, 1); expect(lit(v, t)).toBeGreaterThan(5);
+      bus.emit('pounce:land', {}); walk(v, t, 0, 20, 0, 20, 0.2); expect(v.state.waves).toBe(1);
+      const r = mk({ reducedMotion: true }); bus.emit('pounce:land', {}); walk(r.v, 0, 0, 20, 0, 20, 1); expect(r.v.state.waves).toBe(0);
+      v.dispose(); r.v.dispose();
+    });
+    it('a crystal she stood beside warms, hums softly after she leaves, and the far ones brighten as she explores', () => {
+      const rings = []; const { v } = mk({ audio: mkAudio(rings) }); const s = { x: -22, z: 1.5 };
+      let t = walk(v, 0, s.x + 2, s.z, s.x + 2, s.z, 8); expect(Math.max(...v.warm)).toBeGreaterThan(0.5);
+      t = walk(v, t, s.x + 2, s.z, 20, 20, 6); t = walk(v, t, 20, 20, 20, 20, 5); expect(v.state.hums).toBeGreaterThan(0); expect(rings.length).toBeGreaterThan(0);
+      const before = v.state.know; t = walk(v, t, 20, 20, -30, -25, 20); expect(v.state.know).toBeGreaterThan(before);
+      expect(E.knowing(1000)).toBe(1); expect(E.cellOf(1e6, 0)).toBe(-1);
+      v.dispose();
+    });
+    it('lite pool is smaller, the bare rung builds nothing, no audio is fine', () => {
+      expect(mk({ tier: { name: 'low', rung: 5, shadows: false } }).v.pr.length).toBe(E.CE.prints.lite);
+      const b = mk({ tier: { rung: 6 } }); expect(b.v.points).toBeNull(); expect(() => walk(b.v, 0, 0, 0, 5, 5, 1)).not.toThrow();
+      const { v } = mk(); expect(() => walk(v, 0, -22, 1.5, 0, 20, 12)).not.toThrow(); v.dispose();
+    });
+  });
+});
+
+// The Crystal Cave, beauty pass 12 (2026-11-28): seasons, creatures and a secret. Extra slots of the pooled crystal:echo Points; no triangle, mesh or caster added.
+describe('pass 12', () => {
+  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+  const mkAudio = (rings) => { const node = () => ({ connect() {}, gain: param(), frequency: param(), start() { rings.push(1); }, stop() {} }); return { isMuted: () => false, getContext: () => ({ currentTime: 0, destination: {}, createGain: node, createOscillator: node }) }; };
+  const at = (iso) => () => new Date(iso);
+  const mk = (o = {}) => { const scene = new THREE.Scene(); const v = E.createCrystalEcho({ scene, now: at('2026-12-21T12:30:00'), holidayDecor: 'off', ...o }); return { scene, v }; };
+  const stay = (v, t0, x, z, s) => { let t = t0; for (let i = 0; i < Math.round(s * 30); i++) { t += 1 / 30; v.update(1 / 30, t, { x, y: 0, z }, null, null); } return t; };
+  const lit = (v, t, a, b) => { const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0], s: 1 }; let n = 0; for (let i = a; i < b; i++) { v.at(i, t, o); if (o.a > 0.004) n++; } return n; };
+
+  describe('crystal beauty pass 12', () => {
+    it('the season sets the glow temperature: amber in winter, cool in summer, gentle always', () => {
+      const w = S.warmth(new Date('2026-12-21T12:00:00')); const s = S.warmth(new Date('2026-06-21T12:00:00'));
+      expect(w).toBeGreaterThan(0.95); expect(s).toBeLessThan(0.05);
+      const a = S.glowTint(w); const b = S.glowTint(s); expect(a[0]).toBeGreaterThan(a[2]); expect(b[2]).toBeGreaterThan(b[0]);
+      for (const x of [...a, ...b]) { expect(x).toBeGreaterThanOrEqual(0.6); expect(x).toBeLessThan(1.35); }
+      const { v } = mk(); expect(v.ext.tint[0]).toBeGreaterThan(v.ext.tint[2]); v.dispose();
+    });
+    it('daylight beams fall at noon only', () => {
+      expect(S.noonBeam(12.5)).toBe(1); expect(S.noonBeam(9)).toBe(0); expect(S.noonBeam(18)).toBe(0); expect(S.noonBeam(14.2)).toBe(0);
+      const day = mk(); const night = mk({ now: at('2026-12-21T21:30:00') }); 
+      const nW = day.v.ext.worms.length; const BD = S.CS.beamDots; const beams = [nW, nW + 3 * BD];
+      const t1 = stay(day.v, 0, 0, 0, 1); const t2 = stay(night.v, 0, 0, 0, 1);
+      expect(lit(day.v, t1, day.v.points.geometry.attributes.position.count - day.v.ext.n - day.v.grow.n - day.v.fest.n + beams[0], day.v.points.geometry.attributes.position.count - day.v.ext.n - day.v.grow.n - day.v.fest.n + beams[1])).toBeGreaterThan(8);
+      expect(lit(night.v, t2, night.v.points.geometry.attributes.position.count - night.v.ext.n - night.v.grow.n - night.v.fest.n + beams[0], night.v.points.geometry.attributes.position.count - night.v.ext.n - night.v.grow.n - night.v.fest.n + beams[1])).toBe(0);
+      day.v.dispose(); night.v.dispose();
+    });
+    it('a call lifts the bats, which flutter off and are gone by the end; one per gap', () => {
+      const { v } = mk(); const base = v.points.geometry.attributes.position.count - v.ext.n - v.grow.n - v.fest.n; const b0 = base + v.ext.worms.length + 3 * S.CS.beamDots; const bats = (t) => lit(v, t, b0, b0 + 4);
+      let t = stay(v, 0, 0, 20, 1); expect(bats(t)).toBe(0); bus.emit('tip:did', { id: 'call' }); t = stay(v, t, 0, 20, 2); expect(v.ext.st.bats).toBe(1); expect(bats(t)).toBeGreaterThan(1);
+      bus.emit('tip:did', { id: 'call' }); t = stay(v, t, 0, 20, 0.3); expect(v.ext.st.bats).toBe(1);
+      t = stay(v, t, 0, 20, 4); expect(bats(t)).toBe(0); v.dispose();
+    });
+    it('the secret: still beside the stone cat, the stars appear once, fade, and come back only after she has left and returned', () => {
+      const rings = []; const { v } = mk({ audio: mkAudio(rings) }); const ext = v.ext; const base = v.points.geometry.attributes.position.count - ext.n - v.grow.n - v.fest.n;
+      const stars = (t) => lit(v, t, base + ext.o0.t, base + ext.n);
+      let t = stay(v, 0, STATUE.x - 2, STATUE.z, 2); expect(ext.st.secretCount).toBe(0);
+      t = stay(v, t, STATUE.x - 2, STATUE.z, 3); expect(ext.st.secretCount).toBe(1); expect(rings.length).toBeGreaterThan(3);
+      t = stay(v, t, STATUE.x - 2, STATUE.z, 4); expect(stars(t)).toBeGreaterThan(8);
+      t = stay(v, t, STATUE.x - 2, STATUE.z, 8); expect(stars(t)).toBe(0); expect(ext.st.secretCount).toBe(1);
+      t = stay(v, t, STATUE.x - 2, STATUE.z, 8); expect(ext.st.secretCount).toBe(1); // still there: not again
+      t = stay(v, t, STATUE.x - 14, STATUE.z, 1); t = stay(v, t, STATUE.x - 2, STATUE.z, 6); expect(ext.st.secretCount).toBe(2);
+      v.dispose();
+    });
+    it('drips ring softly and near her only; the pool never grows', () => {
+      const rings = []; const { v } = mk({ audio: mkAudio(rings) }); const n = v.points.geometry.attributes.position.count;
+      stay(v, 0, 13, 8, 60); expect(v.ext.st.drips).toBeGreaterThan(3); expect(rings.length).toBeGreaterThan(0); expect(v.points.geometry.attributes.position.count).toBe(n);
+      const far = mk({ audio: mkAudio([]) }); const r2 = []; far.v.dispose();
+      const f = mk({ audio: mkAudio(r2) }); { let tf = 0; for (let k = 0; k < 4; k++) tf = stay(f.v, tf, -30 + k * 3, -28, 15); }; expect(r2.length).toBe(0); v.dispose(); f.v.dispose();
+    });
+    it('the salamander blinks; reduced motion holds still; lite is smaller; bare builds nothing', () => {
+      expect(S.eyeOpen(0.05)).toBe(0); expect(S.eyeOpen(1)).toBe(1);
+      const { v } = mk({ reducedMotion: true }); stay(v, 0, 0, 20, 2); expect(v.ext.st.clock).toBe(0); v.dispose();
+      const lite = mk({ tier: { name: 'low', rung: 5, shadows: false } }); const hi = mk(); expect(lite.v.ext.n).toBeLessThan(hi.v.ext.n);
+      const b = mk({ tier: { rung: 6 } }); expect(b.v.points).toBeNull(); lite.v.dispose(); hi.v.dispose();
+    });
+  });
+});
+
+// The Crystal Cave, beauty pass 13 (2026-11-28): readability and a growing cave. Sprouts, a lullaby and a falling star are more slots of the pooled crystal:echo Points; no triangle, mesh or caster.
+describe('pass 13', () => {
+  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+  const mkAudio = (rings) => { const node = () => ({ connect() {}, gain: param(), frequency: param(), start() { rings.push(1); }, stop() {} }); return { isMuted: () => false, getContext: () => ({ currentTime: 0, destination: {}, createGain: node, createOscillator: node }) }; };
+  const at = (iso) => () => new Date(iso);
+  const mk = (o = {}) => { const scene = new THREE.Scene(); const v = E.createCrystalEcho({ scene, now: at('2026-12-21T12:30:00'), holidayDecor: 'off', ...o }); return { scene, v }; };
+  const stay = (v, t0, x, z, s) => { let t = t0; for (let i = 0; i < Math.round(s * 30); i++) { t += 1 / 30; v.update(1 / 30, t, { x, y: 0, z }, null, null); } return t; };
+  const lit = (v, t, a, b) => { const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0], s: 1 }; let n = 0; for (let i = a; i < b; i++) { v.at(i, t, o); if (o.a > 0.004) n++; } return n; };
+  const base = (v) => v.points.geometry.attributes.position.count - v.grow.n - v.fest.n;
+  afterEach(() => { vi.useRealTimers(); calm.reset(); });
+
+  // every check runs with the system clock at noon and at night: nothing here may depend on the hour
+  for (const hour of ['2026-12-21T12:00:00', '2026-12-21T22:00:00']) {
+    describe(`crystal beauty pass 13 (clock ${hour})`, () => {
+      it('a place she lingers sprouts a small cluster that grows over about a minute, then chimes once; at most 24 sprouts and the pool never grows', () => {
+        vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(hour));
+        const rings = []; const { v } = mk({ audio: mkAudio(rings), now: at(hour) }); const n = v.points.geometry.attributes.position.count; const b = base(v);
+        let t = stay(v, 0, 0, 8, 3); expect(v.grow.st.planted).toBe(0);
+        t = stay(v, t, 0, 8, 4); expect(v.grow.st.planted).toBe(1);
+        const early = lit(v, t, b, b + 3); expect(early).toBeGreaterThan(0);
+        const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0], s: 1 }; v.at(b, t, o); const y0 = o.y;
+        const r0 = rings.length; t = stay(v, t, 0, 8, 62); v.at(b, t, o); expect(o.y).toBeGreaterThan(y0 + 0.2); expect(v.grow.st.chimes).toBe(1); expect(rings.length).toBeGreaterThan(r0);
+        t = stay(v, t, 0, 8, 20); expect(v.grow.st.chimes).toBe(1); // once
+        expect(v.points.geometry.attributes.position.count).toBe(n); v.dispose();
+      });
+      it('twenty-four sprouts at most: a long walk of lingering reuses the ring', () => {
+        vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(hour));
+        const { v } = mk({ now: at(hour) }); let t = 0; for (let k = 0; k < 20; k++) t = stay(v, t, -20 + (k % 8) * 5, 10 - Math.floor(k / 8) * 5, 7);
+        expect(v.grow.st.planted).toBeGreaterThan(8); expect(v.grow.cl.length).toBeLessThanOrEqual(8); expect(G.CG.clusters.high * G.CG.perCluster).toBeLessThanOrEqual(24);
+        expect(lit(v, t, base(v), base(v) + 24)).toBeLessThanOrEqual(24); v.dispose();
+      });
+      it('the lullaby: the crystals dim after a long stillness, a falling star crosses once, it returns only after she walks away', () => {
+        vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(hour));
+        const { v } = mk({ now: at(hour) }); const g = v.grow; const b = base(v);
+        let t = stay(v, 0, 5, 5, 15); expect(g.st.lulls).toBe(0); expect(g.st.dim).toBe(1);
+        t = stay(v, t, 5, 5, 8); expect(g.st.lulls).toBe(1);
+        t = stay(v, t, 5, 5, 8); expect(g.st.dim).toBeLessThan(0.8); expect(lit(v, t, b + G.CG.clusters.high * 3, b + v.grow.n)).toBeGreaterThan(2);
+        t = stay(v, t, 5, 5, 30); expect(g.st.lulls).toBe(1); expect(lit(v, t, b + 24, b + g.n)).toBe(0);
+        t = stay(v, t, 5, 5, 20); expect(g.st.lulls).toBe(1); // still there: not again
+        t = stay(v, t, -12, 18, 2); expect(g.st.dim).toBeGreaterThan(0.8); t = stay(v, t, -12, 18, 22); expect(g.st.lulls).toBe(2);
+        v.dispose();
+      });
+      it('reduced motion: the lullaby and the sprouts still happen, the star does not travel', () => {
+        vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(hour));
+        const a = mk({ now: at(hour), reducedMotion: true }).v; const nb = base(a);
+        let t = stay(a, 0, 5, 5, 20.5); expect(a.grow.st.lulls).toBe(1); t = stay(a, t, 5, 5, 8);
+        expect(a.grow.st.planted).toBeGreaterThan(0); expect(lit(a, t, nb + 24, nb + 25 + 7)).toBe(0); expect(lit(a, t, nb + 24 + 8, nb + a.grow.n)).toBeGreaterThan(0); a.dispose();
+      });
+      it('the strengthened season and the cat-head outline read', () => {
+        vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(hour));
+        const w = S.glowTint(1); const c = S.glowTint(0); expect(w[0] - c[0]).toBeGreaterThan(0.5); expect(c[2] - w[2]).toBeGreaterThan(0.6);
+        const { v } = mk({ now: at(hour) }); expect(v.ext.o0.t + 12).toBe(v.ext.o0.l); expect(v.ext.n - v.ext.o0.l).toBe(18); v.dispose();
+      });
+      it('the bare rung builds nothing and the lite rung is smaller', () => {
+        vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(hour));
+        const bare = E.createCrystalEcho({ scene: new THREE.Scene(), tier: { rung: 6 } }); expect(bare.points).toBeNull(); bare.dispose();
+        const lite = E.createCrystalEcho({ scene: new THREE.Scene(), tier: { rung: 5, name: 'low' } }); const hi = mk().v;
+        expect(lite.points.geometry.attributes.position.count).toBeLessThan(hi.points.geometry.attributes.position.count); lite.dispose(); hi.dispose();
+      });
+    });
+  }
+});
+
+// The Crystal Cave, beauty pass 14 (2026-11-28): festive evenings, her voice and moves, a calm aurora, and pass 13 made readable. More slots of the pooled crystal:echo Points (crystalfest.js), a sprite atlas,
+// the lullaby's dim routed through the big pillars' own uniform, a softer and longer falling star, crystal-shaped sprouts. No triangle, mesh or caster.
+// Nothing here reads the clock: every check runs with the system clock at noon, at 22:00 and on 24 December at 22:00 (and the suite under TZ=UTC), as GitHub's runner may run at any hour.
+describe('pass 14', () => {
+  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+  const mkAudio = (rings) => { const node = () => ({ connect() {}, gain: param(), frequency: param(), start() { rings.push(1); }, stop() {} }); return { isMuted: () => false, getContext: () => ({ currentTime: 0, destination: {}, createGain: node, createOscillator: node }) }; };
+  const D = (m, d) => new Date(2026, m - 1, d, 12, 0, 0);
+  const mk = (o = {}) => { const scene = new THREE.Scene(); const v = E.createCrystalEcho({ scene, now: () => D(12, 24), ...o }); return { scene, v }; };
+  const stay = (v, t0, x, z, s, session = null) => { let t = t0; for (let i = 0; i < Math.round(s * 30); i++) { t += 1 / 30; v.update(1 / 30, t, { x, y: P.crystalY(x, z), z }, null, session); } return t; };
+  const lit = (v, t, a, b) => { const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0], s: 1, h: 0 }; let n = 0; for (let i = a; i < b; i++) { v.at(i, t, o); if (o.a > 0.004) n++; } return n; };
+  const fb = (v) => v.points.geometry.attributes.position.count - v.fest.n; // the festive layer is the last block of the Points
+  const flit = (v, t, from, to) => lit(v, t, fb(v) + from, fb(v) + to);
+  afterEach(() => { vi.useRealTimers(); calm.reset(); });
+
+  // the system clock at noon, at night and on 24 December at night: nothing here may depend on it
+  for (const hour of ['2026-06-03T12:00:00', '2026-06-03T22:00:00', '2026-12-24T22:00:00']) {
+    describe(`crystal beauty pass 14 (system clock ${hour})`, () => {
+      const clock = () => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(hour)); };
+
+      it('the festival is the game\'s own rule (the Market\'s): off shows none, a chosen holiday outside its window falls back, harvest in autumn', () => {
+        clock();
+        for (const pick of ['auto', 'off', 'christmas', 'hanukkah']) for (const [m, d] of [[1, 15], [6, 10], [10, 20], [11, 28], [12, 3], [12, 6], [12, 24], [12, 30]]) {
+          const now = D(m, d); const a = F.festivalOf(pick, now, F.autumnOf(now)); const b = marketFest(pick, now, m >= 9 && m <= 11 ? 'autumn' : 'summer');
+          expect(a?.kind ?? null, `${pick} ${m}/${d}`).toBe(b?.kind ?? null);
+        }
+        expect(F.festivalOf('off', D(12, 24), null)).toBe(null); expect(F.festivalOf('off', D(10, 20), 'autumn')).toBe(null);
+        expect(F.festivalOf('auto', D(12, 24), null).christmas).toBe(true); expect(F.festivalOf('auto', D(6, 15), null)).toBe(null); expect(F.festivalOf('auto', D(10, 20), 'autumn').kind).toBe('harvest');
+      });
+
+      it('a festive walk lights the crystal tree, an Off walk and a summer walk show none; the cave\'s glow shimmers only when festive', () => {
+        clock();
+        const fest = mk({ now: () => D(12, 24) }).v; const off = mk({ now: () => D(12, 24), holidayDecor: 'off' }).v; const sum = mk({ now: () => D(6, 10) }).v; const aut = mk({ now: () => D(10, 20) }).v; const han = mk({ now: () => D(12, 6), holidayDecor: 'hanukkah' }).v; const both = mk({ now: () => D(12, 6) }).v;
+        let t = stay(fest, 0, 0, 20, 2); stay(off, 0, 0, 20, 2); stay(sum, 0, 0, 20, 2); stay(aut, 0, 0, 20, 2); stay(han, 0, 0, 20, 2);
+        const treeEnd = fest.fest.o.m; // the tree, its lights, its star, its sparkles and the hero glints
+        expect(flit(fest, t, 0, treeEnd)).toBeGreaterThan(18); expect(flit(off, t, 0, treeEnd)).toBe(0); expect(flit(sum, t, 0, treeEnd)).toBe(0); expect(flit(aut, t, 0, treeEnd)).toBeGreaterThan(18); expect(flit(han, t, 0, treeEnd)).toBeGreaterThan(18);
+        expect(fest.fest.fest.kind).toBe('christmas'); expect(han.fest.fest.kind).toBe('hanukkah'); expect(both.fest.fest.kind).toBe('both'); expect(both.fest.n).toBe(han.fest.n); expect(aut.fest.fest.kind).toBe('harvest'); expect(off.fest.fest).toBe(null);
+        const t0 = F.festTint(fest.fest.fest, 0, false, []); const t1 = F.festTint(fest.fest.fest, 9, false, []); expect(Math.abs(t0[0] - t1[0]) + Math.abs(t0[1] - t1[1])).toBeGreaterThan(0.2);
+        expect(F.festTint(null, 5, false, [0, 0, 0])).toEqual([1, 1, 1]);
+        for (const f of [fest, han, aut]) for (const k of f.fest.tint) { expect(k).toBeGreaterThan(0.6); expect(k).toBeLessThan(1.4); } // gentle
+        for (const v of [fest, off, sum, aut, han, both]) v.dispose();
+      });
+
+      it('reduced motion keeps the festive lights and the glow still, the same on every system clock, and draws no puff, ear flick or drift', () => {
+        clock();
+        const snap = () => { const { v } = mk({ now: () => D(12, 24), reducedMotion: true }); stay(v, 0, 0, 20, 1); const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0], s: 1, h: 0 }; const r = []; for (let i = 0; i < v.fest.n; i++) { v.fest.at(i, 500 + i * 0.37, o); r.push([o.x, o.y, o.z, o.a, o.s, o.h]); } const tint = [...v.fest.tint]; v.dispose(); return { r, tint }; };
+        const a = snap(); vi.setSystemTime(new Date('2026-12-24T12:00:00')); const b = snap(); vi.setSystemTime(new Date('2026-12-24T22:00:00')); const c = snap(); vi.setSystemTime(new Date('2026-06-03T03:00:00')); const d = snap();
+        expect(b).toEqual(a); expect(c).toEqual(a); expect(d).toEqual(a);
+        const { v } = mk({ now: () => D(12, 24), reducedMotion: true }); const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0], s: 1, h: 0 };
+        let t = stay(v, 0, STATUE.x - 2, STATUE.z, 1); bus.emit('pounce:land', {}); bus.emit('tip:did', { id: 'chat' }); t = stay(v, t, STATUE.x - 2, STATUE.z, 0.2);
+        expect(flit(v, t, v.fest.o.p, v.fest.o.q)).toBe(0); expect(flit(v, t, v.fest.o.e, v.fest.o.a)).toBe(0);
+        v.fest.at(v.fest.o.l + 2, 10, o); const x0 = o.x; v.fest.at(v.fest.o.l + 2, 40, o); expect(o.x).toBe(x0); v.dispose();
+      });
+
+      it('a meow: the nearest crystal rings one pure note, the bats call back; once per gap, and silent when muted', () => {
+        clock(); const rings = []; const { v } = mk({ audio: mkAudio(rings) }); const f = v.fest;
+        let t = stay(v, 0, 0, 20, 1); expect(f.st.meows).toBe(0);
+        bus.emit('tip:did', { id: 'call' }); const r0 = rings.length; t = stay(v, t, 0, 20, 0.6); expect(f.st.rings).toBe(1); expect(rings.length).toBeGreaterThan(r0);
+        expect(flit(v, t - 0.2, f.o.m, f.o.b)).toBeGreaterThan(0); // the crystals' glints
+        bus.emit('tip:did', { id: 'call' }); t = stay(v, t, 0, 20, 0.1); expect(f.st.meows).toBe(1); // inside the gap
+        t = stay(v, t, 0, 20, 0.6); expect(f.st.chirps).toBe(1); expect(flit(v, t, f.o.b, f.o.p)).toBeGreaterThan(0); // a glint at each roost
+        t = stay(v, t, 0, 20, 2); bus.emit('tip:did', { id: 'call' }); t = stay(v, t, 0, 20, 0.2); expect(f.st.meows).toBe(2);
+        const muted = { isMuted: () => true, getContext: () => { throw new Error('asked for a context while muted'); } }; const q = mk({ audio: muted }).v; bus.emit('tip:did', { id: 'call' }); stay(q, 0, 0, 20, 2); expect(q.fest.st.meows).toBe(1); expect(q.fest.st.rings).toBe(0);
+        v.dispose(); q.dispose();
+      });
+
+      it('a landing sends a puff of crystal dust; a landing by a stalagmite (or on a stepping crystal) plinks one note, one at a time', () => {
+        clock(); const rings = []; const { v } = mk({ audio: mkAudio(rings) }); const f = v.fest; const sg = planDecor('high').stag[0];
+        let t = stay(v, 0, 0, 20, 1); bus.emit('pounce:land', {}); const r0 = rings.length; t = stay(v, t, 0, 20, 0.3);
+        expect(f.st.puffs).toBe(1); expect(flit(v, t, f.o.p, f.o.q)).toBeGreaterThan(2); expect(f.st.plinks).toBe(0); expect(rings.length).toBe(r0); // far from every stalagmite: dust, no note
+        t = stay(v, t, 0, 20, 1.5); t = stay(v, t, sg.x * 0.92, sg.z * 0.92, 0.2); bus.emit('pounce:land', {}); t = stay(v, t, sg.x * 0.92, sg.z * 0.92, 0.2); expect(f.st.plinks).toBe(1); expect(rings.length).toBeGreaterThan(r0);
+        bus.emit('pounce:land', {}); t = stay(v, t, sg.x * 0.92, sg.z * 0.92, 0.3); expect(f.st.plinks).toBe(1); // a second landing inside the gap: no second plink
+        t = stay(v, t, sg.x * 0.92, sg.z * 0.92, 1); bus.emit('pounce:land', {}); t = stay(v, t, sg.x * 0.92, sg.z * 0.92, 0.2); expect(f.st.plinks).toBe(2);
+        const perched = mk({ audio: mkAudio([]) }).v; let u = stay(perched, 0, 0, 20, 0.5, { perched: true }); bus.emit('pounce:land', {}); u = stay(perched, u, 0, 20, 0.2, { perched: true }); expect(perched.fest.st.plinks).toBe(1);
+        v.dispose(); perched.dispose();
+      });
+
+      it('calling or chatting near the sleeping stone cat makes its ears twitch (not far away, not again for 4 s)', () => {
+        clock(); const { v } = mk(); const f = v.fest; let t = stay(v, 0, STATUE.x - 2.5, STATUE.z, 0.5);
+        bus.emit('tip:did', { id: 'chat' }); t = stay(v, t, STATUE.x - 2.5, STATUE.z, 0.15); expect(f.st.ears).toBe(1); expect(flit(v, t, f.o.e, f.o.a)).toBeGreaterThan(0);
+        bus.emit('tip:did', { id: 'chat' }); t = stay(v, t, STATUE.x - 2.5, STATUE.z, 0.5); expect(f.st.ears).toBe(1);
+        t = stay(v, t, STATUE.x - 2.5, STATUE.z, 4); expect(flit(v, t, f.o.e, f.o.a)).toBe(0);
+        t = stay(v, t, STATUE.x - 30, STATUE.z, 0.5); bus.emit('tip:did', { id: 'call' }); t = stay(v, t, STATUE.x - 30, STATUE.z, 0.3); expect(f.st.ears).toBe(1);
+        const tip = F.earTip(-1); expect(Math.hypot(tip.x - STATUE.x, tip.z - STATUE.z)).toBeLessThan(1.6); v.dispose();
+      });
+
+      it('the aurora comes now and then (not in the first 50 s), lasts about 38 s, never during the lullaby; reduced motion hangs it still', () => {
+        clock(); const { v } = mk(); const f = v.fest; let t = stay(v, 0, 10, 24, 3); expect(f.st.auroras).toBe(0);
+        expect(F.auroraEnv(-1)).toBe(0); expect(F.auroraEnv(15)).toBeGreaterThan(0.99); expect(F.auroraEnv(F.CF.auroraLen + 1)).toBe(0); expect(F.auroraNext(100, 1)).toBeGreaterThanOrEqual(200); expect(F.auroraNext(100, 1)).toBeLessThanOrEqual(320);
+        f.st.aurNext = 0; t = stay(v, t, 10, 24, 12); expect(f.st.auroras).toBe(1); expect(flit(v, t, f.o.a, f.n)).toBeGreaterThan(10);
+        const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0], s: 1, h: 0 }; f.at(f.o.a + 6, t, o); expect(o.h).toBe(4); expect(o.y).toBeGreaterThan(P.crystalY(o.x, o.z) + 6); // up under the dome
+        t = stay(v, t, 10, 24, F.CF.auroraLen); expect(flit(v, t, f.o.a, f.n)).toBe(0); expect(f.st.aurNext).toBeGreaterThan(t);
+        const g = mk({}).v; g.grow.st.lull = 0.5; let u = 0; g.fest.st.aurNext = 0; g.fest.step(0.03, 1, { x: 0, z: 20, y: 0 }, null, { lull: 0.5, fx: 0, fz: -1 }); expect(g.fest.st.auroras).toBe(0); // the lullaby is on: wait
+        g.fest.step(0.03, 2, { x: 0, z: 20, y: 0 }, null, { lull: 0, fx: 0, fz: -1 }); expect(g.fest.st.auroras).toBe(1); u += 1; g.dispose();
+        const r = mk({ reducedMotion: true }).v; r.fest.st.aurNext = 0; let w = stay(r, 0, 10, 24, 12); const p0 = {}; const p1 = {}; r.fest.at(r.fest.o.a + 5, w, o); Object.assign(p0, o); r.fest.at(r.fest.o.a + 5, w + 7, o); Object.assign(p1, o); expect(p1.x).toBe(p0.x); expect(p1.y).toBe(p0.y);
+        v.dispose(); r.dispose();
+      });
+
+      it('the lullaby dims the big pillars through their own uniform, and the walk\'s end puts it back', () => {
+        clock(); const scene = new THREE.Scene(); const greats = drawGreats([{ k: P.scatterClusters()[0], i: 0, g: 0 }]); scene.add(greats); const u = greats.material.userData.great.uDim; expect(u.value).toBe(1);
+        const v = E.createCrystalEcho({ scene, now: () => D(12, 24), holidayDecor: 'off' }); let t = stay(v, 0, 5, 5, 28); t = stay(v, t, 5, 5, 8);
+        expect(v.grow.st.dim).toBeLessThan(0.6); expect(u.value).toBeLessThan(0.6); expect(u.value).toBe(v.grow.st.dim);
+        for (let i = 0; i < 90; i++) { t += 1 / 30; v.update(1 / 30, t, { x: 5 - i * 0.2, y: P.crystalY(5 - i * 0.2, 5), z: 5 }, null, null); } expect(u.value).toBeGreaterThan(0.8); // she walks off: the lights come back v.dispose(); expect(u.value).toBe(1);
+      });
+
+      it('the falling star is softer and longer, melts away when close, and the sprouts are crystal-shaped sprites from a CanvasTexture atlas that is freed with the walk', () => {
+        clock(); expect(G.CG.starLen).toBeGreaterThanOrEqual(12); expect(G.CG.trail.high).toBeGreaterThanOrEqual(14);
+        const { v } = mk({ holidayDecor: 'off' }); const g = v.grow; const gb = v.points.geometry.attributes.position.count - v.fest.n - g.n; const o = { x: 0, y: 0, z: 0, a: 0, rgb: [0, 0, 0], s: 1, h: 0 };
+        let t = stay(v, 0, 5, 5, 20.5); t = stay(v, t, 5, 5, 3 + 6); // the star, mid-crossing
+        g.at(G.CG.clusters.high * 3, t, o); expect(o.a).toBeGreaterThan(0); expect(o.a).toBeLessThanOrEqual(0.7); expect(o.s).toBeLessThan(2.3);
+        g.cam.x = o.x; g.cam.y = o.y - 1; g.cam.z = o.z; g.at(G.CG.clusters.high * 3, t, o); expect(o.a).toBeLessThan(0.1); // right beside the camera: gone
+        g.cam.x = 1e5; g.cam.y = 0; g.cam.z = 1e5;
+        t = stay(v, 0, 0, 8, 1); t = stay(v, t, 0, 8, 6); g.at(0, t, o); expect(o.h).toBe(1); expect(v.points.geometry.attributes.aShape.array[gb]).toBe(1);
+        const map = v.points.material.map; expect(map.isCanvasTexture).toBe(true); const spy = vi.spyOn(map, 'dispose'); v.dispose(); expect(spy).toHaveBeenCalled();
+      });
+
+      it('the bare rung builds nothing and the lite rung draws fewer slots', () => {
+        clock(); const bare = E.createCrystalEcho({ scene: new THREE.Scene(), tier: { rung: 6 } }); expect(bare.points).toBeNull(); bare.dispose();
+        const lite = E.createCrystalEcho({ scene: new THREE.Scene(), tier: { rung: 5, name: 'low' }, now: () => D(12, 24) }); const hi = mk().v;
+        expect(lite.fest.n).toBeLessThan(hi.fest.n); expect(lite.points.geometry.attributes.position.count).toBeLessThan(hi.points.geometry.attributes.position.count); lite.dispose(); hi.dispose();
+      });
+    });
+  }
+});
