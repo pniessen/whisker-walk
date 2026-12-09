@@ -513,13 +513,14 @@ describe('City Park — the two-tier fountain (polish-park2)', async () => {
   // polish-bushes: + 1,438 for the 8 bushes' leaf cards.
   // beauty-next3: + 5,313 for parkbeauty.js (bench detail, lamp caps, fountain
   // beds, pond edge, tree feet, meadow flowers; one mesh). Row stays 40k.
-  it('keeps the Park under 34,400 triangles', () => {
+  // PRK-2: + about 800 for parkdapple.js (leaf-light spots, one flat noCast mesh; 35,181 measured). Raised on purpose, 34,400 -> 35,600.
+  it('keeps the Park under 35,600 triangles', () => {
     const { scene } = built();
     let total = 0;
     let fountain = 0;
     scene.traverse((o) => { if (o.isMesh) total += tris(o.geometry); });
     fountainOf(scene).traverse((o) => { if (o.isMesh) fountain += tris(o.geometry); });
-    expect(total).toBeLessThanOrEqual(34400);
+    expect(total).toBeLessThanOrEqual(35600);
     expect(fountain).toBeLessThan(6000);
   });
 });
@@ -545,7 +546,8 @@ describe('grass beside the gravel walks', () => {
 // PRK-2 (park beauty pass: dappled light under the trees, src/world/parkdapple.js): one merged noCast mesh of soft quads under
 // the ten widest crowns, the same on every build, a day look only, and none on the low tier.
 describe('City Park — dappled light under the trees (PRK-2)', async () => {
-  const { dappleTrees, dappleSpots, DAPPLE } = await import('../src/world/parkdapple.js');
+  const { dappleTrees, dappleSpots, crownShadow, DAPPLE, DAPPLE_SHADOW, DAPPLE_SIZE, DAPPLE_TRIS } = await import('../src/world/parkdapple.js');
+  const { SUN_POSITION } = await import('../src/render/rig.js');
   const { PARK_PATHS } = await import('../src/world/park.js');
   const { PARK_BENCHES, PARK_LAMPS } = await import('../src/world/parkbeauty.js');
   const { trailReach } = await import('../src/world/pathribbon.js');
@@ -574,7 +576,7 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
     expect(m.geometry.boundingBox.max.y).toBeLessThan(0.05);
     expect(area.colliders).toEqual(bare.area.colliders);
     expect(area.perches).toEqual(bare.area.perches);
-    expect(triCount(scene) - triCount(bare.scene)).toBe(dappleSpots(dappleTrees(scene)).length * 4);
+    expect(triCount(scene) - triCount(bare.scene)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
   });
 
   it('shades the ten widest crowns, the oak with the golden mouse limb among them', () => {
@@ -582,8 +584,35 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
     const trees = dappleTrees(scene);
     expect(trees).toHaveLength(DAPPLE.trees);
     expect(trees.some((t) => t.x === 4.5 && t.z === 27.3)).toBe(true);
-    const spots = dappleSpots(trees);
-    expect(spots.some((s) => Math.hypot(s.x - 4.5, s.z - 27.3) < 2.7)).toBe(true);
+    expect(dappleSpots(trees).some((s) => Math.hypot(s.x - 4.5, s.z - 27.3) < 12)).toBe(true);
+  });
+
+  it('lies in each crown shadow (away from the sun), small, soft, varied and faint', () => {
+    const { scene } = built();
+    expect(DAPPLE_SHADOW.x).toBeCloseTo(-SUN_POSITION[0] / SUN_POSITION[1], 6);
+    expect(DAPPLE_SHADOW.z).toBeCloseTo(-SUN_POSITION[2] / SUN_POSITION[1], 6);
+    let total = 0;
+    for (const t of dappleTrees(scene)) {
+      const { cx, cz, ux, uz, along, across } = crownShadow(t);
+      const own = dappleSpots([t]);
+      total += own.length;
+      expect(own.length).toBeLessThanOrEqual(20);
+      for (const s of own) {
+        const u = (s.x - cx) * ux + (s.z - cz) * uz, v = -(s.x - cx) * uz + (s.z - cz) * ux;
+        expect((u / along) ** 2 + (v / across) ** 2).toBeLessThanOrEqual(0.64 + 1e-9);
+        expect((s.x - t.x) * DAPPLE_SHADOW.x + (s.z - t.z) * DAPPLE_SHADOW.z).toBeGreaterThan(0); // the far side of the trunk from the sun
+        expect(s.hx).toBeLessThanOrEqual(DAPPLE_SIZE.max);
+        expect(s.hx).toBeGreaterThanOrEqual(DAPPLE_SIZE.min);
+      }
+    }
+    expect(total).toBeGreaterThanOrEqual(8 * DAPPLE.trees);
+    const sizes = dappleSpots(dappleTrees(scene)).map((s) => s.hx);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeGreaterThan(0.15);
+    const c = dapple(scene).geometry.attributes.color; // every vertex well under the sunlit grass
+    let peak = 0;
+    for (let i = 0; i < c.count; i++) peak = Math.max(peak, c.getX(i), c.getY(i), c.getZ(i));
+    expect(peak).toBeLessThanOrEqual(0.16);
+    expect(peak).toBeGreaterThan(0.04);
   });
 
   it('keeps every quad off the walks, the fountain, the benches, the lamps and the job spots', () => {
