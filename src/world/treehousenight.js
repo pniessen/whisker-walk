@@ -2,7 +2,7 @@
 // round the lanterns, clouds of fireflies with trails, a flying squirrel gliding between the trees, a sleeper in the hammock, smoke from the Bakery's roof, lit windows and a lit bell with a gentle toll.
 // All pooled Points (no mesh, no triangle): `big` slots are extra slots of the creatures Points (treehouseliving.js puts them), `small` slots are this module's own tiny additive Points.
 // Reduced motion draws one still frame at time zero (no hoot, no toll). Pure numbers: draws no random number (a hash of the index) and reads no clock.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import * as P from './treehouseplan.js';
 import { gate } from './treehousecaps.js';
 
@@ -72,15 +72,15 @@ export function glideAt(t, out = /** @type {Glide} */ ({})) {
 }
 
 /** createNight(ctx, env) -> { big, small, draw(t, night, put, away, catPos), sound(t, night, catPos, tone), dispose() }; env: { rung, reducedMotion, dotTexture } */
-/** @param {{ scene: THREE.Scene }} ctx @param {{ rung: NightRung, reducedMotion: boolean, dotTexture: () => THREE.Texture }} env */
+/** @param {{ scene: THREE.Scene }} ctx @param {{ rung?: string, reducedMotion?: boolean, dotTexture: () => THREE.Texture }} env */
 export function createNight(ctx, env) {
-  const { scene } = ctx; const { rung, reducedMotion: still } = env;
+  const { scene } = ctx; const rung = /** @type {NightRung} */ (env.rung); const still = /** @type {boolean} */ (env.reducedMotion);
   const N = nightSlots(rung, still); const ns = NIGHT.stars[rung]; const nOwl = NIGHT.owls[rung]; const nCloud = NIGHT.clouds[rung]; const nMoth = NIGHT.moths[rung]; const nSmoke = NIGHT.smoke[rung]; const nSq = still ? 0 : NIGHT.squirrel[rung];
   const pos = new Float32Array(N.small * 3); const col = new Float32Array(N.small * 3);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: env.dotTexture(), alphaTest: 0.02, size: 0.16, sizeAttenuation: true, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   pts.name = 'treehouse:nightsmall'; pts.frustumCulled = false; pts.castShadow = pts.receiveShadow = false; Object.assign(pts.userData, { noMerge: true, noCast: true, noContactShadow: true }); pts.visible = false; scene.add(pts);
-  let n = 0; let nowK = 0;
+  let n = 0; let nowK = 0; const glow = deco([0.9, 1.0, 0.45], [0.85, 0.95, 1.0]); const tail = deco([0.55, 0.65, 0.2], [0.45, 0.55, 0.68]);
   /** @type {(x: number, y: number, z: number, r: number, g: number, b: number, k?: number) => void} */
   const S = (x, y, z, r, g, b, k = 1) => { const i = n++; pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; const m = k * nowK; col[i * 3] = r * m; col[i * 3 + 1] = g * m; col[i * 3 + 2] = b * m; };
   const stars = Array.from({ length: ns }, (_, i) => { const a = hx(i, 1) * TAU; const el = 0.17 + hx(i, 2) * 0.4; const r = 40; return [P.OAK.x + Math.cos(a) * Math.cos(el) * r, Math.sin(el) * r, P.OAK.z + Math.sin(a) * Math.cos(el) * r, 0.5 + 0.5 * hx(i, 3)]; });
@@ -110,8 +110,8 @@ export function createNight(ctx, env) {
       const L = MOTH_AT[m % MOTH_AT.length]; const a = still ? m : t * (1.6 + 0.3 * m) + m * 2; S(L.x + Math.cos(a) * 0.3, L.y + 0.12 * Math.sin(a * 1.7), L.z + Math.sin(a) * 0.3, 0.9, 0.9, 0.75, still ? 0.7 : 0.55 + 0.45 * Math.sin(a * 5));
     }
     for (let j = 0; j < nCloud; j++) for (let i = 0; i < 4; i++) { // clouds of fireflies, each with a faint trail
-      const g = still ? 0.8 : 0.3 + 0.7 * Math.sin(t * 1.1 + i * 2 + j) ** 2; fly(j, i, t, gl); S(gl.x, gl.y, gl.z, 0.9, 1.0, 0.45, g);
-      fly(j, i, t - 0.4, gl); S(gl.x, gl.y, gl.z, 0.55, 0.65, 0.2, g * 0.5);
+      const g = still ? 0.8 : 0.3 + 0.7 * Math.sin(t * 1.1 + i * 2 + j) ** 2; fly(j, i, t, gl); S(gl.x, gl.y, gl.z, glow[0], glow[1], glow[2], g);
+      fly(j, i, t - 0.4, gl); S(gl.x, gl.y, gl.z, tail[0], tail[1], tail[2], g * 0.5);
     }
     for (let i = 0; i < nSmoke; i++) { // smoke curling up from the Bakery's roof and leaning down the wind, fading as it thins
       const u = still ? i / nSmoke : fr(t / 11 + i / nSmoke); const d = 0.5 * (1 - u) * Math.min(1, u * 6) * (1 - u * 0.5);
@@ -121,7 +121,7 @@ export function createNight(ctx, env) {
     geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
   }
   let hootAt = 8; let tollAt = 20;
-  /** @param {number} t @param {number} night @param {{ x: number, z: number } | null | undefined} catPos @param {(freq: number, at: number, dur: number, gain: number, mul?: number) => void} tone */
+  /** @param {number} t @param {number} night @param {{ x: number, z: number } | null | undefined} catPos @param {(freq: number, at: number, dur: number, gain: number, mul: number) => void} tone */
   function sound(t, night, catPos, tone) { // an owl's hoot now and then, a far bell, only at night and only near enough to hear (the caller's `tone(freq, at, dur, gain)` is the game's own audio)
     if (night < 0.5 || still || !catPos) return;
     if (t > hootAt) { const i = Math.floor(t / 20) % Math.max(1, nOwl); const o = OWLS[i] ?? OWLS[0]; hootAt = t + 14 + 12 * hx(Math.floor(t), 9); const near = Math.max(0, 1 - Math.hypot(catPos.x - o.x, catPos.z - o.z) / 34); if (near > 0.05) { tone(400, 0, 0.32, 0.03 * near, 0.85); tone(335, 0.42, 0.55, 0.03 * near, 0.9); } }

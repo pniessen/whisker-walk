@@ -6,7 +6,7 @@
 //   * A FIREWORK now and then at dusk (additive): a rocket and a burst high over the fair, a pure function of the time of day, so every device sees the same one.
 // Reduced motion: nothing is drawn. Lite: fewer. Hash of counters only; no Math.random. Nothing here is solid, a perch, a find or a rule.
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn, deco, decoHex } from './cues.js';
 import { seasonLook } from './world/fairkit.js';
 import { createFairPals, syncToBeat, WIND } from './fairpals.js';
 import { createFairWx, wxCounts, gustAt } from './fairwx.js';
@@ -118,6 +118,7 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
   const ball = new THREE.Vector3(1e4, 0, 0); const hub = new THREE.Vector3(0, 8, -30);
   if (area?.rides?.crystalBall) { area.rides.crystalBall.updateWorldMatrix(true, false); area.rides.crystalBall.getWorldPosition(ball); }
   if (area?.anchors?.wheelHub) hub.set(area.anchors.wheelHub.x, area.anchors.wheelHub.y + 0.5, area.anchors.wheelHub.z);
+  const cue = cuesOn(); const paperHex = ALIVE.paper.map(decoHex);
   let popped = -1; let luckyHit = -99; let luckyN = -1; let cannonN = -1; let me = /** @type {{ x: number, z: number } | null} */ (null);
   const fire = makePoints(Math.max(1, nSpark + wc.fire), 1.5, true, 'fair:fire'); // far off in the sky, so each spark is a big point
   bits.pts.visible = glow.pts.visible = fire.pts.visible = sky.pts.visible = basket.pts.visible = paper.pts.visible = vis.pts.visible = false;
@@ -140,7 +141,7 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
     const paper = littered(x, z);
     const dr = seasonLook().drift; // in spring, autumn and winter the kicked bits are petals, leaves or snow
     if (paper && dr && hash(n, 7) < 0.6) tint.setHex(dr[Math.floor(hash(n, 8) * dr.length) % dr.length]);
-    else if (paper) { tint.setHex(hash(n, 9) < 0.3 ? 0xfff0c8 : ALIVE.paper[Math.floor(hash(n, 8) * ALIVE.paper.length) % ALIVE.paper.length]); }
+    else if (paper) { tint.setHex(hash(n, 9) < 0.3 ? deco(0xfff0c8, 0xffffff) : paperHex[Math.floor(hash(n, 8) * paperHex.length) % paperHex.length]); }
     else tint.setRGB(0.68, 0.58, 0.44);
     s.age = 0; s.r = tint.r; s.g = tint.g; s.b = tint.b;
     const out = 0.6 + speed * 0.12;
@@ -213,7 +214,7 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
           }
         }
         fire.pos[o] = x; fire.pos[o + 1] = y; fire.pos[o + 2] = z;
-        const hue = hash(fw.n, 4); tint.setHSL(hue, 0.9, 0.62);
+        const hue = hash(fw.n, 4); tint.setHSL(cue && hue > 0.08 && hue < 0.18 ? hue + 0.5 : hue, 0.9, 0.62); // (?cues=1: no gold burst)
         fire.col[o] = tint.r * f; fire.col[o + 1] = tint.g * f; fire.col[o + 2] = tint.b * f;
       }
       // beauty pass 4: the season on the air, a crystal ball's glow, and the rare moments
