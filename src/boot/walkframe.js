@@ -56,6 +56,7 @@ const pushMovers = /** @type {THREE.Vector3[]} */ ([]);
 // The cat's paws for paws.update, mutated every frame rather than rebuilt
 // (pawprints.js reads the fields and keeps no reference).
 const pawState = { x: 0, z: 0, grounded: false };
+const _rainbowTo = new THREE.Vector3(); // scratch for the rainbow bearing
 // ...and her pose for the birthday balloons (render/partyballoons.js).
 const balloonPose = { x: 0, y: 0, z: 0, yaw: 0, hidden: false };
 // The corner map's inputs, mutated every frame rather than rebuilt. The
@@ -351,7 +352,7 @@ function tickNet(session, dt) {
     }
   }
   if (session.weather.rainbowVisible) {
-    const to = new THREE.Vector3(session.weather.rainbowPos.x, 0, session.weather.rainbowPos.z).sub(camera.position).setY(0);
+    const to = _rainbowTo.set(session.weather.rainbowPos.x, 0, session.weather.rainbowPos.z).sub(camera.position).setY(0);
     if (to.normalize().dot(player.forward()) > 0.6) {
       log.awardOnce('rainbow', 'rainbow', 'a rainbow after the rain! 🌈');
     }
