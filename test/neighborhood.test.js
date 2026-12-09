@@ -201,7 +201,6 @@ describe('the Cozy Neighborhood — wind', () => {
 // ---------------------------------------------------------------------------
 describe('the Cozy Neighborhood — worn pavements and puddle sheen (NBH-3)', () => {
   const strips = (scene) => planesOfWidth(scene, 1.2).filter((m) => m.geometry.parameters.height === 100);
-  const pavementColours = () => strips(built()).map((m) => [...m.geometry.attributes.color.array]);
   const rainy = (raining = true) => ({ condition: 'rain', isRaining: () => raining });
   const walkIn = (weather, extra = {}) => {
     const scene = new THREE.Scene();
@@ -215,19 +214,28 @@ describe('the Cozy Neighborhood — worn pavements and puddle sheen (NBH-3)', ()
     return sh.uniforms.uT;
   };
 
-  it('wears the four pavement strips the same way on every build, and only them', async () => {
-    const a = pavementColours();
+  it('wears the four pavement strips in the shader, the same way on every build, and only them', async () => {
+    const wornUniforms = () => strips(built()).map((m) => JSON.stringify(m.userData.wearUniforms));
+    const a = wornUniforms();
     expect(a).toHaveLength(4);
-    expect(pavementColours()).toEqual(a);
-    const { sidewalk, path } = await import('../src/world/builder.js');
-    const plain = sidewalk(-3.2, -50, -3.2, 50, undefined, { surface: 'cobble' }).geometry.attributes.color.array;
-    // the street dressing (kerb, gutter, grass fringe) is appended after the strip's own vertices
-    const worn = strips(built())[0].geometry.attributes.color.array.slice(0, plain.length);
-    expect(plain.length).toBeGreaterThan(0);
-    let paler = 0, darker = 0;
-    for (let i = 0; i < worn.length; i++) { if (worn[i] > plain[i] + 1e-4) paler++; if (worn[i] < plain[i] - 1e-4) darker++; }
-    expect(paler).toBeGreaterThan(10);
-    expect(darker).toBeGreaterThan(10);
+    expect(wornUniforms()).toEqual(a);
+    const ms = strips(built());
+    // each strip has its own material (one shared program), with the wear spots of its doors and its two crossings
+    expect(new Set(ms.map((m) => m.material)).size).toBe(4);
+    for (const m of ms) {
+      const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>' };
+      m.material.onBeforeCompile(sh);
+      expect(sh.fragmentShader).toContain('wWorn');
+      expect(sh.fragmentShader).toContain('wCrk');
+      const spots = sh.uniforms.uWearAt.value.filter((v) => Math.abs(v) < 1e3);
+      expect(spots.length).toBeGreaterThanOrEqual(4);
+      expect(spots).toContain(4.4);
+      expect(spots).toContain(-4.4);
+    }
+    // the z1 strip's doors stand at z -30, -15, 15, 30
+    const z1 = ms.find((m) => m.userData.wearUniforms.uSide.value === 1 && m.userData.wearUniforms.uAxis.value === 0);
+    for (const z of [-30, -15, 15, 30]) expect(z1.userData.wearUniforms.uWearAt.value).toContain(z);
+    const { path } = await import('../src/world/builder.js');
     // a street is untouched
     const street = planesOfWidth(built(), 5)[0].geometry.attributes.color.array;
     const fresh = path(0, -50, 0, 50, 5, { surface: 'gravel' }).geometry.attributes.color.array;
@@ -251,7 +259,7 @@ describe('the Cozy Neighborhood — worn pavements and puddle sheen (NBH-3)', ()
     expect(scene.children.filter((o) => o.name === 'puddleSheen')).toHaveLength(1);
     expect(sheen.userData.noCast).toBe(true);
     expect(sheen.castShadow).toBe(false);
-    expect(sheen.material.blending).toBe(THREE.AdditiveBlending);
+    expect(sheen.material.blending).toBe(THREE.NormalBlending);
     expect(sheen.material.depthWrite).toBe(false);
     const discs = scene.children.filter((o) => o.userData.puddle);
     expect(discs).toHaveLength(area.puddles.length);
@@ -270,7 +278,27 @@ describe('the Cozy Neighborhood — worn pavements and puddle sheen (NBH-3)', ()
     expect(b.clone().sub(a).cross(c.clone().sub(a)).y).toBeGreaterThan(0);
   });
 
-  it('is dry as today in dry weather, brighter in the rain, and dry again later', async () => {
+  it('darkens the pavements while it rains and dries them after, and gives the puddle a damp ring wider than itself', () => {
+    const state = { raining: true };
+    const { scene, area, life, sheen } = walkIn({ condition: 'rain', isRaining: () => state.raining });
+    const wetOf = () => strips(scene).map((m) => m.userData.wearUniforms.uWet.value);
+    expect(wetOf()).toEqual([0, 0, 0, 0]);
+    for (let i = 0; i < 60; i++) life.update(0.1);
+    for (const w of wetOf()) expect(w).toBeGreaterThan(0.8);
+    state.raining = false;
+    for (let i = 0; i < 4000; i++) life.update(0.1);
+    expect(wetOf()).toEqual([0, 0, 0, 0]);
+    // the sheen fan reaches past the disc's rim
+    const pos = sheen.geometry.attributes.position;
+    const p = area.puddles[0];
+    let far = 0;
+    for (let i = 0; i < pos.count; i++) far = Math.max(far, Math.hypot(pos.getX(i) - p.x, pos.getZ(i) - p.z));
+    expect(far).toBeGreaterThan(p.r * 1.5);
+    life.dispose();
+    expect(wetOf()).toEqual([0, 0, 0, 0]);
+  });
+
+  it('is dry as today in dry weather, wetter in the rain, and dry again later', async () => {
     const { sheenLevel } = await import('../src/world/neighborhoodwet.js');
     expect(sheenLevel(0)).toBe(0);
     expect(sheenLevel(1)).toBeGreaterThan(sheenLevel(0.3));

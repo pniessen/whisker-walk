@@ -5,7 +5,7 @@ import { tintGround } from './dressing.js';
 import { lawnMottle } from './lawnmottle.js';
 import { buildOldHouseFront } from './oldhousefront.js';
 import { dressStreet } from './neighborhoodstreet.js';
-import { addPorchGlow } from './neighborhoodglow.js'; import { wearPavements, addPuddleSheen } from './neighborhoodwet.js';
+import { addPorchGlow } from './neighborhoodglow.js'; import { wearPavements, wetPavements, addPuddleSheen } from './neighborhoodwet.js';
 
 // The lawn (polish-sheen): 0x7cb860 read as flat lime under the Pass 8 day
 // grade; about 11% darker and a touch bluer (hue 101 -> 105). Every copy of
@@ -403,7 +403,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
     moments,
     // Dusk porch and window light (world/neighborhoodglow.js).
     // PLACE JOBS (src/jobs/places/neighborhood.js): the bird-seed job has a squirrel at the feeder, so WHILE a job runs the feeder-raid moment sits out (jobQuiet, as in the park).
-    life: (/** @type {{ scene?: import("three").Scene, dusk?: boolean, tier?: { name?: string }, weather?: { condition?: string, isRaining?: () => boolean }, reducedMotion?: boolean }} */ { scene: into, dusk, tier, weather, reducedMotion } = {}) => { const glow = addPorchGlow(into, lots, { dusk, tier }); const sheen = addPuddleSheen(into, puddles, { weather, reducedMotion, tier }); return { update(/** @type {number} */ dt) { sheen?.update(dt); }, dispose() { glow?.dispose(); sheen?.dispose(); }, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(raid); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.splice(0, 0, raid); } }; },
+    life: (/** @type {{ scene?: import("three").Scene, dusk?: boolean, tier?: { name?: string }, weather?: { condition?: string, isRaining?: () => boolean }, reducedMotion?: boolean }} */ { scene: into, dusk, tier, weather, reducedMotion } = {}) => { const glow = addPorchGlow(into, lots, { dusk, tier }); const sheen = addPuddleSheen(into, puddles, { weather, reducedMotion, tier, onWet: (/** @type {number} */ w) => wetPavements(pavements, w) }); return { update(/** @type {number} */ dt) { sheen?.update(dt); }, dispose() { glow?.dispose(); sheen?.dispose(); }, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(raid); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.splice(0, 0, raid); } }; },
     puddles,
     // The colour the hemisphere fill bounces up off this area's floor
     // (game/walk.js). It is the LAWN's own hex from the b.ground() call at the
