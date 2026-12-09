@@ -392,7 +392,7 @@
    "file": "src/ui/homebase.js",
    "why": "The room module html() joins scanned *Html helpers (headerHtml, startRowHtml, ...).",
    "items": {
-    "render::sink=room.html({ headerHtml, startHtml: startRowHtml(roomState) + haveCatHtml(roomState), extrasHtml: duskBadge, promptHtml: roomState || dressing?.ui?.wardrobe ? '' : promptHtml(s, { catalog: CATALOG, touch: !!getIsTouch() }), })": 1
+    "render::sink=room.html({ headerHtml, startHtml: startRowHtml(roomState) + haveCatHtml(roomState), extrasHtml: duskBadge, promptHtml: roomState || S.dressing?.ui?.wardrobe ? '' : promptHtml(s, { catalog: CATALOG, touch: !!getIsTouch() }), })": 1
    }
   },
   {
@@ -499,7 +499,7 @@
    "file": "src/ui/homebase.js",
    "why": "HTML fragment from a local/imported builder (settingsadvanced.js) whose own text is escaped or constant where it is built; its arguments are a settings object, escaped builders (familyWordsHtml, freshSlot, playersHtml) and numbers.",
    "items": {
-    "renderControls::settingsAdv.html({ s, tvOn: !!(tvState.on || tvState.pending), touch: !!getIsTouch(), familyWords: familyWordsHtml(), codeDoor: availableSheets().includes('code'), replayNote: !!replayNote, cloudOn: !!sync?.available, tail: `<button id=\"btn-reset\" class=\"danger\">Start over</button> <button id=\"btn-fresh\" class=\"danger\">Start a fresh cat</button>${freshSlot()}${playersHtml()}`, maker: { perfReadout: !!s.perfReadout, usage: progression.state.usage, usageTotals: { visits: progression.state.visits, walks: Object.values(progression.state.walks ?? {}).reduce((a, b) => a + asFiniteNonNeg(b, 0), 0) } }, })": 1
+    "renderControls::settingsAdv.html({ s, tvOn: !!(tvState.on || tvState.pending), touch: !!getIsTouch(), familyWords: familyWordsHtml(), codeDoor: availableSheets().includes('code'), replayNote: !!S.replayNote, cloudOn: !!sync?.available, tail: `<button id=\"btn-reset\" class=\"danger\">Start over</button> <button id=\"btn-fresh\" class=\"danger\">Start a fresh cat</button>${freshSlot()}${playersHtml()}`, maker: { perfReadout: !!s.perfReadout, usage: progression.state.usage, usageTotals: { visits: progression.state.visits, walks: Object.values(progression.state.walks ?? {}).reduce((a, b) => a + asFiniteNonNeg(b, 0), 0) } }, })": 1
    }
   },
   {
