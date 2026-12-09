@@ -1,3 +1,5 @@
+// City Park: the one contract for its beauty passes (the test diet, step 10; docs/test-diet.md).
+// A new pass adds rows or cases here, not a new test file. Triangle counts are CEILINGS: never raise one without the reason in the commit.
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { FOUNTAIN_STONE, FOUNTAIN_WATER } from '../src/world/parkfountain.js';
@@ -8,6 +10,7 @@ stubCanvasDocument();
 const { build } = await import('../src/world/park.js');
 const { tileMetres, surfaceProps } = await import('../src/render/materials.js');
 const { WATER_TUNING } = await import('../src/render/water.js');
+const { GOLD_MICE, createGoldMice } = await import('../src/goldmice.js');
 
 const built = (opts) => {
   const scene = new THREE.Scene();
@@ -654,5 +657,70 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
     expect(m.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
     expect(m.material.onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
     expect(Array.from(m.geometry.attributes.position.array)).toEqual(before);
+  });
+});
+
+// ---------- the oak: golden mouse gm-park-2 and its limb (parkoak.test.js, folded in) ----------
+// gm-park-2 sat on the oak branch perch's own (x, z), inside the trunk and canopy. It now sits out on a low limb on the
+// far side from the bench, under the canopy, and a cat on the branch perch still catches it. Polish 3: the limb casts
+// like the rest of the oak: mergeStaticProps folds it into the trunk's bark mesh and the caster sweep makes that mesh cast.
+const OAK = { x: 4.5, z: 27.3, scale: 1.1 };
+const BODY_R = 0.12; // goldmice.js's body sphere
+const BOB = 0.05; // its update() bob
+const oakPark = () => {
+  const { scene, area } = built();
+  scene.updateMatrixWorld(true);
+  const oak = scene.children.find((o) => o.isGroup && Math.abs(o.position.x - OAK.x) < 1e-6 && Math.abs(o.position.z - OAK.z) < 1e-6);
+  return { scene, area, oak };
+};
+
+describe('City Park: the oak golden mouse (gm-park-2) and its limb', () => {
+  const mouse = GOLD_MICE.park.find((m) => m.id === 'gm-park-2');
+
+  it('is clear of the trunk, under the canopy (not in it), and rests on a limb of the oak', () => {
+    // trunk: CylinderGeometry(0.25, 0.35, 2) scaled 1.1; no wider than its base radius 0.35 * 1.1 at the mouse's height
+    expect(Math.hypot(mouse.x - OAK.x, mouse.z - OAK.z) - BODY_R).toBeGreaterThan(0.35 * OAK.scale + 0.05);
+    const { oak } = oakPark();
+    const canopy = oak.children[1];
+    const rc = new THREE.Raycaster(new THREE.Vector3(mouse.x, 0.3, mouse.z), new THREE.Vector3(0, 1, 0));
+    const hit = rc.intersectObject(canopy)[0];
+    expect(hit).toBeTruthy();
+    expect(mouse.y + BODY_R + BOB).toBeLessThan(hit.point.y - 0.03);
+    const limb = oak.getObjectByName('oakLimb');
+    expect(limb).toBeTruthy();
+    const box = new THREE.Box3().setFromObject(limb);
+    expect(box.containsPoint(new THREE.Vector3(mouse.x, box.min.y + 0.01, mouse.z))).toBe(true);
+    // its top just under the mouse's belly, never through it
+    expect(box.max.y).toBeLessThanOrEqual(mouse.y - BODY_R + 0.06);
+    expect(box.max.y).toBeGreaterThan(mouse.y - BODY_R - 0.1);
+  });
+
+  it('is caught from the branch perch, and not from the bench or the grass', () => {
+    const { area } = oakPark();
+    const branch = area.perches.find((p) => p.label === 'oak branch lookout');
+    const bench = area.perches.find((p) => p.x === 3 && p.z === 26);
+    const gm = createGoldMice({ add() {}, remove() {} }, 'park', new Set(['gm-park-1', 'gm-park-3']));
+    expect(gm.checkFind({ x: branch.x, z: branch.z }, branch.y)?.id).toBe('gm-park-2');
+    expect(gm.checkFind({ x: bench.x, z: bench.z }, bench.y)).toBeNull();
+    expect(gm.checkFind({ x: mouse.x, z: mouse.z }, 0)).toBeNull();
+  });
+
+  it('the limb casts: alone under the sweep, and merged into the trunk (no extra caster) after the walk build', async () => {
+    const { mergeStaticProps } = await import('../src/render/mergeprops.js');
+    const { assignShadowCasters } = await import('../src/render/rig.js');
+    const alone = oakPark();
+    assignShadowCasters(alone.scene);
+    expect(alone.oak.getObjectByName('oakLimb').castShadow).toBe(true);
+    const { scene, oak } = oakPark();
+    const limbVerts = oak.getObjectByName('oakLimb').geometry.attributes.position.count;
+    mergeStaticProps(scene);
+    assignShadowCasters(scene);
+    const meshes = [];
+    oak.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    expect(oak.getObjectByName('oakLimb') ?? null).toBe(null); // folded in
+    expect(meshes).toHaveLength(2); // canopy, and trunk + limb
+    const bark = meshes.find((m) => m.geometry.attributes.position.count > limbVerts && m.material.color.getHex() === 0x7a5230);
+    expect(bark).toBeTruthy();
+    for (const m of meshes) expect(m.castShadow).toBe(true);
   });
 });
