@@ -6,12 +6,13 @@ import { groundOf } from '../ground.js';
 import { findTrees } from '../render/ambient.js';
 import { CREAM, drawWorld, drawCaveMouths, drawCat, drawBadge } from './minimapworld.js';
 import { drawPinMarker, pinBeat } from './mappin.js';
+import { QUEST_TRAIL_COLOR } from '../questscent.js';
 import { toMap, pinToRim, mapMarkers, mapRadiusFor, faceAngle, badgeAt, clearOfBadge, BADGE_R, MARK_R } from './minimapmath.js';
 
 const RIM = 'rgba(20,26,38,0.85)';
 const INK = '#2a2620';
 const GOLD = '#e8a21f';
-const TEAL = '#1f9e94';
+const QUEST_VIOLET = `#${QUEST_TRAIL_COLOR.toString(16).padStart(6, '0')}`; // the world's quest column and trail colour (one constant, questscent.js)
 const STAR = '#6d4aa8';
 // A tree is drawn as most of its crown, not its full canopy, so a wood reads
 // as trees with ground between them rather than one green blot; capped so the
@@ -314,7 +315,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
       ctx.moveTo(x, y);
       ctx.bezierCurveTo(x - 7, y - 8, x - 5, y - 15, x, y - 15);
       ctx.bezierCurveTo(x + 5, y - 15, x + 7, y - 8, x, y);
-      ctx.fillStyle = TEAL;
+      ctx.fillStyle = QUEST_VIOLET;
       ctx.fill();
       ctx.lineWidth = 1.2;
       ctx.strokeStyle = '#fff';

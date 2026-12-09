@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
+import { QUEST_TRAIL_COLOR } from '../src/questscent.js';
 
 // No DOM in this project's tests. One small fake serves both callers: the
 // world builders (which only want a canvas whose 2D context answers
@@ -666,5 +667,15 @@ describe('createMinimap', () => {
     expect(canvas.classList.contains('hidden')).toBe(true);
     map.show();
     expect(canvas.classList.contains('hidden')).toBe(false);
+  });
+});
+
+describe('the quest pin', () => {
+  it('is the same violet as the quest column in the world', () => {
+    const { map, canvas } = makeMap();
+    const world = `#${QUEST_TRAIL_COLOR.toString(16).padStart(6, '0')}`; // the column's colour (walkcritters.js): 0xa64dff
+    map.update({ cx: 0, cz: 0, heading: 0 }, { ...EMPTY_FRAME, quest: { state: 'active', target: { x: 5, z: 5 } } });
+    expect(canvas.ops.some((o) => o.op === 'fill' && String(o.fillStyle).toLowerCase() === world)).toBe(true);
+    expect(canvas.ops.some((o) => o.op === 'fill' && o.fillStyle === '#1f9e94')).toBe(false); // (the old teal)
   });
 });
