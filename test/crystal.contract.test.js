@@ -438,3 +438,246 @@ describe('pass 14', () => {
     });
   }
 });
+
+// ---------- folded in (test diet step 16): the deep hall off, the tales, the moods, the creatures, the gate ----------
+{
+// The Echo Deep hall shell with the flag off (node tests; in a browser ?deep=0): the stage answers empty lists and no life, nothing is cleared.
+const { ST } = await import('../src/world/crystalstages.js');
+await import('../src/world/crystalstagedeep.js');
+describe('the Echo Deep hall, flag off', () => {
+  it('no colliders, no perches, no life, no clears', () => {
+    expect(ST.deep.colliders()).toEqual([]);
+    expect(ST.deep.perches()).toEqual([]);
+    expect(ST.deep.life({ scene: new THREE.Scene() })).toBeNull();
+    expect(P.CRYSTAL_CLEARS.some((c) => c.minX === -34)).toBe(false);
+    const area = build(new THREE.Scene());
+    expect(area.colliders.length).toBe(P.crystalColliders().length + (ST.wingc?.colliders?.().length ?? 0) + (ST.grotto?.colliders().length ?? 0));
+  });
+});
+}
+{
+const T = m_crystaltalesplan;
+const D = m_crystaldecor;
+const A = await import('../src/world/crystalalive.js');
+const RECTS = [[-36.6, -32.2, -16.6, 24.6], [19, 31, 6, 18], [-30, -17, 17.5, 29.5], [-34, -22, -33, -20.5], [-10, -3, 3.5, 10.5], [26, 36, -6, 22]]; // the wings' footprints
+const inRect = (x, z, r) => RECTS.some((f) => x + r > f[0] && x - r < f[1] && z + r > f[2] && z - r < f[3]);
+
+describe('crystal tales (beauty pass 4)', () => {
+  it('the props stand clear of every small decor site, every collider and every wing footprint', () => {
+    const small = [...D.smallSites('high'), ...D.beautySites('high')];
+    for (const s of [T.CAMP, T.WHEEL, T.BENCH, T.BED]) {
+      for (const k of D.decorAvoid()) expect(Math.hypot(s.x - k[0], s.z - k[1]), `${s.x},${s.z} vs avoid ${k}`).toBeGreaterThanOrEqual(k[2] + s.r - 0.3);
+      for (const k of small) expect(Math.hypot(s.x - k.x, s.z - k.z)).toBeGreaterThanOrEqual((k.rad || 1) + s.r - 0.3);
+      expect(inRect(s.x, s.z, s.r)).toBe(false);
+    }
+    for (const w of T.WAYMARKS) expect(inRect(w.x, w.z, 0.5)).toBe(false);
+  });
+  it('the mural slab is outside the walkable edge', () => { expect(T.MURAL.z - 0.25).toBeLessThan(P.CRYSTAL_BOUNDS.minZ); });
+  it('the trail has prints and each is clear', () => { expect(T.trailPrints().length).toBeGreaterThan(8); });
+  it('the bloom and the star are pure functions of the clock and rare', () => {
+    expect(A.bloomAt(10).env).toBe(0);
+    expect(A.bloomAt(A.EVENTS.bloomFirst + 2).env).toBeGreaterThan(0.9);
+    expect(A.bloomAt(A.EVENTS.bloomFirst + 40).env).toBe(0);
+    expect(A.bloomAt(A.EVENTS.bloomFirst + 5.5).rainbow).toBeGreaterThan(0.9);
+    expect(A.bloomAt(A.EVENTS.bloomFirst + 3).cyc).toBe(A.bloomAt(A.EVENTS.bloomFirst + 4).cyc);
+    expect(A.starAt(A.EVENTS.starFirst + 1).s).toBeCloseTo(1);
+    expect(A.EVENTS.bloomEvery).toBeGreaterThanOrEqual(180);
+  });
+});
+}
+{
+const M = m_crystalmood;
+const fakeAudio = () => { const log = []; const node = () => ({ gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} }, frequency: { value: 0, setTargetAtTime() {} }, connect() {}, start() {}, stop() {} }); const ac = { currentTime: 0, destination: {}, createGain: () => { log.push('g'); return node(); }, createOscillator: () => { log.push('o'); return node(); } }; return { log, getContext: () => ac, isMuted: () => false }; };
+const tick = (mood, secs, cat, t0 = 0) => { for (let i = 0; i < secs * 30; i++) mood.update(1 / 30, t0 + i / 30, cat); };
+
+describe('moods (beauty pass 6)', () => {
+  it('weights always sum to 1, start calm, visit every mood in six minutes and blend over 15 s', () => {
+    const seen = new Set();
+    for (let t = 0; t < 720; t += 1) { const w = M.moodAt(t); expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6); w.forEach((v, i) => { if (v > 0.99) seen.add(i); }); }
+    expect(M.moodAt(0)).toEqual([1, 0, 0, 0]); expect(seen.size).toBe(4);
+    expect(M.moodAt(45)[0]).toBe(1); expect(M.moodAt(82)[0]).toBeGreaterThan(0); expect(M.moodAt(82)[0]).toBeLessThan(1); expect(M.moodAt(91)[1]).toBeGreaterThan(0.99);
+    expect(M.moodAt(360)).toEqual(M.moodAt(0));
+  });
+  it('the draft comes and goes within 0..1', () => {
+    let lo = 1; let hi = 0; for (let t = 0; t < 600; t += 0.5) { const w = M.windAt(t); lo = Math.min(lo, w.s); hi = Math.max(hi, w.s); expect(Number.isFinite(w.ang)).toBe(true); }
+    expect(lo).toBeLessThan(0.05); expect(hi).toBeGreaterThan(0.9);
+  });
+  it('reduced motion is calm only: no points, no mood, no node; low draws fewer points', () => {
+    const scene = new THREE.Scene(); const a = fakeAudio();
+    const r = M.createCrystalMood({ scene, audio: a, reducedMotion: true }); tick(r, 3, { x: 0, y: 0, z: 0 }, 135);
+    expect(r.state.mood).toEqual([1, 0, 0, 0]); expect(r.points.visible).toBe(false); expect(a.log.length).toBe(0); r.dispose();
+    const hi = M.createCrystalMood({ scene: new THREE.Scene(), tier: { name: 'high', shadows: true } }); const lo = M.createCrystalMood({ scene: new THREE.Scene(), tier: { name: 'low', shadows: false } });
+    expect(lo.points.geometry.attributes.position.count).toBeLessThan(hi.points.geometry.attributes.position.count);
+  });
+  it('a muted walk makes no node', () => {
+    const a = fakeAudio(); a.isMuted = () => true; const m = M.createCrystalMood({ scene: new THREE.Scene(), audio: a }); tick(m, 5, { x: 0, y: 0, z: 0 }, 135); expect(a.log.length).toBe(0);
+  });
+  it('lingering 6 s by a hero crystal lights it and sings once; walking breaks it', () => {
+    const h = M.heroSites()[0]; const a = fakeAudio(); const m = M.createCrystalMood({ scene: new THREE.Scene(), audio: a });
+    const cat = { x: h.x - 1.5, y: 0, z: h.z }; m.update(1 / 30, 0, cat); tick(m, 4, cat, 0.1); expect(m.songs).toBe(0); expect(m.state.ling).toBe(0);
+    tick(m, 4, cat, 4.2); expect(m.songs).toBe(1); expect(m.state.ling).toBeGreaterThan(0.9);
+    tick(m, 6, cat, 8.3); expect(m.songs).toBe(1);
+    m.update(1 / 30, 15, { x: cat.x + 1, y: 0, z: cat.z }); expect(m.state.ling).toBeLessThanOrEqual(1);
+    const far = { x: 40, y: 0, z: 40 }; const m2 = M.createCrystalMood({ scene: new THREE.Scene(), audio: a }); m2.update(1 / 30, 0, far); tick(m2, 10, far, 0.1); expect(m2.songs).toBe(0);
+  });
+  it('the dream dims the lights and darkens the fog; leaving restores', () => {
+    const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x442244, 5, 38); const l = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(l);
+    const m = M.createCrystalMood({ scene }); tick(m, 2, { x: 0, y: 0, z: 0 }, 315); expect(l.intensity).toBeLessThan(0.6); expect(scene.fog.far).toBeLessThan(30);
+    m.dispose(); expect(l.intensity).toBe(1); expect(scene.fog.far).toBe(38);
+  });
+  it('the arch door of light thins out as she comes through and is restored on dispose (pass 7)', () => {
+    const scene = new THREE.Scene(); const door = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial()); door.name = 'crystal:glow'; scene.add(door);
+    const m = M.createCrystalMood({ scene }); m.update(0.03, 1, { x: 0, y: 0, z: 40 }); expect(door.material.opacity).toBe(1);
+    m.update(0.03, 1.1, { x: 0, y: 0, z: 24.5 }); expect(door.material.opacity).toBeLessThan(0.4); expect(door.material.opacity).toBeGreaterThan(0.2);
+    m.dispose(); expect(door.material.opacity).toBe(1); expect(door.material.transparent).toBe(false);
+  });
+});
+}
+{
+const A = await import('../src/world/crystalalive.js');
+const T = m_crystaltalesplan;
+const D = m_crystaldecor;
+const S = await import('../src/world/crystalsound.js');
+const W = await import('../src/world/crystalwingplan.js');
+const make = (opts = {}) => { const scene = new THREE.Scene(); const alive = A.createCrystalAlive({ scene, decor: null, tier: { name: 'high', shadows: true }, ...opts }); return { scene, alive, beings: scene.children.find((c) => c.name === 'crystal:beings') }; };
+const cam = (x, z, tx, tz) => { const c = new THREE.PerspectiveCamera(); c.position.set(x, 2.6, z); c.lookAt(tx, 1, tz); c.updateMatrixWorld(); return c; };
+const pt = (b, i) => ({ x: b.geometry.attributes.position.getX(i), y: b.geometry.attributes.position.getY(i), z: b.geometry.attributes.position.getZ(i), a: b.geometry.attributes.color.getW(i) });
+
+describe('creatures (beauty pass 5)', () => {
+  it('a moth circles its crystal, then settles on it and takes off again', () => {
+    const site = A.mothSites()[0]; const seen = new Set();
+    for (let t = 0; t < 60; t += 0.5) { const m = A.mothAt(0, t, site); seen.add(m.rest > 0.99 ? 'rest' : m.rest < 0.01 ? 'fly' : 'mid'); expect(Math.hypot(m.x - site.x, m.z - site.z)).toBeLessThan(site.s * 0.7 + 1.2); }
+    expect(seen.has('rest') && seen.has('fly')).toBe(true);
+  });
+  it('the fish stay in the water and scatter from her paws', () => {
+    for (let i = 0; i < 10; i++) { const f = A.fishAt(i, 40 + i, null, W.POOL); expect(Math.hypot(f.x - W.POOL.x, f.z - W.POOL.z)).toBeLessThanOrEqual(W.POOL.r * 0.88 + 1e-6); }
+    const calm = A.fishAt(3, 50, null, W.POOL); const nearCat = { x: calm.x - 0.5, z: calm.z };
+    const moved = A.fishAt(3, 50, nearCat, W.POOL);
+    expect(moved.fright).toBeGreaterThan(0.5);
+    expect(Math.hypot(moved.x - nearCat.x, moved.z - nearCat.z)).toBeGreaterThan(Math.hypot(calm.x - nearCat.x, calm.z - nearCat.z));
+  });
+  it('the sleeping stone cat\'s eyes glow only as she comes near', () => {
+    expect(A.eyeGlow(T.STATUE.x + 1.5, T.STATUE.z)).toBeGreaterThan(0.95);
+    expect(A.eyeGlow(T.STATUE.x + 30, T.STATUE.z)).toBe(0);
+    expect(T.eyeSpots()).toHaveLength(2);
+  });
+  it('the stone cat stands clear of every decor site and collider', () => {
+    for (const k of D.decorAvoid()) expect(Math.hypot(T.STATUE.x - k[0], T.STATUE.z - k[1])).toBeGreaterThanOrEqual(k[2] + T.STATUE.r - 0.3);
+    for (const k of [...D.smallSites('high'), ...D.beautySites('high')]) expect(Math.hypot(T.STATUE.x - k.x, T.STATUE.z - k.z)).toBeGreaterThanOrEqual((k.rad || 1) + T.STATUE.r - 0.3);
+  });
+  it('a sprite peeks out when she is near and the view is turned away, and hides when she looks at it', () => {
+    const k = A.spriteSites()[0]; const cat = { x: k.x + 5, y: 0, z: k.z };
+    const away = make(); const look = make();
+    for (let i = 0; i < 150; i++) { away.alive.update(1 / 30, 300 + i / 30, cat, cam(cat.x + 3, cat.z, cat.x + 10, cat.z)); look.alive.update(1 / 30, 300 + i / 30, cat, cam(cat.x + 3, cat.z, k.x, k.z)); }
+    const idx = (b) => b.geometry.attributes.color.count; expect(idx(away.beings)).toBeGreaterThan(0);
+    const first = 8 * 2 + 10 * 3 + 8; // worms, moths, fish come first; the sprites follow
+    const alphaOf = (b) => pt(b, first).a + pt(b, first + 1).a;
+    expect(alphaOf(away.beings)).toBeGreaterThan(0.5);
+    expect(alphaOf(look.beings)).toBeLessThan(0.05);
+  });
+  it('reduced motion draws no creatures; lite draws fewer', () => {
+    const r = make({ reducedMotion: true }); r.alive.update(1 / 30, 300, { x: 0, y: 0, z: 20 }, null); expect(r.beings.visible).toBe(false);
+    expect(make({ tier: { name: 'low', rung: 5, shadows: false } }).alive.counts.moths).toBeLessThan(make().alive.counts.moths);
+  });
+  it('entering a chamber lights it up for a moment, and it fades', () => {
+    const U = { cat: { value: new THREE.Vector4() }, catL: { value: new THREE.Vector4() }, rip: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, bloom: { value: new THREE.Vector4(-99, 0, 0, 0) } };
+    const r = make({ decor: { uniforms: U } });
+    r.alive.update(1 / 30, 10, { x: 0, y: 0, z: 28 }, null); r.alive.update(1 / 30, 10.1, { x: -14, y: 0, z: 4 }, null);
+    expect(U.bloom.value.w).toBeGreaterThan(0.8);
+    for (let i = 0; i < 150; i++) r.alive.update(1 / 30, 11 + i / 30, { x: -14, y: 0, z: 4 }, null);
+    expect(U.bloom.value.w).toBe(0);
+  });
+});
+
+describe('the soundscape tells the path (beauty pass 5)', () => {
+  it('the chamber pitches climb along the way in', () => {
+    const order = ['entry', 'rose', 'pool', 'gold', 'heart'].map((z) => S.ZONE_PITCH[z]);
+    for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThan(order[i - 1]);
+    expect(S.HUE_PITCH.rose).toBeLessThan(S.HUE_PITCH.blue); expect(S.HUE_PITCH.blue).toBeLessThan(S.HUE_PITCH.gold); expect(S.HUE_PITCH.gold).toBeLessThan(S.HUE_PITCH.heart);
+  });
+  it('stepping into a chamber sings once and leaving it leaves a quiet tail; muted does neither', () => {
+    const mk = (muted) => { const made = { osc: 0 }; const node = () => ({ connect() {}, gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {} } }); const ac = { currentTime: 0, destination: {}, createGain: node, createOscillator: () => { made.osc++; return { frequency: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} }, type: '', connect() {}, start() {}, stop() {} }; } }; return { made, audio: { getContext: () => ac, isMuted: () => muted } }; };
+    const a = mk(false); const s = S.createCrystalSound({ audio: a.audio });
+    s.update(0.1, { x: 0, z: 26 });
+    for (let i = 0; i < 80; i++) s.update(0.1, { x: 0, z: 26 });
+    s.update(0.1, { x: -16, z: 4 });
+    expect(s.arrivals).toBe(1); expect(s.farewells).toBe(1);
+    const m = mk(true); const q = S.createCrystalSound({ audio: m.audio });
+    q.update(0.1, { x: 0, z: 26 }); q.update(0.1, { x: -16, z: 4 });
+    expect(q.arrivals + q.farewells).toBe(0);
+  });
+});
+}
+{
+const { CATALOG } = await import('../src/progression.js');
+const { setTele } = await import('../src/teleflag.js');
+const { arrivalFor, GATE_REACH } = await import('../src/gateways.js');
+const { isWalkableAt } = await import('../src/player.js');
+const { floodFrom } = await import('./helpers/flood.js');
+const { GOLD_MICE } = await import('../src/goldmice.js');
+const { LOOK_BUDGET, buildTeleGate, addTeleGates, teleSolids } = await import('../src/world/telegate.js');
+const docks = await import('../src/world/docks.js');
+const { teleKit } = await import('./helpers/tele.js');
+const T = await teleKit();
+// The Crystal Cave's way in (C6): a grotto in the rock at the Old Docks' far edge, awake after 2 Docks walks, free, both editions, no suit;
+// the cave's own arch is the way home. The Reef's cleft look drawn with no ladder and no buoy.
+afterEach(() => setTele(null));
+const DC = T.TELE_ENDS.docks[0];
+const CD = T.TELE_ENDS.crystal[0];
+
+describe('the gate table', () => {
+  it('is one pair: the Docks grotto (no suit, awake after 2 Docks walks, both editions) and the cave\'s own return arch', () => {
+    expect(DC).toMatchObject({ id: 'docks-crystal', to: 'crystal', twin: 'crystal-docks', look: 'grotto', suit: null, placement: 'inside', edition: 'all', needWalks: 2, own: false, kind: 'tele' });
+    expect(CD).toMatchObject({ id: 'crystal-docks', to: 'docks', twin: 'docks-crystal', look: 'grotto', suit: null, edition: 'all', needWalks: 0, own: true, x: 0, z: 24.5, faces: 'north' });
+    expect(T.CRYSTAL_NEED_WALKS).toBe(CATALOG.areas.crystal.requires.walks);
+    expect(DC.needWalks).toBe(CATALOG.areas.crystal.requires.walks);
+  });
+  it('she lands 3.6 m out from the twin, facing it, both ways', () => {
+    const there = arrivalFor('docks-crystal', T.TELE_ENDS);
+    const back = arrivalFor('crystal-docks', T.TELE_ENDS);
+    expect(there).toMatchObject({ areaId: 'crystal', x: 0, z: 28.1, yaw: 0 });
+    expect(back.areaId).toBe('docks');
+    expect(Math.hypot(back.x - DC.x, back.z - DC.z)).toBeCloseTo(3.6, 9);
+  });
+  it('the cave\'s arch is its own (draws nothing here); the grotto is drawn at the Docks with three solids', () => {
+    setTele(true);
+    expect(T.liveTeleEnds('crystal', CATALOG)).toEqual([CD]);
+    expect(addTeleGates(new THREE.Scene(), T.liveTeleEnds('crystal', CATALOG).filter((e) => !e.own)).colliders).toEqual([]);
+    expect(T.liveTeleEnds('docks', CATALOG)).toContainEqual(DC);
+    expect(addTeleGates(new THREE.Scene(), [DC]).colliders).toHaveLength(3);
+    expect(teleSolids(DC)).toHaveLength(3);
+  });
+});
+
+describe('where the grotto stands', () => {
+  const area = docks.build(new THREE.Scene());
+  it('is clear of every collider and golden mouse, inside the bounds, and her landing spot is open and reached on foot', () => {
+    for (const c of area.colliders) expect(Math.hypot(c.x - DC.x, c.z - DC.z) - (c.r ?? 0), `collider (${c.x}, ${c.z})`).toBeGreaterThanOrEqual(2.2);
+    const things = [...(area.pois ?? []), ...(area.collectibles ?? []), ...(area.scenics ?? []), ...(area.perches ?? []), ...(GOLD_MICE.docks ?? [])];
+    expect(things.length).toBeGreaterThan(3);
+    for (const t of things) expect(Math.hypot(t.x - DC.x, t.z - DC.z), `thing at (${t.x}, ${t.z})`).toBeGreaterThanOrEqual(4);
+    const reachable = floodFrom(area, docks.SPAWN, (x, z) => isWalkableAt(area, x, z));
+    expect(isWalkableAt(area, DC.arrive.x, DC.arrive.z)).toBe(true);
+    expect(reachable.reaches(DC.arrive.x, DC.arrive.z)).toBe(true);
+    expect(reachable.reaches(DC.x, DC.z + 1.5)).toBe(true);
+    expect(Math.hypot(DC.arrive.x - DC.x, DC.arrive.z - DC.z)).toBeGreaterThan(GATE_REACH + 1);
+  });
+  it('the look fits the gate allowance: 3 meshes, 1 transparent draw, no ladder (fewer triangles than the cleft)', () => {
+    const count = (end) => { const g = buildTeleGate(end, { calm: true }); let n = 0; const m = []; g.traverse((o) => { if (o.isMesh) { m.push(o); n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } }); return { g, n, m }; };
+    const a = count(DC);
+    expect(a.m).toHaveLength(3);
+    expect(a.n).toBeLessThanOrEqual(LOOK_BUDGET.triangles);
+    expect(a.m.filter((x) => x.material.transparent)).toHaveLength(LOOK_BUDGET.transparent);
+    expect(a.g.userData.look).toBe('grotto');
+  });
+});
+
+describe('the Seaside gate (live bug fixed in C6)', () => {
+  it('the cleft look draws rocks with the ladder and buoy, not the stone ring; the grotto has neither', () => {
+    const SR = T.TELE_ENDS.seaside[0];
+    const verts = (end) => buildTeleGate(end, { calm: true }).getObjectByName('teleBody').geometry.attributes.position.count;
+    expect(verts(SR)).not.toBe(verts({ ...SR, look: 'stonering' }));
+    expect(verts({ ...SR, look: 'grotto' })).not.toBe(verts(SR));
+  });
+});
+}
