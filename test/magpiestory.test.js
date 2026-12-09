@@ -52,7 +52,8 @@ afterEach(() => {
 const catRecord = (p, { ready, held }) => {
   p.state.catStats.tabby = { grow: { speed: 0, agility: ready ? 1.5 : 0, stealth: 0, senses: 0, courage: 0, heart: 0 }, skills: held ? ['long-leap'] : [] };
 };
-const setUp = ({ held = false, ready = true, rec = null } = {}) => (p) => {
+const setUp = ({ held = false, ready = true, rec = null, jobDone = ready } = {}) => (p) => {
+  if (jobDone) p.state.jobs = { last: {}, done: { 'roofs-long-leap': 1 }, album: {} }; // the Long Leap job is the story's front door (placestory/roofs/rules.js storyDue)
   p.setTutorialFirst('done');
   p.state.unlocked.areas.push('roofs');
   p.setArea('roofs');
@@ -180,9 +181,11 @@ describe('when it starts', () => {
     expect(PLACE_STORIES.roofs.quiet).toBeUndefined();
     expect(PLACE_STORIES.roofs.wear).toBeUndefined();
   });
-  it('needs Long Leap or its trial ready, until it has begun', () => {
+  it('needs Long Leap, or its trial ready once the Long Leap job is done, until it has begun', () => {
     expect(storyDue(state({ held: true }), { step: 0 })).toBe(true);
-    expect(storyDue(state({ ready: true }), { step: 0 })).toBe(true);
+    expect(storyDue(state({ ready: true }), { step: 0 })).toBe(true); // (the job done)
+    expect(storyDue(state({ ready: true, jobDone: false }), { step: 0 })).toBe(false); // the job comes first
+    expect(storyDue(state({ ready: true, jobDone: false }), { step: 1 })).toBe(true);
     expect(storyDue(state({ ready: false }), { step: 0 })).toBe(false);
     expect(storyDue(state({ ready: false }), { step: 1 })).toBe(true); // begun with one cat: any cat may carry on
   });

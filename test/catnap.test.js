@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { setStretchEase } from '../src/cat/animator.js';
 import { stretchEase, stretchShare } from '../src/cat/stretchease.js';
+import { purrFlutter, purrFreq, PURR } from '../src/cat/purrflutter.js';
+import { purrStep } from '../src/rests.js';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
@@ -227,5 +229,79 @@ describe('the wake-up stretch eases in and out', () => {
     const off = joints(posed('tabby', undefined));
     setStretchEase(stretchEase);
     expect(maxDiff(joints(posed('tabby', undefined)), off)).toBe(0);
+  });
+});
+
+// The purr you can see (cat motion, look only): a fine, fast flutter of the chest, belly and throat (the underside's scale)
+// riding on the slow nap breath, fading in over 0.4 s and out over 0.8 s. Nothing else on the cat moves.
+describe('the napping cat shows her purr (cat/purrflutter.js)', () => {
+  beforeAll(() => setStretchEase((cat, _state, bt, reduced) => purrFlutter(cat, bt, reduced)));
+  afterAll(() => setStretchEase(null));
+  const snap = (cat) => {
+    const { body, head, tail, legs, earL, earR, underside, tailPivots } = cat.userData.parts;
+    const out = [];
+    for (const o of [body, head, tail, earL, earR, ...legs, ...tailPivots]) out.push(...o.position.toArray(), ...o.rotation.toArray().slice(0, 3), ...o.scale.toArray());
+    return { rest: out, under: underside ? underside.scale.toArray() : [] };
+  };
+  const nap = (breed, t, purr, reduced = false, seed = undefined) => {
+    const cat = buildCat(breed);
+    if (seed !== undefined) cat.userData.idleSeed = seed;
+    if (purr !== undefined) cat.userData.purr = purr;
+    animateCat(cat, 'nap', t, 0, reduced);
+    return cat;
+  };
+  const maxD = (a, b) => Math.max(...a.map((x, i) => Math.abs(x - b[i])));
+
+  it('with the amount 0 (or none) every pose value equals the plain nap', () => {
+    for (const t of [0.3, 1.1, 2.7]) {
+      const plain = snap(nap('tabby', t, undefined));
+      const zero = snap(nap('tabby', t, 0));
+      expect(maxD(zero.rest, plain.rest)).toBeLessThan(1e-6);
+      expect(maxD(zero.under, plain.under)).toBeLessThan(1e-6);
+    }
+  });
+
+  it("with the amount 1 only the underside differs: a term of PURR.amp at the cat's own frequency", () => {
+    const seed = 12345, f = purrFreq(seed);
+    expect(f).toBeGreaterThanOrEqual(22);
+    expect(f).toBeLessThanOrEqual(28);
+    let peak = 0;
+    for (let i = 0; i < 40; i++) {
+      const t = 1 + i / 600;
+      const plain = snap(nap('tabby', t, 0, false, seed)), on = snap(nap('tabby', t, 1, false, seed));
+      expect(maxD(on.rest, plain.rest), `t ${t}: body, head, legs, tail and ears are the plain nap`).toBeLessThan(1e-6);
+      const want = PURR.amp * Math.sin(2 * Math.PI * f * t);
+      for (let k = 0; k < 3; k++) expect(on.under[k] / plain.under[k] - 1).toBeCloseTo(want, 6);
+      peak = Math.max(peak, Math.abs(on.under[0] / plain.under[0] - 1));
+    }
+    expect(peak).toBeGreaterThan(PURR.amp * 0.5);
+    expect(peak).toBeLessThanOrEqual(PURR.amp + 1e-9);
+    expect(PURR.amp).toBeLessThan(0.003); // a shimmer: well under a millimetre of a chest 30 cm across
+  });
+
+  it('the amount ramps in over 0.4 s and out over 0.8 s with no pop', () => {
+    let a = 0, steps = 0, worst = 0;
+    while (a < 1) { const n = purrStep(a, true, 1 / 60); worst = Math.max(worst, n - a); a = n; steps++; }
+    expect(steps / 60).toBeCloseTo(0.4, 1);
+    while (a > 0) { const n = purrStep(a, false, 1 / 60); worst = Math.max(worst, a - n); a = n; }
+    expect(worst).toBeLessThan(1 / 60 / 0.4 + 1e-9); // at most 4.2% of the full term per frame
+    expect(purrStep(1, false, 0.8)).toBe(0);
+    expect(purrStep(1, false, 0.4)).toBeCloseTo(0.5, 9);
+    expect(purrStep(0, true, 0.2)).toBeCloseTo(0.5, 9);
+  });
+
+  it('two seeds give two frequencies, and the same inputs give the same frame', () => {
+    expect(new Set([1, 2, 3, 99, 4242, 777777].map(purrFreq)).size).toBe(6);
+    const a = snap(nap('tabby', 1.234, 0.7, false, 5)), b = snap(nap('tabby', 1.234, 0.7, false, 5));
+    expect(maxD(a.under, b.under)).toBe(0);
+    expect(maxD(a.rest, b.rest)).toBe(0);
+  });
+
+  it("reduced motion gets exactly today's pose, and so does Hagrid", () => {
+    const plain = snap(nap('tabby', 1.234, 0, true)), calm = snap(nap('tabby', 1.234, 1, true));
+    expect(maxD(calm.under, plain.under)).toBe(0);
+    expect(maxD(calm.rest, plain.rest)).toBe(0);
+    const h0 = snap(nap('hagrid', 1.234, 0)), h1 = snap(nap('hagrid', 1.234, 1));
+    expect(maxD(h1.rest, h0.rest)).toBe(0);
   });
 });

@@ -4,11 +4,11 @@ import { describe, it, expect } from 'vitest';
 import { LINES } from '../src/ui/freshcatwords.js';
 import { phrase, addPhrases } from '../src/clanphrases.js';
 import { withOffWords, bannedLeaks } from './helpers/offwords.js';
-import { readSource } from './helpers/readsrc.js';
+import { readSource, readHome } from './helpers/readsrc.js';
 
 addPhrases(LINES);
 const chunk = readSource('src/ui/freshcat.js');
-const home = readSource('src/ui/homebase.js');
+const home = readHome();
 const say = () => Object.fromEntries(Object.keys(LINES).map((id) => [id, phrase(id, 'A', 'B')]));
 
 describe('Start a fresh cat: the words', () => {

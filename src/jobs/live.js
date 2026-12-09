@@ -51,12 +51,22 @@ export function resumedState(saved) {
   return { ...saved, state };
 }
 
-// Standing in the first listen's zone already (beside the juggler): the 3 s fly-away would only hold her still where she waits, so there is none; the listen answers at once.
+// Standing in the first listen's zone already (beside the juggler): the 3 s fly-away would only hold her still where she waits, so there is none.
 const inListenZone = (/** @type {StepLike | undefined} */ step, /** @type {Pt | undefined} */ cat) => step?.kind === 'listen' && !!cat && !!step.where && dist2d(cat, step.where) <= (step.where.r ?? 0);
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ kind?: string, items?: Pt[], where?: Pt & { r?: number }, handoff: { at: Pt, actor?: { who?: string } }, beacon: { actor?: { who?: string } }, notice: { x: number, y: number, z: number } }} StepLike */
 // A listen step is open and she is already AT the next step's target (one of its search items, else its zone): the listen is done, the next opens with her there.
 export const atNextTarget = (/** @type {StepLike | undefined} */ step, /** @type {StepLike | undefined} */ next, /** @type {Pt} */ cat) => step?.kind === 'listen' && !!next && (next.kind === 'search' ? (next.items ?? []).some((p) => dist2d(cat, p) <= SEARCH.FOUND) : !!next.where && !!step.where && dist2d(step.where, next.where) > (next.where.r ?? 0) && dist2d(cat, next.where) <= (next.where.r ?? 0)); // (a next zone that holds the listen's own zone is walked into, not skipped to)
+
+// STEP 1 IS HERS TO DO: noticed while she already stands where it would be done (in its circle, or at what a listen points at), it waits until she has
+// taken WALKED metres of her own from where she stood as the card came. A step with a `hold` has its own wait (house-cheese). -> still waiting?, or null when it need not wait.
+export const WALKED = 1;
+export function firstStepWait(/** @type {(StepLike & { hold?: number }) | undefined} */ step, /** @type {StepLike | undefined} */ next, /** @type {Pt | undefined} */ cat) {
+  if (!cat || !step?.where || step.hold || (step.kind !== 'listen' && step.kind !== 'reach') || !(dist2d(cat, step.where) <= (step.where.r ?? 0) || atNextTarget(step, next, cat))) return null;
+  const from = { x: cat.x, z: cat.z };
+  let walked = false;
+  return (/** @type {Pt} */ now) => !(walked ||= dist2d(now, from) >= WALKED);
+}
 
 // A press that is no interact must never be silent: by a twinkle of a later step she cannot take yet, or beside the step's actor, the actor calls and she turns to it.
 /** @param {{ steps: StepLike[] }} recipe @param {number} stepIndex @param {{ actors: Map<string, { call?: () => void, group?: { position: Pt } }> } | null} handle @param {{ cat: { position: Pt }, notice: unknown }} session @param {{ play: (name: string, at: Pt, o: object) => unknown }} cues @param {number} now */
@@ -147,7 +157,7 @@ function buildJob(ctx, undo) {
   const box = createJobBox(ctx.hudRoot, { reduced, onTap: () => api.ask() });
   undo.push(() => box.dispose());
   const showBox = () => box.set({ heading: premiseText, stamps: run.stamps(), current: run.index });
-  showBox();
+  showBox(); const wait = firstStepWait(recipe.steps[0], recipe.steps[1], session.cat?.position); // from where she stands as the card comes
 
   // ---- per-step machinery: kindslive.js owns the hand-off, beacon, watcher, mover, actors and the kind's own part ----------
   let stepIndex = -1;
@@ -259,7 +269,7 @@ function buildJob(ctx, undo) {
 
   // ---- the API ------------------------------------------------------------------------
   const glimpse = !ctx.skipGlimpse && !ctx.saved && !ctx.split && !inListenZone(recipe.steps[0], session.cat?.position) && ctx.camera && ctx.hudRoot
-    ? createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, premise: premiseText, caption: !ctx.cardShowedPremise, stops: recipe.glimpse, reduced, session, onDone: () => { glimpseLive = null; } })
+    ? createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, premise: premiseText, stops: recipe.glimpse, reduced, session, onDone: () => { glimpseLive = null; } })
     : null;
   let glimpseLive = glimpse;
   undo.push(() => glimpseLive?.dispose());
@@ -308,9 +318,9 @@ function buildJob(ctx, undo) {
       for (const a of /** @type {{ update?: (dt: number) => void }[]} */ (/** @type {unknown} */ (handle?.all ?? []))) a.update?.(0);
       return;
     }
-    const f = buildFacts(dt);
-    f.secs = stepSecs;  if (atNextTarget(step, recipe.steps[stepIndex + 1], f.cat) && run.credit(stepIndex)) return stepDone(stepIndex, false); // skip ahead: she walked straight to what the listen points at
-    const r = run.tick(f);
+    const f = buildFacts(dt), held = stepIndex === 0 && !!wait?.(f.cat);
+    f.secs = stepSecs;  if (!held && atNextTarget(step, recipe.steps[stepIndex + 1], f.cat) && run.credit(stepIndex)) return stepDone(stepIndex, false); // skip ahead: she walked straight to what the listen points at
+    const r = held ? /** @type {ReturnType<typeof run.tick>} */ ({}) : run.tick(f);
     if (r.failed) {
       retries += 1;
       const to = r.failed.retry;
