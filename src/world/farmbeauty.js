@@ -125,13 +125,13 @@ const TRACK_GAUGE = 0.6;
 const PUDDLES = Object.freeze([[5.6, 5.6, 0.62], [-4.6, -1.4, 0.5], [8.4, 10.6, 0.46], [0.05, 24, 0.34], [-5.6, 14.5, 0.4]]);
 
 // A flat quad `len` long by `wid` wide, at yaw, resting at height y.
-function flat(P, x, z, len, wid, yaw, hex, y = Y, shade = 1) {
+function flat(/** @type {import('three').BufferGeometry[]} */ P, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ len, /** @type {number} */ wid, /** @type {number} */ yaw, /** @type {number} */ hex, y = Y, shade = 1) {
   const c = Math.cos(yaw), s = Math.sin(yaw), l = len / 2, w = wid / 2;
-  const at = (a, b) => [x + a * c - b * s, y, z + a * s + b * c];
+  const at = (/** @type {number} */ a, /** @type {number} */ b) => [x + a * c - b * s, y, z + a * s + b * c];
   sheet(P, [at(-l, -w), at(l, -w), at(l, w), at(-l, w)], hex, { shade });
 }
 // An irregular flat blob (a puddle): n corners round (x, z), radius wobbling by up to a third.
-function blob(P, x, z, r, n, hex, y, salt) {
+function blob(/** @type {import('three').BufferGeometry[]} */ P, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ n, /** @type {number} */ hex, /** @type {number} */ y, /** @type {number} */ salt) {
   const pts = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2, rr = r * (0.72 + 0.28 * hash01(x + i, z, salt));
@@ -139,7 +139,7 @@ function blob(P, x, z, r, n, hex, y, salt) {
   }
   sheet(P, pts, hex);
 }
-function tracks(P, from) {
+function tracks(/** @type {import('three').BufferGeometry[]} */ P, /** @type {number[]} */ from) {
   const way = [from, ...TRACK_WAY.slice(1)];
   for (let i = 0; i + 1 < way.length; i++) {
     const [x1, z1] = way[i], [x2, z2] = way[i + 1];
@@ -156,15 +156,15 @@ function tracks(P, from) {
     }
   }
 }
-function puddles(P) {
+function puddles(/** @type {import('three').BufferGeometry[]} */ P) {
   PUDDLES.forEach(([x, z, r], i) => {
     blob(P, x, z, r * 1.25, 12, WORN.wet, 0.017, 120 + i);                          // the wet mud rim
     blob(P, x, z, r * 0.9, 11, T.mudLo, 0.019, 130 + i);                            // the dark water
     blob(P, x - r * 0.12, z - r * 0.1, r * 0.5, 8, WORN.sheen, 0.022, 140 + i);    // a faint sheen
   });
 }
-function hay(P, bales, front) {
-  const near = (x, z) => bales.some((b) => Math.hypot(x - b.x, z - b.z) < 0.8);
+function hay(/** @type {import('three').BufferGeometry[]} */ P, /** @type {readonly { x: number, z: number }[]} */ bales, /** @type {number} */ front) {
+  const near = (/** @type {number} */ x, /** @type {number} */ z) => bales.some((/** @type {{ x: number, z: number }} */ b) => Math.hypot(x - b.x, z - b.z) < 0.8);
   [[-3.0, front + 1.1, 1.0], [2.9, front + 0.9, 0.7], [5.4, front + 1.5, 1.2], [4.0, front + 0.25, 1.0]].forEach(([cx, cz, spread], si) => {
     for (let i = 0; i < 18; i++) {
       const x = cx + (hash01(cx + i, cz, 150 + si) - 0.5) * spread * 2.6;
@@ -176,8 +176,8 @@ function hay(P, bales, front) {
 }
 
 /** The ground wear alone (tracks from the shed to the gate, puddles, hay), exported for the tests. */
-export function farmWearParts(spec) {
-  const P = [];
+export function farmWearParts(/** @type {{ shed: { x: number, z: number }, bales: readonly { x: number, z: number }[], barnFront: number }} */ spec) {
+  const P = /** @type {import('three').BufferGeometry[]} */ ([]);
   tracks(P, [spec.shed.x - 4.4, spec.shed.z]);
   puddles(P);
   hay(P, spec.bales, spec.barnFront);
