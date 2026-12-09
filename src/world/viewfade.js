@@ -8,8 +8,8 @@
 // Nothing is allocated in a frame in which no part changes between solid and faded.
 // =============================================================================
 import * as THREE from 'three';
-import { FADE_OPACITY } from '../treefade.js';
 
+const FADE_OPACITY = 0.05; // treefade.js's figure, written out: importing it would put the whole walk fade into each place's download (test/viewfade.test.js holds the two equal)
 const DOWN_S = 0.2; // full to faded
 const UP_S = 0.4; // faded to full
 const SHY = 0.35; // m the line stops short of the look point: what the cat leans on is not in her way
