@@ -258,8 +258,8 @@ export function createRooms({
       if (pendingRoom === room && st && typeof st.id === 'string') room.lastStateAt[st.id] = Date.now();
     });
     net.onRoster((roster) => {
-      if (!pendingRoom) return; // left/torn down between the send and this callback
-      pendingRoom.roster = roster;
+      if (pendingRoom !== room) return; // left, torn down or replaced by a newer room before this callback
+      room.roster = roster;
       // One friendly line per room when a partner's game is older (no stamp, or proto below mine).
       const older = partnerOlder(roster, pid);
       if (older && !room.toldOlder) { room.toldOlder = true; say(phrase('coop.partnerOlder')); }
