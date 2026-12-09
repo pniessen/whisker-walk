@@ -29,6 +29,11 @@ A new catalogue id with no new key (a new accessory in `CATALOG`) is also a bump
   at most 16 keys, 4 kB each, 16 kB in all. On a clash the later side's value stands.
 - Unknown **ids** inside known lists (`unlocked.accessories`, ...) are still dropped by the sanitiser: every part of the game indexes
   the catalogue with those ids, so keeping strangers would loosen a safety rule. The format gate is what protects them.
+- A **local** save with a higher `format` (same `version`) is the same case on the device (save guard, 2026-12-09): `loadState` plays it
+  in memory but sets `keepMain`, so this build never writes it back stripped, and the catch-up and every push stop with the same
+  "update the game" line. Likewise a page that plays fresh (its save failed to load, a newer version's save, or another tab took over)
+  sends nothing to the cloud (`progression.syncHeld`), and a failed load forgets the sync base, so the next page load merges the cloud in.
+  Builds from before the guard still drop the unknown ids when they re-save a local save (the log below).
 - Builds before this change know neither key: they drop `format` and `changedAt` and push without them (a cloud save with no `format` counts as 0).
   They cannot be stopped; the gate protects every later bump.
 
