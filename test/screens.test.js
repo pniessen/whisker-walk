@@ -202,7 +202,7 @@ describe('walk summary markup (walk.js source)', () => {
 
 describe('Settings: switches, soft sliders, pill selects', () => {
   const css = () => readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-  const hb = () => readSource('src/ui/homebase.js');
+  const hb = () => readSource('src/ui/homebase.js') + readSource('src/ui/homebaseclick.js') + readSource('src/ui/hometogetherclick.js') + readSource('src/ui/homesettingsclick.js');
   // The body of the first rule whose selector list contains `sel`.
   const rule = (sel) => {
     const s = css();
