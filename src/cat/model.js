@@ -1,4 +1,4 @@
-import { withLocalUuids } from '../world/localuuids.js';
+/** @import { StyleRow, Patch, MorePatch, PatchAt, SeamPose, CatNode, ClothFit } from '../types/catmodel.js' */ import { withLocalUuids } from '../world/localuuids.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
@@ -156,7 +156,7 @@ const SWEATER_BASE = 0x2c6e63;
 const SWEATER_STRIPE = 0xf2ead9;
 const SWEATER_STRIPE_Z = [-0.324, 0.093, 0.509]; // the old rings' centres, legacy unit z
 // The Striped Sweater's knit, by a shell vertex's unit direction (coatShell).
-function sweaterStripes(ux, uy, uz) {
+function sweaterStripes(/** @type {number} */ ux, /** @type {number} */ uy, /** @type {number} */ uz) {
   return SWEATER_STRIPE_Z.some((zi) => Math.abs(uz - zi) < 0.088) ? SWEATER_STRIPE : SWEATER_BASE;
 }
 const BALLOON_COLOR = 0xf25c8a;
@@ -192,7 +192,7 @@ export { SKULL, PAW_HALF, TORSO } from './torso.js';
 export { backAnchor, placeOnBack, seatedAnchor } from './backitems.js';
 export { registerSuitKit, suitKit, effectiveWear } from '../suithook.js';
 
-const mat = (color) => litMaterial(color);
+const mat = (/** @type {THREE.ColorRepresentation} */ color) => litMaterial(color);
 
 // Wave 6. The default segment counts for the LARGE forms only — every small
 // part (eyes, studs, pompoms, charms) passes its own explicit, lower counts, so
@@ -208,7 +208,7 @@ const mat = (color) => litMaterial(color);
 const BALL_W = 16;
 const BALL_H = 12;
 
-function ball(r, color, sx = 1, sy = 1, sz = 1, wSeg = BALL_W, hSeg = BALL_H) {
+function ball(/** @type {number} */ r, /** @type {THREE.ColorRepresentation} */ color, sx = 1, sy = 1, sz = 1, wSeg = BALL_W, hSeg = BALL_H) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, wSeg, hSeg), mat(color));
   m.scale.set(sx, sy, sz);
   return m;
@@ -247,8 +247,8 @@ export const DARK_FACE = Object.freeze({
 });
 // Near-black: the relative luminance (linear) under which a head counts as dark.
 const DARK_LUM = 0.06;
-const linLum = (hex) => { const c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
-export const darkFace = (s) => s.faceSheen ?? (linLum(s.points ? s.accent : s.base) < DARK_LUM && linLum(s.belly) < DARK_LUM);
+const linLum = (/** @type {THREE.ColorRepresentation} */ hex) => { const c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
+export const darkFace = (/** @type {StyleRow} */ s) => s.faceSheen ?? (linLum(s.points ? s.accent : s.base) < DARK_LUM && linLum(s.belly) < DARK_LUM);
 // How dark the back of an ear is, as a share of its front (vertex colour on
 // the ear's own colour): from behind, the ears read as ears, not as two more
 // bumps of the same fur.
@@ -262,7 +262,7 @@ const EAR_BACK_SHADE = 0.7;
 // it front to back and .width broadens its base, as a cat's ear is: a cupped
 // triangle, not a horn. Same 4 sides, same triangles.
 export const EAR_SHAPE = Object.freeze({ width: 1.12, depth: 0.55, innerDepth: 0.35, innerZ: -0.017 });
-function earGeometry(r, h) {
+function earGeometry(/** @type {number} */ r, /** @type {number} */ h) {
   const geo = new THREE.ConeGeometry(r, h, 4).rotateY(Math.PI / 4).scale(EAR_SHAPE.width, 1, EAR_SHAPE.depth);
   const n = geo.attributes.normal, col = new Float32Array(n.count * 3);
   for (let i = 0; i < n.count; i++) {
@@ -281,7 +281,7 @@ function earGeometry(r, h) {
 const CROWN_STRIPE_X = 0.26;
 const CROWN_STRIPE_AT = [Math.PI / 2, (5 * Math.PI) / 6];
 const CROWN_STRIPE_HALF = 0.62;
-function crownStripe(x, halfX, simple) {
+/** @param {number} x @param {number} halfX @param {boolean | undefined} simple @returns {MorePatch[]} */ function crownStripe(x, halfX, simple) {
   const k = Math.sqrt(1 - x * x);
   return CROWN_STRIPE_AT.map((a) => ({
     dir: [x, k * Math.sin(a), -k * Math.cos(a)], halfX, halfZ: CROWN_STRIPE_HALF,
@@ -368,10 +368,10 @@ const PATCH_UP = new THREE.Vector3(0, 1, 0);
 // `twist` (polish-faces): turns the first patch about its own centre, in the
 // tangent plane, before it is swung onto `dir`, so a bar can run on a slant
 // (the tabby M's inner V). 0, the default, leaves the geometry as it was.
-function patchGeometry(r, dir, halfX, halfZ, rings = 4, seg = 18, more = [], twist = 0) {
+/** @param {number} r @param {readonly number[]} dir @param {number} halfX @param {number} halfZ @param {number} [rings] @param {number} [seg] @param {MorePatch[]} [more] */ function patchGeometry(r, dir, halfX, halfZ, rings = 4, seg = 18, more = [], twist = 0) {
   const pos = [0, r * PATCH_LIFT, 0]; // centre vertex at the pole
   const nor = [0, 1, 0];
-  const idx = [];
+  const idx = /** @type {number[]} */ ([]);
   const v = new THREE.Vector3();
   addPatch(pos, nor, idx, r, halfX, halfZ, rings, seg, true);
   if (twist) {
@@ -410,7 +410,7 @@ function patchGeometry(r, dir, halfX, halfZ, rings = 4, seg = 18, more = [], twi
 // One patch's rings and triangles at the pole, appended to pos/nor/idx. The
 // first patch's centre vertex is already in place (`first`); a further patch
 // adds its own.
-function addPatch(pos, nor, idx, r, halfX, halfZ, rings, seg, first) {
+/** @param {number[]} pos @param {number[]} nor @param {number[]} idx @param {number} r @param {number} halfX @param {number} halfZ @param {number} rings @param {number} seg @param {boolean} first */ function addPatch(pos, nor, idx, r, halfX, halfZ, rings, seg, first) {
   const v = new THREE.Vector3();
   if (!first) { pos.push(0, r * PATCH_LIFT, 0); nor.push(0, 1, 0); }
   const c = pos.length / 3 - 1; // the centre vertex
@@ -447,7 +447,7 @@ function addPatch(pos, nor, idx, r, halfX, halfZ, rings, seg, first) {
 // geometry and material take their uuids from a local stream, so adding it
 // to a cat does not move the Math.random draws of whatever builds the cat
 // (the flat trace builds a tabby).
-function addMarking(host, r, color, patches) {
+/** @param {THREE.Object3D} host @param {number} r @param {THREE.ColorRepresentation} color @param {Patch[]} patches */ function addMarking(host, r, color, patches) {
   const build = () => {
     const geos = patches.map((p) => patchGeometry(r, p.dir, p.halfX, p.halfZ, p.rings ?? 4, p.seg ?? 18, p.more, p.twist));
     const geo = geos.length === 1 ? geos[0] : mergeGeometries(geos);
@@ -462,7 +462,7 @@ function addMarking(host, r, color, patches) {
 // PARENT's space — and converted here into a direction on the host sphere.
 // Dividing out the host's own scale first is what makes (0.12, 0.54, -0.08) on
 // the body land in the same visual place it used to.
-function dirOn(point, centre, scale) {
+/** @param {readonly number[]} point @param {readonly number[]} centre @param {readonly number[]} scale */ function dirOn(point, centre, scale) {
   return [
     (point[0] - centre[0]) / scale[0],
     (point[1] - centre[1]) / scale[1],
@@ -475,10 +475,10 @@ function dirOn(point, centre, scale) {
 // chicken; the ring/charm anchor points are passed in by the caller.
 // A found collar (foundneck.js FOUND_COLLARS) takes its own ring colour and
 // is dressed after the shop's styles; the whole group is tagged as found.
-function buildCollar(style, ringR, tubeR, charmPos) {
-  const found = hasEntry(FOUND_COLLARS, style) ? FOUND_COLLARS[style] : null;
+/** @param {string} style @param {number} ringR @param {number} tubeR @param {THREE.Vector3} charmPos */ function buildCollar(style, ringR, tubeR, charmPos) {
+  const found = hasEntry(FOUND_COLLARS, style) ? FOUND_COLLARS[/** @type {keyof typeof FOUND_COLLARS} */ (style)] : null;
   const group = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, tubeR, 6, 12), mat(COLLAR_COLORS[style] ?? found?.ring ?? 0xd84040));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, tubeR, 6, 12), mat(/** @type {Record<string, number | undefined>} */ (COLLAR_COLORS)[style] ?? found?.ring ?? 0xd84040));
   ring.rotation.x = Math.PI / 2 - NECK_RING_TILT;
   ring.name = 'collarRing';
   group.add(ring);
@@ -535,7 +535,7 @@ function buildCollar(style, ringR, tubeR, charmPos) {
 // forward on the skull beside the right ear, one vertex-coloured mesh.
 const KIT_BOW = 0xe0405a, KIT_BOW_DARK = 0xb02c44;
 function kitBow() {
-  const paint = (geo, hex) => {
+  const paint = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.ColorRepresentation} */ hex) => {
     const g = geo.index ? geo.toNonIndexed() : geo;
     g.deleteAttribute('uv');
     const c = new THREE.Color(hex), arr = new Float32Array(g.attributes.position.count * 3);
@@ -560,20 +560,20 @@ function kitBow() {
 // Marks every mesh in `objs` (and under them) as found outfit `id`'s, so its
 // ground look can be made from the pieces the cat wears (src/foundwear/
 // display.js wornPieces). The hooks below call it on what they added.
-function tagFound(objs, id) {
-  for (const obj of objs) obj.traverse((o) => { if (o.isMesh) o.userData.foundWear = id; });
+/** @param {THREE.Object3D[]} objs @param {string | null | undefined} id */ function tagFound(objs, id) {
+  for (const obj of objs) obj.traverse((/** @type {CatNode} */ o) => { if (o.isMesh) o.userData.foundWear = id; });
 }
 
 // A suit piece (src/suithook.js; the kit is a lazy file a suit place registers):
 // runs `make(kit, look)` when `id` names `piece` and the kit is loaded, else
 // draws nothing.
-function addSuit(id, piece, make) {
+/** @param {string | null | undefined} id @param {string} piece @param {(kit: NonNullable<ReturnType<typeof suitKit>>, look: string) => void} make */ function addSuit(id, piece, make) {
   const s = suitPiece(id), kit = suitKit();
   if (s && s.piece === piece && kit) make(kit, s.look);
 }
 
 // A flat five-point star, extruded a hair so it has a face to catch light.
-function starGeometry(outer, inner, depth) {
+function starGeometry(/** @type {number} */ outer, /** @type {number} */ inner, /** @type {number} */ depth) {
   const shape = new THREE.Shape();
   for (let i = 0; i < 10; i++) {
     const r = i % 2 === 0 ? outer : inner;
@@ -593,7 +593,7 @@ function starGeometry(outer, inner, depth) {
 // `ringY` is where the two rings (Party Crown, Leaf Crown) sit; it defaults to
 // `y`. Hagrid needs his lower: his hats rest on top of the comb at `y`, but a
 // ring that wide hung there floats round the comb, clear of his small skull.
-function addPrizeHead(head, id, { k, y, rx, rz, ringY = y }) {
+/** @param {THREE.Object3D} head @param {string | null | undefined} id */ function addPrizeHead(head, id, /** @type {{ k: number, y: number, rx: number, rz: number, ringY?: number }} */ { k, y, rx, rz, ringY = y }) {
   if (id === 'partycrown') {
     y = ringY;
     // a gold band with five tall points (the Flower Crown is soft petals)
@@ -664,7 +664,7 @@ function addPrizeHead(head, id, { k, y, rx, rz, ringY = y }) {
   }
 }
 
-function addPrizeFace(head, id, { k, x, y, z, starZ, skull }) {
+/** @param {THREE.Object3D} head @param {string | null | undefined} id */ function addPrizeFace(head, id, /** @type {{ k: number, x: number, y: number, z: number, starZ: number, skull: readonly number[] }} */ { k, x, y, z, starZ, skull }) {
   if (id === 'starshades') {
     // big star lenses (the Sunglasses are round and dark): a pink star on a
     // slightly larger gold star, yawed to follow the cheek, plus a gold bridge
@@ -703,7 +703,7 @@ function addPrizeFace(head, id, { k, x, y, z, starZ, skull }) {
   }
 }
 
-function addPrizeNeck(head, id, { k, y, z, ringR, ringBack = 0 }) {
+/** @param {THREE.Object3D} head @param {string | null | undefined} id */ function addPrizeNeck(head, id, /** @type {{ k: number, y: number, z: number, ringR: number, ringBack?: number }} */ { k, y, z, ringR, ringBack = 0 }) {
   if (id === 'prizerosette') {
     // The Fairground's prize rosette (src/fairprizes.js): pinned at the throat
     // just under where a bow tie's knot sits. A blue disc with a gold button,
@@ -762,7 +762,7 @@ const _X = new THREE.Vector3(1, 0, 0);
 // The ring round the neck at u: its centre, its axis (the neck's downward
 // tangent leaned toward straight down) and its front (perpendicular to the
 // axis, forward and down).
-function neckRing(u, lean = HEN_RING_LEAN) {
+function neckRing(/** @type {number} */ u, lean = HEN_RING_LEAN) {
   const { centre, tangent } = henNeckAt(u);
   const axis = tangent.clone().applyAxisAngle(_X, lean);
   const front = new THREE.Vector3(0, -axis.z, axis.y);
@@ -772,7 +772,7 @@ function neckRing(u, lean = HEN_RING_LEAN) {
 
 // Turn `obj` so its local +z (a torus's axis) is the ring's axis at u, and
 // centre it there.
-function ringTheNeck(obj, u, lean = HEN_RING_LEAN) {
+function ringTheNeck(/** @type {THREE.Object3D} */ obj, /** @type {number} */ u, lean = HEN_RING_LEAN) {
   const { centre, axis } = neckRing(u, lean);
   obj.rotation.set(0, 0, 0);
   obj.quaternion.setFromUnitVectors(_Z, axis);
@@ -1071,11 +1071,11 @@ const haunches = new Map();
 const clothFits = new Map();
 const tailSeams = new Map();
 const IDENTITY16 = Object.freeze([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
+/** @param {StyleRow} s @param {ReturnType<typeof coatFromStyle>} coat @param {{ simple?: boolean, tufts?: { plan: ReturnType<typeof tuftPlan>, seed: number }, neck?: { skullColourAt: (x: number, y: number, z: number, out: THREE.Color) => unknown, bare: boolean } }} [opts] */ export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
   const [fx, fy, fz] = f;
   const BS = [TORSO.SCALE[0] * fx, TORSO.SCALE[1] * fy, TORSO.SCALE[2] * fz];
   const [w, h] = opts.simple ? [12, 8] : [BALL_W, BALL_H];
-  const toTorso = (geo) => geo.translate(0, -TORSO.CENTRE_Y, 0).scale(1 / BS[0], 1 / BS[1], 1 / BS[2]);
+  const toTorso = (/** @type {THREE.BufferGeometry} */ geo) => geo.translate(0, -TORSO.CENTRE_Y, 0).scale(1 / BS[0], 1 / BS[1], 1 / BS[2]);
   // The chest and belly ease from their pale front into the coat painted under
   // them (polish-catlooks, 2026-11-02; coat.js undersideColourAt), instead of
   // one solid colour with a hard disc edge. Per vertex: its direction from the
@@ -1085,7 +1085,7 @@ export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
   // (torsoUnitAt), not just normalised: the deformation bends directions by up
   // to ~6° under the chest and belly, enough to shift a tabby band under the
   // rim (a band is ~25° wide, its edge ~4°).
-  const eased = (geo, hex, centre, front, band) => {
+  /** @param {THREE.BufferGeometry} geo @param {THREE.ColorRepresentation} hex @param {readonly number[]} centre @param {ArrayLike<number>} front @param {{ inner: number, outer: number }} band */ const eased = (geo, hex, centre, front, band) => {
     geo.deleteAttribute('uv');
     const p = geo.attributes.position;
     const c = new THREE.Color();
@@ -1111,7 +1111,7 @@ export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
   if (s.fluffy) {
     // a small bib under the chin, jaw fluff and a fringe (ruff.js), already
     // vertex-coloured and without uv
-    parts.ruff = toTorso(ruffGeometry(s, opts.simple));
+    /** @type {Record<string, THREE.BufferGeometry>} */ (parts).ruff = toTorso(ruffGeometry(s, opts.simple));
   }
   // The neck (cat realism B1, neck.js): full builds only. Its points are laid
   // by layNeck (buildCat, then the animator every frame); here it gets its
@@ -1131,7 +1131,7 @@ export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
       for (let i = 0; i < NECK_RINGS; i++) c.lerpColors(from, to, i / (NECK_RINGS - 1)).toArray(neckCol, (i * N + j) * 3);
     }
   }
-  const ranges = {};
+  const ranges = /** @type {Record<string, number[]>} */ ({});
   let at = 0;
   for (const [k, geo] of Object.entries(parts)) {
     const n = geo.attributes.position.count;
@@ -1152,7 +1152,7 @@ export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
     const [r0, r1] = CHEST_BLEND.rim;
     let blend = chestBlends.get(seamKey);
     if (!blend) {
-      const pos = geo.attributes.position.array, nor = geo.attributes.normal.array, rim = [];
+      const pos = geo.attributes.position.array, nor = geo.attributes.normal.array, rim = /** @type {number[]} */ ([]);
       blendIntoTorso(pos, c0, c1, BS, undefined, undefined, (i, out, unit) => { if (out > 0 && out < r1) rim.push(i, out, unit[0], unit[1], unit[2]); }, undefined, CHEST_BLEND.floor[+!!opts.simple]);
       weldedNormals(pos, nor, /** @type {THREE.BufferAttribute} */ (geo.index).array, c0, c1);
       blend = { pos: pos.slice(c0 * 3, c1 * 3), nor: nor.slice(c0 * 3, c1 * 3), rim };
@@ -1175,7 +1175,7 @@ export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
   // takes the coat painted under where it sits now.
   {
     const dir = [0, 0, 0], v = new THREE.Vector3();
-    const at = (centre, hex, front, band) => (x, y, z, unit, out) => {
+    const at = (/** @type {readonly number[]} */ centre, /** @type {THREE.ColorRepresentation} */ hex, /** @type {ArrayLike<number>} */ front, /** @type {{ inner: number, outer: number }} */ band) => (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {ArrayLike<number>} */ unit, /** @type {THREE.Color} */ out) => {
       v.set(x * BS[0] - centre[0], y * BS[1] + TORSO.CENTRE_Y - centre[1], z * BS[2] - centre[2]).normalize();
       dir[0] = v.x; dir[1] = v.y; dir[2] = v.z;
       return undersideColourAt(coat, hex, dir, unit, out, front, band);
@@ -1224,10 +1224,10 @@ export function undersideGeometry(s, coat, f = [1, 1, 1], opts = {}) {
 
 // The corner map draws a remote sibling's dot in their cat's main coat colour.
 // Hagrid has no STYLE entry (he is built by buildChicken), so he is named here.
-export function coatColor(breed, look = /** @type {import('../types/save.js').CatLook | null} */ (null)) {
+export function coatColor(/** @type {string} */ breed, look = /** @type {import('../types/save.js').CatLook | null} */ (null)) {
   if (look != null) return COATS[sanitizeLook(look).coat].hex;
   if (breed === 'hagrid') return HAGRID_FEATHER;
-  return (Object.hasOwn(STYLE, breed) ? STYLE[breed] : STYLE.tabby).base;
+  return (Object.hasOwn(STYLE, breed) ? STYLE[/** @type {keyof typeof STYLE} */ (breed)] : STYLE.tabby).base;
 }
 
 // -----------------------------------------------------------------------------
@@ -1246,9 +1246,9 @@ const FAMILY_NOSE = new Set(['zeetoo', 'robbie', 'd2', 'digit']);
 export const NOSE = Object.freeze({ brick: 0xb0605a, salmon: 0xe2907e, blue: 0x7c6a74, pointMix: 0.42, pointRough: 0.5 });
 // The mouth line (A1): the muzzle's own colour taken most of the way to a dark ink.
 export const MOUTH = Object.freeze({ ink: 0x1c1214, mix: 0.72 });
-export function noseHex(s, breed) {
+/** @param {StyleRow} s @param {string | null} breed */ export function noseHex(s, breed) {
   if (s.nose != null) return s.nose;
-  if (FAMILY_NOSE.has(breed)) return INNER_EAR; // breed is null for a style or look row
+  if (/** @type {Set<string | null>} */ (FAMILY_NOSE).has(breed)) return INNER_EAR; // breed is null for a style or look row
   // A black (dark-faced or dark-coated) cat keeps the pink nose (owner's
   // choice, 2026-11-11): a black nose on a black face is real, but it fails
   // the nose-contrast check (1.46 of 3) and makes the face harder to read. A
@@ -1270,17 +1270,17 @@ export function noseHex(s, breed) {
 // skull is vertex-painted from the mask at the face to POINT_MASK.back of the
 // way to the body colour behind. Colour only: same meshes, same triangles.
 export const POINT_MASK = Object.freeze({ face: 0.18, back: 0.55, from: -0.25, to: 0.75 });
-export const faceHex = (s) => (s.points ? new THREE.Color(s.accent).lerp(new THREE.Color(s.base), POINT_MASK.face).getHex() : s.belly);
+export const faceHex = (/** @type {StyleRow} */ s) => (s.points ? new THREE.Color(s.accent).lerp(new THREE.Color(s.base), POINT_MASK.face).getHex() : s.belly);
 // The mask's colour at a point of the skull's own geometry (radius r, before
 // the skull's scale).
-function pointMaskAt(s, x, y, z, r, out,
+/** @param {StyleRow} s @param {number} x @param {number} y @param {number} z @param {number} r @param {THREE.Color} out */ function pointMaskAt(s, x, y, z, r, out,
   back = new THREE.Color(s.accent).lerp(new THREE.Color(s.base), POINT_MASK.back), mask = new THREE.Color(s.accent)) {
   // -z is the face; the mask also runs low round the cheeks (y < 0)
   const front = -z / r, low = -y / r;
   const k = Math.min(1, Math.max(0, (Math.max(front, 0.6 * low + 0.2) - POINT_MASK.from) / (POINT_MASK.to - POINT_MASK.from)));
   return out.lerpColors(back, mask, k * k * (3 - 2 * k));
 }
-function paintPointMask(skull, s) {
+/** @param {ReturnType<typeof ball>} skull @param {StyleRow} s */ function paintPointMask(skull, s) {
   const geo = skull.geometry, p = geo.attributes.position, col = new Float32Array(p.count * 3);
   const mask = new THREE.Color(s.accent), back = new THREE.Color(s.accent).lerp(new THREE.Color(s.base), POINT_MASK.back), c = new THREE.Color();
   const r = geo.parameters.radius;
@@ -1321,14 +1321,14 @@ const SEAM_POSES = Object.freeze({
 });
 // The torso mesh's matrix (its own frame into the cat's) in the pose that goes
 // with fold `kind`, at rest.
-function posedBody(kind, bodyY, hipY, bodyScale) {
-  const P = SEAM_POSES[kind] ?? SEAM_POSES.stand;
+/** @param {string} kind @param {number} bodyY @param {number} hipY @param {readonly number[]} bodyScale */ function posedBody(kind, bodyY, hipY, bodyScale) {
+  const P = /** @type {SeamPose} */ (SEAM_POSES[/** @type {keyof typeof SEAM_POSES} */ (kind)] ?? SEAM_POSES.stand);
   const k = P.scale ?? [1, 1, 1];
   const at = new THREE.Vector3(0, bodyY + (P.dy ?? 0) - (P.lift ? hipY - REF_RIG.HIP_Y : 0), P.z ?? 0);
   return new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), P.pitch ?? 0), new THREE.Vector3(bodyScale[0] * k[0], bodyScale[1] * k[1], bodyScale[2] * k[2]));
 }
-function seamPose(kind, hip, bodyY, hipY, bodyScale, fx) {
-  const P = SEAM_POSES[kind] ?? SEAM_POSES.stand;
+/** @param {string} kind @param {THREE.Vector3} hip @param {number} bodyY @param {number} hipY @param {readonly number[]} bodyScale @param {number} fx */ function seamPose(kind, hip, bodyY, hipY, bodyScale, fx) {
+  const P = /** @type {SeamPose} */ (SEAM_POSES[/** @type {keyof typeof SEAM_POSES} */ (kind)] ?? SEAM_POSES.stand);
   const k = P.scale ?? [1, 1, 1];
   const scale = [bodyScale[0] * k[0], bodyScale[1] * k[1], bodyScale[2] * k[2]];
   const body = posedBody(kind, bodyY, hipY, bodyScale);
@@ -1337,9 +1337,9 @@ function seamPose(kind, hip, bodyY, hipY, bodyScale, fx) {
 }
 
 // A copy of a breed's STYLE row (read-only: tests build a cat from a variant).
-export const catStyle = (breed) => Object.freeze({ ...STYLE[breed] });
+export const catStyle = (/** @type {string} */ breed) => Object.freeze({ ...(/** @type {Record<string, StyleRow>} */ (STYLE))[breed] });
 
-export function buildCat(breed, accessories = /** @type {Partial<Record<'collar' | 'head' | 'face' | 'neck' | 'body' | 'back' | 'feet', string | null>>} */ ({ collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null }), opts = {}) {
+/** @param {string} breed @param {{ style?: object | null, look?: unknown, simple?: boolean, kitten?: boolean, scars?: readonly unknown[] }} [opts] */ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar' | 'head' | 'face' | 'neck' | 'body' | 'back' | 'feet', string | null>>} */ ({ collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null }), opts = {}) {
   if (breed === 'hagrid') return buildChicken(accessories);
   // opts.style (Clan Life Part 1): a whole STYLE-shaped row, e.g. a clan coat
   // (clancast.js CLAN_COATS). Everything below reads `s`, so the row paints the
@@ -1352,7 +1352,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // `s`, never writes it. `breed` stays userData.breed; the row, not the
   // breed, supplies the eyes (eyeColor), skull patch (headPatch) and tail
   // fluff (tailFluff).
-  const s = opts.style ?? (opts.look != null ? lookToStyle(opts.look) : STYLE[breed]);
+  const s = /** @type {StyleRow} */ (opts.style ?? (opts.look != null ? lookToStyle(opts.look) : /** @type {Record<string, StyleRow>} */ (STYLE)[breed]));
   const g = new THREE.Group();
   const pointColor = s.points ? s.accent : s.base;
 
@@ -1373,7 +1373,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   const BODY_SCALE = [TORSO.SCALE[0] * fx, TORSO.SCALE[1] * fy, TORSO.SCALE[2] * fz];
   // A balloon's tie, authored on the old torso, re-placed on the new one at
   // the same distance from the fur (torso.js torsoRetarget).
-  const onBack = (x, y, z) => torsoRetarget([x, y, z], [fx, fy, fz]);
+  const onBack = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => torsoRetarget([x, y, z], [fx, fy, fz]);
   // Neck items, the neck prize and the collar sit NECK_FORWARD ahead of where
   // they sat on the old torso. A fluffy cat's rest on its small bib, at a
   // tabby's spot (NECK_FLUFFY).
@@ -1387,7 +1387,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   const coatDetail = !(FAMILY_NOSE.has(breed) && opts.look == null);
   const coat = coatFromStyle(s, { detail: coatDetail });
   const body = new THREE.Mesh(
-    paintCoat(torsoGeometry(BODY_R, ...TORSO.SEG[opts.simple ? 'simple' : 'full']), coat),
+    paintCoat(torsoGeometry(BODY_R, .../** @type {[number, number]} */ (TORSO.SEG[opts.simple ? 'simple' : 'full'])), coat),
     litMaterial(0xffffff, { vertexColors: true }));
   body.scale.set(.../** @type {[number, number, number]} */ (BODY_SCALE));
   body.position.y = TORSO.CENTRE_Y;
@@ -1406,7 +1406,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // it. The animator counter-yaws it (R4) so the chest stays under the chin.
   // The neck's head end wears the skull's colour: the point colour, or on a
   // pointed cat the mask's own shade at that spot (paintPointMask).
-  const skullColourAt = (x, y, z, out) => (s.points ? pointMaskAt(s, x, y, z, SKULL.R, out) : out.set(pointColor));
+  const skullColourAt = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {THREE.Color} */ out) => (s.points ? pointMaskAt(s, x, y, z, SKULL.R, out) : out.set(pointColor));
   const underside = new THREE.Mesh(
     undersideGeometry(s, coat, [fx, fy, fz], { ...opts, tufts, neck: { skullColourAt, bare: !accessories.body } }),
     litMaterial(0xffffff, { vertexColors: true }));
@@ -1456,7 +1456,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
     // geometry, in its vertex colours; a pointed cat's mask is painted next)
     addSnout(skull.geometry, SKULL_SCALE, { muzzle: muzzleShape, fur: new THREE.Color(s.cow ? s.belly : pointColor), lip, skull: new THREE.Color(pointColor), blaze: !!s.cow });
     skull.material.vertexColors = true;
-    nose.position.set(...CAT_MUZZLE.noseAt);
+    nose.position.set(.../** @type {[number, number, number]} */ (CAT_MUZZLE.noseAt));
     // A2: a pointed cat's leather has a little shine, so it shows on the mask
     if (s.points && s.nose == null) nose.material.roughness = NOSE.pointRough;
   } else {
@@ -1480,7 +1480,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   const EARS = s.ears ?? 1;
   const earH = s.tufts ? 0.19 : 0.15;
   const earLift = (earH * (EARS - 1)) / 2;
-  const eyes = [], pupils = [], shines = [], cheeks = [];
+  const eyes = [], pupils = [], shines = [], cheeks = /** @type {THREE.Object3D[]} */ ([]);
   for (const side of [-1, 1]) {
     if (!opts.simple) {
       const cheek = ball(0.065, faceHex(s), 1, 0.9, 0.8, ...FACE_SEG.pad);
@@ -1530,7 +1530,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
     // laid on the face, with pupil and catchlight on it. A crowd cat keeps
     // today's eyes. A3: today's ball is finer on the detailed cat.
     const eyeKind = opts.simple ? 'today' : FACE.eyes;
-    const eyeHex = s.eyeColor ?? EYE_COLORS[breed] ?? 0x4e9440;
+    const eyeHex = s.eyeColor ?? /** @type {Record<string, number | undefined>} */ (EYE_COLORS)[breed] ?? 0x4e9440;
     const lens = eyeKind === 'today' ? null : eyeFrame(side, eyeKind);
     const eye = lens
       ? new THREE.Mesh(eyeGeometry(side, eyeKind, new THREE.Color(eyeHex)), litMaterial(eyeHex, { vertexColors: true }))
@@ -1547,7 +1547,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
     pupil.position.set(side * 0.083, 0.03, EYE_PUPIL_Z);
     if (lens) {
       // on the lens, upright (the pupil does not take the eye's slant)
-      pupil.scale.set(.../** @type {[number, number, number]} */ (EYES[eyeKind].pupil));
+      pupil.scale.set(.../** @type {[number, number, number]} */ (EYES[/** @type {'soft' | 'cat'} */ (eyeKind)].pupil));
       pupil.position.copy(lens.at).addScaledVector(lens.n, EYES.pupilLift);
       pupil.quaternion.copy(lens.flat);
     }
@@ -1617,7 +1617,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // legs: hip-pivoted groups, each one smooth limb (limbs.js) and a paw.
   // The limb is today's leg colour, its top blending into the torso's own
   // painted colour at that hip (R7), on the body's vertex-coloured material.
-  const legs = [];
+  const legs = /** @type {THREE.Group[]} */ ([]);
   const legHex = s.whiteLegs ? s.belly : pointColor;
   const limbTop = [];
   const legBars = coatDetail && s.stripes && !s.whiteLegs ? s.accent : null; // a striped coat's barred legs
@@ -1674,7 +1674,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // and ignores tailFluff; with no plume the tail is today's, vertex for vertex.
   const plume = s.tailPlume ?? (s.tailFluff > 1 ? 1 : s.fluffy ? 0.5 : 0);
   const TF = plume > 0 ? 1 : (s.tailFluff ?? 1);
-  const tailRad = (u) => tailRadius(u, plume) * TF;
+  const tailRad = (/** @type {number} */ u) => tailRadius(u, plume) * TF;
   const darkTip = !!(s.stripes || s.points);
   // A family cat by its breed key, even when a test or variant hands in its own
   // row as opts.style (tailplume.test.js: D2 keeps today's tail). The game's
@@ -1689,7 +1689,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
     new THREE.Vector3(0, TAIL.ROOT_DY, TAIL.ROOT_Z * PROPORTION.body),
     new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -TAIL.SEAM_LIFT), new THREE.Vector3().setScalar(TAIL.SCALE));
   const rootV = new THREE.Vector3(), rootU = [0, 0, 0], rootBase = new THREE.Color(s.points ? s.accent : s.base);
-  const rootColour = (x, y, z, out) => {
+  const rootColour = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {THREE.Color} */ out) => {
     rootV.set(x, y, z).applyMatrix4(rootM);
     coatColourAt(coat, torsoUnitAt([rootV.x / BODY_SCALE[0], rootV.y / BODY_SCALE[1], rootV.z / BODY_SCALE[2]], rootU), out);
     const k = Math.min(1, Math.max(0, z / (TAIL.LINK * ROOT_EASE)));
@@ -1720,8 +1720,8 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
     // each ball is 12 around with its pole along the tail, so its equator is
     // the link's own end ring and the ball only shows round the bend.
     const ball = plume > 0
-      ? (r) => new THREE.SphereGeometry(r, 12, opts.simple ? 4 : 8).rotateX(Math.PI / 2)
-      : (r, w = jw, h = jh) => new THREE.SphereGeometry(r, w, h);
+      ? (/** @type {number} */ r) => new THREE.SphereGeometry(r, 12, opts.simple ? 4 : 8).rotateX(Math.PI / 2)
+      : (/** @type {number} */ r, w = jw, h = jh) => new THREE.SphereGeometry(r, w, h);
     parts.push(i === 0
       ? ball(plume > 0 ? tailRad(0) : TAIL.ROOT_BALL, rw, rh)   // the root, into the rump
       : ball(tailRad(i / 5)));   // a rounded joint
@@ -1831,7 +1831,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // flags that paint one colour on one host still cost one mesh, not two.
   // Map keeps insertion order, so the build stays deterministic.
   const queued = new Map(); // host mesh -> { r, byColour: Map(colour -> patches) }
-  const queue = (host, r, centre, scale) => (colour, pts) => {
+  /** @param {THREE.Object3D} host @param {number} r @param {readonly number[]} centre @param {readonly number[]} scale */ const queue = (host, r, centre, scale) => (/** @type {THREE.ColorRepresentation} */ colour, /** @type {PatchAt[]} */ pts) => {
     if (!queued.has(host)) queued.set(host, { r, byColour: new Map() });
     const { byColour } = queued.get(host);
     if (!byColour.has(colour)) byColour.set(colour, []);
@@ -2044,12 +2044,12 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // the posed torso in every state, keeps the balloons and the knot upright at
   // their built height unless the tie rises, and stretches each string from
   // the tie to its knot end.
-  const floatOn = (piece, tie) => {
+  /** @template {THREE.Object3D} P @param {P} piece @param {THREE.Vector3} tie @returns {P} */ const floatOn = (piece, tie) => {
     piece.userData.float = { tie: tie.toArray() };
     g.add(piece);
     return piece;
   };
-  const floatString = (tie, top, r) => {
+  const floatString = (/** @type {THREE.Vector3} */ tie, /** @type {THREE.Vector3} */ top, /** @type {number} */ r) => {
     const len = tie.distanceTo(top);
     const string = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 4), mat(0xf5f5f5));
     string.position.addVectors(tie, top).multiplyScalar(0.5);
@@ -2058,18 +2058,18 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
     string.userData.span = { top: top.toArray(), len };
     return floatOn(string, tie);
   };
-  const coatShell = (color, paint, segs) => {
+  /** @param {number | null} color @param {true | ((ux: number, uy: number, uz: number) => number)} [paint] @param {readonly number[]} [segs] */ const coatShell = (color, paint, segs) => {
     // A full shell is 32×32 (the torso itself is 40×40; the simple shell uses
     // the torso's simple grid), fine enough that the shell does not sag
     // between its facets and thin the clearance to the fur.
-    const geo = torsoGeometry(BODY_R, ...(segs ?? (opts.simple ? TORSO.SEG.simple : [32, 32])));
+    const geo = torsoGeometry(BODY_R, .../** @type {[number, number]} */ (segs ?? (opts.simple ? TORSO.SEG.simple : [32, 32])));
     const unit0 = geo.userData.unit, pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const k = shellInflate(unit0[i * 3 + 1]);
       pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * k, pos.getZ(i) * k);
     }
     geo.computeVertexNormals();
-    const shell = new THREE.Mesh(geo, paint ? litMaterial(0xffffff, { vertexColors: true }) : mat(color));
+    const shell = new THREE.Mesh(geo, paint ? litMaterial(0xffffff, { vertexColors: true }) : mat(/** @type {number} */ (color)));
     if (paint) {
       // paint: true is the sweater's knit; a function (a found coat,
       // foundbody.js) gives each vertex's colour from its unit direction
@@ -2093,7 +2093,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // With a backpack, jetpack or wings on, the hood presses flat as it slides
   // back (tuck), under the pack rather than into it.
   const tuck = isPack(accessories.back);
-  const hoodOn = (color, drawstrings, trim) => body.add(buildHood(color, { bodyScale: BODY_SCALE, simple: !!opts.simple, drawstrings, tuck, trim }));
+  /** @param {number} color @param {boolean} drawstrings @param {number} [trim] */ const hoodOn = (color, drawstrings, trim) => body.add(buildHood(color, { bodyScale: BODY_SCALE, simple: !!opts.simple, drawstrings, tuck, trim }));
   // A cape is a cloak on the body (CAPE): the cloth shell, its two front
   // edges running from the shoulders to ONE gold clasp at the throat (cape.js
   // CAPE_TIE: the clasp and both bands are one vertex-coloured mesh on the
@@ -2103,7 +2103,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // brought back into the body's frame by 1 / BODY_SCALE, so the torso's
   // scale does not squash it (as the raincoat's buttons are counter-scaled).
   const scaled = new THREE.Vector3(...BODY_SCALE);
-  const onCape = (geo, a, s, lift, colour, C = CAPE) => {
+  /** @param {THREE.BufferGeometry} geo @param {number} a @param {number} s @param {number} lift @param {THREE.ColorRepresentation} [colour] @param {Parameters<typeof capePoint>[3]} [C] */ const onCape = (geo, a, s, lift, colour, C = CAPE) => {
     const P = capePoint(a, s, undefined, C).multiply(scaled);
     const A = capePoint(a + 0.01, s, undefined, C).multiply(scaled).sub(P), S = capePoint(a, s + 0.01, undefined, C).multiply(scaled).sub(P);
     const n = new THREE.Vector3().crossVectors(S, A).normalize();
@@ -2123,7 +2123,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // A cloth that changes for the sit (CAPE_SIT) keeps both geometries in
   // userData.capeGeo; the animator wears one or the other. Whichever is worn
   // is disposed with the cat, and takes the other with it.
-  const sitPair = (stand, sit) => {
+  const sitPair = (/** @type {THREE.BufferGeometry} */ stand, /** @type {THREE.BufferGeometry} */ sit) => {
     let gone = false;
     const both = () => { if (gone) return; gone = true; stand.dispose(); sit.dispose(); };
     stand.addEventListener('dispose', both);
@@ -2132,7 +2132,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   };
   // paint(a, s) -> hex (a found cape, foundbody.js) colours both cloths over
   // their (a, s) grid; without it the cloth is plain `color`.
-  const paintCape = (geo, paint) => {
+  const paintCape = (/** @type {THREE.BufferGeometry} */ geo, /** @type {(a: number, s: number) => number} */ paint) => {
     const [na, ns] = geo.userData.grid, col = new Float32Array(geo.attributes.position.count * 3), c = new THREE.Color();
     for (let j = 0; j <= ns; j++) {
       for (let i = 0; i <= na; i++) c.setHex(paint(-1 + (2 * i) / na, j / ns)).toArray(col, (j * (na + 1) + i) * 3);
@@ -2140,7 +2140,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     return geo;
   };
-  const capeOn = (color, accent, paint = null) => {
+  /** @param {number} color @param {number} accent @param {((a: number, s: number) => number) | null} [paint] */ const capeOn = (color, accent, paint = null) => {
     const material = paint ? litMaterial(0xffffff, { vertexColors: true }) : mat(color);
     material.side = THREE.DoubleSide;
     const geo = sitPair(capeGeometry(opts.simple), capeGeometry(opts.simple, /** @type {any} */ (CAPE_SIT)));
@@ -2166,7 +2166,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // each a flattened ball lying on the cloth, merged into ONE vertex-coloured
   // mesh.
   const confettiOnCape = () => {
-    const dotsOn = (C) => {
+    const dotsOn = (/** @type {Parameters<typeof capePoint>[3]} */ C) => {
       const g = mergeGeometries(CAPE_DOTS.map(([a, s], i) =>
         onCape(new THREE.SphereGeometry(0.022, 5, 4).scale(1, 1, 0.4), a, s, 0.004, PRIZE_CONFETTI[i % PRIZE_CONFETTI.length], C)));
       g.computeVertexNormals();
@@ -2204,7 +2204,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
     coatShell(null, true); // knit stripes are painted: one mesh
   } else if (hasEntry(FOUND_BODY, accessories.body)) {
     // a found cape or coat (foundbody.js), built as the shop's are
-    const found = FOUND_BODY[/** @type {string} */ (accessories.body)], from = body.children.length;
+    const found = /** @type {Record<string, import('../types/catmodel.js').FoundBody>} */ (FOUND_BODY)[/** @type {string} */ (accessories.body)], from = body.children.length;
     if (found.kind === 'cape') capeOn(found.colour, found.accent, found.paint ?? null);
     else { coatShell(found.colour, found.paint); if (found.hood) hoodOn(found.colour, true, found.trim); } // a found coat may wear a hood with a fur trim (the Snow Parka)
     tagFound(body.children.slice(from), accessories.body);
@@ -2268,7 +2268,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   } else if (hasEntry(FOUND_FLOATS, accessories.back)) {
     // a found thing floating on strings (foundbody.js), with the balloons' kit
     const from = g.children.length;
-    FOUND_FLOATS[/** @type {string} */ (accessories.back)]({ onBack, floatOn, floatString, ball, mat });
+    FOUND_FLOATS[/** @type {keyof typeof FOUND_FLOATS} */ (accessories.back)]({ onBack, floatOn, floatString, ball, mat });
     tagFound(g.children.slice(from), accessories.back);
   }
 
@@ -2276,7 +2276,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   // feet: small shells on the paw positions. Cuff and stripe hang from the paw.
   // Every item first swaps the toed foot for today's plain paw (R8), so it
   // wraps the shape it was made for and sits exactly where it always sat.
-  const plainPaw = (leg) => {
+  const plainPaw = (/** @type {THREE.Object3D} */ leg) => {
     const paw = leg.userData.paw;
     paw.geometry.dispose();
     paw.geometry = plainPawGeometry();
@@ -2322,7 +2322,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
   } else if (hasEntry(FOUND_FEET, accessories.feet)) {
     // found boots (foundfeet.js): each paw, and what is hung on each leg, is tagged
     const from = legs.map((leg) => leg.children.length);
-    FOUND_FEET[/** @type {string} */ (accessories.feet)](legs, { plainPaw, mat, PAW_Y });
+    FOUND_FEET[/** @type {keyof typeof FOUND_FEET} */ (accessories.feet)](legs, { plainPaw, mat, PAW_Y });
     legs.forEach((leg, i) => tagFound([leg.userData.paw, ...leg.children.slice(from[i])], accessories.feet));
   } else {
     addSuit(accessories.feet, 'boots', (kit, look) => kit.boots(legs, { plainPaw, mat, PAW_Y, look, simple: !!opts.simple }));
@@ -2368,10 +2368,10 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
     // a balloon piece's tie and a string's knot end rise with it (one array each)
     if (child.userData.float) child.userData.float.tie[1] += dy;
     if (child.userData.span) child.userData.span.top[1] += dy;
-    if (!legs.includes(child) || LEG_LEN === 1) continue;
+    if (!legs.includes(/** @type {THREE.Group} */ (child)) || LEG_LEN === 1) continue;
     const [limb, ...hung] = child.children;
     limb.geometry.dispose();
-    const k = legs.indexOf(child);
+    const k = legs.indexOf(/** @type {THREE.Group} */ (child));
     limb.geometry = paintLimb(limbGeometry(LEGS.LEN * LEG_LEN, k >= 2, opts.simple), legHex, limbTop[k], legBars, legBarMix);
     for (const part of hung) part.position.y -= dy; // the paw, a cuff, a sneaker stripe
   }
@@ -2408,7 +2408,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
         }
         haunchUnits.set(key, units);
       }
-      paintFold(leg, kind, (i, out) => { hu[0] = units[i * 3]; hu[1] = units[i * 3 + 1]; hu[2] = units[i * 3 + 2]; return coatColourAt(coat, hu, out); }, HAUNCH.coatFrom, HAUNCH.coatTo);
+      paintFold(leg, kind, (/** @type {number} */ i, /** @type {THREE.Color} */ out) => { hu[0] = units[i * 3]; hu[1] = units[i * 3 + 1]; hu[2] = units[i * 3 + 2]; return coatColourAt(coat, hu, out); }, HAUNCH.coatFrom, HAUNCH.coatTo);
     }
   }
   // The clothes over the haunch (drape.js, 2026-11-16): a coat's shell, a
@@ -2422,7 +2422,7 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
     const hind = legs.slice(2);
     const hips = hind.map((leg) => leg.position.clone()); // as built: the animator moves them, and this is worked out later
     const shapeKey = `${fx},${fy},${fz}|${hind.map((leg) => `${leg.position.x},${leg.position.z}`).join('|')}|${hipY}|${+!!opts.simple}`;
-    const haunch = (kind) => {
+    const haunch = (/** @type {string} */ kind) => {
       const key = `${kind}|${shapeKey}`;
       let h = haunches.get(key);
       if (!h) {
@@ -2441,10 +2441,10 @@ export function buildCat(breed, accessories = /** @type {Partial<Record<'collar'
     for (const piece of body.children) {
       const { cloth, capeGeo } = piece.userData;
       if (!cloth) continue;
-      const own = {};
+      const own = /** @type {Record<string, ClothFit | null>} */ ({});
       piece.userData.drape = {
         worn: null,
-        fit(kind) {
+        fit(/** @type {string} */ kind) {
           if (kind in own) return own[kind];
           const geo = capeGeo ? (kind === 'sit' ? capeGeo.sit : capeGeo.stand) : piece.geometry;
           const key = `${cloth.key}|${kind}|${shapeKey}`;
@@ -2552,11 +2552,11 @@ const _pt = new THREE.Vector3();
 // The extent of `obj` (with its descendants when `deep`) in the group's own
 // frame, scaled by the group: every vertex, so a rotated part is measured as
 // it is, not by its loose bounding box. Sprites (name tags) are skipped.
-function localBox(group, obj, deep) {
+/** @param {THREE.Object3D} group @param {THREE.Object3D} obj @param {boolean} deep */ function localBox(group, obj, deep) {
   const box = new THREE.Box3();
   group.updateMatrixWorld(true);
   _toGroup.copy(group.matrixWorld).invert();
-  const add = (o) => {
+  const add = (/** @type {CatNode} */ o) => {
     const pos = o.geometry?.attributes?.position;
     if (o.isSprite || !pos) return;
     _m.multiplyMatrices(_toGroup, o.matrixWorld);
@@ -2569,7 +2569,7 @@ function localBox(group, obj, deep) {
 // The top of the body mesh (the torso alone) in `state`: where a cat landing
 // on this one's back stands. The pin uses catBackY(loser, 'pinned'), measured
 // rather than worked out from TORSO, so it lands on the flattened back.
-export function catBackY(group, state = 'follow') {
+export function catBackY(/** @type {THREE.Object3D} */ group, state = 'follow') {
   animateCat(group, state, 0, 0);
   return localBox(group, group.userData.parts.body, false).max.y;
 }
@@ -2586,7 +2586,7 @@ export function catBackY(group, state = 'follow') {
 // quarter in keeps the paws within ~1.5 cm above the ground and the hock
 // within ~2.5 cm below it (measured on tabby, mainecoon, digit, an intruder).
 const HEEL_IN = 0.25;
-export function catPivot(group) {
+export function catPivot(/** @type {THREE.Object3D} */ group) {
   const { body, legs } = group.userData.parts;
   const hagrid = group.userData.breed === 'hagrid';
   animateCat(group, hagrid ? henFightState('roll') : 'roll', 0, 0);
@@ -2611,7 +2611,7 @@ export function catPivot(group) {
 // pivotY. Hagrid's also carry `poseTop` (henfight.js HEN_POSE_TOP: how far
 // his raised wings put his top up, for the fight camera). Leaves the cat
 // standing ('follow' at t 0).
-export function catDims(group) {
+export function catDims(/** @type {THREE.Object3D} */ group) {
   const hagrid = group.userData.breed === 'hagrid';
   const pinnedBackY = catBackY(group, hagrid ? henFightState('pinned') : 'pinned');
   const { hindZ, pivotY } = catPivot(group);

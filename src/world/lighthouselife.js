@@ -66,6 +66,13 @@ if (import.meta.env?.VITEST) await loadLighthouseStoryStage();
 // Draws no random number and reads no clock: every number is a constant here or a walk second.
 // =============================================================================
 
+/** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {{ x: number, y: number, z: number }} XYZ */
+/** @typedef {{ id: string, kind: string, tipped: boolean, anim: number, group: THREE.Object3D, gy: number }} Tippable */
+/** @typedef {{ tippables?: { list?: Tippable[] } | null }} LifeSession */
+/** @typedef {{ list?: { type: string, hidden?: boolean, fleeing?: boolean, cooldown?: number, group: THREE.Object3D }[] } | null} Critters */
+/** @typedef {{ scene?: THREE.Scene, ground?: { y: (x: number, z: number) => number } | null, audio?: unknown, log?: { count: (key: string) => number, awardOnce: (kind: string, key: string, label: string) => number } | null, tier?: { name?: string } | null, progression?: { state?: object, addPoints?: (n: number) => unknown, recordSighting?: (page: string) => void } | null, critters?: Critters, roomSeed?: number | string | null, jobActive?: boolean, jobSet?: boolean, reducedMotion?: boolean, hour?: number, night?: number, wx?: string, clock?: unknown } & Record<string, unknown>} LifeCtx the life's context from walk.js (the rest is handed on to the story stage) */
+
 export const BEAM = Object.freeze({ period: 18, length: 64, radius: 5.2, inner: 2.2, patchDist: 50, patchLen: 11, patchWid: 5, y: LAMP_ROOM.lensY + 0.3 });
 export const LIGHT_BEAM_SALT = 0x1170b4;
 export const JOB_KEY = 'lighthouse-job-lamp';
@@ -86,20 +93,22 @@ const TAU = Math.PI * 2;
 
 // The beam's world angle (radians, x east = 0, z south = pi/2) after `seconds` of the walk, in a room of `seed`
 // (undefined, or a solo walk's none: phase 0). Pure.
+/** @param {number} seconds @param {number | string | null | undefined} seed */
 export function beamAngle(seconds, seed) {
   const phase = seed === undefined || seed === null ? 0 : hash01(Number(seed) % 9973, (Number(seed) >>> 4) % 7919, LIGHT_BEAM_SALT) * TAU;
   const a = (TAU * seconds) / BEAM.period + phase;
   return ((a % TAU) + TAU) % TAU;
 }
 
-const nearestPool = (p) => POOLS.reduce((best, q) => (Math.hypot(p.x - q.x, p.z - q.z) - q.r < Math.hypot(p.x - best.x, p.z - best.z) - best.r ? q : best), POOLS[0]);
-const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+const nearestPool = /** @param {XZ} p */ (p) => POOLS.reduce((best, q) => (Math.hypot(p.x - q.x, p.z - q.z) - q.r < Math.hypot(p.x - best.x, p.z - best.z) - best.r ? q : best), POOLS[0]);
+const smooth = /** @param {number} k */ (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 
 // A flat or upright disc whose colour fades from `hex` x k at its middle to black at its rim (added to the picture, so black is nothing).
+/** @param {number} r @param {number} hex @param {number} k @param {string} plane @param {number} [seg] */
 function glowDisc(r, hex, k, plane, seg = 20) {
   const c = new THREE.Color(hex);
-  const pos = [];
-  const col = [];
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
   for (let i = 0; i < seg; i++) {
     const a0 = (i / seg) * TAU; const a1 = ((i + 1) / seg) * TAU;
     for (const [px, pz, f] of [[0, 0, k], [Math.cos(a0) * r, Math.sin(a0) * r, 0], [Math.cos(a1) * r, Math.sin(a1) * r, 0]]) {
@@ -114,11 +123,12 @@ function glowDisc(r, hex, k, plane, seg = 20) {
 }
 
 // A cone along +x from the origin: apex bright, the wide end black.
+/** @param {number} length @param {number} radius @param {number} hex @param {number} k @param {number} [seg] */
 function coneGeometry(length, radius, hex, k, seg = 10) {
   const c = new THREE.Color(hex);
-  const pos = [];
-  const col = [];
-  const ring = (i) => { const a = (i / seg) * TAU; return [length, Math.cos(a) * radius, Math.sin(a) * radius]; };
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
+  const ring = /** @param {number} i */ (i) => { const a = (i / seg) * TAU; return [length, Math.cos(a) * radius, Math.sin(a) * radius]; };
   for (let i = 0; i < seg; i++) {
     const a = ring(i); const b = ring(i + 1);
     pos.push(0, 0, 0, ...a, ...b);
@@ -133,6 +143,7 @@ function coneGeometry(length, radius, hex, k, seg = 10) {
 const additive = (opacity = 1, side = THREE.DoubleSide) => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true, opacity, side });
 
 // createLighthouseLife(ctx) -> { update, dispose, lit, state }. ctx is what walk.js hands an area life: { scene, ground, reducedMotion, audio, log, progression, tier, roomSeed, ... }.
+/** @param {LifeCtx} [ctx] */
 export function createLighthouseLife(ctx = {}) {
   const { scene, ground = null, audio = null, log = null, tier = null, progression = null, critters = null } = ctx;
   const seed = ctx.roomSeed;
@@ -184,10 +195,10 @@ export function createLighthouseLife(ctx = {}) {
   const alive = withLocalUuids('lighthouse-alive', () => createLighthouseAlive({ scene, reducedMotion: !!ctx.reducedMotion, tier, sound, seed, wonder: ctx.wonder ?? null, tone: ctx.tone ?? null, night: ctx.night ?? 0, wx: wx.state, tideRef: tide.ref }));
   const voice = withLocalUuids('lighthouse-voice', () => createLighthouseVoice({ scene, ground, audio, sound, crit: alive.critters, reducedMotion: !!ctx.reducedMotion, lite: lowTier })); // beauty pass 9: the coast answers her voice and moves
   const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion });
-  const cats = createKeeperCats({ jobActive: quiet, scene, ground, colliders: ctx.colliders, waters: ctx.waters, sound, log, progression, roomSeed: seed, visits: ctx.visits, reducedMotion: !!ctx.reducedMotion });
+  const cats = createKeeperCats({ jobActive: quiet, audio, scene, ground, colliders: ctx.colliders, waters: ctx.waters, sound, log, progression, roomSeed: seed, visits: ctx.visits, reducedMotion: !!ctx.reducedMotion });
   // her own meow button (game/interactions.js doMeow tells the bus): the cave's echo answers it
   let meowed = false;
-  const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; });
+  const offMeow = bus.on('tip:did', (/** @type {{ id?: string } | null | undefined} */ e) => { if (e && e.id === 'call') meowed = true; });
   let payDue = false;
   let bellEntry = /** @type {{ tipped: boolean, anim: number, group: THREE.Object3D, gy: number } | null} */ (null);
   let bellMesh = /** @type {THREE.Object3D | null} */ (null);
@@ -198,13 +209,15 @@ export function createLighthouseLife(ctx = {}) {
   const armPos = { pool: /** @type {{ x: number, z: number } | null} */ (null), gull: /** @type {{ x: number, z: number } | null} */ (null), window: /** @type {{ x: number, z: number } | null} */ (null) };
   const spot = { x: 0, y: 0, z: 0, still: 0, meow: false, belled: false };
 
+  /** @param {LifeSession | null | undefined} session */
   function findLever(session) {
     const list = session?.tippables?.list;
     if (!list) return null;
-    return list.find((e) => e.kind === LEVER_KIND) ?? null;
+    return list.find((/** @type {Tippable} */ e) => e.kind === LEVER_KIND) ?? null;
   }
 
   // The lamp comes on: from the lever (fresh) or from a walk picked up again (already paid: `fresh` false).
+  /** @param {boolean} fresh @param {number} at */
   function light(fresh, at) {
     lit = true;
     litAt = at;
@@ -223,6 +236,7 @@ export function createLighthouseLife(ctx = {}) {
     }
   }
 
+  /** @param {number} glowK @param {XYZ | null} catPos @param {THREE.Camera | null} camera */
   function placeBeam(glowK, catPos, camera) {
     const a = beamAngle(t, seed);
     const { beam, halo, glow, patch } = parts;
@@ -253,6 +267,7 @@ export function createLighthouseLife(ctx = {}) {
     void catPos;
   }
 
+  /** @param {number} x @param {number} z */
   function scatterGulls(x, z) {
     for (const c of critters?.list ?? []) {
       if (c.type !== 'seagull' || c.hidden) continue;
@@ -260,6 +275,7 @@ export function createLighthouseLife(ctx = {}) {
     }
   }
 
+  /** @param {number} dt @param {XYZ} catPos @param {LifeSession | null | undefined} session */
   function updateBellAndFinds(dt, catPos, session) {
     // the bell's rope: tipped by her paw or her partner's; the bell swings once, the gulls flap off
     bellEntry ??= session?.tippables?.list?.find((e) => e.kind === BELL_KIND) ?? null;
@@ -287,8 +303,8 @@ export function createLighthouseLife(ctx = {}) {
     const id = findAt(spot);
 
     // re-arm a look once she has walked off from where it played
-    for (const k of Object.keys(armPos)) {
-      if (!armed[k] && Math.hypot(catPos.x - armPos[k].x, catPos.z - armPos[k].z) > REARM_R) armed[k] = true;
+    for (const k of /** @type {(keyof typeof armPos)[]} */ (Object.keys(armPos))) {
+      if (!armed[k] && Math.hypot(catPos.x - /** @type {XZ} */ (armPos[k]).x, catPos.z - /** @type {XZ} */ (armPos[k]).z) > REARM_R) armed[k] = true;
     }
     if (!id) return;
     if (log && progression) noteLighthouseFind(id, { log, progression });
@@ -316,7 +332,7 @@ export function createLighthouseLife(ctx = {}) {
 
   return {
     get lit() { return lit; },
-    promptAt: (catPos) => cats.promptAt(catPos),
+    promptAt: /** @param {XYZ} catPos */ (catPos) => cats.promptAt(catPos),
     interact: () => cats.interact(),
     get cats() { return cats; },
     jobOffers: () => (quiet ? [] : [...(cats.state === 'hidden' ? ['kitten'] : []), ...(lit ? [] : ['lamp'])]), // the lighthouse's own jobs still to do (the welcome card)
@@ -325,13 +341,14 @@ export function createLighthouseLife(ctx = {}) {
     ...(ctx.jobActive ? { restoreErrand() { quiet = false; if (quietPull && lit) { quietPull = false; payDue = true; shipDone = false; shipDue = t + HORN_AFTER; } cats.restore(); } } : {}),
     get looks() { return looks; },
     get state() { return { lit, litAt, t, shipDone }; },
+    /** @param {number} dt @param {number} _t @param {XYZ | null} [catPos] @param {THREE.Camera | null} [camera] @param {LifeSession | null} [session] */
     update(dt, _t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = /** @type {THREE.Camera | null} */ (null), session = null) {
       if (disposed) return;
       t += dt > 0 ? dt : 0;
       lever ??= findLever(session);
       if (!arm && lever) arm = lever.group.getObjectByName('lever-arm') ?? null;
-      roof ??= scene?.getObjectByName?.('lighthouse:lamproof') ?? null;
-      glass ??= scene?.getObjectByName?.('lighthouse:glass') ?? null;
+      roof ??= /** @type {typeof roof} */ (scene?.getObjectByName?.('lighthouse:lamproof') ?? null);
+      glass ??= /** @type {typeof glass} */ (scene?.getObjectByName?.('lighthouse:glass') ?? null);
 
       if (!lit) {
         const walk = /** @type {import('../jobgate.js').GateSession | null} */ (session), lampGate = !canOwn(walk, 'lighthouse-lamp'); // one job at a time: while another runs, the lever springs back
@@ -368,7 +385,7 @@ export function createLighthouseLife(ctx = {}) {
           if (paid > 0) progression?.recordSighting?.(LIGHTHOUSE_JOB_PAGES.lamp);
         }
         updateBellAndFinds(dt, catPos, session);
-        cats.update(dt, catPos, session);
+        cats.update(dt, catPos, session, camera);
       }
       looks.update(dt);
 

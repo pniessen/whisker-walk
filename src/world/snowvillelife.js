@@ -24,6 +24,7 @@ import { dotTexture } from './snowvilleparts.js';
 import { createPromptArbiter } from './promptarbiter.js';
 import { ST } from './snowvillestages.js';
 import { carryAt, leaveMouth } from '../carrylook.js';
+import { cuesOn } from '../cues.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const STAND_LOOK = Object.freeze({ near: 9, up: -0.4, paws: 0.14 }); // her picture shows as her cat comes this near; the tilt of her body looking up the fir, and leaning to the fire
@@ -166,6 +167,7 @@ export function createTilly(ctx) {
   const progression = ctx.progression ?? null;
   const audio = ctx.audio ?? null;
   const colliders = ctx.colliders ?? S.storyColliders();
+  const cued = cuesOn(); // ?cues=1: the shared marks (snowvillecue.js) stand in for the candle's glint and the meow's ring
   const CAND = S.allCandles(); // all three once stage B is in (milestone V5)
   const LANT = S.allLanterns();
   const rec = () => M.normalize(progression?.state?.snowville);
@@ -288,7 +290,7 @@ export function createTilly(ctx) {
     if (mode === 'carried' && catPos) carryAt(g, session, catPos); else { leaveMouth(g); g.position.set(x, y, z); }
     g.visible = mode !== 'given'; // a lit candle is inside its lantern
     const gl = glints[i];
-    gl.visible = mode === 'home' && wanted() === i;
+    gl.visible = !cued && mode === 'home' && wanted() === i;
     if (gl.visible) {
       gl.position.set(x, y + 0.55, z);
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
@@ -311,7 +313,7 @@ export function createTilly(ctx) {
   /** @param {number} t @param {Pos3 | null} catPos */
   function placeRing(t, catPos) {
     const rk = clock - ringT;
-    if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
+    if (cued || rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
     const gp = goal();
     const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
     ring.material.opacity = 0.9 * fade;
@@ -341,6 +343,8 @@ export function createTilly(ctx) {
   return {
     get state() { return { clock, carrying, tilly: { ...tilly }, record: rec(), candleModes: CAND.map((c) => candleMode(c.id)), bubble: bubble.icon, lit: [...lit] }; },
     get tilly() { return tilly; },
+    get carrying() { return carrying; },
+    show: showBubble, // her picture over her head (the cue marks use it)
     get group() { return group; },
     get candles() { return candles; },
     get lanterns() { return lanterns; },

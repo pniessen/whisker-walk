@@ -432,7 +432,7 @@ export const SPAWN = Object.freeze({ x: 18, z: 42 });
 
 // Where build() places the beach's scenery, shared with beachdress.js so its
 // keep-outs and post clearances read the same numbers (frozen [x, z] pairs).
-const pairs = (/** @type {number[][]} */ list) => Object.freeze(list.map((p) => Object.freeze(p)));
+const pairs = (/** @type {number[][]} */ list) => /** @type {number[][]} */ (/** @type {unknown} */ (Object.freeze(list.map((p) => Object.freeze(p))))); // typed mutable as it was (any) before: callers spread it
 export const SEASIDE_ROCKS = pairs([[-8, 10], [-20, -2], [4, 24], [-28, 18]]);
 export const SEASIDE_ROCKS_EXTRA = pairs([[-32, 30], [12, -10], [-32, -10]]);
 export const SEASIDE_BUSHES = pairs([[-14, 30], [-2, -14], [-24, -20], [8, 2]]);

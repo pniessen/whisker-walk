@@ -14,7 +14,7 @@
 // Draws no random number and reads no clock of its own (the walk's dt only).
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { softDisc } from './reeflight.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
@@ -24,6 +24,7 @@ import * as M from '../reefmission.js';
 import * as S from './reefstory.js';
 import * as K from './reefparts.js';
 import { reefY } from './reefplan.js';
+import { takeMarks } from '../cues.js';
 import { LANTERNS, LANTERN_COLORS, SNAIL_HOME } from './reefwing.js';
 
 const _mouth = new THREE.Vector3();
@@ -200,7 +201,7 @@ function pointsOf(n, size, color, opacity) {
 
 // createMarlo(ctx) -> { promptAt, interact, credit, update, goal, state, dispose }
 // ctx: { scene, progression, audio, reducedMotion, colliders }
-/** @typedef {{ cat?: { userData?: { parts?: { head?: THREE.Object3D } } } } | null} MarloSession */
+/** @typedef {{ cat?: { userData?: { parts?: { head?: THREE.Object3D } } }, cuePin?: unknown } | null} MarloSession */
 /** @typedef {Parameters<typeof M.apply>[1]} MarloEv */
 /** @param {{ scene: THREE.Object3D, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, audio?: { chime?: () => void } | null, reducedMotion?: boolean, colliders?: ReturnType<typeof S.marloColliders>, onParade?: () => void, paradeOn?: () => boolean }} ctx */
 export function createMarlo(ctx) {
@@ -240,12 +241,15 @@ export function createMarlo(ctx) {
     sp.userData.noMerge = true; sp.userData.noCast = true;
     glints[i] = sp;
   });
+  const takes = takeMarks(scene, { reduced: reducedMotion }); // ?cues=1: the shared Twinkle stands in for the shells' own glints
   const snail = makeSnailHome(M2);
   snail.position.set(SNAIL_HOME.x, reefY(SNAIL_HOME.x, SNAIL_HOME.z), SNAIL_HOME.z);
   snail.rotation.y = 0.7;
   const bubble = makeBubble();
   const ring = pointsOf(RING.points, 0.2, 0xcff8ff, 0.9);
   ring.name = 'reef:meowRing';
+  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
+  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
   const pockets = pointsOf(S.POCKETS.length * 8, 0.26, 0xfff0d0, 0.85);
   pockets.name = 'reef:pockets';
   pockets.visible = true;
@@ -351,6 +355,7 @@ export function createMarlo(ctx) {
       gl.position.set(x, y + 0.45, z);
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
     }
+    if (takes) { takes.set(`shell${i}`, gl.visible ? { x, y, z } : null); gl.visible = false; }
   }
 
   function placePockets(/** @type {number} */ t) {
@@ -366,11 +371,12 @@ export function createMarlo(ctx) {
     pos.needsUpdate = true;
   }
 
-  /** @param {number} t @param {Pos3 | null} catPos */
-  function placeRing(t, catPos) {
+  /** @param {number} t @param {Pos3 | null} catPos @param {{ cuePin?: unknown } | null | undefined} session */
+  function placeRing(t, catPos, session) {
     const rk = clock - ringT;
-    if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
+    if (rk < 0 || rk >= RING.secs) { ring.visible = false; goalMark?.update(0, null); return; }
     const gp = goal();
+    goalMark?.update(0, gp, catPos, session?.cuePin);
     const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
     ring.material.opacity = 0.9 * fade;
     ring.material.color.setHex(gp.g.kind === 'lantern' ? LANTERN_COLORS[/** @type {number} */ (gp.g.lantern)] ?? 0xcff8ff : 0xcff8ff); // the next lantern coral's own colour
@@ -492,6 +498,7 @@ export function createMarlo(ctx) {
       if (!M.lanternsLit(lit) && rr.step >= M.STEP.lit) lit = M.LANTERN_COUNT;
 
       for (let i = 0; i < shells.length; i++) placeShell(i, t, catPos, session);
+      takes?.update(dt, catPos);
 
       // the first hint about the ledge: once a walk, when she comes near it for the second shell and is still on the sand
       if (catPos && r.step === M.STEP.small && carrying === null && !told.has('ledge') && dist(catPos, S.SHELLS[1]) < 7) {
@@ -510,7 +517,7 @@ export function createMarlo(ctx) {
         bubble.sprite.material.opacity = smooth(bk / 0.25) * (1 - smooth((bk - (RING.bubble - 0.6)) / 0.6));
       } else bubble.sprite.visible = false;
 
-      placeRing(t, catPos);
+      placeRing(t, catPos, session);
 
       // the bubble columns
       placePockets(t);
@@ -520,8 +527,10 @@ export function createMarlo(ctx) {
       if (disposed) return;
       disposed = true;
       offMeow?.();
+      goalMark?.dispose();
       carrying = null; // a shell in her mouth when the walk ends is not kept: the next walk finds it at its own spot
       bubble.dispose();
+      takes?.dispose();
       gtex?.dispose();
       for (const o of [group, snail, ...shells, ...glints, bubble.sprite, ring, pockets]) {
         scene.remove(o);
