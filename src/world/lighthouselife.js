@@ -184,7 +184,7 @@ export function createLighthouseLife(ctx = {}) {
   const alive = withLocalUuids('lighthouse-alive', () => createLighthouseAlive({ scene, reducedMotion: !!ctx.reducedMotion, tier, sound, seed, wonder: ctx.wonder ?? null, tone: ctx.tone ?? null, night: ctx.night ?? 0, wx: wx.state, tideRef: tide.ref }));
   const voice = withLocalUuids('lighthouse-voice', () => createLighthouseVoice({ scene, ground, audio, sound, crit: alive.critters, reducedMotion: !!ctx.reducedMotion, lite: lowTier })); // beauty pass 9: the coast answers her voice and moves
   const looks = createFindLooks({ scene, ground, reducedMotion: !!ctx.reducedMotion });
-  const cats = createKeeperCats({ jobActive: quiet, scene, ground, colliders: ctx.colliders, waters: ctx.waters, sound, log, progression, roomSeed: seed, visits: ctx.visits, reducedMotion: !!ctx.reducedMotion });
+  const cats = createKeeperCats({ jobActive: quiet, audio, scene, ground, colliders: ctx.colliders, waters: ctx.waters, sound, log, progression, roomSeed: seed, visits: ctx.visits, reducedMotion: !!ctx.reducedMotion });
   // her own meow button (game/interactions.js doMeow tells the bus): the cave's echo answers it
   let meowed = false;
   const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; });
@@ -368,7 +368,7 @@ export function createLighthouseLife(ctx = {}) {
           if (paid > 0) progression?.recordSighting?.(LIGHTHOUSE_JOB_PAGES.lamp);
         }
         updateBellAndFinds(dt, catPos, session);
-        cats.update(dt, catPos, session);
+        cats.update(dt, catPos, session, camera);
       }
       looks.update(dt);
 
