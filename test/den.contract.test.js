@@ -28,7 +28,8 @@ stubCanvasDocument();
 
 const TV = readFileSync(new URL('../src/tv/tv.css', import.meta.url), 'utf8');
 const FONTS = readFileSync(new URL('../src/tv/fonts.css', import.meta.url), 'utf8');
-const rule = (sel) => (TV.match(new RegExp(`html\\.tv ${sel.replace(/[.]/g, '\\.')} \\{([^}]*)\\}`)) ?? [])[1] ?? '';
+const reEscape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const rule = (sel) => (TV.match(new RegExp(`html\\.tv ${reEscape(sel)} \\{([^}]*)\\}`)) ?? [])[1] ?? '';
 
 describe('den panel under html.tv', () => {
   it('spots are at least 96 px square, tabs and chips at least 64 px tall (x --tv-s)', () => {
