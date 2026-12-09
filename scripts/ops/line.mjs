@@ -45,7 +45,7 @@ export function parseLanes(text) {
     if (m) {
       const tag = /tags? "([^"]+)"/.exec(lines[i]);
       lanes.push({ id: m[1], name: m[2].trim(), tag: tag ? tag[1] : '', dept: laneDept(m[2] + ' ' + (tag ? tag[1] : '')), text: lines[i].replace(/^\S+\s+/, '').slice(0, 220) });
-    } else if (/never start these/i.test(lines[i])) held = lines.slice(i).join(' ').replace(/\s+/g, ' ').replace(/^.*?never start these \(owner\):\s*/i, '');
+    } else if (/never start these/i.test(lines[i])) held = lines.slice(i).join(' ').replace(/\s+/g, ' ').replace(/^.*?never start these[^:]*:\s*/i, '');
   }
   return { lanes, held: held.split(/,\s*|;\s*/).map((s) => s.trim()).filter(Boolean) };
 }
@@ -318,17 +318,18 @@ export function gather(env = process.env) {
   const chain = read(join(scratch, 'merge-chain.log'));
   const macs = [localSnapshot('laptop', dir, agents), miniSnapshot()];
   const files = hardwareFiles(dir), mergedMap = mergedPrs(scratch), now = Date.now();
+  const ship = shipped(files.map((f) => f.roster), mergedMap, now, chain);
   const merged = { prs: prs.map((p) => classifyPr(p, queue)), queue, doneCount: done.length, recent: lastMerges(chain) };
   return {
     asOf: new Date().toISOString(),
     backlog: depts,
-    held: lanes.held,
+    held: lanes.held.map((h) => h.replace(/^HELD:?\s*/i, '')),
     macs,
     merges: merged,
     hardware: hardwareAll(files, now, [cpus().length, +(env.WW_BOX_CORES || 10)], mergedMap),
-    ...shipped(files.map((f) => f.roster), mergedMap, now, chain),
+    ...ship,
     ...nudges(read(join(dir, 'out/nudges.csv')), now),
-    flow: flow(macs, { ...mergeRate(chain), waiting: merged.prs.filter((p) => !['held'].includes(p.state)).length }),
+    flow: flow(macs, { merged24h: ship.merged24h, perHour: Math.round((ship.merged24h / 24) * 10) / 10, waiting: merged.prs.filter((p) => !['held'].includes(p.state)).length }),
   };
 }
 
@@ -378,7 +379,7 @@ export function panel(all) {
     const c = (b) => v.items.filter((i) => i.bucket === b).length;
     o.push(`  ${pad(d, 12)} now ${c('Now')}  next ${c('Next')}  waiting ${c('Waiting')}  later ${c('Later')}  standing lanes ${v.lanes.map((l) => l.id).join(' ') || '-'}`);
   }
-  if (all.held.length) o.push(`  HELD: ${all.held.join('; ')}`.slice(0, W));
+  if (all.held.length) o.push(`  HELD: ${all.held.map((h) => h.replace(/^HELD:?\s*/i, '')).join('; ')}`.slice(0, W));
   o.push('', '(b) NEXT 10 PER MAC');
   const [lap, mini] = all.macs;
   const q = (m, i) => { const j = m.queued[i]; return j ? `${i + 1}. ${j.name}${j.lane ? ' [' + j.lane + ']' : ''}${wt(j)}${j.after && j.after !== '-' ? ' after ' + j.after : ''}` : ''; };
