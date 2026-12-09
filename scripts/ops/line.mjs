@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from '
 import { homedir, cpus } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { siteData } from './linesites.mjs';
 
 const HOME = homedir();
 const REPO = join(fileURLToPath(import.meta.url), '../../..');
@@ -158,12 +159,15 @@ const ratio = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
 export function hardware(sum) {
   return { ...sum, utilization: ratio(sum.mergedUM, sum.availableUM), busy: ratio(sum.usedUM, sum.availableUM), yield: ratio(sum.mergedUM, sum.usedUM), hotPct: ratio(sum.hotMin, sum.spanMin) };
 }
-export function hardwareAll(perMac, now, cores, mergedPrs) {
+export function hardwareAll(perMac, now, cores, mergedPrs, extra = {}) {
   const out = {};
   for (const [label, ms] of [['24h', 864e5], ['7d', 6048e5]]) {
     const sums = perMac.map((m, i) => utilization(m.roster, m.load, mergedPrs, now, ms, cores[i]));
     const total = sums.reduce((a, x) => Object.fromEntries(Object.keys(x).map((k) => [k, a[k] + x[k]])), { availableUM: 0, usedUM: 0, mergedUM: 0, hotMin: 0, spanMin: 0 });
     out[label] = { laptop: hardware(sums[0]), mini: hardware(sums[1]), combined: hardware(total) };
+    const all = { ...total };
+    for (const [site, sum] of Object.entries(extra[label] || {})) { out[label][site] = hardware(sum); for (const k of Object.keys(all)) all[k] += sum[k]; }
+    out[label].combined = hardware(all);
   }
   return out;
 }
@@ -316,8 +320,9 @@ export function gather(env = process.env) {
   for (const d of backlog) { const k = deptKey(d.name); (depts[k] ||= { items: [], lanes: [] }).items.push(...d.items); }
   for (const l of lanes.lanes) (depts[l.dept] ||= { items: [], lanes: [] }).lanes.push(l);
   const chain = read(join(scratch, 'merge-chain.log'));
-  const macs = [localSnapshot('laptop', dir, agents), miniSnapshot()];
   const files = hardwareFiles(dir), mergedMap = mergedPrs(scratch), now = Date.now();
+  const sites = siteData(env, now, mergedMap);
+  const macs = [localSnapshot('laptop', dir, agents), miniSnapshot(), ...sites.snapshots];
   const ship = shipped(files.map((f) => f.roster), mergedMap, now, chain);
   const merged = { prs: prs.map((p) => classifyPr(p, queue)), queue, doneCount: done.length, recent: lastMerges(chain) };
   return {
@@ -326,7 +331,7 @@ export function gather(env = process.env) {
     held: lanes.held.map((h) => h.replace(/^HELD:?\s*/i, '')),
     macs,
     merges: merged,
-    hardware: hardwareAll(files, now, [cpus().length, +(env.WW_BOX_CORES || 10)], mergedMap),
+    hardware: hardwareAll(files, now, [cpus().length, +(env.WW_BOX_CORES || 10)], mergedMap, sites.sums),
     ...ship,
     ...nudges(read(join(dir, 'out/nudges.csv')), now),
     flow: flow(macs, { merged24h: ship.merged24h, perHour: Math.round((ship.merged24h / 24) * 10) / 10, waiting: merged.prs.filter((p) => !['held'].includes(p.state)).length }),
@@ -362,8 +367,10 @@ export function panel(all) {
   if (all.hardware) {
     const p = (v) => (v == null ? ' n/a' : v.toFixed(1) + '%');
     o.push('MERGED-WORK UTILIZATION  (busy x yield)');
-    for (const w of ['24h', '7d']) for (const k of ['combined', 'laptop', 'mini']) {
+    for (const w of ['24h', '7d']) for (const k of ['combined', 'laptop', 'mini', 'gcp', 'cloud']) {
       const h = all.hardware[w][k];
+      if (!h) continue;
+      if (!h.availableUM) { o.push(`  ${pad(w + ' ' + k, 14)} no runs yet`); continue; }
       o.push(`  ${pad(w + ' ' + k, 14)} util ${pad(p(h.utilization), 7)} = busy ${pad(p(h.busy), 7)} x yield ${pad(p(h.yield), 7)}  load>1/core ${p(h.hotPct)}${h.hotPct > 10 ? '  RED: over 10%' : ''}`);
     }
     o.push('');
@@ -381,13 +388,17 @@ export function panel(all) {
   }
   if (all.held.length) o.push(`  HELD: ${all.held.map((h) => h.replace(/^HELD:?\s*/i, '')).join('; ')}`.slice(0, W));
   o.push('', '(b) NEXT 10 PER MAC');
-  const [lap, mini] = all.macs;
+  const [lap, mini, ...sites] = all.macs;
   const q = (m, i) => { const j = m.queued[i]; return j ? `${i + 1}. ${j.name}${j.lane ? ' [' + j.lane + ']' : ''}${wt(j)}${j.after && j.after !== '-' ? ' after ' + j.after : ''}` : ''; };
   o.push(`  ${pad(lap.machine + ' (' + lap.queued.length + ' queued)', half)} | ${mini.machine} (${mini.queued.length} queued)`);
   for (let i = 0; i < 10; i++) if (q(lap, i) || q(mini, i)) o.push(`  ${pad(q(lap, i), half)} | ${q(mini, i)}`);
+  for (const m of sites) {
+    o.push(`  ${m.machine} (${m.queued.length} queued)${m.note ? ' - ' + m.note : ''}`);
+    for (let i = 0; i < 10 && i < m.queued.length; i++) o.push(`    ${q(m, i)}${m.queued[i].from && m.queued[i].from !== 'main' ? ' from ' + m.queued[i].from : ''}`);
+  }
   o.push('', '(c) IN FLIGHT');
   for (const m of all.macs) {
-    o.push(`  ${m.machine}: ${m.running.length} jobs${m.capacity != null ? `, ${m.usedUnits ?? 0}/${m.capacity} units` : m.cap ? ` (cap ${m.cap})` : ''}${m.source === 'files' ? ' (from files)' : m.source === 'unreachable' ? ' (unreachable)' : ''}`);
+    o.push(`  ${m.machine}: ${m.running.length} jobs${m.capacity != null ? `, ${m.usedUnits ?? 0}/${m.capacity} units` : m.cap ? ` (cap ${m.cap})` : ''}${m.source === 'files' ? ' (from files)' : m.source === 'unreachable' ? ' (unreachable)' : ''}${m.note ? ' - ' + m.note : ''}`);
     if (capacityLine(m)) o.push(`    ${capacityLine(m)}`);
     for (const r of m.running) o.push(`    ${pad(r.name, 28)} ${pad(r.lane || '-', 8)} ${r.minutes} min${wt(r)}`);
   }
