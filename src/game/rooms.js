@@ -29,6 +29,7 @@ import { jobsCap, storyField } from '../jobs/jobflag.js';
 import { needsTwoField } from '../jobs/needstwoflag.js';
 import { TOGETHER_KEY } from './together.js';
 import { FIND_KEY } from '../foundwear/spots/index.js';
+import { createRoomStart } from './roomstart.js';
 
 // v21 Stream 2, Task 12 — pair walks. The two siblings' room is 'P' + their
 // colony id: 16 random hex characters the server mints and never publishes,
@@ -88,7 +89,6 @@ export function createRooms({
   // "Starting…" or deaf to a proposal: starting() is true only while that
   // room is still the pending one.
   let startingWalk = /** @type {typeof pendingRoom} */ (null);
-  const starting = () => startingWalk !== null && startingWalk === pendingRoom;
   // host()/join() both check `pendingRoom` before doing anything async, but
   // pendingRoom itself is only set AFTER the await — a double-click (or
   // host+join fired back to back) would pass that guard twice and open two
@@ -120,135 +120,15 @@ export function createRooms({
   // device's id and secret; resolves (never rejects) and is mostly fire-and-forget.
   const pushProfileNow = makeProfilePusher({ MP, pid, progression, getCloud, getPsecret });
 
-  function clearGathering() {
-    if (!gathering) return false;
-    clearTimeout(gathering.timer);
-    gathering = null;
-    return true;
-  }
-
-  // Start this member's half of a room walk. An area I haven't unlocked is
-  // rendered for this one walk via the override instead of being forced onto
-  // my save; an unlocked one becomes my area, as it always has.
-  //
-  // F6: the start may wait for the place to load. A slow device stays on
-  // "Starting…" and joins the walk late; one whose place does not come
-  // ('failed': walk.js has said the gentle line), or whose start was dropped
-  // or busy, stays home and in the room, and its next Explore gets the usual
-  // "X is exploring" answer. A start that throws or rejects is noted, never
-  // thrown. setArea runs before startWalk: a place changed during the wait is
-  // how startWalkWhenReady knows to drop it.
-  async function startRoomWalk({ area, dusk, seed }) {
-    clearGathering();
-    const room = pendingRoom;
-    startingWalk = room;
-    notifyRoomChange();
-    try {
-      let opts;
-      if (progression.isUnlocked('areas', area)) {
-        progression.setArea(area);
-        // setArea may refuse (it checks the edition itself); if it did, walk
-        // the room's place by override rather than whatever the save holds,
-        // so this device never builds a different place from its partner's.
-        if (progression.state.area === area) opts = { duskMode: dusk, roomSeed: seed };
-        else opts = { duskMode: dusk, roomSeed: seed, areaOverride: area };
-      } else {
-        opts = { duskMode: dusk, roomSeed: seed, areaOverride: area };
-      }
-      await Promise.resolve(startWalk(opts));
-    } catch (err) {
-      console.warn('Whisker Walk: a room walk did not start', err);
-      note('room', err);
-    } finally {
-      if (startingWalk === room) startingWalk = null; // a newer room's start is its own
-      notifyRoomChange();
-    }
-  }
-
-  // Collect `proposal`, opening the gather window if none is open. When the
-  // window closes, every device in the room starts the same proposal.
-  function gather(proposal) {
-    prefetchArea(proposal.area);
-    if (gathering) {
-      gathering.proposals.push(proposal);
-      return;
-    }
-    const room = pendingRoom;
-    const ms = /** @type {NonNullable<typeof room>} */ (room).net.isHost() ? START_GATHER_MS : MEMBER_GATHER_MS;
-    gathering = {
-      room,
-      proposals: [proposal],
-      timer: setTimeout(() => {
-        const g = gathering;
-        gathering = null;
-        if (!g || getSession() || pendingRoom !== g.room) return;
-        const winner = pickRoomStart(g.proposals);
-        if (winner) startRoomWalk(winner);
-        else notifyRoomChange();
-      }, ms),
-    };
-    notifyRoomChange(); // "Starting…"
-  }
-
-  // The home base's Start in a room, from anyone in it (v21 Play together):
-  // propose a walk in MY area with a fresh seed, and gather. A host whose phone
-  // is asleep no longer strands the room. False (and nothing sent) when there
-  // is no room, a walk is running, or a start is already being gathered: a
-  // second press, or a press after someone else's Start was heard.
-  function startRoomTogether({ area, dusk }) {
-    if (!pendingRoom || gathering || starting() || getSession()) return false;
-    const room = pendingRoom;
-    // Someone in the room is already out walking: starting now would put us
-    // in two different worlds in one room. Say so instead.
-    const walkers = walkersIn(room.lastStateAt, room.roster.map((p) => p?.playerId), pid, Date.now());
-    if (walkers.length) {
-      const who = room.roster.find((p) => p?.playerId === walkers[0]);
-      const name = safeRemoteName(who?.petName, 'Your friend'); // another device's name: never shown raw
-      try { toast?.(`${name} is exploring. ${getIsTouch() ? 'Tap' : 'Click'} Explore when they’re back.`); } catch { /* a toast is never worth a crash */ }
-      return false;
-    }
-    // The player id is mixed in so two presses in the same millisecond still
-    // propose different seeds (only the winner's is ever used).
-    const seed = (seedFromCode(room.code) ^ seedFromCode(pid) ^ Date.now()) >>> 0;
-    const proposal = { from: pid, area, dusk: !!dusk, seed };
-    // Gathering opens BEFORE the send: the fake hub delivers synchronously, and
-    // a reply proposal must land in this window, not open a second one.
-    gather(proposal);
-    room.net.sendEvent({ v: 1, id: pid, type: 'walk-config', area, dusk: !!dusk, seed });
-    // A host still running the previous version ignores a member's walk-config
-    // but answers a walk-request with its own walk-config, which this member
-    // then gathers (the host's id wins), so both share the host's world. A
-    // current host is already gathering and ignores the request.
-    if (!room.net.isHost()) room.net.sendEvent({ v: 1, id: pid, type: 'walk-request', area, dusk: !!dusk });
-    return true;
-  }
-
-  // Every member is idle on the home base screen with this handler wired up
-  // via setupRoomNet, so hearing someone's Start is what actually launches
-  // their walk — there's no separate "join the walk" click. The rules (whose
-  // proposal counts, and when) are lobby.js's decideLobbyEvent.
-  function handleLobbyEvent(ev) {
-    // A start already on its way (its place loading) takes no other.
-    if (!pendingRoom || starting()) return;
-    const ctx = {
-      roster: pendingRoom.roster,
-      selfId: pid,
-      inWalk: !!getSession(),
-      knownAreas: Object.keys(CATALOG.areas),
-      unlockedAreas: progression.state.unlocked.areas,
-    };
-    const d = decideLobbyEvent(ev, ctx);
-    if (!d) {
-      // A Start for a place this build has never heard of: say so, once, rather than nothing.
-      if (unknownPlaceFrom(ev, ctx)) say(phrase('coop.partnerNoPlace'));
-      return;
-    }
-    if (d.kind === 'propose') gather({ from: d.from, area: d.area, dusk: d.dusk, seed: d.seed });
-    // A previous-version member asks the host instead of proposing.
-    else if (d.kind === 'config') startRoomTogether(d);
-  }
-
   function say(text) { try { toast?.(text); } catch { /* a toast is never worth a crash */ } }
+
+  // Gathering a start and launching the room's walk: game/roomstart.js. The state stays here, reached by accessors.
+  const { clearGathering, startRoomTogether, handleLobbyEvent, starting } = createRoomStart({
+    pid, progression, startWalk, prefetchArea, getSession, toast, getIsTouch, say, notifyRoomChange,
+    getPendingRoom: () => pendingRoom,
+    getGathering: () => gathering, setGathering: (g) => { gathering = g; },
+    getStartingWalk: () => startingWalk, setStartingWalk: (r) => { startingWalk = r; },
+  });
 
   function setupRoomNet(net, code, pair = false) {
     // lastStateAt: playerId → when I last heard their walk state (they're out walking).
@@ -258,8 +138,8 @@ export function createRooms({
       if (pendingRoom === room && st && typeof st.id === 'string') room.lastStateAt[st.id] = Date.now();
     });
     net.onRoster((roster) => {
-      if (!pendingRoom) return; // left/torn down between the send and this callback
-      pendingRoom.roster = roster;
+      if (pendingRoom !== room) return; // left, torn down or replaced by a newer room before this callback
+      room.roster = roster;
       // One friendly line per room when a partner's game is older (no stamp, or proto below mine).
       const older = partnerOlder(roster, pid);
       if (older && !room.toldOlder) { room.toldOlder = true; say(phrase('coop.partnerOlder')); }
