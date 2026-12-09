@@ -3,7 +3,8 @@
 // reaches it through session.cueAsk and session.cuePin, which openStep sets when it is given the session.
 //   const h = openStep({ kind: 'job', target: {x, z}, firstTime, place, session, hooks: { head(), pillar(on), trail(), line() } });
 //   each frame:  h.update(dt, catPos, { event, paused })     event: a step event happened (progress); paused: riding, resting, a card, a chase
-//   h.ask()      the meow, or a tap on the task card         h.setTarget(p)   the goal moved     h.close()   the step is over
+//   h.ask()      the meow, or a tap on the task card         h.setTarget(p)   a new goal         h.close()   the step is over
+//   h.moveTarget(p)  the same goal has moved
 export const WAITS = Object.freeze({ errand: 30, job: 45, story: 20 }); // seconds without progress until the Pillar comes
 export const HEAD_AT = Object.freeze({ errand: 15, job: 20, story: 10 }); // the cat looks first (about half the wait)
 export const LINE_ASK = Object.freeze({ errand: Infinity, job: 3, story: 2 }); // the ask that earns one line from a character
@@ -57,6 +58,8 @@ export function openStep(/** @type {{ kind: 'errand' | 'job' | 'story', target: 
       if (asks >= LINE_ASK[level]) hooks.line();
     },
     setTarget(/** @type {{ x: number, z: number }} */ t) { target = t; best = Infinity; showPin(); },
+    /** The same goal, moving (a followed creature): the pin goes with it, the clock and her best distance stay. */
+    moveTarget(/** @type {{ x: number, z: number }} */ t) { target = t; showPin(); },
     close() {
       if (closed) return;
       closed = true;
