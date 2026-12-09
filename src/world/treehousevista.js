@@ -6,7 +6,7 @@
 //   * the GOLDEN MOMENT: stand still 3 s at a vista and fireflies and leaf-sparkles rise round her with a soft chime, once per vista per visit.
 // No mesh, no triangle, no light, no caster, no texture: one pooled Points (not a mesh), uniforms and the existing light. Reduced motion: the look is held at once, nothing rises, no chime. LITE: no rim, no focal
 // glow and a small pool. `shape` and `pick` are pure. Stage chunk code (made by treehousecritters.js).
-import { capGlow, gate } from './treehousecaps.js';
+import { capGlow, gate } from './treehousecaps.js'; import { deco } from '../cues.js';
 import * as THREE from 'three';
 
 const sm = (u) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
@@ -97,12 +97,13 @@ export function createVista(ctx, env) {
       if (!pts) return;
       if (age < 0 || age > GOLDEN.life) { if (shown) { for (let i = 0; i < N; i++) pos[i * 3 + 1] = -200; pts.geometry.attributes.position.needsUpdate = true; pts.visible = false; shown = false; } return; }
       shown = true; pts.visible = true;
+      const leafRgb = deco([0.7, 1.1, 0.45], [0.7, 1.1, 0.7]); const flyRgb = deco([1.2, 0.95, 0.4], [1.05, 1.1, 1.2]);
       for (let i = 0; i < N; i++) { // fireflies (gold) and leaf-sparkles (green and white-gold) rise from round her, sway, and fade; each on its own beat
         const u = fr(age / 3.6 * (0.6 + 0.5 * hash01(i, 801)) + hash01(i, 802) * 0.0) ; const a = Math.min(1, age / 0.6) * Math.min(1, (GOLDEN.life - age) / 1.4) * (1 - u * 0.35);
         const ang = hash01(i, 803) * 6.283 + age * (0.4 + 0.3 * hash01(i, 804)); const rr = 0.4 + 1.5 * hash01(i, 805);
         pos[i * 3] = bx + Math.cos(ang) * rr; pos[i * 3 + 1] = by + 0.3 + u * (1.4 + 2.4 * hash01(i, 806)) * Math.min(1, age / 1.4); pos[i * 3 + 2] = bz + Math.sin(ang) * rr;
         const g = hash01(i, 807) > 0.45; const tw = a * (0.6 + 0.4 * Math.sin(age * 5 + i * 2.1));
-        col[i * 3] = (g ? 0.7 : 1.2) * tw; col[i * 3 + 1] = (g ? 1.1 : 0.95) * tw; col[i * 3 + 2] = (g ? 0.45 : 0.4) * tw;
+        const c = g ? leafRgb : flyRgb; col[i * 3] = c[0] * tw; col[i * 3 + 1] = c[1] * tw; col[i * 3 + 2] = c[2] * tw;
       }
       pts.geometry.attributes.position.needsUpdate = true; pts.geometry.attributes.color.needsUpdate = true;
     },

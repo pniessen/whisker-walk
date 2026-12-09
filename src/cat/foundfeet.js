@@ -35,7 +35,7 @@
 // record's in src/foundwear/, and never changes once shipped. An unknown id,
 // or anything that is not a string, adds nothing.
 
-import * as THREE from 'three';
+/** @import { FeetKit } from '../types/catfound.js' */ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 
@@ -48,13 +48,13 @@ import { litMaterial } from '../render/materials.js';
 // ochre toward the sole.
 const WELLY = 0xf7c22e, WELLY_SHINE = 0xfff1a8, WELLY_DEEP = 0xd9a62a, WELLY_RED = 0xd8403a;
 export const FOUND_FEET = Object.freeze({
-  puddlewellies(legs, { plainPaw, PAW_Y }) {
+  puddlewellies(/** @type {THREE.Object3D[]} */ legs, /** @type {FeetKit} */ { plainPaw, PAW_Y }) {
     const red = litMaterial(WELLY_RED, { roughness: 0.5 });
     for (const leg of legs) {
       const paw = plainPaw(leg);
       paw.scale.set(1.12, 1.7, 1.12);
       paw.geometry.computeBoundingBox();
-      const hb = paw.geometry.boundingBox.max, sc = paw.scale;
+      const hb = /** @type {THREE.Box3} */ (paw.geometry.boundingBox).max, sc = paw.scale;
       const p = paw.geometry.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i) / hb.x, y = p.getY(i) / hb.y, z = p.getZ(i) / hb.z;
@@ -65,7 +65,7 @@ export const FOUND_FEET = Object.freeze({
       // Each red piece is sized from the paw's own box: the ellipse the scaled
       // paw makes at the piece's height, 2 mm out, so the red shows all round.
       // (measured at the piece's edge nearer the paw's middle, where it is widest)
-      const ring = (dy, h) => {
+      const ring = (/** @type {number} */ dy, /** @type {number} */ h) => {
         const level = Math.sqrt(Math.max(0, 1 - ((Math.abs(dy) - h / 2) / sc.y / hb.y) ** 2));
         return new THREE.CylinderGeometry(1, 1, h, 8).scale(hb.x * sc.x * level + 0.002, 1, hb.z * sc.z * level + 0.002).translate(0, dy, 0);
       };
@@ -80,8 +80,8 @@ export const FOUND_FEET = Object.freeze({
   },
   // The Fern Anklet (the Jungle lodge's): a soft green band round each ankle with two little fern fronds fanned out in front, one mesh per leg (the outfit's four). The paw is
   // the plain paw, otherwise untouched; the band sits just above it and the fronds lean out and up, so nothing reaches the ground.
-  fernanklet(legs, { plainPaw, PAW_Y, mat }) {
-    const leaf = (yaw) => new THREE.BoxGeometry(0.01, 0.003, 0.034).translate(0, 0, 0.02).rotateX(-0.5).rotateY(yaw).translate(0, 0.036, 0).toNonIndexed();
+  fernanklet(/** @type {THREE.Object3D[]} */ legs, /** @type {FeetKit} */ { plainPaw, PAW_Y, mat }) {
+    const leaf = (/** @type {number} */ yaw) => new THREE.BoxGeometry(0.01, 0.003, 0.034).translate(0, 0, 0.02).rotateX(-0.5).rotateY(yaw).translate(0, 0.036, 0).toNonIndexed();
     const gs = [new THREE.CylinderGeometry(0.052, 0.052, 0.016, 8, 1, true).translate(0, 0.034, 0).toNonIndexed(), leaf(-0.35), leaf(0.35)];
     for (const g of gs) g.deleteAttribute('uv');
     const geometry = mergeGeometries(gs);

@@ -45,16 +45,32 @@ Read each one aloud exactly as written. They are worded to avoid naming the butt
 | 8 | "You want to walk with your brother or sister. Get as far as you can without them." | Play together, the name box, the codes | Do they understand the cat-name step? Can they say what each code box is for? |
 | 9 | "How many points do you need for the next rank? And what's a golden mouse?" | Whether the Menu's numbers make sense | Do they read the top line of the Menu, and can they explain it? |
 | 10 | "Make the music quieter." | Finding settings, and the sliders | Which menu they open first. Can they drag the slider at the first try? |
+| 11 | "Play however you like for ten minutes." Then say nothing at all. | What they do with no task | The minute of the first "what do I do now?", the first time they open the menu instead of walking, and the minute they ask to stop. |
+| 12 | (Do not say this one. Wait for the next time they open the game, on their own.) Say nothing. Afterwards ask: "Why did you open it today?" | Whether there is a reason to come back | The first thing they tap, and their answer word for word. |
+| 13 | At the home screen: "Where would you go next, and why there?" | Whether the home line points anywhere | "I don't know" or "it looks pretty" means the home line is not pointing. A job, a story or a find means it is. |
+| 14 | "You two play together for ten minutes." (Both children, one walk together.) | Whether a shared walk is fair | Every "that was mine!", who ends up with more, and whether the younger one stops collecting. |
 
 If the child already has a made cat, add: **"Change your cat's name."** Watch whether they go to the cat builder or to Play together; the game has a name in each.
 
-## Three questions at the end
+Tasks 11 to 13 are one child at a time, like the rest. Task 14 is the one exception: both children are in the room. Co-walks pay both cats, which is already in the game, so run task 14 now and write on the page that it is the "after".
+
+## Six questions at the end
 
 Ask these after the tasks, and write the answers down word for word.
 
 1. "What's your favourite thing to do in the game?"
 2. "Is there anything that's annoying, or that you never bother with?"
 3. "If you could add one thing, what would it be?"
+4. "When the little +5 pops up again and again, do you like it, or is it just there?"
+5. "After you've played for a week, do the paw points still matter to you?"
+6. "Is there anywhere in the game where you feel you're losing?"
+
+## For the older child alone
+
+After their tasks, with the other child out of the room.
+
+- "Have five fights, whenever you like." Write down each one: won or lost, and what they say, in their words.
+- Then ask: "What would your cat have to do before you'd believe it deserved its warrior name?" Write the answer word for word.
 
 ## What to do with the notes
 
@@ -84,7 +100,7 @@ Every place has several jobs waiting to be noticed (the ones named below are a p
 - **Far places** (each only once its own story is finished): the Greenhouse (the gardener's hat), the Jungle Lodge (the baby parrot), the Moon (the moonling), the Crystal Cave (the baby bat), Snowville (the gingerbread), the Reef (after Marlo's story).
 - **Clan territories:** the Woods, the River (the duckling), the Moor (the lost young cat), the Pines (the duck egg), the Gorge (the echo in the caves).
 
-Worth watching in particular (the last review's list): a cat that can swim crossing the river on the way home in the Moor or the Woods; walking past the race hoop near the start during a job; whether they find the right cave in the Gorge; carrying the egg over the island bridge in the Pines; and, on two devices together in a clan place, that both get the same job.
+Worth watching in particular (the last review's list): a cat that can swim crossing the river on the way home in the Moor or the Woods; walking past the race hoop near the start during a job; whether they find the right cave in the Gorge; carrying the egg over the island bridge in the Pines; and, on two devices together in a clan place, that both get the same job. Also watch the home screen: its line now names the next job (`src/ui/nextthing.js:198-200`), so task 13 can tell whether that works. Ask task 13 after a job has been open for a walk, and note whether their answer names it.
 
 Say nothing about what the job is. They should find out from the cat and the place. Stop a job after about two minutes of being stuck ("that's fine, let's go on").
 

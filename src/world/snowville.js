@@ -76,7 +76,7 @@ export function build(scene, opts = {}) {
       // a few friendly cats at their own homes (round two): strayCap caps the walk's stray count, strayHomes puts each at its place with its name and coat (stage b). No ghosts, no wanderer, no rival, no clan cats.
       strayCap: 4,
       strayHomes: ST.b?.strayHomes?.() ?? [],
-      goalTypes: Object.freeze(['collectible', 'photo', 'scenic']),
+      goalTypes: Object.freeze(['collectible', 'photo', 'scenic', 'play', 'treasure', 'friend']),
       ground: P.createSnowvilleGround(),
       jobFlags,
       // the flakes, the glints, the brazier's glow and her cheeks, with Tilly and chapter one (milestone V2) on top
