@@ -93,3 +93,51 @@ describe('poses on the new body (R1, R2)', () => {
     });
   }
 });
+
+// The sitting cat that asks to be petted (cat motion, src/cat/askpet.js): her head tilts and one forepaw lifts, look only.
+describe('the cat that asks to be petted', async () => {
+  const THREE = await import('three');
+  const { setBodyLook } = await import('../src/cat/animator.js');
+  const { askPet } = await import('../src/cat/askpet.js');
+  const TS = Array.from({ length: 1200 }, (_, i) => i * 0.05);
+  const fixed = (cat) => { const p = cat.userData.parts; return [p.body, p.legs[2], p.legs[3], p.tail].flatMap((o) => [...o.position.toArray(), ...o.rotation.toArray().slice(0, 3)]); };
+  const frames = (breed, state, seed, reduced, ask) => {
+    setBodyLook(ask ? (c, s, t, m, r) => askPet(c, s, t, r) : null);
+    const cat = buildCat(breed); cat.userData.idleSeed = seed;
+    const p = cat.userData.parts, box = new THREE.Box3();
+    const out = TS.map((t) => {
+      animateCat(cat, state, t, 0, reduced); cat.updateMatrixWorld(true);
+      const foot = [0, 1].map((i) => box.setFromObject(p.legs[i], true).min.y / cat.scale.x);
+      return { head: p.head.rotation.toArray().slice(0, 3), foot, fixed: fixed(cat), all: [...p.head.rotation.toArray().slice(0, 3), ...p.head.position.toArray(), ...p.legs[0].position.toArray(), ...p.legs[1].position.toArray(), p.legs[0].rotation.x, p.legs[1].rotation.x, ...p.tail.rotation.toArray().slice(0, 3)] };
+    });
+    setBodyLook(null);
+    return out;
+  };
+  const lifted = (now, was) => now.map((f, i) => f.foot.some((y, k) => y - was[i].foot[k] > 0.004));
+  const was = frames('tabby', 'requestPet', 5, false, false), now = frames('tabby', 'requestPet', 5, false, true);
+
+  it('tilts the head within 0.3 rad of today\'s and lifts a paw at most 6 cm, setting it down again', () => {
+    let tilts = 0;
+    now.forEach((f, i) => {
+      for (let k = 0; k < 3; k++) expect(Math.abs(f.head[k] - was[i].head[k])).toBeLessThanOrEqual(0.3);
+      if (f.head.some((v, k) => Math.abs(v - was[i].head[k]) > 0.02)) tilts++;
+      f.foot.forEach((y, k) => { expect(y - was[i].foot[k]).toBeLessThanOrEqual(0.06); expect(y).toBeGreaterThanOrEqual(-0.01); });
+    });
+    expect(tilts).toBeGreaterThan(20);
+    const up = lifted(now, was);
+    expect(up.filter(Boolean).length).toBeGreaterThan(10);
+    now.forEach((f, i) => { if (!up[i]) f.foot.forEach((y, k) => expect(Math.abs(y - was[i].foot[k])).toBeLessThanOrEqual(0.004)); });
+  });
+  it('never moves the body, the hips or the tail root', () => {
+    now.forEach((f, i) => expect(f.fixed).toEqual(was[i].fixed));
+  });
+  it('lifts on different frames for cats with different seeds', () => {
+    const other = frames('tabby', 'requestPet', 6, false, true);
+    expect(lifted(other, was)).not.toEqual(lifted(now, was));
+  });
+  it('leaves the perch, Hagrid and reduced motion exactly as today\'s sit', () => {
+    expect(frames('tabby', 'perch', 5, false, true)).toEqual(frames('tabby', 'perch', 5, false, false));
+    expect(frames('hagrid', 'requestPet', 5, false, true)).toEqual(frames('hagrid', 'requestPet', 5, false, false));
+    expect(frames('tabby', 'requestPet', 5, true, true)).toEqual(frames('tabby', 'requestPet', 5, true, false));
+  });
+});

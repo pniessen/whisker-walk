@@ -5,7 +5,8 @@ import {
 
 // =============================================================================
 // The Moor beauty round (docs/beauty-backlog.md, MOR-1 and MOR-3 in spirit; no
-// heather, the owner parked that for good). The moor was a clean olive lawn
+// heather, the owner parked that for good; MOR-3's low cairns and stone ring
+// are the 2026-12-09 round). The moor was a clean olive lawn
 // with the heather cushions and grass tufts on it; this scatters the small
 // things a real moor has: cotton-grass nodding in the damp ground by the
 // water, tormentil, harebell and white flowers in drifts, peaty bog patches
@@ -167,6 +168,37 @@ function hoofPair(/** @type {Tris} */ t, /** @type {number} */ x, /** @type {num
   }
 }
 
+// A granite chunk (12 triangles): a four-sided block standing from y0 to
+// y0 + h, its foot widest and sunk a hair, tapering to a flat-ish pyramid top
+// (the shoulder is at 60% of its height); turned by the seed.
+const GRANITE = [lin(0x8e8c88), lin(0x9a968e), lin(0x7f7d78)];
+/** @param {Tris} t @param {number} x @param {number} z @param {number} r @param {number} h @param {number} salt @param {number} y0 */ function stone(t, x, z, r, h, salt, y0) {
+  const col = GRANITE[Math.floor(hash01(z, x, salt) * 3)];
+  const a0 = hash01(x, z, salt + 1) * Math.PI * 2;
+  const wob = (/** @type {number} */ k) => 0.85 + 0.3 * hash01(k, x + z, salt + 2);
+  /** @type {number[][]} */ const foot = [0, 1, 2, 3].map((k) => {
+    const a = a0 + (k / 4) * Math.PI * 2;
+    return [x + Math.cos(a) * r * wob(k), y0 - 0.02, z + Math.sin(a) * r * wob(k) * 0.85];
+  });
+  /** @type {number[][]} */ const top = foot.map((p) => [x + (p[0] - x) * 0.7, y0 + h * 0.6, z + (p[2] - z) * 0.7]);
+  const peak = [x + (hash01(x, z, salt + 3) - 0.5) * r * 0.4, y0 + h, z];
+  const dark = scale3(col, 0.78), lite = scale3(col, 0.95 + 0.1 * hash01(x, z, salt + 4));
+  for (let k = 0; k < 4; k++) {
+    const k2 = (k + 1) % 4;
+    const mx = (foot[k][0] + foot[k2][0]) / 2 - x, mz = (foot[k][2] + foot[k2][2]) / 2 - z;
+    const side = unit(mx, 0.25, mz), roof = unit(mx, 1.2, mz);
+    t.v(foot[k][0], foot[k][1], foot[k][2], side, dark);
+    t.v(foot[k2][0], foot[k2][1], foot[k2][2], side, dark);
+    t.v(top[k2][0], top[k2][1], top[k2][2], side, col);
+    t.v(foot[k][0], foot[k][1], foot[k][2], side, dark);
+    t.v(top[k2][0], top[k2][1], top[k2][2], side, col);
+    t.v(top[k][0], top[k][1], top[k][2], side, col);
+    t.v(top[k][0], top[k][1], top[k][2], roof, col);
+    t.v(top[k2][0], top[k2][1], top[k2][2], roof, col);
+    t.v(peak[0], peak[1], peak[2], roof, lite);
+  }
+}
+
 // --- flat patches (into `groundPaint`) --------------------------------------------
 // A patch fading from `inner` at its middle to `edge` (a touch darker than the turf, so it never rings pale) at the
 // rim, so it has no hard line; the fan vertices carry the colours.
@@ -248,5 +280,31 @@ export function moorBeautyParts(/** @type {MoorCtx} */ ctx) {
     mossed++;
   }
 
-  return { dress: [t.geometry()], paint };
+  // MOR-3: waymark cairns beside the sheep paths and one ring of low standing
+  // stones in the open. Each stone is a 12-triangle block (the Moor's triangle
+  // ceiling is tight at its worst spot) and stays under the
+  // moor's 0.35 m low-prop ceiling, so a stone is a marker a kid can hop on,
+  // not a menhir.
+  const clearOfPaint = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => ctx.nearest(bogs, x, z) > 3.5 + r && ctx.nearest(mats, x, z) > 2.4 + r;
+  const cairns = scatter(ctx, {
+    salt: 3001, tries: 1500, want: 3, rule: { ...tight, spawn: 6 }, reach: 0.5, gap: 10,
+    ok: (/** @type {number} */ x, /** @type {number} */ z) => { const d = ctx.nearestLine(lines, x, z); return d >= 2.2 && d <= 5 && clearOfPaint(x, z, 0.5) && ctx.waterDist(x, z) > 4; },
+  });
+  for (const c of cairns) {
+    // two stones heaped: a wide one at the foot, a small one on top (at most 0.34 m)
+    stone(t, c.x, c.z, 0.24 + 0.04 * hash01(c.x, c.z, 3021), 0.2 + 0.05 * hash01(c.z, c.x, 3031), 3041, 0);
+    stone(t, c.x + 0.03, c.z, 0.15, 0.14, 3051, 0.2);
+  }
+  const ring = scatter(ctx, {
+    salt: 3101, tries: 1500, want: 1, rule: { ...tight, spawn: 8 }, reach: 2.4,
+    ok: (/** @type {number} */ x, /** @type {number} */ z) => clearOfPaint(x, z, 2.4) && ctx.nearest(cairns, x, z) > 6 && ctx.waterDist(x, z) > 6,
+  });
+  for (const c of ring) {
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + hash01(c.x, c.z, 3111) * 0.8;
+      stone(t, c.x + Math.cos(a) * 1.3, c.z + Math.sin(a) * 1.3, 0.15 + 0.03 * hash01(k, c.z, 3131), 0.27 + 0.07 * hash01(k, c.x + c.z, 3121), 3141 + k, 0);
+    }
+  }
+
+  return { dress: [t.geometry()], paint, cairns, ring };
 }

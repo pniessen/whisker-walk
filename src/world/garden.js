@@ -14,7 +14,7 @@
 // water surface (the fountain's water is a flat disc, not a body of water: `puddles` and `waters` stay
 // empty, as in the den); the hideaway cats are built by game/walkprops.js from `hideaway` below, with the
 // den cats' own code (dencats.js), so petting one works as it does there.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
 import { createGrowLife } from './gardengrow.js';
@@ -252,7 +252,7 @@ function fountain() {
   return g;
 }
 
-function appleTree(/** @type {{ x: number, z: number, s: number }} */ t, /** @type {unknown} */ wind) {
+function appleTree(/** @type {{ x: number, z: number, s: number }} */ t, /** @type {object | null | undefined} */ wind) {
   const tree = b.tree(t.x, t.z, t.s, { wind });
   const g = new THREE.Group();
   g.add(tree);
@@ -266,7 +266,7 @@ function appleTree(/** @type {{ x: number, z: number, s: number }} */ t, /** @ty
   return g;
 }
 
-function bed(/** @type {{ x: number, z: number }} */ bd, /** @type {unknown} */ wind) {
+function bed(/** @type {{ x: number, z: number }} */ bd, /** @type {object | null | undefined} */ wind) {
   const g = new THREE.Group();
   const frame = b.surfBox(2.4, 0.26, 1.3, 0x9a6a50, 'brick', 2.4, 0.26);
   frame.position.y = 0.13;
@@ -358,7 +358,7 @@ function flapBack(/** @type {THREE.Scene} */ scene) {
   scene.add(ivy);
 }
 
-function outside(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ wind) {
+function outside(/** @type {THREE.Scene} */ scene, /** @type {object | null | undefined} */ wind) {
   // beyond the kerb: a meadow and a hedge, so the open south side reads as a view and not a void
   const meadow = b.ground(60, 0x7aa65a, { surface: 'grass' });
   meadow.position.set(0, -0.04, 18);
@@ -382,9 +382,9 @@ export function createGardenLife(ctx) {
   const scene = ctx.scene;
   const still = !!ctx.reducedMotion;
   const dusk = !!ctx.dusk;
-  const sparkles = pointsOf(14, 0.1, 0xfff0b8, 0.85);
+  const sparkles = pointsOf(14, 0.1, deco(0xfff0b8, 0xffffff), 0.85);
   scene.add(sparkles);
-  const flies = dusk ? pointsOf(26, 0.16, 0xe8f08a, 0.95) : null;
+  const flies = dusk ? pointsOf(26, 0.16, deco(0xe8f08a, 0xe4f2ff), 0.95) : null;
   if (flies) scene.add(flies);
   let hopped = false;
   // the beds she plants (gardengrow.js): only on a real walk, where the walk hands the life its progression
@@ -439,7 +439,7 @@ export function createGardenLife(ctx) {
   };
 }
 
-/** @param {THREE.Scene} scene @param {{ wind?: unknown }} [opts] */
+/** @param {THREE.Scene} scene @param {{ wind?: object | null }} [opts] */
 export function build(scene, { wind } = {}) {
   b.applySky(scene, SKY.top, SKY.horizon);
   const lawn = b.ground(WALL * 2 + 2, 0x6fa052, { surface: 'grass' });
