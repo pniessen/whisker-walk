@@ -7,7 +7,7 @@
 // put. Draws no random number at run time and reads no clock (time arrives as `t`). Reduced motion: the butterflies sit still on their flowers and the fireflies hold a steady dim glow;
 // the lower rungs keep fewer of each. No light is added.
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import { mulberry32 } from '../rng.js';
 import * as P from './jungleplan.js';
 import { COL, paint, pad, dotTexture } from './jungleparts.js';
@@ -155,6 +155,7 @@ export function createJungleAir({ scene, tier = null, reducedMotion = false }) {
   Object.assign(butterflies.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(butterflies);
 
+  const flyRgb = deco([0.95, 0.85, 0.3], [0.8, 0.9, 1.0]);
   const fPos = new Float32Array(nF * 3);
   const fCol = new Float32Array(nF * 3);
   const fGeo = new THREE.BufferGeometry();
@@ -195,7 +196,7 @@ export function createJungleAir({ scene, tier = null, reducedMotion = false }) {
       }
       fPos[i * 3] = x; fPos[i * 3 + 2] = z; fPos[i * 3 + 1] = y;
       const g = (reducedMotion ? 0.45 : Math.max(0.05 + 0.35 * pull[i], Math.sin(t * 1.3 + h.ph * 3)) ** 2) * dim;
-      fCol[i * 3] = 0.95 * g; fCol[i * 3 + 1] = 0.85 * g; fCol[i * 3 + 2] = 0.3 * g;
+      fCol[i * 3] = flyRgb[0] * g; fCol[i * 3 + 1] = flyRgb[1] * g; fCol[i * 3 + 2] = flyRgb[2] * g;
     }
     fGeo.attributes.position.needsUpdate = true;
     fGeo.attributes.color.needsUpdate = true;

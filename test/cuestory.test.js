@@ -1,7 +1,7 @@
 // The place stories' cue marks (src/placestory/cuestory.js, the cue() of the Market, the Seaside, the Long Dry and Mochi): what the open step wants,
 // how the engine opens, answers and closes a step, and that with the flag off nothing is drawn.
 import { describe, it, expect, afterEach } from 'vitest';
-import { Scene } from 'three';
+import { Scene, PerspectiveCamera } from 'three';
 import { setCuesForced } from '../src/cues.js';
 import { createStoryCues } from '../src/placestory/cuestory.js';
 import { marketCue } from '../src/placestory/market/cue.js';
@@ -71,6 +71,18 @@ describe('the story cue engine', () => {
     expect(session.cuePin).toBeNull();
     eng.dispose();
     expect(scene.children.length).toBe(0);
+  });
+  it('a camera beat cut short (a second cat joins: no cue) lets go of the cat (review 2026-12-09)', () => {
+    noCanvas();
+    const { host, session } = fakeHost();
+    host.walk = { camera: new PerspectiveCamera() };
+    const eng = createStoryCues(host);
+    const c = { key: 'a', goal: { x: 40, z: 0 } };
+    for (let i = 0; i < 50 && !session.glimpseHold; i++) eng.update(0.1, { x: 0, z: 0 }, c);
+    expect(session.glimpseHold).toBe(true); // the beat holds her while the camera looks at the goal
+    eng.update(0.1, { x: 0, z: 0 }, null); // the host passes no cue while a second cat is in (afterCamera does not run)
+    expect(session.glimpseHold).toBe(false);
+    eng.dispose();
   });
   it('the Pillar comes by itself after 20 s without progress', () => {
     const { host, scene } = fakeHost();

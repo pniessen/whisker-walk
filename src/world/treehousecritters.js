@@ -7,7 +7,7 @@
 // fireflies and leaves. No light is added. Nothing is made per frame (scratch values only). The sounds ask for no audio context while muted. Stage chunk code (treehousestagebranches.js);
 // start-up never imports it. Modelled on Snowville's snowvillecritters.js.
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import * as P from './treehouseplan.js';
@@ -275,7 +275,7 @@ export function createTreehouseCritters(ctx) {
     { type: 'tl3', label: phrase('treehouse.life.firefly'), pos: new THREE.Vector3(), range: RANGES.tl3 },
   ];
   const pose = {}; const fly = {}; const leaf = {};
-  const cFly = new THREE.Color(COL.fly);
+  const cFly = new THREE.Color(deco(COL.fly, 0xe4f2ff));
   const cLeaf = [0, 1, 2].map((j) => { const c = new THREE.Color(0); for (let q = 0; q < 4; q++) c.r += new THREE.Color(LEAF_COLORS[q][j]).r * season[q], c.g += new THREE.Color(LEAF_COLORS[q][j]).g * season[q], c.b += new THREE.Color(LEAF_COLORS[q][j]).b * season[q]; return c; });
   const cFair = FAIRY_COLORS.map((h) => new THREE.Color(h));
   // the fairy lights: festoons along each deck's three rails (the south side keeps its gap), sagging between the posts, thinned to the slot count
