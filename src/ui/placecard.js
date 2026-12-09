@@ -14,6 +14,7 @@
 // line and no button.
 import { escapeHtml } from '../escapehtml.js';
 import { teaserHtml } from './placeteaser.js';
+import { storyLineOf, storyLineHtml } from './storylineseam.js';
 import { track } from '../diagnostics.js';
 
 // A place picture that fails to load is hidden (data-hide-on-error) or removed (data-remove-on-error). This
@@ -35,7 +36,7 @@ watchBrokenPictures();
 
 // The card for the region with this areaId (the island leads to the Pines, so
 // its card is the Pines'), or null when no place on the map has it.
-export function placeCardFor(worldModel, areaId, points) {
+export function placeCardFor(worldModel, areaId, points, state = null) {
   const r = worldModel?.regions?.find((x) => x.areaId === areaId);
   if (!r) return null;
   const walkable = r.status === 'built' && !r.locked;
@@ -52,7 +53,8 @@ export function placeCardFor(worldModel, areaId, points) {
     const have = Number.isFinite(Number(points)) ? Math.max(0, Math.floor(Number(points))) : 0;
     if (r.price > have) line = `${r.price} 🐾 · ${r.price - have} more 🐾 to go`;
   }
-  return { id: r.areaId, name: r.name, line, locked: !!r.locked, action, label };
+  // the story line: the same one home shows under Today's place (ui/storyline.js), once its chunk is here
+  return { id: r.areaId, name: r.name, line, locked: !!r.locked, action, label, storyLine: state ? storyLineOf(r.areaId, state) : null };
 }
 
 export function renderPlaceCardHtml(card, { picture } = /** @type {any} */ ({})) {
@@ -68,7 +70,7 @@ export function renderPlaceCardHtml(card, { picture } = /** @type {any} */ ({}))
     + `<h3 id="wm-card-name">${c.locked ? '🔒 ' : ''}${escapeHtml(c.name)}</h3>`
     + (c.townNote ? `<small class="dr-town-note">${escapeHtml(c.townNote)}</small>` : '')
     + `<p class="wm-card-line">${escapeHtml(c.line)}</p>`
-    + teaserHtml(c.story)
+    + (c.storyLine ? storyLineHtml(c.storyLine, { cls: 'wm-card-storyline' }) : teaserHtml(c.story))
     + button
     + `<button type="button" class="wm-card-close" data-dr-map-close="${id}" aria-label="Close">✕</button>`
     + '</div>';

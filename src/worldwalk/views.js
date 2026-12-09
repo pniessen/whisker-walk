@@ -3,6 +3,7 @@
 import { escapeHtml } from '../escapehtml.js';
 import { addPhrases, phrase } from '../clanphrases.js';
 import { placeCardFor } from '../ui/placecard.js';
+import { storyLineOf, storyLineHtml } from '../ui/storylineseam.js';
 import { withTeaser } from '../ui/placeteaser.js';
 import { LINES } from './words.js';
 import { progressMarks } from './model.js';
@@ -54,6 +55,7 @@ export function cardHtml(model, state, id, picture = (/** @type {string} */ _id)
     + '<div class="wwm-card-body">'
     + `<h3 id="wwm-card-name">${s.open ? '' : '🔒 '}${escapeHtml(card.name)}</h3>`
     + `<p class="wwm-card-line">${escapeHtml(s.selected && s.open ? phrase('wwm.today') : card.line)}</p>`
+    + (state ? storyLineHtml(storyLineOf(id, state), { cls: 'wm-card-storyline' }) : '') // the same story line as home's
     + marksHtml(state, id) + button + '</div>'
     + `<button type="button" class="wwm-x" data-wwm-close aria-label="${escapeHtml(phrase('wwm.close'))}">✕</button></div>`;
 }
