@@ -5,7 +5,7 @@
 // end, slow and small. The 'perch' sit, Hagrid (no folds) and reduced motion keep today's sit. The body, hips and tail root
 // are never touched; the head turns about the middle of its own box (turn.js), and gives way to a glance at something
 // (headlife.js). The slow blink is the idle life's own (idlelife.js slowBlink); this adds none. Allocates nothing.
-import { turnHeadInPlace } from './turn.js';
+import { turnHeadInPlace, primeHeadMid } from './turn.js';
 import { slotEvent, eventValues, seedOf } from './idlelife.js';
 
 export const ASK = Object.freeze({
@@ -19,7 +19,9 @@ const bell = (u) => Math.sin(Math.PI * u) ** 2; // 0 -> 1 -> 0 over an event
 /** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {boolean} reducedMotion */
 export function askPet(cat, state, t, reducedMotion) {
   const ud = cat.userData, parts = ud.parts;
-  if (state !== 'requestPet' || reducedMotion || !parts?.legs?.[0]?.userData.folds) return;
+  if (reducedMotion || !parts?.legs?.[0]?.userData.folds) return;
+  primeHeadMid(cat, parts.head); // the head's middle is measured once: in the pose she walks in, never part-way down a sit (sitdown.js)
+  if (state !== 'requestPet') return;
   const seed = (ud.idleSeed ??= seedOf(cat));
   const tilt = ASK.tilt, paw = ASK.paw;
   const give = 1 - Math.min(1, ud.headLife?.w ?? 0); // she is looking at something: her head is not hers to tilt

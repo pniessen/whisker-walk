@@ -67,6 +67,7 @@ const ease = (/** @type {number} */ dt, /** @type {number} */ tau) => 1 - Math.e
 
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _box = new THREE.Box3();
 const HEAD_MID = new WeakMap(); // head part -> its box's middle (head frame), as the bumps measure it
+/** @param {import('three').Object3D} cat @param {import('three').Object3D} head */ export const primeHeadMid = (cat, head) => { if (!HEAD_MID.has(head)) headMid(cat, head); }; // askpet.js: measured at first sight of her, in the pose she walks in
 
 /** @typedef {{ t: number, yaw: number, debt: number, h: number, s: number, p: number, tail: number, tailV: number, lean: number, ph: number, w: number, tx: number, on: boolean }} TurnRecord */
 

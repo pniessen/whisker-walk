@@ -149,14 +149,16 @@ export function createKit(/** @type {string} */ prefix) {
       if (!b) buckets.set(key, (b = { key, mat, noCast, geos: [] }));
       b.geos.push(geo);
     },
-    meshes() {
+    meshes(/** @type {((mesh: THREE.Mesh, pieces: THREE.BufferGeometry[]) => void) | undefined} */ mark = undefined) {
       return [...buckets.values()].map((b) => {
-        const m = new THREE.Mesh(dropFloors(b.geos.length === 1 ? b.geos[0] : mergeGeometries(b.geos)), b.mat);
+        const geos = b.geos.map(dropFloors); // (piece by piece, so the view fade counts each piece's own vertices: the same triangles in the same order)
+        const m = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos), b.mat);
         m.name = `${prefix}:${b.key}`;
         m.castShadow = !b.noCast;
         m.receiveShadow = true;
         Object.assign(m.userData, { noContactShadow: true, noMerge: true });
         if (b.noCast) m.userData.noCast = true;
+        mark?.(m, geos);
         return m;
       });
     },
