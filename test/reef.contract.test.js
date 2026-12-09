@@ -662,3 +662,99 @@ describe('pass 7', () => {
     });
   });
 });
+
+// ---------- REF-4: the lab's dressing (reeflabdress.js) ----------
+const { readFileSync } = await import('node:fs');
+const { gzipSync } = await import('node:zlib');
+const { readSource } = await import('./helpers/readsrc.js');
+const { createProgression } = await import('../src/progression.js');
+const L = await import('../src/world/reeflabplan.js');
+const LD = await import('../src/world/reeflabdress.js');
+const { memoryStorage } = await import('./helpers/storage.js');
+const LAB_GZ_CEILING_KB = 60; // the lab stage's sources gzipped together (CEILING_KB below is set after the first measure)
+
+describe('REF-4: the Sealab dressing (glow pools, notes, bubbling jars)', () => {
+  const lab = (tier) => { const sc = new THREE.Scene(); const placed = build(sc, tier ? { water: { quality: tier } } : undefined); return { sc, placed }; };
+  const arr = (sc, n) => Array.from(sc.getObjectByName(n).geometry.attributes.position.array);
+  const tris = (sc, n) => sc.getObjectByName(n).geometry.attributes.position.count / 3;
+  const LOW = { name: 'low', shadows: false, rung: 3 };
+
+  it('adds no mesh, no light and no collider: the same eight lab meshes, one light, the same colliders', () => {
+    const { sc } = lab();
+    const names = []; let lights = 0;
+    sc.traverse((o) => { if (o.isMesh && o.name.startsWith('lab:')) names.push(o.name); if (o.isPointLight) lights++; });
+    expect(names.sort()).toEqual(['lab:detail', 'lab:fixtures', 'lab:glass', 'lab:glow', 'lab:hatch', 'lab:hull', 'lab:roof', 'lab:walls']);
+    expect(lights).toBe(1);
+    expect(L.labColliders().length).toBe(L.wallColliders().length + L.PROP_COLLIDERS.length + 1);
+    const text = readSource('src/world/reeflabdress.js');
+    expect(text).not.toMatch(/Math\.random|Date\.now|new Date|performance\.now|PointLight|new THREE\.Mesh\b|Collider|ShaderMaterial|CanvasTexture/);
+    expect(text).toMatch(/^import \* as L from '\.\/reeflabplan\.js';$/m);
+  });
+  it('the pieces are the same on two builds, and dress something on the high rung', () => {
+    const a = lab(); const b = lab();
+    for (const n of ['lab:fixtures', 'lab:detail', 'lab:glass', 'lab:glow']) expect(arr(a.sc, n), n).toEqual(arr(b.sc, n));
+    expect(LD.labDressSpots()).toEqual(LD.labDressSpots());
+    expect(LD.labBeads()).toEqual(LD.labBeads());
+    const kinds = new Set(LD.labDressSpots().map((s) => s.kind));
+    expect([...kinds].sort()).toEqual(['clip', 'jar', 'note', 'pool']);
+    expect(LD.labDressSpots().filter((s) => s.kind === 'pool')).toHaveLength(3); // one before each tank
+    const jars = LD.labDressSpots().filter((s) => s.kind === 'jar').length;
+    expect(jars).toBeGreaterThanOrEqual(4); expect(jars).toBeLessThanOrEqual(5);
+    expect(a.sc.getObjectByName('lab:glow').userData.beads.specs).toHaveLength(LD.labBeads().length);
+  });
+  it('nothing lies on a path, a job spot, a crew hook or a doorway', () => {
+    const HOOKS = [[0.05, -37.5], [0.05, -36.85], [0.05, -36.2]]; // the crew's wetsuits (reeflabparts.js)
+    const spots = [...L.FUSE_SPOTS.filter((f) => f.inside), L.BUNK_SPOT, L.DOME_BENCH, L.PANEL, ...HOOKS.map(([x, z]) => ({ x, z }))];
+    const door = (d, x, z, m) => (d.axis === 'x' ? Math.abs(x - d.x) < d.w / 2 + m && Math.abs(z - d.z) < m : Math.abs(z - d.z) < d.w / 2 + m && Math.abs(x - d.x) < m);
+    const route = [[8.8, -37.1], [15.6, -35.0]]; // hall 2's doorway to the dome's: the way across the aquarium hall
+    const along = (x, z) => { const [[x0, z0], [x1, z1]] = route; const t = Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2))); return Math.hypot(x - (x0 + t * (x1 - x0)), z - (z0 + t * (z1 - z0))); };
+    for (const s of LD.labDressSpots()) {
+      const reach = s.kind === 'pool' ? Math.max(s.rx, s.rz) : 0.2;
+      for (const p of spots) expect(s.kind === 'pool' ? Math.hypot((s.x - p.x) / (s.rx + 0.4), (s.z - p.z) / (s.rz + 0.4)) : Math.hypot(s.x - p.x, s.z - p.z) / (reach + 0.5), `${s.kind} ${s.i} near a spot`).toBeGreaterThan(1); // (a pool is an ellipse)
+      for (const d of L.DOORS) expect(door(d, s.x, s.z, reach + 0.1), `${s.kind} ${s.i} in doorway ${d.id}`).toBe(false);
+      if (s.kind === 'pool') expect(along(s.x, s.z), 'pool on the route').toBeGreaterThan(s.rz + 0.3);
+      else if (s.y < 0.3) expect(along(s.x, s.z), `${s.kind} ${s.i} on the route`).toBeGreaterThan(0.5);
+      expect(L.roomAt(s.x, s.z), `${s.kind} ${s.i} inside the aquarium hall`).toBe('aquarium');
+    }
+  });
+  it('the low tier draws fewer jars, beads and pieces', () => {
+    expect(LD.labDressSpots(true).length).toBeLessThan(LD.labDressSpots().length);
+    expect(LD.labBeads(true).length).toBeLessThan(LD.labBeads().length);
+    expect(LD.labBeads(true).length).toBeGreaterThan(0);
+    const hi = lab(); const low = lab(LOW);
+    expect(low.sc.getObjectByName('lab:glow').userData.beads.specs.length).toBeLessThan(hi.sc.getObjectByName('lab:glow').userData.beads.specs.length);
+    for (const n of ['lab:glow', 'lab:glass', 'lab:detail']) expect(tris(low.sc, n), n).toBeLessThan(tris(hi.sc, n));
+  });
+  it('the beads rise on a loop and start again, still half-way up under reduced motion, never over the jar', () => {
+    for (const b of LD.labBeads()) {
+      expect(LD.labBeadAt(b, 0)).toEqual({ dx: 0, dy: 0, dz: 0 });
+      const y0 = b.y + LD.BEADS.h * (b.ph - Math.floor(b.ph));
+      for (let t = 0; t < 120; t += 0.7) { const o = LD.labBeadAt(b, t); expect(y0 + o.dy).toBeGreaterThanOrEqual(b.y - 1e-9); expect(y0 + o.dy).toBeLessThanOrEqual(b.y + LD.BEADS.h + 1e-9); expect(Math.abs(o.dx)).toBeLessThan(0.03); }
+    }
+    const run = (reducedMotion) => {
+      const sc = new THREE.Scene(); const placed = build(sc);
+      const player = { floatY: 0, halt() {}, setFloat() {}, clearFloat() {}, setCameraZoom() {}, floatRow: { floatMax: 2.2, rise: 1.2, sink: 0.6 }, cameraZoomStep: 1 };
+      const life = placed.life({ scene: sc, progression: createProgression(memoryStorage()), player, reducedMotion, visits: 1, doc: null });
+      const cat = new THREE.Group(); const cam = new THREE.PerspectiveCamera(); const o = L.HATCH.outside; cat.position.set(o.x + 1, 0, o.z);
+      let t = 0; const tick = (n) => { for (let i = 0; i < n; i++) { t += 1 / 60; life.update(1 / 60, t, cat.position, cam, { cat }); } };
+      life.update(1 / 60, 0, cat.position, cam, { cat }); life.promptAt(cat.position); life.interact(); tick(90);
+      const g = sc.getObjectByName('lab:glow'); const { start, verts, specs } = g.userData.beads;
+      const take = () => Float32Array.from(g.geometry.attributes.position.array.subarray(start * 3, (start + verts * specs.length) * 3));
+      const first = take(); tick(240); const later = take(); const inside = life.lab.inside; life.dispose();
+      return { inside, same: first.every((v, i) => v === later[i]) };
+    };
+    const live = run(false); const still = run(true);
+    expect(live.inside).toBe(true); expect(live.same).toBe(false);
+    expect(still.inside).toBe(true); expect(still.same).toBe(true);
+  });
+  it('the lab stage chunk stays under its ceiling and stage A (the Reef\'s own chunk) is not touched by the dressing', () => {
+    const labFiles = ['reefstagelab', 'reeflabplan', 'reeflabparts', 'reeflabhull', 'reeflablive', 'reeflabstory', 'reeflabshow', 'reeflabshowdraw', 'reeflabcritters', 'reeflabtravel', 'reeflabwords', 'reeflabdress'];
+    const gz = gzipSync(Buffer.from(labFiles.map((f) => readFileSync(`src/world/${f}.js`, 'utf8')).join('\n'))).length / 1024;
+    expect(gz).toBeLessThan(LAB_GZ_CEILING_KB); // sources gzipped together (the build's own figure, minified, is lower); the stage's own ceiling is 65 kB in scripts/buildjson.mjs
+    for (const f of ['reef', 'reefparts', 'reefkit', 'reefdecor', 'reefair', 'reefplan', 'reefstages']) {
+      let text = ''; try { text = readFileSync(`src/world/${f}.js`, 'utf8'); } catch { /* not a file of this tree */ }
+      expect(text, f).not.toMatch(/reeflabdress|drawLabDressing/);
+    }
+    expect(readFileSync('src/world/reeflabparts.js', 'utf8')).toMatch(/from '\.\/reeflabdress\.js'/); // only the lab's own file calls it
+  });
+});
