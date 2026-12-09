@@ -5,7 +5,7 @@ import { HINT_DOT } from '../src/game/walkcards.js';
 import { DEFAULT_LOOK, presetFor } from '../src/customcats.js';
 import { summaryCheer, countUp, bestWalkConfetti, prefersReducedMotion, summaryStatsHtml, settingsSwitchHtml } from '../src/ui/screencards.js';
 import { readFileSync } from 'node:fs';
-import { readSource } from './helpers/readsrc.js';
+import { readSource, readHome } from './helpers/readsrc.js';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -202,7 +202,7 @@ describe('walk summary markup (walk.js source)', () => {
 
 describe('Settings: switches, soft sliders, pill selects', () => {
   const css = () => readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
-  const hb = () => readSource('src/ui/homebase.js');
+  const hb = () => readHome();
   // The body of the first rule whose selector list contains `sel`.
   const rule = (sel) => {
     const s = css();
@@ -224,7 +224,7 @@ describe('Settings: switches, soft sliders, pill selects', () => {
     const s = hb();
     // Both halves of the old Settings: Sound & controls, then Game settings.
     const at = s.indexOf('function renderControls');
-    const body = s.slice(at, s.indexOf('const renderFriendCode', at));
+    const body = s.slice(at, s.indexOf('Object.assign(H, { renderControls', at)); // (the end of the settings view part: the old text ran to renderFriendCode)
     expect(body).not.toContain('type="checkbox"');
     const adv = readSource('src/ui/settingsadvanced.js') + readSource('src/ui/settingsmaker.js');
     for (const id of ['set-muted', 'set-left-handed', 'set-reduced-motion', 'set-hide-chat']) expect(body).toMatch(new RegExp(`settingsSwitchHtml\\('${id}', `));

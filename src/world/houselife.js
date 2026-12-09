@@ -133,11 +133,12 @@ const TELEPORT = 25; // m/s: no ball rolls this fast
 // which of the two secret doors stand open (the library's bookcase, the kids' wardrobe), as toyStop reads them
 const DOORS = [false, true].map((a) => [false, true].map((b) => Object.freeze({ secretOpen: a, wardrobeOpen: b })));
 
-export function createHouseLife(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeof import('./house.js').build>} */ house, {
+export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @type {object} */ houseArg, {
   reducedMotion = false, log = null, audio = null, toy = null, colliders = [], now, dusk = false, tier = null, rain = null, sun = null, fill = null, mood: moodForce = null, holidayDecor = 'auto', jobActive = false, jobFlags = null,
 } = /** @type {any} */ ({})) {
+  const scene = /** @type {THREE.Scene} */ (sceneArg); const house = /** @type {import('../types/houselife.js').LifeHouse} */ (houseArg);
   const { sections, sectionMeshes, panes } = house;
-  const P = house.plan ?? OLD_HOUSE_PLAN; // the plan this house was built from (house.js)
+  const P = house.plan ?? /** @type {NonNullable<typeof house.plan>} */ (OLD_HOUSE_PLAN); // the plan this house was built from (house.js)
   const lid = house.lid ? createCellarLid(house.lid, sections) : null;
   const lidMeshes = lid ? house.lidMeshes ?? [] : [];
   const sink = createWallSink(sections, { reducedMotion, covers: lid ? lid.covers : null });
@@ -151,8 +152,8 @@ export function createHouseLife(/** @type {THREE.Scene} */ scene, /** @type {Ret
   const meshes = ids.map((/** @type {string} */ id) => sectionMeshes.get(id) ?? null);
   const paneLists = ids.map((/** @type {string} */ id) => panes.get(id) ?? NO_PANES);
   const bases = sections.map((/** @type {{ base: number }} */ s) => s.base);
-  const paneRest = paneLists.map((/** @type {THREE.Object3D[]} */ list) => list.map((/** @type {THREE.Object3D} */ p) => p.position.y)); // each pane's standing height
-  const paneZone = paneLists.map((/** @type {THREE.Object3D[]} */ list) => list.map((/** @type {THREE.Object3D} */ p) => p.userData.paneZone ?? null)); // a wing pane is shown with its zone
+  const paneRest = paneLists.map((/** @type {readonly THREE.Object3D[]} */ list) => list.map((/** @type {THREE.Object3D} */ p) => p.position.y)); // each pane's standing height
+  const paneZone = paneLists.map((/** @type {readonly THREE.Object3D[]} */ list) => list.map((/** @type {THREE.Object3D} */ p) => p.userData.paneZone ?? null)); // a wing pane is shown with its zone
   const view = {};
   const view2 = {}, pos2 = { x: 0, y: 0, z: 0 }; // couch play's second cat: its own view of the same camera, and its floor
   const second = (/** @type {typeof NONE} */ partners) => { for (let i = 0; i < partners.length; i++) if (partners[i].local && partners[i].group) return partners[i].group.position; return null; };
@@ -440,7 +441,7 @@ export function createHouseLife(/** @type {THREE.Scene} */ scene, /** @type {Ret
         m.scale.y = 1;
         m.visible = true;
       }
-      paneLists.forEach((/** @type {THREE.Object3D[]} */ list, /** @type {number} */ i) => list.forEach((/** @type {THREE.Object3D} */ p, /** @type {number} */ k) => {
+      paneLists.forEach((/** @type {readonly THREE.Object3D[]} */ list, /** @type {number} */ i) => list.forEach((/** @type {THREE.Object3D} */ p, /** @type {number} */ k) => {
         p.visible = true;
         p.scale.y = 1;
         p.position.y = paneRest[i][k];

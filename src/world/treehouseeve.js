@@ -13,7 +13,7 @@ import { activeHolidays, nightOf } from '../holidays.js';
 /** @typedef {{ dawn: number, night: number, noon: number, gold: number }} DayHours */
 /** @typedef {{ dusk: number, dim?: number, night?: number, rh: object | null, sway: number, pulse: number, lit?: (b: number, p: number) => number }} EveFrame */
 /** @typedef {{ x: number, y: number, z: number }} EveXyz */
-/** @typedef {{ S: object, M: object, G: object, put: (pool: object, i: number, x: number, y: number, z: number, r: number, g: number, b: number, a: number) => void, o: Record<string, number>, L: EveLayout, still: boolean, sd: number, fest: Fest, railAt: (b: number, p: number, off: number, out: EveXyz) => void, trees: { x: number, z: number, r: number }[], windows: EveXyz[], decks: readonly { x: number, y: number, z: number, w: number, d: number }[], ground?: { y?: (x: number, z: number) => number } | null, catAt?: EveXyz, seed?: number, forced?: 'on' | 'off' | null }} EveHost what the Treehouse hands createEve */
+/** @typedef {{ S: object, M: object, G: object, put(pool: never, i: number, x: number, y: number, z: number, r: number, g: number, b: number, a: number): void, o: Record<string, number>, L: object, still: boolean, sd: number, fest: Fest, railAt: (b: number, p: number, off: number, out: EveXyz) => void, trees: { x: number, z: number, r: number }[], windows: EveXyz[], decks: readonly { x: number, y: number, z: number, w: number, d: number }[], ground?: { y?: (x: number, z: number) => number } | null, catAt?: EveXyz, seed?: number, forced?: string | null }} EveHost what the Treehouse hands createEve */
 const TAU = Math.PI * 2;
 const fr = (/** @type {number} */ v) => v - Math.floor(v);
 const sm = (/** @type {number} */ u) => { const t = u < 0 ? 0 : u > 1 ? 1 : u; return t * t * (3 - 2 * t); };
@@ -55,7 +55,7 @@ export function planEve(/** @type {{ sd: number, fest: Fest, n: (v: number) => n
 }
 
 /** the weather event at the walk's time: { on 0..1, age } (pure). forced: 'on' | 'off' | null; roll thresholds follow the day-part so a shower likes the afternoon and a mist the dawn. */
-export function eventAt(/** @type {number} */ t, /** @type {{ seed?: number, rh: DayHours, sd: number, forced?: 'on' | 'off' | null }} */ { seed = 0, rh, sd, forced = null }) {
+export function eventAt(/** @type {number} */ t, /** @type {{ seed?: number, rh: DayHours, sd: number, forced?: string | null }} */ { seed = 0, rh, sd, forced = null }) {
   if (forced === 'off') return { on: 0, age: 0 };
   if (forced === 'on') { const a = t % (LIFE + 10); return { on: sm(a / 8) * (1 - sm((a - (LIFE - 12)) / 12)), age: a }; }
   const k = Math.floor(t / SLOT); const thr = 0.15 + 0.2 * (sd === 2 ? rh.dawn + 0.4 * rh.night : 0.6 * rh.noon + rh.gold);
@@ -66,7 +66,7 @@ export function eventAt(/** @type {number} */ t, /** @type {{ seed?: number, rh:
 
 /** createEve(h) -> { draw(t, f), counts }. h: { S, M, G, put, away, o (the offsets), L (the plan), still, sd, fest, ground, railAt, trees, windows, frost, wx }; f: { dusk, dim, night, rh, sway, pulse } */
 export function createEve(/** @type {EveHost} */ h) {
-  const { S, M, G, put, o, L, still, sd, fest, railAt, trees, windows } = h; const live = { x: 0, y: 0, z: 0 };
+  const { S, M, G, o, still, sd, fest, railAt, trees, windows } = h; const L = /** @type {EveLayout} */ (h.L); const put = /** @type {(pool: object, i: number, x: number, y: number, z: number, r: number, g: number, b: number, a: number) => void} */ (h.put); const live = { x: 0, y: 0, z: 0 };
   let gk = 1; // the caps' gate, eased
   const gy = (/** @type {number} */ x, /** @type {number} */ z) => (h.ground?.y ? h.ground.y(x, z) : 0);
   const out = { wx: 0, age: 0, winter: 0 }; const bow = { on: false, x: 0, y: 0, z: 0 }; const hd = { x: 0, z: -1 }; let px = /** @type {number | null} */ (null); let pz = 0;

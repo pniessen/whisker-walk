@@ -67,7 +67,15 @@ export function neutralise(text) {
 export function readSource(relPath) {
   const clean = relPath.replace(/^(\.\.\/|\.\/)+/, '');
   const text = neutralise(readFileSync(new URL(clean, ROOT), 'utf8'));
+  if (clean === 'src/main.js') return withInitParts(text);
   return clean === 'src/game/walk.js' ? inlineWalkParts(text) : text;
+}
+
+// init() in main.js is wired in these modules too (src/boot/): each is a block lifted out unchanged, called from init() where it stood.
+// A pin on main.js reads the wiring as it was, so the text of the lifted blocks follows main.js (same assertions, same strength).
+export const INIT_PARTS = ['sound', 'controls', 'systems', 'lifecycle', 'guidance'].map((n) => `src/boot/${n}.js`);
+function withInitParts(text) {
+  return text + INIT_PARTS.map((f) => '\n' + neutralise(readFileSync(new URL(f, ROOT), 'utf8'))).join('');
 }
 
 // Engineering review F: startWalk's blocks live in these modules now (game/walk*.js), each a function lifted out
@@ -98,4 +106,11 @@ export function inlineWalkParts(text) {
     }
   }
   return out;
+}
+
+// The home screen's source: createHomeBase is split across src/ui/homebase.js and the home*.js parts (state, flair, colony, cloud sheets, settings view,
+// cards, nearby, moments, nav, menu, render) and the click handlers. Pins on its wiring read them together.
+export const HOME_FILES = ['homebase', 'homebasestate', 'homeflair', 'homecolony', 'homecloudsheets', 'homesettingsview', 'homecards', 'homenearby', 'homemoments', 'homenav', 'homemenu', 'homerender', 'homebaseclick', 'hometogetherclick', 'homesettingsclick'];
+export function readHome() {
+  return HOME_FILES.map((f) => readSource(`src/ui/${f}.js`)).join('\n');
 }
