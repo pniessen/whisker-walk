@@ -221,8 +221,9 @@ export function collector() {
       c.applyMatrix4(mat); parts.push(c);
     },
     get count() { return parts.length; },
-    merged() {
+    merged(/** @type {THREE.BufferGeometry[] | undefined} */ keep = undefined) {
       const flat = parts.map((x) => (x.index ? x.toNonIndexed() : x));
+      keep?.push(...flat); // (the view fade reads each piece's place and size)
       const g = mergeGeometries(flat, false);
       for (const x of parts) x.dispose();
       for (const x of flat) x.dispose();
@@ -294,7 +295,7 @@ export const finishMesh = (/** @type {string} */ name, /** @type {THREE.BufferGe
 // THE PALMS: a ringed trunk with a slight lean, a crown of arched fronds and a tuft of young ones standing up.
 const PALM_FROND = memo(() => frondGeometry({ len: 3.9, width: 0.5, segs: 7, rise: 0.75, droop: 2.0, fold: 0.3, jag: 0.38, base: 0x2f6b34, tip: 0x62a74c }));
 const PALM_YOUNG = memo(() => frondGeometry({ len: 2.2, width: 0.26, segs: 5, rise: 1.35, droop: 0.9, fold: 0.3, jag: 0.3, base: 0x3f8a3c, tip: 0x85c25a }));
-export function palms() {
+export function palms(/** @type {((mesh: THREE.Mesh, pieces: THREE.BufferGeometry[]) => void) | undefined} */ mark = undefined) {
   const col = collector();
   const m = new THREE.Matrix4();
   P.PALM_SPOTS.forEach(([x, z, h], k) => {
@@ -321,7 +322,7 @@ export function palms() {
     // a hanging bunch of dates under the crown
     col.add(tint(new THREE.IcosahedronGeometry(0.2, 0).scale(1, 1.4, 1), 0xb8742f), cx, cy - 0.35, cz, { yaw: a0(k) });
   });
-  return finishMesh('ghPalms', col.merged(), { cast: true, material: swayMat() });
+  return marked('ghPalms', col, { cast: true, material: swayMat() }, mark);
 }
 const a0 = (/** @type {number} */ k) => k * 1.3;
 
@@ -340,7 +341,15 @@ const BIRD_BOAT = memo(() => (() => { const g = new THREE.ConeGeometry(0.07, 0.5
 const BIRD_ORANGE = memo(() => frondGeometry({ len: 0.42, width: 0.1, segs: 2, rise: 0.75, droop: 0.2, fold: 0.1, base: 0xf08a1c, tip: 0xffb23a, belly: 0.5 }));
 const BIRD_BLUE = memo(() => frondGeometry({ len: 0.34, width: 0.07, segs: 2, rise: 0.7, droop: 0.1, fold: 0.1, base: 0x3a58b8, tip: 0x5a82e0, belly: 0.5 }));
 
-export function foliage() {
+// A mesh of the collector's pieces, shown to the view fade (greenhousefade.js) when one is given.
+function marked(/** @type {string} */ name, /** @type {ReturnType<typeof collector>} */ col, /** @type {Parameters<typeof finishMesh>[2]} */ how, /** @type {((mesh: THREE.Mesh, pieces: THREE.BufferGeometry[]) => void) | undefined} */ mark) {
+  const pieces = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const mesh = finishMesh(name, col.merged(pieces), how);
+  mark?.(mesh, pieces);
+  return mesh;
+}
+
+export function foliage(/** @type {((mesh: THREE.Mesh, pieces: THREE.BufferGeometry[]) => void) | undefined} */ mark = undefined) {
   const col = collector();
   const radial = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ n, /** @type {{ yaw0?: number, scale?: number, tilt?: number, jit?: number, seed?: number }} */ { yaw0 = 0, scale = 1, tilt = 0, jit = 0.2, seed = 0 } = {}) => {
     for (let i = 0; i < n; i++) {
@@ -435,7 +444,7 @@ export function foliage() {
   }
   lawnDetail(col);
   hallBlooms(col, fernClumps());
-  return finishMesh('ghFoliage', col.merged(), { material: swayMat() });
+  return marked('ghFoliage', col, { material: swayMat() }, mark);
 }
 
 // Fern clumps: along the hall's walls (out of the doors' way and the benches') and at each palm's foot.

@@ -43,7 +43,15 @@ Exactly (b) above. A diet PR does not edit these files at all.
 
 0. Tooling, the baseline and this page (no test changes).
 1-3. Beauty-pass files folded into one contract file per area (`<area>.contract.test.js`), rows instead of files.
-4. Grids sampled on pull requests, the full grid nightly.
-5. Later: duplicates found by per-test coverage.
+4. Grids sampled on pull requests, the full grid nightly (done). `grid()` plus `cover()` / `gridCover()` in
+   `test/helpers/grid.js`: a PR runs the first and last rows, a covering set (every breed, item, state and build at least
+   once) and a seeded sample; `WW_TEST_GRID=full` runs everything. Sampled: the cat-by-item-by-build grids (catmodel's item
+   rows, catcape and its sweeps through `test/helpers/cape.js`, catballoon, cathats, catsit, catsitupright (+ .items), catnap,
+   catface3's option rows, foundwearfit and holidaywear's per-outfit shape loops, errandhopplay's skill sets). Not sampled: the
+   protected list, progression, and the place-by-spot files (foundspots, errandspots, greenhousesolid, water, interactions),
+   whose rows are distinct world facts, not combinations.
+5. Duplicates found by per-file coverage: `node scripts/testdup.mjs` (`--run`, then `--analyze --report`) lists test
+   files whose coverage over src/ another file already has. First report, a report only (nothing removed):
+   `docs/test-diet-duplicates.md`. The next step takes it.
 
 New beauty passes add rows to their area's contract file, not a new test file.

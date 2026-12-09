@@ -44,6 +44,7 @@ const DEN_CAT_PET_RANGE = 2.2;
 // v21 3b Task 10: how close a perched cat must be to something on its ledge to knock it off.
 const KNOCK_REACH = 1.0;
 const _vpos = new THREE.Vector3(); // scratch for villagerPos
+const _to = new THREE.Vector3(); // scratch for scanWorld bearings
 
 function scanWorld(s, catP, k) {
   const { progression, log, player, claimFoundGift, maybeScuffle } = k;
@@ -58,7 +59,7 @@ function scanWorld(s, catP, k) {
     // (GOAT_SPOT), and while it bounds too. Every other critter: 6 m, still.
     const goat = c.type === 'goat';
     if (!c.spottable || (c.fleeing && !goat)) continue;
-    const to = c.group.position.clone().sub(catP).setY(0);
+    const to = _to.copy(c.group.position).sub(catP).setY(0);
     if (to.length() < (goat ? GOAT_SPOT : 6) && to.normalize().dot(player.forward()) > 0.5) {
       if (log.awardOnce('critter', `spot-${c.id}`, critterLabel(c)) > 0) progression.recordSighting(c.type);
     }
@@ -89,7 +90,7 @@ function scanWorld(s, catP, k) {
     }
   }
   for (const stray of s.strayCats.strays) {
-    const to = stray.group.position.clone().sub(catP).setY(0);
+    const to = _to.copy(stray.group.position).sub(catP).setY(0);
     if (to.length() < 6 && to.normalize().dot(player.forward()) > 0.5) {
       log.awardOnce('critter', `spot-${stray.id}`, 'a wandering stray cat');
     }
@@ -127,7 +128,7 @@ function scanWorld(s, catP, k) {
   }
   for (const sec of s.secrets.list) {
     if (!sec.group.visible) continue;
-    const to = sec.group.position.clone().sub(catP).setY(0);
+    const to = _to.copy(sec.group.position).sub(catP).setY(0);
     if (to.length() < sec.spotRange && to.normalize().dot(player.forward()) > 0.5) {
       log.awardOnce(sec.award, sec.key, sec.label);
     }

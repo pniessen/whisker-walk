@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createBackStack, walkBackAction, padBackAction, posOf, BACK_KEY, attachBackStack } from '../src/ui/backstack.js';
-import { readSource } from './helpers/readsrc.js';
+import { readSource, readHome } from './helpers/readsrc.js';
 
 // A tab's history: entries with a state, a cursor, and popstate delivered
 // only when flush() is called (as a browser delivers it later, not inside go()).
@@ -349,7 +349,7 @@ describe('attachBackStack', () => {
 
 describe('wiring', () => {
   const main = readSource('src/boot/backwiring.js'); // the stack's wiring moved here from init() in main.js (review F)
-  const home = readSource('src/ui/homebase.js');
+  const home = readHome();
   it('main.js attaches the stack to the home screen and the walk', () => {
     expect(main).toMatch(/attachBackStack\(\{/);
     expect(main).toMatch(/homebase\.depth\(\)/);
@@ -358,7 +358,7 @@ describe('wiring', () => {
   });
   it('the sheet\'s Back button and the browser\'s Back share one handler', () => {
     expect(home).toMatch(/closest\?\.\('#hb-back'\)\) \{\s*sheetBack\(\);/);
-    expect(home).toMatch(/if \(openSheet\) \{ sheetBack\(\); return true; \}/);
+    expect(home).toMatch(/if \(S\.openSheet\) \{ sheetBack\(\); return true; \}/);
   });
   it('nothing in src changes the address', () => {
     const src = readSource('src/ui/backstack.js');
