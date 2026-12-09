@@ -3,12 +3,10 @@ import { hash01 } from '../world/hashmath.js';
 import { withLocalUuids } from '../world/localuuids.js';
 import { bothSidesLit } from '../world/dressing.js';
 import { createStreamer, tileSeed, LAYERS } from '../world/strips.js';
-import { mergeStaticProps } from './mergeprops.js';
-import { assignShadowCastersFor, trimShadowCasters } from './rig.js';
-import { findOccluders } from '../fightcam.js';
-import { itemOwners, tileOf } from './tilesplit.js';
-import { createRuns } from './runs.js';
 import { standInOf, proxiesOf, createStandIns } from './standins.js';
+import { indexCore, warmCore, triangleCount } from './stripcore.js';
+import { createStripTrees } from './striptrees.js';
+import { stripCounts } from './stripcounts.js';
 /** @import * as S from '../types/strips.js' */ /** @import { XZ, MeshNode } from '../types/render.js' */
 // =============================================================================
 // Strip tiles, drawn (bigger areas; the arithmetic is world/strips.js).
@@ -251,16 +249,6 @@ function writerGeometry(/** @type {S.TriWriter} */ w) {
 
 const SMALL_SEED = 733; // the hash salt base of the small things' own shapes
 
-function triangleCount(/** @type {THREE.Object3D} */ obj) {
-  let n = 0;
-  obj.traverse((/** @type {MeshNode} */ o) => {
-    if (!o.isMesh || !o.geometry) return;
-    const g = o.geometry;
-    n += (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3;
-  });
-  return n;
-}
-
 /**
  * createStripTiles(scene, { strips, wind, treeFade, decals, occluders, tier, reducedMotion, now })
  *
@@ -304,49 +292,8 @@ export function createStripTiles(/** @type {THREE.Scene} */ scene, /** @type {S.
   const key = (/** @type {S.Strip} */ strip, /** @type {S.Tile} */ tile, /** @type {S.Layer} */ layer) => `${strip.id}|${tile.index}|${layer.id}`;
   const runKey = (/** @type {S.Strip} */ strip, /** @type {S.Tile} */ tile) => `${strip.id}|${tile.index}`;
 
-  // --- the core: what is already in the scene, by slot ------------------------------
-  // core[stripId] = { trees: Map(slotKey -> [Group]), runs: Map(slotKey -> [runs]),
-  // meshes: [{ mesh, runs }], proxies: Map(slotKey -> [part]), triangles:
-  // Map(slotKey -> n) }. A tagged merged mesh keeps its vertices and is drawn in
-  // runs, one per tile (render/runs.js): one draw however many tiles are near.
-  /** @type {Map<string, S.CoreRecord>} */ const core = new Map();
-  const coreTree = (/** @type {S.Strip} */ strip, /** @type {number} */ tile) => `${strip.id}|${tile}|trees`;
-  const layerIdsOf = (/** @type {S.Strip} */ strip) => strip.layerIds ?? (strip.prebuilt ? ['fine', 'small', 'trees'] : ['small', 'trees']);
-  const prebuilt = strips.filter((/** @type {S.Strip} */ s) => s.prebuilt);
-  for (const strip of prebuilt) core.set(strip.id, { trees: new Map(), runs: new Map(), meshes: [], proxies: new Map(), triangles: new Map() });
-  // a tagged thing goes to the first core stream that has its layer
-  const streamFor = (/** @type {string} */ layerId) => prebuilt.find((/** @type {S.Strip} */ s) => layerIdsOf(s).includes(layerId));
-  const push = /** @type {<K, V>(map: Map<K, V[]>, k: K, o: V) => void} */ ((map, k, o) => { let l = map.get(k); if (!l) map.set(k, (l = [])); l.push(o); });
-  for (const o of /** @type {THREE.Mesh[]} */ (prebuilt.length ? scene.children.filter((/** @type {THREE.Object3D} */ c) => c.userData.stream === 'trees' || c.userData.stream === 'small') : [])) {
-    if (o.userData.stream === 'trees') {
-      const strip = streamFor('trees');
-      if (!strip) continue;
-      const rec = /** @type {S.CoreRecord} */ (core.get(strip.id));
-      const k = coreTree(strip, tileOf(strip.tiles, o.position.x, o.position.z));
-      o.userData.streamSlot = k;
-      push(rec.trees, k, o);
-      rec.triangles.set(k, (rec.triangles.get(k) ?? 0) + triangleCount(o));
-      continue;
-    }
-    const layerId = o.userData.streamLayer ?? 'small';
-    const strip = streamFor(layerId);
-    if (!strip || !o.isMesh || Array.isArray(o.material) || o.geometry.groups.length > 1) continue; // drawn whole, as it was
-    const rec = /** @type {S.CoreRecord} */ (core.get(strip.id));
-    withLocalUuids(`${strip.areaId}|${strip.id}|runs|${o.name}`, () => {
-      const items = /** @type {(XZ & { r?: number })[]} */ (o.userData.streamItems ?? []);
-      const reach = o.userData.streamReach ?? 1.2;
-      o.updateMatrixWorld(true);
-      const identity = o.matrixWorld.equals(IDENTITY);
-      const owners = itemOwners(o.geometry, identity ? null : o.matrixWorld, items, reach);
-      const itemKey = items.map((/** @type {XZ} */ it) => `${strip.id}|${tileOf(strip.tiles, it.x, it.z)}|${layerId}`);
-      // the far proxies first, from the index as it was built
-      for (const [k, part] of proxiesOf(o, items, { reach, owners, keyOf: (/** @type {number} */ i) => itemKey[i] })) push(rec.proxies, k, part);
-      const runs = createRuns(o, (/** @type {number} */ t) => (owners[t] >= 0 ? itemKey[owners[t]] : null));
-      o.userData.streamRuns = true;
-      rec.meshes.push({ mesh: o, runs });
-      for (const k of runs.keys()) { push(rec.runs, k, runs); rec.triangles.set(k, (rec.triangles.get(k) ?? 0) + runs.triangles(k)); }
-    });
-  }
+  // What of the area's core is already in the scene, by slot (stripcore.js).
+  const { core, coreTree, layerIdsOf } = indexCore(scene, strips);
 
   // --- the stand-ins: every tree and every small thing of every stream, a run
   // per slot --------------------------------------------------------------------------
@@ -374,38 +321,7 @@ export function createStripTiles(/** @type {THREE.Scene} */ scene, /** @type {S.
   for (const g of groups) standIns.show(g.key, true);
   scene.add(standIns.mesh);
 
-  // Walk start: the shared material would otherwise compile its shader on the
-  // frame the first tile appears (a stutter on a phone), and so would a core
-  // tree or run mesh never yet drawn. Everything streamed is shown for
-  // `compile` (walk.js: renderer.compile), then hidden again; one hidden
-  // triangle wears the strip material. The strip trees need no such thing:
-  // their materials are the core trees' kinds.
-  /** @type {THREE.Object3D[]} */ const coreTrees = [];
-  for (const rec of core.values()) for (const list of rec.trees.values()) coreTrees.push(...list);
-  /** @type {{ mesh: THREE.Mesh, runs: S.Runs }[]} */ const coreRuns = [];
-  for (const rec of core.values()) for (const m of rec.meshes) coreRuns.push(m);
-  for (const g of coreTrees) g.visible = false;
-  for (const { runs } of coreRuns) runs.update();
-  if (compile) {
-    withLocalUuids('strip-tiles-warm', () => {
-      const geo = new THREE.BufferGeometry();
-      for (const name of ['position', 'normal', 'color']) geo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(9), 3));
-      const warm = new THREE.Mesh(geo, material);
-      warm.frustumCulled = false;
-      scene.add(warm);
-      const was = coreRuns.map(({ mesh }) => mesh.visible);
-      const standWas = standIns.mesh.visible;
-      for (const g of coreTrees) g.visible = true;
-      for (const { mesh } of coreRuns) mesh.visible = true;
-      standIns.mesh.visible = true;
-      try { compile(); } finally {
-        for (const g of coreTrees) g.visible = false;
-        coreRuns.forEach(({ mesh }, i) => { mesh.visible = was[i]; });
-        standIns.mesh.visible = standWas;
-        scene.remove(warm); geo.dispose();
-      }
-    });
-  }
+  const { coreTrees, coreRuns } = warmCore(scene, { core, standIns, material, compile });
 
   const rise = (/** @type {THREE.Object3D} */ obj, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz) => {
     if (reducedMotion) return;
@@ -421,62 +337,7 @@ export function createStripTiles(/** @type {THREE.Scene} */ scene, /** @type {S.
     }
   };
 
-  function addTree(/** @type {S.GrownStrip} */ strip, /** @type {S.Tile} */ tile, /** @type {S.StripTree} */ tree, /** @type {number} */ n) {
-    return withLocalUuids(tileSeed(strip.areaId, strip.id, tile.index, `tree-${n}`), () => {
-      const g = strip.buildTree(tree, { wind });
-      g.userData.strip = strip.id;
-      g.userData.stripTile = tile.index;
-      g.userData.streamSlot = `${strip.id}|${tile.index}|trees`;
-      // one mesh per material, exactly as walk.js merges the core's props
-      g.updateMatrixWorld(true);
-      mergeRoot.children[0] = g;
-      mergeStaticProps(mergeRoot);
-      mergeRoot.children.length = 0;
-      // hidden until the last tree of its tile is ready (the stand-ins stand
-      // in till then)
-      g.visible = false;
-      scene.add(g);
-      g.updateMatrixWorld(true);
-      const cast = assignShadowCastersFor(g);
-      const minPart = tier()?.shadowMinPart ?? 0;
-      if (minPart > 0) { mergeRoot.children[0] = g; trimShadowCasters(mergeRoot, minPart); mergeRoot.children.length = 0; }
-      const occ = findOccluders(g);
-      for (const o of occ) { treeFade()?.add(o); occluders?.push(o); }
-      decals?.addStatic(g);
-      let geos = 0, mats = 0, meshes = 0, casters = 0;
-      g.traverse((/** @type {MeshNode} */ o) => {
-        if (!o.isMesh) return;
-        meshes++; geos++; mats += Array.isArray(o.material) ? o.material.length : 1;
-        if (o.castShadow) casters++;
-      });
-      const record = { g, occ, geos, mats, meshes, casters, triangles: triangleCount(g) };
-      stats.geometries += geos; stats.materials += mats; stats.meshes += meshes;
-      stats.casters += casters; stats.triangles += record.triangles; stats.trees++;
-      return record;
-    });
-  }
-
-  function removeTree(/** @type {S.TreeRecord} */ rec) {
-    const { g, occ } = rec;
-    stopRising(g);
-    wind?.remove?.(g);
-    for (const o of occ) {
-      treeFade()?.remove(o.obj);
-      const i = occluders ? occluders.indexOf(o) : -1;
-      if (i >= 0) /** @type {S.Occluder[]} */ (occluders).splice(i, 1);
-    }
-    g.rotation.set(0, 0, 0);
-    g.updateMatrixWorld(true);
-    decals?.removeStatic(g);
-    scene.remove(g);
-    g.traverse((/** @type {MeshNode} */ o) => {
-      if (!o.isMesh) return;
-      o.geometry?.dispose();
-      for (const m of /** @type {THREE.Material[]} */ ([]).concat(/** @type {THREE.Material | THREE.Material[]} */ (o.material))) m?.dispose?.();
-    });
-    stats.geometries -= rec.geos; stats.materials -= rec.mats; stats.meshes -= rec.meshes;
-    stats.casters -= rec.casters; stats.triangles -= rec.triangles; stats.trees--;
-  }
+  const { addTree, removeTree } = createStripTrees({ scene, wind, treeFade, decals, occluders, tier, stats, mergeRoot, stopRising });
 
   function treesJob(/** @type {S.GrownStrip} */ strip, /** @type {S.Tile} */ tile, /** @type {S.Layer} */ layer) {
     const trees = strip.content(tile.index).trees;
@@ -663,40 +524,7 @@ export function createStripTiles(/** @type {THREE.Scene} */ scene, /** @type {S.
       for (const { runs } of coreRuns) runs.update();
       standIns.update();
     },
-    // What the streams draw now: meshes, casters and triangles, the stand-ins
-    // included (a count for the budget test and the harness; it walks the
-    // scene, so not for every frame).
-    counts() {
-      const c = { meshes: 0, casters: 0, triangles: 0, standIns: standIns.drawnTriangles };
-      const add = (/** @type {THREE.Object3D} */ o) => o.traverse((/** @type {MeshNode} */ m) => {
-        if (!m.isMesh || !m.visible) return;
-        c.meshes++;
-        if (m.castShadow) c.casters++;
-        c.triangles += (/** @type {THREE.BufferGeometry} */ (m.geometry).index ? /** @type {THREE.BufferAttribute} */ (/** @type {THREE.BufferGeometry} */ (m.geometry).index).count : /** @type {THREE.BufferGeometry} */ (m.geometry).attributes.position.count) / 3;
-      });
-      for (const g of coreTrees) if (g.visible) add(g);
-      for (const { mesh, runs } of coreRuns) if (mesh.visible) { c.meshes++; c.triangles += runs.drawnTriangles; }
-      for (const v of live.values()) {
-        if (v.mesh) add(v.mesh);
-        for (const t of v.trees ?? []) if (t.g.visible) add(t.g);
-      }
-      if (standIns.mesh.visible) { c.meshes++; c.triangles += standIns.drawnTriangles; }
-      return c;
-    },
-    // Every streamed thing by slot, for a budget (test/helpers/growbudget.js).
-    inventory() {
-      /** @type {Map<string, { objects: THREE.Object3D[], runs: { mesh: THREE.Mesh, triangles: number }[] }>} */ const slots = new Map();
-      const slot = (/** @type {string} */ k) => { let s = slots.get(k); if (!s) slots.set(k, (s = { objects: [], runs: [] })); return s; };
-      for (const rec of core.values()) {
-        for (const [k, list] of rec.trees) slot(k).objects.push(...list);
-        for (const { mesh, runs } of rec.meshes) for (const k of runs.keys()) slot(/** @type {string} */ (k)).runs.push({ mesh, triangles: runs.triangles(k) });
-      }
-      for (const [k, v] of live) {
-        if (v.mesh) slot(k).objects.push(v.mesh);
-        for (const t of v.trees ?? []) slot(k).objects.push(t.g);
-      }
-      return { slots, runMeshes: coreRuns.map(({ mesh, runs }) => ({ mesh, always: runs.alwaysTriangles })), standIns };
-    },
+    ...stripCounts({ core, coreTrees, coreRuns, live, standIns }), // counts() and inventory() (stripcounts.js)
     dispose() {
       if (disposed) return;
       for (const s of streamers) s.dispose();
@@ -710,8 +538,6 @@ export function createStripTiles(/** @type {THREE.Scene} */ scene, /** @type {S.
     },
   };
 }
-
-const IDENTITY = new THREE.Matrix4();
 
 // A strip tree's stand-in: the tree built once, measured and freed, under its
 // own uuid stream (so no Math.random draw), and kept: a tile's content is a
