@@ -112,7 +112,7 @@ export function createStoryCues(host) {
     age += dt; now += dt;
     if (!c) {
       if (cur) answer(cur.goal ?? cur.caller);
-      closeStep(); syncStars([]);
+      stopBeat(); closeStep(); syncStars([]); // (the beat too: with no cue, as with a second cat in, afterCamera never ends it and glimpseHold would keep her still)
       rings.update(dt);
       return;
     }
