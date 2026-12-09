@@ -2,15 +2,13 @@ import { escapeHtml } from '../game/util.js';
 import { CATALOG, rankFor, asFiniteNonNeg } from '../progression.js'; import { themeCue } from '../music.js';
 import { listPlayers, addPlayer, setActive, MAX_PLAYERS } from '../players.js';
 import { menuThumbnails, fillFoundThumbs } from '../thumbnails.js';
-import { validPetName, goodNewPetName, safeRemoteName, safeRemoteBreed } from '../net.js';
-import { rosterChipHtml, joinTypedRoom } from './roomui.js';
+import { validPetName, safeRemoteName, safeRemoteBreed } from '../net.js';
+
 import { metOnly, deviceMetPlayers } from '../metplayers.js';
 import { activeCat, ownRole, ownRoleStep } from '../customcats.js';
-import {
-  WALKING_NAME_RULE, offeredWalkingName,
-} from './walkingname.js';
+
 import { goldenFound, renderGoldenTallyHtml } from './hometabs.js';
-import { HOME_SHEETS, MENU_TILES, GROWNUP_SHEETS, SHEET_ICON, SHEET_NAME, resolveSheet, PLACE_PICTURE, placeWhyLine } from './dressingroom.js';
+import { buildDressingModel, HOME_SHEETS, MENU_TILES, GROWNUP_SHEETS, SHEET_ICON, SHEET_NAME, resolveSheet, PLACE_PICTURE, placeWhyLine } from './dressingroom.js';
 import { createDressingRoom } from './dressingroomview.js';
 import { registerMap } from '../gamepadnav.js';
 import { WORLD_VIEW, ICON, STREET_ICON } from './territorymap.js';
@@ -20,14 +18,12 @@ import { buildCat } from '../cat/model.js';
 import { ownClanTitle, alliesName } from '../clanhomes.js';
 import { phrase, addPhrases } from '../clanphrases.js';
 import {
-  PICK_ATTR, MOMENT_ATTR, MOMENT_SEEN_KEY, clanPickerModel, clanMomentDue, renderClanMomentHtml, clanLineHtml, woodsOpen,
+  PICK_ATTR, MOMENT_SEEN_KEY, clanPickerModel, clanMomentDue, renderClanMomentHtml, clanLineHtml, woodsOpen,
 } from './clanpicker.js';
 import { SKILLS, hasSkill } from '../skills.js';
 import { editionTitle, gameTitle, placeName, effectiveArea } from '../edition.js';
 import {
-  sanitizeInviteCode, shouldPollPairing, pairingPending, pairingErrorLine, PAIRING_POLL_MS,
-  theySaidNo, PAIR_DECLINED_LINE, tradeErrorLine, confirmClickAllowed,
-  renderStartButtonHtml,
+  shouldPollPairing, pairingPending, pairingErrorLine, PAIRING_POLL_MS, theySaidNo, PAIR_DECLINED_LINE, tradeErrorLine, renderStartButtonHtml,
 } from './colonypanel.js';
 import { sheets, loadSheetKit, lateSheetHtml, frameMap, prefetchKitWhenIdle } from './sheetseam.js'; // the Journal, things to wear and gift-code drawing: a lazy chunk
 import { goldForEdition } from '../goldmice.js';
@@ -38,17 +34,17 @@ import { isMilestone, welcomeLine } from '../visits.js';
 import { createVisitCelebration } from './visitcelebration.js';
 import { emptyStateHtml } from './emptystates.js';
 import { PAW } from './pawicon.js';
-import { createConfirmCard, spendAsk } from './confirmcard.js';
-import { moveById } from '../fightmoves.js';
+import { createConfirmCard } from './confirmcard.js';
+
 import { note, track } from '../diagnostics.js';
 import { line as tutorialLine } from '../tutorialwords.js';
-import { tvState, tvHooks } from '../tvseam.js';
+import { tvState } from '../tvseam.js';
 import { hintMax } from '../hints.js';
-import { nextThing, nextThingHtml, NEXT_ATTR, loadPointer } from './nextthing.js';
+import { loadStoryLine } from './storylineseam.js'; import { promptHtml, promptTap } from './homeprompt.js';
 import { createHomeParty, birthdayPartyOn, partyBannerText, partyCatName, presentDue } from './party.js';
 import { BIRTHDAY_EVENT, localDay } from '../giftevents.js';
-import { birthdayDue } from '../birthday.js';
 import { activeHolidays } from '../holidays.js';
+import { createHomeHandlers } from './homebaseclick.js';
 import './placecard.js'; // installs the document-wide broken-picture fallback (data-remove-on-error); no inline onerror under the CSP
 
 
@@ -92,15 +88,6 @@ function heartFor(greets) {
   return '♡';
 }
 
-// Friend codes (Task 4): a code is just "CAT-" + the first 8 hex chars of
-// a playerId (the first hyphen-free chunk of the underlying UUID) —
-// normalizing strips a leading "CAT-" (any case), trims, and lowercases so
-// it matches the lowercase hex `player_id` column that findByFriendCode's
-// `like`-prefix query runs against (Postgres `like` is case-sensitive).
-function normalizeFriendCode(input) {
-  return String(input ?? '').trim().replace(/^cat-/i, '').toLowerCase();
-}
-const FRIEND_CODE_RE = /^[0-9a-f]{6,32}$/;
 
 // settings: the createSettings(storage) handle (src/settings.js) — this
 // module reads/writes it directly (settings.get/set/all), same "thin
@@ -161,9 +148,40 @@ const MOVED_TEXT = 'Nothing is lost. Your cat, your paws, your outfits and every
 //   metPlayers: src/metplayers.js (the device's own list when absent)
 export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: string } | null} */ (null), progression, album, onStartWalk, rooms, sync, onlineDelete = /** @type {ReturnType<typeof import('../game/onlinedelete.js').createOnlineDelete> | null} */ (null), cloud, settings, onSettingsChange, onTvChange = /** @type {((on: boolean) => void) | null} */ (null), onVisitDen, onOpenDen = /** @type {((o: { onWalkIn: () => void }) => void) | null} */ (null), colonySync, myId, toast, onCelebrate, onBirthdaySong, onAudioWake, onCardsClosed, haptics: canBuzz = false, nearby = /** @type {ReturnType<typeof import('../game/nearby.js').createNearby> | null} */ (null), metPlayers = null, getIsTouch = () => false, reload = () => globalThis.location?.reload?.(), family = /** @type {{ tryCode: (normalized: string) => Promise<"no" | "unlocked" | "unsupported"> } | null} */ (null), onWordsChange = /** @type {(() => void) | null} */ (null), onMapSound = /** @type {((kind: string) => void) | null} */ (null) }) {
   const met = () => metPlayers ?? deviceMetPlayers();
+  // Mutable screen state that the event handlers (src/ui/homebaseclick.js) read and write: one object, so they can live in another module.
+  const S = {
+    petNameError: /** @type {string | null} */ (null),
+    joinError: /** @type {string | null} */ (null),
+    joinOpen: false,
+    editingName: false,
+    joinCodeDraft: '',
+    openSheet: /** @type {string | null} */ (null),
+    duskWanted: false,
+    replayNote: false,
+    pairCode: '',
+    tradeBusy: false,
+    tradeError: /** @type {string | null} */ (null),
+    colonyOpenCat: /** @type {string | null} */ (null),
+    tradeGive: /** @type {string | null} */ (null),
+    tradeWant: /** @type {string | null} */ (null),
+    tradeConfirmId: /** @type {number | null} */ (null),
+    tradeConfirmShownAt: 0,
+    friendCodeBusy: false,
+    friendCodeError: /** @type {string | null} */ (null),
+    friendCodeCandidate: /** @type {{ playerId: string, petName: string, breed: string } | null} */ (null),
+    friendCodeSuccess: /** @type {string | null} */ (null),
+    backupMsg: /** @type {string | null} */ (null),
+    deleteMsg: /** @type {string | null} */ (null),
+    deleting: false,
+    dressing: /** @type {ReturnType<typeof createDressingRoom> | null} */ (null),
+    rolecard: /** @type {typeof import('./rolecard.js') | null} */ (null),
+    catlogin: /** @type {typeof import('./catlogin.js') | null} */ (null),
+    redeemer: /** @type {ReturnType<NonNullable<typeof sheets.kit>['createRedeemer']> | null} */ (null),
+    redeemText: '',
+    redeemResult: /** @type {{ kind: string } | null} */ (null),
+    redeemBusy: false,
+  };
   const root = /** @type {HTMLElement} */ (document.getElementById('homebase'));
-  let petNameError = /** @type {string | null} */ (null);
-  let joinError = /** @type {string | null} */ (null);
   // She was sent to the name box with no friend name: Play together says
   // why above it until she has one. 'walk' (Host, Join, a nearby Join) or
   // 'colony' (the Colony sheet's button); false when she just opened it.
@@ -172,31 +190,22 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // the sheet closes: Join a room was tapped, so the room-code box shows under
   // the two choices; the ✏️ on her saved friend name was tapped, so the name
   // box shows again with it filled in.
-  let joinOpen = false;
-  let editingName = false;
   // The room code she has typed, kept as pairCode is: a re-render (the name
   // box she is sent to, a saved name, closing and opening the box again) must
   // not lose it. Cleared when the sheet closes.
-  let joinCodeDraft = '';
   // v21 Stream 5: the home screen is the dressing room (openSheet null) or
   // one sheet from HOME_SHEETS.
-  let openSheet = /** @type {string | null} */ (null);
   // Day or dusk, chosen in Change place: remembered across renders and walks
   // for this session (home shows a moon while it stands), never saved. It
   // only counts while the Glow Collar is on.
-  let duskWanted = false;
   // A place's code is loading (F6): Start waits and says so. The walk lifecycle sets and clears it.
   let gettingReady = false;
   // "Play the first walk again" was pressed on this visit: its one line shows.
-  let replayNote = false;
   let shown = false; // between show() and hide()
 
   // Gift-code box (its own sheet). Typed text, the last result and the busy flag
   // live here because render() rebuilds the panel.
-  let redeemer = /** @type {ReturnType<NonNullable<typeof sheets.kit>['createRedeemer']> | null} */ (null); // made on the first submit, once the kit is here
-  let redeemText = '';
-  let redeemResult = /** @type {{ kind: string } | null} */ (null);
-  let redeemBusy = false;
+  // made on the first submit, once the kit is here
 
   // The birthday party (ui/party.js) while the birthday is on: the banner and
   // balloons on the hero stage (put back after every render), a confetti
@@ -270,8 +279,8 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     }
     const st = root.querySelector('#dr-stage');
     if (!st) return;
-    const present = presentDue(progression) && !dressing?.ui?.wardrobe ? { label: phrase('present.label'), onOpen: openPresentNow } : null;
-    if (partyOn() && !dressing?.ui?.builder) party.mount(st, partyBannerText(partyCatName(progression.state, CATALOG)), present);
+    const present = presentDue(progression) && !S.dressing?.ui?.wardrobe ? { label: phrase('present.label'), onOpen: openPresentNow } : null;
+    if (partyOn() && !S.dressing?.ui?.builder) party.mount(st, partyBannerText(partyCatName(progression.state, CATALOG)), present);
     else party.unmount(st);
   }
 
@@ -288,7 +297,6 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // would otherwise wipe a half-typed code).
   let pairBusy = false;
   let pairError = /** @type {string | null} */ (null);
-  let pairCode = '';
   let pairingWasPending = false; // a pairing was waiting when we last looked
   let lastPairStatus = /** @type {import('../types/net.js').PairingStatus | null} */ (null);     // the status noteColonyPairing last saw (for "they said no")
   let pairTimer = /** @type {ReturnType<typeof setInterval> | null} */ (null);          // THE single poll handle; null when not polling
@@ -296,13 +304,10 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // Colony trading (Task 11). Kept here for the same reason as the draft code:
   // render() rebuilds the panel, which would reset the two selects and, worse,
   // forget that "Swap!" was clicked once and is waiting for its second click.
-  let tradeBusy = false;
-  let tradeError = /** @type {string | null} */ (null);
   const settingsAdv = createSettingsAdvanced({ toast: (m) => toast?.(m), render: () => render() });
-  let colonyOpenCat = /** @type {string | null} */ (null); let tradeGive = /** @type {string | null} */ (null); // colonyOpenCat: the stray card open on the strays sheet          // the selected items, remembered across renders
-  let tradeWant = /** @type {string | null} */ (null);
-  let tradeConfirmId = /** @type {number | null} */ (null);     // the incoming offer whose first click was made
-  let tradeConfirmShownAt = 0;   // when its confirm step appeared (ms): a double-tap must not reach "Yes"
+ // colonyOpenCat: the stray card open on the strays sheet          // the selected items, remembered across renders
+     // the incoming offer whose first click was made
+   // when its confirm step appeared (ms): a double-tap must not reach "Yes"
 
   // Player pets 🐾🐾 (Task 3) — render() is synchronous and re-runs its
   // entire innerHTML on nearly every interaction (buy/equip/room changes),
@@ -326,10 +331,8 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // Friend codes (Task 4) section state — mirrors the wt-*/joinError
   // pattern above: busy flag, an error string, and (once a code resolves
   // to a real, non-self profile) a pending confirm-card candidate.
-  let friendCodeBusy = false;
-  let friendCodeError = /** @type {string | null} */ (null);
-  let friendCodeCandidate = /** @type {{ playerId: string, petName: string, breed: string } | null} */ (null); // { playerId, petName, breed } | null
-  let friendCodeSuccess = /** @type {string | null} */ (null); // short "Added X!" line shown once after confirm
+ // { playerId, petName, breed } | null
+ // short "Added X!" line shown once after confirm
 
   // Sync ☁️ section state: the sheet's state, drawn and changed by the lazy chunk
   // src/ui/catlogin.js (busy, error, status, preview, bringing, ...).
@@ -344,9 +347,9 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     // if the page did not reload after all, the sheet comes back rather than stick
     setTimeout(() => { if (cl.bringing) { cl.bringing = null; render(); } }, RELOAD_AFTER_MS + 5000);
   }
-  let backupMsg = /** @type {string | null} */ (null); // the result line after putting a kept copy back
-  let deleteMsg = /** @type {string | null} */ (null); // the result line after "Delete my online data"
-  let deleting = false; // that delete is on its way (cl.busy is set too)
+ // the result line after putting a kept copy back
+ // the result line after "Delete my online data"
+ // that delete is on its way (cl.busy is set too)
 
   // The cats in the room this child can see: a hidden visitor (src/blocklist.js)
   // is not listed or named.
@@ -373,7 +376,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   }
 
   const kitNow = () => /** @type {NonNullable<typeof sheets.kit>} */ (sheets.kit); // only called once a sheet has checked the kit is here
-  const togetherCtx = () => ({ rooms, nearby, progression, colonySync, cloud, joinOpen, joinCodeDraft, joinError, editingName, myId, roomCats, nearbyRowsHtml, petNameError, nameNeeded, getIsTouch, friendCodeBusy, friendCodeError, friendCodeSuccess, friendCodeCandidate, playerPetsShown });
+  const togetherCtx = () => ({ rooms, nearby, progression, colonySync, cloud, joinOpen: S.joinOpen, joinCodeDraft: S.joinCodeDraft, joinError: S.joinError, editingName: S.editingName, myId, roomCats, nearbyRowsHtml, petNameError: S.petNameError, nameNeeded, getIsTouch, friendCodeBusy: S.friendCodeBusy, friendCodeError: S.friendCodeError, friendCodeSuccess: S.friendCodeSuccess, friendCodeCandidate: S.friendCodeCandidate, playerPetsShown });
   const renderWalkTogether = () => kitNow().renderWalkTogetherHtml(togetherCtx());
 
 
@@ -393,7 +396,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
 
   // What follows a confirmed load: the key changed (one reload), or the home base is drawn again.
   function afterCloudConfirm(res) {
-    backupMsg = null;
+    S.backupMsg = null;
     if (!res.ok) cl.error = res.error;
     if (res.ok && res.reload) { bringHere(); return; }
     render();
@@ -412,36 +415,35 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   let passportP = /** @type {Promise<void> | null} */ (null);
   function passportHtml(s) {
     if (passport) return passport.renderPassportHtml(s, { icons: { ...ICON, ...STREET_ICON }, name: (id) => placeName(id, s.edition, CATALOG), esc: escapeHtml });
-    passportP ??= import('../passport.js').then((m) => { passport = m; if (openSheet === 'journal') render(); }).catch((err) => { passportP = null; note('ui', err); });
+    passportP ??= import('../passport.js').then((m) => { passport = m; if (S.openSheet === 'journal') render(); }).catch((err) => { passportP = null; note('ui', err); });
     return '';
   }
 
   // ---- My role (milestone 2 of "choose your cat's role", src/ui/rolecard.js) -------------------
   // The card, its name list and the step card are a lazy chunk, loaded when first wanted.
-  let rolecard = /** @type {typeof import('./rolecard.js') | null} */ (null);
   let rolecardP = /** @type {Promise<typeof import('./rolecard.js') | null> | null} */ (null);
   const roleUi = { page: 0 };
   function loadRolecard() {
-    return (rolecardP ??= import('./rolecard.js').then((m) => { rolecard = m; return m; })
+    return (rolecardP ??= import('./rolecard.js').then((m) => { S.rolecard = m; return m; })
       .catch((err) => { rolecardP = null; note('ui', err); return null; }));
   }
   function renderRole() {
-    if (!rolecard) {
-      loadRolecard().then((m) => { if (m && openSheet === 'role') render(); });
+    if (!S.rolecard) {
+      loadRolecard().then((m) => { if (m && S.openSheet === 'role') render(); });
       return '<div class="sync-loading" aria-busy="true"></div>';
     }
-    return rolecard.roleCardHtml(rolecard.roleCardModel(progression.state, roleUi.page));
+    return S.rolecard.roleCardHtml(S.rolecard.roleCardModel(progression.state, roleUi.page));
   }
   // The card for an earned step: once per step per cat (the save's `seen`), after the other cards, never over a walk.
   let roleStepAsked = false;
   function showRoleStep() {
-    if (!shown || !greeted || roleStepAsked || !homeVisible() || openSheet || dressing?.ui?.builder) return false;
+    if (!shown || !greeted || roleStepAsked || !homeVisible() || S.openSheet || S.dressing?.ui?.builder) return false;
     const due = ownRoleStep(progression.state);
     if (!due || momentEl || newsEl || noticeEl || visitOpen() || confirmCard.isOpen()) return false;
     roleStepAsked = true;
     loadRolecard().then((m) => {
       roleStepAsked = false;
-      const card = m && shown && homeVisible() && !openSheet ? m.stepCard(progression.state, due.step) : null;
+      const card = m && shown && homeVisible() && !S.openSheet ? m.stepCard(progression.state, due.step) : null;
       if (!card || noticeEl || momentEl || newsEl || visitOpen() || confirmCard.isOpen()) return;
       themeCue('hook'); showNotice(card.line, { title: card.title, ok: card.ok, celebrate: !settings?.all?.()?.reducedMotion, onClose: () => progression.markRoleSeen(due.id, due.step) });
     });
@@ -449,12 +451,11 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   }
 
   // The sheet itself is a lazy chunk (cat login M3): drawn and handled there; this is the door.
-  let catlogin = /** @type {typeof import('./catlogin.js') | null} */ (null);
   let catloginP = /** @type {Promise<typeof import('./catlogin.js') | null> | null} */ (null);
   const catApi = {
     sync, escapeHtml, phrase, addPhrases, tvState, root, get confirmCard() { return confirmCard; },
     render: () => render(), afterConfirm: (res) => afterCloudConfirm(res),
-    sheetOpen: () => openSheet === 'sync',
+    sheetOpen: () => S.openSheet === 'sync',
     notice: (t) => showNotice?.(t),
     // New player lives in the My cat sheet: room() is null when the page has no per-player storage.
     newPlayer: {
@@ -468,20 +469,20 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   };
   function loadCatlogin() {
     return (catloginP ??= import('./catlogin.js').then((m) => {
-      catlogin = m;
+      S.catlogin = m;
       m.wire(root, cl, catApi);
       return m;
     }).catch((err) => { catloginP = null; note('cloud', err); return null; }));
   }
   function catloginReady() {
-    if (!catlogin) loadCatlogin().then(() => { try { if (catlogin && openSheet === 'sync') render(); } catch (err) { note('cloud', err); } });
-    return !!catlogin;
+    if (!S.catlogin) loadCatlogin().then(() => { try { if (S.catlogin && S.openSheet === 'sync') render(); } catch (err) { note('cloud', err); } });
+    return !!S.catlogin;
   }
   function renderSync() {
     if (!sync || !sync.available) return '';
-    if (!sheets.kit) return lateSheetHtml(() => shown && openSheet === 'sync', render); // the kept copies' drawing is in the kit
+    if (!sheets.kit) return lateSheetHtml(() => shown && S.openSheet === 'sync', render); // the kept copies' drawing is in the kit
     if (!catloginReady()) return '<div class="sync-loading" aria-busy="true"></div>';
-    return /** @type {NonNullable<typeof catlogin>} */ (catlogin).sheetHtml(cl, catApi, renderBackups() + renderOnlineDelete());
+    return /** @type {NonNullable<typeof S.catlogin>} */ (S.catlogin).sheetHtml(cl, catApi, renderBackups() + renderOnlineDelete());
   }
 
   // "Delete my online data": drawn whether or not this device is linked (a
@@ -503,9 +504,9 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     const blocked = onlineDeleteBlocked();
     return `
       <div class="sync-delete">
-        <button id="sync-delete-online" class="danger" ${cl.busy || blocked ? 'disabled' : ''}>${deleting ? 'Deleting…' : 'Delete my online data'}</button>
+        <button id="sync-delete-online" class="danger" ${cl.busy || blocked ? 'disabled' : ''}>${S.deleting ? 'Deleting…' : 'Delete my online data'}</button>
         ${blocked ? `<div class="tag">${escapeHtml(blocked)}</div>` : ''}
-        ${deleteMsg ? `<div class="tag">${escapeHtml(deleteMsg)}</div>` : ''}
+        ${S.deleteMsg ? `<div class="tag">${escapeHtml(S.deleteMsg)}</div>` : ''}
       </div>`;
   }
 
@@ -515,7 +516,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // from the cloud again.
   function renderBackups() {
     if (!sheets.kit) return '';
-    return sheets.kit.renderBackups({ progression, backupMsg });
+    return sheets.kit.renderBackups({ progression, backupMsg: S.backupMsg });
   }
 
   // Settings ⚙️ (Task 6), in two halves since the navigation review: Sound &
@@ -572,7 +573,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
           ${progression.saveWriteFailed ? `<p class="settings-note" id="set-save-note" role="status">${escapeHtml(tutorialLine('settings.save-failed'))}</p>` : ''}
         </div>
         ${settingsAdv.html({
-          s, tvOn: !!(tvState.on || tvState.pending), touch: !!getIsTouch(), familyWords: familyWordsHtml(), codeDoor: availableSheets().includes('code'), replayNote: !!replayNote, cloudOn: !!sync?.available,
+          s, tvOn: !!(tvState.on || tvState.pending), touch: !!getIsTouch(), familyWords: familyWordsHtml(), codeDoor: availableSheets().includes('code'), replayNote: !!S.replayNote, cloudOn: !!sync?.available,
           tail: `<button id="btn-reset" class="danger">Start over</button>
         <button id="btn-fresh" class="danger">Start a fresh cat</button>${freshSlot()}${playersHtml()}`,
           maker: { perfReadout: !!s.perfReadout, usage: progression.state.usage, usageTotals: { visits: progression.state.visits, walks: Object.values(progression.state.walks ?? {}).reduce((a, b) => a + asFiniteNonNeg(b, 0), 0) } },
@@ -713,11 +714,11 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // reasons (and never doubles).
   function syncPairingPoll() {
     const status = colonySync ? colonySync.status() : null;
-    const want = shouldPollPairing(status, { tab: openSheet, visible: homeVisible() });
+    const want = shouldPollPairing(status, { tab: S.openSheet, visible: homeVisible() });
     if (want && pairTimer === null) {
       pairTimer = setInterval(() => {
         // Re-check on every tick: a tick must never run on stale reasons.
-        if (!shouldPollPairing(colonySync.status(), { tab: openSheet, visible: homeVisible() })) {
+        if (!shouldPollPairing(colonySync.status(), { tab: S.openSheet, visible: homeVisible() })) {
           syncPairingPoll();
           return;
         }
@@ -779,9 +780,9 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // applied trade once (onTradesApplied, wired in main.js), whichever pull
   // applied it.
   async function runTrade(step) {
-    if (!colonySync || tradeBusy) return;
-    tradeBusy = true;
-    tradeError = null;
+    if (!colonySync || S.tradeBusy) return;
+    S.tradeBusy = true;
+    S.tradeError = null;
     render();
     let res;
     try {
@@ -790,9 +791,9 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       note('cloud', err);
       res = { ok: false, status: 'error' };
     }
-    tradeBusy = false;
-    tradeConfirmId = null; // whatever happened, the next accept starts from its first click
-    tradeError = tradeErrorLine(res && res.ok ? 'ok' : res && res.status);
+    S.tradeBusy = false;
+    S.tradeConfirmId = null; // whatever happened, the next accept starts from its first click
+    S.tradeError = tradeErrorLine(res && res.ok ? 'ok' : res && res.status);
     render();
   }
 
@@ -934,7 +935,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
 
   function nearbyCardDue() {
     if (!nearby?.available || nearbyBusy || !shown || !greeted || !homeVisible()) return null;
-    if (openSheet || dressing?.ui?.builder || newsEl || noticeEl || momentEl || visitOpen() || confirmCard.isOpen()) return null;
+    if (S.openSheet || S.dressing?.ui?.builder || newsEl || noticeEl || momentEl || visitOpen() || confirmCard.isOpen()) return null;
     return nearby.cardRoom(); // null while a room is pending
   }
 
@@ -998,7 +999,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // 'walk' or 'colony'), and the box takes focus.
   function needName(why = 'walk') {
     nameNeeded = why;
-    if (openSheet === 'together') render(); else setSheet('together');
+    if (S.openSheet === 'together') render(); else setSheet('together');
     // The box sits under Friends, below the choices, the code box and the
     // rooms nearby, so it may be off the screen: the reason line and the box
     // are brought into view, then she is put in the box.
@@ -1018,20 +1019,20 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       needName();
       return;
     }
-    joinError = null;
+    S.joinError = null;
     if (btn) btn.disabled = true;
     nearbyBusy = true;
     removeNearbyCard();
     let res;
     try { res = await rooms.join(code); } catch { res = { ok: false }; } finally { nearbyBusy = false; }
     if (!res || !res.ok) {
-      joinError = 'Could not join that room — try again, or type the room code.';
-      joinOpen = true; // the room-code box is open, for the code the line asks for
+      S.joinError = 'Could not join that room — try again, or type the room code.';
+      S.joinOpen = true; // the room-code box is open, for the code the line asks for
       if (fromCard) /** @type {NonNullable<typeof nearby>} */ (nearby).dismiss(code); // the card does not ask again; the row stays
     }
     if (!homeVisible()) return; // a walk began meanwhile
     // From the card she lands in the room: who is in it, and Start.
-    if (fromCard && openSheet !== 'together') setSheet('together'); else render();
+    if (fromCard && S.openSheet !== 'together') setSheet('together'); else render();
   }
 
   // Tells game/nearby.js what is showing (it decides what the app may do on
@@ -1041,8 +1042,8 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   function syncNearby() {
     if (!nearby?.available) return;
     const visible = homeVisible();
-    if (visible && openSheet === 'together') nearby.noteOptIn();
-    nearby.setScreen(!visible ? 'hidden' : !openSheet ? 'home' : openSheet === 'together' ? 'together' : 'other');
+    if (visible && S.openSheet === 'together') nearby.noteOptIn();
+    nearby.setScreen(!visible ? 'hidden' : !S.openSheet ? 'home' : S.openSheet === 'together' ? 'together' : 'other');
     // Whether the device is online by choice can change with no change of
     // screen (a walking name saved, a cloud save linked, online data
     // deleted): game/nearby.js asks again here. It only tells the app when
@@ -1092,15 +1093,15 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   function showMovedNotice() {
     const s = progression.state;
     if (!settings || !s.movedFromLegacy || settings.get('legacyMoveWalks') !== null) return false;
-    if (!shown || !greeted || !homeVisible() || openSheet || dressing?.ui?.builder || momentEl || newsEl || noticeEl || visitOpen() || confirmCard.isOpen()) return false;
+    if (!shown || !greeted || !homeVisible() || S.openSheet || S.dressing?.ui?.builder || momentEl || newsEl || noticeEl || visitOpen() || confirmCard.isOpen()) return false;
     return showNotice(MOVED_TEXT, { title: MOVED_TITLE, ok: 'OK', onClose: () => settings.set('legacyMoveWalks', walkCount(progression.state)) });
   }
   // force: Change place's clan line (shown even after "Not yet", and with a
   // clan already picked, to change it: that line is the only way to).
   function showClanMoment({ force = false } = {}) {
-    if (!shown || momentEl || newsEl || noticeEl || visitOpen() || confirmCard.isOpen() || !homeVisible() || dressing?.ui?.builder) return false;
+    if (!shown || momentEl || newsEl || noticeEl || visitOpen() || confirmCard.isOpen() || !homeVisible() || S.dressing?.ui?.builder) return false;
     // home, or Change place (a border crossing lands there); never over another sheet
-    if (!force && openSheet && openSheet !== 'places') return false;
+    if (!force && S.openSheet && S.openSheet !== 'places') return false;
     const s = progression.state;
     const due = clanMomentDue(s, CATALOG) || (force && !!clanPickerModel(s).mine);
     if (!due || (!force && (momentSeen() || movedHold(s)))) return false;
@@ -1173,7 +1174,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // builder would sit under it: it is put away while one is open, and back
   // (still unopened, nothing marked) when home returns.
   function syncCelebration() {
-    celebration.setAway(!!(openSheet || dressing?.ui?.builder || dressing?.ui?.choosing || dressing?.ui?.wardrobe));
+    celebration.setAway(!!(S.openSheet || S.dressing?.ui?.builder || S.dressing?.ui?.choosing || S.dressing?.ui?.wardrobe));
   }
   const heroStage = () => root.querySelector('#dr-stage');
 
@@ -1200,7 +1201,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   }
   function showWelcome(text) {
     closeWelcome();
-    if (!text || !homeVisible() || openSheet || dressing?.ui?.builder || dressing?.ui?.choosing) return;
+    if (!text || !homeVisible() || S.openSheet || S.dressing?.ui?.builder || S.dressing?.ui?.choosing) return;
     welcomeEl = document.createElement('div');
     welcomeEl.className = 'visit-welcome';
     welcomeEl.setAttribute('role', 'status');
@@ -1271,7 +1272,6 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // canvas is re-mounted into the fresh #dr-stage after every render
   // (afterRender), so a colony poll or a roster change mid-drag keeps the cat.
   let stage = /** @type {ReturnType<typeof createCatStage> | null} */ (null);
-  let dressing = /** @type {ReturnType<typeof createDressingRoom> | null} */ (null);
   let nudgePlace = /** @type {string | null} */ (null); // a place she could not open: wobbles once, on the next render
   let thumbs = /** @type {ReturnType<typeof menuThumbnails> | null} */ (null); // menuThumbnails(), made once with the dressing room
   // The world map's pan and pinch (ui/mappan.js), wired to the map each render
@@ -1281,15 +1281,15 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   let mapPan = /** @type {ReturnType<typeof import('./mappan.js').attachMapPan>} */ (null);
   let mapView = /** @type {NonNullable<ReturnType<typeof import('./mappan.js').attachMapPan>>['view']} */ (null);
   let shownCard = /** @type {string | null} */ (null); // the place card the last render drew (scrolled into view when new)
-  const walkDoor = createWalkMapDoor({ root, getState: () => progression.state, getIsTouch, reduced: reducedNow, settings, sound: (k) => onMapSound?.(k), live: () => shown && openSheet === 'places' }); // the walkable Change place (src/worldwalk/), kept across renders
+  const walkDoor = createWalkMapDoor({ root, getState: () => progression.state, getIsTouch, reduced: reducedNow, settings, sound: (k) => onMapSound?.(k), live: () => shown && S.openSheet === 'places' }); // the walkable Change place (src/worldwalk/), kept across renders
   function dropMapPan() {
-    walkDoor.drop(shown && openSheet === 'places'); const pan = mapPan;
+    walkDoor.drop(shown && S.openSheet === 'places'); const pan = mapPan;
     mapPan = null;
     registerMap(null);
     try { pan?.detach?.(); } catch { /* the map is gone anyway */ }
   }
   function attachWorldMap(s) {
-    if (walkDoor.on()) { walkDoor.mount(); return; } const kit = sheets.kit; if (openSheet !== 'places') return; if (!kit) { const model = worldMapModel(s, CATALOG); mapView = frameMap(root.querySelector?.('.wm-frame'), WORLD_VIEW, tapTargets(model), focusOf(model), mapView) ?? mapView; loadSheetKit().then(() => { if (shown && openSheet === 'places' && !mapPan) attachWorldMap(s); }, (err) => note('ui', err)); return; } // the pan arrives a moment after the map is drawn
+    if (walkDoor.on()) { walkDoor.mount(); return; } const kit = sheets.kit; if (S.openSheet !== 'places') return; if (!kit) { const model = worldMapModel(s, CATALOG); mapView = frameMap(root.querySelector?.('.wm-frame'), WORLD_VIEW, tapTargets(model), focusOf(model), mapView) ?? mapView; loadSheetKit().then(() => { if (shown && S.openSheet === 'places' && !mapPan) attachWorldMap(s); }, (err) => note('ui', err)); return; } // the pan arrives a moment after the map is drawn
     try {
       const model = worldMapModel(s, CATALOG);
       // The drawn box (WORLD_VIEW), not the bare world: her Moor reaches
@@ -1310,7 +1310,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // view, the least that shows it. Never smoothly under reduced motion (the
   // game's switch or the system's).
   function revealMapCard() {
-    const id = openSheet === 'places' ? dressing?.ui?.mapCard ?? null : null;
+    const id = S.openSheet === 'places' ? S.dressing?.ui?.mapCard ?? null : null;
     const fresh = !!id && id !== shownCard;
     shownCard = id;
     if (!fresh) return;
@@ -1321,11 +1321,11 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     } catch { /* a nicety */ }
   }
   function ensureDressing() {
-    if (dressing) return dressing;
+    if (S.dressing) return S.dressing;
     thumbs = menuThumbnails();
     fillFoundThumbs(thumbs, progression.state.unlocked.accessories);
     stage = createCatStage({ buildCat, thumbs });
-    dressing = createDressingRoom({
+    S.dressing = createDressingRoom({
       progression, catalog: CATALOG, stage, sync, thumbs, getIsTouch,
       onChange: render,
       onOpenSheet: (id) => setSheet(id),
@@ -1338,7 +1338,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       // wobbles (the render this tap causes) and one line says what is missing.
       onPlaced: (id, outcome) => {
         if (outcome) {
-          if (openSheet === 'places') { openSheet = null; backTo = null; }
+          if (S.openSheet === 'places') { S.openSheet = null; backTo = null; }
           return;
         }
         const why = placeWhyLine(progression.state, CATALOG, id);
@@ -1347,7 +1347,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         try { toast?.(why); } catch { /* a toast is never worth a crash */ }
       },
     });
-    return dressing;
+    return S.dressing;
   }
 
   // The sheets on offer: Sync only when cloud saves are set up, Play together
@@ -1362,21 +1362,15 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     });
   }
 
-  // The 👫 button beside Start, on the dressing room and on every sheet but
-  // its own: one tap to the party screen. In a room it says how many are in.
-  // (A phone shows it round, the 👫 only; the words stay its name.)
-  function playTogetherHtml(roomState) {
-    if (!rooms || !rooms.available || openSheet === 'together') return '';
-    const n = roomState && Array.isArray(roomState.roster) ? roomState.roster.length : 0;
-    const words = roomState ? `${n} together` : 'Play together';
-    return `<button id="btn-play-together" class="dr-together" type="button" aria-label="${escapeHtml(words)}">`
-      + `<span aria-hidden="true">👫</span><span class="dr-together-words" aria-hidden="true">${escapeHtml(words)}</span></button>`;
+  // The place today's walk goes to, said on the Explore button.
+  function startPlace() {
+    try { const st = progression.state; return placeName(effectiveArea({ area: Object.hasOwn(CATALOG.areas, st.area) ? st.area : Object.keys(CATALOG.areas)[0], edition: st.edition }, CATALOG), st.edition, CATALOG); } catch { return null; }
   }
 
   // The 🏠 My den button beside Start (den shop UX M4): opens the den sheet, no walk. Not in a
   // room (the den never joins one) and not on the Play together sheet's dock.
   function denButtonHtml(roomState) {
-    if (roomState || openSheet === 'together') return '';
+    if (roomState || S.openSheet === 'together') return '';
     return '<button id="btn-my-den" class="dr-together dr-den" type="button" aria-label="My den">'
       + '<span aria-hidden="true">🏠</span><span class="dr-together-words" aria-hidden="true">My den</span></button>';
   }
@@ -1390,7 +1384,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // and is not linked to a cloud save (a brand-new iPad on day one). It goes straight to the Load cat box.
   // Drawing it asks nothing of the network. Gone once there is any progress, a link, or a guided walk begun.
   function haveCatHtml(roomState) {
-    if (roomState || dressing?.ui?.wardrobe || !sync?.available) return '';
+    if (roomState || S.dressing?.ui?.wardrobe || !sync?.available) return '';
     const s = progression.state;
     try {
       if (sync.getCode?.()) return '';
@@ -1405,17 +1399,17 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     setSheet('sync');
     const focusBox = () => { try { root.querySelector('#sync-load-code')?.focus?.(); } catch { /* a nicety */ } };
     focusBox();
-    loadCatlogin().then(() => { if (openSheet === 'sync') focusBox(); });
+    loadCatlogin().then(() => { if (S.openSheet === 'sync') focusBox(); });
   }
 
   // The cat Start walks, named while a locked cat or a try-on is on show.
   function startAs() {
-    try { return dressing?.walkingAs?.() ?? null; } catch { return null; }
+    try { return S.dressing?.walkingAs?.() ?? null; } catch { return null; }
   }
 
-  // Start, with Play together beside it when multiplayer is on.
+  // Start ("Explore the Reef"), with My den beside it. Play together is a Menu tile only.
   function startRowHtml(roomState) {
-    return `<div class="dr-start-row">${playTogetherHtml(roomState)}${denButtonHtml(roomState)}${renderStartButtonHtml(roomState, { as: startAs(), gettingReady })}</div>`;
+    return `<div class="dr-start-row">${denButtonHtml(roomState)}${renderStartButtonHtml(roomState, { as: startAs(), gettingReady, place: startPlace() })}</div>`;
   }
 
   // null (or anything not on offer) = back to the dressing room. Where a sheet's
@@ -1439,23 +1433,23 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   function setSheet(id) {
     const want = resolveSheet(id);
     const next = want && availableSheets().includes(want) ? want : null;
-    const prev = openSheet;
+    const prev = S.openSheet;
     // Play together's open room-code box and name box close with the sheet.
-    if (prev === 'together' && next !== 'together') { joinOpen = false; editingName = false; joinCodeDraft = ''; }
+    if (prev === 'together' && next !== 'together') { S.joinOpen = false; S.editingName = false; S.joinCodeDraft = ''; }
     // Back to the sheet under this one is not an open of it (for the counts).
     const returning = !!prev && !!next && (next === 'menu' || (next === 'grownups' && backTo === 'grownups') || (next === 'journal' && backTo === 'journal'));
     if (next === 'colony' && prev === 'journal') journalBackTo = backTo; // the Journal's own way back, before it changes
     backTo = backTargetFor(next, prev);
     if (next === 'grownups') grownupsBackTo = backTo;
-    if (next === 'colony' && prev !== 'colony') wantPlayerPets(); if (next !== 'colony') colonyOpenCat = null;
-    openSheet = next;
+    if (next === 'colony' && prev !== 'colony') wantPlayerPets(); if (next !== 'colony') S.colonyOpenCat = null;
+    S.openSheet = next;
     if (next === 'grownups') settingsAdv.expand(); // the Menu's For grown-ups door opens Settings with Advanced open
     // The world map opens afresh, round today's place, from any other screen.
     if (next === 'places' && prev !== 'places') mapView = null;
     // Leaving Change place with a place's card open: the card goes with it,
     // so the map is bare when she comes back.
-    if (prev === 'places' && next !== 'places' && dressing?.ui?.mapCard) dressing.back?.();
-    backupMsg = null; // a restore's result line is for the sheet it happened on
+    if (prev === 'places' && next !== 'places' && S.dressing?.ui?.mapCard) S.dressing.back?.();
+    S.backupMsg = null; // a restore's result line is for the sheet it happened on
     cl.moreOpen = false; // the My cat sheet opens with More shut
     // Usage counts: a sheet opened from somewhere else, not a re-open of itself.
     // (Back from a sheet to the Menu, or to For grown-ups, is not an open of it.)
@@ -1549,7 +1543,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   function duskChoiceHtml(s) {
     const glow = s.equipped.collar === 'glow';
     return `<div class="hb-dusk${glow ? '' : ' off'}">
-      <label class="hb-dusk-switch"><input type="checkbox" id="dusk-toggle" role="switch" aria-label="Explore at dusk"${glow ? '' : ' aria-describedby="dusk-why" disabled'} ${glow && duskWanted ? 'checked' : ''} /><span class="hb-dusk-day">☀️ Day</span><span class="hb-dusk-night">🌙 Dusk</span></label>
+      <label class="hb-dusk-switch"><input type="checkbox" id="dusk-toggle" role="switch" aria-label="Explore at dusk"${glow ? '' : ' aria-describedby="dusk-why" disabled'} ${glow && S.duskWanted ? 'checked' : ''} /><span class="hb-dusk-day">☀️ Day</span><span class="hb-dusk-night">🌙 Dusk</span></label>
       ${glow ? '' : '<small class="hb-dusk-why" id="dusk-why">wear the Glow Collar</small>'}
     </div>`;
   }
@@ -1562,7 +1556,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // module pulls in three.js).
   let mapHintOn = false;
   function syncMapHint() {
-    if (openSheet !== 'places') { mapHintOn = false; return; }
+    if (S.openSheet !== 'places') { mapHintOn = false; return; }
     if (mapHintOn || !shown) return;
     const s = progression.state;
     if (settings?.get?.('showTips') === false) return;
@@ -1590,21 +1584,22 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       case 'menu': loadSheetKit().catch(() => {}); return renderMenu(s, roomState); // the Journal, Gift code and map pan are one tap on: fetched before she asks
       case 'grownups': loadSheetKit().catch(() => {}); return renderControls(); // the Menu's For grown-ups door: the same Settings card, Advanced open
       case 'places': loadSheetKit().catch(() => {}); return renderPlaces(s, roomState);
-      case 'skills': if (!sheets.kit) return lateSheetHtml(() => shown && openSheet === 'skills', render); return `
+      case 'skills': if (!sheets.kit) return lateSheetHtml(() => shown && S.openSheet === 'skills', render); return `
         <section class="skills-section"><h2>Skills ⭐</h2>
           <p class="skills-intro">Abilities aren’t bought — they’re earned. Each cat earns her own: grow a stat
             to the star it asks for and the ability stays with her.</p>
           ${sheets.kit.renderSkillsHtml(s)}
           ${sheets.kit.renderFightMovesHtml(s, { owned: progression.ownedMoves(), canBuy: (id) => progression.canBuyMove(id) })}
         </section>`;
-      case 'colony': if (!sheets.kit) return lateSheetHtml(() => shown && openSheet === 'colony', render); return `
+      case 'mycats': if (!sheets.kit) return lateSheetHtml(() => shown && S.openSheet === 'mycats', render); return sheets.kit.renderMyCatsHtml(buildDressingModel(s, CATALOG, { touch: !!getIsTouch() }), s); // her own cats, to switch (ui/mycatspage.js)
+      case 'colony': if (!sheets.kit) return lateSheetHtml(() => shown && S.openSheet === 'colony', render); return `
         <section class="colony-section"><h2>${escapeHtml(SHEET_NAME.colony)} 🐈</h2>
           ${sheets.kit.renderColonyHtml({
             colony: s.colony, me: myId, members: progression.colonyMembers(), now: Date.now(),
             status: colonyStatus, clanRoles: s.clanRoles, clanName: ownClanTitle(s), alliesName: alliesName(s),
-            owned: s.unlocked.accessories, catalog: CATALOG, openCat: colonyOpenCat,
+            owned: s.unlocked.accessories, catalog: CATALOG, openCat: S.colonyOpenCat,
             pairing: {
-              busy: pairBusy, error: pairError, code: pairCode,
+              busy: pairBusy, error: pairError, code: S.pairCode,
               hasPetName: validPetName(s.petName ?? ''),
             },
           })}
@@ -1617,19 +1612,19 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       // sits in its Friends part (renderWalkTogether); in a room it stays
       // under the room, as it always was.
       case 'together': {
-        if (!sheets.kit) return lateSheetHtml(() => shown && openSheet === 'together', render);
+        if (!sheets.kit) return lateSheetHtml(() => shown && S.openSheet === 'together', render);
         const choosing = !!rooms?.available && !rooms.getState();
         return `
         <section class="walk-together"><h2>Play together 👫</h2>
           ${renderWalkTogether()}
         </section>
-        ${colonySync?.status().mode === 'paired' ? `<section class="colony-section" id="colony-trading">${sheets.kit.renderTradesHtml({ colony: s.colony, me: myId, owned: s.unlocked.accessories, catalog: CATALOG, state: { give: tradeGive, want: tradeWant, confirmId: tradeConfirmId, busy: tradeBusy, error: tradeError } })}</section>` : ''}
+        ${colonySync?.status().mode === 'paired' ? `<section class="colony-section" id="colony-trading">${sheets.kit.renderTradesHtml({ colony: s.colony, me: myId, owned: s.unlocked.accessories, catalog: CATALOG, state: { give: S.tradeGive, want: S.tradeWant, confirmId: S.tradeConfirmId, busy: S.tradeBusy, error: S.tradeError } })}</section>` : ''}
         ${cloud && cloud.available && !choosing ? `<section class="friends-section">
           ${renderFriendCode()}
         </section>` : ''}`;
       }
       case 'journal': {
-        const k = sheets.kit; if (!k) return lateSheetHtml(() => shown && openSheet === 'journal', render); const gold = goldForEdition(); k.loadPageHints(() => { if (shown && openSheet === 'journal') render(); }); // the lazy places' hints
+        const k = sheets.kit; if (!k) return lateSheetHtml(() => shown && S.openSheet === 'journal', render); const gold = goldForEdition(); k.loadPageHints(() => { if (shown && S.openSheet === 'journal') render(); }); // the lazy places' hints
         return `
         <section class="journal-section"><h2>Journal 📖</h2>
           ${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}${k.renderJournalHtml(s.journal ?? {}, goldenFound(s.golden, gold), gold.size,
@@ -1655,7 +1650,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       case 'role': return renderRole();
       case 'sync': return `<section class="walk-together sync-cloud"><h2>${escapeHtml(SHEET_NAME.sync)} ☁️</h2>${renderSync()}</section>`;
       case 'settings': case 'controls': return renderControls();
-      case 'code': return sheets.kit ? sheets.kit.renderRedeemHtml({ text: redeemText, busy: redeemBusy, result: redeemResult, catalog: CATALOG }) : lateSheetHtml(() => shown && openSheet === 'code', render);
+      case 'code': return sheets.kit ? sheets.kit.renderRedeemHtml({ text: S.redeemText, busy: S.redeemBusy, result: S.redeemResult, catalog: CATALOG }) : lateSheetHtml(() => shown && S.openSheet === 'code', render);
       default: return '';
     }
   }
@@ -1680,22 +1675,23 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
 
   function render() {
     const fid = focusedId();
+    loadStoryLine(() => { if (shown && typeof document !== 'undefined') render(); }); // (a no-op once its words are here)
     dropMapPan(); // this render replaces the map (or leaves it)
     // The welcome line belongs to the cat on the home screen: a sheet or the
     // cat builder sends it away at once.
-    if (openSheet || dressing?.ui?.builder || dressing?.ui?.choosing) closeWelcome();
+    if (S.openSheet || S.dressing?.ui?.builder || S.dressing?.ui?.choosing) closeWelcome();
     const s = progression.state;
     showEditionTitle(document);
     const colonyStatus = colonySync ? colonySync.status() : { mode: 'local' };
     noteColonyPairing(colonyStatus);
-    if (openSheet && !availableSheets().includes(openSheet)) openSheet = null;
+    if (S.openSheet && !availableSheets().includes(S.openSheet)) S.openSheet = null;
     syncMapHint();
     const glowReady = s.equipped.collar === 'glow';
     const roomState = rooms && rooms.available ? rooms.getState() : null;
     // Home's Today's walk card says when dusk is chosen: a small moon, status
     // only (the choice itself is in Change place).
-    const duskBadge = glowReady && duskWanted ? '<span class="dr-dusk-badge" role="img" aria-label="Explore at dusk">🌙</span>' : '';
-    if (openSheet) {
+    const duskBadge = glowReady && S.duskWanted ? '<span class="dr-dusk-badge" role="img" aria-label="Explore at dusk">🌙</span>' : '';
+    if (S.openSheet) {
       // Ruling 10: every sheet keeps Start pinned at the bottom (the host-a-
       // room flow presses "Explore together" from 👫 Play together). The room
       // isn't rendered here, so this is still the only #btn-start.
@@ -1704,13 +1700,13 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       // of a Clan-only choice, and must not name it.
       const areaId = effectiveArea({ area: chosen, edition: s.edition }, CATALOG);
       // Menu and Change place are doors, not screens of their own: no dock.
-      const door = openSheet === 'menu' || openSheet === 'places';
+      const door = S.openSheet === 'menu' || S.openSheet === 'places';
       // The dock by sheet: none on the doors or the grown-ups' sheets (no
       // "Explore" under "Start over"); the whole dock (Start and Play
       // together) on Play together, whose room starts from it; on the other
       // sheets only where and Start. Dusk is chosen in Change place only; a
       // Start from any dock reads that choice (duskWanted).
-      const dock = door || openSheet === 'grownups' || GROWNUP_SHEETS.includes(openSheet) || openSheet === 'sync' ? 'none' : openSheet === 'together' ? 'full' : 'slim';
+      const dock = door || S.openSheet === 'grownups' || GROWNUP_SHEETS.includes(S.openSheet) || S.openSheet === 'sync' ? 'none' : S.openSheet === 'together' ? 'full' : 'slim';
       const back = backTo === 'menu' ? '← Back to the menu' : backTo === 'grownups' || backTo === 'settings' || backTo === 'controls' ? '← Back' : backTo === 'journal' ? '← Back to the journal' : '← Back to my cat';
       // From a sheet the Menu (or For grown-ups) opened, home is two Backs or
       // more: a cat face at the row's right goes straight there.
@@ -1718,23 +1714,24 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
         ? '<button id="hb-home" class="hb-home" type="button" aria-label="Back to my cat"><span aria-hidden="true">🐱</span></button>' : '';
       // Change place is the world map, which takes the height
       // left on the screen (style.css, .hb-sheet-map).
-      const worldMap = openSheet === 'places';
+      const worldMap = S.openSheet === 'places';
       root.innerHTML = `
-      <div class="homebase-scroll hb-sheet${door ? ' hb-door' : ''}${worldMap ? ' hb-sheet-map' : ''}" data-sheet="${escapeHtml(openSheet)}">
+      <div class="homebase-scroll hb-sheet${door ? ' hb-door' : ''}${worldMap ? ' hb-sheet-map' : ''}" data-sheet="${escapeHtml(S.openSheet)}">
         <div class="hb-sheet-head"><button id="hb-back" class="hb-back">${back}</button>${home}</div>
-        ${renderSheetBody(openSheet, s, colonyStatus, roomState)}
+        ${renderSheetBody(S.openSheet, s, colonyStatus, roomState)}
         ${dock === 'none' ? '' : `<footer class="hb-sheet-dock">
           <div class="where"><img src="${escapeHtml(PLACE_PICTURE(areaId))}" alt="" data-remove-on-error>Going to <b>${escapeHtml(placeName(areaId, s.edition, CATALOG))}</b></div>
           ${dock === 'full' ? startRowHtml(roomState) : `<div class="dr-start-row">${renderStartButtonHtml(roomState, { as: startAs(), gettingReady })}</div>`}
         </footer>`}
       </div>`;
-      if (openSheet === 'places') {
+      if (S.openSheet === 'places') {
         attachWorldMap(s);
         // A tap on the map (a place, its card's ✕) puts focus back on its
         // twin in the fresh map.
-        dressing?.restoreFocus?.(root, null);
+        S.dressing?.restoreFocus?.(root, null);
       }
       revealMapCard();
+      if (S.openSheet === 'mycats' && sheets.kit) setTimeout(() => { if (shown && S.openSheet === 'mycats') sheets.kit?.paintMyCats(root, buildDressingModel(progression.state, CATALOG, {}), progression.state); }, 0); // the pictures, once the page is up
       refocus(fid);
       // The wobble: the card (or map region) she tapped, in the fresh DOM.
       // Skipped when she asked for reduced motion (the CSS also skips it for
@@ -1754,24 +1751,21 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       syncPairingPoll();
       syncNearby();
       // Player pets: fetched once per open of My clan (see playerPetsDue).
-      if (cloud && cloud.available && openSheet === 'colony' && playerPetsDue) { playerPetsDue = false; loadPlayerPets(); }
+      if (cloud && cloud.available && S.openSheet === 'colony' && playerPetsDue) { playerPetsDue = false; loadPlayerPets(); }
       return;
     }
-    const rank = rankFor(s.lifetimePoints);
     const points = asFiniteNonNeg(s.points, 0);
     // The top bar copies the walk HUD: the title as plain words (Launch A: the
     // edition switch lives in Settings only), the points and rank pills, the
     // quiet visit pill and the Menu door.
     const headerHtml = `<h1 class="dr-title">${PAW} Whisker Walk 2 · <span class="dr-edition">${escapeHtml(editionTitle())}</span></h1>`
       + `<div class="hb-pill hb-points" role="img" aria-label="${points} paw points">${PAW} ${points}</div>`
-      + `<div class="hb-pill hb-rank">🏆 ${escapeHtml(rank.title)}</div>`
-      + visitBadgeHtml(s.visits)
       + '<button class="hb-menu-btn" data-dr-sheet="menu" aria-label="Menu"><span aria-hidden="true">☰</span><span class="hb-menu-word"> Menu</span></button>';
     const room = ensureDressing();
     if (room.deferRender?.(root)) return; // she is typing her cat's name: runs on blur
     const f = room.captureFocus(root);
     root.innerHTML = room.html({
-      headerHtml, startHtml: nextLineHtml(s, roomState) + startRowHtml(roomState) + haveCatHtml(roomState), extrasHtml: duskBadge, rankTitle: rank.title,
+      headerHtml, startHtml: startRowHtml(roomState) + haveCatHtml(roomState), extrasHtml: duskBadge, promptHtml: roomState || S.dressing?.ui?.wardrobe ? '' : promptHtml(s, { catalog: CATALOG, touch: !!getIsTouch() }),
     });
     room.afterRender(root);
     // The first pick (or the line's own tap) changed today's walk: its card
@@ -1790,51 +1784,30 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     syncNearby();
   }
 
-  // ---- The "next thing" line (ui/nextthing.js) ------------------------------
-  // One line above Start on the home view: not in the wardrobe, and not while
-  // she is in a room with someone (the room panel is the next thing there). What it is about this render is kept for the tap.
+  // ---- The story line (ui/storyline.js) ---------------------------------------
+  // Under Today's place on the home view (the dressing room draws it), the one line that says where the story of today's place
+  // stands: the same line the map's place card shows. It replaced the "next thing" row above Explore (owner, 2026-12-08). Its words
+  // are a lazy chunk: home is drawn again when they arrive. A tap on it opens that place's "Story so far" card.
   let nudgeToday = false;
-  let toldNow = /** @type {string | null} */ (null); // the thing to wear the line pointed at on this visit
   const DEN_DAY_KEY = 'whisker-walk-den-day';
-  const denVisitedToday = () => { try { return momentStore()?.getItem?.(DEN_DAY_KEY) === utcToday(); } catch { return false; } };
   const noteDenVisit = () => { try { momentStore()?.setItem?.(DEN_DAY_KEY, utcToday()); } catch { /* this visit only */ } };
-  function nextLineHtml(s, roomState) {
-    if (roomState || dressing?.ui?.wardrobe) return '';
-    loadPointer(() => { if (shown && typeof document !== 'undefined') render(); }); // (the job line's lazy chunk: drawn again when it comes)
-    let thing = /** @type {(ReturnType<typeof nextThing> & { thing?: string }) | null} */ (null);
-    try {
-      const ctx = () => ({ catalog: CATALOG, present: celebration.hasPresent(), toldNow, denVisitedToday: denVisitedToday(), guideName: s.tutorial?.guide ?? null, touch: !!getIsTouch(), birthday: birthdayDue(progression) });
-      thing = nextThing(s, ctx());
-      // Rule 8 counts the visits it has pointed at a thing, once a visit.
-      if (thing?.rule === 8 && thing.thing && toldNow !== thing.thing) {
-        toldNow = thing.thing;
-        progression.noteTold?.(thing.thing);
-      }
-    } catch (err) {
-      console.warn('Whisker Walk: the next-thing line failed', err);
-      note('ui', err);
-      return '';
+  let storyCard = /** @type {{ dispose: () => void } | null} */ (null);
+  // A tap on the story line opens its "Story so far" card; on the My cats page a tap on a cat walks as it and goes home, + New cat goes to the builder (the dressing room does the switching).
+  function ownTap(e) {
+    if (promptTap(e.target, { pick: () => showClanMoment({ force: true }), start: () => root.querySelector('#btn-start')?.click?.() })) return true;
+    const storyBtn = e.target.closest?.('[data-dr-story]');
+    if (storyBtn) {
+      dropStoryCard();
+      import('./homestory.js').then((m) => { storyCard = m.openStoryCardHome(storyBtn.getAttribute('data-dr-story') ?? '', progression); }).catch((err) => note('ui', err));
+      return true;
     }
-    return nextThingHtml(thing);
-  }
-  // A tap on the line does the obvious thing.
-  function nextTap(btn) {
-    const action = btn.getAttribute(NEXT_ATTR);
-    if (action === 'present') { celebration.openPresent(); return; }
-    if (action === 'start') { root.querySelector('#btn-start')?.click?.(); return; }
-    if (action === 'pick') { showClanMoment({ force: true }); return; }
-    if (action === 'dressup') { root.querySelector('[data-dr-wardrobe]')?.click?.(); return; }
-    if (action === 'den') { noteDenVisit(); onVisitDen?.(); return; }
-    if (action === 'place') {
-      const id = btn.getAttribute('data-next-place');
-      const before = progression.state.area;
-      if (progression.pickPlace(id) && progression.state.area !== before) sync?.autoSync?.();
-      nudgeToday = true;
-      render();
-      try { root.querySelector('#btn-start')?.focus?.({ preventScroll: true }); } catch { /* a nicety */ }
+    if (S.openSheet === 'mycats' && S.dressing && e.target.closest?.('[data-dr-cat],[data-dr-mine],[data-dr-make]')) {
+      if (S.dressing.handleClick(e)) setSheet(null);
+      return true;
     }
+    return false;
   }
-
+  const dropStoryCard = () => { try { storyCard?.dispose(); } catch { /* a nicety */ } storyCard = null; };
   // A clan card: save the pick, then tell the sibling's
   // device (fire-and-forget; a refusal changes nothing and sends nothing).
   // Re-picking the clan already picked sends nothing once that pick has been
@@ -1862,655 +1835,27 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // Enter's keydown). They are swallowed.
   root.addEventListener('keydown', (e) => {
     if (e.repeat && e.key === 'Enter' && e.target?.closest?.('.wm-card')) { e.preventDefault?.(); return; }
-    if (catlogin?.keydown()) return;
-    dressing?.handleKeydown?.(e);
+    if (S.catlogin?.keydown()) return;
+    S.dressing?.handleKeydown?.(e);
   });
 
-  root.addEventListener('click', async (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<PointerEvent>} */ (ev);
-    // The dressing room's own controls (portraits, slots, picker, places,
-    // the wardrobe, the sheet doors and tiles) go to its controller first.
-    const nextBtn = e.target.closest?.(`button[${NEXT_ATTR}]`);
-    if (nextBtn) {
-      nextTap(nextBtn);
-      return;
-    }
-    if (dressing && dressing.handleClick(e)) return;
-    if (e.target.closest?.('#hb-back')) {
-      sheetBack();
-      return;
-    }
-    if (e.target.closest?.('#hb-home')) {
-      setSheet(null);
-      return;
-    }
-    // Change place's clan line (Choose, or Change once picked): the cards again.
-    if (e.target.closest?.(`[${MOMENT_ATTR}]`)) {
-      showClanMoment({ force: true });
-      return;
-    }
-    const buyMoveBtn = e.target.closest?.('[data-buy-move]');
-    if (buyMoveBtn) {
-      // Learn now only asks; Yes is the same buyMove as before.
-      const id = buyMoveBtn.dataset.buyMove;
-      const m = progression.canBuyMove(id) ? moveById(id) : null;
-      if (!m) return;
-      const q = String(id).replace(/["\\]/g, '');
-      confirmCard.ask({
-        ...spendAsk({ kind: 'move', name: m.name, price: /** @type {number} */ (m.price), points: progression.state.points }),
-        returnFocus: () => root.querySelector(`[data-buy-move="${q}"]`)?.focus?.({ preventScroll: true }),
-        onYes: () => {
-          progression.buyMove(id); // refused (and nothing spent) if she can no longer afford it
-          render();
-          // its button is gone once learned: the sheet's way back
-          if (!root.querySelector(`[data-buy-move="${q}"]`)) root.querySelector('#hb-back, #hb-home')?.focus?.({ preventScroll: true });
-        },
-      });
-      return;
-    }
-    const clanCard = e.target.closest?.(`[${PICK_ATTR}]`);
-    if (clanCard) {
-      track('clan-pick', { at: 'pill', id: clanCard.dataset.clanPick }); pickClan(clanCard.dataset.clanPick);
-      return;
-    }
-    // Colony, no walking name yet: its button leads to the name box.
-    if (e.target.id === 'colony-pair-name') {
-      needName('colony');
-      return;
-    }
-    if (e.target.id === 'colony-pair-open') {
-      await runPairing(() => colonySync.pairing.open());
-      return;
-    }
-    if (e.target.id === 'colony-pair-join') {
-      const input = root.querySelector('#colony-pair-code');
-      pairCode = sanitizeInviteCode(input ? input.value : pairCode);
-      await runPairing(() => colonySync.pairing.join(pairCode), () => { pairCode = ''; });
-      return;
-    }
-    if (e.target.id === 'colony-pair-yes' || e.target.id === 'colony-pair-no') {
-      const accept = e.target.id === 'colony-pair-yes';
-      await runPairing(() => colonySync.pairing.answer(accept));
-      return;
-    }
-    // Trading. Every button carries data-trade-action. "accept" (the Swap!
-    // button) only asks "are you sure?": it must NOT answer. The swap is final,
-    // so the answer goes out only from "confirm" (Yes — swap forever).
-    const tradeBtn = e.target.closest('[data-trade-action]');
-    if (tradeBtn && colonySync) {
-      const action = tradeBtn.dataset.tradeAction;
-      const id = Number(tradeBtn.dataset.tradeId);
-      const hasId = Number.isSafeInteger(id) && id > 0;
-      if (tradeBusy) return;
-      if (action === 'offer') {
-        const give = root.querySelector('[data-trade-give]');
-        const want = root.querySelector('[data-trade-want]');
-        if (!give || !want) return;
-        tradeGive = give.value;
-        tradeWant = want.value;
-        await runTrade(() => colonySync.trade.offer(tradeGive, tradeWant));
-      } else if (action === 'cancel' && hasId) {
-        await runTrade(() => colonySync.trade.cancel(id));
-      } else if (action === 'decline' && hasId) {
-        await runTrade(() => colonySync.trade.answer(id, false));
-      } else if (action === 'accept' && hasId) {
-        tradeConfirmId = id;
-        tradeConfirmShownAt = Date.now();
-        tradeError = null;
-        render();
-      } else if (action === 'back') {
-        tradeConfirmId = null;
-        render();
-      } else if (action === 'confirm' && hasId) {
-        // The swap is final: only a deliberate second click counts, never the tail of a double-tap on Swap! (see confirmClickAllowed).
-        if (!confirmClickAllowed({ confirmId: tradeConfirmId, id, shownAt: tradeConfirmShownAt, now: Date.now(), detail: e.detail })) return;
-        await runTrade(() => colonySync.trade.answer(id, true));
-      }
-      return;
-    }
-    const cTile = e.target.closest?.('[data-colony-open],[data-colony-close]'); if (cTile) { colonyOpenCat = cTile.dataset.colonyOpen || null; render(); return; }
-    if (e.target.id === 'btn-start') {
-      if (dressing && !dressing.startAllowed({ detail: e.detail })) return; // the tail of a double-tap on Done
-      const dusk = root.querySelector('#dusk-toggle');
-      // A previewed cat or a tried-on accessory is never walked: the walk
-      // reads the save's equipped cat and accessories (Review Focus 1).
-      // Start is never beside the dusk switch now (it is in Change place, which
-      // has no dock), so the choice made there stands (while the Glow Collar
-      // that allows it is still on).
-      const duskMode = dusk ? !!dusk.checked : !!(duskWanted && progression.state.equipped.collar === 'glow');
-      dressing?.clearPreview();
-      // Redraw without the preview, so "(trying)" can't linger if this start
-      // doesn't leave home (a room start that fails).
-      render();
-      onStartWalk({ duskMode });
-      return;
-    }
-    if (e.target.closest?.('#btn-play-together')) {
-      setSheet('together');
-      return;
-    }
-    if (e.target.closest?.('#btn-have-cat')) {
-      haveCat();
-      return;
-    }
-    if (e.target.closest?.('#btn-visit-den') || e.target.closest?.('#btn-my-den')) {
-      openDen();
-      return;
-    }
-    // Start over asks first, in the page (window.confirm is a silent "no" in
-    // the iOS app). Progression keeps a copy of what it erases, which Cloud
-    // save can bring back; the album's photos are not kept.
-    // "Play the first walk again": the next solo walk on the street is the
-    // guided first walk (no second gift: progression gives it once a save).
-    if (e.target.id === 'set-replay-first' || e.target.closest?.('#set-replay-first')) { // the tap may land on its icon or words
-      progression.setTutorialFirst?.(null);
-      replayNote = true;
-      render();
-      return;
-    }
-    if (e.target.id === 'btn-fresh' || e.target.id === 'btn-fresh-back') {
-      openFresh(e.target.id === 'btn-fresh-back');
-      return;
-    }
-    const swBtn = e.target.closest?.('[data-switch-player]');
-    if (swBtn && !swBtn.disabled) { switchPlayerTo(swBtn.getAttribute('data-switch-player')); return; }
-    if (e.target.id === 'btn-reset') {
-      confirmCard.ask({
-        text: 'Erase all progress and start over?',
-        note: sync && sync.available ? 'A copy is kept, so Cloud save ☁️ can bring it back. Photos are not kept.' : '',
-        yes: 'Yes, start over',
-        danger: true,
-        returnFocus: () => root.querySelector('#btn-reset')?.focus?.({ preventScroll: true }),
-        onYes: () => {
-          progression.reset();
-          album.clear();
-          backupMsg = null;
-          dressing?.clearPreview(); // a preview of the old save means nothing now
-          openSheet = null; // back to the (fresh) cat
-          render();
-          root.scrollTop = 0;
-        },
-      });
-      return;
-    }
-    // Cloud save's kept copies: put one back, after asking.
-    const restoreBtn = e.target.closest?.('[data-backup-restore]');
-    if (restoreBtn) {
-      const kind = /** @type {string} */ (restoreBtn.getAttribute('data-backup-restore'));
-      if (!Object.hasOwn(kitNow().BACKUP_ASK, kind)) return;
-      confirmCard.ask({
-        ...kitNow().BACKUP_ASK[kind],
-        returnFocus: () => root.querySelector(`[data-backup-restore="${kind}"]`)?.focus?.({ preventScroll: true }),
-        onYes: () => {
-          let ok = false;
-          try { ok = progression.restoreBackup(kind); } catch (err) { console.warn('Whisker Walk: restore failed', err); note('save', err); }
-          if (ok) dressing?.clearPreview();
-          backupMsg = ok ? 'Done! Your earlier progress is back.' : 'That didn’t work, so nothing was changed.';
-          // an Undo that put an earlier cat's key back needs the same one reload
-          if (ok && progression.takeKeyChanged?.()) { bringHere(); return; }
-          render();
-          // a copy from before Rosa's retirement says her farewell, as a cloud load does
-          if (ok) {
-            const farewell = progression.takeFarewell();
-            if (farewell) showNotice(farewell);
-          }
-        },
-      });
-      return;
-    }
-    // A picked star name goes through the same validated path as the text
-    // field: the chosen name IS state.petName (no new field, spec §6.1).
-    const starPick = e.target.dataset?.topName;
-    if (starPick !== undefined) {
-      if (goodNewPetName(starPick)) {
-        progression.setPetName(starPick);
-        petNameError = null;
-        editingName = false;
-      } else {
-        petNameError = WALKING_NAME_RULE;
-      }
-      render();
-      return;
-    }
-    // "Use {her cat's name}": the offer is worked out again from the save,
-    // never read back from the page.
-    if (e.target.id === 'wt-petname-use') {
-      const offer = offeredWalkingName(progression.state);
-      if (offer) {
-        progression.setPetName(offer);
-        petNameError = null;
-      }
-      render();
-      return;
-    }
-    // TV mode: the walking name is typed with the letter picker (same rule as Save).
-    if (e.target.id === 'wt-petname-open') {
-      Promise.resolve(tvHooks.picker?.({ initial: root.querySelector('#wt-petname-input')?.value ?? '', valid: goodNewPetName, titleId: 'pad.picker.title.walker' }))
-        .catch(() => null)
-        .then((picked) => {
-          if (picked != null && goodNewPetName(picked)) {
-            progression.setPetName(picked);
-            petNameError = null;
-            editingName = false;
-          }
-          render();
-        });
-      return;
-    }
-    if (e.target.id === 'wt-petname-save') {
-      const input = root.querySelector('#wt-petname-input');
-      const name = (input?.value ?? '').trim();
-      if (goodNewPetName(name)) {
-        progression.setPetName(name);
-        petNameError = null;
-        editingName = false;
-      } else {
-        petNameError = validPetName(name) ? 'Please pick a different name.' : WALKING_NAME_RULE;
-      }
-      render();
-      return;
-    }
-    // The ✏️ on her saved friend name: the box again, her name in it.
-    if (e.target.id === 'wt-name-edit') {
-      editingName = true;
-      petNameError = null;
-      render();
-      try { root.querySelector('#wt-petname-input')?.focus?.({ preventScroll: true }); } catch { /* a nicety */ }
-      return;
-    }
-    // Join a room: the room-code box opens under the two choices, and she is
-    // put in it. With no name yet its Join leads to the name box (below). A
-    // second tap closes it again; what she typed is kept for this visit.
-    if (e.target.id === 'wt-join-open') {
-      if (joinOpen) {
-        const typed = root.querySelector('#wt-join-code')?.value;
-        if (typeof typed === 'string') joinCodeDraft = typed.slice(0, 12);
-        joinOpen = false;
-        joinError = null; // the line was about the closed box
-        render();
-        return;
-      }
-      joinOpen = true;
-      render();
-      try { root.querySelector('#wt-join-code')?.focus?.({ preventScroll: true }); } catch { /* a nicety */ }
-      return;
-    }
-    // Host or Join with no cat name yet: say so above the name box and go
-    // there, as a nearby Join does, instead of a dead button.
-    if ((e.target.id === 'wt-host' || e.target.id === 'wt-join') && !validPetName(progression.state.petName ?? '')) {
-      if (e.target.id === 'wt-join') {
-        const typed = root.querySelector('#wt-join-code')?.value; // kept for when she has a name
-        if (typeof typed === 'string') joinCodeDraft = typed.slice(0, 12);
-      }
-      needName();
-      return;
-    }
-    if (e.target.id === 'wt-host') {
-      nearby?.noteOptIn(); // hosting is what makes this device findable nearby
-      joinError = null;
-      e.target.disabled = true;
-      const res = await rooms.host();
-      if (!res.ok) joinError = 'Could not host a room — try again.';
-      render();
-      return;
-    }
-    if (e.target.id === 'wt-join') {
-      const input = root.querySelector('#wt-join-code');
-      if (typeof input?.value === 'string') joinCodeDraft = input.value.slice(0, 12);
-      e.target.disabled = true;
-      const out = await joinTypedRoom(rooms, input?.value ?? '');
-      joinError = out.error;
-      if (out.ok) joinCodeDraft = '';
-      render();
-      return;
-    }
-    // A room found nearby: its row's Join.
-    const nearbyCode = e.target.dataset?.nearbyCode;
-    if (nearbyCode !== undefined && nearby?.available) {
-      await joinNearby(nearbyCode, e.target);
-      return;
-    }
-    if (e.target.id === 'wt-pair-walk') {
-      joinError = null;
-      e.target.disabled = true;
-      const res = await rooms.walkWithPartner();
-      if (!res.ok) joinError = 'Could not start exploring together — try again.';
-      render();
-      return;
-    }
-    if (e.target.dataset?.kickId !== undefined) { // the host's Send away on a cat's chip (ui/roomui.js)
-      e.target.disabled = true;
-      if (!(await rooms.kick(e.target.dataset.kickId)).ok) joinError = 'Could not send that cat away — try again.';
-      render(); return;
-    }
-    if (e.target.id === 'wt-leave') {
-      await rooms.leave();
-      render();
-      return;
-    }
-    if (e.target.dataset.action === 'hide-player') {
-      // Unilateral-friendship mitigation (Task 3, final fix wave): stop
-      // showing this visitor in the roster (and, on future walks, as a
-      // ghost) on THIS device — see src/blocklist.js for why this can't be
-      // a server-side fix. Asks first; Show again undoes it. Re-fetches +
-      // re-filters the roster rather than just removing the DOM row, so the
-      // "No player pets yet…" empty state appears correctly if this was the
-      // last one.
-      const id = e.target.dataset.playerId;
-      const name = playerPetNames.get(id) ?? 'this cat';
-      const q = String(id).replace(/["\\]/g, '');
-      confirmCard.ask({
-        text: `Hide ${name}?`,
-        note: 'You won’t see their cat any more.',
-        yes: 'Yes, hide',
-        returnFocus: () => root.querySelector(`[data-action="hide-player"][data-player-id="${q}"]`)?.focus?.({ preventScroll: true }),
-        onYes: () => {
-          cloud.blockPlayer?.(id);
-          loadPlayerPets();
-        },
-      });
-      return;
-    }
-    if (e.target.dataset.action === 'unhide-player') {
-      cloud.unblockPlayer?.(e.target.dataset.playerId);
-      loadPlayerPets();
-      return;
-    }
-    if (e.target.id === 'friend-code-add') {
-      const input = root.querySelector('#friend-code-input');
-      const prefix = normalizeFriendCode(input?.value ?? '');
-      friendCodeError = null;
-      friendCodeCandidate = null;
-      friendCodeSuccess = null;
-      if (!FRIEND_CODE_RE.test(prefix)) {
-        friendCodeError = 'Enter a valid friend code, e.g. CAT-3FA85F64.';
-        render();
-        return;
-      }
-      friendCodeBusy = true;
-      render();
-      try {
-        const rows = await cloud.findByFriendCode(prefix);
-        const self = rows.some((r) => r.player_id === cloud.myId);
-        const match = rows.find((r) => r.player_id !== cloud.myId);
-        if (match) {
-          friendCodeCandidate = { playerId: match.player_id, petName: safeRemoteName(match.pet_name), breed: safeRemoteBreed(match.breed) };
-        } else {
-          friendCodeError = self ? "That's your own code!" : 'No player found with that code.';
-        }
-      } catch (err) {
-        note('cloud', err);
-        friendCodeError = 'Could not look up that code — try again.';
-      }
-      friendCodeBusy = false;
-      render();
-      return;
-    }
-    if (e.target.id === 'friend-code-confirm') {
-      friendCodeBusy = true;
-      render();
-      try {
-        const result = await cloud.addFriendByCode(/** @type {import('../types/domevent.js').FriendCodeCandidate} */ (friendCodeCandidate).playerId);
-        // 'already': a friendship row for this pair already exists (any
-        // greets > 0) — addFriendByCode deliberately skipped recordGreet
-        // rather than re-sending it, so repeated add clicks on the same
-        // code can't farm greets. 'failed': recordGreet was denied (-1) —
-        // almost always because the CALLER's own profile row doesn't exist
-        // yet, even though the UI gates this section on a valid pet name
-        // (the push could still have failed, e.g. offline). 'self'/anything
-        // else: no-op, shouldn't be reachable since the UI already excludes
-        // your own code above.
-        // A friend added by code is one this child chose: she shows in Player pets.
-        if (result?.status === 'already' || result?.status === 'added') met().add(/** @type {import('../types/domevent.js').FriendCodeCandidate} */ (friendCodeCandidate).playerId);
-        if (result?.status === 'already') {
-          friendCodeSuccess = `You're already friends with ${/** @type {import('../types/domevent.js').FriendCodeCandidate} */ (friendCodeCandidate).petName}!`;
-          friendCodeError = null;
-        } else if (result?.status === 'added') {
-          friendCodeSuccess = `Added ${/** @type {import('../types/domevent.js').FriendCodeCandidate} */ (friendCodeCandidate).petName} as a friend!`;
-          friendCodeError = null;
-        } else if (result?.status === 'failed') {
-          friendCodeSuccess = null;
-          friendCodeError = "Couldn't add friend — pick your friend name first";
-        } else {
-          friendCodeSuccess = null;
-          friendCodeError = null;
-        }
-        friendCodeCandidate = null;
-      } catch (err) {
-        friendCodeSuccess = null;
-        note('cloud', err);
-        friendCodeError = 'Could not add that friend — try again.';
-      }
-      friendCodeBusy = false;
-      render();
-      return;
-    }
-    if (e.target.id === 'friend-code-cancel') {
-      friendCodeCandidate = null;
-      render();
-      return;
-    }
-    // The My role card's taps are handled by its lazy chunk (src/ui/rolecard.js).
-    if (openSheet === 'role' && rolecard?.click(e, { progression, state: progression.state, ui: roleUi, render: () => render(), changed: () => rooms?.retrackProfile?.() })) return;
-    // The Cloud save sheet's own taps are handled by its lazy chunk (src/ui/catlogin.js).
-    if (/^(sync|catlogin)-(?!delete)/.test(e.target.id) && await (await loadCatlogin())?.click(e, cl, catApi)) return;
-    if (e.target.id === 'sync-delete-online') {
-      if (!onlineDelete?.available || cl.busy || onlineDeleteBlocked()) return;
-      confirmCard.ask({
-        ...kitNow().onlineDeleteAsk(sync?.getCode?.() ?? null),
-        returnFocus: () => root.querySelector('#sync-delete-online')?.focus?.({ preventScroll: true }),
-        onYes: async () => {
-          if (cl.busy) return;
-          cl.busy = true; deleting = true; deleteMsg = null; cl.status = null; cl.error = null; render();
-          let res;
-          try {
-            res = await onlineDelete.run();
-          } catch (err) {
-            note('cloud', err);
-            res = { outcome: 'offline' };
-          }
-          cl.busy = false; deleting = false;
-          deleteMsg = kitNow().onlineDeleteMessage(res, getIsTouch());
-          render();
-        },
-      });
-      return;
-    }
-    if (e.target.id === 'set-crash-upload' && settings) { settings.set('crashUpload', e.target.checked === true); onSettingsChange?.(); render(); return; }
-    if (settingsAdv.owns(e)) { await settingsAdv.onClick(e); return; } // sync check first: the other handlers below must not wait a tick
-    if (e.target.id === 'set-muted') {
-      settings.set('muted', e.target.checked);
-      onSettingsChange?.();
-      render();
-      return;
-    }
-    if (e.target.id === 'set-haptics') {
-      settings.set('haptics', e.target.checked);
-      onSettingsChange?.();
-      render();
-      return;
-    }
-    if (e.target.id === 'set-invert-y') {
-      settings.set('invertY', e.target.checked);
-      onSettingsChange?.();
-      render();
-      return;
-    }
-    if (e.target.id === 'set-zoom-buttons' || e.target.id === 'set-walk-map') {
-      settings.set(e.target.id === 'set-walk-map' ? 'walkMap' : 'zoomButtons', e.target.checked);
-      onSettingsChange?.();
-      render();
-      return;
-    }
-    if (e.target.id === 'set-left-handed') {
-      settings.set('leftHanded', e.target.checked);
-      onSettingsChange?.();
-      render();
-      return;
-    }
-    if (e.target.id === 'set-reduced-motion') {
-      settings.set('reducedMotion', e.target.checked);
-      onSettingsChange?.();
-      render();
-      return;
-    }
-    // "Show tips": the hint lines on a walk (src/hints.js). Read live by the
-    // walk, so there is nothing to push.
-    if (e.target.id === 'set-show-tips') {
-      settings.set('showTips', e.target.checked);
-      render();
-      return;
-    }
-    if (e.target.id === 'set-split') { settings.set('splitScreen', e.target.checked); onSettingsChange?.(); return; } // two-player split screen: takes effect from the next walk
-    if (e.target.id === 'set-hide-chat') {
-      settings.set('hideChat', e.target.checked);
-      onSettingsChange?.(); render();
-      return;
-    }
-    // TV mode: the chunk loads (or leaves) live, no reload. A failed load puts
-    // the switch back off through refresh() (main.js).
-    if (e.target.id === 'set-tv-mode') {
-      settings.set('tvMode', e.target.checked);
-      onTvChange?.(!!e.target.checked);
-      render();
-      return;
-    }
-    if (e.target.id === 'set-perf-readout') {
-      settings.set('perfReadout', e.target.checked);
-      onSettingsChange?.();
-      render();
-      return;
-    }
-  });
+  const h = createHomeHandlers({ progression, album, onStartWalk, rooms, sync, onlineDelete, cloud, settings, onSettingsChange, onTvChange, colonySync, onAudioWake, nearby, getIsTouch, reload, family, onWordsChange, met, root, party, partyOn, playBirthdaySong, settingsAdv, playerPetNames, cl, bringHere, kitNow, roleUi, catApi, loadCatlogin, onlineDeleteBlocked, openFresh, switchPlayerTo, loadPlayerPets, runPairing, runTrade, showNotice, confirmCard, needName, joinNearby, showClanMoment, openDen, haveCat, setSheet, sheetBack, render, ownTap, dropStoryCard, pickClan, back, S });
+  root.addEventListener('click', h.onClick);
 
-  // The gift-code form (delegated: render() rebuilds it). While hashing the
-  // box and button are disabled, so a second submit cannot return the first
-  // result. A thrown error reads as the kind 'unsupported' line.
-  root.addEventListener('submit', async (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<SubmitEvent>} */ (ev);
-    if (!e.target.classList || !e.target.classList.contains('redeem-form')) return;
-    e.preventDefault();
-    if (redeemBusy) return;
-    // The tap that may open a birthday: sound may start now, not after the hash.
-    try { onAudioWake?.(); } catch { /* the song just stays quiet */ }
-    const field = root.querySelector('#redeem-input');
-    if (field) redeemText = field.value;
-    redeemBusy = true;
-    redeemResult = null;
-    render();
-    let res;
-    try {
-      res = await (redeemer ??= (await loadSheetKit()).createRedeemer({ progression, family })).redeem(redeemText);
-    } catch {
-      res = { kind: 'unsupported' };
-    }
-    redeemBusy = false;
-    redeemResult = res;
-    if (res.kind === 'gift' || res.kind === 'used') redeemText = '';
-    if (res.kind === 'gift') sync?.autoSync?.();
-    render();
-    // The birthday's own code starts the party; the brother's throws confetti.
-    if (res.kind === 'gift' && Array.isArray(res.events) && res.events.includes(BIRTHDAY_EVENT) && partyOn()) {
-      party.burst();
-      playBirthdaySong();
-    } else if (res.kind === 'gift' && res.confetti) {
-      party.burst(phrase('party.time'));
-    }
-    if (res.kind !== 'gift') root.querySelector('#redeem-input')?.focus();
-  });
+  root.addEventListener('submit', h.onSubmit);
 
-  // Volume slider: a dedicated 'input' listener (fires continuously while
-  // dragging) rather than the delegated click handler above — applying live
-  // + patching just the % label keeps the drag smooth. A full render() here
-  // would tear down and recreate the <input type="range"> element on every
-  // tick, which fights native drag handling.
-  root.addEventListener('input', (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<InputEvent>} */ (ev);
-    if (dressing?.handleInput(e)) return;
-    if (catlogin?.typing(e.target, cl, catApi)) return;
-    if (e.target.id === 'redeem-input') {
-      redeemText = e.target.value;
-      return;
-    }
-    if (e.target.id === 'wt-join-code') {
-      joinCodeDraft = String(e.target.value ?? '').slice(0, 12);
-      return;
-    }
-    // The pairing code box: uppercase, invite characters only, 6 at most. The
-    // draft is kept so a re-render does not lose it; the box is only written
-    // to when cleaning changed something, to leave the cursor alone otherwise.
-    if (e.target.id === 'colony-pair-code') {
-      pairCode = sanitizeInviteCode(e.target.value);
-      if (e.target.value !== pairCode) e.target.value = pairCode;
-      return;
-    }
-    if (!settings) return;
-    // Looks only: the pink fill under a Settings slider follows the thumb.
-    if (e.target.classList?.contains('settings-range')) e.target.style.setProperty('--fill', `${e.target.value}%`);
-    if (e.target.id === 'set-volume') {
-      const vol = Number(e.target.value) / 100;
-      settings.set('volume', vol);
-      onSettingsChange?.();
-      const label = root.querySelector('#set-volume-value');
-      if (label) label.textContent = `${e.target.value}%`;
-      return;
-    }
-    // Music slider: same dedicated-'input'-listener pattern as the volume
-    // slider above (live updates + label patch, no full render() mid-drag).
-    if (e.target.id === 'set-music-volume') {
-      const vol = Number(e.target.value) / 100;
-      settings.set('musicVolume', vol);
-      onSettingsChange?.();
-      const label = root.querySelector('#set-music-volume-value');
-      if (label) label.textContent = `${e.target.value}%`;
-    }
-  });
+  root.addEventListener('input', h.onInput);
 
-  // Quality select: a dedicated 'change' listener (not the delegated click
-  // handler above) since choosing a <select> option doesn't reliably fire a
-  // click on the <select> itself in every browser. The tier is resolved from
-  // this setting at walk start (Task 5), so this never applies live — just
-  // persist it and re-render to reflect the chosen value.
-  root.addEventListener('change', (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<Event>} */ (ev);
-    if (e.target.id === 'dusk-toggle') { duskWanted = /** @type {boolean} */ (e.target.checked); return; }
-    if (e.target.id === 'set-quality' && settings) {
-      settings.set('quality', e.target.value);
-      onSettingsChange?.();
-      render();
-      return;
-    }
-    if (e.target.id === 'set-couch') { settings.set('couchMode', e.target.value === 'On'); onSettingsChange?.(); return; }
-    if (e.target.id === 'set-holiday' && settings) { settings.set('holidayDecor', e.target.value); onSettingsChange?.(); render(); return; }
-    if (e.target.id === 'set-map-mode') {
-      progression.setMapMode(e.target.value);
-      render();
-      return;
-    }
-    if (e.target.id === 'set-family-words') {
-      progression.setWordSet(e.target.checked ? 'on' : 'off');
-      onWordsChange?.();
-      render();
-      return;
-    }
-    // Trade pickers: remember the choice so a re-render (a poll, a sync) keeps it.
-    if (e.target.matches && e.target.matches('[data-trade-give]')) { tradeGive = e.target.value; return; }
-    if (e.target.matches && e.target.matches('[data-trade-want]')) { tradeWant = e.target.value; return; }
-    // Colony dressing: a finder gives one of their cats an accessory they own
-    // ("" = nothing). colonySync.dress does the save and, when paired, the
-    // push; its onChange re-renders the home base (main.js wires that to
-    // refresh()), and a bad item is refused there, not here.
-    const dressCat = e.target.dataset.colonyDress;
-    if (dressCat) {
-      Promise.resolve(colonySync?.dress(dressCat, e.target.value || null))
-        .then((r) => { if (r && !r.ok) render(); }, () => render()); // a refusal puts the select back
-    }
-  });
+  root.addEventListener('change', h.onChange);
 
-  root.addEventListener('focusout', (e) => { dressing?.onFocusOut?.(e, render); });
+  root.addEventListener('focusout', (e) => { S.dressing?.onFocusOut?.(e, render); });
   root.addEventListener('toggle', (e) => { const d = /** @type {HTMLDetailsElement} */ (e.target); if (d.id === 'hb-usage' && d.open) import('../jobs/logview.js').then((m) => m.showJobLog(d.querySelector('#hb-joblog'))).catch(() => {}); }, true); // the job log, grown-ups only
   // Enter starts the walk from home (Launch A), when nothing else would take
   // it: no sheet, no card over home, not the builder, and no control has
   // focus (a focused button's own Enter is its own, a field's is typing).
   function enterStarts(e) {
     if (e.key !== 'Enter' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-    if (!shown || !greeted || !homeVisible() || openSheet || dressing?.ui?.builder) return;
+    if (!shown || !greeted || !homeVisible() || S.openSheet || S.dressing?.ui?.builder) return;
     if (momentEl || newsEl || noticeEl || nearbyEl || visitOpen() || confirmCard.isOpen()) return;
     const a = document.activeElement;
     if (a && a !== document.body && a !== document.documentElement && a !== root) return;
@@ -2536,7 +1881,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // the card over home follows.
   if (nearby?.available) {
     nearby.onChange(() => {
-      if (homeVisible() && openSheet === 'together') {
+      if (homeVisible() && S.openSheet === 'together') {
         const slot = root.querySelector('#wt-nearby');
         if (slot) slot.innerHTML = nearbyRowsHtml();
       }
@@ -2558,10 +1903,10 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   function depth() {
     if (!shown || !homeVisible()) return 0;
     let n = 0;
-    if (dressing?.ui?.wardrobe) n += 1;
-    if (dressing?.ui?.builder) n += 1;
-    if (openSheet) n += sheetLayers(backTo);
-    if (openSheet === 'places') n += walkDoor.depth() + (dressing?.ui?.mapCard ? 1 : 0); // a place's card (and the walkable map's card or list), over the map
+    if (S.dressing?.ui?.wardrobe) n += 1;
+    if (S.dressing?.ui?.builder) n += 1;
+    if (S.openSheet) n += sheetLayers(backTo);
+    if (S.openSheet === 'places') n += walkDoor.depth() + (S.dressing?.ui?.mapCard ? 1 : 0); // a place's card (and the walkable map's card or list), over the map
     if (newsEl || noticeEl || momentEl || nearbyEl) n += 1;
     if (confirmCard.isOpen()) n += 1;
     return n;
@@ -2576,9 +1921,9 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     if (newsEl) { closeNews(true); return true; }
     if (nearbyEl && nearbyNotNow) { nearbyNotNow(); return true; }
     // A place's card closes first (its ✕); Change place stays under it.
-    if (openSheet === 'places' && (walkDoor.back() || (dressing?.ui?.mapCard && dressing.back?.()))) return true;
-    if (openSheet) { sheetBack(); return true; }
-    return !!dressing?.back?.();
+    if (S.openSheet === 'places' && (walkDoor.back() || (S.dressing?.ui?.mapCard && S.dressing.back?.()))) return true;
+    if (S.openSheet) { sheetBack(); return true; }
+    return !!S.dressing?.back?.();
   }
 
   return {
@@ -2597,20 +1942,20 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     // every other walk.
     show(opts) {
       const sheet = resolveSheet(opts?.sheet);
-      redeemResult = null; // a stale "Surprise!" or catnap line must not outlive a walk
+      S.redeemResult = null; // a stale "Surprise!" or catnap line must not outlive a walk
       // duskWanted stands across walks this session: home's moon shows it.
       shown = true;
       // Coming home always lands on the cat, whatever sheet the walk was
       // started from (the Journal's dock, say), unless a sheet is asked for.
-      openSheet = null;
+      S.openSheet = null;
       backTo = null;
-      joinOpen = false; // Play together opens on its two choices again
-      editingName = false;
-      joinCodeDraft = '';
+      S.joinOpen = false; // Play together opens on its two choices again
+      S.editingName = false;
+      S.joinCodeDraft = '';
       mapView = null; // the world map opens afresh, round today's place
       mapHintOn = false; // and its first-time line is decided afresh
-      if (sheet && availableSheets().includes(sheet)) openSheet = sheet;
-      if (openSheet === 'colony') wantPlayerPets();
+      if (sheet && availableSheets().includes(sheet)) S.openSheet = sheet;
+      if (S.openSheet === 'colony') wantPlayerPets();
       render(); // also turns the hero stage back on
       root.classList.remove('hidden');
       // The map had no size while the screen was hidden: wire its pan now.
@@ -2643,8 +1988,8 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
       // A walk is starting: stop the hero's frames and drop any preview.
       if (stage) stage.setVisible(false);
       dropMapPan(); // no pan listening on a hidden map
-      dressing?.clearPreview();
-      dressing?.closeWardrobe?.(); // home again is the cat, not the wardrobe
+      S.dressing?.clearPreview();
+      S.dressing?.closeWardrobe?.(); // home again is the cat, not the wardrobe
       root.classList.add('hidden');
       syncPairingPoll(); // clears the poll: nothing pulls every 3 s during a walk
       syncNearby(); // and nothing is looked for or findable during a walk
@@ -2659,11 +2004,11 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     // The catch-up's line changed: draw it only if the Cloud save sheet is the
     // one open, so nothing else on the home screen is redrawn under a child's finger.
     refreshSync() {
-      if (shown && openSheet === 'sync' && !root.classList.contains('hidden')) render();
+      if (shown && S.openSheet === 'sync' && !root.classList.contains('hidden')) render();
     },
     // The pad's right stick turns the hero cat while the home screen shows it (true when it did).
     spinHero(rad) {
-      return !root.classList.contains('hidden') && ((shown && openSheet === 'places' && !!root.querySelector?.('[data-wwm]')) || (!!stage && !!heroStage() && stage.spinBy(rad))); // (the walkable map reads the right stick itself: it looks around)
+      return !root.classList.contains('hidden') && ((shown && S.openSheet === 'places' && !!root.querySelector?.('[data-wwm]')) || (!!stage && !!heroStage() && stage.spinBy(rad))); // (the walkable map reads the right stick itself: it looks around)
     },
   };
 }

@@ -198,19 +198,115 @@ const smooth = (u) => u * u * (3 - 2 * u);
 const facing = (dx, dz) => Math.atan2(dx, dz) + Math.PI;
 const NO_PATROL = { update() {}, dispose() {}, get state() { return 'none'; }, get pos() { return null; }, foe: null, chaseNow() {}, lag: 0 };
 
-// chaseAllowed(player, session) -> bool: the walk's canChase. No chase while
-// the cat is perched (perchY above the ground) or while photo mode is open, so
-// a child framing a photo of the rival cat is never scampered out mid-shot.
-// Nor while another chase already owns the cat (session.chasing — v21 3b Task
-// 16's yard dog shares this gate), so the rival and the dog never both write
-// the cat's position: whichever started first finishes, and the other waits.
-// Nor while my cat is in a clan fight (Clan Life Part 2): nothing moves a
-// fighting cat but the fight. Nor during the guided first walk's steps
-// (session.lesson.open, game/guidewalk.js): nothing takes the cat out of a
-// new child's hands (the dog still barks).
-// Nor while she is on a crossing or in a hop: the moves own her position.
-export const chaseAllowed = (player, session) => player.perchY === 0 && !session.cameraMode && session.chasing !== true
-  && session.fight == null && session.lesson?.open !== true && session.traversal?.busy !== true;
+// chaseAllowed(player, session) -> bool, the walk's canChase: chaseallowed.js.
+export { chaseAllowed } from './chaseallowed.js';
+
+/** @param {NonNullable<ReturnType<typeof rivalFor>>} rival @param {ReturnType<typeof import('./clancast.js').clanCast>[number] | null} member @param {{ scars?: unknown, showNames?: boolean } | null} foeIn */
+function buildPatrolMesh(rival, member, foeIn) {
+  // The stray model, as straycats.js builds it ({ simple: true }), at normal
+  // size; a foe as an intruder is built (intruders.js), at its rank's scale.
+  const mesh = member
+    ? buildCat(member.breed, undefined, { simple: true, style: member.style, scars: Array.isArray(foeIn?.scars) ? foeIn.scars : [] })
+    : buildCat(strayBreed(rival.name), undefined, { simple: true });
+  let tag = /** @type {import('three').Sprite | null} */ (null);
+  if (member) {
+    const k = RANK_SCALE[member.rank] ?? 0.85;
+    mesh.scale.multiplyScalar(k);
+    mesh.userData.borderFoe = true;
+    if (foeIn?.showNames) {
+      tag = makeNameTag(member.name, { cross: true, ...tagOptsFor(member) });
+      if (tag) {
+        tag.scale.x /= k;
+        tag.scale.y /= k;
+        mesh.add(tag);
+      }
+    }
+  }
+  return { mesh, tag };
+}
+
+// Who holds the foe (holderId -> { since, local }), with a count of this device's own.
+function createHolders() {
+  /** @type {Map<string, { since: number, local: boolean }>} */
+  const holders = new Map();
+  let localHolds = 0;      // how many of `holders` are this device's
+  const heldByMe = () => localHolds > 0;
+  const setHolder = (/** @type {string} */ id, /** @type {{ since: number, local: boolean }} */ h) => {
+    if (holders.get(id)?.local) localHolds--;
+    holders.set(id, h);
+    if (h.local) localHolds++;
+  };
+  const dropOne = (/** @type {string} */ id) => {
+    const h = holders.get(id);
+    if (!h) return false;
+    holders.delete(id);
+    if (h.local) localHolds--;
+    return true;
+  };
+  return { holders, heldByMe, setHolder, dropOne };
+}
+
+// A held patrol: where my fight staged it (or level where it stands), facing who it faces.
+/** @param {import('three').Object3D} mesh @param {{ y: (x: number, z: number) => number } | null} G @param {{ x: number, z: number, y: number, pitch: number, roll: number } | null} st @param {{ x: number, z: number } | null} face */
+function poseHeld(mesh, G, st, face) {
+  mesh.rotation.order = 'YXZ';
+  if (st) {
+    mesh.position.set(st.x, G ? G.y(st.x, st.z) + st.y : st.y, st.z);
+    mesh.rotation.x = st.pitch;
+    mesh.rotation.z = st.roll;
+  } else {
+    if (G) mesh.position.y = G.y(mesh.position.x, mesh.position.z);
+    mesh.rotation.x = 0;
+    mesh.rotation.z = 0;
+  }
+  if (face) {
+    const dx = face.x - mesh.position.x;
+    const dz = face.z - mesh.position.z;
+    if (Math.hypot(dx, dz) > 1e-3) mesh.rotation.y = facing(dx, dz);
+  }
+}
+
+// The patrol cat turns to the trespasser and (unless reduced motion) dashes after it, stopping short; it never reaches it.
+/** @param {ReturnType<typeof buildCat>} mesh @param {{ y: (x: number, z: number) => number } | null} G @param {{ x: number, z: number }} catPos @param {number} dt @param {number} t @param {boolean} reducedMotion */
+function dashAfter(mesh, G, catPos, dt, t, reducedMotion) {
+  const dx = catPos.x - mesh.position.x;
+  const dz = catPos.z - mesh.position.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist > 1e-3) mesh.rotation.y = facing(dx, dz);
+  if (!reducedMotion && dist > DASH_STOP) {
+    const step = Math.min(DASH_SPEED * dt, dist - DASH_STOP);
+    mesh.position.x += (dx / dist) * step;
+    mesh.position.z += (dz / dist) * step;
+    if (G) mesh.position.y = G.y(mesh.position.x, mesh.position.z);
+    animateCat(mesh, 'follow', t, DASH_SPEED, reducedMotion);
+  }
+}
+
+// The warrior's fight dims, read posed at the origin; it is put back as it stood.
+/** @param {ReturnType<typeof buildCat>} mesh */
+function measureAtOrigin(mesh) {
+  const pos = mesh.position.clone();
+  const rot = mesh.rotation.clone();
+  mesh.position.set(0, 0, 0);
+  mesh.rotation.set(0, 0, 0);
+  const d = catDims(mesh);
+  mesh.position.copy(pos);
+  mesh.rotation.copy(rot);
+  return d;
+}
+
+/** @param {import('three').Scene} scene @param {ReturnType<typeof buildCat>} mesh @param {import('three').Sprite | null} tag */
+function freePatrol(scene, mesh, tag) {
+  tag?.material?.map?.dispose?.();
+  scene.remove(mesh);
+  const seen = new Set();
+  mesh.traverse((o) => {
+    if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
+    for (const m of /** @type {import('three').Material[]} */ ([]).concat(o.material ?? [])) {
+      if (m && !seen.has(m)) { seen.add(m); m.dispose?.(); }
+    }
+  });
+}
 
 // createRivalPatrol(scene, areaId, opts) -> { update(dt, catPos, avatar?), dispose(), state, pos }
 //
@@ -271,25 +367,7 @@ export function createRivalPatrol(scene, areaId, {
   // A foe only on a territory's camp (never the old areas' clanless rival).
   const member = rival.clan && foeIn?.member?.clan === rival.clan ? foeIn.member : null;
 
-  // The stray model, as straycats.js builds it ({ simple: true }), at normal
-  // size; a foe as an intruder is built (intruders.js), at its rank's scale.
-  const mesh = member
-    ? buildCat(member.breed, undefined, { simple: true, style: member.style, scars: Array.isArray(foeIn.scars) ? foeIn.scars : [] })
-    : buildCat(strayBreed(rival.name), undefined, { simple: true });
-  let tag = /** @type {import('three').Sprite | null} */ (null);
-  if (member) {
-    const k = RANK_SCALE[member.rank] ?? 0.85;
-    mesh.scale.multiplyScalar(k);
-    mesh.userData.borderFoe = true;
-    if (foeIn.showNames) {
-      tag = makeNameTag(member.name, { cross: true, ...tagOptsFor(member) });
-      if (tag) {
-        tag.scale.x /= k;
-        tag.scale.y /= k;
-        mesh.add(tag);
-      }
-    }
-  }
+  const { mesh, tag } = buildPatrolMesh(rival, member, foeIn);
   const who = member ? member.name : rival.name;
   const pp = { x: cx, z: cz }; // patrol position now (scratch)
   const ahead = { x: cx, z: cz }; // half a second on (scratch)
@@ -316,7 +394,6 @@ export function createRivalPatrol(scene, areaId, {
   let lag = 0;             // s behind its clock (squaring up, held)
   let passed = false;      // it let me pass: no pill, no chase, this walk
   let pendingChase = false; // chaseNow(): today's chase on the next update
-  const holders = new Map(); // holderId -> { since, local }
   let face = /** @type {{ x: number, z: number } | null} */ (null);         // who a held patrol faces
   let stage = /** @type {{ pose: string, x: number, z: number, y: number, pitch: number, roll: number } | null} */ (null);        // my fight's staging of it
   let lastCat = null;      // the cat update saw last (its tag's reach)
@@ -349,20 +426,7 @@ export function createRivalPatrol(scene, areaId, {
     returnT = 0;
   }
 
-  let localHolds = 0;      // how many of `holders` are this device's
-  const heldByMe = () => localHolds > 0;
-  const setHolder = (id, h) => {
-    if (holders.get(id)?.local) localHolds--;
-    holders.set(id, h);
-    if (h.local) localHolds++;
-  };
-  const dropOne = (id) => {
-    const h = holders.get(id);
-    if (!h) return false;
-    holders.delete(id);
-    if (h.local) localHolds--;
-    return true;
-  };
+  const { holders, heldByMe, setHolder, dropOne } = createHolders();
 
   function showTag(catPos) {
     if (!tag) return;
@@ -413,21 +477,7 @@ export function createRivalPatrol(scene, areaId, {
 
     if (state === 'held') {
       const st = heldByMe() ? stage : null;
-      mesh.rotation.order = 'YXZ';
-      if (st) {
-        mesh.position.set(st.x, G ? G.y(st.x, st.z) + st.y : st.y, st.z);
-        mesh.rotation.x = st.pitch;
-        mesh.rotation.z = st.roll;
-      } else {
-        if (G) mesh.position.y = G.y(mesh.position.x, mesh.position.z);
-        mesh.rotation.x = 0;
-        mesh.rotation.z = 0;
-      }
-      if (face) {
-        const dx = face.x - mesh.position.x;
-        const dz = face.z - mesh.position.z;
-        if (Math.hypot(dx, dz) > 1e-3) mesh.rotation.y = facing(dx, dz);
-      }
+      poseHeld(mesh, G, st, face);
       animateCat(mesh, st ? st.pose : 'cross', t, 0, reducedMotion);
       showTag(catPos);
       return;
@@ -477,19 +527,7 @@ export function createRivalPatrol(scene, areaId, {
     // in reduced motion, and it ends on the ground.
     catPos.y = (ground ? ground.y(catPos.x, catPos.z) : 0) + (reducedMotion ? 0 : Math.sin(u * Math.PI) * 0.18);
     if (avatar) avatar.rotation.y = facing(toX - fromX, toZ - fromZ);
-    // The patrol cat turns to the trespasser and (unless reduced motion)
-    // dashes after it, stopping short; it never reaches it.
-    const dx = catPos.x - mesh.position.x;
-    const dz = catPos.z - mesh.position.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist > 1e-3) mesh.rotation.y = facing(dx, dz);
-    if (!reducedMotion && dist > DASH_STOP) {
-      const step = Math.min(DASH_SPEED * dt, dist - DASH_STOP);
-      mesh.position.x += (dx / dist) * step;
-      mesh.position.z += (dz / dist) * step;
-      if (G) mesh.position.y = G.y(mesh.position.x, mesh.position.z);
-      animateCat(mesh, 'follow', t, DASH_SPEED, reducedMotion);
-    }
+    dashAfter(mesh, G, catPos, dt, t, reducedMotion);
     if (u >= 1) {
       catPos.x = toX;
       catPos.z = toZ;
@@ -510,15 +548,7 @@ export function createRivalPatrol(scene, areaId, {
   function dispose() {
     if (disposed) return;
     disposed = true;
-    tag?.material?.map?.dispose?.();
-    scene.remove(mesh);
-    const seen = new Set();
-    mesh.traverse((o) => {
-      if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
-      for (const m of /** @type {import('three').Material[]} */ ([]).concat(o.material ?? [])) {
-        if (m && !seen.has(m)) { seen.add(m); m.dispose?.(); }
-      }
-    });
+    freePatrol(scene, mesh, tag);
   }
 
   // pos: where the patrol cat is now (its mesh, so a dash counts too), as a
@@ -576,14 +606,7 @@ export function createRivalPatrol(scene, areaId, {
     },
     measure(v) {
       if (!isMine(v)) return null;
-      const pos = mesh.position.clone();
-      const rot = mesh.rotation.clone();
-      mesh.position.set(0, 0, 0);
-      mesh.rotation.set(0, 0, 0);
-      const d = catDims(mesh);
-      mesh.position.copy(pos);
-      mesh.rotation.copy(rot);
-      return d;
+      return measureAtOrigin(mesh);
     },
     setScars(v, scars) {
       if (isMine(v)) setCatScars(mesh, Array.isArray(scars) ? scars : []);

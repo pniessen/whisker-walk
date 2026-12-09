@@ -99,7 +99,7 @@ describe('the phrase', () => {
   it('is built from the word set\'s group word in the family words, and plain in the everyday words', () => {
     expect(phrase('menu.myCats')).toBe(`My ${words().CLAN_SUFFIX.toLowerCase()}`);
     expect(phrase('menu.myCats')).toBe('My clan');
-    withOffWords(() => expect(phrase('menu.myCats')).toBe('Strays I feed'));
+    withOffWords(() => expect(phrase('menu.myCats')).toBe('Strays I feed')); // "My cats" is the page of her own cats (2026-12-08)
   });
   it('names the sheet wherever a label is read', () => {
     expect(SHEET_NAME.colony).toBe('My clan');
@@ -337,27 +337,5 @@ describe('the Journal points to My clan', () => {
     openSheet('colony');
     expect(hb.depth()).toBe(2);
     expect(html()).toContain('← Back to the menu');
-  });
-});
-
-// Strays-simple (owner, 2026-12-08): the swap box moved from the strays sheet into Play together.
-describe('the swap box lives in Play together', () => {
-  const paired = { status: () => ({ mode: 'paired' }), pull() {}, onChange() {} };
-  const run = async (colonySync, sheet) => {
-    setup({ colonySync, state: (st) => { st.colony.id = 'col-1'; st.colony.partner = { playerId: 'p2', petName: 'Dad Cat', wardrobe: ['crown'] }; st.unlocked.accessories = ['bell', 'tophat']; } });
-    openSheet(sheet);
-    for (let i = 0; i < 20; i++) await Promise.resolve();
-    return html();
-  };
-  it('is in Play together when paired, with the no-take-backs line, and not on the strays sheet', async () => {
-    const together = await run(paired, 'together');
-    expect(together).toContain('id="colony-trading"');
-    expect(together).toContain('Swaps are forever');
-    const strays = await run(paired, 'colony');
-    expect(strays).not.toContain('colony-trading');
-    expect(strays).not.toContain('Swap accessories');
-  });
-  it('is not there when not paired', async () => {
-    expect(await run({ status: () => ({ mode: 'local' }), pull() {}, onChange() {} }, 'together')).not.toContain('colony-trading');
   });
 });

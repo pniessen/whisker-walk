@@ -1,9 +1,9 @@
-import * as THREE from 'three';
+/** @import { Underside, RigNode, ClothFit } from '../types/catmodel.js' */ import * as THREE from 'three';
 import { TORSO, HEAD, PAW_HALF, SIT, SIT_TAIL, NAP_TAIL, LEGS, REF_RIG, BOW, NAP, GROOM, NECK, SEAM, CHEST_BLEND, blendIntoTorso, weldedNormals, seamNormals } from './torso.js';
 import { fitScars } from './scarmesh.js'; import { turnCat, turnLegs } from './turn.js'; // how a cat turns (look only)
 import { HOOD, slideHoodTo } from './backitems.js';
 import { layCapeTie } from './cape.js';
-import { layNeck } from './neck.js';
+import { layNeck } from './neck.js'; import { restHead } from './restlook.js';
 import { FOLDS, FOLD_BY_STATE, FOLD_LEG, applyFold } from './limbs.js';
 import { strideLegs } from './stride.js';
 import { layTail, resetTail } from './taillay.js';
@@ -206,7 +206,7 @@ const ROLL = {
 // follows avatar.position every frame), leaving the leg gait itself intact.
 // amount (0..1) scales the 'shake' only (the swimming shake's envelope);
 // every other state ignores it. jump (0..1): how far through the pounce's air or the landing (cat/jumppose.js).
-export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1, jump = /** @type {number | undefined} */ (undefined)) {
+/** @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed */ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1, jump = /** @type {number | undefined} */ (undefined)) {
   pose(cat, state, t, moveSpeed, reducedMotion, amount, jump); turnCat(cat, state, t, moveSpeed, reducedMotion); // bent as its heading turns (cat/turn.js)
   strideLegs(cat.userData.parts.legs); landGive?.(cat, state, reducedMotion); // a walking leg bends as it swings forward (round 4); a landing's legs give
   // Hagrid's fight wings (henfight.js): shown in a hen state, put away otherwise.
@@ -300,9 +300,9 @@ export const BLINK = Object.freeze({
   every: 4.7, quick: 0.16, slowEvery: 11.3, slow: 1.2, slowLow: 0.4, shut: 0.06, line: 0.32, lineWide: 2.4,
   pupil: { scared: 1.5, stalk: 1.35, pounce: 1.35, cross: 0.6 },
 });
-const lidBase = (m) => (m.userData.lidScale ??= m.scale.clone());
-const bump = (x) => Math.sin(Math.PI * Math.min(1, Math.max(0, x))); // 0 → 1 → 0
-function lids(cat, state, t, moveSpeed) {
+const lidBase = (/** @type {THREE.Object3D} */ m) => (m.userData.lidScale ??= m.scale.clone());
+const bump = (/** @type {number} */ x) => Math.sin(Math.PI * Math.min(1, Math.max(0, x))); // 0 → 1 → 0
+/** @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed */ function lids(cat, state, t, moveSpeed) {
   const set = cat.userData.parts.head.userData.eyes;
   if (!set) return; // Hagrid
   const off = cat.userData.blinkSeed ?? 0; t = idleClock(cat, t); // 0..1, set by whoever places many cats (strays, clan cats)
@@ -319,7 +319,7 @@ function lids(cat, state, t, moveSpeed) {
     }
   }
   const lid = Math.max(BLINK.shut, open);
-  const dilate = BLINK.pupil[state] ?? 1;
+  const dilate = /** @type {Record<string, number | undefined>} */ (BLINK.pupil)[state] ?? 1;
   for (const e of set.eyes) { const b = lidBase(e); e.scale.set(b.x, b.y * lid, b.z); }
   for (const p of set.pupils) {
     const b = lidBase(p);
@@ -340,7 +340,7 @@ function lids(cat, state, t, moveSpeed) {
 // normals are written only when that changes, as a leg's fold is: the fold's
 // own (model.js buildCat, userData.drape; kept) on the way down, the built ones exactly on
 // the way up. Allocates nothing once a fold has been worn.
-function wearClothes(body, sitting, fold) {
+/** @param {RigNode} body @param {boolean} sitting @param {string | null} fold */ function wearClothes(body, sitting, fold) {
   const kids = body.children;
   for (let i = 0; i < kids.length; i++) {
     const ud = kids[i].userData;
@@ -354,7 +354,7 @@ function wearClothes(body, sitting, fold) {
     }
   }
 }
-function layCloth(fit, back) {
+/** @param {ClothFit | null} fit @param {boolean} back */ function layCloth(fit, back) {
   if (!fit) return;
   const { position, normal } = fit.geo.attributes;
   position.array.set(back ? fit.rest.pos : fit.pos); position.needsUpdate = true;
@@ -374,7 +374,7 @@ function layCloth(fit, back) {
 const _hoodV = new THREE.Vector3();
 const _hoodR = new THREE.Vector3();
 const _hoodQ = new THREE.Quaternion();
-function slideHood(cat) {
+function slideHood(/** @type {THREE.Object3D} */ cat) {
   const { body, head } = cat.userData.parts;
   const { bodyY, bodyScale, headPos } = cat.userData.base ?? CAT_BASE;
   const kids = body.children;
@@ -412,7 +412,7 @@ const _hingeAxis = new THREE.Vector3();
 const _hingeAt = new THREE.Vector3();
 const _standQ = new THREE.Quaternion();
 const _X1 = new THREE.Vector3(1, 0, 0);
-function flutterWings(body, t, reducedMotion, sitting) {
+/** @param {THREE.Object3D} body @param {number} t @param {boolean} reducedMotion @param {boolean} sitting */ function flutterWings(body, t, reducedMotion, sitting) {
   const kids = body.children;
   const stand = sitting ? -WING_FLUTTER.sitStand * body.rotation.x : 0;
   for (let i = 0; i < kids.length; i++) {
@@ -460,7 +460,7 @@ const _Y = new THREE.Vector3(0, 1, 0);
 // in the back wherever the body went. At rest the body's transform puts it
 // back where it was built.
 const _anchor = new THREE.Vector3();
-function rideTail(cat) {
+function rideTail(/** @type {THREE.Object3D} */ cat) {
   const { body, tail } = cat.userData.parts;
   const { tailAnchor: [x, y, z], bodyY, bodyScale: [sx, sy, sz] } = cat.userData.base;
   body.updateMatrix();
@@ -474,7 +474,7 @@ function rideTail(cat) {
 const _ride = new THREE.Matrix4();
 const _rideAt = new THREE.Vector3();
 const _rideScale = new THREE.Vector3();
-function carryBody(cat) {
+function carryBody(/** @type {THREE.Object3D} */ cat) {
   const { body } = cat.userData.parts;
   const { bodyY, bodyScale } = cat.userData.base;
   body.updateMatrix();
@@ -513,8 +513,8 @@ const _rise = new THREE.Vector3();
 const _top = new THREE.Vector3();
 const _foot = new THREE.Vector3();
 const _span = new THREE.Vector3();
-const slack = (d) => d - Math.min(FLOAT_SLACK, Math.max(-FLOAT_SLACK, d));
-function floatBalloons(cat) {
+const slack = (/** @type {number} */ d) => d - Math.min(FLOAT_SLACK, Math.max(-FLOAT_SLACK, d));
+function floatBalloons(/** @type {THREE.Object3D} */ cat) {
   let carried = false;
   for (const item of cat.children) {
     const { float, span, rest } = item.userData;
@@ -551,7 +551,7 @@ function floatBalloons(cat) {
 // lowers the whole underside by SIT.chestDrop (userData.drop, which pose()
 // sets in the sit and zeroes in every other state; dropChest below).
 const _k = new THREE.Vector3();
-function keepChestUnderHead(body, underside) {
+/** @param {THREE.Object3D} body @param {THREE.Object3D} underside */ function keepChestUnderHead(body, underside) {
   const yaw = body.rotation.y;
   const c = underside.userData.chestCentre;
   const K = underside.scale;
@@ -575,7 +575,7 @@ function keepChestUnderHead(body, underside) {
 }
 // The sit lowers the underside by SIT.chestDrop, straight down in the cat's
 // frame: in the body's own frame that is S⁻¹·Q⁻¹·(0, -drop, 0).
-function dropChest(body, underside) {
+/** @param {THREE.Object3D} body @param {THREE.Object3D} underside */ function dropChest(body, underside) {
   _c.set(0, -underside.userData.drop, 0).applyQuaternion(_q.copy(body.quaternion).invert()).divide(body.scale);
   underside.position.add(_c);
 }
@@ -601,7 +601,7 @@ function dropChest(body, underside) {
 // up. The tufts and the ruff make the plain shift, as before.
 const _sinkC = new THREE.Color();
 const _sinkM = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-function sinkChest(body, underside, sitting) {
+/** @param {THREE.Object3D} body @param {Underside} underside @param {boolean} sitting */ function sinkChest(body, underside, sitting) {
   const ud = underside.userData;
   ud.sunk = sitting;
   const { ranges } = ud;
@@ -689,18 +689,18 @@ const _X = new THREE.Matrix4();
 const _one = new THREE.Vector3(1, 1, 1);
 const _noTurn = new THREE.Quaternion();
 const _sc = new THREE.Vector3();
-function fitNeck(cat, state) {
+/** @param {THREE.Object3D} cat @param {string | undefined} state */ function fitNeck(cat, state) {
   const { head } = cat.userData.parts;
   const collar = head.userData.collar;
   const neckwear = head.userData.neckwear;
   const wearsCollar = collar?.parent === head;
   if (!wearsCollar && !neckwear?.length) return;
-  if (!cat.userData.parts.underside || HEAD_NECKWEAR.has(state)) {
+  if (!cat.userData.parts.underside || /** @type {Set<string | undefined>} */ (HEAD_NECKWEAR).has(state)) {
     if (wearsCollar) restore(collar);
     if (neckwear) for (const item of neckwear) restore(item);
     return;
   }
-  const { turn, anchor } = NECK_FIT[state] ?? NECK_FIT_DEFAULT;
+  const { turn, anchor } = NECK_FIT[/** @type {keyof typeof NECK_FIT} */ (state)] ?? NECK_FIT_DEFAULT;
   neckMove(cat, turn, anchor);
   if (wearsCollar) carry(collar);
   if (neckwear) for (const item of neckwear) carry(item);
@@ -713,14 +713,14 @@ function fitNeck(cat, state) {
 // swim), so whatever is worn round the neck rests on it in
 // every pose. 60 points, no allocation.
 const _neckM = new THREE.Matrix4();
-function fitNeckSkin(cat, state) {
+/** @param {THREE.Object3D} cat @param {string | undefined} state */ function fitNeckSkin(cat, state) {
   const { body, head, underside } = cat.userData.parts;
   const neck = underside?.userData.neck;
   if (!neck) return;
   body.updateMatrix(); head.updateMatrix(); underside.updateMatrix();
-  if (HEAD_NECKWEAR.has(state)) _neckM.copy(head.matrix);
+  if (/** @type {Set<string | undefined>} */ (HEAD_NECKWEAR).has(state)) _neckM.copy(head.matrix);
   else {
-    const { turn, anchor } = NECK_FIT[state] ?? NECK_FIT_DEFAULT;
+    const { turn, anchor } = NECK_FIT[/** @type {keyof typeof NECK_FIT} */ (state)] ?? NECK_FIT_DEFAULT;
     neckMove(cat, turn, anchor);
     _neckM.multiplyMatrices(head.matrix, _X);
   }
@@ -744,7 +744,7 @@ function fitNeckSkin(cat, state) {
 // every frame, once the head, the body and the chest are where this frame
 // leaves them. A cat without a cape skips it at the first child scan.
 const _tieM = new THREE.Matrix4();
-function tieCape(cat, state) {
+/** @param {THREE.Object3D} cat @param {string | undefined} state */ function tieCape(cat, state) {
   const { body, head, underside } = cat.userData.parts;
   if (!underside) return;
   const kids = body.children;
@@ -752,9 +752,9 @@ function tieCape(cat, state) {
   for (let i = 0; i < kids.length; i++) if (kids[i].userData.capeClasp) { tie = kids[i]; break; }
   if (!tie) return;
   body.updateMatrix(); head.updateMatrix(); underside.updateMatrix();
-  if (HEAD_NECKWEAR.has(state)) _tieM.copy(head.matrix);
+  if (/** @type {Set<string | undefined>} */ (HEAD_NECKWEAR).has(state)) _tieM.copy(head.matrix);
   else {
-    const { turn, anchor } = NECK_FIT[state] ?? NECK_FIT_DEFAULT;
+    const { turn, anchor } = NECK_FIT[/** @type {keyof typeof NECK_FIT} */ (state)] ?? NECK_FIT_DEFAULT;
     neckMove(cat, turn, anchor);
     _tieM.multiplyMatrices(head.matrix, _X);
   }
@@ -764,7 +764,7 @@ function tieCape(cat, state) {
 // For a caller that moves the head or torso after animateCat (the tests' yawed
 // torso; the den's loaf nap, dencats.js sleepyLoaf): the chest, then the neck
 // and its pieces, then the cape's clasp and front bands, refit to where they are now.
-export function refitNeck(cat, state) {
+/** @param {THREE.Object3D} cat @param {string | undefined} state */ export function refitNeck(cat, state) {
   const { body, underside } = cat.userData.parts;
   if (underside) keepChestUnderHead(body, underside);
   fitNeckSkin(cat, state);
@@ -772,13 +772,13 @@ export function refitNeck(cat, state) {
   tieCape(cat, state);
 }
 
-function restore(item) {
+function restore(/** @type {THREE.Object3D} */ item) {
   const rest = item.userData.rest;
   if (rest) { item.position.copy(rest.position); item.quaternion.copy(rest.quaternion); if (rest.scale) item.scale.copy(rest.scale); }
 }
 
 // item (head frame) = _X · rest, its rest remembered the first time it is moved
-function carry(item) {
+function carry(/** @type {THREE.Object3D} */ item) {
   const rest = (item.userData.rest ??= { position: item.position.clone(), quaternion: item.quaternion.clone() });
   _M.compose(rest.position, rest.quaternion, _one).premultiply(_X);
   _M.decompose(item.position, item.quaternion, _sc);
@@ -787,7 +787,7 @@ function carry(item) {
 // _X = head⁻¹ · T(neck1) · R(turn) · T(-neck0) · H0: the neck's move, in the head's frame.
 // NECK_FIT: the turn taken `w` of the way; neck0/neck1 the point (1 + a) / 2 of
 // the way from the chest to the head (a = 0: the neck's midpoint).
-function neckMove(cat, w, a) {
+/** @param {THREE.Object3D} cat @param {number} w @param {number} a */ function neckMove(cat, w, a) {
   const { head, body, underside } = cat.userData.parts;
   const { bodyY, bodyScale: [sx, sy, sz], headPos } = cat.userData.base ?? CAT_BASE;
   const [cx, cy, cz] = underside.userData.chestCentre;
@@ -820,7 +820,7 @@ function neckMove(cat, w, a) {
 // and back-slot items — so the torso never pulls away from its tail and items;
 // the head gets its own `head` value when the fit gives one. A rig without
 // poseFit (Hagrid) never reaches here.
-function applyPoseFit(cat, fit) {
+/** @param {THREE.Object3D} cat @param {{ body?: number, head?: number }} fit */ function applyPoseFit(cat, fit) {
   const { head, legs } = cat.userData.parts;
   const dBody = fit.body ?? 0;
   const dHead = fit.head ?? dBody;
@@ -856,12 +856,12 @@ function applyPoseFit(cat, fit) {
 // frame so its paws track the reference rig's. A rig without legLift (Hagrid)
 // never reaches here at all. Deterministic: it reads only the pose just written.
 const LONG_LEG_MAX_SWING = 1.0;
-function fitLongLegs(cat) {
+function fitLongLegs(/** @type {THREE.Object3D} */ cat) {
   const { body, head, legs } = cat.userData.parts;
   const { legLift: lift, legReach: reach, hipY } = cat.userData.base;
   // Contract with pose(): it may only shrink a leg (scale.y < 1), or fold one
   // with a fold marked `crouch` (limbs.js FOLDS), when it also lowers the body.
-  const crouch = legs.some((leg) => leg.scale.y < 1 || FOLDS[leg.userData.fold]?.crouch);
+  const crouch = legs.some((/** @type {THREE.Object3D} */ leg) => leg.scale.y < 1 || /** @type {Record<string, { crouch?: boolean } | undefined>} */ (FOLDS)[leg.userData.fold]?.crouch);
   for (const child of cat.children) {
     if (legs.includes(child) || child.userData.liftY === undefined) continue;
     if (child === body || child === head) {
@@ -902,7 +902,7 @@ export const LAND_HEAD = Object.freeze({ dy: -0.075, dz: -0.02, tip: -0.1 });
 
 // The ordinary walk gait's legs, shared by the walk below and the shake (a cat shaking as it walks still walks).
 // Returns the stride frequency. Each leg keeps its phase and amplitude for its bend (limbs.js strideLegs).
-function walkGait(legs, t, moveSpeed, freqK = 1, ampK = 1, ampMax = 0.6) {
+/** @param {THREE.Object3D[]} legs @param {number} t @param {number} moveSpeed */ function walkGait(legs, t, moveSpeed, freqK = 1, ampK = 1, ampMax = 0.6) {
   const freq = (4.5 + moveSpeed * 1.4) * freqK;
   const amp = Math.min(ampMax, (0.25 + moveSpeed * 0.09) * ampK);
   for (let i = 0; i < 4; i++) {
@@ -962,7 +962,7 @@ export const STALK_CARRIAGE = Object.freeze({
 // rig's, so every cat's crouched top travels alike (exactly 1 on every cat
 // but Digit; Digit's swing is 0.61 of what it was, its paws stepping 0.8 as
 // far as a tabby's).
-function stalkReach(base) {
+function stalkReach(/** @type {{ hipY?: number }} */ base) {
   const top = REF_RIG.HIP_Y - FOLDS.crouch.drop;
   return base.hipY ? (LEGS.HIP_Y - top) / (base.hipY - top) : 1;
 }
@@ -971,10 +971,10 @@ const PADDLE_PHASE = [0, Math.PI, Math.PI, 0]; // swimming (sketch A): the legs 
 
 // The lying tails: a plumed cat's own (model.js base.sitTail / napTail,
 // torso.js SIT_TAIL_PLUME / NAP_TAIL_PLUME), else today's.
-const sitTail = (cat) => cat.userData.base?.sitTail ?? SIT_TAIL;
-const napTail = (cat) => cat.userData.base?.napTail ?? NAP_TAIL;
+const sitTail = (/** @type {THREE.Object3D} */ cat) => cat.userData.base?.sitTail ?? SIT_TAIL;
+const napTail = (/** @type {THREE.Object3D} */ cat) => cat.userData.base?.napTail ?? NAP_TAIL;
 
-function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
+/** @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion @param {number} amount @param {number | undefined} jump */ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
   const { body, head, tail, tailPivots, legs, earL, earR } = cat.userData.parts;
   const base = cat.userData.base ?? CAT_BASE;
   const [bsx, bsy, bsz] = base.bodyScale;
@@ -982,7 +982,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
   const walking = moveSpeed > 0.1, bt = idleClock(cat, t); // bt: the cat's own time (idlelife.js); gaits and actions keep t
   // Each pivot bends the tail up by c. A pose that writes its own tail angle
   // adds c back to it, so link 0 leaves at the angle it always did.
-  const c = (base.tailCurl ?? 0) * (TAIL_CURL_BY_STATE[state] ?? 0);
+  const c = (base.tailCurl ?? 0) * (/** @type {Record<string, number | undefined>} */ (TAIL_CURL_BY_STATE)[state] ?? 0);
 
   body.position.y = base.bodyY; // base pose reset
   body.position.z = 0; // only backUp and flinch move it
@@ -1011,10 +1011,10 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
   // folded leg, and roll drops its +-ROLL.tuck leg rotations (a walking stalk
   // swings the crouched legs at STALK_SWING of the walk's stride); a rig
   // without them (Hagrid) keeps today's lines.
-  const f = FOLD_BY_STATE[state];
-  const own = FOLD_LEG[state];
+  const f = /** @type {Record<string, readonly string[] | undefined>} */ (FOLD_BY_STATE)[state];
+  const own = /** @type {Record<string, Readonly<Record<number, string>> | undefined>} */ (FOLD_LEG)[state];
   const ff = f ? f[0] : 'stand', fh = f ? f[1] : 'stand';
-  if (own) legs.forEach((leg, i) => applyFold(leg, own[i] ?? (i < 2 ? ff : fh)));
+  if (own) legs.forEach((/** @type {THREE.Object3D} */ leg, /** @type {number} */ i) => applyFold(leg, own[i] ?? (i < 2 ? ff : fh)));
   else { applyFold(legs[0], ff); applyFold(legs[1], ff); applyFold(legs[2], fh); applyFold(legs[3], fh); }
   const folds = !!legs[0].userData.folds, trot = walking && (state === 'follow' || state === 'shake') && folds ? trotShare(moveSpeed) : -1; // -1: today's gait
 
@@ -1064,7 +1064,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
   if (state === 'shake') {
     // Sketch D. The body wobble is a roll of the whole group (waterlook.js),
     // so back-slot items, the name tag and the bubble go with it.
-    if (walking && trot >= 0) walkTrot(cat, t, walkGait(legs, t, moveSpeed), trot); else if (walking) walkGait(legs, t, moveSpeed); // as she walks (gait.js)
+    if (walking && trot >= 0) { walkGait(legs, t, moveSpeed); walkTrot(cat, t, moveSpeed, trot); } else if (walking) walkGait(legs, t, moveSpeed); // as she walks (gait.js)
     if (cat.userData.breed === 'hagrid') {
       // A chicken fluffs its feathers instead.
       const fluff = 1 + 0.12 * amount * (0.5 + 0.5 * Math.sin(t * 18));
@@ -1241,10 +1241,10 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
     tailPivots[0].rotation.y = 0.2 + Math.sin(bt * 2.2) * 0.15; // tip flicks
     return;
   }
-
   if (state === 'sniff') {
-    head.position.set(hx, hy - 0.18, hz - 0.06);
-    head.rotation.x = 0.6 + Math.sin(t * 10) * 0.04; // snuffling
+    const rl = cat.userData.restKind ? restHead(cat.userData.restKind, cat.userData.restT ?? t, reducedMotion) : null; // at water or food: the lap or the nibble (cat/restlook.js)
+    head.position.set(hx, hy - 0.18 + (rl ? rl.dy : 0), hz - 0.06 + (rl ? rl.dz : 0));
+    head.rotation.set(rl ? 0.6 + rl.rx : 0.6 + Math.sin(t * 10) * 0.04, 0, rl ? rl.rz : 0); // snuffling
   }
 
   if (state === 'stalk') {
@@ -1448,7 +1448,7 @@ function pose(cat, state, t, moveSpeed, reducedMotion, amount, jump) {
     // the back's own top nearby; folds.test.js). A rig without folds (Hagrid) keeps today's full swing.
     const reach = state === 'stalk' && folds ? STALK_SWING * stalkReach(base) : 0;
     const freq = state === 'stalk' && folds ? walkGait(legs, t, moveSpeed, 1, reach, 0.6 * reach) : walkGait(legs, t, moveSpeed);
-    const ph = trot < 0 ? t * freq : walkTrot(cat, t, freq, trot); // her walk and trot (gait.js): the legs re-timed, leaned in
+    const ph = trot < 0 ? t * freq : walkTrot(cat, t, moveSpeed, trot); // her walk and trot (gait.js): the legs re-timed, leaned in
     if (!reducedMotion) {
       body.position.y += trot < 0 ? Math.abs(Math.sin(ph)) * 0.028 : gaitBob(ph, trot);
       body.rotation.z = Math.sin(t * freq * 0.5) * 0.03;

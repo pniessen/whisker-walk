@@ -17,7 +17,8 @@ import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 import * as M from '../crystalmission.js';
 import * as S from './crystalstory.js';
-import { crystalY, HUE_COLOURS } from './crystalplan.js'; import { carryAtMouth } from './carryspot.js';
+import { crystalY, HUE_COLOURS } from './crystalplan.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const GLINT = Object.freeze({ color: 0xfff2c0, size: 0.6 });
@@ -318,16 +319,17 @@ export function createLumi(ctx) {
     const mode = stoneMode(i);
     const g = stones[i];
     let x = s.x; let z = s.z; let y = S.stoneWorldY(s);
-    let scale = 1;
-    if (mode === 'carried' && catPos) {
-      scale = 0.8; // (placed below, at her mouth)
-    } else if (mode === 'given') {
+    if (mode === 'given') {
       const c = S.CRYSTALS[i];
       x = c.x + 0.9; z = c.z + 1.1; y = crystalY(x, z) + 0.25; // set at the crystal's foot
     } else if (!reducedMotion) y += 0.06 * Math.sin(t * 1.6 + i);
-    g.position.set(x, y, z); if (mode === 'carried' && catPos) carryAtMouth(g, session?.cat, catPos, catPos.y + 0.2);
-    g.rotation.y = mode === 'home' ? (reducedMotion ? 0.6 : t * 0.5 + i) : 0.6;
-    g.scale.set(0.8 * scale, 1.15 * scale, 0.8 * scale);
+    if (mode === 'carried' && catPos) carryAt(g, session, catPos);
+    else {
+      leaveMouth(g);
+      g.position.set(x, y, z);
+      g.rotation.y = mode === 'home' ? (reducedMotion ? 0.6 : t * 0.5 + i) : 0.6;
+      g.scale.set(0.8, 1.15, 0.8);
+    }
     const gl = glints[i];
     gl.visible = mode === 'home' && wanted() === i;
     if (gl.visible) {

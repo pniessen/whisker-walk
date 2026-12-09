@@ -133,6 +133,8 @@ export interface StoryLive {
   paw?(): 'up' | 'down' | null;
   /** each frame instead of update while a second cat is on this screen (what must not be seen or stay open then) */
   paused?(): void;
+  /** ?cues=1: what the open step wants of her, for the shared marks (placestory/cuestory.js), or null */
+  cue?(): import('../placestory/cuestory.js').Cue | null;
   /** each frame after the walk's own camera is placed: a cut sequence writes the camera here (the Long Dry's apprentice ceremony) */
   afterCamera?(dt: number): void;
   /** the walk has settled its view at its start (before any update): redraw what follows the area's own drawing */
@@ -140,6 +142,8 @@ export interface StoryLive {
   dispose?(): void;
   /** true when only the story's own prompt offers its things (the walk's own "pick up" of them is put away) */
   ownItems?: boolean;
+  /** where the open step points (what the glints show): near one, other offers keep quiet (game/stepnear.js) */
+  targets?(): { x: number; z: number }[];
   /** true while a part of a story is being played: pick-ups and new-skill cards wait for it */
   busy?(): boolean;
 }

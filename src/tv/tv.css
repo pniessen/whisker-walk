@@ -26,8 +26,7 @@ html.tv .pad-focus :focus, html.tv .pad-focus :focus-visible { outline-width: 5p
 
 /* ---- Walk HUD sizes (1080p; each grows with --tv-s) ------------------------ */
 html.tv .hud-top { font-size: calc(30px * var(--tv-s, 1)) !important; }
-html.tv .hud-points, html.tv .hud-rank { padding: calc(6px * var(--tv-s, 1)) calc(18px * var(--tv-s, 1)); }
-html.tv .hud-rank { font-size: calc(26px * var(--tv-s, 1)) !important; }
+html.tv .hud-points { padding: calc(6px * var(--tv-s, 1)) calc(18px * var(--tv-s, 1)); }
 /* Three slots in the top-left, never touching: the goals column (28 px, as large as the mission banner) down the
    left, the mission banner in the band between the goals column and the minimap (left edge = goals max-width + gap,
    so a long mission wraps in its own band instead of running under the goals), and the badge row a --hud-gap
