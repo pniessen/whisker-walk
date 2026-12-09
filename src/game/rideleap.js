@@ -76,3 +76,29 @@ export function createRideLeap({ floor, reducedMotion = false }) {
     },
   };
 }
+
+/** THE CAMERA ON THE WAY DOWN. A ride holds the camera wider than the walk does; dropping that in one frame is a jump of a metre or two as she gets off. `keep` after the
+ * ride has framed her, `ease` on each frame after (the walk's camera has just been placed): the ride's framing is handed back as the ride's weight `w` runs out. */
+export function createCameraHandback() {
+  const rel = { x: 0, y: 0, z: 0 };
+  let quat = /** @type {import('three').Quaternion | null} */ (null);
+  let w0 = 0;
+  return {
+    /** @param {import('three').Camera} camera @param {Pt} at the cat @param {number} w the ride's framing weight, 0..1 */
+    keep(camera, at, w) {
+      const p = camera.position;
+      rel.x = p.x - at.x; rel.y = p.y - at.y; rel.z = p.z - at.z;
+      quat = quat ? quat.copy(camera.quaternion) : camera.quaternion.clone();
+      w0 = w;
+    },
+    /** @param {import('three').Camera | null} camera @param {Pt} at @param {number} w */
+    ease(camera, at, w) {
+      if (!camera || !quat || !(w0 > 0)) return;
+      const k = Math.min(1, w / w0);
+      if (!(k > 0)) { w0 = 0; return; }
+      const p = camera.position;
+      p.set(p.x + (at.x + rel.x - p.x) * k, p.y + (at.y + rel.y - p.y) * k, p.z + (at.z + rel.z - p.z) * k);
+      camera.quaternion.slerp(quat, k);
+    },
+  };
+}

@@ -283,9 +283,9 @@ export function jobsPlaceDownloads(manifest) {
 }
 
 // The walk's extras (src/game/walkextras.js: weather, ghosts, the yard dog, the kitten, the race; walkscene.js:
-// the scene's dressing; walklive.js: the live systems; walkcombat.js: the fights) are four lazy chunks fetched beside each place's own.
+// the scene's dressing; walklive.js: the live systems; walkcombat.js: the fights; walkscenery.js: the ground's dressing, goals and critters; walksocial.js: the chat; walkrival.js: the rival cats, intruders and fight camera) are seven lazy chunks fetched beside each place's own.
 // None may fold into start-up, and each has its own ceiling.
-export const WALK_ENTRY_MODULES = { walk: ['src/game/walkextras.js'], scene: ['src/game/walkscene.js'], live: ['src/game/walklive.js'], combat: ['src/game/walkcombat.js'] };
+export const WALK_ENTRY_MODULES = { walk: ['src/game/walkextras.js'], scene: ['src/game/walkscene.js'], live: ['src/game/walklive.js'], combat: ['src/game/walkcombat.js'], scenery: ['src/game/walkscenery.js'], social: ['src/game/walksocial.js'], rival: ['src/game/walkrival.js'] };
 export const WALK_GZIP_CEILING_KB = 30;
 
 // The teleport gates (src/teleport.js, with src/teleui.js and src/world/telegate.js in it) are one lazy chunk, fetched only
@@ -304,9 +304,17 @@ export const WANTS_GZIP_CEILING_KB = 8; // the wants entry and what only it pull
 // only on a walk in a story's place. Never in start-up; each story's download (with the host) has the ceiling below.
 export const STORY_ENTRY_MODULES = { storyhost: ['src/placestory/host.js'], 'story-mochi': ['src/placestory/mochi/index.js'], // (Mochi Grows Up, behind ?mochi=1: fetched on a solo walk in the Neighbourhood or the Park)
   'story-rolequest': ['src/rolequest/index.js'], // (the role quests, behind ?rolequests=1: fetched on a solo walk in a clan's territory)
+  'story-rolequest-senior': ['src/rolequest/seniordeeds.js'], // (the deputy's and leader's deeds: fetched beside the role quests' runner, counted beyond it)
   'story-beavers': ['src/placestory/longdry/beavers.js'], // (the Long Dry's own: fetched by the dam walk and by a Pines walk after it)
   ...Object.fromEntries(Object.entries(PLACE_STORIES).map(([place, row]) => [`story-${place}`, [row.module, 'src/placestory/host.js']])) };
 export const STORY_GZIP_CEILING_KB = 30;
+/** Each story's files; the role quests' second download counts only what it adds to their runner, which is always fetched with it. */
+export function storyDownloads(manifest) {
+  const out = areaDownloads(manifest, STORY_ENTRY_MODULES);
+  const runner = new Set(out['story-rolequest']);
+  out['story-rolequest-senior'] = out['story-rolequest-senior'].filter((f) => !runner.has(f));
+  return out;
+}
 
 /** One line per word in the built files that only the family's set may say (scripts/bundlewords.mjs), at most `limit`. */
 export function wordProblems(dir, limit = 20) {
@@ -385,7 +393,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const walkDl = areaDownloads(manifest, WALK_ENTRY_MODULES);
   const walkAll = Object.fromEntries(Object.keys(WALK_ENTRY_MODULES).map((k) => [k, (walkDl[k] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(walkAll, WALK_GZIP_CEILING_KB));
-  console.log(`  walk chunks   extras ${walkAll.walk.toFixed(1)} kB gzipped, scene ${walkAll.scene.toFixed(1)} kB, live ${walkAll.live.toFixed(1)} kB, combat ${walkAll.combat.toFixed(1)} kB (ceiling ${WALK_GZIP_CEILING_KB} kB each)`);
+  console.log(`  walk chunks   extras ${walkAll.walk.toFixed(1)} kB gzipped, scene ${walkAll.scene.toFixed(1)} kB, live ${walkAll.live.toFixed(1)} kB, combat ${walkAll.combat.toFixed(1)} kB, scenery ${walkAll.scenery.toFixed(1)} kB, social ${walkAll.social.toFixed(1)} kB, rival ${walkAll.rival.toFixed(1)} kB (ceiling ${WALK_GZIP_CEILING_KB} kB each)`);
   const catDownloads = areaDownloads(manifest, CAT_ENTRY_MODULES);
   const catAll = Object.fromEntries(Object.keys(CAT_ENTRY_MODULES).map((k) => [k, (catDownloads[k] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(catAll, CAT_GZIP_CEILING_KB));
@@ -402,7 +410,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const wantsKb = wantsFiles.filter((f) => !trialFiles.has(f)).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ wants: wantsKb }, WANTS_GZIP_CEILING_KB));
   console.log(`  trial wants   ${wantsKb.toFixed(1)} kB gzipped (ceiling ${WANTS_GZIP_CEILING_KB} kB)`);
-  const storyDl = areaDownloads(manifest, STORY_ENTRY_MODULES);
+  const storyDl = storyDownloads(manifest);
   const storyKbs = Object.fromEntries(Object.keys(STORY_ENTRY_MODULES).map((k) => [k, (storyDl[k] ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000]));
   problems.push(...areaSizeProblems(storyKbs, STORY_GZIP_CEILING_KB));
   console.log(`  place stories ${Object.entries(storyKbs).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')} kB gzipped (ceiling ${STORY_GZIP_CEILING_KB} kB each)`);

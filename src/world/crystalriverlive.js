@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
 import { mulberry32 } from '../rng.js';
 import { createPathRide, stepPath, hopOffSpot, posAt, pathLength } from './pathride.js';
-import { createRideLeap } from '../game/rideleap.js';
+import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 import * as R from './crystalriverplan.js';
 import * as D from './crystalriverparts.js';
 import './crystalriverwords.js';
@@ -69,6 +69,7 @@ export function createRiverLive(ctx) {
   let wantOff = false;
   let camera = /** @type {import('three').Camera | null} */ (null);
   let camW = 0;
+  const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let clock = 0;
   let rode = false;
   let sawFalls = false;
@@ -173,6 +174,7 @@ export function createRiverLive(ctx) {
         const vx = camera.position.x - c.x, vy = camera.position.y - c.y, vz = camera.position.z - c.z;
         camera.position.set(c.x + vx * out, c.y + vy * out + SEAT_FRAME.camUp * camW, c.z + vz * out);
         camera.lookAt(c.x, c.y + 0.54, c.z);
+        handback.keep(camera, c, camW);
       }
     }
   }
@@ -187,7 +189,7 @@ export function createRiverLive(ctx) {
       wantOn = false;
       wantOff = false;
       step(dt, t, cat, player, session);
-      if (!riding && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; }
+      if (!riding && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; handback.ease(camera, cat.position, camW); }
     },
     late(dt, t, { session }) {
       if (!riding) return;
