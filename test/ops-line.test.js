@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { capacityLine, parseJobs, parseLanes, parseBacklog, classifyPr, deptKey, fromFiles, lastMerges } from '../scripts/ops/line.mjs';
+import { mergeRate, flow, capacityLine, parseJobs, parseLanes, parseBacklog, classifyPr, deptKey, fromFiles, lastMerges } from '../scripts/ops/line.mjs';
 import { renderPage } from '../scripts/ops/linepage.mjs';
 
 const fx = (f) => readFileSync(new URL(`./fixtures/ops/${f}`, import.meta.url), 'utf8');
@@ -23,8 +23,15 @@ describe('production line parsing', () => {
     expect(b[0].items.map((i) => i.bucket)).toEqual(['Now', 'Next']);
   });
   it('classifies pull requests', () => {
-    const states = JSON.parse(fx('prs.json')).map((p) => classifyPr(p, [2]).state);
+    const states = JSON.parse(fx('prs.json')).slice(0, 6).map((p) => classifyPr(p, [2]).state);
     expect(states).toEqual(['green', 'queued', 'red', 'running', 'held', 'owner']);
+  });
+  it('treats DIRTY as a conflict whatever the checks say and reads weighted lane lines', () => {
+    const ok = [{ status: 'COMPLETED', conclusion: 'SUCCESS' }];
+    expect(classifyPr({ number: 9, title: 't', mergeStateStatus: 'DIRTY', statusCheckRollup: ok }).state).toBe('conflict');
+    expect(classifyPr({ number: 9, title: 't', mergeStateStatus: 'BLOCKED', statusCheckRollup: [{ status: 'IN_PROGRESS' }] }).state).toBe('running');
+    const { lanes } = parseLanes('L5 [weight 2 (4 for start-up diet)] CODE HEALTH (tags "long function"): x\nE1 [weight 1] DAILY CODE REVIEW (tag "code review"): y');
+    expect(lanes.map((l) => l.dept)).toEqual(['Engineering', 'Engineering']);
   });
   it('falls back to files: only live agents without an exit file count', () => {
     const now = 10 * 60000;
@@ -44,5 +51,12 @@ describe('production line parsing', () => {
     const html = renderPage({ asOf: '2026-12-08T10:00:00Z', backlog: {}, held: [], macs: [{ machine: 'm', capacity: 10, usedUnits: 4, load: 0.3, mem: 50, queued: [{ name: 'q', weight: 2 }], running: [{ name: 'r', weight: 3, minutes: 1 }] }], merges: { prs: [], recent: [] } });
     expect(html).toContain('used 4 of 10 units');
     expect(html).toContain('w3');
+  });
+  it('works out merges per hour across midnight and compares with finished jobs', () => {
+    const log = '23:00 #1 merged as a\n23:30 #2 merged as b\n00:30 #3 merged as c\n== train: 4 00:40';
+    expect(mergeRate(log)).toEqual({ merged24h: 3, perHour: 2 });
+    const f = flow([{ roster: { finishedPerHour: 3, medianMinutesByLane: { L3: 40 }, last24h: { started: 5, finished: 4, failed: 1 } } }, {}], { perHour: 2, merged24h: 3, waiting: 7 });
+    expect(f).toMatchObject({ finishedPerHour: 3, outrunsMerging: true, waiting: 7, medians: { L3: 40 } });
+    expect(flow([{}], { perHour: 1, merged24h: 1, waiting: 0 }).finishedPerHour).toBe(null);
   });
 });

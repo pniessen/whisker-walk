@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CHIP = { green: ['g', 'green'], queued: ['g', 'queued'], running: ['a', 'checks running'], red: ['r', 'red'], owner: ['a', 'owner pictures'], held: ['x', 'held'] };
+const CHIP = { green: ['g', 'green'], queued: ['g', 'queued'], running: ['a', 'checks running'], red: ['r', 'red'], conflict: ['r', 'conflict'], owner: ['a', 'owner pictures'], held: ['x', 'held'] };
 
 const light = (kind, v) => (v == null ? '' : kind === 'load' ? (v < 0.6 ? 'g' : v <= 1 ? 'a' : 'r') : (v < 70 ? 'g' : v <= 85 ? 'a' : 'r'));
 const wt = (j) => (j.weight != null ? ` <span class="n">w${esc(j.weight)}</span>` : '');
@@ -27,6 +27,10 @@ const CSS = `.bar{background:#ddd;border-radius:5px;height:10px;margin:3px 0}.ba
 export function renderPage(all) {
   const h = [`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Production line</title><style>${CSS}</style></head><body>`];
   h.push(`<h1>Production line</h1><div class="n">as of ${esc(all.asOf.slice(11, 16))} UTC (${esc(all.asOf.slice(0, 10))})</div>`);
+  if (all.flow) {
+    const f = all.flow, med = Object.entries(f.medians || {}).map(([k, v]) => `${esc(k)} ${esc(v)}m`).join(' · ');
+    h.push(`<div class="card"><b>Flow</b> <span class="chip ${f.outrunsMerging ? 'r' : 'g'}">${f.outrunsMerging ? 'production outruns merging' : 'merging keeps up'}</span><br>finished ${esc(f.finishedPerHour ?? '?')}/h · merged ${esc(f.mergedPerHour)}/h (${esc(f.merged24h)} in 24 h) · ${esc(f.waiting)} PRs waiting${med ? `<div class="n">median minutes per lane: ${med}</div>` : ''}</div>`);
+  }
   h.push('<h2>Backlog by department</h2>');
   for (const [d, v] of Object.entries(all.backlog)) {
     const c = (b) => v.items.filter((i) => i.bucket === b).length;
@@ -44,7 +48,7 @@ export function renderPage(all) {
   }
   h.push('</div><h2>In flight</h2><div class="cols">');
   for (const m of all.macs) {
-    h.push(`<div class="card"><b>${esc(m.machine)}</b> <span class="n">${m.running.length}${m.cap ? '/' + esc(m.cap) : ''} running${m.source === 'unreachable' ? ' (unreachable)' : ''}</span>${gauge(m)}<ul>`);
+    h.push(`<div class="card"><b>${esc(m.machine)}</b> <span class="n">${m.running.length} jobs${m.capacity != null ? `, ${esc(m.usedUnits ?? 0)}/${esc(m.capacity)} units` : ''}${m.source === 'unreachable' ? ' (unreachable)' : ''}</span>${gauge(m)}<ul>`);
     for (const r of m.running) h.push(`<li>${esc(r.name)} <span class="n">${esc(r.lane || '')} ${esc(r.minutes)} min</span>${wt(r)}</li>`);
     h.push('</ul></div>');
   }

@@ -41,7 +41,7 @@ export function parseLanes(text) {
   let held = '';
   const lines = String(text || '').split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const m = /^([LE]\d+)\s+([A-Z][A-Z0-9 ,+&/-]*?)(?:\s*\(|:|\s*=|\s*$)/.exec(lines[i]);
+    const m = /^\s*([LE]\d+)\s+(?:\[weight[^\]]*\]\s+)?([A-Z][A-Z0-9 ,+&/-]*?)(?:\s*\(|:|\s*=|\s*$)/.exec(lines[i]);
     if (m) {
       const tag = /tags? "([^"]+)"/.exec(lines[i]);
       lanes.push({ id: m[1], name: m[2].trim(), tag: tag ? tag[1] : '', dept: laneDept(m[2] + ' ' + (tag ? tag[1] : '')), text: lines[i].replace(/^\S+\s+/, '').slice(0, 220) });
@@ -89,8 +89,8 @@ export function classifyPr(pr, queue = []) {
   let state = 'running', why = 'checks running';
   if (pr.isDraft || labels.includes('hold') || labels.includes('held')) { state = 'held'; why = pr.isDraft ? 'draft' : 'held'; }
   else if (labels.some((l) => /picture|owner/.test(l)) || /pictures?\b.*\bowner|owner.*pictures?/i.test(pr.title || '')) { state = 'owner'; why = 'waiting on owner pictures'; }
+  else if (pr.mergeStateStatus === 'DIRTY' || pr.mergeable === 'CONFLICTING') { state = 'conflict'; why = 'conflicts'; }
   else if (checks.some(bad)) { state = 'red'; why = 'a check failed'; }
-  else if (pr.mergeStateStatus === 'DIRTY') { state = 'red'; why = 'conflicts'; }
   else if (checks.length && checks.every(done)) { state = queue.includes(pr.number) ? 'queued' : 'green'; why = state === 'queued' ? 'green and in the merge queue' : 'green, not queued'; }
   return { number: pr.number, title: pr.title, branch: pr.headRefName, state, why };
 }
@@ -98,6 +98,34 @@ export function classifyPr(pr, queue = []) {
 /** merge-chain.log lines that say something merged, newest last. */
 export function lastMerges(log, n = 5) {
   return String(log || '').split('\n').filter((l) => /\bmerged\b|== train/i.test(l)).slice(-n);
+}
+
+/** Merges per hour over the last 24 h from "HH:MM #N merged as ..." lines (no dates: a clock that goes backwards is a new day). */
+export function mergeRate(log) {
+  let day = 0, prev = -1;
+  const at = [];
+  for (const l of String(log || '').split('\n')) {
+    const m = /^(\d\d):(\d\d)\s/.exec(l);
+    if (!m) continue;
+    const t = +m[1] * 60 + +m[2];
+    if (prev >= 0 && t < prev - 5) day++;
+    prev = t;
+    if (/#\d+ merged as /.test(l)) at.push(day * 1440 + t);
+  }
+  if (!at.length) return { merged24h: 0, perHour: 0 };
+  const end = at[at.length - 1], recent = at.filter((x) => x > end - 1440), span = Math.min(24, Math.max(1, (end - recent[0]) / 60));
+  return { merged24h: recent.length, perHour: Math.round((recent.length / span) * 10) / 10 };
+}
+
+/** Flow: jobs finished per hour (all Macs, from each roster) against merges per hour. */
+export function flow(macs, merges) {
+  const r = macs.map((m) => m.roster).filter(Boolean);
+  const finishedPerHour = r.length ? Math.round(r.reduce((a, x) => a + (x.finishedPerHour || 0), 0) * 10) / 10 : null;
+  const medians = {};
+  for (const x of r) for (const [k, v] of Object.entries(x.medianMinutesByLane || {})) medians[k] = v;
+  const last24h = r.length ? { started: 0, finished: 0, failed: 0 } : null;
+  for (const x of r) for (const k of ['started', 'finished', 'failed']) last24h[k] += x.last24h?.[k] || 0;
+  return { finishedPerHour, medians, last24h, mergedPerHour: merges.perHour, merged24h: merges.merged24h, waiting: merges.waiting, outrunsMerging: finishedPerHour != null && finishedPerHour > merges.perHour };
 }
 
 const num = (t) => String(t || '').split('\n').map((l) => parseInt(l, 10)).filter(Number.isFinite);
@@ -162,17 +190,21 @@ export function gather(env = process.env) {
   const scratch = env.LINE_SCRATCH || dir;
   const lanes = parseLanes(read(join(scratch, 'lanes.md')) || read(join(dir, 'lanes.md')));
   const backlog = parseBacklog(read(backlogFile(env)));
-  const prs = JSON.parse(sh('gh', ['pr', 'list', '--state', 'open', '--limit', '100', '--json', 'number,title,headRefName,mergeStateStatus,statusCheckRollup,isDraft,labels'], { cwd: REPO }) || '[]');
+  const prs = JSON.parse(sh('gh', ['pr', 'list', '--state', 'open', '--limit', '100', '--json', 'number,title,headRefName,mergeStateStatus,statusCheckRollup,isDraft,labels,mergeable'], { cwd: REPO }) || '[]');
   const queue = num(read(join(scratch, 'merge-queue.txt'))), done = num(read(join(scratch, 'merge-queue.done')));
   const depts = {};
   for (const d of backlog) { const k = deptKey(d.name); (depts[k] ||= { items: [], lanes: [] }).items.push(...d.items); }
   for (const l of lanes.lanes) (depts[l.dept] ||= { items: [], lanes: [] }).lanes.push(l);
+  const chain = read(join(scratch, 'merge-chain.log'));
+  const macs = [localSnapshot('laptop', dir, agents), miniSnapshot()];
+  const merged = { prs: prs.map((p) => classifyPr(p, queue)), queue, doneCount: done.length, recent: lastMerges(chain) };
   return {
     asOf: new Date().toISOString(),
     backlog: depts,
     held: lanes.held,
-    macs: [localSnapshot('laptop', dir, agents), miniSnapshot()],
-    merges: { prs: prs.map((p) => classifyPr(p, queue)), queue, doneCount: done.length, recent: lastMerges(read(join(scratch, 'merge-chain.log'))) },
+    macs,
+    merges: merged,
+    flow: flow(macs, { ...mergeRate(chain), waiting: merged.prs.filter((p) => !['held'].includes(p.state)).length }),
   };
 }
 
@@ -190,12 +222,18 @@ export function capacityLine(m) {
 }
 const wt = (j) => (j.weight != null ? ` w${j.weight}` : '');
 
-const STATE_MARK = { green: 'GREEN', queued: 'QUEUED', running: 'RUN', red: 'RED', owner: 'OWNER', held: 'HELD' };
+const STATE_MARK = { conflict: 'CONFL', green: 'GREEN', queued: 'QUEUED', running: 'RUN', red: 'RED', owner: 'OWNER', held: 'HELD' };
 const pad = (s, n) => (String(s) + ' '.repeat(n)).slice(0, n);
 
 export function panel(all) {
   const W = Math.max(70, Math.min(process.stdout.columns || 100, 140)), half = Math.floor((W - 3) / 2);
   const o = [`PRODUCTION LINE   as of ${all.asOf.slice(11, 16)} UTC`, ''];
+  if (all.flow) {
+    const f = all.flow, med = Object.entries(f.medians).map(([k, v]) => `${k} ${v}m`).join(' ');
+    o.push(`FLOW  finished ${f.finishedPerHour ?? '?'}/h   merged ${f.mergedPerHour}/h (${f.merged24h} in 24 h)   ${f.waiting} PRs waiting${f.outrunsMerging ? '   PRODUCTION OUTRUNS MERGING' : ''}`);
+    if (med) o.push(`      median minutes per lane: ${med}`);
+    o.push('');
+  }
   o.push('(a) BACKLOG BY DEPARTMENT');
   for (const [d, v] of Object.entries(all.backlog)) {
     const c = (b) => v.items.filter((i) => i.bucket === b).length;
@@ -209,7 +247,7 @@ export function panel(all) {
   for (let i = 0; i < 10; i++) if (q(lap, i) || q(mini, i)) o.push(`  ${pad(q(lap, i), half)} | ${q(mini, i)}`);
   o.push('', '(c) IN FLIGHT');
   for (const m of all.macs) {
-    o.push(`  ${m.machine}: ${m.running.length}${m.cap ? '/' + m.cap : ''} running${m.source === 'files' ? ' (from files)' : m.source === 'unreachable' ? ' (unreachable)' : ''}`);
+    o.push(`  ${m.machine}: ${m.running.length} jobs${m.capacity != null ? `, ${m.usedUnits ?? 0}/${m.capacity} units` : m.cap ? ` (cap ${m.cap})` : ''}${m.source === 'files' ? ' (from files)' : m.source === 'unreachable' ? ' (unreachable)' : ''}`);
     if (capacityLine(m)) o.push(`    ${capacityLine(m)}`);
     for (const r of m.running) o.push(`    ${pad(r.name, 28)} ${pad(r.lane || '-', 8)} ${r.minutes} min${wt(r)}`);
   }
