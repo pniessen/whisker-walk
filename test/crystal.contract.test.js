@@ -924,3 +924,26 @@ describe('CRY-1: the glints twinkle', () => {
   });
 });
 }
+
+// ---------- festival colours are picked once per build, never per particle per frame ----------
+{
+const { setCuesForced } = await import('../src/cues.js');
+const { createFestLayer } = await import('../src/world/crystalfest.js');
+const frame = (l, t) => { const out = { x: 0, y: 0, z: 0, a: 0, rgb: [1, 1, 1], s: 1, h: 0 }; l.step(1 / 60, t, { x: 0, y: 0, z: 0 }, null); const rgbs = []; for (let j = 0; j < l.n; j++) rgbs.push([...l.at(j, t, out).rgb]); return rgbs; };
+const build = () => createFestLayer({ now: new Date(2026, 11, 20, 18) });
+
+describe('the festival sparkles pick their colours once', () => {
+  afterEach(() => { setCuesForced(null); vi.unstubAllGlobals(); });
+  it('100 frames of the festival never read the page address', () => {
+    setCuesForced(null);
+    const l = build(); let built = 0; const Real = URLSearchParams;
+    vi.stubGlobal('URLSearchParams', class extends Real { constructor(q) { super(q); built++; } });
+    for (let f = 0; f < 100; f++) frame(l, f / 60);
+    expect(built).toBe(0); l.dispose();
+  });
+  it.each([[false, [[1, 0.95, 0.7], [1, 0.86, 0.4]]], [true, [[1, 1, 1], [1, 0.8, 0.92]]]])('the star and its halo keep their colours with the switch %s', (on, want) => {
+    setCuesForced(on); const l = build(); const rgbs = frame(l, 1);
+    expect(rgbs.slice(l.o.s, l.o.k)).toEqual(want); l.dispose();
+  });
+});
+}
