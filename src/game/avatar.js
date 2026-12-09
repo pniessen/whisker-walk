@@ -327,10 +327,10 @@ export function createAvatarUpdater({
     // remote works out its own water look from where this cat is. The new
     // fight states go out as states every build knows (R8); the drawn pose
     // below stays `pose`.
-    s.pose = wirePose(pose);
+    s.pose = wirePose(pose); cat.userData.stretchT = pose === 'stretch' ? Math.min(1, Math.max(0, 1 - s.stretchTime)) : undefined; // how far through the wake-up stretch (cat/stretchease.js)
     const reducedMotion = settings.get('reducedMotion');
     const ws = player.waterState;
-    const amount = Math.sin(Math.PI * shakeProgress(ws));
+    const sp = shakeProgress(ws), amount = Math.sin(Math.PI * sp); cat.userData.shakeP = sp > 0 ? sp : undefined; // the shake's wave reads the progress (cat/shakewave.js)
     // The Reef's swim pose (cat/reefswim.js): only where the place has a float, so nothing anywhere else moves a byte.
     // Loaded the first time a place has a float, so the start-up bundle never carries it.
     if (player.canFloat && s.swimMod === undefined) { s.swimMod = null; import('../cat/reefswim.js').then((m) => { s.swimMod = m; }); }
