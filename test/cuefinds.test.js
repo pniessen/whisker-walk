@@ -1,6 +1,7 @@
 // The cue language, finds and errands pass (?cues=1): the Twinkles on finds and collectibles (src/cuetakes.js), the one errand look
 // (src/errands/cueerrands.js) and the one paw-trail colour. With the flag off, none of it is made.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
