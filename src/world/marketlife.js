@@ -98,7 +98,8 @@ import { inWatchZone } from '../marketrules.js';
 import { createMusician } from './marketfolk.js';
 import { createMarketSound, BELL } from './marketsound.js';
 import { loudness } from './roofssound.js';
-import { findAt, noteMarketFind, MARKET_FIND_ANCHORS } from './marketfinds.js';
+import { findAt, noteMarketFind, marketFindKey, MARKET_FIND_ANCHORS } from './marketfinds.js';
+import { findMarks } from '../cues.js';
 import { createErrands } from './marketerrandlive.js';
 import { createRoofsSmoke } from './roofsair.js';
 import { dayPart, toneAt, openAt, closeAt } from './marketreact.js';
@@ -112,14 +113,15 @@ import { nightOn } from './marketnight.js';
 import { bus } from '../events.js';
 
 /** @typedef {import('three').Object3D} Obj3 */
+/** @typedef {NonNullable<Parameters<typeof createMarketWeather>[2]>} WeatherCtx */
 /** @typedef {{ x: number, y: number, z: number }} Pos3 */
 /** @typedef {{ value: number }} NumUniform */
 /** @typedef {{ lantern: { emissive?: import('three').Color, emissiveIntensity: number }, windows: { emissiveIntensity: number }, windowBoost?: number, packing: { visible: boolean }, baskets: { visible: boolean }, level?: number }} MarketLook */
-/** @typedef {{ uMkPud?: { value: { x: number, y: number, z: number, w: number }[] }, uMkTone: { value: number[] }, uMkDay: { value: import('three').Vector2 }, uMkCat: { value: import('three').Vector3 }, uMkR: NumUniform, uMkSpark: NumUniform, uMkRip: NumUniform, uMkCloud: NumUniform, uMkSway: NumUniform }} MarketReact */
+/** @typedef {{ uMkPud?: { value: { x: number, y: number, z: number, w: number }[] }, uMkTone: { value: import('three').Vector3 }, uMkWet: NumUniform, uMkVig: NumUniform, uMkDay: { value: import('three').Vector2 }, uMkCat: { value: import('three').Vector3 }, uMkR: NumUniform, uMkSpark: NumUniform, uMkRip: NumUniform, uMkCloud: NumUniform, uMkSway: NumUniform }} MarketReact */
 /** @typedef {{ vista: unknown, update: (...a: unknown[]) => void, dispose: () => void, glow?: number, amp?: number, gust?: number, mood?: { wet?: number } }} Weather */
 /** @typedef {import('../types/walkdeps.js').LiveEntry & { group: Obj3 }} Entry */
-/** @typedef {{ look?: MarketLook, anchors?: { apples?: { x: number, z: number } | null }, flutter?: { uMkAmp: NumUniform, uMkT: NumUniform }[], react?: MarketReact | null, chimneys?: unknown[], bicycle?: Obj3 | null, keepers?: Record<string, { live?: { group?: Obj3 } }>, jobFlags?: { quiet?: boolean, keeperAway?: boolean } }} MarketBuilt */
-/** @typedef {{ dusk?: boolean, scene?: import('three').Scene | null, reducedMotion?: boolean, tier?: import('../types/walkdeps.js').WalkTier | null, season?: string, now?: Date, ground?: { y?: (x: number, z: number) => number } | null, force?: string, weather?: unknown, sun?: unknown, fill?: unknown, festival?: unknown, night?: unknown, vista?: string, vgold?: unknown, rhythm?: string, festive?: string, voice?: string, fest?: unknown, vforce?: unknown, street?: unknown, visits?: unknown, parade?: unknown, people?: unknown, lodNear?: number, critters?: { list?: { type?: string, def?: { labelAs?: string }, fleeing?: boolean, group: Obj3 }[] }, audio?: unknown, log?: unknown, progression?: unknown, jobActive?: boolean, jobSet?: boolean }} MarketCtx */
+/** @typedef {{ look?: MarketLook, anchors?: { apples?: { x: number, z: number } | null }, flutter?: { uMkAmp: NumUniform, uMkT: NumUniform }[], react?: MarketReact | null, chimneys?: unknown[], bicycle?: Obj3 | null, keepers?: Record<string, { live?: import('../types/marketrhythm.js').KeeperLive | null }>, jobFlags?: { quiet?: boolean, keeperAway?: boolean } }} MarketBuilt */
+/** @typedef {{ dusk?: boolean, scene?: import('three').Scene | null, reducedMotion?: boolean, tier?: import('../types/walkdeps.js').WalkTier | null, season?: string, now?: Date, ground?: { y?: (x: number, z: number) => number } | null, force?: string, weather?: WeatherCtx['weather'], sun?: WeatherCtx['sun'], fill?: WeatherCtx['fill'], festival?: WeatherCtx['festival'], night?: WeatherCtx['night'], vista?: string, vgold?: unknown, rhythm?: string, festive?: string, voice?: string, fest?: unknown, vforce?: unknown, street?: unknown, visits?: unknown, parade?: unknown, people?: unknown, lodNear?: number, critters?: { list?: { type?: string, def?: { labelAs?: string }, fleeing?: boolean, group: Obj3 }[] }, audio?: Parameters<typeof createMarketSound>[0], log?: { count(key: string): number } | null, progression?: unknown, jobActive?: boolean, jobSet?: boolean }} MarketCtx */
 
 export const MARKET_BUCKET_ID = 'market-bucket-1';
 const CRATE_KIND = 'applecrate';
@@ -220,13 +222,14 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
   const pigeons = (ctx.critters?.list ?? []).filter((c) => c?.type === 'bird' && c.def?.labelAs === 'pigeon');
   const pigeonWas = pigeons.map((c) => !!c.fleeing);
   let sound = ctx.audio
-    ? createMarketSound(ctx.audio, { pigeons: pigeons.length ? pigeons : [PIGEON_PATCH], musician: MUSICIAN, stalls: TREAT_STALLS.map((id) => stallById(id).at), chimes: STALLS.filter((st) => st.w > 0).map((st) => st.at), zones: { bees: stallById('flowers').at, gulls: stallById('fish').at, bells: stallById('baker').at, till: stallById('milk').at, accordion: CAFE.tables[0] } })
+    ? createMarketSound(ctx.audio, { pigeons: pigeons.length ? /** @type {import('./marketsound.js').Pigeon[]} */ (/** @type {unknown} */ (pigeons)) : [PIGEON_PATCH], musician: MUSICIAN, stalls: TREAT_STALLS.map((id) => stallById(id).at), chimes: STALLS.filter((st) => st.w > 0).map((st) => st.at), zones: { bees: stallById('flowers').at, gulls: stallById('fish').at, bells: stallById('baker').at, till: stallById('milk').at, accordion: CAFE.tables[0] } })
     : null;
 
   // finding
   const log = ctx.log ?? null;
   const progression = ctx.progression ?? null;
   const found = new Set(); // this walk's
+  const marks = scene ? findMarks(scene, Object.fromEntries(Object.entries(MARKET_FIND_ANCHORS).map(([id, a]) => [id, { x: a.x, y: /** @type {{ y?: number }} */ (a).y ?? (id === 'musician' ? 1.2 : 0), z: a.z }])), { reduced: reducedMotion, found, log, key: marketFindKey }) : null; // ?cues=1: a Twinkle on each find still to make (over the musician's head)
   const spot = { x: 0, y: 0, z: 0, speed: 0, still: 0, perched: /** @type {boolean | null} */ (null), rest: /** @type {unknown} */ (null), pigeonFlush: /** @type {{ x: number, z: number } | null} */ (null), crateTipped: false, yaw: /** @type {number | null} */ (null) };
   const flush = { x: 0, z: 0 };
   const restAt = { x: 0, y: 0, z: 0, set: false };
@@ -371,6 +374,7 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
       basket(catPos, session);
       rocking(dt);
       if (catPos) errands?.update(dt, t, catPos, session);
+      marks?.update(dt, catPos);
       if (catPos) {
         const resting = !!session?.rest;
         stillness(dt, catPos, resting);
@@ -456,6 +460,7 @@ export function createMarketLife(/** @type {MarketBuilt} */ area, ctx = /** @typ
     },
     dispose() {
       disposed = true;
+      marks?.dispose();
       found.clear();
       partnersIn.clear();
       if (bicycle) bicycle.rotation.x = rockFrom;

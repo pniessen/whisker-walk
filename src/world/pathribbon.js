@@ -650,7 +650,7 @@ export function trailMaterial(/** @type {number} */ color, /** @type {string | u
 export function addTrails(/** @type {import('three').Object3D} */ scene, /** @type {TrailGroup[]} */ groups, style = /** @type {{ look?: string, surface?: string, color?: number }} */ ({}), key = 'trail', { edge, decks, waters, extend } = /** @type {any} */ ({})) {
   const { look: lookKey = 'trail', ...pathStyle } = style;
   for (const g of groups) {
-    for (const s of g.segs) scene.add(path(.../** @type {SegEnds} */ (s), g.w, { ...pathStyle, footprint: true }));
+    for (const s of g.segs) scene.add(path(...(/** @type {[number, number, number, number]} */ (s)), g.w, { ...pathStyle, footprint: true }));
   }
   const look = lookOf(lookKey);
   const opts = /** @type {{ edge?: number, extend?: number, look?: Look, decks?: Deck[], waters?: TrailWater[] }} */ ({});

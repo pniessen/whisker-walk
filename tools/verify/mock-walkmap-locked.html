@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Mock: locked places</title>
+<style>body{margin:0;font:16px system-ui;background:#1d2433;color:#f1e0c2}.row{display:flex;gap:16px;padding:16px}
+.p{flex:1;height:300px;border-radius:14px;position:relative;overflow:hidden;background:linear-gradient(#8fd0e8,#bfe3a0 55%,#7cb16a)}
+h3{position:absolute;top:6px;left:10px;margin:0;font-size:14px;color:#223}
+.n{position:absolute;padding:3px 8px;border-radius:10px;background:#fff;color:#223;font-size:13px;transform:translate(-50%,-50%)}
+.b{position:absolute;width:44px;height:44px;border-radius:50%;transform:translate(-50%,-50%);background:#e9a23b;border:3px solid #7a4a2a}
+.sil{background:#5d5d6e;border-color:#3a3a48}.fog{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.55);border:3px dashed #8a97a8;width:40px;height:40px}
+.cap{padding:0 16px 16px;font-size:14px}</style>
+<div class="row">
+<div class="p"><h3>A. Silhouette (today)</h3>
+<div class="b" style="left:25%;top:60%"></div><div class="n" style="left:25%;top:80%">Park</div>
+<div class="b sil" style="left:55%;top:40%">🔒</div><div class="n" style="left:55%;top:60%;background:#d6d6e0">Gorge 🔒</div>
+<div class="b sil" style="left:80%;top:65%">🔒</div><div class="n" style="left:80%;top:85%;background:#d6d6e0">Reef 🔒</div></div>
+<div class="p"><h3>B. Hidden until near</h3>
+<div class="b" style="left:25%;top:60%"></div><div class="n" style="left:25%;top:80%">Park</div>
+<div class="fog" style="left:55%;top:40%"></div><div class="n" style="left:55%;top:60%;background:transparent;color:#345">?</div>
+<div class="fog" style="left:80%;top:65%;opacity:.0"></div></div>
+<div class="p"><h3>C. Silhouette, name only when next</h3>
+<div class="b" style="left:25%;top:60%"></div><div class="n" style="left:25%;top:80%">Park</div>
+<div class="b sil" style="left:55%;top:40%">✨</div><div class="n" style="left:55%;top:60%">Gorge: next</div>
+<div class="b sil" style="left:80%;top:65%">🔒</div><div class="n" style="left:80%;top:85%;background:transparent;color:#345">?</div></div></div>
+<div class="cap">A shows every place (today). B hides what is not yet near. C shows only the next place by name.</div>
