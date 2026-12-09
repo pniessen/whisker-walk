@@ -46,6 +46,7 @@ export const yawToward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI;
  */
 export function createStager(c) {
   const { intruders, fx, audio, actions, scars, reducedMotion, ground, T, onMyLevel, onLevelOf } = c;
+  const flow = /** @type {{ flow?: typeof import('../ui/flowfightui.js').FLOW }} */ (c).flow; // ?flow=1 only
   const answerTime = reducedMotion ? ANSWER_TIME_REDUCED : ANSWER_TIME;
   const tumbleTime = reducedMotion ? TIMING.tumbleReduced : TIMING.tumble;
   // A round's blow lands, once a round in either staging: the thump, and a
@@ -225,13 +226,14 @@ export function createStager(c) {
         c.act = { kind: 'beat', t: 0, beat: beatFor(c.fight.round) };
         if (c.act.beat === 0) audio.hiss();
       }
-      const len = ph === 'squareOff' ? TIMING.squareOff : BEAT_TIME;
+      const len = ph === 'squareOff' ? TIMING.squareOff : flow?.beatTime ?? BEAT_TIME;
       mine = its = beatFrame(c.act?.beat ?? 0, clamp01((c.act?.t ?? 0) / len), fb);
     } else if (ph === 'clue') {
       // Today's clue: it shows its move, I wait. The only clue poses (R21).
       still(fm, NEUTRAL_POSE);
       const t = c.act?.kind === 'clue' ? c.act.t : 0;
       still(fi, CLUES[c.fight.move].pose, c.fight.move === 'charge' ? -smooth(clamp01(t / BACKUP_TIME)) * BACKUP_EASE : 0);
+      flow?.tell(fi, /** @type {{ fight: { move: string } }} */ (c).fight.move, t, reducedMotion, BACKUP_EASE); // ?flow=1: the clue made bolder in its body
     } else if (ph === 'tumble' && c.act?.kind === 'round') {
       r = /** @type {import('../types/clanfight.js').RoundBeat} */ (c.act);
       if (r.t < preludeTime) {
