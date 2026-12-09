@@ -32,6 +32,7 @@ import { findAt, noteMoonFind, inEcho, createDustTally, MOON_FIND_IDS } from './
 import { COLORS, GLASS, BASE_COL } from './moonbase.js';
 import { paint } from './moonparts.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const REACH = Object.freeze({ pip: 2.3, cell: 1.9, core: 3.0, board: 2.7, level: 1.2 }); // m: how near each prompt appears
 export const BEAT = Object.freeze({ rise: 2.6, hold: 1.0, earth: 3.4, total: 4.2 }); // s: the base waking
@@ -199,17 +200,15 @@ export function createBaseLife(ctx) {
     const bob = reducedMotion ? 0 : 0.06 * Math.sin(t * 1.7 + id);
     let p;
     if (mode === 'plugged') p = socketPlace(id);
-    else if (mode === 'carried' && catPos) {
-      const yaw = session?.cat?.rotation?.y ?? 0;
-      p = { x: catPos.x - Math.sin(yaw) * 0.45, z: catPos.z - Math.cos(yaw) * 0.45, y: catPos.y + 0.55 };
-    } else p = cellPlace(id);
-    c.position.set(p.x, p.y + (mode === 'home' ? bob : 0), p.z);
+    else p = mode === 'carried' && catPos ? catPos : cellPlace(id);
+    const inMouth = mode === 'carried' && !!catPos;
+    if (!inMouth) { leaveMouth(c); c.position.set(p.x, p.y + (mode === 'home' ? bob : 0), p.z); }
     const spin = c.getObjectByName('spin');
     if (spin) spin.rotation.y = reducedMotion ? 0 : t * 0.9;
     const halo = c.getObjectByName('halo');
     if (halo && camera) halo.quaternion.copy(camera.quaternion);
     if (halo) halo.visible = mode !== 'plugged' || power < 1; // a plugged cell is only a glow in the Core once the base is awake
-    c.scale.setScalar(mode === 'plugged' ? 0.9 : 1);
+    if (inMouth) carryAt(c, session, catPos); else c.scale.setScalar(mode === 'plugged' ? 0.9 : 1);
     // (milestone 5) the draw budget: a cell far from her (the other one, on its pillar or its plinth) is a speck: its two meshes are not drawn
     c.visible = !catPos || Math.hypot(catPos.x - p.x, catPos.z - p.z) <= CELL_DRAWN;
   }

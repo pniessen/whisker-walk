@@ -13,7 +13,7 @@ is on GitHub Pages and **`main` deploys itself**; there is an iOS wrapper app (`
 
 Maps: `docs/SESSION-HANDOFF.md` (project), `docs/typing-plan.md` and `docs/strictness-plan.md` (types), `docs/csp.md`,
 `docs/security-audit.md`, `docs/htmlsink-check.md` (security), `docs/RECOVERY.md`, `docs/save-format.md` (the save format number), `docs/RELEASING.md`,
-`docs/security-settings.md` (operations), `docs/pin-tests.md` (tests that read source as text).
+`docs/security-settings.md` (operations), `docs/pin-tests.md` (tests that read source as text), `docs/new-world.md` (adding a world).
 
 ## Before you push: the gates
 
@@ -23,6 +23,7 @@ Run them yourself first:
 | Command | What fails it | The fix |
 |---|---|---|
 | `npm run typecheck` | a file has more type errors than `scripts/typecheck-baseline.json` | Fix the types, in place, with one-line JSDoc (`/** @type {X} */`). Lower the baseline with `node scripts/typecheck.mjs --write` only after errors went **down**. Never raise it. |
+| `npm run typecheck:nia` | a file has more noImplicitAny errors than `scripts/typecheck-nia-baseline.json` | Add one-line JSDoc types (`/** @type {X} */`). Re-record with `npm run typecheck:nia -- --write` only after errors went **down**. Never raise it. |
 | `npm run anycheck` | more `any` annotations than `scripts/any-baseline.json` | Use a real type (`typeof CONST`, an interface in `src/types/`). Re-record only when the count fell. |
 | `npm run filesize` | a file in `scripts/filesize-baseline.json` grew, or a new file is over 800 lines | Make the edit line-neutral, or move code into a new module. `docs/file-splitting.md` has the seams. |
 | `npm run cycles` | a file joined an import cycle that `scripts/importcycles-baseline.json` does not list (static imports only) | Move the shared helper down into a module both sides import. Re-record with `node scripts/importcycles.mjs --write` only after cycles went **down**. |
@@ -41,7 +42,7 @@ while the other is overloaded. Check both with `node scripts/macs.mjs --once` be
   each); builds stay on the laptop, because their output (dist, a Board pack, a re-recorded start-up figure) must land there.
 - `scripts/remote-run.sh -- npx vitest run` runs this checkout, uncommitted edits included, on the box directly (`docs/build-box.md`).
 - A whole piece of work can go to the box: `scripts/mini-agent.sh start NAME brief.md` runs a helper agent there in its own branch
-  and returns its report, like a subagent's (at most 3 at a time on the box).
+  and returns its report, like a subagent's (at most 5 builders at a time on the box, 6 on the laptop; owner 2026-12-08).
 - Cap test workers so many runs fit (`VITEST_MAX_WORKERS`), and stop any dev server you start, by its own process id, before you finish.
 
 ## Rules that are easy to break
