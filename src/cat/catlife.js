@@ -4,6 +4,7 @@
 import { setBodyLook, setStretchEase } from './animator.js';
 import { stretchEase } from './stretchease.js';
 import { scaredEase } from './scaredease.js';
+import { purrFlutter } from './purrflutter.js';
 import { installIdleLife } from './idlelife.js';
 import { headLife } from './headlife.js';
 import { tailLife } from './taillife.js';
@@ -23,5 +24,5 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
 export function installCatLife() {
   installIdleLife();
   setBodyLook(bodyLook);
-  setStretchEase((cat, state, bt, reducedMotion) => { stretchEase(cat, state, bt, reducedMotion); scaredEase(cat, state, bt, reducedMotion); }); // the wake-up stretch and the startle share the animator's one ease hook
+  setStretchEase((cat, state, bt, reducedMotion) => { stretchEase(cat, state, bt, reducedMotion); scaredEase(cat, state, bt, reducedMotion); purrFlutter(cat, bt, reducedMotion); }); // the wake-up stretch, the startle and the purr's flutter share the animator's one ease hook
 }

@@ -681,3 +681,62 @@ describe('the Seaside gate (live bug fixed in C6)', () => {
   });
 });
 }
+
+// ---------- CRY-1: the shard glints twinkle ----------
+{
+const { GLINT, glintPhase, glintPulse, GLINT_GLSL } = await import('../src/world/crystalglint.js');
+const { createCrystalDecor } = await import('../src/world/crystaldecorparts.js');
+const { setCuesForced } = await import('../src/cues.js');
+const { readSource } = await import('./helpers/readsrc.js');
+const decor = (o = {}) => createCrystalDecor({ scene: new THREE.Scene(), ...o });
+const lightOf = (d) => d.meshes.find((m) => m.name === 'crystal:decorLight');
+// vertices carrying a twinkle amplitude (aMove.z > 0 on a kind-0 vertex)
+const twinkling = (d) => { const mv = lightOf(d).geometry.attributes.aMove; const out = []; for (let i = 0; i < mv.count; i++) if (mv.getX(i) === 0 && mv.getZ(i) > 0) out.push(i); return out; };
+
+describe('CRY-1: the glints twinkle', () => {
+  afterEach(() => setCuesForced(null));
+  it('the pulse is a pure function with a stated range: 55 percent to built + 25 percent, and exactly 1 at amplitude 0', () => {
+    let lo = Infinity; let hi = -Infinity;
+    for (let n = 0; n < 40; n++) for (let t = 0; t < 120; t += 0.05) { const v = glintPulse(glintPhase(n), t); lo = Math.min(lo, v); hi = Math.max(hi, v); expect(glintPulse(glintPhase(n), t, 0)).toBe(1); }
+    expect(lo).toBeGreaterThanOrEqual(0.55); expect(hi).toBeLessThanOrEqual(1.25);
+    expect(lo).toBeLessThan(0.7); expect(hi).toBeGreaterThan(1.1); // and it does move
+    expect(glintPulse(0.3, 7.1)).toBe(glintPulse(0.3, 7.1));
+  });
+  it('neighbours are never in step and never all at the peak together', () => {
+    const ph = Array.from({ length: 30 }, (_, n) => glintPhase(n));
+    expect(new Set(ph.map((p) => p.toFixed(6))).size).toBe(30);
+    for (let n = 1; n < 30; n++) expect(Math.abs(ph[n] - ph[n - 1])).toBeGreaterThan(0.05);
+    for (let t = 0; t < 60; t += 0.5) { const v = ph.map((p) => glintPulse(p, t)); expect(Math.max(...v) - Math.min(...v), `t=${t}`).toBeGreaterThan(0.1); }
+  });
+  it('the module reads no clock and draws no random number, and the shader copy uses the same constants', () => {
+    const src = readSource('src/world/crystalglint.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|new Date|performance\.now/);
+    expect(GLINT_GLSL).toContain(String(GLINT.swell)); expect(GLINT_GLSL).toContain(String(GLINT.flash)); expect(GLINT_GLSL).toContain(String(GLINT.base));
+  });
+  it('the phase rides in the existing aMove slots of the glint vertices only; geometry, meshes and the one material are unchanged', () => {
+    const d = decor(); const v = twinkling(d);
+    expect(v.length).toBeGreaterThan(0);
+    const mv = lightOf(d).geometry.attributes.aMove; expect(mv.itemSize).toBe(4);
+    expect(v.length % 6).toBe(0); // whole glints: two crossed diamonds each
+    expect(v.length).toBeLessThan(lightOf(d).geometry.attributes.position.count / 4);
+    expect(new Set(v.map((i) => mv.getY(i).toFixed(6))).size).toBeGreaterThan(5); // many different phases
+    expect(d.meshes).toHaveLength(3); expect(d.counts.meshes).toBe(3);
+    const n = (x) => x.meshes.reduce((s, m) => s + m.geometry.attributes.position.count, 0);
+    expect(n(decor({ reducedMotion: true }))).toBe(n(d)); // same vertex and triangle count with the twinkle off
+    expect(d.triangles).toBeLessThanOrEqual(CEILING.build.triangles);
+    const sh = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <color_fragment>' };
+    lightOf(d).material.onBeforeCompile(sh); expect(sh.vertexShader).toContain('glintPulse(aMove.y, aMove.z)');
+  });
+  it('reduced motion and the low tier build the glints at amplitude 0 (the built brightness exactly)', () => {
+    for (const o of [{ reducedMotion: true }, { tier: { name: 'low' } }]) expect(twinkling(decor(o))).toHaveLength(0);
+    expect(twinkling(decor({ tier: { name: 'high' } })).length).toBeGreaterThan(0);
+  });
+  it('?cues=1 keeps the round fleck (eight corners, no four-point star) and the twinkle is brightness only', () => {
+    const count = (d) => twinkling(d).length;
+    const star = count(decor()); setCuesForced(true); const fleck = count(decor());
+    expect(fleck).toBeGreaterThan(star); // the fleck has eight triangles a diamond to the star's four
+    expect(fleck).toBeGreaterThan(0); // and still twinkles, gently
+    expect(readSource('src/world/crystalglint.js')).not.toMatch(/cuesOn|\.scale|setScalar/); // brightness only: nothing here may change a glint's shape
+  });
+});
+}

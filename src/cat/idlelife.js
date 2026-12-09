@@ -8,6 +8,7 @@
 //   * a glance: the pupils slide to one side and both ears turn that way;
 //   * the tail: its curl slowly lifts and settles, and the tip twitches;
 //   * a weight shift: the legs lean a hair, as if the cat moved its weight;
+//   * a scratch (rare, sitting only; sitscratch.js): a hind paw up behind the ear, 4 to 6 strokes, 1.4 s in all;
 //   * a sneeze (rare, 25 s apart at least): eyes squeezed, a quick head dip and shake with
 //     the ears flat, a settle and a slow blink, about a second in all.
 // Never the body's place, turn or scale, nor the head's place or scale (the player's bumping
@@ -39,6 +40,7 @@ import * as THREE from 'three';
 /** @typedef {THREE.Object3D['userData']} Ud */
 import { BLINK, setIdleLife } from './animator.js';
 import { turnHeadInPlace } from './turn.js';
+import { SCRATCH, sitScratch } from './sitscratch.js';
 
 export const IDLE = Object.freeze({
   still: 0.1,           // m/s: at or under this the cat is still (the lids' own idle test)
@@ -55,7 +57,7 @@ export const IDLE = Object.freeze({
 });
 const SITS = new Set(['perch', 'requestPet']);
 // the channels' salts (any distinct numbers)
-const CH = { breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109 };
+const CH = { breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150 };
 
 // a 32-bit integer hash of the integers (a, b)
 /** @param {number} a @param {number} b */
@@ -173,7 +175,14 @@ export function idleLife(cat, state, t, moveSpeed, reducedMotion) {
   ears(ud, parts, seed, t, w, look);
   if (!(ud.headLife?.w > 0.01)) sneeze(cat, parts, seed, t, w); // nor while her head looks at something
   tail(parts.tailPivots, seed, t, w, standing);
+  if (!standing && !(ud.headLife?.w > 0.01)) scratch(cat, seed, t, w); // nor while her head looks at something
   if (standing) for (const leg of parts.legs) leg.rotation.z += IDLE.shift.lean * w * drift(seed, CH.shift, IDLE.shift.every, t);
+}
+
+/** @param {THREE.Object3D} cat @param {number} seed @param {number} t @param {number} w */
+function scratch(cat, seed, t, w) {
+  const u = slotEvent(seed, CH.scratch, SCRATCH.every, SCRATCH.p, [SCRATCH.dur, SCRATCH.dur], t);
+  if (u >= 0) sitScratch(cat, u, EV[0], EV[1], w);
 }
 
 // Wearing a coat (a draped piece that is not a cape's cloth: model.js). The
