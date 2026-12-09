@@ -1,3 +1,4 @@
+// Long Dry's polish contract (docs/test-diet.md, step 3): was test/longdrypolish.test.js. New Long Dry polish passes add rows here, not a new test file.
 // Long Dry polish, first round: what the builders' play notes showed on the chapters on main (Woods, Gorge, Pines).
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
