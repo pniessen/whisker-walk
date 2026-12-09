@@ -1,5 +1,6 @@
 // The visit createIntruders holds while a neighbouring warrior is on the map (strictNullChecks typing).
 import type * as THREE from 'three';
+export type IntruderGround = { y(x: number, z: number): number; tilt(x: number, z: number, yaw: number, out: { pitch: number; roll: number }): unknown };
 export interface IntruderStage { pose: string; x: number; z: number; y: number; pitch: number; roll: number }
 export interface IntruderVisit {
   visit: number; clan: string;

@@ -232,6 +232,126 @@ function freeObject(obj) {
   });
 }
 
+// The reduced-motion flee's dust puffs: add one, tick them away, clear them all.
+/** @param {THREE.Scene} scene @param {{ y: (x: number, z: number) => number } | null} G */
+function createPuffs(scene, G) {
+  /** @type {{ mesh: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>, age: number }[]} */
+  const puffs = [];
+  /** @param {number} x @param {number} z */
+  function add(x, z) {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.35, 10, 8),
+      new THREE.MeshBasicMaterial({ color: PUFF_COLOR, transparent: true, opacity: 0.7, depthWrite: false }),
+    );
+    mesh.position.set(x, G ? G.y(x, z) + 0.3 : 0.3, z);
+    scene.add(mesh);
+    puffs.push({ mesh, age: 0 });
+  }
+
+  /** @param {number} dt */
+  function tick(dt) {
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.age += dt;
+      const u = Math.min(1, p.age / PUFF_TIME);
+      p.mesh.scale.setScalar(1 + u);
+      p.mesh.material.opacity = 0.7 * (1 - u);
+      if (u >= 1) {
+        scene.remove(p.mesh);
+        freeObject(p.mesh);
+        puffs.splice(i, 1);
+      }
+    }
+  }
+
+  function clear() {
+    for (const p of puffs) {
+      scene.remove(p.mesh);
+      freeObject(p.mesh);
+    }
+    puffs.length = 0;
+  }
+  return { add, tick, clear };
+}
+
+// The mesh at cur.s, facing its way (or its holder when held). A held one
+// my fight has staged stands where the stage puts it instead, pitched and
+// rolled as staged (yaw outermost); anything else stands level. This is the
+// only place the group's rotation.x and rotation.z are written.
+/** @param {import('./types/intruders.js').IntruderVisit} cur @param {import('./types/intruders.js').IntruderGround | null} G @param {{ pitch: number, roll: number }} tilt */
+function placeVisit(cur, G, tilt) {
+  const p = routePoint(cur.route, cur.s);
+  const g = cur.group;
+  const st = cur.state === 'held' ? cur.stage : null;
+  if (st) g.position.set(st.x, G ? G.y(st.x, st.z) + st.y : st.y, st.z);
+  else g.position.set(p.x, G ? G.y(p.x, p.z) : 0, p.z);
+  g.rotation.order = 'YXZ';
+  g.rotation.x = st ? st.pitch : 0;
+  g.rotation.z = st ? st.roll : 0;
+  // The name tag rides the group, so a pitch or roll would swing it round
+  // the cat (under it, mid-tumble): it stays straight above its torso instead.
+  uprightTag(cur.tag, g.rotation.x, g.rotation.z, g.userData.parts?.body?.position.y ?? 0);
+  if (cur.state === 'held' && cur.face) {
+    g.rotation.y = yawToward(g.position.x, g.position.z, cur.face.x, cur.face.z);
+  } else if (cur.state === 'fleeing' && cur.run && cur.run.to < cur.run.from) {
+    g.rotation.y = Math.atan2(-p.dx, -p.dz) + Math.PI;
+  } else {
+    g.rotation.y = Math.atan2(p.dx, p.dz) + Math.PI;
+  }
+  // Gorge part 1 (R7): on raised ground a route walker leans into the slope
+  // under it; a staged one keeps the fight's pitch and roll set above
+  // (fights stand on level ground, R11). Flat ground: nothing new.
+  if (G && !st) {
+    G.tilt(g.position.x, g.position.z, g.rotation.y, tilt);
+    g.rotation.x = tilt.pitch;
+    g.rotation.z = tilt.roll;
+    uprightTag(cur.tag, g.rotation.x, g.rotation.z, g.userData.parts?.body?.position.y ?? 0);
+  }
+}
+
+// This visit's cat, built and tagged but not yet placed or in the scene.
+/** @param {NonNullable<ReturnType<typeof intruderAt>>} at @param {string} areaId @param {{ scarsFor: (id: string) => unknown, hostile: (clan: string) => unknown, showNames: boolean }} opts @returns {import('./types/intruders.js').IntruderVisit} */
+function newVisit(at, areaId, { scarsFor, hostile, showNames }) {
+  const { member } = at;
+  const scars = scarsFor(member.id);
+  const group = buildCat(member.breed, undefined, { simple: true, style: member.style, scars: Array.isArray(scars) ? scars : [] });
+  group.scale.multiplyScalar(INTRUDER_SCALE);
+  group.userData.intruder = true;
+  const isHostileHere = hostile(at.clan) === true;
+  let tag = /** @type {THREE.Sprite | null} */ (null);
+  if (showNames) {
+    tag = makeNameTag(member.name, { cross: isHostileHere, ...tagOptsFor(member) });
+    if (tag) {
+      tag.scale.x /= INTRUDER_SCALE;
+      tag.scale.y /= INTRUDER_SCALE;
+      group.add(tag);
+    }
+  }
+  const route = INTRUDER_ROUTES[areaId][at.clan];
+  return {
+    visit: at.visit,
+    clan: at.clan,
+    member,
+    route,
+    len: routeLength(route),
+    start: at.visit * INTRUDER_PERIOD + ENTER_AT,
+    s: at.s,
+    state: 'walking', // 'walking' | 'catching' | 'held' | 'fleeing' | 'gone'
+    holders: new Map(),
+    face: null,
+    // My own fight's staging (Task 4): a pose and a spot for the held mesh,
+    // or null. Only ever set while a local holder holds it.
+    stage: null,
+    hostile: isHostileHere,
+    noticed: false,
+    fled: false,
+    run: null,
+    group,
+    tag,
+    inScene: true,
+  };
+}
+
 export function createIntruders(scene, areaId, {
   now = () => Date.now() / 1000,
   reducedMotion = false,
@@ -251,11 +371,11 @@ export function createIntruders(scene, areaId, {
   // staged lift is relative to the ground under the stage (R11), and it only
   // notices a cat on its own level (R10).
   const G = ground && !ground.flat ? ground : null;
-  const tilt = { pitch: 0, roll: 0 }; // place()'s lean scratch (R7)
+  const tilt = { pitch: 0, roll: 0 }; // placeVisit()'s lean scratch (R7)
   let cur = /** @type {import('./types/intruders.js').IntruderVisit} */ (/** @type {unknown} */ (null)); // this visit's cat, or null
   let done = /** @type {number | null} */ (null);    // a visit that walked off its route: not built again
   let animT = 0;
-  const puffs = [];
+  const puffs = createPuffs(scene, G);
   // One empty group for the whole walk, standing where the visible intruder
   // stands and hidden when there is none (ruling R10). walk.js gives IT the
   // contact shadow, once: the decals have a fixed number of follower slots
@@ -273,47 +393,10 @@ export function createIntruders(scene, areaId, {
   }
 
   function build(at) {
-    const { member } = at;
-    const scars = scarsFor(member.id);
-    const group = buildCat(member.breed, undefined, { simple: true, style: member.style, scars: Array.isArray(scars) ? scars : [] });
-    group.scale.multiplyScalar(INTRUDER_SCALE);
-    group.userData.intruder = true;
-    const isHostileHere = hostile(at.clan) === true;
-    let tag = /** @type {THREE.Sprite | null} */ (null);
-    if (showNames) {
-      tag = makeNameTag(member.name, { cross: isHostileHere, ...tagOptsFor(member) });
-      if (tag) {
-        tag.scale.x /= INTRUDER_SCALE;
-        tag.scale.y /= INTRUDER_SCALE;
-        group.add(tag);
-      }
-    }
-    const route = INTRUDER_ROUTES[areaId][at.clan];
-    cur = {
-      visit: at.visit,
-      clan: at.clan,
-      member,
-      route,
-      len: routeLength(route),
-      start: at.visit * INTRUDER_PERIOD + ENTER_AT,
-      s: at.s,
-      state: 'walking', // 'walking' | 'catching' | 'held' | 'fleeing' | 'gone'
-      holders: new Map(),
-      face: null,
-      // My own fight's staging (Task 4): a pose and a spot for the held mesh,
-      // or null. Only ever set while a local holder holds it.
-      stage: null,
-      hostile: isHostileHere,
-      noticed: false,
-      fled: false,
-      run: null,
-      group,
-      tag,
-      inScene: true,
-    };
-    place();
-    scene.add(group);
-    onBuild(group);
+    cur = newVisit(at, areaId, { scarsFor, hostile, showNames });
+    placeVisit(cur, G, tilt);
+    scene.add(cur.group);
+    onBuild(cur.group);
   }
 
   function removeMesh() {
@@ -327,65 +410,6 @@ export function createIntruders(scene, areaId, {
     removeMesh();
     cur = /** @type {import('./types/intruders.js').IntruderVisit} */ (/** @type {unknown} */ (null));
     syncAnchor();
-  }
-
-  function addPuff(x, z) {
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.35, 10, 8),
-      new THREE.MeshBasicMaterial({ color: PUFF_COLOR, transparent: true, opacity: 0.7, depthWrite: false }),
-    );
-    mesh.position.set(x, G ? G.y(x, z) + 0.3 : 0.3, z);
-    scene.add(mesh);
-    puffs.push({ mesh, age: 0 });
-  }
-
-  function tickPuffs(dt) {
-    for (let i = puffs.length - 1; i >= 0; i--) {
-      const p = puffs[i];
-      p.age += dt;
-      const u = Math.min(1, p.age / PUFF_TIME);
-      p.mesh.scale.setScalar(1 + u);
-      p.mesh.material.opacity = 0.7 * (1 - u);
-      if (u >= 1) {
-        scene.remove(p.mesh);
-        freeObject(p.mesh);
-        puffs.splice(i, 1);
-      }
-    }
-  }
-
-  // The mesh at cur.s, facing its way (or its holder when held). A held one
-  // my fight has staged stands where the stage puts it instead, pitched and
-  // rolled as staged (yaw outermost); anything else stands level. This is the
-  // only place the group's rotation.x and rotation.z are written.
-  function place() {
-    const p = routePoint(cur.route, cur.s);
-    const g = cur.group;
-    const st = cur.state === 'held' ? cur.stage : null;
-    if (st) g.position.set(st.x, G ? G.y(st.x, st.z) + st.y : st.y, st.z);
-    else g.position.set(p.x, G ? G.y(p.x, p.z) : 0, p.z);
-    g.rotation.order = 'YXZ';
-    g.rotation.x = st ? st.pitch : 0;
-    g.rotation.z = st ? st.roll : 0;
-    // The name tag rides the group, so a pitch or roll would swing it round
-    // the cat (under it, mid-tumble): it stays straight above its torso instead.
-    uprightTag(cur.tag, g.rotation.x, g.rotation.z, g.userData.parts?.body?.position.y ?? 0);
-    if (cur.state === 'held' && cur.face) {
-      g.rotation.y = yawToward(g.position.x, g.position.z, cur.face.x, cur.face.z);
-    } else if (cur.state === 'fleeing' && cur.run && cur.run.to < cur.run.from) {
-      g.rotation.y = Math.atan2(-p.dx, -p.dz) + Math.PI;
-    } else {
-      g.rotation.y = Math.atan2(p.dx, p.dz) + Math.PI;
-    }
-    // Gorge part 1 (R7): on raised ground a route walker leans into the slope
-    // under it; a staged one keeps the fight's pitch and roll set above
-    // (fights stand on level ground, R11). Flat ground: nothing new.
-    if (G && !st) {
-      G.tilt(g.position.x, g.position.z, g.rotation.y, tilt);
-      g.rotation.x = tilt.pitch;
-      g.rotation.z = tilt.roll;
-      uprightTag(cur.tag, g.rotation.x, g.rotation.z, g.userData.parts?.body?.position.y ?? 0);
-    }
   }
 
   function snapshot() {
@@ -412,7 +436,7 @@ export function createIntruders(scene, areaId, {
     update(dt, catPos) {
       const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
       animT += step;
-      tickPuffs(step);
+      puffs.tick(step);
       const t = now();
       if (typeof t !== 'number' || !Number.isFinite(t)) return;
       const slot = Math.floor(t / INTRUDER_PERIOD);
@@ -460,7 +484,7 @@ export function createIntruders(scene, areaId, {
         return;
       }
       if (!cur.inScene) { syncAnchor(); return; }
-      place();
+      placeVisit(cur, G, tilt);
       syncAnchor();
       const g = cur.group;
       let pose = 'follow';
@@ -499,7 +523,7 @@ export function createIntruders(scene, areaId, {
       const faces = local === true || !mineHeld;
       if (faces && facePos && Number.isFinite(facePos.x) && Number.isFinite(facePos.z)) cur.face = { x: facePos.x, z: facePos.z };
       cur.state = 'held';
-      if (cur.inScene) place();
+      if (cur.inScene) placeVisit(cur, G, tilt);
     },
     release(visit, holderId) {
       if (!isCurrent(visit) || cur.fled) return;
@@ -536,7 +560,7 @@ export function createIntruders(scene, areaId, {
           if (cur.face) { cur.face.x = st.face.x; cur.face.z = st.face.z; } else cur.face = { x: st.face.x, z: st.face.z };
         }
       } else return;
-      if (cur.inScene) { place(); syncAnchor(); }
+      if (cur.inScene) { placeVisit(cur, G, tilt); syncAnchor(); }
     },
     // Fight moves and scars: the visitor's scars changed (a fight it lost).
     setScars(visit, scars) {
@@ -568,7 +592,7 @@ export function createIntruders(scene, areaId, {
       const to = from < cur.len - from ? 0 : cur.len;
       if (reducedMotion) {
         const p = routePoint(cur.route, from);
-        addPuff(p.x, p.z);
+        puffs.add(p.x, p.z);
         cur.s = to;
         cur.state = 'gone';
         removeMesh();
@@ -585,11 +609,7 @@ export function createIntruders(scene, areaId, {
     dispose() {
       end();
       scene.remove(anchor);
-      for (const p of puffs) {
-        scene.remove(p.mesh);
-        freeObject(p.mesh);
-      }
-      puffs.length = 0;
+      puffs.clear();
     },
   };
 }
