@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
+import { readFileSync } from 'node:fs';
 import { animateCat, refitNeck, setStretchEase, STALK_CARRIAGE } from '../src/cat/animator.js';
 import { scaredEase } from '../src/cat/scaredease.js';
 import { buildCat } from '../src/cat/model.js';
@@ -716,5 +717,31 @@ describe("the 'scared' pose's flinch, tremble and ease out", () => {
       expect(snap(scaredAt(0.5, 1, { reducedMotion: true }))).toBe(snap(today('tabby', true)));
       expect(snap(scaredAt(0.05, 1.45, { breed: 'hagrid' }))).toBe(snap(today('hagrid')));
     });
+  });
+});
+
+// fix-pose-allocation: pose() no longer builds a 27-field object per call for follow; every pose stays bit-for-bit.
+describe('pose() allocation split', () => {
+  const ALL = ['follow', 'wade', 'swim', 'shake', 'nap', 'stretch', 'groom', 'requestPet', 'perch', 'sniff', 'stalk', 'pounce', 'scared', 'cross', 'swipe', 'backUp', 'rearUp', 'flinch', 'pinned', 'pinning', 'roll', 'arch', 'land'];
+  const MAIN_HASH = 2903037627; // recorded from main's pose() before the split
+  const hashAll = () => {
+    let h = 2166136261 >>> 0;
+    const mix = (v) => { const f = new Float64Array([v]); for (const b of new Uint32Array(f.buffer)) h = Math.imul(h ^ b, 16777619) >>> 0; };
+    for (const breed of ['tabby', 'hagrid']) for (const state of ALL) {
+      const cat = buildCat(breed);
+      for (let i = 0; i < 300; i++) {
+        animateCat(cat, state, i * 0.033, [0, 0.05, 1.2, 3][i % 4], i % 7 === 0, 1);
+        cat.traverse((o) => { for (const k of ['x', 'y', 'z']) { mix(o.position[k]); mix(o.rotation[k]); mix(o.scale[k]); } });
+      }
+    }
+    return h;
+  };
+  it("every state, 300 frames, two breeds: the output hash equals main's", () => {
+    expect(hashAll()).toBe(MAIN_HASH);
+  });
+  it('follow builds no parameter object: it never reaches poseState', () => {
+    const src = readFileSync(new URL('../src/cat/animator.js', import.meta.url), 'utf8');
+    expect(src).toMatch(/state !== 'follow' && poseState\(\{/);
+    expect(() => animateCat(buildCat('tabby'), 'follow', 1, 1.2)).not.toThrow();
   });
 });
