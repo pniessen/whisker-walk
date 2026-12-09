@@ -8,7 +8,7 @@
 //   * Icicle glints along each cottage's eave that flash and ting when she passes; warm window light on the snow in front of each cottage that brightens as she comes near.
 //   One atlas (CanvasTexture: dot, paw, snow ball, star) and normal blending with blue-grey tints (white or additive Points wash out on snow). Reduced motion = prints, the snowman, still glints and window light, no spray,
 //   breath, clumps or twinkle. Lite = fewer dots; the bare rung's gate hides the draw and this skips its frame. Draws no random number, reads no clock (time arrives as `t`). Everything is pooled: nothing grows.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn } from '../cues.js';
 import * as P from './snowvilleplan.js';
 import { SHARED } from './snowvillealive.js';
 import { iceChime, villageBell } from './snowvillesound.js';
@@ -68,7 +68,7 @@ function atlas() {
   blob(32, 32, 30, 30); // dot
   blob(64 + 32, 42, 15, 11); for (const [x, y] of [[-14, 18], [-5, 9], [5, 9], [14, 18]]) blob(64 + 32 + x, y + 8, 7, 8); // paw: a pad and four toes, toes up
   { const gr = g.createRadialGradient(128 + 25, 24, 2, 128 + 32, 32, 28); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#eef4ff'); gr.addColorStop(1, '#9db2d6'); g.fillStyle = gr; g.beginPath(); g.arc(128 + 32, 32, 28, 0, TAU); g.fill(); } // snow ball
-  blob(192 + 32, 32, 26, 3.2); blob(192 + 32, 32, 3.2, 26); blob(192 + 32, 32, 8, 8); // star
+  if (cuesOn()) blob(192 + 32, 32, 17, 17); else { blob(192 + 32, 32, 26, 3.2); blob(192 + 32, 32, 3.2, 26); blob(192 + 32, 32, 8, 8); } // star (?cues=1: a round fleck)
   { g.save(); g.beginPath(); g.rect(256, 0, 64, 64); g.clip(); blob(256 + 32, 32, 31, 31); g.globalCompositeOperation = 'destination-out'; const fd = g.createLinearGradient(0, 11, 0, 34); fd.addColorStop(0, 'rgba(0,0,0,0)'); fd.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = fd; g.fillRect(256, 11, 64, 53); g.restore(); } // pool: a soft glow whose lower edge (where it meets the ground) fades out
   const tex = new THREE.CanvasTexture(cv); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
   _atlas = tex; return tex;

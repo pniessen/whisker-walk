@@ -2,7 +2,7 @@
 // card rules, and a tiny test-only story (test/helpers/teststory.js) run through a real walk.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
-import { readSource } from './helpers/readsrc.js';
+import { readSource, readHome } from './helpers/readsrc.js';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
@@ -13,6 +13,8 @@ import { writePlaceStory, storyRecord } from '../src/placestory/change.js';
 import { mergePlaceStories } from '../src/placestory/merge.js';
 import { STORY_CARDS, placeStoryCard, cardsNow } from '../src/placestory/cards.js';
 import { setRaftForced } from '../src/raftflag.js';
+import { setTeaselForced } from '../src/teaselflag.js';
+import { setRoundupForced } from '../src/roundupflag.js';
 import { storyPagesHtml } from '../src/journal.js';
 import { loadPlaceStory, startPlaceStory, quietStoryJobs, placeStoryHere } from '../src/placestory/hook.js';
 import { createProgression, sanitizeSave, CATALOG, BASE_ACCESSORY_IDS } from '../src/progression.js';
@@ -137,7 +139,7 @@ describe('a find-only thing to wear', () => {
 });
 
 // every card, the Seaside's too: it is there only with its switch on (cards.js cardsNow)
-const raftCards = () => { setRaftForced(true); try { return cardsNow(); } finally { setRaftForced(null); } };
+const raftCards = () => { setRaftForced(true); setRoundupForced(true); setTeaselForced(true); try { return cardsNow(); } finally { setRaftForced(null); setRoundupForced(null); setTeaselForced(null); } };
 
 describe('the rules every built story keeps (src/placestory/list.js)', () => {
   const rows = Object.entries(PLACE_STORIES);
@@ -365,8 +367,8 @@ describe('a story on a real walk', () => {
 describe('the hooks the walk keeps (a lost line here turns every story off)', () => {
   const src = (f) => (f === 'game/walk.js' ? readSource('src/game/walk.js') : readFileSync(`src/${f}`, 'utf8'));
   it('shows the story pages on the journal screen', () => {
-    expect(src('ui/homebase.js')).toContain('${k.storyPagesBelowHtml(s.placeStories)}');
-    expect(src('ui/homebase.js')).toContain('${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}');
+    expect(readHome()).toContain('${k.storyPagesBelowHtml(s.placeStories)}');
+    expect(readHome()).toContain('${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}');
   });
   it('updates, hears the meow and the jump, and is torn down', () => {
     expect(src('boot/walkframe.js')).toContain('session.story?.update(dt, t, session.cat.position)');
