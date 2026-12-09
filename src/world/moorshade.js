@@ -19,8 +19,9 @@ import { WIND_DIR } from '../render/clouds.js';
 // =============================================================================
 
 export const SHADE_SPEED = 1.7; // metres per second along the wind
-export const SHADE_DEPTH = 0.2; // how much the darkest shadow takes off the colour
-export const SHADE_DEPTH_STILL = 0.1; // the same, standing still under reduced motion
+export const SHADE_DEPTH = 0.4; // how much the darkest shadow takes off the colour (0.2 showed only when flipping before/after)
+export const SHADE_DEPTH_STILL = 0.2; // the same, standing still under reduced motion
+export const SHADE_AT_DUSK = 0.25; // the share of the depth left when the sun is low (its light is 0.8 of 3.0)
 const SHADE_SALT = 2312;
 
 const HEAD = /* glsl */`
@@ -41,23 +42,34 @@ const FRAG = /* glsl */`
   vec2 q = (vShadeAt - vec2(${WIND_DIR[0].toFixed(2)}, ${WIND_DIR[1].toFixed(2)}) * uShade.x) * 0.034 + uShade.y;
   float n = shadeNoise(q) * 0.65 + shadeNoise(q * 2.3 + 7.1) * 0.35;
   float cloud = smoothstep(0.5, 0.74, n);
-  diffuseColor.rgb *= 1.0 - uShade.z * cloud;
+  // the sun's own light tells day from dusk (3.0 by day, 0.8 at dusk, dimmer in rain)
+  float day = 1.0;
+#if NUM_DIR_LIGHTS > 0
+  day = smoothstep(1.0, 2.2, directionalLights[0].color.g);
+#endif
+  diffuseColor.rgb *= 1.0 - uShade.z * mix(${SHADE_AT_DUSK.toFixed(2)}, 1.0, day) * cloud;
 }
 `;
 
+const VERT = /* glsl */`#include <begin_vertex>
+vec4 shadeW = vec4( transformed, 1.0 );
+#ifdef USE_INSTANCING
+shadeW = instanceMatrix * shadeW;
+#endif
+vShadeAt = ( modelMatrix * shadeW ).xz;`;
+
+/** @typedef {{ value: import('three').Vector3 }} ShadeUniform */
+
 /**
- * Patch the moor's ground material and, when it moves, hang the clock on the
- * lake's update (walk.js drives it with the area's other water).
- * @param {import('three').Mesh} mesh the ground plane
- * @param {{ update(dt?: number): void } | undefined} clock a createWater handle
- * @param {{ quality?: string | { name?: string }, reducedMotion?: boolean }} opts
+ * Give a material the cloud shade, read from one shared uniform. It chains the
+ * compile hook and program key the material already has (the grass's sway, the
+ * dressing's patch), and survives the clone that dusk and rain make.
+ * @param {import('three').MeshStandardMaterial} base
+ * @param {ShadeUniform} shade
  */
-export function addCloudShade(mesh, clock, { quality = 'high', reducedMotion = false } = {}) {
-  const low = (typeof quality === 'string' ? quality : quality?.name) === 'low';
-  if (low) return;
-  // x travelled downwind, y where the field starts (seeded), z depth
-  const shade = { value: new THREE.Vector3(0, hash01(SHADE_SALT, 1, 1) * 40, reducedMotion ? SHADE_DEPTH_STILL : SHADE_DEPTH) };
-  const base = /** @type {import('three').MeshStandardMaterial} */ (mesh.material);
+export function shadeMaterial(base, shade) {
+  if (base.userData.cloudShaded) return; // a material shared by two things is patched once
+  base.userData.cloudShaded = true;
   const copy = base.clone.bind(base);
   const prevCompile = base.onBeforeCompile;
   const prevKey = base.customProgramCacheKey?.bind(base);
@@ -68,7 +80,7 @@ export function addCloudShade(mesh, clock, { quality = 'high', reducedMotion = f
       shader.uniforms.uShade = shade;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec2 vShadeAt;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShadeAt = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;');
+        .replace('#include <begin_vertex>', VERT);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>${HEAD}`)
         .replace('#include <color_fragment>', `#include <color_fragment>${FRAG}`);
@@ -82,7 +94,54 @@ export function addCloudShade(mesh, clock, { quality = 'high', reducedMotion = f
     };
   };
   patch(base);
+}
+
+// The field the last Moor built runs on, for what is made after the build (the
+// grass: GRASS_HOOKS.shade). null on the low tier.
+/** @type {ShadeUniform | null} */
+let current = null;
+
+/**
+ * Darken props under the same shadow as the ground (heather, rocks): the same
+ * field, so nothing glows inside a shadow. Nothing when the shade is off.
+ * @param {import('three').Object3D} root a mesh or a group of them
+ * @param {import('three').Mesh} ground the moor's ground plane
+ */
+export function shadeProps(root, ground) {
+  const shade = ground.userData.cloudShadeUniform;
+  if (!shade) return;
+  root.traverse((o) => {
+    const m = /** @type {import('three').Mesh} */ (o).material;
+    if (!m || Array.isArray(m)) return;
+    shadeMaterial(/** @type {import('three').MeshStandardMaterial} */ (m), shade);
+  });
+}
+
+/**
+ * The grass hook: the blades' material under the Moor's field, if it has one.
+ * @param {import('three').Material} material
+ */
+export function shadeGrass(material) {
+  if (current) shadeMaterial(/** @type {import('three').MeshStandardMaterial} */ (material), current);
+}
+
+/**
+ * Patch the moor's ground material and, when it moves, hang the clock on the
+ * lake's update (walk.js drives it with the area's other water).
+ * @param {import('three').Mesh} mesh the ground plane
+ * @param {{ update(dt?: number): void } | undefined} clock a createWater handle
+ * @param {{ quality?: string | { name?: string }, reducedMotion?: boolean }} opts
+ */
+export function addCloudShade(mesh, clock, { quality = 'high', reducedMotion = false } = {}) {
+  const low = (typeof quality === 'string' ? quality : quality?.name) === 'low';
+  current = null;
+  if (low) return;
+  // x travelled downwind, y where the field starts (seeded), z depth
+  const shade = { value: new THREE.Vector3(0, hash01(SHADE_SALT, 1, 1) * 40, reducedMotion ? SHADE_DEPTH_STILL : SHADE_DEPTH) };
+  shadeMaterial(/** @type {import('three').MeshStandardMaterial} */ (mesh.material), shade);
+  current = shade;
   mesh.userData.cloudShade = shade.value;
+  mesh.userData.cloudShadeUniform = shade;
   if (reducedMotion || !clock) return;
   const update = clock.update.bind(clock);
   let elapsed = 0;

@@ -16,6 +16,8 @@ const D = await import('../src/world/moordress.js');
 const { waterGap } = await import('../src/world/builder.js');
 const { DISCS } = await import('../src/rivalclans.js');
 const { WIND_DIR } = await import('../src/render/grass.js');
+const { shadeProps } = await import('../src/world/moorshade.js');
+const { GRASS_HOOKS } = moor;
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
 
 const {
@@ -227,7 +229,8 @@ describe('the Moor dressing', () => {
     const p = paint.geometry.attributes.position;
     for (let i = 0; i < p.count; i++) expect(p.getY(i)).toBe(Math.fround(0.005));
     expect(dress.material.side).toBe(THREE.DoubleSide);
-    expect(dress.material.customProgramCacheKey()).toBe('dressing-both-sides-v1');
+    // its own key, with the cloud shade's added after it (build() is on the high tier here; moorshade.js)
+    expect(dress.material.customProgramCacheKey()).toBe('dressing-both-sides-v1|moor-cloud-shade');
     const stats = budgetStats(scene);
     // polish-brambles: the camp's bramble mounds and thorned canes cost 2,820
     // more triangles (+3,000); +900 for polish-canopies' oak, birch and round crowns
@@ -347,6 +350,52 @@ describe('the Moor dressing', () => {
       c.onBeforeCompile(shader, {});
       expect(shader.uniforms.uShade).toBeTruthy();
       expect(shader.fragmentShader).toContain('uShade');
+    });
+
+    // the cloud shadows you can see: deep enough to read, and nothing glows inside one
+    const wears = (m) => m.onBeforeCompile.toString().includes('uShade');
+
+    it('is deep enough to see at a glance, and gentle at dusk', () => {
+      const { g } = built({ quality: 'high' });
+      expect(g.userData.cloudShade.z).toBeGreaterThanOrEqual(0.35);
+      expect(g.userData.cloudShade.z).toBeLessThanOrEqual(0.45);
+      const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
+      g.material.onBeforeCompile(shader, {});
+      expect(shader.fragmentShader).toContain('directionalLights[0]'); // the sun's own light tells day from dusk
+    });
+
+    it('darkens the heather, gorse, rocks and tors with the same field as the ground', () => {
+      const { s, g } = built({ quality: 'high' });
+      const bed = (name) => s.children.find((c) => c.name === name);
+      for (const n of ['heather', 'gorse']) for (const part of bed(n).children) expect(wears(part.material)).toBe(true);
+      for (const n of ['highTor', 'tor-0', 'dressing', 'chain-boulder-1']) {
+        const o = bed(n);
+        if (o) expect(wears(o.material)).toBe(true);
+      }
+      expect(s.children.some((c) => c.geometry?.type === 'DodecahedronGeometry' && wears(c.material))).toBe(true);
+      expect(g.userData.cloudShadeUniform).toBeTruthy();
+      const lo = built({ quality: 'low' });
+      expect(wears(lo.s.children.find((c) => c.name === 'heather').children[0].material)).toBe(false);
+    });
+
+    it('darkens the grass blades through the area hook, and not off the Moor', () => {
+      expect(typeof GRASS_HOOKS.shade).toBe('function');
+      built({ quality: 'high' });
+      const blade = new THREE.MeshStandardMaterial();
+      GRASS_HOOKS.shade(blade);
+      expect(wears(blade)).toBe(true);
+      built({ quality: 'low' }); // no shade on the low tier: the hook does nothing
+      const bare = new THREE.MeshStandardMaterial();
+      GRASS_HOOKS.shade(bare);
+      expect(wears(bare)).toBe(false);
+    });
+
+    it('patches a material shared by two things once', () => {
+      const { s } = built({ quality: 'high' });
+      const m = s.children.find((c) => c.name === 'highTor').material;
+      const first = m.onBeforeCompile;
+      shadeProps(s.children.find((c) => c.name === 'highTor'), s.children.find((c) => c.userData.ground));
+      expect(m.onBeforeCompile).toBe(first);
     });
   });
 });
