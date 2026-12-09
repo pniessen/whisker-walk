@@ -4,6 +4,7 @@ import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
 import { PRESETS, poseMeasure } from './helpers/catfingerprint.js';
 import { ready, firstHitRaycaster } from './helpers/bvh.js';
+import { grid, cover } from './helpers/grid.js';
 
 // polish-sit Task 1 (2026-11-02): the sit (requestPet, perch) reads as the
 // classic Warrior Cats sit. The torso pitches NOSE-UP (three.js: + rotation.x
@@ -21,7 +22,8 @@ import { ready, firstHitRaycaster } from './helpers/bvh.js';
 
 const BREEDS = PRESETS.filter((b) => b !== 'hagrid');
 const SITS = ['requestPet', 'perch'];
-const CASES = BREEDS.flatMap((b) => [false, true].flatMap((simple) => SITS.map((s) => [b, simple, s])));
+const ALL_CASES = BREEDS.flatMap((b) => [false, true].flatMap((simple) => SITS.map((s) => [b, simple, s])));
+const CASES = grid(ALL_CASES, { keep: [ALL_CASES[0], ALL_CASES[ALL_CASES.length - 1], ...cover(ALL_CASES)], sample: 3, seed: 'catsitupright' }); // PRs: the edges, every breed, both builds, every state once, plus a seeded sample; WW_TEST_GRID=full runs all
 
 const posed = (breed, state, simple, t = 1.3) => {
   const cat = buildCat(breed, undefined, { simple });
@@ -126,7 +128,7 @@ describe('an upright sit: rump down, chest up, head high (polish-sit Task 1)', (
   });
 
   // Leaving the sit restores the cat exactly.
-  it.each(BREEDS.flatMap((b) => [false, true].flatMap((simple) => SITS.map((s) => [b, simple, s]))))('%s (simple %s): leaving the %s restores the pose exactly', (b, simple, state) => {
+  it.each(CASES)('%s (simple %s): leaving the %s restores the pose exactly', (b, simple, state) => {
     const cat = buildCat(b, undefined, { simple });
     animateCat(cat, state, 1.3, 0, false);
     animateCat(cat, 'follow', 2.1, 0, false);

@@ -11,6 +11,8 @@ import { buildHouseThings } from './things.js';
 import { createDrawingCard } from './card.js';
 import { createFade } from './fade.js';
 import { WORDS } from './words.js';
+import { houseCue } from './cue.js';
+import { cuesOn } from '../../cues.js';
 import {
   CAT_AT, CAT_YAW, SPOT, SEAT, LOOKS, DOORS, DOOR, CORNERS, NAPS, BIT, TORN, NAP_SLOT, nextCorner, cleanSlot, spotOfSlot, onSpot, rightCorner, facingOf, yawOf, hintFor,
 } from './spots.js';
@@ -292,16 +294,17 @@ export const story = {
           belowIn = 0.9;
           return;
         }
-        const n = slot();
-        const target = spotOfSlot(n);
+        const n = slot(), target = spotOfSlot(n);
         if (!target || cleanSlot(n, flags()) !== n) return;
         if (onSpot(target.spot, cat(), facingOf(host.cat.rotation.y), walk.player?.forward?.())) { solve(n); return; }
+        if (cuesOn() && !nearLike(target, cat())) return; // (?cues=1: the meow is asking; only the look-alike corner is a wrong guess)
         misses[n] = (misses[n] ?? 0) + 1;
         setSlot(0);
         mewIn = 0.7;
         host.say(WORDS.wrong);
       },
 
+      cue: () => (busy() ? null : houseCue({ slot: slot(), waiting: waiting(), torn: torn(), heard, done: host.isDone() })),
       // the walk's view is settled where she stands: a walk picked up in the attic shows its card with the house drawn for there
       settled: show,
 
@@ -330,6 +333,11 @@ export const story = {
     };
   },
 };
+
+// Is she at the drawing's look-alike corner? (A dream's drawing has none: its own corner, faced wrong, is the near miss.)
+function nearLike(/** @type {{ spot: { x: number, z: number, y: number }, like?: { x: number, z: number, y: number } }} */ c, /** @type {{ x: number, y: number, z: number }} */ p) {
+  return [c.spot, c.like].some((s) => !!s && dist(p, s) <= SPOT.near * 2 && Math.abs(p.y - s.y) <= SPOT.high);
+}
 
 // Metres from a point to a wall section's line.
 function segDist(/** @type {{ x: number, z: number }} */ p, /** @type {{ x0: number, z0: number, x1: number, z1: number }} */ s) {
