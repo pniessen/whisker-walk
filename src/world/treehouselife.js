@@ -12,7 +12,7 @@
 // the room is credited the same way (credit), and a step of hers is sent as a `th-` event.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
@@ -21,6 +21,7 @@ import * as S from './treehousestory.js';
 import { isLowTier } from './treehouselight.js';
 import { createPromptArbiter } from './promptarbiter.js';
 import { ST } from './treehousestages.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const WINDOW_LOOK = Object.freeze({ off: 0x6e5a40, on: 0xffd78a, halo: 3.2, haloHigh: 0.6, rise: 1.2, light: 1.1 });
@@ -178,6 +179,8 @@ export function createNutmeg(ctx) {
   const bubble = makeBubble();
   const ring = sparkles(RING.points, 0.2, 0xfff0d0, 0.9, tex);
   ring.name = 'treehouse:meowRing';
+  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and its column; the trail of motes stays
+  if (goalMark) ring.geometry.setDrawRange(20, RING.points - 20);
   const objects = [group, ...letters, ...glints, ...halos, bubble.sprite, ring];
   for (const o of objects) scene.add(o);
 
@@ -247,11 +250,8 @@ export function createNutmeg(ctx) {
     const mode = letterMode(i);
     const g = letters[i];
     let x = l.x; let z = l.z; let y = l.y + 0.02;
-    if (mode === 'carried' && catPos) {
-      const yaw = session?.cat?.rotation?.y ?? 0;
-      x = catPos.x + Math.sin(yaw) * 0.5; z = catPos.z + Math.cos(yaw) * 0.5; y = (catPos.y ?? 0) + 0.18;
-    } else if (mode === 'posted') { const h = HOUSES[i]; x = h.sill.x; y = h.sill.y; z = h.sill.z; }
-    g.position.set(x, y, z);
+    if (mode === 'posted') { const h = HOUSES[i]; x = h.sill.x; y = h.sill.y; z = h.sill.z; }
+    if (mode === 'carried' && catPos) carryAt(g, session, catPos); else { leaveMouth(g); g.position.set(x, y, z); }
     g.visible = true;
     const gl = glints[i];
     gl.visible = mode === 'home' && wanted() === i;
@@ -280,10 +280,11 @@ export function createNutmeg(ctx) {
     }
   }
 
-  function placeRing(t, catPos) {
+  function placeRing(t, catPos, /** @type {{ cuePin?: unknown } | null | undefined} */ session) {
     const rk = clock - ringT;
-    if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
+    if (rk < 0 || rk >= RING.secs) { ring.visible = false; goalMark?.update(0, null); return; }
     const gp = goal();
+    goalMark?.update(0, gp, catPos, session?.cuePin);
     const fade = smooth(rk / 0.4) * (1 - smooth((rk - (RING.secs - 1.2)) / 1.2));
     ring.material.opacity = 0.9 * fade;
     ring.visible = true;
@@ -401,13 +402,14 @@ export function createNutmeg(ctx) {
         bubble.sprite.material.opacity = smooth(bk / 0.25) * (1 - smooth((bk - (RING.bubble - 0.6)) / 0.6));
       } else bubble.sprite.visible = false;
 
-      placeRing(t, catPos);
+      placeRing(t, catPos, session);
       if (clock - goalAt > 0.5) { goalCur = null; goalAt = clock; }
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       offMeow?.();
+      goalMark?.dispose();
       carrying = null; // a letter in her mouth when the walk ends is not kept: the next walk finds it in the box
       bubble.dispose();
       for (const o of objects) {

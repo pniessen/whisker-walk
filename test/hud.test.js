@@ -6,6 +6,9 @@ import { toastLifeMs } from '../src/ui/toastlife.js';
 import { bus } from '../src/events.js';
 import { MARKET_LINES } from '../src/marketwords.js';
 import { readSource } from './helpers/readsrc.js';
+import { themeCue } from '../src/music.js';
+
+vi.mock('../src/music.js', async (original) => ({ ...(await original()), themeCue: vi.fn() }));
 
 // The project has no DOM environment (no jsdom/happy-dom); like den.test.js and
 // nametag.test.js this installs a small recording fake `document`. It models
@@ -72,6 +75,29 @@ afterEach(() => {
 
 const objEl = () => byId.get('hud-objective');
 const distEl = () => objEl().children[0];
+
+// The owner, 2026-12-08: no rank on the walk screen, on any device. The rank-up moment stays.
+describe('no rank pill on the walk', () => {
+  it('draws no rank element, and no style sheet or placing rule knows one', () => {
+    createHud();
+    expect([...byId.keys()].filter((id) => /rank/.test(id))).toEqual([]);
+    for (const f of ['ui/hud.js', 'ui/hudtop.css', 'ui/phonehud.css', 'style.css', 'tv/tv.css', 'tv/fonts.css', 'world/guideroom.js']) {
+      expect(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), f).not.toMatch(/hud-rank|rank-cup|rank-title/);
+    }
+  });
+  it('a new title plays the theme\'s hook; a walk\'s first one, and the same one again, do not', () => {
+    const hud = createHud();
+    vi.mocked(themeCue).mockClear();
+    hud.setRank('House Cat');
+    hud.setRank('House Cat');
+    expect(themeCue).not.toHaveBeenCalled();
+    hud.setRank('Yard Prowler');
+    expect(themeCue.mock.calls).toEqual([['hook']]);
+    hud.hide(); // the next walk starts afresh
+    hud.setRank('Street Smart');
+    expect(themeCue).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('hud.setObjective', () => {
   it('prints the objective alone when no distance is given', () => {
@@ -565,10 +591,10 @@ describe('HUD layout (style.css)', () => {
       expect(b).toContain('body.touch-mode #hud.fight-asking #hud-toasts');
       expect(b).not.toContain('.hud-toasts');
     });
-    test('on a phone the left-handed den-shop button steps down clear of the two-line rank', () => {
-      const at = css.indexOf('@media (max-width: 480px) {\n  body.left-handed .hud-den-shop');
-      expect(at).toBeGreaterThan(css.indexOf('body.left-handed .hud-den-shop { right: auto;'));
-      expect(css.slice(at)).toMatch(/^@media \(max-width: 480px\) \{\n  body\.left-handed \.hud-den-shop \{ top: calc\(max\(16px, env\(safe-area-inset-top\)\) \+ 76px\); \}/);
+    test('on a phone the left-handed den-shop button keeps the one spot: the top row is one line', () => {
+      expect(css).toContain('body.left-handed .hud-den-shop { right: auto;');
+      expect([...css.matchAll(/body\.left-handed \.hud-den-shop \{/g)]).toHaveLength(1);
+      expect(rule('.hud-den-shop')).toContain('top: max(64px, calc(env(safe-area-inset-top) + 64px))');
     });
     test('the phone rules come after the touch and landscape toast rules', () => {
       const phone = css.indexOf('@media (pointer: coarse) and (max-width: 480px) and (min-height: 501px)');
@@ -577,7 +603,7 @@ describe('HUD layout (style.css)', () => {
     });
   });
 
-  describe('chat button and rank on phones (polish-hud2)', () => {
+  describe('chat button and top row on phones (polish-hud2)', () => {
     const block = (head) => {
       const at = css.indexOf(head);
       return at < 0 ? '' : css.slice(at, css.indexOf('\n}\n', at));
@@ -619,11 +645,11 @@ describe('HUD layout (style.css)', () => {
         expect(r).toContain('max-height: calc(100vh - 140px); overflow-y: auto');
       }
     });
-    test('on a phone the rank goes under the points and the goals step down', () => {
+    test('on a phone the top row is the points alone, and the goals stand right under it', () => {
       const phone = block('@media (max-width: 480px) {\n  .homebase-scroll');
-      expect(phone).toMatch(/\.hud-top \{[^}]*flex-direction: column/);
-      expect(phone).toMatch(/\.hud-rank \{[^}]*margin: 0;[^}]*max-width: 100%/);
-      expect(phone).toMatch(/\.hud-goals \{ top: calc\(max\(16px, env\(safe-area-inset-top\)\) \+ 76px\); \}/);
+      expect(phone).toMatch(/\.hud-top \{ font-size: 1rem; \}/);
+      expect(phone).toMatch(/\.hud-points \{[^}]*white-space: nowrap; flex-shrink: 0/);
+      expect(phone).not.toMatch(/\.hud-goals \{ top:/); // the base rule's 48px band
     });
   });
 
@@ -652,10 +678,8 @@ describe('HUD layout (style.css)', () => {
       const phone = block('@media (max-width: 600px) and (min-height: 501px) {\n  body.touch-mode .hud-viewfinder span');
       expect(phone).toContain('bottom: calc(292px + env(safe-area-inset-bottom))');
     });
-    test('320 px: the rank folds into the points pill, one goal shows, the toasts start lower', () => {
-      const narrow = block('@media (max-width: 340px) {\n  .hud-top');
-      expect(narrow).toMatch(/\.hud-top \{[^}]*background: rgba\(20,26,38,0\.55\)/);
-      expect(narrow).toMatch(/\.hud-rank \.rank-cup \{ display: none; \}/);
+    test('320 px: one goal shows and the toasts start lower', () => {
+      const narrow = block('@media (max-width: 340px) {\n  .hud-goals:has');
       expect(narrow).toContain('.hud-goals:has(.goal.next) .goal:not(.next) { display: none; }');
       expect(narrow).toContain('var(--map-size) + 124px');
     });

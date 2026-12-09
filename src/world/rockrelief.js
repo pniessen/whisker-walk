@@ -99,6 +99,7 @@ const S3 = Math.sqrt(2 - Math.sqrt(2 - Math.sqrt(2))) / 2; // sin 33.75
 // The 8 compass directions.
 const DIR8 = [[1, 0], [R2, R2], [0, 1], [-R2, R2], [-1, 0], [-R2, -R2], [0, -1], [R2, -R2]];
 // 16 directions, a quarter turn's four in each quadrant, rotated round.
+/** @param {number[][]} pts */
 const quad = (pts) => [0, 1, 2, 3].flatMap((q) => pts.map(([a, b]) => {
   // rotate (a, b) by q quarter turns
   if (q === 0) return [a, b];
@@ -114,6 +115,7 @@ const DIR16 = quad([[1, 0], [C1, S1], [R2, R2], [S1, C1]]);
 const RING16 = quad([[CH, SH], [C3, S3], [S3, C3], [SH, CH]]);
 
 // ---- Noise ----
+/** @param {number} ix @param {number} iy @param {number} iz @param {number} seed */
 function hash3(ix, iy, iz, seed) {
   let h = Math.imul(ix | 0, 0x27d4eb2d) ^ Math.imul(iy | 0, 0x165667b1)
     ^ Math.imul(iz | 0, 0x1b873593) ^ Math.imul(seed | 0, 0x85ebca6b);
@@ -123,10 +125,13 @@ function hash3(ix, iy, iz, seed) {
   return (h >>> 0) / 4294967296;
 }
 
+/** @param {number} t */
 const fade = (t) => t * t * (3 - 2 * t);
+/** @param {number} a @param {number} b @param {number} t */
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // Value noise on the integer lattice, smoothstep-trilinear, in [0, 1).
+/** @param {number} x @param {number} y @param {number} z @param {number} [seed] */
 export function noise3(x, y, z, seed = 0) {
   const fx = Math.floor(x);
   const fy = Math.floor(y);
@@ -134,6 +139,7 @@ export function noise3(x, y, z, seed = 0) {
   const u = fade(x - fx);
   const v = fade(y - fy);
   const w = fade(z - fz);
+  /** @param {number} i @param {number} j @param {number} k */
   const h = (i, j, k) => hash3(fx + i, fy + j, fz + k, seed);
   return lerp(
     lerp(lerp(h(0, 0, 0), h(1, 0, 0), u), lerp(h(0, 1, 0), h(1, 1, 0), u), v),
@@ -146,14 +152,18 @@ export function noise3(x, y, z, seed = 0) {
 // 0.6 m of noise. The relief's shelves are cut per band (each band its own
 // depth), and rockTerrain colours by the same band so the two line up.
 const STRATUM = 1.1;
+/** @param {number} x @param {number} y @param {number} z @param {number} [seed] */
 export function strataBand(x, y, z, seed = 0) {
   return Math.floor((y + 0.6 * noise3(x / 6, 0, z / 6, seed + 1)) / STRATUM);
 }
 
+/** @param {number} t */
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
+/** @param {number} e0 @param {number} e1 @param {number} x */
 const smoothstep = (e0, e1, x) => fade(clamp01((x - e0) / (e1 - e0)));
 
 // A shape's height at (x, z): flat, or a ramp along z (builder.js's shapeY).
+/** @param {import('../types/rockrelief').RockShape} s @param {number} x @param {number} z */
 function shapeY(s, x, z) {
   if (s.along !== 'z' || s.maxZ === s.minZ) return s.y0;
   const f = Math.min(1, Math.max(0, (z - s.minZ) / (s.maxZ - s.minZ)));
@@ -162,6 +172,7 @@ function shapeY(s, x, z) {
 
 // The highest mass touching r along an edge, or overlapping it: how high a
 // ceiling's cap is drawn. builder.js's capTopFor, copied (no import).
+/** @param {import('../types/rockrelief').RockShape} r @param {readonly import('../types/rockrelief').RockShape[]} masses */
 function capTopFor(r, masses) {
   let top = -Infinity;
   for (const m of masses) {
@@ -172,10 +183,12 @@ function capTopFor(r, masses) {
   return top;
 }
 
+/** @param {import('../types/rockrelief').RockShape} s @param {number} x @param {number} z @param {number} [e] */
 const inClosed = (s, x, z, e = 0) => x >= s.minX - e && x <= s.maxX + e && z >= s.minZ - e && z <= s.maxZ + e;
+/** @param {import('../types/rockrelief').RockShape} s @param {number} x @param {number} z */
 const inOpen = (s, x, z) => x > s.minX && x < s.maxX && z > s.minZ && z < s.maxZ;
 
-export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] }) {
+export function createRockRelief(/** @type {import('../types/worldprops.js').RockReliefArgs} */ { walks, masses, ceilings, seed = 0, keep = [] }) {
   const all = [...walks, ...masses];
   const frame = {
     minX: Math.min(...all.map((s) => s.minX)),
@@ -186,16 +199,19 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
 
   // Columns (solid from 0 to the top), caps (solid from the ceiling to the
   // top), and the walkable tops step 1 measures from.
+  /** @type {import('../types/rockrelief').RockCol[]} */
   const columns = [
     ...masses.map((s) => ({ s, kind: 'rock' })),
     ...walks.filter((s) => Math.max(s.y0, s.y1) > 0).map((s) => ({ s, kind: s.kind === 'lip' ? 'lip' : 'walk' })),
   ];
+  /** @type {import('../types/rockrelief').RockCap[]} */
   const caps = ceilings
     .map((c) => ({ s: c, ceil: c.y0, top: capTopFor(c, masses) }))
     .filter((c) => c.top > c.ceil);
   const tops = walks.filter((s) => s.kind === 'walk' || s.kind === 'cave' || s.kind === 'den');
   const lipTops = walks.filter((s) => s.kind === 'lip');
   // Each ceiling's void: from its cave or den floor (the walk rect it covers) up.
+  /** @type {import('../types/rockrelief').RockVoid[]} */
   const voids = ceilings.map((c) => {
     const f = walks.find((w) => (w.kind === 'cave' || w.kind === 'den')
       && w.minX === c.minX && w.maxX === c.maxX && w.minZ === c.minZ && w.maxZ === c.maxZ);
@@ -214,14 +230,16 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
   // ---- The bucket grid ----
   const nx = Math.max(1, Math.ceil((frame.maxX - frame.minX) / BUCKET));
   const nz = Math.max(1, Math.ceil((frame.maxZ - frame.minZ) / BUCKET));
+  /** @param {number} v @param {number} min @param {number} n */
   const cell = (v, min, n) => {
     const i = Math.floor((v - min) / BUCKET);
     return i < 0 ? 0 : i >= n ? n - 1 : i;
   };
+  /** @template T @param {T[]} items @returns {T[][]} */
   const grid = (items) => {
-    const g = Array.from({ length: nx * nz }, () => /** @type {object[]} */ ([]));
+    const g = Array.from({ length: nx * nz }, () => /** @type {T[]} */ ([]));
     for (const it of items) {
-      const s = it.s ?? it;
+      const s = /** @type {import('../types/rockrelief').RockShape} */ (/** @type {{ s?: unknown }} */ (it).s ?? it);
       const i0 = cell(s.minX - 2 * EPS, frame.minX, nx);
       const i1 = cell(s.maxX + 2 * EPS, frame.minX, nx);
       const k0 = cell(s.minZ - 2 * EPS, frame.minZ, nz);
@@ -235,9 +253,11 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
   const topGrid = grid(tops);
   const lipGrid = grid(lipTops);
   const voidGrid = grid(voids);
+  /** @template T @param {T[][]} g @param {number} x @param {number} z */
   const at2 = (g, x, z) => g[cell(z, frame.minZ, nz) * nx + cell(x, frame.minX, nx)];
 
   // Closed rectangles: a point on a shape's edge is in it.
+  /** @param {number} x @param {number} y @param {number} z */
   function rockAt(x, y, z) {
     for (const c of at2(colGrid, x, z)) if (inClosed(c.s, x, z) && y < shapeY(c.s, x, z)) return true;
     for (const c of at2(capGrid, x, z)) if (inClosed(c.s, x, z) && y > c.ceil && y < c.top) return true;
@@ -245,12 +265,14 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
   }
   // Open rectangles, for the thickness march: a point exactly on the far
   // face of thin rock is already out of it.
+  /** @param {number} x @param {number} y @param {number} z */
   function rockIn(x, y, z) {
     for (const c of at2(colGrid, x, z)) if (inOpen(c.s, x, z) && y < shapeY(c.s, x, z)) return true;
     for (const c of at2(capGrid, x, z)) if (inOpen(c.s, x, z) && y > c.ceil && y < c.top) return true;
     return false;
   }
 
+  /** @param {number} x @param {number} y @param {number} z @param {number} r */
   function wallNear(x, y, z, r) {
     if (rockAt(x, y, z)) return true;
     if (!(r > 0)) return false; // a NaN or non-positive radius: the centre only
@@ -262,6 +284,7 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
   }
 
   // Step 1: the highest walkable top under (x, z) at or below y.
+  /** @param {number} x @param {number} y @param {number} z */
   function walkTop(x, y, z) {
     let w = 0;
     for (const s of at2(topGrid, x, z)) {
@@ -276,6 +299,7 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
   // across and its top one long quad fanned at the T-points along it, so a
   // horizontal move of its edges (up to ROCK_PROUD each way) folds the top;
   // like a walk top it stays where it is.
+  /** @param {number} x @param {number} y @param {number} z */
   function onLipTop(x, y, z) {
     for (const s of at2(lipGrid, x, z)) if (inClosed(s, x, z, EPS) && Math.abs(y - shapeY(s, x, z)) <= EPS) return true;
     return false;
@@ -283,6 +307,7 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
 
   // The ground for the crest search: the highest column or cap top. A cap's
   // top is rock top, so the plateau over a cave or den is no drop.
+  /** @param {number} x @param {number} z */
   function groundAt(x, z) {
     let g = 0;
     for (const c of at2(colGrid, x, z)) {
@@ -298,10 +323,13 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
   // that top a mass or a cap (not a walk or a lip, even when tied).
   // Returns the rock tops it is on (the masses or caps whose top is there),
   // or null.
+  /** @param {number} x @param {number} y @param {number} z */
   function onRockTop(x, y, z) {
     let best = -Infinity;
     let rock = false;
+    /** @type {import('../types/rockrelief').RockShape[]} */
     let on = [];
+    /** @param {import('../types/rockrelief').RockShape} s @param {number} t @param {boolean} isRock */
     const consider = (s, t, isRock) => {
       if (t > best + EPS) { best = t; rock = isRock; on = [s]; } else if (t >= best - EPS) {
         if (t > best) best = t;
@@ -321,6 +349,7 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
   // How far a top vertex may move along +-x (axis 0) or +-z (axis 1): half
   // the way to the nearest such boundary ahead of it, less 0.05.
   const cutters = [...all, ...ceilings];
+  /** @param {number} x @param {number} z @param {import('../types/rockrelief').RockShape[]} tops @param {number} axis @param {number} dir */
   function topRoom(x, z, tops, axis, dir) {
     const p = axis === 0 ? x : z;
     let room = Infinity;
@@ -339,12 +368,14 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
 
   // In a cave or den's void, its ceiling plane included (a wall vertex at
   // exactly the ceiling's height is still a cave wall).
+  /** @param {number} x @param {number} y @param {number} z */
   const inVoid = (x, y, z) => {
     for (const v of at2(voidGrid, x, z)) if (inClosed(v.s, x, z) && y > v.floor && y <= v.ceil) return true;
     return false;
   };
 
   // Distance along (ux, uz) to the first point not rock at height y.
+  /** @param {number} x @param {number} y @param {number} z @param {number} ux @param {number} uz */
   function march(x, y, z, ux, uz) {
     for (let k = 1; k * STEP <= THICK_MAX + EPS; k++) {
       const d = k * STEP;
@@ -357,16 +388,19 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
   // march just under the point and the march just over it (the latter only
   // where the rock does go on up past the point: at a column's top it would
   // read no rock at all).
+  /** @param {number} x @param {number} y @param {number} z @param {number} ux @param {number} uz */
   function thickAlong(x, y, z, ux, uz) {
     const under = march(x, y - UNDER, z, ux, uz);
     const over = march(x, y + EPS, z, ux, uz);
     return over > STEP && over < under ? over : under;
   }
 
+  /** @param {number} x @param {number} z */
   const frameFade = (x, z) => {
     const d = Math.min(x - frame.minX, frame.maxX - x, z - frame.minZ, frame.maxZ - z);
     return clamp01((d - 1) / FRAME_FADE);
   };
+  /** @param {number} x @param {number} z */
   const keepFade = (x, z) => {
     let f = 1;
     for (const k of keep) {
@@ -378,8 +412,10 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
   };
 
   // The undercut band: 0 at the foot, full from 1.0 to 1.8 m up, gone by 3.2.
+  /** @param {number} foot */
   const undercutAt = (foot) => smoothstep(0.3, 1.0, foot) * (1 - smoothstep(1.8, 3.2, foot));
 
+  /** @param {number} x @param {number} y @param {number} z @param {number} fadeAll @param {number} foot */
   function recessAt(x, y, z, fadeAll, foot) {
     // 2. the inward direction
     const ys = y - UNDER;
@@ -440,6 +476,7 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
     return { ix, iz, r: r * fadeAll };
   }
 
+  /** @param {number} x @param {number} y @param {number} z */
   function crestAt(x, y, z) {
     let crest = Infinity;
     let drop = 0;
@@ -464,6 +501,7 @@ export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] 
     return dy < low ? low : dy > CREST_JAG ? CREST_JAG : dy;
   }
 
+  /** @param {number} x @param {number} y @param {number} z */
   function at(x, y, z) {
     const ff = frameFade(x, z);
     let dx = 0;

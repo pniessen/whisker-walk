@@ -82,9 +82,8 @@ export function pouch() {
   return noCast(g);
 }
 
-/** Where a pouch hangs and where a herb is held, in the cat's head frame (the nose is at -z). */
+/** Where a pouch hangs, in the cat's head frame (the nose is at -z). */
 export const POUCH_AT = Object.freeze({ x: 0, y: -0.2, z: -0.09 });
-export const MOUTH_AT = Object.freeze({ x: 0, y: -0.07, z: -0.2 });
 
 const MOUSE_BODY = new THREE.SphereGeometry(0.07, 7, 5).scale(1.5, 0.8, 0.9);
 const MOUSE_EAR = new THREE.SphereGeometry(0.03, 5, 4).scale(1, 1, 0.3);

@@ -7,6 +7,7 @@
 // Nothing here can fail her: a deed unfinished at the walk's end starts over, a thrown error ends the role's part of this walk and
 // the walk goes on (host.js's note), and every award is an existing type, once per key. The look (the pouch) shows while she wears it.
 import { createPlaceStory } from '../placestory/host.js';
+import { nearAny } from '../game/stepnear.js';
 import { rolesOf, ceremonyWaits, deedsDone, roleOn } from '../catroles.js';
 import { setDeed, earnRole } from '../catrolewrites.js';
 import { walkedCatId } from '../walkedcat.js';
@@ -18,7 +19,7 @@ import { CLAN_TERRITORIES } from '../rolequestflag.js';
 import { createActor } from '../placestory/longdry/actors.js';
 import { RANK_KEYS } from '../wordset.js';
 import { mentorLook, mentorSpot, isClanPlace, hurtCat, setErrandSpots, castMember, elderSeat, leaderSeat, campSpots, oldLeaderSeat } from './anchors.js';
-import { marker, glint, herb, mouse, moss, pouch, POUCH_AT, MOUTH_AT } from './meshes.js';
+import { marker, glint, herb, mouse, moss, pouch, POUCH_AT } from './meshes.js';
 import { plantsDeed, hurtDeed, sortDeed } from './deeds.js';
 import { storiesDeed, pathDeed, freshKillDeed } from './elderdeeds.js';
 import { createTrot, trotAllowed } from './trot.js';
@@ -26,6 +27,7 @@ import { wanderDeed, nestDeed, hideDeed, mindDeed } from './queendeeds.js';
 import { stepAside } from './aside.js';
 import { greyMuzzle, mossCollar, deputyScar } from './look.js';
 import { lineFor, ceremonyWords, storyFor } from './words.js';
+import { placeInMouth } from '../carrylook.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {import('./deeds.js').Deed} Deed */
@@ -77,7 +79,7 @@ export function createController(host, place, o) {
     chime: () => walk.audio?.findChime?.(),
     sparkle: (/** @type {Pt} */ at) => host.session.fx?.burst({ x: at.x, y: host.ground.y(at.x, at.z) + 0.6, z: at.z }, 0xffe27a, 12),
     mouth(/** @type {boolean} */ on, /** @type {'herb' | 'mouse' | 'moss'} */ kind = 'herb') {
-      if (on && !mouth) { mouth = kind === 'mouse' ? mouse('rq:mouth-mouse') : kind === 'moss' ? moss('rq:mouth-moss') : herb('rq:mouth-herb'); mouth.position.set(MOUTH_AT.x, MOUTH_AT.y, MOUTH_AT.z); mouth.rotation.x = Math.PI / 2; mouth.scale.setScalar(0.8); head.add(mouth); }
+      if (on && !mouth) { mouth = kind === 'mouse' ? mouse('rq:mouth-mouse') : kind === 'moss' ? moss('rq:mouth-moss') : herb('rq:mouth-herb'); mouth.scale.setScalar(0.8); host.add(mouth); placeInMouth(mouth, host.cat); }
       else if (!on && mouth) { mouth.removeFromParent(); mouth = null; }
     },
     reach: () => revealRange(breed(), stars()),
@@ -165,6 +167,7 @@ export function createController(host, place, o) {
   /** @param {number} dt @param {Pt} cat @param {number} t */
   function update(dt, cat, t) {
     clock += dt;
+    if (mouth) placeInMouth(mouth, host.cat);
     if (scene) { scene.update(dt); return; }
     if (rank && mine && ceremonyWaits(state(), id()) && !sceneAsked && clock > 2.5 && (doneAt < 0 || clock - doneAt > 3)) { startScene(); return; }
     if (wants && seat && gem) {
@@ -269,6 +272,7 @@ export function joinRoleQuest(session, inner, o) {
     },
     afterCamera(/** @type {number} */ dt) { inner?.afterCamera?.(dt); safe(() => ctl?.afterCamera(dt)); },
     busy: () => inner?.busy?.() === true || ctl?.busy() === true,
+    near: (/** @type {import('three').Vector3} */ p) => /** @type {{ near?: (p: unknown) => boolean } | null} */ (inner)?.near?.(p) === true || nearAny(p, [ctl?.activeDeed()?.target?.()]),
     paused() { inner?.paused?.(); },
     settled() { inner?.settled?.(); },
     prompt: (/** @type {import('three').Vector3} */ p) => inner?.prompt?.(p) ?? null,

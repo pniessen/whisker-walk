@@ -5,10 +5,10 @@
 // toward the target's side (yaw). Weight 0, no target, Hagrid (his "ears" are
 // his comb) or missing parts: writes nothing.
 const TAU = 2 * Math.PI;
-const wrap = (a) => a - TAU * Math.round(a / TAU);
+const wrap = (/** @type {number} */ a) => a - TAU * Math.round(a / TAU);
 
 
-export function aimEars(cat, target, weight) {
+/** @param {import('three').Object3D} cat @param {{ x: number, z: number } | null | undefined} target @param {number} weight */ export function aimEars(cat, target, weight) {
   const ud = cat?.userData;
   const { earL, earR } = ud?.parts ?? {};
   if (!earL || !earR || ud.breed === 'hagrid') return;

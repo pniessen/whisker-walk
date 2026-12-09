@@ -416,6 +416,7 @@ export function joinMochi(session, inner, o) {
     meow(/** @type {import('three').Vector3} */ catPos) { inner?.meow?.(catPos); },
     jump: () => inner?.jump?.() === true,
     busy: () => inner?.busy?.() === true,
+    near: (/** @type {import('three').Vector3} */ p) => /** @type {{ near?: (p: unknown) => boolean } | null} */ (inner)?.near?.(p) === true || !!mochi.prompt(p),
     noClimb: () => inner?.noClimb?.() === true,
     softPaws: () => inner?.softPaws?.() === true,
     paw: () => inner?.paw?.() ?? null,

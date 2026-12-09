@@ -53,7 +53,7 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
   let target = /** @type {{ kind: string, fuse?: number, line: string } | null} */ (null);
   let wasInside = false;
   let cat = /** @type {{ x: number, y: number, z: number } | null} */ (null);
-  let yaw = 0; // the way she faces (the fuse in her mouth is held in front)
+  let walking = /** @type {{ cat?: import('three').Object3D, carry?: { items?: { placeInMouth?: typeof import('../carrylook.js').placeInMouth, leaveMouth?: typeof import('../carrylook.js').leaveMouth } } } | null} */ (null); // the walk's session: her cat, whose mouth holds the fuse
   let fishDrawn = false;
   let disposed = false;
   const pose = {}; const sk = {}; const fp = {};
@@ -144,14 +144,11 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
     L.FUSE_SPOTS.forEach((s, i) => {
       const f = fuses[i];
       const seated = M.fuseIn(r, i);
+      if (carrying === i && cat) { f.visible = true; if (walking?.cat) walking.carry?.items?.placeInMouth?.(f, walking.cat); return; } // (carrylook.js by way of the walk's carry: this chunk imports its own files alone)
+      walking?.carry?.items?.leaveMouth?.(f);
       f.rotation.set(0, 0, 0);
       f.scale.setScalar(1);
-      if (carrying === i && cat) {
-        f.visible = true;
-        f.position.set(cat.x + Math.sin(yaw) * 0.5, cat.y + 0.3, cat.z + Math.cos(yaw) * 0.5);
-        f.rotation.set(0, yaw, Math.PI / 2);
-        f.scale.setScalar(0.8);
-      } else if (seated) {
+      if (seated) {
         const k = L.FUSE_SOCKETS[i];
         f.visible = here;
         f.position.set(k.x, reefY(k.x, k.z) + k.y, k.z - 0.2);
@@ -244,7 +241,7 @@ export function createLabStory({ scene, reefY, lab, player = /** @type {{ floatY
       wasInside = now;
       if (carrying !== null && !free()) putBack(true); // Marlo's shell was taken too
       if (carrying !== null && M.fuseIn(reef(), carrying)) carrying = null; // a partner put this one in
-      yaw = session?.cat?.rotation?.y ?? yaw;
+      walking = session ?? walking;
       placeFuses(t);
       placeFish(t);
       placeShark(t);

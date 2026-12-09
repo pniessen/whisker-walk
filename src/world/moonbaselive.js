@@ -20,7 +20,7 @@
 // Draws no random number and reads no clock: every number is a constant here or a walk second.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 import * as P from './moonplan.js';
@@ -32,6 +32,7 @@ import { findAt, noteMoonFind, inEcho, createDustTally, MOON_FIND_IDS } from './
 import { COLORS, GLASS, BASE_COL } from './moonbase.js';
 import { paint } from './moonparts.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const REACH = Object.freeze({ pip: 2.3, cell: 1.9, core: 3.0, board: 2.7, level: 1.2 }); // m: how near each prompt appears
 export const BEAT = Object.freeze({ rise: 2.6, hold: 1.0, earth: 3.4, total: 4.2 }); // s: the base waking
@@ -177,6 +178,7 @@ export function createBaseLife(ctx) {
   glow.renderOrder = 2;
   for (const m of [glow]) { m.castShadow = false; m.receiveShadow = false; m.userData.noMerge = true; m.userData.noCast = true; m.frustumCulled = false; }
   scene.add(...cells, ring, shaft, bubble.sprite, glow);
+  const goalMark = goalPillar(scene); // ?cues=1: the one Pillar stands for the ring and the column
 
   const pip = createPip({ scene, ground, colliders, reducedMotion, awake: rec().step >= M.STEP.pip });
   const cellMode = /** @type {(string | null)[]} */ ([null, null, null]); // 'home' | 'carried' | 'plugged'
@@ -198,17 +200,15 @@ export function createBaseLife(ctx) {
     const bob = reducedMotion ? 0 : 0.06 * Math.sin(t * 1.7 + id);
     let p;
     if (mode === 'plugged') p = socketPlace(id);
-    else if (mode === 'carried' && catPos) {
-      const yaw = session?.cat?.rotation?.y ?? 0;
-      p = { x: catPos.x - Math.sin(yaw) * 0.45, z: catPos.z - Math.cos(yaw) * 0.45, y: catPos.y + 0.55 };
-    } else p = cellPlace(id);
-    c.position.set(p.x, p.y + (mode === 'home' ? bob : 0), p.z);
+    else p = mode === 'carried' && catPos ? catPos : cellPlace(id);
+    const inMouth = mode === 'carried' && !!catPos;
+    if (!inMouth) { leaveMouth(c); c.position.set(p.x, p.y + (mode === 'home' ? bob : 0), p.z); }
     const spin = c.getObjectByName('spin');
     if (spin) spin.rotation.y = reducedMotion ? 0 : t * 0.9;
     const halo = c.getObjectByName('halo');
     if (halo && camera) halo.quaternion.copy(camera.quaternion);
     if (halo) halo.visible = mode !== 'plugged' || power < 1; // a plugged cell is only a glow in the Core once the base is awake
-    c.scale.setScalar(mode === 'plugged' ? 0.9 : 1);
+    if (inMouth) carryAt(c, session, catPos); else c.scale.setScalar(mode === 'plugged' ? 0.9 : 1);
     // (milestone 5) the draw budget: a cell far from her (the other one, on its pillar or its plinth) is a speck: its two meshes are not drawn
     c.visible = !catPos || Math.hypot(catPos.x - p.x, catPos.z - p.z) <= CELL_DRAWN;
   }
@@ -509,6 +509,7 @@ export function createBaseLife(ctx) {
         shaft.scale.set(w, BEACON.tall, w);
         ring.scale.setScalar(reducedMotion || !ringing ? 1 : 1 + 0.12 * Math.sin(t * 3));
       } else { ring.visible = shaft.visible = false; }
+      if (goalMark) { goalMark.update(step, gc && (ringing || beaconOn) ? ring.position : null, catPos, /** @type {{ cuePin?: unknown } | null} */ (session)?.cuePin); ring.visible = shaft.visible = false; }
       const bk = clock - bubbleT;
       if (bk >= 0 && bk < RING.bubble) {
         bubble.sprite.visible = true;
@@ -531,6 +532,7 @@ export function createBaseLife(ctx) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      goalMark?.dispose();
       offMeow?.();
       offFinds();
       sound.dispose();

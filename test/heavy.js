@@ -23,6 +23,7 @@ export const HEAVY_COST = [
   ['fairgames.test.js', 141],
   ['marketlive.test.js', 128],
   ['housecamera.test.js', 120],
+  ['treehouse.contract.test.js', 90],
   ['gorge.test.js', 82],
   ['bumps.test.js', 75],
   ['reeflabshow.test.js', 69],
@@ -61,7 +62,6 @@ export const HEAVY_COST = [
   ['moonlaunchlive.test.js', 25],
   ['scarmesh.test.js', 24],
   ['serieswords.world.test.js', 24],
-  ['treehousebeauty19.test.js', 24],
   ['catdrape.test.js', 23],
   ['catsitupright.items.test.js', 23],
   ['moonrobots.test.js', 23],
@@ -90,7 +90,6 @@ export const HEAVY_COST = [
   ['lighthousekitten.test.js', 16],
   ['moonroverlive.test.js', 16],
   ['pines.test.js', 16],
-  ['treehousebeauty20.test.js', 16],
 ];
 
 export const HEAVY_TESTS = HEAVY_COST.map(([file]) => file);

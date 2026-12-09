@@ -12,6 +12,12 @@ import { cutTiles, tileSeed, TILE_SIZE } from './strips.js';
 import { streamSmall } from './streamcore.js';
 import { FAR_TORS, moorGroundTint } from './moordress.js';
 import { phrase } from '../clanphrases.js';
+/** @typedef {import('../types/strips.js').Tile} Tile */
+/** @typedef {import('../types/strips.js').Tussock} Tussock */
+/** @typedef {import('../types/strips.js').Marigold} Marigold */
+/** @typedef {import('../types/strips.js').Pebble} Pebble */
+/** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {{ kind: string, x: number, z: number, scale: number, r: number }} NorthTree */
 
 // =============================================================================
 // The Moor's north strip (bigger areas, step 3).
@@ -89,7 +95,7 @@ const WALL_STEP = 0.9;
 const WALL_H = [0.72, 0.9];
 const WALL_THICK = 0.64;
 // Points every `step` along a polyline, both ends included.
-function alongRun(run, step) {
+function alongRun(/** @type {ReadonlyArray<readonly number[]>} */ run, /** @type {number} */ step) {
   const out = [];
   for (let i = 0; i < run.length - 1; i++) {
     const [x1, z1] = run[i], [x2, z2] = run[i + 1];
@@ -101,7 +107,7 @@ function alongRun(run, step) {
 }
 export const WALL_COLLIDERS = Object.freeze(WALL_RUNS.flatMap((run) => alongRun(run, WALL_STEP)
   .map(([x, z]) => Object.freeze({ x: r2(x), z: r2(z), r: WALL_R }))));
-const wallDist = (x, z) => {
+const wallDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const run of WALL_RUNS) for (let i = 0; i < run.length - 1; i++) m = Math.min(m, segDist(x, z, ...run[i], ...run[i + 1]));
   return m;
@@ -111,13 +117,13 @@ const wallDist = (x, z) => {
 // the strip now: solid, as the core's tors are. A collider a little inside the
 // foot of each (its widest block is r across, 0.85 r deep).
 export const strippedTors = once(() => FAR_TORS.filter((t) => t.z < NORTH.maxZ && t.x > NORTH.minX && t.x < NORTH.maxX));
-export const torColliders = () => strippedTors().map((t) => ({ x: t.x, z: t.z, r: r2(0.9 * t.r) }));
+export const torColliders = () => strippedTors().map((/** @type {{ x: number, z: number, r: number }} */ t) => ({ x: t.x, z: t.z, r: r2(0.9 * t.r) }));
 
 // --- the tarn -------------------------------------------------------------------
 // A little round pool of peaty water on the moor top, shallow enough to wade.
 export const TARN = Object.freeze({ id: 'tarn', kind: 'circle', x: 13, z: -67, r: 3.4, shallow: 1.0 });
 export const TARN_LOOK = Object.freeze({ y: 0.03, foamStrength: 0.12, ...MOOR_STREAM_LOOK });
-const tarnDist = (x, z) => b.waterGap(TARN, x, z);
+const tarnDist = (/** @type {number} */ x, /** @type {number} */ z) => b.waterGap(TARN, x, z);
 
 // --- the standing stones ----------------------------------------------------------
 // A ring of eight standing stones, 6.5 m across from the centre, with a ninth
@@ -158,7 +164,7 @@ export const STONE_COLLIDERS = Object.freeze([
   Object.freeze({ x: TABLE.x, z: TABLE.z, r: TABLE.r }),
   Object.freeze({ x: STEP_STONE.x, z: STEP_STONE.z, r: STEP_STONE.r }),
 ]);
-const stonesDist = (x, z) => Math.hypot(x - STONES_AT.x, z - STONES_AT.z);
+const stonesDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - STONES_AT.x, z - STONES_AT.z);
 
 // --- the faint trail ----------------------------------------------------------------
 // From the end of the sheep path by the warren (moordress.js SHEEP_PATHS),
@@ -170,7 +176,7 @@ export const NORTH_TRAIL = Object.freeze([
 ].map((s) => Object.freeze(s)));
 export const NORTH_TRAIL_W = 1.3;
 const TRAIL_STYLE = { surface: 'sand', color: 0x9a8a66 };
-const trailDist = (x, z) => {
+const trailDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const s of NORTH_TRAIL) m = Math.min(m, segDist(x, z, ...s));
   return m;
@@ -184,7 +190,7 @@ export const NORTH_RESTS = Object.freeze([
   Object.freeze({ id: 'moor-drink-1', kind: 'drink', x: DRINK.x, z: DRINK.z, mesh: false }),
 ]);
 const LOOKOUT = CLIMB_PERCHES[1];
-const find = (id, x, z, say, y) => {
+const find = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {() => string} */ say, /** @type {number | undefined} */ y = undefined) => {
   const c = { id, x, z, ...(y === undefined ? {} : { y }) };
   Object.defineProperty(c, 'label', { enumerable: true, get: say });
   return c;
@@ -202,24 +208,24 @@ export function northScenics() {
   return [find('moor-standing-stones', SCENIC.x, SCENIC.z, () => phrase('moor.north.scenic'))];
 }
 const FINDS = Object.freeze([[18.5, -69.5], [40, -84], [-40, -80], [SCENIC.x, SCENIC.z], [NAP.x, NAP.z], [DRINK.x, DRINK.z]]);
-const findDist = (x, z) => {
+const findDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const [fx, fz] of FINDS) m = Math.min(m, Math.hypot(x - fx, z - fz));
   return m;
 };
 
 // --- what may grow where ---------------------------------------------------------------
-const inStrip = (x, z) => x >= NORTH.minX && x <= NORTH.maxX && z >= NORTH.minZ && z <= NORTH.maxZ;
+const inStrip = (/** @type {number} */ x, /** @type {number} */ z) => x >= NORTH.minX && x <= NORTH.maxX && z >= NORTH.minZ && z <= NORTH.maxZ;
 // 0 at the old edge, 1 at the new rim: everything thins toward the rim.
-const rimward = (z) => clamp01((NORTH.maxZ - z) / (NORTH.maxZ - NORTH.minZ));
-const torDist = (x, z) => {
+const rimward = (/** @type {number} */ z) => clamp01((NORTH.maxZ - z) / (NORTH.maxZ - NORTH.minZ));
+const torDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const t of strippedTors()) m = Math.min(m, Math.hypot(x - t.x, z - t.z) - t.r);
   return m;
 };
 // A low thing (heather, gorse, grass, a flower, a stone): on the strip, off
 // the trail, the wall, the tors, the tarn, the stones and every spot to find.
-function lowFits(x, z, { trail = 1.3, wall = 0.9, tor = 0.4, tarn = 0.6, ring = RING_R + 1, find = 1.6 } = /** @type {any} */ ({})) {
+function lowFits(/** @type {number} */ x, /** @type {number} */ z, { trail = 1.3, wall = 0.9, tor = 0.4, tarn = 0.6, ring = RING_R + 1, find = 1.6 } = /** @type {any} */ ({})) {
   return inStrip(x, z) && trailDist(x, z) >= trail && wallDist(x, z) >= wall && torDist(x, z) >= tor
     && tarnDist(x, z) >= tarn && stonesDist(x, z) >= ring && findDist(x, z) >= find;
 }
@@ -238,11 +244,11 @@ const TREE_JITTER = 1.4;
 const TREE_APART = 6;
 const THORN_REACH = 1.6;
 const PINE_REACH = 1.3;
-function tileTrees(tile) {
+function tileTrees(/** @type {Tile} */ tile) {
   const rng = mulberry32(seedFromCode(tileSeed('moor', NORTH.id, tile.index, 'trees')));
   const cellX = (tile.maxX - tile.minX - 2 * TREE_INSET) / TREE_GRID;
   const cellZ = (tile.maxZ - tile.minZ - 2 * TREE_INSET) / TREE_GRID;
-  const out = [];
+  const out = /** @type {NorthTree[]} */ ([]);
   for (let j = 0; j < TREE_GRID; j++) {
     for (let i = 0; i < TREE_GRID; i++) {
       const x = r2(tile.minX + TREE_INSET + (i + 0.5) * cellX + (rng() * 2 - 1) * TREE_JITTER);
@@ -268,10 +274,10 @@ function tileTrees(tile) {
 // foot of each tor), tormentil (small yellow moor flowers, drawn as
 // render/striptiles.js's marigold) and reed clumps round the tarn, off
 // jittered grids by hash, as moordress.js scatters.
-function tileLow(tile, trees) {
-  const offTrunk = (x, z) => trees.every((t) => Math.hypot(x - t.x, z - t.z) >= 0.8 * t.scale);
-  const inTile = (x, z) => x >= tile.minX && x < tile.maxX && z >= tile.minZ && z < tile.maxZ;
-  const grid = (step, salt, fn) => {
+function tileLow(/** @type {Tile} */ tile, /** @type {NorthTree[]} */ trees) {
+  const offTrunk = (/** @type {number} */ x, /** @type {number} */ z) => trees.every((t) => Math.hypot(x - t.x, z - t.z) >= 0.8 * t.scale);
+  const inTile = (/** @type {number} */ x, /** @type {number} */ z) => x >= tile.minX && x < tile.maxX && z >= tile.minZ && z < tile.maxZ;
+  const grid = (/** @type {number} */ step, /** @type {number} */ salt, /** @type {(x: number, z: number, roll: number) => void} */ fn) => {
     for (let gz = Math.ceil(tile.minZ / step) * step; gz < tile.maxZ; gz += step) {
       for (let gx = Math.ceil(tile.minX / step) * step; gx < tile.maxX; gx += step) {
         const x = gx + (b.hash01(gx, gz, salt) * 2 - 1) * step * 0.38;
@@ -280,8 +286,8 @@ function tileLow(tile, trees) {
       }
     }
   };
-  const tussocks = [];
-  grid(3.4, 4501, (cx, cz, roll) => {
+  const tussocks = /** @type {Tussock[]} */ ([]);
+  grid(3.4, 4501, (/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ roll) => {
     if (roll > 0.36 - 0.3 * rimward(cz)) return;
     const n = 1 + Math.floor(b.hash01(cx, cz, 4515) * 3);
     for (let k = 0; k < n; k++) {
@@ -292,13 +298,13 @@ function tileLow(tile, trees) {
       tussocks.push(Object.freeze({ x, z, h: r2(0.24 + 0.18 * b.hash01(x, z, 4557)), s: r2(0.75 + 0.35 * b.hash01(z, x, 4571)) }));
     }
   });
-  const flowers = [];
-  grid(4.8, 4585, (x, z, roll) => {
+  const flowers = /** @type {Marigold[]} */ ([]);
+  grid(4.8, 4585, (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ roll) => {
     if (roll > 0.26 - 0.12 * rimward(z) || !lowFits(x, z, { trail: 1.1 }) || !offTrunk(x, z)) return;
     flowers.push(Object.freeze({ x: r2(x), z: r2(z), s: r2(0.6 + 0.3 * b.hash01(x, z, 4599)) }));
   });
-  const stones = [];
-  grid(9, 4613, (cx, cz, roll) => {
+  const stones = /** @type {Pebble[]} */ ([]);
+  grid(9, 4613, (/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ roll) => {
     if (roll > 0.42 - 0.15 * rimward(cz)) return;
     const n = 2 + Math.floor(b.hash01(cx, cz, 4627) * 2);
     for (let k = 0; k < n; k++) {
@@ -311,7 +317,7 @@ function tileLow(tile, trees) {
     }
   });
   // clitter: the broken rock at a tor's foot, as moordress.js rings the core's
-  strippedTors().forEach((t, ti) => {
+  strippedTors().forEach((/** @type {{ x: number, z: number, r: number }} */ t, /** @type {number} */ ti) => {
     for (let k = 0; k < 9; k++) {
       const a = ((k + 0.6 * b.hash01(k, ti, 4697)) / 9) * Math.PI * 2;
       const d = t.r * (1.0 + 0.3 * b.hash01(ti, k, 4711));
@@ -337,7 +343,7 @@ function tileLow(tile, trees) {
 // index, worked out once and kept. `small` is the low layer by kind
 // (render/striptiles.js SMALL_KINDS).
 const CONTENT = new Map();
-export function northTileContent(index) {
+export function northTileContent(/** @type {number} */ index) {
   let c = CONTENT.get(index);
   if (!c) {
     const tile = NORTH_TILES[index];
@@ -365,7 +371,7 @@ export const northTreeColliders = () => northTrees().map(({ x, z, r }) => ({ x, 
 export const northTreePerches = () => northTrees().filter((t) => t.kind === 'thorn').map(({ x, z, scale }) => sureClawsTreePerch(x, z, scale));
 
 // One strip tree as the core builds its own (builder.tree, builder.pine).
-export function buildNorthTree(t, { wind } = /** @type {any} */ ({})) {
+export function buildNorthTree(/** @type {NorthTree} */ t, { wind } = /** @type {any} */ ({})) {
   return t.kind === 'pine' ? b.pine(t.x, t.z, t.scale, { wind }) : b.tree(t.x, t.z, t.scale, { wind });
 }
 
@@ -392,7 +398,7 @@ export const NORTH_STRIP = Object.freeze({
 // where it grows out of the wind.
 const HEATHER = Object.freeze({ cell: 2.6, jitter: 0.9 });
 const GORSE = Object.freeze({ cell: 11, jitter: 3 });
-function tileBeds(tile) {
+function tileBeds(/** @type {Tile} */ tile) {
   const rng = mulberry32(seedFromCode(tileSeed('moor', NORTH.id, tile.index, 'beds')));
   const heather = [];
   for (let gz = tile.minZ + HEATHER.cell / 2; gz < tile.maxZ; gz += HEATHER.cell) {
@@ -420,7 +426,7 @@ function tileBeds(tile) {
 }
 // Against the wall's north face, every 9 m or so along a run, off the gaps.
 const wallGorse = once(() => {
-  const out = [];
+  const out = /** @type {XZ[]} */ ([]);
   WALL_RUNS.forEach((run, ri) => {
     alongRun(run, 1).forEach(([x, z], k) => {
       if (k % 9 !== 4 || b.hash01(x, ri, 4801) > 0.55) return;
@@ -445,8 +451,8 @@ export const northGorse = () => BEDS().gorse;
 // The four meshes, each a top-level scene child tagged to stream; a spot's
 // parts reach about 0.9 m from it (heather) or 1.1 m (gorse).
 function northBeds() {
-  const out = [];
-  const take = (group, items, r, layer) => {
+  const out = /** @type {THREE.Object3D[]} */ ([]);
+  const take = (/** @type {THREE.Group} */ group, /** @type {XZ[]} */ items, /** @type {number} */ r, /** @type {string} */ layer) => {
     for (const m of [...group.children]) {
       group.remove(m);
       m.name = `north-${m.name}`;
@@ -473,7 +479,7 @@ const ICO_TOP = 0.8507; // IcosahedronGeometry(1, 0)'s highest vertex
 // A granite rock as moordress.js draws one: a squashed icosahedron, its top
 // at y0 + h, part of it buried, grey, lighter toward the top, lichen on one
 // in five.
-function rock(x, z, r, h, salt, /** @type {{ buried?: number, y0?: number }} */ { buried = 0.5, y0 = 0 } = {}) {
+function rock(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ salt, /** @type {{ buried?: number, y0?: number }} */ { buried = 0.5, y0 = 0 } = {}) {
   const g = new THREE.IcosahedronGeometry(1, 0);
   const sy = ((1 + buried) * h) / (2 * ICO_TOP);
   g.scale(r, sy, r * 0.85);
@@ -481,7 +487,7 @@ function rock(x, z, r, h, salt, /** @type {{ buried?: number, y0?: number }} */ 
   g.translate(x, y0 + h - ICO_TOP * sy, z);
   const grey = GRANITE[Math.floor(b.hash01(z, x, salt + 1) * 3)];
   const lichen = b.hash01(x, z, salt + 2) < 0.2;
-  return colorParts(g, (vx, vy, vz) => {
+  return colorParts(g, (/** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz) => {
     const up = clamp01((vy - y0) / h);
     const k = (0.78 + 0.32 * up) * (0.94 + 0.12 * b.hash01(Math.round(vx * 50), Math.round(vz * 50), salt + 3));
     let c = scale3(grey, k);
@@ -492,7 +498,7 @@ function rock(x, z, r, h, salt, /** @type {{ buried?: number, y0?: number }} */ 
 
 // A box with its corners nudged (a quarried stone), its foot at y 0, turned
 // by `yaw` and leaning by `lean`, coloured from the foot up.
-function slab(x, z, w, d, h, yaw, lean, salt, { foot = 0, colours = GRANITE, top = null, segs = [1, 1] } = /** @type {any} */ ({})) {
+function slab(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ h, /** @type {number} */ yaw, /** @type {number} */ lean, /** @type {number} */ salt, { foot = 0, colours = GRANITE, top = null, segs = [1, 1] } = /** @type {any} */ ({})) {
   const g = new THREE.BoxGeometry(w, h, d, segs[0], segs[1], 1);
   g.translate(0, h / 2 + foot, 0);
   const p = g.attributes.position;
@@ -509,7 +515,7 @@ function slab(x, z, w, d, h, yaw, lean, salt, { foot = 0, colours = GRANITE, top
   g.translate(x, 0, z);
   const grey = colours[Math.floor(b.hash01(x, z, salt + 2) * colours.length)];
   const lichen = b.hash01(z, x, salt + 3) < 0.45;
-  return colorParts(g, (vx, vy, vz) => {
+  return colorParts(g, (/** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz) => {
     const up = clamp01(vy / Math.max(0.3, h + foot));
     let c = scale3(grey, (0.74 + 0.34 * up) * (0.94 + 0.12 * b.hash01(Math.round(vx * 40), Math.round(vz * 40), salt + 4)));
     if (top && vy > foot + h - 0.04) c = top;
@@ -522,7 +528,7 @@ function slab(x, z, w, d, h, yaw, lean, salt, { foot = 0, colours = GRANITE, top
 // sides nudged in and out (keyed on the corner, so it stays closed) and its
 // top pulled in and rounded, flat-shaded, each facet its own tone of grey.
 // `w` x `d` is its foot, `h` its height above `foot`.
-function roughStone(x, z, w, d, h, yaw, lean, salt, { foot = 0, sides = 7, rings = 3, roundTop = 0.35, colours = GRANITE } = /** @type {any} */ ({})) {
+function roughStone(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ h, /** @type {number} */ yaw, /** @type {number} */ lean, /** @type {number} */ salt, { foot = 0, sides = 7, rings = 3, roundTop = 0.35, colours = GRANITE } = /** @type {any} */ ({})) {
   const pts = [];
   for (let j = 0; j <= rings; j++) {
     const t = j / rings;
@@ -559,10 +565,10 @@ function roughStone(x, z, w, d, h, yaw, lean, salt, { foot = 0, sides = 7, rings
 
 // The colour of granite at a point: the stone's grey, darker at the foot,
 // with lichen on the upper half of about half the stones.
-function stoneTone(x, z, h, salt, colours) {
+function stoneTone(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ salt, /** @type {readonly number[][]} */ colours) {
   const grey = colours[Math.floor(b.hash01(x, z, salt + 4) * colours.length)];
   const lichen = b.hash01(z, x, salt + 5) < 0.5;
-  return (vx, vy, vz) => {
+  return (/** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz) => {
     const up = clamp01(vy / Math.max(0.3, h));
     let c = scale3(grey, 0.7 + 0.36 * up);
     if (lichen && up > 0.45 && b.hash01(Math.round(vx * 9), Math.round(vz * 9 + vy * 9), salt + 6) < 0.35) c = lerp3(c, LICHEN, 0.55);
@@ -572,7 +578,7 @@ function stoneTone(x, z, h, salt, colours) {
 
 // Each triangle a little lighter or darker than the next, so a flat-shaded
 // stone reads as worked, weathered granite rather than one smooth grey.
-function patchwork(g, salt, amount = 0.16) {
+function patchwork(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ salt, amount = 0.16) {
   const c = g.attributes.color;
   for (let f = 0; f < c.count; f += 3) {
     const k = 1 - amount / 2 + amount * b.hash01(f, salt, 5501);
@@ -583,7 +589,7 @@ function patchwork(g, salt, amount = 0.16) {
 
 // A box's two downward faces are never seen (it stands on the ground or on
 // the course below).
-function dropBottom(g) {
+function dropBottom(/** @type {THREE.BufferGeometry} */ g) {
   const p = g.attributes.position;
   let low = Infinity;
   for (let v = 0; v < p.count; v++) low = Math.min(low, p.getY(v));
@@ -608,7 +614,7 @@ function dropBottom(g) {
 // capstones, as the band's edge wall is drawn; the last block or two by a
 // gap tumbled lower, and a few fallen stones in the gap's mouth.
 function wallParts() {
-  const parts = [];
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
   WALL_RUNS.forEach((run, ri) => {
     for (let i = 0; i < run.length - 1; i++) {
       const [x1, z1] = run[i], [x2, z2] = run[i + 1];
@@ -662,12 +668,12 @@ function stoneRingParts() {
   // the mossy hollow to nap in, and the flat stone at the tarn to drink from
   const bed = new THREE.CylinderGeometry(0.6, 0.7, 0.07, 9);
   bed.translate(NAP.x, 0.035, NAP.z);
-  parts.push(colorParts(bed, (x, y, z) => scale3(lerp3(MOSS, MOSS_LIGHT, b.hash01(Math.round(x * 6), Math.round(z * 6), 5261)), 0.95)));
+  parts.push(colorParts(bed, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(lerp3(MOSS, MOSS_LIGHT, b.hash01(Math.round(x * 6), Math.round(z * 6), 5261)), 0.95)));
   const flat = new THREE.DodecahedronGeometry(0.5, 0);
   flat.scale(1.1, 0.16, 0.8);
   flat.rotateY(0.9);
   flat.translate(DRINK.x - 0.15, 0.03, DRINK.z);
-  parts.push(patchwork(colorParts(flat, (x, y, z) => scale3(GRANITE[2], 0.62 + 0.2 * b.hash01(Math.round(x * 5), Math.round(z * 5), 5275))), 5281));
+  parts.push(patchwork(colorParts(flat, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(GRANITE[2], 0.62 + 0.2 * b.hash01(Math.round(x * 5), Math.round(z * 5), 5275))), 5281));
   return parts;
 }
 
@@ -679,7 +685,7 @@ export const NEW_FAR_TORS = Object.freeze([
   { x: 33, z: -94.5, r: 2.0, h: 2.9 },
 ].map((t) => Object.freeze(t)));
 function farTorParts() {
-  const parts = [];
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
   const blocks = [[1, 0, 0.46, 0], [0.72, 0.36, 0.38, 0.14], [0.48, 0.66, 0.34, 0.12]];
   NEW_FAR_TORS.forEach((t, i) => {
     blocks.forEach(([rs, foot, tall, drift], k) => {
@@ -703,7 +709,7 @@ function stoneGeometry() {
 // to short pale turf inside the ring.
 const WET = [0.88, 0.98, 0.86];
 const WORN = [1.08, 1.06, 0.9];
-export function northGroundTint(x, z) {
+export function northGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
   let m = moorGroundTint(x, z);
   const wet = smoothstep(0, 1, 1 - tarnDist(x, z) / 3);
   if (wet > 0) m = lerp3(m, WET, wet);
@@ -720,9 +726,9 @@ export function northGroundTint(x, z) {
  * is tagged userData.strip, so a test (and the budget) can tell the strip
  * from the core. Returns { waterFx } for the tarn.
  */
-export function addNorthStrip(scene, { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
+export function addNorthStrip(/** @type {THREE.Scene} */ scene, /** @type {{ groundMesh: THREE.Mesh<THREE.PlaneGeometry>, water?: { quality?: string, reducedMotion?: boolean }, waters: readonly import('../types/water.js').WaterShape[], waterColor: number }} */ { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
   return withLocalUuids('moor-north-strip', () => {
-    const tag = (o) => { o.userData.strip = NORTH.id; return o; };
+    const tag = (/** @type {THREE.Object3D} */ o) => { o.userData.strip = NORTH.id; return o; };
     // more of the same ground, tinted as the core's is
     const patch = b.groundPatch(groundMesh, NORTH_GROUND, { surface: 'grass' });
     patch.updateMatrix();
@@ -762,7 +768,7 @@ export function addNorthStrip(scene, { groundMesh, water = /** @type {any} */ ({
 
 // A hidden 'path' data strip that is one of the trail's (addTrails adds them
 // in order, at each segment's midpoint).
-function isNorthTrailStrip(o) {
+function isNorthTrailStrip(/** @type {THREE.Object3D} */ o) {
   return NORTH_TRAIL.some(([x1, z1, x2, z2]) => Math.abs(o.position.x - (x1 + x2) / 2) < 1e-6 && Math.abs(o.position.z - (z1 + z2) / 2) < 1e-6);
 }
 

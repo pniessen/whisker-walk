@@ -21,11 +21,10 @@ describe('hud readability pass: CSS', () => {
   it('a finished goal is tinted green', () => {
     expect(rule('.goal.done')).toMatch(/color: #7ee2a0; background: rgba\(126,226,160/);
   });
-  it('the rank pill and the area caption are at least 13px', () => {
+  it('the area caption is at least 13px', () => {
     expect(css).toMatch(/body\.touch-mode \.hud-area \{ font-size: 0\.82rem/);
-    expect(css).toMatch(/\.hud-rank \{\s*font-size: 0\.82rem/);
   });
-  it('landscape touch walk toasts anchor at the top centre, under the rank pill', () => {
+  it('landscape touch walk toasts anchor at the top centre, under the top row', () => {
     for (const head of ['@media (pointer: coarse) and (max-height: 500px) {\n  #hud #hud-toasts', '@media (max-height: 500px) {\n  body.touch-mode #hud #hud-toasts']) {
       const at = css.indexOf(head);
       expect(at).toBeGreaterThan(css.indexOf('body.touch-mode .hud-toasts {'));

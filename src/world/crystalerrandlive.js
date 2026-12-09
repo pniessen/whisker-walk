@@ -11,6 +11,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
+import { cuesOn } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { jobGate } from '../jobgate.js';
@@ -22,6 +23,7 @@ import { crystalY } from './crystalplan.js';
 import { CRYSTAL_COLLECTIBLES } from './crystalfindsplan.js';
 import './crystalerrandwords.js';
 import { noteFinish } from '../jobs/jobsave.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 export const PICK_REACH = 1.8; // m: pick the glove or the stone up
@@ -243,7 +245,7 @@ export function createCaveErrandLive(ctx) {
       if (kind === 'change' && glow) {
         if (startIds?.has(/** @type {NonNullable<typeof changed>} */ (changed).id) && !presentNow().has(/** @type {NonNullable<typeof changed>} */ (changed).id)) { complete(); return; }
         glow.position.set(/** @type {NonNullable<typeof changed>} */ (changed).x, crystalY(/** @type {NonNullable<typeof changed>} */ (changed).x, /** @type {NonNullable<typeof changed>} */ (changed).z) + 0.4 + bob, /** @type {NonNullable<typeof changed>} */ (changed).z);
-        glow.visible = presentNow().has(/** @type {NonNullable<typeof changed>} */ (changed).id) && near(changed);
+        glow.visible = !cuesOn() && presentNow().has(/** @type {NonNullable<typeof changed>} */ (changed).id) && near(changed); // (?cues=1: the collectible wears the Twinkle itself)
       } else if (kind === 'follow' && sparkMesh) {
         const was = sparkP;
         sparkP = E.sparkStep(sparkP, catPos && gate.free() ? dist(catPos, E.sparkAt(sparkP)) : 99, step);
@@ -260,12 +262,10 @@ export function createCaveErrandLive(ctx) {
         const m = kind === 'glove' ? gloveMesh : stoneMesh;
         const home = kind === 'glove' ? spot : E.STONE;
         if (item === 'carried' && catPos) {
-          const yaw = session?.cat?.rotation?.y ?? 0;
-          /** @type {NonNullable<typeof m>} */ (m).position.set(catPos.x - Math.sin(yaw) * 0.45, (catPos.y ?? 0) + 0.62, catPos.z - Math.cos(yaw) * 0.45);
-          /** @type {NonNullable<typeof m>} */ (m).rotation.set(-0.9, yaw, 0, 'YXZ');
-          /** @type {NonNullable<typeof m>} */ (m).scale.setScalar(kind === 'glove' ? 1.0 : 0.8);
+          carryAt(/** @type {NonNullable<typeof m>} */ (m), session, catPos);
           /** @type {NonNullable<typeof m>} */ (m).visible = true;
         } else {
+          leaveMouth(m);
           /** @type {NonNullable<typeof m>} */ (m).scale.setScalar(kind === 'glove' ? 1.8 : 1);
           /** @type {NonNullable<typeof m>} */ (m).position.set(home.x, crystalY(home.x, home.z) + 0.06 + bob, home.z);
           /** @type {NonNullable<typeof m>} */ (m).rotation.set(0, 0.8, 0);
