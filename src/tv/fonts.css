@@ -243,3 +243,13 @@ html.tv .wwm-marks { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-board .wwm-stop.quiet .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .mc-dot { font-size: calc(28px * var(--tv-s, 1)) !important; }
+html.tv .mc-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .mc-now { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .mc-plus { font-size: calc(44px * var(--tv-s, 1)) !important; }
+html.tv .mc-remove { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .dr-story-icon { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .dr-story-text b { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .dr-story-text span { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wm-card-storyline .dr-story-text b { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .wm-card-storyline .dr-story-text span { font-size: calc(24px * var(--tv-s, 1)) !important; }

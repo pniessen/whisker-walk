@@ -6,6 +6,7 @@ import { phrase } from '../clanphrases.js';
 import { CATALOG } from '../progression.js';
 import { placeCardFor } from '../ui/placecard.js';
 import { withTeaser } from '../ui/placeteaser.js';
+import { storyLineOf, storyLineHtml } from '../ui/storylineseam.js';
 import { progressMarks } from './model.js';
 import { placeStatus } from './life/status.js';
 import { flagIcon, flagLabel } from './views.js'; // (views.js also puts words.js into the phrase table)
@@ -70,6 +71,7 @@ export function cardHtml(/** @type {Model} */ model, /** @type {State} */ state,
     + `<h3 id="wwm-card-name">${s.open ? '' : '🔒 '}${escapeHtml(card.name)}</h3>`
     + `<p class="wwm-card-line">${escapeHtml(s.selected && s.open ? phrase('wwm.today') : card.line)}</p>`
     + (news === 'new' ? `<p class="wwm-new"><span aria-hidden="true">✨</span> ${escapeHtml(phrase('wwm.new'))}</p>` : '')
+    + (state ? storyLineHtml(storyLineOf(id, state), { cls: 'wm-card-storyline' }) : '') // the same story line as home's
     + marksHtml(state, id, news === 'done') + button + '</div>'
     + `<button type="button" class="wwm-x" data-wwm-close aria-label="${escapeHtml(phrase('wwm.close'))}">✕</button></div>`;
 }

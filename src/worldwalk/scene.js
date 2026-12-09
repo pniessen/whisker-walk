@@ -159,11 +159,10 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   const gates = new Map(); // a gate for each place that is shut; one that opens plays a short animation, then goes
   /** @type {{ group: Group, left: Group, right: Group, mat: MeshLambertMaterial | null, t: number }[]} */
   const opening = [];
+  const standGate = (/** @type {Group} */ group, /** @type {{ x: number, z: number, h: number, dx?: number, dz?: number }} */ n) => { group.position.set(n.x, n.h, n.z); group.rotation.y = Math.atan2(-(n.dx ?? 0), -(n.dz ?? 1)); };
   const makeGate = (n) => {
     const group = new Group(), left = new Group(), right = new Group();
-    const px = -(n.dz ?? 1), pz = n.dx ?? 0;
-    group.position.set(n.x, n.h, n.z);
-    group.rotation.y = Math.atan2(-pz, px);
+    standGate(group, n);
     left.position.x = -2.3; right.position.x = 2.3;
     left.add(new Mesh(gp.left, gateMat)); right.add(new Mesh(gp.right, gateMat));
     group.add(new Mesh(gp.posts, gateMat), left, right);
@@ -258,7 +257,10 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
         gates.delete(id);
         openGate(g);
       }
-      for (const id of now) if (!gates.has(id)) gates.set(id, makeGate(/** @type {NonNullable<ReturnType<typeof model.graph.nodes.get>>} */ (model.graph.nodes.get(id))));
+      for (const id of now) { // (a standing gate moves with its place: a style may redraw the map turned)
+        const n = /** @type {NonNullable<ReturnType<typeof model.graph.nodes.get>>} */ (model.graph.nodes.get(id)), had = gates.get(id);
+        if (had) standGate(had.group, n); else gates.set(id, makeGate(n));
+      }
       const nx = model.stops.find((s) => s.next);
       cueAt = nx ? { x: nx.x, z: nx.z, h: nx.h } : null;
       cue.visible = cueOn && !!cueAt;
@@ -306,6 +308,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       if (tmp.z > 1 || tmp.z < -1) return null;
       return { x: (tmp.x * 0.5 + 0.5) * w, y: (1 - (tmp.y * 0.5 + 0.5)) * h };
     },
+    /** A push on the screen (right, down) as a direction on the map (a style may turn the picture: boardturn.js). */
+    steer: (/** @type {number} */ dx, /** @type {number} */ dz) => [dx, dz],
     /** The ground point under a pixel (px from the canvas's top left). */
     pick(px, py) {
       // the ray through the pixel, down from MAX_H to the first point under the land (or the water), then narrowed down
@@ -313,7 +317,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       const o = camera.position;
       const dx = far.x - o.x, dy = far.y - o.y, dz = far.z - o.z;
       if (dy >= -1e-6) return null;
-      const surf = (t) => o.y + dy * t - Math.max(groundH(o.x + dx * t, o.z + dz * t), SEA_Y);
+      const surf = (t) => { const x = o.x + dx * t, z = o.z + dz * t; return o.y + dy * t - Math.max(style?.ground ? style.ground(x, z) : groundH(x, z), SEA_Y); };
       let t0 = Math.max(0, (MAX_H - o.y) / dy), t1 = (SEA_Y - o.y) / dy;
       const step = Math.max(0.4 / Math.hypot(dx, dy, dz), (t1 - t0) / 2000);
       for (let t = t0; t < t1; t += step) if (surf(t) <= 0) { t1 = t; break; } else t0 = t;
