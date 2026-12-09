@@ -42,7 +42,7 @@ export function createErrand(/** @type {import('./spots.js').ErrandKind} */ kind
 }
 
 /** @typedef {import('../types/session.js').WalkSession} WalkSession */
-/** @typedef {Pick<WalkSession, 'race'|'raceRingShown'|'quest'|'carry'|'toy'|'cat'|'critters'|'scent'|'fx'|'job'|'glimpseHold'|'areaData'|'pounceTime'>} ErrandSession */
+/** @typedef {Pick<WalkSession, 'race'|'raceRingShown'|'quest'|'carry'|'toy'|'cat'|'critters'|'scent'|'fx'|'job'|'glimpseHold'|'areaData'|'pounceTime'|'notice'>} ErrandSession */
 /** @typedef {{ id: string, text: string, type: string, target: number, progress: number, done: boolean }} ListRow */
 /** @typedef {{ scene: import('three').Scene, areaId: string, rows?: ListRow[], onRows?: () => void, ground: import('./race.js').Ground, seed: number, log: import('./pay.js').PayLog, hud: { setObjective: (t: string | null) => void }, player?: { stalking?: boolean } | null, audio?: unknown, reducedMotion?: boolean, dusk?: boolean }} ErrandWalk */
 
@@ -85,8 +85,10 @@ export function createWalkErrands(
     hidden: () => race?.group.visible === false,
   }));
   const sniff = /** @type {ReturnType<typeof createSniffErrand> | null} */ (createErrand('sniff', shared));
+  const preyLook = { x: 0, y: 0, z: 0 }, preyNotice = { at: preyLook, until: Infinity, kind: 'look' };
   const stalk = /** @type {ReturnType<typeof createStalkErrand> | null} */ (createErrand('stalk', {
     ...shared, player: () => o.player, pounce: () => session.pounceTime || 0,
+    look: (/** @type {{ x: number, y: number, z: number } | null} */ at) => { if (at && !(session.notice && session.notice !== preyNotice)) { Object.assign(preyLook, at); session.notice = preyNotice; } else if (!at && session.notice === preyNotice) session.notice = null; }, // her head and ears follow the prey she creeps up on (cat/headaim.js aimNotice, cat/earaim.js); a job's own cue is never taken over
   }));
   const brave = /** @type {ReturnType<typeof createBraveErrand> | null} */ (createErrand('brave', shared));
   const others = [lend, hop, sniff, stalk, brave];
