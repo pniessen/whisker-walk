@@ -23,7 +23,7 @@ export const DECOR_COUNT = Object.freeze({
   high: Object.freeze({ mush: 14, garden: 10, moss: 10, stag: 12, pools: 30, pebble: 20 }),
   low: Object.freeze({ mush: 7, garden: 5, moss: 5, stag: 6, pools: 15, pebble: 10 }),
 });
-export const decorRung = (/** @type {{ shadows?: boolean, name?: string, rung?: number } | null | undefined} */ tier) => (tier && (tier.shadows === false || tier.name === 'low' || (tier.rung ?? 0) >= 3) ? 'low' : 'high');
+export const decorRung = (/** @type {unknown} */ tierIn) => { const tier = /** @type {{ shadows?: boolean, name?: string, rung?: number } | null | undefined} */ (tierIn); return tier && (tier.shadows === false || tier.name === 'low' || (tier.rung ?? 0) >= 3) ? 'low' : 'high'; };
 
 // The mice the scatter keeps out of: the original three. A later mouse never reshuffles the decor (test/crystalx0.test.js).
 export const CRYSTAL_GOLD_SCATTER_IDS = Object.freeze(['gm-crystal-1', 'gm-crystal-2', 'gm-crystal-3']);
