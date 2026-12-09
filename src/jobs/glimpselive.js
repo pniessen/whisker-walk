@@ -44,7 +44,7 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
   const total = reduced ? 2.0 : 3.0;
 
   let caption = /** @type {HTMLElement | null} */ (null);
-  // (no caption when the Ready card already showed the premise: it would sit behind that card, and say it a second time)
+  // (caption: false is a step's own glance: the camera only)
   if (hudRoot && premise && wantCaption) {
     ensureJobStyle(hudRoot, CSS);
     caption = doc.createElement('div');
