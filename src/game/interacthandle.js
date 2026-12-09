@@ -193,7 +193,7 @@ export function handleInteract(s, d) {
     pickUpYarn(s);
   } else if (s.prompt.kind === 'drop') {
     putDownCarried(s);
-  } else if (s.prompt.kind === 'collect' && s.walk.carried < s.walk.carryCap) {
+  } else if (s.prompt.kind === 'collect' && s.walk.carried < s.walk.carryCap && s.collectibleMeshes.has(s.prompt.data.id)) { // a find a co-walker just took is not counted or paid twice
     const c = s.prompt.data;
     s.scene.remove(s.collectibleMeshes.get(c.id));
     s.collectibleMeshes.delete(c.id);

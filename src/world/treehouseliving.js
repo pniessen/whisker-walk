@@ -170,7 +170,7 @@ export function createLiving(ctx, env) {
     /** @param {number} dt @param {number} t @param {Pt | null} [catPos] */
     update(dt, t, catPos) {
       if (t - lastClock > 5 || lastClock < 0) { lastClock = t; clock(); }
-      wx.update(t, catPos, rh);
+      wx.update(t, catPos ?? null, rh);
       if (sky) sky.lampK = lampBase * wx.lampK;
       if (shafts?.material) shafts.material.opacity = Math.min(0.34, shaftNow * wx.shaftK);
       if (shafts?.material?.color) shafts.material.color.setRGB(1, 1 - 0.14 * wx.state.gold, 1 - 0.42 * wx.state.gold); // the golden hour's shafts run warm
