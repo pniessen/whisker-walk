@@ -22,6 +22,8 @@ export const USAGE_IDS = Object.freeze([
   'menu', 'places', 'together', 'colony', 'journal', 'album', 'skills', 'controls',
   'grownups', 'settings', 'sync', 'code', 'role', 'dressup', 'builder',
 ]);
+// The sheets that are NOT counted: counting one would add a key to the save's usage record (My cats, 2026-12-08: no save change in that piece of work).
+export const UNCOUNTED_SHEETS = Object.freeze(['mycats']);
 // colony is read when asked: the Menu door's own name (My clan / My cats).
 export const USAGE_NAME = Object.freeze({
   menu: 'Menu', places: 'Change place', together: 'Play together',

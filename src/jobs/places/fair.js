@@ -35,7 +35,7 @@ const GO_WAIT = { ...at2(WAIT), via: WALK1.map(at2), then: { x: PIN2.x, y: 0.3, 
 const RUN = { ...at2(STAGE), via: WALK2.map(at2), then: TOWER_TOP, append: true }; // on, to the field
 
 const JUGGLE = Object.freeze({
-  id: 'fair-juggler', place: 'fair', noticeR: 5, noticeStill: 0.6, icon: 'pin', premise: 'fair.job.juggler.premise', finish: 'fair.job.juggler.finish', ending: 'fair-show',
+  id: 'fair-juggler', place: 'fair', cues: true, noticeR: 5, noticeStill: 0.6, icon: 'pin', premise: 'fair.job.juggler.premise', finish: 'fair.job.juggler.finish', ending: 'fair-show',
   cast: [juggler()], // the juggler stands on the midway from the glimpse on, and he is the one who hurries off to the field
   // the gallery of the helter-skelter, where the last pin is, then the juggler on the midway, where the job begins
   glimpse: [
@@ -52,7 +52,8 @@ const JUGGLE = Object.freeze({
       fx: ['fair-glints', 'callring', 'clearzone'],
     },
     { // 2. two lost pins: one by the stalls, one by the teacups, each a glint in the grass
-      kind: 'search', where: { x: SEARCH_AT.x, z: SEARCH_AT.z, r: SEARCH_AT.r }, items: [at2(PIN1), at2(PIN2)],
+      kind: 'search', where: { x: SEARCH_AT.x, z: SEARCH_AT.z, r: SEARCH_AT.r }, items: [at2(PIN1), at2(PIN2)], give: { who: 'juggler', item: 'fair-pin', kind: 'pin', r: 2.2 }, // each pin goes into her mouth and is given to the juggler (he juggles one more)
+     
       handoff: { sight: 'The juggler waves both arms at the twinkling pin on the path, then hurries off down the midway and round the plaza', at: at2(PIN1), sound: 'call', actor: { who: 'juggler', act: 'walkTo', to: GO_WAIT } },
       beacon: { sight: 'far off by the teacups the juggler stops and looks down at a second twinkling pin in the grass, with a small chime from it', at: at2(PIN2), sound: 'chime' },
       notice: { x: PIN1.x, y: 0.3, z: PIN1.z }, state: 'she has found both pins in the grass', stamp: '🔍',

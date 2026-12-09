@@ -3,7 +3,7 @@
  "groups": [
   {
    "file": "src/coop/cards.js",
-   "why": "Parameter documented as already-escaped HTML. Callers in src pass only glyphify(...) output (coop/index.js) or renderNewsHtml(...) (main.js); checked 2026-11-29.",
+   "why": "Parameter documented as already-escaped HTML. Callers in src pass only glyphify(...) output (coop/index.js, coop/lines.js) or renderNewsHtml(...) (main.js); checked 2026-11-29.",
    "items": {
     "showJoin::sink=html": 1,
     "showHints::sink=htmls[0]": 1,
@@ -19,7 +19,7 @@
   },
   {
    "file": "src/coop/hud.js",
-   "why": "Parameter documented as already-escaped HTML. Callers in src pass only glyphify(...) output (coop/index.js) or renderNewsHtml(...) (main.js); checked 2026-11-29.",
+   "why": "Parameter documented as already-escaped HTML. Callers in src pass only glyphify(...) output (coop/index.js, coop/lines.js) or renderNewsHtml(...) (main.js); checked 2026-11-29.",
    "items": {
     "prompt::sink=html": 1
    }
@@ -303,6 +303,7 @@
     "slotHtml::picker ?? ''": 1,
     "todayHtml::emblemOf(p.clan)": 1,
     "todayHtml::extrasHtml": 1,
+    "todayHtml::promptHtml || storyLineHtml(p.story, { button: p.id })": 1,
     "renderDressingRoomHtml::headerHtml": 2,
     "renderDressingRoomHtml::ui.builderHtml": 1,
     "renderDressingRoomHtml::ui.statsHtml ?? ''": 1,
@@ -382,7 +383,7 @@
   },
   {
    "file": "src/ui/homebase.js",
-   "why": "Parameter documented as already-escaped HTML. Callers in src pass only glyphify(...) output (coop/index.js) or renderNewsHtml(...) (main.js); checked 2026-11-29.",
+   "why": "Parameter documented as already-escaped HTML. Callers in src pass only glyphify(...) output (coop/index.js, coop/lines.js) or renderNewsHtml(...) (main.js); checked 2026-11-29.",
    "items": {
     "showNews::sink=html": 1
    }
@@ -391,7 +392,7 @@
    "file": "src/ui/homebase.js",
    "why": "The room module html() joins scanned *Html helpers (headerHtml, startRowHtml, ...).",
    "items": {
-    "render::sink=room.html({ headerHtml, startHtml: nextLineHtml(s, roomState) + startRowHtml(roomState) + haveCatHtml(roomState), extrasHtml: duskBadge, rankTitle: rank.title, })": 1
+    "render::sink=room.html({ headerHtml, startHtml: startRowHtml(roomState) + haveCatHtml(roomState), extrasHtml: duskBadge, promptHtml: roomState || dressing?.ui?.wardrobe ? '' : promptHtml(s, { catalog: CATALOG, touch: !!getIsTouch() }), })": 1
    }
   },
   {

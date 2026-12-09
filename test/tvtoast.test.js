@@ -18,7 +18,7 @@ describe('toast timing', () => {
     expect(tvToastTiming.life('x'.repeat(200))).toBe(5000);
   });
   it('a goal or a discovery keeps the long end; a crowded queue shortens the rest', () => {
-    expect(tvToastTiming.life('Goal complete: Get a head scratch')).toBe(5000);
+    expect(tvToastTiming.life('Errand done: Get a head scratch')).toBe(5000);
     expect(tvToastTiming.life('You spotted a butterfly')).toBe(5000);
     expect(tvToastTiming.life('Controller connected', 2)).toBe(1500);
     expect(tvToastTiming.life('Controller connected', 1)).toBeGreaterThan(2400);

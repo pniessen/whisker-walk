@@ -11,7 +11,7 @@ stubCanvasDocument();
 const { createRideLeap } = await import('../src/game/rideleap.js');
 const { LEAP_MAX, SLIDE_TIME } = await import('../src/game/leap.js');
 const { arcKind } = await import('../src/cat/jumppose.js');
-const { climbArc } = await import('../src/climbarc.js');
+const { climbArc, climbArcOffset } = await import('../src/climbarc.js');
 const { createSledLive } = await import('../src/world/snowvillesledlive.js');
 const { createSkisLive } = await import('../src/world/snowvilleskislive.js');
 const { createMobileLive } = await import('../src/world/snowvillemobilelive.js');
@@ -52,7 +52,7 @@ function fly(w, frame, where, floor = flat) {
     frame();
     expect(w.cat.position.y, 'never below the ground').toBeGreaterThanOrEqual(floor(w.cat.position.x, w.cat.position.z) - 1e-9);
     expect(w.cat.position.distanceTo(last), 'no frame is a teleport').toBeLessThan(1.5);
-    if (w.session.leaping) { expect(w.session.perched, `${where}: on nothing in the air`).toBeNull(); expect(w.player.perchY).toBeGreaterThanOrEqual(0); }
+    if (w.session.leaping) { expect(w.session.perched, `${where}: on nothing in the air`).toBeNull(); expect(w.player.perchY, `${where}: the height a co-walk partner is sent is where she is drawn`).toBeCloseTo(Math.max(0, w.cat.position.y - floor(w.cat.position.x, w.cat.position.z)), 6); }
     last = w.cat.position.clone();
   }
   expect(w.session.leaping, where).toBe(false);
@@ -89,7 +89,32 @@ function check({ name, w, frame, press, riding, at, floor = flat }) {
   expect(w.cat.position.y).toBeCloseTo(floor(w.cat.position.x, w.cat.position.z), 1);
 }
 
+/** No frame of boarding, riding or getting off jerks the camera. */
+const smooth = (view, name) => {
+  expect(view.worst.move, `${name}: the camera does not jump`).toBeLessThan(0.45);
+  expect(view.worst.turn, `${name}: nor swing`).toBeLessThan(0.1);
+};
+
 const press = (live) => () => { live.promptAt(live.__cat.position); live.interact(); };
+
+// The walk's own follow camera (playercamera.js): put behind the cat afresh each frame, then the ride frames it.
+function followCamera(w) {
+  const camera = new THREE.PerspectiveCamera();
+  const off = new THREE.Vector3(0, 2.2, 4.5);
+  const last = { rel: null, quat: null };
+  const worst = { move: 0, turn: 0 };
+  return {
+    camera,
+    worst,
+    place() { camera.position.copy(w.cat.position).add(off); camera.lookAt(w.cat.position.x, w.cat.position.y + 0.54, w.cat.position.z); },
+    /** What this frame would draw, against the last: how far the camera moved about the cat, and how far it turned. */
+    look() {
+      const rel = camera.position.clone().sub(w.cat.position);
+      if (last.rel) { worst.move = Math.max(worst.move, rel.distanceTo(last.rel)); worst.turn = Math.max(worst.turn, camera.quaternion.angleTo(last.quat)); }
+      last.rel = rel; last.quat = camera.quaternion.clone();
+    },
+  };
+}
 
 describe('every ride is leapt onto', () => {
   const pathRide = (name, make, start, plan = {}) => it(name, () => {
@@ -99,14 +124,19 @@ describe('every ride is leapt onto', () => {
     w.cat.position.set(start.x + 1.2, 0, start.z);
     live.__cat = w.cat;
     let t = 0;
+    const view = followCamera(w);
     const frame = () => {
       t += DT;
-      (live.frame ?? live.update).call(live, DT, t, w.cat.position, null, w.session);
+      view.place();
+      (live.frame ?? live.update).call(live, DT, t, w.cat.position, view.camera, w.session);
       w.session.fair.update(DT, t, { cat: w.cat, player: w.player, session: w.session });
       w.session.fair.late(DT, t, { cat: w.cat, player: w.player, session: w.session });
+      view.look();
     };
     frame();
     check({ name, w, frame, press: press(live), riding: () => live.riding, at: () => ({ x: live.ride?.x ?? live.sim.x, z: live.ride?.z ?? live.sim.z }), ...plan });
+    for (let i = 0; i < 90; i++) frame();
+    smooth(view, name);
     live.dispose();
   });
   const stay = { y: flat, flat: false };
@@ -123,12 +153,17 @@ describe('every ride is leapt onto', () => {
     const live = createRiverLive({ scene, ground, colliders: [], player: w.player });
     live.install(w.session);
     let t = 0;
-    const frame = () => { t += DT; live.update(DT, t, w.cat.position, null, w.session); live.hooks.update(DT, t, { cat: w.cat, player: w.player, session: w.session }); };
+    let view = null;
+    const frame = () => { t += DT; view?.place(); live.update(DT, t, w.cat.position, view?.camera ?? null, w.session); live.hooks.update(DT, t, { cat: w.cat, player: w.player, session: w.session }); view?.look(); };
     frame();
     w.cat.position.set(live.ride.x + 1.2, 0, live.ride.z);
     for (let i = 0; i < 20000 && !live.promptAt(w.cat.position); i++) { frame(); w.cat.position.set(live.ride.x + 1.2, 0, live.ride.z); }
     live.__cat = w.cat;
+    view = followCamera(w);
+    frame();
     check({ name: 'the river boat', w, frame, press: press(live), riding: () => live.riding, at: () => ({ x: live.ride.x, z: live.ride.z }) });
+    for (let i = 0; i < 90; i++) frame();
+    smooth(view, 'the river boat');
     live.dispose();
   });
 
@@ -141,8 +176,11 @@ describe('every ride is leapt onto', () => {
     w.cat.position.set(live.sims[id].x + 1.2, 0, live.sims[id].z);
     live.__cat = w.cat;
     let t = 0;
-    const frame = () => { t += DT; live.update(DT, t, w.cat.position, null, w.session); w.session.fair.update(DT, t, { cat: w.cat, player: w.player, session: w.session }); };
+    const view = followCamera(w);
+    const frame = () => { t += DT; view.place(); live.update(DT, t, w.cat.position, view.camera, w.session); w.session.fair.update(DT, t, { cat: w.cat, player: w.player, session: w.session }); view.look(); };
     check({ name: 'the sea scooter', w, frame, press: press(live), riding: () => live.riding, at: () => ({ x: live.sims[id].x, z: live.sims[id].z }) });
+    for (let i = 0; i < 90; i++) frame();
+    smooth(view, 'the sea scooter');
     live.dispose();
   });
 
@@ -154,7 +192,8 @@ describe('every ride is leapt onto', () => {
     const live = createSealRide({ ride, reefY: flat, player: w.player });
     live.install(w.session);
     w.cat.position.set(1.5, 0, 0);
-    const frame = () => { seal.x += 0.6 * DT; w.session.fair.update(DT, 0, { cat: w.cat, player: w.player, session: w.session }); };
+    const view = followCamera(w);
+    const frame = () => { seal.x += 0.6 * DT; view.place(); live.update(DT, 0, w.cat.position, view.camera, w.session); w.session.fair.update(DT, 0, { cat: w.cat, player: w.player, session: w.session }); view.look(); };
     live.promptAt(w.cat.position); live.interact(); frame();
     expect(live.riding).toBe(false);
     expect(held).toBe('me'); // the seal is hers from the take-off
@@ -168,6 +207,8 @@ describe('every ride is leapt onto', () => {
     fly(w, frame, 'seal down');
     expect(w.cat.position.y).toBeCloseTo(0.05, 6);
     expect(held).toBeNull();
+    for (let i = 0; i < 90; i++) frame();
+    smooth(view, 'the seal');
     live.dispose();
   });
 
@@ -192,6 +233,35 @@ describe('every ride is leapt onto', () => {
     expect(Math.hypot(w.cat.position.x - m.land.x, w.cat.position.z - m.land.z)).toBeLessThan(1e-6);
     expect(w.player.perchY).toBe(0);
     punt.dispose();
+  });
+
+  it('Dot off a stone: the hop to the dust is made at once and drawn as a jump down (none under reduced motion)', () => {
+    for (const reducedMotion of [false, true]) {
+      const stone = MoonPlan.SKIP[1];
+      const w = walker();
+      const arcs = [];
+      w.player.startClimb = (a) => arcs.push(a);
+      w.session.reducedMotion = reducedMotion;
+      w.session.ground = ground;
+      const live = createRoverLive({ scene: new THREE.Scene(), ground, colliders: [], tier: { name: 'low' } });
+      live.install(w.session);
+      w.cat.position.set(stone.x, stone.y, stone.z);
+      w.session.perched = stone;
+      w.player.perchY = stone.y;
+      expect(w.session.fair.jump({ cat: w.cat, player: w.player, session: w.session })).toBe(true);
+      expect(w.session.perched).toBeNull();
+      expect(w.cat.position.y).toBe(0);
+      expect(arcs.length).toBe(reducedMotion ? 0 : 1);
+      if (!reducedMotion) {
+        // the draw starts back up on the stone and comes down to where she now stands
+        const first = climbArcOffset(arcs[0], 0);
+        expect(w.cat.position.y + first.y).toBeCloseTo(stone.y, 6);
+        expect(Math.hypot(w.cat.position.x + first.x - stone.x, w.cat.position.z + first.z - stone.z)).toBeLessThan(1e-6);
+        expect(arcKind(arcs[0])).toBe(arcKind(climbArc({ x: 0, y: 1.5, z: 0 }, { x: 0, y: 0, z: 0.4 })));
+        expect(w.session.climbT).toBe(arcs[0].dur);
+      } else expect(w.session.climbT).toBe(0);
+      live.dispose();
+    }
   });
 
   it("cat two on the back of cat one's ride leaps on and off too", async () => {

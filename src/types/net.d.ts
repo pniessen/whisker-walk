@@ -357,6 +357,8 @@ export interface ColonyPanelInput {
   clanName?: string;
   alliesName?: string;
   edition?: any;
+  /** the stray whose card is open (its stored name), or null */
+  openCat?: string | null;
 }
 
 export interface TradesPanelInput {

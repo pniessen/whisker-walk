@@ -4,6 +4,7 @@
 import { flatFootprints } from '../render/grass.js';
 import { groundOf } from '../ground.js';
 import { findTrees } from '../render/ambient.js';
+import { drawPinMarker, pinBeat } from './mappin.js';
 import { toMap, pinToRim, mapMarkers, mapRadiusFor, faceAngle, badgeAt, compassLetters, clearOfBadge, BADGE_R, MARK_R } from './minimapmath.js';
 
 const CREAM = '#f4efe4';
@@ -167,6 +168,7 @@ function drawGuideDot(ctx, x, y) {
 function markersKey(markers) {
   let s = '';
   for (const m of markers) {
+    if (m.kind === 'cuepin') s += `beat${Math.round(pinBeat(Date.now(), m.still) * 10)};`;
     s += `${m.kind}:${Math.round(m.x * 20)}:${Math.round(m.z * 20)}:${m.n ?? ''}:${m.dim ? 1 : 0}:${m.filled ? 1 : 0}:${m.color ?? ''};`;
   }
   return s;
@@ -422,6 +424,7 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
   }
 
   function drawMarker(m, view, c) {
+    if (m.kind === 'cuepin') { drawPinMarker(ctx, m, toMap(m.x, m.z, view), view.radiusPx, c); return; }
     // Slid along the rim out from under the N badge, which is drawn last
     // (Polish 3: the Twolegplace's post for the Moor hid there).
     const at = pinToRim(toMap(m.x, m.z, view), view.radiusPx, 6);
@@ -444,9 +447,8 @@ export function createMinimap(hostEl, { areaId, layer, mode = 'north', onToggle,
     }
     const x = c + p.u;
     const y = c + p.v;
-    ctx.save();
+    ctx.save(); if (m.dim) ctx.globalAlpha = 0.45; // (a dim ring, or every marker while the cue pin shows)
     if (m.kind === 'ring') {
-      if (m.dim) ctx.globalAlpha = 0.45;
       ctx.beginPath();
       ctx.arc(x, y, 7, 0, Math.PI * 2);
       ctx.fillStyle = GOLD;

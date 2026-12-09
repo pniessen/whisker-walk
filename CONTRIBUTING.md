@@ -28,6 +28,8 @@ From package.json:
 - `npm run ios:refresh`, `ios:schedule`: renew the iOS app install (see `ios/README.md`).
 
 Before opening a PR, run test, typecheck, typecheck:nia, lint, anycheck and build. Adding a world? See `docs/new-world.md`.
+Never skip, disable or weaken a test to get green; the one exception is a test-diet PR (`docs/test-diet.md`), which also runs `node scripts/testdiet.mjs --check`.
+New beauty passes add rows to the area's `*.contract.test.js`, not a new test file.
 
 ## Formatting
 

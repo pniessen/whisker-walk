@@ -111,6 +111,7 @@ export function clearOfBadge(p, badge, clear) {
 // marker; the painter always draws it at the centre.
 export function mapMarkers(frame) {
   const out = [];
+  const pin = frame.cuePin; // the cue language's Map pin (?cues=1): while it shows, every other marker is dimmed (and drawn last, the pin sits on top)
   // The clan's camp goes first so every other marker draws over it.
   // `pulse` ('beat' | 'still') rings the camp on the first camp walk; the key
   // is only there while it does.
@@ -140,5 +141,6 @@ export function mapMarkers(frame) {
   }
   // The guided first walk's follow step: the guide cat, drawn last so it is on top. The frame carries null at any other time.
   if (frame.guide) out.push({ kind: 'guide', x: frame.guide.x, z: frame.guide.z });
+  if (pin) { for (const m of out) m.dim = true; out.push({ kind: 'cuepin', x: pin.x, z: pin.z, still: !!pin.still }); }
   return out;
 }

@@ -94,8 +94,10 @@ export function createGoals(rng, areaData) {
   return api;
 }
 
-// The rows the goals box draws: the three, then her role's extra row when she has one.
-export function goalRows(goalsObj) {
+// The rows of Today's errands: the three tallies, then her role's extra row when she has one, then the world errands she has started
+// (`world`: session.errandRows, filled by src/errands/index.js). One list for the HUD.
+export function goalRows(goalsObj, /** @type {readonly object[] | null | undefined} */ world = null) {
   if (!goalsObj) return null;
-  return goalsObj.bonus ? [...goalsObj.goals, goalsObj.bonus] : goalsObj.goals;
+  const rows = goalsObj.bonus ? [...goalsObj.goals, goalsObj.bonus] : goalsObj.goals;
+  return world?.length ? [...rows, ...world] : rows;
 }
