@@ -1,5 +1,5 @@
 {
-  "total": 605,
+  "total": 609,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -59,6 +59,7 @@
     "src/game/interactions.js": 1,
     "src/game/lobby.js": 2,
     "src/game/nearby.js": 2,
+    "src/game/netevents.js": 5,
     "src/game/recovery.js": 1,
     "src/game/rolewalk.js": 1,
     "src/game/rooms.js": 1,
@@ -307,7 +308,7 @@
     "src/world/traversalyard.js": 1,
     "src/world/treehousefest.js": 1,
     "src/world/treehousemission.js": 2,
-    "src/world/treehouseplan.js": 2,
+    "src/world/treehouseplan.js": 1,
     "src/world/treehousereact.js": 1,
     "src/world/treehouseseason.js": 1,
     "src/world/treehousesurprise.js": 1,
