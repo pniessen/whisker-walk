@@ -19,6 +19,7 @@ const radial = () => {
 };
 
 // createRobotsLive({ scene, reducedMotion, tier, roomSeed, visits, audio, roverAt }) -> { update(dt, t, catPos, camera, session), dispose(), spottable, counts, state }
+/** @param {{ scene: THREE.Object3D, reducedMotion?: boolean, tier?: string | null, roomSeed?: number, visits?: number, audio?: { chime?: () => void } | null, roverAt?: () => ({ riding?: boolean, x: number, z: number } | null) }} o */
 export function createRobotsLive({ scene, reducedMotion = false, tier = null, roomSeed = 0, visits = 0, audio = /** @type {{ chime?: () => void } | null} */ (null), roverAt = /** @type {() => ({ riding?: boolean, x: number, z: number } | null)} */ (() => null) }) {
   const rung = R.lifeRung(tier);
   const cnt = R.LIFE_COUNT[rung];
@@ -41,12 +42,18 @@ export function createRobotsLive({ scene, reducedMotion = false, tier = null, ro
   // the pixel visitor's little machine: resting at `from`, or hopping from `from` to `to` (hopT seconds in)
   const px = { from: { x: spot.x, z: spot.z }, to: { x: spot.x, z: spot.z }, hopT: reducedMotion ? -1 : 0, rest: 0.6, k: 0, yaw: 0, frozen: false, arms: false };
   R.pixelStop(spot, 0, px.to);
-  const pxPose = {}; let pxShown = 1;
+  /** @type {Record<string, number>} */ const pxPose = {}; let pxShown = 1;
   // the moonling's moods
   const ml = { peek: reducedMotion ? 1 : 0, shy: 0, still: 0, wave: 0, hop: 0, cool: 3, d: 99 };
-  const mlPose = {}; const dp = {}; const cp = {}; const rp = {}; const mp = {}; const dup = { x: 0, z: 0, h: 0, glow: 0 };
+  /** @type {Record<string, number>} */ const mlPose = {};
+  /** @type {Record<string, number>} */ const dp = {};
+  /** @type {Record<string, number>} */ const cp = {};
+  /** @type {Record<string, number>} */ const rp = {};
+  /** @type {Record<string, number>} */ const mp = {};
+  const dup = { x: 0, z: 0, h: 0, glow: 0 };
 
-  const spottable = [];
+  /** @type {{ type: string, label: string, pos: THREE.Vector3, range: number }[]} */ const spottable = [];
+  /** @param {string} type @param {string} label @param {number} range */
   const mk = (type, label, range) => { const e = { type, label, pos: new THREE.Vector3(), range }; spottable.push(e); return e; };
   const droneSpots = drones.map(() => mk('mldrone', phrase('moon.life.drone'), 12));
   const cleanSpot = mk('mlcleaner', phrase('moon.life.cleaner'), 9);
@@ -85,6 +92,7 @@ export function createRobotsLive({ scene, reducedMotion = false, tier = null, ro
   const rockYaw = side;
   const mlHome = { x: mlSpot.x, z: mlSpot.z };
 
+  /** @param {number} d */
   function stepPixel(d) {
     const P = R.PIXEL;
     if (!cat) return;
@@ -107,6 +115,7 @@ export function createRobotsLive({ scene, reducedMotion = false, tier = null, ro
     if (px.rest >= P.rest) { R.pixelStop(spot, px.k + 1, px.to); px.yaw = Math.atan2(px.to.x - px.from.x, px.to.z - px.from.z); px.hopT = 0; }
   }
 
+  /** @param {number} d */
   function stepMoonling(d) {
     const M = R.MOONLING;
     if (!cat) return;
@@ -191,6 +200,7 @@ export function createRobotsLive({ scene, reducedMotion = false, tier = null, ro
     spottable,
     counts: { rung, drones: drones.length, convoy: convoyN, moths: moths.length, dust: dusts.length, pixel: 1, cleaner: 1, moonling: 1, meshes: 3, pixelSpot: pixIdx },
     get state() { return { clock, convoyD, pixel: { ...px, shown: pxShown }, moonling: { ...ml }, spot, mlSpot }; },
+    /** @param {number} dt @param {number} t @param {{ x: number, z: number } | null | undefined} catPos @param {THREE.Camera} camera @param {boolean} [hidden] */
     update(dt, t, catPos, camera, hidden = false) {
       const d = dt > 0 ? Math.min(dt, 0.25) : 0;
       if (catPos) {

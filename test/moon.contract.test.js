@@ -1,4 +1,4 @@
-// The Moon's beauty contract (docs/test-diet.md, step 3): was test/moonbeauty.test.js. New Moon beauty passes add rows here, not a new test file.
+// The Moon's beauty contract (docs/test-diet.md, step 3): was test/moonbeauty.test.js. New Moon beauty passes add rows here, not a new test file. The small Moon tests (landing size, telescope lines, decor, idle ring) were folded in at the end (step 10).
 // The Moon, beauty round 1: the regolith, the craters, the rocks, the light and the stars. The seeded plan (no gameplay place is covered, the same Moon every
 // walk), the painter's palette and its calls, the ground's material (and its clone: render/dusk.js's tint swaps one in), the fractured rocks, the pins that
 // say nothing walkable moved, and that nothing outside the Moon's own files names the new ones.
@@ -19,6 +19,19 @@ import { machineTone, treadTone } from '../src/world/moonbeauty.js';
 import { buildPip, lanternGlow, pipShade } from '../src/world/moonpip.js';
 import { rockGrain, ROCK_GRAIN } from '../src/world/moonparts.js';
 import { build } from '../src/world/moon.js';
+import { existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { createScope, ZOOM, EARTH_AT } from '../src/world/moonscope.js';
+import { CONSTELLATIONS, createSolver, createHint, starSky, angleTo, scopeScale } from '../src/world/moonstars.js';
+import '../src/world/moonwords.js';
+import { fakePage } from './helpers/moonpage.js';
+import { clear as decorClear } from '../src/world/moonbeautyplan.js';
+import { decorList, decorFits, DECOR_R, DECOR_SEEDS, placeDecor } from '../src/world/moondecor.js';
+import { drawDecor } from '../src/world/moondecorparts.js';
+import { createKit, moonMaterials } from '../src/world/moonparts.js';
+import { ST, loadMoonStages } from '../src/world/moonstages.js';
+import '../src/world/moonstagerover.js';
+import { IDLE, idleStart, nextIdleRing, waitFor, dotCanReach, idlePaused, progressMark } from '../src/world/moonidle.js';
 
 const read = (f) => readFileSync(f, 'utf8');
 const hyp = Math.hypot;
@@ -620,6 +633,313 @@ describe('nothing else knows', () => {
     expect(src).toMatch(/\{ id: 'echo', x: 16, z: 12, r: 8, d: 1\.4 \}/);
     expect(src).toMatch(/\{ id: 'pit', x: 30, z: -8, r: 5, d: 1\.0 \}/);
     expect(src).toMatch(/y \+= 6\.5 \* n \* smooth\(d \/ 11\);/);
+  });
+});
+
+// The Moon's landing (its first load, 65 kB ceiling) leaves out what is not needed to show the place: the written guide and the story flow come with the late file,
+// the postcard stamps with the launch stage, and the decor placing with the rover stage, which brings its drawing.
+const ROOT = resolve(new URL('..', import.meta.url).pathname);
+const LATER = ['moonguidelive', 'moonguide', 'moonflowlive', 'moonflow', 'moonstamps', 'moondecor'].map((m) => `src/world/${m}.js`);
+// every file reached from `entry` by static import or re-export
+function sources(entry) {
+  const seen = new Set();
+  const walk = (file) => {
+    if (seen.has(file) || !existsSync(file)) return;
+    seen.add(file);
+    const src = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const m of src.matchAll(/^\s*(?:import|export)\s(?:[^'"();]*?\sfrom\s*)?['"](\.[^'"]+)['"]/gm)) walk(join(dirname(file), m[1]));
+  };
+  walk(join(ROOT, entry));
+  return [...seen].map((f) => f.slice(ROOT.length + 1));
+}
+
+describe('the guide, the story flow, the stamps and the decor placing are not part of the Moon\'s landing', () => {
+  it('nothing the landing imports statically reaches them', () => {
+    const landing = sources('src/world/moon.js');
+    expect(landing).toContain('src/world/moonlife.js'); // the walker does follow the graph
+    expect(landing.filter((f) => LATER.includes(f))).toEqual([]);
+  });
+
+  it('the later files that need them bring them', async () => {
+    const late = await import('../src/world/moonlate.js');
+    expect(typeof late.createGuideLive).toBe('function');
+    expect(typeof late.createFlowLive).toBe('function');
+    expect(sources('src/world/moonstagelaunch.js')).toContain('src/world/moonstamps.js');
+    expect(sources('src/world/moonstagerover.js')).toContain('src/world/moondecor.js');
+    await loadMoonStages();
+    expect(typeof ST.drawStampLights).toBe('function'); // Earth's reply in lights (moonsky.js)
+    expect(typeof ST.decorList).toBe('function');
+  });
+});
+
+// The Moon's telescope: no line may run across the whole view. A picture standing on the far side of the sky from where the telescope looks (its stars either side of the
+// opposite bearing) used to be drawn with a chord across the screen (the iPad's four bright blue lines); the Milky Way stays a faint soft band; and the zoomed-out view
+// (0.5x) keeps the stars apart and the middle's elevation inside the sky.
+const GUEST = { id: 'star', bearing: 210, elev: 40, pts: [[0, 6], [-4, -5], [5, 1], [-5, 1], [4, -5]] };
+function scopeRig(bits, w, h, guest = true) {
+  const page = fakePage({ width: w, height: h });
+  const list = guest ? [...CONSTELLATIONS, GUEST] : CONSTELLATIONS;
+  const solver = createSolver(bits, list);
+  const scope = createScope({ doc: page.doc, win: page.win, solver, hint: createHint(solver), sky: [], reducedMotion: true, pictures: list, line: (k) => k, pads: () => [], onResult() {} });
+  const segs = []; const strokes = [];
+  let cur = null; let n = 0;
+  page.ctx.beginPath = () => { cur = null; n = 0; };
+  page.ctx.moveTo = (x, y) => { cur = [x, y]; };
+  page.ctx.lineTo = (x, y) => { if (cur) segs.push({ dx: x - cur[0], dy: y - cur[1], style: String(page.ctx.strokeStyle), lw: page.ctx.lineWidth }); cur = [x, y]; n++; };
+  page.ctx.stroke = () => { strokes.push({ style: String(page.ctx.strokeStyle), lw: page.ctx.lineWidth, n }); };
+  return { scope, segs, strokes, page };
+}
+
+describe('no line runs across the telescope view', () => {
+  for (const [name, w, h] of [['iPad', 1180, 820], ['phone', 390, 760]]) {
+    it(`${name}: every drawn segment is as long as its stars are apart on the sky, at any bearing (the wrap at 0 and 360 and the far side of the view), zoom and elevation`, () => {
+      for (const bits of [0, 3, 31]) {
+        const r = scopeRig(bits, w, h);
+        r.scope.open(GUEST);
+        for (const zoom of [0.5, 1, 1.35, 2.5]) {
+          r.scope.setZoom(zoom, true);
+          const k = scopeScale(w, h) * zoom;
+          for (let b = 0; b < 360; b += 15) for (const e of [10, 40, 70]) {
+            r.scope.view.b = b; r.scope.view.e = e;
+            r.segs.length = 0;
+            r.scope.update(0.016, 0);
+            // the longest real segment: the Great Cat's base is about 50 degrees; the Milky Way's are 10 degrees
+            for (const s of r.segs) expect(Math.hypot(s.dx, s.dy) / k, `${name} bits${bits} z${zoom} b${b} e${e} ${s.style}`).toBeLessThan(60);
+          }
+        }
+      }
+    });
+    it(`${name}: the Milky Way is only ever a faint stroke (alpha under 0.06)`, () => {
+      const r = scopeRig(0, w, h);
+      r.scope.open(GUEST);
+      r.scope.update(0.016, 0);
+      const wide = r.strokes.filter((s) => s.lw > 20);
+      expect(wide.length).toBeGreaterThan(0);
+      for (const s of wide) expect(Number(/,([\d.]+)\)$/.exec(s.style)[1])).toBeLessThan(0.06);
+    });
+  }
+});
+
+describe('the wider view (0.5x)', () => {
+  it('the zoom range is 0.5x to 2.5x', () => { expect(ZOOM.min).toBe(0.5); expect(ZOOM.max).toBe(2.5); });
+  it('no two stars of any picture are closer than 12 px apart at the lowest zoom on a phone', () => {
+    const k = scopeScale(390, 760) * ZOOM.min;
+    for (const c of [...CONSTELLATIONS, GUEST]) {
+      for (let i = 0; i < c.pts.length; i++) for (let j = i + 1; j < c.pts.length; j++) {
+        const a = starSky(c, i); const b = starSky(c, j);
+        expect(Math.hypot(angleTo(a.b, b.b) * k, (a.e - b.e) * k), `${c.id} ${i}-${j}`).toBeGreaterThanOrEqual(12);
+      }
+    }
+  });
+  it('zoomed out, panning keeps the middle where the window shows no more than the sky', () => {
+    const r = scopeRig(0, 1180, 820, false);
+    r.scope.open();
+    r.scope.setZoom(ZOOM.min, true);
+    r.scope.update(0.016, 0);
+    const k = scopeScale(1180, 820) * ZOOM.min;
+    for (const e of [0, 6, 90]) { r.scope.view.e = e; r.scope.update(0.016, 0); expect(r.scope.view.e - 410 / k).toBeGreaterThanOrEqual(-8.01); expect(r.scope.view.e + 410 / k).toBeLessThanOrEqual(98.01); }
+  });
+  it('Earth is in view at 0.5x when the telescope looks at it', () => {
+    const r = scopeRig(3, 1180, 820, false);
+    r.scope.open({ bearing: EARTH_AT.b, elev: EARTH_AT.e });
+    r.scope.setZoom(ZOOM.min, true);
+    r.scope.update(0.016, 0);
+    expect(Math.abs(angleTo(r.scope.view.b, EARTH_AT.b)) * scopeScale(1180, 820) * ZOOM.min).toBeLessThan(590);
+  });
+});
+
+// The Moon's decor (enrichment layer 3): the hand-placed props, cables and footprints are pure data, every one in bounds and clear of everything a child plays with,
+// the same every time, about half on the lower rungs, and drawn into the kit's existing buckets (no draw call of their own).
+const GROUPS = ['base', 'hill', 'launch', 'rover'];
+const decorRows = (g) => ST.decorRows[g];
+const decorLists = (lite = false) => Object.fromEntries(GROUPS.map((g) => [g, decorList(g, decorRows(g), lite)]));
+const FLAT = new Set(['cable', 'trail', 'shade']);
+
+describe('the Moon decor plan', () => {
+  it('every group has a seed, rows and a good share of its rows placed', () => {
+    const all = decorLists();
+    for (const g of GROUPS) {
+      expect(DECOR_SEEDS[g]).toBeTypeOf('number');
+      const standing = decorRows(g).filter((r) => !FLAT.has(r[0]));
+      expect(all[g].filter((o) => !FLAT.has(o.k)).length, g).toBeGreaterThanOrEqual(Math.floor(standing.length * 0.7));
+      expect(all[g].some((o) => o.k === 'trail'), g).toBe(true);
+      expect(all[g].some((o) => o.k === 'cable'), g).toBe(true);
+    }
+    const kinds = new Set(GROUPS.flatMap((g) => all[g].map((o) => o.k)));
+    for (const k of Object.keys(DECOR_R)) expect(kinds.has(k), k).toBe(true);
+  });
+
+  it('every item is in bounds and clear of colliders, perches, finds, pebbles, mice, story points, the rover track, the hop lane and the keep-outs', () => {
+    for (const g of GROUPS) {
+      for (const o of decorList(g, decorRows(g))) {
+        const r = DECOR_R[o.k];
+        const tag = `${g} ${o.k} ${o.x.toFixed(1)},${o.z.toFixed(1)}`;
+        expect(o.x, tag).toBeGreaterThan(P.MOON_BOUNDS.minX + 1);
+        expect(o.x, tag).toBeLessThan(P.MOON_BOUNDS.maxX - 1);
+        expect(o.z, tag).toBeGreaterThan(P.MOON_BOUNDS.minZ + 1);
+        expect(o.z, tag).toBeLessThan(P.MOON_BOUNDS.maxZ - 1);
+        expect(decorFits(o.x, o.z, r, FLAT.has(o.k)), tag).toBe(true);
+        expect(decorClear(o.x, o.z, r, FLAT.has(o.k) ? 0.15 : 0.5, FLAT.has(o.k) ? 0.25 : 0.5), tag).toBe(true);
+        for (const c of [...P.MOON_COLLIDERS, ...P.MOON_PERCHES, ...P.PEBBLES, ...P.MOON_MICE, ...P.JOB_POINTS]) expect(Math.hypot(o.x - c.x, o.z - c.z), tag).toBeGreaterThan((c.r ?? 0.4) + r);
+        expect(P.trackDistance(o.x, o.z), tag).toBeGreaterThan(r + 2);
+        const L = P.JUMP_LANE;
+        expect(o.x > L.x0 - 4 && o.x < L.x0 + L.len + 8 && Math.abs(o.z - L.z) < L.half + 2, tag).toBe(false);
+        for (const k of P.CRATERS) expect(Math.hypot(o.x - k.x, o.z - k.z), tag).toBeGreaterThan(k.r);
+      }
+    }
+  });
+
+  it('is deterministic, and the lower rungs get about half', () => {
+    expect(JSON.stringify(decorLists())).toBe(JSON.stringify(decorLists()));
+    const full = decorLists();
+    const lite = decorLists(true);
+    for (const g of GROUPS) {
+      expect(lite[g].length, g).toBeLessThan(full[g].length * 0.75);
+      expect(lite[g].length, g).toBeGreaterThan(full[g].length * 0.3);
+    }
+    expect(placeDecor(decorRows('base'), 1)).not.toEqual(placeDecor(decorRows('base'), 2)); // the seed moves the wander of the paths
+  });
+
+  it('draws into the kit buckets that exist already (no mesh, so no draw call, of its own) and never casts from the flat or glowing ones', () => {
+    const kit = createKit('t');
+    const M = moonMaterials();
+    for (const g of GROUPS) drawDecor(kit, M, decorList(g, decorRows(g)));
+    const names = kit.meshes().map((m) => m.name);
+    expect(names.every((n) => ['t:paint', 't:floor', 't:glow'].includes(n))).toBe(true);
+    const tris = kit.meshes().reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+    expect(tris).toBeGreaterThan(1000);
+    expect(tris).toBeLessThan(12000);
+    for (const m of kit.meshes()) if (m.name !== 't:paint') expect(m.userData.noCast).toBe(true);
+  });
+
+  it('adds no draw call to the Moon: the same meshes as before the decor, and a plain basic material for the glow', () => {
+    const scene = new THREE.Scene();
+    build(scene, { water: {} });
+    const place = scene.getObjectByName('moonPlace');
+    const names = place.children.map((m) => m.name).sort();
+    expect(names).toEqual([...new Set(names)]);
+    expect(names.some((n) => n.endsWith(':glow'))).toBe(true);
+  });
+});
+
+// The Moon's idle ring, the pure schedule (world/moonidle.js): 30 s without progress arms the ring, the waits grow (30, 60, 90, then 90), every kind of progress resets it, it holds in
+// each excluded state and when there is nothing to point at, and a fake clock drives it with no THREE.
+const FREE = { progress: false, paused: false, target: true };
+// idleRun `secs` seconds at 0.5 s looks, returning the seconds (since the start of the idleRun) at which it rang
+function idleRun(state, secs, ev = FREE, dt = 0.5) {
+  const rings = [];
+  let s = state;
+  for (let t = dt; t <= secs + 1e-9; t += dt) {
+    const r = nextIdleRing(s, dt, ev);
+    s = r.state;
+    if (r.ring) rings.push({ at: +t.toFixed(2), first: r.first });
+  }
+  return { state: s, rings };
+}
+
+describe('the schedule', () => {
+  it('arms at 30 s, then 60 s later, then 90 s later, then every 90 s (it never goes faster)', () => {
+    const r = idleRun(idleStart(), 400);
+    expect(r.rings.map((x) => x.at)).toEqual([30, 90, 180, 270, 360]);
+    expect(IDLE.waits).toEqual([30, 60, 90]);
+    expect([0, 1, 2, 3, 9].map(waitFor)).toEqual([30, 60, 90, 90, 90]);
+  });
+  it('the first ring of the walk is the one with the hint, the later ones are not', () => {
+    const r = idleRun(idleStart(), 200);
+    expect(r.rings.map((x) => x.first)).toEqual([true, false, false]);
+  });
+  it('is deterministic: the same events give the same rings; the input state is never touched', () => {
+    const s0 = idleStart();
+    const a = idleRun(s0, 100);
+    const b = idleRun(s0, 100);
+    expect(a.rings).toEqual(b.rings);
+    expect(s0).toEqual({ idle: 0, rung: 0, told: false });
+    expect(Object.isFrozen(s0)).toBe(true);
+  });
+  it('does not ring a hair before 30 s', () => {
+    const r = idleRun(idleStart(), 29.5);
+    expect(r.rings).toEqual([]);
+    expect(nextIdleRing(r.state, 0.5, FREE).ring).toBe(true);
+  });
+  it('a long stalled step still rings once (not several)', () => {
+    const r = nextIdleRing(idleStart(), 500, FREE);
+    expect(r.ring).toBe(true);
+    expect(r.state.rung).toBe(1);
+  });
+  it('dt of 0 or less never moves it', () => {
+    expect(nextIdleRing(idleStart(), 0, FREE).state.idle).toBe(0);
+    expect(nextIdleRing(idleStart(), -3, FREE).state.idle).toBe(0);
+  });
+});
+
+describe('progress resets the stretch', () => {
+  it('any progress sends the clock and the waits back to the start, but the hint stays told for the walk', () => {
+    let r = idleRun(idleStart(), 100); // rung 2 by now
+    expect(r.state.rung).toBe(2);
+    const p = nextIdleRing(r.state, 0.5, { ...FREE, progress: true });
+    expect(p.ring).toBe(false);
+    expect(p.state).toEqual({ idle: 0, rung: 0, told: true });
+    r = idleRun(p.state, 31);
+    expect(r.rings).toEqual([{ at: 30, first: false }]); // 30 s again (not 90), and no second hint
+  });
+  it('progress just before 30 s means no ring at 30 s', () => {
+    let r = idleRun(idleStart(), 29);
+    r = nextIdleRing(r.state, 0.5, { ...FREE, progress: true });
+    expect(idleRun(r.state, 29).rings).toEqual([]);
+  });
+  it('every kind of progress the life reports changes the mark (and idle frames do not)', () => {
+    const base = { step: 1, cells: 0, scope: 0, stamp: -1, carrying: -1, pip: 'following', riding: false, card: -1, flight: false, reply: false, job: '[]', finds: 0, calls: 0, hops: 0 };
+    const m0 = progressMark(base);
+    expect(progressMark({ ...base })).toBe(m0);
+    const changes = { step: 2, cells: 1, scope: 1, stamp: 1, carrying: 0, pip: 'leading', riding: true, card: 0, flight: true, reply: true, job: '[1]', finds: 1, calls: 1, hops: 1 };
+    for (const [k, v] of Object.entries(changes)) expect(progressMark({ ...base, [k]: v }), k).not.toBe(m0);
+  });
+});
+
+describe('it holds, never resets, while she is not walking free', () => {
+  const states = {
+    'a page is open (telescope, stamp picker, binoculars)': { open: true },
+    'the launch count or flight': { flight: true },
+    "the Core's wake beat": { beat: true },
+    "Earth's finale": { finale: true },
+    'riding Dot toward a goal Dot cannot reach': { riding: true, goal: { kind: 'core', cell: 0 } },
+  };
+  for (const [name, s] of Object.entries(states)) {
+    it(`${name}: no ring however long, and the 25 s already idleRun are kept`, () => {
+      expect(idlePaused(s)).toBe(true);
+      let r = idleRun(idleStart(), 25);
+      r = idleRun(r.state, 600, { ...FREE, paused: idlePaused(s) });
+      expect(r.rings).toEqual([]);
+      expect(r.state.idle).toBe(25);
+      expect(idleRun(r.state, 5.5).rings).toEqual([{ at: 5, first: true }]); // and it picks up where it left off
+    });
+  }
+  it('riding Dot toward a goal Dot can reach counts; walking free counts', () => {
+    expect(idlePaused({ riding: true, goal: { kind: 'scope' } })).toBe(false);
+    expect(idlePaused({ riding: true, goal: { kind: 'cell', cell: 1 } })).toBe(false);
+    expect(idlePaused({ riding: false, goal: { kind: 'core' } })).toBe(false);
+    expect(idlePaused({})).toBe(false);
+  });
+  it('which goals Dot can reach: the open plain only (not the Ridge cell, the Core or the board)', () => {
+    for (const k of ['pip', 'scope', 'desk', 'rocket', 'button', 'reply', 'cave', 'job']) expect(dotCanReach({ kind: k }), k).toBe(true);
+    expect(dotCanReach({ kind: 'cell', cell: 1 })).toBe(true);
+    expect(dotCanReach({ kind: 'cell', cell: 0 })).toBe(false);
+    expect(dotCanReach({ kind: 'core', cell: 1 })).toBe(false);
+    expect(dotCanReach({ kind: 'done' })).toBe(false);
+    expect(dotCanReach(null)).toBe(false);
+  });
+});
+
+describe('nothing to point at', () => {
+  it('no ring and the clock holds when there is no target (the story told and the cell in, the errand done or not offered)', () => {
+    const r = idleRun(idleStart(), 1000, { ...FREE, target: false });
+    expect(r.rings).toEqual([]);
+    expect(r.state).toEqual({ idle: 0, rung: 0, told: false });
+  });
+  it('and it never nags afterwards: a target that comes back starts from where it was', () => {
+    let r = idleRun(idleStart(), 10, FREE);
+    r = idleRun(r.state, 500, { ...FREE, target: false });
+    expect(idleRun(r.state, 20.5).rings.map((x) => x.at)).toEqual([20]);
   });
 });
 

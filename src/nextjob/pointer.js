@@ -28,7 +28,7 @@ export { NEXT_TIME } from './nextjobwords.js';
 /** @typedef {{ place: string, story: { begun: boolean, along: number, gate: boolean } | null, open: string[], done: number }} PlaceNow */
 
 // A place story's number of steps (its rules file), for "furthest along". The old six use STORY_DONE_STEP.
-const STEPS = /** @type {Record<string, number>} */ ({ neighborhood: 5, fair: 2, house: 6, lighthouse: 3, docks: 4, roofs: 3, market: 5, seaside: 7 });
+const STEPS = /** @type {Record<string, number>} */ ({ neighborhood: 5, fair: 2, house: 6, lighthouse: 3, docks: 4, roofs: 3, market: 5, seaside: 7, greenhouse: 4, farm: 4 });
 
 /** The story waiting in a place, or null. `gate`: the place's jobs wait until it is told or this part is played. @param {State} s @param {string} place @returns {PlaceNow['story']} */
 function storyAt(s, place) {

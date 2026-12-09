@@ -107,3 +107,10 @@ export function inlineWalkParts(text) {
   }
   return out;
 }
+
+// The home screen's source: createHomeBase is split across src/ui/homebase.js and the home*.js parts (state, flair, colony, cloud sheets, settings view,
+// cards, nearby, moments, nav, menu, render) and the click handlers. Pins on its wiring read them together.
+export const HOME_FILES = ['homebase', 'homebasestate', 'homeflair', 'homecolony', 'homecloudsheets', 'homesettingsview', 'homecards', 'homenearby', 'homemoments', 'homenav', 'homemenu', 'homerender', 'homebaseclick', 'hometogetherclick', 'homesettingsclick'];
+export function readHome() {
+  return HOME_FILES.map((f) => readSource(`src/ui/${f}.js`)).join('\n');
+}
