@@ -1,0 +1,105 @@
+{
+ "id": "focus-market",
+ "shots": [
+  {
+   "name": "arrive",
+   "row": "top",
+   "note": "as she arrives, untouched",
+   "words": "🐾 0 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 0/4 | Walk near a bird, a mouse or a squirrel. | Wait till they turn around… | E — dig it up | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause | A BUTTON FOR A KEY | A toy boat sits still beside the fountain. A big red button lies on the cobbles nearby. | Press E or Esc to close",
+   "prompt": "E — dig it up"
+  },
+  {
+   "name": "a-d-t05",
+   "row": "a",
+   "note": "a/d: 5 s into the walk (camera beat running)",
+   "words": "🐾 0 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 0/4 | Walk near a bird, a mouse or a squirrel. | Wait till they turn around… | E — dig it up | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": "E — dig it up"
+  },
+  {
+   "name": "a-d-t07",
+   "row": "a",
+   "note": "a/d: 7 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 0/4 | Walk near a bird, a mouse or a squirrel. | Wait till they turn around… | E — dig it up | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": "E — dig it up"
+  },
+  {
+   "name": "a-d-t08",
+   "row": "a",
+   "note": "a/d: 8 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 0/4 | Walk near a bird, a mouse or a squirrel. | Wait till they turn around… | E — dig it up | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": "E — dig it up"
+  },
+  {
+   "name": "a-d-t09",
+   "row": "a",
+   "note": "a/d: 9 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 0/4 | Walk near a bird, a mouse or a squirrel. | Wait till they turn around… | E — dig it up | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": "E — dig it up"
+  },
+  {
+   "name": "a-d-t10",
+   "row": "a",
+   "note": "a/d: 10 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 0/4 | Walk near a bird, a mouse or a squirrel. | Wait till they turn around… | E — dig it up | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": "E — dig it up"
+  },
+  {
+   "name": "a-d-t11",
+   "row": "a",
+   "note": "a/d: 11 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 0/4 | Walk near a bird, a mouse or a squirrel. | E — dig it up | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": "E — dig it up"
+  },
+  {
+   "name": "a-d-t12",
+   "row": "a",
+   "note": "a/d: 12 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 0/4 | Walk near a bird, a mouse or a squirrel. | E — dig it up | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": "E — dig it up"
+  },
+  {
+   "name": "a-d-t13",
+   "row": "a",
+   "note": "a/d: 13 s into the walk",
+   "words": "🐾 5 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 1/4 | Walk near a bird, a mouse or a squirrel. | You spotted a wandering stray cat +5 🐾 | E — dig it up | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": "E — dig it up"
+  },
+  {
+   "name": "b-twinkle",
+   "row": "b",
+   "note": "b: 5.0 m from the thing to take",
+   "words": "🐾 10 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 2/4 | Walk near a bird, a mouse or a squirrel. | You spotted 2 critters +10 🐾 | E — touch noses with Tofu | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": "E — touch noses with Tofu"
+  },
+  {
+   "name": "c-before",
+   "row": "c",
+   "note": "c: standing 14 m off, no help asked",
+   "words": "🐾 10 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 2/4 | Walk near a bird, a mouse or a squirrel. | You spotted 2 critters +10 🐾 | E — Head to Peopleville? | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": "E — Head to Peopleville?"
+  },
+  {
+   "name": "c-meow",
+   "row": "c",
+   "note": "c: after one meow (the Pillar)",
+   "words": "🐾 10 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 2/4 | Walk near a bird, a mouse or a squirrel. | E — Head to Peopleville? | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": "E — Head to Peopleville?"
+  },
+  {
+   "name": "c-wait",
+   "row": "c",
+   "note": "c: after 22 s standing still (the Pillar comes by itself)",
+   "words": "🐾 10 | 🏆 House Cat | The Market Square | ○ Spot 4 animals — 2/4 | Walk near a bird, a mouse or a squirrel. | E — Head to Peopleville? | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": "E — Head to Peopleville?"
+  }
+ ],
+ "steps": [],
+ "notes": [
+  "a card with an OK button was up (A Button for a Key); pressed OK"
+ ],
+ "error": null,
+ "sounds": "recorded",
+ "place": "market",
+ "title": "cue marks: the Market",
+ "premise": "a arrival + rings, d beat, b Twinkle on the red button, c Pillar"
+}

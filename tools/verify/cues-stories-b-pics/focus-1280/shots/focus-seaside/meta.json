@@ -1,0 +1,105 @@
+{
+ "id": "focus-seaside",
+ "shots": [
+  {
+   "name": "arrive",
+   "row": "top",
+   "note": "as she arrives, untouched",
+   "words": "🐾 0 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause | THE DRIFTWOOD RAFT | Something glints on a sandbar past the pier. On the south beach, old posts stick out of the sand. | Press E or Esc to close",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t05",
+   "row": "a",
+   "note": "a/d: 5 s into the walk (camera beat running)",
+   "words": "🐾 0 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t07",
+   "row": "a",
+   "note": "a/d: 7 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t08",
+   "row": "a",
+   "note": "a/d: 8 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t09",
+   "row": "a",
+   "note": "a/d: 9 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t10",
+   "row": "a",
+   "note": "a/d: 10 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t11",
+   "row": "a",
+   "note": "a/d: 11 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t12",
+   "row": "a",
+   "note": "a/d: 12 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t13",
+   "row": "a",
+   "note": "a/d: 13 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "b-twinkle",
+   "row": "b",
+   "note": "b: 5.0 m from the thing to take",
+   "words": "🐾 0 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "c-before",
+   "row": "c",
+   "note": "c: standing 14 m off, no help asked",
+   "words": "🐾 50 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | You spotted a REAL unicorn?! +50 🐾 | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "c-meow",
+   "row": "c",
+   "note": "c: after one meow (the Pillar)",
+   "words": "🐾 50 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | You spotted a REAL unicorn?! +50 🐾 | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "c-wait",
+   "row": "c",
+   "note": "c: after 22 s standing still (the Pillar comes by itself)",
+   "words": "🐾 50 | 🏆 House Cat | Seaside | ○ Visit 2 special places — 0/2 | Go to a ☆ on the map. | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  }
+ ],
+ "steps": [],
+ "notes": [
+  "a card with an OK button was up (The Driftwood Raft); pressed OK"
+ ],
+ "error": null,
+ "sounds": "recorded",
+ "place": "seaside",
+ "title": "cue marks: the Driftwood Raft",
+ "premise": "a arrival, d beat, b Twinkle on a heap of sand, c Pillar"
+}

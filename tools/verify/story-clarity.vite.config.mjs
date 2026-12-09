@@ -17,8 +17,13 @@ const hearAudio = {
   },
 };
 
+const clearSky = { // serve-time only: every walk rolls 'clear' weather (the focused cue sheets)
+  name: 'clear-sky', apply: 'serve',
+  transform(code, id) { return id.split('?')[0].endsWith('/src/weather.js') ? { code: code.replace('export function rollWeather(rng) {', "export function rollWeather(rng) { rng(); return 'clear';"), map: null } : null; },
+};
+
 export default defineConfig((env) => mergeConfig(typeof base === 'function' ? base(env) : base, {
   root: fileURLToPath(new URL('../..', import.meta.url)),
-  plugins: [hearAudio],
+  plugins: [hearAudio, clearSky],
   server: { hmr: false },
 }));

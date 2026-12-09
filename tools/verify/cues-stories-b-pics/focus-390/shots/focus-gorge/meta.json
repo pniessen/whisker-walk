@@ -1,0 +1,98 @@
+{
+ "id": "focus-gorge",
+ "shots": [
+  {
+   "name": "arrive",
+   "row": "top",
+   "note": "as she arrives, untouched",
+   "words": "🐾 0 | 🏆 House Cat | The Gorge | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause | 1 crew trusts you. 4 to go. | Cross the stepping stones, turn right, and find where the path climbs. | Press E or Esc to close",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t05",
+   "row": "a",
+   "note": "a/d: 5 s into the walk (camera beat running)",
+   "words": "🐾 0 | 🏆 House Cat | The Gorge | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause | 1 crew trusts you. 4 to go. | Cross the stepping stones, turn right, and find where the path climbs. | Press E or Esc to close",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t07",
+   "row": "a",
+   "note": "a/d: 7 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Gorge | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause | 1 crew trusts you. 4 to go. | Cross the stepping stones, turn right, and find where the path climbs. | Press E or Esc to close",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t08",
+   "row": "a",
+   "note": "a/d: 8 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Gorge | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause | 1 crew trusts you. 4 to go. | Cross the stepping stones, turn right, and find where the path climbs. | Press E or Esc to close",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t09",
+   "row": "a",
+   "note": "a/d: 9 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Gorge | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause | 1 crew trusts you. 4 to go. | Cross the stepping stones, turn right, and find where the path climbs. | Press E or Esc to close",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t10",
+   "row": "a",
+   "note": "a/d: 10 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Gorge | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause | 1 crew trusts you. 4 to go. | Cross the stepping stones, turn right, and find where the path climbs. | Press E or Esc to close",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t11",
+   "row": "a",
+   "note": "a/d: 11 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Gorge | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t12",
+   "row": "a",
+   "note": "a/d: 12 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Gorge | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "a-d-t13",
+   "row": "a",
+   "note": "a/d: 13 s into the walk",
+   "words": "🐾 0 | 🏆 House Cat | The Gorge | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "c-before",
+   "row": "c",
+   "note": "c: standing 14 m off, no help asked",
+   "words": "🐾 0 | 🏆 House Cat | The Gorge | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "c-meow",
+   "row": "c",
+   "note": "c: after one meow (the Pillar)",
+   "words": "🐾 0 | 🏆 House Cat | The Gorge | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  },
+  {
+   "name": "c-wait",
+   "row": "c",
+   "note": "c: after 22 s standing still (the Pillar comes by itself)",
+   "words": "🐾 0 | 🏆 House Cat | The Gorge | ←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause",
+   "prompt": null
+  }
+ ],
+ "steps": [],
+ "notes": [
+  "save set up to start this part: longdry {\"step\":1,\"flags\":1,\"slot\":[1,0,0,0,0,0,0,0]}, her clan: woods"
+ ],
+ "error": null,
+ "sounds": "recorded",
+ "place": "gorge",
+ "title": "cue marks: the Gorge",
+ "premise": "a rings at the guards, d beat, c Pillar (no take step in this chapter)"
+}

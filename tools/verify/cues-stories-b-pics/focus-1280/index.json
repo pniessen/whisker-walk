@@ -1,0 +1,56 @@
+[
+ {
+  "id": "focus-gorge",
+  "place": "gorge",
+  "title": "cue marks: the Gorge",
+  "premise": "a rings at the guards, d beat, c Pillar (no take step in this chapter)",
+  "steps": [],
+  "sheet": "/Users/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/cues-stories-b/tools/verify/cues-stories-b-pics/focus-1280/focus-gorge.png",
+  "pictures": 12,
+  "notes": [
+   "save set up to start this part: longdry {\"step\":1,\"flags\":1,\"slot\":[1,0,0,0,0,0,0,0]}, her clan: woods",
+   "a card with an OK button was up (The Long Dry); pressed OK"
+  ],
+  "error": null
+ },
+ {
+  "id": "focus-market",
+  "place": "market",
+  "title": "cue marks: the Market",
+  "premise": "a arrival + rings, d beat, b Twinkle on the red button, c Pillar",
+  "steps": [],
+  "sheet": "/Users/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/cues-stories-b/tools/verify/cues-stories-b-pics/focus-1280/focus-market.png",
+  "pictures": 13,
+  "notes": [
+   "a card with an OK button was up (A Button for a Key); pressed OK"
+  ],
+  "error": null
+ },
+ {
+  "id": "focus-seaside",
+  "place": "seaside",
+  "title": "cue marks: the Driftwood Raft",
+  "premise": "a arrival, d beat, b Twinkle on a heap of sand, c Pillar",
+  "steps": [],
+  "sheet": "/Users/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/cues-stories-b/tools/verify/cues-stories-b-pics/focus-1280/focus-seaside.png",
+  "pictures": 13,
+  "notes": [
+   "a card with an OK button was up (The Driftwood Raft); pressed OK"
+  ],
+  "error": null
+ },
+ {
+  "id": "focus-woods",
+  "place": "woods",
+  "title": "cue marks: the Woods",
+  "premise": "a rings at the old cats, d beat, c Pillar, b Twinkle on the stick",
+  "steps": [],
+  "sheet": "/Users/pniessen/CLAUDE-CODE/projects/cat-game/.worktrees/cues-stories-b/tools/verify/cues-stories-b-pics/focus-1280/focus-woods.png",
+  "pictures": 13,
+  "notes": [
+   "save set up: her clan is woods (her prologue)",
+   "a card with an OK button was up (The Long Dry); pressed OK"
+  ],
+  "error": null
+ }
+]
