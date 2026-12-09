@@ -423,17 +423,12 @@ export function treeParts(/** @type {TreeKind} */ k) {
   lumps.forEach(([lx, ly, lz, r], i) => parts.push([new THREE.IcosahedronGeometry(r * s, 0).scale(1, 0.75, 1).translate(lx * s, ly, lz * s), i === 0 ? COL.leafLight : i === 1 ? COL.leaf : COL.leafDeep]));
   return parts;
 }
-<<<<<<< HEAD
-function putTree(kit, M, k, back) {
+function putTree(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {TreeKind} */ k, /** @type {boolean} */ back) {
   treeParts(k).forEach(([geo, hex], i) => {
     const piece = stand(paint(geo, hex, i), k.x, k.z, -0.1, k.x * 5);
     piece.userData.fadeTree = `${k.x},${k.z}`; // (junglefade.js: which tree a trunk or a clump of leaves is)
     kit.put(back ? 'treeBack' : 'tree', M.paint, piece, { noCast: back });
   });
-=======
-function putTree(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {TreeKind} */ k, /** @type {boolean} */ back) {
-  treeParts(k).forEach(([geo, hex], i) => kit.put(back ? 'treeBack' : 'tree', M.paint, stand(paint(geo, hex, i), k.x, k.z, -0.1, k.x * 5), { noCast: back }));
->>>>>>> origin/main
 }
 export function drawTrees(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   const trees = P.scatterTrees();
