@@ -14,7 +14,7 @@ import '../src/world/moonstagerover.js';
 const GROUPS = ['base', 'hill', 'launch', 'rover'];
 const rows = (g) => ST.decorRows[g];
 const lists = (lite = false) => Object.fromEntries(GROUPS.map((g) => [g, decorList(g, rows(g), lite)]));
-const FLAT = new Set(['cable', 'trail']);
+const FLAT = new Set(['cable', 'trail', 'shade']);
 
 describe('the Moon decor plan', () => {
   it('every group has a seed, rows and a good share of its rows placed', () => {
