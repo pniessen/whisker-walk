@@ -1,10 +1,7 @@
 {
   "src/cat/model.js::buildCat": 1196,
   "src/game/crossing.js::createCrossing": 393,
-  "src/game/interactions.js::createInteractions": 465,
-  "src/game/interactions.js::handleInteract": 355,
   "src/game/rooms.js::createRooms": 368,
   "src/game/walk.js::createWalkLifecycle": 945,
-  "src/game/walk.js::startWalk": 346,
-  "src/traversallive.js::createTraversalLive": 431
+  "src/game/walk.js::startWalk": 346
 }
