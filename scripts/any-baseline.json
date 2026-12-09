@@ -1,5 +1,5 @@
 {
-  "total": 613,
+  "total": 610,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -204,7 +204,6 @@
     "src/world/holidaydecor.js": 4,
     "src/world/holidayfinds.js": 3,
     "src/world/house.js": 1,
-    "src/world/housealive.js": 1,
     "src/world/housefest.js": 1,
     "src/world/housefinds.js": 1,
     "src/world/houseglow.js": 2,
@@ -267,7 +266,6 @@
     "src/world/moonroverlive.js": 1,
     "src/world/moonzones.js": 1,
     "src/world/moor.js": 2,
-    "src/world/moorbeauty.js": 2,
     "src/world/moornorth.js": 5,
     "src/world/narrows.js": 1,
     "src/world/oldhousefront.js": 1,
