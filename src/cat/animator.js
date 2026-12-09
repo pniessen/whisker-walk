@@ -207,7 +207,7 @@ const ROLL = {
 // amount (0..1) scales the 'shake' only (the swimming shake's envelope);
 // every other state ignores it. jump (0..1): how far through the pounce's air or the landing (cat/jumppose.js).
 /** @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed */ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1, jump = /** @type {number | undefined} */ (undefined)) {
-  pose(cat, state, t, moveSpeed, reducedMotion, amount, jump); turnCat(cat, state, t, moveSpeed, reducedMotion); // bent as its heading turns (cat/turn.js)
+  pose(cat, state, t, moveSpeed, reducedMotion, amount, jump); stretchEase?.(cat, state, idleClock(cat, t), reducedMotion); turnCat(cat, state, t, moveSpeed, reducedMotion); // bent as its heading turns (cat/turn.js)
   strideLegs(cat.userData.parts.legs); landGive?.(cat, state, reducedMotion); // a walking leg bends as it swings forward (round 4); a landing's legs give
   // Hagrid's fight wings (henfight.js): shown in a hen state, put away otherwise.
   if (cat.userData.breed === 'hagrid') syncHenRig(cat, state);
@@ -897,7 +897,7 @@ let jumpPose = /** @type {null | ((cat: THREE.Object3D, state: string, u: number
 export const setJumpPose = (/** @type {typeof jumpPose} */ fn, /** @type {typeof landGive} */ give = null) => { jumpPose = fn; landGive = give; };
 let idleLife = /** @type {null | ((cat: THREE.Object3D, state: string, t: number, moveSpeed: number, reducedMotion: boolean) => void)} */ (null), idleClock = (/** @type {THREE.Object3D} */ cat, /** @type {number} */ t) => t; // the idle life (cat/idlelife.js), installed at start-up (main.js); tests pin the pose without it; idleClock: a cat's own time for its resting rhythms
 export const setIdleLife = (/** @type {typeof idleLife} */ fn, /** @type {typeof idleClock} */ clock) => { idleLife = fn; idleClock = clock; };
-let bodyLook = /** @type {typeof idleLife} */ (null); export const setBodyLook = (/** @type {typeof idleLife} */ fn) => { bodyLook = fn; };
+let bodyLook = /** @type {typeof idleLife} */ (null); export const setBodyLook = (/** @type {typeof idleLife} */ fn) => { bodyLook = fn; }; let stretchEase = /** @type {null | ((cat: THREE.Object3D, state: string, bt: number, reducedMotion: boolean) => void)} */ (null); export const setStretchEase = (/** @type {typeof stretchEase} */ fn) => { stretchEase = fn; }; // the wake-up stretch's ease in and out (cat/stretchease.js)
 export const LAND_HEAD = Object.freeze({ dy: -0.075, dz: -0.02, tip: -0.1 });
 
 // The ordinary walk gait's legs, shared by the walk below and the shake (a cat shaking as it walks still walks).
