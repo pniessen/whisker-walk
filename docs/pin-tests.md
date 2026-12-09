@@ -158,8 +158,8 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | customcats.test.js | cat/brain.js, customcats.js, progression.js, ui/dressingroom.js + computed | forbidden text / purity | B | 0 | 1 | 0 | 1 |  |
 | daylight.test.js | game/composer.js, game/walk.js, ground.js, weather.js ...(+1) | exact text/shape of code | C | 1 | 0 | 1 | 0 |  |
 | dencats.test.js | cat/model.js, den.js, dencats.js | text facts | B | 0 | 1 | 0 | 0 |  |
-| denpaneltv.test.js | tv/spotlist.js, tv/fonts.css, tv/tv.css | exact text/shape of code; forbidden text / purity; css rules | A (candidate) | 0 | 2 | 2 | 2 |  |
-| denshoplazy.test.js | game/walk.js, main.js, ui/denshoplazy.js, ui/denshopview.js ...(+1) + computed | exact text/shape of code; forbidden text / purity | C | 2 | 3 | 3 | 5 |  |
+| den.contract.test.js (was denpaneltv) | tv/spotlist.js, tv/fonts.css, tv/tv.css | exact text/shape of code; forbidden text / purity; css rules | A (candidate) | 0 | 2 | 2 | 2 |  |
+| den.contract.test.js (was denshoplazy) | game/walk.js, main.js, ui/denshoplazy.js, ui/denshopview.js ...(+1) + computed | exact text/shape of code; forbidden text / purity | C | 2 | 3 | 3 | 5 |  |
 | diagnostics.sites.test.js | blocklist.js, cloud.js, diagnostics.js, game/nearby.js ...(+4) | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 1 | 4 |  |
 | docks.test.js | climbing.js, crystalpages.js, game/labels.js, game/walk.js ...(+11) | exact text/shape of code | C | 2 | 0 | 10 | 0 |  |
 | dogs.test.js | critters.js, dogs.js, game/walk.js, goals.js ...(+14) + computed | forbidden text / purity | C | 2 | 6 | 0 | 4 |  |
