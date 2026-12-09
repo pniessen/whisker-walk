@@ -1,9 +1,10 @@
 // The world generator (docs/new-world.md): `node scripts/newworld.mjs --id hollow --name "Harvest Hollow" [--desc "..."] [--root DIR] [--dry | --write-golden]`.
 // It writes the steps that are the same for every new world, behind a dev switch (?<id>=1; no catalog row, no map place, no gate, no walks key, no save change):
 //   edits:   src/world/areas.js (loader and entry modules), src/devworlds.js (the switch), scripts/buildjson.mjs (a STAGED_AREAS row), features/worlds.json (the row),
-//            features/editions.json (the line), test/worldmanifest.test.js (KNOWN_GAPS: the tables a dev-switch world has no line in)
+//            features/editions.json (the line), test/worldmanifest.test.js (KNOWN_GAPS: the tables a dev-switch world has no line in), src/coop/table.js (a solo place),
+//            src/world/holidayspots.js (one string of Winter Lights), and the id in the three tests that list every area by hand (gorgelife, holidaylightsdecor, worldwalk.thumbs)
 //   creates: src/world/<id>.js (a bare walkable place), <id>plan.js (the numbers), <id>stages.js and <id>stageb.js (the lazy stage), test/<id>.contract.test.js (the contract stub)
-// It was extracted from the Hollow's own seams commit (bce8eb4f; src/devworlds.js and DEVSWITCH in test/worldmanifest.test.js were its one-off platform pieces), and test/newworld.test.js runs it on a fixture world. It refuses an id that is already a world.
+// It was extracted from the Hollow's own seams commit (bce8eb4f; src/devworlds.js, its one line in walk.js and DEVSWITCH in test/worldmanifest.test.js were its one-off platform pieces), and test/newworld.test.js runs it on a fixture world. It refuses an id that is already a world.
 // Anything it cannot place (a missing anchor) stops it with a message: nothing is written until every edit has a place. It never touches the save, a secret or Supabase.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -51,6 +52,15 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
   if (anchor < 0) throw new Error('features/editions.json: cannot find the den-upstairs line to insert before');
   const line = `    {"id":"world-${id}","kind":"feature","desc":"${desc}","switches":["?${id}"],"default":"off; ?${id}=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},\n`;
   edits['features/editions.json'] = ed.slice(0, anchor) + line + ed.slice(anchor);
+  edits['src/coop/table.js'] = insertInside(read('src/coop/table.js'), 'export const COOP_READY', '\n};', `\n  ${id}: false, // a dev-switch world (?${id}=1, src/devworlds.js): a solo place`, 'src/coop/table.js');
+  edits['src/world/holidayspots.js'] = insertInside(read('src/world/holidayspots.js'), 'export const WINTER_STRINGS = Object.freeze({', '\n});',
+    `\n  // a dev-switch world (src/world/${id}.js): a string of lights across the arrival lane (move it when the place is drawn)\n  ${id}: Object.freeze([\n    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },\n  ]),`, 'src/world/holidayspots.js');
+  // the tests that list every area by hand: each gets the new id in its list (a sorted list stays sorted)
+  const listed = (file, re, fn) => { const t = read(file); if (!re.test(t)) throw new Error(`${file}: cannot find ${re}`); return t.replace(re, fn); };
+  const sortedAdd = (list) => `${list.split(',').map((v) => v.trim()).filter(Boolean).concat(`'${id}'`).sort().join(', ')}`;
+  edits['test/worldwalk.thumbs.test.js'] = listed('test/worldwalk.thumbs.test.js', /(const NO_CARD = new Set\(\[)([^\]]*)(\]\))/, (_m, a, l, c) => `${a}${l}, '${id}'${c}`);
+  edits['test/holidaylightsdecor.test.js'] = listed('test/holidaylightsdecor.test.js', /( {4}Object\.assign\(bounds, \{\n)/, (m) => `${m}      ${id}: sq(30),\n`);
+  edits['test/gorgelife.test.js'] = listed('test/gorgelife.test.js', /(expect\(withLife\((?:false|true)\)\)\.toEqual\(\[)([^\]]*)(\]\))/g, (_m, a, l, c) => `${a}${sortedAdd(l)}${c}`);
   const gaps = ['catalog', 'walks', 'region', 'map', 'layout', 'land', 'icon', 'jobplaces', 'jobloader', 'picture', 'thumb'].map((k) => `${k}: DEVSWITCH('${id}')`);
   const t = read('test/worldmanifest.test.js');
   const gapAt = t.indexOf('const KNOWN_GAPS = {\n');
@@ -170,10 +180,17 @@ export function addedLines(before, after) {
   }
   return { out, lost: [...left.values()].reduce((n, v) => n + v, 0) };
 }
-/** The golden file's text for the fixture world (test/newworld.test.js): the created files whole, and the lines each edited table gained. */
-export function goldenText(result, read) {
-  const added = Object.fromEntries(Object.entries(result.edits).map(([p, t]) => [p, addedLines(read(p), t).out]));
-  return `${JSON.stringify({ creates: result.creates, added }, null, 1)}\n`;
+/** The golden file's text for the fixture world (test/newworld.test.js): the created files whole; for a table the generator only adds lines to, the lines it gained; for a hand list it
+ *  changes in place (the tests that list every area), only how many lines changed (the lines themselves move whenever another world is added). */
+export function goldenText(result, read, id) {
+  const added = {};
+  const inplace = {};
+  for (const [p, t] of Object.entries(result.edits)) {
+    const d = addedLines(read(p), t);
+    if (d.lost === 0) added[p] = d.out;
+    else inplace[p] = d.lost;
+  }
+  return `${JSON.stringify({ id, creates: result.creates, added, inplace }, null, 1)}\n`;
 }
 
 /** Writes a generate() result under `root`. */
@@ -193,7 +210,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const out = generate({ id, name, desc: arg('desc') }, (p) => readFileSync(resolve(root, p), 'utf8'), (p) => existsSync(resolve(root, p)));
     if (process.argv.includes('--write-golden')) { // the fixture world's golden file, from the repo as it is (id and name are the fixture's, so pass --id testmeadow --name "Test Meadow" --desc "Test Meadow (a fixture world)")
-      writeFileSync(resolve(root, 'test/fixtures/newworld-golden.json'), goldenText(out, (p) => readFileSync(resolve(root, p), 'utf8')));
+      writeFileSync(resolve(root, 'test/fixtures/newworld-golden.json'), goldenText(out, (p) => readFileSync(resolve(root, p), 'utf8'), id));
       console.log('test/fixtures/newworld-golden.json rewritten: read the diff.');
     } else if (process.argv.includes('--dry')) console.log([...Object.keys(out.edits).map((p) => `edit   ${p}`), ...Object.keys(out.creates).map((p) => `create ${p}`)].join('\n'));
     else {

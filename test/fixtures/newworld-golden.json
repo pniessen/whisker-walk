@@ -1,4 +1,5 @@
 {
+ "id": "testmeadow",
  "creates": {
   "src/world/testmeadowplan.js": "// =============================================================================\n// TEST MEADOW: THE PLAN. The numbers of the walkable place: pure data and pure functions (no THREE, no clock, no Math.random).\n// testmeadow.js and the stage draw from these; test/testmeadow.contract.test.js reads them. North is -z, east is +x.\n// =============================================================================\n\nexport const TESTMEADOW_NAME = 'Test Meadow';\nexport const TESTMEADOW_BOUNDS = Object.freeze({ minX: -30, maxX: 30, minZ: -30, maxZ: 30 });\nexport const TESTMEADOW_SPAWN = Object.freeze({ x: 0, z: 26 });\n",
   "src/world/testmeadowstages.js": "// Test Meadow's lazy stage (Snowville's way, src/world/snowvillestages.js). The base chunk (testmeadow.js) holds the start; the stage chunk fills ST when it loads, so it is always\n// in before build() runs (the area loader awaits them together, in parallel). Each stage grows under its own budget (STAGED_AREAS in scripts/buildjson.mjs).\n//   testmeadowb: the drawn pieces of the place\n// A slot with nothing in it answers null, so a later milestone never edits testmeadow.js.\nexport const ST = /** @type {{ b?: import('../types/stages.js').StageSlot }} */ ({});\n\nexport const TESTMEADOW_STAGE_MODULES = Object.freeze(['src/world/testmeadowstageb.js']);\n\n/** @type {Promise<typeof ST> | null} */ let loading = null;\n/** Loads the stage; the same promise every time. */\nexport function loadTestmeadowStages() {\n  loading ??= Promise.all([import('./testmeadowstageb.js')]).then(() => ST).catch((e) => { loading = null; throw e; });\n  return loading;\n}\n",
@@ -42,11 +43,27 @@
   "features/editions.json": [
    "    {\"id\":\"world-testmeadow\",\"kind\":\"feature\",\"desc\":\"Test Meadow (a fixture world)\",\"switches\":[\"?testmeadow\"],\"default\":\"off; ?testmeadow=1 starts a solo walk there (a dev switch, not in the menu)\",\"status\":{\"web\":\"flag\",\"ios\":\"flag\",\"android\":\"flag\",\"board\":\"flag\",\"family\":\"flag\",\"swift\":\"missing\"},\"note\":\"swift: not built\"},"
   ],
+  "src/coop/table.js": [
+   "  testmeadow: false, // a dev-switch world (?testmeadow=1, src/devworlds.js): a solo place"
+  ],
+  "src/world/holidayspots.js": [
+   "  // a dev-switch world (src/world/testmeadow.js): a string of lights across the arrival lane (move it when the place is drawn)",
+   "  testmeadow: Object.freeze([",
+   "    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },",
+   "  ]),"
+  ],
+  "test/holidaylightsdecor.test.js": [
+   "      testmeadow: sq(30),"
+  ],
   "test/worldmanifest.test.js": [
    "  testmeadow: { // (scripts/newworld.mjs writes this entry)",
    "    catalog: DEVSWITCH('testmeadow'), walks: DEVSWITCH('testmeadow'), region: DEVSWITCH('testmeadow'), map: DEVSWITCH('testmeadow'), layout: DEVSWITCH('testmeadow'), land: DEVSWITCH('testmeadow'),",
    "    icon: DEVSWITCH('testmeadow'), jobplaces: DEVSWITCH('testmeadow'), jobloader: DEVSWITCH('testmeadow'), picture: DEVSWITCH('testmeadow'), thumb: DEVSWITCH('testmeadow'),",
    "  },"
   ]
+ },
+ "inplace": {
+  "test/worldwalk.thumbs.test.js": 1,
+  "test/gorgelife.test.js": 2
  }
 }
