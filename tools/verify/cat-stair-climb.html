@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat stair climb strips</title>
+<!-- Cat stair climb (cat/stairclimb.js): one stride of the real buildCat() rig walking UP a flight at the Lighthouse stair's
+     pace (STAIR_SPEED), posed by the real animateCat() and, in the AFTER rows, the climb layer laid over it, as
+     traversallive.js late() does on a 'stair' crossing. The cat is pitched to the flight's grade (rail grade 1 in 3.3) on a
+     tread ramp with cleats every 0.45 m that scrolls under her, so a paw that floats or sinks shows against a tread. Rows:
+     BEFORE and AFTER, for each view (the paw gaps are measured in test/catstair.test.js).
+     URL params:
+       frames=10         frames per stride
+       views=side,three  side = from the cat's right, three = 3/4 front-right
+       grade=0.29        the rail's pitch (rad); the Lighthouse's steepest chord is atan(1/3.3)
+       speed=2.4         moveSpeed (traversal.js STAIR_SPEED)
+     window.__ready is true after the first draw; window.__shot(name) redraws and answers name. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { stairClimb } from '/src/cat/stairclimb.js';
+
+  const params = new URLSearchParams(location.search);
+  const frames = Math.max(2, Number(params.get('frames') ?? 10) | 0);
+  const views = (params.get('views') || 'side,three').split(',').filter(Boolean);
+  const grade = Number(params.get('grade') ?? 0.29);
+  const speed = Number(params.get('speed') ?? 2.4);
+  const period = (2 * Math.PI) / (4.5 + speed * 1.4);
+
+  const CW = 210, CH = 190, HEAD = 30, LEFT = 90;
+  const rows = [];
+  for (const v of views) for (const m of ['before', 'after']) rows.push({ view: v, mode: m });
+  const W = LEFT + frames * CW, H = HEAD + rows.length * CH;
+
+  const gl = document.createElement('canvas');
+  const ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+
+  // the flight: a ramp pitched to the grade, her feet on it; cleats every 0.45 m scroll back under her
+  const flight = new THREE.Group();
+  flight.rotation.x = grade; // nose-up: she faces -z, the ramp rises toward -z
+  scene.add(flight);
+  const ramp = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 6), new THREE.MeshLambertMaterial({ color: 0xc9b99a }));
+  ramp.position.y = -0.02;
+  flight.add(ramp);
+  const cleats = [];
+  const cleatMat = new THREE.MeshLambertMaterial({ color: 0x7a5c3a });
+  for (let i = 0; i < 14; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.03, 0.06), cleatMat); c.position.y = 0.012; flight.add(c); cleats.push(c); }
+  const cats = { before: buildCat('tabby'), after: buildCat('tabby') };
+  for (const c of Object.values(cats)) { c.visible = false; flight.add(c); }
+
+  const camera = new THREE.PerspectiveCamera(26, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(0, 0.32, -0.1);
+  const DIRS = { side: [1, 0.05, 0], three: [0.65, 0.3, -0.75] };
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+
+  // one stride at 4 sub-steps a frame on a running clock (the layer's easing and the gait's phase both run on)
+  const DT = period / frames / 4;
+  const poses = { before: [], after: [] };
+  const sim = (mode) => {
+    const cat = cats[mode], out = poses[mode];
+    let t = 3;
+    for (let k = 0; k < 40; k++) { t += DT; animateCat(cat, 'follow', t, speed); if (mode === 'after') stairClimb(cat, DT, t, false, grade, speed); }
+    for (let f = 0; f < frames; f++) {
+      for (let k = 0; k < 4; k++) { t += DT; animateCat(cat, 'follow', t, speed); if (mode === 'after') stairClimb(cat, DT, t, false, grade, speed); }
+      out.push({ t, parts: [cat.userData.parts.body, cat.userData.parts.head, cat.userData.parts.tail, ...cat.userData.parts.legs, ...cat.userData.parts.tailPivots].map((o) => [o, o.position.clone(), o.rotation.clone(), o.scale.clone()]) });
+    }
+  };
+  sim('before'); sim('after');
+
+  function draw() {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+    renderer.setClearColor(0xffffff); renderer.clear();
+    ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = '#222';
+    ctx.fillText(`cat stair climb: grade ${grade} rad, ${speed} m/s, one stride in ${frames} frames (rows: before = the plain gait, after = the climb layer)`, 8, 18);
+    rows.forEach((row, ri) => {
+      const cat = cats[row.mode];
+      for (const c of Object.values(cats)) c.visible = c === cat;
+      ctx.fillText(`${row.view} ${row.mode}`, 8, HEAD + ri * CH + 18);
+      for (let f = 0; f < frames; f++) {
+        const p = poses[row.mode][f];
+        for (const [o, pos, rot, sc] of p.parts) { o.position.copy(pos); o.rotation.copy(rot); o.scale.copy(sc); }
+        const dist = (f / frames) * (speed * period) * Math.cos(grade); // the flight scrolls back under her
+        cleats.forEach((c, i) => { c.position.z = -(((i * 0.45 - dist) % 6.3) + 6.3) % 6.3 + 3.1; });
+        const x = LEFT + f * CW, y = H - HEAD - (ri + 1) * CH;
+        renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+        renderer.setClearColor(0xe8eaed); renderer.clear();
+        const d = DIRS[row.view];
+        const c = new THREE.Vector3(0, 0, 0).applyMatrix4(flight.matrixWorld);
+        camera.position.set(c.x + d[0] * 3.4, c.y + target.y + d[1] * 3.4, c.z + d[2] * 3.4);
+        camera.lookAt(c.x, c.y + target.y, c.z + target.z);
+        renderer.render(scene, camera);
+      }
+    });
+  }
+
+  draw();
+  window.__ready = true;
+  window.__shot = (name) => { draw(); return name; };
+</script>
+</body>
+</html>

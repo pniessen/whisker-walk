@@ -1,5 +1,5 @@
 // First-walk text fixes (fun review 2026-12, item 11): "1/6" is explained the first time, in both word sets; the seal ride's line is not given a lead;
-// the Reef's soft line ("Hold on! Steer gently…") stands under the rank pill.
+// the Reef's soft line ("Hold on! Steer gently…") stands under the points pill.
 import './helpers/jobtools.js';
 import { describe, it, expect } from 'vitest';
 import { feedToast } from '../src/game/straycare.js';
@@ -32,10 +32,10 @@ describe('the seal ride', () => {
 
 describe('the Reef\'s soft line', () => {
   const rect = (left, top, right, bottom) => ({ left, right, top, bottom, width: right - left, height: bottom - top });
-  it('stands under the rank pill, not over it', () => {
+  it('stands under the points pill, not over it', () => {
     const el = { style: { top: 'calc(1px)' }, getBoundingClientRect() { const t = this.style.top.endsWith('px') ? parseFloat(this.style.top) : 16; return rect(250, t, 550, t + 22); } };
     const pill = { getBoundingClientRect: () => rect(300, 16, 500, 46) };
-    const doc = { querySelectorAll: (sel) => (sel.split(',').map((x) => x.trim()).includes('.hud-rank') ? [pill] : []) };
+    const doc = { querySelectorAll: (sel) => (sel.split(',').map((x) => x.trim()).includes('.hud-points') ? [pill] : []) };
     placeBelow(el, doc, { innerHeight: 1180 });
     expect(parseFloat(el.style.top)).toBeGreaterThanOrEqual(46);
   });

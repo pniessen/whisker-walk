@@ -13,6 +13,7 @@ import { createHopErrand } from './hop.js';
 import { createSniffErrand } from './sniff.js';
 import { createStalkErrand } from './stalk.js';
 import { createBraveErrand } from './brave.js';
+import { nearAny } from '../game/stepnear.js';
 import { ERRAND_REPEAT, AWARDS } from '../discoveries.js';
 import { phrase } from '../clanphrases.js';
 
@@ -119,6 +120,13 @@ export function createWalkErrands(
     sniff,
     stalk,
     brave,
+    // an errand under way and what it is about in reach (game/stepnear.js); a race or a hop course is all one step
+    near(/** @type {{ x: number, z: number }} */ at) {
+      const on = (/** @type {{ state?: string } | null} */ e) => e?.state === 'running';
+      const spots = ERRAND_SPOTS[place];
+      return on(race) || on(hop) || (on(lend) && nearAny(at, [lend?.point()])) || (on(sniff) && nearAny(at, [sniff?.target()]))
+        || (on(stalk) && nearAny(at, [spots.stalk?.to ?? spots.stalk])) || (on(brave) && nearAny(at, [brave?.goal.position]));
+    },
     update(/** @type {number} */ dt) { for (const e of others) e?.update(dt); syncRows(); },
     dispose() { for (const e of others) e?.dispose(); },
   };

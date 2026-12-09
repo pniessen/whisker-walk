@@ -6,6 +6,7 @@
 // drawn whether or not the chapter is due, until the dam is opened (dam.js has that walk too).
 import * as THREE from 'three';
 import { litMaterial } from '../../render/materials.js';
+import { cuesOn } from '../../cues.js';
 import { createChapter, createLadder, createClue, createWay } from './core.js';
 import { createActor, pointer } from './actors.js';
 import { createStandoff } from './cast.js';
@@ -223,8 +224,16 @@ function build(host, due) {
       for (const { side, mesh } of marks) {
         const at = standoff[side][0].group.position;
         mesh.position.set(at.x, at.y + 1.05, at.z);
-        mesh.visible = stage === 'stand' && !calmed.has(side);
+        mesh.visible = !cuesOn() && stage === 'stand' && !calmed.has(side);
       }
+    },
+    // what the open step wants of her, for the cue marks (?cues=1)
+    cue() {
+      const lead0 = runner.group.position;
+      if (stage === 'meet') return { key: 'meet', goal: lead0, caller: lead0, n: said };
+      if (stage === 'race') return { key: 'race', goal: lead0, caller: lead0 };
+      if (stage === 'stand') { const side = /** @type {Side[]} */ (['gale', 'dusk']).find((s) => !calmed.has(s)); const at = side ? standoff[side][0].group.position : null; return { key: `stand${calmed.size}`, goal: at, caller: at }; }
+      return stage === 'slap' ? { key: 'slap', goal: RINGS, take: [RINGS] } : null;
     },
     soFar() {
       if (stage === 'meet') return said ? [words.nowListen()] : null;

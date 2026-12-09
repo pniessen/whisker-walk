@@ -65,7 +65,7 @@ export function createHarness(frame) {
   // ---- loading and starting a walk -----------------------------------------------------------------------------------
   async function load({ place, url = '/', save } = {}) {
     autoOk = false;
-    frame.src = url;
+    frame.src = url + (new URLSearchParams(location.search).get('cues') === '1' ? (url.includes('?') ? '&' : '?') + 'cues=1' : '');
     await sleep(500);
     await until(() => ww()?.progression && button(/Explore/), 'the home screen', 90000);
     const p = ww().progression;

@@ -12,7 +12,7 @@ import { track } from '../diagnostics.js';
 import { jobText } from './jobtext.js';
 import { finishJob, payJob } from './finish.js';
 import { createJobBox } from './jobbox.js';
-import { jobPeopleKit, jobTwoKit } from './places/registry.js';
+import { jobPeopleKit, jobTwoKit, jobCueKit } from './places/registry.js';
 import { ENDINGS, registerEnding, HUSH } from './shared.js';
 import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
@@ -140,8 +140,8 @@ function buildJob(ctx, undo) {
 
   const cues = createCueSounds(ctx.audio);
   undo.push(() => cues.dispose());
-  const sparkle = createSparkle(scene, { reduced });
-  undo.push(() => sparkle.dispose());
+  const cue = jobCueKit()?.createCueJob({ scene, reduced }) ?? null, sparkle = cue?.sparkle ?? createSparkle(scene, { reduced }); // cue: the cue language's marks and ladder (?cues=1), in place of the sparkle and the three rungs
+  undo.push(() => sparkle.dispose(), () => cue?.dispose());
   const clock = createLadder();
   const ladder = createLadderLive({ session, sparkle, cues, scent: session.scent, seed, clock: () => now, player });
   const box = createJobBox(ctx.hudRoot, { reduced, onTap: () => api.ask() });
@@ -163,7 +163,7 @@ function buildJob(ctx, undo) {
   const makePeople = ctx.people ?? jobPeopleKit(); // (the walk's own pack, else the one a place with a person loaded: places/registry.js)
   const actorCtx = { scene, people: typeof makePeople === 'function' ? () => (crowd ??= makePeople({ camera: ctx.camera, reducedMotion: reduced })) : makePeople, reducedMotion: reduced, groundY };
   const tickCrowd = () => { if (crowd && ctx.camera) { try { crowd.update(); } catch (err) { ctx.note?.('job', err); } } };
-  const kctx = { camera: ctx.camera, session, player, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state, resumed: !!ctx.saved, glance: /** @type {((stops: object[]) => boolean) | undefined} */ (undefined) };
+  const kctx = { cue: !!cue, camera: ctx.camera, session, player, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state, resumed: !!ctx.saved, glance: /** @type {((stops: object[]) => boolean) | undefined} */ (undefined) };
 
   // recipe.cast: the characters that span steps (Old Salty, the mother cat), built now, before the glimpse, and alive until the ending starts.
   // An ending may adopt some (ctx.cast.adopt(who) -> the actor) and then owns them: they are freed when the ending is.
@@ -176,7 +176,7 @@ function buildJob(ctx, undo) {
 
   function leaveStep(reason) {
     if (stepIndex < 0) return;
-    two?.close();
+    two?.close(); cue?.close(reason);
     ladder.clear();
     clock.reset();
     session.notice = null;
@@ -198,7 +198,7 @@ function buildJob(ctx, undo) {
     showBox();
     if (!step || two?.open(i)) return;
     handle = enterKind(kctx, step, i);
-    beacon = handle.beacon;
+    beacon = handle.beacon; cue?.open(kctx, recipe, i, handle, !(ctx.progression?.state?.jobs?.done?.[recipe.id] > 0));
   }
 
   // ---- facts ------------------------------------------------------------------------
@@ -282,7 +282,7 @@ function buildJob(ctx, undo) {
   function tickJob(dt, t, catPos, camera) {
     now = t;
     cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-/** @type {NonNullable<typeof dir>} */ (dir).x, -/** @type {NonNullable<typeof dir>} */ (dir).z)) : 0));
-    sparkle.update(dt);
+    sparkle.update(dt); cue?.tick(dt);
     tickCrowd();
     if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
     if (finishing) {
@@ -333,7 +333,7 @@ function buildJob(ctx, undo) {
     else if (trotting) { trotting = false; best = d; } // what the trot gained is absorbed
     else if (d <= best - LADDER.closer) { best = d; progressed = true; }
     else if (d < best) { /* closer, but not by enough to count yet: keep the old best */ }
-    const paused = !!(session.fair?.riding || session.rest);
+    const paused = !!(session.fair?.riding || session.rest || session.chasing); if (cue) { cue.update(dt, f.cat, paused); return; } // the cue ladder: its own progress rules, one set of timings
     const rung = clock.tick(dt, { progressed, paused, playerMoving: !!player?.inputActive });
     if (rung !== lastRung) { topRung = Math.max(topRung, rung); lastRung = rung; ladder.apply(rung, step, beacon, askCount); }
     ladder.update(dt);
@@ -348,15 +348,16 @@ function buildJob(ctx, undo) {
     get active() { return active && !disposed; },
     get done() { return run.done || finished; },
     get over() { return finished; }, // the finish box has come and gone: nothing of the job is on screen any more
-    get rung() { return clock.rung; },
+    get rung() { return cue ? cue.rung : clock.rung; },
     recipe, run, premiseText,
-    // The walk asks (game/interactions.js): should the bystanders' offers (a nose touch, a nibble, a mark) keep quiet where the cat is?
-    hush: (cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState),
+    hush: (cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState), // the walk asks: should the bystanders' offers (a nose touch, a nibble, a mark) keep quiet where the cat is?
+    near: (/** @type {{ x: number, z: number }} */ cat) => api.active && stepIndex >= 0 && jobHush(recipe.steps[stepIndex], cat, null, handle?.moverState), // an open step's target in reach (game/stepnear.js)
     ask(clueOnly) {
       if (disposed || !active || stepIndex < 0) return;
       if (two?.holding) { two.ask(); return; }
       if (!clueOnly && handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
       askCount += 1; if (!clueOnly) answerPress(recipe, stepIndex, handle, session, cues, now);
+      if (cue) { cue.ask(); topRung = Math.max(topRung, cue.rung); return; }
       clock.ask();
       topRung = Math.max(topRung, 3);
       lastRung = 3;
@@ -392,7 +393,7 @@ function buildJob(ctx, undo) {
       const safe = (f) => { try { f(); } catch (err) { try { ctx.note?.('job', err); } catch { /* ignore */ } } }; // one part failing to go must not leave the rest (the camera hold, the sparkle) up
       safe(() => { if (!paid) { jobLog.jobEnd({ job: recipe.id, outcome: 'left' }); track('job', { id: recipe.id, out: 'left', step: stepIndex }); } });
       safe(() => leaveStep('left'));
-      safe(() => two?.dispose());
+      safe(() => two?.dispose()); safe(() => cue?.dispose());
       safe(() => { glimpseLive?.dispose(); }); glimpseLive = null;
       safe(() => { ending?.dispose?.(); }); ending = null;
       safe(() => cast.dispose());

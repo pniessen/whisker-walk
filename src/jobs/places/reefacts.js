@@ -10,6 +10,7 @@ import { registerEnding } from '../shared.js';
 import { createAdoptActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
+import { cuesOn } from '../../cues.js';
 import { bake, prismTris, glowMesh, freeProp } from './docksprops.js';
 import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE, LURE_ROUTE, DIVER_FROM, TRAIL_FROM } from './reefdata.js';
 
@@ -517,7 +518,7 @@ function paradeEnding(ctx) {
 const glassbeam = {
   enter(k, step) {
     const at = step.beacon.at, y = gy(k, at.x, at.z);
-    const beam = glowMesh(blob(1.6), 0xa070ff, 0.5); beam.scale.set(1, 16, 1); beam.material.fog = false; beam.position.set(at.x, y + 8, at.z);
+    const beam = glowMesh(blob(1.6), 0xa070ff, 0.5); beam.scale.set(1, 16, 1); beam.material.fog = false; beam.position.set(at.x, y + 8, at.z); beam.visible = !cuesOn(); // (?cues=1: only the Pillar stands tall)
     const halo = glowMesh(blob(1.4), 0xe6d2ff, 0.5); halo.material.fog = false; halo.position.set(at.x, y + 0.9, at.z);
     k.scene.add(beam, halo);
     const n = 16, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry();

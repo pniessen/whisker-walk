@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { litMaterial } from './render/materials.js';
 import { FLAT_GROUND } from './ground.js';
+import { MOUTH, placeInMouth, leaveMouth } from './carrylook.js';
+export { MOUTH, placeInMouth };
 
 // =============================================================================
 // Carryables — the things a cat can pick up in its mouth (v21 Stream 3b).
@@ -14,12 +16,6 @@ import { FLAT_GROUND } from './ground.js';
 // Each mesh and material is created per item and disposed once in dispose()
 // (the goldmice.js pattern).
 // =============================================================================
-
-// In the head's local space: just below and in front of the nose.
-export const MOUTH = new THREE.Vector3(0, -0.08, -0.24);
-const HEADLESS_LIFT = 0.3; // metres above the holder's position when it has no head
-
-const _tmp = new THREE.Vector3();
 
 function mesh(geo, mat, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, mat);
@@ -142,22 +138,6 @@ function collect(root, geos, mats) {
 // createCarryables(scene, list) — list is [{ id, kind, x, z }] (propsFor's
 // carryables). Items start on the ground at their home.
 // Gorge part 1: items rest on `ground` (FLAT_GROUND: y 0), at home and put down.
-// placeInMouth(mesh, holder): puts `mesh` at the holder's mouth (its head's
-// MOUTH point, turned with the head), or just above a headless holder. The
-// found yarn ball (game/avatar.js) is held the same way.
-export function placeInMouth(mesh, holder) {
-  const head = holder.userData?.parts?.head;
-  if (head) {
-    head.updateWorldMatrix(true, false);
-    head.localToWorld(mesh.position.copy(MOUTH));
-    head.getWorldQuaternion(mesh.quaternion);
-  } else {
-    holder.updateWorldMatrix(true, false);
-    holder.getWorldPosition(_tmp);
-    mesh.position.set(_tmp.x, _tmp.y + HEADLESS_LIFT, _tmp.z);
-  }
-}
-
 export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   const items = [];
   const byId = new Map();
@@ -180,6 +160,7 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
   function place(item, x, z) {
     item.onGround = true;
     item.holder = null;
+    leaveMouth(item.mesh);
     item.mesh.position.set(x, ground.y(x, z) + item.lift, z);
     item.mesh.quaternion.identity();
     item.mesh.visible = true;
@@ -187,6 +168,7 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
 
   return {
     list: items,
+    placeInMouth, leaveMouth, // (carrylook.js, for a place's own mission whose chunk may import its own files alone: the Moon's errands, the Sealab's fuses)
     // One more thing, made after the walk began and out of sight until it is
     // put somewhere (placeAt): a job's own item (the Farm's straw hat). `job`
     // marks it as this device's alone: it is never sent to a co-walker and
@@ -207,12 +189,12 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
       place(it, x, z);
       it.onGround = false;
     },
-    // The nearest item lying on the ground within maxDist (horizontal), or null.
-    nearest(pos, maxDist) {
+    // The nearest item lying on the ground within maxDist (horizontal), or null; `jobOnly`: a job's or a story's own things alone.
+    nearest(pos, maxDist, jobOnly = false) {
       let best = null;
       let bestD = maxDist;
       for (const it of items) {
-        if (!it.onGround) continue;
+        if (!it.onGround || (jobOnly && !it.job)) continue;
         const d = Math.hypot(it.mesh.position.x - pos.x, it.mesh.position.z - pos.z);
         if (d <= bestD) {
           bestD = d;
@@ -239,6 +221,7 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
       it.onGround = false;
       it.holder = null;
       it.mesh.visible = false;
+      leaveMouth(it.mesh);
     },
     update() {
       for (const it of items) {

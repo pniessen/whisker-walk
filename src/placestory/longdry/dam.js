@@ -339,6 +339,11 @@ export function buildDamWalk(host, _due, dam) {
       for (const a of family) a.animate(dt);
       for (const c of carriers) c.cat.animate(dt);
     },
+    // what the open step wants of her, for the cue marks (?cues=1)
+    cue() {
+      if (stage === 'meet') return { key: 'meet', goal: BY_DAM, caller: BY_DAM, n: said };
+      return stage === 'follow' || stage === 'back' ? { key: stage, goal: MIDDLE } : null;
+    },
     soFar() {
       if (stage === 'meet') return said ? [words.nowListen()] : null;
       if (stage === 'follow') return [words.nowLead()];
