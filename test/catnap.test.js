@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { setStretchEase } from '../src/cat/animator.js';
+import { setStretchEase, setBodyLook } from '../src/cat/animator.js';
+import { napEase, napRoot } from '../src/cat/napease.js';
 import { stretchEase, stretchShare } from '../src/cat/stretchease.js';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
@@ -227,5 +228,143 @@ describe('the wake-up stretch eases in and out', () => {
     const off = joints(posed('tabby', undefined));
     setStretchEase(stretchEase);
     expect(maxDiff(joints(posed('tabby', undefined)), off)).toBe(0);
+  });
+});
+
+// THE NAP IS SETTLED INTO AND GOT UP FROM (cat motion, look only; cat/napease.js). The pose is the loaf in one frame; the ease
+// carries one number per cat (how far into the loaf, p) and blends every joint between the other pose and the loaf, front end
+// first and head last on the way in over 0.9 s, and the same run back over 0.5 s. Both ends are exactly what the pose writes.
+describe('the nap is settled into and got up from', () => {
+  const DT = 1 / 60;
+  const EASE_CASES = gridCover(BREEDS.map((b) => [b]), { seed: 'catnap-settle' });
+  const frame = (cat, state, t, reduced = false) => { animateCat(cat, state, t, 0, reduced); cat.updateMatrixWorld(true); };
+  const joints = (cat) => {
+    const { body, head, tail, tailPivots, legs, underside } = cat.userData.parts;
+    return [
+      ...[body, head, tail, ...tailPivots, ...legs].flatMap((o) => [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, ...o.scale.toArray()]),
+      ...(underside ? [...underside.scale.toArray(), underside.userData.drop, underside.userData.aside, underside.userData.neckUp] : []),
+      ...legs.flatMap((l) => [...(l.children[0]?.geometry?.attributes.position.array ?? [])]),
+    ];
+  };
+  const maxDiff = (a, b) => a.reduce((m, x, i) => Math.max(m, Math.abs(x - b[i])), 0);
+  const watch = (cat) => { const { body, head } = cat.userData.parts; return [body.position.y, body.scale.x, body.scale.y, body.scale.z, head.position.x, head.position.y, head.position.z]; };
+  const root = (cat, state) => napRoot(cat, state);
+  // today's pose in one frame (no ease installed), for comparing against
+  const plain = (b, state, t) => { const c = buildCat(b); setStretchEase(null); setBodyLook(null); frame(c, state, t); setStretchEase(napEase); setBodyLook(root); return joints(c); };
+  // her standing pose, then the nap from 1.0 s on: the values at each frame
+  const entry = (b, seconds, reduced = false) => {
+    const cat = buildCat(b), rows = [];
+    frame(cat, 'follow', 1, reduced);
+    for (let k = 0; k <= Math.round(seconds / DT); k++) { frame(cat, 'nap', 1 + k * DT, reduced); rows.push({ t: k * DT, w: watch(cat), j: joints(cat) }); }
+    return { cat, rows };
+  };
+  beforeAll(() => { setStretchEase(napEase); setBodyLook(root); });
+  afterAll(() => { setStretchEase(null); setBodyLook(null); });
+
+  it.each(EASE_CASES)('%s: at 0 s she is the standing pose, after 0.9 s today\'s loaf exactly', (b) => {
+    const stand = buildCat(b); frame(stand, 'follow', 1);
+    const { cat, rows } = entry(b, 1.0);
+    expect(maxDiff(rows[0].j, joints(stand))).toBeLessThan(1e-6);
+    for (const r of rows.filter((x) => x.t >= 0.9)) expect(maxDiff(r.j, plain(b, 'nap', 1 + r.t))).toBeLessThan(1e-6);
+    expect(cat.userData.napRec.p).toBe(1);
+  }, 60_000);
+
+  it.each(EASE_CASES)('%s: on the way in the drop, squash and head go one way, in steps with no pop', (b) => {
+    const { rows } = entry(b, 1.0);
+    const first = rows[0].w, last = rows[rows.length - 1].w;
+    for (let k = 0; k < 7; k++) {
+      const sign = Math.sign(last[k] - first[k]);
+      for (let i = 1; i < rows.length; i++) {
+        const d = (rows[i].w[k] - rows[i - 1].w[k]) * sign;
+        expect(d, `${b} value ${k} frame ${i} goes toward the loaf (the sleepy breath's 1.5% aside)`).toBeGreaterThan(-0.002);
+        expect(Math.abs(d), `${b} value ${k} frame ${i} steps, not pops`).toBeLessThan(k < 4 ? 0.02 : 0.04); // a pop would be 0.12 (the body) to 0.3 (the head)
+      }
+    }
+    // front end first, head last: at a third of a second the body has gone further than the head
+    const share = (k, i) => (rows[i].w[k] - first[k]) / (last[k] - first[k]);
+    const at = Math.round(0.3 / DT);
+    expect(share(0, at), 'the body is down before the head').toBeGreaterThan(share(5, at) + 0.1);
+  }, 60_000);
+
+  it.each(EASE_CASES)('%s: the way out lifts back to the standing pose over 0.5 s, head first', (b) => {
+    const cat = buildCat(b), rows = [];
+    frame(cat, 'nap', 1);
+    for (let k = 0; k <= 40; k++) { frame(cat, 'follow', 1 + k * DT); rows.push({ t: k * DT, w: watch(cat), j: joints(cat) }); }
+    const stand = buildCat(b); frame(stand, 'follow', 1 + 30 * DT);
+    expect(maxDiff(rows[0].j, plain(b, 'nap', 1))).toBeLessThan(1e-6);
+    expect(maxDiff(rows[Math.round(0.5 / DT)].j, joints(stand))).toBeLessThan(1e-6);
+    const first = rows[0].w, last = rows[rows.length - 1].w;
+    for (let k = 0; k < 7; k++) {
+      const sign = Math.sign(last[k] - first[k]);
+      for (let i = 1; i < rows.length; i++) {
+        const d = (rows[i].w[k] - rows[i - 1].w[k]) * sign;
+        expect(d, `${b} value ${k} frame ${i}`).toBeGreaterThan(-0.002);
+        expect(Math.abs(d), `${b} value ${k} frame ${i} pop`).toBeLessThan(0.07);
+      }
+    }
+    const share = (k, i) => (rows[i].w[k] - first[k]) / (last[k] - first[k]);
+    expect(share(5, 6), 'the head is up before the body').toBeGreaterThan(share(0, 6) + 0.1);
+  }, 60_000);
+
+  it('the same inputs give the same pose', () => {
+    const a = entry('tabby', 0.5), b = entry('tabby', 0.5);
+    expect(maxDiff(a.rows[20].j, b.rows[20].j)).toBe(0);
+  });
+
+  it('a cat that flips idle, nap, idle within a second never pops', () => {
+    const cat = buildCat('tabby');
+    let prev = null, t = 1;
+    const worst = [0, 0, 0];
+    const run = (state, seconds) => {
+      for (let k = 0; k < Math.round(seconds / DT); k++, t += DT) {
+        frame(cat, state, t);
+        const { body, head } = cat.userData.parts, now = [body.position.y, body.scale.y, head.position.y];
+        if (prev) now.forEach((x, i) => { worst[i] = Math.max(worst[i], Math.abs(x - prev[i])); });
+        prev = now;
+      }
+    };
+    run('follow', 0.3); run('nap', 0.4); run('follow', 0.2); run('nap', 0.5); run('follow', 0.4); run('nap', 1.2);
+    expect(worst[0], 'body y').toBeLessThan(0.025);
+    expect(worst[1], 'body scale y').toBeLessThan(0.015);
+    expect(worst[2], 'head y').toBeLessThan(0.05);
+  });
+
+  it('waking into the stretch goes on from the loaf, and the cat group never moves', () => {
+    setStretchEase((cat, state, bt, rm) => { stretchEase(cat, state, bt, rm); napEase(cat, state, bt, rm); });
+    const cat = buildCat('tabby');
+    cat.position.set(3, 0.5, -2); cat.rotation.y = 1.1;
+    frame(cat, 'nap', 1);
+    let prev = watch(cat), worst = 0;
+    for (let k = 0; k <= 60; k++) {
+      cat.userData.stretchT = k / 60;
+      frame(cat, 'stretch', 1 + k * DT);
+      worst = Math.max(worst, Math.abs(cat.userData.parts.body.position.y - prev[0]), Math.abs(cat.userData.parts.head.position.y - prev[5]) / 2);
+      prev = watch(cat);
+    }
+    setStretchEase(napEase);
+    expect(worst).toBeLessThan(0.03);
+    expect(cat.position.toArray()).toEqual([3, 0.5, -2]);
+    expect(cat.rotation.y).toBe(1.1);
+  });
+
+  it('reduced motion keeps the one-frame switch, in and out', () => {
+    const cat = buildCat('tabby');
+    frame(cat, 'follow', 1, true); frame(cat, 'nap', 1.01, true);
+    expect(maxDiff(joints(cat), plain('tabby', 'nap', 1.01))).toBeLessThan(1e-6);
+    frame(cat, 'follow', 1.02, true);
+    expect(maxDiff(joints(cat), plain('tabby', 'follow', 1.02))).toBeLessThan(1e-6);
+  });
+
+  it('Hagrid (no folds) keeps the one-frame switch', () => {
+    const cat = buildCat('hagrid');
+    frame(cat, 'follow', 1); frame(cat, 'nap', 1.01);
+    expect(cat.userData.napRec).toBeUndefined();
+    expect(maxDiff(joints(cat), plain('hagrid', 'nap', 1.01))).toBe(0);
+  });
+
+  it('a cat whose first frame is a nap is the loaf at once', () => {
+    const cat = buildCat('tabby');
+    frame(cat, 'nap', 5);
+    expect(maxDiff(joints(cat), plain('tabby', 'nap', 5))).toBe(0);
   });
 });
