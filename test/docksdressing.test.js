@@ -24,6 +24,12 @@ const { GOLD_MICE } = await import('../src/goldmice.js');
 const { propsFor } = await import('../src/propsets.js');
 const { DISCS } = await import('../src/rivalclans.js');
 const dressing = await import('../src/world/docksdressing.js');
+const harbour = await import('../src/world/docksharbour.js');
+const jobSpots = await import('../src/jobs/places/docksdata.js');
+const storySpots = await import('../src/placestory/docks/layout.js');
+const { DOCKS_SPOTS } = await import('../src/foundwear/spots/docks.js');
+const { yarnSpotsFor } = await import('../src/propsets.js');
+const { CUE } = await import('../src/cues.js');
 
 // waterlooks.test.js's drawsOf: the cat and the contact shadows warm the
 // shared caches first, uncounted.
@@ -636,5 +642,118 @@ describe('docks dressing', () => {
     expect(shader.vertexShader).toContain('attribute vec4 aGull;');
     expect(shader.vertexShader).toContain('objectNormal = gTurn * objectNormal;');
     expect(shader.vertexShader).toContain('transformed.y += gullLift(aGull);');
+  });
+});
+
+// Harbour things at cat height (src/world/docksharbour.js, DCK-3 and DCK-4).
+describe('docks harbour things', () => {
+  const flat = (low) => harbour.harbourParts(low).flatMap((g) => [...g.attributes.position.array, ...g.attributes.color.array]);
+  const verts = (low) => harbour.harbourParts(low).reduce((n, g) => n + g.attributes.position.count, 0);
+  const propsOf = (opts) => {
+    const scene = new THREE.Scene();
+    WORLDS.docks.build(scene, opts);
+    return scene.getObjectByName('docksDressing');
+  };
+
+  it('lays the same layout every time and draws no Math.random', () => {
+    const real = Math.random;
+    let draws = 0, a, b;
+    // geometries take a uuid each (dressDocks builds them on its local stream);
+    // the LAYOUT must not depend on what Math.random answers
+    Math.random = () => { draws++; return draws % 7 / 7; };
+    try { a = flat(false); b = flat(false); } finally { Math.random = real; }
+    expect(a).toEqual(b);
+  });
+
+  it('is folded into the props mesh: no mesh of its own, and LOW draws less', () => {
+    const high = propsOf(), low = propsOf({ water: { quality: { name: 'low', rung: 3 } } });
+    expect(high.children).toEqual([]);
+    expect(high.geometry.attributes.position.count - low.geometry.attributes.position.count).toBe(verts(false) - verts(true));
+    expect(verts(true)).toBeLessThan(verts(false) * 0.8);
+    expect(verts(false) / 3).toBeLessThan(2400);
+  }, 120_000);
+
+  it('moves only the drips and feathers, in the shader; still under reduced motion, nothing rewritten per frame', () => {
+    const props = propsOf();
+    const a = props.geometry.attributes.aLife;
+    const kinds = new Set();
+    for (let i = 0; i < a.count; i++) kinds.add(Math.floor(a.getW(i)));
+    expect([...kinds].sort()).toEqual([0, 1, 2, 3]);
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader };
+    props.material.onBeforeCompile(shader);
+    expect(shader.vertexShader).toContain('if (aLife.w > 0.5) transformed = harbourMove(transformed, aLife, uGullTime);');
+    const versions = () => Object.values(props.geometry.attributes).map((x) => x.version);
+    const before = versions();
+    props.onBeforeRender();
+    expect(versions()).toEqual(before);
+    const still = propsOf({ water: { reducedMotion: true } });
+    expect(still.material.onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+    // a still feather lies on the cobbles
+    for (const f of harbour.FEATHERS) {
+      const p = still.geometry.attributes.position, l = still.geometry.attributes.aLife;
+      for (let i = 0; i < p.count; i++) {
+        if (Math.floor(l.getW(i)) === 3 && Math.hypot(l.getX(i) - f.x, l.getZ(i) - f.z) < 0.01) expect(p.getY(i)).toBeLessThan(0.07);
+      }
+    }
+  }, 120_000);
+
+  it('paints boards and stencils flat on things that are really there', () => {
+    const scene = new THREE.Scene();
+    WORLDS.docks.build(scene);
+    scene.updateMatrixWorld(true);
+    const solid = scene.children.filter((c) => !c.userData.dressing);
+    const ray = new THREE.Raycaster();
+    const bad = [];
+    for (const [list, slack] of [[harbour.BOARDS, 0.16], [harbour.stencilsOf(), 0.02]]) {
+      for (const f of list) {
+        const n = new THREE.Vector3(Math.sin(f.yaw), 0, Math.cos(f.yaw));
+        ray.set(new THREE.Vector3(f.x, f.y, f.z).addScaledVector(n, 0.4), n.clone().negate());
+        const hit = ray.intersectObjects(solid, true)[0];
+        // never sunk into the thing, never hanging more than `slack` off it
+        if (!hit || hit.distance < 0.37 || hit.distance > 0.4 + slack) bad.push(`${f.pic} at ${f.x.toFixed(2)},${f.z.toFixed(2)}: ${hit?.distance}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  }, 120_000);
+
+  it('keeps the coils low and clear of every job and story spot', () => {
+    const points = [];
+    const walk = (v) => {
+      if (!v || typeof v !== 'object') return;
+      if (Number.isFinite(v.x) && Number.isFinite(v.z)) points.push(v);
+      Object.values(v).forEach(walk);
+    };
+    walk({ ...jobSpots });
+    walk({ ...storySpots });
+    walk(DOCKS_SPOTS);
+    walk(yarnSpotsFor('docks'));
+    expect(points.length).toBeGreaterThan(60);
+    // the supper's way between its corners, too
+    for (let i = 1; i < storySpots.PATH.length; i++) {
+      const a = storySpots.PATH[i - 1], b = storySpots.PATH[i];
+      for (let t = 0.1; t < 1; t += 0.1) points.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+    }
+    const bad = [];
+    for (const c of harbour.COILS) {
+      for (const p of points) if (Math.hypot(p.x - c.x, p.z - c.z) < harbour.COIL_R + 0.8) bad.push(`coil ${c.x},${c.z} by ${p.x},${p.z}`);
+    }
+    expect(bad).toEqual([]);
+    for (const g of harbour.harbourParts()) {
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const near = harbour.COILS.some((c) => Math.hypot(p.getX(i) - c.x, p.getZ(i) - c.z) <= harbour.COIL_R);
+        if (near) expect(p.getY(i)).toBeLessThan(0.25);
+      }
+    }
+  });
+
+  it('uses neither the cue gold nor the cue colours', () => {
+    const cues = Object.values(CUE).map((hex) => new THREE.Color(hex));
+    for (const g of harbour.harbourParts()) {
+      const c = g.attributes.color;
+      for (const k of cues) {
+        expect(Math.hypot(c.getX(0) - k.r, c.getY(0) - k.g, c.getZ(0) - k.b)).toBeGreaterThan(0.1);
+      }
+    }
   });
 });
