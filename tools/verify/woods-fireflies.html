@@ -12,7 +12,7 @@
            --out tools/verify/woods-fireflies-pics/$S-f$F-$SZ --shots view; done; done; done
        node scripts/record-page.mjs --url "http://localhost:5411/tools/verify/woods-fireflies.html?hour=12&spot=clearing" --out tools/verify/woods-fireflies-pics/midday --shots view
      Reduced motion: ?rm=1 turns the game's own setting on, ?spot=start leaves her where the walk starts, and shots head1,head2 look two ways
-     (head2 is turned 35 degrees): the companions must stay in the same place in the world, not in the same place on the screen.
+     (head2 is turned 35 degrees and 3 m further back): the companions must stay in the same place in the world, not in the same place on the screen.
        node scripts/record-page.mjs --url "http://localhost:5411/tools/verify/woods-fireflies.html?rm=1&spot=start" --out tools/verify/woods-fireflies-pics/rm --shots head1,head2
      (the pictures are gitignored). -->
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
@@ -82,7 +82,8 @@
     if (!S?.cat) return name; // the setup failed: the red note on the page says why
     for (let k = 0, n = /^[bc]/.test(name) ? 4 : 14; k < n; k++) { // (a later frame of a strip, shots b and c: only a second on, the camera is already settled) // the chase camera swings round behind her slowly: hold her there until it settles
       const turn = name === 'head2' ? 35 * Math.PI / 180 : 0;
-      const [ax, az] = startAt ?? at;
+      const step = startAt && name === 'head2' ? 3 : 0;
+      const [ax, az] = startAt ? [startAt[0] - step * Math.sin(startYaw), startAt[1] - step * Math.cos(startYaw)] : at;
       S.cat.position.set(ax, S.ground.y(ax, az), az);
       const dx = startAt ? Math.sin(startYaw + turn) : look[0] - at[0], dz = startAt ? Math.cos(startYaw + turn) : look[1] - at[1];
       S.cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
