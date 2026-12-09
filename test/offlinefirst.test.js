@@ -621,7 +621,7 @@ describe('where the network can start', () => {
     }
   });
   it('main.js hands the ungated handle to Delete my online data and to nothing else', () => {
-    const main = read('main.js');
+    const main = read('main.js') + read('boot/systems.js'); // rooms and the nearby search are made in boot/systems.js, lifted out of init()
     expect(main.match(/openCloud/g)).toHaveLength(3); // a comment, the destructure, and onlineDelete
     expect(main).toContain('const { getPsecret, getCloud, openCloud, onlineAllowed, togetherAllowed, sync } = createCloudSync({');
     expect(main).toContain('createOnlineDelete({ MP, pid, getCloud: openCloud, getPsecret, sync, progression })');
@@ -629,7 +629,7 @@ describe('where the network can start', () => {
     expect(main).toContain('progression, getCloud, getPsecret, colonySync, onlineAllowed: togetherAllowed,'); // createRooms
     expect(main).toContain('createHomebaseCloud({ MP, pid, getCloud, getPsecret, onlineAllowed: togetherAllowed, pushProfileNow, blockList })');
     // the wide gate (a name or a linked save) goes to the nearby search and nowhere else
-    expect(main.match(/\bonlineAllowed\b/g)).toHaveLength(5); // a comment, the destructure, rooms, the nearby search, the pets list
+    expect(main.match(/\bonlineAllowed\b/g)).toHaveLength(7); // main.js: a comment, the destructure, the hand-over to the systems block, the pets list; boot/systems.js: its destructure, rooms, the nearby search
     expect(main).toContain("getName: () => progression.state.petName,\n    onlineAllowed,\n  });");
     expect(read('boot/overlayclicks.js')).toContain('sync.autoSync(); // fire-and-forget; no-op when unlinked/offline'); // moved out of init() in main.js (review F)
     // (main.js calling fetch() itself is test/frameorder.test.js's: it boots
