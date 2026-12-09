@@ -89,7 +89,7 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 34 | MOR-2 | 1.5 | H/M | Moor cloud shadows sliding over the ground |
 | 35 | G-1 | 1.5 | H/M | Shared water sparkle shader (all water areas; touches shared files) |
 | 36 | GRG-2 | 2.0 | M/S | Gorge hanging ferns and vines in crevices |
-| 37 | MOR-3 | 2.0 | M/S | Moor standing stones and cairns |
+| 37 | ~~MOR-3~~ | done | M/S | Done 2026-12-09: Moor waymark cairns and a ring of low standing stones (`moorbeauty.js`, under the 0.35 m low-prop ceiling); MOR-1 (heather, parked by the owner) and MOR-2 (a shader, H/M) not done |
 | 38 | ~~MKT-4~~ | done | M/S | ~~Market pigeons and crumbs~~ Done already: section 8 |
 | 39 | ~~REF-3~~ | 2.0 | M/S | ~~Reef wreck dressing, in the wreck stage chunk~~ Done: section 8 |
 | 40 | REF-4 | 2.0 | M/S | Reef lab dressing, in the lab stage chunk |
