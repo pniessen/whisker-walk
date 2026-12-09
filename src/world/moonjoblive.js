@@ -12,7 +12,7 @@
 // Props are made only for today's errand, never casters, one mesh each, drawn only within PROP_NEAR metres of her (the draw gate).
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 import * as P from './moonplan.js';
@@ -139,6 +139,7 @@ export function createJobLive(ctx) {
   let tray = /** @type {ReturnType<typeof makeTray> | null} */ (null);
   let gloveMesh = /** @type {ReturnType<typeof makeGlove> | null} */ (null);
   let marker = /** @type {ReturnType<typeof makeMarker> | null} */ (null);
+  const post = goalPillar(scene, { rank: 1 }); // ?cues=1: Dot's next post is the Pillar, not a ring of its own
   const later = [];
 
   const active = () => eligible && !done && !disposed;
@@ -210,7 +211,7 @@ export function createJobLive(ctx) {
     return at(spot.x, spot.z, SAY['moon.job.glove']());
   }
 
-  let session0 = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown>, job?: { canClaim?: (id: string) => boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null } | null} */ (null);
+  let session0 = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown>, job?: { canClaim?: (id: string) => boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, carry?: { items?: { placeInMouth?: (mesh: import('three').Object3D, holder: import('three').Object3D) => void, leaveMouth?: (mesh: import('three').Object3D) => void } } } | null} */ (null);
   const presentNow = () => new Set(session0?.collectibleMeshes && typeof session0.collectibleMeshes.keys === 'function' ? [...session0.collectibleMeshes.keys()] : []);
 
   // ---- the action button ----------------------------------------------------------------------------------------------------------
@@ -270,7 +271,8 @@ export function createJobLive(ctx) {
       for (let i = later.length - 1; i >= 0; i--) if (clock >= later[i].at) later.splice(i, 1)[0].fn();
       if (catPos) pos = { x: catPos.x, z: catPos.z, y: catPos.y ?? 0 };
       session0 = session ?? session0;
-      if (!active()) return;
+      if (!active()) { post?.update(dt, null); return; }
+      let postAt = /** @type {{ x: number, y: number, z: number } | null} */ (null);
       if (owed && gate.free() && complete(false)) return;
       if (glove === 'carried' && !gate.free()) glove = 'home';
       if (!told && gate.free() && clock > 2.5) { told = true; const g = goal(); if (g?.line) say('moon-job-today', g.line); }
@@ -296,28 +298,30 @@ export function createJobLive(ctx) {
           marker.visible = near(p);
           marker.position.set(p.x, ground.y(p.x, p.z), p.z);
           marker.scale.setScalar(reducedMotion ? 1 : 1 + 0.06 * Math.sin(clock * 3));
+          if (post) { marker.visible = false; postAt = marker.position; }
         }
       } else if (kind === 'glove' && gloveMesh) {
         if (glove === 'carried' && (base?.state?.carrying ?? null) !== null) glove = 'home'; // a cell in her mouth takes the place: the glove goes back where it lay
         const bob = reducedMotion ? 0 : 0.04 * Math.sin(clock * 1.6);
         if (glove === 'carried' && catPos) {
-          const yaw = session?.cat?.rotation?.y ?? 0;
-          gloveMesh.position.set(catPos.x - Math.sin(yaw) * 0.45, catPos.y + 0.62, catPos.z - Math.cos(yaw) * 0.45);
-          gloveMesh.rotation.set(-0.9, yaw, 0, 'YXZ'); // fingers up and forward, where she can be seen to hold it
-          gloveMesh.scale.setScalar(1.0);
+          const held = session?.carry?.items?.placeInMouth; // (carrylook.js by way of the walk's carry: this file imports the Moon's chunk alone)
+          if (held && session?.cat) held(gloveMesh, session.cat); else gloveMesh.position.set(catPos.x, catPos.y + 0.62, catPos.z); // (a walk with no carry system)
           gloveMesh.visible = true;
         } else {
+          session?.carry?.items?.leaveMouth?.(gloveMesh);
           gloveMesh.scale.setScalar(1.8);
           gloveMesh.position.set(spot.x, ground.y(spot.x, spot.z) + 0.06 + bob, spot.z);
           gloveMesh.rotation.set(0, 0.8, 0);
           gloveMesh.visible = near(spot);
         }
       }
+      post?.update(dt, active() ? postAt : null, catPos, /** @type {{ cuePin?: unknown } | null} */ (session)?.cuePin);
       void camera;
     },
     dispose() {
       if (disposed) return;
       disposed = true;
+      post?.dispose();
       if (kind === 'guest') star?.setGuest?.(null);
       if (kind === 'rocket') launch?.setSecond?.(null);
       for (const m of [tray, gloveMesh, marker]) {

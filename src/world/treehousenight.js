@@ -2,7 +2,7 @@
 // round the lanterns, clouds of fireflies with trails, a flying squirrel gliding between the trees, a sleeper in the hammock, smoke from the Bakery's roof, lit windows and a lit bell with a gentle toll.
 // All pooled Points (no mesh, no triangle): `big` slots are extra slots of the creatures Points (treehouseliving.js puts them), `small` slots are this module's own tiny additive Points.
 // Reduced motion draws one still frame at time zero (no hoot, no toll). Pure numbers: draws no random number (a hash of the index) and reads no clock.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import * as P from './treehouseplan.js';
 import { gate } from './treehousecaps.js';
 
@@ -68,7 +68,7 @@ export function createNight(ctx, env) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: env.dotTexture(), alphaTest: 0.02, size: 0.16, sizeAttenuation: true, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   pts.name = 'treehouse:nightsmall'; pts.frustumCulled = false; pts.castShadow = pts.receiveShadow = false; Object.assign(pts.userData, { noMerge: true, noCast: true, noContactShadow: true }); pts.visible = false; scene.add(pts);
-  let n = 0; let nowK = 0;
+  let n = 0; let nowK = 0; const glow = deco([0.9, 1.0, 0.45], [0.85, 0.95, 1.0]); const tail = deco([0.55, 0.65, 0.2], [0.45, 0.55, 0.68]);
   const S = (x, y, z, r, g, b, k = 1) => { const i = n++; pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; const m = k * nowK; col[i * 3] = r * m; col[i * 3 + 1] = g * m; col[i * 3 + 2] = b * m; };
   const stars = Array.from({ length: ns }, (_, i) => { const a = hx(i, 1) * TAU; const el = 0.17 + hx(i, 2) * 0.4; const r = 40; return [P.OAK.x + Math.cos(a) * Math.cos(el) * r, Math.sin(el) * r, P.OAK.z + Math.sin(a) * Math.cos(el) * r, 0.5 + 0.5 * hx(i, 3)]; });
   const gl = {}; const fly = (j, i, t, o) => { o.x = CLOUD_AT[j][0] + 2.6 * Math.sin(t * 0.09 + j * 2) + 1.1 * Math.sin(t * 0.7 + i * 1.9 + j); o.y = CLOUD_AT[j][1] + 0.55 * Math.sin(t * 0.5 + i * 2.3) + 0.3 * Math.sin(t * 0.13 + j); o.z = CLOUD_AT[j][2] + 2.6 * Math.cos(t * 0.07 + j * 2) + 1.1 * Math.cos(t * 0.6 + i * 1.3); return o; };
@@ -92,8 +92,8 @@ export function createNight(ctx, env) {
       const L = MOTH_AT[m % MOTH_AT.length]; const a = still ? m : t * (1.6 + 0.3 * m) + m * 2; S(L.x + Math.cos(a) * 0.3, L.y + 0.12 * Math.sin(a * 1.7), L.z + Math.sin(a) * 0.3, 0.9, 0.9, 0.75, still ? 0.7 : 0.55 + 0.45 * Math.sin(a * 5));
     }
     for (let j = 0; j < nCloud; j++) for (let i = 0; i < 4; i++) { // clouds of fireflies, each with a faint trail
-      const g = still ? 0.8 : 0.3 + 0.7 * Math.sin(t * 1.1 + i * 2 + j) ** 2; fly(j, i, t, gl); S(gl.x, gl.y, gl.z, 0.9, 1.0, 0.45, g);
-      fly(j, i, t - 0.4, gl); S(gl.x, gl.y, gl.z, 0.55, 0.65, 0.2, g * 0.5);
+      const g = still ? 0.8 : 0.3 + 0.7 * Math.sin(t * 1.1 + i * 2 + j) ** 2; fly(j, i, t, gl); S(gl.x, gl.y, gl.z, glow[0], glow[1], glow[2], g);
+      fly(j, i, t - 0.4, gl); S(gl.x, gl.y, gl.z, tail[0], tail[1], tail[2], g * 0.5);
     }
     for (let i = 0; i < nSmoke; i++) { // smoke curling up from the Bakery's roof and leaning down the wind, fading as it thins
       const u = still ? i / nSmoke : fr(t / 11 + i / nSmoke); const d = 0.5 * (1 - u) * Math.min(1, u * 6) * (1 - u * 0.5);

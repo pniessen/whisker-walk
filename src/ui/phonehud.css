@@ -1,11 +1,7 @@
 /* THE SIMPLER PHONE SCREEN (docs/phone-hud-proposal.md, owner-approved 2026-12-06). A lazy sheet, loaded by createHud() on a phone only.
    Every selector starts html.phone, so the iPad, the laptop and the TV/Board never see it. Left-handed mode: .hud-top keeps its own side. */
 
-/* 1. Top-left: the points and a cup on ONE row (the rank's words live on the pause card and the rank-up toast); the goals pill moves up under it. */
-html.phone body.touch-mode .hud-top { flex-direction: row; align-items: center; gap: 6px; }
-html.phone body.touch-mode .hud-top .hud-rank { padding: 4px 8px; margin: 0; }
-html.phone body.touch-mode .hud-top .hud-rank .rank-cup { display: inline; }
-html.phone body.touch-mode .hud-top .hud-rank .rank-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* 1. Top-left: the goals pill moves up under the points. */
 html.phone body.touch-mode .hud-goals { top: calc(max(16px, env(safe-area-inset-top)) + 42px) !important; }
 
 /* 2. One voice at a time: while the story card is open, the direction line, the speech chip, the hint and the toasts wait. */

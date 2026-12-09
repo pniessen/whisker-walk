@@ -22,6 +22,10 @@ import { createRustle } from '../render/rustle.js';
 import { assignShadowCastersFor } from '../render/rig.js';
 import { setCatScars } from '../cat/scarmesh.js';
 
+// A walk chunk of its own, never start-up (start-up diet 5): walk.js reads these through the pack's life.walk. The strip tiles
+// ride here because they read the fight camera's tree shapes (and setupIntruders below is what builds them).
+export { createStripTiles } from '../render/striptiles.js';
+
 // The rival clan's border and patrol, the mark contest, the border patrol fight and the fight camera (the 3a rival slice, unchanged).
 /** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
 /** @param {W['active']} active @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['audio']} audio @param {W['borderFoe']} borderFoe @param {W['borderScars']} borderScars @param {W['cat']} cat @param {W['clanCats']} clanCats @param {W['clanHome']} clanHome @param {W['clanWalkable']} clanWalkable @param {W['ground']} ground @param {W['hud']} hud @param {W['isDen']} isDen @param {W['log']} log @param {W['myBorderIds']} myBorderIds @param {W['myScarKey']} myScarKey @param {W['occluders']} occluders @param {W['onScarsChanged']} onScarsChanged @param {W['ownedMovesNow']} ownedMovesNow @param {W['pace']} pace @param {W['picks']} picks @param {W['pid']} pid @param {W['player']} player @param {W['playerMarks']} playerMarks @param {W['progression']} progression @param {W['reducedMotion']} reducedMotion @param {W['resume']} resume @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['session']} session @param {W['setupPatrolFights']} setupPatrolFights @param {W['soloSeed']} soloSeed @param {W['state']} state @param {W['tier']} tier @param {W['walkStamp']} walkStamp */

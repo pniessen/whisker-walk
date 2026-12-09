@@ -166,7 +166,7 @@ export function createInteractions({
   const { spendablePoints, clanPay, endClanPatrol, awardStrayGreet, outsider, livesElsewhere, canFeedStray, feedStray, feedDenLittle } =
     createStrayCare({ progression, hud, audio, log, pid, colonySync, catVoice });
 
-  const { pickUpYarn, pickUpCarryable, putDownCarried, tickCarryRain } = createInteractCarry({ hud, player });
+  const { pickUpYarn, pickUpCarryable, putDownCarried, tickCarryRain } = createInteractCarry({ hud, player, audio });
 
   // Built here, after the stray and carry helpers it hands on (a const is not usable before its line).
   const updateInteractions = createPromptScan({

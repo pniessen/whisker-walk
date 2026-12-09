@@ -80,6 +80,8 @@ const FIELDS = [
   ['idleTime', 'seconds standing still (avatar.js)'],
   ['lookAt', "late (marketlive.js): where her head turns to look (the Market's coo; avatar.js aims her head at it), or null"],
   ['notice', 'late (jobs/ladderlive.js): { at, until, kind } a job cue she perks at, until on the walk clock; avatar.js ages it out, or null'],
+  ['cueAsk', 'late (cueladder.js, ?cues=1): asks the open step for help (the meow calls it), or null'],
+  ['cuePin', 'late (cueladder.js, ?cues=1): { x, z, place } the map pin: where the open job or story step waits, or null'],
   ['autoTrot', 'late (jobs/ladderlive.js): { to, left } the help ladder rung 2 trot; avatar.js walks it and clears it, or null'],
   ['freezeTime', 'seconds the cat is frozen (a scuffle, a fright)'],
   ['boxTime', 'seconds sitting in a box'],
@@ -172,6 +174,7 @@ const FIELDS = [
   ['balkedPuddles', 'puddles the cat has already balked at'],
   ['race', 'late (walk.js): the climb race, or null'],
   ['raceDate', "late (walk.js): today's date, for the race's once-a-day best"],
+  ['errandRows', 'late (walkencounters.js): the world errands she has started this walk, as rows of the one errands list (goals.js goalRows), or null'],
   ['errands', 'late (walk.js): the walk\'s errands (src/errands/index.js), or null with the jobs switch off'],
 
   // ── Quest, carry, toy ───────────────────────────────────────────────────

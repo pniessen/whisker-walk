@@ -96,6 +96,7 @@ export type Prompt =
 
 /** The walk session as the play modules read and write it on a running walk (src/game/session.js lists every field). */
 export interface PlaySession extends SessionArg {
+  cueAsk?: (() => void) | null;
   ofWalk?: () => unknown;
   areaId: string;
   areaData: AreaData;

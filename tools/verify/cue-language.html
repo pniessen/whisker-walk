@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cue language: before and after pictures (draft docs/superpowers/specs/2026-12-08-cue-language-design.md)</title>
+<!-- The REAL game in a full-page frame (the Fairground, ?jobs=1&jobdev=fair-juggler), with cue-language.js loaded INSIDE it so it shares the game's three.
+       npx vite --port 5181 --strictPort
+       node scripts/record-page.mjs --url http://localhost:5181/tools/verify/cue-language.html --out tools/verify/cue-language-pics \
+         --shots fair-before,fair-after,lineup-before,lineup-after --size 1280x720 --chrome <headless shell>
+     BEFORE = the game's real marks (job sparkle, shaft, rings, find twinkle) plus copied recipes for the reef glint, moon ring, trails and the fair's sun glints.
+     AFTER  = tools/verify/cue-spike.js (throwaway, not wired into the game). ?rowz= ?rowx= ?step= move the lineup row. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const f = document.getElementById('g');
+  f.src = '/?jobs=1&jobdev=fair-juggler';
+  f.addEventListener('load', () => {
+    const d = f.contentDocument;
+    const st = d.createElement('style'); st.textContent = '#hud-toasts,#hud-job-caption{display:none !important}'; d.head.appendChild(st);
+    const s = d.createElement('script'); s.type = 'module'; s.src = '/tools/verify/cue-language.js'; d.head.appendChild(s);
+  });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 900000) {
+    const end = Date.now() + ms;
+    for (;;) { let v = null; try { v = fn(); } catch { /* loading */ } if (v) return v; if (Date.now() > end) throw new Error('timed out waiting for ' + what); await sleep(100); }
+  }
+  const S = () => win().__ww.session;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes('fair')) p.state.unlocked.areas.push('fair');
+    p.setArea('fair');
+    await sleep(500);
+    button(/Explore/).click();
+    await until(() => card() || doc().getElementById('hud-job-caption'), 'the walk to start');
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await until(() => win().__cueReady, 'the cue module');
+    await until(() => S().job?.active, 'the job');
+    await sleep(4000);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  function stand(at, toward) {
+    const cat = S().cat;
+    win().__ww.player.perchY = 0;
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  // the game's own story card ("The ginger show-off") and any toast are not part of the picture: closed and hidden
+  function dismiss() {
+    const d = doc();
+    for (const el of d.querySelectorAll('div,section')) {
+      if (/Press E or Esc to close/.test(el.textContent) && ![...el.children].some((c) => /Press E or Esc to close/.test(c.textContent) && c.tagName === 'DIV' && c.querySelector('button'))) {
+        el.querySelectorAll('button').forEach((b) => { if (/^OK$/.test(b.textContent.trim())) b.click(); });
+        el.style.display = 'none';
+      }
+    }
+    if (!d.getElementById('cue-hide')) { const st = d.createElement('style'); st.id = 'cue-hide'; st.textContent = '#hud-toasts,#hud-job-caption,#hud-hint,.story-card{display:none !important}'; d.head.appendChild(st); }
+  }
+  async function settle(at, to, ms) { // the camera eases behind the cat frame by frame: keep her there until it has arrived (slow machines need many frames)
+    const end = Date.now() + ms;
+    while (Date.now() < end) { stand(at, to); dismiss(); await sleep(250); }
+  }
+  const num = (k, d) => (here.get(k) != null ? Number(here.get(k)) : d);
+  window.__shot = async (name) => {
+    const m = /^(fair|lineup)-(before|after)$/.exec(name) ?? /^(map)-(near|rim)(-phone)?$/.exec(name);
+    if (!m) throw new Error('unknown shot ' + name);
+    const [, kind, which] = m;
+    if (kind === 'fair' || kind === 'map') {
+      win().__cue.fair(which === 'before' ? 'before' : 'after');
+      if (kind === 'map') win().__cue.mapPin(which, num('gx', 1.3), num('gz', 11.7)); else win().__cue.mapPin(null);
+      const at = { x: num('cx', 0.4), z: num('cz', 26.5) }, to = { x: num('lx', -0.6), z: num('lz', 40) };
+      await settle(at, to, num('wait', 9000));
+    } else {
+      const rx = num('rowx', -16), rz = num('rowz', 28), step = num('step', which === 'before' ? 1.35 : 1.8);
+      win().__cue.mapPin(null); win().__cue.lineup(which, rx, rz, step);
+      const at = { x: rx, z: rz + num('back', 7) }, to = { x: rx, z: rz };
+      await settle(at, to, num('wait', 9000));
+    }
+    return name;
+  };
+</script>
+</body>
+</html>

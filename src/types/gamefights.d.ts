@@ -31,7 +31,7 @@ export interface StagerCtx {
   onLevelOf: (x: number, z: number, at: XZ) => boolean;
   readonly spot: XZ;
   readonly foeAt: XZ;
-  readonly fight: FightRun;
+  readonly fight: ReturnType<typeof createFight>;
   readonly dims: { me: FightDims; it: FightDims };
   readonly faceFar: XZ | null;
   readonly myYaw: number;
@@ -65,6 +65,7 @@ export interface StraySession {
 
 /** The walk session fields the hints and the paw badge read. */
 export interface TipsSession {
+  stepNear?: unknown;
   areaId: string;
   areaData: { bounds?: unknown; perches?: unknown[]; boxes?: XZ[] };
   cat: THREE.Object3D;

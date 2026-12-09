@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 import { createPathRide, stepPath, hopOffSpot } from './pathride.js';
-import { createRideLeap } from '../game/rideleap.js';
+import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 import { moonY, MOON_CLEARS } from './moonplan.js';
 import { moonMaterials } from './moonparts.js';
 import * as S from './moonsledplan.js';
@@ -66,6 +66,7 @@ export function createSledLive(ctx) {
   let wantOff = false;
   let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
+  const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let clock = 0;
   let rodeOnce = false;
   let lapDist = 0;
@@ -169,6 +170,7 @@ export function createSledLive(ctx) {
         if (camera.position.y < floor) camera.position.y = floor;
         const lead = SEAT_FRAME.lead * camW * Math.min(1, ride.v / S.SLED_SPEC.vMax);
         camera.lookAt(c.x + Math.sin(ride.heading) * lead, c.y + 0.54, c.z + Math.cos(ride.heading) * lead);
+        handback.keep(camera, c, camW);
       }
     }
   }
@@ -187,7 +189,7 @@ export function createSledLive(ctx) {
       wantOn = false;
       wantOff = false;
       step(dt, cat, player, session);
-      if (mode !== 'riding' && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; }
+      if (mode !== 'riding' && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; handback.ease(camera, cat.position, camW); }
     },
     late(dt, t, args) {
       if (mode !== 'riding') return prev().late?.(dt, t, args);

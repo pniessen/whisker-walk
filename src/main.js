@@ -354,7 +354,7 @@ function init() {
     audio.setVolume(settings.get('volume'));
     audio.setMuted(settings.get('muted'));
     music.setVolume(settings.get('musicVolume'));
-    music.setMuted(settings.get('muted'));
+    music.setMuted(settings.get('muted')); hud.setSound(!settings.get('muted')); // the HUD's speaker button follows the one setting, whoever changed it
     player.setInvertY(settings.get('invertY'));
     touchUI.setLeftHanded(settings.get('leftHanded'));
     touchUI.setZoomButtons(settings.get('zoomButtons'));
@@ -510,7 +510,7 @@ function init() {
   // Per-frame avatar/moment updates (src/game/avatar.js).
   const { updateAvatar, updateMoments } = createAvatarUpdater({
     player, progression, settings, log, hud, audio,
-    petNameFor, completeTag, noteBat,
+    petNameFor: /** @type {never} */ (petNameFor), completeTag, noteBat,
   });
 
   // F6: the place loader (game/areaload.js). Made before the rooms, which

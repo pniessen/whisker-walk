@@ -5,6 +5,7 @@ import type { createLeader } from '../leadwait.js';
 export interface GuideXY { x: number; z: number }
 /** The walk session fields the guide reads and writes (the full list is src/game/session.js). */
 export interface GuideSession {
+  errandRows?: { id: string; text: string; type: string; target: number; progress: number; done: boolean }[] | null;
   lesson?: GuideLesson | null;
   areaData: { bounds: unknown; collectibles?: { id: string; x: number; z: number; y?: number }[] };
   ground?: { flat?: boolean; canStep: (ax: number, az: number, bx: number, bz: number) => boolean; y: (x: number, z: number) => number };

@@ -9,8 +9,7 @@ import { FLAT_GROUND } from '../ground.js';
 // Renamed on import: `drop` reads better as putDown beside pickUp.
 import { pick as pickUp, drop as putDown, tickRain, carryLabel } from '../carry.js';
 import { JOB_WORDS } from '../farmwords.js';
-/** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
-/** @typedef {import('../types/gameplay.js').CarryItem} CarryItem */
+import { leaveMouth } from '../carrylook.js';
 
 // v21 3b: how close a thing on the ground must be to pick it up in the mouth.
 export const CARRY_REACH = 1.2;
@@ -23,7 +22,6 @@ export const CARRY_REACH = 1.2;
 // carry without one (a stand-in test session, the den) has no decks. The
 // mouth point is where carryables.update last put the held mesh: at a deck's
 // edge the cat can stand on the sand with its mouth over the boards.
-/** @param {PlaySession} s */
 export function overDeck(s) {
   const onDeck = s.carry?.onDeck;
   if (typeof onDeck !== 'function') return false;
@@ -41,7 +39,6 @@ const _yarnFrom = new THREE.Vector3(); // where a put-down yarn ball leaves the 
 // Is this device's yarn ball lying within carry reach, slow enough to pick up
 // (toy.js idleTime: slow and on the ground)? Not one in a mouth, not one that
 // is a co-walker's (inactive here).
-/** @param {PlaySession} s @param {import('three').Vector3} catP */
 export function yarnInReach(s, catP) {
   const toy = s?.toy;
   if (!toy?.active || toy.held || !(toy.idleTime > 0)) return false;
@@ -49,8 +46,7 @@ export function yarnInReach(s, catP) {
   return Math.hypot(p.x - catP.x, p.z - catP.z) <= CARRY_REACH;
 }
 
-/** @param {{ hud: import('../types/gameplay.js').Hud, player: import('../types/gameplay.js').Player }} deps */
-export function createInteractCarry({ hud, player }) {
+export function createInteractCarry({ hud, player, audio = /** @type {{ findChime?(): void } | null} */ (null) }) {
   // v21 3b — carry. Neither half pays, records a feat or touches the save; the
   // only trace is the mouth's own bookkeeping, which endWalk (walk.js) turns
   // into marks. The item must still be on the ground when E lands: the prompt
@@ -61,19 +57,21 @@ export function createInteractCarry({ hud, player }) {
   // carryable, but it is the walk's toy, not a 3b prop: no carry-pick event
   // (a co-walker sees it in the state message's toy position instead), no
   // mark, nothing saved. Picking it up makes it this device's (claimed).
-  function pickUpYarn(/** @type {PlaySession} */ s) {
+  function pickUpYarn(s) {
     const toy = s.toy;
     if (!toy?.active || toy.held || !yarnInReach(s, s.cat.position)) return false;
     if (!pickUp(s.carry.mouth, { id: 'yarn', kind: 'yarn', toy: true })) return false;
     toy.hold();
+    audio?.findChime?.();
     s.yarnStuck = 0;
     return true;
   }
 
-  function pickUpCarryable(/** @type {PlaySession} */ s, /** @type {CarryItem | null | undefined} */ item) {
+  function pickUpCarryable(s, item) {
     if (!item?.onGround) return false;
     if (!pickUp(s.carry.mouth, item)) return false;
     s.carry.items.hold(item.id, s.cat);
+    audio?.findChime?.();
     // (a job's own item is this device's alone: farmjobs.js)
     if (s.net && !item.job) s.net.sendEvent({ v: 1, id: s.playerId, type: 'carry-pick', itemId: item.id });
     return true;
@@ -88,11 +86,11 @@ export function createInteractCarry({ hud, player }) {
   // slip reaches co-walkers too. Never over a raised deck (R42): the prompt
   // and the rain both hold off there already, and this refuses too, so an E
   // pressed on the frame the cat steps onto the pier keeps the thing held.
-  function putDownCarried(/** @type {PlaySession} */ s, /** @type {{ kick?: boolean }} */ { kick = true } = {}) {
+  function putDownCarried(s, /** @type {{ kick?: boolean }} */ { kick = true } = {}) {
     if (overDeck(s)) return null;
     if (s.carry.mouth.held?.toy) return putDownYarn(s, kick);
     const item = s.carry.items.list.find((it) => it.id === s.carry.mouth.held?.id);
-    const at = /** @type {THREE.Vector3} */ (item?.mesh?.position);
+    const at = item?.mesh?.position;
     const fromMouth = Number.isFinite(at?.x) && Number.isFinite(at?.z);
     let x = fromMouth ? at.x : s.cat.position.x;
     let z = fromMouth ? at.z : s.cat.position.z;
@@ -112,10 +110,11 @@ export function createInteractCarry({ hud, player }) {
   // The yarn ball leaves the mouth with the little forward kick the old 🧶
   // button gave it (a ball to chase), from the mouth, kept in the bounds. A
   // rain slip just lets it fall where the mouth was.
-  function putDownYarn(/** @type {PlaySession} */ s, /** @type {boolean} */ kick) {
+  function putDownYarn(s, kick) {
     const toy = s.toy;
     const released = putDown(s.carry.mouth, 0, 0, null);
     if (!released || !toy) return released;
+    leaveMouth(toy.mesh);
     const at = toy.mesh.position;
     const g = s.ground ?? FLAT_GROUND;
     const b = s.areaData?.bounds;
@@ -147,7 +146,7 @@ export function createInteractCarry({ hud, player }) {
   // (src/traversallive.js) are busy: on a crossing or mid-hop the floor
   // below her is an alley or a yard, not where she is. A walk without a
   // weather object (the den) or with a stub that lacks isRaining is dry.
-  function tickCarryRain(/** @type {PlaySession} */ s, /** @type {number} */ dt) {
+  function tickCarryRain(s, dt) {
     const carry = s.carry;
     if (!carry?.mouth.held) return;
     if (s.perched || player.inWater || overDeck(s) || s.traversal?.busy || (carry.mouth.held.job && s.job?.active)) return; // (a place job's item stays in her mouth in the rain: no slip between its premise and its finish)

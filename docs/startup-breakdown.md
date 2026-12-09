@@ -110,3 +110,40 @@ Budgets: `scripts/buildjson.mjs` counts the kit once (`WORLD_KIT_GZIP_CEILING_KB
 which is as before for what a place adds. A player notices nothing: the kit rides along with the place chunk the first walk
 already waits for (one extra file, fetched in parallel by the module preload). **A start-up module must never import `builder.js`,
 `plants.js`, `rocks.js` or `interiors.js` again**: use `water.js`, `hashmath.js` or `builderlate.js`.
+
+## Diet 4 (2026-12-08): the walk's dressing, critters, corner map and chat
+
+Start-up went from **645.83 kB to 622.02 kB** (23.8 kB less; 98 kB under the 720 kB ceiling).
+
+**The record had been stale.** `test/fixtures/startup-kb.json` still said 693.97 kB although `main` built at about 646 kB: diet 3's
+lower figure was lost in a merge, and diet 2 then recorded its saving against the old number. The test allows anything under the
+record plus 0.5 kB, so for that time it could not have caught about 48 kB of growth. It now says 622.02. **After a merge, compare the
+record with what `npm run build` prints.**
+
+| Moved out of start-up | How |
+|---|---|
+| the ground's dressing and goals (`game/walkdress.js`, `render/grass.js`, `ambient*.js`, `fishjump.js`, `world/pathribbon.js`), the critters, quest and secrets (`game/walkcritters.js`) | `game/walkscenery.js` |
+| the corner map (`ui/minimap.js`, already lazy in `walklive.js`, but it held the grass and ambient modules once they left start-up) | moved from `walklive.js` to `walkscenery.js` |
+| the walk's chat (`game/walkchat.js`, `walknet.js`, `chatbubble.js`, `ui/chatwheel.js`, `catreplies.js`) | `game/walksocial.js` |
+
+Both are walk chunks like the other four: `world/areas.js` fetches them beside the place (`life.walk`) and `startWalk` reads them
+there, so there is no new wait point and no late arrival. The first walk's download is about 27 kB larger, in parallel with the place.
+
+Not done then: `game/walkrival.js`, because the role quests' own download would have gone over its 30 kB ceiling. Done in diet 5.
+
+## Diet 5 (2026-12-08): the rival cats, intruders and fight camera
+
+Start-up went from **624.5 kB to 607.61 kB** (16.9 kB less; 112 kB under the 720 kB ceiling).
+
+| Moved out of start-up | How |
+|---|---|
+| the rival border and patrol, mark contest, intruders, clan fight's record, fight camera, tree fade (`game/walkrival.js` and what only it imports) | a seventh walk chunk, fetched beside the place like the other six |
+| the strip tiles (`render/striptiles.js`) | from `walkextras.js` to `walkrival.js`: they read the fight camera's tree shapes, and `walkextras.js` would have been 32 kB |
+| two helpers that held whole modules in start-up | `chaseallowed.js` and `sheettop.js` are leaves; `rivalcats.js` and `fightcam.js` re-export them |
+
+**The role quests are two downloads now.** `rolequest/index.js` is the runner (20.4 kB, with the medicine cat's, elder's and
+queen's deeds); `rolequest/seniordeeds.js` is the deputy's and leader's deeds and the intruder routes only they read (14.4 kB beyond
+the runner, which `storyDownloads` in `scripts/buildjson.mjs` subtracts). Both are fetched together before the controller is built.
+
+The tightest ceiling after this is the new `walkrival.js` chunk: 28.5 kB of 30.
+

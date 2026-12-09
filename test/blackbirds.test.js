@@ -255,13 +255,31 @@ describe('a walk in the Park', () => {
     for (let guard = 0; guard < 2000 && live.stageNo === 2; guard++) {
       const m = live.scene.magpie;
       const hunting = m.group.visible && live.scene.rest.get(m) !== 'chatter';
-      if (hunting && live.stage.chased === chased) {
+      if (hunting && chased < 3 && live.stage.chased === chased) { // (after the third it flies off, seen: no more charging)
         b.go({ x: m.group.position.x, z: m.group.position.z + 3 }, DT, 4);
         if (live.stage.chased > chased) chased = live.stage.chased;
       } else b.go({ x: P.OAK.x, z: P.OAK.z + 8 }, DT, 0);
     }
     expect(b.rec().step).toBe(3);
     expect(b.rec().flags & cleanBit(2)).toBe(cleanBit(2));
+    b.end();
+  });
+  it('stage 2: the magpie is seen flying off after every chase, the deciding third too (review 2026-12-09)', () => {
+    setNestDayForced(true);
+    const h = atPark({ step: 2 });
+    const b = bot(h);
+    const live = inner(b);
+    const seen = [];
+    let chased = 0;
+    for (let guard = 0; guard < 2000 && chased < 3; guard++) {
+      const m = live.scene.magpie;
+      const hunting = m.group.visible && live.scene.rest.get(m) !== 'chatter';
+      if (hunting) {
+        b.go({ x: m.group.position.x, z: m.group.position.z + 3 }, DT, 4);
+        if (live.stage.chased > chased) { chased = live.stage.chased; b.go({ x: P.OAK.x, z: P.OAK.z + 8 }, DT, 0); seen.push(m.group.visible); }
+      } else b.go({ x: P.OAK.x, z: P.OAK.z + 8 }, DT, 0);
+    }
+    expect(seen).toEqual([true, true, true]);
     b.end();
   });
   it('stage 2: too slow, and the hen drives it off; it counts as a miss and no egg is touched', () => {

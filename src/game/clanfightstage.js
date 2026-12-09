@@ -15,6 +15,7 @@ export const BACKUP_EASE = 0.6;    // m the intruder eases back for a charge
 export const SIDE_STEP = 0.8;      // m of a dodge
 export const LOSER_STEP = 0.4;     // m the round's loser steps back
 export const LOSER_TIME = 0.4;     // s it takes, in 'scared'
+export const WALKOVER_MAX = 3;     // s at most of walking over
 const ANSWER_TIME = 0.35;          // s of the answer pose before the tumble
 const ANSWER_TIME_REDUCED = 0.2;
 const BACKUP_TIME = 0.5;           // s the charge's ease-back takes
@@ -300,4 +301,87 @@ export function createStager(/** @type {import('../types/gamefights.js').StagerC
     }
   }
   return { stagePoses, preludeTime };
+}
+
+/** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {{ cat: { position: XZ, rotation: { y: number } }, fightPose?: unknown, fightGait?: number }} WalkCat */
+
+/**
+ * The walk-over: my cat's run to the held intruder, before the rounds. `c`
+ * reads the controller's live state (getters) and carries the fixed parts.
+ * @param {{ actions: boolean, runSpeed: number, ground: (x: number, z: number) => boolean,
+ *   canStep: (ax: number, az: number, bx: number, bz: number) => boolean, terrain: unknown,
+ *   fightReach: typeof import('./clanfight.js').fightReach, reachYFor: typeof import('./clanfight.js').reachYFor,
+ *   beginRounds: (s: WalkCat) => void, foeAt: XZ, dims: { me: object, it: object } }} c
+ */
+export function createWalkOver(c) {
+  const { actions, runSpeed, ground, canStep, terrain, fightReach, reachYFor, beginRounds } = c;
+  let walkT = 0;
+  let arrived = false;
+
+  // The spot FIGHT_GAP from the intruder on the line toward my cat.
+  function gapSpot(/** @type {XZ} */ p) {
+    let dx = p.x - c.foeAt.x;
+    let dz = p.z - c.foeAt.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-6) { dx = 1; dz = 0; } else { dx /= d; dz /= d; }
+    return { x: c.foeAt.x + dx * FIGHT_GAP, z: c.foeAt.z + dz * FIGHT_GAP };
+  }
+
+  // The walk-over for the fight camera: the fight round the spot my cat is
+  // running to, and the run itself (every 0.3 m of it, up to where it would
+  // leave clan ground, where advance stops it).
+  function subject(/** @type {XZ} */ from) {
+    const to = gapSpot(from);
+    // The action reach at the fight's own gap: beginRounds measures it again
+    // at the real one (the walk-over can stop short, R3).
+    const reachY = actions ? reachYFor(c.dims.me, c.dims.it, FIGHT_GAP) : null;
+    const sub = /** @type {ReturnType<typeof fightReach> & { path: XZ[] }} */ (fightReach(to, c.foeAt, ground, { actions, reachY, terrain }));
+    const d = Math.hypot(to.x - from.x, to.z - from.z);
+    const n = Math.max(1, Math.ceil(d / 0.3));
+    sub.path = [{ x: from.x, z: from.z }];
+    for (let j = 1; j <= n; j++) {
+      const p = { x: from.x + ((to.x - from.x) * j) / n, z: from.z + ((to.z - from.z) * j) / n };
+      const q = sub.path[sub.path.length - 1];
+      if (!ground(p.x, p.z) || !canStep(q.x, q.z, p.x, p.z)) break;
+      sub.path.push(p);
+    }
+    return sub;
+  }
+
+  // A new walk-over.
+  function begin() {
+    walkT = 0;
+    arrived = false;
+  }
+
+  // "Fight!": my cat runs over to the held intruder (it is already held, so
+  // this never becomes a chase), stepping only onto clan ground (R3).
+  function advance(/** @type {number} */ dt, /** @type {WalkCat} */ s) {
+    const cat = s.cat.position;
+    s.cat.rotation.y = yawToward(cat.x, cat.z, c.foeAt.x, c.foeAt.z);
+    if (arrived) { beginRounds(s); return; }
+    walkT += dt;
+    const target = gapSpot(cat);
+    const dx = target.x - cat.x;
+    const dz = target.z - cat.z;
+    const d = Math.hypot(dx, dz);
+    const step = runSpeed * dt;
+    s.fightPose = 'follow';
+    if (d <= step) {
+      // The fight's spot, written only when it is clan ground (R3).
+      if (ground(target.x, target.z) && canStep(cat.x, cat.z, target.x, target.z)) { cat.x = target.x; cat.z = target.z; }
+      s.fightGait = d > 1e-6 ? runSpeed : 0;
+      arrived = true;
+      return;
+    }
+    const nx = cat.x + (dx / d) * step;
+    const nz = cat.z + (dz / d) * step;
+    if (walkT >= WALKOVER_MAX || !ground(nx, nz) || !canStep(cat.x, cat.z, nx, nz)) { s.fightGait = 0; beginRounds(s); return; }
+    cat.x = nx;
+    cat.z = nz;
+    s.fightGait = runSpeed;
+  }
+
+  return { begin, advance, subject };
 }

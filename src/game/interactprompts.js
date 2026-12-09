@@ -29,12 +29,8 @@ import { villagerPos } from '../critters.js';
 import { REST_PROMPTS } from '../rests.js';
 import { note } from '../diagnostics.js';
 import { lessonOpen } from './straycare.js';
+import { stepNear } from './stepnear.js';
 import { overDeck, yarnInReach, CARRY_REACH } from './interactcarry.js';
-/** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
-/** @typedef {import('../types/gameplay.js').PromptDeps} PromptDeps */
-/** @typedef {THREE.Vector3} Vec */
-/** @typedef {import('../types/net.js').Stray} Stray */
-/** @typedef {import('../types/gameplay.js').Ground | typeof FLAT_GROUND} Floor */
 
 // How far off the cat spots the Gorge's goat for the journal: past its 6 m
 // notice (critters.js GOAT_NOTICE), so she sees it before it bolts.
@@ -49,11 +45,11 @@ const DEN_CAT_PET_RANGE = 2.2;
 const KNOCK_REACH = 1.0;
 const _vpos = new THREE.Vector3(); // scratch for villagerPos
 
-function scanWorld(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @type {PromptDeps} */ k) {
+function scanWorld(s, catP, k) {
   const { progression, log, player, claimFoundGift, maybeScuffle } = k;
   const reveal = revealRange(s.cat.userData.breed, s.cat.userData.stars); // Senses (catstats/effects.js)
   for (const [id, m] of s.collectibleMeshes) {
-    const c = /** @type {import('../types/gameplay.js').Collectible} */ (s.areaData.collectibles.find((x) => x.id === id));
+    const c = s.areaData.collectibles.find((x) => x.id === id);
     m.visible = Math.hypot(c.x - catP.x, c.z - catP.z) < reveal;
   }
   for (const c of s.critters.list) {
@@ -138,9 +134,9 @@ function scanWorld(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @t
   }
 }
 
-function ladderA(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @type {Floor} */ g, /** @type {number} */ perchWorldY, /** @type {PromptDeps} */ k) {
+function ladderA(s, catP, g, perchWorldY, k) {
   const { setPrompt } = k;
-  for (const c of s.areaData.collectibles) {
+  for (const c of s.stepNear ? [] : s.areaData.collectibles) {
     if (!s.collectibleMeshes.has(c.id)) continue;
     if (Math.hypot(c.x - catP.x, c.z - catP.z) < 1.6 &&
         Math.abs(perchWorldY - (g.flat ? (c.y ?? 0) : g.y(c.x, c.z) + (c.y ?? 0))) < 0.9) {
@@ -163,14 +159,14 @@ function ladderA(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
   // while perched, so the two never compete; what this outranks is the tip
   // and everything after it. Guarded so a stand-in test session without
   // knockables simply never offers it.
-  if (!s.prompt && s.perched && s.knockables) {
+  if (!s.prompt && !s.stepNear && s.perched && s.knockables) {
     const thing = s.knockables.nearest(catP, perchWorldY, KNOCK_REACH);
     if (thing) {
       s.prompt = { kind: 'knock', data: thing };
       setPrompt('E — knock it off! 😼');
     }
   }
-  if (!s.prompt) {
+  if (!s.prompt && !s.stepNear) {
     const tippable = s.tippables.nearest(catP, 1.3);
     const gnome = s.secrets.list.find((e) => e.key === 'gnome');
     if (tippable) {
@@ -182,7 +178,7 @@ function ladderA(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
       setPrompt('E — paw over the gnome');
     }
   }
-  if (!s.prompt) {
+  if (!s.prompt && !s.stepNear) {
     const mound = s.scent.nearestMound(catP, 1.2);
     if (mound && mound.revealed) {
       s.prompt = { kind: 'dig' };
@@ -210,7 +206,7 @@ function ladderA(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
     const action = s.farm.actionFor();
     const text = farmPromptText(action);
     if (text) {
-      s.prompt = { kind: 'farm', data: /** @type {NonNullable<typeof action>} */ (action) };
+      s.prompt = { kind: 'farm', data: action };
       setPrompt(text);
     }
   }
@@ -218,7 +214,7 @@ function ladderA(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
   // the tins to bat from the counter, a duck to pick up in the pool. NO_FAIR
   // (every other place, and a stand-in session without one) offers nothing.
   if (!s.prompt && s.fair?.games) {
-    const action = /** @type {import('../types/gameplay.js').FairAction} */ (s.fair.actionFor());
+    const action = s.fair.actionFor();
     const text = fairPromptText(action);
     if (text) {
       s.prompt = { kind: 'fair', data: action };
@@ -228,7 +224,7 @@ function ladderA(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
   // The Market Square's treats (marketlive.js): a treat out within reach,
   // from the ground, with no treat already in her mouth. NO_MARKET (every
   // other place) offers nothing; a stand-in session without one, nothing.
-  if (!s.prompt && s.market) {
+  if (!s.prompt && !s.stepNear && s.market) {
     const action = s.market.actionFor(s);
     if (action) {
       s.prompt = { kind: 'market', data: action };
@@ -237,7 +233,7 @@ function ladderA(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
   }
 }
 
-function ladderB(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @type {Floor} */ g, /** @type {boolean} */ lesson, /** @type {PromptDeps} */ k, /** @type {boolean} */ hushed) {
+function ladderB(s, catP, g, lesson, k, hushed, /** @type {string | null | undefined} */ own) {
   const { progression, player, pid, setPrompt, spendablePoints, outsider, livesElsewhere, restInReach } = k;
   if (!s.prompt) {
     // v20 Ruffled Fur. ONE branch, in the exact slot the greet prompt has
@@ -327,14 +323,14 @@ function ladderB(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
     if (!hushed && colony && progression.feedColonyCat && feedsHere(s.areaId)) {
       const members = progression.colonyMembers?.() ?? 1;
       const now = Date.now();
-      const answer = (/** @type {Stray} */ st) => canFeed(colony, st.name, pid, s.walkStamp, { members, now });
-      const scanFor = (/** @type {string} */ want) => s.strayCats.nearest(catP, STRAY_PROMPT_RANGE, {
+      const answer = (st) => canFeed(colony, st.name, pid, s.walkStamp, { members, now });
+      const scanFor = (want) => s.strayCats.nearest(catP, STRAY_PROMPT_RANGE, {
         excludeCross: true,
         where: (st) => st.greeted && isGrudgeableStray(s.strayCats, st) && !progression.hasGrudge?.(st.name)
           && !livesElsewhere(colony, st.name, s.areaId) && answer(st) === want,
       });
       const feedable = scanFor('ok');
-      const stray = /** @type {Stray} */ (feedable ?? scanFor('waiting'));
+      const stray = feedable ?? scanFor('waiting');
       if (feedable) {
         s.prompt = { kind: 'stray-feed', data: stray };
         setPrompt(`E — feed ${stray.name} 🐟`);
@@ -355,7 +351,7 @@ function ladderB(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
     // Task 6: a warrior or apprentice I have booped offers a patrol (once a
     // walk per cat, one at a time; the leader, deputy, elders and kits keep
     // the camp), and my patrol buddy offers goodbye while it walks with me.
-    const offerFor = (/** @type {import('../types/gameplay.js').ClanMate} */ c) => {
+    const offerFor = (c) => {
       if (c === s.clanBuddy) return 'clan-bye';
       if (c.buddy) return null; // walking with a co-walker: nothing until it is free
       if (!c.greeted) return 'clan-greet';
@@ -367,7 +363,7 @@ function ladderB(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
     };
     const mate = s.clanCats.nearest(catP, STRAY_PROMPT_RANGE, { where: (c) => offerFor(c) !== null });
     if (mate) {
-      const kind = /** @type {NonNullable<ReturnType<typeof offerFor>>} */ (offerFor(mate));
+      const kind = offerFor(mate);
       s.prompt = { kind, data: mate };
       setPrompt(
         kind === 'clan-greet' ? `E — touch noses with ${mate.name}`
@@ -386,7 +382,7 @@ function ladderB(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
   }
   // The guided first walk (steps 1 to 5) keeps the yellow button for the
   // guide: no lost-kitten, race, mark or gift offer competes with it.
-  if (!s.prompt && s.kittenEnc && !lesson) {
+  if (!s.prompt && !s.stepNear && s.kittenEnc && !lesson) {
     const kp = s.kittenEnc.promptAt(catP);
     if (kp) {
       s.prompt = { kind: 'kitten' };
@@ -394,12 +390,9 @@ function ladderB(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
     }
   }
   // An area life's own offer (Lighthouse Point's kitten): its promptAt(catP) says the line, or null.
-  if (!s.prompt && !lesson && s.areaLife?.promptAt) {
-    const lp = s.areaLife.promptAt(catP);
-    if (lp) {
-      s.prompt = { kind: 'area-life' };
-      setPrompt(lp);
-    }
+  if (!s.prompt && own) {
+    s.prompt = { kind: 'area-life' };
+    setPrompt(own);
   }
   if (!s.prompt && s.denCats) {
     // v21 Stream 2: a tamed colony cat at home in the den.
@@ -417,7 +410,7 @@ function ladderB(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
     // the little one unreachable. Nearest-wins lets the player choose by
     // where they stand. Ties go to petting (the shipped behaviour).
     const colony = progression.state?.colony;
-    let little = /** @type {import('../types/gameplay.js').DenLittle | null} */ (null);
+    let little = /** @type {{ name: string, fed?: boolean, group: THREE.Object3D } | null} */ (null);
     if (colony && progression.feedColonyCat && s.denCats.littles?.length) {
       const members = progression.colonyMembers?.() ?? 1;
       const now = Date.now();
@@ -440,7 +433,7 @@ function ladderB(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
     // the slot is left to the 'rest' prompt below.
     const offer = little ?? dc;
     const rest = offer ? restInReach(s, catP) : null;
-    const restNearer = !!rest && Math.hypot(rest.x - catP.x, rest.z - catP.z) < /** @type {NonNullable<typeof offer>} */ (offer).group.position.distanceTo(catP);
+    const restNearer = !!rest && Math.hypot(rest.x - catP.x, rest.z - catP.z) < offer.group.position.distanceTo(catP);
     if (restNearer) {
       // Nothing here: the 'rest' branch below takes the slot.
     } else if (little) {
@@ -451,7 +444,7 @@ function ladderB(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
       setPrompt(`E — pet ${dc.name}`);
     }
   }
-  if (!s.prompt && !lesson && !s.job?.active) { // (no zoomies race on a place-job walk: its pad is hidden there)
+  if (!s.prompt && !lesson && !s.stepNear && !s.job?.active) { // (no zoomies race on a place-job walk: its pad is hidden there)
     const rp = s.race.promptAt(catP);
     if (rp) {
       s.prompt = { kind: 'race' };
@@ -470,7 +463,7 @@ function ladderB(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
   }
 }
 
-function ladderC(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @type {Floor} */ g, /** @type {boolean} */ lesson, /** @type {PromptDeps} */ k, /** @type {boolean} */ hushed) {
+function ladderC(s, catP, g, lesson, k, hushed) {
   const { progression, log, hud, player, prefetchArea, setPrompt, restInReach, markableToScratch, borderDecalToScent, openScenicNear, prefetchNearGates, updateSenses } = k;
   for (const c of s.critters.list) {
     if (c.type === 'villager' && c.scratched && villagerPos(c, _vpos).distanceTo(catP) > 4) c.scratched = false;
@@ -493,7 +486,7 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
   // a carry simply never offers it; every real walk has one (inert in the den).
   const carry = s.carry;
   if (!s.prompt && carry && !carry.mouth.held && !s.perched) {
-    const item = carry.items.nearest(catP, CARRY_REACH);
+    const item = carry.items.nearest(catP, CARRY_REACH, s.stepNear);
     if (item) {
       s.prompt = { kind: 'carry', data: item };
       setPrompt(item.job && !item.label ? JOB_WORDS.goat.pickPrompt() : `E — pick up the ${item.label ?? carryLabel(item.kind)}`);
@@ -503,7 +496,7 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
   // same mouth, once it has slowed down, never from a perch or swimming. A
   // ball that is a co-walker's (shown as the ghost ball) is not this
   // device's to pick up: her toy is inactive here.
-  if (!s.prompt && carry && !carry.mouth.held && !s.perched && !player.swimming && yarnInReach(s, catP)) {
+  if (!s.prompt && carry && !carry.mouth.held && !s.perched && !player.swimming && !s.stepNear && yarnInReach(s, catP)) {
     s.prompt = { kind: 'yarn-pick' };
     setPrompt(`E — pick up the ${carryLabel('yarn')}`);
   }
@@ -562,7 +555,7 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
   // until both places' couch rows are ready; a room's host may take one (a guest reads the sign).
   const tg = tele.kit?.prompt(s, catP, progression.state, !!s.net, prefetchArea,
     !s.prompt && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing, !s.net || !!s.net.isHost?.());
-  if (tg) { s.prompt = /** @type {PlaySession['prompt']} */ (/** @type {unknown} */ (tg.prompt)); setPrompt(tg.text); }
+  if (tg) { s.prompt = tg.prompt; setPrompt(tg.text); }
   // Border crossings: a waymark post. After the rest (so
   // anything a kid walked up to comes first) and before gift-leave and the
   // drop (so a held thing never hides a post). Never mid-fight.
@@ -570,7 +563,7 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
     const post = postNear(s.areaId, catP.x, catP.z);
     const status = post && postStatus(post, progression.state, CATALOG, s.areaId);
     if (post && !hidePost(status, lesson)) { // (the guided first walk shows no locked post: it would name places she has not heard of)
-      const line = /** @type {{ kind: 'border' | 'border-info', text: string }} */ (promptFor(status, { inRoom: !!s.net, isHost: !!s.net?.isHost?.() }));
+      const line = promptFor(status, { inRoom: !!s.net, isHost: !!s.net?.isHost?.() });
       s.prompt = { kind: line.kind, data: { post, status } };
       setPrompt(line.text);
     }
@@ -637,13 +630,12 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {Vec} */ catP, /** @typ
 }
 
 /** Builds updateInteractions(s) over the deps bag. */
-/** @param {PromptDeps} k @returns {import('../types/gameplay.js').PlayCalls['updateInteractions']} */
 export function createPromptScan(k) {
   const { setPrompt, audio } = k;
-  return function updateInteractions(/** @type {PlaySession} */ s) {
+  return function updateInteractions(s) {
     const catP = s.cat.position;
     scanWorld(s, catP, k);
-    s.prompt = /** @type {PlaySession['prompt']} */ (null); const hushed = !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
+    s.prompt = null;
     // Clan Life Part 2: no prompts during a fight (the sheet owns the keys).
     if (s.fight) {
       setPrompt(null);
@@ -658,8 +650,11 @@ export function createPromptScan(k) {
     const perchWorldY = g.flat ? (s.perched?.y ?? 0)
       : s.perched ? g.y(s.perched.x, s.perched.z) + s.perched.y : g.y(catP.x, catP.z);
     const lesson = lessonOpen(s);
+    const own = lesson ? null : s.areaLife?.promptAt?.(catP);
+    s.stepNear = stepNear(s, catP, own); // (an open step's target in reach: it has the button to itself; game/stepnear.js)
+    const hushed = s.stepNear || !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
     ladderA(s, catP, g, perchWorldY, k);
-    ladderB(s, catP, g, lesson, k, hushed);
+    ladderB(s, catP, g, lesson, k, hushed, own);
     ladderC(s, catP, g, lesson, k, hushed);
     // Approach-trill: a short "brrrup?" the moment a stray first comes
     // within greeting range, distinct from the "meow" played on the actual

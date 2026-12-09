@@ -50,11 +50,10 @@ import { clanName } from '../clanhomes.js';
 import { phrase } from '../clanphrases.js';
 import { mulberry32, seedFromCode } from '../rng.js';
 import {
-  FIGHT_GAP, BACKUP_EASE, SIDE_STEP, LOSER_STEP, CIRCLE_SLACK, yawToward, createStager,
+  FIGHT_GAP, BACKUP_EASE, SIDE_STEP, LOSER_STEP, CIRCLE_SLACK, yawToward, createStager, createWalkOver,
 } from './clanfightstage.js';
-export { FIGHT_GAP, BACKUP_EASE, SIDE_STEP, LOSER_STEP, LOSER_TIME } from './clanfightstage.js';
+export { FIGHT_GAP, BACKUP_EASE, SIDE_STEP, LOSER_STEP, LOSER_TIME, WALKOVER_MAX } from './clanfightstage.js';
 
-export const WALKOVER_MAX = 3;     // s at most of walking over
 // Gorge part 1 (R11): a fight stands on one level. A staged spot whose ground
 // differs from my anchor spot's by more than this is never stood on.
 export const FIGHT_LEVEL_TOL = 0.3;
@@ -85,8 +84,7 @@ const TUMBLE_SPOTS = 16; // points round the tumble's circle: 0.31 m apart at th
 // `terrain` (the walk's ground, src/ground.js; null or flat is flat) also
 // drops every spot off my anchor's level (Gorge part 1, R11); a spot's `y`
 // stays relative to the ground under it.
-/** @returns {import('../types/gamefights.js').FightSubject} */
-export function fightReach(/** @type {import('../types/render.js').XZ} */ spot, /** @type {import('../types/render.js').XZ} */ foeAt, ok = /** @type {any} */ (() => true), { actions = false, reachY = null, terrain = null } = /** @type {any} */ ({})) {
+export function fightReach(spot, foeAt, ok = /** @type {any} */ (() => true), { actions = false, reachY = null, terrain = null } = /** @type {any} */ ({})) {
   let nx = spot.x - foeAt.x;
   let nz = spot.z - foeAt.z;
   const gap = Math.hypot(nx, nz);
@@ -96,8 +94,8 @@ export function fightReach(/** @type {import('../types/render.js').XZ} */ spot, 
   const T = terrain && !terrain.flat ? terrain : null;
   const y0 = T ? T.y(spot.x, spot.z) : 0;
   const keep = T
-    ? (/** @type {import('../types/render.js').XZ} */ p, /** @type {number} */ i) => i === 0 || (ok(p.x, p.z) === true && Math.abs(T.y(p.x, p.z) - y0) <= FIGHT_LEVEL_TOL)
-    : (/** @type {import('../types/render.js').XZ} */ p, /** @type {number} */ i) => i === 0 || ok(p.x, p.z) === true;
+    ? (p, i) => i === 0 || (ok(p.x, p.z) === true && Math.abs(T.y(p.x, p.z) - y0) <= FIGHT_LEVEL_TOL)
+    : (p, i) => i === 0 || ok(p.x, p.z) === true;
   if (actions) {
     return {
       mid, axis: { x: nx, z: nz },
@@ -140,20 +138,19 @@ const STEP_IN = 0.15;     // m of the stare beat's step in
 // nearest its mirror image (whichever way a sidestep goes): a spot's y is the
 // most of the samples it is nearest to. Only the nearest, so a leap's height
 // is never put on a spot nearer a tree than the leap is.
-/** @param {import('../types/render.js').XZ} at @param {number} fx @param {number} fz @param {number} gap @param {number[]} backs @param {number[]} sides @param {import('../types/gamefights.js').ReachSample[] | undefined} samples */
 function actionSpots(at, fx, fz, gap, backs, sides, samples) {
-  const local = [{ a: 0, s: 0 }, ...backs.map((/** @type {number} */ b) => ({ a: -b, s: 0 }))];
+  const local = [{ a: 0, s: 0 }, ...backs.map((b) => ({ a: -b, s: 0 }))];
   const from = -FLINCH_BACK, to = Math.max(gap, 0);
   const n = Math.max(1, Math.ceil((to - from) / REACH_STEP));
   for (let i = 0; i <= n; i++) local.push({ a: from + ((to - from) * i) / n, s: 0 });
   local.push({ a: gap / 2, s: 0 }, { a: STEP_IN, s: 0 });
   for (const s of sides) local.push({ a: 0, s }, { a: 0, s: -s });
-  const spots = /** @type {{ a: number, s: number, y: number }[]} */ ([]);
+  const spots = [];
   for (const p of local) {
     if (!spots.some((q) => Math.abs(q.a - p.a) < 1e-9 && Math.abs(q.s - p.s) < 1e-9)) spots.push({ a: p.a, s: p.s, y: 0 });
   }
   if (Array.isArray(samples)) {
-    const nearest = (/** @type {number} */ a, /** @type {number} */ s) => {
+    const nearest = (a, s) => {
       let best = spots[0], bd = Infinity;
       for (const q of spots) {
         const d = (q.a - a) ** 2 + (q.s - s) ** 2;
@@ -168,7 +165,7 @@ function actionSpots(at, fx, fz, gap, backs, sides, samples) {
   }
   const rx = -fz, rz = fx;
   return spots.map(({ a, s, y }) => {
-    const p = /** @type {import('../types/gamefights.js').FightSpot} */ ({ x: at.x + fx * a + rx * s, z: at.z + fz * a + rz * s });
+    const p = { x: at.x + fx * a + rx * s, z: at.z + fz * a + rz * s };
     if (y > 0) p.y = y;
     return p;
   });
@@ -204,18 +201,17 @@ const REACH_CELL = 0.01; // m: samples are kept as the most per cell
 // torso centre it turns about), and `y`, how far its top rises there above its
 // standing top: placeFrame's y (without the roll's term) plus its pose's
 // POSE_TOP of its top. Pure: no THREE.
-/** @param {import('../types/gamefights.js').FightDims} meDims @param {import('../types/gamefights.js').FightDims} itDims @param {number} gap */
 export function reachYFor(meDims, itDims, gap) {
   const dims = { me: cleanDims(meDims), it: cleanDims(itDims) };
   const g = Number.isFinite(gap) && gap > 0 ? gap : FIGHT_GAP;
-  const cells = { me: /** @type {Map<string, import('../types/gamefights.js').ReachSample>} */ (new Map()), it: /** @type {Map<string, import('../types/gamefights.js').ReachSample>} */ (new Map()) };
+  const cells = { me: new Map(), it: new Map() };
   const placed = { dAlong: 0, dSide: 0, y: 0 };
-  const add = (/** @type {import('../types/gamefights.js').FightWho} */ who, /** @type {ReturnType<typeof makeFrame>} */ f) => {
+  const add = (who, f) => {
     const d = dims[who];
     placeFrame(f, d, placed);
     const along = placed.dAlong;
     const side = placed.dSide - d.pivotY * Math.sin(f.roll || 0);
-    const catTop = Object.hasOwn(POSE_TOP, f.pose) ? POSE_TOP[/** @type {keyof typeof POSE_TOP} */ (f.pose)] : POSE_TOP_MAX;
+    const catTop = Object.hasOwn(POSE_TOP, f.pose) ? POSE_TOP[f.pose] : POSE_TOP_MAX;
     const ownTop = d.poseTop && Object.hasOwn(d.poseTop, f.pose) ? d.poseTop[f.pose] : 0;
     const y = placed.y - d.pivotY * (1 - Math.cos(f.roll || 0)) + Math.max(catTop, ownTop) * d.top;
     if (!(y > 0)) return;
@@ -229,7 +225,7 @@ export function reachYFor(meDims, itDims, gap) {
     const u = i / REACH_US;
     for (const kind of ACTION_KINDS) {
       for (const big of kind === 'roll' ? [true] : [false, true]) {
-        for (const by of /** @type {import('../types/gamefights.js').FightWho[]} */ (['me', 'it'])) {
+        for (const by of ['me', 'it']) {
           const other = by === 'me' ? 'it' : 'me';
           actionFrame(kind, big, u, { gap: g, winBackY: dims[by].backY, loseBackY: dims[other].pinnedBackY }, fr);
           add(by, fr.win);
@@ -245,14 +241,13 @@ export function reachYFor(meDims, itDims, gap) {
     for (const answer of ['pounce', 'swipe', 'dodge']) add('me', preludeFrame({ answer }, 'me', u, f));
     for (const move of MOVES) add('it', preludeFrame({ move }, 'it', u, f));
   }
-  const list = (/** @type {Map<string, import('../types/gamefights.js').ReachSample>} */ m) => [...m.values()].map((c) => ({ along: c.along + 0, side: c.side + 0, y: c.y }));
+  const list = (m) => [...m.values()].map((c) => ({ along: c.along + 0, side: c.side + 0, y: c.y }));
   return { me: list(cells.me), it: list(cells.it) };
 }
 
-/** @param {import('../types/gamefights.js').FightDims} d */
 function cleanDims(d) {
-  const n = (/** @type {number} */ v) => (Number.isFinite(v) && v > 0 ? v : 0);
-  const out = /** @type {import('../types/gamefights.js').FightDims} */ ({ top: n(d?.top), backY: n(d?.backY), pinnedBackY: n(d?.pinnedBackY), hindZ: n(d?.hindZ), pivotY: n(d?.pivotY) });
+  const n = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+  const out = { top: n(d?.top), backY: n(d?.backY), pinnedBackY: n(d?.pinnedBackY), hindZ: n(d?.hindZ), pivotY: n(d?.pivotY) };
   if (d?.poseTop && typeof d.poseTop === 'object') out.poseTop = d.poseTop;
   return out;
 }
@@ -268,353 +263,171 @@ const FACE_FAR = 50; // m
 // Under reduced motion, as the action starts (with its puff).
 
 // The owned specials, in catalogue order: [{ id, name, hint, answers }].
-function ownedSpecials(/** @type {unknown} */ ids) {
+function ownedSpecials(ids) {
   if (!Array.isArray(ids)) return [];
   return FIGHT_MOVES.filter((m) => ids.includes(m.id));
 }
 
-/** @param {any} opts */
-export function createClanFight({
-  intruders, ui, audio, fx, hud, log,
-  areaId, walkStamp, playerId, playerSpecial, playerStars = null, reducedMotion = false,
-  now = () => Date.now() / 1000,
-  isGround = () => true,
-  player = null,
-  runSpeed = 3,
-  clanHome = false,
-  picks = [],
-  sendEvent = () => {},
-  // Gorge part 1: the walk's ground (src/ground.js), taken as given (this
-  // file's imports are on an allow-list), named `terrain` beside the local
-  // `ground` below. null or flat is flat ground, and T is set only when it
-  // has height, so a shipped map runs today's lines (R10, R11).
-  terrain = null,
-  // Fight moves and scars (Task 6). `actions` false: today's rounds verbatim.
-  // `scars` false (Hagrid, R6): the rounds play as actions but no `site` is
-  // ever reported and a loss toasts "Try again soon!". `ownedMoves` is read at each startFight; `onWon` /
-  // `onLost` are called once at the end of a fight that was won or lost (never
-  // for an abort); `measureCat(cat)` gives my cat's fight dims (src/cat/model.js
-  // catDims), as intruders.measure(visit) gives the intruder's.
-  actions = false,
-  scars = actions,
-  ownedMoves = () => [],
-  onWon = () => {},
-  onLost = () => {},
-  measureCat = () => null,
-  // The border patrol fight (2026-11-04, src/game/borderfight.js) hands the
-  // patrol in as `intruders` and sets these; every default is today's home
-  // fight exactly. `hostileTo(cur, catPos)` replaces the at-home hostility
-  // test; `challengeRange` the pill's reach; after `challengeWait` seconds
-  // unanswered the pill backs off by itself; `onBackOff()` follows every back
-  // off; `challengeWords` ({ ask, off }) go to the pill; `words` replace the
-  // award ({ type, key, text } from award(name)) and the won / lost toasts;
-  // `eventTypes` ({ fight, done }) name the two wire events.
-  hostileTo = null,
-  challengeRange = CHALLENGE_RANGE,
-  challengeWait = Infinity,
-  onBackOff = () => {},
-  challengeWords = null,
-  words = null,
-  eventTypes = null,
-  // With a number, a back off locks the pill for that many seconds instead
-  // of until my cat has been beyond CHALLENGE_KEEP (the border patrol: its
-  // chase and cooldown are the wait, so 0).
-  backOffFor = null,
-}) {
-  let mode = 'idle'; // 'idle' | 'challenge' | 'walkover' | 'fight'
-  let sess = /** @type {import('../types/clanfight.js').FightSession | null} */ (null);
-  let visit = /** @type {string | null} */ (null);
-  let foe = /** @type {{ name: string, clan: string } | null} */ (null);      // { name, clan } of this fight's intruder
-  let fight = /** @type {import('../types/gamefights.js').FightRun} */ (/** @type {unknown} */ (null)); // null while no fight runs: every reader is gated on `mode`
-  let spot = /** @type {{ x: number, z: number }} */ (/** @type {unknown} */ (null));     // my cat's spot for the rounds
-  let foeAt = /** @type {{ x: number, z: number }} */ (/** @type {unknown} */ (null));    // where the intruder is held
-  let walkT = 0;
-  let arrived = false;
-  let act = /** @type {import('../types/clanfight.js').FightBeat | null} */ (null);      // the beat being played: { kind, t, ... }
-  let line = /** @type {string | null} */ (null);
-  let sheetKey = /** @type {string | null} */ (null);
-  let sentVisit = /** @type {string | null} */ (null); // the visit whose 'intruder-fight' I sent and not yet closed
-  let camSubject = /** @type {ReturnType<typeof walkoverSubject> | null} */ (null); // the fight camera's subject (cameraSubject below)
-  let owned = /** @type {ReturnType<typeof ownedSpecials>} */ ([]);       // this fight's owned specials (ownedSpecials)
-  let castId = /** @type {string | null} */ (null);    // this fight's intruder's cast id
-  let dims = /** @type {{ me: ReturnType<typeof cleanDims>, it: ReturnType<typeof cleanDims> }} */ (/** @type {unknown} */ (null)); // null unless `actions`: every reader is an actions branch      // with actions: { me, it } fight dims, measured at startFight
-  let lastRound = /** @type {import('../types/clanfight.js').FightRound | null} */ (null);    // the latest 'round' event: the deciding one at 'over'
-  let lastWonRound = /** @type {import('../types/clanfight.js').FightRound | null} */ (null); // the latest round I won (R11)
-  let myYaw = 0;           // with actions: both cats face along the anchor line
-  let faceFar = /** @type {{ x: number, z: number } | null} */ (null);      // ...the intruder toward this point (FACE_FAR)
-  let askT = 0;            // s the pill has been up (challengeWait)
-  const FIGHT_EVENT = eventTypes?.fight ?? 'intruder-fight';
-  const DONE_EVENT = eventTypes?.done ?? 'intruder-done';
-  const attempts = new Map(); // visit -> fights this device started on it
-  const locks = new Map();    // visit -> { away, until }
+/** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {{ flat?: boolean, y(x: number, z: number): number, sameLevel(ax: number, az: number, bx: number, bz: number): boolean, canStep(ax: number, az: number, bx: number, bz: number): boolean }} Terrain */
+/** @typedef {{ state: string, visit: unknown, clan: string, pos: XZ }} Visit */
+/** @typedef {{ cat: { position: XZ }, perched?: unknown, chasing?: unknown, cameraMode?: unknown }} FightCat */
+/** @typedef {import('../types/clanfight.js').FightRound} FightRound */
+/** @typedef {(e: { v: number, id: string, type: string, area: string, visit: unknown, fled?: boolean }) => void} Send */
 
+// The walk's footing for a fight: clan ground, and the height rules on a map that has any.
+/** @param {(x: number, z: number) => unknown} isGround @param {Terrain | null} terrain */
+function footing(isGround, terrain) {
   const ground = (/** @type {number} */ x, /** @type {number} */ z) => isGround(x, z) === true;
   const T = terrain && !terrain.flat ? terrain : null;
   // R10: no challenge or fight with an intruder on another level.
-  const sameLevel = (/** @type {import('../types/render.js').XZ} */ a, /** @type {import('../types/render.js').XZ} */ b) => !T || T.sameLevel(a.x, a.z, b.x, b.z);
+  const sameLevel = (/** @type {XZ} */ a, /** @type {XZ} */ b) => !T || T.sameLevel(a.x, a.z, b.x, b.z);
   // R11: a staged spot on its own cat's anchor level: mine on my spot's, the
   // intruder's on its held spot's. The challenge allows the two anchors up to
   // LEVEL_TOL apart, so measured from my spot alone an intruder 0.3-0.5 m
   // off would never leave its anchor (frozen for the whole fight).
-  const onLevelOf = (/** @type {number} */ x, /** @type {number} */ z, /** @type {import('../types/render.js').XZ} */ at) => Math.abs(T.y(x, z) - T.y(at.x, at.z)) <= FIGHT_LEVEL_TOL;
-  const onMyLevel = (/** @type {number} */ x, /** @type {number} */ z) => onLevelOf(x, z, spot);
+  const onLevelOf = (/** @type {number} */ x, /** @type {number} */ z, /** @type {XZ} */ at) => Math.abs(/** @type {Terrain} */ (T).y(x, z) - /** @type {Terrain} */ (T).y(at.x, at.z)) <= FIGHT_LEVEL_TOL;
   // R9: the walk-over never steps over a rim.
   const canStep = (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => !T || T.canStep(ax, az, bx, bz);
+  return { ground, T, sameLevel, onLevelOf, canStep };
+}
+
+// Who may be challenged, and the visits whose challenge is locked for now.
+/** @param {{ hostileTo: ((cur: Visit, at: XZ) => unknown) | null, clanHome: boolean, picks: Parameters<typeof isHostile>[1]['picks'], now: () => number, player: { inWater?: boolean } | null, ground: (x: number, z: number) => boolean }} deps */
+function createGate({ hostileTo, clanHome, picks, now, player, ground }) {
+  /** @type {Map<unknown, { away: boolean, until: number }>} */
+  const locks = new Map();    // visit -> { away, until }
 
   // A walking intruder this cat may challenge (before range, lock and footing).
-  function isFoe(/** @type {{ state?: string } | null} */ cur, /** @type {import('../types/clanfight.js').FightSession} */ s) {
+  function isFoe(/** @type {Visit | null | undefined} */ cur, /** @type {FightCat} */ s) {
     if (!cur || cur.state !== 'walking') return false;
     return hostileTo ? hostileTo(cur, s.cat.position) === true : isHostile(cur, { clanHome, picks });
   }
 
-  function lockedNow(/** @type {string | null} */ v, /** @type {number} */ d) {
+  function lockedNow(/** @type {unknown} */ v, /** @type {number} */ d) {
     const L = locks.get(v);
     if (!L) return false;
     if (L.away && d > CHALLENGE_KEEP) L.away = false;
     return L.away || now() < L.until;
   }
 
-  function canStand(/** @type {import('../types/clanfight.js').FightSession} */ s) {
+  function canStand(/** @type {FightCat} */ s) {
     const p = s.cat.position;
     return !player?.inWater && !s.perched && !s.chasing && !s.cameraMode && ground(p.x, p.z);
   }
 
-  // Tells the co-walker how my fight ended; once per fight, only if I told
-  // her it began.
-  function sendDone(/** @type {boolean} */ fled) {
-    if (sentVisit === null) return;
-    const v = sentVisit;
-    sentVisit = null;
-    sendEvent({ v: 1, id: playerId, type: DONE_EVENT, area: areaId, visit: v, fled });
-  }
+  return { locks, isFoe, lockedNow, canStand };
+}
 
-  function hideChallenge() {
-    if (mode !== 'challenge') return;
-    mode = 'idle';
-    visit = null;
-    ui.hide();
-  }
+// What the co-walker hears: one event as my fight begins and one at its end.
+/** @param {{ sendEvent: Send, playerId: string, areaId: string, eventTypes: { fight?: string, done?: string } | null }} deps */
+function createWire({ sendEvent, playerId, areaId, eventTypes }) {
+  const FIGHT_EVENT = eventTypes?.fight ?? 'intruder-fight';
+  const DONE_EVENT = eventTypes?.done ?? 'intruder-done';
+  let sentVisit = /** @type {string | null} */ (null); // the visit whose 'intruder-fight' I sent and not yet closed
+  return {
+    sendBegun(/** @type {string | null} */ visit) {
+      sentVisit = visit;
+      sendEvent({ v: 1, id: playerId, type: FIGHT_EVENT, area: areaId, visit });
+    },
+    // Tells the co-walker how my fight ended; once per fight, only if I told
+    // her it began.
+    sendDone(/** @type {boolean} */ fled) {
+      if (sentVisit === null) return;
+      const v = sentVisit;
+      sentVisit = null;
+      sendEvent({ v: 1, id: playerId, type: DONE_EVENT, area: areaId, visit: v, fled });
+    },
+  };
+}
 
-  function showSheet() {
-    const phase = mode === 'walkover' ? 'squareOff' : fight.phase;
-    const used = fight.used;
-    const key = `${phase}|${fight.round}|${fight.wins}|${fight.losses}|${line}|${phase === 'clue' ? fight.move : ''}|${used.join(',')}`;
-    if (key === sheetKey) return;
-    sheetKey = key;
-    ui.showFight({
-      phase,
-      clue: phase === 'clue' ? CLUES[/** @type {keyof typeof CLUES} */ (fight.move)] : null,
-      round: fight.round,
-      wins: fight.wins,
-      losses: fight.losses,
-      line,
-      specials: owned.map((m) => ({ id: m.id, name: m.name, hint: m.hint, used: used.includes(m.id) })),
-    });
-  }
+// The fight sheet, redrawn only when what it shows changed.
+/** @param {{ showFight(view: object): void }} ui */
+function createSheet(ui) {
+  let sheetKey = /** @type {string | null} */ (null);
+  return {
+    reset() { sheetKey = null; },
+    show(/** @type {string} */ phase, /** @type {ReturnType<typeof createFight>} */ fight, /** @type {string | null} */ line, /** @type {ReturnType<typeof ownedSpecials>} */ owned) {
+      const used = fight.used;
+      const key = `${phase}|${fight.round}|${fight.wins}|${fight.losses}|${line}|${phase === 'clue' ? fight.move : ''}|${used.join(',')}`;
+      if (key === sheetKey) return;
+      sheetKey = key;
+      ui.showFight({
+        phase,
+        clue: phase === 'clue' ? CLUES[/** @type {keyof typeof CLUES} */ (fight.move)] : null,
+        round: fight.round,
+        wins: fight.wins,
+        losses: fight.losses,
+        line,
+        specials: owned.map((m) => ({ id: m.id, name: m.name, hint: m.hint, used: used.includes(m.id) })),
+      });
+    },
+  };
+}
 
-  // Clears the fight from the session and the screen. Pays nothing.
-  function endFight() {
-    if (sess) {
-      sess.fight = null;
-      sess.fightPose = null;
-      sess.fightLift = 0;
-      sess.fightPitch = 0;
-      sess.fightRoll = 0;
-      sess.fightGait = 0;
-    }
-    fight = /** @type {typeof fight} */ (/** @type {unknown} */ (null));
-    owned = [];
-    castId = null;
-    dims = /** @type {typeof dims} */ (/** @type {unknown} */ (null));
-    lastRound = null;
-    lastWonRound = null;
-    faceFar = null;
-    mode = 'idle';
-    visit = null;
-    foe = null;
-    camSubject = null;
-    act = null;
-    line = null;
-    sheetKey = null;
-    ui.hide();
-  }
+// The session's fight fields, at a fight's start and its end.
+/** @param {import('../types/clanfight.js').FightSession} s @param {ReturnType<typeof createFight> | null} fight @param {unknown} pose */
+function setFightFields(s, fight, pose) {
+  s.fight = fight;
+  s.fightPose = pose;
+  s.fightLift = 0;
+  s.fightPitch = 0;
+  s.fightRoll = 0;
+  s.fightGait = 0;
+}
 
-  function startFight() {
-    const s = sess;
-    if (mode !== 'challenge' || !s) return;
-    const cur = intruders.current();
-    if (!cur || cur.visit !== visit || cur.state !== 'walking') { hideChallenge(); return; }
-    if (!sameLevel(s.cat.position, cur.pos)) { hideChallenge(); return; }
-    const attempt = attempts.get(visit) ?? 0;
-    attempts.set(visit, attempt + 1);
-    foe = { name: cur.member.name, clan: cur.clan };
-    castId = cur.member.id;
-    const cat = s.cat.position;
-    intruders.hold(visit, playerId, { x: cat.x, z: cat.z }, { local: true });
-    audio.hiss();
-    sentVisit = visit;
-    sendEvent({ v: 1, id: playerId, type: FIGHT_EVENT, area: areaId, visit });
-    owned = ownedSpecials(ownedMoves());
-    // Specials whatever `actions` is (R6); the actions' lengths and the
-    // longer beats only with them.
-    fight = /** @type {typeof fight} */ (createFight({
-      rng: mulberry32(seedFromCode(`${walkStamp}|${visit}|${attempt}`)),
-      edge: edgeFor(playerSpecial), look: sensesLook(playerStars, LONGER_LOOK),
-      reducedMotion,
-      specials: owned.map((m) => ({ id: m.id, answers: m.answers })),
-      ...(actions ? { actionTime: (e) => actionTime(e, reducedMotion), beatTime: BEAT_TIME } : {}),
-    }));
-    dims = actions ? { me: cleanDims(measureCat(s.cat)), it: cleanDims(intruders.measure?.(visit)) } : /** @type {typeof dims} */ (/** @type {unknown} */ (null));
-    lastRound = null;
-    lastWonRound = null;
-    s.fight = fight;
-    s.fightPose = NEUTRAL_POSE;
-    s.fightLift = 0;
-    s.fightPitch = 0;
-    s.fightRoll = 0;
-    s.fightGait = 0;
-    player?.halt?.();
-    foeAt = { x: cur.pos.x, z: cur.pos.z };
-    camSubject = walkoverSubject(cat);
-    mode = 'walkover';
-    walkT = 0;
-    arrived = false;
-    line = null;
-    sheetKey = null;
-    showSheet();
-  }
+// A new fight with its own rng. Specials whatever `actions` is (R6); the
+// actions' lengths and the longer beats only with them.
+/** @param {{ seed: string, playerSpecial: Parameters<typeof edgeFor>[0], playerStars: Parameters<typeof sensesLook>[0], reducedMotion: boolean, owned: ReturnType<typeof ownedSpecials>, actions: boolean }} opts */
+function newFight({ seed, playerSpecial, playerStars, reducedMotion, owned, actions }) {
+  return createFight(/** @type {Parameters<typeof createFight>[0]} */ ({
+    rng: mulberry32(seedFromCode(seed)),
+    edge: edgeFor(playerSpecial), look: sensesLook(playerStars, LONGER_LOOK),
+    reducedMotion,
+    specials: owned.map((m) => ({ id: m.id, answers: m.answers })),
+    ...(actions ? { actionTime: (/** @type {FightRound} */ e) => actionTime(e, reducedMotion), beatTime: BEAT_TIME } : {}),
+  }));
+}
 
-  function backOff() {
-    if (mode !== 'challenge') return;
-    locks.set(visit, Number.isFinite(backOffFor) ? { away: false, until: now() + backOffFor } : { away: true, until: 0 });
-    hideChallenge();
-    onBackOff();
+// The beat a round's result plays; with `actions`, the action it plays as too.
+/** @param {FightRound} e @param {boolean} actions @param {boolean} reducedMotion @param {number} preludeTime */
+function roundBeat(e, actions, reducedMotion, preludeTime) {
+  const act = /** @type {import('../types/clanfight.js').FightBeat} */ ({ kind: 'round', t: 0, move: e.move, answer: e.answer, won: e.won, bursts: 0, landed: false });
+  if (actions) {
+    act.ev = e;
+    act.a = actionFor(e);
+    act.len = actionTime(e, reducedMotion) - preludeTime;
+    act.prevU = -1;
+    act.slashed = false;
+    act.thumped = false;
   }
+  return act;
+}
 
-  // The spot FIGHT_GAP from the intruder on the line toward my cat.
-  function gapSpot(/** @type {import('../types/render.js').XZ} */ p) {
-    let dx = p.x - foeAt.x;
-    let dz = p.z - foeAt.z;
-    const d = Math.hypot(dx, dz);
-    if (d < 1e-6) { dx = 1; dz = 0; } else { dx /= d; dz /= d; }
-    return { x: foeAt.x + dx * FIGHT_GAP, z: foeAt.z + dz * FIGHT_GAP };
-  }
-
-  // The walk-over for the fight camera: the fight round the spot my cat is
-  // running to, and the run itself (every 0.3 m of it, up to where it would
-  // leave clan ground, where walkOver stops it).
-  function walkoverSubject(/** @type {import('../types/render.js').XZ} */ from) {
-    const to = gapSpot(from);
-    // The action reach at the fight's own gap: beginRounds measures it again
-    // at the real one (the walk-over can stop short, R3).
-    const reachY = actions ? reachYFor(dims.me, dims.it, FIGHT_GAP) : null;
-    const sub = fightReach(to, foeAt, ground, { actions, reachY, terrain });
-    const d = Math.hypot(to.x - from.x, to.z - from.z);
-    const n = Math.max(1, Math.ceil(d / 0.3));
-    sub.path = [{ x: from.x, z: from.z }];
-    for (let j = 1; j <= n; j++) {
-      const p = { x: from.x + ((to.x - from.x) * j) / n, z: from.z + ((to.z - from.z) * j) / n };
-      const q = sub.path[sub.path.length - 1];
-      if (!ground(p.x, p.z) || !canStep(q.x, q.z, p.x, p.z)) break;
-      sub.path.push(p);
-    }
-    return sub;
-  }
-
-  // "Fight!": my cat runs over to the held intruder (it is already held, so
-  // this never becomes a chase), stepping only onto clan ground (R3).
-  function walkOver(/** @type {number} */ dt, /** @type {import('../types/clanfight.js').FightSession} */ s) {
-    const cat = s.cat.position;
-    s.cat.rotation.y = yawToward(cat.x, cat.z, foeAt.x, foeAt.z);
-    if (arrived) { beginRounds(s); return; }
-    walkT += dt;
-    const target = gapSpot(cat);
-    const dx = target.x - cat.x;
-    const dz = target.z - cat.z;
-    const d = Math.hypot(dx, dz);
-    const step = runSpeed * dt;
-    s.fightPose = 'follow';
-    if (d <= step) {
-      // The fight's spot, written only when it is clan ground (R3).
-      if (ground(target.x, target.z) && canStep(cat.x, cat.z, target.x, target.z)) { cat.x = target.x; cat.z = target.z; }
-      s.fightGait = d > 1e-6 ? runSpeed : 0;
-      arrived = true;
-      return;
-    }
-    const nx = cat.x + (dx / d) * step;
-    const nz = cat.z + (dz / d) * step;
-    if (walkT >= WALKOVER_MAX || !ground(nx, nz) || !canStep(cat.x, cat.z, nx, nz)) { s.fightGait = 0; beginRounds(s); return; }
-    cat.x = nx;
-    cat.z = nz;
-    s.fightGait = runSpeed;
-  }
-
-  function beginRounds(/** @type {import('../types/clanfight.js').FightSession} */ s) {
-    const cat = s.cat.position;
-    spot = { x: cat.x, z: cat.z };
-    s.fightGait = 0;
-    intruders.hold(visit, playerId, spot, { local: true }); // face me where I stand
-    const gap = Math.hypot(spot.x - foeAt.x, spot.z - foeAt.z);
-    const reachY = actions ? reachYFor(dims.me, dims.it, gap) : null;
-    camSubject = { ...fightReach(spot, foeAt, ground, { actions, reachY, terrain }), path: [] };
-    mode = 'fight';
-    act = { kind: 'squareOff', t: 0, beat: 0 };
-    if (actions) {
-      myYaw = yawToward(spot.x, spot.z, foeAt.x, foeAt.z);
-      const nx = gap > 1e-6 ? (spot.x - foeAt.x) / gap : 1;
-      const nz = gap > 1e-6 ? (spot.z - foeAt.z) / gap : 0;
-      faceFar = { x: spot.x + nx * FACE_FAR, z: spot.z + nz * FACE_FAR };
-      audio.hiss(); // the square-off is the arch beat
-    }
-    stagePoses(s);
-    showSheet();
-  }
-
-  function answer(/** @type {string} */ move) {
-    if (mode !== 'fight' || !fight) return;
-    handle(fight.answer(move));
-  }
-
-  function handle(/** @type {import('../types/clanfight.js').FightRound[]} */ events) {
-    for (const e of events) {
-      if (mode !== 'fight') return;
-      if (e.type === 'clue') {
-        line = null;
-        act = { kind: 'clue', t: 0, move: e.move };
-      } else if (e.type === 'secondLook') {
-        line = FIGHT_LINES.secondLook;
-      } else if (e.type === 'round') {
-        line = e.won ? FIGHT_LINES.won : FIGHT_LINES.lost;
-        act = { kind: 'round', t: 0, move: e.move, answer: e.answer, won: e.won, bursts: 0, landed: false };
-        lastRound = e;
-        if (e.won) lastWonRound = e;
-        if (actions) {
-          act.ev = e;
-          act.a = actionFor(e);
-          act.len = actionTime(e, reducedMotion) - preludeTime;
-          act.prevU = -1;
-          act.slashed = false;
-          act.thumped = false;
-        }
-        if (e.answer) audio.pounceWhoosh();
-      } else if (e.type === 'over') {
-        finish(e.won);
-        return;
-      }
-    }
-    if (mode === 'fight') showSheet();
-  }
+// The end of a fight that was won or lost. `c` reads the controller's live
+// state (getters) and carries the fixed parts.
+/**
+ * @param {{ intruders: { flee(v: unknown): void, release(v: unknown, id: string): void }, log: { awardOnce(type: string, key: string, text: string): unknown },
+ *   hud: { toast(text: string): void }, locks: Map<unknown, { away: boolean, until: number }>, now: () => number, playerId: string,
+ *   words: { award?(name: string): { type: string, key: string, text: string }, won?(name: string, clan: string): string, lost?(name: string, scarred: boolean): string } | null,
+ *   actions: boolean, scars: boolean, onWon: (r: { visit: unknown, castId: string | null, site: unknown, together: boolean }) => void, onLost: (r: { site: unknown }) => void,
+ *   sendDone: (fled: boolean) => void, endFight: () => void,
+ *   visit: unknown, foe: { name: string, clan: string } | null, castId: string | null, lastRound: FightRound | null, lastWonRound: FightRound | null }} c
+ */
+function createFinish(c) {
+  const { intruders, log, hud, locks, now, playerId, words, actions, scars, onWon, onLost, sendDone, endFight } = c;
 
   // Where the deciding round's action scars the loser: the intruder (by its
   // cast id) when I won, her cat (never rolled) when I lost. Null for Hagrid.
-  function siteOf(/** @type {boolean | undefined} */ won) {
-    if (!(actions && scars) || !lastRound) return null;
-    return siteFor(actionFor(lastRound).kind, won ? castId : null);
+  function siteOf(/** @type {boolean} */ won) {
+    if (!(actions && scars) || !c.lastRound) return null;
+    return siteFor(actionFor(c.lastRound).kind, won ? c.castId : null);
   }
 
-  function finish(/** @type {boolean | undefined} */ won) {
-    const v = visit;
-    const { name, clan } = /** @type {{ name: string, clan: string }} */ (foe);
+  function finish(/** @type {boolean} */ won) {
+    const v = c.visit;
+    const castId = c.castId;
+    const { name, clan } = /** @type {{ name: string, clan: string }} */ (c.foe);
     const site = siteOf(won);
     // The border patrol's words (borderfight.js), worked out before either
     // branch so each branch calls only what it always has; null at home.
@@ -646,6 +459,217 @@ export function createClanFight({
     // END LOST
   }
 
+  // A co-walker chased it off while I was mid-fight on this visit.
+  function chasedOff(/** @type {unknown} */ v, /** @type {string} */ petName) {
+    const { name } = /** @type {{ name: string }} */ (c.foe);
+    log.awardOnce('intruder', `intruder-${v}`, phrase('fight.homeAward', name));
+    // R11: the intruder is scarred where the last round I won hit it, else
+    // by a roll's site (its side or hindquarters, by its id).
+    const site = !(actions && scars) ? null
+      : siteFor(c.lastWonRound ? actionFor(c.lastWonRound).kind : 'roll', c.castId);
+    onWon({ visit: v, castId: c.castId, site, together: true });
+    hud.toast(phrase('fight.homeTogether', petName, name));
+    sendDone(true);
+    endFight();
+  }
+
+  return { finish, chasedOff };
+}
+
+// createClanFight's options. All have defaults except the pieces of the walk.
+//
+// Gorge part 1: the walk's ground (src/ground.js), taken as given (this
+// file's imports are on an allow-list), named `terrain` beside the local
+// `ground` (footing, above). null or flat is flat ground, and T is set only when
+// it has height, so a shipped map runs today's lines (R10, R11).
+// Fight moves and scars (Task 6). `actions` false: today's rounds verbatim.
+// `scars` false (Hagrid, R6): the rounds play as actions but no `site` is
+// ever reported and a loss toasts "Try again soon!". `ownedMoves` is read at each startFight; `onWon` /
+// `onLost` are called once at the end of a fight that was won or lost (never
+// for an abort); `measureCat(cat)` gives my cat's fight dims (src/cat/model.js
+// catDims), as intruders.measure(visit) gives the intruder's.
+// The border patrol fight (2026-11-04, src/game/borderfight.js) hands the
+// patrol in as `intruders` and sets these; every default is today's home
+// fight exactly. `hostileTo(cur, catPos)` replaces the at-home hostility
+// test; `challengeRange` the pill's reach; after `challengeWait` seconds
+// unanswered the pill backs off by itself; `onBackOff()` follows every back
+// off; `challengeWords` ({ ask, off }) go to the pill; `words` replace the
+// award ({ type, key, text } from award(name)) and the won / lost toasts;
+// `eventTypes` ({ fight, done }) name the two wire events.
+// With a number, a back off locks the pill for that many seconds instead
+// of until my cat has been beyond CHALLENGE_KEEP (the border patrol: its
+// chase and cooldown are the wait, so 0).
+/** @param {any} opts */
+export function createClanFight({
+  intruders, ui, audio, fx, hud, log,
+  areaId, walkStamp, playerId, playerSpecial, playerStars = null, reducedMotion = false,
+  now = () => Date.now() / 1000,
+  isGround = () => true,
+  player = null,
+  runSpeed = 3,
+  clanHome = false,
+  picks = [],
+  sendEvent = () => {},
+  terrain = null,
+  actions = false,
+  scars = actions,
+  ownedMoves = () => [],
+  onWon = () => {},
+  onLost = () => {},
+  measureCat = () => null,
+  hostileTo = null,
+  challengeRange = CHALLENGE_RANGE,
+  challengeWait = Infinity,
+  onBackOff = () => {},
+  challengeWords = null,
+  words = null,
+  eventTypes = null,
+  backOffFor = null,
+}) {
+  let mode = 'idle'; // 'idle' | 'challenge' | 'walkover' | 'fight'
+  let sess = /** @type {import('../types/clanfight.js').FightSession | null} */ (null);
+  let visit = /** @type {string | null} */ (null);
+  let foe = /** @type {{ name: string, clan: string } | null} */ (null);      // { name, clan } of this fight's intruder
+  let fight = /** @type {ReturnType<typeof createFight>} */ (/** @type {unknown} */ (null)); // null while no fight runs: every reader is gated on `mode`
+  let spot = /** @type {{ x: number, z: number }} */ (/** @type {unknown} */ (null));     // my cat's spot for the rounds
+  let foeAt = /** @type {{ x: number, z: number }} */ (/** @type {unknown} */ (null));    // where the intruder is held
+  let act = /** @type {import('../types/clanfight.js').FightBeat | null} */ (null);      // the beat being played: { kind, t, ... }
+  let line = /** @type {string | null} */ (null);
+  let camSubject = /** @type {(ReturnType<typeof fightReach> & { path: { x: number, z: number }[] }) | null} */ (null); // the fight camera's subject (cameraSubject below)
+  let owned = /** @type {ReturnType<typeof ownedSpecials>} */ ([]);       // this fight's owned specials (ownedSpecials)
+  let castId = /** @type {string | null} */ (null);    // this fight's intruder's cast id
+  let dims = /** @type {{ me: ReturnType<typeof cleanDims>, it: ReturnType<typeof cleanDims> }} */ (/** @type {unknown} */ (null)); // null unless `actions`: every reader is an actions branch      // with actions: { me, it } fight dims, measured at startFight
+  let lastRound = /** @type {import('../types/clanfight.js').FightRound | null} */ (null);    // the latest 'round' event: the deciding one at 'over'
+  let lastWonRound = /** @type {import('../types/clanfight.js').FightRound | null} */ (null); // the latest round I won (R11)
+  let myYaw = 0;           // with actions: both cats face along the anchor line
+  let faceFar = /** @type {{ x: number, z: number } | null} */ (null);      // ...the intruder toward this point (FACE_FAR)
+  let askT = 0;            // s the pill has been up (challengeWait)
+  const attempts = new Map(); // visit -> fights this device started on it
+
+  const { ground, T, sameLevel, onLevelOf, canStep } = footing(isGround, terrain);
+  const onMyLevel = (x, z) => onLevelOf(x, z, spot);
+
+  const { locks, isFoe, lockedNow, canStand } = createGate({ hostileTo, clanHome, picks, now, player, ground });
+
+  const { sendBegun, sendDone } = createWire({ sendEvent, playerId, areaId, eventTypes });
+
+  function hideChallenge() {
+    if (mode !== 'challenge') return;
+    mode = 'idle';
+    visit = null;
+    ui.hide();
+  }
+
+  const sheet = createSheet(ui);
+  const showSheet = () => sheet.show(mode === 'walkover' ? 'squareOff' : fight.phase, fight, line, owned);
+
+  // Clears the fight from the session and the screen. Pays nothing.
+  function endFight() {
+    if (sess) setFightFields(sess, null, null);
+    fight = /** @type {typeof fight} */ (/** @type {unknown} */ (null));
+    owned = [];
+    castId = null;
+    dims = /** @type {typeof dims} */ (/** @type {unknown} */ (null));
+    lastRound = null;
+    lastWonRound = null;
+    faceFar = null;
+    mode = 'idle';
+    visit = null;
+    foe = null;
+    camSubject = null;
+    act = null;
+    line = null;
+    sheet.reset();
+    ui.hide();
+  }
+
+  function startFight() {
+    const s = sess;
+    if (mode !== 'challenge' || !s) return;
+    const cur = intruders.current();
+    if (!cur || cur.visit !== visit || cur.state !== 'walking') { hideChallenge(); return; }
+    if (!sameLevel(s.cat.position, cur.pos)) { hideChallenge(); return; }
+    const attempt = attempts.get(visit) ?? 0;
+    attempts.set(visit, attempt + 1);
+    foe = { name: cur.member.name, clan: cur.clan };
+    castId = cur.member.id;
+    const cat = s.cat.position;
+    intruders.hold(visit, playerId, { x: cat.x, z: cat.z }, { local: true });
+    audio.hiss();
+    sendBegun(visit);
+    owned = ownedSpecials(ownedMoves());
+    // Specials whatever `actions` is (R6); the actions' lengths and the
+    // longer beats only with them.
+    fight = newFight({ seed: `${walkStamp}|${visit}|${attempt}`, playerSpecial, playerStars, reducedMotion, owned, actions });
+    dims = actions ? { me: cleanDims(measureCat(s.cat)), it: cleanDims(intruders.measure?.(visit)) } : /** @type {typeof dims} */ (/** @type {unknown} */ (null));
+    lastRound = null;
+    lastWonRound = null;
+    setFightFields(s, fight, NEUTRAL_POSE);
+    player?.halt?.();
+    foeAt = { x: cur.pos.x, z: cur.pos.z };
+    camSubject = walker.subject(cat);
+    mode = 'walkover';
+    walker.begin();
+    line = null;
+    sheet.reset();
+    showSheet();
+  }
+
+  function backOff() {
+    if (mode !== 'challenge') return;
+    locks.set(visit, Number.isFinite(backOffFor) ? { away: false, until: now() + backOffFor } : { away: true, until: 0 });
+    hideChallenge();
+    onBackOff();
+  }
+
+  function beginRounds(s) {
+    const cat = s.cat.position;
+    spot = { x: cat.x, z: cat.z };
+    s.fightGait = 0;
+    intruders.hold(visit, playerId, spot, { local: true }); // face me where I stand
+    const gap = Math.hypot(spot.x - foeAt.x, spot.z - foeAt.z);
+    const reachY = actions ? reachYFor(dims.me, dims.it, gap) : null;
+    camSubject = { ...fightReach(spot, foeAt, ground, { actions, reachY, terrain }), path: [] };
+    mode = 'fight';
+    act = { kind: 'squareOff', t: 0, beat: 0 };
+    if (actions) {
+      myYaw = yawToward(spot.x, spot.z, foeAt.x, foeAt.z);
+      const nx = gap > 1e-6 ? (spot.x - foeAt.x) / gap : 1;
+      const nz = gap > 1e-6 ? (spot.z - foeAt.z) / gap : 0;
+      faceFar = { x: spot.x + nx * FACE_FAR, z: spot.z + nz * FACE_FAR };
+      audio.hiss(); // the square-off is the arch beat
+    }
+    stagePoses(s);
+    showSheet();
+  }
+
+  function answer(move) {
+    if (mode !== 'fight' || !fight) return;
+    handle(fight.answer(move));
+  }
+
+  function handle(events) {
+    for (const e of events) {
+      if (mode !== 'fight') return;
+      if (e.type === 'clue') {
+        line = null;
+        act = { kind: 'clue', t: 0, move: e.move };
+      } else if (e.type === 'secondLook') {
+        line = FIGHT_LINES.secondLook;
+      } else if (e.type === 'round') {
+        line = e.won ? FIGHT_LINES.won : FIGHT_LINES.lost;
+        act = roundBeat(e, actions, reducedMotion, preludeTime);
+        lastRound = e;
+        if (e.won) lastWonRound = e;
+        if (e.answer) audio.pounceWhoosh();
+      } else if (e.type === 'over') {
+        finish(e.won);
+        return;
+      }
+    }
+    if (mode === 'fight') showSheet();
+  }
+
   // The staging (clanfightstage.js) reads this fight's state through here.
   const stager = createStager({
     intruders, fx, audio, actions, scars, reducedMotion, ground, T, onMyLevel, onLevelOf,
@@ -660,19 +684,33 @@ export function createClanFight({
     set act(v) { act = v; },
   });
   const { stagePoses, preludeTime } = stager;
+  // "Fight!": the run over to the held intruder (clanfightstage.js).
+  const walker = createWalkOver({
+    actions, runSpeed, ground, canStep, terrain, fightReach, reachYFor, beginRounds,
+    get foeAt() { return foeAt; },
+    get dims() { return dims; },
+  });
+  const { finish, chasedOff } = createFinish({
+    intruders, log, hud, locks, now, playerId, words, actions, scars, onWon, onLost, sendDone, endFight,
+    get visit() { return visit; },
+    get foe() { return foe; },
+    get castId() { return castId; },
+    get lastRound() { return lastRound; },
+    get lastWonRound() { return lastWonRound; },
+  });
 
   return {
     get uiShowing() {
       return mode === 'challenge' ? 'challenge' : mode === 'idle' ? null : 'fight';
     },
-    key(/** @type {string} */ k) {
+    key(k) {
       if (mode === 'idle') return false;
       return ui.key(k);
     },
     startFight,
     backOff,
     answer,
-    update(/** @type {number} */ dt, /** @type {import('../types/clanfight.js').FightSession} */ s) {
+    update(dt, s) {
       if (!s?.cat) return;
       sess = s;
       if (mode === 'walkover' || mode === 'fight') {
@@ -684,7 +722,7 @@ export function createClanFight({
           endFight();
           return;
         }
-        if (mode === 'walkover') { walkOver(dt, s); return; }
+        if (mode === 'walkover') { walker.advance(dt, s); return; }
         if (act) act.t += dt;
         handle(fight.step(dt));
         if (mode === 'fight') stagePoses(s);
@@ -712,7 +750,7 @@ export function createClanFight({
     },
     // Would update open the pill for `s` right now? (The border patrol asks
     // before it chases, src/rivalcats.js intercept.) Never while anything is up.
-    wouldChallenge(/** @type {import('../types/clanfight.js').FightSession} */ s) {
+    wouldChallenge(s) {
       if (mode !== 'idle' || !s?.cat) return false;
       const cur = intruders.current();
       if (!isFoe(cur, s)) return false;
@@ -722,7 +760,7 @@ export function createClanFight({
     },
     // A co-walker's fight on this visit (netevents): my pill goes away.
     // True when it was up for that visit.
-    hideChallengeFor(/** @type {string} */ v) {
+    hideChallengeFor(v) {
       if (mode !== 'challenge' || visit !== v) return false;
       hideChallenge();
       return true;
@@ -735,18 +773,9 @@ export function createClanFight({
     // A co-walker chased it off while I was mid-fight on the same visit: my
     // fight ends and I am paid too (once, by the per-visit key). Anyone not
     // fighting that visit gets nothing.
-    chasedOffTogether(/** @type {string} */ v, /** @type {string} */ petName) {
+    chasedOffTogether(v, petName) {
       if ((mode !== 'walkover' && mode !== 'fight') || visit !== v) return false;
-      const { name } = /** @type {{ name: string }} */ (foe);
-      log.awardOnce('intruder', `intruder-${v}`, phrase('fight.homeAward', name));
-      // R11: the intruder is scarred where the last round I won hit it, else
-      // by a roll's site (its side or hindquarters, by its id).
-      const site = !(actions && scars) ? null
-        : siteFor(lastWonRound ? actionFor(lastWonRound).kind : 'roll', castId);
-      onWon({ visit: v, castId, site, together: true });
-      hud.toast(phrase('fight.homeTogether', petName, name));
-      sendDone(true);
-      endFight();
+      chasedOff(v, petName);
       return true;
     },
     // The walk ended (or the page went away) mid-fight: let go, pay nothing.
