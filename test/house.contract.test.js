@@ -3,7 +3,9 @@
 // built scene); every clock the house reads is injected (now, part, dayKey), and "clock independence" at the end proves it
 // by driving every module under four system clocks. Checks that every pass repeated are tables: the pool and its ceilings
 // first; reduced motion, "lite draws none / sounds / fixed size" and the source pins last.
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
+import { readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { readSource } from './helpers/readsrc.js';
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
 
@@ -22,6 +24,7 @@ const { setHolidayOverride } = await import('../src/holidays.js');
 const { OLD_HOUSE_PLAN: P, HOUSE_LEVELS } = await import('../src/world/houseplan.js');
 const { HOUSE_FINDS } = await import('../src/world/housethings.js');
 const { hash01 } = await import('../src/world/builder.js');
+const { stackSpan, FLIGHT_CLEAR } = await import('../src/world/houseplanextras.js');
 
 const at = (h) => () => ({ getHours: () => h });
 const mk = (o = {}) => { const voice = createHouseVoice({ lite: o.lite, low: o.low, reducedMotion: o.reducedMotion }); const n = createHouseNooks({ voice, dayKey: 3, now: at(12), ...o }); return { voice, n }; };
@@ -1684,6 +1687,241 @@ describe("pass 40: lava lamp", () => {
     const l = mk({ lite: true }); run(l.n, 3, inKids); expect(lamp(l).filter((s) => s.f.on > 0).length).toBe(0);
   });
   STILL.push({ pass: 40, spots: [inKids], secs: 5, a: [7, 1], b: [23, 50] });
+});
+
+// ───────────────────────────── the Old House's small plan, wing and glow tests (folded in, test diet step 19) ─────────────────────────────
+// A stacked plan's wall rows hold her from the floors under their tops. A flight that rises over a lower room's wall must not stop
+// her on its last metre: a row under a flight holds her only FLIGHT_CLEAR under the flight's surface at that spot.
+describe("a stacked plan's wall rows under a flight", () => {
+  const levels = { low: 0, mid: 0.85, high: 2.8 };
+  const levelY = (id) => levels[id];
+  const plan = { rooms: [], stairs: [{ id: 'up', from: 'mid', to: 'high', x0: 0, z0: 0, x1: 3, z1: 0, width: 2 }] };
+  const span = stackSpan(plan, levelY);
+  it("cap a lower wall under the flight's top step well under its surface, so she climbs over it", () => {
+    const top = span(3, 0, 0, 2.78);
+    expect(top.y1).toBeCloseTo(2.8 - FLIGHT_CLEAR, 9);
+    const her = 2.8 - 0.54 * (1.95 / 3);
+    expect(her).toBeGreaterThanOrEqual(top.y1);
+    expect(span(3, 0.9, 0, 2.78).y1).toBeCloseTo(2.8 - FLIGHT_CLEAR, 9);
+  });
+  it('leaves every other row as it was', () => {
+    expect(span(3, 2.5, 0, 2.78).y1).toBeCloseTo(2.48, 9);
+    expect(span(5, 0, 0, 2.78).y1).toBeCloseTo(2.48, 9);
+    expect(span(3, 0, 2.8, 5.4).y1).toBeCloseTo(5.1, 9);
+    expect(span(0, 0, 0, 2.78).y1).toBeCloseTo(2.48, 9);
+    expect(stackSpan({ rooms: [] }, levelY)(3, 0, 0, 2.78).y1).toBeCloseTo(2.48, 9);
+    expect(FLIGHT_CLEAR).toBeGreaterThan(0.54 * 0.7);
+  });
+});
+
+// The east wing's words: three lines take a word from the set (the children, the bathroom); every other line reads the same in both.
+const { LINES: WING_LINES, TAKES: WING_TAKES } = await import('../src/world/housewingwords.js');
+const { phrase: wingPhrase, hasPhrase: wingHasPhrase } = await import('../src/clanphrases.js');
+const { words: wingSetWords } = await import('../src/wordset.js');
+const { withOffWords, bannedIn } = await import('./helpers/offwords.js');
+const wingClan = await import('../src/clanwords.js');
+const wingOff = await import('../src/offclanwords.js');
+const { HOUSE_WING_FINDS, HOUSE_WING_HINTS } = await import('../src/world/housewingthings.js');
+describe("the east wing's words", () => {
+  const IDS = Object.keys(WING_LINES);
+  const read = (id) => (WING_TAKES[id] ? wingPhrase(id, wingSetWords().OUTSIDE_WORDS[WING_TAKES[id]]) : wingPhrase(id));
+  it('every find, hint and the yarn spot has a line, in both sets, and none is empty', () => {
+    for (const f of HOUSE_WING_FINDS) expect(wingHasPhrase(`house.find.${f.id}`), f.id).toBe(true);
+    for (const h of HOUSE_WING_HINTS) expect(wingHasPhrase(h.words), h.words).toBe(true);
+    expect(wingHasPhrase('house.yarn.living')).toBe(true);
+    for (const id of IDS) expect(read(id), id).toMatch(/\S/);
+    withOffWords(() => { for (const id of IDS) expect(read(id), id).toMatch(/\S/); });
+  });
+  it('the lines read the same in both sets, except the three that take a word, which differ only in that word', () => {
+    const family = Object.fromEntries(IDS.map((id) => [id, read(id)]));
+    let everyday;
+    withOffWords(() => { everyday = Object.fromEntries(IDS.map((id) => [id, read(id)])); });
+    for (const id of IDS) {
+      if (!WING_TAKES[id]) { expect(everyday[id], id).toBe(family[id]); continue; }
+      expect(everyday[id], id).not.toBe(family[id]);
+    }
+    expect(Object.keys(WING_TAKES).length).toBe(3);
+    expect(family['house.find.bunk']).toBe('Top bunk! The best view in the Twoleg kits’ room.');
+    expect(everyday['house.find.bunk']).toBe('Top bunk! The best view in the kids’ room.');
+    expect(family['house.hint.bath']).toBe('Something drips in the washing-place. Plink, plink.');
+    expect(everyday['house.hint.bath']).toBe('Something drips in the bathroom. Plink, plink.');
+  });
+  it('the word keys `kids` and `wash` are in both sets and differ', () => {
+    for (const k of ['kids', 'wash']) {
+      expect(typeof wingClan.OUTSIDE_WORDS[k]).toBe('string');
+      expect(typeof wingOff.OUTSIDE_WORDS[k]).toBe('string');
+      expect(wingClan.OUTSIDE_WORDS[k]).not.toBe(wingOff.OUTSIDE_WORDS[k]);
+    }
+  });
+  it('the everyday lines carry no series word', () => {
+    withOffWords(() => { for (const id of IDS) expect(bannedIn(read(id)), id).toBeNull(); });
+  });
+  it("no series word is a string literal in the wing's own files", () => {
+    const series = /\b(Twoleg|Twolegs|kittypet|loner|rogue|Clan|ThunderClan|warrior|apprentice|kits?)\b/;
+    for (const f of readdirSync(new URL('../src/world/', import.meta.url)).filter((n) => /^housewing(finds|things|parts|plan|moves|far)\.js$/.test(n))) {
+      const src = readSource(`src/world/${f}`).split('\n').filter((l) => !l.trim().startsWith('//')).map((l) => l.replace(/\/\/.*$/, '')).join('\n');
+      const literals = src.match(/'[^'\n]*'|"[^"\n]*"|`[^`\n]*`/g) ?? [];
+      expect(literals.filter((s) => series.test(s)), f).toEqual([]);
+    }
+  });
+});
+
+// The east wing's shell (milestone 1): its wall sections sink and rise like the old ones, the parlour's east wall is the only old wall
+// that changed, the wing stair is walled like the others, and the wing builds and goes away with the house. Builds need the canvas stub.
+describe("the east wing's shell", () => {
+  const WING_OWNERS = new Set(['livingroom', 'solarium', 'kids', 'bath', 'wing', 'wonder', 'wonderstair']);
+  const mine = (s) => WING_OWNERS.has(s.owner);
+  let H, SH, build, CAT_LOOK_Y, sections, THREE;
+  const realDocument = globalThis.document;
+  beforeAll(async () => {
+    const { canvasStub } = await import('./helpers/growriver.js');
+    vi.stubGlobal('document', canvasStub);
+    THREE = await import('three');
+    H = await import('../src/world/houseplan.js');
+    SH = await import('../src/housewalls.js');
+    await (await import('../src/world/housestages.js')).loadHouseStages();
+    ({ build } = await import('../src/world/house.js'));
+    ({ CAT_LOOK_Y } = await import('../src/cat/model.js'));
+    sections = H.houseSections();
+  });
+  afterAll(() => { vi.stubGlobal('document', realDocument); });
+  it('sinks and rises its wall sections like the old ones: a wall between the camera and her goes down, the rest stand', () => {
+    const { createWallSink, makeView, SINK } = SH;
+    const sink = createWallSink(sections, { reducedMotion: true });
+    sink.settle(makeView({ x: 18, y: 0, z: 7 }, { x: 18, y: 2.2, z: 13.5 }, CAT_LOOK_Y, {}));
+    const south = sections.filter((s) => s.owner === 'livingroom' && s.side === 's' && s.kind === 'wall');
+    expect(south.length).toBeGreaterThan(0);
+    for (const s of south) expect(sink.fraction(s.id), s.id).toBeLessThan(1);
+    for (const s of sections.filter((q) => q.owner === 'livingroom' && q.side === 'n' && q.kind === 'wall')) expect(sink.fraction(s.id), s.id).toBe(1);
+    const glass = sections.filter((s) => s.owner === 'solarium' && s.window);
+    expect(glass.length).toBe(6);
+    sink.settle(makeView({ x: 26, y: 0, z: 7 }, { x: 26, y: 2.0, z: 13.5 }, CAT_LOOK_Y, {}));
+    for (const s of glass.filter((q) => q.side === 's')) expect(sink.fraction(s.id)).toBeLessThan(SINK.paneHide);
+  });
+  it("cuts a doorway in the parlour's east wall and leaves every other old wall as it was", () => {
+    const e = sections.filter((s) => s.owner === 'parlour' && s.side === 'e');
+    const lintel = e.filter((s) => s.kind === 'lintel');
+    expect(lintel).toHaveLength(1);
+    expect([lintel[0].z0, lintel[0].z1]).toEqual([9.2, 11.2]);
+    for (const s of e.filter((q) => q.kind === 'wall')) expect(s.z1 <= 9.2 + 1e-9 || s.z0 >= 11.2 - 1e-9, s.id).toBe(true);
+    const old = sections.filter((s) => !mine(s) && !(s.owner === 'parlour' && s.side === 'e'));
+    const key = old.map((s) => [s.id, s.kind, s.x0, s.z0, s.x1, s.z1, s.base, s.height, s.outer]);
+    expect(old).toHaveLength(88);
+    expect(createHash('sha1').update(JSON.stringify(key)).digest('hex')).toBe('a7846958beaad90fdc0b89402a492bfe8fe1a664');
+  });
+  it('walls the wing stair like the others, 0.286 up, and the ground keeps to its own side of the walls', () => {
+    const walls = sections.filter((s) => s.owner === 'wing');
+    expect(walls.map((s) => s.side).sort()).toEqual(['n', 'n', 'n', 's', 's', 's']);
+    for (const s of walls) { expect(s.kind).toBe('stair'); expect(s.outer).toBe(true); expect(s.base).toBe(0); }
+    const area = H.houseArea();
+    for (const x of [31, 33, 35, 37]) for (const z of [5.4, 8.6]) expect(area.ground.y(x, z), `${x},${z}`).toBe(0);
+    expect(area.ground.y(34.2, 7)).toBeCloseTo(1.2, 6);
+    expect(area.ground.y(37.5, 7)).toBeCloseTo(2.14, 2);
+  });
+  it('builds with the headless document stub, gives every section its mesh, and puts the wing away with the house', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    for (const s of sections.filter(mine)) expect(area.house.sectionMeshes.get(s.id), s.id).toBeTruthy();
+    const g = scene.children.find((c) => c.userData?.houseWalls === 'living');
+    expect(g.visible).toBe(false);
+    expect(g.children.length).toBeGreaterThan(0);
+    const life = area.life({ scene, reducedMotion: true });
+    life.settle(new THREE.Vector3(18, 0, 7), new THREE.PerspectiveCamera());
+    expect(g.visible).toBe(true);
+    life.dispose();
+    expect(g.visible).toBe(true);
+  });
+});
+
+// The glow: the light patch, firelight and sway uniforms (pass 2), and the clock tint, her walk and the rain (pass 3). No geometry, no light.
+const { windowPatches, WIN_SLOTS, LAMP_SLOTS, LIVE_WIN } = await import('../src/world/houseglow.js');
+const { HOUSE_WINDOWS, HOUSE_ROOMS, HOUSE_LAMPS } = await import('../src/world/houseplan.js');
+describe('the old house glow', () => {
+  const mkGlow = () => createHouseGlow({ windows: HOUSE_WINDOWS, rooms: HOUSE_ROOMS, levels: HOUSE_LEVELS, lamps: HOUSE_LAMPS });
+  const liveWins = (g) => g.uniforms.uWin.value.filter((v) => v.w > 0);
+  it("throws a sun patch inside the room under every window but the cellar's", () => {
+    const patches = windowPatches(HOUSE_WINDOWS, HOUSE_ROOMS, HOUSE_LEVELS);
+    expect(patches.length).toBe(HOUSE_WINDOWS.filter((w) => HOUSE_ROOMS.find((r) => r.id === w.room).level !== 'cellar').length);
+    for (const p of patches) {
+      const w = HOUSE_WINDOWS.find((q) => Math.abs((q.side === 'n' || q.side === 's' ? p.x : p.z) - q.at) < 1e-9);
+      expect(w).toBeTruthy();
+    }
+    const hall = HOUSE_ROOMS.find((r) => r.id === 'hall');
+    for (const p of patches.filter((q) => q.level === 'ground' && q.z > hall.minZ && q.z < hall.maxZ && q.x > hall.minX && q.x < hall.maxX)) expect(p.iz).toBe(-1);
+  });
+  it('lights the windows nearest her on her floor by day, none at dusk, fewer on LOW', () => {
+    const g = mkGlow();
+    g.update(1, { x: 0, y: 0, z: 7 }, {});
+    expect(liveWins(g).length).toBeGreaterThan(0);
+    expect(liveWins(g).length).toBeLessThanOrEqual(WIN_SLOTS);
+    const low = mkGlow();
+    low.update(1, { x: 0, y: 0, z: 7 }, { low: true });
+    expect(liveWins(low).length).toBeLessThanOrEqual(LIVE_WIN.low);
+    g.update(1, { x: 0, y: 0, z: 7 }, { dusk: true });
+    expect(liveWins(g)).toHaveLength(0);
+    expect(g.uniforms.uDusk.value).toBe(1);
+  });
+  it('lights no window on another floor', () => {
+    const g = mkGlow();
+    g.update(1, { x: 0, y: 40, z: 7 }, {});
+    expect(liveWins(g)).toHaveLength(0);
+  });
+  it('holds every time-driven thing still under reduced motion and on LOW', () => {
+    for (const o of [{ still: true }, { low: true }]) {
+      const g = mkGlow();
+      g.update(12.3, { x: 0, y: 0, z: 7 }, o);
+      expect(g.uniforms.uTime.value).toBe(0);
+      expect(g.uniforms.uFlick.value).toBe(0);
+    }
+    const g = mkGlow();
+    g.update(12.3, { x: 0, y: 0, z: 7 }, {});
+    expect(g.uniforms.uTime.value).toBe(12.3);
+    expect(g.uniforms.uFlick.value).toBe(1);
+  });
+  it('keeps the nearest lamps live (never more than the slots) and the fire in the parlour', () => {
+    const g = mkGlow();
+    g.update(1, { x: 12, y: 0, z: 9 }, {});
+    const lamps = g.uniforms.uLamp.value.filter((v) => v.w > 0);
+    expect(lamps.length).toBeGreaterThan(0);
+    expect(lamps.length).toBeLessThanOrEqual(LAMP_SLOTS);
+    const parlour = HOUSE_ROOMS.find((r) => r.id === 'parlour');
+    expect(FIRE.x).toBeGreaterThan(parlour.minX);
+    expect(FIRE.x).toBeLessThan(parlour.maxX);
+    expect(FIRE.z).toBeGreaterThan(parlour.minZ);
+    expect(FIRE.z).toBeLessThan(parlour.maxZ);
+  });
+  it('tints the house by the clock: cool morning, gold noon, amber evening, blue night', () => {
+    const m = dayPart(7.5), n = dayPart(12), e = dayPart(17.5), k = dayPart(23);
+    expect(m.tone[2]).toBeGreaterThan(m.tone[0]);
+    expect(n.tone[0]).toBeGreaterThan(n.tone[2]);
+    expect(e.tone[0] / e.tone[2]).toBeGreaterThan(n.tone[0] / n.tone[2]);
+    expect(k.tone[2]).toBeGreaterThan(k.tone[0]);
+    expect(k.night).toBe(1);
+    expect(n.night).toBe(0);
+    expect(dayPart(15).tone).toEqual([1.1, 1.0, 0.82]);
+    const out = { tone: [0, 0, 0], sun: [0, 0, 0], lit: [0, 0, 0], env: 0, sunK: 0, lampK: 0, night: 0 };
+    expect(dayPart(30, out)).toBe(out);
+  });
+  it("carries her walk and the fire's burst into the uniforms, and the rain dims the sun patches", () => {
+    const g = mkGlow();
+    g.update(1, { x: 12, y: 0, z: 9 }, { energy: 0.8, burst: 0.5 });
+    expect(g.uniforms.uCat.value.w).toBeCloseTo(0.8);
+    expect(g.uniforms.uBurst.value).toBeCloseTo(0.5);
+    const dry = g.uniforms.uWin.value.find((v) => v.w > 0)?.w ?? 0;
+    g.update(1, { x: 12, y: 0, z: 9 }, { rain: 1 });
+    expect(g.uniforms.uRain.value).toBe(1);
+    const wet = g.uniforms.uWin.value.find((v) => v.w > 0)?.w ?? 0;
+    expect(wet).toBeLessThan(dry);
+  });
+  it('holds her dust, the crackle and the time still under reduced motion and on LOW', () => {
+    for (const o of [{ still: true }, { low: true }]) {
+      const g = mkGlow();
+      g.update(5, { x: 12, y: 0, z: 9 }, { ...o, energy: 1, burst: 1 });
+      expect(g.uniforms.uCat.value.w).toBe(0);
+      expect(g.uniforms.uBurst.value).toBe(0);
+      expect(g.uniforms.uTime.value).toBe(0);
+    }
+  });
 });
 
 // ───────────────────────────── the tables the passes filled ─────────────────────────────

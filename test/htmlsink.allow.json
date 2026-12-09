@@ -552,6 +552,13 @@
    "items": {
     "renderStrayFriendsHtml::LEVEL_ICON[progression.friendLevel(name)] ?? '♡'": 1
    }
+  },
+  {
+   "file": "src/placestory/journalpage.js",
+   "why": "bookHtml's pips: constant markup from the book's day count (a number in list.js) and the record's step; no text reaches it. Added 2026-12-09 (Gaffer's Round-up).",
+   "items": {
+    "bookHtml::Array.from({ length: b.days }, (_, i) => pip(i)).join('')": 1
+   }
   }
  ]
 }
