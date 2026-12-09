@@ -159,9 +159,9 @@ describe('the home screen and the pad through the stub (den shop UX M4)', () => 
 describe('main.js wiring (den shop UX M4)', () => {
   const main = readSource('src/main.js');
   it('Y opens the panel through yOpensDen, the home button through openHome, and the pad menu asks the panel first', () => {
-    expect(main).toContain('yOpensDen(name, denShop.isActive, session?.cameraMode)');
+    expect(main).toContain('yOpensDen(name, getDenShop().isActive, getSession()?.cameraMode)'); // the pad's wiring moved out of init() to boot/controls.js, where the den shop is a getter
     expect(main).toContain('onOpenDen: (o) => denShop.openHome(o)');
-    expect(main).toContain('denShop.padButton(i) || (tvHooks.button?.(i) ?? false)');
+    expect(main).toContain('getDenShop().padButton(i) || (tvHooks.button?.(i) ?? false)');
     expect(readSource('src/boot/backwiring.js')).toContain('home: denShop.isHome'); // the back wiring moved out of init() (review F)
   });
   it('Escape and the pad B close the home sheet before any sheet under it', () => {

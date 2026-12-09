@@ -265,6 +265,12 @@ const reach = {
 };
 
 // ---- search: an item shows itself within 5 m; found by standing by it or pressing E ---------------
+/** The pin number in a held id `${item}-${n}`, or -1. */
+function givenIndex(/** @type {string} */ item, /** @type {unknown} */ id) {
+  if (typeof id !== 'string' || !id.startsWith(item) || id[item.length] !== '-') return -1;
+  const n = Number(id.slice(item.length + 1));
+  return Number.isInteger(n) && n >= 0 ? n : -1;
+}
 const search = {
   enter(k, step, i, h) {
     const done = new Set(Array.isArray(k.saved()?.found) ? k.saved().found : []);
@@ -274,12 +280,14 @@ const search = {
     const s = h.s, items = h.step.items, g = h.step.give, mouth = k.session.carry?.mouth, pins = k.session.carry?.items;
     const speed = c.speed ?? 0;
     // `give` ({ who, item, kind, r }): a found item goes into her mouth, and counts (is saved) only once she has handed it to actor `who`, who takes it.
-    if (g && s.carry >= 0 && mouth?.held?.id === `${g.item}-${s.carry}`) {
+    // (by the held pin's own id: one put down and picked up again after she found the other is still hers to give)
+    const heldN = g && mouth?.held?.job ? givenIndex(g.item, mouth.held.id) : -1;
+    if (heldN >= 0 && s.found.has(heldN) && !s.given.has(heldN)) {
       const at = h.actors.get(g.who)?.group?.position;
       if (at && Math.hypot(c.x - at.x, c.z - at.z) <= (h.keyHit ? g.r * 2 : g.r)) {
         mouth.held = null; mouth.grip = 0;
-        pins?.take?.(`${g.item}-${s.carry}`);
-        s.given.add(s.carry); s.carry = -1;
+        pins?.take?.(`${g.item}-${heldN}`);
+        s.given.add(heldN); if (s.carry === heldN) s.carry = -1;
         h.actors.get(g.who).setPins?.(1 + s.given.size); h.actors.get(g.who).call?.();
         k.cues.play('chime', at, { loop: false });
       }
@@ -311,8 +319,14 @@ const search = {
   },
   exit(h, reason, k) {
     h.s?.shown.forEach((n) => k.sparkle.hide(`item${n}`));
-    const g = h.step.give, mouth = k.session.carry?.mouth, id = g && `${g.item}-${h.s?.carry}`;
-    if (g && h.s?.carry >= 0 && reason !== 'done') { if (mouth?.held?.id === id) { mouth.held = null; mouth.grip = 0; } k.session.carry?.items?.take?.(id); }
+    const g = h.step.give, mouth = k.session.carry?.mouth;
+    if (!g || !h.s || reason === 'done') return;
+    for (const n of h.s.found) { // every pin found and not given, in her mouth or put down, goes
+      if (h.s.given.has(n)) continue;
+      const id = `${g.item}-${n}`;
+      if (mouth?.held?.id === id) { mouth.held = null; mouth.grip = 0; }
+      k.session.carry?.items?.take?.(id);
+    }
   },
 };
 

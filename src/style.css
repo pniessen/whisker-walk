@@ -784,8 +784,7 @@ body.touch-mode:not(.left-handed) .hud-top {
 @media (prefers-reduced-motion: reduce) {
   .settings-switch .switch, .settings-switch .switch::after { transition: none; }
 }
-/* Sliders: an 8px rounded track, pink up to the thumb (--fill is the value,
-   kept in step by the input listener), a 22px cream thumb with a pink ring. */
+/* Sliders: an 8px track, pink up to the thumb (--fill, kept by the input listener), a 22px cream thumb with a pink ring; a finger gets 44px (like .cb-size), touch only. */
 .settings-section input[type="range"] {
   -webkit-appearance: none; appearance: none; accent-color: #e7a9a0;
   flex: 1; min-width: 0; max-width: 240px; height: 22px; margin: 0; background: transparent; cursor: pointer;
@@ -795,17 +794,18 @@ body.touch-mode:not(.left-handed) .hud-top {
   background: linear-gradient(to right, #e7a9a0 var(--fill, 50%), #33425e var(--fill, 50%));
 }
 .settings-section input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -7px;
-  border-radius: 50%; background: #f1e0c2; border: 3px solid #e7a9a0; box-sizing: border-box;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -7px; border-radius: 50%;
+  background: #f1e0c2; border: 3px solid #e7a9a0; box-sizing: border-box; box-shadow: 0 1px 3px rgba(0,0,0,0.35);
 }
-.settings-section input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: #33425e; }
-.settings-section input[type="range"]::-moz-range-progress { height: 8px; border-radius: 999px; background: #e7a9a0; }
+.settings-section input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: #33425e; } .settings-section input[type="range"]::-moz-range-progress { height: 8px; border-radius: 999px; background: #e7a9a0; }
 .settings-section input[type="range"]::-moz-range-thumb {
   width: 22px; height: 22px; border-radius: 50%; background: #f1e0c2; border: 3px solid #e7a9a0;
   box-sizing: border-box; box-shadow: 0 1px 3px rgba(0,0,0,0.35);
 }
 .settings-section input[type="range"]:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 999px; }
+html:not(.tv) body.touch-mode .settings-section input[type="range"] { height: 44px; }
+html:not(.tv) body.touch-mode .settings-section input[type="range"]::-webkit-slider-thumb { width: 44px; height: 44px; margin-top: -18px; }
+html:not(.tv) body.touch-mode .settings-section input[type="range"]::-moz-range-thumb { width: 44px; height: 44px; }
 .settings-volume-value { min-width: 3.2em; text-align: right; color: #f1e0c2; opacity: 0.8; font-size: 0.85rem; }
 /* Selects: a pill with a cream ▾ drawn in. */
 .settings-section select {

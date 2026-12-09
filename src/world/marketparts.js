@@ -22,7 +22,7 @@ import { storySignPixel, storyTagPixel, isStorySign, isStoryTag, CHALK_DOODLES }
 // painted(geo, hex) -> geo's unindexed form (an indexed geo is freed) with one
 // vertex colour, hex, on every vertex.
 const _paint = new THREE.Color();
-export function painted(geo, hex) {
+export function painted(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   _paint.setHex(hex);
@@ -46,7 +46,7 @@ const SEPAL_GREEN = 0x3f7a35;
 // One flower, 1 across, facing +y, its own colours: five petals round a cup
 // (a ring of tips and notches), the middle sunk a little; under it a green
 // sepal narrowing to the stem. Flat faces, 20 triangles.
-export function bloomGeometry(petal, middle) {
+export function bloomGeometry(/** @type {number} */ petal, /** @type {number} */ middle) {
   const P = new THREE.Color(petal);
   const Pd = P.clone().multiplyScalar(0.78);
   const Mi = new THREE.Color(middle);
@@ -58,13 +58,13 @@ export function bloomGeometry(petal, middle) {
   });
   const mid = new THREE.Vector3(0, -0.05, 0);
   const base = new THREE.Vector3(0, -0.3, 0);
-  const pos = [];
-  const col = [];
-  const tri = (a, ca, b, cb, c, cc, up) => {
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
+  const tri = (/** @type {THREE.Vector3} */ a, /** @type {THREE.Color} */ ca, /** @type {THREE.Vector3} */ b, /** @type {THREE.Color} */ cb, /** @type {THREE.Vector3} */ c, /** @type {THREE.Color} */ cc, /** @type {boolean} */ up) => {
     // wound so the face looks up (the petals' tops) or out (their undersides)
     const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
     const out = up ? n.y > 0 : n.dot(new THREE.Vector3(a.x + b.x + c.x, 0, a.z + b.z + c.z)) > 0;
-    const v = out ? [[a, ca], [b, cb], [c, cc]] : [[a, ca], [c, cc], [b, cb]];
+    const v = /** @type {[THREE.Vector3, THREE.Color][]} */ (out ? [[a, ca], [b, cb], [c, cc]] : [[a, ca], [c, cc], [b, cb]]);
     for (const [p, q] of v) { pos.push(p.x, p.y, p.z); col.push(q.r, q.g, q.b); }
   };
   for (let j = 0; j < 10; j++) {
@@ -94,19 +94,19 @@ const CREAM = 0xf3ead2;
 // cells 0-5: the awning stripes, [stripe colour] on cream: blue, red, yellow, green, pink, café brown
 const STRIPES = Object.freeze([0x3f6fb5, 0xc23b34, 0xe8b92c, 0x4c9a52, 0xe58fb0, 0x6e4a33]);
 
-const rgbOf = (hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+const rgbOf = (/** @type {number} */ hex) => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
 // warehouselook.js's hash01, the same numbers: a copy, because importing that
 // file here splits it out of start-up's builder chunk into a start-up file of
 // its own (+0.4 kB at start-up, measured 2026-11-21)
-const hash01 = (x, z, salt) => {
+const hash01 = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) => {
   const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return h - Math.floor(h);
 };
-const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const inCircle = (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
-const inEllipse = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
-const inRect = (x, y, x0, y0, x1, y1) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
-const inTri = (x, y, [ax, ay], [bx, by], [qx, qy]) => {
+const mixc = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ t) => a.map((/** @type {number} */ v, /** @type {number} */ i) => v + (b[i] - v) * t);
+const inCircle = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ r) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
+const inEllipse = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rx, /** @type {number} */ ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+const inRect = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ x1, /** @type {number} */ y1) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+const inTri = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number[]} */ [ax, ay], /** @type {number[]} */ [bx, by], /** @type {number[]} */ [qx, qy]) => {
   const d1 = (x - bx) * (ay - by) - (ax - bx) * (y - by);
   const d2 = (x - qx) * (by - qy) - (bx - qx) * (y - qy);
   const d3 = (x - ax) * (qy - ay) - (qx - ax) * (y - ay);
@@ -121,7 +121,7 @@ const STRIPES_NEW = Object.freeze([0x7a3fd0, 0x14a39a, 0xf08a14, 0xc01f3a]);
 const STRIPES_BOLD = Object.freeze([0x1d5fd0, 0xd6262b, 0xf2a900, 0x1f9d55, 0xf0488a, 0xf07a1a]);
 export const BOLD_AWNING = 44; // cells 44-49: the awnings; 50-55: their valances (trim bands of a contrasting colour)
 export const BOLD_VALANCE = 50;
-function awningPixel(i, x) {
+function awningPixel(/** @type {number} */ i, /** @type {number} */ x) {
   // four px of stripe, four of cream, a faint fold shading across the cell
   const stripe = Math.floor(x / 4) % 2 === 0;
   const stripeColour = i >= BOLD_AWNING ? STRIPES_BOLD[i - BOLD_AWNING] : i >= 18 ? STRIPES_NEW[i - 18] : STRIPES[i];
@@ -134,30 +134,30 @@ const SIGN_FACE = rgbOf(0xe9dcb9);
 // the picture on a sign's face: [test, colour] layers, later ones on top (coords 0..31, y up)
 const PICTURES = Object.freeze({
   11: [ // fish: a body, a tail, an eye
-    [(x, y) => inEllipse(x, y, 14, 16, 8.5, 5), rgbOf(0x4a86b8)],
-    [(x, y) => inTri(x, y, [21, 16], [28, 22], [28, 10]), rgbOf(0x4a86b8)],
-    [(x, y) => inCircle(x, y, 9.5, 17.5, 1.3), rgbOf(0x15202a)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, 14, 16, 8.5, 5), rgbOf(0x4a86b8)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inTri(x, y, [21, 16], [28, 22], [28, 10]), rgbOf(0x4a86b8)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inCircle(x, y, 9.5, 17.5, 1.3), rgbOf(0x15202a)],
   ],
   12: [ // loaf: a domed bread with three slashes
-    [(x, y) => inEllipse(x, y, 16, 14, 10, 6) && y >= 11 || inRect(x, y, 6, 9, 26, 13), rgbOf(0xc98a3e)],
-    [(x, y) => inRect(x, y, 11, 14, 12, 18) || inRect(x, y, 15.5, 14, 16.5, 19) || inRect(x, y, 20, 14, 21, 18), rgbOf(0xefc77d)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, 16, 14, 10, 6) && y >= 11 || inRect(x, y, 6, 9, 26, 13), rgbOf(0xc98a3e)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inRect(x, y, 11, 14, 12, 18) || inRect(x, y, 15.5, 14, 16.5, 19) || inRect(x, y, 20, 14, 21, 18), rgbOf(0xefc77d)],
   ],
   13: [ // wedge: a cheese wedge with holes
-    [(x, y) => inTri(x, y, [5, 10], [27, 10], [27, 22]), rgbOf(0xe8b92c)],
-    [(x, y) => inRect(x, y, 5, 8, 27, 10), rgbOf(0xb98a1c)],
-    [(x, y) => inCircle(x, y, 20, 13, 1.6) || inCircle(x, y, 24, 18, 1.4) || inCircle(x, y, 14, 11.6, 1.0), rgbOf(0xa57a16)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inTri(x, y, [5, 10], [27, 10], [27, 22]), rgbOf(0xe8b92c)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inRect(x, y, 5, 8, 27, 10), rgbOf(0xb98a1c)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inCircle(x, y, 20, 13, 1.6) || inCircle(x, y, 24, 18, 1.4) || inCircle(x, y, 14, 11.6, 1.0), rgbOf(0xa57a16)],
   ],
   14: [ // churn: a milk churn, a lid and two handles
-    [(x, y) => inRect(x, y, 10, 6, 22, 20) || inRect(x, y, 12, 20, 20, 24), rgbOf(0xb8c2c8)],
-    [(x, y) => inEllipse(x, y, 16, 25, 5, 2), rgbOf(0x8d979d)],
-    [(x, y) => inRect(x, y, 8, 14, 10, 17) || inRect(x, y, 22, 14, 24, 17), rgbOf(0x8d979d)],
-    [(x, y) => inRect(x, y, 10, 11, 22, 12), rgbOf(0x7a858c)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inRect(x, y, 10, 6, 22, 20) || inRect(x, y, 12, 20, 20, 24), rgbOf(0xb8c2c8)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, 16, 25, 5, 2), rgbOf(0x8d979d)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inRect(x, y, 8, 14, 10, 17) || inRect(x, y, 22, 14, 24, 17), rgbOf(0x8d979d)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inRect(x, y, 10, 11, 22, 12), rgbOf(0x7a858c)],
   ],
   15: [ // cup: a cup with a saucer and a curl of steam
-    [(x, y) => inRect(x, y, 9, 9, 21, 17) || inEllipse(x, y, 15, 9, 6, 3), rgbOf(0xf2efe6)],
-    [(x, y) => inCircle(x, y, 23, 14, 3.4) && !inCircle(x, y, 23, 14, 1.8), rgbOf(0xf2efe6)],
-    [(x, y) => inEllipse(x, y, 15, 7.5, 10, 1.6), rgbOf(0xcfc9b8)],
-    [(x, y) => inCircle(x, y, 13, 21, 1.1) || inCircle(x, y, 16, 24, 1.1) || inCircle(x, y, 13, 26, 1.1), rgbOf(0xb9b3a6)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inRect(x, y, 9, 9, 21, 17) || inEllipse(x, y, 15, 9, 6, 3), rgbOf(0xf2efe6)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inCircle(x, y, 23, 14, 3.4) && !inCircle(x, y, 23, 14, 1.8), rgbOf(0xf2efe6)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, 15, 7.5, 10, 1.6), rgbOf(0xcfc9b8)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inCircle(x, y, 13, 21, 1.1) || inCircle(x, y, 16, 24, 1.1) || inCircle(x, y, 13, 26, 1.1), rgbOf(0xb9b3a6)],
   ],
 });
 
@@ -169,7 +169,7 @@ const PRODUCE = Object.freeze([
   { ground: 0xd8b072, dots: [0xb27a38, 0xc88f4a], r: 3.4, step: 8, shape: 'long' }, // bread
   { ground: 0xe8b92c, dots: [0xc9871a, 0xefc84a], r: 3.0, step: 7, shape: 'round' }, // cheese rind
 ]);
-function producePixel(i, x, y) {
+function producePixel(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y) {
   const p = PRODUCE[i - 6];
   const ground = rgbOf(p.ground);
   // a staggered grid of fruit; the cell is 32, steps divide it only roughly, which reads as a heap
@@ -185,11 +185,11 @@ function producePixel(i, x, y) {
   return mixc(c, [255, 255, 255], (x - cx) + (cy - y) < -p.r * 0.9 ? 0.22 : 0);
 }
 
-function signPixel(i, x, y) {
+function signPixel(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y) {
   if (x < 2 || y < 2 || x > 29 || y > 29) return SIGN_BOARD;
   if (x < 4 || y < 4 || x > 27 || y > 27) return mixc(SIGN_BOARD, SIGN_FACE, 0.35);
   let c = SIGN_FACE;
-  for (const [test, col] of PICTURES[i]) if (test(x, y)) c = col;
+  for (const [test, col] of /** @type {Record<number, [(x: number, y: number) => boolean, number[]][]>} */ (/** @type {unknown} */ (PICTURES))[i]) if (test(x, y)) c = col;
   return c;
 }
 
@@ -201,25 +201,25 @@ const CHALK = Object.freeze({ white: rgbOf(0xe9ece4), pink: rgbOf(0xf1a2bd), yel
 const BOARD_WOOD = rgbOf(0x8a6642);
 const CHALKBOARD = Object.freeze([
   // the cup: a round-bottomed cup on a saucer, a handle, two curls of steam
-  [(x, y) => inRect(x, y, 11, 20, 19.5, 26) || inEllipse(x, y, 15.25, 20.5, 4.25, 2.2), CHALK.white],
-  [(x, y) => inCircle(x, y, 20.6, 23.2, 2.4) && !inCircle(x, y, 20.6, 23.2, 1.2), CHALK.white],
-  [(x, y) => inEllipse(x, y, 15.25, 18.2, 6.5, 1.1), CHALK.white],
-  [(x, y) => (Math.abs(x - (13.6 + 1.1 * Math.sin(y * 1.4))) < 0.65 || Math.abs(x - (17 + 1.1 * Math.sin(y * 1.4 + 1.5))) < 0.65) && y >= 27 && y <= 30, CHALK.white],
+  [(/** @type {number} */ x, /** @type {number} */ y) => inRect(x, y, 11, 20, 19.5, 26) || inEllipse(x, y, 15.25, 20.5, 4.25, 2.2), CHALK.white],
+  [(/** @type {number} */ x, /** @type {number} */ y) => inCircle(x, y, 20.6, 23.2, 2.4) && !inCircle(x, y, 20.6, 23.2, 1.2), CHALK.white],
+  [(/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, 15.25, 18.2, 6.5, 1.1), CHALK.white],
+  [(/** @type {number} */ x, /** @type {number} */ y) => (Math.abs(x - (13.6 + 1.1 * Math.sin(y * 1.4))) < 0.65 || Math.abs(x - (17 + 1.1 * Math.sin(y * 1.4 + 1.5))) < 0.65) && y >= 27 && y <= 30, CHALK.white],
   // the cake slice: a wedge of sponge, a pink layer of icing on top and through its middle, a cherry
-  [(x, y) => inTri(x, y, [3.5, 4.5], [14.5, 4.5], [14.5, 11.5]), CHALK.cream],
-  [(x, y) => inTri(x, y, [3.5, 4.5], [14.5, 4.5], [14.5, 11.5]) && Math.abs(y - 7.6) < 0.8, CHALK.pink],
-  [(x, y) => inTri(x, y, [1.8, 4.6], [14.6, 11.6], [14.6, 13.4]) && !inTri(x, y, [3.5, 4.5], [14.5, 4.5], [14.5, 11.5]), CHALK.pink],
-  [(x, y) => inCircle(x, y, 12.3, 14, 1.6), CHALK.red],
+  [(/** @type {number} */ x, /** @type {number} */ y) => inTri(x, y, [3.5, 4.5], [14.5, 4.5], [14.5, 11.5]), CHALK.cream],
+  [(/** @type {number} */ x, /** @type {number} */ y) => inTri(x, y, [3.5, 4.5], [14.5, 4.5], [14.5, 11.5]) && Math.abs(y - 7.6) < 0.8, CHALK.pink],
+  [(/** @type {number} */ x, /** @type {number} */ y) => inTri(x, y, [1.8, 4.6], [14.6, 11.6], [14.6, 13.4]) && !inTri(x, y, [3.5, 4.5], [14.5, 4.5], [14.5, 11.5]), CHALK.pink],
+  [(/** @type {number} */ x, /** @type {number} */ y) => inCircle(x, y, 12.3, 14, 1.6), CHALK.red],
   // the croissant: a fat crescent in golden chalk, its rolls marked in darker lines
-  [(x, y) => inEllipse(x, y, 23, 7.5, 6.8, 5) && !inEllipse(x, y, 23, 3.2, 4.4, 4.4), CHALK.yellow],
-  [(x, y) => inEllipse(x, y, 23, 8, 6.2, 4.4) && !inEllipse(x, y, 23, 3.4, 4.2, 3.2) && (Math.abs(x - 20) < 0.5 || Math.abs(x - 23) < 0.5 || Math.abs(x - 26) < 0.5), mixc(CHALK.yellow, SLATE, 0.45)],
+  [(/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, 23, 7.5, 6.8, 5) && !inEllipse(x, y, 23, 3.2, 4.4, 4.4), CHALK.yellow],
+  [(/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, 23, 8, 6.2, 4.4) && !inEllipse(x, y, 23, 3.4, 4.2, 3.2) && (Math.abs(x - 20) < 0.5 || Math.abs(x - 23) < 0.5 || Math.abs(x - 26) < 0.5), mixc(CHALK.yellow, SLATE, 0.45)],
 ]);
-function chalkboardPixel(x, y) {
+function chalkboardPixel(/** @type {number} */ x, /** @type {number} */ y) {
   if (x < 1 || y < 1 || x > 30 || y > 30) return BOARD_WOOD;
   // slate, with the faint smudge of old chalk wiped off
   let c = mixc(SLATE, CHALK.white, 0.05 * hash01(Math.floor(x / 3), Math.floor(y / 2), 151));
   for (const [test, col] of /** @type {any} */ (CHALK_DOODLES)) if (test(x + 0.5, y + 0.5)) c = col; // beauty pass 4: doodles between the pictures
-  for (const [test, col] of CHALKBOARD) if (test(x + 0.5, y + 0.5)) c = col;
+  for (const [test, col] of /** @type {[(x: number, y: number) => boolean, number[]][]} */ (CHALKBOARD)) if (test(x + 0.5, y + 0.5)) c = col;
   return c;
 }
 
@@ -231,7 +231,7 @@ const CAFE_GREEN = rgbOf(0x284e3f);
 const PANEL = rgbOf(0xeadcb8);
 const GOLD = rgbOf(0xc9a040);
 const PETAL_PAINT = rgbOf(0xd8587e);
-function windowBoardPixel(x, y) {
+function windowBoardPixel(/** @type {number} */ x, /** @type {number} */ y) {
   const px = x + 0.5;
   const py = y + 0.5;
   if (px < 2.5 || px > 29.5 || py < 3 || py > 29) return CAFE_GREEN;
@@ -253,24 +253,24 @@ function windowBoardPixel(x, y) {
 // soft (a ball of wool on two needles, a rail of sausages, a leafy pot, a teapot); 26-29 and 38-39:
 // their goods (toy blocks from above, two hung-meat panels, leaves, a framed painting, a jumble);
 // 32-35 their counter fronts, 36 a price slate (coins, no words), 40-43 their awnings' valances.
-const rotLocal = (x, y, cx, cy, a) => {
+const rotLocal = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ a) => {
   const c = Math.cos(a); const s = Math.sin(a);
   return [(x - cx) * c + (y - cy) * s, -(x - cx) * s + (y - cy) * c];
 };
-const inRotEllipse = (x, y, cx, cy, rx, ry, a) => { const [u, v] = rotLocal(x, y, cx, cy, a); return (u / rx) ** 2 + (v / ry) ** 2 <= 1; };
-const grow = (t, r = 1.05) => (x, y) => t(x, y) || t(x + r, y) || t(x - r, y) || t(x, y + r) || t(x, y - r);
-const lit = (c, x, y, cx, cy, r) => { // light from the upper left, shade to the lower right
+const inRotEllipse = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ a) => { const [u, v] = rotLocal(x, y, cx, cy, a); return (u / rx) ** 2 + (v / ry) ** 2 <= 1; };
+const grow = (/** @type {(x: number, y: number) => boolean} */ t, r = 1.05) => (/** @type {number} */ x, /** @type {number} */ y) => t(x, y) || t(x + r, y) || t(x - r, y) || t(x, y + r) || t(x, y - r);
+const lit = (/** @type {number[]} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ r) => { // light from the upper left, shade to the lower right
   const t = ((cx - x) + (y - cy)) / (2 * r);
   return t > 0 ? mixc(c, [255, 255, 255], 0.3 * Math.min(1, t)) : mixc(c, [0, 0, 0], 0.28 * Math.min(1, -t));
 };
 // bg: [r,g,b] or fn; layers [[test, colour | fn]], later on top; 2 x 2 samples per pixel
-function paintLayers(bg, layers, x, y) {
+function paintLayers(/** @type {number[] | ((x: number, y: number) => number[])} */ bg, /** @type {readonly (readonly unknown[])[]} */ layers, /** @type {number} */ x, /** @type {number} */ y) {
   const acc = [0, 0, 0];
   for (const sy of [0.25, 0.75]) {
     for (const sx of [0.25, 0.75]) {
       const X = x + sx; const Y = y + sy;
       let c = typeof bg === 'function' ? bg(X, Y) : bg;
-      for (const [test, col] of layers) if (test(X, Y)) c = typeof col === 'function' ? col(X, Y) : col;
+      for (const [test, col] of /** @type {[(x: number, y: number) => boolean, number[] | ((x: number, y: number) => number[])][]} */ (layers)) if (test(X, Y)) c = typeof col === 'function' ? col(X, Y) : col;
       acc[0] += c[0] / 4; acc[1] += c[1] / 4; acc[2] += c[2] / 4;
     }
   }
@@ -280,40 +280,40 @@ const INK = Object.freeze({ plum: rgbOf(0x5a1f44), meat: rgbOf(0x6e2a20), pot: r
 const NEW_SIGN_FACE = Object.freeze([0xf0e0ec, 0xf3e4cf, 0xe3ecd0, 0xe9e3c8].map(rgbOf));
 const NEW_SIGNS = Object.freeze([
   (() => { // wool: two needles, a shaded ball with criss-cross strands, a loose end
-    const ball = (x, y) => inCircle(x, y, 15.5, 15.5, 8.4);
-    const needle = (a, b) => (x, y) => Math.abs(x - y - a) < 1.1 && x > 5 && x < 27 || Math.abs(x + y - b) < 1.1 && x > 5 && x < 27;
-    const strand = (x, y) => ((x * 0.9 + y * 1.1 + 2.4 * Math.sin(x * 0.55)) % 4.2) < 0.95;
-    const strand2 = (x, y) => ((x * 1.1 - y * 0.9 + 2 * Math.sin(y * 0.5)) % 5) < 0.85;
+    const ball = (/** @type {number} */ x, /** @type {number} */ y) => inCircle(x, y, 15.5, 15.5, 8.4);
+    const needle = (/** @type {number} */ a, /** @type {number} */ b) => (/** @type {number} */ x, /** @type {number} */ y) => Math.abs(x - y - a) < 1.1 && x > 5 && x < 27 || Math.abs(x + y - b) < 1.1 && x > 5 && x < 27;
+    const strand = (/** @type {number} */ x, /** @type {number} */ y) => ((x * 0.9 + y * 1.1 + 2.4 * Math.sin(x * 0.55)) % 4.2) < 0.95;
+    const strand2 = (/** @type {number} */ x, /** @type {number} */ y) => ((x * 1.1 - y * 0.9 + 2 * Math.sin(y * 0.5)) % 5) < 0.85;
     return [
       [needle(0.5, 31.5), rgbOf(0xd2a86a)],
-      [(x, y) => inCircle(x, y, 26.6, 26.6, 1.7) || inCircle(x, y, 26.6, 4.4, 1.7), rgbOf(0xb5622f)],
+      [(/** @type {number} */ x, /** @type {number} */ y) => inCircle(x, y, 26.6, 26.6, 1.7) || inCircle(x, y, 26.6, 4.4, 1.7), rgbOf(0xb5622f)],
       [grow(ball, 1.2), INK.plum],
-      [ball, (x, y) => lit(rgbOf(0xd95fa6), x, y, 15.5, 15.5, 8.4)],
-      [(x, y) => ball(x, y) && strand(x, y), rgbOf(0xf6b0d6)],
-      [(x, y) => ball(x, y) && strand2(x, y), rgbOf(0xa8407c)],
-      [(x, y) => inEllipse(x, y, 12.4, 19.4, 2.4, 1.4), rgbOf(0xf6c9e0)],
-      [(x, y) => x > 22 && x < 29.5 && Math.abs(y - (10 - (x - 22) * 0.5 + 1.5 * Math.sin((x - 22) * 1.3))) < 0.9, rgbOf(0xc04a8a)],
+      [ball, (/** @type {number} */ x, /** @type {number} */ y) => lit(rgbOf(0xd95fa6), x, y, 15.5, 15.5, 8.4)],
+      [(/** @type {number} */ x, /** @type {number} */ y) => ball(x, y) && strand(x, y), rgbOf(0xf6b0d6)],
+      [(/** @type {number} */ x, /** @type {number} */ y) => ball(x, y) && strand2(x, y), rgbOf(0xa8407c)],
+      [(/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, 12.4, 19.4, 2.4, 1.4), rgbOf(0xf6c9e0)],
+      [(/** @type {number} */ x, /** @type {number} */ y) => x > 22 && x < 29.5 && Math.abs(y - (10 - (x - 22) * 0.5 + 1.5 * Math.sin((x - 22) * 1.3))) < 0.9, rgbOf(0xc04a8a)],
     ];
   })(),
   (() => { // sausages: a rail, three links on strings, a knot above each
-    const link = (cx, cy) => (x, y) => inEllipse(x, y, cx, cy, 3.4, 8.3);
+    const link = (/** @type {number} */ cx, /** @type {number} */ cy) => (/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, cx, cy, 3.4, 8.3);
     const cs = [[8.5, 13], [16, 11], [23.5, 13]];
     return [
       ...cs.flatMap(([cx, cy]) => [
-        [(x, y) => Math.abs(x - cx) < 0.5 && y > cy + 7 && y < 25.5, INK.wood],
+        [(/** @type {number} */ x, /** @type {number} */ y) => Math.abs(x - cx) < 0.5 && y > cy + 7 && y < 25.5, INK.wood],
         [grow(link(cx, cy), 1.1), INK.meat],
-        [link(cx, cy), (x, y) => lit(rgbOf(0xc0614a), x, y, cx, cy, 6)],
-        [(x, y) => Math.abs(x - (cx - 1.4)) < 0.6 && y > cy - 4.5 && y < cy + 4.5, rgbOf(0xe8957c)],
-        [(x, y) => inCircle(x, y, cx, cy + 8.4, 1.2), INK.wood],
+        [link(cx, cy), (/** @type {number} */ x, /** @type {number} */ y) => lit(rgbOf(0xc0614a), x, y, cx, cy, 6)],
+        [(/** @type {number} */ x, /** @type {number} */ y) => Math.abs(x - (cx - 1.4)) < 0.6 && y > cy - 4.5 && y < cy + 4.5, rgbOf(0xe8957c)],
+        [(/** @type {number} */ x, /** @type {number} */ y) => inCircle(x, y, cx, cy + 8.4, 1.2), INK.wood],
       ]),
-      [(x, y) => x > 4 && x < 28 && y > 25 && y < 27.2, INK.iron],
+      [(/** @type {number} */ x, /** @type {number} */ y) => x > 4 && x < 28 && y > 25 && y < 27.2, INK.iron],
     ];
   })(),
   (() => { // plant: a clay pot with a rim, soil and three veined leaves
-    const potBody = (x, y) => y >= 4.5 && y <= 14 && x >= 9.5 + (14 - y) * 0.2 && x <= 22.5 - (14 - y) * 0.2;
-    const rim = (x, y) => x >= 8 && x <= 24 && y > 13.6 && y < 17;
-    const leaf = (cx, cy, rx, ry, a) => (x, y) => inRotEllipse(x, y, cx, cy, rx, ry, a);
-    const rib = (cx, cy, ry, a) => (x, y) => { const [u, v] = rotLocal(x, y, cx, cy, a); return Math.abs(u) < 0.45 && Math.abs(v) < ry * 0.8; };
+    const potBody = (/** @type {number} */ x, /** @type {number} */ y) => y >= 4.5 && y <= 14 && x >= 9.5 + (14 - y) * 0.2 && x <= 22.5 - (14 - y) * 0.2;
+    const rim = (/** @type {number} */ x, /** @type {number} */ y) => x >= 8 && x <= 24 && y > 13.6 && y < 17;
+    const leaf = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ a) => (/** @type {number} */ x, /** @type {number} */ y) => inRotEllipse(x, y, cx, cy, rx, ry, a);
+    const rib = (/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ ry, /** @type {number} */ a) => (/** @type {number} */ x, /** @type {number} */ y) => { const [u, v] = rotLocal(x, y, cx, cy, a); return Math.abs(u) < 0.45 && Math.abs(v) < ry * 0.8; };
     const L = [[9.5, 22.5, 2.9, 6.2, -0.7, 0x3f8f4a], [22.5, 22.5, 2.9, 6.2, 0.7, 0x2f6a30], [16, 23.5, 2.8, 6.4, 0, 0x5fae52]];
     return [
       ...L.flatMap(([cx, cy, rx, ry, a, col]) => [
@@ -321,34 +321,34 @@ const NEW_SIGNS = Object.freeze([
         [leaf(cx, cy, rx, ry, a), rgbOf(col)],
         [rib(cx, cy, ry, a), rgbOf(0xa9d98f)],
       ]),
-      [grow((x, y) => potBody(x, y) || rim(x, y), 1.0), INK.pot],
-      [potBody, (x, y) => lit(rgbOf(0xb5622f), x, y, 16, 9, 8)],
-      [rim, (x, y) => lit(rgbOf(0xc9733a), x, y, 16, 15, 8)],
-      [(x, y) => x > 10 && x < 22 && y > 16.4 && y < 17.6, rgbOf(0x4a3322)],
-      [(x, y) => Math.abs(y - 7.5) < 0.6 && x > 11 && x < 21, rgbOf(0xe7a77a)],
+      [grow((/** @type {number} */ x, /** @type {number} */ y) => potBody(x, y) || rim(x, y), 1.0), INK.pot],
+      [potBody, (/** @type {number} */ x, /** @type {number} */ y) => lit(rgbOf(0xb5622f), x, y, 16, 9, 8)],
+      [rim, (/** @type {number} */ x, /** @type {number} */ y) => lit(rgbOf(0xc9733a), x, y, 16, 15, 8)],
+      [(/** @type {number} */ x, /** @type {number} */ y) => x > 10 && x < 22 && y > 16.4 && y < 17.6, rgbOf(0x4a3322)],
+      [(/** @type {number} */ x, /** @type {number} */ y) => Math.abs(y - 7.5) < 0.6 && x > 11 && x < 21, rgbOf(0xe7a77a)],
     ];
   })(),
   (() => { // teapot: round body with a cream band and dots, spout, handle, lid and knob
-    const body = (x, y) => inEllipse(x, y, 14.5, 13.2, 8.6, 6.8);
-    const spout = (x, y) => inRotEllipse(x, y, 24.3, 15.6, 4.6, 1.6, 0.9);
-    const handle = (x, y) => inCircle(x, y, 6.3, 14, 4) && !inCircle(x, y, 6.3, 14, 2.2);
-    const lid = (x, y) => inEllipse(x, y, 14.5, 19.6, 4.4, 1.7) || inCircle(x, y, 14.5, 22.2, 1.4);
-    const all = (x, y) => body(x, y) || spout(x, y) || handle(x, y);
+    const body = (/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, 14.5, 13.2, 8.6, 6.8);
+    const spout = (/** @type {number} */ x, /** @type {number} */ y) => inRotEllipse(x, y, 24.3, 15.6, 4.6, 1.6, 0.9);
+    const handle = (/** @type {number} */ x, /** @type {number} */ y) => inCircle(x, y, 6.3, 14, 4) && !inCircle(x, y, 6.3, 14, 2.2);
+    const lid = (/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, 14.5, 19.6, 4.4, 1.7) || inCircle(x, y, 14.5, 22.2, 1.4);
+    const all = (/** @type {number} */ x, /** @type {number} */ y) => body(x, y) || spout(x, y) || handle(x, y);
     return [
       [grow(all, 1.1), INK.blue],
       [grow(lid, 1.0), INK.blue],
       [handle, rgbOf(0x4a7fb5)],
       [spout, rgbOf(0x4a7fb5)],
-      [body, (x, y) => lit(rgbOf(0x4a7fb5), x, y, 14.5, 13.2, 8)],
-      [(x, y) => body(x, y) && Math.abs(y - 13.6) < 1.1, rgbOf(0xf2efe6)],
-      [(x, y) => body(x, y) && y < 11 && y > 8.4 && [9, 12.5, 16, 19.5].some((cx) => inCircle(x, y, cx, 9.7, 0.85)), rgbOf(0xf2e9c8)],
+      [body, (/** @type {number} */ x, /** @type {number} */ y) => lit(rgbOf(0x4a7fb5), x, y, 14.5, 13.2, 8)],
+      [(/** @type {number} */ x, /** @type {number} */ y) => body(x, y) && Math.abs(y - 13.6) < 1.1, rgbOf(0xf2efe6)],
+      [(/** @type {number} */ x, /** @type {number} */ y) => body(x, y) && y < 11 && y > 8.4 && [9, 12.5, 16, 19.5].some((cx) => inCircle(x, y, cx, 9.7, 0.85)), rgbOf(0xf2e9c8)],
       [lid, rgbOf(0xf2e9c8)],
     ];
   })(),
 ]);
 const ROSE = rgbOf(0xd9807a);
 // 26: toy blocks from above: 8 px squares, a pale dot on each, dark seams between
-function blocksPixel(x, y) {
+function blocksPixel(/** @type {number} */ x, /** @type {number} */ y) {
   const cols = [0xd8433c, 0x4a86b8, 0xf2c94c, 0x4c9a52];
   const gx = Math.floor(x / 8); const gy = Math.floor(y / 8);
   const lx = x % 8; const ly = y % 8;
@@ -360,30 +360,30 @@ function blocksPixel(x, y) {
 }
 // 27 / 38: a tiled back panel (cream, pale seams), a rail across the top and things hung from it
 const HOOK = rgbOf(0x34383c);
-const meatPanel = (variant) => {
-  const ham = (x, y) => inEllipse(x, y, 9, 13, 5.6, 8);
-  const links = (x, y) => [22, 15.5, 9].some((cy) => inEllipse(x, y, 22, cy, 2.6, 3.8));
-  const bacon = (x, y) => inRect(x, y, 5, 5, 12, 25);
-  const salami = (x, y) => inEllipse(x, y, 22, 14, 3.6, 10.5);
+const meatPanel = (/** @type {number} */ variant) => {
+  const ham = (/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, 9, 13, 5.6, 8);
+  const links = (/** @type {number} */ x, /** @type {number} */ y) => [22, 15.5, 9].some((cy) => inEllipse(x, y, 22, cy, 2.6, 3.8));
+  const bacon = (/** @type {number} */ x, /** @type {number} */ y) => inRect(x, y, 5, 5, 12, 25);
+  const salami = (/** @type {number} */ x, /** @type {number} */ y) => inEllipse(x, y, 22, 14, 3.6, 10.5);
   const first = variant === 0 ? ham : bacon;
   const second = variant === 0 ? links : salami;
   return [
-    [first, variant === 0 ? ROSE : (x, y) => (Math.floor(y / 2.4) % 2 ? rgbOf(0xf3ead2) : rgbOf(0xc0504a))],
-    [(x, y) => variant === 0 && grow(ham, 1.0)(x, y) && !ham(x, y), INK.meat],
-    [(x, y) => variant === 1 && grow(bacon, 1.0)(x, y) && !bacon(x, y), INK.meat],
-    [(x, y) => variant === 0 && inEllipse(x, y, 9, 13, 5.6, 8) && inEllipse(x, y, 7.6, 16, 2.2, 3), rgbOf(0xf0b4ac)],
-    [(x, y) => variant === 0 && inRect(x, y, 8, 5.5, 10, 8), rgbOf(0xf3ead2)],
-    [(x, y) => grow(second, 1.0)(x, y) && !second(x, y), INK.meat],
+    [first, variant === 0 ? ROSE : (/** @type {number} */ x, /** @type {number} */ y) => (Math.floor(y / 2.4) % 2 ? rgbOf(0xf3ead2) : rgbOf(0xc0504a))],
+    [(/** @type {number} */ x, /** @type {number} */ y) => variant === 0 && grow(ham, 1.0)(x, y) && !ham(x, y), INK.meat],
+    [(/** @type {number} */ x, /** @type {number} */ y) => variant === 1 && grow(bacon, 1.0)(x, y) && !bacon(x, y), INK.meat],
+    [(/** @type {number} */ x, /** @type {number} */ y) => variant === 0 && inEllipse(x, y, 9, 13, 5.6, 8) && inEllipse(x, y, 7.6, 16, 2.2, 3), rgbOf(0xf0b4ac)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => variant === 0 && inRect(x, y, 8, 5.5, 10, 8), rgbOf(0xf3ead2)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => grow(second, 1.0)(x, y) && !second(x, y), INK.meat],
     [second, variant === 0 ? rgbOf(0xc0614a) : rgbOf(0x8a3a2f)],
-    [(x, y) => variant === 1 && second(x, y) && (Math.floor(y / 3) + Math.floor(x / 2)) % 3 === 0, rgbOf(0xf3ead2)],
-    [(x, y) => inRect(x, y, 8.2, 25.5, 9.8, 28), HOOK],
-    [(x, y) => inRect(x, y, 21.2, 25.5, 22.8, 28), HOOK],
-    [(x, y) => inRect(x, y, 0, 28, 32, 30.4), HOOK],
+    [(/** @type {number} */ x, /** @type {number} */ y) => variant === 1 && second(x, y) && (Math.floor(y / 3) + Math.floor(x / 2)) % 3 === 0, rgbOf(0xf3ead2)],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inRect(x, y, 8.2, 25.5, 9.8, 28), HOOK],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inRect(x, y, 21.2, 25.5, 22.8, 28), HOOK],
+    [(/** @type {number} */ x, /** @type {number} */ y) => inRect(x, y, 0, 28, 32, 30.4), HOOK],
   ];
 };
-const tileBack = (x, y) => (x % 8 < 0.9 || y % 8 < 0.9 ? rgbOf(0xd9c9b5) : rgbOf(0xf0e4d4));
+const tileBack = (/** @type {number} */ x, /** @type {number} */ y) => (x % 8 < 0.9 || y % 8 < 0.9 ? rgbOf(0xd9c9b5) : rgbOf(0xf0e4d4));
 // 28: leaves from above, a few pink buds
-function leavesPixel(x, y) {
+function leavesPixel(/** @type {number} */ x, /** @type {number} */ y) {
   let c = rgbOf(0x3f6a36);
   for (let gy = -1; gy < 5; gy++) {
     for (let gx = -1; gx < 5; gx++) {
@@ -400,7 +400,7 @@ function leavesPixel(x, y) {
   return c;
 }
 // 29: a little painted landscape in a gilt frame: sky, sun, hills, a tree
-function paintingPixel(x, y) {
+function paintingPixel(/** @type {number} */ x, /** @type {number} */ y) {
   if (x < 3 || y < 3 || x > 28 || y > 28) return rgbOf(0xc9a040);
   if (x < 4.5 || y < 4.5 || x > 26.5 || y > 26.5) return rgbOf(0x6e4a1c);
   let c = mixc(rgbOf(0x8ec4ea), rgbOf(0xf3e4c0), 1 - (y - 5) / 22);
@@ -412,7 +412,7 @@ function paintingPixel(x, y) {
   return c;
 }
 const JUMBLE = Object.freeze({ ground: 0x7a5a3a, dots: [0xe9dcb9, 0x4a7fb5, 0xd8433c], r: 3.0, step: 8 });
-function jumblePixel(x, y) {
+function jumblePixel(/** @type {number} */ x, /** @type {number} */ y) {
   const p = JUMBLE;
   const row = Math.floor(y / p.step);
   const ox = (row % 2) * (p.step / 2);
@@ -421,14 +421,14 @@ function jumblePixel(x, y) {
   const k = (Math.floor((x + ox) / p.step) + row * 3) % p.dots.length;
   return inCircle(x, y, cx, cy, p.r) ? rgbOf(p.dots[k]) : rgbOf(p.ground);
 }
-function newGoodsPixel(i, x, y) {
+function newGoodsPixel(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y) {
   if (i === 26) return blocksPixel(x, y);
   if (i === 27 || i === 38) return paintLayers(tileBack, meatPanel(i === 27 ? 0 : 1), x, y);
   if (i === 28) return leavesPixel(x, y);
   if (i === 29) return paintingPixel(x, y);
   return jumblePixel(x, y);
 }
-function newSignPixel(i, x, y) {
+function newSignPixel(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y) {
   if (x < 2 || y < 2 || x > 29 || y > 29) return SIGN_BOARD;
   if (x < 4 || y < 4 || x > 27 || y > 27) return mixc(SIGN_BOARD, SIGN_FACE, 0.35);
   return paintLayers(NEW_SIGN_FACE[i - 22], NEW_SIGNS[i - 22], x, y);
@@ -436,8 +436,8 @@ function newSignPixel(i, x, y) {
 
 // Cells 32-35: the counter fronts (one quad each half of the counter, 1.4 x 0.85 m, so a pixel
 // is about 4 x 2.7 cm), 36 a price slate, 40-43 the awnings' valances (stripes over a trim band).
-const noise = (x, y, k) => hash01(Math.floor(x), Math.floor(y), k);
-function toyFront(x, y) {
+const noise = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ k) => hash01(Math.floor(x), Math.floor(y), k);
+function toyFront(/** @type {number} */ x, /** @type {number} */ y) {
   let c = rgbOf(0x7a5aa8);
   c = mixc(c, [0, 0, 0], 0.07 * (1 + Math.cos(x * Math.PI / 4)) / 2); // cloth folds
   if (y < 2) return rgbOf(0x5b4285);
@@ -456,7 +456,7 @@ function toyFront(x, y) {
   else if (y >= 22.5 && y < 24.5 && sc * sc + (y - 27) ** 2 <= 4.6 * 4.6) c = mixc(c, [0, 0, 0], 0.25);
   return c;
 }
-function plantFront(x, y) {
+function plantFront(/** @type {number} */ x, /** @type {number} */ y) {
   const plank = Math.floor(y / 6);
   const tone = 0.9 + 0.2 * hash01(plank, Math.floor(x / 11), 61);
   let c = mixc(rgbOf(0x3f7a5a), [0, 0, 0], 1 - tone);
@@ -468,13 +468,13 @@ function plantFront(x, y) {
   if (y < 1.5) c = rgbOf(0x2a5a42);
   // three painted leaves
   for (const cx of [6, 16, 26]) {
-    const l = (px, py) => inRotEllipse(px, py, cx, 15, 3.0, 6.2, cx === 16 ? 0 : cx === 6 ? -0.9 : 0.9);
+    const l = (/** @type {number} */ px, /** @type {number} */ py) => inRotEllipse(px, py, cx, 15, 3.0, 6.2, cx === 16 ? 0 : cx === 6 ? -0.9 : 0.9);
     if (grow(l, 0.9)(x, y) && !l(x, y)) c = rgbOf(0x1f4a30);
     else if (l(x, y)) { const [u] = rotLocal(x, y, cx, 15, cx === 16 ? 0 : cx === 6 ? -0.9 : 0.9); c = Math.abs(u) < 0.5 ? rgbOf(0xe8e2c0) : rgbOf(0x9fd18a); }
   }
   return c;
 }
-function bricFront(x, y) {
+function bricFront(/** @type {number} */ x, /** @type {number} */ y) {
   const board = Math.floor(x / 4);
   let c = mixc(rgbOf(0xb87a3a), [0, 0, 0], 0.1 * hash01(board, 3, 71));
   c = mixc(c, [255, 255, 255], 0.07 * Math.sin(y * 0.7 + board * 2));
@@ -492,7 +492,7 @@ function bricFront(x, y) {
   if (y >= 5.5 && y < 9 && x % 2 < 1) c = rgbOf(0xefe2c4); // fringe threads
   return c;
 }
-function butcherFront(x, y) {
+function butcherFront(/** @type {number} */ x, /** @type {number} */ y) {
   if (y >= 25) { // white tiles under the top board, red line
     if (y < 26.5) return rgbOf(0xb83a34);
     return x % 8 < 0.8 || y >= 31 ? rgbOf(0xd9c9b5) : rgbOf(0xf3ead2);
@@ -534,7 +534,7 @@ export function createFrontsTexture() {
   return texture;
 }
 // the UV box of front cell i, inset a texel
-export function frontCell(i) {
+export function frontCell(/** @type {number} */ i) {
   const pad = 1 / 256;
   const u0 = (i % 2) / 2;
   const v0 = Math.floor(i / 2) / 2;
@@ -544,7 +544,7 @@ export function frontCell(i) {
 // the valances: stripes (as the awning's) fading a little toward the hem, a piping line, a trim band
 // of rows 0-7 in the stall's accent with a row of cream dots
 const VALANCE_TRIM = Object.freeze([0xf2c94c, 0x1f5f5a, 0x6e4a33, 0xf3ead2]);
-function valancePixel(i, x, y) {
+function valancePixel(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y) {
   const k = i - 40;
   const trim = rgbOf(VALANCE_TRIM[k]);
   if (y < 8) {
@@ -562,7 +562,7 @@ function valancePixel(i, x, y) {
 const SPARE = rgbOf(CREAM);
 // the older six stalls' valances: gold on blue, gold on red, red on gold, cream on green, plum on pink, green on orange
 const BOLD_TRIM = Object.freeze([0xf5c542, 0xf5c542, 0xb02a2a, 0xf3ead2, 0x6b2f6a, 0x2f8f4a]);
-function boldValancePixel(i, x, y) {
+function boldValancePixel(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y) {
   const k = i - BOLD_VALANCE;
   const trim = rgbOf(BOLD_TRIM[k]);
   if (y < 8) {
@@ -575,7 +575,7 @@ function boldValancePixel(i, x, y) {
   return mixc(awningPixel(BOLD_AWNING + k, x), [0, 0, 0], 0.12 * (1 - (y - 9) / 23));
 }
 
-function cellPixel(i, x, y) {
+function cellPixel(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y) {
   if (isStoryTag(i)) return storyTagPixel(i, x, y); // beauty pass 4: bright price tags (36, 59-61)
   if (isStorySign(i)) return storySignPixel(i, x, y); // beauty pass 4: hand-painted signs (30, 31, 37, 56-58)
   if (i >= 40 && i <= 43) return valancePixel(i, x, y);
@@ -617,7 +617,7 @@ export function createMarketAtlas() {
   return { texture, w: ATLAS_W, h: ATLAS_H, cells: ATLAS_CELLS };
 }
 
-export function atlasCell(i) {
+export function atlasCell(/** @type {number} */ i) {
   const u0 = (i % ATLAS_COLS) / ATLAS_COLS;
   const v0 = Math.floor(i / ATLAS_COLS) / ATLAS_ROWS;
   return { u0, v0, u1: u0 + 1 / ATLAS_COLS, v1: v0 + 1 / ATLAS_ROWS };
@@ -641,7 +641,7 @@ const JOINT_HALF = 1.6; // px either side of a joint's line
 const SETT_ROUND = 7; // the corners' radius, px
 // row r's joints, along it: its first joint, then each stone's width in turn
 // (two stones a fraction wider and two as much narrower, so the row still fills the tile)
-function settRow(r) {
+function settRow(/** @type {number} */ r) {
   const a = 0.4 * (hash01(0, r, COBBLE_SALT) - 0.5);
   const b = 0.4 * (hash01(1, r, COBBLE_SALT) - 0.5);
   const start = r * (SETT_PX / 2); // half a stone along from the row before
@@ -650,7 +650,7 @@ function settRow(r) {
   return edges; // SETTS_A_ROW + 1 joints, the last the first one a tile on
 }
 // how far into its stone (px) a point is, and which stone: -ve in a joint
-function settAt(x, y, rows) {
+function settAt(/** @type {number} */ x, /** @type {number} */ y, /** @type {number[][]} */ rows) {
   const r = Math.floor(y / SETT_PX) % SETT_ROWS;
   const edges = rows[r];
   let u = x;
@@ -667,7 +667,7 @@ function settAt(x, y, rows) {
 }
 export function createCobbleTexture() {
   const rows = Array.from({ length: SETT_ROWS }, (_, r) => settRow(r));
-  const height = (x, y) => { const { d } = settAt(x, y, rows); return d <= 0 ? 0 : Math.min(1, d / 5); };
+  const height = (/** @type {number} */ x, /** @type {number} */ y) => { const { d } = settAt(x, y, rows); return d <= 0 ? 0 : Math.min(1, d / 5); };
   const data = new Uint8Array(COBBLE_PX * COBBLE_PX * 4);
   for (let y = 0; y < COBBLE_PX; y++) {
     for (let x = 0; x < COBBLE_PX; x++) {
@@ -713,7 +713,7 @@ export function createCobbleTexture() {
 // downwind. Both from the walk's seconds in uMkT, and an amplitude in uMkAmp that the life sets (0: still,
 // reduced motion and the lite rung). No mesh, no allocation per frame; the drawn pose is the build's.
 export const FLUTTER = Object.freeze({ awning: 0.075, flags: 0.2, rate: 2.3 });
-export function addFlutter(material, kind, react = /** @type {Record<string, import('three').IUniform> | null} */ (null)) {
+export function addFlutter(/** @type {THREE.Material} */ material, /** @type {string} */ kind, react = /** @type {Record<string, import('three').IUniform> | null} */ (null)) {
   const uniforms = { uMkT: { value: 0 }, uMkAmp: { value: 0 } };
   const body = kind === 'flags'
     ? `{
@@ -729,7 +729,7 @@ export function addFlutter(material, kind, react = /** @type {Record<string, imp
   float ph = uMkT * ${FLUTTER.rate.toFixed(2)} + position.x * 2.1 + position.z * 1.4;
   transformed += objectNormal * wv * (sin(ph) * 0.65 + sin(ph * 1.7 + 0.8) * 0.35);
 }`;
-  material.onBeforeCompile = (shader) => {
+  material.onBeforeCompile = (/** @type {THREE.WebGLProgramParametersWithUniforms} */ shader) => {
     Object.assign(shader.uniforms, uniforms);
     if (react) { shader.uniforms.uMkCat = react.uMkCat; shader.uniforms.uMkSway = react.uMkSway; shader.uniforms.uMkDay = react.uMkDay; shader.uniforms.uMkSt = react.uMkSt; shader.uniforms.uMkStC = react.uMkStC; }
     // beauty pass 4: the bunting's pictures (a paw, a fish, a mouse: the map's alpha is the flag's ground, 0 where the
@@ -799,7 +799,7 @@ ${body}`);
 // The place's materials, made once per build (never at import).
 export function marketMaterials(react = /** @type {ReturnType<typeof import('./marketreact.js').createReact> | null} */ (null)) {
   const { texture } = createMarketAtlas();
-  const std = (color, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, ...extra });
+  const std = (/** @type {number} */ color, /** @type {number} */ roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, ...extra });
   return {
     stall: std(0xffffff, 0.9, { map: texture }), // painted boards and signs: the atlas's cells, tinted by white
     awning: (() => { const m = std(0xffffff, 0.95, { map: texture, side: THREE.DoubleSide }); addFlutter(m, 'awning', react); return m; })(),
@@ -814,9 +814,9 @@ export function marketMaterials(react = /** @type {ReturnType<typeof import('./m
 // Shared geometries, one set per build (see the header). All unit
 // sized with the base at y = 0 (a stall scales them), except where noted.
 // ---------------------------------------------------------------------------
-const based = (g) => { g.translate(0, 0.5, 0); return g; };
-const part = (g, x, y, z) => { g.translate(x, y, z); return g; };
-const boxAt = (w, h, d, x, y, z) => part(new THREE.BoxGeometry(w, h, d), x, y, z);
+const based = (/** @type {THREE.BufferGeometry} */ g) => { g.translate(0, 0.5, 0); return g; };
+const part = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { g.translate(x, y, z); return g; };
+const boxAt = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => part(new THREE.BoxGeometry(w, h, d), x, y, z);
 function buildParts() {
   const trestle = mergeGeometries([ // a plank top (1 x 0.06 x 0.5) at 0.75 high on two splayed trestle ends; the unit is 1 m long
     boxAt(1, 0.06, 0.5, 0, 0.72, 0),
@@ -862,7 +862,7 @@ function buildParts() {
 // A gently sagging strip, 1 m wide (x) and 1 m deep (z, back at -0.5, front at +0.5), sloping down
 // to the front and dipping in the middle; its UVs run across one atlas cell, inset half a texel so
 // the cell's neighbours never bleed in. Stripes run down the slope (they change along u).
-function makeAwningSheet(cell) {
+function makeAwningSheet(/** @type {number} */ cell) {
   if (!Number.isInteger(cell) || cell < 0 || cell >= ATLAS_CELLS) throw new Error(`awningSheet: no atlas cell ${cell}`);
   const NX = 8;
   const NZ = 2;
@@ -898,14 +898,14 @@ function makeAwningSheet(cell) {
 // One set per build: the shared geometries plus awningSheet(cell) (made once per cell, kept), and
 // dispose() to free them all at teardown. Call inside the build's withLocalUuids.
 export function createMarketParts() {
-  const PARTS = buildParts();
+  const PARTS = /** @type {ReturnType<typeof buildParts> & { awningSheet: (cell: number) => THREE.BufferGeometry, dispose: () => void }} */ (buildParts());
   const sheets = new Map();
-  PARTS.awningSheet = (cell) => {
+  PARTS.awningSheet = (/** @type {number} */ cell) => {
     if (!sheets.has(cell)) sheets.set(cell, makeAwningSheet(cell));
     return sheets.get(cell);
   };
   PARTS.dispose = () => {
-    for (const k of Object.keys(PARTS)) if (PARTS[k] && PARTS[k].isBufferGeometry) PARTS[k].dispose();
+    for (const k of /** @type {(keyof typeof PARTS)[]} */ (Object.keys(PARTS))) { const part = /** @type {THREE.BufferGeometry} */ (PARTS[k]); if (part && part.isBufferGeometry) part.dispose(); }
     for (const g of sheets.values()) g.dispose();
     sheets.clear();
   };
@@ -915,10 +915,10 @@ export function createMarketParts() {
 // ---------------------------------------------------------------------------
 // Treats (Task 11): each under 0.25 m, origin at its middle, casting nothing.
 // ---------------------------------------------------------------------------
-function treatMat(color, roughness = 0.8) {
+function treatMat(/** @type {number} */ color, roughness = 0.8) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
 }
-function treatPart(group, geo, mat, x, y, z, rot) {
+function treatPart(/** @type {THREE.Group} */ group, /** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Material} */ mat, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, rot = /** @type {number[] | undefined} */ (undefined)) {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
@@ -928,7 +928,7 @@ function treatPart(group, geo, mat, x, y, z, rot) {
   group.add(m);
   return m;
 }
-export function buildTreatMesh(kind) {
+export function buildTreatMesh(/** @type {string} */ kind) {
   const g = new THREE.Group();
   g.name = `treat-${kind}`;
   switch (kind) {
@@ -967,7 +967,7 @@ export function buildTreatMesh(kind) {
     }
     case 'wool': { // a ball of wool with criss-cross strands and a loose end trailing on the cloth
       treatPart(g, new THREE.SphereGeometry(0.07, 10, 8), treatMat(0xc04a8a, 0.95), 0, 0.02, 0);
-      const ring = (rot) => new THREE.TorusGeometry(0.071, 0.008, 4, 14).rotateX(rot[0]).rotateZ(rot[2]).translate(0, 0.02, 0);
+      const ring = (/** @type {number[]} */ rot) => new THREE.TorusGeometry(0.071, 0.008, 4, 14).rotateX(rot[0]).rotateZ(rot[2]).translate(0, 0.02, 0);
       treatPart(g, mergeGeometries([ring([Math.PI / 2.6, 0, 0]), ring([0.4, 0, 1.1])]), treatMat(0xefb2d4, 0.95), 0, 0, 0);
       treatPart(g, new THREE.CylinderGeometry(0.006, 0.006, 0.08, 4), treatMat(0xc04a8a, 0.95), 0.085, -0.04, 0.02, [0, 0, Math.PI / 2.2]);
       break;
@@ -1014,13 +1014,13 @@ export function createBubbleTexture() {
       const px = x + 0.5;
       const py = y + 0.5;
       // a rounded rectangle 1..31 by 7..30, corner radius 7, with a small tail at the bottom left
-      const rr = (inset) => {
+      const rr = (/** @type {number} */ inset) => {
         const x0 = 1 + inset; const x1 = 31 - inset; const y0 = 7 + inset; const y1 = 30 - inset; const r = 7 - inset;
         const cx = Math.min(Math.max(px, x0 + r), x1 - r);
         const cy = Math.min(Math.max(py, y0 + r), y1 - r);
         return (px - cx) ** 2 + (py - cy) ** 2 <= r * r;
       };
-      const tail = (inset) => inTri(px, py, [7 + inset, 9], [14 - inset * 1.4, 9], [6, 1 + inset * 1.5]) && py >= 1;
+      const tail = (/** @type {number} */ inset) => inTri(px, py, [7 + inset, 9], [14 - inset * 1.4, 9], [6, 1 + inset * 1.5]) && py >= 1;
       const outer = rr(0) || tail(0);
       const inner = rr(2.2) || tail(2.2);
       const dot = DOTS.some(([dx, dy]) => (px - dx) ** 2 + (py - dy) ** 2 <= 2.6 * 2.6);
