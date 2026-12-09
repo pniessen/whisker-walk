@@ -9,7 +9,7 @@ import { createMarketParts, marketMaterials, addFlutter, atlasCell, frontCell, b
 import { buildAppleCrate, buildYarnBasket, buildPullToy } from './marketfruit.js';
 import { ST, loadMarketStages } from './marketstages.js';
 import { LANTERN_MAX, LANTERN_DAY, WINDOW_GLOW, setMarketDusk } from './marketdusk.js';
-import { createReact, addSquareLife } from './marketreact.js';
+import { createReact, addSquareLife } from './marketreact.js'; import { addCobbleWear } from './marketcobbles.js';
 import { STORY_SIGN_CELLS, STORY_TAG_CELLS, createFlagTexture, flagU } from './marketdetail.js';
 import {
   BASIN_PROFILE, SPIRE_PROFILE, BASIN_WATER, FOUNTAIN_STONE, fountainWaterMaterial, latheGeometry, dressFountain,
@@ -408,7 +408,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) { /
     const disc = new THREE.CircleGeometry(0.5, 10).rotateX(-Math.PI / 2);
     const quad = new THREE.PlaneGeometry(1, 1);
 
-    own('market-ground', () => drawGround(scene, react, reactGeo));
+    own('market-ground', () => drawGround(scene, react, reactGeo, water));
     drawFountain(scene, M, water, react, reactGeo);
     const lanterns = []; // world spots of every lantern bulb
     const poles = []; // the bunting's pole tops, one per stall
@@ -595,7 +595,7 @@ function groupOf(name, kit) {
 }
 
 // --- the cobbles and the flagstones round the fountain
-function drawGround(scene, react, reactGeo) {
+function drawGround(scene, react, reactGeo, /** @type {any} */ water) {
   const ground = b.ground(GROUND_SIZE, MARKET_COBBLE, { surface: 'cobble' });
   // the square's own setts (COBBLE_TILE), keeping builder.ground's macro patches (vertex colours)
   const n = Math.round(GROUND_SIZE / COBBLE_TILE);
@@ -611,7 +611,7 @@ function drawGround(scene, react, reactGeo) {
     col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
   }
   col.needsUpdate = true;
-  addSquareLife(ground.material, 'ground', react, reactGeo);
+  addSquareLife(ground.material, 'ground', react, reactGeo); addCobbleWear(ground.material, react, water); // MKT-1 (marketcobbles.js)
   ground.name = 'marketCobbles';
   scene.add(ground);
   const ring = new THREE.RingGeometry(FLAG_RING.r0, FLAG_RING.r1, 48, 1);
