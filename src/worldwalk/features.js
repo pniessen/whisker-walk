@@ -37,7 +37,7 @@
  */
 /** @typedef {() => Promise<(ctx: FeatureCtx) => Feature>} FeatureLoader */
 
-const warn = (/** @type {string} */ what, /** @type {unknown} */ err) => console.warn(`Whisker Walk: a world map extra ${what}`, err);
+const warn = (/** @type {unknown} */ err) => console.warn('Whisker Walk: map extra failed', err);
 
 /** Many features as one. A feature that throws is dropped, so one broken extra never stops the map. @param {Feature[]} list */
 export function composeFeatures(list) {
@@ -46,7 +46,7 @@ export function composeFeatures(list) {
   const each = (call) => {
     for (const f of [...live]) {
       try { call(f); } catch (err) {
-        warn('failed and was switched off', err);
+        warn(err);
         live.splice(live.indexOf(f), 1);
         try { f.dispose?.(); } catch { /* gone */ }
       }
@@ -109,11 +109,10 @@ export function createFeatureHost({ loaders = featureLoaders(), idle = whenIdle,
       if (!one.size) return;
       all.push(f);
       ctx.redraw();
-    } catch (err) { warn('could not start', err); }
+    } catch (err) { warn(err); }
   };
   return {
     get size() { return all.size; },
-    get started() { return started; },
     /** @param {FeatureCtx} ctx */
     start(ctx) {
       if (started || disposed) return;
