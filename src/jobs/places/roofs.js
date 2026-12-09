@@ -62,24 +62,24 @@ const JOB = Object.freeze({
       beacon: { sight: 'rings from the white pigeon as it hops from roof to roof', at: at3(TOWER_PATH[1]), sound: 'call', actor: { who: 'guide', act: 'look' } },
       notice: { x: TOWER_PATH[0].x, y: TOWER_PATH[0].y + 0.6, z: TOWER_PATH[0].z }, state: 'she is on the clock tower, beside the white pigeon', stamp: '🏙️',
       kidSays: 'The white pigeon hops from roof to roof, and waits when I fall behind. I follow it all the way to the clock tower!',
-      fx: ['callring'],
+      fx: ['callring', 'spot'], // (spot: a slim column of light that rides the guide, so it is seen from afar and stays lit on the first ring)
     },
     { // 3. the pigeon flies up onto the belfry's edge and calls; a small chick cheeps up there, rings of light spreading from it; twinkles climb the belfry's one climb
       kind: 'reach', where: { x: CHICK_START.x, y: BELFRY_Y, z: CHICK_START.z, r: 1.5 }, retry: at2(TOWER_FOOT),
       handoff: { sight: 'The white pigeon calls from the edge of the belfry', at: at3(GUIDE_BELFRY), sound: 'squeak', actor: { who: 'guide', act: 'walkTo', to: at3(GUIDE_BELFRY) } },
-      beacon: { sight: 'rings from a chick on the belfry, twinkles up the one way', at: at3(CHICK_START), stairs: STAIR_BELFRY.map(at3), sound: 'squeak', actor: { who: 'chick', act: 'call' } },
+      beacon: { sight: 'rings from a chick on the belfry, twinkles up the one way', at: at3(CHICK_START), stairs: STAIR_BELFRY.map(at3), sound: 'squeak', actor: { who: 'chick', act: 'call' }, beckon: 'chick' },
       notice: { x: GUIDE_BELFRY.x, y: GUIDE_BELFRY.y + 0.6, z: GUIDE_BELFRY.z }, state: 'she is on the belfry beside the little chick', stamp: '🐥',
       kidSays: 'The white pigeon is on the belfry calling, and a little chick is cheeping up there! I climb up to it.',
-      fx: ['callring', 'stairglow'],
+      fx: ['beckon', 'stairglow'], // (beckon: the chick waves, hops and cheeps toward her under a column of light, again and again)
     },
     { // 4. the chick follows her down and along the warehouse roof; the white pigeon flies on ahead, perch by perch, to the pigeon loft, where the other pigeons coo
       kind: 'lead', where: { x: CHICK_HOME.x, y: LOFT_Y, z: CHICK_HOME.z, r: 3 },
       mover: { type: 'lead', start: at2(CHICK_START), home: at2(CHICK_HOME), near: 1.3, far: 8, call: 14, speed: 3.4, actor: { who: 'chick' } },
       handoff: { sight: 'The chick hops down; the white pigeon flies off west', at: at3(ROUTE_HOME[0]), sound: 'call', actor: { who: 'guide', act: 'walkTo', to: { ...at2(ROUTE_HOME[0]), route: 'home' } } },
-      beacon: { sight: 'the white pigeon hops on toward the loft', at: at3(GUIDE_LOFT), sound: 'call', actor: { who: 'guide', act: 'look' } },
+      beacon: { sight: 'the white pigeon hops on toward the loft', at: at3(GUIDE_LOFT), sound: 'call', actor: { who: 'guide', act: 'look' }, path: [at3(CHICK_START), ...ROUTE_HOME.map(at3)] },
       notice: { x: GUIDE_LOFT.x, y: LOFT_Y + 0.5, z: GUIDE_LOFT.z }, state: 'the little chick is on the pigeon loft, home', stamp: '🏠',
       kidSays: 'The chick hops after me, and the white pigeon flies ahead toward the pigeon loft! I lead the chick home.',
-      fx: ['callring'],
+      fx: ['callring', 'wisp'], // (wisp: motes streaming from the chick along the warehouse roof toward the loft)
     },
   ],
 });

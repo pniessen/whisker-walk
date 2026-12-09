@@ -6,7 +6,7 @@ import { layCapeTie } from './cape.js';
 import { layNeck } from './neck.js'; import { restHead } from './restlook.js';
 import { FOLDS, FOLD_BY_STATE, FOLD_LEG, applyFold } from './limbs.js';
 import { strideLegs } from './stride.js';
-import { layTail, resetTail } from './taillay.js';
+import { layTail, resetTail } from './taillay.js'; import { shakeJoint } from './shakewave.js';
 import { isHenFightState, poseHen, syncHenRig } from './henfight.js';
 import { trotShare, walkTrot, gaitBob, settleLegs } from './gait.js';
 
@@ -1072,11 +1072,11 @@ const napTail = (/** @type {THREE.Object3D} */ cat) => cat.userData.base?.napTai
       head.rotation.x = 0.1 * amount;
       return;
     }
-    head.rotation.z = -Math.sin(t * 30 + 0.6) * 0.35 * amount;
-    const flop = Math.abs(Math.sin(t * 30)) * 0.4 * amount;
+    const sp = cat.userData.shakeP, flop = Math.abs(shakeJoint('ear', t, amount, sp)) * 1.3; head.rotation.z = 0 - shakeJoint('head', t, amount, sp); // head first, tail last (shakewave.js)
     earL.rotation.z = 0.22 + flop;
     earR.rotation.z = -0.22 - flop;
-    for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.y = Math.sin(t * 30 - i * 0.7) * 0.4 * amount;
+    body.rotation.z += shakeJoint('body', t, amount, sp);
+    for (let i = 0; i < tailPivots.length; i++) tailPivots[i].rotation.y = shakeJoint('tail', t, amount, sp, i);
     return;
   }
 
