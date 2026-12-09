@@ -4,6 +4,13 @@
 export const ERRAND_LINES = Object.freeze({
   'job.name.errand.race': 'a zoomies race',
   'job.name.errand.lend': 'lending a paw',
+  // the rows of Today's errands (the one list in the HUD): a world errand she has started, ticked off when it is done
+  'errand.row.race': 'Zoomies race',
+  'errand.row.lend': 'Lend a paw',
+  'errand.row.hop': 'Hop course',
+  'errand.row.sniff': 'Sniff it out',
+  'errand.row.stalk': 'Stalk quietly',
+  'errand.row.brave': 'Be brave',
   'errand.race.paid': 'Zoomies race done! 🏁',
   'errand.race.climb': 'You raced to the clifftop! 🏁',
   'errand.lend.neighbor': 'Your neighbor is so glad! 💗',

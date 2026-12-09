@@ -177,6 +177,8 @@ describe('the cart live', () => {
     const session = { cat, fair: undefined, perched: null };
     return { scene, cart, player, progression, cat, session };
   };
+  // she leaps in and out (game/rideleap.js): wait for the landing
+  const land = (r) => { for (let i = 0; i < 40 && r.session.leaping; i++) tick(r, 1, 1 / 30); expect(!!r.session.leaping).toBe(false); };
   const tick = (r, n, dt = 0.05, t0 = 0) => { for (let i = 0; i < n; i++) { r.cart.update(dt, t0 + i * dt, { x: r.cat.position.x, z: r.cat.position.z }, null, r.session); r.session.fair.update(dt, t0 + i * dt, { cat: r.cat, player: r.player, session: r.session }); } };
   const waitOffer = (r, spot) => { let o = null; for (let i = 0; i < 6000 && !o; i++) { tick(r, 1, 1 / 30, i / 30); o = r.cart.promptAt({ x: spot.x, z: spot.z }); } return o; };
 
@@ -215,6 +217,7 @@ describe('the cart live', () => {
     r.cart.promptAt({ x: sp.x, z: sp.z });
     expect(r.cart.interact()).toBe('on');
     tick(r, 2);
+    land(r);
     expect(r.cart.riding).toBe(true);
     expect(r.session.fair.riding).toEqual({ id: 'crystal-cart' });
     expect(r.session.perched).toBeTruthy();
@@ -224,6 +227,7 @@ describe('the cart live', () => {
     expect(Math.hypot(r.cat.position.x - r.cart.ride.x, r.cat.position.z - r.cart.ride.z)).toBeLessThan(0.1);
     expect(r.cart.interact()).toBe('off');
     tick(r, 2);
+    land(r);
     expect(r.cart.riding).toBe(false);
     expect(r.session.fair.riding).toBe(null);
     expect(r.session.perched).toBe(null);
@@ -241,12 +245,14 @@ describe('the cart live', () => {
     r.cart.promptAt({ x: sp.x, z: sp.z });
     r.cart.interact();
     tick(r, 2);
+    land(r);
     let landed = 0;
     for (let k = 0; k < 24; k++) {
       tick(r, 40);
       r.cart.promptAt({ x: 0, z: 0 });
       expect(r.cart.interact()).toBe('off');
       tick(r, 1);
+      land(r);
       expect(freeOf(r.cat.position.x, r.cat.position.z, 0.45)).toBe(true);
       landed++;
       // climb back on: it only takes the offer on a platform, so just keep riding the cart through the loop
@@ -258,6 +264,7 @@ describe('the cart live', () => {
       for (let i = 0; i < 600 && !r.cart.promptAt({ x: r.cart.ride.x, z: r.cart.ride.z }); i++) tick(r, 1, 1 / 30);
       expect(r.cart.interact()).toBe('on');
       tick(r, 2);
+      land(r);
     }
     expect(landed).toBe(24);
     r.cart.dispose();

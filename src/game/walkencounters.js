@@ -5,9 +5,10 @@ import { propsFor } from '../propsets.js';
 import { seedFromCode } from '../rng.js';
 import { storyHolds } from '../placestory/hook.js';
 import { isWalkableAt } from '../player.js';
-import { chaseAllowed } from '../rivalcats.js';
+import { chaseAllowed } from '../chaseallowed.js';
 import { bus } from '../events.js';
 import { lessonOpen } from './guidewalk.js';
+import { goalRows } from '../goals.js';
 
 // The yard dog, the lost-kitten encounter, the daily race and the errands: this walk's small encounters, hung on the session.
 export function setupEncounters(areaData, areaId, audio, cat, createKittenEncounter, createRace, createYardDog, decals, duskLookNow, ground, hud, jobs, kittenPlan, lesson, log, player, progression, raceCourse, reducedMotion, roomSeed, scene, session, soloSeed, state, walkPois,) {
@@ -108,5 +109,5 @@ export function setupEncounters(areaData, areaId, audio, cat, createKittenEncoun
   // every frame, and tells the 'done' transition whether it's safe to
   // clear the objective (only if OUR text is still the one showing).
   session.raceRingShown = null;
-  session.errands = storyHolds(areaId, state, roomSeed) ? null : jobs.errands(session, { scene, areaId, ground, seed: roomSeed ?? soloSeed, lesson, log, hud, audio, player, reducedMotion, dusk: !!duskLookNow }); // (jobs on: src/errands/)
+  session.errands = storyHolds(areaId, state, roomSeed) ? null : jobs.errands(session, { rows: (session.errandRows = []), onRows: () => hud.setGoals(goalRows(session.goals, session.errandRows)), scene, areaId, ground, seed: roomSeed ?? soloSeed, lesson, log, hud, audio, player, reducedMotion, dusk: !!duskLookNow }); // (jobs on: src/errands/)
 }

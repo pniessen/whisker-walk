@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Story and errand clarity: what a child sees before, at and after every step</title>
+<!-- The REAL game in a full-page frame. tools/verify/story-clarity.mjs drives it: each call of window.__next() moves on to the
+     next picture and says what it is; the runner photographs the view (HUD, story card and toasts left on). What to do in each
+     story or errand is a driver, tools/verify/story-clarity/drivers/<id>.js (the helpers: ../story-clarity/harness.js).
+       node node_modules/vite/bin/vite.js --config tools/verify/story-clarity.vite.config.mjs --port 5263 --strictPort
+       node tools/verify/story-clarity.mjs --base http://localhost:5263 [--only story-market,errand-race-park] -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script type="module">
+  import { createHarness } from './story-clarity/harness.js';
+  const id = new URLSearchParams(location.search).get('id');
+  const h = createHarness(document.getElementById('g'));
+  let walk = null;
+  window.__next = async () => {
+    if (!walk) {
+      const driver = (await import(/* @vite-ignore */ `./story-clarity/drivers/${id}.js`)).default;
+      Object.assign(h.meta, { id: driver.id, place: driver.place, title: driver.title ?? driver.id, premise: driver.premise ?? '' });
+      walk = driver.run(h);
+    }
+    const r = await walk.next();
+    return r.done ? null : r.value;
+  };
+  window.__got = () => ({ meta: h.meta, notes: h.notes });
+  window.__ready = true;
+</script>
+</body>
+</html>

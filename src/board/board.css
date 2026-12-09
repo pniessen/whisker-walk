@@ -55,7 +55,7 @@ html:not(.board-joystick) .tui-joystick-rest { display: none; }
 #board-avatar { position: fixed; top: 12px; left: 230px; width: 56px; height: 56px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,.3); pointer-events: none; z-index: 5; }
 
 /* The mirrored edge tray (src/board/tray.js): the walk's buttons again along the top edge, turned 180 degrees for a child
-   across the table, and big (84 px, about 23 mm) for a whole hand. Top edge, right of the rank pill (top centre) and left of the place name and Board's menu button (top right). Taps only: the container ignores touches, the buttons take them. It is inside .touch-ui, so it
+   across the table, and big (84 px, about 23 mm) for a whole hand. Top edge, right of the screen's middle and left of the place name and Board's menu button (top right). Taps only: the container ignores touches, the buttons take them. It is inside .touch-ui, so it
    hides with the walk's controls; it also steps aside in a fight, and the zoom pair follows the Zoom buttons setting. */
 .board-tray { position: absolute; top: 12px; left: 68%; transform: translateX(-50%) rotate(180deg); display: flex; align-items: center; gap: 28px; pointer-events: none; z-index: 5; }
 .board-tray-actions, .board-tray-zoom { display: flex; gap: 16px; }

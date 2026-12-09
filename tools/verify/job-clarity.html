@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job clarity: what a child sees before, at and after every step of a place job</title>
+<!-- The REAL game in a full-page frame (?jobs=1: the job set, so the trouble waits in the world and noticing it starts the job). tools/verify/job-clarity.mjs
+     drives it: each call of window.__next() moves on to the next picture and says what it is; the runner photographs the view (HUD, job card and toasts left on).
+       node node_modules/vite/bin/vite.js --port 5247 --strictPort
+       node tools/verify/job-clarity.mjs --base http://localhost:5247 [--only fair-juggler,fair-tune] [--parallel 2] [--out ~/tripq/out/job-clarity]
+     HOW A STEP IS COMPLETED. job.run.tick is held (returns nothing) so she can stand at the target without finishing it; to finish it, the held tick calls run.credit and
+     reports stepDone, so live.js takes the same path as a real finish (stepDone -> leaveStep('done')). This is NOT job.credit: that also removes a carried item, which a real
+     delivery leaves lying where she put it. Search finds and the first repeat touch are made for real (the cat is by it and the walk's own "ask" is the interact press).
+     A pickup puts the item in her mouth the way game/interactcarry.js does. Follow and lead steps are driven: the cat is moved along the way so the creature really travels.
+     The cat is placed, not walked: pictures cannot show how hard a spot is to reach, and a camera may sit differently from a walked approach.
+     When another waiting trouble is noticed on the way in, the job is dealt with ?jobdev= (index.json says so). -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const PLACE = here.get('place');
+  const JOB = here.get('job');
+  const f = document.getElementById('g');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const ww = () => win().__ww;
+  const S = () => ww().session;
+  const job = () => S().job;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const notes = [];
+  // a story or hello card in the middle of the screen: a child presses its OK, so it is pressed (after the arrival picture) and noted
+  const closeCards = () => {
+    const ok = [...(doc()?.querySelectorAll('button') ?? [])].find((b) => b.textContent.trim() === 'OK' && b.getClientRects().length > 0 && win().getComputedStyle(b).visibility !== 'hidden');
+    if (!ok) return;
+    const title = ok.parentElement?.firstElementChild?.textContent?.slice(0, 60) ?? '';
+    const note = `a card with an OK button was up (${title}); pressed OK`;
+    if (!notes.includes(note)) notes.push(note);
+    ok.click();
+  };
+  async function until(fn, what, ms = 40000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(50);
+    }
+  }
+
+  async function load(url) {
+    f.src = url;
+    await sleep(300);
+    await until(() => ww()?.progression && button(/Explore/), 'the home screen', 90000);
+    const p = ww().progression;
+    if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
+    const told = { reef: { step: 7, shells: 7 }, treehouse: { step: 7, letters: 7 }, jungle: { step: 7 }, snowville: { step: 7 }, crystal: { step: 7 }, moon: { step: 8, cells: 7 } };
+    if (told[PLACE]) p.state[PLACE] = { ...(p.state[PLACE] ?? {}), ...told[PLACE] }; // the place's story is told: it deals jobs
+    if (PLACE === 'neighborhood') p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    // an unfinished place story quiets the one job that borrows its character (src/placestory/list.js `quiet`): for that job the story is finished
+    if (JOB === 'neighborhood-glasses' || JOB === 'market-cheese') p.state.placeStories = { ...(p.state.placeStories ?? {}), [PLACE]: { ...(p.state.placeStories?.[PLACE] ?? {}), done: 1 } };
+    p.setArea(PLACE);
+    await sleep(500);
+  }
+  async function startWalk() {
+    button(/Explore/).click();
+    await until(() => card() || ww().session?.cat, 'the walk to start');
+    await sleep(800);
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) ww().player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await until(() => job(), 'the walk to have a job');
+  }
+
+  // ---- the cat ----------------------------------------------------------------------------------------------------------
+  function put(at, toward, view = true) {
+    const cat = S().cat;
+    ww().player.perchY = at.y ?? 0;
+    cat.position.set(at.x, at.y ?? S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    if (Math.hypot(dx, dz) < 0.05) return;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    if (view) ww().player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  // a far move takes as long as a child's walk there would (about 3 m/s, at most 20 s), so a character who walks off meanwhile has the time to arrive
+  async function stand(at, toward, wait = 1500) { wait = Math.max(wait, Math.min(20000, (dist(S().cat.position, at) / 3) * 1000)); closeCards(); put(at, toward); await sleep(wait); closeCards(); put(at, toward); await sleep(250); }
+  // a point `d` metres short of `to`, on the line from `from`
+  const shortOf = (to, from, d) => {
+    let dx = from.x - to.x, dz = from.z - to.z, L = Math.hypot(dx, dz);
+    if (L < 0.1) { dx = 0; dz = 1; L = 1; }
+    return { x: to.x + (dx / L) * d, z: to.z + (dz / L) * d, ...(to.y ? { y: to.y } : {}) };
+  };
+
+  // ---- holding and finishing a step -------------------------------------------------------------------------------------
+  let release = false;
+  function hold() {
+    const run = job().run;
+    if (!run || run.__held) return;
+    run.__held = true;
+    run.tick = () => {
+      if (!release) return {};
+      release = false;
+      const i = run.index;
+      run.credit(i);
+      return run.done ? { stepDone: i, jobDone: true } : { stepDone: i };
+    };
+  }
+  const heldId = () => S().carry?.mouth?.held?.id ?? null;
+  const itemPos = (step, id) => { const it = S().carry?.items?.list?.find((x) => x.id === id); const p = it?.mesh?.position; return p && Number.isFinite(p.x) && it.mesh.visible !== false ? { x: p.x, z: p.z } : step.itemAt; };
+  function pickUp(step, id) {
+    const items = S().carry.items, mouth = S().carry.mouth;
+    const it = items.list.find((x) => x.id === id);
+    if (!it) notes.push(`item ${id} is not in the world`);
+    mouth.held = { id, kind: step.itemKind, job: true, label: it?.label ?? step.itemKind };
+    mouth.grip = 0;
+    items.hold(id, S().cat);
+  }
+
+  // ---- a creature to follow or to lead: the cat is moved along the way ---------------------------------------------------
+  async function travel(pts, speed, shortBy, y) {
+    const legs = [];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) { const L = dist(pts[i - 1], pts[i]); legs.push({ a: pts[i - 1], b: pts[i], from: total, L }); total += L; }
+    const at = (s) => {
+      const leg = legs.findLast((l) => l.from <= s) ?? legs[0];
+      const k = Math.max(-5, Math.min(leg.L, s - leg.from)) / (leg.L || 1);
+      return { x: leg.a.x + (leg.b.x - leg.a.x) * k, z: leg.a.z + (leg.b.z - leg.a.z) * k, ...(y ? { y } : {}) };
+    };
+    const end = Math.max(0, total - shortBy), began = performance.now();
+    let s = -2.5;
+    while (s < end && performance.now() - began < 60000) {
+      s = Math.min(end, -2.5 + ((performance.now() - began) / 1000) * speed);
+      put(at(s), at(s + 1.5));
+      await sleep(50);
+    }
+    return at(end);
+  }
+
+  // ---- the pictures ------------------------------------------------------------------------------------------------------
+  async function* shoot() {
+    await load('/?jobs=1');
+    await startWalk();
+    await sleep(2500);
+    const spawn = { x: S().cat.position.x, z: S().cat.position.z };
+    const t0 = S().walkTime;
+    await sleep(2000);
+    if (S().walkTime - t0 < 1.6) notes.push(`SLOW MACHINE: the game's clock ran ${(S().walkTime - t0).toFixed(1)} s in 2 s`);
+    yield { name: 'arrive', row: 'top', note: job().active ? `already on job ${job().recipe?.id}` : 'as she arrives, untouched' };
+    // from here on a card with an OK is pressed as soon as it shows (it stops the walk until then)
+    setInterval(() => { try { closeCards(); } catch { /* the frame is reloading */ } }, 200);
+    await sleep(600);
+
+    // before it is noticed: just outside the noticing distance, looking at the trouble
+    let recipe = null, direct = false;
+    const list = job().troubles ?? [];
+    const mod = await win().eval(`import('/src/jobs/places/registry.js')`);
+    const row = (mod.RECIPES_BY_PLACE[PLACE] ?? []).find((r) => r.id === JOB);
+    if (!row) notes.push('the place has no recipe with this id');
+    const s0 = row?.steps?.[0] ?? row?.resolve?.(1)?.steps?.[0];
+    const anchor = s0 ? { ...(s0.handoff?.at ?? s0.where) } : null;
+    const from = row?.noticeAt ?? anchor;
+    const radius = row?.noticeR ?? 6;
+    const high = row?.noticeY ? { y: row.noticeY + 0.2 } : {};
+    let approach = anchor, noticed = null;
+    if (list.includes(JOB) && anchor) {
+      approach = { ...shortOf(from, spawn, radius + 2.5), ...high };
+      await stand(approach, anchor, 2000);
+      yield { name: 'near', row: 'top', note: job().active ? `NOTICED already: ${job().recipe?.id}` : 'just outside noticing distance, facing the trouble' };
+      if (!job().active) {
+        // she walks in and stops just inside the noticing distance (not on top of the trouble); if that does not do it, closer
+        for (const d of [radius * 0.85, radius * 0.4, 0]) {
+          noticed = { ...shortOf(from, spawn, d), ...high };
+          closeCards();
+          put(noticed, dist(noticed, anchor) > 0.3 ? anchor : { x: anchor.x, z: anchor.z - 1 });
+          try { await until(() => job().active, 'noticing', 3000); break; } catch { const c = S().cat.position; notes.push(`not noticed ${d.toFixed(1)} m out (cat ended at ${c.x.toFixed(1)}, ${c.z.toFixed(1)}; wanted ${noticed.x.toFixed(1)}, ${noticed.z.toFixed(1)})`); }
+        }
+        if (!job().active) notes.push('standing at its notice spot did not start the job');
+      }
+    } else notes.push(`not among the waiting troubles (${list.join(', ') || 'none'})`);
+    if (!job().active || job().recipe?.id !== JOB) {
+      if (job().active) notes.push(`another job was noticed first: ${job().recipe?.id}`);
+      direct = true;
+      notes.push('started with ?jobdev= instead');
+      await load('/?jobs=1&jobdev=' + JOB);
+      await startWalk();
+      await until(() => job().active, 'the dealt job');
+      // dealt, so nothing was walked into: step 1 is pictured from where she would have noticed it, not from the way in
+      if (from) noticed = { ...shortOf(from, spawn, radius * 0.85), ...high };
+    }
+    recipe = job().recipe;
+    hold();
+    closeCards();
+    const first = recipe.steps[0];
+    if (noticed && first.kind === 'listen' && dist(noticed, first.where) <= first.where.r && !(first.where.y > (noticed.y ?? 0) + 0.3)) {
+      notes.push(`STEP 1 IS ALREADY DONE when noticed: she is ${dist(noticed, first.where).toFixed(1)} m from its spot (counts within ${first.where.r} m)`);
+    }
+    await sleep(2200); // the glimpse is 3 s: this is its last stop
+    if (!doc().getElementById('hud-job-caption')) notes.push('no premise caption over the glimpse (a keyboard walk: walk.js passes cardShowedPremise)');
+    yield { name: 'glimpse', row: 'top', note: S().glimpseHold ? 'the last stop of the opening glimpse' : 'right after noticing (no glimpse holding)' };
+    await until(() => !S().glimpseHold && !doc().getElementById('hud-job-caption'), 'the glimpse to end');
+    await sleep(400);
+    const steps = recipe.steps;
+    window.__meta = { id: recipe.id, place: PLACE, premise: job().premiseText, direct, notes, steps: steps.map((s) => ({ kind: s.kind, kidSays: s.kidSays, state: s.state, stamp: s.stamp })) };
+
+    let at = noticed ?? spawn; // where she is when the step begins
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i], n = i + 1, last = i === steps.length - 1;
+      if (job().run.index !== i) { notes.push(`step ${n}: the job is at index ${job().run.index}`); }
+      const w = step.where, wp = { x: w.x, z: w.z, ...(w.y ? { y: w.y } : {}) };
+      const shot = (col, sub, note) => ({ name: `${col}-${n}${sub ? '-' + sub : ''}`, row: `${n}${sub ? '-' + sub : ''}`, col, step: i, note });
+      // the hand-off, from where the step before ended
+      const cue = step.handoff.at;
+      if (dist(at, cue) > 0.6) await stand(at, cue, i === 0 ? 1500 : 700); else await sleep(700);
+      const handoff = shot('hand', '', `from where she is, facing the hand-off (${dist(at, cue).toFixed(0)} m)`);
+      const finish = async function* (sub, label, done = true) {
+        closeCards();
+        if (done) release = true;
+        await sleep(800);
+        yield shot('post', sub, `0.8 s after ${label}`);
+        await sleep(1100);
+        yield shot('post2', sub, `2 s after ${label}`);
+      };
+
+      if (step.kind === 'search') {
+        yield { ...handoff, row: `${n}-a` , name: `hand-${n}` };
+        const order = step.items.map((p, k) => k);
+        for (const k of order) {
+          const sub = String.fromCharCode(97 + k), p = step.items[k], lastItem = k === order.length - 1;
+          await stand(shortOf(p, at, 1.75), p);
+          yield shot('pre', sub, `by thing ${k + 1} of ${order.length}, not yet found`);
+          put(shortOf(p, at, 1.3), p, false);
+          await sleep(60);
+          if (lastItem) release = true;
+          job().ask();
+          yield* finish(sub, `finding thing ${k + 1} of ${order.length}`, false);
+          at = shortOf(p, at, 1.3);
+        }
+        continue;
+      }
+
+      if (step.kind === 'repeat') {
+        yield { ...handoff, row: `${n}-a`, name: `hand-${n}` };
+        const pts = step.points ?? [];
+        const first = pts[step.order[0]], lastPt = pts[step.order.at(-1)];
+        if (first) {
+          await stand(shortOf(first, at, 2.2), first, 800);
+          await sleep(step.order.length * 1000 + 800); // the pattern is shown first; a touch counts only after it
+          yield shot('pre', 'a', 'the order has been shown; about to touch the first one');
+          put(shortOf(first, at, 1.3), first, false);
+          await sleep(60);
+          job().ask();
+          yield* finish('a', 'touching the first of the order', false);
+        }
+        const end = lastPt ?? wp;
+        await stand(shortOf(end, at, 1.3), end, 900);
+        yield shot('pre', 'b', 'at the last one of the order');
+        at = shortOf(end, at, 1.3);
+        yield* finish('b', 'the last touch (step done)');
+        continue;
+      }
+
+      const carrying = step.kind === 'carry' || (step.kind === 'reach' && step.holding);
+      const id = step.item ?? step.holding;
+      if (carrying && (step.grab || heldId() !== id)) {
+        const p = itemPos(step, id);
+        const sub = step.grab ? '' : 'a';
+        if (!step.grab) yield { ...handoff, row: `${n}-a`, name: `hand-${n}` };
+        else yield handoff;
+        const by = shortOf(p, dist(at, p) > 0.5 ? at : spawn, 0.9);
+        await stand(by, p);
+        yield shot('pre', sub, step.grab ? 'beside the thing, not yet picked up' : 'first half: beside the thing, not yet picked up');
+        pickUp(step, id);
+        yield* finish(sub, 'picking it up', !!step.grab);
+        at = by;
+        if (step.grab) continue;
+        await stand(at, wp, 700);
+        yield { ...shot('hand', 'b', 'second half: it is in her mouth; facing where it goes'), name: `hand-${n}-b` };
+        const back = shortOf(wp, at, Math.min(1, w.r * 0.8));
+        await stand(back, step.notice, 1800);
+        yield shot('pre', 'b', 'at the delivery spot, holding it');
+        at = back;
+        yield* finish('b', 'the delivery');
+        continue;
+      }
+
+      yield handoff;
+      const m = step.mover;
+      if (m && (m.type === 'follow' || m.type === 'lead')) {
+        const pts = m.type === 'follow' ? m.path : [m.start, ...(m.way ?? step.trotVia ?? []), m.home];
+        const speed = m.type === 'follow' ? m.speed * 0.95 : Math.max(1.6, m.speed);
+        const endAt = await travel(pts, speed, m.type === 'follow' ? 3.2 : 0, w.y);
+        const look = m.type === 'follow' ? pts.at(-1) : pts.at(-2);
+        await stand(endAt, look, 2500);
+        yield shot('pre', '', m.type === 'follow' ? 'moved along behind the creature to where it goes' : 'led it home: she is at the spot');
+        at = endAt;
+      } else if (step.kind === 'hunt') {
+        const p = m.spots[0];
+        const by = { ...shortOf(p, at, 3.4), ...(w.y ? { y: w.y } : {}) };
+        await stand(by, p);
+        yield shot('pre', '', 'creeping up on it (the real catch is a pounce)');
+        at = by;
+      } else if (carrying) {
+        const back = shortOf(wp, at, Math.min(1, w.r * 0.8));
+        await stand(back, step.notice, 1800);
+        yield shot('pre', '', 'at the delivery spot, holding it');
+        at = back;
+      } else {
+        const t = { x: step.notice.x, z: step.notice.z };
+        const spot = w.y ? wp : shortOf(wp, at, Math.min(1.2, w.r * 0.8));
+        const face = dist(spot, t) > 0.4 ? t : { x: spot.x + (spot.x - at.x), z: spot.z + (spot.z - at.z) };
+        if (step.kind === 'sneak') ww().player.stalking = true;
+        await stand(spot, face, 1800);
+        yield shot('pre', '', 'standing at the target, the step not yet counted');
+        at = spot;
+      }
+      yield* finish('', last ? 'the last step' : 'the step');
+      if (step.kind === 'sneak') ww().player.stalking = false;
+    }
+    try {
+      await until(() => doc().querySelector('.hud-job .job-finish'), 'the finish line on the card', 12000);
+      await sleep(300);
+      closeCards();
+      yield { name: 'finish', row: 'bottom', note: 'the finish card' };
+    } catch { notes.push('no finish line on the job card'); }
+  }
+
+  let walk = null;
+  window.__ready = true;
+  window.__next = async () => {
+    walk ??= shoot();
+    const r = await walk.next();
+    return r.done ? null : r.value;
+  };
+  window.__notes = () => notes;
+</script>
+</body>
+</html>

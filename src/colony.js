@@ -788,7 +788,7 @@ export function colonyNews(colony, { me, ymd, rewards = [], accessories } = /** 
       }
       for (const t of trades) {
         if (t.status === 'offered' && t.to === me && t.from === pid && !seenTrades.has(t.id)) {
-          add(`${pname} wants to swap — have a look in ${phrase('menu.myCats')}`, { trades: [t.id] });
+          add(`${pname} wants to swap — have a look in Play together`, { trades: [t.id] });
         }
       }
     }

@@ -159,10 +159,10 @@ describe('the cat picker', () => {
     expect(pickerHtml(s, m, {})).not.toContain('<img src=x>');
   });
 
-  it('is reached from the home screen, not from Dress up or the builder', () => {
+  it('has no door on the home screen any more (owner, 2026-12-08: the ⭐ Pick a cat button is gone; My cats is the page for switching), nor in Dress up or the builder', () => {
     const model = buildDressingModel(state(), CATALOG);
     const at = (ui) => renderDressingRoomHtml({ model, ui });
-    expect(at({})).toContain('data-dr-choose>');
+    expect(at({})).not.toContain('data-dr-choose>');
     expect(at({ wardrobe: true })).not.toContain('data-dr-choose>');
     expect(at({ builderHtml: '<section></section>' })).not.toContain('data-dr-choose>');
   });

@@ -18,7 +18,7 @@
 // Reduced motion: one still frame at time zero, no surprise, no sound. Lite: fewer of everything. The bare rung is not made at all (the caller) and the gate hides Points in one place anyway.
 // Pure numbers: a hash of an index, no random number, no clock (time arrives as `t`). Stage chunk code (made by treehousecritters.js).
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco, decoRgb } from '../cues.js';
 import * as P from './treehouseplan.js';
 import { rhythm, hourOf } from './treehouseliving.js';
 import { takeVoice, gate } from './treehousecaps.js';
@@ -483,7 +483,7 @@ export function createFest(ctx, env) {
     } else if (sd === 1) {
       for (let i = 0; i < nFly; i++) { // fireflies low in the evening: the grass by the huts and the path in
         const c = FLY_AT[i % FLY_AT.length]; const tw = still ? 0.8 : 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * (0.9 + 0.4 * hx(i, 5)) + i * 3)) ** 2; const q = ph * (0.3 + 0.1 * hx(i, 6));
-        put(S, o.fly + i, c[0] + 1.6 * Math.sin(q + i * 2) + hx(i, 7) - 0.5, c[1] + 0.35 * Math.sin(ph * 0.5 + i), c[2] + 1.6 * Math.cos(q * 0.8 + i), 0.78, 1, 0.35, alive(i, 13) ? tw * dusk : 0);
+        put(S, o.fly + i, c[0] + 1.6 * Math.sin(q + i * 2) + hx(i, 7) - 0.5, c[1] + 0.35 * Math.sin(ph * 0.5 + i), c[2] + 1.6 * Math.cos(q * 0.8 + i), flyRgb[0], flyRgb[1], flyRgb[2], alive(i, 13) ? tw * dusk : 0);
       }
       const th = still ? 0.15 : (0.14 + 0.22 * swayAt(t)) * Math.sin(2.5 * t + 0.4); // the rope swing hangs under the Bookshop deck's edge, swaying a little in the wind
       for (let r = 0; r < 4; r++) { const f = (r + 1) / 5; put(S, o.rope + r, SWING.x, SWING.y - SWING.len * f * Math.cos(th), SWING.z + SWING.len * f * Math.sin(th), 0.55, 0.4, 0.25, 0.9); }
@@ -515,10 +515,11 @@ export function createFest(ctx, env) {
       put(M, o.lanBody + i, live.x + sw, live.y - 0.3 * Math.cos(sw), live.z + sw * 0.4, 1, 0.62 + 0.15 * Math.min(1, glow), 0.28, Math.min(1, 0.5 + 0.5 * glow));
     }
   }
+  const flyRgb = deco([0.78, 1, 0.35], [0.85, 0.95, 1]); const bellRgb = deco([1, 0.9, 0.55], [1, 0.96, 1]); const events = EVENTS[sd].map(([kind, ...c]) => [kind, ...decoRgb(c)]);
   // ---- the day-part event ---------------------------------------------------------------------------------------------------------------------
   function drawEvent(t) {
     const cyc = still ? 0.5 : (t - hx(part, 7) * 20) / CYCLE.every; const u = still ? 0.4 : ((cyc - Math.floor(cyc)) * CYCLE.every) / CYCLE.live; const w = still ? 0.8 : u >= 0 && u <= 1 ? sm(u / 0.15) * (1 - sm((u - 0.8) / 0.2)) : 0;
-    const [kind, r, g, b] = EVENTS[sd][part];
+    const [kind, r, g, b] = events[part];
     awayRange(S, o.evS, nEv); awayRange(M, o.evM, 2);
     if (w <= 0.001) return;
     if (kind === 0) for (let i = 0; i < nEv; i++) { const f = FROST[(i * 2 + part) % FROST.length]; put(S, o.evS + i, f.x, f.y + 0.05, f.z, r, g, b, w * (0.3 + 0.7 * (still ? 0.8 : Math.max(0, Math.sin(t * 1.3 + i * 2.1)) ** 2))); }
@@ -552,8 +553,8 @@ export function createFest(ctx, env) {
   function drawBell(t) {
     const age = t - ringAt; const on = age >= 0 && age < 2.6;
     if (!on) { away(M, o.bellGlint); away(G, o.bellG); awayRange(S, o.bellRing, 6); return; }
-    const k = (sm(age / 0.3) * (1 - sm((age - 1.2) / 1.4))) * ringSoft; put(M, o.bellGlint, BELL.x, BELL.y, BELL.z, 1, 0.9, 0.55, 0.9 * k); put(G, o.bellG, BELL.x, BELL.y, BELL.z, 1, 0.85, 0.4, 0.8 * k);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + age * 0.8; const r = 0.15 + 0.6 * sm(age / 1.8); put(S, o.bellRing + i, BELL.x + Math.cos(a) * r, BELL.y + Math.sin(a) * r * 0.9, BELL.z + 0.05, 1, 0.92, 0.6, 0.85 * (1 - sm((age - 0.4) / 2)) ); }
+    const k = (sm(age / 0.3) * (1 - sm((age - 1.2) / 1.4))) * ringSoft; put(M, o.bellGlint, BELL.x, BELL.y, BELL.z, bellRgb[0], bellRgb[1], bellRgb[2], 0.9 * k); put(G, o.bellG, BELL.x, BELL.y, BELL.z, bellRgb[0], bellRgb[1], bellRgb[2], 0.8 * k);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + age * 0.8; const r = 0.15 + 0.6 * sm(age / 1.8); put(S, o.bellRing + i, BELL.x + Math.cos(a) * r, BELL.y + Math.sin(a) * r * 0.9, BELL.z + 0.05, bellRgb[0], bellRgb[1], bellRgb[2], 0.85 * (1 - sm((age - 0.4) / 2)) ); }
   }
   let ringAt = -99;
   function ring(t, soft = false) {

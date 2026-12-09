@@ -570,8 +570,7 @@
  ".hud-goals": [
   "position: absolute;top: calc(max(16px, env(safe-area-inset-top)) + 48px);left: max(16px, env(safe-area-inset-left));background: rgba(20,26,38,0.7);border-radius: 10px;padding: 8px 12px;font-size: 14px;display: flex;flex-direction: column;gap: 3px;max-width: 300px;text-shadow: 0 1px 1px rgba(0,0,0,0.6)",
   "@media (pointer: coarse) and (max-height: 500px) | max-width: 220px",
-  "@media (max-width: 480px) | font-size: 14px;line-height: 1.2;padding: 6px 9px;gap: 2px;max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)) - var(--map-size) - 12px)",
-  "@media (max-width: 480px) | top: calc(max(16px, env(safe-area-inset-top)) + 76px)"
+  "@media (max-width: 480px) | font-size: 14px;line-height: 1.2;padding: 6px 9px;gap: 2px;max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)) - var(--map-size) - 12px)"
  ],
  ".hud-goals:has(.goal.next) .goal:not(.next)": [
   "@media (max-width: 340px) | display: none"
@@ -582,22 +581,12 @@
  ],
  ".hud-points": [
   "background: rgba(20,26,38,0.7);padding: 6px 14px;border-radius: 999px",
-  "@media (max-width: 480px) | flex-shrink: 0"
- ],
- ".hud-points, .hud-rank": [
-  "@media (max-width: 480px) | padding: 5px 10px;white-space: nowrap"
+  "@media (max-width: 480px) | padding: 5px 10px;white-space: nowrap;flex-shrink: 0"
  ],
  ".hud-prompt": [
   "position: absolute;bottom: 96px;left: 50%;transform: translateX(-50%);background: rgba(242,193,78,0.92);color: #3a2a10;font-weight: 700;padding: 8px 18px;border-radius: 10px;z-index: 2",
   "@media (pointer: coarse) | bottom: calc(222px + env(safe-area-inset-bottom));max-width: calc(100vw - 32px)",
   "@media (pointer: coarse) and (max-height: 500px) | bottom: calc(96px + env(safe-area-inset-bottom))"
- ],
- ".hud-rank": [
-  "background: rgba(20,26,38,0.7);padding: 6px 14px;border-radius: 999px;font-size: 1rem;margin: 0 auto",
-  "@media (max-width: 480px) | font-size: 0.82rem;padding: 3px 8px;margin: 0;max-width: 100%;overflow: hidden;text-overflow: ellipsis"
- ],
- ".hud-rank .rank-cup": [
-  "@media (max-width: 340px) | display: none"
  ],
  ".hud-roster-chip": [
   "background: rgba(20,26,38,0.55);padding: 3px 10px;border-radius: 999px;font-size: 0.8rem",
@@ -614,14 +603,7 @@
  ],
  ".hud-top": [
   "position: absolute;top: max(16px, env(safe-area-inset-top));left: max(16px, env(safe-area-inset-left));right: calc(max(16px, env(safe-area-inset-right)) + var(--map-size) + 12px);display: flex;align-items: flex-start;font-size: 1.2rem;text-shadow: 0 1px 3px rgba(0,0,0,0.5)",
-  "@media (max-width: 480px) | font-size: 1rem;flex-direction: column;align-items: flex-start;gap: 4px",
-  "@media (max-width: 340px) | gap: 1px;width: fit-content;padding: 5px 10px;border-radius: 14px;background: rgba(20,26,38,0.55)"
- ],
- ".hud-top .hud-points, .hud-top .hud-rank": [
-  "@media (max-width: 340px) | background: none;padding: 0;border-radius: 0"
- ],
- ".hud-top .hud-rank": [
-  "@media (max-width: 340px) | white-space: normal;overflow: visible;font-size: 0.72rem;line-height: 1.15;opacity: 0.92"
+  "@media (max-width: 480px) | font-size: 1rem"
  ],
  ".join-moment .dr-home": [
   "min-height: 92px",
@@ -843,10 +825,6 @@
   "left: 16px;right: auto",
   "@media (pointer: coarse) | right: auto;left: max(148px, calc(132px + env(safe-area-inset-left)))"
  ],
- "body.left-handed .hud-den-shop": [
-  "right: auto;left: max(16px, env(safe-area-inset-left))",
-  "@media (max-width: 480px) | top: calc(max(16px, env(safe-area-inset-top)) + 76px)"
- ],
  "body.left-handed.touch-mode .chat-tray": [
   "right: auto;left: max(16px, env(safe-area-inset-left))",
   "@media (min-width: 700px) | right: auto;left: calc(max(16px, env(safe-area-inset-left)) + 138px)",
@@ -986,6 +964,15 @@
  ],
  "body:not(.zoom-buttons) .chat-wheel": [
   "@media (pointer: coarse) | right: max(88px, calc(72px + env(safe-area-inset-right)))"
+ ],
+ "html:not(.tv) body.touch-mode .settings-section input[type=\"range\"]": [
+  "height: 44px"
+ ],
+ "html:not(.tv) body.touch-mode .settings-section input[type=\"range\"]::-moz-range-thumb": [
+  "width: 44px;height: 44px"
+ ],
+ "html:not(.tv) body.touch-mode .settings-section input[type=\"range\"]::-webkit-slider-thumb": [
+  "width: 44px;height: 44px;margin-top: -18px"
  ],
  "__phoneCleanup": [
   "html.phone body.touch-mode | --map-size: 88px",

@@ -14,6 +14,7 @@ import { drawLandmark } from './landmarks.js';
  * @typedef {{ className?: string, catLift?: number,
  *   declutter?(crowd: { el: HTMLElement, s: { id: string, selected?: boolean, next?: boolean, open?: boolean }, x: number, y: number }[]): void,
  *   setup?(o: { scene: import('three').Scene, sea: import('three').Mesh, land: import('three').Mesh, rig: import('three').Group, camera: import('three').PerspectiveCamera }): void,
+ *   ground?(x: number, z: number): number,
  *   terrain(model: ReturnType<typeof import('./model.js').walkMapModel>): import('three').BufferGeometry,
  *   catY?(x: number, z: number, h: number): number,
  *   overview?(camera: import('three').PerspectiveCamera, dir: import('three').Vector3): { at: import('three').Vector3, dist: number, land: number[][] },
@@ -92,6 +93,8 @@ export function segDist(/** @type {number[]} */ a, /** @type {number[]} */ b, /*
 }
 /** Push a colour toward a bright, saturated toy colour. */
 const toy = (/** @type {number[]} */ c) => { const mid = (Math.max(...c) + Math.min(...c)) / 2; return c.map((/** @type {number} */ v) => Math.min(1, Math.max(0, mid + (v - mid) * 1.9))); };
+const asItLies = (/** @type {number} */ x, /** @type {number} */ z) => [x, z]; // (a board not turned: boardturn.js)
+const turned = (/** @type {number[][]} */ poly, /** @type {typeof asItLies} */ at) => poly.map((/** @type {number[]} */ p) => at(p[0], p[1]));
 const grow = (/** @type {number[][]} */ poly, /** @type {number} */ kx, /** @type {number} */ kz) => poly.map((/** @type {number[]} */ p) => [MID[0] + (p[0] - MID[0]) * kx, MID[1] + (p[1] - MID[1]) * kz]);
 
 // ---- cheap pieces --------------------------------------------------------------------------------------------------
@@ -137,7 +140,7 @@ export function boardBounds(/** @type {{ x: number, z: number, h: number }[]} */
 }
 
 /** The table, the board's slab with its bevel and frame, the printed sea with its waves. */
-function drawBoard(/** @type {import('./soup.js').Soup} */ soup, /** @type {{ x0: number, z0: number, x1: number, z1: number }} */ b) {
+function drawBoard(/** @type {import('./soup.js').Soup} */ soup, /** @type {{ x0: number, z0: number, x1: number, z1: number }} */ b, at = asItLies) {
   for (let x = -400, i = 0; x < 600; x += 20, i++) flatRect(soup, x, -400, x + 20, 500, BOARD_BOTTOM - 0.02, i % 2 ? TABLE : TABLE2);
   flatRect(soup, b.x0 + 1.5, b.z0 + 2, b.x1 + 3, b.z1 + 4.5, BOARD_BOTTOM, [0.16, 0.08, 0.04]); // its shadow
   const yS = BOARD_TOP - 0.45;
@@ -164,7 +167,7 @@ function drawBoard(/** @type {import('./soup.js').Soup} */ soup, /** @type {{ x0
     paw(soup, x + Math.sign(b.x0 + b.x1 - 2 * x) * (FRAME_W / 2 + 0.3), BOARD_TOP + 0.03, z + Math.sign(b.z0 + b.z1 - 2 * z) * (FRAME_W / 2 + 0.3), 1, GOLD);
   }
   // little white waves printed on the sea
-  const r = rand(7), land = grow(COAST, 1.08, 1.1);
+  const r = rand(7), land = turned(grow(COAST, 1.08, 1.1), at);
   for (let n = 0, tries = 0; n < 40 && tries < 900; tries++) {
     const x = b.x0 + FRAME_W + 3 + r() * (b.x1 - b.x0 - 2 * FRAME_W - 6), z = b.z0 + FRAME_W + 3 + r() * (b.z1 - b.z0 - 2 * FRAME_W - 6);
     if (inside(land, x, z)) continue;
@@ -178,15 +181,15 @@ function drawBoard(/** @type {import('./soup.js').Soup} */ soup, /** @type {{ x0
 }
 
 /** The land as a raised cut-out: a sand rim, a cream edge, the grass. */
-function drawLand(/** @type {import('./soup.js').Soup} */ soup) {
-  const tris = triangulate(COAST);
+function drawLand(/** @type {import('./soup.js').Soup} */ soup, at = asItLies) {
+  const coast = turned(COAST, at), tris = triangulate(coast);
   const flat = (/** @type {number[][]} */ poly, /** @type {number} */ y, /** @type {number[]} */ col) => { for (const t of tris) soup.tri([poly[t[0]][0], y, poly[t[0]][1]], [poly[t[2]][0], y, poly[t[2]][1]], [poly[t[1]][0], y, poly[t[1]][1]], col); };
-  flat(grow(COAST, 1.035, 1.035), -0.45, SAND);
-  for (let i = 0; i < COAST.length; i++) {
-    const a = COAST[i], c = COAST[(i + 1) % COAST.length];
+  flat(turned(grow(COAST, 1.035, 1.035), at), -0.45, SAND);
+  for (let i = 0; i < coast.length; i++) {
+    const a = coast[i], c = coast[(i + 1) % coast.length];
     soup.quad([a[0], BOARD_TOP, a[1]], [c[0], BOARD_TOP, c[1]], [c[0], 0, c[1]], [a[0], 0, a[1]], shade(SAND, 0.8));
   }
-  flat(COAST, 0, GRASS);
+  flat(coast, 0, GRASS);
 }
 
 // ---- the roads -----------------------------------------------------------------------------------------------------
@@ -275,21 +278,21 @@ function drawPlace(/** @type {import('./soup.js').Soup} */ soup, /** @type {{ id
 
 // ---- the scenery ---------------------------------------------------------------------------------------------------
 /** Toy trees and printed flowers on the empty land, away from the places and the roads. */
-function drawScenery(/** @type {import('./soup.js').Soup} */ soup, /** @type {ReturnType<typeof import('./model.js').walkMapModel>} */ model) {
+function drawScenery(/** @type {import('./soup.js').Soup} */ soup, /** @type {ReturnType<typeof import('./model.js').walkMapModel>} */ model, at = asItLies) {
   const r = rand(21);
-  const shrunk = grow(COAST, 0.95, 0.92);
+  const shrunk = turned(grow(COAST, 0.95, 0.92), at);
   const nearRoad = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ d) => model.links.some((/** @type {{ pts: number[][] }} */ l) => l.pts.some((/** @type {number[]} */ p, /** @type {number} */ i) => i > 0 && segDist(l.pts[i - 1], p, x, z) < d));
   const nearStop = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ d) => model.stops.some((/** @type {{ id: string, x: number, z: number, h: number }} */ s) => Math.hypot(s.x - x, s.z - z) < d);
   const dots = [[1, 0.95, 0.4], [1, 1, 1], [0.95, 0.45, 0.6]];
   for (let n = 0, tries = 0; n < 110 && tries < 2000; tries++) {
-    const x = 14 + r() * 172, z = 4 + r() * 90;
+    const [x, z] = at(14 + r() * 172, 4 + r() * 90);
     if (!inside(shrunk, x, z) || nearStop(x, z, 7) || nearRoad(x, z, 2)) continue;
     const c = dots[n++ % dots.length];
     for (const [dx, dz, k] of [[0, 0, 0.42], [0.7, 0.35, 0.3]]) soup.quad([x + dx - k, 0.05, z + dz], [x + dx, 0.05, z + dz + k], [x + dx + k, 0.05, z + dz], [x + dx, 0.05, z + dz - k], c);
   }
   const leaf = [[0.1, 0.55, 0.12], [0.2, 0.68, 0.1], [0.05, 0.45, 0.2], [0.55, 0.75, 0.05]];
   for (let n = 0, tries = 0; n < 48 && tries < 2000; tries++) {
-    const x = 14 + r() * 172, z = 4 + r() * 90;
+    const [x, z] = at(14 + r() * 172, 4 + r() * 90);
     if (!inside(shrunk, x, z) || nearStop(x, z, 15) || nearRoad(x, z, 3.4)) continue;
     n++;
     const k = 0.8 + r() * 0.5, c = leaf[Math.floor(r() * leaf.length)];
@@ -304,14 +307,15 @@ function drawScenery(/** @type {import('./soup.js').Soup} */ soup, /** @type {Re
  * The whole board for a map model: its geometry, where each place's token stands (for its name), the board's rectangle
  * (for the overview camera) and the roads' landing spots (for the hop).
  * @param {ReturnType<typeof import('./model.js').walkMapModel>} model
+ * @param {typeof asItLies} [at] where a point of the land is drawn (boardturn.js; the model is turned already)
  */
-export function buildBoard(model) {
+export function buildBoard(model, at = asItLies) {
   const soup = new Soup();
-  const board = boardBounds(model.stops);
-  drawBoard(soup, board);
-  drawLand(soup);
+  const board = boardBounds(model.stops, turned(COAST, at));
+  drawBoard(soup, board, at);
+  drawLand(soup, at);
   for (const s of model.stops) if (s.afar && s.id === 'reef') ngon(soup, s.x, -0.5, s.z, 9.5, 12, rgb(0x3fd0d8));
-  drawScenery(soup, model);
+  drawScenery(soup, model, at);
   const hops = drawSpaces(soup, model);
   /** @type {Map<string, { x: number, z: number, h: number, r: number }>} */
   const tokens = new Map();

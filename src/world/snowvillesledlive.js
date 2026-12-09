@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { phrase } from '../clanphrases.js';
 import { bus } from '../events.js';
 import { createPathRide, stepPath, hopOffSpot } from './pathride.js';
+import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 import * as P from './snowvilleplan.js';
 import * as S from './snowvillesledplan.js';
 import { buildSled, buildSpeedLines, lineSpot } from './snowvillesledparts.js';
@@ -48,12 +49,16 @@ export function createSledLive(ctx) {
   let wantOff = false;
   let camera = /** @type {THREE.Camera | null} */ (null);
   let camW = 0;
+  const handback = createCameraHandback(); // the ride's framing, given back gently once she is off
   let clock = 0;
   let ridden = 0;
   let lastPlayer = null;
   let backS = 0;
   const seatRec = { x: 0, z: 0, y: S.SLED.seatY + S.SLED.lift, yaw: 0, pose: 'requestPet', ride: false };
   const before = new THREE.Vector3();
+  const leap = createRideLeap({ floor: gy, reducedMotion });
+  const aim = { x: 0, y: 0, z: 0 };
+  const seatAt = () => { aim.x = ride.x - Math.sin(ride.heading) * 0.1; aim.y = gy(ride.x, ride.z) + S.SLED.seatY + S.SLED.lift; aim.z = ride.z - Math.cos(ride.heading) * 0.1; return aim; };
 
   function place() {
     const y = gy(ride.x, ride.z) + S.SLED.lift * 0.5;
@@ -106,14 +111,15 @@ export function createSledLive(ctx) {
     session.idleTime = 0;
   }
 
-  const blocked = (session) => !!session?.perched;
+  const blocked = (session) => !!(session?.perched || session?.leaping);
 
+  // she leaps on (game/rideleap.js); the run starts when she has landed
   function board(cat, player, session) {
-    mode = 'riding';
-    player.halt?.();
-    session.perched = seatRec;
-    if (session.fair) session.fair.riding = { id: 'snow-sled' };
-    seatCat(cat, player, session);
+    leap.begin({ cat, player, session }, { to: seatAt, land: () => {
+      mode = 'riding';
+      if (session.fair) session.fair.riding = { id: 'snow-sled' };
+      seatCat(cat, player, session);
+    } });
   }
 
   function getOut(cat, player, session, spots = S.HOP_SPOTS, cheer = false) {
@@ -123,10 +129,9 @@ export function createSledLive(ctx) {
     session.perched = null;
     session.perchHold = null;
     if (session.fair) session.fair.riding = null;
-    player.perchY = 0;
-    cat.position.set(to.x, gy(to.x, to.z), to.z);
     cat.rotation.set(0, ride.heading + Math.PI, 0);
-    player.halt?.();
+    const down = { x: to.x, y: gy(to.x, to.z), z: to.z };
+    leap.begin({ cat, player, session }, { to: () => down }, true); // and a jump down, the same way
     if (cheer) say('snowville-sled-land', phrase('snowville.sled.land'));
     ridden++;
   }
@@ -166,6 +171,7 @@ export function createSledLive(ctx) {
         if (camera.position.y < floor) camera.position.y = floor;
         const lead = SEAT_FRAME.lead * camW * Math.min(1, ride.v / S.RUN_SPEC.vMax);
         camera.lookAt(c.x + Math.sin(ride.heading) * lead, c.y + 0.54, c.z + Math.cos(ride.heading) * lead);
+        handback.keep(camera, c, camW);
       }
     }
   }
@@ -178,12 +184,13 @@ export function createSledLive(ctx) {
       const { cat, player, session } = args;
       lastPlayer = player;
       ticked = true;
-      if (wantOn && mode === 'parked') { wantOn = false; if (!blocked(session)) board(cat, player, session); }
+      leap.step(dt);
+      if (wantOn && mode === 'parked' && !leap.on) { wantOn = false; if (!blocked(session)) board(cat, player, session); }
       if (wantOff && mode === 'riding') { wantOff = false; getOut(cat, player, session); }
       wantOn = false;
       wantOff = false;
       step(dt, cat, player, session);
-      if (mode !== 'riding' && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; }
+      if (mode !== 'riding' && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; handback.ease(camera, cat.position, camW); }
     },
     late(dt, t, args) {
       if (mode !== 'riding') return prev().late?.(dt, t, args);
@@ -192,10 +199,11 @@ export function createSledLive(ctx) {
       session.perchHold = seatRec;
       return undefined;
     },
-    jump(...a) { return mode === 'riding' ? false : (prev().jump?.(...a) ?? false); },
-    pawKind(...a) { return mode === 'riding' ? 'none' : (prev().pawKind?.(...a) ?? null); },
-    canBoard(...a) { return mode === 'riding' ? false : (prev().canBoard?.(...a) ?? false); },
+    jump(...a) { return leap.on ? true : mode === 'riding' ? false : (prev().jump?.(...a) ?? false); },
+    pawKind(...a) { return mode === 'riding' || leap.on ? 'none' : (prev().pawKind?.(...a) ?? null); },
+    canBoard(...a) { return mode === 'riding' || leap.on ? false : (prev().canBoard?.(...a) ?? false); },
     groundSpot(...a) {
+      if (leap.on) { const at = leap.spot; return { x: at.x, z: at.z }; }
       if (mode !== 'riding') return prev().groundSpot?.(...a) ?? null;
       const to = hopOffSpot(ride, S.HOP_SPOTS); // a walk that ends on the sled is saved on a free spot
       return { x: to.x, z: to.z };
@@ -214,7 +222,7 @@ export function createSledLive(ctx) {
   function decide(catPos) {
     if (!catPos) return null;
     if (mode === 'riding') return { kind: 'off', line: phrase('snowville.sled.off') };
-    if (mode !== 'parked' || blocked(hookSession)) return null;
+    if (mode !== 'parked' || leap.on || blocked(hookSession)) return null;
     return dist(catPos, ride) <= S.REACH && Math.abs((catPos.y ?? 0) - gy(ride.x, ride.z)) < 1.2 ? { kind: 'on', line: phrase('snowville.sled.board') } : null;
   }
 
@@ -255,6 +263,7 @@ export function createSledLive(ctx) {
       // a walk that ends while she rides: set her down on a free spot, the fair she found put back (only if it is still ours)
       const s = hookSession;
       if (mode === 'riding' && s?.cat && lastPlayer) getOut(s.cat, lastPlayer, s);
+      leap.finish(); // no walk is left to land her in: straight to the ground
       if (s && installed) {
         if (s.perched === seatRec) { s.perched = null; s.perchHold = null; }
         if (s.fair && s.fair.update === hooks.update) s.fair = hookOrig;

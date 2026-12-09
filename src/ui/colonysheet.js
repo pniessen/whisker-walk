@@ -10,6 +10,7 @@ import { roleFor } from '../clanroles.js';
 import { isTradeableAccessory } from '../progression.js';
 import { emptyStateHtml } from './emptystates.js';
 import { placeName } from '../edition.js';
+import './colonytiles.css';
 import { PAW, pawify } from './pawicon.js';
 import { escapeHtml } from '../escapehtml.js';
 import { PICK_WALKING_NAME } from './walkingname.js';
@@ -97,6 +98,7 @@ function verdictsOf(clanRoles) {
   return { medicine: read(RANK_KEYS.medicine), deputy: read(RANK_KEYS.deputy) };
 }
 
+// The stray's details, shown in the card a tap on its tile opens (the tile itself shows only four things).
 function catCard(cat, p, ctx) {
   const { me, partner, partnerName, catalog, owned, edition } = ctx;
   const name = escapeHtml(cat.name);
@@ -140,7 +142,9 @@ function catCard(cat, p, ctx) {
   const titleLine = `<div class="colony-title">${stored}<span class="colony-breed">${breed}</span></div>`;
   const dress = cat.finder === me ? dressSelect(cat, owned, catalog, edition) : '';
 
-  return `<div class="card colony-card ${p.tamed ? 'selected' : ''}" data-cat="${name}">
+  return `<div class="colony-overlay" data-colony-overlay>
+  <div class="card colony-card colony-detail ${p.tamed ? 'selected' : ''}" data-cat="${name}" role="dialog">
+    <div class="colony-pic" data-breed="${breed}" aria-hidden="true"></div>
     <div class="card-name">${headline}${rank}</div>
     ${titleLine}
     <div class="colony-bar" role="progressbar" aria-label="${headline}'s trust"
@@ -151,7 +155,31 @@ function catCard(cat, p, ctx) {
     <div class="colony-where">${pawify(escapeHtml(where))}</div>
     <div class="colony-found">${escapeHtml(found)}</div>
     ${dress}
-  </div>`;
+    <button type="button" class="colony-back" data-colony-close>Back to the cats</button>
+    <button type="button" class="colony-close" data-colony-close aria-label="Close">✕</button>
+  </div></div>`;
+}
+
+// One tile in the grid: the picture, the name, one bar with one label, and a heart once tamed. Nothing else.
+/**
+ * @param {{ name: string }} cat
+ * @param {ReturnType<typeof tamingProgress>} p
+ */
+function catTile(cat, p) {
+  const name = escapeHtml(cat.name);
+  const headline = escapeHtml(clanNameOf(cat.name, p, colonyRankFor(cat.name, p)));
+  const breed = escapeHtml(typeof cat.name === 'string' ? strayBreed(cat.name) : '');
+  const need = Math.max(1, p.need);
+  const headPct = Math.round((p.headStart / need) * 100);
+  const fedPct = Math.round(((p.have - p.headStart) / need) * 100);
+  const head = p.headStart > 0 ? `<span class="colony-head" style="width:${headPct}%"></span>` : '';
+  return `<button type="button" class="card colony-tile ${p.tamed ? 'selected' : ''}" data-cat="${name}" data-colony-open="${name}">
+    <span class="colony-pic" data-breed="${breed}" aria-hidden="true"></span>
+    <span class="card-name">${headline}${p.tamed ? ' <span class="colony-heart" aria-label="tamed">♥</span>' : ''}</span>
+    <span class="colony-bar" role="progressbar" aria-label="${headline}'s trust"
+      aria-valuemin="0" aria-valuemax="${Number(p.need)}" aria-valuenow="${Number(p.have)}">${head}<span class="colony-fed" style="width:${fedPct}%"></span></span>
+    <span class="colony-count">fed ${Number(p.have)} of ${Number(p.need)}</span>
+  </button>`;
 }
 
 // renderPairingHtml(status, { busy, error, hasPetName, code }) -> HTML string.
@@ -231,7 +259,7 @@ export function renderPairingHtml(status, { busy = false, error = null, hasPetNa
  * @param {ColonyPanelInput} [input]
  * @returns {string}
  */
-export function renderColonyHtml({ colony, me, members = 1, now, status, owned, catalog, pairing, trades, clanRoles, clanName, alliesName, edition } = /** @type {ColonyPanelInput} */ ({})) {
+export function renderColonyHtml({ colony, me, members = 1, now, status, owned, catalog, pairing, trades, clanRoles, clanName, alliesName, edition, openCat = null } = /** @type {ColonyPanelInput} */ ({})) {
   const cats = /** @type {NonNullable<NonNullable<typeof colony>['cats']>} */ (Array.isArray(colony && colony.cats) ? /** @type {NonNullable<typeof colony>} */ (colony).cats : []);
   // cast: the spread of a possibly-partial colony is read defensively below, so it is treated as a whole one here
   const safeColony = /** @type {import('../types/save.js').Colony} */ ({ ...(colony || {}), cats, feeds: Array.isArray(colony && colony.feeds) ? /** @type {NonNullable<typeof colony>} */ (colony).feeds : [] });
@@ -249,7 +277,7 @@ export function renderColonyHtml({ colony, me, members = 1, now, status, owned, 
   const mode = status && status.mode;
   const header = `<p class="colony-mode" data-mode="${escapeHtml(mode)}">${pawify(escapeHtml(modeLine(mode, partnerName)))}</p>`;
   const list = rows.length
-    ? `<div class="cards colony-cards">${rows.map((r) => catCard(r.cat, r.p, ctx)).join('')}</div>`
+    ? `<div class="cards colony-cards">${rows.map((r) => catTile(r.cat, r.p)).join('')}</div>`
     : emptyStateHtml('colony');
   // Full at the same cap canFeed uses: 12 alone, 24 as a pair.
   const cap = colonyCap(members);
@@ -258,14 +286,15 @@ export function renderColonyHtml({ colony, me, members = 1, now, status, owned, 
     ? `<p class="colony-full">${escapeHtml(phrase('mycats.full', cap))}${escapeHtml(roomTogether)}</p>` : '';
 
   const pair = renderPairingHtml(status, pairing || {});
-  // Trading is only for a live pair: the offer RPCs need the partner on the server.
-  const trading = mode === 'paired'
-    ? `<div id="colony-trading">${renderTradesHtml({ colony: safeColony, me, owned, catalog, state: trades })}</div>` : '';
+  // Swaps live in the Play together sheet now (togethersheet.js), not here. `trades` is still accepted so an old caller does not break.
+  void trades;
+  const openRow = typeof openCat === 'string' ? rows.find((r) => r.cat.name === openCat) : undefined;
+  const card = openRow ? catCard(openRow.cat, openRow.p, ctx) : '';
   // With an allies name (the sibling picked a different clan) the title names both.
   const allies = typeof alliesName === 'string' && alliesName ? ` &amp; ${escapeHtml(alliesName)} · ${phrase('colony.allies')}` : '';
   const title = typeof clanName === 'string' && clanName ? `${escapeHtml(clanName)}${allies}` : '';
   const heading = title ? `<h3 class="colony-banner">${title}</h3>` : '';
-  return `${heading}${header}<div id="colony-pairing">${pair}</div>${trading}${list}${full}`;
+  return `${heading}${header}<div id="colony-pairing">${pair}</div>${list}${full}${card}`;
 }
 
 const NO_TAKE_BACKS = 'Swaps are forever — no take-backs!';

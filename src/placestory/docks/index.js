@@ -16,6 +16,8 @@ import { starsOf } from '../../catstats/stats.js';
 import * as P from './props.js';
 import { createRide } from './punt.js';
 import { createFraming } from './frame.js';
+import { dockCue } from './cue.js';
+import { cuesOn } from '../../cues.js';
 import { newFollow, stepFollow, newSit, stepSit, SIT_S, coverFor, newDrift, stepDrift, caught, FLAG } from './rules.js';
 import { PLATE, PATH, CRATES, deckY, OLD, ROWBOAT, SIT, SUPPER_PLATE, STEPS_X, MOORINGS, DECK, DRIFT, R } from './layout.js';
 
@@ -223,21 +225,25 @@ export function start(host) {
   }
 
   // ---- the pale light: what to look at now --------------------------------------------
+  let goal = /** @type {{ x: number, z: number } | null} */ (null), crate = /** @type {{ x: number, z: number } | null} */ (null);
   function guide(/** @type {At} */ p) {
     const step = host.step();
+    crate = null;
     let at = /** @type {{ x: number, z: number, h: number } | null} */ (null);
     if (step < 1 && follow) {
       if (follow.mode === 'plate') at = { ...PLATE, h: 1.3 };
       else if (follow.mode === 'there') at = { ...OLD, h: 1.3 };
       else {
         const c = CRATES[coverFor(follow)];
+        crate = c ?? null;
         if (c && dist(p, c) > 3) at = { ...c, h: 1.4 + deckY(c.x, c.z) };
       }
     } else if (step === 1) at = { ...SIT, h: 0.9 };
     else if (step === 2 && !ride.aboard) at = { x: ride.punt.x, z: ride.punt.z, h: 2.1 };
     else if (step === 2 && drift && drift.x < DRIFT.to && gullT <= 0) at = { x: drift.x, z: drift.z, h: 0.8 }; // aboard: the thing to meet
     else if (step === 3 && !ride.aboard) at = { ...OLD, h: 1.3 };
-    light.visible = at !== null;
+    goal = at ?? crate; // (the crate to hide behind is still the step's target once she is by it and its light is out)
+    light.visible = at !== null && !cuesOn(); // (?cues=1: the shared marks instead)
     if (at) light.position.set(at.x, at.h + (host.reducedMotion ? 0 : Math.sin(t * 2.5) * 0.08), at.z);
   }
   function show() {
@@ -265,7 +271,7 @@ export function start(host) {
 
   return {
     // a second cat is on this screen: she is set ashore
-    paused() { ride.ashore(); framing.release(); },
+    paused() { ride.ashore(false); framing.release(); }, // at once: nothing is stepped while paused
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {At} */ p) {
       t += dt;
       // a walk picked up again may have her on the south bank: the punt waits on her side
@@ -288,6 +294,8 @@ export function start(host) {
       else if (open()) ride.action(p)?.run();
     },
     jump: () => ride.jump(),
+    cue: () => dockCue({ step: host.step(), follow, tipping: gullT > 0, aboard: ride.aboard, punt: ride.punt, drift, flags: host.record().flags }),
+    targets: () => (goal ? [goal] : []),
     dispose() { framing.release(); ride.dispose(); },
   };
 }

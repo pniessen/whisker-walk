@@ -168,9 +168,11 @@ function rig(reducedMotion = false, extra = {}) {
   const tick = (dt = 1 / 30) => { t += dt; live.frame(dt, t, cat.position, camera, session); session.fair.update(dt, t, { cat, player, session }); session.fair.late(dt, t, { cat, player, session }); };
   return { scene, live, cat, camera, player, session, orig, fairLog, tick, ticks, added, home };
 }
-const press = (r) => { const line = r.live.slots.riding.promptAt(r.cat.position) ?? r.live.slots.mobile.promptAt(r.cat.position); r.live.interact(); r.tick(); return line; };
+// she leaps on and off (game/rideleap.js): wait for the landing
+const land = (r) => { for (let i = 0; i < 40 && r.session.leaping; i++) r.tick(); expect(!!r.session.leaping).toBe(false); };
+const press = (r) => { const line = r.live.slots.riding.promptAt(r.cat.position) ?? r.live.slots.mobile.promptAt(r.cat.position); r.live.interact(); r.tick(); land(r); return line; };
 const freeSpot = (p) => M.MOBILE_HOPS.some((h) => Math.hypot(h.x - p.x, h.z - p.z) < 0.02);
-const drive = (r, stick, limit = 1500) => { let n = 0; while (r.live.mode === 'riding' && n++ < limit) { r.player.inputActive = !!stick; r.player.dir = stick ? stick(r, n / 30) : { x: 0, z: 0 }; r.tick(); } return n; };
+const drive = (r, stick, limit = 1500) => { let n = 0; while (r.live.mode === 'riding' && n++ < limit) { r.player.inputActive = !!stick; r.player.dir = stick ? stick(r, n / 30) : { x: 0, z: 0 }; r.tick(); } land(r); return n; };
 
 describe('on a walk: a solo ride', () => {
   it('the machine waits at the garage: near it she is offered "Hop on", far away nothing', () => {
@@ -199,6 +201,7 @@ describe('on a walk: a solo ride', () => {
     expect(Math.hypot(r.live.mobile.position.x - r.live.ride.x, r.live.mobile.position.z - r.live.ride.z)).toBeLessThan(0.05);
     let last = 0; let vmax = 0; let n = 0;
     while (r.live.mode === 'riding' && n++ < 1300) { r.tick(); if (r.live.mode === 'riding') { expect(r.live.state.travelled).toBeGreaterThanOrEqual(last - 1e-9); last = r.live.state.travelled; vmax = Math.max(vmax, r.live.state.v); } }
+    land(r);
     expect(n).toBeLessThan(40 * 30 + 30);
     expect(r.live.mode).toBe('parked');
     expect(last).toBeGreaterThan(M.MOBILE_LEN); // more than one lap
@@ -241,6 +244,7 @@ describe('on a walk: a solo ride', () => {
         r.tick();
         expect(Math.abs(r.live.state.lat)).toBeLessThanOrEqual(M.MOBILE_SPEC.laneHalf + 1e-6);
       }
+      land(r);
       expect(r.live.mode, String(st)).toBe('parked');
       expect(n, String(st)).toBeLessThan(40 * 30 + 30);
       expect(freeSpot(r.cat.position)).toBe(true);
@@ -303,12 +307,12 @@ describe('on a walk: a solo ride', () => {
     r.tick();
     const prompts = createSnowvillePrompts({ promptAt: () => null, interact: () => null }, null, null, sled, skis, r.live);
     expect(prompts.promptAt(r.cat.position)).toBe('Hop on');
-    prompts.interact(); r.tick();
+    prompts.interact(); r.tick(); land(r);
     expect(r.live.mode).toBe('riding');
     expect(sled.mode).toBe('parked');
     expect(skis.mode).toBe('parked');
     expect(prompts.promptAt(r.cat.position)).toBe('Hop off');
-    prompts.interact(); r.tick();
+    prompts.interact(); r.tick(); land(r);
     expect(r.live.mode).toBe('parked');
     r.live.dispose(); skis.dispose(); sled.dispose();
     expect(r.session.fair).toBe(r.orig);
@@ -364,6 +368,7 @@ describe('the second seat (co-walk)', () => {
     r.session.remotes.list.length = 0; // (the partner's own machine is hers: she leaves midway)
     let n = 0;
     while (r.live.mode === 'riding' && n++ < 1300) r.tick();
+    land(r);
     expect(r.live.mode).toBe('parked');
     expect(n).toBeLessThan(20 * 30);
     expect(freeSpot(r.cat.position)).toBe(true);

@@ -25,8 +25,7 @@ const CSS = `
 @keyframes job-pop { 0% { transform: scale(0.3); } 70% { transform: scale(1.3); } 100% { transform: scale(1); } }
 @media (max-width: 480px) {
   .hud-job { font-size: 14px; line-height: 1.2; padding: 6px 9px;
-    max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)) - var(--map-size) - 12px);
-    top: calc(max(16px, env(safe-area-inset-top)) + 76px); }
+    max-width: calc(100vw - max(16px, env(safe-area-inset-left)) - max(16px, env(safe-area-inset-right)) - var(--map-size) - 12px); }
 }
 @media (max-width: 800px) and (max-height: 500px) { .hud-job { max-width: 220px; } }
 /* A phone (and a narrow or tablet touch screen): small type, the whole line (it wraps), then the stamps; the box steps aside while a hint bubble is up. */
