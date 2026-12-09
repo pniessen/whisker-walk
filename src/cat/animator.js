@@ -1,6 +1,6 @@
 /** @import { Underside, RigNode, ClothFit } from '../types/catmodel.js' */ import * as THREE from 'three';
 import { TORSO, HEAD, PAW_HALF, SIT, SIT_TAIL, NAP_TAIL, LEGS, REF_RIG, NAP, NECK, SEAM, CHEST_BLEND, blendIntoTorso, weldedNormals, seamNormals } from './torso.js';
-import { fitScars } from './scarmesh.js'; import { turnCat, turnLegs } from './turn.js'; // how a cat turns (look only)
+import { fitScars } from './scarmesh.js'; import { turnCat, turnLegs } from './turn.js'; import { startStopCat } from './startstop.js'; // how a cat turns, starts and stops (look only)
 import { HOOD, slideHoodTo } from './backitems.js';
 import { layCapeTie } from './cape.js';
 import { layNeck } from './neck.js';
@@ -116,7 +116,7 @@ const HEAD_NECKWEAR = new Set(['swim']);
 // amount (0..1) scales the 'shake' only (the swimming shake's envelope);
 // every other state ignores it. jump (0..1): how far through the pounce's air or the landing (cat/jumppose.js).
 /** @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed */ export function animateCat(cat, state, t, moveSpeed, reducedMotion = false, amount = 1, jump = /** @type {number | undefined} */ (undefined)) {
-  pose(cat, state, t, moveSpeed, reducedMotion, amount, jump); stretchEase?.(cat, state, idleClock(cat, t), reducedMotion); turnCat(cat, state, t, moveSpeed, reducedMotion); // bent as its heading turns (cat/turn.js)
+  pose(cat, state, t, moveSpeed, reducedMotion, amount, jump); stretchEase?.(cat, state, idleClock(cat, t), reducedMotion); turnCat(cat, state, t, moveSpeed, reducedMotion); startStopCat(cat, state, t, moveSpeed, reducedMotion); // bent as its heading turns (cat/turn.js)
   strideLegs(cat.userData.parts.legs); landGive?.(cat, state, reducedMotion); // a walking leg bends as it swings forward (round 4); a landing's legs give
   // Hagrid's fight wings (henfight.js): shown in a hen state, put away otherwise.
   if (cat.userData.breed === 'hagrid') syncHenRig(cat, state);
