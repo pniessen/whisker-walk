@@ -114,6 +114,7 @@ import { bus } from '../events.js';
 
 /** @typedef {import('three').Object3D} Obj3 */
 /** @typedef {NonNullable<Parameters<typeof createMarketWeather>[2]>} WeatherCtx */
+/** @typedef {NonNullable<Parameters<typeof createFest>[1]>} FestCtx */
 /** @typedef {{ x: number, y: number, z: number }} Pos3 */
 /** @typedef {{ value: number }} NumUniform */
 /** @typedef {{ lantern: { emissive?: import('three').Color, emissiveIntensity: number }, windows: { emissiveIntensity: number }, windowBoost?: number, packing: { visible: boolean }, baskets: { visible: boolean }, level?: number }} MarketLook */
@@ -121,7 +122,7 @@ import { bus } from '../events.js';
 /** @typedef {{ vista: unknown, update: (...a: unknown[]) => void, dispose: () => void, glow?: number, amp?: number, gust?: number, mood?: { wet?: number } }} Weather */
 /** @typedef {import('../types/walkdeps.js').LiveEntry & { group: Obj3 }} Entry */
 /** @typedef {{ look?: MarketLook, anchors?: { apples?: { x: number, z: number } | null }, flutter?: { uMkAmp: NumUniform, uMkT: NumUniform }[], react?: MarketReact | null, chimneys?: unknown[], bicycle?: Obj3 | null, keepers?: Record<string, { live?: import('../types/marketrhythm.js').KeeperLive | null }>, jobFlags?: { quiet?: boolean, keeperAway?: boolean } }} MarketBuilt */
-/** @typedef {{ dusk?: boolean, scene?: import('three').Scene | null, reducedMotion?: boolean, tier?: import('../types/walkdeps.js').WalkTier | null, season?: string, now?: Date, ground?: { y?: (x: number, z: number) => number } | null, force?: string, weather?: WeatherCtx['weather'], sun?: WeatherCtx['sun'], fill?: WeatherCtx['fill'], festival?: WeatherCtx['festival'], night?: WeatherCtx['night'], vista?: string, vgold?: unknown, rhythm?: string, festive?: string, voice?: string, fest?: unknown, vforce?: unknown, street?: unknown, visits?: unknown, parade?: unknown, people?: unknown, lodNear?: number, critters?: { list?: { type?: string, def?: { labelAs?: string }, fleeing?: boolean, group: Obj3 }[] }, audio?: Parameters<typeof createMarketSound>[0], log?: { count(key: string): number } | null, progression?: unknown, jobActive?: boolean, jobSet?: boolean }} MarketCtx */
+/** @typedef {{ dusk?: boolean, scene?: import('three').Scene | null, reducedMotion?: boolean, tier?: import('../types/walkdeps.js').WalkTier | null, season?: string, now?: Date, ground?: { y?: (x: number, z: number) => number } | null, force?: string, weather?: WeatherCtx['weather'], sun?: WeatherCtx['sun'], fill?: WeatherCtx['fill'], festival?: WeatherCtx['festival'], night?: WeatherCtx['night'], vista?: string, vgold?: unknown, rhythm?: string, festive?: string, voice?: string, fest?: FestCtx['fest'], vforce?: FestCtx['vforce'], street?: FestCtx['street'], visits?: FestCtx['visits'], parade?: FestCtx['parade'], people?: unknown, lodNear?: number, critters?: { list?: { type?: string, def?: { labelAs?: string }, fleeing?: boolean, group: Obj3 }[] }, audio?: Parameters<typeof createMarketSound>[0], log?: { count(key: string): number } | null, progression?: unknown, jobActive?: boolean, jobSet?: boolean }} MarketCtx */
 
 export const MARKET_BUCKET_ID = 'market-bucket-1';
 const CRATE_KIND = 'applecrate';

@@ -10,7 +10,7 @@ import { withLocalUuids } from './localuuids.js';
 /** @typedef {{ x1: number, z1: number, x2: number, z2: number, h: number }} TrailSeg */
 /** @typedef {{ segs: readonly (readonly number[])[], w: number }} TrailGroup */
 /** @typedef {[number, number, number, number]} SegEnds */
-/** @typedef {Parameters<typeof waterGap>[0]} TrailWater */
+/** @typedef {object} TrailWater */
 /** @typedef {NonNullable<ReturnType<typeof tuckFor>>} TuckSeg */
 
 // SOFT, JOINED TRAILS (polish-paths, survey-4 pass 4A-1).
