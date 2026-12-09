@@ -9,7 +9,7 @@ import { createQuest } from '../quests.js';
 import { questTrailStep } from '../questscent.js';
 import { mulberry32 } from '../rng.js';
 import { villagerPos, questMarkerY } from '../critters.js';
-import { placeInMouth } from '../carryables.js';
+import { placeInMouth, leaveMouth } from '../carrylook.js';
 import { markerMesh, itemMesh, catMesh, drop } from './lendprops.js';
 import { payErrand } from './pay.js';
 import { createAnswer } from './answer.js';
@@ -36,7 +36,7 @@ const LINES = {
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ y: (x: number, z: number) => number, sameLevel: (ax: number, az: number, bx: number, bz: number) => boolean }} Ground */
-/** @typedef {{ scene: import('three').Scene, spot: import('./spots.js').ErrandSpot, seed: number, ground: Ground, cat: import('three').Object3D, log: import('./pay.js').PayLog, critters?: { list: { type: string, figure?: import('three').Object3D | null, group: import('three').Object3D }[] } | null, scent?: () => unknown, fx?: () => ({ popup?: (p: Vector3, t: string) => void, burst?: (p: Vector3, c: number, n: number) => void } | null | undefined), audio?: { trill?: (a?: number, b?: number) => void } | null, reducedMotion?: boolean, blocked?: () => boolean, mouthFull?: () => boolean }} LendCtx */
+/** @typedef {{ scene: import('three').Scene, spot: import('./spots.js').ErrandSpot, seed: number, ground: Ground, cat: import('three').Object3D, log: import('./pay.js').PayLog, critters?: { list: { type: string, figure?: import('three').Object3D | null, group: import('three').Object3D }[] } | null, scent?: () => unknown, fx?: () => ({ popup?: (p: Vector3, t: string) => void, burst?: (p: Vector3, c: number, n: number) => void } | null | undefined), audio?: { trill?: (a?: number, b?: number) => void, findChime?: () => void } | null, reducedMotion?: boolean, blocked?: () => boolean, mouthFull?: () => boolean }} LendCtx */
 
 export function createLendErrand(/** @type {LendCtx} */ ctx) {
   const { scene, spot, seed, ground, cat, log, blocked = () => false, mouthFull = () => false } = ctx;
@@ -104,7 +104,7 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
     legFrom = Infinity;
     target.x = 0; target.z = 0;
     quest = newQuest();
-    if (item) { item.visible = deed === 'deliver'; item.position.set(spot.x, ground.y(spot.x, spot.z), spot.z); item.rotation.set(0, 0, 0); }
+    if (item) { leaveMouth(item); item.visible = deed === 'deliver'; item.position.set(spot.x, ground.y(spot.x, spot.z), spot.z); item.rotation.set(0, 0, 0); }
     if (strayCat) { strayCat.visible = true; strayCat.position.set(spot.x, ground.y(spot.x, spot.z), spot.z); }
     marker.visible = true;
   }
@@ -130,7 +130,7 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
     if (stage === 'carry') return whereFriend(dt);
     return null;
   }
-  const leave = (/** @type {'seek'|'carry'} */ next, /** @type {Pt} */ to) => { stage = next; legFrom = dist(cat.position, to); sinceTrail = 9; };
+  const leave = (/** @type {'seek'|'carry'} */ next, /** @type {Pt} */ to) => { stage = next; if (next === 'carry') ctx.audio?.findChime?.(); legFrom = dist(cat.position, to); sinceTrail = 9; };
 
   function stepStray(/** @type {number} */ dt, /** @type {number} */ speed) {
     const s = /** @type {import('three').Object3D} */ (strayCat);
@@ -158,6 +158,8 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
     deed,
     get state() { return stage === 'idle' ? 'idle' : stage === 'done' ? 'done' : 'running'; },
     get stage() { return stage; },
+    /** what the step under way is about (game/stepnear.js), or null */
+    point: () => (stage === 'seek' ? spot : stage === 'carry' ? target : stage === 'greet' ? strayCat?.position ?? null : null),
     start() {
       if (stage !== 'idle' || deed === 'greet') return;
       if (deed === 'fetch') {

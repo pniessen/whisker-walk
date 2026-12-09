@@ -19,7 +19,7 @@ const OUT = resolve(arg('--out', join(homedir(), 'tripq', 'out', 'story-clarity'
 const ONLY = arg('--only', '')?.split(',').filter(Boolean) ?? [];
 const PARALLEL = Number(arg('--parallel', '1'));
 const SHEETS_ONLY = process.argv.includes('--sheets-only');
-const W = 960, H = 540, STEP_TIMEOUT = 200e3;
+const W = Number(process.env.WW_W ?? 960), H = Number(process.env.WW_H ?? 540), STEP_TIMEOUT = 200e3;
 const CHROME = pickChrome();
 if (CHROME === APP_CHROME) throw new Error('no headless shell: set WW_CHROME (the installed Google Chrome is not used here)');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -74,7 +74,7 @@ async function capture(id) {
   const shots = [];
   const free = await slot();
   try {
-    await withChrome(`${BASE}/tools/verify/story-clarity.html?id=${id}`, { w: W, h: H }, async (cdp) => {
+    await withChrome(`${BASE}/tools/verify/story-clarity.html?id=${id}${process.env.WW_QUERY ?? ''}`, { w: W, h: H }, async (cdp) => {
       const end = Date.now() + 90e3;
       while (!(await evaluate(cdp, 'window.__ready === true').catch(() => false))) { // (the page may still be navigating)
         if (Date.now() > end) throw new Error('the page never got ready');
@@ -101,7 +101,7 @@ async function capture(id) {
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const TW = 480, TH = 270;
+const TW = W < H ? 300 : 480, TH = Math.round((TW * H) / W); // (each shot keeps its own aspect)
 function sheetHtml(meta) {
   const tile = (s) => {
     if (!s) return '<td class="none"></td>';

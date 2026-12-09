@@ -264,6 +264,13 @@ function build(host, due) {
       climbView.update(cat, dt); // (last: after unjam has read where the walk put the camera)
     },
     settled: () => climbView.update(host.cat.position, 0),
+    // what the open step wants of her, for the cue marks (?cues=1)
+    cue() {
+      const gp = guide.group.position;
+      if (stage === 'meet') return { key: 'meet', goal: gp, caller: gp, n: said };
+      if (stage === 'climb') return { key: 'climb', goal: up(host.cat.position) ? elder.group.position : gp, caller: gp };
+      return stage === 'view' ? { key: 'view', goal: EDGE } : null;
+    },
     soFar() {
       if (stage === 'meet') return said ? [words.nowListen()] : null;
       if (stage === 'climb') return [words.nowClimb()];

@@ -113,7 +113,7 @@
     const wait = state.includes('badges') ? 1200 : 500; // the badge strip is a lazy chunk
     setTimeout(() => {
       const W = innerWidth, H = innerHeight;
-      const sels = ['.hud-points', '.hud-rank', '.hud-map', '.hud-goals', '.hud-hint', '.hud-objective', '.toast', '.hud-prompt', '.hud-roster', '.hud-controls', '.hud-badges'];
+      const sels = ['.hud-points', '.hud-map', '.hud-goals', '.hud-hint', '.hud-objective', '.toast', '.hud-prompt', '.hud-roster', '.hud-controls', '.hud-badges'];
       const cv = document.createElement('canvas');
       cv.width = W; cv.height = H;
       const g = cv.getContext('2d');
