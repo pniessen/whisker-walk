@@ -92,7 +92,9 @@ describe('the Fairground drawn as lifelike people', () => {
     expect(jug.person.look.height).toBe(1.76);
     expect(jug.person.look.kind).toBe('adult');
     expect(jug.person.look.sex).toBe('m');
-    expect(jug.person.look.top.kind).toBe('tshirt');
+    expect(jug.person.look.top.kind).toBe('harlequin');
+    expect(jug.person.look.hat.kind).toBe('jester');
+    for (const p of people.filter((q) => !q.juggler)) expect([p.person.look.top.kind === 'harlequin', p.person.look.hat?.kind === 'jester']).toEqual([false, false]);
     for (const p of people.filter((q) => q.child)) expect(p.person.look.kind).toBe('child');
   });
 

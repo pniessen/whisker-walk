@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat, refitNeck } from '../src/cat/animator.js';
+import { gridCover } from './helpers/grid.js';
 
 // polish-catlooks (2026-11-02), Task 2: the front sit (requestPet, perch) read
 // as a snowman: a round chest ball with stub forelegs stuck on behind and
@@ -38,7 +39,7 @@ function chestFront(cat) {
 }
 
 describe('the sit: a flatter chest with forelegs standing in front of it (polish-catlooks Task 2)', () => {
-  const CASES = BREEDS.flatMap((b) => SITS.flatMap((s) => [false, true].map((simple) => [b, s, simple])));
+  const CASES = gridCover(BREEDS.flatMap((b) => SITS.flatMap((s) => [false, true].map((simple) => [b, s, simple]))), { seed: 'catsit' }); // PRs: first, last, every breed, sit and build, a seeded sample; WW_TEST_GRID=full runs all
 
   // 2 cm in the cat's own frame (world / cat.scale): Digit (scale 0.82) is
   // judged by her own size, as every other pose test here does.

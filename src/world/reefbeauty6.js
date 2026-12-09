@@ -17,7 +17,7 @@
 // Lite rung: half the lights and smaller pools. Bare rung: not made.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn } from '../cues.js';
 import * as P from './reefplan.js';
 import { makeGlow } from './reefbeauty2.js';
 import { hash01 } from './reefcritters.js';
@@ -71,7 +71,7 @@ function paintSheet(g, c) {
   g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5; const r = i % 2 ? 11 : 28; g.lineTo(sx + Math.cos(a) * r, 33 + Math.sin(a) * r); } g.closePath();
   g.fillStyle = '#ffd860'; g.fill(); g.strokeStyle = '#ff9a3a'; g.lineWidth = 3; g.stroke(); E(sx, 33, 7, '#fff6c8');
   const px = c * 3 + 32; // a spark: a bright core with a cross
-  glow(px, 32, 22, 1); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(px - 30, 31, 60, 2); g.fillRect(px - 1, 2, 2, 60);
+  glow(px, 32, 22, 1); g.fillStyle = 'rgba(255,255,255,0.9)'; if (!cuesOn()) { g.fillRect(px - 30, 31, 60, 2); g.fillRect(px - 1, 2, 2, 60); }
   for (const [cell, dir] of [[4, 1], [5, -1]]) { // a tiny glass fish, a pale lens with a tail and a bright eye (both ways)
     const fx = c * cell + 32; const S = (x) => fx + dir * x;
     g.fillStyle = 'rgba(190,235,255,0.5)'; g.beginPath(); g.moveTo(S(-8), 32); g.lineTo(S(-27), 17); g.lineTo(S(-27), 47); g.closePath(); g.fill();

@@ -77,8 +77,9 @@ export function createSniffErrand(/** @type {SniffCtx} */ ctx) {
       clear(); // (the thing found last time stayed to be looked at)
       target = targets[pick];
       pick = (pick + 1) % targets.length; // the next time: somewhere else
-      shown = trailFor(spot, target, area, ground).map((p) => {
-        const mesh = prints.make();
+      shown = trailFor(spot, target, area, ground).map((p, i, way) => {
+        const next = way[i + 1] ?? /** @type {Pt} */ (target);
+        const mesh = prints.make(Math.atan2(next.x - p.x, next.z - p.z));
         mesh.position.set(p.x, ground.y(p.x, p.z) + 0.05, p.z);
         scene.add(mesh);
         return { ...p, mesh };
@@ -101,6 +102,7 @@ export function createSniffErrand(/** @type {SniffCtx} */ ctx) {
     },
     reset: clear,
     dispose() { clear(); prints.dispose(); },
+    cue: () => ({ to: target, take: thing?.visible && target ? thing.position : null }),
   });
   return Object.assign(self, { reveal, trail: () => shown, target: () => target });
 }

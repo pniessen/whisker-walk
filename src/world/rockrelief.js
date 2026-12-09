@@ -172,7 +172,7 @@ function shapeY(s, x, z) {
 
 // The highest mass touching r along an edge, or overlapping it: how high a
 // ceiling's cap is drawn. builder.js's capTopFor, copied (no import).
-/** @param {import('../types/rockrelief').RockShape} r @param {import('../types/rockrelief').RockShape[]} masses */
+/** @param {import('../types/rockrelief').RockShape} r @param {readonly import('../types/rockrelief').RockShape[]} masses */
 function capTopFor(r, masses) {
   let top = -Infinity;
   for (const m of masses) {
@@ -188,8 +188,7 @@ const inClosed = (s, x, z, e = 0) => x >= s.minX - e && x <= s.maxX + e && z >= 
 /** @param {import('../types/rockrelief').RockShape} s @param {number} x @param {number} z */
 const inOpen = (s, x, z) => x > s.minX && x < s.maxX && z > s.minZ && z < s.maxZ;
 
-/** @param {import('../types/rockrelief').RockReliefInput} input */
-export function createRockRelief({ walks, masses, ceilings, seed = 0, keep = [] }) {
+export function createRockRelief(/** @type {import('../types/worldprops.js').RockReliefArgs} */ { walks, masses, ceilings, seed = 0, keep = [] }) {
   const all = [...walks, ...masses];
   const frame = {
     minX: Math.min(...all.map((s) => s.minX)),

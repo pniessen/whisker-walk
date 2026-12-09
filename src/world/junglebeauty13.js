@@ -13,7 +13,7 @@
 // Reduced motion: every visitor stands or lies still, no crossing, no dance, no drifting; the rainbow only fades in and out; the frog chorus is sound only. The lower rungs draw fewer points; the bare rung hides
 // the Points in one place (render/baregate.js). No random draw at run time; the clock arrives as `t`; no word.
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn, deco } from '../cues.js';
 import * as P from './jungleplan.js';
 import { dayAt, DAY } from './junglereact.js';
 import { rungOf } from './junglesparkle.js';
@@ -107,7 +107,7 @@ function atlas() {
   at(CELL.feeder, () => { line([32, 6], [32, 18], '#6a5a3a', 2); ell(32, 34, 11, 16, 'rgba(255,255,255,0.35)'); ell(32, 38, 9, 11, '#d83a40'); ell(32, 22, 5, 3, '#8a8a90'); ell(32, 54, 10, 3, '#f0c020'); ell(32, 54, 2.5, 1.5, '#8a2a20'); });
   at(CELL.parrot, () => { ell(30, 36, 9, 14, '#d82a2a', 0.2); ell(36, 22, 7, 7, '#d82a2a'); poly([[40, 20], [48, 24], [40, 27]], '#f0d870'); ell(38, 21, 1.8, 1.8, '#fff'); ell(38.4, 21, 1, 1, '#101010'); ell(24, 38, 5, 11, '#2a58c8', 0.3); poly([[24, 48], [16, 62], [30, 52]], '#2a58c8'); poly([[28, 48], [28, 62], [34, 50]], '#f0c020'); });
   at(CELL.blossom, () => { for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; ell(32 + Math.cos(a) * 11, 32 + Math.sin(a) * 11, 9, 6, '#fff', a); } ell(32, 32, 5, 5, '#f8e060'); });
-  at(CELL.glow, () => { blob(32, 32, 30, '255,245,150', 0.8); ell(32, 32, 9, 9, 'rgba(255,250,200,0.95)'); ell(32, 32, 4.5, 4.5, 'rgba(255,255,255,1)'); });
+  at(CELL.glow, () => { blob(32, 32, 30, deco('255,245,150', '220,240,255'), 0.8); ell(32, 32, 9, 9, deco('rgba(255,250,200,0.95)', 'rgba(240,248,255,0.95)')); ell(32, 32, 4.5, 4.5, 'rgba(255,255,255,1)'); });
   at(CELL.soft, () => { blob(32, 32, 31, '255,255,255', 1); });
   at(CELL.ring, () => { x.strokeStyle = 'rgba(255,255,255,0.9)'; x.lineWidth = 3; x.beginPath(); x.arc(32, 34, 10, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); x.beginPath(); x.arc(32, 34, 18, Math.PI * 1.2, Math.PI * 1.8); x.stroke(); ell(32, 44, 3, 3, '#fff'); });
   /** @param {number} k @param {number} phi */
@@ -116,8 +116,8 @@ function atlas() {
     for (let b = 0; b < 7; b++) { const hex = BAND[b]; x.strokeStyle = `rgba(${(hex >> 16) & 255},${(hex >> 8) & 255},${hex & 255},0.85)`; x.lineWidth = 3.2; x.lineCap = 'butt'; x.beginPath(); x.arc(cx, cy, R - b * 2.6, -(phi + half), -(phi - half)); x.stroke(); }
   });
   arc(CELL.arcL, Math.PI * 5 / 6); arc(CELL.arcM, Math.PI / 2); arc(CELL.arcR, Math.PI / 6);
-  at(CELL.spark, () => { blob(32, 32, 14, '255,255,255', 0.9); line([32, 6], [32, 58], 'rgba(255,255,255,0.8)', 2.2); line([6, 32], [58, 32], 'rgba(255,255,255,0.8)', 2.2); });
-  at(CELL.star, () => { blob(32, 32, 31, '255,226,110', 0.55); const sp = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5; const r = i % 2 ? 11 : 27; sp.push([32 + Math.cos(a) * r, 33 + Math.sin(a) * r]); } poly(sp, '#fff1a0'); x.strokeStyle = '#e8a41e'; x.lineWidth = 2.2; x.lineJoin = 'round'; x.beginPath(); x.moveTo(sp[0][0], sp[0][1]); for (let i = 1; i < 10; i++) x.lineTo(sp[i][0], sp[i][1]); x.closePath(); x.stroke(); ell(32, 33, 6, 6, '#fffdf0'); });
+  at(CELL.spark, () => { blob(32, 32, 14, '255,255,255', 0.9); if (cuesOn()) return; line([32, 6], [32, 58], 'rgba(255,255,255,0.8)', 2.2); line([6, 32], [58, 32], 'rgba(255,255,255,0.8)', 2.2); });
+  at(CELL.star, () => { if (cuesOn()) { blob(32, 32, 31, '255,255,255', 0.55); ell(32, 32, 17, 17, '#ffd0e6'); ell(32, 32, 7, 7, '#ffffff'); return; } blob(32, 32, 31, '255,226,110', 0.55); const sp = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5; const r = i % 2 ? 11 : 27; sp.push([32 + Math.cos(a) * r, 33 + Math.sin(a) * r]); } poly(sp, '#fff1a0'); x.strokeStyle = '#e8a41e'; x.lineWidth = 2.2; x.lineJoin = 'round'; x.beginPath(); x.moveTo(sp[0][0], sp[0][1]); for (let i = 1; i < 10; i++) x.lineTo(sp[i][0], sp[i][1]); x.closePath(); x.stroke(); ell(32, 33, 6, 6, '#fffdf0'); });
   at(CELL.leaf, () => { ell(32, 32, 12, 25, '#ffffff', 0.5); line([18, 52], [46, 12], 'rgba(40,40,10,0.45)', 2); line([32, 32], [42, 36], 'rgba(40,40,10,0.3)', 1.5); line([32, 32], [22, 26], 'rgba(40,40,10,0.3)', 1.5); });
   at(CELL.lantern, () => { blob(32, 36, 30, '255,255,255', 0.28); line([32, 2], [32, 12], '#4a3220', 2); poly([[22, 12], [42, 12], [38, 17], [26, 17]], '#5a3a22'); ell(32, 34, 13, 15, '#f2f2f2'); ell(32, 34, 7, 10, 'rgba(255,255,255,0.45)'); line([20, 34], [44, 34], 'rgba(90,40,20,0.3)', 1.4); poly([[24, 48], [40, 48], [37, 53], [27, 53]], '#5a3a22'); line([32, 53], [32, 61], '#c89a40', 2.2); });
   at(CELL.arm, () => { x.strokeStyle = '#6a4024'; x.lineWidth = 8; x.lineCap = 'round'; x.beginPath(); x.moveTo(26, 60); x.quadraticCurveTo(34, 40, 32, 22); x.stroke(); ell(32, 17, 7, 7, '#8c5c36'); for (const dx of [-4, 0, 4]) line([32 + dx, 14], [32 + dx * 1.5, 6], '#8c5c36', 2.6); });
