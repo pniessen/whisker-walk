@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn, isCueGold } from './cues.js';
 import { tvState } from './tvseam.js';
 
 // Apple's 🐾 is near-black, so in a floater it vanished against the ground.
@@ -6,6 +6,13 @@ import { tvState } from './tvseam.js';
 // style.css's --paw-mask, on a 24-unit grid) are drawn as ellipses: a dark
 // edge, then white fill, just like the letters beside them.
 const PAW_PADS = [[12, 16.2, 5.6, 4.6], [4.6, 11, 2.3, 3], [9, 5.8, 2.4, 3.2], [15, 5.8, 2.4, 3.2], [19.4, 11, 2.3, 3]];
+// white and many colours, one a particle
+const CONFETTI = [[1, 1, 1], [1, 0.45, 0.65], [0.4, 0.75, 1], [0.5, 0.9, 0.55], [0.75, 0.55, 1]];
+function confetti(/** @type {THREE.BufferGeometry} */ geometry, /** @type {THREE.PointsMaterial} */ material, /** @type {number} */ count) {
+  geometry.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: count * 3 }, (_, i) => CONFETTI[Math.floor(i / 3) % CONFETTI.length][i % 3]), 3));
+  material.color.setHex(0xffffff);
+  material.vertexColors = true;
+}
 const PAW_SIZE = 38; // px on the 256x64 canvas, close to the 40px text
 
 function drawPaw(ctx, x, cy) {
@@ -268,6 +275,7 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     const material = new THREE.PointsMaterial({ color, size, transparent: true });
+    if (cuesOn() && isCueGold(color)) confetti(geometry, material, count); // (?cues=1: a celebration is confetti, never the cue gold)
     const points = new THREE.Points(geometry, material);
     points.position.copy(position);
     scene.add(points);
