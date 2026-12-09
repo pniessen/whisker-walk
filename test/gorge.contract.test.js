@@ -1,26 +1,46 @@
+// The Gorge's beauty passes 5-7 as one contract (test-diet step 4, docs/test-diet.md): one Gorge build shared by every row.
+// Former files: gorge5 (fog, rock arches, camp den lining, tunnel tint), gorge6 (small-den arches, stream verge), gorge7 (floor wash, dusk floor).
+// New Gorge beauty passes add rows here, not a new test file. Exact pinned counts are ceilings at their measured value.
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { createHash } from 'node:crypto';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
-stubCanvasDocument();
+stubCanvasDocument({ measureText: 0, pointerLock: true });
 
+const gorge = await import('../src/world/gorge.js');
 const {
-  build, GORGE_FOG, GORGE_SKY, GORGE_MOUTH_ARCHES, mouthArchesFor, caveClear, campSpots, campDenLining,
-  caveRoomFor, caveTunnelFor, DEN_LOW_H, DEN_SEAT_CLEAR, mouthTintsFor,
-} = await import('../src/world/gorge.js');
+  build, GORGE_FOG, GORGE_SKY, GORGE_MOUTH_ARCHES, GORGE_DEN_ARCHES, mouthArchesFor, caveClear, campSpots, campDenLining,
+  caveRoomFor, caveTunnelFor, DEN_LOW_H, DEN_SEAT_CLEAR, mouthTintsFor, gorgeFloorWash, FLOOR_WASH, GORGE_FLOOR_COLOR,
+} = gorge;
+const b = await import('../src/world/builder.js');
+const { duskLook, duskLawnColor } = await import('../src/render/dusk.js');
 const { ROCK_FRAGMENT, ROCK_SHADE } = await import('../src/world/rockshade.js');
 const {
-  caveMouth, MOUTH_LOW_H, MOUTH_LOW_IN, MOUTH_CAM_H, MOUTH_CAM_HALF,
+  caveMouth, MOUTH_LOW_H, MOUTH_LOW_IN, MOUTH_CAM_H, MOUTH_CAM_HALF, LINER_IN,
 } = await import('../src/world/caveroom.js');
-const { GORGE_CAVES, CORRIDOR_HEADROOM, CAMP_DEN, CAMP_DEN_HEADROOM, gorgeGround } = await import('../src/world/gorgeshape.js');
-const { LINER_IN } = await import('../src/world/caveroom.js');
+const { GORGE_CAVES, CORRIDOR_HEADROOM, CAMP_DEN, CAMP_DEN_HEADROOM, GORGE_DENS, DEN_HEADROOM, gorgeGround } = await import('../src/world/gorgeshape.js');
 const { castsFromBox, isTransparentMat } = await import('../src/render/rig.js');
+const { CAM_CEIL_CLEAR } = await import('../src/camzoom.js');
+
+// One Gorge build shared by every row below.
+const scene = new THREE.Scene();
+const area = build(scene);
+const plane = scene.getObjectByName('groundPlane');
+const built = { scene, rock: scene.getObjectByName('gorgeRock'), rockFaces: scene.getObjectByName('rockFaces') };
+const gorgeBuilt = () => built;
+// (u, h, w) of vertex i in an arch record's frame: u along (-nz, nx), h up from its floor, w out along its normal.
+function local(a, pos, i) {
+  const dx = pos[i * 3] - a.x, dz = pos[i * 3 + 2] - a.z;
+  return { u: dx * -a.nz + dz * a.nx, h: pos[i * 3 + 1] - a.y, w: dx * a.nx + dz * a.nz };
+}
+const flat = () => 0;
+const DEN_CAM_H = DEN_HEADROOM - CAM_CEIL_CLEAR;
+// Rec.709 luminance of a multiplier triple.
+const lum = ([r, g, bb]) => 0.2126 * r + 0.7152 * g + 0.0722 * bb;
 
 describe('polish-gorge5 task 1', () => {
   it('pushes the Gorge day fog out', () => {
-    const scene = new THREE.Scene();
-    build(scene);
     expect(GORGE_FOG).toEqual({ near: 60, far: 175 });
     expect(scene.fog.near).toBe(60);
     expect(scene.fog.far).toBe(175);
@@ -38,24 +58,6 @@ describe('polish-gorge5 task 1', () => {
   });
 });
 
-// One Gorge build shared by the Task 2 tests that need the real rock.
-let built = null;
-function gorgeBuilt() {
-  if (!built) {
-    const scene = new THREE.Scene();
-    build(scene);
-    built = { scene, rock: scene.getObjectByName('gorgeRock'), rockFaces: scene.getObjectByName('rockFaces') };
-  }
-  return built;
-}
-
-// (u, h, w) of vertex i in an arch record's frame: u along (-nz, nx), h up
-// from its floor, w out along its normal.
-function local(a, pos, i) {
-  const dx = pos[i * 3] - a.x, dz = pos[i * 3 + 2] - a.z;
-  return { u: dx * -a.nz + dz * a.nx, h: pos[i * 3 + 1] - a.y, w: dx * a.nx + dz * a.nz };
-}
-const flat = () => 0;
 
 describe('polish-gorge5 task 2: rounded rock arches', () => {
   it('lists the three cave mouths and the camp den', () => {
@@ -102,8 +104,8 @@ describe('polish-gorge5 task 2: rounded rock arches', () => {
       });
     }
     // gorge-highlands: +2 meshes (the fallen pine, the Highlands' needle floor) and -2 (one near pine, a trunk and its crown, moved off the Highlands' ground)
-    expect(meshes).toBe(61);
-    expect(casters).toBe(35);
+    expect(meshes).toBeLessThanOrEqual(61);
+    expect(casters).toBeLessThanOrEqual(35);
     const names = scene.getObjectByName('gorgeRock').children.filter((o) => o.isMesh).map((o) => o.name).sort();
     expect(names).toEqual(['ledgeTops', 'lips', 'rockFaces']);
   }, 120_000);
@@ -291,7 +293,7 @@ describe('polish-gorge5 task 2 review: the as-built arches', () => {
       expect(arches.rimBuried[id], `${id} rim buried`).toBe(0);
       expect(arches.buried[id], `${id} buried`).toBe(0);
     }
-    expect(arches.rimBuried.snug).toBe(SNUG_RIM_BURIED);
+    expect(arches.rimBuried.snug).toBeLessThanOrEqual(SNUG_RIM_BURIED);
     expect(buried).toBe(arches.rimBuried.snug);
     expect(arches.buried.snug).toBeGreaterThanOrEqual(arches.rimBuried.snug);
     expect(rock.userData.mouthArches.echo).toBe(arches.byId.echo);
@@ -399,7 +401,7 @@ describe('polish-gorge5 task 3: the camp den lining and the tunnels\' first metr
 
   it('keeps the arches and the lining inside the build budget', () => {
     const { rock } = gorgeBuilt();
-    // gorge5's own arches and lining (polish-gorge6's small dens are held to their own budget in gorge6.test.js)
+    // gorge5's own arches and lining (polish-gorge6's small dens are held to their own budget above)
     const own = ['echo', 'snug', 'glitter', 'campDen', 'campDenLining'];
     const total = own.reduce((s, k) => s + rock.userData.mouthArches[k], 0);
     expect(total).toBeLessThanOrEqual(1500);
@@ -445,3 +447,195 @@ describe('polish-gorge5 task 3: the camp den lining and the tunnels\' first metr
     expect(atMouth).toBeGreaterThan(0);
   }, 120_000);
 });
+
+
+describe('polish-gorge6: arches at the small dens', () => {
+  it('lists one arch per small den, its normal out of the rock', () => {
+    expect(GORGE_DEN_ARCHES.map((a) => a.id)).toEqual(GORGE_DENS.map((d) => d.id));
+    const byId = Object.fromEntries(GORGE_DEN_ARCHES.map((a) => [a.id, a]));
+    expect(byId.denW1).toMatchObject({ x: -18, z: 7.3, y: 0, nx: 1, nz: 0, headroom: DEN_HEADROOM });
+    for (const a of GORGE_DEN_ARCHES) expect(a.half).toBeCloseTo(1.3, 9);
+    expect(byId.denE).toMatchObject({ x: 2, z: -44.7, nx: -1, nz: 0 });
+    expect(byId.denLookout).toMatchObject({ x: 5.3, z: -8, y: 4, nx: 0, nz: 1 });
+    expect(byId.denTop).toMatchObject({ x: 11.3, z: -40, y: 12, nx: 0, nz: 1 });
+    // the camera crosses a den's mouth at most CAM_CEIL_CLEAR under its ceiling
+    for (const a of GORGE_DEN_ARCHES) expect(a.camH).toBeCloseTo(DEN_CAM_H, 9);
+  });
+
+  it('keeps the low walk and the camera line clear (flat face)', () => {
+    for (const a of GORGE_DEN_ARCHES) {
+      const m = caveMouth({ ...a, seed: 7, surface: flat });
+      for (let i = 0; i < m.pos.length / 3; i++) {
+        const { u, h, w } = local(a, m.pos, i);
+        if (h < MOUTH_LOW_H && Math.abs(u) < a.half && w <= 0.6) {
+          expect(a.half - Math.abs(u), `${a.id} vertex ${i} low`).toBeLessThanOrEqual(MOUTH_LOW_IN + 1e-9);
+        }
+        if (Math.abs(u) < MOUTH_CAM_HALF && h > MOUTH_LOW_H && w < 0.6) {
+          expect(h, `${a.id} vertex ${i} over the camera line`).toBeGreaterThanOrEqual(DEN_CAM_H - 1e-9);
+        }
+        // nothing reaches into the den (the stones are set into the face beside it)
+        if (i < m.ranges.stones[0]) expect(w, `${a.id} vertex ${i}`).toBeGreaterThanOrEqual(-0.05);
+      }
+      // the arch fits the opening: nothing in the opening's span higher than the ceiling
+      for (const [u, h] of m.outline) {
+        expect(h).toBeLessThanOrEqual(a.headroom);
+        expect(Math.abs(u)).toBeLessThanOrEqual(a.half + 1e-9);
+      }
+    }
+  });
+
+  it('appends the den arches to rockFaces, seated on the real face, within budget', () => {
+    const { rock, rockFaces } = gorgeBuilt();
+    const byId = rock.userData.mouthArches;
+    const arches = mouthArchesFor(rockFaces);
+    let total = 0;
+    for (const a of GORGE_DEN_ARCHES) {
+      expect(byId[a.id], a.id).toBeGreaterThan(0);
+      expect(byId[a.id], a.id).toBeLessThanOrEqual(300);
+      expect(arches.misses[a.id], `${a.id} surface() misses`).toBe(0);
+      expect(arches.rimBuried[a.id], `${a.id} rim buried`).toBe(0);
+      expect(arches.stones[a.id].length, `${a.id} stones`).toBeGreaterThan(0);
+      total += byId[a.id];
+      // ranges in the mesh are recorded for every den
+      expect(rock.userData.mouthArchRanges[a.id].to).toBeGreaterThan(rock.userData.mouthArchRanges[a.id].from);
+    }
+    console.log('gorge6 den arches', JSON.stringify(Object.fromEntries(GORGE_DEN_ARCHES.map((a) => [a.id, byId[a.id]]))), total);
+    expect(total).toBeLessThanOrEqual(1300);
+  }, 120_000);
+
+  it('den stones keep out of the den and off the walk in front of it', () => {
+    const { rockFaces } = gorgeBuilt();
+    const arches = mouthArchesFor(rockFaces);
+    const g = gorgeGround();
+    for (const a of GORGE_DEN_ARCHES) {
+      for (const s of arches.stones[a.id]) {
+        const dx = s.x - a.x, dz = s.z - a.z;
+        const u = dx * -a.nz + dz * a.nx, w = dx * a.nx + dz * a.nz;
+        expect(Math.abs(u), `${a.id} stone beside the opening`).toBeGreaterThanOrEqual(a.half);
+        expect(w).toBeLessThanOrEqual(0.12);
+        // open ground at the den's level just in front of it
+        expect(Math.abs(g.y(s.x + a.nx * s.r, s.z + a.nz * s.r) - a.y)).toBeLessThanOrEqual(0.02);
+      }
+    }
+  }, 120_000);
+});
+
+describe('polish-gorge6: the stream verge', () => {
+  it('is floor-coloured at the water, green a little way back, and fades where a cell is missing', async () => {
+    const { bankGreen, BANK_GREEN_MAX } = await import('../src/world/gorge.js');
+    // the stream runs x -9.5 .. -8
+    expect(bankGreen(-9.55, 0)).toBeLessThan(0.01);
+    expect(bankGreen(-7.95, 0)).toBeLessThan(0.01);
+    expect(bankGreen(-10, 0)).toBeGreaterThan(0.3);
+    expect(bankGreen(-6.9, 0)).toBeGreaterThan(0.3);
+    expect(bankGreen(-12, 0)).toBeLessThan(0.01);
+    for (let x = -12; x <= -5.5; x += 0.1) expect(bankGreen(x, 3)).toBeLessThanOrEqual(BANK_GREEN_MAX + 1e-9);
+    expect(bankGreen(-10, 0, false)).toBe(0);
+  });
+});
+
+
+describe('Gorge floor wash (polish-gorge7)', () => {
+  it('exports frozen constants', () => {
+    expect(Object.isFrozen(FLOOR_WASH)).toBe(true);
+    expect(Object.keys(FLOOR_WASH).sort()).toEqual(['band', 'damp', 'foot', 'ochre']);
+  });
+
+  it('is darker and browner within 1 m of the stream than mid-Narrows', () => {
+    const mid = gorgeFloorWash(-34, -11);
+    for (const [x, z] of [[-10.3, 0], [-7.2, 20], [-8.75, -30], [-10.4, -11]]) {
+      const w = gorgeFloorWash(x, z);
+      expect(lum(w)).toBeLessThanOrEqual(lum(mid) - 0.1);
+      // browner than the plain floor: blue drops more than red (the open
+      // middle is ochre, yellower still: that is a hue, not damp)
+      expect(w[2] / w[0]).toBeLessThan(0.97);
+    }
+  });
+
+  it('is darker at a wall foot than mid-Narrows (polish-gorgelight: was paler, a haze band)', () => {
+    expect(lum(gorgeFloorWash(-34, -15.2))).toBeLessThan(lum(gorgeFloorWash(-34, -11)) - 0.05);
+    expect(lum(gorgeFloorWash(-34, -6.8))).toBeLessThan(lum(gorgeFloorWash(-34, -11)) - 0.05);
+  });
+
+  it('is a warm ochre in the open middle: red up, blue down, about the same light', () => {
+    const w = gorgeFloorWash(-3, 10);
+    expect(w[0]).toBeGreaterThan(1.0);
+    expect(w[2]).toBeLessThan(0.95);
+    expect(Math.abs(lum(w) - 1)).toBeLessThanOrEqual(0.06);
+  });
+
+  it('has faint drift bands: not constant across the Narrows, within ±6 %', () => {
+    const ls = [];
+    for (let z = -15; z <= -7; z += 0.25) ls.push(lum(gorgeFloorWash(-34, z)));
+    expect(Math.max(...ls) - Math.min(...ls)).toBeGreaterThanOrEqual(0.03);
+    // the darker feet take up to 11 % (polish-gorgelight)
+    for (const l of ls) expect(Math.abs(l - 1)).toBeLessThanOrEqual(0.12);
+    // and the bands alone (away from walls and water) vary too
+    const open = [];
+    for (let z = -40; z <= 40; z += 0.5) open.push(lum(gorgeFloorWash(-3, z)));
+    expect(Math.max(...open) - Math.min(...open)).toBeGreaterThanOrEqual(0.05);
+    for (const l of open) expect(Math.abs(l - 1)).toBeLessThanOrEqual(0.045);
+  });
+
+  it('stays in 0.75..1.12 per channel, finite and deterministic at every plane vertex', () => {
+    plane.updateMatrix();
+    const pos = plane.geometry.attributes.position;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(plane.matrix);
+      const w = gorgeFloorWash(v.x, v.z);
+      expect(gorgeFloorWash(v.x, v.z)).toEqual(w);
+      for (const c of w) {
+        expect(Number.isFinite(c)).toBe(true);
+        expect(c).toBeGreaterThanOrEqual(0.75);
+        expect(c).toBeLessThanOrEqual(1.12);
+      }
+    }
+    // far off any wall or water, and inside the water itself
+    for (const [x, z] of [[-60, 60], [60, -60], [-8.75, 0], [-8.75, -11]]) {
+      for (const c of gorgeFloorWash(x, z)) expect(Number.isFinite(c)).toBe(true);
+    }
+  });
+
+  it('is written into the built groundPlane vertex colours', () => {
+    const fresh = b.ground(120, GORGE_FLOOR_COLOR, { surface: 'grass' });
+    fresh.updateMatrix();
+    const pos = plane.geometry.attributes.position;
+    const col = plane.geometry.attributes.color;
+    const ref = fresh.geometry.attributes.color;
+    expect(plane.material.vertexColors).toBe(true);
+    const v = new THREE.Vector3();
+    let near = 0;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(fresh.matrix);
+      const w = gorgeFloorWash(v.x, v.z);
+      for (let k = 0; k < 3; k++) {
+        expect(col.array[i * 3 + k]).toBeCloseTo(ref.array[i * 3 + k] * w[k], 5);
+      }
+      if (Math.abs(v.x + 8.75) < 1.8 && Math.abs(v.z) < 50) {
+        near++;
+        expect(lum([col.getX(i), col.getY(i), col.getZ(i)]))
+          .toBeLessThan(lum([ref.getX(i), ref.getY(i), ref.getZ(i)]) - 0.05);
+      }
+    }
+    expect(near).toBeGreaterThan(20);
+  });
+});
+
+describe('Gorge dusk floor (polish-gorge7)', () => {
+  it('keeps the floor warm at dusk but still darker', () => {
+    const t = area.duskLight.lawnTint;
+    expect(t.desat).toBeLessThanOrEqual(0.15);
+    expect(t.dark).toBeGreaterThanOrEqual(0.7);
+    expect(t.dark).toBeLessThanOrEqual(0.85);
+    expect(t.cool[0]).toBeGreaterThanOrEqual(t.cool[1]);
+    expect(t.cool[1]).toBeGreaterThanOrEqual(t.cool[2]);
+    const look = duskLook(area);
+    expect(look.lawnTint).toEqual(t);
+    expect(look.sunColor).toBe(0xff9a52);
+    const c = duskLawnColor(new THREE.Color(GORGE_FLOOR_COLOR), look);
+    expect(c.r - c.b).toBeGreaterThanOrEqual(0.04);
+    expect(c.r).toBeLessThan(new THREE.Color(GORGE_FLOOR_COLOR).r);
+  });
+});
+
