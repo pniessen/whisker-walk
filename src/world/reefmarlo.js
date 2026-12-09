@@ -38,12 +38,17 @@ const COLORS = Object.freeze({
 const HATCH_AFTER = 8; // s after the parade pays: the parade's own two lines come first
 const PAGE_OF_EFFECT = Object.freeze({ third: 'rfshells', lit: 'rflanterns', parade: 'rfparade' });
 const ICON_BY_KIND = Object.freeze({ question: 'question', shell: 'shell', heart: 'heart' });
+/** @typedef {{ x: number, y: number, z: number }} Pos3 */
+/** @typedef {ReturnType<typeof K.reefMaterials>} ReefMats */
+/** @typedef {ReturnType<typeof K.createKit>} ReefKit */
+/** @type {(a: { x: number, z: number }, b: { x: number, z: number }) => number} */
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // ---- the ledge (static, drawn with the seabed's kit by world/reef.js) -------------------------------------------------------
+/** @param {ReefKit} kit @param {ReefMats} M2 */
 export function drawLedge(kit, M2) {
   const { x, z, r, h } = S.LEDGE;
-  const col = (rt, rb, hh, y0, hex) => K.at(K.paint(new THREE.CylinderGeometry(rt, rb, hh, 10, 1), hex), x, z, y0 + hh / 2);
+  const col = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ hh, /** @type {number} */ y0, /** @type {number} */ hex) => K.at(K.paint(new THREE.CylinderGeometry(rt, rb, hh, 10, 1), hex), x, z, y0 + hh / 2);
   kit.put('paint', M2.paint, col(r * 0.92, r * 1.25, h + 0.4, -0.4, COLORS.ledge));
   kit.put('paint', M2.paint, col(r * 1.02, r * 0.92, 0.16, h - 0.16, COLORS.ledgeTop));
   for (const [dx, dz, s] of [[-0.55, 0.3, 0.3], [0.5, -0.45, 0.24], [0.1, 0.7, 0.2]]) {
@@ -52,21 +57,23 @@ export function drawLedge(kit, M2) {
 }
 
 // The old shell: a cone with a dark crack (the same geometry whether it sits on his back or as the sea snail's home).
+/** @param {ReefMats} M2 */
 function makeOldShell(M2) {
-  const parts = [];
-  const put = (geo, hex, x, y, z, rx) => { geo.rotateX(rx); geo.translate(x, y, z); parts.push(K.paint(geo, hex)); };
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ rx) => { geo.rotateX(rx); geo.translate(x, y, z); parts.push(K.paint(geo, hex)); };
   put(new THREE.ConeGeometry(0.17, 0.34, 7), COLORS.old, 0, 0.36, -0.1, -0.5);
   put(new THREE.BoxGeometry(0.02, 0.2, 0.02), COLORS.crack, 0.05, 0.38, -0.02, -0.5);
   return new THREE.Mesh(mergeGeometries(parts), M2.paint);
 }
 
 // The sea snail's home: the old shell on the sand with a small sleepy snail beside it (one mesh; shown once Marlo has tried the new shell on).
+/** @param {ReefMats} M2 */
 function makeSnailHome(M2) {
   const g = new THREE.Group();
   g.name = 'reef:snailhome';
   const old = makeOldShell(M2);
   old.scale.setScalar(2.2);
-  const parts = [];
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
   const body = new THREE.SphereGeometry(0.1, 7, 5); body.scale(1.6, 0.7, 1); body.translate(0.05, 0.07, 0.42); parts.push(K.paint(body, COLORS.snail));
   for (const sx of [-1, 1]) { const eye = new THREE.SphereGeometry(0.025, 4, 3); eye.translate(sx * 0.05, 0.19, 0.48); parts.push(K.paint(eye, COLORS.eye)); }
   const snail = new THREE.Mesh(mergeGeometries(parts), M2.paint);
@@ -78,11 +85,12 @@ function makeSnailHome(M2) {
 }
 
 // ---- Marlo ------------------------------------------------------------------------------------------------------------------
+/** @param {ReefMats} M2 */
 function makeMarlo(M2) {
   const g = new THREE.Group();
   g.name = 'reef:marlo';
-  const parts = [];
-  const put = (geo, hex, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0) => {
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, sx = 1, sy = 1, sz = 1, rx = 0) => {
     if (rx) geo.rotateX(rx);
     geo.scale(sx, sy, sz);
     geo.translate(x, y, z);
@@ -114,12 +122,13 @@ function makeMarlo(M2) {
 }
 
 // ---- a shell ------------------------------------------------------------------------------------------------------------------
+/** @param {number} id @param {ReefMats} M2 */
 function makeShell(id, M2) {
   const big = id === 1;
   const right = id === 2;
   const hex = right ? COLORS.right : big ? COLORS.big : COLORS.small;
   const dark = right ? COLORS.rightDark : big ? COLORS.bigDark : COLORS.smallDark;
-  const parts = [];
+  const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
   const cone = new THREE.ConeGeometry(0.2, 0.5, 8); cone.rotateX(Math.PI / 2 + 0.25); cone.translate(0, 0.14, -0.08);
   parts.push(K.paint(cone, hex));
   const whorl = new THREE.SphereGeometry(0.19, 8, 6); whorl.scale(1, 0.85, 1.05); whorl.translate(0, 0.16, 0.1);
@@ -160,7 +169,7 @@ function makeBubble() {
   return {
     sprite,
     get icon() { return shown; },
-    show(name) {
+    show(/** @type {string} */ name) {
       shown = name;
       if (!g) return;
       const c = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
@@ -170,13 +179,14 @@ function makeBubble() {
       c.beginPath(); c.moveTo(44, 100); c.lineTo(64, 126); c.lineTo(80, 98); c.fill();
       c.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
       c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000';
-      c.fillText(S.BUBBLE_ICON[ICON_BY_KIND[name] ?? 'heart'], 64, 64);
+      c.fillText(S.BUBBLE_ICON[ICON_BY_KIND[/** @type {keyof typeof ICON_BY_KIND} */ (name)] ?? 'heart'], 64, 64);
       /** @type {THREE.CanvasTexture} */ (tex).needsUpdate = true;
     },
     dispose() { tex?.dispose(); mat.dispose(); },
   };
 }
 
+/** @param {number} n @param {number} size @param {number} color @param {number} opacity */
 function pointsOf(n, size, color, opacity) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -190,6 +200,9 @@ function pointsOf(n, size, color, opacity) {
 
 // createMarlo(ctx) -> { promptAt, interact, credit, update, goal, state, dispose }
 // ctx: { scene, progression, audio, reducedMotion, colliders }
+/** @typedef {{ cat?: { userData?: { parts?: { head?: THREE.Object3D } } } } | null} MarloSession */
+/** @typedef {Parameters<typeof M.apply>[1]} MarloEv */
+/** @param {{ scene: THREE.Object3D, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, audio?: { chime?: () => void } | null, reducedMotion?: boolean, colliders?: ReturnType<typeof S.marloColliders>, onParade?: () => void, paradeOn?: () => boolean }} ctx */
 export function createMarlo(ctx) {
   const { scene, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
@@ -238,7 +251,7 @@ export function createMarlo(ctx) {
   pockets.visible = true;
   for (const o of [group, snail, ...shells, ...glints, bubble.sprite, ring, pockets]) scene.add(o);
 
-  const shellMode = (i) => (M.shellBrought(progression?.state?.reef, i) ? 'given' : carrying === i ? 'carried' : 'home');
+  const shellMode = (/** @type {number} */ i) => (M.shellBrought(progression?.state?.reef, i) ? 'given' : carrying === i ? 'carried' : 'home');
   const marloAt = () => ({ x: marlo.x, z: marlo.z });
   const wanted = () => M.wantedShell(progression?.state?.reef);
 
@@ -257,23 +270,24 @@ export function createMarlo(ctx) {
   }
   const goal = () => (goalCur ?? (goalCur = goalPoint()));
 
+  /** @param {{ step: number, shells: number }} next */
   function commit(next) {
     const pr = progression;
     if (!pr?.state) return;
     pr.state.reef = { ...(pr.state.reef ?? {}), step: next.step, shells: next.shells };
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
-  function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
+  function perform(/** @type {MarloEv} */ ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.reef, ev) : M.apply(progression?.state?.reef, ev);
     if (!r.changed) return null;
     commit(r.reef);
     goalCur = null;
-    if (r.effect === 'parade' && !(progression?.state?.reef?.lab & 7)) hatchHintAt = clock + HATCH_AFTER; // a Sealab not yet begun
-    const page = PAGE_OF_EFFECT[r.effect];
+    if (r.effect === 'parade' && !(/** @type {number} */ (progression?.state?.reef?.lab) & 7)) hatchHintAt = clock + HATCH_AFTER; // a Sealab not yet begun
+    const page = PAGE_OF_EFFECT[/** @type {keyof typeof PAGE_OF_EFFECT} */ (r.effect)];
     if (page) { try { progression?.recordSighting?.(page); } catch { /* a stand-in save */ } } // the journal's activity pages (ids in src/reefpages.js)
     return r.effect;
   }
-  function showBubble(kind) { bubble.show(kind); bubbleT = clock; }
+  function showBubble(/** @type {string} */ kind) { bubble.show(kind); bubbleT = clock; }
   function callMarlo() {
     const gp = goal();
     ringT = clock;
@@ -287,9 +301,10 @@ export function createMarlo(ctx) {
       else if (gp.g.kind === 'shell') say('reef-shell-find', phrase('reef.shell.find'));
     }
   }
-  const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; });
+  const offMeow = bus.on('tip:did', (/** @type {{ id?: string } | null | undefined} */ e) => { if (e && e.id === 'call') meowed = true; });
 
   // ---- the action button -------------------------------------------------------------------------------------------------------
+  /** @param {Pos3 | null} catPos @param {number} lift */
   function decide(catPos, lift) {
     if (disposed || !catPos) return null;
     const r = rec();
@@ -306,6 +321,7 @@ export function createMarlo(ctx) {
   }
 
   // ---- placing things each frame ---------------------------------------------------------------------------------------------
+  /** @param {number} i @param {number} t @param {Pos3 | null} catPos @param {MarloSession} session */
   function placeShell(i, t, catPos, session) {
     const s = S.STORY_SHELLS[i];
     const mode = shellMode(i);
@@ -337,7 +353,7 @@ export function createMarlo(ctx) {
     }
   }
 
-  function placePockets(t) {
+  function placePockets(/** @type {number} */ t) {
     const pos = pockets.geometry.attributes.position;
     let k = 0;
     S.POCKETS.forEach((p, i) => {
@@ -350,6 +366,7 @@ export function createMarlo(ctx) {
     pos.needsUpdate = true;
   }
 
+  /** @param {number} t @param {Pos3 | null} catPos */
   function placeRing(t, catPos) {
     const rk = clock - ringT;
     if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
@@ -387,7 +404,7 @@ export function createMarlo(ctx) {
     get bubble() { return bubble; },
     goalNow: goalPoint,
     goal,
-    promptAt(catPos, lift = 0) {
+    promptAt(/** @type {Pos3 | null} */ catPos, lift = 0) {
       target = decide(catPos, lift);
       return target ? target.line : null;
     },
@@ -422,11 +439,11 @@ export function createMarlo(ctx) {
       return t.kind;
     },
     // the housewarming's own steps (the lantern corals lit, the parade paid) go through the same machine and the same save; world/reefhouse.js asks
-    perform: (ev) => perform(ev),
-    setLit(n) { lit = Number.isInteger(n) ? Math.max(0, Math.min(M.LANTERN_COUNT, n)) : 0; goalCur = null; },
+    perform: (/** @type {MarloEv} */ ev) => perform(ev),
+    setLit(/** @type {number} */ n) { lit = Number.isInteger(n) ? Math.max(0, Math.min(M.LANTERN_COUNT, n)) : 0; goalCur = null; },
     get lit() { return lit; },
     // a step done by anyone in the room: the same effects as her own; the shell she was holding is gone from her mouth if it was the one just brought
-    credit(ev) {
+    credit(/** @type {MarloEv} */ ev) {
       const effect = perform(ev, { remote: true });
       if (!effect) return null;
       if (carrying !== null && M.shellBrought(progression?.state?.reef, carrying)) carrying = null;
@@ -434,7 +451,7 @@ export function createMarlo(ctx) {
       wobble = clock;
       return effect;
     },
-    update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = null, session = null, lift = 0) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {Pos3 | null} */ (null), camera = null, session = /** @type {MarloSession} */ (null), lift = 0) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
