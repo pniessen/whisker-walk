@@ -6,11 +6,11 @@
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
 import { buildRings } from '../fx.js';
-import { buildItemMesh, geometry } from '../itemmeshes.js';
+import { buildItemMesh, geometry, prismGeo } from '../itemmeshes.js';
 import { jobChild } from '../props.js';
-import { THREE } from '../tools.js';
+import { THREE, litMaterial } from '../tools.js';
 import { makePigeon } from './roofsacts.js';
-import { KITE_RUN, KITE_CHILD, EAVE, CHIMNEY_STACKS, WARM_STACK } from './roofsdata.js';
+import { KITE_RUN, KITE_CHILD, EAVE, CHIMNEY_STACKS, WARM_STACK, THIMBLE, LL_DROP } from './roofsdata.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -224,12 +224,98 @@ function chimneyEnding(ctx) {
   };
 }
 
+/** @typedef {{ scene?: { add(o: object): void }, reducedMotion?: boolean }} ThimbleCtx */
+/** @typedef {{ group: { position: { x: number, y: number, z: number, set(x: number, y: number, z: number): void }, visible: boolean }, place(x: number, y: number, z: number): void }} ThimbleActor */
+/** @typedef {{ reduced?: boolean, resumed?: boolean, cues?: { play(id: string, at: object, o: object): void }, cast?: { actors?: Map<string, ThimbleActor> } }} DropK */
+/** @typedef {{ k: DropK, a: ThimbleActor | null, wait: number, t: number, clinked: boolean }} DropF */
+/** @typedef {ThimbleActor & { call(): void, walkTo(p: object, speed?: number): void, update(dt: number): void, dispose(): void }} LeapActor */
+/** @typedef {{ reduced?: boolean, cues?: { play(id: string, at: object, o: object): void }, cast?: { adopt?(who: string): LeapActor | null }, actorCtx?: ThimbleCtx }} LeapEndCtx */
+// ---- the thimble (the Long Leap job) -----------------------------------------------------------------------------------------------
+// A small gold thimble (a tapered prism with a dome of a ball on top), big enough to glint from the tank's rim 6 m away. It is hidden until the pigeon drops it (fx roofs-thimble-drop),
+// and visible again on a resumed walk past step 1. place(x, y, z) moves it; the ending takes it away in the pigeon's beak.
+function makeThimble(/** @type {ThimbleCtx | undefined} */ actorCtx, /** @type {{ at?: { x: number, y: number, z: number } }} */ opts = {}) {
+  const group = new THREE.Group();
+  group.name = 'roofs-thimble';
+  group.userData.noMerge = true;
+  const mat = litMaterial(0xf0c050);
+  const body = new THREE.Mesh(prismGeo(8, 0.5, 0.7), mat);
+  body.scale.set(1, 1, 1);
+  const capGeo = prismGeo(8, 0.34, 0.2);
+  capGeo.translate(0, 0.42, 0); // the dome sits on the body's top (in the geometry: a group part, not a placed actor)
+  const cap = new THREE.Mesh(capGeo, mat);
+  for (const m of [body, cap]) { m.castShadow = false; m.userData.noCast = true; group.add(m); }
+  group.scale.setScalar(0.6);
+  const at = opts.at ?? THIMBLE;
+  group.position.set(at.x, at.y + 0.35, at.z);
+  group.visible = false;
+  actorCtx?.scene?.add(group);
+  let t = 0;
+  const reduced = !!actorCtx?.reducedMotion;
+  return {
+    group, voice: 'rattle',
+    walkTo() {}, lookAt() {}, faceTo() {}, sit() {}, call() {}, act() {},
+    place(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) { group.position.set(x, y, z); },
+    update(/** @type {number} */ dt) { t += dt; if (!reduced) group.rotation.y = t * 1.4; },
+    dispose() {
+      group.parent?.remove(group);
+      mat.dispose?.(); body.geometry.dispose(); cap.geometry.dispose();
+    },
+  };
+}
+// Step 1: the guide has flown over the lantern roof; as it lands there the thimble falls from its beak to the roof with a clink, and a twinkle stays on it. Reduced motion: it is just there.
+const thimbleDrop = {
+  enter(/** @type {DropK} */ k) {
+    const a = k.cast?.actors?.get('thimble') ?? null;
+    const there = !!k.resumed || !!k.reduced; // a resumed walk, or reduced motion: it is simply there
+    if (a) { a.group.visible = there; a.place(THIMBLE.x, THIMBLE.y + 0.35, THIMBLE.z); }
+    return { k, a, wait: 0, t: there ? 9 : -1, clinked: there };
+  },
+  update(/** @type {DropF} */ f, /** @type {number} */ dt) {
+    if (!f.a || f.clinked) return;
+    const g = f.k.cast?.actors?.get('guide');
+    f.wait += dt;
+    if (f.t < 0 && (!g || Math.hypot(g.group.position.x - LL_DROP.x, g.group.position.z - LL_DROP.z) < 0.8 || f.wait > 6)) { f.t = 0; f.a.group.visible = true; }
+    if (f.t < 0) return;
+    f.t += dt;
+    const u = Math.min(1, f.t / 1.2);
+    f.a.place(THIMBLE.x, THIMBLE.y + 0.35 + 2.85 * (1 - u * u), THIMBLE.z);
+    if (u >= 1) { f.clinked = true; f.k.cues?.play('chime', THIMBLE, { loop: false, volume: 0.7 }); }
+  },
+  exit() {},
+};
+// The finish: the guide flutters down to the thimble, takes it in its beak and wheels off with a happy coo.
+function longLeapEnding(/** @type {LeapEndCtx} */ ctx) {
+  const { reduced, cues } = ctx;
+  const guide = ctx.cast?.adopt?.('guide') ?? makePigeon(ctx.actorCtx, { look: 'guide', at: { x: LL_DROP.x, y: LL_DROP.y, z: LL_DROP.z }, yaw: 0 }, ctx);
+  const gem = ctx.cast?.adopt?.('thimble') ?? makeThimble(ctx.actorCtx, { at: THIMBLE });
+  gem.group.visible = true;
+  gem.place(THIMBLE.x, THIMBLE.y + 0.35, THIMBLE.z);
+  if (reduced) guide.group.position.set(THIMBLE.x - 1, THIMBLE.y, THIMBLE.z + 0.6);
+  else guide.walkTo({ x: THIMBLE.x - 1, y: THIMBLE.y, z: THIMBLE.z + 0.6 }, 3);
+  const leave = { x: THIMBLE.x + 7, y: THIMBLE.y + 3, z: THIMBLE.z + 2 };
+  let t = 0, took = false, off = false;
+  return {
+    update(/** @type {number} */ dt) {
+      t += dt;
+      guide.update(dt); gem.update(dt);
+      const there = reduced || Math.hypot(guide.group.position.x - (THIMBLE.x - 1), guide.group.position.z - (THIMBLE.z + 0.6)) < 0.05;
+      if (there && !took && t > 0.4) { took = true; gem.group.visible = false; guide.call(); cues?.play('call', THIMBLE, { loop: false, volume: 0.7 }); }
+      if (took && !off && t > 1.6) { off = true; guide.walkTo(leave, 4); cues?.play('call', THIMBLE, { loop: false, volume: 0.5 }); }
+      return took && t >= 2.8;
+    },
+    dispose() { guide.dispose(); gem.dispose(); },
+  };
+}
+
 let registered = false;
 export function registerRoofsProps() {
   if (registered) return;
   registered = true;
   registerActor('roofs-kite', makeKite);
   registerActor('roofs-child', makeChild);
+  registerActor('roofs-thimble', makeThimble);
+  registerStepFx('roofs-thimble-drop', thimbleDrop);
+  registerEnding('roofs-long-leap-coo', longLeapEnding);
   registerStepFx('roofs-gust', gust);
   registerStepFx('roofs-kite-taken', taken);
   registerStepFx('roofs-one-smoke', oneSmoke);
