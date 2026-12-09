@@ -1,14 +1,18 @@
+// The Pines camp and the clan camps: the one contract for the den fade, the map's camp marks and CAMP_LOOKS
+// (the test diet, step 8; docs/test-diet.md). A new pass adds rows to the tables here, not a new test file.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
-// polish-camps3: each clan's camp in its own colours (CAMP_LOOKS), with no new
-// vertices, meshes or Math.random draws. The headless canvas stub every world
-// test uses (see test/camp.test.js).
 stubCanvasDocument();
-
 const { addCamp, CAMP_LOOKS, campLook, campDressing, RING_CLUMP_TRIS, RING_LEAF_FIRST, RING_BERRY_TRIS, caneTris, HIGHROCK_TRIS, NEST_TRIS } = await import('../src/world/camp.js');
 const { gorgeGround } = await import('../src/world/gorgeshape.js');
+const { campLayout } = await import('../src/world/camplayout.js');
+const { ROCK } = await import('../src/placestory/longdry/pinesground.js');
+const { createTreeFade, findFadeOccluders } = await import('../src/treefade.js');
+const { CLAN_COLOURS } = await import('../src/clancast.js');
+const { LAND } = await import('../src/territories.js');
+const { CAMP_MARK } = await import('../src/ui/territorymap.js');
 
 const CAMPS = ['woods', 'river', 'moor', 'pines'];
 const ALL = [...CAMPS, 'gorge'];
@@ -28,10 +32,14 @@ const BASE_VERTS = {
   gorge: { campBedding: 1620, campRock: 3 * HIGHROCK_TRIS },
 };
 
+const built = new Map(); // each camp is built once; the rows below only read it
 const build = (a) => {
-  const scene = new THREE.Scene();
-  addCamp(scene, a === 'gorge' ? { colliders: [], ground: gorgeGround() } : { colliders: [] }, a);
-  return scene;
+  if (!built.has(a)) {
+    const scene = new THREE.Scene();
+    addCamp(scene, a === 'gorge' ? { colliders: [], ground: gorgeGround() } : { colliders: [] }, a);
+    built.set(a, scene);
+  }
+  return built.get(a);
 };
 const distinct = (xs) => new Set(xs).size === xs.length;
 const lin = (hex) => new THREE.Color(hex);
@@ -317,7 +325,141 @@ describe('CAMP_LOOKS', () => {
 
   it('the same camp twice is the same colours', () => {
     const a = build('moor').getObjectByName('campRing').geometry.attributes.color.array;
-    const b = build('moor').getObjectByName('campRing').geometry.attributes.color.array;
+    const sc = new THREE.Scene();
+    addCamp(sc, { colliders: [] }, 'moor');
+    const b = sc.getObjectByName('campRing').geometry.attributes.color.array;
     expect(Array.from(a)).toEqual(Array.from(b));
   }, 120_000);
+});
+
+// ---------- the den and the camera (was campdenfade.test.js) ----------
+function pinesScene() {
+  const scene = new THREE.Scene();
+  addCamp(scene, { colliders: [] }, 'pines');
+  return scene;
+}
+
+describe('the Pines camp den and the camera', () => {
+  it('is tagged for the camera fade, placed at the den, with its mesh still drawn at the den', () => {
+    const scene = pinesScene();
+    const L = campLayout('pines');
+    const entries = findFadeOccluders(scene);
+    const e = entries.find((q) => q.obj.name === 'campDen');
+    expect(e).toBeTruthy();
+    expect(Math.hypot(e.x - L.den.x, e.z - L.den.z)).toBeLessThan(1e-6);
+    const box = new THREE.Box3().setFromObject(e.obj);
+    expect(Math.abs((box.min.x + box.max.x) / 2 - L.den.x)).toBeLessThan(0.3);
+    expect(Math.abs((box.min.z + box.max.z) / 2 - L.den.z)).toBeLessThan(0.3);
+    expect(e.top).toBeGreaterThan(L.den.r * 0.8);
+  });
+
+  it('lies on the camera line behind the kittens\' rock, and fades there', () => {
+    const scene = pinesScene();
+    const L = campLayout('pines');
+    // the den is within a cat-length of the rock's south side line (x), 2 m behind the rock
+    expect(Math.abs(L.den.x - ROCK.x)).toBeLessThan(0.5);
+    expect(L.den.z - ROCK.z).toBeGreaterThan(1.5);
+    const fade = createTreeFade(findFadeOccluders(scene));
+    const cam = new THREE.PerspectiveCamera(60, 1, 0.1, 500);
+    cam.position.set(ROCK.x, 0.9, L.den.z + 1.4); // low, south of the den, looking north at the rock
+    fade.update(1, cam, { x: ROCK.x, y: 0.35, z: ROCK.z });
+    const den = scene.getObjectByName('campDen');
+    expect(fade.faded().has(den)).toBe(true);
+  });
+});
+
+describe('the den and the real follow camera at the kittens\' rock (390 x 844)', () => {
+  it('is faded, from every heading and zoom, while it would fill the lower screen', async () => {
+    const { createPlayer } = await import('../src/player.js');
+    const scene = pinesScene();
+    const den = scene.getObjectByName('campDen');
+    const fade = createTreeFade(findFadeOccluders(scene));
+    const camera = new THREE.PerspectiveCamera(70, 390 / 844, 0.1, 300);
+    const player = createPlayer(camera, { addEventListener() {} }, { headless: true });
+    const cat = new THREE.Group();
+    cat.position.set(ROCK.x, 0.155, ROCK.z);
+    player.setAvatar(cat, 3.5);
+    const pos = den.geometry.attributes.position;
+    const v = new THREE.Vector3();
+    for (const zoom of [0.5, 1, 1.5]) for (const yaw of [0, 0.5, -0.5, 1.5, 3.14]) {
+      player.setViewYaw(yaw);
+      player.setCameraZoom(zoom, { instant: true });
+      player.enable();
+      for (let i = 0; i < 5; i++) player.update(1 / 60, [], { minX: -999, maxX: 999, minZ: -999, maxZ: 999 }, []);
+      camera.updateMatrixWorld(true);
+      let low = 0;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(den.matrixWorld).project(camera);
+        if (v.z > -1 && v.z < 1 && Math.abs(v.x) < 1 && v.y < -0.2) low++;
+      }
+      for (let i = 0; i < 20; i++) fade.update(0.1, camera, { x: ROCK.x, y: 0.35, z: ROCK.z });
+      // either it does not reach the bottom 40% of the screen, or it is faded
+      expect(low === 0 || fade.faded().has(den), `zoom ${zoom} yaw ${yaw}`).toBe(true);
+    }
+  });
+
+  it('comes back when she leaves', () => {
+    const scene = pinesScene();
+    const den = scene.getObjectByName('campDen');
+    const fade = createTreeFade(findFadeOccluders(scene));
+    const cam = new THREE.PerspectiveCamera(70, 390 / 844, 0.1, 300);
+    cam.position.set(ROCK.x, 3, ROCK.z + 4.4);
+    fade.update(1, cam, { x: ROCK.x, y: 0.35, z: ROCK.z });
+    expect(fade.faded().has(den)).toBe(true);
+    cam.position.set(ROCK.x, 3, ROCK.z - 20);
+    for (let i = 0; i < 10; i++) fade.update(0.1, cam, { x: ROCK.x, y: 0.35, z: ROCK.z - 15 });
+    expect(fade.faded().has(den)).toBe(false);
+  });
+});
+
+// ---------- the camp marks on the territory map (was campmarks.test.js) ----------
+function lum(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  const c = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((x) => {
+    const s = x / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+const contrast = (a, b) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+
+describe('camp marks on the territory map', () => {
+  for (const [clan, colour] of Object.entries(CLAN_COLOURS)) {
+    it(`${clan}'s dome (${colour}) stands out from its badge`, () => {
+      expect(contrast(colour, CAMP_MARK.badge)).toBeGreaterThanOrEqual(3);
+    });
+    it(`${clan}'s badge edge stands out from its own land (${LAND[clan]})`, () => {
+      expect(contrast(CAMP_MARK.edge, LAND[clan])).toBeGreaterThanOrEqual(3);
+    });
+    it(`the mine and ally rings have an edge that reads on ${clan}'s land`, () => {
+      expect(contrast(CAMP_MARK.ringEdge, LAND[clan])).toBeGreaterThanOrEqual(3);
+      // and the gold and white rings themselves read against that edge
+      expect(contrast(CAMP_MARK.mine, CAMP_MARK.ringEdge)).toBeGreaterThanOrEqual(3);
+      expect(contrast(CAMP_MARK.ally, CAMP_MARK.ringEdge)).toBeGreaterThanOrEqual(3);
+    });
+  }
+});
+
+describe('camp mark markup', async () => {
+  const { renderWorldMapHtml } = await import('../src/ui/territorymap.js');
+  const { WORLD, COAST } = await import('../src/worldmap.js');
+  it('draws ring edge, ring, badge, then the dome, in that order', () => {
+    // A hand-built model region is enough: campHtml only reads r.camp.
+    const html = renderWorldMapHtml({
+      world: WORLD, coast: COAST, gateways: [],
+      regions: [{ id: 'pines', x: 300, y: 200, r: 120, status: 'built', areaId: 'pines', name: 'Pines', line: '',
+        camp: { x: 300, y: 200, color: CLAN_COLOURS.pines, mine: true, ally: false } }],
+      river: [[0, 0], [10, 10], [20, 0]], lake: [[0, 0], [10, 10], [20, 0]], pond: { x: 0, y: 0, r: 1 },
+      paths: {}, bridge: [[0, 0], [1, 1]], island: { status: 'soon', outline: [[0, 0], [1, 1], [2, 0]], name: 'i', line: '' },
+      star: { x: 0, y: 0 },
+    });
+    const g = html.slice(html.indexOf('<g class="tm-camp'));
+    const order = ['tm-camp-ring-edge', 'tm-camp-ring"', 'tm-camp-badge', 'tm-camp-dome'].map((c) => g.indexOf(c));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(g).toContain(`stroke="${CAMP_MARK.mine}"`);
+  });
 });
