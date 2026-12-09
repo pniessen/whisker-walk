@@ -1,5 +1,4 @@
 {
-  "src/game/crossing.js::createCrossing": 393,
   "src/game/walk.js::createWalkLifecycle": 945,
   "src/game/walk.js::startWalk": 346
 }
