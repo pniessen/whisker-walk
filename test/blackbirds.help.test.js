@@ -178,6 +178,17 @@ describe('the meow help', () => {
     expect(cardHint.text).toBe('');
     b.end();
   });
+  it('a fourth and fifth meow in the window do not open the card again (review 2026-12-09)', () => {
+    expect(thirdAsk([1, 2, 3, 4])).toBe(false);
+    const b = start({ step: 1, slot: [dayStamp() - 1 || 255] });
+    const opened = [];
+    b.session.storyCard = { dispose() {}, open() { opened.push(1); } };
+    b.session.cat.position.set(P.OAK.x, 0, P.OAK.z + 5);
+    b.session.story.update(DT, 1, b.session.cat.position);
+    for (let i = 0; i < 5; i++) b.session.story.meow(b.session.cat.position);
+    expect(opened).toHaveLength(1);
+    b.end();
+  });
   it('the first and second meow never open the card', () => {
     const b = start({ step: 1, slot: [dayStamp() - 1 || 255] });
     let n = 0;

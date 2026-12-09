@@ -146,7 +146,7 @@ describe('the TV words that start-up carries', () => {
 describe('the Sound & controls switch', () => {
   it('homebase draws set-tv-mode with its words, and wires it to onTvChange (source check)', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readSource('src/ui/homebase.js');
+    const src = readSource('src/ui/homebase.js') + readSource('src/ui/homebaseclick.js') + readSource('src/ui/hometogetherclick.js') + readSource('src/ui/homesettingsclick.js');
     expect(src).toMatch(/tvOn: !!\(tvState\.on \|\| tvState\.pending\)/);
     expect(readSource('src/ui/settingsadvanced.js')).toContain("settingsSwitchHtml('set-tv-mode', tvOn, tutorialLine('pad.settings.tv'))");
     expect(src).toMatch(/e\.target\.id === 'set-tv-mode'[\s\S]{0,200}onTvChange\?\.\(/);

@@ -26,7 +26,7 @@
 // perch or a light, and it never touches the walk's save.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 import { hash01 } from './builder.js';
 import * as P from './lighthouseplan.js';
 import { wonderFor, drawWonder, WONDER_TRIS, STRIKES, THUNDER_LAG } from './lighthousewonders.js';
@@ -172,7 +172,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
   const W = wx ?? { storm: 0, fog: 0, sunset: 0, stars: 0 }; // the weather's state (lighthouseweather.js), read each frame
   const low = tier?.name === 'low';
   const TN = tone && tone.length === 3 ? tone : [1, 1, 1]; // the hour's colour (lighthouseday.js): the glints, sheen and lanterns follow the same clock as the sky
-  const glintCol = new THREE.Color(GOLD.r * TN[0], GOLD.g * TN[1], GOLD.b * TN[2]);
+  const sunGlint = new THREE.Color(deco(0xffc870, 0xeef5ff)); const glintCol = new THREE.Color(sunGlint.r * TN[0], sunGlint.g * TN[1], sunGlint.b * TN[2]);
   const still = !!reducedMotion;
   const critters = createCritters({ low, still, crabsOff });
   const nGulls = low ? GULLS_LOW : GULLS_HIGH;
@@ -424,7 +424,7 @@ export function createLighthouseAlive({ scene, reducedMotion = false, tier = nul
     const cpA = sound?.caps; const gkA = cpA ? cpA.gk() : 1; const sE = cpA ? cpA.k('surprise') : 1; let shipLit = 0; // pass 10: shared caps (glow budget; the surprise is the last of the event rule)
     if (cpA) cpA.glow('lanterns', 0.1 + 0.15 * night + 0.2 * W.fog);
     // glints: each a flat diamond that flares and fades (gold and brighter at sunset, pale blue-green on a starry night)
-    glintCol.setRGB(GOLD.r * TN[0], GOLD.g * TN[1], GOLD.b * TN[2]).lerp(GLINT_STAR, W.stars * 0.85);
+    glintCol.setRGB(sunGlint.r * TN[0], sunGlint.g * TN[1], sunGlint.b * TN[2]).lerp(GLINT_STAR, W.stars * 0.85);
     for (const g of glints) {
       const k = still ? 0.35 : Math.max(0, Math.sin(t * g.rate + g.ph)) ** 3;
       const r = g.r * (0.55 + 0.6 * k);
