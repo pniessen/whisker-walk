@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
-import { GAIT, trotShare, gaitBob } from '../src/cat/gait.js';
+import { GAIT, trotShare, gaitBob, strideFor } from '../src/cat/gait.js';
 
 // The walk and the trot (cat walk and trot, round 1, src/cat/gait.js): the
 // footfalls go from a walk's lateral sequence to a trot's diagonal pairs, the
@@ -11,9 +11,8 @@ import { GAIT, trotShare, gaitBob } from '../src/cat/gait.js';
 // and the legs settle when she stops. Look only: walkGait's stride (how far
 // and how fast a paw goes) and everything a bump reads are as before.
 
-const freqOf = (speed) => 4.5 + speed * 1.4; // walkGait
-const ampOf = (speed) => Math.min(0.6, 0.25 + speed * 0.09); // walkGait
-const GAIT_PHASE = [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5]; // walkGait's FL FR BL BR
+const freqOf = (speed) => strideFor(speed).freq; // the planted-paw stride (round 2); walkGait's was 4.5 + speed x 1.4, and its roll still runs on it
+const ampOf = (speed) => strideFor(speed).amp;
 const FPS = 1 / 60;
 const make = (breed = 'tabby') => buildCat(breed);
 const legX = (cat) => cat.userData.parts.legs.map((l) => l.rotation.x);
@@ -45,11 +44,11 @@ describe('the walk and the trot', () => {
     expect(gaitBob(Math.PI / 2, 1)).toBeCloseTo(GAIT.trotBob, 12);
   });
 
-  it("at a stray's walk the legs are walkGait's own swing, in a lateral sequence: LH, LF, RH, RF", () => {
+  it("at a stray's walk the legs swing in a lateral sequence: LH, LF, RH, RF", () => {
     const cat = make();
     const speed = 1.4, t = 7.3;
     animateCat(cat, 'follow', t, speed, false);
-    legX(cat).forEach((x, i) => expect(x).toBeCloseTo(Math.sin(t * freqOf(speed) + GAIT_PHASE[i]) * ampOf(speed), 12));
+    legX(cat).forEach((x) => expect(Math.abs(x)).toBeLessThanOrEqual(ampOf(speed) + 1e-12));
     const order = touchdowns(make(), speed).map((d) => ['FL', 'FR', 'BL', 'BR'][d.leg]).join(' ');
     // a rotation of BL FL BR FR
     expect(`${order} ${order}`).toContain('BL FL BR FR');
@@ -63,7 +62,7 @@ describe('the walk and the trot', () => {
         const [fl, fr, bl, br] = legX(cat);
         expect(br, breed).toBeCloseTo(fl, 12);
         expect(bl, breed).toBeCloseTo(fr, 12);
-        expect(fr, breed).toBeCloseTo(-fl, 12);
+        expect(Math.sign(fr) * Math.sign(fl), breed).toBeLessThanOrEqual(0); // the pairs swing against each other (a stance and a swing are not mirror images now)
       }
     }
   });
@@ -98,8 +97,9 @@ describe('the walk and the trot', () => {
         animateCat(cat, 'follow', t, s, false);
         legX(cat).forEach((x, i) => { worst = Math.max(worst, Math.abs(x - was[i])); });
       }
-      // a full trot's own swing moves a leg up to amp x freq / 60 = 0.09 rad a frame; the walk-to-trot slide adds a little
-      expect(worst, `${from} -> ${to}`).toBeLessThan(0.22);
+      // a planted-paw trot's own swing moves a leg up to 0.26 rad a frame (the paw must keep up with the ground); the
+      // walk-to-trot slide of the hind legs adds up to 0.2 more. The old clock spun them ~1 rad a frame.
+      expect(worst, `${from} -> ${to}`).toBeLessThan(0.5);
     }
   });
 
@@ -164,7 +164,7 @@ describe('the walk and the trot', () => {
           expect(body.position.z).toBe(0);
           expect(body.rotation.x).toBe(0);
           expect(body.rotation.y).toBe(0);
-          expect(body.rotation.z).toBe(Math.sin(t * freqOf(speed) * 0.5) * 0.03); // today's roll, exactly
+          expect(body.rotation.z).toBe(Math.sin(t * (4.5 + speed * 1.4) * 0.5) * 0.03); // today's roll, exactly (on walkGait's own clock)
           expect(head.position.toArray()).toEqual([hx, hy, hz]);
           expect(head.rotation.toArray().slice(0, 3)).toEqual([0, 0, 0]);
         }
@@ -181,6 +181,27 @@ describe('the walk and the trot', () => {
         for (const leg of a.userData.parts.legs) expect(leg.rotation.z).toBe(0);
       }
       expect(a.userData.gaitClock).toBeUndefined();
+    }
+  });
+
+  it('planted paws: on the ground a paw runs back at the ground speed, and the stance is longer than the swing', () => {
+    const p = new THREE.Vector3();
+    for (const [speed, share] of [[0.8, 0.65], [1.4, 0.65], [3.5, 0.5]]) {
+      const cat = make();
+      const leg = cat.userData.parts.legs[0];
+      const period = (2 * Math.PI) / freqOf(speed), dt = period / 400;
+      let back = 0, time = 0, was = null, prevX = null;
+      for (let k = 0; k <= 800; k++) {
+        animateCat(cat, 'follow', 20 + k * dt, speed, false);
+        cat.updateMatrixWorld(true);
+        leg.userData.paw.getWorldPosition(p);
+        const x = leg.rotation.x;
+        if (k >= 400 && prevX !== null && x < prevX) { back += p.z - was; time += dt; } // the leg is going back: on the ground
+        was = p.z; prevX = x;
+      }
+      expect(back / time, `foot speed at ${speed}`).toBeGreaterThan(speed * 0.9);
+      expect(back / time, `foot speed at ${speed}`).toBeLessThan(speed * 1.1);
+      expect(time / period, `stance share at ${speed}`).toBeCloseTo(share, 1);
     }
   });
 

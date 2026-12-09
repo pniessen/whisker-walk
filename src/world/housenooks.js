@@ -97,12 +97,12 @@
 import { hash01 } from './builder.js';
 import { HOUSE_LEVELS, WALL_H } from './houseplan.js';
 
-const lvl = (id) => HOUSE_LEVELS.find((l) => l.id === id).y;
+const lvl = (/** @type {string} */ id) => HOUSE_LEVELS.find((/** @type {{ id: string, y: number }} */ l) => l.id === id).y;
 const CELLAR = lvl('cellar'), UP = lvl('upstairs'), ATTIC = lvl('attic');
 const SALT = 0x6b13;
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const sst = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const TAU = Math.PI * 2;
-const frac = (v) => v - Math.floor(v);
+const frac = (/** @type {number} */ v) => v - Math.floor(v);
 
 export const NOOKS = Object.freeze({
   tank: Object.freeze({ x: 18.0, z: 11.675, y: 0, glass: 11.41, half: 0.42, near: 3.4, reach: 9 }), // the front glass of the living room's tank, 1.2 m wide (housewingplan 'living-tank')
@@ -168,16 +168,16 @@ export const NOOKS = Object.freeze({
   pin: Object.freeze({ x: 1.62, z: -13.25, y: UP + 0.62, reach: 7, near: 2.6 }), // in a cup on the bedside table (0.62 m)
   fade: 1.5, spacing: 0.6,
 });
-const near = (c, y0, x, z, r) => !!c && Number.isFinite(c.y) && Math.abs(c.y - y0) < 1.7 && Math.hypot(c.x - x, c.z - z) < r;
+const near = (/** @type {{ x: number, y: number, z: number } | null | undefined} */ c, /** @type {number} */ y0, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => !!c && Number.isFinite(c.y) && Math.abs(c.y - y0) < 1.7 && Math.hypot(c.x - x, c.z - z) < r;
 
 // kinds drawn with the voice's crisp round cell (pass 17: they have a clear shape); the rest stay soft
 // the shapes: 1 crisp round, 2 crisp bevelled square, 3 crisp star (pass 22; the voice's atlas cells)
 const SQUARE = /^(cradBase|hamBase|hgCap|lamp(Base|Cap)|met(Base|Body)|sold(Body|Drum|Hat)|train(Boiler|Cab|Car)|jackBox|trunkFlap|cake(Base|Top)|globeShip|robot(Body|Head|Foot)|candleJar|book(Cover|Spine)|snow(Base|House)|block|toastSlice|toasterBody|bootLeg|bootToe)/, STAR = /^(bookSpark|mobStar|trunkCoin|dreamStar|meteorHead)/;
 const HARD = /^(meteorTail|cake(Plate|Flame)|globeSail|robot(Eye|Key|Ant)|candle(Wax|Flame)|book(Page|Mark|Line)|snowFlake|teddy|sold(Head|Stick)|spid|wren|clk|crad(Bar|Post|Ball)|ham(Ring|Body|Belly|Head|Nose|Ear|Leg)|hg(Glass|Sand|Stream)|lampBlob|metTop|metRod|metWeight|train(Chimney|Puff)|knit|larva|kettle(Lid|Wisp)|jack(Spring|Head|Hat|Nose)|trunkGlow|cup(Body|Saucer|Handle)|dream(Trail|Cloud)|mouse(Head|Ear|Nose|Eye)|mobHub|mobString|pie(Tin|Crust|Fill|Lat)|snail(Shell|Swirl|Body|Tail|Stalk)|bunnyEar|bee(Body|Stripe)|boat|bloon(Body|Knot|String)|owl(Eye|Pupil|Beak|Ear|Belly|Feather)|mothBody|top(Body|Band|Knob|Tip)|cricket|pin(Vane|Hub|Stick)|egg|chick|yarn|letter|note|block|bloom)/;
 // the ambient things that are on while she is near: [kind, level, reach (NOOKS' own when left out)]
-const AMB = [['tank', 0], ['bath', UP], ['worm', 0], ['friend', CELLAR, 10], ['lady', 0], ['jar', CELLAR], ['bat', ATTIC], ['drip', CELLAR], ['owl', 0], ['egg', 0], ['note', 0, 7], ['tower', UP, 8], ['bloom', 0, 8], ['meteor', ATTIC, 7], ['cake', 0, 7], ['snow', UP], ['candle', 0], ['globe', 0], ['jack', UP, 7], ['teddy', UP], ['train', UP, 7], ['knit', 0], ['larva', 0], ['kettle', 0], ['sold', ATTIC], ['spid', CELLAR], ['wren', 0], ['met', 0], ['hg', 0], ['lamp', UP], ['crad', 0], ['ham', 0], ['clk', UP], ['trunk', ATTIC, 7], ['dream', UP, 7], ['cup', 0], ['toast', 0, 7], ['mobile', UP], ['pin', UP], ['pie', 0], ['snail', 0]];
+const AMB = /** @type {[string, number, number?][]} */ ([['tank', 0], ['bath', UP], ['worm', 0], ['friend', CELLAR, 10], ['lady', 0], ['jar', CELLAR], ['bat', ATTIC], ['drip', CELLAR], ['owl', 0], ['egg', 0], ['note', 0, 7], ['tower', UP, 8], ['bloom', 0, 8], ['meteor', ATTIC, 7], ['cake', 0, 7], ['snow', UP], ['candle', 0], ['globe', 0], ['jack', UP, 7], ['teddy', UP], ['train', UP, 7], ['knit', 0], ['larva', 0], ['kettle', 0], ['sold', ATTIC], ['spid', CELLAR], ['wren', 0], ['met', 0], ['hg', 0], ['lamp', UP], ['crad', 0], ['ham', 0], ['clk', UP], ['trunk', ATTIC, 7], ['dream', UP, 7], ['cup', 0], ['toast', 0, 7], ['mobile', UP], ['pin', UP], ['pie', 0], ['snail', 0]]); const NOOKS_BY = /** @type {Record<string, { x: number, z: number, reach: number }>} */ (/** @type {unknown} */ (NOOKS));
 const BKX = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]; // the book's gold cross: centre and four arms
-const lin = (c) => c.map((v) => v ** 2.2); // the points' vertex colours are linear
+const lin = (/** @type {number[]} */ c) => c.map((v) => v ** 2.2); // the points' vertex colours are linear
 const ORANGE = lin([1, 0.55, 0.15]), ORANGE2 = lin([0.95, 0.35, 0.12]), GOLDF = lin([1, 0.88, 0.3]), GOLDF2 = lin([0.9, 0.7, 0.15]), BUBBLE = lin([0.86, 0.97, 1]);
 const IRIS = [lin([0.78, 0.95, 1]), lin([1, 0.82, 0.95]), lin([0.86, 1, 0.84]), lin([1, 0.96, 0.7])];
 const WORM = lin([0.42, 0.85, 0.22]), WORMH = lin([0.7, 0.95, 0.3]), WHITE = lin([1, 1, 1]);
@@ -218,15 +218,15 @@ const FACE = lin([0.5, 0.48, 0.5]), EAR = lin([0.32, 0.3, 0.34]), EYE = lin([0.5
 // how many of each, by rung (high, low, lite)
 const COUNTS = { fishA: [2, 2, 2], fishB: [2, 0, 0], tankBubbles: [4, 3, 2], bathBubbles: [6, 4, 2], worm: [4, 4, 0], wormEyes: [2, 1, 0], plane: [4, 4, 3], friend: [5, 4, 0], duck: [3, 3, 2], lady: [2, 2, 1], fly: [3, 3, 2], jar: [4, 3, 2], rain: [5, 5, 3], bat: [9, 3, 0], drip: [3, 3, 2], snail: [6, 4, 2], ball: [2, 2, 1], marble: [2, 2, 1], hummer: [5, 4, 3], frog: [4, 3, 3], pie: [10, 8, 5], bunny: [8, 6, 0], bee: [4, 3, 2], boat: [5, 4, 3], balloon: [6, 4, 2], owl: [9, 6, 0], top: [3, 3, 0], cricket: [5, 4, 2], pin: [6, 5, 3], moth: [2, 2, 0], feather: [1, 1, 0], egg: [8, 6, 0], yarn: [5, 3, 0], letter: [3, 2, 0], note: [9, 6, 0], block: [4, 4, 0], bloom: [12, 10, 0], toast: [6, 5, 0], boot: [12, 12, 0], mobile: [7, 5, 0], jack: [7, 6, 0], trunk: [8, 8, 0], dream: [5, 4, 0], cup: [5, 4, 0], meteor: [4, 4, 0], cake: [7, 6, 0], globe: [3, 3, 0], robot: [9, 7, 0], candle: [5, 4, 2], book: [19, 13, 0], snow: [6, 5, 3], teddy: [9, 8, 0], train: [8, 6, 0], larva: [7, 5, 0], kettle: [4, 3, 0], sold: [6, 5, 0], spid: [6, 5, 0], wren: [6, 5, 0], clk: [8, 7, 0], met: [7, 5, 0], hg: [7, 6, 0], lamp: [7, 6, 0], crad: [11, 8, 0], ham: [16, 12, 0], knit: [9, 8, 0] };
 
-const T = (list, dur = 0.06) => Object.freeze(list.map(([freq, at]) => Object.freeze({ freq, at, dur })));
+const T = (/** @type {number[][]} */ list, dur = 0.06) => Object.freeze(list.map(([freq, at]) => Object.freeze({ freq, at, dur })));
 const POP = T([[2093, 0]], 0.04), WHEE = T([[784, 0], [988, 0.14], [880, 0.3]], 0.1), BLIP = T([[1318, 0], [1760, 0.06]], 0.04), MEW = T([[1175, 0], [1568, 0.18], [1318, 0.34]], 0.14), PIP = T([[1568, 0], [1976, 0.08]], 0.05);
 export const PLANE_TUNE = WHEE, MEW_TUNE = MEW;
 
 /** the slots, cut to the rung: { kind, k, bx, by, bz, size, rgb, g, fl, fw }. Pure. */
 export function nooksPlan(rung = 0) {
-  const out = [];
-  const add = (kind, k, bx, by, bz, size, rgb, g, fl = 0, fw = 6) => out.push({ kind, k, bx, by, bz, size, rgb, g, fl, fw, hard: STAR.test(kind) ? 3 : SQUARE.test(kind) ? 2 : HARD.test(kind) ? 1 : 0 });
-  const rows = (list, n, x, y, z, g = /** @type {(kd: string) => number} */ (() => 1)) => list.flatMap((e) => e[1].map ? e[1].map((k) => [e[0], k, e[2], e[3]]) : [e]).slice(0, n).forEach(([kd, k, c, size]) => add(kd, k, x, y, z, size, c, g(kd)));
+  const out = /** @type {import('../types/housenooks.js').NookSlot[]} */ ([]);
+  const add = (/** @type {string} */ kind, /** @type {number} */ k, /** @type {number} */ bx, /** @type {number} */ by, /** @type {number} */ bz, /** @type {number} */ size, /** @type {number[]} */ rgb, /** @type {number} */ g, fl = 0, fw = 6) => out.push(/** @type {import('../types/housenooks.js').NookSlot} */ ({ kind, k, bx, by, bz, size, rgb, g, fl, fw, hard: STAR.test(kind) ? 3 : SQUARE.test(kind) ? 2 : HARD.test(kind) ? 1 : 0 }));
+  const rows = (/** @type {(string | number | number[])[][]} */ list, /** @type {number} */ n, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, g = /** @type {(kd: string) => number} */ (() => 1)) => list.flatMap((e) => Array.isArray(e[1]) ? e[1].map((k) => [e[0], k, e[2], e[3]]) : [e]).slice(0, n).forEach(([kd, k, c, size]) => add(/** @type {string} */ (kd), /** @type {number} */ (k), x, y, z, /** @type {number} */ (size), /** @type {number[]} */ (c), g(/** @type {string} */ (kd))));
   const T0 = NOOKS.tank, B = NOOKS.bath, W = NOOKS.worm, F = NOOKS.friend;
   add('fishBody', 0, T0.x, 0.9, T0.glass, 0.8, ORANGE, 1); add('fishTail', 0, T0.x, 0.9, T0.glass, 0.52, ORANGE2, 1);
   if (COUNTS.fishB[rung]) { add('fishBody', 1, T0.x, 0.8, T0.glass, 0.58, GOLDF, 1); add('fishTail', 1, T0.x, 0.8, T0.glass, 0.4, GOLDF2, 1); }
@@ -250,12 +250,12 @@ export function nooksPlan(rung = 0) {
   for (let i = 0; i < COUNTS.rain[rung]; i++) add('rain', i, NOOKS.rain.x0, 0.04, NOOKS.rain.z, 1.5, ARCS[COUNTS.rain[rung] < 5 ? i * 2 : i], 0.75);
   const BT = NOOKS.bat, DR = NOOKS.drip, SN = NOOKS.snail, BL = NOOKS.ball, MB = NOOKS.marble;
   rows([['batBody', 0, BATC, 0.8], ['batWing', 0, BATW, 0.7], ['batWing', 1, BATW, 0.7], ['batEye', 0, BATE, 0.24], ['batEye', 1, BATE, 0.24], ['batMid', 0, BATW, 0.6], ['batMid', 1, BATW, 0.6], ['batTip', 0, BATTIP, 0.46], ['batTip', 1, BATTIP, 0.46]], COUNTS.bat[rung], BT.x, ATTIC + BT.hang, BT.z);
-  [['dripDrop', DROP, 1.05, 1], ['dripRing', DROP, 0.9, 0.7], ['dripRing', DROP, 0.9, 0.7]].slice(0, COUNTS.drip[rung]).forEach(([kd, c, z, g], i) => add(kd, Math.max(0, i - 1), DR.x, CELLAR + 0.03, DR.z, z, c, g));
-  [['snailShell', SHELL, 1.0, 1], ['snailBody', SNAILB, 0.7, 1], ['snailStalk', SNAILB, 0.2, 1], ['snailStalk', SNAILB, 0.2, 1], ['snailSwirl', SWIRL, 0.38, 1], ['snailTail', SNAILB, 0.46, 1]].slice(0, COUNTS.snail[rung]).forEach(([kd, c, z, g], i) => add(kd, kd === 'snailStalk' ? i - 2 : 0, SN.x, SN.y, SN.z, z, c, g));
-  [['ballBody', BALL, 0.9, 1], ['ballStripe', STRIPE, 0.38, 1]].slice(0, COUNTS.ball[rung]).forEach(([kd, c, z, g], i) => add(kd, i, 0, 0, BL.z0, z, c, g));
-  [['marble', MARB, 0.5, 1], ['marbleGlint', STRIPE, 0.18, 1]].slice(0, COUNTS.marble[rung]).forEach(([kd, c, z, g], i) => add(kd, i, MB.x0, 0.1, MB.z, z, c, g));
+  /** @type {[string, number[], number, number][]} */ ([['dripDrop', DROP, 1.05, 1], ['dripRing', DROP, 0.9, 0.7], ['dripRing', DROP, 0.9, 0.7]]).slice(0, COUNTS.drip[rung]).forEach(([kd, c, z, g], i) => add(kd, Math.max(0, i - 1), DR.x, CELLAR + 0.03, DR.z, z, c, g));
+  /** @type {[string, number[], number, number][]} */ ([['snailShell', SHELL, 1.0, 1], ['snailBody', SNAILB, 0.7, 1], ['snailStalk', SNAILB, 0.2, 1], ['snailStalk', SNAILB, 0.2, 1], ['snailSwirl', SWIRL, 0.38, 1], ['snailTail', SNAILB, 0.46, 1]]).slice(0, COUNTS.snail[rung]).forEach(([kd, c, z, g], i) => add(kd, kd === 'snailStalk' ? i - 2 : 0, SN.x, SN.y, SN.z, z, c, g));
+  /** @type {[string, number[], number, number][]} */ ([['ballBody', BALL, 0.9, 1], ['ballStripe', STRIPE, 0.38, 1]]).slice(0, COUNTS.ball[rung]).forEach(([kd, c, z, g], i) => add(kd, i, 0, 0, BL.z0, z, c, g));
+  /** @type {[string, number[], number, number][]} */ ([['marble', MARB, 0.5, 1], ['marbleGlint', STRIPE, 0.18, 1]]).slice(0, COUNTS.marble[rung]).forEach(([kd, c, z, g], i) => add(kd, i, MB.x0, 0.1, MB.z, z, c, g));
   const HM = NOOKS.hummer, FR = NOOKS.frog, PI = NOOKS.pie, BN = NOOKS.bunny;
-  [['hummerBody', HUMB, 0.7, 1], ['hummerWing', HUMW, 0.6, 0.8], ['hummerWing', HUMW, 0.6, 0.8], ['hummerThroat', HUMT, 0.36, 1], ['hummerBill', HUMBILL, 0.2, 1]].slice(0, COUNTS.hummer[rung]).forEach(([kd, c, z, g], i) => add(kd, kd === 'hummerWing' ? i - 1 : 0, HM.x, HM.y, HM.z, z, c, g));
+  /** @type {[string, number[], number, number][]} */ ([['hummerBody', HUMB, 0.7, 1], ['hummerWing', HUMW, 0.6, 0.8], ['hummerWing', HUMW, 0.6, 0.8], ['hummerThroat', HUMT, 0.36, 1], ['hummerBill', HUMBILL, 0.2, 1]]).slice(0, COUNTS.hummer[rung]).forEach(([kd, c, z, g], i) => add(kd, kd === 'hummerWing' ? i - 1 : 0, HM.x, HM.y, HM.z, z, c, g));
   rows([['frogBody', 0, FROG, 0.9], ['frogEye', 0, FROGE, 0.3], ['frogEye', 1, FROGE, 0.3], ['frogLeg', 0, FROGL, 0.5]], COUNTS.frog[rung], FR.x0, UP, FR.z);
   rows([['pieTin', 0, TIN, 1.5], ['pieCrust', 0, CRUST, 1.2], ['pieFill', 0, CHERRY, 0.78], ['pieLat', [0, 1, 2, 3], LATT, 0.15], ['pieSteam', [0, 1, 2], STEAM, 0.9]], COUNTS.pie[rung], PI.x, PI.y, PI.z);
   rows([['bunnyBody', 0, BUNNY, 1.35], ['bunnyBody', 1, BUNNY, 0.95], ['bunnyEye', 0, BUNNYE, 0.3], ['bunnyEye', 1, BUNNYE, 0.3], ['bunnyEar', 0, EARB, 0.45], ['bunnyEar', 1, EARB, 0.45], ['bunnyEarTip', 0, EARTIP, 0.3], ['bunnyEarTip', 1, EARTIP, 0.3]], COUNTS.bunny[rung], BN.x0, 0.1, BN.z);
@@ -316,50 +316,50 @@ export function nooksPlan(rung = 0) {
 }
 
 /** whether this date has the library's flying book (one in five). Pure. */
-export const bookDay = (dayKey) => hash01(dayKey, 83, SALT) < NOOKS.book.chance;
+export const bookDay = (/** @type {number} */ dayKey) => hash01(dayKey, 83, SALT) < NOOKS.book.chance;
 
 /** whether this date has the parlour's wind-up robot (one in five). Pure. */
-export const robotDay = (dayKey) => hash01(dayKey, 81, SALT) < NOOKS.robot.chance;
+export const robotDay = (/** @type {number} */ dayKey) => hash01(dayKey, 81, SALT) < NOOKS.robot.chance;
 
 /** whether this date has the pantry egg (about two in nine), the landing's yarn (one in four) and the doormat letter (one in five). Pure. */
-export const eggDay = (dayKey) => hash01(dayKey, 55, SALT) < NOOKS.egg.chance;
-export const yarnDay = (dayKey) => hash01(dayKey, 57, SALT) < NOOKS.yarn.chance;
-export const letterDay = (dayKey) => hash01(dayKey, 59, SALT) < NOOKS.letter.chance;
+export const eggDay = (/** @type {number} */ dayKey) => hash01(dayKey, 55, SALT) < NOOKS.egg.chance;
+export const yarnDay = (/** @type {number} */ dayKey) => hash01(dayKey, 57, SALT) < NOOKS.yarn.chance;
+export const letterDay = (/** @type {number} */ dayKey) => hash01(dayKey, 59, SALT) < NOOKS.letter.chance;
 
 /** whether this date has the parlour's notes (one in four), the kids' tower (one in five) and the solarium's seedling (one in five). Pure. */
-export const noteDay = (dayKey) => hash01(dayKey, 61, SALT) < NOOKS.note.chance;
-export const towerDay = (dayKey) => hash01(dayKey, 63, SALT) < NOOKS.tower.chance;
-export const bloomDay = (dayKey) => hash01(dayKey, 65, SALT) < NOOKS.bloom.chance;
+export const noteDay = (/** @type {number} */ dayKey) => hash01(dayKey, 61, SALT) < NOOKS.note.chance;
+export const towerDay = (/** @type {number} */ dayKey) => hash01(dayKey, 63, SALT) < NOOKS.tower.chance;
+export const bloomDay = (/** @type {number} */ dayKey) => hash01(dayKey, 65, SALT) < NOOKS.bloom.chance;
 /** whether this date has the kitchen's toast (one in five) and the hall's boots and mouse (one in five). Pure. */
-export const toastDay = (dayKey) => hash01(dayKey, 67, SALT) < NOOKS.toast.chance;
-export const bootDay = (dayKey) => hash01(dayKey, 69, SALT) < NOOKS.boot.chance;
+export const toastDay = (/** @type {number} */ dayKey) => hash01(dayKey, 67, SALT) < NOOKS.toast.chance;
+export const bootDay = (/** @type {number} */ dayKey) => hash01(dayKey, 69, SALT) < NOOKS.boot.chance;
 /** whether this date has the kids' jack-in-the-box, the attic trunk's treasure and the bedroom's dream (one in five each). Pure. */
-export const jackDay = (dayKey) => hash01(dayKey, 71, SALT) < NOOKS.jack.chance;
-export const trunkDay = (dayKey) => hash01(dayKey, 73, SALT) < NOOKS.trunk.chance;
-export const dreamDay = (dayKey) => hash01(dayKey, 75, SALT) < NOOKS.dream.chance;
-export const meteorDay = (dayKey) => hash01(dayKey, 77, SALT) < NOOKS.meteor.chance;
-export const cakeDay = (dayKey) => hash01(dayKey, 79, SALT) < NOOKS.cake.chance;
+export const jackDay = (/** @type {number} */ dayKey) => hash01(dayKey, 71, SALT) < NOOKS.jack.chance;
+export const trunkDay = (/** @type {number} */ dayKey) => hash01(dayKey, 73, SALT) < NOOKS.trunk.chance;
+export const dreamDay = (/** @type {number} */ dayKey) => hash01(dayKey, 75, SALT) < NOOKS.dream.chance;
+export const meteorDay = (/** @type {number} */ dayKey) => hash01(dayKey, 77, SALT) < NOOKS.meteor.chance;
+export const cakeDay = (/** @type {number} */ dayKey) => hash01(dayKey, 79, SALT) < NOOKS.cake.chance;
 
 /** whether this date has the attic's spinning top (about one in four). Pure. */
-export const topDay = (dayKey) => hash01(dayKey, 49, SALT) < NOOKS.top.chance;
+export const topDay = (/** @type {number} */ dayKey) => hash01(dayKey, 49, SALT) < NOOKS.top.chance;
 
 /** where the cricket sits for hop number h (a new spot every hop, from the date-free hash). Pure. */
-export function cricketSpot(h, o = { x: 0, z: 0 }) { const C = NOOKS.cricket; o.x = C.x + C.w * hash01(h, 51, SALT); o.z = C.z + C.d * hash01(h, 53, SALT); return o; }
+export function cricketSpot(/** @type {number} */ h, o = { x: 0, z: 0 }) { const C = NOOKS.cricket; o.x = C.x + C.w * hash01(h, 51, SALT); o.z = C.z + C.d * hash01(h, 53, SALT); return o; }
 
 /** whether this date has the red balloon (about one in six). Pure. */
-export const balloonDay = (dayKey) => hash01(dayKey, 47, SALT) < NOOKS.balloon.chance;
+export const balloonDay = (/** @type {number} */ dayKey) => hash01(dayKey, 47, SALT) < NOOKS.balloon.chance;
 
 /** whether this date has the frog (about three in ten) and the dust bunny (one in five). Pure. */
-export const frogDay = (dayKey) => hash01(dayKey, 43, SALT) < NOOKS.frog.chance;
-export const bunnyDay = (dayKey) => hash01(dayKey, 45, SALT) < NOOKS.bunny.chance;
+export const frogDay = (/** @type {number} */ dayKey) => hash01(dayKey, 43, SALT) < NOOKS.frog.chance;
+export const bunnyDay = (/** @type {number} */ dayKey) => hash01(dayKey, 45, SALT) < NOOKS.bunny.chance;
 
 /** whether this date has the attic bat (about three in ten), the stair ball (one in five) and the closet marble (one in four). Pure. */
-export const batDay = (dayKey) => hash01(dayKey, 37, SALT) < NOOKS.bat.chance;
-export const ballDay = (dayKey) => hash01(dayKey, 39, SALT) < NOOKS.ball.chance;
-export const marbleDay = (dayKey) => hash01(dayKey, 41, SALT) < NOOKS.marble.chance;
+export const batDay = (/** @type {number} */ dayKey) => hash01(dayKey, 37, SALT) < NOOKS.bat.chance;
+export const ballDay = (/** @type {number} */ dayKey) => hash01(dayKey, 39, SALT) < NOOKS.ball.chance;
+export const marbleDay = (/** @type {number} */ dayKey) => hash01(dayKey, 41, SALT) < NOOKS.marble.chance;
 
 /** where the ball is at u in 0..1 (down the stair, then the hall floor); writes { x, y, z, bounce } into `o`. Pure. */
-export function ballAt(u, o = { x: 0, y: 0, z: 0, bounce: 0 }) {
+export function ballAt(/** @type {number} */ u, o = { x: 0, y: 0, z: 0, bounce: 0 }) {
   const B = NOOKS.ball, k = Math.min(1, Math.max(0, u)), z = B.z0 + (B.end - B.z0) * (1 - (1 - k) ** 1.5);
   const floor = B.rise * Math.min(1, Math.max(0, (B.z1 - z) / (B.z1 - B.z0))), f = frac(k * 7), roll = k > 0.88;
   o.x = 0.5 * Math.sin(k * 5); o.z = z; o.y = floor + 0.14 + (roll ? 0 : 0.3 * (1 - k) * 4 * f * (1 - f)); o.bounce = f;
@@ -367,15 +367,15 @@ export function ballAt(u, o = { x: 0, y: 0, z: 0, bounce: 0 }) {
 }
 
 /** whether this date has the rainbow (about one in five). Pure. */
-export const rainDay = (dayKey) => hash01(dayKey, 35, SALT) < NOOKS.rain.chance;
+export const rainDay = (/** @type {number} */ dayKey) => hash01(dayKey, 35, SALT) < NOOKS.rain.chance;
 
 /** whether this date has the paper plane (about one in three) and the cellar friend (about two in five). Pure. */
-export const planeDay = (dayKey) => hash01(dayKey, 31, SALT) < NOOKS.plane.chance;
-export const friendDay = (dayKey) => hash01(dayKey, 33, SALT) < NOOKS.friend.chance;
+export const planeDay = (/** @type {number} */ dayKey) => hash01(dayKey, 31, SALT) < NOOKS.plane.chance;
+export const friendDay = (/** @type {number} */ dayKey) => hash01(dayKey, 33, SALT) < NOOKS.friend.chance;
 
 /** where the plane is at u in 0..1 (the hall's far end to the red rug); writes { x, y, z, dx, dz } into `o`. Pure. */
-export function planeAt(u, o = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }) {
-  const f = (v) => { const k = Math.min(1, Math.max(0, v)); return [-3 + 5.1 * k + 0.55 * Math.sin(k * TAU), 1.7 * (1 - k) ** 1.4 + 0.12 + 0.2 * Math.sin(k * TAU) * (1 - k), 10.8 - 5.7 * k]; };
+export function planeAt(/** @type {number} */ u, o = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }) {
+  const f = (/** @type {number} */ v) => { const k = Math.min(1, Math.max(0, v)); return [-3 + 5.1 * k + 0.55 * Math.sin(k * TAU), 1.7 * (1 - k) ** 1.4 + 0.12 + 0.2 * Math.sin(k * TAU) * (1 - k), 10.8 - 5.7 * k]; };
   const a = f(u), b = f(u + 0.03), c = f(u - 0.03), l = Math.hypot(b[0] - c[0], b[2] - c[2]) || 1;
   o.x = a[0]; o.y = a[1]; o.z = a[2]; o.dx = (b[0] - c[0]) / l; o.dz = (b[2] - c[2]) / l;
   return o;
@@ -387,23 +387,23 @@ export function planeAt(u, o = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }) {
  */
 export function createHouseNooks({ voice = null, audio = null, reducedMotion = false, low = false, lite = false, dayKey = 0, now = null } = /** @type {any} */ ({})) {
   const rung = lite ? 2 : low ? 1 : 0, motion = !reducedMotion;
-  const out = { lamp: 0, ham: 0, crad: 0, hg: 0, met: 0, clk: 0, wren: 0, spid: 0, sold: 0, kettle: 0, larva: 0, train: 0, knit: 0, teddy: 0, book: 0, snow: 0, robot: 0, candle: 0, meteor: 0, cake: 0, globe: 0, jack: 0, trunk: 0, dream: 0, cup: 0, toast: 0, boot: 0, mobile: 0, egg: 0, yarn: 0, note: 0, tower: 0, bloom: 0, owl: 0, top: 0, cricket: 0, pin: 0, tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0, lady: 0, fly: 0, jar: 0, flyRest: 0, rainUp: 0, bat: 0, batOpen: 0, drip: 0, snail: 0, stairs: 0, hum: 0, pie: 0, bee: 0 };
-  const st = { clock: 0, t: 0, placed: 0, fishX: [0,0], fishDir: [1,-1], pops: 0, blips: 0, worms: 0, soundAt: -9, wormOn: false, ladyPh: 0.7, duckNear: false, duckAt: -99, hour: 12, hourAt: -9, squeaks: 0, ballF: 0, dripAt: -1, batForce: false, frogF: 0, bunnyF: 0, topF: 0, owlNear: false, owlAt: -99, hoots: 0, hopN: -1, crickets: 0, pinA: 0.4, pinW: 0 };
+  const out = /** @type {Record<string, number>} */ ({ lamp: 0, ham: 0, crad: 0, hg: 0, met: 0, clk: 0, wren: 0, spid: 0, sold: 0, kettle: 0, larva: 0, train: 0, knit: 0, teddy: 0, book: 0, snow: 0, robot: 0, candle: 0, meteor: 0, cake: 0, globe: 0, jack: 0, trunk: 0, dream: 0, cup: 0, toast: 0, boot: 0, mobile: 0, egg: 0, yarn: 0, note: 0, tower: 0, bloom: 0, owl: 0, top: 0, cricket: 0, pin: 0, tank: 0, bath: 0, worm: 0, plane: 0, friend: 0, wormOut: 0, friendUp: 0, lady: 0, fly: 0, jar: 0, flyRest: 0, rainUp: 0, bat: 0, batOpen: 0, drip: 0, snail: 0, stairs: 0, hum: 0, pie: 0, bee: 0 });
+  const st = /** @type {import('../types/housenooks.js').NookState} */ (/** @type {unknown} */ ({ clock: 0, t: 0, placed: 0, fishX: [0,0], fishDir: [1,-1], pops: 0, blips: 0, worms: 0, soundAt: -9, wormOn: false, ladyPh: 0.7, duckNear: false, duckAt: -99, hour: 12, hourAt: -9, squeaks: 0, ballF: 0, dripAt: -1, batForce: false, frogF: 0, bunnyF: 0, topF: 0, owlNear: false, owlAt: -99, hoots: 0, hopN: -1, crickets: 0, pinA: 0.4, pinW: 0 })), SN = /** @type {Record<string, number>} */ (/** @type {unknown} */ (st)), SB = /** @type {Record<string, boolean>} */ (/** @type {unknown} */ (st));
   // the rare moments' shared state: <m>Age (-1 not started), <m>Done, <m>Near, <m>Prev and the count (<m>s; "bunny:bunnies" names an odd plural)
   for (const w of 'plane friend rain ball marble frog bunny:bunnies balloon top egg yarn letter jack trunk dream meteor book robot cake toast boot note tower bloom'.split(' ')) { const [a, p = a + 's'] = w.split(':'); Object.assign(st, { [a + 'Age']: -1, [a + 'Done']: false, [a + 'Near']: 0, [a + 'Prev']: -1, [p]: 0 }); }
   const slots = nooksPlan(rung).slice(0, voice?.nooks?.length ?? 0);
   const fx = voice?.nooks ?? [];
   slots.forEach((s, i) => { const f = fx[i]; Object.assign(f, { x: s.bx, y: s.by, z: s.bz, size: s.size, rgb: s.rgb, g: 0, fl: motion ? s.fl : 0, fw: s.fw, ph: i * 1.3, on: 0, hard: s.hard }); s.f = f; });
   st.placed = slots.length;
-  const say = (_notes, v) => { try { if (audio && !audio.isMuted?.() && st.clock - st.soundAt >= NOOKS.spacing) { st.soundAt = st.clock; audio.peep?.(v); return true; } } catch { /* the walk's audio only, and optional */ } return false; };
+  const say = (/** @type {readonly object[]} */ _notes, /** @type {number} */ v) => { try { if (audio && !audio.isMuted?.() && st.clock - st.soundAt >= NOOKS.spacing) { st.soundAt = st.clock; audio.peep?.(v); return true; } } catch { /* the walk's audio only, and optional */ } return false; };
   const tankN = slots.filter((s) => s.kind === 'tankBubble').length;
   const prevU = new Float64Array(8);
   const P = { x: 0, y: 0, z: 0, dx: 0, dz: 1 }, Q = { x: 0, y: 0, z: 0, bounce: 0 };
-  const inHall = (c) => Number.isFinite(c.y) && Math.abs(c.y) < 1.6 && c.x >= NOOKS.plane.hall.minX && c.x <= NOOKS.plane.hall.maxX && c.z >= NOOKS.plane.hall.minZ && c.z <= NOOKS.plane.hall.maxZ;
-  const fadeOf = (a, len, rest, fade) => a < 0 ? 0 : a < len + rest ? 1 : Math.max(0, 1 - (a - len - rest) / fade);
-  const place = (s, on, g, x = s.bx, y = s.by, z = s.bz) => { const f = s.f; f.on = on; f.g = on > 0 ? g : 0; f.x = x; f.y = y; f.z = z; };
+  const inHall = (/** @type {{ x: number, y: number, z: number }} */ c) => Number.isFinite(c.y) && Math.abs(c.y) < 1.6 && c.x >= NOOKS.plane.hall.minX && c.x <= NOOKS.plane.hall.maxX && c.z >= NOOKS.plane.hall.minZ && c.z <= NOOKS.plane.hall.maxZ;
+  const fadeOf = (/** @type {number} */ a, /** @type {number} */ len, /** @type {number} */ rest, /** @type {number} */ fade) => a < 0 ? 0 : a < len + rest ? 1 : Math.max(0, 1 - (a - len - rest) / fade);
+  const place = (/** @type {import('../types/housenooks.js').NookSlot} */ s, /** @type {number} */ on, /** @type {number} */ g, x = s.bx, y = s.by, z = s.bz) => { const f = s.f; f.on = on; f.g = on > 0 ? g : 0; f.x = x; f.y = y; f.z = z; };
 
-  function tank(cat, dt) {
+  function tank(/** @type {{ x: number, y: number, z: number }} */ cat, /** @type {number} */ dt) {
     const T0 = NOOKS.tank, on = out.tank, t = st.t;
     const close = near(cat, 0, T0.x, T0.z - 1.3, T0.near);
     for (let i = 0; i < 2; i++) {
@@ -426,7 +426,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     if (motion && close && on > 0.6 && Math.abs(st.fishX[0] - (cat.x - T0.x)) < 0.1 && st.clock - st.soundAt > 3.5 && say(BLIP, 0.07)) st.blips++;
   }
 
-  function bath(cat) {
+  function bath(/** @type {{ x: number, y: number, z: number }} */ cat) {
     const B = NOOKS.bath, on = out.bath, t = st.t;
     let nb = 0;
     for (let k = 0; k < slots.length; k++) {
@@ -440,7 +440,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     }
   }
 
-  function worm(cat) {
+  function worm(/** @type {{ x: number, y: number, z: number }} */ cat) {
     const W = NOOKS.worm, on = out.worm, t = st.t;
     const ph = motion ? t % W.cycle : W.out + 2, e = ph < W.out ? 0 : ph < W.out + 3 ? sst((ph - W.out) / 3) : ph < W.out + W.len - 3 ? 1 : ph < W.out + W.len ? sst((W.out + W.len - ph) / 3) : 0;
     out.wormOut = e; const wr = motion ? 1 : 0, head = W.x + 0.62 * e;
@@ -455,7 +455,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     }
   }
 
-  function plane(dt) {
+  function plane(/** @type {number} */ dt) {
     const a = st.planeAge, N = NOOKS.plane, on = out.plane;
     const flying = a >= 0 && a < N.len, u = a >= 0 ? Math.min(1, a / N.len) : 0;
     planeAt(u, P);
@@ -485,11 +485,11 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   }
 
   function hourNow() { try { const h = now?.()?.getHours?.(); return Number.isFinite(h) ? h : 12; } catch { return 12; } }
-  const slotsOf = (...kinds) => kinds.flatMap((kind) => slots.filter((s) => s.kind === kind));
+  const slotsOf = (/** @type {string[]} */ ...kinds) => kinds.flatMap((kind) => slots.filter((s) => s.kind === kind));
   const sDuck = slotsOf('duckBody', 'duckHead', 'duckBeak'), sLady = slotsOf('ladyBody', 'ladyHead'), sFly = slotsOf('flyWing', 'flyBody');
   const sJar = slotsOf('jarGlow', 'jarFly'), sRain = slotsOf('rain');
 
-  function duck(cat) {
+  function duck(/** @type {{ x: number, y: number, z: number }} */ cat) {
     const B = NOOKS.bath, on = out.bath, t = st.t, close = near(cat, B.y, B.x, B.z, B.near + 0.6);
     const ph = motion ? 0.45 * t : 0.4, z = B.z + 0.3 * Math.sin(ph), x = B.x + (motion ? 0.1 * Math.sin(t * 0.31 + 1) : -0.05), dir = Math.cos(ph) >= 0 ? 1 : -1;
     const y = B.y + 0.62 + (motion ? 0.025 * Math.sin(t * 1.7) + (close ? 0.025 * Math.sin(t * 7) : 0) : 0);
@@ -498,7 +498,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     st.duckNear = close;
   }
 
-  function lady(cat, dt) {
+  function lady(/** @type {{ x: number, y: number, z: number }} */ cat, /** @type {number} */ dt) {
     const L = NOOKS.lady, on = out.lady, close = near(cat, 0, L.x, L.z, L.near + 1.2);
     if (motion && !close && dt > 0) st.ladyPh += dt * 0.35;
     const a = st.ladyPh, x = L.x + 0.55 * Math.sin(a), z = L.z + 0.3 * Math.sin(2 * a), dx = 0.55 * Math.cos(a), dz = 0.6 * Math.cos(2 * a), l = Math.hypot(dx, dz) || 1;
@@ -541,7 +541,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     }
   }
 
-  function drip(dt) {
+  function drip(/** @type {number} */ dt) {
     const D = NOOKS.drip, on = out.drip, t = st.t, ph = motion ? t % D.cycle : 0, y0 = CELLAR + D.top, fl = 3.5, land = 4.1;
     const fall = ph < fl ? 0 : ph < land ? (ph - fl) / (land - fl) : 1;
     if (motion && on > 0.5 && ph >= land && st.dripAt !== Math.floor(t / D.cycle) && dt > 0) { st.dripAt = Math.floor(t / D.cycle); say(BLIP, 0.04); }
@@ -552,7 +552,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     }
   }
 
-  function snail(cat) {
+  function snail(/** @type {{ x: number, y: number, z: number }} */ cat) {
     const S = NOOKS.snail, on = out.snail, t = st.t, close = near(cat, 0, S.x, S.z, S.near), a = motion ? 0.045 * t : 0, x = S.x + S.span * Math.sin(a), dir = motion ? (Math.cos(a) >= 0 ? 1 : -1) : 1;
     for (let k = 0; k < sSnail.length; k++) {
       const s = sSnail[k];
@@ -652,7 +652,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     }
   }
 
-  function boat(cat) {
+  function boat(/** @type {{ x: number, y: number, z: number }} */ cat) {
     const B = NOOKS.bath, O = NOOKS.boat, on = out.bath, t = st.t, close = near(cat, B.y, B.x, B.z, B.near + 0.6);
     const sw = motion ? Math.sin(0.28 * t + 2) : 0.3, x = B.x + O.dx + (motion ? 0.06 * Math.sin(0.5 * t) : 0), z = B.z + O.dz * sw, rock = motion ? 0.025 * Math.sin(t * (close ? 2.6 : 1.4)) : 0, y = B.y + 0.6 + (motion ? 0.015 * Math.sin(t * 1.9 + 1) : 0);
     for (let k = 0; k < sBoat.length; k++) {
@@ -678,7 +678,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   const sMoth = slotsOf('mothBody', 'mothWing'), sFeath = slotsOf('owlFeather'), sCrick = slotsOf('cricketBody', 'cricketHead', 'cricketLeg', 'cricketFeeler'), sPin = slotsOf('pinStick', 'pinHub', 'pinVane');
   const C1 = { x: 0, z: 0 }, C2 = { x: 0, z: 0 };
 
-  function owl(cat) {
+  function owl(/** @type {{ x: number, y: number, z: number }} */ cat) {
     const O = NOOKS.owl, on = out.owl, t = st.t, asleep = motion && st.hour >= O.from && st.hour < O.to;
     const look = motion && !asleep && near(cat, 0, O.x, O.z, O.reach) ? Math.max(-1, Math.min(1, (cat.x - O.x) / 4)) : 0;
     const open = asleep ? 0 : motion && frac(t / 7 + 0.3) < 0.03 ? 0 : 1, breathe = motion ? 0.03 * Math.sin(t * 1.6) : 0, twitch = motion && frac(t / 11) < 0.04 ? 0.03 : 0;
@@ -720,7 +720,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     for (let k = 0; k < sFeath.length; k++) place(sFeath[k], out.owl * v, 0.8 * sst(u * 8) * sst((1 - u) * 8), O.x + 0.12 + 0.2 * Math.sin(u * 9), O.y - u * (O.y - 0.04), O.z + 0.2 + 0.1 * Math.sin(u * 5));
   }
 
-  function cricket(cat) {
+  function cricket(/** @type {{ x: number, y: number, z: number }} */ cat) {
     const C = NOOKS.cricket, on = out.cricket, t = st.t, h = motion ? Math.floor(t / C.cycle) : 0, ph = motion ? (t - h * C.cycle) / 0.4 : 1, j = Math.min(1, ph);
     cricketSpot(h, C2); cricketSpot(h - 1, C1);
     const e = sst(j), x = C1.x + (C2.x - C1.x) * e, z = C1.z + (C2.z - C1.z) * e, arc = j < 1 ? 0.18 * Math.sin(Math.PI * j) : 0, dir = C2.x >= C1.x ? 1 : -1, y = CELLAR + 0.05 + arc;
@@ -734,7 +734,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     }
   }
 
-  function pinwheel(cat, dt) {
+  function pinwheel(/** @type {{ x: number, y: number, z: number }} */ cat, /** @type {number} */ dt) {
     const P = NOOKS.pin, on = out.pin, close = near(cat, UP, P.x, P.z, P.near);
     if (motion && dt > 0) { st.pinW += ((close ? 7 : 1.4) - st.pinW) * Math.min(1, dt * 1.5); st.pinA += st.pinW * dt; }
     const a = motion ? st.pinA : 0.4, cy = P.y + 0.26;
@@ -753,7 +753,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     if (a >= 0) for (const c of [E.hatch, 6.2]) if (st.eggPrev < c && a >= c) say(PIP, 0.05);
     st.eggPrev = a;
     const wob = a > 1.4 && !cracked ? 0.03 * Math.sin(a * 15) * sst((a - 1.4) / 1) : 0, h = sst((a - E.hatch) / 0.8), y0 = E.y + 0.04;
-    const hop = (c) => a > c && a < c + 0.5 ? 0.1 * Math.sin(Math.PI * (a - c) / 0.5) : 0;
+    const hop = (/** @type {number} */ c) => a > c && a < c + 0.5 ? 0.1 * Math.sin(Math.PI * (a - c) / 0.5) : 0;
     const cz = E.z - 0.1 + 0.25 * sst((a - 6.2) / 0.5) - 0.2 * sst((a - 8) / 0.5), dir = a > 8.5 ? -1 : 1, cy = y0 + 0.02 + 0.1 * h + hop(6.2) + hop(8);
     const blink = frac(a / 2.6) < 0.06 ? 0 : 1;
     for (let k = 0; k < sEgg.length; k++) {
@@ -771,7 +771,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
 
   function yarn() {
     const Y = NOOKS.yarn, a = st.yarnAge, on = out.yarn, fade = fadeOf(a, Y.len, Y.rest, Y.fade), v = on * (fade > 0 ? 1 : 0), u = a >= 0 ? Math.min(1, a / Y.len) : 0, e = 1 - (1 - u) ** 2;
-    const px = (q) => Y.x + 0.25 * Math.sin(q * 5), pz = (q) => Y.z0 + (Y.z1 - Y.z0) * q;
+    const px = (/** @type {number} */ q) => Y.x + 0.25 * Math.sin(q * 5), pz = (/** @type {number} */ q) => Y.z0 + (Y.z1 - Y.z0) * q;
     for (let k = 0; k < sYarn.length; k++) {
       const s = sYarn[k];
       if (s.kind === 'yarnBall') place(s, v, fade, px(e), UP + 0.1 + (u < 1 ? 0.012 * Math.sin(a * 18) : 0), pz(e));
@@ -792,9 +792,9 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   }
 
   const sNote = slotsOf('noteHead', 'noteStem'), sTower = slotsOf('block'), sBloom = slotsOf('bloomCentre', 'bloomStem', 'bloomLeaf', 'bloomPetal');
-  const TOWF = [[-0.5, 0.15], [-0.9, -0.3], [-0.35, -0.6], [-1.1, 0.35]], clamp01 = (u) => u < 0 ? 0 : u > 1 ? 1 : u;
+  const TOWF = [[-0.5, 0.15], [-0.9, -0.3], [-0.35, -0.6], [-1.1, 0.35]], clamp01 = (/** @type {number} */ u) => u < 0 ? 0 : u > 1 ? 1 : u;
   // the moment's own fade and its `on` (the room she is in)
-  const phase = (D, a, on) => { const fade = fadeOf(a, D.len, D.rest, D.fade); return [fade, on * (fade > 0 ? 1 : 0)]; };
+  const phase = (/** @type {{ len: number, rest: number, fade: number }} */ D, /** @type {number} */ a, /** @type {number} */ on) => { const fade = fadeOf(a, D.len, D.rest, D.fade); return [fade, on * (fade > 0 ? 1 : 0)]; };
 
   function notes() {
     const D = NOOKS.note, a = st.noteAge, [fade, v] = phase(D, a, out.note);
@@ -886,7 +886,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     st.bookPrev = a;
     const ca = Math.cos(th), sa = Math.sin(th), x = D.cx + D.r * ca, z = D.cz + D.r * sa, y = D.y + p * (0.75 + 0.12 * Math.sin(a * 2.2)), rx = ca * p + q, rz = sa * p;
     for (let k = 0; k < sBook.length; k++) {
-      const s = sBook[k], sd = s.k ? 1 : -1, kd = s.kind, at = (o, dy, g = fade) => place(s, v, g, x + rx * o, y + dy, z + rz * o);
+      const s = sBook[k], sd = s.k ? 1 : -1, kd = s.kind, at = (/** @type {number} */ o, /** @type {number} */ dy, g = fade) => place(s, v, g, x + rx * o, y + dy, z + rz * o);
       if (kd === 'bookCover') place(s, v, fade, x, y, z);
       else if (kd === 'bookPage') { at(-0.125 * q + sd * p * (0.225 + 0.06 * fl), 0.04 * sd * q + p * (0.12 + 0.1 * (0.5 + 0.5 * fl))); s.f.size = 0.09 + 0.11 * p; }
       else if (kd === 'bookSpine') at(0.07, 0.07 * (s.k - 1));
@@ -896,7 +896,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
     }
   }
 
-  function teddy(cat) {
+  function teddy(/** @type {{ x: number, y: number, z: number }} */ cat) {
     const D = NOOKS.teddy, on = out.teddy, t = st.t, look = motion && near(cat, UP, D.x, D.z, D.reach) ? clamp01(Math.abs(cat.x - D.x) / 4) * Math.sign(cat.x - D.x) : 0, sw = motion ? 0.012 * Math.sin(t * 0.8) : 0, open = motion && frac(t / 6 + 0.5) < 0.03 ? 0 : 1;
     for (let k = 0; k < sTeddy.length; k++) {
       const s = sTeddy[k], sd = s.k ? 1 : -1, kd = s.kind, hx = D.x + sw + look * 0.025;
@@ -912,7 +912,7 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
 
   function train() {
     const D = NOOKS.train, on = out.train, t = st.t, u0 = motion ? t / D.lap : 0.12;
-    const at = (u) => { const a = TAU * u; return [D.x + D.rx * Math.cos(a), D.z + D.rz * Math.sin(a)]; };
+    const at = (/** @type {number} */ u) => { const a = TAU * u; return [D.x + D.rx * Math.cos(a), D.z + D.rz * Math.sin(a)]; };
     for (let k = 0; k < sTrain.length; k++) {
       const s = sTrain[k], kd = s.kind, y = UP + 0.02 + s.size / 2; // each block sits on the rug's pile (pass 30: smaller, seated)
       if (kd === 'trainBoiler') { const p = at(u0); place(s, on, 1, p[0], y, p[1]); }
@@ -1153,14 +1153,14 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   }
 
   // one rare moment: ages while it plays, else counts her time in its place and starts once when the day, the place and the slots allow
-  function arm(key, total, dt, inside, wait, ok, go) {
+  function arm(/** @type {string} */ key, /** @type {number} */ total, /** @type {number} */ dt, /** @type {boolean} */ inside, /** @type {number} */ wait, /** @type {boolean | number} */ ok, /** @type {() => void} */ go) {
     const A = key + 'Age', N = key + 'Near';
-    if (st[A] >= 0) { st[A] += dt; if (st[A] >= total) st[A] = -1; return; }
-    st[N] = inside ? st[N] + dt : 0;
-    if (motion && !st[key + 'Done'] && ok && st[N] >= wait) { st[key + 'Done'] = true; st[A] = 0; st[key.replace(/y$/, 'ie') + 's']++; go(); }
+    if (SN[A] >= 0) { SN[A] += dt; if (SN[A] >= total) SN[A] = -1; return; }
+    SN[N] = inside ? SN[N] + dt : 0;
+    if (motion && !SB[key + 'Done'] && ok && SN[N] >= wait) { SB[key + 'Done'] = true; SN[A] = 0; SN[key.replace(/y$/, 'ie') + 's']++; go(); }
   }
-  const span = (o) => o.len + o.rest + o.fade;
-  function events(dt, cat) {
+  const span = (/** @type {{ len: number, rest: number, fade: number }} */ o) => o.len + o.rest + o.fade;
+  function events(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ cat) {
     const T = NOOKS.top, B = NOOKS.ball, M = NOOKS.marble, FR = NOOKS.frog, BN = NOOKS.bunny, BA = NOOKS.balloon, N = NOOKS.plane, RN = NOOKS.rain, F = NOOKS.friend, hall = inHall(cat);
     const EG = NOOKS.egg, YN = NOOKS.yarn, LT = NOOKS.letter, NT = NOOKS.note, TW = NOOKS.tower, BM = NOOKS.bloom;
     arm('meteor', span(NOOKS.meteor), dt, near(cat, ATTIC, NOOKS.meteor.x + 2.5, NOOKS.meteor.z, NOOKS.meteor.near), NOOKS.meteor.wait, meteorDay(dayKey) && sMeteor.length, () => {});
@@ -1193,12 +1193,12 @@ export function createHouseNooks({ voice = null, audio = null, reducedMotion = f
   return {
     out, state: st, slots,
     /** the picture page's and tests' hand: 'plane' or 'friend' starts that moment now, `age` s in. */
-    force(kind, age = 0) { if (!motion) return; if (kind === 'plane') { st.planeDone = true; st.planeAge = age; st.planes++; } else if (kind === 'rainbow') { st.rainDone = true; st.rainAge = age; st.rains++; } else if (kind === 'friend') { st.friendDone = true; st.friendAge = age; st.friends++; } else if (kind === 'ball') { st.ballDone = true; st.ballAge = age; st.balls++; st.ballF = 1; } else if (kind === 'marble') { st.marbleDone = true; st.marbleAge = age; st.marbles++; } else if (kind === 'frog') { st.frogDone = true; st.frogAge = age; st.frogs++; st.frogF = 0; } else if (kind === 'bunny') { st.bunnyDone = true; st.bunnyAge = age; st.bunnies++; st.bunnyF = 0; } else if (kind === 'balloon') { st.balloonDone = true; st.balloonAge = age; st.balloons++; } else if (kind === 'top') { st.topDone = true; st.topAge = age; st.tops++; st.topF = 0; } else if (/^(egg|yarn|letter|note|tower|bloom|toast|boot|jack|trunk|dream|meteor|cake|robot|book)$/.test(kind)) { st[kind + 'Done'] = true; st[kind + 'Age'] = age; st[kind + 's']++; } else if (kind === 'bat') { st.batForce = true; st.t = NOOKS.bat.at + age; } },
-    update(dt, cat) {
+    force(/** @type {string} */ kind, age = 0) { if (!motion) return; if (kind === 'plane') { st.planeDone = true; st.planeAge = age; st.planes++; } else if (kind === 'rainbow') { st.rainDone = true; st.rainAge = age; st.rains++; } else if (kind === 'friend') { st.friendDone = true; st.friendAge = age; st.friends++; } else if (kind === 'ball') { st.ballDone = true; st.ballAge = age; st.balls++; st.ballF = 1; } else if (kind === 'marble') { st.marbleDone = true; st.marbleAge = age; st.marbles++; } else if (kind === 'frog') { st.frogDone = true; st.frogAge = age; st.frogs++; st.frogF = 0; } else if (kind === 'bunny') { st.bunnyDone = true; st.bunnyAge = age; st.bunnies++; st.bunnyF = 0; } else if (kind === 'balloon') { st.balloonDone = true; st.balloonAge = age; st.balloons++; } else if (kind === 'top') { st.topDone = true; st.topAge = age; st.tops++; st.topF = 0; } else if (/^(egg|yarn|letter|note|tower|bloom|toast|boot|jack|trunk|dream|meteor|cake|robot|book)$/.test(kind)) { SB[kind + 'Done'] = true; SN[kind + 'Age'] = age; SN[kind + 's']++; } else if (kind === 'bat') { st.batForce = true; st.t = NOOKS.bat.at + age; } },
+    update(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ cat) {
       if (!voice || !(dt >= 0) || !cat || !Number.isFinite(cat.y)) return out;
       if (dt > 0) { st.clock += dt; if (motion) st.t += dt; }
-      const k = !motion || dt <= 0 ? 1 : Math.min(1, dt * NOOKS.fade), at = (cond, v) => { const n = v + ((cond ? 1 : 0) - v) * k; return n < 0.003 ? 0 : n; };
-      for (const [k, y0, r] of AMB) out[k] = at(near(cat, y0, NOOKS[k].x, NOOKS[k].z, r ?? NOOKS[k].reach), out[k]); // the rooms' ambient things: on near the cat
+      const k = !motion || dt <= 0 ? 1 : Math.min(1, dt * NOOKS.fade), at = (/** @type {boolean} */ cond, /** @type {number} */ v) => { const n = v + ((cond ? 1 : 0) - v) * k; return n < 0.003 ? 0 : n; };
+      for (const [k, y0, r] of AMB) out[k] = at(near(cat, y0, NOOKS_BY[k].x, NOOKS_BY[k].z, r ?? NOOKS_BY[k].reach), out[k]); // the rooms' ambient things: on near the cat
       const H = NOOKS.plane.hall;
       out.plane = at(Math.abs(cat.y) < 1.6 && cat.x >= H.minX - 2 && cat.x <= H.maxX + 2 && cat.z >= H.minZ - 2 && cat.z <= H.maxZ + 2, out.plane);
       if (st.clock - st.hourAt >= 2 || st.hourAt < 0) { st.hour = hourNow(); st.hourAt = st.clock; }
