@@ -7,7 +7,7 @@ import { CAT_WORDS } from '../src/catcodes.js';
 import { CONFIRM_DELAY_MS } from '../src/ui/colonypanel.js';
 import { createCloud } from '../src/cloud.js';
 import { createFakeHopServer } from './helpers/fakehop.js';
-import { readSource } from './helpers/readsrc.js';
+import { readSource, readHome } from './helpers/readsrc.js';
 
 // Cat login M3: the My cat sheet (src/ui/catlogin.js), through the home base. Same no-DOM
 // stand-in as test/homebase.catkey.test.js.
@@ -105,7 +105,7 @@ async function setup({ linked = null, save, change, preview, state = null, extra
 
 describe('the lazy sheet', () => {
   it('is not a start-up import: homebase asks for it with import() and the code list is not near it', () => {
-    const hb = readSource('src/ui/homebase.js');
+    const hb = readHome();
     expect(hb).not.toMatch(/^import .*['"]\.\/catlogin\.js['"]/m);
     expect(hb).toContain("import('./catlogin.js')");
     expect(hb).not.toMatch(/catcodes/);
