@@ -595,7 +595,7 @@ function groupOf(/** @type {string} */ name, /** @type {import('../types/worldpr
 }
 
 // --- the cobbles and the flagstones round the fountain
-function drawGround(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeof createReact>} */ react, /** @type {import('../types/worldprops.js').ReactGeo} */ reactGeo, /** @type {any} */ water) {
+function drawGround(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeof createReact>} */ react, /** @type {import('../types/worldprops.js').ReactGeo} */ reactGeo, /** @type {{ reducedMotion?: boolean }} */ water) {
   const ground = b.ground(GROUND_SIZE, MARKET_COBBLE, { surface: 'cobble' });
   // the square's own setts (COBBLE_TILE), keeping builder.ground's macro patches (vertex colours)
   const n = Math.round(GROUND_SIZE / COBBLE_TILE);
