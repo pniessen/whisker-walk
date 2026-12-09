@@ -16,7 +16,7 @@ import { STEP_MAX } from '../ground.js';
 import { createRoofsLife, mixHex } from '../roofslife.js';
 import { DRAWN_ID, ROOFS_BIRDS, flockPerches, perchIndex, roofsCritterSpawns } from './roofsflock.js';
 import { handAngles } from './clockhands.js';
-import { roofsBeauty } from './roofsbeauty.js'; import { addNook } from './roofsnook.js';
+import { roofsBeauty } from './roofsbeauty.js'; import { addNook } from './roofsnook.js'; import { roofPuddleSpots, roofPuddleMesh } from './roofspuddles.js';
 import { makeWashMaterial, swayAttribute, downwindSide } from './roofsair.js'; import { addWindowFlicker } from './roofsglow.js';
 
 // =============================================================================
@@ -552,13 +552,13 @@ export function build(/** @type {THREE.Scene} */ scene, { water, wind } = /** @t
     drawAlley(AK, alley, M, ground);
     /** @type {{ id: string, kind: string, x: number, y: number, z: number }[]} */ const drawn = []; // the birds' drawn perches (the header)
     drawYards(AK, alley, M, drawn);
-    // the beauty round (roofsbeauty.js): moss, litter, splashes, weeds and pot plants, into the alley kit paint bucket
+    const pots = /** @type {{ x: number, z: number }[]} */ ([]); // the beauty round (roofsbeauty.js): moss, litter, splashes, weeds and pot plants, into the alley kit paint bucket
     roofsBeauty({
       roofs: BLOCKS.filter((k) => k.kind === 'flat' && (FELT_PATCHES[k.id] ?? FELT_PATCHES[k.id.split('-')[0]] ?? GARDEN_ROOFS.has(k.id))),
       put: (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color) => AK.put('paint', M.paint, geo, { color, noCast: true }),
       clear: (/** @type {{ y: number }} */ roof, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {{ x: number, z: number, r: number }[]} */ avoid) => feltClear(ground, roof.y, x, z, r, avoid),
-      avoid: FELT_KEEP_OUT,
-    });
+      avoid: FELT_KEEP_OUT, potSpots: pots,
+    }); const dampMesh = roofPuddleMesh(roofPuddleSpots({ roofs: BLOCKS.filter((k) => k.kind === 'flat'), clear: (/** @type {{ y: number }} */ roof, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {readonly { x: number, z: number, r: number }[]} */ avoid) => feltClear(ground, roof.y, x, z, r, avoid), avoid: FELT_KEEP_OUT, others: [...plan.pois, ...plan.collectibles], pots }), pots); if (dampMesh) alley.add(dampMesh); // ROF-3 (roofspuddles.js): rain puddles in the low corners, one noCast mesh
     for (const m of AK.meshes()) alley.add(m);
     const terrace = new THREE.Group();
     terrace.name = 'roofsTerrace';
@@ -610,7 +610,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water, wind } = /** @t
       scenics: plan.scenics.map((c) => ({ ...c })),
       critterSpawns: [], // the birds, below: one critter each, at its home (step 3)
       moments: [],
-      puddles: [],
+      puddles: [], roofPuddles: dampMesh, // puddles stays empty: the cat balks at an area's puddles (avatar.js), and these are damp patches
       groundBounce: ROOFS_GROUND_COLOR,
       skyDusk: { ...SKY_DUSK },
       skySunset: { ...SKY_SUNSET },
@@ -744,7 +744,7 @@ const FELT_KEEP_OUT = Object.freeze((() => {
 })());
 // Whether a disc (x, z, r) lies on the roof at y alone (nothing else's ground
 // within it) and clear of `avoid`.
-function feltClear(/** @type {ReturnType<typeof roofsArea>['ground']} */ ground, /** @type {number} */ y, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {{ x: number, z: number, r: number }[]} */ avoid) {
+function feltClear(/** @type {ReturnType<typeof roofsArea>['ground']} */ ground, /** @type {number} */ y, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {readonly { x: number, z: number, r: number }[]} */ avoid) {
   if (avoid.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + r)) return false;
   for (let gx = -r; gx <= r + 1e-9; gx += 0.1) {
     for (let gz = -r; gz <= r + 1e-9; gz += 0.1) {
