@@ -163,6 +163,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     scene.add(group);
     return { group, left, right, mat: null, t: 0 };
   };
+  let gateOnly = /** @type {Set<string> | null} */ (null); // the places whose gates are drawn (null: every one)
   const rig = new Group(); // the cat, standing where the map says
   scene.add(rig);
   const gem = new Soup(); // the "where next" gem: an octahedron
@@ -206,6 +207,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     get catObject() { return cat; },
     /** The landmarks' moving parts by id ('fair:wheel', 'docks:boat' ...): each turns about its own position. */
     get parts() { return movers; },
+    /** Draw only the gates of these places (null: all, today's); the ?maplocks=hidden trial. */
+    showGatesOf(/** @type {Set<string> | null} */ ids) { gateOnly = ids; for (const [id, g] of gates) g.group.visible = !gateOnly || gateOnly.has(id.replace('#gate', '')); },
     /** How many gates are playing their opening now. */
     get opening() { return opening.length; },
     /** Glide to the whole map, or back to the close view of the cat (reduced motion: jump). */
@@ -239,6 +242,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
         const n = /** @type {NonNullable<ReturnType<typeof model.graph.nodes.get>>} */ (model.graph.nodes.get(id)), had = gates.get(id);
         if (had) standGate(had.group, n); else gates.set(id, makeGate(n));
       }
+      if (gateOnly) api.showGatesOf(gateOnly);
       const nx = model.stops.find((s) => s.next);
       cueAt = nx ? { x: nx.x, z: nx.z, h: nx.h } : null;
       cue.visible = !!cueAt;

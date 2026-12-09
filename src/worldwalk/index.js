@@ -6,7 +6,7 @@
 import { phrase } from '../clanphrases.js';
 import { animateCat } from '../cat/animator.js';
 import { walkMapModel, tripTo, tripToPoint } from './model.js';
-import { stopHtml, barHtml, cardHtml, listHtml } from './views.js';
+import { stopsHtml, locksSig, barHtml, cardHtml, listHtml } from './views.js';
 import { TAP_SNAP } from './graph.js';
 import { createWalker } from './walker.js';
 import { createGestures, wheelIntent, keyIntent, padCamera } from './gestures.js';
@@ -79,7 +79,7 @@ function listenView(view, gestures, apply, canWheel) {
 
 /**
  * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string,
- *   createScene?: typeof createWorldScene, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document }} deps
+ *   locks?: () => string, createScene?: typeof createWorldScene, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document }} deps
  */
 export function createWalkMap(deps) {
   const doc = deps.doc ?? document;
@@ -108,6 +108,8 @@ export function createWalkMap(deps) {
   const gestures = createGestures();
   let looking = false; // a hand is moving the view this frame, so her walking does not pull it back yet
   let barSig = '';
+  let shownSig = ''; // the shut places drawn now (?maplocks=hidden: those near the cat)
+  const lockMode = ((/** @type {string | undefined} */ l) => (l === 'next' || l === 'hidden' ? l : 'all'))(deps.locks?.()); // read once for this map's life
   const held = new Set(); // arrow keys held now
   let drag = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // a finger or a mouse dragging on the map: a stick
 
@@ -128,7 +130,7 @@ export function createWalkMap(deps) {
   const listSlot = /** @type {HTMLElement} */ (root.querySelector('.wwm-list-slot'));
 
   // ---- the page's pieces (views.js draws them) ---------------------------------------------------------------------
-  function drawStops() { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dirty = true; positionStops(); }
+  function drawStops() { const { html: namesHtml, sig, gates } = stopsHtml(model, lockMode, walker.x, walker.z); shownSig = sig; stopsEl.innerHTML = namesHtml; scene?.showGatesOf(gates); dirty = true; positionStops(); }
   function drawBar() { barSig = `${!!scene?.overview}|${!!scene?.cam.panned}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, back: !!scene?.cam.panned }); }
   function drawHint() { hintEl.textContent = sceneFailed ? phrase('wwm.nopicture') : phrase(isTouch() ? 'wwm.hint.touch' : 'wwm.hint.keys'); }
   function paintLayers() {
@@ -200,6 +202,7 @@ export function createWalkMap(deps) {
         try { animateCat(cat, walker.moving ? 'follow' : 'requestPet', ts / 1000, walker.moving ? 4 : 0, reduced); } catch { /* a cat that cannot pose still stands */ }
       }
       const moved = scene.step(dt);
+      if (lockMode === 'hidden' && locksSig(model, lockMode, walker.x, walker.z) !== shownSig) drawStops(); // a shut place comes into view as she nears it
       if (`${scene.overview}|${scene.cam.panned}` !== barSig) drawBar(); // the whole-map and back-to-cat buttons follow the camera
       if (moved || walker.moving || dirty) positionStops();
       const idle = !walker.moving && !moved && !dirty;
@@ -224,6 +227,7 @@ export function createWalkMap(deps) {
       if (cat) scene.setCat(cat);
       resize();
       applyCat();
+      if (lockMode === 'hidden') drawStops(); // (the gates of far shut places are not drawn)
       scene.camera.updateMatrixWorld();
     } catch (err) {
       console.warn('Whisker Walk: the world map picture could not start', err);
@@ -388,9 +392,9 @@ export function heroCat(/** @type {State} */ state, /** @type {typeof CATALOG} *
  * The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
  * frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
  * @param {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean,
- *   style?: () => string, sound?: (kind: string) => void }} o the map's style ('board': board-game, else today's) and a sound to play
+ *   style?: () => string, locks?: () => string, sound?: (kind: string) => void }} o the map's style ('board': board-game, else today's), how it shows shut places (?maplocks=) and a sound to play
  */
-export function createDoor({ root, getState, getIsTouch, reduced, live, style, sound }) {
+export function createDoor({ root, getState, getIsTouch, reduced, live, style, locks, sound }) {
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
   let loading = false;
@@ -404,7 +408,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, s
       const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene });
+        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, locks });
         map.attach(at);
       };
       // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)

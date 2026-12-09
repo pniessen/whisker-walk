@@ -4,10 +4,11 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { globSync, readFileSync } from 'node:fs';
 import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
-import { stopHtml, barHtml, cardHtml, listHtml } from '../src/worldwalk/views.js';
+import { stopHtml, barHtml, cardHtml, listHtml, shownLocks, LOCK_NEAR } from '../src/worldwalk/views.js';
+import { escapeHtml } from '../src/escapehtml.js';
 import { LINES } from '../src/worldwalk/words.js';
 import { phrase } from '../src/clanphrases.js';
-import { walkMapOn, createWalkMapDoor } from '../src/ui/walkmaphook.js';
+import { walkMapOn, walkMapLocks, createWalkMapDoor } from '../src/ui/walkmaphook.js';
 import { memoryStorage } from '../src/safestorage.js';
 import { createSettings } from '../src/settings.js';
 import { withOffWords, bannedLeaks } from './helpers/offwords.js';
@@ -177,5 +178,63 @@ describe('opening the map', () => {
     expect(attach.length).toBeGreaterThan(200);
     expect(attach).not.toMatch(/showCard\(/);
     expect(src.match(/showCard\(/g)?.length).toBe(4); // the definition, arrival, a tap where she stands, the list
+  });
+});
+
+describe('the locked-place look trial (?maplocks=)', () => {
+  const m = walkMapModel(rich(), CATALOG);
+  const shut = m.stops.filter((s) => !s.open), next = m.stops.find((s) => s.upNext);
+  const here = { x: m.stops.find((s) => s.selected).x, z: m.stops.find((s) => s.selected).z };
+  it('all (the default) is today\'s output, byte for byte', () => {
+    const park = m.stops.find((s) => s.id === 'park');
+    expect(stopHtml(park)).toBe('<button type="button" class="wwm-stop here" data-wwm-stop="park" aria-label="'
+      + `${park.name}. ${phrase('wwm.today')}"><span class="wwm-pin" aria-hidden="true">🐾</span><span class="wwm-name" aria-hidden="true">${park.name}</span></button>`);
+    for (const s of m.stops) expect(stopHtml(s, 'all', shownLocks(m, 'all', here.x, here.z))).toBe(stopHtml(s));
+    expect(stopHtml(shut[0])).toContain('🔒');
+    expect(stopHtml(shut[0])).toContain(shut[0].name);
+  });
+  it('next names only the next place; the other shut ones say Locked on the map but keep their name for a screen reader', () => {
+    expect(next).toBeTruthy(); // (the model marks the one place markNext picked; with paws to spare it can be a free, open one)
+    const upNext = { ...shut[0], upNext: true };
+    expect(stopHtml(upNext, 'next')).toBe(stopHtml(upNext));
+    const other = shut.find((s) => !s.upNext);
+    const html = stopHtml(other, 'next');
+    expect(html).toContain(`<span class="wwm-name" aria-hidden="true">${phrase('wwm.locked')}</span>`);
+    expect(html).toContain(`aria-label="${other.name}. ${phrase('wwm.locked')}"`);
+    expect(html).toContain('🔒');
+    for (const s of m.stops.filter((x) => x.open)) expect(stopHtml(s, 'next')).toBe(stopHtml(s));
+  });
+  it('hidden draws a shut place only near the cat, and never hides an open one', () => {
+    const far = shut.find((s) => Math.hypot(s.x - here.x, s.z - here.z) > LOCK_NEAR);
+    expect(far).toBeTruthy();
+    const shown = shownLocks(m, 'hidden', here.x, here.z);
+    expect(shown.has(far.id)).toBe(false);
+    expect(stopHtml(far, 'hidden', shown)).toBe('');
+    const set = shownLocks(m, 'hidden', far.x, far.z);
+    expect(set.has(far.id)).toBe(true);
+    expect(stopHtml(far, 'hidden', set)).toBe(stopHtml(far));
+    for (const s of m.stops.filter((x) => x.open)) expect(stopHtml(s, 'hidden', shown)).toBe(stopHtml(s));
+    expect(shownLocks(m, 'all', here.x, here.z).size).toBe(shut.length);
+  });
+  it('the list stays honest in every look: every place, shut ones with a lock', () => {
+    const html = listHtml(m);
+    for (const s of m.stops) expect(html).toContain(escapeHtml(s.name));
+    expect(html.match(/🔒/g).length).toBe(shut.length);
+  });
+  it('the address reads into a per-device setting; anything else is all', () => {
+    const settings = createSettings(memoryStorage());
+    expect(walkMapLocks('', settings)).toBe('all');
+    expect(walkMapLocks('?maplocks=next', settings)).toBe('next');
+    expect(walkMapLocks('', settings)).toBe('next');
+    expect(walkMapLocks('?a=1&maplocks=hidden', settings)).toBe('hidden');
+    expect(walkMapLocks('?maplocks=bogus', settings)).toBe('hidden');
+    expect(walkMapLocks('?maplocks=all', settings)).toBe('all');
+    settings.set('mapLocks', 'nonsense');
+    expect(settings.get('mapLocks')).toBe('all');
+  });
+  it('the switch has its editions line and the controller passes it to the map', () => {
+    const e = JSON.parse(readFileSync('features/editions.json', 'utf8'));
+    const line = e.entries.find((f) => f.id === 'map-locks');
+    expect(line.switches).toEqual(['?maplocks']);
   });
 });
