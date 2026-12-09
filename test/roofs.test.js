@@ -125,9 +125,9 @@ const centreOf = (b) => {
 // added, never merged: +1 mesh -> 117 / 68 / 37,335 (merged 59 -> 60 / 30).
 // beauty-roofs (roofsbeauty.js, folded into the alley kit paint bucket: no mesh or caster added):
 // moss, litter, splashes, weeds and pot plants on the flat roofs, +1,827 -> 117 / 68 / 39,162.
-const MEASURED_BUILT = { meshes: 122, casters: 70, triangles: 40375 }; // + the puddles (ROF-3, src/world/roofspuddles.js): 1 mesh casting nothing, 784 triangles (121 / 39,591 before)
+const MEASURED_BUILT = { meshes: 122, casters: 70, triangles: 40473 }; // + the puddles (ROF-3, src/world/roofspuddles.js): 1 mesh casting nothing, 882 triangles (121 / 39,591 before)
 // // + the chimney nook and its line (src/world/roofsnook.js): 4 meshes, 2 casters, drawn in the roofs' own paint material so they merge (the 117 meshes, 68 casters and 39162 triangles before), 429 triangles
-const MEASURED_MERGED = { meshes: 62, casters: 31, triangles: 40375 }; // 60, 30 and 39162 before the chimney nook
+const MEASURED_MERGED = { meshes: 62, casters: 31, triangles: 40473 }; // 60, 30 and 39162 before the chimney nook
 const MEASURED_DRAWS = 0;
 const TOWN_TRIANGLES = 4960; // the far town's one mesh (Task A: 3,992 before; 4,964 until round two, Task E: its back rows lower, so their fronts have room for three lit windows fewer; 4,958 until Task G: its back row's tallest 2 m higher again, one window more)
 
@@ -2937,7 +2937,7 @@ describe('The Rooftops: the first roof, and the picture views', async () => {
 // ROF-3 (src/world/roofspuddles.js): rain puddles in the low corners of the flat roofs she climbs to.
 // =============================================================================
 describe('The Rooftops: the puddles on the flat roofs (ROF-3)', async () => {
-  const { roofPuddleSpots, PUDDLE_SEGMENTS, PUDDLE_BANDS } = await import('../src/world/roofspuddles.js');
+  const { roofPuddleSpots, PUDDLE_SEGMENTS, PUDDLE_BANDS, PUDDLE_REACH, PUDDLE_DAMP } = await import('../src/world/roofspuddles.js');
   const { readFileSync } = await import('node:fs');
   const damp = area.roofPuddles;
   const spots = damp.userData.spots;
@@ -2956,10 +2956,11 @@ describe('The Rooftops: the puddles on the flat roofs (ROF-3)', async () => {
   it('every puddle lies on its roof, on none of a path, a perch, a poi, a collectible or a pot plant', () => {
     for (const p of spots) {
       const b = blockOf(p.roof);
-      expect(p.x - p.r * 1.15).toBeGreaterThan(b.x0);
-      expect(p.x + p.r * 1.15).toBeLessThan(b.x1);
-      expect(p.z - p.r * 1.15).toBeGreaterThan(b.z0);
-      expect(p.z + p.r * 1.15).toBeLessThan(b.z1);
+      const reach = p.r * PUDDLE_REACH + PUDDLE_DAMP; // the water and its damp ring
+      expect(p.x - reach).toBeGreaterThan(b.x0);
+      expect(p.x + reach).toBeLessThan(b.x1);
+      expect(p.z - reach).toBeGreaterThan(b.z0);
+      expect(p.z + reach).toBeLessThan(b.z1);
       expect(area.ground.y(p.x, p.z)).toBeCloseTo(b.y, 6);
       for (const c of ROOFS_TRAVERSAL.crossings) for (const q of c.points) expect(Math.hypot(q.x - p.x, q.z - p.z), c.id).toBeGreaterThan(p.r + 0.3);
       for (const q of [...area.perches, ...area.pois, ...area.collectibles, ...damp.userData.pots]) expect(Math.hypot(q.x - p.x, q.z - p.z)).toBeGreaterThan(p.r + 0.4);
@@ -2975,7 +2976,7 @@ describe('The Rooftops: the puddles on the flat roofs (ROF-3)', async () => {
     expect(readFileSync(new URL('../src/world/roofspuddles.js', import.meta.url), 'utf8')).not.toMatch(/Math\.random/);
   });
 
-  it('reads as water: a painted sky mirror, a bright sheen line and a dark wet edge, bigger on a big roof', () => {
+  it('reads as dark water, not a lit disc: no white rim, darker than its sky, an uneven outline, a dark damp ring, bigger on a big roof', () => {
     const m = damp.material;
     expect(m.vertexColors).toBe(true);
     expect(m.depthWrite).toBe(false);
@@ -2984,17 +2985,30 @@ describe('The Rooftops: the puddles on the flat roofs (ROF-3)', async () => {
     expect(C.itemSize).toBe(4);
     const lum = (i) => 0.2126 * C.getX(i) + 0.7152 * C.getY(i) + 0.0722 * C.getZ(i);
     const per = damp.geometry.attributes.position.count / spots.length;
-    expect(per).toBe(1 + PUDDLE_SEGMENTS * 4);
+    expect(per).toBe(1 + PUDDLE_SEGMENTS * 5); // the centre, then the body, the body's end, the water's edge, the damp ring's inner and outer rings
     const n = PUDDLE_SEGMENTS;
+    const skyHorizon = new THREE.Color(0x765266); // the Rooftops' dusk horizon: the water mirrors it, darker
+    const skyLum = 0.2126 * skyHorizon.r + 0.7152 * skyHorizon.g + 0.0722 * skyHorizon.b;
+    const P = damp.geometry.attributes.position;
     for (let k = 0; k < spots.length; k++) {
       const o = k * per;
-      // ring 3 (the sheen line) is brighter than the body inside it and the edge outside it
-      const ring = (r) => Array.from({ length: n }, (_, s) => lum(o + 1 + r * n + s));
+      const ring = (r) => Array.from({ length: n }, (_, s) => o + 1 + r * n + s);
       const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-      expect(avg(ring(2))).toBeGreaterThan(avg(ring(1)));
-      expect(avg(ring(2))).toBeGreaterThan(avg(ring(3)) * 4);
-      expect(avg(ring(3))).toBeLessThan(0.05); // the wet edge is dark, not a hole: the sheen inside it is bright
-      expect(avg(ring(2))).toBeGreaterThan(0.4);
+      // nothing glows: no vertex of the water is as bright as the sky it mirrors, and none is near white
+      // (bar the one small warm glint: a single vertex of the body, itself far from white)
+      const water = [o, ...ring(0), ...ring(1), ...ring(2)].sort((a, b) => lum(b) - lum(a));
+      expect(lum(water[0])).toBeLessThan(0.35);
+      expect(lum(water[0])).toBeGreaterThan(skyLum);
+      for (const i of water.slice(1)) expect(lum(i)).toBeLessThan(skyLum * 0.9);
+      // the lit edge is at most a little lighter than the body inside it, never a bright rim
+      expect(avg(ring(2).map(lum))).toBeLessThan(avg(ring(1).map(lum)) * 1.6);
+      // the damp ring is dark and fades out into the roof
+      for (const i of [...ring(3), ...ring(4)]) expect(lum(i)).toBeLessThan(0.02);
+      expect(avg(ring(3).map((i) => C.getW(i)))).toBeGreaterThan(0.3);
+      for (const i of ring(4)) expect(C.getW(i)).toBe(0);
+      // the outline is no ellipse: an ellipse is the same distance from its centre on opposite sides
+      const d = ring(2).map((i) => Math.hypot(P.getX(i) - spots[k].x, P.getZ(i) - spots[k].z));
+      expect(Math.max(...d.map((v, s) => Math.abs(v - d[(s + n / 2) % n])))).toBeGreaterThan(spots[k].r * 0.03);
     }
     const small = Math.min(...spots.map((p) => p.r));
     const large = Math.max(...spots.map((p) => p.r));
