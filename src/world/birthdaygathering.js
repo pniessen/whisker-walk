@@ -19,7 +19,7 @@
 // Gathering's own cats are the one exception, and only on this walk: they are
 // stood on the island's dry land by gatheringGround below, which says yes on
 // the island only when the birthday is open, and never on the lake.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco, decoHex } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildCat } from '../cat/model.js';
 import { animateCat } from '../cat/animator.js';
@@ -367,6 +367,7 @@ export function planShow(reducedMotion = false) {
   const S = reducedMotion ? SHOW_SOFT : SHOW;
   const rnd = mulberry32((seedFromCode('bday-island-show') ^ FIREWORK_SALT) >>> 0);
   const bursts = [];
+  const colours = SPARK_COLOURS.map(decoHex);
   for (let i = 0; i < S.bursts; i++) {
     const a = -0.35 + rnd() * 0.8;       // east, either side of the Watch Rock
     const d = ISLAND_LAND.r + 4 + rnd() * 5;
@@ -375,8 +376,8 @@ export function planShow(reducedMotion = false) {
       x: round(ISLAND_LAND.x + Math.cos(a) * d),
       y: round(4.2 + rnd() * 2.4),
       z: round(ISLAND_LAND.z + Math.sin(a) * d),
-      colour: SPARK_COLOURS[Math.floor(rnd() * SPARK_COLOURS.length)],
-      colour2: SPARK_COLOURS[Math.floor(rnd() * SPARK_COLOURS.length)],
+      colour: colours[Math.floor(rnd() * colours.length)],
+      colour2: colours[Math.floor(rnd() * colours.length)],
     }));
   }
   const lanterns = [];
@@ -414,7 +415,7 @@ function createShow(scene, { reducedMotion = false, boom = () => {}, groundY = (
       c.set(k % 3 === 0 ? b.colour2 : b.colour);
       col.set([c.r, c.g, c.b], j * 3);
     }
-    c.set(0xfff2c0);
+    c.set(deco(0xfff2c0, 0xffffff));
     col.set([c.r, c.g, c.b], i * per * 3);
   });
   const geo = new THREE.BufferGeometry();

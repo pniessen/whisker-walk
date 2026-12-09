@@ -1,5 +1,4 @@
 {
-  "src/boot/walkframe.js::walkFrame": 451,
   "src/cat/animator.js::pose": 522,
   "src/cat/model.js::buildCat": 1196,
   "src/game/avatar.js::createAvatarUpdater": 402,
@@ -10,13 +9,6 @@
   "src/game/rooms.js::createRooms": 368,
   "src/game/walk.js::createWalkLifecycle": 945,
   "src/game/walk.js::startWalk": 346,
-  "src/main.js::init": 574,
   "src/traversallive.js::createTraversalLive": 431,
-  "src/ui/catstage.js::createCatStage": 378,
-  "src/ui/denshopview.js::createDenShopView": 332,
-  "src/ui/dressingroomview.js::createDressingRoom": 683,
-  "src/ui/homebase.js::(anonymous in createHomeBase)#4": 508,
-  "src/ui/homebase.js::createHomeBase": 2474,
-  "src/ui/hud.js::createHud": 301,
-  "src/ui/minimap.js::createMinimap": 473
+  "src/ui/homebase.js::createHomeBase": 1866
 }
