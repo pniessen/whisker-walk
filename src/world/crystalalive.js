@@ -122,7 +122,7 @@ export function createCrystalAlive({ scene, decor, tier = null, reducedMotion = 
   const fogBase = new THREE.Color(P.CAVE_LOOK.fog); const fogNow = fogBase.clone(); const fogTo = new THREE.Color(); const zc = new THREE.Color();
   const spot = { x: 0, z: 0, cyc: -2 }; let flared = false;
   const cues = { bloom: 0, star: 0, enter: 0 };
-  let arrive = 0; let zoneNow = null; // beauty pass 5: the arrival bloom (1 as she enters a chamber, easing out over ARRIVE seconds)
+  let arrive = 0; let zoneNow = /** @type {string | null} */ (null); // beauty pass 5: the arrival bloom (1 as she enters a chamber, easing out over ARRIVE seconds)
   const U = decor?.uniforms;
   const tmp = new THREE.Vector3(); const right = new THREE.Vector3(); const up = new THREE.Vector3(0, 1, 0);
 
