@@ -13,6 +13,7 @@ import { pickOnCrossing } from '../gatecross.js';
 import { placeName } from '../edition.js';
 import { scarKey } from '../customcats.js';
 import { walkEndMarks } from '../carry.js';
+import { walkEarned } from './walkresume.js';
 
 
 export function createWalkBank(c) {
@@ -88,7 +89,7 @@ export function createWalkBank(c) {
     pushProfileNow(); // refresh the public profile (rank/equip may have changed) while a petName exists
 
     // compute summary numbers while the session is still live
-    const earned = progression.state.points - session.startPoints;
+    const earned = walkEarned(progression.state, session); // paws earned, never minus what she spent (a den shop buy)
     // Den walks carry no goals (session.goals is null there) — the summary
     // below hides the goals stat entirely rather than show "0/3".
     const goalsDone = session.goals ? session.goals.goals.filter((/** @type {{ done?: boolean }} */ g) => g.done).length : 0;
