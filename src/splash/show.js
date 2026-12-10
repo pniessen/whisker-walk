@@ -13,13 +13,13 @@ import { readSplash, writeSplash, followingEnding } from './store.js';
 export const MAX_MS = 12000;
 
 /**
- * @param {{ win: Window, doc: Document, storage: Pick<Storage, 'getItem' | 'setItem'> | null, renderer: SplashRenderer, hide: () => void, maxMs?: number }} o
+ * @param {{ win: Window, doc: Document, storage: Pick<Storage, 'getItem' | 'setItem'> | null, renderer: SplashRenderer, hide: () => void, maxMs?: number, record?: import('./store.js').SplashRecord }} o
  * @returns {{ finish(): void } | null}
  */
-export function runShow({ win, doc, storage, renderer, hide, maxMs = MAX_MS }) {
+export function runShow({ win, doc, storage, renderer, hide, maxMs = MAX_MS, record }) {
   const host = doc.getElementById('splash');
   if (!host) { hide(); return null; }
-  const rec = readSplash(storage);
+  const rec = record ?? readSplash(storage); // boot.js reads it before the game can rewrite the coat
   const reducedMotion = !!win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   let finished = false;
   let showOver = false;

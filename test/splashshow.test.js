@@ -93,6 +93,11 @@ describe('runShow', () => {
       expect(r.started).toEqual({ ending: 1, coat: LOGO_COAT, reducedMotion: false });
     }
   });
+  it('plays the record boot.js read first, not what the game wrote since (a first launch shows the logo cat)', () => {
+    const s = store({ [SPLASH_KEY]: JSON.stringify({ next: 1, coat: COAT }) }); const r = manual();
+    runShow({ ...fakePage(), storage: s, renderer: r, hide: vi.fn(), record: readSplash(store()) });
+    expect(r.started.coat).toEqual(LOGO_COAT);
+  });
   it('four launches in a row play 1, 2, 3, 4 and then 1 again', () => {
     const s = store(); const seen = [];
     for (let i = 0; i < 5; i++) { const r = manual(); runShow({ ...fakePage(), storage: s, renderer: r, hide: vi.fn() }); seen.push(r.started.ending); }
