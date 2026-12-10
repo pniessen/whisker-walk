@@ -202,6 +202,7 @@ export function createSettingsClicks(ctx) {
       render();
       return;
     }
+    if (e.target.id === 'set-map-style' && settings) { settings.set('mapStyle', e.target.value); onSettingsChange?.(); render(); return; }
     if (e.target.id === 'set-couch') { settings.set('couchMode', e.target.value === 'On'); onSettingsChange?.(); return; }
     if (e.target.id === 'set-holiday' && settings) { settings.set('holidayDecor', e.target.value); onSettingsChange?.(); render(); return; }
     if (e.target.id === 'set-splash') { chooseSplash(safeStorage(), e.target.value); render(); return; } // the next launch's loading screen (the unscoped ww.splash record, never the save)

@@ -58,6 +58,7 @@ export function createHomeSettingsView(ctx) {
             </select>
           </label>
           ${typeof WebGLRenderingContext === 'undefined' ? '' : settingsSwitchHtml('set-walk-map', !!s.walkMap, 'Walk-around map')}
+          ${typeof WebGLRenderingContext === 'undefined' ? '' : `<label class="settings-row settings-quality"><span class="settings-label">Map style</span><select id="set-map-style"><option value="diorama"${s.mapStyle === 'board' ? '' : ' selected'}>Diorama</option><option value="board"${s.mapStyle === 'board' ? ' selected' : ''}>Board</option></select></label>`}
           ${settingsSwitchHtml('set-show-tips', s.showTips !== false, tutorialLine('settings.tips'))}
           ${settingsSwitchHtml('set-zoom-buttons', !!s.zoomButtons, 'Zoom buttons on screen')}
           <label class="settings-row settings-quality">
