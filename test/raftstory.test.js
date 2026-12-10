@@ -1,6 +1,8 @@
 // The Driftwood Raft, slice 1 (src/placestory/seaside/, behind ?raft=1), played through on a real walk: nothing at all with the
 // switch off; dig the frame out, carry three planks onto it; the record, the card, the journal, the home line; and what it draws.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
