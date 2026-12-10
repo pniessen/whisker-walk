@@ -6,6 +6,7 @@ beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
+import { describeRows } from './helpers/table.js';
 
 stubCanvasDocument({ measureText: 10 });
 
@@ -135,7 +136,8 @@ describe('where there is something to be brave about', () => {
   });
 });
 
-describe.each(Object.keys(LOOKS))('the brave way of %s', (place) => {
+describeRows('the brave way of every place that has one', Object.keys(LOOKS), ({ it, beforeAll }, place) => {
+  beforeAll(() => setCuesForced(false));
   /** @type {any} */ let area;
   /** @type {any} */ let walk;
   beforeAll(async () => {
