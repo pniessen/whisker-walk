@@ -9,12 +9,15 @@ import * as cards from '../src/worldwalk/card.js';
 import { cardHtml, lockedStopHtml, shownLocks, LOCK_NEAR } from '../src/worldwalk/card.js';
 import { createWalkMap } from '../src/worldwalk/index.js';
 import { escapeHtml } from '../src/escapehtml.js';
-import { LINES } from '../src/worldwalk/words.js';
+import { LINES as MAP_LINES } from '../src/worldwalk/words.js';
+import { CARD_LINES } from '../src/worldwalk/cardwords.js';
 import { phrase } from '../src/clanphrases.js';
 import { walkMapOn, walkMapLocks, walkMapListFirst, createWalkMapDoor } from '../src/ui/walkmaphook.js';
 import { memoryStorage } from '../src/safestorage.js';
 import { createSettings } from '../src/settings.js';
 import { withOffWords, bannedLeaks } from './helpers/offwords.js';
+
+const LINES = { ...MAP_LINES, ...CARD_LINES };
 
 const fresh = () => ({
   edition: 'canon', points: 0, area: 'park', walks: { neighborhood: 6, park: 3, docks: 1, woods: 0, seaside: 0, den: 0 },

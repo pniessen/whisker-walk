@@ -2,7 +2,8 @@
 // asked for as the map is first shown (index.js), so the map's own chunk stays under its ceiling. Pure strings but for
 // dressStops; every word through the phrase table and every name and number through escapeHtml.
 import { escapeHtml } from '../escapehtml.js';
-import { phrase } from '../clanphrases.js';
+import { addPhrases, phrase } from '../clanphrases.js';
+import { CARD_LINES } from './cardwords.js';
 import { CATALOG } from '../progression.js';
 import { placeCardFor } from '../ui/placecard.js';
 import { withTeaser } from '../ui/placeteaser.js';
@@ -11,6 +12,8 @@ import { progressMarks } from './model.js';
 import { placeStatus } from './life/status.js';
 import { flagIcon, flagLabel, stopHtml } from './views.js'; // (views.js also puts words.js into the phrase table)
 import './card.css';
+
+addPhrases(CARD_LINES);
 
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} Model */
 /** @typedef {import('../types/save.js').State} State */
