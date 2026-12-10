@@ -85,7 +85,7 @@ describe('runShow', () => {
     const p = fakePage(); const s = store({ [SPLASH_KEY]: JSON.stringify({ next: 4, coat: COAT }) }); const r = manual();
     runShow({ ...p, storage: s, renderer: r, hide: vi.fn() });
     expect(r.started).toEqual({ ending: 4, coat: COAT, reducedMotion: false });
-    expect(readSplash(s)).toMatchObject({ next: 1, style: 'flat' }); // 4 wraps to 1
+    expect(readSplash(s)).toMatchObject({ next: 1, style: null }); // 4 wraps to 1; a show never writes the player's loading-screen choice
   });
   it('a missing or corrupt key plays ending 1 with the logo cat', () => {
     for (const s of [store(), store({ [SPLASH_KEY]: '%%%' })]) {
