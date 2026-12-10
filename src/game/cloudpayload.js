@@ -87,7 +87,7 @@ export function applyCloudLoad(preview, { storage, progression, album, met, bloc
 // (payload.cat.id, whichever device pushed last). A row made before 2026-12-09 shares its secret with
 // the first device's profile, so the row must name the device that changes the code: moving the other
 // device's profile would lock it out. push() sends this device's save (a first try may only merge).
-/** @typedef {{ loadFromCloud(code: string): Promise<any> }} RowReader */
+/** @typedef {{ loadFromCloud(code: string): Promise<{ payload?: { cat?: { id?: unknown } } } | null> }} RowReader */
 /** @param {RowReader} cloud @param {string} code @param {string | null} pid @param {() => Promise<unknown>} push @returns {Promise<'ok' | 'failed' | 'offline'>} */
 export async function nameThisCat(cloud, code, pid, push) {
   if (!isPlayerId(pid)) return 'ok'; // no cat id to name (the game always has one)

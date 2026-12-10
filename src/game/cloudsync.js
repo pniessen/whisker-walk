@@ -373,10 +373,9 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
       const ok = r === 'saved' || r === 'caught' || r === 'deferred'; // (the toast already said what came in)
       return { ok, message: ok ? 'Synced ✓' : r === 'signedout' ? phrase('catlogin.signedout', savedName()) : r === 'newer' ? NEWER_SAVE_MESSAGE : r === 'too-big' ? TOO_BIG_MESSAGE : r === 'busy' ? BUSY_MESSAGE : 'Could not reach the cloud — check your connection and try again.' };
     },
-    // "Change my cat code" (v11 step 2): a new code and a new secret, moved by one call; then the
-    // link and the cat key change together (all four values, or none). -> { ok, code, notKept? } or
-    // { ok: false, error } in kid words. The device secret follows only when it was the row secret (a row
-    // made before 2026-12-09) AND the server moved this cat's profile with it; else it keeps its own.
+    // "Change my cat code" (v11 step 2): a new code and secret in one call, then link and cat key change together
+    // (all four, or none). -> { ok, code, notKept? } or { ok: false, error }. The device secret follows only when
+    // it was the row secret (a row made before 2026-12-09) AND the server moved this cat's profile with it.
     async changeCode() {
       const link = readCloudLink();
       const cloud = saveCloud();
