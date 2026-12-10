@@ -67,7 +67,6 @@ html:not(.tv) .dr .dr-top .hf-strip { bottom: -19px; }
   html:not(.tv) .dr-view-home .dr-stage { max-height: min(540px, 70vw); }
   html:not(.tv) .dr-view-home .dr-dressup, html:not(.tv) .dr-view-home .dr-today-card { min-height: 112px; }
   html:not(.tv) .dr-view-home .dr-today-card img { width: 112px; height: 80px; }
-  html:not(.tv) .dr-view-home .dr-today-name { font-size: 20px; }
 }
 /* a phone upright */
 @media (max-width: 600px) {
@@ -96,5 +95,4 @@ html:not(.tv) .dr .dr-top .hf-strip { bottom: -19px; }
   html:not(.tv) .dr .dr-top { margin-bottom: 6px; }
   html:not(.tv) .dr .dr-top .hf-strip { bottom: -9px; }
   html:not(.tv) .dr-view-home .dr-hero-text { bottom: 4px; }
-  html:not(.tv) .dr-view-home .dr-hero-blurb { font-size: 12px; }
 }
