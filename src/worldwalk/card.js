@@ -44,11 +44,16 @@ export function shownLocks(/** @type {Model} */ model, locks = 'all', x = 0, z =
   return new Set((locks === 'hidden' ? shut.filter((s) => Math.hypot(s.x - x, s.z - z) <= LOCK_NEAR) : shut).map((s) => s.id));
 }
 
-const drawn = /** @type {WeakMap<ParentNode, string>} */ (new WeakMap()); // the shut places a map's flags were last drawn with
-const sigOf = (/** @type {Set<string>} */ shown) => [...shown].join();
+const drawn = /** @type {WeakMap<ParentNode, boolean[]>} */ (new WeakMap()); // per place, whether a map's flags were last drawn with it shown (shut and near)
+const shownNow = (/** @type {Model['stops'][number]} */ s, /** @type {number} */ x, /** @type {number} */ z) => !s.open && Math.hypot(s.x - x, s.z - z) <= LOCK_NEAR;
 
 /** ?maplocks=hidden: has the cat's walking changed which shut places show since these flags were drawn? */
-export const locksMoved = (/** @type {ParentNode} */ stopsEl, /** @type {Model} */ model, /** @type {{ x: number, z: number }} */ at) => sigOf(shownLocks(model, 'hidden', at.x, at.z)) !== drawn.get(stopsEl);
+export function locksMoved(/** @type {ParentNode} */ stopsEl, /** @type {Model} */ model, /** @type {{ x: number, z: number }} */ at) {
+  const was = drawn.get(stopsEl); // (place by place, so a frame with nothing moved allocates nothing)
+  if (!was || was.length !== model.stops.length) return true;
+  for (let i = 0; i < was.length; i++) if (shownNow(model.stops[i], at.x, at.z) !== was[i]) return true;
+  return false;
+}
 
 /**
  * A place's flag in a look: 'all' is today's; 'next' names only the next shut place (the others show "Locked"; their label keeps the
@@ -64,8 +69,19 @@ function lockFlags(/** @type {Element} */ stopsEl, /** @type {Model} */ model, /
   const shown = shownLocks(model, locks, at.x, at.z);
   const flagsHtml = model.stops.map((s) => lockedStopHtml(s, locks, shown)).join('');
   stopsEl.innerHTML = flagsHtml;
-  drawn.set(stopsEl, sigOf(shown));
+  drawn.set(stopsEl, model.stops.map((s) => shown.has(s.id)));
   if (locks === 'hidden') scene?.showGatesOf(shown);
+}
+
+/** Draw the flags again (`draw`) and put the focus back on the place's flag that had it; the focusin handler lets that one pass without walking the cat. */
+export function keepFocus(/** @type {HTMLElement} */ stopsEl, /** @type {Document} */ doc, /** @type {() => void} */ draw) {
+  const id = /** @type {Element | null | undefined} */ (doc.activeElement)?.closest?.('[data-wwm-stop]')?.getAttribute('data-wwm-stop');
+  draw();
+  if (!id) return;
+  const hush = (/** @type {Event} */ ev) => ev.stopPropagation(); // (input.js listens on the root: it never hears this focus)
+  stopsEl.addEventListener('focusin', hush);
+  try { /** @type {HTMLElement | null} */ (stopsEl.querySelector(`[data-wwm-stop="${CSS.escape(id)}"]`))?.focus?.({ preventScroll: true }); } catch { /* a nicety */ }
+  stopsEl.removeEventListener('focusin', hush);
 }
 
 /** Put what is known now on the flags already drawn (in place, so the focus stays where it is). */
