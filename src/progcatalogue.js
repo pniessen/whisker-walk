@@ -118,7 +118,7 @@ export const JOURNAL_TYPES = ['bird', 'squirrel', 'butterfly', 'duck', 'seagull'
   // Milestone N0 (docs/superpowers/plans/2026-11-27-connect-and-areas-decisions.md): 17 empty-ready ids per new area, appended as blocks
   // (sv1..sv9 + sw1..sw8 Snowville, th/tl the Treehouse, jl/jw the Jungle). Nothing shows or earns them yet.
   ...[['sv', 'sw'], ['th', 'tl'], ['jl', 'jw']].flatMap(([a, b]) => [...Array(9)].map((_, i) => a + (i + 1)).concat([...Array(8)].map((_, i) => b + (i + 1)))),
-  // The Crystal Cave's second story (src/crystalpages.js CRYSTAL_DEEP_PAGES; ids reserved in its milestone C0): the wall, the Deep, the prisms, Tink, the chime charms. And the four secret tunnels' pages (src/tunnelpairs.js TUNNEL_IDS: trips made through each).
+  // The Crystal Cave's second story (src/crystalpages.js CRYSTAL_DEEP_PAGES; ids reserved in its milestone C0): the wall, the Deep, the prisms, Tink, the chime charms. And the four secret tunnels' pages (src/tunnelfound.js TUNNEL_IDS: trips made through each).
   'ccwall', 'ccdeep', 'ccprism', 'cctink', 'ccchimes', 'tnriverseaside', 'tnpinesfarm', 'tnmoorlight', 'tngorgepark'];
 // The animals at the front of the list (everything from the first fair page on is a place's page: a ride, find, job or mission step).
 export const CRITTER_TYPES = JOURNAL_TYPES.slice(0, Math.max(0, JOURNAL_TYPES.indexOf('gamecans')));

@@ -9,9 +9,9 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 14 | 0 |
-| ios | 0 | 12 | 0 |
-| android | 0 | 12 | 0 |
+| web | 0 | 15 | 0 |
+| ios | 0 | 13 | 0 |
+| android | 0 | 13 | 0 |
 | board | 0 | 13 | 0 |
 | family | 0 | 14 | 0 |
 | swift | 24 | 0 | 4 |
@@ -64,6 +64,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
 | map-style | ?mapstyle (diorama; ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
+| map-table | ?table (on in the Board builds; ?table=1 on a desk) | flag | flag | flag | on | flag | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | raft-arc | ?raft (off) | flag | flag | flag | flag | flag | missing |
 | long-dry | ?longdry (on; ?longdry=0 turns it off) | on | on | on | on | on | missing |
