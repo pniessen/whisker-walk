@@ -41,7 +41,7 @@ export function start(host) {
   const eye = createGlimpse(walk, host.reducedMotion);
   const idler = createIdle();
   let asks = /** @type {number[]} */ ([]);
-  let thought = 0;
+  let thought = 0, hinted = -1; // (hinted: the stage whose card line has been said; slow meows keep the count at three)
   const cued = cuesOn(); // (?cues=1: the shared marks and ladder replace the glints, the day's glimpse and the idle help)
   const card = (/** @type {string} */ text) => { cardHint.text = text; /** @type {{ storyCard?: { open(): void } }} */ (host.session).storyCard?.open(); cardHint.text = ''; };
   const away = daysSince(rec0.slot[0], today);
@@ -122,7 +122,7 @@ export function start(host) {
       asks.push(clock);
       S.voice.chink(dist(p, OAK));
       const icon = S.icons[THOUGHT_OF[no]];
-      if (!cued && thirdAsk(asks) && HINT[no]) card(HINT[no]); // the third: one line on the story card, read once (?cues=1: the ladder's, on the second)
+      if (!cued && hinted !== no && thirdAsk(asks) && HINT[no]) card(HINT[(hinted = no)]); // the third: one line on the story card, once a stage (?cues=1: the ladder's, on the second)
       if (asks.length >= 2 && icon) {
         for (const o of Object.values(S.icons)) o.visible = o === icon;
         S.thought.visible = true;
