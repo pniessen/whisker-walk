@@ -59,7 +59,7 @@ export const DEN_HEADROOM = 1.8;
 // clearance right on its edges). The drawn caps use the full rectangles.
 const CEIL_INSET = 0.001;
 
-/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number, y0: number, y1: number, along?: string | null, tag: string, kind: string }} GorgeRect */
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number, y0: number, y1: number, along: string | null, tag: string, kind: string }} GorgeRect */
 // A flat rectangle at height y.
 export function rect(/** @type {number} */ minX, /** @type {number} */ maxX, /** @type {number} */ minZ, /** @type {number} */ maxZ, /** @type {number} */ y, /** @type {string} */ tag, kind = 'walk') {
   return Object.freeze({ minX, maxX, minZ, maxZ, y0: y, y1: y, along: null, tag, kind });
