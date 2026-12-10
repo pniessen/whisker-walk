@@ -10,12 +10,21 @@
 import { phrase } from './clanphrases.js';
 
 // One entry a month. `from` and `to` are [year, month, day] (local midnight, `to` exclusive). `look` is the hidden thing's shape
-// (world/monthlyfinds.js LOOKS). The rest of 2027 is planned in the pull request that added this file; each month is one more entry here,
+// (world/monthlyfinds.js LOOKS). Each month is one more entry here,
 // plus its piece (below, hats.js BUILD, foundhead.js and the phrase table).
 export const MONTHLY_EVENTS = Object.freeze([
   Object.freeze({ month: '2027-01', from: [2027, 1, 7], to: [2027, 2, 1], area: 'neighborhood', look: 'mitten', count: 5, piece: 'cosybeanie' }), // from the 7th: Winter Lights ends on the 6th
   Object.freeze({ month: '2027-02', from: [2027, 2, 1], to: [2027, 3, 1], area: 'market', look: 'note', count: 5, piece: 'kindnesscap' }),
   Object.freeze({ month: '2027-03', from: [2027, 3, 1], to: [2027, 4, 1], area: 'park', look: 'clover', count: 5, piece: 'clovercap' }),
+  // April to November 2027 (December is Winter Lights'). Places: the holiday finds' spots where the place has them, else the found outfits' ground spots (world/monthlyfinds.js).
+  Object.freeze({ month: '2027-04', from: [2027, 4, 1], to: [2027, 5, 1], area: 'farm', look: 'egg', count: 5, piece: 'eggbonnet' }),
+  Object.freeze({ month: '2027-05', from: [2027, 5, 1], to: [2027, 6, 1], area: 'park', look: 'petal', count: 5, piece: 'petalcollar' }),
+  Object.freeze({ month: '2027-06', from: [2027, 6, 1], to: [2027, 7, 1], area: 'seaside', look: 'shell', count: 5, piece: 'shellcharm' }),
+  Object.freeze({ month: '2027-07', from: [2027, 7, 1], to: [2027, 8, 1], area: 'neighborhood', look: 'firefly', count: 5, piece: 'fireflylantern' }),
+  Object.freeze({ month: '2027-08', from: [2027, 8, 1], to: [2027, 9, 1], area: 'fair', look: 'kite', count: 5, piece: 'kitetail' }),
+  Object.freeze({ month: '2027-09', from: [2027, 9, 1], to: [2027, 10, 1], area: 'treehouse', look: 'acorn', count: 5, piece: 'acornsatchel' }),
+  Object.freeze({ month: '2027-10', from: [2027, 10, 1], to: [2027, 11, 1], area: 'farm', look: 'pumpkin', count: 5, piece: 'pumpkinhat' }),
+  Object.freeze({ month: '2027-11', from: [2027, 11, 1], to: [2027, 12, 1], area: 'park', look: 'leaf', count: 5, piece: 'leafscarf' }),
 ]);
 
 const earned = (/** @type {string} */ id, /** @type {string} */ slot, /** @type {string} */ emoji, /** @type {string} */ month, /** @type {() => string} */ name) => Object.freeze({ id, slot, emoji, month, name });
@@ -24,6 +33,15 @@ export const MONTHLY_WEAR = Object.freeze([
   earned('cosybeanie', 'head', '🧶', '2027-01', () => phrase('wear.cosybeanie.name')),
   earned('kindnesscap', 'head', '💌', '2027-02', () => phrase('wear.kindnesscap.name')),
   earned('clovercap', 'head', '🍀', '2027-03', () => phrase('wear.clovercap.name')),
+  // April to November: meshes in hats.js (eggbonnet, pumpkinhat), foundneck.js (petalcollar, shellcharm, fireflylantern, leafscarf), foundbody.js (kitetail, acornsatchel)
+  earned('eggbonnet', 'head', '🥚', '2027-04', () => phrase('wear.eggbonnet.name')),
+  earned('petalcollar', 'collar', '🌸', '2027-05', () => phrase('wear.petalcollar.name')),
+  earned('shellcharm', 'collar', '🐚', '2027-06', () => phrase('wear.shellcharm.name')),
+  earned('fireflylantern', 'collar', '✨', '2027-07', () => phrase('wear.fireflylantern.name')),
+  earned('kitetail', 'back', '🪁', '2027-08', () => phrase('wear.kitetail.name')),
+  earned('acornsatchel', 'back', '🌰', '2027-09', () => phrase('wear.acornsatchel.name')),
+  earned('pumpkinhat', 'head', '🎃', '2027-10', () => phrase('wear.pumpkinhat.name')),
+  earned('leafscarf', 'neck', '🍂', '2027-11', () => phrase('wear.leafscarf.name')),
 ]);
 export const MONTHLY_IDS = Object.freeze(MONTHLY_WEAR.map((r) => r.id));
 

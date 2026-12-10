@@ -5,13 +5,14 @@
 // adds no light. A blob is turned by a 3 x 4 matrix (rotation scaled uniformly, then where it stands): frame() makes one, child() hangs one on another.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from '../cues.js';
 
 // sRGB hex to linear 0..1 (the colour attribute is linear), cached
 const _lin = new Map();
+/** @param {number} hex @returns {number[]} */
 const lin = (hex) => {
   let c = _lin.get(hex);
-  if (!c) { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; c = [f((hex >> 16) & 255), f((hex >> 8) & 255), f(hex & 255)]; _lin.set(hex, c); }
+  if (!c) { const f = (/** @type {number} */ v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; c = [f((hex >> 16) & 255), f((hex >> 8) & 255), f(hex & 255)]; _lin.set(hex, c); }
   return c;
 };
 
@@ -23,6 +24,7 @@ export class Soup {
 
 // ---- matrices: m[0..8] the rotation (row by row, scale included), m[9..11] where it stands --------------------------------------------------
 export const mat = () => new Float64Array(12);
+/** @param {Float64Array} m @param {number} x @param {number} y @param {number} z */
 export function frame(m, x, y, z, yaw = 0, pitch = 0, roll = 0, s = 1) {
   const cy = Math.cos(yaw) * s; const sy = Math.sin(yaw) * s; const cp = Math.cos(pitch); const sp = Math.sin(pitch); const cr = Math.cos(roll); const sr = Math.sin(roll);
   // R = Ry(yaw) Rx(pitch) Rz(roll)
@@ -35,6 +37,7 @@ export function frame(m, x, y, z, yaw = 0, pitch = 0, roll = 0, s = 1) {
 }
 const _L = mat();
 // out = parent after a local frame (x, y, z, yaw, pitch, roll); `out` may not be `parent`
+/** @param {Float64Array} out @param {Float64Array} p @param {number} x @param {number} y @param {number} z */
 export function child(out, p, x, y, z, yaw = 0, pitch = 0, roll = 0) {
   const L = frame(_L, x, y, z, yaw, pitch, roll);
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) out[r * 3 + c] = p[r * 3] * L[c] + p[r * 3 + 1] * L[3 + c] + p[r * 3 + 2] * L[6 + c];
@@ -44,6 +47,7 @@ export function child(out, p, x, y, z, yaw = 0, pitch = 0, roll = 0) {
 
 // ---- one blob: an ellipsoid (rx, ry, rz) at the matrix, `top` over `bot` by its up, `seg` sides and `rings` rows --------------------------------------------------------
 const G = new Float32Array(10 * 10 * 9); // the grid: x y z nx ny nz r g b
+/** @param {Soup} s @param {Float64Array} m @param {number} rx @param {number} ry @param {number} rz @param {number} top */
 export function blob(s, m, rx, ry, rz, top, bot = top, seg = 6, rings = 3) {
   const ct = lin(top); const cb = lin(bot);
   let n = 0;
@@ -62,7 +66,7 @@ export function blob(s, m, rx, ry, rz, top, bot = top, seg = 6, rings = 3) {
       n++;
     }
   }
-  const put = (v) => {
+  const put = (/** @type {number} */ v) => {
     const i = s.k * 3; if (i + 2 >= s.p.length) return; s.k++;
     const g = v * 9; s.p[i] = G[g]; s.p[i + 1] = G[g + 1]; s.p[i + 2] = G[g + 2]; s.n[i] = G[g + 3]; s.n[i + 1] = G[g + 4]; s.n[i + 2] = G[g + 5]; s.c[i] = G[g + 6]; s.c[i + 1] = G[g + 7]; s.c[i + 2] = G[g + 8];
   };
@@ -79,6 +83,7 @@ const M = mat(); const M2 = mat(); const M3 = mat(); const M4 = mat(); const MH 
 // ---- the creatures ---------------------------------------------------------------------------------------------------------------------------
 const EYE = 0x1c1424; const SHINE = 0xffffff;
 // a round face on the matrix `h` (head radius r): two big dark eyes with a shine
+/** @param {Soup} s @param {Float64Array} h @param {number} r */
 function eyes(s, h, r) {
   for (const sg of [-1, 1]) {
     child(M4, h, sg * r * 0.42, r * 0.12, r * 0.78); blob(s, M4, r * 0.2, r * 0.24, r * 0.12, EYE, EYE, 5, 3);
@@ -87,6 +92,7 @@ function eyes(s, h, r) {
 }
 const BAT = 0x7a5a82; const BAT_BELLY = 0xc7a6c4; const EAR = 0xf0a0bc; const WING = 0x8f6a94;
 // A bat on a matrix (forward +z): hanging (head down, wings wrapped, a soft twitch) or flying (a round face, wings that beat).
+/** @param {Soup} s @param {Record<string, number>} p a pose from cavelife.js */
 export function drawHangingBat(s, p, size = 1.6) {
   frame(M, p.x, p.y, p.z, p.yaw, 0, p.sway, size);
   child(M2, M, 0, -0.24, 0); blob(s, M2, 0.12, 0.2, 0.11, BAT_BELLY, BAT, 6, 3); // the body (belly lighter)
@@ -96,6 +102,7 @@ export function drawHangingBat(s, p, size = 1.6) {
     child(M3, M, sg * 0.12, -0.25, 0.01, 0, 0, sg * (0.1 + 0.55 * p.twitch)); blob(s, M3, 0.045, 0.2, 0.1, WING, BAT, 5, 3); // the wing folded round, opening a little on a twitch
   }
 }
+/** @param {Soup} s @param {Record<string, number>} p a pose from cavelife.js */
 export function drawFlyingBat(s, p, size = 1.7) {
   frame(M, p.x, p.y, p.z, p.yaw, 0, p.bank, size);
   blob(s, M, 0.09, 0.08, 0.15, BAT, BAT_BELLY, 6, 3);
@@ -108,18 +115,22 @@ export function drawFlyingBat(s, p, size = 1.7) {
   }
 }
 const FISH = [[0x5fd6ff, 0xbff4ff, 0xff9ad0], [0x7fffd8, 0xc8fff0, 0xffd27a], [0xa8b8ff, 0xe0e6ff, 0xff8ab8]];
+/** @param {Soup} s @param {Record<string, number>} p a pose from cavelife.js */
 export function drawFish(s, p) {
   const c = FISH[p.tone]; frame(M, p.x, p.y, p.z, p.yaw, 0, 0, p.size);
   blob(s, M, 0.065, 0.08, 0.15, c[0], c[1], 6, 3); // glowing body
   child(M2, M, 0, 0, -0.17, p.tail); blob(s, M2, 0.012, 0.075, 0.08, c[2], c[2], 4, 3); // the tail fin sways
   for (const sg of [-1, 1]) { child(M3, M, sg * 0.06, -0.02, 0.03, 0, 0, sg * 0.6); blob(s, M3, 0.05, 0.01, 0.035, c[1], c[2], 4, 2); child(M3, M, sg * 0.045, 0.03, 0.1); blob(s, M3, 0.018, 0.02, 0.02, EYE, EYE, 4, 2); }
 }
+/** @type {Record<string, number>} */
 const MOTH_HUE = { rose: 0xffd6e6, blue: 0xd6ecff, gold: 0xfff0c0, heart: 0xf0d8ff };
+/** @param {Soup} s @param {Record<string, number>} p a pose from cavelife.js */
 export function drawMoth(s, p) {
   const c = MOTH_HUE[p.hue] ?? 0xfff0e0; frame(M, p.x, p.y, p.z, p.yaw, 0, 0, 1.3);
   blob(s, M, 0.025, 0.025, 0.08, 0xe8d8c0, 0xfff4e4, 5, 2);
   for (const sg of [-1, 1]) { child(M2, M, sg * 0.02, 0.01, 0.01, 0, 0, sg * p.flap); child(M3, M2, sg * 0.1, 0, 0); blob(s, M3, 0.1, 0.006, 0.075, c, 0xffffff, 6, 3); }
 }
+/** @param {Soup} s @param {Record<string, number>} p a pose from cavelife.js */
 export function drawBeetle(s, p) {
   frame(M, p.x, p.y, p.z, p.yaw, 0, 0, 1);
   blob(s, M, 0.065, 0.05, 0.09, p.colour, 0xffffff, 6, 3); // the jewel shell (bright on top)
@@ -127,6 +138,7 @@ export function drawBeetle(s, p) {
   for (const sg of [-1, 1]) for (let j = 0; j < 2; j++) { child(M2, M, sg * 0.07, -0.03, 0.03 - j * 0.07 + 0.012 * p.leg * sg); blob(s, M2, 0.04, 0.01, 0.012, 0x3a2a44, 0x3a2a44, 4, 2); }
 }
 const SAL_BODY = 0xf3bccb; const SAL_BELLY = 0xffe2e8; const GILL = 0xff6f9c;
+/** @param {Soup} s @param {Record<string, number>} p a pose from cavelife.js */
 export function drawSalamander(s, p) {
   frame(M, p.x, p.y, p.z, p.yaw, 0, 0, 1.4);
   const segs = [[0.07, 0.05, 0.09], [0.07, 0.05, 0.1], [0.065, 0.045, 0.1], [0.055, 0.04, 0.09], [0.045, 0.035, 0.09], [0.035, 0.028, 0.08], [0.025, 0.02, 0.07]];
@@ -137,6 +149,7 @@ export function drawSalamander(s, p) {
   for (const sg of [-1, 1]) for (const lz of [0.14, -0.05]) { child(M2, M, sg * 0.09, 0.015, lz + 0.015 * Math.sin(p.phase + sg + lz * 9) * p.walk, sg * 0.6); blob(s, M2, 0.035, 0.012, 0.018, SAL_BODY, SAL_BELLY, 4, 2); }
 }
 const CRAB = 0xf2a088; const CRAB_BELLY = 0xffd6c0; const CLAW = 0xff7a66;
+/** @param {Soup} s @param {Record<string, number>} p a pose from cavelife.js */
 export function drawCrab(s, p) {
   frame(M, p.x, p.y, p.z, p.yaw, 0, 0, 1.2);
   blob(s, M, 0.13, 0.05, 0.1, CRAB, CRAB_BELLY, 7, 3);
@@ -156,21 +169,23 @@ function dot() {
   _dot = new THREE.DataTexture(data, n, n, THREE.RGBAFormat); _dot.needsUpdate = true;
   return _dot;
 }
+/** @param {THREE.Object3D} scene @param {number} n */
 export function makeFireflies(scene, n) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
-  const mat = new THREE.PointsMaterial({ map: dot(), alphaTest: 0.02, size: 0.16, sizeAttenuation: true, color: 0xf2ff9a, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+  const mat = new THREE.PointsMaterial({ map: dot(), alphaTest: 0.02, size: 0.16, sizeAttenuation: true, color: deco(0xf2ff9a, 0xe8f4ff), vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
   const pts = new THREE.Points(geo, mat);
   pts.name = 'crystal:fireflies'; pts.frustumCulled = false; Object.assign(pts.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(pts);
-  return { pts, geo, mat, set(i, x, y, z, g) { geo.attributes.position.setXYZ(i, x, y, z); geo.attributes.color.setXYZ(i, g, g, g); }, commit() { geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; }, dispose() { scene.remove(pts); geo.dispose(); mat.dispose(); } };
+  return { pts, geo, mat, set(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ g) { geo.attributes.position.setXYZ(i, x, y, z); geo.attributes.color.setXYZ(i, g, g, g); }, commit() { geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; }, dispose() { scene.remove(pts); geo.dispose(); mat.dispose(); } };
 }
 
 // A soup's mesh: dynamic, vertex-coloured, lit or not.
+/** @param {Soup} soup @param {string} name @param {boolean} lit */
 export function soupMesh(soup, name, lit) {
   const g = new THREE.BufferGeometry();
-  const set = (key, arr) => { const a = new THREE.BufferAttribute(arr, 3); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(key, a); return a; };
+  const set = (/** @type {string} */ key, /** @type {Float32Array} */ arr) => { const a = new THREE.BufferAttribute(arr, 3); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(key, a); return a; };
   const att = { position: set('position', soup.p), normal: set('normal', soup.n), color: set('color', soup.c) };
   g.setDrawRange(0, soup.k);
   const mat = lit ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshBasicMaterial({ vertexColors: true });

@@ -11,6 +11,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
+import { cuesOn } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { jobGate } from '../jobgate.js';
@@ -22,8 +23,8 @@ import { reefY } from './reefplan.js';
 import { REEF_COLLECTIBLES } from './reeffindsplan.js';
 import './reeferrandwords.js';
 import { noteFinish } from '../jobs/jobsave.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
-const _mouth = new THREE.Vector3();
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
 export const PICK_REACH = 1.8; // m: pick the glove or the hat shell up
@@ -264,7 +265,7 @@ export function createErrandLive(ctx) {
       if (kind === 'shell' && glow) {
         if (startIds?.has(shellSpot.id) && !presentNow().has(shellSpot.id)) { complete(); return; }
         glow.position.set(shellSpot.x, reefY(shellSpot.x, shellSpot.z) + 0.35 + bob, shellSpot.z);
-        glow.visible = presentNow().has(shellSpot.id) && near(shellSpot);
+        glow.visible = !cuesOn() && presentNow().has(shellSpot.id) && near(shellSpot); // (?cues=1: the collectible wears the Twinkle itself)
       } else if (kind === 'school' && schoolMesh) {
         const was = schoolP;
         schoolP = E.schoolStep(schoolP, catPos && gate.free() ? dist(catPos, E.schoolAt(schoolP)) : 99, step);
@@ -290,12 +291,10 @@ export function createErrandLive(ctx) {
         const m = kind === 'glove' ? gloveMesh : hatMesh;
         const home = kind === 'glove' ? spot : E.HAT;
         if (item === 'carried' && catPos) {
-          const head = session?.cat?.userData?.parts?.head; // held at the mouth, upright: it never swings round with a turn
-          if (head) { head.updateWorldMatrix(true, false); head.localToWorld(_mouth.set(0, -0.08, -0.24)); m.position.copy(_mouth); } else m.position.set(catPos.x, catPos.y + 0.5, catPos.z);
-          m.rotation.set(0, 0.6, 0);
-          m.scale.setScalar(kind === 'glove' ? 1.0 : 0.8);
+          carryAt(m, session, catPos);
           m.visible = true;
         } else {
+          leaveMouth(m);
           m.scale.setScalar(kind === 'glove' ? 1.8 : 1);
           m.position.set(home.x, reefY(home.x, home.z) + 0.06 + bob, home.z);
           m.rotation.set(0, 0.8, 0);

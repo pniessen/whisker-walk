@@ -28,6 +28,7 @@ import * as L from './moonlaunch.js';
 import { createZones } from './moonzones.js';
 import { createMoonSound } from './moonsound.js';
 import { createStampPicker, createEarthView, drawStamp } from './moonstamps.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const REACH_L = Object.freeze({ desk: P.MESSAGE_DESK.reach, rocket: P.ROCKET.reach, button: P.LAUNCH_DESK.reach, level: 1.4 });
 export const FAR_ROCKET = 60; // m: beyond this the rocket casts no shadow (the shadow pass is a draw call)
@@ -449,11 +450,9 @@ export function createLaunchLive(ctx) {
 
       // the postcard in her mouth
       if (carryingCard >= 0 && catPos) {
-        const yaw = session?.cat?.rotation?.y ?? 0;
         postcard.mesh.visible = true;
-        postcard.mesh.position.set(catPos.x - Math.sin(yaw) * 0.45, catPos.y + 0.55, catPos.z - Math.cos(yaw) * 0.45);
-        postcard.mesh.rotation.y = yaw + Math.PI;
-      } else postcard.mesh.visible = false;
+        carryAt(postcard.mesh, session, catPos);
+      } else { postcard.mesh.visible = false; leaveMouth(postcard.mesh); }
       if (r.step >= M.STEP.loaded && !(second?.stage === 1)) carryingCard = -1; // it is in the rocket (the second rocket's card stays in her mouth until it is posted)
 
       // Earth's answer: she waits on the ridge

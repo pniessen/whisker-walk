@@ -40,7 +40,7 @@ const C = FAIR_PAINT;
 // normals) or not at all (detail 0: 8), where the kit's `ball` is an
 // icosahedron (80 at detail 1). Same options as the kit's pieces: yaw, pitch,
 // roll, sx/sy/sz, shade. Painted and non-indexed, ready for a kit list.
-function blob(P, r, x, y, z, hex, o = {}) {
+function blob(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = /** @type {{ detail?: number, pitch?: number, yaw?: number, roll?: number, sx?: number, sy?: number, sz?: number, shade?: number }} */ ({})) {
   let g = /** @type {THREE.BufferGeometry} */ (new THREE.OctahedronGeometry(r, o.detail ?? 1));
   if (g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; }
   if (g.attributes.uv) g.deleteAttribute('uv');
@@ -61,7 +61,7 @@ function blob(P, r, x, y, z, hex, o = {}) {
 // A flat painted polygon facing `face` (an outward direction): the points are
 // wound the right way round whichever order they were given in. For the
 // stalls' paint, which only needs showing from outside (one face, no depth).
-function plate(P, pts, hex, face, shade = 1) {
+function plate(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number[][]} */ pts, /** @type {number} */ hex, /** @type {number[]} */ face, shade = 1) {
   const a = pts[0];
   const u = [pts[1][0] - a[0], pts[1][1] - a[1], pts[1][2] - a[2]];
   const v = [pts[2][0] - a[0], pts[2][1] - a[1], pts[2][2] - a[2]];
@@ -71,16 +71,16 @@ function plate(P, pts, hex, face, shade = 1) {
 }
 // A rectangle (x0..x1, y0..y1) in the plane z = zz facing +z or -z; and the
 // same in the plane x = xx facing +x or -x, with z0..z1 along the stall.
-const rectZ = (P, x0, x1, y0, y1, zz, dir, hex, shade) => plate(P, [[x0, y0, zz], [x1, y0, zz], [x1, y1, zz], [x0, y1, zz]], hex, [0, 0, dir], shade);
-const rectX = (P, z0, z1, y0, y1, xx, dir, hex, shade) => plate(P, [[xx, y0, z0], [xx, y0, z1], [xx, y1, z1], [xx, y1, z0]], hex, [dir, 0, 0], shade);
+const rectZ = (/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ zz, /** @type {number} */ dir, /** @type {number} */ hex, /** @type {number | undefined} */ shade = undefined) => plate(P, [[x0, y0, zz], [x1, y0, zz], [x1, y1, zz], [x0, y1, zz]], hex, [0, 0, dir], shade);
+const rectX = (/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ xx, /** @type {number} */ dir, /** @type {number} */ hex, /** @type {number | undefined} */ shade = undefined) => plate(P, [[xx, y0, z0], [xx, y0, z1], [xx, y1, z1], [xx, y1, z0]], hex, [dir, 0, 0], shade);
 
 const LISTS = ['solid', 'canvas', 'flags', 'bulbs', 'balloons', 'fence'];
 export function lists() {
-  return { solid: [], canvas: [], flags: [], bulbs: [], balloons: [], fence: [] };
+  return /** @type {import('../types/fairparts.js').Kit} */ ({ solid: [], canvas: [], flags: [], bulbs: [], balloons: [], fence: [] });
 }
 // Runs fn on a fresh kit in its own frame, then sets everything it made down
 // at (x, z) turned `yaw` (a model's front, +z, turns to face east at PI/2).
-export function into(K, x, z, yaw, fn) {
+export function into(/** @type {import('../types/fairparts.js').Kit} */ K, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {(kit: import('../types/fairparts.js').Kit) => void} */ fn) {
   const sub = lists();
   fn(sub);
   const m = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, 0, z);
@@ -89,7 +89,7 @@ export function into(K, x, z, yaw, fn) {
 
 // ---- balloons ---------------------------------------------------------------------------
 // A bunch of `n` balloons tied at (x, y, z).
-export function balloonBunch(K, x, y, z, n = 5, salt = 0) {
+export function balloonBunch(/** @type {import('../types/fairparts.js').Kit} */ K, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, n = 5, salt = 0) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + hash01(i, salt, 3) * 0.8;
     const lean = 0.25 + 0.3 * hash01(i, salt, 5);
@@ -105,10 +105,10 @@ export function balloonBunch(K, x, y, z, n = 5, salt = 0) {
 // Two striped posts either side of the midway, an arch over it and the fair's
 // name. The Group fades for a camera passing under it, as the Farm's gate does.
 export const GATE = Object.freeze({ postH: 4.0, archY: 5.1, signY: 3.55 });
-export function gateArch(x, z, halfSpan, glow, title = 'The Fairground') {
+export function gateArch(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ halfSpan, /** @type {THREE.Material} */ glow, title = 'The Fairground') {
   const g = new THREE.Group();
   g.name = 'fairGate';
-  const P = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (const s of [-1, 1]) {
     stripes(P, 0.3, 0, 0.26, GATE.postH, [C.red, C.cream], s * halfSpan, 0, 0, { sides: 10 });
     cyl(P, 0.42, 0.46, 0.3, s * halfSpan, 0, 0, C.blue, { sides: 10 });
@@ -119,11 +119,11 @@ export function gateArch(x, z, halfSpan, glow, title = 'The Fairground') {
   // lengths, with four faces each (front, back, top, underside)
   const N = 20;
   const rise = GATE.archY - GATE.postH;
-  const bow = (t) => [halfSpan * Math.cos(Math.PI * t) * -1, GATE.postH + 0.1 + rise * Math.sin(Math.PI * t)];
+  const bow = (/** @type {number} */ t) => [halfSpan * Math.cos(Math.PI * t) * -1, GATE.postH + 0.1 + rise * Math.sin(Math.PI * t)];
   const ARCH = [C.red, C.orange, C.yellow, C.green, C.sky, C.purple];
   const HW = 0.17; // half the band's width, across the arch
   const HT = 0.08; // half its thickness, front to back
-  const ring = (i) => {
+  const ring = (/** @type {number} */ i) => {
     const t = i / N;
     const [cx, cy] = bow(t);
     const tx = halfSpan * Math.PI * Math.sin(Math.PI * t);
@@ -131,7 +131,7 @@ export function gateArch(x, z, halfSpan, glow, title = 'The Fairground') {
     const l = Math.hypot(tx, ty);
     const nx = -ty / l; // out of the arch's curve
     const ny = tx / l;
-    const at = (u, v) => [cx + nx * v, cy + ny * v, u];
+    const at = (/** @type {number} */ u, /** @type {number} */ v) => [cx + nx * v, cy + ny * v, u];
     return { n: [nx, ny, 0], fo: at(HT, HW), fi: at(HT, -HW), bo: at(-HT, HW), bi: at(-HT, -HW) };
   };
   let r0 = ring(0);
@@ -171,7 +171,7 @@ export function gateArch(x, z, halfSpan, glow, title = 'The Fairground') {
     panel.userData.noCast = true;
     g.add(panel);
   }
-  const L = [];
+  const L = /** @type {THREE.BufferGeometry[]} */ ([]);
   const NB = 14; // bulbs along the top, as many as before
   for (let i = 0; i <= NB; i++) {
     const [bx, by] = bow(i / NB);
@@ -190,7 +190,7 @@ export function gateArch(x, z, halfSpan, glow, title = 'The Fairground') {
 export const FENCE = Object.freeze({ top: 0.9, step: 2.0 });
 // Whitewash gone soft in the sun, not paper white.
 const FENCE_PAINT = 0xeee3c8;
-export function fence(K, runs) {
+export function fence(/** @type {import('../types/fairparts.js').Kit} */ K, /** @type {import('../types/fairparts.js').FenceRun[]} */ runs) {
   for (const r of runs) {
     const [x1, z1] = r.a;
     const [x2, z2] = r.b;
@@ -242,7 +242,7 @@ export const STALL_SIGN = Object.freeze({
 });
 
 // A teddy bear sitting facing +z, `y` the bottom of its feet.
-function teddy(P, x, y, z, hex) {
+function teddy(/** @type {THREE.BufferGeometry[]} */ P, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex) {
   blob(P, 0.15, x, y + 0.15, z, hex, { sy: 1.05 });
   blob(P, 0.115, x, y + 0.38, z + 0.01, hex);
   for (const s of [-1, 1]) {
@@ -255,7 +255,7 @@ function teddy(P, x, y, z, hex) {
   blob(P, 0.02, x, y + 0.365, z + 0.15, 0x2a2228, { detail: 0 });
 }
 
-export function stall(K, { top = 'flat', colors = [C.red, C.cream], goods = 'plain', salt = 0 } = /** @type {any} */ ({})) {
+export function stall(/** @type {import('../types/fairparts.js').Kit} */ K, { top = 'flat', colors = [C.red, C.cream], goods = 'plain', salt = 0 } = /** @type {any} */ ({})) {
   const P = K.solid;
   const { w, d, counterY, counterZ, roofY } = STALL;
   const hw = w / 2;
@@ -309,7 +309,7 @@ export function stall(K, { top = 'flat', colors = [C.red, C.cream], goods = 'pla
     const cx = -hw + 0.4 + i * ((w - 0.8) / 3);
     const outer = i % 2 ? a : b;
     const inner = i % 2 ? b : a;
-    const cut = (hx, y0, y1, dz, hex) => plate(P, [[cx - hx, y0, cf + dz], [cx + hx, y0, cf + dz], [cx + hx, y1 - 0.1, cf + dz], [cx + hx - 0.1, y1, cf + dz], [cx - hx + 0.1, y1, cf + dz], [cx - hx, y1 - 0.1, cf + dz]], hex, [0, 0, 1]);
+    const cut = (/** @type {number} */ hx, /** @type {number} */ y0, /** @type {number} */ y1, /** @type {number} */ dz, /** @type {number} */ hex) => plate(P, [[cx - hx, y0, cf + dz], [cx + hx, y0, cf + dz], [cx + hx, y1 - 0.1, cf + dz], [cx + hx - 0.1, y1, cf + dz], [cx - hx + 0.1, y1, cf + dz], [cx - hx, y1 - 0.1, cf + dz]], hex, [0, 0, 1]);
     cut(0.25, 0.16, 0.7, 0, outer);
     cut(0.19, 0.22, 0.64, 0.007, inner);
   }
@@ -401,7 +401,7 @@ export function stall(K, { top = 'flat', colors = [C.red, C.cream], goods = 'pla
       cyl(P, 0.14, 0.14, 0.03, px, cy + (i % 2 ? 0.02 : 0.14), counterZ, BUNTING_COLORS[i], { sides: 10 });
     }
     // toys on the back shelf, to win: a drum, a block with a stripe, a striped ball, a rocket
-    const hx = (i) => -0.9 + i * 0.6;
+    const hx = (/** @type {number} */ i) => -0.9 + i * 0.6;
     cyl(P, 0.1, 0.1, 0.15, hx(0), sy, sz, C.cream, { sides: 7 });
     cyl(P, 0.103, 0.103, 0.05, hx(0), sy + 0.05, sz, C.red, { sides: 7 });
     box(P, 0.17, 0.17, 0.17, hx(1), sy, sz, C.sky);
@@ -431,7 +431,7 @@ export const TINS = Object.freeze({
   // [x, row] in the stall's own frame
   places: Object.freeze([[-0.2, 0], [0, 0], [0.2, 0], [-0.1, 1], [0.1, 1], [0, 2]].map((p) => Object.freeze(p))),
 });
-export function tinCanShelf(K) {
+export function tinCanShelf(/** @type {import('../types/fairparts.js').Kit} */ K) {
   const P = K.solid;
   const lamp = P.length; // lit from inside at dusk, like every stall's counter
   box(P, 1.5, 0.06, 0.5, 0, TINS.shelfY - 0.06, TINS.shelfZ, C.wood);
@@ -440,15 +440,15 @@ export function tinCanShelf(K) {
   for (let i = 0; i < 3; i++) ball(P, 0.09, 0.9 + i * 0.2, STALL.counterY + 0.05, STALL.counterZ, [C.red, C.blue, C.yellow][i], { sy: 0.6 });
   lampLit(P, lamp);
 }
-export function tinCans(spots) {
+export function tinCans(/** @type {readonly Readonly<import('../types/fairparts.js').TinSpot>[]} */ spots) {
   const g = new THREE.Group();
   g.name = 'tinCans';
   g.userData.noMerge = true;
   // the six share one material, lamp-lit at dusk like the shelf they stand on
   // (fairkit.js LAMP_LOOK; g.userData.lamp is it, for setFairGlow)
-  let lamp = null;
+  let lamp = /** @type {THREE.MeshStandardMaterial | null} */ (null);
   spots.forEach((s, i) => {
-    const P = [];
+    const P = /** @type {THREE.BufferGeometry[]} */ ([]);
     cyl(P, TINS.r, TINS.r, TINS.h, 0, 0, 0, C.steel, { sides: 10 });
     cyl(P, TINS.r + 0.004, TINS.r + 0.004, TINS.h * 0.55, 0, TINS.h * 0.22, 0, [C.red, C.blue, C.yellow, C.green, C.orange, C.purple][i % 6], { sides: 10, open: true });
     lampLit(P, 0);
@@ -466,7 +466,7 @@ export function tinCans(spots) {
 // A paddling pool: a low fat rim round the water (the water itself is the
 // area's, drawn from its record), and rubber ducks as separate small meshes.
 export const POOL = Object.freeze({ rim: 0.2, waterY: 0.1 });
-export function duckPoolTub(K, x, z, r) {
+export function duckPoolTub(/** @type {import('../types/fairparts.js').Kit} */ K, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) {
   stripes(K.canvas, r + 0.26, 0, r + 0.2, POOL.rim, [C.sky, C.white], x, 0, z, { sides: 24 });
   stripes(K.canvas, r + 0.2, POOL.rim, r + 0.03, POOL.rim, [C.white, C.sky], x, 0, z, { sides: 24 });
   stripes(K.canvas, r + 0.03, POOL.rim, r, 0, [C.sky], x, 0, z, { sides: 24 });
@@ -485,12 +485,12 @@ export function duckPoolTub(K, x, z, r) {
     ball(K.solid, 0.035, rx - 0.3 + i * 0.3, 1.26, rz - 0.02, C.gold);
   }
 }
-export function rubberDucks(spots) {
+export function rubberDucks(/** @type {readonly Readonly<import('../types/fairparts.js').FairSpot>[]} */ spots) {
   const g = new THREE.Group();
   g.name = 'rubberDucks';
   g.userData.noMerge = true;
   spots.forEach((s, i) => {
-    const P = [];
+    const P = /** @type {THREE.BufferGeometry[]} */ ([]);
     blob(P, 0.14, 0, 0.07, 0, C.yellow, { sy: 0.78, sz: 1.25 });
     ball(P, 0.09, 0, 0.21, 0.11, C.yellow);
     box(P, 0.07, 0.03, 0.08, 0, 0.19, 0.21, C.orange, { c: true });
@@ -510,13 +510,13 @@ export function rubberDucks(spots) {
 // the ground in front (+z); the marker is a mesh of its own that slides up
 // the board from BELL.markerFrom to BELL.markerTo.
 export const BELL = Object.freeze({ boardH: 4.2, markerFrom: 0.6, markerTo: 3.9, bellY: 4.5, padZ: 1.25, padR: 0.55, padY: 0.16 });
-export function ringTheBell(x, z, yaw, K) {
+export function ringTheBell(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {import('../types/fairparts.js').Kit} */ K) {
   const g = new THREE.Group();
   g.name = 'ringTheBell';
   g.userData.noMerge = true;
   g.position.set(x, 0, z);
   g.rotation.y = yaw;
-  const P = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   box(P, 0.9, 0.2, 0.7, 0, 0, 0, C.blue);
   box(P, 0.56, BELL.boardH, 0.12, 0, 0.2, 0, C.cream);
   // five painted bands, green at the bottom to red at the top
@@ -536,7 +536,7 @@ export function ringTheBell(x, z, yaw, K) {
   cyl(P, 0.18, 0.18, BELL.padY + 0.004, 0, 0, BELL.padZ, C.red, { sides: 12 });
   box(P, 0.16, 0.1, BELL.padZ - 0.7, 0, 0.02, (BELL.padZ - 0.2) / 2 + 0.1, C.woodDark);
   g.add(meshOf(P, 'bellBoard', { roughness: 0.55 }));
-  const M = [];
+  const M = /** @type {THREE.BufferGeometry[]} */ ([]);
   box(M, 0.3, 0.16, 0.08, 0, -0.08, 0, C.blue);
   box(M, 0.12, 0.12, 0.09, 0, -0.06, 0.005, C.white, { roll: Math.PI / 4 });
   const marker = meshOf(M, 'bellMarker', { roughness: 0.4, noCast: true });
@@ -560,11 +560,11 @@ export function ringTheBell(x, z, yaw, K) {
 // (+z). The Group fades when it hides a cat inside; the table and the crystal
 // ball are separate (fortuneTable), so they stay solid.
 export const FORTUNE = Object.freeze({ r: 2.6, wallH: 2.0, apexY: 4.3, doorHalf: 0.62, tableX: 0, tableZ: -0.95, tableY: 0.62, ballR: 0.24, seatX: 0.1, seatZ: 0.5 });
-export function fortuneTent(x, z, yaw, glow) {
+export function fortuneTent(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {THREE.Material} */ glow) {
   const g = new THREE.Group();
   g.name = 'fortuneTent';
   const { r, wallH, apexY, doorHalf } = FORTUNE;
-  const T = [];
+  const T = /** @type {THREE.BufferGeometry[]} */ ([]);
   const front = Math.PI / 2;
   stripes(T, r, 0, r, wallH, [C.night, C.purple], 0, 0, 0, { sides: 18, from: front + doorHalf, to: front + Math.PI * 2 - doorHalf });
   stripes(T, r + 0.25, wallH, 0, apexY, [C.purple, C.night], 0, 0, 0, { sides: 20 });
@@ -589,13 +589,13 @@ export function fortuneTent(x, z, yaw, glow) {
     sheet(T, [[cx - tx * k, sy, cz - tz * k], [cx, sy + k, cz], [cx + tx * k, sy, cz + tz * k], [cx, sy - k, cz]], C.gold);
   }
   g.add(canvasOf(T, 'fortuneTentCanvas'));
-  const S = [];
+  const S = /** @type {THREE.BufferGeometry[]} */ ([]);
   blob(S, 0.2, 0, apexY + 0.12, 0, C.gold);
   // a crescent moon on a stalk
   cyl(S, 0.03, 0.03, 0.5, 0, apexY + 0.2, 0, C.gold, { sides: 5 });
   cyl(S, 0.26, 0.26, 0.05, 0, apexY + 0.9, 0, C.gold, { c: true, pitch: Math.PI / 2, sides: 14 });
   g.add(meshOf(S, 'fortuneTentPole', { roughness: 0.5 }));
-  const L = [];
+  const L = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (let i = 0; i < 7; i++) {
     const a = front - doorHalf - 0.25 + (i / 6) * (2 * doorHalf + 0.5);
     bulb(L, Math.cos(a) * (r + 0.3), wallH - 0.06, Math.sin(a) * (r + 0.3), BULB_COLORS[i % BULB_COLORS.length]);
@@ -615,13 +615,13 @@ export function fortuneTent(x, z, yaw, glow) {
 }
 // The table with its cloth, the rug and a cushion. The crystal ball is a mesh
 // of its own with its own material (step 3 shows the cat's face in it).
-export function fortuneTable(x, z, yaw) {
+export function fortuneTable(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw) {
   const g = new THREE.Group();
   g.name = 'fortuneTable';
   g.userData.noMerge = true;
   g.position.set(x, 0, z);
   g.rotation.y = yaw;
-  const P = [];
+  const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   const { tableX, tableZ, tableY } = FORTUNE;
   cyl(P, 1.75, 1.75, 0.02, 0, 0.005, 0, 0xa83a3a, { sides: 20 });
   stripes(P, 1.32, 0.026, 1.2, 0.026, [C.gold], 0, 0, 0, { sides: 20 });
@@ -645,7 +645,7 @@ export function fortuneTable(x, z, yaw) {
 // ---- the tents' backs -----------------------------------------------------------------------------------------------
 // A plain ridge tent, its door flap on +z.
 export const RIDGE_TENT = Object.freeze({ w: 3.0, d: 3.6, ridge: 2.3 });
-export function ridgeTent(K, colors = [C.cream, C.red]) {
+export function ridgeTent(/** @type {import('../types/fairparts.js').Kit} */ K, colors = [C.cream, C.red]) {
   const { w, d, ridge } = RIDGE_TENT;
   const hw = w / 2;
   const hd = d / 2;
@@ -663,7 +663,7 @@ export function ridgeTent(K, colors = [C.cream, C.red]) {
   box(K.solid, 0.06, 0.06, d + 0.3, 0, ridge, 0, C.woodDark);
 }
 // Where the juggler practises: a trunk, a stool, clubs and balls in the grass.
-export function jugglerSpot(K) {
+export function jugglerSpot(/** @type {import('../types/fairparts.js').Kit} */ K) {
   const P = K.solid;
   box(P, 1.0, 0.5, 0.55, -1.3, 0, -0.5, C.red, { yaw: 0.3 });
   box(P, 1.06, 0.06, 0.6, -1.3, 0.5, -0.5, C.gold, { yaw: 0.3 });
@@ -680,10 +680,10 @@ export function jugglerSpot(K) {
   for (let i = 0; i < 3; i++) cyl(P, 0.24, 0.24, 0.03, -0.62 + i * 0.05, 0.24, -0.3 + i * 0.05, [C.orange, C.purple, C.green][i], { c: true, roll: Math.PI / 2 - 0.3, yaw: 0.3, sides: 12, open: false });
 }
 // A washing line between two poles (a -> b), hung with costumes.
-export function washingLine(K, a, b) {
+export function washingLine(/** @type {import('../types/fairparts.js').Kit} */ K, /** @type {number[]} */ a, /** @type {number[]} */ b) {
   for (const p of [a, b]) cyl(K.solid, 0.04, 0.05, 2.0, p[0], 0, p[1], C.woodDark, { sides: 6 });
   const n = 7;
-  const at = (t) => [a[0] + (b[0] - a[0]) * t, 1.9 - 0.25 * 4 * t * (1 - t), a[1] + (b[1] - a[1]) * t];
+  const at = (/** @type {number} */ t) => [a[0] + (b[0] - a[0]) * t, 1.9 - 0.25 * 4 * t * (1 - t), a[1] + (b[1] - a[1]) * t];
   for (let i = 0; i < 12; i++) {
     const p = at(i / 12);
     const q = at((i + 1) / 12);
@@ -702,9 +702,9 @@ export function washingLine(K, a, b) {
 // Eight-sided, its steps on +z. The roof is a mesh of its own (it fades when
 // it hides a cat on the deck).
 export const BANDSTAND = Object.freeze({ r: 3.0, deckY: 0.6, postR: 2.7, roofY: 3.3, apexY: 5.0, roofR: 3.6 });
-export function bandstand(K, x, z, yaw) {
+export function bandstand(/** @type {import('../types/fairparts.js').Kit} */ K, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw) {
   const { r, deckY, postR, roofY } = BANDSTAND;
-  into(K, x, z, yaw, (L) => {
+  into(K, x, z, yaw, (/** @type {import('../types/fairparts.js').Kit} */ L) => {
     const P = L.solid;
     const turn = Math.PI / 8;
     cyl(P, r, r, deckY - 0.04, 0, 0, 0, C.cream, { sides: 8, yaw: turn });
@@ -745,22 +745,22 @@ export function bandstand(K, x, z, yaw) {
     }
   });
 }
-export function bandstandRoof(x, z, yaw, glow) {
+export function bandstandRoof(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {THREE.Material} */ glow) {
   const { roofY, apexY, roofR } = BANDSTAND;
   const g = new THREE.Group();
   g.name = 'bandstandRoof';
-  const T = [];
+  const T = /** @type {THREE.BufferGeometry[]} */ ([]);
   const turn = Math.PI / 2 - Math.PI / 8;
   stripes(T, roofR, roofY, 0.5, apexY - 0.5, [0x3f9a84, 0x57b39a], 0, 0, 0, { sides: 8, from: turn, to: turn + Math.PI * 2 });
   stripes(T, 0.5, apexY - 0.5, 0, apexY, [0x57b39a, 0x3f9a84], 0, 0, 0, { sides: 8, from: turn, to: turn + Math.PI * 2 });
   stripes(T, roofR + 0.01, roofY, roofR + 0.01, roofY, [C.cream], 0, 0, 0, { sides: 32, from: turn, to: turn + Math.PI * 2, scallop: 0.26 });
   g.add(canvasOf(T, 'bandstandRoofCanvas'));
-  const S = [];
+  const S = /** @type {THREE.BufferGeometry[]} */ ([]);
   blob(S, 0.2, 0, apexY + 0.1, 0, C.gold);
   cyl(S, 0.03, 0.03, 0.8, 0, apexY + 0.2, 0, C.gold, { sides: 5 });
   box(S, 0.5, 0.26, 0.02, 0.27, apexY + 0.72, 0, C.red);
   g.add(meshOf(S, 'bandstandFinial', { roughness: 0.5 }));
-  const L = [];
+  const L = /** @type {THREE.BufferGeometry[]} */ ([]);
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2;
     bulb(L, Math.cos(a) * (roofR - 0.25), roofY - 0.06, Math.sin(a) * (roofR - 0.25), BULB_COLORS[i % 2]);
@@ -775,7 +775,7 @@ export function bandstandRoof(x, z, yaw, glow) {
 // ---- picnic tables and small things ------------------------------------------------------------------------------------
 // A table with a bench down each side, its length along x.
 export const PICNIC = Object.freeze({ w: 1.8, d: 0.8, topY: 0.75, benchY: 0.45, benchZ: 0.72 });
-export function picnicTable(K) {
+export function picnicTable(/** @type {import('../types/fairparts.js').Kit} */ K) {
   const P = K.solid;
   const { w, d, topY, benchY, benchZ } = PICNIC;
   for (let i = 0; i < 4; i++) box(P, w, 0.06, d / 4, 0, topY - 0.06, -d / 2 + (i + 0.5) * (d / 4), C.wood, { shade: 0.93 + 0.07 * (i % 2) });
@@ -789,12 +789,12 @@ export function picnicTable(K) {
 }
 // A tall thin pole with a gold ball on top: the bunting and the strings of
 // bulbs hang from these.
-export function pole(K, x, z, h = 4.2) {
+export function pole(/** @type {import('../types/fairparts.js').Kit} */ K, /** @type {number} */ x, /** @type {number} */ z, h = 4.2) {
   stripes(K.solid, 0.07, 0, 0.055, h, [C.white, C.red], x, 0, z, { sides: 6 });
   ball(K.solid, 0.11, x, h + 0.08, z, C.gold);
 }
 // The balloon seller's handcart.
-export function balloonCart(K) {
+export function balloonCart(/** @type {import('../types/fairparts.js').Kit} */ K) {
   const P = K.solid;
   box(P, 1.3, 0.5, 0.8, 0, 0.5, 0, C.sky);
   box(P, 1.36, 0.06, 0.86, 0, 1.0, 0, C.cream);
@@ -811,7 +811,7 @@ export function balloonCart(K) {
 // A showman's wagon: a painted caravan on four wheels, its door and steps on
 // +z. WAGON gives its footprint for the collider.
 export const WAGON = Object.freeze({ w: 3.4, d: 1.9, floor: 0.6, wall: 1.7 });
-export function wagon(K, colors = [C.red, C.gold]) {
+export function wagon(/** @type {import('../types/fairparts.js').Kit} */ K, colors = [C.red, C.gold]) {
   const P = K.solid;
   const { w, d, floor, wall } = WAGON;
   const [a, t] = colors;
@@ -847,7 +847,7 @@ export function wagon(K, colors = [C.red, C.gold]) {
   cyl(P, 0.07, 0.07, 0.5, 1.2, floor + wall + 0.5, -0.3, C.dark, { sides: 6 });
 }
 // A picnic rug in red-and-white squares, a basket on one corner.
-export function picnicRug(K, colors = [C.red, C.white]) {
+export function picnicRug(/** @type {import('../types/fairparts.js').Kit} */ K, colors = [C.red, C.white]) {
   const P = K.solid;
   box(P, 2.0, 0.02, 1.5, 0, 0.004, 0, colors[1]);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) box(P, 0.5, 0.026, 0.5, -0.75 + i * 0.5, 0.004, -0.5 + j * 0.5, colors[0]);
@@ -866,12 +866,12 @@ export function picnicRug(K, colors = [C.red, C.white]) {
 // of 0 faces +z).
 export const SIGN_ROW = Object.freeze({ w: 512, h: 96 });
 export function signWriter() {
-  const rows = [];
-  const panels = [];
+  const rows = /** @type {string[]} */ ([]);
+  const panels = /** @type {{ row: number, x: number, y: number, z: number, yaw: number, w: number, h: number }[]} */ ([]);
   return {
     get texts() { return rows.slice(); },
     get count() { return panels.length; },
-    add(text, x, y, z, yaw, w, h) {
+    add(/** @type {string} */ text, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ w, /** @type {number} */ h) {
       let row = rows.indexOf(text);
       if (row < 0) { rows.push(text); row = rows.length - 1; }
       panels.push({ row, x, y, z, yaw, w, h });
@@ -926,7 +926,7 @@ export function signWriter() {
 // A little sign on a post, its board facing +z and -z: for a game that has no
 // booth to hang its name on. Too thin to need a collider.
 export const SIGN_POST = Object.freeze({ y: 1.3, w: 1.3, h: 0.3 });
-export function signPost(K) {
+export function signPost(/** @type {import('../types/fairparts.js').Kit} */ K) {
   const P = K.solid;
   box(P, 0.07, SIGN_POST.y + SIGN_POST.h / 2 + 0.12, 0.07, 0, 0, 0, C.white);
   box(P, SIGN_POST.w + 0.1, SIGN_POST.h + 0.08, 0.06, 0, SIGN_POST.y - SIGN_POST.h / 2 - 0.04, 0, C.gold);
@@ -936,11 +936,11 @@ export function signPost(K) {
 export { bunting, bulbString };
 
 // ---- turning the lists into meshes -------------------------------------------------------------------------------------------
-export function meshesOf(K, glow, prefix = 'fair') {
+export function meshesOf(/** @type {import('../types/fairparts.js').Kit} */ K, /** @type {THREE.Material} */ glow, prefix = 'fair') {
   const out = [];
   if (K.solid.length) {
     // the stalls' counters and goods carry a lamp weight: lit at dusk (setFairGlow)
-    const lit = K.solid.some((g) => g.attributes.fairLamp);
+    const lit = K.solid.some((/** @type {THREE.BufferGeometry} */ g) => g.attributes.fairLamp);
     const props = meshOf(K.solid, prefix + 'Props', { roughness: 0.65 });
     if (lit) lampMaterial(props.material);
     out.push(props);

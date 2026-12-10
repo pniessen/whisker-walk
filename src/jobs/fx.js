@@ -12,6 +12,8 @@
 // =============================================================================
 import { registerStepFx } from './kindslive.js';
 import { THREE } from './tools.js';
+import { callRings } from '../cuemarks.js';
+import { CUE, cuesOn } from '../cues.js';
 
 const COLOUR = 0xffe08a; // the job sparkle's own colour: everything that belongs to today's job is this
 const free = (o) => { o.parent?.remove(o); o.geometry?.dispose?.(); o.material?.dispose?.(); };
@@ -25,8 +27,8 @@ function tube(sides, r0, r1, h) { // an open cone-ish column standing on y = 0, 
   g.setIndex(idx);
   return g;
 }
-function mesh(geo, opacity) {
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: COLOUR, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+function mesh(geo, opacity, color = COLOUR) {
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   m.castShadow = false; m.receiveShadow = false;
   m.userData.noMerge = true; m.userData.noCast = true;
   return m;
@@ -73,6 +75,7 @@ export function buildShaft(at, { reduced = false, groundY = 0, scale = 1, boost 
   group.add(core);
   group.position.set(at.x, (at.y ?? groundY), at.z);
   group.scale.set(scale, height / SHAFT.height, scale); // a short shaft for something close
+  if (cuesOn()) group.traverse((o) => o.layers.disableAll()); // ?cues=1: the only column of light is the cue language's Pillar, so this one is never drawn
   return {
     group,
     update(t, cat) {
@@ -103,7 +106,7 @@ function ringGeo(r0, r1, sides = 20) { // a flat annulus lying in x-z
 }
 // Rings spread from `follow()` (a point). -> { emit(), update(dt), dispose() }
 export function buildRings(scene, follow, { reduced = false, every = RING_EVERY, lift = 0.5 } = {}) {
-  const rings = [0, 1, 2].map(() => { const m = mesh(ringGeo(0.9, 1), 0); m.visible = false; scene.add(m); return { m, age: -1 }; });
+  const rings = [0, 1, 2].map(() => { const m = mesh(ringGeo(0.9, 1), 0, cuesOn() ? CUE.call : COLOUR); m.visible = false; scene.add(m); return { m, age: -1 }; });
   let since = every < 1e8 ? every : 0; // emit at once (an `every` of 1e9 means: only when told)
   const place = (r, u) => { const p = follow(); if (!p) return; r.m.position.set(p.x, (p.y ?? 0) + lift, p.z); r.m.scale.setScalar(0.3 + (RING_MAX - 0.3) * u); r.m.material.opacity = 0.5 * (1 - u); };
   const api = {
@@ -143,8 +146,10 @@ registerStepFx('callring', {
   enter(k, step, h) {
     const who = step.beacon?.actor?.who ?? step.handoff?.actor?.who;
     const fixed = step.beacon?.ringAt ?? null; // rings from a fixed point (a waiting kitten that has no actor any more)
-    const f = { rings: /** @type {ReturnType<typeof buildRings> | null} */ (null), h, who, k };
-    f.rings = buildRings(k.scene, () => { if (fixed) return fixed; const a = h.actors.get(who); return a?.group?.visible === false ? null : a?.group?.position; }, { reduced: k.reduced });
+    const f = { rings: /** @type {{ update(dt: number): void, dispose(): void, obj?: import('three').Object3D } | null} */ (null), h, who, k };
+    const follow = () => { if (fixed) return fixed; const a = h.actors.get(who); return a?.group?.visible === false ? null : a?.group?.position; };
+    if (k.cue) { f.rings = callRings(follow, { reduced: k.reduced }); k.scene.add(f.rings.obj); } // the cue language's Call rings (src/cues.js)
+    else f.rings = buildRings(k.scene, follow, { reduced: k.reduced });
     return f;
   },
   update(f, dt) { f.rings.update(dt); },
@@ -159,7 +164,7 @@ export function buildStairs(points, { reduced = false } = {}) {
   group.name = 'job-stairs';
   group.userData.noMerge = true;
   const pads = points.map((p) => { // one mesh each: a glowing cone that rises from the perch
-    const spark = mesh(tube(8, 0.75, 0.08, 1.4), 0.4);
+    const spark = mesh(tube(8, 0.75, 0.08, 1.4), 0.4, cuesOn() ? CUE.trail : COLOUR); // (?cues=1: "follow this" has one colour)
     spark.position.set(p.x, p.y + 0.04, p.z);
     group.add(spark);
     return { spark };
@@ -192,7 +197,7 @@ registerStepFx('stairglow', {
 
 // ---- a pool of light ---------------------------------------------------------------------------------------------------
 export function buildPool(at, { r = 1.3, reduced = false } = {}) {
-  const m = mesh(ringGeo(0, r, 18), 0.4);
+  const m = mesh(ringGeo(0, r, 18), 0.4, cuesOn() ? CUE.call : COLOUR); // (?cues=1: a pale light, not the take-me gold)
   m.position.set(at.x, (at.y ?? 0) + 0.05, at.z);
   return { mesh: m, update(t) { m.material.opacity = reduced ? 0.45 : 0.38 + 0.14 * Math.sin(t * 3); }, dispose() { free(m); } };
 }

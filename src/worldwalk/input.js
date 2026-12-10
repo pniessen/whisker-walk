@@ -80,11 +80,10 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
         const g = scene.pick(it.tap.x, it.tap.y);
         if (g) go(tripToPoint(getModel(), walker.pos, g.x, g.z, TAP_SNAP));
       }
-      const now = getScene();
-      if (!now || listOpen()) continue;
-      if (it.pan) now.cam.panPx(it.pan.dx, it.pan.dy, view.clientHeight || 1);
-      if (it.zoom) now.cam.zoomBy(it.zoom, !it.smooth);
-      if (it.tilt) now.cam.tiltBy(it.tilt, !it.smooth);
+      if (!scene || listOpen()) continue;
+      if (it.pan) scene.cam.panPx(it.pan.dx, it.pan.dy, view.clientHeight || 1);
+      if (it.zoom) scene.cam.zoomBy(it.zoom, !it.smooth);
+      if (it.tilt) scene.cam.tiltBy(it.tilt, !it.smooth);
       redraw();
     }
   }
@@ -93,7 +92,8 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
     if (listOpen()) { walker.drive(0, 0, 0, dt); return; }
     const { dx, dz, mag } = handPush(held, drag);
     if (mag > 0 && walker.cancel()) forget(); // a hand on the map ends a walk she was sent on
-    if (walker.drive(dx, dz, mag, dt)) { if (cardOpen() && !walker.pos.node) closeCard(); redraw(); }
+    const [mx, mz] = getScene()?.steer?.(dx, dz) ?? [dx, dz]; // (the screen's directions on the map)
+    if (walker.drive(mx, mz, mag, dt)) { if (cardOpen() && !walker.pos.node) closeCard(); redraw(); }
   }
   /** The pad's camera (right stick, triggers, shoulders), and her walking pulling the view back to her. */
   function lookAround(/** @type {number} */ dt) {

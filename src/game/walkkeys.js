@@ -85,7 +85,7 @@ export function createWalkKeys({
         !session.cameraMode && session.freezeTime <= 0) {
       doPounceOrClimb();
     }
-    if (e.code === 'KeyC' && session && player.engaged) {
+    if (e.code === 'KeyC' && session && player.engaged && !e.repeat) {
       doCameraToggle();
     }
     // + / = zoom in, - zooms out, by character first (non-US layouts) then

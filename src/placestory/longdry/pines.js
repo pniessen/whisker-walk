@@ -5,6 +5,7 @@
 // the swamp instead of the high water. Nothing but those is saved: a walk left half way starts the chapter again. A step off the logs only sends that kit back to the
 // rock. Cat stats only make it easier (Stealth and Agility: wider logs; Senses: a longer scent trail).
 import * as THREE from 'three';
+import { cuesOn } from '../../cues.js';
 import { createChapter, createLadder } from './core.js';
 import { createActor, createCampHide, createWalker, createPassed, pointer } from './actors.js';
 import { buildGathering } from './gathering.js';
@@ -203,7 +204,7 @@ function build(host, due) {
     waiting.forEach((k) => { k.visible = on && stage === 'meet'; });
     safe.forEach((k, i) => { k.visible = on && home.has(i); });
     mark.visible = spots.group.visible = on && stage === 'inlet';
-    arrow.visible = on && stage === 'meet' && said === 0;
+    arrow.visible = !cuesOn() && on && stage === 'meet' && said === 0;
     if (stage === 'carry') IDS.forEach((id, i) => { if (!home.has(i)) { if (on) put(i); else host.removeItem(id); } });
     if (!on) { kitCats.restore(); campCats.restore(); campQuiet.restore(); }
   };
@@ -226,7 +227,7 @@ function build(host, due) {
       kitCats.hide();
       if (stage !== 'done') { campCats.hide(); campQuiet.apply(); }
       clock += dt; sinceScent += dt; sinceCall += dt; sinceWet += dt;
-      arrow.visible = stage === 'meet' && said === 0;
+      arrow.visible = !cuesOn() && stage === 'meet' && said === 0;
       if (stage === 'meet') meet(dt, cat);
       else if (stage === 'carry') carry(dt, cat);
       else if (stage === 'inlet') {
@@ -236,6 +237,15 @@ function build(host, due) {
       mark.scale.setScalar(host.reducedMotion ? 1 : 1 + Math.sin(clock * 4) * 0.15);
       spots.group.visible = stage === 'inlet';
       for (const a of grown) a.animate(dt);
+    },
+    // what the open step wants of her, for the cue marks (?cues=1)
+    cue() {
+      if (stage === 'meet') return { key: 'meet', goal: MOTHER, caller: MOTHER, n: said };
+      if (stage === 'carry') {
+        const lying = WAIT.filter((_, i) => !home.has(i) && held() !== i);
+        return held() >= 0 ? { key: `bring${home.size}`, goal: SAFE[0] } : { key: `fetch${home.size}`, goal: ROCK, take: lying };
+      }
+      return stage === 'inlet' ? { key: 'inlet', goal: INLET.at } : null;
     },
     soFar() {
       if (stage === 'meet') return said ? [words.nowListen()] : null;

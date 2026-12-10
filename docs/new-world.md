@@ -1,0 +1,79 @@
+# Adding a world
+
+A world (a walkable place) needs a line in several hand-written tables. `features/worlds.json`, the **world manifest**, has one
+row per world, and `test/worldmanifest.test.js` compares it with those tables. A failure names the missing line and its file.
+
+The manifest is only a checklist the test can read:
+
+- The game never imports it, so it adds nothing to the download.
+- No table is generated from it. In particular the save's `walks` keys and `STORY_PLACE_IDS` stay written by hand: they decide
+  what a child's save may hold.
+- It does not say which edition has the world.
+
+## Steps
+
+1. Add the world's row to `features/worlds.json`, saying what the world **should** have. Keep rows sorted by `id`, keys in the
+   order below, and a blank line between rows.
+2. Run `npx vitest run test/worldmanifest.test.js` and add each line it asks for.
+3. Work through "What this test does not check" below.
+4. Run the gates in `CLAUDE.md`.
+
+A new `walks` key or story record changes the saved game: read `docs/save-format.md`, and ask the owner before merging
+(`CLAUDE.md`, "Pull requests and merging").
+
+## The row
+
+Every field is required; use `null` where the world has none. The type is `WorldRow` in `src/types/worlds.d.ts`.
+
+| Field | What it holds |
+|---|---|
+| `budget` | `"area"` (the ordinary ceiling), `"staged"` (a row in `STAGED_AREAS`) or `"garden"` (its own ceiling), all in `scripts/buildjson.mjs` |
+| `flag` | the catalog row's `flag`, or null |
+| `gate` | the catalog row's `gate` (`"tele"`), or null |
+| `id` | the world's id, used as the key in the tables |
+| `jobs` | `src/jobs/places/<id>.js`, or null |
+| `map` | `{ "node", "table" }`: its id on the world map and the list that holds it |
+| `modules` | the files in `AREA_ENTRY_MODULES`; the first is `src/world/<id>.js` |
+| `nameKey` | where the shown name comes from: `PLACE_WORDS.<node>` (both word sets), else `CATALOG.areas.<id>.name` |
+| `region` | the region id in `src/regions.js` |
+| `storyPlace` | true when `src/placestory/list.js` has a story row for it |
+| `storyRecord` | the key in `STORY_PLACE_IDS` its story saves under, or null |
+| `walksKey` | its key in the save's `walks` (the id) |
+
+## The hand tables the test checks
+
+| Table | File |
+|---|---|
+| `AREA_LOADERS`, `AREA_ENTRY_MODULES` | `src/world/areas.js` |
+| `CATALOG.areas` (name, price, gate, flag) | `src/progcatalogue.js` |
+| `defaultState().walks` (without it the walk count becomes `NaN` for good) | `src/progsanitize.js` |
+| `STORY_PLACE_IDS` | `src/placestory/save.js` |
+| `PLACE_STORIES` | `src/placestory/list.js` |
+| `REGIONS` | `src/regions.js` |
+| `LAYOUT`; `STREET_PLACES`, `GATE_PLACES` or `TOWN_PLACES` (or `TERRITORIES`); the land colour | `src/worldmap.js`, `src/territories.js` |
+| `ICON` / `STREET_ICON` | `src/ui/territorymap.js` |
+| `PLACE_WORDS`, if the name differs by word set | `src/clanwords.js`, `src/offclanwords.js` |
+| `JOB_PLACES` | `src/jobs/jobflag.js` |
+| `PLACE_LOADERS` | `src/jobs/places/registry.js` |
+| `STAGED_AREAS`, for a staged world | `scripts/buildjson.mjs` |
+| `<id>.jpg` and `thumb/<id>.webp` | `public/places/` (`scripts/bake-places.mjs`) |
+
+A world that rightly has no line in a table (the den, the Secret Garden) is listed in `KNOWN_GAPS` in the test with a reason.
+Do not add an entry just to get the test green. The private family house is not in the manifest (`KNOWN_PRIVATE_LOADERS`).
+
+## What this test does not check
+
+Other tests catch some of these; the list is a reminder, not a promise that it is complete.
+
+- The builder itself: `build(scene, opts)`, and `GRASS_HOOKS` if it changes the grass (the notes at the top of `src/world/areas.js`).
+- How a child gets there: roads (`GATEWAYS` in `src/worldmap.js`), signposts (`src/gateways.js`) or a teleport pair (`src/teleport.js`).
+- A switch: `src/<id>flag.js` and `areaShown` in `src/edition.js`.
+- The story card for a place with jobs or a mission (`src/ui/storycard.js`, `storycardwords.js`; `src/game/walkcards.js`).
+- A story that jobs wait for: `STORY_DONE_STEP` in `src/jobs/jobflag.js`. The jobs recipe key: `JOBS_KEY`, same file.
+- Journal pages, finds and things to wear (`src/progcatalogue.js`).
+- Per-stage ceilings and any extra lazy chunk (`scripts/buildjson.mjs`).
+
+## `scripts/manifest-from-today.mjs`
+
+It made the first manifest from the tables. `node scripts/manifest-from-today.mjs` prints what the tables say today, which helps
+you compare. Rewriting the file with `--write` would record a forgotten line as "this world has none", so read the diff if you do.

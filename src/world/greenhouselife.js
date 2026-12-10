@@ -50,6 +50,7 @@ import { createSeasons } from './greenhouseseasons.js';
 import { festivalOf } from './greenhousefeast.js';
 import { allocate, capGain, lightShare } from './greenhousebudget.js';
 import { noteFinish } from '../jobs/jobsave.js';
+import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const GH_SEED_SALT = 0x6e5d1;
 export const GH_WATER_SALT = 0x6e5d2;
@@ -272,6 +273,7 @@ export function createGreenhouseLife(ctx) {
         jobDone('seeds', 'ghjobseeds', 'greenhouse-seed-sown', phrase('greenhouse.seed.sown'));
       } else if (t.kind === 'can') {
         held = true;
+        ctx.audio?.findChime?.();
         say('greenhouse-can-hint', phrase('greenhouse.can.hint')); // once a walk: what the little cloud means
       } else if (t.kind === 'water') {
         /** @type {NonNullable<typeof t.pot>} */ (t.pot).watered = true;
@@ -337,7 +339,7 @@ export function createGreenhouseLife(ctx) {
       night.update(dt, t, catPos, camera?.position ?? null);
       creatures.update(dt, t, catPos, P.underGlass(catPos?.x ?? 99, 0.5, catPos?.z ?? 99));
       intro.update(dt);
-      cues.update(reducedMotion ? 0 : t);
+      cues.update(reducedMotion ? 0 : t, dt, catPos);
       if (koi) koi.userData.koi.uTime.value = reducedMotion ? KOI_FROZEN_TIME : t;
 
       if (catPos) {
@@ -377,12 +379,10 @@ export function createGreenhouseLife(ctx) {
         if (!offered && !quiet && gates.seeds.free() && dist(catPos, P.POTTING) < OFFER_R) { offered = true; say('greenhouse-seed-offer', phrase('greenhouse.seed.offer')); }
         if (!canOffered && offered && gates.water.free() && dist(catPos, P.POTTING) < OFFER_R * 0.6) { canOffered = true; say('greenhouse-can-offer', phrase('greenhouse.can.offer')); }
         // the can in her mouth: in front of her, a little off the ground
-        if (held) {
-          const yaw = session?.cat?.rotation?.y ?? 0;
-          can.position.set(catPos.x - Math.sin(yaw) * 0.42, catPos.y + 0.32, catPos.z - Math.cos(yaw) * 0.42);
-          can.rotation.set(0, yaw + Math.PI * 0.5, 0.25);
-        } else if (!allWatered) {
-          can.position.y = ground.y(can.position.x, can.position.z);
+        if (held) carryAt(can, session, catPos);
+        else {
+          leaveMouth(can);
+          if (!allWatered) can.position.y = ground.y(can.position.x, can.position.z);
         }
       }
       // pass 10: at most two event effects at full strength (her voice > the golden moment > a weather event > the night's visitors)
