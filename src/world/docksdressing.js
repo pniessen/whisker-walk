@@ -1099,7 +1099,7 @@ function wetPatch(out, p) {
 // takes it), never in the shadow pass, and only a faint emissive so it still
 // reads on a grey rainy screen without glowing at dusk.
 function glintMesh(puddles) {
-  const out = { pos: [], col: [] };
+  const out = /** @type {{ pos: number[], col: number[] }} */ ({ pos: [], col: [] });
   for (const p of puddles) streaks(out, p, 101);
   for (const p of GLINT_PUDDLES) {
     wetPatch(out, p);
