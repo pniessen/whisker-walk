@@ -17,14 +17,14 @@ function rig(over = {}) {
     removeEventListener: (t, f) => { listeners[t] = (listeners[t] || []).filter((g) => g !== f); },
   };
   const doc = { body: { classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) } }, activeElement: null, dispatchEvent: vi.fn() };
-  const flags = { engaged: false, fighting: false, walkingOn: false, canResume: false };
+  const flags = { engaged: false, fighting: false, walkingOn: false, canResume: false, stickWalks: false };
   const menuNav = { step: vi.fn(), press: vi.fn(), alt: vi.fn(), enter: vi.fn(), settle: vi.fn(), scroll: vi.fn(), ...(over.menuNav || {}) };
   const calls = { onAction: vi.fn(), onResume: vi.fn(), onMove: vi.fn(), padBack: vi.fn(), toast: vi.fn() };
   const g = createGamepad({
     win, doc, nav: { getGamepads: () => [current] },
     getEngaged: () => flags.engaged, getCameraMode: () => false,
     isFighting: () => flags.fighting, isWalkingOn: () => flags.walkingOn,
-    canResume: () => flags.canResume,
+    canResume: () => flags.canResume, stickWalks: () => flags.stickWalks,
     onMove: calls.onMove, onOrbit: vi.fn(), onAction: calls.onAction, onResume: calls.onResume,
     toast: calls.toast, menuNav, padBack: calls.padBack,
   });
@@ -35,6 +35,32 @@ function rig(over = {}) {
     frame: (axes, ...down) => { current = mk(axes, ...down); g.poll(0.016); },
   };
 }
+
+describe('menu mode: the walk-around map', () => {
+  it('the left stick does not step focus while the map is on top (it walks her there)', () => {
+    const r = rig();
+    r.flags.stickWalks = true; r.frame();
+    for (let i = 0; i < 30; i++) r.frame([0, 0.9, 0, 0]);
+    expect(r.menuNav.step).not.toHaveBeenCalled();
+  });
+  it('the D-pad still hops focus, A presses and B closes on the map', () => {
+    const r = rig();
+    r.flags.stickWalks = true; r.frame();
+    r.frame([0, 0, 0, 0], RIGHT);
+    expect(r.menuNav.step).toHaveBeenCalledWith('right', expect.any(Number));
+    r.frame([0, 0, 0, 0]);
+    r.frame([0, 0, 0, 0], A);
+    expect(r.menuNav.press).toHaveBeenCalledTimes(1);
+    r.frame([0, 0, 0, 0]);
+    r.frame([0, 0, 0, 0], B);
+    expect(r.calls.padBack).toHaveBeenCalledTimes(1);
+  });
+  it('on any other sheet the left stick still steps focus', () => {
+    const r = rig();
+    r.frame([0, 0.9, 0, 0]);
+    expect(r.menuNav.step).toHaveBeenCalledWith('down', expect.any(Number));
+  });
+});
 
 describe('menu mode: a new screen under an active pad', () => {
   it('asks the navigator to settle each idle frame once the ring is on, never with the ring off', () => {
