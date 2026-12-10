@@ -13,9 +13,19 @@ import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
 import { CRATER, MUM_AT, PIP_RIM, PIP_SPEED, PIP_WAIT_FAR, PIP_WAIT_NEAR, BOUNCE, BOUNCE_PATH, BABY_START, BABY_RUN, PILLARS, standAt } from './moondata.js';
 
-const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
-const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the moonling model faces -z
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** @typedef {{ x: number, z: number }} Pt */
+/** @typedef {{ reducedMotion?: boolean, groundY?: (x: number, z: number) => number, scene?: { add: (o: import('three').Object3D) => void, getObjectByName: (n: string) => import('three').Object3D | undefined } | null } | null | undefined} ActorCtx */
+/** @typedef {{ state: string, position: { x: number, z: number }, group: import('three').Group, update: ((dt: number, t: number, c: null) => void) | null, beep: () => void, lookAt: (x: number, z: number) => void, rejoin: () => void }} WorldPip */
+/** @typedef {{ goal: () => unknown, goalNow: () => unknown, update: (dt: number, ...a: unknown[]) => void, pip?: WorldPip | null }} MoonBase */
+/** @typedef {{ base?: MoonBase | null, job?: { dispose?: () => void } | null }} MoonLife */
+/** @typedef {{ session?: { areaData?: { jobFlags?: { life?: MoonLife | null, quiet?: boolean } | null } | null, cat?: { position: Pt } | null, job?: { canClaim?: boolean } | null } | null, note?: (a: string, e: unknown) => void } | null | undefined} JobK */
+/** @typedef {{ group: import('three').Object3D, moving?: boolean, walkTo: (q: Pt & { lead?: boolean }, speed?: number) => void, lookAt: (q: Pt) => void, call: () => void, placeAt: (q: Pt) => void }} MoonActor */
+/** @typedef {MoonActor & { lookAt?: (q: Pt) => void, setGlow?: (v: number) => void, update?: (dt: number) => void, dispose?: () => void, call?: () => void, placeAt?: (q: Pt) => void, walkTo?: (q: Pt, s?: number) => void }} EndActor */
+/** @typedef {{ i: number, actors: Map<string, MoonActor>, moverState?: { mode?: string, done?: boolean } | null }} MoveH */
+/** @typedef {{ k: JobK, h: MoveH, pip?: MoonActor, mum?: MoonActor, baby?: MoonActor, every: number, babyEvery: number, route: Pt[], run?: boolean }} MoveFx */
+const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const yawTo = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the moonling model faces -z
+const dist2 = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const TURN = 7;
 const TEAL = 0x6fd0c0, TEAL_DEEP = 0x3e9a94, INK = 0x1d2630, GLOW = 0xbffff0;
 
@@ -24,7 +34,8 @@ const TEAL = 0x6fd0c0, TEAL_DEEP = 0x3e9a94, INK = 0x1d2630, GLOW = 0xbffff0;
 // drawn and animated), his position object is written, his head turned with pip.lookAt, his wheel rolled; he follows the cat again when it is disposed. No second Pip, and nothing changed in the world's files.
 // walkTo(to, speed): to may carry { lead: true } (he waits, turned to the cat, when it falls PIP_WAIT_FAR behind and goes on when it is within PIP_WAIT_NEAR). lookAt(p): his head toward p. call(): a beep.
 // A walk with no Pip, or a Pip still asleep (the story is not told): nothing to drive.
-const lifeOf = (k) => k?.session?.areaData?.jobFlags?.life ?? null;
+const lifeOf = (/** @type {JobK} */ k) => k?.session?.areaData?.jobFlags?.life ?? null;
+/** @param {ActorCtx} actorCtx @param {unknown} opts @param {JobK} k */
 export function makePip(actorCtx, opts, k) {
   const pip = lifeOf(k)?.base?.pip ?? null;
   const live = !!pip && pip.state !== 'asleep';
@@ -35,19 +46,19 @@ export function makePip(actorCtx, opts, k) {
   const s = { dest: /** @type {{ x: number, z: number } | null} */ (null), speed: PIP_SPEED, lead: false, paused: false, look: /** @type {{ x: number, z: number } | null} */ (null), moving: false, yaw: live ? pip.group.rotation.y : 0, disposed: false };
   const orig = live ? pip.update : null;
   const wheel = live ? pip.group.getObjectByName('pip:wheel') : null;
-  if (live) pip.update = (dt, t) => orig(dt, t, null);
+  if (live) pip.update = (/** @type {number} */ dt, /** @type {number} */ t) => /** @type {NonNullable<typeof orig>} */ (orig)(dt, t, null);
   const catAt = () => k?.session?.cat?.position ?? null;
   const actor = {
     group: root, voice: 'call', type: 'pip',
     get moving() { return s.moving; },
-    lookAt(q) { if (q) s.look = { x: q.x, z: q.z }; },
-    faceTo(q) { actor.lookAt(q); },
-    walkTo(q, speed = PIP_SPEED) { s.dest = { x: q.x, z: q.z }; s.speed = speed; s.lead = !!q.lead; s.paused = false; },
+    lookAt(/** @type {Pt} */ q) { if (q) s.look = { x: q.x, z: q.z }; },
+    faceTo(/** @type {Pt} */ q) { actor.lookAt(q); },
+    walkTo(/** @type {Pt & { lead?: boolean }} */ q, speed = PIP_SPEED) { s.dest = { x: q.x, z: q.z }; s.speed = speed; s.lead = !!q.lead; s.paused = false; },
     sit() { s.dest = null; },
     call() { if (live) pip.beep(); },
-    act(a) { if (a === 'call' || a === 'hop') actor.call(); },
-    placeAt(q) { p.x = q.x; p.z = q.z; s.dest = null; s.moving = false; },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'call' || a === 'hop') actor.call(); },
+    placeAt(/** @type {Pt} */ q) { p.x = q.x; p.z = q.z; s.dest = null; s.moving = false; },
+    update(/** @type {number} */ dt) {
       if (s.disposed) return;
       const cat = catAt();
       s.moving = false;
@@ -86,6 +97,7 @@ export function makePip(actorCtx, opts, k) {
 // ('done'), hides the base's goal ring and light column after the base's own update, and sets jobFlags.quiet (two bytes of hook in world/moonbaselive.js: no cave hint, and its goal is 'done'). The arrival greeting
 // stays (arrival, not instruction).
 const NO_GOAL = Object.freeze({ g: Object.freeze({ kind: 'done' }), x: 0, z: 0, y: 0 });
+/** @param {ActorCtx} actorCtx @param {unknown} opts @param {JobK} k */
 export function makeQuiet(actorCtx, opts, k) {
   const life = lifeOf(k), base = life?.base ?? null;
   const root = new THREE.Group();
@@ -111,7 +123,7 @@ export function makeQuiet(actorCtx, opts, k) {
   }
   return {
     group: root, voice: 'call', type: 'quiet',
-    update(dt) { if (done) return; every -= dt; if (every <= 0) { every = 1; postcard(); } },
+    update(/** @type {number} */ dt) { if (done) return; every -= dt; if (every <= 0) { every = 1; postcard(); } },
     dispose() { if (done) return; done = true; if (jf) jf.quiet = false; if (base) Object.assign(base, was); },
   };
 }
@@ -119,6 +131,7 @@ export function makeQuiet(actorCtx, opts, k) {
 // ---- the moonling ------------------------------------------------------------------------------------------------------
 // A soft round glow: one point sprite (it always faces the camera, and the ground never cuts it) with a radial-gradient texture, see-through, unlit. `size` is its width in metres. (Without a page to draw the
 // gradient on, a plain teal point stands in.)
+/** @param {number} size */
 function softHalo(size) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0.5, 0]), 3));
@@ -140,6 +153,7 @@ function softHalo(size) {
 }
 
 // The model faces -z. Two meshes (a lit body, a glowing face-and-tips) and a soft halo of two crossed discs.
+/** @param {number} size */
 function buildMoonling(size) {
   const body = bake([
     { tris: prismTris(8, 0.17, 0.16), color: TEAL_DEEP, at: [0, 0.08, 0] },
@@ -174,8 +188,9 @@ function buildMoonling(size) {
 }
 
 // opts: { at, scale, yaw, mum (blinks, steady beeps), hidden: false }. walkTo(p, speed) walks and bounces; call() a hop and a flash; setGlow(k) the ending's brightness; placeAt(p).
+/** @param {ActorCtx} actorCtx @param {{ at?: Pt, scale?: number, yaw?: number, mum?: boolean, hidden?: boolean }} opts @param {JobK} k */
 export function makeMoonling(actorCtx, opts, k) {
-  const gy = (x, z) => (actorCtx?.groundY ? actorCtx.groundY(x, z) : 0);
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => (actorCtx?.groundY ? actorCtx.groundY(x, z) : 0);
   const at = opts.at ?? MUM_AT;
   const haloSize = opts.mum ? 8 : 3.4;
   const { group, halo, glowMat } = buildMoonling(haloSize); // (a glow is a point sprite: the dust cuts its lower part, so it is no wider than the moonling is tall)
@@ -193,15 +208,15 @@ export function makeMoonling(actorCtx, opts, k) {
     get moving() { return s.moving; },
     get leaping() { return !!s.leap; },
     get base() { return s.base; },
-    lookAt(q) { if (q) { s.yawGoal = yawTo(p.x, p.z, q.x, q.z); if (reduced) { group.rotation.y = s.yawGoal; s.yawGoal = null; } } },
-    faceTo(q) { actor.lookAt(q); },
-    walkTo(q, speed = 1.9) { s.dest = { x: q.x, z: q.z }; s.speed = speed; },
+    lookAt(/** @type {Pt} */ q) { if (q) { s.yawGoal = yawTo(p.x, p.z, q.x, q.z); if (reduced) { group.rotation.y = s.yawGoal; s.yawGoal = null; } } },
+    faceTo(/** @type {Pt} */ q) { actor.lookAt(q); },
+    walkTo(/** @type {Pt} */ q, speed = 1.9) { s.dest = { x: q.x, z: q.z }; s.speed = speed; },
     sit() { s.dest = null; },
     call() { s.callT = 0.8; },
-    act(a) { if (a === 'hop' || a === 'call' || a === 'show') actor.call(); },
-    placeAt(q) { p.x = q.x; p.z = q.z; s.base = standAt(q.x, q.z, gy); p.y = s.base; s.dest = null; s.leap = null; s.moving = false; },
-    setGlow(v) { s.boost = v; },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'hop' || a === 'call' || a === 'show') actor.call(); },
+    placeAt(/** @type {Pt} */ q) { p.x = q.x; p.z = q.z; s.base = standAt(q.x, q.z, gy); p.y = s.base; s.dest = null; s.leap = null; s.moving = false; },
+    setGlow(/** @type {number} */ v) { s.boost = v; },
+    update(/** @type {number} */ dt) {
       if (s.disposed) return;
       s.t += dt;
       s.callT = Math.max(0, s.callT - dt);
@@ -250,28 +265,31 @@ const BOUNCE_SCALE_DEFAULT = 1.3;
 //    squeaks there with a big hop every few seconds; Pip faces the ridge and beeps; the mum looks that way.
 // 2: the lead: the little one bounces after the cat (the mover drives it) and waits and calls when she falls behind; the mum calls from the bowl.
 const CALL_EVERY = 3;
+/** @param {JobK} k @param {{ beacon: { at: Pt & { y: number } } }} step @param {MoveH} h */
 function enterMoves(k, step, h) {
   const pip = h.actors.get('pip'), mum = h.actors.get('mum'), baby = h.actors.get('baby');
-  const f = { k, h, pip, mum, baby, every: 0, babyEvery: 1.2, route: /** @type {{ x: number, z: number }[]} */ ([]) };
+  /** @type {MoveFx} */
+  const f = { k, h, pip, mum, baby, every: 0, babyEvery: 1.2, route: [] };
   const i = h.i;
-  const settle = (a, q) => { if (a && dist2(a.group.position, q) > 3) a.placeAt(q); }; // (a resumed walk starts a step with everyone elsewhere)
+  const settle = (/** @type {MoonActor | undefined} */ a, /** @type {Pt} */ q) => { if (a && dist2(a.group.position, q) > 3) a.placeAt(q); }; // (a resumed walk starts a step with everyone elsewhere)
   if (baby) baby.group.visible = i > 0; // (the little one is hidden until step 2)
   if (i === 0) pip?.walkTo({ ...PIP_RIM, lead: true }, PIP_SPEED);
   else { settle(pip, PIP_RIM); pip?.lookAt(i === 1 ? step.beacon.at : MUM_AT); if (i === 1) pip?.call(); }
   if (i === 1) {
     mum?.lookAt(step.beacon.at);
     const top = step.beacon.at, ride = [...BOUNCE_PATH, ...PILLARS.filter((p) => p.y <= top.y + 0.1)];
-    if (baby) { baby.placeAt(BABY_START); f.route = ride.slice(); f.run = true; baby.walkTo(f.route.shift(), BABY_RUN); }
+    if (baby) { baby.placeAt(BABY_START); f.route = ride.slice(); f.run = true; baby.walkTo(/** @type {Pt} */ (f.route.shift()), BABY_RUN); }
   } else if (i === 2) { mum?.lookAt(baby?.group.position ?? MUM_AT); baby?.lookAt(MUM_AT); }
   return f;
 }
+/** @param {MoveFx} f @param {number} dt @param {Pt} cat */
 function updateMoves(f, dt, cat) {
   const { h, pip, mum, baby } = f;
   f.every -= dt; f.babyEvery -= dt;
   if (mum && f.every <= 0) { mum.call(); f.every = CALL_EVERY; if (h.i === 0) pip?.call(); }
   if (h.i === 0 && pip) pip.lookAt(CRATER);
   if (h.i === 1 && baby) {
-    if (f.route.length && !baby.moving) baby.walkTo(f.route.shift(), BABY_RUN); // the next bounce of its way up the ridge
+    if (f.route.length && !baby.moving) baby.walkTo(/** @type {Pt} */ (f.route.shift()), BABY_RUN); // the next bounce of its way up the ridge
     else if (!f.route.length && !baby.moving && f.babyEvery <= 0) { baby.call(); f.babyEvery = 1.8; } // on top: a big hop and a squeak every few seconds
   }
   if (h.i === 2) {
@@ -284,6 +302,7 @@ function updateMoves(f, dt, cat) {
 
 // ---- the finish scene ---------------------------------------------------------------------------------------------------
 // The little one bounces up beside its mum; both glow brighter and hop three times, a chime, twinkles over them. Reduced motion: a still pose, both bright.
+/** @param {{ reduced?: boolean, cues?: { play: (n: string, at: unknown, o: object) => void }, cast?: { adopt?: (n: string) => EndActor | null }, sparkle?: { show?: (n: string, at: unknown) => void, hide?: (n: string) => void }, groundY?: (x: number, z: number) => number }} ctx */
 function homeEnding(ctx) {
   const { reduced, cues, cast, sparkle } = ctx;
   const mum = cast?.adopt?.('mum') ?? null, baby = cast?.adopt?.('baby') ?? null, quiet = cast?.adopt?.('quiet') ?? null; // (the Moon stays quiet until the scene is over)
@@ -295,7 +314,7 @@ function homeEnding(ctx) {
   const shine = () => { shone = true; mum?.setGlow?.(1.5); baby?.setGlow?.(1.5); sparkle?.show?.('moon-end', here); };
   if (reduced) { baby?.placeAt?.(side); shine(); } else baby?.walkTo?.(side, 2.2);
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!shone && (reduced || t > 0.9)) shine();
       if (!chimed && t > 0.9) { chimed = true; cues?.play('chime', here, { loop: false, volume: 0.6 }); }
@@ -316,6 +335,6 @@ export function registerMoonActs() {
   registerActor('moon-pip', makePip);
   registerActor('moon-quiet', makeQuiet);
   registerActor('moon-moonling', makeMoonling);
-  registerStepFx('moon-moves', { enter: enterMoves, update: (f, dt, cat) => updateMoves(f, dt, cat), exit() {} });
+  registerStepFx('moon-moves', { enter: enterMoves, update: (/** @type {MoveFx} */ f, /** @type {number} */ dt, /** @type {Pt} */ cat) => updateMoves(f, dt, cat), exit() {} });
   registerEnding('moon-moonling-home', homeEnding);
 }

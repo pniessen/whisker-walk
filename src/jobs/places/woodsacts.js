@@ -15,12 +15,28 @@ import {
   MOOR_SCENT, SNIFF_AT, SNIFF_R, SCENT_TRAIL, SCENT_END, POST_ITEMS, POST_PATH, POST_RIVER, ELDER_SLOTS, ELDER_WALK, ELDER_LOOK, FOOD_PILE, MEET, wayPrints,
 } from './woodsdata.js';
 
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
+/** @typedef {{ x: number, z: number }} Pt */
+/** @typedef {readonly Readonly<Pt>[]} Line */
+/** @typedef {{ x: number, y?: number, z: number }} Pt3 */
+/** @typedef {import('three').Object3D} Obj */
+/** @typedef {import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>} Glow */
+/** @typedef {{ sparkle: { show: (id: string, at: unknown) => void, hide: (id: string) => void }, scene: { add: (o: Obj) => void }, session: { cat: { position: { x: number, y: number, z: number } }, notice?: unknown, carry?: { mouth?: { held?: { id?: string } | null } | null, items?: { list?: { id: string, mesh?: Obj }[], placeAt?: (id: string, x: number, z: number) => void, take?: (id: string) => void } | null } | null, clanCats?: { list?: { slot: number, group?: Obj }[] } | null }, reduced?: boolean, resumed?: boolean, groundY?: (x: number, z: number) => number, now: () => number, cues?: { play: (n: string, at: unknown, o: object) => void } | null, camera?: { position: { x: number, y: number, z: number }, getWorldDirection?: (v: import('three').Vector3) => { x: number, y: number, z: number } } | null, glance?: (a: object[]) => void, player?: { speed?: number, setViewYaw?: (y: number) => void } | null }} WK */
+/** @typedef {{ group: Obj, walkTo: (p: Pt3 & { route?: string, look?: Pt3, vanish?: boolean }, speed?: number) => void, lookAt: (p: Pt3 | null) => void, faceTo: (p: Pt3) => void, act: (a: string) => void, sit: () => void, update: (dt: number) => void, dispose?: () => void }} WActor */
+/** @typedef {{ k: WK, h: WH, trail: Glow, mist: Glow[], per: number, count: number, still: number, sniffed: boolean, shown: number, t: number, last: Pt }} ScentFx */
+/** @typedef {{ k: WK, h: WH, decals: { m: Glow, shown: number, lit?: boolean }[], shafts: { s: { update: (t: number, c: Pt3) => void, dispose: () => void, group: Obj } | null, t: number }[], rings: Glow[], posts: Pt[], t: number, seen: Set<number> }} MarksFx */
+/** @typedef {{ k: WK, h: WH, m: Glow, pos: Float32Array, best: number, prev: number, lostFor: number, onWayFor: number, shown: boolean, last: number | null, glow: number }} PrintsFx */
+/** @typedef {{ k: WK, h: WH, actor?: WActor, was: boolean, mew: number, item?: { id: string, mesh?: Obj } }} ScruffFx */
+/** @typedef {{ k: WK, h: WH, every: number }} HuntFx */
+/** @typedef {{ k: WK, h: WH, drop: Pt, placed: boolean, carried: boolean }} DropFx */
+/** @typedef {{ reduced?: boolean, session: WK['session'], cues?: WK['cues'], groundY?: WK['groundY'], actorCtx?: object, cast?: { adopt?: (who: string) => WCat | null } }} EndCtx */
+/** @typedef {WActor & { update: (dt: number) => void }} WCat */
+/** @typedef {{ i: number, actors: Map<string, WActor>, keyHit?: boolean, s?: { found?: Set<number> }, itemId?: string, step: { glance?: object[] }, moverState?: { x: number, z: number } | null }} WH */
+const dist2 = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const yawTo = (/** @type {Pt} */ from, /** @type {Pt} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
+const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
+const gy = (/** @type {{ groundY?: (x: number, z: number) => number }} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k.groundY ? k.groundY(x, z) : 0);
 const PLAYER_MARK = 0xe0782f; // render/playermarks.js PLAYER_COLOR: the colour of her own paw on a border mark
-const heldNow = (k, id) => k.session?.carry?.mouth?.held?.id === id;
+const heldNow = (/** @type {WK} */ k, /** @type {string} */ id) => k.session?.carry?.mouth?.held?.id === id;
 
 // What the last hunt left behind: where the mouse was caught, so it lies there (null on a resumed walk: it lies at the step's own spot).
 const LAST = { mouse: /** @type {{ x: number, z: number } | null} */ (null) };
@@ -35,12 +51,13 @@ const POSES = new Set(['sniff', 'arch', 'stalk', 'groom', 'requestPet', 'pounce'
 //   opts.routes      { name: [pts] } and walkTo({ x, z, route: name, look?, vanish? }) walks the whole route (round trees, over a log) and then sits looking at `look`
 //   opts.faceOnLook  looking at the cat turns the whole body
 //   opts.sit         starts sitting (a lost kitten)
+/** @param {object | undefined} actorCtx @param {{ breed?: string, coat?: object, scale?: number, at?: Pt3, yaw?: number, name?: string, pose?: string, cycle?: [string, number][], routes?: Record<string, Pt[]>, faceOnLook?: boolean, sit?: boolean, eyes?: boolean }} opts @param {{ reduced?: boolean } | null | undefined} k */
 export function makeCat(actorCtx, opts, k) {
   const base = createCatActor(actorCtx, { breed: opts.breed ?? 'tabby', coat: opts.coat, scale: opts.scale ?? 1, at: opts.at, yaw: opts.yaw ?? 0, name: opts.name ?? 'woods-cat' });
   const reduced = !!k?.reduced;
   const g = base.group;
   const raw = { walkTo: base.walkTo, lookAt: base.lookAt, act: base.act, update: base.update };
-  let forced = opts.pose ?? null, cycle = opts.cycle ?? null, look = /** @type {{ x: number, y: number, z: number } | null} */ (null), route = /** @type {{ x: number, z: number }[] | null} */ (null), leg = 0, routeSpeed = 1.5, endLook = null, vanish = false, shoo = 0, t = 0;
+  let forced = opts.pose ?? null, cycle = opts.cycle ?? null, look = /** @type {{ x: number, y: number, z: number } | null} */ (null), route = /** @type {{ x: number, z: number }[] | null} */ (null), leg = 0, routeSpeed = 1.5, endLook = /** @type {Pt3 | null} */ (null), vanish = false, shoo = 0, t = 0;
   let lastX = g.position.x, lastZ = g.position.z, gone = false;
   if (opts.sit) base.sit();
   if (opts.eyes) { // two bright glints at the eyes: a cat in the shade of a trunk still shows where it is looking
@@ -84,7 +101,7 @@ export function makeCat(actorCtx, opts, k) {
     }
     if (sp > 0.15 || shoo > 0) return; // walking, or arching at being seen: the actor's own pose
     let name = forced;
-    if (cycle) { const total = cycle.reduce((n, c) => n + c[1], 0); let u = t % total; name = cycle[0][0]; for (const [p, s] of cycle) { if (u < s) { name = p; break; } u -= s; } }
+    if (cycle) { const total = cycle.reduce((/** @type {number} */ n, /** @type {[string, number]} */ c) => n + c[1], 0); let u = t % total; name = cycle[0][0]; for (const [p, s] of cycle) { if (u < s) { name = p; break; } u -= s; } }
     if (!name) return;
     animateCat(g, name, t, 0, reduced);
     if (look) aimHead(g, look, dt, name, 0);
@@ -93,6 +110,7 @@ export function makeCat(actorCtx, opts, k) {
 }
 
 // The mouse of the brambles: the critter model, a good deal bigger than life (it must read from a few metres), that pops up and squeaks while it waits unhunted.
+/** @param {object | undefined} actorCtx @param {{ at?: Pt3, yaw?: number, scale?: number, phase?: number, peek?: boolean }} opts @param {WK} k */
 export function makeMouse(actorCtx, opts, k) {
   const base = createCritterActor(actorCtx, { type: 'mouse', at: opts.at, yaw: opts.yaw ?? 0 });
   base.group.scale.setScalar(opts.scale ?? 4);
@@ -109,7 +127,9 @@ export function makeMouse(actorCtx, opts, k) {
 }
 
 // A camp elder, by order of slot (the cast shows one on LOW, two on HIGH): the camp's own cat, adopted. It walks a little toward the brambles and sits there staring.
-const eldersOf = (k) => (k.session?.clanCats?.list ?? []).filter((c) => ELDER_SLOTS.includes(c.slot)).sort((a, b) => a.slot - b.slot);
+const eldersOf = (/** @type {WK} */ k) => (k.session?.clanCats?.list ?? []).filter((/** @type {{ slot: number }} */ c) => ELDER_SLOTS.includes(c.slot))
+  .sort((/** @type {{ slot: number }} */ a, /** @type {{ slot: number }} */ b) => a.slot - b.slot);
+/** @param {unknown} actorCtx @param {{ index?: number, stay?: boolean }} opts @param {WK} k */
 export function makeElder(actorCtx, opts, k) {
   const cat = eldersOf(k)[opts.index ?? 0];
   if (!cat?.group) return null;
@@ -124,6 +144,7 @@ export function makeElder(actorCtx, opts, k) {
 
 // Her first view looks at the first cue (the walk starts looking along the path or the wood, and the cue may be behind her). Logic only: the glimpse plays first and the
 // follow camera then comes back to this heading. Not on a walk picked up again.
+/** @param {unknown} actorCtx @param {{ at?: Pt, turn?: number }} opts @param {WK} k */
 export function makeLook(actorCtx, opts, k) {
   const c = k.session?.cat?.position;
   if (k.player?.setViewYaw && c && opts.at && !k.resumed) {
@@ -134,7 +155,7 @@ export function makeLook(actorCtx, opts, k) {
 }
 
 // ---- step effects -----------------------------------------------------------------------------------------------------------
-const flatDisc = (cx, y, cz, r, sides = 6) => {
+const flatDisc = (/** @type {number} */ cx, /** @type {number} */ y, /** @type {number} */ cz, /** @type {number} */ r, sides = 6) => {
   const out = [];
   for (let i = 0; i < sides; i++) {
     const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
@@ -143,12 +164,13 @@ const flatDisc = (cx, y, cz, r, sides = 6) => {
   return out;
 };
 // A paw print: a pad and three toes, lying along `yaw`.
-const printTris = (x, y, z, yaw, k = 1) => {
-  const c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => [x + u * c + v * s, z - u * s + v * c];
+const printTris = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, k = 1) => {
+  const c = Math.cos(yaw), s = Math.sin(yaw), at = (/** @type {number} */ u, /** @type {number} */ v) => [x + u * c + v * s, z - u * s + v * c];
   const parts = [[0, 0, 0.13], [-0.1, 0.17, 0.065], [0, 0.2, 0.065], [0.1, 0.17, 0.065]];
   return parts.flatMap(([u, v, r]) => { const [px, pz] = at(u * k, v * k); return flatDisc(px, y, pz, r * k, 5); });
 };
 // the trail's prints: one every 1.1 m along the polyline, left and right of the line in turn
+/** @param {Line} line */
 export function scentPrints(line) {
   const out = [];
   let carry = 0, side = 1;
@@ -167,6 +189,7 @@ export function scentPrints(line) {
 // Moor's paw prints along the path to where the lurker waits, and the beacon's twinkles move to its end.
 const SNIFF_STILL = 0.6;
 const scent = {
+  /** @param {WK} k @param {{ item?: string, itemAt: Pt }} step @param {WH} h */
   enter(k, step, h) {
     const prints = scentPrints(SCENT_TRAIL);
     const tris = prints.flatMap((p) => printTris(p.x, gy(k, p.x, p.z) + 0.06, p.z, p.yaw));
@@ -183,6 +206,7 @@ const scent = {
     const per = tris.length ? tris.length / prints.length : 0;
     return { k, h, trail, mist, per, count: prints.length, still: 0, sniffed: false, shown: 0, t: 0, last: { x: k.session.cat.position.x, z: k.session.cat.position.z } };
   },
+  /** @param {ScentFx} f @param {number} dt */
   update(f, dt) {
     f.t += dt;
     const { k, h } = f;
@@ -207,14 +231,15 @@ const scent = {
       f.mist.forEach((m) => { m.material.opacity = Math.max(0, m.material.opacity - dt * 0.4); });
     }
   },
+  /** @param {ScentFx} f */
   exit(f) { freeProp(f.trail); f.mist.forEach(freeProp); },
 };
 
-const annulus = (r0, r1, sides = 24) => {
+const annulus = (/** @type {number} */ r0, /** @type {number} */ r1, sides = 24) => {
   const out = [];
   for (let i = 0; i < sides; i++) {
     const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
-    const p = (r, t) => [Math.cos(t) * r, 0, Math.sin(t) * r];
+    const p = (/** @type {number} */ r, /** @type {number} */ t) => [Math.cos(t) * r, 0, Math.sin(t) * r];
     out.push([p(r0, a), p(r1, a), p(r1, b)], [p(r0, a), p(r1, b), p(r0, b)]);
   }
   return out;
@@ -223,6 +248,7 @@ const annulus = (r0, r1, sides = 24) => {
 // W2 step 4: the two border posts. She marks one by standing still by it (or pressing E): her own colour of paw scratches appears at its foot. (Reaching and pressing is the
 // whole mark: the game's own border-mark prompt belongs to the rival's scent ring, which this border does not carry.)
 const marks = {
+  /** @param {WK} k @param {{ item?: string, itemAt: Pt }} step @param {WH} h */
   enter(k, step, h) {
     const posts = [POST_PATH, POST_RIVER];
     const decals = POST_ITEMS.map((spot, i) => {
@@ -243,6 +269,7 @@ const marks = {
     posts.forEach((p, i) => k.sparkle.show(`post${i}`, atGround(k, p)));
     return { k, h, decals, shafts, rings, posts, t: 0, seen: new Set() };
   },
+  /** @param {MarksFx} f @param {number} dt */
   update(f, dt) {
     f.t += dt;
     const c = f.k.session.cat.position;
@@ -261,6 +288,7 @@ const marks = {
       d.m.scale.setScalar(1.8 + 0.6 * Math.sin(d.shown * Math.PI) - 0.6 * (1 - d.shown) * 0);
     }
   },
+  /** @param {MarksFx} f */
   exit(f) { f.decals.forEach((d) => freeProp(d.m)); f.shafts.forEach((e) => e.s?.dispose()); f.rings.forEach(freeProp); f.posts.forEach((_, i) => f.k.sparkle.hide(`post${i}`)); },
 };
 
@@ -268,6 +296,7 @@ const marks = {
 // as she goes the right way. Eight prints in one mesh (positions rewritten as they move), the first ones on the way brightest.
 const WAY_PRINTS = 8, PRINT_V = 20 * 3, LOST_AFTER = 4, FOUND_AFTER = 1.2, GAIN = 1.5;
 const prints = {
+  /** @param {WK} k @param {{ item?: string, itemAt: Pt }} step @param {WH} h */
   enter(k, step, h) {
     const pos = new Float32Array(WAY_PRINTS * PRINT_V * 3);
     const m = glowMesh([[[0, 0, 0], [0, 0, 0], [0, 0, 0]]], 0xfff2c8, 0);
@@ -279,6 +308,7 @@ const prints = {
     k.scene.add(m);
     return { k, h, m, pos, best: Infinity, prev: NaN, lostFor: 0, onWayFor: 0, shown: false, last: null, glow: 0 };
   },
+  /** @param {PrintsFx} f @param {number} dt */
   update(f, dt) {
     const { k } = f, c = k.session.cat.position;
     const way = wayPrints(c);
@@ -307,6 +337,7 @@ const prints = {
     f.m.geometry.setDrawRange(0, n * PRINT_V);
     f.m.geometry.attributes.position.needsUpdate = true;
   },
+  /** @param {PrintsFx} f */
   exit(f) { freeProp(f.m); },
 };
 
@@ -317,6 +348,7 @@ const MEW_EVERY = [4.5, 7];
 // The drawn kitten (itemmeshes.js) is a cat group at rest; while she holds it this turns it (rotation about x, then the nape put on the mouth point) and swings it.
 const REST = { y: 0 }; // (the drawn kitten's own height: the carryable lifts the whole mesh onto the ground)
 const HANG = { rx: 1.25, nape: { y: 0.3, z: -0.14 }, drop: 0.02 };
+/** @param {Obj | undefined} mesh @param {boolean} held @param {number} t @param {number} speed */
 function hang(mesh, held, t, speed) {
   const cat = mesh?.children?.[0];
   if (!cat) return;
@@ -328,11 +360,13 @@ function hang(mesh, held, t, speed) {
   cat.position.set(0, -(HANG.nape.y * c - HANG.nape.z * s) - HANG.drop, -(HANG.nape.y * s + HANG.nape.z * c));
 }
 const scruff = {
+  /** @param {WK} k @param {{ item?: string, itemAt: Pt }} step @param {WH} h */
   enter(k, step, h) {
     const actor = h.actors.get('kitten');
     if (actor?.group) actor.group.visible = false;
     return { k, h, actor, was: false, mew: MEW_EVERY[0], item: k.session.carry?.items?.list?.find((it) => it.id === step.item) };
   },
+  /** @param {ScruffFx} f @param {number} dt */
   update(f, dt) {
     const { k, h } = f;
     const held = !!h.itemId && heldNow(k, h.itemId);
@@ -362,7 +396,9 @@ const scruff = {
 
 // W3 step 2: remembers where the hunt ended, so the mouse lies there; the job sparkle follows the mouse as it dashes about.
 const hunt = {
+  /** @param {WK} k @param {{ item?: string, itemAt: Pt }} step @param {WH} h */
   enter(k, step, h) { return { k, h, every: 0 }; },
+  /** @param {HuntFx} f @param {number} dt */
   update(f, dt) {
     f.every -= dt;
     const s = f.h.moverState;
@@ -375,7 +411,9 @@ const hunt = {
 
 // W3 step 3: the mouse lies where it was caught, marked by the sparkle; once it is in her mouth the sparkle moves to the camp's food pile.
 const drop = {
+  /** @param {WK} k @param {{ item?: string, itemAt: Pt }} step @param {WH} h */
   enter(k, step, h) { return { k, h, drop: LAST.mouse ?? { x: step.itemAt.x, z: step.itemAt.z }, placed: false, carried: false }; },
+  /** @param {DropFx} f */
   update(f) {
     const { k, h } = f;
     if (!f.placed && h.itemId) {
@@ -392,12 +430,13 @@ const drop = {
 
 // ---- the finish scenes -------------------------------------------------------------------------------------------------------
 // The cast cat the scene adopts, or a stand-in made here (a walk the cast was lost on). Its update is the scene's to call.
-const cast = (ctx, who, make) => ctx.cast?.adopt?.(who) ?? make();
-const standIn = (ctx, opts) => makeCat(ctx.actorCtx, opts, { reduced: ctx.reduced });
-const at2 = (a) => ({ x: a.group.position.x, z: a.group.position.z });
+const cast = (/** @type {EndCtx} */ ctx, /** @type {string} */ who, /** @type {() => WCat} */ make) => ctx.cast?.adopt?.(who) ?? make();
+const standIn = (/** @type {EndCtx} */ ctx, /** @type {object} */ opts) => makeCat(ctx.actorCtx, opts, { reduced: ctx.reduced });
+const at2 = (/** @type {WActor} */ a) => ({ x: a.group.position.x, z: a.group.position.z });
 
 // W1: she has handed the kitten to its mother at the log bridge: it sits down beside her, the mother comes to it and grooms it (the camp's own little ones are not here: the meeting is
 // the end, not the camp).
+/** @param {EndCtx} ctx */
 function kittenEnding(ctx) {
   const { reduced, session } = ctx;
   const items = session.carry?.items;
@@ -419,7 +458,7 @@ function kittenEnding(ctx) {
   kitten.sit();
   let t = 0, groomed = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!groomed && (reduced || (t > 1.1 && dist2(mother.group.position, to) < 0.35) || t > 2)) {
         groomed = true;
@@ -434,6 +473,7 @@ function kittenEnding(ctx) {
 }
 
 // W2: the warrior comes over to her, touches noses (the bristles are gone) and sits down easy.
+/** @param {EndCtx} ctx */
 function borderEnding(ctx) {
   const { reduced, session } = ctx;
   const cat = session.cat.position;
@@ -445,7 +485,7 @@ function borderEnding(ctx) {
   if (reduced) { warrior.group.position.set(stop.x, gy({ groundY: ctx.groundY }, stop.x, stop.z), stop.z); warrior.faceTo(cat); warrior.act('requestPet'); } else warrior.walkTo(stop, Math.max(1.3, Math.min(5, dist2(from, stop) / 1.5)));
   let t = 0, touched = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!touched && !reduced && dist2(warrior.group.position, stop) < 0.1) { touched = true; warrior.faceTo(cat); warrior.act('sniff'); ctx.cues?.play('mew', stop, { loop: false, volume: 0.5 }); }
       if (touched && t > 1.7) warrior.act('requestPet');
@@ -457,15 +497,16 @@ function borderEnding(ctx) {
 }
 
 // W3: the elders walk to the food pile, the mouse is theirs, and they settle beside it to share it.
+/** @param {EndCtx} ctx */
 function eldersEnding(ctx) {
   const { reduced, session } = ctx;
   session.carry?.items?.take?.('woods-mouse');
-  const elders = ['old0', 'old1'].map((who) => ctx.cast?.adopt?.(who)).filter(Boolean);
+  const elders = /** @type {WCat[]} */ (['old0', 'old1'].map((who) => ctx.cast?.adopt?.(who)).filter(Boolean));
   const spots = [{ x: FOOD_PILE.x - 0.95, z: FOOD_PILE.z + 0.9 }, { x: FOOD_PILE.x + 1.1, z: FOOD_PILE.z + 1.1 }];
   elders.forEach((e, i) => { if (reduced) { e.group.position.set(spots[i].x, e.group.position.y, spots[i].z); e.faceTo(FOOD_PILE); } else { e.walkTo(spots[i], 2.2); } });
   let t = 0;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       elders.forEach((e, i) => { e.update(dt); if (!reduced && t > 1.8 && dist2(e.group.position, spots[i]) < 0.15) e.faceTo(FOOD_PILE); });
       return t >= 2.4;
