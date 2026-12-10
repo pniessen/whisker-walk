@@ -7,7 +7,7 @@ import { DOG_NOTICE_STALKED } from './dogs.js';
 import { TREAT_STALLS, toStall } from './world/marketplan.js';
 import { SHOO_TOAST_GAP } from './marketnone.js';
 
-/** @typedef {Parameters<typeof toStall>[0]} Stall */
+/** @typedef {Parameters<typeof toStall>[0] & { w: number, d: number }} Stall */
 /** @typedef {{ x: number, z: number, stalking?: boolean, high?: boolean }} Cat */
 export const MARKET = Object.freeze({
   BUSY_S: 1.6, TURN_S: 0.4, STILL_SPEED: 0.3, STILL_S: 1.0, APPROACH: 0.15, COO_S: 4.0,
