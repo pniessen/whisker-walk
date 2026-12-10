@@ -10,7 +10,7 @@
 // the same answer for the same question on every device. None allocates: the
 // ones with more than one answer fill a record of their own and return it.
 //
-// Every output is bounded, and test/farmlife.test.js holds each bound:
+// Every output is bounded, and test/farm.contract.test.js holds each bound:
 //   blink, slowBlink, flick's size, bump, hold      0..1 (flick: -1..1)
 //   breath, sway                                    -1..1
 //   step.swing -1..1 (forward +), step.lift 0..1

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mulberry32, seedFromCode } from '../rng.js';
 import { TORSO, CHEST, SKULL, TAIL, deformTorso, torsoNormalAt, torsoUnitAt } from './torso.js';
 import { coatColourAt, undersideColourAt } from './coat.js';
-import { bodyKind, isPack } from './wearkind.js';
+/** @import { CatStyle, CatWear, TuftOut, TuftStation, LockOpts, BandOpts, TailCurve, BibLockSpot, TorsoRoot, FurKind } from '../types/catparts.js' */ /** @typedef {ReturnType<typeof tuftPlan>} TuftPlan */ /** @typedef {ReturnType<typeof import('./coat.js').coatFromStyle>} Coat */ import { bodyKind, isPack } from './wearkind.js';
 
 // FUR TUFTS (cat realism round 2, B7; 2026-11-15). Fur you can see in the
 // cat's outline, made of solid geometry. Most of it is BANDS (addBand): a
@@ -76,19 +76,19 @@ export const TUFT = {
   floor: 0.004,
 };
 
-export const furKind = (s, kitten = false) => (kitten ? 'kitten'
+/** @param {CatStyle} s @returns {FurKind} */ export const furKind = (s, kitten = false) => (kitten ? 'kitten'
   : !s.fluffy ? 'short'
-    : (s.tailPlume ?? (s.tailFluff > 1 ? 1 : 0.5)) >= 1 ? 'long' : 'fluffy');
+    : (s.tailPlume ?? (/** @type {number} */ (s.tailFluff) > 1 ? 1 : 0.5)) >= 1 ? 'long' : 'fluffy');
 
 // A cat's own seed: its style row, so a breed, a family cat, a clan coat and
 // every builder look each grow their own fur, the same on every device.
-export function tuftSeed(s) {
+export function tuftSeed(/** @type {CatStyle} */ s) {
   return seedFromCode(`tufts|${s.base}|${s.belly}|${s.accent}|${s.scale}|${+!!s.stripes}${+!!s.points}${+!!s.patches}${+!!s.cow}${+!!s.fluffy}${+!!s.tufts}|${(s.body ?? []).join(',')}`);
 }
 
 // Which regions grow fur, for style row `s` wearing `acc` (see the block
 // comment). `cheekShort`: the cheek ruff ends above a collar.
-export function tuftPlan(s, acc = {}, /** @type {{ simple?: boolean, kitten?: boolean }} */ { simple = false, kitten = false } = {}) {
+export function tuftPlan(/** @type {CatStyle} */ s, /** @type {CatWear} */ acc = {}, /** @type {{ simple?: boolean, kitten?: boolean }} */ { simple = false, kitten = false } = {}) {
   const shell = bodyKind(acc.body) === 'shell';
   const cape = bodyKind(acc.body) === 'cape';
   const pack = isPack(acc.back);
@@ -131,19 +131,19 @@ const RINGS = {
   2: { t: [0, 0.58], w: [0.8, 1], h: [0.45, 1], round: [0, 0.85] },
 };
 const _c = [0, 0, 0];
-export function addLock(out, P, N, T, { len, width, rise = 0.25, droop = 0.6, bend = 0, rings = 3, closed = false, colourAt, thick = TUFT.thick, sink = TUFT.sink, edgeShade = TUFT.edgeShade }) {
+/** @param {TuftOut} out @param {readonly number[]} P @param {readonly number[]} N @param {readonly number[]} T @param {LockOpts} opts */ export function addLock(out, P, N, T, { len, width, rise = 0.25, droop = 0.6, bend = 0, rings = 3, closed = false, colourAt, thick = TUFT.thick, sink = TUFT.sink, edgeShade = TUFT.edgeShade }) {
   const R = RINGS[rings];
   // S = T x N, then T made square to S (N is kept: the lock's "up")
   let sx = T[1] * N[2] - T[2] * N[1], sy = T[2] * N[0] - T[0] * N[2], sz = T[0] * N[1] - T[1] * N[0];
   const sL = Math.hypot(sx, sy, sz) || 1; sx /= sL; sy /= sL; sz /= sL;
   const h = width * thick, down = width * sink;
   const first = out.pos.length / 3;
-  const put = (x, y, z, nx, ny, nz, shade) => {
+  /** @param {number} x @param {number} y @param {number} z @param {number} nx @param {number} ny @param {number} nz @param {number} shade */ const put = (x, y, z, nx, ny, nz, shade) => {
     const nL = Math.hypot(nx, ny, nz) || 1;
     out.pos.push(x, y, z); out.nor.push(nx / nL, ny / nL, nz / nL);
     out.col.push(_c[0] * shade, _c[1] * shade, _c[2] * shade);
   };
-  const centre = (t) => {
+  const centre = (/** @type {number} */ t) => {
     const up = len * (rise * Math.min(1, t * 2) - rise * droop * t * t) - down * (1 - t);
     const side = len * bend * t * t;
     return [P[0] + T[0] * len * t + N[0] * up + sx * side, P[1] + T[1] * len * t + N[1] * up + sy * side, P[2] + T[2] * len * t + N[2] * up + sz * side];
@@ -161,7 +161,7 @@ export function addLock(out, P, N, T, { len, width, rise = 0.25, droop = 0.6, be
   put(tipC[0], tipC[1], tipC[2], N[0] + T[0] * 0.7, N[1] + T[1] * 0.7, N[2] + T[2] * 0.7, 1);
   const tip = first + rings * 3;
   // faces, each wound to face the way `want` (N for the front, -N for the back)
-  const face = (a, b, c, sign) => {
+  /** @param {number} a @param {number} b @param {number} c @param {number} sign */ const face = (a, b, c, sign) => {
     const p = out.pos;
     const ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2];
     const vx = p[c * 3] - p[a * 3], vy = p[c * 3 + 1] - p[a * 3 + 1], vz = p[c * 3 + 2] - p[a * 3 + 2];
@@ -198,9 +198,9 @@ export function addLock(out, P, N, T, { len, width, rise = 0.25, droop = 0.6, be
 // Three vertices a station; 4 triangles a step, 6 closed. The root row is
 // sunk under the surface and wears its normal (the light flows on from the
 // coat); the normals round over toward the edge.
-export function addBand(out, stations, { len, mid = 0.015, edge = 0, closed = false, colourAt, sink = 0.012, round = 1 }) {
+/** @param {TuftOut} out @param {readonly TuftStation[]} stations @param {BandOpts} opts */ export function addBand(out, stations, { len, mid = 0.015, edge = 0, closed = false, colourAt, sink = 0.012, round = 1 }) {
   const first = out.pos.length / 3;
-  const put = (x, y, z, nx, ny, nz, shade) => {
+  /** @param {number} x @param {number} y @param {number} z @param {number} nx @param {number} ny @param {number} nz @param {number} shade */ const put = (x, y, z, nx, ny, nz, shade) => {
     const nL = Math.hypot(nx, ny, nz) || 1;
     out.pos.push(x, y, z); out.nor.push(nx / nL, ny / nL, nz / nL);
     out.col.push(_c[0] * shade, _c[1] * shade, _c[2] * shade);
@@ -215,7 +215,7 @@ export function addBand(out, stations, { len, mid = 0.015, edge = 0, closed = fa
     colourAt(j, 1, _c);
     put(P[0] + T[0] * a + N[0] * edge * h, P[1] + T[1] * a + N[1] * edge * h, P[2] + T[2] * a + N[2] * edge * h, N[0] * 0.75 + T[0] * e, N[1] * 0.75 + T[1] * e, N[2] * 0.75 + T[2] * e, round === 1 ? TUFT.edgeShade : 1 - (1 - TUFT.edgeShade) * round);
   }
-  const face = (a, b, c, N, sign) => {
+  /** @param {number} a @param {number} b @param {number} c @param {readonly number[]} N @param {number} sign */ const face = (a, b, c, N, sign) => {
     const p = out.pos;
     const ux = p[b * 3] - p[a * 3], uy = p[b * 3 + 1] - p[a * 3 + 1], uz = p[b * 3 + 2] - p[a * 3 + 2];
     const vx = p[c * 3] - p[a * 3], vy = p[c * 3 + 1] - p[a * 3 + 1], vz = p[c * 3 + 2] - p[a * 3 + 2];
@@ -236,7 +236,7 @@ export function addBand(out, stations, { len, mid = 0.015, edge = 0, closed = fa
 // lies along the band, 0..1 (`.k`). Uneven by `rand`: every lobe has its own
 // length and width, its tip is broad and its notch narrow, so the edge is
 // scalloped, not a saw. The two ends run down into the coat.
-export function lobeReach(rand, n, per = 3) {
+export function lobeReach(/** @type {() => number} */ rand, /** @type {number} */ n, per = 3) {
   const r = [0.2], at = [0];
   let x = 0;
   for (let l = 0; l < n; l++) {
@@ -254,11 +254,11 @@ export function lobeReach(rand, n, per = 3) {
   return { r, k: at.map((v) => v / x) };
 }
 
-const newOut = () => ({ pos: [], nor: [], col: [], idx: [] });
-const norm = (v) => { const L = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / L, v[1] / L, v[2] / L]; };
+const newOut = () => /** @type {TuftOut} */ ({ pos: [], nor: [], col: [], idx: [] });
+const norm = (/** @type {readonly number[]} */ v) => { const L = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / L, v[1] / L, v[2] / L]; };
 // `d` laid on the plane square to the unit normal `n` (the fur lies along the
 // coat), then lifted `lift` of the way back toward n.
-function along(d, n, lift = 0) {
+function along(/** @type {readonly number[]} */ d, /** @type {readonly number[]} */ n, lift = 0) {
   const k = d[0] * n[0] + d[1] * n[1] + d[2] * n[2];
   const t = norm([d[0] - n[0] * k, d[1] - n[1] * k, d[2] - n[2] * k]);
   return lift ? norm([t[0] + n[0] * lift, t[1] + n[1] * lift, t[2] + n[2] * lift]) : t;
@@ -284,7 +284,7 @@ export const MANE = Object.freeze({ from: 54, to: 156, z: [-0.5, -0.6], dir: [[0
 export const TROUSERS = Object.freeze({ path: [[0.14, -0.3, 0.94], [0.48, -0.2, 0.86], [0.8, -0.2, 0.56]], dir: [0.4, -0.85, 0.4], lobes: 2, len: 1.05, mid: 0.02 });
 export const SKIRT = Object.freeze({ path: [[0.5, -0.82, -0.46], [0.46, -0.88, 0.02], [0.5, -0.78, 0.5]], dir: [0.12, -1, 0.3], lobes: 3, len: 0.8, mid: 0.016 });
 
-export function torsoTufts(s, coat, bs, plan, seed, lowPoses = []) {
+/** @param {CatStyle} s @param {Coat} coat @param {readonly number[]} bs @param {TuftPlan} plan @param {number} seed @param {readonly ArrayLike<number>[]} [lowPoses] */ export function torsoTufts(s, coat, bs, plan, seed, lowPoses = []) {
   const out = newOut();
   const rand = mulberry32(seed ^ 0x51ed270b);
   const size = TUFT[plan.kind], long = plan.kind === 'long' || plan.kind === 'fluffy';
@@ -292,13 +292,13 @@ export function torsoTufts(s, coat, bs, plan, seed, lowPoses = []) {
   const R = TORSO.R, n = [0, 0, 0], uc = [0, 0, 0], c = new THREE.Color();
   // a root on the torso at unit direction `dir`: P and N in the torso's METRIC
   // frame (the mesh's, times the body's scale), u its unit direction
-  const rootAt = (dir) => {
+  const rootAt = (/** @type {readonly number[]} */ dir) => {
     const u = norm(dir), p = deformTorso(u[0], u[1], u[2]);
     torsoNormalAt(u, n);
-    return { u, P: [p[0] * R * bs[0], p[1] * R * bs[1], p[2] * R * bs[2]], N: norm([n[0] / bs[0], n[1] / bs[1], n[2] / bs[2]]) };
+    return /** @type {TorsoRoot} */ ({ u, P: [p[0] * R * bs[0], p[1] * R * bs[1], p[2] * R * bs[2]], N: norm([n[0] / bs[0], n[1] / bs[1], n[2] / bs[2]]) });
   };
   // the coat under a root, moved `dist` metres along the fur
-  const coatAt = (st, dist, into) => {
+  /** @param {TorsoRoot} st @param {number} dist @param {number[]} into */ const coatAt = (st, dist, into) => {
     const k = dist / R;
     uc[0] = st.u[0] + st.T[0] / bs[0] * k; uc[1] = st.u[1] + st.T[1] / bs[1] * k; uc[2] = st.u[2] + st.T[2] / bs[2] * k;
     const m = Math.hypot(uc[0], uc[1], uc[2]);
@@ -308,7 +308,7 @@ export function torsoTufts(s, coat, bs, plan, seed, lowPoses = []) {
   };
   // a band along the path `at(k)` (k 0..1, a unit direction), the fur lying
   // along `dirAt(k)`; `hang`: the fur hangs free of the body
-  const band = (at, dirAt, lobes, per, len, mid, /** @type {{ hang?: boolean, edge?: number, free?: number }} */ { hang = false, edge = 0, free = 0.65 } = {}) => {
+  /** @param {(k: number) => readonly number[]} at @param {(k: number) => readonly number[]} dirAt @param {number} lobes @param {number} per @param {number} len @param {number} mid */ const band = (at, dirAt, lobes, per, len, mid, /** @type {{ hang?: boolean, edge?: number, free?: number }} */ { hang = false, edge = 0, free = 0.65 } = {}) => {
     const reach = lobeReach(rand, lobes, per), turn = (rand() - 0.5) * 0.3;
     const stations = reach.r.map((r, j) => {
       const k = reach.k[j], st = rootAt(at(k)), d = norm(dirAt(k));
@@ -323,7 +323,7 @@ export function torsoTufts(s, coat, bs, plan, seed, lowPoses = []) {
     // nap, the stalk): a lobe that would reach into it is drawn in, as fur
     // lying on the ground is pressed flat.
     for (const st of stations) {
-      const low = (r) => {
+      const low = (/** @type {number} */ r) => {
         const a = L * r, h = Math.min(1, r * 1.5);
         let y = Infinity;
         for (const m of lowPoses) {
@@ -338,13 +338,13 @@ export function torsoTufts(s, coat, bs, plan, seed, lowPoses = []) {
     }
     addBand(out, stations, { len: L, mid: mid * kUp, edge: edge * kUp, closed: hang, colourAt: (j, k, into) => coatAt(stations[j], Math.min(k, 0.6) * L * stations[j].r, into) });
   };
-  const lerp3 = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k];
-  const through = (pts, side) => (k) => {
+  /** @param {readonly number[]} p @param {readonly number[]} q @param {number} k */ const lerp3 = (p, q, k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k];
+  /** @param {readonly (readonly number[])[]} pts @param {number} side */ const through = (pts, side) => (/** @type {number} */ k) => {
     const f = k * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), p = lerp3(pts[i], pts[i + 1], f - i);
     return [p[0] * side, p[1], p[2]];
   };
   const per = plan.simple ? 2 : 3;
-  const both = (fn) => { for (const side of [1, -1]) fn(side); };
+  const both = (/** @type {(side: number) => void} */ fn) => { for (const side of [1, -1]) fn(side); };
   if (plan.mane && (long || plan.kind === 'kitten')) {
     const kit = plan.kind === 'kitten';
     both((side) => band((k) => {
@@ -377,7 +377,7 @@ export function torsoTufts(s, coat, bs, plan, seed, lowPoses = []) {
 // the underside's frame (the torso mesh's), for appendTufts on the underside's
 // geometry, so it rides the chest in the sit as the chest itself does.
 export const CHEST_BAND = Object.freeze({ path: [[-0.52, -0.4, -0.76], [0, -0.56, -0.83], [0.52, -0.4, -0.76]], dir: [0, -0.9, 0.35], lobes: 3 });
-export function chestTufts(s, coat, f, bs, plan, seed) {
+/** @param {CatStyle} s @param {Coat} coat @param {readonly number[]} f @param {readonly number[]} bs @param {TuftPlan} plan @param {number} seed */ export function chestTufts(s, coat, f, bs, plan, seed) {
   const out = newOut();
   if (!plan.chest || plan.kind === 'long' || plan.kind === 'fluffy' || plan.simple) return inFrame(out, [0, 0, 0], bs);
   const rand = mulberry32(seed ^ 0x2c1b3c6d);
@@ -417,7 +417,7 @@ export function chestTufts(s, coat, f, bs, plan, seed) {
 // now round over a quarter as far, with the shade, so the light runs on
 // across the band from the skull; its scalloped outline is unchanged.
 export const CHEEKS = Object.freeze({ path: [[0.96, -0.02, -0.02], [0.93, -0.36, -0.14], [0.7, -0.68, -0.22]], dir: [[0.9, -0.4, 0.3], [0.65, -0.75, 0.2]], len: 0.85, mid: 0.018, round: 0.25 });
-export function cheekTufts(s, plan, seed, colourAt, R = SKULL.R, scale = SKULL.SCALE) {
+/** @param {CatStyle} s @param {TuftPlan} plan @param {number} seed @param {(x: number, y: number, z: number, c: THREE.Color) => unknown} colourAt @param {number} [R] @param {readonly number[]} [scale] */ export function cheekTufts(s, plan, seed, colourAt, R = SKULL.R, scale = SKULL.SCALE) {
   const out = newOut();
   if (!plan.cheeks) return out;
   const rand = mulberry32(seed ^ 0x7f4a7c15);
@@ -467,11 +467,11 @@ const TAIL_AWAY = 0.3;
 // and "in" (toward the torso's middle line from the link). The animator turns
 // the tail by rotX about x, then each pivot by its pivotX about x and its
 // pivotY (to the cat's left) about y; the root is at the rump.
-function lyingAway(curve, i) {
+function lyingAway(/** @type {TailCurve} */ curve, /** @type {number} */ i) {
   let m = [1, 0, 0, 0, 1, 0, 0, 0, 1]; // the link's rotation, row-major
-  const mul = (a, b) => [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]));
-  const rx = (t) => [1, 0, 0, 0, Math.cos(t), -Math.sin(t), 0, Math.sin(t), Math.cos(t)];
-  const ry = (t) => [Math.cos(t), 0, Math.sin(t), 0, 1, 0, -Math.sin(t), 0, Math.cos(t)];
+  /** @param {number[]} a @param {number[]} b */ const mul = (a, b) => [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]));
+  const rx = (/** @type {number} */ t) => [1, 0, 0, 0, Math.cos(t), -Math.sin(t), 0, Math.sin(t), Math.cos(t)];
+  const ry = (/** @type {number} */ t) => [Math.cos(t), 0, Math.sin(t), 0, 1, 0, -Math.sin(t), 0, Math.cos(t)];
   m = mul(m, rx(curve.rotX));
   const at = [0, 0, TAIL.ROOT_Z], step = TAIL.LINK * TAIL.SCALE * (curve.stretch ?? 1);
   for (let k = 0; k <= i; k++) {
@@ -483,7 +483,7 @@ function lyingAway(curve, i) {
   // the transpose times each direction
   return [[-m[3], -m[4], -m[5]], [(m[0] * inX + m[6] * inZ) / L, (m[1] * inX + m[7] * inZ) / L, (m[2] * inX + m[8] * inZ) / L]];
 }
-export function tailTufts(s, plan, seed, i, plume, radius, colourAt, lying = []) {
+/** @param {CatStyle} s @param {TuftPlan} plan @param {number} seed @param {number} i @param {number} plume @param {(u: number) => number} radius @param {(z: number, c: THREE.Color) => unknown} colourAt @param {readonly TailCurve[]} [lying] */ export function tailTufts(s, plan, seed, i, plume, radius, colourAt, lying = []) {
   const out = newOut();
   if (!plan.tail) return out;
   const kitten = plan.kind === 'kitten', bushy = plume > 0 && !kitten;
@@ -497,7 +497,7 @@ export function tailTufts(s, plan, seed, i, plume, radius, colourAt, lying = [])
     if (plan.simple && (i + (side > 0 ? 1 : 0)) % 2) continue; // the crowd: one side a link, alternating
     let phi = Math.PI / 2 - side * (72 + 14 * rand()) * deg; // round from the back toward this side
     const away = lying.flatMap((curve) => lyingAway(curve, i));
-    const ok = (f) => !away.some((d) => Math.cos(f) * d[0] + Math.sin(f) * d[1] > TAIL_AWAY);
+    const ok = (/** @type {number} */ f) => !away.some((d) => Math.cos(f) * d[0] + Math.sin(f) * d[1] > TAIL_AWAY);
     let found = ok(phi);
     for (let n = 1; n <= 12 && !found; n++) {
       for (const turn of [side * n * 12 * deg, -side * n * 12 * deg]) if (!found && ok(phi + turn)) { phi += turn; found = true; }
@@ -523,7 +523,7 @@ export function tailTufts(s, plan, seed, i, plume, radius, colourAt, lying = [])
 // bib's lower edge, overlapping, uneven in length and lean. They replace the
 // five even points that read as a row of teeth. Each is returned on its own
 // (ruff.js makes one geometry per lock, as it made one per point). Cat frame.
-export function bibLocks(n, seed, simple, at, { edge, spread, y, z, rise }) {
+/** @param {number} n @param {number} seed @param {boolean} simple @param {readonly number[]} at @param {BibLockSpot} spot */ export function bibLocks(n, seed, simple, at, { edge, spread, y, z, rise }) {
   const rand = mulberry32(seed ^ 0x6a09e667);
   const locks = [];
   for (let i = 0; i < n; i++) {
@@ -542,7 +542,7 @@ export function bibLocks(n, seed, simple, at, { edge, spread, y, z, rise }) {
 // Carry collected locks from a part's metric frame into its mesh's own: the
 // points less `origin`, divided by the mesh's `scale`; the normals by the
 // transpose of that scale.
-function inFrame(out, origin, scale) {
+function inFrame(/** @type {TuftOut} */ out, /** @type {readonly number[]} */ origin, /** @type {readonly number[]} */ scale) {
   for (let i = 0; i < out.pos.length; i += 3) {
     for (let k = 0; k < 3; k++) out.pos[i + k] = (out.pos[i + k] - origin[k]) / scale[k];
     const nx = out.nor[i] * scale[0], ny = out.nor[i + 1] * scale[1], nz = out.nor[i + 2] * scale[2], L = Math.hypot(nx, ny, nz) || 1;
@@ -557,20 +557,20 @@ function inFrame(out, origin, scale) {
 // vertex, how many, the first tuft index and how many) and returns it; with no locks the
 // geometry is untouched and it returns null. The arrays are grown in place of
 // making a geometry to merge (see the block comment at the top).
-export function appendTufts(geo, out) {
+export function appendTufts(/** @type {THREE.BufferGeometry} */ geo, /** @type {TuftOut} */ out) {
   const count = out.pos.length / 3;
   if (!count) return null;
   const start = geo.attributes.position.count;
   for (const name of Object.keys(geo.attributes)) {
-    const old = geo.attributes[name], size = old.itemSize;
-    const arr = new old.array.constructor(old.array.length + count * size);
+    const old = /** @type {THREE.BufferAttribute} */ (geo.attributes[name]), size = old.itemSize;
+    const arr = new (/** @type {THREE.TypedArrayConstructor} */ (old.array.constructor))(old.array.length + count * size);
     arr.set(old.array);
     const fill = name === 'position' ? out.pos : name === 'normal' ? out.nor : name === 'color' ? out.col : null;
     if (fill && size === 3) arr.set(fill, old.array.length);
     geo.setAttribute(name, new THREE.BufferAttribute(arr, size, old.normalized));
   }
-  const old = geo.index.array, first = old.length;
-  const idx = new (start + count > 65535 ? Uint32Array : old.constructor)(first + out.idx.length);
+  const old = /** @type {THREE.BufferAttribute} */ (geo.index).array, first = old.length;
+  const idx = new (start + count > 65535 ? Uint32Array : /** @type {THREE.TypedArrayConstructor} */ (old.constructor))(first + out.idx.length);
   idx.set(old);
   for (let k = 0; k < out.idx.length; k++) idx[first + k] = start + out.idx[k];
   geo.setIndex(new THREE.BufferAttribute(idx, 1));

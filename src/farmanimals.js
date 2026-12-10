@@ -45,6 +45,73 @@ const MOUSE_SIZE = 2;
 const LOFT_CAT_SIZE = 2.2;
 const KITTEN_SIZE = 1.9;
 
+// Step 3: what the jobs and the finds are drawn with, added to the scene. Every one is a mesh or two on the animals'
+// material and casts nothing. `extras` and `shared` collect what dispose() must take away.
+/** @param {{ scene: THREE.Scene, area: import('./types/nia15a').FarmArea, jobs: ReturnType<typeof createFarmJobs>, views: import('./types/nia15a').FarmView[], extras: THREE.Object3D[], shared: THREE.BufferGeometry[], material: THREE.Material, ground: typeof FLAT_GROUND }} deps */
+function buildJobExtras({ scene, area, jobs, views, extras, shared, material, ground }) {
+  const A = area.anchors;
+  return withLocalUuids('farm-jobs', () => {
+    const one = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, yaw = 0, scale = 1) => {
+      const m = new THREE.Mesh(geo, material);
+      m.userData.noCast = true;
+      m.position.set(x, y, z);
+      m.rotation.y = yaw;
+      if (scale !== 1) m.scale.setScalar(scale);
+      return m;
+    };
+    const place = (/** @type {THREE.Object3D} */ o) => { scene.add(o); extras.push(o); return o; };
+    const gy = (/** @type {number} */ x, /** @type {number} */ z) => ground.y(x, z);
+    const hatGeo = strawHatGeometry();
+    const mouseGeo = mouseGeometry();
+    const appleGeo = appleGeometry();
+    const eggGeo = eggNestGeometry();
+    const saucerGeo = saucerGeometry();
+    const kittenGeos = [0xd98a4a, 0x8d8a86, 0xf1ece2].map((hex) => kittenGeometry(hex));
+    shared.push(hatGeo, mouseGeo, appleGeo, eggGeo, saucerGeo, ...kittenGeos);
+    // the farmer's hat, in the goat's mouth (the goat is drawn bigger: the hat
+    // is the size of the one the cat will carry)
+    const goatView = views.find((v) => v.a === jobs.hatGoat);
+    const goatHat = one(hatGeo, 0, -0.02, 0.06, 0, HAT_CARRIED / SIZE.farmgoat);
+    goatHat.rotation.x = 0.5;
+    /** @type {NonNullable<typeof goatView>} */ (goatView).parts.mouth.add(goatHat);
+    extras.push(goatHat);
+    // the scarecrow's hat as the cat wears it (head-local; put on her head when she tries it on)
+    const catHat = one(hatGeo, 0, 0.115, 0.015, 0.4, 0.58);
+    catHat.rotation.z = 0.08;
+    catHat.name = 'farm-scarecrow-hat';
+    // not hers: a redress mid-walk (game/findcard.js) lifts it off and puts it back
+    catHat.userData.borrowed = true;
+    extras.push(catHat);
+    // the saucer of milk
+    const saucer = place(one(saucerGeo, jobs.saucer.x, gy(jobs.saucer.x, jobs.saucer.z), jobs.saucer.z, 0, 1.7)); // a big cat's saucer
+    saucer.visible = false;
+    // the grain-store mice
+    const mice = jobs.mice.map((m) => { const o = place(one(mouseGeo, m.x, gy(m.x, m.z), m.z, m.yaw, MOUSE_SIZE)); o.visible = false; return o; });
+    // the barn cat and her kittens, in the hay
+    const nest = A.hayloftNest;
+    const toVisitor = Math.atan2(A.hayloft.x - nest.x, A.hayloft.z - nest.z);
+    const barnCat = buildBarnCat(material);
+    barnCat.group.position.set(nest.x, nest.y, nest.z);
+    barnCat.group.rotation.y = toVisitor - 0.5;
+    barnCat.group.scale.setScalar(LOFT_CAT_SIZE);
+    place(barnCat.group);
+    const kittens = kittenGeos.map((geo, i) => {
+      // in a row along her belly, on the visitor's side
+      const a = toVisitor + 0.15 + i * 0.62;
+      return place(one(geo, nest.x + Math.sin(a) * (0.72 + 0.07 * i), nest.y, nest.z + Math.cos(a) * (0.72 + 0.07 * i), toVisitor + (i - 1) * 0.6, KITTEN_SIZE));
+    });
+    // the eggs behind the tractor, and the owl on its beam
+    place(one(eggGeo, A.tractorNest.x, gy(A.tractorNest.x, A.tractorNest.z), A.tractorNest.z, 0.4, 1.2));
+    const owl = buildOwl(material);
+    owl.group.position.set(A.rafters.x, A.rafters.y, A.rafters.z);
+    owl.group.scale.setScalar(1.5);
+    place(owl.group);
+    // two windfall apples: the orchard never has more loose at once
+    const apples = [0, 1].map(() => { const o = place(one(appleGeo, 0, 0, 0, 0, JOB.APPLE_R / 0.09)); o.visible = false; return o; });
+    return { goatHat, catHat, saucer, mice, barnCat, kittens, owl, apples, scarecrowHat: scene.getObjectByName('scarecrowHat') ?? null };
+  });
+}
+
 // createFarmAnimals(scene, area, opts) → the Farm's animals for one walk.
 //   area            world/farm.js's record (anchors, colliders, bounds, waters, perches)
 //   opts.reducedMotion   no idle movement: no breathing, blinking, swaying, ear or tail flicks,
@@ -95,68 +162,7 @@ export function createFarmAnimals(/** @type {THREE.Scene} */ scene, /** @type {i
   });
 
   // ---- step 3: what the jobs and the finds are drawn with ---------------------------
-  // Every one is a mesh or two on the animals' material and casts nothing.
-  const A = area.anchors;
-  const fx = withLocalUuids('farm-jobs', () => {
-    const one = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, yaw = 0, scale = 1) => {
-      const m = new THREE.Mesh(geo, material);
-      m.userData.noCast = true;
-      m.position.set(x, y, z);
-      m.rotation.y = yaw;
-      if (scale !== 1) m.scale.setScalar(scale);
-      return m;
-    };
-    const place = (/** @type {THREE.Object3D} */ o) => { scene.add(o); extras.push(o); return o; };
-    const gy = (/** @type {number} */ x, /** @type {number} */ z) => ground.y(x, z);
-    const hatGeo = strawHatGeometry();
-    const mouseGeo = mouseGeometry();
-    const appleGeo = appleGeometry();
-    const eggGeo = eggNestGeometry();
-    const saucerGeo = saucerGeometry();
-    const kittenGeos = [0xd98a4a, 0x8d8a86, 0xf1ece2].map((hex) => kittenGeometry(hex));
-    shared.push(hatGeo, mouseGeo, appleGeo, eggGeo, saucerGeo, ...kittenGeos);
-    // the farmer's hat, in the goat's mouth (the goat is drawn bigger: the hat
-    // is the size of the one the cat will carry)
-    const goatView = /** @type {import('./types/nia15a').FarmView} */ (views.find((v) => v.a === jobs.hatGoat));
-    const goatHat = one(hatGeo, 0, -0.02, 0.06, 0, HAT_CARRIED / SIZE.farmgoat);
-    goatHat.rotation.x = 0.5;
-    goatView.parts.mouth.add(goatHat);
-    extras.push(goatHat);
-    // the scarecrow's hat as the cat wears it (head-local; put on her head when she tries it on)
-    const catHat = one(hatGeo, 0, 0.115, 0.015, 0.4, 0.58);
-    catHat.rotation.z = 0.08;
-    catHat.name = 'farm-scarecrow-hat';
-    // not hers: a redress mid-walk (game/findcard.js) lifts it off and puts it back
-    catHat.userData.borrowed = true;
-    extras.push(catHat);
-    // the saucer of milk
-    const saucer = place(one(saucerGeo, jobs.saucer.x, gy(jobs.saucer.x, jobs.saucer.z), jobs.saucer.z, 0, 1.7)); // a big cat's saucer
-    saucer.visible = false;
-    // the grain-store mice
-    const mice = jobs.mice.map((m) => { const o = place(one(mouseGeo, m.x, gy(m.x, m.z), m.z, m.yaw, MOUSE_SIZE)); o.visible = false; return o; });
-    // the barn cat and her kittens, in the hay
-    const nest = A.hayloftNest;
-    const toVisitor = Math.atan2(A.hayloft.x - nest.x, A.hayloft.z - nest.z);
-    const barnCat = buildBarnCat(material);
-    barnCat.group.position.set(nest.x, nest.y, nest.z);
-    barnCat.group.rotation.y = toVisitor - 0.5;
-    barnCat.group.scale.setScalar(LOFT_CAT_SIZE);
-    place(barnCat.group);
-    const kittens = kittenGeos.map((geo, i) => {
-      // in a row along her belly, on the visitor's side
-      const a = toVisitor + 0.15 + i * 0.62;
-      return place(one(geo, nest.x + Math.sin(a) * (0.72 + 0.07 * i), nest.y, nest.z + Math.cos(a) * (0.72 + 0.07 * i), toVisitor + (i - 1) * 0.6, KITTEN_SIZE));
-    });
-    // the eggs behind the tractor, and the owl on its beam
-    place(one(eggGeo, A.tractorNest.x, gy(A.tractorNest.x, A.tractorNest.z), A.tractorNest.z, 0.4, 1.2));
-    const owl = buildOwl(material);
-    owl.group.position.set(A.rafters.x, A.rafters.y, A.rafters.z);
-    owl.group.scale.setScalar(1.5);
-    place(owl.group);
-    // two windfall apples: the orchard never has more loose at once
-    const apples = [0, 1].map(() => { const o = place(one(appleGeo, 0, 0, 0, 0, JOB.APPLE_R / 0.09)); o.visible = false; return o; });
-    return { goatHat, catHat, saucer, mice, barnCat, kittens, owl, apples, scarecrowHat: scene.getObjectByName('scarecrowHat') ?? null };
-  });
+  const fx = buildJobExtras({ scene, area, jobs, views, extras, shared, material, ground });
   let hatHead = /** @type {THREE.Object3D | null} */ (null); // the head the scarecrow's hat is on
 
   function poseJobs(/** @type {number} */ t, /** @type {number} */ dt, /** @type {THREE.Object3D} */ cat) {

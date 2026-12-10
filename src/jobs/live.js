@@ -12,7 +12,7 @@ import { track } from '../diagnostics.js';
 import { jobText } from './jobtext.js';
 import { finishJob, payJob } from './finish.js';
 import { createJobBox } from './jobbox.js';
-import { jobPeopleKit, jobTwoKit } from './places/registry.js';
+import { jobPeopleKit, jobTwoKit, jobCueKit } from './places/registry.js';
 import { ENDINGS, registerEnding, HUSH } from './shared.js';
 import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
@@ -51,12 +51,22 @@ export function resumedState(saved) {
   return { ...saved, state };
 }
 
-// Standing in the first listen's zone already (beside the juggler): the 3 s fly-away would only hold her still where she waits, so there is none; the listen answers at once.
+// Standing in the first listen's zone already (beside the juggler): the 3 s fly-away would only hold her still where she waits, so there is none.
 const inListenZone = (/** @type {StepLike | undefined} */ step, /** @type {Pt | undefined} */ cat) => step?.kind === 'listen' && !!cat && !!step.where && dist2d(cat, step.where) <= (step.where.r ?? 0);
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ kind?: string, items?: Pt[], where?: Pt & { r?: number }, handoff: { at: Pt, actor?: { who?: string } }, beacon: { actor?: { who?: string } }, notice: { x: number, y: number, z: number } }} StepLike */
 // A listen step is open and she is already AT the next step's target (one of its search items, else its zone): the listen is done, the next opens with her there.
 export const atNextTarget = (/** @type {StepLike | undefined} */ step, /** @type {StepLike | undefined} */ next, /** @type {Pt} */ cat) => step?.kind === 'listen' && !!next && (next.kind === 'search' ? (next.items ?? []).some((p) => dist2d(cat, p) <= SEARCH.FOUND) : !!next.where && !!step.where && dist2d(step.where, next.where) > (next.where.r ?? 0) && dist2d(cat, next.where) <= (next.where.r ?? 0)); // (a next zone that holds the listen's own zone is walked into, not skipped to)
+
+// STEP 1 IS HERS TO DO: noticed while she already stands where it would be done (in its circle, or at what a listen points at), it waits until she has
+// taken WALKED metres of her own from where she stood as the card came. A step with a `hold` has its own wait (house-cheese). -> still waiting?, or null when it need not wait.
+export const WALKED = 1;
+export function firstStepWait(/** @type {(StepLike & { hold?: number }) | undefined} */ step, /** @type {StepLike | undefined} */ next, /** @type {Pt | undefined} */ cat) {
+  if (!cat || !step?.where || step.hold || (step.kind !== 'listen' && step.kind !== 'reach') || !(dist2d(cat, step.where) <= (step.where.r ?? 0) || atNextTarget(step, next, cat))) return null;
+  const from = { x: cat.x, z: cat.z };
+  let walked = false;
+  return (/** @type {Pt} */ now) => !(walked ||= dist2d(now, from) >= WALKED);
+}
 
 // A press that is no interact must never be silent: by a twinkle of a later step she cannot take yet, or beside the step's actor, the actor calls and she turns to it.
 /** @param {{ steps: StepLike[] }} recipe @param {number} stepIndex @param {{ actors: Map<string, { call?: () => void, group?: { position: Pt } }> } | null} handle @param {{ cat: { position: Pt }, notice: unknown }} session @param {{ play: (name: string, at: Pt, o: object) => unknown }} cues @param {number} now */
@@ -140,14 +150,14 @@ function buildJob(ctx, undo) {
 
   const cues = createCueSounds(ctx.audio);
   undo.push(() => cues.dispose());
-  const sparkle = createSparkle(scene, { reduced });
-  undo.push(() => sparkle.dispose());
+  const cue = jobCueKit()?.createCueJob({ scene, reduced }) ?? null, sparkle = cue?.sparkle ?? createSparkle(scene, { reduced }); // cue: the cue language's marks and ladder (?cues=1), in place of the sparkle and the three rungs
+  undo.push(() => sparkle.dispose(), () => cue?.dispose());
   const clock = createLadder();
   const ladder = createLadderLive({ session, sparkle, cues, scent: session.scent, seed, clock: () => now, player });
   const box = createJobBox(ctx.hudRoot, { reduced, onTap: () => api.ask() });
   undo.push(() => box.dispose());
   const showBox = () => box.set({ heading: premiseText, stamps: run.stamps(), current: run.index });
-  showBox();
+  showBox(); const wait = firstStepWait(recipe.steps[0], recipe.steps[1], session.cat?.position); // from where she stands as the card comes
 
   // ---- per-step machinery: kindslive.js owns the hand-off, beacon, watcher, mover, actors and the kind's own part ----------
   let stepIndex = -1;
@@ -163,7 +173,7 @@ function buildJob(ctx, undo) {
   const makePeople = ctx.people ?? jobPeopleKit(); // (the walk's own pack, else the one a place with a person loaded: places/registry.js)
   const actorCtx = { scene, people: typeof makePeople === 'function' ? () => (crowd ??= makePeople({ camera: ctx.camera, reducedMotion: reduced })) : makePeople, reducedMotion: reduced, groundY };
   const tickCrowd = () => { if (crowd && ctx.camera) { try { crowd.update(); } catch (err) { ctx.note?.('job', err); } } };
-  const kctx = { camera: ctx.camera, session, player, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state, resumed: !!ctx.saved, glance: /** @type {((stops: object[]) => boolean) | undefined} */ (undefined) };
+  const kctx = { cue: !!cue, camera: ctx.camera, session, player, cues, sparkle, scene, reduced, groundY, actorCtx, note: ctx.note, now: () => now, seed, saved: () => run.snapshot().state, resumed: !!ctx.saved, glance: /** @type {((stops: object[]) => boolean) | undefined} */ (undefined) };
 
   // recipe.cast: the characters that span steps (Old Salty, the mother cat), built now, before the glimpse, and alive until the ending starts.
   // An ending may adopt some (ctx.cast.adopt(who) -> the actor) and then owns them: they are freed when the ending is.
@@ -176,7 +186,7 @@ function buildJob(ctx, undo) {
 
   function leaveStep(reason) {
     if (stepIndex < 0) return;
-    two?.close();
+    two?.close(); cue?.close(reason);
     ladder.clear();
     clock.reset();
     session.notice = null;
@@ -198,7 +208,7 @@ function buildJob(ctx, undo) {
     showBox();
     if (!step || two?.open(i)) return;
     handle = enterKind(kctx, step, i);
-    beacon = handle.beacon;
+    beacon = handle.beacon; cue?.open(kctx, recipe, i, handle, !(ctx.progression?.state?.jobs?.done?.[recipe.id] > 0));
   }
 
   // ---- facts ------------------------------------------------------------------------
@@ -259,7 +269,7 @@ function buildJob(ctx, undo) {
 
   // ---- the API ------------------------------------------------------------------------
   const glimpse = !ctx.skipGlimpse && !ctx.saved && !ctx.split && !inListenZone(recipe.steps[0], session.cat?.position) && ctx.camera && ctx.hudRoot
-    ? createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, premise: premiseText, caption: !ctx.cardShowedPremise, stops: recipe.glimpse, reduced, session, onDone: () => { glimpseLive = null; } })
+    ? createGlimpseLive({ camera: ctx.camera, hudRoot: ctx.hudRoot, premise: premiseText, stops: recipe.glimpse, reduced, session, onDone: () => { glimpseLive = null; } })
     : null;
   let glimpseLive = glimpse;
   undo.push(() => glimpseLive?.dispose());
@@ -282,7 +292,7 @@ function buildJob(ctx, undo) {
   function tickJob(dt, t, catPos, camera) {
     now = t;
     cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-/** @type {NonNullable<typeof dir>} */ (dir).x, -/** @type {NonNullable<typeof dir>} */ (dir).z)) : 0));
-    sparkle.update(dt);
+    sparkle.update(dt); cue?.tick(dt);
     tickCrowd();
     if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
     if (finishing) {
@@ -308,9 +318,9 @@ function buildJob(ctx, undo) {
       for (const a of /** @type {{ update?: (dt: number) => void }[]} */ (/** @type {unknown} */ (handle?.all ?? []))) a.update?.(0);
       return;
     }
-    const f = buildFacts(dt);
-    f.secs = stepSecs;  if (atNextTarget(step, recipe.steps[stepIndex + 1], f.cat) && run.credit(stepIndex)) return stepDone(stepIndex, false); // skip ahead: she walked straight to what the listen points at
-    const r = run.tick(f);
+    const f = buildFacts(dt), held = stepIndex === 0 && !!wait?.(f.cat);
+    f.secs = stepSecs;  if (!held && atNextTarget(step, recipe.steps[stepIndex + 1], f.cat) && run.credit(stepIndex)) return stepDone(stepIndex, false); // skip ahead: she walked straight to what the listen points at
+    const r = held ? /** @type {ReturnType<typeof run.tick>} */ ({}) : run.tick(f);
     if (r.failed) {
       retries += 1;
       const to = r.failed.retry;
@@ -333,7 +343,7 @@ function buildJob(ctx, undo) {
     else if (trotting) { trotting = false; best = d; } // what the trot gained is absorbed
     else if (d <= best - LADDER.closer) { best = d; progressed = true; }
     else if (d < best) { /* closer, but not by enough to count yet: keep the old best */ }
-    const paused = !!(session.fair?.riding || session.rest);
+    const paused = !!(session.fair?.riding || session.rest || session.chasing); if (cue) { cue.update(dt, f.cat, paused); return; } // the cue ladder: its own progress rules, one set of timings
     const rung = clock.tick(dt, { progressed, paused, playerMoving: !!player?.inputActive });
     if (rung !== lastRung) { topRung = Math.max(topRung, rung); lastRung = rung; ladder.apply(rung, step, beacon, askCount); }
     ladder.update(dt);
@@ -348,15 +358,16 @@ function buildJob(ctx, undo) {
     get active() { return active && !disposed; },
     get done() { return run.done || finished; },
     get over() { return finished; }, // the finish box has come and gone: nothing of the job is on screen any more
-    get rung() { return clock.rung; },
+    get rung() { return cue ? cue.rung : clock.rung; },
     recipe, run, premiseText,
-    // The walk asks (game/interactions.js): should the bystanders' offers (a nose touch, a nibble, a mark) keep quiet where the cat is?
-    hush: (cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState),
+    hush: (cat) => api.active && jobHush(stepIndex < 0 ? null : recipe.steps[stepIndex], cat, session.carry?.mouth?.held, handle?.moverState), // the walk asks: should the bystanders' offers (a nose touch, a nibble, a mark) keep quiet where the cat is?
+    near: (/** @type {{ x: number, z: number }} */ cat) => api.active && stepIndex >= 0 && jobHush(recipe.steps[stepIndex], cat, null, handle?.moverState), // an open step's target in reach (game/stepnear.js)
     ask(clueOnly) {
       if (disposed || !active || stepIndex < 0) return;
       if (two?.holding) { two.ask(); return; }
       if (!clueOnly && handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
       askCount += 1; if (!clueOnly) answerPress(recipe, stepIndex, handle, session, cues, now);
+      if (cue) { cue.ask(); topRung = Math.max(topRung, cue.rung); return; }
       clock.ask();
       topRung = Math.max(topRung, 3);
       lastRung = 3;
@@ -392,7 +403,7 @@ function buildJob(ctx, undo) {
       const safe = (f) => { try { f(); } catch (err) { try { ctx.note?.('job', err); } catch { /* ignore */ } } }; // one part failing to go must not leave the rest (the camera hold, the sparkle) up
       safe(() => { if (!paid) { jobLog.jobEnd({ job: recipe.id, outcome: 'left' }); track('job', { id: recipe.id, out: 'left', step: stepIndex }); } });
       safe(() => leaveStep('left'));
-      safe(() => two?.dispose());
+      safe(() => two?.dispose()); safe(() => cue?.dispose());
       safe(() => { glimpseLive?.dispose(); }); glimpseLive = null;
       safe(() => { ending?.dispose?.(); }); ending = null;
       safe(() => cast.dispose());

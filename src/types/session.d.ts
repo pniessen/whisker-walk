@@ -9,7 +9,7 @@ export interface FrameRig { update(...args: unknown[]): unknown; dispose?(): voi
 /** The soft bumps (people) player.update keeps her out of. */
 export type Bumps = { x: number; z: number; r: number }[];
 /** The corner map's inputs main.js mutates every frame. */
-export interface MapFrame { race: WalkSession['race'] | null; quest: WalkSession['quest']; scenics: unknown; visitedScenics: unknown; remotes: { x: number; z: number; color: number }[]; camp: unknown; posts: unknown; ladder?: boolean; guide?: { x: number; z: number } | null }
+export interface MapFrame { race: WalkSession['race'] | null; quest: WalkSession['quest']; scenics: unknown; visitedScenics: unknown; remotes: { x: number; z: number; color: number }[]; camp: unknown; posts: unknown; ladder?: boolean; guide?: { x: number; z: number } | null; cuePin?: { x: number; z: number; still?: boolean } | null }
 export interface WalkSession {
   scene: THREE.Scene;
   areaData: { bounds: { minX: number; maxX: number; minZ: number; maxZ: number }; colliders: unknown[]; scenics: unknown; waters: unknown[] };
@@ -58,7 +58,7 @@ export interface WalkSession {
   /** The walk's errands (src/errands/index.js, ?jobs=1); race is session.race then. */
   /** The world errands started this walk, as list rows (src/errands/index.js fills it; goals.js goalRows reads it). */
   errandRows?: { id: string; text: string; type: string; target: number; progress: number; done: boolean }[] | null;
-  errands?: { update(dt: number): void; dispose(): void; hop?: { aim(): { x: number; z: number; y?: number } | null } | null } | null;
+  cueTakes?: { update(dt: number): void; dispose(): void } | null; errands?: { update(dt: number, t?: number): void; dispose(): void; hop?: { aim(): { x: number; z: number; y?: number } | null } | null } | null;
   raceDate: string; raceRingShown: number | null;
   minimap?: { show(): void; hide(): void; update(...args: unknown[]): void; mode?: string; setMode?(mode: string): void } | null; minimapShown: boolean | null;
   campMarker?: unknown; postMarkers?: unknown; scenicsVisited: unknown;
@@ -79,7 +79,7 @@ export interface WalkSession {
   ofWalk?: () => unknown; swim?: number; glimpseHold?: boolean; idleTime?: number; boxTime?: number; perchHold?: unknown; pounceTime?: number; pounceCooldown?: number;
   climbT?: number; leapArc?: { dx: number; dy: number; dz: number; apex?: number } | null; leaping?: boolean; drawOff?: unknown; landTime?: number; stepPhase?: number; stretchTime?: number; sniffTime?: number; autoSniffAt?: number;
   rest?: { kind: string; t: number } | null; slopeTilt?: { pitch: number; roll: number };
-  lookAt?: unknown; notice?: { at: unknown; until: number; kind: string } | null; autoTrot?: { to: unknown; left: number } | null;
+  lookAt?: unknown; notice?: { at: unknown; until: number; kind: string } | null; autoTrot?: { to: unknown; left: number } | null; cueAsk?: (() => void) | null; cuePin?: { x: number; z: number; place: string | null; still?: boolean } | null;
   fight?: unknown; fightPose?: unknown; fightLift?: number; hopLift?: number; fightPitch?: number; fightRoll?: number; fightGait?: number;
   // Clan, farm and crossing state
   clanBuddy?: { id: string } | null; clanPaid?: unknown; farmObjective?: boolean; homeCue?: { tick(dt: number): void } | null; crossLed?: boolean;

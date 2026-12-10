@@ -13,6 +13,8 @@
 .wwm-board .wwm-stop.quiet .wwm-name { display: none; }
 .wwm-board .wwm-stop.quiet .wwm-pin { margin: 0; }
 .wwm-board .wwm-stop.quiet .wwm-pin:empty { display: flex; width: 16px; height: 16px; border-width: 2px; box-shadow: 0 2px 0 #2a1a10; }
+/* an upright screen: the names that stay are drawn over the markers of those that gave way */
+.wwm-board .wwm-stop.top { z-index: 1; }
 /* a narrow screen (a phone held upright): smaller names on two short lines, so more of them fit side by side */
 @media (max-width: 560px) {
   .wwm-board .wwm-name { max-width: 84px; padding: 2px 6px 3px; font-size: 11px; line-height: 1.1; white-space: normal; text-align: center; border-width: 2px; box-shadow: 0 2px 0 #2a1a10; }

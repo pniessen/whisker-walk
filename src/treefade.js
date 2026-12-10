@@ -40,6 +40,10 @@
 // own `visible` is written here and nowhere else (the fight camera hides the
 // whole group, never a pane), and swapOut / dispose always show them again.
 //
+// Parts of merged meshes (a veranda roof, a leaf clump: world/viewfade.js). A
+// place that marked them carries their controller on one mesh (userData.viewFade);
+// findFadeOccluders lists it as { view } and this fade drives it, same frame.
+//
 // Merged pine stands (builder.pineStand: occluder.obj === null, with
 // occluder.stand and occluder.index) fade one pine at a time. Every pine in a
 // stand has the same parts, merged in tree order, so pine i owns the index
@@ -127,6 +131,7 @@ export function findFadeOccluders(/** @type {THREE.Scene} */ scene) {
   const /** @type {import('./types/nia15a').FadeOccluder[]} */ out = [];
   scene.updateMatrixWorld(true);
   scene.traverse((o) => {
+    if (o.userData?.viewFade) out.push(/** @type {import('./types/nia15a').FadeOccluder} */ ({ view: o.userData.viewFade }));
     const shapes = o.userData?.fadeOccluder;
     if (!shapes) return;
     const e = o.matrixWorld.elements;
@@ -199,10 +204,100 @@ function cloneFor(/** @type {THREE.Material} */ m) {
   return c;
 }
 
+// Whether a mesh of this building really stands on the line from the camera
+// to SHY_OF_CAT short of the cat. The box says "perhaps": a cat who has walked
+// in through an open shed's front, the camera looking in after her, has
+// nothing between them, and the shed stays solid (owner's report 2026-11-19:
+// "all structures disappear when I enter"). Only asked once the line has met
+// the box, so it costs nothing for buildings that are not near the line.
+function wallInTheWay(/** @type {THREE.Object3D | null} */ obj, /** @type {import('./types/nia15a').FadeView} */ { cam, shy }) {
+  if (!obj) return true;
+  _from.set(cam.x, cam.y, cam.z);
+  _dir.set(shy.x - cam.x, shy.y - cam.y, shy.z - cam.z);
+  const len = _dir.length();
+  if (len < 1e-3) return false;
+  _ray.set(_from, _dir.divideScalar(len));
+  _ray.far = len;
+  _hits.length = 0;
+  _ray.intersectObject(obj, true, _hits);
+  return _hits.length > 0;
+}
+
+// First use of a stand: its meshes, and whether each splits into one equal
+// index range per tree (every pine has the same parts). If not, never again.
+function prepareStand(/** @type {import('./types/nia15a').FadeStand} */ st) {
+  if (st.ok !== null) return st.ok;
+  const n = st.group.userData?.occluderStand?.trees?.length ?? 0;
+  const /** @type {import('./types/nia15a').FadeStand['meshes']} */ meshes = [];
+  st.group.traverse((o) => { if (o.isMesh) meshes.push(/** @type {import('./types/nia15a').FadeMesh} */ (o)); });
+  st.ok = n > 0 && meshes.length > 0
+    && st.trees.every((t) => t.index >= 0 && t.index < n)
+    && meshes.every((m) => {
+      const idx = m.geometry?.index;
+      return idx && idx.count > 0 && idx.count % (n * 3) === 0
+        && m.geometry.groups.length === 0 && !Array.isArray(m.material);
+    });
+  if (!st.ok) return false;
+  st.meshes = meshes;
+  st.originals = meshes.map((m) => /** @type {THREE.Material} */ (m.material));
+  st.base = st.originals.map((m) => m.opacity);
+  st.trunk = meshes.map((m) => m.name === 'standTrunks');
+  st.per = meshes.map((m) => /** @type {THREE.BufferAttribute} */ (m.geometry.index).count / n);
+  return true;
+}
+
+// Put a stand's meshes into the state for the given faded trees (sorted by
+// index): the originals when there are none, else material arrays + groups.
+function applyStand(/** @type {import('./types/nia15a').FadeStand} */ st, /** @type {import('./types/nia15a').StandTree[]} */ fadedTrees) {
+  for (let k = 0; k < st.meshes.length; k++) {
+    const m = st.meshes[k], geo = m.geometry, orig = st.originals[k];
+    geo.clearGroups();
+    if (fadedTrees.length === 0) { m.material = orig; continue; }
+    const mats = [orig];
+    const per = st.per[k];
+    let runStart = 0; // start of the current run of unfaded trees
+    for (const t of fadedTrees) {
+      const start = t.index * per;
+      if (start > runStart) geo.addGroup(runStart, start - runStart, 0);
+      if (!t.clones) t.clones = st.originals.map(cloneFor);
+      mats.push(t.clones[k]);
+      geo.addGroup(start, per, mats.length - 1);
+      runStart = start + per;
+    }
+    if (runStart < /** @type {THREE.BufferAttribute} */ (geo.index).count) geo.addGroup(runStart, /** @type {THREE.BufferAttribute} */ (geo.index).count - runStart, 0);
+    m.material = mats;
+  }
+  st.applied = fadedTrees.length > 0;
+}
+
+function setStandOpacity(/** @type {import('./types/nia15a').StandTree} */ t) {
+  const st = t.st;
+  const floor = Math.max(t.op, FADE_OPACITY);
+  for (let k = 0; k < t.clones.length; k++) t.clones[k].opacity = st.base[k] * (st.trunk[k] ? floor : t.op);
+}
+
+// After the per-tree pass, for a stand one of whose trees moved this frame:
+// rebuild it when its set of faded trees changed, then set the opacities.
+function syncStand(/** @type {import('./types/nia15a').FadeStand} */ st) {
+  if (!st.ok) return;
+  const fadedTrees = st.trees.filter((t) => t.op < 1).sort((a, b) => a.index - b.index);
+  const key = fadedTrees.map((t) => t.index).join(',');
+  if (key !== st.shown) { applyStand(st, fadedTrees); st.shown = key; }
+  for (const t of fadedTrees) setStandOpacity(t);
+}
+
+function restoreStand(/** @type {import('./types/nia15a').FadeStand} */ st) {
+  if (!st.ok) return;
+  if (st.applied) applyStand(st, []);
+  st.shown = '';
+  for (const t of st.trees) t.op = 1;
+}
+
 export function createTreeFade(/** @type {import('./types/nia15a').FadeOccluder[]} */ occluders = [], /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const /** @type {import('./types/nia15a').FadeTree[]} */ trees = [];
   const stands = new Map(); // stand Group → its state (see prepareStand)
   const /** @type {import('./types/nia15a').StandTree[]} */ standTrees = [];
+  const views = occluders.flatMap((o) => (o.view ? [o.view] : [])); // marked parts of merged meshes
   const treeEntry = (/** @type {import('./types/nia15a').FadeOccluder} */ occ) => /** @type {import('./types/nia15a').FadeTree} */ (/** @type {unknown} */ ({ occ, obj: /** @type {THREE.Object3D} */ (occ.obj), tree: !occ.box && occ.near === undefined && !!/** @type {THREE.Object3D} */ (occ.obj).userData?.occluder, op: 1, swapped: false, meshes: null, originals: null, clones: null, base: null, trunk: null, cache: null, windows: null, winHidden: false }));
   for (const occ of occluders) {
     if (occ.obj) trees.push(treeEntry(occ));
@@ -276,98 +371,9 @@ export function createTreeFade(/** @type {import('./types/nia15a').FadeOccluder[
     faded.delete(t.obj);
   }
 
-  // First use of a stand: its meshes, and whether each splits into one equal
-  // index range per tree (every pine has the same parts). If not, never again.
-  function prepareStand(/** @type {import('./types/nia15a').FadeStand} */ st) {
-    if (st.ok !== null) return st.ok;
-    const n = st.group.userData?.occluderStand?.trees?.length ?? 0;
-    const /** @type {import('./types/nia15a').FadeStand['meshes']} */ meshes = [];
-    st.group.traverse((o) => { if (o.isMesh) meshes.push(/** @type {import('./types/nia15a').FadeMesh} */ (o)); });
-    st.ok = n > 0 && meshes.length > 0
-      && st.trees.every((t) => t.index >= 0 && t.index < n)
-      && meshes.every((m) => {
-        const idx = m.geometry?.index;
-        return idx && idx.count > 0 && idx.count % (n * 3) === 0
-          && m.geometry.groups.length === 0 && !Array.isArray(m.material);
-      });
-    if (!st.ok) return false;
-    st.meshes = meshes;
-    st.originals = meshes.map((m) => /** @type {THREE.Material} */ (m.material));
-    st.base = st.originals.map((m) => m.opacity);
-    st.trunk = meshes.map((m) => m.name === 'standTrunks');
-    st.per = meshes.map((m) => /** @type {THREE.BufferAttribute} */ (m.geometry.index).count / n);
-    return true;
-  }
-
-  // Put a stand's meshes into the state for the given faded trees (sorted by
-  // index): the originals when there are none, else material arrays + groups.
-  function applyStand(/** @type {import('./types/nia15a').FadeStand} */ st, /** @type {import('./types/nia15a').StandTree[]} */ fadedTrees) {
-    for (let k = 0; k < st.meshes.length; k++) {
-      const m = st.meshes[k], geo = m.geometry, orig = st.originals[k];
-      geo.clearGroups();
-      if (fadedTrees.length === 0) { m.material = orig; continue; }
-      const mats = [orig];
-      const per = st.per[k];
-      let runStart = 0; // start of the current run of unfaded trees
-      for (const t of fadedTrees) {
-        const start = t.index * per;
-        if (start > runStart) geo.addGroup(runStart, start - runStart, 0);
-        if (!t.clones) t.clones = st.originals.map(cloneFor);
-        mats.push(t.clones[k]);
-        geo.addGroup(start, per, mats.length - 1);
-        runStart = start + per;
-      }
-      if (runStart < /** @type {THREE.BufferAttribute} */ (geo.index).count) geo.addGroup(runStart, /** @type {THREE.BufferAttribute} */ (geo.index).count - runStart, 0);
-      m.material = mats;
-    }
-    st.applied = fadedTrees.length > 0;
-  }
-
-  function setStandOpacity(/** @type {import('./types/nia15a').StandTree} */ t) {
-    const st = t.st;
-    const floor = Math.max(t.op, FADE_OPACITY);
-    for (let k = 0; k < t.clones.length; k++) t.clones[k].opacity = st.base[k] * (st.trunk[k] ? floor : t.op);
-  }
-
-  // After the per-tree pass, for a stand one of whose trees moved this frame:
-  // rebuild it when its set of faded trees changed, then set the opacities.
-  function syncStand(/** @type {import('./types/nia15a').FadeStand} */ st) {
-    if (!st.ok) return;
-    const fadedTrees = st.trees.filter((t) => t.op < 1).sort((a, b) => a.index - b.index);
-    const key = fadedTrees.map((t) => t.index).join(',');
-    if (key !== st.shown) { applyStand(st, fadedTrees); st.shown = key; }
-    for (const t of fadedTrees) setStandOpacity(t);
-  }
-
-  function restoreStand(/** @type {import('./types/nia15a').FadeStand} */ st) {
-    if (!st.ok) return;
-    if (st.applied) applyStand(st, []);
-    st.shown = '';
-    for (const t of st.trees) t.op = 1;
-  }
-
   // Eases the tree toward faded (in the way: FADE_OPACITY, or
   // FOLIAGE_NEAR_OPACITY for a close tree) or full; false when it is full and
   // clear, so there is nothing to do.
-  // Whether a mesh of this building really stands on the line from the camera
-  // to SHY_OF_CAT short of the cat. The box says "perhaps": a cat who has walked
-  // in through an open shed's front, the camera looking in after her, has
-  // nothing between them, and the shed stays solid (owner's report 2026-11-19:
-  // "all structures disappear when I enter"). Only asked once the line has met
-  // the box, so it costs nothing for buildings that are not near the line.
-  function wallInTheWay(/** @type {THREE.Object3D | null} */ obj, /** @type {import('./types/nia15a').FadeView} */ { cam, shy }) {
-    if (!obj) return true;
-    _from.set(cam.x, cam.y, cam.z);
-    _dir.set(shy.x - cam.x, shy.y - cam.y, shy.z - cam.z);
-    const len = _dir.length();
-    if (len < 1e-3) return false;
-    _ray.set(_from, _dir.divideScalar(len));
-    _ray.far = len;
-    _hits.length = 0;
-    _ray.intersectObject(obj, true, _hits);
-    return _hits.length > 0;
-  }
-
   function evalWant(/** @type {import('./types/nia15a').FadeTree | import('./types/nia15a').StandTree} */ t, /** @type {import('./types/nia15a').FadeView} */ v) {
     const o = t.occ;
     const { cam, far, shy, look, dist: camDist } = v;
@@ -434,11 +440,12 @@ export function createTreeFade(/** @type {import('./types/nia15a').FadeOccluder[
     // Split screen: cat two's camera and look point (live for a few updates, so it lapses by itself).
     setSecond(/** @type {{ position: THREE.Vector3 }} */ camera, /** @type {import('./types/nia15a').FadeView['cam']} */ look) { second.camera = camera; second.look = look; second.ttl = 3; },
     update(/** @type {number} */ dt, /** @type {{ position: THREE.Vector3 }} */ camera, /** @type {import('./types/nia15a').FadeView['cam']} */ look) {
-      if (disposed || (trees.length === 0 && standTrees.length === 0)) return;
+      if (disposed || (trees.length === 0 && standTrees.length === 0 && views.length === 0)) return;
       aim(V0, camera.position, look);
       two = second.ttl > 0 && !!second.camera;
       if (second.ttl > 0) second.ttl--;
       if (two) aim(V1, /** @type {NonNullable<typeof second.camera>} */ (second.camera).position, /** @type {NonNullable<typeof second.look>} */ (second.look));
+      for (let i = 0; i < views.length; i++) views[i].update(dt, V0, two ? V1 : null, reducedMotion);
       for (let i = 0; i < standTrees.length; i++) {
         const t = standTrees[i];
         const st = t.st;
@@ -486,7 +493,9 @@ export function createTreeFade(/** @type {import('./types/nia15a').FadeOccluder[
         for (let k = 0; k < t.clones.length; k++) t.clones[k].opacity = st.base[k] * FADE_OPACITY;
         warm.push(st);
       }
+      for (const v of views) v.warm(true);
       try { compile(); } finally {
+        for (const v of views) v.warm(false);
         for (const t of picked) swapOut(t);
         // back to what the walk had shown
         for (const st of warm) { st.shown = null; syncStand(st); }
@@ -527,6 +536,7 @@ export function createTreeFade(/** @type {import('./types/nia15a').FadeOccluder[
           t.clones = null;
         }
       }
+      for (const v of views) v.dispose();
       faded.clear();
       disposed = true;
     },

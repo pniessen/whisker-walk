@@ -381,6 +381,79 @@ function dried(condition, rng, { areaId, state, roomSeed }) {
   return 'clear';
 }
 
+// The sunset walk's look (SUNSET_LOOK), put on the scene, the sun and the fill; sets api.tintWet and api.dispose.
+/** @param {THREE.Scene} scene @param {THREE.DirectionalLight} sun @param {typeof FLAT_GROUND} ground @param {{ fill?: THREE.HemisphereLight | null, wet?: THREE.Mesh[] }} opts @param {{ tintWet: (material: THREE.MeshStandardMaterial) => void, dispose: () => void }} api */
+function applySunset(scene, sun, ground, opts, api) {
+  // Gradient rather than a flat fill, same helper applySky uses, and the
+  // horizon stop (0xf8c890) is the same value the fog line below fades
+  // into — see render/sky.js for why those two must always agree. Sunset
+  // never restores its background (it lasts the rest of the walk), so
+  // there is no round-trip to get right here the way there is for rain.
+  scene.background = skyBackground(0xf0a060, 0xf8c890);
+  scene.fog = new THREE.Fog(0xf8c890, 40, 130);
+  const S = SUNSET_LOOK;
+  sun.color.set(S.sunColor);
+  sun.intensity = S.sunIntensity;
+  // The sun drops lower on the same bearing, same distance from its target.
+  // render/shadowfit.js reads the direction once, after this, and owns the
+  // position from then on, so the low sun holds for the walk. Not in the
+  // Gorge (any non-flat ground): a low sun would bury the canyon floor in shade.
+  if (ground === FLAT_GROUND && sun.position) {
+    const target = sun.target?.position ?? new THREE.Vector3();
+    const d = sun.position.clone().sub(target);
+    const dist = d.length();
+    const flat = Math.hypot(d.x, d.z);
+    if (dist > 0 && flat > 0) {
+      const el = THREE.MathUtils.degToRad(S.elevationDeg);
+      const k = (dist * Math.cos(el)) / flat;
+      sun.position.set(target.x + d.x * k, target.y + dist * Math.sin(el), target.z + d.z * k);
+    }
+  }
+  // Warm fill, a little dimmer image light: the shade goes amber too.
+  const fill = opts.fill ?? null;
+  const prevFill = fill
+    ? { color: fill.color.clone(), ground: fill.groundColor?.clone() ?? null, intensity: fill.intensity }
+    : null;
+  if (fill) {
+    fill.color.set(S.hemiSky);
+    fill.groundColor?.lerp(new THREE.Color(S.hemiGround), 0.5);
+    fill.intensity = /** @type {NonNullable<typeof prevFill>} */ (prevFill).intensity * S.hemiScale;
+  }
+  const prevEnv = typeof scene.environmentIntensity === 'number' ? scene.environmentIntensity : null;
+  if (prevEnv !== null) scene.environmentIntensity = prevEnv * S.envScale;
+  // Lawns, paths and the far horizon band go amber through dusk.js's per-walk
+  // clones (the shared originals are never written).
+  const look = { lawnTint: S.lawnTint };
+  const lawnList = [...(opts.wet ?? [])];
+  for (const c of scene.children ?? []) {
+    if (c.isMesh && c.name === 'horizonBand' && !lawnList.includes(/** @type {THREE.Mesh} */ (c))) lawnList.push(/** @type {THREE.Mesh} */ (c));
+  }
+  const lawn = tintDuskLawn({ ground: lawnList, grass: null, look });
+  // The grass blades (walk.js, after this): tinted in place, once, back to the bit.
+  const tints = /** @type {{ material: THREE.Material & { color: THREE.Color }, color: THREE.Color }[]} */ ([]);
+  let disposed = false;
+  api.tintWet = (/** @type {THREE.Material & { color: THREE.Color }} */ material) => {
+    if (disposed || !material?.color || tints.some((t) => t.material === material)) return;
+    tints.push({ material, color: material.color.clone() });
+    material.color.copy(duskLawnColor(material.color, look));
+  };
+  // The sky and the sun stay sunset for the rest of the walk (both are
+  // per-walk); what is shared or reused goes back as found, once.
+  api.dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    for (const t of tints) t.material.color.copy(t.color);
+    tints.length = 0;
+    lawn.dispose();
+    if (fill) {
+      fill.color.copy(/** @type {NonNullable<typeof prevFill>} */ (prevFill).color);
+      if (/** @type {NonNullable<typeof prevFill>} */ (prevFill).ground) fill.groundColor.copy(/** @type {NonNullable<typeof prevFill>} */ (prevFill).ground);
+      fill.intensity = /** @type {NonNullable<typeof prevFill>} */ (prevFill).intensity;
+    }
+    if (prevEnv !== null) scene.environmentIntensity = prevEnv;
+  };
+}
+
 // reducedMotion (settings.reducedMotion): skips creating the rain particle
 // system and its per-frame position updates below — the background/fog/sun
 // mood change and the rainbow payoff still happen, only the falling-particle
@@ -409,74 +482,7 @@ export function createWeather(/** @type {import('./types/nia15d').WeatherScene} 
   }
 
   if (condition === 'sunset') {
-    // Gradient rather than a flat fill, same helper applySky uses, and the
-    // horizon stop (0xf8c890) is the same value the fog line below fades
-    // into — see render/sky.js for why those two must always agree. Sunset
-    // never restores its background (it lasts the rest of the walk), so
-    // there is no round-trip to get right here the way there is for rain.
-    scene.background = skyBackground(0xf0a060, 0xf8c890);
-    scene.fog = new THREE.Fog(0xf8c890, 40, 130);
-    const S = SUNSET_LOOK;
-    sun.color.set(S.sunColor);
-    sun.intensity = S.sunIntensity;
-    // The sun drops lower on the same bearing, same distance from its target.
-    // render/shadowfit.js reads the direction once, after this, and owns the
-    // position from then on, so the low sun holds for the walk. Not in the
-    // Gorge (any non-flat ground): a low sun would bury the canyon floor in shade.
-    if (ground === FLAT_GROUND && sun.position) {
-      const target = sun.target?.position ?? new THREE.Vector3();
-      const d = sun.position.clone().sub(target);
-      const dist = d.length();
-      const flat = Math.hypot(d.x, d.z);
-      if (dist > 0 && flat > 0) {
-        const el = THREE.MathUtils.degToRad(S.elevationDeg);
-        const k = (dist * Math.cos(el)) / flat;
-        sun.position.set(target.x + d.x * k, target.y + dist * Math.sin(el), target.z + d.z * k);
-      }
-    }
-    // Warm fill, a little dimmer image light: the shade goes amber too.
-    const fill = opts.fill ?? null;
-    const prevFill = fill
-      ? { color: fill.color.clone(), ground: fill.groundColor?.clone() ?? null, intensity: fill.intensity }
-      : null;
-    if (fill) {
-      fill.color.set(S.hemiSky);
-      fill.groundColor?.lerp(new THREE.Color(S.hemiGround), 0.5);
-      fill.intensity = /** @type {NonNullable<typeof prevFill>} */ (prevFill).intensity * S.hemiScale;
-    }
-    const prevEnv = typeof scene.environmentIntensity === 'number' ? scene.environmentIntensity : null;
-    if (prevEnv !== null) scene.environmentIntensity = prevEnv * S.envScale;
-    // Lawns, paths and the far horizon band go amber through dusk.js's per-walk
-    // clones (the shared originals are never written).
-    const look = { lawnTint: S.lawnTint };
-    const lawnList = [...(opts.wet ?? [])];
-    for (const c of scene.children ?? []) {
-      if (c.isMesh && c.name === 'horizonBand' && !lawnList.includes(/** @type {import('./types/nia15d').WetMesh} */ (c))) lawnList.push(/** @type {import('./types/nia15d').WetMesh} */ (c));
-    }
-    const lawn = tintDuskLawn({ ground: lawnList, grass: null, look });
-    // The grass blades (walk.js, after this): tinted in place, once, back to the bit.
-    const tints = /** @type {{ material: THREE.Material & { color: THREE.Color }, color: THREE.Color }[]} */ ([]);
-    let disposed = false;
-    api.tintWet = (/** @type {THREE.Material & { color: THREE.Color }} */ material) => {
-      if (disposed || !material?.color || tints.some((t) => t.material === material)) return;
-      tints.push({ material, color: material.color.clone() });
-      material.color.copy(duskLawnColor(material.color, look));
-    };
-    // The sky and the sun stay sunset for the rest of the walk (both are
-    // per-walk); what is shared or reused goes back as found, once.
-    api.dispose = () => {
-      if (disposed) return;
-      disposed = true;
-      for (const t of tints) t.material.color.copy(t.color);
-      tints.length = 0;
-      lawn.dispose();
-      if (fill) {
-        fill.color.copy(/** @type {NonNullable<typeof prevFill>} */ (prevFill).color);
-        if (/** @type {NonNullable<typeof prevFill>} */ (prevFill).ground) fill.groundColor.copy(/** @type {NonNullable<typeof prevFill>} */ (prevFill).ground);
-        fill.intensity = /** @type {NonNullable<typeof prevFill>} */ (prevFill).intensity;
-      }
-      if (prevEnv !== null) scene.environmentIntensity = prevEnv;
-    };
+    applySunset(scene, sun, ground, opts, api);
     return api;
   }
 

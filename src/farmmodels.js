@@ -60,7 +60,7 @@ function mesh(/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Material
 }
 
 // A fixed frame inside a moving one: a head built nose-forward, hung nose-down.
-function frame(/** @type {THREE.Object3D} */ parent, /** @type {{ at?: readonly number[], rot?: number, scale?: number | number[] }} */ { at: to = [0, 0, 0], rot = 0, scale = 1 } = ({})) {
+function frame(/** @type {THREE.Object3D} */ parent, { at: to = [0, 0, 0], rot = 0, scale = 1 } = /** @type {any} */ ({})) {
   const g = new THREE.Group();
   g.position.set(.../** @type {[number, number, number]} */ (to));
   g.rotation.x = rot;
@@ -70,7 +70,7 @@ function frame(/** @type {THREE.Object3D} */ parent, /** @type {{ at?: readonly 
 }
 
 // An eye: a dark bead with a glint in it, on the animal's right; `pair` gives the other.
-function eye(/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ around?: number, rings?: number, color?: number, glint?: number }} */ { around = 8, rings = 3, color = EYE, glint = 0.3 } = ({})) {
+function eye(/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, { around = 8, rings = 3, color = EYE, glint = 0.3 } = /** @type {any} */ ({})) {
   return [
     ...pair(put(ball(r, { around, rings, color }), { at: [x, y, z] })),
     ...pair(put(ball(r * glint, { around: 4, rings: 1, color: GLINT }), { at: [x + r * 0.62, y + r * 0.42, z + r * 0.5] })),
@@ -98,7 +98,7 @@ function earLeaf(/** @type {number} */ len, /** @type {number} */ wide, /** @typ
     { y: len, z: 0, w: wide * 0.4, up: wide * 0.14, down: wide * 0.12 },
   ], {
     around: 6, along: 4, tipEnd: len * 0.1,
-    color: (x, y, z) => (z > wide * 0.12 && Math.abs(x) < wide * 0.62 && y > len * 0.12 && y < len * 0.92 ? inner : color),
+    color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => (z > wide * 0.12 && Math.abs(x) < wide * 0.62 && y > len * 0.12 && y < len * 0.92 ? inner : color),
   }), { rot: [0, back, -(Math.PI / 2 + droop)] });
 }
 
@@ -112,7 +112,7 @@ export const COW_LOOKS = Object.freeze({
   calf: { coat: 0xc9a070, belly: 0xeedfc2, shade: 0xa57c50, face: 0xc49a68, leg: 0xc9a070, lower: 0xb08658, ear: 0xb88a5a, tuft: 0x8a6a48, muzzle: 0x6a5048, nostril: 0x2a2220, ring: 0xf6ecd8, lid: 0xc49a68, horns: false },
 });
 // The top of her back, in the model's own metres: COW.SIZE times this is
-// COW.BACK_Y, the perch a cat sits on (test/farmanimals.test.js holds it there).
+// COW.BACK_Y, the perch a cat sits on (test/farm.contract.test.js holds it there).
 export const COW_BACK = 1.364;
 // Where her joints are, for farmanimals.js: the length of a leg above and
 // below the knee or hock, and how her head hangs at rest.
@@ -126,8 +126,8 @@ export const COW_RIG = Object.freeze({ HIP_Y: 0.74, UPPER: 0.36, HEAD_REST: 0.92
 // (farmanimals.js), which puts her back at COW.BACK_Y, the perch a cat sits
 // on: level from her hip bones to her withers, and nothing of her body above
 // it. Her belly clears 0.5 m, so a cat walks under her.
-export function buildCow(/** @type {keyof typeof COW_LOOKS} */ lookName, /** @type {THREE.Material} */ material) {
-  const look = /** @type {{ coat: number, patch?: number, face: number, blaze?: number, belly?: number, shade?: number, leg: number, lower: number, ear: number, tuft: number, muzzle: number, nostril: number, ring?: number, lid: number, horns: boolean }} */ (COW_LOOKS[lookName] ?? COW_LOOKS.patches);
+export function buildCow(/** @type {string} */ lookName, /** @type {THREE.Material} */ material) {
+  const look = /** @type {Record<string, (typeof COW_LOOKS)[keyof typeof COW_LOOKS] & { shade?: number, belly?: number, blaze?: number, ring?: number, patch?: number }>} */ (COW_LOOKS)[lookName] ?? COW_LOOKS.patches;
   const patched = lookName === 'patches';
   const calf = lookName === 'calf';
   const group = new THREE.Group();
@@ -162,7 +162,7 @@ export function buildCow(/** @type {keyof typeof COW_LOOKS} */ lookName, /** @ty
     if (v - vl > 0.5) v -= 1; else if (vl - v > 0.5) v += 1;
     return v;
   };
-  const /** @type {import('./types/nia15a').UvFn} */ chestUV = (x, y, z, u, v) => coatUV(z, v + (coatV(x, y, z, v) - v) * smooth(0.45 * short, 0.65 * short, z));
+  const chestUV = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => coatUV(z, v + (coatV(x, y, z, v) - v) * smooth(0.45 * short, 0.65 * short, z));
   // The bones that show under her hide, pushed out of (or, the hollow in
   // front of her hips, into) the one skin: [x, y, z, reach x, y, z, metres],
   // the same both sides. Nothing rises above her back where the cat sits.
@@ -176,7 +176,7 @@ export function buildCow(/** @type {keyof typeof COW_LOOKS} */ lookName, /** @ty
     [0.23, 0.9, 0.77, 0.06, 0.07, 0.06, 0.032],         // the points of her shoulders
     [0.44, 0.88, 0.1, 0.05, 0.16, 0.26, 0.012],         // a hint of ribs, sprung
   ].map(([bx, by, bz, rx, ry, rz, d]) => [bx * slim, by + (by < 1 ? tuck / 2 : 0), bz * short, rx, ry, rz * short, d]);
-  const /** @type {import('./types/nia15a').BulgeFn} */ bulge = (x, y, z) => {
+  const bulge = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     let d = 0;
     for (const [bx, by, bz, rx, ry, rz, h] of bones) {
       const q = ((Math.abs(x) - bx) / rx) ** 2 + ((y - by) / ry) ** 2 + ((z - bz) / rz) ** 2;
@@ -199,13 +199,13 @@ export function buildCow(/** @type {keyof typeof COW_LOOKS} */ lookName, /** @ty
       at(0.88 * short, B - 0.24, 0.62 + tuck, 0.15 * slim, { mid: 0.86, nb: 1.5 }),          // her brisket, a keel between the forelegs
     ], {
       around: calf ? 16 : 20, along: calf ? 18 : 20, level: true, tipStart: 0.03, tipEnd: 0.05, bulge,
-      color: patched ? look.coat : (x, y, z, u, v) => coat(z, v),
+      color: patched ? look.coat : (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => coat(z, v),
       uv: patched ? chestUV : null,
     }),
   ];
   if (!calf) {
     // the udder, pink, with four teats
-    torsoParts.push(put(ball(0.155, { around: 7, rings: 4, color: (x, y) => mix(PINK, 0xf0c4ba, smooth(-0.05, 0.1, y)) }), { scale: [1, 0.8, 1.22], at: [0, 0.585, -0.43] }));
+    torsoParts.push(put(ball(0.155, { around: 7, rings: 4, color: (/** @type {number} */ x, /** @type {number} */ y) => mix(PINK, 0xf0c4ba, smooth(-0.05, 0.1, y)) }), { scale: [1, 0.8, 1.22], at: [0, 0.585, -0.43] }));
     for (const [tx, tz] of [[0.062, -0.37], [-0.062, -0.37], [0.062, -0.5], [-0.062, -0.5]]) {
       torsoParts.push(put(ball(0.022, { around: 4, rings: 1, color: 0xd9938c }), { scale: [1, 2.1, 1], at: [tx, 0.45, tz] }));
     }
@@ -228,8 +228,8 @@ export function buildCow(/** @type {keyof typeof COW_LOOKS} */ lookName, /** @ty
     { y: 0.12, z: 0.66, w: 0.115, up: 0.125, down: 0.125 },
   ], {
     around: 12, along: 8,
-    color: patched ? look.coat : (x, y, z, u, v) => coat(0.6 + u, v),
-    uv: patched ? (x, y, z, u, v) => coatUV(z + 0.7 * short, coatV(x, y + 1.08, z + 0.7 * short, v)) : null,
+    color: patched ? look.coat : (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => coat(0.6 + u, v),
+    uv: patched ? (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => coatUV(z + 0.7 * short, coatV(x, y + 1.08, z + 0.7 * short, v)) : null,
   }), material, { cast: true });
   head.add(neck);
   body.add(head);
@@ -244,7 +244,7 @@ export function buildCow(/** @type {keyof typeof COW_LOOKS} */ lookName, /** @ty
   head.add(skull);
   const hs = calf ? 1.22 : 1.15;
   const inner = frame(skull, { rot: COW_RIG.HEAD_REST, scale: calf ? [hs, hs, hs * 0.84] : hs });
-  const /** @type {import('./types/nia15a').ColorFn} */ face = (x, y, z, u, v) => {
+  const face = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => {
     let c = look.face;
     if (look.blaze) {
       const top = Math.abs(v - 0.5) < 0.25 ? 1 : 0;
@@ -263,7 +263,7 @@ export function buildCow(/** @type {keyof typeof COW_LOOKS} */ lookName, /** @ty
     [0.0, 0.118, -0.02, 0.09, 0.03, 0.05, 0.012],
     [0.07, -0.08, 0.06, 0.03, 0.05, 0.1, -0.012],   // a little hollow below each eye
   ];
-  const /** @type {import('./types/nia15a').BulgeFn} */ skullBulge = (x, y, z) => {
+  const skullBulge = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     let d = 0;
     for (const [bx, by, bz, rx, ry, rz, h] of ridges) {
       const q = ((Math.abs(x) - bx) / rx) ** 2 + ((y - by) / ry) ** 2 + ((z - bz) / rz) ** 2;
@@ -289,7 +289,7 @@ export function buildCow(/** @type {keyof typeof COW_LOOKS} */ lookName, /** @ty
   if (look.horns) {
     skullParts.push(...pair(put(loft([
       { y: 0, z: 0, r: 0.034 }, { y: 0.07, z: 0.008, r: 0.028 }, { y: 0.125, z: 0.035, r: 0.019 }, { y: 0.155, z: 0.075, r: 0.008 },
-    ], { around: 5, color: (x, y, z, u) => mix(HORN, 0x8a7f6a, smooth(0.6, 1, u)), tipEnd: 0.014 }), { rot: [0, 0, -1.05], at: [0.1, 0.095, -0.015] })));
+    ], { around: 5, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u) => mix(HORN, 0x8a7f6a, smooth(0.6, 1, u)), tipEnd: 0.014 }), { rot: [0, 0, -1.05], at: [0.1, 0.095, -0.015] })));
   }
   if (patched) skullParts.push(put(ball(0.07, { around: 6, rings: 3, color: look.tuft }), { scale: [1.3, 0.42, 0.9], at: [0, 0.112, -0.01] })); // her forelock
   inner.add(mesh(merged(skullParts), material));
@@ -305,7 +305,7 @@ export function buildCow(/** @type {keyof typeof COW_LOOKS} */ lookName, /** @ty
       at(0.18, 0.025, -0.085, 0.104, { mid: -0.015 }),
       at(0.3, 0.025, -0.055, 0.094, { mid: 0.005 }),
       at(0.39, 0.02, -0.046, 0.1, { mid: 0.012, nb: 2.5 }), // her lower lip, tucked up under the upper one
-    ], { around: 8, along: 6, level: true, color: (x, y, z, u, v) => face(x, y - 0.06, z + 0.03, u, 0), tipStart: 0.02, tipEnd: 0.025 }),
+    ], { around: 8, along: 6, level: true, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => face(x, y - 0.06, z + 0.03, u, 0), tipStart: 0.02, tipEnd: 0.025 }),
     put(ball(0.045, { around: 5, rings: 2, color: 0xd9848a }), { scale: [1, 0.3, 2.5], at: [0, -0.006, 0.24] }), // her tongue
   ]), material);
   jaw.position.set(0, -0.06, 0.03);
@@ -372,7 +372,7 @@ export function buildCow(/** @type {keyof typeof COW_LOOKS} */ lookName, /** @ty
     const px = lx * slim, pz = lz * short;
     const upper = fore ? upperFore() : upperHind();
     // the patches run on down her shoulder and thigh, where the leg lies against her
-    if (patched) rewrap(upper, (x, y, z) => wrapUV(x + px * 1.25, y + COW_RIG.HIP_Y, z + pz));
+    if (patched) rewrap(upper, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => wrapUV(x + px * 1.25, y + COW_RIG.HIP_Y, z + pz));
     const leg = mesh(upper, material);
     leg.position.set(px, COW_RIG.HIP_Y, pz);
     const shin = mesh(fore ? lowerFore : lowerHind, material);
@@ -389,7 +389,7 @@ export function buildCow(/** @type {keyof typeof COW_LOOKS} */ lookName, /** @ty
     loft([
       { y: 0.035, z: 0.05, r: 0.05 }, { y: -0.04, z: -0.025, r: 0.04 }, { y: -0.24, z: -0.045, r: 0.027 },
       { y: -0.5, z: -0.04, r: 0.02 }, { y: -0.72, z: -0.035, r: 0.018 },
-    ], { around: 4, along: 6, color: (x, y) => mix(tailCoat, patched ? look.coat : look.lower, smooth(-0.12, -0.3, y)) }),
+    ], { around: 4, along: 6, color: (/** @type {number} */ x, /** @type {number} */ y) => mix(tailCoat, patched ? look.coat : look.lower, smooth(-0.12, -0.3, y)) }),
     loft([
       { y: -0.7, z: -0.035, r: 0.024 }, { y: -0.82, z: -0.035, w: 0.05, up: 0.055, down: 0.055 },
       { y: -0.95, z: -0.03, w: 0.042, up: 0.048, down: 0.048 }, { y: -1.02, z: -0.03, r: 0.012 },
@@ -417,12 +417,12 @@ const GOAT_FACE = Object.freeze({ at: [0, 0.275, 0.135], rot: 0.36, scale: 1.2 }
 // straight face and a short tail turned up.
 // parts: body, head (neck and skull, hinged at the shoulder), jaw (its beard
 // hangs from it), ears, lids, legs[4], tail, mouth
-export function buildGoat(/** @type {keyof typeof GOAT_LOOKS} */ lookName, /** @type {THREE.Material} */ material) {
-  const look = GOAT_LOOKS[lookName] ?? GOAT_LOOKS.white;
+export function buildGoat(/** @type {string} */ lookName, /** @type {THREE.Material} */ material) {
+  const look = /** @type {Record<string, (typeof GOAT_LOOKS)[keyof typeof GOAT_LOOKS] & { shade?: number, belly?: number, blaze?: number, ring?: number, patch?: number }>} */ (GOAT_LOOKS)[lookName] ?? GOAT_LOOKS.white;
   const group = new THREE.Group();
   const body = new THREE.Group(); // lifted for a hop and for standing on the rock
   group.add(body);
-  const /** @type {import('./types/nia15a').ColorFn} */ coat = (x, y, z, u, v) => {
+  const coat = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => {
     const side = Math.abs(v - 0.5);
     return mix(mix(look.coat, look.back, smooth(0.075, 0.03, side)), look.under, smooth(0.34, 0.42, side));
   };
@@ -450,7 +450,7 @@ export function buildGoat(/** @type {keyof typeof GOAT_LOOKS} */ lookName, /** @
   const tail = mesh(loft([
     { y: -0.03, z: 0.03, w: 0.04, up: 0.03, down: 0.03 }, { y: 0.05, z: -0.03, w: 0.042, up: 0.02, down: 0.028 },
     { y: 0.12, z: -0.048, w: 0.03, up: 0.014, down: 0.02 }, { y: 0.165, z: -0.05, w: 0.01, up: 0.008, down: 0.01 },
-  ], { around: 6, along: 5, color: (x, y, z, u, v) => mix(look.coat, look.back, smooth(0.3, 0.7, u)), tipEnd: 0.02 }), material);
+  ], { around: 6, along: 5, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => mix(look.coat, look.back, smooth(0.3, 0.7, u)), tipEnd: 0.02 }), material);
   tail.position.set(0, 0.775, -0.405);
   body.add(tail);
 
@@ -462,9 +462,9 @@ export function buildGoat(/** @type {keyof typeof GOAT_LOOKS} */ lookName, /** @
     { y: 0.11, z: 0.06, w: 0.056, up: 0.066, down: 0.078 },
     { y: 0.21, z: 0.11, w: 0.047, up: 0.054, down: 0.056 },
     { y: 0.285, z: 0.145, w: 0.045, up: 0.048, down: 0.048 },
-  ], { around: 8, along: 6, color: (x, y, z, u, v) => mix(look.coat, look.back, smooth(0.09, 0.03, Math.abs(v - 0.5)) * smooth(0.9, 0.5, u)) });
+  ], { around: 8, along: 6, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => mix(look.coat, look.back, smooth(0.09, 0.03, Math.abs(v - 0.5)) * smooth(0.9, 0.5, u)) });
   // A long straight face, narrow at the nose; stripes from the eyes to the muzzle on the tan one.
-  const /** @type {import('./types/nia15a').ColorFn} */ face = (x, y, z, u, v) => {
+  const face = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => {
     const stripe = smooth(0.05, 0.02, Math.abs(Math.abs(v - 0.5) - 0.2)) * smooth(-0.02, 0.03, z) * smooth(0.21, 0.17, z);
     return mix(mix(look.face, look.mark, stripe), look.muzzle, smooth(0.2, 0.222, z));
   };
@@ -482,7 +482,7 @@ export function buildGoat(/** @type {keyof typeof GOAT_LOOKS} */ lookName, /** @
     // horns, sweeping back
     ...pair(put(loft([
       { y: 0, z: 0, r: 0.028 }, { y: 0.075, z: -0.025, r: 0.024 }, { y: 0.135, z: -0.085, r: 0.018 }, { y: 0.16, z: -0.165, r: 0.009 },
-    ], { around: 5, color: (x, y, z, u) => mix(GOAT_HORN, 0x3e362e, smooth(0.5, 1, u)), tipEnd: 0.015 }), { rot: [0, 0, -0.28], at: [0.04, 0.065, -0.055] })),
+    ], { around: 5, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u) => mix(GOAT_HORN, 0x3e362e, smooth(0.5, 1, u)), tipEnd: 0.015 }), { rot: [0, 0, -0.28], at: [0.04, 0.065, -0.055] })),
     // amber eyes with a dark bar across them
     ...pair(put(ball(er, { around: 8, rings: 3, color: look.iris }), { scale: [0.72, 1, 1], at: [ex - er * 0.12, ey, ez] })),
     ...pair(put(ball(er, { around: 6, rings: 2, color: EYE }), { scale: [0.4, 0.3, 0.74], at: [ex + er * 0.46, ey, ez] })),
@@ -499,7 +499,7 @@ export function buildGoat(/** @type {keyof typeof GOAT_LOOKS} */ lookName, /** @
       at(0.07, 0.024, -0.05, 0.056, { mid: 0.002 }),
       at(0.15, 0.022, -0.03, 0.044, { mid: 0.012 }),
       at(0.185, 0.024, -0.022, 0.034, { mid: 0.016 }),
-    ], { around: 7, along: 5, level: true, color: (x, y, z) => mix(look.face, look.muzzle, smooth(0.165, 0.185, z)), tipStart: 0.012, tipEnd: 0.01 }),
+    ], { around: 7, along: 5, level: true, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => mix(look.face, look.muzzle, smooth(0.165, 0.185, z)), tipStart: 0.012, tipEnd: 0.01 }),
     // the beard
     loft([
       { y: -0.025, z: 0.15, w: 0.022, up: 0.028, down: 0.03 }, { y: -0.07, z: 0.145, w: 0.02, up: 0.024, down: 0.026 },
@@ -514,8 +514,8 @@ export function buildGoat(/** @type {keyof typeof GOAT_LOOKS} */ lookName, /** @
   const lid = lids(material, er * 1.2, ex - 0.003, ey, ez, look.lid);
   inner.add(lid);
 
-  const limb = (/** @type {import('./types/nia15a').LoftKey[]} */ keys, /** @type {number} */ hoofZ) => merged([
-    loft(keys, { around: 6, color: (x, y) => mix(look.leg, look.knee, smooth(-0.1, -0.2, y)) }),
+  const limb = (/** @type {ReturnType<typeof at>[]} */ keys, /** @type {number} */ hoofZ) => merged([
+    loft(keys, { around: 6, color: (/** @type {number} */ x, /** @type {number} */ y) => mix(look.leg, look.knee, smooth(-0.1, -0.2, y)) }),
     // two small claws
     ...pair(put(loft([
       { y: -0.425, z: hoofZ, w: 0.014, up: 0.03, down: 0.024 },
@@ -573,7 +573,7 @@ export function buildSheepdog(/** @type {THREE.Material} */ material) {
   group.add(body);
   // white from the collar forward and under the chest: both edges run along
   // the mesh's own lines (a ring, a column), so neither is a row of saw teeth
-  const /** @type {import('./types/nia15a').ColorFn} */ coat = (x, y, z, u, v) => mix(mix(BLACK, SHEEN, smooth(0.12, 0.0, Math.abs(v - 0.5))), WHITE, Math.max(smooth(0.16, 0.25, z), smooth(0.3, 0.38, Math.abs(v - 0.5)) * smooth(-0.12, 0.02, z)));
+  const coat = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => mix(mix(BLACK, SHEEN, smooth(0.12, 0.0, Math.abs(v - 0.5))), WHITE, Math.max(smooth(0.16, 0.25, z), smooth(0.3, 0.38, Math.abs(v - 0.5)) * smooth(-0.12, 0.02, z)));
   const fluff = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ len, /** @type {number} */ tilt, lean = 0, color = WHITE) => put(loft([
     { y: 0, z: 0, r: r * 0.7 }, { y: -len * 0.45, z: 0, r }, { y: -len, z: 0, r: r * 0.2 },
   ], { around: 5, color, tipEnd: len * 0.18 }), { rot: [tilt, 0, lean], at: [x, y, z] });
@@ -594,7 +594,7 @@ export function buildSheepdog(/** @type {THREE.Material} */ material) {
       { y: 0.5, z: 0.32, w: 0.135, up: 0.12, down: 0.16 },
       { y: 0.57, z: 0.37, w: 0.11, up: 0.1, down: 0.115 },
       { y: 0.62, z: 0.4, w: 0.09, up: 0.085, down: 0.09 },
-    ], { around: 10, along: 5, color: (x, y, z, u, v) => mix(WHITE, BLACK, smooth(0.12, 0.05, Math.abs(v - 0.5)) * smooth(0.9, 0.3, u)) }),
+    ], { around: 10, along: 5, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => mix(WHITE, BLACK, smooth(0.12, 0.05, Math.abs(v - 0.5)) * smooth(0.9, 0.3, u)) }),
     // the ruff, and its shaggy end on his chest
     put(ball(0.17, { around: 8, rings: 4, color: WHITE }), { scale: [1, 1.05, 0.78], at: [0, 0.445, 0.35] }),
     fluff(0, 0.395, 0.45, 0.05, 0.12, 0.3),
@@ -619,7 +619,7 @@ export function buildSheepdog(/** @type {THREE.Material} */ material) {
   // A collie's soft wedge: a rounded crown, a clear stop, and a muzzle that
   // tapers from it to a small round nose. Black over his crown, ears and round
   // his eyes; a white blaze up the middle between them, a white muzzle and chin.
-  const /** @type {import('./types/nia15a').ColorFn} */ face = (x, y, z, u, v) => {
+  const face = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u, /** @type {number} */ v) => {
     const top = Math.abs(v - 0.5) < 0.27 ? 1 : 0;
     const blaze = top * smooth(0.008, -0.008, Math.abs(x) - (0.011 + 0.16 * Math.max(0, z - 0.02)));
     const muzzle = smooth(0.092, 0.112, z);
@@ -655,7 +655,7 @@ export function buildSheepdog(/** @type {THREE.Material} */ material) {
       at(0.1, 0.018, -0.022, 0.042, { mid: -0.004 }),
       at(0.14, 0.018, -0.014, 0.034, { mid: 0.004 }),
       at(0.168, 0.02, -0.006, 0.025, { mid: 0.012 }),
-    ], { around: 7, level: true, color: (x, y, z) => face(x, y - 0.042, z + 0.02, 0, 0), tipStart: 0.012, tipEnd: 0.006 }),
+    ], { around: 7, level: true, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => face(x, y - 0.042, z + 0.02, 0, 0), tipStart: 0.012, tipEnd: 0.006 }),
     put(ball(0.026, { around: 6, rings: 2, color: 0xd96a78 }), { scale: [0.8, 0.3, 1.4], rot: [0.08, 0, 0], at: [0, 0.016, 0.142] }),
   ]), material);
   jaw.position.set(0, -0.042, 0.02);
@@ -665,7 +665,7 @@ export function buildSheepdog(/** @type {THREE.Material} */ material) {
     { y: 0, z: 0, w: 0.056, up: 0.042, down: 0.032 }, { y: 0.05, z: 0.0, w: 0.049, up: 0.03, down: 0.024 },
     { y: 0.088, z: 0.012, w: 0.035, up: 0.021, down: 0.017 }, { y: 0.103, z: 0.038, w: 0.022, up: 0.014, down: 0.013 },
     { y: 0.094, z: 0.064, w: 0.009, up: 0.008, down: 0.008 },
-  ], { around: 6, color: (x, y, z, u) => mix(BLACK, SHEEN, smooth(0.5, 1, u)), tipEnd: 0.008 }), { scale: [0.9, 0.9, 0.9] });
+  ], { around: 6, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u) => mix(BLACK, SHEEN, smooth(0.5, 1, u)), tipEnd: 0.008 }), { scale: [0.9, 0.9, 0.9] });
   const ears = [-1, 1].map((s) => {
     const e = mesh(earGeo, material);
     e.position.set(s * 0.074, 0.07, -0.04);
@@ -720,7 +720,7 @@ export function buildSheepdog(/** @type {THREE.Material} */ material) {
     { y: -0.26, z: -0.17, w: 0.048, up: 0.085, down: 0.04, nt: 1.5 },
     { y: -0.33, z: -0.25, w: 0.036, up: 0.05, down: 0.03 },
     { y: -0.34, z: -0.33, w: 0.012, up: 0.014, down: 0.012 },
-  ], { around: 7, along: 7, color: (x, y, z, u) => mix(BLACK, WHITE, smooth(0.66, 0.78, u)), tipEnd: 0.02 }), material);
+  ], { around: 7, along: 7, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ u) => mix(BLACK, WHITE, smooth(0.66, 0.78, u)), tipEnd: 0.02 }), material);
   tail.position.set(0, 0.53, -0.38);
   body.add(tail);
   return { group, parts: { body, torso: torsoMesh, head, jaw, ears, lids: lid, legs, tail } };
@@ -748,7 +748,7 @@ export const HEN_RIG = Object.freeze({ HIP_Y: 0.125, HEAD: [0, 0.155, 0.1] });
 // parts: body (lifted to flutter), trunk (tips at the hips to peck), head,
 // beak (the lower half), wings (open, both: hidden while folded), legs (both)
 export function buildHen(/** @type {number} */ color, /** @type {THREE.Material} */ material) {
-  const look = HEN_LOOKS[/** @type {keyof typeof HEN_LOOKS} */ (color)] ?? { hackle: mix(color, 0xffffff, 0.2), tail: mix(color, 0x000000, 0.35), tip: mix(color, 0x000000, 0.25), lobe: COMB, leg: BEAK };
+  const look = /** @type {Record<number, (typeof HEN_LOOKS)[keyof typeof HEN_LOOKS]>} */ (HEN_LOOKS)[color] ?? { hackle: mix(color, 0xffffff, 0.2), tail: mix(color, 0x000000, 0.35), tip: mix(color, 0x000000, 0.25), lobe: COMB, leg: BEAK };
   const group = new THREE.Group();
   const body = new THREE.Group(); // lifts to flutter
   group.add(body);
@@ -765,12 +765,12 @@ export function buildHen(/** @type {number} */ color, /** @type {THREE.Material}
       at(0.045, 0.3, 0.078, 0.112, { pinch: 0.08 }),
       at(0.115, 0.284, 0.098, 0.09),                    // a full breast
       at(0.162, 0.25, 0.15, 0.045),
-    ], { around: 8, along: 7, level: true, color: (x, y, z) => mix(lighter, color, smooth(0.09, 0.2, y - 0.25 * Math.max(0, -z))), tipStart: 0.012, tipEnd: 0.014 }),
+    ], { around: 8, along: 7, level: true, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => mix(lighter, color, smooth(0.09, 0.2, y - 0.25 * Math.max(0, -z))), tipStart: 0.012, tipEnd: 0.014 }),
     // her folded wing, in two layers: the coverts, and the flight feathers under them, their tips dark
     ...pair(put(loft([
       at(-0.15, 0.006, -0.02, 0.006), at(-0.09, 0.04, -0.045, 0.024), at(-0.02, 0.064, -0.064, 0.032),
       at(0.05, 0.06, -0.054, 0.028), at(0.095, 0.03, -0.03, 0.014),
-    ], { around: 4, level: true, color: (x, y, z) => mix(look.tip, color, smooth(-0.1, 0.0, z + y * 0.6)), tipStart: 0.025, tipEnd: 0.012 }), {
+    ], { around: 4, level: true, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => mix(look.tip, color, smooth(-0.1, 0.0, z + y * 0.6)), tipStart: 0.025, tipEnd: 0.012 }), {
       rot: [-0.14, 0, 0], at: [0.098, 0.215, -0.005],
     })),
     ...pair(put(loft([
@@ -781,7 +781,7 @@ export function buildHen(/** @type {number} */ color, /** @type {THREE.Material}
   for (const [lean, len, x] of [[0.5, 0.19, 0], [0.78, 0.2, 0.016], [0.78, 0.2, -0.016], [1.08, 0.17, 0]]) {
     b.push(put(loft([
       { y: 0, z: 0, w: 0.03, up: 0.03, down: 0.03 }, { y: len * 0.55, z: 0, w: 0.014, up: 0.036, down: 0.036 }, { y: len, z: 0, w: 0.006, up: 0.016, down: 0.016 },
-    ], { around: 4, color: (px, py) => mix(color, look.tail, smooth(0.0, len * 0.4, py)), tipEnd: 0.012 }), { rot: [-lean, 0, 0], at: [x, 0.25, -0.12] }));
+    ], { around: 4, color: (/** @type {number} */ px, /** @type {number} */ py) => mix(color, look.tail, smooth(0.0, len * 0.4, py)), tipEnd: 0.012 }), { rot: [-lean, 0, 0], at: [x, 0.25, -0.12] }));
   }
   trunk.add(mesh(put(merged(b), { at: [0, H, 0] }), material));
 
@@ -790,7 +790,7 @@ export function buildHen(/** @type {number} */ color, /** @type {THREE.Material}
   // down (farmanimals.js). Folded, they are hidden: the wing on her side shows.
   const wings = mesh(merged(pair(put(loft([
     at(0.06, 0.012, -0.004, 0.05), at(0.15, 0.05, 0.036, 0.085), at(0.24, 0.095, 0.085, 0.07), at(0.3, 0.125, 0.119, 0.03),
-  ], { around: 4, level: true, color: (x, y, z) => mix(color, look.tip, Math.min(1, smooth(0.14, 0.26, z) * 0.8 + smooth(0.0, 0.06, x) * 0.5)), tipEnd: 0.02 }), { rot: [0, Math.PI / 2, 0] }))), material);
+  ], { around: 4, level: true, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => mix(color, look.tip, Math.min(1, smooth(0.14, 0.26, z) * 0.8 + smooth(0.0, 0.06, x) * 0.5)), tipEnd: 0.02 }), { rot: [0, Math.PI / 2, 0] }))), material);
   wings.position.set(0, 0.25 + H, 0.02);
   wings.visible = false;
   trunk.add(wings);
@@ -801,7 +801,7 @@ export function buildHen(/** @type {number} */ color, /** @type {THREE.Material}
     loft([
       { y: -0.07, z: -0.04, r: 0.055 }, { y: 0, z: 0, w: 0.05, up: 0.056, down: 0.056 },
       { y: 0.065, z: 0.02, w: 0.037, up: 0.04, down: 0.042 }, { y: 0.105, z: 0.03, r: 0.033 },
-    ], { around: 6, along: 4, color: (x, y) => mix(color, look.hackle, smooth(-0.05, 0.03, y)) }),
+    ], { around: 6, along: 4, color: (/** @type {number} */ x, /** @type {number} */ y) => mix(color, look.hackle, smooth(-0.05, 0.03, y)) }),
     put(ball(0.052, { around: 7, rings: 3, color: look.hackle }), { scale: [0.92, 1, 1.1], at: [0, 0.118, 0.042] }),
     // the top half of her beak
     solid(put(new THREE.ConeGeometry(0.02, 0.058, 4, 1, true), { scale: [1, 1, 0.55], rot: [Math.PI / 2 + 0.1, 0, 0], at: [0, 0.117, 0.113] }), BEAK),
@@ -861,13 +861,13 @@ export function chickGeometry() {
   // down: paler on the breast and the face, a warmer yellow on the back
   const down = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => mix(0xfbe78f, 0xf0c444, smooth(0.0, 0.05, y - 0.09 - z * 0.4));
   const g = [
-    put(ball(0.06, { around: 8, rings: 4, color: (x, y, z) => down(x, y + 0.084, z - 0.008) }), { scale: [0.98, 0.95, 1.18], at: [0, 0.084, -0.008] }),
-    put(ball(0.045, { around: 8, rings: 3, color: (x, y, z) => down(x, y + 0.15, z + 0.036) }), { scale: [1, 0.96, 1.02], at: [0, 0.15, 0.036] }),
+    put(ball(0.06, { around: 8, rings: 4, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => down(x, y + 0.084, z - 0.008) }), { scale: [0.98, 0.95, 1.18], at: [0, 0.084, -0.008] }),
+    put(ball(0.045, { around: 8, rings: 3, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => down(x, y + 0.15, z + 0.036) }), { scale: [1, 0.96, 1.02], at: [0, 0.15, 0.036] }),
     solid(put(new THREE.ConeGeometry(0.012, 0.03, 4, 1, true), { scale: [1, 1, 0.6], rot: [Math.PI / 2 + 0.12, 0, 0], at: [0, 0.152, 0.092] }), BEAK),
     solid(put(new THREE.ConeGeometry(0.009, 0.022, 4, 1, true), { scale: [1, 1, 0.5], rot: [Math.PI / 2 - 0.2, 0, 0], at: [0, 0.143, 0.086] }), 0xd98a2a),
     ...bead(0.0085, 0.031, 0.162, 0.066),
     // wing stubs, rounded, held a little off its sides
-    ...pair(put(ball(0.03, { around: 5, rings: 2, color: (x, y, z) => mix(0xf6d45a, 0xe8b838, smooth(0.0, -0.02, y)) }), { scale: [0.32, 0.62, 1.1], rot: [-0.3, 0, 0.15], at: [0.057, 0.094, -0.014] })),
+    ...pair(put(ball(0.03, { around: 5, rings: 2, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => mix(0xf6d45a, 0xe8b838, smooth(0.0, -0.02, y)) }), { scale: [0.32, 0.62, 1.1], rot: [-0.3, 0, 0.15], at: [0.057, 0.094, -0.014] })),
     ...pair(put(leg, { at: [0.024, 0, 0] })),
   ];
   return merged(g);
@@ -889,14 +889,14 @@ export function ducklingGeometry() {
       at(0.03, 0.096, -0.02, 0.062),                    // round, not a boat
       at(0.075, 0.088, 0.0, 0.048),
       at(0.098, 0.07, 0.03, 0.022),                     // the breast up to the neck
-    ], { around: 8, level: true, color: (x, y, z) => coat(x, y, z), tipStart: 0.012, tipEnd: 0.012 }),
-    put(ball(0.046, { around: 8, rings: 3, color: (x, y, z) => mix(Y, BROWN, Math.max(smooth(0.014, 0.032, y - z * 0.5), smooth(0.009, 0.003, Math.abs(y - 0.008 + z * 0.15)) * smooth(0.02, 0.03, Math.abs(x)) * 0.85)) }), { scale: [0.96, 0.94, 1.05], at: [0, 0.13, 0.066] }),
+    ], { around: 8, level: true, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => coat(x, y, z), tipStart: 0.012, tipEnd: 0.012 }),
+    put(ball(0.046, { around: 8, rings: 3, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => mix(Y, BROWN, Math.max(smooth(0.014, 0.032, y - z * 0.5), smooth(0.009, 0.003, Math.abs(y - 0.008 + z * 0.15)) * smooth(0.02, 0.03, Math.abs(x)) * 0.85)) }), { scale: [0.96, 0.94, 1.05], at: [0, 0.13, 0.066] }),
     loft([
       { y: 0.12, z: 0.098, w: 0.019, up: 0.011, down: 0.009 }, { y: 0.116, z: 0.122, w: 0.018, up: 0.007, down: 0.006 },
       { y: 0.114, z: 0.14, w: 0.021, up: 0.006, down: 0.005 },
-    ], { around: 4, color: (x, y, z) => mix(0xe8963a, 0xc9782e, smooth(0.0, -0.004, y - 0.116)), tipEnd: 0.006 }),
+    ], { around: 4, color: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => mix(0xe8963a, 0xc9782e, smooth(0.0, -0.004, y - 0.116)), tipEnd: 0.006 }),
     ...bead(0.0085, 0.037, 0.142, 0.088),
-    ...pair(put(ball(0.03, { around: 6, rings: 2, color: (x, y) => mix(Y, BROWN, smooth(-0.01, 0.012, y)) }), { scale: [0.42, 0.5, 1.15], rot: [-0.25, 0, 0], at: [0.05, 0.078, -0.016] })), // wing stubs
+    ...pair(put(ball(0.03, { around: 6, rings: 2, color: (/** @type {number} */ x, /** @type {number} */ y) => mix(Y, BROWN, smooth(-0.01, 0.012, y)) }), { scale: [0.42, 0.5, 1.15], rot: [-0.25, 0, 0], at: [0.05, 0.078, -0.016] })), // wing stubs
   ];
   return merged(g);
 }
@@ -908,7 +908,7 @@ export function ducklingGeometry() {
 // so the cow's patches never show on them.
 // -----------------------------------------------------------------------------
 const _pc = new THREE.Color();
-function piece(/** @type {THREE.BufferGeometry} */ geo, /** @type {number | import('./types/nia15a').PointFn} */ color, /** @type {import('./types/nia15a').PutOpts} */ { scale, pre, rot, at: to } = ({})) {
+function piece(/** @type {THREE.BufferGeometry} */ geo, /** @type {number | ((x: number, y: number, z: number) => number)} */ color, { scale, pre, rot, at: to } = /** @type {any} */ ({})) {
   let g = geo;
   if (scale) g.scale(.../** @type {[number, number, number]} */ (scale));
   if (pre) g.translate(.../** @type {[number, number, number]} */ (pre)); // a move before the turn (a limb's own length, so it turns about its end)
@@ -972,7 +972,7 @@ export function strawHatGeometry(r = 0.5) {
 // A nest of straw with four eggs in it, 0.5 m across.
 export function eggNestGeometry() {
   const g = [
-    piece(new THREE.TorusGeometry(0.2, 0.07, 5, 10), (x, y, z) => (Math.sin(x * 40 + z * 31) > 0 ? STRAW : STRAW_DARK), { rot: [Math.PI / 2, 0, 0], at: [0, 0.06, 0] }),
+    piece(new THREE.TorusGeometry(0.2, 0.07, 5, 10), (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => (Math.sin(x * 40 + z * 31) > 0 ? STRAW : STRAW_DARK), { rot: [Math.PI / 2, 0, 0], at: [0, 0.06, 0] }),
     piece(tube(0.2, 0.18, 0.04, 10), STRAW_DARK, { at: [0, 0.03, 0] }),
   ];
   const eggs = [[-0.07, 0.03, 0xf4ead8], [0.07, 0.05, 0xe9d2b0], [0.0, -0.08, 0xf6f0e4], [0.02, 0.0, 0xd9b890]];
@@ -989,8 +989,8 @@ export function buildOwl(/** @type {THREE.Material} */ material) {
   const DARKB = 0x5c4630;
   const group = new THREE.Group();
   const g = [
-    piece(orb(0.15, 8, 6), (x, y, z) => (z > 0.07 && y < 0.3 ? PALE : BROWN), { scale: [0.95, 1.25, 0.9], at: [0, 0.19, 0] }),
-    piece(orb(0.13, 8, 6), (x, y, z) => (z > 0.06 ? PALE : BROWN), { scale: [1.05, 0.9, 0.95], at: [0, 0.34, 0.01] }),
+    piece(orb(0.15, 8, 6), (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => (z > 0.07 && y < 0.3 ? PALE : BROWN), { scale: [0.95, 1.25, 0.9], at: [0, 0.19, 0] }),
+    piece(orb(0.13, 8, 6), (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => (z > 0.06 ? PALE : BROWN), { scale: [1.05, 0.9, 0.95], at: [0, 0.34, 0.01] }),
     piece(cone(0.02, 0.05, 4), 0xe0a23a, { rot: [Math.PI * 0.6, 0, 0], at: [0, 0.32, 0.13] }),
   ];
   for (const s of [-1, 1]) {
@@ -1029,7 +1029,7 @@ export function buildBarnCat(/** @type {THREE.Material} */ material) {
   const head = new THREE.Group();
   head.position.set(-0.02, 0.2, 0.2);
   const h = [
-    piece(orb(0.1, 8, 6), (x, y, z) => (z > 0.05 && y < 0.02 ? WHITEC : GREY), { scale: [1.05, 0.92, 0.95], at: [0, 0.06, 0.04] }),
+    piece(orb(0.1, 8, 6), (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => (z > 0.05 && y < 0.02 ? WHITEC : GREY), { scale: [1.05, 0.92, 0.95], at: [0, 0.06, 0.04] }),
     piece(orb(0.014, 5, 4), 0xd98a8a, { at: [0, 0.035, 0.135] }),
   ];
   for (const s of [-1, 1]) {
@@ -1069,7 +1069,7 @@ export function saucerGeometry() {
 // A windfall apple, its middle at y 0.
 export function appleGeometry() {
   return merged([
-    piece(orb(0.09, 7, 5), (x) => (x > 0.03 ? 0xd9c13a : 0xd23a2e), { scale: [1, 0.9, 1] }),
+    piece(orb(0.09, 7, 5), (/** @type {number} */ x) => (x > 0.03 ? 0xd9c13a : 0xd23a2e), { scale: [1, 0.9, 1] }),
     piece(tube(0.006, 0.006, 0.05, 4), 0x5a3e24, { at: [0, 0.09, 0] }),
   ]);
 }

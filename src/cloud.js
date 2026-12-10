@@ -271,7 +271,7 @@ export function createCloud(/** @type {{ rpc: Rpc, getSecret?: () => string | nu
       p_player_id: id, p_secret: secret, p_cat: cat, p_walk: walk, p_area: area, p_x: x, p_z: z, p_head: head, p_tamed: tamed,
     });
   }
-  async function colonyDress(/** @type {string} */ id, /** @type {string} */ secret, /** @type {string} */ cat, /** @type {string} */ item) {
+  async function colonyDress(/** @type {string} */ id, /** @type {string} */ secret, /** @type {string} */ cat, /** @type {string | null | undefined} */ item) {
     return rpc('colony_dress', { p_player_id: id, p_secret: secret, p_cat: cat, p_item: item });
   }
   async function colonyTradeOffer(/** @type {string} */ id, /** @type {string} */ secret, /** @type {unknown} */ give, /** @type {unknown} */ want) {

@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from 'three'; import { deco } from './cues.js';
 import { stepCritter, villagerPos } from './crittermove.js';
 import { createPeoplePoser } from './critterpeople.js';
 // Moved with the code that reads them (review F); still named from here.
@@ -250,7 +250,7 @@ export function buildCritter(/** @type {string} */ type, def = /** @type {Partia
       // Without bloom or tone mapping it clips to a yellow-green (1, 1, 0.35)
       // rather than white, so blue stays low.
       const glowMat = new THREE.MeshBasicMaterial({ toneMapped: false, fog: true });
-      glowMat.color.setRGB(1.6, 1.9, 0.35);
+      const [r, gr, b] = deco([1.6, 1.9, 0.35], [1.5, 1.75, 1.9]); glowMat.color.setRGB(r, gr, b); // (?cues=1: white)
       const glow = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), glowMat);
       g.add(glow);
     }

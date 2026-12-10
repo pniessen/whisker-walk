@@ -82,12 +82,8 @@ const LOW_LIFT = 0.02;
 // A sheet height change smaller than this (in NDC) keeps the view.
 const SHEET_STEP = 0.02;
 
-// The sheet's top edge in NDC (-1 the screen's bottom), from its height and
-// the viewport's, both in CSS px; null with no sheet.
-export function sheetTopFrom(/** @type {number} */ sheetPx, /** @type {number} */ viewportPx) {
-  if (!(sheetPx > 0) || !(viewportPx > 0)) return null;
-  return -1 + (2 * sheetPx) / viewportPx;
-}
+// The sheet's top edge in NDC: sheettop.js (a leaf, so start-up need not hold this file).
+export { sheetTopFrom } from './sheettop.js';
 
 // The frame's bottom for a measured sheet top; null (no sheet) keeps today's.
 export function frameBottomFor(/** @type {number | null} */ sheetTop) {

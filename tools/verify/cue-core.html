@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cue language pass 0: the Fairground juggler job with ?cues=1</title>
+<!-- The REAL game in a full-page frame, started at ?place=<area> with ?jobs=1&jobdev=<job> (src/jobs/index.js: the dev recipe deals a real recipe by id), so every step can be
+     photographed as the kid sees it the moment the step before it ends: the camera behind the cat, standing where the last step ended, looking toward the new hand-off.
+       npx vite --port 5231 --strictPort
+       for J in docks-sardine docks-key docks-kitten; do node scripts/record-page.mjs --url "http://localhost:5231/tools/verify/jobs-place.html?place=docks&job=$J" --size 960x540 \
+         --out tools/verify/jobs-place-pics --shots glimpse-$J,hand-$J-0,hand-$J-1,hand-$J-2,hand-$J-3,hand-$J-4,finish-$J; done
+     (a job with four steps has no hand-<job>-4; ask only for the ones that exist). Shots run in order: the glimpse's last stop, then each step's hand-off (steps are credited
+     the way a co-walker's finished step is, job.credit: the same stamp and hand-off as a real finish), then the finish scene. -->
+<style>#g{} html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const PLACE = 'fair';
+  const JOB = 'fair-juggler';
+  const f = document.getElementById('g');
+  f.src = '/?jobs=1&cues=1&jobdev=' + JOB;
+  // the game's own toasts (a border message, a friendly neighbour) are not the job: hidden in these pictures once the frame has loaded
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 40000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
+    if (PLACE === 'reef') p.state.reef = { ...(p.state.reef ?? {}), step: 7, shells: 7 }; // Marlo's story is told: the Reef deals jobs
+    if (PLACE === 'treehouse') p.state.treehouse = { ...(p.state.treehouse ?? {}), step: 7, letters: 7 }; // the letter story is told: the village deals jobs
+    if (PLACE === 'jungle') p.state.jungle = { ...(p.state.jungle ?? {}), step: 7 }; // Mossy's story is told: the Lodge deals jobs
+    if (PLACE === 'snowville') p.state.snowville = { ...(p.state.snowville ?? {}), step: 7 }; // Tilly's story is told: the village deals jobs
+    if (PLACE === 'crystal') p.state.crystal = { ...(p.state.crystal ?? {}), step: 7 }; // Lumi's story is told: the Cave deals jobs
+    if (PLACE === 'moon') p.state.moon = { ...(p.state.moon ?? {}), step: 8, cells: 7 }; // the Moon's story is told: Pip is awake and the Moon deals jobs
+    if (PLACE === 'neighborhood') p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' }; // the guided first walk is over: the street deals jobs
+    p.setArea(PLACE);
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  const S = () => win().__ww.session;
+  const job = () => S().job;
+  let started = false;
+  async function start() {
+    if (started) return;
+    started = true;
+    button(/Explore/).click();
+    await until(() => card() || doc().getElementById('hud-job-caption'), 'the walk to start');
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+  }
+  function stand(at, toward) {
+    const cat = S().cat;
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  const JUG = { x: 0, z: 38.5 }, PIN1 = { x: -2.3, z: 30.5 }, TEA = { x: -19, z: -2.5 };
+  const esc = () => { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); };
+  async function dismiss() { if (doc().body.textContent.includes('Press E or Esc to close')) { esc(); await sleep(500); } for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*OK\s*$/.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); } }
+  async function ready() {
+    await start(); await dismiss();
+    await until(() => !doc().getElementById('hud-job-caption') && job()?.active, 'the glimpse to end');
+    if (S().weather?.condition !== 'clear') throw new Error('WEATHER ' + S().weather?.condition); // the shots want a clear day: run again for another roll
+    await sleep(300);
+  }
+  const hold = async (at, toward, ms) => { stand(at, toward); await sleep(ms); await dismiss(); stand(at, toward); await sleep(ms); await dismiss(); await sleep(300); };
+  const step1 = async () => { job().credit({ v: 1, type: 'job-step', job: JOB, step: 0 }); await until(() => S().cuePin && S().cueAsk, 'the cue step', 90000); };
+  const shots = {
+    async arrival() { await ready(); await until(() => !S().glimpseHold, 'the glimpse hold to end', 60000); await sleep(2500); await hold({ x: 0, z: 44 }, JUG, 4500); },
+    async twinkle() { await ready(); await step1(); await hold({ x: 1.5, z: 36 }, PIN1, 3500); },
+    async close() { await ready(); await step1(); await hold({ x: -0.3, z: 33 }, PIN1, 3500); },
+    async pillar() { await ready(); await step1(); await hold({ x: -8, z: 20 }, TEA, 2000); S().cueAsk(); await sleep(3500); await dismiss(); },
+    async rim() { await ready(); await step1(); await hold({ x: 0, z: 45 }, TEA, 2500); S().cueAsk(); await sleep(3500); await dismiss(); },
+  };
+  window.__shot = async (name) => { await shots[name](); return name; };
+</script>
+</body>
+</html>

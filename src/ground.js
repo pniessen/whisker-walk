@@ -380,7 +380,7 @@ export function groundOf(/** @type {{ ground?: import('./types/nia15b').Ground |
 // Adds the ground under a placed prop's origin to its position.y. With
 // children: true each direct child of a group at the origin is seated instead
 // (addCamp builds such groups).
-export function seatOnGround(/** @type {import('three').Object3D} */ obj, /** @type {Pick<import('./types/nia15b').Ground, 'flat' | 'y'>} */ ground, /** @type {{ children?: boolean }} */ { children = false } = {}) {
+export function seatOnGround(/** @type {import('three').Object3D} */ obj, /** @type {{ flat?: boolean, y(x: number, z: number): number }} */ ground, /** @type {{ children?: boolean }} */ { children = false } = {}) {
   if (ground.flat) return obj;
   if (children) {
     for (let i = 0; i < obj.children.length; i++) {

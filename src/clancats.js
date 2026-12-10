@@ -80,6 +80,83 @@ function seatFor(/** @type {import('./types/nia15c.js').CastMember} */ member, /
 }
 
 
+// One member of the cast, built, seated, tagged and added to the scene: the record `list` holds. Draws only from the
+// cat's own wander stream.
+/** @param {ReturnType<typeof import('./clancast.js').clanCast>[number]} member @param {{ x: number, y: number, z: number, face?: number }} seat @param {{ scene: THREE.Scene, G: { y: (x: number, z: number) => number } | null, cx: number, cz: number, scarsFor: (id: string) => unknown, showNames: boolean, wanderBase: number }} walk */
+function buildClanCat(member, seat, { scene, G, cx, cz, scarsFor, showNames, wanderBase }) {
+  const camp = CAMP_RANKS.has(member.rank);
+  const scale = RANK_SCALE[/** @type {keyof typeof RANK_SCALE} */ (member.rank)] ?? 1;
+  const scars = scarsFor(member.id);
+  const group = buildCat(member.breed, undefined, { simple: true, style: member.style, scars: Array.isArray(scars) ? scars : [] });
+  group.userData.blinkSeed = [...String(member.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 7) / 997; // cat-beauty A1
+  group.scale.multiplyScalar(scale);
+  // A seat's y (the leader's rock) is metres above the ground under it (R4).
+  const seatY = G ? G.y(seat.x, seat.z) + seat.y : seat.y;
+  group.position.set(seat.x, seatY, seat.z);
+  const face = camp
+    ? seat.face ?? yawToward(seat.x, seat.z, cx, cz)
+    : (seedFromCode(member.id) / 2 ** 32) * Math.PI * 2;
+  group.rotation.y = face;
+  // Lever 1 of the draw budget: camp-seated cats cast no shadow-map shadow.
+  // Set on every mesh before walk.js's assignShadowCasters sweep, which
+  // skips a noCast mesh. The tag (a sprite) is added after, and is no mesh.
+  // They still RECEIVE shadows (a receiver costs no shadow-pass draw);
+  // rig.js skips a noCast mesh entirely, so receiveShadow is set here.
+  if (camp) {
+    group.traverse((o) => {
+      if (o.isMesh) { o.userData.noCast = true; o.castShadow = false; o.receiveShadow = true; }
+    });
+  }
+  let tag = /** @type {ReturnType<typeof makeNameTag>} */ (null);
+  if (showNames) {
+    tag = makeNameTag(member.name, tagOptsFor(member));
+    if (tag) {
+      // Counter-scaled, so a kit's tag reads as big as a warrior's.
+      tag.scale.x /= scale;
+      tag.scale.y /= scale;
+      group.add(tag);
+    }
+  }
+  scene.add(group);
+  const wanderRng = mulberry32(((wanderBase + seedFromCode(member.id)) ^ CLAN_WANDER_SALT) >>> 0);
+  const isKit = member.rank === K.kit;
+  const kitSeat = isKit ? rankIndex(member.slot, member.rank) : -1;
+  return {
+    id: member.id,
+    name: member.name,
+    rank: member.rank,
+    clan: member.clan,
+    slot: member.slot,
+    group,
+    tag,
+    home: new THREE.Vector3(seat.x, seatY, seat.z),
+    state: camp ? 'post' : 'idle',
+    greeted: false,
+    booped: false,
+    patrolled: false,
+    buddy: null,
+    // Private to this module.
+    camp,
+    face,
+    wanderRng,
+    timer: camp ? (isKit ? 2 + wanderRng() * 2 : 0) : 1 + wanderRng() * 3,
+    pose: 'follow',
+    target: null,
+    hold: 0,
+    resume: null,
+    kitSeat,          // the seat this kit belongs to
+    hopFrom: null,
+    hopTo: null,
+    hopT: 0,
+    at: kitSeat,      // the kit seat this kit sits on, or is hopping to
+    trail: null,      // a buddy's way back home (points it stood on)
+    skirt: null,      // { side, t } while skirting an obstacle on the way home
+    lost: false,      // its last try for home gave up; it tries again after a leg
+    lostLeg: false,
+    homeTries: 0,
+  };
+}
+
 export function createClanCats(/** @type {import('three').Scene} */ scene, /** @type {{ id?: string, bounds?: import('./types/nia15c.js').Bounds, ground?: import('./types/nia15c.js').Ground } | null} */ area, /** @type {readonly import('./types/nia15c.js').CastMember[]} */ cast, {
   campLayout = null, roamHomes = [], isWalkable = () => true, roomSeed, showNames = false,
   reducedMotion = false, onBuddyEnd = () => {}, areaId = area?.id ?? null,
@@ -119,77 +196,7 @@ export function createClanCats(/** @type {import('three').Scene} */ scene, /** @
   for (const member of Array.isArray(cast) ? cast : []) {
     const seat = seatFor(member, campLayout, roamHomes);
     if (!seat) continue;
-    const camp = CAMP_RANKS.has(member.rank);
-    const scale = RANK_SCALE[/** @type {keyof typeof RANK_SCALE} */ (member.rank)] ?? 1;
-    const scars = scarsFor(member.id);
-    const group = buildCat(member.breed, undefined, { simple: true, style: member.style, scars: Array.isArray(scars) ? scars : [] });
-    group.userData.blinkSeed = [...String(member.id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 7) / 997; // cat-beauty A1
-    group.scale.multiplyScalar(scale);
-    // A seat's y (the leader's rock) is metres above the ground under it (R4).
-    const seatY = G ? G.y(seat.x, seat.z) + seat.y : seat.y;
-    group.position.set(seat.x, seatY, seat.z);
-    const face = camp
-      ? seat.face ?? yawToward(seat.x, seat.z, cx, cz)
-      : (seedFromCode(member.id) / 2 ** 32) * Math.PI * 2;
-    group.rotation.y = face;
-    // Lever 1 of the draw budget: camp-seated cats cast no shadow-map shadow.
-    // Set on every mesh before walk.js's assignShadowCasters sweep, which
-    // skips a noCast mesh. The tag (a sprite) is added after, and is no mesh.
-    // They still RECEIVE shadows (a receiver costs no shadow-pass draw);
-    // rig.js skips a noCast mesh entirely, so receiveShadow is set here.
-    if (camp) {
-      group.traverse((o) => {
-        if (o.isMesh) { o.userData.noCast = true; o.castShadow = false; o.receiveShadow = true; }
-      });
-    }
-    let tag = /** @type {ReturnType<typeof makeNameTag>} */ (null);
-    if (showNames) {
-      tag = makeNameTag(member.name, tagOptsFor(member));
-      if (tag) {
-        // Counter-scaled, so a kit's tag reads as big as a warrior's.
-        tag.scale.x /= scale;
-        tag.scale.y /= scale;
-        group.add(tag);
-      }
-    }
-    scene.add(group);
-    const wanderRng = mulberry32(((wanderBase + seedFromCode(member.id)) ^ CLAN_WANDER_SALT) >>> 0);
-    const isKit = member.rank === K.kit;
-    const kitSeat = isKit ? rankIndex(member.slot, member.rank) : -1;
-    list.push({
-      id: member.id,
-      name: member.name,
-      rank: member.rank,
-      clan: member.clan,
-      slot: member.slot,
-      group,
-      tag,
-      home: new THREE.Vector3(seat.x, seatY, seat.z),
-      state: camp ? 'post' : 'idle',
-      greeted: false,
-      booped: false,
-      patrolled: false,
-      buddy: null,
-      // Private to this module.
-      camp,
-      face,
-      wanderRng,
-      timer: camp ? (isKit ? 2 + wanderRng() * 2 : 0) : 1 + wanderRng() * 3,
-      pose: 'follow',
-      target: null,
-      hold: 0,
-      resume: null,
-      kitSeat,          // the seat this kit belongs to
-      hopFrom: null,
-      hopTo: null,
-      hopT: 0,
-      at: kitSeat,      // the kit seat this kit sits on, or is hopping to
-      trail: null,      // a buddy's way back home (points it stood on)
-      skirt: null,      // { side, t } while skirting an obstacle on the way home
-      lost: false,      // its last try for home gave up; it tries again after a leg
-      lostLeg: false,
-      homeTries: 0,
-    });
+    list.push(buildClanCat(member, seat, { scene, G, cx, cz, scarsFor, showNames, wanderBase }));
   }
 
   const { holdStep, hold, postPose, updateKit, updateRoamer, updateBuddy, updateHomeward, endBuddy } = /** @type {{ holdStep: Parameters<import('./types/nia15c.js').ClanLead>[3], hold: (cat: import('./types/nia15c.js').ClanCat, secs: number, from: import('./types/nia15c.js').XZ) => void, postPose: (cat: import('./types/nia15c.js').ClanCat) => string, updateKit: (c: import('./types/nia15c.js').ClanCat, dt: number, t: number) => void, updateRoamer: (c: import('./types/nia15c.js').ClanCat, dt: number, t: number) => void, updateBuddy: (c: import('./types/nia15c.js').ClanCat, dt: number, t: number) => void, updateHomeward: (c: import('./types/nia15c.js').ClanCat, dt: number, t: number) => void, endBuddy: (cat: import('./types/nia15c.js').ClanCat, reason?: string) => unknown }} */ (/** @type {unknown} */ (createClanMoves(/** @type {Parameters<typeof createClanMoves>[0]} */ (/** @type {unknown} */ ({

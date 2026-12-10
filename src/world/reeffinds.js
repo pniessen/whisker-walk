@@ -8,6 +8,8 @@ import { REEF_PAGES } from '../reefpages.js';
 import { REEF_FIND_ZONES, REEF_FIND_IDS, REEF_COLLECTIBLES, REEF_FIND_MARKS } from './reeffindsplan.js';
 import { createFindGlow } from './reeffindparts.js';
 import './reeffindwords.js';
+import { findMarks } from '../cues.js';
+import { reefY } from './reefplan.js';
 
 export { REEF_FIND_IDS };
 
@@ -65,6 +67,7 @@ export function createReefFindsLife({ scene, reducedMotion = false, log, progres
   const spot = { x: 0, z: 0, still: 0 };
   const rest = { x: 0, z: 0, set: false };
   let glowLeft = 0;
+  const marks = findMarks(scene, REEF_FIND_MARKS, { reduced: reducedMotion, y: reefY, found, log, key: reefFindKey }); // ?cues=1: a Twinkle on each find still to make (all six zones are live)
   return {
     update(dt, t, catPos) {
       const d = dt > 0 ? dt : 0;
@@ -92,9 +95,11 @@ export function createReefFindsLife({ scene, reducedMotion = false, log, progres
         glow.material.opacity = 0.4 * k;
         if (glowLeft <= 0) glow.visible = false;
       }
+      marks?.update(d, catPos);
       void t;
     },
     dispose() {
+      marks?.dispose();
       scene.remove(glow);
       glow.geometry.dispose(); glow.material.dispose();
     },

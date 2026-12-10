@@ -21,7 +21,7 @@
 // where the simulation has it (childX/childZ/childYaw). They walk by their
 // own metres walked, say hello with a wave or a kneel on one knee (an older
 // person bows), look at her only when stopped (watching or saying hello),
-// never while walking; the juggler is dressed by hand at 1.76 m and each hand
+// never while walking; the juggler is costumed by hand at 1.76 m and each hand
 // follows the nearest ball. Their soft bumps (each person's fixed circles,
 // rulings R30/R32/R36) are one list updated in place, `bumps`, that the walk
 // hands to player.update (test/fairshow.people.test.js).
@@ -36,12 +36,13 @@ import { FLAT_GROUND } from './ground.js';
 import { SHOW } from './fairshowconst.js';
 import { createFolk } from './fairshowfolk.js';
 import { createPieces } from './fairshowpieces.js';
+import { JUGGLER_COSTUME } from './jugglercostume.js';
 
 export { SHOW };
 
 // The juggler with the people kit, dressed by hand at 1.76 m (spec,
-// "Behaviour details"), in a T-shirt.
-const JUGGLER = Object.freeze({ x: 311.5, z: 77.25, kind: 'adult', sex: 'm', top: Object.freeze({ kind: 'tshirt' }), height: 1.76 });
+// "Behaviour details"), in the juggler's costume (the job's juggler wears it too).
+const JUGGLER = Object.freeze({ x: 311.5, z: 77.25, kind: 'adult', sex: 'm', height: 1.76, ...JUGGLER_COSTUME });
 const JUGGLE_COLORS = Object.freeze([0xe2433a, 0x4eb86a, 0xf7c93b]);
 
 // createFairShow(scene, area, opts) → the games, finds and visitors of one walk.

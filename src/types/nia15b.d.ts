@@ -85,13 +85,14 @@ export interface ShowSession { perched?: { y?: number } | null; pounceTime?: num
 /** roofslife: the fields of the built Rooftops record its life reads (world/roofs.js). */
 export interface RoofsArea {
   skySunset: { top: number; horizon: number }; skyDusk: { top: number; horizon: number };
+  roofPuddles?: THREE.Mesh<THREE.BufferGeometry, THREE.Material> | null; stringLights?: Parameters<typeof import('../world/roofslights.js').setLights>[0] | null;
   bus?: THREE.Object3D | null; skyGlow?: THREE.Mesh | null; markGlow?: THREE.Mesh<THREE.BufferGeometry, THREE.Material> | null;
   eveningLights?: { windows?: THREE.MeshStandardMaterial | null; bulbs?: THREE.MeshStandardMaterial | null } | null;
   birdPerches?: unknown; washSway?: { uWashT: { value: number }; uWashAmp: { value: number } } | null;
   smokePots?: Parameters<typeof import('../world/roofsair.js').createRoofsSmoke>[1];
   jobFlags?: { guideAway: boolean; lookUp?: XZ | null };
   sleepers?: THREE.Object3D[];
-  anchors?: { discoveries?: { loft?: unknown } };
+  anchors?: { discoveries?: Record<string, Vec3> };
   clockTower?: { focus: Vec3; redraw(minutes: Parameters<Parameters<typeof import('../world/clockhands.js').createClockTicker>[0]['apply']>[0]): void } | null;
 }
 /** roofslife: walk.js's life context, or a picture page's. */
@@ -100,7 +101,7 @@ export interface RoofsCtx {
   log?: { count(key: string): number; mark(key: string): void } | null;
   progression?: { state?: Parameters<typeof import('../catstats/held.js').walkedId>[0] } | null;
   doc?: Document | null; audio?: Parameters<typeof import('../world/roofssound.js').createRoofsSound>[0] | null;
-  viewYaw?: unknown; now?: () => Date; tier?: { name?: string; shadows?: boolean } | null;
+  viewYaw?: { get: () => number; set: (v: number) => void } | null; now?: () => Date; tier?: { name?: string; shadows?: boolean } | null;
 }
 
 /** fairlive: the Groups world/fair.js built to move. */

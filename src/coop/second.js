@@ -70,7 +70,7 @@ export function createMover(/** @type {{ ground: import('../types/coop.js').Coop
   const pace = paceFor(pick.breed, stars); // the same rule as cat one's pace
   player.setAvatar(body, placePace(pace, place)); // the place's own pace and float row (the Reef's slower swim and kick), as cat one's walk sets them
   player.setFloat(placeFloat(place));
-  player.setGround(ground);
+  player.setGround(/** @type {Parameters<typeof player.setGround>[0]} */ (ground));
   player.setZoomTuning(zoomTuning(state));
   player.setSwim(canSwim(state));
   player.setReducedMotion(reducedMotion);

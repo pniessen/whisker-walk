@@ -30,11 +30,13 @@ export interface FarmSession { perched?: FarmPerch | null; pounceTime?: number; 
 export interface FarmPlayer { speed?: number; zooming?: unknown; inWater?: unknown }
 
 export type FadeShape = { t: 'cyl'; x: number; z: number; r: number; y0: number; y1: number; p: number } | { t: 'ell'; x: number; y: number; z: number; r: number; ry: number; p: number };
+/** A marked part of a merged mesh (world/viewfade.js). */
+export interface FadePart { update(dt: number, v: FadeView, v1: FadeView | null, reducedMotion?: boolean): unknown; warm(on: boolean): unknown; dispose(): void }
 /** A tree, lamp or building the fade may act on (fightcam.js findOccluders, treefade.js findFadeOccluders). */
 export interface FadeOccluder {
   obj: THREE.Object3D | null; x: number; z: number; R: number; top: number; shapes?: FadeShape[];
   box?: { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number };
-  near?: number; nearCat?: number; stand?: THREE.Object3D; index?: number;
+  near?: number; nearCat?: number; stand?: THREE.Object3D; index?: number; view?: FadePart;
 }
 export type FadeMesh = THREE.Mesh<THREE.BufferGeometry, THREE.Material | THREE.Material[]>;
 /** A Group tree's fade state; meshes to windows are filled at its first fade. */
