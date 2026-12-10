@@ -885,7 +885,7 @@ function stalkReach(/** @type {{ hipY?: number }} */ base) {
   const { underside } = cat.userData.parts;
   if (underside) {
     underside.scale.set(1, 1, 1); underside.userData.drop = 0; underside.userData.aside = 0; underside.userData.neckUp = 0;
-    if (underside.userData.sunk) sinkChest(body, underside, false); // getting up from a sit: the chest's own vertices go back (SIT.chestSink)
+    if (underside.userData.sunk && !((state === 'requestPet' || state === 'perch') && legs[0].userData.folds)) sinkChest(body, underside, false); // getting up from a sit: the chest's own vertices go back (SIT.chestSink)
   } // the sit flattens and lowers it (SIT.chestDepth, chestDrop)
   resetTail(tail, tailPivots, c); // never -0 (Hagrid); every link its built length
   // The folds (body refinement Task 5, R1/R3): each leg takes its state's fold
