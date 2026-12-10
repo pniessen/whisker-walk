@@ -72,3 +72,5 @@ body.flow-fighting .chat-wheel { display: none !important; }
 .flow-mates .flow-key { min-width: 104px; min-height: 88px; border-radius: 20px; border: 3px solid #ffd45a; background: #35412c; color: #fff; font: inherit; font-size: 1.15rem; font-weight: 800; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
 .flow-mates .flow-key:disabled { opacity: 0.35; }
 #hud.flow-pair .hud-flow { top: calc(env(safe-area-inset-top) + 108px); }
+/* On a TV the icon's circle grows with its picture (src/tv/fonts.css sets the font). */
+html.tv .flow-tell { width: calc(88px * var(--tv-s, 1)); height: calc(88px * var(--tv-s, 1)); margin: calc(-100px * var(--tv-s, 1)) 0 0 calc(-44px * var(--tv-s, 1)); }
