@@ -50,7 +50,7 @@ export function setupPatrolFights(session, /** @type {import('../types/gamewalkp
     session.awayFights = awayLedger;
     // One pill and one sheet for both fights: only one is ever up.
     const fightUi = createFightUiFor(/** @type {HTMLElement} */ (document.getElementById('hud')), {
-      player, camera,
+      player, camera, buttons: session.fightButtons,
       onFight: () => session.clanFight.startFight(),
       onBackOff: () => session.clanFight.backOff(),
       onMove: (/** @type {string} */ m) => session.clanFight.answer(m),
