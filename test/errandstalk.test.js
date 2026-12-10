@@ -1,6 +1,8 @@
 // Stalk (job sets B3.5; spec 4.3): the grass, the prey, creeping close, rushing (it scurries and comes back: nothing fails), the pounce, walking off, the
 // pay; and in every place that has it, the place's own prey with room to creep up on it.
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
