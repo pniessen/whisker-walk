@@ -105,10 +105,17 @@ export const nextSteps = (/** @type {string} */ id, /** @type {string} */ gate) 
 /** The throwaway world the golden file and the tests promote: made by the first command, its id reserved in memory only. Never written to the repo. */
 export const FIXTURE = Object.freeze({ id: 'testmeadow', name: 'Test Meadow', desc: 'Test Meadow (a fixture world)' });
 export const FIXTURE_OPTS = Object.freeze({ id: 'testmeadow', region: 'suburban', map: '100,90', gate: 'tele:farm:2', icon: '🌼', land: '#cfe3a0' });
+/** The map's text without any real place that overlaps the fixture's spot: a real world may take that spot, and the fixture still promotes there. */
+function clearFixtureSpot(/** @type {string} */ text) {
+  const [fx, fy] = FIXTURE_OPTS.map.split(',').map(Number);
+  return text.replace(/(export const LAYOUT = Object\.freeze\(\{)([\s\S]*?)(\n\}\);)/, (_m, open, block, close) =>
+    open + block.replace(/\b[a-z]+: \[(-?\d+), (-?\d+)\],?/g, (/** @type {string} */ entry, /** @type {string} */ x, /** @type {string} */ y) => (Math.hypot(Number(x) - fx, Number(y) - fy) < 2 * MAP.r ? '' : entry)) + close);
+}
+
 /** @param {(path: string) => string} read @param {(path: string) => boolean} exists */
 export function fixtureTree(read, exists) {
   const reserved = read('src/reservedplaces.js').replace(/(RESERVED_PLACE_IDS = Object\.freeze\(\[[^\]]*)(\]\))/, `$1, '${FIXTURE.id}'$2`);
   const made = generate(FIXTURE, (p) => (p === 'src/reservedplaces.js' ? reserved : read(p)), exists);
-  /** @type {Record<string, string>} */ const files = { 'src/reservedplaces.js': reserved, ...made.edits, ...made.creates };
+  /** @type {Record<string, string>} */ const files = { 'src/reservedplaces.js': reserved, 'src/worldmap.js': clearFixtureSpot(read('src/worldmap.js')), ...made.edits, ...made.creates };
   return { read: (/** @type {string} */ p) => files[p] ?? read(p), exists: (/** @type {string} */ p) => p in files || exists(p) };
 }

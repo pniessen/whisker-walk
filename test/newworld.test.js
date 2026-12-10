@@ -1,7 +1,7 @@
 // The world generator (scripts/newworld.mjs, docs/new-world.md): a fixture world, 'testmeadow', is generated from the repo's own tables and compared with a golden file.
 // The golden file holds the five files the generator creates (whole) and, for each table it edits, only the lines it adds (it removes none), so the tests do not
 // break when another world is added. To change the generator on purpose, regenerate the golden file with `node scripts/newworld.mjs --write-golden --id testmeadow --name "Test Meadow" --desc "Test Meadow (a fixture world)"` and read the diff.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, existsSync, mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -94,8 +94,13 @@ describe('scripts/newworld.mjs: refusals', () => {
 });
 
 describe('scripts/newworld.mjs --promote: the golden fixture world', () => {
-  const tree = fixtureTree(read, exists);
-  const out = promote(FIXTURE_OPTS, tree.read, tree.exists);
+  // made in beforeAll, not while the file is collected: if promoting throws, these tests fail and the rest of the file still runs
+  /** @type {ReturnType<typeof fixtureTree>} */ let tree;
+  /** @type {ReturnType<typeof promote>} */ let out;
+  beforeAll(() => {
+    tree = fixtureTree(read, exists);
+    out = promote(FIXTURE_OPTS, tree.read, tree.exists);
+  });
   const golden = JSON.parse(read('test/fixtures/newworld-promote-golden.json'));
   const row = () => JSON.parse(out.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === FIXTURE.id);
   it('makes the same changes as the golden file: lines added whole, lines changed in place counted', () => {
@@ -135,7 +140,8 @@ describe('scripts/newworld.mjs --promote: the golden fixture world', () => {
 });
 
 describe('scripts/newworld.mjs --promote: refusals', () => {
-  const tree = fixtureTree(read, exists);
+  /** @type {ReturnType<typeof fixtureTree>} */ let tree;
+  beforeAll(() => { tree = fixtureTree(read, exists); });
   const run = (/** @type {Partial<typeof FIXTURE_OPTS> | Record<string, string>} */ over) => () => promote({ ...FIXTURE_OPTS, ...over }, tree.read, tree.exists);
   it('only a dev-switch world whose id the save has reserved', () => {
     expect(run({ id: 'nowhere' })).toThrow(/not a world yet/);
@@ -156,13 +162,22 @@ describe('scripts/newworld.mjs --promote: refusals', () => {
     for (const region of ['sub.*', '(urban)', 'urban|shore', "x', members: ["]) expect(run({ region }), region).toThrow(/--region/);
     for (const gate of ['tele:.*:2', 'tele:fa(rm:2', 'road:park|farm:2:75']) expect(run({ gate }), gate).toThrow(/--gate/);
   });
+  it('the fixture still promotes when a real world has taken its spot', () => {
+    const [x, y] = FIXTURE_OPTS.map.split(',').map(Number);
+    const taken = (/** @type {string} */ p) => (p === 'src/worldmap.js' ? read(p).replace('export const LAYOUT = Object.freeze({', `$&\n  testneighbour: [${x + 2 * PLACE_R - 1}, ${y}],`) : read(p));
+    expect(taken('src/worldmap.js')).toContain('testneighbour');
+    const t = fixtureTree(taken, exists);
+    expect(() => promote(FIXTURE_OPTS, t.read, t.exists)).not.toThrow();
+  });
   it('knows the world map\'s real size', () => {
     expect(run({ map: `${WORLD.w - PLACE_R + 1},330` })).toThrow(`inside the ${WORLD.w} x ${WORLD.h} map`);
     expect(run({ map: `120,${PLACE_R - 1}` })).toThrow(`keep it ${PLACE_R} inside`);
   });
   it('the generator keeps a reserved id\'s walk count in its row, and asks for no gap there', () => {
-    const made = generate({ id: 'bonebrook', name: 'Bone Brook' }, read, exists);
-    expect(JSON.parse(made.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'bonebrook')).toMatchObject({ walksKey: 'bonebrook' });
-    expect(made.edits['test/worldmanifest.test.js']).not.toContain("walks: DEVSWITCH('bonebrook')");
+    // a made-up id, reserved in memory only: a real reserved id stops being free once its world is built
+    const reserved = (/** @type {string} */ p) => (p === 'src/reservedplaces.js' ? read(p).replace('RESERVED_PLACE_IDS = Object.freeze([', "$&'testbrook', ") : read(p));
+    const made = generate({ id: 'testbrook', name: 'Test Brook' }, reserved, exists);
+    expect(JSON.parse(made.edits['features/worlds.json']).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'testbrook')).toMatchObject({ walksKey: 'testbrook' });
+    expect(made.edits['test/worldmanifest.test.js']).not.toContain("walks: DEVSWITCH('testbrook')");
   });
 });
