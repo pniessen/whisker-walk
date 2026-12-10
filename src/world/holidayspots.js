@@ -275,6 +275,10 @@ export const WINTER_STRINGS = Object.freeze({
   hollow: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
+  // a dev-switch world (src/world/venice.js): a string of lights between the two houses either side of the arrival lane
+  venice: Object.freeze([
+    { points: [[-4.7, 3.2, 18], [4.5, 3.2, 18]], sag: 0.35 },
+  ]),
 });
 
 // The palette of string `i` of an area's list: its own `palette`, else alternating by position (the first warm, the second bluewhite...).

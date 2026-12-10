@@ -60,6 +60,10 @@ const FLAP = 'the Secret Garden: reached only by the den\'s hidden cat flap, so 
 const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, src/devworlds.js): no catalog row, map entry, picture or walk count until the owner puts it on the map`;
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
+  venice: { // (scripts/newworld.mjs writes this entry)
+    catalog: DEVSWITCH('venice'), walks: DEVSWITCH('venice'), region: DEVSWITCH('venice'), map: DEVSWITCH('venice'), layout: DEVSWITCH('venice'), land: DEVSWITCH('venice'),
+    icon: DEVSWITCH('venice'), jobplaces: DEVSWITCH('venice'), jobloader: DEVSWITCH('venice'), picture: DEVSWITCH('venice'), thumb: DEVSWITCH('venice'),
+  },
   hollow: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('hollow'), walks: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
     icon: DEVSWITCH('hollow'), jobplaces: DEVSWITCH('hollow'), jobloader: DEVSWITCH('hollow'), picture: DEVSWITCH('hollow'), thumb: DEVSWITCH('hollow'),
