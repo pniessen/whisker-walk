@@ -32,7 +32,7 @@ export function runPoint(/** @type {{ x: number, z: number }} */ from, /** @type
 }
 
 export function createKeeperCues(/** @type {{ scene: THREE.Object3D, ground: { y(x: number, z: number): number }, audio: unknown, reducedMotion?: boolean }} */ { scene, ground, audio, reducedMotion = false }) {
-  const sounds = createCueSounds(audio);
+  const sounds = createCueSounds(/** @type {Parameters<typeof createCueSounds>[0]} */ (audio));
   const doorY = ground.y(KEEPER_DOOR.x, KEEPER_DOOR.z);
   let calling = false;
   const rings = callRings(() => (calling ? { x: KEEPER_DOOR.x, y: doorY, z: KEEPER_DOOR.z } : null), { reduced: reducedMotion });
