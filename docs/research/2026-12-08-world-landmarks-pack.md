@@ -131,6 +131,18 @@ one gate, a facade, a terrace), with distant silhouettes as flat shapes in fog, 
 - **Amazon, Grand Canyon:** duplicate the Jungle and the Gorge.
 - **Sydney Harbour:** the Opera House has trademark and image-use history (as I recall); skip it.
 
+### 2.12 Outback Australia, "Wattle Creek" (added 2026-12-10, owner request; full design `docs/superpowers/specs/2026-12-10-australia-design.md`)
+The pack had no Australia card (it only says "Sydney Harbour: skip it", 2.11). This is the bush, not the harbour, and no named landmark is drawn.
+- **Cat does:** hops **along with a kangaroo mob** (a gait built on the jump, the mob matches her pace; nothing ridden, chased or scared), wades a billabong, rests in a blue-gum grove of sleeping koalas, hears a kookaburra's laugh at dawn, sees the Southern Cross at night. **Verb:** the **hop-along gait** and wading.
+- **Local lead:** *Dusty*, a young red kangaroo (own invention, an English name, no Aboriginal language borrowed), plus koalas, a kookaburra and two station cows. Animals only.
+- **Jobs:** (1) keep up with the mob (follow); (2) who laughs? (listen, reach); (3) paws in the shallows (wade, find). No new job kind.
+- **Arc hook:** the creek is dry and far-off rain is coming: the cat hears the water first and hops with the mob ahead of it to the billabong ("The Creek Runs").
+- **Distinct vs existing:** nearest the Moor, Appletree Farm and the Gorge; vs designed siblings, **Sunset Savanna and Dune Oasis overlap honestly** (dry, open, water at dusk). Differences: a gait not a ride, a mob that answers her, water that arrives, red earth and white gums.
+- **Reuse / new:** the Moon's bound seam, `movers.js` follow, wade, farm cow rig. New: the mob's rubber-banded route, the repeating hop, a growing water disc.
+- **Effort and risk:** M (about 26 builder-days, est.). Risk: **medium**: do not copy the famous sacred red rock (our own *Leaning Rock*, never climbed, no rock art), no First Nations art styles, no songs, characters or brands (a surf brand, a bush-kangaroo TV star, an airline's flying kangaroo).
+- **Scores:** Distinct 3.5, Effort M, Value 4. **Verdict: build with changes**, gated on a hop-gait film.
+- **Postcard fact (verify):** a dry creek bed can fill with water from rain that fell far away; a billabong is a pool a creek leaves behind.
+
 ## 3. Ranking
 
 | Rank | Place (cat-scale area) | Distinct | Effort | Value | Priority | Notes |
