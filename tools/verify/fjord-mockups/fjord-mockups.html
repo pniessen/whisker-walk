@@ -1,0 +1,149 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fjord Harbour, and why it folds into the Old Docks: flat mock-ups (not the game's renderer)</title>
+<style>
+  html,body{margin:0;background:#1a2230;font:14px system-ui,sans-serif}
+  svg{display:none;width:960px;height:540px}
+  svg.on{display:block}
+</style>
+<!-- Three flat paintings for docs/superpowers/specs/2026-12-09-fjord-harbour-design.md (option B: the racks at the Old Docks).
+     Page protocol of scripts/record-page.mjs: window.__ready, window.__shot(name) with name in verdict | layout | view.
+     Composition and sizes only, not the real art. No imports, no network. -->
+
+<!-- 1. VERDICT: where each noun of the pitch already lives -->
+<svg id="verdict" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#f3f1ec"/>
+  <text x="20" y="30" font-size="18" font-weight="bold" fill="#22303c">The fjord pitch, noun by noun: where each one already lives in the game</text>
+  <g font-size="13" fill="#22303c">
+    <rect x="20" y="46" width="920" height="28" fill="#22303c"/>
+    <text x="30" y="65" fill="#fff" font-weight="bold">The pitch says</text>
+    <text x="230" y="65" fill="#fff" font-weight="bold">Snowville</text>
+    <text x="370" y="65" fill="#fff" font-weight="bold">Aurora Bay (spec)</text>
+    <text x="520" y="65" fill="#fff" font-weight="bold">Old Docks</text>
+    <text x="660" y="65" fill="#fff" font-weight="bold">Lighthouse Point</text>
+    <text x="820" y="65" fill="#fff" font-weight="bold">Option B</text>
+  </g>
+  <g font-size="13" fill="#22303c">
+    <rect x="20" y="78" width="920" height="38" fill="#ffffff"/>
+    <text x="30" y="102">the aurora</text><text x="230" y="102">● built, night only</text><text x="370" y="102">● at a lookout</text><text x="520" y="102" fill="#9aa">-</text><text x="660" y="102">● rare, night</text><text x="820" y="102" fill="#b33">dropped</text>
+    <rect x="20" y="118" width="920" height="38" fill="#ebe7df"/>
+    <text x="30" y="142">a reindeer</text><text x="230" y="142">● rare visitor</text><text x="370" y="142" fill="#9aa">-</text><text x="520" y="142" fill="#9aa">-</text><text x="660" y="142" fill="#9aa">-</text><text x="820" y="142" fill="#b33">dropped</text>
+    <rect x="20" y="158" width="920" height="38" fill="#ffffff"/>
+    <text x="30" y="182">a ferry / boat ride</text><text x="230" y="182" fill="#9aa">-</text><text x="370" y="182" fill="#9aa">-</text><text x="520" y="182">● the story's punt</text><text x="660" y="182">● a far ferry</text><text x="820" y="182" fill="#b33">dropped</text>
+    <rect x="20" y="198" width="920" height="38" fill="#ebe7df"/>
+    <text x="30" y="222">a village cat</text><text x="230" y="222">● Tilly</text><text x="370" y="222">● (penguins)</text><text x="520" y="222">● the old cat</text><text x="660" y="222">● the keeper</text><text x="820" y="222" fill="#2a7a3a">fishmonger</text>
+    <rect x="20" y="238" width="920" height="38" fill="#ffffff"/>
+    <text x="30" y="262">fish crates, gulls</text><text x="230" y="262" fill="#9aa">-</text><text x="370" y="262" fill="#9aa">-</text><text x="520" y="262">● fish shed, job D1</text><text x="660" y="262">● gulls</text><text x="820" y="262" fill="#2a7a3a">reused</text>
+    <rect x="20" y="278" width="920" height="38" fill="#ebe7df"/>
+    <text x="30" y="302">drying racks</text><text x="230" y="302" fill="#9aa">-</text><text x="370" y="302" fill="#9aa">-</text><text x="520" y="302" fill="#9aa">-</text><text x="660" y="302">● keeper's rack</text><text x="820" y="302" fill="#2a7a3a">NEW: a job</text>
+    <rect x="20" y="318" width="920" height="38" fill="#ffffff"/>
+    <text x="30" y="342">light harbour lamps</text><text x="230" y="342">● Lantern Night</text><text x="370" y="342" fill="#9aa">-</text><text x="520" y="342" fill="#9aa">-</text><text x="660" y="342">● the lamp story</text><text x="820" y="342" fill="#b33">a beat only</text>
+    <rect x="20" y="358" width="920" height="38" fill="#ebe7df"/>
+    <text x="30" y="382">needs two: row together</text><text x="230" y="382" fill="#9aa">-</text><text x="370" y="382" fill="#9aa">-</text><text x="520" y="382" fill="#9aa">- (punt is solo)</text><text x="660" y="382" fill="#9aa">-</text><text x="820" y="382" fill="#2a7a3a">to the Canals</text>
+  </g>
+  <g font-size="14" fill="#22303c">
+    <rect x="20" y="410" width="920" height="114" fill="#fff6dc" stroke="#d8c48a"/>
+    <text x="34" y="436" font-weight="bold">Verdict: do not build the Fjord Harbour as a world (every noun but one already exists).</text>
+    <text x="34" y="462">B: the Old Docks gain three fish drying racks and one job, "Mind the racks" (about 4 builder-days, +900 triangles, +0 meshes).</text>
+    <text x="34" y="486">"Row together", the only new idea, is written up for the Lantern Canals' boats and built only with them.</text>
+    <text x="34" y="510" fill="#6b4a12">Fallback D: nothing, or the racks alone as a beauty-pass picture. ● = exists in code or spec (file:line in the doc, section 1).</text>
+  </g>
+</svg>
+
+<!-- 2. LAYOUT: the Old Docks from above, east half. px = 40 + 15*x ; py = 50 + 10*(14 - z) -->
+<svg id="layout" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#f3f1ec"/>
+  <text x="20" y="28" font-size="18" font-weight="bold" fill="#22303c">The Old Docks from above, east half (x 0..38; +z quay at the top; not to scale in z; start values)</text>
+  <rect x="40" y="50" width="570" height="105" fill="#b9b2a6"/>
+  <rect x="40" y="155" width="570" height="70" fill="#2f4a5e"/>
+  <rect x="40" y="225" width="570" height="290" fill="#b9b2a6"/>
+  <text x="90" y="68" font-size="12" fill="#22303c">+z QUAY: warehouse row (docks.js calls it north)</text>
+  <text x="250" y="506" font-size="12" fill="#22303c">-z QUAY: night market, fish shed, crane yard to the west</text>
+  <text x="250" y="194" font-size="12" fill="#cfe3ef">CANAL |z| &lt;= 3.5 (nothing new in the water)</text>
+  <rect x="40" y="135" width="38" height="110" fill="#7c6a55"/><text x="44" y="130" font-size="11" fill="#22303c">main bridge</text>
+  <rect x="200" y="178" width="90" height="24" rx="10" fill="#5a6a4a"/><text x="206" y="194" font-size="10" fill="#eee">barge (x 14)</text>
+  <rect x="455" y="140" width="20" height="15" fill="#8a6a44"/><rect x="455" y="225" width="20" height="15" fill="#8a6a44"/>
+  <line x1="465" y1="155" x2="465" y2="225" stroke="#ffd36b" stroke-width="2" stroke-dasharray="4 4"/>
+  <text x="480" y="216" font-size="11" fill="#ffd36b">the story's punt (x 28.3)</text>
+  <circle cx="526" cy="119" r="6" fill="#8d8f93"/><rect x="540" y="104" width="34" height="14" rx="6" fill="#6d4a2a"/>
+  <text x="440" y="96" font-size="11" fill="#22303c">the old cat and its rowboat</text>
+  <polyline points="375,299 361,254 310,245 169,245 91,264 54,263 52,119 91,120 130,130 509,131" fill="none" stroke="#7a5fa8" stroke-width="2" stroke-dasharray="5 4"/>
+  <circle cx="375" cy="299" r="5" fill="#7a5fa8"/><text x="250" y="232" font-size="11" fill="#7a5fa8">story path and supper plate (kept clear)</text>
+  <g fill="#c8a05a" stroke="#22303c"><rect x="180" y="271" width="26" height="22"/><rect x="252" y="307" width="26" height="22"/><rect x="333" y="273" width="26" height="22"/></g>
+  <text x="170" y="350" font-size="11" fill="#22303c">market stalls (1.2 m colliders)</text>
+  <circle cx="497" cy="335" r="6" fill="#4a6a5a"/>
+  <rect x="405" y="300" width="160" height="80" fill="none" stroke="#2a7a3a" stroke-width="2" stroke-dasharray="6 4"/>
+  <g stroke="#5b3d22" stroke-width="4"><line x1="418" y1="318" x2="454" y2="318"/><line x1="468" y1="318" x2="504" y2="318"/><line x1="518" y1="318" x2="554" y2="318"/></g>
+  <g fill="#c8ccd2"><rect x="422" y="320" width="4" height="10"/><rect x="432" y="320" width="4" height="10"/><rect x="476" y="320" width="4" height="10"/></g>
+  <text x="405" y="396" font-size="12" font-weight="bold" fill="#2a7a3a">NEW: 3 drying racks (x 25-34)</text>
+  <g fill="#e05a5a"><circle cx="412" cy="360" r="5"/><circle cx="558" cy="360" r="5"/></g>
+  <text x="405" y="412" font-size="11" fill="#b33">red: the two "calm" needs-two marks</text>
+  <g stroke="#22303c" fill="none" stroke-width="2"><path d="M440 290 l8 4 l8 -4"/><path d="M500 284 l8 4 l8 -4"/></g>
+  <rect x="100" y="400" width="80" height="44" fill="#7a6a58" stroke="#22303c"/><text x="106" y="426" font-size="11" fill="#fff">fish shed</text>
+  <circle cx="184" cy="482" r="6" fill="#d9a066"/><text x="194" y="486" font-size="11" fill="#22303c">fishmonger + crate (D1)</text>
+  <path d="M190 470 Q300 420 410 370" fill="none" stroke="#2a7a3a" stroke-width="2"/><text x="250" y="446" font-size="11" fill="#2a7a3a">carry, 3 fish (one quay, no bridge)</text>
+  <rect x="630" y="50" width="310" height="465" fill="#ffffff" stroke="#c9c2b6"/>
+  <g font-size="13" fill="#22303c">
+    <text x="644" y="76" font-weight="bold">"Mind the racks" (job D4)</text>
+    <text x="644" y="100">1 listen: gulls squabble on the racks</text>
+    <text x="644" y="122">2 sneak up: they flap to the bollards,</text>
+    <text x="660" y="140">unhurt (no hunt step)</text>
+    <text x="644" y="162">3 carry 3 fish from the crate by the</text>
+    <text x="660" y="180">fish shed to the empty hooks</text>
+    <text x="644" y="202">4 the fishmonger lights the lantern;</text>
+    <text x="660" y="220">a sprat for her</text>
+    <text x="644" y="252" font-weight="bold">Needs two (co-walk)</text>
+    <text x="644" y="276">the existing "calm" kind: one cat at</text>
+    <text x="644" y="294">each end of the racks; the gulls give up</text>
+    <text x="644" y="326" font-weight="bold">Budget (Docks row)</text>
+    <text x="644" y="350">about +900 triangles, merged</text>
+    <text x="644" y="368">+0 meshes, +0 casters, +0 draws</text>
+    <text x="644" y="386">start-up +0 (flag file about 0.2 kB)</text>
+    <text x="644" y="418" font-weight="bold">Save</text>
+    <text x="644" y="442">none: a new id in jobs.done, which</text>
+    <text x="644" y="460">the sanitizer already accepts</text>
+    <text x="644" y="494" fill="#6b4a12">Spot pinned by slice 1's plan test.</text>
+  </g>
+</svg>
+
+<!-- 3. VIEW: the racks at night at cat height -->
+<svg id="view" viewBox="0 0 960 540">
+  <defs>
+    <linearGradient id="nsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#26344a"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".9"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#nsky)"/>
+  <text x="20" y="28" font-size="18" font-weight="bold" fill="#e8edf3">Cat-height view at night: the racks after the job, lantern lit, gulls on the bollards</text>
+  <g fill="#18202c"><rect x="0" y="130" width="200" height="140"/><rect x="200" y="100" width="160" height="170"/><rect x="620" y="120" width="160" height="150"/><rect x="780" y="90" width="180" height="180"/></g>
+  <g fill="#ffcf73" opacity=".5"><rect x="40" y="160" width="12" height="9"/><rect x="240" y="130" width="12" height="9"/><rect x="660" y="150" width="12" height="9"/><rect x="820" y="120" width="12" height="9"/></g>
+  <rect x="0" y="270" width="960" height="270" fill="#3f4247"/>
+  <g stroke="#4c5056" stroke-width="2"><line x1="0" y1="330" x2="960" y2="330"/><line x1="0" y1="400" x2="960" y2="400"/><line x1="0" y1="480" x2="960" y2="480"/></g>
+  <g stroke="#7a5532" stroke-width="7" stroke-linecap="round">
+    <line x1="150" y1="420" x2="190" y2="250"/><line x1="230" y1="420" x2="190" y2="250"/>
+    <line x1="400" y1="420" x2="440" y2="250"/><line x1="480" y1="420" x2="440" y2="250"/>
+    <line x1="650" y1="420" x2="690" y2="250"/><line x1="730" y1="420" x2="690" y2="250"/>
+    <line x1="170" y1="262" x2="710" y2="262"/>
+  </g>
+  <g fill="#cfd6dc" stroke="#8b96a0">
+    <path d="M220 266 l7 50 l7 -50z"/><path d="M250 266 l7 50 l7 -50z"/><path d="M280 266 l7 50 l7 -50z"/><path d="M310 266 l7 50 l7 -50z"/><path d="M340 266 l7 50 l7 -50z"/>
+    <path d="M500 266 l7 50 l7 -50z"/><path d="M530 266 l7 50 l7 -50z"/><path d="M560 266 l7 50 l7 -50z"/><path d="M590 266 l7 50 l7 -50z"/>
+  </g>
+  <g fill="#f2f6f9" stroke="#ffd36b" stroke-width="2"><path d="M370 266 l7 50 l7 -50z"/><path d="M620 266 l7 50 l7 -50z"/><path d="M460 266 l7 50 l7 -50z"/></g>
+  <text x="372" y="345" font-size="13" fill="#ffd36b">the three fish she hung</text>
+  <line x1="440" y1="250" x2="440" y2="210" stroke="#2a1408" stroke-width="3"/><rect x="430" y="196" width="20" height="18" fill="#ffd36b"/><circle cx="440" cy="205" r="70" fill="url(#glow)"/>
+  <g fill="#22262c"><rect x="790" y="380" width="22" height="40" rx="6"/><rect x="860" y="390" width="22" height="34" rx="6"/></g>
+  <g fill="#eef1f3"><ellipse cx="801" cy="370" rx="16" ry="10"/><circle cx="812" cy="360" r="6"/><ellipse cx="871" cy="380" rx="16" ry="10"/><circle cx="882" cy="370" r="6"/></g>
+  <g fill="#e8a33a"><path d="M818 360 l8 2 l-8 2z"/><path d="M888 370 l8 2 l-8 2z"/></g>
+  <text x="760" y="446" font-size="13" fill="#e8edf3">gulls settle and watch</text>
+  <ellipse cx="560" cy="470" rx="34" ry="24" fill="#d98b3a"/><circle cx="590" cy="440" r="18" fill="#d98b3a"/><path d="M580 428 l4 -14 l7 12z M596 428 l5 -14 l4 14z" fill="#d98b3a"/><path d="M528 470 q-30 -10 -24 -40" stroke="#d98b3a" stroke-width="8" fill="none"/>
+  <g><rect x="90" y="380" width="34" height="70" rx="10" fill="#5a7a8a"/><circle cx="107" cy="366" r="15" fill="#e2b48c"/><rect x="88" y="410" width="38" height="12" fill="#e9e2d0"/></g>
+  <text x="40" y="474" font-size="13" fill="#e8edf3">the fishmonger (a Docks figure that exists)</text>
+  <text x="20" y="520" font-size="12" fill="#8ea0b6">The Docks' sky is near-black on purpose (src/world/docks.js:24): no aurora is added; the night is the Docks' own.</text>
+</svg>
+
+<script type="module">
+  const show = (name) => { for (const s of document.querySelectorAll('svg')) s.classList.toggle('on', s.id === name); };
+  window.__ready = true;
+  window.__shot = (name) => { show(name); return name; };
+  show('verdict');
+</script>
