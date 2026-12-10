@@ -17,10 +17,28 @@ import {
   YARD_COLLIDERS, MARKET_GOAL, SALTY, CAB, SHED, STACK, BARROW, SARDINE_CRATE, HOLES, CAN, BOX_AT, MOTHER_END, SALTY_COAT, SALTY_SCARS, VILLAGER_HOME, VILLAGER_AWAY,
 } from './docksdata.js';
 
+/** @typedef {{ x: number, z: number }} Pt */
+/** @typedef {ReturnType<typeof buildGull> & { phase: number, r: number, h: number, w: number }} Gull */
+/** @typedef {{ x: number, y?: number, z: number }} Pt3 */
+/** @typedef {import('three').Object3D} Obj */
+/** @typedef {{ id: string, mesh?: Obj }} KItem */
+/** @typedef {{ group: Obj, update: (dt: number) => void, dispose: () => void, walkTo: (p: Pt, speed?: number) => void, act: (a: string) => void, lookAt: (p: Pt3 | null) => void, faceTo: (p: Pt) => void, sit?: () => void }} KActor */
+/** @typedef {{ list?: KItem[], placeAt?: (id: string, x: number, z: number) => void, take?: (id: string) => void, showAt?: (id: string, x: number, z: number) => void, addHidden?: (o: object) => KItem | null }} KItems */
+/** @typedef {{ cat: { position: { x: number, y: number, z: number } }, carry?: { mouth?: { held?: { id?: string } | null }, items?: KItems }, areaData?: { colliders?: object[], boxes?: Pt[] }, race?: { group?: Obj } }} KSession */
+/** @typedef {{ session: KSession, scene: Obj, reduced?: boolean, groundY?: (x: number, z: number) => number, cues?: { play: (voice: string, at: Pt, o?: object) => unknown }, sparkle: { show: (id: string, at: Pt3) => void }, actorCtx?: object }} Kctx */
+/** @typedef {{ i: number, itemId?: string, actors: Map<string, KActor>, moverState?: { x: number, z: number, stopLeft: number } | null, watcher?: { state: () => { telling?: boolean } } }} KHandle */
+/** @typedef {{ itemAt: Pt, where: Pt }} KStep */
+/** @typedef {{ group: Obj, pose: (s: string) => void, lookAt: (p: Pt3 | null) => void, face: (p: Pt) => void, update: (dt: number) => void, dispose: () => void, poseT0?: number }} Poser */
+/** @typedef {{ scene: Obj, groundY: (x: number, z: number) => number, reduced?: boolean, session: KSession, cues?: Kctx['cues'], sparkle?: Kctx['sparkle'], cast?: { adopt?: (who: string) => { group: Obj, dispose?: () => void } | null } }} EndCtx */
+
+/** @param {number} v */
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
+/** @param {Pt} from @param {Pt} to */
 const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the cat and critter models face -z
+/** @param {Pt} a @param {Pt} b */
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const GULL_C = MARKET_GOAL; // the gulls circle low over the market yard
+/** @param {Kctx} k @param {number} x @param {number} z */
 const gy = (k, x, z) => (k.groundY ? k.groundY(x, z) : 0);
 
 // What the last hunt left behind: where the rat was caught, so the key drops there (null on a resumed walk: the key lies at the corner).
@@ -28,14 +46,17 @@ const LAST = { rat: /** @type {{ x: number, z: number } | null} */ (null) };
 export const resetDocksState = () => { LAST.rat = null; };
 
 // ---- actors -----------------------------------------------------------------------------------------------
+/** @param {Kctx} k @param {string | undefined} id */
 const heldNow = (k, id) => k.session?.carry?.mouth?.held?.id === id;
-const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((it) => it.id === id) ?? null;
+/** @param {Kctx} k @param {string | undefined} id */
+const itemOf = (k, id) => k.session?.carry?.items?.list?.find?.((/** @type {KItem} */ it) => it.id === id) ?? null;
 
 // A rat: a critter a bit bigger than life (it must read from across an alley), a key in its mouth when `key`, a little glint on the key.
 //   mode 'shy' (a hole's rat): pops its head out now and then with a squeak while the cat is within a few metres, and dives into its hole when she is close.
 //   mode 'peek' (the key rat in its hole): the same, but it never dives: it waits at the hole with the key glinting.
 //   any other mode: a plain rat the movers drive.
 /** @type {[number, number, number]} */ const IN_MOUTH = [0, 0.09, -0.2]; // the key, in the rat group's own frame: at the snout
+/** @param {{ scene?: Obj }} actorCtx @param {{ at?: Pt, yaw?: number, scale?: number, key?: boolean, route?: Pt[], speed?: number, mode?: string, hole?: Pt | null, phase?: number }} opts @param {Kctx} k */
 function makeRat(actorCtx, opts, k) {
   const base = createCritterActor(actorCtx, { type: 'rat', at: opts.at, yaw: opts.yaw ?? 0 });
   base.group.scale.setScalar(opts.scale ?? 2);
@@ -55,7 +76,7 @@ function makeRat(actorCtx, opts, k) {
   let leg = -1, puffT = 0;
   const trail = route || opts.mode === 'shy' || opts.mode === 'peek' ? [0, 1, 2].map(() => { const p = glowMesh(prismTris(8, 0.16, 0.12), 0xd2bd9a, 0); p.visible = false; actorCtx.scene?.add(p); return { p, age: -1 }; }) : [];
   const rawWalk = base.walkTo;
-  const runLeg = () => rawWalk(route[leg], opts.speed ?? 6);
+  const runLeg = () => rawWalk(/** @type {Pt[]} */ (route)[leg], opts.speed ?? 6);
   if (route) base.walkTo = () => { if (leg < 0) { leg = 0; runLeg(); } };
   const mode = opts.mode ?? 'plain';
   const home = { x: base.group.position.x, z: base.group.position.z };
@@ -102,15 +123,17 @@ function makeRat(actorCtx, opts, k) {
 
 // The kitten on the roof: a small cat that sits at the parapet and, when told to walk, scrambles down `route` (fire escape, crates, ground) and
 // then is gone: the kitten the cat picks up is the carry item lying where it landed (shown only once it has landed, so there are never two).
+/** @param {object} actorCtx @param {{ at?: Pt, yaw?: number, route?: (Pt & { y?: number, pause?: number })[], itemId?: string }} opts @param {Kctx} k */
 function makeKitten(actorCtx, opts, k) {
   const base = createCatActor(actorCtx, { breed: 'tabby', scale: 0.6, at: opts.at, yaw: opts.yaw ?? 0, name: 'dock-kitten' });
   const route = Array.isArray(opts.route) ? opts.route : null;
   let leg = -1, landed = false;
   const baseWalk = base.walkTo;
-  const walkLeg = () => baseWalk(route[leg], 2.4);
+  const walkLeg = () => baseWalk(/** @type {Pt[]} */ (route)[leg], 2.4);
   base.walkTo = (p, speed) => { if (!route) baseWalk(p, speed); else if (leg < 0) { base.group.visible = true; leg = 0; walkLeg(); } };
   let pause = 0, paused = false;
   const update = base.update;
+  /** @param {boolean} show */
   const settle = (show) => { const it = itemOf(k, opts.itemId); if (it?.mesh && !heldNow(k, opts.itemId)) it.mesh.visible = show; };
   base.update = (dt) => {
     update(dt);
@@ -136,6 +159,7 @@ function makeKitten(actorCtx, opts, k) {
 }
 
 // ---- step effects -------------------------------------------------------------------------------------------
+/** @param {Kctx} k @param {Obj} obj @param {Pt} spot @param {number} [yaw] */
 function placeProp(k, obj, spot, yaw = 0) {
   obj.position.set(spot.x, gy(k, spot.x, spot.z), spot.z);
   obj.rotation.y = yaw;
@@ -147,12 +171,14 @@ function placeProp(k, obj, spot, yaw = 0) {
 // They are solid: the walk's movement reads session.areaData.colliders every frame, so the footprints join that list while the props are out and
 // leave it with them. (The cosy box is not solid: she sits IN it.)
 const yard = {
+  /** @param {Kctx} k */
   enter(k) {
     const list = k.session?.areaData?.colliders;
     const mine = Array.isArray(list) ? YARD_COLLIDERS.map((c) => ({ ...c })) : [];
     if (Array.isArray(list)) list.push(...mine);
     return { list, mine, props: [placeProp(k, buildCrateStack(), STACK, 0.35), placeProp(k, buildBarrow(), BARROW, -0.55), placeProp(k, buildSardineCrate(), SARDINE_CRATE, 0.12)] };
   },
+  /** @param {{ list: object[], mine: object[], props: Obj[] }} h */
   exit(h) {
     h.props.forEach(freeProp);
     for (const c of h.mine) { const i = h.list.indexOf(c); if (i >= 0) h.list.splice(i, 1); }
@@ -160,6 +186,7 @@ const yard = {
 };
 
 // Three gulls wheeling over the shed: one picture that says "something is going on at the fish market".
+/** @param {{ t: number, reduced: boolean, k: Kctx, list: Gull[] }} h @param {number} dt */
 function flyGulls(h, dt) {
   if (!h.reduced) h.t += dt;
   for (const g of h.list) {
@@ -174,6 +201,7 @@ function flyGulls(h, dt) {
   }
 }
 const gulls = {
+  /** @param {Kctx} k */
   enter(k) {
     const list = [0, 1, 2].map((i) => {
       const gull = buildGull();
@@ -185,11 +213,13 @@ const gulls = {
     return h;
   },
   update: flyGulls,
+  /** @param {{ list: Gull[] }} h */
   exit(h) { h.list.forEach((g) => freeProp(g.group)); },
 };
 
 // The alley: three rat holes in the walls and a tin can lying in the middle. In the job's first step the can wobbles and rattles, puffing dust.
 const alley = {
+  /** @param {Kctx} k @param {KStep} step @param {KHandle} h */
   enter(k, step, h) {
     if (h.i === 0) LAST.rat = null;
     const holes = HOLES.map((o) => { const hole = buildHole(o.yaw); hole.position.set(o.x, gy(k, o.x, o.z), o.z); k.scene.add(hole); return hole; });
@@ -203,6 +233,7 @@ const alley = {
     });
     return { holes, can, puffs, t: 0, wobble: h.i === 0 && !k.reduced, reduced: !!k.reduced, k };
   },
+  /** @param {{ t: number, wobble: boolean, can: Obj, k: Kctx, puffs: { puff: ReturnType<typeof glowMesh>, phase: number }[] }} f @param {number} dt */
   update(f, dt) {
     f.t += dt;
     if (f.wobble) {
@@ -216,13 +247,17 @@ const alley = {
       p.puff.scale.setScalar(1 + u * 6);
     }
   },
+  /** @param {{ holes: Obj[], can: Obj, puffs: { puff: Obj }[] }} f */
   exit(f) { [...f.holes, f.can, ...f.puffs.map((p) => p.puff)].forEach(freeProp); },
 };
 
 // The key glints on the rat: the job sparkle follows it (a trail of twinkles that goes where it goes), and remembers where the hunt ended.
 const ratGlint = {
+  /** @param {Kctx} k @param {KStep} step @param {KHandle} h */
   enter(k, step, h) { return { k, h, every: 0, last: null, again: 0, rings: buildRings(k.scene, () => { const s = h.moverState; return s ? { x: s.x, z: s.z } : null; }, { reduced: k.reduced, every: 1e9, lift: 0.3 }) }; },
+  /** @param {{ rings: { dispose: () => void } }} f */
   exit(f) { f.rings.dispose(); },
+  /** @param {{ every: number, again: number, rings: ReturnType<typeof buildRings>, h: KHandle, k: Kctx }} f @param {number} dt */
   update(f, dt) {
     f.every -= dt;
     f.again -= dt;
@@ -239,13 +274,15 @@ const ratGlint = {
 // The key lands where the rat was caught (and the rat scampers off, unharmed). Until it is picked up the sparkle marks it; once it is in her mouth
 // the sparkle moves to the barge.
 const keyDrop = {
+  /** @param {Kctx} k @param {KStep} step @param {KHandle} h */
   enter(k, step, h) {
     const drop = LAST.rat ?? { x: step.itemAt.x, z: step.itemAt.z };
     const rat = createCritterActor(k.actorCtx, { type: 'rat', at: drop, yaw: yawTo(drop, k.session.cat.position) });
     rat.group.scale.setScalar(2);
     rat.walkTo({ x: drop.x + 3.4, z: drop.z - 4.8 }, 3.2);
-    return { k, step, h, drop, rat, placed: false, carried: false, t: 0 };
+    return { k, step, h, drop, rat, placed: false, carried: false, t: 0, base: /** @type {number | undefined} */ (undefined) };
   },
+  /** @param {{ k: Kctx, h: KHandle, step: KStep, drop: Pt, rat: { group: Obj, update: (dt: number) => void }, placed: boolean, carried: boolean, t: number, base?: number }} f @param {number} dt */
   update(f, dt) {
     f.t += dt;
     const { k, h } = f;
@@ -266,27 +303,33 @@ const keyDrop = {
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, f.step.where, 0.4)); }
     if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, atGround(k, f.drop)); } // dropped on the way
   },
+  /** @param {{ rat: { dispose: () => void } }} f */
   exit(f) { f.rat.dispose(); },
 };
 
 // The fishmonger's tell, made unmissable: a ring spreads from him each time he lifts his chin (the moment before he turns).
 const tell = {
+  /** @param {Kctx} k @param {KStep} step @param {KHandle} h */
   enter(k, step, h) {
     const rings = buildRings(k.scene, () => h.actors.get('monger')?.group?.position ?? null, { reduced: k.reduced, every: 1e9, lift: 1.6 });
     return { rings, h, was: false };
   },
+  /** @param {{ rings: ReturnType<typeof buildRings>, h: KHandle, was: boolean }} f @param {number} dt */
   update(f, dt) {
     const telling = !!f.h.watcher?.state().telling;
     if (telling && !f.was) f.rings.emit();
     f.was = telling;
     f.rings.update(dt);
   },
+  /** @param {{ rings: { dispose: () => void } }} f */
   exit(f) { f.rings.dispose(); },
 };
 
 // The game's own daily-race hoop can stand right on the key rat's route (a checkpoint at the plank bridge's south end): out of the way for the step.
 const hush = {
+  /** @param {Kctx} k */
   enter(k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
+  /** @param {{ g?: Obj, was: boolean | null }} f */
   exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 };
 
@@ -294,12 +337,14 @@ const hush = {
 
 // The barge, locked: its cabin door is shut and the lantern beside it is dark.
 const bargeLocked = {
+  /** @param {Kctx} k */
   enter(k) {
     const door = buildBargeDoor();
     const lantern = buildBargeLantern();
     k.scene.add(door, lantern.group);
     return { door, lantern, t: 0, reduced: !!k.reduced };
   },
+  /** @param {{ t: number, reduced: boolean, lantern: ReturnType<typeof buildBargeLantern> }} f @param {number} dt */
   update(f, dt) {
     f.t += dt;
     // the destination calls for her: the lantern swells and fades about once a second and the lock glints, so the barge is unmistakable
@@ -307,12 +352,15 @@ const bargeLocked = {
     f.lantern.lamp.material.opacity = 0.25 + 0.7 * pulse;
     f.lantern.glow.material.opacity = 0.4 * pulse;
   },
+  /** @param {{ door: Obj, lantern: ReturnType<typeof buildBargeLantern> }} f */
   exit(f) { freeProp(f.door); freeProp(f.lantern.group); },
 };
 
 // ---- the finish scenes ----------------------------------------------------------------------------------------------
 // A cat for a finish scene, posed by name ('follow', 'requestPet', 'sniff', 'groom') with its head aimed at a point. Step actors are gone by now.
+/** @param {EndCtx} ctx @param {{ coat?: unknown, scars?: unknown, breed?: string, scale?: number, at: Pt3, yaw?: number, t0?: number, pose?: string }} spec @returns {Poser} */
 export function poser(ctx, spec) {
+  /** @type {{ simple: boolean, style?: unknown, scars?: unknown }} */
   const opts = { simple: true };
   if (spec.coat) opts.style = spec.coat;
   if (spec.scars) opts.scars = spec.scars;
@@ -321,23 +369,29 @@ export function poser(ctx, spec) {
   group.position.set(spec.at.x, spec.at.y ?? ctx.groundY(spec.at.x, spec.at.z), spec.at.z);
   group.rotation.y = spec.yaw ?? 0;
   group.userData.noMerge = true;
-  group.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
+  group.traverse((/** @type {Obj & { isMesh?: boolean, castShadow?: boolean }} */ o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
   ctx.scene.add(group);
   let t = spec.t0 ?? 0, state = spec.pose ?? 'follow', look = /** @type {{ x: number, y: number, z: number } | null} */ (null), gone = false;
   return {
     group,
+    /** @param {string} s */
     pose(s) { state = s; },
+    /** @param {Pt3 | null} p */
     lookAt(p) { look = p ? { x: p.x, y: p.y ?? group.position.y + 0.4, z: p.z } : null; },
+    /** @param {Pt} p */
     face(p) { group.rotation.y = yawTo(group.position, p); },
+    /** @param {number} dt */
     update(dt) { if (gone) return; t += dt; animateCat(group, state, t, 0, ctx.reduced); aimHead(group, look, dt, state, 0); },
     dispose() { if (gone) return; gone = true; freeProp(group); },
   };
 }
 
 // The same, around a cat group a step already has (an adopted cast member): its own actor is no longer ticked, so this drives its pose.
+/** @param {EndCtx} ctx @param {{ group: Obj, dispose?: () => void }} actor @returns {Poser} */
 export function posedActor(ctx, actor) {
   const group = actor.group;
   let t = 0, state = 'follow', look = /** @type {{ x: number, y: number, z: number } | null} */ (null);
+  /** @type {Poser} */
   const w = {
     group,
     pose(s) { state = s; },
@@ -348,9 +402,11 @@ export function posedActor(ctx, actor) {
   };
   return w;
 }
+/** @param {EndCtx} ctx @param {string} who @param {() => Poser} make */
 export const castOr = (ctx, who, make) => { const a = ctx.cast?.adopt?.(who); return a ? posedActor(ctx, a) : make(); };
 
 // D1: Old Salty eats the sardine, purrs and gives a slow blink.
+/** @param {EndCtx} ctx */
 function eatsEnding(ctx) {
   const { reduced, session, cues, scene } = ctx;
   const cat = session.cat.position;
@@ -370,6 +426,7 @@ function eatsEnding(ctx) {
   let t = 0, purred = false;
   if (reduced) fish.visible = false;
   return {
+    /** @param {number} dt */
     update(dt) {
       t += dt;
       if (!reduced) {
@@ -387,6 +444,7 @@ function eatsEnding(ctx) {
 }
 
 // D2: the barge door swings open, the lantern lights, and a cosy box turns up on the quay (it stays for the rest of the walk: she can sit in it).
+/** @param {EndCtx} ctx */
 function bargeEnding(ctx) {
   const { reduced, cues, sparkle, session, scene } = ctx;
   const door = buildBargeDoor();
@@ -400,13 +458,14 @@ function bargeEnding(ctx) {
   if (made && made.mesh !== boxMesh) freeProp(boxMesh); // an earlier walk's ending already made it
   let t = 0, shown = false, chimed = 0;
   const ground = ctx.groundY(BOX_AT.x, BOX_AT.z);
+  /** @param {number} u @param {number} lit @param {number} pop */
   const apply = (u, lit, pop) => {
     door.rotation.y = Math.PI - 1.7 * u;
     room.panel.material.opacity = 0.95 * u;
     room.cushion.visible = u > 0.5;
     lantern.lamp.material.opacity = 0.2 + 0.75 * lit;
     lantern.glow.material.opacity = 0.32 * lit;
-    const it = items?.list?.find?.((i) => i.id === boxId);
+    const it = items?.list?.find?.((/** @type {KItem} */ i) => i.id === boxId);
     if (pop > 0 && !shown) {
       shown = true;
       items?.showAt?.(boxId, BOX_AT.x, BOX_AT.z);
@@ -418,6 +477,7 @@ function bargeEnding(ctx) {
   };
   apply(reduced ? 1 : 0, reduced ? 1 : 0, reduced ? 1 : 0);
   return {
+    /** @param {number} dt */
     update(dt) {
       t += dt;
       if (!reduced) {
@@ -435,6 +495,7 @@ function bargeEnding(ctx) {
 }
 
 // D3: the mother cat grooms her kitten, who nuzzles in.
+/** @param {EndCtx} ctx */
 function nuzzleEnding(ctx) {
   const { reduced } = ctx;
   ctx.session.carry?.items?.take?.('docks-kitten'); // the kitten she set down is these two's now
@@ -452,6 +513,7 @@ function nuzzleEnding(ctx) {
   let t = 0;
   if (reduced) mother.pose('groom');
   return {
+    /** @param {number} dt */
     update(dt) {
       t += dt;
       if (!reduced) {
@@ -469,8 +531,9 @@ function nuzzleEnding(ctx) {
 
 // The Docks' quest-giving villager, ADOPTED for the kitten job: her mesh walks off the warehouse crates (her spawn definition and her place in critter list are never
 // changed), and she is put back where she was found when the job ends or is left. Her E prompt measures from her figure, so it follows her. Null if she is not there.
+/** @param {object} actorCtx @param {object} opts @param {Kctx} k */
 export function makeVillagerAway(actorCtx, opts, k) {
-  const find = () => { let g = null; k.scene?.traverse?.((o) => { if (!g && o.isGroup && o.userData?.people && Math.hypot(o.position.x - VILLAGER_HOME.x, o.position.z - VILLAGER_HOME.z) < 0.6) g = o; }); return g; };
+  const find = () => { let g = /** @type {Obj | null} */ (null); k.scene?.traverse?.((/** @type {Obj & { isGroup?: boolean }} */ o) => { if (!g && o.isGroup && o.userData?.people && Math.hypot(o.position.x - VILLAGER_HOME.x, o.position.z - VILLAGER_HOME.z) < 0.6) g = o; }); return g; };
   const a = createAdoptActor(actorCtx, { find }, k);
   a?.walkTo(VILLAGER_AWAY, 1.6);
   return a;

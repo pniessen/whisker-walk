@@ -11,9 +11,18 @@
 
 export const CUE_VOICES = ['mew', 'rattle', 'gull', 'bubble', 'squeak', 'call', 'chime', 'thump', 'snore'];
 
+/** @typedef {AudioNode & { stop?: () => void }} TNode */
+/** @typedef {(n: TNode) => void} Track */
+/** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {{ nodes: TNode[], end: number }} Shot */
+/** @typedef {{ f0: number, f1: number, f2: number, filt0: number, filt1: number, dur: number, amp: number, q?: number }} VocalSpec */
+/** @typedef {{ ac: AudioContext, voice: string, pitch: number, at: XZ, loop: boolean, every: number, volume: number, loud: number, pan: StereoPannerNode, gain: GainNode, shots: Shot[], nextAt: number, pending: boolean, dead: boolean }} Cue */
+
+/** @param {number} v @param {number} lo @param {number} hi */
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 // -1 hard left .. +1 hard right, 0 straight ahead or behind (or on top of us).
+/** @param {XZ} listener @param {number} yaw @param {XZ} at */
 export function panFor(listener, yaw, at) {
   const dx = at.x - listener.x;
   const dz = at.z - listener.z;
@@ -25,6 +34,7 @@ export function panFor(listener, yaw, at) {
 }
 
 // 1 inside `near`, 0 beyond `far`, a smooth fall between.
+/** @param {number} dist @param {number} [near] @param {number} [far] */
 export function gainFor(dist, near = 3, far = 45) {
   if (!(dist > near)) return 1;
   if (dist >= far) return 0;
@@ -35,6 +45,7 @@ export function gainFor(dist, near = 3, far = 45) {
 const VOICE_LEN = 0.8; // seconds, the longest any voice runs
 
 // Each voice builder gets (ac, out, t0, track) and returns its length in seconds.
+/** @param {AudioContext} ac @param {AudioNode} out @param {number} t0 @param {number} peak @param {number} dur @param {number} [attack] */
 function env(ac, out, t0, peak, dur, attack = 0.02) {
   const g = ac.createGain();
   g.gain.setValueAtTime(0.0001, t0);
@@ -44,6 +55,7 @@ function env(ac, out, t0, peak, dur, attack = 0.02) {
   return g;
 }
 
+/** @param {AudioContext} ac @param {Track} track @param {OscillatorType} type @param {number} f0 @param {number | null} f1 @param {number} t0 @param {number} dur @param {AudioNode} dest */
 function osc(ac, track, type, f0, f1, t0, dur, dest) {
   const o = ac.createOscillator();
   o.type = type;
@@ -56,6 +68,7 @@ function osc(ac, track, type, f0, f1, t0, dur, dest) {
   return o;
 }
 
+/** @param {AudioContext} ac @param {Track} track @param {number} t0 @param {number} dur @param {AudioNode} dest */
 function noise(ac, track, t0, dur, dest) {
   const len = Math.max(1, Math.floor(ac.sampleRate * dur));
   const buf = ac.createBuffer(1, len, ac.sampleRate);
@@ -70,6 +83,7 @@ function noise(ac, track, t0, dur, dest) {
   return src;
 }
 
+/** @param {AudioContext} ac @param {Track} track @param {BiquadFilterType} type @param {number} freq @param {number} q @param {AudioNode} dest */
 function band(ac, track, type, freq, q, dest) {
   const f = ac.createBiquadFilter();
   f.type = type;
@@ -81,6 +95,7 @@ function band(ac, track, type, freq, q, dest) {
 }
 
 // A vowel-ish animal note: saw -> bandpass -> envelope.
+/** @param {AudioContext} ac @param {AudioNode} out @param {number} t0 @param {Track} track @param {VocalSpec} spec */
 function vocal(ac, out, t0, track, { f0, f1, f2, filt0, filt1, dur, amp, q = 4 }) {
   const g = env(ac, out, t0, amp, dur, 0.04);
   track(g);
@@ -93,6 +108,7 @@ function vocal(ac, out, t0, track, { f0, f1, f2, filt0, filt1, dur, amp, q = 4 }
   return dur;
 }
 
+/** @type {Record<string, (ac: AudioContext, out: AudioNode, t0: number, track: Track, p?: number) => number>} */
 const VOICES = {
   // a small kitten: high and thin, short
   mew: (ac, out, t0, track) => vocal(ac, out, t0, track, { f0: 760, f1: 1250, f2: 900, filt0: 1500, filt1: 2800, dur: 0.38, amp: 0.2, q: 5 }),
@@ -173,11 +189,16 @@ const VOICES = {
 const NOOP_HANDLE = Object.freeze({ stop() {}, setLoud() {} });
 const SMOOTH = 0.05; // seconds, time constant for pan/gain changes
 
+/** @param {AudioNode} n */
 function disconnectQuietly(n) {
   try { n.disconnect(); } catch { /* already gone */ }
 }
 
-export function createCueSounds(audio) {
+/** @typedef {{ isMuted?: () => boolean, getContext?: () => AudioContext | null, getMaster?: () => AudioNode | null }} AudioLike */
+/** @param {unknown} audioArg */
+export function createCueSounds(audioArg) {
+  const audio = /** @type {AudioLike | null | undefined} */ (audioArg);
+  /** @type {Set<Cue>} */
   const cues = new Set();
   let last = /** @type {{ pos: { x: number, z: number }, yaw: number } | null} */ (null); // { pos, yaw } from the latest update()
   let disposed = false;
@@ -191,6 +212,7 @@ export function createCueSounds(audio) {
     return { ac, master };
   }
 
+  /** @param {Cue} cue @param {boolean} instant */
   function aim(cue, instant) {
     if (!last) return;
     const { ac } = cue;
@@ -208,14 +230,18 @@ export function createCueSounds(audio) {
     }
   }
 
+  /** @param {Cue} cue */
   function trigger(cue) {
     const t0 = cue.ac.currentTime;
+    /** @type {TNode[]} */
     const nodes = [];
+    /** @type {Track} */
     const track = (n) => { nodes.push(n); };
     const len = Math.min(VOICES[cue.voice](cue.ac, cue.gain, t0, track, cue.pitch), VOICE_LEN);
     cue.shots.push({ nodes, end: t0 + len + 0.1 });
   }
 
+  /** @param {Cue} cue @param {number} now @param {boolean} all */
   function reap(cue, now, all) {
     cue.shots = cue.shots.filter((s) => {
       if (!all && s.end > now) return true;
@@ -227,6 +253,7 @@ export function createCueSounds(audio) {
     });
   }
 
+  /** @param {Cue} cue */
   function kill(cue) {
     if (cue.dead) return;
     cue.dead = true;
@@ -237,7 +264,9 @@ export function createCueSounds(audio) {
   }
 
   return {
-    play(voice, at, { loop = false, every = 2.5, volume = 1, pitch = 1 } = {}) { // pitch: only the chime has one
+    /** @param {string} voice @param {object} atArg @param {{ loop?: boolean, every?: number, volume?: number, pitch?: number }} [opts] */
+    play(voice, atArg, { loop = false, every = 2.5, volume = 1, pitch = 1 } = {}) { // pitch: only the chime has one
+      const at = /** @type {XZ} */ (atArg);
       if (!VOICES[voice] || !at) return NOOP_HANDLE;
       const u = usable();
       if (!u) return NOOP_HANDLE;
@@ -258,10 +287,12 @@ export function createCueSounds(audio) {
       }
       return {
         stop() { kill(cue); },
+        /** @param {number} k */
         setLoud(k) { cue.loud = Math.max(0, Number(k) || 0); aim(cue, false); },
       };
     },
 
+    /** @param {XZ} listenerPos @param {number} yaw */
     update(listenerPos, yaw) {
       if (disposed || !listenerPos) return;
       last = { pos: { x: listenerPos.x, z: listenerPos.z }, yaw: yaw || 0 };
