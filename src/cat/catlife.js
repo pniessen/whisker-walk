@@ -9,6 +9,7 @@ import { installIdleLife } from './idlelife.js';
 import { headLife } from './headlife.js';
 import { tailLife } from './taillife.js';
 import { askPet } from './askpet.js';
+import { whiskerLife } from './whiskerlife.js';
 import { swimLook } from './swimpose.js';
 import { sitMove } from './sitdown.js';
 
@@ -18,6 +19,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   headLife(cat, state, t, moveSpeed, reducedMotion); // first: whom she looks at says whether the tail greets
   tailLife(cat, state, t, moveSpeed, reducedMotion);
   askPet(cat, state, t, reducedMotion); // the sitting cat that asks to be petted tilts her head and lifts a paw (cat/askpet.js)
+  whiskerLife(cat, state, t, reducedMotion); // the whiskers fan forward to sniff and stalk, lie back when scared (cat/whiskerlife.js)
   sitMove(cat, state, t, moveSpeed, reducedMotion); // last: it draws the change between standing and sitting over the pose
 }
 
