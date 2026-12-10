@@ -8,6 +8,7 @@
 // with a steady intensity; reduced motion stands the flakes and the glints still; the low rungs draw half.
 // =============================================================================
 
+import { createSnowvilleFade } from './snowvillefade.js';
 import * as b from './builder.js';
 import { withLocalUuids } from './localuuids.js';
 import * as P from './snowvilleplan.js';
@@ -50,7 +51,9 @@ export function build(scene, opts = {}) {
     drawBeauty(kit, M, { low }); // V8: shrubs, woodpiles, crates, icicles, wreaths, pennants and the far ridge
     ST.b?.draw?.(kit, M, { low }); // the pond and its ice, the sled hill, the hearth, the Great Fir and the burrow (milestone V5, in the merged buckets)
     ST.c?.draw?.(kit, M, { low }); // the snowmobile's ring, marks, garage and bench (round four, stage c, in the merged buckets)
-    for (const m of kit.meshes()) scene.add(m);
+    const fade = createSnowvilleFade(); // a cottage between the camera and the cat steps out of the way (viewfade.js)
+    for (const m of kit.meshes(fade.mark)) scene.add(m);
+    fade.attach();
     const door = createDoorLight(M.glow, archDoor(P.ARCH)); // the way home's sheet of light steps aside for her (doorlight.js)
     scene.add(K.drawLight()); // the place's one real light (the brazier's)
     const area = {
