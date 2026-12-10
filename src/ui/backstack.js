@@ -26,13 +26,13 @@ export const SETTLE_MS = 1000;
 
 // An entry's place in the stack, read from its state: 0 for the page's own
 // entry (or anything that is not ours).
-export function posOf(state) {
-  const n = state && typeof state === 'object' ? state[BACK_KEY] : 0;
+export function posOf(/** @type {unknown} */ state) {
+  const n = state && typeof state === 'object' ? /** @type {Record<string, number>} */ (state)[BACK_KEY] : 0;
   return Number.isInteger(n) && n > 0 ? n : 0;
 }
 
 const MAX_DEPTH = 8;
-function wanted(depth) {
+function wanted(/** @type {() => unknown} */ depth) {
   let n = 0;
   try { n = Number(depth()); } catch { n = 0; }
   return Number.isFinite(n) && n > 0 ? Math.min(MAX_DEPTH, Math.floor(n)) : 0;
@@ -48,7 +48,7 @@ export function createBackStack({ hist, depth, closeTop, later = () => null, can
   let dead = !hist || typeof hist.pushState !== 'function' || typeof hist.go !== 'function';
   let pos = 0;       // how many of our entries are under the current one
   let waiting = 0;   // steps back we asked for whose popstate has not arrived
-  let timer = null;
+  let timer = /** @type {unknown} */ (null);
   if (!dead) {
     // A reload on one of our entries: they are still there, with nothing open.
     // The first sync() steps back over them.
@@ -90,7 +90,7 @@ export function createBackStack({ hist, depth, closeTop, later = () => null, can
     }
   }
 
-  function onPop(state) {
+  function onPop(/** @type {unknown} */ state) {
     if (dead) return;
     const at = posOf(state);
     if (waiting) {
@@ -175,11 +175,11 @@ export function attachBackStack({ win, depth, closeTop, escape = null, pollMs = 
     hist,
     depth,
     closeTop,
-    later: (fn, ms) => win.setTimeout(fn, ms),
-    cancel: (h) => win.clearTimeout(h),
+    later: (/** @type {() => void} */ fn, /** @type {number} */ ms) => win.setTimeout(fn, ms),
+    cancel: (/** @type {number} */ h) => win.clearTimeout(h),
   });
   if (stack.dead || typeof win?.addEventListener !== 'function') return stack;
-  win.addEventListener('popstate', (e) => stack.onPop(e.state));
+  win.addEventListener('popstate', (/** @type {PopStateEvent} */ e) => stack.onPop(e.state));
   // A tap is what opens and closes most layers: match history right after its
   // handlers have run. The slow tick catches the rest (a card that came up by
   // itself, a walk that began when a friend pressed Start).
@@ -190,7 +190,7 @@ export function attachBackStack({ win, depth, closeTop, escape = null, pollMs = 
   if (escape) {
     // Capture phase: the layer closes once, here, before a card's own Escape
     // handler (which then finds itself already closed).
-    win.addEventListener('keydown', (e) => {
+    win.addEventListener('keydown', (/** @type {import('../types/domevent.js').TargetEvent<KeyboardEvent>} */ e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target?.tagName === 'SELECT') return; // Escape there closes its list
       let closed = false;

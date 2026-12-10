@@ -9,7 +9,7 @@ import { note } from '../diagnostics.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 import { tvState } from '../tvseam.js';
 
-export function createHomeSettingsView(ctx) {
+export function createHomeSettingsView(/** @type {import('../types/ui-home.js').HomeCtx} */ ctx) {
   const { P, H } = ctx;
   const S = /** @type {ReturnType<typeof import('./homebasestate.js').createHomeState>} */ (ctx.S);
   const { album, canBuzz, getIsTouch, players, progression, reducedNow, reload, rooms, settings, sync } = P;
@@ -85,14 +85,14 @@ export function createHomeSettingsView(ctx) {
     } catch { return ''; }
   };
   /** @param {boolean} back */
-  const openFresh = (back) => import('./freshcat.js')
+  const openFresh = (/** @type {boolean} */ back) => import('./freshcat.js')
     .then((m) => m[back ? 'openBack' : 'open']({ ...H.catApi, progression, album, reload, doc: document, storage: () => globalThis.localStorage, rooms: () => rooms?.getState?.(), notice: H.showNotice, reduced: reducedNow }))
     .catch((err) => note('ui', err));
 
   // More than one player on this device (src/players.js): New player (now in the My cat sheet) keeps this player exactly as is and
   // starts a brand-new one; Switch player lists everyone on the device, tap to switch. Both only write the
   // small player list and reload (New player is in the My cat sheet). Hidden when the page could not set up its own storage per player.
-  const playerList = () => (players ? listPlayers(players.raw, { saveKey: players.saveKey, nameOf: (id) => CATALOG.cats[id]?.name ?? null }) : []);
+  const playerList = () => (players ? listPlayers(players.raw, { saveKey: players.saveKey, nameOf: (/** @type {string} */ id) => CATALOG.cats[/** @type {keyof typeof CATALOG.cats} */ (id)]?.name ?? null }) : []);
   function playersHtml() {
     if (!players) return '';
     const list = playerList();
@@ -103,7 +103,7 @@ export function createHomeSettingsView(ctx) {
     return rows ? `<h3 class="hb-players-title">Players on this device</h3>${rows}` : '';
   }
   /** @param {string} id */
-  function switchPlayerTo(id) {
+  function switchPlayerTo(/** @type {string} */ id) {
     if (!players || !setActive(players.raw, id)) { H.showNotice?.('Could not switch players here. Nothing was changed.'); return; }
     reload();
   }

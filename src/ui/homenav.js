@@ -16,7 +16,7 @@ import { renderStartButtonHtml } from './colonypanel.js';
 import { sheets, loadSheetKit, frameMap } from './sheetseam.js';
 import { note, track } from '../diagnostics.js';
 
-export function createHomeNav(ctx) {
+export function createHomeNav(/** @type {import('../types/ui-home.js').HomeCtx} */ ctx) {
   const { P, H } = ctx;
   const S = /** @type {ReturnType<typeof import('./homebasestate.js').createHomeState>} */ (ctx.S);
   const { getIsTouch, homeVisible, onMapSound, onOpenDen, onVisitDen, progression, reducedNow, rooms, root, settings, sync, toast } = P;
@@ -28,7 +28,7 @@ export function createHomeNav(ctx) {
     registerMap(null);
     try { pan?.detach?.(); } catch { /* the map is gone anyway */ }
   }
-  function attachWorldMap(s) {
+  function attachWorldMap(/** @type {import('../types/save.js').State} */ s) {
     if (walkDoor.on()) { walkDoor.mount(); return; } const kit = sheets.kit; if (S.openSheet !== 'places') return; if (!kit) { const model = worldMapModel(s, CATALOG); S.mapView = frameMap(root.querySelector?.('.wm-frame'), WORLD_VIEW, tapTargets(model), focusOf(model), S.mapView) ?? S.mapView; loadSheetKit().then(() => { if (S.shown && S.openSheet === 'places' && !S.mapPan) attachWorldMap(s); }, (err) => note('ui', err)); return; } // the pan arrives a moment after the map is drawn
     try {
       const model = worldMapModel(s, CATALOG);
@@ -68,15 +68,15 @@ export function createHomeNav(ctx) {
     S.dressing = createDressingRoom({
       progression, catalog: CATALOG, stage: S.stage, sync, thumbs: S.thumbs, getIsTouch,
       onChange: H.render,
-      onOpenSheet: (id) => setSheet(id),
+      onOpenSheet: (/** @type {string} */ id) => setSheet(id),
       onProfileChange: () => rooms?.retrackProfile?.(),
       onCatSaved: () => rooms?.pushProfileNow?.(),
       // Spending paw points asks first ("Get it?"), on the same card as Start over.
-      confirmSpend: (opts) => H.confirmCard.ask(opts),
+      confirmSpend: (/** @type {Parameters<typeof H.confirmCard.ask>[0]} */ opts) => H.confirmCard.ask(opts),
       // Change place: a place she can walk is picked and she is back home with
       // its card; a locked or unaffordable one stays, but answers the tap: it
       // wobbles (the render this tap causes) and one line says what is missing.
-      onPlaced: (id, outcome) => {
+      onPlaced: (/** @type {string} */ id, /** @type {unknown} */ outcome) => {
         if (outcome) {
           if (S.openSheet === 'places') { S.openSheet = null; S.backTo = null; }
           return;
@@ -109,7 +109,7 @@ export function createHomeNav(ctx) {
 
   // The 🏠 My den button beside Start (den shop UX M4): opens the den sheet, no walk. Not in a
   // room (the den never joins one) and not on the Play together sheet's dock.
-  function denButtonHtml(roomState) {
+  function denButtonHtml(/** @type {ReturnType<typeof rooms.getState>} */ roomState) {
     if (roomState || S.openSheet === 'together') return '';
     return '<button id="btn-my-den" class="dr-together dr-den" type="button" aria-label="My den">'
       + '<span aria-hidden="true">🏠</span><span class="dr-together-words" aria-hidden="true">My den</span></button>';
@@ -123,9 +123,9 @@ export function createHomeNav(ctx) {
   // "I already have a cat" (cat login M5.2): a small link under Start on a device that has never been played
   // and is not linked to a cloud save (a brand-new iPad on day one). It goes straight to the Load cat box.
   // Drawing it asks nothing of the network. Gone once there is any progress, a link, or a guided walk begun.
-  function haveCatHtml(roomState) {
+  function haveCatHtml(/** @type {ReturnType<typeof rooms.getState>} */ roomState) {
     if (roomState || S.dressing?.ui?.wardrobe || !sync?.available) return '';
-    const s = progression.state;
+    const s = /** @type {import('../types/save.js').State & { movedFromLegacy?: boolean }} */ (progression.state);
     try {
       if (sync.getCode?.()) return '';
       if (s.tutorial?.first !== null || s.points > 0 || s.lifetimePoints > 0 || Object.values(s.walks ?? {}).some((n) => n > 0)) return '';
@@ -148,12 +148,12 @@ export function createHomeNav(ctx) {
   }
 
   // Start ("Explore the Reef"), with My den beside it. Play together is a Menu tile only.
-  function startRowHtml(roomState) {
+  function startRowHtml(/** @type {ReturnType<typeof rooms.getState>} */ roomState) {
     return `<div class="dr-start-row">${denButtonHtml(roomState)}${renderStartButtonHtml(roomState, { as: startAs(), gettingReady: S.gettingReady, place: startPlace() })}</div>`;
   }
   let grownupsBackTo = /** @type {string | null} */ (null);
   let journalBackTo = /** @type {string | null} */ (null); // where the Journal's own Back goes while My clan (opened from it) is on top
-  function backTargetFor(next, prev) {
+  function backTargetFor(/** @type {string | null} */ next, /** @type {string | null} */ prev) {
     if (!next || next === 'menu' || next === 'places') return null;
     if (prev === 'grownups' && GROWNUP_SHEETS.includes(next)) return 'grownups';
     if ((prev === 'settings' || prev === 'controls') && next === 'code') return prev; // the Gift code door inside Advanced settings
@@ -165,7 +165,7 @@ export function createHomeNav(ctx) {
     return prev === 'menu' ? 'menu' : null;
   }
   /** @param {string | null} id */
-  function setSheet(id) {
+  function setSheet(/** @type {string | null} */ id) {
     const want = resolveSheet(id);
     const next = want && availableSheets().includes(want) ? want : null;
     const prev = S.openSheet;
@@ -209,7 +209,7 @@ export function createHomeNav(ctx) {
   // opened is one more than For grown-ups (three from the Menu); the visit
   // celebration and the welcome line are not layers (they go by themselves).
   /** @param {string | null} to @returns {number} */
-  function sheetLayers(to) {
+  /** @param {string | null} to @returns {number} */ function sheetLayers(to) {
     if (to === 'menu') return 2;
     if (to === 'grownups') return 1 + sheetLayers(grownupsBackTo);
     if (to === 'journal') return 1 + sheetLayers(journalBackTo);

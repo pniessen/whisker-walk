@@ -30,10 +30,10 @@ export function createControls(d) {
   // (ui/buttonwords.js): counted here, when a button does its thing in a walk.
   const buttonUses = createButtonUses(storage);
   const touchUI = createTouchUI(document.getElementById('hud'), {
-    onMove: (/** @type {never} */ v) => player.setTouchMove(v),
+    onMove: (/** @type {Parameters<import('../types/ui-home.js').TouchCallbacks['onMove']>[0]} */ v) => player.setTouchMove(v),
     onOrbit: (/** @type {number} */ dx, /** @type {number} */ dy) => player.addOrbit(dx, dy),
-    onKick: (/** @type {never} */ v) => player.setKick(v), // the touch kick button held (the Reef; the button is the pounce slot)
-    onAction: (/** @type {never} */ name) => {
+    onKick: (/** @type {boolean} */ v) => player.setKick(v), // the touch kick button held (the Reef; the button is the pounce slot)
+    onAction: (/** @type {string} */ name) => {
       // The challenge pill (Fight! / Back off) is E and Q on a keyboard: Square and Circle on a pad.
       if (answerChallenge(getSession()?.clanFight, name) || flowPress(getSession()?.clanFight, 'touch', name)) return;
       const zoomDir = zoomActionDir(name);

@@ -5,7 +5,7 @@ import { loadSheetKit } from './sheetseam.js';
 import { note } from '../diagnostics.js';
 import { BIRTHDAY_EVENT } from '../giftevents.js';
 
-export function createSettingsClicks(ctx) {
+export function createSettingsClicks(/** @type {import('../types/ui-home.js').HomeHandlerCtx} */ ctx) {
   const { progression, rooms, sync, onlineDelete, cloud, settings, onSettingsChange, onTvChange, colonySync, onAudioWake, getIsTouch, reload, family, onWordsChange, S, root, party, partyOn, playBirthdaySong, settingsAdv, cl, kitNow, roleUi, catApi, loadCatlogin, onlineDeleteBlocked, confirmCard, render, back } = ctx;
 
   /** @param {import('../types/domevent.js').TargetEvent<PointerEvent>} e */
@@ -24,7 +24,7 @@ export function createSettingsClicks(ctx) {
           cl.busy = true; S.deleting = true; S.deleteMsg = null; cl.status = null; cl.error = null; render();
           let res;
           try {
-            res = await onlineDelete.run();
+            res = /** @type {Parameters<NonNullable<typeof import('./sheetseam.js').sheets.kit>['onlineDeleteMessage']>[0]} */ (await onlineDelete.run());
           } catch (err) {
             note('cloud', err);
             res = { outcome: 'offline' };
@@ -120,7 +120,7 @@ export function createSettingsClicks(ctx) {
     render();
     let res;
     try {
-      res = await (S.redeemer ??= (await loadSheetKit()).createRedeemer({ progression, family })).redeem(S.redeemText);
+      res = /** @type {{ kind: string, events?: unknown, confetti?: boolean }} */ (await (S.redeemer ??= (await loadSheetKit()).createRedeemer({ progression, family })).redeem(S.redeemText));
     } catch {
       res = { kind: 'unsupported' };
     }

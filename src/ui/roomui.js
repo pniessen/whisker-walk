@@ -22,7 +22,7 @@ export function rosterChipHtml(p, room, myId) {
 
 // What she typed in the room-code box, joined: the code is made of capitals only (spaces and dashes are
 // dropped, so "abc def" works). Returns { ok, error }: error is a gentle line for the home base, or null.
-export async function joinTypedRoom(rooms, text) {
+export async function joinTypedRoom(/** @type {{ join(code: string): Promise<{ ok: boolean, reason?: string }> }} */ rooms, /** @type {unknown} */ text) {
   const code = normalizeRoomCode(text);
   if (code.length !== ROOM_CODE_LENGTH) return { ok: false, error: `Enter the ${ROOM_CODE_LENGTH}-character room code.` };
   const res = await rooms.join(code);

@@ -11,8 +11,8 @@ import { BIRTHDAY_EVENT, eventWindowOpen } from '../giftevents.js';
 
 // The name on the banner: the cat she is playing as (her own cat's name, or
 // the ready-made cat's), never her friend name, which may be her own.
-export function partyCatName(state, catalog) {
-  const eq = state?.equipped ?? {};
+export function partyCatName(/** @type {Partial<import('../types/save.js').State> | null | undefined} */ state, /** @type {{ cats: Record<string, { name: string }> }} */ catalog) {
+  const eq = /** @type {Partial<import('../types/save.js').Equipped>} */ (state?.equipped ?? {});
   if (typeof eq.custom === 'string' && Array.isArray(state?.customCats)) {
     const mine = state.customCats.find((c) => c && c.id === eq.custom);
     if (mine && typeof mine.name === 'string' && mine.name) return mine.name;
@@ -21,12 +21,12 @@ export function partyCatName(state, catalog) {
   return id ? catalog.cats[id].name : 'kitty';
 }
 
-export function partyBannerText(catName) {
+export function partyBannerText(/** @type {string | null | undefined} */ catName) {
   return phrase('party.banner', String(catName ?? ''));
 }
 
 // The party is on while the save has the birthday and its window is open.
-export function birthdayPartyOn(progression, now = new Date()) {
+export function birthdayPartyOn(/** @type {{ hasEvent?: (id: string) => boolean } | null | undefined} */ progression, now = new Date()) {
   try {
     return !!progression?.hasEvent?.(BIRTHDAY_EVENT) && eventWindowOpen(BIRTHDAY_EVENT, now);
   } catch {
@@ -36,7 +36,7 @@ export function birthdayPartyOn(progression, now = new Date()) {
 
 // The wrapped present waits on home while the party is on and this save has
 // not opened it (progression.presentWaiting: owning its kitten is opening it).
-export function presentDue(progression, now = new Date()) {
+export function presentDue(/** @type {{ hasEvent?: (id: string) => boolean, presentWaiting?: (id: string) => unknown } | null | undefined} */ progression, now = new Date()) {
   try {
     return birthdayPartyOn(progression, now) && !!progression?.presentWaiting?.(BIRTHDAY_EVENT);
   } catch {
@@ -72,15 +72,15 @@ export function createHomeParty({ doc = globalThis.document, reduced = () => fal
   let burstEl = /** @type {HTMLElement | null} */ (null);
   let burstTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 
-  function unmount(stage) {
+  /** @param {Element | null} [stage] */ function unmount(stage) {
     const root = stage ?? doc?.getElementById?.('dr-stage');
-    root?.querySelectorAll?.('.party-layer')?.forEach?.((el) => el.remove());
+    root?.querySelectorAll?.('.party-layer')?.forEach?.((/** @type {Element} */ el) => el.remove());
     root?.classList?.remove?.('party-on');
   }
 
   // present: { label, onOpen } puts the wrapped box beside the cat (a real
   // button: the layer takes no taps, the box does); null leaves it out.
-  function mount(stage, text, present = /** @type {{ label: string, onOpen?: (box: HTMLElement) => void } | null} */ (null)) {
+  function mount(/** @type {Element | null} */ stage, /** @type {string} */ text, present = /** @type {{ label: string, onOpen?: (box: HTMLElement) => void } | null} */ (null)) {
     if (!stage || !doc) return;
     const still = reduced();
     // Already up with the same words, stillness and box: left as it is, so the
@@ -104,7 +104,7 @@ export function createHomeParty({ doc = globalThis.document, reduced = () => fal
       box.className = 'party-present';
       box.setAttribute('aria-label', present.label);
       box.innerHTML = '<span class="party-present-lid"></span><span class="party-present-box"></span>';
-      box.addEventListener('click', (e) => {
+      box.addEventListener('click', (/** @type {Event} */ e) => {
         e.stopPropagation();
         if (box.classList.contains('opening')) return;
         box.classList.add('opening');

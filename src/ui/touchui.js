@@ -1,6 +1,6 @@
 import { joystickVector, classifyTouch, pagePoint } from '../touchinput.js';
 // A finger's position in the page's frame (pagePoint: mirrored while the page is turned around, html.flipped).
-const at = (t) => pagePoint(t.clientX, t.clientY, window.innerWidth, window.innerHeight, document.documentElement?.classList?.contains('flipped') === true);
+const at = (/** @type {Touch} */ t) => pagePoint(t.clientX, t.clientY, window.innerWidth, window.innerHeight, document.documentElement?.classList?.contains('flipped') === true);
 import { createPinchTracker } from '../camzoom.js';
 import { PAW } from './pawicon.js';
 
@@ -35,7 +35,7 @@ export function detectTouch() {
 // report `pointer: fine` from matchMedia yet still send real touch events.
 // Callers wire this up once at boot; the first touchstart anywhere upgrades
 // them into touch mode. Returns an unsubscribe function.
-export function onFirstTouch(callback) {
+export function onFirstTouch(/** @type {() => void} */ callback) {
   const handler = () => {
     window.removeEventListener('touchstart', handler);
     callback();
@@ -60,7 +60,7 @@ export function onFirstTouch(callback) {
 // body.left-handed CSS class, the action cluster / pause button positions
 // (see style.css). Use setLeftHanded() on the returned handle to change it
 // live without recreating the touch UI.
-export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: boolean, tapPx?: number }} */ ({})) {
+export function createTouchUI(/** @type {HTMLElement | null} */ root, /** @type {import('../types/ui-home.js').TouchCallbacks} */ callbacks, opts = /** @type {{ leftHanded?: boolean, tapPx?: number }} */ ({})) {
   const { onMove, onOrbit, onAction, onZoom = () => {}, onKick = () => {} } = callbacks;
   const tapPx = opts.tapPx ?? 10; // how far a finger may move and still be a tap (the Board console passes a wider one)
   let leftHanded = !!opts.leftHanded;
@@ -85,12 +85,12 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
       <button class="tui-zoom-btn" type="button" data-action="zoomOut" aria-label="Zoom out">−</button>
     </div>
   `;
-  root.appendChild(wrap);
+  /** @type {HTMLElement} */ (root).appendChild(wrap);
 
   const paw = /** @type {HTMLElement} */ (wrap.querySelector('.tui-btn[data-action="pounce"]'));
   const pawBadge = /** @type {HTMLElement} */ (paw.querySelector('.tui-badge'));
   let climb = /** @type {'up' | 'down' | null} */ (null);
-  function setClimb(kind) {
+  function setClimb(/** @type {string | null | undefined} */ kind) {
     const next = kind === 'up' || kind === 'down' ? kind : null;
     if (next === climb) return;
     climb = next;
@@ -103,7 +103,7 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
   let kickMode = false;
   let kicking = false;
   const kickLabel = paw.querySelector('.tui-label');
-  function kick(on) {
+  function kick(/** @type {boolean} */ on) {
     if (kicking === on) return;
     kicking = on;
     paw.classList.toggle('tui-kicking', on);
@@ -131,7 +131,7 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
   const pinch = createPinchTracker();
   const spread = () => { const p = /** @type {NonNullable<typeof pinchTouch>} */ (pinchTouch); const o = /** @type {NonNullable<typeof orbitTouch>} */ (orbitTouch); return Math.hypot(p.x - o.lastX, p.y - o.lastY); };
 
-  function showJoystick(x, y) {
+  function showJoystick(/** @type {number} */ x, /** @type {number} */ y) {
     joystick.classList.remove('hidden');
     joystick.style.left = `${x}px`;
     joystick.style.top = `${y}px`;
@@ -139,7 +139,7 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
     onMove({ x: 0, z: 0, mag: 0 });
   }
 
-  function moveJoystick(x, y) {
+  function moveJoystick(/** @type {number} */ x, /** @type {number} */ y) {
     const jt = /** @type {NonNullable<typeof joyTouch>} */ (joyTouch); jt.lastX = x;
     jt.lastY = y;
     const vec = joystickVector(jt.originX, jt.originY, x, y, MAX_R, DEAD);
@@ -155,7 +155,7 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
     joystick.classList.add('hidden');
   }
 
-  function isButtonTarget(target) {
+  function isButtonTarget(/** @type {EventTarget | null} */ target) {
     return !!(target && target.closest && target.closest('.tui-btn, .tui-pause, .tui-zoom-btn'));
   }
 
@@ -163,7 +163,7 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
   // available) sits visually above .touch-ui but shares the same screen
   // region. Ignore touches that land on it so its own click handler fires
   // instead of this layer stealing them as a joystick/orbit/tapWorld touch.
-  function isPromptTarget(target) {
+  function isPromptTarget(/** @type {EventTarget | null} */ target) {
     return !!(target && target.closest && target.closest('.hud-prompt'));
   }
 
@@ -176,7 +176,7 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
       // instead of the left, orbit-drag takes the remaining (left) 60%.
       const inJoystickZone = leftHanded ? x > window.innerWidth * 0.6 : x < window.innerWidth * 0.4;
       const now = performance.now();
-      const fresh = (f, sx, sy) => now - f.startT <= PINCH_PAIR_MS && Math.hypot(f.lastX - sx, f.lastY - sy) <= STILL_PX;
+      const fresh = (/** @type {{ startT: number, lastX: number, lastY: number }} */ f, /** @type {number} */ sx, /** @type {number} */ sy) => now - f.startT <= PINCH_PAIR_MS && Math.hypot(f.lastX - sx, f.lastY - sy) <= STILL_PX;
       if (orbitTouch && !pinchTouch && !orbitTouch.pinched && fresh(orbitTouch, orbitTouch.startX, orbitTouch.startY)) {
         // A pinch whose second finger landed in the joystick zone.
         pinchTouch = { id: t.identifier, x, y };
@@ -235,7 +235,7 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
     }
   }, { passive: false });
 
-  function handleTouchEnd(e) {
+  function handleTouchEnd(/** @type {TouchEvent} */ e) {
     for (const t of e.changedTouches) {
       if (joyTouch && t.identifier === joyTouch.id) {
         e.preventDefault();
@@ -272,19 +272,19 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
   // page either. #hud is hidden outside a walk, so the home base, menus and
   // settings keep the browser's zoom.
   for (const type of ['gesturestart', 'gesturechange']) {
-    root.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+    /** @type {HTMLElement} */ (root).addEventListener(type, (e) => e.preventDefault(), { passive: false });
   }
 
   for (const btn of wrap.querySelectorAll('.tui-btn')) {
-    btn.addEventListener('click', () => onAction(btn.dataset.action));
+    btn.addEventListener('click', () => onAction(/** @type {string} */ (btn.dataset.action)));
   }
   /** @type {HTMLElement} */ (wrap.querySelector('#tui-pause')).addEventListener('click', () => onAction('pause'));
   for (const btn of wrap.querySelectorAll('.tui-zoom-btn')) {
-    btn.addEventListener('click', () => onAction(btn.dataset.action));
+    btn.addEventListener('click', () => onAction(/** @type {string} */ (btn.dataset.action)));
   }
 
   return {
-    setVisible(v) {
+    setVisible(/** @type {boolean} */ v) {
       // Coming back from hidden is a new walk: the ring rests again, and the
       // paw has no badge until the walk says so.
       if (v && !visible) { restOn(); setClimb(null); }
@@ -301,7 +301,7 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
     // or { pounce, meow, camera } to say which still show theirs (a
     // button keeps its word until it has been used twice: main.js counts).
     // The pounce slot becomes the kick button (the Reef) or goes back to pounce. Letting go of the button ends a kick in progress.
-    setKick(on) {
+    setKick(/** @type {boolean} */ on) {
       const next = !!on;
       if (next === kickMode) return;
       kickMode = next;
@@ -310,7 +310,7 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
       if (kickLabel) kickLabel.textContent = next ? 'float' : 'pounce';
       paw.setAttribute('aria-label', next ? 'Float (hold to float up)' : CLIMB_LABEL[climb ?? 'null']);
     },
-    setLabels(on) {
+    setLabels(/** @type {boolean | Record<string, boolean>} */ on) {
       const each = on && typeof on === 'object';
       wrap.classList.toggle('tui-labelled', each ? true : !!on);
       for (const btn of wrap.querySelectorAll('.tui-btn')) {
@@ -333,10 +333,10 @@ export function createTouchUI(root, callbacks, opts = /** @type {{ leftHanded?: 
     // The + / − pair on screen, or not (settings.zoomButtons; off by default
     // since the controls review: pinch, the wheel and the pause card's View
     // chips zoom). The body class shows it (style.css).
-    setZoomButtons(v) {
+    setZoomButtons(/** @type {unknown} */ v) {
       document.body.classList.toggle('zoom-buttons', !!v);
     },
-    setLeftHanded(v) {
+    setLeftHanded(/** @type {unknown} */ v) {
       leftHanded = !!v;
       document.body.classList.toggle('left-handed', leftHanded);
       joyTouch = null;

@@ -7,7 +7,7 @@ import { createHomeParty, birthdayPartyOn, partyBannerText, partyCatName, presen
 import { BIRTHDAY_EVENT, localDay } from '../giftevents.js';
 import { activeHolidays } from '../holidays.js';
 
-export function createHomeFlair(ctx) {
+export function createHomeFlair(/** @type {import('../types/ui-home.js').HomeCtx} */ ctx) {
   const { P, H } = ctx;
   const S = /** @type {ReturnType<typeof import('./homebasestate.js').createHomeState>} */ (ctx.S);
   const { homeVisible, onAudioWake, onBirthdaySong, onCelebrate, progression, reducedNow, root, settings, toast } = P;
@@ -48,7 +48,7 @@ export function createHomeFlair(ctx) {
   // after the 0.9 s of unwrapping (newCatUntil, put back after each render).
   let newCat = /** @type {string | null} */ (null);
   let newCatUntil = 0;
-  function openPresentNow(box) {
+  function openPresentNow(/** @type {HTMLElement} */ box) {
     const cat = progression.openPresent(BIRTHDAY_EVENT);
     if (!cat) { box?.remove?.(); return; }
     newCat = cat;
@@ -60,7 +60,7 @@ export function createHomeFlair(ctx) {
     setTimeout(() => {
       if (!homeVisible()) return; // a walk started: home shows her when it is back
       H.render();
-      try { toast?.(phrase('present.opened', CATALOG.cats[cat].name)); } catch { /* a toast is never worth a crash */ }
+      try { toast?.(phrase('present.opened', CATALOG.cats[/** @type {keyof typeof CATALOG.cats} */ (cat)].name)); } catch { /* a toast is never worth a crash */ }
     }, reducedNow() ? 0 : 900);
   }
   function syncParty() {

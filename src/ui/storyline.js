@@ -54,9 +54,9 @@ export function storyLine(place, state, /** @type {{ deepOn?: boolean }} */ opts
   // 1. the missions (Pip, Marlo, Lumi, Mossy, ...)
   if (Object.hasOwn(MISSION_STEPS, place)) {
     const M = MISSION_STEPS[/** @type {keyof typeof MISSION_STEPS} */ (place)];
-    const c = chapterFor(place, s, opts);
+    const c = chapterFor(place, /** @type {Parameters<typeof chapterFor>[1]} */ (/** @type {unknown} */ (s)), opts);
     const ctx = /** @type {Record<string, unknown>} */ (c.ctx ?? {});
-    const step = Math.min(M.chapters.length - 1, stepOf(/** @type {Record<string, unknown>} */ (/** @type {unknown} */ (s))[M.rec], M.bits));
+    const step = Math.min(M.chapters.length - 1, stepOf(/** @type {Parameters<typeof stepOf>[0]} */ (/** @type {Record<string, unknown>} */ (/** @type {unknown} */ (s))[M.rec]), M.bits));
     if (c.finished) {
       // what is left there: the card's own line for it (a cave cell, a relay)
       const more = /** @type {string[]} */ (c.keys ?? []).slice(1, 2).map((k) => short(fill(chapterLines(place, k)[0] ?? '', ctx))).filter(Boolean);
@@ -85,7 +85,7 @@ export function storyLine(place, state, /** @type {{ deepOn?: boolean }} */ opts
   // 3. the job places with a job list (the Farm, the Greenhouse): "2 of 4 jobs done", and the next one
   const T = /** @type {{ title: string, intro: string[], count: string, next: string, jobs: Record<string, string> } | undefined} */ (/** @type {Record<string, unknown>} */ (STORY_TEXT)[place]);
   if (Object.hasOwn(JOB_PAGES, place) && T?.count) {
-    const c = chapterFor(place, s);
+    const c = chapterFor(place, /** @type {Parameters<typeof chapterFor>[1]} */ (/** @type {unknown} */ (s)));
     if (c.finished) return line(place, 'done', T.title, [LINE_FRAMES.done]);
     if (!c.done?.length) return line(place, 'hook', T.title, [hookOf(place) ?? T.intro[0]]);
     return line(place, 'partway', T.title, [T.title, fill(T.count, { n: c.done.length, total: c.total }), ...(c.next ? [fill(T.next, { job: short(T.jobs[c.next]) })] : [])]);

@@ -19,7 +19,7 @@ const MOVED_TITLE = 'Legacy Edition has moved on';
 
 const MOVED_TEXT = 'Nothing is lost. Your cat, your paws, your outfits and every place you opened are all still yours. There are new places to find on the map, and more golden mice to look for, so your count may look bigger. Have fun!';
 
-export function createHomeMoments(ctx) {
+export function createHomeMoments(/** @type {import('../types/ui-home.js').HomeCtx} */ ctx) {
   const { P, H } = ctx;
   const S = /** @type {ReturnType<typeof import('./homebasestate.js').createHomeState>} */ (ctx.S);
   const { getIsTouch, homeVisible, onCardsClosed, onCelebrate, progression, root, settings } = P;
@@ -32,7 +32,7 @@ export function createHomeMoments(ctx) {
   function markMomentSeen() {
     try { momentStore()?.setItem?.(MOMENT_SEEN_KEY, String(dismissedAt = walkCount(progression.state))); } catch { dismissedAt = walkCount(progression.state); /* private window: this session only */ }
   }
-  function closeClanMoment(seen) {
+  function closeClanMoment(/** @type {boolean} */ seen) {
     if (!S.momentEl) return;
     S.momentEl.remove();
     S.momentEl = null;
@@ -45,14 +45,14 @@ export function createHomeMoments(ctx) {
   }
   // A save that came from Legacy Edition (state.movedFromLegacy, never stored): the notice waits here until this device has shown it (the
   // device setting legacyMoveWalks holds her walk count then, or null), and the pick-your-crew card waits for her NEXT walk after it.
-  const walkCount = (s) => Object.values(s.walks ?? {}).reduce((n, v) => n + (Number.isFinite(v) ? v : 0), 0);
-  const movedHold = (s) => {
+  const walkCount = (/** @type {import('../types/save.js').State} */ s) => Object.values(s.walks ?? {}).reduce((n, v) => n + (Number.isFinite(v) ? v : 0), 0);
+  const movedHold = (/** @type {import('../types/save.js').State & { movedFromLegacy?: boolean }} */ s) => {
     if (!s.movedFromLegacy || !settings) return false;
     const at = settings.get('legacyMoveWalks');
     return at === null || walkCount(s) <= at;
   };
   function showMovedNotice() {
-    const s = progression.state;
+    const s = /** @type {import('../types/save.js').State & { movedFromLegacy?: boolean }} */ (progression.state);
     if (!settings || !s.movedFromLegacy || settings.get('legacyMoveWalks') !== null) return false;
     if (!S.shown || !S.greeted || !homeVisible() || S.openSheet || S.dressing?.ui?.builder || S.momentEl || S.newsEl || S.noticeEl || visitOpen() || H.confirmCard.isOpen()) return false;
     return H.showNotice(MOVED_TEXT, { title: MOVED_TITLE, ok: 'OK', onClose: () => settings.set('legacyMoveWalks', walkCount(progression.state)) });
@@ -63,7 +63,7 @@ export function createHomeMoments(ctx) {
     if (!S.shown || S.momentEl || S.newsEl || S.noticeEl || visitOpen() || H.confirmCard.isOpen() || !homeVisible() || S.dressing?.ui?.builder) return false;
     // home, or Change place (a border crossing lands there); never over another sheet
     if (!force && S.openSheet && S.openSheet !== 'places') return false;
-    const s = progression.state;
+    const s = /** @type {import('../types/save.js').State & { movedFromLegacy?: boolean }} */ (progression.state);
     const due = clanMomentDue(s, CATALOG) || (force && !!clanPickerModel(s).mine);
     if (!due || (!force && (momentSeen() || movedHold(s)))) return false;
     closeWelcome();
@@ -76,7 +76,7 @@ export function createHomeMoments(ctx) {
     S.momentEl.addEventListener('click', (ev) => { const e = /** @type {import('../types/domevent.js').TargetEvent<PointerEvent>} */ (ev);
       const card = e.target.closest?.(`[${PICK_ATTR}]`);
       if (card) {
-        track('clan-pick', { at: 'card', id: card.getAttribute(PICK_ATTR) }); H.pickClan(card.getAttribute(PICK_ATTR)); // renders home under the card first,
+        track('clan-pick', { at: 'card', id: card.getAttribute(PICK_ATTR) }); H.pickClan(/** @type {string} */ (card.getAttribute(PICK_ATTR))); // renders home under the card first,
         closeClanMoment(true); // so focus lands on the new Start
         return;
       }
@@ -117,11 +117,11 @@ export function createHomeMoments(ctx) {
       progression.wearPendingVisitPrize();
       H.render();
     },
-    onWear: (id) => {
+    onWear: (/** @type {string} */ id) => {
       progression.equipAccessory(id);
       H.render();
     },
-    onClose: (reason) => {
+    onClose: (/** @type {string} */ reason) => {
       progression.wearPendingVisitPrize(); // a mid-celebration Start still wears it
       H.render();
       const cb = visitClosed;
@@ -161,7 +161,7 @@ export function createHomeMoments(ctx) {
     welcomeEl = null;
   }
   /** @param {string} text */
-  function showWelcome(text) {
+  function showWelcome(/** @type {string | null} */ text) {
     closeWelcome();
     if (!text || !homeVisible() || S.openSheet || S.dressing?.ui?.builder || S.dressing?.ui?.choosing) return;
     welcomeEl = document.createElement('div');
@@ -205,10 +205,10 @@ export function createHomeMoments(ctx) {
     const milestone = result && result.milestone;
     if (milestone && !visitOpen()) {
       visitClosed = typeof onClosed === 'function' ? onClosed : null;
-      const shownOk = celebration.show(milestone, {
+      const shownOk = celebration.show(/** @type {Parameters<typeof celebration.show>[0]} */ (milestone), {
         petName: activeCat(progression.state).name || '',
         anchor: () => heroStage()?.getBoundingClientRect?.(),
-        thumb: S.thumbs?.accessories?.[milestone.prize?.id],
+        thumb: /** @type {Record<string, string> | undefined} */ (S.thumbs?.accessories)?.[/** @type {string} */ (milestone.prize?.id)],
       });
       if (shownOk) {
         // The "next thing" line now says there is a present to open.

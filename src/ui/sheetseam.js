@@ -22,7 +22,7 @@ export function loadSheetKit() {
 let failed = false; // the last fetch failed: the next draw says so once, and the draw after that tries again
 
 /** A sheet whose kit has not arrived: when it does, `render` runs if the sheet is still `open`; returns the one line shown meanwhile. */
-export function lateSheetHtml(open, render) {
+export function lateSheetHtml(/** @type {() => unknown} */ open, /** @type {() => void} */ render) {
   if (failed) { failed = false; return '<section class="sheet-loading"><p role="status">Couldn’t open this just now. Try again.</p></section>'; }
   loadSheetKit().then(() => { if (open()) render(); }, (err) => { note('ui', err); failed = true; if (open()) render(); });
   return '<section class="sheet-loading"><p role="status">Opening…</p></section>';
@@ -30,7 +30,7 @@ export function lateSheetHtml(open, render) {
 
 let prefetched = false;
 /** Once, when the browser is idle after home is first shown (`shown()`: never while a walk has the screen): fetch the kit. */
-export function prefetchKitWhenIdle(shown) {
+export function prefetchKitWhenIdle(/** @type {() => boolean} */ shown) {
   if (prefetched) return;
   prefetched = true;
   const go = () => { if (shown()) loadSheetKit().catch(() => {}); };

@@ -3,7 +3,7 @@
 import { createConfirmCard } from './confirmcard.js';
 import { note } from '../diagnostics.js';
 
-export function createHomeCards(ctx) {
+export function createHomeCards(/** @type {import('../types/ui-home.js').HomeCtx} */ ctx) {
   const { P, H } = ctx;
   const S = /** @type {ReturnType<typeof import('./homebasestate.js').createHomeState>} */ (ctx.S);
   const { homeVisible, onCardsClosed, progression, root } = P;
@@ -15,7 +15,7 @@ export function createHomeCards(ctx) {
   let newsShown = /** @type {object | null} */ (null); // what the card displayed, for markColonySeen on dismiss
 
   /** @param {boolean} markSeen */
-  function closeNews(markSeen) {
+  function closeNews(/** @type {boolean} */ markSeen) {
     if (!S.newsEl) return;
     S.newsEl.remove();
     S.newsEl = null;
@@ -35,7 +35,7 @@ export function createHomeCards(ctx) {
   // colonyNews's snapshot of what the card shows, marked read on dismiss. Returns
   // whether it was shown.
   /** @param {string} html @param {object | null} [seen] */
-  function showNews(html, seen) {
+  function showNews(/** @type {unknown} */ html, /** @type {object | null | undefined} */ seen) {
     if (typeof html !== 'string' || !html || S.newsEl || S.noticeEl || S.momentEl || H.visitOpen() || confirmCard.isOpen() || !homeVisible()) return false;
     newsShown = seen && typeof seen === 'object' ? seen : null;
     S.newsEl = document.createElement('div');
@@ -70,7 +70,7 @@ export function createHomeCards(ctx) {
   // opts (a step card): title (a heading above the line), ok (the button's words), celebrate (a gentle
   // sparkle; left off for reduced motion), onClose (runs once when she closes it, not when a walk starts).
   /** @param {string} text @param {{ title?: string, ok?: string, celebrate?: boolean, onClose?: (() => void) | null }} [opts] */
-  function showNotice(text, opts = {}) {
+  function showNotice(/** @type {unknown} */ text, /** @type {import('../types/ui-home.js').NoticeOpts} */ opts = {}) {
     if (typeof text !== 'string' || !text || S.noticeEl || S.momentEl || H.visitOpen() || confirmCard.isOpen() || !homeVisible()) return false;
     S.noticeEl = document.createElement('div');
     S.noticeEl.id = 'home-notice';
@@ -107,7 +107,7 @@ export function createHomeCards(ctx) {
   // "Are you sure?" (confirmcard.js), for Start over and putting a kept copy
   // back. It goes up only when no other card is, and they wait for it.
   const confirmCard = createConfirmCard({
-    mount: (el) => {
+    mount: (/** @type {HTMLElement} */ el) => {
       root.after(el);
       H.syncNearbyCard(); // the nearby card steps aside
     },

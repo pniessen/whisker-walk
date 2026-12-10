@@ -18,6 +18,7 @@ export function preloadTeasers(load = () => import('../placestory/cards.js')) {
 }
 
 /** The place card with its story teaser added (`story`), when the words are here and the place has one. */
+/** @template {{ id: string } | null | undefined} C @param {C} card @param {Parameters<typeof import('../placestory/cards.js').placeTeaser>[1]} state */
 export function withTeaser(card, state) {
   if (!card) return card;
   preloadTeasers();
@@ -26,7 +27,7 @@ export function withTeaser(card, state) {
 }
 
 /** The teaser's HTML for the card, or '' for none. */
-export function teaserHtml(t) {
+export function teaserHtml(/** @type {import('../types/ui-hud.js').PlaceTeaser | null | undefined} */ t) {
   if (!t) return '';
   return `<div class="wm-card-story"><b>${t.finished ? '✓ ' : '📖 '}${escapeHtml(t.title)}</b>${t.line ? `<span>${escapeHtml(t.line)}</span>` : ''}</div>`;
 }

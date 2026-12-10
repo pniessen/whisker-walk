@@ -6,7 +6,7 @@ import { accessoryFraming } from '../thumbnails.js';
 /** @param {object | null | undefined} obj @param {unknown} k */
 export const has = (obj, k) => !!obj && typeof k === 'string' && Object.prototype.hasOwnProperty.call(obj, k);
 
-/** @typedef {{ key: string, breed: string, look?: unknown, wear?: Record<string, string>, closeUp?: boolean }} SnapEntry */
+/** @typedef {{ key: string, breed: string, look?: unknown, wear?: Record<string, string | null>, closeUp?: boolean }} SnapEntry */
 /** @typedef {Record<string, string>} Pics */
 /** @typedef {ReturnType<typeof import('./dressingroom.js').buildDressingModel>} DressingModel */
 /** @typedef {{ mine: Pics, worn: Pics, outfits: Pics }} Thumbs */
@@ -14,13 +14,13 @@ export const has = (obj, k) => !!obj && typeof k === 'string' && Object.prototyp
 export function createSnaps({ progression, snapCustom, failedSnaps }) {
   // Her cats' portraits: snapped once per key (one throwaway WebGL per batch).
   /** @param {DressingModel} m @param {Thumbs} t */
-  function snapMine(m, t) {
+  function snapMine(/** @type {import('../types/ui-dressing.js').DressModel} */ m, /** @type {import('../types/ui-dressing.js').SnapThumbs} */ t) {
     const missing = m.mine.filter((c) => !has(t.mine, c.key) && !failedSnaps.has(c.key));
     if (!missing.length) return;
     /** @type {SnapEntry[]} */
-    const entries = [];
+    const entries = /** @type {{ key: string, breed: string, look: unknown }[]} */ ([]);
     for (const c of missing) {
-      const cat = progression.state.customCats.find((x) => x.id === c.id);
+      const cat = progression.state.customCats.find((/** @type {import('../types/save.js').CustomCat} */ x) => x.id === c.id);
       if (cat && !entries.some((e) => e.key === c.key)) entries.push({ key: c.key, breed: c.key.slice(0, c.key.indexOf('|')), look: cat.look });
     }
     /** @type {Record<string, string>} */ let got = {};
@@ -36,10 +36,10 @@ export function createSnaps({ progression, snapCustom, failedSnaps }) {
   // item, the way her portraits are; a plain tabby keeps the menu's own.
   // slot -> data URL, for the slots that have one.
   /** @param {DressingModel} m @param {Thumbs} t */
-  function snapWorn(m, t) {
+  function snapWorn(/** @type {import('../types/ui-dressing.js').DressModel} */ m, /** @type {import('../types/ui-dressing.js').SnapThumbs} */ t) {
     const h = m.hero;
     /** @type {Pics} */
-    const out = {};
+    const out = /** @type {Record<string, string>} */ ({});
     if (h.breed === 'tabby' && !h.look) return out;
     const look = h.look ? lookKey(h.look) : '';
     // Worn items only: a try-on keeps the menu's picture, so browsing the
@@ -64,14 +64,14 @@ export function createSnaps({ progression, snapCustom, failedSnaps }) {
   // outfit, the way the Wearing pictures are; without one (no WebGL) the row
   // falls back to its items' menu pictures. outfit id -> data URL.
   /** @param {DressingModel} m @param {Thumbs} t */
-  function snapOutfits(m, t) {
+  function snapOutfits(/** @type {import('../types/ui-dressing.js').DressModel} */ m, /** @type {import('../types/ui-dressing.js').SnapThumbs} */ t) {
     const h = m.hero;
     /** @type {Pics} */
-    const out = {};
+    const out = /** @type {Record<string, string>} */ ({});
     const look = h.look ? lookKey(h.look) : '';
     const state = progression.state;
     const want = m.outfits.map((o) => {
-      const saved = state.outfits.find((x) => x.id === o.id)?.wear ?? {};
+      const saved = state.outfits.find((/** @type {import('../types/save.js').Outfit} */ x) => x.id === o.id)?.wear ?? {};
       const wear = Object.fromEntries(Object.entries(saved).filter(([, id]) => progression.isUnlocked('accessories', id)));
       return { id: o.id, wear, key: `outfit|whole|${h.breed}|${look}|${JSON.stringify(wear)}` };
     });

@@ -4,15 +4,15 @@
 export const MAP_RADIUS_M = 35;
 
 // Per-area overrides; areas not listed use the default.
-const AREA_RADIUS_M = {};
+const AREA_RADIUS_M = /** @type {Record<string, number>} */ ({});
 
-export function mapRadiusFor(areaId) {
+export function mapRadiusFor(/** @type {string} */ areaId) {
   return AREA_RADIUS_M[areaId] ?? MAP_RADIUS_M;
 }
 
 // World (x, z) to pixels from the disc centre, v positive downward.
 // heading is the camera yaw, Math.atan2(-f.x, -f.z) from player.forward().
-export function toMap(x, z, view) {
+export function toMap(/** @type {number} */ x, /** @type {number} */ z, /** @type {import('../types/ui-map.js').DiscView} */ view) {
   const dx = x - view.cx;
   const dz = z - view.cz;
   const s = view.radiusPx / view.radiusM;
@@ -33,12 +33,12 @@ export function toMap(x, z, view) {
 }
 
 // World direction of each compass facing, in x/z (north is -z).
-const FACE_DIR = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
+const FACE_DIR = /** @type {Record<string, number[]>} */ ({ north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] });
 
 // Canvas angle (radians, 0 = right, positive clockwise on screen) of a compass
 // facing on the map. Turns the world vector by the same rotation toMap applies
 // to positions, since a position alone carries no direction.
-export function faceAngle(faces, view) {
+export function faceAngle(/** @type {string} */ faces, /** @type {Pick<import('../types/ui-map.js').DiscView, 'mode' | 'heading'>} */ view) {
   const [dx, dz] = FACE_DIR[faces] ?? FACE_DIR.north;
   if (view.mode !== 'turn') return Math.atan2(dz, dx);
   const sin = Math.sin(view.heading);
@@ -48,7 +48,7 @@ export function faceAngle(faces, view) {
 
 // Pull a point that is past the rim back onto it, keeping its bearing, so
 // off-map targets can still show as an edge arrow.
-export function pinToRim(p, radiusPx, inset) {
+export function pinToRim(/** @type {import('../types/ui-map.js').MapUV} */ p, /** @type {number} */ radiusPx, /** @type {number} */ inset) {
   const limit = radiusPx - inset;
   const d = Math.hypot(p.u, p.v);
   if (d <= limit) return { u: p.u, v: p.v };
@@ -65,7 +65,7 @@ export const MARK_R = 5;
 
 // Where the badge's centre is, in pixels from the disc centre: straight up in
 // north mode, at north's bearing in turn mode.
-export function badgeAt(view) {
+export function badgeAt(/** @type {Pick<import('../types/ui-map.js').DiscView, 'mode' | 'heading' | 'radiusPx'>} */ view) {
   const nu = view.mode === 'turn' ? Math.sin(view.heading) : 0;
   const nv = view.mode === 'turn' ? -Math.cos(view.heading) : -1;
   const r = view.radiusPx - BADGE_INSET;
@@ -76,7 +76,7 @@ export function badgeAt(view) {
 // badge's radius: N is the badge itself, so the letters are drawn upright
 // wherever they sit. North mode: N up, E right, S down, W left. Turn mode: the
 // same ring swung round by the heading, so N still points at real north.
-export function compassLetters(view) {
+export function compassLetters(/** @type {Pick<import('../types/ui-map.js').DiscView, 'mode' | 'heading' | 'radiusPx'>} */ view) {
   const h = view.mode === 'turn' ? view.heading : 0;
   const r = view.radiusPx - BADGE_INSET;
   const sn = Math.sin(h);
@@ -89,7 +89,7 @@ export function compassLetters(view) {
 // turned about the disc centre, keeping its distance from it, just far
 // enough to clear the badge, on the side it already leans to (east when it
 // is dead on). Any other point comes back as it was.
-export function clearOfBadge(p, badge, clear) {
+export function clearOfBadge(/** @type {import('../types/ui-map.js').MapUV} */ p, /** @type {import('../types/ui-map.js').MapUV} */ badge, /** @type {number} */ clear) {
   const d = Math.hypot(p.u - badge.u, p.v - badge.v);
   if (d >= clear) return p;
   const r = Math.hypot(p.u, p.v);
@@ -109,8 +109,8 @@ export function clearOfBadge(p, badge, clear) {
 // hidden (golden mice, secrets, gifts, collectibles, strays) cannot leak onto
 // the map even if the caller's frame carries it. The cat itself is not a
 // marker; the painter always draws it at the centre.
-export function mapMarkers(frame) {
-  const out = [];
+export function mapMarkers(/** @type {import('../types/ui-map.js').MiniFrame} */ frame) {
+  /** @type {import('../types/ui-map.js').MapMarker[]} */ const out = [];
   const pin = frame.cuePin; // the cue language's Map pin (?cues=1): while it shows, every other marker is dimmed (and drawn last, the pin sits on top)
   // The clan's camp goes first so every other marker draws over it.
   // `pulse` ('beat' | 'still') rings the camp on the first camp walk; the key

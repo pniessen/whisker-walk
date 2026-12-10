@@ -43,10 +43,12 @@ export const MENU_TILES = ['together', 'mycats', 'colony', 'journal', 'album', '
 export const GROWNUP_SHEETS = ['settings', 'code'];
 // 'role' (My role, a slim row under the tiles) is on offer only with a cat that has a role (homebase.js availableSheets).
 export const HOME_SHEETS = ['menu', 'places', ...MENU_TILES, 'role', 'controls', 'grownups', ...GROWNUP_SHEETS];
+/** @type {Record<string, string>} */
 export const SHEET_ICON = {
   menu: '☰', places: '🗺️', together: '👫', mycats: '🐱', skills: '⭐', colony: '🐈', journal: '📖',
   album: '📸', role: '🎖️', sync: '☁️', settings: '⚙️', code: '🎁', controls: '🔊', grownups: '⚙️',
 };
+/** @type {Record<string, string>} */
 export const SHEET_NAME = {
   menu: 'Menu', places: 'Change place', together: 'Play together', mycats: 'My cats', skills: 'Skills',
   // read when asked, so the word set in use decides it (My clan / Strays I feed)
@@ -59,19 +61,19 @@ export const SHEET_LABEL = Object.defineProperties({}, Object.fromEntries(HOME_S
 // The den shop is not a home sheet: it lives inside the den (ui/denshopview.js).
 // The old Friends sheet ('social') opens Play together, where its friends
 // list and friend code went, so anything still asking for it lands there.
-const SHEET_ALIAS = { social: 'together' };
-export function resolveSheet(id) {
+const SHEET_ALIAS = /** @type {Record<string, string>} */ ({ social: 'together' });
+export function resolveSheet(/** @type {unknown} */ id) {
   if (typeof id !== 'string') return null;
   const want = Object.hasOwn(SHEET_ALIAS, id) ? SHEET_ALIAS[id] : id;
   return HOME_SHEETS.includes(want) ? want : null;
 }
 
-export const PLACE_PICTURE = (id) => `${import.meta.env.BASE_URL}places/${id}.jpg`;
+export const PLACE_PICTURE = (/** @type {string} */ id) => `${import.meta.env.BASE_URL}places/${id}.jpg`;
 
 // Why a place she tapped did not open, in one line: the walks it waits for, or
 // the paws still to find. null when nothing is missing (she owns it, it would
 // open) or it is not a place in this edition.
-export function placeWhyLine(state, catalog, id) {
+export function placeWhyLine(/** @type {import('../types/save.js').State | null | undefined} */ state, /** @type {import('../types/ui-dressing.js').DressCatalog} */ catalog, /** @type {string} */ id) {
   const a = typeof id === 'string' && has(catalog.areas, id) ? catalog.areas[id] : null;
   if (!a || !areaShown(a) || ownedList(state, 'areas').includes(id)) return null;
   // The gate and price ask areaOffer, which knows a kept offer.
@@ -85,33 +87,35 @@ export function placeWhyLine(state, catalog, id) {
 
 // Display order of the slots (independent of catalog insertion order).
 const SLOT_ORDER = ['collar', 'head', 'face', 'neck', 'body', 'back', 'feet'];
+/** @type {Record<string, string>} */
 const SLOT_LABEL = { collar: 'Collar', head: 'Head', face: 'Face', neck: 'Neck', body: 'Body', back: 'Back', feet: 'Feet' };
 
-const num = (v) => Math.floor(asFiniteNonNeg(v, 0));
-const has = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
-const plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+const num = (/** @type {unknown} */ v) => Math.floor(asFiniteNonNeg(v, 0));
+const has = (/** @type {object} */ obj, /** @type {PropertyKey} */ k) => Object.prototype.hasOwnProperty.call(obj, k);
+const plain = (/** @type {unknown} */ v) => /** @type {Record<string, unknown>} */ (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
-function ownedList(state, kind) {
+/** @returns {string[]} */
+function ownedList(/** @type {import('../types/save.js').State | null | undefined} */ state, /** @type {string} */ kind) {
   const list = plain(state?.unlocked)[kind];
   return Array.isArray(list) ? list : [];
 }
-function walksIn(state, area) {
+function walksIn(/** @type {import('../types/save.js').State | null | undefined} */ state, /** @type {string} */ area) {
   return num(plain(state?.walks)[area]);
 }
 // The slots this catalog actually has, in display order (unknown slots last).
-function slotsOf(catalog) {
+function slotsOf(/** @type {import('../types/ui-dressing.js').DressCatalog} */ catalog) {
   const present = new Set(Object.values(catalog.accessories).map((a) => a.slot));
   return [...SLOT_ORDER.filter((s) => present.has(s)), ...[...present].filter((s) => !SLOT_ORDER.includes(s))];
 }
-const labelOf = (slot) => SLOT_LABEL[slot] ?? String(slot);
+const labelOf = (/** @type {string} */ slot) => SLOT_LABEL[slot] ?? String(slot);
 
 // tryOn = { slot, id } is honoured only when id really is an accessory of that slot.
-function validTry(catalog, tryOn) {
+function validTry(/** @type {import('../types/ui-dressing.js').DressCatalog} */ catalog, /** @type {import('../types/ui-dressing.js').TryOn | null | undefined} */ tryOn) {
   if (!tryOn || typeof tryOn !== 'object') return null;
   const a = typeof tryOn.id === 'string' && has(catalog.accessories, tryOn.id) ? catalog.accessories[tryOn.id] : null;
   return a && a.slot === tryOn.slot ? { slot: tryOn.slot, id: tryOn.id } : null;
 }
-function equippedId(state, catalog, slot) {
+function equippedId(/** @type {import('../types/save.js').State | null | undefined} */ state, /** @type {import('../types/ui-dressing.js').DressCatalog} */ catalog, /** @type {string} */ slot) {
   const id = plain(state?.equipped)[slot];
   return typeof id === 'string' && has(catalog.accessories, id) && catalog.accessories[id].slot === slot ? id : null;
 }
@@ -122,11 +126,11 @@ export const TOWN_NOTE_VISITS = 5;
 // The line under the Neighborhood's name while the series name is new to her;
 // '' for every other place, once past the first visits, and in the everyday
 // words (an empty phrase). Legacy keeps the plain name, so no line there.
-function withTownNote(card, state) {
+function withTownNote(/** @type {ReturnType<typeof placeCardFor>} */ card, /** @type {import('../types/save.js').State | null | undefined} */ state) {
   return card ? { ...card, townNote: townNoteFor(card.id, state) } : card;
 }
 
-function townNoteFor(areaId, state) {
+function townNoteFor(/** @type {string | null} */ areaId, /** @type {import('../types/save.js').State | null | undefined} */ state) {
   const stop = longDryNext(state); // (the Long Dry waiting in this place)
   if (stop && stop.place === areaId) return stop.text;
   if (areaId !== 'neighborhood') return '';
@@ -135,7 +139,7 @@ function townNoteFor(areaId, state) {
 }
 
 // touch: a touch screen (the home screen's getIsTouch), for "tap" or "click".
-export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard, touch = false } = /** @type {any} */ ({})) {
+export function buildDressingModel(/** @type {import('../types/save.js').State | null | undefined} */ state, /** @type {import('../types/ui-dressing.js').DressCatalog} */ catalog, { previewCat, tryOn, mapCard, touch = false } = /** @type {{ previewCat?: string | null, tryOn?: import('../types/ui-dressing.js').TryOn | null, mapCard?: string | null, touch?: boolean }} */ ({})) {
   const points = num(state?.points);
   const equippedCat = plain(state?.equipped).cat;
   const ownedCats = ownedList(state, 'cats');
@@ -155,11 +159,11 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
   const heroPrice = num(catalog.cats[heroId]?.price);
   const hero = myCat && !previewing
     ? {
-      id: myCat.id, custom: true, name: myCat.name, blurb: CAT_BLURBS[presetFor(myCat.personality)] ?? '',
+      id: myCat.id, custom: true, name: myCat.name, blurb: CAT_BLURBS[/** @type {keyof typeof CAT_BLURBS} */ (presetFor(myCat.personality))] ?? '',
       owned: true, price: 0, canBuy: false, breed: presetFor(myCat.personality), look: myCat.look,
     }
     : {
-      id: heroId, name: catalog.cats[heroId]?.name ?? '', blurb: CAT_BLURBS[heroId] ?? '',
+      id: heroId, name: catalog.cats[heroId]?.name ?? '', blurb: CAT_BLURBS[/** @type {keyof typeof CAT_BLURBS} */ (heroId)] ?? '',
       owned: heroOwned, price: heroPrice, canBuy: !heroOwned && points >= heroPrice, breed: heroId, look: null,
       looking: previewing && !heroOwned, // a locked cat, shown but not walked
     };
@@ -212,7 +216,7 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
   const worldMap = { ...map0, regions: map0.regions.map((r) => (storyOnIn(r.areaId, state) ? { ...r, story: true } : r)) }; // (a 📖 on each place with a story under way)
   const clanPlaces = {
     worldMap,
-    placeCard: typeof mapCard === 'string' ? withTeaser(withTownNote(placeCardFor(worldMap, mapCard, points, state), state), state) : null,
+    placeCard: typeof mapCard === 'string' ? /** @type {Parameters<typeof renderPlaceCardHtml>[0]} */ (withTeaser(/** @type {Parameters<typeof withTeaser>[0]} */ (withTownNote(placeCardFor(worldMap, mapCard, points, state), state)), state)) : null,
     clanPicker: clanPickerModel(state),
     clanPartnerName: typeof state?.colony?.partner?.petName === 'string' && state.colony.partner.petName ? state.colony.partner.petName : 'your partner',
   };
@@ -222,7 +226,7 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
 
   // Saved outfits (src/outfits.js): each with its items for the pictures, and
   // whether it is what she has on now (the worn look, never a try-on).
-  const savedOutfits = sanitizeOutfits(state?.outfits, catalog);
+  const savedOutfits = /** @type {{ id: string, wear: Record<string, string> }[]} */ (sanitizeOutfits(state?.outfits, catalog));
   const wearNow = wornNow(plain(state?.equipped), catalog);
   const outfits = savedOutfits.map((o, i) => ({
     id: o.id, label: `Outfit ${i + 1}`, worn: sameWear(o.wear, wearNow),
@@ -257,8 +261,8 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
       townNote: longDryNext(state)?.place === walkArea ? phrase('longdry.next.here') : townNoteFor(walkArea, state),
     },
     // What she has on, for the Wearing summary (display order, prizes included).
-    worn: slotIds.map((slot) => ({ slot, id: equippedId(state, catalog, slot) })).filter((w) => w.id)
-      .map((w) => ({ ...w, name: catalog.accessories[/** @type {string} */ (w.id)].name })),
+    worn: /** @type {{ slot: string, id: string, name: string }[]} */ (slotIds.map((slot) => ({ slot, id: equippedId(state, catalog, slot) })).filter((w) => w.id)
+      .map((w) => ({ ...w, name: catalog.accessories[/** @type {string} */ (w.id)].name }))),
     lockedCount: cats.filter((c) => !c.owned).length,
     // Prizes are won, not collected from the shop, so they stay out of both totals.
     ownedAccessories: shopIds.filter((id) => ownedAcc.includes(id)).length,
@@ -268,14 +272,14 @@ export function buildDressingModel(state, catalog, { previewCat, tryOn, mapCard,
   };
 }
 
-function img(url, alt = '') {
+function img(/** @type {string | null | undefined} */ url, alt = '') {
   return url ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}">` : '';
 }
 
 // The picker for one slot: every accessory of that slot, one tile each.
 // owned + not worn -> Wear; worn -> On ✓ (tap = take off); not owned -> Try on,
 // plus Unlock when affordable (otherwise the price, as plain text).
-export function renderSlotPickerHtml(state, catalog, slot, tryOn, thumbs) {
+export function renderSlotPickerHtml(/** @type {import('../types/save.js').State | null | undefined} */ state, /** @type {import('../types/ui-dressing.js').DressCatalog} */ catalog, /** @type {string} */ slot, /** @type {import('../types/ui-dressing.js').TryOn | null | undefined} */ tryOn, /** @type {import('../types/ui-dressing.js').Thumbs | null | undefined} */ thumbs) {
   const points = num(state?.points);
   const ownedAcc = ownedList(state, 'accessories');
   const t = validTry(catalog, tryOn);
@@ -289,7 +293,7 @@ export function renderSlotPickerHtml(state, catalog, slot, tryOn, thumbs) {
     const trying = !!t && t.slot === slot && t.id === id;
     const pic = img(thumbs?.accessories?.[id], '');
     const name = escapeHtml(a.name);
-    const attrs = (act) => `data-dr-acc="${escapeHtml(id)}" data-dr-act="${act}"`;
+    const attrs = (/** @type {string} */ act) => `data-dr-acc="${escapeHtml(id)}" data-dr-act="${act}"`;
     // A find-only outfit not found yet: its shape and where it is found. No
     // data-dr-acc (the controller ignores it), no price, no try-on. In Legacy
     // a place her edition hides keeps its outfits out of sight until found.
@@ -326,7 +330,7 @@ export function renderSlotPickerHtml(state, catalog, slot, tryOn, thumbs) {
   }).join('');
 }
 
-function portraitHtml(c, thumbs) {
+function portraitHtml(/** @type {import('../types/ui-dressing.js').DressModel['cats'][number]} */ c, /** @type {import('../types/ui-dressing.js').Thumbs | null | undefined} */ thumbs) {
   const title = `${c.name}${c.owned ? '' : ` — ${c.price} 🐾`}`;
   // Only the cat she will walk gets the solid ring; a locked one on show is
   // "looking" (a dashed ring).
@@ -335,13 +339,13 @@ function portraitHtml(c, thumbs) {
 
 // One of her own cats: its snapped portrait, or a coat-coloured dot with
 // the first letter of its name when the portrait could not be drawn.
-function mineHtml(c, thumbs) {
+function mineHtml(/** @type {import('../types/ui-dressing.js').DressModel['mine'][number]} */ c, /** @type {import('../types/ui-dressing.js').Thumbs | null | undefined} */ thumbs) {
   const pic = thumbs?.mine?.[c.key];
   const face = pic ? img(pic, c.name)
     : `<span class="dr-mine-dot" style="--sw:${escapeHtml(c.coatHex)}">${escapeHtml(c.name.charAt(0))}</span>`;
   return `<button class="dr-portrait dr-mine ${c.selected ? 'sel' : ''}" data-dr-mine="${escapeHtml(c.id)}" aria-pressed="${c.selected}" title="${escapeHtml(c.name)}">${face}</button>`;
 }
-function makeHtml(m) {
+function makeHtml(/** @type {import('../types/ui-dressing.js').DressModel} */ m) {
   if (m.canMake) return '<button class="dr-portrait dr-make" data-dr-make aria-label="Make a cat">＋ Make<span class="dr-make-more" aria-hidden="true"> a cat</span></button>';
   const b = m.slotBuy;
   if (!b) return `<div class="dr-portrait dr-make full" aria-disabled="true">${escapeHtml(phrase('slots.full', m.mine.length))}</div>`;
@@ -351,7 +355,7 @@ function makeHtml(m) {
     : `<div class="dr-portrait dr-make dr-buy-slots full" aria-disabled="true">${words}<br>${escapeHtml(phrase('slots.save', b.price))} ${PAW} ${escapeHtml(phrase('slots.saveEnd'))}</div>`;
 }
 
-function slotHtml(s, openSlot, picker, thumbs) {
+function slotHtml(/** @type {import('../types/ui-dressing.js').DressModel['slots'][number]} */ s, /** @type {string | null | undefined} */ openSlot, /** @type {string | undefined} */ picker, /** @type {import('../types/ui-dressing.js').Thumbs | null | undefined} */ thumbs) {
   const open = openSlot === s.slot;
   return `<button class="dr-slot ${s.itemId ? '' : 'empty'} ${open ? 'open' : ''} ${s.trying ? 'trying' : ''}" data-dr-slot="${escapeHtml(s.slot)}" aria-expanded="${open}">`
     + `${s.itemId ? img(thumbs?.wearing?.[s.slot] ?? thumbs?.accessories?.[s.itemId], '') : ''}`
@@ -363,7 +367,7 @@ function slotHtml(s, openSlot, picker, thumbs) {
 // stage keeps clear of the cat). One fixed label with aria-pressed, styled
 // like the builder's own pills: pink while her cat sits, plain while it
 // stands. A tap asks for the other pose. No pose given: no toggle.
-export function poseToggleHtml(pose) {
+export function poseToggleHtml(/** @type {string | null | undefined} */ pose) {
   if (pose !== 'sit' && pose !== 'stand') return '';
   const sitting = pose === 'sit';
   // The label names what a tap does: a standing cat offers Sit, a sitting one Stand.
@@ -375,7 +379,7 @@ export function poseToggleHtml(pose) {
 // The strip: her cats first (ready-made ones she owns, then her own, then
 // ＋ Make), then one "🔒 N more" tile that shows the locked cats (Launch A).
 // A locked cat she is previewing stays in view with the tile closed.
-function stripHtml(m, ui, thumbs) {
+function stripHtml(/** @type {import('../types/ui-dressing.js').DressModel} */ m, /** @type {import('../types/ui-dressing.js').DressViewUi} */ ui, /** @type {import('../types/ui-dressing.js').Thumbs | null | undefined} */ thumbs) {
   const open = !!ui.moreCats;
   const owned = m.cats.filter((c) => c.owned);
   const locked = m.cats.filter((c) => !c.owned);
@@ -393,6 +397,7 @@ function stripHtml(m, ui, thumbs) {
 // Saved outfits, under the wardrobe's slots: one row per outfit (a tap puts
 // the whole outfit on; ✕ forgets it) and the button that saves what she has
 // on now. An item she no longer owns shows faded: it is left off when worn.
+/** @type {Record<string, string>} */
 const OUTFIT_SAVE_LABEL = {
   ok: '＋ Save this outfit',
   saved: 'Saved ✓',
@@ -400,7 +405,7 @@ const OUTFIT_SAVE_LABEL = {
   full: `${OUTFIT_MAX} saved. Delete one to save a new one.`,
 };
 const OUTFIT_PICS_MAX = 3; // the fallback row's small pictures; the rest are a "+N" chip
-function outfitHtml(o, thumbs, asking) {
+function outfitHtml(/** @type {import('../types/ui-dressing.js').DressModel['outfits'][number]} */ o, /** @type {import('../types/ui-dressing.js').Thumbs | null | undefined} */ thumbs, /** @type {boolean} */ asking) {
   const names = o.items.map((it) => it.name).join(', ');
   if (asking) {
     // The question replaces just this row; both answers are thumb-sized.
@@ -427,7 +432,7 @@ function outfitHtml(o, thumbs, asking) {
     + `<span class="dr-outfit-words">${escapeHtml(o.label)}${small ? `<small>${small}</small>` : ''}</span></button>`
     + `<button class="dr-outfit-del" data-dr-outfit-del="${escapeHtml(o.id)}" aria-label="${escapeHtml(`Delete ${o.label}`)}">✕</button></div>`;
 }
-function outfitsHtml(m, thumbs, ask = null) {
+function outfitsHtml(/** @type {import('../types/ui-dressing.js').DressModel} */ m, /** @type {import('../types/ui-dressing.js').Thumbs | null | undefined} */ thumbs, /** @type {string | null} */ ask = null) {
   const outfits = m.outfits ?? [];
   const save = m.outfitSave ?? 'empty';
   return `<div class="dr-outfits">
@@ -439,7 +444,7 @@ function outfitsHtml(m, thumbs, ask = null) {
 
 // Home's Wearing panel: what she has on and one Dress up door; in the
 // wardrobe, the slot grid (the picker opens under a slot) and Done.
-function wearingHtml(m, ui, thumbs) {
+function wearingHtml(/** @type {import('../types/ui-dressing.js').DressModel} */ m, /** @type {import('../types/ui-dressing.js').DressViewUi} */ ui, /** @type {import('../types/ui-dressing.js').Thumbs | null | undefined} */ thumbs) {
   if (ui.wardrobe) {
     const openSlot = m.slots.some((s) => s.slot === ui.openSlot) ? ui.openSlot : null;
     return `<section class="dr-wearing dr-wardrobe-open" aria-label="Dress up">
@@ -464,7 +469,7 @@ function wearingHtml(m, ui, thumbs) {
 // opens the Change place sheet.
 // extrasHtml (the dusk moon, when dusk is chosen in Change place) sits on the
 // card's top-left corner, beside the card, not inside it.
-function todayHtml(m, extrasHtml = '', promptHtml = '') {
+function todayHtml(/** @type {import('../types/ui-dressing.js').DressModel} */ m, extrasHtml = '', promptHtml = '') {
   const p = m.currentPlace;
   const emblem = p.clan && emblemOf(p.clan) ? `<span class="dr-today-emblem">${emblemOf(p.clan)}</span>` : '';
   const label = `Going to: ${p.name}. Change place`;
@@ -547,7 +552,7 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
 // its own Menu tile. (Legacy Edition's picture cards are gone with the edition.)
 // clanLineHtml (the clan in one line) is the owner's, verbatim.
 // hintHtml (the map's first-time line) shows above the map frame only.
-export function renderPlacesSheetHtml(model, /** @type {{ clanLineHtml?: string, hintHtml?: string, frameHtml?: string }} */ { clanLineHtml = '', hintHtml = '', frameHtml = '' } = {}) {
+export function renderPlacesSheetHtml(/** @type {import('../types/ui-dressing.js').DressModel} */ model, /** @type {{ clanLineHtml?: string, hintHtml?: string, frameHtml?: string }} */ { clanLineHtml = '', hintHtml = '', frameHtml = '' } = {}) {
   const m = model;
   const card = m.placeCard ? renderPlaceCardHtml(m.placeCard, { picture: PLACE_PICTURE(m.placeCard.id) }) : '';
   const zoom = '<div class="wm-zoom"><button type="button" class="wm-zoom-in" data-wm-zoom="in" aria-label="Zoom in">＋</button>'

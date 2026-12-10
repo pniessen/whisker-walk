@@ -8,6 +8,10 @@ import { TERRITORIES } from '../territories.js';
 import { escapeHtml } from '../escapehtml.js';
 import { phrase } from '../clanphrases.js';
 
+/** @typedef {Partial<import('../types/save.js').State> | null | undefined} SaveState */
+/** @typedef {{ areas?: Record<string, { name: string, requires?: { area: string, walks: number } | null } | undefined> } | null | undefined} AreaCatalog */
+/** @typedef {ReturnType<typeof clanPickerModel>} PickerModel */
+
 // The page's own names (attributes, the storage key) are built with a fixed
 // id, GROUP_KEY: it never follows the words in use. Names that would spell it
 // as a hyphen-bounded literal are composed.
@@ -25,7 +29,7 @@ export const campSoonLine = () => phrase('pick.campSoon');
 // shows greyed, with campSoonLine(). `territories` and `homes` are parameters
 // so the "territory coming soon" and "camp coming soon" branches can be pinned
 // with stubs.
-export function clanPickerModel(state, territories = TERRITORIES, homes = HOMES) {
+export function clanPickerModel(/** @type {SaveState} */ state, /** @type {readonly { id: string, name: string, status: string }[]} */ territories = TERRITORIES, homes = HOMES) {
   const mineRaw = state?.clanPick?.mine;
   const mine = isClanId(mineRaw) ? mineRaw : null;
   const picks = picksOf(state); // [mine?, partner?], the partner only while still the partner
@@ -36,7 +40,7 @@ export function clanPickerModel(state, territories = TERRITORIES, homes = HOMES)
     return {
       id,
       name: clanName(id),
-      line: pickable ? words().HOME_LINES[id] ?? '' : campSoonLine(),
+      line: pickable ? words().HOME_LINES[/** @type {keyof ReturnType<typeof words>['HOME_LINES']} */ (id)] ?? '' : campSoonLine(),
       place: t ? t.name : '',
       soon: !pickable || (!!t && t.status !== 'built'),
       pickable,
@@ -53,29 +57,29 @@ export function clanPickerModel(state, territories = TERRITORIES, homes = HOMES)
 // emblem. A set with badge WORDS (BADGE_WORDS) names the badge on its cards:
 // as the drawing's name when it has one (the drawing is then a picture,
 // role="img" with a <title>), else in a line of text.
-const badgeWordOf = (id) => {
+const badgeWordOf = (/** @type {string} */ id) => {
   const badges = words().BADGE_WORDS;
-  return badges && Object.hasOwn(badges, id) ? badges[id] : null;
+  return badges && Object.hasOwn(badges, id) ? badges[/** @type {keyof typeof badges} */ (id)] : null;
 };
-export function emblemOf(id) {
+export function emblemOf(/** @type {string} */ id) {
   const emblems = words().EMBLEMS;
-  return emblems && Object.hasOwn(emblems, id) ? emblems[id] : '';
+  return emblems && Object.hasOwn(emblems, id) ? emblems[/** @type {keyof typeof emblems} */ (id)] : '';
 }
-const namedEmblem = (svg, word) => svg.replace(/^<svg([^>]*?) aria-hidden="true"([^>]*)>/,
-  (_m, a, b) => `<svg${a} role="img"${b}><title>${escapeHtml(word)}</title>`);
-const cardEmblem = (id) => {
+const namedEmblem = (/** @type {string} */ svg, /** @type {string} */ word) => svg.replace(/^<svg([^>]*?) aria-hidden="true"([^>]*)>/,
+  (/** @type {string} */ _m, /** @type {string} */ a, /** @type {string} */ b) => `<svg${a} role="img"${b}><title>${escapeHtml(word)}</title>`);
+const cardEmblem = (/** @type {string} */ id) => {
   const svg = emblemOf(id);
   if (!svg) return '';
   const word = badgeWordOf(id);
   return `<span class="dr-home-emblem">${word ? namedEmblem(svg, word) : svg}</span>`;
 };
 
-export function renderClanPickerHtml(model, partnerName) {
+export function renderClanPickerHtml(/** @type {PickerModel} */ model, /** @type {string} */ partnerName) {
   const mineCard = model.cards.find((c) => c.mine);
   const heading = model.mine === null ? phrase('pick.heading') : phrase('pick.headingMine', mineCard ? mineCard.name : clanName(model.mine));
   // A card that can't be picked is greyed, with no pick attribute, so a tap on
   // it finds nothing to pick.
-  const open = (c) => (c.pickable
+  const open = (/** @type {PickerModel['cards'][number]} */ c) => (c.pickable
     ? `<button class="dr-home ${c.mine ? 'sel' : ''} dr-home-${escapeHtml(c.id)}" ${PICK_ATTR}="${escapeHtml(c.id)}" aria-pressed="${c.mine}">`
     : '<button class="dr-home dr-home-off" type="button" aria-disabled="true">');
   const buttons = model.cards.map((c) => open(c)
@@ -104,7 +108,7 @@ export function renderClanPickerHtml(model, partnerName) {
 export const MOMENT_SEEN_KEY = `whisker-walk-${clanWord}-moment-seen`;
 export const MOMENT_ATTR = `data-${clanWord}-moment-open`;
 
-export function woodsOpen(state, catalog) {
+export function woodsOpen(/** @type {SaveState} */ state, /** @type {AreaCatalog} */ catalog) {
   const woods = catalog?.areas?.woods;
   if (!woods) return false;
   const owned = Array.isArray(state?.unlocked?.areas) && state.unlocked.areas.includes('woods');
@@ -117,7 +121,7 @@ export function woodsOpen(state, catalog) {
 
 // Due: Clan Edition, no pick of her own, the Woods open. (Whether this device
 // has shown it already, and whether anything else is up, is the caller's.)
-export function clanMomentDue(state, catalog) {
+export function clanMomentDue(/** @type {SaveState} */ state, /** @type {AreaCatalog} */ catalog) {
   if (isClanId(state?.clanPick?.mine)) return false;
   return woodsOpen(state, catalog);
 }
@@ -128,7 +132,7 @@ export function clanMomentDue(state, catalog) {
 // The words are read from the phrase table when the card is drawn.
 
 // touch: a touch screen's change card says Tap, a desktop's Click.
-export function renderClanMomentHtml(model, partnerName, /** @type {{ touch?: boolean }} */ { touch = false } = {}) {
+export function renderClanMomentHtml(/** @type {PickerModel} */ model, /** @type {string} */ partnerName, /** @type {{ touch?: boolean }} */ { touch = false } = {}) {
   const change = !!model.mine;
   const ask = !change ? phrase('pick.momentAsk') : touch ? phrase('pick.changeAsk') : phrase('pick.changeAskClick');
   return `<div class="join-moment-card" role="dialog" aria-modal="true" aria-labelledby="join-moment-title" tabindex="-1">`
@@ -145,7 +149,7 @@ export function renderClanMomentHtml(model, partnerName, /** @type {{ touch?: bo
 // Change place's one line about her clan: who she is (and who her sibling is),
 // or, before a pick, a way back to the moment once the Woods is open. Either
 // way it is the one door to the clan cards, so a picked line is a button too.
-export function clanLineHtml(model, partnerName, /** @type {{ canChoose?: boolean }} */ { canChoose = false } = {}) {
+export function clanLineHtml(/** @type {PickerModel} */ model, /** @type {string} */ partnerName, /** @type {{ canChoose?: boolean }} */ { canChoose = false } = {}) {
   if (model.mine) {
     const mine = model.cards.find((c) => c.mine);
     const name = mine ? mine.name : clanName(model.mine);

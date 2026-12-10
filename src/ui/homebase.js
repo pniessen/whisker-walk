@@ -25,7 +25,7 @@ export { showEditionTitle } from './homerender.js';
 // Start's alone). visits comes from the save, so it is coerced to a whole
 // number before it reaches innerHTML.
 /** @param {unknown} visits */
-export function visitBadgeHtml(visits) {
+export function visitBadgeHtml(/** @type {unknown} */ visits) {
   const n = Math.floor(asFiniteNonNeg(visits, 0));
   if (n < 1) return '';
   return isMilestone(n)
@@ -73,7 +73,7 @@ export function visitBadgeHtml(visits) {
 //   nearby: game/nearby.js, the rooms the app found on the local network.
 //     Absent, or not available (Safari, desktop), nothing of it is drawn
 //   metPlayers: src/metplayers.js (the device's own list when absent)
-export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: string } | null} */ (null), progression, album, onStartWalk, rooms, sync, onlineDelete = /** @type {ReturnType<typeof import('../game/onlinedelete.js').createOnlineDelete> | null} */ (null), cloud, settings, onSettingsChange, onTvChange = /** @type {((on: boolean) => void) | null} */ (null), onVisitDen, onOpenDen = /** @type {((o: { onWalkIn: () => void }) => void) | null} */ (null), colonySync, myId, toast, onCelebrate, onBirthdaySong, onAudioWake, onCardsClosed, haptics: canBuzz = false, nearby = /** @type {ReturnType<typeof import('../game/nearby.js').createNearby> | null} */ (null), metPlayers = null, getIsTouch = () => false, reload = () => globalThis.location?.reload?.(), family = /** @type {{ tryCode: (normalized: string) => Promise<"no" | "unlocked" | "unsupported"> } | null} */ (null), onWordsChange = /** @type {(() => void) | null} */ (null), onMapSound = /** @type {((kind: string) => void) | null} */ (null) }) {
+export function createHomeBase(/** @type {import('../types/ui-home.js').HomeBaseDeps} */ { players = /** @type {{ raw: Storage, saveKey: string } | null} */ (null), progression, album, onStartWalk, rooms, sync, onlineDelete = /** @type {ReturnType<typeof import('../game/onlinedelete.js').createOnlineDelete> | null} */ (null), cloud, settings, onSettingsChange, onTvChange = /** @type {((on: boolean) => void) | null} */ (null), onVisitDen, onOpenDen = /** @type {((o: { onWalkIn: () => void }) => void) | null} */ (null), colonySync, myId, toast, onCelebrate, onBirthdaySong, onAudioWake, onCardsClosed, haptics: canBuzz = false, nearby = /** @type {ReturnType<typeof import('../game/nearby.js').createNearby> | null} */ (null), metPlayers = null, getIsTouch = () => false, reload = () => globalThis.location?.reload?.(), family = /** @type {{ tryCode: (normalized: string) => Promise<"no" | "unlocked" | "unsupported"> } | null} */ (null), onWordsChange = /** @type {(() => void) | null} */ (null), onMapSound = /** @type {((kind: string) => void) | null} */ (null) }) {
   const met = () => metPlayers ?? deviceMetPlayers();
   const root = /** @type {HTMLElement} */ (document.getElementById('homebase'));
   const S = createHomeState();
@@ -84,7 +84,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   const homeVisible = () => !root.classList.contains('hidden');
   const P = { players, progression, album, onStartWalk, rooms, sync, onlineDelete, cloud, settings, onSettingsChange, onTvChange, onVisitDen, onOpenDen, colonySync, myId, toast, onCelebrate, onBirthdaySong, onAudioWake, onCardsClosed, canBuzz, nearby, metPlayers, getIsTouch, reload, family, onWordsChange, onMapSound, met, root, reducedNow, homeVisible };
   const H = Object.create(null); // the parts add their functions here (untyped: filled by name; test/homefiles.test.js checks every name used on H is registered by some part)
-  const ctx = { P, S, H };
+  const ctx = /** @type {import('../types/ui-home.js').HomeCtx} */ ({ P, S, H });
   for (const make of [createHomeFlair, createHomeColony, createHomeCloudSheets, createHomeSettingsView, createHomeCards, createHomeNearby, createHomeMoments, createHomeNav, createHomeMenu, createHomeRender]) make(ctx);
 
   // The world map's places are <g role="button">s, not <button>s: Enter and
@@ -98,7 +98,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     S.dressing?.handleKeydown?.(e);
   });
 
-  const h = createHomeHandlers({ ...P, ...H, S });
+  const h = createHomeHandlers(/** @type {import('../types/ui-home.js').HomeHandlerCtx} */ ({ ...P, ...H, S }));
   root.addEventListener('click', h.onClick);
 
   root.addEventListener('submit', h.onSubmit);
@@ -113,7 +113,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
   // it: no sheet, no card over home, not the builder, and no control has
   // focus (a focused button's own Enter is its own, a field's is typing).
   /** @param {KeyboardEvent} e */
-  function enterStarts(e) {
+  function enterStarts(/** @type {KeyboardEvent} */ e) {
     if (e.key !== 'Enter' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
     if (!S.shown || !S.greeted || !homeVisible() || S.openSheet || S.dressing?.ui?.builder) return;
     if (S.momentEl || S.newsEl || S.noticeEl || S.nearbyEl || H.visitOpen() || H.confirmCard.isOpen()) return;
@@ -155,7 +155,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     // Start reads "Getting ready…" (disabled) while a place's code loads.
     // show() leaves it alone; whoever set it clears it.
     /** @param {unknown} on */
-    setGettingReady(on) {
+    setGettingReady(/** @type {unknown} */ on) {
       const next = !!on;
       if (next === S.gettingReady) return;
       S.gettingReady = next;
@@ -165,7 +165,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     // Change place ('places'); one that picked it lands on the cat, like
     // every other walk.
     /** @param {{ sheet?: string | null } | undefined} [opts] */
-    show(opts) {
+    /** @param {{ sheet?: string }} [opts] */ show(opts) {
       const sheet = resolveSheet(opts?.sheet);
       S.redeemResult = null; // a stale "Surprise!" or catnap line must not outlive a walk
       // duskWanted stands across walks this session: home's moon shows it.
@@ -233,7 +233,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     },
     // The pad's right stick turns the hero cat while the home screen shows it (true when it did).
     /** @param {number} rad */
-    spinHero(rad) {
+    spinHero(/** @type {number} */ rad) {
       return !root.classList.contains('hidden') && ((S.shown && S.openSheet === 'places' && !!root.querySelector?.('[data-wwm]')) || (!!S.stage && !!H.heroStage() && S.stage.spinBy(rad))); // (the walkable map reads the right stick itself: it looks around)
     },
   };

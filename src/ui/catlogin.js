@@ -19,14 +19,15 @@ import { LINES } from './catloginwords.js';
 export const UI = { hop: false };
 
 // "PLUM · OTTER · CROW · MAPLE" (and the old shape, "PLUM · OTTER · CROW · 42"): the code as it is read aloud and copied.
-export const codeWords = (code) => String(code ?? '').split('-').join(' · ');
+export const codeWords = (/** @type {unknown} */ code) => String(code ?? '').split('-').join(' · ');
 
 // ── the pieces of the sheet ────────────────────────────────────────
 
 // How the linked cat's catch-up stands: one quiet line, never a spinner that blocks anything.
-export function catStatusLine(a) {
+export function catStatusLine(/** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   let st = /** @type {{ name: string, state: string, line?: string } | null} */ (null);
   try { st = a.sync.catStatus?.() ?? null; } catch { st = null; }
+  /** @type {Record<string, () => string>} */
   const say = {
     saved: () => a.phrase('catlogin.saved', /** @type {NonNullable<typeof st>} */ (st).name),
     offline: () => a.phrase('catlogin.offline', /** @type {NonNullable<typeof st>} */ (st).name),
@@ -40,7 +41,7 @@ export function catStatusLine(a) {
 
 // The chips under the code box: each typed word green when it is on the list, a "Did you mean"
 // when one list word is one edit away, red when it is not. Reads only; sends nothing.
-export function chipsHtml(text, a) {
+export function chipsHtml(/** @type {string} */ text, /** @type {Pick<import('../types/ui-dressing.js').SheetApi, 'escapeHtml' | 'phrase'>} */ a) {
   const r = checkCatCode(text);
   if (r.old) return `<span class="cat-chip ok">${a.escapeHtml(r.code)}</span>`;
   return r.words.map((w, i) => {
@@ -53,7 +54,7 @@ export function chipsHtml(text, a) {
 }
 
 // How a hop (either side) stands, in kid words. Nothing here is a code or a secret.
-function hopError(v, a) {
+function hopError(/** @type {import('../types/ui-dressing.js').HopView} */ v, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   switch (v.phase) {
     case 'wrong': return a.phrase('catlogin.hop.wrong');
     case 'busy': return a.phrase('catlogin.hop.busy');
@@ -69,9 +70,9 @@ function hopError(v, a) {
 }
 
 // Screen 3, the hop code half: six characters from the other device, then the wait for its OK.
-function hopEntryHtml(cl, a) {
+function hopEntryHtml(/** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   const e = a.escapeHtml;
-  const v = cl.hop?.kind === 'join' ? cl.hop.view : null;
+  const v = /** @type {import('../types/ui-dressing.js').HopView} */ (cl.hop?.kind === 'join' ? cl.hop.view : null);
   const waiting = !!v && (v.phase === 'joining' || v.phase === 'waiting');
   const err = v ? hopError(v, a) : '';
   return `
@@ -88,11 +89,11 @@ function hopEntryHtml(cl, a) {
 }
 
 // Screen 6: the device that has the cat shows the six characters and waits for a device to type them.
-function hopHostHtml(cl, a) {
+function hopHostHtml(/** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   const e = a.escapeHtml;
-  const v = cl.hop.view;
+  const v = /** @type {import('../types/ui-dressing.js').Hop} */ (cl.hop).view;
   const name = a.sync.catStatus?.()?.name ?? '';
-  const done = (line) => `<div class="tag" role="status" data-hop="${e(v.phase)}">${e(line)}</div><button id="catlogin-hop-done">${e(a.phrase('catlogin.hop.done'))}</button>`;
+  const done = (/** @type {string} */ line) => `<div class="tag" role="status" data-hop="${e(v.phase)}">${e(line)}</div><button id="catlogin-hop-done">${e(a.phrase('catlogin.hop.done'))}</button>`;
   let body;
   if (v.phase === 'opening') body = `<div class="tag" role="status">${e(a.phrase('catlogin.hop.opening'))}</div>`;
   else if (v.phase === 'code') {
@@ -114,7 +115,7 @@ function hopHostHtml(cl, a) {
           </div>`;
 }
 
-function bringHtml(cl, a) {
+function bringHtml(/** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   const e = a.escapeHtml;
   const busy = cl.busy ? 'disabled' : '';
   if (UI.hop && cl.hopEntry) return hopEntryHtml(cl, a);
@@ -133,13 +134,13 @@ function bringHtml(cl, a) {
 }
 
 // The cat code: the four words, always there on a linked sheet (under Save cat), big, selectable, on every layout and input.
-function showHtml(cl, a, code) {
+function showHtml(/** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a, /** @type {string} */ code) {
   const e = a.escapeHtml;
   return `<div class="catlogin-shown"><div class="sync-code-value" data-cat-code>${e(codeWords(code))}</div></div>${cl.notKept ? `<div class="tag error">${e(a.phrase('catlogin.new.notkept'))}</div>` : ''}`;
 }
 
 // The two big buttons: Save cat and Load cat (ids stay: sync-save / sync-now, catlogin-bring).
-function twoButtons(cl, a, saveId) {
+function twoButtons(/** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a, /** @type {string} */ saveId) {
   const e = a.escapeHtml;
   const busy = cl.busy ? 'disabled' : '';
   return `<div class="catsheet-two">
@@ -150,7 +151,7 @@ function twoButtons(cl, a, saveId) {
 }
 
 // ONE quiet disclosure for everything else; collapsed unless cl.moreOpen (homebase clears it when the sheet opens).
-function moreHtml(cl, a, inner) {
+function moreHtml(/** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a, /** @type {string} */ inner) {
   if (!inner) return '';
   const e = a.escapeHtml;
   return `
@@ -160,7 +161,7 @@ function moreHtml(cl, a, inner) {
           </div>`;
 }
 
-function linkedHtml(cl, a, code, extra) {
+function linkedHtml(/** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a, /** @type {string} */ code, /** @type {string} */ extra) {
   const e = a.escapeHtml;
   const busy = cl.busy ? 'disabled' : '';
   const inner = `
@@ -183,7 +184,7 @@ function linkedHtml(cl, a, code, extra) {
           </div>`;
 }
 
-function unlinkedHtml(cl, a, extra) {
+function unlinkedHtml(/** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a, /** @type {string} */ extra) {
   const e = a.escapeHtml;
   return `
         <div class="sync-unlinked">
@@ -195,9 +196,9 @@ function unlinkedHtml(cl, a, extra) {
         </div>`;
 }
 
-function previewHtml(cl, a) {
+function previewHtml(/** @type {import('../types/ui-dressing.js').CatLoginState & { preview: import('../types/ui-dressing.js').LoadPreview }} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   const e = a.escapeHtml;
-  const fmt = (s) => `${s.rank} · ${s.points} 🐾 (lifetime ${s.lifetimePoints}) · best ever ${s.bestWalk}`;
+  const fmt = (/** @type {import('../types/ui-dressing.js').PreviewSide} */ s) => `${s.rank} · ${s.points} 🐾 (lifetime ${s.lifetimePoints}) · best ever ${s.bestWalk}`;
   // Defense in depth: summarizeSaveForPreview already coerces every numeric field of a cloud-loaded
   // (untrusted) save, so `s.rank` is always one of RANKS' own titles and the numbers are plain finite
   // numbers, but this fires BEFORE the user confirms anything, so the rendered text is escaped here too.
@@ -216,12 +217,12 @@ function previewHtml(cl, a) {
 }
 
 /** True when the sheet stands alone (no kept copies or Delete my online data under it). */
-export function isBare(cl, a) {
+export function isBare(/** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   return !!(cl.bringing || cl.preview);
 }
 
 // New player: a button with a one-line note, or the "all full" note. a.newPlayer comes from homebase (players.js is start-up code).
-function newPlayerHtml(a) {
+function newPlayerHtml(/** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   const np = a.newPlayer;
   if (!np || np.room() === null) return '';
   const e = a.escapeHtml;
@@ -230,9 +231,9 @@ function newPlayerHtml(a) {
 }
 
 /** The sheet's body for the state `cl`. `extra` is what homebase keeps under More (the kept copies, Delete my online data). */
-export function sheetHtml(cl, a, extra = '') {
+export function sheetHtml(/** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a, extra = '') {
   if (cl.bringing) return `<div class="sync-bringing" role="status">${a.escapeHtml(a.phrase('catlogin.bringing', cl.bringing.name))}</div>`;
-  if (cl.preview) return previewHtml(cl, a);
+  if (cl.preview) return previewHtml(/** @type {Parameters<typeof previewHtml>[0]} */ (cl), a);
   const code = a.sync.getCode();
   return (code ? linkedHtml(cl, a, code, extra) : unlinkedHtml(cl, a, extra)) + newPlayerHtml(a);
 }
@@ -240,7 +241,7 @@ export function sheetHtml(cl, a, extra = '') {
 // ── typing ─────────────────────────────────────────────────────────
 
 /** An 'input' event on one of this sheet's boxes. -> true when it was ours. */
-export function typing(target, cl, a) {
+export function typing(/** @type {(HTMLElement & { value?: string }) | null | undefined} */ target, /** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   if (target?.id === 'sync-load-code') {
     cl.typed = String(target.value ?? '');
     const chips = a.root.querySelector?.('#catlogin-chips');
@@ -260,7 +261,7 @@ export function typing(target, cl, a) {
 export function keydown() { return false; }
 
 /** Called once when this chunk arrives: adds the sheet's words to the phrase table. */
-export function wire(root, cl, a) {
+export function wire(/** @type {import('../types/ui-dressing.js').SheetRoot} */ root, /** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   a.addPhrases(LINES);
 }
 
@@ -269,23 +270,23 @@ export function wire(root, cl, a) {
 // The hop client (src/game/hop.js) is its own lazy chunk, fetched by the first tap that needs it.
 let hopMod = /** @type {typeof import('../game/hop.js') | null} */ (null);
 const loadHop = async () => (hopMod ??= await import('../game/hop.js'));
-function stopHop(cl) {
+function stopHop(/** @type {import('../types/ui-dressing.js').CatLoginState} */ cl) {
   try { cl.hop?.run?.cancel?.(); } catch { /* a hop that cannot be cancelled is already over */ }
   cl.hop = null;
 }
 // Every change of a hop's view lands here. A view is redrawn on the sheet; the sheet closing ('left')
 // just forgets the hop.
-function hopChanged(kind, run, cl, a) {
-  return (view) => {
+function hopChanged(/** @type {string} */ kind, /** @type {import('../types/ui-dressing.js').HopRun} */ run, /** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
+  return (/** @type {import('../types/ui-dressing.js').HopView} */ view) => {
     if (cl.hop?.run !== run) return; // an older hop's late answer
     if (view.phase === 'left') { cl.hop = null; return; }
     cl.hop = { kind, run, view };
-    if (kind === 'join' && view.phase === 'arrived') { arrived(view.code, cl, a); return; }
+    if (kind === 'join' && view.phase === 'arrived') { arrived(/** @type {string} */ (view.code), cl, a); return; }
     a.render();
   };
 }
 // The first device said OK: the cat code is in hand, and the normal Is-this-your-cat card comes next.
-async function arrived(code, cl, a) {
+async function arrived(/** @type {string} */ code, /** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   cl.hop = null; cl.hopEntry = false; cl.hopTyped = '';
   cl.busy = true; cl.error = null; a.render();
   const res = await a.sync.previewLoad(code);
@@ -293,7 +294,7 @@ async function arrived(code, cl, a) {
   if (res.ok) cl.preview = res.preview; else cl.error = res.error;
   a.render();
 }
-async function hopClick(id, e, cl, a) {
+async function hopClick(/** @type {string} */ id, /** @type {Event} */ e, /** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   const sync = a.sync;
   switch (id) {
     case 'catlogin-hop-add': {
@@ -302,7 +303,7 @@ async function hopClick(id, e, cl, a) {
       if (!h) { cl.error = a.phrase('catlogin.hop.err.unavailable'); a.render(); return true; }
       const m = await loadHop();
       stopHop(cl);
-      const run = m.createHost({ ...h, isOpen: a.sheetOpen, onChange: (v) => hopChanged('host', run, cl, a)(v) });
+      const run = m.createHost({ ...h, isOpen: a.sheetOpen, onChange: (v) => hopChanged('host', run, cl, a)(/** @type {import('../types/ui-dressing.js').HopView} */ (v)) });
       cl.hop = { kind: 'host', run, view: run.view() };
       cl.error = null;
       a.render();
@@ -333,7 +334,7 @@ async function hopClick(id, e, cl, a) {
       const m = await loadHop();
       stopHop(cl);
       cl.hopTyped = typed;
-      const run = m.createJoiner({ cloud, isOpen: a.sheetOpen, onChange: (v) => hopChanged('join', run, cl, a)(v) });
+      const run = m.createJoiner({ cloud, isOpen: a.sheetOpen, onChange: (v) => hopChanged('join', run, cl, a)(/** @type {import('../types/ui-dressing.js').HopView} */ (v)) });
       cl.hop = { kind: 'join', run, view: run.view() };
       await run.join(typed);
       return true;
@@ -349,7 +350,7 @@ async function hopClick(id, e, cl, a) {
  * A click on the sheet. -> a promise of true when the tap was ours (homebase then stops), or false.
  * `e.target.id` names the button; a "Did you mean" chip is the button 'catlogin-fix' with its word in data-cat-fix.
  */
-export async function click(e, cl, a) {
+export async function click(/** @type {Event} */ e, /** @type {import('../types/ui-dressing.js').CatLoginState} */ cl, /** @type {import('../types/ui-dressing.js').CatLoginApi} */ a) {
   const id = /** @type {HTMLElement} */ (e.target).id;
   if (id === 'catlogin-fix') {
     const words = String(cl.typed ?? '').toUpperCase().split(/[\s._,·•\-–—]+/).filter(Boolean);
@@ -383,7 +384,7 @@ export async function click(e, cl, a) {
       cl.bringOpen = !cl.bringOpen; cl.error = null; cl.hopEntry = false;
       if (cl.bringOpen && sync.getCode() && typeof sync.catchUp === 'function') {
         cl.status = null;
-        sync.catchUp().then((r) => { if (r === 'offline') cl.status = a.phrase('catlogin.err.offline'); a.render(); }).catch(() => {});
+        sync.catchUp().then((/** @type {unknown} */ r) => { if (r === 'offline') cl.status = a.phrase('catlogin.err.offline'); a.render(); }).catch(() => {});
       }
       a.render();
       if (cl.bringOpen) a.root.querySelector?.('#sync-load-code')?.focus?.();

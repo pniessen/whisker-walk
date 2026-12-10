@@ -42,9 +42,9 @@ export const DOES = Object.freeze({
 });
 
 export const LINES = Object.freeze({
-  'skillbadge.does': (id) => DOES[id] ?? '',
+  'skillbadge.does': (/** @type {keyof typeof DOES} */ id) => DOES[id] ?? '',
   'skillbadge.row': 'Skills earned',
-  'skillbadge.aria': (name) => `${name}, a skill you earned`,
-  'skillbadge.more': (n) => `${n} more ${n === 1 ? 'skill' : 'skills'}. See them in Menu → Skills.`,
-  'skillbadge.moreAria': (n) => `${n} more earned ${n === 1 ? 'skill' : 'skills'}`,
+  'skillbadge.aria': (/** @type {string} */ name) => `${name}, a skill you earned`,
+  'skillbadge.more': (/** @type {number} */ n) => `${n} more ${n === 1 ? 'skill' : 'skills'}. See them in Menu → Skills.`,
+  'skillbadge.moreAria': (/** @type {number} */ n) => `${n} more earned ${n === 1 ? 'skill' : 'skills'}`,
 });

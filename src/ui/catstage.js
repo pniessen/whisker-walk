@@ -5,7 +5,7 @@ import { animateCat } from '../cat/animator.js';
 import { note } from '../diagnostics.js';
 import { pagePoint } from '../touchinput.js';
 // A drag's x in the page's frame: mirrored while the page is turned around (html.flipped, the Board console).
-const dragX = (e) => pagePoint(e.clientX, 0, globalThis.innerWidth ?? 0, 0, globalThis.document?.documentElement?.classList?.contains('flipped') === true).x;
+const dragX = (/** @type {{ clientX: number }} */ e) => pagePoint(e.clientX, 0, globalThis.innerWidth ?? 0, 0, globalThis.document?.documentElement?.classList?.contains('flipped') === true).x;
 
 // The stage cat sits (Ruling P4): the hero and the try-ons always, the cat
 // builder's draft when she taps 🐾 Sit (it stands by default; see setPose).
@@ -27,9 +27,10 @@ export const BACK_TURN = 2.85;
 // before every stage cat sat). The cat builder stands by default so the legs,
 // pattern and tail are in view; a 🐾 toggle switches (setPose).
 export const STAGE_POSES = Object.freeze(['sit', 'stand']);
-export const normalizePose = (p) => (p === 'stand' ? 'stand' : 'sit');
+export const normalizePose = (/** @type {unknown} */ p) => (p === 'stand' ? 'stand' : 'sit');
 
 // Skips objects without a rig (the tests' bare groups, anything unbuilt).
+/** @param {THREE.Object3D | null | undefined} cat */
 export function defaultPoseCat(cat) {
   if (!cat?.userData?.parts) return;
   animateCat(cat, STAGE_POSE.state, STAGE_POSE.t, 0);
@@ -52,12 +53,13 @@ const CAM_FOV = 30;
 // and the same for standing and sitting. It does not spin with the cat.
 export const FLOOR_RINGS = 12;
 export const FLOOR_SEGS = 40;
+/** @param {readonly number[]} rgb @param {number} centreAlpha @param {number} [power] */
 export function fadeDisc(rgb, centreAlpha, power = 2) {
   const n = 1 + FLOOR_RINGS * FLOOR_SEGS;
   const pos = new Float32Array(n * 3);
   const col = new Float32Array(n * 4);
   const idx = [];
-  const put = (i, x, z, a) => { pos.set([x, 0, z], i * 3); col.set([rgb[0], rgb[1], rgb[2], a], i * 4); };
+  const put = (/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ a) => { pos.set([x, 0, z], i * 3); col.set([rgb[0], rgb[1], rgb[2], a], i * 4); };
   put(0, 0, 0, centreAlpha);
   for (let r = 1; r <= FLOOR_RINGS; r++) {
     const u = r / FLOOR_RINGS;
@@ -67,7 +69,7 @@ export function fadeDisc(rgb, centreAlpha, power = 2) {
       put(1 + (r - 1) * FLOOR_SEGS + k, Math.cos(th) * u, Math.sin(th) * u, a);
     }
   }
-  const at = (r, k) => 1 + (r - 1) * FLOOR_SEGS + (k % FLOOR_SEGS);
+  const at = (/** @type {number} */ r, /** @type {number} */ k) => 1 + (r - 1) * FLOOR_SEGS + (k % FLOOR_SEGS);
   for (let k = 0; k < FLOOR_SEGS; k++) idx.push(0, at(1, k + 1), at(1, k));
   for (let r = 1; r < FLOOR_RINGS; r++) {
     for (let k = 0; k < FLOOR_SEGS; k++) idx.push(at(r, k), at(r, k + 1), at(r + 1, k), at(r, k + 1), at(r + 1, k + 1), at(r + 1, k));
@@ -78,6 +80,7 @@ export function fadeDisc(rgb, centreAlpha, power = 2) {
   g.setIndex(idx);
   return g;
 }
+/** @param {string} name @param {readonly number[]} rgb @param {number} alpha @param {number} power @param {number} order */
 function floorMesh(name, rgb, alpha, power, order) {
   const m = new THREE.Mesh(fadeDisc(rgb, alpha, power), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false }));
   m.name = name;
@@ -94,7 +97,7 @@ const CAM_ELEVATION = Math.atan2(CAM_DIR.y - CAM_TARGET.y, Math.hypot(CAM_DIR.x 
 // The bounding cylinder is round, so only the camera's elevation matters: its
 // rim is projected exactly (perspective included) and the distance and aim
 // are refined until it fills the free window.
-export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = CAM_ELEVATION, bottomFrac = 0, margin = 1.04 } = /** @type {any} */ ({})) {
+export function fitFraming(/** @type {import('../types/ui-hud.js').StageBounds} */ bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = CAM_ELEVATION, bottomFrac = 0, margin = 1.04 } = /** @type {any} */ ({})) {
   const minY = Number.isFinite(bounds.minY) ? bounds.minY : 0;
   const maxY = Number.isFinite(bounds.maxY) ? Math.max(bounds.maxY, minY) : minY;
   const r = Math.max(0, Number.isFinite(bounds.radius) ? bounds.radius : 0);
@@ -108,14 +111,14 @@ export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = C
   const side = 1 / m;
   const sinE = Math.sin(elevation);
   const cosE = Math.cos(elevation);
-  const pts = [];
+  const pts = /** @type {[number, number, number][]} */ ([]);
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
     for (const y of [minY, maxY]) pts.push([r * Math.cos(a), y, r * Math.sin(a)]);
   }
   // camera at (0, ty + d sinE, d cosE) looking at (0, ty, 0): the rim's
   // extent on screen
-  const extent = (d, ty) => {
+  const extent = (/** @type {number} */ d, /** @type {number} */ ty) => {
     const cy = ty + d * sinE;
     const cz = d * cosE;
     let yTop = -Infinity; let yBot = Infinity; let xMax = 0; let behind = false;
@@ -130,7 +133,7 @@ export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = C
     return { yTop, yBot, xMax, behind };
   };
   // for a distance, the aim that centres the rim in the window
-  const aim = (d) => {
+  const aim = (/** @type {number} */ d) => {
     let ty = (minY + maxY) / 2;
     for (let k = 0; k < 8; k++) {
       const e = extent(d, ty);
@@ -139,7 +142,7 @@ export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = C
     }
     return ty;
   };
-  const fits = (d) => {
+  const fits = (/** @type {number} */ d) => {
     const ty = aim(d);
     const e = extent(d, ty);
     return !e.behind && e.yTop <= top + 1e-6 && e.yBot >= bottom - 1e-6 && e.xMax <= side + 1e-6;
@@ -159,7 +162,7 @@ export function fitFraming(bounds, { fovDeg = CAM_FOV, aspect = 1, elevation = C
 // the Y axis so every angle of the spin fits.
 /** @typedef {{ minY: number, maxY: number, radius: number }} StageBounds */
 /** @param {THREE.Object3D} obj @returns {StageBounds | null} */
-function measure(obj) {
+function measure(/** @type {THREE.Object3D} */ obj) {
   const saved = obj.rotation.y;
   obj.rotation.y = 0;
   obj.updateMatrixWorld(true);
@@ -176,7 +179,7 @@ function measure(obj) {
 // at scale 1, then grown to SIZE.MAX), so the frame does not follow the
 // size: Small shows smaller and Big bigger. Ready-made cats keep measure().
 /** @param {THREE.Object3D} obj @returns {StageBounds | null} */
-function lookBounds(obj) {
+function lookBounds(/** @type {THREE.Object3D} */ obj) {
   const saved = obj.scale.clone();
   obj.scale.set(1, 1, 1);
   const b = measure(obj);
@@ -271,6 +274,7 @@ const defaultCreateRenderer = () => new THREE.WebGLRenderer({ alpha: true, antia
 
 // The injectables exist so tests can drive the stage without WebGL or a DOM;
 // production passes only { buildCat, thumbs }.
+/** @param {import('../types/ui-hud.js').CatStageDeps} deps */
 export function createCatStage({
   buildCat,
   thumbs,
@@ -306,9 +310,9 @@ export function createCatStage({
   let turn = 0; // yaw offset on top of the spin angle
   let activeId = /** @type {number | null} */ (null); // the one pointer currently dragging
   let pose = 'sit'; // STAGE_POSES: what the next show() poses the cat as
-  let lastShow = /** @type {[string, Record<string, unknown>, object | null, unknown[]] | null} */ (null); // show()'s last arguments, so setPose can rebuild the cat
+  let lastShow = /** @type {[string, import('../types/ui-hud.js').StageAccessories, object | null, unknown[]] | null} */ (null); // show()'s last arguments, so setPose can rebuild the cat
   const spin = createSpin({ rest: STAGE_REST });
-  const stage = { failed: false };
+  const stage = /** @type {import('../types/ui-hud.js').CatStage} */ ({ failed: false });
 
   function disposeCat() {
     if (!cat) return;
@@ -323,7 +327,7 @@ export function createCatStage({
     rug = null;
   }
 
-  function fail(err) {
+  function fail(/** @type {unknown} */ err) {
     if (stage.failed || disposed) return;
     stage.failed = true;
     endDrag();
@@ -406,7 +410,7 @@ export function createCatStage({
     raf = 0;
   }
 
-  function frame(now) {
+  function frame(/** @type {number} */ now) {
     raf = 0;
     if (!visible || !renderer) return;
     const dt = Math.min((now - (lastFrame || now)) / 1000, 0.05);
@@ -424,7 +428,7 @@ export function createCatStage({
 
   function now() { return performance.now(); }
 
-  function onLost(e) {
+  function onLost(/** @type {Event} */ e) {
     e.preventDefault();
     fail(new Error('context lost'));
   }
@@ -443,7 +447,7 @@ export function createCatStage({
     schedule(); // one frame decides whether a coast follows
   }
 
-  function onDown(e) {
+  function onDown(/** @type {PointerEvent} */ e) {
     if (activeId !== null) return; // one finger at a time
     if (e.button !== undefined && e.button > 0) return;
     activeId = e.pointerId;
@@ -458,12 +462,12 @@ export function createCatStage({
     coasting = false;
     lastFrame = 0;
   }
-  function onMove(e) {
+  function onMove(/** @type {PointerEvent} */ e) {
     if (activeId === null || e.pointerId !== activeId || !canvas) return;
     spin.move(dragX(e), now());
     schedule();
   }
-  function onUp(e) {
+  function onUp(/** @type {PointerEvent} */ e) {
     if (e.pointerId !== activeId) return;
     endDrag();
   }
@@ -502,7 +506,7 @@ export function createCatStage({
     if (pose === 'sit') poseCat(cat); // 'stand': the cat as built
     const built = /** @type {THREE.Object3D} */ (cat);
     bounds = look ? lookBounds(built) : measure(built);
-    const acc = accessories || {};
+    const acc = /** @type {Record<string, unknown>} */ (accessories || {});
     const sig = JSON.stringify([look || null, scarred ? scars : null]);
     turn = nextTurn(turn, lastAcc, acc, breed !== lastBreed || sig !== lastSig);
     lastBreed = breed;

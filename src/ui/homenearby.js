@@ -3,7 +3,7 @@
 import { validPetName, safeRemoteName } from '../net.js';
 import { note } from '../diagnostics.js';
 
-export function createHomeNearby(ctx) {
+export function createHomeNearby(/** @type {import('../types/ui-home.js').HomeCtx} */ ctx) {
   const { P, H } = ctx;
   const S = /** @type {ReturnType<typeof import('./homebasestate.js').createHomeState>} */ (ctx.S);
   const { homeVisible, nearby, onCardsClosed, progression, rooms, root } = P;
@@ -97,7 +97,7 @@ export function createHomeNearby(ctx) {
   }
 
   /** @param {string} code */
-  async function joinNearby(code, btn) {
+  async function joinNearby(/** @type {string} */ code, /** @type {(HTMLElement & { disabled?: boolean }) | null} */ btn) {
     if (nearbyBusy) return;
     const fromCard = !btn;
     if (!validPetName(progression.state.petName ?? '')) {

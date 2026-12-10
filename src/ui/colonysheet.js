@@ -26,12 +26,18 @@ import { INVITE_CODE_LENGTH, sanitizeInviteCode, pairingErrorLine, tradeErrorLin
 /** @typedef {import('../types/net.js').ColonyPanelInput} ColonyPanelInput */
 /** @typedef {import('../types/net.js').TradesPanelInput} TradesPanelInput */
 /** @typedef {import('../types/net.js').PartnerWalkInput} PartnerWalkInput */
+/** @typedef {import('../types/save.js').ColonyCat} ColonyCat */
+/** @typedef {import('../types/save.js').TamingProgress} TamingProgress */
+/** @typedef {{ accessories: Record<string, { name: string }> }} ItemCatalog */
+/** @typedef {{ medicine: unknown, deputy: unknown }} Verdicts */
+/** @typedef {{ me?: string, partner: import('../types/save.js').ColonyPartner | null, partnerName: string, feeds: import('../types/save.js').ColonyFeed[] }} KnewCtx */
+/** @typedef {KnewCtx & { catalog: ItemCatalog, owned?: string[], edition?: string, verdicts: Verdicts }} CardCtx */
 
-const own = (obj, key) => !!obj && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, key);
+const own = (/** @type {unknown} */ obj, /** @type {string} */ key) => !!obj && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, key);
 
 // The header line for each sync mode. 'unpaired' and 'needs-name' still work
 // locally, so they read like 'local' until Task 9's pairing area says more.
-function modeLine(mode, partnerName) {
+function modeLine(/** @type {string | null | undefined} */ mode, /** @type {string} */ partnerName) {
   switch (mode) {
     case 'paired': return `Shared with ${partnerName} 🐾`;
     case 'not-set-up': return phrase('mycats.notSetUp');
@@ -40,9 +46,9 @@ function modeLine(mode, partnerName) {
   }
 }
 
-function dressSelect(cat, owned, catalog, edition) {
+function dressSelect(/** @type {ColonyCat} */ cat, /** @type {string[] | undefined} */ owned, /** @type {ItemCatalog} */ catalog, /** @type {string | undefined} */ edition) {
   const accessories = catalog && catalog.accessories;
-  const ids = [];
+  /** @type {string[]} */ const ids = [];
   for (const id of Array.isArray(owned) ? owned : []) {
     if (typeof id === 'string' && own(accessories, id) && !ids.includes(id)) ids.push(id);
   }
@@ -59,7 +65,7 @@ function dressSelect(cat, owned, catalog, edition) {
 
 // Who already knew this cat? The head start is the largest `head` on any feed
 // for it, so name whoever's feeds carry that value: me, the partner, or both.
-function knewLine(catName, p, { me, partner, partnerName, feeds }) {
+function knewLine(/** @type {string} */ catName, /** @type {TamingProgress} */ p, /** @type {KnewCtx} */ { me, partner, partnerName, feeds }) {
   let mine = false;
   let theirs = false;
   for (const f of feeds) {
@@ -80,7 +86,7 @@ function knewLine(catName, p, { me, partner, partnerName, feeds }) {
 // never a score or a permission. `verdicts` holds only strings or nulls (see
 // verdictsOf), and a verdict naming a cat that isn't on this card simply never
 // matches, so a stale or hostile one changes nothing.
-function descriptorFor(cat, p, verdicts) {
+function descriptorFor(/** @type {ColonyCat} */ cat, /** @type {TamingProgress} */ p, /** @type {Verdicts} */ verdicts) {
   if (!p.tamed) return rankWord(colonyRankFor(cat.name, p));
   const held = [];
   if (verdicts.medicine === cat.name) held.push(rankWord(RANK_KEYS.medicine));
@@ -93,13 +99,13 @@ function descriptorFor(cat, p, verdicts) {
 // The stored verdicts, read defensively: a missing, non-object or malformed
 // clanRoles renders as no verdicts and never throws. Own-property reads, so an
 // inherited value cannot appear either.
-function verdictsOf(clanRoles) {
-  const read = (key) => (own(clanRoles, key) && typeof clanRoles[key] === 'string' ? clanRoles[key] : null);
+function verdictsOf(/** @type {Record<string, unknown>} */ clanRoles) {
+  const read = (/** @type {string} */ key) => (own(clanRoles, key) && typeof clanRoles[key] === 'string' ? clanRoles[key] : null);
   return { medicine: read(RANK_KEYS.medicine), deputy: read(RANK_KEYS.deputy) };
 }
 
 // The stray's details, shown in the card a tap on its tile opens (the tile itself shows only four things).
-function catCard(cat, p, ctx) {
+function catCard(/** @type {ColonyCat} */ cat, /** @type {TamingProgress} */ p, /** @type {CardCtx} */ ctx) {
   const { me, partner, partnerName, catalog, owned, edition } = ctx;
   const name = escapeHtml(cat.name);
   // The clan name is a pure display layer over the STORED name, which never
@@ -301,13 +307,13 @@ const NO_TAKE_BACKS = 'Swaps are forever — no take-backs!';
 
 // An item's display name, or null when the catalog doesn't know it (a hostile
 // or newer-version id): such items are never offered or shown.
-function itemName(catalog, id) {
+function itemName(/** @type {ItemCatalog} */ catalog, /** @type {string} */ id) {
   const acc = catalog && catalog.accessories;
   return typeof id === 'string' && own(acc, id) && acc[id] && typeof acc[id].name === 'string' ? acc[id].name : null;
 }
 
-function itemSelect(attr, label, ids, catalog, chosen, off) {
-  const picked = ids.includes(chosen) ? chosen : ids[0];
+function itemSelect(/** @type {string} */ attr, /** @type {string} */ label, /** @type {string[]} */ ids, /** @type {ItemCatalog} */ catalog, /** @type {string | null | undefined} */ chosen, /** @type {string} */ off) {
+  const picked = ids.includes(/** @type {string} */ (chosen)) ? chosen : ids[0];
   const opts = ids.map((id) =>
     `<option value="${escapeHtml(id)}"${id === picked ? ' selected' : ''}>${escapeHtml(itemName(catalog, id))}</option>`);
   return `<label class="colony-trade-label">${escapeHtml(label)}
@@ -377,7 +383,7 @@ export function renderTradesHtml({ colony, me, owned, catalog, state } = /** @ty
   } else if (!(got && st.confirmId === got.id)) {
     // Make a swap: my tradeable items for the partner's I don't own. Starters
     // and prizes are never offered, and an id the catalog doesn't know is never listed.
-    const ok = (id) => itemName(catalog, id) !== null && isTradeableAccessory(id);
+    const ok = (/** @type {string} */ id) => itemName(catalog, id) !== null && isTradeableAccessory(id);
     const giveIds = [...new Set(Array.isArray(owned) ? owned : [])].filter(ok);
     const wanted = Array.isArray(partner.wardrobe) ? partner.wardrobe : [];
     const wantIds = [...new Set(wanted)].filter((id) => ok(id) && !mine.has(id));

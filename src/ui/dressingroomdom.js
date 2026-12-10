@@ -14,7 +14,7 @@ const YOUR_CAT = 'Your cat'; // the builder's hero name while the name box is em
 // render, or after the builder): a background render for the same pick
 // leaves the strip where she has scrolled it (Polish 3: it snapped back to
 // her cat mid-scroll). (Test fakes have no layout: skipped.)
-/** @param {HTMLElement} rootEl @param {number | null} stripScroll @param {{ cat?: string | null, custom?: string | null } | null | undefined} equipped @param {string | null} previewCat @param {string | null} revealedFor @returns {string | null} */
+/** @param {Element} rootEl @param {number | null} stripScroll @param {{ cat?: string | null, custom?: string | null } | null | undefined} equipped @param {string | null} previewCat @param {string | null} revealedFor @returns {string | null} */
 export function revealStrip(rootEl, stripScroll, equipped, previewCat, revealedFor) {
   const strip = rootEl.querySelector?.('.dr-strip');
   if (!strip || typeof strip.getBoundingClientRect !== 'function') return revealedFor;
@@ -33,7 +33,7 @@ export function revealStrip(rootEl, stripScroll, equipped, previewCat, revealedF
 }
 
 /** Focus the twin of the control tapped, then the kept pose toggle or name box (and its caret). */
-/** @param {Element | null | undefined} root @param {string | null} twin @param {{ pose?: boolean, start?: number | null, end?: number | null } | null} saved */
+/** @param {Element | null | undefined} root @param {string | null} twin @param {{ pose?: boolean, start?: number | null, end?: number | null } | null | undefined} saved */
 export function applyFocus(root, twin, saved) {
   if (twin) {
     try { root?.querySelector?.(twin)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ }
@@ -47,15 +47,15 @@ export function applyFocus(root, twin, saved) {
   if (!el) return;
   try { el.focus({ preventScroll: true }); } catch { /* a nicety */ }
   if (saved.start != null && saved.end != null) {
-    try { el.setSelectionRange(saved.start, saved.end); } catch { /* not every input has a caret */ }
+    try { el.setSelectionRange(/** @type {number} */ (saved.start), /** @type {number} */ (saved.end)); } catch { /* not every input has a caret */ }
   }
 }
 
 /** The builder's name box and size slider change the draft without a render; only what shows the change is patched. true = it was ours. */
 /**
- * @param {Event} e
- * @param {{ getUi: () => import('./dressingroomstate.js').DressingUi, stage: { setPose?: Function, show: Function } | null, builderOp: (a: Record<string, unknown>) => void,
- *   builderKey: (bm: { breed: string, look: unknown }) => string, builderPose: string, progression: ReturnType<typeof import('../progression.js').createProgression>, onChange: () => void, setLastShown: (k: string) => void }} c
+ * @param {{ target?: (HTMLElement & { value?: string }) | null } | null | undefined} e
+ * @param {{ getUi: () => import('./dressingroomstate.js').DressingUi, stage: { setPose?: Function, show: Function } | null, builderOp: (a: import('../types/ui-dressing.js').BuilderAction) => void,
+ *   builderKey: (bm: import('../types/ui-dressing.js').BuilderModel) => string, builderPose: string, progression: ReturnType<typeof import('../progression.js').createProgression>, onChange: () => void, setLastShown: (k: string) => void }} c
  */
 export function patchBuilderInput(e, { getUi, stage, builderOp, builderKey, builderPose, progression, onChange, setLastShown }) {
   const t = e?.target;
@@ -63,7 +63,7 @@ export function patchBuilderInput(e, { getUi, stage, builderOp, builderKey, buil
   if (!d || !getUi().builder) return false;
   if (d.cbName !== undefined) {
     builderOp({ type: 'name', value: String(t.value ?? '') });
-    const bm = buildBuilderModel(getUi().builder);
+    const bm = buildBuilderModel(/** @type {NonNullable<ReturnType<typeof getUi>['builder']>} */ (getUi().builder));
     const root = t.closest?.('.dr');
     const done = root?.querySelector?.('[data-cb-done]');
     if (done) { done.classList?.toggle?.(DONE_WAIT_CLASS, !bm.canDone); done.textContent = doneLabel(bm.canDone); }
@@ -73,7 +73,7 @@ export function patchBuilderInput(e, { getUi, stage, builderOp, builderKey, buil
   }
   if (d.cbSize !== undefined) {
     builderOp({ type: 'size', value: Number(t.value) }); // a range value is a string
-    const bm = buildBuilderModel(getUi().builder);
+    const bm = buildBuilderModel(/** @type {NonNullable<ReturnType<typeof getUi>['builder']>} */ (getUi().builder));
     if (stage) {
       setLastShown(builderKey(bm));
       stage.setPose?.(builderPose, { redraw: false });
@@ -104,7 +104,7 @@ export function glowNameBox(box, attentionTimer) {
 
 /** Show the builder's draft, or the cat on show in its outfit, on the stage when it differs from what was last shown; returns the new key. */
 /**
- * @param {{ stage: { mount: Function, setPose?: Function, show: Function, failed?: boolean }, ui: import('./dressingroomstate.js').DressingUi, model: () => ReturnType<typeof import('./dressingroom.js').buildDressingModel>, builderKey: (bm: { breed: string, look: unknown }) => string,
+ * @param {{ stage: { mount: Function, setPose?: Function, show: Function, failed?: boolean }, ui: import('./dressingroomstate.js').DressingUi, model: () => ReturnType<typeof import('./dressingroom.js').buildDressingModel>, builderKey: (bm: import('../types/ui-dressing.js').BuilderModel) => string,
  *   builderPose: string, lastShown: string | null, progression: { catScars?: (id: string) => unknown[] } }} c
  * @returns {string | null}
  */

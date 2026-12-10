@@ -44,9 +44,9 @@ const SPEND_WORDS = {
   move: { verb: 'Learn', yes: 'Yes, learn it' },
   slots: { verb: 'Unlock', yes: 'Yes, unlock them' },
 };
-const whole = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
+const whole = (/** @type {unknown} */ v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
 export function spendAsk(/** @type {{ kind?: string, name?: string, price?: number, points?: number }} */ { kind = 'item', name = '', price = 0, points = 0 } = {}) {
-  const w = Object.hasOwn(SPEND_WORDS, kind) ? SPEND_WORDS[kind] : SPEND_WORDS.item;
+  const w = Object.hasOwn(SPEND_WORDS, kind) ? SPEND_WORDS[/** @type {keyof typeof SPEND_WORDS} */ (kind)] : SPEND_WORDS.item;
   const p = whole(price);
   return {
     text: `${w.verb} ${String(name)} for ${p} 🐾?`,
@@ -66,7 +66,7 @@ export function createConfirmCard({ mount, blocked = () => false, onClosed = () 
   let shownAt = 0;
   let waitTimer = /** @type {number | null} */ (null);
 
-  function finish(answer) {
+  function finish(/** @type {'yes' | 'no'} */ answer) {
     if (!el) return;
     const a = /** @type {NonNullable<typeof asked>} */ (asked);
     clearTimeout(/** @type {number} */ (waitTimer));
@@ -81,9 +81,9 @@ export function createConfirmCard({ mount, blocked = () => false, onClosed = () 
 
   // ask({ text, note, yes, no, danger, onYes, returnFocus }): true when the
   // card went up. onYes runs only from its Yes button.
-  function ask(opts) {
+  function ask(/** @type {Partial<NonNullable<typeof asked>> | null | undefined} */ opts) {
     if (el || !opts || typeof opts.onYes !== 'function' || typeof opts.text !== 'string' || !opts.text || blocked()) return false;
-    asked = opts;
+    asked = /** @type {NonNullable<typeof asked>} */ (opts);
     shownAt = now();
     el = /** @type {HTMLElement} */ (d().createElement('div'));
     el.id = 'confirm-card';
@@ -97,8 +97,8 @@ export function createConfirmCard({ mount, blocked = () => false, onClosed = () 
     return true;
   }
 
-  function onClick(e) {
-    const answer = e?.target?.closest?.(`[${CONFIRM_ATTR}]`)?.getAttribute?.(CONFIRM_ATTR);
+  function onClick(/** @type {MouseEvent} */ e) {
+    const answer = /** @type {HTMLElement | null} */ (e?.target)?.closest?.(`[${CONFIRM_ATTR}]`)?.getAttribute?.(CONFIRM_ATTR);
     if (answer === 'no') finish('no');
     // Yes counts only as a deliberate tap: never the tail of a double-tap on
     // the button that asked (the same rule as the colony's swap).
@@ -119,7 +119,7 @@ export function createConfirmCard({ mount, blocked = () => false, onClosed = () 
     waitTimer = setTimeout(() => { card.classList?.remove('confirm-wait'); }, Math.max(0, CONFIRM_DELAY_MS - (now() - shownAt)));
   }
 
-  function onKeydown(e) {
+  function onKeydown(/** @type {KeyboardEvent} */ e) {
     if (e.key === 'Escape') { finish('no'); return; }
     // aria-modal: Tab stays inside the card
     if (e.key !== 'Tab' || !el) return;

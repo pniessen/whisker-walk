@@ -8,13 +8,13 @@ import { phrase } from '../clanphrases.js';
 import { newBuilder, editBuilder, isDirty, buildBuilderModel } from './catbuilder.js';
 import { has } from './dressingroomsnaps.js';
 
-/** @typedef {{ id: string, name: string, look?: unknown }} MyCat */
+/** @typedef {import('../types/save.js').CustomCat} MyCat */
 /**
  * @param {{ progression: ReturnType<typeof import('../progression.js').createProgression>, catalog: typeof import('../progression.js').CATALOG, confirmSpend: ((ask: Record<string, unknown>) => boolean) | null,
  *   onPlaced?: ((id: string, outcome: unknown) => void) | null, dispatch: (a: Record<string, unknown>) => void,
  *   getUi: () => import('./dressingroomstate.js').DressingUi, myCats: () => MyCat[], autoSync: () => void, profileChanged: () => void,
  *   setFocusAfter: (v: string | null) => void, rerender: () => void,
- *   builderOp: (a: Record<string, unknown>) => void, markDone: () => void, onCatSaved?: (() => void) | null }} ctx
+ *   builderOp: (a: import('../types/ui-dressing.js').BuilderAction) => void, markDone: () => void, onCatSaved?: (() => void) | null }} ctx
  */
 export function createDressingActs({ progression, catalog, confirmSpend, onPlaced, dispatch, getUi, myCats, autoSync, profileChanged, setFocusAfter, rerender, builderOp, markDone, onCatSaved }) {
   // The catalog's tables, indexed by an id from the page (checked with has() first).
@@ -22,7 +22,7 @@ export function createDressingActs({ progression, catalog, confirmSpend, onPlace
   const accs = /** @type {Record<string, { name: string, price: number, slot: string }>} */ (catalog.accessories);
   const areas = /** @type {Record<string, { name: string, price: number }>} */ (catalog.areas);
   /** @param {string} id */
-  function onCat(id) {
+  function onCat(/** @type {string} */ id) {
     if (!has(catalog.cats, id)) return;
     if (progression.isUnlocked('cats', id)) {
       const eq = progression.state.equipped || {};
@@ -38,9 +38,9 @@ export function createDressingActs({ progression, catalog, confirmSpend, onPlace
   // card). The tap only asks; Yes runs the same buy as before, then renders
   // with focus on `after`. No card wired up: nothing is bought.
   /** @param {string} kind @param {string} name @param {number} price @param {string} opener @param {string | null} after @param {() => void} buyNow */
-  function askSpend(kind, name, price, opener, after, buyNow) {
+  function askSpend(/** @type {string} */ kind, /** @type {string} */ name, /** @type {number} */ price, /** @type {string} */ opener, /** @type {string | null} */ after, /** @type {() => void} */ buyNow) {
     /** @param {string} sel */
-    const q = (sel) => { try { globalThis.document?.querySelector?.(sel)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ } };
+    const q = (/** @type {string} */ sel) => { try { globalThis.document?.querySelector?.(sel)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ } };
     const asked = typeof confirmSpend === 'function' && confirmSpend({
       ...spendAsk({ kind, name, price, points: progression.state?.points }),
       returnFocus: () => q(opener),
@@ -53,13 +53,13 @@ export function createDressingActs({ progression, catalog, confirmSpend, onPlace
     if (asked) setFocusAfter(null); // the card has focus; the render must not take it
   }
   /** @param {string} attr @param {string} id */
-  const sel = (attr, id) => {
+  const sel = (/** @type {string} */ attr, /** @type {string} */ id) => {
     const q = String(id).replace(/["\\]/g, '');
     return `[${attr}="${q}"]`;
   };
 
   /** @param {string} id */
-  function onBuyCat(id) {
+  function onBuyCat(/** @type {string} */ id) {
     if (!has(catalog.cats, id) || !progression.canBuy('cats', id)) return;
     const c = cats[id];
     askSpend('cat', c.name, c.price, sel('data-dr-buy-cat', id), sel('data-dr-cat', id), () => {
@@ -72,7 +72,7 @@ export function createDressingActs({ progression, catalog, confirmSpend, onPlace
   }
 
   /** @param {string} id */
-  function onMine(id) {
+  function onMine(/** @type {string} */ id) {
     const already = progression.state?.equipped?.custom === id;
     if (progression.equipCustom(id)) {
       dispatch({ type: 'preview-cat', id: null, owned: true });
@@ -107,11 +107,11 @@ export function createDressingActs({ progression, catalog, confirmSpend, onPlace
   function onRemoveCats() {
     if (getUi().builder || typeof confirmSpend !== 'function') return;
     const st = progression.state;
-    const keep = (st?.customCats ?? []).find((c) => c.id === st?.equipped?.custom);
+    const keep = (st?.customCats ?? []).find((/** @type {import('../types/save.js').CustomCat} */ c) => c.id === st?.equipped?.custom);
     const n = (st?.customCats ?? []).length - (keep ? 1 : 0);
     if (n < 1) return;
     /** @param {string} sel */
-    const q = (sel) => { try { globalThis.document?.querySelector?.(sel)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ } };
+    const q = (/** @type {string} */ sel) => { try { globalThis.document?.querySelector?.(sel)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ } };
     const asked = confirmSpend({
       text: phrase('cats.removeAsk', n),
       note: keep ? phrase('cats.removeKeep', keep.name) : phrase('cats.removeKeepNone'),
@@ -129,13 +129,13 @@ export function createDressingActs({ progression, catalog, confirmSpend, onPlace
   }
 
   /** @param {string} id */
-  function onEdit(id) {
-    const cat = myCats().find((c) => c.id === id);
+  function onEdit(/** @type {string} */ id) {
+    const cat = myCats().find((/** @type {import('../types/save.js').CustomCat} */ c) => c.id === id);
     if (cat && !getUi().builder) dispatch({ type: 'builder', builder: editBuilder(cat) });
   }
 
   /** @param {string} id @param {string | undefined} act */
-  function onAcc(id, act) {
+  function onAcc(/** @type {string} */ id, /** @type {string | undefined} */ act) {
     if (!has(catalog.accessories, id)) return;
     const { slot } = accs[id];
     const worn = () => /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (progression.state?.equipped ?? {}))[slot] ?? null;
@@ -166,7 +166,7 @@ export function createDressingActs({ progression, catalog, confirmSpend, onPlace
   // Saved outfits (src/outfits.js). Wearing one drops any try-on (the hero
   // shows the outfit, all of it); friends see the change like any other.
   /** @param {string} id */
-  function onOutfit(id) {
+  function onOutfit(/** @type {string} */ id) {
     const before = JSON.stringify(progression.state?.equipped ?? {});
     if (!progression.wearOutfit(id)) return;
     dispatch({ type: 'outfit-ask', id: null });
@@ -180,17 +180,17 @@ export function createDressingActs({ progression, catalog, confirmSpend, onPlace
   // ✕ only asks (it sits close to the wear button, so a thumb can slip);
   // "Yes, delete" is what forgets the outfit.
   /** @param {string} id */
-  function onOutfitDel(id) {
+  function onOutfitDel(/** @type {string} */ id) {
     dispatch({ type: 'outfit-ask', id });
   }
   /** @param {string} id */
-  function onOutfitYes(id) {
+  function onOutfitYes(/** @type {string} */ id) {
     dispatch({ type: 'outfit-ask', id: null });
     if (progression.deleteOutfit(id)) autoSync();
   }
 
   /** @param {string} id */
-  function onPlace(id) {
+  function onPlace(/** @type {string} */ id) {
     if (!has(catalog.areas, id)) return;
     // Legacy hides Clan-only places; a stray click on one buys and sets nothing.
     if (!areaShown(areas[id])) return;
@@ -206,7 +206,7 @@ export function createDressingActs({ progression, catalog, confirmSpend, onPlace
   }
   // A pick (Go here, or Yes on Open) closes the map's card first.
   /** @param {string} id */
-  function pick(id) {
+  function pick(/** @type {string} */ id) {
     dispatch({ type: 'map-card', id: null });
     const outcome = progression.pickPlace(id);
     if (outcome === 'bought') autoSync();
@@ -233,12 +233,12 @@ export function createDressingActs({ progression, catalog, confirmSpend, onPlace
 
   function onCancel() {
     if (!getUi().builder) return;
-    if (isDirty(getUi().builder)) builderOp({ type: 'ask-leave' });
+    if (isDirty(/** @type {NonNullable<ReturnType<typeof getUi>['builder']>} */ (getUi().builder))) builderOp({ type: 'ask-leave' });
     else dispatch({ type: 'builder', builder: null });
   }
 
   // Which control was tapped (its dataset) and what it does; false when it is one the view handles itself (the name picker, Not now, Done).
-  /** @param {Record<string, string | undefined>} d @param {{ onPose: (p: string) => void, builderOp: (a: Record<string, unknown>) => void, wardrobeDone: () => void, bumpIdeas: () => void }} h */
+  /** @param {Record<string, string | undefined>} d @param {{ onPose: (p: string) => void, builderOp: (a: import('../types/ui-dressing.js').BuilderAction) => void, wardrobeDone: () => void, bumpIdeas: () => void }} h */
   function routeClick(d, { onPose, builderOp, wardrobeDone, bumpIdeas }) {
     if (d.drBuyCat !== undefined) onBuyCat(d.drBuyCat);
     else if (d.drCat !== undefined) { onCat(d.drCat); dispatch({ type: 'choose', open: false }); }

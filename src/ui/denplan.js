@@ -19,12 +19,13 @@ export const PLAN_CELLS = Object.freeze({
   'p1-f': { col: 2, row: 1 }, 'p1-d': { col: 0, row: 2 }, 'p1-e': { col: 4, row: 2 },
 });
 
-export function cellFor(spotId) {
-  return Object.prototype.hasOwnProperty.call(PLAN_CELLS, spotId) ? PLAN_CELLS[spotId] : null;
+export function cellFor(/** @type {string} */ spotId) {
+  return Object.prototype.hasOwnProperty.call(PLAN_CELLS, spotId) ? /** @type {Readonly<Record<string, import('../types/ui-hud.js').PlanCell>>} */ (PLAN_CELLS)[spotId] : null;
 }
 
 // True when every spot has a cell, no two share one, and for every pair the
 // left-right and back-front order in the room is not reversed on the plan.
+/** @param {readonly import('../types/save.js').DenSpot[]} spots @param {Readonly<Record<string, import('../types/ui-hud.js').PlanCell>>} [cells] */
 export function planOrderOk(spots, cells = PLAN_CELLS) {
   const seen = new Set();
   for (const s of spots) {
@@ -50,4 +51,4 @@ export const ITEM_ICON = Object.freeze({
   room1: '🚪', kickerfish: '🐠', toymobile: '🎐', tunnelmaze: '🌀', ropebridge: '🌉', climbwall: '🧗', ballpit: '🔴',
 });
 
-export const iconFor = (id) => (Object.prototype.hasOwnProperty.call(ITEM_ICON, id) ? ITEM_ICON[id] : '📦');
+export const iconFor = (/** @type {string} */ id) => (Object.prototype.hasOwnProperty.call(ITEM_ICON, id) ? /** @type {Readonly<Record<string, string>>} */ (ITEM_ICON)[id] : '📦');

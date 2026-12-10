@@ -16,12 +16,15 @@ import { STREET_LAND, TOWN_LAND, GATE_LAND, ISLAND_HIT_R, MOON_BEAM } from '../w
 import { escapeHtml } from '../escapehtml.js';
 import { phrase } from '../clanphrases.js';
 
-const n = (v) => Math.round(v * 10) / 10;
-const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+/** @typedef {ReturnType<typeof import('../worldmap.js').worldMapModel>} WorldMapModel */
+/** @typedef {WorldMapModel['regions'][number]} MapRegion */
+
+const n = (/** @type {number} */ v) => Math.round(v * 10) / 10;
+const mid = (/** @type {readonly number[]} */ a, /** @type {readonly number[]} */ b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
 // A smooth line through points: straight to the first midpoint, then a curve
 // through each point to the next midpoint. Closed shapes curve all the way round.
-function smoothPath(points, closed) {
+function smoothPath(/** @type {readonly (readonly number[])[]} */ points, /** @type {boolean} */ closed) {
   const p = points;
   if (p.length < 3) return `M${p.map(([x, y]) => `${n(x)} ${n(y)}`).join(' L')}`;
   if (closed) {
@@ -43,7 +46,7 @@ function smoothPath(points, closed) {
 }
 
 // A circle with a gentle hand-drawn wobble, the same every time for a given id.
-function blobPath(id, x, y, r) {
+function blobPath(/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r) {
   let seed = 0;
   for (const ch of String(id)) seed = (seed * 31 + ch.charCodeAt(0)) % 997;
   const s = seed / 97;
@@ -56,7 +59,7 @@ function blobPath(id, x, y, r) {
   return smoothPath(pts, true);
 }
 
-function starPoints(cx, cy, outer, inner) {
+function starPoints(/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ outer, /** @type {number} */ inner) {
   const pts = [];
   for (let i = 0; i < 10; i++) {
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
@@ -67,7 +70,7 @@ function starPoints(cx, cy, outer, inner) {
 }
 
 // Greedy word wrap, so a long name or the lock line stays inside its land.
-function wrap(text, max) {
+function wrap(/** @type {string} */ text, /** @type {number} */ max) {
   const lines = [];
   for (const part of String(text).split(' · ')) {
     let cur = '';
@@ -79,21 +82,21 @@ function wrap(text, max) {
   return lines;
 }
 
-export const ICON = { town: '🏠', woods: '🌳', moor: '🌾', river: '🌿', pines: '🌲', gorge: '⛰️' };
+export const ICON = /** @type {Readonly<Record<string, string>>} */ ({ town: '🏠', woods: '🌳', moor: '🌾', river: '🌿', pines: '🌲', gorge: '⛰️' });
 // The world map's icons for the places that are not her board's.
-export const STREET_ICON = { park: '⛲', fair: '🎡', farm: '🚜', docks: '⚓', seaside: '🏖️', roofs: '🕊️', market: '🧺', house: '🕰️', lighthouse: '🗼', greenhouse: '🌿', treehouse: '🌳', reef: '🐠', crystal: '💎', moon: '🌙', snowville: '❄️', jungle: '🌴' };
+export const STREET_ICON = /** @type {Readonly<Record<string, string>>} */ ({ park: '⛲', fair: '🎡', farm: '🚜', docks: '⚓', seaside: '🏖️', roofs: '🕊️', market: '🧺', house: '🕰️', lighthouse: '🗼', greenhouse: '🌿', treehouse: '🌳', reef: '🐠', crystal: '💎', moon: '🌙', snowville: '❄️', jungle: '🌴' });
 
 // A place's name: its icon, the lock, its name and its line, centred on its
 // anchor. A small place (the world map's street places and the Gorge) gets
 // smaller words, wrapped narrower, so they stay nearer its land.
-function labelParts(r) {
+function labelParts(/** @type {MapRegion} */ r) {
   // every place has the same words: name 36, line 24, wrapped alike, centred on the place
   const name = wrap(`${r.locked ? '🔒 ' : ''}${r.name}`, 12);
   const sub = wrap(r.mapLine ?? r.line, 20);
   const tall = 34 + name.length * 36 + (sub.length ? 32 + (sub.length - 1) * 26 : 0);
   return { name, sub, tall, y: r.y - tall / 2 + 26 };
 }
-function labelHtml(r) {
+function labelHtml(/** @type {MapRegion} */ r) {
   const { name, sub, y } = labelParts(r);
   // a place with a camp has the camp's mark in the icon's row, on its right
   const iconX = r.camp ? r.x - 32 : r.x;
@@ -117,7 +120,7 @@ export const CAMP_MARK = Object.freeze({
 // The clan's camp: a small dome with a dark door in the clan's colour, on a
 // light badge. Mine gets a gold ring and a larger icon, the sibling's a thin
 // white ring. It never takes a tap: the place under it stays tappable.
-function campHtml(r) {
+function campHtml(/** @type {MapRegion} */ r) {
   if (!r.camp) return '';
   // in the icon's row, right of the icon (the one row of the words that is empty at its sides)
   const c = { ...r.camp, x: r.x + 36, y: n(labelParts(r).y - 18) };
@@ -138,10 +141,10 @@ function campHtml(r) {
 
 // Mochi's face on the place she wants to go (slice 2): a small grey kitten on a light badge, in the icon's row on the right.
 // It never takes a tap: the place under it stays tappable.
-function mochiHtml(r) {
+function mochiHtml(/** @type {MapRegion} */ r) {
   if (!r.mochi) return '';
   const x = r.x + 36, y = labelParts(r).y - 18;
-  const at = (dx, dy) => `${n(x + dx)} ${n(y + dy)}`;
+  const at = (/** @type {number} */ dx, /** @type {number} */ dy) => `${n(x + dx)} ${n(y + dy)}`;
   return `<g class="tm-mochi"><title>Mochi</title><circle class="tm-camp-badge" cx="${n(x)}" cy="${n(y)}" r="21" fill="${CAMP_MARK.badge}" stroke="${CAMP_MARK.edge}"/>`
     + `<path d="M${at(-12, -4)} L${at(-10, -15)} L${at(-3, -9)} Z M${at(12, -4)} L${at(10, -15)} L${at(3, -9)} Z" fill="#8d8a86"/>`
     + `<circle cx="${n(x)}" cy="${n(y + 1)}" r="12" fill="#8d8a86"/><circle cx="${n(x - 4)}" cy="${n(y)}" r="1.8" fill="#2b2b2b"/><circle cx="${n(x + 4)}" cy="${n(y)}" r="1.8" fill="#2b2b2b"/></g>`;
@@ -162,13 +165,13 @@ export const ISLAND_WHERE = 'in the Pines and Swamp';
 // The island's words sit west of the lake, on the open ground between the Pines and the River.
 export const ISLAND_WORDS_AT = Object.freeze([322, 318]);
 
-const stateClasses = (r) => `${r.status}${r.locked ? ' locked' : ''}${r.selected ? ' sel' : ''}`;
+const stateClasses = (/** @type {{ status: string, locked?: boolean, selected?: boolean }} */ r) => `${r.status}${r.locked ? ' locked' : ''}${r.selected ? ' sel' : ''}`;
 
 // The world map's drawn box: the 1840 x 920 world, with the sky above it (the Moon's place, 240 units of it) so the Moon's
 // rock, the clouds and the stars are never clipped.
 export const WORLD_VIEW = Object.freeze({ x: 0, y: -240, w: 1840, h: 1160 });
 
-const pt = ([x, y]) => `${n(x)} ${n(y)}`;
+const pt = (/** @type {readonly number[]} */ [x, y]) => `${n(x)} ${n(y)}`;
 // How far the paper, the sea and the sky run past the world on every side. The pan fits the whole world in its box
 // (contain), so a box whose shape is not the world's shows more map round it. 6000 units outruns the widest box the sheet can have.
 const BEYOND = 6000;
@@ -177,7 +180,7 @@ const LAND_BOX = [-120, -60, 1900, 925];
 const SKY_Y = -45; // the sky's lower edge (the clouds hang a little below it)
 
 // A whole-number hash in [0, 1): the same every time.
-function hash(...keys) {
+function hash(/** @type {number[]} */ ...keys) {
   let h = 2166136261;
   for (const k of keys) { h ^= Math.round(k) + 0x8000; h = Math.imul(h, 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; }
   return (h >>> 0) / 4294967296;
@@ -186,9 +189,9 @@ function hash(...keys) {
 // ---- the continent: each place is a patch of one landmass ----
 
 // A convex polygon cut to the half-plane nearer (ax, ay) than (bx, by).
-function cut(poly, [ax, ay], [bx, by]) {
+function cut(/** @type {number[][]} */ poly, /** @type {readonly number[]} */ [ax, ay], /** @type {readonly number[]} */ [bx, by]) {
   const nx = bx - ax, ny = by - ay, c = (nx * (ax + bx) + ny * (ay + by)) / 2;
-  const side = ([x, y]) => c - (nx * x + ny * y);
+  const side = (/** @type {readonly number[]} */ [x, y]) => c - (nx * x + ny * y);
   const out = [];
   for (let i = 0; i < poly.length; i++) {
     const p = poly[i], q = poly[(i + 1) % poly.length], sp = side(p), sq = side(q);
@@ -199,7 +202,7 @@ function cut(poly, [ax, ay], [bx, by]) {
 }
 
 // One border between two corners, bent a little by hand: the same line whichever patch draws it.
-function wobbled(a, b) {
+function wobbled(/** @type {number[]} */ a, /** @type {number[]} */ b) {
   const flip = a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
   const [p, q] = flip ? [b, a] : [a, b];
   const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -215,9 +218,9 @@ function wobbled(a, b) {
 
 // The patch of the continent that belongs to each place: the ground nearer to it than to any other place, as far as the
 // mainland box. Returns { id: path d }; the coast cuts the patches to the shore (clip-path) when they are drawn.
-export function landPatches(sites) {
+export function landPatches(/** @type {readonly { id: string, x: number, y: number }[]} */ sites) {
   const [x0, y0, x1, y1] = LAND_BOX;
-  const out = {};
+  const out = /** @type {Record<string, string>} */ ({});
   for (const s of sites) {
     let poly = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
     for (const o of sites) if (o !== s) poly = cut(poly, [s.x, s.y], [o.x, o.y]);
@@ -229,7 +232,7 @@ export function landPatches(sites) {
 }
 
 // A scalloped circle: the Reef's patch of deep water.
-function wavyPath(x, y, r) {
+function wavyPath(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r) {
   const pts = [];
   for (let i = 0; i < 72; i++) {
     const a = (i / 72) * Math.PI * 2, k = 1 + 0.07 * Math.sin(a * 14);
@@ -239,7 +242,7 @@ function wavyPath(x, y, r) {
 }
 
 // Bubbles rising over the Reef's patch (decoration).
-function bubblesHtml(r) {
+function bubblesHtml(/** @type {MapRegion} */ r) {
   const out = [];
   for (let i = 0; i < 9; i++) {
     const a = hash(i, 1) * 6.28, d = r.r * (0.75 + hash(i, 2) * 0.55);
@@ -274,7 +277,7 @@ function skyHtml() {
 // borders), the sky, water, her paths and bridge, the gateway roads and a
 // mark at each road's end, one group per place, then the island's group. No
 // frame: the paper, the sea and the sky run on past the world's edge (BEYOND).
-export function renderWorldMapHtml(model) {
+export function renderWorldMapHtml(/** @type {WorldMapModel} */ model) {
   const m = model;
   const { w, h } = m.world;
   const [c0, ...cs] = m.coast;
@@ -289,11 +292,11 @@ export function renderWorldMapHtml(model) {
   // the mainland, west of the coast
   const mainland = `M${LAND_BOX[0]} ${LAND_BOX[1]} L${pt(c0)}${chain} L${LAND_BOX[0]} ${n(south[1])} Z`;
 
-  const onLand = (r) => !r.afar;
+  const onLand = (/** @type {MapRegion} */ r) => !r.afar;
   const patches = landPatches(m.regions.filter(onLand));
-  const landClass = (r) => `tm-land ${(r.kind === 'street' || r.kind === 'town' || r.kind === 'gate' ? 'street ' : '') + (onLand(r) ? 'wm-cell ' : 'wm-afar ')}${stateClasses(r)}`;
-  const fillOf = (r) => (r.kind === 'town' ? TOWN_LAND[r.id] : r.kind === 'street' ? STREET_LAND[r.id] : r.kind === 'gate' ? GATE_LAND[r.id] : LAND[r.id]) ?? '#c8b98f';
-  const shapeOf = (r) => (onLand(r) ? patches[r.id] ?? '' : r.id === 'reef' ? wavyPath(r.x, r.y, r.r * 1.3) : blobPath(r.id, r.x, r.y, r.r * 1.05));
+  const landClass = (/** @type {MapRegion} */ r) => `tm-land ${(r.kind === 'street' || r.kind === 'town' || r.kind === 'gate' ? 'street ' : '') + (onLand(r) ? 'wm-cell ' : 'wm-afar ')}${stateClasses(r)}`;
+  const fillOf = (/** @type {MapRegion} */ r) => (r.kind === 'town' ? /** @type {Readonly<Record<string, string>>} */ (TOWN_LAND)[r.id] : r.kind === 'street' ? /** @type {Readonly<Record<string, string>>} */ (STREET_LAND)[r.id] : r.kind === 'gate' ? /** @type {Readonly<Record<string, string>>} */ (GATE_LAND)[r.id] : /** @type {Readonly<Record<string, string>>} */ (LAND)[r.id]) ?? '#c8b98f';
+  const shapeOf = (/** @type {MapRegion} */ r) => (onLand(r) ? patches[r.id] ?? '' : r.id === 'reef' ? wavyPath(r.x, r.y, r.r * 1.3) : blobPath(r.id, r.x, r.y, r.r * 1.05));
   const land = m.regions.filter(onLand).map((r) => `<path class="${landClass(r)}" fill="${fillOf(r)}" d="${shapeOf(r)}"/>`).join('');
   const borders = `<path class="wm-border" d="${m.regions.filter(onLand).map((r) => patches[r.id] ?? '').join('')}"/>`;
   const afar = m.regions.filter((r) => !onLand(r)).map((r) => `<path class="${landClass(r)}" fill="${fillOf(r)}" d="${shapeOf(r)}"/>${r.id === 'reef' ? bubblesHtml(r) : ''}`).join('');
@@ -308,7 +311,7 @@ export function renderWorldMapHtml(model) {
   const roads = m.gateways.map(({ road: [p0, p1, p2, p3] }) => `<path class="wm-road" d="M${pt(p0)} C${pt(p1)} ${pt(p2)} ${pt(p3)}"/>`
     + `<circle class="wm-gate" cx="${n(p3[0])}" cy="${n(p3[1])}" r="8"/>`).join('');
 
-  const button = (r, id, x, y, label) => `<g class="tm-region ${stateClasses(r)}" data-region="${escapeHtml(id)}" data-dr-map-place="${escapeHtml(r.areaId)}"`
+  const button = (/** @type {MapRegion | WorldMapModel['island']} */ r, /** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ label) => `<g class="tm-region ${stateClasses(r)}" data-region="${escapeHtml(id)}" data-dr-map-place="${escapeHtml(r.areaId)}"`
     + ` data-x="${n(x)}" data-y="${n(y)}" role="button" tabindex="0" aria-label="${escapeHtml(label)}">`;
   const places = m.regions.map((r) => button(r, r.id, r.x, r.y, `${r.name}: ${r.line}`)
     + `<path class="tm-hit"${onLand(r) ? ' clip-path="url(#wm-land)"' : ''} d="${shapeOf(r)}"/>${labelHtml(r)}${campHtml(r)}${mochiHtml(r)}${storyHtml(r)}</g>`).join('');

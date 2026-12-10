@@ -15,7 +15,7 @@ import { note } from '../diagnostics.js';
 // string ("2h ago"). Anything not a valid date collapses to '' rather than
 // "NaNh ago".
 /** @param {string} iso */
-function relativeTime(iso) {
+function relativeTime(/** @type {string} */ iso) {
   const then = new Date(iso).getTime();
   if (!Number.isFinite(then)) return '';
   const diffSec = Math.max(0, Math.floor((Date.now() - then) / 1000));
@@ -32,13 +32,13 @@ function relativeTime(iso) {
 // same 1/3/6 ladder as LEVEL_ICON above, applied to a friendships row's
 // greets count instead of a local friend's.
 /** @param {number} greets */
-function heartFor(greets) {
+function heartFor(/** @type {number} */ greets) {
   if (greets >= 6) return '💕';
   if (greets >= 3) return '♥';
   return '♡';
 }
 
-export function createHomeColony(ctx) {
+export function createHomeColony(/** @type {import('../types/ui-home.js').HomeCtx} */ ctx) {
   const { P, H } = ctx;
   const S = /** @type {ReturnType<typeof import('./homebasestate.js').createHomeState>} */ (ctx.S);
   const { cloud, colonySync, getIsTouch, homeVisible, met, myId, nearby, progression, rooms, root, toast } = P;
@@ -72,12 +72,12 @@ export function createHomeColony(ctx) {
 
   // The cats in the room this child can see: a hidden visitor (src/blocklist.js)
   // is not listed or named.
-  const roomCats = (roster) => roster.filter((p) => !cloud?.isBlocked?.(p?.playerId));
+  const roomCats = (/** @type {import('../types/ui-home.js').RosterEntry[]} */ roster) => roster.filter((p) => !cloud?.isBlocked?.(p?.playerId));
 
   // "<Name> joined" for each cat that comes into the room after this child,
   // so she always knows who is there. Whoever was already in it when she
   // arrived is in the list she sees, so is not toasted.
-  let arrivalsRoom = /** @type {{ code: string, ids: Set<string> } | null} */ (null); // { code, ids }
+  let arrivalsRoom = /** @type {{ code: string, ids: Set<string | undefined> } | null} */ (null); // { code, ids }
   function noteRoomArrivals() {
     const st = rooms.getState();
     if (!st) { arrivalsRoom = null; return; }
@@ -95,7 +95,7 @@ export function createHomeColony(ctx) {
   }
 
   const kitNow = () => /** @type {NonNullable<typeof sheets.kit>} */ (sheets.kit); // only called once a sheet has checked the kit is here
-  const togetherCtx = () => ({ rooms, nearby, progression, colonySync, cloud, joinOpen: S.joinOpen, joinCodeDraft: S.joinCodeDraft, joinError: S.joinError, editingName: S.editingName, myId, roomCats, nearbyRowsHtml, petNameError: S.petNameError, nameNeeded: S.nameNeeded, getIsTouch, friendCodeBusy: S.friendCodeBusy, friendCodeError: S.friendCodeError, friendCodeSuccess: S.friendCodeSuccess, friendCodeCandidate: S.friendCodeCandidate, playerPetsShown });
+  const togetherCtx = () => ({ rooms, nearby, progression: /** @type {import('./togethersheet.js').TogetherProgression} */ (progression), colonySync, cloud, joinOpen: S.joinOpen, joinCodeDraft: S.joinCodeDraft, joinError: S.joinError, editingName: S.editingName, myId, roomCats, nearbyRowsHtml, petNameError: S.petNameError, nameNeeded: S.nameNeeded, getIsTouch, friendCodeBusy: S.friendCodeBusy, friendCodeError: S.friendCodeError, friendCodeSuccess: S.friendCodeSuccess, friendCodeCandidate: S.friendCodeCandidate, playerPetsShown });
   const renderWalkTogether = () => kitNow().renderWalkTogetherHtml(togetherCtx());
 
 
@@ -106,7 +106,7 @@ export function createHomeColony(ctx) {
   // Anyone near enough can put any cat's name on the air, so each row and
   // the card show the room code too, to check against the host's screen.
   /** @param {string} code */
-  const nearbyCodeLine = (code) => `Room ${code}: check it's the code on their screen`;
+  const nearbyCodeLine = (/** @type {string} */ code) => `Room ${code}: check it's the code on their screen`;
   function nearbyRowsHtml() {
     return /** @type {NonNullable<typeof nearby>} */ (nearby).rooms().map((r) => `<div class="wt-nearby-row">`
       + `<span class="wt-nearby-who">${PAW} <b>${escapeHtml(safeRemoteName(r.name))}</b> is exploring nearby</span>`
@@ -138,11 +138,11 @@ export function createHomeColony(ctx) {
       const rows = await cloud.fetchFriendships(cloud.myId);
       // Only players this device booped or added by code (src/metplayers.js):
       // anyone can write a friendships row naming this child.
-      const shown = new Set(metOnly(met(), [...new Set(rows.map((r) => (r.a_id === cloud.myId ? r.b_id : r.a_id)))]));
+      const shown = new Set(metOnly(met(), [...new Set(rows.map((/** @type {import('../types/ui-home.js').FriendshipRow} */ r) => (r.a_id === cloud.myId ? r.b_id : r.a_id)))]));
       const otherIds = [...shown];
       const profiles = otherIds.length ? await cloud.fetchProfiles(otherIds) : [];
       if (token !== playerPetsToken) return; // a newer loadPlayerPets() superseded this fetch
-      const profileById = new Map(profiles.map((p) => [p.player_id, p]));
+      const profileById = new Map(profiles.map((/** @type {import('../types/ui-home.js').ProfileRow} */ p) => [p.player_id, p]));
       playerPetNames.clear();
       for (const p of profiles) playerPetNames.set(p.player_id, safeRemoteName(p.pet_name));
       // petName/breed/last_seen all arrive from OTHER players' pushProfile
@@ -153,7 +153,7 @@ export function createHomeColony(ctx) {
       // still land on this pair server-side, but the player no longer has
       // to look at them here.
       const rowsHtml = rows
-        .map((r) => {
+        .map((/** @type {import('../types/ui-home.js').FriendshipRow} */ r) => {
           const otherId = r.a_id === cloud.myId ? r.b_id : r.a_id;
           if (!shown.has(otherId) || cloud.isBlocked?.(otherId)) return '';
           const p = profileById.get(otherId);
@@ -176,7 +176,7 @@ export function createHomeColony(ctx) {
       const hidden = cloud.blockedPlayers?.() ?? [];
       const hiddenHtml = hidden.length
         ? `<p class="player-pets-hidden-count">Hidden cats: ${hidden.length}</p>`
-          + hidden.map((id) => {
+          + hidden.map((/** @type {string} */ id) => {
             const name = playerPetNames.get(id);
             return `<div class="friend-row friend-row-hidden"><span class="friend-name">${name ? escapeHtml(name) : 'A hidden cat'}</span>`
               + `<button class="friend-hide" data-action="unhide-player" data-player-id="${escapeHtml(id)}"${name ? ` aria-label="Show ${escapeHtml(name)} again"` : ''}>Show again</button></div>`;
@@ -205,11 +205,11 @@ export function createHomeColony(ctx) {
     if (want && pairTimer === null) {
       pairTimer = setInterval(() => {
         // Re-check on every tick: a tick must never run on stale reasons.
-        if (!shouldPollPairing(colonySync.status(), { tab: S.openSheet, visible: homeVisible() })) {
+        if (!shouldPollPairing(/** @type {NonNullable<typeof colonySync>} */ (colonySync).status(), { tab: S.openSheet, visible: homeVisible() })) {
           syncPairingPoll();
           return;
         }
-        colonySync.pull(); // single-flight, never rejects; onChange re-renders on news
+        /** @type {NonNullable<typeof colonySync>} */ (colonySync).pull(); // single-flight, never rejects; onChange re-renders on news
       }, PAIRING_POLL_MS);
     } else if (!want && pairTimer !== null) {
       clearInterval(pairTimer);
@@ -220,7 +220,7 @@ export function createHomeColony(ctx) {
   // Toast once when a pending pairing turns into a shared colony, whichever
   // way it got there: my accept, or my join answered on a poll. The flag is
   // cleared the moment it fires, so a second render cannot repeat it.
-  function noteColonyPairing(status) {
+  function noteColonyPairing(/** @type {import('../types/net.js').PairingStatus} */ status) {
     if (!colonySync) return;
     // My typed code's join vanished on a good sync and I'm still unpaired: the
     // inviter said No. Set once, here, on the transition; the next pairing
@@ -245,7 +245,7 @@ export function createHomeColony(ctx) {
 
   // One pairing step: show busy, run it, show the plain-English outcome.
   /** @param {() => Promise<{ ok?: boolean, status?: string } | undefined>} step */
-  async function runPairing(step, afterOk) {
+  /** @param {() => Promise<import('../types/ui-home.js').StepResult>} step @param {(res: import('../types/ui-home.js').StepResult) => void} [afterOk] */ async function runPairing(step, afterOk) {
     if (!colonySync || S.pairBusy) return;
     S.pairBusy = true;
     S.pairError = null;
@@ -268,7 +268,7 @@ export function createHomeColony(ctx) {
   // applied trade once (onTradesApplied, wired in main.js), whichever pull
   // applied it.
   /** @param {() => Promise<{ ok?: boolean, status?: string } | undefined>} step */
-  async function runTrade(step) {
+  async function runTrade(/** @type {() => Promise<import('../types/ui-home.js').StepResult>} */ step) {
     if (!colonySync || S.tradeBusy) return;
     S.tradeBusy = true;
     S.tradeError = null;

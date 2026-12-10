@@ -59,16 +59,16 @@ const BLUR_RENDER_MS = 250; // a skipped render runs this long after the name bo
 export const BUILDER_POSE_KEY = 'whisker-walk-builder-pose';
 // (window's, never Node's: tests pass their own or run without one)
 const defaultStorage = () => { try { return typeof window !== 'undefined' ? window.localStorage ?? null : null; } catch { return null; } };
-function readPose(storage) {
+function readPose(/** @type {Partial<Storage> | null | undefined} */ storage) {
   try { return storage?.getItem?.(BUILDER_POSE_KEY) === 'sit' ? 'sit' : 'stand'; } catch { return 'stand'; }
 }
-function writePose(storage, pose) {
+function writePose(/** @type {Partial<Storage> | null | undefined} */ storage, /** @type {string} */ pose) {
   try { storage?.setItem?.(BUILDER_POSE_KEY, pose); } catch { /* private window: this visit only */ }
 }
 
 // The selector for the control a keyboard tap should land on after its render.
-function focusTwin(d) {
-  const q = (v) => String(v).replace(/["\\]/g, '');
+function focusTwin(/** @type {DOMStringMap} */ d) {
+  const q = (/** @type {unknown} */ v) => String(v).replace(/["\\]/g, '');
   if (d.drWardrobe !== undefined) return '[data-dr-wardrobe-done]';
   if (d.drWardrobeDone !== undefined) return '[data-dr-wardrobe]';
   if (d.drMoreCats !== undefined) return '[data-dr-more-cats]';
@@ -94,18 +94,18 @@ function focusTwin(d) {
 export function createDressingRoom({
   progression, catalog = CATALOG, stage = null, sync = null, thumbs = null,
   onChange = () => {}, onOpenSheet = null, onProfileChange = () => {}, snapCustom = customThumbnails, now = () => Date.now(),
-  onCatSaved = () => {}, later = (fn, ms) => setTimeout(fn, ms), storage = defaultStorage(),
+  onCatSaved = () => {}, later = (/** @type {() => void} */ fn, /** @type {number} */ ms) => setTimeout(fn, ms), storage = defaultStorage(),
   onPlaced = () => {}, confirmSpend = null, getIsTouch = () => false,
 }) {
   let builderPose = readPose(storage); // 'stand' | 'sit'
-  let doneAt = null; // when Done last closed the builder (Start then sits under her finger)
+  let doneAt = /** @type {number | null} */ (null); // when Done last closed the builder (Start then sits under her finger)
   let ui = INITIAL_DRESSING_UI;
   let lastShown = /** @type {string | null} */ (null); // what the stage was last asked to show, to skip rebuilding the cat
   const failedSnaps = new Set(); // portrait keys a failing WebGL could not draw: not retried every render
   const { snapMine, snapWorn, snapOutfits } = createSnaps({ progression, snapCustom, failedSnaps });
   let renderPending = false; // a render skipped while she typed her cat's name
   let inClick = false; // a tap's own render is never deferred
-  let stripScroll = null; // the portrait strip's scroll, carried across a render
+  let stripScroll = /** @type {number | null} */ (null); // the portrait strip's scroll, carried across a render
   let revealedFor = /** @type {string | null} */ (null); // the pick last scrolled into view; a render for the same pick keeps her scroll
   let focusAfter = /** @type {string | null} */ (null); // a keyboard tap's control, found again after the render it caused
   const getThumbs = () => {
@@ -118,7 +118,7 @@ export function createDressingRoom({
   };
   // Usage counts (src/usage.js): Dress up and the cat builder, each time one
   // goes from closed to open.
-  const dispatch = (action) => {
+  const dispatch = (/** @type {Parameters<typeof reduceDressingUi>[1]} */ action) => {
     const was = ui;
     ui = reduceDressingUi(ui, action);
     try {
@@ -131,14 +131,14 @@ export function createDressingRoom({
   const profileChanged = () => { onProfileChange?.(); };
   // TV mode: a name is typed with the letter picker (src/tv/), never with a box a pad cannot reach.
   const pickerOn = () => tvState.on && typeof tvHooks.picker === 'function';
-  const pickerLabel = (name) => (pickerOn() ? `${name || tvState.padLine?.('pad.picker.empty') || ''} ✏️` : '');
+  const pickerLabel = (/** @type {string} */ name) => (pickerOn() ? `${name || tvState.padLine?.('pad.picker.empty') || ''} ✏️` : '');
   let pickerBusy = false;
   async function openNamePicker() {
     if (!ui.builder || pickerBusy || !pickerOn()) return;
     pickerBusy = true;
     let name = /** @type {string | null} */ (null);
     try {
-      name = await /** @type {(o: object) => Promise<string | null>} */ (tvHooks.picker)({ initial: ui.builder.draft.name, valid: validPetName, titleId: 'pad.picker.title.cat', ideas: (r) => nameIdeas.get(r, myCats(), ui.builder?.id, onChange) });
+      name = await /** @type {(o: object) => Promise<string | null>} */ (tvHooks.picker)({ initial: ui.builder.draft.name, valid: validPetName, titleId: 'pad.picker.title.cat', ideas: (/** @type {number} */ r) => nameIdeas.get(r, myCats(), ui.builder?.id, onChange) });
     } catch { /* no picker: the box still works */ }
     pickerBusy = false;
     if (!ui.builder) return;
@@ -146,7 +146,7 @@ export function createDressingRoom({
     focusAfter = '[data-cb-name-open]'; renderPending = false;
     onChange(); // the held render, with the new name in it
   }
-  const builderOp = (action) => { if (ui.builder) dispatch({ type: 'builder', builder: reduceBuilder(ui.builder, action) }); };
+  const builderOp = (/** @type {import('../types/ui-dressing.js').BuilderAction} */ action) => { if (ui.builder) dispatch({ type: 'builder', builder: reduceBuilder(ui.builder, action) }); };
 
   function model() {
     return buildDressingModel(progression.state, catalog, { ...ui, touch: !!getIsTouch() });
@@ -184,11 +184,11 @@ export function createDressingRoom({
     return renderPlacesSheetHtml(model(), opts);
   }
 
-  const builderKey = (bm) => JSON.stringify(['builder', bm.breed, lookKey(bm.look), builderPose]);
+  const builderKey = (/** @type {import('../types/ui-dressing.js').BuilderModel} */ bm) => JSON.stringify(['builder', bm.breed, lookKey(bm.look), builderPose]);
 
-  const revealSelected = (rootEl) => { revealedFor = revealStrip(rootEl, stripScroll, progression.state?.equipped, ui.previewCat, revealedFor); };
+  const revealSelected = (/** @type {Element} */ rootEl) => { revealedFor = revealStrip(rootEl, stripScroll, progression.state?.equipped, ui.previewCat, revealedFor); };
 
-  function afterRender(rootEl) {
+  function afterRender(/** @type {Element | null | undefined} */ rootEl) {
     if (ui.builder) revealedFor = null; // Done or Leave shows her pick again
     if (rootEl && !ui.builder) revealSelected(rootEl);
     if (!stage || !rootEl) return;
@@ -200,7 +200,7 @@ export function createDressingRoom({
 
   // 🐾 Sit in the builder: the render that follows rebuilds the
   // draft in the new pose (the pose is part of builderKey).
-  function onPose(p) {
+  function onPose(/** @type {string} */ p) {
     if (!ui.builder || (p !== 'sit' && p !== 'stand')) return;
     builderPose = p;
     writePose(storage, p);
@@ -216,9 +216,9 @@ export function createDressingRoom({
   // it, and make it glow once (style.css .cb-attention: no movement under
   // reduced motion).
   let attentionTimer = /** @type {number | null} */ (null);
-  function pointAtName(from) {
+  function pointAtName(/** @type {Element} */ from) {
     if (pickerOn() && tvState.input === 'pad') { openNamePicker(); return; }
-    const box = from?.closest?.('.dr')?.querySelector?.('[data-cb-name]');
+    const box = /** @type {HTMLElement | null | undefined} */ (from?.closest?.('.dr')?.querySelector?.('[data-cb-name]'));
     if (!box) return;
     attentionTimer = glowNameBox(box, attentionTimer);
   }
@@ -250,7 +250,7 @@ export function createDressingRoom({
   }
 
   // true when this was a dressing-room control (even if it changed nothing)
-  function handleClick(e) {
+  function handleClick(/** @type {{ target?: import('../types/ui-dressing.js').DrNode | null } | null | undefined} */ e) {
     const t = e?.target?.closest?.(DR_SELECTOR);
     if (!t) return false;
     const d = t.dataset || {};
@@ -288,7 +288,7 @@ export function createDressingRoom({
   // and Space do what a tap does (Space without scrolling the sheet). A held
   // key's repeats do nothing: the first press opened the card. true = it was
   // a map place.
-  function handleKeydown(e) {
+  function handleKeydown(/** @type {{ key?: string, repeat?: boolean, preventDefault?: () => void, target?: import('../types/ui-dressing.js').DrNode | null } | null | undefined} */ e) {
     if (e?.key !== 'Enter' && e?.key !== ' ') return false;
     const t = e.target?.closest?.('[data-dr-map-place]');
     if (t?.dataset?.drMapPlace === undefined) return false;
@@ -301,7 +301,7 @@ export function createDressingRoom({
   // The builder's name box and size slider change the draft without a
   // render (a render would rebuild the <input> and drop the keyboard or the
   // drag); only what shows the change is patched. true = it was ours.
-  function handleInput(e) {
+  function handleInput(/** @type {{ target?: (HTMLElement & { value?: string }) | null } | null | undefined} */ e) {
     return patchBuilderInput(e, { getUi: () => ui, stage, builderOp, builderKey, builderPose, progression, onChange, setLastShown: (k) => { lastShown = k; } });
   }
 
@@ -309,16 +309,16 @@ export function createDressingRoom({
   // on a colony poll or a partner re-track, so the name box's focus and
   // caret are carried across. (No document in tests: read it off the root.)
   // (It also notes the portrait strip's scroll, for afterRender.)
-  function captureFocus(root) {
+  /** @returns {import('../types/ui-dressing.js').SavedFocus | null} */ function captureFocus(/** @type {Element | null | undefined} */ root) {
     const strip = root?.querySelector?.('.dr-strip');
     stripScroll = strip && typeof strip.scrollLeft === 'number' ? strip.scrollLeft : null;
-    const a = root?.ownerDocument?.activeElement;
+    const a = /** @type {HTMLInputElement | null | undefined} */ (root?.ownerDocument?.activeElement);
     if (a?.dataset?.drPose !== undefined) return { pose: true }; // a keyboard toggle keeps its focus
     if (!a || !a.dataset || a.dataset.cbName === undefined) return null;
     return { start: a.selectionStart ?? null, end: a.selectionEnd ?? null };
   }
 
-  function restoreFocus(root, saved) {
+  function restoreFocus(/** @type {Element | null | undefined} */ root, /** @type {import('../types/ui-dressing.js').SavedFocus | null | undefined} */ saved) {
     const twin = focusAfter;
     focusAfter = null;
     applyFocus(root, twin, saved);
@@ -329,7 +329,7 @@ export function createDressingRoom({
   // has focus) a background render is skipped and remembered; onFocusOut
   // runs it once she leaves the box. A tap's own render always goes ahead.
   // true = skip this render.
-  function deferRender(root) {
+  function deferRender(/** @type {Element} */ root) {
     if (pickerBusy && ui.builder) { renderPending = true; return true; } // the letter picker is up: the held render runs when it closes
     const a = root?.ownerDocument?.activeElement;
     const typing = !!ui.builder && !inClick && !!a && a.dataset?.cbName !== undefined
@@ -341,7 +341,7 @@ export function createDressingRoom({
   // The name box lost focus: run the skipped render a beat later, so it never
   // replaces a button between the finger going down and the tap landing (the
   // tap's own render, if it comes first, makes this a no-op).
-  function onFocusOut(e, rerender) {
+  function onFocusOut(/** @type {{ target?: (EventTarget & { dataset?: DOMStringMap }) | null } | null | undefined} */ e, /** @type {() => void} */ rerender) {
     if (!renderPending || e?.target?.dataset?.cbName === undefined) return false;
     later(() => {
       if (!renderPending) return;

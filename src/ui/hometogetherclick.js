@@ -12,12 +12,12 @@ import { CONTINUE } from './homeclicksig.js';
 // it matches the lowercase hex `player_id` column that findByFriendCode's
 // `like`-prefix query runs against (Postgres `like` is case-sensitive).
 /** @param {unknown} input */
-function normalizeFriendCode(input) {
+function normalizeFriendCode(/** @type {unknown} */ input) {
   return String(input ?? '').trim().replace(/^cat-/i, '').toLowerCase();
 }
 const FRIEND_CODE_RE = /^[0-9a-f]{6,32}$/;
 
-export function createTogetherClicks(ctx) {
+export function createTogetherClicks(/** @type {import('../types/ui-home.js').HomeHandlerCtx} */ ctx) {
   const { progression, rooms, cloud, nearby, met, S, root, playerPetNames, loadPlayerPets, confirmCard, needName, joinNearby, render, back } = ctx;
 
   /** @param {import('../types/domevent.js').TargetEvent<PointerEvent>} e */
@@ -171,7 +171,7 @@ export function createTogetherClicks(ctx) {
       // "No player pets yet…" empty state appears correctly if this was the
       // last one.
       const id = e.target.dataset.playerId;
-      const name = playerPetNames.get(id) ?? 'this cat';
+      const name = playerPetNames.get(/** @type {string} */ (id)) ?? 'this cat';
       const q = String(id).replace(/["\\]/g, '');
       confirmCard.ask({
         text: `Hide ${name}?`,

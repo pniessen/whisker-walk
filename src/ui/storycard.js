@@ -22,18 +22,23 @@ export const PHONE_SHOW_SECS = 12; // a phone's short card (two lines, a tap clo
 const STATIC_PLACES = Object.freeze(['house', 'fair']); // places with no story to track: one fixed card, always "finished"
 
 // the job places: the journal page of each job (done when its count is above 0), in the order the card offers them
-export const JOB_PAGES = Object.freeze({
+export const JOB_PAGES = /** @type {Readonly<Record<string, Readonly<Record<string, string>>>>} */ (Object.freeze({
   greenhouse: Object.freeze({ seeds: 'ghjobseeds', water: 'ghjobwater' }),
   lighthouse: Object.freeze({ kitten: 'lhjobkitten', lamp: 'lhjoblamp' }),
   farm: Object.freeze({ chicks: 'jobchicks', cow: 'jobcow', goat: 'jobgoat', mice: 'jobmice' }),
   market: Object.freeze({ mouse: 'mkmouse', glove: 'mkglove', pigeons: 'mkpigeons', bell: 'mkbell', stray: 'mkstray', fiddle: 'mkfiddle' }),
-});
+}));
 
-const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo ? Math.min(hi, v) : lo);
-const pop = (b) => { let n = 0; for (let x = b; x; x &= x - 1) n++; return n; };
+/** @typedef {Record<string, number>} StoryRec */
+/** @typedef {Record<string, StoryRec | undefined>} StorySave */
+// (which of these a place's words have depends on its shape: chapters, jobs, or a welcome card)
+/** @typedef {{ title: string, lines: string[], intro: string[], all: string[], count: string, next: string, jobs: Record<string, string> }} StoryWords */
+
+const int = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (Number.isInteger(v) && v >= lo ? Math.min(hi, v) : lo);
+const pop = (/** @type {number} */ b) => { let n = 0; for (let x = b; x; x &= x - 1) n++; return n; };
 
 // A mission's step with the repairs its normalize() makes: a stone, shell, fruit, candle or letter in place means the step it implies.
-export function stepOf(rec, bitsKey) {
+export function stepOf(/** @type {StoryRec | undefined} */ rec, /** @type {string} */ bitsKey) {
   const r = rec && typeof rec === 'object' ? rec : {};
   let step = int(r.step, 0, 9);
   const bits = int(r[bitsKey], 0, 7);
@@ -49,13 +54,13 @@ export function stepOf(rec, bitsKey) {
 }
 
 // the Echo Deep's rules, repeated: each deep bit implies the ones before it; open once the story is told, three songs, two rubbings
-const deepBits = (b) => { const x = int(b, 0, 15); return x & 8 ? 15 : x & 4 ? 7 : x & 2 ? 3 : x & 1; };
-const DEEP_KEY = { 0: 'deepwall', 1: 'deepprism', 3: 'deepfind', 7: 'deephome', 15: 'deepdone' }; // by deep bits: the chapter of the next step (bit 0 = wall open)
-const deepOpen = (c) => stepOf(c, 'sparks') >= 7 && int(c?.songs, 0, 7) === 7 && pop(int(c?.album, 0, 4095)) >= 2;
+const deepBits = (/** @type {number} */ b) => { const x = int(b, 0, 15); return x & 8 ? 15 : x & 4 ? 7 : x & 2 ? 3 : x & 1; };
+const DEEP_KEY = /** @type {Record<number, string>} */ ({ 0: 'deepwall', 1: 'deepprism', 3: 'deepfind', 7: 'deephome', 15: 'deepdone' }); // by deep bits: the chapter of the next step (bit 0 = wall open)
+const deepOpen = (/** @type {StoryRec} */ c) => stepOf(c, 'sparks') >= 7 && int(c?.songs, 0, 7) === 7 && pop(int(c?.album, 0, 4095)) >= 2;
 
 // Where she is in a place's story, from the save alone: { place, keys, ctx, finished }. keys are chapter ids in the table (their lines are joined, four at most).
 // Job places answer { place, jobs: true, done: [ids], next: id|null, finished }.
-export function chapterFor(place, state, /** @type {{ deepOn?: boolean }} */ { deepOn = false } = {}) {
+export function chapterFor(/** @type {string} */ place, /** @type {StorySave | null | undefined} */ state, /** @type {{ deepOn?: boolean }} */ { deepOn = false } = {}) {
   const s = state && typeof state === 'object' ? state : {};
   if (JOB_PAGES[place]) {
     const pages = JOB_PAGES[place];
@@ -107,11 +112,11 @@ export function chapterFor(place, state, /** @type {{ deepOn?: boolean }} */ { d
     }
     return { place, keys: [['unmet', 'stones', 'stones', 'stones', 'stones', 'heart', 'heart'][step]], ctx, finished: false };
   }
-  const ARC = {
+  const ARC = /** @type {Record<string, [string, string[]]>} */ ({
     jungle: ['fruit', ['unmet', 'fruit', 'fruit', 'fruit', 'set', 'supper', 'supper']],
     snowville: ['candles', ['unmet', 'candles', 'candles', 'candles', 'warm', 'glow', 'glow']],
     treehouse: ['letters', ['unmet', 'letters', 'letters', 'letters', 'bell', 'supper', 'supper']],
-  }[place];
+  })[place];
   if (!ARC) return { place, keys: [], ctx: {}, finished: true };
   const rec = s[place] ?? {};
   const bitsKey = place === 'jungle' ? 'fruit' : place === 'snowville' ? 'candles' : 'letters';
@@ -119,14 +124,14 @@ export function chapterFor(place, state, /** @type {{ deepOn?: boolean }} */ { d
   return { place, keys: [step >= 7 ? 'done' : ARC[1][step]], ctx: { n: pop(int(rec[bitsKey], 0, 7)) }, finished: step >= 7 };
 }
 
-const fill = (t, ctx) => t.replace(/\{(\w+)\}/g, (_, k) => (ctx && Object.hasOwn(ctx, k) ? String(ctx[k]) : ''));
+const fill = (/** @type {string} */ t, /** @type {Record<string, unknown> | undefined} */ ctx) => t.replace(/\{(\w+)\}/g, (/** @type {string} */ _, /** @type {string} */ k) => (ctx && Object.hasOwn(ctx, k) ? String(ctx[k]) : ''));
 
 // The words of a card: { title, lines } in the set in use. Four lines at most.
-export function cardText(place, state, /** @type {{ deepOn?: boolean, job?: { stat: string, job: string, name: string } | null, jobCard?: boolean }} */ opts = {}) {
+export function cardText(/** @type {string} */ place, /** @type {StorySave | null | undefined} */ state, /** @type {{ deepOn?: boolean, job?: { stat: string, job: string, name: string } | null, jobCard?: boolean }} */ opts = {}) {
   const c = chapterFor(place, state, opts);
-  const story = placeStoryCard(place, state, placeStoryHere(place)); // a new place story's own card (src/placestory/cards.js)
+  const story = placeStoryCard(place, /** @type {Parameters<typeof placeStoryCard>[1]} */ (/** @type {unknown} */ (state)), placeStoryHere(place)); // a new place story's own card (src/placestory/cards.js)
   if (story) return story;
-  const T = STORY_TEXT[place] ?? (opts.jobCard ? JOB_CARD_TEXT[place] : undefined);
+  const T = /** @type {StoryWords | undefined} */ (STORY_TEXT[place] ?? (opts.jobCard ? JOB_CARD_TEXT[place] : undefined));
   if (!T) return { title: '', lines: [], finished: true };
   // The one job she could try: only when no chapter waits (names one thing, never two), in the words of the set in use, her cat's name as plain text.
   const jobLine = opts.job && (c.finished || c.jobs) && JOB_LINES[opts.job.stat] ? fill(JOB_LINES[opts.job.stat], { name: opts.job.name, job: jobName(opts.job.job) }) : null;
@@ -136,7 +141,7 @@ export function cardText(place, state, /** @type {{ deepOn?: boolean, job?: { st
     if (c.finished) lines.push(...T.all);
     else {
       lines.push(...T.intro, fill(T.count, { n: c.done.length, total: c.total }));
-      if (!jobLine) lines.push(fill(T.next, { job: T.jobs[c.next] }));
+      if (!jobLine) lines.push(fill(T.next, { job: T.jobs[/** @type {string} */ (c.next)] }));
     }
     if (jobLine) lines.splice(Math.min(lines.length, 3), 0, jobLine);
     return { title: T.title, lines: lines.slice(0, 4), finished: c.finished };
@@ -147,7 +152,7 @@ export function cardText(place, state, /** @type {{ deepOn?: boolean, job?: { st
 }
 
 // Does the card come by itself on this walk? Every arrival in a place with a card, unless a lesson is open.
-export function wantsAuto({ place, lesson = /** @type {{ finished?: boolean, skipped?: boolean } | null} */ (null), jobCard = false }) {
+export function wantsAuto(/** @type {{ place: string, lesson?: { finished?: boolean, skipped?: boolean } | null, jobCard?: boolean }} */ { place, lesson = null, jobCard = false }) {
   if (lesson && !lesson.finished && !lesson.skipped) return false;
   return STORY_TEXT[place] !== undefined || cardsNow()[place] !== undefined || (jobCard && JOB_CARD_TEXT[place] !== undefined);
 }
@@ -199,10 +204,11 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     const h = win?.innerHeight;
     if (!(h > 0)) return;
     let low = 0;
+    /** @param {string} sel @param {DOMRect} [mine] */
     const under = (sel, mine) => {
       for (const e of doc.querySelectorAll?.(sel) ?? []) {
         const r = e.getBoundingClientRect?.();
-        if (r?.height > 0 && r.top < h / 2 && !(mine?.width > 0 && (r.right <= mine.left || r.left >= mine.right))) low = Math.max(low, r.bottom);
+        if (r?.height > 0 && r.top < h / 2 && !(/** @type {DOMRect} */ (mine)?.width > 0 && (r.right <= /** @type {DOMRect} */ (mine).left || r.left >= /** @type {DOMRect} */ (mine).right))) low = Math.max(low, r.bottom);
       }
     };
     under(HUD_TOP, card.getBoundingClientRect?.());
@@ -279,7 +285,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   card.addEventListener?.('click', () => { if (short) close(); });
 
   // E, Enter or Escape closes it (a mouse-locked player cannot click); B opens it again during a walk (not while the pause card or another card is up, not while typing)
-  const onKey = (e) => {
+  const onKey = (/** @type {KeyboardEvent} */ e) => {
     if (gone || e.repeat) return;
     const typing = /^(INPUT|TEXTAREA)$/.test(doc.activeElement?.tagName || '');
     if (typing) return;
@@ -299,12 +305,12 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     toggle,
     isOpen: () => live.open,
     isPending: () => waiting && !gone, // wants to open once the page's overlay is gone
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (gone) return;
       const pad = padOf();
       if (pad && !covered()) {
-        const down = (i) => !!pad.buttons?.[i]?.pressed;
-        const edge = (i) => down(i) && !prev[i];
+        const down = (/** @type {number} */ i) => !!pad.buttons?.[i]?.pressed;
+        const edge = (/** @type {number} */ i) => down(i) && !prev[i];
         if (live.open && PAD_CLOSE.some(edge)) close();
         else if (edge(PAD_TOGGLE) && !blocked()) toggle();
         prev = [0, 1, 2, PAD_TOGGLE].reduce((a, i) => { a[i] = down(i); return a; }, /** @type {boolean[]} */ ([]));

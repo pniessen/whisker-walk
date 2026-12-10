@@ -10,7 +10,7 @@ import { createTogetherClicks } from './hometogetherclick.js';
 import { createSettingsClicks } from './homesettingsclick.js';
 import { CONTINUE } from './homeclicksig.js';
 
-export function createHomeHandlers(ctx) {
+export function createHomeHandlers(/** @type {import('../types/ui-home.js').HomeHandlerCtx} */ ctx) {
   const { progression, album, onStartWalk, sync, cloud, colonySync, reload, S, root, bringHere, kitNow, openFresh, switchPlayerTo, runPairing, runTrade, showNotice, confirmCard, needName, showClanMoment, openDen, haveCat, setSheet, sheetBack, render, ownTap, dropStoryCard, pickClan, back } = ctx;
 
   const { clickTogether } = createTogetherClicks(ctx);
@@ -66,7 +66,7 @@ export function createHomeHandlers(ctx) {
     }
     const clanCard = e.target.closest?.(`[${PICK_ATTR}]`);
     if (clanCard) {
-      track('clan-pick', { at: 'pill', id: clanCard.dataset.clanPick }); pickClan(clanCard.dataset.clanPick);
+      track('clan-pick', { at: 'pill', id: clanCard.dataset.clanPick }); pickClan(/** @type {string} */ (clanCard.dataset.clanPick));
       return;
     }
     // Colony, no walking name yet: its button leads to the name box.
@@ -76,7 +76,7 @@ export function createHomeHandlers(ctx) {
     }
     if (e.target.id === 'colony-pair-open') {
       return (async () => {
-        await runPairing(() => colonySync.pairing.open());
+        await runPairing(() => /** @type {NonNullable<typeof colonySync>} */ (colonySync).pairing.open());
         return;
       })();
     }
@@ -84,14 +84,14 @@ export function createHomeHandlers(ctx) {
       return (async () => {
         const input = root.querySelector('#colony-pair-code');
         S.pairCode = sanitizeInviteCode(input ? input.value : S.pairCode);
-        await runPairing(() => colonySync.pairing.join(S.pairCode), () => { S.pairCode = ''; });
+        await runPairing(() => /** @type {NonNullable<typeof colonySync>} */ (colonySync).pairing.join(S.pairCode), () => { S.pairCode = ''; });
         return;
       })();
     }
     if (e.target.id === 'colony-pair-yes' || e.target.id === 'colony-pair-no') {
       return (async () => {
         const accept = e.target.id === 'colony-pair-yes';
-        await runPairing(() => colonySync.pairing.answer(accept));
+        await runPairing(() => /** @type {NonNullable<typeof colonySync>} */ (colonySync).pairing.answer(accept));
         return;
       })();
     }
@@ -111,7 +111,7 @@ export function createHomeHandlers(ctx) {
           if (!give || !want) return;
           S.tradeGive = give.value;
           S.tradeWant = want.value;
-          await runTrade(() => colonySync.trade.offer(S.tradeGive, S.tradeWant));
+          await runTrade(() => colonySync.trade.offer(/** @type {string} */ (S.tradeGive), /** @type {string} */ (S.tradeWant)));
         } else if (action === 'cancel' && hasId) {
           await runTrade(() => colonySync.trade.cancel(id));
         } else if (action === 'decline' && hasId) {
@@ -174,7 +174,7 @@ export function createHomeHandlers(ctx) {
       return;
     }
     const swBtn = e.target.closest?.('[data-switch-player]');
-    if (swBtn && !swBtn.disabled) { switchPlayerTo(swBtn.getAttribute('data-switch-player')); return; }
+    if (swBtn && !swBtn.disabled) { switchPlayerTo(/** @type {string} */ (swBtn.getAttribute('data-switch-player'))); return; }
     if (e.target.id === 'btn-reset') {
       confirmCard.ask({
         text: 'Erase all progress and start over?',
@@ -197,7 +197,7 @@ export function createHomeHandlers(ctx) {
     // Cloud save's kept copies: put one back, after asking.
     const restoreBtn = e.target.closest?.('[data-backup-restore]');
     if (restoreBtn) {
-      const kind = /** @type {string} */ (restoreBtn.getAttribute('data-backup-restore'));
+      const kind = /** @type {keyof NonNullable<typeof import('./sheetseam.js').sheets.kit>['BACKUP_ASK']} */ (restoreBtn.getAttribute('data-backup-restore'));
       if (!Object.hasOwn(kitNow().BACKUP_ASK, kind)) return;
       confirmCard.ask({
         ...kitNow().BACKUP_ASK[kind],

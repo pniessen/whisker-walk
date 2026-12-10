@@ -129,7 +129,7 @@ export function drawWorld(ctx, layer, hasIslands, view, c) {
 // clipped to the edge, past which the map stays plain cream.
 /** @param {CanvasRenderingContext2D} ctx @param {MapLayer} layer @param {MapEdge} e */
 function drawRock(ctx, layer, e) {
-  const rock = layer.rock ?? [];
+  const rock = /** @type {import('../types/ui-map.js').MapLayer} */ (layer).rock ?? [];
   if (!rock.length) return;
   ctx.save();
   if (e) {
@@ -138,7 +138,7 @@ function drawRock(ctx, layer, e) {
     ctx.clip();
   }
   for (const r of rock) {
-    ctx.fillStyle = ROCK_TONES[r.tone] ?? ROCK_TONES.rock;
+    ctx.fillStyle = ROCK_TONES[/** @type {keyof typeof ROCK_TONES} */ (r.tone)] ?? ROCK_TONES.rock;
     ctx.fillRect(r.minX, r.minZ, r.maxX - r.minX, r.maxZ - r.minZ);
   }
   ctx.restore();
@@ -172,7 +172,7 @@ export function drawCaveMouths(ctx, layer, view, c) {
 /** @param {CanvasRenderingContext2D} ctx @param {MapLayer} layer */
 function drawPaths(ctx, layer) {
   ctx.fillStyle = PATH;
-  for (const p of layer.paths) {
+  for (const p of /** @type {import('../types/ui-map.js').MapLayer} */ (layer).paths) {
     ctx.save();
     ctx.translate(p.x, p.z);
     // The strip's length axis is (ux, uz); rotate so local +y runs along it.

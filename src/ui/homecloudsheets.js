@@ -12,7 +12,7 @@ import { sheets, lateSheetHtml } from './sheetseam.js';
 import { note } from '../diagnostics.js';
 import { tvState } from '../tvseam.js';
 
-export function createHomeCloudSheets(ctx) {
+export function createHomeCloudSheets(/** @type {import('../types/ui-home.js').HomeCtx} */ ctx) {
   const { P, H } = ctx;
   const S = /** @type {ReturnType<typeof import('./homebasestate.js').createHomeState>} */ (ctx.S);
   const { colonySync, homeVisible, onlineDelete, players, progression, reload, rooms, root, settings, sync } = P;
@@ -25,7 +25,7 @@ export function createHomeCloudSheets(ctx) {
 
   // Sync ☁️ section state: the sheet's state, drawn and changed by the lazy chunk
   // src/ui/catlogin.js (busy, error, status, preview, bringing, ...).
-  const cl = { busy: false, error: /** @type {string | null} */ (null), status: /** @type {string | null} */ (null), preview: /** @type {unknown} */ (null), bringing: /** @type {{ name: string } | null} */ (null) };
+  const cl = /** @type {{ busy: boolean, error: string | null | undefined, status: string | null, preview: unknown, bringing: { name: string } | null, bringOpen?: boolean, hopEntry?: boolean, moreOpen?: boolean }} */ ({ busy: false, error: /** @type {string | null} */ (null), status: /** @type {string | null} */ (null), preview: /** @type {unknown} */ (null), bringing: /** @type {{ name: string } | null} */ (null) });
   const RELOAD_AFTER_MS = 800; // long enough to read the words
   // Set while a loaded cat's key is adopted: the page reloads once (it reads the
   // cat's id at boot), and the sheet says "Bringing ... here" meanwhile.
@@ -38,7 +38,7 @@ export function createHomeCloudSheets(ctx) {
   }
 
   // What follows a confirmed load: the key changed (one reload), or the home base is drawn again.
-  function afterCloudConfirm(res) {
+  function afterCloudConfirm(/** @type {{ ok: boolean, error?: string, reload?: boolean }} */ res) {
     S.backupMsg = null;
     if (!res.ok) cl.error = res.error;
     if (res.ok && res.reload) { bringHere(); return; }
@@ -56,8 +56,8 @@ export function createHomeCloudSheets(ctx) {
   // The Journal's passport page (src/passport.js) is a lazy chunk: it draws on the next render once it has come.
   let passport = /** @type {typeof import('../passport.js') | null} */ (null);
   let passportP = /** @type {Promise<void> | null} */ (null);
-  function passportHtml(s) {
-    if (passport) return passport.renderPassportHtml(s, { icons: { ...ICON, ...STREET_ICON }, name: (id) => placeName(id, s.edition, CATALOG), esc: escapeHtml });
+  function passportHtml(/** @type {import('../types/save.js').State} */ s) {
+    if (passport) return passport.renderPassportHtml(s, { icons: { ...ICON, ...STREET_ICON }, name: (/** @type {string} */ id) => placeName(id, s.edition, CATALOG), esc: escapeHtml });
     passportP ??= import('../passport.js').then((m) => { passport = m; if (S.openSheet === 'journal') H.render(); }).catch((err) => { passportP = null; note('ui', err); });
     return '';
   }
@@ -97,9 +97,9 @@ export function createHomeCloudSheets(ctx) {
   let catloginP = /** @type {Promise<typeof import('./catlogin.js') | null> | null} */ (null);
   const catApi = {
     sync, escapeHtml, phrase, addPhrases, tvState, root, get confirmCard() { return H.confirmCard; },
-    render: () => H.render(), afterConfirm: (res) => afterCloudConfirm(res),
+    render: () => H.render(), afterConfirm: (/** @type {Parameters<typeof afterCloudConfirm>[0]} */ res) => afterCloudConfirm(res),
     sheetOpen: () => S.openSheet === 'sync',
-    notice: (t) => H.showNotice?.(t),
+    notice: (/** @type {string} */ t) => H.showNotice?.(t),
     // New player lives in the My cat sheet: room() is null when the page has no per-player storage.
     newPlayer: {
       room: () => (players ? H.playerList().length < MAX_PLAYERS : null),

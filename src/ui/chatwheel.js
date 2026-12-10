@@ -10,11 +10,11 @@ import { PHRASES } from '../chat.js';
 // name. The label stays "Mute <name>" and aria-pressed carries whether that
 // is on, the usual toggle-button pattern (a flipping label as well would be
 // read as "Unmute Robin, pressed").
-export function muteRowLabel(name) {
+export function muteRowLabel(/** @type {string} */ name) {
   return `Mute ${name}`;
 }
 
-export function createChatWheel(root, { onPick, getPlayers, isMuted, toggleMute }) {
+export function createChatWheel(/** @type {HTMLElement} */ root, /** @type {{ onPick: (id: string) => void, getPlayers?: () => { id: string, name: string }[] | null | undefined, isMuted?: (id: string) => boolean, toggleMute: (id: string) => void }} */ { onPick, getPlayers, isMuted, toggleMute }) {
   const wrap = document.createElement('div');
   wrap.className = 'chat-wheel hidden';
   wrap.innerHTML = `
@@ -61,15 +61,15 @@ export function createChatWheel(root, { onPick, getPlayers, isMuted, toggleMute 
     if (tray.classList.contains('hidden')) openTray(); else closeTray();
   });
   // Any other button closes it (pointerdown: before that button's own click).
-  const onOtherButton = (e) => {
+  const onOtherButton = (/** @type {Event} */ e) => {
     if (tray.classList.contains('hidden')) return;
-    const btn = e.target?.closest?.('button');
+    const btn = /** @type {HTMLElement | null} */ (e.target)?.closest?.('button');
     if (btn && !wrap.contains(btn)) closeTray();
   };
   document.addEventListener('pointerdown', onOtherButton, true);
 
   return {
-    setVisible(v) { wrap.classList.toggle('hidden', !v); if (!v) closeTray(); },
+    setVisible(/** @type {boolean} */ v) { wrap.classList.toggle('hidden', !v); if (!v) closeTray(); },
     refresh() { if (!tray.classList.contains('hidden')) renderMutes(); },
     destroy() { document.removeEventListener('pointerdown', onOtherButton, true); wrap.remove(); },
     // Keyboard-driven open/close (Task 3): Enter opens the tray and releases

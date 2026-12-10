@@ -28,11 +28,12 @@ export const FIGHT_LINES = Object.freeze({
   lost: 'It got that one!',
   secondLook: 'Steady… look again 👀',
 });
+/** @type {Record<string, string>} */
 export const MOVE_LABELS = { pounce: 'Pounce', swipe: 'Swipe', dodge: 'Dodge' };
 
 // The key the pill names: the pad's button picture in TV mode with the pad as the input
 // (Square fights, Circle backs off), otherwise the keyboard letter.
-const keyHint = (token, key) => (tvState.input === 'pad' && padHtml(`⟦${token}⟧`)) || `<span class="fight-key">${key}</span>`;
+const keyHint = (/** @type {string} */ token, /** @type {string} */ key) => (tvState.input === 'pad' && padHtml(`⟦${token}⟧`)) || `<span class="fight-key">${key}</span>`;
 
 // `ask` and `off` (the border patrol, 2026-11-04) replace the pill's words;
 // without them it is today's pill exactly.
@@ -44,33 +45,33 @@ export function renderChallengeHtml({ name, clan, ask = phrase('fight.homeAsk'),
     + '</span>';
 }
 
-const count = (n) => (Number.isFinite(n) ? Math.max(0, Math.min(2, Math.floor(n))) : 0);
+const count = (/** @type {number} */ n) => (Number.isFinite(n) ? Math.max(0, Math.min(2, Math.floor(n))) : 0);
 // One score paw: a main pad and four toes. Won = filled gold with a dark edge;
 // empty = a bright gold outline only, so both read on the dark sheet.
 const PAW_PARTS = '<ellipse cx="12" cy="16" rx="5.2" ry="4.4"/><ellipse cx="5.2" cy="11" rx="2.1" ry="2.7"/><ellipse cx="9.3" cy="6.6" rx="2.1" ry="2.8"/><ellipse cx="14.7" cy="6.6" rx="2.1" ry="2.8"/><ellipse cx="18.8" cy="11" rx="2.1" ry="2.7"/>';
 const PAW_ON = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="#ffc93c" stroke="#5a3800" stroke-width="1.2">${PAW_PARTS}</svg>`;
 const PAW_OFF = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#ffd45a" stroke-width="1.8">${PAW_PARTS}</svg>`;
-const pips = (n) => {
+const pips = (/** @type {number} */ n) => {
   const on = count(n);
   return [0, 1].map((i) => (i < on ? `<span class="pip on">${PAW_ON}</span>` : `<span class="pip">${PAW_OFF}</span>`)).join('');
 };
-const side = (who, n) => `<span class="fight-side" role="img" aria-label="${who}: ${count(n)} of 2">${who} ${pips(n)}</span>`;
+const side = (/** @type {string} */ who, /** @type {number} */ n) => `<span class="fight-side" role="img" aria-label="${who}: ${count(n)} of 2">${who} ${pips(n)}</span>`;
 export const fightScore = (/** @type {number} */ wins, /** @type {number} */ losses) => side('You', wins) + side('It', losses); // the ?flow=1 strip's score
 
 // The clue icon a special answers, shown on its own button so the hint is
 // always there (Rolling Tumble answers anything).
-function iconOf(id) {
+function iconOf(/** @type {string} */ id) {
   const m = FIGHT_MOVES.find((x) => x.id === id);
   if (!m) return '';
-  return m.answers === 'any' ? '✨' : (CLUES[m.answers]?.icon ?? '');
+  return m.answers === 'any' ? '✨' : (CLUES[/** @type {keyof typeof CLUES} */ (m.answers)]?.icon ?? '');
 }
 
 // The specials worth drawing: at most four (keys 4-7), plain-letter ids that
 // are not one of the three basic buttons, each once.
 const MAX_SPECIALS = 4;
-function cleanSpecials(list) {
+function cleanSpecials(/** @type {unknown} */ list) {
   if (!Array.isArray(list)) return [];
-  const out = [];
+  const out = /** @type {import('../types/ui-hud.js').FightSpecial[]} */ ([]);
   for (const s of list) {
     if (out.length >= MAX_SPECIALS) break;
     if (!s || typeof s.id !== 'string' || !/^[A-Za-z]{2,24}$/.test(s.id)) continue;
@@ -82,7 +83,7 @@ function cleanSpecials(list) {
 
 // The short name a short screen shows (FIGHT_MOVES' `short`); an unknown id
 // keeps its full name.
-function shortOf(m) {
+function shortOf(/** @type {import('../types/ui-hud.js').FightSpecial} */ m) {
   const known = FIGHT_MOVES.find((x) => x.id === m.id);
   return known ? known.short : m.name;
 }
@@ -112,15 +113,16 @@ export function renderFightHtml({ phase, clue, wins, losses, line, specials = []
 
 export { answerChallenge } from './fightanswer.js'; // a leaf: start-up needs it, the fight's UI does not come with it
 
+/** @param {HTMLElement | null} root */
 export function createFightUi(root, { onFight = () => {}, onBackOff = () => {}, onMove = () => {} } = /** @type {any} */ ({})) {
   let ask = /** @type {HTMLElement | null} */ (null);
   let sheet = /** @type {HTMLElement | null} */ (null);
   let lastSheetHtml = /** @type {string | null} */ (null);
   let showing = /** @type {string | null} */ (null);
-  let shownSpecials = [];   // [{ id, used }] on the sheet now: the only specials a tap or key can play
+  let shownSpecials = /** @type {import('../types/ui-hud.js').FightSpecial[]} */ ([]);   // [{ id, used }] on the sheet now: the only specials a tap or key can play
 
-  const onClick = (e) => {
-    const el = e?.target?.closest?.('[data-fight], [data-move]');
+  const onClick = (/** @type {Event} */ e) => {
+    const el = /** @type {HTMLElement | null | undefined} */ (e?.target)?.closest?.('[data-fight], [data-move]');
     if (!el) return;
     const go = el.getAttribute('data-fight');
     const move = el.getAttribute('data-move');
@@ -140,7 +142,7 @@ export function createFightUi(root, { onFight = () => {}, onBackOff = () => {}, 
   function dropAsk() {
     if (ask) ask.remove();
     ask = null;
-    root.classList.remove('fight-asking');
+    /** @type {HTMLElement} */ (root).classList.remove('fight-asking');
     body()?.classList?.remove('fight-asking');
   }
   function dropSheet() {
@@ -148,27 +150,27 @@ export function createFightUi(root, { onFight = () => {}, onBackOff = () => {}, 
     sheet = null;
     lastSheetHtml = null;
     shownSpecials = [];
-    root.style?.removeProperty?.('--fight-sheet-h');
-    root.classList.remove('fighting');
+    /** @type {HTMLElement} */ (root).style?.removeProperty?.('--fight-sheet-h');
+    /** @type {HTMLElement} */ (root).classList.remove('fighting');
     body()?.classList?.remove('fighting');
   }
 
   return {
     get showing() { return showing; },
-    showChallenge(model) {
+    showChallenge(/** @type {import('../types/ui-hud.js').FightAsk} */ model) {
       dropSheet();
       if (!ask) {
         ask = document.createElement('div');
         ask.className = 'hud-prompt hud-fight-ask';
         ask.addEventListener('click', onClick);
-        root.appendChild(ask);
+        /** @type {HTMLElement} */ (root).appendChild(ask);
       }
       ask.innerHTML = renderChallengeHtml(model);
-      root.classList.add('fight-asking');
+      /** @type {HTMLElement} */ (root).classList.add('fight-asking');
       body()?.classList?.add('fight-asking');
       showing = 'challenge';
     },
-    showFight(model) {
+    showFight(/** @type {import('../types/ui-hud.js').FightSheetModel} */ model) {
       dropAsk();
       if (!sheet) {
         sheet = document.createElement('div');
@@ -176,7 +178,7 @@ export function createFightUi(root, { onFight = () => {}, onBackOff = () => {}, 
         // The pad's menu navigator owns the sheet while it is up (gamepad.js): its buttons are pressable and A answers.
         sheet.setAttribute?.('data-pad-layer', '');
         sheet.addEventListener('click', onClick);
-        root.appendChild(sheet);
+        /** @type {HTMLElement} */ (root).appendChild(sheet);
       }
       // Redrawn only when it changes: a button replaced between a finger
       // going down and coming up would lose the tap.
@@ -191,8 +193,8 @@ export function createFightUi(root, { onFight = () => {}, onBackOff = () => {}, 
       // The fight toasts sit just above the sheet, whatever height it has:
       // measured on every show.
       const h = sheet.offsetHeight;
-      if (h > 0) root.style?.setProperty?.('--fight-sheet-h', `${Math.round(h)}px`);
-      root.classList.add('fighting');
+      if (h > 0) /** @type {HTMLElement} */ (root).style?.setProperty?.('--fight-sheet-h', `${Math.round(h)}px`);
+      /** @type {HTMLElement} */ (root).classList.add('fighting');
       body()?.classList?.add('fighting');
       showing = 'fight';
     },
@@ -203,7 +205,7 @@ export function createFightUi(root, { onFight = () => {}, onBackOff = () => {}, 
     },
     // A key while the pill or the sheet shows. True when it was the pill's or
     // the sheet's to answer.
-    key(k) {
+    key(/** @type {unknown} */ k) {
       const key = typeof k === 'string' ? k.toLowerCase() : '';
       if (showing === 'challenge') {
         if (key === 'e') { onFight(); return true; }

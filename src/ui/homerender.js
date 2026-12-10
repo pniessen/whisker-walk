@@ -18,7 +18,7 @@ import { promptHtml, promptTap } from './homeprompt.js';
 // ships both neutral ("Whisker Walk 2"), because the splash is up before the
 // save is read; every home-screen render fills them in, so the first render
 // names the word set's one edition. (Legacy Edition is retired: there is one edition, so no argument.)
-export function showEditionTitle(doc) {
+export function showEditionTitle(/** @type {Document | null | undefined} */ doc) {
   if (!doc) return;
   doc.title = gameTitle('canon');
   const word = doc.querySelector?.('#splash .splash-edition');
@@ -26,7 +26,7 @@ export function showEditionTitle(doc) {
   doc.getElementById?.('splash')?.setAttribute('aria-label', gameTitle('canon'));
 }
 
-export function createHomeRender(ctx) {
+export function createHomeRender(/** @type {import('../types/ui-home.js').HomeCtx} */ ctx) {
   const { P, H } = ctx;
   const S = /** @type {ReturnType<typeof import('./homebasestate.js').createHomeState>} */ (ctx.S);
   const { cloud, colonySync, getIsTouch, progression, rooms, root, settings } = P;
@@ -40,7 +40,7 @@ export function createHomeRender(ctx) {
     } catch { return null; }
   }
   /** @param {string | null} id */
-  function refocus(id) {
+  function refocus(/** @type {string | null} */ id) {
     if (!id) return;
     try {
       const a = document.activeElement;
@@ -57,7 +57,7 @@ export function createHomeRender(ctx) {
     // The welcome line belongs to the cat on the home screen: a sheet or the
     // cat builder sends it away at once.
     if (S.openSheet || S.dressing?.ui?.builder || S.dressing?.ui?.choosing) H.closeWelcome();
-    const s = progression.state;
+    const s = /** @type {import('../types/save.js').State & { movedFromLegacy?: boolean }} */ (progression.state);
     showEditionTitle(document);
     const colonyStatus = colonySync ? colonySync.status() : { mode: 'local' };
     H.noteColonyPairing(colonyStatus);
@@ -170,7 +170,7 @@ export function createHomeRender(ctx) {
   const noteDenVisit = () => { try { H.momentStore()?.setItem?.(DEN_DAY_KEY, H.utcToday()); } catch { /* this visit only */ } };
   let storyCard = /** @type {{ dispose: () => void } | null} */ (null);
   // A tap on the story line opens its "Story so far" card; on the My cats page a tap on a cat walks as it and goes home, + New cat goes to the builder (the dressing room does the switching).
-  function ownTap(e) {
+  function ownTap(/** @type {import('../types/domevent.js').TargetEvent<PointerEvent>} */ e) {
     if (promptTap(e.target, { pick: () => H.showClanMoment({ force: true }), start: () => root.querySelector('#btn-start')?.click?.() })) return true;
     const storyBtn = e.target.closest?.('[data-dr-story]');
     if (storyBtn) {
@@ -191,7 +191,7 @@ export function createHomeRender(ctx) {
   // pushed; after a failed push a re-tap is the way to try again.
   let pushedPick = /** @type {string | undefined} */ (undefined);
   /** @param {string} id */
-  function pickClan(id) {
+  function pickClan(/** @type {string} */ id) {
     const before = progression.state.clanPick?.mine ?? null;
     // The FIRST pick also opens that land and makes it today's walk
     // (progression.pickHome; guided-first-walk design, section 7).
