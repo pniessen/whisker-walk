@@ -12,7 +12,7 @@ export const ONE_GOAL_WALKS = 3;     // a player who has finished fewer walks th
 export const CUE_STILL_S = 1;        // ...and only when the child has not turned the view for this long
 const FAR_M = 1e4;
 const NEAREST = Object.freeze({ ungreetedOnly: true, excludeCross: true }); // asked every frame: one object, not a new one
-const unfinished = (/** @type {{ done: boolean }} */ goal) => !goal.done;
+const unfinished = (/** @type {{ id?: string, done?: boolean }} */ goal) => !goal.done;
 
 /** @param {import('../types/session.js').WalkSession} s the walk session @param {{ camera?: import('../placestory/longdry/viewturn.js').Viewer['camera'], state: { walks: unknown }, player: { viewYaw?: () => number, setViewYaw?: (yaw: number) => void } }} kit @returns {ReturnType<typeof make> | null} */
 export function createGreetCue(s, kit) {
