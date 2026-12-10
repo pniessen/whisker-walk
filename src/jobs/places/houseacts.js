@@ -16,12 +16,21 @@ import { glowMesh, fanTris, freeProp } from './docksprops.js';
 import { ROUTE_STAIR, ROUTE_UP, ROUTE_DOWN, ROUTE_LEAD, MOCHI_REST, DELIVER, DOG_AT, routeTarget, STAIR_TOP, ROBIN_SILL, ROBIN_OUT, CELLAR_LAMPS, MOUSE_GONE, CHEESE_DELIVER, CHEESE_ID } from './housedata.js';
 
 const ROUTES = { stair: ROUTE_STAIR, up: ROUTE_UP, down: ROUTE_DOWN };
-const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
-const groundAt = (ctx, x, z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
+const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const groundAt = (/** @type {{ groundY?: (x: number, z: number) => number } | null | undefined} */ ctx, /** @type {number} */ x, /** @type {number} */ z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
+/** @typedef {{ x: number, z: number }} Pt */
+/** @typedef {{ x: number, y: number, z: number }} Pt3 */
+/** @typedef {{ reducedMotion?: boolean, groundY?: (x: number, z: number) => number, scene?: { add: (o: import('three').Object3D) => void } | null } | null | undefined} ActorCtx */
+/** @typedef {{ group: import('three').Object3D, lookAt?: (p: Pt3 | Pt | null) => void, faceTo?: (p: Pt | null) => void, walkTo?: (p: Pt, s?: number) => void, sit?: () => void, call?: () => void, act?: (a: string) => void, update?: (dt: number) => void, dispose?: () => void, dropCheese?: () => void, bolt?: (to: Pt) => void, leave?: () => void }} CastActor */
+/** @typedef {{ dog: { on: boolean, look: number }, robinAway?: boolean, mouseAway?: boolean }} HouseFlags */
+/** @typedef {{ i: number, itemId?: string, moverState?: { x: number, z: number, mode?: string } | null }} HH */
+/** @typedef {{ session: { kittenEnc?: { group?: import('three').Object3D | null } | null, cat?: { position: Pt } | null, areaData?: { jobFlags?: HouseFlags } | null, carry?: { mouth?: { held?: { id?: string } | null } | null, items?: { placeAt?: (id: string, x: number, z: number) => void, take?: (id: string) => void } | null } | null }, cast?: { actors?: Map<string, CastActor> } | null, cues?: { play: (n: string, at: unknown, o?: object) => void } | null, scene: { add: (o: import('three').Object3D) => void }, sparkle: { show: (id: string, at: unknown) => void }, camera?: { position: Pt3 } | null, reduced?: boolean, groundY?: (x: number, z: number) => number } | null | undefined} HK */
+/** @typedef {{ reduced?: boolean, session: NonNullable<HK>['session'], cues?: NonNullable<HK>['cues'], cast?: { adopt?: (who: string) => CastActor | null }, sparkle?: { show?: (id: string, at: unknown) => void, hide?: (id: string) => void }, groundY?: (x: number, z: number) => number }} EndCtx */
 /** @typedef {{ group: import('three').Object3D, walkTo: (p: { x: number, z: number }, speed?: number) => void, faceTo?: (p: unknown) => void, sit?: () => void, call?: () => void, update: (dt: number) => void, dispose?: () => void }} Mover */
 
 // ---- Mochi ----------------------------------------------------------------------------------------------------------------
 // A kitten's proportions on a small calico (kitten.js KITTEN_LOOK): a bigger head, a shorter tail.
+/** @param {ActorCtx} actorCtx @param {{ at?: Pt, yaw?: number }} opts */
 function standIn(actorCtx, opts) {
   const a = createCatActor(actorCtx, { breed: 'calico', scale: 0.5, at: opts.at, yaw: opts.yaw ?? 0, name: 'Mochi' });
   const parts = a.group.userData?.parts;
@@ -30,9 +39,11 @@ function standIn(actorCtx, opts) {
   return a;
 }
 // She runs a little to the cat's left of her path (so the camera behind the cat sees her, not the cat's back), hops as she runs, and at each turn stops a moment and looks back.
+/** @param {ActorCtx} actorCtx @param {{ at: Pt, yaw?: number, place?: boolean }} opts @param {HK} k */
 function makeMochi(actorCtx, opts, k) {
   const holder = new THREE.Group(); // her group until she is found: nothing reads it before then
   let inner = /** @type {Mover | null} */ (null), disposed = false, route = /** @type {ReadonlyArray<{ x: number, z: number }> | null} */ (null), leg = 0, paused = false, hold = 0, t = 0, bob = 0;
+  /** @type {((m: Mover) => void)[]} */
   const queue = [];
   const resolve = () => {
     if (inner || disposed) return inner;
@@ -45,28 +56,28 @@ function makeMochi(actorCtx, opts, k) {
       /** @type {Mover} */ (inner).faceTo?.(STAIR_TOP);
       /** @type {Mover} */ (inner).sit?.();
     }
-    for (const fn of queue.splice(0)) fn(inner);
+    for (const fn of queue.splice(0)) fn(/** @type {Mover} */ (inner));
     return inner;
   };
-  const later = (fn) => { const t0 = resolve(); if (t0) fn(t0); else queue.push(fn); };
+  const later = (/** @type {(m: Mover) => void} */ fn) => { const t0 = resolve(); if (t0) fn(t0); else queue.push(fn); };
   const catAt = () => k?.session?.cat?.position ?? null;
   const go = () => { /** @type {Mover} */ (inner).walkTo(routeTarget(route, leg), ROUTE_LEAD.speed); };
   const actor = {
     get group() { return inner?.group ?? holder; },
     voice: 'mew',
-    lookAt(p) { if (p) later((x) => x.faceTo?.(p)); },
-    faceTo(p) { if (p) later((x) => x.faceTo?.(p)); },
+    lookAt(/** @type {Pt | null} */ p) { if (p) later((x) => x.faceTo?.(p)); },
+    faceTo(/** @type {Pt | null} */ p) { if (p) later((x) => x.faceTo?.(p)); },
     sit() { route = null; later((x) => x.sit?.()); },
     call() { later((x) => x.call?.()); },
-    act(a) { if (a === 'sit') actor.sit(); else if (a === 'hop' || a === 'call' || a === 'shoo') actor.call(); },
-    walkTo(to, speed = 1.4) {
+    act(/** @type {string} */ a) { if (a === 'sit') actor.sit(); else if (a === 'hop' || a === 'call' || a === 'shoo') actor.call(); },
+    walkTo(/** @type {Pt & { route?: keyof typeof ROUTES }} */ to, speed = 1.4) {
       paused = false; hold = 0;
       route = to?.route ? ROUTES[to.route] ?? null : null;
       leg = 0;
       if (route) later(() => go());
       else later((x) => x.walkTo({ x: to.x, z: to.z }, speed));
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (disposed || !resolve()) return;
       const g = /** @type {Mover} */ (inner).group.position;
       g.y -= bob; // (last frame's hop comes off before she is placed)
@@ -95,6 +106,7 @@ function makeMochi(actorCtx, opts, k) {
 // ---- the old dog ----------------------------------------------------------------------------------------------------------
 // Only a driver: the watcher aims it (lookAt a point along his yaw, its height rising with the tell) and it eases the world dog's `look`: toward the hall (west) he watches, the tell lifts his
 // chin, anywhere else he sleeps. The marker group sits on the rug so everything that reads the actor's position finds him there.
+/** @param {ActorCtx} actorCtx @param {{ at?: Pt }} opts @param {HK} k */
 function makeDog(actorCtx, opts, k) {
   let own = /** @type {{ on: boolean, look: number } | null} */ (null);
   const flagsNow = () => k?.session?.areaData?.jobFlags?.dog ?? (own ??= { on: false, look: 0 }); // (a walk with no house flags: nothing to drive)
@@ -106,10 +118,10 @@ function makeDog(actorCtx, opts, k) {
   let target = /** @type {{ x: number, y: number, z: number } | null} */ (null), startle = 0, disposed = false;
   const actor = {
     group: root, voice: 'call',
-    lookAt(p) { target = p ? { x: p.x, y: p.y, z: p.z } : null; },
+    lookAt(/** @type {Pt3 | null} */ p) { target = p ? { x: p.x, y: p.y, z: p.z } : null; },
     faceTo() {}, sit() {}, walkTo() {}, call() { startle = 0.8; },
-    act(a) { if (a === 'shoo' || a === 'call' || a === 'hop') startle = 0.8; },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'shoo' || a === 'call' || a === 'hop') startle = 0.8; },
+    update(/** @type {number} */ dt) {
       if (disposed) return;
       const flags = flagsNow();
       if (!flags.on) { flags.on = true; flags.look = 0; } // (taken over on the first frame)
@@ -127,14 +139,15 @@ function makeDog(actorCtx, opts, k) {
   return actor;
 }
 // The sneak step's watcher is a step actor and step actors are freed with the step; the dog lives in the cast. So the watcher gets a stand-in that hands everything to the cast's dog.
+/** @param {ActorCtx} actorCtx @param {{ of: string }} opts @param {HK} k */
 function makeWard(actorCtx, opts, k) {
   const base = k?.cast?.actors?.get(opts.of);
   if (!base) return null;
   let next = 0; // the soft tail thump while he watches the way (flags.dog.look at its top), none the moment he looks away
   return {
     group: base.group, voice: 'call',
-    lookAt: (q) => base.lookAt?.(q), faceTo: () => {}, walkTo: () => {}, sit: () => {}, call: () => base.call?.(), act: (a) => base.act?.(a),
-    update(dt) {
+    lookAt: (/** @type {Pt3 | null} */ q) => base.lookAt?.(q), faceTo: () => {}, walkTo: () => {}, sit: () => {}, call: () => base.call?.(), act: (/** @type {string} */ a) => base.act?.(a),
+    update(/** @type {number} */ dt) {
       if ((k?.session?.areaData?.jobFlags?.dog?.look ?? 0) < 0.9) { next = 0; return; }
       next -= dt;
       if (next <= 0) { next = 1.1; k?.cues?.play('thump', { x: DOG_AT.x, z: DOG_AT.z }, { loop: false, volume: 0.6 }); }
@@ -146,6 +159,7 @@ function makeWard(actorCtx, opts, k) {
 // ---- the finish scene -----------------------------------------------------------------------------------------------------
 // The toy mouse lies at her paws (it is the one she carried, put down at the delivery); Mochi sits by it, hops once and settles; a soft chime; the old dog sleeps on. The world's dog comes back
 // with the scene's end.
+/** @param {EndCtx} ctx */
 function napEnding(ctx) {
   const { reduced, session, cues, cast, sparkle } = ctx;
   const flags = session.areaData?.jobFlags;
@@ -157,7 +171,7 @@ function napEnding(ctx) {
   dog?.lookAt?.(null);
   let t = 0, glinted = false, chimed = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       mochi?.update?.(dt);
       dog?.update?.(dt);
@@ -177,10 +191,11 @@ function napEnding(ctx) {
 // HOUSE-ROBIN and HOUSE-CHEESE. The robin: a standing bird (props.js birdVariant) that hops after her down the stair and, at the end, hops to the hall window's sill and flies out. The mouse: the critter mouse with
 // a cheese wedge on its back; it runs where the recipe sends it, bolts between the cellar's barrels and crates when she is near, and when she has caught it drops the cheese and bolts away, unhurt.
 // ============================================================================================================================
-const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the bird and critter models face -z
+const yawTo = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the bird and critter models face -z
 const LAST = { mouse: /** @type {{ x: number, z: number } | null} */ (null) };
 const ROBIN_SCALE = 3.4;
 
+/** @param {ActorCtx} actorCtx @param {{ at?: Pt, yaw?: number }} opts */
 function makeRobin(actorCtx, opts) {
   const group = new THREE.Group();
   group.name = 'critter-bird';
@@ -190,25 +205,25 @@ function makeRobin(actorCtx, opts) {
   actorCtx?.scene?.add(group);
   const at = opts.at ?? { x: 0, z: 0 };
   const reduced = !!actorCtx?.reducedMotion;
-  const floor = (x, z) => groundAt(actorCtx, x, z);
+  const floor = (/** @type {number} */ x, /** @type {number} */ z) => groundAt(actorCtx, x, z);
   group.position.set(at.x, floor(at.x, at.z), at.z);
   group.rotation.y = opts.yaw ?? 0;
   let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 1.6, travelled = 0, hopT = 0, t = 0, dead = false, out = /** @type {{ phase: 'hop' | 'fly', t: number, from: { x: number, y: number, z: number } } | null} */ (null);
-  const face = (x, z) => { group.rotation.y = yawTo(group.position.x, group.position.z, x, z); };
+  const face = (/** @type {number} */ x, /** @type {number} */ z) => { group.rotation.y = yawTo(group.position.x, group.position.z, x, z); };
   const actor = {
     group, voice: 'call', type: 'bird',
-    lookAt(p) { if (p) face(p.x, p.z); }, faceTo(p) { if (p) face(p.x, p.z); },
-    walkTo(p, s = 1.4) { dest = { x: p.x, z: p.z }; speed = s; },
+    lookAt(/** @type {Pt | null} */ p) { if (p) face(p.x, p.z); }, faceTo(/** @type {Pt | null} */ p) { if (p) face(p.x, p.z); },
+    walkTo(/** @type {Pt} */ p, s = 1.4) { dest = { x: p.x, z: p.z }; speed = s; },
     sit() { dest = null; },
     call() { hopT = 0.4; },
-    act(a) { if (a === 'call' || a === 'hop' || a === 'shoo') hopT = 0.4; },
+    act(/** @type {string} */ a) { if (a === 'call' || a === 'hop' || a === 'shoo') hopT = 0.4; },
     // The finish: it hops to the sill and flies out over the lawn, then is gone (at once under reduced motion).
     leave() {
       if (reduced) { group.visible = false; return; }
       dest = null;
       out = { phase: 'hop', t: 0, from: { x: group.position.x, y: group.position.y, z: group.position.z } };
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (dead) return;
       t += dt; hopT = Math.max(0, hopT - dt);
       const p = group.position;
@@ -242,6 +257,7 @@ function makeRobin(actorCtx, opts) {
 }
 
 // The mouse carries the cheese on its back until she catches it. dropCheese() takes it off; bolt(to) sends it off at a run, and it is gone when it gets there.
+/** @param {ActorCtx} actorCtx @param {{ at?: Pt3, yaw?: number, cheese?: boolean }} opts */
 function makeMouse(actorCtx, opts) {
   const inner = createCritterActor(actorCtx, { type: 'mouse', at: opts.at, yaw: opts.yaw ?? 0 });
   let cheese = /** @type {import('three').Object3D | null} */ (null), goneTo = /** @type {{ x: number, z: number } | null} */ (null);
@@ -256,8 +272,8 @@ function makeMouse(actorCtx, opts) {
   return {
     ...inner,
     dropCheese() { if (cheese) { freeProp(cheese); cheese = null; } },
-    bolt(to) { goneTo = { x: to.x, z: to.z }; inner.walkTo(to, 3.6); },
-    update(dt) {
+    bolt(/** @type {Pt} */ to) { goneTo = { x: to.x, z: to.z }; inner.walkTo(to, 3.6); },
+    update(/** @type {number} */ dt) {
       inner.update(dt);
       if (goneTo && Math.hypot(inner.group.position.x - goneTo.x, inner.group.position.z - goneTo.z) < 0.15) { inner.group.visible = false; goneTo = null; }
     },
@@ -267,7 +283,7 @@ function makeMouse(actorCtx, opts) {
 
 // The cellar's two lamps get a warm pool each, so the room is readable and the mouse is never lost in the dark (these are the job's, not the world's).
 const cellarLights = {
-  enter(k) {
+  enter(/** @type {NonNullable<HK>} */ k) {
     const disc = fanTris(Array.from({ length: 14 }, (_, i) => [Math.cos((i / 14) * Math.PI * 2) * 3.2, Math.sin((i / 14) * Math.PI * 2) * 3.2])).map((t) => t.map(([x, y]) => [x, y, -1.78])); // (laid flat below: its z becomes the height)
     const pools = CELLAR_LAMPS.map((l) => {
       const m = glowMesh(disc, 0xffc46a, 0.2);
@@ -279,15 +295,17 @@ const cellarLights = {
     });
     return { pools };
   },
-  exit(f) { for (const m of f.pools) freeProp(m); },
+  exit(/** @type {{ pools: import('three').Object3D[] }} */ f) { for (const m of f.pools) freeProp(m); },
 };
 
 // The hunt: a sparkle on the mouse and a squeak (and a ring) each time it bolts; where it was when she caught it.
 const mouseFx = {
+  /** @param {HK} k @param {unknown} step @param {HH} h */
   enter(k, step, h) {
     LAST.mouse = null;
-    return { k, h, every: 0, mode: /** @type {string | null} */ (null) };
+    return { k, h, every: 0, mode: /** @type {string | null | undefined} */ (null) };
   },
+  /** @param {{ k: NonNullable<HK>, h: HH, every: number, mode: string | null | undefined }} f @param {number} dt */
   update(f, dt) {
     f.every -= dt;
     const s = f.h.moverState;
@@ -302,6 +320,7 @@ const mouseFx = {
 
 // The cheese falls where the mouse was caught; the mouse drops it and bolts off to the far corner, unhurt.
 const cheeseDrop = {
+  /** @param {NonNullable<HK>} k @param {{ itemAt: Pt }} step @param {HH} h */
   enter(k, step, h) {
     const mouse = k.cast?.actors?.get('mouse');
     const at = LAST.mouse ?? { x: step.itemAt.x, z: step.itemAt.z };
@@ -310,6 +329,7 @@ const cheeseDrop = {
     k.cues?.play('squeak', at, { loop: false });
     return { k, step, h, at, placed: false };
   },
+  /** @param {{ k: NonNullable<HK>, h: HH, at: Pt, placed: boolean }} f */
   update(f) {
     if (f.placed || !f.h.itemId) return;
     f.placed = true;
@@ -321,13 +341,14 @@ const cheeseDrop = {
 
 // ---- the finishes ---------------------------------------------------------------------------------------------------------
 // The robin hops to the sill and flies out; a chime from the window.
+/** @param {EndCtx} ctx */
 function exitEnding(ctx) {
   const { reduced, cues, cast } = ctx;
   const robin = cast?.adopt?.('robin') ?? null;
   robin?.leave?.();
   let t = 0, chimed = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       robin?.update?.(dt);
       if (!chimed && t > 1.0) { chimed = true; cues?.play('chime', { x: ROBIN_SILL.x, z: ROBIN_SILL.z }, { loop: false, volume: 0.5 }); }
@@ -337,6 +358,7 @@ function exitEnding(ctx) {
   };
 }
 // Mochi creeps out to the cheese at her paws, sits by it, and a chime rings; the mouse is long gone.
+/** @param {EndCtx} ctx */
 function munchEnding(ctx) {
   const { reduced, session, cues, cast, sparkle } = ctx;
   const mochi = cast?.adopt?.('mochi') ?? null;
@@ -344,7 +366,7 @@ function munchEnding(ctx) {
   mochi?.walkTo?.({ x: here.x, z: here.z }, 1.6);
   let t = 0, glinted = false, chimed = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       mochi?.update?.(dt);
       if (!glinted && t > 0.3) { glinted = true; sparkle?.show?.('house-munch', { x: CHEESE_DELIVER.x, y: here.y + 0.5, z: CHEESE_DELIVER.z }); }
@@ -362,6 +384,7 @@ function munchEnding(ctx) {
 // Side on to her (head on, it was a dark blob) and fluttering up off the floor.
 export const ROBIN_BIG = 2.2;
 const robinBig = {
+  /** @param {NonNullable<HK>} k */
   enter(k) {
     const g = k.cast?.actors?.get('robin')?.group ?? null;
     const was = g ? g.scale.x : 1;
@@ -370,6 +393,7 @@ const robinBig = {
     if (body) body.rotation.y = Math.PI / 2; // its body lies across the way its group faces (which is toward her)
     return { k, g, body, was, t: 0 };
   },
+  /** @param {{ k: NonNullable<HK>, g: import('three').Object3D | null, body: import('three').Object3D | null, was: number, t: number }} f @param {number} dt */
   update(f, dt) {
     const g = f.g, eye = f.k.camera?.position;
     if (!g) return;
@@ -377,17 +401,19 @@ const robinBig = {
     if (eye) g.rotation.y = yawTo(g.position.x, g.position.z, eye.x, eye.z);
     if (!f.k.reduced) g.position.y += 0.45 * Math.abs(Math.sin(f.t * 3));
   },
+  /** @param {{ g: import('three').Object3D | null, body: import('three').Object3D | null, was: number }} f */
   exit(f) { f.g?.scale.setScalar(f.was); if (f.body) f.body.rotation.y = 0; },
 };
 // The house's own robin and kitchen mouse (world/housealive.js) sit out while the job's is in the house, so she never sees two: the job's actor holds the flag up while it lives (like the
 // old dog's, set from update) and takes it down when it is put away (the job done, or the walk ended).
+/** @param {(a: ActorCtx, o: never, k: HK) => { update: (dt: number) => void, dispose: () => void }} make @param {'robinAway' | 'mouseAway'} flag */
 function sittingOut(make, flag) {
-  return (actorCtx, opts, k) => {
+  return (/** @type {ActorCtx} */ actorCtx, /** @type {never} */ opts, /** @type {HK} */ k) => {
     const actor = make(actorCtx, opts, k);
     const set = (/** @type {boolean} */ on) => { const flags = k?.session?.areaData?.jobFlags; if (flags) flags[flag] = on; };
     set(true);
     const update = actor.update, end = actor.dispose;
-    actor.update = (dt) => { set(true); update.call(actor, dt); };
+    actor.update = (/** @type {number} */ dt) => { set(true); update.call(actor, dt); };
     actor.dispose = () => { set(false); end.call(actor); };
     return actor;
   };
