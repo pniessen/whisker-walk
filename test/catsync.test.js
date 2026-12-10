@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createCloudSync } from '../src/game/cloudsync.js';
 import { SYNCBASE_KEY, readBase } from '../src/game/catsync.js';
-import { createProgression, sanitizeSave } from '../src/progression.js';
+import { createProgression, sanitizeSave, BACKUP_KEYS, SAVE_KEY } from '../src/progression.js';
 import { memoryStorage } from './helpers/storage.js';
 
 const CODE = 'PLUM-OTTER-CROW-42';
@@ -114,6 +114,22 @@ describe('the first question', () => {
     expect(srv.rev).toBe(4);
     expect(d.base()).toMatchObject({ rev: 4, pending: false });
     expect(srv.calls.filter((c) => c.fn === 'sync').map((c) => c.baseRev)).toEqual([2, 3]);
+  });
+  it.each([['with revisions', true], ['without them', false]])('no room for the backup copy (a server %s): Sync now says so, and the save is unchanged', async (_name, v11) => {
+    const srv = server({ v11 });
+    srv.seed({ lifetimePoints: 300 }); srv.rev = 3;
+    const d = device(srv, { base: { rev: 2, pending: false } });
+    d.progression.state.lifetimePoints = 120; d.progression.addPoints(0);
+    const set = d.raw.setItem.bind(d.raw);
+    d.raw.setItem = (k, v) => { if (k === BACKUP_KEYS.merge) throw new Error('QuotaExceededError'); set(k, v); };
+    if (!v11) srv.legacyStale = 1; // the old server refuses the push, so the cloud's save is pulled
+    const before = d.raw.getItem(SAVE_KEY);
+    expect(await d.sync.syncNow()).toEqual({ ok: false, message: 'This device is too full to store the save from the cloud. Free up some space, then press Sync now again.' });
+    expect(d.raw.getItem(SAVE_KEY)).toBe(before);
+    expect(lifetime(d)).toBe(120);
+    expect(d.applied).toBe(0);
+    expect(srv.payload.save.lifetimePoints).toBe(300); // nothing was written over the cloud's save
+    if (v11) expect(d.sync.catStatus().state).toBe('unstored'); // not left at 'catching'
   });
   it('during a walk nothing is applied, and nothing is said', async () => {
     const srv = server();

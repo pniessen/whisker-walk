@@ -71,6 +71,7 @@ const CLOUD_SECRET_KEY = 'whisker-walk-cloudsecret';
 const TOO_BIG_MESSAGE = "This save is too big for the cloud. It's still safe on this device.";
 const BUSY_MESSAGE = 'The cloud is busy right now — try again later.';
 const NEWER_SAVE_MESSAGE = 'This save is from a newer Whisker Walk. Update the game on this device, then try again.';
+const UNSTORED_MESSAGE = 'This device is too full to store the save from the cloud. Free up some space, then press Sync now again.';
 const HELD_MESSAGE = 'This device is not sending its save to the cloud right now. Open the game again, then try again.';
 
 // The cloud link (code and row secret) on this device. Lifted out of createCloudSync to keep it short.
@@ -233,7 +234,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
 
   // The catch-up (src/game/catsync.js): a lazy chunk, fetched only by a device
   // that has a cloud link, and only when a catch-up is asked for.
-  let catState = null; // 'catching' | 'saved' | 'caught' | 'offline' | 'signedout' | null
+  let catState = null; // 'catching' | 'saved' | 'caught' | 'offline' | 'signedout' | 'newer' | 'unstored' | null
   let catLoad = /** @type {Promise<ReturnType<Awaited<ReturnType<typeof loadCatSync>>['createCatSync']>> | null} */ (null);
   function runCat(kind) {
     catLoad ??= loadCatSync().then((m) => m.createCatSync({
@@ -265,6 +266,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
           if (pulled && pulled.legacy && pulled.push) return runSync(true);
           if (pulled && pulled.legacy && pulled.push === false) return { ok: true, message: 'Synced ✓' };
           if (pulled === 'newer') return { ok: false, message: NEWER_SAVE_MESSAGE };
+          if (pulled === 'unstored') return { ok: false, message: UNSTORED_MESSAGE };
         }
         cloudToast('The cloud has newer progress. Open Cloud save.');
         return { ok: false, message: 'Cloud has newer progress than this device — use Load from cloud to pull it down.' };
@@ -371,7 +373,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
       if (r === null || r.legacy) return runSync();
       if (r === 'held') return { ok: false, message: heldMessage(progression) ?? HELD_MESSAGE };
       const ok = r === 'saved' || r === 'caught' || r === 'deferred'; // (the toast already said what came in)
-      return { ok, message: ok ? 'Synced ✓' : r === 'signedout' ? phrase('catlogin.signedout', savedName()) : r === 'newer' ? NEWER_SAVE_MESSAGE : r === 'too-big' ? TOO_BIG_MESSAGE : r === 'busy' ? BUSY_MESSAGE : 'Could not reach the cloud — check your connection and try again.' };
+      return { ok, message: ok ? 'Synced ✓' : r === 'signedout' ? phrase('catlogin.signedout', savedName()) : r === 'newer' ? NEWER_SAVE_MESSAGE : r === 'unstored' ? UNSTORED_MESSAGE : r === 'too-big' ? TOO_BIG_MESSAGE : r === 'busy' ? BUSY_MESSAGE : 'Could not reach the cloud — check your connection and try again.' };
     },
     // "Change my cat code" (v11 step 2): a new code and a new secret, moved by one call; then the
     // link and the cat key change together (all four values, or none). -> { ok, code, notKept? } or
