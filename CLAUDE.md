@@ -27,7 +27,7 @@ Run them yourself first:
 | `npm run anycheck` | more `any` annotations than `scripts/any-baseline.json` | Use a real type (`typeof CONST`, an interface in `src/types/`). Re-record only when the count fell. |
 | `npm run filesize` | a file in `scripts/filesize-baseline.json` grew, or a new file is over 800 lines | Make the edit line-neutral, or move code into a new module. `docs/file-splitting.md` has the seams. |
 | `npm run cycles` | a file joined an import cycle that `scripts/importcycles-baseline.json` does not list (static imports only) | Move the shared helper down into a module both sides import. Re-record with `node scripts/importcycles.mjs --write` only after cycles went **down**. |
-| `npm run fnlength` | a function over 300 lines (outside `src/world/`) that `scripts/fnlength-baseline.json` does not list, or a listed one that grew | Lift a block into a named helper or module (`docs/file-splitting.md`). Re-record with `node scripts/fnlength.mjs --write` only after lengths went **down**. |
+| `npm run fnlength` | a function over 300 lines (outside `src/world/`, or in a `src/world/` file with `live`, `life`, `living` or `sound` in its name) that `scripts/fnlength-baseline.json` does not list, or a listed one that grew | Lift a block into a named helper or module (`docs/file-splitting.md`). Re-record with `node scripts/fnlength.mjs --write` only after lengths went **down**. |
 | `npm run lint` | `eslint src` (real-bug rules: undefined names, dangerous HTML sinks, `eval`) | Fix the code; do not disable the rule. |
 | `npm run test:quick` | any test (the full suite is `npx vitest run`) | Fix the cause. Never skip, disable or weaken a test to get green (the one exception: a test-diet PR, `docs/test-diet.md`, owner's decision 2026-12-08). |
 | `node scripts/testdiet.mjs --check` (diet PRs only) | line or branch coverage over `src/` fell more than 0.5 points below `test/fixtures/test-diet-baseline.json` | Put back the test that guarded it, or show it redundant (`docs/test-diet.md`). |
@@ -71,7 +71,7 @@ The owner does not want to review or merge pull requests by hand, and does not w
 session **may merge** a pull request when **all** of these hold:
 
 1. The session opened it for the owner, or it is a Dependabot update (any size).
-2. Every required check is green **on the latest commit**: `static`, `test (1)` to `test (4)`, `build`, and CodeQL. None skipped, none still running.
+2. Every required check is green **on the latest commit**: `static`, `test (1)` to `test (8)`, `build`, and CodeQL. None skipped, none still running.
 3. It has no conflicts, and it is merged with **Create a merge commit** (not squash).
 
 Afterwards the session tells the owner, in two or three lines: what merged, that `main` is now deploying (about 12 minutes),

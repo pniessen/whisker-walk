@@ -6,6 +6,15 @@ Status: research and design proposal, 2026-12-08. Docs only: nothing built or wa
 estimates. **Facts about real places are from my general knowledge and must be checked against a reliable source before they go on any
 postcard; legal remarks (image rights, trademarks, heritage rules) are recollection, not advice: a lawyer decides.**
 
+## 0. Added 2026-12-10: slickrock arches (Utah-inspired, "The Stone Windows")
+
+The owner asked for an Arches-inspired area on 2026-12-10; the full design is `docs/superpowers/specs/2026-12-10-arches-design.md`. The place card, in this pack's format:
+- **Cat does:** walks the tops of long sandstone fins, hops the narrow gaps and squeezes the slots, then sits on a worn stone so an arch frames the sun or the moon. Verbs: **fin walk** (Rooftops' hop rules) and **the frame**.
+- **Local lead:** *Rusk*, a young desert bighorn lamb (our own invention); lizards, a shy kit fox, ravens, a canyon wren whose falling song leads to a hidden cat-sized arch.
+- **Postcard fact (verify):** arches grow from sandstone fins as water seeps into cracks, freezes and wears the rock; they change slowly and new ones form.
+- **Effort:** M (about 9 builder-days, three slices). **IP risk:** low to medium (no park marks or arch names; no rock art at all: sacred heritage, left out; check image rules for the real park).
+- **Distinct vs existing:** nearest the Gorge, Rooftops and the Moon, and the Rock Canyon and Dune Oasis designs; overlaps the desert Southwest sibling, with which it may be one world of two zones.
+
 ## 1. The idea in one paragraph
 
 Each world is **inspired by** a famous place, never a copy: a cat-scale walkable place (about 70 to 90 m across, like the others) that
@@ -130,6 +139,18 @@ one gate, a facade, a terrace), with distant silhouettes as flat shapes in fog, 
 - **Chichen Itza (Mexico) and Rapa Nui's moai (Chile):** living cultural heritage with sacred meaning, and moai are ancestors for the Rapa Nui people. Recommend **leave out** unless the owner commissions advice from people of those cultures; if ever done, as places to admire, never to climb.
 - **Amazon, Grand Canyon:** duplicate the Jungle and the Gorge.
 - **Sydney Harbour:** the Opera House has trademark and image-use history (as I recall); skip it.
+
+### 2.12 Outback Australia, "Wattle Creek" (added 2026-12-10, owner request; full design `docs/superpowers/specs/2026-12-10-australia-design.md`)
+The pack had no Australia card (it only says "Sydney Harbour: skip it", 2.11). This is the bush, not the harbour, and no named landmark is drawn.
+- **Cat does:** hops **along with a kangaroo mob** (a gait built on the jump, the mob matches her pace; nothing ridden, chased or scared), wades a billabong, rests in a blue-gum grove of sleeping koalas, hears a kookaburra's laugh at dawn, sees the Southern Cross at night. **Verb:** the **hop-along gait** and wading.
+- **Local lead:** *Dusty*, a young red kangaroo (own invention, an English name, no Aboriginal language borrowed), plus koalas, a kookaburra and two station cows. Animals only.
+- **Jobs:** (1) keep up with the mob (follow); (2) who laughs? (listen, reach); (3) paws in the shallows (wade, find). No new job kind.
+- **Arc hook:** the creek is dry and far-off rain is coming: the cat hears the water first and hops with the mob ahead of it to the billabong ("The Creek Runs").
+- **Distinct vs existing:** nearest the Moor, Appletree Farm and the Gorge; vs designed siblings, **Sunset Savanna and Dune Oasis overlap honestly** (dry, open, water at dusk). Differences: a gait not a ride, a mob that answers her, water that arrives, red earth and white gums.
+- **Reuse / new:** the Moon's bound seam, `movers.js` follow, wade, farm cow rig. New: the mob's rubber-banded route, the repeating hop, a growing water disc.
+- **Effort and risk:** M (about 26 builder-days, est.). Risk: **medium**: do not copy the famous sacred red rock (our own *Leaning Rock*, never climbed, no rock art), no First Nations art styles, no songs, characters or brands (a surf brand, a bush-kangaroo TV star, an airline's flying kangaroo).
+- **Scores:** Distinct 3.5, Effort M, Value 4. **Verdict: build with changes**, gated on a hop-gait film.
+- **Postcard fact (verify):** a dry creek bed can fill with water from rain that fell far away; a billabong is a pool a creek leaves behind.
 
 ## 3. Ranking
 
