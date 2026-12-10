@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
+import { stripVTControlCharacters } from 'node:util';
 import { generate, apply } from '../scripts/newworld.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -47,7 +48,7 @@ describe('a generated world passes the checks, in a temporary copy of the repo',
   const run = (/** @type {string[]} */ args) => {
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(VITEST|WW_TEST|TEST$|NODE_ENV$)/.test(k)));
     return new Promise((done) => {
-      execFile(process.execPath, args, { cwd: dir, env, maxBuffer: 1 << 26 }, (err, stdout, stderr) => done({ ok: !err, out: `${stdout}${stderr}` }));
+      execFile(process.execPath, args, { cwd: dir, env, maxBuffer: 1 << 26 }, (err, stdout, stderr) => done({ ok: !err, out: stripVTControlCharacters(`${stdout}${stderr}`) })); // CI forces colour: strip it before matching
     });
   };
   beforeAll(() => {
