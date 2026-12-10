@@ -93,7 +93,7 @@ Top entries by score; ties broken by lower budget risk. Each entry's full brief 
 | 38 | ~~MKT-4~~ | done | M/S | ~~Market pigeons and crumbs~~ Done already: section 8 |
 | 39 | ~~REF-3~~ | 2.0 | M/S | ~~Reef wreck dressing, in the wreck stage chunk~~ Done: section 8 |
 | 40 | REF-4 | 2.0 | M/S | Reef lab dressing, in the lab stage chunk |
-| 41 | MON-1 | 2.0 | M/S | Moon hill-wing dressing, in the hill stage chunk |
+| 41 | ~~MON-1~~ | 2.0 | M/S | Moon hill-wing dressing, in the hill stage chunk (done 2026-12-09) |
 | 42 | MON-2 | 2.0 | M/S | Moon rover-wing track marks and wear, in the rover stage chunk |
 | 43 | CRY-1 | 2.0 | M/S | Crystal glint twinkle shader (no mesh) |
 | 44 | ~~DEN-2~~ | done | M/S | ~~Den hanging herbs and wall marks~~ Done: `dendetail.js` (02c70ad4) |
@@ -152,7 +152,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (d)
   - **NBH-1** (H/S, 3.0): front-garden flower clumps and lawn colour patches. Brief: per house, 2-4 clumps of 3-5 small flowers (instanced, one `noCast` InstancedMesh, +1 mesh) in 4 hues chosen by house hash; lawn patches as vertex colour on the existing ground (0 meshes). Own seed stream; sway via `wind.js` frozen under reduced motion; LOW halves clump counts. Budget: +1 mesh, about +1,500 triangles (est.), chunk +1 kB (est.). Re-pin: `test/budget.test.js` neighborhood row if >450 meshes or >70k; any ground golden fixture.
   - ~~**NBH-2**~~ (done 2026-12-05, `neighborhoodglow.js`) (H/S, 3.0): dusk window glows and porch-lamp pools. Brief: one shared emissive window material that brightens with dusk (via `dusk.js` weights), plus one merged noCast quad set for lamp pools on ground (additive, 0 casters). Dusk only; frozen under reduced motion (steady glow, no flicker); LOW skips pools. Budget: +1 mesh. Re-pin: neighborhood row.
-  - **NBH-3** (M/S, 2.0): pavement wear, leaf litter, puddle sheen. Brief: decal-style vertex-colour wear on existing pavement strips; one merged leaf-litter noCast mesh at 60 scraps; puddle sheen only after rain via `weather.js`. Budget: +1 mesh.
+  - ~~**NBH-3**~~ (done 2026-12-09, `neighborhoodwet.js`; leaf litter was already there) (M/S, 2.0): pavement wear, leaf litter, puddle sheen. Brief: decal-style vertex-colour wear on existing pavement strips; one merged leaf-litter noCast mesh at 60 scraps; puddle sheen only after rain via `weather.js`. Budget: +1 mesh.
   - **NBH-4** (M/M, 1.0): seasonal dressing: bunting strings and window pumpkins/wreaths switched by a date helper (one flag, default off outside the window; text-free). Brief: merged mesh per dressing; date logic in one pure function tested with fixed dates. Budget: +2 meshes; both word sets not needed (no text).
 
 ### Park
@@ -283,7 +283,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (b) Stage A 64.7/65 BLOCKED (`baa05126` brought it from 64.98 to 64.75); hill 22.0, launch 14.2, rover 16.5, station 0.4, late 3.4. 25/28 meshes, 36.8k/41.2k triangles.
 - (c) 3.4k triangles and 2.3 meshes per 1000 m2 (est.); palette 152; fog yes (`moonsky.js`); life `moonlife.js`, `moonrobots*`; music `moon`.
 - (d)
-  - **MON-1** (M/S, 2.0): hill-wing dressing in `moonstagehill.js` (cairns, flag shadows, dust).
+  - ~~**MON-1**~~ (done 2026-12-09, `moonstagehill.js` rows + `moondecorparts.js` kinds `cairn` and `shade` + `moonrobots.js` dust; pictures `verify-moon-beauty5.html`): three cairns (one with a flag-stick), shadow patches under the flag, solar panels and dish (flat, noCast, in the existing floor bucket), six dust puffs by the lamps riding the moths' Points (high rung only, frozen under reduced motion). 0 new meshes; +about 215 triangles paid back by dropping the hidden bottom caps of ground-standing poles (the Moon sits inside its holiday ceiling of 41,400). Hill stage 36.3 of 65 kB, start-up unchanged (615.8 kB, under the recorded figure).
   - **MON-2** (M/S, 2.0): rover-wing track marks and wear in `moonstagerover.js`.
   - **MON-3** (M/S, BLOCKED): regolith colour variety in stage A.
   - **MON-4** (M/S, 2.0): launch-pad scorch and heat haze in `moonstagelaunch.js`.
