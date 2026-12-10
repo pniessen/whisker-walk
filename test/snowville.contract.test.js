@@ -2184,3 +2184,178 @@ describe('passes 12 to 29: the one night Points, shared rows', () => {
     for (let i = 0; i < n.count; i++) { expect(Number.isFinite(pos[i * 3] + pos[i * 3 + 1] + pos[i * 3 + 2])).toBe(true); expect(pos[i * 3 + 1]).toBeLessThan(12); expect(pos[i * 3 + 1]).toBeGreaterThan(-1); }
   });
 });
+
+// ---------- Pocket and the Snow, Snowville's bonus story (src/placestory/snowville/; behind ?pocket=1) ----------
+describe('Pocket and the Snow', async () => {
+  const { walkHarness, areas, fakeDocument } = await import('./helpers/walkharness.js');
+  const { beforeEach } = await import('vitest');
+  const THREE = await import('three');
+  const { loadPlaceStory, storyRow } = await import('../src/placestory/hook.js');
+  const { PLACE_STORIES } = await import('../src/placestory/list.js');
+  const { placeStoryCard, placeTeaser } = await import('../src/placestory/cards.js');
+  const { storyPagesHtml } = await import('../src/placestory/journalpage.js');
+  const { CATALOG, sanitizeSave } = await import('../src/progression.js');
+  const { SAVE_FORMAT } = await import('../src/saveformat.js');
+  const { STORY_PLACE_IDS } = await import('../src/placestory/save.js');
+  const { setPocketForced } = await import('../src/pocketflag.js');
+  const R = await import('../src/placestory/snowville/rules.js');
+  const Z = await import('../src/placestory/snowville/rounds.js');
+  const P = await import('../src/placestory/snowville/spots.js');
+  const { running } = await import('../src/placestory/snowville/index.js');
+  const { pocketCue } = await import('../src/placestory/snowville/cue.js');
+  const { withOffWords, bannedIn } = await import('./helpers/offwords.js');
+  const REC = { step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] };
+  const HD = 1 / 20;
+
+  beforeAll(async () => { setPocketForced(true); await areas.ensureAll(['snowville']); await loadPlaceStory('snowville', false); });
+  beforeEach(() => { setPocketForced(true); R.setPocketDayForced(true); globalThis.document = fakeDocument(); globalThis.innerWidth = 375; globalThis.innerHeight = 812; });
+  afterEach(() => { delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; R.setPocketDayForced(null); setPocketForced(null); });
+
+  const atSnowville = (rec) => walkHarness({ save: (p) => { p.setTutorialFirst('done'); p.setArea('snowville'); if (rec) p.state.placeStories = { snowville: { ...REC, ...rec } }; } });
+  function bot(h) {
+    h.w.startWalk({ areaOverride: 'snowville' });
+    const session = h.getSession();
+    const player = session.story.host.walk.player;
+    Object.assign(player, { speed: 0, stalking: false, zooming: false, inWater: false, swimming: false, perchY: 0, inputActive: false, canFloat: false, forward: () => new THREE.Vector3(0, 0, -1), halt() {}, pounce() {} });
+    let t = 0;
+    const frames = (secs = HD, speed = 0) => { player.speed = speed; for (let s = 0; s < secs - 1e-9; s += HD) { t += HD; session.story?.update(HD, t, session.cat.position); } };
+    const go = (p, secs = HD, speed = 0, y = 0) => { session.perched = null; session.cat.position.set(p.x, y, p.z); frames(secs, speed); };
+    const rec = () => h.progression.state.placeStories?.snowville ?? REC;
+    return { session, player, frames, go, rec, now: () => running.now, end: () => h.w.endWalk() };
+  }
+
+  it('is off by default and has no story, card, page or teaser until ?pocket=1', () => {
+    setPocketForced(null);
+    expect(storyRow('snowville')).toBeNull();
+    expect(placeStoryCard('snowville', { placeStories: {} }, true)).toBeNull();
+    expect(placeTeaser('snowville', {})).toBeNull();
+    expect(storyPagesHtml({ snowville: { ...REC, step: 2 } })).not.toContain('Pocket');
+    setPocketForced(true);
+    expect(storyRow('snowville')).toBe(PLACE_STORIES.snowville);
+    expect(placeStoryCard('snowville', { placeStories: {} }, true).lines).toHaveLength(1);
+    expect(storyPagesHtml({ snowville: { ...REC, step: 2 } })).toContain('Pocket');
+  });
+  it('stamps one stage a calendar day, and ?pocketday=1 plays every walk', () => {
+    const rec = (step, day) => ({ step, done: 0, slot: [day] });
+    expect(R.stageDue(rec(0, 0), 107)).toBe(0);
+    expect(R.stageDue(rec(1, 107), 107)).toBe(-1);
+    expect(R.stageDue(rec(1, 106), 107)).toBe(1);
+    expect(R.stageDue(rec(1, 107), 107, true)).toBe(1);
+    expect(R.stageDue(rec(5, 100), 107, true)).toBe(-1);
+    expect(R.stageDue({ ...rec(4, 100), done: 1 }, 107)).toBe(-1);
+    expect([0, 1, 2, 3, 4].map(R.cleanBit)).toEqual([1, 2, 4, 8, 16]);
+    expect([0, 1, 2, 3, 4, 5].map(R.printsShown)).toEqual([false, true, true, true, false, false]);
+  });
+  it('Pocket only hops between fixed points on the snow: none in the pond, none off the map', () => {
+    const pond = { x: -24, z: -10, r: 8 };
+    for (const p of [P.BURROW, P.EARS_POND, P.EARS_SNOWMAN, P.DRIFT, P.HIDE_CUB, P.CUB_HOME, P.FIR, P.SIT_PAIR.pocket, P.SIT_PAIR.cub, ...P.PRINTS]) {
+      expect(Math.hypot(p.x - pond.x, p.z - pond.z)).toBeGreaterThan(pond.r + 0.5);
+      expect(Math.abs(p.x)).toBeLessThan(40);
+      expect(Math.abs(p.z)).toBeLessThan(40);
+    }
+    expect(P.PRINTS).toHaveLength(8);
+  });
+  it('plays five days: the burrow, the pond, the snowman, the fox cub, her turn, then the scarf, saved in the snowville record', async () => {
+    const h = await atSnowville();
+    // day 1: stand still beside the burrow; Pocket peeks, bolts, and her prints lead off
+    let b = bot(h);
+    expect(b.now().stageNo).toBe(0);
+    b.go({ x: P.BURROW.x + 1.5, z: P.BURROW.z }, 0.5, 2); // (walking up to it: nothing yet)
+    expect(b.rec().step).toBe(0);
+    b.go({ x: P.BURROW.x + 1.5, z: P.BURROW.z }, 6, 0);
+    expect(b.rec().step).toBe(1);
+    expect(b.rec().flags & 1).toBe(1);
+    expect(b.rec().slot[0]).toBeGreaterThan(0);
+    b.end();
+    // day 2: find the ears at the pond; run at her and she ducks, then sit near and she stays
+    b = bot(h);
+    expect(b.now().stageNo).toBe(1);
+    b.go({ x: P.EARS_POND.x + 4, z: P.EARS_POND.z }, 0.2, 5); // rushing
+    expect(b.now().scared).toBe(true);
+    expect(b.now().stage.hidden).toBe(true);
+    b.go({ x: P.EARS_POND.x + 2, z: P.EARS_POND.z }, 8, 0);
+    expect(b.rec().step).toBe(2);
+    expect(b.rec().flags & 2).toBe(0); // (rushed: not clean, but done all the same)
+    b.end();
+    // day 3: hop up the drift beside the snowman
+    b = bot(h);
+    expect(b.now().stageNo).toBe(2);
+    b.go({ x: P.DRIFT.x, z: P.DRIFT.z }, 0.2, 0, 0); // (on the ground by it: not yet)
+    expect(b.rec().step).toBe(2);
+    b.go({ x: P.DRIFT.x, z: P.DRIFT.z }, 4, 0, b.now().scene.y(P.DRIFT) + 0.9);
+    expect(b.rec().step).toBe(3);
+    b.end();
+    // day 4: walk softly to Pocket with the cub behind her
+    b = bot(h);
+    expect(b.now().stageNo).toBe(3);
+    for (let i = 0; i < 20; i++) { const k = b.now().stage?.cub; if (!k) break; b.go({ x: k.x + 6, z: k.z }, 0.1, 1); }
+    b.go({ x: P.HIDE_CUB.x + 2, z: P.HIDE_CUB.z }, 0.5, 1);
+    for (let i = 0; i < 400 && b.now()?.stageNo === 3; i++) b.go({ x: P.HIDE_CUB.x + 2, z: P.HIDE_CUB.z }, 0.5, 1);
+    expect(b.rec().step).toBe(4);
+    expect(b.rec().flags & R.CUB_MET).toBe(R.CUB_MET);
+    b.end();
+    // day 5: her turn: sit still at the Great Fir's foot for ten seconds
+    b = bot(h);
+    expect(b.now().stageNo).toBe(4);
+    b.go(P.FIR, Z.HIDE_S + 4, 0);
+    expect(b.rec()).toMatchObject({ step: 5, done: 1 });
+    expect(b.rec().keeps & 1).toBe(1);
+    expect(b.rec().flags & R.cleanBit(4)).toBe(R.cleanBit(4));
+    expect(h.progression.state.unlocked.accessories).toContain('haresscarf');
+    b.end();
+  }, 120000);
+  it('moving about at the fir finds her sooner, and the story ends the same way', async () => {
+    const h = await atSnowville({ step: 4, flags: 15 | R.CUB_MET, slot: [0] });
+    const b = bot(h);
+    b.go(P.FIR, 1, 3);
+    b.go(P.FIR, Z.FOUND_SOON_S + 3, 3);
+    expect(b.rec()).toMatchObject({ step: 5, done: 1 });
+    b.end();
+  }, 60000);
+  it('a rush at the cub makes it yap once and sit, and the stage still ends by itself in the end', async () => {
+    const h = await atSnowville({ step: 3, flags: 7, slot: [0] });
+    const b = bot(h);
+    b.go({ x: P.CUB_HOME.x + 3, z: P.CUB_HOME.z }, 0.1, 5);
+    expect(b.now().scared).toBe(true);
+    b.go({ x: P.HIDE_CUB.x + 2, z: P.HIDE_CUB.z }, Z.CUB_HELP_S + 60, 1);
+    for (let i = 0; i < 400 && b.now()?.stageNo === 3; i++) b.go({ x: P.HIDE_CUB.x + 2, z: P.HIDE_CUB.z }, 0.5, 1);
+    expect(b.rec().step).toBe(4);
+    b.end();
+  }, 60000);
+  it('adds one new record id and one thing to wear: format ten, the scarf a neck piece, a prize never sold', () => {
+    expect(SAVE_FORMAT).toBeGreaterThanOrEqual(10);
+    expect(STORY_PLACE_IDS).toContain('snowville');
+    expect(PLACE_STORIES.snowville.record).toBeUndefined();
+    expect(CATALOG.accessories.haresscarf).toMatchObject({ slot: 'neck', story: 'snowville', prize: true, price: 0 });
+    expect(sanitizeSave({ version: 4, placeStories: { snowville: { keeps: 1 } } }).unlocked.accessories).toContain('haresscarf');
+    expect(sanitizeSave({ version: 4, placeStories: { snowville: { keeps: 2 } } }).unlocked.accessories).not.toContain('haresscarf');
+    expect(sanitizeSave({ version: 4, placeStories: { snowville: { step: 3 } } }).placeStories.snowville.step).toBe(3);
+  });
+  it('speaks only on its card and journal page, in plain words the same in both word sets', () => {
+    const texts = [];
+    for (let step = 0; step <= 5; step++) {
+      const card = placeStoryCard('snowville', { placeStories: { snowville: { ...REC, step, done: step === 5 ? 1 : 0 } } }, true);
+      if (card) texts.push(card.title, ...card.lines);
+      texts.push(PLACE_STORIES.snowville.journal.line({ ...REC, step, done: step === 5 ? 1 : 0 }) ?? '');
+    }
+    withOffWords(() => expect(texts.map((x) => bannedIn(x)).filter(Boolean)).toEqual([]));
+  });
+  it('sits on the journal’s shelf as a book: solid pips for days done, a dashed one for today’s, the keepsake spot', () => {
+    const book = (step, slot0 = 0, keeps = 0) => storyPagesHtml({ snowville: { ...REC, step, done: step >= 5 ? 1 : 0, keeps, slot: [slot0, 0, 0, 0, 0, 0, 0, 0] } });
+    const pips = (html) => [...html.matchAll(/story-pip" style="[^"]*?(background:#ffd94a|dashed|rgba\(255,255,255,\.28\))/g)].map((m) => m[1]);
+    expect(pips(book(2))).toEqual(['background:#ffd94a', 'background:#ffd94a', 'dashed', 'rgba(255,255,255,.28)', 'rgba(255,255,255,.28)']);
+    expect(pips(book(5, 0, 1))).toEqual(Array(5).fill('background:#ffd94a'));
+    expect(book(2)).toContain('Snowville · 5 days');
+    expect(book(2)).toContain('(to wear)');
+    expect(book(5, 0, 1)).toContain('(yours, to wear)');
+    expect(book(0)).not.toContain('Pocket'); // (nothing begun: no page)
+  });
+  it('asks for marks with cue(): the burrow, the ears, the drift, the cub, the fir', () => {
+    expect(pocketCue({ no: 0, stage: {} })).toMatchObject({ key: 'burrow', goal: P.BURROW });
+    expect(pocketCue({ no: 1, stage: {} })).toMatchObject({ goal: P.EARS_POND });
+    expect(pocketCue({ no: 2, stage: {} })).toMatchObject({ goal: { x: P.DRIFT.x, z: P.DRIFT.z } });
+    expect(pocketCue({ no: 3, stage: { met: true } })).toMatchObject({ key: 'cub-met', goal: P.HIDE_CUB });
+    expect(pocketCue({ no: 4, stage: {} })).toMatchObject({ goal: P.FIR });
+    expect(pocketCue({ no: -1, stage: null })).toBeNull();
+  });
+});
