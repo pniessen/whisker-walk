@@ -68,6 +68,16 @@ since have merged. "Queued" means the name is in a list and its code is not on `
 `?cues=1`, `?needstwo=1`, `?firstweek=1`, `?raceweek=1`, `?monthly=1`, `?cart`, `?upstairs=1`. All are listed as `flag` in
 `features/editions.json`. Nothing in them has been seen by the children. The owner decides when each is switched on.
 
+## G. Review of the per-frame garbage fixes (2026-12-10)
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| 1 | Errand cues: the pause-card answer can be held up to 0.25 s too long, and its timer stops while there is no cue | **OPEN with no job** (low; bundle with the next errands change) | `src/errands/cueerrands.js:45-46`, early return at `:130`; fix: call `cardUp(dt)` before the return |
+| 2 | Festival colours picked once: only the Crystal one has a test | **OPEN with no job** (test-only, small) | `test/crystal.contract.test.js:928`; no test for `src/fairalive.js:121`, `src/fairfest.js:195`, `src/world/housevoice.js:121`, `src/world/snowvillefestival.js:31` |
+| 3 | Mochi marks skip silently when a walk has no scene (test-only case) | **OPEN with no job** (info, optional) | `src/placestory/mochi/index.js:394` |
+
+The gait, Moon Star Hill and festival-colour changes themselves kept behaviour: no finding. Notes: `~/tripq-laptop/out/code-review/2026-12-10-hotpath-fixes.md`.
+
 ## F. The five that matter most for the children next
 
 1. **Play the jobs set with both children** (`docs/PLAYTEST-SCRIPT.md`). Jobs are on for everyone, about five blind-test steps still fail
