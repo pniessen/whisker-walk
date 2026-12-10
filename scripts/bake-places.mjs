@@ -12,6 +12,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AREA_LOADERS } from '../src/world/areas.js';
 import { pickChrome } from './chromepath.mjs';
+import { runBrowser } from './browserclose.mjs';
 import { placeHash, viewOf, readSources, staleIds } from './placehash.mjs';
 import { CLOSEUPS } from '../tools/verify/bake-places-closeups.js';
 
@@ -66,7 +67,7 @@ try {
       const rows = ids.slice(p * 8, p * 8 + 8).map((id) => `<div class=r><b>${id}</b>${'abc'.slice(0, jobs.filter((j) => j.id === id).length).split('').map((l) => `<figure><img src="cands/${id}-${l}.png"><i>${id}/${l}</i></figure>`).join('')}</div>`).join('');
       const html = join(root, `tools/verify/world-map-thumbs/sheet${p + 1}.html`);
       writeFileSync(html, `<!doctype html><meta charset=utf-8><style>body{margin:0;background:#1c2431;color:#f1e0c2;font:16px sans-serif}.r{display:flex;align-items:center;gap:4px;margin:2px}b{width:90px}figure{margin:0;position:relative}i{position:absolute;left:6px;top:4px;background:#000a;padding:1px 6px;font-style:normal}</style>${rows}`);
-      spawnSync(chrome, ['--headless=new', '--hide-scrollbars', `--screenshot=${html.replace('.html', '.png')}`, '--window-size=1300,1900', `file://${html}`], { stdio: 'ignore' });
+      await runBrowser(chrome, ['--headless=new', '--hide-scrollbars', `--screenshot=${html.replace('.html', '.png')}`, '--window-size=1300,1900', `file://${html}`]).catch((err) => console.error(err.message));
       console.log(`sheet ${html.replace('.html', '.png')}`);
     }
   } else console.log(`total ${total.toFixed(0)} kB for ${ids.length} places`);

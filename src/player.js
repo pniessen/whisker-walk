@@ -362,7 +362,7 @@ export function isWalkableAt(/** @type {import('./types/playerstep.js').WalkArea
   const b = /** @type {import('./types/playerstep.js').Bounds | null | undefined} */ (area?.bounds);
   if (b && (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ)) return false;
   for (const c of /** @type {import('./types/playerstep.js').Collider[]} */ (area?.colliders ?? [])) {
-    if (Math.hypot(x - c.x, z - c.z) < c.r + CAT_RADIUS) return false;
+    if (Math.abs(x - c.x) < c.r + CAT_RADIUS && Math.hypot(x - c.x, z - c.z) < c.r + CAT_RADIUS) return false; // wide on x: no square root
   }
   return waterClearance(area?.waters, x, z) >= WATER_MARGIN;
 }

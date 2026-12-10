@@ -39,9 +39,12 @@ const BRUSH_SPOTS = [...P.HIBISCUS_SPOTS, ...P.CATNIP_BEDS.map((b) => [b.x, b.z]
 const QUIET = 0.0003;
 const FLOOR = 0.0001;
 
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** @typedef {keyof typeof STREAM} SoundKey */
+/** @typedef {{ x: number, z: number }} FlatPoint */
 
-export function createGreenhouseSound(audio, { weather = null, dusk = false, reducedMotion = false } = /** @type {any} */ ({})) {
+const dist = (/** @type {FlatPoint} */ a, /** @type {FlatPoint} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+export function createGreenhouseSound(/** @type {import('../types/net.js').AudioApi} */ audio, { weather = null, dusk = false, reducedMotion = false } = /** @type {any} */ ({})) {
   let ac = /** @type {AudioContext | null} */ (null);
   let master = /** @type {GainNode | null} */ (null);
   let broken = false;
@@ -53,12 +56,12 @@ export function createGreenhouseSound(audio, { weather = null, dusk = false, red
   let speed = 0;
   let walk = 0;
 
-  const gap = (k) => {
+  const gap = (/** @type {SoundKey} */ k) => {
     const [a, b] = EVERY[k];
     const g = a + (b - a) * hash01(count[k], 1, GH_SOUND_SALT + STREAM[k]);
     return k === 'rain' && reducedMotion ? g * 2 : g;
   };
-  for (const k of Object.keys(due)) due[k] = gap(k) * hash01(0, 2, GH_SOUND_SALT + STREAM[k]);
+  for (const k of /** @type {SoundKey[]} */ (Object.keys(due))) due[k] = gap(k) * hash01(0, 2, GH_SOUND_SALT + STREAM[k]);
   const muted = () => audio?.isMuted?.() !== false;
 
   function hush() {
@@ -77,6 +80,7 @@ export function createGreenhouseSound(audio, { weather = null, dusk = false, red
     return ac;
   }
   // one plink: a sine sliding f -> to over dur, a quick rise and a fall
+  /** @param {AudioContext} c @param {number} f @param {number} to @param {number} at @param {number} dur @param {number} amp @param {number} [rise] @param {boolean} [event] */
   function plink(c, f, to, at, dur, amp, rise = 0.01, event = false) {
     if (!voiceFree(audio, at + dur, event)) return; // pass 10: at most 4 voices at once (3 for the ambient ticks)
     const t0 = c.currentTime + at;
@@ -88,12 +92,13 @@ export function createGreenhouseSound(audio, { weather = null, dusk = false, red
     g.gain.setValueAtTime(FLOOR, t0);
     g.gain.linearRampToValueAtTime(amp, t0 + Math.min(rise, dur / 3));
     g.gain.exponentialRampToValueAtTime(FLOOR, t0 + dur);
-    osc.connect(g).connect(master);
+    osc.connect(g).connect(/** @type {GainNode} */ (master));
     osc.start(t0);
     osc.stop(t0 + dur + 0.03);
     live.add(osc);
     osc.onended = () => { live.delete(osc); try { osc.disconnect(); g.disconnect(); } catch { /* gone */ } };
   }
+  /** @param {SoundKey} k @param {number} level */
   function make(k, level) {
     const c = bus();
     if (!c || level * GAIN[k] < QUIET) return false;
@@ -116,6 +121,7 @@ export function createGreenhouseSound(audio, { weather = null, dusk = false, red
   }
 
   // which of the four are wanted now, and how loudly (0: not at all)
+  /** @param {SoundKey} k @param {FlatPoint} catPos @param {boolean} under @param {boolean} raining @param {{ rain: number, wind: number }} fx */
   function level(k, catPos, under, raining, fx) {
     if (k === 'thunder') return raining && (fx?.rain ?? 1) > 0.6 ? (under ? 1 : 0.7) : 0;
     if (k === 'whoosh') return fx?.wind > 0.25 ? (under ? 1 : 0.5) * fx.wind : 0;
@@ -148,7 +154,8 @@ export function createGreenhouseSound(audio, { weather = null, dusk = false, red
       try { plink(c, 470, 400, 0, 0.34, 0.016 * lv, 0.08, true); plink(c, 430, 330, 0.5, 0.55, 0.016 * lv, 0.1, true); } catch { broken = true; return false; }
       return true;
     },
-    update(dt, catPos, under = false, fx = null) {
+    /** @param {number} dt @param {FlatPoint | null} catPos @param {boolean} [under] @param {{ rain: number, wind: number }} [fx] */
+    update(dt, catPos, under = false, fx = /** @type {{ rain: number, wind: number }} */ (/** @type {unknown} */ (null))) {
       if (disposed || !audio || !catPos) return;
       walk += dt > 0 ? dt : 0;
       if (last && dt > 0) speed = Math.hypot(catPos.x - last.x, catPos.z - last.z) / dt;
@@ -156,7 +163,7 @@ export function createGreenhouseSound(audio, { weather = null, dusk = false, red
       const quiet = muted();
       if (quiet) hush();
       const raining = !!weather?.isRaining?.();
-      for (const k of Object.keys(due)) {
+      for (const k of /** @type {SoundKey[]} */ (Object.keys(due))) {
         if (walk < due[k]) continue;
         const l = quiet ? 0 : level(k, catPos, under, raining, fx);
         if (l > 0) make(k, l);
