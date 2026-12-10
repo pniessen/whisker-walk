@@ -9,12 +9,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 21 | 0 |
-| ios | 0 | 19 | 0 |
-| android | 0 | 19 | 0 |
-| board | 0 | 19 | 0 |
-| family | 0 | 21 | 0 |
-| swift | 36 | 0 | 4 |
+| web | 0 | 22 | 0 |
+| ios | 0 | 20 | 0 |
+| android | 0 | 20 | 0 |
+| board | 0 | 20 | 0 |
+| family | 0 | 22 | 0 |
+| swift | 37 | 0 | 4 |
 
 ## All entries
 
@@ -75,6 +75,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | raft-arc | ?raft (off) | flag | flag | flag | flag | flag | missing |
 | long-dry | ?longdry (on; ?longdry=0 turns it off) | on | on | on | on | on | missing |
+| skateboard | ?skate (off; ?skate=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | mochi-arc | ?mochi (on; ?mochi=0 turns it off) | on | on | on | on | on | on |
 | role-quests | ?rolequests (off) | flag | flag | flag | flag | flag | missing |
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |
