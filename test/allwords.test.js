@@ -12,6 +12,7 @@ import { describe, it, expect } from 'vitest';
 import { globSync } from 'node:fs';
 import { bannedLeaks, withOffWords } from './helpers/offwords.js';
 import { seriesMode } from '../src/wordset.js';
+import { rowsIt } from './helpers/table.js';
 
 const SETS_THEMSELVES = new Set(['src/clanwords.js', 'src/offclanwords.js']);
 const FILES = globSync('src/**/*words.js').map((f) => f.split('\\').join('/')).filter((f) => !SETS_THEMSELVES.has(f)).sort();
@@ -50,15 +51,13 @@ describe('every *words.js table, in both word sets', () => {
     expect(FILES.length).toBeGreaterThan(30);
   });
 
-  for (const file of FILES) {
-    it(`${file}: loads in the family set and shows no banned word in the everyday set`, async () => {
-      const mod = await load(file);
-      expect(seriesMode()).toBe('on');
-      scan(mod); // the family's set: must at least walk without throwing
-      const hits = withOffWords(() => scan(mod)).filter((l) => !KNOWN_HITS.has(idOf(file, l)));
-      expect(hits.map((l) => `${file} :: ${l}`)).toEqual([]);
-    });
-  }
+  rowsIt('every table loads in the family set and shows no banned word in the everyday set', FILES, async (file) => {
+    const mod = await load(file);
+    expect(seriesMode()).toBe('on');
+    scan(mod); // the family's set: must at least walk without throwing
+    const hits = withOffWords(() => scan(mod)).filter((l) => !KNOWN_HITS.has(idOf(file, l)));
+    expect(hits.map((l) => `${file} :: ${l}`)).toEqual([]);
+  });
 
   it('every known hit still hits (an entry that no longer does should be removed)', async () => {
     const live = new Set();

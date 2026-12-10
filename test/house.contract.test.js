@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach, beforeAll, afterAll } 
 import { readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { readSource } from './helpers/readsrc.js';
+import { rowsIt } from './helpers/table.js';
 vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
 
 const V = await import('../src/world/housevoice.js');
@@ -37,6 +38,7 @@ const nowhere = { x: 60, y: 0, z: 30 };
 // Rows the passes add below; the tables at the end of the file run them.
 const STILL = []; // reduced motion: the same slots at every hour and date
 const QUIET = []; // lite draws none; sound and pool size over a minute
+/** @type {[string, () => void][]} */ const STILLNESS = []; // the passes' own stillness checks, run as one table test
 
 // Today's point counts as ceilings: the house's small life is ONE pooled Points on every rung. Raise only on purpose.
 const RUNGS = [
@@ -1432,9 +1434,9 @@ describe("pass 31: track ring and tin drummer", () => {
     for (const s of n.slots.filter((q) => q.kind.startsWith('sold'))) { expect(Math.abs(s.f.x - NOOKS.sold.x)).toBeLessThan(0.3); expect(s.f.y).toBeGreaterThan(ATTIC); expect(s.f.y).toBeLessThan(ATTIC + 0.9); }
     run(n, 4, nowhere); expect(live(n).length).toBe(0);
   });
-  it('reduced motion: still, the same at every hour and date', () => {
+  STILLNESS.push(['pass 31', () => {
     const m = mk({ reducedMotion: true }); run(m.n, 3, inAttic); const ys = live(m.n).map((s) => s.f.y); run(m.n, 30, inAttic); expect(live(m.n).map((s) => s.f.y)).toEqual(ys); expect(ys.length).toBe(6);
-  });
+  }]);
   QUIET.push({ pass: 31, spots: [[inAttic, /^sold/]], silent: 'tune' });
   STILL.push({ pass: 31, spots: [inAttic], secs: 8, a: [8, 3], b: [23, 99] });
 });
@@ -1459,9 +1461,9 @@ describe("pass 32: garden spider on a thread", () => {
     for (const s of n.slots.filter((q) => q.kind.startsWith('spid'))) { expect(Math.abs(s.f.x - NOOKS.spid.x)).toBeLessThan(0.3); expect(s.f.y).toBeLessThan(NOOKS.spid.y + 0.1); }
     run(n, 4, nowhere); expect(live(n).length).toBe(0);
   });
-  it('reduced motion: still, the same at every hour and date', () => {
+  STILLNESS.push(['pass 32', () => {
     const m = mk({ reducedMotion: true }); run(m.n, 3, inCellar); const ys = live(m.n).map((s) => s.f.y); run(m.n, 30, inCellar); expect(live(m.n).map((s) => s.f.y)).toEqual(ys); expect(ys.length).toBe(6);
-  });
+  }]);
   QUIET.push({ pass: 32, spots: [[inCellar, /^spid/]], silent: 'tune' });
   STILL.push({ pass: 32, spots: [inCellar], secs: 8, a: [8, 3], b: [23, 99] });
 });
@@ -1485,9 +1487,9 @@ describe("pass 33: wren on the parlour mantel", () => {
     for (const s of n.slots.filter((q) => q.kind.startsWith('wren'))) { expect(Math.abs(s.f.x - NOOKS.wren.x)).toBeLessThan(0.01); expect(Math.abs(s.f.z - NOOKS.wren.z)).toBeLessThan(0.4); expect(s.f.y).toBeGreaterThan(NOOKS.wren.y); }
     run(n, 4, nowhere); expect(live(n).length).toBe(0);
   });
-  it('reduced motion: still, the same at every hour and date', () => {
+  STILLNESS.push(['pass 33', () => {
     const m = mk({ reducedMotion: true }); run(m.n, 3, inParlour); const ys = live(m.n).map((s) => s.f.y); run(m.n, 30, inParlour); expect(live(m.n).map((s) => s.f.y)).toEqual(ys); expect(ys.length).toBe(6);
-  });
+  }]);
   QUIET.push({ pass: 33, spots: [[inParlour, /^wren/]], silent: 'tune' });
   STILL.push({ pass: 33, spots: [inParlour], secs: 8, a: [8, 3], b: [23, 99] });
 });
@@ -1511,9 +1513,9 @@ describe("pass 34: red alarm clock", () => {
     for (const s of n.slots.filter((q) => q.kind.startsWith('clk'))) { expect(Math.abs(s.f.x - NOOKS.clk.x)).toBeLessThan(0.2); expect(Math.abs(s.f.z - NOOKS.clk.z)).toBeLessThan(0.15); expect(s.f.y).toBeGreaterThan(NOOKS.clk.y); expect(s.f.y).toBeLessThan(NOOKS.clk.y + 0.4); }
     run(n, 4, nowhere); expect(live(n).length).toBe(0);
   });
-  it('reduced motion: still, the same at every hour and date', () => {
+  STILLNESS.push(['pass 34', () => {
     const m = mk({ reducedMotion: true }); run(m.n, 3, inParlour); const ys = live(m.n).map((s) => [s.f.x, s.f.y]); run(m.n, 30, inParlour); expect(live(m.n).map((s) => [s.f.x, s.f.y])).toEqual(ys); expect(ys.length).toBe(8);
-  });
+  }]);
   QUIET.push({ pass: 34, spots: [[inParlour, /^clk/]], silent: 'tune' });
   STILL.push({ pass: 34, spots: [inParlour], secs: 8, a: [8, 3], b: [23, 99] });
 });
@@ -1601,9 +1603,9 @@ describe("pass 37: Newton's cradle", () => {
     for (const s of n.slots.filter((q) => /^crad[A-Z]/.test(q.kind))) { expect(Math.abs(s.f.x - D.x)).toBeLessThan(0.35); expect(s.f.y).toBeGreaterThan(D.y); expect(s.f.y).toBeLessThan(D.y + 0.3); }
     run(n, 4, nowhere); expect(live(n).length).toBe(0);
   });
-  it('reduced motion: still, the same at every hour and date', () => {
+  STILLNESS.push(['pass 37', () => {
     const m = mk({ reducedMotion: true }); run(m.n, 3, inLib); const b = m.n.slots.filter((s) => s.kind === 'cradBall'); const x0 = b.map((s) => s.f.x); run(m.n, 30, inLib); b.forEach((s, i) => expect(s.f.x).toBeCloseTo(x0[i], 9));
-  });
+  }]);
   QUIET.push({ pass: 37, spots: [[inLib, /^crad[A-Z]/]], silent: 'tune' });
   STILL.push({ pass: 37, spots: [inLib], secs: 8, a: [8, 3], b: [23, 99] });
 });
@@ -1638,9 +1640,9 @@ describe("pass 38: hamster in a wheel", () => {
     run(n, D.cycle, inHall); rec.push(ring.map((s) => s.f.z + s.f.y * 7));
     rec[0].forEach((v, i) => expect(v).toBeCloseTo(rec[1][i], 6));
   });
-  it('reduced motion: still, the same at every hour and date', () => {
+  STILLNESS.push(['pass 38', () => {
     const m = mk({ reducedMotion: true }); run(m.n, 3, inHall); const b = m.n.slots.filter(isH); const z0 = b.map((s) => s.f.z); run(m.n, 30, inHall); b.forEach((s, i) => expect(s.f.z).toBeCloseTo(z0[i], 9));
-  });
+  }]);
   QUIET.push({ pass: 38, spots: [[inHall, /^ham[A-Z]/]], silent: 'tune' });
   STILL.push({ pass: 38, spots: [inHall], secs: 8, a: [8, 3], b: [23, 99] });
 });
@@ -1927,7 +1929,7 @@ describe('the old house glow', () => {
 // ───────────────────────────── the tables the passes filled ─────────────────────────────
 
 describe('reduced motion: everything stands still and is the same at every hour and date', () => {
-  it.each(STILL)('pass $pass', ({ spots, secs, a, b, counter, quietHour, quietKey }) => {
+  rowsIt('every pass: the same at every hour and date, and no rare moment', STILL, ({ spots, secs, a, b, counter, quietHour, quietKey }) => {
     const snap = (h, key) => {
       const m = mk({ reducedMotion: true, dayKey: key, now: at(h) }); const out = [];
       for (const c of spots) { run(m.n, secs, c); out.push(m.voice.nooks.map((s) => [s.on, s.fl, s.g, s.x, s.y, s.z, s.size, s.rgb.join()].join())); }
@@ -1939,7 +1941,7 @@ describe('reduced motion: everything stands still and is the same at every hour 
 });
 
 describe('lite draws none; the sounds; nothing grows over a minute', () => {
-  it.each(QUIET)('pass $pass', ({ spots, silent }) => {
+  rowsIt('every pass: lite draws none, the sounds, nothing grows over a minute', QUIET, ({ spots, silent }) => {
     const l = mk({ lite: true }); for (const [c] of spots) run(l.n, 5, c);
     for (const [, kinds] of spots) expect(l.n.slots.filter((s) => kinds.test(s.kind) && s.f.on > 0 && s.f.g > 0).length, String(kinds)).toBe(0);
     const calls = []; const audio = { isMuted: () => false, peep: (v) => calls.push(['peep', v]), playTune: () => calls.push(['tune']) };
@@ -1948,6 +1950,10 @@ describe('lite draws none; the sounds; nothing grows over a minute', () => {
     if (silent === 'all') expect(calls.length).toBe(0);
     if (silent === 'tune') expect(calls.some((c) => c[0] === 'tune')).toBe(false);
   });
+});
+
+describe('the stillness checks of the passes', () => {
+  rowsIt('every pass: reduced motion: still, the same at every hour and date', STILLNESS, (_, check) => check());
 });
 
 // The source pins every pass repeated. Comments are stripped, then: no clock or random number, no texture or mesh of its

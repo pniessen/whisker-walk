@@ -11,6 +11,7 @@ import { animateCat } from '../src/cat/animator.js';
 import { PRESETS } from './helpers/catfingerprint.js';
 import { closeDiffs } from './helpers/closeto.js';
 import { gridCover } from './helpers/grid.js';
+import { rowsIt } from './helpers/table.js';
 
 // polish-pose Task 1 (2026-11-02): the napping tail lies flush and curls
 // round. Before, the nap lowered the body 10 cm and squashed it, but the tail
@@ -67,7 +68,7 @@ const napAt = (cat, t) => {
 };
 
 describe('the napping tail lies flush and curls round (polish-pose Task 1)', () => {
-  it.each(CASES)('%s (simple %s): the root sits in the rump, within 3 cm of its surface', (b, simple) => {
+  rowsIt('every row: the root sits in the rump, within 3 cm of its surface', CASES, (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     for (const t of TS) {
       napAt(cat, t);
@@ -79,7 +80,7 @@ describe('the napping tail lies flush and curls round (polish-pose Task 1)', () 
     }
   }, 120_000);
 
-  it.each(CASES)('%s (simple %s): the tail lies low, on the ground and never over the back', (b, simple) => {
+  rowsIt('every row: the tail lies low, on the ground and never over the back', CASES, (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     for (const t of TS) {
       napAt(cat, t);
@@ -93,7 +94,7 @@ describe('the napping tail lies flush and curls round (polish-pose Task 1)', () 
     }
   }, 120_000);
 
-  it.each(CASES)('%s (simple %s): the tip curls round the side toward the head', (b, simple) => {
+  rowsIt('every row: the tip curls round the side toward the head', CASES, (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     for (const t of TS) {
       napAt(cat, t);
@@ -109,7 +110,7 @@ describe('the napping tail lies flush and curls round (polish-pose Task 1)', () 
   // tail's end lies under the nose seen from above: within 13 cm of it, a
   // plume's (it keeps further off the flank) within 23 cm (it was 57 cm away,
   // at the middle of the flank), on the head's side.
-  it.each(CASES)('%s (simple %s): the tail reaches round to the nose', (b, simple) => {
+  rowsIt('every row: the tail reaches round to the nose', CASES, (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     for (const t of TS) {
       napAt(cat, t);
@@ -121,7 +122,7 @@ describe('the napping tail lies flush and curls round (polish-pose Task 1)', () 
     }
   }, 120_000);
 
-  it.each(CASES)('%s (simple %s): past the root, the tail stays 1.5 cm clear of the torso', (b, simple) => {
+  rowsIt('every row: past the root, the tail stays 1.5 cm clear of the torso', CASES, (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     for (const t of TS) {
       napAt(cat, t);
@@ -133,7 +134,7 @@ describe('the napping tail lies flush and curls round (polish-pose Task 1)', () 
     }
   }, 120_000);
 
-  it.each(CASES)('%s (simple %s): nap → follow puts the tail back exactly', (b, simple) => {
+  rowsIt('every row: nap → follow puts the tail back exactly', CASES, (b, simple) => {
     const cat = buildCat(b, undefined, { simple });
     animateCat(cat, 'nap', 1.0, 0, false);
     animateCat(cat, 'follow', 2.1, 0, false);
@@ -185,18 +186,18 @@ describe('the wake-up stretch eases in and out', () => {
   beforeAll(() => setStretchEase(stretchEase));
   afterAll(() => setStretchEase(null));
 
-  it.each(BREEDS)('%s: at progress 0 and 1 she stands as the idle pose does', (b) => {
+  rowsIt('every row: at progress 0 and 1 she stands as the idle pose does', BREEDS, (b) => {
     const stand = noBreath(joints(posed(b, undefined, false, 'follow')));
     expect(maxDiff(noBreath(joints(posed(b, 0))), stand)).toBeLessThan(1e-6);
     expect(maxDiff(noBreath(joints(posed(b, 1))), stand)).toBeLessThan(1e-6);
   });
 
-  it.each(BREEDS)('%s: at the middle she is exactly today\'s full bow, quiver or not', (b) => {
+  rowsIt('every row: at the middle she is exactly today\'s full bow, quiver or not', BREEDS, (b) => {
     expect(maxDiff(joints(posed(b, 0.5)), bows(b))).toBe(0);
     expect(maxDiff(joints(posed(b, 0.5, true)), bows(b))).toBe(0);
   });
 
-  it.each(BREEDS)('%s: height and pitch change one way on the way in and the other on the way out, with no snap', (b) => {
+  rowsIt('every row: height and pitch change one way on the way in and the other on the way out, with no snap', BREEDS, (b) => {
     const at = (T) => { const { body, head } = posed(b, T, true).userData.parts; return [body.position.y, body.rotation.x, head.position.y]; };
     const steps = (from, to) => Array.from({ length: Math.round((to - from) / 0.01) + 1 }, (_, i) => at(from + i * 0.01));
     for (const [from, to] of [[0, 0.33], [0.68, 1]]) {
@@ -264,7 +265,7 @@ describe('the nap is settled into and got up from', () => {
   beforeAll(() => { setStretchEase(napEase); setBodyLook(root); });
   afterAll(() => { setStretchEase(null); setBodyLook(null); });
 
-  it.each(EASE_CASES)('%s: at 0 s she is the standing pose, after 0.9 s today\'s loaf exactly', (b) => {
+  rowsIt('every row: at 0 s she is the standing pose, after 0.9 s today\'s loaf exactly', EASE_CASES, (b) => {
     const stand = buildCat(b); frame(stand, 'follow', 1);
     const { cat, rows } = entry(b, 1.0);
     expect(maxDiff(rows[0].j, joints(stand))).toBeLessThan(1e-6);
@@ -272,7 +273,7 @@ describe('the nap is settled into and got up from', () => {
     expect(cat.userData.napRec.p).toBe(1);
   }, 60_000);
 
-  it.each(EASE_CASES)('%s: on the way in the drop, squash and head go one way, in steps with no pop', (b) => {
+  rowsIt('every row: on the way in the drop, squash and head go one way, in steps with no pop', EASE_CASES, (b) => {
     const { rows } = entry(b, 1.0);
     const first = rows[0].w, last = rows[rows.length - 1].w;
     for (let k = 0; k < 7; k++) {
@@ -289,7 +290,7 @@ describe('the nap is settled into and got up from', () => {
     expect(share(0, at), 'the body is down before the head').toBeGreaterThan(share(5, at) + 0.1);
   }, 60_000);
 
-  it.each(EASE_CASES)('%s: the way out lifts back to the standing pose over 0.5 s, head first', (b) => {
+  rowsIt('every row: the way out lifts back to the standing pose over 0.5 s, head first', EASE_CASES, (b) => {
     const cat = buildCat(b), rows = [];
     frame(cat, 'nap', 1);
     for (let k = 0; k <= 40; k++) { frame(cat, 'follow', 1 + k * DT); rows.push({ t: k * DT, w: watch(cat), j: joints(cat) }); }
