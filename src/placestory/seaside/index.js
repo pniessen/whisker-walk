@@ -9,6 +9,7 @@
 // A half-done stage starts again on the next walk. The story says nothing in toasts.
 import * as P from './props.js';
 import { createGlimpseLive } from '../../jobs/glimpselive.js';
+import { cuesOn } from '../../cues.js';
 import { RAFT, DIGS, PLANKS, SLOTS, SANDBAR, R, GLIMPSE } from './layout.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -60,7 +61,7 @@ export function start(host) {
     if (mark.visible) mark.position.x = SLOTS[laid].x;
     // a sparkle over what there is to do: the heaps, then the planks still lying about
     sparks.forEach((s, i) => {
-      s.visible = !free ? !dug[i] : host.step() === 1 && !gone[i] && holding !== ids[i];
+      s.visible = !cuesOn() && (!free ? !dug[i] : host.step() === 1 && !gone[i] && holding !== ids[i]); // (?cues=1: the Twinkle marks them)
       const at = free ? PLANKS[i] : DIGS[i];
       s.position.set(at.x, gy(at.x, at.z) + (free ? 0.55 : 0.7) + (host.reducedMotion ? 0 : Math.sin(t * 3 + i) * 0.07), at.z);
     });
@@ -113,6 +114,15 @@ export function start(host) {
       show();
     },
     prompt: (/** @type {{ x: number, z: number }} */ p) => act(p)?.text ?? null,
+    // what the open step wants of her, for the cue marks (?cues=1)
+    cue() {
+      if (host.step() >= 2) return null;
+      const here = host.cat.position, near = (/** @type {{ x: number, z: number }[]} */ l) => [...l].sort((a, b) => dist(a, here) - dist(b, here))[0];
+      if (host.step() === 0) { const left = DIGS.filter((_, i) => !dug[i]); return { key: 'dig', goal: near(left), take: left, n: left.length }; }
+      if (host.holding() !== null) return { key: `lay${laid}`, goal: SLOTS[laid], n: laid };
+      const lying = PLANKS.filter((_, i) => !gone[i]);
+      return { key: `fetch${laid}`, goal: near(lying), take: lying, n: laid };
+    },
     interact() { act(host.cat.position)?.run(); show(); },
     afterCamera(/** @type {number} */ dt) { glimpse?.update(dt); },
     settled: show,

@@ -4,7 +4,7 @@
 // place shows its picture card with Go. A place she cannot enter yet is visible behind a gate on its road. The LIST button is
 // every place to tap straight in. "Go" is today's own button (data-dr-place), so a pick goes through the same code.
 import { phrase } from '../clanphrases.js';
-import { walkMapModel, tripTo } from './model.js';
+import { walkMapModel, tripTo, tripToPoint } from './model.js';
 import { stopHtml, barHtml, cardHtml, listHtml } from './views.js';
 import { createWalker } from './walker.js';
 import { createMapInput } from './input.js';
@@ -12,8 +12,6 @@ import { createMapLoop } from './loop.js';
 import { createFeatureHost } from './features.js';
 import { createSway } from './sway.js';
 import { createWorldScene } from './scene.js';
-import { safeStorage } from '../safestorage.js';
-import { readMemory } from '../render/adaptive.js';
 import { buildCat } from '../cat/model.js';
 import { CATALOG } from '../progression.js';
 import { buildDressingModel } from '../ui/dressingroom.js';
@@ -21,7 +19,9 @@ import { thumbUrl } from './thumbs.js';
 import { themeCue } from '../music.js';
 import './worldwalk.css';
 
-const stopOfNode = (node) => (node ? node.replace(/#gate$/, '') : null);
+/** @typedef {import('../types/save.js').State} State */
+
+const stopOfNode = (/** @type {string | null} */ node) => (node ? node.replace(/#gate$/, '') : null);
 
 /** Each place's name over the picture, where the scene shows it (its plaza, or the style's anchor); crowded ones sorted out. */
 function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /** @type {ReturnType<typeof walkMapModel>['stops']} */ stops, /** @type {HTMLElement} */ stopsEl) {
@@ -41,7 +41,7 @@ function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /*
 /**
  * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string,
  *   createScene?: typeof createWorldScene, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document,
- *   now?: () => Date, features?: Parameters<typeof createFeatureHost>[0], sound?: (kind: string) => void }} deps
+ *   now?: () => Date, storage?: Storage, lite?: boolean, features?: Parameters<typeof createFeatureHost>[0], sound?: (kind: string) => void }} deps
  */
 export function createWalkMap(deps) {
   const doc = deps.doc ?? document;
@@ -92,7 +92,7 @@ export function createWalkMap(deps) {
     root.classList.toggle('has-list', listOpen);
     drawBar();
   }
-  function showCard(id) {
+  function showCard(/** @type {string} */ id) {
     if (!model.stops.some((s) => s.id === id)) return;
     cardId = id;
     layers = layers.filter((l) => l !== 'card');
@@ -100,7 +100,7 @@ export function createWalkMap(deps) {
     paintLayers();
   }
   function closeCard() { if (!cardId) return false; cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers(); return true; }
-  function setList(on) {
+  function setList(/** @type {boolean} */ on) {
     if (on === listOpen) return;
     listOpen = on;
     if (on) { cardId = null; layers = layers.filter((l) => l !== 'card'); }
@@ -112,7 +112,7 @@ export function createWalkMap(deps) {
   }
 
   // ---- walking -----------------------------------------------------------------------------------------------------
-  function go(trip, place = null) {
+  function go(/** @type {ReturnType<typeof tripTo> | ReturnType<typeof tripToPoint>} */ trip, place = /** @type {string | null} */ (null)) {
     if (!trip) return false;
     wanted = place;
     closeCard();
@@ -121,7 +121,7 @@ export function createWalkMap(deps) {
     return true;
   }
   /** Walk to a place; already standing there, show its card. */
-  function visit(id) {
+  function visit(/** @type {string} */ id) {
     walker.cancel();
     if (!go(tripTo(model, walker.pos, id), id)) showCard(id); // (no walk: she is there, or no road goes nearer)
   }
@@ -170,8 +170,8 @@ export function createWalkMap(deps) {
   /** What the map's extras are given (features.js), once the first picture is up. */
   function startFeatures() {
     if (!scene?.api) return;
-    const storage = safeStorage();
-    features.start({ scene: scene.api, root, view, stopsEl, getModel: () => model, getState: () => state, reduced: () => reduced, now: deps.now ?? (() => new Date()), lite: readMemory(storage).rung >= 6, storage, visit, showCard, redraw: () => loop.invalidate(), sound: deps.sound });
+    const storage = /** @type {Storage} */ (deps.storage ?? localStorage);
+    features.start({ scene: scene.api, root, view, stopsEl, getModel: () => model, getState: () => state, reduced: () => reduced, now: deps.now ?? (() => new Date()), lite: !!deps.lite, storage, visit, showCard, redraw: () => loop.invalidate(), sound: deps.sound });
   }
 
   // ---- the frame and the hands (loop.js, input.js) ------------------------------------------------------------------
@@ -209,7 +209,6 @@ export function createWalkMap(deps) {
       drawHint();
       if (!stopsEl.childElementCount) drawStops();
       makeScene();
-      if (!scene && !sceneFailed) { /* no size yet */ }
       paintLayers();
       resize();
       if (!ro && typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(() => resize()); ro.observe(view); }
@@ -222,7 +221,7 @@ export function createWalkMap(deps) {
     /** The sheet was drawn over: stop drawing, keep everything. */
     detach() { attached = false; input.release(); loop.stop(); features.detach(); },
     /** The save changed (a gate opened, paws were spent): draw it again, the cat where she was. */
-    update(next) {
+    update(/** @type {State} */ next) {
       state = next;
       model = walkMapModel(state, catalog, { touch: isTouch() });
       walker.setModel(model);
@@ -256,7 +255,7 @@ export function createWalkMap(deps) {
 }
 
 /** The cat on the map: the one she is walking as, built as the dressing room builds her. */
-export function heroCat(state, catalog) {
+export function heroCat(/** @type {State} */ state, /** @type {typeof CATALOG} */ catalog) {
   const m = buildDressingModel(state, catalog, {});
   return buildCat(m.hero.breed, Object.fromEntries(m.slots.map((x) => [x.slot, x.itemId])), m.hero.look ? { look: m.hero.look } : undefined);
 }
@@ -265,9 +264,9 @@ export function heroCat(state, catalog) {
  * The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
  * frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
  * @param {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean,
- *   style?: () => string, sound?: (kind: string) => void }} o the map's style ('board': board-game, else today's) and a sound to play
+ *   style?: () => string, sound?: (kind: string) => void, storage?: Storage, lite?: boolean }} o the map's style ('board': board-game, else today's) and a sound to play
  */
-export function createDoor({ root, getState, getIsTouch, reduced, live, style, sound }) {
+export function createDoor({ root, getState, getIsTouch, reduced, live, style, sound, storage, lite }) {
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
   let loading = false;
@@ -276,12 +275,12 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, s
     mount() {
       const h = host();
       if (!h) return;
-      themeCue('quiet'); if (map) { map.update(getState()); map.attach(h); return; }
+      themeCue('quiet'); if (map) { map.update(/** @type {State} */ (getState())); map.attach(h); return; }
       if (loading) return;
       const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(getState(), CATALOG), picture: thumbUrl, createScene, sound });
+        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, storage, lite, sound });
         map.attach(at);
       };
       // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)

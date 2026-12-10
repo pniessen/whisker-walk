@@ -1,0 +1,8 @@
+[
+{"number":1,"title":"Green one","headRefName":"a","mergeStateStatus":"CLEAN","isDraft":false,"statusCheckRollup":[{"status":"COMPLETED","conclusion":"SUCCESS"}]},
+{"number":2,"title":"Green queued","headRefName":"b","mergeStateStatus":"CLEAN","isDraft":false,"statusCheckRollup":[{"status":"COMPLETED","conclusion":"SUCCESS"}]},
+{"number":3,"title":"Red","headRefName":"c","mergeStateStatus":"CLEAN","isDraft":false,"statusCheckRollup":[{"status":"COMPLETED","conclusion":"FAILURE"}]},
+{"number":4,"title":"Running","headRefName":"d","mergeStateStatus":"CLEAN","isDraft":false,"statusCheckRollup":[{"status":"IN_PROGRESS","conclusion":""}]},
+{"number":5,"title":"Draft","headRefName":"e","mergeStateStatus":"CLEAN","isDraft":true,"statusCheckRollup":[]},
+{"number":6,"title":"Cat sheets, waiting on owner pictures","headRefName":"f","mergeStateStatus":"CLEAN","isDraft":false,"statusCheckRollup":[]}
+]

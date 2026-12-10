@@ -3,7 +3,7 @@
 // takes its place from the stylesheet and then stands just below whatever is in it, and goes back when that has gone. Messages anchored at the top (a phone's toasts)
 // stand below the line in turn. DOM only, asked a few times a second. Never saved, never sent.
 
-const IN_THE_WAY = '.hud-points, .hud-rank, #hud-area, #hud-goals:not(.hidden), .hud-job:not(.hidden), #hud-badges:not(.hidden), #hud-map:not(.hidden), #hud-hint:not(.hidden), #hud-objective:not(.hidden)';
+const IN_THE_WAY = '.hud-points, #hud-area, #hud-goals:not(.hidden), .hud-job:not(.hidden), #hud-badges:not(.hidden), #hud-map:not(.hidden), #hud-hint:not(.hidden), #hud-objective:not(.hidden)';
 const TOASTS_UNDER = '[data-guide-line], #hud-job-caption, #hud-badges:not(.hidden)';
 const GAP = 6;
 const home = new WeakMap(); // element -> { css: its own `top`, set: the px string put there since }

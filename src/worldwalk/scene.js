@@ -22,19 +22,20 @@ const SUN_AT = [-30, 60, 20];
 const SKY = 0xbfe6f5;
 export const ROAD_LIFT = 0.2; // a road is drawn this far over the land (its straights between points never cut a fold of it)
 const MAX_H = 16; // nothing on the land is higher (the ray for a tap starts down from here)
-const rgb = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const shade = (c, k) => c.map((v) => Math.min(1, v * k));
+const rgb = (/** @type {number | string} */ hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
+const mix = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ t) => a.map((v, i) => v + (b[i] - v) * t);
+const shade = (/** @type {number[]} */ c, /** @type {number} */ k) => c.map((v) => Math.min(1, v * k));
 
 export { Soup };
 
+/** @type {Record<string, number[]>} */
 const PATH = { road: rgb(0xe8d6a3), beam: rgb(0xf4f1ff), pier: rgb(0xb98a58) };
 const LOCK_RAIL = rgb(0xd9534f), LOCK_POST = rgb(0x7a4a2a), LOCK_GOLD = rgb(0xf2c230);
 
-const normalAt = (x, z) => slopeAt(x, z).n;
+const normalAt = (/** @type {number} */ x, /** @type {number} */ z) => slopeAt(x, z).n;
 
 /** A soft round patch, darker in the middle (a landmark's contact shadow on its plaza). */
-function pool(soup, x, y, z, r, mid, rim, segs = 14) {
+function pool(/** @type {Soup} */ soup, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number[]} */ mid, /** @type {number[]} */ rim, segs = 14) {
   const up = [0, 1, 0];
   for (let i = 0; i < segs; i++) {
     const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
@@ -50,7 +51,7 @@ function pool(soup, x, y, z, r, mid, rim, segs = 14) {
  * given, the house windows and lamp bulbs are poured into it instead (their own mesh, so they can be lit at night).
  * @param {{ id: string, pivot: number[], geometry: BufferGeometry }[] | null} parts @param {Soup | null} glow
  */
-export function buildTerrain(model, parts = null, glow = null) {
+export function buildTerrain(/** @type {import('./model.js').WalkModel} */ model, parts = null, glow = null) {
   const soup = new Soup();
   drawLand(soup, placeTints(Object.fromEntries(model.stops.filter((s) => !s.afar).map((s) => [s.regionId ?? s.id, s.color]))));
   drawRiver(soup, model.links);
@@ -82,7 +83,7 @@ export function buildTerrain(model, parts = null, glow = null) {
   // the found secret tunnels (?tunnels=1): a burrow mark at each end and a dotted line along the way under the ground
   if (model.tunnels?.length) {
     const { holes, dots } = burrowMarks(model.stops, model.tunnels);
-    const spot = (x, y, z, r, col, segs) => soup.disc(x, y, z, r, col, segs);
+    const spot = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number[]} */ col, /** @type {number} */ segs) => soup.disc(x, y, z, r, col, segs);
     for (const b of holes) { spot(b.x, b.h + 0.3, b.z, 2.1, rgb(0x6b4f33), 14); spot(b.x, b.h + 0.34, b.z, 1.4, rgb(0x17110d), 14); }
     for (const d of dots) spot(d.x, d.h + 0.3, d.z, 0.6, rgb(0x5a3f26), 6);
   }
@@ -94,7 +95,7 @@ export function buildTerrain(model, parts = null, glow = null) {
 function gateParts() {
   const posts = new Soup();
   for (const k of [-1, 1]) posts.box(2.3 * k, 0, 0, 0.6, 2.6, 0.6, LOCK_POST);
-  const leaf = (k) => { // hinged at x = 2.3 * k, reaching to the middle
+  const leaf = (/** @type {number} */ k) => { // hinged at x = 2.3 * k, reaching to the middle
     const l = new Soup();
     l.box(-1.15 * k, 0.5, 0, 2.3, 0.4, 0.4, LOCK_RAIL);
     l.box(-1.15 * k, 1.5, 0, 2.3, 0.4, 0.4, LOCK_RAIL);
@@ -105,7 +106,7 @@ function gateParts() {
 }
 const GATE_OPEN_S = 0.9; // the leaves swing, then the whole gate fades
 const GATE_FADE_S = 0.4; // (reduced motion: the fade alone)
-const smooth = (t) => t * t * (3 - 2 * t);
+const smooth = (/** @type {number} */ t) => t * t * (3 - 2 * t);
 
 const LM_TOP = 9 * LM_SCALE + 0.6; // how tall a landmark stands over its plaza (camera.js keeps out of it)
 const LM_REACH = 8; // and how far from the plaza's middle it reaches (a little more, then it eases off)
@@ -158,11 +159,10 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   const gates = new Map(); // a gate for each place that is shut; one that opens plays a short animation, then goes
   /** @type {{ group: Group, left: Group, right: Group, mat: MeshLambertMaterial | null, t: number }[]} */
   const opening = [];
-  const makeGate = (n) => {
+  const standGate = (/** @type {Group} */ group, /** @type {{ x: number, z: number, h: number, dx?: number, dz?: number }} */ n) => { group.position.set(n.x, n.h, n.z); group.rotation.y = Math.atan2(-(n.dx ?? 0), -(n.dz ?? 1)); };
+  const makeGate = (/** @type {{ x: number, z: number, h: number, dx?: number, dz?: number }} */ n) => {
     const group = new Group(), left = new Group(), right = new Group();
-    const px = -(n.dz ?? 1), pz = n.dx ?? 0;
-    group.position.set(n.x, n.h, n.z);
-    group.rotation.y = Math.atan2(-pz, px);
+    standGate(group, n);
     left.position.x = -2.3; right.position.x = 2.3;
     left.add(new Mesh(gp.left, gateMat)); right.add(new Mesh(gp.right, gateMat));
     group.add(new Mesh(gp.posts, gateMat), left, right);
@@ -229,8 +229,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     /** What the map's extras may touch (sceneapi.js). */
     get api() { return world; },
     /** Glide to the whole map, or back to the close view of the cat (reduced motion: jump). */
-    setOverview(on) { cam.setWhole(!!on); if (reduced) aim(); },
-    resize(nw, nh) {
+    setOverview(/** @type {boolean} */ on) { cam.setWhole(!!on); if (reduced) aim(); },
+    resize(/** @type {number} */ nw, /** @type {number} */ nh) {
       w = Math.max(1, Math.floor(nw)); h = Math.max(1, Math.floor(nh));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
@@ -238,7 +238,7 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       fit();
       aim();
     },
-    setModel(model) {
+    setModel(/** @type {import('./model.js').WalkModel} */ model) {
       land.geometry.dispose();
       /** @type {{ id: string, pivot: number[], geometry: BufferGeometry }[]} */
       const list = [];
@@ -258,12 +258,15 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
         gates.delete(id);
         openGate(g);
       }
-      for (const id of now) if (!gates.has(id)) gates.set(id, makeGate(/** @type {NonNullable<ReturnType<typeof model.graph.nodes.get>>} */ (model.graph.nodes.get(id))));
+      for (const id of now) { // (a standing gate moves with its place: a style may redraw the map turned)
+        const n = /** @type {NonNullable<ReturnType<typeof model.graph.nodes.get>>} */ (model.graph.nodes.get(id)), had = gates.get(id);
+        if (had) standGate(had.group, n); else gates.set(id, makeGate(n));
+      }
       const nx = model.stops.find((s) => s.next);
       cueAt = nx ? { x: nx.x, z: nx.z, h: nx.h } : null;
       cue.visible = cueOn && !!cueAt;
     },
-    setCat(obj, length = 5.6) {
+    setCat(/** @type {import('three').Object3D | null} */ obj, length = 5.6) {
       if (cat) rig.remove(cat);
       cat = obj;
       if (!cat) return;
@@ -276,10 +279,10 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       rig.add(cat);
     },
     /** The cat stands here, facing this way. */
-    putCat(x, z, hh, yaw) { rig.position.set(x, style?.catY ? style.catY(x, z, hh) : hh + 0.2, z); rig.rotation.y = yaw; },
-    follow(x, z, hh) { cam.follow(x, z, hh); },
+    putCat(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ hh, /** @type {number} */ yaw) { rig.position.set(x, style?.catY ? style.catY(x, z, hh) : hh + 0.2, z); rig.rotation.y = yaw; },
+    follow(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ hh) { cam.follow(x, z, hh); },
     /** Move the camera toward where it wants to be; true while it still moves. */
-    step(dt) {
+    step(/** @type {number} */ dt) {
       for (let i = opening.length - 1; i >= 0; i--) {
         const g = opening[i];
         g.t += dt;
@@ -289,7 +292,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
         if (g.mat) g.mat.opacity = Math.max(0, 1 - (g.t - fadeAt) / GATE_FADE_S);
         if (g.t >= fadeAt + GATE_FADE_S) { scene.remove(g.group); g.mat?.dispose(); opening.splice(i, 1); }
       }
-      const moved = cam.step(dt) || opening.length > 0 || !!style?.step?.(dt);
+      const styled = !!style?.step?.(dt); // every frame: the hop and the dice must not wait for the camera to settle
+      const moved = cam.step(dt) || opening.length > 0 || styled;
       aim();
       return moved;
     },
@@ -301,19 +305,21 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
       renderer.render(scene, camera);
     },
     /** Where a point of the map lands on the screen, in px from the top left of the canvas, or null behind the camera. */
-    project(x, z, hh = 0) {
+    project(/** @type {number} */ x, /** @type {number} */ z, hh = 0) {
       tmp.set(x, hh, z).project(camera);
       if (tmp.z > 1 || tmp.z < -1) return null;
       return { x: (tmp.x * 0.5 + 0.5) * w, y: (1 - (tmp.y * 0.5 + 0.5)) * h };
     },
+    /** A push on the screen (right, down) as a direction on the map (a style may turn the picture: boardturn.js). */
+    steer: (/** @type {number} */ dx, /** @type {number} */ dz) => [dx, dz],
     /** The ground point under a pixel (px from the canvas's top left). */
-    pick(px, py) {
+    pick(/** @type {number} */ px, /** @type {number} */ py) {
       // the ray through the pixel, down from MAX_H to the first point under the land (or the water), then narrowed down
       far.set((px / w) * 2 - 1, -(py / h) * 2 + 1, 0.5).unproject(camera);
       const o = camera.position;
       const dx = far.x - o.x, dy = far.y - o.y, dz = far.z - o.z;
       if (dy >= -1e-6) return null;
-      const surf = (t) => o.y + dy * t - Math.max(groundH(o.x + dx * t, o.z + dz * t), SEA_Y);
+      const surf = (/** @type {number} */ t) => { const x = o.x + dx * t, z = o.z + dz * t; return o.y + dy * t - Math.max(style?.ground ? style.ground(x, z) : groundH(x, z), SEA_Y); };
       let t0 = Math.max(0, (MAX_H - o.y) / dy), t1 = (SEA_Y - o.y) / dy;
       const step = Math.max(0.4 / Math.hypot(dx, dy, dz), (t1 - t0) / 2000);
       for (let t = t0; t < t1; t += step) if (surf(t) <= 0) { t1 = t; break; } else t0 = t;
@@ -335,15 +341,15 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   /** @type {import('./sceneapi.js').WorldSceneApi} */
   const world = {
     style, glowMat, cam,
-    add: (o) => { scene.add(o); },
-    remove: (o) => { scene.remove(o); },
+    add: (o) => void scene.add(o),
+    remove: (o) => void scene.remove(o),
     lights: { hemi, sun, get sky() { return /** @type {Color} */ (scene.background); }, seaMat: sea.material },
     parts: movers,
     partRest: (id) => { const at = rest.get(id); return at ? { x: at[0], y: at[1], z: at[2] } : null; },
     setCue: (on) => { cueOn = !!on; cue.visible = cueOn && !!cueAt; },
     anchorOf: (stopId) => { const s = placed.find((x) => x.id === stopId); return s ? { x: s.x, z: s.z, h: s.h, r: PLAZA_R } : null; },
     coast: style ? null : COAST,
-    playGate: (node) => { openGate(makeGate(node)); },
+    playGate: (node) => openGate(makeGate(node)),
     refit: () => { fit(); aim(); },
   };
   return api;
