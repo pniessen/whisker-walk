@@ -29,7 +29,7 @@ export const FIGHT_LINES = Object.freeze({
   secondLook: 'Steady… look again 👀',
 });
 /** @type {Record<string, string>} */
-const MOVE_LABELS = { pounce: 'Pounce', swipe: 'Swipe', dodge: 'Dodge' };
+export const MOVE_LABELS = { pounce: 'Pounce', swipe: 'Swipe', dodge: 'Dodge' };
 
 // The key the pill names: the pad's button picture in TV mode with the pad as the input
 // (Square fights, Circle backs off), otherwise the keyboard letter.
@@ -56,6 +56,7 @@ const pips = (/** @type {number} */ n) => {
   return [0, 1].map((i) => (i < on ? `<span class="pip on">${PAW_ON}</span>` : `<span class="pip">${PAW_OFF}</span>`)).join('');
 };
 const side = (/** @type {string} */ who, /** @type {number} */ n) => `<span class="fight-side" role="img" aria-label="${who}: ${count(n)} of 2">${who} ${pips(n)}</span>`;
+export const fightScore = (/** @type {number} */ wins, /** @type {number} */ losses) => side('You', wins) + side('It', losses); // the ?flow=1 strip's score
 
 // The clue icon a special answers, shown on its own button so the hint is
 // always there (Rolling Tumble answers anything).

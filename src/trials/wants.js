@@ -11,18 +11,20 @@ import { makeProp } from './props.js';
 const AGAIN = 14; // s: the same want does not repeat sooner than this
 const CROUCH = 1.1; // s: the "can't"
 const DASH = 2.6; // s: the squirrel's run
+const BADGE_SCALE = { x: 0.9, y: 0.9 }; // badgeSprite's own size
+const PULSE = 0.9; // s: the badge's one flash when she looks across
 
 /**
- * @param {{ scene: import('three').Object3D, cat: import('three').Object3D, reducedMotion?: boolean, held: (skill: string) => boolean }} o
+ * @param {{ scene: import('three').Object3D, cat: import('three').Object3D, reducedMotion?: boolean, held: (skill: string) => boolean, looking?: () => string | null }} o
  * @param {readonly Course[]} courses the place's courses; only those with a `want` count
  */
-export function createWants({ scene, cat, reducedMotion = false, held }, courses) {
+export function createWants({ scene, cat, reducedMotion = false, held, looking = () => null }, courses) {
   const amp = reducedMotion ? 0.4 : 1;
   const list = courses.filter((c) => c.want).map((c) => {
     const w = /** @type {NonNullable<Course['want']>} */ (c.want);
-    const badge = badgeSprite(ICONS[c.skill] ?? '');
+    const badge = badgeSprite(/** @type {Record<string, string>} */ (ICONS)[c.skill] ?? '');
     if (badge) { badge.position.set(w.badge.x, w.badge.y, w.badge.z); scene.add(badge); }
-    return { skill: c.skill, w, badge, last: -AGAIN, t0: -1, squirrel: /** @type {ReturnType<typeof makeProp> | null} */ (null) };
+    return { skill: c.skill, w, badge, last: -AGAIN, t0: -1, pulse: -1, saw: false, squirrel: /** @type {ReturnType<typeof makeProp> | null} */ (null) };
   });
   const scaleY = cat.scale.y;
   let acting = /** @type {(typeof list)[number] | null} */ (null);
@@ -34,6 +36,14 @@ export function createWants({ scene, cat, reducedMotion = false, held }, courses
       for (const x of list) {
         const gone = held(x.skill);
         if (x.badge) { x.badge.visible = !gone; x.badge.position.y = x.w.badge.y + 0.08 * Math.sin(now * 2.4); }
+        // the look at the take-off (a press of jump without the skill): the badge flashes once, as the cat looks across
+        const eyeing = !!x.w.look && looking() === x.w.look;
+        if (eyeing && !x.saw && !gone) x.pulse = now;
+        x.saw = eyeing;
+        if (x.badge && x.pulse >= 0) {
+          const k = (now - x.pulse) / PULSE;
+          if (k >= 1) { x.pulse = -1; x.badge.scale.set(BADGE_SCALE.x, BADGE_SCALE.y, 1); } else { const f = 1 + (reducedMotion ? 0.25 : 0.7) * Math.sin(k * Math.PI); x.badge.scale.set(BADGE_SCALE.x * f, BADGE_SCALE.y * f, 1); }
+        }
         if (gone || busy || x.t0 >= 0) continue;
         const near = Math.hypot(cat.position.x - x.w.at.x, cat.position.z - x.w.at.z) <= x.w.radius && Math.abs(cat.position.y - x.w.at.y) < 2;
         if (!near || now - x.last < AGAIN) continue;

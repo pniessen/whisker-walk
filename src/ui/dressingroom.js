@@ -3,7 +3,6 @@
 // stage goes in #dr-stage, and CSS grid places each region. Every control
 // renders exactly once. Nothing here writes state: ownership and
 // affordability mirror progression.isUnlocked/canBuy, purely from the save.
-import { tvState, padHtml } from '../tvseam.js';
 import { phrase } from '../clanphrases.js';
 import { longDryNext } from '../placestory/longdry/nextwords.js';
 import { asFiniteNonNeg } from '../progression.js';
@@ -26,8 +25,9 @@ import { sanitizeOutfits, wornNow, sameWear, canSaveOutfit, OUTFIT_SLOTS, OUTFIT
 import { escapeHtml } from '../escapehtml.js';
 import { areaOffer } from '../areaoffer.js';
 import { spotsIn } from '../foundwear/spots/index.js';
-import { shelfShows, holidayPrizeLine } from '../foundwear/holidaywear.js';
+import { shelfShows, holidayPrizeLine, pieceLive } from '../foundwear/holidaywear.js';
 import { monthlyPieceShown } from '../monthly.js';
+import { storyLineOf, storyOnIn, storyLineHtml } from './storylineseam.js';
 
 // Launch A (2026-11-05): home holds the cat, the place and Start; every other
 // screen is a sheet behind one of three doors. `menu` and `places` are the
@@ -39,19 +39,19 @@ import { monthlyPieceShown } from '../monthly.js';
 // quality, Start over), then Gift code (Cloud save is the My cat tile). Friends folded into
 // Play together (the friends list and the friend code) and the Journal (the
 // stray cats), so one sheet holds every code.
-export const MENU_TILES = ['together', 'colony', 'journal', 'album', 'skills', 'sync'];
+export const MENU_TILES = ['together', 'mycats', 'colony', 'journal', 'album', 'skills', 'sync'];
 export const GROWNUP_SHEETS = ['settings', 'code'];
 // 'role' (My role, a slim row under the tiles) is on offer only with a cat that has a role (homebase.js availableSheets).
 export const HOME_SHEETS = ['menu', 'places', ...MENU_TILES, 'role', 'controls', 'grownups', ...GROWNUP_SHEETS];
 /** @type {Record<string, string>} */
 export const SHEET_ICON = {
-  menu: '☰', places: '🗺️', together: '👫', skills: '⭐', colony: '🐈', journal: '📖',
+  menu: '☰', places: '🗺️', together: '👫', mycats: '🐱', skills: '⭐', colony: '🐈', journal: '📖',
   album: '📸', role: '🎖️', sync: '☁️', settings: '⚙️', code: '🎁', controls: '🔊', grownups: '⚙️',
 };
 /** @type {Record<string, string>} */
 export const SHEET_NAME = {
-  menu: 'Menu', places: 'Change place', together: 'Play together', skills: 'Skills',
-  // read when asked, so the word set in use decides it (My clan / My cats)
+  menu: 'Menu', places: 'Change place', together: 'Play together', mycats: 'My cats', skills: 'Skills',
+  // read when asked, so the word set in use decides it (My clan / Strays I feed)
   get colony() { return phrase('menu.myCats'); },
   get sync() { return phrase('menu.myCat'); }, // the cat login sheet: a Menu tile now
   journal: 'Journal', album: 'Album', role: 'My role', settings: 'Settings', code: 'Gift code',
@@ -212,10 +212,11 @@ export function buildDressingModel(/** @type {import('../types/save.js').State |
   // The world map, every place on it (her board and the
   // street places around it), and the pop-up card of the place she tapped
   // (mapCard, an areaId) when one is open.
-  const worldMap = worldMapModel(state, catalog, { touch });
+  const map0 = worldMapModel(state, catalog, { touch });
+  const worldMap = { ...map0, regions: map0.regions.map((r) => (storyOnIn(r.areaId, state) ? { ...r, story: true } : r)) }; // (a 📖 on each place with a story under way)
   const clanPlaces = {
     worldMap,
-    placeCard: typeof mapCard === 'string' ? /** @type {Parameters<typeof renderPlaceCardHtml>[0]} */ (withTeaser(/** @type {Parameters<typeof withTeaser>[0]} */ (withTownNote(placeCardFor(worldMap, mapCard, points), state)), state)) : null,
+    placeCard: typeof mapCard === 'string' ? /** @type {Parameters<typeof renderPlaceCardHtml>[0]} */ (withTeaser(/** @type {Parameters<typeof withTeaser>[0]} */ (withTownNote(placeCardFor(worldMap, mapCard, points, state), state)), state)) : null,
     clanPicker: clanPickerModel(state),
     clanPartnerName: typeof state?.colony?.partner?.petName === 'string' && state.colony.partner.petName ? state.colony.partner.petName : 'your partner',
   };
@@ -256,6 +257,7 @@ export function buildDressingModel(/** @type {import('../types/save.js').State |
       clan: isClanId(walkArea) ? walkArea : null,
       line: isClanId(walkArea) ? phrase('place.groupLand', clanName(walkArea)) : '',
       // (the walk's own place button is small: a story waiting there is said short, and in full on the line above Explore)
+      story: storyLineOf(walkArea, state), // the one story line, under Today's place (ui/storyline.js)
       townNote: longDryNext(state)?.place === walkArea ? phrase('longdry.next.here') : townNoteFor(walkArea, state),
     },
     // What she has on, for the Wearing summary (display order, prizes included).
@@ -310,7 +312,7 @@ export function renderSlotPickerHtml(/** @type {import('../types/save.js').State
     // it), no price, no try-on.
     if (a.prize && !owned) {
       // (a Fairground prize is won at one of its games, not by visiting)
-      if (a.monthly && !monthlyPieceShown(a.monthly)) return ''; // a monthly piece shows only once its month has begun, and never with the events off (src/monthly.js)
+      if ((a.monthly && !monthlyPieceShown(a.monthly)) || !pieceLive(a)) return ''; // a monthly piece shows only once its month has begun, and never with the events off (src/monthly.js)
       const how = a.monthly ? phrase('wear.monthlyPrize') : a.holiday ? holidayPrizeLine(a.holiday) : a.fair ? phrase('fair.prize.locked') : prizeVisit(id) == null ? phrase('wear.areaPrize') : `A surprise at visit ${prizeVisit(id)}`;
       return `<div class="dr-pick locked prize-surprise"><span class="gift" aria-hidden="true">🎁</span><span>${escapeHtml(how)}</span></div>`;
     }
@@ -467,7 +469,7 @@ function wearingHtml(/** @type {import('../types/ui-dressing.js').DressModel} */
 // opens the Change place sheet.
 // extrasHtml (the dusk moon, when dusk is chosen in Change place) sits on the
 // card's top-left corner, beside the card, not inside it.
-function todayHtml(/** @type {import('../types/ui-dressing.js').DressModel} */ m, extrasHtml = '') {
+function todayHtml(/** @type {import('../types/ui-dressing.js').DressModel} */ m, extrasHtml = '', promptHtml = '') {
   const p = m.currentPlace;
   const emblem = p.clan && emblemOf(p.clan) ? `<span class="dr-today-emblem">${emblemOf(p.clan)}</span>` : '';
   const label = `Going to: ${p.name}. Change place`;
@@ -481,14 +483,14 @@ function todayHtml(/** @type {import('../types/ui-dressing.js').DressModel} */ m
     </button>
     ${extrasHtml ? `<div class="dr-today-extras">${extrasHtml}</div>` : ''}
     </div>
+    ${promptHtml || storyLineHtml(p.story, { button: p.id })}
   </section>`;
 }
 
 // headerHtml / startHtml / extrasHtml are pre-rendered, already escaped HTML
-// from the owner (homebase), inserted verbatim, once each. rankTitle is plain
-// text, in the page but not shown (every screen shows the cat's personality
-// under its name; the rank is in the Menu).
-export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '', extrasHtml = '', rankTitle = '', ui = {}, thumbs } = /** @type {{ model: import('../types/ui-dressing.js').DressModel, headerHtml?: string, startHtml?: string, extrasHtml?: string, rankTitle?: string, ui?: import('../types/ui-dressing.js').DressViewUi, thumbs?: import('../types/ui-dressing.js').Thumbs }} */ ({})) {
+// from the owner (homebase), inserted verbatim, once each. (The rank is in the
+// Menu; home shows the cat's personality under its name.)
+export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '', extrasHtml = '', promptHtml = '', ui = {}, thumbs } = /** @type {any} */ ({})) {
   const m = model;
   const h = m.hero;
   const building = typeof ui.builderHtml === 'string' && ui.builderHtml !== '';
@@ -510,11 +512,9 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
   // read as the cat's).
   const rank = building ? ''
     : h.looking ? '<div class="dr-hero-rank dr-hero-looking">Just looking. Unlock to play as this cat.</div>'
-    : rankTitle ? `<div class="dr-hero-rank">${escapeHtml(rankTitle)}</div>` : '';
+    : '';
   const heroHtml = `<section class="dr-hero">
     <div class="dr-stage" id="dr-stage">
-      ${building || ui.wardrobe ? '' : '<button class="dr-choose" data-dr-choose>⭐ Pick a cat</button>'}
-      <div class="dr-spin-hint">${(tvState.input === 'pad' && padHtml('⟦look⟧ spin')) || '↔ drag to spin'}</div>
       <div class="dr-hero-text">${nameHtml}<div class="dr-hero-blurb">${escapeHtml(heroBlurb)}</div>${rank}${buy}</div>
     </div>${building ? '' : statsCardHtml(m.stats, { door: !h.looking })}${ui.statsHtml ?? ''}`;
 
@@ -535,10 +535,9 @@ export function renderDressingRoomHtml({ model, headerHtml = '', startHtml = '',
   <header class="dr-top">${headerHtml}</header>
   ${heroHtml}
     <div class="dr-strip">${stripHtml(m, ui, thumbs)}</div>
-    ${m.removable ? `<button class="dr-remove-cats" data-dr-remove-cats>${escapeHtml(phrase('cats.removeOthers'))}</button>` : ''}
   </section>
   ${wearingHtml(m, ui, thumbs)}
-  ${ui.wardrobe ? '' : todayHtml(m, extrasHtml)}
+  ${ui.wardrobe ? '' : todayHtml(m, extrasHtml, promptHtml)}
   <footer class="dr-dock">
     <div class="where"><img src="${escapeHtml(PLACE_PICTURE(m.currentPlace.id))}" alt="" data-hide-on-error>Going to <b>${escapeHtml(m.currentPlace.name)}</b></div>
     ${ui.wardrobe ? extrasHtml : ''}

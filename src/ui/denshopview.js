@@ -28,24 +28,8 @@ import { createWishActions } from './denwishact.js';
 import { renderCartHtml } from './dencart.js';
 import { createCartActions } from './dencartact.js';
 
-/**
- * createDenShopView({ hud, progression, sync, player, getSession, pause, resume,
- *                     hudRoot, mountRoot, doc })
- *
- * pause(): disengage the walk (main.js passes the ⏸ action).
- * resume(): engage it again (main.js passes the pause card's "explore" action).
- */
-export function createDenShopView({
-  hud = null, progression, sync = null, player = null,
-  getSession = () => null, pause = () => {}, resume = () => {},
-  hudRoot = document.getElementById('hud'),
-  mountRoot = document.getElementById('app') ?? document.body,
-  canvas = document.getElementById('game'),
-  bus = null,
-  applyDenSpot = () => {},
-  onHomeClosed = () => {},
-  doc = document,
-} = /** @type {any} */ ({})) {
+/** The button on the HUD, the sheet and the hint line under the pause card, mounted and ready. */
+function buildShopDom(/** @type {Document} */ doc, /** @type {Element} */ hudRoot, /** @type {Element} */ mountRoot) {
   const button = doc.createElement('button');
   button.type = 'button';
   button.id = 'btn-den-shop';
@@ -74,6 +58,35 @@ export function createDenShopView({
   sayHint();
   onTv(sayHint); // TV mode: the pad's words while the pad is the input
   mountRoot.appendChild(hint);
+  return { button, sheet, hint };
+}
+
+const spotName = (/** @type {string} */ id) => /** @type {Readonly<Record<string, string>>} */ (SPOT_LABEL)[id] ?? id;
+const itemName = (/** @type {string} */ id) => DEN_ITEMS[id]?.name ?? id;
+const q = (/** @type {unknown} */ v) => String(v).replace(/["\\]/g, '');
+const TAB_KEY = 'whisker-walk-den-tab';
+const readTab = () => { try { const v = globalThis.localStorage?.getItem(TAB_KEY); return v === 'shop' || v === 'things' || v === 'wishes' || v === 'cart' ? v : null; } catch { return null; } };
+const writeTab = (/** @type {string} */ v) => { try { globalThis.localStorage?.setItem(TAB_KEY, v); } catch { /* a nicety */ } };
+
+/**
+ * createDenShopView({ hud, progression, sync, player, getSession, pause, resume,
+ *                     hudRoot, mountRoot, doc })
+ *
+ * pause(): disengage the walk (main.js passes the ⏸ action).
+ * resume(): engage it again (main.js passes the pause card's "explore" action).
+ */
+export function createDenShopView({
+  hud = null, progression, sync = null, player = null,
+  getSession = () => null, pause = () => {}, resume = () => {},
+  hudRoot = document.getElementById('hud'),
+  mountRoot = document.getElementById('app') ?? document.body,
+  canvas = document.getElementById('game'),
+  bus = null,
+  applyDenSpot = () => {},
+  onHomeClosed = () => {},
+  doc = document,
+} = /** @type {any} */ ({})) {
+  const { button, sheet, hint } = buildShopDom(doc, hudRoot, mountRoot);
 
   let active = false;
   let open = false;
@@ -102,13 +115,7 @@ export function createDenShopView({
   });
 
   // The last tab she used is kept on this device only (never in the save).
-  const TAB_KEY = 'whisker-walk-den-tab';
-  const readTab = () => { try { const v = globalThis.localStorage?.getItem(TAB_KEY); return v === 'shop' || v === 'things' || v === 'wishes' || v === 'cart' ? v : null; } catch { return null; } };
-  const writeTab = (/** @type {string} */ v) => { try { globalThis.localStorage?.setItem(TAB_KEY, v); } catch { /* a nicety */ } };
   let tab = /** @type {string | null} */ (null);
-  const spotName = (/** @type {string} */ id) => /** @type {Readonly<Record<string, string>>} */ (SPOT_LABEL)[id] ?? id;
-  const itemName = (/** @type {string} */ id) => DEN_ITEMS[id]?.name ?? id;
-  const q = (/** @type {unknown} */ v) => String(v).replace(/["\\]/g, '');
 
   // While the pad is the input the panel says what its buttons do: pictures when the glyph
   // module is there, plain words otherwise. Nothing from the save goes in.
@@ -257,7 +264,7 @@ export function createDenShopView({
   }
 
   button.addEventListener('click', () => show());
-  sheet.addEventListener('click', (/** @type {{ target: import('../types/ui-hud.js').DenTarget | null }} */ e) => {
+  sheet.addEventListener('click', /** @type {EventListener} */ (/** @type {unknown} */ ((/** @type {{ target: import('../types/ui-hud.js').DenTarget | null }} */ e) => {
     const t = e.target;
     if (!t || !t.closest) return;
     if (t.closest('[data-den-done]')) { hide(); return; }
@@ -270,10 +277,10 @@ export function createDenShopView({
     const chip = t.closest('[data-den-hand-item]'); if (chip) { takeInHand(chip.dataset.denHandItem); return; }
     const spot = t.closest('[data-den-plan-spot]');
     if (spot) { planTap(spot.dataset.denPlanSpot); return; }
-    if (wishes.click(t) || cart.click(t)) return; // the Wishes tab's Give and Hold buttons, the Cart tab's Buy buttons
+    if (wishes.click(/** @type {Parameters<typeof wishes.click>[0]} */ (t)) || cart.click(/** @type {Parameters<typeof cart.click>[0]} */ (t))) return; // the Wishes tab's Give and Hold buttons, the Cart tab's Buy buttons
     const buyBtn = t.closest('[data-den-buy]');
     if (buyBtn) askBuy(buyBtn.dataset.denBuy);
-  });
+  })));
   doc.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
     if (open && e.code === 'Escape') {
       e.preventDefault();
@@ -305,7 +312,7 @@ export function createDenShopView({
   //    which would stop a focused <select> stepping and a focused button
   //    pressing. Keys typed inside the sheet stop here and stay with the form
   //    control — except Escape, which bubbles on to close the sheet.
-  sheet.addEventListener('keydown', (/** @type {{ code: string, target: import('../types/ui-hud.js').DenTarget | null, preventDefault?: () => void, stopPropagation: () => void }} */ e) => {
+  sheet.addEventListener('keydown', /** @type {EventListener} */ (/** @type {unknown} */ ((/** @type {{ code: string, target: import('../types/ui-hud.js').DenTarget | null, preventDefault?: () => void, stopPropagation: () => void }} */ e) => {
     if (e.code === 'Escape') return;
     e.stopPropagation();
     const t = e.target;
@@ -321,7 +328,7 @@ export function createDenShopView({
       e.preventDefault?.();
       putAway(onSpot.dataset.denPlanSpot);
     }
-  });
+  })));
 
   // The pad's own buttons while the panel is up (main.js passes them from the menu mode):
   // L1 / R1 switch tabs, X puts away the piece on the focused spot (or the one in hand), Start

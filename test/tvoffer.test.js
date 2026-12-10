@@ -55,8 +55,9 @@ describe('when the offer is made', () => {
   it('never without a pad use: nothing asks until check() is called (main.js calls it only from onPadUse)', () => {
     const r = rig();
     expect(r.onOffer).not.toHaveBeenCalled();
-    const main = readSource('src/main.js');
+    const main = readSource('src/boot/controls.js'); // the pad's wiring moved out of init() in main.js
     expect(main.match(/tvOffer\(\)/g)).toHaveLength(1);
+    expect(readSource('src/main.js')).toContain('tvOffer: () => tvOffer()'); // init() hands it over as a thunk
     expect(main).toMatch(/onPadUse: \(i\) => \{ if \(tvHooks\.padUse\) tvHooks\.padUse\(i\); else padHintsOn\(i\); tvOffer\(\); \}/);
   });
 

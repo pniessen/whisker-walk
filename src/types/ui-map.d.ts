@@ -17,7 +17,7 @@ export interface MiniView { cx: number; cz: number; heading: number }
 export interface DiscView extends MiniView { mode: string; radiusM: number; radiusPx: number }
 /** Pixels from the disc centre. */
 export interface MapUV { u: number; v: number }
-export interface MapMarker extends XZ { kind: string; n?: number; dim?: boolean; filled?: boolean; color?: number | string; pulse?: string; faces?: string }
+export interface MapMarker extends XZ { kind: string; n?: number; dim?: boolean; filled?: boolean; color?: number | string; pulse?: string; faces?: string; still?: boolean }
 /** What mapMarkers reads of a walk's frame. */
 export interface MiniFrame {
   camp?: (XZ & { color: number | string; pulse?: string }) | null;
@@ -29,6 +29,7 @@ export interface MiniFrame {
   visitedScenics: { has(id: string): boolean };
   remotes: readonly (XZ & { color: number | string })[];
   guide?: XZ | null;
+  cuePin?: (XZ & { still?: boolean }) | null;
 }
 
 /** A deck as an area records it: a rect has only the min/max keys, a strip only its ends and halfW (told apart by x1). */

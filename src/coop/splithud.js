@@ -27,7 +27,7 @@ export const CSS = `
 .sp-hud.sp1{right:var(--tv-safe-x,5vw);text-align:right}
 .sp-head{display:flex;gap:calc(14px * var(--sp-s));align-items:flex-start}
 .sp-hud.sp1 .sp-head{flex-direction:row-reverse}
-.sp-hud.sp0 .sp-head{padding-right:calc(100px * var(--sp-s))} /* the centre is the rank pill's: the goal pills stop short of it */
+.sp-hud.sp0 .sp-head{padding-right:calc(100px * var(--sp-s))} /* the goal pills stop short of the screen's middle */
 .sp-hud.sp1 .sp-head{padding-left:calc(100px * var(--sp-s))}
 .sp-map{position:relative;flex:none;width:var(--map-size);display:flex;flex-direction:column;align-items:center;gap:5px}
 .sp-map .hud-area{font-size:calc(20px * var(--sp-s));padding:calc(3px * var(--sp-s)) calc(12px * var(--sp-s))}
@@ -67,7 +67,7 @@ const norm = (/** @type {unknown} */ s) => String(s ?? '').toLowerCase().replace
 export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../types/coop.js').MinimapKit | null, now?: () => number }} */ { doc = document, deps = null, now = () => Date.now() } = {}) {
   const root = doc.documentElement;
   let style = /** @type {HTMLStyleElement | null} */ (null);
-  let boxes = /** @type {{ el: HTMLElement, map: HTMLElement, area: HTMLElement, obj: HTMLElement, goals: HTMLElement, badges: HTMLElement, toasts: HTMLElement, low: HTMLElement, mini: { dispose?: () => void, update: (v: unknown, f: unknown) => void } | null, frame?: { race: unknown, quest: unknown, scenics: unknown[], visitedScenics: unknown, remotes: { x: number, z: number, color: unknown }[], camp: unknown, posts: unknown, ladder: boolean } }[]} */ (/** @type {unknown} */ (null)); // [{ el, map, area, obj, goals, badges, toasts, low, mini, frame }]
+  let boxes = /** @type {{ el: HTMLElement, map: HTMLElement, area: HTMLElement, obj: HTMLElement, goals: HTMLElement, badges: HTMLElement, toasts: HTMLElement, low: HTMLElement, mini: { dispose?: () => void, update: (v: import('../types/ui-map.js').MiniView, f: import('../types/ui-map.js').MiniFrame) => void } | null, frame?: { race: unknown, quest: unknown, scenics: unknown[], visitedScenics: unknown, remotes: { x: number, z: number, color: unknown }[], camp: unknown, posts: unknown, ladder: boolean } }[]} */ (/** @type {unknown} */ (null)); // [{ el, map, area, obj, goals, badges, toasts, low, mini, frame }]
   let t = 0;
   let layerFor = /** @type {object | null} */ (null); let layer = /** @type {ReturnType<import('../types/coop.js').MinimapKit['buildMapLayer']> | null} */ (null);
   let sig = '';
@@ -107,7 +107,7 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
       low.appendChild(toasts);
       box.append(head, low);
       doc.body.appendChild(box);
-      return { el: box, map, area, obj, goals, badges, toasts, low, mini: /** @type {{ dispose?: () => void, update: (v: unknown, f: unknown) => void } | null} */ (null) };
+      return { el: box, map, area, obj, goals, badges, toasts, low, mini: /** @type {{ dispose?: () => void, update: (v: import('../types/ui-map.js').MiniView, f: import('../types/ui-map.js').MiniFrame) => void } | null} */ (null) };
     });
     sig = '';
     // the per-cat prompt slots and the chip join their half
@@ -211,7 +211,7 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
       f.camp = s.campMarker; f.posts = s.postMarkers; f.ladder = s.areaId === 'reef';
       const o = p[1 - i];
       f.remotes[0].x = o?.x ?? 0; f.remotes[0].z = o?.z ?? 0;
-      b.mini.update(v, f);
+      b.mini.update(v, /** @type {import('../types/ui-map.js').MiniFrame} */ (f));
     }
   }
 

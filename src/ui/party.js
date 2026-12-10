@@ -6,7 +6,7 @@
 //
 // The pure half (the words, which cat's name, whether the party is on) is
 // unit-tested; createHomeParty is the DOM half homebase.js wires.
-import { phrase } from '../clanphrases.js';
+import { phrase } from '../clanphrases.js'; import { deco } from '../cues.js';
 import { BIRTHDAY_EVENT, eventWindowOpen } from '../giftevents.js';
 
 // The name on the banner: the cat she is playing as (her own cat's name, or
@@ -51,7 +51,7 @@ const BALLOONS = Object.freeze([
   [6, 22, '#f2c14e', 1, 5.2], [14, 46, '#4ec9d4', 0.8, 6.1], [80, 18, '#a45ce8', 1, 5.6],
   [88, 42, '#f27ab0', 0.85, 6.6], [72, 52, '#7ed957', 0.7, 5.9], [24, 12, '#ff8a3d', 0.75, 6.3],
 ]);
-const CONFETTI = ['#f2c14e', '#4ec9d4', '#a45ce8', '#f27ab0', '#7ed957', '#ff8a3d', '#ffffff'];
+const CONFETTI = [deco('#f2c14e', '#ff6f86'), '#4ec9d4', '#a45ce8', '#f27ab0', '#7ed957', '#ff8a3d', '#ffffff'];
 const BURST_MS = 3800;
 
 // The balloons' markup (no text in it).

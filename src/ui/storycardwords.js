@@ -189,6 +189,9 @@ export const JOB_LINES = /** @type {Readonly<Record<string, string>>} */ (Object
   heart: '{name} could be kind here today: {job}.',
 }));
 
+// The story line's short frames (ui/storyline.js: home and the map's place card). The same in both word sets; the lines they frame come from the tables above.
+export const LINE_FRAMES = Object.freeze({ part: 'part {n} of {m}', last: 'Last time: {text}', next: 'Next: {text}', done: 'Story done ✓' });
+
 export const BUTTONS = Object.freeze({ ok: 'OK', openLabel: 'Story so far', footerKeys: 'Press E or Esc to close', footerPad: 'Press a button to close' });
 
 // The lines of one chapter in the set in use. Read WHEN SHOWN (never kept), so a change of words shows at once.

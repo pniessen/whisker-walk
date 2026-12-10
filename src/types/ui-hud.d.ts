@@ -154,4 +154,5 @@ export interface PlaceCard {
   label: string | null;
   townNote?: string;
   story?: PlaceTeaser;
+  storyLine?: Parameters<typeof import('../ui/storyline.js').storyLineHtml>[0] | null;
 }

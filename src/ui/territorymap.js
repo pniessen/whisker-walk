@@ -150,6 +150,16 @@ function mochiHtml(/** @type {MapRegion} */ r) {
     + `<circle cx="${n(x)}" cy="${n(y + 1)}" r="12" fill="#8d8a86"/><circle cx="${n(x - 4)}" cy="${n(y)}" r="1.8" fill="#2b2b2b"/><circle cx="${n(x + 4)}" cy="${n(y)}" r="1.8" fill="#2b2b2b"/></g>`;
 }
 
+// A small 📖 where a story is under way in that place (the story line's `badge`, via the region's `story`); in the icon's row, on the right
+// past a camp's or Mochi's mark when there is one. It never takes a tap.
+/** @param {{ story?: boolean, camp?: unknown, mochi?: unknown, x: number }} r */
+function storyHtml(r) {
+  if (!r.story) return '';
+  const x = r.x + (r.camp || r.mochi ? 78 : 36), y = labelParts(r).y - 18;
+  return `<g class="tm-story"><title>Story</title><circle class="tm-camp-badge" cx="${n(x)}" cy="${n(y)}" r="21" fill="${CAMP_MARK.badge}" stroke="${CAMP_MARK.edge}"/>`
+    + `<text class="tm-story-icon" x="${n(x)}" y="${n(y + 9)}" text-anchor="middle" font-size="26">📖</text></g>`;
+}
+
 // Where the island is, said under its name and in its screen-reader label.
 export const ISLAND_WHERE = 'in the Pines and Swamp';
 // The island's words sit west of the lake, on the open ground between the Pines and the River.
@@ -304,7 +314,7 @@ export function renderWorldMapHtml(/** @type {WorldMapModel} */ model) {
   const button = (/** @type {MapRegion | WorldMapModel['island']} */ r, /** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ label) => `<g class="tm-region ${stateClasses(r)}" data-region="${escapeHtml(id)}" data-dr-map-place="${escapeHtml(r.areaId)}"`
     + ` data-x="${n(x)}" data-y="${n(y)}" role="button" tabindex="0" aria-label="${escapeHtml(label)}">`;
   const places = m.regions.map((r) => button(r, r.id, r.x, r.y, `${r.name}: ${r.line}`)
-    + `<path class="tm-hit"${onLand(r) ? ' clip-path="url(#wm-land)"' : ''} d="${shapeOf(r)}"/>${labelHtml(r)}${campHtml(r)}${mochiHtml(r)}</g>`).join('');
+    + `<path class="tm-hit"${onLand(r) ? ' clip-path="url(#wm-land)"' : ''} d="${shapeOf(r)}"/>${labelHtml(r)}${campHtml(r)}${mochiHtml(r)}${storyHtml(r)}</g>`).join('');
 
   const isl = m.island;
   const island = button(isl, 'island', m.star.x, m.star.y, `${isl.name}, ${ISLAND_WHERE}: ${isl.line}`)
