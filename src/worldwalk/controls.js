@@ -11,11 +11,11 @@ export const HOLD_MS = 350; // held this long, it begins to repeat
 export const REPEAT_MS = 165; // about 6 steps a second
 
 const BUTTONS = Object.freeze([
-  { name: 'back', key: 'Home', label: 'wwm.back' },
-  { name: 'in', key: '+', label: 'wwm.zoomin' },
-  { name: 'out', key: '-', label: 'wwm.zoomout' },
-  { name: 'higher', key: 'PageUp', label: 'wwm.higher' },
-  { name: 'lower', key: 'PageDown', label: 'wwm.lower' },
+  { name: 'back', key: 'Home', label: () => phrase('wwm.back') },
+  { name: 'in', key: '+', label: () => phrase('wwm.zoomin') },
+  { name: 'out', key: '-', label: () => phrase('wwm.zoomout') },
+  { name: 'higher', key: 'PageUp', label: () => phrase('wwm.higher') },
+  { name: 'lower', key: 'PageDown', label: () => phrase('wwm.lower') },
 ]);
 
 /** A little picture of the ground: flat from above (a paper map), or running away to a horizon (low, over the cat). */
@@ -34,7 +34,7 @@ const picture = (/** @type {Element} */ b, /** @type {string} */ name) => {
 
 /** The buttons' HTML (their faces are drawn into them after). */
 export function controlsHtml() {
-  return BUTTONS.map((b) => `<button type="button" class="wwm-round" style="grid-area:${escapeHtml(b.name)}" data-wwm-ctl="${escapeHtml(b.name)}" aria-label="${escapeHtml(phrase(b.label))}" title="${escapeHtml(phrase(b.label))}"></button>`).join('');
+  return BUTTONS.map((b) => `<button type="button" class="wwm-round" style="grid-area:${escapeHtml(b.name)}" data-wwm-ctl="${escapeHtml(b.name)}" aria-label="${escapeHtml(b.label())}" title="${escapeHtml(b.label())}"></button>`).join('');
 }
 
 /**
