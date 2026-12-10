@@ -133,6 +133,13 @@ describe('the merge', () => {
     const later = mergeSaves({ local: area('tabby', NOW - 1), cloud: area('siamese', 0), base, now: NOW, localAt: 10, cloudAt: 20 }).save;
     expect(later.equipped.cat).toBe('siamese');
   });
+  it('with no base, a save that never recorded a choice does not beat one that did', () => {
+    const merge = (l, c) => mergeSaves({ local: area('tabby', l), cloud: area('siamese', c), now: NOW, localAt: NOW, cloudAt: NOW - 5 }).save.equipped.cat;
+    expect(merge(0, NOW - 9000)).toBe('siamese');
+    expect(merge(NOW - 1000, NOW - 9000)).toBe('tabby'); // a choice made on this device since: the later change
+    expect(merge(0, 0)).toBe('tabby'); // neither recorded one: today's rule
+    expect(merge(NOW - 1000, 0)).toBe('tabby');
+  });
 });
 
 describe('the device stamps a choice change', () => {
