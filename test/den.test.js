@@ -18,6 +18,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 stubCanvasDocument();
 
 const { build, DEN_FIXTURES } = await import('../src/world/den.js');
+const dustMod = await import('../src/world/dendust.js');
 
 // The six pieces and the six anchor ids v17 shipped. Spelled out as literals
 // rather than sliced off the live tables: their job is to fail loudly if
@@ -480,6 +481,75 @@ function walkable(area) {
     },
   };
 }
+
+// DEN-3: dust drifting in the window light (src/world/dendust.js).
+describe('the den world — dust in the window light', () => {
+  const { denDustPlan, shaftDepth, DUST } = dustMod;
+  const dustOf = (scene) => scene.children.filter((o) => o.isPoints);
+  const live = (ctx) => {
+    const scene = new THREE.Scene();
+    const area = build(scene, { placed: {} });
+    const before = scene.children.length;
+    const life = area.life({ scene, ...ctx });
+    return { scene, life, added: scene.children.slice(before) };
+  };
+
+  it('plans the same motes for the same seed', () => {
+    const a = denDustPlan();
+    const b = denDustPlan();
+    expect(Array.from(a.base)).toEqual(Array.from(b.base));
+    expect(Array.from(a.phase)).toEqual(Array.from(b.phase));
+  });
+
+  it('keeps every mote inside the light cone and above the floor, drift included', () => {
+    const { n, base } = denDustPlan();
+    for (let i = 0; i < n; i++) {
+      const [x, y, z] = [base[i * 3], base[i * 3 + 1], base[i * 3 + 2]];
+      expect(shaftDepth(x, y, z), `mote ${i}`).toBeLessThanOrEqual(0.8 + 1e-6);
+      expect(y - DUST.amp, `mote ${i} floor`).toBeGreaterThan(0.05);
+    }
+  });
+
+  it('caps the count: at most 60, LOW at most 30', () => {
+    expect(DUST.count).toBeLessThanOrEqual(60);
+    expect(DUST.low).toBeLessThanOrEqual(30);
+    const full = live({ reducedMotion: false });
+    const low = live({ tier: { name: 'low' } });
+    expect(dustOf(full.scene)[0].geometry.attributes.position.count).toBe(DUST.count);
+    expect(dustOf(low.scene)[0].geometry.attributes.position.count).toBe(DUST.low);
+  });
+
+  it('adds one Points object and no mesh or light, and takes it away again', () => {
+    const { scene, life, added } = live({});
+    expect(added).toHaveLength(1);
+    expect(added[0].isPoints).toBe(true);
+    expect(added[0].isMesh || added[0].isLight).toBeFalsy();
+    expect(added[0].userData.noCast).toBe(true);
+    life.dispose();
+    expect(dustOf(scene)).toHaveLength(0);
+  });
+
+  it('adds nothing at dusk', () => {
+    expect(live({ dusk: true }).added).toHaveLength(0);
+  });
+
+  it('gives reduced motion the same frame every time', () => {
+    const frame = (times) => {
+      const { scene, life } = live({ reducedMotion: true });
+      for (const t of times) life.update(0.016, t, { x: 0, z: 4 });
+      return Array.from(dustOf(scene)[0].geometry.attributes.position.array);
+    };
+    expect(frame([])).toEqual(frame([1, 50, 999]));
+  });
+
+  it('drifts when motion is not reduced', () => {
+    const { scene, life } = live({ reducedMotion: false });
+    const p = dustOf(scene)[0].geometry.attributes.position;
+    const first = Array.from(p.array);
+    life.update(0.016, 20, { x: 0, z: 4 });
+    expect(Array.from(p.array)).not.toEqual(first);
+  });
+});
 
 describe('the den world — the cat can still walk around it', () => {
   for (const [name, placed] of [
