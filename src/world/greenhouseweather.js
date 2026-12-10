@@ -27,10 +27,11 @@ export const SUN_SLOT = 160; // s: one chance of a sun burst per slot (the first
 export const WIND_SLOT = 330;
 export const STORM_SLOT = 70, HAIL_SLOT = 150, HAIL_LEN = 12, STEAM_LIFT = 150;
 export const SUN_LEN = 30, GLOW_LEN = 44, WIND_LEN = 14, POST_RAIN = 34, HAZE_LIFT = 95;
-const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const env = (t, at, len, ramp = 3.5) => sm(0, ramp, t - at) * sm(0, ramp, at + len - t); // up, hold, down
+const sm = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const env = (/** @type {number} */ t, /** @type {number} */ at, /** @type {number} */ len, ramp = 3.5) => sm(0, ramp, t - at) * sm(0, ramp, at + len - t); // up, hold, down
 
 // one timed event of a repeating slot: the slot's start (early in the first slot) and its envelope; slot 0 is always on
+/** @param {number} clock @param {number} slot @param {number} len @param {number} salt @param {number} chance @param {number} first0 @param {number} first1 */
 function slotEnv(clock, slot, len, salt, chance, first0, first1) {
   const n = Math.floor(clock / slot), at = n * slot + (n === 0 ? first0 + (first1 - first0) * hash01(n, 1, SALT + salt) : 25 + (slot - len - 50) * hash01(n, 1, SALT + salt));
   if (n > 0 && hash01(n, 2, SALT + salt) >= chance) return 0;
@@ -38,7 +39,7 @@ function slotEnv(clock, slot, len, salt, chance, first0, first1) {
 }
 
 // what the weather is doing now, 0..1 each (a pure function; the walk smooths nothing more)
-export function eventsAt(clock, { rain = 0, dusk = false, day = { morning: 0, warm: 0 }, sinceRain = 1e9, reducedMotion = false } = /** @type {any} */ ({})) {
+export function eventsAt(/** @type {number} */ clock, { rain = 0, dusk = false, day = { morning: 0, warm: 0 }, sinceRain = 1e9, reducedMotion = false } = /** @type {any} */ ({})) {
   const dry = 1 - Math.min(1, rain * 1.5);
   const timed = reducedMotion ? 0 : 1;
   const sun = dusk ? 0 : Math.max(slotEnv(clock, SUN_SLOT, SUN_LEN, 1, 0.75, 22, 45) * timed, reducedMotion ? 0 : env(sinceRain, 0, POST_RAIN, 3.5)) * dry;
@@ -91,7 +92,7 @@ export function createWeatherFx({ scene, reducedMotion = false, lite = false, du
   const state = { rain: 0, sun: 0, haze: 0, glow: 0, wind: 0, cosy: 0, steam: 0, flash: 0, hail: 0 };
   let flashing = false, nextTick = 0;
   // sound only on the walk's own audio object, only while it is unmuted: a soft sine (the muffled roll after a flash, the little hail ticks)
-  const tone = (f, to, at, len, gain) => {
+  const tone = (/** @type {number} */ f, /** @type {number} */ to, /** @type {number} */ at, /** @type {number} */ len, /** @type {number} */ gain) => {
     try {
       if (!audio || typeof audio !== 'object' || audio.isMuted?.() !== false || !voiceFree(audio, at + len)) return;
       const ac = audio.getContext?.(); if (!ac || ac.state === 'closed' || ac.state === 'suspended') return;
@@ -101,7 +102,7 @@ export function createWeatherFx({ scene, reducedMotion = false, lite = false, du
       o.connect(g); g.connect(audio.getMaster?.() ?? ac.destination); o.start(t0); o.stop(t0 + len + 0.03);
     } catch { /* sound is optional */ }
   };
-  const extras = (t, cat) => { // runnels, steam, hail: the slots after the pollen and fireflies
+  const extras = (/** @type {number} */ t, /** @type {{ x: number, z: number } | null} */ cat) => { // runnels, steam, hail: the slots after the pollen and fireflies
     let i = POL + FF;
     const cx = cat?.x ?? 0, cz = cat?.z ?? 0, rm = reducedMotion ? 0 : 1, wet = state.rain > 0.25 ? Math.min(1, (state.rain - 0.25) * 2) : 0;
     for (let k = 0; k < RUN; k++, i++) { // a drop sliding down the south glass, wobbling, a trail of wet behind
@@ -121,6 +122,7 @@ export function createWeatherFx({ scene, reducedMotion = false, lite = false, du
     }
   };
 
+  /** @param {number} t @param {number} s @param {number} g @param {number} cx @param {number} cz */
   function swarm(t, s, g, cx, cz) {
     const rm = reducedMotion ? 0 : 1;
     for (let i = 0; i < POL; i++) { // pollen: slow loops round the sun shafts, warm gold
@@ -138,7 +140,7 @@ export function createWeatherFx({ scene, reducedMotion = false, lite = false, du
   return {
     points,
     state,
-    update(dt, t, raining = false, cat = /** @type {{ x: number, z: number } | null} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, raining = false, cat = /** @type {{ x: number, z: number } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -146,7 +148,7 @@ export function createWeatherFx({ scene, reducedMotion = false, lite = false, du
       was = raining;
       rain += ((raining ? 1 : 0) - rain) * Math.min(1, step * 1.2);
       Object.assign(state, eventsAt(clock, { rain: reducedMotion ? (raining ? 1 : 0) : rain, dusk, day, sinceRain, reducedMotion }));
-      if (force && typeof force === 'object') for (const k of Object.keys(force)) state[k] = force[k]; // (pictures and tests)
+      if (force && typeof force === 'object') for (const k of Object.keys(force)) state[/** @type {keyof typeof state} */ (k)] = force[k]; // (pictures and tests)
       void t;
       if (state.flash > 0.02 && !flashing) { flashing = true; tone(64, 38, 1.4 + 0.5 * hash01(Math.floor(clock / STORM_SLOT), 3, SALT + 8), 2.6, 0.012); tone(48, 30, 2.2, 2.2, 0.009); } else if (state.flash <= 0.02) flashing = false; // a muffled roll after the flash
       if (state.hail > 0.3 && clock >= nextTick) { nextTick = clock + 0.22 + 0.2 * hash01(Math.floor(clock * 5), 4, SALT + 8); tone(5200 + 900 * hash01(Math.floor(clock * 5), 5, SALT + 8), 3800, 0, 0.02, 0.0045 * state.hail); }

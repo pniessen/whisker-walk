@@ -9,6 +9,7 @@
 // orchid shelf (a perch, on the wall); the hanging baskets and awnings (overhead); the rare, hash-chosen living things (gnome, mole hill).
 import { describe, it, expect } from 'vitest';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { rowsIt } from './helpers/table.js';
 
 stubCanvasDocument();
 
@@ -101,7 +102,7 @@ describe('the solid list covers the Greenhouse', () => {
     expect(SOLIDS.length).toBeGreaterThan(100);
   });
   // (a sliver inside the shed's closed walls, between its wall circles and its fill, is walkable but no cat can reach it: only reachable ground counts)
-  it.each(SOLIDS)('%s: no point of its drawn footprint can be stood on (a collider covers it, the cat kept off it)', (id, s) => {
+  rowsIt('every solid thing: no point of its drawn footprint can be stood on (a collider covers it, the cat kept off it)', SOLIDS, (id, s) => {
     // a round thing is covered by a collider circle itself; a square one (a bench, a wall) by the circles AND the cat's own radius round them
     const bad = points(s).filter(([x, z]) => (!blockedAt(x, z) && W.reachable(x, z, 0.26)) || (s.r !== undefined && !solidAt(x, z)));
     expect({ id, bad }).toEqual({ id, bad: [] });
