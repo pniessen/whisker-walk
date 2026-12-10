@@ -107,10 +107,10 @@ describe('Harvest Hollow: the seams', () => {
       expect(search('?snowville=1')).toBeNull();
     } finally { delete (/** @type {any} */ (globalThis)).location; }
   });
-  it('has no save key, no catalog row, no story record (the manifest row says so)', async () => {
+  it('has no catalog row, map place or story yet; its walk count is reserved (src/reservedplaces.js)', async () => {
     const { readFileSync } = await import('node:fs');
     const row = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds.find((/** @type {{ id: string }} */ r) => r.id === 'hollow');
-    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: null, map: null });
+    expect(row).toMatchObject({ budget: 'staged', gate: null, flag: null, storyPlace: false, storyRecord: null, walksKey: 'hollow', map: null });
   });
 });
 
