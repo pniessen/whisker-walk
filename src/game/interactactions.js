@@ -241,7 +241,7 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
   }
 
   // E on a 'lift' prompt (game/walkreach.js).
-  const doLift = (/** @type {{ x?: number, y?: number, z?: number, then?: () => void }} */ t) => hooks.lift(getSession(), t, player, startClimbJump, catVoice);
+  const doLift = (/** @type {{ x?: number, y?: number, z?: number, then?: () => void }} */ t) => hooks.lift(/** @type {PlaySession} */ (getSession()), t, player, startClimbJump, catVoice);
 
   // E with no prompt beside something to get up on: do it rather than answer "nothing". -> whether she hopped.
   function doHopIfAny() {
