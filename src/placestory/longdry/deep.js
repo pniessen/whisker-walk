@@ -1,7 +1,7 @@
 // Deep water in a part of the Long Dry: a cat with no Sea Legs is stopped at the deep line (src/player.js) with nothing to say
 // why. Here she is told what to do, and a gold arrow marks the stepping stones. On the ceremony walk, whose way goes over them,
 // the arrow is up as soon as she is near. Lazy, with the chapters (core.js).
-import { Box3, Vector3 } from 'three';
+import { Box3, Vector3 } from 'three'; import { goalPillar } from '../../cuegoal.js';
 import { shallowExcess } from '../../world/water.js';
 import { canSwim } from '../../player.js';
 import { phrase } from '../../clanphrases.js';
@@ -27,6 +27,8 @@ export function createDeepHelp(host, { early = false } = {}) {
     mark.position.set(middle.x, host.ground.y(middle.x, middle.z) + 2.4, middle.z);
     mark.scale.setScalar(3.5); // (seen from a way off)
   }
+  const goalMark = middle && host.scene ? goalPillar(host.scene) : null; // ?cues=1: the one Pillar stands for the arrow
+  if (goalMark && mark) mark.visible = false;
   const ahead = new Vector3(), to = new Vector3();
   // are the stones in the picture? (no camera to ask: say so)
   const inView = () => {
@@ -53,7 +55,10 @@ export function createDeepHelp(host, { early = false } = {}) {
         // (the arrow is off the picture as she is told to look for it: the view turns to it, once, and never again against her own dragging)
         if (byStones && !seen && !turned && middle) turned = turnToward(/** @type {never} */ (host.walk), cat, middle);
       }
-      if (mark) mark.visible = on && (told || (early && far < NEAR_STONES));
+      const up = on && (told || (early && far < NEAR_STONES));
+      if (mark) mark.visible = up && !goalMark;
+      goalMark?.update(dt, up && middle ? { x: middle.x, y: host.ground.y(middle.x, middle.z), z: middle.z } : null, cat);
     },
+    dispose() { goalMark?.dispose(); }, // (the arrow was host.add'ed: the host takes it away; the Pillar is not the host's)
   };
 }

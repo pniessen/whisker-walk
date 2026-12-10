@@ -13,6 +13,8 @@ import { LEAP, FLAG, MOUTH, WINDY_WALK, readState, released, storyDue, waitsOf, 
 import { createMagpieScene, homeOf } from './scene.js';
 import { createSpyglass } from './view.js';
 import { createAntics } from './antics.js';
+import { magpieCue } from './cue.js';
+import { cuesOn } from '../../cues.js';
 import {
   HIGH_Y, TOP_Y, LANTERN, LOFT, TAKEOFF, NEST, THEFT_FROM, THEFT_PASS, THEFT_LAND, PILE, GUARD, FOIL_SPOTS, SUN, SCARED_AT, LOFT_PERCH, TOWER_PERCH,
   TELESCOPE_AT, SPIKE_AT, TAKE_R, TAKEOFF_R, NEST_R, TELESCOPE_R, SPIKE_R,
@@ -174,7 +176,7 @@ export function start(host) {
       // in a shadow nothing flashes: she keeps hold of it
       return { text: phrase('magpie.foil.put'), run: () => { if (i === SUN) { apply({ mouth: '', flags: st.flags | FLAG.LURED }); sound?.bell?.(); } } };
     }
-    if (st.mouth === 'bell' && p.y > HIGH_Y - 0.4 && inside(p, LOFT)) return { text: phrase('magpie.bell.hang'), run: () => home(FLAG.BELL, 'bell') };
+    if (st.mouth === 'bell' && p.y > HIGH_Y - 0.4 && inside(p, LOFT)) return { text: phrase('magpie.bell.hang'), run: () => { home(FLAG.BELL, 'bell'); scene.ring(); sound?.bell?.(); } };
     if (st.mouth === 'eyepiece' && near(p, TELESCOPE_AT, TELESCOPE_R)) return { text: phrase('magpie.eyepiece.fit'), run: () => home(FLAG.EYE, 'eyepiece') };
     if (st.mouth === 'cock' && near(p, SPIKE_AT, SPIKE_R)) return { text: phrase('magpie.cock.set'), run: setCock };
     return null;
@@ -187,7 +189,7 @@ export function start(host) {
     if (there) return there;
     const mine = host.holding();
     const id = mine !== null || mouthFree() ? nearThing(p) : null;
-    return id ? { text: phrase(mine ? 'magpie.swap' : 'magpie.take', NAMES[id]()), run: () => { sneak.t = 0; sneak.moved = 0; apply({ mouth: id }); } } : null;
+    return id ? { text: phrase(mine ? 'magpie.swap' : 'magpie.take', NAMES[id]()), run: () => { sneak.t = 0; sneak.moved = 0; apply({ mouth: id }); if (id === 'bell') { sneak.jingle = 0.6; sound?.bell?.(); } } } : null;
   }
 
   // ---- the magpie ---------------------------------------------------------------
@@ -335,9 +337,10 @@ export function start(host) {
       stepBird(dt, p);
       stepLook(dt);
       scene.update(dt);
+      scene.loftMark(st.mouth === 'bell' && !cuesOn() && !doneBefore && !theft && !host.isDone(), dt, p);
       scene.sun(t);
       if (ending > 0) { ending -= dt; scene.wheel(t); }
-      scene.glint(doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t, antics.pointing ? 2.6 : 1);
+      scene.glint(cuesOn() || doneBefore || theft || host.isDone() ? [] : targetsOf(st, leaps), p, t, antics.pointing ? 2.6 : 1); // (?cues=1: the shared marks instead)
       last.x = p.x; last.y = p.y; last.z = p.z;
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
@@ -350,6 +353,7 @@ export function start(host) {
       return true;
     },
     noClimb: () => guards(host.cat.position),
+    cue: () => (doneBefore || theft || host.isDone() ? null : magpieCue(st, leaps())),
     dispose() {
       view.close();
       session.storyLooking = false;
