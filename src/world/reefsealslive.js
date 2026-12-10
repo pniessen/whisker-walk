@@ -13,7 +13,7 @@ import { reefY, REEF_SPAWN } from './reefplan.js';
 import './reeflifewords.js';
 
 // createReefSealsLife({ scene, reducedMotion, tier }) -> { update(dt, t, catPos, camera), dispose(), spottable, counts }
-/** @param {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: string | null }} opts */
+/** @param {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: { shadows?: boolean, name?: string, rung?: number } | null }} opts */
 export function createReefSealsLife({ scene, reducedMotion = false, tier = null }) {
   const rung = S.lifeRung(tier);
   const cnt = S.LIFE_COUNT[rung];
@@ -81,7 +81,7 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
   const commit = (i, soup) => { const m = made[i]; m.att.position.needsUpdate = true; m.att.normal.needsUpdate = true; m.att.color.needsUpdate = true; m.geo.setDrawRange(0, soup.k); };
   [seals, octo, dol, rocks].forEach((soup, i) => commit(i, soup));
 
-  /** @param {{ id: number }} o */
+  /** @param {{ id: number, x: number, z: number, yaw: number }} o */
   const hideTarget = (o) => {
     const jh = scene.userData.reefJob?.octo?.[o.id]?.hide; // a place job (reefstorylife.js) may hold an octopus in or out of its den; null: its own shyness
     if (jh !== null && jh !== undefined) return jh;
