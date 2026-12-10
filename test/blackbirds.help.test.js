@@ -1,6 +1,8 @@
 // The Blackbirds' Tree, the follow-ups (src/placestory/park/glimpse.js, help.js): the day's glimpse, the haptic tick, the meow help
 // (the third meow's card line, the idle ears and trot). The stages themselves are in blackbirds.test.js.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
