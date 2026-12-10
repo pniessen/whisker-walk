@@ -4,14 +4,19 @@
 import { VISITOR, TAU, wrap } from './fairvisitorbase.js';
 
 // env: { loop, list, spots, free, rng, P, Q } - the visitors' loop, list, watch spots, the free-ground test, their dice and two scratch points.
-export function createVisitorWay({ loop, list, spots, free, rng, P, Q }) {
+export function createVisitorWay(/** @type {import('./types/fairvisitor.js').VisitorWayEnv} */ { loop, list, spots, free, rng, P, Q }) {
+  // its watch spot (set whenever its mode is not 'stroll')
+  /** @param {import('./types/fairvisitor.js').VisitorState} v */
+  const spotOf = (v) => /** @type {import('./types/fairvisitor.js').VisitorSpot} */ (v.spot);
   // Where a visitor's own way has it now (before any step to the side), into `out`.
   // (`round`: the loop's corners rounded, closedLine.at)
+  /** @param {import('./types/fairvisitor.js').VisitorState} v @param {import('./types/fairvisitor.js').WayPoint} out @param {boolean} [round] */
   function wayOf(v, out, round = false) {
     if (v.mode === 'stroll') return loop.at(v.s, out, round);
-    const e = v.spot.exit;
-    const dx = v.spot.x - e.x;
-    const dz = v.spot.z - e.z;
+    const sp = spotOf(v);
+    const e = sp.exit;
+    const dx = sp.x - e.x;
+    const dz = sp.z - e.z;
     const len = Math.hypot(dx, dz) || 1;
     out.x = e.x + dx * v.u;
     out.z = e.z + dz * v.u;
@@ -23,6 +28,7 @@ export function createVisitorWay({ loop, list, spots, free, rng, P, Q }) {
 
 
   // How far the stroller in front of v is along the loop (Infinity: none).
+  /** @param {import('./types/fairvisitor.js').VisitorState} v */
   function roomAhead(v) {
     let room = Infinity;
     for (const o of list) {
@@ -37,6 +43,7 @@ export function createVisitorWay({ loop, list, spots, free, rng, P, Q }) {
   // A step of stepLen along its own way: on round the loop (not onto the
   // heels of the stroller in front, and off to a watch spot when it is time),
   // or out to its spot and back.
+  /** @param {import('./types/fairvisitor.js').VisitorState} v @param {number} stepLen */
   function advance(v, stepLen) {
     if (v.mode === 'stroll') {
       // not onto the heels of the stroller in front
@@ -71,15 +78,17 @@ export function createVisitorWay({ loop, list, spots, free, rng, P, Q }) {
 
   // stepLen out to its watch spot (watching, once there) or back (strolling
   // on, once at the loop).
+  /** @param {import('./types/fairvisitor.js').VisitorState} v @param {number} stepLen */
   function alongSpot(v, stepLen) {
-    const len = Math.hypot(v.spot.x - v.spot.exit.x, v.spot.z - v.spot.exit.z) || 1;
+    const sp = spotOf(v);
+    const len = Math.hypot(sp.x - sp.exit.x, sp.z - sp.exit.z) || 1;
     if (v.mode === 'out') {
       v.u = Math.min(1, v.u + stepLen / len);
       if (v.u >= 1) { v.mode = 'watch'; v.until = VISITOR.WATCH_MIN + rng() * (VISITOR.WATCH_MAX - VISITOR.WATCH_MIN); }
     } else {
       v.u = Math.max(0, v.u - stepLen / len);
       if (v.u <= 0) {
-        v.spot.taken = false;
+        spotOf(v).taken = false;
         v.spot = null;
         v.mode = 'stroll';
         v.next = VISITOR.STROLL_MIN + rng() * (VISITOR.STROLL_MAX - VISITOR.STROLL_MIN);
@@ -91,13 +100,15 @@ export function createVisitorWay({ loop, list, spots, free, rng, P, Q }) {
   // negative; only on the loop and out to or back from a spot) and `side` to
   // one side, into out (the loop's corners rounded); Q is left as the way
   // there.
+  /** @param {import('./types/fairvisitor.js').VisitorState} v @param {number} ds @param {number} side @param {import('./types/fairvisitor.js').WayPoint} out */
   function wayAhead(v, ds, side, out) {
     const s0 = v.s;
     const u0 = v.u;
     if (ds !== 0) {
       if (v.mode === 'stroll') v.s = s0 + ds;
       else if (v.mode === 'out' || v.mode === 'back') {
-        const len = Math.hypot(v.spot.x - v.spot.exit.x, v.spot.z - v.spot.exit.z) || 1;
+        const sp = spotOf(v);
+        const len = Math.hypot(sp.x - sp.exit.x, sp.z - sp.exit.z) || 1;
         v.u = Math.min(1, Math.max(0, u0 + ((v.mode === 'out' ? 1 : -1) * ds) / len));
       }
     }
@@ -120,7 +131,8 @@ export function createVisitorWay({ loop, list, spots, free, rng, P, Q }) {
   // step aside), it walks there at that pace. Stuck in front of her (within
   // arm's length, and it can neither go on nor take its side step), it walks
   // round her (stepRound).
-  const T = { x: 0, z: 0 };
+  const T = { x: 0, z: 0, hx: 0, hz: 0 };
+  /** @param {import('./types/fairvisitor.js').VisitorState} v @param {number} dt @param {import('./types/render.js').XZ | null} cat @param {boolean} go @param {number} side0 */
   function stepCareful(v, dt, cat, go, side0) {
     const px = v.x;
     const pz = v.z;
@@ -177,7 +189,8 @@ export function createVisitorWay({ loop, list, spots, free, rng, P, Q }) {
   const FAR = 10;                    // and at the most
   const RING = 16;
   const TURN_FIRST = 0.5;            // radians: turned this near the way it steps, it walks
-  const G = { x: 0, z: 0 };
+  const G = { x: 0, z: 0, hx: 0, hz: 0 };
+  /** @param {import('./types/fairvisitor.js').VisitorState} v @param {number} dt @param {import('./types/render.js').XZ} cat */
   function stepRound(v, dt, cat) {
     const px = v.x;
     const pz = v.z;
@@ -247,6 +260,7 @@ export function createVisitorWay({ loop, list, spots, free, rng, P, Q }) {
   // Its way goes on from where it stands: `ahead` further along its way
   // (no turn off to a watch spot on the way there; null: as far along as it
   // stands), and to the side as it stands from there.
+  /** @param {import('./types/fairvisitor.js').VisitorState} v @param {number | null} ahead */
   function anchor(v, ahead) {
     if (ahead === null) {
       wayOf(v, P, true);
