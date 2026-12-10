@@ -17,6 +17,8 @@ export const RUN_SPEED = 3.5 * 0.85;
 
 // Metres above or below where.y that a carry delivery still counts as at that height.
 export const DELIVER_HEIGHT = 0.6;
+// Metres past where.r an item she PUT DOWN still counts as delivered (nothing happened when the glasses were dropped beside the keeper's house).
+export const DROP_SLACK = 2.5;
 
 /** @typedef {{ found?: number[], [kept: string]: unknown }} State */
 /** @typedef {(f: JobFacts, step: JobStep, cat: JobCat) => { done?: boolean, failed?: boolean }} Verdict */
@@ -59,6 +61,8 @@ export const KINDS = {
   // `grab: true`: picking the item up is the whole step (done the moment it is in her mouth, wherever she is).
   // Otherwise she delivers it: by the spot (and, when where.y is set, at that height, within DELIVER_HEIGHT either way) and put down.
   carry: simple((f, /** @type {JobStep} */ step, /** @type {JobCat} */ cat) => {
+    const put = f.dropped; // she held it in this step and it lies there now (kindslive.js)
+    if (put && !step.grab && within(/** @type {JobCat} */ (put), { ...step.where, r: (step.where?.r ?? 0) + DROP_SLACK }) && (!isNum(step.where.y) || Math.abs(/** @type {number} */ (put.y) - /** @type {number} */ (step.where.y)) <= DELIVER_HEIGHT)) return { done: true };
     if (!step.item || !cat || cat.carrying !== step.item) return {};
     if (step.grab === true) return { done: true };
     if (!within(cat, step.where)) return {};

@@ -34,7 +34,7 @@ export const HINT_PICS = Object.freeze({
   house: '🕰️',
   lighthouse: '🗼',
   greenhouse: '🌿',
-  reef: '🐚',
+  reef: '🐚', float: '🐾',
   find: '✨', 'find-kept': '👕', map: '🗺️',
 });
 
@@ -187,6 +187,7 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
   const showLine = (text, pic, ring) => (bubble ? bubble.hint(text, pic, ring) : hud.setHint(text, pic));
 
   const enabled = () => settings?.get?.('showTips') !== false;
+  let answer = 0; // seconds left of a line that answers a press (a job's "jump": jobs/jumpanswer.js); it shows while a job holds the hints back
 
   // The hint on screen, so a change of input (TV mode: pad words or key words) says it again in the new words.
   let shown = /** @type {import('../types/gamefights.js').HintShown | null} */ (null);
@@ -200,11 +201,19 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
     if (live && e && typeof e.id === 'string') live.engine.done(e.id);
   });
 
+  bus.on('tip:answer', (/** @type {{ id?: 'jump' | 'float' } | null | undefined} */ e) => {
+    if (!e?.id) { if (answer > 0) showLine(null); answer = 0; return; }
+    if (!live || !enabled()) return;
+    answer = 6;
+    showLine(line(`hint.${e.id}`, { touch: !!getIsTouch(), glyph: true }), HINT_PICS[e.id]);
+  });
+
   return {
     // A walk begins. The den has no hints (nothing in the table happens there).
     begin(/** @type {import('../types/gamefights.js').TipsSession | null | undefined} */ session) {
       live = null;
       coached = null;
+      answer = 0;
       showLine(null);
       if (!session || session.areaId === 'den') return;
       const state = progression.state;
@@ -236,6 +245,7 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
       if (jobOpen && !live.jobBlocked && !live.engine.blocked) { live.jobBlocked = true; live.engine.setBlocked(true); }
       else if (!jobOpen && live.jobBlocked) { live.jobBlocked = false; live.engine.setBlocked(false); } // only the job's own block is lifted
       f.t += real;
+      if (answer > 0 && (answer -= real) <= 0) showLine(null);
       // Turning the view (a drag, the mouse): once she has, she knows how.
       const yaw = player.viewYaw();
       if (live.lastYaw !== null && !f.looked) {

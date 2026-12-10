@@ -25,9 +25,9 @@ export const TROT_METRES = 3.5;
 
 // Where the ladder points for a step: a carry step (or a reach with `holding`) aims at the item, step.itemAt, until it is in her mouth, and at
 // step.where after. heldId = the id of what she holds now (or null).
-export function ladderAim(/** @type {JobStep | null} */ step, /** @type {string | null | undefined} */ heldId) {
+export function ladderAim(/** @type {JobStep | null} */ step, /** @type {string | null | undefined} */ heldId, /** @type {XZ | null | undefined} */ lies = null) {
   const id = step?.kind === 'carry' ? step.item : step?.kind === 'reach' ? step.holding : null;
-  if (id && /** @type {JobStep} */ (step).itemAt && heldId !== id) return /** @type {JobStep} */ (step).itemAt;
+  if (id && /** @type {JobStep} */ (step).itemAt && heldId !== id) return lies ?? /** @type {JobStep} */ (step).itemAt; // (put down on the way: where it lies)
   return step?.where ?? null;
 }
 
@@ -78,7 +78,7 @@ export function createLadderLive(/** @type {{ session: JobSession, sparkle: JobK
       if (r === 3) { // the player asked: a trail, once per new ask
         if (!(ask > lastAsk)) return;
         lastAsk = ask;
-        const to = ladderAim(nextStep, session.carry?.mouth?.held?.id ?? null);
+        const to = ladderAim(nextStep, session.carry?.mouth?.held?.id ?? null, session.jobLies);
         const from = session.cat?.position;
         if (to && from) scent?.trailTo({ x: from.x, z: from.z }, { x: to.x, z: to.z }, { color: JOB_SPARKLE_COLOR, rand });
         return;
@@ -93,7 +93,7 @@ export function createLadderLive(/** @type {{ session: JobSession, sparkle: JobK
         beacon?.cueHandle?.setLoud?.(LOUD);
         if (r === 1) perk();
       }
-      const aim = r === 2 ? ladderAim(step, session.carry?.mouth?.held?.id ?? null) : null;
+      const aim = r === 2 ? ladderAim(step, session.carry?.mouth?.held?.id ?? null, session.jobLies) : null;
       const to = aim ? trotTarget(step, session.cat?.position, aim) : null;
       if (to && !player?.inputActive) {
         session.autoTrot = { to: { x: to.x, z: to.z }, left: TROT_METRES };

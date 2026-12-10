@@ -201,6 +201,10 @@ export interface JobSession {
   scent?: { trailTo(from: XZ, to: XZ, opts: { color: number; rand: () => number }): unknown };
   notice?: { at: JobPoint; until: number; kind: string } | null;
   autoTrot?: unknown;
+  /** where a job item she put down lies (kindslive.js) */
+  jobLies?: XZ | null;
+  perched?: unknown;
+  sniffTime?: number;
   rest?: unknown;
   pounceTime?: number;
   fair?: { riding?: unknown };
@@ -288,6 +292,8 @@ export interface JobFacts {
   items?: { found?: number[] } | null;
   repeat?: { shown?: boolean; pressed?: number | null } | null;
   secs?: number;
+  /** a job item she put down: where it lies, y = hers as she did */
+  dropped?: JobPoint | null;
 }
 
 /** One step of a recipe. The optional members are read by the kind or effect that asks for them. */
@@ -361,6 +367,9 @@ export interface StepHandle {
   beacon: { sparkleId: string; cueHandle: CueHandle | null } | null;
   /** a carry (or holding) step's item (only those steps' effects read it) */
   itemId: string;
+  /** she has carried it in this step, and where she put it down since */
+  had?: boolean;
+  lies?: JobPoint | null;
   /** the search kind's own part */
   s: { found: Set<number>; shown: Set<number>; still: number[]; given: Set<number>; carry: number };
   /** the repeat kind's own part */
