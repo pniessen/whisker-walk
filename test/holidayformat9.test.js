@@ -25,8 +25,8 @@ const HELD_IDS = HOLIDAY_WEAR_HELD.map((r) => r.id);
 const fresh = (over = {}) => sanitizeSave({ version: 4, ...over });
 
 describe('format 9: the number and the key list', () => {
-  it('is 9, and its entry is format 8\'s byte for byte (no new top-level key)', () => {
-    expect(SAVE_FORMAT).toBe(9);
+  it('arrived in 9, whose entry is format 8\'s byte for byte (no new top-level key)', () => {
+    expect(SAVE_FORMAT).toBeGreaterThanOrEqual(9); // the holidays arrived in 9
     expect(JSON.stringify(fixture.formats[9])).toBe(JSON.stringify(fixture.formats[8]));
   });
 });
@@ -77,18 +77,18 @@ describe('format 9: holiday keys survive sanitize and merge', () => {
 });
 
 describe('format 9: older saves and the older build\'s gate', () => {
-  it('a format-8 save loads unchanged (its holiday keys, counters and owned pieces stay), and reads as format 9', () => {
+  it('a format-8 save loads unchanged (its holiday keys, counters and owned pieces stay), and reads as the current format', () => {
     const eight = { version: 4, format: 8, holidays: { winter2026: 5, christmas2026: 1 }, holidayFinds: { christmas2026: 2, snowstar2026: 6 }, unlocked: { cats: ['tabby'], accessories: ['bell', 'bandana'], areas: ['neighborhood'] } };
     const out = fresh(eight);
     expect(out.holidays).toEqual({ winter2026: 5, christmas2026: 1 });
     expect(out.holidayFinds).toEqual({ christmas2026: 2, snowstar2026: 6 });
     expect(out.unlocked.accessories).toEqual(expect.arrayContaining(['bell', 'bandana', 'lanterncharm', 'lightscarf', 'littlegoldstar']));
-    expect(out.format).toBe(9);
+    expect(out.format).toBe(SAVE_FORMAT);
     expect(JSON.stringify(sanitizeSave(JSON.parse(JSON.stringify(out))))).toBe(JSON.stringify(out));
   });
   it('a format-9 save is "newer" to a build that only knows 8 (the same rule this build applies to 10): it stops pushing and asks for an update', () => {
     expect(saveIsNewer({ version: 4, format: 8 })).toBe(false);
-    expect(saveIsNewer({ version: 4, format: 9 })).toBe(false); // this build is 9
+    expect(saveIsNewer({ version: 4, format: 9 })).toBe(false); // 9 is not newer here
     expect(saveIsNewer({ version: 4, format: SAVE_FORMAT + 1 })).toBe(true);
   });
 });

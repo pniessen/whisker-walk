@@ -23,7 +23,7 @@ export function createKit(prefix) {
       if (!k) buckets.set(key, (k = { key, mat, noCast, geos: [] }));
       k.geos.push(geo);
     },
-    meshes() {
+    meshes(/** @type {((mesh: THREE.Mesh, pieces: THREE.BufferGeometry[]) => void) | undefined} */ mark = undefined) {
       return [...buckets.values()].map((k) => {
         const m = new THREE.Mesh(k.geos.length === 1 ? k.geos[0] : mergeGeometries(k.geos), k.mat);
         m.name = `${prefix}:${k.key}`;
@@ -31,6 +31,7 @@ export function createKit(prefix) {
         m.receiveShadow = true;
         Object.assign(m.userData, { noContactShadow: true, noMerge: true });
         if (k.noCast) m.userData.noCast = true;
+        mark?.(m, k.geos);
         return m;
       });
     },

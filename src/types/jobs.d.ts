@@ -182,7 +182,7 @@ export interface JobCast { actors: Map<string, PlacedActor>; all: PlacedActor[];
 export type ActorFactory = { make(actorCtx: JobActorCtx, opts: PlaceActorOpts, k?: JobKit): unknown }['make'];
 
 /** Something in the world the cat can pick up (the walk's carry items). */
-export interface JobItem { id: string; kind?: string; mesh?: THREE.Object3D; onGround?: boolean; holder?: unknown }
+export interface JobItem { id: string; kind?: string; mesh?: THREE.Object3D; onGround?: boolean; holder?: unknown; lift?: number }
 /** A world's own creature a job drives (areaData.jobFlags.<name>): each actor reads only the fields its world draws. */
 export interface WorldFlag {
   have: boolean; flap: number; base?: { pip?: unknown } | null; job?: { dispose?: () => void } | null;

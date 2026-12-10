@@ -11,7 +11,7 @@ import { THREE, buildCat, animateCat, aimHead } from '../tools.js';
 import { buildRings } from '../fx.js';
 import {
   buildCrateStack, buildBarrow, buildSardineCrate, buildHole, buildCan, buildGull, buildBargeDoor, buildBargeInterior, buildBargeLantern, buildCosyBox, glowMesh,
-  prismTris, freeProp, BARGE_LANTERN,
+  prismTris, freeProp, BARGE_LANTERN, BARGE_DOOR,
 } from './docksprops.js';
 import {
   YARD_COLLIDERS, MARKET_GOAL, SALTY, CAB, SHED, STACK, BARROW, SARDINE_CRATE, HOLES, CAN, BOX_AT, MOTHER_END, SALTY_COAT, SALTY_SCARS, VILLAGER_HOME, VILLAGER_AWAY,
@@ -33,9 +33,10 @@ const dist2 = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x
 const GULL_C = MARKET_GOAL; // the gulls circle low over the market yard
 const gy = (/** @type {import('../../types/jobs.js').Grounded} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k.groundY ? k.groundY(x, z) : 0);
 
-// What the last hunt left behind: where the rat was caught, so the key drops there (null on a resumed walk: the key lies at the corner).
-const LAST = { rat: /** @type {{ x: number, z: number } | null} */ (null) };
-export const resetDocksState = () => { LAST.rat = null; };
+// What the last hunt left behind: where the rat was caught, so the key drops there (null on a resumed walk: the key lies at the corner); and how far
+// the barge door is already open (0 shut, 1 wide) when she arrives with the key, so the ending swings it on from there.
+const LAST = { rat: /** @type {{ x: number, z: number } | null} */ (null), door: 0 };
+export const resetDocksState = () => { LAST.rat = null; LAST.door = 0; };
 
 // ---- actors -----------------------------------------------------------------------------------------------
 const heldNow = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session?.carry?.mouth?.held?.id === id;
@@ -207,7 +208,7 @@ const gulls = {
 /** @type {import('../../types/jobs.js').StepFx<AlleyState>} */
 const alley = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
-    if (h.i === 0) LAST.rat = null;
+    if (h.i === 0) { LAST.rat = null; LAST.door = 0; }
     const holes = HOLES.map((o) => { const hole = buildHole(o.yaw); hole.position.set(o.x, gy(k, o.x, o.z), o.z); k.scene.add(hole); return hole; });
     const can = placeProp(k, buildCan(), CAN, 0.6);
     // a column of dust over the can that climbs above the roofs, so the alley shows itself from the other side of the canal
@@ -254,9 +255,12 @@ const ratGlint = {
   },
 };
 
-// The key lands where the rat was caught (and the rat scampers off, unharmed). Until it is picked up the sparkle marks it; once it is in her mouth
-// the sparkle moves to the barge.
-/** @typedef {{ k: import('../../types/jobs.js').JobKit; step: import('../../types/jobs.js').JobStep; h: import('../../types/jobs.js').StepHandle; drop: { x: number; z: number; }; rat: ReturnType<typeof createCritterActor>; base?: number; placed: boolean; carried: boolean; t: number; }} KeyDropState */
+// The key lands where the rat was caught (and the rat scampers off, unharmed, with a squeak). It falls from the rat's mouth, bigger than life, and a
+// ring spreads where it lands. Until it is picked up the sparkle marks it; once it is in her mouth the sparkle moves to the barge and a glint rides
+// on the key itself (as the Fair's ball glint does), so it shows from behind her.
+export const KEY_DROP = Object.freeze({ big: 1.8, from: 1.2, fall: 0.5, float: 0.45 }); // times its own size lying; metres it falls from, seconds, metres it floats
+const _keyAt = new THREE.Vector3();
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; step: import('../../types/jobs.js').JobStep; h: import('../../types/jobs.js').StepHandle; drop: { x: number; z: number; }; rat: ReturnType<typeof createCritterActor>; rings: ReturnType<typeof buildRings>; base?: number; placed: boolean; carried: boolean; landed: boolean; own: number; t: number; fallT: number; }} KeyDropState */
 /** @type {import('../../types/jobs.js').StepFx<KeyDropState>} */
 const keyDrop = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
@@ -264,12 +268,15 @@ const keyDrop = {
     const rat = createCritterActor(k.actorCtx, { type: 'rat', at: drop, yaw: yawTo(drop, k.session.cat.position) });
     rat.group.scale.setScalar(2);
     rat.walkTo({ x: drop.x + 3.4, z: drop.z - 4.8 }, 3.2);
-    return { k, step, h, drop, rat, placed: false, carried: false, t: 0 };
+    k.cues?.play('squeak', drop, { loop: false });
+    const rings = buildRings(k.scene, () => ({ x: drop.x, y: gy(k, drop.x, drop.z), z: drop.z }), { reduced: k.reduced, every: 1e9, lift: 0.05 });
+    return { k, step, h, drop, rat, rings, placed: false, carried: false, landed: !!k.reduced, own: 0, t: 0, fallT: 0 };
   },
   update(f, /** @type {number} */ dt) {
     f.t += dt;
     const { k, h } = f;
     f.rat.update(dt);
+    f.rings.update(dt);
     if (f.t > 2.2 && f.rat.group.visible) f.rat.group.visible = false;
     if (!f.placed && h.itemId) {
       f.placed = true;
@@ -277,16 +284,25 @@ const keyDrop = {
       k.sparkle.show(`step${h.i}`, atGround(k, f.drop));
     }
     const it = itemOf(k, h.itemId);
-    if (it?.mesh && !heldNow(k, h.itemId) && f.placed) { // the key floats and turns, shiny, until it is picked up
+    const holding = !!h.itemId && heldNow(k, h.itemId);
+    if (it?.mesh) f.own ||= it.mesh.scale.x;
+    if (it?.mesh && !holding && f.placed) { // the key falls, then floats and turns, big and shiny, until it is picked up (still under reduced motion)
       f.base ??= it.mesh.position.y;
-      it.mesh.position.y = f.base + 0.45 + (k.reduced ? 0 : 0.08 * Math.sin(f.t * 3));
+      it.mesh.scale.setScalar(f.own * KEY_DROP.big);
+      const u = f.landed ? 1 : clamp01((f.fallT += dt) / KEY_DROP.fall);
+      if (!f.landed && u >= 1) { f.landed = true; f.rings.emit(); }
+      it.mesh.position.y = f.base + KEY_DROP.float + KEY_DROP.from * (1 - u * u) + (k.reduced || !f.landed ? 0 : 0.08 * Math.sin(f.t * 3));
       if (!k.reduced) it.mesh.rotation.y += dt * 1.8;
     }
-    const holding = h.itemId && heldNow(k, h.itemId);
+    if (it?.mesh && holding) { // in her mouth: its own size (carryfit draws it across her face), and the glint on it
+      if (!f.carried) it.mesh.scale.setScalar(f.own);
+      it.mesh.getWorldPosition(_keyAt);
+      k.sparkle.show('key-glint', { x: _keyAt.x, y: _keyAt.y - 0.2, z: _keyAt.z });
+    }
     if (holding && !f.carried) { f.carried = true; k.sparkle.show(`step${h.i}`, atGround(k, f.step.where, 0.4)); }
-    if (!holding && f.carried) { f.carried = false; k.sparkle.show(`step${h.i}`, atGround(k, f.drop)); } // dropped on the way
+    if (!holding && f.carried) { f.carried = false; k.sparkle.hide('key-glint'); k.sparkle.show(`step${h.i}`, atGround(k, f.drop)); } // dropped on the way
   },
-  exit(f) { f.rat.dispose(); },
+  exit(f) { f.rat.dispose(); f.rings.dispose(); f.k.sparkle.hide('key-glint'); },
 };
 
 // The fishmonger's tell, made unmissable: a ring spreads from him each time he lifts his chin (the moment before he turns).
@@ -316,24 +332,37 @@ const hush = {
 
 // A pool of light under things that must be looked at: see fx.js 'lightpool'.
 
-// The barge, locked: its cabin door is shut and the lantern beside it is dark.
-/** @typedef {{ door: import('three').Group; lantern: { group: import('three').Group; lamp: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; glow: import('three').Mesh<import('three').BufferGeometry, import('three').MeshBasicMaterial>; }; t: number; reduced: boolean; }} BargeLockedState */
+// The barge, locked: its cabin door is shut and the lantern beside it is dark. With the key in her mouth the lantern calls bigger, and as she brings it
+// near the lock clicks and the door swings ajar on a warm lit doorway: the payoff is seen before the finish line (the ending swings it on from there).
+export const DOOR_AJAR = Object.freeze({ far: 7.5, near: 5, most: 0.6 }); // metres from the door where it starts and stops opening; how far (of wide open)
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; door: import('three').Group; lantern: ReturnType<typeof buildBargeLantern>; room: ReturnType<typeof buildBargeInterior>; t: number; open: number; clicked: boolean; reduced: boolean; }} BargeLockedState */
 /** @type {import('../../types/jobs.js').StepFx<BargeLockedState>} */
 const bargeLocked = {
   enter(/** @type {JobKit} */ k) {
     const door = buildBargeDoor();
     const lantern = buildBargeLantern();
-    k.scene.add(door, lantern.group);
-    return { door, lantern, t: 0, reduced: !!k.reduced };
+    const room = buildBargeInterior();
+    k.scene.add(door, lantern.group, room.group);
+    LAST.door = 0;
+    return { k, door, lantern, room, t: 0, open: 0, clicked: false, reduced: !!k.reduced };
   },
-  update(f, /** @type {number} */ dt) {
+  update(f, /** @type {number} */ dt, /** @type {{ x: number, z: number } | null | undefined} */ cat) {
     f.t += dt;
+    const holding = heldNow(f.k, 'docks-key');
     // the destination calls for her: the lantern swells and fades about once a second and the lock glints, so the barge is unmistakable
     const pulse = f.reduced ? 0.7 : 0.5 + 0.5 * Math.sin(f.t * 5);
     f.lantern.lamp.material.opacity = 0.25 + 0.7 * pulse;
-    f.lantern.glow.material.opacity = 0.4 * pulse;
+    f.lantern.glow.material.opacity = (holding ? 0.6 : 0.4) * pulse;
+    f.lantern.glow.scale.setScalar(holding ? 2.2 : 1);
+    const d = cat ? dist2(cat, BARGE_DOOR) : Infinity;
+    const want = holding ? DOOR_AJAR.most * clamp01((DOOR_AJAR.far - d) / (DOOR_AJAR.far - DOOR_AJAR.near)) : 0;
+    if (want > 0 && !f.clicked) { f.clicked = true; f.k.cues?.play('chime', BARGE_DOOR, { loop: false }); }
+    f.open = f.reduced ? want : f.open + (want - f.open) * Math.min(1, dt * 4);
+    LAST.door = f.open;
+    f.door.rotation.y = Math.PI - 1.7 * f.open;
+    f.room.panel.material.opacity = 0.95 * Math.min(1, f.open * 2.5);
   },
-  exit(f) { freeProp(f.door); freeProp(f.lantern.group); },
+  exit(f) { freeProp(f.door); freeProp(f.lantern.group); freeProp(f.room.group); },
 };
 
 // ---- the finish scenes ----------------------------------------------------------------------------------------------
@@ -413,6 +442,7 @@ function eatsEnding(/** @type {EndingCtx} */ ctx) {
 }
 
 // D2: the barge door swings open, the lantern lights, and a cosy box turns up on the quay (it stays for the rest of the walk: she can sit in it).
+const ENDING_AJAR = 0.2;
 function bargeEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, cues, sparkle, session, scene } = ctx;
   const door = buildBargeDoor();
@@ -426,9 +456,12 @@ function bargeEnding(/** @type {EndingCtx} */ ctx) {
   if (made && made.mesh !== boxMesh) freeProp(boxMesh); // an earlier walk's ending already made it
   let t = 0, shown = false, chimed = 0;
   const ground = ctx.groundY(BOX_AT.x, BOX_AT.z);
-  const apply = (/** @type {number} */ u, /** @type {number} */ lit, /** @type {number} */ pop) => {
+  // it swings on from wherever her coming with the key left it, and is never shut as the finish line shows (a walk picked up again at the barge)
+  const from = Math.max(LAST.door, ENDING_AJAR);
+  const apply = (/** @type {number} */ s, /** @type {number} */ lit, /** @type {number} */ pop) => {
+    const u = from + (1 - from) * s;
     door.rotation.y = Math.PI - 1.7 * u;
-    room.panel.material.opacity = 0.95 * u;
+    room.panel.material.opacity = 0.95 * Math.min(1, u * 2.5);
     room.cushion.visible = u > 0.5;
     lantern.lamp.material.opacity = 0.2 + 0.75 * lit;
     lantern.glow.material.opacity = 0.32 * lit;
