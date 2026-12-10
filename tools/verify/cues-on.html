@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cue language on for everyone: the plain URL against ?cues=0, from the cat's own camera</title>
+<!-- The REAL game in a full-page frame. ?cues=0 (the off look) or nothing (the default, now on); one shot a run:
+       npx vite --port 5291 --strictPort
+       node tools/verify/cues-on-shot.mjs            (all four shots, both sizes, both looks, then the sheets; pictures are gitignored)
+     Shots: spawn (the Neighborhood at spawn, a job's trouble waiting), fairfind (the Fairground, a find nearby), pin (a Park job's first step, corner map with its pin),
+     snow (Snowville, candle one waiting). The cat is placed, not walked. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100vw;height:100vh;display:block}</style>
+</head>
+<body>
+<iframe id="g" title="the game"></iframe>
+<script>
+  const here = new URLSearchParams(location.search);
+  const SHOT = here.get('shot');
+  const PLACE = { spawn: 'neighborhood', fairfind: 'fair', pin: 'park', snow: 'snowville' }[SHOT];
+  const f = document.getElementById('g');
+  f.src = '/?jobs=1' + (SHOT === 'pin' ? '&jobdev=park-butterfly' : '') + (here.get('cues') === '0' ? '&cues=0' : '');
+  f.addEventListener('load', () => { const st = f.contentDocument.createElement('style'); st.textContent = '#hud-toasts{display:none !important}'; f.contentDocument.head.appendChild(st); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const win = () => f.contentWindow;
+  const doc = () => f.contentDocument;
+  const card = () => doc()?.querySelector('#overlay:not(.hidden) .pause-card');
+  const button = (re) => [...(doc()?.querySelectorAll('button') ?? [])].find((b) => re.test(b.textContent));
+  async function until(fn, what, ms = 90000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = fn(); } catch { /* the frame is still loading */ }
+      if (v) return v;
+      if (Date.now() > end) throw new Error('timed out waiting for ' + what);
+      await sleep(100);
+    }
+  }
+  const S = () => win().__ww.session;
+  window.__ready = false;
+  (async () => {
+    await until(() => win().__ww?.progression && button(/Explore/), 'the home screen');
+    const p = win().__ww.progression;
+    if (!p.state.unlocked.areas.includes(PLACE)) p.state.unlocked.areas.push(PLACE);
+    p.state.tutorial = { ...(p.state.tutorial ?? {}), first: 'done' };
+    if (PLACE === 'snowville') p.state.snowville = { ...(p.state.snowville ?? {}), step: 1 };
+    p.setArea(PLACE);
+    await sleep(500);
+    window.__ready = true;
+  })().catch((e) => { document.title = 'FAILED ' + e.message; throw e; });
+
+  async function dismiss() {
+    if (doc().body.textContent.includes('Press E or Esc to close')) { for (const t of [doc(), win()]) t.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); await sleep(500); }
+    for (let i = 0; i < 8; i++) { const b = [...doc().querySelectorAll('button')].find((x) => /^\s*(OK|Got it|Let's go)\b/i.test(x.textContent) && x.offsetParent); if (!b) break; b.click(); await sleep(400); }
+  }
+  async function start() {
+    button(/Explore/).click();
+    await until(() => card() || S()?.cat, 'the walk to start');
+    await sleep(1500);
+    if (card()) {
+      (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
+      await sleep(1200);
+      if (card()) win().__ww.player.setTouchEngaged(true);
+      await until(() => !card(), 'the walk to engage');
+    }
+    await sleep(2500);
+    await dismiss();
+  }
+  function stand(at, toward) {
+    const cat = S().cat;
+    cat.position.set(at.x, S().ground.y(at.x, at.z), at.z);
+    const dx = toward.x - at.x, dz = toward.z - at.z;
+    cat.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    win().__ww.player.setViewYaw(Math.atan2(-dx, -dz));
+  }
+  const hold = async (at, toward, ms = 2500) => { stand(at, toward); await sleep(ms); await dismiss(); stand(at, toward); await sleep(ms); await dismiss(); await sleep(300); };
+  const back = (to, d) => { const l = Math.hypot(to.x, to.z) || 1; return { x: to.x - (to.x / l) * d, z: to.z - (to.z / l) * d }; };
+
+  window.__shot = async (name) => {
+    await start();
+    if (name === 'spawn') { await sleep(6000); await dismiss(); }
+    else if (name === 'fairfind') {
+      const c = await until(() => S().areaData.collectibles.find((x) => !x.y && S().collectibleMeshes.has(x.id)), 'a collectible');
+      await hold(back(c, 5), c);
+    } else if (name === 'pin') {
+      await until(() => S().job?.active && S().job.run, 'the job', 120000);
+      await until(() => !S().glimpseHold, 'the glimpse to end', 120000);
+      await sleep(3000); await dismiss();
+      const s = S().job.recipe.steps[0], to = s.itemAt ?? s.where;
+      await hold(back(to, 5), to, 1500);
+    } else if (name === 'snow') {
+      let g = null; S().scene.traverse((o) => { if (!g && o.name === 'snowville:candle:glint') g = o; });
+      if (g) g.updateWorldMatrix(true, false);
+      const at = g ? { x: g.matrixWorld.elements[12], z: g.matrixWorld.elements[14] } : { x: 0, z: 0 };
+      await hold(back(at, 6), at);
+    }
+    return name;
+  };
+</script>
+</body>
+</html>

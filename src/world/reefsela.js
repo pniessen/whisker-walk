@@ -11,12 +11,14 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 export const STROKE = Object.freeze({ period: 11, stroke: 0.3 }); // seconds a cycle; the share of it that is the stroke (the rest is the glide)
 
-const frac = (x) => x - Math.floor(x);
-const cellHash = (a, b) => frac(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
+const frac = (/** @type {number} */ x) => x - Math.floor(x);
+const cellHash = (/** @type {number} */ a, /** @type {number} */ b) => frac(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
+
+/** @typedef {{ flap: number, sweep: number, rear: number, pitch: number, roll: number, headYaw: number, headPitch: number }} SelaPose */
 
 // Her attitude at time t. yaw / yawLater: her heading now and half a second on (the bank follows the turn); still: reduced motion's pose.
 // Returns { flap, sweep, rear, pitch, roll, headYaw, headPitch } in radians.
-export function selaAttitude(t, still, yaw = 0, yawLater = 0, out = {}) {
+export function selaAttitude(/** @type {number} */ t, /** @type {boolean} */ still, yaw = 0, yawLater = 0, out = /** @type {SelaPose} */ ({})) {
   if (still) { out.flap = 0.05; out.sweep = 0.1; out.rear = 0; out.pitch = 0; out.roll = 0; out.headYaw = 0; out.headPitch = 0; return out; }
   const c = frac(t / STROKE.period + 0.17);
   const s = c / STROKE.stroke;
@@ -35,7 +37,7 @@ export function selaAttitude(t, still, yaw = 0, yawLater = 0, out = {}) {
   return out;
 }
 
-function colour(g, fn) {
+function colour(/** @type {THREE.BufferGeometry} */ g, /** @type {(c: THREE.Color, x: number, y: number, z: number, nx: number, ny: number, nz: number) => void} */ fn) {
   const pos = g.attributes.position;
   const nor = g.attributes.normal;
   const col = new Float32Array(pos.count * 3);
@@ -47,12 +49,12 @@ function colour(g, fn) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
-const ball = (rx, ry, rz, x, y, z, seg, rings) => { const g = new THREE.SphereGeometry(1, seg, rings).scale(rx, ry, rz).translate(x, y, z); g.deleteAttribute('uv'); return g; };
-const flat = (g, hex) => colour(g, (c) => c.set(hex));
+const ball = (/** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ rz, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ seg, /** @type {number} */ rings) => { const g = new THREE.SphereGeometry(1, seg, rings).scale(rx, ry, rz).translate(x, y, z); g.deleteAttribute('uv'); return g; };
+const flat = (/** @type {THREE.BufferGeometry} */ g, /** @type {THREE.ColorRepresentation} */ hex) => colour(g, (/** @type {THREE.Color} */ c) => c.set(hex));
 
 // Hexagon-ish scute panels over the carapace in (x, z): a panel's id, its distance from its middle (0 at it, 1 at its seam).
 const HEX = 0.3;
-function panel(x, z) {
+function panel(/** @type {number} */ x, /** @type {number} */ z) {
   const q = (x * Math.sqrt(3) / 3 - z / 3) / HEX; const r = (z * 2 / 3) / HEX;
   let rq = Math.round(q); let rr = Math.round(r); const rs = Math.round(-q - r);
   const dq = Math.abs(rq - q); const dr = Math.abs(rr - r); const ds = Math.abs(rs - (-q - r));
@@ -63,7 +65,7 @@ function panel(x, z) {
 
 function shell() {
   const g = ball(0.5, 0.21, 0.63, 0, 0.04, 0, 22, 12);
-  colour(g, (c, x, y, z) => {
+  colour(g, (/** @type {THREE.Color} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     const ny = (y - 0.04) / 0.21; // -1 under, 0 at the rim, 1 on top
     if (ny < 0.05) { // plastron and the cream rim
       c.setRGB(0.93, 0.86, 0.6).multiplyScalar(0.8 + 0.2 * (1 + ny));
@@ -81,7 +83,7 @@ function shell() {
 }
 
 // A paddle flipper, length len along +x from its shoulder: broad at the base, tapering to a rounded tip, thin, curled up and swept back a little.
-function paddle(len, wid, hex, under) {
+function paddle(/** @type {number} */ len, /** @type {number} */ wid, /** @type {THREE.ColorRepresentation} */ hex, /** @type {THREE.ColorRepresentation} */ under) {
   const g = new THREE.SphereGeometry(1, 10, 5);
   const pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -93,7 +95,7 @@ function paddle(len, wid, hex, under) {
   g.deleteAttribute('uv');
   g.computeVertexNormals();
   const top = new THREE.Color(hex); const low = new THREE.Color(under);
-  colour(g, (c, x, y, z, nx, ny) => {
+  colour(g, (/** @type {THREE.Color} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ nx, /** @type {number} */ ny) => {
     c.copy(top).lerp(low, ny < -0.2 ? 0.8 : 0);
     const edge = Math.min(1, Math.abs(z) / (wid * 0.5)); // a paler leading and trailing edge
     c.lerp(low, edge * edge * 0.3);
@@ -106,12 +108,12 @@ function head() {
   // built round a neck pivot at the origin, looking along +z
   const skin = new THREE.Color(0x8d9a52); const pale = new THREE.Color(0xd9cf8e);
   const skull = ball(0.19, 0.16, 0.27, 0, 0.0, 0.26, 12, 8);
-  colour(skull, (c, x, y, z) => {
+  colour(skull, (/** @type {THREE.Color} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     c.copy(skin).lerp(pale, Math.max(0, -y / 0.16) * 0.7);
     c.multiplyScalar(0.9 + 0.14 * Math.sin(x * 70) * Math.sin(z * 60)); // small scales
     if (Math.abs(y - 0.07) < 0.025 && z > 0.2) c.multiplyScalar(0.85);
   });
-  const neck = colour(ball(0.16, 0.13, 0.2, 0, -0.01, 0.0, 8, 5), (c, x, y) => c.copy(skin).lerp(pale, Math.max(0, -y / 0.13) * 0.7));
+  const neck = colour(ball(0.16, 0.13, 0.2, 0, -0.01, 0.0, 8, 5), (/** @type {THREE.Color} */ c, /** @type {number} */ x, /** @type {number} */ y) => c.copy(skin).lerp(pale, Math.max(0, -y / 0.13) * 0.7));
   const beak = flat(ball(0.09, 0.055, 0.1, 0, -0.04, 0.5, 6, 4), 0xc9bd7a);
   const brow = flat(ball(0.13, 0.04, 0.12, 0, 0.1, 0.42, 6, 3), 0x6f7a3c);
   const eyes = [-1, 1].map((sx) => flat(ball(0.036, 0.04, 0.036, sx * 0.145, 0.055, 0.4, 6, 4), 0x14180f));
@@ -122,7 +124,7 @@ function head() {
 // createSela(scene) -> { group, update(t, still, yaw, yawLater, pose), dispose }  (the caller sets her place and heading)
 export function buildSela() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const rear = (sx) => {
+  const rear = (/** @type {number} */ sx) => {
     const g = paddle(0.4, 0.13, 0x6f8447, 0xcfc58a);
     g.rotateY(sx > 0 ? 0.7 : 2.44); // out and back from the hind end
     return g.translate(sx * 0.2, 0.0, -0.46);
@@ -144,11 +146,11 @@ export function buildSela() {
   group.add(hull, headMesh, right, left);
   group.scale.setScalar(1.15);
   group.traverse((o) => { if (o.isMesh) Object.assign(o.userData, { noCast: true, noContactShadow: true, noMerge: true }); o.frustumCulled = false; });
-  const att = {};
+  const att = /** @type {SelaPose} */ ({});
   return {
     group,
     hull, head: headMesh, right, left,
-    update(t, still, yaw, yawLater) {
+    update(/** @type {number} */ t, /** @type {boolean} */ still, /** @type {number} */ yaw, /** @type {number} */ yawLater) {
       selaAttitude(t, still, yaw, yawLater, att);
       group.rotation.set(att.pitch, yaw, att.roll, 'YXZ');
       right.rotation.set(0, att.sweep, att.flap);

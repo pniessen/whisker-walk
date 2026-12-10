@@ -218,10 +218,10 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
   const size = () => {
     const el = doc.documentElement;
     phone = win?.innerWidth < PHONE_W || (touch && win?.innerHeight < PHONE_H); // upright or on its side: messages must not take a quarter of the screen
-    let f = phone ? 12 : 16; const up = cuesOn(); // (?cues=1: the card stands high and small, so the goal and who wants her stay in view)
-    Object.assign(card.style, phone ? { top: up ? '2%' : win.innerHeight < PHONE_H ? '10%' : '14%', maxHeight: up ? '24vh' : '25vh', overflowY: 'auto', padding: '0.4em 0.7em', lineHeight: '1.2', borderRadius: '0.8em' } : { top: up ? '2%' : '22%', maxHeight: up ? '24vh' : '', overflowY: up ? 'auto' : '', padding: '0.6em 0.9em', lineHeight: '1.3', borderRadius: '1em' });
+    let f = phone ? 12 : 16; const up = cuesOn(); // (cues on: the card stands high, so the goal stays in view; small on a desktop only, a phone keeps 14 px)
+    Object.assign(card.style, phone ? { top: up ? '2%' : win.innerHeight < PHONE_H ? '10%' : '14%', maxHeight: '25vh', overflowY: 'auto', padding: '0.4em 0.7em', lineHeight: '1.2', borderRadius: '0.8em' } : { top: up ? '2%' : '22%', maxHeight: up ? '24vh' : '', overflowY: up ? 'auto' : '', padding: '0.6em 0.9em', lineHeight: '1.3', borderRadius: '1em' });
     if (el?.classList?.contains?.('tv')) { let px = NaN; try { px = parseFloat(win?.getComputedStyle?.(el)?.fontSize); } catch { /* none */ } f = 28 * (Number.isFinite(px) && px > 0 ? Math.min(3, Math.max(1, px / 24)) : 1); }
-    card.style.fontSize = `${f + 2 - (up ? 2 : 0)}px`;
+    card.style.fontSize = `${f + 2 - (up && !phone ? 2 : 0)}px`;
   };
   size();
   const offTv = onTv?.(size);

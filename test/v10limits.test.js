@@ -3,15 +3,15 @@
 //
 // Two halves, as in test/v9delete.test.js. The static checks always run (CI
 // included). The database checks run the real SQL in PGlite (Postgres
-// compiled to WebAssembly, in this process: nothing here can reach Supabase)
-// and only where it can be found: set WW_PGLITE to its dist/index.js.
-// Without it the database half is skipped, never failed.
+// compiled to WebAssembly, in this process: nothing here can reach Supabase).
+// PGlite is a dev dependency: without it this file fails, it never skips.
 //
 // A visitor's address reaches SQL the way Supabase's API hands it over: the
 // `request.headers` setting, a JSON object of the request's headers. The
 // tests set that setting by hand (from()).
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
 
 const read = (f) => readFileSync(new URL(`../docs/${f}`, import.meta.url), 'utf8');
 const v10 = read('supabase-v10-limits.sql');
@@ -128,14 +128,6 @@ describe('supabase-v10-limits.sql (static)', () => {
 });
 
 // ── The database half ────────────────────────────────────────────────────
-let PGlite = null;
-try {
-  const mod = await import(process.env.WW_PGLITE || '@electric-sql/pglite');
-  PGlite = mod.PGlite;
-} catch {
-  PGlite = null;
-}
-
 const uid = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
 const SECRET = (n) => `secret-${n}-`.padEnd(40, 'x');
 const CODE = 'PLUM-OTTER-CROW-42';
@@ -159,7 +151,7 @@ async function freshDb({ files = [...BEFORE_V10, 'supabase-v10-limits.sql'], bef
   return db;
 }
 
-describe.skipIf(!PGlite)('supabase-v10-limits.sql (in PGlite)', () => {
+describe('supabase-v10-limits.sql (in PGlite)', () => {
   let db;
   // q is the database or a transaction: inside one transaction now() stands
   // still, so every call lands in the same counting window.
