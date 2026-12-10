@@ -2,7 +2,9 @@
 // A new pass adds rows to the tables here (and, for new behaviour, a describe block at the end), not a new test file.
 // Counts are CEILINGS: lower them when a pass saves something, never raise them without the reason in the commit.
 // Nothing here may depend on the hour: clocks are handed in or forced.
-import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterEach, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+setCuesForced(false); beforeEach(() => setCuesForced(false)); // the off path (the frame is measured in beforeAll): these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
@@ -921,6 +923,29 @@ describe('CRY-1: the glints twinkle', () => {
     expect(fleck).toBeGreaterThan(star); // the fleck has eight triangles a diamond to the star's four
     expect(fleck).toBeGreaterThan(0); // and still twinkles, gently
     expect(readSource('src/world/crystalglint.js')).not.toMatch(/cuesOn|\.scale|setScalar/); // brightness only: nothing here may change a glint's shape
+  });
+});
+}
+
+// ---------- festival colours are picked once per build, never per particle per frame ----------
+{
+const { setCuesForced } = await import('../src/cues.js');
+const { createFestLayer } = await import('../src/world/crystalfest.js');
+const frame = (l, t) => { const out = { x: 0, y: 0, z: 0, a: 0, rgb: [1, 1, 1], s: 1, h: 0 }; l.step(1 / 60, t, { x: 0, y: 0, z: 0 }, null); const rgbs = []; for (let j = 0; j < l.n; j++) rgbs.push([...l.at(j, t, out).rgb]); return rgbs; };
+const build = () => createFestLayer({ now: new Date(2026, 11, 20, 18) });
+
+describe('the festival sparkles pick their colours once', () => {
+  afterEach(() => { setCuesForced(null); vi.unstubAllGlobals(); });
+  it('100 frames of the festival never read the page address', () => {
+    setCuesForced(null);
+    const l = build(); let built = 0; const Real = URLSearchParams;
+    vi.stubGlobal('URLSearchParams', class extends Real { constructor(q) { super(q); built++; } });
+    for (let f = 0; f < 100; f++) frame(l, f / 60);
+    expect(built).toBe(0); l.dispose();
+  });
+  it.each([[false, [[1, 0.95, 0.7], [1, 0.86, 0.4]]], [true, [[1, 1, 1], [1, 0.8, 0.92]]]])('the star and its halo keep their colours with the switch %s', (on, want) => {
+    setCuesForced(on); const l = build(); const rgbs = frame(l, 1);
+    expect(rgbs.slice(l.o.s, l.o.k)).toEqual(want); l.dispose();
   });
 });
 }
