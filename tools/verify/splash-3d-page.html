@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loading screen, 3-D cat (dev page for src/splash/splash3d.js)</title>
+<!-- Dev only (not in the production build). The flat logo as a backdrop (the real splash's logo is the flat job's), the 3-D cat on its own
+     transparent canvas over it. Run: npm run dev, open /tools/verify/splash-3d-page.html?coat=tabby&end=1
+     URL params: coat=cream|tabby|bw|colours   end=1 wave | 2 bat a letter | 3 circle and nap | 4 butterfly   reduced=1   still=1 (no clock: use __shot('t2.5'))
+     window.__ready is true once the cat is drawn; __shot('t<s>') draws that moment; __tour/__frame step it at 30 fps for film; __skip() taps. -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe8d2; font-family: system-ui, sans-serif; }
+  .sky { position: fixed; inset: 0; background: linear-gradient(#bfe3f5 0%, #e8f4e1 55%, #9fbf9c 56%, #8fb38c 100%); }
+  #logo { position: fixed; left: 0; right: 0; top: 24%; text-align: center; font-weight: 900; font-size: 11vw; line-height: 1;
+          color: #fff; letter-spacing: 0.01em; text-shadow: 0 0.5vw 0 #e07a5f, 0 1vw 0 #b85c43, 0 1.4vw 1.4vw rgba(0,0,0,.25); }
+  #logo span { display: inline-block; transform-origin: 50% 100%; }
+  #host { position: fixed; inset: 0; }
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div id="logo" role="img" aria-label="Whisker Walk"></div>
+<div id="host"></div>
+<script type="module" src="./splash-3d-page.js"></script>
+</body>
+</html>
