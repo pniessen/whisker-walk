@@ -233,8 +233,10 @@ html.tv .wm-card-story b { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wm-card-story span { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .hud-flow button.flow-panel { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .hud-flow .flow-hint { font-size: calc(24px * var(--tv-s, 1)) !important; }
-html.tv .flow-tell { font-size: calc(34px * var(--tv-s, 1)) !important; }
+html.tv .flow-tell { font-size: calc(52px * var(--tv-s, 1)) !important; }
+html.tv .flow-tell.combo::before { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv #hud.flow-fighting .tui-btn[data-flow]::after { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .flow-ring { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-hint { font-size: calc(24px * var(--tv-s, 1)) !important; }
