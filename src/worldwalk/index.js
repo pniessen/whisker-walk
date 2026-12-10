@@ -92,7 +92,7 @@ export function createWalkMap(deps) {
 
   // ---- the page's pieces (views.js draws them) ---------------------------------------------------------------------
   function dressStops() { cards?.dressStops(stopsEl, model, state, catalog, lockMode, walker, scene); }
-  function drawStops() { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dressStops(); loop.invalidate(); positionStops(); }
+  function drawStops() { const draw = () => { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dressStops(); }; if (cards) cards.keepFocus(stopsEl, doc, draw); else draw(); loop.invalidate(); positionStops(); }
   function paintCard() { cardSlot.innerHTML = cardId && cards ? cards.cardHtml(model, state, cardId, picture) : ''; }
   /** Fetch the card's chunk. Without it the list stands in for a card (it starts any open place). */
   function fetchCards() {
