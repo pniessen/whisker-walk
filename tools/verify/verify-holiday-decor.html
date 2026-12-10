@@ -96,7 +96,7 @@
     const area = m.build(scene, { water: { quality: tier, reducedMotion: false }, wind });
     scene.add(createFill(area.groundBounce));
     mergeStaticProps(scene);
-    setHolidayOverride({ holiday, night: holiday === 'hanukkah' ? 4 : null });
+    setHolidayOverride({ holiday, night: holiday === 'hanukkah' ? Number(new URLSearchParams(location.search).get('night')) || 4 : null });
     decor.dress(place, scene, area, { pick: 'auto', reducedMotion: true });
     setHolidayOverride(null);
     if (view === 'finds') {

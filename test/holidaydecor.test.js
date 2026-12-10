@@ -164,6 +164,26 @@ describe('the menorah: nine lights, the shamash higher, one more candle each nig
       expect(verts / 24, `night ${n} flames`).toBe(n + 1);
     }
   });
+  it('nights 1, 7 and 8: n + 1 flames; the unlit candles are absent; outside Hanukkah there is no menorah', () => {
+    for (const n of [1, 7, 8]) expect(menorahAt('farm', n).verts / 24, `night ${n}`).toBe(n + 1);
+    expect(menorahAt('farm', 7).m.lit).toBe(7);
+    expect(partsFor('farm', { christmas: true, hanukkah: false, night: 0 }).items.some((i) => i.kind === 'menorah')).toBe(false);
+    expect(partsFor('farm', { christmas: false, hanukkah: false, night: 0 }).items.some((i) => i.kind === 'menorah')).toBe(false);
+  });
+  it('candles are added from the right: the rightmost never moves, each night adds one to the left of the others', () => {
+    // the farmhouse is turned east, so a menorah's local +x (the right seen from the front) is world -z
+    const extent = (night) => {
+      const p = partsFor('farm', { christmas: false, hanukkah: true, night });
+      let lo = Infinity, hi = -Infinity;
+      for (const g of p.glow.filter((_, k) => !p.tags[k])) { const pos = g.attributes.position; for (let i = 0; i < pos.count; i++) { lo = Math.min(lo, pos.getZ(i)); hi = Math.max(hi, pos.getZ(i)); } }
+      return { lo, hi };
+    };
+    const e = [1, 5, 7, 8].map(extent); // the shamash is the far end until the fifth night passes the middle
+    for (const x of e) expect(x.lo).toBeCloseTo(e[0].lo, 3); // the right end is the first night's candle, always there
+    expect(e[1].hi).toBeGreaterThan(e[0].hi);
+    expect(e[2].hi).toBeGreaterThan(e[1].hi);
+    expect(e[3].hi).toBeGreaterThan(e[2].hi);
+  });
   it('the shamash flame is the highest light and the lit ones run from the left', () => {
     const p = partsFor('farm', { christmas: false, hanukkah: true, night: 3 });
     // the farmhouse is turned east: its left (local -x) is world +z; the three lit flames are the three most-left slots

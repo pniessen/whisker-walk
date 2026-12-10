@@ -45,11 +45,11 @@ export function greeting(id, night = 0) {
 }
 
 // ---- the badges (one small inline SVG each; no text in them, no six-pointed star) ----
-// The menorah: nine lights, the shamash higher in the middle, lit left to right, one more each night.
+// The menorah: nine lights, the shamash higher in the middle, one more candle each night, added from the right.
 export function menorahSvg(night) {
   let s = '<svg viewBox="0 0 40 30" aria-hidden="true" focusable="false"><rect x="3" y="24" width="34" height="2.5" rx="1" fill="#c9d3e0"/><rect x="18.6" y="12" width="2.8" height="13" fill="#c9d3e0"/>';
   const light = (x, y, h, on) => `<rect x="${x - 0.9}" y="${y}" width="1.8" height="${h}" fill="#dfe6ee"/><ellipse cx="${x}" cy="${y - 2}" rx="1.3" ry="2.1" fill="${on ? '#ffc247' : '#6f7d94'}"/>`;
-  for (let i = 0; i < 8; i++) s += light(i < 4 ? 4.5 + i * 3.4 : 24.5 + (i - 4) * 3.4, 17, 7, i < night);
+  for (let i = 0; i < 8; i++) s += light(i < 4 ? 4.5 + i * 3.4 : 24.5 + (i - 4) * 3.4, 17, 7, i >= 8 - night);
   return s + light(20, 7, 5, true) + '</svg>';
 }
 const TREE_SVG = '<svg viewBox="0 0 40 30" aria-hidden="true" focusable="false"><path d="M12 24 20 8 28 24Z" fill="#2f7a4a"/><path d="M14 18 20 5 26 18Z" fill="#3a8a58"/><rect x="18.5" y="24" width="3" height="4" fill="#7a4e2a"/><circle cx="20" cy="14" r="1.3" fill="#f2c14e"/><circle cx="17" cy="21" r="1.2" fill="#d8303c"/><circle cx="23.5" cy="20" r="1.2" fill="#d8303c"/>'

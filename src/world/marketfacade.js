@@ -72,7 +72,7 @@ function festive(/** @type {CanvasRenderingContext2D} */ g, /** @type {number} *
     disc('rgba(30,48,120,0.62)', w / 2, 62, 30, 38); disc('rgba(255,200,90,0.35)', w / 2, 52, 22, 20); // a deep blue night behind it, so the gold and the flames stand out of the lit window
     rect('#7a5614', 4, 80, w - 8, 6); rect('#e6b23a', 4, 79, w - 8, 3); rect('#e6b23a', w / 2 - 3, 63, 6, 17); disc('#e6b23a', w / 2, 78, 7, 3.4);
     for (let k = 0; k < 9; k++) {
-      const x = 7 + k * ((w - 14) / 8); const sh = k === 4; const lit = sh || (k < 4 ? k : k - 1) < Math.max(1, /** @type {number} */ (f.night));
+      const x = 7 + k * ((w - 14) / 8); const sh = k === 4; const lit = sh || (k < 4 ? k : k - 1) >= 8 - Math.min(8, Math.max(1, /** @type {number} */ (f.night)));
       const top = sh ? 44 : 58;
       rect('#e6b23a', x - 3, 76, 6, 4); rect('#e8f0ff', x - 2.2, top, 4.4, 77 - top); rect('#9db8f0', x + 0.7, top, 1.5, 77 - top);
       if (lit) { disc('rgba(255,236,140,0.7)', x, top - 6, 9.5, 13.5); disc('#ffd23a', x, top - 5, 4.6, 8); disc('#ff8a10', x, top - 3.4, 2.8, 5); disc('#ffffff', x, top - 2.6, 1.3, 2.4); }

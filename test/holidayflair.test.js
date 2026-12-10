@@ -54,7 +54,7 @@ describe('the words and the pictures', () => {
     expect(greeting('winter')).toBe('Happy Winter Lights!');
     for (const g of [greeting('christmas'), greeting('hanukkah', 3), greeting('hanukkah', 0), greeting('winter')]) expect(bannedIn(g)).toBe(null);
   });
-  it('the menorah badge has nine lights, the shamash higher, and exactly the nights lit, left to right', () => {
+  it('the menorah badge has nine lights, the shamash higher, and exactly the nights lit, added from the right', () => {
     for (let n = 0; n <= 8; n++) {
       const svg = menorahSvg(n);
       expect(svg.match(/<ellipse/g).length).toBe(9);
@@ -63,7 +63,7 @@ describe('the words and the pictures', () => {
       const shamash = ys.find(([x]) => x === 20);
       expect(Math.min(...ys.map(([, y]) => y))).toBe(shamash[1]);
       const lit = [...svg.matchAll(/<ellipse cx="([\d.]+)"[^>]*fill="(#ffc247|#6f7d94)"/g)].filter((m) => m[1] !== '20').sort((a, b) => a[1] - b[1]).map((m) => m[2] === '#ffc247');
-      expect(lit).toEqual(Array.from({ length: 8 }, (_, i) => i < n));
+      expect(lit).toEqual(Array.from({ length: 8 }, (_, i) => i >= 8 - n));
     }
   });
   it('no six-pointed star and no text drawn in any badge, no image loaded', () => {

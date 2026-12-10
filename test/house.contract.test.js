@@ -285,6 +285,11 @@ describe("pass 11: festive evenings and cosy details", () => {
     expect(stringSlots('christmas').length).toBe(22); expect(treeSlots().length).toBeLessThanOrEqual(36); expect(menorahSlots(1).length).toBe(19);
     const flames = (n) => menorahSlots(n).filter((s) => s.size === 0.78 && s.g > 0).length;
     expect([1, 2, 5, 8].map(flames)).toEqual([2, 3, 6, 9]); expect(flames(0)).toBe(2); expect(flames(12)).toBe(9); // the shamash is always lit
+    // added from the right: the flames are the last n of the eight candles (x ascending), the newest on the left; night 7 leaves only the leftmost dark
+    const lit = (n) => menorahSlots(n).filter((s) => s.size === 0.78).sort((a, b) => a.x - b.x).filter((s) => s.x !== FESTIVE.menorah.x).map((s) => s.g > 0);
+    expect(lit(1)).toEqual([false, false, false, false, false, false, false, true]);
+    expect(lit(7)).toEqual([false, true, true, true, true, true, true, true]);
+    expect(lit(8)).toEqual(Array(8).fill(true));
     for (const rung of ['high', 'low', 'lite']) for (const kind of ['christmas', 'hanukkah', 'both', 'winter', 'harvest']) {
       const fest = { kind, christmas: kind === 'christmas' || kind === 'both', hanukkah: kind === 'hanukkah' || kind === 'both', night: 3 };
       const { voice, f } = mk({ fest, low: rung === 'low', lite: rung === 'lite' }); expect(f.state.placed).toBeLessThanOrEqual(VX.fixed[rung]); expect(f.state.placed).toBeGreaterThan(5);

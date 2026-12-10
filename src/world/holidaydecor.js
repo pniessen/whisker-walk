@@ -9,7 +9,7 @@
 // (never walkRng, never Math.random), so no other draw moves and two co-walkers see the same place.
 //
 // Equal care for both holidays (D1, D18): Christmas gives the wreaths, trees and stockings; Hanukkah the menorahs (nine lights,
-// the shamash set higher, one more candle lit each night by nightOf, left to right) and the dreidel-and-gelt stall; Winter
+// the shamash set higher, one more candle each night by nightOf, added from the right) and the dreidel-and-gelt stall; Winter
 // Lights the steady strings of lights that show whenever any of them is on. No Star of David, no cross, no figure, no text.
 // Reduced motion freezes the glow; a slow pulse under 1 Hz otherwise; the low rungs draw fewer bulbs and no pulse.
 // The few three.js classes this drawing needs are handed in by the walk (bind, below) and never imported here: a chunk that
@@ -191,7 +191,7 @@ function tree(/** @type {Kit} */ kit, /** @type {number} */ x, /** @type {number
   kit.items.push({ kind: 'tree', x, y, z });
 }
 
-// Nine lights: the eight in a row with the shamash in the middle and higher. Lit from the left, one more each night; the
+// Nine lights: the eight in a row with the shamash in the middle and higher. One more candle each night, added from the right; the
 // shamash is lit from the first night. ~0.9 wide, ~0.55 high at scale 1.
 export const MENORAH_SLOTS = Object.freeze([-4, -3, -2, -1, 0, 1, 2, 3, 4]); // 0 is the shamash
 function menorah(/** @type {Kit} */ kit, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw, /** @type {number} */ s, /** @type {number} */ night) {
@@ -201,17 +201,16 @@ function menorah(/** @type {Kit} */ kit, /** @type {number} */ x, /** @type {num
   F.box(0.92, 0.04, 0.06, 0, 0.26, 0, MENORAH_BLUE);
   F.box(0.06, 0.18, 0.06, 0, 0.35, 0, MENORAH_BLUE); // the shamash's pillar
   let lit = 0;
-  MENORAH_SLOTS.forEach((slot) => {
-    const cx = slot * 0.1;
-    const top = slot === 0 ? 0.44 : 0.28;
-    F.box(0.04, 0.13, 0.04, cx, top + 0.065, 0, WHITE);
-    const on = slot === 0 ? night >= 1 : false;
-    if (on) F.cone(0.03, 0.09, 4, cx, top + 0.175, 0, FLAME, { glow: true });
-  });
-  // the eight, left to right: the first `night` slots (never the middle one) carry a flame
+  // the shamash stands from the first night
+  F.box(0.04, 0.13, 0.04, 0, 0.44 + 0.065, 0, WHITE);
+  if (night >= 1) F.cone(0.03, 0.09, 4, 0, 0.44 + 0.175, 0, FLAME, { glow: true });
+  // the eight: a candle is added each night from the right (+x, seen from the front), the newest on the left; the rest are not there yet
   const eight = MENORAH_SLOTS.filter((q) => q !== 0);
   eight.forEach((slot, k) => {
-    if (k < night) { lit++; F.cone(0.03, 0.09, 4, slot * 0.1, 0.28 + 0.175, 0, FLAME, { glow: true }); }
+    if (k < eight.length - night) return;
+    lit++;
+    F.box(0.04, 0.13, 0.04, slot * 0.1, 0.28 + 0.065, 0, WHITE);
+    F.cone(0.03, 0.09, 4, slot * 0.1, 0.28 + 0.175, 0, FLAME, { glow: true });
   });
   kit.items.push({ kind: 'menorah', x, y, z, night, lit, lights: MENORAH_SLOTS.length });
 }

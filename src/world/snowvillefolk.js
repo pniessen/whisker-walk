@@ -186,7 +186,7 @@ export function createFolk({ put, audio = null, rung = 'high', motion = true, fe
       }
       if (nMen) {
         const b = shops[0].c; const s = Math.sin(/** @type {NonNullable<typeof b>} */ (b).yaw); const co = Math.cos(/** @type {NonNullable<typeof b>} */ (b).yaw); const bx = /** @type {NonNullable<typeof b>} */ (b).x + /** @type {NonNullable<typeof b>} */ (b).w * 0.32 * co + (/** @type {NonNullable<typeof b>} */ (b).d / 2 + 0.2) * s; const bz = /** @type {NonNullable<typeof b>} */ (b).z - /** @type {NonNullable<typeof b>} */ (b).w * 0.32 * s + (/** @type {NonNullable<typeof b>} */ (b).d / 2 + 0.2) * co; const by = baker.y + /** @type {NonNullable<typeof b>} */ (b).h * 0.55 - 0.34 + 0.04 + 0.22;
-        for (let i = 0; i < MENORAH; i++) { const slot = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2); const lit = slot === 0 || Math.abs(slot) <= fest.night ? 1 : 0; const f = motion ? 0.85 + 0.15 * Math.sin(T * 6 + i * 2.7) : 1;
+        for (let i = 0; i < MENORAH; i++) { const slot = i === 0 ? 0 : (i % 2 ? 1 : -1) * Math.ceil(i / 2); const lit = slot === 0 || (slot > 0 ? 5 - slot : 4 - slot) <= fest.night ? 1 : 0; const f = motion ? 0.85 + 0.15 * Math.sin(T * 6 + i * 2.7) : 1;
           put(o.men + i, DOT, bx + rx * slot * 0.04, by + (slot === 0 ? 0.08 : 0), bz + rz * slot * 0.04, FLAME, lit * (0.55 + 0.4 * night) * f, 0.12); }
       }
     }

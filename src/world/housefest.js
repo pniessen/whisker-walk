@@ -92,7 +92,7 @@ export function menorahSlots(/** @type {number | undefined} */ night) {
   for (let k = 0; k < 9; k++) {
     const x = M.x + (k - 4) * 0.15, up = k === 4 ? 0.1 : 0, idx = k < 4 ? k : k - 1;
     bodies.push(slot(x, M.y + 0.1 + up, M.z, 0.3, [0.96, 0.97, 1], 1)); // pass 12: bigger candles and flames, and a wider, brighter glow, so the menorah reads from the play camera
-    flames.push(slot(x, M.y + 0.3 + up, M.z, 0.78, [1, 0.8, 0.3], k === 4 || idx < lit ? 1 : 0, 0.3, 9 + k, 1));
+    flames.push(slot(x, M.y + 0.3 + up, M.z, 0.78, [1, 0.8, 0.3], k === 4 || idx >= 8 - lit ? 1 : 0, 0.3, 9 + k, 1));
   }
   out.push(slot(M.x, M.y + 0.3, M.z, 2.0 + 0.22 * lit, [1, 0.72, 0.3], 0.42 + 0.03 * lit, 0.2, 5, 1), ...bodies, ...flames);
   return out;
