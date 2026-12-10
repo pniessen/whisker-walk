@@ -1,6 +1,8 @@
 // Sniff out (job sets B3.4; spec 4.4): the scent mark, the trail that shows near her (further for a keen nose), the hidden thing, walking off, the pay;
 // and in every place, that a trail can be laid to somewhere she can walk to.
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 

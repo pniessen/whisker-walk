@@ -25,11 +25,11 @@ export function flagLabel(/** @type {Stop} */ s, news = '') {
   return say.join('. ');
 }
 
-/** A place's flag and name, over the picture (positioned by the controller): a pennant in the place's colour. */
-export function stopHtml(/** @type {Stop} */ s) {
+/** A place's flag and name, over the picture (positioned by the controller): a pennant in the place's colour. `seen`: the name drawn. */
+export function stopHtml(/** @type {Stop} */ s, seen = s.name) {
   const shut = !s.open;
   return `<button type="button" class="wwm-stop${shut ? ' shut' : ''}${s.selected ? ' here' : ''}${s.next ? ' next' : ''}" data-wwm-stop="${escapeHtml(s.id)}" aria-label="${escapeHtml(flagLabel(s))}">`
-    + `<span class="wwm-pin" aria-hidden="true" style="--wwm-flag:${escapeHtml(s.color)}">${escapeHtml(flagIcon(s))}</span><span class="wwm-name" aria-hidden="true">${escapeHtml(s.name)}</span></button>`;
+    + `<span class="wwm-pin" aria-hidden="true" style="--wwm-flag:${escapeHtml(s.color)}">${escapeHtml(flagIcon(s))}</span><span class="wwm-name" aria-hidden="true">${escapeHtml(seen)}</span></button>`;
 }
 
 /** The bar under the map: the list, the whole map (close up when zoomed out), and "back to cat" while the view is moved off her. */

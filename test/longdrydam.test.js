@@ -2,6 +2,8 @@
 // them to the Pines edge, the old dam opens and the water comes back; from then on their lodge sits in the Pines swamp.
 // docs/superpowers/plans/2026-12-05-long-dry.md.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import { setLongDryForced } from '../src/longdryflag.js';
 import { setGrow } from '../src/grow.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
