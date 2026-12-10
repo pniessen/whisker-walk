@@ -107,7 +107,7 @@ export function createBoundLive({ scene, reducedMotion = false, ground, collider
       decided = true; // one look per press: the frames after it would read the speed the press's own lunge gave her
       const arc = logicalArc(session.cat?.userData?.breed);
       if (session.pounceTime < arc.time - FRESH) return; // not a press made since the last frame
-      if (!boundWanted({ lastSpeed, inputHeld: player.inputActive, stalking: player.stalking, perched: session.perched, swimming: player.swimming })) return;
+      if (!boundWanted({ lastSpeed, inputHeld: player.inputActive, stalking: player.stalking, perched: /** @type {boolean | undefined} */ (session.perched), swimming: player.swimming })) return;
       const d = player.inputDirection();
       if (!(d.x || d.z)) return;
       st = startBound({ x: cat.position.x, z: cat.position.z, dx: d.x, dz: d.z, speed: boundSpeed(lastSpeed), T: session.pounceTime, H: arc.height });
