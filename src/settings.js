@@ -2,6 +2,7 @@ import { DEFAULT_ZOOM_STEP, MAX_ZOOM_STEP } from './camzoom.js';
 import { note } from './diagnostics.js';
 import { isPlainObject } from './plainobject.js';
 import { pageStartsQuiet } from './devquiet.js';
+import { HOLIDAY_IDS } from './holidays.js';
 
 const KEY = 'whisker-walk-settings';
 
@@ -31,6 +32,8 @@ const DEFAULTS = {
   // "Walk-around map" (2026-12-07): the 3D map you walk on when you pick a place; off = the flat map.
   // Per device, never in the save. Off by default.
   walkMap: false,
+  // "Fights: Dance / Buttons": the play-fight dance (src/ui/flowfightui.js) is the fight; true gives the button panel, the Easy assist. Per device.
+  fightButtons: false,
   // The walk-around map's look (src/worldwalk/): 'diorama' (today's, the default) or 'board' (the board-game style, boardstyle.js).
   // Set by ?mapstyle=board / ?mapstyle=diorama (ui/walkmaphook.js); no Settings row yet (the owner decides how players pick). Per device.
   mapStyle: 'diorama',
@@ -57,7 +60,7 @@ const DEFAULTS = {
   crashUpload: true,
 };
 
-const HOLIDAY_DECOR = ['auto', 'christmas', 'hanukkah', 'off'];
+export const HOLIDAY_DECOR = ['auto', ...HOLIDAY_IDS.filter((id) => id !== 'winter'), 'off']; // follows the listed ids
 const MAP_STYLES = ['diorama', 'board'];
 const MAP_LOCKS = ['all', 'next', 'hidden'];
 
@@ -106,6 +109,7 @@ function sanitize(raw) {
     showTips: typeof raw.showTips === 'boolean' ? raw.showTips : DEFAULTS.showTips,
     zoomButtons: typeof raw.zoomButtons === 'boolean' ? raw.zoomButtons : DEFAULTS.zoomButtons,
     walkMap: typeof raw.walkMap === 'boolean' ? raw.walkMap : DEFAULTS.walkMap,
+    fightButtons: raw.fightButtons === true,
     mapStyle: clampEnum(raw.mapStyle, MAP_STYLES, DEFAULTS.mapStyle),
     mapLocks: clampEnum(raw.mapLocks, MAP_LOCKS, DEFAULTS.mapLocks),
     tvMode: typeof raw.tvMode === 'boolean' ? raw.tvMode : DEFAULTS.tvMode,
