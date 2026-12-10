@@ -253,6 +253,7 @@ export function createStartWalk(c) {
     session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
     attachSessionExtras(c, { areaData, areaId, bdayLife, bdayOn, bdayPlan, birthday, createCueCollectibles, createPeopleKit, critters, ground, isDen, lessonPlan, reducedMotion, resume, roomAtStart, roomSeed, scene, session, soloSeed, state });
 
+    session.fightButtons = settings.get('fightButtons'); // read by the fights built just below
     const [clanHome, myBorderIds, occluders, ownedMovesNow, picks] = setupIntruders(
       active, areaData, areaId, audio, camera, cat, clanWalkable, createClanFight, createFightUi, createStripTiles, decals, ground, hud, isDen, log,
       myScarKey, onScarsChanged, pace, pid, player, progression, reducedMotion, renderer, scene, session, walkStamp, wind,

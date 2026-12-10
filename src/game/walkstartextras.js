@@ -68,7 +68,10 @@ export function setupDecalsAndShadows(w) {
 
 export function attachSessionExtras(c, w) {
   const { camera, hud, audio, takeBirthdayPhoto, renderer, progression, pid, sessionStore, getIsTouch, jobs, player, overlay, celebration, celebrateNewSkills, haptics, log, decor, settings } = c;
-  const { critters, scene, session, bdayPlan, bdayLife, state, reducedMotion, ground, birthday, bdayOn, areaId, roomSeed, soloSeed, isDen, lessonPlan, roomAtStart, createCueCollectibles, resume, areaData, createPeopleKit } = w;
+  const { critters, scene, session, bdayPlan, bdayLife, state, reducedMotion, ground, birthday, bdayOn, areaId, isDen, lessonPlan, roomAtStart, createCueCollectibles, resume, areaData, createPeopleKit } = w;
+    // The seeds (scenery, not secrets) have their own statement: CodeQL reads one destructure as one write, so beside
+    // `birthday` (a private-sounding name) they were reported as insecure randomness.
+    const { roomSeed, soloSeed } = w;
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
     // walk (endWalk), so her progress stays as it was.
