@@ -1,4 +1,4 @@
-// The Gathering's lines (gathering.js; lazy with the Pines). Short, one toast each, for a 9-year-old. Group and rank words come
+// The Gathering's lines (gathering.js; lazy with the Pines). Short, one toast each, for a young reader. Group and rank words come
 // from the set in use. The plan's "truce" is a word only the family's own tables may hold, so both sets say the island's peace.
 import { addPhrases, phrase } from '../../clanphrases.js';
 import { rankWord, RANK_KEYS } from '../../wordset.js';

@@ -12,7 +12,7 @@ import * as rides from './fairrides.js';
 import * as edge from './fairedge.js';
 import { STALL, STALL_SIGN, SIGN_POST, TINS, BELL, FORTUNE, BANDSTAND, PICNIC, RIDGE_TENT, FAIR_PAINT, POOL } from './fairparts.js';
 import { MGR, FERRIS, TEACUPS, HELTER, COASTER, STATION, MUSIC_BOX, BOAT } from './fairrides.js';
-import { cutForGates } from '../gateways.js';
+import { cutForGates } from '../gateways.js'; import { addDadShow } from './dadshow.js';
 
 // =============================================================================
 // The Fairground (docs/superpowers/specs/2026-11-18-fairground-design.md),
@@ -599,7 +599,7 @@ export function cullGroundFaces(/** @type {THREE.Scene} */ scene, /** @type {rea
 // THE GROUND'S BEAUTY (world/fairground.js): where its scuffs may lie. Trodden grass (fairWear) that is open: off the sawdust, the rides' rings, the buildings, the big flat things
 // and the pool; none east of x = 20 (the coaster's side and the Viking boat's).
 import { groundPlan, drawGround } from './fairground.js';
-import { confettiPlan, drawConfetti, poleFinery } from './fairfinery.js';
+import { confettiPlan, drawConfetti, poleFinery } from './fairfinery.js'; import { skateRecord } from '../skateflag.js';
 function groundOpenCheck(/** @type {Parameters<typeof trailField>[0]} */ segs) {
   const circles = [...WAGONS, FORTUNE_AT, BANDSTAND_AT, MUSIC_BOX_AT, ...PICNIC_RUGS, DUCK_POOL].map((t) => [t.x, t.z, 3.5]); // the big and the flat: a tuft keeps 3.5 m off each
   const blocks = [...STALLS.map(stallRect), ...RIDGE_TENTS.map(tentRect), STATION_DECK];
@@ -815,7 +815,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind, gate
     lastLow = p;
   }
   // the coaster's station: the deck and the track beside it
-  blockRect(addC, STATION_DECK.minX, TRACK_X + 0.7, STATION_DECK.minZ, STATION_DECK.maxZ);
+  blockRect(addC, STATION_DECK.minX, TRACK_X + 0.7, STATION_DECK.minZ, STATION_DECK.maxZ); addDadShow(scene, 'poster', [-3.3, 0, -22.8, 0], addC); // a poster beside the big wheel's queue
   // the stalls, the tents, the fortune teller's wall and table, the bandstand
   for (const s of STALLS) { const q = stallRect(s); blockRect(addC, q.minX, q.maxX, q.minZ, q.maxZ); }
   for (const t of RIDGE_TENTS) { const q = tentRect(t); blockRect(addC, q.minX, q.maxX, q.minZ, q.maxZ); }
@@ -875,7 +875,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind, gate
   // goods, and the tins on their shelf): setFairGlow drives them all
   const lamps = [made.out.find((/** @type {THREE.Object3D} */ m) => m.name === 'fairProps')?.material, made.tins.userData.lamp].filter(Boolean);
   const glowState = { material: made.glow, lamps, level: 0 };
-  return {
+  return skateRecord('fair', {
     name: 'The Fairground',
     colliders,
     bounds: { ...FAIR_BOUNDS },
@@ -1048,7 +1048,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind, gate
     },
     // The one material every bulb shares; setFairGlow(area, t) drives it.
     glow: glowState,
-  };
+  }); // (?skate=1: the found boards)
 }
 
 // What the grass asks this area for (render/grass.js grassStyle, createGrass).

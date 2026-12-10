@@ -19,6 +19,10 @@ import { SHAFT_OPACITY, SHAFT_VERTS } from './treehouselight.js';
 import { canopyLumps } from './treehousenature.js';
 
 const L = P.TREE_LOOK;
+/** @typedef {{ put: (bucket: string, mat: unknown, geo: THREE.BufferGeometry, opts?: { noCast?: boolean }) => unknown }} Kit */
+/** @typedef {{ paint?: unknown, leaves?: unknown }} Mats */
+/** @typedef {{ x: number, z: number, r: number }} Disc */
+/** @typedef {ReturnType<typeof planBeauty>} Plan */
 
 // Each zone's accent colours (flowers, pennants), by zone.
 export const ZONES = Object.freeze({
@@ -31,9 +35,11 @@ const DECK_ZONE = Object.freeze({ bakery: 'bakery', books: 'books', far: 'books'
 
 // The dirt track: a chain of centres [x, z], each drawn as a worn ellipse.
 export const TRACK = Object.freeze([[0, 24.5], [-1, 21], [-3, 18], [-5.4, 15.8], [-7.4, 14.6], [-3, 17], [-1.6, 13], [-0.6, 8], [-0.4, 3], [0, -1], [0, -2.6]]);
+/** @param {number} x @param {number} z @param {number} m */
 const offTrack = (x, z, m) => TRACK.every(([tx, tz]) => Math.hypot(x - tx, z - tz) > m);
 
 // Is (x, z) open ground: inside the walk, 1 m clear of colliders, off the track, outside a deck's stilts?
+/** @param {number} x @param {number} z @param {Disc[]} cs @param {number} [margin] */
 function open(x, z, cs, margin = 1) {
   if (Math.abs(x) > 28 || Math.abs(z) > 28) return false;
   if (Math.hypot(x - P.TREEHOUSE_SPAWN.x, z - P.TREEHOUSE_SPAWN.z) < 2.5) return false;
@@ -44,7 +50,7 @@ function open(x, z, cs, margin = 1) {
 // A pure plan of every placement: { patches, clumps, mushrooms, stumps, logs, vines, leaves, shafts } (tests read it without THREE).
 export function planBeauty() {
   const cs = P.treehouseColliders();
-  const patches = [];
+  const patches = /** @type {{ x: number, z: number, sx: number, sz: number, yaw: number, hex: number, tone: number, y: number }[]} */ ([]);
   let rng = mulberry32(0x67726f75); // 'grou'
   for (let i = 0; i < 16; i++) { // moss and pale clearings
     const x = (rng() - 0.5) * 56; const z = (rng() - 0.5) * 56;
@@ -108,6 +114,7 @@ export function planBeauty() {
   rng = mulberry32(0x73686166); // 'shaf'
   // each shaft opens at a real gap between the canopy's leaf clumps (round two): a spot no clump's footprint covers, but one that has a clump within two metres
   const lumps = canopyLumps();
+  /** @param {number} x @param {number} z */
   const gapAt = (x, z) => {
     let nearest = Infinity;
     for (const l of lumps) { const d = Math.hypot(x - l.x, z - l.z) - Math.max(l.rx, l.rz) * 0.92; if (d < 0) return false; nearest = Math.min(nearest, d); }
@@ -128,7 +135,9 @@ export function planBeauty() {
 }
 
 // The ground's tones, drawn as thin slabs just over the floor (layered by height, so none flickers over another).
+/** @param {Kit} kit @param {Mats} M @param {Plan} plan */
 function drawGround(kit, M, plan) {
+  /** @param {number} x @param {number} z @param {number} sx @param {number} sz @param {number} y @param {number} hex @param {number} [jit] @param {number} [yaw] */
   const flat = (x, z, sx, sz, y, hex, jit = 0, yaw = 0) => kit.put('paint', M.paint, paint(placed(pad(14), x, y + 0.006, z, { sx, sz, yaw }), hex, jit));
   for (const p of plan.patches) flat(p.x, p.z, p.sx, p.sz, p.y, p.hex, p.tone, p.yaw);
   for (const k of P.DECKS) flat(k.x, k.z, k.w * 0.62, k.d * 0.62, 0.021, 0x3d6636, 0); // the shade under each deck
@@ -140,6 +149,7 @@ function drawGround(kit, M, plan) {
   });
 }
 
+/** @param {Kit} kit @param {Mats} M @param {Plan} plan */
 function drawClutter(kit, M, plan) {
   for (const c of plan.clumps) {
     for (let i = 0; i < c.n; i++) {
@@ -169,12 +179,14 @@ function drawClutter(kit, M, plan) {
 }
 
 // Pennants along each deck's back and side rails, in the zone's colours; vines from the deck edges.
+/** @param {Kit} kit @param {Mats} M @param {Plan} plan */
 function drawAccents(kit, M, plan) {
   for (const k of P.DECKS) {
-    const hues = ZONES[DECK_ZONE[k.id]].hues;
+    const hues = ZONES[DECK_ZONE[/** @type {keyof typeof DECK_ZONE} */ (k.id)]].hues;
     const x0 = k.x - k.w / 2; const x1 = k.x + k.w / 2; const z0 = k.z - k.d / 2; const z1 = k.z + k.d / 2;
     const y = k.y + P.RAIL_H - 0.14;
     let n = 0;
+    /** @param {number} ax @param {number} az @param {number} bx @param {number} bz @param {number[]} out */
     const run = (ax, az, bx, bz, out) => {
       const len = Math.hypot(bx - ax, bz - az); const m = Math.max(2, Math.round(len / 0.7));
       for (let i = 0; i < m; i++) {
@@ -203,12 +215,14 @@ export function shaftMaterial() {
 export const TOP_Y = 12.2; // where a shaft opens, just under the leaf clumps
 // A shaft: eight sides, four bands. It starts at nothing on the gap (alpha 0), is full strength within a metre, fades along its length and is gone at its foot (additive: black adds nothing),
 // leaning the way the sun does; the ring radii wobble a little so no two read the same. Exactly SHAFT_VERTS vertices (the life's shimmer rewrites them by that count).
+/** @param {Plan['shafts'][number]} s */
 function shaftGeometry(s) {
-  const pos = []; const col = []; const c = new THREE.Color(0xfff2c0);
+  const pos = /** @type {number[]} */ ([]); const col = /** @type {number[]} */ ([]); const c = new THREE.Color(0xfff2c0);
   const rng = mulberry32(0x73686100 + s.seed);
   const span = TOP_Y - s.yEnd;
   const rows = [[0, 0], [1 / span, 1], [1 / span + (1 - 1 / span) * 0.45, 0.7], [1 / span + (1 - 1 / span) * 0.8, 0.3], [1, 0]]; // [fraction along the beam, alpha]
   const wob = Array.from({ length: 5 * s.sides }, () => 0.85 + rng() * 0.3);
+  /** @param {number} r @param {number} fr @param {number} a */
   const ring = (r, fr, a) => {
     const y = TOP_Y - fr * span;
     const cx = s.tx + (s.x - s.tx) * ((TOP_Y - y) / (TOP_Y - 0.05)); const cz = s.tz + (s.z - s.tz) * ((TOP_Y - y) / (TOP_Y - 0.05));
@@ -216,6 +230,7 @@ function shaftGeometry(s) {
     return Array.from({ length: s.sides }, (_, i) => [cx + Math.cos((i / s.sides) * 6.283) * rad * wob[r * s.sides + i], y, cz + Math.sin((i / s.sides) * 6.283) * rad * wob[r * s.sides + i], a * s.bright]);
   };
   const rings = rows.map(([fr, a], r) => ring(r, fr, a));
+  /** @param {number[]} p */
   const put = (p) => { pos.push(p[0], p[1], p[2]); col.push(c.r * p[3], c.g * p[3], c.b * p[3]); };
   for (let r = 0; r + 1 < rings.length; r++) {
     for (let i = 0; i < s.sides; i++) {
@@ -233,6 +248,7 @@ function shaftGeometry(s) {
 }
 
 // drawBeauty(kit, M): everything above, into the walk's kit. The shafts are their own bucket ('shafts', no shadow).
+/** @param {Kit} kit @param {Mats} M */
 export function drawBeauty(kit, M) {
   const plan = planBeauty();
   drawGround(kit, M, plan);

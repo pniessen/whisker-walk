@@ -179,7 +179,7 @@ const HEAD_NECKWEAR = new Set(['swim']);
     tail.position.y = _anchor.y;
     tail.position.z = _anchor.z;
   }
-  bodyLook?.(cat, state, t, moveSpeed, reducedMotion); cat.userData.swimDo?.(cat, t); // the head's and tail's life (cat/catlife.js); the Reef's swim pose, blended over this one (cat/reefswim.js; only her own cat afloat)
+  bodyLook?.(cat, state, t, moveSpeed, reducedMotion); cat.userData.swimDo?.(cat, t); cat.userData.rideDo?.(cat, t); fightTell?.(cat, state, t); // the head's and tail's life (cat/catlife.js); the Reef's swim pose, blended over this one (cat/reefswim.js; only her own cat afloat); the skateboard's (skate/boardpose.js)
   // Every state, once the body is where the pose fit left it.
   floatBalloons(cat);
   fitNeckSkin(cat, state);
@@ -806,7 +806,7 @@ let jumpPose = /** @type {null | ((cat: THREE.Object3D, state: string, u: number
 export const setJumpPose = (/** @type {typeof jumpPose} */ fn, /** @type {typeof landGive} */ give = null) => { jumpPose = fn; landGive = give; };
 let idleLife = /** @type {null | ((cat: THREE.Object3D, state: string, t: number, moveSpeed: number, reducedMotion: boolean) => void)} */ (null), idleClock = (/** @type {THREE.Object3D} */ cat, /** @type {number} */ t) => t; // the idle life (cat/idlelife.js), installed at start-up (main.js); tests pin the pose without it; idleClock: a cat's own time for its resting rhythms
 export const setIdleLife = (/** @type {typeof idleLife} */ fn, /** @type {typeof idleClock} */ clock) => { idleLife = fn; idleClock = clock; };
-let bodyLook = /** @type {typeof idleLife} */ (null); export const setBodyLook = (/** @type {typeof idleLife} */ fn) => { bodyLook = fn; }; let stretchEase = /** @type {null | ((cat: THREE.Object3D, state: string, bt: number, reducedMotion: boolean) => void)} */ (null); export const setStretchEase = (/** @type {typeof stretchEase} */ fn) => { stretchEase = fn; }; // the wake-up stretch's ease in and out (cat/stretchease.js)
+let bodyLook = /** @type {typeof idleLife} */ (null); export const setBodyLook = (/** @type {typeof idleLife} */ fn) => { bodyLook = fn; }; let stretchEase = /** @type {null | ((cat: THREE.Object3D, state: string, bt: number, reducedMotion: boolean) => void)} */ (null); export const setStretchEase = (/** @type {typeof stretchEase} */ fn) => { stretchEase = fn; }; let fightTell = /** @type {null | ((cat: THREE.Object3D, state: string, t: number) => void)} */ (null); export const setFightTell = (/** @type {typeof fightTell} */ fn) => { fightTell = fn; }; // the wake-up stretch's ease in and out (cat/stretchease.js); the ?flow=1 tell (ui/flowtell.js)
 
 
 // The stalk's stride as a share of the walk's (amplitude and its cap; the
@@ -885,7 +885,7 @@ function stalkReach(/** @type {{ hipY?: number }} */ base) {
   const { underside } = cat.userData.parts;
   if (underside) {
     underside.scale.set(1, 1, 1); underside.userData.drop = 0; underside.userData.aside = 0; underside.userData.neckUp = 0;
-    if (underside.userData.sunk) sinkChest(body, underside, false); // getting up from a sit: the chest's own vertices go back (SIT.chestSink)
+    if (underside.userData.sunk && !((state === 'requestPet' || state === 'perch') && legs[0].userData.folds)) sinkChest(body, underside, false); // getting up from a sit: the chest's own vertices go back (SIT.chestSink)
   } // the sit flattens and lowers it (SIT.chestDepth, chestDrop)
   resetTail(tail, tailPivots, c); // never -0 (Hagrid); every link its built length
   // The folds (body refinement Task 5, R1/R3): each leg takes its state's fold
