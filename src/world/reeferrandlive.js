@@ -11,6 +11,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
+import { cuesOn } from '../cues.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { phrase } from '../clanphrases.js';
 import { jobGate } from '../jobgate.js';
@@ -264,7 +265,7 @@ export function createErrandLive(ctx) {
       if (kind === 'shell' && glow) {
         if (startIds?.has(shellSpot.id) && !presentNow().has(shellSpot.id)) { complete(); return; }
         glow.position.set(shellSpot.x, reefY(shellSpot.x, shellSpot.z) + 0.35 + bob, shellSpot.z);
-        glow.visible = presentNow().has(shellSpot.id) && near(shellSpot);
+        glow.visible = !cuesOn() && presentNow().has(shellSpot.id) && near(shellSpot); // (?cues=1: the collectible wears the Twinkle itself)
       } else if (kind === 'school' && schoolMesh) {
         const was = schoolP;
         schoolP = E.schoolStep(schoolP, catPos && gate.free() ? dist(catPos, E.schoolAt(schoolP)) : 99, step);

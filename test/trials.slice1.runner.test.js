@@ -195,7 +195,7 @@ describe('the Tightrope Tail washing-line run, beside Long Leap on the Rooftops'
     const all = coursesFor('roofs', ROOFS);
     expect(all.map((c) => c.skill)).toEqual(['long-leap', 'tightrope-tail']);
     const r = rig('roofs', ROOFS, { state: save(3), offerDue: 'tightrope-tail', crossingOf: (id) => area.traversal.crossings.find((c) => c.id === id) });
-    expect(r.scene.children.length).toBe(2); // two markers
+    expect(r.scene.children.length).toBe(3); // two markers, and the Long Leap lock's badge on the tank (the Rooftops' job, src/trials/wants.js)
     r.run();
     expect(r.page.texts()).toContain('🎪 Level up Tightrope Tail now?');
   });

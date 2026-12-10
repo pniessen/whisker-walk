@@ -39,7 +39,7 @@ export const SERIES_OFF = 'off';
 //          array under that key must have (0: any value)
 //   set    a Set
 //   text   a string
-// Derived from the family's set; test/wordids.test.js proves it still is.
+// Derived from the family's set; test/wordset.test.js proves it still is.
 const freeze = (v) => {
   if (v && typeof v === 'object') for (const x of Object.values(v)) freeze(x);
   return Object.freeze(v);

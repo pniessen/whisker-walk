@@ -1,6 +1,6 @@
 # Story cards: a "story so far" card for every place with a mission
 
-Date: 2026-11-28 (written 2026-11-27). Branch `story-cards`. Owner request: when a player begins a walk in a place that has a mission or story, show a simple SHORT card with the big picture in two to four kid-readable lines (players are 9 and 11), so she knows the goal as soon as she begins. It is separate from, and additional to, clues, toasts and the written guide.
+Date: 2026-11-28 (written 2026-11-27). Branch `story-cards`. Owner request: when a player begins a walk in a place that has a mission or story, show a simple SHORT card with the big picture in two to four kid-readable lines (players are children), so she knows the goal as soon as she begins. It is separate from, and additional to, clues, toasts and the written guide.
 
 ## The places and their arcs (read from the code, 2026-11-27)
 

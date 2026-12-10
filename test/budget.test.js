@@ -11,6 +11,7 @@ const { build: buildDocks } = await import('../src/world/docks.js');
 const { build: buildSeaside } = await import('../src/world/seaside.js');
 const { build: buildDen } = await import('../src/world/den.js');
 const { build: buildGarden } = await import('../src/world/garden.js'); // the Secret Garden (behind the den's flap)
+const { build: buildSkyreach } = await import('../src/world/skyreach.js'); // the Skyreach prototype (?skyreach=1)
 const { build: buildWoods } = await import('../src/world/woods.js');
 const { build: buildRiver } = await import('../src/world/river.js');
 const { build: buildMoor } = await import('../src/world/moor.js');
@@ -421,6 +422,7 @@ const AREA_BUILDERS = {
   seaside: buildSeaside,
   den: buildDen,
   garden: buildGarden,
+  skyreach: buildSkyreach,
   woods: buildWoods,
   river: buildRiver,
   moor: buildMoor,
@@ -485,10 +487,10 @@ const MERGED_AREAS = [
   ['gorge', buildGorge, 260, 205],
   ['farm', buildFarm, 200, 135], // measured 176 / 119
   ['fair', buildFair, 200, 140], // measured 178 / 124
-  ['roofs', buildRoofs, 64, 34], // measured 61 / 31 (60 / 30 before the chimney nook, drawn in the roofs' paint material so it merges; 59 / 30 before the Rooftops step 5 fix wave's vane, its own mesh so the tower view can fade it, never merged; 57 / 30 before Rooftops step 3's two sleeping cats, Task 6, never merged; 56 / 30 before round two's lamp halo, Task G; 55 / 30 before the beauty pass's sky glow; 57 / 30 before follow-up 2's calmer marks), ceiling unchanged
+  ['roofs', buildRoofs, 65, 34], // ceiling 64 -> 65 for ROF-4's string lights (one mesh, never merged; the brief's one more mesh); measured 65 / 31 (64 before; 61 / 31 earlier; 60 / 30 before the chimney nook, drawn in the roofs' paint material so it merges; 59 / 30 before the Rooftops step 5 fix wave's vane, its own mesh so the tower view can fade it, never merged; 57 / 30 before Rooftops step 3's two sleeping cats, Task 6, never merged; 56 / 30 before round two's lamp halo, Task G; 55 / 30 before the beauty pass's sky glow; 57 / 30 before follow-up 2's calmer marks), ceiling unchanged
   ['market', buildMarket, 156, 36], // 2026-11-22: re-measured on purpose for the four new stalls (toys, plants, bric-a-brac, butcher): 139 / 32 merged, +12% (the same ruling); ceilings 280 / 210 / 62000 unchanged. Earlier: measured 98 / 24 after Task 6's rework and review (its clutter, the controller's ruling), +12%; 76 / 23 before; 108 / 24 after step 3's Task 8 (the café front's paint and its chalkboard's contact-shadow box), ceiling unchanged; 110 / 25 with step 4's gate (its body and its bar), re-pinned at +12% (the same ruling)
   ['greenhouse', buildGreenhouse, 77, 7], // Jungle J6 (2026-11-27): the ring added 3 meshes, 1 caster, +188 triangles (71 / 7 merged), under these unchanged ceilings (test/junglegate.test.js); 2026-11-26: milestone G6 (the three rooms) measured 68 / 6 merged (74 / 7 built: the rooms' glass, frames, mist, shafts, butterflies and opening flowers never merge), +12%; milestone G4 measured 38 / 6 merged (44 / 7 built: the return arch's two meshes never merge), +12% (the Farm's and the Market's ruling); G3 measured 36 / 6 merged (42 / 7 built) and set 41 / 7; 33 / 5 at milestone 1 (29 / 4 measured); the plan's gate is about 80 / 40
-  ['lighthouse', buildLighthouse, 33, 11], // 2026-11-28 (beauty pass 2): ROW RAISED ON PURPOSE, meshes 32 -> 33 for the one mesh the moored boats now have (both boats in 'lighthouse:boats', their vertices rocked by the life; casters 11 unchanged); the gulls and the sea fx are the life's own meshes and not counted here. 2026-11-22: milestone 3 measured 28 / 9 merged (26 / 9 at milestone 2, 23 / 9 at milestone 1: the fog bell is two meshes of its own so it can swing), +12% (the Farm's and the Market's ruling); the plan's gate is 70 / 36. Beauty pass 2026-11-23 measured 30 / 10 merged (the cliff faces and the lawn carry the game's own gravel and grass textures, two more merged meshes, one caster more), ceilings unchanged
+  ['lighthouse', buildLighthouse, 34, 11], // 2026-12-09 (LGT-2): ROW RAISED ON PURPOSE, meshes 33 -> 34 for the one InstancedMesh of sea thrift and wind-bent grass ('lighthouse:thrift', noCast, 56 clumps x 27 triangles = 1,512 drawn; casters 11 unchanged). 2026-11-28 (beauty pass 2): ROW RAISED ON PURPOSE, meshes 32 -> 33 for the one mesh the moored boats now have (both boats in 'lighthouse:boats', their vertices rocked by the life; casters 11 unchanged); the gulls and the sea fx are the life's own meshes and not counted here. 2026-11-22: milestone 3 measured 28 / 9 merged (26 / 9 at milestone 2, 23 / 9 at milestone 1: the fog bell is two meshes of its own so it can swing), +12% (the Farm's and the Market's ruling); the plan's gate is 70 / 36. Beauty pass 2026-11-23 measured 30 / 10 merged (the cliff faces and the lawn carry the game's own gravel and grass textures, two more merged meshes, one caster more), ceilings unchanged
 ];
 
 describe('Wave 3.1 — per-area budget as the renderer actually sees it', () => {

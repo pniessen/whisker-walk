@@ -95,7 +95,7 @@
       ],
       "nameKey": "CATALOG.areas.farm.name",
       "region": "suburban",
-      "storyPlace": false,
+      "storyPlace": true,
       "storyRecord": "farm",
       "walksKey": "farm"
     },
@@ -152,9 +152,26 @@
       ],
       "nameKey": "CATALOG.areas.greenhouse.name",
       "region": "urban",
-      "storyPlace": false,
+      "storyPlace": true,
       "storyRecord": "greenhouse",
       "walksKey": "greenhouse"
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "hollow",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/hollow.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
     },
 
     {
@@ -440,6 +457,23 @@
     },
 
     {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "skyreach",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/skyreach.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    },
+
+    {
       "budget": "staged",
       "flag": null,
       "gate": "tele",
@@ -454,8 +488,8 @@
       ],
       "nameKey": "CATALOG.areas.snowville.name",
       "region": "other",
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "snowville",
       "walksKey": "snowville"
     },
 

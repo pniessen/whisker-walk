@@ -598,3 +598,90 @@ describe('the Woods: things to find, climb and race', () => {
     for (const p of course) expect(area.pois).toContain(p);
   });
 });
+
+describe('Woods dusk fireflies (WDS-4): one pooled Points, no mesh, no light', () => {
+  const buildWith = (quality, reducedMotion = false) => {
+    const sc = new THREE.Scene();
+    const a = build(sc, { water: { quality, reducedMotion } });
+    return { sc, a, pts: sc.children.filter((o) => o.isPoints && o.name === 'woods:fireflies') };
+  };
+  const tris = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
+  const meshes = (sc) => { let n = 0; sc.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const count = (sc, test) => { let n = 0; sc.traverse((o) => { if (test(o)) n++; }); return n; };
+  const hi = buildWith('high');
+  const lite = buildWith({ name: 'lite', rung: 5 });
+  const n = (p) => p.geometry.attributes.position.count;
+
+  it('adds exactly one Points and no mesh, light or triangle', () => {
+    expect(hi.pts).toHaveLength(1);
+    expect(lite.pts).toHaveLength(0);
+    expect(meshes(hi.sc)).toBe(meshes(lite.sc));
+    expect(tris(hi.sc)).toBe(tris(lite.sc));
+    expect(count(hi.sc, (o) => o.isLight)).toBe(count(lite.sc, (o) => o.isLight));
+    expect(hi.pts[0].userData).toMatchObject({ noCast: true, noContactShadow: true, noMerge: true });
+  });
+
+  it('has at most 16 homes plus 3 companions, 8 plus 2 on the low tier, none on lite', () => {
+    expect(n(hi.pts[0])).toBe(16 + 3);
+    expect(n(buildWith('low').pts[0])).toBe(8 + 2);
+    expect(n(buildWith({ name: 'low', rung: 3 }).pts[0])).toBe(8 + 2);
+    expect(buildWith({ name: 'bare', rung: 7 }).pts).toHaveLength(0);
+  });
+
+  it('puts the same fireflies in the same places on every build', () => {
+    const again = buildWith('high');
+    expect(Array.from(again.pts[0].geometry.attributes.position.array)).toEqual(Array.from(hi.pts[0].geometry.attributes.position.array));
+    expect(again.pts[0].userData.fireflies.homes).toEqual(hi.pts[0].userData.fireflies.homes);
+  });
+
+  it('keeps every home 1 m or more from every collider and out of the water', () => {
+    for (const h of hi.pts[0].userData.fireflies.homes) {
+      for (const c of hi.a.colliders) expect(Math.hypot(h.x - c.x, h.z - c.z) - c.r, `home ${h.x},${h.z} near ${c.x},${c.z}`).toBeGreaterThanOrEqual(1);
+      for (const w of WOODS_WATERS) expect(waterGap(w, h.x, h.z)).toBeGreaterThan(0);
+    }
+  });
+
+  it('is hidden by day and shown by the dusk look', async () => {
+    expect(hi.pts[0].visible).toBe(false);
+    const { applyDusk } = await import('../src/render/dusk.js');
+    applyDusk({ scene: hi.sc, sun: new THREE.DirectionalLight(), fill: new THREE.HemisphereLight(), areaData: hi.a });
+    expect(hi.pts[0].visible).toBe(true);
+  });
+
+  it('keeps its companions within 6 m of the cat (3.5 m ahead of the camera), steady, wherever she walks', () => {
+    const p = buildWith('high').pts[0]; const f = p.userData.fireflies; const h = f.homes.length;
+    expect(f.companions).toBe(3);
+    for (const [cx, cz, yaw] of [[4, 12, 0], [-20, 30, 2], [30, -10, 4]]) {
+      const cam = new THREE.PerspectiveCamera(); cam.position.set(cx, 3, cz); cam.rotation.set(0, yaw, 0); cam.updateMatrixWorld(true);
+      for (let k = 0; k < 60; k++) f.update(100 + k, cam); // the anchor has eased in
+      const catX = cx - 3.5 * Math.sin(yaw); const catZ = cz - 3.5 * Math.cos(yaw);
+      const pos = p.geometry.attributes.position.array; const col = p.geometry.attributes.color.array;
+      for (let c = 0; c < 3; c++) {
+        const d = Math.hypot(pos[(h + c) * 3] - catX, pos[(h + c) * 3 + 2] - catZ);
+        expect(d).toBeGreaterThan(1); expect(d).toBeLessThan(6);
+        expect(col[(h + c) * 3]).toBeCloseTo(0.9, 5);
+      }
+    }
+  });
+
+  it('leaves the companions where they were under reduced motion, whichever way the camera turns', () => {
+    const p = buildWith('high', true).pts[0]; const f = p.userData.fireflies; const h = f.homes.length;
+    const look = (x, z, yaw) => { const c = new THREE.PerspectiveCamera(); c.position.set(x, 3, z); c.rotation.set(0, yaw, 0); c.updateMatrixWorld(true); return c; };
+    const companions = () => Array.from(p.geometry.attributes.position.array.slice(h * 3));
+    f.update(0, look(4, 12, 0)); const first = companions();
+    for (let c = 0; c < f.companions; c++) expect(Math.hypot(first[c * 3] - 4, first[c * 3 + 2] - 8.5)).toBeLessThan(3); // set ahead of the first camera
+    f.update(0, look(-20, 30, 2));
+    expect(companions()).toEqual(first);
+  });
+
+  it('holds still and glows steady under reduced motion, and drifts otherwise', () => {
+    const p = buildWith('high', true).pts[0];
+    const before = Array.from(p.geometry.attributes.position.array); const glow = Array.from(p.geometry.attributes.color.array);
+    p.userData.fireflies.update(5); p.userData.fireflies.update(50);
+    expect(Array.from(p.geometry.attributes.position.array)).toEqual(before);
+    expect(Array.from(p.geometry.attributes.color.array)).toEqual(glow);
+    expect(Math.min(...glow)).toBeGreaterThan(0);
+    const q = hi.pts[0]; const a0 = Array.from(q.geometry.attributes.position.array); q.userData.fireflies.update(20);
+    expect(Array.from(q.geometry.attributes.position.array)).not.toEqual(a0);
+  });
+});

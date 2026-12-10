@@ -195,7 +195,7 @@ export function createChapter(territory, build, look, lookNow = dryNow, later = 
         afterCamera(dt) { if (scene?.active()) scene.afterCamera(dt); },
         settled() { quiet(); live?.settled?.(); },
         paused() { scene?.dispose(); sceneState = 'shown'; hush?.restore(); water?.show(false); live?.paused?.(); deep?.update(0, { x: 0, z: 0 }, false); },
-        dispose() { gone = true; scene?.dispose(); tellSoFar(null); hush?.restore(); water?.show(false); live?.dispose?.(); },
+        dispose() { gone = true; scene?.dispose(); tellSoFar(null); hush?.restore(); water?.show(false); live?.dispose?.(); deep?.dispose(); },
       };
     },
   };
