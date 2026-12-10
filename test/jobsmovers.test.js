@@ -34,6 +34,22 @@ describe('followMover', () => {
     expect(s.mode).toBe('wait');
     expect(s.x).toBe(x2);
   });
+  it('a cat that keeps rushing it makes it hide twice, then it flies on anyway and reaches the end', () => {
+    const m = mk(); let s = m.init(), hides = 0, prev = s.mode;
+    for (let t = 0; t < 120 && !s.done; t += 0.1) {
+      s = m.step(s, cat({ x: s.x + 1, z: s.z, running: true }), 0.1);
+      if (s.mode === 'hide' && prev !== 'hide') hides++;
+      prev = s.mode;
+    }
+    expect(s.done).toBe(true);
+    expect(hides).toBeGreaterThanOrEqual(2);
+  });
+  it('after 20 s of waiting without moving on, it flies on when she comes near, even running', () => {
+    const m = mk(); let s = run(m, m.init(), cat({ x: 40 }), 21);
+    expect(s.calm).toBe(true);
+    s = m.step(s, cat({ x: 1, running: true }), 0.1);
+    expect(s.mode).toBe('go');
+  });
   it('is lost after more than 6 s beyond lag, not before', () => {
     const m = mk(); let s = m.step(m.init(), cat({ x: 1 }), 0.1);
     s = run(m, s, cat({ x: 30 }), 5.5);

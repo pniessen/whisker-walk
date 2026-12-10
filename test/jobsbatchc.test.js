@@ -310,6 +310,18 @@ describe('batch C: nothing is ever lost', () => {
     expect(r.job.done).toBe(true);
     r.job.dispose();
   });
+  it('kingfisher: a child who runs the whole way (the zoomies from holding the arrows) sends it off, but it still flies on to the end and the wade works', () => {
+    const r = rig('river-kingfisher');
+    r.frames(1);
+    goTo(r, 1);
+    rush(r);
+    playStep(r, 3.5 * 1.55);
+    expect(index(r)).toBe(2);
+    calm(r);
+    r.at(-13, 0, -29.7); r.player.water = 'wade'; r.frames(10);
+    expect(r.job.done).toBe(true);
+    r.job.dispose();
+  });
   it('dragonfly: a wrong stone shows the order again, and the right order still works; the flies show the order by sight', () => {
     const r = rig('river-dragonfly');
     r.frames(1);

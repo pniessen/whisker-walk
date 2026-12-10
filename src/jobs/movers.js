@@ -9,7 +9,7 @@
 /** @typedef {import('../types/jobs.js').MoverCat} MoverCat */
 
 // A long frame (a hitch, a tab resume) counts as at most this long.
-/** @typedef {{ x: number, z: number, i: number, mode: string, hideLeft: number, hideTo: XZ | null, started: boolean, beyond: number, lost: boolean, done: boolean, stopLeft: number }} FollowState */
+/** @typedef {{ x: number, z: number, i: number, mode: string, hideLeft: number, hideTo: XZ | null, started: boolean, beyond: number, lost: boolean, done: boolean, stopLeft: number, hides: number, idle: number, calm: boolean }} FollowState */
 /** @typedef {{ x: number, z: number, mode: string, done: boolean, started: boolean, v: number, crumbs: XZ[] }} LeadState */
 /** @typedef {{ x: number, z: number, i: number, mode: string, caught: boolean }} FleeState */
 export const MAX_DT = 0.1;
@@ -23,7 +23,9 @@ function toward(/** @type {number} */ x, /** @type {number} */ z, /** @type {num
   return { x: x + (tx - x) * k, z: z + (tz - z) * k, arrived: false };
 }
 
-export const FOLLOW = Object.freeze({ HIDE_FOR: 3, HIDE_SPEED: 2, LOST_AFTER: 6, ARRIVE: 0.05 });
+// CALM_HIDES / CALM_IDLE: a bird that has hidden twice on one leg, or waited this many seconds without moving on (hiding counts), stops reading a rush as a
+// rush until it has flown to its next perch, so a child who holds the arrows (the zoomies charge after 1.5 s) is never stuck (River playtest, 2026-12-10).
+export const FOLLOW = Object.freeze({ HIDE_FOR: 3, HIDE_SPEED: 2, LOST_AFTER: 6, ARRIVE: 0.05, CALM_HIDES: 2, CALM_IDLE: 20 });
 // A lead follower keeps pace with the cat at ANY speed (the owner's Woods playtest, 2026-12-06: the kitten fell behind a cat at a normal walk). Once it has
 // started, it follows up to CATCH_UP metres behind, at CHASE times her current speed plus a little (never slower than its own `speed`, never faster than
 // MAX_SPEED); only beyond CATCH_UP does it stand and call (`call` mode) until she comes back. `cat.speed` is her real m/s (live.js); a caller without
@@ -37,13 +39,14 @@ export function followMover(/** @type {{ path: (XZ & { stop?: number })[], wake?
   const last = path.length - 1;
   return {
     init() {
-      return /** @type {FollowState} */ ({ x: path[0].x, z: path[0].z, i: Math.min(1, last), mode: 'wait', hideLeft: 0, hideTo: null, started: false, beyond: 0, lost: false, done: last <= 0 });
+      return /** @type {FollowState} */ ({ x: path[0].x, z: path[0].z, i: Math.min(1, last), mode: 'wait', hideLeft: 0, hideTo: null, started: false, beyond: 0, lost: false, done: last <= 0, hides: 0, idle: 0, calm: false });
     },
     step(/** @type {FollowState} */ s, /** @type {MoverCat} */ cat, /** @type {number} */ dt) {
       dt = Math.min(dt, MAX_DT);
       if (s.done) return { ...s };
       const n = { ...s };
       const d = dist(s.x, s.z, cat.x, cat.z);
+      if (s.mode !== 'go') { n.idle = s.idle + dt; if (n.idle >= FOLLOW.CALM_IDLE) n.calm = true; }
       if (s.mode === 'hide') {
         if (s.hideTo) {
           const m = toward(s.x, s.z, s.hideTo.x, s.hideTo.z, speed * FOLLOW.HIDE_SPEED * dt);
@@ -55,11 +58,11 @@ export function followMover(/** @type {{ path: (XZ & { stop?: number })[], wake?
         }
         return n;
       }
-      if (cat.running && d <= wake) {
+      if (cat.running && d <= wake && !s.calm) {
         // a rush: run to the nearest hide and keep still there
         let best = /** @type {{ x: number, z: number } | null} */ (null), bd = Infinity;
         for (const h of hides) { const hd = dist(s.x, s.z, h.x, h.z); if (hd < bd) { bd = hd; best = h; } }
-        if (best) { n.mode = 'hide'; n.hideTo = { x: best.x, z: best.z }; n.hideLeft = FOLLOW.HIDE_FOR; n.beyond = 0; return n; }
+        if (best) { n.mode = 'hide'; n.hideTo = { x: best.x, z: best.z }; n.hideLeft = FOLLOW.HIDE_FOR; n.beyond = 0; n.hides = s.hides + 1; if (n.hides >= FOLLOW.CALM_HIDES) n.calm = true; return n; }
         n.mode = 'wait';
         return n;
       }
@@ -68,9 +71,9 @@ export function followMover(/** @type {{ path: (XZ & { stop?: number })[], wake?
       if (d <= reach) {
         const tgt = path[s.i];
         const m = toward(s.x, s.z, tgt.x, tgt.z, speed * dt);
-        n.x = m.x; n.z = m.z; n.mode = 'go'; n.started = true; n.beyond = 0;
+        n.x = m.x; n.z = m.z; n.mode = 'go'; n.started = true; n.beyond = 0; n.idle = 0;
         if (m.arrived) {
-          if (s.i >= last) n.done = true; else { n.i = s.i + 1; if (/** @type {number} */ (tgt.stop) > 0) n.stopLeft = /** @type {number} */ (tgt.stop); }
+          if (s.i >= last) n.done = true; else { n.i = s.i + 1; n.hides = 0; n.calm = false; if (/** @type {number} */ (tgt.stop) > 0) n.stopLeft = /** @type {number} */ (tgt.stop); }
         }
       } else {
         n.mode = 'wait';
