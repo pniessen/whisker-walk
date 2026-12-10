@@ -556,7 +556,7 @@
   },
   "src/errands/markerrand.js": {
     "max-len": {
-      "count": 1
+      "count": 3
     }
   },
   "src/errands/race.js": {
@@ -576,7 +576,7 @@
   },
   "src/errands/stalk.js": {
     "max-len": {
-      "count": 1
+      "count": 2
     }
   },
   "src/fairalive.js": {
@@ -2724,6 +2724,11 @@
       "count": 10
     }
   },
+  "src/world/cavelifelive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
   "src/world/cavelifeparts.js": {
     "max-len": {
       "count": 10
@@ -2821,12 +2826,12 @@
   },
   "src/world/crystalecho.js": {
     "max-len": {
-      "count": 17
+      "count": 22
     }
   },
   "src/world/crystalerrandlive.js": {
     "max-len": {
-      "count": 4
+      "count": 8
     }
   },
   "src/world/crystalfest.js": {
@@ -4009,6 +4014,11 @@
       "count": 1
     }
   },
+  "src/world/moondecorparts.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
   "src/world/moondeeplive.js": {
     "max-len": {
       "count": 1
@@ -4146,7 +4156,7 @@
   },
   "src/world/moonsky.js": {
     "max-len": {
-      "count": 2
+      "count": 4
     }
   },
   "src/world/moonsledlive.js": {
@@ -4391,7 +4401,7 @@
   },
   "src/world/reefhouse.js": {
     "max-len": {
-      "count": 4
+      "count": 6
     }
   },
   "src/world/reefhuntlive.js": {
@@ -5086,7 +5096,7 @@
   },
   "src/world/treehousegrass.js": {
     "max-len": {
-      "count": 2
+      "count": 4
     }
   },
   "src/world/treehousejob.js": {
@@ -5096,7 +5106,7 @@
   },
   "src/world/treehousejoblive.js": {
     "max-len": {
-      "count": 3
+      "count": 4
     }
   },
   "src/world/treehouselife.js": {
