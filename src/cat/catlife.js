@@ -13,6 +13,7 @@ import { askPet } from './askpet.js';
 import { whiskerLife } from './whiskerlife.js';
 import { swimLook } from './swimpose.js';
 import { sitMove } from './sitdown.js';
+import { kneadLook } from './knead.js';
 
 /** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
 export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
@@ -22,6 +23,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   tailLife(cat, state, t, moveSpeed, reducedMotion);
   askPet(cat, state, t, reducedMotion); // the sitting cat that asks to be petted tilts her head and lifts a paw (cat/askpet.js)
   whiskerLife(cat, state, t, reducedMotion); // the whiskers fan forward to sniff and stalk, lie back when scared (cat/whiskerlife.js)
+  kneadLook(cat, state, t, reducedMotion); // a cat just lain down for a nap makes biscuits first (cat/knead.js)
   sitMove(cat, state, t, moveSpeed, reducedMotion); // last: it draws the change between standing and sitting over the pose
 }
 
