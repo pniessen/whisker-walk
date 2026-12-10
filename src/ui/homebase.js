@@ -25,7 +25,6 @@ export { showEditionTitle } from './homerender.js';
 // Start's alone). visits comes from the save, so it is coerced to a whole
 // number before it reaches innerHTML.
 /** @param {unknown} visits */
-/** @param {unknown} visits */
 export function visitBadgeHtml(visits) {
   const n = Math.floor(asFiniteNonNeg(visits, 0));
   if (n < 1) return '';
@@ -84,7 +83,7 @@ export function createHomeBase({ players = /** @type {{ raw: Storage, saveKey: s
     || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const homeVisible = () => !root.classList.contains('hidden');
   const P = { players, progression, album, onStartWalk, rooms, sync, onlineDelete, cloud, settings, onSettingsChange, onTvChange, onVisitDen, onOpenDen, colonySync, myId, toast, onCelebrate, onBirthdaySong, onAudioWake, onCardsClosed, canBuzz, nearby, metPlayers, getIsTouch, reload, family, onWordsChange, onMapSound, met, root, reducedNow, homeVisible };
-  const H = Object.create(null); // the parts add their functions here (untyped: it is a table filled by name)
+  const H = Object.create(null); // the parts add their functions here (untyped: filled by name; test/homefiles.test.js checks every name used on H is registered by some part)
   const ctx = { P, S, H };
   for (const make of [createHomeFlair, createHomeColony, createHomeCloudSheets, createHomeSettingsView, createHomeCards, createHomeNearby, createHomeMoments, createHomeNav, createHomeMenu, createHomeRender]) make(ctx);
 

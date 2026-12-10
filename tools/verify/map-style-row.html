@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings: map style row</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/src/style.css">
+<style>body{margin:0;background:#fdf6e7}</style></head>
+<body><div id="app" style="padding:12px;max-width:420px"></div>
+<script type="module">
+// The Settings rows around the map ones, before and after the Map style row: /tools/verify/map-style-row.html?after=1 (needs `npm run dev`).
+const { settingsSwitchHtml } = await import('/src/ui/screencards.js');
+const after = new URLSearchParams(location.search).get('after') === '1';
+const style = new URLSearchParams(location.search).get('style') || 'diorama';
+document.getElementById('app').innerHTML = `<section class="settings-section"><h2>Settings ⚙️</h2><div class="settings-grid">
+<label class="settings-row settings-quality"><span class="settings-label">Map</span><select id="set-map-mode"><option selected>North up</option><option>Turns with me</option></select></label>
+${settingsSwitchHtml('set-walk-map', true, 'Walk-around map')}
+${after ? `<label class="settings-row settings-quality"><span class="settings-label">Map style</span><select id="set-map-style"><option value="diorama"${style === 'board' ? '' : ' selected'}>Diorama</option><option value="board"${style === 'board' ? ' selected' : ''}>Board</option></select></label>` : ''}
+${settingsSwitchHtml('set-show-tips', true, 'Show tips')}
+${settingsSwitchHtml('set-zoom-buttons', false, 'Zoom buttons on screen')}
+</div></section>`;
+window.__shot = (name) => name;
+window.__ready = true;
+</script></body></html>
