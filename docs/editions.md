@@ -14,7 +14,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | android | 0 | 21 | 0 |
 | board | 0 | 21 | 0 |
 | family | 0 | 23 | 0 |
-| swift | 33 | 0 | 4 |
+| swift | 37 | 0 | 4 |
 
 ## All entries
 
@@ -34,6 +34,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | place-reef | ?reef (on; ?reef=0 turns it off) | on | on | on | on | on | on |
 | place-moon | ?moon (on; ?moon=0 turns it off) | on | on | on | on | on | on |
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
+| world-hollow | ?hollow (off; ?hollow=1 starts a solo walk there (a dev switch, not in the menu)) | flag | flag | flag | flag | flag | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | place-jungle | ?jungle (on; ?jungle=0 turns it off) | on | on | on | on | on | on |
 | place-docks |  | on | on | on | on | on | on |
@@ -67,7 +68,9 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | splash-3d | ?splash (off) | flag | flag | flag | flag | flag | na |
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
-| map-style | ?mapstyle (diorama; ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
+| map-list-first | ?maplist (off; ?maplist=first turns it on for that page) | flag | flag | flag | flag | flag | missing |
+| map-style | ?mapstyle (diorama; the Settings row "Map style" or ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
+| map-locks | ?maplocks (all; ?maplocks=next or ?maplocks=hidden tries the others (remembered per device)) | on | on | on | on | on | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
@@ -77,7 +80,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | mochi-arc | ?mochi (on; ?mochi=0 turns it off) | on | on | on | on | on | on |
 | role-quests | ?rolequests (off) | flag | flag | flag | flag | flag | missing |
 | jobs | ?jobs ?jobdev (on; ?jobs=0 turns them off; ?jobdev picks one for a test) | on | on | on | on | on | on |
-| cue-language | ?cues (off) | flag | flag | flag | flag | flag | missing |
+| cue-language | ?cues (on) | on | on | on | on | on | missing |
 | needs-two | ?needstwo (off) | flag | flag | flag | flag | flag | missing |
 | errands-marlo-pip |  | on | on | on | on | on | differs (owner chose errands open to every cat, not only the story cat) |
 | errands-one-list |  | on | on | on | on | on | differs (the Swift edition keeps its own goals box and pause menu) |
@@ -95,11 +98,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | wardrobe |  | on | on | on | on | on | on |
 | cat-body |  | on | on | on | on | on | on |
 | clans |  | on | on | on | on | on | on |
-| flow-fights | ?flow (off; ?flow=1 turns it on for one page load, never saved) | flag | flag | flag | flag | flag | missing |
+| flow-fights | ?flow (on; Settings 'Fights: Buttons' (per device) or ?flow=0 gives the panel, ?flow=1 the dance) | on | on | on | on | on | missing |
 | rival-patrols-strays |  | on | on | on | on | on | missing |
 | series-switch |  | on | on | on | on | on | on |
 | seasons |  | on | on | on | on | on | missing |
 | weather-time | ?holiday ?night (real calendar and clock; ?holiday and ?night pin them for a test) | on | on | on | on | on | on |
+| dadShowSigns | build:__DAD_SHOW_SIGNS__ (on; set an edition to off here to leave them out of its build) | on | on | on | on | on | missing |
 | music |  | on | on | on | on | on | on |
 | music-two | ?music2 (off) | flag | flag | flag | na | flag | na |
 | haptics |  | on | on | on | na | na | on |

@@ -180,7 +180,7 @@ export function setupIntruders(active, areaData, areaId, audio, camera, cat, cla
     onScarsChanged,
   });
   const ownedMovesNow = () => progression.ownedMoves();
-  const rankNow = () => ownRole(progression.state)?.role; // read at each fight: the ?flow=1 combo is for a cat past kit
+  const rankNow = () => ownRole(progression.state)?.role; // read at each fight: the dance's combo is for a cat past kit
   // The clan fight (Part 2, Task 4): only at home, over these intruders. It
   // is given no progression; it stands only on the clan cats' own ground
   // (ruling R3). The sheet's buttons and keys call back into it.
@@ -190,7 +190,7 @@ export function setupIntruders(active, areaData, areaId, audio, camera, cat, cla
       onFight: () => session.clanFight.startFight(),
       onBackOff: () => session.clanFight.backOff(),
       onMove: (/** @type {string} */ m) => session.clanFight.answer(m),
-      player, camera, // the ?flow=1 trial reads the stick and floats its icon
+      player, camera, buttons: session.fightButtons, // the dance reads the stick and floats its icon
     }),
     audio, fx: session.fx, hud, log, areaId, walkStamp, playerId: pid,
     playerSpecial: PERSONALITIES[/** @type {keyof typeof PERSONALITIES} */ (cat.userData.breed)]?.special, playerStars: cat.userData.stars,

@@ -3,12 +3,12 @@
 //   public/icon.svg, favicon.svg, logo-header.svg, ios/AppIcon.svg   (copies, adjusted)
 //   public/icon-192.png, icon-512.png, icon-maskable-512.png, favicon-32.png and the iOS AppIcon-1024.png
 // Uses the headless shell or Chrome (no packages). Usage: node scripts/make-icons.mjs [--chrome <path>]
-import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, copyFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pickChrome } from './chromepath.mjs';
+import { runBrowser } from './browserclose.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const chromeAt = process.argv.indexOf('--chrome');
@@ -38,13 +38,13 @@ export function headerSvg(src) {
   return src.replace(/<rect x="[^"]*" y="[^"]*" width="[^"]*" height="[^"]*" fill="#1c2431"\/>\n/, '');
 }
 
-function render(svgText, size, out, dir) {
+async function render(svgText, size, out, dir) {
   const html = join(dir, `${size}-${Math.random().toString(36).slice(2)}.html`);
   writeFileSync(html, `<style>html,body{margin:0;background:transparent}svg{display:block;width:${size}px;height:${size}px}</style>${svgText}`);
   const shot = join(dir, `shot-${size}-${out.length}.png`);
-  const r = spawnSync(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--default-background-color=00000000',
-    `--user-data-dir=${join(dir, 'profile')}`, `--window-size=${size},${size}`, `--screenshot=${shot}`, `file://${html}`], { encoding: 'utf8' });
-  if (r.error || !existsSync(shot)) throw new Error('Chrome failed: ' + (r.error || r.stderr));
+  const r = await runBrowser(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--default-background-color=00000000',
+    `--user-data-dir=${join(dir, 'profile')}`, `--window-size=${size},${size}`, `--screenshot=${shot}`, `file://${html}`], { stdio: ['ignore', 'ignore', 'pipe'] });
+  if (!existsSync(shot)) throw new Error('Chrome failed: ' + r.stderr);
   copyFileSync(shot, out);
 }
 
@@ -58,11 +58,11 @@ writeFileSync(join(root, 'ios/AppIcon.svg'), appIcon);
 
 const dir = mkdtempSync(join(tmpdir(), 'icons-'));
 try {
-  render(icon, 192, join(root, 'public/icon-192.png'), dir);
-  render(icon, 512, join(root, 'public/icon-512.png'), dir);
-  render(maskableSvg(icon), 512, join(root, 'public/icon-maskable-512.png'), dir);
-  render(face, 32, join(root, 'public/favicon-32.png'), dir);
-  render(appIcon, 1024, join(root, 'ios/WhiskerWalk/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png'), dir);
+  await render(icon, 192, join(root, 'public/icon-192.png'), dir);
+  await render(icon, 512, join(root, 'public/icon-512.png'), dir);
+  await render(maskableSvg(icon), 512, join(root, 'public/icon-maskable-512.png'), dir);
+  await render(face, 32, join(root, 'public/favicon-32.png'), dir);
+  await render(appIcon, 1024, join(root, 'ios/WhiskerWalk/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png'), dir);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

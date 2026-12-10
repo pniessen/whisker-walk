@@ -116,6 +116,7 @@ const FIELDS = [
   ['birthday', "late (walk.js): her birthday party on the island (world/birthdaygathering.js), or null"],
   ['birthdayVisit', 'late (walk.js): a birthday walk in a place she has not opened, so endWalk counts no walk there'],
   ['intruders', 'late (walk.js): a neighbouring territory\'s cat crossing this one, or NO_INTRUDERS'],
+  ['fightButtons', 'walk.js: Settings "Fights: Buttons", read before the fights are built'],
   ['clanFight', 'late (walk.js): the territory fight / border-patrol fight, or NO_CLAN_FIGHT'],
   ['awayFights', "late (walk.js): the walk's book of away fights with the roaming cats (awayfights.js), or null"],
   ['rival', "late (walk.js): the rival's border and its patrol, or NO_RIVAL"],
