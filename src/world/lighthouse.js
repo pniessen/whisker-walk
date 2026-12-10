@@ -19,6 +19,8 @@ import { withLocalUuids } from './localuuids.js';
 import { createWater, WATER_TUNING } from '../render/water.js';
 import { addSeaShine } from './lighthouseshine.js';
 import * as P from './lighthouseplan.js';
+import { solidWalls } from './solidwalls.js';
+import { lighthouseSolids } from './lighthousesolid.js';
 import * as K from './lighthouseparts.js';
 import { drawBeauty } from './lighthousebeauty.js';
 import { drawDetail } from './lighthousedetail.js';
@@ -130,7 +132,7 @@ export function build(scene, { water = {}, wind, season, hour } = /** @type {any
       name: plan.name,
       bounds: plan.bounds,
       spawn: plan.spawn,
-      colliders: plan.colliders,
+      colliders: solidWalls(plan.colliders, lighthouseSolids()),
       waters: plan.waters,
       waterFx: [seaEast, seaWest],
       perches: named(plan.perches, PERCH_WORDS, (o) => o.label),

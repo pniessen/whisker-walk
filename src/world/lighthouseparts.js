@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial, tileMetres } from '../render/materials.js';
 import { hash01 } from './builder.js';
 import * as P from './lighthouseplan.js';
+import { lampKerb } from './lighthousekerb.js';
 import { seasonData } from './lighthouseseason.js';
 
 // A golden-hour palette. The colours are authored for the evening look (a warm low sun), so
@@ -949,8 +950,7 @@ export function drawLampRoom(/** @type {ReturnType<typeof createKit>} */ kit, /*
   const topY = LR.roof;
   const drumTop = Y1 + 0.45; // a low kerb: the follow camera looks down 26 degrees, and a higher one would hide her inside
   // the drum and its sill, the door's jambs
-  put('stone', M.stone, paint(arcCyl(LR.r + 0.12, LR.r + 0.12, Y1, drumTop, from, span, 28), COL.stone));
-  put('stone', M.stone, paint(arcCyl(LR.r + 0.2, LR.r + 0.2, drumTop, drumTop + 0.1, from, span, 28), shade(COL.stone, 0.88)));
+  for (const [g, hex] of lampKerb(Y1, drumTop, from, span)) put('stone', M.stone, paint(g, hex === 'sill' ? shade(COL.stone, 0.88) : COL.stone));
   for (const sgn of [-1, 1]) {
     const q = polar(LR.door + sgn * half, LR.r + 0.05);
     put('paint', M.paint, bx(q.x - 0.1, q.x + 0.1, Y1, topY, q.z - 0.1, q.z + 0.1, COL.red));

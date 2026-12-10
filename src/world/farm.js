@@ -1,4 +1,5 @@
 import * as b from './builder.js';
+import { solidWalls } from './solidwalls.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { addTrails } from './pathribbon.js';
 import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
@@ -463,7 +464,12 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   const jobFlags = { quiet: false, nest: false };
   return {
     name: 'Appletree Farm',
-    colliders,
+    // the shut buildings' drawn footprints (blockRect's circles let her head cut the corners)
+    colliders: solidWalls(colliders, [
+      { x0: BARN_AT.x - BARN.w / 2, x1: BARN_AT.x + BARN.w / 2, z0: BARN_AT.z - BARN.d / 2, z1: BARN_FRONT, y1: BARN.loft - 0.5 },
+      { x0: shedFront, x1: 20.5, z0: 0.5, z1: 6.5, y1: 2 },
+      { x0: shedFront, x1: 20.5, z0: 9.5, z1: 15.5, y1: 2 },
+    ]),
     bounds: { ...FARM_BOUNDS },
     spawn: { x: SPAWN.x, z: SPAWN.z },
     boxes,

@@ -11,7 +11,7 @@ import {
   ALLEY_LAMP, BIN_2, BIN_3, BIN_BAGS, ALLEY_CRATES, ALLEY_CLUTTER, ALLEY_CHANNEL, YARD, YARD_WALLS, WASHING_POSTS,
   VANE, VANE_TIP, TELESCOPE, GARDEN, SKYLIGHT, TELESCOPE_CRATE, ROOFS_DISCOVERIES, STREETS, PAVEMENT, STREET_LAMPS, BUS,
   ROOFS_PERCHES, ROOFS_WIND, SMOKE_POTS, ROOFS_SLEEPERS, SLEEPER_SILL,
-} from './roofsplan.js';
+} from './roofsplan.js'; import { solidWalls } from './solidwalls.js'; import { roofsSolids } from './roofssolid.js';
 import { STEP_MAX } from '../ground.js';
 import { createRoofsLife, mixHex } from '../roofslife.js';
 import { DRAWN_ID, ROOFS_BIRDS, flockPerches, perchIndex, roofsCritterSpawns } from './roofsflock.js';
@@ -598,7 +598,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water, wind } = /** @t
 
     const record = {
       name: 'The Rooftops',
-      colliders: ROOFS_COLLIDERS.map((c) => ({ ...c })),
+      colliders: solidWalls(ROOFS_COLLIDERS.map((c) => ({ ...c })), roofsSolids()),
       bounds: { ...ROOFS_BOUNDS },
       spawn: { x: ROOFS_SPAWN.x, z: ROOFS_SPAWN.z },
       boxes: [],
