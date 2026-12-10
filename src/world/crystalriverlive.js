@@ -24,14 +24,21 @@ export const SEAT_FRAME = Object.freeze({ camOut: 0.12, camUp: 0.2, camEase: 2.4
 export const FALL_SIGHT = 16; // she has "seen the falls" within this many metres of the sheet
 const BOARD_DWELL = 1.5; // a rider's wait at the dock after she sits down
 
+/** @typedef {{ cat: THREE.Object3D, perched?: unknown, perchHold?: unknown, idleTime?: number, leaping?: boolean, fair?: (Record<string, unknown> & { riding?: unknown }) | null }} RiverSession */
+/** @typedef {{ perchY?: number, inputActive?: boolean, inputDirection(): { x: number, z: number } }} RiverPlayer */
+/** @typedef {{ cat: THREE.Object3D, player: RiverPlayer, session: RiverSession }} RiverFrame */
+/** @typedef {{ scene: THREE.Scene, ground?: { y: (x: number, z: number) => number } | null, player?: RiverPlayer | null, reducedMotion?: boolean, tier?: { name?: string, shadows?: boolean, rung?: number } | null, progression?: { recordSighting?: (id: string) => unknown } | null }} RiverCtx */
 // createRiverLive(ctx) -> { promptAt, interact, update, hooks, install, state, credit, dispose }
 // ctx: { scene, ground, colliders, player, reducedMotion, tier, progression }
+/** @param {RiverCtx} ctx */
 export function createRiverLive(ctx) {
   const { scene, reducedMotion = false, player: ctxPlayer = null } = ctx;
   const ground = ctx.ground;
+  /** @param {number} x @param {number} z */
   const gy = (x, z) => (ground ? ground.y(x, z) : 0);
   const low = !!ctx.tier && (ctx.tier.name === 'low' || ctx.tier.shadows === false || (ctx.tier.rung ?? 0) >= 3);
-  const objs = [];
+  /** @type {THREE.Object3D[]} */ const objs = [];
+  /** @template {THREE.Object3D} T @param {T} o @returns {T} */
   const add = (o) => { scene.add(o); objs.push(o); return o; };
 
   add(D.drawWater());
@@ -60,8 +67,8 @@ export function createRiverLive(ctx) {
 
   let ride = createPathRide(R.BOAT_PATH, R.BOAT_SPEC, R.STOPS[0].s - 6);
   let riding = false;
-  let hookSession = /** @type {{ cat?: unknown, perched?: unknown, perchHold?: unknown, fair?: unknown } | null} */ (null);
-  let hookOrig = /** @type {unknown} */ (null);
+  let hookSession = /** @type {RiverSession | null} */ (null);
+  let hookOrig = /** @type {RiverSession['fair']} */ (null);
   let installed = false;
   let ticked = false;
   let want = /** @type {ReturnType<typeof decide> | null} */ (null);
@@ -76,8 +83,10 @@ export function createRiverLive(ctx) {
   const seatRec = { x: 0, z: 0, y: /** @type {number} */ (R.BOAT.seatY), yaw: 0, pose: 'requestPet', ride: false };
   const before = { x: 0, y: 0, z: 0 };
   const pos = { x: 0, z: 0 };
+  /** @param {{ x: number, z: number }} a @param {{ x: number, z: number }} b */
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+  /** @param {{ x: number, z: number }} out */
   const seatWorld = (out) => {
     // the back bench: 0.3 m behind the boat's middle
     out.x = ride.x - Math.sin(ride.heading) * 0.3;
@@ -85,6 +94,7 @@ export function createRiverLive(ctx) {
     return out;
   };
 
+  /** @param {number} t */
   function place(t) {
     const bob = reducedMotion ? 0 : 0.02 * Math.sin(t * 1.7);
     boat.group.position.set(ride.x, gy(ride.x, ride.z) + R.WATER_LIFT + bob, ride.z);
@@ -92,6 +102,7 @@ export function createRiverLive(ctx) {
     boat.halo.material.opacity = reducedMotion ? 0.5 : 0.45 + 0.1 * Math.sin(t * 2.3);
   }
 
+  /** @param {number} t */
   function animate(t) {
     // the flow's dashes ride the centreline at 0.9 m/s (still under reduced motion)
     for (let i = 0; i < D.DASHES; i++) {
@@ -118,6 +129,7 @@ export function createRiverLive(ctx) {
   const seatAt = () => { seatWorld(aim); aim.y = gy(aim.x, aim.z) + Math.max(0.05, R.BOAT.seatY + R.WATER_LIFT); return aim; };
 
   // ---- the walk's hooks (session.fair) ---------------------------------------------------------------------------------------
+  /** @param {THREE.Object3D} cat @param {RiverPlayer} player @param {RiverSession} session */
   function seatCat(cat, player, session) {
     seatWorld(pos);
     seatRec.x = pos.x;
@@ -132,9 +144,11 @@ export function createRiverLive(ctx) {
     session.idleTime = 0;
   }
 
+  /** @param {RiverSession | null | undefined} session */
   const blocked = (session) => !!(session?.perched || session?.leaping);
 
   // she leaps in (game/rideleap.js); the boat waits for her (step() holds it) and goes on once she has landed
+  /** @param {THREE.Object3D} cat @param {RiverPlayer} player @param {RiverSession} session */
   function board(cat, player, session) {
     leap.begin({ cat, player, session }, { to: seatAt, land: () => {
       riding = true;
@@ -145,6 +159,7 @@ export function createRiverLive(ctx) {
     } });
   }
 
+  /** @param {THREE.Object3D} cat @param {RiverPlayer} player @param {RiverSession} session @param {typeof R.HOP_SPOTS} spots */
   function getOut(cat, player, session, spots = R.HOP_SPOTS) {
     const to = hopOffSpot(ride, spots);
     riding = false;
@@ -156,6 +171,7 @@ export function createRiverLive(ctx) {
     leap.begin({ cat, player, session }, { to: () => down }, true); // and a jump down, the same way
   }
 
+  /** @param {number} dt @param {number} t @param {THREE.Object3D} cat @param {RiverPlayer} player @param {RiverSession} session */
   function step(dt, t, cat, player, session) {
     let input = /** @type {{ fwd: number, side: number } | null} */ (null);
     if (riding && player?.inputActive) {
@@ -180,6 +196,7 @@ export function createRiverLive(ctx) {
   }
 
   const hooks = {
+    /** @param {number} dt @param {number} t @param {RiverFrame} frame */
     update(dt, t, { cat, player, session }) {
       if (!installed) return;
       ticked = true;
@@ -191,6 +208,7 @@ export function createRiverLive(ctx) {
       step(dt, t, cat, player, session);
       if (!riding && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; handback.ease(camera, cat.position, camW); }
     },
+    /** @param {number} dt @param {number} t @param {{ session: RiverSession }} frame */
     late(dt, t, { session }) {
       if (!riding) return;
       if (session.perched !== seatRec) session.perched = seatRec;
@@ -208,6 +226,7 @@ export function createRiverLive(ctx) {
     dispose() {},
   };
 
+  /** @param {RiverSession} session */
   function install(session) {
     if (installed || !session) return;
     hookSession = session;
@@ -216,6 +235,7 @@ export function createRiverLive(ctx) {
     installed = true;
   }
 
+  /** @param {{ x: number, z: number } | null | undefined} catPos */
   function decide(catPos) {
     if (!catPos) return null;
     if (riding) return { kind: 'off', line: phrase('crystal.wc.boat.off') };
@@ -229,6 +249,7 @@ export function createRiverLive(ctx) {
     hooks,
     install,
     get state() { return { riding, camW, x: ride.x, z: ride.z, s: ride.s, v: ride.v, stop: ride.stop, dwell: ride.dwell }; },
+    /** @param {{ x: number, z: number } | null | undefined} catPos */
     promptAt(catPos) {
       want = decide(catPos);
       return want ? want.line : null;
@@ -241,6 +262,7 @@ export function createRiverLive(ctx) {
       return w.kind;
     },
     credit() { return null; }, // wing C's partner events are the forge's and the pads' (later milestones)
+    /** @param {number} dt @param {number} t @param {{ x: number, z: number } | null | undefined} catPos @param {THREE.Camera | null | undefined} cam @param {RiverSession | null | undefined} session */
     update(dt, t, catPos, cam, session) {
       const d = dt > 0 ? dt : 0;
       clock += d;

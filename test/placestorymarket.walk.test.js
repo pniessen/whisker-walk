@@ -2,7 +2,7 @@
 // lunch, the flag, the collar, a walk begun again, rooms, the stallholders' manners, and what it draws.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
+import { walkHarness, areas, fakeDocument, anything } from './helpers/walkharness.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
 import { createInteractions } from '../src/game/interactions.js';
 import { createInteractActions } from '../src/game/interactactions.js';
@@ -28,7 +28,8 @@ beforeAll(async () => {
 beforeEach(() => { globalThis.document = fakeDocument(); });
 afterEach(() => { delete globalThis.document; });
 
-const atMarket = (save = () => {}) => walkHarness({
+const atMarket = (save = () => {}, audio = undefined) => walkHarness({
+  audio,
   save: (p) => { p.addPoints(9999); p.state.unlocked.areas.push('market'); p.setArea('market'); save(p); },
 });
 
@@ -287,6 +288,27 @@ describe('the story, played through', () => {
     }
     b.offerAt('toys');
     expect(b.held()).toBe('short ribbon');
+    b.end();
+  }, 90_000);
+
+  it('the cheese seller eats his lunch once she has gone off: the plate turns to crumbs and a small tick sounds for each of three bites', () => {
+    const ticks = { n: 0 };
+    const b = bot(atMarket(() => {}, anything({ tick: () => { ticks.n++; } })));
+    toKeys(b, 'ribbon');
+    fitKey(b);
+    b.take('wedge', 'thick wedge');
+    b.offerAt('butcher');
+    b.go(offerSpot('cheese'));
+    b.frames(0.5);
+    expect(b.session.scene.getObjectByName('marketStory:cheese').children[0].name).toBe('marketStory:want:lunch');
+    b.go({ x: 0, z: 6 });
+    expect(b.rec().flags & FLAG.LUNCH).toBeTruthy();
+    expect(b.session.scene.getObjectByName('marketStory:cheese').children[0].name).toBe('marketStory:want:crumbs');
+    expect(ticks.n).toBe(1); // the first bite
+    b.frames(3);
+    expect(ticks.n).toBe(3);
+    b.frames(2);
+    expect(ticks.n).toBe(3); // and he is done
     b.end();
   }, 90_000);
 

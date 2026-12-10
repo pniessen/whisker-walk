@@ -1,8 +1,7 @@
 # One paw sink worth wanting (design, owner decision needed)
 
 Status: DECIDED by the owner on 2026-12-06 (see section 5); approach C is built in the pull request "Den cats' wishes and feasts", which supersedes PR #291 (design only). Original status: DESIGN ONLY, 2026-12-07. No code. Answers change 4 of the fun review ("One paw sink worth wanting"), still
-"Not done" in the strategy review (`docs/game-strategy-review-2026-12.md:91`). Players: a girl of 11 who loves Warrior
-Cats, and a boy of 9.
+"Not done" in the strategy review (`docs/game-strategy-review-2026-12.md:91`). Players: two children.
 
 Anti-goals, for every option below: no real money, no ads, no loot boxes or random paid draws, nothing that punishes a
 missed day, nothing that sets the siblings against each other. The old shop keeps its prices.
@@ -77,10 +76,10 @@ lantern on a pole, a hammock for the den. The old shop is not repriced.
 same week shows the same four pieces on every device, and the cart says what comes next week ("Next week: a
 sailor hat"). After week 8 the cycle starts again, so **nothing is ever gone for good**. No countdown, no "last chance".
 
-**Why the 9-year-old wants it.** Something new on the home screen every week, and things to wear that look bigger and
+**Why the younger child wants it.** Something new on the home screen every week, and things to wear that look bigger and
 sillier than the shop's.
 
-**Why the 11-year-old wants it.** Choosing which of four to save for, and a den piece or a look she can plan around.
+**Why the older child wants it.** Choosing which of four to save for, and a den piece or a look she can plan around.
 Two or three pieces each week can be clan-looking (a feather wrap, a moss bed) in the family words.
 
 **Sibling fairness.** The same four pieces for both, in the same week, with unlimited stock. Neither can "take the last
@@ -112,10 +111,10 @@ weeks of saving for a child who plays daily, three weeks or more for one who pla
 
 **How often it refreshes.** It does not. It is a ladder: three big goals, one after another.
 
-**Why the 9-year-old wants it.** A secret door that opens, a ramp to run up, a room that is his to fill. Saving 600 for
+**Why the younger child wants it.** A secret door that opens, a ramp to run up, a room that is his to fill. Saving 600 for
 a door is a goal he can count down to.
 
-**Why the 11-year-old wants it.** It is the camp from the books, room by room, filled with her clan's cats. This is the
+**Why the older child wants it.** It is the camp from the books, room by room, filled with her clan's cats. This is the
 strongest pull of the three for her.
 
 **Sibling fairness.** Each child has her own den and her own rooms. Nothing is shared, so nothing is fought over. The
@@ -160,10 +159,10 @@ on top of the shop.
 (`TAME_FEEDS`, `src/colony.js:50`), so new wishes arrive at the speed of walking. That is the point: **paws earned on
 walks pay for the cats tamed on walks**, and a new cat always brings three new things to save for.
 
-**Why the 9-year-old wants it.** He sees the cat eat, purr and keep its present. It is concrete, it happens right away,
+**Why the younger child wants it.** He sees the cat eat, purr and keep its present. It is concrete, it happens right away,
 and the cheapest wish is in reach after any walk.
 
-**Why the 11-year-old wants it.** It is caring for her clan: in the books the clan's cats are fed and looked after,
+**Why the older child wants it.** It is caring for her clan: in the books the clan's cats are fed and looked after,
 and a feast is a clan event. The colony is already the part of the game she has the most of herself in.
 
 **Sibling fairness.** In a paired colony both children have the same tamed cats, and **each child grants wishes in her
@@ -198,8 +197,8 @@ appear. The home line already points at feeding (rule 9).
 | Something worth saving for | 150 at most | yes (rooms 600 to 1,200) | yes (feasts 300 to 1,500) |
 | Grows with play | no | no | yes, one cat at a time |
 | Leans on the calendar | yes, weekly | no | no |
-| The 11-year-old | some | strongest | strong |
-| The 9-year-old | strong | strong | strong |
+| The older child | some | strongest | strong |
+| The younger child | strong | strong | strong |
 | Save change | no new key (a format bump) | yes (a cap) | yes (one additive key) |
 | Size | M (32 pieces of art) | L (three rooms) | M |
 
@@ -207,7 +206,7 @@ appear. The home line already points at feeding (rule 9).
 
 **Build C, the den cats' wishes and feasts.** It is the only option that grows as the children play, so paws keep a
 use in week six and week twelve without anyone shipping a new shop. It turns paws into caring for cats the children
-tamed themselves, which is the clan fantasy the 11-year-old came for and a present the 9-year-old can watch being
+tamed themselves, which is the clan fantasy the older child came for and a present the younger child can watch being
 opened. It needs no server change and no new place. It does not undercut finds: everything it gives is a thing for a
 cat, never something to wear.
 
@@ -234,7 +233,7 @@ Their answers decide the three kinds of wish.
 - (b) Shared. One set of wishes per cat for the pair; either child grants it and both see the bowl. More "together",
   but it needs a new table or column on the live colony server (a migration the owner applies), and one child can use up
   wishes the other was saving for.
-- (c) Shared, with turns: each wish says whose turn it is. Fair on paper, but it is a rule a 9-year-old will argue
+- (c) Shared, with turns: each wish says whose turn it is. Fair on paper, but it is a rule a young reader will argue
   about, and it needs the same server change as (b).
 
 Either way, the new save key is a save-format change, so it needs the owner's yes before it merges.

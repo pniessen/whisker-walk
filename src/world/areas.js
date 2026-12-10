@@ -46,6 +46,8 @@ const loaders = {
   // The den's Upstairs (?upstairs=1 only): the landing, behind the den's painted north door, and the Playroom behind the landing's first door. No catalog row, no map entry.
   upstairs: () => import('./upstairs.js').then((w) => own('upstairs', w)),
   playroom: () => import('./playroom.js').then((w) => own('playroom', w)),
+  // Skyreach (?skyreach=1 only, the save-free glide prototype): two cloud islands to walk. No catalog row, map entry or gate.
+  skyreach: () => import('./skyreach.js').then((w) => own('skyreach', w)),
   docks: () => withPeople('docks', import('./docks.js')),
   woods: () => import('./woods.js').then((w) => own('woods', w)),
   river: () => import('./river.js').then((w) => own('river', w)),
@@ -102,6 +104,7 @@ const entryModules = {
   garden: Object.freeze(['src/world/garden.js']),
   upstairs: Object.freeze(['src/world/upstairs.js']),
   playroom: Object.freeze(['src/world/playroom.js']),
+  skyreach: Object.freeze(['src/world/skyreach.js']),
   docks: Object.freeze(['src/world/docks.js', 'src/people/index.js']),
   woods: Object.freeze(['src/world/woods.js']),
   river: Object.freeze(['src/world/river.js']),

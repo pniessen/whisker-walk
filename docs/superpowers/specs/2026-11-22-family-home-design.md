@@ -9,7 +9,7 @@ The place is called "the family home" and nothing else. The repo, docs, code, te
 
 ## Intent
 
-The owner: "for our private edition, build a world that looks like our family home." His children (a girl of 11, a boy of 9) get a place in the game that is their own house, seen as a cat sees it: sunny window slots, a stove to nap beside, a sunken bed, a theater cushion. The residents are the family cats. There are no people figures at all.
+The owner: "for our private edition, build a world that looks like our family home." His children (two children) get a place in the game that is their own house, seen as a cat sees it: sunny window slots, a stove to nap beside, a sunken bed, a theater cushion. The residents are the family cats. There are no people figures at all.
 
 ## What the owner decided (binding)
 
