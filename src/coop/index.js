@@ -177,6 +177,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
   coop.poll = (dt) => {
     w.clock += dt;
     coop.two = state.joined || w.carry; // the gates ask: is cat two in this walk, or waiting to come along
+    coop.mate = false; // set below, once the pads are read
     toasts.tick(dt);
     hud?.step(dt);
     if (w.tallyLeft > 0 && (w.tallyLeft -= dt) <= 0) cards?.hideTally();
@@ -238,6 +239,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (owner) w.padKindNow = padKind(owner.id);
     if (p0) kinds[0] = padKind(p0.id);
     if (p1) kinds[1] = padKind(p1.id);
+    coop.mate = state.joined && !!p0 && !!p1; // both pads there: the tag-team has a partner
     if (state.joined && live2) mate.step(s?.clanFight, fights.fighter, (i) => (i ? p1 : p0)); // the ?flow=1 tag-team
     lostCard();
     hintStrip(live2 && state.joined && !fights.on);
@@ -350,7 +352,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
       leave(false);
       cards?.dispose();
       hud?.dispose();
-      coop.poll = null; coop.two = false; coop.pad = null; coop.frame = null; coop.late = null; delete coop.second; delete coop.secondPos; delete coop.splitInfo; delete coop.splitRes;
+      coop.poll = null; coop.two = false; coop.mate = false; coop.pad = null; coop.frame = null; coop.late = null; delete coop.second; delete coop.secondPos; delete coop.splitInfo; delete coop.splitRes;
     },
   };
   if (import.meta.env?.DEV) /** @type {{ __coop?: unknown }} */ (globalThis).__coop = handle; // the browser pane's handle (development server only; not in a build)
