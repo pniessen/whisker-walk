@@ -9,7 +9,7 @@
 
 ## What the game is
 
-**Whisker Walk 2** is a third-person "be the cat" 3D walking game: vanilla ES
+**Whisker Walk** is a third-person "be the cat" 3D walking game: vanilla ES
 modules, Three.js and Vite, no framework, no model files (every cat and prop is
 built in code). You walk neighbourhoods and wild territories (one edition; Legacy
 Edition was retired 2026-11-28), meet stray cats, feed a colony, dress up and
@@ -124,6 +124,7 @@ Linux in CI, so float fixtures should compare with a tolerance.
 
 ### Place jobs and errands (on for everyone since 2026-12-04)
 
+- **The cue language is on for everyone** (shared marks, help ladder, map pin; `src/cues.js` `cuesOn`) since the "cues on for all" PR; `?cues=0` turns it off.
 - **The switch** is `src/jobs/jobflag.js` (`JOBS_DEFAULT_ON`). **`?jobs=0` turns jobs and errands off in a browser**; `?jobs=1` forces them
   on. The iOS app has no address to type: it follows the default of the build it was made from. Node tests see the default too; a test
   that means "off" calls `setJobsForced(false)`.

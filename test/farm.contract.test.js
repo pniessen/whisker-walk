@@ -3,6 +3,7 @@
 // animals live and are posed) and farmanimals.test.js (their cost, the cow ride, the wired-into-the-game block).
 // Counts are CEILINGS: lower them when a pass saves something, never raise them without the reason in the commit.
 // A new Farm beauty pass adds rows here, not a new test file. The big Farm files (farm, farmjobs, farmsim) stay apart.
+import { dadShowBuild } from './helpers/dadshow.js';
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync, appendFileSync } from 'node:fs';
@@ -1045,6 +1046,39 @@ describe("Gaffer's Round-up", async () => {
     expect(b.rec().flags & R.cleanBit(3)).toBe(0); // (rushed: not clean, but told all the same)
     b.end();
   }, 120000);
+  it('points at the tufts still lying and the hens still loose, from one list that is filled anew', async () => {
+    const h = await atFarm();
+    let b = bot(h);
+    const read = () => structuredClone(b.now().targets());
+    const lying = (ids) => ids.map((i) => ({ ...P.TUFTS[i], h: 0.5 }));
+    const list = b.now().targets();
+    expect(read()).toEqual(lying([0, 1, 2]));
+    for (let i = 0; i < 2; i++) {
+      b.go(P.TUFTS[i], HD, 0);
+      b.press();
+      expect(read()).toEqual([{ ...P.GAP, h: 0.9 }]);
+      b.go(P.GAP, 0.3);
+      expect(read()).toEqual(lying([0, 1, 2].slice(i + 1)));
+      expect(b.now().targets()).toBe(list);
+    }
+    b.end();
+    b = bot(await atFarm({ step: 1, flags: 7, slot: [0] }));
+    const st = b.now().stage;
+    const loose = () => st.hens.filter((e) => e.state === 'loose').map((e) => ({ x: e.pos.x, z: e.pos.z, h: 0.5 }));
+    const hens = b.now().targets();
+    for (const e of st.hens) {
+      expect(read()).toEqual(loose());
+      expect(st.remaining).toBe(st.hens.filter((q) => q.state !== 'in').length);
+      b.frames(1); // (it has landed)
+      e.pos = { x: P.GATE.x + 1, z: P.GATE.z }; // at the gateway: in it goes
+      b.frames(HD);
+      expect(e.state).toBe('gate');
+      expect(read()).toEqual(loose());
+      expect(b.now().targets()).toBe(hens);
+    }
+    expect(read()).toEqual([]);
+    b.end();
+  }, 120000);
   it('registers one thing to wear and keeps the save as it is: the Farm’s own record, nothing new', () => {
     expect(PLACE_STORIES.farm.record).toBeUndefined();
     expect(CATALOG.accessories.shepherdsbell).toMatchObject({ slot: 'collar', story: 'farm', prize: true, price: 0 });
@@ -1077,5 +1111,17 @@ describe("Gaffer's Round-up", async () => {
     expect(roundupCue({ no: 2, stage: { perched: true }, held: null }, cat)).toMatchObject({ key: 'cluck' });
     expect(roundupCue({ no: 1, stage: { remaining: 3 }, held: null }, cat)).toMatchObject({ goal: P.GATE });
     expect(roundupCue({ no: -1, stage: null, held: null }, cat)).toBeNull();
+  });
+});
+
+describe('"The Dad Show" painted board', () => {
+  it('hangs on the goats\' stand with the switch on, adds no collider, and is gone with it off', () => {
+    stubCanvasDocument();
+    const on = dadShowBuild({ build }, true);
+    const off = dadShowBuild({ build }, false);
+    expect(on.regions).toEqual(['cream']);
+    expect(off.regions).toEqual([]);
+    expect(off.colliders).toBe(on.colliders);
+    expect([on.meshes - off.meshes, on.triangles - off.triangles]).toEqual([2, 14]); // what the sign costs to draw, exactly
   });
 });

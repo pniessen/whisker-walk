@@ -118,7 +118,7 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
   const ball = new THREE.Vector3(1e4, 0, 0); const hub = new THREE.Vector3(0, 8, -30);
   if (area?.rides?.crystalBall) { area.rides.crystalBall.updateWorldMatrix(true, false); area.rides.crystalBall.getWorldPosition(ball); }
   if (area?.anchors?.wheelHub) hub.set(area.anchors.wheelHub.x, area.anchors.wheelHub.y + 0.5, area.anchors.wheelHub.z);
-  const cue = cuesOn(); const paperHex = ALIVE.paper.map(decoHex);
+  const cue = cuesOn(); const paperHex = ALIVE.paper.map(decoHex); const scrapHex = deco(0xfff0c8, 0xffffff);
   let popped = -1; let luckyHit = -99; let luckyN = -1; let cannonN = -1; let me = /** @type {{ x: number, z: number } | null} */ (null);
   const fire = makePoints(Math.max(1, nSpark + wc.fire), 1.5, true, 'fair:fire'); // far off in the sky, so each spark is a big point
   bits.pts.visible = glow.pts.visible = fire.pts.visible = sky.pts.visible = basket.pts.visible = paper.pts.visible = vis.pts.visible = false;
@@ -141,7 +141,7 @@ export function createFairAlive({ scene, reducedMotion = false, scale = 1, area 
     const paper = littered(x, z);
     const dr = seasonLook().drift; // in spring, autumn and winter the kicked bits are petals, leaves or snow
     if (paper && dr && hash(n, 7) < 0.6) tint.setHex(dr[Math.floor(hash(n, 8) * dr.length) % dr.length]);
-    else if (paper) { tint.setHex(hash(n, 9) < 0.3 ? deco(0xfff0c8, 0xffffff) : paperHex[Math.floor(hash(n, 8) * paperHex.length) % paperHex.length]); }
+    else if (paper) { tint.setHex(hash(n, 9) < 0.3 ? scrapHex : paperHex[Math.floor(hash(n, 8) * paperHex.length) % paperHex.length]); }
     else tint.setRGB(0.68, 0.58, 0.44);
     s.age = 0; s.r = tint.r; s.g = tint.g; s.b = tint.b;
     const out = 0.6 + speed * 0.12;
