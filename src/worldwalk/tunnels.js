@@ -13,20 +13,21 @@ export const BURROW_OFF = 3.6; // scene units from a stop's centre, towards the 
 export const DIVE = 6; // how far under the land the cat goes at the middle of the way
 
 /** The found tunnels of this save: the pairs whose journal page counts a trip. */
-export function foundPairs(state) {
+export function foundPairs(/** @type {{ journal?: unknown } | null | undefined} */ state) {
   if (!tunnelsOn()) return [];
-  const j = state && typeof state.journal === 'object' && state.journal ? state.journal : {};
+  /** @type {Record<string, unknown>} */
+  const j = state && typeof state.journal === 'object' && state.journal ? /** @type {Record<string, unknown>} */ (state.journal) : {};
   return TUNNEL_PAIRS.filter((p) => Number(j[p.id]) > 0);
 }
 
 /** A burrow's spot beside a stop, on the side of the other end. */
-export function burrowAt(stop, other) {
+export function burrowAt(/** @type {{ x: number, z: number }} */ stop, /** @type {{ x: number, z: number }} */ other) {
   const dx = other.x - stop.x, dz = other.z - stop.z, n = Math.hypot(dx, dz) || 1;
   return { x: stop.x + (dx / n) * BURROW_OFF, z: stop.z + (dz / n) * BURROW_OFF };
 }
 
 /** The way under the land between two burrows, as a polyline of [x, z, h] (up at both ends, down in the middle). */
-export function tunnelPts(sa, sb) {
+export function tunnelPts(/** @type {{ x: number, z: number, h: number }} */ sa, /** @type {{ x: number, z: number, h: number }} */ sb) {
   const A = burrowAt(sa, sb), B = burrowAt(sb, sa);
   const pts = [[sa.x, sa.z, sa.h], [A.x, A.z, sa.h]];
   const N = 16;
@@ -62,7 +63,7 @@ export function addTunnelEdges(graph, stops, found) {
 }
 
 /** What the picture draws for the found tunnels: each burrow's spot, and the dots along the way. */
-export function burrowMarks(stops, found) {
+export function burrowMarks(/** @type {{ id: string, x: number, z: number, h: number }[]} */ stops, /** @type {{ a: string, b: string }[]} */ found) {
   const by = new Map(stops.map((s) => [s.id, s]));
   /** @type {{ x: number, z: number, h: number, yaw: number }[]} */ const holes = [];
   /** @type {{ x: number, z: number, h: number }[]} */ const dots = [];

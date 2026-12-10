@@ -179,7 +179,7 @@ describe('clanmates: touch noses and boop (Clan Life Task 5)', () => {
   });
 
   it('the clan branches touch no colony, recordGreet or grudge', () => {
-    const src = readSource('src/game/interactions.js');
+    const src = readSource('src/game/interacthandle.js');
     const a = src.indexOf("s.prompt.kind === 'clan-greet'");
     expect(a).toBeGreaterThan(0);
     const clanFamily = (k) => /^clan-/.test(k);

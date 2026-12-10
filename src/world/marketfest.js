@@ -13,7 +13,7 @@
 // A pure function of the walk's seconds (hash01, no Math.random, no clock read here: the date comes in as ctx.now). Reduced motion keeps
 // the lights and bunting still and shows no steam, box playing or parade; lite and bare draw none. Everything is made once.
 // =============================================================================
-import * as THREE from 'three';
+import * as THREE from 'three'; import { cuesOn, deco } from '../cues.js';
 import { hash01 } from './warehouselook.js';
 import { withLocalUuids } from './localuuids.js';
 import { activeHolidays, nightOf } from '../holidays.js';
@@ -25,13 +25,19 @@ import { VN, VCELLS, paintVoice, createVoice } from './marketvoice.js';
 import { SN, paintStreet, createStreet } from './marketstreet.js';
 
 export const FSALT = 613;
-const ss = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const ss = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const PI = Math.PI;
 
 // which festival the square wears: { kind: 'christmas'|'hanukkah'|'both'|'winter'|'harvest', christmas, hanukkah, night } or null.
 // The same rule as holidaydecor.js decorSet (a chosen holiday that is not in its window falls back to Automatic), kept here because that
 // chunk is the lazy decor's; a test holds the two equal. 'off' dresses nothing, harvest bunting included.
-export function festivalOf(pick = 'auto', now = new Date(), season) {
+/** @typedef {{ kind: 'christmas' | 'hanukkah' | 'both' | 'winter' | 'harvest', christmas: boolean, hanukkah: boolean, night: number }} Fest */
+/** @typedef {{ tier?: { shadows?: boolean, name?: string, rung?: number } | null, reducedMotion?: boolean, festive?: string, fest?: Fest | null, night?: boolean, dusk?: boolean, visits?: number, parade?: boolean, ground?: { y?: (x: number, z: number) => number } | null, voice?: string, street?: string, vforce?: string | null, puddles?: number[][], onToll?: () => void }} FestCtx */
+/** @typedef {import('three').Scene} Scene */
+/** @typedef {{ x: number, z: number }} Cat */
+/** @typedef {{ musicBox?: (d: number) => void }} Sound */
+/** @param {string} [pick] @param {Date} [now] @param {string} [season] @returns {Fest | null} */
+export function festivalOf(pick = 'auto', now = new Date(), season = undefined) {
   if (pick === 'off') return null;
   const on = activeHolidays(now);
   let christmas = on.includes('christmas');
@@ -46,30 +52,30 @@ export function festivalOf(pick = 'auto', now = new Date(), season) {
 
 // the parade runs on about one walk in six (the walk's visit count to the square picks it; ctx.parade true/false forces it)
 export const PARADE = Object.freeze({ chance: 0.17, speed: 1.15, z: 6.8, from: 22, spread: 50, span: 17, gap: 1.25, kids: 5, rate: 0.5 });
-export const paradeOn = (visits) => hash01(Math.floor(visits ?? 0), 3, FSALT) < PARADE.chance;
+export const paradeOn = (/** @type {number | undefined} */ visits) => hash01(Math.floor(visits ?? 0), 3, FSALT) < PARADE.chance;
 const BOX = Object.freeze({ x: MUSICIAN.x - 0.75, z: MUSICIAN.z + 0.55, near: 2.4, still: 2.2, evening: 0.6, secs: 6, gap: 60 });
 
 export const FCELLS = Object.freeze({ bulb: 0, flag: 1, roaster: 2, puff: 3, boxShut: 4, boxOpen: 5, note: 6, drumA: 8, drumB: 9, ribbonA: 10, ribbonB: 11, flagA: 12, flagB: 13, conf: 15, confLong: 16, sparkle: 17 });
 
-function paintSheet(g) {
-  const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const E = (c, x, y, rx, ry) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); g.fill(); };
-  const glow = (x, y, r, rgb, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
-  const at = (i, f) => { g.save(); g.translate((i % COLS) * CELL, Math.floor(i / COLS) * CELL); g.beginPath(); g.rect(0, 0, CELL, CELL); g.clip(); f(); g.restore(); };
+function paintSheet(/** @type {CanvasRenderingContext2D} */ g) {
+  const R = (/** @type {string} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const E = (/** @type {string} */ c, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ rx, /** @type {number} */ ry) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 6.3); g.fill(); };
+  const glow = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {string} */ rgb, /** @type {number} */ a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  const at = (/** @type {number} */ i, /** @type {() => void} */ f) => { g.save(); g.translate((i % COLS) * CELL, Math.floor(i / COLS) * CELL); g.beginPath(); g.rect(0, 0, CELL, CELL); g.clip(); f(); g.restore(); };
   at(FCELLS.bulb, () => { glow(16, 18, 15, '255,255,255', 0.22); R('#555', 14, 0, 4, 6); R('#aaa', 15, 5, 2, 2); E('#ffffff', 16, 17, 8.2, 10); E('#ffffff', 12.6, 13, 2.6, 3.4); });
   at(FCELLS.flag, () => { R('#777', 3, 0, 26, 2); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(4, 2); g.lineTo(28, 2); g.lineTo(16, 28); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, 4); g.lineTo(16, 22); g.moveTo(24, 4); g.lineTo(16, 22); g.stroke(); });
   at(FCELLS.roaster, () => { R('#5a4030', 8, 22, 2.5, 9); R('#5a4030', 21.5, 22, 2.5, 9); E('#8a5a2c', 16, 20, 11, 5); E('#c88a48', 16, 18, 11, 4.2); E('#ff8a28', 16, 18, 8, 2.6); E('#6a3a18', 12, 17.5, 2.4, 1.7); E('#6a3a18', 17, 18, 2.4, 1.7); E('#6a3a18', 21, 17.5, 2.2, 1.6); R('#8a5a2c', 4, 16, 5, 2); });
   at(FCELLS.puff, () => glow(16, 16, 15, '255,255,255', 0.9));
-  const box = (open) => () => {
+  const box = (/** @type {boolean} */ open) => () => {
     R('#7a4a26', 5, 19, 22, 10); R('#a8683a', 5, 19, 22, 3); R('#caa040', 14, 22, 4, 4); R('#4a2c18', 5, 28, 22, 2);
     if (open) { R('#a8683a', 6, 6, 20, 3); R('#6a3c1c', 6, 8, 20, 11); R('#e8c8a0', 7, 9, 18, 9); E('#f0a0c0', 16, 12, 2.2, 2.2); R('#f0a0c0', 14.5, 14, 3, 4); R('#f6e8d0', 12, 17, 8, 1.6); } else { R('#8a5430', 5, 13, 22, 7); R('#a8683a', 5, 13, 22, 2); R('#caa040', 14, 17, 4, 3); }
   };
   at(FCELLS.boxShut, box(false)); at(FCELLS.boxOpen, box(true));
   at(FCELLS.note, () => { E('#ffffff', 11, 24, 5.5, 4); R('#ffffff', 15, 6, 2.2, 19); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(17, 6); g.quadraticCurveTo(25, 9, 22, 17); g.lineTo(20, 14); g.quadraticCurveTo(22, 11, 17, 10); g.fill(); });
   // a little child, feet at the cell's bottom: o = { shirt, hair, step 1|2, prop 'drum'|'ribbon'|'flag' }
-  const kid = (o) => {
+  const kid = (/** @type {{ shirt: string, hair: string, step: number, prop: string }} */ o) => {
     const { shirt, hair, step, prop } = o;
-    const leg = (x, h) => R('#4a4a5c', x, 22, 4, h);
+    const leg = (/** @type {number} */ x, /** @type {number} */ h) => R('#4a4a5c', x, 22, 4, h);
     if (step === 1) { leg(10, 8); leg(18, 8); R('#2a2420', 9, 29, 5, 2); R('#2a2420', 18, 29, 5, 2); } else { leg(13, 6); leg(15, 6); R('#2a2420', 12, 29, 5, 2); R('#2a2420', 16, 29, 5, 2); }
     R(shirt, 10, 11, 12, 12); E('#e8b890', 16, 6, 4.5, 5); E(hair, 16, 3.5, 5, 3.2);
     R(shirt, 7, 12, 3, 9); R(shirt, 22, 12, 3, 9); R('#e8b890', 7, 21, 3, 3); R('#e8b890', 22, 21, 3, 3);
@@ -82,7 +88,7 @@ function paintSheet(g) {
   at(FCELLS.flagA, () => kid({ shirt: '#e06a8a', hair: '#7a4a20', step: 1, prop: 'flag' })); at(FCELLS.flagB, () => kid({ shirt: '#e06a8a', hair: '#7a4a20', step: 2, prop: 'flag' }));
   at(FCELLS.conf, () => R('#ffffff', 7, 8, 18, 15));
   at(FCELLS.confLong, () => R('#ffffff', 2, 11, 28, 9));
-  at(FCELLS.sparkle, () => { glow(16, 16, 11, '255,240,190', 0.9); R('#fffbe8', 15, 5, 2, 22); R('#fffbe8', 5, 15, 22, 2); });
+  at(FCELLS.sparkle, () => { glow(16, 16, 11, deco('255,240,190', '255,255,255'), 0.9); if (cuesOn()) return; R('#fffbe8', 15, 5, 2, 22); R('#fffbe8', 5, 15, 22, 2); });
   paintVoice({ g, at, R, E }); // beauty pass 12 (marketvoice.js): cells 18 to 27
   paintStreet({ g, at, R, E }); // beauty pass 13 (marketstreet.js): cells 32 to 38
 }
@@ -99,8 +105,8 @@ const CONF = [[1, 0.25, 0.3], [1, 0.8, 0.2], [0.3, 0.7, 1], [0.4, 0.9, 0.4], [1,
 const SHOPS = STALLS.filter((s) => s.w > 0);
 const NS = SHOPS.length;
 const PER = 6;
-const N = { bulb: NS * PER, roaster: 1, steam: 3, box: 1, boxGlow: 1, dancer: 1, note: 3, kid: PARADE.kids, conf: 34, ...VN, ...SN };
-const I = {};
+/** @type {Record<string, number>} */ const N = { bulb: NS * PER, roaster: 1, steam: 3, box: 1, boxGlow: 1, dancer: 1, note: 3, kid: PARADE.kids, conf: 34, ...VN, ...SN };
+/** @type {Record<string, number>} */ const I = {};
 let total = 0;
 for (const k of Object.keys(N)) { I[k] = total; total += N[k]; }
 export const FEST_COUNT = total;
@@ -108,7 +114,7 @@ const BAKER = Math.max(0, SHOPS.findIndex((s) => s.id === 'baker'));
 const KIDS = [FCELLS.drumA, FCELLS.ribbonA, FCELLS.flagA, FCELLS.ribbonA, FCELLS.drumA];
 
 // createFest(scene, { reducedMotion, tier, fest, night, dusk, visits, parade, ground }) -> { points, update(...), state, dispose() } | null
-export function createFest(scene, ctx = {}) {
+export function createFest(/** @type {Scene | null | undefined} */ scene, /** @type {FestCtx} */ ctx = {}) {
   if (!scene) return null;
   const tier = ctx.tier ?? null;
   const lite = !!tier && (tier.shadows === false || tier.name === 'low' || (tier.rung ?? 0) >= 3);
@@ -136,12 +142,12 @@ export function createFest(scene, ctx = {}) {
   scene.add(points);
   const tone = mat.uniforms.uTone.value;
   let rx = 1; let rz = 0; // the camera's right, on the ground
-  const put = (j, x, y, z, s, c, a, f = 0) => { pos[j * 3] = x; pos[j * 3 + 1] = y + s * 0.5; pos[j * 3 + 2] = z; size[j] = s; cell[j] = c; alpha[j] = a; flip[j] = f; };
-  const tintOf = (j, c) => { tint[j * 3] = c[0]; tint[j * 3 + 1] = c[1]; tint[j * 3 + 2] = c[2]; };
+  const put = (/** @type {number} */ j, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ c, /** @type {number} */ a, f = 0) => { pos[j * 3] = x; pos[j * 3 + 1] = y + s * 0.5; pos[j * 3 + 2] = z; size[j] = s; cell[j] = c; alpha[j] = a; flip[j] = f; };
+  const tintOf = (/** @type {number} */ j, /** @type {number[]} */ c) => { tint[j * 3] = c[0]; tint[j * 3 + 1] = c[1]; tint[j * 3 + 2] = c[2]; };
 
-  const flipOf = (dx, dz) => (dx * rx + dz * rz < 0 ? 1 : 0);
+  const flipOf = (/** @type {number} */ dx, /** @type {number} */ dz) => (dx * rx + dz * rz < 0 ? 1 : 0);
   // beauty pass 12 (marketvoice.js): her voice and moves, the shower's canopies, the cafe's steam, the market cat and the delivery bicycle
-  const voice = ctx.voice === 'off' ? null : createVoice({ put, alpha, tintOf, I, gy, reduced, night, force: ctx.vforce ?? null, puddles: (ctx.puddles ?? []).map((p) => ({ x: p[0], z: p[1], rx: p[2], rz: p[3] })) });
+  const voice = ctx.voice === 'off' ? null : createVoice({ put, alpha, tintOf, I, gy, reduced, night, force: ctx.vforce ?? null, puddles: (ctx.puddles ?? []).map((/** @type {number[]} */ p) => ({ x: p[0], z: p[1], rx: p[2], rz: p[3] })) });
   // beauty pass 13 (marketstreet.js): the street artist's chalk picture and the church bells' flock of pigeons
   const street = ctx.street === 'off' ? null : createStreet({ put, alpha, tintOf, I, gy, reduced, night, force: ctx.vforce ?? null, onToll: ctx.onToll });
   // the bulbs or bunting along every awning's front edge: where they hang and their colours, set once
@@ -156,7 +162,7 @@ export function createFest(scene, ctx = {}) {
       const p = fromStall(s, lx, lz);
       bx[j] = p.x; bz[j] = p.z; by[j] = awningHeight(s, lx, lz) + gy;
       if (!fest) { alpha[I.bulb + j] = 0; continue; }
-      const pal = kind === 'both' ? PAL[(i + k) % 2 ? 'christmas' : 'hanukkah'] : PAL[kind];
+      const pal = kind === 'both' ? PAL[(i + k) % 2 ? 'christmas' : 'hanukkah'] : PAL[/** @type {Exclude<Fest['kind'], 'both'>} */ (kind)];
       tintOf(I.bulb + j, pal[(k + i) % pal.length]);
       cell[I.bulb + j] = lights ? FCELLS.bulb : FCELLS.flag;
     }
@@ -170,7 +176,7 @@ export function createFest(scene, ctx = {}) {
   const state = { kind: kind ?? null, glow: 0, box: { t: -1, next: 10, still: 0 }, parade: { on: parade, ...PAR } };
   let gone = false;
 
-  function bulbs(t) {
+  function bulbs(/** @type {number} */ t) {
     if (!fest) return;
     const g = state.glow;
     for (let j = 0; j < N.bulb; j++) {
@@ -182,7 +188,7 @@ export function createFest(scene, ctx = {}) {
     }
   }
 
-  function roaster(t) {
+  function roaster(/** @type {number} */ t) {
     const s = SHOPS[BAKER];
     const lx = 0.95; const lz = s.d / 2 + 0.12;
     const p = fromStall(s, lx, lz);
@@ -195,7 +201,7 @@ export function createFest(scene, ctx = {}) {
     }
   }
 
-  function box(t, dt, cat, still, sound) {
+  function box(/** @type {number} */ t, /** @type {number} */ dt, /** @type {Cat | null | undefined} */ cat, /** @type {number} */ still, /** @type {Sound | null | undefined} */ sound) {
     const b = state.box;
     put(I.box, BOX.x, gy, BOX.z, 0.42, b.t >= 0 ? FCELLS.boxOpen : FCELLS.boxShut, festOn ? 1 : 0);
     for (let q = 0; q < N.note; q++) alpha[I.note + q] = 0;
@@ -216,7 +222,7 @@ export function createFest(scene, ctx = {}) {
     }
   }
 
-  function paradeTo(t) {
+  function paradeTo(/** @type {number} */ t) {
     if (!state.parade.on) return;
     const P = state.parade; const T = t - P.start;
     const act = T > -1 && T < P.len + 6;
@@ -250,7 +256,7 @@ export function createFest(scene, ctx = {}) {
     meow() { voice?.meow(); },
     land() { voice?.land(); },
     // update(dt, t, cat, camera, toneVec, part, still, sound)
-    update(dt, t, cat, camera, toneVec, part = 0.35, still = 0, sound = /** @type {{ musicBox?: (d: number) => void } | null} */ (null), wet = 0) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {Cat | null | undefined} */ cat, /** @type {{ matrixWorld?: { elements: ArrayLike<number> } } | null | undefined} */ camera, /** @type {import('three').Vector3 | null | undefined} */ toneVec, part = 0.35, still = 0, sound = /** @type {Sound | null} */ (null), wet = 0) {
       if (gone) return;
       if (typeof window !== 'undefined' && window.innerHeight) mat.uniforms.uPx.value = window.innerHeight * Math.min(window.devicePixelRatio || 1, 2) * 0.5;
       if (toneVec) tone.copy(toneVec);

@@ -149,7 +149,10 @@ describe('the life on a walk', () => {
       life.update(1 / 30, i / 30, cat, c);
       const e = life.spottable.find((q) => q.type === 'mlpixel').pos;
       expect(Math.hypot(e.x - sp.x, e.z - sp.z)).toBeLessThanOrEqual(R.PIXEL.reach + 0.01);
-      for (const k of allColliders) expect(Math.hypot(e.x - k.x, e.z - k.z)).toBeGreaterThan(k.r);
+      for (const k of allColliders) { // over a million of these: expect() only on a miss (same condition)
+        const d = Math.hypot(e.x - k.x, e.z - k.z);
+        if (!(d > k.r)) expect(d).toBeGreaterThan(k.r);
+      }
       expect(clear(e.x, e.z, 0.3, 0.2, 0.15)).toBe(true);
       const hp = life.state.pixel.hopT >= 0;
       if (last === false && hp) hops++;

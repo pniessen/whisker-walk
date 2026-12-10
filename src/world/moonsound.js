@@ -20,10 +20,12 @@ export const RUMBLE = Object.freeze({ gain: 0.06, f: 55, to: 90, dur: 4.5 });
 export const REPLY_CHIME = Object.freeze({ gain: 0.05, notes: Object.freeze([659, 784, 988, 1319, 988, 1319]) });
 export const HUM = Object.freeze({ gain: 0.05, dur: 2.8, notes: Object.freeze([110, 165, 220, 330]) });
 
+/** @param {{ getContext: () => AudioContext | null, getMaster: () => AudioNode, isMuted?: () => boolean } | null | undefined} audio */
 export function createMoonSound(audio) {
   let dead = false;
   const live = new Set();
 
+  /** @param {(c: AudioContext, m: AudioNode, now: number) => void} build */
   function play(build) {
     if (dead || !audio || audio.isMuted?.() !== false) return false;
     try {
@@ -37,6 +39,7 @@ export function createMoonSound(audio) {
     }
   }
 
+  /** @param {AudioContext} c @param {AudioNode} master @param {{ type?: OscillatorType, f: number, to?: number, at?: number, dur: number, gain: number, attack?: number, now: number }} opts */
   function voice(c, master, { type = 'sine', f, to = f, at = 0, dur, gain, attack = 0.02, now }) {
     const osc = c.createOscillator();
     const g = c.createGain();

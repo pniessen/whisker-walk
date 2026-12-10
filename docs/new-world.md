@@ -10,6 +10,30 @@ The manifest is only a checklist the test can read:
   what a child's save may hold.
 - It does not say which edition has the world.
 
+## The generator (a world behind a dev switch)
+
+`node scripts/newworld.mjs --id <id> --name "<Name>" [--desc "..."] [--dry]` does the steps below that are the same for every new world, for a world reached only
+with `?<id>=1` (no catalog row, map place, gate, walks key or save change): the loader and entry-module lines (`src/world/areas.js`), the switch (`src/devworlds.js`,
+which `walk.js` reads, so `walk.js` is never edited again), a `STAGED_AREAS` row (`scripts/buildjson.mjs`), the manifest row, the `features/editions.json` line, the
+`KNOWN_GAPS` entry in `test/worldmanifest.test.js`, and the files `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` and
+`test/<id>.contract.test.js`. It refuses an id that is already a world or a `?switch` name in `features/editions.json`, and a name with a quote, apostrophe or backslash, and writes nothing if a table has lost its anchor. `test/newworld.test.js` builds a fixture world
+with it and compares the golden file `test/fixtures/newworld-golden.json` (regenerate with `--write-golden`, see the test's header, and read the diff).
+The bare world has two places of interest (never leave `pois` empty: a walk hides a gnome at one and would crash) and a `goalTypes` list of the errands that can be
+finished there; widen it as the place gains finds, scenics or a yarn spot. Then fill the plan and the stage, and work through "What this test does not check". Putting the world on the map, a walks key, a story record or a catalog row is
+not part of this command (see `--promote` below). The first world made this way is Harvest Hollow (`docs/research/2026-12-08-world-pack-ideas.md`).
+
+## Putting it on the map: `--promote`
+
+`node scripts/newworld.mjs --promote <id> --region <r> --map <x,y> --gate <rule> [--icon E] [--land #rrggbb] [--dry]` turns a dev-switch world into a place.
+
+- `--region`: an id in `src/regions.js`. `--map`: its spot on the world map (1840 x 920, at least 168 from every other place).
+- `--gate`: `tele:<host>:<walks>` (a gate place, free, drawn once walked, like the Reef) or `road:<host>:<walks>:<price>` (a street place, like the Farm).
+- It writes the catalog row (the name is the plan's `<ID>_NAME`), the region, map place, land colour, icon, manifest and editions rows, the coop comment, and the test lists that name places. `?<id>=1` keeps working.
+- **It changes nothing in the save**, so the id must already be reserved in `src/reservedplaces.js` (`hollow`, `bonebrook`, `lakefen`: save format 13). Its story goes in `placeStories`, never a new per-world key. A fourth id is a save-format step of its own.
+- **Still by hand** (it prints them): the road or teleport ends, the card picture and thumb, jobs, a story row, yarn spots and finds. The full suite walks every catalog place, so it names what is missing, and some tests pin the places on the map by count or by words (homebase.map, dressingroom, placecard, traversalwiring, the series-words fixtures, the world's own contract test); do those in the same pull request, and read `test/editions.test.js` and the owner's rules before merging.
+
+Tests: `test/newworld.test.js` promotes a throwaway world in memory and compares `test/fixtures/newworld-promote-golden.json` (regenerate with `--promote testmeadow --write-golden`).
+
 ## Steps
 
 1. Add the world's row to `features/worlds.json`, saying what the world **should** have. Keep rows sorted by `id`, keys in the

@@ -11,7 +11,7 @@ Seaside, Farm, Fairground) are separate picture cards with no place in any
 world. The game should feel like one world a child can walk across and make
 sense of.
 
-Players: a girl of 11 (she drew the territory map) and a boy of 9, and soon
+Players: two children, and soon
 the public.
 
 ## Owner decisions (2026-11-19, all from questions with choices)
@@ -220,7 +220,7 @@ push need his yes.
   once on purpose.
 - Triangle budgets per area unchanged in spirit: a gateway is a few hundred
   triangles.
-- Text for a 9-year-old, through the word tables, both word sets.
+- Text for a young reader, through the word tables, both word sets.
 - Offline-first; no database change (places are on the save).
 - Older iPads: the map is one SVG, drawn once per open.
 
@@ -236,6 +236,6 @@ push need his yes.
 
 ## Anti-goals
 
-- A gate that looks open but isn't, or a sign a 9-year-old can't read.
+- A gate that looks open but isn't, or a sign a young reader can't read.
 - Spending paws by accident at a gate (the "Get it?" card always asks).
 - A Legacy child losing anything in the move.

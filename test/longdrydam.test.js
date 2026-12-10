@@ -2,6 +2,8 @@
 // them to the Pines edge, the old dam opens and the water comes back; from then on their lodge sits in the Pines swamp.
 // docs/superpowers/plans/2026-12-05-long-dry.md.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import { setLongDryForced } from '../src/longdryflag.js';
 import { setGrow } from '../src/grow.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
@@ -24,7 +26,7 @@ const at = (step, over = {}) => rec({ step, flags: ALL, slot: [1], ...over });
 const CAT_R = 0.35;
 
 describe('the words', () => {
-  it('are short enough for a 9-year-old and in the set in use', () => {
+  it('are short enough for a young reader and in the set in use', () => {
     const all = () => { const w = damWords(); return [...w.talk(), ...['look', 'listen', 'coming', 'arrived', 'sticks', 'back', 'watch', 'open', 'full', 'home', 'lodge'].map((k) => w[k]())]; };
     for (const line of all()) {
       expect(line.length, line).toBeLessThanOrEqual(90);

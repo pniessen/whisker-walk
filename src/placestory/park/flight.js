@@ -2,6 +2,7 @@
 // the nearest bench beside her; the cock sings; a black feather with a gold edge drops at her feet, hers to wear.
 import { MOVING } from './rules.js';
 import { FAMILY, BENCHES, SONG, HIGH, TOP } from './spots.js';
+import { NO_MARKS } from './stage.js';
 
 /** @typedef {import('./stage.js').Ctx} Ctx */
 const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -19,9 +20,10 @@ export function createFlight(c) {
   let still = 0, t = -1, bench = BENCHES[0], dropped = false;
   const four = () => [S.cock, S.hen, ...S.fledges];
   const UP = [SONG, TOP, HIGH, { x: HIGH.x - 0.8, y: HIGH.y - 0.3, z: HIGH.z + 0.5 }];
+  const family = [{ x: FAMILY[0].x, z: FAMILY[0].z, h: 0.7 }];
   return {
     get flying() { return t >= 0; },
-    targets: () => (t < 0 ? [{ x: FAMILY[0].x, z: FAMILY[0].z, h: 0.7 }] : []),
+    targets: () => (t < 0 ? family : NO_MARKS),
     update(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ p, /** @type {number} */ sp) {
       if (t < 0) {
         still = dist(p, FAMILY[0]) <= NEAR_R && sp <= MOVING ? still + dt : Math.max(0, still - dt * 2);
