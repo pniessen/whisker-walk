@@ -1,0 +1,21 @@
+{
+ "id": "testmeadow",
+ "creates": {},
+ "added": {
+  "src/progcatalogue.js": [
+   "    // Test Meadow (scripts/newworld.mjs --promote): a gate place, opened after 2 walks in 'farm'.",
+   "    testmeadow: { name: 'Test Meadow', price: 0, requires: { area: 'farm', walks: 2 }, gate: 'tele' },"
+  ]
+ },
+ "inplace": {
+  "src/regions.js": 1,
+  "src/worldmap.js": 1,
+  "src/ui/territorymap.js": 1,
+  "features/worlds.json": 5,
+  "features/editions.json": 1,
+  "src/coop/table.js": 1,
+  "test/worldmanifest.test.js": 3,
+  "test/worldmap.test.js": 1,
+  "test/placepictures.test.js": 1
+ }
+}
