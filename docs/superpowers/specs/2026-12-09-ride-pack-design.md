@@ -1,6 +1,6 @@
 # The Ride pack (design only, 2026-12-09)
 
-Status: design. No code, test, fixture or save key changed. Bundle idea 7 in `docs/research/2026-12-08-world-pack-ideas.md:307` ("Ride pack: two or three extra rides or toys (a skis-and-snowmobile run, a Viking boat sail, a hot-air balloon lap), with matching outfits", for the younger player, "Experience (no stats)", effort M 7 to 10). Its rank is 8 of 10, "Builds on designed rides; wait for them to ship free first" (`:325`). Players: a girl of 11 and a boy of 9 (`docs/superpowers/specs/2026-11-27-snowville-skis-snowmobile-design.md:3`).
+Status: design. No code, test, fixture or save key changed. Bundle idea 7 in `docs/research/2026-12-08-world-pack-ideas.md:307` ("Ride pack: two or three extra rides or toys (a skis-and-snowmobile run, a Viking boat sail, a hot-air balloon lap), with matching outfits", for the younger player, "Experience (no stats)", effort M 7 to 10). Its rank is 8 of 10, "Builds on designed rides; wait for them to ship free first" (`:325`). Players: two children (`docs/superpowers/specs/2026-11-27-snowville-skis-snowmobile-design.md:3`).
 
 Nothing here is a purchase flow and no price or real-money wording is proposed. Selling anything at all, and where, is the owner's open question (`docs/research/2026-12-08-world-pack-ideas.md:337`, HELD); this design says only what is *in* the pack and how it plays.
 

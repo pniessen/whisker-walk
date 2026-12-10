@@ -36,7 +36,7 @@ describe('the card', () => {
 
 describe('the words', () => {
   const all = () => { const w = pinesWords(); return [...w.prologue(), ...w.visit(), ...[0, 1, 2].flatMap((i) => [w.take(i), w.kit(i)]), ...['look', 'listen', 'go', 'splash', 'wet', 'past', 'two', 'one', 'allSafe', 'inlet', 'clue', 'trust', 'award'].map((k) => w[k]('pines'))]; };
-  it('are short enough for a 9-year-old and in the set in use', () => {
+  it('are short enough for a young reader and in the set in use', () => {
     const said = all();
     expect(said.join(' ')).toContain('apprentice');
     expect(said.join(' ')).toContain('DuskClan');
