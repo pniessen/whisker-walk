@@ -131,7 +131,7 @@ export function createFestLayer({ rung = 'high', reducedMotion = false, audio = 
   const TR = CF.tiers[rung]; const NL = CF.lights[rung]; const NK = CF.sparks[rung]; const NG = CF.glints[rung]; const NP = CF.puff[rung]; const NA = CF.aurora[rung];
   const NT = TR[0] + TR[1] + TR[2];
   const o = /** @type {Record<string, number>} */ ({ t: 0 }); o.l = o.t + NT; o.s = o.l + NL; o.k = o.s + 2; o.g = o.k + NK; o.m = o.g + NG; o.b = o.m + 3; o.p = o.b + 3; o.q = o.p + NP; o.e = o.q + 2; o.a = o.e + 4; const n = o.a + NA;
-  const warm = deco(0.65, 1); const pal = (fest ? palOf(fest) : PAL.christmas).map(decoRgb); const hero = planBeauty2('high').hero; const stag = planDecor('high').stag;
+  const warm = deco(0.65, 1); const tops = [deco([1, 0.95, 0.7], [1, 1, 1]), deco([1, 0.86, 0.4], [1, 0.8, 0.92])]; const pal = (fest ? palOf(fest) : PAL.christmas).map(decoRgb); const hero = planBeauty2('high').hero; const stag = planDecor('high').stag;
   const sites = hero.map((/** @type {{ x: number, z: number, s: number, hue: string }} */ h) => ({ x: h.x, z: h.z, top: crystalY(h.x, h.z) + 1.4 + h.s * 1.2, rgb: /** @type {Record<string, readonly number[]>} */ (ZONE_RGB)[h.hue] ?? [1, 0.8, 0.5] }));
   const treeY = crystalY(CF.tree.x, CF.tree.z); const pose = /** @type {{ x: number, y: number, z: number }} */ ({}); const tip = /** @type {{ x: number, y: number, z: number }} */ ({});
   const tint = [1, 1, 1];
@@ -196,7 +196,7 @@ export function createFestLayer({ rung = 'high', reducedMotion = false, audio = 
         out.a = rm ? 0.9 : 0.62 + 0.38 * Math.max(0, Math.sin(t * 2.1 - i * 0.8)) ** 2; return out;
       }
       if (j < o.k) { // the star on top and its halo
-        const i = j - o.s; out.x = CF.tree.x; out.z = CF.tree.z; out.y = treeY + CF.tree.h + 0.1; const top = i ? deco([1, 0.86, 0.4], [1, 0.8, 0.92]) : deco([1, 0.95, 0.7], [1, 1, 1]); rgb(out, top[0], top[1], top[2]);
+        const i = j - o.s; out.x = CF.tree.x; out.z = CF.tree.z; out.y = treeY + CF.tree.h + 0.1; rgb(out, .../** @type {[number, number, number]} */ (tops[i]));
         if (i) { out.s = 3.2; out.a = 0.35; return out; } out.h = 2; out.s = 2.6; out.a = rm ? 0.95 : 0.8 + 0.2 * Math.sin(t * 2.6); return out;
       }
       if (j < o.g) { // tiny sparkles that come and go round the tree

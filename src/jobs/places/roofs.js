@@ -186,7 +186,7 @@ const CHIMNEYS = Object.freeze({
 // ---- the Long Leap job ------------------------------------------------------------------------------------------------------------
 // The Rooftops' front door for the Long Leap (design 2026-12-09): a pigeon drops a thimble on the lantern roof; the tank's rim shows the lock (the 🏹, src/trials/wants.js); the pigeon
 // leads her down and west over the three side-return leaps to the trial's start; the trial's own offer ("Level up Long Leap now?") is step 3, and passing it takes her over the gap.
-// Offered only while the trial is ready and the skill is not held (needs: longleap, answered in game/walkjobs.js). offerOk on step 3 lets the trial's card appear while the job waits.
+// Offered only alone, while the trial is ready and the skill is not held (needs: longleap, answered in game/walkjobs.js). offerOk on step 3 lets the trial's card appear while the job waits.
 const llGuide = () => ({ type: 'roofs-pigeon', who: 'guide', look: 'guide', at: at3(LL_GUIDE_START), yaw: Math.PI / 2, path: LL_PATH.map(at3) });
 const thimble = () => ({ type: 'roofs-thimble', who: 'thimble', at: at3(THIMBLE) });
 
