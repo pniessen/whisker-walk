@@ -13,6 +13,7 @@ import { reefY, REEF_SPAWN } from './reefplan.js';
 import './reeflifewords.js';
 
 // createReefSealsLife({ scene, reducedMotion, tier }) -> { update(dt, t, catPos, camera), dispose(), spottable, counts }
+/** @param {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: { shadows?: boolean, name?: string, rung?: number } | null }} opts */
 export function createReefSealsLife({ scene, reducedMotion = false, tier = null }) {
   const rung = S.lifeRung(tier);
   const cnt = S.LIFE_COUNT[rung];
@@ -28,8 +29,9 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
   let started = false;
   let drawnOnce = false;
   const hides = octos.map(() => 0);
-  const pose = {}; const octoPose = { tone: [0, 0, 0] };
-  const spottable = [];
+  const pose = /** @type {{ x: number, y: number, z: number, yaw: number }} */ ({}); const octoPose = { tone: [0, 0, 0] };
+  const spottable = /** @type {{ type: string, label: string, pos: THREE.Vector3, range: number }[]} */ ([]);
+  /** @param {string} type @param {string} label @param {number} range */
   const mk = (type, label, range) => { const e = { type, label, pos: new THREE.Vector3(), range }; spottable.push(e); return e; };
   const sealSpots = swimmers.map(() => mk('rfseal', phrase('reef.life.seal'), 6));
   const sleepSpot = sleeper ? mk('rfseal', phrase('reef.life.seal'), 6) : null;
@@ -39,7 +41,7 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
   const seals = new D.Soup(); const octo = new D.Soup(); const dol = new D.Soup(); const rocks = new D.Soup(20000);
   // The rides (world/reefsealride.js): who holds each swimmer ('me' or 'friend'), the point a ridden seal circles instead (her steering moves it; after the hop
   // off it eases back to the walk's own over a few seconds), and where each swimmer is as drawn this frame.
-  const held = swimmers.map(() => null);
+  const held = swimmers.map(() => /** @type {string | null} */ (null));
   const own = swimmers.map(() => ({ x: 0, z: 0, k: 0, x0: 0, z0: 0 }));
   const seen = swimmers.map(() => ({ x: 0, y: 0, z: 0, yaw: 0, size: 1 }));
   scene.userData.reefSeals = seen; // the poses as drawn this frame: the Winter Lights collars follow them (world/holidaydecor.js)
@@ -75,9 +77,11 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
   drawSeals(); drawOctos(); drawDolphins();
   rocks.begin(); D.drawRocks(rocks, S.OCTOPI, S.SEAL_ROCK, reefY);
   const made = [seals, octo, dol, rocks].map((soup, i) => { soup.fit(); const sm = D.soupMesh(soup, ['reef:seals', 'reef:octopuses', 'reef:dolphins', 'reef:lifeRocks'][i]); scene.add(sm.mesh); return sm; });
+  /** @param {number} i @param {InstanceType<typeof D.Soup>} soup */
   const commit = (i, soup) => { const m = made[i]; m.att.position.needsUpdate = true; m.att.normal.needsUpdate = true; m.att.color.needsUpdate = true; m.geo.setDrawRange(0, soup.k); };
   [seals, octo, dol, rocks].forEach((soup, i) => commit(i, soup));
 
+  /** @param {{ id: number, x: number, z: number, yaw: number }} o */
   const hideTarget = (o) => {
     const jh = scene.userData.reefJob?.octo?.[o.id]?.hide; // a place job (reefstorylife.js) may hold an octopus in or out of its den; null: its own shyness
     if (jh !== null && jh !== undefined) return jh;
@@ -88,9 +92,12 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
   const MAX_DRIFT = 9; // how far her steering may take a seal's circle from where the ride began
   const ride = {
     count: swimmers.length,
+    /** @param {number} i */
     pose: (i) => seen[i],
+    /** @param {number} i */
     holder: (i) => held[i],
     // the free seal nearest to her within `reach` (horizontal) and 3 m (up or down), or -1
+    /** @param {{ x: number, y: number, z: number }} c @param {number} reach */
     near(c, reach) {
       let best = -1; let bd = reach;
       for (let i = 0; i < swimmers.length; i++) {
@@ -102,17 +109,20 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
       }
       return best;
     },
+    /** @param {number} i @param {string} who */
     hold(i, who) {
       if (i < 0 || i >= swimmers.length || held[i]) return false;
       held[i] = who;
       if (who === 'me') { const o = own[i]; o.x = o.x0 = anchor.x; o.z = o.z0 = anchor.z; o.k = 1; }
       return true;
     },
+    /** @param {number} i @param {string} [who] */
     release(i, who) {
       if (i < 0 || i >= swimmers.length || !held[i] || (who && held[i] !== who)) return false;
       held[i] = null;
       return true;
     },
+    /** @param {number} i @param {number} ix @param {number} iz @param {number} dt */
     steer(i, ix, iz, dt) {
       if (held[i] !== 'me') return;
       const o = own[i];
@@ -127,8 +137,9 @@ export function createReefSealsLife({ scene, reducedMotion = false, tier = null 
     counts,
     ride,
     spottable,
+    /** @param {number} [dt] @param {number} [t] @param {{ x: number, z: number } | null} [catPos] @param {{ x: number, y: number, z: number, position?: { x: number, y: number, z: number } } | null} [camera] */
     update(dt, t, catPos, camera) {
-      const d = dt > 0 ? Math.min(dt, 1) : 0;
+      const dtn = /** @type {number} */ (dt); const d = dtn > 0 ? Math.min(dtn, 1) : 0;
       if (catPos) cat = catPos;
       lens = camera?.position ?? camera ?? null;
       if (!started && cat) { started = true; anchor.x = anchor2.x = cat.x; anchor.z = anchor2.z = cat.z; }

@@ -14,28 +14,29 @@ import { dotTexture } from './snowvilleparts.js';
 import { toDoors } from './snowvillebeauty.js';
 import { sleighBells, snowWhump } from './snowvillesound.js';
 
-const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((s | 0) + 0x1b873593, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+const hash = (/** @type {number} */ n, /** @type {number} */ s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul((s | 0) + 0x1b873593, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 
 export const TRAIL = Object.freeze({ feet: 44, puffs: 30, stride: 0.6, life: 28, kick: 2.4, run: 4.6, size: 0.65, puffSize: 0.62 });
 export const STAR = Object.freeze({ first: 22, min: 38, span: 40, dur: 1.1, tail: 6 });
 export const BREATH_GAP = 2.6;
 
 // Snowfall that waxes and wanes in slow waves: how much of the flake ring is showing, 0.5 .. 1. Pure.
-export const waveAt = (t) => 0.75 + 0.25 * Math.sin(t * 0.11) * Math.sin(t * 0.047 + 0.8) + 0.08 * Math.sin(t * 0.31);
+export const waveAt = (/** @type {number} */ t) => 0.75 + 0.25 * Math.sin(t * 0.11) * Math.sin(t * 0.047 + 0.8) + 0.08 * Math.sin(t * 0.31);
 // A twinkle that runs along a string of lights: bulb `i` of the list is brightened as a crest passes (1 .. 1 + amp). Pure.
-export const chase = (i, t, amp = 0.9) => 1 + amp * Math.pow(Math.max(0, Math.sin(t * 2.6 - i * 0.55)), 8);
+export const chase = (/** @type {number} */ i, /** @type {number} */ t, amp = 0.9) => 1 + amp * Math.pow(Math.max(0, Math.sin(t * 2.6 - i * 0.55)), 8);
 // The windows and lamps wake up as she comes near: a boost 1 .. 1 + max over the last `r` metres. Pure.
-export const glowNear = (d, r = 9, max = 0.9) => 1 + max * Math.pow(Math.max(0, 1 - d / r), 1.5);
+export const glowNear = (/** @type {number} */ d, r = 9, max = 0.9) => 1 + max * Math.pow(Math.max(0, 1 - d / r), 1.5);
 // Chimney smoke leans with the wind: an extra drift east along its rise `u` (0 .. 1) in a gust g (0 .. 1). Pure.
 // The village's shared look (beauty pass 5, snowvilleliving.js writes it each frame): ONE wind (east, a little south: the flakes, the smoke and the sound lean the same way), the warm lights' breath and the hour (1 gold .. 0 blue).
 export const SHARED = { wx: 0.94, wz: 0.33, breath: 1, hour: 1, hear: -99, heed: -99, fest: 0, night: 0 }; // (pass 8: when she last meowed, and when she last settled to stand still: the creatures look up and turn)
-export const smokeLean = (u, g) => u * u * (0.5 + 2.6 * g);
+export const smokeLean = (/** @type {number} */ u, /** @type {number} */ g) => u * u * (0.5 + 2.6 * g);
 // A footprint's colour: a blue shadow pressed in the snow at age 0, back to the snow at age 1 (hex-free, rgb 0..1). Pure.
 const FOOT_NEW = [0.2, 0.3, 0.58]; const SNOW = [0.89, 0.92, 0.96];
-export function footTint(age, out = [0, 0, 0]) { const k = Math.max(0, Math.min(1, age)); const e = k * k; for (let c = 0; c < 3; c++) out[c] = FOOT_NEW[c] + (SNOW[c] - FOOT_NEW[c]) * e; return out; }
+export function footTint(/** @type {number} */ age, out = [0, 0, 0]) { const k = Math.max(0, Math.min(1, age)); const e = k * k; for (let c = 0; c < 3; c++) out[c] = FOOT_NEW[c] + (SNOW[c] - FOOT_NEW[c]) * e; return out; }
 
 // The things she can brush past: fir trunks (with their reach) and the cottage doors (with their wreaths). Pure and cached.
 let _brush = /** @type {ReturnType<typeof brushSpots> | null} */ (null);
+/** @returns {{ firs: { x: number, z: number, r: number, h: number }[], doors: { x: number, z: number }[] }} */
 export function brushSpots() {
   if (_brush) return _brush;
   const firs = P.scatterFirs().filter((k) => !k.rim).map((k) => ({ x: k.x, z: k.z, r: 1.15 * k.s + 0.7, h: 4.5 * k.s }));
@@ -44,13 +45,14 @@ export function brushSpots() {
 }
 
 // The shooting star's place at u (0 .. 1) of its run, for the camera's right/forward unit vectors on the ground: a streak well up the sky in front, ahead of the fog (it shows when she tilts the camera up or looks past the rooftops). Pure.
-export function starAt(k, u, cx, cy, cz, fx, fz, out = { x: 0, y: 0, z: 0 }) {
+export function starAt(/** @type {number} */ k, /** @type {number} */ u, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ cz, /** @type {number} */ fx, /** @type {number} */ fz, out = { x: 0, y: 0, z: 0 }) {
   const side = hash(k, 91) < 0.5 ? -1 : 1; const fwd = 90; const lat = 30 * (hash(k, 92) - 0.5);
   const rx = -fz; const rz = fx; // right-hand side
   out.x = cx + fx * fwd + rx * (lat + side * (-30 + 60 * u)); out.z = cz + fz * fwd + rz * (lat + side * (-30 + 60 * u));
   out.y = cy + 20 + 14 * hash(k, 93) - 12 * u; return out; // 10 to 22 degrees up: seen when she looks up or zooms out
 }
 
+/** @param {{ scene: THREE.Scene, tier?: unknown, reducedMotion?: boolean, audio?: unknown, low?: boolean }} opts */
 export function createAlive({ scene, tier = null, reducedMotion = false, audio = null, low = false }) {
   if (reducedMotion) return { update() {}, dispose() {}, active: false, state: null };
   const nFeet = low ? TRAIL.feet >> 1 : TRAIL.feet;
@@ -77,16 +79,17 @@ export function createAlive({ scene, tier = null, reducedMotion = false, audio =
 
   const feet = /** @type {any[]} */ (Array.from({ length: nFeet }, () => ({ t0: -1e9 }))); let nextFoot = 0; let side = 1;
   const puffs = Array.from({ length: nPuffs }, () => ({ live: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, life: 1, s0: 0.5, breath: false })); let nextPuff = 0;
-  const st = { feet: 0, puffs: 0, shaken: 0, jingles: 0, stars: 0, walked: 0, lx: 0, lz: 0, have: false, speed: 0, nextBreath: 2, nextStar: STAR.first, starT: -1, starK: 0, cool: new Map() };
+  const st = { feet: 0, puffs: 0, shaken: 0, jingles: 0, stars: 0, walked: 0, lx: 0, lz: 0, have: false, speed: 0, nextBreath: 2, nextStar: /** @type {number} */ (STAR.first), starT: -1, starK: 0, cool: new Map() };
   const tint = [0, 0, 0]; const sp = { x: 0, y: 0, z: 0 };
   const brush = brushSpots();
 
-  const spawnPuff = (x, y, z, vx, vy, vz, life, s0, breath = false) => {
+  const spawnPuff = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ vx, /** @type {number} */ vy, /** @type {number} */ vz, /** @type {number} */ life, /** @type {number} */ s0, breath = false) => {
     const p = puffs[nextPuff]; nextPuff = (nextPuff + 1) % nPuffs;
     p.live = true; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.a = 0; p.life = life; p.s0 = s0; p.breath = breath; st.puffs++;
   };
-  const ready = (key, t, gap) => { const c = st.cool.get(key) ?? -1e9; if (t - c < gap) return false; st.cool.set(key, t); return true; };
+  const ready = (/** @type {string} */ key, /** @type {number} */ t, /** @type {number} */ gap) => { const c = st.cool.get(key) ?? -1e9; if (t - c < gap) return false; st.cool.set(key, t); return true; };
 
+  /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null | undefined} catPos @param {THREE.Camera | null | undefined} camera @param {import('../types/session.js').WalkSession | null | undefined} session */
   function update(dt, t, catPos, camera, session) {
     const d = dt > 0 ? Math.min(dt, 0.1) : 0;
     if (catPos && d > 0) {

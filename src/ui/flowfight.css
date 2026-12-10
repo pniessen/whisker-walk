@@ -36,6 +36,8 @@ body.touch-mode .hud-flow .fight-key { display: none; }
 @keyframes flow-bob { 50% { transform: translateY(-6px); } }
 
 #hud.flow-fighting .tui-zoom { display: none; }
+/* The Board's far-side tray shows the same three moves, with no zoom pair; with "Two players" the far row takes its place. */
+#hud.flow-fighting .board-tray-zoom, #hud.flow-pair .board-tray { display: none; }
 body.flow-fighting .chat-wheel { display: none !important; }
 /* The button keeps its place and size; the fight's name is drawn over its walking picture. */
 #hud.flow-fighting .tui-btn[data-flow] { position: relative; }
@@ -69,6 +71,7 @@ body.flow-fighting .chat-wheel { display: none !important; }
 .hud-fight .fight-move.flow-pulse { box-shadow: 0 0 0 4px #ffd45a, 0 0 14px 6px rgba(255, 212, 90, 0.5); animation: flow-pulse 1.4s ease-in-out infinite; }
 @keyframes flow-pulse { 50% { transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .hud-fight .fight-move.flow-pulse { animation: none; } }
+.hud-fight .fight-move.flow-pulse.still { animation: none; }
 /* The Board's two players: a second row facing the far side of the glass. */
 .flow-mates { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 8px); transform: translateX(-50%) rotate(180deg); display: flex; gap: 14px; z-index: 7; }
 .flow-mates .flow-key { min-width: 104px; min-height: 88px; border-radius: 20px; border: 3px solid #ffd45a; background: #35412c; color: #fff; font: inherit; font-size: 1.15rem; font-weight: 800; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
