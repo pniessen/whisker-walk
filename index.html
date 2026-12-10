@@ -8,11 +8,12 @@
          connect-src; test/csp.test.js fails if the hash here is stale). -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iJbgo03JOxPxtLq4QGlc51JGBJ7fp/KFNl14t4xBkQY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Whisker Walk 2</title>
+    <title>Whisker Walk</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <meta name="theme-color" content="#1c2431" />
     <link rel="apple-touch-icon" href="./icon.svg" />
-    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/ui/homefit.css" />
   </head>
@@ -23,7 +24,7 @@
       <div id="homebase" class="hidden"></div>
       <div id="overlay" class="hidden"></div>
       <div id="cloud-toasts" class="hud-toasts" role="status" aria-live="polite"></div>
-      <div id="splash" role="img" aria-label="Whisker Walk 2">
+      <div id="splash" role="img" aria-label="Whisker Walk">
         <div class="splash-inner">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
             <defs><clipPath id="splashClip"><rect width="512" height="512" rx="96"/></clipPath></defs>
@@ -55,7 +56,7 @@
               <circle cx="402" cy="296" r="22" fill="#f1e0c2"/>
             </g>
           </svg>
-          <div class="splash-word">Whisker Walk 2</div>
+          <div class="splash-word">Whisker Walk</div>
           <!-- filled from the save once it is read (homebase.js showEditionTitle):
                the splash shows before then, so it does not guess the edition -->
           <div class="splash-edition"></div>

@@ -420,3 +420,57 @@ describe('applyWaterLook slope tilt', () => {
     }
   });
 });
+
+// The wet shake runs head to tail (cat/shakewave.js): look only.
+describe('the shake travels down the body', () => {
+  const N = 48; // one whole shake at 60 fps
+  const frame = (/** @type {THREE.Object3D} */ cat, /** @type {number} */ i, amountOf = (/** @type {number} */ p) => Math.sin(Math.PI * p)) => {
+    const p = i / N;
+    cat.userData.shakeP = p > 0 ? p : undefined;
+    animateCat(cat, 'shake', i / 60, 0, false, amountOf(p));
+    const { head, earL, tailPivots } = cat.userData.parts;
+    return { head: head.rotation.z, ear: earL.rotation.z, tail: tailPivots.map((/** @type {THREE.Object3D} */ q) => q.rotation.y) };
+  };
+  const run = () => { const cat = buildCat('tabby'); const rows = []; for (let i = 0; i <= N; i++) rows.push(frame(cat, i)); return rows; };
+  // the swing's size around each frame: the largest |angle| within one beat (13 frames)
+  const swing = (/** @type {number[]} */ a) => a.map((_, i) => Math.max(...a.slice(Math.max(0, i - 6), i + 7).map(Math.abs)));
+  const peakAt = (/** @type {number[]} */ a) => swing(a).indexOf(Math.max(...swing(a)));
+
+  it('the head peaks before the tail, by a fixed number of frames', () => {
+    const rows = run();
+    const head = rows.map((r) => r.head), tail = rows.map((r) => r.tail[r.tail.length - 1]);
+    const delay = peakAt(tail) - peakAt(head);
+    expect(delay).toBeGreaterThanOrEqual(3);
+    expect(delay).toBeLessThanOrEqual(10);
+    expect(run().map((r) => r.head)).toEqual(head); // the same t gives the same pose
+  });
+
+  it('the tail end swings wider than the head', () => {
+    const widest = (/** @type {number[]} */ a) => Math.max(...a.map(Math.abs));
+    const rows = run();
+    expect(widest(rows.map((r) => r.tail[r.tail.length - 1]))).toBeGreaterThan(widest(rows.map((r) => r.head)));
+  });
+
+  it('at amount 0 every joint is at rest, and the shake ends at rest', () => {
+    const cat = buildCat('tabby');
+    const { body, head, earL, earR, tailPivots } = cat.userData.parts;
+    for (const p of [undefined, 0.3, 0.6]) {
+      cat.userData.shakeP = p;
+      animateCat(cat, 'shake', 0.37, 0, false, 0);
+      expect([head.rotation.z, earL.rotation.z, earR.rotation.z, body.rotation.z, ...tailPivots.map((/** @type {THREE.Object3D} */ q) => q.rotation.y)]).toEqual([0, 0.22, -0.22, 0, ...tailPivots.map(() => 0)]);
+    }
+    const end = frame(cat, N, () => 0.5); // progress 1: the wave is over whatever amount says
+    expect([end.head, end.ear, ...end.tail]).toEqual([0, 0.22, ...end.tail.map(() => 0)]);
+  });
+
+  it('reduced motion still draws no shake, and Hagrid keeps his fluff', () => {
+    expect(waterPose('follow', { ...createWaterState(), shake: SHAKE_TIME }, { reducedMotion: true })).toBe('follow');
+    const hen = buildCat('hagrid');
+    hen.userData.shakeP = 0.5;
+    animateCat(hen, 'shake', 0.1, 0, false, 1);
+    const { body, head } = hen.userData.parts;
+    const [bsx, bsy, bsz] = hen.userData.base.bodyScale;
+    const fluff = 1 + 0.12 * (0.5 + 0.5 * Math.sin(0.1 * 18));
+    expect([body.scale.x, body.scale.y, body.scale.z, head.rotation.x]).toEqual([bsx * fluff, bsy * fluff, bsz, 0.1]);
+  });
+});

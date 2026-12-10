@@ -234,3 +234,19 @@ test('the walk adds the birdbath colliders to the walk\'s collider list before t
   expect(solid).toBeGreaterThan(code.indexOf('clearSpot(p, areaData.colliders'));
   expect(solid).toBeLessThan(code.indexOf('const session = createSession({'));
 });
+
+// The purr's look (game/avatar.js feeds purrStep with "a nap is running"): 1 only while a nap rest runs.
+test('the purr amount reaches 1 only during a nap, and stays 0 for a drink, a nibble and walking', async () => {
+  const { purrStep } = await import('../src/rests.js');
+  const run = (kind) => {
+    let rest = kind ? startRest(kind) : null, a = 0, top = 0;
+    for (let i = 0; i < 120; i++) { // two seconds at 60 fps (a sip lasts 3 s)
+      if (rest) rest = tickRest(rest, 1 / 60, { stirred: false }).rest;
+      a = purrStep(a, rest?.kind === 'nap', 1 / 60);
+      top = Math.max(top, a);
+    }
+    return top;
+  };
+  expect(run('nap')).toBe(1);
+  for (const k of ['drink', 'eat', null]) expect(run(k)).toBe(0);
+});

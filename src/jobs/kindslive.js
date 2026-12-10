@@ -10,11 +10,26 @@ import { createCatActor, createPersonActor, createCritterActor, createAdoptActor
 import { createWatcher } from './watcher.js';
 import { createWatcherLive } from './watcherlive.js';
 import { buildItemMesh, itemLabel } from './itemmeshes.js';
+/** @typedef {import('../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../types/jobs.js').XZ} XZ */
+/** @typedef {import('../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../types/jobs.js').StepHandle} StepHandle */
+/** @typedef {import('../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../types/jobs.js').JobNode} JobNode */
 
-const MOVER_FACTORIES = { follow: followMover, lead: leadMover, flee: fleeMover };
+/** @typedef {{ enter(k: JobKit, step: JobStep, i: number, h: StepHandle): void, update(h: StepHandle, dt: number, c: JobCat, facts: JobFacts, k: JobKit): Partial<JobFacts> | null, exit(h: StepHandle, reason: string, k: JobKit): void }} KindLive */
+const MOVER_FACTORIES = /** @type {Record<string, (spec: object) => StepHandle['mover']>} */ ({ follow: followMover, lead: leadMover, flee: fleeMover });
 const MOVER_SPEED = { follow: 1.6, lead: 1.8, flee: 3 };
-const ACTORS = { cat: createCatActor, person: createPersonActor, critter: createCritterActor, adopt: (...a) => createAdoptActor(...a) };
-const STEP_FX = {};
+/** @typedef {import('../types/jobs.js').ActorFactory} ActorFactory */
+/** @typedef {import('../types/jobs.js').PlacedActor} PlacedActor */
+/** @typedef {import('../types/jobs.js').JobActorSpec} JobActorSpec */
+/** @typedef {import('../types/jobs.js').JobCue} JobCue */
+/** @typedef {import('../types/jobs.js').JobCat} JobCat */
+/** @typedef {import('../types/jobs.js').JobFacts} JobFacts */
+/** @typedef {import('../types/jobs.js').MoverState} MoverState */
+/** @type {Record<string, ActorFactory>} */ const ACTORS = { cat: createCatActor, person: createPersonActor, critter: createCritterActor, adopt: (...a) => createAdoptActor(...a) };
+/** @type {Record<string, import('../types/jobs.js').StepFx<unknown>>} */ const STEP_FX = {};
 
 // ---- hooks a place registers (see the notes at the end of this file) -------------------------------------------------------
 // ADOPT CONTRACT (the actor itself is in actors.js, createAdoptActor): { type: 'adopt', who, find: (k) => Object3D | null, hold?: (on) => void }.
@@ -26,24 +41,25 @@ const STEP_FX = {};
 //  - The hop (act 'hop' / call) adds a small y offset relative to the current y and takes it off again; it never snaps the y.
 // registerActor(type, (actorCtx, opts, k) => actor): a new `type` for recipe actor specs ({ type, who, at, ...opts }). The actor has the usual API
 // (group, lookAt, faceTo, walkTo, act, update, dispose). Returning null skips the actor (the job goes on without it).
-export function registerActor(type, make) {
+export function registerActor(/** @type {string} */ type, /** @type {ActorFactory} */ make) {
   if (typeof type !== 'string' || !type || typeof make !== 'function') throw new Error('registerActor(type, make): a name and a function');
   ACTORS[type] = make;
 }
 // registerStepFx(name, { enter(k, step, h) -> handle, update(handle, dt, catPos), exit(handle) }): a step effect a recipe asks for with step.fx: ['name'].
+/** @template S @param {string} name @param {import('../types/jobs.js').StepFx<S>} fx */
 export function registerStepFx(name, fx) {
   if (typeof name !== 'string' || !name || !fx || typeof fx.enter !== 'function') throw new Error('registerStepFx(name, { enter, update, exit })');
   STEP_FX[name] = fx;
 }
-export const hasActorType = (type) => typeof ACTORS[type] === 'function';
-export const hasStepFx = (name) => !!STEP_FX[name];
+export const hasActorType = (/** @type {string} */ type) => typeof ACTORS[type] === 'function';
+export const hasStepFx = (/** @type {string} */ name) => !!STEP_FX[name];
 // A recipe's waiting trouble (`recipe.trouble`, an actor spec) is drawn by notice.js with the same factories as the cast. -> the actor, or null (an unknown type)
-export const buildActor = (spec, actorCtx) => { const { type, who: _who, ...opts } = spec; return ACTORS[type]?.(actorCtx, opts) ?? null; };
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+export const buildActor = (/** @type {JobActorSpec} */ spec, /** @type {JobActorCtx} */ actorCtx) => { const { type, who: _who, ...opts } = spec; return ACTORS[/** @type {string} */ (type)]?.(actorCtx, /** @type {import('../types/jobs.js').PlaceActorOpts} */ (/** @type {unknown} */ (opts))) ?? null; };
+const dist = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Where a sparkle, glint or light shows: the cue's own height when it has one (a ledge, a shelf), else the ground there (plus lift, default 0:
 // the sparkle itself floats a little above what it is given). Never the flat y = 0 that sinks a glint into a hill.
-export const atGround = (k, at, lift = 0) => ({ x: at.x, y: at.y ?? (k.groundY ? k.groundY(at.x, at.z) : 0) + lift, z: at.z });
+export const atGround = (/** @type {JobKit} */ k, /** @type {JobPoint} */ at, lift = 0) => ({ x: at.x, y: at.y ?? (k.groundY ? k.groundY(at.x, at.z) : 0) + lift, z: at.z });
 
 export const SEARCH = Object.freeze({ REVEAL: 5, FOUND: 1.5, STILL: 0.6, STILL_SPEED: 0.3 });
 export const REPEAT = Object.freeze({ LIT: 0.8, GAP: 0.2, PAUSE: 0.6, DIM: 0.8, TOUCH: 1.8, STILL: 0.5, PRESS_LIT: 0.5, REPLAY: 6, PITCH: Object.freeze([0.75, 1, 1.26, 1.5]) }); // (PITCH: each target's own note)
@@ -52,13 +68,13 @@ const PEEK = 1.2;
 const FLEE_SPEED = 3;
 
 // ---- actors and the recipe's acts --------------------------------------------------------
-function makeActor(k, h, spec) {
+function makeActor(/** @type {JobKit} */ k, /** @type {Pick<StepHandle, 'all' | 'actors'>} */ h, /** @type {JobActorSpec | undefined} */ spec) {
   const make = ACTORS[spec?.type ?? 'person'];
   if (typeof make !== 'function') { k.note?.('job', new Error(`unknown actor type "${spec?.type}"`)); return null; }
-  const { type: _t, who, critter, ...opts } = spec; // `type` picks the actor; `critter` names the animal (mouse, rabbit, ...)
+  const { type: _t, who, critter, ...opts } = /** @type {JobActorSpec} */ (spec); // `type` picks the actor; `critter` names the animal (mouse, rabbit, ...)
   if (critter) opts.type = critter;
   try {
-    const a = make(k.actorCtx, opts, k);
+    const a = /** @type {PlacedActor | null | undefined} */ (make(k.actorCtx, /** @type {import('../types/jobs.js').PlaceActorOpts} */ (/** @type {unknown} */ (opts)), k));
     if (!a) return null;
     h.all.push(a);
     if (who) h.actors.set(who, a);
@@ -66,19 +82,19 @@ function makeActor(k, h, spec) {
   } catch (err) { k.note?.('job', err); return null; }
 }
 
-const here = (a) => a?.group?.position ?? null;
+const here = (/** @type {PlacedActor | null | undefined} */ a) => a?.group?.position ?? null;
 
 // The job-wide cast (recipe.cast: [actor spec, ...]): built once at job start (before the glimpse), alive for every step, named by `who` in any step's
 // handoff, beacon, watcher or mover. -> { actors: Map(who -> actor), all: [actor], dispose() }.
-export function makeCast(k, specs) {
-  const h = { all: /** @type {{ dispose?: () => void, update?: (dt: number) => unknown }[]} */ ([]), actors: new Map() };
+export function makeCast(/** @type {JobKit} */ k, /** @type {JobActorSpec[] | undefined} */ specs) {
+  const h = { all: /** @type {PlacedActor[]} */ ([]), actors: /** @type {StepHandle['actors']} */ (new Map()) };
   for (const spec of Array.isArray(specs) ? specs : []) makeActor(k, h, spec);
   return { actors: h.actors, all: h.all, dispose() { for (const a of h.all.splice(0)) { try { a.dispose?.(); } catch (err) { k.note?.('job', err); } } h.actors.clear(); } };
 }
 
 // Recipe acts (look, call, stand, pace, walkTo, peek, flee, show) onto actor methods. Every call tolerates a missing method.
-function applyAct(k, h, cue, step) {
-  const spec = cue?.actor;
+function applyAct(/** @type {JobKit} */ k, /** @type {StepHandle} */ h, /** @type {JobCue} */ cue, /** @type {JobStep} */ step) {
+  const spec = /** @type {NonNullable<JobCue['actor']>} */ (cue?.actor);
   const a = spec ? h.actors.get(spec.who) : null;
   if (!a) return;
   const to = spec.to ?? cue.at;
@@ -117,18 +133,18 @@ function applyAct(k, h, cue, step) {
 // ---- interact: one press means interact near a target, ask elsewhere -------------------------------------
 // live.js's ask() (the E key with no prompt, the pad button, a tap on the job box) calls this first. True: the press is the cat's interact
 // (h.keyHit, read on the next update) and the help ladder is left alone. False: it is a plain ask.
-export function canInteract(h, c) {
+export function canInteract(/** @type {StepHandle} */ h, /** @type {XZ} */ c) {
   if (!h || !c) return false;
-  const near = (p, r) => Math.hypot(c.x - p.x, c.z - p.z) <= r;
-  if (h.kind === 'search') return h.step.items.some((p, n) => !h.s.found.has(n) && near(p, SEARCH.FOUND)) || (h.s.carry >= 0 && !!h.actors.get(h.step.give?.who)?.group?.position && near(h.actors.get(h.step.give.who).group.position, h.step.give.r * 2));
-  if (h.kind === 'repeat') return h.r.phase === 'play' && h.r.points.some((p) => near(p, REPEAT.TOUCH));
+  const near = (/** @type {JobPoint} */ p, /** @type {number} */ r) => Math.hypot(c.x - p.x, c.z - p.z) <= r;
+  if (h.kind === 'search') return h.step.items.some((/** @type {JobPoint} */ p, /** @type {number} */ n) => !h.s.found.has(n) && near(p, SEARCH.FOUND)) || (h.s.carry >= 0 && !!h.step.give && !!h.actors.get(h.step.give.who)?.group?.position && near(/** @type {JobPoint} */ (h.actors.get(h.step.give.who)?.group?.position), h.step.give.r * 2));
+  if (h.kind === 'repeat') return h.r.phase === 'play' && h.r.points.some((/** @type {JobPoint} */ p) => near(p, REPEAT.TOUCH));
   if (h.kind === 'hunt') return !!h.moverState && near(h.moverState, 1.2);
   if (h.step.sniff) return near(h.step.sniff.at, h.step.sniff.r ?? SEARCH.FOUND); // a step with something to sniff: the press by it is a sniff, not an ask
   return false;
 }
 
 // ---- the part every kind shares ------------------------------------------------------------------
-function baseEnter(k, step, i, h) {
+function baseEnter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {number} */ i, /** @type {StepHandle} */ h) {
   const { session, cues, sparkle } = k;
   session.notice = { at: { x: step.notice.x, y: step.notice.y, z: step.notice.z }, until: k.now() + HANDOFF_SECONDS, kind: 'perk' };
   const c = step.handoff;
@@ -158,17 +174,17 @@ function baseEnter(k, step, i, h) {
   for (const name of [...(step.beacon.fx ?? []), ...(step.fx ?? [])]) startFx(k, step, h, name, Infinity);
 }
 // every repeat step is also SHOWN (showcues.js), once the kind's own part has laid out its targets
-const showRepeat = (k, step, h) => { if (step.kind === 'repeat' && STEP_FX.repeatshow) startFx(k, step, h, 'repeatshow', Infinity); };
+const showRepeat = (/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) => { if (step.kind === 'repeat' && STEP_FX.repeatshow) startFx(k, step, h, 'repeatshow', Infinity); };
 
-function startFx(k, step, h, name, secs) {
+function startFx(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h, /** @type {string} */ name, /** @type {number} */ secs) {
   const fx = STEP_FX[name];
   if (!fx) { k.note?.('job', new Error(`unknown step fx "${name}"`)); return; }
   try { h.fx.push({ name, fx, handle: fx.enter(k, step, h), left: secs }); } catch (err) { k.note?.('job', err); }
 }
-function stopFx(k, e) {
+function stopFx(/** @type {JobKit} */ k, /** @type {import('../types/jobs.js').RunningFx} */ e) {
   try { e.fx.exit?.(e.handle); } catch (err) { k.note?.('job', err); }
 }
-function updateFx(k, h, dt, c) {
+function updateFx(/** @type {JobKit} */ k, /** @type {StepHandle} */ h, /** @type {number} */ dt, /** @type {JobCat} */ c) {
   for (const e of h.fx.slice()) {
     try { e.fx.update?.(e.handle, dt, c); } catch (err) { k.note?.('job', err); }
     e.left -= dt;
@@ -176,16 +192,16 @@ function updateFx(k, h, dt, c) {
   }
 }
 
-function initMover(k, h) {
+function initMover(/** @type {JobKit} */ k, /** @type {StepHandle} */ h) {
   if (!h.mover) return;
   h.moverState = h.mover.init();
   h.moverActor?.group?.position?.set?.(h.moverState.x, k.groundY(h.moverState.x, h.moverState.z), h.moverState.z);
 }
 
 // Movers key on the nearest cat, mine or a partner's. A partner's run and stalk are not on the wire, so they read false.
-function moverCat(k, h, c, facts, keyHit) {
+function moverCat(/** @type {JobKit} */ k, /** @type {StepHandle} */ h, /** @type {JobCat} */ c, /** @type {JobFacts} */ facts, /** @type {boolean} */ keyHit) {
   const n = h.near;
-  const ms = h.moverState;
+  const ms = /** @type {MoverState} */ (h.moverState);
   n.x = c.x; n.z = c.z; n.speed = c.speed; n.running = c.running; n.stalking = c.stalking; n.pounced = facts.pounced; n.interacted = facts.interacted || keyHit;
   let bestD = Math.hypot(c.x - ms.x, c.z - ms.z);
   const list = k.session.remotes?.list;
@@ -200,7 +216,7 @@ function moverCat(k, h, c, facts, keyHit) {
   return n;
 }
 
-function baseUpdate(k, h, dt, c, facts, part) {
+function baseUpdate(/** @type {JobKit} */ k, /** @type {StepHandle} */ h, /** @type {number} */ dt, /** @type {JobCat} */ c, /** @type {JobFacts} */ facts, /** @type {JobFacts} */ part) {
   for (const a of h.all) a.update?.(dt);
   updateFx(k, h, dt, c);
   for (const t of h.timers) t.t -= dt;
@@ -225,10 +241,10 @@ function baseUpdate(k, h, dt, c, facts, part) {
 // ---- carry: the item lies in the world on entry and on resume ---------------------------------
 // The item (step.item; a reach step's step.holding) lies at step.itemAt, drawn by itemmeshes.js and named in the prompts. A step that follows a
 // grab finds it already in her mouth: it is then neither put back nor taken away.
-const heldNow = (k, id) => k.session.carry?.mouth?.held?.id === id;
-function enterItem(k, step, h, id) {
+const heldNow = (/** @type {JobKit} */ k, /** @type {string | undefined} */ id) => k.session.carry?.mouth?.held?.id === id;
+function enterItem(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h, /** @type {string | undefined} */ id) {
   const items = k.session.carry?.items;
-  h.itemId = id;
+  h.itemId = /** @type {string} */ (id);
   const at = step.itemAt;
   if (!items?.addHidden || !id || !at) return;
   const exists = items.list?.some((it) => it.id === id); // already in the world (a grab step's item): no second drawing
@@ -237,13 +253,13 @@ function enterItem(k, step, h, id) {
   if (mesh && made && made.mesh !== mesh) freeMesh(mesh); // built but not used
   if (!heldNow(k, id)) items.placeAt?.(id, at.x, at.z);
 }
-function freeMesh(root) {
-  root.traverse((o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {{ dispose?: () => void }[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
+function freeMesh(/** @type {import('three').Object3D} */ root) {
+  root.traverse((/** @type {JobNode} */ o) => { o.geometry?.dispose?.(); for (const m of o.material ? /** @type {{ dispose?: () => void }[]} */ ([]).concat(o.material) : []) m.dispose?.(); });
 }
-const carry = {
-  enter(k, step, i, h) { enterItem(k, step, h, step.item); },
+/** @type {KindLive} */ const carry = {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {number} */ i, /** @type {StepHandle} */ h) { enterItem(k, step, h, step.item); },
   update() { return null; },
-  exit(h, reason, k) {
+  exit(/** @type {StepHandle} */ h, reason, /** @type {JobKit} */ k) {
     const items = k.session.carry?.items, mouth = k.session.carry?.mouth;
     if (!items || !h.itemId) return;
     if (reason === 'done') {
@@ -255,36 +271,44 @@ const carry = {
   },
 };
 // A reach with `holding` is a reach with the item in her mouth: the item is set up like a carry's, and left alone when the step ends.
-const reach = {
-  enter(k, step, i, h) { if (step.holding) enterItem(k, step, h, step.holding); },
+/** @type {KindLive} */ const reach = {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {number} */ i, /** @type {StepHandle} */ h) { if (step.holding) enterItem(k, step, h, step.holding); },
   update() { return null; },
-  exit(h, reason, k) {
+  exit(/** @type {StepHandle} */ h, reason, /** @type {JobKit} */ k) {
     const items = k.session.carry?.items, mouth = k.session.carry?.mouth;
     if (reason !== 'done' && h.itemId && items && mouth?.held?.id !== h.itemId) items.take?.(h.itemId);
   },
 };
 
 // ---- search: an item shows itself within 5 m; found by standing by it or pressing E ---------------
-const search = {
-  enter(k, step, i, h) {
+/** The pin number in a held id `${item}-${n}`, or -1. */
+function givenIndex(/** @type {string} */ item, /** @type {unknown} */ id) {
+  if (typeof id !== 'string' || !id.startsWith(item) || id[item.length] !== '-') return -1;
+  const n = Number(id.slice(item.length + 1));
+  return Number.isInteger(n) && n >= 0 ? n : -1;
+}
+/** @type {KindLive} */ const search = {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {number} */ i, /** @type {StepHandle} */ h) {
     const done = new Set(Array.isArray(k.saved()?.found) ? k.saved().found : []);
     h.s = { found: new Set(done), shown: new Set(done), still: step.items.map(() => 0), given: done, carry: -1 };
   },
-  update(h, dt, c, facts, k) {
+  update(/** @type {StepHandle} */ h, /** @type {number} */ dt, c, facts, /** @type {JobKit} */ k) {
     const s = h.s, items = h.step.items, g = h.step.give, mouth = k.session.carry?.mouth, pins = k.session.carry?.items;
     const speed = c.speed ?? 0;
     // `give` ({ who, item, kind, r }): a found item goes into her mouth, and counts (is saved) only once she has handed it to actor `who`, who takes it.
-    if (g && s.carry >= 0 && mouth?.held?.id === `${g.item}-${s.carry}`) {
+    // (by the held pin's own id: one put down and picked up again after she found the other is still hers to give)
+    const heldN = g && mouth?.held?.job ? givenIndex(g.item, mouth.held.id) : -1;
+    if (g && mouth && heldN >= 0 && s.found.has(heldN) && !s.given.has(heldN)) {
       const at = h.actors.get(g.who)?.group?.position;
       if (at && Math.hypot(c.x - at.x, c.z - at.z) <= (h.keyHit ? g.r * 2 : g.r)) {
         mouth.held = null; mouth.grip = 0;
-        pins?.take?.(`${g.item}-${s.carry}`);
-        s.given.add(s.carry); s.carry = -1;
-        h.actors.get(g.who).setPins?.(1 + s.given.size); h.actors.get(g.who).call?.();
+        pins?.take?.(`${g.item}-${heldN}`);
+        s.given.add(heldN); if (s.carry === heldN) s.carry = -1;
+        const who = h.actors.get(g.who); who?.setPins?.(1 + s.given.size); who?.call?.();
         k.cues.play('chime', at, { loop: false });
       }
     }
-    items.forEach((p, n) => {
+    items.forEach((/** @type {JobPoint} */ p, /** @type {number} */ n) => {
       if (s.found.has(n)) return;
       const d = dist(c, p);
       if (d <= SEARCH.REVEAL && !s.shown.has(n)) {
@@ -311,26 +335,32 @@ const search = {
   },
   exit(h, reason, k) {
     h.s?.shown.forEach((n) => k.sparkle.hide(`item${n}`));
-    const g = h.step.give, mouth = k.session.carry?.mouth, id = g && `${g.item}-${h.s?.carry}`;
-    if (g && h.s?.carry >= 0 && reason !== 'done') { if (mouth?.held?.id === id) { mouth.held = null; mouth.grip = 0; } k.session.carry?.items?.take?.(id); }
+    const g = h.step.give, mouth = k.session.carry?.mouth;
+    if (!g || !h.s || reason === 'done') return;
+    for (const n of h.s.found) { // every pin found and not given, in her mouth or put down, goes
+      if (h.s.given.has(n)) continue;
+      const id = `${g.item}-${n}`;
+      if (mouth?.held?.id === id) { mouth.held = null; mouth.grip = 0; }
+      k.session.carry?.items?.take?.(id);
+    }
   },
 };
 
 // ---- repeat: show the order, then read the touches ---------------------------------------------
-export function repeatPoints(step) {
+export function repeatPoints(/** @type {JobStep} */ step) {
   if (Array.isArray(step.points) && step.points.length) return step.points;
   const n = Math.max(2, Math.max(...step.order) + 1);
   return Array.from({ length: n }, (_, j) => ({ x: step.where.x + Math.cos((j / n) * Math.PI * 2) * 3, z: step.where.z + Math.sin((j / n) * Math.PI * 2) * 3 }));
 }
-const repeat = {
-  enter(k, step, i, h) {
+/** @type {KindLive} */ const repeat = {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {number} */ i, /** @type {StepHandle} */ h) {
     // the saved order progress is kept, but the pattern is always shown again first: a resumed walk never starts mid-pattern unseen
-    const at = Number.isInteger(k.saved()?.at) ? k.saved().at : 0;
+    const at = Number.isInteger(k.saved()?.at) ? /** @type {number} */ (k.saved().at) : 0;
     h.r = { points: repeatPoints(step), phase: 'show', j: 0, t: 0, at, latch: -1, dwell: 0, lit: null, pressLit: 0, idle: 0 };
   },
-  update(h, dt, c, facts, k) {
+  update(/** @type {StepHandle} */ h, /** @type {number} */ dt, c, facts, /** @type {JobKit} */ k) {
     const r = h.r, order = h.step.order;
-    const light = (p) => { k.sparkle.show('rep', atGround(k, r.points[p])); if (!k.reduced) k.sparkle.pulse('rep', 1); k.cues.play('chime', r.points[p], { loop: false, pitch: REPEAT.PITCH[p % 4] }); };
+    const light = (/** @type {number} */ p) => { k.sparkle.show('rep', atGround(k, r.points[p])); if (!k.reduced) k.sparkle.pulse('rep', 1); k.cues.play('chime', r.points[p], { loop: false, pitch: REPEAT.PITCH[p % 4] }); };
     const dim = () => k.sparkle.hide('rep');
     /** @type {number | null} */ let pressed = null;
     const playing = r.phase === 'play'; // a press is read as made while the pattern was up, even when it ends that phase
@@ -348,7 +378,7 @@ const repeat = {
     } else {
       if (r.pressLit > 0) { r.pressLit -= dt; if (r.pressLit <= 0) dim(); }
       /** @type {number} */ let nd = REPEAT.TOUCH; let near = -1;
-      r.points.forEach((p, n) => { const d = dist(c, p); if (d <= nd) { nd = d; near = n; } });
+      r.points.forEach((/** @type {JobPoint} */ p, /** @type {number} */ n) => { const d = dist(c, p); if (d <= nd) { nd = d; near = n; } });
       if (near < 0) { r.latch = -1; r.dwell = 0; }
       else if (near !== r.latch) {
         r.dwell = (c.speed ?? 0) < SEARCH.STILL_SPEED ? r.dwell + dt : 0;
@@ -363,15 +393,16 @@ const repeat = {
     }
     return { repeat: { shown: playing, pressed } };
   },
-  exit(h, reason, k) { k.sparkle.hide('rep'); },
+  exit(/** @type {StepHandle} */ h, reason, /** @type {JobKit} */ k) { k.sparkle.hide('rep'); },
 };
 
-const none = { enter() {}, update() { return null; }, exit() {} };
+/** @type {KindLive} */ const none = { enter() {}, update() { return null; }, exit() {} };
+/** @type {Record<string, KindLive>} */
 export const KINDS_LIVE = { listen: none, reach, wade: none, sneak: none, follow: none, lead: none, hunt: none, carry, search, repeat };
 
-export function enterKind(k, step, i) {
-  const h = { kind: step.kind, step, i, k, all: [], fx: [], actors: new Map(k.cast?.actors ?? []), lookers: [], pacers: [], timers: [], keyHit: false, near: { x: 0, z: 0, speed: /** @type {number | undefined} */ (0), running: false, stalking: false, pounced: false, interacted: false },
-    watcher: null, watcherLive: null, mover: null, moverState: null, moverSpec: null, moverActor: null, handoffHandle: null, beacon: null };
+export function enterKind(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {number} */ i) {
+  const h = /** @type {StepHandle} */ (/** @type {unknown} */ ({ kind: step.kind, step, i, k, all: [], fx: [], actors: new Map(k.cast?.actors ?? []), lookers: [], pacers: [], timers: [], keyHit: false, near: { x: 0, z: 0, speed: /** @type {number | undefined} */ (0), running: false, stalking: false, pounced: false, interacted: false },
+    watcher: null, watcherLive: null, mover: null, moverState: null, moverSpec: null, moverActor: null, handoffHandle: null, beacon: null }));
   baseEnter(k, step, i, h);
   (KINDS_LIVE[step.kind] ?? none).enter(k, step, i, h);
   showRepeat(k, step, h);
@@ -379,8 +410,8 @@ export function enterKind(k, step, i) {
 }
 
 // -> the facts this kind adds this frame ({ seen, mover, items, repeat }), or {}.
-export function updateKind(h, dt, c, facts) {
-  const part = {};
+export function updateKind(/** @type {StepHandle} */ h, /** @type {number} */ dt, /** @type {JobCat} */ c, /** @type {JobFacts} */ facts) {
+  /** @type {JobFacts} */ const part = {};
   baseUpdate(h.k, h, dt, c, facts, part);
   Object.assign(part, (KINDS_LIVE[h.kind] ?? none).update(h, dt, c, facts, h.k));
   h.keyHit = false;
@@ -388,12 +419,12 @@ export function updateKind(h, dt, c, facts) {
 }
 
 // A failed step starts again: the watcher and the mover go back to their start.
-export function resetKind(h) {
+export function resetKind(/** @type {StepHandle} */ h) {
   h.watcher?.reset();
   initMover(h.k, h);
 }
 
-export function exitKind(h, reason) {
+export function exitKind(/** @type {StepHandle} */ h, /** @type {string} */ reason) {
   (KINDS_LIVE[h.kind] ?? none).exit(h, reason, h.k);
   for (const e of h.fx) stopFx(h.k, e);
   h.fx.length = 0;
