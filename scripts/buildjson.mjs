@@ -233,6 +233,11 @@ export function walkmapDownloads(manifest) {
   return [...files];
 }
 
+// The map's places as miniatures (src/worldwalk/landmarks.js and landmarks2.js; 2026-12-10, to make room for new places): their own
+// lazy chunk, fetched by the map's door before the first picture. Without it the map opens with bare plazas. A new place's miniature goes here.
+export const MAPLANDMARK_ENTRY_MODULES = { maplandmarks: ['src/worldwalk/places.js'] };
+export const MAPLANDMARK_GZIP_CEILING_KB = 14;
+
 // The world map's board-game style (src/worldwalk/boardstyle.js, ?mapstyle=board) is its own lazy chunk on top of the map's,
 // fetched only when that style is chosen, so the default map does not carry it. Its own small ceiling.
 export const BOARDMAP_ENTRY_MODULES = { boardmap: ['src/worldwalk/boardstyle.js'] };
@@ -240,7 +245,7 @@ export const BOARDMAP_GZIP_CEILING_KB = 12;
 
 /** Files the board style downloads on top of start-up and the world map's chunk: its scripts and its stylesheet. */
 export function boardmapDownloads(manifest) {
-  const map = new Set(walkmapDownloads(manifest));
+  const map = new Set([...walkmapDownloads(manifest), ...mapExtraDownloads(manifest, MAPLANDMARK_ENTRY_MODULES)]); // (the miniatures have their own budget)
   const files = new Set((areaDownloads(manifest, BOARDMAP_ENTRY_MODULES).boardmap ?? []).filter((f) => !map.has(f)));
   for (const m of BOARDMAP_ENTRY_MODULES.boardmap) for (const c of manifest[m]?.css ?? []) if (!map.has(c)) files.add(c);
   return [...files];
@@ -358,7 +363,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   writeFileSync(join(dir, 'build.json'), JSON.stringify(buildInfo()) + '\n');
   console.log(`wrote ${dir}/build.json`);
   const manifest = JSON.parse(readFileSync(join(dir, '.vite', 'manifest.json'), 'utf8'));
-  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, WALKMAP_ENTRY_MODULES), ...lazyProblems(manifest, MAPLIFE_ENTRY_MODULES), ...lazyProblems(manifest, MAPCARD_ENTRY_MODULES), ...lazyProblems(manifest, MAPREVEAL_ENTRY_MODULES), ...lazyProblems(manifest, MAPTABLE_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
+  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, WALKMAP_ENTRY_MODULES), ...lazyProblems(manifest, MAPLIFE_ENTRY_MODULES), ...lazyProblems(manifest, MAPCARD_ENTRY_MODULES), ...lazyProblems(manifest, MAPLANDMARK_ENTRY_MODULES), ...lazyProblems(manifest, MAPREVEAL_ENTRY_MODULES), ...lazyProblems(manifest, MAPTABLE_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
   problems.push(...wordProblems(dir));
   const start = startupFiles(manifest);
   const startBytes = start.reduce((n, f) => n + gzipOf(dir, f), 0);
@@ -400,6 +405,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
     ['map life', lifeFiles, MAPLIFE_GZIP_CEILING_KB],
     ['map reveal', mapExtraDownloads(manifest, MAPREVEAL_ENTRY_MODULES, lifeFiles), MAPREVEAL_GZIP_CEILING_KB], // (it is fetched by the living map)
     ['map table', mapExtraDownloads(manifest, MAPTABLE_ENTRY_MODULES), MAPTABLE_GZIP_CEILING_KB],
+    ['map places', mapExtraDownloads(manifest, MAPLANDMARK_ENTRY_MODULES), MAPLANDMARK_GZIP_CEILING_KB],
     ['map card', mapExtraDownloads(manifest, MAPCARD_ENTRY_MODULES), MAPCARD_GZIP_CEILING_KB],
   ])) {
     const v = files.reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
