@@ -14,7 +14,7 @@
       "region": null,
       "storyPlace": false,
       "storyRecord": null,
-      "walksKey": null
+      "walksKey": "bonebrook"
     },
 
     {
@@ -188,7 +188,7 @@
       "region": null,
       "storyPlace": false,
       "storyRecord": null,
-      "walksKey": null
+      "walksKey": "hollow"
     },
 
     {
@@ -539,6 +539,23 @@
       "map": null,
       "modules": [
         "src/world/upstairs.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    },
+
+    {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "venice",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/venice.js"
       ],
       "nameKey": null,
       "region": null,

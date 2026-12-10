@@ -168,6 +168,9 @@ export const STAGED_AREAS = Object.freeze([
   { id: 'hollow', label: 'hollow stages ', stageCeiling: 65, totalCeiling: 150, stages: [
     ['hollowb', 'b', ['src/world/hollowstageb.js']], // the orchard, the pumpkin patch, the scarecrow and the burrow (the landing holds the ground, the paths and the tree ring)
   ] },
+  { id: 'venice', label: 'venice stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['veniceb', 'b', ['src/world/venicestageb.js']], // the drawn pieces: out of the landing
+  ] },
   { id: 'bonebrook', label: 'bonebrook stages', stageCeiling: 65, totalCeiling: 150, stages: [
     ['bonebrookb', 'b', ['src/world/bonebrookstageb.js']], // the drawn pieces: out of the landing
   ] },
