@@ -16,7 +16,7 @@ Copied verbatim from the spec:
 
 - Every border post rule (R1-R6) holds for the new gateways; `flat-trace.json` and other fixtures change only where a gateway's mesh is drawn, recorded once on purpose.
 - Triangle budgets per area unchanged in spirit: a gateway is a few hundred triangles.
-- Text for a 9-year-old, through the word tables, both word sets.
+- Text for a young reader, through the word tables, both word sets.
 - Offline-first; no database change (places are on the save).
 - Older iPads: the map is one SVG, drawn once per open.
 - **Gateways walk straight on** (2026-11-19): a short "Off to the Farm!" moment, then she arrives at the matching gate in the new place, and a friend's room stays together. (Ending the walk as border posts do today was offered and not chosen.)
@@ -27,7 +27,7 @@ Copied verbatim from the spec:
 - **A guest who doesn't own the place (Claude's call):** she walks it this once without owning it (as room starts already allow, `areaOverride`); nothing is ever spent on her behalf. Today a guest's crossing calls `pickPlace` → `buy` and could spend silently; that path changes so a crossing never buys.
 - **Budgets:** the Seaside has about 490 triangles left of 30,000 (and tight mesh and caster ceilings). Its gateway is paid for by trimming the Seaside first, as `test/budget.test.js` already notes ("the next Seaside build trims first"); the ceiling does not rise (Claude's call).
 - **Grown areas:** no gateway sits on a growing edge, so `?grow=1` does not change any of them.
-- Anti-goals: A gate that looks open but isn't, or a sign a 9-year-old can't read. Spending paws by accident at a gate (the "Get it?" card always asks).
+- Anti-goals: A gate that looks open but isn't, or a sign a young reader can't read. Spending paws by accident at a gate (the "Get it?" card always asks).
 
 From the owner and the coordinator since the spec:
 

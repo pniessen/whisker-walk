@@ -44,7 +44,7 @@
   draws are the scarce thing, triangles nearly free.
 
 The spec's anti-goals bind every task too (nothing creepy, nothing that scares
-a 9-year-old, no people crowding her at cat height, nothing slower on an old
+a young reader, no people crowding her at cat height, nothing slower on an old
 iPad): read them in the spec.
 
 ### Working rules (the coordinator's brief, not the spec)
