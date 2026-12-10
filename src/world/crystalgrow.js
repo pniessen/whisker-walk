@@ -44,11 +44,11 @@ export function createGrowLayer({ rung = 'high', reducedMotion = false, audio = 
     const z0 = ZONE_RGB[/** @type {Hue} */ (hero[b].hue)] ?? ZONE_RGB.amber; q.t0 = t; q.x = x; q.z = z; q.y = crystalY(x, z); q.chimed = false; q.pulse = -99;
     q.rgb[0] = z0[0] * z0[0]; q.rgb[1] = z0[1] * z0[1]; q.rgb[2] = z0[2] * z0[2]; st.planted++; // (a deeper, more saturated colour, so a sprout reads on the pale floor)
   }
-  /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null} cat @param {{ perched?: boolean } | null} session @param {number} fx @param {number} fz */
+  /** @param {number} dt @param {number} t @param {{ x: number, y?: number, z: number } | null} cat @param {{ perched?: boolean } | null | undefined} session @param {number} fx @param {number} fz */
   function step(dt, t, cat, session, fx, fz) {
     if (!cat) return;
     const moved = Math.hypot(cat.x - c.x, cat.z - c.z); c.x = cat.x; c.z = cat.z;
-    const grounded = !(session && session.perched) && (!Number.isFinite(cat.y) || cat.y - crystalY(cat.x, cat.z) < 0.6);
+    const grounded = !(session && session.perched) && (!Number.isFinite(cat.y) || /** @type {number} */ (cat.y) - crystalY(cat.x, cat.z) < 0.6);
     const slow = dt > 0 && moved / dt < 0.3 && grounded;
     // lingering: the cat stays within lingerR of an anchor for a few seconds
     if (!grounded || Math.hypot(cat.x - st.ax, cat.z - st.az) > CG.lingerR) { st.ax = cat.x; st.az = cat.z; st.held = 0; } else if (slow) st.held += dt;
