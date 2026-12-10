@@ -3,14 +3,16 @@
 // idle life's seed) the left and right fore paws take turns, half a cycle apart. In the loaf the paws are tucked under
 // the chest, so a press is not a leg swing: seen from the side the paw slides a little forward along the ground and dips,
 // the toes spread (the paw widens), and the shoulder on that side rocks down with it. The head nods once over the whole
-// spell and the lids, shut in the nap, come half up and sink again. Every share is zero at 0 s and after the last cycle,
+// spell and the lids, shut in the nap, come part way up and sink again. Every share is zero at 0 s and after the last cycle,
 // so the loaf is exactly today's pose at both ends.
 //
 // knead(s, seed) is a pure function of the seconds since the nap settled (cat/napease.js: her legs are still folding
 // into the loaf until then; a paw written early would come off its forearm). kneadLook measures those seconds itself (the
 // first settled frame; a frame gap counts at most KNEAD.gap) and writes absolute paw places from the loaf fold, so nothing
 // piles up from frame to frame. It runs after pose() (cat/catlife.js bodyLook) and never touches the group's place, turn
-// or scale, nor the body's size and place: only the shoulders' roll, the head's tilt, the paws and the lids.
+// or scale, nor the body's size and place: only the shoulders' roll, the head's tilt and the paws.
+// The lids are not written here: animator.js lids() runs after this and writes every eye, so it reads the share left on
+// the record (userData.knead.lid).
 // Cats with folds only (not Hagrid). Reduced motion: none (today's pose). A record per cat (userData.knead).
 import * as THREE from 'three';
 import { placePaw } from './limbs.js';
@@ -63,7 +65,8 @@ function pressPaw(leg, k) {
 /** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {boolean} reducedMotion */
 export function kneadLook(cat, state, t, reducedMotion) {
   const ud = cat.userData, parts = ud.parts;
-  const rec = ud.knead ??= { s: 0, last: NaN, on: false };
+  const rec = ud.knead ??= { s: 0, last: NaN, on: false, lid: 0 };
+  rec.lid = 0; // how far lids() opens her eyes this frame (0 = shut)
   const folds = parts?.legs[0].userData.folds && ud.breed !== 'hagrid';
   const settled = !(ud.napRec?.p < 1); // no record: nothing eases her in, so the loaf is whole
   if (state !== 'nap' || reducedMotion || !folds || !settled) {
@@ -80,20 +83,11 @@ export function kneadLook(cat, state, t, reducedMotion) {
   rec.s = dt >= 0 ? rec.s + Math.min(dt, KNEAD.gap) : 0;
   rec.last = t;
   const k = knead(rec.s, ud.idleSeed ??= seedOf(cat));
+  rec.lid = k.lid;
   if (k.left <= 0 && k.right <= 0 && !rec.on) return;
   const { legs, body, head } = parts;
   pressPaw(legs[0], k.left); pressPaw(legs[1], k.right);
   body.rotation.z += k.rock;
   head.rotation.x += k.nod;
-  setLids(parts, k.lid);
-  rec.on = k.left > 0 || k.right > 0 || k.lid > 0;
-}
-
-// The lids come up to `open` (0..1): the eye and its pupil are scaled the way animator.js lids() scales them, never smaller.
-/** @param {{ head: import('three').Object3D }} parts @param {number} open */
-function setLids(parts, open) {
-  const set = parts.head.userData.eyes;
-  if (!set || open <= 0) return; // shut: lids() has just written them shut
-  for (const e of set.eyes) { const b = e.userData.lidScale; if (b) e.scale.y = Math.max(e.scale.y, b.y * open); }
-  for (const p of set.pupils) { const b = p.userData.lidScale; if (b) p.scale.y = Math.max(p.scale.y, b.y * open); }
+  rec.on = k.left > 0 || k.right > 0;
 }

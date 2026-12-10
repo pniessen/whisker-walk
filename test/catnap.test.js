@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { setStretchEase, setBodyLook } from '../src/cat/animator.js';
+import { setStretchEase, setBodyLook, setIdleLife, BLINK } from '../src/cat/animator.js';
 import { napEase, napRoot } from '../src/cat/napease.js';
-import { bodyLook } from '../src/cat/catlife.js';
+import { bodyLook, installCatLife } from '../src/cat/catlife.js';
 import { stretchEase, stretchShare } from '../src/cat/stretchease.js';
 import { purrFlutter, purrFreq, PURR } from '../src/cat/purrflutter.js';
 import { purrStep } from '../src/rests.js';
@@ -624,11 +624,61 @@ describe('a settled napping cat kneads before she goes still (cat/knead.js)', ()
     });
   });
 
-  it("reduced motion and Hagrid get today's pose", () => {
-    const seed = 11, red = mk('tabby', seed), hag = mk('hagrid', seed);
-    for (const t of [0, 0.4, 0.9, 1.3, 1.8, 2.2]) {
-      step(red, t, true); expect(dist(look(red), plainLook('tabby', t, seed, true))).toBe(0);
-      step(hag, t); expect(dist(look(hag), plainLook('hagrid', t, seed))).toBe(0);
-    }
+  // The game's own hook (catlife.js installCatLife), nothing hand-called: animator.js writes the lids after bodyLook.
+  describe("with the cat's life installed, as the game runs it", () => {
+    beforeAll(() => installCatLife());
+    afterAll(() => { setStretchEase(null); setBodyLook(null); setIdleLife(null, (_cat, t) => t); });
+    const draw = (cat, state, i, reduced = false) => animateCat(cat, state, i / 20, 0, reduced); // 20 frames a second
+    // Eyes' and pupils' height over the built one.
+    const lidsOf = (cat) => {
+      const set = cat.userData.parts.head.userData.eyes;
+      return [...set.eyes, ...set.pupils].map((m) => m.scale.y / m.userData.lidScale.y);
+    };
+    // A control that never kneads: its record is forgotten every frame, so every frame is the spell's 0 s.
+    const never = (breed, seed) => {
+      const cat = mk(breed, seed);
+      Object.defineProperty(cat.userData, 'knead', { get: () => ({ s: 0, last: NaN, on: false, lid: 0 }) });
+      return cat;
+    };
+
+    it.each(['tabby', 'digit', 'mainecoon'])('%s: the lids come part way up during the spell and are shut again after it', (breed) => {
+      const seed = 11, T = kneadLength(seed), cat = mk(breed, seed), eyes = [];
+      draw(cat, 'follow', 0);
+      for (let i = 1; i <= 120; i++) { draw(cat, 'nap', i); eyes.push(lidsOf(cat)[0]); }
+      expect(eyes[0]).toBeCloseTo(BLINK.shut, 9);
+      expect(Math.max(...eyes)).toBeGreaterThan(KNEAD.lid - 0.02);
+      expect(Math.max(...eyes)).toBeLessThanOrEqual(KNEAD.lid + 1e-9);
+      expect(eyes.filter((e) => e > 0.2).length / 20).toBeGreaterThan(0.2 * T); // long enough to be seen
+      for (const e of lidsOf(cat).slice(0, 2)) expect(e).toBeCloseTo(BLINK.shut, 9); // 6 s: the spell is over
+    });
+
+    it('reduced motion keeps her eyes shut and her paws in the loaf', () => {
+      const cat = mk('tabby', 11), ctrl = never('tabby', 11);
+      for (let i = 0; i <= 90; i++) {
+        draw(cat, 'nap', i, true); draw(ctrl, 'nap', i, true);
+        expect(dist(look(cat), look(ctrl))).toBe(0);
+        for (const e of lidsOf(cat).slice(0, 2)) expect(e).toBeCloseTo(BLINK.shut, 9);
+      }
+    });
+
+    it('Hagrid naps as before', () => {
+      const cat = mk('hagrid', 11), ctrl = never('hagrid', 11);
+      for (let i = 0; i <= 90; i++) {
+        draw(cat, 'nap', i); draw(ctrl, 'nap', i);
+        expect(dist(look(cat), look(ctrl))).toBe(0);
+      }
+    });
+
+    it.each(['rearUp', 'roll', 'cross', 'flinch', 'pinned'])('woken mid-knead into %s, nothing of the kneading is left', (state) => {
+      const seed = 11, cat = mk('tabby', seed), ctrl = never('tabby', seed);
+      for (let i = 0; i <= 24; i++) { draw(cat, 'nap', i); draw(ctrl, 'nap', i); }
+      expect(dist(look(cat), look(ctrl))).toBeGreaterThan(0.005); // mid-knead
+      expect(lidsOf(cat)[0]).toBeGreaterThan(lidsOf(ctrl)[0] + 0.2);
+      for (let i = 25; i <= 60; i++) {
+        draw(cat, state, i); draw(ctrl, state, i);
+        expect(dist(look(cat), look(ctrl)), `at ${i / 20} s`).toBe(0);
+        expect(lidsOf(cat)).toEqual(lidsOf(ctrl));
+      }
+    });
   });
 });
