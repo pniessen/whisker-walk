@@ -153,6 +153,30 @@ export function deckDistance(/** @type {readonly unknown[] | null | undefined} *
   return min;
 }
 
+// How high a cat on foot stands over the ground at (x, z). A world file says how its deck is drawn with tread(): the height of its top and, where
+// the drawing is wider than the deck, its footprint. Kept beside the deck record, not in it (records are plain geometry, and pinned by tests).
+// The rise eases to nothing TREAD_EASE past the edge so she steps up and down; a cat in the water (`wet`) gets only what is under her.
+export const TREAD_EASE = 0.25;
+const TREADS = /** @type {WeakMap<Deck, { top: number, on: Deck }>} */ (new WeakMap());
+export function tread(/** @type {Deck} */ deck, /** @type {number} */ top, /** @type {Deck} */ on = deck) {
+  TREADS.set(deck, { top, on });
+}
+// The footprint a deck is drawn on, for the test that walks it (test/deckpaws.test.js).
+export const drawnDeck = (/** @type {Deck} */ d) => TREADS.get(d)?.on ?? d;
+export function deckRise(/** @type {readonly unknown[] | null | undefined} */ waters0, /** @type {number} */ x, /** @type {number} */ z, wet = false) {
+  let rise = 0;
+  for (const w of /** @type {readonly Water[]} */ (waters0 ?? [])) {
+    for (const d of w.decks ?? []) {
+      const t = TREADS.get(d);
+      if (!t) continue;
+      const out = oneDeckDistance(t.on, x, z);
+      const h = out <= 0 ? t.top : wet ? 0 : t.top * Math.max(0, 1 - out / TREAD_EASE);
+      if (h > rise) rise = h;
+    }
+  }
+  return rise;
+}
+
 // Is (x, z) on any deck of any of these waters? The carry's "never put a
 // thing down here" test (v21 3b ruling R42): a deck is raised structure, and a
 // thing set down lands at ground height, under its boards. Total: no waters,

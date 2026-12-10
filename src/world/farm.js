@@ -1,4 +1,5 @@
 import * as b from './builder.js';
+import { tread } from './water.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { addTrails } from './pathribbon.js';
 import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
@@ -68,6 +69,7 @@ const pt = (x, z, more) => Object.freeze({ x, z, ...more });
 
 // The jetty, as data, and the pond that carries it.
 export const JETTY = rect(-26.5, -21.2, 31.3, 32.7);
+tread(JETTY, 0.12); // its boards' tops
 export const POND = Object.freeze({ id: 'pond', kind: 'circle', x: -29, z: 32, r: 7, shallow: 1.5, decks: Object.freeze([JETTY]) });
 
 // Where things stand. Buildings are [centre x, centre z, yaw]; a yaw of

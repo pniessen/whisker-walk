@@ -24,7 +24,7 @@ How to read this:
 - **Differs:** the duckling leads by walking toward the cat and ends in a lead; this is a shy wild bird that keeps its distance and ends in the water, with no creature to bring home. Long Dry: no heron, no fish pool raid, no channel; the bird is a visitor, not a threat.
 
 ### river-dragonfly
-- **Premise:** "Dragonflies are dancing over the stepping stones. Hop along in their order!" (80)
+- **Premise:** "Watch which stones the dragonflies land on. Then hop on them in the same order!" (79)
 - **Steps:** `listen` (a shimmering cloud hums over the stones), `repeat` (the dragonflies settle on three of the stones one by one; she hops onto the same stones in that order; a wrong stone and they lift and dance it again), `reach` (the cloud flies up to the low warm rock by the east bank and hovers; she hops up to it).
 - **Where:** the 14 stepping stones across river-east (`RIVER_STONES`, x 28, z -15 to -8; `river.js:273`), ending on the warm pebble rock `river-find-5` `(34, -26, y 0.72)` (one hop, `river.js:212`).
 - **Reuses:** `dragonflies(homes)` and `riverDragonflyHomes()` (`src/world/marshlife.js:231,331`) for the cloud (a `river-flies` actor drives them for the job); the repeat step machine and its `facts.repeat` live part (`src/jobs/kinds.js`, `kindslive.js`; the Reef's glowfish use it); the stones are a deck, so nothing is wet.

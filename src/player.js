@@ -3,7 +3,7 @@ import { bus } from './events.js';
 import { moveDirection, moveVector, viewForward, moveKeyHeld, isLetterMoveKey } from './catcam.js';
 import { isStalkMag } from './touchinput.js';
 import { hasSkill } from './skills.js';
-import { waterClearance, shallowExcess } from './world/water.js';
+import { waterClearance, shallowExcess, deckRise } from './world/water.js';
 import { createWaterState, stepWaterState, WADE_SPEED, SHAKE_PACE } from './waterstate.js';
 import { FLAT_GROUND, MAX_PATH_GRADE, standOn } from './ground.js';
 import { createCameraRig } from './playercamera.js';
@@ -488,12 +488,12 @@ function stepPlayer(/** @type {import('./types/playerstep.js').PlayerStepApi} */
   // push, the water pass and the bounds clamp, so nothing can push the cat
   // over a rim after it. Then y: the ground under the cat, plus perchY
   // (metres above that ground), plus the hop. On flat maps this is
-  // exactly the old `api.perchY + lift`, and nothing above reads y.
+  // exactly the old `api.perchY + lift`; on a bridge, stone or jetty, up on its drawn top (deckRise).
   if (ground.flat) {
-    avatar.position.y = api.perchY + lift;
+    avatar.position.y = api.perchY + lift + (watered ? deckRise(waters, avatar.position.x, avatar.position.z, st.mode !== 'dry') : 0);
   } else {
     ground.slide(px, pz, avatar.position);
-    avatar.position.y = standOn(ground, avatar.position) + api.perchY + lift; // the ground under her, noted as her floor on a stacked one (ground.js)
+    avatar.position.y = standOn(ground, avatar.position) + api.perchY + lift + (watered ? deckRise(waters, avatar.position.x, avatar.position.z, st.mode !== 'dry') : 0); // standOn notes her floor (ground.js)
   }
   if (velocity.length() > 0.15) {
     avatar.rotation.y = Math.atan2(velocity.x, velocity.z) + Math.PI;

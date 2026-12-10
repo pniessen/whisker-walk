@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as b from './builder.js';
+import { tread } from './water.js';
 import { addTrails } from './pathribbon.js';
 import { litMaterial, surfaceProps } from '../render/materials.js';
 import { createWater } from '../render/water.js';
@@ -95,6 +96,7 @@ const SNUG_HOME = Object.freeze({
 const STONES_Z = -11;
 const STONES = { n: 8, rMin: 0.88, rMax: 0.9, jitter: 0, stagger: 0.03, sides: 16 };
 const STEPPING_STONES = Object.freeze({ minX: -10.5, maxX: -7, minZ: -11.75, maxZ: -10.25 });
+tread(STEPPING_STONES, 0.115, { minX: -11.3, maxX: -6.2, minZ: STONES_Z - 0.8, maxZ: STONES_Z + 0.8 }); // the drawn stones: she walks on their tops
 
 // The stream: one narrow water down the floor, from the north edge to the
 // south edge and on past both, wadeable everywhere (its shallow band is half

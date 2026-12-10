@@ -155,7 +155,7 @@ registerStepFx('callring', {
     const fixed = step.beacon?.ringAt ?? null; // rings from a fixed point (a waiting kitten that has no actor any more)
     const f = { rings: /** @type {{ update(dt: number): void, dispose(): void, obj?: import('three').Object3D }} */ (/** @type {unknown} */ (null)), h, who, k };
     const follow = () => { if (fixed) return fixed; const a = h.actors.get(/** @type {string} */ (who)); return a?.group?.visible === false ? null : a?.group?.position; };
-    if (k.cue) { f.rings = callRings(follow, { reduced: k.reduced }); k.scene.add(/** @type {import('three').Object3D} */ (f.rings.obj)); } // the cue language's Call rings (src/cues.js)
+    if (k.cue) { f.rings = callRings(follow, { reduced: k.reduced, soft: k.session?.areaId === 'river' }); k.scene.add(/** @type {import('three').Object3D} */ (f.rings.obj)); } // the cue language's Call rings (src/cues.js)
     else f.rings = buildRings(k.scene, follow, { reduced: k.reduced });
     return f;
   },

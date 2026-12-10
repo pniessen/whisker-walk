@@ -11,6 +11,7 @@ import { safeRemoteName } from './net.js';
 import { rankWord } from './wordset.js';
 import { RANK_KEYS } from './wordids.js';
 import { createWaterState, stepWaterState, shakeProgress } from './waterstate.js';
+import { deckRise } from './world/water.js';
 import { waterPose, applyWaterLook } from './cat/waterlook.js';
 import { FLAT_GROUND, groundTilt, easeTilt } from './ground.js';
 
@@ -325,7 +326,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
       const drawn = waterPose(jump.drawn, entry.water, { hagrid: entry.breed === 'hagrid', reducedMotion: rm });
       animateCat(entry.group, drawn, now, entry.speed, rm, amount, u);
       aimHead(entry.group, entry.lookAt, dt, drawn, entry.speed);
-      applyWaterLook(entry.group, entry.water, now, dt, rm, ground.y(x, z) + entry.h + jump.lift, amount, null, ground.flat || up ? null : leanOf(entry, x, z, dt));
+      applyWaterLook(entry.group, entry.water, now, dt, rm, ground.y(x, z) + entry.h + jump.lift + (up ? 0 : deckRise(waters, x, z, entry.water.mode !== 'dry')), amount, null, ground.flat || up ? null : leanOf(entry, x, z, dt));
     }
   }
 

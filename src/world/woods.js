@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as b from './builder.js';
+import { tread } from './water.js';
 import { addTrails } from './pathribbon.js';
 import { litMaterial, surfaceProps } from '../render/materials.js';
 import { createWater } from '../render/water.js';
@@ -71,6 +72,7 @@ const LOG_FLAT = 1.9;
 const LOG_TOP = 0.16;
 const LOG_HALF = 0.9;
 const LOG_BRIDGE = Object.freeze({ minX: LOG_X - LOG_HALF, maxX: LOG_X + LOG_HALF, minZ: -15.5, maxZ: -7.5 });
+tread(LOG_BRIDGE, LOG_TOP);
 
 // The stepping stones over river-north: fourteen broad flat stones in a
 // straight line at z -29, from bank to bank, set close and staggered in height
@@ -86,6 +88,7 @@ const STONES_HALF = 0.75;
 const STEPPING_STONES = Object.freeze({
   minX: 16.5, maxX: 24.5, minZ: STONES_Z - STONES_HALF, maxZ: STONES_Z + STONES_HALF,
 });
+tread(STEPPING_STONES, 0.115, { minX: 16.2, maxX: 24.8, minZ: STONES_Z - 0.8, maxZ: STONES_Z + 0.8 }); // the drawn stones: she walks on their tops
 
 // The waters. Every footprint runs on past the bounds where its water does,
 // so the lake opens out to the horizon and the river leaves the map west and

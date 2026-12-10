@@ -8,7 +8,7 @@
 import { registerActor, registerStepFx, REPEAT } from '../kindslive.js';
 import { birdVariant } from '../props.js';
 import { buildRings } from '../fx.js';
-import { boxTris, fanTris, glowMesh, freeProp } from './docksprops.js';
+import { boxTris, fanTris, glowMesh, freeProp, prismTris } from './docksprops.js';
 import { registerEnding } from '../shared.js';
 import { buildItemMesh, geometry } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
@@ -388,6 +388,17 @@ function makeFisher(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} *
 // A cloud of seven big dragonflies round a centre that walkTo moves. perch(i, point | null) pins fly i down on a stone; scatter() flings them all wide for a moment.
 // (The marsh's own dragonflies are one shader mesh the world owns and hides at dusk and in rain: the job draws its own, so it shows on any walk.)
 const FLY_HUES = [0x3de0d0, 0xffd23d, 0xff5fa8];
+// One dragonfly, head toward -z: a round head and thorax, a long tapering tail, and two pairs of rounded see-through wings paler than the body.
+function flyMesh(/** @type {number} */ hue) {
+  const along = (/** @type {number} */ r0, /** @type {number} */ r1, /** @type {number} */ z0, /** @type {number} */ len) => prismTris(8, r0, len, r1).map((t) => t.map(([x, y, z]) => [x, -z, y + z0]));
+  const mesh = glowMesh([...along(0.04, 0.065, -0.2, 0.09), ...along(0.075, 0.06, -0.11, 0.13), ...along(0.04, 0.014, 0.02, 0.38)], hue, 0.95);
+  const wing = (/** @type {number} */ side, /** @type {number} */ z, /** @type {number} */ span) => fanTris(Array.from({ length: 10 }, (_, i) => {
+    const a = (i / 10) * Math.PI * 2, out = span * (0.55 + 0.45 * Math.cos(a)); // from the root at the thorax out to a rounded tip, swept a little back
+    return [side * (0.04 + out), z + out * 0.22 + 0.07 * Math.sin(a)];
+  })).map((t) => t.map(([x, y]) => [x, 0.03, y]));
+  mesh.add(glowMesh([-1, 1].flatMap((side) => [...wing(side, -0.1, 0.46), ...wing(side, 0.01, 0.38)]), new THREE.Color(hue).lerp(new THREE.Color(0xffffff), 0.6).getHex(), 0.7));
+  return mesh;
+}
 function makeFlies(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const at = opts.at ?? { x: 0, z: 0 };
   const group = new THREE.Group();
@@ -395,7 +406,7 @@ function makeFlies(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */
   group.userData.noMerge = true;
   group.userData.jobWho = 'cloud';
   const flies = Array.from({ length: 7 }, (_, i) => {
-    const mesh = glowMesh([...boxTris(0.07, 0.07, 0.5), ...boxTris(0.6, 0.012, 0.1), ...boxTris(0.46, 0.012, 0.08).map((t) => t.map(([x, y, z]) => [x, y, z + 0.08]))], FLY_HUES[i % 3], 0.95);
+    const mesh = flyMesh(FLY_HUES[i % 3]);
     mesh.position.set(Math.cos(i) * 0.7, 0.9, Math.sin(i) * 0.7);
     group.add(mesh);
     return { mesh, phase: i * 0.9, pin: /** @type {{ x: number, y: number, z: number } | null} */ (null) };

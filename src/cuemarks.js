@@ -6,7 +6,7 @@ import { CUE, cueCss } from './cues.js';
 import { stillMotion } from './reducedmotion.js';
 
 // ---- shared pieces, made on first use ----------------------------------------------------------------------------------------
-/** @type {{ star?: SpriteMaterial, col?: CylinderGeometry, disc?: RingGeometry, ring?: RingGeometry, paw?: CanvasTexture, plane?: PlaneGeometry }} */ const S = {};
+/** @type {{ star?: SpriteMaterial, col?: CylinderGeometry, disc?: RingGeometry, ring?: RingGeometry, thin?: RingGeometry, paw?: CanvasTexture, plane?: PlaneGeometry }} */ const S = {};
 const tex = (/** @type {number} */ w, /** @type {(g: CanvasRenderingContext2D) => void} */ draw) => {
   const c = document.createElement('canvas');
   c.width = c.height = w;
@@ -64,21 +64,22 @@ export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, {
 }
 
 // Call rings: "someone is calling you". Pale rings spreading on the ground from the caller; `at` is read each frame, so it can follow a walking caller.
-export function callRings(/** @type {() => { x: number, y?: number, z: number } | null | undefined} */ at, { reduced = false, max = 3.4 } = {}) {
+export function callRings(/** @type {() => { x: number, y?: number, z: number } | null | undefined} */ at, { reduced = false, max = 3.4, soft = false } = {}) { // soft: small thin rings that never grow with distance (the River: broad pale discs spread over the water and past its banks)
   S.ring ??= new RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2); // a broad band, so from a distance and a low angle it still reads as a ring on the ground, never a sparkle
+  const geo = soft ? (S.thin ??= new RingGeometry(0.88, 1, 40).rotateX(-Math.PI / 2)) : S.ring, reach = soft ? 0.8 : max, bright = soft ? 0.55 : 0.9;
   const g = flag(new Group());
   g.name = 'cue:rings';
   reduced = stillMotion(reduced);
-  const ms = [0, 1, 2].map(() => { const m = flag(new Mesh(S.ring, mat(CUE.call, 0))); g.add(m); return m; });
+  const ms = [0, 1, 2].map(() => { const m = flag(new Mesh(geo, mat(CUE.call, 0))); g.add(m); return m; });
   let t = 0, k = 1; // k: growth with distance (past 10 m the rings keep their size on screen)
-  ms[0].onBeforeRender = (_r, _s, camera) => { k = Math.max(1, Math.hypot(camera.position.x - g.position.x, camera.position.y - g.position.y, camera.position.z - g.position.z) / 10); };
+  ms[0].onBeforeRender = (_r, _s, camera) => { k = soft ? 1 : Math.max(1, Math.hypot(camera.position.x - g.position.x, camera.position.y - g.position.y, camera.position.z - g.position.z) / 10); };
   const upd = () => {
     const p = at();
     g.visible = !!p;
     if (p) g.position.set(p.x, (p.y ?? 0) + 0.08, p.z);
     ms.forEach((m, i) => {
       const u = reduced ? 0.35 + 0.3 * i : (((t / 2.4 - i / 3) % 1) + 1) % 1;
-      m.scale.setScalar(k * (0.4 + max * u)); /** @type {MeshBasicMaterial} */ (m.material).opacity = 0.9 * (1 - u) ** 1.1;
+      m.scale.setScalar(k * (0.4 + reach * u)); /** @type {MeshBasicMaterial} */ (m.material).opacity = bright * (1 - u) ** 1.1;
     });
   };
   upd();
