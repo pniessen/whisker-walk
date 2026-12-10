@@ -162,7 +162,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (d)
   - ~~**PRK-1** (H/S, 3.0): flower beds and meadow clumps.~~ Done 2026-11-27 in the Park beauty round (`parkbeauty.js`, commit 7a16e9e7): beds round the fountain and wildflower clumps in the north meadow.
   - **PRK-2** (M/S, 2.0): dappled light pools under trees. Brief: merged noCast soft quads under the 10 biggest canopies (leaf-light blobs as Greenhouse round 4 did); static; LOW drops. +1 mesh.
-  - **PRK-3** (M/S, 2.0): pond/fountain sparkle: a small additive glint mesh with a time-scrolled alpha, frozen under reduced motion. +1 mesh.
+  - ~~**PRK-3**~~ (done 2026-12-09, `parkglint.js`) (M/S, 2.0): pond/fountain sparkle: a small additive glint mesh with a time-scrolled alpha, frozen under reduced motion. +1 mesh. Built as 50 two-triangle diamonds (+100 triangles); the Park is now 17 triangles under its 40k row with the most holiday decor on, so the next Park pass must re-pin that row.
   - **PRK-4** (M/S, 2.0): picnic blanket, kite and dropped-hat story props on the lawn (one merged mesh). +1 mesh.
 
 ### Docks

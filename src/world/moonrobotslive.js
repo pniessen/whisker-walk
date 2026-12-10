@@ -19,7 +19,7 @@ const radial = () => {
 };
 
 // createRobotsLive({ scene, reducedMotion, tier, roomSeed, visits, audio, roverAt }) -> { update(dt, t, catPos, camera, session), dispose(), spottable, counts, state }
-/** @param {{ scene: THREE.Object3D, reducedMotion?: boolean, tier?: string | null, roomSeed?: number, visits?: number, audio?: { chime?: () => void } | null, roverAt?: () => ({ riding?: boolean, x: number, z: number } | null) }} o */
+/** @param {{ scene: THREE.Object3D, reducedMotion?: boolean, tier?: Parameters<typeof R.lifeRung>[0], roomSeed?: number, visits?: number, audio?: { chime?: () => void } | null, roverAt?: () => ({ riding?: boolean, x: number, z: number } | null) }} o */
 export function createRobotsLive({ scene, reducedMotion = false, tier = null, roomSeed = 0, visits = 0, audio = /** @type {{ chime?: () => void } | null} */ (null), roverAt = /** @type {() => ({ riding?: boolean, x: number, z: number } | null)} */ (() => null) }) {
   const rung = R.lifeRung(tier);
   const cnt = R.LIFE_COUNT[rung];
