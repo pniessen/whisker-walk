@@ -7,7 +7,8 @@
 <script>window.addEventListener('error', (e) => { document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f88">' + String(e.message) + '</pre>'); window.__ready = true; });</script>
 <script type="module">
 // The kit (world-map-kit.js), with one finished place (the Neighborhood) so every flag sign shows. ?zoom=far sets the root's
-// data-zoom as the zoom-levels slice will, to look at the names there.
+// data-zoom as the zoom-levels slice will, to look at the names there. ?done=farm does every recipe job there and stands
+// her there: with the Farm's bonus story switched off its flag reads all done.
 import { startKit } from '/tools/verify/world-map-kit.js';
 import { JOB_SET } from '/src/jobs/jobset.js';
 const kit = startKit();
@@ -16,6 +17,8 @@ if (new URLSearchParams(location.search).get('state') !== 'fresh') {
   s.area = 'park';
   s.placeStories.neighborhood = { step: 5, done: 1 };
   for (const r of JOB_SET.filter((x) => x.place === 'neighborhood')) s.jobs.done[r.id] = 1;
+  const done = new URLSearchParams(location.search).get('done');
+  if (done) { s.area = done; for (const r of JOB_SET.filter((x) => x.place === done)) s.jobs.done[r.id] = 1; }
   kit.map.update(s);
 }
 const zoom = new URLSearchParams(location.search).get('zoom');
