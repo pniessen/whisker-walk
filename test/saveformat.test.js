@@ -58,6 +58,25 @@ describe('the format number', () => {
   });
 });
 
+describe('reserved place ids (format 11, src/reservedplaces.js)', () => {
+  const mine = { version: 4, walks: { hollow: 3, bonebrook: 1 }, unlocked: { areas: ['hollow', 'lakefen', 'nowhere'] }, area: 'lakefen', placeStories: { bonebrook: { step: 2 } }, jobs: { last: { hollow: 'hollow-apple' } } };
+  it('a load keeps their walk counts, stories, unlocks and jobs "last"; today\'s place still has to be in the catalog', () => {
+    const s = sanitizeSave(mine);
+    expect(s.walks).toMatchObject({ hollow: 3, bonebrook: 1, lakefen: 0 });
+    expect(s.unlocked.areas).toEqual(['hollow', 'lakefen', 'neighborhood']);
+    expect(s.area).toBe('neighborhood');
+    expect(s.placeStories.bonebrook.step).toBe(2);
+    expect(s.jobs.last.hollow).toBe('hollow-apple');
+  });
+  it('a merge keeps them from either side', () => {
+    const m = mergeSaves({ local: sanitizeSave({ version: 4 }), cloud: sanitizeSave(mine) }).save;
+    expect(m.walks.hollow).toBe(3);
+    expect(m.unlocked.areas).toEqual(expect.arrayContaining(['hollow', 'lakefen']));
+    expect(m.placeStories.bonebrook.step).toBe(2);
+    expect(m.jobs.last.hollow).toBe('hollow-apple');
+  });
+});
+
 describe('changedAt is sanitized', () => {
   it('keeps a recent time; drops none, junk, the distant past and the future', () => {
     expect(cleanChangedAt(NOW - 5000, NOW)).toBe(NOW - 5000);

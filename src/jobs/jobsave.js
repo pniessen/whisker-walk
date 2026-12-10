@@ -3,8 +3,10 @@
 import { JOB_ID_RE } from './jobid.js';
 import { JOB_PLACES as ALL_PLACES, jobsOn } from './jobflag.js';
 import { bus } from '../events.js';
+import { RESERVED_PLACE_IDS } from '../reservedplaces.js';
 
 export const JOB_PLACES = Object.freeze(['docks', 'reef', 'woods']); // the places a fresh save lists in last (the shape of 2026-11); `last` may now name any job place (S1)
+const LAST_PLACES = Object.freeze([...new Set([...ALL_PLACES, ...RESERVED_PLACE_IDS])]); // a reserved place's `last` survives too (save format 11)
 const ALBUM_PLACES = ['docks', 'woods']; // the Reef's job pays into the Reef's own album (state.reef.album)
 const MAX_DONE = 64, MAX_COUNT = 999, ALBUM_MAX = 4095;
 
@@ -16,7 +18,7 @@ const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 export function sanitizeJobs(v) {
   const out = freshJobs();
   if (!plain(v)) return out;
-  if (plain(v.last)) for (const p of ALL_PLACES) if (typeof v.last[p] === 'string' && JOB_ID_RE.test(v.last[p])) out.last[p] = v.last[p]; // S1: every job place, additive
+  if (plain(v.last)) for (const p of LAST_PLACES) if (typeof v.last[p] === 'string' && JOB_ID_RE.test(v.last[p])) out.last[p] = v.last[p]; // S1: every job place, additive
   if (plain(v.done)) {
     for (const id of Object.keys(v.done)) {
       if (id === '__proto__' || !JOB_ID_RE.test(id) || Object.keys(out.done).length >= MAX_DONE) continue;
@@ -33,7 +35,7 @@ export function mergeJobs(L, C) {
   const done = { ...C.done };
   for (const id of Object.keys(L.done)) done[id] = Math.max(L.done[id], done[id] ?? 0);
   const last = {};
-  for (const p of ALL_PLACES) last[p] = L.last[p] || C.last[p]; // local's if it has one, else the cloud's
+  for (const p of LAST_PLACES) last[p] = L.last[p] || C.last[p]; // local's if it has one, else the cloud's
   return sanitizeJobs({
     last,
     done,
