@@ -61,7 +61,8 @@ export function applyCloudLoad(preview, { storage, progression, album, met, bloc
   // Order: the old key is kept first (with the save's own before-cloud copy,
   // which replaceFromPayload writes), then the key and link change together,
   // then the save. If any step fails the old four are put back.
-  if (!backUpCatKey(storage)) return FAILED;
+  const first = progression.backupInfo?.().find((b) => b.kind === 'cloud'); // the first pair stays (catkey.js)
+  if (!backUpCatKey(storage, first?.restorable ? first.at : null)) return FAILED;
   /** @type {KeyState} */
   const next = { ...before, code: preview.code, linkSecret: preview.secret };
   if (newKey) { next.id = newKey.id; next.secret = newKey.secret; }
