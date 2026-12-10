@@ -5,7 +5,9 @@
 // near a road that it could hide the cat or a gate. Each thing that stands up gets a baked contact shadow: a darker patch of the
 // land's own colour under it, on the side away from the sun (the light has no shadow map: too dear for the iPad 7).
 // placeScenery is pure (no THREE): a list the tests can check; drawScenery pours it into scene.js's Soup.
-import { groundH, slopeAt, landColor, noise, hash, lineDist, RIVER, SEA_Y } from './terrain.js';
+import { groundH, slopeAt, landColor, noise, hash, lineDist, RIVER, SEA_Y, LAKE_Y } from './terrain.js';
+import { dryLand, POND, CAMP_R } from './geography.js';
+import { drawLake, drawCamp } from './water.js';
 import { drape } from './graph.js';
 import { landmarkKit } from './landmarkkit.js';
 
@@ -53,7 +55,7 @@ export function footprint(/** @type {Thing} */ t) {
 
 /**
  * Where everything stands for this model: { kind, x, z, r (its footprint), s (its size), yaw, v (a seeded variety number) }[].
- * @param {{ stops: { id: string, x: number, z: number, afar?: boolean }[], links: { kind: string, pts: number[][] }[] }} model
+ * @param {{ stops: { id: string, x: number, z: number, afar?: boolean }[], links: { kind: string, pts: number[][] }[], camps?: { x: number, z: number }[] }} model
  */
 export function placeScenery(model) {
   const stops = model.stops.filter((s) => !s.afar);
@@ -67,14 +69,14 @@ export function placeScenery(model) {
       const dx = x - s.x, dz = z - s.z;
       if (Math.hypot(dx, dz) < PLAZA_CLEAR + r || (dz > 0 && dz < VIEW_CLEAR + r && Math.abs(dx) < 7 + r)) return false;
     }
-    return ways.every((w) => x < w.box[0] || x > w.box[1] || z < w.box[2] || z > w.box[3] || lineDist(w.pts, x, z) > (low ? w.half + 0.8 : Math.max(ROAD_CLEAR, w.half + 0.4)) + r);
+    return dryLand(x, z, r) && ways.every((w) => x < w.box[0] || x > w.box[1] || z < w.box[2] || z > w.box[3] || lineDist(w.pts, x, z) > (low ? w.half + 0.8 : Math.max(ROAD_CLEAR, w.half + 0.4)) + r);
   };
   /** @type {Near} */
   const near = (x, z) => { let best = /** @type {Stop | null} */ (null), bd = 26; for (const s of stops) { const d = Math.hypot(x - s.x, z - s.z); if (d < bd) { bd = d; best = s; } } return best; };
   /** @type {Thing[]} */
   const out = [];
   /** @type {number[][]} */
-  const taken = [];
+  const taken = (model.camps ?? []).map((c) => [c.x, c.z, CAMP_R + 0.4]); // (the camps stand first: nothing grows on one)
   /** @type {Free} */
   const free = (x, z, r) => taken.every(([tx, tz, tr]) => Math.hypot(x - tx, z - tz) > r + tr);
   const put = (/** @type {Thing} */ t) => { out.push(t); taken.push([t.x, t.z, t.r]); };
@@ -236,11 +238,13 @@ function field(soup, t) {
   }
 }
 
-/** The river (wider toward the sea) and a little bridge wherever a road crosses it. @param {Soup} soup @param {Link[]} links */
-export function drawRiver(soup, links) {
+/** Her river (narrow where it rises, wider toward the lake), a little bridge wherever a road crosses it, the lake with the island, and the camps. @param {Soup} soup @param {Link[]} links @param {import('./geography.js').Camp[]} [camps] */
+export function drawRiver(soup, links, camps = []) {
   const pts = drape(RIVER.map(([x, z]) => [x, z, 0]), 'road');
   const third = Math.floor(pts.length / 3);
-  [[0, third + 1, 1.8], [third, 2 * third + 1, 2.4], [2 * third, pts.length, 3]].forEach(([a, b, w]) => soup.band(pts.slice(a, b), w, 0.07, WATER, groundH, normalAt));
+  [[0, third + 1, 1.6], [third, 2 * third + 1, 2], [2 * third, pts.length, 2.4]].forEach(([a, b, w]) => soup.band(pts.slice(a, b), w, 0.16, WATER, groundH, normalAt)); // (over the grid's folds, under the roads)
+  drawLake(soup, LAKE_Y, groundH(POND.x, POND.z));
+  for (const c of camps) { const y = groundH(c.x, c.z); shadow(soup, c.x, c.z, CAMP_R * 1.2, 0.5); drawCamp(soup, c, c.x, y, c.z, rgb(parseInt(c.color.slice(1), 16))); }
   for (const l of links) {
     if (l.kind !== 'road') continue;
     const d = l.pts.map(([x, z]) => lineDist(RIVER, x, z));

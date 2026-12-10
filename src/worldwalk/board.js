@@ -6,6 +6,9 @@
 import { Color } from 'three';
 import { Soup } from './soup.js';
 import { COAST as LAND_COAST } from './terrain.js';
+import { RIVER, triangulate, dryLand, riverDist, CAMP_R } from './geography.js';
+import { drawLake, drawCamp } from './water.js';
+import { unturnPoint } from './boardturn.js';
 import { PLAZA_R } from './graph.js';
 import { drawLandmark } from './landmarks.js';
 
@@ -26,31 +29,7 @@ import { drawLandmark } from './landmarks.js';
 
 export const COAST = LAND_COAST; // the land's outline, in scene units (terrain.js)
 
-/** Ear clipping: the triangles ([i, j, k] into poly, a simple polygon of [x, z], either winding). */
-export function triangulate(/** @type {number[][]} */ poly) {
-  const area = poly.reduce((/** @type {number} */ a, /** @type {number[]} */ p, /** @type {number} */ i) => { const q = poly[(i + 1) % poly.length]; return a + (p[0] * q[1] - q[0] * p[1]); }, 0);
-  const idx = poly.map((/** @type {unknown} */ _, /** @type {number} */ i) => i);
-  if (area < 0) idx.reverse();
-  const cross = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  const inside = (/** @type {number[]} */ p, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c) => cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0;
-  const out = [];
-  let guard = poly.length * poly.length;
-  while (idx.length > 3 && guard-- > 0) {
-    let clipped = false;
-    for (let i = 0; i < idx.length; i++) {
-      const [a, b, c] = [idx[(i + idx.length - 1) % idx.length], idx[i], idx[(i + 1) % idx.length]];
-      if (cross(poly[a], poly[b], poly[c]) <= 0) continue; // a reflex corner is no ear
-      if (idx.some((/** @type {number} */ k) => k !== a && k !== b && k !== c && inside(poly[k], poly[a], poly[b], poly[c]))) continue;
-      out.push([a, b, c]);
-      idx.splice(i, 1);
-      clipped = true;
-      break;
-    }
-    if (!clipped) break;
-  }
-  if (idx.length === 3) out.push([idx[0], idx[1], idx[2]]);
-  return out;
-}
+export { triangulate };
 
 const MID = [92, 47];
 const GRASS = [0.3, 0.72, 0.16], SAND = [0.98, 0.82, 0.42];
@@ -168,7 +147,7 @@ function drawBoard(/** @type {import('./soup.js').Soup} */ soup, /** @type {{ x0
   }
   // little white waves printed on the sea
   const r = rand(7), land = turned(grow(COAST, 1.08, 1.1), at);
-  for (let n = 0, tries = 0; n < 40 && tries < 900; tries++) {
+  for (let n = 0, tries = 0; n < 30 && tries < 900; tries++) {
     const x = b.x0 + FRAME_W + 3 + r() * (b.x1 - b.x0 - 2 * FRAME_W - 6), z = b.z0 + FRAME_W + 3 + r() * (b.z1 - b.z0 - 2 * FRAME_W - 6);
     if (inside(land, x, z)) continue;
     n++;
@@ -190,6 +169,8 @@ function drawLand(/** @type {import('./soup.js').Soup} */ soup, at = asItLies) {
     soup.quad([a[0], BOARD_TOP, a[1]], [c[0], BOARD_TOP, c[1]], [c[0], 0, c[1]], [a[0], 0, a[1]], shade(SAND, 0.8));
   }
   flat(coast, 0, GRASS);
+  soup.band(turned(RIVER.filter((_, i) => i % 2 === 0 || i === RIVER.length - 1), at).map((p) => [p[0], p[1], 0]), 2.2, 0.025, [0.2, 0.62, 0.9]); // her river, lake, island and pond (water.js)
+  drawLake(soup, 0, 0, at);
 }
 
 // ---- the roads -----------------------------------------------------------------------------------------------------
@@ -276,6 +257,18 @@ function drawPlace(/** @type {import('./soup.js').Soup} */ soup, /** @type {{ id
   return { x: tx, z: tz, h: s.h, r: TOKEN_R };
 }
 
+/** The clans' camps, each stepped aside from any place's token it would stand in. */
+function drawCamps(/** @type {import('./soup.js').Soup} */ soup, /** @type {ReturnType<typeof import('./model.js').walkMapModel>} */ model, /** @type {Map<string, { x: number, z: number, r: number }>} */ tokens, at = asItLies) {
+  for (const c of model.camps ?? []) {
+    let [x, z] = at(c.x, c.z);
+    for (const t of tokens.values()) {
+      const d = Math.hypot(x - t.x, z - t.z) || 1, need = t.r + 2.2;
+      if (d < need) { x = t.x + ((x - t.x) / d) * need; z = t.z + ((z - t.z) / d) * need; }
+    }
+    drawCamp(soup, c, x, 0.25, z, rgb(c.color), true);
+  }
+}
+
 // ---- the scenery ---------------------------------------------------------------------------------------------------
 /** Toy trees and printed flowers on the empty land, away from the places and the roads. */
 function drawScenery(/** @type {import('./soup.js').Soup} */ soup, /** @type {ReturnType<typeof import('./model.js').walkMapModel>} */ model, at = asItLies) {
@@ -283,17 +276,21 @@ function drawScenery(/** @type {import('./soup.js').Soup} */ soup, /** @type {Re
   const shrunk = turned(grow(COAST, 0.95, 0.92), at);
   const nearRoad = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ d) => model.links.some((/** @type {{ pts: number[][] }} */ l) => l.pts.some((/** @type {number[]} */ p, /** @type {number} */ i) => i > 0 && segDist(l.pts[i - 1], p, x, z) < d));
   const nearStop = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ d) => model.stops.some((/** @type {{ id: string, x: number, z: number, h: number }} */ s) => Math.hypot(s.x - x, s.z - z) < d);
+  const wet = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => { // (not in her water, nor on a camp: asked in the map's own frame)
+    const [mx, mz] = at === asItLies ? [x, z] : unturnPoint(x, z);
+    return !dryLand(mx, mz, r) || riverDist(mx, mz) < 1.2 + r || (model.camps ?? []).some((c) => Math.hypot(c.x - mx, c.z - mz) < CAMP_R + r);
+  };
   const dots = [[1, 0.95, 0.4], [1, 1, 1], [0.95, 0.45, 0.6]];
-  for (let n = 0, tries = 0; n < 110 && tries < 2000; tries++) {
+  for (let n = 0, tries = 0; n < 80 && tries < 2000; tries++) {
     const [x, z] = at(14 + r() * 172, 4 + r() * 90);
-    if (!inside(shrunk, x, z) || nearStop(x, z, 7) || nearRoad(x, z, 2)) continue;
+    if (!inside(shrunk, x, z) || nearStop(x, z, 7) || nearRoad(x, z, 2) || wet(x, z, 0.8)) continue;
     const c = dots[n++ % dots.length];
     for (const [dx, dz, k] of [[0, 0, 0.42], [0.7, 0.35, 0.3]]) soup.quad([x + dx - k, 0.05, z + dz], [x + dx, 0.05, z + dz + k], [x + dx + k, 0.05, z + dz], [x + dx, 0.05, z + dz - k], c);
   }
   const leaf = [[0.1, 0.55, 0.12], [0.2, 0.68, 0.1], [0.05, 0.45, 0.2], [0.55, 0.75, 0.05]];
   for (let n = 0, tries = 0; n < 48 && tries < 2000; tries++) {
     const [x, z] = at(14 + r() * 172, 4 + r() * 90);
-    if (!inside(shrunk, x, z) || nearStop(x, z, 15) || nearRoad(x, z, 3.4)) continue;
+    if (!inside(shrunk, x, z) || nearStop(x, z, 15) || nearRoad(x, z, 3.4) || wet(x, z, 2)) continue;
     n++;
     const k = 0.8 + r() * 0.5, c = leaf[Math.floor(r() * leaf.length)];
     ngon(soup, x + 0.4, 0.03, z + 0.5, 1.5 * k, 5, [0.25, 0.45, 0.12]);
@@ -320,6 +317,7 @@ export function buildBoard(model, at = asItLies) {
   /** @type {Map<string, { x: number, z: number, h: number, r: number }>} */
   const tokens = new Map();
   for (const s of model.stops) tokens.set(s.id, drawPlace(soup, s, model.links));
+  drawCamps(soup, model, tokens, at);
   return { soup, board, tokens, hops };
 }
 
