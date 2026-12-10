@@ -105,7 +105,7 @@ function makePoints(count, size, additive, name, soft = false) {
 
 // createFairAlive({ scene, reducedMotion, scale }) -> { update(dt, T, catPos, lit, speed), counts, dispose() }
 // scale: the quality tier's ambientScale (1, 0.5, 0.25): the pools shrink with it.
-export function createFairAlive({ scene = /** @type {THREE.Object3D} */ (/** @type {unknown} */ (undefined)), reducedMotion = false, scale = 1, area = /** @type {{ rides?: { crystalBall?: THREE.Object3D, merryGoRound?: { musicBoxDrum?: THREE.Object3D } }, anchors?: { wheelHub?: { x: number, y: number, z: number } } } | null} */ (null), onEvent = /** @type {any} */ (() => {}), weather = null, ground = /** @type {typeof import('./ground.js').FLAT_GROUND | undefined} */ (undefined), fest: festOpts = {} }) {
+export function createFairAlive({ scene = /** @type {THREE.Scene} */ (/** @type {unknown} */ (undefined)), reducedMotion = false, scale = 1, area = /** @type {{ rides?: { crystalBall?: THREE.Object3D, merryGoRound?: { musicBoxDrum?: THREE.Object3D } }, anchors?: { wheelHub?: { x: number, y: number, z: number } } } | null} */ (null), onEvent = /** @type {any} */ (() => {}), weather = null, ground = /** @type {typeof import('./ground.js').FLAT_GROUND | undefined} */ (undefined), fest: festOpts = {} }) {
   const k = Math.max(0.25, Math.min(1, Number.isFinite(scale) ? scale : 1));
   const nBits = reducedMotion ? 0 : Math.max(4, Math.round(ALIVE.bits * k));
   const nSteam = reducedMotion ? 0 : Math.max(2, Math.round(ALIVE.steam * k));
@@ -162,7 +162,7 @@ export function createFairAlive({ scene = /** @type {THREE.Object3D} */ (/** @ty
     fest,
     counts: { pals: pals.counts, bits: nBits, steam: nSteam, spark: nSpark, drift: nDrift, lanterns: nLant, paper: nPaper },
     // update(dt, T, catPos {x, z}, lit 0..1 (the fair's lights), speed m/s, yaw)
-    update(/** @type {number} */ dt, /** @type {number} */ T, /** @type {{ x: number, z: number } | null | undefined} */ catPos, lit = 0, speed = 0, yaw = 0) {
+    update(/** @type {number} */ dt, /** @type {number} */ T, /** @type {{ x: number, z: number } | null} */ catPos, lit = 0, speed = 0, yaw = 0) {
       pals.update(dt, T, catPos, lit, speed);
       voice.update(dt, T, catPos);
       if (reducedMotion) { vistas.update(Math.max(0, Math.min(dt, 0.25)) || 0, T, catPos, yaw, lit, speed); return; } // (only the warm light)
