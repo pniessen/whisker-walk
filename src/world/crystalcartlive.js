@@ -22,14 +22,22 @@ import './crystalcartwords.js';
 export const SEAT_FRAME = Object.freeze({ camOut: 0.12, camUp: 0.2, camEase: 2.4 });
 const BOARD_DWELL = 1.5; // a rider's wait on the platform after she sits down
 const START_DWELL = 3; // the cart waits this long at the north platform when the cave opens
+/** @typedef {(...a: unknown[]) => unknown} Hook */
+/** @typedef {{ update?: (dt: number, t: number, args: Args) => unknown, late?: (dt: number, t: number, args: Args) => unknown, jump?: Hook, pawKind?: Hook, canBoard?: Hook, groundSpot?: Hook, riding?: unknown }} Fair */
+/** @typedef {{ cat?: THREE.Object3D, perched?: unknown, perchHold?: unknown, fair?: Fair | null, idleTime?: number, leaping?: boolean }} Sess */
+/** @typedef {{ x: number, z: number }} XZ */
+/** @typedef {{ cat: THREE.Object3D, player: { perchY?: number, inputActive?: boolean, inputDirection: () => { x: number, z: number } }, session: Sess }} Args */
 
 // createCartLive(ctx) -> { promptAt, interact, update, hooks, install, state, credit, spottable, dispose }
 // ctx: { scene, ground, player, reducedMotion, tier, progression }
+/** @param {{ scene: THREE.Object3D, ground?: { y: (x: number, z: number) => number } | null, player?: Args['player'] | null, reducedMotion?: boolean, tier?: unknown, progression?: { recordSighting?: (id: string) => unknown } | null }} ctx */
 export function createCartLive(ctx) {
   const { scene, reducedMotion = false, player: ctxPlayer = null } = ctx;
   const ground = ctx.ground;
+  /** @type {(x: number, z: number) => number} */
   const gy = (x, z) => (ground ? ground.y(x, z) : crystalY(x, z));
-  const objs = [];
+  const objs = /** @type {THREE.Object3D[]} */ ([]);
+  /** @param {THREE.Object3D} o */
   const add = (o) => { scene.add(o); objs.push(o); return o; };
 
   add(D.drawTrack());
@@ -40,8 +48,8 @@ export function createCartLive(ctx) {
   let ride = createPathRide(C.TRACK_PATH, C.CART_SPEC, 0);
   ride = { ...ride, dwell: START_DWELL, stop: 'north', lastStop: 0 };
   let riding = false;
-  let hookSession = /** @type {{ cat?: THREE.Object3D, perched?: unknown, perchHold?: unknown, fair?: { update?: ((...a: unknown[]) => unknown), late?: ((...a: unknown[]) => unknown), jump?: ((...a: unknown[]) => unknown), pawKind?: ((...a: unknown[]) => unknown), canBoard?: ((...a: unknown[]) => unknown), groundSpot?: ((...a: unknown[]) => unknown), riding?: unknown } | null } | null} */ (null);
-  let hookOrig = /** @type {{ update?: ((...a: unknown[]) => unknown), late?: ((...a: unknown[]) => unknown), jump?: ((...a: unknown[]) => unknown), pawKind?: ((...a: unknown[]) => unknown), canBoard?: ((...a: unknown[]) => unknown), groundSpot?: ((...a: unknown[]) => unknown), riding?: unknown } | null | undefined} */ (null);
+  let hookSession = /** @type {Sess | null} */ (null);
+  let hookOrig = /** @type {Fair | null | undefined} */ (null);
   let installed = false;
   let ticked = false;
   let want = /** @type {{ kind: string, line: string } | null} */ (null);
@@ -54,10 +62,12 @@ export function createCartLive(ctx) {
   let rode = false;
   const seatRec = { x: 0, z: 0, y: /** @type {number} */ (C.CART.seatY), yaw: 0, pose: 'requestPet', ride: false };
   const before = { x: 0, y: 0, z: 0 };
+  /** @param {XZ} a @param {XZ} b */
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const spot = { type: C.SPOT.type, label: phrase('crystal.wc.cart.name'), pos: new THREE.Vector3(ride.x, gy(ride.x, ride.z) + C.SPOT.up, ride.z), range: C.SPOT.range };
   const tangent = () => (ride.dir < 0 ? ride.heading + Math.PI : ride.heading); // the cart never turns round: it rolls back the way it came
 
+  /** @param {number} t */
   function place(t) {
     const h = tangent();
     const fx = Math.sin(h) * 0.6, fz = Math.cos(h) * 0.6;
@@ -73,6 +83,7 @@ export function createCartLive(ctx) {
   const seatAt = () => { aim.x = ride.x; aim.z = ride.z; aim.y = gy(ride.x, ride.z) + Math.max(0.05, C.CART.seatY + C.CART.lift); return aim; };
 
   // ---- the walk's hooks (session.fair) ---------------------------------------------------------------------------------------
+  /** @param {THREE.Object3D} cat @param {Args['player']} player @param {Sess} session */
   function seatCat(cat, player, session) {
     seatRec.x = ride.x;
     seatRec.z = ride.z;
@@ -86,9 +97,11 @@ export function createCartLive(ctx) {
     session.idleTime = 0;
   }
 
+  /** @param {Sess | null} session */
   const blocked = (session) => !!(session?.perched || session?.leaping);
 
   // she leaps in (game/rideleap.js); the cart waits for her (step() holds it) and goes on once she has landed
+  /** @param {THREE.Object3D} cat @param {Args['player']} player @param {Sess} session */
   function board(cat, player, session) {
     leap.begin({ cat, player, session }, { to: seatAt, land: () => {
       riding = true;
@@ -99,6 +112,7 @@ export function createCartLive(ctx) {
     } });
   }
 
+  /** @param {THREE.Object3D} cat @param {Args['player']} player @param {Sess} session @param {typeof C.HOP_SPOTS} [spots] */
   function getOut(cat, player, session, spots = C.HOP_SPOTS) {
     const to = hopOffSpot(ride, spots);
     riding = false;
@@ -110,6 +124,7 @@ export function createCartLive(ctx) {
     leap.begin({ cat, player, session }, { to: () => down }, true); // and a jump down, the same way
   }
 
+  /** @param {number} dt @param {number} t @param {THREE.Object3D} cat @param {Args['player']} player @param {Sess} session */
   function step(dt, t, cat, player, session) {
     let input = /** @type {{ fwd: number, side: number } | null} */ (null);
     if (riding && player?.inputActive) {
@@ -135,6 +150,7 @@ export function createCartLive(ctx) {
 
   const prev = () => hookOrig ?? {};
   const hooks = {
+    /** @param {number} dt @param {number} t @param {Args} args */
     update(dt, t, args) {
       prev().update?.(dt, t, args);
       if (!installed) return;
@@ -148,6 +164,7 @@ export function createCartLive(ctx) {
       step(dt, t, cat, player, session);
       if (!riding && camW > 0) { camW = Math.max(0, camW - dt * SEAT_FRAME.camEase * (camW + 0.3)); if (camW < 0.004) camW = 0; handback.ease(camera, cat.position, camW); }
     },
+    /** @param {number} dt @param {number} t @param {Args} args */
     late(dt, t, args) {
       if (!riding) return prev().late?.(dt, t, args);
       const { session } = args;
@@ -155,9 +172,13 @@ export function createCartLive(ctx) {
       session.perchHold = seatRec;
       return undefined;
     },
+    /** @param {unknown[]} a */
     jump(...a) { return leap.on ? true : riding ? false : (prev().jump?.(...a) ?? false); },
+    /** @param {unknown[]} a */
     pawKind(...a) { return riding || leap.on ? 'none' : (prev().pawKind?.(...a) ?? null); },
+    /** @param {unknown[]} a */
     canBoard(...a) { return riding || leap.on ? false : (prev().canBoard?.(...a) ?? false); },
+    /** @param {unknown[]} a */
     groundSpot(...a) {
       if (leap.on) { const at = leap.spot; return { x: at.x, z: at.z }; }
       if (!riding) return prev().groundSpot?.(...a) ?? null;
@@ -167,6 +188,7 @@ export function createCartLive(ctx) {
     dispose() {},
   };
 
+  /** @param {Sess} session */
   function install(session) {
     if (installed || !session) return;
     hookSession = session;
@@ -175,6 +197,7 @@ export function createCartLive(ctx) {
     installed = true;
   }
 
+  /** @param {XZ | null | undefined} catPos */
   function decide(catPos) {
     if (!catPos) return null;
     if (riding) return { kind: 'off', line: phrase('crystal.wc.cart.off') };
@@ -189,6 +212,7 @@ export function createCartLive(ctx) {
     install,
     spottable: [spot],
     get state() { return { riding, camW, x: ride.x, z: ride.z, s: ride.s, v: ride.v, stop: ride.stop, dwell: ride.dwell }; },
+    /** @param {XZ | null | undefined} catPos */
     promptAt(catPos) {
       want = decide(catPos);
       return want ? want.line : null;
@@ -201,6 +225,7 @@ export function createCartLive(ctx) {
       return w.kind;
     },
     credit() { return null; },
+    /** @param {number} dt @param {number} t @param {XZ | null | undefined} catPos @param {THREE.Camera | null | undefined} cam @param {Sess | null | undefined} session */
     update(dt, t, catPos, cam, session) {
       const d = dt > 0 ? dt : 0;
       clock += d;

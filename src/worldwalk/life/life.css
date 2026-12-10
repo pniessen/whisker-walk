@@ -1,0 +1,3 @@
+/* The living map's own styles (life/index.js's chunk). Nothing yet. */
+/* names by zoom (root data-zoom): zoomed far out only her place, the next one and a focused one keep theirs; the button stays */
+.wwm:not(.wwm-board)[data-zoom="far"] .wwm-stop:not(.here, .next, :focus) .wwm-name { visibility: hidden; }

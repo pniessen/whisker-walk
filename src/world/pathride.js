@@ -23,12 +23,18 @@ export const SPECS = Object.freeze({
   sled: Object.freeze({ id: 'sled', vMin: 3, vMax: 8, laneHalf: 1.5, loop: true, bumpers: false, accel: 3, ease: 0.8, latSpeed: 3, stops: Object.freeze([]) }),
 });
 export const PATH_RIDE = Object.freeze({ sub: 1 / 30 });
+/** @typedef {{ readonly x: number, readonly z: number }} PathPt */
+/** @typedef {{ readonly name?: string | null, readonly s: number, readonly dwell?: number }} PathStop */
+/** @typedef {Omit<(typeof SPECS)[keyof typeof SPECS], 'stops'> & { readonly stops?: readonly PathStop[] }} PathSpec */
+/** @typedef {{ fwd?: number, side?: number } | null | undefined} PathInput */
+/** @typedef {{ s: number, v: number, lat: number, dir: number, x: number, z: number, heading: number, stop: string | null, dwell: number, lastStop: number | null }} PathRide */
 
-const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
-const num = (v) => (Number.isFinite(v) ? v : 0);
+const clamp = /** @param {number} v @param {number} lo @param {number} hi */ (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+const num = /** @param {number | null | undefined} v @returns {number} */ (v) => (Number.isFinite(v) ? /** @type {number} */ (v) : 0);
 
 // The closed flag is the spec's loop. Segment i runs from path[i] to path[(i + 1) % n] (the last only when closed).
-const segCount = (path, closed) => (path.length < 2 ? 0 : closed ? path.length : path.length - 1);
+const segCount = /** @param {readonly PathPt[]} path @param {boolean} closed */ (path, closed) => (path.length < 2 ? 0 : closed ? path.length : path.length - 1);
+/** @param {readonly PathPt[]} path */
 export function pathLength(path, closed = false) {
   let L = 0;
   const m = segCount(path, closed);
@@ -40,6 +46,7 @@ export function pathLength(path, closed = false) {
 }
 
 // Where is distance s (and lat sideways) on the path? A closed path wraps s; an open one clamps it.
+/** @param {readonly PathPt[]} path @param {number} s */
 export function posAt(path, s, lat = 0, closed = false) {
   const m = segCount(path, closed);
   if (m === 0) return { x: path[0] ? path[0].x : 0, z: path[0] ? path[0].z : 0, heading: 0 };
@@ -60,14 +67,15 @@ export function posAt(path, s, lat = 0, closed = false) {
   return { x: path[0].x, z: path[0].z, heading: h };
 }
 
-const place = (path, r, spec) => {
+const place = /** @param {readonly PathPt[]} path @param {PathRide} r @param {PathSpec} spec @returns {PathRide} */ (path, r, spec) => {
   const p = posAt(path, r.s, r.lat, !!spec.loop);
   // facing the way it travels: a reversed cart looks back along the line
   const heading = r.dir < 0 ? p.heading + Math.PI : p.heading;
   return { ...r, x: p.x, z: p.z, heading };
 };
 
-export function createPathRide(path, spec = /** @type {(typeof SPECS)[keyof typeof SPECS]} */ (SPECS.boat), s = 0) {
+/** @param {readonly PathPt[]} path */
+export function createPathRide(path, spec = /** @type {PathSpec} */ (SPECS.boat), s = 0) {
   const closed = !!spec.loop;
   const L = pathLength(path, closed);
   const s0 = closed && L > 0 ? ((s % L) + L) % L : clamp(num(s), 0, L);
@@ -75,8 +83,9 @@ export function createPathRide(path, spec = /** @type {(typeof SPECS)[keyof type
 }
 
 // Did a move from distance a to b (a < b or a > b) cross or reach the stop at distance q, ignoring where it starts?
-const crosses = (a, b, q) => (a <= b ? q > a && q <= b : q < a && q >= b);
+const crosses = /** @param {number} a @param {number} b @param {number} q */ (a, b, q) => (a <= b ? q > a && q <= b : q < a && q >= b);
 
+/** @param {PathRide} r @param {PathInput} input @param {number} dt @param {PathSpec} spec @param {readonly PathPt[]} path @param {number} L @returns {PathRide} */
 function subStep(r, input, dt, spec, path, L) {
   const closed = !!spec.loop;
   const fwd = clamp(num(input && input.fwd), -1, 1);
@@ -143,7 +152,8 @@ function subStep(r, input, dt, spec, path, L) {
   return { s: ns, v, lat, dir, stop, dwell, lastStop, x: r.x, z: r.z, heading: r.heading };
 }
 
-export function stepPath(r, input, dt, spec = /** @type {(typeof SPECS)[keyof typeof SPECS]} */ (SPECS.boat), path = /** @type {readonly { x: number, z: number }[]} */ ([])) {
+/** @param {PathRide} r @param {PathInput} input @param {number} dt */
+export function stepPath(r, input, dt, spec = /** @type {PathSpec} */ (SPECS.boat), path = /** @type {readonly PathPt[]} */ ([])) {
   const L = pathLength(path, !!spec.loop);
   const total = Math.max(0, num(dt));
   const n = Math.max(1, Math.ceil(total / PATH_RIDE.sub - 1e-9));
@@ -154,11 +164,12 @@ export function stepPath(r, input, dt, spec = /** @type {(typeof SPECS)[keyof ty
 }
 
 // Named stops: a spec with these stops (the SPECS themselves stay frozen and stop-free).
-export const withStops = (spec, stops) => Object.freeze({ ...spec, stops: Object.freeze(stops.map((s) => Object.freeze({ name: s.name, s: s.s, dwell: s.dwell ?? 0 }))) });
+export const withStops = /** @param {PathSpec} spec @param {readonly PathStop[]} stops */ (spec, stops) => Object.freeze({ ...spec, stops: Object.freeze(stops.map((s) => Object.freeze({ name: s.name, s: s.s, dwell: s.dwell ?? 0 }))) });
 
 // The nearest of the precomputed free spots ({x, z, ...}) to the mount; with none, the mount's own place so the cat is never left without one.
+/** @template {PathPt} T @param {PathPt} r @param {readonly T[] | null | undefined} spots @returns {T | { x: number, z: number }} */
 export function hopOffSpot(r, spots) {
-  let best = null;
+  let best = /** @type {T | null} */ (null);
   let bd = Infinity;
   for (let i = 0; spots && i < spots.length; i++) {
     const d = (spots[i].x - r.x) ** 2 + (spots[i].z - r.z) ** 2;

@@ -1,8 +1,8 @@
 // The shared foundation of the new place stories (docs/story-host.md): the saved record, its merge, the host, the jobs and
 // card rules, and a tiny test-only story (test/helpers/teststory.js) run through a real walk.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
-import { readSource } from './helpers/readsrc.js';
+import { readSource, readHome } from './helpers/readsrc.js';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { memoryStorage } from './helpers/storage.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
@@ -13,6 +13,9 @@ import { writePlaceStory, storyRecord } from '../src/placestory/change.js';
 import { mergePlaceStories } from '../src/placestory/merge.js';
 import { STORY_CARDS, placeStoryCard, cardsNow } from '../src/placestory/cards.js';
 import { setRaftForced } from '../src/raftflag.js';
+import { setTeaselForced } from '../src/teaselflag.js';
+import { setRoundupForced } from '../src/roundupflag.js';
+import { setPocketForced } from '../src/pocketflag.js';
 import { storyPagesHtml } from '../src/journal.js';
 import { loadPlaceStory, startPlaceStory, quietStoryJobs, placeStoryHere } from '../src/placestory/hook.js';
 import { createProgression, sanitizeSave, CATALOG, BASE_ACCESSORY_IDS } from '../src/progression.js';
@@ -137,7 +140,7 @@ describe('a find-only thing to wear', () => {
 });
 
 // every card, the Seaside's too: it is there only with its switch on (cards.js cardsNow)
-const raftCards = () => { setRaftForced(true); try { return cardsNow(); } finally { setRaftForced(null); } };
+const raftCards = () => { setRaftForced(true); setRoundupForced(true); setTeaselForced(true); setPocketForced(true); try { return cardsNow(); } finally { setRaftForced(null); setRoundupForced(null); setTeaselForced(null); setPocketForced(null); } };
 
 describe('the rules every built story keeps (src/placestory/list.js)', () => {
   const rows = Object.entries(PLACE_STORIES);
@@ -169,7 +172,7 @@ describe('the rules every built story keeps (src/placestory/list.js)', () => {
   });
   it('leaves the six older stories’ rule alone: no new place waits for its story', () => {
     expect(Object.keys(STORY_DONE_STEP)).toEqual(['reef', 'treehouse', 'jungle', 'moon', 'crystal', 'snowville']);
-    for (const p of STORY_PLACE_IDS.filter((id) => JOB_PLACES.includes(id))) expect(storyDone(p, { placeStories: { [p]: { step: 1 } } })).toBe(true);
+    for (const p of STORY_PLACE_IDS.filter((id) => JOB_PLACES.includes(id) && !STORY_DONE_STEP[id])) expect(storyDone(p, { placeStories: { [p]: { step: 1 } } })).toBe(true);
   });
 });
 
@@ -365,8 +368,8 @@ describe('a story on a real walk', () => {
 describe('the hooks the walk keeps (a lost line here turns every story off)', () => {
   const src = (f) => (f === 'game/walk.js' ? readSource('src/game/walk.js') : readFileSync(`src/${f}`, 'utf8'));
   it('shows the story pages on the journal screen', () => {
-    expect(src('ui/homebase.js')).toContain('${k.storyPagesBelowHtml(s.placeStories)}');
-    expect(src('ui/homebase.js')).toContain('${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}');
+    expect(readHome()).toContain('${k.storyPagesBelowHtml(s.placeStories)}');
+    expect(readHome()).toContain('${k.storyPagesAboveHtml(s.placeStories, s.clanPick?.mine)}');
   });
   it('updates, hears the meow and the jump, and is torn down', () => {
     expect(src('boot/walkframe.js')).toContain('session.story?.update(dt, t, session.cat.position)');
@@ -375,6 +378,35 @@ describe('the hooks the walk keeps (a lost line here turns every story off)', ()
     expect(src('game/walkend.js')).toContain('session.story?.dispose();');
     expect(src('game/walk.js')).toContain('quietStoryJobs(areaId, state, roomSeed, jobs.pick(');
     expect(src('game/walk.js')).toContain('withPlaceStory(areaId, inRoom, loadHolidayDecor())');
+  });
+  // (a second copy of the modules: cuestory.js is mocked as a chunk that did not come)
+  it('a story cue chunk that does not come: the story still registers, with no marks, and it is noted', async () => {
+    vi.resetModules();
+    vi.doMock('../src/placestory/cuestory.js', () => { throw new Error('offline'); });
+    const cues = await import('../src/cues.js');
+    try {
+      const hook = await import('../src/placestory/hook.js');
+      const { diagnostics } = await import('../src/diagnostics.js');
+      cues.setCuesForced(true);
+      diagnostics.clear();
+      await hook.loadPlaceStory('market', false);
+      expect(diagnostics.entries().filter((e) => e.kind === 'area').map((e) => e.count)).toEqual([1]);
+      expect(hook.loadPlaceStory('market', false)).toBeNull(); // registered: nothing left to fetch
+      const walk = { progression: createProgression(memoryStorage()), scene: { add() {}, remove() {} }, areaData: {}, ground: { y: () => 0 }, hud: { toast() {} }, log: {}, reducedMotion: false };
+      const session = { cat: {}, carry: null };
+      hook.startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'market', note: () => {}, walk });
+      expect(session.story).toBeTruthy();
+      expect(hook.placeStoryHere('market')).toBe(true);
+      // the story's own chunk failing still leaves no story, and a later walk tries again
+      const { PLACE_STORIES: rows } = await import('../src/placestory/list.js');
+      const row = rows.house, load = row.load, notes = [];
+      row.load = async () => { throw new Error('offline'); };
+      try {
+        await hook.loadPlaceStory('house', false, (where) => notes.push(where));
+        expect(notes).toEqual(['area']);
+        expect(hook.loadPlaceStory('house', false)).not.toBeNull();
+      } finally { row.load = load; }
+    } finally { cues.setCuesForced(null); vi.doUnmock('../src/placestory/cuestory.js'); vi.resetModules(); }
   });
   it('the story host and the cards stay out of start-up', () => {
     for (const f of ['placestory/hook.js', 'placestory/save.js', 'placestory/list.js', 'placestory/journalpage.js']) {

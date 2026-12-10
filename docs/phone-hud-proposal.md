@@ -2,7 +2,7 @@
 
 Status: proposal only. No product code changed, no pull request. Written 2026-12-06 on branch `phone-hud-proposal`, on top of `origin/main` as fetched that day.
 
-The ask (the owner's 11-year-old, on a phone): the walking screen is cluttered; messages take about a quarter of the screen. This page measures what a phone shows today, proposes a simpler layout, and shows a mockup of it running over the real game.
+The ask (one of the owner's children, on a phone): the walking screen is cluttered; messages take about a quarter of the screen. This page measures what a phone shows today, proposes a simpler layout, and shows a mockup of it running over the real game.
 
 ## Short answer
 
