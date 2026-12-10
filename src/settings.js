@@ -34,6 +34,8 @@ const DEFAULTS = {
   // The walk-around map's look (src/worldwalk/): 'diorama' (today's, the default) or 'board' (the board-game style, boardstyle.js).
   // Set by ?mapstyle=board / ?mapstyle=diorama (ui/walkmaphook.js); no Settings row yet (the owner decides how players pick). Per device.
   mapStyle: 'diorama',
+  // How the walk-around map shows places she cannot enter yet (?maplocks=, a trial): 'all' (today's), 'next' (only the next place is named), 'hidden' (a shut place shows only when she is near). Per device.
+  mapLocks: 'all',
   // TV mode (src/tv/, 2026-11-22): big text and button pictures for a Mac on
   // a TV with a pad. Off unless a grown-up turns it on or says yes to the
   // offer; "Not now" to the offer is kept in tvOfferDeclined. Per device,
@@ -57,6 +59,7 @@ const DEFAULTS = {
 
 const HOLIDAY_DECOR = ['auto', 'christmas', 'hanukkah', 'off'];
 const MAP_STYLES = ['diorama', 'board'];
+const MAP_LOCKS = ['all', 'next', 'hidden'];
 
 // Resolved into a render tier by src/render/quality.js (resolveQuality) —
 // 'auto' starts every device on the high rung and adapts to its frame times
@@ -104,6 +107,7 @@ function sanitize(raw) {
     zoomButtons: typeof raw.zoomButtons === 'boolean' ? raw.zoomButtons : DEFAULTS.zoomButtons,
     walkMap: typeof raw.walkMap === 'boolean' ? raw.walkMap : DEFAULTS.walkMap,
     mapStyle: clampEnum(raw.mapStyle, MAP_STYLES, DEFAULTS.mapStyle),
+    mapLocks: clampEnum(raw.mapLocks, MAP_LOCKS, DEFAULTS.mapLocks),
     tvMode: typeof raw.tvMode === 'boolean' ? raw.tvMode : DEFAULTS.tvMode,
     tvOfferDeclined: typeof raw.tvOfferDeclined === 'boolean' ? raw.tvOfferDeclined : DEFAULTS.tvOfferDeclined,
     holidayDecor: clampEnum(raw.holidayDecor, HOLIDAY_DECOR, DEFAULTS.holidayDecor),
@@ -155,6 +159,7 @@ export function createSettings(storage, { quiet = pageStartsQuiet() } = {}) {
       if (key === 'volume') state = { ...state, volume: clampVolume(val, state.volume) };
       else if (key === 'musicVolume') state = { ...state, musicVolume: clampVolume(val, state.musicVolume) };
       else if (key === 'quality') state = { ...state, quality: clampEnum(val, QUALITY, state.quality) };
+      else if (key === 'mapLocks') state = { ...state, mapLocks: clampEnum(val, MAP_LOCKS, state.mapLocks) };
       else if (key === 'mapStyle') state = { ...state, mapStyle: clampEnum(val, MAP_STYLES, state.mapStyle) };
       else if (key === 'holidayDecor') state = { ...state, holidayDecor: clampEnum(val, HOLIDAY_DECOR, state.holidayDecor) };
       else if (key === 'legacyMoveWalks') state = { ...state, legacyMoveWalks: Number.isInteger(val) && val >= 0 && val < 1e9 ? val : state.legacyMoveWalks };

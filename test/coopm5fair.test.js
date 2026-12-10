@@ -262,3 +262,74 @@ describe('couch play M5(e): getting off, follow, save', () => {
     expect(SECOND_ID).toBe('local:2');
   });
 });
+
+describe('couch play: the helter-skelter chute is taken from the moment a cat leaps for it', () => {
+  /** Cat two climbs to the gallery by her own presses, then cat one is stood on it too. */
+  function bothOnGallery() {
+    const foot = area.anchors.helterStairs[0], top = area.anchors.helterTop;
+    const w = fairWalk({ x: foot.x, z: foot.z });
+    w.putTwo(foot.x, foot.z);
+    w.tick(2);
+    const body = () => w.r.h.mover.body.position;
+    for (let i = 0; i < 10 && Math.abs(body().y - top.y) > 0.01; i++) w.press();
+    expect(body().y, 'cat two is on the gallery').toBeCloseTo(top.y, 2);
+    w.s.perched = w.sim.slide.top; w.r.player.perchY = top.y; w.s.cat.position.set(top.x, top.y, top.z);
+    w.tick(2);
+    expect(w.s.perched).toBe(w.sim.slide.top);
+    /** A press of cat two that returns while a leap would still be in the air. */
+    w.tap = () => { set(w.r, pad(0), pad(1, [A])); w.tick(2); set(w.r, pad(0), pad(1)); w.tick(1); };
+    w.jumpOne = () => w.live.jump({ cat: w.s.cat, player: w.r.player, session: w.s });
+    w.stays = () => { expect(body().y).toBeCloseTo(top.y, 2); expect(flat(body(), top)).toBeLessThan(0.05); };
+    w.untilFree = () => { for (let i = 0; i < 60 * 12 && w.sim.slide.t0 !== null; i++) w.tick(); expect(w.sim.slide.t0).toBeNull(); w.tick(2); };
+    w.body = body;
+    return w;
+  }
+
+  it('cat one leaps first: cat two waits on the gallery, and goes after the slide ends', () => {
+    const w = bothOnGallery();
+    expect(w.jumpOne()).toBe(true);
+    expect(w.live.leaping).toBe(true);
+    w.tap();
+    expect(w.live.leaping, 'cat one is still in the air').toBe(true);
+    w.stays();
+    for (let i = 0; i < 40; i++) w.tick();
+    const t0 = w.sim.slide.t0;
+    expect(t0).not.toBeNull();
+    w.tap(); w.tick(20);
+    w.stays();
+    expect(w.sim.slide.t0, 'the slide was not started again').toBe(t0);
+    w.untilFree();
+    w.press();
+    expect(w.sim.slide.t0, 'cat two is on the chute now').not.toBeNull();
+    expect(w.body().y).toBeLessThan(area.anchors.helterTop.y);
+  });
+
+  it('cat two leaps first: cat one waits on the gallery, and goes after the slide ends', () => {
+    const w = bothOnGallery();
+    w.tap();
+    expect(w.sim.slide.t0, 'cat two is still in the air').toBeNull();
+    expect(w.jumpOne()).toBe(true); // the ride takes the press: she waits
+    expect(w.live.leaping).toBe(false);
+    expect(w.live.pawKind(w.s.cat, w.r.player, w.s)).toBe('none');
+    expect(w.s.perched).toBe(w.sim.slide.top);
+    for (let i = 0; i < 40; i++) w.tick();
+    expect(w.sim.slide.t0).not.toBeNull();
+    w.jumpOne();
+    expect(w.live.leaping).toBe(false);
+    w.untilFree();
+    expect(w.jumpOne()).toBe(true);
+    expect(w.live.leaping).toBe(true);
+  });
+
+  it('cat two leaves the walk in the air or on the slide: the chute is free again', () => {
+    for (const frames of [0, 40]) {
+      const w = bothOnGallery();
+      w.tap(); w.tick(frames);
+      w.r.h.stop();
+      expect(w.sim.slide.t0).toBeNull();
+      expect(w.jumpOne()).toBe(true);
+      expect(w.live.leaping, `after ${frames} frames`).toBe(true);
+      reset();
+    }
+  });
+});
