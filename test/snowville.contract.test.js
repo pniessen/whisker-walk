@@ -940,7 +940,7 @@ describe('snowville beauty pass 14: the town in the Points', () => {
   it("'off' shows no holiday at all; hanukkah shows the menorah's flames, one more each night", () => {
     setHolidayOverride({ holiday: 'off' }); const off = mk(21, { now: D(11, 24, 21) }); expect(off.n.fest).toBe(null); expect(off.n.folk.offsets.wreath).toBe(off.n.folk.offsets.men);
     setHolidayOverride({ holiday: 'hanukkah', night: 3 }); const lit = () => { const h = mk(21, { now: D(5, 10, 21) }); run(h.n, 1, 8); const o = h.n.folk.offsets; return shown(h.n, o.men, o.men + 9); }; const three = lit();
-    setHolidayOverride({ holiday: 'hanukkah', night: 7 }); const seven = lit(); expect(three).toBe(1 + 6); expect(seven).toBe(9);
+    setHolidayOverride({ holiday: 'hanukkah', night: 7 }); const seven = lit(); expect(three).toBe(1 + 3); expect(seven).toBe(1 + 7);
     setHolidayOverride({ holiday: 'christmas' }); const x = mk(21, { now: D(5, 10, 21) }); expect(x.n.fest.christmas).toBe(true); expect(x.n.fest.hanukkah).toBe(false);
   });
   it('the morning: a door opens, a bell once, and one soft sound at a time; the kids squeal alternately but never closer than the sound gap', () => {

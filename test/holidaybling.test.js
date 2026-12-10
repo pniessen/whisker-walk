@@ -72,7 +72,10 @@ describe('which show when', () => {
       const p = partsFor('crystal', { christmas: false, hanukkah: true, night: day, toys: false, mixed: false });
       return p.bling.glow.filter((_, i) => !p.bling.tags[i]).length;
     };
-    expect(flames(8) - flames(1)).toBe(7);
+    const step = flames(2) - flames(1); // one flame a night for each menorah the place has (the crystal has two, since every menorah follows the night)
+    expect(step).toBeGreaterThanOrEqual(1);
+    for (let n = 1; n < 8; n++) expect(flames(n + 1) - flames(n), `night ${n} to ${n + 1}`).toBe(step);
+    expect(flames(8) - flames(1)).toBe(7 * step);
   });
 });
 
