@@ -87,7 +87,7 @@ const smooth = (/** @type {number} */ k) => { const t = Math.min(1, Math.max(0, 
 
 // createStarLive(ctx) -> { update, promptAt, interact, frame, state, scope, dispose }
 // ctx: { scene, reducedMotion, ground, tier, audio, progression, doc, win }
-export function createStarLive(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, ground?: { y: (x: number, z: number) => number }, tier?: { shadows?: boolean }, audio?: unknown, progression?: { state?: { moon?: Record<string, unknown> } & Record<string, unknown>, addPoints?: (n: number) => void, recordSighting?: (id: string) => void } | null, doc?: Document | null, win?: Window | null }} */ ctx) {
+export function createStarLive(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, ground?: { y: (x: number, z: number) => number }, tier?: { shadows?: boolean }, audio?: Parameters<typeof createMoonSound>[0], progression?: { state?: { moon?: Record<string, unknown> } & Record<string, unknown>, addPoints?: (n: number) => void, recordSighting?: (id: string) => void } | null, doc?: Document | null, win?: Window | null }} */ ctx) {
   const { scene, reducedMotion = false, progression = null } = ctx;
   const ground = ctx.ground ?? { y: P.moonY };
   const doc = ctx.doc ?? (typeof document === 'undefined' ? null : document);
@@ -102,7 +102,7 @@ export function createStarLive(/** @type {{ scene: import('three').Scene, reduce
   const dish = byName('moon:dish');
   const floorY = ground.y(O.x, O.z);
   const rec = () => progression?.state?.moon ?? {};
-  const bitsNow = () => cleanBits(rec().scope);
+  const bitsNow = () => cleanBits(/** @type {number} */ (rec().scope));
 
   let disposed = false;
   let clock = 0;
@@ -188,7 +188,7 @@ export function createStarLive(/** @type {{ scene: import('three').Scene, reduce
     solver = createSolver(bitsNow(), pictures);
     hintT = createHint(solver);
     scope = createScope({
-      doc, win, solver, hint: hintT, sky, reducedMotion, lite, pictures,
+      doc, win: /** @type {Window} */ (win), solver, hint: hintT, sky, reducedMotion, lite, pictures,
       line: (/** @type {string} */ key) => SCOPE_LINES[/** @type {keyof typeof SCOPE_LINES} */ (key)]?.() ?? '',
       pads: () => { try { return Array.from(globalThis.navigator?.getGamepads?.() ?? []).filter((p) => p && p.connected); } catch { return []; } },
       onResult,
@@ -214,7 +214,8 @@ export function createStarLive(/** @type {{ scene: import('three').Scene, reduce
     hintT = null;
     paintLevels();
   }
-  function onResult(/** @type {{ c: number, i: number, kind: string }} */ res) {
+  function onResult(/** @type {object} */ res0) {
+    const res = /** @type {{ c: number, i: number, kind: string }} */ (res0);
     if (res.c >= CONSTELLATIONS.length) { // the guest picture (milestone 9): a pin chimes, the last one is the errand done; nothing about it is saved here
       if (res.kind === 'pin') sound.pin(res.i);
       else if (res.kind === 'hmm') sound.hmm();
