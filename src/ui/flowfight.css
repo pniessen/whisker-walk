@@ -22,7 +22,7 @@
 body.touch-mode .hud-flow .fight-key { display: none; }
 
 .flow-tell {
-  position: absolute; left: 50%; top: 42%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%;
+  position: absolute; left: 50%; top: 42%; width: 60px; height: 60px; margin: -66px 0 0 -30px; border-radius: 50%;
   display: none; align-items: center; justify-content: center; font-size: 34px;
   background: rgba(255, 255, 255, 0.78); box-shadow: 0 0 0 5px rgba(255, 212, 90, 0.55), 0 0 18px 8px rgba(255, 212, 90, 0.45);
   pointer-events: none; z-index: 5;
@@ -31,9 +31,13 @@ body.touch-mode .hud-flow .fight-key { display: none; }
 /* The sparkle ring; held still with reduced motion. */
 .flow-tell::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; border: 3px dotted #fff3c4; }
 .flow-tell.still { animation: none; }
+/* The combo's second tell: a gold "2" on the icon. */
+.flow-tell.combo::before { content: '2'; position: absolute; right: -12px; top: -12px; width: 28px; height: 28px; border-radius: 50%; background: #ffc93c; color: #3a2600; font: 800 18px/28px sans-serif; text-align: center; z-index: 1; }
 @keyframes flow-bob { 50% { transform: translateY(-6px); } }
 
 #hud.flow-fighting .tui-zoom { display: none; }
+/* The Board's far-side tray shows the same three moves, with no zoom pair; with "Two players" the far row takes its place. */
+#hud.flow-fighting .board-tray-zoom, #hud.flow-pair .board-tray { display: none; }
 body.flow-fighting .chat-wheel { display: none !important; }
 /* The button keeps its place and size; the fight's name is drawn over its walking picture. */
 #hud.flow-fighting .tui-btn[data-flow] { position: relative; }
@@ -47,3 +51,31 @@ body.flow-fighting .chat-wheel { display: none !important; }
 @media (orientation: portrait) {
   body.touch-mode .hud-flow { width: 92vw; bottom: calc(env(safe-area-inset-bottom) + 230px); }
 }
+/* A phone held upright: the icon is bigger, to read at arm's length. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .flow-tell { width: 88px; height: 88px; margin: -100px 0 0 -44px; font-size: 52px; }
+  .hud-flow .flow-line { padding: 0 48px; }
+}
+/* Reduced motion: a still ring of sparkles round the other cat. */
+.flow-ring { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; pointer-events: none; z-index: 4; color: #ffd45a; font-size: 22px; text-shadow: 0 0 6px #5a3800; }
+.flow-ring span { position: absolute; left: 50%; top: 50%; margin: -0.6em 0 0 -0.45em; line-height: 1.2; }
+.flow-ring span:nth-child(1) { transform: translate(0, -62px); }
+.flow-ring span:nth-child(2) { transform: translate(44px, -44px); }
+.flow-ring span:nth-child(3) { transform: translate(62px, 0); }
+.flow-ring span:nth-child(4) { transform: translate(44px, 44px); }
+.flow-ring span:nth-child(5) { transform: translate(0, 62px); }
+.flow-ring span:nth-child(6) { transform: translate(-44px, 44px); }
+.flow-ring span:nth-child(7) { transform: translate(-62px, 0); }
+.flow-ring span:nth-child(8) { transform: translate(-44px, -44px); }
+/* The Easy assist ("Show buttons"): the right answer pulses gently; a steady ring with reduced motion. */
+.hud-fight .fight-move.flow-pulse { box-shadow: 0 0 0 4px #ffd45a, 0 0 14px 6px rgba(255, 212, 90, 0.5); animation: flow-pulse 1.4s ease-in-out infinite; }
+@keyframes flow-pulse { 50% { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .hud-fight .fight-move.flow-pulse { animation: none; } }
+.hud-fight .fight-move.flow-pulse.still { animation: none; }
+/* The Board's two players: a second row facing the far side of the glass. */
+.flow-mates { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 8px); transform: translateX(-50%) rotate(180deg); display: flex; gap: 14px; z-index: 7; }
+.flow-mates .flow-key { min-width: 104px; min-height: 88px; border-radius: 20px; border: 3px solid #ffd45a; background: #35412c; color: #fff; font: inherit; font-size: 1.15rem; font-weight: 800; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.flow-mates .flow-key:disabled { opacity: 0.35; }
+#hud.flow-pair .hud-flow { top: calc(env(safe-area-inset-top) + 108px); }
+/* On a TV the icon's circle grows with its picture (src/tv/fonts.css sets the font). */
+html.tv .flow-tell { width: calc(88px * var(--tv-s, 1)); height: calc(88px * var(--tv-s, 1)); margin: calc(-100px * var(--tv-s, 1)) 0 0 calc(-44px * var(--tv-s, 1)); }

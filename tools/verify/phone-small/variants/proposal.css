@@ -1,0 +1,40 @@
+/* AFTER mockup: the proposed phone walk HUD, injected over the real game. html.phone only. */
+
+/* 1. Top-left: points and a cup on ONE row (the rank's words live on the pause card); the goals pill moves up under it. */
+html.phone body.touch-mode .hud-top { flex-direction: row !important; align-items: center; gap: 6px; }
+html.phone body.touch-mode .hud-top .hud-rank { padding: 4px 8px; margin: 0; }
+html.phone body.touch-mode .hud-top .hud-rank .rank-title { display: none; }
+html.phone body.touch-mode .hud-goals { top: calc(max(16px, env(safe-area-inset-top)) + 42px) !important; }
+
+/* 2. The story card is two lines: no title, no extra chapters, no OK button (a tap anywhere on the card closes it). */
+html.phone [data-story-card] { font-size: 12px !important; padding: 6px 10px !important; line-height: 1.2 !important; top: 124px !important; max-height: none !important; overflow: visible !important; }
+html.phone [data-story-card] > div:nth-child(1), html.phone [data-story-card] > div:nth-child(3), html.phone [data-story-card] > button { display: none !important; }
+html.phone [data-story-card] > div:nth-child(2) > div:nth-child(n+3) { display: none !important; }
+html.phone [data-story-card] > div:nth-child(2) > div:first-child { font-size: 1em !important; }
+
+/* 3. One voice at a time: while the card is open, the line, the chip, the hint and the toast wait. */
+html.phone:has([data-story-card]:not([style*="display: none"])) :is([data-guide-line], #hud-hint, #hud-toasts, [data-reef-guide] > div[aria-hidden="true"]:nth-child(3), [data-moon-guide] > div[aria-hidden="true"]:nth-child(3)) { visibility: hidden !important; }
+
+/* 4. The guide's direction line is one small line. */
+html.phone [data-guide-line] { font-size: 12px !important; padding: 2px 10px !important; border-width: 1.5px !important; border-radius: 12px !important; line-height: 1.25 !important; max-width: calc(100vw - 32px) !important; }
+
+/* 5. The hint card is a smaller pill, one or two lines. */
+html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) { font-size: 13px !important; padding: 3px 10px !important; border-width: 1.5px !important; border-radius: 12px !important; }
+html.phone #hud:not(.lesson-on) .hud-hint:not(.chip) .hud-hint-pic { display: none; }
+
+/* 6. A new skill: one pill (name and what it does), not a card. */
+html.phone .skill-unlock { top: 22% !important; }
+html.phone .skill-unlock-inner { padding: 5px 12px !important; border-radius: 14px !important; box-shadow: none !important; animation: none !important; }
+html.phone .skill-unlock-kicker, html.phone .skill-unlock-feat { display: none !important; }
+html.phone .skill-unlock-name { font-size: 0.95rem !important; margin: 0 !important; }
+html.phone .skill-unlock-effect { font-size: 0.78rem !important; margin: 0 !important; }
+
+/* 7. A job: the words in two lines, the stamps beside them. */
+html.phone .hud-job:not(.hidden) { max-width: calc(100vw - 32px - var(--map-size) - 12px) !important; padding: 3px 8px !important; display: flex !important; align-items: center; gap: 8px; }
+html.phone .hud-job .job-head { font-size: 12px !important; margin: 0 !important; line-height: 1.2; }
+html.phone .hud-job ol { margin: 0 !important; flex: none; }
+html.phone .hud-job li { min-width: 20px !important; height: 20px !important; line-height: 20px !important; font-size: 13px !important; }
+
+/* 8. A short phone (under 700 px tall) gets a 72 px map; the written line steps aside once the guide's chip stands by the thing it names. */
+@media (max-height: 700px) { html.phone body.touch-mode { --map-size: 72px; } }
+html.phone:has(:is([data-reef-guide], [data-moon-guide]) > div[aria-hidden="true"]:nth-child(3)[style*="display: block"]) [data-guide-line] { visibility: hidden !important; }
