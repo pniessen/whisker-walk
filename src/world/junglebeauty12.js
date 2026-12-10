@@ -23,16 +23,16 @@ export const AFTER = Object.freeze({ drops: Object.freeze({ high: 26, low: 15, l
 const PER = 1 + AFTER.ring; // points per drop: the bead (or falling drop), then its ring on the ground
 
 /** How strongly the leaves are dripping `age` seconds after the shower ended (0 before it, up in a second, then easing away over AFTER.span). Pure. */
-export function envAt(age) {
+export function envAt(/** @type {number} */ age) {
   if (!(age >= 0) || age >= AFTER.span) return 0;
   if (age < 1) return age;
   const k = 1 - (age - 1) / (AFTER.span - 1);
   return k * Math.sqrt(k);
 }
 
-const wrap = (v, c) => ((((v - c) % (2 * AFTER.box)) + 2 * AFTER.box) % (2 * AFTER.box)) - AFTER.box + c;
+const wrap = (/** @type {number} */ v, /** @type {number} */ c) => ((((v - c) % (2 * AFTER.box)) + 2 * AFTER.box) % (2 * AFTER.box)) - AFTER.box + c;
 /** Point k (0 the bead / the falling drop, 1..AFTER.ring its ring) of drop i at walk time t with the cat at (cx, cz) and the shower ended `endT` (a time, or -1e9): fills out { x, y, z, a, size }. Pure. */
-export function dropPoint(i, k, t, cx, cz, endT, out) { // (cx, cz) is the middle of the drip box: the caller puts it ahead of her, where the camera looks
+/** @param {number} i @param {number} k @param {number} t @param {number} cx @param {number} cz @param {number} endT @param {{ x: number, y: number, z: number, a: number, size: number }} out */ export function dropPoint(i, k, t, cx, cz, endT, out) { // (cx, cz) is the middle of the drip box: the caller puts it ahead of her, where the camera looks
   const T = 1.9 + 1.1 * hash(i * 7 + 1); const ph = hash(i * 13 + 3) * T;
   const c = (t + ph) / T; const n = Math.floor(c); const s = (c - n) * T;
   const env = envAt(n * T - ph - endT); // the drip's own cycle starts when the leaf has swelled: dry leaves stop letting go
@@ -54,7 +54,7 @@ export function dropPoint(i, k, t, cx, cz, endT, out) { // (cx, cz) is the middl
 }
 
 /** One frog's throat: how bright it puffs `d` seconds after its croak (two quick pulses, fading). Pure. */
-export const puff = (d) => (d < 0 || d > 1.2 ? 0 : Math.exp(-3.2 * d) * (0.55 + 0.45 * Math.cos((d / 0.16) * TAU)));
+export const puff = (/** @type {number} */ d) => (d < 0 || d > 1.2 ? 0 : Math.exp(-3.2 * d) * (0.55 + 0.45 * Math.cos((d / 0.16) * TAU)));
 
 // ---- the field desk (still pieces in stage b's non-casting bucket) ---------------------------------------------------------------------------------------------------
 const DECK = P.LODGE.deck + 0.1;
@@ -62,15 +62,15 @@ export const DESK = Object.freeze({ herbs: Object.freeze({ x0: -7.5, x1: -4.8, z
 const HERBS = Object.freeze([0x3f8a2a, 0x8aa040, 0x8a4ac8, 0xe0a820, 0x2f7a40, 0xd8407a]);
 /** The desk's pieces: [geometry, hex, jitter], placed in the world. Pure. */
 export function beauty12Parts() {
-  const out = [];
-  const put = (geo, hex, j = 0) => out.push([geo, hex, j]);
+  const out = /** @type {[THREE.BufferGeometry, number, number][]} */ ([]);
+  const put = (/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex, j = 0) => out.push([geo, hex, j]);
   const F = [0, 0, 1];
   { const { x0, x1, z, y } = DESK.herbs; // a cord, and six small bundles hung head-down from it
     put(tri3([x0, y + 0.04, z], [x1, y + 0.04, z], [x1, y - 0.06, z], F), 0xf6efd2); put(tri3([x0, y + 0.04, z], [x1, y - 0.06, z], [x0, y - 0.06, z], F), 0xf6efd2); // pass 14: a pale, thicker cord, so it does not blend into the bunting behind it
     for (let i = 0; i < HERBS.length; i++) { const x = x0 + 0.15 + i * ((x1 - x0 - 0.3) / (HERBS.length - 1)); put(new THREE.ConeGeometry(0.17, 0.74, 4, 1, true).rotateX(Math.PI).rotateY(i).translate(x, y - 0.44, z), HERBS[i], i); }
   }
-  { const [x, z] = DESK.journal; const y = P.jungleY(x, z) + 0.035; const yaw = 0.5; const K = 1.6; const r = (px, pz) => [x + Math.cos(yaw) * px * K + Math.sin(yaw) * pz * K, y, z - Math.sin(yaw) * px * K + Math.cos(yaw) * pz * K]; // drawn at 1.6 times so it reads from the walk's camera
-    const q = (a, b, c, d, hex, lift = 0) => { const L = (p) => [p[0], p[1] + lift, p[2]]; put(tri3(L(a), L(b), L(c)), hex); put(tri3(L(a), L(c), L(d)), hex); };
+  { const [x, z] = DESK.journal; const y = P.jungleY(x, z) + 0.035; const yaw = 0.5; const K = 1.6; const r = (/** @type {number} */ px, /** @type {number} */ pz) => [x + Math.cos(yaw) * px * K + Math.sin(yaw) * pz * K, y, z - Math.sin(yaw) * px * K + Math.cos(yaw) * pz * K]; // drawn at 1.6 times so it reads from the walk's camera
+    const q = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number[]} */ d, /** @type {number} */ hex, lift = 0) => { const L = (/** @type {number[]} */ p) => [p[0], p[1] + lift, p[2]]; put(tri3(L(a), L(b), L(c)), hex); put(tri3(L(a), L(c), L(d)), hex); };
     q(r(-0.34, -0.24), r(0.34, -0.24), r(0.34, 0.24), r(-0.34, 0.24), 0x7a4a2a); // the cover
     q(r(-0.31, -0.21), r(-0.015, -0.21), r(-0.015, 0.21), r(-0.31, 0.21), 0xf4ecd0, 0.012); q(r(0.015, -0.21), r(0.31, -0.21), r(0.31, 0.21), r(0.015, 0.21), 0xf4ecd0, 0.012); // two pages
     put(tri3(r(-0.26, -0.1), r(-0.06, -0.1), r(-0.26, -0.06)), 0x4a5a6a); put(tri3(r(-0.26, 0.04), r(-0.1, 0.04), r(-0.26, 0.08)), 0x4a5a6a); // two lines of notes
@@ -79,7 +79,7 @@ export function beauty12Parts() {
   }
   return out;
 }
-export function drawBeauty12(kit, M) {
+export function drawBeauty12(/** @type {ReturnType<typeof import('./jungleparts.js').createKit>} */ kit, /** @type {{ paint: THREE.Material }} */ M) {
   for (const [geo, hex, j] of beauty12Parts()) kit.put('paint', M.paint, paint(geo, hex, j), { noCast: true });
 }
 
@@ -92,12 +92,12 @@ function dotCanvasTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-/** The drops, rings and frog throats. `frogs` is the creatures' frog list (x, y, z, shown); `sing(k)` is the voice-capped croak (optional). update(dt, t, catPos, rain). */
+/** The drops, rings and frog throats. `frogs` is the creatures' frog list (x, y, z, shown); `sing(k)` is the voice-capped croak (optional). update(dt, t, catPos, rain). @param {{ scene: THREE.Scene, tier?: Parameters<typeof rungOf>[0], reducedMotion?: boolean, frogs?: { x: number, y: number, z: number, shown?: number }[], sing?: ((k: number) => unknown) | null }} opts */
 export function createJungleAfterRain({ scene, tier = null, reducedMotion = false, frogs = /** @type {{ x: number, y: number, z: number, shown?: number }[]} */ ([]), sing = /** @type {((k: number) => unknown) | null} */ (null) }) {
   const rung = rungOf(tier);
   const nD = AFTER.drops[rung]; const nF = Math.min(frogs.length, rung === 'lite' ? 1 : 4);
   const nP = reducedMotion ? 0 : nD * PER + nF;
-  const st = { endT: -1e9, armed: false, nextCroak: 0, croaks: 0, active: false };
+  /** @type {{ endT: number, armed: boolean, nextCroak: number, croaks: number, active: boolean, wasActive?: boolean }} */ const st = { endT: -1e9, armed: false, nextCroak: 0, croaks: 0, active: false };
   const puffT = new Float32Array(Math.max(1, nF)).fill(-9);
   let pts = /** @type {THREE.Points | null} */ (null); let tex = /** @type {THREE.CanvasTexture | null} */ (null); let geo = /** @type {THREE.BufferGeometry} */ (/** @type {unknown} */ (null)); let mat = /** @type {THREE.PointsMaterial | null} */ (null); let pos = /** @type {Float32Array} */ (/** @type {unknown} */ (null)); let aA = /** @type {Float32Array} */ (/** @type {unknown} */ (null)); let aS = /** @type {Float32Array} */ (/** @type {unknown} */ (null));
   if (nP > 0) {
@@ -119,7 +119,7 @@ export function createJungleAfterRain({ scene, tier = null, reducedMotion = fals
     scene.add(pts);
   }
   const _p = { x: 0, y: 0, z: 0, a: 0, size: 0 };
-  function update(dt, t, catPos, rain = 0, camera = /** @type {{ position: { x: number, z: number } } | null} */ (null)) {
+  /** @param {number} dt @param {number} t @param {{ x: number, z: number } | null | undefined} catPos */ function update(dt, t, catPos, rain = 0, camera = /** @type {{ position: { x: number, z: number } } | null} */ (null)) {
     if (rain > AFTER.startAt) { st.armed = true; st.endT = -1e9; } else if (rain < AFTER.stopAt && st.armed) { st.armed = false; st.endT = t; st.nextCroak = t + 1.2; } else if (rain >= AFTER.stopAt && st.endT > -1e8) st.endT = -1e9; // a shower coming back ends the drip
     const age = t - st.endT; const env = envAt(age);
     st.active = env > 0;

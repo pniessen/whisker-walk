@@ -5,7 +5,7 @@ import { thumbUrl } from '../src/worldwalk/thumbs.js';
 import { placeHash, worldFiles, staleIds, readSources } from '../scripts/placehash.mjs';
 
 // Places that are no card on the map (not in the catalog or the regions): the secret garden is found, never picked.
-const NO_CARD = new Set(['garden', 'upstairs', 'playroom', 'hollow', 'lakefen', 'skyreach']); // (and the den's Upstairs: only its doors reach it; the Hollow and Lake and Fen are dev-switch worlds, ?hollow=1 and ?lakefen=1)
+const NO_CARD = new Set(['garden', 'upstairs', 'playroom', 'hollow', 'lakefen', 'skyreach', 'venice']); // (and the den's Upstairs: only its doors reach it; the Hollow is a dev-switch world, ?hollow=1; so are Lake and Fen, Skyreach and Venice)
 
 describe('the map card pictures', () => {
   it('every place has a baked picture, and all together they stay small', () => {

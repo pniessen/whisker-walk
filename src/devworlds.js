@@ -3,6 +3,7 @@
 const SWITCHES = {
   hollow: (/** @type {URLSearchParams} */ q) => q.get('hollow') === '1',
   lakefen: (/** @type {URLSearchParams} */ q) => q.get('lakefen') === '1',
+  venice: (/** @type {URLSearchParams} */ q) => q.get('venice') === '1',
 };
 /** The id of the dev-switch world the address names, or null. */
 export function devWorldShortcut() {
