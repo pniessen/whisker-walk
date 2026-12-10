@@ -6,6 +6,7 @@ import { lawnMottle } from './lawnmottle.js';
 import { buildOldHouseFront } from './oldhousefront.js';
 import { dressStreet } from './neighborhoodstreet.js';
 import { addPorchGlow } from './neighborhoodglow.js';
+import { withSkate } from '../skateflag.js';
 
 // The lawn (polish-sheen): 0x7cb860 read as flat lime under the Pass 8 day
 // grade; about 11% darker and a touch bluer (hue 101 -> 105). Every copy of
@@ -114,7 +115,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
   // aerial perspective at all. This is that perspective, painted in.
   scene.add(b.horizonBand(NEIGHBORHOOD_HORIZON));
 
-  const colliders = [];
+  const colliders = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
   const addC = (x, z, r) => colliders.push({ x, z, r });
 
   // v18 CF-9b — "props that were scenery become climbable" (Sure Claws).
@@ -403,7 +404,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {{ 
     moments,
     // Dusk porch and window light (world/neighborhoodglow.js).
     // PLACE JOBS (src/jobs/places/neighborhood.js): the bird-seed job has a squirrel at the feeder, so WHILE a job runs the feeder-raid moment sits out (jobQuiet, as in the park).
-    life: (/** @type {{ scene?: object, dusk?: boolean, tier?: { name?: string } }} */ { scene: into, dusk, tier } = {}) => { const glow = addPorchGlow(into, lots, { dusk, tier }); return { update() {}, dispose() { glow?.dispose(); }, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(raid); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.splice(0, 0, raid); } }; },
+    life: (/** @type {{ scene?: object, dusk?: boolean, tier?: { name?: string }, player?: object, ground?: object, reducedMotion?: boolean }} */ { scene: into, dusk, tier, player, ground, reducedMotion } = {}) => { const glow = addPorchGlow(into, lots, { dusk, tier }); return withSkate({ update() {}, dispose() { glow?.dispose(); }, jobQuiet(/** @type {boolean} */ on) { const at = moments.indexOf(raid); if (on && at >= 0) moments.splice(at, 1); else if (!on && at < 0) moments.splice(0, 0, raid); } }, { areaId: 'neighborhood', areaData: { colliders, bounds: { minX: -55, maxX: 55, minZ: -55, maxZ: 55 }, puddles }, scene: into, player, ground, reducedMotion }); },
     puddles,
     // The colour the hemisphere fill bounces up off this area's floor
     // (game/walk.js). It is the LAWN's own hex from the b.ground() call at the
