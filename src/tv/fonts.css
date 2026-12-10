@@ -65,6 +65,9 @@ html.tv body.touch-mode .chat-toggle { font-size: calc(24px * var(--tv-s, 1)) !i
 html.tv .skill-unlock-kicker { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .skill-unlock-effect { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .skill-unlock-feat { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .skill-unlock-inner { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .skill-unlock-name, html.tv .skill-unlock-effect { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .skill-unlock-name .paw { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .colony-mode { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv p.colony-empty, html.tv .colony-full { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .colony-breed { font-size: calc(24px * var(--tv-s, 1)) !important; }
@@ -234,6 +237,7 @@ html.tv .wm-card-story span { font-size: calc(24px * var(--tv-s, 1)) !important;
 html.tv .hud-flow button.flow-panel { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .hud-flow .flow-hint { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .flow-tell { font-size: calc(52px * var(--tv-s, 1)) !important; }
+html.tv .flow-tell.combo::before { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv #hud.flow-fighting .tui-btn[data-flow]::after { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .flow-ring { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .wwm-pin { font-size: calc(24px * var(--tv-s, 1)) !important; }

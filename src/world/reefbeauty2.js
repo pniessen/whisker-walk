@@ -17,7 +17,7 @@ import { softDisc } from './reeflight.js';
 import { hash01 } from './reefcritters.js';
 
 const SALT = 0x62656175;
-const H = (i, k) => hash01(i + k * 977, SALT);
+const H = (/** @type {number} */ i, /** @type {number} */ k) => hash01(i + k * 977, SALT);
 
 export const SHOALS = Object.freeze([
   Object.freeze({ x: -9, z: 22, rx: 9, rz: 6, y: 3.2, w: 0.16, n: 150 }), // over the Kelp Garden and the Ladder: what she sees as she starts
@@ -38,7 +38,7 @@ export const MOTES_PER_LANTERN = 12;
 const TINT = Object.freeze([[0.6, 0.85, 1.0], [1.0, 0.82, 0.45]]); // one school silver-blue, the other gold
 
 // Points with a size and a colour each (additive, soft round dot). Colour is the brightness too (additive), so a dim point is a faint one.
-export function makeGlow(n, size, maxPx = 400) {
+export function makeGlow(/** @type {number} */ n, /** @type {number} */ size, maxPx = 400) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -57,10 +57,10 @@ export function makeGlow(n, size, maxPx = 400) {
   return pts;
 }
 
-export const shoalSize = (rung) => SHOALS.reduce((a, s) => a + Math.round(s.n * (SHOAL_COUNT[rung] ?? 1)), 0);
+export const shoalSize = (/** @type {string} */ rung) => SHOALS.reduce((a, s) => a + Math.round(s.n * (SHOAL_COUNT[/** @type {keyof typeof SHOAL_COUNT} */ (rung)] ?? 1)), 0);
 
 // Where glint i of a shoal is at time t, before the cat's push: { x, y, z, flash }. A school of points circling on a loop with its own spread.
-export function glintPose(shoal, i, t, out = {}) {
+export function glintPose(/** @type {{ x: number, z: number, rx: number, rz: number, y: number, w: number }} */ shoal, /** @type {number} */ i, /** @type {number} */ t, out = /** @type {{ x?: number, y?: number, z?: number, flash?: number }} */ ({})) {
   const ph = H(i, 1) * 6.2832;
   const a = (shoal.w * t + H(i, 2) * 0.22) * 6.2832; // along the loop, spread over a fifth of it so the school is a long cloud
   const breathe = 1 + 0.12 * Math.sin(t * 0.21 + shoal.x);
@@ -73,13 +73,14 @@ export function glintPose(shoal, i, t, out = {}) {
   return out;
 }
 
+/** @param {{ scene: { add: (o: THREE.Object3D) => void, remove: (o: THREE.Object3D) => void, fog?: { isFog?: boolean, color: THREE.Color } | null }, reducedMotion?: boolean, rung?: string }} opts */
 export function createReefBeauty2({ scene, reducedMotion = false, rung = 'high' }) {
   const group = new THREE.Group();
   group.name = 'reefBeauty2';
-  const pose = {};
+  const pose = /** @type {{ x: number, y: number, z: number, flash: number }} */ ({});
 
   // ---- the shoals
-  const k = SHOAL_COUNT[rung] ?? 1;
+  const k = SHOAL_COUNT[/** @type {keyof typeof SHOAL_COUNT} */ (rung)] ?? 1;
   const counts = SHOALS.map((s) => Math.round(s.n * k));
   const nFish = counts.reduce((a, b) => a + b, 0);
   const shoal = makeGlow(nFish, 0.4, 26);
@@ -115,7 +116,7 @@ export function createReefBeauty2({ scene, reducedMotion = false, rung = 'high' 
   const warm = new THREE.Color(0x58b8a4); const cool = new THREE.Color(0x3a88a8); const base = fog ? fog.color.clone() : null;
   const mid = new THREE.Color();
 
-  const drawShoal = (t, cat, dt) => {
+  const drawShoal = (/** @type {number} */ t, /** @type {{ x: number, y: number, z: number }} */ cat, /** @type {number} */ dt) => {
     const tt0 = t;
     let i = 0;
     SHOALS.forEach((s, si) => {
@@ -144,7 +145,7 @@ export function createReefBeauty2({ scene, reducedMotion = false, rung = 'high' 
     sp.needsUpdate = true; sc.needsUpdate = true; ss.needsUpdate = true;
   };
 
-  const drawGlow = (t) => {
+  const drawGlow = (/** @type {number} */ t) => {
     let i = 0;
     for (let w = 0; w < WINDOWS.length; w++, i++) {
       const p = WINDOWS[w];
@@ -174,7 +175,7 @@ export function createReefBeauty2({ scene, reducedMotion = false, rung = 'high' 
     gp.needsUpdate = true; gc.needsUpdate = true; gs.needsUpdate = true;
   };
 
-  const stepTrail = (dt, cat, swimming) => {
+  const stepTrail = (/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ cat, /** @type {boolean} */ swimming) => {
     tClock += dt;
     if (cat) {
       const moved = haveLast ? last.distanceTo(cat) / Math.max(dt, 1e-3) : 0;
@@ -205,7 +206,7 @@ export function createReefBeauty2({ scene, reducedMotion = false, rung = 'high' 
   const api = {
     group, shoal, glow, trail, counts: { fish: nFish, glow: nGlow, trail: TRAIL.pool },
     // pass 6: a voice in the water. Every glint within `r` of (x, y, z) is given a gentle push away (it settles back on its own, like a scatter); none under reduced motion.
-    startle(x, y, z, r = 7, k = 1.1) {
+    startle(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, r = 7, k = 1.1) {
       if (reducedMotion) return 0;
       let n = 0;
       for (let i = 0; i < nFish; i++) {
@@ -216,7 +217,7 @@ export function createReefBeauty2({ scene, reducedMotion = false, rung = 'high' 
       }
       return n;
     },
-    update(dt, t, cat, camera, swimming = false) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y: number, z: number }} */ cat, /** @type {{ position: { x: number, y: number, z: number } }} */ camera, swimming = false) {
       dt = Math.max(0, Math.min(dt, 1)) || 0;
       clock += dt;
       const tt = reducedMotion ? 0 : clock;
