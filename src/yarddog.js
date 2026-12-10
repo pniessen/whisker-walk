@@ -53,12 +53,12 @@ const KENNEL_R = 0.55;
 const PATCH_ALPHA = 0.1;
 const PATCH_LIFT = 0.006;
 
-const smooth = (u) => u * u * (3 - 2 * u);
+const smooth = (/** @type {number} */ u) => u * u * (3 - 2 * u);
 // rotation.y that turns +z (the dog's and the kennel door's front) toward (dx, dz).
-const heading = (dx, dz) => Math.atan2(dx, dz);
+const heading = (/** @type {number} */ dx, /** @type {number} */ dz) => Math.atan2(dx, dz);
 // rotation.y that makes a CAT face (dx, dz): player.js's / rivalcats.js's formula.
-const catFacing = (dx, dz) => Math.atan2(dx, dz) + Math.PI;
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const catFacing = (/** @type {number} */ dx, /** @type {number} */ dz) => Math.atan2(dx, dz) + Math.PI;
+const wrap = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const NO_DOG = Object.freeze({
   update() {},
@@ -69,7 +69,7 @@ export const NO_DOG = Object.freeze({
   state: 'none',
 });
 
-function box(w, h, d, mat, x = 0, y = 0, z = 0) {
+function box(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {THREE.Material} */ mat, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
   m.castShadow = true;
@@ -97,8 +97,9 @@ const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 
 // One piece: a unit-ish geometry moved to (x, y, z), turned by (rx, ry, rz), scaled, tinted.
-function piece(geo, color, [x, y, z], [sx, sy, sz] = [1, 1, 1], [rx, ry, rz] = [0, 0, 0]) {
-  const g = geo.clone();
+/** @typedef {THREE.BufferGeometry & { index: THREE.BufferAttribute }} Indexed */
+function piece(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color, /** @type {number[]} */ [x, y, z], /** @type {number[]} */ [sx, sy, sz] = [1, 1, 1], /** @type {number[]} */ [rx, ry, rz] = [0, 0, 0]) {
+  const g = /** @type {Indexed} */ (geo.clone());
   _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz));
   g.applyMatrix4(_m);
   const c = new THREE.Color(color); // linear, as a material colour would be
@@ -110,7 +111,7 @@ function piece(geo, color, [x, y, z], [sx, sy, sz] = [1, 1, 1], [rx, ry, rz] = [
 }
 
 // Pieces to one geometry (position, normal, colour, index only).
-function fold(list) {
+function fold(/** @type {Indexed[]} */ list) {
   let verts = 0;
   let idx = 0;
   for (const g of list) { verts += g.attributes.position.count; idx += g.index.count; }
@@ -137,7 +138,7 @@ function fold(list) {
   return out;
 }
 
-function skin(list, mat) {
+function skin(/** @type {Indexed[]} */ list, /** @type {THREE.Material} */ mat) {
   const m = new THREE.Mesh(fold(list), mat);
   m.castShadow = true;
   m.receiveShadow = true;
@@ -247,7 +248,7 @@ function buildKennel() {
 //
 // update mutates catPos (the LOCAL cat's position) only during a chase, and
 // sets the avatar's facing then and nowhere else.
-export function createYardDog(scene, yard, {
+export function createYardDog(/** @type {THREE.Object3D} */ scene, /** @type {{ x: number, z: number, r: number, kennel: { x: number, z: number }, exit?: { x: number, z: number } } | null} */ yard, {
   reducedMotion = false,
   isWalkable = () => true,
   canChase = () => true,
@@ -261,7 +262,7 @@ export function createYardDog(scene, yard, {
     && [yard.x, yard.z, yard.r].every(Number.isFinite) && yard.r > 0
     && yard.kennel && Number.isFinite(yard.kennel.x) && Number.isFinite(yard.kennel.z);
   if (!ok) return NO_DOG;
-  const Y = { x: yard.x, z: yard.z, r: yard.r, kennel: { x: yard.kennel.x, z: yard.kennel.z } };
+  const Y = /** @type {{ x: number, z: number, r: number, kennel: { x: number, z: number }, exit?: { x: number, z: number } }} */ ({ x: yard.x, z: yard.z, r: yard.r, kennel: { x: yard.kennel.x, z: yard.kennel.z } });
   // A fenced yard's way out (dogs.js validates it; dogLanding uses it).
   if (yard.exit && typeof yard.exit === 'object') Y.exit = { x: yard.exit.x, z: yard.exit.z };
 
@@ -277,7 +278,7 @@ export function createYardDog(scene, yard, {
   // Gorge part 1: the kennel, the lawn patch and the dog stand on the ground
   // (G only when it has height, so a shipped map runs today's lines).
   const G = ground && !ground.flat ? ground : null;
-  const added = [];
+  const added = /** @type {THREE.Object3D[]} */ ([]);
   const kennel = buildKennel();
   kennel.position.set(Y.kennel.x, G ? G.y(Y.kennel.x, Y.kennel.z) : 0, Y.kennel.z);
   kennel.rotation.y = homeYaw;
@@ -324,7 +325,7 @@ export function createYardDog(scene, yard, {
   let leftZ = homeZ;
 
   // Lying: legs folded, body down; standing: up on its legs.
-  function pose(dt, standTo, wag) {
+  function pose(/** @type {number} */ dt, /** @type {number} */ standTo, /** @type {number} */ wag) {
     const k = Math.min(1, dt * 8);
     stand += (standTo - stand) * (reducedMotion ? 1 : k);
     torso.position.y = 0.17 + stand * 0.2;
@@ -333,7 +334,7 @@ export function createYardDog(scene, yard, {
   }
 
   // The dog turns its head toward (tx, tz), as far as a neck goes.
-  function look(tx, tz) {
+  function look(/** @type {number} */ tx, /** @type {number} */ tz) {
     const want = wrap(heading(tx - dog.position.x, tz - dog.position.z) - dog.rotation.y);
     head.rotation.y = Math.max(-0.9, Math.min(0.9, want));
   }
@@ -341,7 +342,7 @@ export function createYardDog(scene, yard, {
   // The bound: toward (tx, tz) at BOUND_SPEED, stopping BOUND_STOP short of
   // it and never past the edge of its own lawn. Reduced motion: it stays put.
   // Returns whether it moved.
-  function boundToward(tx, tz, dt) {
+  function boundToward(/** @type {number} */ tx, /** @type {number} */ tz, /** @type {number} */ dt) {
     const dx = tx - dog.position.x;
     const dz = tz - dog.position.z;
     const dist = Math.hypot(dx, dz);
@@ -362,7 +363,7 @@ export function createYardDog(scene, yard, {
     return moved;
   }
 
-  function update(dt, catPos, avatar, /** @type {{ stalking?: boolean, still?: boolean }} */ { stalking = false, still = false } = {}) {
+  function update(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number }} */ catPos, /** @type {{ rotation: { y: number } } | null | undefined} */ avatar, /** @type {{ stalking?: boolean, still?: boolean }} */ { stalking = false, still = false } = {}) {
     if (disposed || !(dt >= 0) || !catPos) return;
     clock += dt;
     cooldown = Math.max(0, cooldown - dt);
@@ -404,7 +405,7 @@ export function createYardDog(scene, yard, {
         // R9: on raised ground a landing over a rim is refused, as the
         // rival's chase does; nothing left means no chase.
         const land = dogLanding(Y, catPos, G
-          ? (x, z) => isWalkable(x, z) === true && G.canStep(catPos.x, catPos.z, x, z)
+          ? (/** @type {number} */ x, /** @type {number} */ z) => isWalkable(x, z) === true && G.canStep(catPos.x, catPos.z, x, z)
           : isWalkable);
         if (land) {
           barkT = BARK_TIME;

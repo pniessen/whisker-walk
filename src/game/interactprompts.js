@@ -645,6 +645,7 @@ export function createPromptScan(k) {
     }
     // no prompts on a plank or in the air: what is near her in x, z is a floor below
     if (s.traversal?.busy) { setPrompt(null); s.lastPromptKind = null; return; }
+    if (s.fair?.hopOff) { s.prompt = { kind: 'area-life', data: s.fair.hopOff }; setPrompt(s.fair.hopOff.line); s.lastPromptKind = 'area-life'; return; } // on the skateboard the button is always "Hop off" (src/skate/)
     // Gorge part 1 (R10): the perched-collectible and knock checks compare
     // world heights; on flat ground these are the relative heights as shipped.
     const g = s.ground ?? FLAT_GROUND;

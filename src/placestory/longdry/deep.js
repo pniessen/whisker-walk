@@ -59,5 +59,6 @@ export function createDeepHelp(host, { early = false } = {}) {
       if (mark) mark.visible = up && !goalMark;
       goalMark?.update(dt, up && middle ? { x: middle.x, y: host.ground.y(middle.x, middle.z), z: middle.z } : null, cat);
     },
+    dispose() { goalMark?.dispose(); }, // (the arrow was host.add'ed: the host takes it away; the Pillar is not the host's)
   };
 }
