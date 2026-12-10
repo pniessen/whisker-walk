@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { withLocalUuids } from '../../world/localuuids.js';
 import { buildHat } from '../../cat/hats.js';
+import { cuesOn } from '../../cues.js';
 import * as P from './props.js';
 import { FLAG, HOOK_OF, STUB_OF, SOCK_FLAGS, SOCKS_HOME, LABELS, MOUTH } from './rules.js';
 import {
@@ -94,10 +95,12 @@ export function createSockScene(host) {
   // ---- the patches ----------------------------------------------------------
   const stakes = /** @type {Record<string, THREE.Mesh>} */ ({});
   const strands = /** @type {Record<string, THREE.Mesh>} */ ({});
+  const wools = /** @type {Record<string, THREE.Mesh>} */ ({});
   for (const who of SUSPECTS) {
     put(`patch:${who}`, () => P.patchMesh(who, PATCHES[who]));
     stakes[who] = put(`stake:${who}`, () => P.stakeMesh(who, PATCHES[who]));
     strands[who] = put(`strand:${who}`, () => P.strandMesh(who, PATCHES[who]));
+    wools[who] = put(`woolPatch:${who}`, () => P.woolPatchMesh(who, PATCHES[who]));
   }
 
   // ---- the porch ------------------------------------------------------------
@@ -158,6 +161,7 @@ export function createSockScene(host) {
       const hooked = (f & HOOK_OF[who]) !== 0 && !named;
       stakes[who].visible = hooked;
       strands[who].visible = hooked && !(f & STUB_OF[who]);
+      wools[who].visible = cuesOn() && hooked && !(f & STUB_OF[who]); // (?cues=1: the wool she set down shows as a patch)
     }
     nest.visible = named;
     for (const m of babies) m.visible = named;
