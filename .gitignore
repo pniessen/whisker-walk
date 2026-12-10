@@ -102,3 +102,4 @@ android/.idea/
 android/*.iml
 android/captures/
 coverage/
+coverage-dup/

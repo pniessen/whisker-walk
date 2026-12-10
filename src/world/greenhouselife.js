@@ -339,7 +339,7 @@ export function createGreenhouseLife(ctx) {
       night.update(dt, t, catPos, camera?.position ?? null);
       creatures.update(dt, t, catPos, P.underGlass(catPos?.x ?? 99, 0.5, catPos?.z ?? 99));
       intro.update(dt);
-      cues.update(reducedMotion ? 0 : t);
+      cues.update(reducedMotion ? 0 : t, dt, catPos);
       if (koi) koi.userData.koi.uTime.value = reducedMotion ? KOI_FROZEN_TIME : t;
 
       if (catPos) {
