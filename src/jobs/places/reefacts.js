@@ -12,6 +12,19 @@ import { buildItemMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
 import { cuesOn } from '../../cues.js';
 import { bake, prismTris, glowMesh, freeProp } from './docksprops.js';
+/** @typedef {{ x: number, y?: number, z: number }} Pt */
+/** @typedef {import('three').Object3D} Obj */
+/** @typedef {import('../actors.js').ActorCtx} ActorCtx */
+/** @typedef {{ scene: import('three').Scene, groundY?: (x: number, z: number) => number, actorCtx?: ActorCtx, session?: { cat?: { position: Pt } }, note?: unknown, resumed?: boolean, reduced?: boolean }} K */
+/** @typedef {{ at?: Pt, yaw?: number, loop?: Pt[] | null, speed?: number, sleeping?: boolean, camera?: boolean, glass?: boolean, tower?: boolean, reachTo?: Pt | null, route?: Pt[], color?: number, aura?: number, turn?: number }} Opts */
+/** @typedef {{ r?: { phase: string, j: number, lit: number, at: number, pressLit: number, latch: number }, step: { order: number[] }, actors: Map<string, { walkTo: (p: Pt, s?: number) => void } | undefined> }} H */
+/** @typedef {ReturnType<typeof glowMesh>} Glow */
+/** @typedef {{ k: K, to: Pt, n: number, pos: Float32Array, geo: import('three').BufferGeometry, mat: import('three').PointsMaterial, pts: import('three').Points, t: number }} TrailF */
+/** @typedef {{ k: K, h: H, hooks: { lanterns?: Array<number | null> } | null, at: number, marks: Array<{ halo: Glow, column: Glow }>, t: number }} LanternF */
+/** @typedef {{ k: K, at: Pt, y: number, beam: Glow, halo: Glow, pos: Float32Array, geo: import('three').BufferGeometry, mat: import('three').PointsMaterial, pts: import('three').Points, n: number, t: number }} GlassF */
+/** @typedef {{ k: K, pos: Float32Array, geo: import('three').BufferGeometry, mat: import('three').PointsMaterial, pts: import('three').Points, n: number, t: number, at: Pt }} ColumnF */
+/** @typedef {{ beacon: { at: Pt, shaft?: Pt } }} Step */
+/** @typedef {{ scene: K['scene'], groundY?: K['groundY'], actorCtx?: ActorCtx, session?: K['session'], note?: unknown, reduced?: boolean, cast?: { adopt?: (who: string) => { group?: Obj, sit?: () => void, act?: (a: string) => void, lookAt?: (p: Pt) => void, walkTo?: (p: Pt, s?: number) => void, update?: (dt: number) => void } | null } }} EndCtx */
 import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE, LURE_ROUTE, DIVER_FROM, TRAIL_FROM } from './reefdata.js';
 
 // offsets inside an actor's own group (the camera's flash and the ink cloud in front of the octopus, a clone's origin), not heights in the world
@@ -21,17 +34,17 @@ const LOCAL_ARM_Y = 0;
 /** @type {[number, number, number]} */ const LOCAL_AURA = [0, 0.2, 0];
 const LOCAL_TOWER = /** @type {[number, number, number]} */ ([0, 1.8, 0.3]);
 /** @type {[number, number, number]} */ const LOCAL_INK = [0, 0.1, 0.4];
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const yawFace = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the adopted objects face -z
-const hooksOf = (k) => k?.scene?.userData?.reefJob ?? null;
-const gy = (k, x, z) => (k?.groundY ? k.groundY(x, z) : 0);
-const findGroup = (scene, name) => { let g = /** @type {import('three').Object3D | null} */ (null); scene?.traverse?.((o) => { if (!g && o.isGroup && o.name === name) g = o; }); return /** @type {import('three').Object3D | null} */ (g); };
+const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
+const dist2 = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const yawFace = (/** @type {Pt} */ from, /** @type {Pt} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the adopted objects face -z
+const hooksOf = (/** @type {{ scene?: Obj } | null | undefined} */ k) => k?.scene?.userData?.reefJob ?? null;
+const gy = (/** @type {{ groundY?: K['groundY'] } | null | undefined} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k?.groundY ? k.groundY(x, z) : 0);
+const findGroup = (/** @type {Obj | null | undefined} */ scene, /** @type {string} */ name) => { let g = /** @type {import('three').Object3D | null} */ (null); scene?.traverse?.((/** @type {Obj} */ o) => { if (!g && /** @type {{ isGroup?: boolean }} */ (o).isGroup && o.name === name) g = o; }); return /** @type {import('three').Object3D | null} */ (g); };
 
 // A soft round blob's triangles (an octahedron split once: 32 triangles), radius r: a flash, an ink cloud, a glint.
-function blob(r) {
+function blob(/** @type {number} */ r) {
   const v = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-  const mid = (a, b2) => { const m = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const l = Math.hypot(...m); return m.map((x) => x / l); };
+  const mid = (/** @type {number[]} */ a, /** @type {number[]} */ b2) => { const m = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const l = Math.hypot(...m); return m.map((x) => x / l); };
   const out = [];
   for (const f of [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]]) {
     const [a, b2, c] = f.map((i) => v[i]);
@@ -43,35 +56,35 @@ function blob(r) {
 
 // The Reef's models face +z, the adopt contract's objects face -z: this view of an object turns its yaw by `offset` both ways, so the adopt wrapper (which writes yaw as if the
 // object faced -z) turns Sela the right way round. Position, visibility and userData are the object's own.
-function facingProxy(real, offset) {
+function facingProxy(/** @type {Obj} */ real, /** @type {number} */ offset) {
   const rot = {
-    get x() { return real.rotation.x; }, set x(v) { real.rotation.x = v; },
-    get y() { return real.rotation.y + offset; }, set y(v) { real.rotation.y = v - offset; },
-    get z() { return real.rotation.z; }, set z(v) { real.rotation.z = v; },
-    set(x, y, z) { real.rotation.set(x, y - offset, z); },
+    get x() { return real.rotation.x; }, set x(/** @type {number} */ v) { real.rotation.x = v; },
+    get y() { return real.rotation.y + offset; }, set y(/** @type {number} */ v) { real.rotation.y = v - offset; },
+    get z() { return real.rotation.z; }, set z(/** @type {number} */ v) { real.rotation.z = v; },
+    set(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) { real.rotation.set(x, y - offset, z); },
   };
-  return { position: real.position, rotation: rot, get visible() { return real.visible; }, set visible(v) { real.visible = v; }, get userData() { return real.userData; }, real };
+  return /** @type {Obj} */ (/** @type {unknown} */ ({ position: real.position, rotation: rot, get visible() { return real.visible; }, set visible(/** @type {boolean} */ v) { real.visible = v; }, get userData() { return real.userData; }, real }));
 }
 
 // An adopted swimmer: adopt.js's walking and turning, plus a height over the seabed (every walkTo target gets the ground there plus `lift`), an optional loop of points she
 // swims round until told to stand, and a per-frame `tick` for her flippers. `act('stand')` ends the loop.
-function swimmer(actorCtx, k, obj, { at, yaw, lift, loop = /** @type {{ x: number, z: number }[] | null} */ (null), speed = 1.3, tick = /** @type {((dt: number, t: number, moving: boolean) => void) | null} */ (null), onDispose = /** @type {(() => void) | null} */ (null) }) {
+function swimmer(/** @type {ActorCtx | undefined} */ actorCtx, /** @type {K} */ k, /** @type {Obj} */ obj, /** @type {{ at?: Pt, yaw?: number, lift: number, loop?: Pt[] | null, speed?: number, tick?: ((dt: number, t: number, moving: boolean) => void) | null, onDispose?: (() => void) | null }} */ { at, yaw, lift, loop = /** @type {{ x: number, z: number }[] | null} */ (null), speed = 1.3, tick = /** @type {((dt: number, t: number, moving: boolean) => void) | null} */ (null), onDispose = /** @type {(() => void) | null} */ (null) }) {
   const inner = createAdoptActor(actorCtx, { find: () => obj }, k);
   if (!inner) return null;
-  const high = (p) => ({ x: p.x, y: gy(k, p.x, p.z) + lift, z: p.z });
+  const high = (/** @type {Pt} */ p) => ({ x: p.x, y: gy(k, p.x, p.z) + lift, z: p.z });
   if (at) { const p = high(at); obj.position.set(p.x, p.y, p.z); }
   if (yaw !== undefined) obj.rotation.y = yaw;
   let path = loop && loop.length ? { pts: loop, i: 0, started: false } : null;
   let t = 0;
   const actor = {
     group: obj, adopted: true, voice: 'call',
-    lookAt: (p) => inner.lookAt(p),
-    faceTo: (p) => inner.faceTo(p),
-    walkTo(p, s = 1.2) { path = null; inner.walkTo(high(p), s); },
+    lookAt: (/** @type {Pt | null} */ p) => inner.lookAt(p),
+    faceTo: (/** @type {Pt | null} */ p) => inner.faceTo(p),
+    walkTo(/** @type {Pt} */ p, s = 1.2) { path = null; inner.walkTo(high(p), s); },
     sit() { path = null; inner.sit(); },
     call() { inner.call(); },
-    act(a) { if (a === 'stand' || a === 'sit') { path = null; inner.sit(); } else inner.act(a); },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'stand' || a === 'sit') { path = null; inner.sit(); } else inner.act(a); },
+    update(/** @type {number} */ dt) {
       t += dt;
       if (path) {
         const target = path.pts[path.i];
@@ -82,7 +95,7 @@ function swimmer(actorCtx, k, obj, { at, yaw, lift, loop = /** @type {{ x: numbe
         }
       }
       inner.update(dt);
-      tick?.(dt, t, !!path || !!inner.moving);
+      tick?.(dt, t, !!path || !!(/** @type {{ moving?: boolean }} */ (inner)).moving);
     },
     dispose() { inner.dispose(); onDispose?.(); },
   };
@@ -91,7 +104,7 @@ function swimmer(actorCtx, k, obj, { at, yaw, lift, loop = /** @type {{ x: numbe
 
 // ---- Sela, adopted ---------------------------------------------------------------------------------------------------------
 // opts: { at, yaw, loop: [points] (she swims round them, fast, until 'stand'), speed }. The Reef's own loop is paused while she is held (reefcritters.js) and she swims home after.
-export function makeSela(actorCtx, opts, k) {
+export function makeSela(/** @type {ActorCtx | undefined} */ actorCtx, /** @type {Opts} */ opts, /** @type {K} */ k) {
   const real = findGroup(k.scene, 'reef:sela');
   if (!real) return null;
   return swimmer(actorCtx, k, facingProxy(real, Math.PI), { at: opts.at, yaw: opts.yaw, lift: SELA_LIFT, loop: opts.loop, speed: opts.speed ?? 1.4 });
@@ -100,7 +113,7 @@ export function makeSela(actorCtx, opts, k) {
 // ---- the hatchling: a small clone of Sela's model --------------------------------------------------------------------------------
 // The clone shares Sela's geometry and materials (nothing to free but the wrapper); the wrapper faces -z like every adopted object, so the clone inside is turned round.
 // opts: { at, yaw }. Its flippers paddle while it moves and rest when it does not.
-export function makeHatchling(actorCtx, opts, k) {
+export function makeHatchling(/** @type {ActorCtx | undefined} */ actorCtx, /** @type {Opts} */ opts, /** @type {K} */ k) {
   const src = findGroup(k.scene, 'reef:sela');
   if (!src) return null;
   const body = src.clone(true);
@@ -127,7 +140,7 @@ export function makeHatchling(actorCtx, opts, k) {
   k.scene.add(outer);
   const rest = !!actorCtx?.reducedMotion;
   let last = /** @type {{ x: number, z: number } | null} */ (null), moving = false;
-  const tick = (dt, t) => {
+  const tick = (/** @type {number} */ dt, /** @type {number} */ t) => {
     const p = outer.position;
     moving = !!last && Math.hypot(p.x - last.x, p.z - last.z) > dt * 0.05;
     last = last ?? { x: p.x, z: p.z }; last.x = p.x; last.z = p.z;
@@ -147,7 +160,7 @@ export function makeHatchling(actorCtx, opts, k) {
 // The octopus itself is a soup the Reef draws (world/reefsealslive.js); this holds it out of its den (hooks.octo[0].hide = 0) and carries what it holds: the camera (a diver's, with a
 // flash that pulses), or the sea-glass it swapped for it. act('shoo') (the watcher saw her) inks and jets back into the den for a couple of seconds. opts: { camera, glass }.
 const INK_SECONDS = 2.6;
-export function makeOcto(actorCtx, opts, k) {
+export function makeOcto(/** @type {ActorCtx | undefined} */ actorCtx, /** @type {Opts} */ opts, /** @type {K} */ k) {
   const hooks = hooksOf(k);
   const slot = hooks?.octo?.[DEN.id] ?? null;
   if (slot) slot.hide = 0;
@@ -193,17 +206,17 @@ export function makeOcto(actorCtx, opts, k) {
     group, voice: 'call',
     lookAt() {}, sit() {}, walkTo() {},
     // faceTo(p): it reaches an arm toward p for a few seconds, the camera (or glass) held out at its end
-    faceTo(p) {
+    faceTo(/** @type {Pt | null} */ p) {
       if (!p) return;
       const dx = p.x - group.position.x, dz = p.z - group.position.z, d = Math.hypot(dx, dz) || 1, c = Math.cos(DEN.yaw), s = Math.sin(DEN.yaw);
       rx = (dx / d) * c - (dz / d) * s; rz = (dx / d) * s + (dz / d) * c; reach = 4;
     },
     call() { burst = 1.4; },
-    act(a) {
+    act(/** @type {string} */ a) {
       if (a === 'call') actor.call();
       else if (a === 'shoo') { jet = INK_SECONDS; if (slot) slot.hide = 1; ink.visible = true; }
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (disposed) return;
       t += dt;
       burst = Math.max(0, burst - dt);
@@ -248,7 +261,7 @@ export function makeOcto(actorCtx, opts, k) {
 // can walk and lead like the others. opts: { at, yaw, sleeping }.
 const FISH = 9;
 // One little fish lying along z (nose at -z): a spindle body (six round) and a tail fin, turned by `yaw` and put at (x, y, z): 8 + 6... 14 triangles.
-function fishTris(yaw, x, y, z) {
+function fishTris(/** @type {number} */ yaw, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
   const ring = Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return [Math.cos(a) * 0.1, Math.sin(a) * 0.08, -0.05]; });
   const nose = [0, 0, -0.3], tail = [0, 0, 0.26];
   const tris = [];
@@ -266,7 +279,7 @@ function schoolGeometry() {
   }
   return bake(parts);
 }
-export function makeSchool(actorCtx, opts, k) {
+export function makeSchool(/** @type {ActorCtx | undefined} */ actorCtx, /** @type {Opts} */ opts, /** @type {K} */ k) {
   const geo = schoolGeometry();
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
@@ -280,7 +293,7 @@ export function makeSchool(actorCtx, opts, k) {
   k.scene.add(outer);
   const reduced = !!actorCtx?.reducedMotion;
   let bright = opts.sleeping ? 0.6 : 1;
-  const tick = (dt, t) => {
+  const tick = (/** @type {number} */ dt, /** @type {number} */ t) => {
     if (opts.sleeping) {
       const c = k.session?.cat?.position;
       bright = 0.6 + 0.4 * (c ? clamp01((9 - dist2(c, outer.position)) / 3) : 0); // she comes near and it wakes (and brightens)
@@ -297,22 +310,22 @@ export function makeSchool(actorCtx, opts, k) {
 
 // ---- job-wide holders (cast): the dark lanterns and the hovering divers -----------------------------------------------------------
 // Logic-only actors: they put a hook up when the job starts and take it down when it is over (the ending may adopt them to keep it up a little longer).
-const holder = (down) => ({ group: null, voice: 'call', update() {}, dispose: down });
-export function makeDark(actorCtx, opts, k) {
+const holder = (/** @type {() => void} */ down) => ({ group: null, voice: 'call', update() {}, dispose: down });
+export function makeDark(/** @type {ActorCtx | undefined} */ actorCtx, /** @type {Opts} */ opts, /** @type {K} */ k) {
   const h = hooksOf(k);
   if (h?.lanterns) h.lanterns.fill(0);
   return holder(() => { if (h?.lanterns) h.lanterns.fill(null); });
 }
 // The divers first hover above the spawn court and look down; after the glimpse they swim on toward the octopus (2.4 m/s, waiting whenever she is more than 16 m behind) and
 // wait over DIVER_PIN. The hook is the Reef's (reefdiverslive.js holds the two drifting divers over { x, z, level }).
-export function makeDivers(actorCtx, opts, k) {
+export function makeDivers(/** @type {ActorCtx | undefined} */ actorCtx, /** @type {Opts} */ opts, /** @type {K} */ k) {
   const h = hooksOf(k);
   const pin = k.resumed ? { x: DIVER_PIN.x, z: DIVER_PIN.z, level: DIVER_PIN.level } : { x: DIVER_FROM.x, z: DIVER_FROM.z, level: DIVER_PIN.level }; // (a walk picked up again: they are already there)
   if (h) h.diver = pin;
   let t = 0;
   return {
     group: null, voice: 'call',
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       const c = k.session?.cat?.position;
       if (!h || t < 4 || actorCtx?.reducedMotion || (c && dist2(c, pin) > 16)) { if (actorCtx?.reducedMotion && t > 4) { pin.x = DIVER_PIN.x; pin.z = DIVER_PIN.z; } return; }
@@ -327,7 +340,7 @@ export function makeDivers(actorCtx, opts, k) {
 
 // A lure (R3's first step): one glowing fish that swims out beside the arch, pauses in view, and drifts toward the Glow Cave, waiting whenever she is more than 14 m behind; it
 // only leads the eye and is gone into the cave. opts: { route }.
-export function makeLure(actorCtx, opts, k) {
+export function makeLure(/** @type {ActorCtx | undefined} */ actorCtx, /** @type {Opts} */ opts, /** @type {K} */ k) {
   const route = opts.route ?? LURE_ROUTE;
   const geo = bake([{ tris: fishTris(0, 0, 0, 0), color: opts.color ?? 0xfff0b0 }]);
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -341,7 +354,7 @@ export function makeLure(actorCtx, opts, k) {
   group.add(mesh, aura);
   k.scene.add(group);
   const lift = 1.7;
-  const put = (x, z, bob) => group.position.set(x, gy(k, x, z) + lift + bob, z);
+  const put = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ bob) => group.position.set(x, gy(k, x, z) + lift + bob, z);
   put(route[0].x, route[0].z, 0);
   const reduced = !!actorCtx?.reducedMotion;
   let i = 0, t = 0, pause = 0, gone = k.resumed === true, x = route[0].x, z = route[0].z;
@@ -349,7 +362,7 @@ export function makeLure(actorCtx, opts, k) {
   return {
     group, voice: 'call',
     lookAt() {}, faceTo() {}, sit() {}, walkTo() {}, act() {},
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (gone) return;
       t += dt;
       const c = k.session?.cat?.position;
@@ -375,7 +388,7 @@ export function makeLure(actorCtx, opts, k) {
 
 // 'reef-trail' (R2's first step): a slow trail of small bubbles drifting from above the spawn court toward the octopus's den (one Points draw).
 const trail = {
-  enter(k, step) {
+  enter(/** @type {K} */ k, /** @type {Step} */ step) {
     const to = step.beacon.at, n = 20;
     const pos = new Float32Array(n * 3);
     const geo = new THREE.BufferGeometry();
@@ -386,7 +399,7 @@ const trail = {
     k.scene.add(pts);
     return { k, to, n, pos, geo, mat, pts, t: 0 };
   },
-  update(f, dt) {
+  update(/** @type {TrailF} */ f, /** @type {number} */ dt) {
     f.t += f.k.reduced ? 0 : dt;
     for (let i = 0; i < f.n; i++) {
       const u = (i + ((f.t * 0.12) % 1)) / f.n; // each bubble drifts a little toward the den, the whole trail slides along
@@ -395,12 +408,12 @@ const trail = {
     }
     f.geo.attributes.position.needsUpdate = true;
   },
-  exit(f) { f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
+  exit(/** @type {TrailF} */ f) { f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
 };
 
 // The walk starts facing the spawn's arch, which hides the first cue (a column of light 15 to 30 degrees to the side). This turns her first view toward it: a logic-only cast member that
 // sets the view heading once, at the job's start (opts.at is the first cue, opts.turn turns it that many degrees off the cue so that the arch's pillars are not in the way). The glimpse plays first and the follow camera then comes back to this heading.
-export function makeLook(actorCtx, opts, k) {
+export function makeLook(/** @type {ActorCtx | undefined} */ actorCtx, /** @type {Opts} */ opts, /** @type {K} */ k) {
   const h = hooksOf(k);
   const c = k.session?.cat?.position;
   if (h?.viewYaw && c && opts.at && !k.resumed) { // (a walk picked up again keeps the heading it was left with)
@@ -415,7 +428,7 @@ export function makeLook(actorCtx, opts, k) {
 // each lantern she got right stays lit; a wrong one dims them all, then the order plays again. (kindslive.js's repeat keeps its state on h.r.)
 const HALO = [0xff8fb4, 0xffd36e, 0x8fe6ff]; // the lanterns' own colours (reefwing.js LANTERN_COLORS)
 const lanterns = {
-  enter(k, step, h) {
+  enter(/** @type {K} */ k, /** @type {Step} */ step, /** @type {H} */ h) {
     // a big halo on each coral's orb and a tall column over it, in its own colour: dim while dark, a big pulse when it is its turn (seen from far off)
     const marks = LANTERNS.map((p, i) => {
       const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(blob(0.5), HALO[i], 0.1);
@@ -427,7 +440,7 @@ const lanterns = {
     });
     return { k, h, hooks: hooksOf(k), at: -1, marks, t: 0 };
   },
-  update(f) {
+  update(/** @type {LanternF} */ f) {
     const r = f.h.r, order = f.h.step.order;
     if (!r || !f.hooks?.lanterns) return;
     const lv = [0, 0, 0];
@@ -441,21 +454,21 @@ const lanterns = {
     }
     for (let i = 0; i < 3; i++) f.hooks.lanterns[i] = lv[i];
     f.t += 0.016;
-    f.marks.forEach((m, i) => {
+    f.marks.forEach((/** @type {{ halo: Glow, column: Glow }} */ m, /** @type {number} */ i) => {
       const on = lv[i], pulse = f.k.reduced ? 1 : 0.8 + 0.2 * Math.sin(f.t * 40);
       m.halo.scale.setScalar(1 + 1.8 * on * pulse); m.halo.material.opacity = 0.12 + 0.5 * on;
       m.column.material.opacity = 0.08 + 0.5 * on;
     });
   },
-  exit(f) { for (const m of f.marks) { freeProp(m.halo); freeProp(m.column); } },
+  exit(/** @type {LanternF} */ f) { for (const m of f.marks) { freeProp(m.halo); freeProp(m.column); } },
 };
 
 // ---- the finish scenes ------------------------------------------------------------------------------------------------------------
 // Step actors are gone by now: Sela (and the divers, the dark lanterns) are cast members the ending may adopt (ctx.cast.adopt(who)), and then it owns them.
-function kOf(ctx) { return { scene: ctx.scene, groundY: ctx.groundY, actorCtx: ctx.actorCtx, session: ctx.session, note: ctx.note }; }
+function kOf(/** @type {EndCtx} */ ctx) { return { scene: ctx.scene, groundY: ctx.groundY, actorCtx: ctx.actorCtx, session: ctx.session, note: ctx.note }; }
 
 // R1: the hatchling swims to Sela, tucks in under her flipper, and the two swim off together (a still pair when reduced).
-function hatchlingEnding(ctx) {
+function hatchlingEnding(/** @type {EndCtx} */ ctx) {
   const k = kOf(ctx);
   const sela = ctx.cast?.adopt?.('sela') ?? null;
   const kid = makeHatchling(ctx.actorCtx, { at: HATCH_HOME, yaw: yawFace(HATCH_HOME, SELA_HOME) }, k); // where the lead left it: beside Sela
@@ -465,7 +478,7 @@ function hatchlingEnding(ctx) {
   if (ctx.reduced) { kid?.group.position.set(under.x, gy(k, under.x, under.z) + 0.55, under.z); sela?.sit?.(); }
   else { kid?.walkTo(under, 2.4); sela?.act?.('stand'); sela?.lookAt?.(kid?.group?.position ?? HATCH_HOME); }
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       sela?.update?.(dt); kid?.update?.(dt);
       if (ctx.reduced) return false;
@@ -478,7 +491,7 @@ function hatchlingEnding(ctx) {
 
 // R2: a diver's flash and a second one, the diver turns to her and waves (the divers' own wave when she is near), bubbles burst: the photo. (The photo mode's album cannot be reached from here:
 // the picture that goes in her album is the Reef's postcard, the one every Reef job sets.)
-function photoEnding(ctx) {
+function photoEnding(/** @type {EndCtx} */ ctx) {
   const k = kOf(ctx);
   ctx.cast?.adopt?.('divers');
   const p = { x: DIVER_PIN.x, z: DIVER_PIN.z };
@@ -489,7 +502,7 @@ function photoEnding(ctx) {
   ctx.scene.add(flash);
   let t = 0;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       const f = ctx.reduced ? (t < 1.2 ? 0.8 : 0) : Math.max(0, 1 - Math.abs(((t - 0.35) % 0.9) - 0.0) / 0.3) * (t < 2.2 ? 1 : 0); // two quick flashes
       flash.scale.setScalar(0.5 + 1.0 * f);
@@ -501,11 +514,11 @@ function photoEnding(ctx) {
 }
 
 // R3: the lanterns light (the dark holder goes with the cast) and the coral parade, played 2.5 times faster (8 s), starts; the world owns it from here, so it runs on behind the finish box.
-function paradeEnding(ctx) {
+function paradeEnding(/** @type {EndCtx} */ ctx) {
   const hooks = hooksOf(ctx);
   let t = 0, started = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!started) { started = true; hooks?.parade?.(2.5); }
       return false;
@@ -516,7 +529,7 @@ function paradeEnding(ctx) {
 
 // 'reef-glassbeam' (R2 step 3): the lilac sea-glass in its own tall shimmering lilac column with a big halo, so it is the brightest thing in the picture.
 const glassbeam = {
-  enter(k, step) {
+  enter(/** @type {K} */ k, /** @type {Step} */ step) {
     const at = step.beacon.at, y = gy(k, at.x, at.z);
     const beam = glowMesh(blob(1.6), 0xa070ff, 0.5); beam.scale.set(1, 16, 1); beam.material.fog = false; beam.position.set(at.x, y + 8, at.z); beam.visible = !cuesOn(); // (?cues=1: only the Pillar stands tall)
     const halo = glowMesh(blob(1.4), 0xe6d2ff, 0.5); halo.material.fog = false; halo.position.set(at.x, y + 0.9, at.z);
@@ -527,19 +540,19 @@ const glassbeam = {
     const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.userData.noMerge = true; k.scene.add(pts);
     return { k, at, y, beam, halo, pos, geo, mat, pts, n, t: 0 };
   },
-  update(f, dt) {
+  update(/** @type {GlassF} */ f, /** @type {number} */ dt) {
     f.t += f.k.reduced ? 0 : dt;
     const sh = f.k.reduced ? 1 : 0.75 + 0.25 * Math.sin(f.t * 5);
     f.beam.material.opacity = 0.45 + 0.35 * sh; f.halo.material.opacity = 0.35 + 0.35 * sh; f.halo.scale.setScalar(0.9 + 0.3 * sh);
     for (let i = 0; i < f.n; i++) { const u = (i / f.n + f.t * 0.2) % 1, a = i * 2.4 + f.t; f.pos[i * 3] = f.at.x + Math.cos(a) * 0.9; f.pos[i * 3 + 1] = f.y + 0.3 + u * 7; f.pos[i * 3 + 2] = f.at.z + Math.sin(a) * 0.9; }
     f.geo.attributes.position.needsUpdate = true;
   },
-  exit(f) { freeProp(f.beam); freeProp(f.halo); f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
+  exit(/** @type {GlassF} */ f) { freeProp(f.beam); freeProp(f.halo); f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
 };
 
 // 'reef-column' (R2's last step): a column of bubbles rising from the sand up to the hovering divers, a bright one at the top.
 const column = {
-  enter(k, step) {
+  enter(/** @type {K} */ k, /** @type {Step} */ step) {
     const n = 18, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.0, transparent: true, opacity: 0.9, depthWrite: false });
@@ -548,7 +561,7 @@ const column = {
     k.scene.add(pts);
     return { k, pos, geo, mat, pts, n, t: 0, at: step.beacon.shaft ?? step.beacon.at };
   },
-  update(f, dt) {
+  update(/** @type {ColumnF} */ f, /** @type {number} */ dt) {
     f.t += f.k.reduced ? 0 : dt;
     const y0 = gy(f.k, f.at.x, f.at.z);
     for (let i = 0; i < f.n; i++) {
@@ -557,7 +570,7 @@ const column = {
     }
     f.geo.attributes.position.needsUpdate = true;
   },
-  exit(f) { f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
+  exit(/** @type {ColumnF} */ f) { f.pts.parent?.remove(f.pts); f.geo.dispose(); f.mat.dispose(); },
 };
 
 export function registerReefActs() {
