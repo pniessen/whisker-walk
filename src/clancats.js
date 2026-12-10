@@ -320,6 +320,7 @@ export function createClanCats(scene, area, cast, {
           entries.push(e);
         }
       }
+      const hers = G?.focusY?.(); // (the Gorge: floors can lie over each other, and each cat reads the one under its own feet)
       const shown = tagBudget(entries, CAMP_TAG_MAX, tagShown);
       entries.length = 0;
       for (const c of list) {
@@ -328,6 +329,7 @@ export function createClanCats(scene, area, cast, {
           c.tag.visible = op !== undefined;
           if (op !== undefined && c.tag.material) c.tag.material.opacity = op;
         }
+        G?.stand?.(c.group.position.y);
         // Place jobs (task 22): a cat a job has adopted (userData.jobHeld) is placed and turned by the job, which also says how fast it walks
         // (userData.jobSpeed); this module only animates it. Never set without a job.
         if (c.group.userData.jobHeld) {
@@ -387,7 +389,8 @@ export function createClanCats(scene, area, cast, {
       }
       // Gorge part 1 (R7): each clan cat leans to the slope under it, once its
       // spot and heading are final. Only on raised ground (G).
-      if (G) for (const c of list) if (!(c.lead && c.staged)) lean(c.group);
+      if (G) for (const c of list) if (!(c.lead && c.staged)) { G.stand?.(c.group.position.y); lean(c.group); }
+      if (hers !== undefined) G?.stand?.(hers);
     },
     dispose() {
       for (const c of list) scene.remove(c.group);

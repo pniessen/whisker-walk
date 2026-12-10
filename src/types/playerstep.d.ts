@@ -26,6 +26,9 @@ export interface PlayerStepState {
   readonly pitch: number;
   readonly zoomTune: ZoomTuning;
   zoom: ZoomFlags;
+  /** The floor she last stood on, and on which walk ground (stacked floors: the Gorge, couch play). */
+  floorY?: number;
+  floorOn?: unknown;
   keys: Set<string>;
   velocity: THREE.Vector3;
   waterState: ReturnType<typeof createWaterState>;

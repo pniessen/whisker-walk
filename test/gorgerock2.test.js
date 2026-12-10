@@ -6,9 +6,9 @@ stubCanvasDocument();
 
 const { build } = await import('../src/world/gorge.js');
 const { WALK_SHAPES, GORGE_CAVES, GORGE_DENS, CAMP_DEN, HIGHLANDS } = await import('../src/world/gorgeshape.js');
-const { LOG: gorgeLog } = await import('../src/world/gorgehighlands.js');
-// the fallen pine's footprint: ground, but drawn as the log (gorgelog.js), not as rock
-const onLog = (x, z) => x > gorgeLog.x0 - 0.3 && x < gorgeLog.x1 + 0.7 && Math.abs(z - gorgeLog.z) < 1.4;
+const { BRIDGE } = await import('../src/world/gorgehighlands.js');
+// the hanging bridge's footprint: ground, but drawn as planks and ropes (gorgebridge.js), not as rock
+const onBridge = (x, z) => x > BRIDGE.x0 - 0.3 && x < BRIDGE.x1 + 0.7 && Math.abs(z - BRIDGE.z) < 1.4;
 
 // One Gorge build for the whole file; later tasks add to it.
 const scene = new THREE.Scene();
@@ -410,7 +410,7 @@ describe('Gorge rock, beauty pass 2: rock shader and talus', () => {
           const y = shapeY(s, z);
           // (the Highlands are pine woods: their pines' colliders are not counted against the old ground's 150)
           if (inDisc(x, z)) { if (!HIGHLANDS.walks.includes(s)) skippedDisc++; continue; }
-          if (onLog(x, z)) continue;
+          if (onBridge(x, z)) continue;
           if (Math.abs(ground.y(x, z) - y) > 0.02) { skippedOverlap++; continue; } // another shape's surface is here
           const roof = ground.ceil(x, z);
           const top = roof !== Infinity ? roof - 0.05 : y + 3;

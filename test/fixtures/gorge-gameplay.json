@@ -1,6 +1,6 @@
 {
-  "specSha": "ebb6756cb73481f57d65105245acb2ef512e550f4cf997c8bf193c5fe2a77c21",
-  "groundSha": "0b3a8c828e1ceb1999806f4ddac1e1868296337dc032c534bce7f40c5cf998c3",
+  "specSha": "050cc04d60d628f87ef07bac08905af4c82b1c6ebc650233f9d1a6c7abc61d29",
+  "groundSha": "f7451e557f639fa3be6b3b42b0e74108bcc403907d789c0c3639d17897735649",
   "area": {
     "name": "The Gorge",
     "colliders": [
@@ -273,21 +273,6 @@
         "x": 8.3,
         "z": 41.5,
         "r": 0.6
-      },
-      {
-        "x": -25.4,
-        "z": -27.5,
-        "r": 0.85
-      },
-      {
-        "x": -25.4,
-        "z": -26,
-        "r": 0.85
-      },
-      {
-        "x": -25.4,
-        "z": -24.5,
-        "r": 0.85
       }
     ],
     "bounds": {
@@ -1457,8 +1442,8 @@
         "tone": "ledge"
       },
       {
-        "minX": -23,
-        "maxX": 2.4,
+        "minX": -18,
+        "maxX": 2,
         "minZ": -26.6,
         "maxZ": -25.4,
         "tone": "ledge"

@@ -292,6 +292,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
       }
 
       const frac = entry.local ? 1 : THREE.MathUtils.clamp((now - entry.stateAt) / INTERP_WINDOW, 0, 1); // a local cat (couch play) is drawn where it is
+      const feet = entry.group.position.y - entry.h; // where her feet were drawn (the Gorge: the floor she reads is that one)
       // On a ride's seat: eased onto the seat where this device's ride has it
       // now, and from then on carried with it every frame.
       const seat = entry.seatId && rides?.seatById ? rides.seatById(entry.seatId) : null;
@@ -325,7 +326,9 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
       const drawn = waterPose(jump.drawn, entry.water, { hagrid: entry.breed === 'hagrid', reducedMotion: rm });
       animateCat(entry.group, drawn, now, entry.speed, rm, amount, u);
       aimHead(entry.group, entry.lookAt, dt, drawn, entry.speed);
+      const hers = ground.stand?.(feet);
       applyWaterLook(entry.group, entry.water, now, dt, rm, ground.y(x, z) + entry.h + jump.lift, amount, null, ground.flat || up ? null : leanOf(entry, x, z, dt));
+      if (hers !== undefined) ground.stand?.(hers);
     }
   }
 

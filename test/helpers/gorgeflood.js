@@ -16,7 +16,7 @@ const NZ = Math.round((maxZ - minZ) / FLOOD_STEP) + 1;
 const cellX = (i) => minX + i * FLOOD_STEP;
 const cellZ = (j) => minZ + j * FLOOD_STEP;
 
-// floodGorge({ blocked }) -> { ground, reached(x, z), reachedHigh(x, z) (on the fallen pine), forEachReached(fn), grid }.
+// floodGorge({ blocked }) -> { ground, reached(x, z), reachedHigh(x, z) (on the hanging bridge), forEachReached(fn), grid }.
 // `blocked(x, z)` removes cells from the flood. reached() snaps to the
 // nearest grid cell; points outside the bounds are never reached. The
 // unblocked flood is computed once per test file and shared.
@@ -28,8 +28,8 @@ export function floodGorge({ blocked = null } = {}) {
   const si = Math.round((GORGE_SPAWN.x - minX) / FLOOD_STEP);
   const sj = Math.round((GORGE_SPAWN.z - minZ) / FLOOD_STEP);
   if (blocked?.(cellX(si), cellZ(sj))) throw new Error('the flood start is blocked');
-  // The Gorge's ground is stacked (the fallen pine lies over the floor), so a cell can be walked at two heights: the floor
-  // under the log and the log itself. The flood walks each cell once per layer (0: her feet low, 1: on the log, 5 m up and
+  // The Gorge's ground is stacked (the hanging bridge is over the floor), so a cell can be walked at two heights: the floor
+  // under the log and the bridge itself. The flood walks each cell once per layer (0: her feet low, 1: on the bridge, 5 m up and
   // more over a cell under it), noting her height on the ground (focus) before every step, as the walk does.
   const seenHigh = new Uint8Array(NX * NZ);
   const seenLow = new Uint8Array(NX * NZ);

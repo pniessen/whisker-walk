@@ -5,7 +5,7 @@ import { isStalkMag } from './touchinput.js';
 import { hasSkill } from './skills.js';
 import { waterClearance, shallowExcess } from './world/water.js';
 import { createWaterState, stepWaterState, WADE_SPEED, SHAKE_PACE } from './waterstate.js';
-import { FLAT_GROUND, MAX_PATH_GRADE, standOn } from './ground.js';
+import { FLAT_GROUND, MAX_PATH_GRADE, walkOn } from './ground.js';
 import { createCameraRig } from './playercamera.js';
 import { CAT_RADIUS, WATER_MARGIN, waterSets, collidePass, stepFloat, stepClimb, floatApi } from './playermove.js';
 
@@ -492,8 +492,7 @@ function stepPlayer(/** @type {import('./types/playerstep.js').PlayerStepApi} */
   if (ground.flat) {
     avatar.position.y = api.perchY + lift;
   } else {
-    ground.slide(px, pz, avatar.position);
-    avatar.position.y = standOn(ground, avatar.position) + api.perchY + lift; // the ground under her, noted as her floor on a stacked one (ground.js)
+    avatar.position.y = walkOn(ground, s, px, pz, avatar.position) + api.perchY + lift; // the edge slide, then the ground under her, noted as her floor on a stacked one (ground.js)
   }
   if (velocity.length() > 0.15) {
     avatar.rotation.y = Math.atan2(velocity.x, velocity.z) + Math.PI;
