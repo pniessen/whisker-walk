@@ -5,7 +5,10 @@
 // session.fair.hopOff). She steps off by herself at the edge of the hard ground and after a bump, and is set down on a free spot when anything else needs her (a fight, a
 // chase, a scare, a crossing, a gate, the walk's end). The board stays where she left it for the rest of the walk. Never a fall, never a way to be stuck.
 //
-// HOW IT HOOKS IN (the sled's way, world/snowvillesledlive.js): on its first update it swaps the walk's `session.fair` for a copy with its own update, jump, pawKind,
+// THE TRICKS (boardsim.js): the walk's own three buttons. Jump (Space, the paw button, A) is the ollie, meow (V, B) the kickflip, camera (C, Y) the spin; pulling the stick
+// hard back is the tail stop. fair.jump and fair.trick (game/interactactions.js asks it first) take the press while she rides.
+//
+// HOW IT HOOKS IN (the sled's way, world/snowvillesledlive.js): on its first update it swaps the walk's `session.fair` for a copy with its own update, jump, trick, pawKind,
 // canBoard and groundSpot, which hand over to the fair that was there while she is off the board. CO-WALK: `session.fair.riding = { id: 'skate' }`. Nothing is saved or sent
 // beyond that. Draws no random number and reads no clock.
 // =============================================================================
@@ -25,6 +28,8 @@ import { SKATE_SPOTS } from './spots.js';
 import './words.js';
 
 export const REACH = 1.4; // m: how near a board she is offered it
+const TAIL_PITCH = 0.14; // rad the nose lifts at the middle of a tail stop
+const FLIP_DIP = 0.12; // m the board drops away under her paws while it turns over
 export const SKATE_FRAME = Object.freeze({ camOut: 0.3, camUp: 0.35, camEase: 2.4, lead: 1.2 });
 const CAT_BUMP = 0.35;
 const MOVED = 0.7; // m: further than this from where the board put her, and something else has moved her
@@ -55,7 +60,11 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
   const handback = createCameraHandback();
   const seat = { x: 0, z: 0, y: DECK_TOP, yaw: 0, pose: 'follow', ride: false }; // 'follow' standing: the riding pose is drawn over it
   const tilt = { pitch: 0, roll: 0 }; // session.rideTilt: game/avatar.js (avatarSlopeTilt) leans her whole cat by it, with the deck
-  const poseOpts = { reducedMotion, pushing: false };
+  const poseOpts = { reducedMotion, pushing: false, hold: false };
+  const camLead = { x: 0, z: 0 }; // eased, so a spin swings the camera's gaze rather than jumping it
+  let pressed = /** @type {'jump' | 'flip' | 'spin' | null} */ (null); // a trick button, until the next step takes it
+  let tricksTold = false;
+  const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: true });
   const rideDo = (/** @type {import('three').Object3D} */ cat, /** @type {number} */ t) => { if (state) applyBoardPose(cat, state, t, poseOpts); };
   const placed = { x: 0, z: 0 };
   let state = /** @type {ReturnType<typeof createBoard> | null} */ (null); // set while she rides
@@ -74,22 +83,44 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
   function seatCat() {
     const cat = session.cat;
     const s = /** @type {NonNullable<typeof state>} */ (state);
+    const lift = reducedMotion ? 0 : s.hop + tailLift(s);
     seat.x = s.x;
     seat.z = s.z;
-    seat.yaw = s.heading + Math.PI;
+    seat.y = DECK_TOP + lift;
+    seat.yaw = drawnHeading(s) + Math.PI;
     session.perched = seat;
     session.perchHold = seat; // her stick drives the board: it never takes her off it (climbing.js stickTakesOff)
     session.idleTime = 0;
-    player.perchY = DECK_TOP;
+    player.perchY = DECK_TOP + lift;
     player.halt?.();
     // the deck rolls about the ground under its middle, so a leaning cat stands that far to the side of it
     const aside = -DECK_TOP * Math.sin(tilt.roll);
-    placed.x = s.x - Math.cos(s.heading) * aside;
-    placed.z = s.z + Math.sin(s.heading) * aside;
-    cat.position.set(placed.x, gy(s.x, s.z) + DECK_TOP, placed.z);
+    placed.x = s.x - Math.cos(drawnHeading(s)) * aside;
+    placed.z = s.z + Math.sin(drawnHeading(s)) * aside;
+    cat.position.set(placed.x, gy(s.x, s.z) + DECK_TOP + lift, placed.z);
     cat.rotation.set(0, seat.yaw, tilt.roll);
     cat.userData.rideDo = rideDo;
     session.rideTilt = tilt;
+  }
+
+  /** Reduced motion: no turning in the air; she faces the new way when she lands. */
+  const drawnHeading = (/** @type {NonNullable<typeof state>} */ s) => (reducedMotion && s.mode === 'air' && s.from ? s.from.heading : s.heading);
+  /** The tail stop's press: the nose comes up and goes down again as she stops. */
+  const tailPitch = (/** @type {NonNullable<typeof state>} */ s) => (!reducedMotion && s.trick === 'tailstop' ? TAIL_PITCH * Math.sin(Math.PI * s.trickT) : 0);
+  const tailLift = (/** @type {NonNullable<typeof state>} */ s) => 0.25 * Math.sin(tailPitch(s)); // the deck's middle, over the back wheels
+
+  /** The board under her, as it is drawn: leaning, flipping, popped up. */
+  function drawBoard(/** @type {NonNullable<typeof state>} */ s, /** @type {typeof boards[number]} */ b, /** @type {number} */ deck) {
+    const flipping = !reducedMotion && s.trick === 'kickflip';
+    const lift = reducedMotion ? 0 : Math.max(0, s.hop - (flipping ? FLIP_DIP * Math.sin(Math.PI * s.trickT) : 0)); // under her paws while it turns
+    b.mesh.lay(s.x, gy(s.x, s.z) + lift, s.z, drawnHeading(s), deck, flipping ? 2 * Math.PI * s.trickT : 0, tailPitch(s));
+  }
+
+  /** A trick button: taken (true) the whole time she is on the board, so it never meows or opens the camera mid-ride. */
+  function press(/** @type {'jump' | 'flip' | 'spin'} */ name) {
+    if (!state) return false;
+    if (state.mode === 'ride') pressed = name;
+    return true;
   }
 
   /** The way she rolls off: the way she faces if the board can go that way, else the spot's way or back along it. */
@@ -107,9 +138,14 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
         state = createBoard({ x: b.x, z: b.z, heading: startHeading(b, facing), run: placePace(paceFor(session.cat.userData.breed, session.cat.userData.stars), areaId) });
         b.found = false;
         tilt.roll = 0;
+        tilt.pitch = 0;
+        pressed = null;
+        camLead.x = 0;
+        camLead.z = 0;
         if (session.fair) { session.fair.riding = { id: 'skate' }; session.fair.hopOff = hopOff; }
         seatCat();
         b.mesh.lay(b.x, gy(b.x, b.z), b.z, state.heading);
+        if (!tricksTold) { tricksTold = true; say('skate-tricks', phrase('skate.tricks')); }
       },
       abort: () => { on = null; },
     });
@@ -125,10 +161,11 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     session.cat.userData.rideDo = undefined;
     session.rideTilt = null;
     session.cat.rotation.z = 0;
-    b.x = s.x;
-    b.z = s.z;
+    const at = s.from && !world.rideable(s.x, s.z) ? s.from : s; // set down in mid-air over a gap: the board goes back where the trick began
+    b.x = at.x;
+    b.z = at.z;
     b.heading = s.heading;
-    b.mesh.lay(s.x, gy(s.x, s.z), s.z, s.heading);
+    b.mesh.lay(b.x, gy(b.x, b.z), b.z, b.heading);
     const mine = session.perched === seat || !session.perched;
     if (session.perched === seat) session.perched = null;
     if (session.perchHold === seat) session.perchHold = null;
@@ -136,10 +173,10 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     if (mine) player.perchY = 0;
     if (s.why === 'edge' && !told) {
       told = true;
-      bus.emit('discovery', { type: 'greenhousenote', key: 'skate-edge', label: phrase('skate.edge'), points: 0, repeat: true });
+      say('skate-edge', phrase('skate.edge'));
     }
     if (moved) return;
-    const to = offSpot(s);
+    const to = offSpot({ x: b.x, z: b.z, heading: b.heading });
     const down = { x: to.x, y: gy(to.x, to.z), z: to.z };
     player.halt?.();
     if (now) { session.cat.position.set(down.x, down.y, down.z); return; }
@@ -156,21 +193,32 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
 
   function ride(/** @type {number} */ dt) {
     if (!state || !on || interrupted()) return;
-    let input = {};
+    let input = /** @type {import('./boardsim.js').BoardInput} */ ({});
     if (player.inputActive) {
       const d = player.inputDirection();
       const h = state.heading;
       input = { fwd: d.x * Math.sin(h) + d.z * Math.cos(h), side: d.x * -Math.cos(h) + d.z * Math.sin(h) };
     }
+    if (pressed) { input = { ...input, [pressed]: true }; pressed = null; }
+    const was = state;
     const bx = session.cat.position.x;
     const by = session.cat.position.y;
     const bz = session.cat.position.z;
     state = stepBoard(state, input, dt, world);
+    if (was.mode === 'air' && state.mode !== 'air' && state.mode !== 'wobble') { // touchdown: the dust and the landing's tap
+      session.fx?.burst(session.cat.position, 0xcbb8a0, 6);
+      bus.emit('pounce:land', { water: false });
+    }
+    if (state.trick === 'tailstop' && was.trick !== 'tailstop') { // the scrape, off the tail
+      session.fx?.burst({ x: state.x - Math.sin(state.heading) * 0.45, y: gy(state.x, state.z) + 0.05, z: state.z - Math.cos(state.heading) * 0.45 }, 0xcbb8a0, 5);
+    }
     const wobble = state.mode === 'wobble' && !reducedMotion ? 0.22 * Math.sin(state.t * 28) : 0;
     const deck = wobble || (reducedMotion ? 0 : -0.14 * state.lean);
-    on.mesh.lay(state.x, gy(state.x, state.z), state.z, state.heading, deck);
+    drawBoard(state, on, deck);
     tilt.roll = -deck; // her frame faces the other way round from the board's
-    poseOpts.pushing = (/** @type {{ fwd?: number, side?: number }} */ (input).fwd ?? 0) > 0.2;
+    tilt.pitch = tailPitch(state);
+    poseOpts.pushing = (input.fwd ?? 0) > 0.2;
+    poseOpts.hold = !!state.trick;
     seatCat();
     if (camera) follow(camera, dt, bx, by, bz);
     if (state.mode === 'off') getOff();
@@ -180,6 +228,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
   function follow(/** @type {import('three').PerspectiveCamera} */ cam, /** @type {number} */ dt, /** @type {number} */ bx, /** @type {number} */ by, /** @type {number} */ bz) {
     const s = /** @type {NonNullable<typeof state>} */ (state);
     const c = session.cat.position;
+    const floor = c.y - (player.perchY ?? DECK_TOP) + DECK_TOP; // the gaze stays level through a hop
     camW += (1 - camW) * Math.min(1, dt * SKATE_FRAME.camEase);
     const out = 1 + SKATE_FRAME.camOut * camW;
     const vx = cam.position.x + c.x - bx - c.x;
@@ -188,7 +237,10 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     cam.position.set(c.x + vx * out, c.y + vy * out + SKATE_FRAME.camUp * camW, c.z + vz * out);
     cam.position.y = Math.max(cam.position.y, gy(cam.position.x, cam.position.z) + 0.7);
     const lead = SKATE_FRAME.lead * camW * Math.min(1, s.v / (s.run * 1.6));
-    cam.lookAt(c.x + Math.sin(s.heading) * lead, c.y + 0.45, c.z + Math.cos(s.heading) * lead);
+    const ease = Math.min(1, dt * SKATE_FRAME.camEase * 2);
+    camLead.x += (Math.sin(s.heading) * lead - camLead.x) * ease;
+    camLead.z += (Math.cos(s.heading) * lead - camLead.z) * ease;
+    cam.lookAt(c.x + camLead.x, floor + 0.45, c.z + camLead.z);
     handback.keep(cam, c, camW);
   }
 
@@ -205,7 +257,8 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
   const prev = () => /** @type {Fair} */ (orig ?? {});
   const hooks = {
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {unknown} */ args) { prev().update?.(dt, t, args); update(dt); },
-    jump(/** @type {unknown[]} */ ...a) { return state || leap.on ? true : (prev().jump?.(...a) ?? false); }, // (the tricks take this button in a later build)
+    jump(/** @type {unknown[]} */ ...a) { return press('jump') || leap.on ? true : (prev().jump?.(...a) ?? false); },
+    trick(/** @type {'flip' | 'spin'} */ name) { return press(name) || (prev().trick?.(name) ?? false); },
     pawKind(/** @type {unknown[]} */ ...a) { return state || leap.on ? 'none' : (prev().pawKind?.(...a) ?? null); },
     canBoard(/** @type {unknown[]} */ ...a) { return state || leap.on ? false : (prev().canBoard?.(...a) ?? false); },
     groundSpot(/** @type {unknown[]} */ ...a) {

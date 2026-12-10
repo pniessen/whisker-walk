@@ -5,6 +5,8 @@ import type * as THREE from 'three';
 export interface SkateFair {
   update?(dt: number, t: number, args: unknown): void;
   jump?(...a: unknown[]): boolean;
+  /** The kickflip (the meow button) and the spin (the camera button): true when the skateboard took the press. */
+  trick?(name: 'flip' | 'spin'): boolean;
   pawKind?(...a: unknown[]): string | null;
   canBoard?(...a: unknown[]): boolean;
   groundSpot?(...a: unknown[]): unknown;
@@ -18,6 +20,7 @@ export interface SkateSession {
   perchHold?: unknown;
   leaping?: boolean;
   idleTime?: number;
+  fx?: { burst(at: unknown, colour: number, n: number): void } | null;
   fight?: unknown;
   chasing?: unknown;
   freezeTime?: number;
