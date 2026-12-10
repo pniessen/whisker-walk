@@ -1,6 +1,6 @@
 # Kettle Basin (a geyser basin): design and honest verdict (design only, 2026-12-10)
 
-Lane E7 (future world planning), job `world-plan-geyser-basin`. Docs only: nothing in `src/`, `features/`, `test/` or `scripts/` changes. Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session (file named), **[J]** my judgment. "Kettle Basin" is a working name (own name, no park marks; a name that is not a series word and not an existing place is all the rule needs). Pictures: `tools/verify/geyser-basin/*.png` (not in git; page `tools/verify/geyser-basin/geyser-mockups.html`, drawn with `scripts/record-page.mjs` and the headless shell). They are flat 2D paintings that show composition, sizes and mood, not the game's renderer or final art.
+Lane E7 (future world planning), job `world-plan-geyser-basin`. Docs only: nothing in `src/`, `features/`, `test/` or `scripts/` changes. Players: two children; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session (file named), **[J]** my judgment. "Kettle Basin" is a working name (own name, no park marks; a name that is not a series word and not an existing place is all the rule needs). Pictures: `tools/verify/geyser-basin/*.png` (not in git; page `tools/verify/geyser-basin/geyser-mockups.html`, drawn with `scripts/record-page.mjs` and the headless shell). They are flat 2D paintings that show composition, sizes and mood, not the game's renderer or final art.
 
 ## 1. The world in one paragraph
 

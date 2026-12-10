@@ -1,6 +1,6 @@
 # Long Shadow Flats: a desert Southwest world (design only, 2026-12-10)
 
-Lane E7 (future world planning), job `world-plan-desert-southwest`, asked for by the owner on 2026-12-10 ("think Shiprock and Monument Valley"). Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes. Players: aged 9 and 11. Gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session, **[J]** my judgment, **(est.)** an estimate. **Facts about real places must be checked against a reliable source before they go on a postcard; legal remarks are recollection, not advice.**
+Lane E7 (future world planning), job `world-plan-desert-southwest`, asked for by the owner on 2026-12-10 ("think Shiprock and Monument Valley"). Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes. Players: two children. Gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session, **[J]** my judgment, **(est.)** an estimate. **Facts about real places must be checked against a reliable source before they go on a postcard; legal remarks are recollection, not advice.**
 
 Pictures (gitignored; page `tools/verify/verify-desert-southwest-mockups.html`): `tools/verify/desert-southwest-mockups/{plan,overlook,wash,storm,lead,night,phone}.png`. Flat primitive shapes that show composition and sizes, not the game's renderer, cats or final art.
 
@@ -170,7 +170,7 @@ Slice 1 to 3 weight 10, about 12 builder-days (est.). Tests: a contract file `te
 1. **"A flat desert is empty and boring."** The strongest attack [J]. Four spots at most 45 s apart (est.), animals that react, a place that changes (rain, water, shadow, stars). If the phone film of slice 2 still feels empty, add plants and rocks before story, or stop.
 2. **"It copies a sacred landmark and calls it inspired."** Fair. That is why review comes first, the spire is unreachable and unnamed, and the fallback is no spire. A generic red mesa land still stands.
 3. **"A child learns that washes are playgrounds."** The cat stays on the bank, the story makes waiting on high ground a step, and the journal says why. Parents may still prefer no water front; the owner decides.
-4. **"The spire is a Where-can't-I-go tease."** A 9-year-old will walk toward it. The edge is a gentle sagebrush rise far from it, with nothing marking it. Mosey never mentions it.
+4. **"The spire is a Where-can't-I-go tease."** A young reader will walk toward it. The edge is a gentle sagebrush rise far from it, with nothing marking it. Mosey never mentions it.
 5. **"Rainbow again."** True (see above).
 6. **"Too many deserts."** Dune Oasis, Rock Canyon, Sunset Savanna, Outback and this are all warm, open, dry places [J]. The owner should rank them before any is built.
 7. **"Stories one stage a walk make the storm wait four visits."** After the story, the storm comes on its own once a walk after about two minutes (est.), so the signature move is always available.
