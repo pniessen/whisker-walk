@@ -4,8 +4,8 @@
 // place shows its picture card with Go. A place she cannot enter yet is visible behind a gate on its road. The LIST button is
 // every place to tap straight in. "Go" is today's own button (data-dr-place), so a pick goes through the same code.
 import { phrase } from '../clanphrases.js';
-import { walkMapModel, tripTo, tripToPoint } from './model.js';
-import { stopHtml, barHtml, cardHtml, listHtml } from './views.js';
+import { walkMapModel, tripTo } from './model.js';
+import { stopHtml, barHtml, listHtml } from './views.js';
 import { createWalker } from './walker.js';
 import { createMapInput } from './input.js';
 import { createMapLoop } from './loop.js';
@@ -39,7 +39,7 @@ function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /*
 }
 
 /**
- * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string,
+ * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string, cards?: () => Promise<typeof import('./card.js')>,
  *   createScene?: typeof createWorldScene, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document,
  *   now?: () => Date, storage?: Storage, lite?: boolean, features?: Parameters<typeof createFeatureHost>[0] }} deps
  */
@@ -63,8 +63,10 @@ export function createWalkMap(deps) {
   let sceneFailed = false;
   let ro = /** @type {ResizeObserver | null} */ (null);
   let barSig = '';
+  let cards = /** @type {typeof import('./card.js') | null} */ (null); // the picture card and what the flags learn (card.js)
+  let fetching = false;
 
-  const walker = createWalker({ model, reduced, onArrive: (node) => { loop.invalidate(); const id = wanted ?? stopOfNode(node); wanted = null; if (id) showCard(id); } });
+  const walker = createWalker({ model, reduced, onArrive: (node) => { loop.invalidate(); const id = wanted ? null : stopOfNode(node); wanted = null; if (id) showCard(id); } }); // (a place she was sent to has its card up already)
   const features = createFeatureHost({ own: [createSway({ scene: () => scene, reduced: () => reduced })], ...deps.features });
 
   const root = doc.createElement('div');
@@ -82,11 +84,22 @@ export function createWalkMap(deps) {
   const listSlot = /** @type {HTMLElement} */ (root.querySelector('.wwm-list-slot'));
 
   // ---- the page's pieces (views.js draws them) ---------------------------------------------------------------------
-  function drawStops() { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); loop.invalidate(); positionStops(); }
+  function dressStops() { cards?.dressStops(stopsEl, model, state, catalog); }
+  function drawStops() { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dressStops(); loop.invalidate(); positionStops(); }
+  function paintCard() { cardSlot.innerHTML = cardId && cards ? cards.cardHtml(model, state, cardId, picture) : ''; }
+  /** Fetch the card's chunk. Without it the list stands in for a card (it starts any open place). */
+  function fetchCards() {
+    if (cards || fetching) return;
+    fetching = true;
+    (deps.cards ?? (() => import('./card.js')))().then(
+      (m) => { cards = m; dressStops(); paintCard(); loop.invalidate(); },
+      (err) => { console.warn('Whisker Walk: the map cards could not load', err); if (cardId) setList(true); },
+    ).finally(() => { fetching = false; });
+  }
   function drawBar() { barSig = `${!!scene?.overview}|${!!scene?.cam.panned}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, back: !!scene?.cam.panned }); }
   function drawHint() { hintEl.textContent = sceneFailed ? phrase('wwm.nopicture') : phrase(isTouch() ? 'wwm.hint.touch' : 'wwm.hint.keys'); }
   function paintLayers() {
-    cardSlot.innerHTML = cardId ? cardHtml(model, state, cardId, picture) : '';
+    paintCard();
     listSlot.innerHTML = listOpen ? listHtml(model) : '';
     root.classList.toggle('has-card', !!cardId);
     root.classList.toggle('has-list', listOpen);
@@ -98,6 +111,7 @@ export function createWalkMap(deps) {
     layers = layers.filter((l) => l !== 'card');
     layers.push('card');
     paintLayers();
+    fetchCards();
   }
   function closeCard() { if (!cardId) return false; cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers(); return true; }
   function setList(/** @type {boolean} */ on) {
@@ -112,7 +126,7 @@ export function createWalkMap(deps) {
   }
 
   // ---- walking -----------------------------------------------------------------------------------------------------
-  function go(/** @type {ReturnType<typeof tripTo> | ReturnType<typeof tripToPoint>} */ trip, place = /** @type {string | null} */ (null)) {
+  function go(/** @type {ReturnType<typeof tripTo> | ReturnType<typeof import('./model.js').tripToPoint>} */ trip, place = /** @type {string | null} */ (null)) {
     if (!trip) return false;
     wanted = place;
     closeCard();
@@ -120,10 +134,11 @@ export function createWalkMap(deps) {
     loop.invalidate();
     return true;
   }
-  /** Walk to a place; already standing there, show its card. */
+  /** Walk to a place; its card is up at once, while she goes. */
   function visit(/** @type {string} */ id) {
     walker.cancel();
-    if (!go(tripTo(model, walker.pos, id), id)) showCard(id); // (no walk: she is there, or no road goes nearer)
+    go(tripTo(model, walker.pos, id), id); // (no walk: she is there, or no road goes nearer)
+    showCard(id);
   }
 
   // ---- the picture --------------------------------------------------------------------------------------------------
@@ -192,7 +207,7 @@ export function createWalkMap(deps) {
     if (t.hasAttribute('data-wwm-list-close')) { setList(false); return; }
     if (t.hasAttribute('data-wwm-back')) { scene?.cam.backToCat(); loop.invalidate(); return; }
     if (t.hasAttribute('data-wwm-whole')) { closeCard(); scene?.setOverview(!scene.overview); scene?.follow(walker.x, walker.z, walker.h); drawBar(); loop.invalidate(); return; }
-    if (t.hasAttribute('data-wwm-show')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-show')); setList(false); visit(id); showCard(id); }
+    if (t.hasAttribute('data-wwm-show')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-show')); setList(false); visit(id); }
   });
   // ---- the controller ----------------------------------------------------------------------------------------------
   const api = {
@@ -207,6 +222,7 @@ export function createWalkMap(deps) {
       attached = true;
       reduced = reducedNow(); scene?.cam.setReduced(reduced);
       drawHint();
+      fetchCards();
       if (!stopsEl.childElementCount) drawStops();
       makeScene();
       paintLayers();
