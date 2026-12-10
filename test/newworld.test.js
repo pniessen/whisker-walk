@@ -65,6 +65,11 @@ describe('scripts/newworld.mjs: refusals', () => {
   it('refuses an id that is already a ?switch: the old flag would start the new world', () => {
     for (const id of ['jobs', 'grow', 'tunnels', 'jobdev']) expect(() => generate({ id, name: 'X' }, read, exists), id).toThrow(/already a \?switch/);
   });
+  it('checks the new Winter Lights string against the plan\'s bounds, not an assumed size', () => {
+    const t = result.edits['test/holidaylightsdecor.test.js'];
+    expect(t).toContain(`const { TESTMEADOW_BOUNDS } = await import('../src/world/testmeadowplan.js');`);
+    expect(t).toContain('testmeadow: TESTMEADOW_BOUNDS,');
+  });
   it('writes a typed build(), so a new world passes typecheck:nia as generated', () => {
     expect(result.creates[`src/world/${FIXTURE.id}.js`]).toContain("export function build(/** @type {import('three').Scene} */ scene) {");
   });

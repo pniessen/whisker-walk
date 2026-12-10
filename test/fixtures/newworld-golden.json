@@ -53,7 +53,8 @@
    "  ]),"
   ],
   "test/holidaylightsdecor.test.js": [
-   "      testmeadow: sq(30),"
+   "const { TESTMEADOW_BOUNDS } = await import('../src/world/testmeadowplan.js');",
+   "      testmeadow: TESTMEADOW_BOUNDS,"
   ],
   "test/worldmanifest.test.js": [
    "  testmeadow: { // (scripts/newworld.mjs writes this entry)",

@@ -63,7 +63,10 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
   const listed = (file, re, fn) => { const t = read(file); if (!re.test(t)) throw new Error(`${file}: cannot find ${re}`); return t.replace(re, fn); };
   const sortedAdd = (list) => `${list.split(',').map((v) => v.trim()).filter(Boolean).concat(`'${id}'`).sort().join(', ')}`;
   edits['test/worldwalk.thumbs.test.js'] = listed('test/worldwalk.thumbs.test.js', /(const NO_CARD = new Set\(\[)([^\]]*)(\]\))/, (_m, a, l, c) => `${a}${l}, '${id}'${c}`);
-  edits['test/holidaylightsdecor.test.js'] = listed('test/holidaylightsdecor.test.js', /( {4}Object\.assign\(bounds, \{\n)/, (m) => `${m}      ${id}: sq(30),\n`);
+  // that test checks each string's points against the place's bounds: the new one's come from its plan, so a resized place is checked as drawn
+  const U = id.toUpperCase();
+  const decor = listed('test/holidaylightsdecor.test.js', /( {4}Object\.assign\(bounds, \{\n)/, (m) => `${m}      ${id}: ${U}_BOUNDS,\n`);
+  edits['test/holidaylightsdecor.test.js'] = insertInside(decor, 'const { ROOFS_BOUNDS }', '\nconst { AREA_LOADERS }', `\nconst { ${U}_BOUNDS } = await import('../src/world/${id}plan.js');`, 'test/holidaylightsdecor.test.js');
   edits['test/gorgelife.test.js'] = listed('test/gorgelife.test.js', /(expect\(withLife\((?:false|true)\)\)\.toEqual\(\[)([^\]]*)(\]\))/g, (_m, a, l, c) => `${a}${sortedAdd(l)}${c}`);
   const gaps = ['catalog', 'walks', 'region', 'map', 'layout', 'land', 'icon', 'jobplaces', 'jobloader', 'picture', 'thumb'].map((k) => `${k}: DEVSWITCH('${id}')`);
   const t = read('test/worldmanifest.test.js');
