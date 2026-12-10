@@ -637,7 +637,7 @@ export function gorgeMeadow() {
     }
   }
   // the tufts: the clifftop (mostly) and the Lookout and the turn
-  const zones = [[CLIFF, CLIFFTOP, 0.8], [LOOKOUT_LEDGE, LOOKOUT_LEDGE.y0, 0.9], [TURN, TURN.y0, 1]];
+  const zones = /** @type {[typeof CLIFF, number, number][]} */ ([[CLIFF, CLIFFTOP, 0.8], [LOOKOUT_LEDGE, LOOKOUT_LEDGE.y0, 0.9], [TURN, TURN.y0, 1]]);
   const tufts = [];
   for (let i = 0; i < TUFT_TRIES; i++) {
     const u = rng(), ux = rng(), uz = rng(), us = rng(), ur = rng();
