@@ -61,7 +61,7 @@ function haloTexture() {
 
 // createWing(ctx) -> { promptAt, interact, credit, update, start, showOn, state, dispose }
 // ctx: { scene, lumi (world/crystallife.js's), progression, log, audio, tier, reducedMotion, send (optional: tells the room a show began) }
-export function createWing(/** @type {{ scene: THREE.Scene, lumi: ReturnType<typeof createLumi>, progression?: { state?: { crystal?: unknown, unlocked?: { accessories?: string[] }, equipped?: { collar?: string | null } } } | null, log?: { awardOnce: (...a: string[]) => unknown } | null, audio?: { chime?: () => void } | null, tier?: { name?: string, shadows?: boolean, rung?: number } | null, reducedMotion?: boolean, send?: (ev: object) => void }} */ ctx) {
+export function createWing(/** @type {{ scene: THREE.Scene, lumi: ReturnType<typeof createLumi>, progression?: { state?: { crystal?: unknown, unlocked?: { accessories?: string[] }, equipped?: { collar?: string | null } } } | null, log?: { awardOnce: (...a: string[]) => unknown } | null, audio?: (Exclude<Parameters<typeof humNote>[0], null | undefined> & { chime?: () => void }) | null, tier?: { name?: string, shadows?: boolean, rung?: number } | null, reducedMotion?: boolean, send?: (ev: object) => void }} */ ctx) {
   const { scene, lumi, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
   const audio = ctx.audio ?? null;

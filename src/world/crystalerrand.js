@@ -81,16 +81,16 @@ export function sparkStep(/** @type {number} */ p, /** @type {number} */ catDist
 export const sparkAt = (/** @type {number} */ p) => ({ x: SPARK.start.x + (SPARK.ring.x - SPARK.start.x) * p, z: SPARK.start.z + (SPARK.ring.z - SPARK.start.z) * p });
 
 // ---- the album ------------------------------------------------------------------------------------------------------------------------------------
-const bitsOf = (/** @type {number} */ v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) & 4095 : 0);
-export function albumCount(/** @type {number} */ bits) {
+const bitsOf = (/** @type {number | undefined} */ v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) & 4095 : 0);
+export function albumCount(/** @type {number | undefined} */ bits) {
   let n = 0;
   for (let b = bitsOf(bits); b; b &= b - 1) n++;
   return n;
 }
 // The index of the rubbing an errand pays now: the lowest bit not yet set, or -1 when the album is full.
-export function nextRubbing(/** @type {number} */ bits) {
+export function nextRubbing(/** @type {number | undefined} */ bits) {
   const b = bitsOf(bits);
   for (let i = 0; i < ALBUM_SIZE; i++) if (!(b & (1 << i))) return i;
   return -1;
 }
-export const withRubbing = (/** @type {number} */ bits, /** @type {number} */ i) => (i >= 0 && i < ALBUM_SIZE ? bitsOf(bits) | (1 << i) : bitsOf(bits));
+export const withRubbing = (/** @type {number | undefined} */ bits, /** @type {number} */ i) => (i >= 0 && i < ALBUM_SIZE ? bitsOf(bits) | (1 << i) : bitsOf(bits));
