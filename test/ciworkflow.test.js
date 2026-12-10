@@ -10,9 +10,10 @@ const deploy = read('deploy.yml');
 const runs = (yml) => [...yml.matchAll(/^\s*(?:- )?run:\s*(.+)$/gm)].map((m) => m[1].trim());
 
 describe('ci.yml (checks on pull requests)', () => {
-  it('runs on pull requests and by hand, never on a push to main', () => {
+  it('runs on pull requests, in the merge queue and by hand, never on a push to main', () => {
     const on = ci.match(/^on:\n([\s\S]*?)\n\n/m)[1];
     expect(on).toMatch(/pull_request:/);
+    expect(on).toMatch(/merge_group:/);
     expect(on).not.toMatch(/\bpush:/);
     expect(on).not.toMatch(/pull_request_target/);
   });

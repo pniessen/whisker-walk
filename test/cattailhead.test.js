@@ -6,7 +6,8 @@ import { bodyLook } from '../src/cat/catlife.js';
 import { TAIL_LIFE, BLEND } from '../src/cat/taillife.js';
 import { GLANCE, busy } from '../src/cat/headlife.js';
 import { headBoxIn } from '../src/cat/headbox.js';
-import { TAIL } from '../src/cat/torso.js';
+import { TAIL, SKULL } from '../src/cat/torso.js';
+import { whiskerPose, WHISKER } from '../src/cat/whiskerlife.js';
 
 // The tail's mood and the head's life (src/cat/taillife.js, headlife.js): look only, installed by the game at
 // start-up (catlife.js). Here the layer alone is switched on, without the idle life.
@@ -300,4 +301,85 @@ describe('the head', () => {
     }
     expect(turned(watcher().cat, 'follow', 0, 40, 1, true)).toBeLessThanOrEqual(GLANCE.maxYaw * GLANCE.soft + 1e-9);
   }, 60_000);
+});
+
+// The whiskers that pay attention (src/cat/whiskerlife.js): forward and fanned to sniff and stalk, back when scared, as built otherwise.
+describe('the whiskers pay attention (cat motion, look only)', () => {
+  const rest = (b = 'tabby') => { const cat = make(b); const w = cat.userData.parts.whiskers[0]; return { cat, w, buf: Float32Array.from(w.geometry.attributes.position.array) }; };
+  const meanZ = (p) => { let m = 0; for (let i = 0; i < p.count; i++) m += p.getZ(i); return m / p.count; };
+  const fresh = () => ({ angle: 0, scale: 1 });
+
+  it('is a pure function of (blend, t), no quiver in reduced motion, and exactly rest at 0', () => {
+    expect(whiskerPose(0, 0.37, false, fresh())).toEqual({ angle: 0, scale: 1 });
+    expect(whiskerPose(1, 0.2, false, fresh())).toEqual(whiskerPose(1, 0.2, false, fresh()));
+    const s1 = whiskerPose(1, 0.01, true, fresh()), s2 = whiskerPose(1, 0.04, true, fresh());
+    expect(s1.angle).toBe(WHISKER.sweep); expect(s2.angle).toBe(WHISKER.sweep); expect(s1.scale).toBe(WHISKER.fan);
+    let lo = 9, hi = -9;
+    for (let t = 0; t < 0.2; t += 0.005) { const q = whiskerPose(1, t, false, fresh()).angle; lo = Math.min(lo, q); hi = Math.max(hi, q); }
+    expect(hi - lo).toBeGreaterThan(0.01);
+    expect(hi).toBeLessThanOrEqual(WHISKER.sweep + WHISKER.quiver + 1e-12);
+    expect(whiskerPose(-1, 0.1, false, fresh()).angle).toBeLessThan(0);
+    expect(whiskerPose(-1, 0.1, false, fresh()).scale).toBe(1);
+  });
+
+  it.each(['nap', 'requestPet', 'idle', 'walk'])('%s keeps the whiskers exactly as built', (state) => {
+    const { cat, w, buf } = rest();
+    run(cat, state, 0, 0, 0.5);
+    expect(Array.from(w.geometry.attributes.position.array)).toEqual(Array.from(buf));
+    expect(w.scale.toArray()).toEqual([1, 1, 1]); expect(w.position.toArray()).toEqual([0, 0, 0]); expect(w.rotation.toArray().slice(0, 3)).toEqual([0, 0, 0]);
+  });
+
+  it.each(['sniff', 'stalk'])('%s sweeps forward and fans, no further than the stated angle, then returns exactly', (state) => {
+    const { cat, w, buf } = rest();
+    const t = run(cat, state, 0, 0, 0.5);
+    const p = w.geometry.attributes.position, pz = WHISKER.pivot[2];
+    let was = 0; for (let i = 0; i < p.count; i++) was += buf[i * 3 + 2];
+    expect(meanZ(p)).toBeLessThan(was / p.count);
+    expect(w.scale.x).toBeCloseTo(WHISKER.fan, 6);
+    // a turn about the pivot: each point stays at its radius and moved by at most sweep + quiver
+    for (let i = 0; i < p.count; i++) {
+      const x0 = Math.abs(buf[i * 3]), dz0 = buf[i * 3 + 2] - pz;
+      expect(Math.hypot(p.getX(i), p.getZ(i) - pz)).toBeCloseTo(Math.hypot(x0, dz0), 5);
+      if (x0 > 0.01) expect(Math.atan2(dz0, x0) - Math.atan2(p.getZ(i) - pz, Math.abs(p.getX(i)))).toBeLessThanOrEqual(WHISKER.sweep + WHISKER.quiver + 1e-5);
+    }
+    run(cat, 'idle', 0, t, 0.5);
+    expect(Array.from(p.array)).toEqual(Array.from(buf));
+    expect(w.scale.toArray()).toEqual([1, 1, 1]); expect(w.position.toArray()).toEqual([0, 0, 0]);
+  });
+
+  it('scared sweeps back without fanning; the blend takes about 0.15 s', () => {
+    const { cat, w, buf } = rest();
+    const p = w.geometry.attributes.position;
+    const t = run(cat, 'scared', 0, 0, 0.5);
+    let back = 0; for (let i = 0; i < p.count; i++) back += p.getZ(i) - buf[i * 3 + 2];
+    expect(back).toBeGreaterThan(0); expect(w.scale.x).toBe(1);
+    const c2 = make(); run(c2, 'sniff', 0, 0, 0.05);
+    expect(c2.userData.whiskerW).toBeGreaterThan(0.2); expect(c2.userData.whiskerW).toBeLessThan(0.5);
+    run(cat, 'idle', 0, t, 0.3); expect(cat.userData.whiskerW).toBe(0);
+  });
+
+  it('from behind the fan at its widest still hides behind the head, and the head is not touched', () => {
+    const { cat, w } = rest();
+    const head = cat.userData.parts.head, snap = () => [head.position.toArray(), head.rotation.toArray().slice(0, 3), head.scale.toArray()];
+    const other = make(); other.userData.parts.whiskers = []; run(other, 'sniff', 0, 0, 0.5); // the same pose, the layer switched off
+    run(cat, 'sniff', 0, 0, 0.5);
+    const p = w.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i), half = SKULL.R * SKULL.SCALE[0] * Math.sqrt(Math.max(0, 1 - (y / (SKULL.R * SKULL.SCALE[1])) ** 2));
+      expect(Math.abs(p.getX(i)) * w.scale.x, 'whisker reach at its widest').toBeLessThanOrEqual(half + 0.04);
+    }
+    expect(snap()).toEqual((() => { const h = other.userData.parts.head; return [h.position.toArray(), h.rotation.toArray().slice(0, 3), h.scale.toArray()]; })());
+  });
+
+  it('reduced motion blends but does not quiver; a simple cat is untouched; nothing is allocated per frame', () => {
+    const { cat, w } = rest();
+    const p = w.geometry.attributes.position, zs = new Set();
+    run(cat, 'sniff', 0, 0, 0.5, true, () => zs.add(p.getZ(5)));
+    expect(zs.size).toBeGreaterThan(1); // it blended in
+    const settled = p.getZ(5); run(cat, 'sniff', 0, 0.5, 0.3, true); expect(p.getZ(5)).toBe(settled); // no quiver
+    const simple = buildCat('tabby', undefined, { simple: true });
+    run(simple, 'sniff', 0, 0, 0.3); expect(simple.userData.whiskerW).toBeUndefined();
+    const arr = p.array, copy = w.userData.rest;
+    run(cat, 'sniff', 0, 1, 0.3); expect(w.userData.rest).toBe(copy); expect(p.array).toBe(arr);
+  });
 });
