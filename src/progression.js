@@ -56,6 +56,7 @@ export function createProgression(storage) {
     try {
       storage.setItem(SAVE_KEY, JSON.stringify(state));
       lastWriteFailed = false;
+      api.onSaved?.(state); // the loading screen keeps her cat's colours (src/splash/coatof.js)
     } catch (err) {
       lastWriteFailed = true;
       console.warn('Whisker Walk: could not write save', err);
@@ -134,6 +135,7 @@ export function createProgression(storage) {
   };
 
   const api = {
+    /** @type {((s: State) => void) | null} */ onSaved: null,
     get state() {
       return state;
     },
