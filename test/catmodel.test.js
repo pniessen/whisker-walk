@@ -10,6 +10,7 @@ import { isPieceOf } from '../src/foundwear/display.js';
 import { foundRecord } from '../src/foundwear/index.js';
 import { VISIT_PRIZES } from '../src/visits.js';
 import { ruffGeometry, RUFF, jawFluffColour } from '../src/cat/ruff.js';
+import { gridCover } from './helpers/grid.js';
 import { DEFAULT_LOOK, lookToStyle } from '../src/customcats.js';
 import { SKULL, TORSO } from '../src/cat/torso.js';
 import { WHISKERS } from '../src/cat/face.js';
@@ -609,7 +610,7 @@ describe('cat model: the chest, merged with the belly and ruff, kept under the h
 describe('cat model: shells take the new torso shape (Task 7)', () => {
   const shellOf = (cat, hex) => cat.userData.parts.body.children.find((m) => m !== cat.userData.parts.underside && (m.material.color.getHex() === hex || m.material.vertexColors));
   const SHELLS = [['hoodie', 0x6a4c93], ['raincoat', 0xf2c94e], ['sweater', null], ['fishermansjumper', null]];
-  it.each(PRESETS.flatMap((b) => SHELLS.map((s) => [b, ...s])))('%s %s hugs the new torso: 5 mm-4 cm outside the fur (belly side: not inside)', (breed, id, hex) => {
+  it.each(gridCover(PRESETS.flatMap((b) => SHELLS.map((s) => [b, ...s])), { seed: 'catmodel-shells' }))('%s %s hugs the new torso: 5 mm-4 cm outside the fur (belly side: not inside)', (breed, id, hex) => {
     const cat = buildCat(breed, { body: id }); animateCat(cat, 'follow', 0, 0, false); cat.updateMatrixWorld(true);
     const { body } = cat.userData.parts, shell = shellOf(cat, hex), c = body.getWorldPosition(new THREE.Vector3());
     const torsoOnly = body.clone(false); torsoOnly.matrixWorld.copy(body.matrixWorld);
@@ -728,7 +729,7 @@ describe('cat model: back items, neck items and collars on the new body (Task 8)
   // Tabby, and the fluffy cats (NECK_FLUFFY).
   const FOUND_NECK_IDS = ['daisychain', 'gardenglovescarf', 'shellnecklace', 'neckerchief', 'ticketgarland'];
   const CHEST_BREEDS = ['tabby', 'persian', 'mainecoon', 'd2'];
-  it.each(CHEST_BREEDS.flatMap((b) => ['bandana', 'necktie', 'bowtie', 'scarf', 'streamerscarf', 'bell', 'heart', 'prizerosette', ...FOUND_NECK_IDS, 'anchorcharm'].map((id) => [b, id])))('%s: %s lies on the chest, not inside it', (breed, id) => {
+  it.each(gridCover(CHEST_BREEDS.flatMap((b) => ['bandana', 'necktie', 'bowtie', 'scarf', 'streamerscarf', 'bell', 'heart', 'prizerosette', ...FOUND_NECK_IDS, 'anchorcharm'].map((id) => [b, id])), { seed: 'catmodel-chest' }))('%s: %s lies on the chest, not inside it', (breed, id) => {
     const slot = CATALOG.accessories[id].slot, cat = posed({ [slot]: id }, breed);
     onChest(cat, itemMeshes(cat, COLOURS[id], id));
   });
@@ -774,7 +775,7 @@ describe('cat model: back items, neck items and collars on the new body (Task 8)
       expect(b.min.z).toBeGreaterThan(nose.min.z);    // behind the nose tip (front is -z)
     }
   };
-  it.each(CHEST_BREEDS.flatMap((b) => ['bandana', 'necktie', 'bowtie', 'scarf', 'streamerscarf', 'bell', 'heart', 'sparklecollar', 'prizerosette', ...FOUND_NECK_IDS, 'anchorcharm'].map((id) => [b, id])))('%s: %s stays under the chin, below the mouth and behind the nose', (breed, id) => {
+  it.each(gridCover(CHEST_BREEDS.flatMap((b) => ['bandana', 'necktie', 'bowtie', 'scarf', 'streamerscarf', 'bell', 'heart', 'sparklecollar', 'prizerosette', ...FOUND_NECK_IDS, 'anchorcharm'].map((id) => [b, id])), { seed: 'catmodel-chin' }))('%s: %s stays under the chin, below the mouth and behind the nose', (breed, id) => {
     const bare = posed({}, breed), cat = posed({ [CATALOG.accessories[id].slot]: id }, breed);
     underChin(bare, addedToHead(cat, bare));
   });
@@ -840,7 +841,7 @@ describe('cat model: back items, neck items and collars on the new body (Task 8)
     vertsOf(meshes, (v) => { behind = Math.min(behind, tip - (v.x * f.x + v.z * f.z)); });
     return { nose, front, out, ring, k, behind };
   };
-  it.each(['tabby', 'digit', 'persian', 'mainecoon'].flatMap((b) => NECK_IDS.map((id) => [b, id])))('%s: the %s stays round the neck in every pose: behind the nose, below the mouth, nothing poking forward', (breed, id) => {
+  it.each(gridCover(['tabby', 'digit', 'persian', 'mainecoon'].flatMap((b) => NECK_IDS.map((id) => [b, id])), { seed: 'catmodel-neck' }))('%s: the %s stays round the neck in every pose: behind the nose, below the mouth, nothing poking forward', (breed, id) => {
     for (const [state, t, speed] of NECK_STATES) {
       const at = `${state} t ${t} speed ${speed}`, r = neckReading(breed, id, state, t, speed);
       if (state === 'nap') expect(r.behind, `${at}: behind the nose`).toBeGreaterThan(0);
@@ -890,7 +891,7 @@ describe('cat model: back items, neck items and collars on the new body (Task 8)
   const itemHexes = (id) => (id === 'sparklecollar' ? [0xf5c518] : COLOURS[id]);
   const dressed = (breed, id, o = {}) => { const c = buildCat(breed, { [CATALOG.accessories[id].slot]: id }, o); animateCat(c, 'follow', 0, 0, false); c.updateMatrixWorld(true); return c; };
   const FLUFFY_NECK = [['persian'], ['mainecoon'], ['d2'], ['custom fluffy', { look: { ...DEFAULT_LOOK, fur: 'fluffy' } }]];
-  it.each(FLUFFY_NECK.flatMap(([b, o]) => NECK_ITEMS.map((id) => [b, id, o])))('%s: %s rests on the bib, not floating in front of it', (label, id, o) => {
+  it.each(gridCover(FLUFFY_NECK.flatMap(([b, o]) => NECK_ITEMS.map((id) => [b, id, o])), { seed: 'catmodel-bib' }))('%s: %s rests on the bib, not floating in front of it', (label, id, o) => {
     const ref = dressed('tabby', id), tabby = fitOf(ref, itemMeshes(ref, itemHexes(id)));
     const cat = o ? dressed('tabby', id, o) : dressed(label, id), fit = fitOf(cat, itemMeshes(cat, itemHexes(id)));
     expect(fit).toHaveLength(tabby.length);

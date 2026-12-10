@@ -13,26 +13,35 @@ import { bake, boxTris, prismTris, freeProp, glowMesh } from './docksprops.js';
 import {
   MOTHER_AT, PUP_AT, BUG_START, BUG_COUNT, BUG_RING, BUG_HEIGHT, HALL_LOOK, LUMI_PAUSE, PUP_HOVER, MOTHER_SCALE, PUP_SCALE, LUMI_HOLD, LUMI_WAIT, PUP_HOME,
 } from './crystaldata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').WalkTarget} WalkTarget */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../../types/jobs.js').StepHandle} StepHandle */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 
-const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const castOf = (k, who) => k.cast?.actors?.get(who) ?? null;
-const flagsOf = (k, name) => k?.session?.areaData?.jobFlags?.[name] ?? null;
-const gy = (ctx, x, z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
+const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const dist2 = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const castOf = (/** @type {JobKit} */ k, /** @type {string} */ who) => k.cast?.actors?.get(who) ?? null;
+const flagsOf = (/** @type {JobKit} */ k, /** @type {string} */ name) => k?.session?.areaData?.jobFlags?.[name] ?? null;
+const gy = (/** @type {import('../../types/jobs.js').Grounded} */ ctx, /** @type {number} */ x, /** @type {number} */ z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
 
 // ---- a bat: a body and two wings, forward +x, wings along +-z --------------------------------------------------------------------------------------------------
 const WING_ROOT = 0.04; // m over the body's middle
 const WING = [[0.1, 0], [0.14, 0.35], [0.04, 0.78], [-0.04, 0.56], [-0.12, 0.7], [-0.2, 0.46], [-0.22, 0.12], [-0.12, 0]]; // (x, z) of the right wing's outline, from its root
-function wingTris(sign) {
+function wingTris(/** @type {number} */ sign) {
   const out = [];
   for (let i = 1; i < WING.length - 1; i++) out.push([[WING[0][0], 0, 0], [WING[i][0], 0, sign * WING[i][1]], [WING[i + 1][0], 0, sign * WING[i + 1][1]]]);
   return out;
 }
-function buildBat({ body, wing, ear }) {
+function buildBat(/** @type {{ body: number, wing: number, ear: number }} */ { body, wing, ear }) {
   const g = new THREE.Group();
   g.userData.noMerge = true;
   const mat = () => litMaterial(0xffffff, { vertexColors: true, flatShading: true, side: THREE.DoubleSide });
-  const mk = (parts, name) => { const m = new THREE.Mesh(bake(parts), mat()); m.name = name; m.castShadow = false; m.receiveShadow = false; m.userData.noCast = true; m.userData.noMerge = true; return m; };
+  const mk = (/** @type {import('../../types/jobs.js').MeshPart[]} */ parts, /** @type {string} */ name) => { const m = new THREE.Mesh(bake(parts), mat()); m.name = name; m.castShadow = false; m.receiveShadow = false; m.userData.noCast = true; m.userData.noMerge = true; return m; };
   g.add(mk([
     { tris: prismTris(7, 0.1, 0.34, 0.045), color: body, rot: [0, 0, Math.PI / 2], at: [-0.02, 0, 0] }, // the body, thick at the front
     { tris: prismTris(7, 0.07, 0.12), color: body, at: [0.2, 0.01, 0] }, // the head
@@ -55,7 +64,7 @@ const COLOURS = { mother: { body: 0x5a4075, wing: 0x8a68b4, ear: 0x4a3566 }, pup
 
 // opts: { role: 'mother' | 'pup', at {x, z, y?}, mode: 'hang' | 'perch' | 'fly' }. API: walkTo(p, speed) (flies, a metre or so over the floor), flyTo(p, speed) (p.y too), orbit(cx, cy, cz, r, rate) / unorbit(), call(),
 // lookAt(p), placeAt(p), hang(p), perch(p), sit().
-function makeBat(actorCtx, opts) {
+function makeBat(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts) {
   const role = opts.role === 'pup' ? 'pup' : 'mother';
   const scale = opts.scale ?? (role === 'pup' ? PUP_SCALE : MOTHER_SCALE);
   const { group: rig, right, left } = buildBat(COLOURS[role]);
@@ -73,7 +82,7 @@ function makeBat(actorCtx, opts) {
   let mode = opts.mode ?? (role === 'pup' ? 'perch' : 'hang');
   const hold = { x: p.x, y: p.y, z: p.z }; // where it hangs or perches
   let dest = /** @type {{ x: number, y?: number, z: number } | null} */ (null), speed = 2, orb = /** @type {{ cx: number, cy: number, cz: number, r: number, rate: number, a: number } | null} */ (null), heading = opts.yaw ?? (role === 'mother' ? 0 : Math.PI), t = 0, callT = 0, moving = false, open = 0, disposed = false;
-  const yawOf = (h) => h - Math.PI / 2; // the model faces +x
+  const yawOf = (/** @type {number} */ h) => h - Math.PI / 2; // the model faces +x
   const write = () => {
     const bob = reduced ? 0 : mode === 'fly' ? 0.1 * Math.sin(t * 5) : 0;
     const flap = reduced ? 0 : mode === 'fly' ? Math.sin(t * (moving || orb ? 16 : 11)) : callT > 0 ? Math.sin(t * 20) * 0.3 : 0;
@@ -92,19 +101,19 @@ function makeBat(actorCtx, opts) {
     get moving() { return moving; },
     get flying() { return mode === 'fly'; },
     get mode() { return mode; },
-    lookAt(q) { if (q && !dest && !orb) heading = Math.atan2(q.x - p.x, q.z - p.z); },
-    faceTo(q) { actor.lookAt(q); },
-    walkTo(q, s = 2) { if (mode !== 'fly' && dist2(p, q) > 0.35) mode = 'fly'; if (mode !== 'fly') return; orb = null; dest = { x: q.x, z: q.z }; speed = s; },
-    flyTo(q, s = 2.5) { mode = 'fly'; orb = null; dest = { x: q.x, y: q.y, z: q.z }; speed = s; },
-    orbit(cx, cy, cz, r, rate = 1.6) { mode = 'fly'; orb = { cx, cy, cz, r, rate, a: Math.atan2(p.z - cz, p.x - cx) }; dest = null; },
+    lookAt(/** @type {JobPoint} */ q) { if (q && !dest && !orb) heading = Math.atan2(q.x - p.x, q.z - p.z); },
+    faceTo(/** @type {JobPoint} */ q) { actor.lookAt(q); },
+    walkTo(/** @type {WalkTarget} */ q, s = 2) { if (mode !== 'fly' && dist2(p, q) > 0.35) mode = 'fly'; if (mode !== 'fly') return; orb = null; dest = { x: q.x, z: q.z }; speed = s; },
+    flyTo(/** @type {JobPoint} */ q, s = 2.5) { mode = 'fly'; orb = null; dest = { x: q.x, y: q.y, z: q.z }; speed = s; },
+    orbit(/** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ cz, /** @type {number} */ r, rate = 1.6) { mode = 'fly'; orb = { cx, cy, cz, r, rate, a: Math.atan2(p.z - cz, p.x - cx) }; dest = null; },
     unorbit() { orb = null; },
     sit() { dest = null; },
     call() { callT = 0.9; },
-    act(a) { if (a === 'call' || a === 'hop') actor.call(); },
-    hang(q) { mode = 'hang'; dest = null; orb = null; Object.assign(hold, { x: q.x, y: q.y, z: q.z }); p.set(q.x, q.y, q.z); write(); },
-    perch(q) { mode = 'perch'; dest = null; orb = null; Object.assign(hold, { x: q.x, y: q.y, z: q.z }); p.set(q.x, q.y, q.z); write(); },
-    placeAt(q) { p.set(q.x, q.y ?? p.y, q.z); dest = null; orb = null; write(); },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'call' || a === 'hop') actor.call(); },
+    hang(/** @type {JobPoint} */ q) { mode = 'hang'; dest = null; orb = null; Object.assign(hold, { x: q.x, y: q.y, z: q.z }); p.set(q.x, /** @type {number} */ (q.y), q.z); write(); },
+    perch(/** @type {JobPoint} */ q) { mode = 'perch'; dest = null; orb = null; Object.assign(hold, { x: q.x, y: q.y, z: q.z }); p.set(q.x, /** @type {number} */ (q.y), q.z); write(); },
+    placeAt(/** @type {JobPoint} */ q) { p.set(q.x, q.y ?? p.y, q.z); dest = null; orb = null; write(); },
+    update(/** @type {number} */ dt) {
       if (disposed) return;
       t += dt;
       callT = Math.max(0, callT - dt);
@@ -139,7 +148,7 @@ function makeBat(actorCtx, opts) {
 
 // ---- the drift: the cave's own glow-bugs ---------------------------------------------------------------------------------------------------------------
 // opts: { at {x, z} }. walkTo(p, speed) drifts there; hoverAt(p) holds a point (x, z, and y when given); call() is a flare (a wider, brighter ring for a moment); placeAt(p).
-function makeBugs(actorCtx, opts, k) {
+function makeBugs(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const flag = flagsOf(k, 'bugs');
   const reduced = !!actorCtx?.reducedMotion;
   const group = new THREE.Group();
@@ -161,12 +170,12 @@ function makeBugs(actorCtx, opts, k) {
     const base = hoverY ?? p.y + BUG_HEIGHT;
     const spread = flareT > 0 ? 1 + 0.9 * Math.sin((1 - flareT / 0.9) * Math.PI) : 1;
     if (stand) { group.rotation.y = reduced ? 0 : t * 0.7; stand.position.y = base - p.y; stand.scale.setScalar(spread); return; }
-    flag.on = group.visible !== false;
-    flag.n = Math.min(BUG_COUNT, flag.pts.length);
-    flag.size = 1.5 + (flareT > 0 ? 0.6 : 0);
-    for (let i = 0; i < flag.n; i++) {
-      const a = (i / flag.n) * Math.PI * 2 + (reduced ? 0 : t * 0.7), r = BUG_RING * (0.6 + 0.4 * ((i * 7) % 5) / 4) * spread;
-      const q = flag.pts[i];
+    /** @type {NonNullable<typeof flag>} */ (flag).on = group.visible !== false;
+    /** @type {NonNullable<typeof flag>} */ (flag).n = Math.min(BUG_COUNT, /** @type {NonNullable<typeof flag>} */ (flag).pts.length);
+    /** @type {NonNullable<typeof flag>} */ (flag).size = 1.5 + (flareT > 0 ? 0.6 : 0);
+    for (let i = 0; i < /** @type {NonNullable<typeof flag>} */ (flag).n; i++) {
+      const a = (i / /** @type {NonNullable<typeof flag>} */ (flag).n) * Math.PI * 2 + (reduced ? 0 : t * 0.7), r = BUG_RING * (0.6 + 0.4 * ((i * 7) % 5) / 4) * spread;
+      const q = /** @type {NonNullable<typeof flag>} */ (flag).pts[i];
       q.x = p.x + Math.cos(a) * r; q.z = p.z + Math.sin(a) * r; q.y = base + (reduced ? 0 : 0.22 * Math.sin(t * 1.3 + i * 2.1)) + 0.2 * (i % 3);
     }
   };
@@ -174,13 +183,13 @@ function makeBugs(actorCtx, opts, k) {
     group, voice: 'chime', type: 'bugs',
     get moving() { return moving; },
     lookAt() {}, faceTo() {},
-    walkTo(q, s = 1.7) { dest = { x: q.x, z: q.z }; speed = s; },
-    hoverAt(q) { dest = null; p.x = q.x; p.z = q.z; hoverY = q.y ?? null; },
+    walkTo(/** @type {WalkTarget} */ q, s = 1.7) { dest = { x: q.x, z: q.z }; speed = s; },
+    hoverAt(/** @type {JobPoint} */ q) { dest = null; p.x = q.x; p.z = q.z; hoverY = q.y ?? null; },
     sit() { dest = null; },
     call() { flareT = 0.9; },
-    act(a) { if (a === 'call' || a === 'hop') actor.call(); },
-    placeAt(q) { p.set(q.x, gy(actorCtx, q.x, q.z), q.z); dest = null; hoverY = q.y ?? null; write(); },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'call' || a === 'hop') actor.call(); },
+    placeAt(/** @type {JobPoint} */ q) { p.set(q.x, gy(actorCtx, q.x, q.z), q.z); dest = null; hoverY = q.y ?? null; write(); },
+    update(/** @type {number} */ dt) {
       if (disposed) return;
       t += dt;
       flareT = Math.max(0, flareT - dt);
@@ -201,7 +210,7 @@ function makeBugs(actorCtx, opts, k) {
 
 // ---- Lumi, driven -------------------------------------------------------------------------------------------------------------------------------------
 // No model: the cave's own Lumi is turned and made to glow through jobFlags.lumi. faceTo(p) turns her (and starts the glow); call() starts the glow; after LUMI_HOLD seconds she is hers again.
-function makeLumi(actorCtx, opts, k) {
+function makeLumi(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const flag = flagsOf(k, 'lumi');
   const reduced = !!actorCtx?.reducedMotion;
   const group = new THREE.Group();
@@ -215,11 +224,11 @@ function makeLumi(actorCtx, opts, k) {
     group, voice: 'chime', type: 'lumi',
     get holding() { return held > 0; },
     lookAt() {},
-    faceTo(q) { if (q) look = { x: q.x, z: q.z }; start(); },
-    walkTo() {}, sit() {}, call() { start(); }, act(a) { if (a === 'call' || a === 'show') actor.call(); },
-    goTo(q) { start(); held = Math.max(held, LUMI_WAIT); if (flag) flag.to = q ? { x: q.x, z: q.z } : null; }, // drifts ahead to q and waits there glowing (the world's Lumi walks; a bare scene has none)
+    faceTo(/** @type {JobPoint} */ q) { if (q) look = { x: q.x, z: q.z }; start(); },
+    walkTo() {}, sit() {}, call() { start(); }, act(/** @type {string} */ a) { if (a === 'call' || a === 'show') actor.call(); },
+    goTo(/** @type {JobPoint} */ q) { start(); held = Math.max(held, LUMI_WAIT); if (flag) flag.to = q ? { x: q.x, z: q.z } : null; }, // drifts ahead to q and waits there glowing (the world's Lumi walks; a bare scene has none)
     placeAt() {}, release,
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (disposed || !flag) return;
       t += dt;
       if (held <= 0) { if (flag.on) release(); return; }
@@ -245,8 +254,9 @@ function makeLumi(actorCtx, opts, k) {
 // 0: the mother squeaks under the arch (wings out); Lumi turns toward the dark hall and glows; the drift gathers at the hall's mouth; the pup peeps far off.
 // 1: the drift leads west (the follow mover drives it); the pup peeps from the shelf.   2: the drift settles over the pup, who peeps.   3: the pup flutters after her (the lead mover drives it), the drift round it; the mother squeaks.
 // A resumed walk starts at any step: everyone is put where that step needs them.
-const every = (f, key, dt, gap, first = 0.6) => { f[key] = (f[key] ?? first) - dt; if (f[key] > 0) return false; f[key] = gap; return true; };
-function enterMoves(k, step, h) {
+/** @template {string} K */
+const every = (/** @type {Partial<Record<K, number>>} */ f, /** @type {K} */ key, /** @type {number} */ dt, /** @type {number} */ gap, first = 0.6) => { f[key] = (f[key] ?? first) - dt; if (/** @type {number} */ (f[key]) > 0) return false; f[key] = gap; return true; };
+function enterMoves(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
   const f = { k, h, mother: castOf(k, 'mother'), pup: castOf(k, 'pup'), bugs: castOf(k, 'bugs'), lumi: castOf(k, 'lumi'), hold: 0 };
   const i = h.i;
   if (f.mother && f.mother.mode !== 'hang') f.mother.hang(MOTHER_AT);
@@ -258,7 +268,8 @@ function enterMoves(k, step, h) {
   if (i === 0) { f.lumi?.faceTo(HALL_LOOK); f.lumi?.goTo(LUMI_PAUSE); }
   return f;
 }
-function updateMoves(f, dt) {
+/** @typedef {ReturnType<typeof enterMoves> & { mc?: number; pc?: number; bc?: number }} MovesState */
+function updateMoves(/** @type {MovesState} */ f, /** @type {number} */ dt) {
   const { h, mother, pup, bugs } = f;
   const i = h.i;
   if (i > 0 && every(f, 'mc', dt, 3.2) && mother) mother.call(); // (she hangs quiet while the first step leads into the hall: her spread wings under the arch would pull the eye there)
@@ -273,7 +284,7 @@ function updateMoves(f, dt) {
 // ---- the finish scene -----------------------------------------------------------------------------------------------------------------------------------
 // The mother lets go of the arch and flutters down to the pup; they circle together over the court while the glow-bugs swirl round them and the cave chimes three bright notes, then they flutter off into the hall. Lumi glows.
 // Reduced motion: a still pose, mother and pup side by side over the court.
-function reunionEnding(ctx) {
+function reunionEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues, cast, sparkle } = ctx;
   const mother = cast?.adopt?.('mother') ?? null, pup = cast?.adopt?.('pup') ?? null, bugs = cast?.adopt?.('bugs') ?? null, lumi = cast?.adopt?.('lumi') ?? null;
   const c = { x: PUP_HOME.x, y: 2.4, z: PUP_HOME.z - 0.6 };
@@ -284,7 +295,7 @@ function reunionEnding(ctx) {
   if (reduced) { mother?.placeAt({ x: c.x - 0.7, y: c.y, z: c.z }); pup?.placeAt({ x: c.x + 0.5, y: c.y - 0.2, z: c.z }); mother?.unorbit(); pup?.unorbit(); }
   else { mother?.flyTo({ x: c.x - 0.8, y: c.y + 0.2, z: c.z }, 3); pup?.flyTo({ x: c.x + 0.6, y: c.y - 0.1, z: c.z }, 3); }
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!reduced && t > 0.9 && !off && mother && pup) { mother.orbit(c.x, c.y + 0.1, c.z, 1.0, 1.7); pup.orbit(c.x, c.y - 0.1, c.z, 0.55, -2.2); }
       if (!off && t > 2.6 && !reduced) { off = true; mother?.flyTo({ x: c.x - 9, y: 4.6, z: c.z - 4 }, 6); pup?.flyTo({ x: c.x - 9.6, y: 4.2, z: c.z - 3.4 }, 6); }

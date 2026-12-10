@@ -43,7 +43,7 @@ const move = (id) => [...T.climbs, ...T.drops, ...T.gaps, ...T.crossings].find((
 
 describe('the Rooftops job: the recipe', () => {
   it('is one job, on the Rooftops, in the place registry, with the id the pick wants', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['roofs-pigeon', 'roofs-kite', 'roofs-chimneys']);
+    expect(RECIPES.map((r) => r.id)).toEqual(['roofs-pigeon', 'roofs-kite', 'roofs-chimneys', 'roofs-long-leap']);
     expect(JOB.place).toBe('roofs');
     expect(RECIPES_BY_PLACE.roofs).toBe(RECIPES);
     expect(typeof PLACE_LOADERS.roofs).toBe('function');
@@ -70,6 +70,25 @@ describe('the Rooftops job: the recipe', () => {
     expect(fx.filter(([, f]) => f === 'shaft')).toEqual([]);
     expect(fx.filter(([, f]) => f === 'stairglow')).toEqual([[2, 'stairglow']]);
     for (const st of JOB.steps) expect(st.beacon.shaft).toBeUndefined();
+  });
+  it('clarity: the guide stays lit as it leads to the tower, the belfry chick beckons, the way home is pointed out', () => {
+    const [, follow, reach, lead] = JOB.steps;
+    expect(follow.fx).toContain('spot'); // a column rides the guide to the tower's first ring
+    expect(D.TOWER_PATH.at(-1)).toEqual(D.TOWER_FOOT);
+    expect(D.TOWER_FOOT.y).toBeCloseTo(12.6, 5); // the first ring
+    expect(d2(D.TOWER_FOOT, D.CHICK_START)).toBeLessThan(2.5); // guide and chick are in one view
+    expect(reach.fx).toContain('beckon');
+    expect(reach.beacon.beckon).toBe('chick');
+    expect(reach.beacon.actor).toMatchObject({ who: 'chick', act: 'call' });
+    expect(lead.fx).toContain('wisp');
+    expect(lead.beacon.path[0]).toMatchObject({ x: D.CHICK_START.x, z: D.CHICK_START.z });
+    expect(lead.beacon.path.at(-1)).toMatchObject({ x: D.GUIDE_LOFT.x, z: D.GUIDE_LOFT.z }); // from the chick toward the pigeon loft
+  });
+  it('clarity: a chick hops as it cheeps, a guide only bobs', async () => {
+    const { makePigeon } = await import('../src/jobs/places/roofsacts.js');
+    const hops = (look) => { const a = makePigeon({ scene: { add() {} } }, { look, at: { x: 0, y: 0, z: 0 } }, null); a.call(); a.update(0.1); const y = a.group.children[0].position.y; a.dispose(); return y; };
+    expect(hops('chick')).toBeGreaterThan(0.05);
+    expect(hops('guide')).toBeLessThan(0.05);
   });
   it('needs no skill: no step names one', () => { expect(JOB.needs).toBeUndefined(); });
   it('each handoff is within sight (or hearing, with a sound) of where the last step ended', () => {
