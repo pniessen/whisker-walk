@@ -39,11 +39,9 @@ export const smooth = (u) => u * u * (3 - 2 * u);
 export const clamp01 = (u) => Math.max(0, Math.min(1, u));
 export const yawToward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI;
 
-/**
- * The staging for one controller. `c` reads its live state (getters; `act` is
- * also written here, as the beat begins) and carries the fixed parts.
- * @param {Object} c
- */
+// The staging for one controller. `c` reads its live state (getters; `act` is
+// also written here, as the beat begins) and carries the fixed parts.
+/** @param {Object} c */
 export function createStager(c) {
   const { intruders, fx, audio, actions, scars, reducedMotion, ground, T, onMyLevel, onLevelOf } = c;
   const flow = /** @type {{ flow?: typeof import('../ui/flowfightui.js').FLOW }} */ (c).flow; // ?flow=1 only
@@ -306,14 +304,11 @@ export function createStager(c) {
 /** @typedef {{ x: number, z: number }} XZ */
 /** @typedef {{ cat: { position: XZ, rotation: { y: number } }, fightPose?: unknown, fightGait?: number }} WalkCat */
 
-/**
- * The walk-over: my cat's run to the held intruder, before the rounds. `c`
- * reads the controller's live state (getters) and carries the fixed parts.
- * @param {{ actions: boolean, runSpeed: number, ground: (x: number, z: number) => boolean,
- *   canStep: (ax: number, az: number, bx: number, bz: number) => boolean, terrain: unknown,
- *   fightReach: typeof import('./clanfight.js').fightReach, reachYFor: typeof import('./clanfight.js').reachYFor,
- *   beginRounds: (s: WalkCat) => void, foeAt: XZ, dims: { me: object, it: object } }} c
- */
+/** @typedef {{ actions: boolean, runSpeed: number, ground: (x: number, z: number) => boolean, canStep: (ax: number, az: number, bx: number, bz: number) => boolean, terrain: unknown, fightReach: typeof import('./clanfight.js').fightReach, reachYFor: typeof import('./clanfight.js').reachYFor, beginRounds: (s: WalkCat) => void, foeAt: XZ, dims: { me: object, it: object } }} WalkOverDeps */
+
+// The walk-over: my cat's run to the held intruder, before the rounds. `c`
+// reads the controller's live state (getters) and carries the fixed parts.
+/** @param {WalkOverDeps} c */
 export function createWalkOver(c) {
   const { actions, runSpeed, ground, canStep, terrain, fightReach, reachYFor, beginRounds } = c;
   let walkT = 0;

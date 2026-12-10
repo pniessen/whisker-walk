@@ -55,11 +55,8 @@ function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /*
   if (crowd.length) scene.style?.declutter?.(crowd);
 }
 
-/**
- * The map's own events: pointers, the wheel and the right button go through the gesture reader (gestures.js) to `apply`.
- * @param {HTMLElement} view @param {ReturnType<typeof createGestures>} gestures
- * @param {(list: import('./gestures.js').Intent[]) => void} apply @param {() => boolean} canWheel
- */
+// The map's own events: pointers, the wheel and the right button go through the gesture reader (gestures.js) to `apply`.
+/** @param {HTMLElement} view @param {ReturnType<typeof createGestures>} gestures @param {(list: import('./gestures.js').Intent[]) => void} apply @param {() => boolean} canWheel */
 function listenView(view, gestures, apply, canWheel) {
   const point = (/** @type {PointerEvent} */ ev) => { const r = view.getBoundingClientRect(); return { id: ev.pointerId, x: ev.clientX - r.left, y: ev.clientY - r.top, type: ev.pointerType, button: ev.button }; };
   const onStop = (/** @type {Event} */ ev) => !!(/** @type {Element | null} */ (ev.target))?.closest?.('[data-wwm-stop]');
@@ -77,10 +74,9 @@ function listenView(view, gestures, apply, canWheel) {
   view.addEventListener('contextmenu', (ev) => ev.preventDefault()); // the right button looks around
 }
 
-/**
- * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string,
- *   createScene?: typeof createWorldScene, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document }} deps
- */
+/** @typedef {{ state: State, catalog: typeof CATALOG, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => ReturnType<typeof buildCat>, picture?: (id: string) => string, createScene?: typeof createWorldScene, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document }} WalkMapDeps */
+
+/** @param {WalkMapDeps} deps */
 export function createWalkMap(deps) {
   const doc = deps.doc ?? document;
   const raf = deps.raf ?? ((cb) => requestAnimationFrame(cb));
@@ -384,12 +380,12 @@ export function heroCat(/** @type {State} */ state, /** @type {typeof CATALOG} *
   return buildCat(m.hero.breed, Object.fromEntries(m.slots.map((x) => [x.slot, x.itemId])), m.hero.look ? { look: m.hero.look } : undefined);
 }
 
-/**
- * The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
- * frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
- * @param {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean,
- *   style?: () => string, sound?: (kind: string) => void }} o the map's style ('board': board-game, else today's) and a sound to play
- */
+/** @typedef {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean, style?: () => string, sound?: (kind: string) => void }} DoorDeps */
+
+// The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
+// frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
+// `style` is the map's style ('board': board-game, else today's) and `sound` plays a sound.
+/** @param {DoorDeps} o */
 export function createDoor({ root, getState, getIsTouch, reduced, live, style, sound }) {
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
@@ -404,7 +400,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, s
       const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene });
+        map = createWalkMap({ state: /** @type {State} */ (getState()), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene });
         map.attach(at);
       };
       // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)

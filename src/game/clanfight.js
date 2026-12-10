@@ -406,14 +406,8 @@ function roundBeat(e, actions, reducedMotion, preludeTime, flow) {
 
 // The end of a fight that was won or lost. `c` reads the controller's live
 // state (getters) and carries the fixed parts.
-/**
- * @param {{ intruders: { flee(v: unknown): void, release(v: unknown, id: string): void }, log: { awardOnce(type: string, key: string, text: string): unknown },
- *   hud: { toast(text: string): void }, locks: Map<unknown, { away: boolean, until: number }>, now: () => number, playerId: string,
- *   words: { award?(name: string): { type: string, key: string, text: string }, won?(name: string, clan: string): string, lost?(name: string, scarred: boolean): string } | null,
- *   actions: boolean, scars: boolean, onWon: (r: { visit: unknown, castId: string | null, site: unknown, together: boolean }) => void, onLost: (r: { site: unknown }) => void,
- *   sendDone: (fled: boolean) => void, endFight: () => void,
- *   visit: unknown, foe: { name: string, clan: string } | null, castId: string | null, lastRound: FightRound | null, lastWonRound: FightRound | null }} c
- */
+/** @typedef {{ intruders: { flee(v: unknown): void, release(v: unknown, id: string): void }, log: { awardOnce(type: string, key: string, text: string): unknown }, hud: { toast(text: string): void }, locks: Map<unknown, { away: boolean, until: number }>, now: () => number, playerId: string, words: { award?(name: string): { type: string, key: string, text: string }, won?(name: string, clan: string): string, lost?(name: string, scarred: boolean): string } | null, actions: boolean, scars: boolean, onWon: (r: { visit: unknown, castId: string | null, site: unknown, together: boolean }) => void, onLost: (r: { site: unknown }) => void, sendDone: (fled: boolean) => void, endFight: () => void, visit: unknown, foe: { name: string, clan: string } | null, castId: string | null, lastRound: FightRound | null, lastWonRound: FightRound | null }} FinishDeps */
+/** @param {FinishDeps} c */
 function createFinish(c) {
   const { intruders, log, hud, locks, now, playerId, words, actions, scars, onWon, onLost, sendDone, endFight } = c;
 
