@@ -4,6 +4,7 @@
 import { setBodyLook, setStretchEase } from './animator.js';
 import { stretchEase } from './stretchease.js';
 import { scaredEase } from './scaredease.js';
+import { napEase, napRoot } from './napease.js';
 import { purrFlutter } from './purrflutter.js';
 import { installIdleLife } from './idlelife.js';
 import { headLife } from './headlife.js';
@@ -14,6 +15,7 @@ import { sitMove } from './sitdown.js';
 
 /** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
 export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
+  napRoot(cat, state); // the nap's settle: the tail's root, once the body has carried it (cat/napease.js)
   swimLook(cat, state, t, moveSpeed, reducedMotion); // before the tail's mood, which blends what it is given
   headLife(cat, state, t, moveSpeed, reducedMotion); // first: whom she looks at says whether the tail greets
   tailLife(cat, state, t, moveSpeed, reducedMotion);
@@ -24,5 +26,5 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
 export function installCatLife() {
   installIdleLife();
   setBodyLook(bodyLook);
-  setStretchEase((cat, state, bt, reducedMotion) => { stretchEase(cat, state, bt, reducedMotion); scaredEase(cat, state, bt, reducedMotion); purrFlutter(cat, bt, reducedMotion); }); // the wake-up stretch, the startle and the purr's flutter share the animator's one ease hook
+  setStretchEase((cat, state, bt, reducedMotion) => { stretchEase(cat, state, bt, reducedMotion); scaredEase(cat, state, bt, reducedMotion); napEase(cat, state, bt, reducedMotion); purrFlutter(cat, bt, reducedMotion); }); // the wake-up stretch, the startle, the nap's settle and (last, over the settled chest) the purr's flutter share the animator's one ease hook
 }
