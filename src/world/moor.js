@@ -299,10 +299,10 @@ export const MOOR_KEEP_CLEAR = Object.freeze([
 // all its numbers whether or not it is kept, so moving one clearance never
 // reshuffles the rest. Spots are rounded to the centimetre so they are clean
 // data (they end up in colliders and perches).
-const r2 = (v) => Math.round(v * 100) / 100;
+const r2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 // Distance from (x, z) to an axis-aligned rectangle (0 inside it).
-const rectDist = (d, x, z) => Math.hypot(
+const rectDist = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ d, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(
   Math.max(d.minX - x, 0, x - d.maxX), Math.max(d.minZ - z, 0, z - d.maxZ));
 const DECKS = [LOG_BRIDGE, STEPPING_STONES];
 // For the dressing (moordress.js): the same records, no value changes.
@@ -312,11 +312,13 @@ export const MOOR_RIVER_MOUTH = RIVER_MOUTH;
 export const MOOR_CHAIN_ROCKS = CHAIN_ROCKS;
 // The waters with their decks taken away: a deck is dry for a cat, but it is
 // still a river for a tree or a reed.
+/** @typedef {{ x: number, z: number, scale: number }} Tree */
+/** @typedef {{ seed: string, cell: number, jitter: number, keep: number, cap: number, water: number, deck: number, path: number, clear: number, spawn: number, tor: number, trunk: number }} Rule */
 const UNDECKED = MOOR_WATERS.map((w) => ({ ...w, decks: [] }));
 // How far (x, z) is from the nearest water's edge, decks ignored.
-const waterDist = (x, z) => Math.min(...UNDECKED.map((w) => b.waterGap(w, x, z)));
-const inBounds = (x, z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
-const pathDist = (x, z) => Math.min(...MOOR_PATHS.map((seg) => segDist(x, z, ...seg)));
+const waterDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...UNDECKED.map((w) => b.waterGap(w, x, z)));
+const inBounds = (/** @type {number} */ x, /** @type {number} */ z) => x >= BOUNDS.minX && x <= BOUNDS.maxX && z >= BOUNDS.minZ && z <= BOUNDS.maxZ;
+const pathDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...MOOR_PATHS.map((seg) => segDist(x, z, ...seg)));
 // The trail over the Pines border (owner answer 4 of the border-crossings
 // plan): a 2 m deer track from the border at (-50, -11), between the two
 // border pines, east past the POI at (-30, -14) to the bridge path's west end
@@ -343,9 +345,9 @@ export const TRAIL_W = 2;
 // moves. (A bed after a removed one can be drawn as a different cushion
 // shape, as the shapes are dealt down the list; its position stays.)
 const TRAILS = [...MOOR_TRAIL, ...MOOR_GORGE_TRAIL];
-const trailClear = (x, z, d) => TRAILS.every((seg) => segDist(x, z, ...seg) >= d);
+const trailClear = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ d) => TRAILS.every((seg) => segDist(x, z, ...seg) >= d);
 const BED_TRAIL_CLEAR = TRAIL_W / 2 + 0.8; // the paths' 2.3 m rule less 0.5 m
-const clearOf = (x, z, d) => MOOR_KEEP_CLEAR.every(([px, pz]) => Math.hypot(x - px, z - pz) >= d);
+const clearOf = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ d) => MOOR_KEEP_CLEAR.every(([px, pz]) => Math.hypot(x - px, z - pz) >= d);
 
 // Where a tree may stand. Its clearance from a path's centreline grows with
 // its canopy: the path's half-width, then the canopy's reach, then half a
@@ -353,7 +355,7 @@ const clearOf = (x, z, d) => MOOR_KEEP_CLEAR.every(([px, pz]) => Math.hypot(x - 
 // canopy. The crossings stay open to see from the paths and the banks, nothing
 // a kid looks for stands under a canopy, each tor keeps room to walk round
 // and climb, and the old hawthorn stands alone.
-function treeFits(x, z, reach) {
+function treeFits(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ reach) {
   if (!inBounds(x, z)) return false;
   if (waterDist(x, z) < 3) return false;
   if (DECKS.some((d) => rectDist(d, x, z) < 4)) return false;
@@ -373,9 +375,9 @@ const PINES = { seed: 'moor-pines', xs: [-47, -42], zs: [-36, -30, -24, -18, -12
 const THORN_REACH = 1.6; // builder.tree's canopy, per unit of scale
 const PINE_REACH = 1.3; // builder.pine's lowest cone, per unit of scale
 function placedTrees() {
-  const thorns = [];
-  const pines = [];
-  const apart = (list, x, z, d) => list.every((t) => Math.hypot(x - t.x, z - t.z) >= d);
+  const thorns = /** @type {Tree[]} */ ([]);
+  const pines = /** @type {Tree[]} */ ([]);
+  const apart = (/** @type {Tree[]} */ list, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ d) => list.every((t) => Math.hypot(x - t.x, z - t.z) >= d);
 
   const T = THORNS;
   let rng = mulberry32(seedFromCode(T.seed));
@@ -411,7 +413,7 @@ function placedTrees() {
 // the finished lists, so no cap or spacing check changes.
 export function moorTrees() {
   const { thorns, pines } = placedTrees();
-  const open = (reach) => (t) => trailClear(t.x, t.z, TRAIL_W / 2 + reach * t.scale + 0.5);
+  const open = (/** @type {number} */ reach) => (/** @type {Tree} */ t) => trailClear(t.x, t.z, TRAIL_W / 2 + reach * t.scale + 0.5);
   return { thorns: thorns.filter(open(THORN_REACH)), pines: pines.filter(open(PINE_REACH)) };
 }
 
@@ -439,7 +441,7 @@ const HEATHER = { seed: 'moor-heather', cell: 2.6, jitter: 0.9, keep: 0.5, cap: 
   water: 1.0, deck: 3, path: 2.3, clear: 3, spawn: 4, tor: 0.6, trunk: 1.0 };
 const GORSE = { seed: 'moor-gorse', cell: 11, jitter: 3, keep: 0.5, cap: 30,
   water: 2.5, deck: 7, path: 3.8, clear: 4.5, spawn: 7, tor: 1.5, trunk: 1.6 };
-function bedFits(x, z, rule, trees) {
+function bedFits(/** @type {number} */ x, /** @type {number} */ z, /** @type {Rule} */ rule, /** @type {Tree[]} */ trees) {
   if (!inBounds(x, z)) return false;
   if (waterDist(x, z) < rule.water) return false;
   if (DECKS.some((d) => rectDist(d, x, z) < rule.deck)) return false;
@@ -449,7 +451,7 @@ function bedFits(x, z, rule, trees) {
   if (TORS.some((t) => Math.hypot(x - t.x, z - t.z) < t.r + rule.tor)) return false;
   return trees.every((t) => Math.hypot(x - t.x, z - t.z) >= rule.trunk * t.scale);
 }
-function scatter(rule) {
+function scatter(/** @type {Rule} */ rule) {
   const rng = mulberry32(seedFromCode(rule.seed));
   const trees = trunks();
   const spots = [];
@@ -472,8 +474,8 @@ export const moorGorse = () => scatter(GORSE);
 // onto, and none on a path or a place a kid looks for.
 const REED_STEP = 2.5;
 export function moorReeds() {
-  const spots = [];
-  const add = (x, z) => {
+  const spots = /** @type {{ x: number, z: number }[]} */ ([]);
+  const add = (/** @type {number} */ x, /** @type {number} */ z) => {
     if (!inBounds(x, z)) return;
     if (b.inWater(UNDECKED, x, z)) return;
     if (DECKS.some((d) => x > d.minX - 1.5 && x < d.maxX + 1.5 && z > d.minZ - 1.5 && z < d.maxZ + 1.5)) return;
@@ -526,7 +528,7 @@ function critterSpawns() {
 // end of a walk, so a module-level cache would hand the next walk a disposed
 // one.
 const BOULDER_GREY = 0x9a9aa2;
-function greyBoulder(x, z, material) {
+function greyBoulder(/** @type {number} */ x, /** @type {number} */ z, /** @type {THREE.Material} */ material) {
   const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), material);
   m.position.set(x, 0.3, z);
   return m;
@@ -563,14 +565,14 @@ function grownMoor() {
 // of them stand in the strip): they stay whole.
 export function moorDressItems() {
   return [
-    ...moorGrass().map((g) => ({ x: g.x, z: g.z, r: 0.35 })),
-    ...moorClitter().map((c) => ({ x: c.x, z: c.z, r: c.r })),
-    ...moorBoulders().map((o) => ({ x: o.x, z: o.z, r: o.r })),
-    ...moorShoreStones().map((o) => ({ x: o.x, z: o.z, r: o.r })),
+    ...moorGrass().map((/** @type {{ x: number, z: number }} */ g) => ({ x: g.x, z: g.z, r: 0.35 })),
+    ...moorClitter().map((/** @type {{ x: number, z: number, r: number }} */ c) => ({ x: c.x, z: c.z, r: c.r })),
+    ...moorBoulders().map((/** @type {{ x: number, z: number, r: number }} */ o) => ({ x: o.x, z: o.z, r: o.r })),
+    ...moorShoreStones().map((/** @type {{ x: number, z: number, r: number }} */ o) => ({ x: o.x, z: o.z, r: o.r })),
   ];
 }
 
-export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
+export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const G = growOn() ? grownMoor() : null;
   const waters = G ? G.waters : MOOR_WATERS;
   const bounds = G ? G.bounds : BOUNDS;
@@ -582,8 +584,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   scene.add(groundMesh);
   scene.add(b.horizonBand(G ? G.horizon : MOOR_HORIZON));
 
-  const colliders = [];
-  const addC = (x, z, r) => colliders.push({ x, z, r });
+  const colliders = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
+  const addC = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => colliders.push({ x, z, r });
   const perches = [];
   const shaded = /** @type {THREE.Object3D[]} */ ([]); // what stands on the ground and wears the clouds' shade (moorshade.js)
 
@@ -678,8 +680,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // Bigger areas: with the switch on, each is tagged to be drawn only near
   // the cat (world/streamcore.js); built, placed and collided all the same.
   const { thorns, pines } = moorTrees();
-  const scatterTrees = [];
-  const plantTree = (g) => { scene.add(g); scatterTrees.push(g); };
+  const scatterTrees = /** @type {THREE.Object3D[]} */ ([]);
+  const plantTree = (/** @type {THREE.Object3D} */ g) => { scene.add(g); scatterTrees.push(g); };
   for (const { x, z, scale } of thorns) {
     plantTree(b.tree(x, z, scale, { wind }));
     addC(x, z, r2(0.5 * scale));

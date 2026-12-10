@@ -5,7 +5,9 @@ import { PLACE_STORIES } from './list.js';
 import { cleanRecord } from './save.js';
 import { longDryOn } from '../longdryflag.js';
 import { raftOn } from '../raftflag.js';
+import { teaselOn } from '../teaselflag.js';
 import { roundupOn } from '../roundupflag.js';
+import { pocketOn } from '../pocketflag.js';
 import { longDryPageLines } from './longdry/nextwords.js';
 import { words } from '../wordset.js';
 import { escapeHtml } from '../escapehtml.js';
@@ -37,7 +39,7 @@ export function storyPagesHtml(stories, rows = PLACE_STORIES, /** @type {string 
   const cards = Object.entries(rows).map(([place, { journal, record }]) => {
     // (the Long Dry's page is there, empty, as soon as its switch is on, and not at all with it off)
     const rec = record === 'longdry' ? (longDryOn() ? stories?.[record] ?? cleanRecord({}) : null) : stories?.[record ?? place];
-    const line = journal && rec && (place !== 'seaside' || raftOn()) && (place !== 'farm' || roundupOn()) ? journal.line(rec, words().CLAN_SUFFIX.toLowerCase()) : null;
+    const line = journal && rec && (place !== 'seaside' || raftOn()) && (place !== 'greenhouse' || teaselOn()) && (place !== 'farm' || roundupOn()) && (place !== 'snowville' || pocketOn()) ? journal.line(rec, words().CLAN_SUFFIX.toLowerCase()) : null;
     const more = record === 'longdry' && line ? longDryPageLines({ clanPick: { mine }, placeStories: stories ?? {} }) : [];
     if (journal?.book && line && rec) return bookHtml(journal.book, rec, journal.emoji, say(journal.title), line);
     return journal && line ? `<div class="journal-card spotted story-page"${more.length ? ' style="grid-column:1/-1"' : ''}>

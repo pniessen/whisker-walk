@@ -152,7 +152,7 @@
       ],
       "nameKey": "CATALOG.areas.greenhouse.name",
       "region": "urban",
-      "storyPlace": false,
+      "storyPlace": true,
       "storyRecord": "greenhouse",
       "walksKey": "greenhouse"
     },
@@ -454,8 +454,8 @@
       ],
       "nameKey": "CATALOG.areas.snowville.name",
       "region": "other",
-      "storyPlace": false,
-      "storyRecord": null,
+      "storyPlace": true,
+      "storyRecord": "snowville",
       "walksKey": "snowville"
     },
 
