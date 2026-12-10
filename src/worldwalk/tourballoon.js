@@ -1,25 +1,25 @@
 // The balloon on the walk-around world map (src/worldwalk/features.js loads it with ?tour=1): it floats at its spot, one mesh, with
 // its name over it as a button (Tab, the pad, a finger or the mouse) that opens the stop card.
 import { tourSeam } from '../tourflag.js';
-import { SCALE } from '../worldwalk/graph.js';
-import { groundH } from '../worldwalk/terrain.js';
-import { buildBalloon } from './balloon.js';
-import { MAP_SPOT } from './stops.js';
-import { tourWords } from './words.js';
+import { SCALE } from './graph.js';
+import { groundH } from './terrain.js';
+import { buildBalloon } from '../tour/balloon.js';
+import { MAP_SPOT } from '../tour/stops.js';
+import { tourWords } from '../tour/words.js';
 
 const SIZE = 2.3; // the map's landmarks are about 9 units tall; the balloon is 4.6 before this
 const FLOAT = 5;
 
 /** Where it floats. The board's table is not laid out in map units, so there it hangs by the Fairground's space. */
-export function mapSpot(/** @type {Pick<import('../worldwalk/sceneapi.js').WorldSceneApi, 'style' | 'anchorOf'>} */ scene) {
+export function mapSpot(/** @type {Pick<import('./sceneapi.js').WorldSceneApi, 'style' | 'anchorOf'>} */ scene) {
   const fair = scene.style ? scene.anchorOf('fair') : null;
   if (fair) return { x: fair.x - 6, z: fair.z - 6, h: fair.h + FLOAT };
   const x = MAP_SPOT.x * SCALE, z = MAP_SPOT.y * SCALE;
   return { x, z, h: groundH(x, z) + FLOAT };
 }
 
-/** @returns {import('../worldwalk/features.js').Feature} */
-export function createTourBalloon(/** @type {import('../worldwalk/features.js').FeatureCtx} */ ctx, build = buildBalloon) {
+/** @returns {import('./features.js').Feature} */
+export function createTourBalloon(/** @type {import('./features.js').FeatureCtx} */ ctx, build = buildBalloon) {
   const balloon = build();
   const at = mapSpot(ctx.scene);
   balloon.mesh.position.set(at.x, at.h, at.z);

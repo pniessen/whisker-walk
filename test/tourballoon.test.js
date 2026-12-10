@@ -10,7 +10,7 @@ import { buildBalloon } from '../src/tour/balloon.js';
 import { openCard, flight, markMap, FLIGHT_MS, FADE_MS } from '../src/tour/ui.js';
 import { HOME_NEAR, DROP_SECS } from '../src/tour/land.js';
 import { install } from '../src/tour/index.js';
-import { createTourBalloon } from '../src/tour/mapfeature.js';
+import { createTourBalloon } from '../src/worldwalk/tourballoon.js';
 import { featureLoaders } from '../src/worldwalk/features.js';
 import { AREA_LOADERS } from '../src/world/areas.js';
 import { bus } from '../src/events.js';

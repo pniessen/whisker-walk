@@ -13,7 +13,7 @@ const PAD_X = 2;
 /** @typedef {{ update(dt: number, t: number, ...rest: unknown[]): void, dispose(): void }} Life */
 /**
  * @param {{ session: { areaLife: unknown, scene: { add(o: import('three').Object3D): unknown }, cat: { visible: boolean, position: { x: number, z: number } },
- *     areaData: { colliders?: { x: number, z: number, r: number }[] }, prompt?: unknown },
+ *     areaData: { colliders?: { x: number, z: number, r: number }[] }, ground?: { y(x: number, z: number): number }, prompt?: unknown },
  *   stop: import('./stops.js').Stop, words: ReturnType<typeof import('./words.js').tourWords>, doc: Document, reduced: boolean,
  *   toast: (line: string) => void, engaged: () => boolean, onHome: () => void, build?: typeof buildBalloon }} o
  */
@@ -21,7 +21,8 @@ export function landBalloon({ session, stop, words, doc, reduced, toast, engaged
   const win = /** @type {Window & typeof globalThis} */ (doc.defaultView ?? globalThis);
   const balloon = build();
   const { x, z } = stop.balloon;
-  balloon.mesh.position.set(x, 0, z);
+  const floor = session.ground?.y(x, z) ?? 0;
+  balloon.mesh.position.set(x, floor, z);
   session.scene.add(balloon.mesh);
   session.areaData.colliders?.push({ x, z, r: 0.75 });
   const button = make(doc, 'button', { type: 'button', id: 'tour-home' }, 'position:absolute;left:50%;bottom:24%;transform:translateX(-50%);z-index:5;display:none;pointer-events:auto;font:inherit;font-weight:800;font-size:1.1em;border:0;border-radius:999px;padding:14px 22px;min-height:48px;white-space:nowrap;background:#ffe3a3;color:#33261c;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer', words.home);
@@ -41,7 +42,7 @@ export function landBalloon({ session, stop, words, doc, reduced, toast, engaged
   function arrive() {
     landed = true;
     session.cat.visible = true;
-    balloon.mesh.position.y = 0;
+    balloon.mesh.position.y = floor;
     toast(words.arrive);
     bus.emit('tour:arrived', { stopId: stop.id, areaId: stop.areaId }); // the Postcard Album's seam (a later slice listens)
   }
@@ -51,11 +52,11 @@ export function landBalloon({ session, stop, words, doc, reduced, toast, engaged
     if (!landed) {
       const k = reduced ? 1 : Math.min(1, clock / DROP_SECS);
       session.cat.visible = false; // still in the basket
-      balloon.mesh.position.y = DROP_M * (1 - k) ** 2;
+      balloon.mesh.position.y = floor + DROP_M * (1 - k) ** 2;
       if (k >= 1) arrive();
       return;
     }
-    if (!reduced) { balloon.mesh.position.y = 0.03 * (1 + Math.sin(clock * 1.6)); balloon.mesh.rotation.z = 0.012 * Math.sin(clock * 0.9); }
+    if (!reduced) { balloon.mesh.position.y = floor + 0.03 * (1 + Math.sin(clock * 1.6)); balloon.mesh.rotation.z = 0.012 * Math.sin(clock * 0.9); }
     const near = Math.hypot(session.cat.position.x - x, session.cat.position.z - z) <= HOME_NEAR;
     if (near !== offered) { offered = near; button.style.display = near ? 'block' : 'none'; }
     const pad = padDown();

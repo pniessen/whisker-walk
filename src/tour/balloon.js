@@ -80,9 +80,8 @@ export function buildBalloon() {
       }
     }
     const cat = buildCat('calico', {}, { simple: true }); // the rig's light build: the map has a triangle ceiling
-    cat.position.set(0, 0.34, 0.12);
     cat.rotation.y = Math.PI; // the rig looks toward -z
-    parts.push(...bakeCat(cat));
+    parts.push(...bakeCat(cat).map((g) => g.translate(0, 0.34, 0.12))); // up into the basket
     // the satchel on one side, its flap, a letter peeping out, and the strap over the back
     parts.push(box(0.1, 0.24, 0.3, 0.24, 0.66, 0.06, LEATHER), box(0.12, 0.09, 0.32, 0.245, 0.76, 0.06, RIM), box(0.02, 0.1, 0.18, 0.25, 0.83, 0.06, 0xfdfaf0), box(0.46, 0.035, 0.07, 0, 0.86, 0.06, LEATHER));
     const geometry = /** @type {THREE.BufferGeometry} */ (mergeGeometries(parts));
