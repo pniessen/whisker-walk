@@ -53,7 +53,8 @@ describe('the frozen Legacy save', () => {
     expect(p.state.movedFromLegacy).toBe(true);
     expect(missingLeaves(withoutEdition(FIXTURE), plain(p.state))).toEqual([]);
     for (const key of ['points', 'lifetimePoints', 'golden', 'journal', 'outfits', 'customCats', 'unlocked', 'walks', 'colony', 'area', 'equipped', 'streak', 'keptOffers']) {
-      expect(plain(p.state)[key], key).toEqual(FIXTURE[key]);
+      const later = key === 'walks' ? { ...FIXTURE.walks, hollow: 0, bonebrook: 0, lakefen: 0 } : FIXTURE[key]; // (save format 11 reserved three places, uncounted)
+      expect(plain(p.state)[key], key).toEqual(later);
     }
   });
 

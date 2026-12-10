@@ -30,7 +30,7 @@ not part of this command (see `--promote` below). The first world made this way 
 - `--gate`: `tele:<host>:<walks>` (a gate place, free, drawn once walked, like the Reef) or `road:<host>:<walks>:<price>` (a street place, like the Farm).
 - It writes the catalog row (the name is the plan's `<ID>_NAME`), the region, map place, land colour, icon, manifest and editions rows, the coop comment, and the test lists that name places. `?<id>=1` keeps working.
 - **It changes nothing in the save**, so the id must already be reserved in `src/reservedplaces.js` (`hollow`, `bonebrook`, `lakefen`: save format 11). Its story goes in `placeStories`, never a new per-world key. A fourth id is a save-format step of its own.
-- **Still by hand** (it prints them): the road or teleport ends, the card picture and thumb, jobs, a story row, yarn spots and finds. The full suite walks every catalog place, so it names what is missing; do those in the same pull request, and read `test/editions.test.js` and the owner's rules before merging.
+- **Still by hand** (it prints them): the road or teleport ends, the card picture and thumb, jobs, a story row, yarn spots and finds. The full suite walks every catalog place, so it names what is missing, and some tests pin the places on the map by count or by words (homebase.map, dressingroom, placecard, traversalwiring, the series-words fixtures, the world's own contract test); do those in the same pull request, and read `test/editions.test.js` and the owner's rules before merging.
 
 Tests: `test/newworld.test.js` promotes a throwaway world in memory and compares `test/fixtures/newworld-promote-golden.json` (regenerate with `--promote testmeadow --write-golden`).
 

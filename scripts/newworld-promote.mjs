@@ -30,7 +30,7 @@ function layout(text) {
  * @param {(path: string) => string} read @param {(path: string) => boolean} exists
  * @returns {{ edits: Record<string, string>, creates: Record<string, string> }}
  */
-export function promote({ id, region, map, gate, icon = '🐾', land = '#b9dc8f' }, read, exists) {
+export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc8f' }, read, exists) {
   const rows = JSON.parse(read('features/worlds.json')).worlds;
   const row = rows.find((r) => r.id === id);
   if (!row) throw new Error(`'${id}' is not a world yet: make it first (--id ${id} --name "...")`);
@@ -100,7 +100,7 @@ export const nextSteps = (/** @type {string} */ id, /** @type {string} */ gate) 
 
 /** The throwaway world the golden file and the tests promote: made by the first command, its id reserved in memory only. Never written to the repo. */
 export const FIXTURE = Object.freeze({ id: 'testmeadow', name: 'Test Meadow', desc: 'Test Meadow (a fixture world)' });
-export const FIXTURE_OPTS = Object.freeze({ id: 'testmeadow', region: 'suburban', map: '120,330', gate: 'tele:farm:2', icon: '🌼', land: '#cfe3a0' });
+export const FIXTURE_OPTS = Object.freeze({ id: 'testmeadow', region: 'suburban', map: '100,90', gate: 'tele:farm:2', icon: '🌼', land: '#cfe3a0' });
 /** @param {(path: string) => string} read @param {(path: string) => boolean} exists */
 export function fixtureTree(read, exists) {
   const reserved = read('src/reservedplaces.js').replace(/(RESERVED_PLACE_IDS = Object\.freeze\(\[[^\]]*)(\]\))/, `$1, '${FIXTURE.id}'$2`);
