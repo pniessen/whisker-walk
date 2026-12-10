@@ -275,7 +275,7 @@ describe('main.js wiring', () => {
     expect(bus).toContain("bus.on('purr', ({ seconds }) => haptics.purr(seconds));");
     expect(bus).toContain("bus.on('purr:end', () => haptics.stopPurr());");
     for (const f of ['game/avatar.js', 'game/interactions.js', 'game/clanfight.js', 'game/clanfightstage.js', 'game/walk.js']) {
-      expect(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), f).not.toMatch(/\bhaptics\.(play|purr|stopPurr|setEnabled)\(|haptics\.js'/);
+      expect(f === 'game/walk.js' ? readSource(`src/${f}`) : readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), f).not.toMatch(/\bhaptics\.(play|purr|stopPurr|setEnabled)\(|haptics\.js'/);
     }
   });
   it('the purr stops on pause, at the end of the walk, and when the page is hidden', () => {

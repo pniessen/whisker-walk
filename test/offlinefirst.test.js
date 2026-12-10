@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { memoryStorage } from './helpers/storage.js';
-import { neutralise, readHome } from './helpers/readsrc.js';
+import { neutralise, readHome, readSource, WALK_FACTORIES } from './helpers/readsrc.js';
 
 // Offline first (2026-11-16): a device that has not been put online makes no
 // request and creates no Supabase client; a device that has behaves as before.
@@ -608,7 +608,7 @@ describe('the nearby search (the app, the local network) waits for the gate', ()
 describe('where the network can start', () => {
   const read = (p) => neutralise(readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8'));
   it('the walk reaches the database only through the gated handle', () => {
-    const walk = read('game/walk.js');
+    const walk = readSource('src/game/walk.js'); // with the modules split out of it put back
     // spawnGhosts moved to game/walkghosts.js (engineering review F); the same pin, read there
     const ghosts = read('game/walkghosts.js');
     const a = ghosts.indexOf('async function spawnGhosts(');
@@ -670,7 +670,8 @@ describe('where the network can start', () => {
   it('only cloudsync.js and rooms.js can make a cloud or a transport, and only net.js a client', () => {
     const files = ['main.js', 'boot/walkframe.js', 'boot/frameloop.js', 'boot/overlayclicks.js', 'boot/backwiring.js', 'boot/colonynews.js', 'boot/devicelogs.js', 'boot/pagelife.js', 'boot/rendersetup.js', 'boot/tvwiring.js', 'boot/wiring.js', 'game/walk.js', 'game/walkghosts.js', 'game/netevents.js', 'game/networld.js', 'game/interactions.js', 'game/colonysync.js', 'game/colonypush.js', 'game/colonypick.js', 'game/colonyactions.js', 'game/colonywords.js',
       'game/onlinedelete.js', 'game/homebasecloud.js', 'ui/homebase.js', 'ui/homebasestate.js', 'ui/homeflair.js', 'ui/homecolony.js', 'ui/homecloudsheets.js', 'ui/homesettingsview.js', 'ui/homecards.js', 'ui/homenearby.js', 'ui/homemoments.js', 'ui/homenav.js', 'ui/homemenu.js', 'ui/homerender.js', 'game/nearby.js', 'game/session.js',
-      'ui/catlogin.js', 'ui/catloginwords.js', 'ui/freshcat.js', 'ui/freshcatwords.js', 'catcodes.js', 'randomindex.js', 'savecode.js', 'game/hop.js']; // (cat login M3: the sheet and the code words reach the cloud only through the sync handed to them)
+      'ui/catlogin.js', 'ui/catloginwords.js', 'ui/freshcat.js', 'ui/freshcatwords.js', 'catcodes.js', 'randomindex.js', 'savecode.js', 'game/hop.js', // (cat login M3: the sheet and the code words reach the cloud only through the sync handed to them)
+      ...[...WALK_FACTORIES, 'walkstartextras'].map((n) => `game/${n}.js`)];
     for (const f of files) {
       expect(read(f), f).not.toMatch(/createLiveCloud|createSupabaseTransport|getSupabaseClient|@supabase\/supabase-js/);
     }

@@ -109,7 +109,7 @@ describe('the hook on the walk', () => {
     expect(NO_FAIR).toBeTypeOf('object');
     expect(Object.isFrozen(NO_FAIR)).toBe(true);
     expect(NO_FAIR.groundSpot()).toBeNull();
-    for (const f of ['src/game/walk.js', 'src/main.js', 'src/fairlive.js', 'src/game/interactions.js', 'src/game/avatar.js']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/moonrover/);
+    for (const f of ['src/game/walk.js', 'src/main.js', 'src/fairlive.js', 'src/game/interactions.js', 'src/game/avatar.js']) expect(f === 'src/game/walk.js' ? readSource(f) : readFileSync(f, 'utf8'), f).not.toMatch(/moonrover/);
   });
 });
 
