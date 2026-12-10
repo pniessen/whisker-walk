@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import { rollTreats, trailPoints, createScent } from '../src/scent.js';
 
 const POIS = [{ x: 10, z: 0 }, { x: -10, z: 10 }, { x: 0, z: -20 }];

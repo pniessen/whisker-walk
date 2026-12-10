@@ -25,26 +25,27 @@ const GLASS = 0x8fd0d6;
 const PARCHMENT = 0xe8dcb4;
 const SAIL = 0xd9cfb4;
 
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const cyl = (rt, rb, h, seg = 6) => new THREE.CylinderGeometry(rt, rb, h, seg, 1);
+const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
+const cyl = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, seg = 6) => new THREE.CylinderGeometry(rt, rb, h, seg, 1);
 // REF-3 paid for its triangles by leaving out faces nothing can see. A box's faces by number: 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z.
-const cut = (g, ...faces) => { g.setIndex(Array.from(g.index.array).filter((_, i) => !faces.includes(Math.floor(i / 6)))); return g; };
-const noBase = (g, seg) => { g.setIndex(Array.from(g.index.array).slice(0, -seg * 3)); return g; }; // a capped cylinder without its underside
+const cut = (/** @type {import('three').BufferGeometry} */ g, /** @type {number[]} */ ...faces) => { g.setIndex(Array.from(/** @type {import('three').BufferAttribute} */ (g.index).array).filter((_, i) => !faces.includes(Math.floor(i / 6)))); return g; };
+const noBase = (/** @type {import('three').BufferGeometry} */ g, /** @type {number} */ seg) => { g.setIndex(Array.from(/** @type {import('three').BufferAttribute} */ (g.index).array).slice(0, -seg * 3)); return g; }; // a capped cylinder without its underside
 const TILT = Math.atan(W.WRECK.rise); // about x: a +z end tilts down, the deck's slope
 
-export function drawWreck(kit, M, K) {
+/** @typedef {{ put: (bucket: string, mat: unknown, geo: import('three').BufferGeometry, opts?: { noCast?: boolean }) => unknown }} WreckKit */
+export function drawWreck(/** @type {WreckKit} */ kit, /** @type {{ paint: unknown }} */ M, /** @type {{ paint: (geo: import('three').BufferGeometry, hex: number) => import('three').BufferGeometry, COL: { coral: number[] }, THREE: typeof import('three'), low?: boolean }} */ K) {
   const { paint, COL } = K;
   THREE = K.THREE;
   const X = W.WRECK.x; const Z = W.WRECK.z;
-  const put = (geo, hex, opts) => kit.put('paint', M.paint, paint(geo, hex), opts);
+  /** @type {(geo: import('three').BufferGeometry, hex: number, opts?: { noCast?: boolean }) => unknown} */ const put = (geo, hex, opts) => kit.put('paint', M.paint, paint(geo, hex), opts);
   // a box standing between two heights over a point of sand, turned about the vertical
-  const wall = (u, v, len, depth, y0, y1, hex, ry = 0, opts, hidden = [3]) => put(cut(box(len, y1 - y0, depth), ...hidden).rotateY(ry) /* (3: the foot, sunk in the sand) */.translate(X + u, (y0 + y1) / 2, Z + v), hex, opts);
-  const low = (u, v) => reefBaseY(X + u, Z + v) - 0.35; // a wall's foot, sunk into the sand
-  const railTop = (v) => reefBaseY(X, Z + v) + W.deckPlane(v) + W.WRECK.rail; // the rail over the tilted deck at that side (the dune's own rise is small)
+  /** @type {(u: number, v: number, len: number, depth: number, y0: number, y1: number, hex: number, ry?: number, opts?: { noCast?: boolean }, hidden?: number[]) => unknown} */ const wall = (u, v, len, depth, y0, y1, hex, ry = 0, opts, hidden = [3]) => put(cut(box(len, y1 - y0, depth), ...hidden).rotateY(ry) /* (3: the foot, sunk in the sand) */.translate(X + u, (y0 + y1) / 2, Z + v), hex, opts);
+  const low = (/** @type {number} */ u, /** @type {number} */ v) => reefBaseY(X + u, Z + v) - 0.35; // a wall's foot, sunk into the sand
+  const railTop = (/** @type {number} */ v) => reefBaseY(X, Z + v) + W.deckPlane(v) + W.WRECK.rail; // the rail over the tilted deck at that side (the dune's own rise is small)
   const roofY = W.cabinCeilY();
 
   // ---- the two sides, stern to the fore wall ---------------------------------------------------------------------------------
-  const plankTone = (i) => (i % 2 ? WOOD : WOOD_WORN);
+  const plankTone = (/** @type {number} */ i) => (i % 2 ? WOOD : WOOD_WORN);
   for (let i = 0, u = -7.7; u < 3.5; i++, u += 1.0) {
     const len = Math.min(1.04, 3.5 - u + 0.02);
     const mid = u + len / 2;
@@ -115,7 +116,7 @@ export function drawWreck(kit, M, K) {
   for (const c of W.CANNONS) {
     const p = W.wreckPoint(c.u, c.v);
     const y = reefY(p.x, p.z);
-    const gun = (geo, hex, opts) => put(geo.rotateX(TILT).translate(p.x, y + 0.02, p.z), hex, opts);
+    /** @type {(geo: import('three').BufferGeometry, hex: number, opts?: { noCast?: boolean }) => unknown} */ const gun = (geo, hex, opts) => put(geo.rotateX(TILT).translate(p.x, y + 0.02, p.z), hex, opts);
     gun(cyl(0.16, 0.2, 1.5, 7).rotateX(Math.PI / 2).translate(0, 0.36, 0), IRON);
     gun(box(0.62, 0.18, 1.0).translate(0, 0.16, 0.1), WOOD_DARK);
     for (const s of [-1, 1]) gun(cyl(0.22, 0.22, 0.08, 8).rotateZ(Math.PI / 2).translate(s * 0.34, 0.22, 0.1), WOOD, { noCast: true });
@@ -164,11 +165,11 @@ export function drawWreck(kit, M, K) {
 
 // The old brass diving suit, standing empty on the sand: lead boots, canvas legs, arms and a body, a brass corselet with a ring of bolts, a brass helmet with a
 // round porthole visor and two small side portholes, a coiled air hose. Decor only (no find, no spot): a collider keeps a cat from walking through it.
-export function drawSuit(kit, M, paint) {
+export function drawSuit(/** @type {WreckKit} */ kit, /** @type {{ paint: unknown }} */ M, /** @type {(geo: import('three').BufferGeometry, hex: number) => import('three').BufferGeometry} */ paint) {
   // (THREE is set by drawWreck, which calls this)
   const S = W.BRASS_SUIT;
   const gy = reefBaseY(S.x, S.z);
-  const put = (geo, hex, opts) => kit.put('paint', M.paint, paint(geo.rotateZ(0.06).rotateY(S.yaw).translate(S.x, gy, S.z), hex), opts);
+  /** @type {(geo: import('three').BufferGeometry, hex: number, opts?: { noCast?: boolean }) => unknown} */ const put = (geo, hex, opts) => kit.put('paint', M.paint, paint(geo.rotateZ(0.06).rotateY(S.yaw).translate(S.x, gy, S.z), hex), opts);
   for (const s of [-1, 1]) {
     put(box(0.22, 0.14, 0.4).translate(s * 0.14, 0.07, 0.05), LEAD); // boots
     put(cyl(0.085, 0.1, 0.62, 6).translate(s * 0.14, 0.45, 0), CANVAS); // legs

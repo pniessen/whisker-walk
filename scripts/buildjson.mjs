@@ -165,6 +165,9 @@ export const STAGED_AREAS = Object.freeze([
     ['moonstation', 'station', ['src/world/moonstagestation.js']], // the Old Relay Station (wing E): fetched last, in the background; the landing never waits for it
     ['moonlate', 'late', ['src/world/moonlate.js']], // the late arrivals' own code (draw, fade, wake): fetched with the walk's start, only while a stage is still on its way
   ] },
+  { id: 'hollow', label: 'hollow stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['hollowb', 'b', ['src/world/hollowstageb.js']], // the orchard, the pumpkin patch, the scarecrow and the burrow (the landing holds the ground, the paths and the tree ring)
+  ] },
 ]);
 /** A staged place's stage entry modules, { [stage name]: [files] }, in the shape areaDownloads and lazyProblems take. */
 export const stageEntryModules = (area) => Object.fromEntries(area.stages.map(([name, , files]) => [name, Object.freeze([...files])]));
@@ -240,6 +243,28 @@ export function boardmapDownloads(manifest) {
   const map = new Set(walkmapDownloads(manifest));
   const files = new Set((areaDownloads(manifest, BOARDMAP_ENTRY_MODULES).boardmap ?? []).filter((f) => !map.has(f)));
   for (const m of BOARDMAP_ENTRY_MODULES.boardmap) for (const c of manifest[m]?.css ?? []) if (!map.has(c)) files.add(c);
+  return [...files];
+}
+
+// The living world map (wave 2; src/worldwalk/features.js fetches them, each its own lazy chunk on top of the map's): the extras
+// fetched after the map's first picture, the gate reveal, and the Board's table map. Their own ceilings.
+export const MAPLIFE_ENTRY_MODULES = { maplife: ['src/worldwalk/life/index.js'] };
+export const MAPLIFE_GZIP_CEILING_KB = 14;
+export const MAPREVEAL_ENTRY_MODULES = { mapreveal: ['src/worldwalk/reveal.js'] };
+export const MAPREVEAL_GZIP_CEILING_KB = 4;
+export const MAPTABLE_ENTRY_MODULES = { maptable: ['src/worldwalk/table/index.js'] };
+export const MAPTABLE_GZIP_CEILING_KB = 8;
+
+// The map's picture card and the flags' state (src/worldwalk/card.js): asked for as the map is first shown, its own lazy chunk so the
+// map's own stays under its ceiling. About 4 kB: the card and its stylesheet (2 kB) and the list of jobs it reads "all done" from (2 kB).
+export const MAPCARD_ENTRY_MODULES = { mapcard: ['src/worldwalk/card.js'] };
+export const MAPCARD_GZIP_CEILING_KB = 6;
+
+/** The files an extra of the world map downloads on top of start-up and the map's chunk (and of `has`): scripts and stylesheet. */
+export function mapExtraDownloads(manifest, entryModules, has = []) {
+  const there = new Set([...walkmapDownloads(manifest), ...has]);
+  const files = new Set(Object.values(areaDownloads(manifest, entryModules)).flat().filter((f) => !there.has(f)));
+  for (const m of Object.values(entryModules).flat()) for (const c of manifest[m]?.css ?? []) if (!there.has(c)) files.add(c);
   return [...files];
 }
 
@@ -333,7 +358,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   writeFileSync(join(dir, 'build.json'), JSON.stringify(buildInfo()) + '\n');
   console.log(`wrote ${dir}/build.json`);
   const manifest = JSON.parse(readFileSync(join(dir, '.vite', 'manifest.json'), 'utf8'));
-  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, WALKMAP_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
+  const problems = [...lazyProblems(manifest), ...lazyProblems(manifest, TV_ENTRY_MODULES), ...lazyProblems(manifest, WALKMAP_ENTRY_MODULES), ...lazyProblems(manifest, MAPLIFE_ENTRY_MODULES), ...lazyProblems(manifest, MAPCARD_ENTRY_MODULES), ...lazyProblems(manifest, MAPREVEAL_ENTRY_MODULES), ...lazyProblems(manifest, MAPTABLE_ENTRY_MODULES), ...lazyProblems(manifest, CAT_ENTRY_MODULES), ...lazyProblems(manifest, FRESH_ENTRY_MODULES), ...lazyProblems(manifest, COOP_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_PLACE_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_CUES_ENTRY_MODULES), ...lazyProblems(manifest, JOBS_RUN_ENTRY_MODULES), ...lazyProblems(manifest, WALK_ENTRY_MODULES), ...lazyProblems(manifest, TELE_ENTRY_MODULES), ...lazyProblems(manifest, TRIAL_ENTRY_MODULES), ...lazyProblems(manifest, STORY_ENTRY_MODULES)];
   problems.push(...wordProblems(dir));
   const start = startupFiles(manifest);
   const startBytes = start.reduce((n, f) => n + gzipOf(dir, f), 0);
@@ -370,6 +395,17 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const boardmapKb = boardmapDownloads(manifest).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ 'board map': boardmapKb }, BOARDMAP_GZIP_CEILING_KB));
   console.log(`  board map     ${boardmapKb.toFixed(1)} kB gzipped (ceiling ${BOARDMAP_GZIP_CEILING_KB} kB)`);
+  const lifeFiles = mapExtraDownloads(manifest, MAPLIFE_ENTRY_MODULES);
+  for (const [label, files, ceiling] of ([
+    ['map life', lifeFiles, MAPLIFE_GZIP_CEILING_KB],
+    ['map reveal', mapExtraDownloads(manifest, MAPREVEAL_ENTRY_MODULES, lifeFiles), MAPREVEAL_GZIP_CEILING_KB], // (it is fetched by the living map)
+    ['map table', mapExtraDownloads(manifest, MAPTABLE_ENTRY_MODULES), MAPTABLE_GZIP_CEILING_KB],
+    ['map card', mapExtraDownloads(manifest, MAPCARD_ENTRY_MODULES), MAPCARD_GZIP_CEILING_KB],
+  ])) {
+    const v = files.reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
+    problems.push(...areaSizeProblems({ [label]: v }, ceiling));
+    console.log(`  ${label.padEnd(13)} ${v.toFixed(1)} kB gzipped (ceiling ${ceiling} kB)`);
+  }
   const coopKb = (areaDownloads(manifest, COOP_ENTRY_MODULES).coop ?? []).reduce((n, f) => n + gzipOf(dir, f), 0) / 1000;
   problems.push(...areaSizeProblems({ coop: coopKb }, COOP_GZIP_CEILING_KB));
   console.log(`  coop chunk    ${coopKb.toFixed(1)} kB gzipped (ceiling ${COOP_GZIP_CEILING_KB} kB)`);

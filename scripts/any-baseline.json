@@ -1,5 +1,5 @@
 {
-  "total": 603,
+  "total": 598,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -168,7 +168,6 @@
     "src/world/crystalgrow.js": 1,
     "src/world/crystalparts.js": 1,
     "src/world/crystalplan.js": 2,
-    "src/world/crystalseason.js": 1,
     "src/world/crystalsound.js": 1,
     "src/world/crystalstory.js": 1,
     "src/world/crystalvoice.js": 2,
@@ -272,7 +271,6 @@
     "src/world/narrows.js": 1,
     "src/world/oldhousefront.js": 1,
     "src/world/park.js": 1,
-    "src/world/parkbeauty.js": 1,
     "src/world/pathribbon.js": 2,
     "src/world/pines.js": 2,
     "src/world/pinesnorth.js": 2,
@@ -280,7 +278,6 @@
     "src/world/plants.js": 5,
     "src/world/reefbeauty4.js": 1,
     "src/world/reefbeauty5.js": 2,
-    "src/world/reefdecor.js": 2,
     "src/world/reeflabparts.js": 2,
     "src/world/reefstory.js": 1,
     "src/world/reefwreck.js": 1,
@@ -305,7 +302,6 @@
     "src/world/snowvilleskislive.js": 4,
     "src/world/snowvillesledlive.js": 3,
     "src/world/snowvillestory.js": 1,
-    "src/world/snowvillevista.js": 1,
     "src/world/telegate.js": 2,
     "src/world/traversalyard.js": 1,
     "src/world/treehousefest.js": 1,

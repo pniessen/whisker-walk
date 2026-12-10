@@ -38,7 +38,7 @@ import { crystalShortcut, crystalDeepOn } from '../crystalflag.js';
 import { startTrials } from './trialhook.js';
 import { startPlaceStory, withPlaceStory } from '../placestory/hook.js';
 import { snowvilleShortcut } from '../snowvilleflag.js';
-import { jungleShortcut } from '../jungleflag.js';
+import { jungleShortcut } from '../jungleflag.js'; import { devWorldShortcut } from '../devworlds.js';
 import { placePace } from '../placephysics.js';
 import { birthdayDue, BDAY_AREA, birthdayCatName, noteCandlesBlown, bdayCountsWalk } from '../birthday.js';
 import { clearSpot } from '../world/spots.js';
@@ -63,7 +63,7 @@ import { pickOnCrossing, viaPlan, walkOnMove, GATE_MOMENT_MS, gateMomentHtml, ne
 import { placeName, effectiveArea } from '../edition.js';
 import { homeWelcome } from '../clanhomes.js';
 import { phrase } from '../clanphrases.js';
-import { newWalkSeed, newClearSeed, resumeWelcome } from './walkresume.js';
+import { newWalkSeed, newClearSeed, resumeWelcome, walkEarned } from './walkresume.js';
 import { lessonFor } from './guidewalk.js';
 import { setTextureTier } from '../render/textures.js';
 import { setCrowdStride } from '../cat/stride.js';
@@ -264,7 +264,7 @@ export function createWalkLifecycle({
     if (greenhouseShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'greenhouse' });
     if (moonShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'moon' }); // ?moon=1: a solo walk on the Moon
     if (crystalShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'crystal' }); // ?crystal=1: a solo walk in the Crystal Cave
-    if (snowvilleShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'snowville' }); // ?snowville=1: a solo walk in Snowville
+    const devWorld = getPendingRoom() ? null : devWorldShortcut(); if (devWorld) return startWalkWhenReady({ duskMode, areaOverride: devWorld }); if (snowvilleShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'snowville' }); // ?snowville=1: a solo walk in Snowville; ?hollow=1 and the other dev-switch worlds (src/devworlds.js)
     if (jungleShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'jungle' }); // ?jungle=1: a solo walk in the Jungle lodge
     if (reefShortcut() && !getPendingRoom()) return startWalkWhenReady({ duskMode, areaOverride: 'reef' }); // ?reef=1: a solo walk under the sea
     // Her birthday (src/birthday.js): while the Gathering waits, a solo
@@ -711,7 +711,7 @@ export function createWalkLifecycle({
     if (decorMod) {
       try { session.holidayFinds = decorMod.holidayFinds(scene, { areaId, pick: settings.get('holidayDecor'), seed: roomSeed ?? soloSeed, isDen, lessonKind: lessonPlan?.kind ?? null, ground, reducedMotion, onNear: () => audio.findChime?.(), owned: progression.state.unlocked.accessories, monthly: progression.state.monthly }); } catch (err) { note('area', err); }
     }
-
+    session.fightButtons = settings.get('fightButtons'); // read by the fights built just below
     const [clanHome, myBorderIds, occluders, ownedMovesNow, picks] = setupIntruders(
       active, areaData, areaId, audio, camera, cat, clanWalkable, createClanFight, createFightUi, createStripTiles, decals, ground, hud, isDen, log,
       myScarKey, onScarsChanged, pace, pid, player, progression, reducedMotion, renderer, scene, session, walkStamp, wind,
@@ -827,7 +827,7 @@ export function createWalkLifecycle({
     pushProfileNow(); // refresh the public profile (rank/equip may have changed) while a petName exists
 
     // compute summary numbers while the session is still live
-    const earned = progression.state.points - session.startPoints;
+    const earned = walkEarned(progression.state, session); // paws earned, never minus what she spent (a den shop buy)
     // Den walks carry no goals (session.goals is null there) — the summary
     // below hides the goals stat entirely rather than show "0/3".
     const goalsDone = session.goals ? session.goals.goals.filter((g) => g.done).length : 0;
