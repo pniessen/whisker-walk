@@ -531,6 +531,23 @@
     },
 
     {
+      "budget": "staged",
+      "flag": null,
+      "gate": null,
+      "id": "venice",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/venice.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    },
+
+    {
       "budget": "area",
       "flag": null,
       "gate": null,
