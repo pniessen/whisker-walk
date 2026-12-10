@@ -65,7 +65,7 @@ export const morphoProgress = (/** @type {number} */ p) => (p < 0.33 || p > 0.5 
 export function morphoAt(u, t) { return { x: -16 + 36 * u, z: P.LOG_BRIDGE.z - 1.5 + 1.6 * Math.sin(u * 9), y: 1.2 + 0.4 * Math.sin(u * 13) + 0.12 * Math.sin(t * 2.1), a: sst(u / 0.08) * sst((1 - u) / 0.08) }; }
 
 // ---- the sprite cells (drawn once on the atlas by junglebeauty13.js) -------------------------------------------------------------------------------------------
-/** @param {{ at: (cell: number, draw: () => void) => void, ell: (x: number, y: number, rx: number, ry: number, color: string, rot?: number) => void, poly: (pts: number[][], color: string) => void, blob?: (cx: number, cy: number, r: number, col: string, a: number) => void, line: (a: number[], b: number[], color: string, width?: number) => void, x: CanvasRenderingContext2D }} h */
+/** @param {{ at: (cell: number, draw: () => void) => void, ell: (x: number, y: number, rx: number, ry: number, color: string, rot?: number) => void, poly: (pts: number[][], color: string) => void, blob?: (cx: number, cy: number, r: number, col: string, a: number) => void, line: (a: number[], b: number[], color: string, width: number) => void, x: CanvasRenderingContext2D }} h */
 export function drawCells17(h) {
   const { at, ell, poly, line, x } = h;
   at(CELL17.gecko, () => {

@@ -22,9 +22,9 @@ export const STACK_GAP = 1.2; // m: the least between two floors over one anothe
 const rectsOverlap = (a, b) => a.minX < b.maxX - 1e-9 && b.minX < a.maxX - 1e-9 && a.minZ < b.maxZ - 1e-9 && b.minZ < a.maxZ - 1e-9;
 // The underside of every room, and of every stretch of a stair, that stands over a lower room, as the ceilings of the
 // rooms under it (ground.js ceil: the camera under a floor stays under it; the cave view under it too).
-/** @typedef {{ x0: number, z0: number, x1: number, z1: number, from: number, to: number, width: number }} PlanStair */
-/** @typedef {{ stack: { gap?: number, climb?: number }, rooms: (PlanRect & { level: number })[], stairs: PlanStair[], maxGrade?: number }} StackPlan */
-/** @param {StackPlan} plan @param {(level: number) => number} levelY @param {(st: PlanStair) => PlanRect} stairRect */
+/** @typedef {{ id: string, x0: number, z0: number, x1: number, z1: number, from: string, to: string, width: number }} PlanStair */
+/** @typedef {{ stack: { gap?: number, climb?: number }, rooms: (PlanRect & { level: string })[], stairs: PlanStair[], maxGrade?: number }} StackPlan */
+/** @param {StackPlan} plan @param {(level: string) => number} levelY @param {(st: PlanStair) => PlanRect} stairRect */
 export function stackCeilings(plan, levelY, stairRect) {
   const gap = plan.stack.gap ?? STACK_GAP;
   /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y: number }[]} */
@@ -57,10 +57,10 @@ export function stackCeilings(plan, levelY, stairRect) {
 }
 
 // The ground spec's opt-in rows (a plan's own stair cap; floors stacked over one another): ground.js `maxGrade` and `stack`.
-/** @param {StackPlan} plan @param {{ base: number, strips: { x0: number, z0: number, x1: number, z1: number, width: number, y?: number, y0?: number, y1?: number }[], camera: boolean, levelY: (level: number) => number, stairRect: (st: PlanStair) => PlanRect }} o */
+/** @param {Omit<StackPlan, 'stack'> & { stack?: StackPlan['stack'] | null }} plan @param {{ base: number, strips: object[], camera: boolean, levelY: (level: string) => number, stairRect: (st: PlanStair) => PlanRect }} o */
 export function optGroundSpec(plan, { base, strips, camera, levelY, stairRect }) {
   return {
-    base, strips, discs: [], ceilings: plan.stack ? stackCeilings(plan, levelY, stairRect) : [],
+    base, strips: /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y?: number, y0?: number, y1?: number }[]} */ (strips), discs: [], ceilings: plan.stack ? stackCeilings(/** @type {StackPlan} */ (plan), levelY, stairRect) : [],
     ...(plan.maxGrade !== undefined ? { maxGrade: plan.maxGrade } : null),
     ...(plan.stack ? { stack: { climb: plan.stack.climb, cell: stackCell(plan), camera } } : null),
   };
@@ -69,7 +69,7 @@ export function optGroundSpec(plan, { base, strips, camera, levelY, stairRect })
 // Stacked plans: each collider row also says the heights of her floor it holds her from (housestack.js). A wall standing over a
 // lower room starts at its own base (the lower room's own walls hold the lower cat); one with nothing under it stands on its
 // skirt down to the lawn (from -Infinity: the lawn cat meets it). It ends 0.3 m under its top.
-/** @param {StackPlan} plan @param {(level: number) => number} levelY */
+/** @param {StackPlan} plan @param {(level: string) => number} levelY */
 export function stackSpan(plan, levelY) {
   return (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ base, /** @type {number} */ top) => {
     const under = plan.rooms.some((r) => levelY(r.level) <= base - STACK_GAP && x >= r.minX - 0.35 && x <= r.maxX + 0.35 && z >= r.minZ - 0.35 && z <= r.maxZ + 0.35);
@@ -80,7 +80,7 @@ export function stackSpan(plan, levelY) {
 // surface there) holds her only FLIGHT_CLEAR under that surface: else, a body's width short of the top, her floor is still
 // under the wall's own cap and the wall she is climbing over stops her (the stacked house's flight up over a lower room's wall).
 export const FLIGHT_CLEAR = 0.45; // m: more than a body's reach (0.54 m) times the steepest plan grade (0.7)
-/** @param {StackPlan} plan @param {(level: number) => number} levelY @param {number} x @param {number} z @param {number} top */
+/** @param {StackPlan} plan @param {(level: string) => number} levelY @param {number} x @param {number} z @param {number} top */
 function flightCap(plan, levelY, x, z, top) {
   let cap = Infinity;
   for (const s of plan.stairs ?? []) {
