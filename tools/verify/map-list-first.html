@@ -15,6 +15,7 @@ figure{margin:0}figcaption{margin:0 0 8px;font-weight:700}
 // Change place, before (the List button opened) and after (?maplist=first): the real list, bar and css over a plain stand-in for the 3-D picture.
 // Needs `npm run dev`. Pictures: node scripts/record-page.mjs --url http://localhost:5173/tools/verify/map-list-first.html --size 860x680 --shots sheet
 await import('/src/worldwalk/worldwalk.css');
+await import('/src/worldwalk/card.css');
 const { CATALOG } = await import('/src/progression.js');
 const { walkMapModel } = await import('/src/worldwalk/model.js');
 const { listHtml, barHtml } = await import('/src/worldwalk/views.js');

@@ -34,8 +34,6 @@
 .wwm-list-head { position: relative; display: flex; align-items: center; min-height: 56px; padding: 0 60px 0 14px; }
 .wwm-list-head h3 { margin: 0; font-size: 1.1rem; }
 .wwm-list ul { flex: 1 1 auto; overflow-y: auto; margin: 0; padding: 0 8px 8px; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; align-content: start; }
-.wwm-lastplace { margin: 0 8px 8px; min-height: 56px; padding: 8px 16px; border-radius: 14px; border: 0; background: #f2c230; color: #2a2118; font: inherit; font-weight: 800; cursor: pointer; }
-.wwm-lastplace:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .wwm-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1.5px solid #3d4a63; background: rgba(61, 74, 99, .35); color: #f1e0c2; font: inherit; text-align: left; cursor: pointer; }
 .wwm-row.here { border-color: #f2c230; }
 .wwm-row.shut { opacity: .78; }
