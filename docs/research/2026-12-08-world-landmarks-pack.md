@@ -6,6 +6,15 @@ Status: research and design proposal, 2026-12-08. Docs only: nothing built or wa
 estimates. **Facts about real places are from my general knowledge and must be checked against a reliable source before they go on any
 postcard; legal remarks (image rights, trademarks, heritage rules) are recollection, not advice: a lawyer decides.**
 
+## 0. Added 2026-12-10: slickrock arches (Utah-inspired, "The Stone Windows")
+
+The owner asked for an Arches-inspired area on 2026-12-10; the full design is `docs/superpowers/specs/2026-12-10-arches-design.md`. The place card, in this pack's format:
+- **Cat does:** walks the tops of long sandstone fins, hops the narrow gaps and squeezes the slots, then sits on a worn stone so an arch frames the sun or the moon. Verbs: **fin walk** (Rooftops' hop rules) and **the frame**.
+- **Local lead:** *Rusk*, a young desert bighorn lamb (our own invention); lizards, a shy kit fox, ravens, a canyon wren whose falling song leads to a hidden cat-sized arch.
+- **Postcard fact (verify):** arches grow from sandstone fins as water seeps into cracks, freezes and wears the rock; they change slowly and new ones form.
+- **Effort:** M (about 9 builder-days, three slices). **IP risk:** low to medium (no park marks or arch names; no rock art at all: sacred heritage, left out; check image rules for the real park).
+- **Distinct vs existing:** nearest the Gorge, Rooftops and the Moon, and the Rock Canyon and Dune Oasis designs; overlaps the desert Southwest sibling, with which it may be one world of two zones.
+
 ## 1. The idea in one paragraph
 
 Each world is **inspired by** a famous place, never a copy: a cat-scale walkable place (about 70 to 90 m across, like the others) that
