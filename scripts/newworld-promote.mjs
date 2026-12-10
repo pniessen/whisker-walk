@@ -97,7 +97,7 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
 /** What --promote leaves to a person: printed after it. */
 export const nextSteps = (/** @type {string} */ id, /** @type {string} */ gate) => [
   `The way in: ${parseGate(gate).kind === 'tele' ? 'the two teleport ends (TELE_ENDS in src/teleport.js, look, arrival and walk count)' : 'the map road (GATEWAYS in src/worldmap.js) and a gate end in each place (src/gateways.js)'}: the spots are drawn by hand.`,
-  `Card picture and thumb (scripts/bake-places.mjs), then take '${id}' out of NO_PICTURE, NO_CARD (test/worldwalk.thumbs.test.js) and KNOWN_GAPS.`,
+  `Card picture and thumb (scripts/bake-places.mjs), then take '${id}' out of NO_PICTURE and KNOWN_GAPS (test/worldwalk.thumbs.test.js reads features/worlds.json, so it wants the thumb from now on).`,
   `Jobs, a story row (src/placestory/list.js), yarn spots and finds: content. New journal pages or things to wear are a save-format step of their own.`,
   'Run the full suite: the tests that walk every catalog place now walk this one and name what it still needs.',
 ];

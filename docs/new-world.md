@@ -18,6 +18,11 @@ which `walk.js` reads, so `walk.js` is never edited again), a `STAGED_AREAS` row
 `KNOWN_GAPS` entry in `test/worldmanifest.test.js`, and the files `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` and
 `test/<id>.contract.test.js`. It refuses an id that is already a world or a `?switch` name in `features/editions.json`, and a name with a quote, apostrophe or backslash, and writes nothing if a table has lost its anchor. `test/newworld.test.js` builds a fixture world
 with it and compares the golden file `test/fixtures/newworld-golden.json` (regenerate with `--write-golden`, see the test's header, and read the diff).
+`test/newworld.smoke.test.js` keeps the generator from rotting: it runs it against the current files (a failure names the file and the anchor that moved), then writes
+the world into a temporary copy of the repo and runs the noImplicitAny check, the manifest contract and the other tests that look at every area on it. Those tests read
+`features/worlds.json` (and a new world's `<ID>_BOUNDS`), so the generator edits no hand list in them; when you give a dev-switch world no life, add it to the short
+exception list in `test/gorgelife.test.js`.
+
 The bare world has two places of interest (never leave `pois` empty: a walk hides a gnome at one and would crash) and a `goalTypes` list of the errands that can be
 finished there; widen it as the place gains finds, scenics or a yarn spot. Then fill the plan and the stage, and work through "What this test does not check". Putting the world on the map, a walks key, a story record or a catalog row is
 not part of this command (see `--promote` below). The first world made this way is Harvest Hollow (`docs/research/2026-12-08-world-pack-ideas.md`).

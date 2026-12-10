@@ -1,11 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { AREA_LOADERS } from '../src/world/areas.js';
 import { thumbUrl } from '../src/worldwalk/thumbs.js';
 import { placeHash, worldFiles, staleIds, readSources } from '../scripts/placehash.mjs';
 
-// Places that are no card on the map (not in the catalog or the regions): the secret garden is found, never picked.
-const NO_CARD = new Set(['garden', 'upstairs', 'playroom', 'hollow', 'skyreach']); // (and the den's Upstairs: only its doors reach it; the Hollow is a dev-switch world, ?hollow=1)
+// Places that are no card on the map are the ones with no spot on it (features/worlds.json, map null), but for the den, which is home:
+// the secret garden (found, never picked), the den's Upstairs rooms (only its doors reach them) and a dev-switch world (?<id>=1).
+// (Not walksKey: a reserved id, like the Hollow, is counted in the save before it is on the map.)
+/** @type {{ id: string, map: object | null }[]} */
+const ROWS = JSON.parse(readFileSync(new URL('../features/worlds.json', import.meta.url), 'utf8')).worlds;
+const NO_CARD = new Set(ROWS.filter((r) => r.map === null && r.id !== 'den').map((r) => r.id));
 
 describe('the map card pictures', () => {
   it('every place has a baked picture, and all together they stay small', () => {

@@ -25,18 +25,12 @@ describe('scripts/newworld.mjs: the golden fixture world', () => {
     expect(Object.keys(result.creates).sort()).toEqual(Object.keys(golden.creates).sort());
     for (const [p, text] of Object.entries(result.creates)) expect(text, p).toBe(golden.creates[p]);
   });
-  it('adds the same lines to each table as the golden file, and changes the hand lists in place by one id', () => {
-    expect(Object.keys(result.edits).sort()).toEqual([...Object.keys(golden.added), ...Object.keys(golden.inplace)].sort());
+  it('adds the same lines to each table as the golden file, and removes none', () => {
+    expect(Object.keys(result.edits).sort()).toEqual(Object.keys(golden.added).sort());
     for (const [p, text] of Object.entries(result.edits)) {
       const d = addedLines(read(p), text);
-      if (golden.added[p]) {
-        expect(d.lost, `${p}: lines removed`).toBe(0);
-        expect(d.out, p).toEqual(golden.added[p]);
-      } else {
-        expect(d.lost, `${p}: lines changed`).toBe(golden.inplace[p]);
-        expect(d.out, p).toHaveLength(golden.inplace[p]);
-        for (const l of d.out) expect(l, p).toContain(`'${FIXTURE.id}'`);
-      }
+      expect(d.lost, `${p}: lines removed`).toBe(0);
+      expect(d.out, p).toEqual(golden.added[p]);
     }
   });
   it('writes JavaScript that parses, and tables that keep their shape (the manifest stays sorted and laid out as manifest-from-today.mjs writes it)', () => {
@@ -68,10 +62,8 @@ describe('scripts/newworld.mjs: refusals', () => {
   it('refuses an id that is already a ?switch: the old flag would start the new world', () => {
     for (const id of ['jobs', 'grow', 'tunnels', 'jobdev']) expect(() => generate({ id, name: 'X' }, read, exists), id).toThrow(/already a \?switch/);
   });
-  it('checks the new Winter Lights string against the plan\'s bounds, not an assumed size', () => {
-    const t = result.edits['test/holidaylightsdecor.test.js'];
-    expect(t).toContain(`const { TESTMEADOW_BOUNDS } = await import('../src/world/testmeadowplan.js');`);
-    expect(t).toContain('testmeadow: TESTMEADOW_BOUNDS,');
+  it('names the plan\'s bounds <ID>_BOUNDS, which the Winter Lights test reads, so a resized place is checked as drawn', () => {
+    expect(result.creates[`src/world/${FIXTURE.id}plan.js`]).toContain('export const TESTMEADOW_BOUNDS = ');
   });
   it('writes a world a walk can start in: places of interest for the gnome, and only errands it can finish', () => {
     expect(result.creates[`src/world/${FIXTURE.id}plan.js`]).toMatch(/_POIS = Object\.freeze\(\[\[0, 0\], \[0, 14\]\]/);

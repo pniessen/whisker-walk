@@ -38,6 +38,7 @@ export const HEAVY_COST = [
   ['foundwearfit.test.js', 34],
   ['snowville.contract.test.js', 34],
   ['housegame.test.js', 33],
+  ['newworld.smoke.test.js', 32],
   ['gorge.test.js', 31],
   ['longdryguide2.test.js', 31],
   ['longdryguide3.test.js', 29],

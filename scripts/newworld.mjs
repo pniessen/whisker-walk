@@ -2,9 +2,9 @@
 // It writes the steps that are the same for every new world, behind a dev switch (?<id>=1; no catalog row, no map place, no gate, no walks key, no save change):
 //   edits:   src/world/areas.js (loader and entry modules), src/devworlds.js (the switch), scripts/buildjson.mjs (a STAGED_AREAS row), features/worlds.json (the row),
 //            features/editions.json (the line), test/worldmanifest.test.js (KNOWN_GAPS: the tables a dev-switch world has no line in), src/coop/table.js (a solo place),
-//            src/world/holidayspots.js (one string of Winter Lights), and the id in the three tests that list every area by hand (gorgelife, holidaylightsdecor, worldwalk.thumbs)
+//            src/world/holidayspots.js (one string of Winter Lights). The tests that look at every area read features/worlds.json and the plans, so they are not edited.
 //   creates: src/world/<id>.js (a bare walkable place), <id>plan.js (the numbers), <id>stages.js and <id>stageb.js (the lazy stage), test/<id>.contract.test.js (the contract stub)
-// It was extracted from the Hollow's own seams commit (bce8eb4f; src/devworlds.js, its one line in walk.js and DEVSWITCH in test/worldmanifest.test.js were its one-off platform pieces), and test/newworld.test.js runs it on a fixture world. It refuses an id that is already a world or a ?switch (features/editions.json).
+// It was extracted from the Hollow's own seams commit (bce8eb4f; src/devworlds.js, its one line in walk.js and DEVSWITCH in test/worldmanifest.test.js were its one-off platform pieces), and test/newworld.test.js runs it on a fixture world; test/newworld.smoke.test.js runs it against today's files. It refuses an id that is already a world or a ?switch (features/editions.json).
 // The second command, `--promote <id> --region <r> --map <x,y> --gate <rule>` (scripts/newworld-promote.mjs), puts a dev-switch world on the map as a real place.
 // Anything it cannot place (a missing anchor) stops it with a message: nothing is written until every edit has a place. It never touches the save, a secret or Supabase.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -39,6 +39,10 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
   // an old ?switch of the same name would start the new world whenever that flag is on (src/devworlds.js)
   const taken = JSON.parse(read('features/editions.json')).entries.find((e) => e.switches?.includes(`?${id}`));
   if (taken) throw new Error(`'${id}' is already a ?switch (features/editions.json, '${taken.id}'): choose another id`);
+  // two things the written lines lean on without editing them: walk.js reading the switch, and the manifest test's DEVSWITCH reason
+  for (const [file, anchor] of [['src/game/walk.js', 'devWorldShortcut()'], ['test/worldmanifest.test.js', 'const DEVSWITCH = ']]) {
+    if (!read(file).includes(anchor)) throw new Error(`${file}: cannot find \`${anchor}\``);
+  }
   const creates = {
     [`src/world/${id}plan.js`]: planText(id, name),
     [`src/world/${id}stages.js`]: stagesText(id, name),
@@ -68,15 +72,6 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
   edits['src/coop/table.js'] = insertInside(read('src/coop/table.js'), 'export const COOP_READY', '\n};', `\n  ${id}: false, // a dev-switch world (?${id}=1, src/devworlds.js): a solo place`, 'src/coop/table.js');
   edits['src/world/holidayspots.js'] = insertInside(read('src/world/holidayspots.js'), 'export const WINTER_STRINGS = Object.freeze({', '\n});',
     `\n  // a dev-switch world (src/world/${id}.js): a string of lights across the arrival lane (move it when the place is drawn)\n  ${id}: Object.freeze([\n    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },\n  ]),`, 'src/world/holidayspots.js');
-  // the tests that list every area by hand: each gets the new id in its list (a sorted list stays sorted)
-  const listed = (file, re, fn) => { const t = read(file); if (!re.test(t)) throw new Error(`${file}: cannot find ${re}`); return t.replace(re, fn); };
-  const sortedAdd = (list) => `${list.split(',').map((v) => v.trim()).filter(Boolean).concat(`'${id}'`).sort().join(', ')}`;
-  edits['test/worldwalk.thumbs.test.js'] = listed('test/worldwalk.thumbs.test.js', /(const NO_CARD = new Set\(\[)([^\]]*)(\]\))/, (_m, a, l, c) => `${a}${l}, '${id}'${c}`);
-  // that test checks each string's points against the place's bounds: the new one's come from its plan, so a resized place is checked as drawn
-  const U = id.toUpperCase();
-  const decor = listed('test/holidaylightsdecor.test.js', /( {4}Object\.assign\(bounds, \{\n)/, (m) => `${m}      ${id}: ${U}_BOUNDS,\n`);
-  edits['test/holidaylightsdecor.test.js'] = insertInside(decor, 'const { ROOFS_BOUNDS }', '\nconst { AREA_LOADERS }', `\nconst { ${U}_BOUNDS } = await import('../src/world/${id}plan.js');`, 'test/holidaylightsdecor.test.js');
-  edits['test/gorgelife.test.js'] = listed('test/gorgelife.test.js', /(expect\(withLife\((?:false|true)\)\)\.toEqual\(\[)([^\]]*)(\]\))/g, (_m, a, l, c) => `${a}${sortedAdd(l)}${c}`);
   const gaps = ['catalog', 'walks', 'region', 'map', 'layout', 'land', 'icon', 'jobplaces', 'jobloader', 'picture', 'thumb'].filter((k) => !(reserved && k === 'walks')).map((k) => `${k}: DEVSWITCH('${id}')`);
   const t = read('test/worldmanifest.test.js');
   const gapAt = t.indexOf('const KNOWN_GAPS = {\n');
@@ -199,17 +194,11 @@ export function addedLines(before, after) {
   }
   return { out, lost: [...left.values()].reduce((n, v) => n + v, 0) };
 }
-/** The golden file's text for the fixture world (test/newworld.test.js): the created files whole; for a table the generator only adds lines to, the lines it gained; for a hand list it
- *  changes in place (the tests that list every area), only how many lines changed (the lines themselves move whenever another world is added). */
+/** The golden file's text for the fixture world (test/newworld.test.js): the created files whole, and for each table (the generator only adds lines) the lines it gained. */
 export function goldenText(result, read, id) {
   const added = {};
-  const inplace = {};
-  for (const [p, t] of Object.entries(result.edits)) {
-    const d = addedLines(read(p), t);
-    if (d.lost === 0) added[p] = d.out;
-    else inplace[p] = d.lost;
-  }
-  return `${JSON.stringify({ id, creates: result.creates, added, inplace }, null, 1)}\n`;
+  for (const [p, t] of Object.entries(result.edits)) added[p] = addedLines(read(p), t).out;
+  return `${JSON.stringify({ id, creates: result.creates, added }, null, 1)}\n`;
 }
 
 /** Writes a generate() result under `root`. */
