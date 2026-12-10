@@ -6,7 +6,7 @@
          headers, so it is a <meta>; frame-ancestors, report-uri and sandbox are ignored there. The hash is of
          the one inline script below (vite.config.js re-computes it at build and adds the Supabase origins to
          connect-src; test/csp.test.js fails if the hash here is stale). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-w1VUvvIXfRbokDS0eXUnQNLyxFF4m421a0iKXzAnlNo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BHY2L1McqZF2JQHIxVKQ9C5cjPgB49M/QD53djFN8bg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Whisker Walk 2</title>
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -107,7 +107,7 @@
         <text id="splash-edition-flat" x="560" y="218" text-anchor="end" font-family="Avenir, 'Nunito', sans-serif" font-weight="700" font-size="17" letter-spacing="2" fill="#f2c14e"></text>
       
         <!-- the ground: the logo's green, far past the edges so any screen shape is filled -->
-        <rect x="-4000" y="402" width="9000" height="3000" fill="#9fbf9c"/>
+        <rect id="splash-ground" x="-4000" y="402" width="9000" height="3000" fill="#9fbf9c"/>
         <path d="M-4000,402 H5000" stroke="#7fa87c" stroke-width="5" opacity=".7"/>
       
         <!-- ending 4: the butterfly -->
@@ -255,9 +255,12 @@
           var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.launch;
           if (bridge) requestAnimationFrame(function () { requestAnimationFrame(function () { try { bridge.postMessage('painted'); } catch (e) { /* the app's own timer takes the cover away */ } }); });
         } catch (e) { /* no bridge */ }
-        // ?splash=flat: the player's cat walks in (src/splash/boot.js) and calls __splashHide when the show ends or is
-        // tapped; only the long fallback stays here, in case that script never runs.
-        if (/[?&]splash=flat(&|$)/.test(location.search)) { window.__splashHide = hide; setTimeout(hide, 12000); return; }
+        // The new loading screen (?splash=flat or ?splash=3d, or the Settings choice kept in ww.splash's style): the player's cat
+        // walks in (src/splash/boot.js) and calls __splashHide when the show ends or is tapped; only the long fallback stays
+        // here, in case that script never runs. Neither asked for: today's splash, below, as always.
+        var want = /[?&]splash=(flat|3d)(&|$)/.exec(location.search);
+        if (!want) { try { var rec = JSON.parse(localStorage.getItem('ww.splash') || 'null'); if (rec && (rec.style === 'flat' || rec.style === '3d')) want = [0, rec.style]; } catch (e) { /* no store: today's splash */ } }
+        if (want) { window.__splashHide = hide; setTimeout(hide, 12000); return; }
         window.addEventListener('load', function () { setTimeout(hide, 750); });
         setTimeout(hide, 4000); // fallback
       })();

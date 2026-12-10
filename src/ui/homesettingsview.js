@@ -8,6 +8,8 @@ import { seriesAvailable, seriesMode, SERIES_ON } from '../wordset.js';
 import { note } from '../diagnostics.js';
 import { line as tutorialLine } from '../tutorialwords.js';
 import { tvState } from '../tvseam.js';
+import { readSplash, shownStyle } from '../splash/store.js';
+import { safeStorage } from '../safestorage.js';
 
 export function createHomeSettingsView(ctx) {
   const { P, H } = ctx;
@@ -61,6 +63,10 @@ export function createHomeSettingsView(ctx) {
           <label class="settings-row settings-quality">
             <span class="settings-label">Holiday decorations</span>
             <select id="set-holiday">${['auto', 'christmas', 'hanukkah', 'off'].map((v) => `<option value="${v}"${s.holidayDecor === v ? ' selected' : ''}>${v === 'auto' ? 'Automatic' : v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select>
+          </label>
+          <label class="settings-row settings-quality">
+            <span class="settings-label">Loading screen</span>
+            <select id="set-splash"><option value="flat"${shownStyle(readSplash(safeStorage())) === 'flat' ? ' selected' : ''}>Drawn</option><option value="3d"${shownStyle(readSplash(safeStorage())) === '3d' ? ' selected' : ''}>3D</option></select>
           </label>
           ${settingsSwitchHtml('set-left-handed', !!s.leftHanded, 'Left-handed touch controls')}
           ${settingsSwitchHtml('set-reduced-motion', !!s.reducedMotion, 'Reduced motion')}

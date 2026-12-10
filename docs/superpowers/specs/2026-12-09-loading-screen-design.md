@@ -48,3 +48,12 @@ The inline boot script gained one branch: with `?splash=flat` it exposes `window
 
 ### Numbers
 Start-up chunk: 624.0 kB gz after, ceiling 720 (recorded 625.93 on main at the time; the splash code itself is about 2 kB gz; the flat renderer and its CSS are a lazy chunk). Save format, sanitizer and `savekeys.test.js`: untouched.
+
+## As built: the two together, with the Settings choice (splash-wire, 2026-12-09)
+
+- **The choice.** Settings, "Loading screen": Drawn / 3D. It is kept in `ww.splash`'s `style` field (`'flat'` = Drawn, `'3d'` = 3D) by `chooseSplash` (`store.js`); the save, the sanitizer and `settings.js` are untouched. A show never writes `style` any more (it used to record the renderer that played last), so a forced `?splash=` or a fallback never changes the choice.
+- **Which one plays** (`wantedStyle`): `?splash=flat|3d` forces one for the page load; else the stored choice; else nothing, which is today's splash. The new loading screen is therefore **not on for anyone until they choose it**; the row shows Drawn while nothing is chosen, and tapping Drawn turns the drawn one on. Flipping the default is a separate owner decision (it is one line in `wantedStyle`).
+- **index.html** reads the same record in its inline boot script (so `__splashHide` is handed over for either style); its CSP hash changed with it.
+- **3-D plugs into the core** through `render3d.js` (`createSplash3dRenderer`): the drawn logo shows at once, the 3-D cat walks in over it (the "2" wobbles when her paw hits it), and the core calls its new optional `dispose()` 700 ms after the fade, which closes the WebGL context.
+- **Fallback to Drawn, for that launch only:** `boot.js` waits at most 1.5 s for the 3-D code (`ENGINE_MS`) and falls back if it is slower or will not load; `render3d.js` falls back when WebGL is unavailable or the cat fails to start.
+- **iOS:** in the app the old logo now stays up until the show starts (the 450 ms after "painted"), instead of being hidden at boot, so the native cover (`LaunchCover.swift`, 0.25 s fade on "painted") never fades onto an empty page. `ios/` is untouched.

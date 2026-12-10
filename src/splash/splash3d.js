@@ -50,6 +50,7 @@ export function coatToStyle(coat) {
   if (pattern === 'stripes') { s.stripes = true; s.headStripes = 'M'; }
   else if (pattern === 'points') s.points = true;
   else if (pattern === 'patches') { s.patches = true; s.patch2 = accent; s.headPatch = accent; }
+  else if (pattern === 'calico') { s.patches = true; s.patch2 = hex(/** @type {Record<string, unknown>} */ (k).patch2, accent); s.headPatch = accent; } // the ready-made calico: two patch colours
   else if (pattern === 'socks') { s.socks = true; s.chin = true; s.bib = true; }
   return Object.freeze(s);
 }
