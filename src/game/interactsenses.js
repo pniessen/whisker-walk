@@ -78,7 +78,8 @@ export function createInteractSenses({ progression, hud, audio, log, player, get
     const now = nowSec();
 
     // --- Twitchy Nose -------------------------------------------------
-    if (hasSkill(state, 'twitchy-nose') && s.scent) {
+    // (not while a place job is open: paw marks then lead only to what the job wants now)
+    if (hasSkill(state, 'twitchy-nose') && s.scent && !s.job?.active) {
       if (now >= (s.noseNextAt ?? 0)) {
         const target = nearestUncollected(s, catP, NOSE_RANGE);
         // Relaid from wherever the cat is NOW, so the trail keeps turning to
@@ -88,6 +89,10 @@ export function createInteractSenses({ progression, hud, audio, log, player, get
       }
     }
 
+    // A place job open: the quest's tall column goes too (one "go here" at a time); it is back when the job is done.
+    const column = s.questObject?.userData?.beacon;
+    if (column) column.visible = !s.job?.active;
+
     // --- Quest scent trail --------------------------------------------
     // Not skill-gated and not stalking-gated: it is how the objective is
     // findable at all. Reduced motion halves the prints, never removes them.
@@ -95,7 +100,7 @@ export function createInteractSenses({ progression, hud, audio, log, player, get
     // wall clock the other sense throttles use.
     const sinceLay = now - (s.questTrailAt ?? -Infinity);
     const qt = questTrailStep({
-      quest: s.quest, scent: s.scent, catPos: catP,
+      quest: s.job?.active ? null : s.quest, scent: s.scent, catPos: catP,
       since: sinceLay, reducedMotion: !!getSession?.()?.reducedMotion,
     });
     if (qt.laid) s.questTrailAt = now;

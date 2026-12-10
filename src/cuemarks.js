@@ -85,6 +85,9 @@ export function callRings(/** @type {() => { x: number, y?: number, z: number } 
   return { obj: g, update(/** @type {number} */ dt) { t += dt; upd(); }, dispose: () => free(g, ms.map((m) => /** @type {MeshBasicMaterial} */ (m.material))) };
 }
 
+// (Call rings belong on the thing to go to now, never a bystander: a caller farther than this from the goal gets none.)
+export const RING_NEAR = 4;
+
 // Paw trail: "follow this". Prints in ONE colour, from `from` to `to`, left and right in turn, fading out toward the end.
 /** One print, flat on the ground, toes toward `yaw` (atan2(dx, dz) of the way it leads). Its material is its own (a caller may fade it); the shape is shared. */
 export function pawDecal(yaw = 0, opacity = 0.95, size = 0.5) {
@@ -98,15 +101,32 @@ export function pawDecal(yaw = 0, opacity = 0.95, size = 0.5) {
   flag(m);
   return m;
 }
-export function pawTrail(/** @type {{ x: number, y?: number, z: number }} */ from, /** @type {{ x: number, z: number }} */ to, { steps = 6, size = 0.5 } = {}) {
+// The Docks' canal (world/docks.js: |z| <= 3.5) has two dry crossings, the main bridge (x 0) and the plank bridge (x -24): a trail leads over one, never into the water.
+const CANAL = 3.5, BRIDGES = [{ x: 0, end: 7.5, deck: 6.5, half: 2.5, lift: 0.2 }, { x: -24, end: 6.5, deck: 5.5, half: 1.1, lift: 0.1 }];
+/** The corners a trail turns between `from` and `to` (none: it runs straight). */
+export function trailVia(/** @type {string | undefined} */ place, /** @type {{ x: number, z: number }} */ from, /** @type {{ x: number, z: number }} */ to) {
+  if (place !== 'docks' || Math.abs(to.z) < CANAL) return [];
+  const side = Math.sign(to.z), onBridge = Math.abs(from.z) < CANAL;
+  if (!onBridge && Math.sign(from.z) === side) return [];
+  const length = (/** @type {typeof BRIDGES[number]} */ b) => Math.hypot(from.x - b.x, from.z + side * b.end) + Math.hypot(to.x - b.x, to.z - side * b.end);
+  const b = length(BRIDGES[0]) <= length(BRIDGES[1]) ? BRIDGES[0] : BRIDGES[1];
+  return onBridge ? [{ x: b.x, z: side * b.end }] : [{ x: b.x, z: -side * b.end }, { x: b.x, z: side * b.end }];
+}
+const deckLift = (/** @type {string | undefined} */ place, /** @type {number} */ x, /** @type {number} */ z) => (place === 'docks' ? BRIDGES.find((b) => Math.abs(x - b.x) < b.half && Math.abs(z) < b.deck)?.lift ?? 0 : 0);
+export function pawTrail(/** @type {{ x: number, y?: number, z: number }} */ from, /** @type {{ x: number, z: number }} */ to, { steps = 6, size = 0.5, place = /** @type {string | undefined} */ (undefined) } = {}) {
   const g = flag(new Group());
   g.name = 'cue:trail';
   /** @type {MeshBasicMaterial[]} */ const own = [];
-  const dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz) || 1;
-  for (let i = 0; i < steps; i++) {
-    const u = (i + 0.5) / steps, side = i % 2 ? 1 : -1;
+  const via = trailVia(place, from, to), pts = [from, ...via, to];
+  const legs = pts.slice(1).map((b, i) => ({ a: pts[i], dx: b.x - pts[i].x, dz: b.z - pts[i].z, d: Math.hypot(b.x - pts[i].x, b.z - pts[i].z) || 1 }));
+  const total = legs.reduce((sum, l) => sum + l.d, 0), prints = via.length ? Math.max(steps, Math.min(24, Math.round(total / 1.8))) : steps; // (the long way round gets more prints, so it has no gap)
+  for (let i = 0; i < prints; i++) {
+    const u = (i + 0.5) / prints, side = i % 2 ? 1 : -1;
+    let s = u * total, n = 0;
+    while (n < legs.length - 1 && s > legs[n].d) s -= legs[n++].d;
+    const { a, dx, dz, d } = legs[n], x = a.x + (dx * s) / d, z = a.z + (dz * s) / d;
     const m = pawDecal(Math.atan2(dx, dz), 0.95 - 0.35 * u, size); own.push(/** @type {MeshBasicMaterial} */ (m.material));
-    m.position.set(from.x + dx * u - (dz / d) * 0.22 * side, (from.y ?? 0) + 0.06, from.z + dz * u + (dx / d) * 0.22 * side);
+    m.position.set(x - (dz / d) * 0.22 * side, (from.y ?? 0) + 0.06 + deckLift(place, x, z), z + (dx / d) * 0.22 * side);
     g.add(m);
   }
   return { obj: g, update() {}, dispose: () => free(g, own) };
