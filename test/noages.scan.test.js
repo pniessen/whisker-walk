@@ -3,16 +3,12 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { noAgesPattern } from '../scripts/noages-patterns.mjs';
 
 // The repository is public: the owner's children's ages and school grades stay out of it (CLAUDE.md).
-// The pattern is built from pieces so this file does not trip itself.
+// The pattern lives in scripts/noages-patterns.mjs, shared with the pre-push hook.
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const n = ['9', '11'].join('|');
-const yr = ['year', 'old'].join('-');
-const bad = new RegExp(
-  [`girl of 1${1}`, `boy of ${9}`, `\\b(${n})-${yr}s?\\b`, `aged (9 and 11|11 and 9)`, `\\b(3rd|5th|third|fifth)[- ]grade`, `1${1}th birthday`].join('|'),
-  'i',
-);
+const bad = noAgesPattern;
 
 describe('no children ages in the repo', () => {
   it('finds no ages or grades in tracked docs, src, test, tools', () => {

@@ -55,7 +55,7 @@ while the other is overloaded. Check both with `node scripts/macs.mjs --once` be
   annotations, so in files those tests read, annotate on one line, never with a multi-line block.
 - **Do not reformat whole files** (`npm run format` is opt-in and for files you touch; most of the repo does not match Prettier).
 - **A new feature, place, setting or `?switch` needs its line in `features/editions.json`** (status per edition; `test/editions.test.js` fails without it).
-- **Never write the children's ages, grades or names into the repo** (it is public): say "two children" or "a young reader". `test/noages.scan.test.js` fails on them.
+- **Never write the children's ages, grades or names into the repo** (it is public): say "two children" or "a young reader". `test/noages.scan.test.js` fails on them, and the pre-push hook refuses them before they are public (`git config core.hooksPath scripts/githooks`).
 - **Never commit**: backups or dumps, `.env.local`, database passwords, a `service_role` key, pictures under `tools/verify/`
   (that folder's pictures are gitignored). The Supabase URL and the *anon* key are public by design.
 - **Never rewrite `main`'s history or force-push it.**

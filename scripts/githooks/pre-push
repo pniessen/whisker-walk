@@ -1,0 +1,3 @@
+#!/bin/sh
+# Turn on with: git config core.hooksPath scripts/githooks   (see CLAUDE.md, test/noages.scan.test.js)
+exec node "$(git rev-parse --show-toplevel)/scripts/noages-check.mjs"
