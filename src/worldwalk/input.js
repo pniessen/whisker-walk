@@ -57,7 +57,7 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
  *   walker: ReturnType<typeof import('./walker.js').createWalker>,
  *   attached: () => boolean, listOpen: () => boolean, cardOpen: () => boolean, closeCard: () => unknown,
  *   forget: () => void,
- *   go: (trip: ReturnType<typeof tripToPoint>) => unknown, visit: (id: string, take?: boolean) => void,
+ *   go: (trip: ReturnType<typeof tripToPoint>) => unknown, visit: (id: string, hop?: boolean) => void,
  *   intents: (list: Intent[]) => void,
  *   redraw: () => void }} o `forget`: the place she was sent to no longer counts (a hand took over)
  */
@@ -66,7 +66,6 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
   const held = new Set(); // arrow keys held now
   let drag = /** @type {{ x: number, z: number, mag: number } | null} */ (null); // a finger or a mouse dragging on the map: a stick
   let focused = /** @type {string | null} */ (null); // the place's name that had the focus last
-  let quietFocus = false; // focus put back on a place by the code (not a Tab or the pad's hop): it must not walk her there
 
   /** Carry out what a hand means (gestures.js): walk her, tap to travel, or move the camera. */
   function apply(/** @type {Intent[]} */ list) {
@@ -112,11 +111,11 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('[data-wwm-stop]');
     if (!t) return;
     focused = t.getAttribute('data-wwm-stop');
-    if (quietFocus) return;
+    if (t.hasAttribute('data-quiet')) return; // focus put back by the code (card.js), not a Tab or a hop
     const padded = doc.body?.classList?.contains('pad-focus');
     let visible = false;
     try { visible = !!t.matches(':focus-visible'); } catch { /* old engine */ }
-    if (padded || visible) visit(/** @type {string} */ (focused), false);
+    if (padded || visible) visit(/** @type {string} */ (focused), true);
   });
   const keyOk = (/** @type {KeyboardEvent} */ ev, any = false) => {
     if (!attached() || !getScene() || ev.altKey || ev.ctrlKey || ev.metaKey || !(any || Object.hasOwn(ARROWS, ev.key))) return false;
@@ -144,8 +143,6 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
   return {
     release,
     get focused() { return focused; },
-    /** Move the focus from the code: landing on a place does not walk her there. */
-    quietly(/** @type {() => void} */ move) { quietFocus = true; move(); quietFocus = false; },
     /** The hand's part of a frame. */
     frame(/** @type {number} */ dt) { steer(dt); lookAround(dt); },
     dispose() {

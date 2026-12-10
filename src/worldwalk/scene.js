@@ -288,9 +288,9 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
         g.t += dt;
         const swing = reduced ? 0 : smooth(Math.min(1, g.t / GATE_OPEN_S));
         g.right.rotation.y = swing * 1.5; g.left.rotation.y = -swing * 1.5;
-        const fadeAt = reduced ? 0 : GATE_OPEN_S;
-        if (g.mat) g.mat.opacity = reduced ? 0 : Math.max(0, 1 - (g.t - fadeAt) / GATE_FADE_S);
-        if (reduced || g.t >= fadeAt + GATE_FADE_S) { scene.remove(g.group); g.mat?.dispose(); opening.splice(i, 1); }
+        const fadeAt = reduced ? -GATE_FADE_S : GATE_OPEN_S; // (reduced motion: already faded out)
+        if (g.mat) g.mat.opacity = Math.max(0, 1 - (g.t - fadeAt) / GATE_FADE_S);
+        if (g.t >= fadeAt + GATE_FADE_S) { scene.remove(g.group); g.mat?.dispose(); opening.splice(i, 1); }
       }
       const styled = !!style?.step?.(dt); // every frame: the hop and the dice must not wait for the camera to settle
       const moved = cam.step(dt) || opening.length > 0 || styled;

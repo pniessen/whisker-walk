@@ -8,7 +8,7 @@ import { stopHtml, barHtml, listHtml } from '../src/worldwalk/views.js';
 import { cardHtml } from '../src/worldwalk/card.js';
 import { LINES } from '../src/worldwalk/words.js';
 import { phrase } from '../src/clanphrases.js';
-import { walkMapOn, createWalkMapDoor } from '../src/ui/walkmaphook.js';
+import { walkMapOn, walkMapListFirst, createWalkMapDoor } from '../src/ui/walkmaphook.js';
 import { memoryStorage } from '../src/safestorage.js';
 import { createSettings } from '../src/settings.js';
 import { readSource } from './helpers/readsrc.js';
@@ -198,17 +198,46 @@ describe('the map for a keyboard, a screen reader and reduced motion (docs/a11y-
     }
   });
   it('the picture is hidden from a screen reader (the place buttons and the list are the map), and a gate is gone at once under reduced motion', () => {
-    expect(readSource('src/worldwalk/index.js')).toMatch(/canvas\.setAttribute\('aria-hidden', 'true'\)/);
-    expect(readSource('src/worldwalk/scene.js')).toMatch(/if \(reduced \|\| g\.t >= fadeAt \+ GATE_FADE_S\)/);
+    expect(readSource('src/worldwalk/card.js')).toMatch(/\.wwm-canvas'\)\?\.setAttribute\('aria-hidden', 'true'\)/);
+    expect(readSource('src/worldwalk/scene.js')).toMatch(/const fadeAt = reduced \? -GATE_FADE_S : GATE_OPEN_S;/);
   });
-  it('closing a card gives focus back to its place without walking her there again (quietFocus guards the focusin hop)', () => {
-    const input = readSource('src/worldwalk/input.js');
-    expect(input).toMatch(/if \(quietFocus\) return;/);
-    expect(input).toMatch(/quietFocus = true;[\s\S]{0,200}quietFocus = false;/);
-    expect(readSource('src/worldwalk/index.js')).toMatch(/input\.quietly\(\(\) => focusEl\(stopsEl/);
+  it('closing a card gives focus back to its place without walking her there again (a mark the focusin hop skips)', () => {
+    expect(readSource('src/worldwalk/input.js')).toMatch(/if \(t\.hasAttribute\('data-quiet'\)\) return;/);
+    expect(readSource('src/worldwalk/card.js')).toMatch(/setAttribute\('data-quiet', ''\);[\s\S]{0,80}focusOn\(el\);[\s\S]{0,80}removeAttribute\('data-quiet'\)/);
+    expect(readSource('src/worldwalk/index.js')).toMatch(/back = cards\?\.returnFocus\([\s\S]{0,200}back\?\.\(\);/);
   });
   it('a Tab or pad hop onto a place leaves the focus there: its card is up at once and must not pull the focus off the places', () => {
-    expect(readSource('src/worldwalk/input.js')).toMatch(/if \(padded \|\| visible\) visit\([^;]*, false\);/);
-    expect(readSource('src/worldwalk/index.js')).toMatch(/showCard\(id, take\);/);
+    expect(readSource('src/worldwalk/input.js')).toMatch(/if \(padded \|\| visible\) visit\([^;]*, true\);/);
+    expect(readSource('src/worldwalk/index.js')).toMatch(/showCard\(id, hop\);/);
+  });
+});
+
+describe('list-first trial (?maplist=first)', () => {
+  it('reads only the address, and only "first"', () => {
+    expect(walkMapListFirst('')).toBe(false);
+    expect(walkMapListFirst('?maplist=first')).toBe(true);
+    expect(walkMapListFirst('?map=new&maplist=first')).toBe(true);
+    expect(walkMapListFirst('?maplist=no')).toBe(false);
+  });
+  it('off: the list is today\'s, byte for byte', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    expect(listHtml(m, { first: false })).toBe(listHtml(m));
+    expect(listHtml(m)).not.toContain('wwm-lastplace');
+  });
+  it('on: today\'s place is the first row and a big button goes straight back to it, through the same Go button', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    const html = listHtml(m, { first: true });
+    expect(html).toMatch(/class="wwm-lastplace" data-dr-place="park"/);
+    expect(html).toContain(phrase('wwm.lastplace'));
+    expect(html.indexOf('wwm-row here')).toBeLessThan(html.indexOf('wwm-row"'));
+    expect((html.match(/<li>/g) ?? []).length).toBe(m.stops.length);
+  });
+  it('the bar calls the list button Map while the list is up, in the trial only', () => {
+    expect(barHtml({ listOpen: true, hasScene: true, listFirst: true })).toContain(phrase('wwm.map'));
+    expect(barHtml({ listOpen: true, hasScene: true })).toContain(phrase('wwm.list'));
+    expect(barHtml({ listOpen: false, hasScene: true, listFirst: true })).toContain(phrase('wwm.list'));
+  });
+  it('the sheet opens on the list once, when the trial is on', () => {
+    expect(readFileSync('src/worldwalk/index.js', 'utf8')).toMatch(/if \(listFirst && !firstShown\) \{ firstShown = true; setList\(true\); \}/);
   });
 });

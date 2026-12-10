@@ -12,7 +12,8 @@ import { withLocalUuids } from './localuuids.js';
 // cat: the chase camera sits close behind her, so the fixed homes are often out of frame. They ease toward a spot 3.5 m
 // ahead of the camera on the ground and glow steady (no flashing). Hidden by day: the Points starts invisible, and
 // render/dusk.js applyDusk shows it (the way it shows the cottages' lit windows, userData.duskWindow). Under reduced
-// motion each holds still at its home and glows steady.
+// motion each holds still and glows steady: the homes where they are, the companions where the first camera put them
+// (they never follow after, which would pin them to the screen).
 
 const COMPANIONS = 3;
 const MAX = 16;
@@ -91,9 +92,9 @@ export function addFireflies(scene, { colliders, paths, clearing, waters, qualit
     const anchor = { x: 0, z: 0, ready: false, t: 0 };
     const dir = new THREE.Vector3();
     const update = (/** @type {number} */ t, /** @type {THREE.Camera | undefined} */ cam) => {
-      if (cam) { // the anchor eases toward the ground 3.5 m ahead of the camera (where the cat is)
+      if (cam && !(reducedMotion && anchor.ready)) { // the anchor eases toward the ground 3.5 m ahead of the camera (where the cat is); reduced motion sets it once
         cam.getWorldDirection(dir); const l = Math.hypot(dir.x, dir.z) || 1;
-        const k = !anchor.ready || reducedMotion ? 1 : Math.min(1, 2.5 * Math.max(0, t - anchor.t));
+        const k = !anchor.ready ? 1 : Math.min(1, 2.5 * Math.max(0, t - anchor.t));
         anchor.x += (cam.position.x + 3.5 * dir.x / l - anchor.x) * k; anchor.z += (cam.position.z + 3.5 * dir.z / l - anchor.z) * k;
         anchor.ready = true; anchor.t = t;
       }

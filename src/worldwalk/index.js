@@ -42,7 +42,7 @@ function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /*
 
 /**
  * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string, cards?: () => Promise<typeof import('./card.js')>,
- *   createScene?: typeof createWorldScene, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document,
+ *   createScene?: typeof createWorldScene, listFirst?: boolean, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document,
  *   now?: () => Date, features?: Parameters<typeof createFeatureHost>[0] }} deps
  */
 export function createWalkMap(deps) {
@@ -59,7 +59,8 @@ export function createWalkMap(deps) {
   let layers = /** @type {('card' | 'list')[]} */ ([]);
   let cardId = /** @type {string | null} */ (null);
   let listOpen = false;
-  let focusCard = false; // the card up now is to take the focus, once it is drawn
+  const listFirst = !!deps.listFirst; // the list-first trial (?maplist=first): the sheet opens on the list
+  let firstShown = false;
   let wanted = /** @type {string | null} */ (null); // the place she was sent to, which the card shows when the roads end short of it
   let attached = false;
   let scene = /** @type {ReturnType<typeof createWorldScene> | null} */ (null);
@@ -95,45 +96,35 @@ export function createWalkMap(deps) {
     if (cards || fetching) return;
     fetching = true;
     (deps.cards ?? (() => import('./card.js')))().then(
-      (m) => { cards = m; dressStops(); paintCard(); takeCardFocus(); loop.invalidate(); },
+      (m) => { cards = m; dressStops(); paintCard(); loop.invalidate(); },
       (err) => { console.warn('Whisker Walk: the map cards could not load', err); if (cardId) setList(true); },
     ).finally(() => { fetching = false; });
   }
-  function drawBar() { barSig = `${!!scene?.overview}|${!!scene?.cam.panned}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, back: !!scene?.cam.panned }); }
+  function drawBar() { barSig = `${!!scene?.overview}|${!!scene?.cam.panned}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, back: !!scene?.cam.panned, listFirst }); }
   function drawHint() { hintEl.textContent = sceneFailed ? phrase('wwm.nopicture') : phrase(isTouch() ? 'wwm.hint.touch' : 'wwm.hint.keys'); }
   function paintLayers() {
     paintCard();
-    listSlot.innerHTML = listOpen ? listHtml(model) : '';
+    listSlot.innerHTML = listOpen ? listHtml(model, { first: listFirst }) : '';
     root.classList.toggle('has-card', !!cardId);
     root.classList.toggle('has-list', listOpen);
     drawBar();
   }
-  /** The card's button takes the focus (its chunk may still be on the way), unless the focus is on another part of the page. */
-  function takeCardFocus() {
-    const button = focusCard ? cardSlot.querySelector('.wwm-go, .wwm-x') : null;
-    if (!button) return;
-    focusCard = false;
-    if (!doc.activeElement || doc.activeElement === doc.body || root.contains(doc.activeElement)) focusEl(button);
-  }
-  function showCard(/** @type {string} */ id, take = true) {
+  function showCard(/** @type {string} */ id, hop = false) {
     if (!model.stops.some((s) => s.id === id)) return;
-    focusCard = take;
     cardId = id;
     layers = layers.filter((l) => l !== 'card');
     layers.push('card');
     paintLayers();
     fetchCards();
-    takeCardFocus();
+    hop || cards?.focusCardIn(root); // (the chunk is asked for as the map is first shown)
   }
   function closeCard() {
     if (!cardId) return false;
-    const was = cardId, inside = !!doc.activeElement && cardSlot.contains(doc.activeElement);
+    const back = cards?.returnFocus(root, cardId);
     cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers();
-    // focus does not fall to the page; the place's own button takes it back without sending her there again
-    if (inside) input.quietly(() => focusEl(stopsEl.querySelector('[data-wwm-stop="' + CSS.escape(was) + '"]') ?? barEl.querySelector('button')));
+    back?.(); // focus does not fall to the page
     return true;
   }
-  function focusEl(/** @type {Element | null} */ el) { try { /** @type {HTMLElement | null} */ (el)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ } }
   function setList(/** @type {boolean} */ on) {
     if (on === listOpen) return;
     listOpen = on;
@@ -142,7 +133,7 @@ export function createWalkMap(deps) {
     if (on) layers.push('list');
     paintLayers();
     const target = on ? listSlot.querySelector('.wwm-row.here, .wwm-row') : barEl.querySelector('[data-wwm-list]');
-    focusEl(target);
+    try { /** @type {HTMLElement | null} */ (target)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ }
   }
 
   // ---- walking -----------------------------------------------------------------------------------------------------
@@ -154,11 +145,11 @@ export function createWalkMap(deps) {
     loop.invalidate();
     return true;
   }
-  /** Walk to a place; its card is up at once, while she goes. `take`: the card takes the focus (not for a Tab or pad hop). */
-  function visit(/** @type {string} */ id, take = true) {
+  /** Walk to a place; its card is up at once, while she goes. `hop`: a Tab or pad hop, so the focus stays on the place. */
+  function visit(/** @type {string} */ id, hop = false) {
     walker.cancel();
     go(tripTo(model, walker.pos, id), id); // (no walk: she is there, or no road goes nearer)
-    showCard(id, take);
+    showCard(id, hop);
   }
 
   // ---- the picture --------------------------------------------------------------------------------------------------
@@ -169,7 +160,6 @@ export function createWalkMap(deps) {
       scene = (deps.createScene ?? createWorldScene)({ reduced });
       view.prepend(scene.canvas);
       scene.canvas.className = 'wwm-canvas';
-      scene.canvas.setAttribute('aria-hidden', 'true'); // the place buttons and the list are the map for a screen reader
       if (scene.style?.className) root.classList.add(scene.style.className);
       scene.canvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefault?.(); loseScene(); });
       scene.setModel(model);
@@ -246,8 +236,8 @@ export function createWalkMap(deps) {
       fetchCards();
       if (!stopsEl.childElementCount) drawStops();
       makeScene();
-      if (!scene && !sceneFailed) { /* no size yet */ }
       paintLayers();
+      if (listFirst && !firstShown) { firstShown = true; setList(true); }
       resize();
       if (!ro && typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(() => resize()); ro.observe(view); }
       if (input.focused) {
@@ -302,9 +292,9 @@ export function heroCat(/** @type {State} */ state, /** @type {typeof CATALOG} *
  * The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
  * frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
  * @param {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean,
- *   style?: () => string, sound?: (kind: string) => void }} o the map's style ('board': board-game, else today's) and a sound to play
+ *   style?: () => string, listFirst?: () => boolean, sound?: (kind: string) => void }} o the map's style ('board': board-game, else today's) and a sound to play
  */
-export function createDoor({ root, getState, getIsTouch, reduced, live, style, sound }) {
+export function createDoor({ root, getState, getIsTouch, reduced, live, style, listFirst, sound }) {
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
   let loading = false;
@@ -318,7 +308,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, s
       const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene });
+        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, listFirst: !!listFirst?.() });
         map.attach(at);
       };
       // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)
