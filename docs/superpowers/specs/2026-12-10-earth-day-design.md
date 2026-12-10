@@ -1,6 +1,6 @@
 # Earth Day, a tidy-up-and-plant week (design)
 
-Status: DESIGN ONLY, 2026-12-10. No code, no test, no save change in this pull request. Sister of Spring Bloom (`2026-12-09-spring-bloom-design.md`) and Summer Splash (`2026-12-09-summer-splash-design.md`): same Decisions style, same order and numbering. Players: a girl of 11 and a boy of 9. Rules carried over from the winter spec (`2026-11-27-holiday-merch-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold for cash. Id stays lowercase and one word, like the others: **`earthday`**.
+Status: DESIGN ONLY, 2026-12-10. No code, no test, no save change in this pull request. Sister of Spring Bloom (`2026-12-09-spring-bloom-design.md`) and Summer Splash (`2026-12-09-summer-splash-design.md`): same Decisions style, same order and numbering. Players: two children. Rules carried over from the winter spec (`2026-11-27-holiday-merch-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold for cash. Id stays lowercase and one word, like the others: **`earthday`**.
 
 Pictures: flat 2D mock-ups, **not 3D renders**, in `tools/verify/earth-day/*.png` (gitignored by `.gitignore:76`, never committed; the page that drew them was a throwaway copy of `tools/verify/verify-holiday-flair.html` and is not committed either). Paths and what to judge in each are in the pull request text.
 

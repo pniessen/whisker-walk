@@ -112,8 +112,8 @@ export interface Gap {
 export interface Edge {
   half: number;
   style: string;
-  gaps?: Gap[];
-  props?: { x: number; z: number; yaw?: number; kind: string }[];
+  gaps?: readonly Gap[];
+  props?: readonly { x: number; z: number; yaw?: number; kind: string }[];
   rect?: Rect | null;
   avoid?: number[][];
 }
@@ -138,3 +138,34 @@ export interface RooftopRow {
 
 /** What house() takes as its `look`: any of a look's fields (the roof as a plain string, checked where it is used). */
 export type HouseLookInput = Omit<Partial<HouseLook>, 'roof'> & { roof?: string };
+
+// The water footprints, as waterClearance takes them.
+type Waters = Parameters<typeof import('../world/water.js').waterClearance>[0];
+
+// horizonBand's options (world/horizonband.js says what each one does).
+export interface HorizonBandOptions {
+  kind?: string;
+  inner: number;
+  outer: number;
+  color?: THREE.ColorRepresentation;
+  height?: number;
+  wavelength?: number;
+  salt?: number;
+  flat?: number;
+  ramp?: number;
+  taper?: number;
+  around?: number;
+  outSegs?: number;
+  blocks?: number;
+  avoid?: Waters;
+  headland?: { x: number; z: number; r: number; h?: number } | null;
+  sideTints?: SideTints | null;
+  rooftops?: (RooftopRow & { style?: string; height?: number; legacyHeight?: number }) | null;
+  closeWater?: boolean;
+  keepLow?: readonly { x1: number; z1: number; x2?: number; z2?: number; r: number }[];
+  nearColor?: THREE.ColorRepresentation | null;
+  edge?: (Omit<Edge, 'avoid'> & { avoid?: Waters }) | null;
+  shoreLip?: { width: number; color: THREE.ColorRepresentation } | null;
+  rect?: Rect | null;
+  windowGap?: number;
+}
