@@ -1,3 +1,4 @@
+// The Seaside: the one contract for the beach dressing (src/world/beachdress.js: sand tint, beach paint, anchors). Test diet step 5 (docs/test-diet.md): replaces test/beachdress.test.js. New passes add rows here, not a new file.
 // polish-beach Task 1: the sand tint, the wet band that matches it, the sky top.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
