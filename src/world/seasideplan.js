@@ -75,7 +75,7 @@ export const SEASIDE_CASTLES = Object.freeze([
 // Two stands on the boardwalk's sand edge, facing the boardwalk (east): the
 // counter's front a hand's breadth off the kerb (x 18), so the walkway itself
 // stays clear; the vendor stands just behind (west of) the counter. They carry
-// no collider: the area record's colliders are pinned (test/beachdress.test.js).
+// no collider: the area record's colliders are pinned (test/seaside.contract.test.js).
 export const SEASIDE_VENDORS = Object.freeze([
   f({ id: 'ice-cream', kind: 'cart', x: 17.2, z: -4.5, vendorAt: Object.freeze({ x: 16.35, z: -4.5 }), yaw: SEA_YAW, sex: 'f', skin: SKIN.light, top: 0xf4efe4, bottom: 0x3e4a66, hat: 0xe2433a, rank: 0 }),
   f({ id: 'lemonade', kind: 'stand', x: 17.2, z: 22, vendorAt: Object.freeze({ x: 16.35, z: 22 }), yaw: SEA_YAW, sex: 'm', skin: SKIN.brown, top: 0xf7c93b, bottom: 0x4a4a52, hat: 0xe8d8a8, rank: 0 }),

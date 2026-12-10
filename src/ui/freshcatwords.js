@@ -1,7 +1,7 @@
 // The words of "Start a fresh cat" (Settings). A lazy file: they join the phrase table
 // (src/clanphrases.js, addPhrases) when the chunk (src/ui/freshcat.js) arrives, so the start-up
 // download does not carry them. They name no clan, place or series word, so they are the same in
-// every word set (test/freshcat.words.test.js reads them under both). One line per sentence, each
+// every word set (test/allwords.test.js reads them under both). One line per sentence, each
 // no longer than 90 characters, so a child reads them one at a time.
 export const LINES = Object.freeze({
   // the question
