@@ -66,7 +66,7 @@ const KNOWN_GAPS = {
     catalog: SKYREACH, walks: SKYREACH, region: SKYREACH, map: SKYREACH, layout: SKYREACH, land: SKYREACH, icon: SKYREACH, jobplaces: SKYREACH, jobloader: SKYREACH, picture: SKYREACH, thumb: SKYREACH,
   },
   lakefen: { // (scripts/newworld.mjs writes this entry)
-    catalog: DEVSWITCH('lakefen'), walks: DEVSWITCH('lakefen'), region: DEVSWITCH('lakefen'), map: DEVSWITCH('lakefen'), layout: DEVSWITCH('lakefen'), land: DEVSWITCH('lakefen'),
+    catalog: DEVSWITCH('lakefen'), region: DEVSWITCH('lakefen'), map: DEVSWITCH('lakefen'), layout: DEVSWITCH('lakefen'), land: DEVSWITCH('lakefen'),
     icon: DEVSWITCH('lakefen'), jobplaces: DEVSWITCH('lakefen'), jobloader: DEVSWITCH('lakefen'), picture: DEVSWITCH('lakefen'), thumb: DEVSWITCH('lakefen'),
   },
   hollow: { // (scripts/newworld.mjs writes this entry)
