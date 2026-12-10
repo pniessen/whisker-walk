@@ -173,7 +173,7 @@ function makeBird(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ 
       if (!hat || carrying) return;
       carrying = true;
       brighten(hat); hat.scale.multiplyScalar(CLAW_HAT); hat.name = 'green-hat-claws';
-      star = twinkle(p, { size: 1, reduced }); actorCtx?.scene?.add(star.obj);
+      star = twinkle(p, { reduced, job: true }); actorCtx?.scene?.add(star.obj);
       place();
     },
     lookAt(/** @type {JobPoint} */ q) { if (q) { lookP = { x: q.x, z: q.z }; yawGoal = yawTo(p.x, p.z, q.x, q.z); if (reduced) { group.rotation.y = yawGoal; yawGoal = null; } } },
