@@ -40,7 +40,7 @@ function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /*
   if (crowd.length) scene.style?.declutter?.(crowd);
 }
 
-/** @typedef {{ state: State, catalog: typeof CATALOG, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => ReturnType<typeof buildCat>, picture?: (id: string) => string, cards?: () => Promise<typeof import('./card.js')>, createScene?: typeof createWorldScene, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document, now?: () => Date, features?: Parameters<typeof createFeatureHost>[0] }} WalkMapDeps */
+/** @typedef {{ state: State, catalog: typeof CATALOG, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => ReturnType<typeof buildCat>, picture?: (id: string) => string, cards?: () => Promise<typeof import('./card.js')>, createScene?: typeof createWorldScene, listFirst?: boolean, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document, now?: () => Date, features?: Parameters<typeof createFeatureHost>[0] }} WalkMapDeps */
 
 /** @param {WalkMapDeps} deps */
 export function createWalkMap(deps) {
@@ -57,6 +57,8 @@ export function createWalkMap(deps) {
   let layers = /** @type {('card' | 'list')[]} */ ([]);
   let cardId = /** @type {string | null} */ (null);
   let listOpen = false;
+  const listFirst = !!deps.listFirst; // the list-first trial (?maplist=first): the sheet opens on the list
+  let firstShown = false;
   let wanted = /** @type {string | null} */ (null); // the place she was sent to, which the card shows when the roads end short of it
   let attached = false;
   let scene = /** @type {ReturnType<typeof createWorldScene> | null} */ (null);
@@ -96,11 +98,11 @@ export function createWalkMap(deps) {
       (err) => { console.warn('Whisker Walk: the map cards could not load', err); if (cardId) setList(true); },
     ).finally(() => { fetching = false; });
   }
-  function drawBar() { barSig = `${!!scene?.overview}|${!!scene?.cam.panned}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, back: !!scene?.cam.panned }); }
+  function drawBar() { barSig = `${!!scene?.overview}|${!!scene?.cam.panned}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, back: !!scene?.cam.panned, listFirst }); }
   function drawHint() { hintEl.textContent = sceneFailed ? phrase('wwm.nopicture') : phrase(isTouch() ? 'wwm.hint.touch' : 'wwm.hint.keys'); }
   function paintLayers() {
     paintCard();
-    listSlot.innerHTML = listOpen ? listHtml(model) : '';
+    listSlot.innerHTML = listOpen ? listHtml(model, { first: listFirst }) : '';
     root.classList.toggle('has-card', !!cardId);
     root.classList.toggle('has-list', listOpen);
     drawBar();
@@ -227,6 +229,7 @@ export function createWalkMap(deps) {
       makeScene();
       if (!scene && !sceneFailed) { /* no size yet */ }
       paintLayers();
+      if (listFirst && !firstShown) { firstShown = true; setList(true); }
       resize();
       if (!ro && typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(() => resize()); ro.observe(view); }
       if (input.focused) {
@@ -277,13 +280,13 @@ export function heroCat(/** @type {State} */ state, /** @type {typeof CATALOG} *
   return buildCat(m.hero.breed, Object.fromEntries(m.slots.map((x) => [x.slot, x.itemId])), m.hero.look ? { look: m.hero.look } : undefined);
 }
 
-/** @typedef {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean, style?: () => string, sound?: (kind: string) => void }} DoorDeps */
+/** @typedef {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean, style?: () => string, listFirst?: () => boolean, sound?: (kind: string) => void }} DoorDeps */
 
 // The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
 // frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
 // `style` is the map's style ('board': board-game, else today's) and `sound` plays a sound.
 /** @param {DoorDeps} o */
-export function createDoor({ root, getState, getIsTouch, reduced, live, style, sound }) {
+export function createDoor({ root, getState, getIsTouch, reduced, live, style, listFirst, sound }) {
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
   let loading = false;
@@ -297,7 +300,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, s
       const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        map = createWalkMap({ state: /** @type {State} */ (getState()), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene });
+        map = createWalkMap({ state: /** @type {State} */ (getState()), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, listFirst: !!listFirst?.() });
         map.attach(at);
       };
       // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)

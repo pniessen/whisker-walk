@@ -8,6 +8,8 @@ export const LINES = Object.freeze({
   'wwm.list': 'List',
   'wwm.list.title': 'All places',
   'wwm.list.back': 'Back to the map',
+  'wwm.map': 'Map',
+  'wwm.lastplace': 'Back to the last place',
   'wwm.whole': 'Whole map',
   'wwm.near': 'Close up',
   'wwm.back': 'Back to my cat',
