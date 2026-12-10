@@ -58,6 +58,16 @@ describe('scripts/newworld.mjs: the golden fixture world', () => {
 });
 
 describe('scripts/newworld.mjs: refusals', () => {
+  it('refuses an apostrophe or a line break in the name, but not an apostrophe in the desc', () => {
+    for (const name of ["Burdock's Wood", 'two\nlines', 'two\rlines']) expect(() => generate({ id: 'goodid', name }, read, exists), name).toThrow(/no quotes/);
+    expect(() => generate({ ...FIXTURE, desc: "a hedgehog's wood" }, read, exists)).not.toThrow();
+  });
+  it('refuses an id that is already a ?switch: the old flag would start the new world', () => {
+    for (const id of ['jobs', 'grow', 'tunnels', 'jobdev']) expect(() => generate({ id, name: 'X' }, read, exists), id).toThrow(/already a \?switch/);
+  });
+  it('writes a typed build(), so a new world passes typecheck:nia as generated', () => {
+    expect(result.creates[`src/world/${FIXTURE.id}.js`]).toContain("export function build(/** @type {import('three').Scene} */ scene) {");
+  });
   it('refuses a world that exists, a bad id and a quote in the name', () => {
     expect(() => generate({ id: 'snowville', name: 'Snowville' }, read, exists)).toThrow(/already a world/);
     expect(() => generate({ id: 'Bad Id', name: 'x' }, read, exists)).toThrow(/lowercase/);

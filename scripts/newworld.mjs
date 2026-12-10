@@ -4,7 +4,7 @@
 //            features/editions.json (the line), test/worldmanifest.test.js (KNOWN_GAPS: the tables a dev-switch world has no line in), src/coop/table.js (a solo place),
 //            src/world/holidayspots.js (one string of Winter Lights), and the id in the three tests that list every area by hand (gorgelife, holidaylightsdecor, worldwalk.thumbs)
 //   creates: src/world/<id>.js (a bare walkable place), <id>plan.js (the numbers), <id>stages.js and <id>stageb.js (the lazy stage), test/<id>.contract.test.js (the contract stub)
-// It was extracted from the Hollow's own seams commit (bce8eb4f; src/devworlds.js, its one line in walk.js and DEVSWITCH in test/worldmanifest.test.js were its one-off platform pieces), and test/newworld.test.js runs it on a fixture world. It refuses an id that is already a world.
+// It was extracted from the Hollow's own seams commit (bce8eb4f; src/devworlds.js, its one line in walk.js and DEVSWITCH in test/worldmanifest.test.js were its one-off platform pieces), and test/newworld.test.js runs it on a fixture world. It refuses an id that is already a world or a ?switch (features/editions.json).
 // Anything it cannot place (a missing anchor) stops it with a message: nothing is written until every edit has a place. It never touches the save, a secret or Supabase.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -24,9 +24,13 @@ const cap = (id) => id[0].toUpperCase() + id.slice(1);
 /** The files a world needs, as { edits: { path: newText }, creates: { path: text } }. `read(path)` gives a repo file's text; `exists(path)` says whether it is there. */
 export function generate({ id, name, desc = `${name} (a new world, behind a dev switch)` }, read, exists) {
   if (!/^[a-z]{3,20}$/.test(id)) throw new Error(`id '${id}': use 3 to 20 lowercase letters (it is the file name and the switch)`);
-  if (!name || /["\\\n]/.test(name) || /["\\\n]/.test(desc)) throw new Error('name and desc: plain text, no quotes or backslashes');
+  // the name is also written inside single quotes (the plan, the contract test); desc only goes into JSON, so it may hold an apostrophe
+  if (!name || /['"\\\r\n]/.test(name) || /["\\\r\n]/.test(desc)) throw new Error('name and desc: one line of plain text, no quotes or backslashes (no apostrophe in the name)');
   const rows = JSON.parse(read('features/worlds.json')).worlds;
   if (rows.some((r) => r.id === id)) throw new Error(`'${id}' is already a world (features/worlds.json)`);
+  // an old ?switch of the same name would start the new world whenever that flag is on (src/devworlds.js)
+  const taken = JSON.parse(read('features/editions.json')).entries.find((e) => e.switches?.includes(`?${id}`));
+  if (taken) throw new Error(`'${id}' is already a ?switch (features/editions.json, '${taken.id}'): choose another id`);
   const creates = {
     [`src/world/${id}plan.js`]: planText(id, name),
     [`src/world/${id}stages.js`]: stagesText(id, name),
@@ -122,7 +126,7 @@ export { ${U}_NAME, ${U}_BOUNDS, ${U}_SPAWN } from './${id}plan.js';
 
 const GRASS = 0x62a24e;
 
-export function build(scene) {
+export function build(/** @type {import('three').Scene} */ scene) {
   return withLocalUuids('${id}-build', () => {
     b.applySky(scene, 0x9ad0ee, 0xdcefe4);
     scene.add(b.ground(120, GRASS, { surface: 'grass' }));
