@@ -208,6 +208,17 @@ describe('the counter and the earned piece', () => {
     p.recordHolidayFind('christmas', D(10));
     expect(createProgression(storage).state.holidayFinds).toEqual({ christmas2026: 1 });
   });
+  it('a device clock outside 2000 to 2099 earns nothing, finds nothing, writes nothing', () => {
+    setHolidayOverride(null);
+    const p = fresh();
+    for (const t of [new Date(1970, 0, 2), new Date(2100, 11, 5), new Date(2000, 0, 1)]) {
+      expect(p.earnHolidayPiece('winter', 1, t)).toBe(false);
+      expect(p.recordHolidayFind('christmas', t)).toBe(null);
+      expect(p.recordHolidayFind('winter', t)).toBe(null);
+    }
+    expect(p.state.holidays).toEqual({});
+    expect(p.state.holidayFinds).toEqual({});
+  });
 });
 
 describe('what a find does in a walk (handle)', () => {
