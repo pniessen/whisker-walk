@@ -7,12 +7,11 @@
 // with coves. Every place stands on a flat terrace of its own (FLAT_IN), so its plaza sits on the ground; everything is seeded
 // noise and fixed numbers, so it is the same picture every time.
 import { LAYOUT, AFAR_IDS, GATEWAYS } from '../worldmap.js';
+import { COAST, RIVER, lineDist, polyDist, riverDist, lakeDist } from './geography.js';
 
 const S = 0.1; // scene units per map unit (graph.js's SCALE)
-// The coast, as the old flat outline drew it (map units); the noise below pulls it in and out.
-export const COAST = [[120, 20], [1840, 20], [1850, 380], [1740, 445], [1600, 455], [1590, 860], [1500, 935], [1300, 938], [700, 938], [120, 900]].map(([x, y]) => [x * S, y * S]);
-// The river, from the Moor's hills to the south shore (scene units). It passes east of the River place, under the Woods' road.
-export const RIVER = [[48, 6], [47, 14], [45, 22], [42.5, 30], [40, 38], [37.5, 45], [36.5, 52], [37.5, 60], [40.5, 67], [43.5, 74], [45, 82], [46, 90], [47, 100]];
+// The coast, her river and her lake are the paper map's own (geography.js): one geography for the two maps.
+export { COAST, RIVER, lineDist };
 export const FLAT_IN = 7.9; // a place's terrace is flat this far from its centre (the plaza is PLAZA_R = 5)
 const FLAT_OUT = 11; // and blends into the land by here (the nearest two places are 19 apart, so terraces never meet)
 export const SEA_Y = -0.6; // the water's surface (scene.js's sea)
@@ -36,31 +35,11 @@ export function noise(x, z, s = 0) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
-/** Distance from (x, z) to a polyline of [x, z, ...] points. */
-/** @param {number[][]} pts @param {number} x @param {number} z */
-export function lineDist(pts, x, z) {
-  let best = Infinity;
-  for (let i = 1; i < pts.length; i++) {
-    const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
-    const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1;
-    const t = Math.min(1, Math.max(0, ((x - ax) * vx + (z - az) * vz) / l2));
-    const d = Math.hypot(x - ax - vx * t, z - az - vz * t);
-    if (d < best) best = d;
-  }
-  return best;
-}
-
 /** How far inside the coast (x, z) is (negative: out at sea), with the coves' wobble. */
-const COAST_LOOP = [...COAST, COAST[0]];
 /** @param {number} x @param {number} z */
 export function coastDist(x, z) {
-  let d = lineDist(COAST_LOOP, x, z), inside = false;
-  for (let i = 0, j = COAST.length - 1; i < COAST.length; j = i++) {
-    const [xi, zi] = COAST[i], [xj, zj] = COAST[j];
-    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
-  }
-  if (!inside) d = -d;
-  return d + (noise(x / 21, z / 21, 9) - 0.5) * 7 + (noise(x / 9, z / 9, 7) - 0.5) * 4 + (noise(x / 4, z / 4, 8) - 0.5) * 1.2; // (coves, headlands)
+  if (x > 22 && x < 145 && z > 12 && z < 82) return 20; // (far inland: over 10 from every edge, where nothing reads it)
+  return polyDist(COAST, x, z) + (noise(x / 21, z / 21, 9) - 0.5) * 3 + (noise(x / 9, z / 9, 7) - 0.5) * 2 + (noise(x / 4, z / 4, 8) - 0.5) * 1.2; // (coves, headlands)
 }
 
 // Hills [x, z, height, radius]: soft domes. Mesas [x, z, height, radius]: flat tops and steep sides (the Gorge's rock walls).
@@ -82,17 +61,28 @@ const nearWay = (x, z) => {
   return d;
 };
 
-/** The land before the places' terraces: hills, the river's valley and the coast. */
+/** The hills, mesas and bumps alone. */
 /** @param {number} x @param {number} z */
-function shaped(x, z) {
+function rolling(x, z) {
   let h = 0.6 + 2.6 * smooth(72, 8, z);
   for (const [hx, hz, a, r] of HILLS) { const q = ((x - hx) ** 2 + (z - hz) ** 2) / (r * r); if (q < 9) h += a * Math.exp(-q); }
   for (const [mx, mz, a, r] of MESAS) h += a * smooth(r, r * 0.62, Math.hypot(x - mx, z - mz));
   h += (noise(x / 17, z / 17, 1) - 0.5) * (0.9 + 1.2 * smooth(60, 10, z)) + (noise(x / 6, z / 6, 2) - 0.5) * 0.35;
-  const rd = x > 26 && x < 58 ? lineDist(RIVER, x, z) : 99; // (the river runs between x 36 and 48)
+  return h;
+}
+
+/** Her lake's floor: flat, at the Rooftops' own height (their terrace reaches its shore). */
+export const LAKE_Y = rolling(LAYOUT.roofs[0] * S, LAYOUT.roofs[1] * S);
+
+/** The land before the places' terraces: the hills, the river's valley, the lake's floor and the coast. */
+/** @param {number} x @param {number} z */
+function shaped(x, z) {
+  let h = rolling(x, z);
+  const rd = riverDist(x, z);
   if (rd < 9) h -= 1.25 * Math.exp(-(rd * rd) / 10);
   if (h < 0.3) h = 0.3 + (h - 0.3) * 0.25; // (the land's low places stay just above the water)
-  const land = -2.4 + (h + 2.4) * smooth(-2.5, 6, coastDist(x, z));
+  h += (LAKE_Y - h) * smooth(-7, -2.9, lakeDist(x, z)); // (flat a grid cell past the shore, so the water lies on it)
+  const land = -2.4 + (h + 2.4) * smooth(-4.5, 4, coastDist(x, z)); // (the shore comes out at the paper map's line)
   return land < 0.4 ? Math.max(land, 0.4 - 3.2 * smooth(3, 7, nearWay(x, z))) : land;
 }
 

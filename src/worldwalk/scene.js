@@ -55,7 +55,7 @@ function pool(/** @type {Soup} */ soup, /** @type {number} */ x, /** @type {numb
 export function buildTerrain(/** @type {import('./model.js').WalkModel} */ model, parts = null, glow = null) {
   const soup = new Soup();
   drawLand(soup, placeTints(Object.fromEntries(model.stops.filter((s) => !s.afar).map((s) => [s.regionId ?? s.id, s.color]))));
-  drawRiver(soup, model.links);
+  drawRiver(soup, model.links, model.camps);
   model.stops.forEach((s, i) => { if (s.afar && s.id === 'reef') soup.disc(s.x, -0.3 + i * 0.001, s.z, 9.5, rgb(0x7fc3cc), 40); });
   for (const l of model.links) {
     if (l.kind === 'pier') for (let i = 2; i < l.pts.length - 2; i += 3) for (const k of [-1, 1]) { const [x, z, h] = l.pts[i]; soup.box(x, SEA_Y - 0.4, z + k * 0.95, 0.3, h - SEA_Y + 0.3, 0.3, rgb(0x6b4426)); }
