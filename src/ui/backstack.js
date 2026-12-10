@@ -156,10 +156,11 @@ export function walkBackAction(/** @type {{ summary?: boolean, walking?: boolean
 // three differences, so a pad never does by accident what only a keyboard did:
 // the fight sheet has no back (Back off is the pill's Circle), the summary is
 // left with A on Continue, and the Ready? and pause cards walk on, as Start does.
+// The lost-controller card has no back either.
 // -> 'none' | 'resume' | 'back' (then the usual walkBack).
-export function padBackAction(/** @type {{ fight?: boolean, summary?: boolean, walking?: boolean, walkingOn?: boolean, cardUp?: boolean, shopAsk?: boolean, placing?: boolean, shop?: boolean, findCard?: boolean, crossing?: boolean }} */ { fight = false, summary = false, walking = false, walkingOn = false, cardUp = false, shopAsk = false, placing = false, shop = false, findCard = false, crossing = false } = {}) {
+export function padBackAction(/** @type {{ fight?: boolean, summary?: boolean, walking?: boolean, walkingOn?: boolean, cardUp?: boolean, shopAsk?: boolean, placing?: boolean, shop?: boolean, findCard?: boolean, crossing?: boolean, lost?: boolean }} */ { fight = false, summary = false, walking = false, walkingOn = false, cardUp = false, lost = false, shopAsk = false, placing = false, shop = false, findCard = false, crossing = false } = {}) {
   if (fight || summary) return 'none';
-  if (walking && !walkingOn && cardUp && !shopAsk && !placing && !shop && !findCard && !crossing) return 'resume';
+  if (walking && !walkingOn && cardUp && !shopAsk && !placing && !shop && !findCard && !crossing) return lost ? 'none' : 'resume'; // lost: couch play's "controller went to sleep" card is over the pause card
   return 'back';
 }
 

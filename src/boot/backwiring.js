@@ -3,6 +3,7 @@
 
 import { attachBackStack, walkBackAction, padBackAction } from '../ui/backstack.js';
 import { tvHooks } from '../tvseam.js';
+import { coop } from '../coopseam.js';
 
 /** @param {import('../types/bootdeps.js').BackWiringDeps} d */
 export function createBackWiring(d) {
@@ -56,7 +57,7 @@ export function createBackWiring(d) {
     if (!denShop.isHome && homebase.back()) { backStack?.sync?.(); return; }
     const act = padBackAction({
       fight: getSession()?.clanFight?.uiShowing === 'fight', summary: summaryUp(), walking: !!getSession(), walkingOn: !!getSession()?.walkingOn,
-      cardUp: !!overlay.querySelector('#btn-resume'), shopAsk: denShop.isAsking, placing: denShop.isPlacing, shop: denShop.isOpen, findCard: !!getSession()?.findCard, crossing: !!getSession()?.crossing,
+      cardUp: !!overlay.querySelector('#btn-resume'), lost: coop.lost, shopAsk: denShop.isAsking, placing: denShop.isPlacing, shop: denShop.isOpen, findCard: !!getSession()?.findCard, crossing: !!getSession()?.crossing,
     });
     if (act === 'none') return;
     if (act === 'resume') { player.setTouchEngaged(true); return; }

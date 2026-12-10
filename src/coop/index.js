@@ -170,7 +170,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     }
     else if (ev.type === 'start') {
       if (engaged) { w.menuOwner = ev.slot; if (ev.slot === 1) ctx.act?.('pause'); } // pad one's own Start is the walk's
-      else if (ev.slot === ownerSlot() && ctx.canResume?.()) ctx.resume?.(); // the owner pad only: the other pad's Start does nothing in a menu
+      else if (ev.slot === ownerSlot() && !coop.lost && ctx.canResume?.()) ctx.resume?.(); // the owner pad only: the other pad's Start does nothing in a menu
     }
   }
 

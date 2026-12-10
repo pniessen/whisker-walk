@@ -47,7 +47,7 @@ export function newSession(areaId, { ground = FLAT_GROUND } = {}) {
   };
 }
 
-export function rig({ areaId = 'neighborhood', profile = 'tv', unlocked = ['tabby', 'siamese'], clanFight = null, ctxExtra = {}, sessionExtra = {} } = {}) {
+export function rig({ areaId = 'neighborhood', profile = 'tv', unlocked = ['tabby', 'siamese'], clanFight = null, ctxExtra = {}, sessionExtra = {}, padExtra = {} } = {}) {
   const progression = createProgression(memoryStorage());
   progression.state.unlocked.cats = unlocked;
   progression.state.petName = 'Mochi';
@@ -78,6 +78,7 @@ export function rig({ areaId = 'neighborhood', profile = 'tv', unlocked = ['tabb
     onOrbit: (dx, dy) => player.addOrbit(dx, dy),
     onAction: (n) => { if (n === 'pause') player.setTouchEngaged(false); else if (n === 'interact' || n === 'meow') { if (!answer(current?.clanFight, n)) acts.push(n); } else acts.push(n); },
     onResume: () => player.setTouchEngaged(true), canResume: () => true,
+    ...padExtra,
   });
   const answer = (cf, name) => { if (cf?.uiShowing !== 'challenge') return false; cf.key(name === 'interact' ? 'e' : 'q'); return true; }; // ui/fightui.js answerChallenge, as main.js calls it
   const ctx = {
@@ -131,4 +132,4 @@ export function joined(opts) {
   return r;
 }
 export const find = (doc, cls) => doc.body.children.find((c) => c.className === cls);
-export const reset = () => { coop.poll = null; coop.two = false; coop.pad = null; coop.frame = null; coop.late = null; };
+export const reset = () => { coop.poll = null; coop.two = false; coop.pad = null; coop.lost = false; coop.frame = null; coop.late = null; };
