@@ -10,12 +10,15 @@ const LAST_PLACES = Object.freeze([...new Set([...ALL_PLACES, ...RESERVED_PLACE_
 const ALBUM_PLACES = ['docks', 'woods']; // the Reef's job pays into the Reef's own album (state.reef.album)
 const MAX_DONE = 64, MAX_COUNT = 999, ALBUM_MAX = 4095;
 
-export const freshJobs = () => ({ last: { docks: '', reef: '', woods: '' }, done: {}, album: { docks: 0, woods: 0 } });
+/** @typedef {{ last: Record<string, string>, done: Record<string, number>, album: Record<string, number> }} Jobs */
+/** @typedef {{ state: { jobs?: Jobs, reef?: { album?: number } }, addPoints?: (n: number) => void }} Progression */
+/** @typedef {Record<string, unknown> & { last?: Record<string, string>, done?: Record<string, number>, album?: Record<string, number> }} PartJobs */
+export const freshJobs = () => /** @type {Jobs} */ ({ last: { docks: '', reef: '', woods: '' }, done: {}, album: { docks: 0, woods: 0 } });
 
-const int = (x, hi) => (Number.isFinite(x) ? Math.min(hi, Math.max(0, Math.floor(x))) : 0);
-const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const int = (/** @type {number} */ x, /** @type {number} */ hi) => (Number.isFinite(x) ? Math.min(hi, Math.max(0, Math.floor(x))) : 0);
+const plain = /** @type {(v: unknown) => v is PartJobs} */ ((v) => v !== null && typeof v === 'object' && !Array.isArray(v));
 
-export function sanitizeJobs(v) {
+export function sanitizeJobs(/** @type {unknown} */ v) {
   const out = freshJobs();
   if (!plain(v)) return out;
   if (plain(v.last)) for (const p of LAST_PLACES) if (typeof v.last[p] === 'string' && JOB_ID_RE.test(v.last[p])) out.last[p] = v.last[p]; // S1: every job place, additive
@@ -31,10 +34,10 @@ export function sanitizeJobs(v) {
 }
 
 // The merge of two sanitised job parts: last from local, done max per id, album bits OR-ed.
-export function mergeJobs(L, C) {
+export function mergeJobs(/** @type {Jobs} */ L, /** @type {Jobs} */ C) {
   const done = { ...C.done };
   for (const id of Object.keys(L.done)) done[id] = Math.max(L.done[id], done[id] ?? 0);
-  const last = {};
+  /** @type {Jobs['last']} */ const last = {};
   for (const p of LAST_PLACES) last[p] = L.last[p] || C.last[p]; // local's if it has one, else the cloud's
   return sanitizeJobs({
     last,
@@ -43,10 +46,10 @@ export function mergeJobs(L, C) {
   });
 }
 
-const lowestUnset = (bits) => { for (let i = 0; i < 12; i++) if (!(bits & (1 << i))) return bits | (1 << i); return bits; };
+const lowestUnset = (/** @type {number} */ bits) => { for (let i = 0; i < 12; i++) if (!(bits & (1 << i))) return bits | (1 << i); return bits; };
 
 // A job was finished: counts it, remembers it as the place's last, adds the next postcard. Pays nothing itself. -> { first }
-export function recordJobDone(progression, jobId, place) {
+export function recordJobDone(/** @type {Progression} */ progression, /** @type {string} */ jobId, /** @type {string} */ place) {
   if (typeof jobId !== 'string' || !JOB_ID_RE.test(jobId)) return { first: false };
   const s = progression.state;
   const jobs = sanitizeJobs(s.jobs);
@@ -62,7 +65,7 @@ export function recordJobDone(progression, jobId, place) {
 
 // A job that runs from its own code (the farm, market, lighthouse and greenhouse jobs, an errand of the day) was finished: it only becomes the place's `last`
 // (the no-repeat rule reads it for every source). Its counts stay in the journal it already has, so nothing is added to `done`. S1.
-export function recordFinish(state, place, jobId, source) {
+export function recordFinish(/** @type {Progression['state']} */ state, /** @type {string} */ place, /** @type {string} */ jobId, /** @type {string} */ source) {
   if (!ALL_PLACES.includes(place) || typeof jobId !== 'string' || !JOB_ID_RE.test(jobId) || !source) return;
   const jobs = sanitizeJobs(state.jobs);
   jobs.last[place] = jobId;
