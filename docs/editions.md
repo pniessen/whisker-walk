@@ -9,12 +9,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 20 | 0 |
-| ios | 0 | 17 | 0 |
-| android | 0 | 17 | 0 |
+| web | 0 | 21 | 0 |
+| ios | 0 | 18 | 0 |
+| android | 0 | 18 | 0 |
 | board | 0 | 18 | 0 |
-| family | 0 | 20 | 0 |
-| swift | 31 | 0 | 4 |
+| family | 0 | 21 | 0 |
+| swift | 32 | 0 | 4 |
 
 ## All entries
 
@@ -59,12 +59,13 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | colony-sync |  | on | on | on | on | off | missing |
 | telemetry |  | on | on | on | on | on | on |
 | world-map |  | on | on | on | on | on | on |
+| world-map-table | ?table (on for the Board; ?table=1 elsewhere) | flag | flag | flag | on | flag | missing |
 | walk-around-map | ?map (off; ?map=new / ?map=old sets it) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
-| map-style | ?mapstyle (diorama; ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
+| map-style | ?mapstyle (diorama; the Settings row "Map style" or ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
