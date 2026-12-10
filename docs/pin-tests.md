@@ -84,6 +84,10 @@ Looked at and left as B (A1): catcodes, chickenvoice, perfupload, traversalyard 
 
 Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL('../src/...', import.meta.url)` or a template literal under `src/`) in the test files was switched to `readSource(...)` (108 files, 159 call sites), except tests that concern `ui/homebase.js`, `ui/dressingroom.js`, `ui/placecard.js` or the CSP test, which another change is editing. Reads built from variables or concatenation (`readFileSync(f)`, `'../src/world/' + f`), CSS/HTML/SQL/docs reads and files already wrapped in `neutralise` were left alone.
 
+## Multi-line annotation ratchet (2026-12-09)
+
+`readSource` only strips one-line `/** @tag ... */` comments, so `test/pinjsdoc.test.js` counts the multi-line tagged blocks in every `src/` file the tests read (the paths named in tests that use `readsrc`, where a template such as `src/world/${f}.js` counts the names the test quotes, plus `HOME_FILES`, `INIT_PARTS` and `WALK_PARTS`) and fails when a file has more than `test/fixtures/readsource-jsdoc.json` records; a file not listed there may have none. Fix a failure by writing the annotation on one line (a long type as a one-line `@typedef`, prose as `//` comments), not by raising a ceiling. When you convert a file's blocks, lower or delete its entry by hand.
+
 ## Per-file table
 
 `rs` = `readSource` calls, `raw` = raw `readFileSync` calls (both counted in the file as it was inventoried, before step 3), `+`/`-` = positive / negative text assertions (approximate).

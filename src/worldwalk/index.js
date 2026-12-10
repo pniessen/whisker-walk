@@ -40,11 +40,9 @@ function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /*
   if (crowd.length) scene.style?.declutter?.(crowd);
 }
 
-/**
- * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string, cards?: () => Promise<typeof import('./card.js')>,
- *   createScene?: typeof createWorldScene, listFirst?: boolean, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document,
- *   now?: () => Date, features?: Parameters<typeof createFeatureHost>[0] }} deps
- */
+/** @typedef {{ state: State, catalog: typeof CATALOG, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => ReturnType<typeof buildCat>, picture?: (id: string) => string, cards?: () => Promise<typeof import('./card.js')>, createScene?: typeof createWorldScene, listFirst?: boolean, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document, now?: () => Date, features?: Parameters<typeof createFeatureHost>[0] }} WalkMapDeps */
+
+/** @param {WalkMapDeps} deps */
 export function createWalkMap(deps) {
   const doc = deps.doc ?? document;
   const raf = deps.raf ?? ((cb) => requestAnimationFrame(cb));
@@ -282,12 +280,12 @@ export function heroCat(/** @type {State} */ state, /** @type {typeof CATALOG} *
   return buildCat(m.hero.breed, Object.fromEntries(m.slots.map((x) => [x.slot, x.itemId])), m.hero.look ? { look: m.hero.look } : undefined);
 }
 
-/**
- * The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
- * frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
- * @param {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean,
- *   style?: () => string, listFirst?: () => boolean, sound?: (kind: string) => void }} o the map's style ('board': board-game, else today's) and a sound to play
- */
+/** @typedef {{ root: ParentNode, getState: () => unknown, getIsTouch: () => boolean, reduced: () => boolean, live: () => boolean, style?: () => string, listFirst?: () => boolean, sound?: (kind: string) => void }} DoorDeps */
+
+// The keeper for the life of the Change place sheet: the home screen draws its page again on every change, which drops the
+// frame the map stands in. The map is kept and put into the fresh frame (mount), and let go when the sheet is left (drop).
+// `style` is the map's style ('board': board-game, else today's) and `sound` plays a sound.
+/** @param {DoorDeps} o */
 export function createDoor({ root, getState, getIsTouch, reduced, live, style, listFirst, sound }) {
   /** @type {ReturnType<typeof createWalkMap> | null} */
   let map = null;
@@ -302,7 +300,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, l
       const make = (/** @type {typeof createWorldScene | undefined} */ createScene) => {
         loading = false; const at = host();
         if (map || !at) return;
-        map = createWalkMap({ state: getState(), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, listFirst: !!listFirst?.() });
+        map = createWalkMap({ state: /** @type {State} */ (getState()), catalog: CATALOG, getIsTouch, reduced, makeCat: () => heroCat(/** @type {State} */ (getState()), CATALOG), picture: thumbUrl, createScene, listFirst: !!listFirst?.() });
         map.attach(at);
       };
       // the board-game style is its own lazy chunk, fetched only when it is chosen (a failed fetch: today's look)

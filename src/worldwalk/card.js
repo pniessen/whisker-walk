@@ -15,11 +15,9 @@ import './card.css';
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} Model */
 /** @typedef {import('../types/save.js').State} State */
 
-/**
- * What a place's flag and card say besides open or shut: 'done' (its story told and its jobs done), 'new' (the next one to
- * open, or an open one she has not walked), or ''.
- * @param {import('../types/save.js').State} state @param {{ id: string, open: boolean, next?: boolean }} stop
- */
+// What a place's flag and card say besides open or shut: 'done' (its story told and its jobs done), 'new' (the next one to
+// open, or an open one she has not walked), or ''.
+/** @param {State} state @param {{ id: string, open: boolean, next?: boolean }} stop */
 export function newsOf(state, stop, catalog = CATALOG) {
   if (!Object.hasOwn(catalog.areas, stop.id)) return '';
   if (stop.next) return 'new';
