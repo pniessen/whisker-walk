@@ -14,15 +14,15 @@
 #splash-stage { --patch2: #2e2a2a; --base: #f1e0c2; --belly: #f1e0c2; --stripe: #d8bd8f; --pat: 0; --eye: #1c2431; --ear: #e7a9a0; --nose: #f0a58c; }
   #splash-stage { --stop: 400px; --ground: 402px; --hx: -31px; --hy: -10px; } /* --hx, --hy: ending 2's pounce moved from the old logo's 2 to the k */
   #splash-stage[data-e="2"] { --stop: 380px; } /* she crouches under the k of "Walk", a short leap from it */
-  #splash-stage[data-e="4"] { --stop: 340px; }
+  #splash-stage[data-e="4"] { --stop: 370px; }
 
   /* every moving part turns about its own joint, which is the local origin 0 0 */
   #splash-stage .part { transform-origin: 0 0; }
   #cat { --leg: 26deg; filter: var(--rim, none); }
   /* a narrow portrait screen (a phone): the stage is drawn bigger so the logo, cat and ground fill the width (the scene spans
-     about x 190 to 610: the kitten behind her, the cat, her leap; about 112% of the width of the drawing), and sits a little high so the ground is near the lower third. Wide screens are as before. */
+     about x 190 to 610: the kitten behind her, the cat, her leap; about 106% of the width of the drawing), and sits a little high so the ground is near the lower third. Wide screens are as before. */
   @media (max-width: 600px) and (orientation: portrait) {
-    #splash.flat #splash-stage { flex: none; width: 112vw; max-width: 760px; position: relative; top: -6vh; }
+    #splash.flat #splash-stage { flex: none; width: 106vw; max-width: 760px; position: relative; top: -6vh; }
   }
 
   /* ---- the walk (same for every ending): 1.5 s, then the ending to 4.0 s ---- */
