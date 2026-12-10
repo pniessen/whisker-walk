@@ -20,7 +20,19 @@ which `walk.js` reads, so `walk.js` is never edited again), a `STAGED_AREAS` row
 with it and compares the golden file `test/fixtures/newworld-golden.json` (regenerate with `--write-golden`, see the test's header, and read the diff).
 The bare world has two places of interest (never leave `pois` empty: a walk hides a gnome at one and would crash) and a `goalTypes` list of the errands that can be
 finished there; widen it as the place gains finds, scenics or a yarn spot. Then fill the plan and the stage, and work through "What this test does not check". Putting the world on the map, a walks key, a story record or a catalog row is
-NOT generated: that is the save and the owner's say (see below). The first world made this way is Harvest Hollow (`docs/research/2026-12-08-world-pack-ideas.md`).
+not part of this command (see `--promote` below). The first world made this way is Harvest Hollow (`docs/research/2026-12-08-world-pack-ideas.md`).
+
+## Putting it on the map: `--promote`
+
+`node scripts/newworld.mjs --promote <id> --region <r> --map <x,y> --gate <rule> [--icon E] [--land #rrggbb] [--dry]` turns a dev-switch world into a place.
+
+- `--region`: an id in `src/regions.js`. `--map`: its spot on the world map (1840 x 920, at least 168 from every other place).
+- `--gate`: `tele:<host>:<walks>` (a gate place, free, drawn once walked, like the Reef) or `road:<host>:<walks>:<price>` (a street place, like the Farm).
+- It writes the catalog row (the name is the plan's `<ID>_NAME`), the region, map place, land colour, icon, manifest and editions rows, the coop comment, and the test lists that name places. `?<id>=1` keeps working.
+- **It changes nothing in the save**, so the id must already be reserved in `src/reservedplaces.js` (save formats 13 and 14, "Reserved ids" below). Its story goes in `placeStories`, never a new per-world key. An id not on that list is a save-format step of its own.
+- **Still by hand** (it prints them): the road or teleport ends, the card picture and thumb, jobs, a story row, yarn spots and finds. The full suite walks every catalog place, so it names what is missing, and some tests pin the places on the map by count or by words (homebase.map, dressingroom, placecard, traversalwiring, the series-words fixtures, the world's own contract test); do those in the same pull request, and read `test/editions.test.js` and the owner's rules before merging.
+
+Tests: `test/newworld.test.js` promotes a throwaway world in memory and compares `test/fixtures/newworld-promote-golden.json` (regenerate with `--promote testmeadow --write-golden`).
 
 ## Steps
 
@@ -35,13 +47,13 @@ A new `walks` key or story record changes the saved game: read `docs/save-format
 
 ## Reserved ids: a ladder world needs no save step
 
-Save format 13 registered the id of every world on the build ladder at once (`src/reservedplaces.js`): `hollow`, `bonebrook`,
+Save formats 13 and 14 registered the id of every world on the build ladder (`src/reservedplaces.js`): `hollow`, `bonebrook`,
 `lake`, `fen`, `lakefen`, `venice`, `canal`, `skyreach`, `savanna`, `dunes`, `greatwall`, `terraces`, `paris`, `clockbend` (London),
 `canyon`, `hillpath`, `polder`, `fjord`, `sunreed` (Pyramids), `windisle` (Easter Island). The save already keeps each as a walk
-count, an unlocked place, today's place, a story record, a job place and a race, gift or Winter Lights place. So:
+count, an unlocked place, a story record, a job place and a race, gift or Winter Lights place (today's place only once it is in the catalog). So:
 
 - **Use a reserved id as the world's id.** Putting it on the map (catalog row, map place, story, and `--promote` once the generator
-  has it) then **never raises `SAVE_FORMAT`**: `test/saveids.test.js` already lists the id. The walks line is already in
+  has it) then **never raises `SAVE_FORMAT`**: `test/reservedplaces.test.js` already holds the id. The walks line is already in
   `defaultState()`, so add none.
 - The list is not shown anywhere. Until a world has a catalog row its id is on no map, menu or area list, and today's place being
   one walks the town. Never remove an id from the list.

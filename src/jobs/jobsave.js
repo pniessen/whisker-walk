@@ -6,7 +6,7 @@ import { bus } from '../events.js';
 import { RESERVED_PLACE_IDS } from '../reservedplaces.js';
 
 export const JOB_PLACES = Object.freeze(['docks', 'reef', 'woods']); // the places a fresh save lists in last (the shape of 2026-11); `last` may now name any job place (S1)
-const LAST_PLACES = [...new Set([...ALL_PLACES, ...RESERVED_PLACE_IDS])]; // the places `last` is read, written and merged for
+const LAST_PLACES = Object.freeze([...new Set([...ALL_PLACES, ...RESERVED_PLACE_IDS])]); // the places `last` is read, written and merged for (reserved ones too)
 const ALBUM_PLACES = ['docks', 'woods']; // the Reef's job pays into the Reef's own album (state.reef.album)
 const MAX_DONE = 64, MAX_COUNT = 999, ALBUM_MAX = 4095;
 

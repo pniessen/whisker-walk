@@ -485,7 +485,7 @@ export function sanitizeState(parsed) {
 
   const unlockedCats = asStringArray(parsed.unlocked?.cats).filter((id) => knownCats.has(id));
   const unlockedAcc = asStringArray(parsed.unlocked?.accessories).filter((id) => knownAcc.has(id));
-  const unlockedAreas = asStringArray(parsed.unlocked?.areas).filter((id) => KNOWN_AREA_IDS.has(id));
+  const unlockedAreas = asStringArray(parsed.unlocked?.areas).filter((id) => KNOWN_AREA_IDS.has(id)); // (a reserved id stays owned before its place is on the map)
   // starter unlocks are guaranteed on every fresh save (defaultState) —
   // guarantee them here too so a malformed/truncated payload never leaves
   // the player with zero cats/areas to actually play with.
@@ -548,7 +548,7 @@ export function sanitizeState(parsed) {
   const wantCustom = parsed.equipped?.custom;
   const equippedCustom = typeof wantCustom === 'string' && customCats.some((c) => c.id === wantCustom) ? wantCustom : null;
 
-  const area = typeof parsed.area === 'string' && unlockedAreas.includes(parsed.area) ? parsed.area : d.area;
+  const area = typeof parsed.area === 'string' && Object.hasOwn(CATALOG.areas, parsed.area) && unlockedAreas.includes(parsed.area) ? parsed.area : d.area;
 
   /** @type {Record<string, number>} */ const walks = {};
   for (const key of Object.keys(d.walks)) walks[key] = asFiniteNonNegInt(parsed.walks?.[key], 0);

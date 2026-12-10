@@ -1,4 +1,4 @@
-// The ladder's reserved place ids (src/reservedplaces.js, save format 13): a save that holds one comes through a load and a
+// The ladder's reserved place ids (src/reservedplaces.js, save formats 13 and 14): a save that holds one comes through a load and a
 // merge whole, and nothing a player sees names one. A world that is built moves its id into the catalog; these keep holding.
 import { describe, it, expect } from 'vitest';
 import { RESERVED_PLACE_IDS } from '../src/reservedplaces.js';
@@ -44,7 +44,8 @@ const kept = (/** @type {any} */ s, /** @type {string} */ id) => ({
   area: s.area, walks: s.walks[id], unlocked: s.unlocked.areas.includes(id), story: s.placeStories[id]?.step,
   last: s.jobs.last[id], done: s.jobs.done[`${id}-first`], race: s.race.area, gift: s.gifts.some((/** @type {any} */ g) => g.area === id), lights: s.holidayFinds.winter2026?.[id],
 });
-const whole = (/** @type {string} */ id) => ({ area: id, walks: 3, unlocked: true, story: 2, last: `${id}-first`, done: 2, race: id, gift: true, lights: 2 });
+// Today's place is kept only for a place in the catalog (save format 13, docs/save-format.md); everything else comes through.
+const whole = (/** @type {string} */ id) => ({ area: isDarkPlace(id) ? 'neighborhood' : id, walks: 3, unlocked: true, story: 2, last: `${id}-first`, done: 2, race: id, gift: true, lights: 2 });
 
 describe('the reserved place ids', () => {
   it('holds every ladder world, each a plain lowercase id once', () => {
@@ -67,7 +68,7 @@ describe('the reserved place ids', () => {
       const b = mergeSaves({ local: fresh(), cloud: has, localAt: 1, cloudAt: 2 }).save;
       for (const save of [a, b]) {
         const got = kept(json(sanitizeSave(save)), id);
-        expect({ ...got, area: id }).toEqual(whole(id)); // (today's place is a choice: the merge's own rule picks a side)
+        expect({ ...got, area: whole(id).area }).toEqual(whole(id)); // (today's place is a choice: the merge's own rule picks a side)
       }
     });
     it('keeps a finished job as the place\'s last', () => {
