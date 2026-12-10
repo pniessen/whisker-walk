@@ -273,7 +273,7 @@ const FIELDS = [
  *                note): a dusk walk, or an evening area with the Glow Collar
  *                on — "only when the Glow Collar is on, as the rule is today".
  */
-export function walkDusk({ duskMode, room, collar, evening }) {
+export function walkDusk(/** @type {{ duskMode?: unknown, room?: unknown, collar?: string | null, evening?: unknown }} */ { duskMode, room, collar, evening }) {
   const glow = collar === 'glow';
   const duskActive = room ? !!duskMode : !!duskMode && glow;
   const always = evening === true;
