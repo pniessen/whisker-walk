@@ -120,17 +120,18 @@ const hasRings = (/** @type {Step} */ s) => [...(s.fx ?? []), ...(s.beacon.fx ??
 
 // The stand-in for the job sparkle: every mark of the cue language is drawn here, from the step's state, and an ending's celebration is never a gold star.
 // One thing is the step effect's to say: the glint that rides on a carried thing ('key-glint', docksacts.js: it shows from behind her) is a small Twinkle.
+/** @returns {ReturnType<typeof import('./sparkle.js').createSparkle>} the same shape, so live.js takes either */
 function quietSparkle(/** @type {SceneLike} */ scene, /** @type {boolean} */ reduced) {
   let star = /** @type {ReturnType<typeof twinkle> | null} */ (null);
   const drop = () => { star?.dispose(); star = null; };
   return {
-    show(/** @type {string} */ id, /** @type {Pt} */ at) {
+    show(id, at) {
       if (id !== 'key-glint') return;
       if (!star) { star = twinkle(at, { size: 1, reduced }); scene.add(star.obj); } else star.move(at);
     },
-    hide(/** @type {string} */ id) { if (id === 'key-glint') drop(); },
+    hide(id) { if (id === 'key-glint') drop(); },
     pulse() {},
-    update(/** @type {number} */ dt) { star?.update(dt); },
+    update(dt) { star?.update(dt); },
     dispose: drop,
   };
 }
