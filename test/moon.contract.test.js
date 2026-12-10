@@ -753,7 +753,7 @@ describe('the wider view (0.5x)', () => {
 const GROUPS = ['base', 'hill', 'launch', 'rover'];
 const decorRows = (g) => ST.decorRows[g];
 const decorLists = (lite = false) => Object.fromEntries(GROUPS.map((g) => [g, decorList(g, decorRows(g), lite)]));
-const FLAT = new Set(['cable', 'trail']);
+const FLAT = new Set(['cable', 'trail', 'shade']);
 
 describe('the Moon decor plan', () => {
   it('every group has a seed, rows and a good share of its rows placed', () => {
@@ -940,5 +940,101 @@ describe('nothing to point at', () => {
     let r = idleRun(idleStart(), 10, FREE);
     r = idleRun(r.state, 500, { ...FREE, target: false });
     expect(idleRun(r.state, 20.5).rings.map((x) => x.at)).toEqual([20]);
+  });
+});
+
+// ---- (beauty MON-1) Star Hill's yard: three cairns, the long shadows and the lamps' dust --------------------------------------------------
+describe('Star Hill beauty: cairns, shadows and dust (MON-1)', async () => {
+  const { ST } = await import('../src/world/moonstages.js');
+  await import('../src/world/moonstagehill.js');
+  const { decorList, decorFits, DECOR_R, DECOR_SEEDS } = await import('../src/world/moondecor.js');
+  const { drawDecor, CAIRN_SEED } = await import('../src/world/moondecorparts.js');
+  const { createKit, moonMaterials } = await import('../src/world/moonparts.js');
+  const R = await import('../src/world/moonrobots.js');
+  const { createRobotsLive } = await import('../src/world/moonrobotslive.js');
+  const rows = ST.decorRows.hill;
+  const placed = () => decorList('hill', rows);
+  const cairns = () => placed().filter((o) => o.k === 'cairn');
+  const shades = () => placed().filter((o) => o.k === 'shade');
+  const kitOf = (list) => { const kit = createKit('t'); drawDecor(kit, moonMaterials(), list); return kit; };
+
+  it('three cairns (three stones, four, four with a flag-stick) and four shade patches (flag, two solar pairs, dish) are placed', () => {
+    expect(cairns().map((o) => o.c).sort()).toEqual([0, 1, 2]);
+    expect(shades().map((o) => o.c).sort()).toEqual([0, 1, 1, 2]);
+  });
+  it('every cairn and shade is in bounds, inside the Hill\'s yard, off the trail, off the Star Table\'s yard path and clear of colliders', () => {
+    const trail = placed().filter((o) => o.k === 'trail' || o.k === 'cable');
+    for (const o of [...cairns(), ...shades()]) {
+      const tag = `${o.k} ${o.x.toFixed(2)},${o.z.toFixed(2)}`;
+      expect(decorFits(o.x, o.z, DECOR_R[o.k], o.k === 'shade'), tag).toBe(true);
+      expect(o.x, tag).toBeGreaterThan(P.MOON_BOUNDS.minX + 1); expect(o.x, tag).toBeLessThan(P.MOON_BOUNDS.maxX - 1);
+      expect(o.z, tag).toBeGreaterThan(P.MOON_BOUNDS.minZ + 1); expect(o.z, tag).toBeLessThan(P.MOON_BOUNDS.maxZ - 1);
+      expect(hyp(o.x - P.STAR_HILL.x, o.z - P.STAR_HILL.z), tag).toBeGreaterThan(9.8); // outside the Hill's foot and ramp
+      expect(hyp(o.x - P.STAR_HILL.x, o.z - P.STAR_HILL.z), tag).toBeLessThan(30); // still the Hill's yard
+      for (const c of [...P.MOON_COLLIDERS, ...P.MOON_PERCHES]) expect(hyp(o.x - c.x, o.z - c.z), tag).toBeGreaterThan((c.r ?? 0.4) + DECOR_R[o.k]);
+      if (o.k !== 'cairn') continue;
+      for (const t of trail) expect(hyp(o.x - t.x, o.z - t.z), tag).toBeGreaterThan(1.0);
+      expect(hyp(o.x - P.STAR_TABLE.x, o.z - P.STAR_TABLE.z), tag).toBeGreaterThan(P.STAR_TABLE.reach + 0.5);
+    }
+  });
+  it('the flag\'s shadow starts at the flag\'s own foot, and each shade lies along the sun\'s line (away from the north-west sun)', () => {
+    const flag = placed().find((o) => o.k === 'flag');
+    const s = shades().find((o) => o.c === 0);
+    expect(hyp(s.x - flag.x, s.z - flag.z)).toBeLessThan(0.05);
+    for (const o of shades()) expect(Math.cos(o.yaw) * -B.SUN.x + -Math.sin(o.yaw) * -B.SUN.z).toBeGreaterThan(0.999); // the long axis (local x turned by yaw) runs the way the sun's rays do
+  });
+  it('is the same every time, from streams of its own', () => {
+    expect(JSON.stringify(placed())).toBe(JSON.stringify(placed()));
+    const a = kitOf(cairns()); const b = kitOf(cairns());
+    expect(Array.from(a.meshes()[0].geometry.attributes.position.array)).toEqual(Array.from(b.meshes()[0].geometry.attributes.position.array));
+    expect(Object.values(DECOR_SEEDS)).not.toContain(CAIRN_SEED);
+    expect(Object.values(R.SALTS).filter((v) => v === R.SALTS.dust)).toHaveLength(1);
+  });
+  it('costs at most 700 triangles and no new mesh: cairns in the paint bucket, shades in the floor bucket (never casters)', () => {
+    const kit = kitOf([...cairns(), ...shades()]);
+    expect(kit.meshes().map((m) => m.name).sort()).toEqual(['t:floor', 't:paint']);
+    const tris = kit.meshes().reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+    expect(tris).toBeLessThanOrEqual(700);
+    expect(tris).toBeGreaterThan(200);
+    expect(kit.meshes().find((m) => m.name === 't:floor').userData.noCast).toBe(true);
+    const without = kitOf(placed().filter((o) => o.k !== 'cairn' && o.k !== 'shade'));
+    expect(without.meshes().map((m) => m.name).sort()).toEqual(['t:floor', 't:glow', 't:paint']);
+  });
+  it('the lite rungs keep about half of the Hill\'s rows (cairns and shades included)', () => {
+    const lite = decorList('hill', rows, true);
+    expect(lite.length).toBeLessThan(placed().length * 0.75);
+    expect(lite.length).toBeGreaterThan(placed().length * 0.3);
+  });
+
+  const makeLife = (o = {}) => { const scene = new THREE.Scene(); return { scene, life: createRobotsLive({ scene, roomSeed: 5, visits: 2, ...o }) }; };
+  const pts = (scene) => scene.getObjectByName('moon:moths').geometry.attributes.position;
+  it('the dust: six puffs ride the moths\' own Points (no new draw), by the Hill\'s two lamps, gone on the low and lite rungs', () => {
+    const { scene, life } = makeLife();
+    expect(life.counts).toMatchObject({ moths: 6, dust: 6, meshes: 3 });
+    expect(pts(scene).count).toBe(12);
+    life.update(0.1, 0.1, null, null);
+    const lamps = placed().filter((o) => o.k === 'lamp');
+    expect(lamps).toHaveLength(2);
+    const p = pts(scene);
+    for (let i = 6; i < 12; i++) expect(Math.min(...lamps.map((l) => hyp(p.getX(i) - (l.x + 0.42), p.getZ(i) - l.z))), `puff ${i}`).toBeLessThan(2.4);
+    for (const [name, tier] of [['low', { name: 'low', rung: 3, shadows: true }], ['lite', { name: 'lite', shadows: false }]]) {
+      const lo = makeLife({ tier });
+      expect(lo.life.counts.dust, name).toBe(0);
+      expect(pts(lo.scene).count, name).toBe(4);
+    }
+    life.dispose();
+  });
+  it('the dust drifts on a walk and is frozen under reduced motion', () => {
+    const moving = makeLife();
+    moving.life.update(0.1, 0.1, null, null);
+    const before = Array.from(pts(moving.scene).array.slice(18));
+    for (let i = 0; i < 40; i++) moving.life.update(0.25, 0.25 * i, null, null);
+    expect(Array.from(pts(moving.scene).array.slice(18))).not.toEqual(before);
+    const still = makeLife({ reducedMotion: true });
+    still.life.update(0.1, 0.1, null, null);
+    const first = Array.from(pts(still.scene).array);
+    for (let i = 0; i < 40; i++) still.life.update(0.25, 0.25 * i, null, null);
+    expect(Array.from(pts(still.scene).array)).toEqual(first);
+    for (const d of R.DUSTS) for (let t = 0; t < 400; t += 7) { const o = R.dustPose(d, t, {}); expect(o.h).toBeGreaterThan(0.05); expect(o.h).toBeLessThan(0.9); expect(o.glow).toBeGreaterThanOrEqual(0); expect(o.glow).toBeLessThanOrEqual(0.3); }
   });
 });

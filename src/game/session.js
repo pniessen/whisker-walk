@@ -215,7 +215,8 @@ const FIELDS = [
   ['goals', "this walk's goals, or null in the den (every consumer treats null as no goal HUD)"],
   ['roleWalk', "late (walk.js): her made cat's lazy role module (game/rolewalk.js: the goal row and the line a cat says to her), or null"],
   ['greetCue', 'late: greet cue or null'],
-  ['startPoints', 'points at walk start, for the summary'],
+  ['startPoints', 'points at walk start'],
+  ['startLifetime', 'lifetimePoints at walk start, for the summary: paws earned this walk (walkresume.js walkEarned)'],
   ['discoveryCount', 'discoveries this walk'],
   ['catsGreeted', 'cats greeted this walk'],
   ['rankTitle', 'the rank title shown, updated when it changes'],
@@ -272,7 +273,7 @@ const FIELDS = [
  *                note): a dusk walk, or an evening area with the Glow Collar
  *                on — "only when the Glow Collar is on, as the rule is today".
  */
-export function walkDusk({ duskMode, room, collar, evening }) {
+export function walkDusk(/** @type {{ duskMode?: unknown, room?: unknown, collar?: string | null, evening?: unknown }} */ { duskMode, room, collar, evening }) {
   const glow = collar === 'glow';
   const duskActive = room ? !!duskMode : !!duskMode && glow;
   const always = evening === true;
