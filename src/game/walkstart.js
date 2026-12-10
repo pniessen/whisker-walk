@@ -25,6 +25,8 @@ import { headingToward } from './guidewalk.js';
 import { note } from '../diagnostics.js'; import { loadPhoneSheet } from '../ui/phonesheetload.js';
 
 // The end of startWalk: put the cat where this walk begins (resume, arrive, birthday, camp), then show the HUD, the resume restores, the Ready card and the music. Last in startWalk (engaging tells main.js the walk has begun).
+/** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
+/** @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['arrive']} arrive @param {W['audio']} audio @param {W['birthday']} birthday @param {W['buildMapLayer']} buildMapLayer @param {W['camera']} camera @param {W['carry']} carry @param {W['cat']} cat @param {W['catVoice']} catVoice @param {W['celebration']} celebration @param {W['createMinimap']} createMinimap @param {W['denShop']} denShop @param {W['eveningLook']} eveningLook @param {W['fairLive']} fairLive @param {W['farm']} farm @param {W['getHomebase']} getHomebase @param {W['getIsTouch']} getIsTouch @param {W['ground']} ground @param {W['hud']} hud @param {W['isDen']} isDen @param {W['lesson']} lesson @param {W['log']} log @param {W['market']} market @param {W['music']} music @param {W['overlay']} overlay @param {W['player']} player @param {W['progression']} progression @param {W['resume']} resume @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['session']} session @param {W['sessionStore']} sessionStore @param {W['settings']} settings @param {W['startGrowthWatch']} startGrowthWatch @param {W['startView']} startView @param {W['state']} state @param {W['strayCats']} strayCats @param {W['touchUI']} touchUI @param {W['walkStamp']} walkStamp @param {W['wanderName']} wanderName @param {W['weather']} weather @param {W['welcome']} welcome */
 export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapLayer, camera, carry, cat, catVoice, celebration, /** @type {typeof import('./greetcue.js').createGreetCue} */ createGreetCue, createMinimap, denShop, eveningLook, fairLive, farm, getHomebase, getIsTouch, ground, hud, isDen, lesson, log, market, music, overlay, player, progression, resume, roomSeed, scene, session, sessionStore, settings, startGrowthWatch, startView, state, strayCats, touchUI, walkStamp, wanderName, weather, welcome,) {
   // The corner map, everywhere but the den: the den is one small room and
   // has no map, so session.minimap is null there and every use guards for
@@ -51,8 +53,8 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
     const spot = clearSpot({ x: arrive.x, z: arrive.z }, areaData.colliders ?? [], areaData.bounds, areaData.waters ?? [], 0.6);
     const yaw = lesson?.kind === 'camp' ? lesson.heading : arrive.yaw;
     cat.position.set(spot.x, ground.y(spot.x, spot.z), spot.z);
-    cat.rotation.y = yaw;
-    player.setViewYaw(yaw);
+    cat.rotation.y = /** @type {number} */ (yaw);
+    player.setViewYaw(/** @type {number} */ (yaw));
     camera.position.copy(cat.position).add(cameraOffset(yaw, 0.18, startView.dist, startView.height));
     camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
   } else if (birthday && areaId === BDAY_AREA) {
@@ -67,7 +69,7 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
   } else if (lesson?.kind === 'camp') {
     // The first walk on home land: the cat and the camera start facing the camp.
     cat.rotation.y = /** @type {number} */ (lesson.heading);
-    player.setViewYaw(lesson.heading);
+    player.setViewYaw(/** @type {number} */ (lesson.heading));
     camera.position.copy(cat.position).add(cameraOffset(lesson.heading, 0.18, startView.dist, startView.height));
     camera.lookAt(cat.position.x, cat.position.y + CAT_LOOK_Y, cat.position.z);
   }
@@ -105,9 +107,9 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
   // A walk picked up again has already paid for what it paid for.
   if (resume) log.restore(resume.paid);
   // ...and a Farm job it had finished is finished (its hat is at the door).
-  if (resume) restoreFarmJobs(farm, { log, carry, area: areaData });
+  if (resume) restoreFarmJobs(farm, { log, carry, area: /** @type {Parameters<typeof restoreFarmJobs>[1]['area']} */ (/** @type {unknown} */ (areaData)) });
   // ...and a runaway balloon it had caught is not there to catch again.
-  if (resume) restoreFairGames(fairLive, { log });
+  if (resume) restoreFairGames(/** @type {Parameters<typeof restoreFairGames>[0]} */ (fairLive), { log });
   // ...and the Market's tally starts at the treats it already paid for.
   if (resume) restoreMarket(market, log);
   // ...and the find it had found is not on the ground.
@@ -118,11 +120,11 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
   hud.setArea(placeName(areaId, progression.state.edition, CATALOG) || areaData.name);
   // Kittypets: the arrival line waits for the walk to start (the Ready? card covers the toasts); main.js toasts it on the first engage.
   session.arrivalLine = strayCats.strays.some((s) => s.wanderer) && !state.colony?.cats?.some((c) => c.name === wanderName) ? wanderArrivalLine(wanderName) : null;
-  if (!session.arrivalLine) session.arrivalLine = session.holidayFinds?.intro ?? null; // (else the monthly hunt's card, world/monthlyfinds.js)
+  if (!session.arrivalLine) session.arrivalLine = /** @type {{ intro?: string } | null | undefined} */ (session.holidayFinds)?.intro ?? null; // (else the monthly hunt's card, world/monthlyfinds.js)
   hud.setPoints(state.points);
   hud.setRank(session.rankTitle);
   session.greetCue = createGreetCue(session, { camera, player, state });
-  hud.setGoals(goalRows(session.goals));
+  hud.setGoals(goalRows(/** @type {Parameters<typeof goalRows>[0]} */ (session.goals)));
   // Her made cat's role (game/rolewalk.js, lazy): an extra goal row and what the camp says to her. Not a
   // plain warrior's, not the guided first walk's (its goals are held aside), not a walk with no goals.
   session.roleWalk = null;
@@ -131,14 +133,14 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
     import('./rolewalk.js').then((m) => {
       if (!sessionStore.isCurrent(mine)) return; // the walk is over
       mine.roleWalk = m;
-      if (m.attachRoleGoal(mine.goals, cat.userData.role, areaData)) hud.setGoals(goalRows(mine.goals));
+      if (m.attachRoleGoal(mine.goals, cat.userData.role, areaData)) hud.setGoals(goalRows(/** @type {Parameters<typeof goalRows>[0]} */ (mine.goals)));
     }).catch((err) => note('ui', err));
   }
   hud.setLesson?.(lesson?.kind === 'first' && !lesson.finished);
   loadPhoneSheet(); settleBornSkills(progression, celebration); hud.setBadges?.(writtenSkills(state)); // her stars' skills written quietly (bornskills.js), then the badges, also on a resume
   denShop?.setActive((areaId === 'den' || areaId === 'playroom') && roomSeed === undefined); // never in a room walk (the Playroom upstairs has its own spots)
   getHomebase().hide();
-  session.welcome = welcome;
+  session.welcome = /** @type {string} */ (welcome);
   // Her cat's picture for the Ready card (and the summary), snapped after
   // the area is built so its throwaway build can't move any draw count.
   session.portrait = herCatPortrait(progression.state);
