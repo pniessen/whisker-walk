@@ -101,12 +101,19 @@ describe('save backups: an unreadable save', () => {
     expect(createProgression(s).backupInfo()).toEqual([expect.objectContaining({ kind: 'unreadable', newer: true })]);
   });
 
-  it('an oversized later save is not kept, and a storage that refuses the write does not stop the load', () => {
+  it('an oversized later save is kept while it is the newest, and a storage that refuses the write does not stop the load', () => {
     const s = memStorage({ [KEY]: 'first-broken' });
     createProgression(s);
-    s.setItem(KEY, 'x'.repeat(300000));
+    const big = 'x'.repeat(300000);
+    s.setItem(KEY, big);
     createProgression(s);
-    expect(JSON.parse(s.getItem(BACKUP_KEYS.unreadable)).more).toEqual([]);
+    expect(JSON.parse(s.getItem(BACKUP_KEYS.unreadable)).more.map((m) => m.raw)).toEqual([big]);
+    // a newer one comes: the newest is kept, the older oversized extra gives way
+    s.setItem(KEY, 'third-broken');
+    createProgression(s);
+    const w = JSON.parse(s.getItem(BACKUP_KEYS.unreadable));
+    expect(w.raw).toBe('first-broken');
+    expect(w.more.map((m) => m.raw)).toEqual(['third-broken']);
     const refuse = memStorage({ [KEY]: 'broken' });
     const set = refuse.setItem.bind(refuse);
     refuse.setItem = (k, v) => { if (k === BACKUP_KEYS.unreadable) throw new Error('full'); set(k, v); };

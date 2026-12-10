@@ -4,7 +4,8 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { globSync, readFileSync } from 'node:fs';
 import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
-import { stopHtml, barHtml, cardHtml, listHtml } from '../src/worldwalk/views.js';
+import { stopHtml, barHtml, listHtml } from '../src/worldwalk/views.js';
+import { cardHtml } from '../src/worldwalk/card.js';
 import { LINES } from '../src/worldwalk/words.js';
 import { phrase } from '../src/clanphrases.js';
 import { walkMapOn, walkMapListFirst, createWalkMapDoor } from '../src/ui/walkmaphook.js';
@@ -176,7 +177,7 @@ describe('opening the map', () => {
     const attach = src.slice(src.indexOf('attach(/** @type {Element} */ host)'), src.indexOf('/** The sheet was drawn over'));
     expect(attach.length).toBeGreaterThan(200);
     expect(attach).not.toMatch(/showCard\(/);
-    expect(src.match(/showCard\(/g)?.length).toBe(4); // the definition, arrival, a tap where she stands, the list
+    expect(src.match(/showCard\(/g)?.length).toBe(3); // the definition, arrival, a visit (a tap on a place or a list row)
   });
 });
 
