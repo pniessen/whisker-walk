@@ -25,4 +25,4 @@ export interface SkiAudio { chime?: () => void; fanfare?: () => void }
 /** What the skis need of the progression (all optional). */
 export interface SkiProgression { state?: { unlocked?: { accessories?: string[] } }; recordFoundWear?: (id: string) => unknown; addPoints?: (n: number) => void }
 /** What the small-life sounds need of the walk's audio (all optional). */
-export interface SmallAudio { getContext?: () => unknown; isMuted?: () => boolean; getMaster?: () => unknown }
+export interface SmallAudio { getContext?: () => unknown; isMuted?: () => boolean; getMaster?: () => AudioNode | null | undefined }

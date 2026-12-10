@@ -47,19 +47,19 @@ export const CATCHUP_TIMEOUT_MS = 5000;
 export const LEGACY_PULL_EVERY_MS = 6 * 60 * 60 * 1000;
 const MAX_ROUNDS = 3;
 
-const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const finite = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+const isObj = (/** @type {unknown} */ v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const finite = (/** @type {unknown} */ v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 const MAX_SENT = 4;
-const sentList = (v) => (Array.isArray(v) ? v.filter((e) => isObj(e) && Number.isInteger(e.rev) && typeof e.sig === 'string').slice(-MAX_SENT) : []);
+const sentList = (/** @type {unknown} */ v) => (Array.isArray(v) ? v.filter((e) => isObj(e) && Number.isInteger(e.rev) && typeof e.sig === 'string').slice(-MAX_SENT) : []);
 
 // `code`: the link the caller holds. A base kept for another link reads as empty
 // (but still pending: this device's save has not been sent under the new link). A
 // base from before bases carried a code is taken as this link's.
-export function readBase(storage, code = /** @type {string | null} */ (null)) {
+export function readBase(/** @type {import('../types/gamenet.js').SaveStore} */ storage, code = /** @type {string | null} */ (null)) {
   const empty = { rev: null, pending: false, sig: null, base: null, at: 0, pulledAt: 0, code, sent: /** @type {Array<{ rev: number, sig: string }>} */ ([]) };
   try {
-    const b = JSON.parse(storage.getItem(SYNCBASE_KEY));
+    const b = JSON.parse(/** @type {string} */ (storage.getItem(SYNCBASE_KEY)));
     if (!isObj(b)) return empty;
     const own = typeof b.code === 'string' ? b.code : null;
     if (code !== null && own !== null && own !== code) return { ...empty, pending: true };
@@ -78,17 +78,17 @@ export function readBase(storage, code = /** @type {string | null} */ (null)) {
   }
 }
 
-function writeBase(storage, b) {
+function writeBase(/** @type {import('../types/gamenet.js').SaveStore} */ storage, /** @type {import('../types/gamenet.js').SyncBase} */ b) {
   try { storage.setItem(SYNCBASE_KEY, JSON.stringify(b)); } catch { /* a full device: the next catch-up starts from no base */ }
 }
 
 // What identifies a cloud payload without a revision (a server before v11).
-const sigOf = (payload) => JSON.stringify([finite(payload?.savedAt), finite(payload?.save?.lifetimePoints), finite(payload?.save?.points)]);
+const sigOf = (/** @type {import('../types/gamenet.js').CloudRead} */ payload) => JSON.stringify([finite(payload?.savedAt), finite(payload?.save?.lifetimePoints), finite(payload?.save?.points)]);
 
 // A 'merge' answer against the pushes that went unanswered: 'mine' when the cloud
 // holds one of them, 'unknown' when one may have landed under what the cloud holds
 // now (it is past that push's revision), else 'none' (none of them was stored).
-function landedAs(sent, res) {
+function landedAs(/** @type {import('../types/gamenet.js').SentPush[]} */ sent, /** @type {{ rev: number, payload?: import('../types/gamenet.js').CloudRead }} */ res) {
   if (!sent.length || !Number.isInteger(res.rev)) return 'none';
   const sig = sigOf(res.payload);
   if (sent.some((e) => e.rev === res.rev && e.sig === sig)) return 'mine';
@@ -96,7 +96,8 @@ function landedAs(sent, res) {
 }
 
 const TIMEOUT = 'timeout';
-const timeoutAfter = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Error(TIMEOUT)), ms));
+const timeoutAfter = (/** @type {number} */ ms) => /** @type {Promise<never>} */ (new Promise((_, reject) => setTimeout(() => reject(new Error(TIMEOUT)), ms)));
+/** @template T @param {Promise<T>} p @param {number} ms */
 const withTimeout = (p, ms) => Promise.race([p, timeoutAfter(ms)]);
 
 /**
@@ -113,7 +114,7 @@ const withTimeout = (p, ms) => Promise.race([p, timeoutAfter(ms)]);
  * -> { open(), push(), pull() }, each -> a word: 'none' | 'saved' | 'caught' | 'offline' |
  *    'signedout' | 'newer' | 'deferred' | 'busy' | 'too-big' | 'held' | { legacy: true, push?: true }
  */
-export function createCatSync({ tools, storage, getCloud, readLink, progression, compose, atHome = () => true, toast = /** @type {(line: string) => void} */ (() => {}), onApplied = () => {}, setStatus = /** @type {(word: string) => void} */ (() => {}), now = Date.now, timeoutMs = CATCHUP_TIMEOUT_MS }) {
+export function createCatSync(/** @type {import('../types/gamenet.js').CatSyncDeps} */ { tools, storage, getCloud, readLink, progression, compose, atHome = () => true, toast = /** @type {(line: string) => void} */ (() => {}), onApplied = () => {}, setStatus = /** @type {(word: string) => void} */ (() => {}), now = Date.now, timeoutMs = CATCHUP_TIMEOUT_MS }) {
   useSaveTools(tools);
   const { sanitizeSave, note } = tools;
   let running = /** @type {Promise<void> | null} */ (null);
@@ -123,7 +124,7 @@ export function createCatSync({ tools, storage, getCloud, readLink, progression,
   const nameNow = () => {
     try { const n = progression.state.petName; return typeof n === 'string' && n ? n : null; } catch { return null; }
   };
-  const done = (word) => {
+  const done = (/** @type {string} */ word) => {
     if (word === 'saved' || word === 'caught' || word === 'offline' || word === 'signedout' || word === 'newer') setStatus(word);
     return word;
   };
@@ -137,11 +138,11 @@ export function createCatSync({ tools, storage, getCloud, readLink, progression,
     if (!newerSeen) { newerSeen = true; try { toast(tools.updateLine(nameNow())); } catch (err) { note('cloud', err); } }
     return done('newer');
   };
-  const isNewer = (payload) => { try { return tools.saveIsNewer(isObj(payload) ? payload.save : null) === true; } catch { return false; } };
+  const isNewer = (/** @type {import('../types/gamenet.js').CloudRead} */ payload) => { try { return tools.saveIsNewer(isObj(payload) ? payload.save : null) === true; } catch { return false; } };
 
   // Merge a cloud payload into this device's save and apply it at home.
   // -> { ok, changed } ; ok false means nothing was applied (not at home, or the write failed).
-  function mergeIn(cloudPayload, base) {
+  function mergeIn(/** @type {import('../types/gamenet.js').CloudRead} */ cloudPayload, /** @type {import('../types/gamenet.js').SyncBase} */ base) {
     const cloudSave = isObj(cloudPayload) && isObj(cloudPayload.save) ? cloudPayload.save : {};
     const merged = mergeSaves({
       local: progression.state, cloud: cloudSave, base: base.base, now: now(), localAt: now(), cloudAt: finite(cloudPayload?.savedAt),
@@ -157,11 +158,11 @@ export function createCatSync({ tools, storage, getCloud, readLink, progression,
   // The one line said after a catch-up that changed the save (once per catch-up).
   const tell = () => { try { toast(phrase('catlogin.caughtup', nameNow())); } catch (err) { note('cloud', err); } };
 
-  async function rounds(link, cloud, reason) {
+  async function rounds(/** @type {import('../types/gamenet.js').CloudLink} */ link, /** @type {import('../types/gamenet.js').Cloud} */ cloud, /** @type {import('../types/gamenet.js').CatReason} */ reason) {
     let b = readBase(storage, link.code);
     if (reason === 'push' && !b.pending) { b = { ...b, pending: true }; writeBase(storage, b); }
     let applied = false;
-    const finish = (word) => {
+    const finish = (/** @type {string} */ word) => {
       if (applied) tell();
       return done(applied && word === 'saved' ? 'caught' : word);
     };
@@ -217,7 +218,7 @@ export function createCatSync({ tools, storage, getCloud, readLink, progression,
 
   // A server before v11: no revisions. Pull what another device saved, at most
   // every six hours, merge it, and say whether the merged save must go up.
-  async function legacyPull(link, cloud, force = false) {
+  async function legacyPull(/** @type {import('../types/gamenet.js').CloudLink} */ link, /** @type {import('../types/gamenet.js').Cloud} */ cloud, force = false) {
     let b = readBase(storage, link.code);
     if (typeof cloud.loadFromCloud !== 'function') return { legacy: true, push: b.pending };
     if (!force && !b.pending && now() - b.pulledAt < LEGACY_PULL_EVERY_MS) return { legacy: true, push: false };
@@ -236,7 +237,7 @@ export function createCatSync({ tools, storage, getCloud, readLink, progression,
     return { legacy: true, push: m.changed.cloud };
   }
 
-  async function run(reason) {
+  async function run(/** @type {import('../types/gamenet.js').CatReason} */ reason) {
     const link = readLink();
     const cloud = getCloud();
     if (!link || !cloud) return 'none';
@@ -266,7 +267,7 @@ export function createCatSync({ tools, storage, getCloud, readLink, progression,
   }
 
   // One at a time: a push asked for while one is on its way is run after it.
-  function single(reason) {
+  function single(/** @type {import('../types/gamenet.js').CatReason} */ reason) {
     const next = (running ?? Promise.resolve()).then(() => run(reason), () => run(reason));
     const mine = next.then(() => {}, () => {});
     running = mine;
@@ -275,7 +276,7 @@ export function createCatSync({ tools, storage, getCloud, readLink, progression,
   }
 
   // The old upsert took this payload: it is now what both sides agree on.
-  function pushed(payload) {
+  function pushed(/** @type {import('../types/gamenet.js').CloudRead} */ payload) {
     if (!isObj(payload) || !isObj(payload.save)) return;
     const code = readLink()?.code ?? null;
     const b = readBase(storage, code);

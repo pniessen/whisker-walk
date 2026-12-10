@@ -22,6 +22,11 @@ const FALL_S = 0.8;
 const ROLL_S = 1.4;
 const NAP_S = 3; // keeping still by the finished flower this long: its chime, once a walk
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+// targets() is read every frame: its lists are made once
+const LEADS = WAYS.map((w) => [w]);
+const AT_BUD = [BUD], AT_CAN = [CAN_AT], AT_BY_BUD = [BY_BUD];
+/** @type {Pt[]} */
+const NONE = [];
 
 /** The story running on this walk (for the tests). */
 export const running = { now: /** @type {ReturnType<typeof start> | null} */ (null) };
@@ -39,6 +44,7 @@ export function start(host) {
   const cued = cuesOn();
   let sloshed = false, spilled = false, clock = 0, glimpsed = false, napped = 0, chimed = false, trips = 0;
   let lift = 0, bloom = 0;
+  let step = host.step(), done = host.isDone(); // (kept: each read of the record is a fresh copy, and only complete() moves them)
 
   // the world
   const dry = put(P.budDry(), BUD);
@@ -56,7 +62,7 @@ export function start(host) {
   let canMade = false;
 
   function look() {
-    const s = host.step();
+    const s = step;
     dry.visible = s === STEP.NEW;
     green.visible = s >= STEP.LED && s < STEP.BLOOM && bloom < 0.55;
     flower.visible = s >= STEP.BLOOM || bloom > 0.05;
@@ -84,7 +90,7 @@ export function start(host) {
   }
   function placeTeasel(/** @type {number} */ bob) {
     teasel.position.set(here.x, gy(here.x, here.z) + bob, here.z);
-    const curled = mode === 'curl' || (mode === 'idle' && host.isDone());
+    const curled = mode === 'curl' || (mode === 'idle' && done);
     teasel.scale.set(curled ? 0.85 : 1, curled ? 0.8 : 1, curled ? 0.85 : 1);
   }
 
@@ -106,6 +112,7 @@ export function start(host) {
     host.setSlot(0, today);
     host.advance(s + 1);
     if (s === 3) { host.keep(0); host.finish(AWARD); }
+    step = host.step(); done = host.isDone();
     walk.audio?.chime?.();
     session.fx?.burst?.({ x: BUD.x, y: gy(BUD.x, BUD.z) + 0.8, z: BUD.z }, 0xfff2b0, 14);
     no = -1;
@@ -122,15 +129,30 @@ export function start(host) {
     walk.audio?.trill?.(0.4, 1.8);
     return true;
   }
-  const nearFluff = (/** @type {Pt} */ p) => no === 2 && fluffs.some((x) => x.state === 'high' && dist(p, x.at) <= R.knock);
+  // (every frame: plain loops, one list and one cue input)
+  const nearFluff = (/** @type {Pt} */ p) => {
+    if (no !== 2) return false;
+    for (const x of fluffs) if (x.state === 'high' && dist(p, x.at) <= R.knock) return true;
+    return false;
+  };
+  const allRolled = () => { for (const x of fluffs) if (x.state !== 'rolled') return false; return true; };
+  const firstDown = () => { for (let i = 0; i < fluffs.length; i++) if (fluffs[i].state === 'down') return i; return -1; };
+  /** @type {typeof FLUFFS[number][]} */ const hanging = [];
+  const high = () => {
+    let n = 0;
+    for (const f of fluffs) if (f.state === 'high') hanging[n++] = f.at;
+    hanging.length = n;
+    return hanging;
+  };
+  const asked = { no, teasel: here, ahead: WAYS[0], held: false, high: hanging, trips };
 
   look();
   const live = {
     targets() {
-      if (no === 0) return [WAYS[Math.min(leg, WAYS.length - 1)]];
-      if (no === 1) return host.holding() ? [BUD] : [CAN_AT];
-      if (no === 2) return fluffs.filter((f) => f.state === 'high').map((f) => f.at);
-      return no === 3 ? [BY_BUD] : [];
+      if (no === 0) return LEADS[Math.min(leg, WAYS.length - 1)];
+      if (no === 1) return host.holding() ? AT_BUD : AT_CAN;
+      if (no === 2) return high();
+      return no === 3 ? AT_BY_BUD : NONE;
     },
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {Pt} */ p) {
       clock += dt;
@@ -154,7 +176,7 @@ export function start(host) {
       } else if (no === 1) {
         if (host.holding() && !softly(sp, walk.player?.stalking === true)) { sloshed = true; spilled = true; }
       } else if (no === 2) {
-        if (fluffs.every((x) => x.state === 'rolled')) complete();
+        if (allRolled()) complete();
         for (const x of fluffs) {
           if (x.state !== 'fall') continue;
           x.t += dt;
@@ -163,7 +185,7 @@ export function start(host) {
           if (k >= 1) x.state = 'down';
         }
         if (mode === 'idle' || mode === 'go') {
-          if (rolling < 0) rolling = fluffs.findIndex((x) => x.state === 'down');
+          if (rolling < 0) rolling = firstDown();
           if (rolling >= 0) {
             aim = fluffs[rolling].at.land;
             mode = 'go';
@@ -180,14 +202,14 @@ export function start(host) {
             walk.audio?.chime?.();
             rolling = -1;
             mode = 'idle';
-            if (fluffs.every((x) => x.state === 'rolled')) complete();
+            if (allRolled()) complete();
           }
         }
       } else if (no === 3) {
         bloom = bloomStep(bloom, dt, dist(p, BY_BUD), sp);
         face(p);
         if (bloom >= 1) { bloom = 1; complete(); }
-      } else if (host.isDone() && !chimed) {
+      } else if (done && !chimed) {
         napped = dist(p, BY_BUD) <= R.sit && sp <= MOVING ? napped + dt : 0;
         if (napped >= NAP_S) { chimed = true; walk.audio?.chime?.(); }
       }
@@ -226,8 +248,9 @@ export function start(host) {
     jump() { knock(host.cat.position); return false; },
     cue() {
       if (no < 0) return null;
-      const ahead = WAYS[Math.min(leg, WAYS.length - 1)];
-      return bloomCue({ no, teasel: here, ahead, held: !!host.holding(), high: fluffs.filter((f) => f.state === 'high').map((f) => f.at), trips }, host.cat.position);
+      asked.no = no; asked.ahead = WAYS[Math.min(leg, WAYS.length - 1)]; asked.held = !!host.holding(); asked.trips = trips;
+      high();
+      return bloomCue(asked, host.cat.position);
     },
     dispose() { glimpse.stop(); if (running.now === live) running.now = null; },
     // (for the tests)
