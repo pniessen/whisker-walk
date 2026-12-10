@@ -2056,6 +2056,7 @@ describe('"The Dad Show" television', () => {
     const on = dadShowBuild(world, true);
     const off = dadShowBuild(world, false);
     expect(on.regions).toEqual(['card']);
+    expect(on.scene.getObjectByName('dadShow:tv').userData).toMatchObject({ houseDetail: true, houseLevel: 'cellar' }); // drawn with the cellar only, so the other floors' ceilings hold
     expect(off.regions).toEqual([]);
     expect(off.colliders).toBe(on.colliders);
     expect([on.meshes - off.meshes, on.triangles - off.triangles]).toEqual([2, 62]); // what the sign costs to draw, exactly
