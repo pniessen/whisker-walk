@@ -4,9 +4,17 @@ import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { DEN_ITEMS, DEN_SPOTS, canPlaceDen, denForSale } from '../src/den.js';
 import { DENPACK_ITEMS, STYLE_WALL, STYLE_FLOOR } from '../src/denpacks.js';
-import { sanitizeDen, denRefund, DEN_OWNED_MAX, ALL_DEN_SPOT_IDS } from '../src/denrecord.js';
+import { sanitizeDen, DEN_OWNED_MAX, ALL_DEN_SPOT_IDS } from '../src/denrecord.js';
 import { setDenPacksForced, denPacksOn, DENPACKS_DEFAULT_ON } from '../src/denpackflag.js';
 import { shopFor } from '../src/ui/denroomshop.js';
+import { mergeSaves, useSaveTools } from '../src/catmerge.js';
+import { sanitizeSave, CATALOG } from '../src/progression.js';
+import { mergeJobs } from '../src/jobs/jobsave.js';
+import { mergeColony } from '../src/colony.js';
+import { mergeUsage } from '../src/usage.js';
+import { sanitizeMarks, MARK_AREAS } from '../src/marks.js';
+import { CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX } from '../src/customcats.js';
+import { OUTFIT_IDS, sameWear } from '../src/outfits.js';
 import { renderDenShopHtml } from '../src/ui/denshop.js';
 import { PLAYROOM_SPOTS } from '../src/denrooms.js';
 import { setUpstairsForced } from '../src/upstairsflag.js';
@@ -14,6 +22,7 @@ import { PAPERS, FLOORS, styleOf, SHIPPED_PAPER, SHIPPED_FLOOR } from '../src/wo
 import { cosyShell, repaperCosy } from '../src/world/dencosy.js';
 import { isDrawn, PACK_DEN_BUILDERS } from '../src/world/denpackart.js';
 
+useSaveTools({ CATALOG, sanitizeSave, mergeColony, mergeUsage, sanitizeMarks, MARK_AREAS, CUSTOM_IDS, CUSTOM_BASE, CUSTOM_MAX, OUTFIT_IDS, sameWear, mergeJobs });
 afterEach(() => { setDenPacksForced(null); setUpstairsForced(null); });
 const IDS = Object.keys(DENPACK_ITEMS);
 const SURFACES = IDS.filter((id) => DENPACK_ITEMS[id].surface);
@@ -69,8 +78,11 @@ describe('the save', () => {
     expect(DEN_SPOTS.some((s) => s.id.startsWith('style-'))).toBe(false); // no walking anchor
   });
   it('the merge refunds a pack row both devices bought since the base, once', () => {
-    expect(denRefund({ owned: [] }, { owned: ['cabwall', 'seashell'] }, { owned: ['cabwall'] })).toBe(60);
-    expect(denRefund({ owned: ['cabwall'] }, { owned: ['cabwall'] }, { owned: ['cabwall'] })).toBe(0);
+    // At 0 paws on every side, the merged paws are the refund alone (catmerge.js's PAID list covers every den item).
+    const side = (owned) => sanitizeSave({ den: { owned, placed: {} } });
+    const refund = (had, l, c) => mergeSaves({ local: side(l), cloud: side(c), base: side(had) }).save.points;
+    expect(refund([], ['cabwall', 'seashell'], ['cabwall'])).toBe(60);
+    expect(refund(['cabwall'], ['cabwall'], ['cabwall'])).toBe(0);
   });
 });
 
