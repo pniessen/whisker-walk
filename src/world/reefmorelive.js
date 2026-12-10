@@ -15,7 +15,7 @@ import { ST } from './reefstages.js';
 import './reeflifewords.js';
 
 // createReefMoreLife({ scene, reducedMotion, tier }) -> { update(dt, t, catPos), dispose(), spottable, counts }
-/** @param {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: string | null }} opts */
+/** @param {{ scene: THREE.Scene, reducedMotion?: boolean, tier?: { shadows?: boolean, name?: string, rung?: number } | null }} opts */
 export function createReefMoreLife({ scene, reducedMotion = false, tier = null }) {
   const rung = M.lifeRung(tier);
   const cnt = M.MORE_COUNT[rung];
