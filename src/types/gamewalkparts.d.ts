@@ -319,6 +319,7 @@ export interface TeardownSession {
   shadows: Disposable; decals: Disposable; knockables: Disposable; pushThroughs: Disposable; rests: Disposable; dog: Disposable;
   critters: Disposable; goldMice: Disposable; find: Disposable; rival: Disposable; kittenEnc: Disposable; race: Disposable;
   strayCats: Disposable; clanCats: Disposable; intruders: Disposable; remotes: Disposable; ghosts: Disposable; denCats: Disposable; gifts: Disposable;
+  greetCue?: Disposable | null;
 }
 
 /** What game/walknet.js wireNetHandlers is handed. */
