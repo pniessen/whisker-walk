@@ -207,9 +207,9 @@ export function createPersonActor(/** @type {JobActorCtx} */ ctx, /** @type {{ k
 }
 
 // ---- the critter ----------------------------------------------------------------------
-const CRITTER_VOICE = { seagull: 'gull', bird: 'gull', duck: 'gull', mouse: 'squeak', rat: 'squeak', squirrel: 'squeak', rabbit: 'squeak' };
-export function createCritterActor(/** @type {JobActorCtx} */ ctx, /** @type {{ type?: string, at?: { x?: number, y?: number, z?: number }, yaw?: number }} */ { type = 'mouse', at, yaw = 0 } = {}) {
-  const group = buildCritter(type, { x: at?.x ?? 0, z: at?.z ?? 0 });
+const CRITTER_VOICE = { seagull: 'gull', bird: 'gull', duck: 'quack', mouse: 'squeak', rat: 'squeak', squirrel: 'squeak', rabbit: 'squeak' };
+export function createCritterActor(/** @type {JobActorCtx} */ ctx, /** @type {{ type?: string, at?: { x?: number, y?: number, z?: number }, yaw?: number, duck?: string }} */ { type = 'mouse', at, yaw = 0, duck } = {}) {
+  const group = buildCritter(type, { x: at?.x ?? 0, z: at?.z ?? 0, duck, parts: true }); // (parts: a duck that can waddle and quack)
   group.rotation.y = yaw;
   group.name = `critter-${type}`;
   prepare(group);
@@ -239,6 +239,7 @@ export function createCritterActor(/** @type {JobActorCtx} */ ctx, /** @type {{ 
       group.userData.lift = bob + hop + call;
       group.children.forEach((/** @type {import('three').Object3D} */ c) => { c.userData.baseY ??= c.position.y; c.position.y = c.userData.baseY + group.userData.lift; });
       group.position.y = gy;
+      group.userData.duck?.(t, m.speedNow, callT, reduced); // a duck waddles as it walks and opens its bill to quack
     },
     dispose() {
       if (disposed) return;

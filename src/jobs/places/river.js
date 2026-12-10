@@ -39,11 +39,11 @@ function stepsFor(/** @type {import('../../types/jobs.js').XZ} */ spot) {
   return [
     { // 1. the mother duck quacks out on the pond, waddles up the pond path toward the cat, turns and leads her back along it to the pond's bank
       kind: 'listen', where: { x: BANK.x, z: BANK.z, r: BANK.r },
-      handoff: { sight: 'The mother duck quacks, waddles toward her and looks back', at: at2(MOTHER_START), sound: 'call', actor: { who: 'mother', act: 'walkTo', to: { ...at2(BANK_END), route: 'edge' } } },
+      handoff: { sight: 'The mother duck quacks, waddles toward her and looks back', at: at2(MOTHER_START), sound: 'quack', actor: { who: 'mother', act: 'walkTo', to: { ...at2(BANK_END), route: 'edge' } } },
       beacon: { sight: 'twinkles where the mother duck is leading', at: at2(BANK_END), actor: { who: 'mother', act: 'call' } },
       notice: { x: MOTHER_START.x, y: 0.4, z: MOTHER_START.z }, state: 'she is on the bank beside the mother duck', stamp: '👂',
       kidSays: 'A mama duck is quacking and quacking! She waddles up the path to me and then back to the pond, so I follow her.',
-      fx: ['callring', 'river-hush', 'clearzone'],
+      fx: ['callring', 'river-hush', 'clearzone', 'duck-follow'],
     },
     { // 2. the mother swims out from the bank into the water and calls from it: out into the shallows to her
       kind: 'wade', where: { x: WADE.x, z: WADE.z, r: WADE.r },

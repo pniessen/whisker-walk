@@ -28,16 +28,18 @@ registerPinesActs();
 
 const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
 const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the critter models face -z
-const duck = (/** @type {string} */ who, /** @type {JobPoint} */ at, /** @type {JobPoint} */ to, /** @type {number} */ scale, extra = {}) => ({ type: 'pines-duck', who, at: at2(at), yaw: yawFacing(at, to), scale, ...extra });
+const duck = (/** @type {string} */ who, /** @type {JobPoint} */ at, /** @type {JobPoint} */ to, /** @type {number} */ scale, extra = {}) => ({ type: 'pines-duck', who, at: at2(at), yaw: yawFacing(at, to), scale, duck: who === 'mum' ? 'hen' : 'drake', ...extra });
 const FX = ['callring', 'pines-hush', 'clearzone'];
+const FOLLOW_FX = [...FX, 'duck-follow']; // the two steps where she follows the mother: "Follow the duck!" is on screen
 
 const EGG_JOB = Object.freeze({
   id: 'pines-egg', place: 'pines', noticeR: 3, noticeStill: 0.6, icon: 'egg', premise: 'pines.job.egg.premise', finish: 'pines.job.egg.finish', ending: 'pines-nest',
   // the mother duck on the path ahead, the bank where the egg bobs between two fussing ducks, and the island's nest across the bay, where it ends
   cast: [
-    duck('mum', MUM_AT, STOP_A, 3.4),
-    duck('duck2', DUCK2_AT, EGG, 2.6, { fuss: at2(DUCK2_AT) }),
-    duck('duck3', DUCK3_AT, EGG, 2.6, { fuss: at2(DUCK3_AT) }),
+    duck('mum', MUM_AT, STOP_A, 2.7),
+    duck('duck2', DUCK2_AT, EGG, 2.1, { fuss: at2(DUCK2_AT) }),
+    duck('duck3', DUCK3_AT, EGG, 2.1, { fuss: at2(DUCK3_AT) }),
+    { type: 'pines-nest-twigs', who: 'nest', at: at2(NEST) },
     { type: 'pines-egg', who: 'egg', at: at2(EGG) },
   ],
   glimpse: [
@@ -48,23 +50,23 @@ const EGG_JOB = Object.freeze({
   steps: [
     { // 1. a mother duck on the path ahead quacks at her, then waddles up the path to its first bend and waits there, looking back
       kind: 'listen', where: { x: STOP_A.x, z: STOP_A.z, r: 3.2 },
-      handoff: { sight: 'A big duck on the path just ahead stands up and quacks at her, rings spreading from her', at: at2(MUM_AT), sound: 'call', actor: { who: 'mum', act: 'call' } },
-      beacon: { sight: 'the duck waddles away up the path and waits at the bend, looking back at her, rings spreading from her as she quacks', at: at2(STOP_A), sound: 'call', actor: { who: 'mum', act: 'flee', to: at2(STOP_A) } },
+      handoff: { sight: 'A big duck on the path just ahead stands up and quacks at her, rings spreading from her', at: at2(MUM_AT), sound: 'quack', actor: { who: 'mum', act: 'call' } },
+      beacon: { sight: 'the duck waddles away up the path and waits at the bend, looking back at her, rings spreading from her as she quacks', at: at2(STOP_A), sound: 'quack', actor: { who: 'mum', act: 'flee', to: at2(STOP_A) } },
       notice: { x: MUM_AT.x, y: 0.5, z: MUM_AT.z }, state: 'she is beside the duck at the bend of the path', stamp: '👂',
       kidSays: 'A big duck is quacking at me and waddling up the path, and she keeps looking back. I follow her!',
-      fx: FX,
+      fx: FOLLOW_FX,
     },
     { // 2. she waddles on to the bank of the bay, and waits there, quacking, by the egg
       kind: 'listen', where: { x: SHORE.x, z: SHORE.z, r: 3 },
-      handoff: { sight: 'The duck quacks again and waddles on across the grass to the water, past a pale egg floating in the shallows', at: at2(STOP_A), sound: 'call', actor: { who: 'mum', act: 'flee', to: at2(MUM_SHORE) } },
+      handoff: { sight: 'The duck quacks again and waddles on across the grass to the water, past a pale egg floating in the shallows', at: at2(STOP_A), sound: 'quack', actor: { who: 'mum', act: 'flee', to: at2(MUM_SHORE) } },
       beacon: { sight: 'a twinkle on a pale egg bobbing in the shallows of the bay, two ducks paddling round it and the big duck quacking on the bank', at: at2(EGG), sound: 'bubble', actor: { who: 'mum', act: 'call' } },
       notice: { x: STOP_A.x, y: 0.5, z: STOP_A.z }, state: 'she is on the bank, by the duck and the egg', stamp: '👂',
       kidSays: 'The duck runs down to the water, and there is an egg floating there with two ducks fussing round it!',
-      fx: FX,
+      fx: FOLLOW_FX,
     },
     { // 3. the egg bobs in the shallow band, a paw-deep wade from the bank
       kind: 'wade', where: { x: EGG.x, z: EGG.z, r: EGG_R },
-      handoff: { sight: 'The big duck stands at the water and quacks at the egg, turning her head toward it', at: at2(MUM_SHORE), sound: 'call', actor: { who: 'mum', act: 'show', to: at2(EGG) } },
+      handoff: { sight: 'The big duck stands at the water and quacks at the egg, turning her head toward it', at: at2(MUM_SHORE), sound: 'quack', actor: { who: 'mum', act: 'show', to: at2(EGG) } },
       beacon: { sight: 'a twinkle on the egg bobbing in the shallows, ripples round it and two ducks paddling', at: at2(EGG), sound: 'bubble' },
       notice: { x: MUM_SHORE.x, y: 0.5, z: MUM_SHORE.z }, state: 'she is splashing in the shallows beside the egg', stamp: '💧',
       kidSays: 'The egg is out in the shallow water. I paddle in, just a little, to get it!',
@@ -80,8 +82,8 @@ const EGG_JOB = Object.freeze({
     },
     { // 5. across the bridge to the island: the mother swims over, sits at the nest and calls; the egg goes down in front of her
       kind: 'carry', item: EGG_ID, itemKind: 'egg', itemAt: at2(EGG), autoDrop: true, where: { x: NEST.x, z: NEST.z, r: NEST_R },
-      handoff: { sight: 'The big duck swims away across the bay to the island, past the long plank bridge, and sits down by a bare patch of grass, quacking', at: at2(MUM_SHORE), sound: 'call', actor: { who: 'mum', act: 'flee', to: at2(NEST_MUM) } },
-      beacon: { sight: 'a twinkle on the grass by the big duck sitting on the island, rings spreading from her as she quacks, the plank bridge running to it from the bank', at: at2(NEST), sound: 'call', actor: { who: 'mum', act: 'call' } },
+      handoff: { sight: 'The big duck swims away across the bay to the island, past the long plank bridge, and sits down by a bare patch of grass, quacking', at: at2(MUM_SHORE), sound: 'quack', actor: { who: 'mum', act: 'flee', to: at2(NEST_MUM) } },
+      beacon: { sight: 'a twinkle on the grass by the big duck sitting on the island, rings spreading from her as she quacks, the plank bridge running to it from the bank', at: at2(NEST), sound: 'quack', actor: { who: 'mum', act: 'call' } },
       notice: { x: BRIDGE_FOOT.x, y: 0.5, z: BRIDGE_FOOT.z }, state: 'the egg lies on the grass at the duck\'s feet', stamp: '🪺',
       kidSays: 'The mother duck swam over to the island and is waiting there. I carry the egg over the bridge to her!',
       fx: FX,

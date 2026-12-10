@@ -33,7 +33,7 @@ import { crownTriangles, fitToCrown, onSkirts } from './holidaytreefit.js';
 /** @typedef {{ christmas: boolean, hanukkah: boolean, night: number, mixed?: boolean, toys?: boolean }} DecorSet */
 /** @typedef {{ rng: () => number, sparse: boolean }} Ctx */
 /** @typedef {{ reducedMotion: boolean, sparse: boolean, mixed: boolean, colors: number[] }} Look */
-/** @typedef {{ glow?: boolean, tilt?: number, down?: boolean, d?: number, soft?: boolean, arc?: number, flat?: boolean, from?: number }} Opts */
+/** @typedef {{ glow?: boolean, tilt?: number, down?: boolean, d?: number, soft?: boolean, arc?: number, flat?: boolean, from?: number, size?: [number, number, number] }} Opts */
 
 // The places that dress (Snowville too since H8: a lit tree in the square, wreaths on the cabin windows, a menorah on a cabin sill).
 export const DECOR_PLACES = Object.freeze(['neighborhood', 'house', 'market', 'farm', 'park', 'snowville']);
@@ -147,6 +147,7 @@ function makeKit() {
           for (let i = 0; i < pos.count; i++) { nor[i * 3] = pos.getX(i) / r; nor[i * 3 + 1] = pos.getY(i) / r; nor[i * 3 + 2] = pos.getZ(i) / r; }
           g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
         }
+        if (o.size) g.scale(...o.size); // stretched about its own middle
         put(o.glow ? glow : solid, g, hex, lx, ly, lz);
       },
       bead: (/** @type {number} */ r, /** @type {number} */ lx, /** @type {number} */ ly, /** @type {number} */ lz, /** @type {number} */ hex, grp = '') => { put(glow, new THREE.OctahedronGeometry(r, 0), hex, lx, ly, lz); if (grp) tags[glow.length - 1] = grp; },

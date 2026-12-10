@@ -31,7 +31,7 @@
     const end = Date.now() + ms;
     for (;;) {
       let v = null;
-      try { v = fn(); } catch { /* the frame is still loading */ }
+      try { v = fn(); button(/^OK$/)?.click(); } catch { /* the frame is still loading */ } // (a place's first-visit card is closed)
       if (v) return v;
       if (Date.now() > end) throw new Error('timed out waiting for ' + what);
       await sleep(100);
@@ -62,6 +62,7 @@
     started = true;
     button(/Explore/).click();
     await until(() => card() || doc().getElementById('hud-job-caption'), 'the walk to start');
+    button(/^OK$/)?.click(); win().__ww.player.setTouchEngaged(true);
     if (card()) {
       (doc().getElementById('btn-resume') ?? button(/explore/i)).click();
       await sleep(1200);
@@ -134,6 +135,10 @@
       const d = Math.hypot(prev.x - last.where.x, prev.z - last.where.z) || 1;
       const from = { x: last.where.x + ((prev.x - last.where.x) / d) * 3, z: last.where.z + ((prev.z - last.where.z) / d) * 3, y: last.where.y ? last.where.y - 0.8 : 0 };
       const look = last.notice ?? last.where; // the ending is staged at the step's notice: Old Salty, the barge door, the mother cat
+      if (here.get('at')) { // (?at=x,z&look=x,z: the finish from a chosen spot)
+        const [ax, az] = here.get('at').split(',').map(Number), [lx, lz] = here.get('look').split(',').map(Number);
+        stand({ x: ax, z: az }, { x: lx, z: lz }); await sleep(2800); return;
+      }
       stand(from, look);
       await sleep(1100);
       stand(from, look);

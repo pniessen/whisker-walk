@@ -146,6 +146,9 @@ function buildPeopleVillager(g, def, kit, area) {
   g.userData.people = people;
 }
 
+let duckMaker = /** @type {((g: THREE.Group, def: object) => unknown) | null} */ (null);
+export const useDuckMaker = (/** @type {NonNullable<typeof duckMaker>} */ make) => { duckMaker = make; };
+
 export function buildCritter(type, def = {}, kit = null, area = null) {
   const g = new THREE.Group();
   if (type === 'bird' || type === 'seagull') {
@@ -255,12 +258,7 @@ export function buildCritter(type, def = {}, kit = null, area = null) {
       g.add(glow);
     }
   } else if (type === 'duck') {
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), mat(0x6a9a4a));
-    body.position.y = 0.1;
-    g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), mat(0x3a7a3a));
-    head.position.set(0, 0.28, -0.1);
-    g.add(head);
+    duckMaker?.(g, def); // the duck model (duckmodel.js) comes with the walk
   } else if (type === 'crab') {
     const body = box(0.2, 0.08, 0.14, 0xe06848);
     body.position.y = 0.06;

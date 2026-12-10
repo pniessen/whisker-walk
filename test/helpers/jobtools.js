@@ -8,6 +8,7 @@ import { buildCat } from '../../src/cat/model.js';
 import { animateCat } from '../../src/cat/animator.js';
 import { aimHead } from '../../src/cat/headaim.js';
 import { buildCritter } from '../../src/critters.js';
+import '../../src/duckmodel.js'; // the walk brings the duck model (game/walkextras.js)
 import { litMaterial } from '../../src/render/materials.js';
 import { recordJobDone } from '../../src/jobs/jobsave.js';
 
