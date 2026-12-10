@@ -51,7 +51,7 @@ const TABLE = Object.freeze({
 
   // ---- editions --------------------------------------------------------------
   'edition.title.canon': () => `${suffix()} Edition`,
-  'edition.game': (editionTitle) => `Whisker Walk 2: ${editionTitle}`,
+  'edition.game': (editionTitle) => `Whisker Walk: ${editionTitle}`,
   'prize.warpaint.canon': () => `${suffix()} War Paint`,
 
   // ---- picking a home group --------------------------------------------------

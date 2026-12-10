@@ -326,7 +326,7 @@ have a contact decal and don't need to cast. Give the builders an explicit
 `castShadow` opt-out and let the traversal respect it.
 
 **3.4 — Lock it in with a test.** The suite already covers every area
-(`neighborhood.test.js`, `park.test.js`, `docks.test.js`, `seaside.test.js`,
+(`neighborhood.test.js`, `park.contract.test.js`, `docks.test.js`, `seaside.test.js`,
 `den.test.js`). Add a mesh-count and caster-count ceiling per area so the next
 density pass can't silently spend the budget this wave just recovered.
 
