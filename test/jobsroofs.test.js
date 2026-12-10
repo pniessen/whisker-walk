@@ -43,7 +43,7 @@ const move = (id) => [...T.climbs, ...T.drops, ...T.gaps, ...T.crossings].find((
 
 describe('the Rooftops job: the recipe', () => {
   it('is one job, on the Rooftops, in the place registry, with the id the pick wants', () => {
-    expect(RECIPES.map((r) => r.id)).toEqual(['roofs-pigeon', 'roofs-kite', 'roofs-chimneys']);
+    expect(RECIPES.map((r) => r.id)).toEqual(['roofs-pigeon', 'roofs-kite', 'roofs-chimneys', 'roofs-long-leap']);
     expect(JOB.place).toBe('roofs');
     expect(RECIPES_BY_PLACE.roofs).toBe(RECIPES);
     expect(typeof PLACE_LOADERS.roofs).toBe('function');
@@ -70,6 +70,25 @@ describe('the Rooftops job: the recipe', () => {
     expect(fx.filter(([, f]) => f === 'shaft')).toEqual([]);
     expect(fx.filter(([, f]) => f === 'stairglow')).toEqual([[2, 'stairglow']]);
     for (const st of JOB.steps) expect(st.beacon.shaft).toBeUndefined();
+  });
+  it('clarity: the guide stays lit as it leads to the tower, the belfry chick beckons, the way home is pointed out', () => {
+    const [, follow, reach, lead] = JOB.steps;
+    expect(follow.fx).toContain('spot'); // a column rides the guide to the tower's first ring
+    expect(D.TOWER_PATH.at(-1)).toEqual(D.TOWER_FOOT);
+    expect(D.TOWER_FOOT.y).toBeCloseTo(12.6, 5); // the first ring
+    expect(d2(D.TOWER_FOOT, D.CHICK_START)).toBeLessThan(2.5); // guide and chick are in one view
+    expect(reach.fx).toContain('beckon');
+    expect(reach.beacon.beckon).toBe('chick');
+    expect(reach.beacon.actor).toMatchObject({ who: 'chick', act: 'call' });
+    expect(lead.fx).toContain('wisp');
+    expect(lead.beacon.path[0]).toMatchObject({ x: D.CHICK_START.x, z: D.CHICK_START.z });
+    expect(lead.beacon.path.at(-1)).toMatchObject({ x: D.GUIDE_LOFT.x, z: D.GUIDE_LOFT.z }); // from the chick toward the pigeon loft
+  });
+  it('clarity: a chick hops as it cheeps, a guide only bobs', async () => {
+    const { makePigeon } = await import('../src/jobs/places/roofsacts.js');
+    const hops = (look) => { const a = makePigeon({ scene: { add() {} } }, { look, at: { x: 0, y: 0, z: 0 } }, null); a.call(); a.update(0.1); const y = a.group.children[0].position.y; a.dispose(); return y; };
+    expect(hops('chick')).toBeGreaterThan(0.05);
+    expect(hops('guide')).toBeLessThan(0.05);
   });
   it('needs no skill: no step names one', () => { expect(JOB.needs).toBeUndefined(); });
   it('each handoff is within sight (or hearing, with a sound) of where the last step ended', () => {
@@ -398,5 +417,35 @@ describe('the Rooftops job: what is on screen at once (budgets), and the finish'
     expect(flags.guideAway).toBe(false); // the scene is over
     r.job.dispose();
     expect(scene.children.length).toBe(0);
+  });
+});
+
+// In a room every member must pick from the same list: the Long Leap job's trial offer is solo only, so no room is ever dealt it, whatever a member's save holds.
+describe('the Rooftops job in a room: the same pick for every save', () => {
+  const READY = { feats: { leap: 15 }, skills: [], walks: {} }; // the Long Leap trial is ready
+  const NOT = { feats: {}, skills: [], walks: {} };
+  const picker = async () => {
+    const { createWalkJobs } = await import('../src/game/walkjobs.js');
+    const { setJobsForced } = await import('../src/jobs/jobflag.js');
+    setJobsForced(true);
+    const wj = createWalkJobs({ jobThree: {}, progression: { state: NOT }, pid: 'p', getPendingRoom: () => null, note: vi.fn() });
+    await wj.load('roofs', false);
+    const ids = (state, roomSeed) => wj.pick({ areaId: 'roofs', isDen: false, lesson: null, roomSeed, roster: [], state, resume: null }).map((r) => r.id);
+    return { ids, done: () => setJobsForced(null) };
+  };
+  it('gives a trial-ready save and a not-ready one the same job for the same seed (0 too), never the Long Leap one', async () => {
+    const p = await picker();
+    for (let seed = 0; seed < 500; seed++) {
+      const ready = p.ids(READY, seed);
+      expect(ready, `seed ${seed}`).toEqual(p.ids(NOT, seed));
+      expect(ready, `seed ${seed}`).not.toContain('roofs-long-leap');
+    }
+    p.done();
+  });
+  it('alone, the Long Leap job is still offered while the trial is ready, and only then', async () => {
+    const p = await picker();
+    expect(p.ids(READY, undefined)).toContain('roofs-long-leap');
+    expect(p.ids(NOT, undefined)).not.toContain('roofs-long-leap');
+    p.done();
   });
 });

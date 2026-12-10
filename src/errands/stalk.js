@@ -22,7 +22,7 @@ export const FLEE_FAR = 3.5; // how far from its patch it scurries
 export const HIDE_S = 2; // it waits this long, and until she is further off, before it comes back
 export const LEASH = 18; // metres from its patch: she has walked off
 
-/** @typedef {import('./markerrand.js').MarkCtx & { area: Parameters<typeof isWadeableAt>[0], breed?: string, player?: () => ({ stalking?: boolean } | null | undefined), pounce?: () => number }} StalkCtx */
+/** @typedef {import('./markerrand.js').MarkCtx & { area: Parameters<typeof isWadeableAt>[0], breed?: string, player?: () => ({ stalking?: boolean } | null | undefined), pounce?: () => number, look?: (at: { x: number, y: number, z: number } | null) => void }} StalkCtx */
 
 export function createStalkErrand(/** @type {StalkCtx} */ ctx) {
   const { scene, spot, ground, cat, area } = ctx;
@@ -63,6 +63,7 @@ export function createStalkErrand(/** @type {StalkCtx} */ ctx) {
   function clear() {
     if (prey) drop(scene, prey);
     prey = null;
+    ctx.look?.(null);
   }
 
   const self = createMarkErrand(ctx, {
@@ -87,13 +88,14 @@ export function createStalkErrand(/** @type {StalkCtx} */ ctx) {
       const pt = ctx.pounce?.() ?? 0;
       const jumped = pt > 0 && pounced <= 0;
       pounced = pt;
-      if (flat(cat.position, home) > LEASH) return 'off';
+      if (flat(cat.position, home) > LEASH) { ctx.look?.(null); return 'off'; }
       const d = flat(cat.position, p.position);
       const soft = !!ctx.player?.()?.stalking || speed <= GENTLE;
+      ctx.look?.(mode === 'sit' && ctx.player?.()?.stalking ? p.position : null); // her head follows the prey while she creeps (cat/headaim.js aimNotice)
       if (mode === 'sit') {
         face(cat.position);
         const level = ground.sameLevel(cat.position.x, cat.position.z, p.position.x, p.position.z);
-        if (level && ((jumped && d <= POUNCE_R) || (soft && d <= NEAR_R))) return 'done';
+        if (level && ((jumped && d <= POUNCE_R) || (soft && d <= NEAR_R))) { ctx.look?.(null); return 'done'; }
         if (d < spook && (jumped || !soft)) { mode = 'bolt'; to = cover(); }
       } else if (mode === 'bolt') {
         if (move(dt)) { mode = 'hide'; hid = 0; }
@@ -106,6 +108,7 @@ export function createStalkErrand(/** @type {StalkCtx} */ ctx) {
     },
     reset: clear,
     dispose: clear,
+    cue: () => ({ to: prey?.position }),
   });
   return Object.assign(self, { spook, prey: () => prey, mode: () => mode });
 }

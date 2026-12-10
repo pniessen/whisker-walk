@@ -302,7 +302,7 @@ function pointShader(/** @type {{ uniforms: Record<string, unknown>, vertexShade
 }
 
 // createMoonSky({ scene, tier, reducedMotion }) -> { stars, earth, clouds, update(camera, t), dispose() }
-export function createMoonSky(/** @type {{ scene: THREE.Scene, tier?: { shadows?: boolean }, reducedMotion?: boolean }} */ { scene, tier, reducedMotion = false }) {
+export function createMoonSky(/** @type {{ scene: THREE.Scene, tier?: { shadows?: boolean } | null, reducedMotion?: boolean }} */ { scene, tier, reducedMotion = false }) {
   const lite = tier?.shadows === false; // the lite rung: half the stars and a still Earth
   const field = starField(lite ? STARS.lite : STARS.full);
   const n0 = field.pos.length / 3;

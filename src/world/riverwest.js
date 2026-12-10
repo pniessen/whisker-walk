@@ -54,7 +54,7 @@ export const STILL_POOL_LOOK = Object.freeze({ y: 0.03, color: 0x6f8f80, foamStr
 const RIVER_Z = Object.freeze({ minZ: -34, maxZ: -29 });
 const RIVER_RECT = Object.freeze({ kind: 'rect', minX: WEST_RIVER_MINX, maxX: 19, ...RIVER_Z });
 const WATERS = Object.freeze([RIVER_RECT, STILL_POOL]);
-const waterDist = (x, z) => Math.min(b.waterGap(RIVER_RECT, x, z), b.waterGap(STILL_POOL, x, z));
+const waterDist = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(b.waterGap(RIVER_RECT, x, z), b.waterGap(STILL_POOL, x, z));
 
 // --- the faint trail ----------------------------------------------------------
 // It leaves the long path at its bend by the wet meadow (4, 30), slips between
@@ -80,9 +80,9 @@ const TRUNK_LEN = Math.hypot(TIP.x - ROOT.x, TIP.z - ROOT.z);
 const DIR = Object.freeze({ x: (TIP.x - ROOT.x) / TRUNK_LEN, z: (TIP.z - ROOT.z) / TRUNK_LEN });
 const TRUNK_SINK = 0.12;
 // The trunk's radius `s` metres from the roots: a slow taper, then the broken end.
-const trunkR = (s) => (s <= 6.6 ? 0.714 - 0.0225 * s : Math.max(0.3, 0.5655 - 0.13 * (s - 6.6)));
-const trunkTop = (s) => 2 * trunkR(s) - TRUNK_SINK;
-const along = (s) => ({ x: r2(ROOT.x + DIR.x * s), z: r2(ROOT.z + DIR.z * s) });
+const trunkR = (/** @type {number} */ s) => (s <= 6.6 ? 0.714 - 0.0225 * s : Math.max(0.3, 0.5655 - 0.13 * (s - 6.6)));
+const trunkTop = (/** @type {number} */ s) => 2 * trunkR(s) - TRUNK_SINK;
+const along = (/** @type {number} */ s) => ({ x: r2(ROOT.x + DIR.x * s), z: r2(ROOT.z + DIR.z * s) });
 export const FALLEN_WILLOW = Object.freeze({ root: ROOT, tip: TIP, length: TRUNK_LEN });
 
 const WILLOW_STEPS = [6.4, 4.6, 2.6, 0.6];
@@ -111,7 +111,7 @@ export const WEST_RESTS = Object.freeze([
 
 // The things to find. Labels go through the phrase table (both word sets).
 const LOOKOUT = WEST_PERCHES[WEST_PERCHES.length - 1];
-const find = (id, x, z, say, y) => {
+const find = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {() => string} */ say, y = /** @type {number | undefined} */ (undefined)) => {
   const c = { id, x, z, ...(y === undefined ? {} : { y }) };
   Object.defineProperty(c, 'label', { enumerable: true, get: say });
   return c;
@@ -130,24 +130,24 @@ export function westScenics() {
 const FINDS = Object.freeze([[-58, -6], [-72, -42], [-86.5, 5], [-65.5, 9.5], [NAP.x, NAP.z], [DRINK.x, DRINK.z]]);
 
 // --- what may grow where -------------------------------------------------------
-const trunkDist = (x, z) => segDist(x, z, along(-1.6).x, along(-1.6).z, TIP.x, TIP.z);
-const trailDist = (x, z) => {
+const trunkDist = (/** @type {number} */ x, /** @type {number} */ z) => segDist(x, z, along(-1.6).x, along(-1.6).z, TIP.x, TIP.z);
+const trailDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const s of WEST_TRAIL) m = Math.min(m, segDist(x, z, ...s));
   return m;
 };
-const findDist = (x, z) => {
+const findDist = (/** @type {number} */ x, /** @type {number} */ z) => {
   let m = Infinity;
   for (const [fx, fz] of FINDS) m = Math.min(m, Math.hypot(x - fx, z - fz));
   return m;
 };
-const inStrip = (x, z) => x >= WEST.minX && x <= WEST.maxX && z >= WEST.minZ && z <= WEST.maxZ;
+const inStrip = (/** @type {number} */ x, /** @type {number} */ z) => x >= WEST.minX && x <= WEST.maxX && z >= WEST.minZ && z <= WEST.maxZ;
 // 0 at the old edge, 1 at the new rim: everything thins toward the rim.
-const rimward = (x) => clamp01((WEST.maxX - x) / (WEST.maxX - WEST.minX));
+const rimward = (/** @type {number} */ x) => clamp01((WEST.maxX - x) / (WEST.maxX - WEST.minX));
 
 // A low thing (reed, tussock, flower, stone): dry, off the trail, off the
 // fallen willow and its spots.
-function lowFits(x, z, /** @type {{ water?: number, trail?: number, find?: number }} */ { water = 0.3, trail = 1.3, find = 1.6 } = {}) {
+function lowFits(/** @type {number} */ x, /** @type {number} */ z, /** @type {{ water?: number, trail?: number, find?: number }} */ { water = 0.3, trail = 1.3, find = 1.6 } = {}) {
   return inStrip(x, z) && waterDist(x, z) >= water && trailDist(x, z) >= trail
     && trunkDist(x, z) >= 1.5 && findDist(x, z) >= find;
 }
@@ -164,10 +164,10 @@ const TREE_INSET = 2;
 const TREE_GRID = 3;
 const TREE_JITTER = 1.2;
 const TREE_APART = 4;
-function tileTrees(tile) {
+function tileTrees(/** @type {(typeof WEST_TILES)[number]} */ tile) {
   const rng = mulberry32(seedFromCode(tileSeed('river', WEST.id, tile.index, 'trees')));
   const cell = (tile.maxX - tile.minX - 2 * TREE_INSET) / TREE_GRID;
-  const out = [];
+  const out = /** @type {{ kind: string, x: number, z: number, scale: number, r: number }[]} */ ([]);
   for (let j = 0; j < TREE_GRID; j++) {
     for (let i = 0; i < TREE_GRID; i++) {
       const x = r2(tile.minX + TREE_INSET + (i + 0.5) * cell + (rng() * 2 - 1) * TREE_JITTER);
@@ -195,14 +195,14 @@ const REED_BED = Object.freeze({ minZ: -27, maxZ: 22, fadeTo: -78 });
 const REED_GRID = 1.6;
 const REED_JITTER = 0.55;
 const REED_APART = 1.0;
-function tileReeds(tile, trees) {
+function tileReeds(/** @type {(typeof WEST_TILES)[number]} */ tile, /** @type {{ x: number, z: number, scale: number }[]} */ trees) {
   const rng = mulberry32(seedFromCode(tileSeed('river', WEST.id, tile.index, 'reeds')));
-  const out = [];
-  const add = (x, z) => {
+  const out = /** @type {{ x: number, z: number }[]} */ ([]);
+  const add = (/** @type {number} */ x, /** @type {number} */ z) => {
     x = r2(x); z = r2(z);
     if (x < tile.minX || x >= tile.maxX || z < tile.minZ || z >= tile.maxZ) return;
     if (!lowFits(x, z, { water: 0.25, trail: 1.5, find: 2 })) return;
-    if (trees.some((t) => Math.hypot(x - t.x, z - t.z) < 0.8 * t.scale)) return;
+    if (trees.some((/** @type {{ x: number, z: number, scale: number }} */ t) => Math.hypot(x - t.x, z - t.z) < 0.8 * t.scale)) return;
     if (out.some((p) => Math.hypot(x - p.x, z - p.z) < REED_APART)) return;
     out.push(Object.freeze({ x, z }));
   };
@@ -233,10 +233,10 @@ function tileReeds(tile, trees) {
 
 // Tussocks, marsh marigolds and stones, off jittered grids by hash (as
 // riverdress.js scatters), and cattails in threes on the river's banks.
-function tileLow(tile, trees) {
-  const offTrunk = (x, z) => trees.every((t) => Math.hypot(x - t.x, z - t.z) >= 0.8 * t.scale);
-  const inTile = (x, z) => x >= tile.minX && x < tile.maxX && z >= tile.minZ && z < tile.maxZ;
-  const grid = (step, salt, fn) => {
+function tileLow(/** @type {(typeof WEST_TILES)[number]} */ tile, /** @type {{ x: number, z: number, scale: number }[]} */ trees) {
+  const offTrunk = (/** @type {number} */ x, /** @type {number} */ z) => trees.every((/** @type {{ x: number, z: number, scale: number }} */ t) => Math.hypot(x - t.x, z - t.z) >= 0.8 * t.scale);
+  const inTile = (/** @type {number} */ x, /** @type {number} */ z) => x >= tile.minX && x < tile.maxX && z >= tile.minZ && z < tile.maxZ;
+  const grid = (/** @type {number} */ step, /** @type {number} */ salt, /** @type {(x: number, z: number, roll: number) => void} */ fn) => {
     for (let gz = Math.ceil(tile.minZ / step) * step; gz < tile.maxZ; gz += step) {
       for (let gx = Math.ceil(tile.minX / step) * step; gx < tile.maxX; gx += step) {
         const x = gx + (b.hash01(gx, gz, salt) * 2 - 1) * step * 0.38;
@@ -245,8 +245,8 @@ function tileLow(tile, trees) {
       }
     }
   };
-  const tussocks = [];
-  grid(4.2, 901, (cx, cz, roll) => {
+  const tussocks = /** @type {{ x: number, z: number, h: number, s: number }[]} */ ([]);
+  grid(4.2, 901, (/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ roll) => {
     if (roll > 0.8 - 0.35 * rimward(cx)) return;
     const n = 1 + Math.floor(b.hash01(cx, cz, 915) * 2);
     for (let k = 0; k < n; k++) {
@@ -258,15 +258,15 @@ function tileLow(tile, trees) {
     }
   });
   // marsh marigolds: yellow, in the damp ground within 9 m of water
-  const flowers = [];
-  grid(4.4, 985, (x, z, roll) => {
+  const flowers = /** @type {{ x: number, z: number, s: number }[]} */ ([]);
+  grid(4.4, 985, (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ roll) => {
     const wd = waterDist(x, z);
     if (roll > 0.62 || wd > 9 || !lowFits(x, z, { water: 0.5 }) || !offTrunk(x, z)) return;
     flowers.push(Object.freeze({ x: r2(x), z: r2(z), s: r2(0.8 + 0.5 * b.hash01(x, z, 999)) }));
   });
   // stones: low, rounded, half-sunk; two or three to a spot
-  const stones = [];
-  grid(8.5, 1013, (cx, cz, roll) => {
+  const stones = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
+  grid(8.5, 1013, (/** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ roll) => {
     if (roll > 0.5) return;
     const n = 2 + Math.floor(b.hash01(cx, cz, 1027) * 2);
     for (let k = 0; k < n; k++) {
@@ -296,7 +296,7 @@ function tileLow(tile, trees) {
 // westTileContent(index) -> what grows on that tile: a pure function of the
 // index, worked out once and kept. `small` is the low layer by kind.
 const CONTENT = new Map();
-export function westTileContent(index) {
+export function westTileContent(/** @type {number} */ index) {
   let c = CONTENT.get(index);
   if (!c) {
     const tile = WEST_TILES[index];
@@ -325,7 +325,7 @@ export const westTreeColliders = () => westTrees().map(({ x, z, r }) => ({ x, z,
 export const westTreePerches = () => westTrees().map(({ x, z, scale }) => sureClawsTreePerch(x, z, scale));
 
 // One strip tree as the core builds its own (builder.willow, builder.tree).
-export function buildWestTree(t, { wind } = /** @type {any} */ ({})) {
+export function buildWestTree(/** @type {{ kind: string, x: number, z: number, scale: number }} */ t, { wind } = /** @type {any} */ ({})) {
   return t.kind === 'willow' ? b.willow(t.x, t.z, t.scale, { wind }) : b.tree(t.x, t.z, t.scale, { wind });
 }
 
@@ -338,7 +338,7 @@ export const WEST_STRIP = Object.freeze({
 // --- the ground ----------------------------------------------------------------
 // The core's marsh tint, wet round the still pool as it is by the river.
 const WET = [0.68, 0.82, 0.62];
-export function westGroundTint(x, z) {
+export function westGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
   const m = riverGroundTint(x, z);
   const near = smoothstep(0, 0.7, 1 - b.waterGap(STILL_POOL, x, z) / 6);
   return near > 0 ? lerp3(m, WET, near) : m;
@@ -357,7 +357,7 @@ const STONE = lin(0x8f8a80);
 
 function fallenWillowGeometry() {
   const tris = new Tris();
-  const tri = (a, b2, c, col) => {
+  const tri = (/** @type {number[]} */ a, /** @type {number[]} */ b2, /** @type {number[]} */ c, /** @type {(p: number[]) => number[]} */ col) => {
     const ux = b2[0] - a[0], uy = b2[1] - a[1], uz = b2[2] - a[2];
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     const n = unit(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
@@ -367,7 +367,7 @@ function fallenWillowGeometry() {
   // and mossy along the top
   const SIDES = 10;
   const side = { x: -DIR.z, z: DIR.x };
-  const ring = (s) => {
+  const ring = (/** @type {number} */ s) => {
     const r = trunkR(s);
     const bend = 0.18 * Math.sin(s * 0.9) * (s / TRUNK_LEN);
     const cx = ROOT.x + DIR.x * s + side.x * bend, cz = ROOT.z + DIR.z * s + side.z * bend;
@@ -380,7 +380,7 @@ function fallenWillowGeometry() {
     }
     return { pts, c: [cx, cy, cz] };
   };
-  const barkAt = (p) => {
+  const barkAt = (/** @type {number[]} */ p) => {
     const up = clamp01(p[1] / 1.2);
     const tone = 0.82 + 0.3 * b.hash01(Math.round(p[0] * 3), Math.round(p[2] * 3), 1215);
     const bark = scale3(lerp3(BARK, BARK_PALE, up * 0.6), tone);
@@ -403,7 +403,7 @@ function fallenWillowGeometry() {
   for (let k = 0; k < SIDES; k++) tri(end.c, end.pts[k], end.pts[(k + 1) % SIDES], () => HEART);
 
   const parts = [tris.geometry()];
-  const add = (g, color) => parts.push(colorParts(g, color));
+  const add = (/** @type {THREE.BufferGeometry} */ g, /** @type {number[] | ((x: number, y: number, z: number) => number[])} */ color) => parts.push(colorParts(g, color));
 
   // the root plate: a ragged disc of earth and roots standing where the tree
   // tore out of the ground, its face square to the trunk
@@ -425,7 +425,7 @@ function fallenWillowGeometry() {
   plate.rotateY(faceYaw);
   plate.translate(plateAt.x, 0.78, plateAt.z);
   const EARTH_PALE = lin(0x6e5a40);
-  add(plate, (x, y, z) => {
+  add(plate, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
     const clod = b.hash01(Math.round(x * 3), Math.round(z * 3 + y * 3), 1243);
     return scale3(lerp3(EARTH, EARTH_PALE, clod * 0.8), 0.8 + 0.3 * clamp01(y / 2));
   });
@@ -447,14 +447,14 @@ function fallenWillowGeometry() {
     add(g, scale3(lerp3(BARK, EARTH_PALE, 0.4), 0.75 + 0.3 * b.hash01(k, 3, 1285)));
   }
   // broken boughs at the crown end, two of them down in the water
-  const bough = (s, lean, yaw, len, r) => {
+  const bough = (/** @type {number} */ s, /** @type {number} */ lean, /** @type {number} */ yaw, /** @type {number} */ len, /** @type {number} */ r) => {
     const g = new THREE.CylinderGeometry(r * 0.45, r, len, 6);
     g.translate(0, len / 2, 0);
     g.rotateZ(lean);
     g.rotateY(yaw);
     const p = along(s);
     g.translate(p.x, trunkR(s) * 0.8, p.z);
-    add(g, (x, y) => scale3(lerp3(BARK, BARK_PALE, clamp01(y / 1.6) * 0.5), 0.9));
+    add(g, (/** @type {number} */ x, /** @type {number} */ y) => scale3(lerp3(BARK, BARK_PALE, clamp01(y / 1.6) * 0.5), 0.9));
   };
   bough(7.9, 1.25, 0.4, 2.6, 0.16);
   bough(7.4, -1.1, 2.2, 2.2, 0.14);
@@ -472,18 +472,18 @@ function fallenWillowGeometry() {
     const tuft = new THREE.IcosahedronGeometry(0.2 + 0.08 * b.hash01(k, 7, 1341), 0);
     tuft.scale(0.8, 1.5, 0.8);
     tuft.translate(p.x + side.x * off, trunkTop(s) + h - 0.1, p.z + side.z * off);
-    add(tuft, (x, y) => scale3(SHOOT, 0.85 + 0.25 * b.hash01(Math.round(x * 9), Math.round(y * 9), 1355)));
+    add(tuft, (/** @type {number} */ x, /** @type {number} */ y) => scale3(SHOOT, 0.85 + 0.25 * b.hash01(Math.round(x * 9), Math.round(y * 9), 1355)));
   }
   // the mossy hollow to nap in, in the lee of the roots
   const bed = new THREE.CylinderGeometry(0.55, 0.66, 0.07, 9);
   bed.translate(NAP.x, 0.035, NAP.z);
-  add(bed, (x, y, z) => scale3(lerp3(MOSS, MOSS_LIGHT, b.hash01(Math.round(x * 6), Math.round(z * 6), 1369)), 0.95));
+  add(bed, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(lerp3(MOSS, MOSS_LIGHT, b.hash01(Math.round(x * 6), Math.round(z * 6), 1369)), 0.95));
   // the flat stone to drink from, at the pool's edge
   const slab = new THREE.DodecahedronGeometry(0.5, 0);
   slab.scale(1.1, 0.16, 0.8);
   slab.rotateY(0.6);
   slab.translate(DRINK.x - 0.15, 0.03, DRINK.z);
-  add(slab, (x, y, z) => scale3(STONE, 0.85 + 0.25 * b.hash01(Math.round(x * 5), Math.round(z * 5), 1383)));
+  add(slab, (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => scale3(STONE, 0.85 + 0.25 * b.hash01(Math.round(x * 5), Math.round(z * 5), 1383)));
   // lily pads on the still pool
   const padRng = mulberry32(seedFromCode('river|west|pool-pads'));
   for (let i = 0; i < 9; i++) {
@@ -508,13 +508,13 @@ function fallenWillowGeometry() {
 const PEAT_DARK = lin(0x655a3a);
 const PEAT_LIGHT = lin(0x7a7448);
 const PEAT_EDGE = lin(0x8a8a56);
-const peat = (x, y, z) => {
+const peat = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
   const c = lerp3(PEAT_DARK, PEAT_LIGHT, b.hash01(Math.round(x * 1.5), Math.round(z * 1.5), 829));
   return lerp3(c, PEAT_EDGE, smoothstep(0.5, 1.3, waterDist(x, z)));
 };
 function westPaintParts() {
   const parts = [];
-  const bank = (z) => {
+  const bank = (/** @type {number} */ z) => {
     const pts = [];
     // a little into the core's own ribbon, so the two overlap rather than meet
     for (let x = WEST.maxX + 0.5; x >= WEST.minX; x -= 0.5) pts.push([x, z]);
@@ -540,9 +540,9 @@ function westPaintParts() {
  * is tagged userData.strip, so a test (and the budget) can tell the strip
  * from the core. Returns { waterFx } for the still pool.
  */
-export function addWestStrip(scene, { groundMesh, water = /** @type {any} */ ({}), waters, waterColor }) {
+export function addWestStrip(/** @type {THREE.Scene} */ scene, /** @type {{ groundMesh: THREE.Mesh<THREE.PlaneGeometry>, water?: { quality?: string, reducedMotion?: boolean }, waters?: NonNullable<Parameters<typeof createWater>[1]>['waters'], waterColor?: unknown }} */ { groundMesh, water = /** @type {{ quality?: string, reducedMotion?: boolean }} */ ({}), waters, waterColor }) {
   return withLocalUuids('river-west-strip', () => {
-    const tag = (o) => { o.userData.strip = WEST.id; return o; };
+    const tag = (/** @type {THREE.Object3D} */ o) => { o.userData.strip = WEST.id; return o; };
     // more of the same ground, tinted as the core's is
     const patch = b.groundPatch(groundMesh, WEST_GROUND, { surface: 'grass' });
     patch.updateMatrix();
@@ -589,7 +589,7 @@ export function addWestStrip(scene, { groundMesh, water = /** @type {any} */ ({}
 
 // A hidden 'path' data strip that is one of the trail's (addTrails adds them
 // in order, at each segment's midpoint).
-function isWestTrailStrip(o) {
+function isWestTrailStrip(/** @type {THREE.Object3D} */ o) {
   return WEST_TRAIL.some(([x1, z1, x2, z2]) => Math.abs(o.position.x - (x1 + x2) / 2) < 1e-6 && Math.abs(o.position.z - (z1 + z2) / 2) < 1e-6);
 }
 
