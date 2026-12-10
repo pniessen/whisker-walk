@@ -84,8 +84,8 @@ export function climbInReach(session, player, state, ride = ridePaw(session, pla
   const move = session.traversal?.pressKind?.({ cat: session.cat, player, session }) ?? null;
   if (move) return move === 'climb';
   const ground = session.ground ?? FLAT_GROUND;
-  const next = bestPerch(session.areaData.perches ?? [], session.cat.position, player.perchY, session.perched, placeBudget(state, session.areaId),
-    { fenceRun: fenceRunning(state), state, ground, aim: session.errands?.hop?.aim() }); // (as the press picks)
+  const next = bestPerch(/** @type {Parameters<typeof bestPerch>[0]} */ (session.areaData.perches ?? []), session.cat.position, player.perchY, session.perched, placeBudget(state, session.areaId),
+    { fenceRun: fenceRunning(state), state, ground: /** @type {typeof FLAT_GROUND} */ (ground), aim: /** @type {{ x: number, z: number } | null | undefined} */ (session.errands?.hop?.aim()) }); // (as the press picks)
   // From a perch, bestPerch also offers drops; only a higher perch is a climb.
   if (next && (!session.perched || next.y > player.perchY + 0.05)) return true;
   return false;
