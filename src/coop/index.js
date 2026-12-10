@@ -20,6 +20,7 @@ import { bandFactor, createFollow, createToastQueue } from './rules.js';
 import { createCoopHud } from './hud.js';
 import { createCards } from './cards.js';
 import { createFights } from './fights.js';
+import { createFightMate } from './fightmate.js';
 import { createRides } from './rides.js';
 import { createGroom, createTag } from './verbs.js';
 import { SECOND_ID } from './second.js';
@@ -113,7 +114,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
   });
   const profile = ctx.profile ?? getProfile;
   const fights = createFights({ ctx }); // one fight at a time; the challenger's pad drives (src/coop/fights.js)
-  const groom = createGroom(), tagGame = createTag();
+  const groom = createGroom(), tagGame = createTag(), mate = createFightMate();
   const rides = createRides(); // cat two on the rides of the Fairground (src/coop/rides.js)
   const air = [false, false]; // each cat was in the air last frame (a landing beside the friend is a tag)
 
@@ -237,6 +238,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (owner) w.padKindNow = padKind(owner.id);
     if (p0) kinds[0] = padKind(p0.id);
     if (p1) kinds[1] = padKind(p1.id);
+    if (state.joined && live2) mate.step(s?.clanFight, fights.fighter, (i) => (i ? p1 : p0)); // the ?flow=1 tag-team
     lostCard();
     hintStrip(live2 && state.joined && !fights.on);
     joinPill(pads, live2 || ready, true); // in the walk, and on the Ready card before it starts

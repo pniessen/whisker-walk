@@ -36,9 +36,9 @@ describe('ci.yml (checks on pull requests)', () => {
       expect(deploy, `deploy.yml runs ${cmd}`).toContain(cmd);
       expect(mine, `ci.yml runs ${cmd}`).toContain(cmd);
     }
-    expect(mine).toContain('npx vitest run --shard=${{ matrix.shard }}/4');
-    expect(deploy).toContain('npx vitest run --shard=${{ matrix.shard }}/4');
-    expect(ci).toMatch(/shard: \[1, 2, 3, 4\]/);
+    expect(mine).toContain('npx vitest run --shard=${{ matrix.shard }}/8');
+    expect(deploy).toContain('npx vitest run --shard=${{ matrix.shard }}/8');
+    expect(ci).toMatch(/shard: \[1, 2, 3, 4, 5, 6, 7, 8\]/);
     expect(ci).toContain('grep -rl "ww-private-family" dist');
   });
 
