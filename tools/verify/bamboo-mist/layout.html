@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>Bamboo Mist: layout (flat mock-up)</title>
+<!-- Flat picture of layout and sizes only, not the game's renderer or final art. window.__ready, window.__shot(name) with name = layout. The 84 x 66 m box is drawn at 10 px per m, scaled 0.68. -->
+<body style="margin:0;background:#cfdcd3;font:13px sans-serif">
+<svg width="960" height="540" viewBox="0 0 960 540">
+<rect width="960" height="540" fill="#cfdcd3"/>
+<g transform="translate(50,40) scale(0.68)">
+<rect x="0" y="0" width="840" height="660" rx="10" fill="#a9c2ab" stroke="#5f7d68" stroke-width="3"/>
+<g fill="#4f8a58" opacity="0.55" id="bam"></g>
+<path d="M0 360 C150 330 250 420 400 400 S650 300 840 330" stroke="#7fb3c4" stroke-width="46" fill="none" stroke-linecap="round"/>
+<ellipse cx="610" cy="470" rx="95" ry="55" fill="#7fb3c4"/>
+<text x="565" y="475" fill="#2f5a68" font-size="18">pond (frogs)</text>
+<path d="M150 560 L150 380 L330 380 L330 200 L560 200 L560 380 L700 380 L700 520 L560 520" stroke="#b08a5a" stroke-width="16" fill="none" stroke-linejoin="round"/>
+<path d="M330 200 L330 90 L450 90" stroke="#b08a5a" stroke-width="12" fill="none"/>
+<path d="M150 560 L330 560 L330 380" stroke="#b08a5a" stroke-width="12" fill="none"/>
+<path d="M560 520 L560 595 L640 595" stroke="#b08a5a" stroke-width="12" fill="none"/>
+<g font-size="22" fill="#26332b" text-anchor="middle">
+<circle cx="150" cy="560" r="20" fill="#fff"/><text x="150" y="568">S</text>
+<circle cx="330" cy="380" r="18" fill="#e7d8a8"/><text x="330" y="387">1</text>
+<circle cx="450" cy="90" r="18" fill="#e7d8a8"/><text x="450" y="97">2</text>
+<circle cx="560" cy="200" r="18" fill="#e7d8a8"/><text x="560" y="207">3</text>
+<circle cx="700" cy="450" r="18" fill="#e7d8a8"/><text x="700" y="457">4</text>
+</g>
+<rect x="640" y="560" width="120" height="70" fill="#8b6b45" stroke="#4d3a24" stroke-width="3"/>
+<text x="650" y="600" fill="#fff" font-size="18">tea hut</text>
+<circle cx="745" cy="640" r="9" fill="#c9a064"/>
+<circle cx="250" cy="395" r="9" fill="#555"/>
+<text x="205" y="438" font-size="16">heron post</text>
+<g fill="#e0a43a" stroke="#6b4a10"><rect x="395" y="130" width="14" height="30"/><rect x="590" y="330" width="14" height="30"/><rect x="95" y="440" width="14" height="30"/></g>
+<g font-size="16" fill="#26332b">
+<text x="415" y="120">chime post A</text><text x="470" y="335">chime post B</text><text x="30" y="430">chime post C</text>
+<text x="20" y="30">N (up)</text>
+<text x="470" y="75">spur to the grove lookout (2)</text>
+<text x="590" y="190">3: the pond-side post, in the fog bank</text>
+<text x="545" y="560" text-anchor="end">hut boardwalk (4)</text>
+<text x="190" y="595">spawn S: signpost</text>
+<text x="10" y="650" font-size="14">84 x 66 m. Main loop about 250 m, spurs about 70 m.</text></g>
+</g></svg>
+<script>
+const bam=document.getElementById('bam');let r=1,n=0;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+while(n<420){const x=rnd()*840,y=rnd()*660;const edge=x<60||x>780||y<60||y>600;if(!edge&&rnd()>0.18)continue;const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',5+rnd()*3);bam.appendChild(c);n++}
+window.__ready=true;window.__shot=(n)=>n;
+</script></body>

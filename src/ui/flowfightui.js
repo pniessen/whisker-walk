@@ -1,5 +1,5 @@
-// The play-fight dance (?flow=1, off by default, never saved; docs/research/2026-12-07-fluid-fights.md, direction A,
-// first slice). A stand-in for the fight panel: the same `ui` object clanfight.js draws through (showChallenge,
+// The play-fight dance, the fight every walk gets (docs/research/2026-12-07-fluid-fights.md, direction A). Settings
+// "Fights: Buttons" (or ?flow=0) gives the panel instead; ?flow=1 gives the dance whatever the setting. A stand-in for the fight panel: the same `ui` object clanfight.js draws through (showChallenge,
 // showFight, hide, key), so the rules (fight.js), the pill, the wire events and the save are the panel's own.
 //
 // What differs while a fight is on:
@@ -36,7 +36,7 @@ import { RANK_KEYS } from '../wordids.js';
 import { bendTell } from './flowtell.js';
 import { createTeam, moveOf, beats } from './flowteam.js';
 
-export const flowOn = (search = globalThis.location?.search ?? '') => /[?&]flow=1(?:&|$)/.test(search);
+export const flowOn = (search = globalThis.location?.search ?? '', buttons = false) => (/[?&]flow=1(?:&|$)/.test(search) || (!buttons && !/[?&]flow=0(?:&|$)/.test(search)));
 
 /** @typedef {{ id: string, name: string, used?: boolean }} Special */
 /** @typedef {{ phase: string, round: number, wins: number, losses: number, line?: string | null, clue?: { icon: string, text: string } | null, specials?: Special[], combo?: boolean }} FightModel */
@@ -103,10 +103,11 @@ const PRESS = Object.freeze({
 // The walk's touch buttons while a fight is on: [data-action, move, picture].
 const TOUCH_BUTTONS = Object.freeze([['pounce', 'pounce', '⬆️'], ['meow', 'swipe', '💥'], ['camera', 'dodge', '💨']]);
 
-function hintFor(/** @type {boolean} */ hasSpecials) {
+function hintFor(/** @type {boolean} */ hasSpecials, board = onBoard()) {
   const pad = tvState.input === 'pad';
   const touch = !pad && globalThis.document?.body?.classList?.contains?.('touch-mode');
-  const line = phrase(pad ? 'flow.hintPad' : touch ? 'flow.hintTouch' : 'flow.hintKeys');
+  // on a Board a leading finger is never a sidestep (board/touchplay.js), so the hint does not ask for one
+  const line = phrase(pad ? 'flow.hintPad' : board ? 'flow.hintBoard' : touch ? 'flow.hintTouch' : 'flow.hintKeys');
   return pad && hasSpecials ? `${line} · ${phrase('flow.hintPadSpecial')}` : line;
 }
 
@@ -162,7 +163,7 @@ export function createFlowFightUi(root, opts = {}) {
   let mine = /** @type {unknown} */ (null); // my cat's drawn group
   let still = false;      // reduced motion
 
-  const paired = () => boardPair || !!coop.two;
+  const paired = () => boardPair || !!coop.mate; // a second player who can answer now
 
   // The stretch and tail lash (flowtell.js), on the cat standing at the other cat's spot in its clue pose.
   setFightTell((cat, state) => {
@@ -269,7 +270,7 @@ export function createFlowFightUi(root, opts = {}) {
     }
     const shown = /** @type {FightModel} */ (model);
     const tried = (team.has('one') || team.has('mate')) && shown.phase === 'clue';
-    const html = renderFlowHtml(tried ? { ...shown, line: phrase('flow.tried') } : shown, picked, undefined, { on: paired(), offer: board && !paired() });
+    const html = renderFlowHtml(tried ? { ...shown, line: phrase('flow.tried') } : shown, picked, hintFor((shown.specials ?? []).length > 0, board), { on: paired(), offer: board && !paired() });
     if (html !== lastHtml) { strip.innerHTML = html; lastHtml = html; }
     drawMates();
     root.classList.toggle?.('flow-pair', boardPair);
@@ -343,11 +344,13 @@ export function createFlowFightUi(root, opts = {}) {
   }
 
   // The Easy assist: once the tell has shown, the panel's right button pulses.
-  function hintRight() {
+  function hintRight(/** @type {boolean} */ calm) {
     const move = moveOf(model?.clue);
     if (!model || model.phase !== 'clue' || !move || age < TELL_SHOWN) return;
     const right = BUTTONS.find((b) => beats(b, move));
-    root.querySelector?.(`.hud-fight .fight-move[data-move="${right}"]`)?.classList.add('flow-pulse');
+    const el = root.querySelector?.(`.hud-fight .fight-move[data-move="${right}"]`);
+    el?.classList.add('flow-pulse');
+    if (calm) el?.classList.add('still'); // the game's own Reduced motion: a steady ring
   }
 
   // A push that starts sideways is a Dodge. Screen left or right, whatever the
@@ -396,7 +399,7 @@ export function createFlowFightUi(root, opts = {}) {
         if (model.phase !== 'clue') rested = false;
       }
       if (model.phase === 'clue') age += dt;
-      if (easy) { hintRight(); return; }
+      if (easy) { hintRight(still); return; }
       placeTell(s, foeAt);
       sidestep();
     },
@@ -408,7 +411,7 @@ export function createFlowFightUi(root, opts = {}) {
   };
 }
 
-// What the walk builds: the panel as it was, unless the address says ?flow=1.
-export function createFightUiFor(/** @type {HTMLElement} */ root, /** @type {Parameters<typeof createFlowFightUi>[1]} */ opts) {
-  return flowOn() ? createFlowFightUi(root, opts) : createFightUi(root, opts);
+// What the walk builds: the dance, or the panel where the player chose it (`buttons`, the setting) or ?flow=0 asks.
+export function createFightUiFor(/** @type {HTMLElement} */ root, /** @type {NonNullable<Parameters<typeof createFlowFightUi>[1]> & { buttons?: boolean }} */ opts) {
+  return flowOn(undefined, opts.buttons) ? createFlowFightUi(root, opts) : createFightUi(root, opts);
 }
