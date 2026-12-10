@@ -183,9 +183,10 @@ function oldHouse(/** @type {Kit} */ k, /** @type {number} */ wall, /** @type {n
  * @param {(hex: number) => number[]} col hex to rgb
  * @param {(name: string, pivot: number[], draw: (ps: import('./soup.js').Soup) => void) => void} [partCb] a moving part, drawn
  *   round its pivot (default: into the same soup)
+ * @param {import('./soup.js').Soup | null} [glow] where the windows and bulbs go (default: into the same soup)
  */
-export function drawLandmark(soup, s, col, partCb = (_n, _p, draw) => draw(soup)) {
-  const k = landmarkKit(soup, s, col, partCb);
+export function drawLandmark(soup, s, col, partCb = (_n, _p, draw) => draw(soup), glow = null) {
+  const k = landmarkKit(soup, s, col, partCb, glow);
   const draw = STREET[s.id] ?? BOARD_LANDMARKS[s.id] ?? ((kk) => { kk.box(kk.x + 3, kk.y, kk.z, 0.5, 3.2, 0.5, 0x7a4a2a); kk.box(kk.x + 2.1, kk.y + 2.2, kk.z, 1.9, 1.1, 0.14, 0xc9b08a); });
   draw(k);
 }

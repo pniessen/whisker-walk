@@ -250,7 +250,7 @@ export function createStartWalk(c) {
       traversalLive, walkStamp, waterDress, weather, wind, yarnSpot,
     );
     sessionStore.set(session);
-    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), cardShowedPremise: !getIsTouch(), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
+    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
     attachSessionExtras(c, { areaData, areaId, bdayLife, bdayOn, bdayPlan, birthday, createCueCollectibles, createPeopleKit, critters, ground, isDen, lessonPlan, reducedMotion, resume, roomAtStart, roomSeed, scene, session, soloSeed, state });
 
     const [clanHome, myBorderIds, occluders, ownedMovesNow, picks] = setupIntruders(
@@ -262,7 +262,7 @@ export function createStartWalk(c) {
     setupRival(
       active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey,
       occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session,
-      setupPatrolFights, soloSeed, state, tier, walkStamp,
+      setupPatrolFights, soloSeed, state, tier, walkStamp, camera,
     );
     // A walk picked up again (never the den) says so instead.
     const welcome = resume

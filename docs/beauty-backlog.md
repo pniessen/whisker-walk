@@ -162,7 +162,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
 - (d)
   - ~~**PRK-1** (H/S, 3.0): flower beds and meadow clumps.~~ Done 2026-11-27 in the Park beauty round (`parkbeauty.js`, commit 7a16e9e7): beds round the fountain and wildflower clumps in the north meadow.
   - **PRK-2** (M/S, 2.0): dappled light pools under trees. Brief: merged noCast soft quads under the 10 biggest canopies (leaf-light blobs as Greenhouse round 4 did); static; LOW drops. +1 mesh.
-  - **PRK-3** (M/S, 2.0): pond/fountain sparkle: a small additive glint mesh with a time-scrolled alpha, frozen under reduced motion. +1 mesh.
+  - ~~**PRK-3**~~ (done 2026-12-09, `parkglint.js`) (M/S, 2.0): pond/fountain sparkle: a small additive glint mesh with a time-scrolled alpha, frozen under reduced motion. +1 mesh. Built as 50 two-triangle diamonds (+100 triangles); the Park is now 17 triangles under its 40k row with the most holiday decor on, so the next Park pass must re-pin that row.
   - **PRK-4** (M/S, 2.0): picnic blanket, kite and dropped-hat story props on the lawn (one merged mesh). +1 mesh.
 
 ### Docks
@@ -299,7 +299,7 @@ Sparseness columns are estimates: triangles and meshes per 1000 m2 from the tabl
   - **WDS-4** (M/S, 2.0): dusk fireflies (Points, 16 max; LOW 8).
   - ~~**RIV-1** (H/S, 3.0): sparkle and foam at the stepping stones.~~ Done 2026-11-27 without a shader change: `riverbeauty.js` folds foam collars, wakes and ripple slivers (stones, river, lake, pond, pools; about 600 triangles) into the dressing mesh, paid for by dropping the stones' hidden bottoms (-224). Worst spot 69,598 -> 69,936 of 70,000.
   - ~~**RIV-2** (M/S, 2.0): bank reed and lily clumps (existing `riverdress.js` bucket).~~ Done 2026-12-05 (section 8).
-  - **RIV-3** (M/S, 2.0, skipped: same): stepping-stone moss and wet darkening (vertex colour).
+  - ~~**RIV-3** (M/S, 2.0): stepping-stone moss and wet darkening (vertex colour).~~ Done 2026-12-09: `weatherStones` in `riverbeauty.js` re-tints the stones' colour attribute only (wet band toward the river's dark tone, 2-3 upstream moss blotches a stone, a pale dry crown); 0 triangles, 0 meshes, rows in `river.contract.test.js`.
   - **MOR-1** (H/S, 3.0): heather drifts and gorse patches (vertex colour only; Moor uses only 88 meshes).
   - ~~**MOR-2** (H/M, 1.5): cloud shadows sliding across the ground.~~ Done 2026-12-09 (section 8).
   - **MOR-3** (M/S, 2.0): standing stones and cairns (instanced, in `moordress.js`).

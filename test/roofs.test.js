@@ -125,9 +125,9 @@ const centreOf = (b) => {
 // added, never merged: +1 mesh -> 117 / 68 / 37,335 (merged 59 -> 60 / 30).
 // beauty-roofs (roofsbeauty.js, folded into the alley kit paint bucket: no mesh or caster added):
 // moss, litter, splashes, weeds and pot plants on the flat roofs, +1,827 -> 117 / 68 / 39,162.
-const MEASURED_BUILT = { meshes: 122, casters: 70, triangles: 40473 }; // + the puddles (ROF-3, src/world/roofspuddles.js): 1 mesh casting nothing, 882 triangles (121 / 39,591 before)
+const MEASURED_BUILT = { meshes: 123, casters: 70, triangles: 41089 }; // + the string lights (ROF-4, src/world/roofslights.js): 1 mesh casting nothing, never merged, 616 triangles (122 / 40,473 before); the puddles (ROF-3, src/world/roofspuddles.js): 1 mesh casting nothing, 882 triangles (121 / 39,591 before)
 // // + the chimney nook and its line (src/world/roofsnook.js): 4 meshes, 2 casters, drawn in the roofs' own paint material so they merge (the 117 meshes, 68 casters and 39162 triangles before), 429 triangles
-const MEASURED_MERGED = { meshes: 62, casters: 31, triangles: 40473 }; // 60, 30 and 39162 before the chimney nook
+const MEASURED_MERGED = { meshes: 63, casters: 31, triangles: 41089 }; // 60, 30 and 39162 before the chimney nook
 const MEASURED_DRAWS = 0;
 const TOWN_TRIANGLES = 4960; // the far town's one mesh (Task A: 3,992 before; 4,964 until round two, Task E: its back rows lower, so their fronts have room for three lit windows fewer; 4,958 until Task G: its back row's tallest 2 m higher again, one window more)
 
@@ -2410,7 +2410,7 @@ describe('the Rooftops drawn', () => {
     const reached = (x, z, y = area.ground.y(x, z)) => got.has(f.regionAt(x, z, y));
     expect(area.collectibles).toEqual(ROOFS_COLLECTIBLES.map((c) => ({ ...c })));
     expect(area.collectibles).toHaveLength(6);
-    // the chimney nook's find, view and mouse are Tightrope Tail's (the keyed line-3: test/trials.rewards.test.js reaches them with it)
+    // the chimney nook's find, view and mouse are Tightrope Tail's (the keyed line-3: test/trials.contract.test.js reaches them with it)
     const KEYED = new Set(['roofs-6', 'chimney-nook']);
     const plain = /^[a-z][a-z ’'-]+$/;
     for (const c of area.collectibles) {
@@ -2759,7 +2759,7 @@ describe('The Rooftops: in every per-area list (ROOFS_REGISTRATION)', async () =
     mice.forEach((m, i) => {
       expect(oneLevel(m.x, m.z), `${m.id} on one level`).toBe(true);
       expect(clear(m), `${m.id} clear`).toBe(true);
-      if (m.id === 'gm-roofs-4') { expect(reachedAt(m.x, m.z), 'the chimney nook is Tightrope Tail\'s').toBe(false); return; } // the keyed mouse: test/trials.rewards.test.js
+      if (m.id === 'gm-roofs-4') { expect(reachedAt(m.x, m.z), 'the chimney nook is Tightrope Tail\'s').toBe(false); return; } // the keyed mouse: test/trials.contract.test.js
       expect(reachedAt(m.x, m.z), `${m.id} reached without Long Leap`).toBe(true);
       expect(area.ground.y(m.x, m.z), `${m.id} level`).toBeCloseTo(groundOf[i], 6);
       // a reached cell within 0.9 m whose ground is within 0.1 m of the mouse's

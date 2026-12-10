@@ -77,6 +77,8 @@ function catPoints(cat, yaw) {
   if (!parts?.head || !parts?.body) return;
   // her matrices as she stands now (before this frame's turn): only near a
   // person, so a walk elsewhere pays nothing
+  const shift = cat.userData.drawnShift; // part-way into or out of a sit (cat/sitdown.js): measured as the pose has her
+  shift?.(-1);
   cat.updateMatrixWorld(true);
   ptX = cat.position.x; ptZ = cat.position.z;
   const turn = yaw - cat.rotation.y;
@@ -98,6 +100,7 @@ function catPoints(cat, yaw) {
   const k = Math.max(0, half - rad) / (len || 1);
   put(_pt.x + e[col] * k, _pt.z + e[col + 2] * k, rad);
   put(_pt.x - e[col] * k, _pt.z - e[col + 2] * k, rad);
+  if (shift) { shift(1); cat.updateMatrixWorld(true); }
 }
 
 
