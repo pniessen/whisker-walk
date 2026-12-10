@@ -48,7 +48,7 @@ export function wearPavements(pavements, lots) {
     const at = lots.filter((l) => (alongZ ? Math.sign(l[0]) === side : Math.sign(l[1]) === side && Math.abs(l[1]) < 20)).map((l) => (alongZ ? l[1] : l[0]));
     for (const s of [-1, 1]) at.push(s * L.crossing);
     while (at.length < MAX_AT) at.push(FAR);
-    const mat = /** @type {THREE.MeshStandardMaterial} */ (/** @type {THREE.MeshStandardMaterial} */ (mesh.material).clone());
+    const mat = /** @type {THREE.MeshStandardMaterial} */ (withLocalUuids(`neighborhood:wear:${key}`, () => /** @type {THREE.MeshStandardMaterial} */ (mesh.material).clone())); // draws no Math.random
     const uniforms = { uWearAt: { value: at.slice(0, MAX_AT) }, uAxis: { value: alongZ ? 0 : 1 }, uSide: { value: side }, uWet: { value: 0 } };
     mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
