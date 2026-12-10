@@ -1,6 +1,7 @@
 // The sprinkled holiday pieces (src/world/holidaybling.js, spots in holidayblingspots.js): new things in spots that were bare, in every
 // place that dresses; which show in which window; no extra draw beyond the place's two meshes; the thirds; and each spot on the built
 // place kept clear of what a child walks, jumps and looks for, with the place's triangle row.
+import { eachRow } from './helpers/eachrow.js';
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
@@ -118,12 +119,11 @@ const rows = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', imp
 // them on purpose, by about 1,100 to 1,900 triangles merged into the place's own holiday meshes: the Woods, the Pines and the Gorge
 // 70,000 -> 72,000 (71,831 / 71,717 / 71,306; the Gorge to 72,100 for the Pine Highlands, 2026-12-06: 72,061; the Gorge was already 70,170 with its strings), the Seaside 34,900 -> 36,900 (36,735; 35,205
 // before), Snowville 47,400 -> 51,600 (51,407; its decor row was 49,900), the Reef 46,200 -> 46,700, the Moon 41,200 -> 41,400. Skill trials slice 2 (2026-12): the Seaside 36,900 -> 36,950 (36,942: the seal's rock, buoy and stepping stones) and the Farm 62,000 -> 62,300 (62,241: the paddock fence run's five posts and the egg's nest).
-// The Old House is held per level by test/housebudget.test.js; the whole build here only keeps the decor from growing unseen.
-const CEIL = { woods: 72000, pines: 72000, gorge: 72130, /* GRG-3: +48 (cave-mouth light pools); measured 72124 */ seaside: 36950, farm: 63050, snowville: 51600, reef: 46700, moon: 41400, house: 74000, den: 40000 };
+// The Old House is held per level by test/housebudget.test.js; the whole build here only keeps the decor from growing unseen. House 74,000 -> 74,100 (74,044: the cat toys of the Old House beauty pass HSE-2, 8 pieces; main alone was under 74,000; the per-level budget test still holds).
+const CEIL = { woods: 72000, pines: 72000, gorge: 72130, /* GRG-3: +48 (cave-mouth light pools); measured 72124 */ seaside: 36950, farm: 63050, snowville: 51600, reef: 46700, moon: 41400, house: 74100, den: 40000 };
 
 describe('each spot on the built place', () => {
-  for (const id of AREAS) {
-    it(`${id}: clear of the spawn, colliders, perches, collectibles and holiday finds, and the place within its triangle row`, async () => {
+  it(`every place: clear of the spawn, colliders, perches, collectibles and holiday finds, and the place within its triangle row`, () => eachRow(AREAS, String, async (id) => {
       const { build } = await import(`../src/world/${id}.js`);
       const scene = new THREE.Scene();
       const area = build(scene, {});
@@ -150,8 +150,7 @@ describe('each spot on the built place', () => {
       for (const g of [...p.solid, ...p.glow, ...p.bling.solid, ...p.bling.glow, ...(p.sill?.solid ?? []), ...(p.sill?.glow ?? [])]) tris += g.attributes.position.count / 3;
       const ceiling = CEIL[id] ?? rows.find((r) => r.name === id).triangles;
       expect(bare + tris, `${id} ${Math.round(bare)} + ${Math.round(tris)}`).toBeLessThanOrEqual(ceiling);
-    }, 60000);
-  }
+    }), 600000);
 });
 
 // ---- Folded from test/holidayjudaica.test.js (test diet step 5, docs/test-diet.md), whole. ----
