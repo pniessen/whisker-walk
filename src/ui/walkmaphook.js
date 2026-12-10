@@ -23,7 +23,7 @@ export function walkMapOn(search = globalThis.location?.search ?? '', storage = 
 
 /**
  * The map's look: 'board' (the board-game style) or 'diorama' (today's, the default). ?mapstyle=board / ?mapstyle=diorama on the
- * address set it, remembered per device (settings.mapStyle); there is no Settings row for it yet.
+ * address set it, remembered per device (settings.mapStyle); Settings has a "Map style" row for it.
  * @param {string} [search] @param {WalkMapSettings} [settings]
  */
 export function walkMapStyle(search = globalThis.location?.search ?? '', settings = createSettings(safeStorage())) {
@@ -32,13 +32,31 @@ export function walkMapStyle(search = globalThis.location?.search ?? '', setting
   return settings.get('mapStyle') === 'board' ? 'board' : 'diorama';
 }
 
+/**
+ * How the map shows places she cannot enter yet (a trial): 'all' (the default), 'next' or 'hidden'. ?maplocks=all|next|hidden on the
+ * address sets it, remembered per device (settings.mapLocks).
+ * @param {string} [search] @param {WalkMapSettings} [settings]
+ */
+export function walkMapLocks(search = globalThis.location?.search ?? '', settings = createSettings(safeStorage())) {
+  const asked = /[?&]maplocks=(all|next|hidden)\b/.exec(search)?.[1];
+  if (asked) settings.set('mapLocks', asked);
+  const now = settings.get('mapLocks');
+  return now === 'next' || now === 'hidden' ? now : 'all';
+}
+
+/** The list-first trial: ?maplist=first on the address opens Change place on the list (the map one tap away). Off otherwise; not remembered. */
+export function walkMapListFirst(/** @type {string} */ search = globalThis.location?.search ?? '') {
+  return /[?&]maplist=first\b/.test(search);
+}
+
 /** @param {Parameters<typeof import('../worldwalk/index.js').createDoor>[0] & { settings?: WalkMapSettings }} o */
 export function createWalkMapDoor(o) {
   /** @type {Promise<ReturnType<typeof import('../worldwalk/index.js').createDoor>> | null} */ let door = null;
   /** @type {ReturnType<typeof import('../worldwalk/index.js').createDoor> | null} */ let kept = null; // the keeper, once it is here
   let addressSeen = false;
   const style = () => walkMapStyle(undefined, o.settings);
-  const ask = () => (door ??= import('../worldwalk/index.js').then((m) => (kept = m.createDoor({ ...o, style }))).catch((err) => { door = null; throw err; }));
+  const locks = () => walkMapLocks(undefined, o.settings);
+  const ask = () => (door ??= import('../worldwalk/index.js').then((m) => (kept = m.createDoor({ ...o, style, locks, listFirst: () => walkMapListFirst() }))).catch((err) => { door = null; throw err; }));
   return {
     on: () => { const search = addressSeen ? '' : undefined; addressSeen = true; return walkMapOn(search, undefined, o.settings); }, // the address speaks once per page, so the switch can be turned back
     /** What the frame holds until the chunk arrives. */

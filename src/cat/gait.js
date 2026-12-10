@@ -2,7 +2,7 @@
 // a walking cat's legs, the bob of her back and her paws' track, after
 // animator.js walkGait has swung the legs the old way. walkGait's stride (its
 // frequency and amplitude for a speed, so how fast and how far a paw goes) is
-// not changed, nor anything that a bump, a carried thing or a person reads
+// retuned in round 2 (the planted paws, below), but not anything that a bump, a carried thing or a person reads
 // (the body's x, z, turn and roll, the head): only the legs' timing, the
 // body's height and the legs' sideways lean. Cats with folds, in a walking
 // 'follow' (and the shake, which walks as she does), only: the stalk, the
@@ -29,6 +29,16 @@
 //    leg leans in at the hip (`track`, rad: FL FR BL BR).
 //  * The stop. Stopping, the legs settle from their last swing to standing
 //    over `settle` s (they snapped there in one frame).
+//  * The planted paws (round 2, items 1-2). A paw on the ground moves back at
+//    the ground speed (it slid back at a third of it, so every cat skated),
+//    and each leg spends longer on the ground than in the air: `duty`, the
+//    share of the stride on the ground, is 0.65 walking and 0.5 trotting. The
+//    stride's size comes from the speed: a swing of `amp` on a leg `leg` m long
+//    carries the paw 2 x leg x sin(amp) in `duty` of a stride, so
+//    freq = pi x duty x speed / (leg x sin amp). On the ground the paw's reach
+//    runs back evenly; in the air the leg eases forward. Only the legs' phase
+//    and swing move: the footstep sound's clock (avatar.js stepPhase) and the
+//    body are not touched (the roll keeps walkGait's own clock).
 // State: cat.userData.gaitClock = { t, ph, last[4] } (made on the first
 // walking frame, reused). Allocates nothing after that.
 
@@ -37,6 +47,7 @@ export const GAIT = Object.freeze({
   walkBob: 0.008, trotBob: 0.028,
   track: Object.freeze([0.1, 0.1, 0.08, 0.08]),
   gap: 0.25, settle: 0.18,
+  duty: Object.freeze([0.65, 0.5]), leg: 0.35, ampMin: 0.2, ampRate: 0.32, ampMax: 0.6, minSpeed: 0.2,
 });
 
 // walkGait's phases (animator.js GAIT_PHASE), FL FR BL BR: the walk's lateral sequence
@@ -50,6 +61,29 @@ export function trotShare(speed) {
   return smooth((speed - GAIT.trotFrom) / (GAIT.trotTo - GAIT.trotFrom));
 }
 
+// The planted-paw stride at a ground speed (m/s): swing amplitude (rad), frequency (rad/s), share of the stride on the ground.
+const _stride = { amp: 0, duty: 0, freq: 0 };
+/** @param {number} speed @returns {{ amp: number, duty: number, freq: number }} one reused object, valid until the next call: read it at once, never keep it */
+export function strideFor(speed) {
+  const duty = GAIT.duty[0] + (GAIT.duty[1] - GAIT.duty[0]) * trotShare(speed);
+  const amp = Math.min(GAIT.ampMax, GAIT.ampMin + speed * GAIT.ampRate);
+  _stride.amp = amp;
+  _stride.duty = duty;
+  _stride.freq = (Math.PI * duty * Math.max(speed, GAIT.minSpeed)) / (GAIT.leg * Math.sin(amp));
+  return _stride;
+}
+
+// A leg at stride phase c: out[0] the sine of its angle from the hip (-1 behind .. 1 ahead), out[1] the phase
+// the stride bend reads (cos > 0 while the leg travels forward). In the air the leg eases forward, centred on c = 0;
+// on the ground its paw runs back evenly, centred on c = pi.
+/** @param {number} c @param {number} duty @param {number[]} out */
+function legPose(c, duty, out) {
+  const h = Math.PI * (1 - duty), full = 2 * Math.PI;
+  c = ((((c + h) % full) + full) % full) - h;
+  if (c <= h) { const u = (c + h) / (2 * h); out[0] = -Math.cos(Math.PI * u); out[1] = Math.PI * (u - 0.5); } else { const w = (c - h) / (full - 2 * h); out[0] = 1 - 2 * w; out[1] = Math.PI * (w + 0.5); }
+}
+const _pose = [0, 0];
+
 // The back's height over its standing height at stride phase `ph` (radians, FL's).
 /** @param {number} ph @param {number} trot */
 export function gaitBob(ph, trot) {
@@ -57,11 +91,12 @@ export function gaitBob(ph, trot) {
   return (1 - trot) * GAIT.walkBob * (1 - s) + trot * GAIT.trotBob * s;
 }
 
-// The legs walkGait swung at `freq` (each leg's amplitude in userData.gaitAmp),
-// re-timed on the running clock with the hind legs `trot` of a quarter stride
+// The legs, swung on the running clock at the planted-paw stride for `speed`
+// (userData.gaitAmp its amplitude), the hind legs `trot` of a quarter stride
 // later, and leaned in. Returns the stride's phase (FL's, radians).
-/** @param {import('three').Object3D} cat @param {number} t @param {number} freq @param {number} trot */
-export function walkTrot(cat, t, freq, trot) {
+/** @param {import('three').Object3D} cat @param {number} t @param {number} speed @param {number} trot */
+export function walkTrot(cat, t, speed, trot) {
+  const { amp, duty, freq } = strideFor(speed);
   const legs = cat.userData.parts.legs;
   const g = (cat.userData.gaitClock ??= { t: NaN, ph: 0, last: [0, 0, 0, 0] });
   const dt = t - g.t;
@@ -70,7 +105,10 @@ export function walkTrot(cat, t, freq, trot) {
   const lag = trot * Math.PI * 0.5;
   for (let i = 0; i < 4; i++) {
     const leg = legs[i], ud = leg.userData;
-    leg.rotation.x = g.last[i] = Math.sin((ud.gait = g.ph + WALK_PHASE[i] + (i > 1 ? lag : 0))) * ud.gaitAmp;
+    legPose(g.ph + WALK_PHASE[i] + (i > 1 ? lag : 0), duty, _pose);
+    ud.gaitAmp = amp;
+    ud.gait = _pose[1];
+    leg.rotation.x = g.last[i] = Math.asin(_pose[0] * Math.sin(amp));
     leg.rotation.z = (ud.hipX < 0 ? 1 : -1) * GAIT.track[i];
   }
   return g.ph;

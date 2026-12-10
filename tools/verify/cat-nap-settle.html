@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cat nap settle strips</title>
+<!-- Going into the nap and getting up from it (cat/napease.js), `frames` equal steps over `span` seconds, the real buildCat()
+     posed by the real animateCat(). Copy of the cat-stretch.html strip tool.
+     URL params:
+       mode=entry          entry = standing, then the nap (span 1.0 s); exit = the nap, then standing (span 0.6 s)
+       frames=10           frames across the span
+       span=1.0            seconds across the strip
+       views=side          side = from the cat's right, three = 3/4 front-right
+       breeds=tabby        one row set per breed
+       ease=0              before: no ease installed, the loaf in one frame (default 1: eased)
+       label=after         a word for the header
+     window.__ready is true after the first draw; window.__shot(name) redraws and answers name. -->
+<style>
+  html, body { margin: 0; background: #d9dce0; font: 12px/1.3 system-ui, sans-serif; color: #222; overflow: hidden; }
+  canvas { position: fixed; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat, setStretchEase, setBodyLook } from '/src/cat/animator.js';
+  import { napEase, napRoot } from '/src/cat/napease.js';
+
+  const params = new URLSearchParams(location.search);
+  const mode = params.get('mode') === 'exit' ? 'exit' : 'entry';
+  const frames = Math.max(2, Number(params.get('frames') ?? 10) | 0);
+  const span = Number(params.get('span') ?? (mode === 'exit' ? 0.6 : 1.0));
+  const views = (params.get('views') || 'side').split(',').filter(Boolean);
+  const breeds = (params.get('breeds') || 'tabby').split(',').filter(Boolean);
+  const eased = params.get('ease') !== '0';
+  const label = params.get('label') || (eased ? 'after' : 'before');
+  setStretchEase(eased ? napEase : null);
+  setBodyLook(eased ? (cat, state) => napRoot(cat, state) : null);
+
+  const CW = 240, CH = 170, HEAD = 26, LEFT = 90;
+  const rows = [];
+  for (const b of breeds) for (const v of views) rows.push({ breed: b, view: v });
+  const W = LEFT + frames * CW, H = HEAD + rows.length * CH;
+
+  const gl = document.createElement('canvas');
+  const ov = document.createElement('canvas');
+  document.body.append(gl, ov);
+  gl.width = ov.width = W; gl.height = ov.height = H;
+  gl.style.width = ov.style.width = `${W}px`; gl.style.height = ov.style.height = `${H}px`;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.setScissorTest(true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#eceef0'; cx.fillRect(0, 0, 64, 64);
+  cx.fillStyle = '#cfd3d8'; cx.fillRect(0, 0, 32, 32); cx.fillRect(32, 32, 32, 32);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(40, 40); tex.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ map: tex }));
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  const cats = new Map();
+  const catFor = (row) => {
+    if (!cats.has(row.breed)) { const c = buildCat(row.breed); c.visible = false; scene.add(c); cats.set(row.breed, c); }
+    return cats.get(row.breed);
+  };
+  const camera = new THREE.PerspectiveCamera(26, CW / CH, 0.05, 50);
+  const target = new THREE.Vector3(0, 0.25, -0.05);
+  const DIRS = { side: [1, 0.1, 0], three: [0.65, 0.3, -0.75] };
+
+  // Each frame is posed afresh: the pose she came from at 3 s, then the other one `s` seconds on (the ease reads the clock).
+  function pose(cat, s) {
+    delete cat.userData.napRec;
+    const [from, to] = mode === 'exit' ? ['nap', 'follow'] : ['follow', 'nap'];
+    animateCat(cat, from, 3, 0, false);
+    animateCat(cat, to, 3 + s, 0, false);
+    cat.updateMatrixWorld(true);
+  }
+
+  function draw() {
+    const ctx = ov.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H);
+    renderer.setClearColor(0xffffff); renderer.clear();
+    rows.forEach((row, ri) => {
+      const cat = catFor(row);
+      for (const c of cats.values()) c.visible = c === cat;
+      for (let f = 0; f < frames; f++) {
+        const s = span * f / (frames - 1);
+        pose(cat, s);
+        const dir = new THREE.Vector3(...DIRS[row.view]).normalize();
+        camera.position.copy(target).addScaledVector(dir, 2.5);
+        camera.lookAt(target);
+        camera.updateProjectionMatrix();
+        const x = LEFT + f * CW, yTop = HEAD + ri * CH;
+        const y = H - yTop - CH;
+        renderer.setViewport(x, y, CW, CH); renderer.setScissor(x, y, CW, CH);
+        renderer.render(scene, camera);
+        ctx.fillStyle = '#333'; ctx.font = '11px system-ui';
+        ctx.fillText(`${f + 1}  ${s.toFixed(2)} s`, x + 4, yTop + 13);
+      }
+      ctx.fillStyle = '#222'; ctx.font = 'bold 12px system-ui';
+      ctx.fillText(row.breed, 6, HEAD + ri * CH + CH / 2 - 6);
+      ctx.font = '12px system-ui';
+      ctx.fillText(row.view, 6, HEAD + ri * CH + CH / 2 + 10);
+    });
+    ctx.fillStyle = '#111'; ctx.font = 'bold 14px system-ui';
+    ctx.fillText(`${label}: ${mode === 'exit' ? 'getting up from the nap' : 'settling into the nap'}, ${frames} frames over ${span} s`, 6, 18);
+  }
+  window.__shot = (name) => { draw(); return name; };
+  draw();
+  window.__ready = true;
+</script>
+</body>
+</html>

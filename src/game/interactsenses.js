@@ -16,11 +16,14 @@ import { REST_REACH } from '../rests.js';
 import { bus } from '../events.js';
 import { nowSec } from './util.js';
 import { lessonOpen } from './straycare.js';
+/** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
 
 // SCUFFLE_RANGE is where a cross cat swats. Deliberately well inside the 2.5 m stray greet reach: the swat is
 // the price of CROWDING a cross cat, so the reconciliation prompt must be reachable from outside it.
 const SCUFFLE_RANGE = 1.4;
 
+/** @typedef {{ progression: import('../types/gameplay.js').Progression, hud: import('../types/gameplay.js').Hud, audio: import('../types/gameplay.js').Audio, log: import('../types/gameplay.js').Log, player: import('../types/gameplay.js').Player, getSession?: () => import('../types/gameplay.js').SessionArg | null }} SenseDeps */
+/** @param {SenseDeps} deps */
 export function createInteractSenses({ progression, hud, audio, log, player, getSession }) {
   // ---------------------------------------------------------------------
   // v18 Task 2.3 — Twitchy Nose and Whisker Sense.
@@ -56,8 +59,8 @@ export function createInteractSenses({ progression, hud, audio, log, player, get
   // 'collect' branch, and netevents' remote-collect path), so that Map is the
   // authority on "not picked up yet" — including a collectible a co-walker
   // grabbed, which correctly stops drawing a trail to nothing.
-  function nearestUncollected(s, catP, range) {
-    let best = null;
+  function nearestUncollected(/** @type {PlaySession} */ s, /** @type {import('three').Vector3} */ catP, /** @type {number} */ range) {
+    let best = /** @type {import('../types/gameplay.js').Collectible | null} */ (null);
     let bestD = range;
     for (const c of s.areaData.collectibles) {
       if (!s.collectibleMeshes.has(c.id)) continue;
@@ -70,7 +73,7 @@ export function createInteractSenses({ progression, hud, audio, log, player, get
     return best;
   }
 
-  function updateSenses(s, catP) {
+  function updateSenses(/** @type {PlaySession} */ s, /** @type {import('three').Vector3} */ catP) {
     const state = progression.state;
     const now = nowSec();
 
@@ -148,13 +151,15 @@ export function createInteractSenses({ progression, hud, audio, log, player, get
   // authority on "already holding one" — it is built from the save at walk
   // start and gains anything left during this walk, so the prompt can never
   // offer a spot twice.
-  function openScenicNear(s, catP) {
-    const taken = new Set(s.gifts.list.map((g) => g.spot));
+  function openScenicNear(/** @type {PlaySession} */ s, /** @type {import('three').Vector3} */ catP) {
+    const held = s.gifts.list;
     const g = s.ground ?? FLAT_GROUND; // R10: only a spot on her own level
-    let best = /** @type {{ id: string, x: number, z: number, label?: string } | null} */ (null);
+    let best = /** @type {import('../types/gameplay.js').Scenic | null} */ (null);
     let bestD = GIFT_LEAVE_RANGE;
     for (const sc of s.areaData.scenics ?? []) {
-      if (taken.has(sc.id)) continue;
+      let taken = false;
+      for (let i = 0; i < held.length; i++) if (held[i].spot === sc.id) { taken = true; break; }
+      if (taken) continue;
       // The Pines' island finds are not gift spots: with no stash there, no
       // ghost can ever bring a gift from it.
       if (sc.gifts === false) continue;
@@ -175,7 +180,7 @@ export function createInteractSenses({ progression, hud, audio, log, player, get
   // save and returns false if it was not there, so a second frame inside the
   // 3m radius, a stray and a ghost both somehow holding it, or a save
   // reloaded mid-walk can none of them pay twice.
-  function claimFoundGift(s, holder, who) {
+  function claimFoundGift(/** @type {PlaySession} */ s, /** @type {Parameters<import('../types/gameplay.js').PromptDeps['claimFoundGift']>[1]} */ holder, /** @type {string} */ who) {
     const gift = holder.foundGift;
     holder.foundGift = null;
     if (!gift || !progression.claimGift?.(gift.area, gift.spot)) return;
@@ -201,7 +206,7 @@ export function createInteractSenses({ progression, hud, audio, log, player, get
   // Called once per stray per frame out of updateInteractions' existing
   // stray loop, so it adds no second pass over 22 cats.
   // -------------------------------------------------------------------
-  function maybeScuffle(s, stray, catP) {
+  function maybeScuffle(/** @type {PlaySession} */ s, /** @type {import('../types/net.js').Stray} */ stray, /** @type {import('three').Vector3} */ catP) {
     if (!stray.cross) return;
     // The guided first walk (steps 1 to 5): nobody swats a new child.
     if (lessonOpen(s)) return;
@@ -256,7 +261,7 @@ export function createInteractSenses({ progression, hud, audio, log, player, get
   // the ground (never perched, never swimming), never while a rest is already
   // on (no "curl up for a nap" over a sleeping cat), and only with the walk's
   // rests (a stand-in test session without them never offers one).
-  function restInReach(s, catP) {
+  function restInReach(/** @type {PlaySession} */ s, /** @type {import('three').Vector3} */ catP) {
     if (!s.rests || s.rest || s.perched || player.inWater) return null;
     return s.rests.nearest(catP, REST_REACH);
   }

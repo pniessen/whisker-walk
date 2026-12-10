@@ -75,6 +75,6 @@ describe('answerChallenge', () => {
 describe('main.js wiring', () => {
   it('both the touch buttons and the pad route through answerChallenge', () => {
     const src = readSource('src/main.js');
-    expect(src.match(/answerChallenge\(session\?\.clanFight, name\)/g)?.length).toBe(2);
+    expect(src.match(/answerChallenge\(getSession\(\)\?\.clanFight, name\)/g)?.length).toBe(2);
   });
 });

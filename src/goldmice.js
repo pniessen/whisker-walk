@@ -180,7 +180,7 @@ export const GOLD_MICE = {
     { id: 'gm-roofs-2', x: 27.6, z: -15.4, y: 0 },
     // hidden in a back yard, in the nook between bunker-4 and the party wall west of it
     { id: 'gm-roofs-3', x: -14.3, z: 21.7, y: 0 },
-    // on the chimney nook, the Tightrope Tail line's far end (src/world/roofsnookplan.js; test/trials.rewards.test.js holds the two equal)
+    // on the chimney nook, the Tightrope Tail line's far end (src/world/roofsnookplan.js; test/trials.contract.test.js holds the two equal)
     { id: 'gm-roofs-4', x: 28, z: 11.2, y: 0 },
   ],
   // The Market Square (src/world/marketplan.js MARKET_REGISTRATION.goldMice; test/market.test.js

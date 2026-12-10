@@ -47,7 +47,7 @@ export const STRIDE = Object.freeze({
 // against the standing pose (the swing keeps the standing leg's top), its box
 // the union with the standing one. Shared read-only by every leg alike.
 const strideCache = new Map();
-function bakedStride(hind, simple, len, stand, seam, idx) {
+/** @param {boolean} hind @param {boolean} simple @param {number} len @param {{ box: THREE.Box3 }} stand @param {Parameters<typeof attachLeg>[1]['seam']} seam @param {ArrayLike<number>} idx */ function bakedStride(hind, simple, len, stand, seam, idx) {
   const key = `${+hind}|${+simple}|${len}|${seam?.key ?? ''}`;
   let out = strideCache.get(key);
   if (out) return out;
@@ -90,7 +90,7 @@ export function attachLeg(leg, opts) {
 
 // The bend at gait phase `phase` (walkGait's: the leg's swing is sin(phase)
 // x amp, so it travels forward while cos(phase) > 0), 0 .. 1.
-export function strideLift(phase, amp) {
+/** @param {number} phase @param {number} amp */ export function strideLift(phase, amp) {
   const c = Math.cos(phase + STRIDE.lead);
   return c > 0 ? Math.pow(c, STRIDE.power) * Math.min(1, amp / STRIDE.full) : 0;
 }
@@ -100,7 +100,7 @@ export function strideLift(phase, amp) {
 // folded leg (applyFold set w back to 0 when it wrote the fold), or when w has
 // not changed. Allocates nothing.
 const _move = new THREE.Vector3();
-export function applyStride(leg, w) {
+/** @param {THREE.Object3D} leg @param {number} w */ export function applyStride(leg, w) {
   const ud = leg.userData, s = ud.stride;
   if (!s || ud.fold !== 'stand' || s.w === w) return;
   const st = ud.folds.stand;
@@ -114,7 +114,7 @@ export function applyStride(leg, w) {
     for (let i = 0; i < P.length; i += 3) {
       P[i] = a[i] + (b[i] - a[i]) * w; P[i + 1] = a[i + 1] + (b[i + 1] - a[i + 1]) * w; P[i + 2] = a[i + 2] + (b[i + 2] - a[i + 2]) * w;
       const x = na[i] + (nb[i] - na[i]) * w, y = na[i + 1] + (nb[i + 1] - na[i + 1]) * w, z = na[i + 2] + (nb[i + 2] - na[i + 2]) * w;
-      const L = Math.hypot(x, y, z) || 1;
+      const L = Math.sqrt(x * x + y * y + z * z) || 1;
       N[i] = x / L; N[i + 1] = y / L; N[i + 2] = z / L;
     }
   }
@@ -127,14 +127,14 @@ export function applyStride(leg, w) {
 
 // The crowd's bend on or off (on as loaded); off, a crowd leg stands straight.
 let crowdOn = true;
-export function setCrowdStride(on) { crowdOn = !!on; }
+export function setCrowdStride(/** @type {boolean} */ on) { crowdOn = !!on; }
 
 // After a pose: each leg the walk gait swung this frame (animator.js walkGait
 // leaves its phase and amplitude in userData.gait / gaitAmp) bends by its
 // lift, a crowd leg's in steps; every other leg is put back straight. A pose
 // may instead say a leg's bend outright (userData.bend, 0..1: the jump's tucked
 // legs, cat/jumppose.js). Clears the gait and the bend for the next frame.
-export function strideLegs(legs) {
+/** @param {THREE.Object3D[]} legs */ export function strideLegs(legs) {
   for (const leg of legs) {
     const ud = leg.userData, n = ud.stride?.steps;
     let w = n && !crowdOn ? 0 : ud.bend != null ? ud.bend : ud.gait == null ? 0 : strideLift(ud.gait, ud.gaitAmp);
