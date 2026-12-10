@@ -53,7 +53,7 @@ import { stickTakesOff } from '../climbing.js';
 // ground term.
 /** @param {Ground | null | undefined} ground @param {THREE.Object3D} cat @param {Player} player @param {{ fight?: unknown, fightLift?: number, hopLift?: number }} s */
 export function avatarBaseY(ground, cat, player, s) {
-  const rel = player.perchY + player.hopY + (player.floatY || 0) + (s.fight ? (s.fightLift ?? 0) : 0) + (s.hopLift || 0);
+  const rel = Math.max(player.perchY, ground?.lift?.(cat.position.x, cat.position.z) ?? 0) + player.hopY + (player.floatY || 0) + (s.fight ? (s.fightLift ?? 0) : 0) + (s.hopLift || 0);
   if (!ground || ground.flat) return rel;
   return ground.y(cat.position.x, cat.position.z) + rel;
 }

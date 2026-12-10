@@ -69,6 +69,7 @@ describe('seaside plan', () => {
       for (const c of area.colliders) {
         // The vendors' stands and the vendors are themselves the new colliders (seaside-colliders).
         if (/^(ice-cream|lemonade)/.test(s.id) && Math.hypot(s.x - c.x, s.z - c.z) < 1) continue;
+        if (/^castle/.test(s.id) && c.x === s.x && c.z === s.z) continue; // a sand castle's own circle (it is solid)
         expect(hits(s, c.x, c.z, c.r), `${s.id} / collider ${c.x},${c.z}`).toBe(false);
       }
     }

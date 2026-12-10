@@ -75,7 +75,7 @@ export function standOn(/** @type {{ y: (x: number, z: number) => number, focus?
 }
 
 export const FLAT_GROUND = Object.freeze({
-  flat: true,
+  flat: true, lift: /** @type {((x: number, z: number) => number) | undefined} */ (undefined), // drawn floors (src/floors.js)
   y: (x, z) => 0,
   ceil: (x, z) => Infinity,
   canStep: () => true,

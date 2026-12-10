@@ -16,6 +16,7 @@ export type SessionArg = Pick<WalkSession, 'scene' | 'cat' | 'reducedMotion'>;
 export interface Spot { x: number; z: number }
 export interface Ground {
   flat?: boolean;
+  lift?(x: number, z: number): number; // the drawn floors under her paws (src/floors.js)
   y(x: number, z: number): number;
   canStep(ax: number, az: number, bx: number, bz: number): boolean;
   sameLevel(ax: number, az: number, bx: number, bz: number): boolean;

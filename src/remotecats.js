@@ -325,7 +325,7 @@ export function createRemoteCats(scene, { reducedMotion = false, ground = FLAT_G
       const drawn = waterPose(jump.drawn, entry.water, { hagrid: entry.breed === 'hagrid', reducedMotion: rm });
       animateCat(entry.group, drawn, now, entry.speed, rm, amount, u);
       aimHead(entry.group, entry.lookAt, dt, drawn, entry.speed);
-      applyWaterLook(entry.group, entry.water, now, dt, rm, ground.y(x, z) + entry.h + jump.lift, amount, null, ground.flat || up ? null : leanOf(entry, x, z, dt));
+      applyWaterLook(entry.group, entry.water, now, dt, rm, ground.y(x, z) + Math.max(entry.h, ground.lift?.(x, z) ?? 0) + jump.lift, amount, null, ground.flat || up ? null : leanOf(entry, x, z, dt));
     }
   }
 

@@ -857,7 +857,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind, gate
   for (const [x, z] of [...FAIR_HIDES.map((h) => [h.x, h.z]), [40, -8], [-41, 24], [8, -41.5], [29.5, 14.5], [-9, 44], [36, 36]]) {
     scene.add(b.bush(x, z, { wind }));
   }
-  for (const [x, z] of [[41, 20], [-40, -37]]) scene.add(b.rock(x, z));
+  for (const [x, z] of [[41, 20], [-40, -37]]) { scene.add(b.rock(x, z)); addC(x, z, 0.45); }
 
   // Two puddles out on the lawn's edges, where the grass is longest and the
   // ground lowest; none on the midway or the plaza on a fair day.
