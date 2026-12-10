@@ -22,12 +22,12 @@ export const ARRIVED = 8; // m: the arrow is not shown when the goal is nearer t
 export const SCREEN_EDGE = 0.88;
 export const OFFER_R = 10; // m: the bench's seed offer speaks inside this; the guide counts her as having been to the bench there
 
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const nearest = (list, cat) => list.reduce((best, p) => (!best || dist(cat, p) < dist(cat, best) ? p : best), null);
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const nearest = (/** @type {{ x: number, z: number }[]} */ list, /** @type {{ x: number, z: number }} */ cat) => list.reduce((/** @type {{ x: number, z: number } | null} */ best, p) => (!best || dist(cat, p) < dist(cat, best) ? p : best), null);
 
 // info: { state (the life's), packets: [{ x, z, visible }], pots: [{ x, z, visible }] (a thirsty pot's cloud shows until it is watered), cat: { x, z }, arrived (she has been within OFFER_R of the bench) }
 // -> { kind: 'bench'|'packet'|'tray'|'can'|'pot', x, z, n, total } or null
-export function goalOf(info) {
+export function goalOf(/** @type {{ state?: { seeds: number, seedState: string, held: boolean, watered: number, allWatered: boolean }, packets?: { x: number, z: number, visible: boolean }[], pots?: { x: number, z: number, visible: boolean }[], cat?: { x: number, z: number }, arrived?: boolean } | null} */ info) {
   const st = info?.state;
   if (!st) return null;
   const cat = info.cat ?? { x: P.POTTING.x, z: P.POTTING.z };
@@ -37,21 +37,21 @@ export function goalOf(info) {
   const waterOn = !st.allWatered && (st.held || st.watered > 0 || st.seedState === 'sown');
   if (waterOn) {
     if (!st.held) return { kind: 'can', x: P.POTTING.canHome.x, z: P.POTTING.canHome.z, n: st.watered, total: THIRSTY };
-    const p = nearest((info.pots ?? []).filter((q) => q.visible), cat);
+    const p = nearest((info.pots ?? []).filter((/** @type {{ visible: boolean }} */ q) => q.visible), cat);
     return p ? { kind: 'pot', x: p.x, z: p.z, n: st.watered, total: THIRSTY } : null;
   }
   if (st.seedState === 'looking') {
     if (st.seeds >= SEEDS) return { kind: 'tray', x: P.POTTING.tray.x, z: P.POTTING.tray.z, n: SEEDS, total: SEEDS };
-    const p = nearest((info.packets ?? []).filter((q) => q.visible), cat);
+    const p = nearest((info.packets ?? []).filter((/** @type {{ visible: boolean }} */ q) => q.visible), cat);
     return p ? { kind: 'packet', x: p.x, z: p.z, n: st.seeds, total: SEEDS } : null;
   }
   return null;
 }
 
-const fill = (text, g) => text.replace('{n}', String(g.n)).replace('{total}', String(g.total));
+const fill = (/** @type {string} */ text, /** @type {{ n: number, total: number }} */ g) => text.replace('{n}', String(g.n)).replace('{total}', String(g.total));
 // `from` { cat: { x, z }, fx, fz } (where she stands and which way she faces) adds where the goal is, from there: "Find the seed packets (2 of 5), about 10 m ahead". Without it the line is just what to do.
-const where = (t, g, from) => (from?.cat ? `${t.replace(/\.$/, '')}, ${nowWords(g.x, g.z, from.cat, from.fx ?? 0, from.fz ?? -1)}.` : t);
-export function goalWords(g, from = /** @type {{ cat: { x: number, z: number } | null, fx?: number, fz?: number } | null} */ (null)) {
+const where = (/** @type {string} */ t, /** @type {{ x: number, z: number }} */ g, /** @type {{ cat: { x: number, z: number } | null, fx?: number, fz?: number } | null} */ from) => (from?.cat ? `${t.replace(/\.$/, '')}, ${nowWords(g.x, g.z, from.cat, from.fx ?? 0, from.fz ?? -1)}.` : t);
+export function goalWords(/** @type {{ kind: string, x: number, z: number, n: number, total: number } | null} */ g, from = /** @type {{ cat: { x: number, z: number } | null, fx?: number, fz?: number } | null} */ (null)) {
   switch (g?.kind) {
     case 'bench': return where(phrase('greenhouse.guide.bench'), g, from);
     case 'packet': return where(fill(phrase('greenhouse.guide.seeds'), g), g, from);
@@ -62,11 +62,11 @@ export function goalWords(g, from = /** @type {{ cat: { x: number, z: number } |
   }
 }
 
-export const round5 = (m) => (Number.isFinite(m) && m > 0 ? Math.round(m / 5) * 5 : 0);
+export const round5 = (/** @type {number} */ m) => (Number.isFinite(m) && m > 0 ? Math.round(m / 5) * 5 : 0);
 
 // ---- the edge arrow's geometry (the Moon's, world/moonguide.js, copied without the compass and the picture) -------------------------------------------
 export const makeView = () => ({ x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0, tanV: 0.5, tanH: 0.9 });
-export function viewOf(cam, view = makeView()) {
+export function viewOf(/** @type {{ position: { x: number, y: number, z: number }, quaternion: { x: number, y: number, z: number, w: number }, fov?: number, aspect?: number }} */ cam, view = makeView()) {
   const p = cam.position;
   const { x, y, z, w } = cam.quaternion;
   view.x = p.x; view.y = p.y; view.z = p.z;
@@ -79,7 +79,7 @@ export function viewOf(cam, view = makeView()) {
 }
 export const makeArrow = () => ({ show: false, rel: 0, dist: 0, onScreen: false });
 // `from` is where HER paws are (the distance is hers, not the camera's); rel is the turn from where the camera looks to the goal, 0 ahead, positive to her right.
-export function arrowFor(view, from, goal, out = makeArrow(), near = ARRIVED) {
+export function arrowFor(/** @type {ReturnType<typeof makeView>} */ view, /** @type {{ x: number, z: number }} */ from, /** @type {{ x: number, y: number, z: number }} */ goal, out = makeArrow(), near = ARRIVED) {
   const dxc = goal.x - view.x; const dyc = goal.y - view.y; const dzc = goal.z - view.z;
   const depth = dxc * view.fx + dyc * view.fy + dzc * view.fz;
   const sx = dxc * view.rx + dyc * view.ry + dzc * view.rz;
@@ -94,7 +94,7 @@ export function arrowFor(view, from, goal, out = makeArrow(), near = ARRIVED) {
   return out;
 }
 // Where on a rectangle { l, t, r, b } the arrow sits for a turn `rel`; a goal behind her slides to the bottom corner on its side.
-export function edgePoint(rel, rect, out = { x: 0, y: 0 }) {
+export function edgePoint(/** @type {number} */ rel, /** @type {{ l: number, t: number, r: number, b: number }} */ rect, out = { x: 0, y: 0 }) {
   const cx = (rect.l + rect.r) / 2; const cy = (rect.t + rect.b) / 2;
   const hw = Math.max(1, (rect.r - rect.l) / 2); const hh = Math.max(1, (rect.b - rect.t) / 2);
   const dx = Math.sin(rel); const dy = -Math.cos(rel);
