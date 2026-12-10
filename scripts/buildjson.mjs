@@ -284,7 +284,8 @@ export const JOBS_GZIP_CEILING_KB = 40;
 export const JOBS_PLACES = [...JOB_PLACES];
 export const JOBS_PLACE_ENTRY_MODULES = Object.fromEntries(JOBS_PLACES.map((p) => [p, [`src/jobs/places/${p}.js`]]));
 // (13, not the plan's 12: a place's download counts the props chunk the three pilot places share, about 3 kB, which the plan's figure did not)
-export const JOBS_PLACE_GZIP_CEILING_KB = 13;
+// Raised 13 -> 14.5 on 2026-12-09 for the Rooftops' fourth job (the Long Leap job: 14.1 kB), on purpose: it is a lazy download fetched only on a Rooftops job walk; start-up is untouched.
+export const JOBS_PLACE_GZIP_CEILING_KB = 14.5;
 // The second set of job sight cues (src/jobs/showcues.js: blind test 2026-12-04): a chunk of its own, fetched beside a place's recipes, because the core
 // is near its 40 kB. Counted apart from the core and from every place (a dynamic import from the registry).
 export const JOBS_CUES_ENTRY_MODULES = { jobscues: ['src/jobs/showcues.js'] };

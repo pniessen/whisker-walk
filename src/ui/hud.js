@@ -223,7 +223,7 @@ export function createHud() {
   const tapToast = (t) => {
     if (!liveToasts.includes(t)) return;
     if (t.held) { retireToast(t); return; }
-    t.held = true;
+    t.held = true; t.el.setAttribute?.('data-full', '1');
     t.ripe = false;
     clearTimeout(t.ripeTimer);
     startToastLife(t);

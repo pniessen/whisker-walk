@@ -23,11 +23,11 @@ import { GULL_ROCK, PINNACLE, SEA_EAST, SEA_WEST } from './lighthouseplan.js';
 const SALT = 0x6c57;
 export const STORM_SLOT = 300, STORM_LEN = 100, FOG_SLOT = 260, FOG_LEN = 110;
 export const FORCES = Object.freeze(['storm', 'fog', 'sunset', 'night']);
-const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const env = (t, at, len, ramp = 8) => sm(0, ramp, t - at) * sm(0, ramp, at + len - t);
+const sm = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const env = (/** @type {number} */ t, /** @type {number} */ at, /** @type {number} */ len, ramp = 8) => sm(0, ramp, t - at) * sm(0, ramp, at + len - t);
 
 // one timed event of a repeating slot (the first slot starts early): its envelope 0..1
-function slotEnv(clock, slot, len, salt, chance, first0, first1, a, b) {
+function slotEnv(/** @type {number} */ clock, /** @type {number} */ slot, /** @type {number} */ len, /** @type {number} */ salt, /** @type {number} */ chance, /** @type {number} */ first0, /** @type {number} */ first1, /** @type {number} */ a, /** @type {number} */ b) {
   const n = Math.floor(clock / slot);
   if (hash01(a + n, b, SALT + salt * 7) >= chance) return 0;
   const at = n * slot + (n === 0 ? first0 + (first1 - first0) * hash01(a + n, b, SALT + salt * 7 + 1) : 20 + (slot - len - 40) * hash01(a + n, b, SALT + salt * 7 + 1));
@@ -35,10 +35,10 @@ function slotEnv(clock, slot, len, salt, chance, first0, first1, a, b) {
 }
 
 // the lightning: one flash every ~10 s of a storm (most slots), a quick double flicker, 0..1; thunder comes THUNDER s after it starts
-const flashStart = (k, a, b) => k * 10 + 1.5 + 6 * hash01(a + k, b, SALT + 40);
-const flashOn = (k, a, b) => hash01(a + k, b, SALT + 41) < 0.8;
-export const THUNDER = (k, a, b) => 0.9 + 1.8 * hash01(a + k, b, SALT + 42);
-export function flashAt(clock, a = 0, b = 0) {
+const flashStart = (/** @type {number} */ k, /** @type {number} */ a, /** @type {number} */ b) => k * 10 + 1.5 + 6 * hash01(a + k, b, SALT + 40);
+const flashOn = (/** @type {number} */ k, /** @type {number} */ a, /** @type {number} */ b) => hash01(a + k, b, SALT + 41) < 0.8;
+export const THUNDER = (/** @type {number} */ k, /** @type {number} */ a, /** @type {number} */ b) => 0.9 + 1.8 * hash01(a + k, b, SALT + 42);
+export function flashAt(/** @type {number} */ clock, a = 0, b = 0) {
   const k = Math.floor(clock / 10);
   if (!flashOn(k, a, b)) return 0;
   const d = clock - flashStart(k, a, b);
@@ -47,7 +47,7 @@ export function flashAt(clock, a = 0, b = 0) {
 }
 
 // what the weather is doing now, 0..1 each. `hour` is the real clock, `night` the day's own 0..1 (lighthouseday.js)
-export function eventsAt(clock, { hour = 18.5, night = 0, seed = 0, rain = false, reducedMotion = false, force = null } = /** @type {any} */ ({})) {
+export function eventsAt(/** @type {number} */ clock, { hour = 18.5, night = 0, seed = 0, rain = false, reducedMotion = false, force = null } = /** @type {any} */ ({})) {
   const s = Number(seed);
   const a = Number.isFinite(s) ? s % 9973 : 0;
   const b = Number.isFinite(s) ? (s >>> 4) % 7919 : 0;
@@ -68,22 +68,22 @@ export function eventsAt(clock, { hour = 18.5, night = 0, seed = 0, rain = false
   return ev;
 }
 
-const C = (x) => new THREE.Color(x);
+const C = (/** @type {number} */ x) => new THREE.Color(x);
 const STORM_FOG = C(0x4f5964), FOG_COL = C(0xcfd5d8), SUN_FOG = C(0xf0a870), FLASH_COL = C(0xdfe8ff), SUN_COOL = C(0xb8c8e0), SUN_WARM = C(0xff7a30);
 const SEA_STORM = [0.6, 0.72, 0.78], SEA_FOG = [0.92, 0.96, 1], SEA_SUN = [1.14, 0.92, 0.78], SEA_NIGHT = [0.78, 0.84, 1];
 const TAU = Math.PI * 2;
-const lerp = (a, b, t) => a + (b - a) * t;
+const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => a + (b - a) * t;
 
-function sprite(draw, w = 32, h = 32) {
+function sprite(/** @type {(ctx: CanvasRenderingContext2D, w: number, h: number) => void} */ draw, w = 32, h = 32) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
+  draw(/** @type {CanvasRenderingContext2D} */ (c.getContext('2d')), w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-export const dotTex = () => sprite((x) => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,255,255,0.65)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); });
-const streakTex = () => sprite((x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.7, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(w / 2 - 1, 0, 2, h); }, 16, 64);
+export const dotTex = () => sprite((/** @type {CanvasRenderingContext2D} */ x) => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,255,255,0.65)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); });
+const streakTex = () => sprite((/** @type {CanvasRenderingContext2D} */ x, /** @type {number} */ w, /** @type {number} */ h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.7, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(w / 2 - 1, 0, 2, h); }, 16, 64);
 
 // `scene`, the walk's `sun` and `fill` (found in the scene when not handed in), the `waterFx` handles of the two seas, the `weather` the walk
 // made (a rainy walk is a storm of 0.5 at least), `hour` and `night` from lighthouseday.js, `force` ('storm'|'fog'|'sunset'|'night') for the picture page.
@@ -92,20 +92,20 @@ export function createLighthouseWeather({ scene, sun = null, fill = null, waterF
   const still = !!reducedMotion;
   let disposed = false;
   let B = /** @type {{ sun: THREE.DirectionalLight | null, fill: THREE.HemisphereLight | null, fog: THREE.Fog | null, bgI: number, envI: number, clouds: { material?: { color?: THREE.Color } } | null, base?: { sunI: number, sunC: THREE.Color, fillI: number, fillC: THREE.Color, fogC: THREE.Color, fogN: number, fogF: number, cloud: THREE.Color | null } } | null} */ (null); // the baselines, read on the first update (after the walk has set its look)
-  const found = (type) => { let r = null; scene?.traverse?.((o) => { if (!r && o[type]) r = o; }); return r; };
+  const found = (/** @type {string} */ type) => { let r = /** @type {THREE.Object3D | null} */ (null); scene?.traverse?.((/** @type {THREE.Object3D} */ o) => { if (!r && /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (o))[type]) r = o; }); return r; };
   const col = new THREE.Color();
 
   // ---- the sea's own amplitude: the handles' update() sets the ripple's strength each frame; ours multiplies it after
-  const seas = [];
+  const seas = /** @type {{ h: { material: THREE.MeshStandardMaterial, update: (dt: number) => void, animated?: boolean, shine?: { weather: (s: object) => void } }, orig: (dt: number) => void, ns: number | null, color: THREE.Color | null, rough: number }[]} */ ([]);
   for (const h of waterFx) {
     if (!h?.material || typeof h.update !== 'function') continue;
     const orig = h.update;
     const rec = { h, orig, ns: h.material.normalScale ? h.material.normalScale.x : null, color: h.material.color ? h.material.color.clone() : null, rough: h.material.roughness };
-    h.update = function wxUpdate(dt) { orig.call(h, dt); applySea(rec); };
+    h.update = function wxUpdate(/** @type {number} */ dt) { orig.call(h, dt); applySea(rec); };
     seas.push(rec);
   }
   const seaMul = () => Math.max(0.35, 1 + 2.4 * state.storm - 0.55 * state.sunset - 0.2 * state.stars);
-  function applySea(rec) {
+  function applySea(/** @type {(typeof seas)[number]} */ rec) {
     const m = rec.h.material;
     if (rec.ns !== null && m.normalScale) { if (rec.h.animated) m.normalScale.multiplyScalar(seaMul()); else m.normalScale.setScalar(rec.ns * seaMul()); }
   }
@@ -114,7 +114,7 @@ export function createLighthouseWeather({ scene, sun = null, fill = null, waterF
       const m = r.h.material;
       if (r.color && m.color) {
         const k = [1, 1, 1];
-        for (const [w, t] of [[state.storm, SEA_STORM], [state.fog, SEA_FOG], [state.sunset, SEA_SUN], [state.stars, SEA_NIGHT]]) for (let i = 0; i < 3; i++) k[i] *= lerp(1, t[i], w);
+        for (const [w, t] of /** @type {[number, number[]][]} */ ([[state.storm, SEA_STORM], [state.fog, SEA_FOG], [state.sunset, SEA_SUN], [state.stars, SEA_NIGHT]])) for (let i = 0; i < 3; i++) k[i] *= lerp(1, t[i], w);
         m.color.setRGB(r.color.r * k[0], r.color.g * k[1], r.color.b * k[2]);
       }
       if (Number.isFinite(r.rough)) m.roughness = r.rough * (1 - 0.5 * state.sunset + 0.25 * state.storm);
@@ -146,15 +146,15 @@ export function createLighthouseWeather({ scene, sun = null, fill = null, waterF
   scene?.add(rain, dots);
   const bios = Array.from({ length: BIO }, () => ({ x: 0, z: 0, born: -9 }));
   let bioNext = 0; let lastBio = /** @type {{ x: number, z: number } | null} */ (null);
-  const put = (i, x, y, z, r, g, b) => { dPos[i * 3] = x; dPos[i * 3 + 1] = y; dPos[i * 3 + 2] = z; dCol[i * 3] = r; dCol[i * 3 + 1] = g; dCol[i * 3 + 2] = b; };
-  const inSea = (x, z) => [SEA_EAST, SEA_WEST].some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ) || waters.some((w) => w && w.kind === 'rect' && /^sea/.test(w.id ?? '') && x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ);
+  const put = (/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b) => { dPos[i * 3] = x; dPos[i * 3 + 1] = y; dPos[i * 3 + 2] = z; dCol[i * 3] = r; dCol[i * 3 + 1] = g; dCol[i * 3 + 2] = b; };
+  const inSea = (/** @type {number} */ x, /** @type {number} */ z) => [SEA_EAST, SEA_WEST].some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ) || waters.some((/** @type {{ kind?: string, id?: string, minX: number, maxX: number, minZ: number, maxZ: number } | null} */ w) => w && w.kind === 'rect' && /^sea/.test(w.id ?? '') && x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ);
 
   // ---- sound edges
   // ---- the sky: a storm and a fog each have their own gradient, swapped in while the brightness is dipped (the day's own sky is kept and put back)
   const dim = 1 - 0.65 * night;
-  const mk = (top, hor) => skyBackground(new THREE.Color(top).multiplyScalar(dim).getHex(), new THREE.Color(hor).multiplyScalar(dim).getHex());
-  const skies = {}; let sky0 = null; let skyNow = 'day';
-  function setSky(name) {
+  const mk = (/** @type {number} */ top, /** @type {number} */ hor) => skyBackground(new THREE.Color(top).multiplyScalar(dim).getHex(), new THREE.Color(hor).multiplyScalar(dim).getHex());
+  const skies = /** @type {Record<string, ReturnType<typeof skyBackground>>} */ ({}); let sky0 = /** @type {THREE.Scene['background']} */ (null); let skyNow = 'day';
+  function setSky(/** @type {string} */ name) {
     if (!scene || skyNow === name) return;
     skies.storm ??= mk(0x2a313b, 0x66727c); skies.fog ??= mk(0xa6b1b8, 0xd3d9db);
     sky0 ??= scene.background;
@@ -163,10 +163,10 @@ export function createLighthouseWeather({ scene, sun = null, fill = null, waterF
   }
   let lastThunder = -1; let hornAt = 12; let lastBeamA = 0; let turns = 0;
 
-  function update(dt, t, camera, catPos, sound = /** @type {{ caps?: { gk: () => number, k: (id: string) => number, level: (id: string, v: number) => void, glow: (id: string, v: number) => void }, surf?: (k: number) => void, thunder?: () => void, weather?: (storm: number, fog: number) => void, quiet?: (on: boolean) => void, horn?: () => void } | null} */ (null), beamA = 0, lit = false) {
+  function update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ position?: { x: number, y: number, z: number } } | null | undefined} */ camera, /** @type {{ x: number, y?: number, z: number } | null | undefined} */ catPos, sound = /** @type {{ caps?: { gk: () => number, k: (id: string) => number, level: (id: string, v: number) => void, glow: (id: string, v: number) => void }, surf?: (k: number) => void, thunder?: () => void, weather?: (storm: number, fog: number) => void, quiet?: (on: boolean) => void, horn?: () => void } | null} */ (null), beamA = 0, lit = false) {
     if (disposed) return;
     B ??= {
-      sun: sun ?? found('isDirectionalLight'), fill: fill ?? found('isHemisphereLight'), fog: scene?.fog ?? null,
+      sun: sun ?? /** @type {THREE.DirectionalLight | null} */ (found('isDirectionalLight')), fill: fill ?? /** @type {THREE.HemisphereLight | null} */ (found('isHemisphereLight')), fog: scene?.fog ?? null,
       bgI: scene && Number.isFinite(scene.backgroundIntensity) ? scene.backgroundIntensity : 1, envI: scene && Number.isFinite(scene.environmentIntensity) ? scene.environmentIntensity : 1,
       clouds: scene?.getObjectByName?.('clouds') ?? null,
     };
