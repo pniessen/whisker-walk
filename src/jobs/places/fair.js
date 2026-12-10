@@ -14,6 +14,7 @@ import { registerFairProps } from './fairprops.js';
 import { SPAWN, JUGGLER, LISTEN, PIN1, PIN2, SEARCH_AT, GALLERY, RAIL_PIN, GULL, STAIRS, RETRY_REACH, MAT, WAIT, STAGE, STAGE_STAND, WALK1, WALK2,
   STAND, TELLER, TENT_CUE, TENT_LISTEN, DROP, MIDWAY_LOOK, BALL_SPOTS, BALL_HUNT,
   MGR_SOUTH, BOX, BOX_STAND, BOX_RETRY, POSTS, TUNE_ORDER, TUNE_AREA, POST_COLOURS } from './fairdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
 
 registerJobText({
   'fair.job.juggler.premise': () => phrase('fair.job.juggler.premise'),
@@ -26,8 +27,8 @@ registerJobText({
 registerFairActs();
 registerFairProps();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person and critter models face -z
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person and critter models face -z
 const juggler = () => ({ type: 'fair-juggler', who: 'juggler', at: at2(JUGGLER), yaw: yawFacing(JUGGLER, SPAWN), pins: 1 });
 const gull = () => ({ type: 'fair-gull', who: 'gull', at: { x: GULL.x, y: GULL.y, z: GULL.z }, yaw: yawFacing(GULL, STAGE) });
 const TOWER_TOP = { x: GALLERY.x, y: GALLERY.y + 0.8, z: GALLERY.z }; // where the juggler looks up to
@@ -121,10 +122,10 @@ const FORTUNE_JOB = Object.freeze({
   steps: FORTUNE_STEPS,
 });
 // The carry step's itemAt moves to where the ball was caught: each walk gets its own copy to move.
-const FORTUNE = Object.freeze({ ...FORTUNE_JOB, resolve: () => ({ ...FORTUNE_JOB, steps: FORTUNE_STEPS.map((s) => (s.kind === 'carry' ? { ...s, itemAt: at2(s.itemAt) } : s)) }) });
+const FORTUNE = Object.freeze({ ...FORTUNE_JOB, resolve: () => ({ ...FORTUNE_JOB, steps: FORTUNE_STEPS.map((s) => (s.kind === 'carry' ? { ...s, itemAt: at2(/** @type {import('../../types/jobs.js').XZ} */ (s.itemAt)) } : s)) }) });
 
 // ---- the music box's lost tune -----------------------------------------------------------------------------------------------
-const post = (i) => ({ type: 'fair-post', who: `post${i}`, index: i, at: at2(POSTS[i]) });
+const post = (/** @type {number} */ i) => ({ type: 'fair-post', who: `post${i}`, index: i, at: at2(POSTS[i]) });
 const TUNE = Object.freeze({
   signal: Object.freeze({ hush: true }), signalWhen: 'unfixed', id: 'fair-tune', place: 'fair', noticeStill: 0.6, icon: 'music', premise: 'fair.job.tune.premise', finish: 'fair.job.tune.finish', ending: 'fair-tune-home',
   cast: [post(0), post(1), post(2), post(3)],

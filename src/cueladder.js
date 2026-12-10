@@ -7,7 +7,7 @@
 //   h.moveTarget(p)  the same goal has moved
 import { stillMotion } from './reducedmotion.js';
 
-export const WAITS =Object.freeze({ errand: 30, job: 45, story: 20 }); // seconds without progress until the Pillar comes
+export const WAITS = Object.freeze({ errand: 30, job: 45, story: 20 }); // seconds without progress until the Pillar comes
 export const HEAD_AT = Object.freeze({ errand: 15, job: 20, story: 10 }); // the cat looks first (about half the wait)
 export const LINE_ASK = Object.freeze({ errand: Infinity, job: 3, story: 2 }); // the ask that earns one line from a character
 export const CLOSER = 3; // metres nearer that count as progress
