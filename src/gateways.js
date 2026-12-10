@@ -232,15 +232,15 @@ export const GATE_FENCE_GAP = 0.25;
 // walk.js hands them, the very ends it then draws (Clan Edition only), so a
 // gate set into a fence and the gap in that fence can never drift apart, and a
 // Legacy walk keeps its fence whole.
-/** @typedef {{ a: number[], b: number[], [more: string]: unknown }} FenceRun */
-export function cutForGates(/** @type {readonly FenceRun[]} */ runs, /** @type {{ x: number, z: number, faces: string }[]} */ ends) {
+/** @typedef {{ a: number[], b: number[], style?: 'picket' | 'rail' | 'wire', [more: string]: unknown }} FenceRun */
+export function cutForGates(/** @type {readonly { a: number[], b: number[], style?: string }[]} */ runs, /** @type {{ x: number, z: number, faces: string }[]} */ ends) {
   const out = /** @type {FenceRun[]} */ ([]);
   const cut = GATE_HALF + GATE_FENCE_GAP;
   for (const run of runs) {
     const [ax, az] = run.a;
     const [bx, bz] = run.b;
     const alongX = az === bz;
-    if (!alongX && ax !== bx) { out.push(run); continue; }
+    if (!alongX && ax !== bx) { out.push(/** @type {FenceRun} */ (run)); continue; }
     const line = alongX ? az : ax;
     const u0 = alongX ? ax : az;
     const u1 = alongX ? bx : bz;
@@ -253,7 +253,7 @@ export function cutForGates(/** @type {readonly FenceRun[]} */ runs, /** @type {
       .filter((c) => c > lo && c < hi)
       .map((c) => [c - cut, c + cut])
       .sort((p, q) => p[0] - q[0]);
-    if (!holes.length) { out.push(run); continue; }
+    if (!holes.length) { out.push(/** @type {FenceRun} */ (run)); continue; }
     // The pieces left, in the run's own direction.
     const pieces = /** @type {number[][]} */ ([]);
     let from = lo;
@@ -264,7 +264,7 @@ export function cutForGates(/** @type {readonly FenceRun[]} */ runs, /** @type {
     if (hi - from > 0.05) pieces.push([from, hi]);
     if (u0 > u1) { pieces.reverse(); for (const pc of pieces) pc.reverse(); }
     for (const [p0, p1] of pieces) {
-      out.push({ ...run, a: alongX ? [p0, line] : [line, p0], b: alongX ? [p1, line] : [line, p1] });
+      out.push(/** @type {FenceRun} */ ({ ...run, a: alongX ? [p0, line] : [line, p0], b: alongX ? [p1, line] : [line, p1] }));
     }
   }
   return out;
