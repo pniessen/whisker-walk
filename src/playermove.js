@@ -33,7 +33,7 @@ let nPts = 1;
 // its r): her head's and her body's ends' reach is under 1 m for every cat
 const BUMP_NEAR = 1.5;
 
-/** @param {Record<string, THREE.Object3D>} parts */
+/** @param {{ head: THREE.Object3D, body?: THREE.Object3D }} parts */
 function headBoxOf(parts) {
   const head = parts.head;
   let hb = HEAD_BOX.get(head);
