@@ -11,6 +11,23 @@
 .wwm-marks .done { color: #f2c230; font-weight: 700; }
 .wwm-go { align-self: flex-start; flex: 0 0 auto; min-height: 44px; margin-top: 2px; padding: 6px 22px; border-radius: 999px; border: 0; background: #f2c230; color: #2a2118; font: inherit; font-weight: 800; cursor: pointer; }
 .wwm-go:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* the list (views.js listHtml); here, with the card, so the map's own chunk stays under its ceiling */
+.wwm-row:focus-visible, .wwm-x:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.wwm.no-picture .wwm-view { display: none; }
+@media (prefers-reduced-motion: reduce) { .wwm-stop { will-change: auto; } }
+.wwm-stop:focus-visible, body.pad-focus .wwm-stop:focus { outline: 3px solid #fff; outline-offset: 2px; border-radius: 12px; box-shadow: 0 0 0 5px #2a2118; }
+.wwm-btn:hover { background: rgba(28, 36, 49, .95); }
+.wwm-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.wwm-x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid #5b6c88; background: rgba(28, 36, 49, .95); color: #f1e0c2; font: inherit; cursor: pointer; }
+.wwm-list { position: absolute; inset: 0 0 52px; display: flex; flex-direction: column; border-radius: 14px; background: #1c2431; border: 1.5px solid #5b6c88; z-index: 4; overflow: hidden; }
+.wwm-list-head { position: relative; display: flex; align-items: center; min-height: 56px; padding: 0 60px 0 14px; }
+.wwm-list-head h3 { margin: 0; font-size: 1.1rem; }
+.wwm-list ul { flex: 1 1 auto; overflow-y: auto; margin: 0; padding: 0 8px 8px; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; align-content: start; }
+.wwm-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1.5px solid #3d4a63; background: rgba(61, 74, 99, .35); color: #f1e0c2; font: inherit; text-align: left; cursor: pointer; }
+.wwm-row.here { border-color: #f2c230; }
+.wwm-row.shut { opacity: .78; }
+.wwm-row-name { font-weight: 700; }
+.wwm-row small { margin-left: auto; font-size: .75rem; opacity: .85; text-align: right; }
 /* the list-first trial's way straight back (views.js listHtml); here so the map's own chunk stays under its ceiling */
 .wwm-lastplace { margin: 0 8px 8px; min-height: 56px; padding: 8px 16px; border-radius: 14px; border: 0; background: #f2c230; color: #2a2118; font: inherit; font-weight: 800; cursor: pointer; }
 .wwm-lastplace:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

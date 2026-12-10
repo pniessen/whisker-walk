@@ -66,7 +66,6 @@ export function createWalker({ model, reduced = false, onArrive = () => {} }) {
       const { cum, len } = measure(t.pts);
       const dur = walkSeconds(len, reduced);
       trip = { pts: t.pts, cum, len, dur, t: 0, to: t.to };
-      left = way = null;
       if (dur === 0) { const a = t.pts[t.pts.length - 1]; const b = t.pts[t.pts.length - 2]; yaw = Math.atan2(-(a[0] - b[0]), -(a[1] - b[1])); arrive(); }
       return true;
     },
@@ -138,7 +137,6 @@ export function createWalker({ model, reduced = false, onArrive = () => {} }) {
       const s = trip.len * ease(Math.min(1, trip.t / trip.dur));
       const p = pointAt(trip.pts, trip.cum, s);
       trip = null;
-      left = way = null;
       pos = settle(p.x, p.z);
       x = pos.x; z = pos.z; h = pos.h;
       return true;
