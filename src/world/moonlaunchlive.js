@@ -42,11 +42,15 @@ const SAY = {
   'moon.launch.prompt': () => phrase('moon.launch.prompt'),
   'moon.binoc.prompt': () => phrase('moon.binoc.prompt'),
 };
+/** @param {string} key @param {string} label */
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+/** @param {{ x: number, z: number }} a @param {{ x: number, z: number }} b */
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** @param {number} k */
 const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 
 // the postcard in her mouth: a small card with her stamp on it (one mesh, one canvas, drawn when it is picked up)
+/** @param {Document | undefined} doc */
 function makePostcard(doc) {
   let cv = /** @type {HTMLCanvasElement | null} */ (null);
   try { cv = doc?.createElement?.('canvas') ?? (typeof document === 'undefined' ? null : document.createElement('canvas')); } catch { cv = null; }
@@ -62,7 +66,7 @@ function makePostcard(doc) {
   Object.assign(mesh.userData, { noMerge: true, noCast: true, noContactShadow: true });
   return {
     mesh,
-    draw(id) {
+    draw(/** @type {number} */ id) {
       if (!g) return;
       g.fillStyle = '#f7f1e0'; g.fillRect(0, 0, 128, 96);
       g.strokeStyle = '#d6584a'; g.lineWidth = 6; g.strokeRect(3, 3, 122, 90);
@@ -74,6 +78,7 @@ function makePostcard(doc) {
 }
 
 // the countdown board: one sprite with a big number on a dark screen (nothing until a count is on)
+/** @param {Document | undefined} doc */
 function makeBoard(doc) {
   let cv = /** @type {HTMLCanvasElement | null} */ (null);
   try { cv = doc?.createElement?.('canvas') ?? (typeof document === 'undefined' ? null : document.createElement('canvas')); } catch { cv = null; }
@@ -90,7 +95,7 @@ function makeBoard(doc) {
   let shown = -1;
   return {
     sprite,
-    show(n) {
+    show(/** @type {number} */ n) {
       if (n === shown) return;
       shown = n;
       if (!g) return;
@@ -107,20 +112,21 @@ function makeBoard(doc) {
 
 // createLaunchLive(ctx) -> { update, promptAt, interact, credit, frame, tilt, state, flight, dispose, ... }
 // ctx: { scene, reducedMotion, ground, tier, audio, progression, log, doc, win, clock, pip, sky, pads }
+/** @param {import('../types/moonlaunch.js').MoonLaunchCtx} ctx */
 export function createLaunchLive(ctx) {
   const { scene, reducedMotion = false, progression = null, log = null } = ctx;
   const ground = ctx.ground ?? { y: P.moonY };
-  const doc = ctx.doc ?? (typeof document === 'undefined' ? null : document);
-  const win = ctx.win ?? (typeof window === 'undefined' ? null : window);
+  const doc = /** @type {Document | undefined} */ (ctx.doc ?? (typeof document === 'undefined' ? null : document));
+  const win = /** @type {Window | undefined} */ (ctx.win ?? (typeof window === 'undefined' ? null : window));
   // the room's clock if the walk gives one, else the device's wall clock; with no page at all (the tests) a clock that never reaches a demo's T0, so nothing launches by itself
   const wall = ctx.clock ?? (typeof document === 'undefined' ? () => 0 : () => Date.now() / 1000);
   const sound = createMoonSound(ctx.audio ?? null);
   const zones = createZones();
-  const byName = (n) => scene.getObjectByName(n) ?? null;
+  const byName = (/** @type {string} */ n) => scene.getObjectByName(n) ?? null;
   const rocket = byName('moon:rocket');
   const arm = byName('moon:arm');
-  const plume = byName('moon:plume');
-  const smoke = byName('moon:smoke');
+  const plume = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material> | null} */ (byName('moon:plume'));
+  const smoke = /** @type {THREE.Points | null} */ (byName('moon:smoke'));
   if (reducedMotion && smoke) { smoke.visible = false; smoke.parent?.remove(smoke); }
   const puffs = reducedMotion ? 0 : smoke?.geometry?.attributes?.position?.count ?? 0;
   const baseY = ground.y(P.ROCKET.x, P.ROCKET.z);
@@ -145,7 +151,7 @@ export function createLaunchLive(ctx) {
   let toldWait = false;
   let countedThisWalk = false;
   let sceneHold = /** @type {{ x: number, y: number, z: number, yaw: number } | null} */ (null);
-  const later = [];
+  const later = /** @type {{ at: number, fn: () => unknown }[]} */ ([]);
   const wasPos = { x: 1e9, z: 1e9 };
 
   const postcard = makePostcard(doc);
@@ -155,13 +161,14 @@ export function createLaunchLive(ctx) {
   board.sprite.position.set(P.COUNT_BOARD.x, boardBase + P.COUNT_BOARD.y, P.COUNT_BOARD.z);
 
   // ---- the pages -------------------------------------------------------------------------------------------------------------------
-  const lineOf = (key) => SAY[key]?.() ?? ''; // (every id is a literal phrase('...') in SAY, where the phrase table's scan reads it)
+  const lineOf = (/** @type {string} */ key) => SAY[/** @type {keyof typeof SAY} */ (key)]?.() ?? ''; // (every id is a literal phrase('...') in SAY, where the phrase table's scan reads it)
   const picker = createStampPicker({
     doc, win, pads: ctx.pads, line: (key) => lineOf2(key),
     selected: Math.max(0, M.stampOf(rec())),
     onPick: (id) => choose(id),
     onClose: () => { sceneHold = null; },
   });
+  /** @param {string} key */
   function lineOf2(key) {
     switch (key) {
       case 'moon.stamp.ask': return phrase('moon.stamp.ask');
@@ -178,12 +185,14 @@ export function createLaunchLive(ctx) {
   const view = createEarthView({ doc, win, pads: ctx.pads, line: (key) => lineOf2(key), reducedMotion, stamp: -1, onClose: () => { sceneHold = null; } });
 
   // ---- the saving ------------------------------------------------------------------------------------------------------------------
+  /** @param {ReturnType<typeof M.apply>['moon']} next */
   function commit(next) {
     const pr = progression;
     if (!pr?.state) return;
     pr.state.moon = { ...(pr.state.moon ?? {}), step: next.step, cells: next.cells, scope: M.scopeBits(next), stamp: M.stampOf(next) };
     pr.addPoints?.(0); // the save's own "persist now": adds nothing
   }
+  /** @param {{ kind: string, id?: number }} ev */
   function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.moon, ev) : M.apply(progression?.state?.moon, ev);
     if (!r.changed) return null;
@@ -231,6 +240,7 @@ export function createLaunchLive(ctx) {
   }
 
   // ---- the launch -------------------------------------------------------------------------------------------------------------------
+  /** @param {{ t0: number, real: boolean, demo?: boolean, silent?: boolean, second?: boolean }} opts */
   function startFlight({ t0, real, demo = false, silent = false, second: isSecond = false }) {
     if (flight) return false;
     flight = { t0, real, demo, second: isSecond, reduced: reducedMotion, cd: L.createCountdown(reducedMotion) };
@@ -263,6 +273,7 @@ export function createLaunchLive(ctx) {
   }
 
   // ---- the postcard ------------------------------------------------------------------------------------------------------------------
+  /** @param {number} id */
   function choose(id) {
     if (second && norm().step >= M.STEP.replied) { // the second rocket's fresh stamp: not saved (the story's own stamp is kept)
       second.stage = 1;
@@ -295,7 +306,8 @@ export function createLaunchLive(ctx) {
   }
 
   // ---- the action button ----------------------------------------------------------------------------------------------------------------
-  const level = (catPos, y) => Math.abs(catPos.y - y) < REACH_L.level;
+  const level = (/** @type {{ y: number }} */ catPos, /** @type {number} */ y) => Math.abs(catPos.y - y) < REACH_L.level;
+  /** @param {{ x: number, y: number, z: number } | null | undefined} catPos */
   function decide(catPos) {
     if (disposed || !catPos || picker.isOpen || view.isOpen) return null;
     const step = norm().step;
@@ -308,6 +320,7 @@ export function createLaunchLive(ctx) {
     return null;
   }
 
+  /** @param {{ cat?: THREE.Object3D } | null} [session] */
   function holdAt(session) {
     const s = session ?? lastSession;
     sceneHold = s?.cat ? { x: s.cat.position.x, y: s.cat.position.y, z: s.cat.position.z, yaw: s.cat.rotation.y } : { x: 0, y: 0, z: 0, yaw: 0 };
@@ -324,10 +337,12 @@ export function createLaunchLive(ctx) {
     get postcard() { return postcard; },
     get carryingCard() { return carryingCard; },
     // (milestone 9) the second rocket: Pip's errand turns it on (onDone: the second flight's ignition) or off (null)
+    /** @param {(() => void) | null} [onDone] */
     setSecond(onDone) { second = onDone ? { stage: 0, onDone } : null; if (!second && carryingCard >= 0 && norm().step >= M.STEP.replied) carryingCard = -1; },
     get second() { return second; },
     // the camera's tilt this frame (radians; 0 unless a launch is climbing): the Moon's life applies it before the sky is placed
     tilt() { return flight && !reducedMotion ? L.launchPose(clock - flight.t0, false).tilt : 0; },
+    /** @param {{ x: number, y: number, z: number } | null} catPos */
     promptAt(catPos) {
       target = decide(catPos);
       return target ? target.line : null;
@@ -346,16 +361,18 @@ export function createLaunchLive(ctx) {
     },
     // anyone's press launches for everyone (the wire event itself is the room milestone's; the hook is this): { kind: 'launch', t0, now } with both
     // readings from the room's clock. Moves this device's own step only if its own postcard is posted. A bad event does nothing.
+    /** @param {{ kind?: string, t0?: number, now?: number } | null} [ev] */
     credit(ev) {
       if (!ev || typeof ev !== 'object' || ev.kind !== 'launch') return null;
       const total = L.totalOf(reducedMotion);
-      const elapsed = Number.isFinite(ev.t0) && Number.isFinite(ev.now) ? ev.now - ev.t0 : NaN;
+      const elapsed = Number.isFinite(ev.t0) && Number.isFinite(ev.now) ? /** @type {number} */ (ev.now) - /** @type {number} */ (ev.t0) : NaN;
       if (!(elapsed >= 0 && elapsed < total)) return null;
       if (flight) return null; // one rocket at a time
       startFlight({ t0: clock - elapsed, real: norm().step === M.STEP.loaded, silent: elapsed > 0.25 });
       return 'launch';
     },
     // the walk's own hook (the rover's, every frame): the cat is held where she stands while a page is open
+    /** @param {number} dt @param {number} t */
     frame(dt, t, { cat, player, session } = /** @type {any} */ ({})) {
       lastSession = session ?? lastSession;
       if (!(picker.isOpen || view.isOpen) || !sceneHold || !cat) return;
@@ -364,6 +381,7 @@ export function createLaunchLive(ctx) {
       player?.halt?.();
       if (session) { session.idleTime = 0; session.pounceTime = 0; }
     },
+    /** @param {number} dt @param {number} t */
     update(dt, t, catPos = /** @type {{ x: number, y: number, z: number } | null} */ (null), camera = /** @type {THREE.Camera | null} */ (null), session = /** @type {{ cat?: THREE.Object3D } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
@@ -374,7 +392,7 @@ export function createLaunchLive(ctx) {
       view.update(step, t);
 
       const r = norm();
-      const near = catPos ? zones.update(catPos.x, catPos.z).C : false;
+      const near = catPos ? /** @type {{ C?: boolean }} */ (zones.update(catPos.x, catPos.z)).C : false;
 
       // the demo: every 5 minutes of the room's clock the pad launches by itself (a siren first); it saves nothing
       const d = L.demoState(wall());
