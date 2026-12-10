@@ -2,13 +2,13 @@
 // the stand and the rock, the hello and the head-butt.
 import { GOAT, clamp, dist, turnToward, inRect, clearance, pushOut, inWater, stepToward, heading } from './farmsimcore.js';
 
-export function createGoats({ A, rng, between, colliders, events, setNudge }) {
+export function createGoats(/** @type {import('./types/farmgoats.js').GoatContext} */ { A, rng, between, colliders, events, setNudge }) {
   const paddock = A.goatPaddock;
-  const hopSpots = [
+  /** @type {import('./types/farmgoats.js').GoatHopSpot[]} */ const hopSpots = [
     { name: 'stand', x: A.goatStand.x, z: A.goatStand.z, y: A.goatStand.y },
     { name: 'rock', x: A.goatRock.x, z: A.goatRock.z, y: A.goatRock.y },
   ];
-  function makeGoat(id, x, z, look) {
+  function makeGoat(/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {string} */ look) {
     return {
       id, type: 'farmgoat', look,
       x, z, y: 0, yaw: rng() * Math.PI * 2,
@@ -19,14 +19,15 @@ export function createGoats({ A, rng, between, colliders, events, setNudge }) {
       script: null,  // step 3: a function (goat, dt, cat) that takes over from stepGoat
     };
   }
-  const goats = [makeGoat('goat-1', paddock.maxX - 4.5, paddock.minZ + 10.5, 'white'), makeGoat('goat-2', paddock.minX + 4, paddock.maxZ - 3.5, 'tan')];
+  /** @type {import('./types/farmgoats.js').Goat[]} */ const goats = [makeGoat('goat-1', paddock.maxX - 4.5, paddock.minZ + 10.5, 'white'), makeGoat('goat-2', paddock.minX + 4, paddock.maxZ - 3.5, 'tan')];
 
+  /** @param {import('./types/farmgoats.js').Goat} g @param {import('./types/farmgoats.js').GoatTarget} to @param {number} [height] */
   const startHop = (g, to, height) => {
     g.hop = { x0: g.x, y0: g.y, z0: g.z, x1: to.x, y1: to.y ?? 0, z1: to.z, t: 0, h: height ?? 0.4 + Math.max(0, (to.y ?? 0) - g.y) * 0.25 };
     if (Math.hypot(to.x - g.x, to.z - g.z) > 0.05) g.yaw = heading(to.x - g.x, to.z - g.z);
   };
   // A ground spot 1.5 m from a hop spot (or from where the goat stands), toward (tx, tz).
-  function groundToward(from, tx, tz) {
+  function groundToward(/** @type {{ x: number, z: number }} */ from, /** @type {number} */ tx, /** @type {number} */ tz) {
     const d = Math.hypot(tx - from.x, tz - from.z) || 1;
     const p = { x: from.x + ((tx - from.x) / d) * 1.5, z: from.z + ((tz - from.z) / d) * 1.5, y: 0 };
     pushOut(p, colliders, 0.4);
@@ -34,7 +35,7 @@ export function createGoats({ A, rng, between, colliders, events, setNudge }) {
     p.z = clamp(p.z, paddock.minZ, paddock.maxZ);
     return p;
   }
-  function planGoat(g, cat) {
+  function planGoat(/** @type {import('./types/farmgoats.js').Goat} */ g, /** @type {import('./types/farmgoats.js').GoatCat} */ cat) {
     const options = hopSpots.filter((s) => s !== g.spot
       && !goats.some((o) => o !== g && (o.spot === s || o.goal === s))
       && !(cat.perched && Math.hypot(cat.x - s.x, cat.z - s.z) < 1.4));
@@ -58,7 +59,7 @@ export function createGoats({ A, rng, between, colliders, events, setNudge }) {
       return;
     }
   }
-  function walkGoat(g, to, speed, dt) {
+  function walkGoat(/** @type {import('./types/farmgoats.js').Goat} */ g, /** @type {{ x: number, z: number }} */ to, /** @type {number} */ speed, /** @type {number} */ dt) {
     const before = { x: g.x, z: g.z };
     g.yaw = turnToward(g.yaw, heading(to.x - g.x, to.z - g.z), 6 * dt);
     const left = stepToward(g, to.x, to.z, speed * dt);
@@ -70,9 +71,9 @@ export function createGoats({ A, rng, between, colliders, events, setNudge }) {
     g.moving = true;
     return left;
   }
-  let greeter = null; // one goat at a time says hello
+  /** @type {import('./types/farmgoats.js').Goat | null} */ let greeter = null; // one goat at a time says hello
   let helloRest = 3;  // and the two of them share one rest between hellos
-  function stepGoat(g, dt, cat) {
+  function stepGoat(/** @type {import('./types/farmgoats.js').Goat} */ g, /** @type {number} */ dt, /** @type {import('./types/farmgoats.js').GoatCat} */ cat) {
     g.moving = false;
     if (g.script) { g.script(g, dt, cat); return; }
     // a hop in the air finishes before anything else
@@ -165,7 +166,7 @@ export function createGoats({ A, rng, between, colliders, events, setNudge }) {
     // Step 3: asks a goat to stop what it is doing and stand on the grass
     // (the goat with the hat, when its job is taken on). True once it is on
     // the ground and free; until then it finishes its hop or its head-butt.
-    callGoat(g, toward = null) {
+    callGoat(/** @type {import('./types/farmgoats.js').Goat} */ g, /** @type {{ x: number, z: number } | null} */ toward = null) {
       if (g.hop || g.mode === 'butt') return false;
       if (greeter === g) greeter = null;
       g.plan = []; g.goal = null; g.mode = 'idle'; g.timer = 999; g.copyIn = -1;
@@ -179,5 +180,5 @@ export function createGoats({ A, rng, between, colliders, events, setNudge }) {
       return true;
     },
   };
-  return { goats, stepGoat, hooks, tickHello(step) { if (helloRest > 0 && greeter === null) helloRest -= step; } };
+  return { goats, stepGoat, hooks, tickHello(/** @type {number} */ step) { if (helloRest > 0 && greeter === null) helloRest -= step; } };
 }

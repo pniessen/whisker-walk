@@ -4,6 +4,7 @@ import { dadShowBuild } from './helpers/dadshow.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as __s0 from 'three';
 import * as __s1 from './helpers/canvas.js';
+import * as __s2 from './helpers/readsrc.js';
 
 __s1.stubCanvasDocument();
 const __d3 = await import('../src/world/marketfest.js');
@@ -444,6 +445,59 @@ describe('the stallholders\' faces and the psst', () => {
     expect(R.createRhythm(new THREE.Scene(), { keepers: {} }, { season: 'autumn', reducedMotion: true }).flutter()).toBe(0);
   });
 });
+});
+
+// Clarity: the cheese seller's lunch (src/placestory/market/): once the lunch flag is set he eats it (the plate on his counter becomes crumbs, his arm
+// goes to his mouth three times with a small tick each), and the next target, the little brush, is the only thing marked.
+describe('the cheese seller\'s lunch is seen and heard, and the next step is marked', () => {
+  const rules = () => import('../src/placestory/market/rules.js');
+  const base = { step: 4, flags: 1 | 2, stage: 5, mouth: null, basket: null };
+  it('the lunch on his counter swaps for crumbs once the flag is set, and not before the cheese board is up', async () => {
+    const { wantLooks } = await import('../src/placestory/market/scene.js');
+    expect(wantLooks(base).cheese).toMatchObject({ kind: 'lunch', stall: 'cheese' });
+    expect(wantLooks({ ...base, flags: base.flags | 8 }).cheese).toMatchObject({ kind: 'crumbs', stall: 'cheese' });
+    expect(wantLooks({ ...base, flags: base.flags | 8 | 4 }).cheese).toBeNull();
+  });
+  it('three bites: the arm goes up and down to his mouth, a bite number changes each time, and then he is done', async () => {
+    const { munchAt, MUNCH } = await import('../src/placestory/market/layout.js');
+    expect(MUNCH.bites).toBe(3);
+    const seen = new Set();
+    for (let t = 0; t < MUNCH.bites * MUNCH.s; t += 0.01) { const m = munchAt(t); seen.add(m.bite); expect(m.k).toBeGreaterThanOrEqual(0); expect(m.k).toBeLessThanOrEqual(1); }
+    expect([...seen]).toEqual([0, 1, 2]);
+    expect(munchAt(MUNCH.s / 2).k).toBeCloseTo(1, 5);
+    expect(munchAt(MUNCH.bites * MUNCH.s)).toBeNull();
+  });
+  it('plays a sound for each bite, from the real audio object, and only when it has one', async () => {
+    const { readSource } = __s2;
+    const src = readSource('src/placestory/market/index.js');
+    expect(src).toMatch(/m\.bite !== eat\.bite[^\n]*walk\.audio\?\.tick\?\./);
+    const audio = readSource('src/audiosounds.js');
+    expect(audio).toMatch(/\n    tick\(volume = 1\)/);
+  });
+  it('after the lunch only the little brush carries the mark, and he calls her; before it the cue is unchanged', async () => {
+    const { marketCue } = await import('../src/placestory/market/cue.js');
+    const { HOMES, BALCONY, offerSpot } = await import('../src/placestory/market/layout.js');
+    const cat = { x: 0, z: 6 };
+    const after = marketCue({ ...base, flags: base.flags | 8 }, cat);
+    expect(after.take).toEqual([HOMES.brush]);
+    expect(after.goal).toEqual(offerSpot('cheese'));
+    expect(after.caller).toEqual(offerSpot('cheese'));
+    const before = marketCue(base, cat);
+    expect(before.take).toEqual([BALCONY]); // (as it was: the flag on the balcony)
+    expect(before.key).not.toBe(after.key);
+    expect(marketCue({ ...base, flags: base.flags | 8, mouth: 'brush' }, cat).goal).toEqual(offerSpot('cheese'));
+  });
+  it('rules.js answers as it did: a pinned digest of every offer, board, boy, lunch, need and read over every state', async () => {
+    const { createHash } = await import('node:crypto');
+    const R = await rules();
+    const out = [];
+    for (let flags = 0; flags < 32; flags++) for (let stage = 0; stage < 7; stage++) for (const mouth of [null, ...R.ITEMS]) for (const basket of [null, 'jug', 'brush']) {
+      const st = { step: stage >= 5 ? 3 : 1, flags, stage, mouth, basket };
+      out.push([R.finishLunch(st), R.atBoy(st), R.neededStalls(st), R.putBack(st), ...R.STALL_IDS.map((s) => R.offer(st, s)), ...R.ITEMS.map((i) => [R.placeOf(st, i), R.take(st, i)])]);
+      out.push(R.readState({ step: st.step, flags, slot: [R.codeOf(mouth), R.codeOf(basket), stage] }));
+    }
+    expect(createHash('sha256').update(JSON.stringify(out)).digest('hex')).toBe('e5ab9a5f47bb82bbab1146e4263fc4aa4efa3897f9653366097607f07ca9e39c');
+  });
 });
 
 describe('"The Dad Show" banner', () => {

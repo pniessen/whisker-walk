@@ -3,7 +3,7 @@
 // There is one edition now. Legacy Edition (the older plain game that HID the clan layer) was retired on
 // 2026-11-28 (docs/superpowers/specs/2026-11-28-legacy-retirement-design.md); the save field `edition` stays
 // (older builds read it) but always loads as 'canon'. The ids are 'canon' and 'legacy' (not 'clan') because the
-// borrowed-word scan in test/clanwords.test.js flags 'clan' and every PLACE_WORDS value in any src/ string
+// borrowed-word scan in test/serieswords.test.js flags 'clan' and every PLACE_WORDS value in any src/ string
 // literal. Player-facing words come from clanwords.js.
 
 import { words } from './wordset.js';

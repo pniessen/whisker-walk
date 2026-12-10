@@ -84,8 +84,8 @@ export function climbInReach(session, player, state, ride = ridePaw(session, pla
   const move = session.traversal?.pressKind?.({ cat: session.cat, player, session }) ?? null;
   if (move) return move === 'climb';
   const ground = session.ground ?? FLAT_GROUND;
-  const next = bestPerch(session.areaData.perches ?? [], session.cat.position, player.perchY, session.perched, placeBudget(state, session.areaId),
-    { fenceRun: fenceRunning(state), state, ground, aim: session.errands?.hop?.aim() }); // (as the press picks)
+  const next = bestPerch(/** @type {Parameters<typeof bestPerch>[0]} */ (session.areaData.perches ?? []), session.cat.position, player.perchY, session.perched, placeBudget(state, session.areaId),
+    { fenceRun: fenceRunning(state), state, ground: /** @type {typeof FLAT_GROUND} */ (ground), aim: /** @type {{ x: number, z: number } | null | undefined} */ (session.errands?.hop?.aim()) }); // (as the press picks)
   // From a perch, bestPerch also offers drops; only a higher perch is a climb.
   if (next && (!session.perched || next.y > player.perchY + 0.05)) return true;
   return false;
@@ -117,7 +117,8 @@ export function walkFacts(session, { player, state }, f = {}) {
     && dist(find.spot, cat) < TWINKLE_RANGE && ahead(cat, fwd, find.spot);
   f.room = !!session.net && (session.remotes?.list?.length ?? 0) > 0;
   f.stalking = !!player.stalking && player.speed > 0.3;
-  f.perched = !!session.perched;
+  const skating = !!session.fair?.hopOff; // on the skateboard (src/skate/) she is seated, but Space does not hop her down
+  f.perched = !!session.perched && !skating;
   f.camera = !!session.cameraMode;
   f.inWater = !!player.inWater;
   const held = /** @type {{ toy?: unknown, treat?: unknown, story?: unknown } | null | undefined} */ (session.carry?.mouth?.held);
@@ -139,7 +140,7 @@ export function walkFacts(session, { player, state }, f = {}) {
   f.idleOpen = busy ? 0 : session.idleTime ?? 0;
   f.challenge = session.clanFight?.uiShowing === 'challenge' && !!state.clanPick?.mine && session.areaId === state.clanPick.mine;
 
-  f.canJump = !f.perched && climbInReach(session, player, state);
+  f.canJump = !skating && !f.perched && climbInReach(session, player, state);
 
   f.critterNear = false;
   for (const c of session.critters?.list ?? []) {

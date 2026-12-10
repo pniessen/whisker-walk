@@ -51,8 +51,8 @@ Exactly (b) above. A diet PR does not edit these files at all.
    protected list, progression, and the place-by-spot files (foundspots, errandspots, greenhousesolid, water, interactions),
    whose rows are distinct world facts, not combinations.
 5. Duplicates found by per-file coverage: `node scripts/testdup.mjs` (`--run`, then `--analyze --report`) lists test
-   files whose coverage over src/ another file already has. First report, a report only (nothing removed):
-   `docs/test-diet-duplicates.md`. The next step takes it.
+   files whose coverage over src/ another file already has. Full measurement:
+   `docs/test-diet-duplicates.md`. The next step takes it. First folds done (24 files, moved whole); the rest are marked in that file.
 
 6. Source pins (owner's decision 2026-12-10, "Yes, trim them"). A pin reads source as text (`readSource`) and never runs
    it, so the coverage check cannot protect it. Every pin in a diet PR gets one of three decisions, recorded in a table in
