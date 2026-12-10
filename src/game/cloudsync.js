@@ -71,6 +71,7 @@ const CLOUD_SECRET_KEY = 'whisker-walk-cloudsecret';
 const TOO_BIG_MESSAGE = "This save is too big for the cloud. It's still safe on this device.";
 const BUSY_MESSAGE = 'The cloud is busy right now — try again later.';
 const NEWER_SAVE_MESSAGE = 'This save is from a newer Whisker Walk. Update the game on this device, then try again.';
+const HELD_MESSAGE = 'This device is not sending its save to the cloud right now. Open the game again, then try again.';
 
 // The cloud link (code and row secret) on this device. Lifted out of createCloudSync to keep it short.
 /** @param {Storage} storage */
@@ -104,6 +105,16 @@ function clearLink(storage) {
     console.warn('Whisker Walk: could not clear cloud link', err);
     note('cloud', err);
   }
+}
+
+// Save guard (2026-12-09): why this page must not push its save, or null. A save of a higher format than this
+// build's (it would arrive stripped), or a page that plays fresh or keeps a save it must not write (catsync.js).
+/** @param {{ state: unknown, syncHeld?: boolean }} progression @returns {string | null} */
+function heldMessage(progression) {
+  let state = /** @type {unknown} */ (null);
+  try { state = progression.state; } catch { /* no save to look at: nothing held */ }
+  if (saveIsNewer(state)) return NEWER_SAVE_MESSAGE;
+  return progression.syncHeld === true ? HELD_MESSAGE : null;
 }
 
 // Has this device been deliberately put online? (2026-11-16) True once a
@@ -238,6 +249,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
     if (!link) return { ok: false, message: 'Not linked to a cloud save.' };
     const cloud = saveCloud();
     if (!cloud) return { ok: false, message: 'Cloud sync is not available.' };
+    const held = heldMessage(progression); if (held) return { ok: false, message: held }; // the save guard
     try {
       const payload = composeCloudPayload();
       const result = await cloud.saveToCloud(link.code, link.secret, payload, payload.save.lifetimePoints ?? 0);
@@ -357,6 +369,7 @@ export function createCloudSync({ MP, supabaseUrl, supabaseAnonKey, storage, pro
       if (!readCloudLink()) return runSync();
       const r = await runCat('push').catch(() => null);
       if (r === null || r.legacy) return runSync();
+      if (r === 'held') return { ok: false, message: heldMessage(progression) ?? HELD_MESSAGE };
       const ok = r === 'saved' || r === 'caught' || r === 'deferred'; // (the toast already said what came in)
       return { ok, message: ok ? 'Synced ✓' : r === 'signedout' ? phrase('catlogin.signedout', savedName()) : r === 'newer' ? NEWER_SAVE_MESSAGE : r === 'too-big' ? TOO_BIG_MESSAGE : r === 'busy' ? BUSY_MESSAGE : 'Could not reach the cloud — check your connection and try again.' };
     },

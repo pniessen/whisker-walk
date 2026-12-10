@@ -78,9 +78,28 @@ export function applyKeyState(storage, state) {
   }
 }
 
-// Keep the four current values beside the save's before-cloud copy.
-// Returns whether the copy was written.
-export function backUpCatKey(storage) {
+// Undo after Load from cloud gives back what the device had BEFORE the first load, not just the last one:
+// the first pair (this key copy and the save's before-cloud copy, written together) is kept until it is used
+// or 30 days old. A pair is two copies at most PAIR_MS apart; one side alone, or a clock gone back, is no pair.
+export const UNDO_KEEP_MS = 30 * 24 * 3600 * 1000;
+const PAIR_MS = 60 * 1000;
+/** @param {number | null} keyAt @param {number | null} saveAt @param {number} now @returns {boolean} */
+export function keepsFirstPair(keyAt, saveAt, now) {
+  if (typeof keyAt !== 'number' || typeof saveAt !== 'number' || !Number.isFinite(keyAt) || !Number.isFinite(saveAt)) return false;
+  return Math.abs(keyAt - saveAt) <= PAIR_MS && Math.max(keyAt, saveAt) <= now && now - Math.min(keyAt, saveAt) < UNDO_KEEP_MS;
+}
+// When the kept key copy was written (ms), or null when there is no usable copy.
+/** @param {Pick<Storage, 'getItem'>} storage @returns {number | null} */
+export function catKeyBackupAt(storage) {
+  try { const at = JSON.parse(storage.getItem(KEY_BACKUP_KEY) ?? 'null')?.at; return readKeyBackup(storage) && Number.isFinite(at) ? at : null; } catch { return null; }
+}
+
+// Keep the four current values beside the save's before-cloud copy, unless the copy there is
+// the first pair's (saveAt: when the save's kept before-cloud copy was written, or null).
+// Returns whether a copy is there.
+/** @param {Pick<Storage, 'getItem' | 'setItem'>} storage @param {number | null} [saveAt] @param {number} [now] @returns {boolean} */
+export function backUpCatKey(storage, saveAt = null, now = Date.now()) {
+  if (keepsFirstPair(catKeyBackupAt(storage), saveAt, now)) return true;
   try {
     storage.setItem(KEY_BACKUP_KEY, JSON.stringify({ at: Date.now(), key: snapshotKeyState(storage) }));
     return true;
