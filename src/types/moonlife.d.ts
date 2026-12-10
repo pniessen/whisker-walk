@@ -1,6 +1,7 @@
 // The life context the Moon's walk hands createMoonLife (src/world/moonlife.js): walk.js's life context plus the Moon's area pieces (world/moon.js).
 // Fields it only passes on to the Moon's other lives are `unknown` here: those lives say what they read.
 import type * as THREE from 'three';
+import type { createMoonSound } from '../world/moonsound.js';
 
 export interface MoonLifeCtx {
   scene: THREE.Scene;
@@ -11,7 +12,7 @@ export interface MoonLifeCtx {
   colliders?: readonly unknown[];
   perches?: unknown;
   log?: unknown;
-  audio?: { fanfare?: () => unknown, stopAmbient?: () => unknown } | null;
+  audio?: (NonNullable<Parameters<typeof createMoonSound>[0]> & { fanfare?: () => unknown, stopAmbient?: () => unknown }) | null;
   doc?: Document;
   win?: Window;
   clock?: unknown;
