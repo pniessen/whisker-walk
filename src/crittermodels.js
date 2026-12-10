@@ -138,7 +138,9 @@ function kin(/** @type {keyof typeof KIN} */ type) {
     tail.position.set(0, ROOT[0] * s, ROOT[1] * s); // it swings from the rump
     body.scale.setScalar(s);
     tail.scale.setScalar(s);
-    g.add(body, tail);
+    const turn = new THREE.Group(); // turned to face the way it goes (the animal's own group is gameplay's: it never turns)
+    turn.add(body, tail);
+    g.add(turn);
     // moving: stretched out and bounding; still: up on its haunches, paws together
     const pose = (g.userData.pose = (/** @type {boolean} */ moving, /** @type {number} */ t) => {
       body.geometry = moving ? run : sit;
@@ -148,16 +150,16 @@ function kin(/** @type {keyof typeof KIN} */ type) {
       body.position.y = Math.abs(beat) * 0.035 * s;
       tail.position.y = ROOT[0] * s + body.position.y;
     });
-    facing(g, pose);
+    facing(g, turn, pose);
     pose(false, 0);
   };
 }
 
 // A walk animal turns to face the way it goes (they all face -z), and one with a pose is told whether it is going.
-function facing(/** @type {THREE.Group} */ g, /** @type {((moving: boolean, t: number) => void) | null} */ pose) {
+function facing(/** @type {THREE.Group} */ g, /** @type {THREE.Object3D} */ turn, /** @type {((moving: boolean, t: number) => void) | null} */ pose) {
   g.userData.walk = (/** @type {number} */ dx, /** @type {number} */ dz, /** @type {number} */ dt, /** @type {number} */ t) => {
     const moving = Math.hypot(dx, dz) > 0.6 * dt; // (slow, at a patrol's turn or a startle, a squirrel sits up)
-    if (moving) g.rotation.y = Math.atan2(dx, dz) + Math.PI;
+    if (moving) turn.rotation.y = Math.atan2(dx, dz) + Math.PI;
     pose?.(moving, t);
   };
 }
@@ -265,8 +267,9 @@ const goat = () => {
 
 // (turns false: a crab goes sideways, so it keeps facing the way it was)
 const one = (/** @type {string} */ name, /** @type {() => (Geo | Geo[])[]} */ parts, turns = true) => (/** @type {THREE.Group} */ g) => {
-  g.add(mesh(shared(name, parts)));
-  if (turns) facing(g, null);
+  const m = mesh(shared(name, parts));
+  g.add(m);
+  if (turns) facing(g, m, null);
 };
 
 useCritterModels({

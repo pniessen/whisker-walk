@@ -146,15 +146,15 @@ function buildPeopleVillager(g, def, kit, area) {
   g.userData.people = people;
 }
 
-// The rounded animals (src/crittermodels.js) ride in the walk's lazy chunk, which hands them over here; until then (a
-// Node test that never loads it) an animal is a plain block.
+// The walk's rounded animals (src/crittermodels.js) ride in its lazy chunk, which hands them over here and so replaces
+// the plain shapes below for those kinds (a Node test that never loads the chunk still gets the plain ones).
 /** @type {Record<string, (g: THREE.Group) => void>} */ let models = {};
 export function useCritterModels(/** @type {typeof models} */ m) { models = m; }
 
 export function buildCritter(type, def = {}, kit = null, area = null) {
   const g = new THREE.Group();
   if (models[type]) models[type](g);
-  else if (type === 'bird' || type === 'seagull') { // (a bird without its model: the ball and beak the gull still is)
+  else if (type === 'bird' || type === 'seagull') {
     const s = type === 'seagull' ? 1.6 : 1;
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.09 * s, 6, 6), mat(type === 'seagull' ? 0xf0f0f0 : 0x8a5a3a));
     body.position.y = 0.09 * s;
@@ -163,19 +163,87 @@ export function buildCritter(type, def = {}, kit = null, area = null) {
     beak.rotation.x = Math.PI / 2;
     beak.position.set(0, 0.1 * s, -0.1 * s);
     g.add(beak);
-  } else if (type === 'crab') { // (as it was: the golden trace in test/critters.test.js counts the ids its meshes draw)
-    const body = box(0.2, 0.08, 0.14, 0xe06848);
+  } else if (type === 'squirrel' || type === 'mouse' || type === 'rat') {
+    // Three sizes off one body: squirrel (1), rat (0.75), mouse (0.5).
+    const s = type === 'mouse' ? 0.5 : type === 'rat' ? 0.75 : 1;
+    const furColor = type === 'mouse' ? 0x8a8a92 : type === 'rat' ? 0x5a5450 : 0xa06a3a;
+    const tailColor = type === 'mouse' ? 0x8a8a92 : type === 'rat' ? 0xb08a86 : 0xb87a4a;
+    const body = box(0.12 * s, 0.12 * s, 0.22 * s, furColor);
+    body.position.y = 0.1 * s;
+    g.add(body);
+    if (type === 'rat') {
+      // The rat reads as a rat rather than a big mouse from its long bare
+      // tail and pointed snout, not from its silhouette — a bushy tail sphere
+      // (the squirrel/mouse tail below) would make it look like either.
+      const tail = box(0.03, 0.03, 0.34, tailColor);
+      tail.position.set(0, 0.06, 0.26);
+      g.add(tail);
+      const snout = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.09, 5), mat(furColor));
+      snout.rotation.x = -Math.PI / 2;
+      snout.position.set(0, 0.08, -0.14);
+      g.add(snout);
+      for (const side of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.CircleGeometry(0.045, 6), mat(tailColor));
+        ear.position.set(side * 0.05, 0.14, -0.06);
+        g.add(ear);
+      }
+    } else {
+      const tailS = new THREE.Mesh(new THREE.SphereGeometry(0.09 * s, 5, 5), mat(tailColor));
+      tailS.position.set(0, 0.2 * s, 0.16 * s);
+      g.add(tailS);
+    }
+  } else if (type === 'rabbit') {
+    // Low and long with upright ears and a white scut; under 0.35 m all told.
+    const body = box(0.16, 0.14, 0.26, 0x9a8466);
+    body.position.y = 0.1;
+    g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), mat(0x9a8466));
+    head.position.set(0, 0.18, -0.15);
+    g.add(head);
+    for (const side of [-1, 1]) {
+      const ear = box(0.025, 0.12, 0.04, 0x9a8466);
+      ear.position.set(side * 0.03, 0.29, -0.15);
+      g.add(ear);
+    }
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.045, 5, 5), mat(0xf2eee6));
+    tail.position.set(0, 0.12, 0.15);
+    g.add(tail);
+  } else if (type === 'goat') {
+    // White-grey and sure-footed: a long body on four legs, a head held high
+    // with two small horns swept back. About 0.9 m to the horn tips.
+    const coat = 0xd8d6d0;
+    const body = box(0.3, 0.45, 0.7, coat);
+    body.position.y = 0.55;
+    g.add(body);
+    for (const sx of [-0.1, 0.1]) {
+      for (const sz of [-0.26, 0.26]) {
+        const leg = box(0.07, 0.34, 0.07, 0xb8b4ac);
+        leg.position.set(sx, 0.17, sz);
+        g.add(leg);
+      }
+    }
+    const head = box(0.16, 0.18, 0.24, coat);
+    head.position.set(0, 0.74, -0.42);
+    g.add(head);
+    for (const side of [-1, 1]) {
+      const horn = box(0.03, 0.12, 0.03, 0x6a6258);
+      horn.geometry.rotateX(0.6).translate(side * 0.05, 0.86, -0.38); // swept back, baked into the geometry as the villager's arm is
+      g.add(horn);
+    }
+  } else if (type === 'frog') {
+    // Squat and green, under 0.2 m: eye bumps on top and two folded back legs.
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), mat(0x5e8a3a));
+    body.scale.set(1.2, 0.7, 1.3);
     body.position.y = 0.06;
     g.add(body);
     for (const side of [-1, 1]) {
-      const claw = box(0.06, 0.05, 0.08, 0xe06848);
-      claw.position.set(side * 0.14, 0.08, -0.06);
-      g.add(claw);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 4), mat(0x5e8a3a));
+      eye.position.set(side * 0.04, 0.12, -0.06);
+      g.add(eye);
+      const leg = box(0.05, 0.04, 0.1, 0x5e8a3a);
+      leg.position.set(side * 0.1, 0.03, 0.06);
+      g.add(leg);
     }
-  } else if (STALKABLE.has(type) || type === 'goat') { // a plain block
-    const body = box(0.14, 0.14, 0.22, 0x9a8466);
-    body.position.y = 0.07;
-    g.add(body);
   } else if (type === 'butterfly' || type === 'firefly') {
     const color = type === 'firefly' ? 0x4a3a26 : 0xe070b0; // fireflies: dark beetle wings, the glow does the shining
     for (const side of [-1, 1]) {

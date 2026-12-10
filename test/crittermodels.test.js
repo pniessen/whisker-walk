@@ -6,13 +6,14 @@ import { buildCritter } from '../src/critters.js';
 import '../src/crittermodels.js';
 
 const KINDS = ['squirrel', 'mouse', 'rat', 'rabbit', 'frog', 'bird', 'crab', 'goat'];
-const tris = (g) => g.children.reduce((n, m) => n + m.geometry.index.count / 3, 0);
+const meshes = (g) => { const out = []; g.traverse((o) => { if (o.isMesh) out.push(o); }); return out; };
+const tris = (g) => meshes(g).reduce((n, m) => n + m.geometry.index.count / 3, 0);
 
 describe('the walk animals', () => {
   it('are one or two meshes, within the triangle budget, standing on the ground', () => {
     for (const type of KINDS) {
       const g = buildCritter(type);
-      expect(g.children.length, type).toBeLessThanOrEqual(2);
+      expect(meshes(g).length, type).toBeLessThanOrEqual(2);
       expect(tris(g), type).toBeLessThanOrEqual(2100);
       const box = new THREE.Box3().setFromObject(g, true);
       expect(box.min.y, type).toBeGreaterThan(-0.02);
@@ -29,12 +30,12 @@ describe('the walk animals', () => {
   });
 
   it('share their shapes between animals of a kind', () => {
-    expect(buildCritter('squirrel').children[0].geometry).toBe(buildCritter('squirrel').children[0].geometry);
+    expect(meshes(buildCritter('squirrel'))[0].geometry).toBe(meshes(buildCritter('squirrel'))[0].geometry);
   });
 
   it('squirrel, mouse and rat sit when still and stretch out when they move', () => {
     for (const type of ['squirrel', 'mouse', 'rat']) {
-      const g = buildCritter(type), body = g.children[0], sit = body.geometry;
+      const g = buildCritter(type), body = meshes(g)[0], sit = body.geometry;
       const high = () => new THREE.Box3().setFromObject(body, true).max.y;
       const sitting = high();
       g.userData.walk(0.1, 0, 0.1, 0);
@@ -48,7 +49,8 @@ describe('the walk animals', () => {
   it('turn to face the way they go, except the crab, which goes sideways', () => {
     const rabbit = buildCritter('rabbit');
     rabbit.userData.walk(1, 0, 0.1, 0); // going +x: the nose (-z) turns that way
-    expect(new THREE.Vector3(0, 0, -1).applyEuler(rabbit.rotation).x).toBeCloseTo(1, 6);
+    expect(new THREE.Vector3(0, 0, -1).applyEuler(rabbit.children[0].rotation).x).toBeCloseTo(1, 6);
+    expect(rabbit.rotation.y).toBe(0); // gameplay's group stays as it was
     expect(buildCritter('crab').userData.walk).toBeUndefined();
   });
 });
