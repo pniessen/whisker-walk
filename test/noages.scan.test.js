@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const n = ['9', '11'].join('|');
 const yr = ['year', 'old'].join('-');
 const bad = new RegExp(
-  [`girl of 1${1}`, `boy of ${9}`, `\\b(${n})-${yr}s?\\b`, `aged (9 and 11|11 and 9)`, `\\b(3rd|5th|third|fifth)[- ]grade`, `11th birthday`].join('|'),
+  [`girl of 1${1}`, `boy of ${9}`, `\\b(${n})-${yr}s?\\b`, `aged (9 and 11|11 and 9)`, `\\b(3rd|5th|third|fifth)[- ]grade`, `1${1}th birthday`].join('|'),
   'i',
 );
 
