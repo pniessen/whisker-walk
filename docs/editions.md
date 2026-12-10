@@ -9,21 +9,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-<<<<<<< HEAD
-| web | 0 | 15 | 0 |
-| ios | 0 | 12 | 0 |
-| android | 0 | 12 | 0 |
-| board | 0 | 13 | 0 |
-| family | 0 | 15 | 0 |
-| swift | 25 | 0 | 4 |
-=======
-| web | 0 | 18 | 0 |
-| ios | 0 | 15 | 0 |
-| android | 0 | 15 | 0 |
-| board | 0 | 16 | 0 |
-| family | 0 | 18 | 0 |
-| swift | 28 | 0 | 4 |
->>>>>>> origin/map-seams
+| web | 0 | 21 | 0 |
+| ios | 0 | 18 | 0 |
+| android | 0 | 18 | 0 |
+| board | 0 | 18 | 0 |
+| family | 0 | 21 | 0 |
+| swift | 33 | 0 | 4 |
 
 ## All entries
 
@@ -68,6 +59,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | colony-sync |  | on | on | on | on | off | missing |
 | telemetry |  | on | on | on | on | on | on |
 | world-map |  | on | on | on | on | on | on |
+| world-map-table | ?table (on for the Board; ?table=1 elsewhere) | flag | flag | flag | on | flag | missing |
 | walk-around-map | ?map (off; ?map=new / ?map=old sets it) | on | on | on | on | on | missing |
 | map-memory |  (on with the walk-around map; not drawn under the board map style) | on | on | on | on | on | missing |
 | teleport-gates | ?gates ?suit (on; ?gates=0 turns it off; ?suit=space|dive previews a gate suit) | on | on | on | on | on | differs (the teleport swirl is browser CSS; swift has its own gateways without it) |
@@ -78,6 +70,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
+| bonus-pocket | ?pocket ?pocketday (off; ?pocket=1 turns it on; ?pocketday=1 makes every Snowville walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
 | raft-arc | ?raft (off) | flag | flag | flag | flag | flag | missing |
 | long-dry | ?longdry (on; ?longdry=0 turns it off) | on | on | on | on | on | missing |
 | mochi-arc | ?mochi (on; ?mochi=0 turns it off) | on | on | on | on | on | on |
@@ -101,6 +94,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | wardrobe |  | on | on | on | on | on | on |
 | cat-body |  | on | on | on | on | on | on |
 | clans |  | on | on | on | on | on | on |
+| flow-fights | ?flow (off; ?flow=1 turns it on for one page load, never saved) | flag | flag | flag | flag | flag | missing |
 | rival-patrols-strays |  | on | on | on | on | on | missing |
 | series-switch |  | on | on | on | on | on | on |
 | seasons |  | on | on | on | on | on | missing |
@@ -110,6 +104,7 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | haptics |  | on | on | on | na | na | on |
 | controls |  | on | on | on | on | on | on |
 | cat-tail-head-life |  | on | on | on | on | on | missing |
+| cat-sit-move |  | on | on | on | on | on | missing |
 | accessibility |  | on | on | on | on | on | on |
 | tv-mode | ?tv ?profile (off; offered once on a TV-like device; ?tv=0 declines; ?profile forces a device profile) | on | on | on | on | on | on |
 | couch-play | ?coop (off; ?coop=1 / ?coop=0 override one page load) | on | on | on | on | on | on |

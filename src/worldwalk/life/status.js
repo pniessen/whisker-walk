@@ -4,6 +4,7 @@ import { progressMarks } from '../model.js';
 import { STORY_DONE_STEP, storyDone } from '../../jobs/jobflag.js';
 import { JOB_SET } from '../../jobs/jobset.js';
 import { PLACE_STORIES } from '../../placestory/list.js';
+import { storyRow } from '../../placestory/hook.js';
 import { readSaga } from '../../placestory/longdry/rules.js';
 import { growOn } from '../../grow.js';
 import { raftOn } from '../../raftflag.js';
@@ -16,21 +17,28 @@ import { raftOn } from '../../raftflag.js';
 
 const stepWord = (/** @type {boolean} */ done, /** @type {number} */ step) => (done ? 'done' : step > 0 ? 'begun' : 'new');
 
-/** The place's story, or null when it has none. @param {import('../../types/save.js').State} state @param {string} place @returns {PlaceStatus['story']} */
-function storyStatus(state, place) {
-  if (STORY_DONE_STEP[place]) {
-    const saved = /** @type {Record<string, { step?: number } | undefined>} */ (/** @type {unknown} */ (state));
-    return stepWord(storyDone(place, saved), saved?.[place]?.step ?? 0);
-  }
+/** A new place story's word, or null when it has none on offer. @param {import('../../types/save.js').State} state @param {string} place @returns {PlaceStatus['story']} */
+function placeStoryStatus(state, place) {
   if (!Object.hasOwn(PLACE_STORIES, place)) return null;
+  // A story behind a switch that is off is not on offer, so it is never 'new'. One already begun or finished (a saved record) still shows.
+  const offered = (/** @type {PlaceStatus['story']} */ word) => (word === 'new' && !storyRow(place) ? null : word);
   if (PLACE_STORIES[place].record === 'longdry') { // (one story across the five clan territories)
     const saga = readSaga(state?.placeStories?.longdry);
-    return stepWord(saga.done, saga.step);
+    return offered(stepWord(saga.done, saga.step));
   }
   const rec = state?.placeStories?.[place];
   if (place === 'seaside' && !rec?.step && !raftOn()) return null; // (the raft's switch is off and she never began it: no story here)
   // (the Seaside raft's later parts are not built yet: nothing waits there after the second step, as nextjob/pointer.js has it)
-  return stepWord(!!rec?.done || (place === 'seaside' && (rec?.step ?? 0) >= 2), rec?.step ?? 0);
+  return offered(stepWord(!!rec?.done || (place === 'seaside' && (rec?.step ?? 0) >= 2), rec?.step ?? 0));
+}
+
+/** The place's story, or null when it has none. @param {import('../../types/save.js').State} state @param {string} place @returns {PlaceStatus['story']} */
+function storyStatus(state, place) {
+  if (!STORY_DONE_STEP[place]) return placeStoryStatus(state, place);
+  const saved = /** @type {Record<string, { step?: number } | undefined>} */ (/** @type {unknown} */ (state));
+  const own = stepWord(storyDone(place, saved), saved?.[place]?.step ?? 0);
+  // (Snowville has a bonus story after its own: it counts once her own is told)
+  return own === 'done' ? placeStoryStatus(state, place) ?? own : own;
 }
 
 /**
