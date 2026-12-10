@@ -19,7 +19,7 @@
 // can never drop below the drawn grass (ruling H4).
 
 import { createGround } from '../ground.js';
-import { STACK_GAP, resetStackCell, optGroundSpec, stackSpan, windowPieces } from './houseplanextras.js';
+import { STACK_GAP, resetStackCell, optGroundSpec, stackSpan, windowPieces } from './houseplanextras.js'; import { TOY_ROWS } from './housetoyplan.js';
 import {
   WING_ROOMS, WING_STAIRS, WING_DOORWAYS, WING_WINDOWS, WING_LAMPS, WING_FURNITURE, WING_ZONES, WING_JOINS, ZONE_NEAR, ZONE_LEAVE, OUT_NEAR, OUT_LEAVE, SECRET_WARDROBE, WING_TUNNEL,
 } from './housewingplan.js';
@@ -506,15 +506,15 @@ export function houseLedgeGuards(scale = 1) {
 function groundSpec(/** @type {import('../types/houseplan.js').Plan} */ plan, /** @type {{ ledges?: boolean, camera?: boolean }} */ { ledges = true, camera = false } = {}) {
   const levelY = levelYOf(plan);
   const roomById = roomByIdOf(plan);
-  const strips = [];
+  const strips = /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y?: number, y0?: number, y1?: number }[]} */ ([]);
   for (const r of plan.rooms) {
     strips.push({ x0: r.minX, z0: (r.minZ + r.maxZ) / 2, x1: r.maxX, z1: (r.minZ + r.maxZ) / 2, width: r.maxZ - r.minZ, y: levelY(r.level) });
   }
   for (const s of plan.stairs) {
     strips.push({ x0: s.x0, z0: s.z0, x1: s.x1, z1: s.z1, width: s.width, y0: levelY(s.from), y1: levelY(s.to) });
   }
-  const terrain = plan.stack ? (/** @type {object} */ l) => ({ ...l, terrain: true }) : (/** @type {object} */ l) => l; // a stacked plan's lawn is the terrain under its floors (ground.js)
-  if (plan.lawn) strips.push(...plan.lawn.map(terrain)); // a plan with its own ground outside (a sloping lawn): its strips replace the flat lawn and its holes
+  const terrain = plan.stack ? (/** @type {(typeof strips)[number]} */ l) => ({ ...l, terrain: true }) : (/** @type {(typeof strips)[number]} */ l) => l; // a stacked plan's lawn is the terrain under its floors (ground.js)
+  if (plan.lawn) strips.push(.../** @type {typeof strips} */ (plan.lawn).map(terrain)); // a plan with its own ground outside (a sloping lawn): its strips replace the flat lawn and its holes
   else {
     const outer = { minX: plan.bounds.minX - LAWN_MARGIN, maxX: plan.bounds.maxX + LAWN_MARGIN, minZ: plan.bounds.minZ - LAWN_MARGIN, maxZ: plan.bounds.maxZ + LAWN_MARGIN };
     // the lawn is cut out where the ground drops: the sunk rooms (the Old House's cellar) and the stairs down to them
@@ -894,7 +894,7 @@ export const OLD_HOUSE_PLAN = freeze({
   start: 'ground',
   links: LEVEL_LINKS,
   zones: HOUSE_ZONES,
-  furniture: HOUSE_FURNITURE,
+  furniture: freeze([...HOUSE_FURNITURE, ...frozenAll(TOY_ROWS.map((f) => ({ ...f, level: roomById(f.room).level })))]), // + the cat's things (housetoyplan.js), not among the rooms' own rows
   lamps: HOUSE_LAMPS,
   ledges: HOUSE_LEDGES,
   secret: true,
