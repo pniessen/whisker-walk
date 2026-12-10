@@ -12,6 +12,7 @@ const gorge = await import('../src/world/gorge.js');
 const {
   build, GORGE_FOG, GORGE_SKY, GORGE_MOUTH_ARCHES, GORGE_DEN_ARCHES, mouthArchesFor, caveClear, campSpots, campDenLining,
   caveRoomFor, caveTunnelFor, DEN_LOW_H, DEN_SEAT_CLEAR, mouthTintsFor, gorgeFloorWash, FLOOR_WASH, GORGE_FLOOR_COLOR,
+  gorgeMeadow, topColor, MEADOW_SAND, MEADOW_GREEN,
 } = gorge;
 const b = await import('../src/world/builder.js');
 const { duskLook, duskLawnColor } = await import('../src/render/dusk.js');
@@ -640,3 +641,20 @@ describe('Gorge dusk floor (polish-gorge7)', () => {
   });
 });
 
+describe('Gorge clifftop colour patches (was gorgemeadow-contrast.test.js)', () => {
+  it('show real contrast: a fifth of cells read green and a fifth read sand', () => {
+    const tops = gorgeMeadow().patches.filter((p) => p.kind === 'top');
+    const srgb = (c) => { const o = {}; c.getRGB(o, THREE.SRGBColorSpace); return o; };
+    const near = (a, c) => Math.abs(a.r - c.r) <= 0.05 && Math.abs(a.g - c.g) <= 0.05 && Math.abs(a.b - c.b) <= 0.05;
+    const green = srgb(new THREE.Color(MEADOW_GREEN)), sand = srgb(new THREE.Color(MEADOW_SAND));
+    let g = 0, s = 0;
+    const c = new THREE.Color();
+    for (const p of tops) {
+      const col = srgb(topColor(c, (p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2));
+      if (near(col, green)) g++;
+      if (near(col, sand)) s++;
+    }
+    expect(g / tops.length).toBeGreaterThanOrEqual(0.2);
+    expect(s / tops.length).toBeGreaterThanOrEqual(0.2);
+  });
+});

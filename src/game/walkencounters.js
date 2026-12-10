@@ -11,6 +11,8 @@ import { lessonOpen } from './guidewalk.js';
 import { goalRows } from '../goals.js';
 
 // The yard dog, the lost-kitten encounter, the daily race and the errands: this walk's small encounters, hung on the session.
+/** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
+/** @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['audio']} audio @param {W['cat']} cat @param {W['createKittenEncounter']} createKittenEncounter @param {W['createRace']} createRace @param {W['createYardDog']} createYardDog @param {W['decals']} decals @param {W['duskLookNow']} duskLookNow @param {W['ground']} ground @param {W['hud']} hud @param {W['jobs']} jobs @param {W['kittenPlan']} kittenPlan @param {W['lesson']} lesson @param {W['log']} log @param {W['player']} player @param {W['progression']} progression @param {W['raceCourse']} raceCourse @param {W['reducedMotion']} reducedMotion @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['session']} session @param {W['soloSeed']} soloSeed @param {W['state']} state @param {W['walkPois']} walkPois */
 export function setupEncounters(areaData, areaId, audio, cat, createKittenEncounter, createRace, createYardDog, decals, duskLookNow, ground, hud, jobs, kittenPlan, lesson, log, player, progression, raceCourse, reducedMotion, roomSeed, scene, session, soloSeed, state, walkPois,) {
   // v21 3b Task 16 — The dog in its yard. One per outdoor area (propsets.js's
   // dogYard; the den has none, so this is the inert NO_DOG there). Trot onto
@@ -32,7 +34,7 @@ export function setupEncounters(areaData, areaId, audio, cat, createKittenEncoun
   let shrugged = false;
   const dog = createYardDog(scene, propsFor(areaId).dogYard, {
     reducedMotion,
-    isWalkable: (x, z) => isWalkableAt(areaData, x, z),
+    isWalkable: (/** @type {number} */ x, /** @type {number} */ z) => isWalkableAt(areaData, x, z),
     ground,
     canChase: () => chaseAllowed(player, session),
     fearless: fearlessCat,
@@ -100,7 +102,7 @@ export function setupEncounters(areaData, areaId, audio, cat, createKittenEncoun
     ? createRace(scene, areaData.raceCourse, areaData.spawn, { ground, kind: 'climb', dusk: !!duskLookNow })
     : walkPois.length >= 5
     ? createRace(scene, raceCourse(walkPois, seedFromCode(today + '-' + areaId)), areaData.spawn, { ground, dusk: !!duskLookNow })
-    : { state: 'idle', timeMs: 0, currentRing: 0, rings: [], pad: null, update() {}, promptAt: () => null, begin() {}, dispose() {} };
+    : /** @type {W['session']['race']} */ (/** @type {unknown} */ ({ state: 'idle', timeMs: 0, currentRing: 0, rings: [], pad: null, update() {}, promptAt: () => null, begin() {}, dispose() {} }));
   session.areaId = areaId;
   session.raceDate = today;
   // last "ring N/5" value written to the HUD objective (or null when the

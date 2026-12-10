@@ -1,5 +1,7 @@
 // The errands as a whole (job sets B3): a lazy chunk behind the jobs switch; the pay; what is saved (nothing); and a real walk with the switch off and on.
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import { readFileSync, globSync } from 'node:fs';
 import { fakeDocument, walkHarness, areas } from './helpers/walkharness.js';
 import { neutralise } from './helpers/readsrc.js';
