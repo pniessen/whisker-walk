@@ -8,7 +8,7 @@ import { FOLDS, FOLD_BY_STATE, FOLD_LEG, applyFold } from './limbs.js';
 import { strideLegs } from './stride.js';
 import { resetTail } from './taillay.js';
 import { isHenFightState, poseHen, syncHenRig } from './henfight.js';
-import { poseWade, poseSwim, poseShake, poseNap, poseStretch, poseGroom, poseSit, poseSniff, poseStalk, posePounce, poseScared, poseCross, poseSwipe, poseBackUp, poseRearUp, poseFlinch, posePinned, posePinning, poseRoll, poseArch, poseLand, CROSS, ARCH, STALK_TAIL, TAIL_HOOK_SIDE, napTail, sitTail, walkGait } from './posestates.js'; // the state poses of pose()
+import { poseState, CROSS, ARCH, STALK_TAIL, TAIL_HOOK_SIDE, napTail, sitTail, walkGait } from './posestates.js'; // the state poses of pose()
 import { trotShare, walkTrot, gaitBob, settleLegs } from './gait.js'; import { creepPose } from './stalkcreep.js';
 
 const CAT_BASE = { bodyY: TORSO.CENTRE_Y, bodyScale: [...TORSO.SCALE], headPos: [...HEAD.POS], tailRotX: -0.6 };
@@ -770,13 +770,13 @@ function fitLongLegs(/** @type {THREE.Object3D} */ cat) {
   const { legLift: lift, legReach: reach, hipY } = cat.userData.base;
   // Contract with pose(): it may only shrink a leg (scale.y < 1), or fold one
   // with a fold marked `crouch` (limbs.js FOLDS), when it also lowers the body.
-  const crouch = legs.some((/** @type {THREE.Object3D} */ leg) => leg.scale.y < 1 || /** @type {Record<string, { crouch?: boolean } | undefined>} */ (FOLDS)[leg.userData.fold]?.crouch);
+  const crouch = legs.some((/** @type {THREE.Object3D} */ leg) => leg.scale.y < 1 || /** @type {Record<string, { crouch?: boolean } | undefined>} */ (FOLDS)[leg.userData.fold]?.crouch) ? 1 : cat.userData.napCrouch ?? 0; // napCrouch: part-way into or out of the loaf (cat/napease.js)
   for (const child of cat.children) {
     if (legs.includes(child) || child.userData.liftY === undefined) continue;
     if (child === body || child === head) {
-      if (crouch) child.position.y -= lift; // the pose wrote these this frame
+      if (crouch) child.position.y -= lift * crouch; // the pose wrote these this frame
     } else {
-      child.position.y = child.userData.liftY - (crouch ? lift : 0);
+      child.position.y = child.userData.liftY - lift * crouch;
     }
   }
   for (const leg of legs) {
@@ -910,28 +910,7 @@ function stalkReach(/** @type {{ hipY?: number }} */ base) {
   if (cat.userData.breed === 'hagrid' && isHenFightState(state)) { poseHen(cat, state, t, reducedMotion); return; }
   if (jumpPose && folds && (state === 'pounce' || state === 'land')) return jumpPose(cat, state, jump, t, reducedMotion, c); // the jump (cat/jumppose.js)
 
-  const P = { cat, state, t, moveSpeed, reducedMotion, amount, body, head, tail, tailPivots, legs, earL, earR, underside, base, bsx, bsy, bsz, hx, hy, hz, walking, bt, c, folds, trot, sinkChest }; // the state poses (cat/posestates.js)
-  if (state === 'wade') { poseWade(P); return; }
-  if (state === 'swim') { poseSwim(P); return; }
-  if (state === 'shake') { poseShake(P); return; }
-  if (state === 'nap') { poseNap(P); return; }
-  if (state === 'stretch') { poseStretch(P); return; }
-  if (state === 'groom') { poseGroom(P); return; }
-  if (state === 'requestPet' || state === 'perch') { poseSit(P); return; }
-  if (state === 'sniff') { poseSniff(P); }
-  if (state === 'stalk') { poseStalk(P); }
-  if (state === 'pounce') { posePounce(P); return; }
-  if (state === 'scared') { poseScared(P); }
-  if (state === 'cross') { poseCross(P); }
-  if (state === 'swipe') { poseSwipe(P); return; }
-  if (state === 'backUp') { poseBackUp(P); return; }
-  if (state === 'rearUp') { poseRearUp(P); return; }
-  if (state === 'flinch') { poseFlinch(P); return; }
-  if (state === 'pinned') { posePinned(P); return; }
-  if (state === 'pinning') { posePinning(P); return; }
-  if (state === 'roll') { poseRoll(P); return; }
-  if (state === 'arch') { poseArch(P); }
-  if (state === 'land') { poseLand(P); return; }
+  if (state !== 'follow' && poseState({ cat, state, t, moveSpeed, reducedMotion, amount, body, head, tail, tailPivots, legs, earL, earR, underside, base, bsx, bsy, bsz, hx, hy, hz, walking, bt, c, folds, trot, sinkChest })) return; // the state poses (cat/posestates.js)
   if (state === 'stalk' && folds) creepPose(cat, t, moveSpeed, reducedMotion, STALK_SWING * stalkReach(base)); // the hunting creep (cat/stalkcreep.js)
   else if (walking) {
     // (the stalk's low creep is cat/stalkcreep.js; a rig without folds (Hagrid) keeps today's full swing)

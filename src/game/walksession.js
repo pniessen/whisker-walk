@@ -68,7 +68,7 @@ export function buildSession(ambient, areaData, areaId, areaLife, balloons, came
     wasZooming: false,
     goals: holdGoals ? null : goals,
     lesson,
-    startPoints: state.points,
+    startPoints: state.points, startLifetime: state.lifetimePoints, // (the summary counts paws earned: lifetimePoints only grows when they are)
     discoveryCount: 0,
     catsGreeted: 0,
     rankTitle: rankFor(state.lifetimePoints).title,

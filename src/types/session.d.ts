@@ -69,7 +69,7 @@ export interface WalkSession {
   // ── Fields the walk side reads and writes (every name in src/game/session.js is here; each starts undefined) ──
   // Walk identity and mode
   duskMode?: boolean; duskActive?: boolean; countsDusk?: boolean; useComposer?: boolean; walkStamp?: string; soloSeed?: number; roomSeed?: number;
-  resumed?: boolean; birthdayVisit?: boolean; storyOn?: boolean; colonyWalk?: boolean; clanHome?: unknown; startPoints?: number; catsGreeted?: number;
+  resumed?: boolean; birthdayVisit?: boolean; storyOn?: boolean; colonyWalk?: boolean; clanHome?: unknown; startPoints?: number; startLifetime?: number; catsGreeted?: number;
   walkTime?: number; cameFrom?: string | null; backName?: string | null; arrivedVia?: unknown; gates?: unknown; kittenPlanKind?: string | null;
   // Lazily loaded modules and per-walk helpers
   jobsMod?: unknown; swimMod?: unknown; minimapKit?: { createMinimap: (...args: unknown[]) => unknown; buildMapLayer: (...args: unknown[]) => unknown } | null;
