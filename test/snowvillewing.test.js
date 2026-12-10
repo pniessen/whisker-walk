@@ -1,7 +1,9 @@
 // Snowville, milestone V5: wing B. The pure show (a function of one start time, finite for any input), the wing's places (clear of every collider and find ring, the hill rock's one hop),
 // the story's steps 3 to 7 (the machine, the room's credit, the wire), the wing on a walk (carry candles two and three, warm up at the hearth, Lantern Night with its room clock, the pay
 // once, the Snowflake Clasp), reduced motion (the end state), the lower rungs, the one light, the journal's two story pages, the clasp and both word sets.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { readFileSync, globSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
