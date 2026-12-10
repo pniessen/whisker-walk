@@ -193,7 +193,7 @@ describe('the 3-D renderer inside the core', () => {
 
 describe('index.html boot script knows the chosen style', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const script = html.split('<script>')[1].split('</script>')[0];
   function run(search, record) {
     const timers = []; const win = { location: { search }, addEventListener() {}, dispatchEvent() {} };
     const ls = { getItem: (k) => (k === 'ww.splash' ? record : null) };
