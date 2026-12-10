@@ -69,7 +69,7 @@ export const NO_DOG = Object.freeze({
   state: 'none',
 });
 
-function box(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {import('three').Material} */ mat, x = 0, y = 0, z = 0) {
+function box(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {THREE.Material} */ mat, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
   m.castShadow = true;
@@ -97,8 +97,8 @@ const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 
 // One piece: a unit-ish geometry moved to (x, y, z), turned by (rx, ry, rz), scaled, tinted.
-/** @typedef {import('three').BufferGeometry & { index: import('three').BufferAttribute }} Indexed */
-function piece(/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ color, /** @type {number[]} */ [x, y, z], /** @type {number[]} */ [sx, sy, sz] = [1, 1, 1], /** @type {number[]} */ [rx, ry, rz] = [0, 0, 0]) {
+/** @typedef {THREE.BufferGeometry & { index: THREE.BufferAttribute }} Indexed */
+function piece(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color, /** @type {number[]} */ [x, y, z], /** @type {number[]} */ [sx, sy, sz] = [1, 1, 1], /** @type {number[]} */ [rx, ry, rz] = [0, 0, 0]) {
   const g = /** @type {Indexed} */ (geo.clone());
   _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz));
   g.applyMatrix4(_m);
@@ -138,7 +138,7 @@ function fold(/** @type {Indexed[]} */ list) {
   return out;
 }
 
-function skin(/** @type {Indexed[]} */ list, /** @type {import('three').Material} */ mat) {
+function skin(/** @type {Indexed[]} */ list, /** @type {THREE.Material} */ mat) {
   const m = new THREE.Mesh(fold(list), mat);
   m.castShadow = true;
   m.receiveShadow = true;
@@ -248,7 +248,7 @@ function buildKennel() {
 //
 // update mutates catPos (the LOCAL cat's position) only during a chase, and
 // sets the avatar's facing then and nowhere else.
-export function createYardDog(/** @type {import('three').Object3D} */ scene, /** @type {{ x: number, z: number, r: number, kennel: { x: number, z: number }, exit?: { x: number, z: number } } | null} */ yard, {
+export function createYardDog(/** @type {THREE.Object3D} */ scene, /** @type {{ x: number, z: number, r: number, kennel: { x: number, z: number }, exit?: { x: number, z: number } } | null} */ yard, {
   reducedMotion = false,
   isWalkable = () => true,
   canChase = () => true,
@@ -278,7 +278,7 @@ export function createYardDog(/** @type {import('three').Object3D} */ scene, /**
   // Gorge part 1: the kennel, the lawn patch and the dog stand on the ground
   // (G only when it has height, so a shipped map runs today's lines).
   const G = ground && !ground.flat ? ground : null;
-  const added = /** @type {import('three').Object3D[]} */ ([]);
+  const added = /** @type {THREE.Object3D[]} */ ([]);
   const kennel = buildKennel();
   kennel.position.set(Y.kennel.x, G ? G.y(Y.kennel.x, Y.kennel.z) : 0, Y.kennel.z);
   kennel.rotation.y = homeYaw;
