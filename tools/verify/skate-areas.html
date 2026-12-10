@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skateboard areas</title>
+<!-- The found boards in the four skate areas, drawn by the game's own code: each built place, the real src/skate/boardlive.js over a stand-in session and player, a real cat.
+     __shot('areas'): a row a place: the propped board, riding, in a carve, stepped off. __shot('two'): her own cat and a partner (seat 'skate') on two boards.
+     __tour('ride') + __frame(): a ride in each place in turn. -->
+<style>html, body { margin: 0; background: #cfe0ee; font: 13px system-ui, sans-serif; color: #222; overflow: hidden; } canvas { position: fixed; left: 0; top: 0; } span { position: fixed; background: #fffd; padding: 1px 4px; }</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  import { animateCat } from '/src/cat/animator.js';
+  import { installCatLife } from '/src/cat/catlife.js';
+  import { createRemoteCats } from '/src/remotecats.js';
+  import { createBoardLive } from '/src/skate/boardlive.js';
+  import { SKATE_SPOTS } from '/src/skate/spots.js';
+
+  installCatLife();
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setScissorTest(true);
+  document.body.appendChild(renderer.domElement);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
+  const DT = 1 / 30;
+  const IDS = ['neighborhood', 'market', 'docks', 'fair'];
+  const places = {};
+  for (const id of IDS) {
+    const { build } = await import(`/src/world/${id}.js`);
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x887766, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+    sun.position.set(3, 5, 2);
+    scene.add(sun);
+    places[id] = { scene, area };
+  }
+  let R = null;
+  function rider(id, breed = 'tabby') {
+    if (R) { R.live.dispose(); R.scene.remove(R.cat); R.remotes.dispose?.(); }
+    const { scene, area } = places[id];
+    const cat = buildCat(breed);
+    cat.userData.idleSeed = 7;
+    scene.add(cat);
+    const player = { perchY: 0, pace: 3.5, inputActive: false, dir: { x: 0, z: 0 }, inputDirection() { return this.dir; }, halt() {} };
+    const remotes = createRemoteCats(scene, {});
+    const session = { cat, remotes, fair: {} };
+    const live = createBoardLive(session, { scene, areaData: area, areaId: id, player });
+    live.install();
+    R = { id, scene, cat, player, session, remotes, live, t: 0 };
+    const spot = SKATE_SPOTS[id][0];
+    cat.position.set(spot.x, 0, spot.z - 1);
+    cat.rotation.y = Math.PI;
+    return R;
+  }
+  function hopOn() {
+    R.live.promptAt(R.cat.position);
+    R.live.interact();
+    for (let i = 0; i < 60 && !R.live.riding; i++) step();
+    R.heading = R.live.state.heading;
+  }
+  function push(turn = 0) {
+    const h = (R.live.state?.heading ?? R.heading) + turn;
+    R.player.inputActive = true;
+    R.player.dir = { x: Math.sin(h), z: Math.cos(h) };
+  }
+  function step() {
+    R.t += DT;
+    R.session.fair.update(DT, R.t, {});
+    R.remotes.update(DT, R.t, null, R.session.fair);
+    R.session.fair.late(DT, R.t, {});
+    R.cat.rotation.x = R.session.rideTilt?.pitch ?? 0;
+    animateCat(R.cat, R.live.riding ? 'follow' : 'requestPet', R.t, 0, false);
+  }
+  /** From behind and a little to one side of `at`, heading h. */
+  function draw(x, y, w, h, at, heading, { dist = 4, up = 2, side = 0.5 } = {}) {
+    const a = heading + Math.PI + side;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    const back = dist / Math.min(1, camera.aspect * 1.2);
+    camera.position.set(at.x + Math.sin(a) * back, up, at.z + Math.cos(a) * back);
+    camera.lookAt(at.x, 0.4, at.z);
+    renderer.setViewport(x, innerHeight - y - h, w, h);
+    renderer.setScissor(x, innerHeight - y - h, w, h);
+    renderer.render(R.scene, camera);
+  }
+  const clear = () => { for (const s of document.querySelectorAll('span')) s.remove(); };
+  const label = (text, x, y) => { const s = document.createElement('span'); s.textContent = text; s.style.left = x + 'px'; s.style.top = y + 'px'; document.body.appendChild(s); return s; };
+
+  const SHOTS = {
+    areas() {
+      const w = Math.floor(innerWidth / 4), h = Math.floor(innerHeight / IDS.length);
+      IDS.forEach((id, j) => {
+        rider(id);
+        const spot = SKATE_SPOTS[id][0];
+        R.cat.visible = false;
+        draw(0, j * h, w, h, spot, spot.lean + Math.PI, { dist: 2.4, up: 1.1, side: 0.7 });
+        label(`${id}: the found board`, 4, j * h + 4);
+        R.cat.visible = true;
+        hopOn(); push();
+        for (let i = 0; i < 24; i++) step();
+        draw(w, j * h, w, h, R.cat.position, R.live.state.heading);
+        label(`riding, ${R.live.state.v.toFixed(1)} m/s`, w + 4, j * h + 4);
+        push(0.9);
+        for (let i = 0; i < 6; i++) step();
+        if (R.live.state) draw(2 * w, j * h, w, h, R.cat.position, R.live.state.heading, { side: 0.15 });
+        label('carve', 2 * w + 4, j * h + 4);
+        R.player.inputActive = false;
+        R.live.promptAt(R.cat.position);
+        R.live.interact();
+        for (let i = 0; i < 45; i++) step();
+        draw(3 * w, j * h, w, h, R.cat.position, R.live.boards[0].heading);
+        label('hopped off', 3 * w + 4, j * h + 4);
+      });
+      return 'areas';
+    },
+    two() {
+      const w = Math.floor(innerWidth / 2), h = Math.floor(innerHeight / 2);
+      IDS.forEach((id, j) => {
+        rider(id); hopOn(); push();
+        R.remotes.upsert({ playerId: 'p2', breed: 'siamese', petName: 'Bo' });
+        for (let i = 0; i < 30; i++) {
+          step();
+          const s = R.live.state;
+          if (!s) break;
+          if (i % 3 === 0) R.remotes.applyState({ id: 'p2', pos: [s.x + Math.cos(s.heading) * 1.1, s.z - Math.sin(s.heading) * 1.1], yaw: s.heading + Math.PI, pose: 'follow', speed: 0, h: 0.13, seat: 'skate' }, R.t);
+        }
+        draw((j % 2) * w, Math.floor(j / 2) * h, w, h, R.cat.position, R.live.state?.heading ?? R.heading, { dist: 3.6, side: 0.35 });
+        label(`${id}: two on boards (the partner is the Siamese)`, (j % 2) * w + 4, Math.floor(j / 2) * h + 4);
+      });
+      return 'two';
+    },
+  };
+  window.__shot = (name) => { clear(); return SHOTS[name](); };
+
+  let n = 0, at = 0, caption = null;
+  const LEG = 110;
+  function leg(i) { rider(IDS[i]); hopOn(); push(); }
+  window.__tour = () => { n = 0; at = 0; leg(0); caption = label(IDS[0], 8, 8); return 'ride'; };
+  window.__frame = () => {
+    n++;
+    if (n % LEG === 0 && at < IDS.length - 1) { at++; leg(at); caption.textContent = IDS[at]; }
+    const k = n % LEG;
+    if (R.live.riding) {
+      if (k === 40) push(0.8); else if (k === 48) push(); else if (k === 60) push(-0.8); else if (k === 68) push();
+      if (k === 82) R.player.inputActive = false;
+    }
+    step();
+    draw(0, 0, innerWidth, innerHeight, R.cat.position, R.live.state?.heading ?? R.heading, { dist: 4.2, up: 2.2, side: 0.4 });
+    return { done: n >= LEG * IDS.length - 1, caption: caption.textContent };
+  };
+  window.__ready = true;
+</script>
+</body>
+</html>

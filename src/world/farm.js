@@ -11,6 +11,7 @@ import { BARN, BALE, TRACTOR, STAND, SCARECROW, GRAIN_STORE, FARM_COLORS } from 
 import { cutForGates } from '../gateways.js';
 import { farmBeautyParts } from './farmbeauty.js';
 import { addSteps, addNest } from './trialsteps.js';
+import { addDadShow } from './dadshow.js';
 
 // =============================================================================
 // Appletree Farm (docs/superpowers/specs/2026-11-18-farm-design.md), step 1:
@@ -356,6 +357,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
     crops: parts.crops(VEG_BEDS, farmBeautyParts({
       wheat: WHEAT_FIELD, wheatTrack: WHEAT_TRACK, pasture: PASTURE, paddock: GOAT_PADDOCK, henRun: HEN_RUN,
       pastureGate: PASTURE_GATE, goatGate: GOAT_GATE, beds: VEG_BEDS, pond: POND, jetty: JETTY,
+      shed: TRACTOR_SHED_AT, bales: BARN_BALES, barnFront: BARN_FRONT,
     })),
     wheat: parts.wheat(parts.wheatSpots(WHEAT_FIELD, (x, z) => !wheatGrowsAt(x, z))),
   }));
@@ -395,6 +397,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   scene.add(farmhouse);
   addC(FARMHOUSE_AT.x, FARMHOUSE_AT.z, 3.4);
   scene.add(b.bench(BENCH_AT.x, BENCH_AT.z, EAST));
+  addDadShow(scene, 'painted', [GOAT_STAND_AT.x, 0.85, GOAT_STAND_AT.z + 0.79, 0]); // a painted board on the goats' stand
 
   // --- the goat paddock's rocks ------------------------------------------------------------
   for (const [x, z] of [[GOAT_ROCK_AT.x, GOAT_ROCK_AT.z], [-34.2, -25.4], [-33.6, -28.6], [-27.2, -31.5]]) scene.add(b.rock(x, z));
@@ -408,7 +411,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   for (const c of run.colliders) addC(c.x, c.z, c.r);
   clawPerches.push(...run.perches);
   // The run carried on: from the first post three more level dashes east along the fence line, then a hay stack and a ledge up the barn's west gable to the hayloft door
-  // (the key: a view, a find and a golden mouse). Every one names the skill, so nothing past the first post is a plain hop (test/trials.rewards2.test.js).
+  // (the key: a view, a find and a golden mouse). Every one names the skill, so nothing past the first post is a plain hop (test/trials.contract.test.js).
   const door = addSteps(scene, [post(-19.3, 'fence-runner'), post(-13.4, 'fence-runner'), post(-7.6, 'fence-runner'),
     { x: -8, z: -16.2, top: 2.4, size: 0.9, color: 0xc8a24a, kind: 'crate', requires: 'fence-runner' },
     { x: HAY_DOOR_WEST.x, z: HAY_DOOR_WEST.z, top: HAY_DOOR_WEST.y, size: 0.8, color: 0xc8a24a, kind: 'roof', requires: 'fence-runner', label: 'the hayloft door', vantage: true }]);

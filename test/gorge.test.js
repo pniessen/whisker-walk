@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, onTestFinished } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +6,11 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 
 stubCanvasDocument({ measureText: 0, pointerLock: true });
+
+// The two sweeps over 200 seeds below read only where the cats stand, so they take
+// them from a pool instead of building 4,800 cats each (test/helpers/catpool.js).
+const pool = await vi.hoisted(async () => (await import('./helpers/catpool.js')).createCatPool());
+vi.mock('../src/cat/model.js', async (original) => pool.mock(await original()));
 
 const gorge = await import('../src/world/gorge.js');
 const { crystalGlow } = await import('../src/world/caveroom.js');
@@ -343,7 +348,7 @@ describe('the Gorge: the area record', () => {
 });
 
 
-// test/clanwords.test.js's borrowedIn (every borrowed word, matched as a
+// test/serieswords.test.js's borrowedIn (every borrowed word, matched as a
 // whole word, case-blind). The scan's BOOK and SCANNED are at the top.
 const BORROWED = [...Object.values(OUTSIDE_WORDS), ...Object.values(RANK_WORDS), ...Object.values(PLACE_WORDS), CLAN_SUFFIX];
 const borrowedIn = (text) => BORROWED.filter((w) => new RegExp(`\\b${w}\\b`, 'i').test(text));
@@ -1058,7 +1063,10 @@ describe('the Gorge: every random spot stands where a cat can walk', () => {
       }
     }
 
+    pool.on = true;
+    onTestFinished(() => { pool.on = false; });
     for (let seed = 1; seed <= SEEDS; seed++) {
+      pool.recycle();
       const strays = createStrayCats(new THREE.Scene(), area, STRAYS, strayStream(seed), { roomSeed: seed });
       const seen = new Map();
       for (const s of strays.strays) check(`seed ${seed} stray spawn`, s.group.position.x, s.group.position.z);
@@ -1279,9 +1287,12 @@ describe('the Gorge: no stray or ghost goes under a roof', () => {
     const bad = [];
     const check = (what, x, z) => { if (roofed(x, z)) bad.push(`${what} (${x.toFixed(2)}, ${z.toFixed(2)})`); };
     const random = vi.spyOn(Math, 'random');
+    pool.on = true;
+    onTestFinished(() => { pool.on = false; });
     try {
       for (let seed = 1; seed <= 200; seed++) {
-        random.mockImplementation(mulberry32(2000 + seed)); // the ghosts' wander, seeded
+        pool.recycle();
+        random.mockImplementation(mulberry32(2000 + seed));
         // The Snug Cave's homed cat (part 3, C8) lives under its roof: every
         // other stray is checked.
         const strays = createStrayCats(new THREE.Scene(), area, 22, strayStream(seed), { roomSeed: seed, homes: area.strayHomes });
@@ -1290,6 +1301,7 @@ describe('the Gorge: no stray or ghost goes under a roof', () => {
         const ghosts = createGhosts(new THREE.Scene(), area, [ghostProfile('g1'), ghostProfile('g2')], mulberry32(seed));
         for (const [i, s] of strays.strays.entries()) if (s.roam === null) check(`seed ${seed} stray ${i} spawn`, s.group.position.x, s.group.position.z);
         for (const [i, g] of ghosts.list.entries()) check(`seed ${seed} ghost ${i} spawn`, g.group.position.x, g.group.position.z);
+        random.mockImplementation(mulberry32(2000 + seed)); // the ghosts' wander, seeded (after the build, which draws too: pooled cats do not)
         for (let f = 0; f < 100; f++) {
           strays.update(0.1, f * 0.1, FAR_CAT, {});
           ghosts.update(0.1, f * 0.1);
@@ -1638,5 +1650,65 @@ describe('Gorge meadow (polish #1b)', () => {
       return n;
     };
     expect(count(true)).toBe(count(false));
+  }, 120_000);
+});
+
+describe('Gorge hanging ferns and vines (beauty GRG-2)', () => {
+  const rockFaces = scene.getObjectByName('gorgeRock').getObjectByName('rockFaces');
+  const spotsOf = (s) => {
+    const m = s.getObjectByName('gorgeHang');
+    const out = [], mat = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, mat); mat.decompose(p, q, sc); out.push(p.clone()); }
+    return out;
+  };
+  const hang = scene.getObjectByName('gorgeHang');
+  const spots = spotsOf(scene);
+
+  it('is one still, noCast instanced mesh with no collider', () => {
+    expect(hang.isInstancedMesh).toBe(true);
+    expect(scene.children.filter((c) => c.name === 'gorgeHang')).toHaveLength(1);
+    expect(hang.castShadow).toBe(false);
+    expect(hang.userData.noCast).toBe(true);
+    expect(hang.geometry.attributes.position.count / 3).toBeLessThan(60);
+    expect(area.colliders.every((c) => !spots.some((p) => Math.hypot(p.x - c.x, p.z - c.z) < 0.05))).toBe(true);
+  });
+
+  it('has a fixed number of instances, the same on two builds', () => {
+    expect(hang.count).toBe(90);
+    const again = new THREE.Scene();
+    build(again);
+    expect(spotsOf(again)).toEqual(spots);
+    // the instances' real triangles stay under the entry's 3k
+    expect((hang.count * hang.geometry.attributes.position.count) / 3).toBeLessThan(3000);
+  }, 120_000);
+
+  it('hangs none over a path, a job spot, a find, a cave or den, or a climbing line', () => {
+    for (const p of spots) {
+      for (const s of GORGE_PATHS) expect(segDist(p.x, p.z, ...s)).toBeGreaterThanOrEqual(1.2);
+      for (const [x, z] of GORGE_KEEP_CLEAR) expect(Math.hypot(p.x - x, p.z - z)).toBeGreaterThanOrEqual(0.9);
+      for (const r of GORGE_KEEP_CLEAR_RECTS) expect(rectDist(r, p.x, p.z)).toBeGreaterThan(0.3);
+    }
+  });
+
+  it('sits within 0.3 m of a wall face, 0.6 to 3 m above the floor', () => {
+    const ray = new THREE.Raycaster();
+    for (const p of spots) {
+      expect(p.y).toBeGreaterThanOrEqual(0.6);
+      expect(p.y).toBeLessThanOrEqual(3);
+      let near = Infinity;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        ray.set(new THREE.Vector3(p.x - dx * 0.4, p.y, p.z - dz * 0.4), new THREE.Vector3(dx, 0, dz));
+        const hit = ray.intersectObject(rockFaces, true)[0];
+        if (hit) near = Math.min(near, hit.distance - 0.4);
+      }
+      expect(near).toBeLessThanOrEqual(0.3);
+    }
+  });
+
+  it('draws fewer on the low tier', () => {
+    const s = new THREE.Scene();
+    build(s, { water: { quality: 'low' } });
+    expect(s.getObjectByName('gorgeHang').count).toBeLessThan(hang.count);
+    expect(s.getObjectByName('gorgeHang').count).toBe(45);
   }, 120_000);
 });
