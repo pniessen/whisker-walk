@@ -2,7 +2,7 @@
 //   node node_modules/vite/bin/vite.js --port 5437 --strictPort      (first)
 //   node tools/verify/persian-ears-shot.mjs <tag: before|after> [--base http://localhost:5437]
 // Headless shell or $WW_CHROME only: never the installed Google Chrome.
-import { execFileSync } from 'node:child_process';
+import { runBrowser } from '../../scripts/browserclose.mjs';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { APP_CHROME, pickChrome } from '../../scripts/chromepath.mjs';
@@ -17,7 +17,7 @@ mkdirSync(OUT, { recursive: true });
 const sheets = { persian: 'persian', others: 'siamese,tabby,mainecoon' };
 for (const [name, breeds] of Object.entries(sheets)) {
   const rows = breeds.split(',').length;
-  execFileSync(CHROME, ['--headless', '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1440,' + 300 * rows,
+  await runBrowser(CHROME, ['--headless', '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1440,' + 300 * rows,
     '--virtual-time-budget=8000', '--screenshot=' + OUT + '/' + name + '-' + TAG + '.png', BASE + '/tools/verify/persian-ears.html?breeds=' + breeds], { stdio: 'inherit', timeout: 120000 });
   console.log('wrote', OUT + '/' + name + '-' + TAG + '.png');
 }
