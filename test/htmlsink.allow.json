@@ -62,14 +62,14 @@
    }
   },
   {
-   "file": "src/game/walk.js",
+   "file": "src/game/walkbank.js",
    "why": "a number from a computed model object (coordinate, price, points, counter, index); no player text",
    "items": {
     "endWalk::progression.state.bestWalk": 1
    }
   },
   {
-   "file": "src/game/walk.js",
+   "file": "src/game/walkbank.js",
    "why": "bankedLines(..., { html: true }) output: the carried item name and each Winter Lights line are escapeHtml-ed inside it, the rest is constant text and numbers.",
    "items": {
     "endWalk::lines.best": 1,
@@ -80,14 +80,14 @@
    }
   },
   {
-   "file": "src/game/walk.js",
+   "file": "src/game/walkbank.js",
    "why": "HTML fragment or token from a local/imported builder or table (SVG shapes, emblem, hint/extra slot, class lists) whose own text is escaped or constant where it is built.",
    "items": {
     "endWalk::isRecord ? bestWalkConfetti(earned, { reduced }) : ''": 1
    }
   },
   {
-   "file": "src/game/walk.js",
+   "file": "src/game/walkon.js",
    "why": "pauseCardFor (game/walkcards.js) builds the pause card from pauseCardHtml/padHtml; its own holes are scanned there.",
    "items": {
     "walkOn::sink=pauseCardFor(s, getIsTouch(), pauseSoundOf(settings), line)": 1

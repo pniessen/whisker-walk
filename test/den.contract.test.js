@@ -767,7 +767,7 @@ describe('createLazyDenShop', () => {
 describe('start-up modules do not import the den shop statically', () => {
   it('main.js and homebase.js reach denshopview only through the stub', () => {
     for (const f of ['src/main.js', 'src/ui/homebase.js', 'src/game/walk.js']) {
-      const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+      const src = f === 'src/game/walk.js' ? readSource(f) : readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'); // with the modules split out of walk.js
       expect(src, f).not.toMatch(/import[^;]*from\s+'[^']*denshopview(\.js)?'/);
       expect(src, f).not.toMatch(/import[^;]*from\s+'[^']*\/denshop(\.js)?'/);
     }
