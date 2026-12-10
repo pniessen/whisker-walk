@@ -10,7 +10,7 @@ Nothing in the game was changed. A designer agent played this morning's main in 
 - **Biggest gap: no sound control during a walk on touch.** Today: ⏸, End walk, Continue, Menu, Sound & controls, Mute: 6 taps and the walk is over. Desktop has M.
 - **Cat friends are in three places:** Journal ("Stray cats"), Colony, Play together ("Player pets").
 - **Four kinds of name** (cat name, walking name, star name, clan name); room code and friend code sit close together and look alike.
-- **Words that trip up a 9-year-old:** "Twolegplace" is the first place a new child sees; on a phone the rank sits under the cat's name ("Calico · Mythical Feline") and reads like a breed; points are "whisker points" and "paw points"; the desktop hint says "Esc menu" but Esc pauses.
+- **Words that trip up a young reader:** "Twolegplace" is the first place a new child sees; on a phone the rank sits under the cat's name ("Calico · Mythical Feline") and reads like a breed; points are "whisker points" and "paw points"; the desktop hint says "Esc menu" but Esc pauses.
 - **Things talk at once on a return visit:** the cat's greeting, the "next thing" line and ability pop-ups. On desktop and iPad, Play together is a full-width second button under Start. Colony's "Walk with Leafpaw" is pink.
 - **Layout:** for a new child Change place is mostly locks in tiny print, two phone screens tall; iPad portrait has a big gap between the place card and Start; My den is the only Menu tile that starts the game at once.
 

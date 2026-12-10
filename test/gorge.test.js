@@ -348,7 +348,7 @@ describe('the Gorge: the area record', () => {
 });
 
 
-// test/clanwords.test.js's borrowedIn (every borrowed word, matched as a
+// test/serieswords.test.js's borrowedIn (every borrowed word, matched as a
 // whole word, case-blind). The scan's BOOK and SCANNED are at the top.
 const BORROWED = [...Object.values(OUTSIDE_WORDS), ...Object.values(RANK_WORDS), ...Object.values(PLACE_WORDS), CLAN_SUFFIX];
 const borrowedIn = (text) => BORROWED.filter((w) => new RegExp(`\\b${w}\\b`, 'i').test(text));
