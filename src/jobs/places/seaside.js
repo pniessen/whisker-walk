@@ -16,6 +16,8 @@ import {
   FISHER, FISHER_LISTEN, LUNCH_BAG, LUNCH_WADE, LUNCH_DELIVER, LUNCH_ID, GLIDERS,
   TOSS_ADULT, TOSS_CHILD, BALL_LISTEN, BALL_SNAGS, BALL_RETRY, BALL_START, BALL_REST, BALL_REACH, BALL_REACH_RETRY, BALL_SPEED,
 } from './seasidedata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
 
 registerJobText({
   'seaside.job.flag.premise': () => phrase('seaside.job.flag.premise'),
@@ -27,8 +29,8 @@ registerJobText({
 });
 registerSeasideActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person and critter models face -z
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the person and critter models face -z
 const GULL_AT = { x: POST.x, y: POST.y, z: POST.z };
 const BAG_LIGHT = Object.freeze([Object.freeze({ x: LUNCH_BAG.x, y: 0, z: LUNCH_BAG.z, h: 6 })]); // a column of light on the water where the lunch bobs
 const FLAG_AT = { x: POST.x, y: POST.y + 0.9, z: POST.z }; // the red flag in its beak, for a sparkle
@@ -142,13 +144,13 @@ const LUNCH = Object.freeze({
 //   listen (the two kids who were tossing wave and point south as the ball bounces off), hunt (it skips from snag to snag: the finished castle, the rock, the towels; stalk it and pounce, and it sits still), reach (a gust takes it
 //   to the towels, the kids run down the sand, and she follows it). The ball is the job's own, and so is the pair; the beach's tossing pair and its ball sit out (found in the scene by seasidefolk.js's names).
 // No ball item: the job ends on a reach, not a carry.
-const kidDress = (sex, skin, top, bottom) => ({ sex, skin, top: { kind: 'tshirt', color: top }, bottom: { kind: 'shorts', color: bottom }, shoes: skin, glasses: false });
+const kidDress = (/** @type {string} */ sex, /** @type {number} */ skin, /** @type {number} */ top, /** @type {number} */ bottom) => ({ sex, skin, top: { kind: 'tshirt', color: top }, bottom: { kind: 'shorts', color: bottom }, shoes: skin, glasses: false });
 // (two CHILDREN, as the premise says; 'adult' is only the first one's cast name)
 const tossAdult = () => ({ type: 'seaside-kid', who: 'adult', kind: 'child', scale: 1.1, at: at2(TOSS_ADULT), yaw: yawFacing(TOSS_ADULT, TOSS_CHILD), dress: kidDress('m', 0xefcfb4, 0xf4efe4, 0x2f7fb8) });
 const tossKid = () => ({ type: 'seaside-kid', who: 'kid', kind: 'child', scale: 1.1, at: at2(TOSS_CHILD), yaw: yawFacing(TOSS_CHILD, TOSS_ADULT), dress: kidDress('f', 0xc99a6e, 0xf06a4a, 0xf7c93b) });
 const ballCast = () => ({ type: 'seaside-ball', who: 'ball', at: at2(BALL_START) });
 const KIDS_AT = { x: (TOSS_ADULT.x + TOSS_CHILD.x) / 2, y: 1.2, z: (TOSS_ADULT.z + TOSS_CHILD.z) / 2 };
-const ballSpot = (p) => ({ x: p.x, y: 0.6, z: p.z });
+const ballSpot = (/** @type {JobPoint} */ p) => ({ x: p.x, y: 0.6, z: p.z });
 
 const BALL = Object.freeze({
   id: 'seaside-ball', place: 'seaside', icon: 'flag', premise: 'seaside.job.ball.premise', finish: 'seaside.job.ball.finish', ending: 'seaside-toss',
