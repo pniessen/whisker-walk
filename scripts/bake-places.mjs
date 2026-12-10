@@ -3,7 +3,9 @@
 // (tools/verify/bake-places-views.js) under the walk's own light, to public/places/thumb/<id>.webp (small, cosy, 400x225).
 // Re-run it when a place changes:  node scripts/bake-places.mjs [--only id,id | --stale] [--out dir] [--chrome path]
 // --stale bakes only the places whose world source changed since their picture was baked (hashes in <out>/sources.json,
-// scripts/placehash.mjs); --list-stale just prints them. test/worldwalk.thumbs.test.js fails while any picture is stale.
+// scripts/placehash.mjs: code only, so comment and JSDoc edits do not count); --list-stale just prints them.
+// test/worldwalk.thumbs.test.js only warns, naming the stale pictures: it never fails over one (it does fail on a missing
+// picture or a missing hash).
 // It starts its own Vite dev server (killed at the end, by its pid) and drives scripts/record-page.mjs, one Chrome per place.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync, readFileSync, copyFileSync } from 'node:fs';
