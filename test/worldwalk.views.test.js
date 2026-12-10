@@ -4,7 +4,8 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { globSync, readFileSync } from 'node:fs';
 import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
-import { stopHtml, barHtml, cardHtml, listHtml } from '../src/worldwalk/views.js';
+import { stopHtml, barHtml, listHtml } from '../src/worldwalk/views.js';
+import { cardHtml } from '../src/worldwalk/card.js';
 import { LINES } from '../src/worldwalk/words.js';
 import { phrase } from '../src/clanphrases.js';
 import { walkMapOn, createWalkMapDoor } from '../src/ui/walkmaphook.js';
@@ -177,7 +178,7 @@ describe('opening the map', () => {
     const attach = src.slice(src.indexOf('attach(/** @type {Element} */ host)'), src.indexOf('/** The sheet was drawn over'));
     expect(attach.length).toBeGreaterThan(200);
     expect(attach).not.toMatch(/showCard\(/);
-    expect(src.match(/showCard\(/g)?.length).toBe(4); // the definition, arrival, a tap where she stands, the list
+    expect(src.match(/showCard\(/g)?.length).toBe(3); // the definition, arrival, a visit (a tap on a place or a list row)
   });
 });
 
@@ -201,8 +202,13 @@ describe('the map for a keyboard, a screen reader and reduced motion (docs/a11y-
     expect(readSource('src/worldwalk/scene.js')).toMatch(/if \(reduced \|\| g\.t >= fadeAt \+ GATE_FADE_S\)/);
   });
   it('closing a card gives focus back to its place without walking her there again (quietFocus guards the focusin hop)', () => {
-    const index = readSource('src/worldwalk/index.js');
-    expect(index).toMatch(/if \(quietFocus\) return;/);
-    expect(index).toMatch(/quietFocus = true;[\s\S]{0,200}quietFocus = false;/);
+    const input = readSource('src/worldwalk/input.js');
+    expect(input).toMatch(/if \(quietFocus\) return;/);
+    expect(input).toMatch(/quietFocus = true;[\s\S]{0,200}quietFocus = false;/);
+    expect(readSource('src/worldwalk/index.js')).toMatch(/input\.quietly\(\(\) => focusEl\(stopsEl/);
+  });
+  it('a Tab or pad hop onto a place leaves the focus there: its card is up at once and must not pull the focus off the places', () => {
+    expect(readSource('src/worldwalk/input.js')).toMatch(/if \(padded \|\| visible\) visit\([^;]*, false\);/);
+    expect(readSource('src/worldwalk/index.js')).toMatch(/showCard\(id, take\);/);
   });
 });
