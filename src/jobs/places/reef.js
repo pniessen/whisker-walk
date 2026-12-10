@@ -14,6 +14,8 @@ import {
   SPAWN, DEN, MOUTH, SIDE, R2_TO, R2_RETRY, GLASS, CAMERA_AT, DIVER_PIN, DIVER_WHERE,
   LANTERNS, LANTERN_MID, LURE_HATCH, CAVE_MOUTH, CAVE_BACK, CAVE_GLOW, SCHOOL_START, R3_RETRY, PERMS,
 } from './reefdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
 
 registerJobText({
   'reef.job.hatchling.premise': () => phrase('reef.job.hatchling.premise'),
@@ -25,14 +27,14 @@ registerJobText({
 });
 registerReefActs();
 
-const at2 = (p) => ({ x: p.x, z: p.z });
-const yawFacing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the adopted and critter-style models face -z (reefacts.js turns Sela's proxy)
+const at2 = (/** @type {XZ} */ p) => ({ x: p.x, z: p.z });
+const yawFacing = (/** @type {XZ} */ from, /** @type {XZ} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the adopted and critter-style models face -z (reefacts.js turns Sela's proxy)
 
 // =============================================================================================================
 // R1: Sela's lost hatchling
 // =============================================================================================================
 const sela = (extra = {}) => ({ type: 'reef-sela', who: 'sela', at: at2(SELA_LOOP[0]), loop: SELA_LOOP.map(at2), speed: 1.5, ...extra });
-const hatchling = (at, yaw = 0) => ({ type: 'reef-hatchling', who: 'hatch', at: at2(at), yaw });
+const hatchling = (/** @type {JobPoint} */ at, yaw = 0) => ({ type: 'reef-hatchling', who: 'hatch', at: at2(at), yaw });
 
 const HATCHLING = Object.freeze({
   id: 'reef-hatchling', place: 'reef', noticeStill: 0.6, icon: 'sela', premise: 'reef.job.hatchling.premise', finish: 'reef.job.hatchling.finish', ending: 'reef-hatchling-home', cast: [sela(), { type: 'reef-look', who: 'look', at: { x: -4, z: 23 }, turn: -6 }], // Sela circles from the glimpse to the ending; her first view looks at her (a little to one side of the arch's pillars)
@@ -62,14 +64,14 @@ const HATCHLING = Object.freeze({
       kind: 'follow', where: { x: /** @type {{ x: number, z: number }} */ (HATCH_END).x, z: /** @type {{ x: number, z: number }} */ (HATCH_END).z, r: 1.6 }, retry: at2(R1_RETRY.follow),
       mover: { type: 'follow', path: HATCH_PATH.map(at2), hides: HATCH_HIDES.map(at2), wake: 4.5, lag: 9, speed: 1.4, actor: hatchling(HATCH_PATH[0]) },
       handoff: { sight: 'The little turtle darts out of the kelp and swims away through it, then stops and looks back at her', at: at2(HATCH_PATH[0]), sound: 'bubble', actor: { who: 'hatch', act: 'call' } },
-      beacon: { sight: 'twinkles follow the little turtle, a thin column of light over the clearing where it is heading', at: at2(HATCH_PATH[0]), shaft: at2(HATCH_END), shaftScale: 0.6 },
+      beacon: { sight: 'twinkles follow the little turtle, a thin column of light over the clearing where it is heading', at: at2(/** @type {import('../../types/jobs.js').XZ} */ (HATCH_PATH[0])), shaft: at2(/** @type {import('../../types/jobs.js').XZ} */ (HATCH_END)), shaftScale: 0.6 },
       notice: { x: HATCH_PATH[0].x, y: 1, z: HATCH_PATH[0].z }, state: 'the little turtle has calmed in the clearing', stamp: '🐾',
       kidSays: 'The little turtle swims away when I rush! I go slowly and it waits for me.',
       fx: ['shaft', 'callring'],
     },
     { // 4. it follows her slowly back to Sela, who waits under a column of light
       kind: 'lead', where: { x: SELA_HOME.x, z: SELA_HOME.z, r: 2.5 },
-      mover: { type: 'lead', start: at2(HATCH_END), home: at2(HATCH_HOME), near: 1.6, far: 6, call: 10, speed: 1.5, actor: hatchling(HATCH_END) },
+      mover: { type: 'lead', start: at2(/** @type {import('../../types/jobs.js').XZ} */ (HATCH_END)), home: at2(HATCH_HOME), near: 1.6, far: 6, call: 10, speed: 1.5, actor: hatchling(/** @type {import('../../types/jobs.js').XZ} */ (HATCH_END)) },
       handoff: { sight: 'The little turtle turns to her and waits, and far off Sela stands still under a column of light, calling', at: at2(SELA_HOME), sound: 'bubble', actor: { who: 'sela', act: 'call' } },
       beacon: { sight: 'a column of light over Sela with rings spreading from her; the little turtle swims after the cat', at: at2(SELA_HOME), shaftScale: 1.4, shaftBoost: 2, actor: { who: 'sela', act: 'look' } },
       notice: { x: SELA_HOME.x, y: 2, z: SELA_HOME.z }, state: 'the little turtle is beside Sela', stamp: '💛',
@@ -140,7 +142,7 @@ const CAMERA = Object.freeze({
 // =============================================================================================================
 // R3: the dark lanterns
 // =============================================================================================================
-const school = (at, extra = {}) => ({ type: 'reef-school', who: 'school', at: at2(at), yaw: 0, ...extra });
+const school = (/** @type {JobPoint} */ at, extra = {}) => ({ type: 'reef-school', who: 'school', at: at2(at), yaw: 0, ...extra });
 const dark = { type: 'reef-dark', who: 'dark' };
 
 // The order the lanterns light in, a different one each walk (seeded: the room's seed in a room, the place's walk count alone): four touches, no lantern twice in a row.
@@ -180,7 +182,7 @@ const R3_STEPS = [
   },
 ];
 // the order from the job seed: one of the six arrangements of the three lanterns, then its first again (a fourth touch that is never the same lantern twice running)
-const orderFor = (seed) => { const p = PERMS[(seed >>> 0) % PERMS.length]; return [...p, p[0]]; };
+const orderFor = (/** @type {number} */ seed) => { const p = PERMS[(seed >>> 0) % PERMS.length]; return [...p, p[0]]; };
 
 const LANTERNS_JOB = Object.freeze({
   id: 'reef-lanterns', place: 'reef', icon: 'lantern', premise: 'reef.job.lanterns.premise', finish: 'reef.job.lanterns.finish', ending: 'reef-parade', cast: [dark, { type: 'reef-look', who: 'look', at: at2(CAVE_GLOW), turn: -10 }], // the corals stay dark from the glimpse until the ending; her first view looks at the cave
@@ -190,6 +192,7 @@ const LANTERNS_JOB = Object.freeze({
     { x: 8, y: 4.5, z: -6, lookX: 16.8, lookY: 2.6, lookZ: -17.2 },
   ],
   steps: R3_STEPS,
+  /** @param {number} seed */
   resolve(seed) { return { ...LANTERNS_JOB, resolve: undefined, steps: R3_STEPS.map((s) => (s.kind === 'repeat' ? { ...s, order: orderFor(seed) } : s)) }; },
 });
 

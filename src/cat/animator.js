@@ -770,13 +770,13 @@ function fitLongLegs(/** @type {THREE.Object3D} */ cat) {
   const { legLift: lift, legReach: reach, hipY } = cat.userData.base;
   // Contract with pose(): it may only shrink a leg (scale.y < 1), or fold one
   // with a fold marked `crouch` (limbs.js FOLDS), when it also lowers the body.
-  const crouch = legs.some((/** @type {THREE.Object3D} */ leg) => leg.scale.y < 1 || /** @type {Record<string, { crouch?: boolean } | undefined>} */ (FOLDS)[leg.userData.fold]?.crouch);
+  const crouch = legs.some((/** @type {THREE.Object3D} */ leg) => leg.scale.y < 1 || /** @type {Record<string, { crouch?: boolean } | undefined>} */ (FOLDS)[leg.userData.fold]?.crouch) ? 1 : cat.userData.napCrouch ?? 0; // napCrouch: part-way into or out of the loaf (cat/napease.js)
   for (const child of cat.children) {
     if (legs.includes(child) || child.userData.liftY === undefined) continue;
     if (child === body || child === head) {
-      if (crouch) child.position.y -= lift; // the pose wrote these this frame
+      if (crouch) child.position.y -= lift * crouch; // the pose wrote these this frame
     } else {
-      child.position.y = child.userData.liftY - (crouch ? lift : 0);
+      child.position.y = child.userData.liftY - lift * crouch;
     }
   }
   for (const leg of legs) {
