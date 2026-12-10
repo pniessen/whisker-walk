@@ -146,7 +146,7 @@ export function wordsProblem(offences) {
   return Array.isArray(offences) && offences.length > 0 ? 'family words in the app build' : null;
 }
 
-/** The website's deploy workflow, which runs every test before it deploys. */
+/** The website's deploy workflow: it deploys only code that passed every test (in it, or on the same tree in its PR). */
 export const CI_WORKFLOW = 'deploy.yml';
 
 /**
