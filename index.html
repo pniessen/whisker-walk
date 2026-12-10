@@ -65,6 +65,7 @@
         <defs>
           <clipPath id="tileClip"><rect width="512" height="512" rx="96"/></clipPath>
           <clipPath id="torsoClip"><ellipse rx="80" ry="40"/></clipPath>
+          <clipPath id="headClip"><circle r="40"/></clipPath>
         </defs>
       
         <!-- the logo: the tile from index.html (same paths), then the word -->
@@ -102,6 +103,8 @@
           <text id="wordA" x="520" y="190" text-anchor="end">Whisker Walk</text>
           <text id="letter2" x="534" y="190" style="transform-box: fill-box; transform-origin: 50% 90%">2</text>
         </g>
+        <!-- the edition line: copied from .splash-edition once the save names it (src/splash/flat.js); blank before -->
+        <text id="splash-edition-flat" x="560" y="218" text-anchor="end" font-family="Avenir, 'Nunito', sans-serif" font-weight="700" font-size="17" letter-spacing="2" fill="#f2c14e"></text>
       
         <!-- the ground: the logo's green, far past the edges so any screen shape is filled -->
         <rect x="-4000" y="402" width="9000" height="3000" fill="#9fbf9c"/>
@@ -123,6 +126,7 @@
           <g transform="translate(-76 -86)"><g class="part p-tail"><g id="tailstripes">
             <path d="M0,0 C-34,-2 -58,-26 -50,-66" fill="none" stroke="var(--base)" stroke-width="17" stroke-linecap="round"/>
             <path d="M-24,-10 l-3,14 M-38,-24 l-14,6 M-48,-44 l-15,0" stroke="var(--stripe)" stroke-width="5" stroke-linecap="round" opacity="var(--pat)" fill="none"/>
+            <path class="lay lay-pts" pathLength="100" d="M0,0 C-34,-2 -58,-26 -50,-66" fill="none" stroke="var(--stripe)" stroke-width="17" stroke-linecap="round" stroke-dasharray="48 52" stroke-dashoffset="48"/>
           </g></g></g>
       
           <!-- far legs (a little darker) -->
@@ -131,12 +135,16 @@
             <path d="M0,0 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
             <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
             <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g>
           </g></g></g>
           </g>
           <g transform="translate(52 -66)"><g class="part p-lf p-lff"><g class="part step-a" transform="translate(-13 0)" style="filter: brightness(.82)">
             <path d="M0,0 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
             <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
             <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g>
           </g></g></g>
       
           <!-- body -->
@@ -149,6 +157,11 @@
               <g stroke="var(--stripe)" stroke-width="8" stroke-linecap="round" fill="none" opacity="var(--pat)">
                 <path d="M-52,-42 q8,16 2,30"/><path d="M-26,-42 q8,16 2,30"/><path d="M0,-42 q8,16 2,30"/><path d="M26,-42 q8,16 2,30"/>
               </g>
+              <g class="lay lay-pch">
+                <path class="pa pa1" d="M-72,-6 C-70,-30 -40,-34 -22,-26 C-8,-18 -14,2 -34,6 C-54,12 -74,8 -72,-6 Z"/>
+                <path class="pa pa2" d="M2,-44 C20,-48 44,-40 40,-26 C36,-14 14,-20 4,-24 C-4,-28 -6,-42 2,-44 Z"/>
+                <path class="pa pa1" d="M48,-34 C62,-32 70,-20 60,-12 C52,-6 40,-14 40,-24 C40,-30 44,-34 48,-34 Z"/>
+              </g>
             </g>
           </g></g>
       
@@ -157,16 +170,25 @@
             <path d="M0,0 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
             <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
             <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g>
           </g></g></g>
       
           <!-- head: the logo's face, a little smaller -->
           <g transform="translate(94 -116)"><g class="part p-head">
             <polygon points="-30,-25 -11,-51 -6,-20" fill="var(--base)"/>
             <polygon points="30,-25 11,-51 6,-20" fill="var(--base)"/>
+            <g class="lay lay-pts"><polygon points="-30,-25 -11,-51 -6,-20" fill="var(--stripe)"/><polygon points="30,-25 11,-51 6,-20" fill="var(--stripe)"/></g>
+            <g class="lay lay-pch"><polygon class="pa pa1" points="-30,-25 -11,-51 -6,-20"/><polygon class="pa pa2" points="30,-25 11,-51 6,-20"/></g>
             <polygon points="-24,-27 -13,-41 -10,-22" fill="var(--ear)"/>
             <polygon points="24,-27 13,-41 10,-22" fill="var(--ear)"/>
             <circle r="40" fill="var(--base)"/>
             <ellipse cx="0" cy="17" rx="19" ry="14" fill="var(--belly)"/>
+            <g clip-path="url(#headClip)">
+              <g class="lay lay-pts"><ellipse cx="0" cy="12" rx="27" ry="27" fill="var(--stripe)"/></g>
+              <g class="lay lay-pch"><ellipse class="pa pa1" cx="-23" cy="-9" rx="21" ry="23"/><ellipse class="pa pa2" cx="24" cy="-24" rx="12" ry="9"/></g>
+              <g class="lay lay-sox"><ellipse cx="0" cy="31" rx="13" ry="8" fill="#f8f4e8"/></g>
+            </g>
             <path d="M-14,-27 q3,8 1.4,14 M0,-30 v15 M14,-27 q-3,8 -1.4,14" fill="none" stroke="var(--stripe)" stroke-width="3.2" stroke-linecap="round"/>
             <g class="part p-blink">
               <ellipse cx="-12" cy="1" rx="6" ry="7.5" fill="var(--eye)"/><ellipse cx="12" cy="1" rx="6" ry="7.5" fill="var(--eye)"/>
@@ -186,10 +208,13 @@
             <path d="M0,0 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
             <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
             <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g>
           </g></g></g>
       
           <!-- ending 3: the tail that curls over her nose (drawn in the stand-up frame, shown once she is curled) -->
           <path id="tailcurl" pathLength="100" d="M-86,-34 C-104,-4 -70,-2 -10,-3 S98,-1 110,-22 Q116,-40 80,-42" fill="none" stroke="var(--base)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" style="filter: brightness(.9)"/>
+          <path id="tailcurlpts" class="lay lay-pts" pathLength="100" d="M-86,-34 C-104,-4 -70,-2 -10,-3 S98,-1 110,-22 Q116,-40 80,-42" fill="none" stroke="var(--stripe)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="26 74" stroke-dashoffset="26" style="filter: brightness(.9)"/>
           <path id="tailcurl2" d="M-66,4 l2,-13 M-30,3 l1,-12 M10,3 l0,-12 M50,3 l-1,-12" stroke="var(--stripe)" stroke-width="5" stroke-linecap="round" fill="none"/>
       
           <!-- ending 3: a tiny z -->
@@ -197,7 +222,10 @@
             <text class="zz z1" x="96" y="-92" font-size="28">z</text>
             <text class="zz z2" x="118" y="-112" font-size="20">z</text>
           </g>
-        </g></g></g></g></g>
+        </g></g></g></g>
+        <!-- ending 2: the paw-print puff where she lands (in the walker's frame, so it stays on the ground) -->
+        <g id="puff" fill="#f1e0c2"><ellipse cx="0" cy="-6" rx="7" ry="5.5"/><circle cx="-8" cy="-14" r="3"/><circle cx="-2.6" cy="-18" r="3"/><circle cx="2.6" cy="-18" r="3"/><circle cx="8" cy="-14" r="3"/></g>
+        </g>
       </svg>
       </div>
     </div>

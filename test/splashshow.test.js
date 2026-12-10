@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { SPLASH_KEY, LOGO_COAT, followingEnding, readSplash, writeSplash } from '../src/splash/store.js';
 import { runShow } from '../src/splash/show.js';
-import { createFlatRenderer } from '../src/splash/flat.js';
+import { createFlatRenderer, aimAtTwo, TWO_REF } from '../src/splash/flat.js';
 import { coatFromState, syncSplashCoat, installSplashCoat } from '../src/splash/coatof.js';
 import { bootSplash } from '../src/splash/boot.js';
 import { sanitizeSave } from '../src/progression.js';
@@ -288,5 +288,81 @@ describe('her cat\'s colours (what the game writes)', () => {
     const s = store(); const set = vi.spyOn(s, 'setItem');
     syncSplashCoat(s, stateFor({ cat: 'black' })); syncSplashCoat(s, stateFor({ cat: 'black' }));
     expect(set).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('every coat the builder can make (the flat coat layers)', () => {
+  const stateFor = (equipped, extra = {}) => ({ ...sanitizeSave({}), equipped: { ...sanitizeSave({}).equipped, ...equipped }, ...extra });
+  const made = (pattern, marks = 'seal') => stateFor({ custom: 'mine1' }, { customCats: [{ id: 'mine1', name: 'Pip', personality: 'keenNose', look: { coat: 'cream', marks, pattern, fur: 'short', eyes: 'gold', size: 1 } }] });
+  it('a made cat keeps her pattern, her marks colour and her eyes', () => {
+    for (const p of ['solid', 'stripes', 'points', 'patches', 'socks']) expect(coatFromState(made(p)).pattern).toBe(p);
+    expect(coatFromState(made('points'))).toMatchObject({ stripe: '#4a3b32', eye: '#d8b830' });
+  });
+  it('ready-made cats draw the way the game does: points, calico with its second colour, plain', () => {
+    expect(coatFromState(stateFor({ cat: 'siamese' })).pattern).toBe('points');
+    expect(coatFromState(stateFor({ cat: 'calico' }))).toMatchObject({ pattern: 'calico', stripe: '#d88030', patch2: '#2e2a2a' });
+    expect(coatFromState(stateFor({ cat: 'black' })).patch2).toBeUndefined();
+  });
+  it('the record keeps the new patterns and a plain second colour, and drops anything else', () => {
+    const rec = (coat) => readSplash(store({ [SPLASH_KEY]: JSON.stringify({ next: 1, style: 'flat', coat }) })).coat;
+    const base = { base: '#f0ead8', belly: '#f8f4e8', stripe: '#d88030', eye: '#4e9440' };
+    expect(rec({ ...base, pattern: 'calico', patch2: '#2e2a2a' })).toMatchObject({ pattern: 'calico', patch2: '#2e2a2a' });
+    for (const p of ['points', 'patches', 'socks']) expect(rec({ ...base, pattern: p }).pattern).toBe(p);
+    expect(rec({ ...base, pattern: 'zebra' }).pattern).toBe('solid');
+    expect(rec({ ...base, pattern: 'calico', patch2: 'url(x)' }).patch2).toBeUndefined();
+  });
+  it('the renderer picks the layers by data-pat and gives the second patch colour', () => {
+    const p = fakePage(); createFlatRenderer().start(p.host, { ending: 1, coat: { ...COAT, pattern: 'calico', patch2: '#2e2a2a' }, reducedMotion: false });
+    expect(p.stageAttrs['data-pat']).toBe('calico');
+    expect(p.stageStyle['--patch2']).toBe('#2e2a2a');
+    const q = fakePage(); createFlatRenderer().start(q.host, { ending: 1, coat: { ...COAT, pattern: 'points' }, reducedMotion: false });
+    expect(q.stageStyle['--patch2']).toBe(COAT.stripe);
+  });
+  it('the drawing has a layer for each pattern, shown by flat.css only for its own pattern', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../src/splash/flat.css', import.meta.url), 'utf8');
+    for (const k of ['lay-pts', 'lay-pch', 'lay-sox']) expect(html).toContain(k);
+    expect((html.match(/class="lay lay-sox"/g) ?? []).length).toBeGreaterThanOrEqual(5); // four paws and the chin
+    expect(css).toContain('#splash-stage .lay { display: none; }');
+    expect(css).toMatch(/data-pat="calico"\] \.pa2 \{ fill: var\(--patch2\)/);
+  });
+});
+
+describe('the edition line and the pounce on the 2 (flat)', () => {
+  it('the edition line is blank until the game names it, then follows .splash-edition', () => {
+    const p = fakePage();
+    const from = { textContent: '' }; const to = { textContent: 'x' };
+    let observed = null;
+    p.host.ownerDocument.querySelector = (sel) => (sel === '#splash .splash-edition' ? from : null);
+    p.host.ownerDocument.getElementById = ((orig) => (id) => (id === 'splash-edition-flat' ? to : orig(id)))(p.host.ownerDocument.getElementById);
+    const RealMO = globalThis.MutationObserver;
+    globalThis.MutationObserver = class { constructor(f) { this.f = f; observed = this; } observe() {} disconnect() {} };
+    try {
+      createFlatRenderer().start(p.host, { ending: 1, coat: COAT, reducedMotion: false });
+      expect(to.textContent).toBe('');
+      from.textContent = ' Canon Edition '; observed.f();
+      expect(to.textContent).toBe('Canon Edition');
+    } finally { globalThis.MutationObserver = RealMO; }
+  });
+  it('the stage carries the edition text and the puff, and the fade is 650 ms', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../src/splash/flat.css', import.meta.url), 'utf8');
+    expect(html).toContain('id="splash-edition-flat"');
+    expect(html).toContain('id="puff"');
+    expect(css).toContain('transition-duration: .65s');
+  });
+  it('aims the pounce by the measured box of the 2, and leaves it as drawn when it cannot measure', () => {
+    const set = {}; const stage = { style: { setProperty: (k, v) => { set[k] = v; } } };
+    const two = { getBBox: () => ({ x: 560, y: 150, width: 40, height: 60 }), getAttribute: () => '190' };
+    aimAtTwo(stage, { getElementById: () => two });
+    expect(set['--hx']).toBe((580 - TWO_REF.x).toFixed(1) + 'px');
+    expect(set['--hy']).toBe('0.0px'); // the baseline is where it was drawn
+    const none = {}; aimAtTwo({ style: { setProperty: (k, v) => { none[k] = v; } } }, { getElementById: () => ({ getBBox: () => { throw new Error('hidden'); } }) });
+    expect(none).toEqual({});
+  });
+  it('boot hides the old logo at once so the drawn one replaces it without a jump', () => {
+    const cls = new Set(); const doc = { getElementById: () => ({ classList: { add: (c) => cls.add(c) } }) };
+    bootSplash({ win: { location: { search: '?splash=flat' }, setTimeout: () => 1 }, doc, load: () => new Promise(() => {}) });
+    expect(cls.has('flat-pending')).toBe(true);
   });
 });

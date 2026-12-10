@@ -9,7 +9,9 @@ export const ENDINGS = 4;
 /** The logo's own cat: what a brand-new device (no cat yet) shows. */
 export const LOGO_COAT = Object.freeze({ base: '#f1e0c2', belly: '#f1e0c2', stripe: '#d8bd8f', pattern: 'solid', eye: '#1c2431' });
 
-/** @typedef {{ base: string, belly: string, stripe: string, pattern: string, eye: string }} SplashCoat */
+/** The coat patterns the flat drawing has layers for (the cat builder's five, plus the ready-made calico's two-colour patches). */
+export const PATTERNS = Object.freeze(['solid', 'stripes', 'points', 'patches', 'socks', 'calico']);
+/** @typedef {{ base: string, belly: string, stripe: string, pattern: string, eye: string, patch2?: string }} SplashCoat */
 /** @typedef {{ next: number, style: 'flat' | '3d' | null, coat: SplashCoat, known: boolean }} SplashRecord */
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -28,7 +30,9 @@ export function cleanCoat(raw) {
   if (!c) return LOGO_COAT;
   const { base, belly, stripe, pattern, eye } = c;
   if (![base, belly, stripe, eye].every((x) => typeof x === 'string' && HEX.test(x))) return LOGO_COAT;
-  return { base: /** @type {string} */ (base), belly: /** @type {string} */ (belly), stripe: /** @type {string} */ (stripe), pattern: pattern === 'stripes' ? 'stripes' : 'solid', eye: /** @type {string} */ (eye) };
+  const out = { base: /** @type {string} */ (base), belly: /** @type {string} */ (belly), stripe: /** @type {string} */ (stripe), pattern: typeof pattern === 'string' && PATTERNS.includes(pattern) ? pattern : 'solid', eye: /** @type {string} */ (eye) };
+  const p2 = c.patch2; // the calico's second patch colour; anything but a plain colour is left out
+  return typeof p2 === 'string' && HEX.test(p2) ? { ...out, patch2: p2 } : out;
 }
 
 /** @param {Pick<Storage, 'getItem'> | null | undefined} storage @returns {SplashRecord} */

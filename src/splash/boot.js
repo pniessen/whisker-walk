@@ -16,6 +16,7 @@ export function bootSplash({ win = window, doc = document, load = () => import('
   const hide = () => { if (typeof win.__splashHide === 'function') win.__splashHide(); };
   const storage = safeStorage(win);
   const record = readSplash(storage); // now: the game, a moment later, rewrites the coat, and a first launch must show the logo cat
+  doc.getElementById?.('splash')?.classList?.add('flat-pending'); // the old logo is hidden at once: the drawn one takes its place without a jump
   const inApp = !!win.webkit?.messageHandlers?.launch;
   win.setTimeout(() => {
     load().then((m) => runShow({ win, doc, storage, record, renderer: m.createFlatRenderer(), hide })).catch(hide);

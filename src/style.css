@@ -1200,7 +1200,7 @@ body.touch-mode .chat-tray {
 #splash { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center;
   justify-content: center; background: #1c2431; transition: opacity 0.6s ease; }
 #splash.hide { opacity: 0; pointer-events: none; }
-.splash-inner { text-align: center; }
+.splash-inner { text-align: center; } #splash.flat-pending .splash-inner { visibility: hidden; } /* ?splash=flat: the drawn logo (flat.css) replaces it without a jump */
 .splash-inner svg { width: min(52vw, 220px); height: auto; display: block; margin: 0 auto; }
 .splash-word { margin-top: 10px; color: #f1e0c2; font-family: Avenir, 'Nunito', sans-serif;
   font-weight: 700; font-size: 1.7rem; letter-spacing: 0.02em; }
