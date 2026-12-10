@@ -1,0 +1,20 @@
+// The living map (wave 2): one lazy chunk, fetched when the page has a moment after the world map's first picture (features.js).
+// Motion, day and night, the marks a map remembers, invitations and the region names: each its own file, composed here. They
+// reach the picture only through ctx.scene (sceneapi.js), and each switches itself off where it does not fit (a style).
+import { composeFeatures } from '../features.js';
+import { createMotion } from './motion.js';
+import { createDaylight } from './daylight.js';
+import { createMemory } from './memory.js';
+import { createInvite } from './invite.js';
+import { createRegions } from './regions.js';
+import './life.css';
+
+/** @param {import('../features.js').FeatureCtx} ctx */
+export function createLife(ctx) {
+  const all = composeFeatures([createMotion(ctx), createDaylight(ctx), createMemory(ctx), createInvite(ctx), createRegions(ctx)]);
+  return {
+    tick: all.tick, update: all.update, placed: all.placed, intents: all.intents, attach: all.attach, detach: all.detach, dispose: all.dispose,
+    /** The gate reveal: its own chunk, fetched only when there is a place to show. */
+    loadReveal: () => import('../reveal.js'),
+  };
+}
