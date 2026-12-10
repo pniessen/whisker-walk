@@ -1,5 +1,5 @@
 {
-  "total": 602,
+  "total": 601,
   "perFile": {
     "src/audio.js": 1,
     "src/awayfights.js": 3,
@@ -168,7 +168,6 @@
     "src/world/crystalgrow.js": 1,
     "src/world/crystalparts.js": 1,
     "src/world/crystalplan.js": 2,
-    "src/world/crystalseason.js": 1,
     "src/world/crystalsound.js": 1,
     "src/world/crystalstory.js": 1,
     "src/world/crystalvoice.js": 2,
