@@ -60,7 +60,7 @@ export function pauseCardFor(s, touch, _sound = /** @type {ReturnType<typeof pau
     back: mode === 'paused' && s.arrivedVia && s.backName && (!s.net || s.net.isHost?.()) ? s.backName : null, ...jobPauseProps(s), // (a job walk adds its premise)
   });
 }
-export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | null} */ (null), mode = 'ready', skip = false, oneLine = false, room = false, note = /** @type {string | null} */ (null), back = /** @type {string | null} */ (null), story = false, premise = null }) {
+export function pauseCardHtml({ welcome, touch, portrait = /** @type {string | null} */ (null), mode = 'ready', skip = false, oneLine = false, room = false, note = /** @type {string | null} */ (null), back = /** @type {string | null} */ (null), story = false, premise = /** @type {string | null} */ (null) }) {
   // TV mode with the pad as the input: the pad's words, with button pictures (src/tv/padwords.js).
   const pad = (id) => (tvState.input === 'pad' ? tvState.padLine?.(id) : null);
   const padSegs = mode !== 'ready' ? null : pad(oneLine ? 'ready.keys' : 'pad.pause.controls')?.split(' · ');
