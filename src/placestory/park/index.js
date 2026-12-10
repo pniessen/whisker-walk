@@ -13,6 +13,9 @@ import { createHerd } from './herd.js';
 import { createFlight } from './flight.js';
 import { createGuides } from './guides.js';
 import { createGlimpse, glimpseMark } from './glimpse.js';
+import { NO_MARKS } from './stage.js';
+import { parkCue } from './cue.js';
+import { cuesOn } from '../../cues.js';
 import { aimFor, createIdle, thirdAsk, cardHint, HINT, PERK_FOR, TROT_M } from './help.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -39,7 +42,9 @@ export function start(host) {
   const eye = createGlimpse(walk, host.reducedMotion);
   const idler = createIdle();
   let asks = /** @type {number[]} */ ([]);
-  let thought = 0;
+  let thought = 0, hinted = -1; // (hinted: the stage whose card line has been said; slow meows keep the count at three)
+  const cued = cuesOn(); // (?cues=1: the shared marks and ladder replace the glints, the day's glimpse and the idle help)
+  const card = (/** @type {string} */ text) => { cardHint.text = text; /** @type {{ storyCard?: { open(): void } }} */ (host.session).storyCard?.open(); cardHint.text = ''; };
   const away = daysSince(rec0.slot[0], today);
 
   function complete() {
@@ -77,16 +82,17 @@ export function start(host) {
     else if (!ss.autoTrot) ss.autoTrot = { to: { x: at.x, z: at.z }, left: TROT_M };
   }
 
+  const cueNow = { no, stage, held: /** @type {string | null} */ (null), magpie: /** @type {{ x: number, z: number } | null} */ (null) }; // parkCue's input, reused each frame
   const live = {
     ownItems: true,
-    targets: () => stage?.targets?.() ?? [],
+    targets: () => stage?.targets?.() ?? NO_MARKS,
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {At} */ p) {
       clock += dt;
       const sp = walk.player?.speed ?? 0;
       const d = dist(p, OAK);
       if (!glimpsed) { // the change of the day, seen as it happens
         glimpsed = true;
-        const mark = open && !host.resumed ? glimpseMark(no) : null;
+        const mark = open && !host.resumed && !cued ? glimpseMark(no) : null;
         if (mark) eye.start(mark); // (a short ease to the day's new thing; not under reduced motion)
         if (open) walk.haptics?.play?.('tap'); // the day's stage has appeared
         if (open && host.step() === STEP.NEST) S.pop(S.nest.eggs);
@@ -96,9 +102,9 @@ export function start(host) {
       S.update(dt, d);
       stage?.update(dt, p, sp);
       guides?.update(dt, p);
-      S.glint(stage?.targets?.() ?? [], p);
+      S.glint(cued ? NO_MARKS : stage?.targets?.() ?? NO_MARKS, p);
       hold(!!stage && d < 22);
-      help(dt, _t, p, sp);
+      if (!cued) help(dt, _t, p, sp);
       if (thought > 0) {
         thought -= dt;
         const h = S.hen.group.position;
@@ -109,6 +115,10 @@ export function start(host) {
     },
     afterCamera(/** @type {number} */ dt) { eye.afterCamera(dt, host.cat.position); },
     prompt: (/** @type {At} */ p) => stage?.prompt?.(p) ?? null,
+    cue() {
+      cueNow.no = no; cueNow.stage = stage; cueNow.held = host.holding(); cueNow.magpie = S.magpie.group.visible ? S.magpie.group.position : null;
+      return parkCue(cueNow, host.cat.position, card);
+    },
     interact() { stage?.interact?.(); },
     // Asking: a meow near the oak, the hen chinks; a second within a minute, a picture thought over her.
     meow(/** @type {At} */ p) {
@@ -117,11 +127,7 @@ export function start(host) {
       asks.push(clock);
       S.voice.chink(dist(p, OAK));
       const icon = S.icons[THOUGHT_OF[no]];
-      if (thirdAsk(asks) && HINT[no]) { // the third: one line on the story card, read once
-        cardHint.text = HINT[no];
-        /** @type {{ storyCard?: { open(): void } }} */ (host.session).storyCard?.open();
-        cardHint.text = '';
-      }
+      if (!cued && hinted !== no && thirdAsk(asks) && HINT[no]) card(HINT[(hinted = no)]); // the third: one line on the story card, once a stage (?cues=1: the ladder's, on the second)
       if (asks.length >= 2 && icon) {
         for (const o of Object.values(S.icons)) o.visible = o === icon;
         S.thought.visible = true;

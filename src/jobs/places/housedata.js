@@ -3,9 +3,9 @@
 // Read with src/world/houseplan.js (rooms, stairs, HOUSE_KITTEN_HOME) and src/world/housealive.js (the old dog's rug), and test/jobshouse.test.js, which holds the numbers to the plan's
 // own and walks every leg of Mochi's three ways. No step needs a skill: the main stair, the bedroom and the back stair are plain stairs.
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
-const list = (...pts) => Object.freeze(pts.map((p) => Object.freeze(p)));
-const sided = (route, sides) => Object.freeze(Object.assign([...route], { sides })); // a route with how far left of each point Mochi runs (0 where the way is tight)
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
+const list = (/** @type {{ x: number, z: number }[]} */ ...pts) => Object.freeze(pts.map((p) => Object.freeze(p)));
+const sided = (/** @type {readonly { x: number, z: number }[]} */ route, /** @type {number[]} */ sides) => Object.freeze(Object.assign([...route], { sides })); // a route with how far left of each point Mochi runs (0 where the way is tight)
 
 export const SPAWN = P(0, 9.5); // the hall, facing the main stair
 export const LEVEL_Y = Object.freeze({ ground: 0, upstairs: 2.4, attic: 4.2 });
@@ -17,6 +17,12 @@ export const STAIR_FOOT = P(0, 3.4);
 export const LANDING = P(0.9, -7.6); // (a little off the stair's line, so the cat does not stand on her)
 export const LANDING_WHERE = Object.freeze({ x: 0, z: -7.2, r: 1.8 });
 export const ROUTE_STAIR = sided(list(P(0, 3.4), P(0.9, -7.6)), [0.6, 0]);
+// When the job is noticed she trots to MEET_GAP metres in front of the cat, on the way to `to` (the stair foot), so the cat's own camera sees her mew there.
+export const MEET_GAP = 1.6;
+export function meetSpot(/** @type {{ x: number, z: number }} */ cat, /** @type {{ x: number, z: number }} */ to) {
+  const dx = to.x - cat.x, dz = to.z - cat.z, d = Math.hypot(dx, dz);
+  return d < MEET_GAP ? { x: to.x, z: to.z } : { x: cat.x + (dx / d) * MEET_GAP, z: cat.z + (dz / d) * MEET_GAP };
+}
 
 // STEP 2: across the bedroom and up the back stair to the attic (the old toys by the north wall); Mochi runs the way and waits there.
 export const ATTIC_WHERE = Object.freeze({ x: -17, z: -13.4, y: LEVEL_Y.attic, r: 2 });
@@ -39,7 +45,7 @@ export const SNEAK_RETRY = P(2.4, 8.2); // the hall's east side: out of his reac
 export const DELIVER = Object.freeze({ x: 8, z: 8.5, r: 1.5 });
 export const ROUTE_LEAD = Object.freeze({ far: 6, near: 3.5, speed: 2.3, side: 0.6, look: 0.8 }); // Mochi waits when the cat is further behind than far, and goes on within near
 // Where Mochi runs for leg `i` of a route: the waypoint, a little to the left of her way (so she is not on the camera's line behind the cat). The last point is her own spot, exact.
-export function routeTarget(route, i) {
+export function routeTarget(/** @type {readonly import('../../types/jobs.js').JobPoint[] & { sides?: readonly number[] }} */ route, /** @type {number} */ i) {
   const p = route[i], side = route.sides?.[i] ?? ROUTE_LEAD.side;
   if (i === route.length - 1 || side === 0) return p;
   const a = i === 0 ? route[0] : route[i - 1], dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz);

@@ -4,13 +4,20 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { globSync, readFileSync } from 'node:fs';
 import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
-import { stopHtml, barHtml, cardHtml, listHtml } from '../src/worldwalk/views.js';
-import { LINES } from '../src/worldwalk/words.js';
+import { stopHtml, barHtml, listHtml } from '../src/worldwalk/views.js';
+import * as cards from '../src/worldwalk/card.js';
+import { cardHtml, lockedStopHtml, shownLocks, LOCK_NEAR } from '../src/worldwalk/card.js';
+import { createWalkMap } from '../src/worldwalk/index.js';
+import { escapeHtml } from '../src/escapehtml.js';
+import { LINES as MAP_LINES } from '../src/worldwalk/words.js';
+import { CARD_LINES } from '../src/worldwalk/cardwords.js';
 import { phrase } from '../src/clanphrases.js';
-import { walkMapOn, createWalkMapDoor } from '../src/ui/walkmaphook.js';
+import { walkMapOn, walkMapLocks, walkMapListFirst, createWalkMapDoor } from '../src/ui/walkmaphook.js';
 import { memoryStorage } from '../src/safestorage.js';
 import { createSettings } from '../src/settings.js';
 import { withOffWords, bannedLeaks } from './helpers/offwords.js';
+
+const LINES = { ...MAP_LINES, ...CARD_LINES };
 
 const fresh = () => ({
   edition: 'canon', points: 0, area: 'park', walks: { neighborhood: 6, park: 3, docks: 1, woods: 0, seaside: 0, den: 0 },
@@ -176,6 +183,194 @@ describe('opening the map', () => {
     const attach = src.slice(src.indexOf('attach(/** @type {Element} */ host)'), src.indexOf('/** The sheet was drawn over'));
     expect(attach.length).toBeGreaterThan(200);
     expect(attach).not.toMatch(/showCard\(/);
-    expect(src.match(/showCard\(/g)?.length).toBe(4); // the definition, arrival, a tap where she stands, the list
+    expect(src.match(/showCard\(/g)?.length).toBe(3); // the definition, arrival, a visit (a tap on a place or a list row)
+  });
+});
+
+describe('the locked-place look trial (?maplocks=)', () => {
+  const m = walkMapModel(rich(), CATALOG);
+  const shut = m.stops.filter((s) => !s.open), next = m.stops.find((s) => s.upNext);
+  const here = { x: m.stops.find((s) => s.selected).x, z: m.stops.find((s) => s.selected).z };
+  it('all (the default) is today\'s output, byte for byte', () => {
+    const park = m.stops.find((s) => s.id === 'park');
+    expect(stopHtml(park)).toBe('<button type="button" class="wwm-stop here" data-wwm-stop="park" aria-label="'
+      + `${park.name}. ${phrase('wwm.today')}"><span class="wwm-pin" aria-hidden="true" style="--wwm-flag:${park.color}">🐾</span><span class="wwm-name" aria-hidden="true">${park.name}</span></button>`);
+    for (const s of m.stops) expect(lockedStopHtml(s, 'all', shownLocks(m, 'all', here.x, here.z))).toBe(stopHtml(s));
+    expect(stopHtml(shut[0])).toContain('🔒');
+    expect(stopHtml(shut[0])).toContain(shut[0].name);
+  });
+  it('next names only the next place; the other shut ones say Locked on the map but keep their name for a screen reader', () => {
+    expect(next).toBeTruthy(); // (the model marks the one place markNext picked; with paws to spare it can be a free, open one)
+    const upNext = { ...shut[0], upNext: true };
+    expect(lockedStopHtml(upNext, 'next')).toBe(stopHtml(upNext));
+    const other = shut.find((s) => !s.upNext);
+    const html = lockedStopHtml(other, 'next');
+    expect(html).toContain(`<span class="wwm-name" aria-hidden="true">${phrase('wwm.locked')}</span>`);
+    expect(html).toContain(`aria-label="${other.name}. ${phrase('wwm.locked')}"`);
+    expect(html).toContain('🔒');
+    for (const s of m.stops.filter((x) => x.open)) expect(lockedStopHtml(s, 'next')).toBe(stopHtml(s));
+  });
+  it('hidden draws a shut place only near the cat, and never hides an open one', () => {
+    const far = shut.find((s) => Math.hypot(s.x - here.x, s.z - here.z) > LOCK_NEAR);
+    expect(far).toBeTruthy();
+    const shown = shownLocks(m, 'hidden', here.x, here.z);
+    expect(shown.has(far.id)).toBe(false);
+    expect(lockedStopHtml(far, 'hidden', shown)).toBe('');
+    const set = shownLocks(m, 'hidden', far.x, far.z);
+    expect(set.has(far.id)).toBe(true);
+    expect(lockedStopHtml(far, 'hidden', set)).toBe(stopHtml(far));
+    for (const s of m.stops.filter((x) => x.open)) expect(lockedStopHtml(s, 'hidden', shown)).toBe(stopHtml(s));
+    expect(shownLocks(m, 'all', here.x, here.z).size).toBe(shut.length);
+  });
+  it('the list stays honest in every look: every place, shut ones with a lock', () => {
+    const html = listHtml(m);
+    for (const s of m.stops) expect(html).toContain(escapeHtml(s.name));
+    expect(html.match(/🔒/g).length).toBe(shut.length);
+  });
+  it('the address reads into a per-device setting; anything else is all', () => {
+    const settings = createSettings(memoryStorage());
+    expect(walkMapLocks('', settings)).toBe('all');
+    expect(walkMapLocks('?maplocks=next', settings)).toBe('next');
+    expect(walkMapLocks('', settings)).toBe('next');
+    expect(walkMapLocks('?a=1&maplocks=hidden', settings)).toBe('hidden');
+    expect(walkMapLocks('?maplocks=bogus', settings)).toBe('hidden');
+    expect(walkMapLocks('?maplocks=all', settings)).toBe('all');
+    settings.set('mapLocks', 'nonsense');
+    expect(settings.get('mapLocks')).toBe('all');
+  });
+  it('the map on screen draws a far shut place, and its gate, once the cat is near it (hidden)', async () => {
+    const el = () => {
+      const parts = new Map();
+      return {
+        innerHTML: '', textContent: '', className: '', childElementCount: 0, classList: { add() {}, toggle() {} }, setAttribute() {}, remove() {}, prepend() {},
+        querySelector(sel) { if (!parts.has(sel)) parts.set(sel, el()); return parts.get(sel); },
+        querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, getBoundingClientRect: () => ({ width: 800, height: 600 }),
+      };
+    };
+    let root = null, frame = null;
+    const gates = [];
+    const scene = {
+      canvas: { addEventListener() {}, remove() {} }, cam: { panned: false, pan: { x: 0, z: 0 }, setReduced() {} }, camera: { updateMatrixWorld() {} },
+      setModel() {}, resize() {}, putCat() {}, follow() {}, step: () => false, render() {}, anchor: () => null, project: () => null,
+      showGatesOf: (ids) => gates.push(ids), dispose() {},
+    };
+    const map = createWalkMap({
+      state: rich(), catalog: CATALOG, locks: () => 'hidden', createScene: () => scene, features: { loaders: [] }, cards: async () => cards,
+      raf: (cb) => { frame = cb; return 1; }, caf() {}, doc: { createElement: () => (root = el()), addEventListener() {}, removeEventListener() {} },
+    });
+    map.attach({ replaceChildren() {} });
+    await new Promise((r) => setTimeout(r, 0)); // (the trial's chunk)
+    const far = map.model.stops.filter((s) => !s.open).find((s) => Math.hypot(s.x - map.walker.x, s.z - map.walker.z) > LOCK_NEAR);
+    const drawn = () => root.querySelector('.wwm-stops').innerHTML.includes(`data-wwm-stop="${far.id}"`);
+    frame(16);
+    expect(drawn()).toBe(false);
+    expect(gates.at(-1).has(far.id)).toBe(false);
+    Object.defineProperties(map.walker, { x: { get: () => far.x }, z: { get: () => far.z } });
+    frame(32);
+    expect(drawn()).toBe(true);
+    expect(gates.at(-1).has(far.id)).toBe(true);
+    map.dispose();
+  });
+  describe('the hidden trial keeps the focus and allocates nothing', () => {
+    /** A fake page: the stops' innerHTML is parsed into buttons, focus() sets activeElement, and the root has the focusin listener. */
+    const page = () => {
+      const listeners = {}, attrs = new Set();
+      const doc = { activeElement: null, body: { classList: { contains: (c) => c === 'pad-focus' } }, addEventListener() {}, removeEventListener() {} };
+      const button = (id) => ({ id, style: {}, focus() { doc.activeElement = this; let stopped = false; const ev = { target: this, stopPropagation() { stopped = true; } }; for (const f of stops.hear) f(ev); if (!stopped) listeners.focusin?.(ev); }, closest() { return this; }, getAttribute: (n) => (n === 'data-wwm-stop' ? id : null), matches: () => true, setAttribute() {}, querySelector: () => null });
+      const stops = { _html: '', buttons: [], hear: new Set(), childElementCount: 0, querySelectorAll: () => stops.buttons, addEventListener(t, f) { stops.hear.add(f); }, removeEventListener(t, f) { stops.hear.delete(f); } };
+      Object.defineProperty(stops, 'innerHTML', { get: () => stops._html, set(h) { stops._html = h; doc.activeElement = null; stops.buttons = [...h.matchAll(/data-wwm-stop="([^"]+)"/g)].map((m) => button(m[1])); stops.childElementCount = stops.buttons.length; } });
+      stops.querySelector = (sel) => stops.buttons.find((b) => sel.includes(`"${b.id}"`)) ?? null;
+      const el = () => ({ innerHTML: '', textContent: '', className: '', childElementCount: 0, classList: { add() {}, toggle() {} }, setAttribute() {}, remove() {}, prepend() {}, querySelector: () => el(), querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, getBoundingClientRect: () => ({ width: 800, height: 600 }) });
+      const root = { ...el(), setAttribute: (n) => attrs.add(n), removeAttribute: (n) => attrs.delete(n), hasAttribute: (n) => attrs.has(n), addEventListener: (t, f) => { listeners[t] = f; },
+        querySelector: (sel) => (sel === '.wwm-stops' ? stops : el()) };
+      doc.createElement = () => root;
+      return { doc, stops };
+    };
+    const open = async (lockMode) => {
+      globalThis.CSS ??= { escape: (s) => s }; // (node has none)
+      const p = page();
+      let frame = null;
+      const scene = { canvas: { addEventListener() {}, remove() {} }, cam: { panned: false, pan: { x: 0, z: 0 }, setReduced() {} }, camera: { updateMatrixWorld() {} }, setModel() {}, resize() {}, putCat() {}, follow() {}, step: () => false, render() {}, anchor: () => null, project: () => null, showGatesOf() {}, dispose() {} };
+      const map = createWalkMap({ state: rich(), catalog: CATALOG, locks: () => lockMode, createScene: () => scene, features: { loaders: [] }, cards: async () => cards, raf: (cb) => { frame = cb; return 1; }, caf() {}, doc: p.doc });
+      map.attach({ replaceChildren() {} });
+      await new Promise((r) => setTimeout(r, 0));
+      return { ...p, map, frame: (t) => frame(t) };
+    };
+    const nearOf = (map) => map.model.stops.filter((s) => !s.open).find((s) => Math.hypot(s.x - map.walker.x, s.z - map.walker.z) > LOCK_NEAR);
+    it('the focused place keeps the focus when a shut place comes into view, and the cat is not sent again', async () => {
+      const t = await open('hidden');
+      const shut = nearOf(t.map);
+      t.frame(16);
+      const focusId = t.map.model.stops.find((s) => s.open).id;
+      const walk = vi.spyOn(t.map.walker, 'walk');
+      t.stops.buttons.find((b) => b.id === focusId).focus();
+      walk.mockClear();
+      const was = t.doc.activeElement;
+      Object.defineProperties(t.map.walker, { x: { get: () => shut.x }, z: { get: () => shut.z } });
+      t.frame(32);
+      expect(t.stops.innerHTML).toContain(`data-wwm-stop="${shut.id}"`);
+      expect(t.doc.activeElement).not.toBe(was); // (a new button)
+      expect(t.doc.activeElement.id).toBe(focusId);
+      expect(walk).not.toHaveBeenCalled();
+      t.map.dispose();
+    });
+    it('without the trial a redraw is not asked of the frame, and the focus is untouched', async () => {
+      const t = await open('all');
+      const before = t.stops.innerHTML;
+      t.frame(16); t.frame(32);
+      expect(t.stops.innerHTML).toBe(before);
+      t.map.dispose();
+    });
+    it('locksMoved allocates nothing while nothing moved, and says so when the near set changes', async () => {
+      const t = await open('hidden');
+      const { map } = t;
+      const shut = nearOf(map);
+      const at = { x: map.walker.x, z: map.walker.z };
+      t.frame(16);
+      expect(cards.locksMoved(t.stops, map.model, at)).toBe(false);
+      const RealSet = globalThis.Set, join = vi.spyOn(Array.prototype, 'join'), made = [];
+      globalThis.Set = new Proxy(RealSet, { construct(...a) { made.push(1); return Reflect.construct(...a); } });
+      try { for (let i = 0; i < 500; i++) cards.locksMoved(t.stops, map.model, at); } finally { globalThis.Set = RealSet; }
+      expect(made.length).toBe(0);
+      expect(join).not.toHaveBeenCalled();
+      join.mockRestore();
+      expect(cards.locksMoved(t.stops, map.model, { x: shut.x, z: shut.z })).toBe(true);
+      map.dispose();
+    });
+  });
+  it('the switch has its editions line and the controller passes it to the map', () => {
+    const e = JSON.parse(readFileSync('features/editions.json', 'utf8'));
+    const line = e.entries.find((f) => f.id === 'map-locks');
+    expect(line.switches).toEqual(['?maplocks']);
+  });
+});
+
+describe('list-first trial (?maplist=first)', () => {
+  it('reads only the address, and only "first"', () => {
+    expect(walkMapListFirst('')).toBe(false);
+    expect(walkMapListFirst('?maplist=first')).toBe(true);
+    expect(walkMapListFirst('?map=new&maplist=first')).toBe(true);
+    expect(walkMapListFirst('?maplist=no')).toBe(false);
+  });
+  it('off: the list is today\'s, byte for byte', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    expect(listHtml(m, { first: false })).toBe(listHtml(m));
+    expect(listHtml(m)).not.toContain('wwm-lastplace');
+  });
+  it('on: today\'s place is the first row and a big button goes straight back to it, through the same Go button', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    const html = listHtml(m, { first: true });
+    expect(html).toMatch(/class="wwm-lastplace" data-dr-place="park"/);
+    expect(html).toContain(phrase('wwm.lastplace'));
+    expect(html.indexOf('wwm-row here')).toBeLessThan(html.indexOf('wwm-row"'));
+    expect((html.match(/<li>/g) ?? []).length).toBe(m.stops.length);
+  });
+  it('the bar calls the list button Map while the list is up, in the trial only', () => {
+    expect(barHtml({ listOpen: true, hasScene: true, listFirst: true })).toContain(phrase('wwm.map'));
+    expect(barHtml({ listOpen: true, hasScene: true })).toContain(phrase('wwm.list'));
+    expect(barHtml({ listOpen: false, hasScene: true, listFirst: true })).toContain(phrase('wwm.list'));
+  });
+  it('the sheet opens on the list once, when the trial is on', () => {
+    expect(readFileSync('src/worldwalk/index.js', 'utf8')).toMatch(/if \(listFirst && !firstShown\) \{ firstShown = true; setList\(true\); \}/);
   });
 });

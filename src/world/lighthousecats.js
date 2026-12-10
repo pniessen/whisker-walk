@@ -12,6 +12,7 @@ import { words } from '../wordset.js';
 import { bus } from '../events.js';
 import { KEEPER_DOOR, KEEPER_PACE, KITTEN_SPOTS } from './lighthouseplan.js';
 import { noteFinish } from '../jobs/jobsave.js';
+import { cuesOn } from '../cues.js';
 
 // =============================================================================
 // THE KEEPER'S CAT AND HER KITTEN (milestone 3: the kitten job). Made once a walk by world/lighthouselife.js;
@@ -65,7 +66,7 @@ const PRINT = Object.freeze({ every: 1.3, reach: /** @type {number} */ (16), sto
 /** @typedef {{ ground: Ground, colliders?: Collider[], waters?: Water[], reach?: number, stop?: number }} TrailOpts */
 
 /** @typedef {{ x: number, y: number, z: number }} Pos */
-/** @typedef {{ scene: import('three').Object3D, ground: Ground, colliders?: Collider[], waters?: Water[], sound?: { purr: () => void, mew: () => void } | null, log?: { count: (k: string) => number, awardOnce: (a: string, k: string, p: string) => number } | null, progression?: { state?: object, addPoints?: (n: number) => unknown, recordSighting?: (k: string) => void } | null, roomSeed?: unknown, visits?: number, reducedMotion?: boolean, jobActive?: boolean }} CatsCtx */
+/** @typedef {{ scene: import('three').Object3D, ground: Ground, colliders?: Collider[], waters?: Water[], sound?: { purr: () => void, mew: () => void } | null, log?: { count: (k: string) => number, awardOnce: (a: string, k: string, p: string) => number } | null, progression?: { state?: object, addPoints?: (n: number) => unknown, recordSighting?: (k: string) => void } | null, roomSeed?: unknown, visits?: number, reducedMotion?: boolean, jobActive?: boolean, audio?: unknown }} CatsCtx */
 
 // Which of the three places (0, 1, 2) the kitten hides in. Pure: the seed or the walk count and the salt.
 export function kittenSpotIndex(/** @type {unknown} */ roomSeed, visits = 0) {
@@ -130,6 +131,12 @@ const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit
 // ctx: { scene, ground, colliders, waters, sound, log, progression, roomSeed, visits, reducedMotion }.
 export function createKeeperCats(/** @type {CatsCtx} */ ctx) {
   const { scene, ground, sound, log, progression, reducedMotion = false } = ctx;
+  // ?cues=1 (lighthousecues.js, fetched only then: a lazy chunk of its own); with it off nothing of this exists. Until it has loaded the errand is as it is today.
+  let cue = /** @type {ReturnType<typeof import('./lighthousecues.js').createKeeperCues> | null} */ (null);
+  let cm = /** @type {typeof import('./lighthousecues.js') | null} */ (null);
+  const wantCues = cuesOn();
+  if (wantCues) void import('./lighthousecues.js').then((mod) => { if (disposed) return; cm = mod; cue = mod.createKeeperCues({ scene, ground, audio: ctx.audio ?? null, reducedMotion }); });
+  let runAt = -1; let wait = 0; // the cue offer's run to the gate (the walk second it began), and how far she has gone to wait at the door (0..1)
   const colliders = ctx.colliders ?? [];
   const waters = ctx.waters ?? [];
   const index = kittenSpotIndex(ctx.roomSeed, ctx.visits ?? 0);
@@ -166,6 +173,26 @@ export function createKeeperCats(/** @type {CatsCtx} */ ctx) {
   if (!done0) {
     const pts = trailPrints(spot, { ground, colliders, waters });
     if (pts.length) { trail = withLocalUuids('lighthouse-prints', () => printsMesh(pts, ground)); /** @type {NonNullable<typeof trail>} */ (trail).visible = state !== 'quiet'; scene.add(/** @type {NonNullable<typeof trail>} */ (trail)); }
+  }
+
+  const pose = { x: 0, z: 0, walking: false, speed: 0, yaw: 0 }, here = { x: 0, z: 0 }, ahead = { x: 0, z: 0 }; // the cue pose and the run's two points, filled anew each frame
+  const posed = (/** @type {number} */ x, /** @type {number} */ z, /** @type {boolean} */ walking, /** @type {number} */ speed, /** @type {number} */ yaw) => { pose.x = x; pose.z = z; pose.walking = walking; pose.speed = speed; pose.yaw = yaw; return pose; };
+  // ?cues=1: the keeper's cat acts out the want. On the offer she runs from her pacing spot to the gate and back (once); while the kitten follows she waits at the open door, facing the cat.
+  function cueMother(/** @type {number} */ dt, /** @type {{ x: number, z: number, walking: boolean, yaw: number, speed?: number }} */ m, /** @type {{ x: number, z: number }} */ catPos) {
+    if (!cm) return m;
+    wait = Math.min(1, Math.max(0, wait + (state === 'following' ? 1 : -1) * (dt > 0 ? dt : 0) / 1.5));
+    if (runAt >= 0 && state === 'hidden') {
+      const u = (t - runAt) / cm.RUN_SECONDS;
+      if (u < 1) {
+        const k = cm.runK(u); cm.runPoint(m, k, here); cm.runPoint(m, Math.min(1, Math.max(0, k + (u < 0.5 ? 0.02 : -0.02))), ahead);
+        return posed(here.x, here.z, true, cm.RUN_SPEED, YAW(ahead.x - here.x, ahead.z - here.z));
+      }
+      runAt = -1;
+    }
+    if (wait <= 0) return m;
+    const e = wait * wait * (3 - 2 * wait);
+    const x = m.x + (cm.WAIT.x - m.x) * e; const z = m.z + (cm.WAIT.z - m.z) * e;
+    return posed(x, z, wait < 1, PACE.speed, wait < 1 ? YAW(cm.WAIT.x - m.x, cm.WAIT.z - m.z) : YAW(catPos.x - x, catPos.z - z));
   }
 
   function motherAt(/** @type {number} */ time) {
@@ -258,14 +285,14 @@ export function createKeeperCats(/** @type {CatsCtx} */ ctx) {
       say('lighthouse-kitten-found', phrase('lighthouse.kitten.found'));
       return 'found';
     },
-    update(/** @type {number} */ dt, /** @type {Pos} */ catPos, session = /** @type {unknown} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {Pos} */ catPos, session = /** @type {unknown} */ (null), camera = /** @type {import('three').Camera | null} */ (null)) {
       if (disposed) return;
       gate.see(session);
       t += dt > 0 ? dt : 0;
       const far = (/** @type {import('three').Object3D} */ o) => Math.hypot(catPos.x - o.position.x, catPos.z - o.position.z) > SHOW_R;
 
       // the keeper's cat: a loop of walk seconds on the porch (a place job that has adopted her, userData.jobHeld, places and turns her and says how fast she walks)
-      const m = motherAt(t);
+      const m = /** @type {{ x: number, z: number, walking: boolean, yaw: number, speed?: number }} */ (cue && !mother.userData.jobHeld ? cueMother(dt, motherAt(t), catPos) : motherAt(t));
       if (mother.userData.jobHeld) {
         const sp = mother.userData.jobSpeed || 0;
         animateCat(mother, sp ? 'follow' : 'requestPet', t, sp, reducedMotion);
@@ -273,10 +300,11 @@ export function createKeeperCats(/** @type {CatsCtx} */ ctx) {
         mother.position.set(m.x, y0(m.x, m.z), m.z);
         mother.rotation.y = m.yaw;
         mother.visible = !far(mother);
-        if (mother.visible) animateCat(mother, m.walking ? 'follow' : 'requestPet', t, m.walking ? PACE.speed : 0, reducedMotion);
+        if (mother.visible) animateCat(mother, m.walking ? 'follow' : 'requestPet', t, m.walking ? m.speed ?? PACE.speed : 0, reducedMotion);
       }
       if (!offered && state === 'hidden' && gate.free() && Math.hypot(catPos.x - mother.position.x, catPos.z - mother.position.z) < OFFER_R) {
         offered = true;
+        if (wantCues) runAt = t; // ?cues=1: she runs to the gate and back, so the want is acted out
         say('lighthouse-kitten-offer', phrase('lighthouse.kitten.offer', words().OUTSIDE_WORDS.house));
       }
 
@@ -285,7 +313,7 @@ export function createKeeperCats(/** @type {CatsCtx} */ ctx) {
         kitten.visible = d < SHOW_R;
         if (d < HEAR_R && t >= mewAt && gate.free()) {
           mewAt = t + MEW_EVERY;
-          sound?.mew();
+          if (cue) cue.mew(kitten.position); else sound?.mew(); // ?cues=1: from where it is
           if (!heard) { heard = true; say('lighthouse-kitten-hear', phrase('lighthouse.kitten.hear')); }
         }
         if (d < 8) kitten.rotation.y = YAW(catPos.x - kitten.position.x, catPos.z - kitten.position.z);
@@ -330,11 +358,13 @@ export function createKeeperCats(/** @type {CatsCtx} */ ctx) {
         animateCat(kitten, moving ? 'follow' : 'requestPet', t, moving ? 3 : 0, reducedMotion);
         if (tumbleLeft <= 0 || !moving) { state = 'home'; kitten.visible = false; }
       }
+      cue?.update(dt, state === 'following', state === 'following' || state === 'tumbling' || state === 'home', catPos, camera);
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       scene.remove(mother, kitten);
+      cue?.dispose();
       if (trail) { scene.remove(trail); trail.geometry.dispose(); trail.material.dispose(); }
       for (const c of [mother, kitten]) c.traverse((/** @type {import('three').Mesh} */ o) => { o.geometry?.dispose(); for (const mt of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) mt.dispose(); });
     },

@@ -48,19 +48,19 @@ export const PLAIN_WARM = Object.freeze(WINDOW_CELLS.map((c, i) => (c.light === 
 // sitting cat's now (cats were only ~7% of lit windows).
 const LIT_PICK = Object.freeze([0, 0, 1, 1, 2, 2, 10, 10, 3, 3, 3, 4, 4, 5, 5, 6, 9, 7, 7, 8]);
 
-const rgbOf = (hex, k = 1) => [((hex >> 16) & 255) * k, ((hex >> 8) & 255) * k, (hex & 255) * k];
-const mix = (a, c, t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t];
-const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+const rgbOf = (/** @type {number} */ hex, k = 1) => [((hex >> 16) & 255) * k, ((hex >> 8) & 255) * k, (hex & 255) * k];
+const mix = (/** @type {number[]} */ a, /** @type {number[]} */ c, /** @type {number} */ t) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t];
+const smooth = (/** @type {number} */ e0, /** @type {number} */ e1, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
 // The shapes, in pixels from the sill (y up), each a test (x, y) -> inside.
-const inEllipse = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
-const inTri = (x, y, [ax, ay], [bx, by], [qx, qy]) => {
+const inEllipse = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ rx, /** @type {number} */ ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+const inTri = (/** @type {number} */ x, /** @type {number} */ y, /** @type {[number, number]} */ [ax, ay], /** @type {[number, number]} */ [bx, by], /** @type {[number, number]} */ [qx, qy]) => {
   const d1 = (x - bx) * (ay - by) - (ax - bx) * (y - by);
   const d2 = (x - qx) * (by - qy) - (bx - qx) * (y - qy);
   const d3 = (x - ax) * (qy - ay) - (qx - ax) * (y - ay);
   return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
 };
-const inCapsule = (x, y, ax, ay, bx, by, r) => {
+const inCapsule = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ ax, /** @type {number} */ ay, /** @type {number} */ bx, /** @type {number} */ by, /** @type {number} */ r) => {
   const dx = bx - ax;
   const dy = by - ay;
   const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
@@ -76,24 +76,24 @@ const FLOWERS = Object.freeze([[-2.6, 8.2, 0.95], [-0.4, 9.9, 1.0], [2.4, 10.2, 
 const SHAPES = {
   // sitting on the sill looking out, seen from the front: body, head, two ears
   // well apart, the tail curled round to one side
-  sit: (x, y) => y >= 0 && (inEllipse(x, y, 0, 3.9, 3.7, 4.2) || inEllipse(x, y, 0, 9.3, 2.8, 2.5)
+  sit: (/** @type {number} */ x, /** @type {number} */ y) => y >= 0 && (inEllipse(x, y, 0, 3.9, 3.7, 4.2) || inEllipse(x, y, 0, 9.3, 2.8, 2.5)
     || inTri(x, y, [-2.9, 9.9], [-2.6, 13.8], [-0.6, 11.4]) || inTri(x, y, [0.6, 11.4], [2.6, 13.8], [2.9, 9.9])
     || inCapsule(x, y, 2.0, 0.8, 5.6, 0.8, 0.8) || inCapsule(x, y, 5.6, 0.8, 6.4, 2.4, 0.75)),
   // lying in a loaf, facing left: a low body, the head at its front, two ears, the tail's tip curled up
-  loaf: (x, y) => y >= 0 && (inEllipse(x, y, 0, 2.6, 5.4, 3.4) || inEllipse(x, y, -4.0, 5.0, 2.5, 2.3)
+  loaf: (/** @type {number} */ x, /** @type {number} */ y) => y >= 0 && (inEllipse(x, y, 0, 2.6, 5.4, 3.4) || inEllipse(x, y, -4.0, 5.0, 2.5, 2.3)
     || inTri(x, y, [-7.0, 5.4], [-6.8, 9.3], [-4.9, 6.9]) || inTri(x, y, [-3.2, 6.9], [-1.4, 9.3], [-1.0, 5.2])
     || inCapsule(x, y, 4.6, 0.9, 6.6, 2.8, 0.8)),
   // a pot plant: the pot and its rim, a round crown of leaves, no pointed ones
-  plant: (x, y) => potOf(x, y) || leafOf(x, y) || flowerOf(x, y),
+  plant: (/** @type {number} */ x, /** @type {number} */ y) => potOf(x, y) || leafOf(x, y) || flowerOf(x, y),
 };
-const potOf = (x, y) => y >= 0 && ((y <= 4 && Math.abs(x) <= 2.0 + 0.2 * y) || (y > 3.6 && y <= 4.6 && Math.abs(x) <= 3.0));
-const leafOf = (x, y) => CROWN.some(([cx, cy, rx, ry]) => inEllipse(x, y, cx, cy, rx, ry));
-const flowerOf = (x, y) => FLOWERS.some(([cx, cy, r]) => Math.hypot(x - cx, y - cy) <= r);
+const potOf = (/** @type {number} */ x, /** @type {number} */ y) => y >= 0 && ((y <= 4 && Math.abs(x) <= 2.0 + 0.2 * y) || (y > 3.6 && y <= 4.6 && Math.abs(x) <= 3.0));
+const leafOf = (/** @type {number} */ x, /** @type {number} */ y) => CROWN.some(([cx, cy, rx, ry]) => inEllipse(x, y, cx, cy, rx, ry));
+const flowerOf = (/** @type {number} */ x, /** @type {number} */ y) => FLOWERS.some(([cx, cy, r]) => Math.hypot(x - cx, y - cy) <= r);
 const LEAF = rgbOf(0x141a10); // backlit leaves: dark, a little green
 const POT = rgbOf(0x3a1d14); // backlit terracotta
 const FLOWER = rgbOf(0x7a2228); // the flower heads: a deep red that still reads against the light
 // The plant's colour over pixel (px, py) (as cover()), flowers over leaves over the pot: [rgb, how much]
-function plantCover(px, py, ox, scale) {
+function plantCover(/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ ox, /** @type {number} */ scale) {
   const sum = [0, 0, 0];
   let n = 0;
   for (let j = 0; j < 4; j++) {
@@ -110,7 +110,7 @@ function plantCover(px, py, ox, scale) {
 }
 const SHADOW = rgbOf(0x1c1511); // a backlit cat: dark against the light
 // how much of pixel (px, py) the shape at (ox, 0), `scale` times its size, covers (4 x 4 samples)
-function cover(shape, px, py, ox, scale) {
+function cover(/** @type {(x: number, y: number) => boolean} */ shape, /** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ ox, /** @type {number} */ scale) {
   let n = 0;
   for (let j = 0; j < 4; j++) {
     for (let i = 0; i < 4; i++) {
@@ -126,9 +126,9 @@ const PLACE = Object.freeze({ sit: { ox: 11, scale: 1.2 }, loaf: { ox: 17.5, sca
 // The frame is 3 px, the glazing bars 2 px; cats and the plant stand in a sash
 // window (a meeting rail high up, no middle bar) so the lower pane is big.
 const FRAME_PX = 3;
-function cellPixel(cell, x, y) {
+function cellPixel(/** @type {number} */ cell, /** @type {number} */ x, /** @type {number} */ y) {
   const c = WINDOW_CELLS[cell];
-  const frame = rgbOf(WINDOW_FRAMES[c.frame]);
+  const frame = rgbOf(WINDOW_FRAMES[/** @type {'white' | 'dark'} */ (c.frame)]);
   const sash = c.kind === 'cat' || c.kind === 'plant';
   const lo = FRAME_PX;
   const hi = CELL_PX - 1 - FRAME_PX;
@@ -149,24 +149,24 @@ function cellPixel(cell, x, y) {
     const t = smooth(w + 0.02, w - 0.02, d);
     if (t > 0) {
       const fold = 0.8 + 0.2 * Math.sin((u < 0.5 ? u : 1 - u) * 60) ** 2;
-      rgb = mix(rgb, rgbOf(c.cloth, fold), t);
+      rgb = mix(rgb, rgbOf(/** @type {number} */ (c.cloth), fold), t);
     }
   } else if (c.kind === 'closed') {
     const fold = 0.78 + 0.22 * Math.sin(u * 40) ** 2;
-    rgb = mix(rgb, rgbOf(c.cloth, fold * (0.9 + 0.1 * v)), 0.92);
+    rgb = mix(rgb, rgbOf(/** @type {number} */ (c.cloth), fold * (0.9 + 0.1 * v)), 0.92);
   } else if (c.kind === 'blind') {
     // a roller blind down to just under the bars' middle, its hem darker, a cord with a ring
     const hem = 0.6;
-    if (v >= hem) rgb = rgbOf(c.cloth, (v < hem + 0.045 ? 0.5 : 0.74 + 0.1 * (v - hem)) * (0.9 + 0.1 * Math.sin(Math.PI * u)));
-    else if (Math.abs(x - 22) < 0.6 && v > hem - 0.12) rgb = mix(rgb, rgbOf(c.cloth, 0.55), 0.7);
+    if (v >= hem) rgb = rgbOf(/** @type {number} */ (c.cloth), (v < hem + 0.045 ? 0.5 : 0.74 + 0.1 * (v - hem)) * (0.9 + 0.1 * Math.sin(Math.PI * u)));
+    else if (Math.abs(x - 22) < 0.6 && v > hem - 0.12) rgb = mix(rgb, rgbOf(/** @type {number} */ (c.cloth), 0.55), 0.7);
   } else if (c.kind === 'cat' || c.kind === 'plant') {
     const which = /** @type {string} */ (c.kind === 'plant' ? 'plant' : c.pose);
-    const { ox, scale } = PLACE[which];
+    const { ox, scale } = PLACE[/** @type {'sit' | 'loaf' | 'plant'} */ (which)];
     if (which === 'plant') {
       const [leaf, k] = /** @type {any} */ (plantCover(x, y - lo, ox, scale));
       if (k > 0) rgb = mix(rgb, leaf, k);
     } else {
-      const k = cover(SHAPES[which], x, y - lo, ox, scale);
+      const k = cover(SHAPES[/** @type {'sit' | 'loaf' | 'plant'} */ (which)], x, y - lo, ox, scale);
       if (k > 0) rgb = mix(rgb, SHADOW, k);
     }
   }
@@ -201,7 +201,7 @@ export function createWindowAtlas() {
 // Which cell the window at (x, z), number i, shows: seven in ten lit warm
 // (mostly plain or curtained, a cat now and then: LIT_PICK), one in ten a TV,
 // two in ten dark or curtained.
-export function windowCell(x, z, i) {
+export function windowCell(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ i) {
   const h = hash01(x, z, i * 3 + 1);
   const g = hash01(x, z, i * 3 + 2);
   if (h < 0.7) return LIT_PICK[Math.min(LIT_PICK.length - 1, Math.floor(g * LIT_PICK.length))];
@@ -213,7 +213,7 @@ export function windowCell(x, z, i) {
 // { x, y, z, nx, nz, w, h, cell }: its centre, its wall's outward normal (in
 // the xz plane), its size and its atlas cell. It sits 0.02 m off the wall.
 // `out` may be an array that receives the same quads (for tests and pictures).
-export function addWindowQuads(list, out) {
+export function addWindowQuads(/** @type {{ x: number, y: number, z: number, nx: number, nz: number, w: number, h: number, cell: number }[]} */ list, /** @type {unknown[] | undefined} */ out = undefined) {
   const n = list.length;
   const pos = new Float32Array(n * 12);
   const nor = new Float32Array(n * 12);
@@ -263,7 +263,7 @@ export function addWindowQuads(list, out) {
 // The place's materials, made once per build (never at import).
 export function roofsMaterials() {
   const { texture } = createWindowAtlas();
-  const std = (color, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, ...extra });
+  const std = (/** @type {number} */ color, /** @type {number} */ roughness, /** @type {{ [k: string]: unknown }} */ extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, ...extra });
   return {
     brick: std(0xa5593f, 0.95, { flatShading: true }),
     slate: std(0x4a5260, 0.85, { flatShading: true }),
@@ -282,6 +282,7 @@ export function roofsMaterials() {
 // ---------------------------------------------------------------------------
 // Shared geometries, built on first use and kept (see the header).
 // ---------------------------------------------------------------------------
+/** @typedef {ReturnType<typeof buildParts>} Parts */ /** @typedef {ReturnType<typeof roofsMaterials> & { wall?: THREE.Material }} Mats */ /** @typedef {{ prop?: string, edge?: number, from?: { x: number, z: number, y?: number }, to?: { x: number, z: number }, x0?: number, z0?: number, y0?: number, x1?: number, z1?: number, y?: number }} Hop */
 const NAMES = ['box', 'pot', 'ridge', 'gutter', 'coping', 'plank', 'line'];
 let partsCache = /** @type {ReturnType<typeof buildParts> | null} */ (null);
 function buildParts() {
@@ -305,7 +306,7 @@ function buildParts() {
 }
 const parts = () => (partsCache ??= buildParts());
 export const PARTS = {};
-for (const k of NAMES) Object.defineProperty(PARTS, k, { enumerable: true, get: () => parts()[k] });
+for (const k of NAMES) Object.defineProperty(PARTS, k, { enumerable: true, get: () => parts()[/** @type {keyof Parts} */ (k)] });
 
 // ---------------------------------------------------------------------------
 // The take-off marks (follow-up 2, the owner's "calmer take-off marks"): a
@@ -365,10 +366,10 @@ export const markGlowMap = () => glowParts().material.map;
 let markMats = /** @type {ReturnType<typeof roofsMaterials> | null} */ (null);
 const defaultMats = () => (markMats ??= roofsMaterials());
 
-const noCast = (m) => { m.castShadow = false; m.receiveShadow = true; m.userData.noCast = true; return m; };
+const noCast = (/** @type {THREE.Mesh} */ m) => { m.castShadow = false; m.receiveShadow = true; m.userData.noCast = true; return m; };
 
 // A small piece: a unit box scaled, noCast.
-function piece(geo, mat, x, y, z, sx, sy, sz, ry = 0) {
+function piece(/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Material} */ mat, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, ry = 0) {
   const m = noCast(new THREE.Mesh(geo, mat));
   m.position.set(x, y, z);
   m.scale.set(sx, sy, sz);
@@ -384,13 +385,13 @@ function piece(geo, mat, x, y, z, sx, sy, sz, ry = 0) {
 const MARKS = {
   // a chipped brick lip: the wall's top course showing along the edge, in the
   // walls' own brick (the place's `wall`, when the caller has it), a chip out of one end
-  lip: (P, M, e) => [piece(P.box, M.wall ?? M.brick, -0.08, 0.0125, e - 0.06, 0.6, 0.025, 0.08), piece(P.box, M.wall ?? M.brick, 0.31, 0.008, e - 0.06, 0.1, 0.016, 0.08)],
+  lip: (/** @type {Parts} */ P, /** @type {Mats} */ M, /** @type {number} */ e) => [piece(P.box, M.wall ?? M.brick, -0.08, 0.0125, e - 0.06, 0.6, 0.025, 0.08), piece(P.box, M.wall ?? M.brick, 0.31, 0.008, e - 0.06, 0.1, 0.016, 0.08)],
   // a plank stub: a short offcut lying along the leap, its end at the edge
-  stub: (P, M, e) => [piece(P.box, M.wood, 0.06, 0.015, e - 0.33, 0.18, 0.03, 0.5)],
+  stub: (/** @type {Parts} */ P, /** @type {Mats} */ M, /** @type {number} */ e) => [piece(P.box, M.wood, 0.06, 0.015, e - 0.33, 0.18, 0.03, 0.5)],
   // a lead gutter lip along the edge, an outlet at one end
-  gutter: (P, M, e) => [piece(P.box, M.metal, 0, 0.015, e - 0.07, 0.8, 0.03, 0.1), piece(P.box, M.metal, 0.33, 0.035, e - 0.07, 0.1, 0.03, 0.1)],
+  gutter: (/** @type {Parts} */ P, /** @type {Mats} */ M, /** @type {number} */ e) => [piece(P.box, M.metal, 0, 0.015, e - 0.07, 0.8, 0.03, 0.1), piece(P.box, M.metal, 0.33, 0.035, e - 0.07, 0.1, 0.03, 0.1)],
   // a small roof light flush with the felt: a lead frame round a pane
-  skylight: (P, M, e) => [piece(P.box, M.metal, 0, 0.02, e - 0.3, 0.6, 0.04, 0.4), piece(P.box, M.glass, 0, 0.045, e - 0.3, 0.48, 0.01, 0.28)],
+  skylight: (/** @type {Parts} */ P, /** @type {Mats} */ M, /** @type {number} */ e) => [piece(P.box, M.metal, 0, 0.02, e - 0.3, 0.6, 0.04, 0.4), piece(P.box, M.glass, 0, 0.045, e - 0.3, 0.48, 0.01, 0.28)],
 };
 
 // A mark at a hop's take-off. `hop` has `mark`, `from` {x, z, y?} and `to`
@@ -399,8 +400,8 @@ const MARKS = {
 // thing shows the spot) the mark is its glow alone; otherwise `kind` must be
 // one drawn (DRAWN_MARKS), its pieces at hop.edge ahead (default 0.4 m).
 // `mats` defaults to a kept set made on first use. Returns a Group.
-export function markMesh(kind, hop, mats) {
-  const build = hop.prop ? null : MARKS[kind];
+export function markMesh(/** @type {string} */ kind, /** @type {Hop} */ hop, /** @type {Mats | undefined} */ mats) {
+  const build = hop.prop ? null : MARKS[/** @type {keyof typeof MARKS} */ (kind)];
   if (!hop.prop && !build) throw new Error(`roofsparts: no mark object for ${kind}; its hop needs a prop`);
   const fx = hop.from?.x ?? hop.x0 ?? 0;
   const fz = hop.from?.z ?? hop.z0 ?? 0;
@@ -412,7 +413,7 @@ export function markMesh(kind, hop, mats) {
   g.position.set(fx, fy, fz);
   g.rotation.y = Math.atan2(tx - fx, tz - fz);
   if (hop.prop) g.userData.prop = hop.prop;
-  else for (const m of build(parts(), mats ?? defaultMats(), hop.edge ?? 0.4)) g.add(m);
+  else for (const m of /** @type {NonNullable<typeof build>} */ (build)(parts(), mats ?? defaultMats(), hop.edge ?? 0.4)) g.add(m);
   const glow = glowParts();
   const disc = noCast(new THREE.Mesh(glow.geometry, glow.material));
   disc.receiveShadow = false;
