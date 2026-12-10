@@ -1,6 +1,6 @@
 # The Stone Windows: an Arches-inspired world (design only, 2026-12-10)
 
-Lane E7 (future world planning), job `world-plan-arches`. Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes. The owner asked for an "Arches" national-park-inspired area on 2026-12-10, one of three American-landscape ideas designed together (`world-plan-yosemite`, `world-plan-desert-southwest`, this one). Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session (file named), **[J]** my judgment, **(est.)** an estimate. Pictures: `tools/verify/arches-mockups/{plan,bowl,fins,lead,pools,arrival,phone}.png` (gitignored; page `tools/verify/verify-arches-mockups.html`, drawn with `scripts/record-page.mjs`). They are flat 2D paintings of composition and size, not the game's renderer or final art; no real arch, panel or logo is copied.
+Lane E7 (future world planning), job `world-plan-arches`. Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes. The owner asked for an "Arches" national-park-inspired area on 2026-12-10, one of three American-landscape ideas designed together (`world-plan-yosemite`, `world-plan-desert-southwest`, this one). Players: two children; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session (file named), **[J]** my judgment, **(est.)** an estimate. Pictures: `tools/verify/arches-mockups/{plan,bowl,fins,lead,pools,arrival,phone}.png` (gitignored; page `tools/verify/verify-arches-mockups.html`, drawn with `scripts/record-page.mjs`). They are flat 2D paintings of composition and size, not the game's renderer or final art; no real arch, panel or logo is copied.
 
 **Working name: "The Stone Windows"** (placeholder; the owner picks). The real park's name, its Park Service marks and its arch names stay out of the game: the real name appears only on a postcard line, if at all (`docs/research/2026-12-08-world-landmarks-pack.md:5-7,189`, rule 4). One more reason to keep the arch names off signs: the best-known freestanding arch is a state emblem used on licence plates (recollection, **check**), so ours is an unnamed made-up shape.
 
@@ -111,7 +111,7 @@ Plain recipe data in `src/jobs/places/arches.js`, no words on a step (`BANNED_ST
 3. **Arches are never climbed.** Arches, the balanced rock and the Double Arch have **no perch and no collider top**: they are looked at, as the real park asks. A test (the landmarks review's "no sacred-site mesh has a climbable collider" `[E]` `adversarial-review.md:315`) covers arches too. Fin tops are slickrock cat ground by design (the Gorge precedent); this is a judgment call for the owner: it differs from real park rules, and the postcard says so honestly ("the real fins are not for walking on").
 4. **Animals only, no people** (`landmarks-pack.md:194` rule 8). No ranger figure, no tourists, no flag.
 5. **No scary weather.** A short soft shower, a rainbow, **no flash flood and no thunder**; slots are raised so they never pool.
-6. **Facts** are on the postcard only, each "check against a reliable source", written for age 9. Nothing here was checked against a source.
+6. **Facts** are on the postcard only, each "check against a reliable source", written for a young reader. Nothing here was checked against a source.
 
 ## 8. Budget, start-up and files
 

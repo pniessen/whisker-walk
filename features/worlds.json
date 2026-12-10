@@ -474,6 +474,23 @@
     },
 
     {
+      "budget": "area",
+      "flag": null,
+      "gate": null,
+      "id": "skyreach",
+      "jobs": null,
+      "map": null,
+      "modules": [
+        "src/world/skyreach.js"
+      ],
+      "nameKey": null,
+      "region": null,
+      "storyPlace": false,
+      "storyRecord": null,
+      "walksKey": null
+    },
+
+    {
       "budget": "staged",
       "flag": null,
       "gate": "tele",

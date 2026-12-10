@@ -163,6 +163,7 @@ describe('Winter Lights strings in every area', () => {
     const sq = (h, d = h) => ({ minX: -h, maxX: h, minZ: -d, maxZ: d });
     Object.assign(bounds, {
       bonebrook: BONEBROOK_BOUNDS,
+      skyreach: { minX: -17.5, maxX: 46.5, minZ: -14.5, maxZ: 14.5 },
       hollow: HOLLOW_BOUNDS, moor: sq(50), pines: sq(50), gorge: sq(50), moon: sq(54, 50), reef: sq(48, 42),
       crystal: sq(36, 32), treehouse: sq(32), jungle: sq(44, 38),
     });

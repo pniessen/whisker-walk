@@ -1,4 +1,4 @@
-// The Gorge chapter's lines (gorge.js; lazy with it). Short, one toast each, for a 9-year-old. Group, rank and clan words come
+// The Gorge chapter's lines (gorge.js; lazy with it). Short, one toast each, for a young reader. Group, rank and clan words come
 // from the set in use, so no line here names the series.
 import { addPhrases, phrase } from '../../clanphrases.js';
 import { words, rankWord, RANK_KEYS } from '../../wordset.js';
