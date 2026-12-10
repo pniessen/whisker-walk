@@ -31,6 +31,8 @@ body.touch-mode .hud-flow .fight-key { display: none; }
 /* The sparkle ring; held still with reduced motion. */
 .flow-tell::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; border: 3px dotted #fff3c4; }
 .flow-tell.still { animation: none; }
+/* The combo's second tell: a gold "2" on the icon. */
+.flow-tell.combo::before { content: '2'; position: absolute; right: -12px; top: -12px; width: 28px; height: 28px; border-radius: 50%; background: #ffc93c; color: #3a2600; font: 800 18px/28px sans-serif; text-align: center; z-index: 1; }
 @keyframes flow-bob { 50% { transform: translateY(-6px); } }
 
 #hud.flow-fighting .tui-zoom { display: none; }

@@ -14,6 +14,8 @@ export interface FightBeat {
   beat?: number; move?: string; answer?: string; won?: boolean; bursts?: number; landed?: boolean;
   ev?: FightRound; a?: FightAction; len?: number; prevU?: number;
   slashed?: boolean; thumped?: boolean; feathered?: boolean;
+  /** ?flow=1: the action runs on into the beat; a combo's missed second reply. */
+  carry?: boolean; missed?: boolean;
 }
 /** What actionFor says a round plays as. */
 export interface FightAction { kind: string; by?: string; big?: boolean; [key: string]: unknown }
