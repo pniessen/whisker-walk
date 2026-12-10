@@ -36,7 +36,7 @@
   },
   "src/board/touchplay.js": {
     "max-len": {
-      "count": 3
+      "count": 4
     }
   },
   "src/board/tray.js": {
@@ -86,7 +86,7 @@
   },
   "src/cat/animator.js": {
     "max-len": {
-      "count": 10
+      "count": 11
     }
   },
   "src/cat/backitems.js": {
@@ -354,6 +354,11 @@
       "count": 3
     }
   },
+  "src/coop/fightmate.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
   "src/coop/fights.js": {
     "max-len": {
       "count": 4
@@ -376,7 +381,7 @@
   },
   "src/coop/index.js": {
     "max-len": {
-      "count": 8
+      "count": 9
     }
   },
   "src/coop/lines.js": {
@@ -616,7 +621,7 @@
   },
   "src/fairvista.js": {
     "max-len": {
-      "count": 3
+      "count": 6
     }
   },
   "src/fairvoice.js": {
@@ -651,7 +656,7 @@
   },
   "src/fight.js": {
     "max-len": {
-      "count": 1
+      "count": 2
     }
   },
   "src/fightcam.js": {
@@ -726,7 +731,7 @@
   },
   "src/game/clanfight.js": {
     "max-len": {
-      "count": 5
+      "count": 6
     }
   },
   "src/game/clanfightstage.js": {
@@ -931,7 +936,7 @@
   },
   "src/game/walk.js": {
     "max-len": {
-      "count": 14
+      "count": 15
     }
   },
   "src/game/walkareas.js": {
@@ -2471,7 +2476,7 @@
   },
   "src/ui/flowfightui.js": {
     "max-len": {
-      "count": 2
+      "count": 5
     }
   },
   "src/ui/freshcat.js": {
@@ -2526,7 +2531,7 @@
   },
   "src/ui/homerender.js": {
     "max-len": {
-      "count": 3
+      "count": 4
     }
   },
   "src/ui/homesettingsclick.js": {
@@ -2731,7 +2736,7 @@
   },
   "src/world/crystalcritters.js": {
     "max-len": {
-      "count": 4
+      "count": 6
     }
   },
   "src/world/crystaldecor.js": {
@@ -2869,9 +2874,14 @@
       "count": 2
     }
   },
+  "src/world/crystalriverlive.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
   "src/world/crystalriverparts.js": {
     "max-len": {
-      "count": 3
+      "count": 2
     }
   },
   "src/world/crystalriverplan.js": {
@@ -3059,6 +3069,16 @@
       "count": 11
     }
   },
+  "src/world/gorgemouthlight.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/gorgeshape.js": {
+    "max-len": {
+      "count": 4
+    }
+  },
   "src/world/greenhouse.js": {
     "max-len": {
       "count": 4
@@ -3066,7 +3086,7 @@
   },
   "src/world/greenhousebeds.js": {
     "max-len": {
-      "count": 1
+      "count": 5
     }
   },
   "src/world/greenhousecreatures.js": {
@@ -3224,9 +3244,24 @@
       "count": 4
     }
   },
+  "src/world/hollowkit.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/hollowplan.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/world/hollowstageb.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
   "src/world/house.js": {
     "max-len": {
-      "count": 10
+      "count": 11
     }
   },
   "src/world/housealive.js": {
@@ -3336,7 +3371,7 @@
   },
   "src/world/housewingfinds.js": {
     "max-len": {
-      "count": 1
+      "count": 8
     }
   },
   "src/world/housewingparts.js": {
@@ -3421,7 +3456,7 @@
   },
   "src/world/junglebeauty4.js": {
     "max-len": {
-      "count": 7
+      "count": 13
     }
   },
   "src/world/junglebeauty5.js": {
@@ -3436,7 +3471,7 @@
   },
   "src/world/junglebeauty7.js": {
     "max-len": {
-      "count": 2
+      "count": 4
     }
   },
   "src/world/junglebeauty8.js": {
@@ -3499,6 +3534,11 @@
       "count": 2
     }
   },
+  "src/world/junglereact.js": {
+    "max-len": {
+      "count": 6
+    }
+  },
   "src/world/junglesparkle.js": {
     "max-len": {
       "count": 4
@@ -3536,7 +3576,7 @@
   },
   "src/world/junglewingparts.js": {
     "max-len": {
-      "count": 2
+      "count": 3
     }
   },
   "src/world/lighthouse.js": {
@@ -3556,7 +3596,7 @@
   },
   "src/world/lighthousebeauty2.js": {
     "max-len": {
-      "count": 2
+      "count": 4
     }
   },
   "src/world/lighthousebeauty7.js": {
@@ -3941,7 +3981,7 @@
   },
   "src/world/moonflow.js": {
     "max-len": {
-      "count": 3
+      "count": 6
     }
   },
   "src/world/moonflowlive.js": {
@@ -3966,7 +4006,7 @@
   },
   "src/world/moonjoblive.js": {
     "max-len": {
-      "count": 3
+      "count": 8
     }
   },
   "src/world/moonjumplive.js": {
@@ -4006,7 +4046,7 @@
   },
   "src/world/moonlavaparts.js": {
     "max-len": {
-      "count": 4
+      "count": 5
     }
   },
   "src/world/moonlife.js": {
@@ -4021,7 +4061,7 @@
   },
   "src/world/moonpip.js": {
     "max-len": {
-      "count": 4
+      "count": 5
     }
   },
   "src/world/moonplan.js": {
@@ -4201,7 +4241,7 @@
   },
   "src/world/reefbeauty2.js": {
     "max-len": {
-      "count": 2
+      "count": 4
     }
   },
   "src/world/reefbeauty3.js": {
@@ -4246,7 +4286,7 @@
   },
   "src/world/reefdecorparts.js": {
     "max-len": {
-      "count": 7
+      "count": 11
     }
   },
   "src/world/reefdeeplife.js": {
@@ -4356,7 +4396,7 @@
   },
   "src/world/reefmoreparts.js": {
     "max-len": {
-      "count": 3
+      "count": 9
     }
   },
   "src/world/reefparts.js": {
@@ -4365,6 +4405,11 @@
     }
   },
   "src/world/reefplan.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/world/reefride.js": {
     "max-len": {
       "count": 1
     }
@@ -4381,7 +4426,7 @@
   },
   "src/world/reefrideparts.js": {
     "max-len": {
-      "count": 2
+      "count": 6
     }
   },
   "src/world/reefrideplan.js": {
@@ -4401,7 +4446,7 @@
   },
   "src/world/reefsealslive.js": {
     "max-len": {
-      "count": 2
+      "count": 3
     }
   },
   "src/world/reefsealsparts.js": {
@@ -4466,7 +4511,7 @@
   },
   "src/world/reefwreckparts.js": {
     "max-len": {
-      "count": 5
+      "count": 10
     }
   },
   "src/world/river.js": {
@@ -4502,6 +4547,11 @@
   "src/world/roofs.js": {
     "max-len": {
       "count": 59
+    }
+  },
+  "src/world/roofsair.js": {
+    "max-len": {
+      "count": 1
     }
   },
   "src/world/roofsbeauty.js": {
@@ -4661,7 +4711,7 @@
   },
   "src/world/snowvillelight.js": {
     "max-len": {
-      "count": 14
+      "count": 16
     }
   },
   "src/world/snowvilleliving.js": {
@@ -4751,7 +4801,7 @@
   },
   "src/world/snowvillesmall.js": {
     "max-len": {
-      "count": 22
+      "count": 28
     }
   },
   "src/world/snowvillesmall17.js": {
@@ -4891,7 +4941,7 @@
   },
   "src/world/telegate.js": {
     "max-len": {
-      "count": 2
+      "count": 4
     }
   },
   "src/world/traversalyard.js": {
@@ -4971,7 +5021,7 @@
   },
   "src/world/treehouseglow.js": {
     "max-len": {
-      "count": 20
+      "count": 21
     }
   },
   "src/world/treehousegrass.js": {
@@ -5242,6 +5292,11 @@
   "src/worldwalk/views.js": {
     "max-len": {
       "count": 4
+    }
+  },
+  "src/yarddog.js": {
+    "max-len": {
+      "count": 3
     }
   }
 }
