@@ -92,10 +92,7 @@ function makeLumi() {
   const tail = new THREE.Mesh(new THREE.SphereGeometry(0.125, 8, 6).scale(1, 0.95, 1.15), tailMat);
   tail.position.set(0, 0.12, -0.3);
   g.add(mark(tail));
-  g.userData.tail = tail;
-  g.userData.head = head;
-  g.userData.segs = segs;
-  g.userData.mats = [bodyMat, headMat, tailMat];
+  Object.assign(g.userData, { tail, head, segs, mats: [bodyMat, headMat, tailMat] });
   g.scale.setScalar(1.5);
   return g;
 }
@@ -104,7 +101,7 @@ function makeLumi() {
 function bobLumi(g, t, moving, still) {
   const amp = still ? 0 : moving ? 0.028 : 0.012;
   const sp = moving ? 9 : 2.2;
-  const { head, segs, tail } = { head: g.userData.head, segs: g.userData.segs, tail: g.userData.tail };
+  const { head, segs, tail } = g.userData;
   head.position.y = 0.16 + amp * Math.sin(t * sp);
   /** @type {THREE.Mesh[]} */ (segs).forEach((/** @type {THREE.Mesh} */ m, /** @type {number} */ i) => { m.position.y = SEGS[i][0] + amp * Math.sin(t * sp - (i + 1) * 0.9); });
   tail.position.y = 0.12 + amp * Math.sin(t * sp - 4 * 0.9);
