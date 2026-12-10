@@ -1,5 +1,5 @@
 // What the home screen's "next thing" line and the end-of-walk card point at: the next job or story step (docs/fun-review-2026-12.md,
-// ranked change 1). A lazy file, reached through ui/nextthing.js loadPointer() alone. Pure: a function of the save.
+// ranked change 1). A lazy file, reached through ui/nextthing.js loadPointer() and the world map's invitations (worldwalk/life/invite.js), by import() alone. Pure: a function of the save.
 //
 // Only places she owns and can walk today count. The first of these that is true wins:
 //   1. a story she has begun and not finished: the one furthest along;
@@ -77,22 +77,34 @@ function depth(catalog, id) {
 
 const sentence = (/** @type {string} */ t) => t.charAt(0).toUpperCase() + t.slice(1);
 
+/**
+ * Every place she owns and what waits there, today's place first, then the order places unlock in.
+ * @param {State} s @param {Catalog} catalog @param {string | null} here today's place @returns {PlaceNow[]}
+ */
+export function placesNow(s, catalog, here) {
+  const areas = /** @type {Record<string, { price?: number }>} */ (catalog.areas);
+  const order = Object.keys(areas);
+  const rank = (/** @type {string} */ id) => [id === here ? 0 : 1, depth(catalog, id), areas[id].price ?? 0, order.indexOf(id)];
+  return ownedAreas(s, areas).sort((a, b) => {
+    const x = rank(a), y = rank(b), i = x.findIndex((v, k) => v !== y[k]);
+    return i < 0 ? 0 : x[i] - y[i];
+  }).map((id) => placeNow(s, id));
+}
+
+/** @param {State} s @param {Record<string, { price?: number }>} areas */
+const ownedAreas = (s, areas) => (Array.isArray(s.unlocked?.areas) ? s.unlocked.areas : []).filter((id) => Object.hasOwn(areas, id) && areaShown(areas[id]));
+
 /** @param {State} s @param {Catalog} catalog @param {string | null} here today's place @returns {Pointer | null} */
 export function nextOpen(s, catalog, here) {
   if (!jobsOn()) return null;
   const areas = /** @type {Record<string, { price?: number }>} */ (catalog.areas);
-  const owned = (Array.isArray(s.unlocked?.areas) ? s.unlocked.areas : []).filter((id) => Object.hasOwn(areas, id) && areaShown(areas[id]));
+  const owned = ownedAreas(s, areas);
   const stop = longDryNext(s);
   if (stop && owned.includes(stop.place)) return { place: stop.place, kind: 'story', id: `longdry-${stop.kind}`, pic: '💧', text: stop.text };
   // (Mochi's step, as the home screen's own line: it also holds the barn cat's job at the Farm)
   const mochi = mochiOn() ? mochiNext(s) : null;
   if (mochi && owned.includes(mochi.place)) return { place: mochi.place, kind: 'story', id: 'mochi', pic: '🐱', text: `${sentence(placeName(mochi.place, s.edition, catalog))}: ${STORY_HOOKS.mochi}` };
-  const order = Object.keys(areas);
-  const rank = (/** @type {string} */ id) => [id === here ? 0 : 1, depth(catalog, id), areas[id].price ?? 0, order.indexOf(id)];
-  const places = owned.sort((a, b) => {
-    const x = rank(a), y = rank(b), i = x.findIndex((v, k) => v !== y[k]);
-    return i < 0 ? 0 : x[i] - y[i];
-  }).map((id) => placeNow(s, id));
+  const places = placesNow(s, catalog, here);
   // (sort() is stable, so ties keep the order above)
   const begun = places.filter((p) => p.story?.begun).sort((a, b) => (b.story?.along ?? 0) - (a.story?.along ?? 0))[0];
   const partly = places.filter((p) => p.done > 0 && p.open.length > 0).sort((a, b) => a.open.length - b.open.length)[0];

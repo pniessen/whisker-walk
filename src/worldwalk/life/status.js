@@ -7,6 +7,7 @@ import { PLACE_STORIES } from '../../placestory/list.js';
 import { storyRow } from '../../placestory/hook.js';
 import { readSaga } from '../../placestory/longdry/rules.js';
 import { growOn } from '../../grow.js';
+import { raftOn } from '../../raftflag.js';
 
 /**
  * @typedef {{
@@ -26,6 +27,7 @@ function placeStoryStatus(state, place) {
     return offered(stepWord(saga.done, saga.step));
   }
   const rec = state?.placeStories?.[place];
+  if (place === 'seaside' && !rec?.step && !raftOn()) return null; // (the raft's switch is off and she never began it: no story here)
   // (the Seaside raft's later parts are not built yet: nothing waits there after the second step, as nextjob/pointer.js has it)
   return offered(stepWord(!!rec?.done || (place === 'seaside' && (rec?.step ?? 0) >= 2), rec?.step ?? 0));
 }

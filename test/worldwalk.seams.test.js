@@ -332,7 +332,7 @@ describe('how a place stands', () => {
     expect(status({ placeStories: { seaside: { step: 2, done: 0 } } }, 'seaside').story).toBe('done');
     expect(status({ placeStories: { longdry: { step: 1, done: 0 } } }, 'moor').story).toBe('begun');
     expect(status({ placeStories: { longdry: { step: 4, done: 1 } } }, 'gorge').story).toBe('done');
-    expect(status({}, 'farm').story).toBeNull();
+    expect(status({}, 'beach').story).toBeNull();
   });
   it.each([
     ['farm', setRoundupForced], ['greenhouse', setTeaselForced], ['seaside', setRaftForced],

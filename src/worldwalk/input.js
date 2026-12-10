@@ -80,11 +80,10 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
         const g = scene.pick(it.tap.x, it.tap.y);
         if (g) go(tripToPoint(getModel(), walker.pos, g.x, g.z, TAP_SNAP));
       }
-      const now = getScene();
-      if (!now || listOpen()) continue;
-      if (it.pan) now.cam.panPx(it.pan.dx, it.pan.dy, view.clientHeight || 1);
-      if (it.zoom) now.cam.zoomBy(it.zoom, !it.smooth);
-      if (it.tilt) now.cam.tiltBy(it.tilt, !it.smooth);
+      if (!scene || listOpen()) continue;
+      if (it.pan) scene.cam.panPx(it.pan.dx, it.pan.dy, view.clientHeight || 1);
+      if (it.zoom) scene.cam.zoomBy(it.zoom, !it.smooth);
+      if (it.tilt) scene.cam.tiltBy(it.tilt, !it.smooth);
       redraw();
     }
   }
