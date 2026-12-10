@@ -12,7 +12,7 @@ import { createWatcherLive } from './watcherlive.js';
 import { buildItemMesh, itemLabel } from './itemmeshes.js';
 
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
-/** @typedef {{ type?: string, group: { position: Pt & { set: (x: number, y: number, z: number) => void }, visible: boolean, rotation: { y: number } }, call?: () => void, act?: (a: string) => void, walkTo?: (p: Pt, speed: number) => void, lookAt?: (p: Pt | null) => void, faceTo?: (p: Pt) => void, update?: (dt: number) => unknown, dispose?: () => void, setPins?: (n: number) => void }} Actor */
+/** @typedef {{ type?: string, group: { position: { x: number, y: number, z: number, set: (x: number, y: number, z: number) => void }, visible: boolean, rotation: { y: number } }, call?: () => void, act?: (a: string) => void, walkTo?: (p: Pt, speed: number) => void, lookAt?: (p: Pt | null) => void, faceTo?: (p: Pt) => void, update?: (dt: number) => unknown, dispose?: () => void, setPins?: (n: number) => void }} Actor */
 /** @typedef {{ who?: string, act?: string, to?: Pt, type?: string, critter?: string, at?: Pt, [opt: string]: unknown }} ActorSpec */
 /** @typedef {{ at: Pt, sound: string, soundAt: Pt, fx: string[], actor: ActorSpec }} Cue */
 /** @typedef {{ kind: string, where: Pt & { r: number }, notice: Pt, handoff: Cue, beacon: Cue, watcher: { actor?: ActorSpec, [o: string]: unknown }, actors: ActorSpec[], mover: { type: string, actor?: ActorSpec, speed?: number, [o: string]: unknown }, actor: ActorSpec, fx: string[], sniff: { at: Pt, r?: number }, items: Pt[], give: { who: string, item: string, kind: string, r: number }, order: number[], points: Pt[], grab: boolean, item: string, holding: string, itemAt: Pt, itemKind: string }} Step */
