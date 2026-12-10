@@ -71,6 +71,7 @@ const POST_WOOD = 0x8a6238;
 const APPLE_REDS = Object.freeze([0xc8322a, 0xd9452e, 0xb02a24, 0x9fbf3a, 0xd23c2c, 0xa8c040]);
 
 const _c = new THREE.Color();
+/** @param {number} w @param {number} h @param {number} d @param {number} x @param {number} y @param {number} z @param {number} hex */
 const boxAt = (w, h, d, x, y, z, hex) => painted(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex);
 
 // buildAppleCrate() -> THREE.Group: a slatted crate heaped with apples, one
@@ -142,6 +143,7 @@ export function buildPullToy() {
     return oneMesh(parts, 'marketPullToy');
   });
 }
+/** @param {THREE.BufferGeometry[]} parts @param {string} name */
 function oneMesh(parts, name) {
   const geo = mergeGeometries(parts);
   for (const p of parts) p.dispose();
@@ -162,15 +164,17 @@ function oneMesh(parts, name) {
 // slot i, jittered within it; it rolls roll.min..roll.max past its start.
 // x0 is the first walkable sample past the mouth, x1 the last walkable one
 // before the roll runs out or the ray meets anything solid.
+/** @param {Parameters<typeof isWalkableAt>[0]} area @param {{ x: number, z: number }} crateAt @param {number} mouthYaw */
 export function applePaths(area, crateAt, mouthYaw) {
   return rollPaths(area, crateAt, mouthYaw, APPLES, MARKET_APPLE_SALT);
 }
 // rollPaths(area, crateAt, mouthYaw, spec, salt, avoid): the same walk for anything that spills and rolls
 // (the apples, the yarn basket's wool). `avoid(x, z)`, if given, is true for a spot a ball may not roll through
 // (the wool keeps out of every watch zone and off every way to a treat); none is the apples' own.
+/** @param {Parameters<typeof isWalkableAt>[0]} area @param {{ x: number, z: number }} crateAt @param {number} mouthYaw @param {RollSpec} spec @param {number} salt */
 export function rollPaths(area, crateAt, mouthYaw, spec, salt, avoid = /** @type {((x: number, z: number) => boolean) | null} */ (null)) {
   const { n, roll, spread } = spec;
-  const free = avoid ? (x, z) => isWalkableAt(area, x, z) && !avoid(x, z) : (x, z) => isWalkableAt(area, x, z);
+  const free = avoid ? /** @param {number} x @param {number} z */ (x, z) => isWalkableAt(area, x, z) && !avoid(x, z) : /** @param {number} x @param {number} z */ (x, z) => isWalkableAt(area, x, z);
   const out = [];
   for (let i = 0; i < n; i++) {
     const h = hash01(i, 0, salt);
@@ -178,7 +182,7 @@ export function rollPaths(area, crateAt, mouthYaw, spec, salt, avoid = /** @type
     const a = mouthYaw + ((i + 0.5) / n - 0.5) * spread + (jitter - 0.5) * (spread / n);
     const ux = Math.cos(a);
     const uz = -Math.sin(a);
-    const at = (s) => [crateAt.x + ux * s, crateAt.z + uz * s];
+    /** @param {number} s @returns {[number, number]} */ const at = (s) => [crateAt.x + ux * s, crateAt.z + uz * s];
     let k = Math.ceil(MOUTH / STEP);
     const kMax = k + Math.ceil((roll.max + 1) / STEP);
     while (k < kMax && !free(...at(k * STEP))) k++;
@@ -193,6 +197,7 @@ export function rollPaths(area, crateAt, mouthYaw, spec, salt, avoid = /** @type
 }
 
 // The apples' one InstancedMesh (its uuids from a local stream: withLocalUuids).
+/** @param {number} n @param {RollSpec} [spec] @param {string} [name] */
 function appleMesh(n, spec = APPLES, name = 'marketApples') {
   const { r } = spec;
   const body = new THREE.IcosahedronGeometry(r, 1);
@@ -212,18 +217,20 @@ function appleMesh(n, spec = APPLES, name = 'marketApples') {
 }
 
 // createApples(scene, paths, { reducedMotion }) -> { start(), update(dt), mesh, dispose() }.
-export function createApples(scene, paths, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+/** @typedef {{ x0: number, z0: number, x1: number, z1: number }} RollPath */
+/** @typedef {{ n: number, r: number, roll: { min: number, max: number }, time: number, spread: number }} RollSpec */
+export function createApples(/** @type {THREE.Scene} */ scene, /** @type {RollPath[]} */ paths, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   return createRollers(scene, paths, { reducedMotion, spec: APPLES, salt: MARKET_APPLE_SALT, colours: APPLE_REDS, name: 'marketApples' });
 }
 // createRollers: the same, for any spec (the wool's balls roll like the apples, in their own colours).
-export function createRollers(scene, paths, { reducedMotion = false, spec = APPLES, salt = MARKET_APPLE_SALT, colours = APPLE_REDS, name = 'marketApples' } = /** @type {any} */ ({})) {
+export function createRollers(/** @type {THREE.Scene} */ scene, /** @type {RollPath[]} */ paths, { reducedMotion = false, spec = APPLES, salt = MARKET_APPLE_SALT, colours = APPLE_REDS, name = 'marketApples' } = /** @type {any} */ ({})) {
   const n = paths.length;
   const { r, time } = spec;
   const { geo, mat, mesh } = withLocalUuids(`market-${name}`, () => appleMesh(n, spec, name));
   for (let i = 0; i < n; i++) mesh.setColorAt(i, _c.setHex(colours[i % colours.length]));
 
   // each apple's fixed numbers, made once: where it starts, its line, its spin's axis, its own turn
-  const apples = paths.map((p, i) => {
+  const apples = paths.map(/** @param {RollPath} p @param {number} i */ (p, i) => {
     let ux = p.x1 - p.x0;
     let uz = p.z1 - p.z0;
     const len = Math.hypot(ux, uz);
@@ -243,6 +250,7 @@ export function createRollers(scene, paths, { reducedMotion = false, spec = APPL
   const _s = new THREE.Vector3(1, 1, 1);
   const _m = new THREE.Matrix4();
 
+  /** @param {number} i @param {number} u */
   function pose(i, u) {
     const a = apples[i];
     if (u >= 1) {
@@ -283,7 +291,7 @@ export function createRollers(scene, paths, { reducedMotion = false, spec = APPL
       mesh.visible = true;
       step();
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (!running || !(dt > 0)) return;
       t += dt;
       step();
@@ -303,12 +311,13 @@ export function createRollers(scene, paths, { reducedMotion = false, spec = APPL
 // r <= 0.6, none under the thing itself. One merged mesh, hidden until shown.
 const PETALS = Object.freeze({ n: 12, inner: 0.24, outer: 0.52, len: 0.13, wide: 0.08 }); // outer + len / 2 <= 0.6
 const PETAL_COLOURS = Object.freeze([0xf2a0c0, 0xfff6ee, 0xf6d04d, 0xd8433c, 0xb48ad8]);
+/** @param {THREE.Scene} scene @param {{ x: number, y?: number, z: number }} at */
 export function createPetals(scene, at) {
   const { n, inner, outer, len, wide } = PETALS;
-  const pos = [];
-  const col = [];
-  const idx = [];
-  const base = (Number.isFinite(at.y) ? at.y : 0) + 0.008; // over the landed thing's decal
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
+  const idx = /** @type {number[]} */ ([]);
+  const base = (Number.isFinite(at.y) ? (at.y ?? 0) : 0) + 0.008; // over the landed thing's decal
   for (let i = 0; i < n; i++) {
     const h = hash01(i, 0, MARKET_PETAL_SALT);
     const h2 = hash01(i, 1, MARKET_PETAL_SALT);
@@ -344,6 +353,7 @@ export function createPetals(scene, at) {
     },
   };
 }
+/** @param {number[]} pos @param {number[]} col @param {number[]} idx */
 function petalMesh(pos, col, idx) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

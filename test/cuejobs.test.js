@@ -111,6 +111,47 @@ describe('one job, live', () => {
   });
 });
 
+describe('what is asked every frame', () => {
+  const reach = { kind: 'reach', where: { x: 30, z: 0, r: 2 }, handoff: { at: { x: 1, z: 1 } }, beacon: { at: { x: 30, y: 0, z: 0 } } };
+
+  it('under a pause card the clock waits, and the page is not searched on every frame', () => {
+    const was = globalThis.document;
+    let up = true, looks = 0;
+    globalThis.document = { ...was, createElement: (t) => was.createElement(t), querySelector: (q) => { looks++; return up && q === '#overlay:not(.hidden) .pause-card' ? {} : null; } };
+    try {
+      const session = { cat: { position: new THREE.Vector3() }, notice: null };
+      const job = jobCueKitForced().createCueJob({ scene: new THREE.Scene() });
+      job.open({ session, scene: new THREE.Scene(), cues: { play() {} }, now: () => 0 }, { id: 'x', place: 'fair', steps: [reach] }, 0, null, true);
+      for (let i = 0; i < 600; i++) job.update(1 / 60, session.cat.position, false);
+      expect(session.notice).toBeNull();
+      for (let i = 0; i < 6000; i++) job.update(1 / 60, session.cat.position, false); // 110 s under the card: no head turn
+      expect(session.notice).toBeNull();
+      expect(looks).toBeGreaterThan(0);
+      expect(looks).toBeLessThan(6600 / 10);
+      up = false;
+      for (let i = 0; i < 25 * 60; i++) job.update(1 / 60, session.cat.position, false);
+      expect(session.notice).not.toBeNull();
+      job.dispose();
+    } finally { globalThis.document = was; }
+  });
+
+  it('an answer written over an earlier one is the same as a new one, in the same points', () => {
+    const recipe = { id: 'a-b', steps: [{ ...reach, kind: 'search', items: [{ x: 8, z: 0 }, { x: 2, z: 0 }] }] };
+    const k = kit();
+    k.session.cat.position.set(0, 0, 0);
+    const h = { actors: new Map(), s: { found: new Set(), carry: -1 } };
+    const first = stepTargets(k, recipe, 0, h);
+    const goal = first.goal;
+    expect(stepTargets(k, recipe, 0, h, first)).toBe(first);
+    expect(first.goal).toBe(goal);
+    h.s.found.add(1);
+    stepTargets(k, recipe, 0, h, first);
+    const fresh = stepTargets(k, recipe, 0, h);
+    expect([first.goal, first.take, first.phase]).toEqual([fresh.goal, fresh.take, fresh.phase]);
+    expect(first.phase).toBe('search1');
+  });
+});
+
 describe('what she carries', () => {
   it('is drawn big enough to see, never from the size it lay at, and put back after', () => {
     const scene = new THREE.Scene();
