@@ -731,7 +731,7 @@ export function createStandFade(scene, { meshes, pines: list, seed }, /** @type 
         let want = false, close = false;
         if (Math.hypot(o.x - look.x, o.z - look.z) <= camDist + o.R + PAST_LOOK) {
           const dCam = Math.hypot(cam.x - o.x, cam.z - o.z);
-          want = (dCam < o.R && cam.y < o.top) || segmentBlocked(cam, far, o, LINE_PAD);
+          want = (dCam < o.R && cam.y < o.top) || segmentBlocked(cam, far, /** @type {Parameters<typeof segmentBlocked>[2]} */ (o), LINE_PAD);
           close = want && dCam < o.R + NEAR_FOLIAGE && cam.y < o.top + 1;
         }
         if (!want && t.op >= 1) continue;

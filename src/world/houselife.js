@@ -326,7 +326,7 @@ export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @typ
   function settle(/** @type {{ x: number, y: number, z: number }} */ catPos, /** @type {{ position: THREE.Vector3 }} */ camera, two = /** @type {{ x: number, y?: number, z: number } | null} */ (null)) {
     settled = true;
     makeView(catPos, camera.position, CAT_LOOK_Y, view);
-    const v2 = two ? makeView(two, camera.position, CAT_LOOK_Y, view2) : null;
+    const v2 = two ? makeView(/** @type {Parameters<typeof makeView>[0]} */ (two), camera.position, CAT_LOOK_Y, view2) : null;
     lid?.look(view, v2);
     sink.settle(view, v2);
     lid?.settle(sink);
@@ -367,7 +367,7 @@ export function createHouseLife(/** @type {THREE.Object3D} */ sceneArg, /** @typ
       const two = second(partners);
       if (!settled) { settle(catPos, camera, two); return; }
       makeView(catPos, camera.position, CAT_LOOK_Y, view);
-      const v2 = two ? makeView(two, camera.position, CAT_LOOK_Y, view2) : null; // couch play: the walls sink, and the levels draw, for BOTH cats
+      const v2 = two ? makeView(/** @type {Parameters<typeof makeView>[0]} */ (two), camera.position, CAT_LOOK_Y, view2) : null; // couch play: the walls sink, and the levels draw, for BOTH cats
       lid?.look(view, v2);
       sink.update(dt, view, v2);
       lid?.update(dt, sink);

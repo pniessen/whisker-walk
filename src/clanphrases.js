@@ -38,6 +38,8 @@ import { words } from './wordset.js';
 const suffix = () => words().CLAN_SUFFIX;
 const groupWord = () => suffix().toLowerCase();
 
+/** @typedef {string | ((...values: (string | number)[]) => unknown)} Phrase */
+/** @type {Readonly<Record<string, Phrase>>} */
 const TABLE = Object.freeze({
   // ---- the pieces a group's name and a cat's tag are built from -------------
   // prefix -> the group's name (Moss -> MossClan)
@@ -161,6 +163,7 @@ const TABLE = Object.freeze({
 // (series-words-on.json, "phrases") and that fixture is not re-recorded;
 // these are recorded in series-words-on-later.json instead
 // (test/serieswords.off.test.js). Same rules as above.
+/** @type {Readonly<Record<string, Phrase>>} */
 const LATER = Object.freeze({
   // what follows a cat's name on its Colony card: the rank words as they are
   'colony.rankAfterName': (rankWords) => rankWords,
@@ -747,21 +750,22 @@ export const PHRASE_IDS = Object.freeze(Object.keys(TABLE));
 // Lines a lazy chunk brings with it (the My cat sheet, src/ui/catloginwords.js): added when that
 // chunk arrives, so their words are not in the start-up download. They go through phrase() like
 // the rest, so a set's own PHRASES still overrides them.
-const ADDED = {};
-export function addPhrases(table) { Object.assign(ADDED, table); }
+const ADDED = /** @type {Record<string, Phrase>} */ ({});
+export function addPhrases(/** @type {object} */ table) { Object.assign(ADDED, table); }
 
 export const LATER_PHRASE_IDS = Object.freeze(Object.keys(LATER));
 
-export function hasPhrase(id) {
+export function hasPhrase(/** @type {unknown} */ id) {
   return typeof id === 'string' && (Object.hasOwn(TABLE, id) || Object.hasOwn(LATER, id) || Object.hasOwn(ADDED, id));
 }
 
 // phrase(id, ...args) → the text. An unknown id throws: every id is a literal
 // in src/, and test/clanphrases.test.js checks each one against the table, so
 // this is a typo caught by the tests, never something a walk can reach.
+/** @param {string} id @param {...unknown} args */
 export function phrase(id, ...args) {
   if (!hasPhrase(id)) throw new Error(`Whisker Walk: no phrase "${id}"`);
-  const own = words().PHRASES;
+  const own = /** @type {Record<string, Function | string> | undefined} */ (words().PHRASES);
   const entry = own && Object.hasOwn(own, id) ? own[id] : Object.hasOwn(TABLE, id) ? TABLE[id] : Object.hasOwn(LATER, id) ? LATER[id] : ADDED[id];
-  return typeof entry === 'function' ? entry(...args) : entry;
+  return typeof entry === 'function' ? /** @type {Function} */ (entry)(...args) : entry;
 }

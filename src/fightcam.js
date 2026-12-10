@@ -55,7 +55,7 @@ export const OCCLUDER_PAD = 0.15;
 // intensity wind.update accepts (MAX_INTENSITY; rain passes 1.7), on the main
 // axis, with SIDE_AMPLITUDE_FRACTION of that on the side axis at once. A solid
 // at height h moves at most h x that lean. A stand pine never sways.
-export function maxLean(scale) {
+export function maxLean(/** @type {number} */ scale) {
   return SWAY_TREE * Math.sqrt(Math.max(0.01, scale)) * (1 + GUST_DEPTH) * MAX_INTENSITY
     * Math.hypot(1, SIDE_AMPLITUDE_FRACTION);
 }
@@ -86,7 +86,7 @@ const SHEET_STEP = 0.02;
 export { sheetTopFrom } from './sheettop.js';
 
 // The frame's bottom for a measured sheet top; null (no sheet) keeps today's.
-export function frameBottomFor(sheetTop) {
+export function frameBottomFor(/** @type {number | null} */ sheetTop) {
   if (sheetTop == null || !Number.isFinite(sheetTop)) return null;
   return Math.min(FIGHT_FRAME.bottom, Math.max(FRAME_FLOOR, sheetTop + SHEET_MARGIN));
 }
@@ -143,21 +143,21 @@ const REACH = Math.max(...RINGS.map((r) => r.d)) + 3;
 // at its height (the cylinder's top, the ellipsoid's centre: test/fightcam.test.js
 // leans each tree to the limit and checks), none for a stand
 // pine. R and top bound the padded shapes, for a quick reject.
-export function findOccluders(scene) {
-  const out = [];
+export function findOccluders(/** @type {import('three').Object3D} */ scene) {
+  const out = /** @type {import('./types/nia15b').Occluder[]} */ ([]);
   scene.updateMatrixWorld?.(true);
-  const add = (obj, px, py, pz, s, shapes, sways, extra) => {
+  /** @param {{ stand: import('three').Object3D, index: number }} [extra] */ const add = (/** @type {import('three').Object3D | null} */ obj, /** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz, /** @type {number} */ s, /** @type {import('./types/nia15b').TreeSolid[]} */ shapes, /** @type {boolean} */ sways, extra) => {
     const lean = sways ? maxLean(s) : 0;
-    const placed = shapes.map((sh) => (sh.t === 'cyl'
+    const placed = shapes.map((sh) => /** @type {import('./types/nia15b').PlacedSolid} */ (sh.t === 'cyl'
       ? { t: 'cyl', x: px, z: pz, r: sh.r * s, y0: py + sh.y0 * s, y1: py + sh.y1 * s, p: OCCLUDER_PAD + sh.y1 * s * lean }
       : { t: 'ell', x: px, y: py + sh.y * s, z: pz, r: sh.r * s, ry: sh.ry * s, p: OCCLUDER_PAD + sh.y * s * lean }));
     const R = Math.max(...placed.map((p) => p.r + p.p));
     const top = Math.max(...placed.map((p) => (p.t === 'cyl' ? p.y1 : p.y + p.ry) + p.p));
     out.push({ obj, ...extra, x: px, z: pz, R, top, shapes: placed });
   };
-  scene.traverse((o) => {
+  scene.traverse((/** @type {import('three').Object3D} */ o) => {
     const one = o.userData?.occluder;
-    const stand = o.userData?.occluderStand;
+    const stand = /** @type {import('./types/nia15b').PineStand | undefined} */ (o.userData?.occluderStand);
     if (!one && !stand) return;
     const e = o.matrixWorld.elements;
     const s = Math.hypot(e[0], e[1], e[2]);
@@ -171,7 +171,7 @@ export function findOccluders(scene) {
 }
 
 // Whether the segment a→b passes through a vertical cylinder grown by pad.
-function hitsCyl(a, b, c, pad) {
+function hitsCyl(/** @type {import('./types/nia15b').Vec3} */ a, /** @type {import('./types/nia15b').Vec3} */ b, /** @type {import('./types/nia15b').CylSolid} */ c, /** @type {number} */ pad) {
   const r = c.r + pad;
   const dx = b.x - a.x, dz = b.z - a.z;
   const fx = a.x - c.x, fz = a.z - c.z;
@@ -195,7 +195,7 @@ function hitsCyl(a, b, c, pad) {
 }
 
 // Whether a→b passes through an upright ellipsoid grown by pad.
-function hitsEll(a, b, e, pad) {
+function hitsEll(/** @type {import('./types/nia15b').Vec3} */ a, /** @type {import('./types/nia15b').Vec3} */ b, /** @type {import('./types/nia15b').EllSolid} */ e, /** @type {number} */ pad) {
   const r = e.r + pad;
   const k = r / (e.ry + pad); // squash y so the ellipsoid becomes a sphere of radius r
   const ax = a.x - e.x, ay = (a.y - e.y) * k, az = a.z - e.z;
@@ -209,7 +209,7 @@ function hitsEll(a, b, e, pad) {
 // Whether a→b passes through one tree. With no `pad`, each shape grows by its
 // own (margin and sway); a number grows every shape by exactly that instead
 // (0 is the bare solids).
-export function segmentBlocked(a, b, occ, pad = /** @type {number | null} */ (null)) {
+export function segmentBlocked(/** @type {import('./types/nia15b').Vec3} */ a, /** @type {import('./types/nia15b').Vec3} */ b, /** @type {import('./types/nia15b').Occluder} */ occ, pad = /** @type {number | null} */ (null)) {
   // the tree's bounding cylinder first: most trees are nowhere near the line
   if (!hitsCyl(a, b, { x: occ.x, z: occ.z, r: occ.R, y0: -Infinity, y1: occ.top }, pad ?? 0)) return false;
   for (const s of occ.shapes) {
@@ -220,7 +220,7 @@ export function segmentBlocked(a, b, occ, pad = /** @type {number | null} */ (nu
 }
 
 // The first tree a→b passes through, or null.
-export function firstBlocker(a, b, occluders, pad = null) {
+export function firstBlocker(/** @type {import('./types/nia15b').Vec3} */ a, /** @type {import('./types/nia15b').Vec3} */ b, /** @type {readonly import('./types/nia15b').Occluder[]} */ occluders, pad = null) {
   for (const o of occluders) if (segmentBlocked(a, b, o, pad)) return o;
   return null;
 }
@@ -233,12 +233,12 @@ export function firstBlocker(a, b, occluders, pad = null) {
 // spot an action lifts a cat on also gives its top (liftedPoints). Every
 // height rides g0, the ground under the pair's middle (fightGround; 0 on flat
 // ground, Gorge part 1 R11: a fight stands on one level).
-export function subjectPoints(subject, withPath = false, lifted = true, g0 = 0) {
+export function subjectPoints(/** @type {import('./types/nia15b').FightSubject} */ subject, withPath = false, lifted = true, g0 = 0) {
   const out = [];
   const spots = withPath ? [...subject.me, ...subject.it, ...(subject.path || [])] : [...subject.me, ...subject.it];
   for (const p of spots) {
     for (const y of CAT_HEIGHTS) out.push({ x: p.x, y: y + g0, z: p.z });
-    if (lifted && p.y > 0) out.push(liftedTop(p, g0));
+    if (lifted && /** @type {number} */ (p.y) > 0) out.push(liftedTop(p, g0));
   }
   return out;
 }
@@ -249,15 +249,15 @@ export function subjectPoints(subject, withPath = false, lifted = true, g0 = 0) 
 // controller ruling: a stand pine's low boughs may brush a leap's top where
 // no camera can see it, and that must never cost the paws, body or head).
 // Its y rides g0 too (reachYFor's heights are relative to the ground).
-const liftedTop = (p, g0 = 0) => ({ x: p.x, y: CAT_HEIGHTS[2] + p.y + g0, z: p.z });
-export function liftedPoints(subject, g0 = 0) {
+const liftedTop = (/** @type {import('./types/nia15b').FightSpot} */ p, g0 = 0) => ({ x: p.x, y: CAT_HEIGHTS[2] + /** @type {number} */ (p.y) + g0, z: p.z });
+export function liftedPoints(/** @type {import('./types/nia15b').FightSubject} */ subject, g0 = 0) {
   const out = [];
-  for (const p of [...subject.me, ...subject.it]) if (p.y > 0) out.push(liftedTop(p, g0));
+  for (const p of [...subject.me, ...subject.it]) if (/** @type {number} */ (p.y) > 0) out.push(liftedTop(p, g0));
   return out;
 }
 
 // g0: the ground under the pair's middle, 0 on flat ground.
-const fightGround = (subject, ground) => (ground.flat ? 0 : ground.y(subject.mid.x, subject.mid.z));
+const fightGround = (/** @type {import('./types/nia15b').FightSubject} */ subject, /** @type {import('./types/nia15b').Ground} */ ground) => (ground.flat ? 0 : ground.y(subject.mid.x, subject.mid.z));
 
 // A cat is no point: from its middle its nose and its tail reach about this
 // far (the head sits 0.4 m forward, the tail as far back), whichever way it
@@ -266,7 +266,7 @@ export const CAT_BODY = 0.55;
 
 // The points that must be on screen above the sheet: subjectPoints (no run),
 // plus each spot's body reach in the four directions at body height.
-export function framePoints(subject, g0 = 0) {
+export function framePoints(/** @type {import('./types/nia15b').FightSubject} */ subject, g0 = 0) {
   const out = subjectPoints(subject, false, true, g0);
   const y = CAT_HEIGHTS[1] + g0;
   for (const p of [...subject.me, ...subject.it]) {
@@ -279,7 +279,7 @@ export function framePoints(subject, g0 = 0) {
 // --- one view ----------------------------------------------------------------
 
 // The view from `pos` with the pair's middle (lookY up) AIM_Y up the screen.
-function viewFrom(pos, mid, fovY, lookY = LOOK_Y) {
+function viewFrom(/** @type {import('./types/nia15b').Vec3} */ pos, /** @type {import('./types/nia15b').XZ} */ mid, /** @type {number} */ fovY, lookY = LOOK_Y) {
   const dx = mid.x - pos.x, dy = lookY - pos.y, dz = mid.z - pos.z;
   const h = Math.hypot(dx, dz);
   const dist = Math.hypot(h, dy);
@@ -296,7 +296,7 @@ function viewFrom(pos, mid, fovY, lookY = LOOK_Y) {
 // `pts` lands at screen height `y`: null when the highest would then pass
 // FIGHT_FRAME.top. Right stays level (no roll), so a point's screen height is
 // tan(its elevation - the pitch) / tan(fovY / 2) whatever its side offset.
-function viewLow(pos, mid, fovY, pts, y) {
+function viewLow(/** @type {import('./types/nia15b').Vec3} */ pos, /** @type {import('./types/nia15b').XZ} */ mid, /** @type {number} */ fovY, /** @type {import('./types/nia15b').Vec3[]} */ pts, /** @type {number} */ y) {
   const dx = mid.x - pos.x, dz = mid.z - pos.z;
   const h = Math.hypot(dx, dz);
   const fx = dx / h, fz = dz / h;
@@ -322,7 +322,7 @@ function viewLow(pos, mid, fovY, pts, y) {
 // so wider on screen: the side edge can bind first), found in FIT_STEPS
 // halvings between the two.
 const FIT_STEPS = 8;
-function fitLow(pos, mid, fovY, lookY, pts, aspect, bottom) {
+function fitLow(/** @type {import('./types/nia15b').Vec3} */ pos, /** @type {import('./types/nia15b').XZ} */ mid, /** @type {number} */ fovY, /** @type {number} */ lookY, /** @type {import('./types/nia15b').Vec3[]} */ pts, /** @type {number} */ aspect, /** @type {number} */ bottom) {
   const low = viewLow(pos, mid, fovY, pts, bottom + LOW_LIFT);
   if (low && inFrame(low, pts, aspect, fovY, bottom)) return low;
   const aim = viewFrom(pos, mid, fovY, lookY);
@@ -342,7 +342,7 @@ function fitLow(pos, mid, fovY, lookY, pts, aspect, bottom) {
 // Where world point p lands on screen (normalised device coordinates; z is
 // the depth in front of the camera), for a camera at view.pos looking at
 // view.look with no roll, as three.js's lookAt sets it.
-export function projectPoint(view, p, aspect, fovY) {
+export function projectPoint(/** @type {import('./types/nia15b').CamView} */ view, /** @type {import('./types/nia15b').Vec3} */ p, /** @type {number} */ aspect, /** @type {number} */ fovY) {
   const { pos, look } = view;
   let fx = look.x - pos.x, fy = look.y - pos.y, fz = look.z - pos.z;
   const fl = Math.hypot(fx, fy, fz);
@@ -362,7 +362,7 @@ export function projectPoint(view, p, aspect, fovY) {
   };
 }
 
-function inFrame(view, pts, aspect, fovY, bottom = FIGHT_FRAME.bottom) {
+function inFrame(/** @type {import('./types/nia15b').CamView} */ view, /** @type {import('./types/nia15b').Vec3[]} */ pts, /** @type {number} */ aspect, /** @type {number} */ fovY, bottom = FIGHT_FRAME.bottom) {
   for (const p of pts) {
     const q = projectPoint(view, p, aspect, fovY);
     if (q.z < 0.5 || Math.abs(q.x) > FIGHT_FRAME.x || q.y > FIGHT_FRAME.top || q.y < bottom) return false;
@@ -382,7 +382,7 @@ function inFrame(view, pts, aspect, fovY, bottom = FIGHT_FRAME.bottom) {
 const CLUTTER_MIN_DEPTH = 0.3;
 const clutterCentre = { x: 0, y: 0, z: 0 };
 // (`pos` is view.pos; it is kept in the signature for the interface.)
-export function frameClutter(pos, view, occluder, aspect, fovY, bottom, nearDepth) {
+export function frameClutter(/** @type {import('./types/nia15b').Vec3} */ pos, /** @type {import('./types/nia15b').CamView} */ view, /** @type {import('./types/nia15b').Occluder} */ occluder, /** @type {number} */ aspect, /** @type {number} */ fovY, /** @type {number} */ bottom, /** @type {number} */ nearDepth) {
   const tanV = Math.tan((fovY * Math.PI) / 360);
   let sum = 0;
   for (const s of occluder.shapes) {
@@ -405,7 +405,7 @@ export function frameClutter(pos, view, occluder, aspect, fovY, bottom, nearDept
 
 // The depth (in `view`) nearer than which a tree stands in front of the pair:
 // the nearer cat's anchor, less a body's reach.
-function nearDepthFor(view, subject, lookY, aspect, fovY) {
+function nearDepthFor(/** @type {import('./types/nia15b').CamView} */ view, /** @type {import('./types/nia15b').FightSubject} */ subject, /** @type {number} */ lookY, /** @type {number} */ aspect, /** @type {number} */ fovY) {
   let d = Infinity;
   for (const a of [subject.me[0], subject.it[0]]) {
     d = Math.min(d, projectPoint(view, { x: a.x, y: lookY, z: a.z }, aspect, fovY).z);
@@ -415,14 +415,14 @@ function nearDepthFor(view, subject, lookY, aspect, fovY) {
 
 // The trees (of `near`) in front of the pair in `pos`'s ground plan: nearer
 // pos than the pair's middle is. The rest stand behind it.
-function frontOf(pos, mid, near) {
+function frontOf(/** @type {import('./types/nia15b').XZ} */ pos, /** @type {import('./types/nia15b').XZ} */ mid, /** @type {import('./types/nia15b').Occluder[]} */ near) {
   const D = Math.hypot(pos.x - mid.x, pos.z - mid.z);
   const out = [];
   for (const o of near) if (Math.hypot(o.x - pos.x, o.z - pos.z) < D) out.push(o);
   return out;
 }
 
-const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const wrap = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Gorge part 1 (R8, R11): a camera spot is in rock when it is under the
 // ground + CAM_ROCK_CLEAR or over the ceiling - CAM_CEIL_CLEAR at its own
@@ -430,7 +430,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // the ground or over a ceiling anywhere along it (sampled every ROCK_STEP m).
 // Only called off flat ground.
 const ROCK_STEP = 0.1;
-function inRock(pos, mid, lookY, ground) {
+function inRock(/** @type {import('./types/nia15b').Vec3} */ pos, /** @type {import('./types/nia15b').XZ} */ mid, /** @type {number} */ lookY, /** @type {import('./types/nia15b').Ground} */ ground) {
   if (pos.y < ground.y(pos.x, pos.z) + CAM_ROCK_CLEAR || pos.y > ground.ceil(pos.x, pos.z) - CAM_CEIL_CLEAR) return true;
   const dx = mid.x - pos.x, dy = lookY - pos.y, dz = mid.z - pos.z;
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dy, dz) / ROCK_STEP));
@@ -456,7 +456,7 @@ const NEAR_MARGIN = 0.3; // m: the intruder counts as nearer only by more than t
 // tumble; counted as they are, every view would have the intruder "hiding"
 // our cat, standing where our cat's leap lands.) The anchors (spot 0) always
 // qualify; a subject whose anchors sit on the middle keeps every spot.
-function ownHalf(subject, who) {
+function ownHalf(/** @type {import('./types/nia15b').FightSubject} */ subject, /** @type {'me' | 'it'} */ who) {
   const { mid, axis } = subject;
   const spots = subject[who];
   const sign = who === 'me' ? 1 : -1; // the axis points from the intruder to our cat
@@ -472,7 +472,7 @@ function ownHalf(subject, who) {
 // at (sx, sz) from y0 to y1: Ericson's closest points between two segments
 // (Real-Time Collision Detection 5.1.9), with the second one upright. No
 // allocation.
-function segToPostSq(px, py, pz, dx, dy, dz, sx, y0, sz, y1) {
+function segToPostSq(/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ pz, /** @type {number} */ dx, /** @type {number} */ dy, /** @type {number} */ dz, /** @type {number} */ sx, /** @type {number} */ y0, /** @type {number} */ sz, /** @type {number} */ y1) {
   const ey = y1 - y0;                            // the post's direction (0, ey, 0)
   const rx = px - sx, ry = py - y0, rz = pz - sz;
   const a = dx * dx + dy * dy + dz * dz;         // |d1|^2
@@ -499,13 +499,13 @@ function segToPostSq(px, py, pz, dx, dy, dz, sx, y0, sz, y1) {
 // cat's own-half spots x CAT_HEIGHTS whose line from pos passes within
 // IT_BODY_R of the intruder's body at any of its own-half spots. g0: the
 // ground under the pair's middle (fightGround), 0 on flat ground.
-export function ourCatHidden(pos, subject, g0 = 0) {
+export function ourCatHidden(/** @type {import('./types/nia15b').Vec3} */ pos, /** @type {import('./types/nia15b').FightSubject} */ subject, g0 = 0) {
   return hiddenShare(pos, ownHalf(subject, 'me'), ownHalf(subject, 'it'), g0);
 }
 
 // The mirror: how much of the intruder our cat hides from `pos` (the kid
 // has to read the intruder's move), with our cat's body as the post.
-export function intruderHidden(pos, subject, g0 = 0) {
+export function intruderHidden(/** @type {import('./types/nia15b').Vec3} */ pos, /** @type {import('./types/nia15b').FightSubject} */ subject, g0 = 0) {
   return hiddenShare(pos, ownHalf(subject, 'it'), ownHalf(subject, 'me'), g0);
 }
 
@@ -518,7 +518,7 @@ export const BEHIND_IT = 0.5;
 
 // ourCatHidden with each cat's own-half spots already picked (candidates
 // picks them once for every spot it prices).
-function hiddenShare(pos, me, it, g0) {
+function hiddenShare(/** @type {import('./types/nia15b').Vec3} */ pos, /** @type {import('./types/nia15b').FightSpot[]} */ me, /** @type {import('./types/nia15b').FightSpot[]} */ it, /** @type {number} */ g0) {
   const r2 = IT_BODY_R * IT_BODY_R;
   let hid = 0;
   for (const p of me) {
@@ -545,7 +545,7 @@ function hiddenShare(pos, me, it, g0) {
 // stands for the square-off and between the beats. (Every spot would let a
 // sidestep or the tumble's circle, a moment's move toward the camera, count
 // our cat as the nearer from the intruder's side.)
-export function itNearer(pos, subject) {
+export function itNearer(/** @type {import('./types/nia15b').XZ} */ pos, /** @type {import('./types/nia15b').FightSubject} */ subject) {
   const a = subject.me[0], b = subject.it[0];
   return Math.hypot(b.x - pos.x, b.z - pos.z) < Math.hypot(a.x - pos.x, a.z - pos.z) - NEAR_MARGIN;
 }
@@ -561,8 +561,8 @@ export function itNearer(pos, subject) {
 // and one with trees in front of the pair filling its frame CLUTTER_COST x
 // their share (frameClutter, at today's aim over `bottom`).
 // These only reorder the spots; every check in chooseFightView still applies.
-function candidates(subject, yaw0, ring0, g0, near, aspect, fovY, bottom, lookY) {
-  const list = [];
+function candidates(/** @type {import('./types/nia15b').FightSubject} */ subject, /** @type {number} */ yaw0, /** @type {number | null} */ ring0, /** @type {number} */ g0, /** @type {import('./types/nia15b').Occluder[]} */ near, /** @type {number} */ aspect, /** @type {number} */ fovY, /** @type {number} */ bottom, /** @type {number} */ lookY) {
+  const list = /** @type {{ yaw: number, ri: number, behind: number, cost: number }[]} */ ([]);
   const ax = Math.atan2(subject.axis.x, subject.axis.z);
   const { mid } = subject;
   const pos = { x: 0, y: 0, z: 0 };
@@ -622,7 +622,7 @@ function candidates(subject, yaw0, ring0, g0, near, aspect, fovY, bottom, lookY)
 // `frameBottom` (frameBottomFor, Task 5b): the frame's bottom over the real
 // sheet; each spot is then first tried pitched low over it (viewLow), then
 // at today's aim. null: today's bottom and aim.
-export function chooseFightView({ subject, occluders = [], colliders = [], bounds = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null), yaw0 = 0, ring0 = /** @type {number | null} */ (null), aspect = 1, fovY = 70, ground = FLAT_GROUND, frameBottom = /** @type {number | null} */ (null) }) {
+export function chooseFightView(/** @type {{ subject: import('./types/nia15b').FightSubject, occluders?: import('./types/nia15b').Occluder[], colliders?: { x: number, z: number, r: number }[], bounds?: { minX: number, maxX: number, minZ: number, maxZ: number } | null, yaw0?: number, ring0?: number | null, aspect?: number, fovY?: number, ground?: import('./types/nia15b').Ground, frameBottom?: number | null }} */ { subject, occluders = /** @type {import('./types/nia15b').Occluder[]} */ ([]), colliders = /** @type {{ x: number, z: number, r: number }[]} */ ([]), bounds = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null), yaw0 = 0, ring0 = /** @type {number | null} */ (null), aspect = 1, fovY = 70, ground = FLAT_GROUND, frameBottom = /** @type {number | null} */ (null) }) {
   const { mid } = subject;
   const g0 = fightGround(subject, ground);
   const lookY = LOOK_Y + g0;
@@ -632,7 +632,7 @@ export function chooseFightView({ subject, occluders = [], colliders = [], bound
   const liftPts = liftedPoints(subject, g0);
   const bottom = frameBottom ?? FIGHT_FRAME.bottom;
   // every view leaves with its clutter
-  const done = (v) => {
+  const done = (/** @type {import('./types/nia15b').FightView} */ v) => {
     const clutter = [];
     const front = frontOf(v.pos, mid, near);
     if (front.length) {
@@ -645,7 +645,7 @@ export function chooseFightView({ subject, occluders = [], colliders = [], bound
     v.clutter = clutter;
     return v;
   };
-  let best = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number }, yaw: number, ring: number, clear: boolean, blockers: { obj?: import('three').Object3D }[], brushed: number } | null} */ (null);     // the best view that clears every hard point
+  let best = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number }, yaw: number, ring: number, clear: boolean, blockers: import('./types/nia15b').Occluder[], brushed: number } | null} */ (null);     // the best view that clears every hard point
   let fallback = /** @type {(Omit<NonNullable<typeof best>, 'brushed'> & { behind: number }) | null} */ (null); // the spot with the fewest blockers, every one of them hideable
   let least = /** @type {{ view: { pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }, yaw: number, ring: number, count: number, blockers: NonNullable<typeof best>['blockers'] } | null} */ (null);    // the spot with the fewest blockers of any kind, while there is no fallback
   const order = candidates(subject, yaw0, ring0, g0, near, aspect, fovY, bottom, lookY);
@@ -710,7 +710,7 @@ export function chooseFightView({ subject, occluders = [], colliders = [], bound
   }
   if (best) return done(best);
   // The lifted tops a last-resort view leaves behind a tree it does not hide.
-  const brushedFor = (pos, hidden) => liftPts.filter((p) => near.some((o) => !hidden.includes(o) && segmentBlocked(pos, p, o))).length;
+  const brushedFor = (/** @type {import('./types/nia15b').Vec3} */ pos, /** @type {import('./types/nia15b').Occluder[]} */ hidden) => liftPts.filter((p) => near.some((o) => !hidden.includes(o) && segmentBlocked(pos, p, o))).length;
   if (fallback) {
     const v = { ...fallback, brushed: brushedFor(fallback.pos, fallback.blockers) };
     delete /** @type {{ behind?: number }} */ (v).behind;
@@ -750,16 +750,16 @@ export function chooseFightView({ subject, occluders = [], colliders = [], bound
 
 // --- the blend ---------------------------------------------------------------
 
-const smooth = (u) => u * u * (3 - 2 * u);
-const lerp = (a, b, t) => a + (b - a) * t;
-const lerp3 = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t) });
+const smooth = (/** @type {number} */ u) => u * u * (3 - 2 * u);
+const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => a + (b - a) * t;
+const lerp3 = (/** @type {import('./types/nia15b').Vec3} */ a, /** @type {import('./types/nia15b').Vec3} */ b, /** @type {number} */ t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t) });
 // The hand-back (the fight camera easing out to the follow view) swings round
 // the point it looks at instead of cutting the straight line between the two
 // places: that line runs right through the cats (a phone frame of grass and a
 // trunk, then the intruder filling the lens). The look point still moves in a
 // straight line, between the cats' middle and my cat, so both stay in frame.
 // Horizontal angle by the short way, distance and height by lerp.
-export function orbitBlend(a, b, t) {
+export function orbitBlend(/** @type {import('./types/nia15b').CamView} */ a, /** @type {import('./types/nia15b').CamView} */ b, /** @type {number} */ t) {
   const look = lerp3(a.look, b.look, t);
   const ax = a.pos.x - a.look.x, az = a.pos.z - a.look.z;
   const bx = b.pos.x - b.look.x, bz = b.pos.z - b.look.z;
@@ -781,7 +781,7 @@ export const BLEND_SAMPLES = Object.freeze([0, 1 / 8, 2 / 8, 3 / 8, 4 / 8, 5 / 8
 // the frame above the sheet and every line to them clear of the trees, at
 // every BLEND_SAMPLES point. If not, the camera cuts instead of easing.
 // frameBottom: as chooseFightView's (null, today's).
-export function blendClear(from, to, subject, occluders, aspect, fovY, ground = FLAT_GROUND, frameBottom = /** @type {number | null} */ (null)) {
+export function blendClear(/** @type {import('./types/nia15b').CamView} */ from, /** @type {import('./types/nia15b').CamView} */ to, /** @type {import('./types/nia15b').FightSubject} */ subject, /** @type {readonly import('./types/nia15b').Occluder[]} */ occluders, /** @type {number} */ aspect, /** @type {number} */ fovY, /** @type {import('./types/nia15b').Ground} */ ground = FLAT_GROUND, frameBottom = /** @type {number | null} */ (null)) {
   const g0 = fightGround(subject, ground);
   const framePts = framePoints(subject, g0);
   const seePts = subjectPoints(subject, true, false, g0); // lifted tops are soft (chooseFightView)
@@ -812,12 +812,12 @@ export function blendClear(from, to, subject, occluders, aspect, fovY, ground = 
 // is on screen now; otherwise it is a cut. An ease in goes from a still
 // snapshot of the follow view, so the move is exactly the straight line that
 // was checked; a move between fight views goes from what is on screen.
-export function createFightCam({ occluders = [], colliders = [], bounds = null, reducedMotion = false, lookY = 0.6, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
+export function createFightCam({ occluders = [], colliders = [], bounds = null, reducedMotion = false, lookY = 0.6, ground = FLAT_GROUND } = /** @type {{ occluders?: import('./types/nia15b').Occluder[], colliders?: { x: number, z: number, r: number }[], bounds?: { minX: number, maxX: number, minZ: number, maxZ: number } | null, reducedMotion?: boolean, lookY?: number, ground?: import('./types/nia15b').Ground }} */ ({})) {
   let w = 0;            // 0 follow camera .. 1 fight camera
   let view = /** @type {ReturnType<typeof chooseFightView> | null} */ (null);      // the chosen view
   let cur = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } } | null} */ (null);       // where the fight camera is, easing toward view
   let from = /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } } | null} */ (null);      // the follow view an ease in started from (held still)
-  let lastSubject = null;
+  let lastSubject = /** @type {import('./types/nia15b').FightSubject | null} */ (null);
   let lastAspect = 0;
   let lastSheetTop = /** @type {number | null} */ (null); // the sheet top the view was last chosen for
   let maxSheetTop = /** @type {number | null} */ (null);  // the highest sheet top seen since the fight began (or the phone turned)
@@ -831,7 +831,7 @@ export function createFightCam({ occluders = [], colliders = [], bounds = null, 
     hidden = [];
   }
 
-  function choose(subject, camera) {
+  function choose(/** @type {import('./types/nia15b').FightSubject} */ subject, /** @type {import('three').PerspectiveCamera} */ camera) {
     const mid = subject.mid;
     const at = cur ? cur.pos : camera.position;
     const yaw0 = Math.atan2(at.x - mid.x, at.z - mid.z);
@@ -840,7 +840,7 @@ export function createFightCam({ occluders = [], colliders = [], bounds = null, 
       aspect: camera.aspect, fovY: camera.fov, ground, frameBottom,
     });
     show();
-    for (const o of [...next.blockers, ...next.clutter]) { o.obj.visible = false; hidden.push(o); }
+    for (const o of /** @type {{ obj: import('three').Object3D }[]} */ ([...next.blockers, .../** @type {import('./types/nia15b').Occluder[]} */ (next.clutter)])) { o.obj.visible = false; hidden.push(o); }
     return next;
   }
 
@@ -849,16 +849,16 @@ export function createFightCam({ occluders = [], colliders = [], bounds = null, 
   // a fight the frame ratchets to the tallest sheet seen, the safest frame: a
   // shorter sheet, or the sheet going, keeps the view rather than moving (or,
   // under reduced motion, cutting) every beat.
-  const sheetMoved = (t) => t != null && (lastSheetTop == null || t > lastSheetTop + SHEET_STEP);
+  const sheetMoved = (/** @type {number | null} */ t) => t != null && (lastSheetTop == null || t > lastSheetTop + SHEET_STEP);
 
-  const copy = (v) => ({ pos: { ...v.pos }, look: { ...v.look } });
+  const copy = (/** @type {import('./types/nia15b').CamView} */ v) => ({ pos: { ...v.pos }, look: { ...v.look } });
 
   const api = {
     get weight() { return w; },
     get view() { return view; },
     // How many moves into a fight view were cuts (for tests).
     get cuts() { return cuts; },
-    update(dt, { subject, cameraMode = false, camera, cat, sheetTop = null }) {
+    update(/** @type {number} */ dt, /** @type {{ subject: import('./types/nia15b').FightSubject | null, cameraMode?: boolean, camera: import('three').PerspectiveCamera, cat: { x: number, y?: number, z: number }, sheetTop?: number | null }} */ { subject, cameraMode = false, camera, cat, sheetTop = null }) {
       const active = !!subject && !cameraMode;
       const follow = {
         pos: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
@@ -886,7 +886,7 @@ export function createFightCam({ occluders = [], colliders = [], bounds = null, 
         // what is on screen right now, before this frame's move
         const base = from ?? follow;
         const s0 = smooth(w);
-        const shown = w === 0 ? copy(follow) : easingOut ? orbitBlend(follow, cur, s0) : { pos: lerp3(base.pos, /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur).pos, s0), look: lerp3(base.look, /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur).look, s0) };
+        const shown = w === 0 ? copy(follow) : easingOut ? orbitBlend(follow, /** @type {import('./types/nia15b').CamView} */ (cur), s0) : { pos: lerp3(base.pos, /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur).pos, s0), look: lerp3(base.look, /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur).look, s0) };
         lastSheetTop = maxSheetTop;
         frameBottom = frameBottomFor(maxSheetTop);
         view = choose(subject, camera);
@@ -906,14 +906,14 @@ export function createFightCam({ occluders = [], colliders = [], bounds = null, 
         w = reducedMotion ? 1 : Math.min(1, w + dt / EASE_IN);
         if (w === 1) from = null;
         const k = reducedMotion ? 1 : 1 - Math.exp(-FOLLOW_RATE * Math.max(dt, 0));
-        for (const key of ['pos', 'look']) {
-          for (const ax of ['x', 'y', 'z']) /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur)[key][ax] = lerp(/** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur)[key][ax], /** @type {NonNullable<typeof view>} */ (view)[key][ax], k);
+        for (const key of /** @type {const} */ (['pos', 'look'])) {
+          for (const ax of /** @type {const} */ (['x', 'y', 'z'])) /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur)[key][ax] = lerp(/** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur)[key][ax], /** @type {NonNullable<typeof view>} */ (view)[key][ax], k);
         }
       }
       const s = smooth(w);
       const base = from ?? follow;
       // easing out (not active): from the follow view (t 0) to the fight view (t 1)
-      const mv = active ? null : orbitBlend(follow, cur, s);
+      const mv = active ? null : orbitBlend(follow, /** @type {import('./types/nia15b').CamView} */ (cur), s);
       const pos = mv ? mv.pos : lerp3(base.pos, /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur).pos, s);
       const look = mv ? mv.look : lerp3(base.look, /** @type {{ pos: { x: number, y: number, z: number }, look: { x: number, y: number, z: number } }} */ (cur).look, s);
       camera.position.set(pos.x, pos.y, pos.z);

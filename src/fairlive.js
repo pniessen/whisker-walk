@@ -48,7 +48,7 @@ export function wallClock() {
 
 // poseRides(rides, sim): the models, where the simulation says they are.
 // Only ever sets the position or rotation of the Groups step 1 built to move.
-export function poseRides(rides, sim) {
+export function poseRides(/** @type {import('./types/nia15b').FairRides} */ rides, /** @type {ReturnType<typeof createFairSim>} */ sim) {
   const A = sim.angles;
   const m = rides.merryGoRound;
   m.turn.rotation.y = A.mgr;
@@ -75,7 +75,7 @@ export function poseRides(rides, sim) {
 
 // How long the hop down from a seat `h` metres up takes: quick from a horse,
 // under a second from the top of the big wheel.
-export const hopDownTime = (h) => Math.min(0.9, 0.28 + 0.05 * Math.max(0, h));
+export const hopDownTime = (/** @type {number} */ h) => Math.min(0.9, 0.28 + 0.05 * Math.max(0, h));
 
 
 
@@ -98,14 +98,15 @@ const EARS_BACK = 0.8; // radians: an ear laid back (the animator's upright ear 
 //                      { type: 'boat-whoosh' | 'boat-creak', volume } the swing of the Viking boat, heard from near it
 /** @typedef {Parameters<ReturnType<typeof createFairLeap>['begin']>} Begin */
 /** @typedef {{ halt?: () => void, perchY?: number, inputActive?: boolean, inputDirection?: () => { x: number, z: number } | null }} Rider */
-export function createFairLive(scene, area, { camera = null, reducedMotion = false, scale = 1, now = wallClock, onEvent = () => {}, ground = FLAT_GROUND, weather = null, fest = {} } = /** @type {any} */ ({})) {
+/** @typedef {Begin[4] & { perched?: (import('./coop/rides.js').RideSpot & { fair?: unknown }) | null, idleTime?: number }} FairSession */
+export function createFairLive(/** @type {import('three').Scene} */ scene, /** @type {Parameters<typeof createFairSim>[0] & { rides: import('./types/nia15b').FairRides, colliders: { x: number, z: number, r: number }[], bounds: import('./types/nia15b').Bounds, waters: Parameters<typeof waterClearance>[0] }} */ area, { camera = null, reducedMotion = false, scale = 1, now = wallClock, onEvent = () => {}, ground = FLAT_GROUND, weather = null, fest = {} } = /** @type {any} */ ({})) {
   const sim = createFairSim(area, { reducedMotion });
   const rides = area.rides;
   const musicBox = rides.merryGoRound.musicBoxDrum.parent.position; // the music box stands behind the merry-go-round
   const env = {
     colliders: area.colliders,
     bounds: area.bounds,
-    wet: (x, z, margin) => waterClearance(area.waters, x, z) < margin,
+    wet: (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ margin) => waterClearance(area.waters, x, z) < margin,
   };
 
   let riding = /** @type {import('./coop/rides.js').RideSpot | null} */ (null);   // the seat she is on
@@ -116,7 +117,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
   let wobble = 0;
   let prevXZ = /** @type {{ x: number, z: number } | null} */ (null);
   // beauty pass 3: kicked confetti, steam and a firework (fairalive.js), drawn only when the scene can take them
-  const alive = scene?.add ? createFairAlive({ scene, reducedMotion, scale, area, onEvent, weather, ground, fest }) : null;
+  const alive = /** @type {{ add?: unknown } | null | undefined} */ (scene)?.add ? createFairAlive({ scene, reducedMotion, scale, area, onEvent, weather, ground, fest }) : null;
   let boatSwung = false; // on the boat, and it has swung since she got on: the lap is hers once it is calm again
 
   // the ride's camera: w is how much of it is in the picture (0: the game's own)
@@ -127,11 +128,11 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
   const paws = { x: 0, y: 0, z: 0 };
 
   // A seat's height, and the hop's, are metres above the ground under them.
-  const gy = (x, z) => (ground.flat ? 0 : ground.y(x, z));
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ground.flat ? 0 : ground.y(x, z));
   const leap = createFairLeap({ gy, reducedMotion });
-  const catAt = (cat, player) => { paws.x = cat.position.x; paws.z = cat.position.z; paws.y = player.perchY ?? 0; return paws; };
+  const catAt = (/** @type {Begin[2]} */ cat, /** @type {Rider} */ player) => { paws.x = cat.position.x; paws.z = cat.position.z; paws.y = player.perchY ?? 0; return paws; };
 
-  function seatCat(seat, cat, player, session) {
+  function seatCat(/** @type {import('./coop/rides.js').RideSpot} */ seat, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {FairSession} */ session) {
     session.perched = seat;
     // jumped on with the stick still held: it holds her until it is let go (climbing.js stickTakesOff)
     session.perchHold = player.inputActive ? seat : null;
@@ -142,8 +143,8 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
   }
 
   // Leaps in (fairleap.js): from where she stands to a seat, the chute or a perch, in the air on nothing until landLeap.
-  const beginLeap = (/** @type {Begin[0]} */ kind, /** @type {{ x: number, y: number, z: number } | null} */ rec, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {Begin[4]} */ session) => { riding = null; leap.begin(kind, /** @type {Begin[1]} */ (rec), cat, player, session); };
-  function landLeap(/** @type {NonNullable<ReturnType<typeof leap.step>>} */ e, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {Begin[4]} */ session) {
+  const beginLeap = (/** @type {Begin[0]} */ kind, /** @type {{ x: number, y: number, z: number } | null} */ rec, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {FairSession} */ session) => { riding = null; leap.begin(kind, /** @type {Begin[1]} */ (rec), cat, player, session); };
+  function landLeap(/** @type {NonNullable<ReturnType<typeof leap.step>>} */ e, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {FairSession} */ session) {
     const rec = e.rec;
     session.leapArc = null;
     if (e.kind === 'perch') { // the deck's perch: an ordinary one
@@ -159,7 +160,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     seatCat(rec, cat, player, session);
     if (e.kind === 'slide') onEvent({ type: 'slide' }); else if (rec.seatKind === 'lookout') onEvent({ type: 'lookout' }); // (the lookout at the top of the big wheel is discovery F)
   }
-  function startHopDown(/** @type {Begin[1]} */ seat, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {Begin[4]} */ session) {
+  function startHopDown(/** @type {Begin[1]} */ seat, /** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {FairSession} */ session) {
     // the way she pushed the stick (a one-off question, as she gets off), or
     // straight off the seat when she pressed jump
     const d = player.inputActive ? player.inputDirection?.() ?? null : null;
@@ -179,7 +180,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
   // Step 3: the games, the finds and the visitors (src/fairshow.js), attached
   // by the walk once it has made them. Run here, after the rides have moved her.
   let show = /** @type {{ games: unknown, actionFor: () => unknown, act: (a: unknown) => unknown, meow: (p: unknown) => number, update: (dt: number, t: number, c: unknown) => void, dispose: () => void } | null} */ (null);
-  let friend = () => null; // couch play: the seat the other cat is on, which a jump does not take (src/coop/rides.js)
+  let friend = /** @type {() => import('./coop/rides.js').RideSpot | null | undefined} */ (() => null); // couch play: the seat the other cat is on, which a jump does not take (src/coop/rides.js)
 
   // A co-walker's seat by its id (src/remotecats.js, partner-height): every
   // seat but the helter-skelter's, which each device slides on its own clock.
@@ -188,14 +189,14 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
   const api = {
     sim,
     env,
-    seatById(id) { return seatIds.get(id) ?? null; },
+    seatById(/** @type {string} */ id) { return seatIds.get(id) ?? null; },
     get show() { return show; },
     get games() { return show ? show.games : null; },
-    friendSeat(f) { friend = f ?? (() => null); },
-    attach(s) { show = s ?? null; return api; },
+    friendSeat(/** @type {typeof friend | null | undefined} */ f) { friend = f ?? (() => null); },
+    attach(/** @type {typeof show | undefined} */ s) { show = s ?? null; return api; },
     actionFor() { return show && !riding && !hop.on && !leap.on ? show.actionFor() : null; },
-    act(action) { return show ? show.act(action) : false; },
-    meow(pos) { return show ? show.meow(pos) : 0; },
+    act(/** @type {unknown} */ action) { return show ? show.act(action) : false; },
+    meow(/** @type {unknown} */ pos) { return show ? show.meow(pos) : 0; },
     get riding() { return riding; },
     get wobble() { return wobble; },
     get hopping() { return hop.on || leap.on; },
@@ -213,7 +214,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
 
     // canBoard(cat, player, session): would the jump button put her on a ride
     // now? (For the jump hint: game/tips.js.)
-    canBoard(cat, player, session) {
+    canBoard(/** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {FairSession} */ session) {
       if (hop.on || leap.on || riding) return false;
       return sim.jumpTarget(catAt(cat, player), session.perched ?? null, null, 0, friend())?.type === 'board';
     },
@@ -225,7 +226,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     // coaster's platform for the next one), null when it is not the rides'
     // business. Asked with no slack: the jump reaches a little further
     // (RIDE.JUMP_SLACK), so a press always finds the seat the paw promised.
-    pawKind(cat, player, session) {
+    pawKind(/** @type {Begin[2]} */ cat, /** @type {Rider} */ player, /** @type {FairSession} */ session) {
       if (hop.on || leap.on) return 'none';
       const t = sim.jumpTarget(catAt(cat, player), session.perched ?? null, lastSeat, 0, friend());
       if (!t) return null;
@@ -235,7 +236,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     },
 
     // jump({ cat, player, session }) → true when a ride took the jump.
-    jump({ cat, player, session }) {
+    jump(/** @type {{ cat: Begin[2], player: Rider, session: FairSession }} */ { cat, player, session }) {
       if (hop.on || leap.on) return true; // in the air: nothing to do
       const from = session.perched ?? null;
       const t = sim.jumpTarget(catAt(cat, player), from, lastSeat, RIDE.JUMP_SLACK, friend());
@@ -273,7 +274,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     },
 
     // update(dt, t, { cat, player, session }): once a frame, after player.update.
-    update(dt, t, { cat, player, session }) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ cat: Begin[2], player: Rider, session: FairSession }} */ { cat, player, session }) {
       const T = now();
       sim.setTime(T);
       poseRides(rides, sim);
@@ -359,7 +360,7 @@ export function createFairLive(scene, area, { camera = null, reducedMotion = fal
     // posed (game/avatar.js), which is where a pushed stick takes her off a
     // perch. If she has just left a seat, the hop down starts here, in the
     // same frame, so she is never drawn on the ground under the ride.
-    late(dt, t, { cat, player, session }) {
+    late(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ cat: Begin[2], player: Rider, session: FairSession }} */ { cat, player, session }) {
       if (riding === sim.slide.chute && sim.slide.sliding && session.perched !== riding) {
         // still sliding: the stick does not take her off the chute
         session.perched = riding;

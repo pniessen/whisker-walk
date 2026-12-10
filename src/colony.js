@@ -62,7 +62,7 @@ export const COLONY_MAX = 24;
 export const SOLO_MAX = 12;
 // colonyCap(members) -> how many cats the colony may hold before a new one is
 // refused: COLONY_MAX for a pair, SOLO_MAX for anyone alone.
-export const colonyCap = (members) => (members >= 2 ? COLONY_MAX : SOLO_MAX);
+export const colonyCap = (/** @type {number} */ members) => (members >= 2 ? COLONY_MAX : SOLO_MAX);
 // Cap for a stored/synced feed list (used by the sanitizers): room for both
 // siblings to fill every bar alone (24 cats x 2 x TAME_FEEDS = 288).
 export const FEEDS_MAX = 320;
@@ -72,7 +72,7 @@ export const COLONY_AREAS = ['neighborhood', 'park', 'seaside', 'docks', 'woods'
 // drop it.
 export const TERRITORY_AREAS = Object.freeze(['woods', 'moor', 'river', 'pines', 'island', 'gorge']);
 // True where a stray can be fed into the colony.
-export const feedsHere = (areaId) => COLONY_AREAS.includes(areaId);
+export const feedsHere = (/** @type {string} */ areaId) => COLONY_AREAS.includes(areaId);
 // The shy rule needs a partner who still plays: it holds only while the other
 // member has fed some colony cat within this many days (final review I1).
 export const SHY_PARTNER_DAYS = 14;
@@ -88,11 +88,11 @@ const TRADES_APPLIED_MAX = 50;     // most recent applied trade ids kept
 const WARDROBE_MAX = 40;           // partner wardrobe entries kept
 const TRADE_STATUSES = new Set(['offered', 'accepted', 'declined', 'cancelled']);
 
-export const isPlayerId = (v) => typeof v === 'string' && PLAYER_ID.test(v);
+export const isPlayerId = (/** @type {unknown} */ v) => typeof v === 'string' && PLAYER_ID.test(v);
 // A usable colony id, the one rule sanitizeColony applies. Exported so
 // progression.mergeColonySnapshot can refuse a snapshot without one.
-export const isColonyId = (v) => typeof v === 'string' && COLONY_ID.test(v);
-const isWalkStamp = (v) => typeof v === 'string' && WALK_STAMP.test(v);
+export const isColonyId = (/** @type {unknown} */ v) => typeof v === 'string' && COLONY_ID.test(v);
+const isWalkStamp = (/** @type {unknown} */ v) => typeof v === 'string' && WALK_STAMP.test(v);
 
 /** @returns {Colony} */
 export function emptyColony() {
@@ -112,7 +112,7 @@ export function emptyColony() {
 // base (non-Charmer) friendRungs ladder 1/3/6, so a Charmer's quicker rungs
 // don't change how fast a colony cat tames: 1 greet -> 1, 3 -> 2, 6+ -> 3.
 // Anything that isn't a non-negative number reads as a stranger.
-export function headStartFor(priorGreets) {
+export function headStartFor(/** @type {unknown} */ priorGreets) {
   if (typeof priorGreets !== 'number' || !(priorGreets >= 0)) return 0;
   const r = friendRungs(false);
   const n = priorGreets >= r.best ? 3 : priorGreets >= r.friend ? 2 : priorGreets >= r.met ? 1 : 0;
@@ -122,25 +122,25 @@ export function headStartFor(priorGreets) {
 // About one name in four is shy. Derived from the name with rng.js's FNV (not
 // game/util.js's hashName, which collides on anagrams — see straycats.js). Of
 // the 48 shipped names this marks 12, inside the 8..16 the tests pin.
-export function isShy(name) {
+export function isShy(/** @type {unknown} */ name) {
   return typeof name === 'string' && seedFromCode(name) % 4 === 0;
 }
 
-const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-const walkMs = (stamp) => (typeof stamp === 'string' && WALK_STAMP.test(stamp) ? Number(stamp.slice(5)) : 0);
-const round1 = (v) => Math.round(v * 10) / 10;
+const byName = (/** @type {{ name: string }} */ a, /** @type {{ name: string }} */ b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+const walkMs = (/** @type {unknown} */ stamp) => (typeof stamp === 'string' && WALK_STAMP.test(stamp) ? Number(stamp.slice(5)) : 0);
+const round1 = (/** @type {number} */ v) => Math.round(v * 10) / 10;
 // A fixed spot: rounded to 0.1 m, then clamped to ±SPOT_MAX. `|| 0` turns a
 // -0 into 0 so a value survives a JSON round trip unchanged.
-const spotOf = (v) => Math.max(-SPOT_MAX, Math.min(SPOT_MAX, round1(v))) || 0;
-const headOf = (v) => (Number.isInteger(v) ? Math.max(0, Math.min(HEAD_START_MAX, v)) : 0);
-export const feedKey = (f) => `${f.cat}|${f.by}|${f.walk}`;
+const spotOf = (/** @type {number} */ v) => Math.max(-SPOT_MAX, Math.min(SPOT_MAX, round1(v))) || 0;
+const headOf = (/** @type {number} */ v) => (Number.isInteger(v) ? Math.max(0, Math.min(HEAD_START_MAX, v)) : 0);
+export const feedKey = (/** @type {{ cat?: unknown, by?: unknown, walk?: unknown }} */ f) => `${f.cat}|${f.by}|${f.walk}`;
 
 // Has anyone other than `feeder` fed any colony cat in the SHY_PARTNER_DAYS
 // before `now` (epoch ms)? A walk stamp is 'walk-<epoch ms>' (game/walk.js).
 // Read defensively, so nothing can hold a shy cat hostage: a stamp that
 // doesn't parse reads as long ago, one from the future (a hostile value, or a
 // clock that runs ahead) as not recent, and without a finite `now` nobody is.
-function partnerPlaying(colony, feeder, now) {
+function partnerPlaying(/** @type {Colony} */ colony, /** @type {string} */ feeder, /** @type {number} */ now) {
   if (!Number.isFinite(now)) return false;
   for (const f of colony.feeds) {
     if (f.by === feeder) continue;
@@ -181,7 +181,7 @@ export function tamingProgress(colony, name, { members = 1, now } = /** @type {C
   const have = Math.min(need, headStart + feeds.length);
   const tamed = !!cat && cat.tamedBy != null;
   const needsSecondFeeder = !tamed && have >= need && isShy(name) && members >= 2 && feeders === 1
-    && partnerPlaying(colony, byPlayer[0].by, now);
+    && partnerPlaying(colony, byPlayer[0].by, /** @type {number} */ (now));
   return { have, need, headStart, byPlayer, feeders, tamed, needsSecondFeeder };
 }
 
@@ -232,9 +232,9 @@ export function canFeed(colony, name, by, walk, { members = 1, now } = /** @type
 // clamped to ±200 m) is fixed for good — later feeds never move it. The area
 // and spot are checked on every feed, not just the first, so a malformed call
 // is refused the same way whether or not the cat already exists.
-export function feedCat(colony, { name, by, walk, area, x, z, head }, { members = 1, now } = /** @type {ColonyOpts} */ ({})) {
+export function feedCat(/** @type {Colony} */ colony, /** @type {import('./types/save.js').Untrusted} */ { name, by, walk, area, x, z, head }, { members = 1, now } = /** @type {ColonyOpts} */ ({})) {
   const ctx = { members, now };
-  const refuse = (result) => ({ colony, result, tamedNow: false, progress: tamingProgress(colony, name, ctx) });
+  const refuse = (/** @type {CanFeedResult} */ result) => ({ colony, result, tamedNow: false, progress: tamingProgress(colony, name, ctx) });
   if (!COLONY_AREAS.includes(area) || !Number.isFinite(x) || !Number.isFinite(z)) return refuse('bad');
   const result = canFeed(colony, name, by, walk, ctx);
   if (result !== 'ok') return refuse(result);
@@ -283,7 +283,7 @@ export function settleTaming(colony, me, { members = 1, now } = /** @type {Colon
   }
   if (settled.length === 0) return { colony, settled };
   const walkOf = new Map(settled.map((s) => [s.name, s.walk]));
-  const cats = colony.cats.map((c) => (walkOf.has(c.name) ? { ...c, tamedBy: me, tamedWalk: walkOf.get(c.name) } : c));
+  const cats = colony.cats.map((c) => (walkOf.has(c.name) ? { ...c, tamedBy: me, tamedWalk: /** @type {string} */ (walkOf.get(c.name)) } : c));
   return { colony: { ...colony, cats }, settled };
 }
 
@@ -302,7 +302,7 @@ export function catsInArea(colony, area) {
 // client's accessory synced from the partner draws as none rather than
 // throwing), for an inherited key like '__proto__' (own-property check) and
 // for an entry without a string slot.
-export function colonyWear(id, accessories) {
+export function colonyWear(/** @type {unknown} */ id, /** @type {Record<string, { slot?: string }> | null | undefined} */ accessories) {
   if (typeof id !== 'string' || !accessories || typeof accessories !== 'object') return null;
   if (!Object.hasOwn(accessories, id)) return null;
   const slot = accessories[id]?.slot;
@@ -325,7 +325,7 @@ export function tamedCats(colony) {
 // them than COLONY_MAX (= DEN_HOMES.length), and the den then leaves the extra
 // ones out rather than doubling them up. Nobody can move it: the order is
 // fixed by the walk stamps, and tamedBy/tamedWalk are never cleared.
-export function denHome(colony, name) {
+export function denHome(/** @type {Colony} */ colony, /** @type {string} */ name) {
   const i = tamedCats(colony).findIndex((c) => c.name === name);
   return i >= 0 && i < DEN_HOMES.length ? i : null;
 }
@@ -334,7 +334,7 @@ export function denHome(colony, name) {
 // in taming order, each with its DEN_HOMES entry ({ id, x, z }). A tamed cat
 // past the last home is left out (see denHome), so the den never doubles two
 // cats up on one home and never reads past the list.
-export function denResidents(colony) {
+export function denResidents(/** @type {Colony} */ colony) {
   return tamedCats(colony).slice(0, DEN_HOMES.length).map((cat, i) => ({ cat, home: DEN_HOMES[i] }));
 }
 
@@ -345,7 +345,7 @@ export function denResidents(colony) {
 //   window       by the window ('window', a DEN_SPOTS id)
 //   box, knocked at a spot the hash picks (a DEN_SPOTS id)
 const DEN_ACTS = ['nap', 'box', 'knocked', 'window', 'groom'];
-export function denMoment(name, ymd) {
+export function denMoment(/** @type {string} */ name, /** @type {string} */ ymd) {
   const seed = seedFromCode(`${name}|${ymd}`);
   const act = DEN_ACTS[seed % DEN_ACTS.length];
   // A different slice of the hash than the act, so the spot is not tied to it.
@@ -370,9 +370,9 @@ export const COLONY_REWARDS = [
 ];
 const REWARD_IDS = new Set(COLONY_REWARDS.map((r) => r.id));
 
-const asArray = (v) => (Array.isArray(v) ? v : []);
-const isTradeId = (v) => Number.isSafeInteger(v) && v > 0;
-const isFeedKey = (v) => {
+const asArray = (/** @type {import('./types/save.js').Untrusted} */ v) => (Array.isArray(v) ? v : []);
+const isTradeId = (/** @type {unknown} */ v) => Number.isSafeInteger(v) && /** @type {number} */ (v) > 0;
+const isFeedKey = (/** @type {unknown} */ v) => {
   if (typeof v !== 'string' || v.length > 160) return false;
   const [cat, by, walk, extra] = v.split('|');
   return extra === undefined && isStrayName(cat) && isPlayerId(by) && isWalkStamp(walk);
@@ -381,7 +381,7 @@ const isFeedKey = (v) => {
 // Validated, deduped (first occurrence wins), keeping the LAST `max`: for
 // lists that only ever grow by pushing (tradesApplied, seen.*), the newest
 // entries are the ones that matter.
-function lastDistinct(v, ok, max) {
+function lastDistinct(/** @type {import('./types/save.js').Untrusted} */ v, /** @type {(x: import('./types/save.js').Untrusted) => unknown} */ ok, /** @type {number} */ max) {
   const out = [];
   const seen = new Set();
   for (const x of asArray(v)) {
@@ -392,7 +392,7 @@ function lastDistinct(v, ok, max) {
   return out.slice(Math.max(0, out.length - max));
 }
 
-/** @param {Set<string>} knownItems @returns {ColonyCat | null} */
+/** @param {import('./types/save.js').Untrusted} c @param {Set<string>} knownItems @returns {ColonyCat | null} */
 function sanitizeCat(c, knownItems) {
   if (!isPlainObject(c)) return null;
   const { name, finder, area } = c;
@@ -415,7 +415,7 @@ function sanitizeCat(c, knownItems) {
   };
 }
 
-/** @param {Set<string>} knownItems @returns {ColonyTrade | null} */
+/** @param {import('./types/save.js').Untrusted} t @param {Set<string>} knownItems @returns {ColonyTrade | null} */
 function sanitizeTrade(t, knownItems) {
   if (!isPlainObject(t)) return null;
   const { id, from, to, give, want, status } = t;
@@ -425,15 +425,15 @@ function sanitizeTrade(t, knownItems) {
   return { id, from, to, give, want, status: /** @type {TradeStatus} */ (status) };
 }
 
-/** @param {Set<string>} knownItems @returns {ColonyPartner | null} */
+/** @param {import('./types/save.js').Untrusted} v @param {Set<string>} knownItems @returns {ColonyPartner | null} */
 function sanitizePartner(v, knownItems) {
   if (!isPlainObject(v) || !isPlayerId(v.playerId)) return null;
-  const wardrobe = [];
+  const wardrobe = /** @type {string[]} */ ([]);
   for (const item of asArray(v.wardrobe)) {
     if (wardrobe.length >= WARDROBE_MAX) break;
     if (typeof item === 'string' && knownItems.has(item) && !wardrobe.includes(item)) wardrobe.push(item);
   }
-  return { playerId: v.playerId, petName: safeRemoteName(v.petName, 'your partner'), wardrobe };
+  return { playerId: v.playerId, petName: /** @type {string} */ (safeRemoteName(v.petName, 'your partner')), wardrobe };
 }
 
 // sanitizeColony(v, { knownItems }) -> Colony. Every cloud (or corrupted
@@ -456,7 +456,7 @@ function sanitizePartner(v, knownItems) {
 //                 ids, and a YYYY-MM-DD day or null
 //   wear / wardrobe items must be in `knownItems`. Without it every item is
 //                 dropped: it fails closed.
-/** @param v @param {KnownItemsOpts} [opts] @returns {Colony} */
+/** @param {import('./types/save.js').Untrusted} v @param {KnownItemsOpts} [opts] @returns {Colony} */
 export function sanitizeColony(v, { knownItems } = /** @type {KnownItemsOpts} */ ({})) {
   try {
     return sanitizeColonyUnsafe(v, knownItems instanceof Set ? knownItems : new Set());
@@ -465,7 +465,7 @@ export function sanitizeColony(v, { knownItems } = /** @type {KnownItemsOpts} */
   }
 }
 
-/** @param {Set<string>} knownItems @returns {Colony} */
+/** @param {import('./types/save.js').Untrusted} v @param {Set<string>} knownItems @returns {Colony} */
 function sanitizeColonyUnsafe(v, knownItems) {
   if (!isPlainObject(v)) return emptyColony();
 
@@ -552,9 +552,9 @@ function sanitizeColonyUnsafe(v, knownItems) {
 const INVITE_CODE = new RegExp(`^[${CODE_ALPHABET}]{6}$`);
 const SAFE_PET_NAME = 'your partner';
 
-const mapEach = (list, f) => asArray(list).map((x) => (isPlainObject(x) ? f(x) : x));
+const mapEach = (/** @type {import('./types/save.js').Untrusted} */ list, /** @type {(x: import('./types/save.js').Untrusted) => object} */ f) => asArray(list).map((x) => (isPlainObject(x) ? f(x) : x));
 
-/** @param raw @param {{ me?: string, knownItems?: Set<string> }} [opts] @returns {ColonySnapshot} */
+/** @param {import('./types/save.js').Untrusted} raw @param {{ me?: string, knownItems?: Set<string> }} [opts] @returns {ColonySnapshot} */
 export function sanitizeSnapshot(raw, { me, knownItems } = /** @type {{ me?: string, knownItems?: Set<string> }} */ ({})) {
   try {
     return sanitizeSnapshotUnsafe(raw, me, knownItems instanceof Set ? knownItems : new Set());
@@ -563,7 +563,7 @@ export function sanitizeSnapshot(raw, { me, knownItems } = /** @type {{ me?: str
   }
 }
 
-/** @param {Set<string>} knownItems @returns {ColonySnapshot} */
+/** @param {import('./types/save.js').Untrusted} raw @param {string | undefined} me @param {Set<string>} knownItems @returns {ColonySnapshot} */
 function sanitizeSnapshotUnsafe(raw, me, knownItems) {
   // Without a valid `me` the partner can't be told apart from me, so fail
   // closed rather than guess.
@@ -577,12 +577,12 @@ function sanitizeSnapshotUnsafe(raw, me, knownItems) {
       ? {
           code: inv.code,
           expiresAt: typeof inv.expires_at === 'string' ? inv.expires_at : null,
-          joinerPetName: typeof inv.joiner_pet_name === 'string' ? safeRemoteName(inv.joiner_pet_name, SAFE_PET_NAME)
+          joinerPetName: typeof inv.joiner_pet_name === 'string' ? /** @type {string} */ (safeRemoteName(inv.joiner_pet_name, SAFE_PET_NAME))
             : null, // another child's name: the blocklisted words are shown as the fallback too (audit F3)
         }
       : null;
     const joining = isPlainObject(joi)
-      ? { inviterPetName: safeRemoteName(joi.inviter_pet_name, SAFE_PET_NAME) }
+      ? { inviterPetName: /** @type {string} */ (safeRemoteName(joi.inviter_pet_name, SAFE_PET_NAME)) }
       : null;
     return { status: 'unpaired', invite, joining };
   }
@@ -625,7 +625,7 @@ function sanitizeSnapshotUnsafe(raw, me, knownItems) {
 // idempotent. Past COLONY_MAX the cap never takes a tamed cat (on either
 // side): it trims untamed cats from the end, so local-only untamed cats go
 // before remote untamed ones (final review C1).
-/** @param local @param remote @param {KnownItemsOpts} [opts] @returns {Colony} */
+/** @param {import('./types/save.js').Untrusted} local @param {import('./types/save.js').Untrusted} remote @param {KnownItemsOpts} [opts] @returns {Colony} */
 export function mergeColony(local, remote, { knownItems } = /** @type {KnownItemsOpts} */ ({})) {
   const opts = { knownItems };
   const l = sanitizeColony(local, opts);
@@ -654,7 +654,7 @@ export function mergeColony(local, remote, { knownItems } = /** @type {KnownItem
 // unsyncedFeeds(local, remote, me) -> Feed[]: my feeds whose key the remote
 // lacks — what the next pull re-pushes, so an offline feed is never lost and
 // no outbox is needed. Fresh copies.
-export function unsyncedFeeds(local, remote, me) {
+export function unsyncedFeeds(/** @type {import('./types/save.js').Untrusted} */ local, /** @type {import('./types/save.js').Untrusted} */ remote, /** @type {string} */ me) {
   const remoteKeys = new Set();
   for (const f of asArray(isPlainObject(remote) ? remote.feeds : null)) {
     if (isPlainObject(f)) remoteKeys.add(feedKey(f));
@@ -667,7 +667,7 @@ export function unsyncedFeeds(local, remote, me) {
 // tradeEffect(trade, me) -> { remove, add } | null. Only an ACCEPTED trade
 // that names me on one side has an effect: the offerer (`from`) gives `give`
 // and gets `want`; the other side the reverse.
-export function tradeEffect(trade, me) {
+export function tradeEffect(/** @type {import('./types/save.js').Untrusted} */ trade, /** @type {string} */ me) {
   if (!isPlainObject(trade) || trade.status !== 'accepted' || !isPlayerId(me)) return null;
   if (trade.from === me) return { remove: trade.give, add: trade.want };
   if (trade.to === me) return { remove: trade.want, add: trade.give };
@@ -678,7 +678,7 @@ export function tradeEffect(trade, me) {
 // (by tamed-cat count) and not yet in `colony.rewarded`, each with the first
 // of its items not in `owned` — or null when all are owned. The caller records
 // a null milestone too, so it never fires again.
-export function rewardsDue(colony, owned) {
+export function rewardsDue(/** @type {import('./types/save.js').Untrusted} */ colony, /** @type {import('./types/save.js').Untrusted} */ owned) {
   const have = new Set(asArray(owned));
   const done = new Set(asArray(colony?.rewarded));
   const tamed = asArray(colony?.cats).filter((c) => c && c.tamedBy != null).length;
@@ -733,7 +733,7 @@ export const NEWS_LINES_MAX = 8;   // the card never shows more than this many l
 // on dismiss: anything that arrived while the card sat open, or fell under
 // "…and k more", stays unread. Cats I tamed are included (they are excluded
 // by rule, not hidden). Never throws: bad input reads as nothing to say.
-/** @returns {ColonyNews} */
+/** @param {import('./types/save.js').Untrusted} colony @returns {ColonyNews} */
 export function colonyNews(colony, { me, ymd, rewards = [], accessories } = /** @type {{ me?: string, ymd?: string, rewards?: string[], accessories?: Record<string, { name?: string, slot?: string }> }} */ ({})) {
   const nothing = () => ({ lines: [], any: false, seen: { feedKeys: [], tamed: [], trades: [], day: null } });
   try {
@@ -749,8 +749,8 @@ export function colonyNews(colony, { me, ymd, rewards = [], accessories } = /** 
     const pname = partner && typeof partner.petName === 'string' && partner.petName ? partner.petName : 'your partner';
 
     // Each entry is one line plus what showing it marks as read.
-    const entries = [];
-    const add = (line, marks = {}) => entries.push({ line, feedKeys: [], tamed: [], trades: [], den: false, ...marks });
+    const entries = /** @type {{ line: string, feedKeys: string[], tamed: string[], trades: number[], den: boolean }[]} */ ([]);
+    const add = (/** @type {string} */ line, marks = {}) => entries.push({ line, feedKeys: [], tamed: [], trades: [], den: false, ...marks });
 
     // The partner's unseen feeds, per cat: count and keys.
     const fedBy = new Map();
@@ -804,7 +804,7 @@ export function colonyNews(colony, { me, ymd, rewards = [], accessories } = /** 
       const homed = cats.filter((c) => c.tamedBy != null && isStrayName(c.name));
       homed.sort((a, b) => seedFromCode(`news|${a.name}|${ymd}`) - seedFromCode(`news|${b.name}|${ymd}`) || byName(a, b));
       for (const c of homed.slice(0, DEN_NEWS_MAX)) {
-        add(`In the den: ${c.name} ${DEN_NEWS[denMoment(c.name, ymd).act]}`, { den: true });
+        add(`In the den: ${c.name} ${DEN_NEWS[/** @type {keyof typeof DEN_NEWS} */ (denMoment(c.name, ymd).act)]}`, { den: true });
       }
     }
 
@@ -838,15 +838,15 @@ export function colonyNews(colony, { me, ymd, rewards = [], accessories } = /** 
 // phrase around the word; the default is ' the loner'. A non-string name
 // claims nothing, so it gets ''. A kittypet name reads as the kittypet ('met'
 // becomes 'house') and never as a rogue ('grudge' is ''). Never throws.
-export function outsideTag(colony, name, key, make = (w) => phrase('outside.the', w)) {
+export function outsideTag(/** @type {import('./types/save.js').Untrusted} */ colony, /** @type {unknown} */ name, /** @type {string} */ key, make = (/** @type {string} */ w) => phrase('outside.the', w)) {
   if (typeof name !== 'string') return '';
   const cats = Array.isArray(colony?.cats) ? colony.cats : [];
-  if (cats.some((c) => c && c.name === name)) return '';
+  if (cats.some((/** @type {{ name?: unknown }} */ c) => c && c.name === name)) return '';
   if (isKittypetName(name)) {
     if (key === 'grudge') return '';
     if (key === 'met') key = 'house';
   }
   // A set may leave a word empty (its player's cat has no label): no word, no phrase.
-  const word = words().OUTSIDE_WORDS[key];
+  const word = words().OUTSIDE_WORDS[/** @type {keyof ReturnType<typeof words>['OUTSIDE_WORDS']} */ (key)];
   return typeof word === 'string' && word !== '' ? make(word) : '';
 }

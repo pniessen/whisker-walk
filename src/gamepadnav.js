@@ -10,14 +10,14 @@ const OFF = '.hidden, [hidden], [inert]';
 const FOCUSABLE = 'button, a[href], [role=button], [tabindex], summary, input[type=checkbox], input[type=radio], input[type=range], select';
 const TEXTY = new Set(['input', 'textarea']);
 
-const shown = (el) => !el.closest(OFF);
+const shown = (/** @type {Element} */ el) => !el.closest(OFF);
 // CSS can hide what the class test cannot see (the cat builder hides the Menu
 // button with display:none): no boxes means focus() does nothing, so skip it.
 // Fake DOMs without getClientRects count as drawn.
 // A bare SVG <g role=button> can report no client rect in Safari, so a real
 // bounding box counts too; visibility:hidden keeps its box but cannot be
 // focused (opacity:0 is fine: the Sound switch's real checkbox is opacity:0).
-const drawn = (el) => {
+const drawn = (/** @type {Element} */ el) => {
   if (typeof el.getClientRects !== 'function') return true;
   if (!(el.getClientRects().length > 0 || el.getBoundingClientRect?.().width > 0)) return false;
   return el.checkVisibility?.({ visibilityProperty: true }) !== false;
@@ -26,7 +26,7 @@ const drawn = (el) => {
 // "Last in DOM order" is safe only because home cards exclude each other (root.after inserts at the front).
 // The last visible [data-pad-layer] in DOM order; else #overlay (the pause card
 // and walk summaries) when it holds something; else the home base root.
-export function topLayer(doc) {
+export function topLayer(/** @type {Document} */ doc) {
   const layers = [...doc.querySelectorAll(LAYER)];
   for (let i = layers.length - 1; i >= 0; i--) if (shown(layers[i])) return layers[i];
   const overlay = doc.getElementById('overlay');
@@ -35,10 +35,10 @@ export function topLayer(doc) {
 }
 
 // Visible, enabled things inside `layer` the pad can land on, in DOM order.
-export function candidates(layer) {
-  return [...layer.querySelectorAll(FOCUSABLE)].filter((el) => {
+export function candidates(/** @type {import('./types/nia15c.js').PadLayer} */ layer) {
+  return /** @type {import('./types/nia15c.js').PadEl[]} */ ([...layer.querySelectorAll(FOCUSABLE)]).filter((el) => {
     const tag = el.tagName.toLowerCase();
-    if (TEXTY.has(tag) && !/^(checkbox|radio|range)$/.test(el.type)) return false;
+    if (TEXTY.has(tag) && !/^(checkbox|radio|range)$/.test(/** @type {string} */ (el.type))) return false;
     if (el.disabled || el.hasAttribute('disabled') || !shown(el) || !drawn(el)) return false;
     const ti = el.getAttribute('tabindex');
     if (ti !== null && Number(ti) < 0) return false; // spec: tabindex >= 0
@@ -49,7 +49,7 @@ export function candidates(layer) {
 // The pause card's one neighbour: the den walk's HUD "Den shop" button sits
 // outside #overlay (z-index over it) yet is what the card's hint points at.
 // While the card is the top layer it joins the card's controls.
-export function layerControls(doc, layer) {
+export function layerControls(/** @type {Document} */ doc, /** @type {import('./types/nia15c.js').PadLayer} */ layer) {
   const list = candidates(layer);
   if (layer?.id !== 'overlay') return list;
   const shop = doc.getElementById('btn-den-shop');
@@ -57,13 +57,14 @@ export function layerControls(doc, layer) {
   return list;
 }
 
+/** @param {Element} el @param {string} type @param {KeyboardEventInit} [init] */
 const fire = (el, type, init) => {
   const view = el.ownerDocument?.defaultView ?? globalThis;
   el.dispatchEvent(new view[init ? 'KeyboardEvent' : 'Event'](type, { bubbles: true, ...init }));
 };
 
 // Range: one `step` left or right, clamped; input and change both fire.
-export function nudgeRange(el, dir) {
+export function nudgeRange(/** @type {HTMLInputElement} */ el, /** @type {import('./types/nia15c.js').PadDir} */ dir) {
   const step = Number(el.step) || 1;
   const min = el.min === '' || el.min == null ? 0 : Number(el.min);
   const max = el.max === '' || el.max == null ? 100 : Number(el.max);
@@ -79,7 +80,7 @@ export function nudgeRange(el, dir) {
 
 // Select: next option (dir 1) or previous (dir -1), wrapping, skipping disabled
 // and hidden ones; no native list opens.
-export function cycleSelect(el, dir = 1) {
+export function cycleSelect(/** @type {HTMLSelectElement} */ el, dir = 1) {
   const n = el.options.length;
   for (let i = 1; i < n; i++) {
     const at = (((el.selectedIndex + dir * i) % n) + n) % n;
@@ -94,8 +95,8 @@ export function cycleSelect(el, dir = 1) {
 
 // HTML elements click once; SVG / role=button nodes have no click(), so they
 // get the Enter keydown+keyup the map's own handler listens for.
-export function activate(el) {
-  if (el.tagName.toLowerCase() === 'select') return cycleSelect(el);
+export function activate(/** @type {import('./types/nia15c.js').PadEl} */ el) {
+  if (el.tagName.toLowerCase() === 'select') return cycleSelect(/** @type {HTMLSelectElement} */ (el));
   if (typeof el.click === 'function') el.click();
   else { fire(el, 'keydown', { key: 'Enter', code: 'Enter' }); fire(el, 'keyup', { key: 'Enter', code: 'Enter' }); }
   return true;
@@ -104,16 +105,16 @@ export function activate(el) {
 // The world map (src/ui/mappan.js) registers its api while it is attached, so
 // the pad can pan and zoom it and recentre it on a place it hops to.
 let map = /** @type {{ zoom: (dir: number) => void, pan: (dx: number, dy: number) => void } | null} */ (null);
-export function registerMap(api) { map = api || null; }
+export function registerMap(/** @type {object | null | undefined} */ api) { map = /** @type {typeof map} */ (api) || null; }
 
-const placeCentre = (el) => {
+const placeCentre = (/** @type {import('./types/nia15c.js').PadEl} */ el) => {
   const x = Number(el.getAttribute?.('data-x'));
   const y = Number(el.getAttribute?.('data-y'));
   return el.hasAttribute?.('data-dr-map-place') && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 };
 // A place off-screen after a pad hop: centre the view on it, through api.pan
 // (not onFocusIn, whose :focus-visible test a scripted focus() often fails).
-function recentre(api, el) {
+function recentre(/** @type {import('./types/nia15c.js').PadMap} */ api, /** @type {import('./types/nia15c.js').PadEl} */ el) {
   const c = placeCentre(el);
   const v = api.view;
   if (!c || !v) return;
@@ -125,7 +126,7 @@ function recentre(api, el) {
 // What a control IS, not which node it is: a rebuilt section replaces every
 // node, so the pad finds its place again by this key (id, then data-* pairs,
 // then aria-label, then tag and text). Read off the old, detached node.
-function keyOf(el) {
+function keyOf(/** @type {Element & { dataset?: DOMStringMap }} */ el) {
   if (el.id) return `id:${el.id}`;
   const d = Object.entries(el.dataset || {}).filter(([k]) => k !== 'padDefault');
   const tag = el.tagName?.toLowerCase();
@@ -136,14 +137,14 @@ function keyOf(el) {
   return text ? `x:${tag}:${text}` : null; // nothing to tell it from its neighbours
 }
 
-const rectOf = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-const middle = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+const rectOf = (/** @type {import('./types/nia15c.js').PadEl} */ el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+const middle = (/** @type {{ x: number, y: number, w: number, h: number }} */ r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
 /** @param {any} opts */
 export function createNav({ doc, back, onActive, now = () => globalThis.performance?.now?.() ?? Date.now() }) {
   let cache = /** @type {{ layer: Element, list: ReturnType<typeof layerControls> } | null} */ (null); // { layer, list }
   let last = /** @type {{ x: number, y: number } | null} */ (null); // centre of the last focused element
-  let mem = /** @type {{ layer: Element, list: ReturnType<typeof layerControls>, el: Element } | null} */ (null); // { layer, list, el } the pad last focused in
+  let mem = /** @type {{ layer: Element | null, list: ReturnType<typeof layerControls>, el: import('./types/nia15c.js').PadEl } | null} */ (null); // { layer, list, el } the pad last focused in
   const MO = doc.defaultView?.MutationObserver ?? globalThis.MutationObserver;
   const root = doc.documentElement ?? doc.body;
   let dirty = true; // the DOM changed since the last settle pass
@@ -158,15 +159,15 @@ export function createNav({ doc, back, onActive, now = () => globalThis.performa
     if (!mo) { const list = cache.list; cache = null; return { layer, list }; }
     return cache;
   };
-  const focusEl = (el, layer, list) => {
+  const focusEl = (/** @type {import('./types/nia15c.js').PadEl} */ el, /** @type {Element | null} */ layer, /** @type {import('./types/nia15c.js').PadEl[]} */ list) => {
     el.focus({ preventScroll: true });
     mem = { layer, list, el };
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     last = middle(rectOf(el));
     if (map) recentre(map, el);
   };
-  const entry = (layer, list) => {
-    const el = list.find((e) => e.hasAttribute('data-pad-default')) ?? list.find((e) => e.classList.contains('primary')) ?? list[0];
+  const entry = (/** @type {Element | null} */ layer, /** @type {import('./types/nia15c.js').PadEl[]} */ list) => {
+    const el = list.find((/** @type {import('./types/nia15c.js').PadEl} */ e) => e.hasAttribute('data-pad-default')) ?? list.find((/** @type {import('./types/nia15c.js').PadEl} */ e) => e.classList.contains('primary')) ?? list[0];
     if (!el) return false;
     focusEl(el, layer, list);
     return true;
@@ -174,18 +175,18 @@ export function createNav({ doc, back, onActive, now = () => globalThis.performa
   // Focus was lost to a re-render of the SAME layer (a pick rebuilds the
   // builder's section): the equivalent of the control the pad was on, by key,
   // the same position among identical keys. null for a genuinely new screen.
-  const recover = (layer, list) => {
+  const recover = (/** @type {Element | null} */ layer, /** @type {import('./types/nia15c.js').PadEl[]} */ list) => {
     if (!mem || mem.layer !== layer || !mem.el || list.includes(mem.el)) return null;
     const k = keyOf(mem.el);
     if (!k) return null;
     const idx = mem.list.filter((e) => keyOf(e) === k).indexOf(mem.el);
-    const same = list.filter((e) => keyOf(e) === k);
+    const same = list.filter((/** @type {import('./types/nia15c.js').PadEl} */ e) => keyOf(e) === k);
     return same.length ? same[Math.min(Math.max(idx, 0), same.length - 1)] : null;
   };
-  const current = (list) => (list.includes(doc.activeElement) ? doc.activeElement : null);
+  const current = (/** @type {import('./types/nia15c.js').PadEl[]} */ list) => (list.includes(doc.activeElement) ? /** @type {import('./types/nia15c.js').PadEl} */ (doc.activeElement) : null);
   // Nothing focused: a different screen (new top layer, or the old controls all gone)
   // starts at its entry control; a re-render of the same screen keeps the place.
-  const isNewScreen = (layer, list) => !mem || mem.layer !== layer || (!list.includes(mem.el) && !mem.list.some((e) => list.includes(e)));
+  const isNewScreen = (/** @type {Element | null} */ layer, /** @type {import('./types/nia15c.js').PadEl[]} */ list) => !mem || mem.layer !== layer || (!list.includes(mem.el) && !mem.list.some((e) => list.includes(e)));
   const isText = () => {
     const a = doc.activeElement;
     const tag = a?.tagName?.toLowerCase();
@@ -193,7 +194,7 @@ export function createNav({ doc, back, onActive, now = () => globalThis.performa
   };
 
   return {
-    step(dir) {
+    step(/** @type {import('./types/nia15c.js').PadDir} */ dir) {
       if (!dir) return false;
       onActive?.();
       const { layer, list } = view();
@@ -220,12 +221,12 @@ export function createNav({ doc, back, onActive, now = () => globalThis.performa
       if (cur && cur.tagName?.toLowerCase() !== 'select') mem = { layer, list, el: cur }; // the press may rebuild the screen
       return cur ? activate(cur) : false;
     },
-    alt(dir) {
+    alt(/** @type {import('./types/nia15c.js').PadDir} */ dir) {
       onActive?.();
       const cur = current(view().list);
       if (!cur) return false;
-      if (cur.type === 'range') return nudgeRange(cur, dir);
-      if (cur.tagName?.toLowerCase() === 'select') return cycleSelect(cur, dir === 'left' ? -1 : 1);
+      if (cur.type === 'range') return nudgeRange(/** @type {HTMLInputElement} */ (cur), dir);
+      if (cur.tagName?.toLowerCase() === 'select') return cycleSelect(/** @type {HTMLSelectElement} */ (cur), dir === 'left' ? -1 : 1);
       return false;
     },
     enter() {
@@ -265,13 +266,13 @@ export function createNav({ doc, back, onActive, now = () => globalThis.performa
       return entry(layer, list);
     },
     destroy() { mo?.disconnect?.(); cache = null; },
-    zoom(dir) {
+    zoom(/** @type {number | string} */ dir) {
       if (!map) return false;
       onActive?.();
-      map.zoom(dir);
+      map.zoom(/** @type {number} */ (dir));
       return true;
     },
-    scroll(dx, dy) {
+    scroll(/** @type {number} */ dx, /** @type {number} */ dy) {
       if (!dx && !dy) return false;
       onActive?.();
       const { layer, list } = view();
@@ -279,8 +280,8 @@ export function createNav({ doc, back, onActive, now = () => globalThis.performa
       if (map && cur?.closest?.('.wm-frame')) { map.pan(dx, dy); return true; }
       const win = doc.defaultView;
       const cs = win?.getComputedStyle?.bind(win);
-      const real = (o) => !cs || /auto|scroll/.test(o);
-      const test = (n) => {
+      const real = (/** @type {string} */ o) => !cs || /auto|scroll/.test(o);
+      const test = (/** @type {Element} */ n) => {
         const st = cs ? cs(n) : {};
         return { x: dx && n.scrollWidth > n.clientWidth && real(st.overflowX || ''), y: dy && n.scrollHeight > n.clientHeight && real(st.overflowY || '') };
       };

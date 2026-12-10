@@ -15,7 +15,7 @@ function confetti(/** @type {THREE.BufferGeometry} */ geometry, /** @type {THREE
 }
 const PAW_SIZE = 38; // px on the 256x64 canvas, close to the 40px text
 
-function drawPaw(ctx, x, cy) {
+function drawPaw(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ x, /** @type {number} */ cy) {
   const k = PAW_SIZE / 24;
   const y0 = cy - PAW_SIZE / 2;
   const pads = () => {
@@ -30,7 +30,7 @@ function drawPaw(ctx, x, cy) {
 }
 
 /** Draws floater text centred on the canvas; each 🐾 becomes a light paw shape. */
-export function drawFloaterText(ctx, text, width, height) {
+export function drawFloaterText(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {string} */ text, /** @type {number} */ width, /** @type {number} */ height) {
   ctx.font = 'bold 40px sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -41,7 +41,7 @@ export function drawFloaterText(ctx, text, width, height) {
   const parts = String(text).split('🐾');
   const gap = 4;
   const widths = parts.map((t) => (t ? ctx.measureText(t).width : 0));
-  const lead = (t) => (t.endsWith(' ') ? 0 : gap); // space before the paw
+  const lead = (/** @type {string} */ t) => (t.endsWith(' ') ? 0 : gap); // space before the paw
   const total = widths.reduce((a, b) => a + b, 0)
     + parts.slice(0, -1).reduce((a, t) => a + lead(t) + PAW_SIZE + gap, 0);
   let x = (width - total) / 2;
@@ -60,12 +60,12 @@ export function drawFloaterText(ctx, text, width, height) {
   });
 }
 
-function defaultMakeText(text) {
+function defaultMakeText(/** @type {string} */ text) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 64;
   const ctx = canvas.getContext('2d');
-  drawFloaterText(ctx, text, canvas.width, canvas.height);
+  drawFloaterText(/** @type {CanvasRenderingContext2D} */ (ctx), text, canvas.width, canvas.height);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -106,8 +106,8 @@ const SLASH_TILT = 0.45; // rad the strokes lean back from upright
 const SLASH_RENDER_ORDER = 5; // after the other transparent things, under tags (10)
 
 function slashGeometry() {
-  const pos = [];
-  const index = [];
+  const /** @type {number[]} */ pos = [];
+  const /** @type {number[]} */ index = [];
   const c = Math.cos(SLASH_TILT), sn = Math.sin(SLASH_TILT);
   SLASH_STROKES.forEach(([dz, len, w], i) => {
     // along the stroke (dy, dz) = (c, sn) scaled; across it (-sn, c)
@@ -123,10 +123,10 @@ function slashGeometry() {
   return g;
 }
 
-export function createFx(scene, { reducedMotion = false, makeText = defaultMakeText } = /** @type {any} */ ({})) {
-  /** @type {Array<{ obj: THREE.Object3D, life: number, ttl: number, kind: 'popup' | 'burst', velocities?: Float32Array, key?: string | null, total?: number, gravity?: number }>} */
+export function createFx(/** @type {import('three').Scene} */ scene, { reducedMotion = false, makeText = defaultMakeText } = /** @type {any} */ ({})) {
+  /** @type {Array<{ obj: THREE.Object3D, life: number, ttl: number, kind: 'popup' | 'burst', velocities?: Float32Array, baseX: number, baseY: number, key?: string | null, total: number, gravity?: number }>} */
   const effects = [];
-  let lastCamera = null; // the camera update() last saw, so a new popup starts clamped
+  let lastCamera = /** @type {import('three').PerspectiveCamera | null} */ (null); // the camera update() last saw, so a new popup starts clamped
 
   // The slash mesh is built here, with the walk, and drawn (fully transparent)
   // on the walk's first frame so its shader compiles then, not at the first
@@ -150,7 +150,7 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
 
   // One scratch at `position` ({ x, y, z }), turned to `yaw` (the scratching
   // cat's). A second slash restarts it. Nothing under reduced motion.
-  function slash(position, yaw) {
+  function slash(/** @type {import('three').Vector3} */ position, /** @type {number} */ yaw) {
     if (reducedMotion || !position) return;
     slashMesh.position.set(position.x, position.y, position.z);
     slashMesh.rotation.y = Number.isFinite(yaw) ? yaw : 0;
@@ -161,7 +161,7 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
     primeFrames = 0;
   }
 
-  function updateSlash(dt) {
+  function updateSlash(/** @type {number} */ dt) {
     if (primeFrames > 0) {
       primeFrames -= 1;
       if (primeFrames === 0 && slashLife < 0) slashMesh.visible = false;
@@ -190,7 +190,7 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
   //    upward, so a burst reads as a short column of numbers.
   // Shrink a popup's sprite so it is at most FLOATER_MAX_SCREEN of the view
   // height at its distance from the camera (never enlarges it). No allocation.
-  function clampPopup(effect, camera) {
+  function clampPopup(/** @type {(typeof effects)[number]} */ effect, /** @type {import('three').PerspectiveCamera} */ camera) {
     if (!(effect.baseY > 0)) return;
     const d = effect.obj.position.distanceTo(camera.getWorldPosition(_camPos));
     const viewH = (2 * d * Math.tan((camera.fov * Math.PI) / 360)) / (camera.zoom || 1);
@@ -198,11 +198,11 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
     effect.obj.scale.set(effect.baseX * k, effect.baseY * k, 1);
   }
 
-  function popup(position, text, opts = {}) {
+  function popup(/** @type {import('three').Vector3} */ position, /** @type {string} */ text, opts = /** @type {import('./types/nia15c.js').PopupOpts} */ ({})) {
     const key = opts.merge || null;
-    const value = Number.isFinite(opts.value) ? opts.value : 0;
+    const value = Number.isFinite(opts.value) ? /** @type {number} */ (opts.value) : 0;
     const newest = lastPopup();
-    let effect;
+    let /** @type {(typeof effects)[number]} */ effect;
     if (key && newest && newest.key === key) {
       effect = newest;
       effect.total += value;
@@ -223,7 +223,7 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
     } else {
       const obj = makeText(text);
       scene.add(obj);
-      effect = { obj, life: 0, ttl: 1.1, kind: 'popup', key, total: value, baseX: obj.scale.x, baseY: obj.scale.y };
+      effect = /** @type {(typeof effects)[number]} */ ({ obj, life: 0, ttl: 1.1, kind: 'popup', key, total: value, baseX: obj.scale.x, baseY: obj.scale.y });
       effects.push(effect);
     }
     // On a TV the score is drawn over every name tag (renderOrder 10), so a tag it lands on never hides its digits.
@@ -252,7 +252,7 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
   // `ttl`/`size` shape how long the cloud lives and how big each mote reads.
   // burst()'s original numbers are the defaults, so its behaviour is
   // byte-identical to before this was factored out.
-  function spawnParticles(position, color, count, /** @type {{ ttl?: number, gravity?: number, speed?: number, size?: number }} */ { ttl = 0.7, gravity = 3, speed = 1, size = 0.09 } = {}) {
+  function spawnParticles(/** @type {import('three').Vector3} */ position, /** @type {import('three').ColorRepresentation} */ color, /** @type {number} */ count, /** @type {{ ttl?: number, gravity?: number, speed?: number, size?: number }} */ { ttl = 0.7, gravity = 3, speed = 1, size = 0.09 } = {}) {
     if (reducedMotion) return;
     const positions = new Float32Array(count * 3);
     const velocities = new Float32Array(count * 3);
@@ -275,15 +275,16 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     const material = new THREE.PointsMaterial({ color, size, transparent: true });
-    if (cuesOn() && isCueGold(color)) confetti(geometry, material, count); // (?cues=1: a celebration is confetti, never the cue gold)
+    if (cuesOn() && isCueGold(/** @type {number} */ (color))) confetti(geometry, material, count); // (?cues=1: a celebration is confetti, never the cue gold)
     const points = new THREE.Points(geometry, material);
     points.position.copy(position);
     scene.add(points);
-    effects.push({ obj: points, life: 0, ttl, kind: 'burst', velocities, gravity });
+    effects.push(/** @type {(typeof effects)[number]} */ (/** @type {unknown} */ ({ obj: points, life: 0, ttl, kind: 'burst', velocities, gravity })));
   }
 
   // `opts` (ttl, gravity, speed, size) retunes a burst, for a slower fall.
-  function burst(position, color, count = 10, opts) {
+  /** @param {import('./types/nia15c.js').ParticleOpts} [opts] */
+  function burst(/** @type {import('three').Vector3} */ position, /** @type {import('three').ColorRepresentation} */ color, count = 10, opts) {
     spawnParticles(position, color, count, opts);
   }
 
@@ -296,11 +297,11 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
   // It shares burst's reducedMotion gate, so a player who asked for less
   // motion still gets the Whisker Sense *ping* — the audio half of
   // "shimmer/ping" — without the particles.
-  function shimmer(position, color, count = 10) {
+  function shimmer(/** @type {import('three').Vector3} */ position, /** @type {import('three').ColorRepresentation} */ color, count = 10) {
     spawnParticles(position, color, count, { ttl: 1.6, gravity: 0.3, speed: 0.35, size: 0.12 });
   }
 
-  function removeEffect(effect) {
+  function removeEffect(/** @type {(typeof effects)[number] & { obj: { isSprite?: boolean } }} */ effect) {
     scene.remove(effect.obj);
     // Sprites (popups) share THREE's static plane geometry singleton across the whole
     // app (see chatbubble.js's disposeSprite / nametag.js) — disposing it here would
@@ -313,7 +314,7 @@ export function createFx(scene, { reducedMotion = false, makeText = defaultMakeT
     }
   }
 
-  function update(dt, camera) {
+  function update(/** @type {number} */ dt, /** @type {import('three').PerspectiveCamera} */ camera) {
     updateSlash(dt);
     const cam = camera?.isPerspectiveCamera ? camera : null;
     if (cam) lastCamera = cam;

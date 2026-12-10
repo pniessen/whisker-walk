@@ -38,10 +38,10 @@ const RAIL_PITCH_MAX = 0.35; // rad
 // createTraversalLive) so the per-frame moves below can share it: the
 // arguments and the events, the scratch objects, then the state.
 /**
- * @param {{ crossings: object[], hops: object[] }} trav
+ * @param {import('./types/nia15c.js').Traversal} trav
  * @param {{ y(x: number, z: number): number }} ground
  * @param {boolean} reducedMotion
- * @param {() => { steady?: boolean }} abilities
+ * @param {() => Parameters<typeof spotFor>[6] & { steady?: boolean }} abilities
  * @param {(e: unknown) => void} onEvent
  * @param {{ mountEvents: EventMap, crossEvents: EventMap, springEvents: EventMap, landEvents: EventMap }} events
  */

@@ -35,7 +35,7 @@ const MIN_FONT_PX = 24;
 const FONT_STEP_PX = 2;
 const LABEL_PAD_PX = 10; // breathing room inside the pill, each side
 
-const font = (px) => `bold ${px}px Avenir, sans-serif`;
+const font = (/** @type {number} */ px) => `bold ${px}px Avenir, sans-serif`;
 
 // --- Colours ----------------------------------------------------------
 const PILL_NEUTRAL = 'rgba(20,26,38,0.7)';
@@ -85,7 +85,7 @@ const STAR_SIZE_EM = 0.8;    // the star's width, in units of the font size
 const STAR_GAP_EM = 0.15;    // space between star and name
 const STAR_INNER = 0.45;     // inner radius as a fraction of the outer
 
-function drawStar(ctx, cx, cy, r) {
+function drawStar(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {number} */ r) {
   if (typeof ctx.moveTo !== 'function' || typeof ctx.lineTo !== 'function') return;
   ctx.beginPath();
   for (let k = 0; k < 10; k++) {
@@ -167,10 +167,10 @@ export const TAG_FADE_M = 1;
 // order); at most `max`. The nearest shown entry is always fully opaque.
 // `out`: a Map to fill (cleared first), so a per-frame caller allocates
 // nothing; a fresh one when left out.
-const picked = []; // scratch: the indices chosen so far (no per-call allocation)
+const picked = /** @type {number[]} */ ([]); // scratch: the indices chosen so far (no per-call allocation)
 // Whether entry i (e) goes before entry j (f): keep first, then nearer, then earlier.
-const before = (e, i, f, j) => (e.keep !== f.keep ? !!e.keep : e.d !== f.d ? e.d < f.d : i < j);
-export function tagBudget(entries, max = CAMP_TAG_MAX, out = new Map()) {
+const before = (/** @type {import('./types/nia15b').BudgetEntry} */ e, /** @type {number} */ i, /** @type {import('./types/nia15b').BudgetEntry} */ f, /** @type {number} */ j) => (e.keep !== f.keep ? !!e.keep : e.d !== f.d ? e.d < f.d : i < j);
+export function tagBudget(/** @type {readonly import('./types/nia15b').BudgetEntry[] | null | undefined} */ entries, max = CAMP_TAG_MAX, out = new Map()) {
   out.clear();
   if (!entries || !(max > 0)) return out;
   // max is small (2): pick the best unpicked in-range entry max times, a
@@ -276,7 +276,7 @@ const _size = new THREE.Vector2();
 // `rectOut` (optional): filled with the fitted, natural (pre-declutter) rect
 // {l,t,r,b} in CSS px (y down), its `depth` and `k` (CSS px per world unit at
 // that depth); left untouched when the tag is off screen or behind the camera.
-export function fitTagToView(tag, camera, viewW, viewH, minBottomY = -Infinity, rectOut = /** @type {{ l: number, r: number, t: number, b: number, depth: number, k: number } | null} */ (null)) {
+export function fitTagToView(/** @type {import('three').Object3D} */ tag, /** @type {import('three').PerspectiveCamera} */ camera, /** @type {number} */ viewW, /** @type {number} */ viewH, minBottomY = -Infinity, rectOut = /** @type {{ l: number, r: number, t: number, b: number, depth: number, k: number } | null} */ (null)) {
   if (!camera || !camera.isPerspectiveCamera || !(viewH > 0) || !(viewW > 0)) return;
   const mw = tag.matrixWorld;
   if (tag.parent) mw.multiplyMatrices(tag.parent.matrixWorld, tag.matrix);
@@ -367,27 +367,27 @@ export const TAG_GAP_PX = 4;
 export const SUB_DROP_KEEP = 2 / 3; // share of a two-line rect left without its rank line
 export const LIFT_MAX_TAGS = 1.5; // the furthest a tag is nudged, in its own rect heights
 
-const _order = []; // scratch: entry indices, nearest first
-const _reuse = []; // scratch: the decision objects `out` held for each entry
-const _placed = []; // pooled rects; the first _placedN are placed this call
+const _order = /** @type {number[]} */ ([]); // scratch: entry indices, nearest first
+const _reuse = /** @type {(import('./types/nia15b').TagDecision | null)[]} */ ([]); // scratch: the decision objects `out` held for each entry
+const _placed = /** @type {import('./types/nia15b').TagRect[]} */ ([]); // pooled rects; the first _placedN are placed this call
 let _placedN = 0;
 const _work = { l: 0, t: 0, r: 0, b: 0 };
 
 // Positive-area overlap with a placed rect grown by TAG_GAP_PX.
-const meetsGrown = (a, p) => a.l < p.r + TAG_GAP_PX && a.r > p.l - TAG_GAP_PX
+const meetsGrown = (/** @type {import('./types/nia15b').TagRect} */ a, /** @type {import('./types/nia15b').TagRect} */ p) => a.l < p.r + TAG_GAP_PX && a.r > p.l - TAG_GAP_PX
   && a.t < p.b + TAG_GAP_PX && a.b > p.t - TAG_GAP_PX;
-function meetsPlaced(a) {
+function meetsPlaced(/** @type {import('./types/nia15b').TagRect} */ a) {
   for (let i = 0; i < _placedN; i++) if (meetsGrown(a, _placed[i])) return true;
   return false;
 }
 
 // Whether entry a is placed after entry b: a top tag after any other, then farther.
-const placedAfter = (a, b) => (!a.top !== !b.top ? !!a.top : a.depth > b.depth);
+const placedAfter = (/** @type {import('./types/nia15b').TagEntry} */ a, /** @type {import('./types/nia15b').TagEntry} */ b) => (!a.top !== !b.top ? !!a.top : a.depth > b.depth);
 
 // Place one entry's rect into w (dropping its rank line first when `drop`
 // and it meets a placed rect), lifted clear of the placed rects; fills d.
 // Returns true when it found room (d.hide false).
-function liftInto(e, d, w, drop) {
+function liftInto(/** @type {import('./types/nia15b').TagEntry} */ e, /** @type {import('./types/nia15b').TagDecision} */ d, /** @type {import('./types/nia15b').TagRect} */ w, /** @type {boolean} */ drop) {
   d.hide = false; d.dropSub = false; d.lift = 0;
   w.l = e.rect.l; w.t = e.rect.t; w.r = e.rect.r; w.b = e.rect.b;
   if (drop && e.sub && meetsPlaced(w)) {
@@ -417,7 +417,7 @@ function liftInto(e, d, w, drop) {
 // leader's is the one that steps aside, and a lift puts it above the deputy's
 // (from below, the deputy's was half hidden behind the leader). Two leaders (a
 // rival's and the home one) fall back to depth order between themselves.
-export function declutterTags(entries, hud = [], out = new Map()) {
+export function declutterTags(/** @type {readonly import('./types/nia15b').TagEntry[]} */ entries, /** @type {readonly import('./types/nia15b').TagRect[]} */ hud = [], out = new Map()) {
   const n = entries ? entries.length : 0;
   _reuse.length = 0;
   for (let i = 0; i < n; i++) _reuse.push(out.get(entries[i]) || null);
@@ -461,7 +461,7 @@ export function declutterTags(entries, hud = [], out = new Map()) {
 const HUD_SELECTOR = '#hud-prompt:not(.hidden), .hud-fight-ask, #hud-toasts .toast, #hud-controls, '
   + '.hud-fight, .tui-actions, .tui-zoom, .tui-pause';
 const HUD_EVERY_MS = 250;
-function hudRects(st, renderer) {
+function hudRects(/** @type {import('./types/nia15b').TagGlue} */ st, /** @type {import('three').WebGLRenderer} */ renderer) {
   const now = typeof performance !== 'undefined' && performance.now ? performance.now() : 0;
   if (now - st.hudAt < HUD_EVERY_MS) return st.hud;
   st.hudAt = now;
@@ -495,7 +495,7 @@ function hudRects(st, renderer) {
 // each frame, each with its own decision map so its decision objects are
 // reused), and which decision each tag drew from last frame.
 const _glue = new WeakMap();
-function glueFor(renderer) {
+function glueFor(/** @type {import('three').WebGLRenderer} */ renderer) {
   let st = _glue.get(renderer);
   if (!st) {
     st = {
@@ -508,7 +508,7 @@ function glueFor(renderer) {
   return st;
 }
 
-function newFrame(st, renderer, frame) {
+function newFrame(/** @type {import('./types/nia15b').TagGlue} */ st, /** @type {import('three').WebGLRenderer} */ renderer, /** @type {number} */ frame) {
   st.frame = frame;
   const arr = st.last; st.last = st.cur; st.cur = arr;
   for (let i = 0; i < arr.length; i++) arr[i].tag = null; // recycled: let go of old tags
@@ -519,15 +519,15 @@ function newFrame(st, renderer, frame) {
   declutterTags(st.last, hudRects(st, renderer), st.lastDec);
   for (let i = 0; i < st.last.length; i++) {
     const e = st.last[i];
-    const d = st.lastDec.get(e);
+    const d = /** @type {import('./types/nia15b').TagDecision} */ (st.lastDec.get(e));
     d.frame = frame; d.tag = e.tag; // whose decision, for which frame
-    st.byTag.set(e.tag, d);
+    st.byTag.set(/** @type {import('three').Object3D} */ (e.tag), d);
   }
 }
 
 // The one-line stand-in for a two-line tag that dropped its rank line: the
 // name alone, on the wide pill, in the tag's mood. Built on first use.
-function paintShort(tag) {
+function paintShort(/** @type {import('./types/nia15b').TagSprite} */ tag) {
   const ud = tag.userData;
   if (!ud.shortCtx) {
     if (typeof document === 'undefined') return;
@@ -553,7 +553,7 @@ function paintShort(tag) {
 const DROP_FX = TAG_SCALE_X / SUB_TAG_SCALE_X;
 const DROP_FY = TAG_SCALE_Y / SUB_TAG_SCALE_Y;
 
-function applyDecision(tag, d, k, camera) {
+function applyDecision(/** @type {import('./types/nia15b').TagSprite} */ tag, /** @type {import('./types/nia15b').TagDecision | undefined} */ d, /** @type {number} */ k, /** @type {import('three').PerspectiveCamera} */ camera) {
   const ud = tag.userData;
   const mat = tag.material;
   let drop = !!(d && d.dropSub && !d.hide && ud.sub && mat);
@@ -603,7 +603,7 @@ export const TAG_PULL_M = 2.5;
 export const TAG_PULL_SHARE = 0.45;
 const PULL_MIN_DEPTH = 1;
 
-function pullTag(tag, depth, camera, frame) {
+function pullTag(/** @type {import('three').Object3D} */ tag, /** @type {number} */ depth, /** @type {import('three').PerspectiveCamera} */ camera, /** @type {number} */ frame) {
   const ud = tag.userData;
   if (!(depth >= PULL_MIN_DEPTH)) return;
   const me = tag.matrixWorld.elements;
@@ -621,7 +621,7 @@ function pullTag(tag, depth, camera, frame) {
   me[12] = ce[12] + dx * f; me[13] = ce[13] + dy * f; me[14] = ce[14] + dz * f;
 }
 
-/** @this {import('three').Object3D} */ function fitOnRender(renderer, _scene, camera) {
+/** @this {import('three').Object3D} */ function fitOnRender(/** @type {import('three').WebGLRenderer} */ renderer, /** @type {unknown} */ _scene, /** @type {import('three').PerspectiveCamera} */ camera) {
   if (!renderer || typeof renderer.getSize !== 'function') return;
   renderer.getSize(_size);
   const frame = renderer.info && renderer.info.render ? renderer.info.render.frame : undefined;
@@ -657,7 +657,7 @@ function pullTag(tag, depth, camera, frame) {
 // the tag (renderOrder 10), so the tag's matrixWorld is already this frame's.
 // No allocation: a plain loop over the cat's children.
 const BUBBLE_GAP = 0.03;
-/** @this {import('three').Object3D} */ export function fitBubbleOnRender(renderer, _scene, camera) {
+/** @this {import('three').Object3D} */ export function fitBubbleOnRender(/** @type {import('three').WebGLRenderer} */ renderer, /** @type {unknown} */ _scene, /** @type {import('three').PerspectiveCamera} */ camera) {
   if (!renderer || typeof renderer.getSize !== 'function') return;
   renderer.getSize(_size);
   const frame = renderer.info && renderer.info.render ? renderer.info.render.frame : undefined;
@@ -679,7 +679,7 @@ const BUBBLE_GAP = 0.03;
 }
 
 // Shrinks `ctx.font` from `px` until `label` fits `maxW`, never below `min`.
-function fitFont(ctx, label, px, min, maxW) {
+function fitFont(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {string} */ label, /** @type {number} */ px, /** @type {number} */ min, /** @type {number} */ maxW) {
   ctx.font = font(px);
   if (typeof ctx.measureText !== 'function') return px;
   while (px > min && (ctx.measureText(label).width || 0) > maxW) {
@@ -692,7 +692,7 @@ function fitFont(ctx, label, px, min, maxW) {
 // Paints the two-line tag. Same moods as paintTag (the cross pill, outline and
 // marker; a legend's gold edge) so setNameTagMood works on it unchanged.
 // Returns the rank line's font px (the fitter reads it back off the tag).
-function paintTwoLine(ctx, name, cross, legend, sub) {
+function paintTwoLine(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {string} */ name, /** @type {boolean} */ cross, /** @type {boolean} */ legend, /** @type {string} */ sub) {
   if (ctx.clearRect) ctx.clearRect(0, 0, SUB_TAG_W, SUB_TAG_H);
   const label = cross ? `${CROSS_MARK} ${name}` : `${name}`;
   const maxW = PILL_SUB.w - LABEL_PAD_PX * 2;
@@ -730,7 +730,7 @@ function paintTwoLine(ctx, name, cross, legend, sub) {
 // so a repainted tag is pixel-identical to a freshly built one of the same
 // mood. That matters for reconciliation: a forgiven cat must look exactly
 // like a cat that was never cross, not merely similar.
-function paintTag(ctx, name, cross, legend = false, wide = false) {
+function paintTag(/** @type {CanvasRenderingContext2D} */ ctx, /** @type {string} */ name, /** @type {boolean} */ cross, legend = false, wide = false) {
   // Mandatory on the repaint path and harmless on the build path: both pill
   // fills are translucent, so without clearing, the OLD label bleeds through
   // the new pill.
@@ -738,7 +738,7 @@ function paintTag(ctx, name, cross, legend = false, wide = false) {
 
   const label = cross ? `${CROSS_MARK} ${name}` : `${name}`;
   // The legend star's share of the width, at font size `p` (0 off the mood).
-  const starRoom = (p) => (legend ? p * (STAR_SIZE_EM + STAR_GAP_EM) : 0);
+  const starRoom = (/** @type {number} */ p) => (legend ? p * (STAR_SIZE_EM + STAR_GAP_EM) : 0);
   let px = BASE_FONT_PX;
   ctx.font = font(px);
   // Shrink to fit, on BOTH moods.
@@ -816,7 +816,7 @@ function paintTag(ctx, name, cross, legend = false, wide = false) {
 // above the cat's torso centre (local height `anchorY`), as high above it as
 // when the cat stands level: local = (0, a, 0) + (Rx·Rz)⁻¹·(0, h − a, 0).
 // Level, it is back exactly where it was built. No allocation.
-export function uprightTag(tag, pitch, roll, anchorY = 0) {
+export function uprightTag(/** @type {import('three').Object3D | null | undefined} */ tag, /** @type {number} */ pitch, /** @type {number} */ roll, anchorY = 0) {
   if (!tag) return;
   if (tag.userData.restY === undefined) tag.userData.restY = tag.position.y;
   const h = tag.userData.restY;
@@ -841,13 +841,13 @@ export function uprightTag(tag, pitch, roll, anchorY = 0) {
 //
 // opts.fit: the wide pill, so a long typed name (16 letters) fits at the
 // shrink-to-fit floor. Off by default; kept on userData.fit for repaints.
-export function makeNameTag(name, /** @type {{ cross?: boolean, legend?: boolean, sub?: string, fit?: boolean, top?: boolean }} */ { cross = false, legend = false, sub = '', fit = false, top = false } = {}) {
+export function makeNameTag(/** @type {string} */ name, /** @type {{ cross?: boolean, legend?: boolean, sub?: string, fit?: boolean, top?: boolean }} */ { cross = false, legend = false, sub = '', fit = false, top = false } = {}) {
   if (typeof document === 'undefined') return null;
   const twoLine = typeof sub === 'string' && sub.length > 0;
   const tagCanvas = document.createElement('canvas');
   tagCanvas.width = twoLine ? SUB_TAG_W : TAG_W;
   tagCanvas.height = twoLine ? SUB_TAG_H : TAG_H;
-  const tctx = tagCanvas.getContext('2d');
+  const tctx = /** @type {CanvasRenderingContext2D} */ (tagCanvas.getContext('2d'));
   const isCross = !!cross;
   const isLegend = !!legend;
   const subPx = twoLine ? paintTwoLine(tctx, name, isCross, isLegend, sub) : 0;
@@ -900,7 +900,7 @@ export function makeNameTag(name, /** @type {{ cross?: boolean, legend?: boolean
 // It deliberately does NOT touch `tag.visible`. Reveal is the caller's
 // decision; what this updates is `userData.revealRange`, the distance that
 // decision should be made at.
-export function setNameTagMood(tag, /** @type {{ cross?: boolean }} */ { cross = false } = {}) {
+export function setNameTagMood(/** @type {import('./types/nia15b').TagSprite | null | undefined} */ tag, /** @type {{ cross?: boolean }} */ { cross = false } = {}) {
   if (!tag || !tag.userData || !tag.userData.tagCtx) return tag ?? null;
   const next = !!cross;
   if (tag.userData.cross === next) return tag;

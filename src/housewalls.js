@@ -10,7 +10,7 @@ export const PAWS_Y = 0.2;
 
 // Does the segment a-b touch the section's box? The box runs along the section's centreline,
 // WALL_T / 2 + pad either side (and past each end), from base up to base + height.
-export function segmentMeetsSection(a, b, s, pad = 0, height = s.height) {
+export function segmentMeetsSection(/** @type {import('./types/nia15c.js').XYZ} */ a, /** @type {import('./types/nia15c.js').XYZ} */ b, /** @type {import('./types/nia15c.js').WallSection} */ s, pad = 0, height = s.height) {
   if (!(height > 0)) return false;
   const dx = s.x1 - s.x0;
   const dz = s.z1 - s.z0;
@@ -53,18 +53,18 @@ export function segmentMeetsSection(a, b, s, pad = 0, height = s.height) {
   return true;
 }
 
-export function makeView(cat, cam, lookY, out = {}) {
+export function makeView(/** @type {import('./types/nia15c.js').XYZ} */ cat, /** @type {import('./types/nia15c.js').XYZ} */ cam, /** @type {number} */ lookY, out = /** @type {import('./types/nia15c.js').WallView | Record<string, never>} */ ({})) {
   if (!out.cam) { out.cam = { x: 0, y: 0, z: 0 }; out.look = { x: 0, y: 0, z: 0 }; out.paws = { x: 0, y: 0, z: 0 }; out.cat = { x: 0, y: 0, z: 0 }; }
   out.cam.x = cam.x; out.cam.y = cam.y; out.cam.z = cam.z;
   out.cat.x = cat.x; out.cat.y = cat.y; out.cat.z = cat.z;
   out.look.x = cat.x; out.look.y = cat.y + lookY; out.look.z = cat.z;
   out.paws.x = cat.x; out.paws.y = cat.y + PAWS_Y; out.paws.z = cat.z;
   out.cutaway = Math.hypot(cam.x - cat.x, cam.z - cat.z) >= SINK.cutawayDist;
-  return out;
+  return /** @type {import('./types/nia15c.js').WallView} */ (out);
 }
 
 // Horizontal distance from (px, pz) to the section's centreline segment.
-function distToCentreline(s, px, pz) {
+function distToCentreline(/** @type {import('./types/nia15c.js').WallSection} */ s, /** @type {number} */ px, /** @type {number} */ pz) {
   const dx = s.x1 - s.x0;
   const dz = s.z1 - s.z0;
   const l2 = dx * dx + dz * dz;
@@ -76,7 +76,7 @@ function distToCentreline(s, px, pz) {
 // `capped`: the section is under the cellar's lid while the lid is on (createCellarLid). The
 // cut-away leaves it standing then, so the lid never floats over sunk walls; the line and
 // the camera's nearness still take it down.
-export function wantsDown(s, view, capped = false) {
+export function wantsDown(/** @type {import('./types/nia15c.js').WallSection} */ s, /** @type {import('./types/nia15c.js').WallView | Record<string, never>} */ view, capped = false) {
   const { cam, look, paws, cat } = view;
   if (segmentMeetsSection(cam, look, s, SINK.linePad) || segmentMeetsSection(cam, paws, s, SINK.linePad)) return true;
   const near = distToCentreline(s, cam.x, cam.z);
@@ -93,7 +93,7 @@ export function wantsDown(s, view, capped = false) {
 // beside a raised room, with the camera over that floor. On her own floor it never does: her
 // colliders keep her 0.43 m from a wall's face, and the lowest camera's line to her paws is
 // above a stub's top that far out (stubPad keeps it so).
-function stubInLine(s, view) {
+function stubInLine(/** @type {import('./types/nia15c.js').WallSection} */ s, /** @type {import('./types/nia15c.js').WallView | Record<string, never>} */ view) {
   if (!(s.stub > 0)) return false;
   return segmentMeetsSection(view.cam, view.paws, s, SINK.stubPad, s.stub) || segmentMeetsSection(view.cam, view.look, s, SINK.stubPad, s.stub);
 }
@@ -106,11 +106,11 @@ function stubInLine(s, view) {
 // first picture is never of a wall. Allocates nothing.
 // `covers` (optional): the ids of the sections the cellar's lid caps; while view.lidOn they
 // are `capped` for wantsDown.
-export function createWallSink(sections, { reducedMotion = false, covers = null } = /** @type {any} */ ({})) {
+export function createWallSink(/** @type {readonly import('./types/nia15c.js').WallSection[]} */ sections, { reducedMotion = false, covers = null } = /** @type {any} */ ({})) {
   const n = sections.length;
   const index = new Map();
-  const capped = sections.map((s) => !!covers && covers.includes(s.id));
-  const wants = (i, view, v2) => wantsDown(sections[i], view, view.lidOn === true && capped[i]) || (v2 != null && wantsDown(sections[i], v2, view.lidOn === true && capped[i])); // v2: couch play's second cat, seen from the same camera
+  const capped = sections.map((/** @type {import('./types/nia15c.js').WallSection} */ s) => !!covers && covers.includes(s.id));
+  const wants = (/** @type {number} */ i, /** @type {import('./types/nia15c.js').WallView | Record<string, never>} */ view, /** @type {import('./types/nia15c.js').WallView | Record<string, never> | null=} */ v2) => wantsDown(sections[i], view, view.lidOn === true && capped[i]) || (v2 != null && wantsDown(sections[i], v2, view.lidOn === true && capped[i])); // v2: couch play's second cat, seen from the same camera
   const frac = new Float64Array(n);
   const lo = new Float64Array(n);
   // the floor it is sinking to: its stub, or 0 once that stub itself was in the line (Task 6);
@@ -126,7 +126,7 @@ export function createWallSink(sections, { reducedMotion = false, covers = null 
     unwanted[i] = SINK.holdS; // standing and settled
   }
   return {
-    update(dt, view, v2) {
+    update(/** @type {number} */ dt, /** @type {import('./types/nia15c.js').WallView | Record<string, never>} */ view, /** @type {import('./types/nia15c.js').WallView | Record<string, never> | null=} */ v2) {
       for (let i = 0; i < n; i++) {
         const span = 1 - lo[i];
         if (wants(i, view, v2)) {
@@ -143,7 +143,7 @@ export function createWallSink(sections, { reducedMotion = false, covers = null 
         }
       }
     },
-    settle(view, v2) {
+    settle(/** @type {import('./types/nia15c.js').WallView | Record<string, never>} */ view, /** @type {import('./types/nia15c.js').WallView | Record<string, never> | null=} */ v2) {
       for (let i = 0; i < n; i++) {
         if (wants(i, view, v2)) {
           unwanted[i] = 0;
@@ -156,12 +156,12 @@ export function createWallSink(sections, { reducedMotion = false, covers = null 
         }
       }
     },
-    fraction(id) { const i = index.get(id); return i === undefined ? 1 : frac[i]; },
-    isDown(id) { const i = index.get(id); return i !== undefined && frac[i] < 1; },
+    fraction(/** @type {string} */ id) { const i = index.get(id); return i === undefined ? 1 : frac[i]; },
+    isDown(/** @type {string} */ id) { const i = index.get(id); return i !== undefined && frac[i] < 1; },
   };
 }
 
-export function blockers(sections, sink, view) {
+export function blockers(/** @type {readonly import('./types/nia15c.js').WallSection[]} */ sections, /** @type {import('./types/nia15c.js').SinkFractions} */ sink, /** @type {import('./types/nia15c.js').WallView | Record<string, never>} */ view) {
   const out = [];
   for (const s of sections) {
     const h = sink.fraction(s.id) * s.height;
@@ -173,7 +173,7 @@ export function blockers(sections, sink, view) {
 // Does the segment a-b touch a lid piece (houseplan.js HOUSE_CELLAR_LID), padded by `pad` all
 // round? The piece is a slab: u along its centreline, v across it, and its height over its
 // underside (which rises linearly along u); each is a pair of planes (Liang-Barsky).
-export function segmentMeetsSlab(a, b, p, pad = 0) {
+export function segmentMeetsSlab(/** @type {import('./types/nia15c.js').XYZ} */ a, /** @type {import('./types/nia15c.js').XYZ} */ b, /** @type {import('./types/nia15c.js').LidPiece} */ p, pad = 0) {
   const dx = p.x1 - p.x0;
   const dz = p.z1 - p.z0;
   const len = Math.hypot(dx, dz);
@@ -208,7 +208,7 @@ export function segmentMeetsSlab(a, b, p, pad = 0) {
 }
 
 // Does the line from the camera to her look point or her paws meet the lid (padded)?
-export function lidInLine(lid, view, pad = 0) {
+export function lidInLine(/** @type {import('./types/nia15c.js').Lid} */ lid, /** @type {import('./types/nia15c.js').WallView | Record<string, never>} */ view, pad = 0) {
   const pieces = lid.pieces;
   for (let i = 0; i < pieces.length; i++) {
     const p = pieces[i];
@@ -225,27 +225,27 @@ export function lidInLine(lid, view, pad = 0) {
 // before the sink (it marks view.lidOn, so the cut-away leaves the capped walls standing while
 // the lid is on), then update(dt, sink) after it. settle(sink) is a walk's start. Allocates
 // nothing per frame.
-export function createCellarLid(lid, sections) {
-  const covers = sections.filter((s) => s.owner === lid.owner).map((s) => s.id);
+export function createCellarLid(/** @type {import('./types/nia15c.js').Lid} */ lid, /** @type {readonly import('./types/nia15c.js').WallSection[]} */ sections) {
+  const covers = sections.filter((/** @type {import('./types/nia15c.js').WallSection} */ s) => s.owner === lid.owner).map((/** @type {import('./types/nia15c.js').WallSection} */ s) => s.id);
   let wanted = false;
   let unwanted = /** @type {number} */ (SINK.holdS);
   let shown = true;
-  const standing = (sink) => {
+  const standing = (/** @type {import('./types/nia15c.js').SinkFractions} */ sink) => {
     for (let i = 0; i < covers.length; i++) if (sink.fraction(covers[i]) < 1) return false;
     return true;
   };
   return {
     covers,
-    look(view, v2) {
+    look(/** @type {import('./types/nia15c.js').WallView | Record<string, never>} */ view, /** @type {import('./types/nia15c.js').WallView | Record<string, never> | null=} */ v2) {
       wanted = underCellarLid(view.cat.x, view.cat.z) || lidInLine(lid, view, SINK.linePad) || (v2 != null && (underCellarLid(v2.cat.x, v2.cat.z) || lidInLine(lid, v2, SINK.linePad)));
       view.lidOn = !wanted;
       return wanted;
     },
-    update(dt, sink) {
+    update(/** @type {number} */ dt, /** @type {import('./types/nia15c.js').SinkFractions} */ sink) {
       unwanted = wanted ? 0 : unwanted + dt;
       shown = !wanted && unwanted >= SINK.holdS - 1e-9 && standing(sink);
     },
-    settle(sink) {
+    settle(/** @type {import('./types/nia15c.js').SinkFractions} */ sink) {
       unwanted = wanted ? 0 : SINK.holdS;
       shown = !wanted && standing(sink);
     },

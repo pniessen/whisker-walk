@@ -10,8 +10,8 @@ import { mulberry32, seedFromCode } from './rng.js';
 import { standSpot } from './keepout.js';
 import { waterClearance } from './world/water.js'; import { noticeScale } from './catstats/effects.js';
 
-const mat = (color) => litMaterial(color);
-const box = (w, h, d, color) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+const mat = (/** @type {import('three').ColorRepresentation} */ color) => litMaterial(color);
+const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {import('three').ColorRepresentation} */ color) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
 
 const CHASEABLE = new Set(['bird', 'squirrel', 'butterfly', 'seagull', 'crab', 'duck', 'firefly']);
 // grounded skittish critters that participate in stalk-and-pounce tag
@@ -54,18 +54,18 @@ export const CAT_SPEED_CAP = 12;
 // It comes on about half the days (owner, 2026-11-01). The date alone decides,
 // off its own seeded stream: never walkRng or strayStream, so co-walkers agree.
 export const GOAT_DAY_SHARE = 0.5;
-export function goatToday(date) {
+export function goatToday(/** @type {string} */ date) {
   return mulberry32(seedFromCode(`${date}-gorge-goat`))() < GOAT_DAY_SHARE;
 }
 // The walk's goat for `date`: on a no-goat day, the area's critterSpawns and
 // moments without the goat and its leap; on a goat day, the very same arrays.
 // Its hide stays (nothing else uses it). Draws nothing.
-export function goatForDay(area, date) {
+export function goatForDay(/** @type {{ critterSpawns: { type: string }[], moments: { id?: string, type?: string }[] }} */ area, /** @type {string} */ date) {
   const { critterSpawns, moments } = area;
   if (goatToday(date)) return { critterSpawns, moments };
   return {
-    critterSpawns: critterSpawns.filter((s) => s.type !== 'goat'),
-    moments: moments.filter((m) => m.id !== 'goat-leap' && m.type !== 'goat'),
+    critterSpawns: critterSpawns.filter((/** @type {{ type: string }} */ s) => s.type !== 'goat'),
+    moments: moments.filter((/** @type {{ id?: string, type?: string }} */ m) => m.id !== 'goat-leap' && m.type !== 'goat'),
   };
 }
 
@@ -73,7 +73,7 @@ export function goatForDay(area, date) {
 // people's own (src/people/look.js spotHash), kept here because start-up code
 // never imports src/people. Pure: the same spot gives the same answer on
 // every device, no rng drawn.
-function spotHash(x, z, salt) {
+function spotHash(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) {
   let h = Math.imul(Math.round(x * 100) | 0, 0x27d4eb2d) ^ Math.imul(Math.round(z * 100) | 0, 0x165667b1) ^ Math.imul(salt + 1, 0x9e3779b1);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
@@ -104,11 +104,11 @@ const QUEST_MARKER_FIXED = 2.1;
 const QUEST_MARKER_ABOVE = 0.35;
 
 // Where a villager's quest marker sits, in its figure's frame (m up).
-export function questMarkerY(c) {
+export function questMarkerY(/** @type {import('./types/nia15c.js').Critter} */ c) {
   return c.people ? c.people[0].look.height + QUEST_MARKER_ABOVE : QUEST_MARKER_FIXED;
 }
 
-function clearForChild(area, x, z) {
+function clearForChild(/** @type {import('./types/nia15c.js').CritterArea | null=} */ area, /** @type {number} */ x, /** @type {number} */ z) {
   for (const k of area?.colliders ?? []) if (Math.hypot(x - k.x, z - k.z) - k.r < CHILD_CLEAR) return false;
   return waterClearance(area?.waters, x, z) >= CHILD_CLEAR;
 }
@@ -116,7 +116,7 @@ function clearForChild(area, x, z) {
 // The child's place, from the grown-up's (group frame, which is the world's
 // axes: a villager's group never turns). The side tried first comes from the
 // spot's hash, never a roll, so every device puts the child in one place.
-function childOffset(def, sx, sz, area) {
+function childOffset(/** @type {import('./types/nia15c.js').CritterDef} */ def, /** @type {number} */ sx, /** @type {number} */ sz, /** @type {import('./types/nia15c.js').CritterArea | null=} */ area) {
   const ax = def.x + sx;
   const az = def.z + sz;
   const first = spotHash(def.x, def.z, 41) < 0.5 ? 1 : -1;
@@ -129,7 +129,7 @@ function childOffset(def, sx, sz, area) {
 // A villager as people: the spot's person (or pair) from the kit, standing in
 // its rest pose (the walk registers the grown-up with the contact shadows
 // before the first pose, so the decal's size is the same on every device).
-function buildPeopleVillager(g, def, kit, area) {
+function buildPeopleVillager(/** @type {import('three').Group} */ g, /** @type {import('./types/nia15c.js').CritterDef} */ def, /** @type {import('./types/nia15c.js').PeopleKit} */ kit, /** @type {import('./types/nia15c.js').CritterArea | null=} */ area) {
   const { people } = kit.buildSpot(def);
   const sx = def.standOff?.x ?? 0;
   const sz = def.standOff?.z ?? 0;
@@ -146,7 +146,7 @@ function buildPeopleVillager(g, def, kit, area) {
   g.userData.people = people;
 }
 
-export function buildCritter(type, def = {}, kit = null, area = null) {
+export function buildCritter(/** @type {string} */ type, def = /** @type {Partial<import('./types/nia15c.js').CritterDef>} */ ({}), kit = /** @type {import('./types/nia15c.js').PeopleKit | null} */ (null), area = /** @type {import('./types/nia15c.js').CritterArea | null} */ (null)) {
   const g = new THREE.Group();
   if (type === 'bird' || type === 'seagull') {
     const s = type === 'seagull' ? 1.6 : 1;
@@ -271,7 +271,7 @@ export function buildCritter(type, def = {}, kit = null, area = null) {
       g.add(claw);
     }
   } else if (type === 'villager' && kit) {
-    buildPeopleVillager(g, def, kit, area);
+    buildPeopleVillager(g, /** @type {import('./types/nia15c.js').CritterDef} */ (def), kit, area);
   }
   return g;
 }
@@ -282,8 +282,8 @@ const _vp = new THREE.Vector3();
 const _head = new THREE.Vector3();
 
 // The record of one critter (see spawn). Draws its idle phase from motionRng, once.
-function critterRecord(def, group, id, motionRng) {
-  const c = {
+function critterRecord(/** @type {import('./types/nia15c.js').CritterDef} */ def, /** @type {import('three').Group} */ group, /** @type {string} */ id, /** @type {() => number} */ motionRng) {
+  const c = /** @type {import('./types/nia15c.js').Critter} */ ({
     id,
     type: def.type,
     def,
@@ -314,12 +314,12 @@ function critterRecord(def, group, id, motionRng) {
     // The squirrel/mouse patrol runs from the anchor to anchor+span, so the
     // patrol keeps its own length and heading wherever the anchor goes.
     patrolSpan: new THREE.Vector3((def.x2 ?? def.x + 6) - def.x, 0, (def.z2 ?? def.z) - def.z),
-  };
+  });
   return c;
 }
 
 // One meow, heard by every critter (see api.reactToMeow below).
-function meowReaction(list, pos, far) {
+function meowReaction(/** @type {import('./types/nia15c.js').Critter[]} */ list, /** @type {import('three').Vector3} */ pos, /** @type {boolean} */ far) {
     let count = 0;
     for (const c of list) {
       if (c.hidden) continue; // in cover for the walk: it hears nothing
@@ -347,7 +347,7 @@ function meowReaction(list, pos, far) {
 }
 
 // The pounce-tag (see api.pounceCatch): the nearest stalkable critter within reach is marked caught.
-function pounceTag(list, pos, clock, nearestHide) {
+function pounceTag(/** @type {import('./types/nia15c.js').Critter[]} */ list, /** @type {import('three').Vector3} */ pos, /** @type {number} */ clock, /** @type {(p: import('three').Vector3) => import('three').Vector3 | null} */ nearestHide) {
     let best = /** @type {ReturnType<typeof critterRecord> | null} */ (null);
     let bestD = 0.9;
     for (const c of list) {
@@ -374,7 +374,7 @@ function pounceTag(list, pos, clock, nearestHide) {
     return { type: best.type, def: best.def, wasStalked };
 }
 
-export function createCritters(scene, spawns, opts = {}) {
+export function createCritters(/** @type {import('three').Scene} */ scene, /** @type {readonly import('./types/nia15c.js').CritterDef[]} */ spawns, opts = /** @type {import('./types/nia15c.js').CritterOpts} */ ({})) {
   const fleeScale = opts.fleeScale ?? 1;
   // Injected seeded RNG for anything this builder PLACES in the world. Dusk
   // firefly positions used a bare Math.random(), which meant two co-walkers
@@ -397,15 +397,15 @@ export function createCritters(scene, spawns, opts = {}) {
   // it; cover on another level is not its cover. Flat: today's lines.
   const ground = opts.ground ?? FLAT_GROUND;
   // A free step from (px, pz) ends here: slid along a rim, stood on the ground.
-  const onGround = (p, px, pz) => {
+  const onGround = (/** @type {import('three').Vector3} */ p, /** @type {number} */ px, /** @type {number} */ pz) => {
     if (ground.flat) return;
     ground.slide(px, pz, p);
     p.y = ground.y(p.x, p.z);
   };
   // Task 13: the area's cover, and who to tell when a critter gets away.
   const hides = (Array.isArray(opts.hides) ? opts.hides : [])
-    .filter((h) => h && Number.isFinite(h.x) && Number.isFinite(h.z))
-    .map((h) => new THREE.Vector3(h.x, ground.y(h.x, h.z), h.z));
+    .filter((/** @type {import('./types/nia15c.js').XZ} */ h) => h && Number.isFinite(h.x) && Number.isFinite(h.z))
+    .map((/** @type {import('./types/nia15c.js').XZ} */ h) => new THREE.Vector3(h.x, ground.y(h.x, h.z), h.z));
   const onHide = typeof opts.onHide === 'function' ? opts.onHide : null;
   // markStalked's latest isStalking. update() runs before it in the frame
   // (main.js, then game/avatar.js), so it reads last frame's — one frame late,
@@ -416,10 +416,10 @@ export function createCritters(scene, spawns, opts = {}) {
   let lastCat = /** @type {THREE.Vector3 | null} */ (null);
   let lastT = 0;
   let clock = 0; // tracks critters.update's own `t` so pounceCatch can time the 20s catch cooldown without a caller-supplied clock
-  const list = [];
+  const /** @type {import('./types/nia15c.js').Critter[]} */ list = [];
   // The soft bumps (Task 11): { x, z, r } for each person, for player.update.
   // Empty without the kit (no people, no bumps).
-  const bumps = [];
+  const /** @type {import('./types/nia15c.js').Disc[]} */ bumps = [];
 
   // Lifelike people (Task 10): one kit per walk, from the factory the place's
   // pack hands over (opts.people; without it a villager is its group alone,
@@ -434,14 +434,14 @@ export function createCritters(scene, spawns, opts = {}) {
   let kitDisposed = false;
   const seeAll = !opts.camera;
   const poser = createPeoplePoser(kit, seeAll, reducedMotion);
-  function spawn(def) {
+  function spawn(/** @type {import('./types/nia15c.js').CritterDef} */ def) {
     const group = buildCritter(def.type, def, kit, opts.area);
     group.position.set(def.x, ground.y(def.x, def.z) + (def.type === 'butterfly' || def.type === 'firefly' ? 1 : 0), def.z);
     scene.add(group);
     const c = critterRecord(def, group, `${def.type}-${nextId++}`, motionRng);
     if (group.userData.people) {
       c.people = group.userData.people; // the grown-up first: c.figure is theirs
-      c.gazes = c.people.map((p) => kit.createGaze(p.look));
+      c.gazes = (/** @type {import('./types/nia15c.js').Person[]} */ (c.people)).map((/** @type {import('./types/nia15c.js').Person} */ p) => (/** @type {import('./types/nia15c.js').PeopleKit} */ (kit)).createGaze(p.look));
       c.dismayT = 0;
       c.scratch = null; // the head-scratch kneel under way: { t, away, sc, waited }
       c.scratchState = null; // the touch's state on its last frame (stepScratch's)
@@ -456,7 +456,7 @@ export function createCritters(scene, spawns, opts = {}) {
       // its own). Made once, here, never again.
       for (const p of c.people) {
         const f = p.figure;
-        for (const b of kit.bumpCircles(p.look)) {
+        for (const b of (/** @type {import('./types/nia15c.js').PeopleKit} */ (kit)).bumpCircles(p.look)) {
           bumps.push({ x: group.position.x + f.position.x + b.x, z: group.position.z + f.position.z + b.z, r: b.r });
         }
       }
@@ -484,7 +484,7 @@ export function createCritters(scene, spawns, opts = {}) {
     }
   }
 
-  function remove(c) {
+  function remove(/** @type {import('./types/nia15c.js').Critter} */ c) {
     scene.remove(c.group); if (!c.people) c.group.traverse(freeMesh); // gone mid-walk, it is past the walk's sweep (people: the kit frees them)
     if (c.figure) c.figure.visible = false; // contactshadows drops the decal
     if (c.people) for (const p of c.people) p.figure.visible = false;
@@ -495,8 +495,8 @@ export function createCritters(scene, spawns, opts = {}) {
   // (G9: the goat never runs at the floor's hides). With none on its level it
   // does its ordinary dash and comes back, so it never runs at a rim all walk.
   // On flat ground every hide is on its level, so the choice is today's.
-  function nearestHide(p) {
-    let best = null;
+  function nearestHide(/** @type {import('three').Vector3} */ p) {
+    let best = /** @type {import('three').Vector3 | null} */ (null);
     let bestD = Infinity;
     for (const h of hides) {
       const d = Math.hypot(h.x - p.x, h.z - p.z);
@@ -510,7 +510,7 @@ export function createCritters(scene, spawns, opts = {}) {
 
   // Into cover, for good. A caught critter was already paid for, so only one
   // that got away untouched tells the walk.
-  function hide(c) {
+  function hide(/** @type {import('./types/nia15c.js').Critter} */ c) {
     c.hidden = true;
     c.fleeing = false;
     c.hideAt = null;
@@ -524,8 +524,8 @@ export function createCritters(scene, spawns, opts = {}) {
   const api = {
     list,
     bumps,
-    nearest(pos, maxDist) {
-      let best = null;
+    nearest(/** @type {import('three').Vector3} */ pos, /** @type {number} */ maxDist) {
+      let best = /** @type {import('./types/nia15c.js').Critter | null} */ (null);
       let bestD = maxDist;
       for (const c of list) {
         if (!CHASEABLE.has(c.type) || c.fleeing || c.hidden) continue;
@@ -537,7 +537,7 @@ export function createCritters(scene, spawns, opts = {}) {
       }
       return best;
     },
-    catchAt(pos) {
+    catchAt(/** @type {import('three').Vector3} */ pos) {
       for (const c of list) {
         if (!c.hidden && (c.type === 'butterfly' || c.type === 'firefly') &&
             c.group.position.distanceTo(pos) < 0.8) {
@@ -552,11 +552,11 @@ export function createCritters(scene, spawns, opts = {}) {
     // areas and wrong for The Old Docks, where the two moments are both rats
     // and there is not a squirrel in the district. `moment.type` is optional
     // and defaults to 'squirrel', so every existing moment is unchanged.
-    playMoment(moment) {
+    playMoment(/** @type {{ type?: string, from: { x: number, z: number }, x: number, z: number }} */ moment) {
       const runner = spawn({ type: moment.type ?? 'squirrel', x: moment.from.x, z: moment.from.z });
       runner.moment = { target: new THREE.Vector3(moment.x, 0, moment.z), t: 0 };
     },
-    dismayNear(pos, range) {
+    dismayNear(/** @type {import('three').Vector3} */ pos, /** @type {number} */ range) {
       for (const c of list) {
         if (!c.hidden && c.type === 'villager' && villagerPos(c, _vp).distanceTo(pos) < range) {
           c.meowWaveT = 1.5;
@@ -568,9 +568,9 @@ export function createCritters(scene, spawns, opts = {}) {
     // the villager kneels at their own spot (see posePeople). A villager with
     // no person (no kit) has no kneel, and this does nothing. A fresh state
     // per kneel; a hello while they already kneel keeps the kneel going.
-    scratchHello(c) {
+    scratchHello(/** @type {import('./types/nia15c.js').Critter} */ c) {
       if (!c?.people) return false;
-      if (!c.scratch) c.scratch = { t: 0, away: 0, sc: kit.createScratch(), waited: 0 };
+      if (!c.scratch) c.scratch = { t: 0, away: 0, sc: (/** @type {import('./types/nia15c.js').PeopleKit} */ (kit)).createScratch(), waited: 0 };
       return true;
     },
     // reactToMeow(pos, { far }) — someone meowed at `pos`. The villager wave
@@ -595,7 +595,7 @@ export function createCritters(scene, spawns, opts = {}) {
     // injected opts.rng precisely so two co-walkers on one room seed agree,
     // and a bare Math.random() in the draw would reintroduce that divergence.
     // Returns how many critters heard the call.
-    reactToMeow(pos, /** @type {{ far?: boolean }} */ { far = false } = {}) {
+    reactToMeow(/** @type {import('three').Vector3} */ pos, /** @type {{ far?: boolean }} */ { far = false } = {}) {
       return meowReaction(list, pos, far);
     },
     dispose() {
@@ -607,10 +607,10 @@ export function createCritters(scene, spawns, opts = {}) {
         kit.dispose();
       }
     },
-    setFleeModifier(m) {
+    setFleeModifier(/** @type {number} */ m) {
       S.fleeModifier = m;
     },
-    markStalked(catPos, isStalking) {
+    markStalked(/** @type {import('three').Vector3} */ catPos, /** @type {unknown} */ isStalking) {
       S.catStalking = !!isStalking;
       for (const c of list) {
         if (!STALKABLE.has(c.type) || c.hidden) continue;
@@ -623,12 +623,12 @@ export function createCritters(scene, spawns, opts = {}) {
     // marks it caught (uncatchable for 20s) and sends it fleeing fast. Task 13:
     // a mouse, rat or squirrel with cover in reach flees to it and hides — the
     // catch still returns exactly what it did, and the caller still pays.
-    pounceCatch(pos) {
+    pounceCatch(/** @type {import('three').Vector3} */ pos) {
       return pounceTag(list, pos, clock, nearestHide);
     },
     // cat: the local cat's object (her head part is what the people look at);
     // null for no look at all. A co-walker's cat is never passed.
-    update(dt, t, playerPos, catPos, cat = /** @type {THREE.Object3D | null} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('three').Vector3} */ playerPos, /** @type {import('three').Vector3} */ catPos, cat = /** @type {THREE.Object3D | null} */ (null)) {
       clock = t; const quiet = noticeScale(cat?.userData?.stars); // her Stealth: prey notices her that much later
       poser.beginFrame();
       // the people's LOD and view test, once a frame, and her head

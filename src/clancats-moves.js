@@ -37,7 +37,7 @@ const SKIRT_STEPS = 12;           // up to straight back along the way it came
 const HOME_SKIRT_MAX = 20;        // seconds of skirting before it gives up for now
 const HOME_RETRIES = 3;           // tries for home, each after a leg of wandering
 
-export const nearEdge = (p, b) => !!b
+export const nearEdge = (/** @type {import('./types/nia15d').Spot} */ p, /** @type {import('./types/nia15d').Box | null | undefined} */ b) => !!b
   && (p.x - b.minX < BUDDY_EDGE || b.maxX - p.x < BUDDY_EDGE || p.z - b.minZ < BUDDY_EDGE || b.maxZ - p.z < BUDDY_EDGE);
 
 // Why a walk-along ends now, or null. 'time' after BUDDY_TIME; 'camp' when the
@@ -46,7 +46,7 @@ export const nearEdge = (p, b) => !!b
 // 'camp' and 'edge' are armed only once the target has been outside them
 // (buddy.armed, set in update), so a patrol started at the camp or by the
 // border does not end the instant it begins.
-export function buddyEnded(cat, { areaId, bounds } = /** @type {{ areaId?: string | null, bounds?: { minX: number, maxX: number, minZ: number, maxZ: number } | null }} */ ({})) {
+export function buddyEnded(/** @type {{ buddy?: import('./types/nia15d').ClanBuddy | null, group: { position: import('./types/nia15d').Spot } } | null | undefined} */ cat, { areaId, bounds } = /** @type {{ areaId?: string | null, bounds?: { minX: number, maxX: number, minZ: number, maxZ: number } | null }} */ ({})) {
   const b = cat?.buddy;
   if (!b) return null;
   if (b.seconds >= BUDDY_TIME) return 'time';
@@ -60,14 +60,14 @@ export function buddyEnded(cat, { areaId, bounds } = /** @type {{ areaId?: strin
 
 // The how-manyth cat of its rank this slot is (0 for the first elder, 1 for
 // the second): the seat order in campLayout follows slot order.
-export const rankIndex = (slot, rank) => CAST_RANKS.slice(0, slot).filter((r) => r === rank).length;
+export const rankIndex = (/** @type {number} */ slot, /** @type {string} */ rank) => CAST_RANKS.slice(0, slot).filter((r) => r === rank).length;
 
 // The yaw that turns a cat (nose at -z) to look from (x, z) toward (tx, tz).
-export const yawToward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI;
+export const yawToward = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) => Math.atan2(tx - x, tz - z) + Math.PI;
 
 // The walk home (split out to keep createClanMoves short): ctx as there, plus
 // endLeg. Returns { updateHomeward }.
-function createHomeward({ G, okStep, bounds, endLeg }) {
+function createHomeward(/** @type {{ G: import('./types/nia15d').ClanGround | null, okStep: import('./types/nia15d').StepCheck, bounds?: import('./types/nia15d').Box | null, endLeg: (c: import('./types/nia15d').ClanMover) => void }} */ { G, okStep, bounds, endLeg }) {
   // Back along the trail, newest point first, then to its home spot. Trail
   // points are places it stood (1 m apart), so on flat ground retracing them
   // needs no check (on raised ground each step is checked like the last leg).
@@ -79,7 +79,7 @@ function createHomeward({ G, okStep, bounds, endLeg }) {
   // fails too it goes back to wandering where it stands and tries for home
   // again after its next leg, HOME_RETRIES tries in all. Never a jump, and
   // never a draw beyond the legs' own.
-  function updateHomeward(c, dt, t) {
+  function updateHomeward(/** @type {import('./types/nia15d').ClanMover} */ c, /** @type {number} */ dt, /** @type {number} */ t) {
     const p = c.group.position;
     const trail = c.trail ?? [];
     const last = !trail.length;
@@ -137,9 +137,9 @@ function createHomeward({ G, okStep, bounds, endLeg }) {
   // clan ground (and the bounds) allows, always turning to the same side once
   // a side is chosen, so it hugs a bank or a path's edge until the way home
   // opens. Null when nothing is open or after HOME_SKIRT_MAX seconds.
-  function skirtStep(c, ux, uz, len, dt) {
+  function skirtStep(/** @type {import('./types/nia15d').ClanMover} */ c, /** @type {number} */ ux, /** @type {number} */ uz, /** @type {number} */ len, /** @type {number} */ dt) {
     const p = c.group.position;
-    const open = (a) => {
+    const open = (/** @type {number} */ a) => {
       const ca = Math.cos(a), sa = Math.sin(a);
       const x = p.x + (ux * ca - uz * sa) * len;
       const z = p.z + (ux * sa + uz * ca) * len;
@@ -153,10 +153,10 @@ function createHomeward({ G, okStep, bounds, endLeg }) {
       }
       if (!c.skirt) return null;
     }
-    c.skirt.t += Number.isFinite(dt) && dt > 0 ? dt : 0;
-    if (c.skirt.t > HOME_SKIRT_MAX) return null;
+    /** @type {{ side: number, t: number }} */ (c.skirt).t += Number.isFinite(dt) && dt > 0 ? dt : 0;
+    if (/** @type {{ side: number, t: number }} */ (c.skirt).t > HOME_SKIRT_MAX) return null;
     for (let k = 0; k <= SKIRT_STEPS; k++) {
-      const q = open(c.skirt.side * k * SKIRT_TURN);
+      const q = open(/** @type {{ side: number, t: number }} */ (c.skirt).side * k * SKIRT_TURN);
       if (q) return q;
     }
     return null;
@@ -167,11 +167,11 @@ function createHomeward({ G, okStep, bounds, endLeg }) {
 
 // ctx: { G (ground with height, or null), ok, okStep, list, kitSeats, bounds,
 // areaId, reducedMotion, onBuddyEnd }. Returns the per-cat movers.
-export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId, reducedMotion, onBuddyEnd }) {
+export function createClanMoves(/** @type {{ G: import('./types/nia15d').ClanGround | null, ok: (x: number, z: number) => boolean, okStep: import('./types/nia15d').StepCheck, list: object[], kitSeats: import('./types/nia15d').Spot[], bounds?: import('./types/nia15d').Box | null, areaId?: string | null, reducedMotion?: boolean, onBuddyEnd: (c: import('./types/nia15d').ClanMover, reason: string, seconds: number) => void }} */ { G, ok, okStep, list, kitSeats, bounds, areaId, reducedMotion, onBuddyEnd }) {
   // A led cat's stride, held to clan ground: a step the ground refuses is
   // tried along each axis alone, then not taken (the buddy's rule). `p` is the
   // leader's spot (a plain { x, z }, in place), (px, pz) where it stood.
-  const holdStep = (c, p, px, pz) => {
+  const holdStep = (/** @type {unknown} */ c, /** @type {import('./types/nia15d').Spot} */ p, /** @type {number} */ px, /** @type {number} */ pz) => {
     if (okStep(px, pz, p.x, p.z)) return p;
     if (okStep(px, pz, p.x, pz)) { p.z = pz; return p; }
     if (okStep(px, pz, px, p.z)) { p.x = px; return p; }
@@ -182,14 +182,14 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
 
   // The neighbouring kit seat: 0<->1 and 2<->3, so a LOW camp (kits 0 and 1)
   // hops between the same two seats a HIGH one does.
-  const neighbourSeat = (i) => kitSeats[i ^ 1] ?? kitSeats[i];
+  const neighbourSeat = (/** @type {number} */ i) => kitSeats[i ^ 1] ?? kitSeats[i];
 
-  function face(cat, fromPos) {
+  function face(/** @type {import('./types/nia15d').ClanMover} */ cat, /** @type {import('./types/nia15d').Spot} */ fromPos) {
     const p = cat.group.position;
     cat.group.rotation.y = yawToward(p.x, p.z, fromPos.x, fromPos.z);
   }
 
-  function hold(cat, secs, fromPos) {
+  function hold(/** @type {import('./types/nia15d').ClanMover} */ cat, /** @type {number} */ secs, /** @type {import('./types/nia15d').Spot | null | undefined} */ fromPos) {
     // A kit caught mid-hop lands where it is first, with the draw a hop's end
     // makes anyway, so the hold never leaves it hanging in the air.
     if (cat.state === 'hop') {
@@ -204,14 +204,14 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
     if (fromPos) face(cat, fromPos);
   }
 
-  function postPose(cat) {
+  function postPose(/** @type {import('./types/nia15d').ClanMover} */ cat) {
     if (cat.rank === K.leader) return 'requestPet';
     if (cat.rank === K.elder) return 'nap';
     if (cat.rank === K.kit) return reducedMotion ? 'requestPet' : 'pounce';
     return 'follow'; // the deputy, standing, looking out
   }
 
-  function updateKit(c, dt, t) {
+  function updateKit(/** @type {import('./types/nia15d').ClanMover} */ c, /** @type {number} */ dt, /** @type {number} */ t) {
     if (reducedMotion) {
       animateCat(c.group, 'requestPet', t, 0);
       return;
@@ -221,16 +221,16 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
       c.hopT = Math.min(1, c.hopT + dt / KIT_HOP_TIME);
       // A sideways bow of the path, so two kits swapping seats pass on
       // opposite sides instead of through each other.
-      const dx = c.hopTo.x - c.hopFrom.x;
-      const dz = c.hopTo.z - c.hopFrom.z;
+      const dx = /** @type {import('./types/nia15d').Spot} */ (c.hopTo).x - /** @type {import('./types/nia15d').Spot} */ (c.hopFrom).x;
+      const dz = /** @type {import('./types/nia15d').Spot} */ (c.hopTo).z - /** @type {import('./types/nia15d').Spot} */ (c.hopFrom).z;
       const dl = Math.hypot(dx, dz) || 1;
       const bow = Math.sin(Math.PI * c.hopT) * KIT_HOP_BOW;
-      p.x = c.hopFrom.x + dx * c.hopT - (dz / dl) * bow;
-      p.z = c.hopFrom.z + dz * c.hopT + (dx / dl) * bow;
+      p.x = /** @type {import('./types/nia15d').Spot} */ (c.hopFrom).x + dx * c.hopT - (dz / dl) * bow;
+      p.z = /** @type {import('./types/nia15d').Spot} */ (c.hopFrom).z + dz * c.hopT + (dx / dl) * bow;
       p.y = G ? G.y(p.x, p.z) + Math.sin(Math.PI * c.hopT) * KIT_HOP_HEIGHT : Math.sin(Math.PI * c.hopT) * KIT_HOP_HEIGHT;
       animateCat(c.group, 'pounce', t, ROAM_SPEED);
       if (c.hopT >= 1) {
-        p.set(c.hopTo.x, G ? G.y(c.hopTo.x, c.hopTo.z) : 0, c.hopTo.z);
+        p.set(/** @type {import('./types/nia15d').Spot} */ (c.hopTo).x, G ? G.y(/** @type {import('./types/nia15d').Spot} */ (c.hopTo).x, /** @type {import('./types/nia15d').Spot} */ (c.hopTo).z) : 0, /** @type {import('./types/nia15d').Spot} */ (c.hopTo).z);
         c.state = 'post';
         c.timer = 2 + c.wanderRng() * 2;
       }
@@ -243,14 +243,14 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
       // hopping past each other on opposite sides; if the partner is still
       // hopping, wait a beat. No random draw here, so streams are untouched.
       const ti = c.at ^ 1;
-      const partner = list.find((o) => o !== c && o.kitSeat >= 0 && o.kitSeat === (c.kitSeat ^ 1));
+      const partner = /** @type {import('./types/nia15d').ClanMover[]} */ (list).find((o) => o !== c && o.kitSeat >= 0 && o.kitSeat === (c.kitSeat ^ 1));
       if (!kitSeats[ti]) { c.timer = 2; return animateCat(c.group, 'pounce', t, 0); }
       if (partner && partner.at === ti && partner.state !== 'post') {
         c.timer = 0.5;
         return animateCat(c.group, 'pounce', t, 0);
       }
       const swap = partner && partner.at === ti;
-      const startHop = (k, to) => {
+      const startHop = (/** @type {import('./types/nia15d').ClanMover} */ k, /** @type {import('./types/nia15d').Spot} */ to) => {
         const kp = k.group.position;
         k.hopFrom = { x: kp.x, z: kp.z };
         k.hopTo = { x: to.x, z: to.z };
@@ -266,12 +266,12 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
     animateCat(c.group, 'pounce', t, 0);
   }
 
-  function updateRoamer(c, dt, t) {
+  function updateRoamer(/** @type {import('./types/nia15d').ClanMover} */ c, /** @type {number} */ dt, /** @type {number} */ t) {
     const p = c.group.position;
     c.timer -= dt;
     if (c.state === 'wander' && c.target) {
-      const dx = c.target.x - p.x;
-      const dz = c.target.z - p.z;
+      const dx = /** @type {import('./types/nia15d').Spot} */ (c.target).x - p.x;
+      const dz = /** @type {import('./types/nia15d').Spot} */ (c.target).z - p.z;
       const d = Math.hypot(dx, dz);
       const step = ROAM_SPEED * dt;
       if (d < 0.3 || c.timer <= 0) {
@@ -320,8 +320,8 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
   // A buddy beside its target: BUDDY_SIDE to the target's right (the target's
   // nose is at its local -z, as every cat's is), closing at up to
   // BUDDY_MAX_SPEED, on clan ground only (see the header).
-  function updateBuddy(c, dt, t) {
-    const b = c.buddy;
+  function updateBuddy(/** @type {import('./types/nia15d').ClanMover} */ c, /** @type {number} */ dt, /** @type {number} */ t) {
+    const b = /** @type {import('./types/nia15d').ClanBuddy} */ (c.buddy);
     if (Number.isFinite(dt) && dt > 0) b.seconds += dt;
     const tp = b.target.position;
     if (!b.armed.camp && !isTrespassing(areaId, tp.x, tp.z)) b.armed.camp = true;
@@ -367,9 +367,9 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
         }
       }
       if (speed < 0.3) c.group.rotation.y = yaw; // standing beside: looking where she looks
-      const last = c.trail[c.trail.length - 1];
+      const last = /** @type {import('./types/nia15d').Spot[]} */ (c.trail)[/** @type {import('./types/nia15d').Spot[]} */ (c.trail).length - 1];
       if (!last || Math.hypot(p.x - last.x, p.z - last.z) >= TRAIL_STEP) {
-        if (c.trail.length < TRAIL_MAX) c.trail.push({ x: p.x, z: p.z });
+        if (/** @type {import('./types/nia15d').Spot[]} */ (c.trail).length < TRAIL_MAX) /** @type {import('./types/nia15d').Spot[]} */ (c.trail).push({ x: p.x, z: p.z });
       }
       animateCat(c.group, 'follow', t, speed);
     }
@@ -384,7 +384,7 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
 
   // Ends a walk-along: a goodbye facing the target, then home. Returns how
   // long it lasted ({ seconds: 0 } for a cat with no buddy: a no-op).
-  function endBuddy(cat) {
+  function endBuddy(/** @type {import('./types/nia15d').ClanMover} */ cat) {
     const b = cat?.buddy;
     if (!b) return { seconds: 0 };
     cat.buddy = null;
@@ -394,7 +394,7 @@ export function createClanMoves({ G, ok, okStep, list, kitSeats, bounds, areaId,
     return { seconds: b.seconds };
   }
 
-  function endLeg(c) {
+  function endLeg(/** @type {import('./types/nia15d').ClanMover} */ c) {
     c.state = 'idle';
     c.target = null;
     c.pose = c.wanderRng() < 0.4 ? 'sniff' : 'follow';

@@ -37,13 +37,13 @@ export const PALS = Object.freeze({
     farm: Object.freeze({ zones: [[-40, -4, 22], [11, -38, 20], [38, 38, 20]], every: 8.5, vol: 0.5 }),
   }),
 });
-const hash = (n, s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul(s | 0, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
-const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const frac = (x) => x - Math.floor(x);
+const hash = (/** @type {number} */ n, /** @type {number} */ s) => { let h = (Math.imul(n | 0, 0x9e3779b1) ^ Math.imul(s | 0, 0x85ebca6b)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const frac = (/** @type {number} */ x) => x - Math.floor(x);
 
 /** How loudly each sound bed would be heard from (x, z), 0..1, the carousel's music taking its share (a pure function of where she stands). */
-export function bedWeights(x, z, mgrNear = 0) {
-  const out = {};
+export function bedWeights(/** @type {number} */ x, /** @type {number} */ z, mgrNear = 0) {
+  const out = /** @type {Record<string, number>} */ ({});
   for (const [id, b] of Object.entries(PALS.beds)) {
     let w = 0;
     for (const [bx, bz, r] of b.zones) w = Math.max(w, 1 - smooth(r * 0.4, r, Math.hypot(x - bx, z - bz)));
@@ -66,7 +66,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
   const moth = makePoints(Math.max(1, nMoths), 0.3, true, 'fair:moths');
   const spark = makePoints(Math.max(1, nSpark), 2.0, true, 'fair:wheelsparkle');
   const mothRgb = deco([0.9, 0.82, 0.55], [0.76, 0.84, 0.95]), wheelRgb = deco([[1.2, 0.7, 0.4], [1.2, 0.95, 0.8]], [[1.2, 1.2, 1.2], [1.2, 0.6, 0.9], [0.6, 0.9, 1.3]]);
-  const gy = (x, z) => (ground?.flat === false ? ground.y(x, z) : 0);
+  const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ground?.flat === false ? ground.y(x, z) : 0);
   const strayMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
   const strayGeo = { still: catGeometry(PALS.stray.look, 'sit'), flick: catGeometry(PALS.stray.look, 'sit', true) };
   const stray = new THREE.Mesh(strayGeo.still, strayMat); // the one mesh: scenery, never a caster, a collider or a perch
@@ -80,7 +80,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
 
   const birds = Array.from({ length: nBirds }, (_, i) => {
     const h = PALS.homes[i % PALS.homes.length]; const sparrow = i % 3 === 2;
-    return { i, hx: h[0] + (i >= PALS.homes.length ? 0.5 : 0), hz: h[1], x: h[0], z: h[1], y: 0.13, st: 0, t: 0, dx: 1, dz: 0, fx: 0, fz: 0, ax: 0, az: 0, sparrow, away: 0 };
+    return /** @type {import('./types/nia15b').Bird} */ ({ i, hx: h[0] + (i >= PALS.homes.length ? 0.5 : 0), hz: h[1], x: h[0], z: h[1], y: 0.13, st: 0, t: 0, dx: 1, dz: 0, fx: 0, fz: 0, ax: 0, az: 0, sparrow, away: 0 });
   });
   const lvl = { hawkers: 0, sizzle: 0, birds: 0, farm: 0 }; const due = { hawkers: 1, sizzle: 0.3, birds: 2, farm: 3 };
   const strayAt = { x: PALS.stray.x, z: PALS.stray.z, ox: 0, oz: 0, yaw: Math.atan2(PALS.stray.x, PALS.stray.z) }; // (it sits facing the merry-go-round at the origin)
@@ -88,7 +88,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
   let lookAt = -99; const lookCat = { x: 0, z: 0 };
   let lastCat = /** @type {{ x: number, z: number } | null} */ (null); let arrivedAt = -999; let welcomeAt = -999; let welcomeEnded = true; let drawnStatic = false;
 
-  function drawLady(T) {
+  function drawLady(/** @type {number} */ T) {
     for (let i = 0; i < nLady; i++) {
       const d = ladyDefs[i]; const u = 0.38 * Math.sin(T * d.sp * 2 + d.ph); const w = 0.12 * Math.sin(T * d.sp * 1.3 + d.wp); const ya = d.b.yaw;
       lady.pos[i * 3] = d.b.x + u * Math.cos(ya) + w * Math.sin(ya); lady.pos[i * 3 + 1] = 0.47; lady.pos[i * 3 + 2] = d.b.z - u * Math.sin(ya) + w * Math.cos(ya);
@@ -96,7 +96,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
     }
     lady.geo.attributes.position.needsUpdate = lady.geo.attributes.color.needsUpdate = true; lady.pts.visible = true;
   }
-  function drawStray(T, cat, dt) {
+  function drawStray(/** @type {number} */ T, /** @type {import('./types/nia15b').XZ | null} */ cat, /** @type {number} */ dt) {
     const S = PALS.stray; const d = cat ? Math.hypot(cat.x - strayAt.x, cat.z - strayAt.z) : 99;
     let tx = 0; let tz = 0;
     if (cat && d < S.wary) { const a = Math.max(0, Math.min(2.6, (S.wary - d) * 1.2)); tx = (strayAt.x - cat.x) / (d || 1) * a; tz = (strayAt.z - cat.z) / (d || 1) * a; }
@@ -117,8 +117,8 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
     stray.geometry = flick ? strayGeo.flick : strayGeo.still;
     stray.visible = !stray.userData.away && !(cat && d < S.hide); // (away: the Fairground story's rival has its place)
   }
-  function bird(b, T, dt, cat, speed, dim) {
-    let x; let z; let y; let fl = false;
+  function bird(/** @type {import('./types/nia15b').Bird} */ b, /** @type {number} */ T, /** @type {number} */ dt, /** @type {import('./types/nia15b').XZ | null} */ cat, /** @type {number} */ speed, /** @type {number} */ dim) {
+    let /** @type {number | undefined} */ x; let /** @type {number | undefined} */ z; let /** @type {number | undefined} */ y; let fl = false;
     const near = cat ? Math.hypot(cat.x - b.x, cat.z - b.z) : 99;
     if (b.st === 0) {
       if (cat && (near < PALS.flee || (speed > PALS.runSpeed && near < PALS.fleeRun))) { // startled: up and away from her
@@ -126,7 +126,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
         b.ax = dx / l * 10 + WIND.x * 3; b.az = dz / l * 10 + WIND.z * 3; b.away = PALS.away + hash(b.i, 17) * 6; b.dx = dx / l; b.dz = dz / l;
       } else { // hop and peck
         const P = 1.7 + hash(b.i, 3) * 1.4; const q = (T + b.i * 3.1) / P; const n = Math.floor(q); const u = q - n;
-        const tg = (m) => [b.hx + (hash(m, b.i * 7 + 1) - 0.5) * 0.9, b.hz + (hash(m, b.i * 7 + 2) - 0.5) * 0.9];
+        const tg = (/** @type {number} */ m) => [b.hx + (hash(m, b.i * 7 + 1) - 0.5) * 0.9, b.hz + (hash(m, b.i * 7 + 2) - 0.5) * 0.9];
         const a = tg(n - 1); const c = tg(n); const h = smooth(0, 0.16, u);
         x = a[0] + (c[0] - a[0]) * h; z = a[1] + (c[1] - a[1]) * h; y = 0.13 + (u < 0.16 ? 0.16 * Math.sin(Math.PI * u / 0.16) : 0);
         const dx = c[0] - a[0]; const dz = c[1] - a[1]; const l = Math.hypot(dx, dz); if (l > 0.05) { b.dx = dx / l; b.dz = dz / l; }
@@ -158,7 +158,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
     body.pos[o] = x; body.pos[o + 1] = y < -900 ? -999 : y + 0.04; body.pos[o + 2] = z;
     body.col[o] = cr; body.col[o + 1] = cg; body.col[o + 2] = cb;
     const px = -b.dz; const pz = b.dx; const hid = y < -900;
-    const slot = (j, ox, oy, oz, r, g, bl) => { const q = o3 + j * 3; parts.pos[q] = x + ox; parts.pos[q + 1] = hid ? -999 : y + oy; parts.pos[q + 2] = z + oz; parts.col[q] = r * dim; parts.col[q + 1] = g * dim; parts.col[q + 2] = bl * dim; };
+    const slot = (/** @type {number} */ j, /** @type {number} */ ox, /** @type {number} */ oy, /** @type {number} */ oz, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ bl) => { const q = o3 + j * 3; parts.pos[q] = /** @type {number} */ (x) + ox; parts.pos[q + 1] = hid ? -999 : y + oy; parts.pos[q + 2] = /** @type {number} */ (z) + oz; parts.col[q] = r * dim; parts.col[q + 1] = g * dim; parts.col[q + 2] = bl * dim; };
     if (fl) {
       const f = Math.sin(T * 26 + b.i * 2) * 0.2;
       slot(0, px * 0.25 - b.dx * 0.0, 0.08 + f, pz * 0.25, cr / dim * 0.8, cg / dim * 0.8, cb / dim * 0.8);
@@ -173,7 +173,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
   }
 
   // Every pigeon within r of her that is feeding flutters up and settles again (not the ones already in the air), with a way aside, away from her. Returns how many.
-  function flutterNear(cat, r) {
+  function flutterNear(/** @type {import('./types/nia15b').XZ} */ cat, /** @type {number} */ r) {
     let n = 0;
     for (let i = 0; i < birds.length; i++) {
       const b = birds[i];
@@ -187,16 +187,16 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
   return {
     counts: { birds: nBirds, moths: nMoths, ladybirds: nLady, sparkle: nSpark, stray: 1 },
     // beauty pass 8: her call (hear) and her landings (land). hear: the pigeons near her flutter, the big wheel's lights ripple (if she is within hearing and it is not already doing it), the stray looks.
-    hear(T, cat) {
+    hear(/** @type {number} */ T, /** @type {import('./types/nia15b').XZ | null} */ cat) {
       if (reducedMotion || !cat) return 0;
       const n = flutterNear(cat, PALS.hearNear);
       if (hub && Math.hypot(cat.x - hub.x, cat.z - hub.z) < PALS.wheelHear && T - welcomeAt >= PALS.welcomeLen) { welcomeAt = T; welcomeEnded = false; }
       if (Math.hypot(cat.x - strayAt.x, cat.z - strayAt.z) < PALS.lookNear) { lookAt = T; lookCat.x = cat.x; lookCat.z = cat.z; }
       return n;
     },
-    land(T, cat) { return reducedMotion || !cat ? 0 : flutterNear(cat, PALS.landNear); },
+    land(/** @type {number} */ T, /** @type {import('./types/nia15b').XZ | null} */ cat) { return reducedMotion || !cat ? 0 : flutterNear(cat, PALS.landNear); },
     // update(dt, T, catPos {x, z} or null, lit 0..1, speed m/s)
-    update(dt, T, cat, lit = 0, speed = 0) {
+    update(/** @type {number} */ dt, /** @type {number} */ T, /** @type {import('./types/nia15b').XZ | null} */ cat, lit = 0, speed = 0) {
       dt = Math.max(0, Math.min(dt, 0.25)) || 0;
       const dim = 1 - 0.45 * lit;
       if (reducedMotion) { if (!drawnStatic) { drawnStatic = true; drawLady(T); drawStray(T, null, 0); } return; }
@@ -241,7 +241,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
         const mg = 1 - smooth(8, 30, Math.hypot(cat.x - MGR_AT.x, cat.z - MGR_AT.z));
         const tw = bedWeights(cat.x, cat.z, mg);
         const e = Math.min(1, dt / 1.4);
-        for (const id of Object.keys(lvl)) {
+        for (const id of /** @type {(keyof typeof lvl)[]} */ (Object.keys(lvl))) {
           lvl[id] += (tw[id] - lvl[id]) * e; due[id] -= dt;
           if (due[id] <= 0) {
             due[id] = PALS.beds[id].every * (0.8 + 0.4 * hash(Math.floor(T), id.length * 7));
@@ -259,7 +259,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
 }
 
 // The pennants flutter on the calliope's bar (a half bar and two bars: no longer on their own clocks), and the lights' beat has a downbeat (the calliope's oom, then two softer pahs).
-export function syncToBeat(T) {
+export function syncToBeat(/** @type {number} */ T) {
   if (!(FAIR_CLOCK.flutterOn.value > 0) || !Number.isFinite(T)) return;
   FAIR_CLOCK.flutterA.value = frac(T / (2 * BEAT.bar)) * Math.PI * 2;
   FAIR_CLOCK.flutterB.value = frac(T / BEAT.bar) * Math.PI * 2;

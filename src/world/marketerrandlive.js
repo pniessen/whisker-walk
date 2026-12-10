@@ -170,7 +170,7 @@ export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
       if (gap > 0.05) {
         speed = Math.min(CATCH_MAX, FOLLOW_SPEED + CATCH_GAIN * gap);
         const k = Math.min(gap, speed * dt) / d;
-        const q = area ? keepOutPoint(area, strayPos.x + (catPos.x - strayPos.x) * k, strayPos.z + (catPos.z - strayPos.z) * k, true) : { x: strayPos.x + (catPos.x - strayPos.x) * k, z: strayPos.z + (catPos.z - strayPos.z) * k };
+        const q = area ? keepOutPoint(/** @type {Parameters<typeof keepOutPoint>[0]} */ (area), strayPos.x + (catPos.x - strayPos.x) * k, strayPos.z + (catPos.z - strayPos.z) * k, true) : { x: strayPos.x + (catPos.x - strayPos.x) * k, z: strayPos.z + (catPos.z - strayPos.z) * k };
         strayPos.x = q.x; strayPos.z = q.z;
         stray.rotation.y = YAW(catPos.x - strayPos.x, catPos.z - strayPos.z);
         moving = true;
@@ -183,7 +183,7 @@ export function createErrands(/** @type {ErrandCtx} */ ctx = {}) {
       animateCat(stray, 'requestPet', t, 0, reducedMotion);
     }
     stray.position.set(strayPos.x, y0(strayPos.x, strayPos.z), strayPos.z);
-    if (ground) leanOnGround(stray, ground);
+    if (ground) leanOnGround(stray, /** @type {Parameters<typeof leanOnGround>[1]} */ (ground));
   }
   function fishHead(/** @type {ErrSession | null} */ session) {
     const items = session?.carry?.items;

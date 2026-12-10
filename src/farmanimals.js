@@ -47,7 +47,7 @@ const KITTEN_SIZE = 1.9;
 
 // Step 3: what the jobs and the finds are drawn with, added to the scene. Every one is a mesh or two on the animals'
 // material and casts nothing. `extras` and `shared` collect what dispose() must take away.
-/** @param {{ scene: THREE.Scene, area: { anchors: Record<string, { x: number, y: number, z: number }> }, jobs: ReturnType<typeof createFarmJobs>, views: { a: object, parts: Record<string, THREE.Object3D> }[], extras: THREE.Object3D[], shared: THREE.BufferGeometry[], material: THREE.Material, ground: typeof FLAT_GROUND }} deps */
+/** @param {{ scene: THREE.Scene, area: import('./types/nia15a').FarmArea, jobs: ReturnType<typeof createFarmJobs>, views: import('./types/nia15a').FarmView[], extras: THREE.Object3D[], shared: THREE.BufferGeometry[], material: THREE.Material, ground: typeof FLAT_GROUND }} deps */
 function buildJobExtras({ scene, area, jobs, views, extras, shared, material, ground }) {
   const A = area.anchors;
   return withLocalUuids('farm-jobs', () => {
@@ -124,24 +124,24 @@ function buildJobExtras({ scene, area, jobs, views, extras, shared, material, gr
 //   opts.ducks()         the pond's ducks, [{ x, z }] (critters.js's), for the ducklings to follow
 //   opts.seed            the animals' own dice
 //   opts.ground          the walk's ground (src/ground.js); the Farm's is flat
-export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent = () => {}, isFree = () => true, ducks = () => [], seed, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
+export function createFarmAnimals(/** @type {THREE.Scene} */ scene, /** @type {import('./types/nia15a').FarmArea} */ area, { reducedMotion = false, onEvent = () => {}, isFree = () => true, ducks = () => [], seed, ground = FLAT_GROUND } = /** @type {any} */ ({})) {
   const sim = createFarmSim(area, seed === undefined ? {} : { seed });
   // Step 3: the four jobs and the six finds, on the same animals.
   const jobs = createFarmJobs(area, sim, seed === undefined ? {} : { seed: `${seed}-jobs` });
-  const views = [];
-  const extras = []; // the jobs' and finds' own small things: Object3Ds in the scene, none of them an animal
+  const /** @type {import('./types/nia15a').FarmView[]} */ views = [];
+  const /** @type {THREE.Object3D[]} */ extras = []; // the jobs' and finds' own small things: Object3Ds in the scene, none of them an animal
   const material = withLocalUuids('farm-animal-material', () => farmAnimalMaterial());
-  const shared = [];
+  const /** @type {THREE.BufferGeometry[]} */ shared = [];
 
   withLocalUuids('farm-animals', () => {
-    const add = (a, built) => {
+    const add = (/** @type {import('./types/nia15a').FarmAnimal} */ a, /** @type {{ group: THREE.Group, parts: object }} */ built) => {
       built.group.name = a.id;
       built.group.position.set(a.x, ground.y(a.x, a.z), a.z);
       built.group.rotation.y = a.yaw;
-      const size = (a.scale ?? 1) * (SIZE[a.type] ?? 1);
+      const size = (a.scale ?? 1) * (SIZE[/** @type {keyof typeof SIZE} */ (a.type)] ?? 1);
       if (size !== 1) built.group.scale.setScalar(size);
       scene.add(built.group);
-      views.push({ a, group: built.group, parts: built.parts, phase: views.length * 1.7, seed: views.length + 1, k: { mooAt: -100 } });
+      views.push({ a, group: built.group, parts: /** @type {import('./types/nia15a').FarmParts} */ (built.parts), phase: views.length * 1.7, seed: views.length + 1, k: { mooAt: -100 } });
     };
     for (const cow of sim.cows) add(cow, buildCow(cow.look, material));
     for (const g of sim.goats) add(g, buildGoat(g.look, material));
@@ -150,7 +150,7 @@ export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent 
     const chickGeo = chickGeometry();
     const ducklingGeo = ducklingGeometry();
     shared.push(chickGeo, ducklingGeo);
-    const small = (a, geo) => {
+    const small = (/** @type {import('./types/nia15a').FarmAnimal} */ a, /** @type {THREE.BufferGeometry} */ geo) => {
       const group = new THREE.Group();
       const m = new THREE.Mesh(geo, material);
       m.userData.noCast = true;
@@ -165,7 +165,7 @@ export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent 
   const fx = buildJobExtras({ scene, area, jobs, views, extras, shared, material, ground });
   let hatHead = /** @type {THREE.Object3D | null} */ (null); // the head the scarecrow's hat is on
 
-  function poseJobs(t, dt, cat) {
+  function poseJobs(/** @type {number} */ t, /** @type {number} */ dt, /** @type {THREE.Object3D} */ cat) {
     fx.goatHat.visible = jobs.hatGoat.carry === 'hat';
     fx.saucer.visible = jobs.state.cow === 'milk' || jobs.state.cow === 'done';
     jobs.mice.forEach((m, i) => {
@@ -184,13 +184,13 @@ export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent 
     const held = !!area.jobFlags?.nest; // a place-job walk: the job's own barn cat and orange kitten stand in for these two (world/farm.js)
     fx.barnCat.group.visible = !held;
     fx.kittens[0].visible = !held;
-    fx.kittens.forEach((k, i) => {
+    fx.kittens.forEach((/** @type {THREE.Object3D} */ k, /** @type {number} */ i) => {
       k.scale.y = KITTEN_SIZE * (1 + (reducedMotion ? 0 : Math.sin(t * 2.2 + i * 2.1) * 0.035));
       k.rotation.x = -0.18 * fx.k;
     });
     fx.owl.parts.eye.visible = jobs.owl.peek > 0;
     fx.owl.group.scale.y = 1.5 * (1 + (reducedMotion ? 0 : Math.sin(t * 1.3) * 0.015)); // asleep, breathing
-    fx.apples.forEach((o, i) => {
+    fx.apples.forEach((/** @type {THREE.Object3D} */ o, /** @type {number} */ i) => {
       const a = jobs.apples[i];
       o.visible = !!a;
       if (!a) return;
@@ -217,19 +217,19 @@ export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent 
   const cowById = new Map(sim.cows.map((c) => [c.id, c]));
   const perches = sim.cows.map((c) => c.perch);
   const spottable = views.map((v) => ({ id: v.a.id, type: v.a.type, pos: v.group.position }));
-  let riding = null;      // the id of the cow the cat is on
+  let /** @type {string | null} */ riding = null;      // the id of the cow the cat is on
   let rideYaw = 0;
-  let wasPerched = null;
+  let /** @type {import('./types/nia15a').FarmPerch | null} */ wasPerched = null;
   let jumpT = 0;
   let clock = 0;          // the last frame's time, for a moo that starts between frames
   const simCat = { x: 0, z: 0, y: 0, speed: 0, running: false, inWater: false, perched: false, jumping: false, riding: null, fx: 0, fz: -1, hat: false };
   const two = { x: 0, z: 0, y: 0, speed: 0, running: false, inWater: false, perched: false, jumping: false, riding: null, fx: 0, fz: -1, hat: false };
-  const twoCat = (c) => Object.assign(two, c);
+  const twoCat = (/** @type {import('./types/coop').FarmCat} */ c) => Object.assign(two, c);
 
 
   const { poseCow, poseGoat, poseDog, poseHen, poseChick, poseDuckling } = createFarmPoses(reducedMotion, simCat);
 
-  function pose(v, t, dt) {
+  function pose(/** @type {import('./types/nia15a').FarmView} */ v, /** @type {number} */ t, /** @type {number} */ dt) {
     const { a, group, k } = v;
     group.visible = !a.hidden; // a chick inside the coop
     group.position.x = a.x;
@@ -259,7 +259,7 @@ export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent 
     //   cat      the cat's Object3D
     //   player   src/player.js's (speed, zooming, inWater)
     //   session  the walk session (perched, pounceTime)
-    update(dt, t, { cat, player, session }) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ cat: THREE.Object3D, player: import('./types/nia15a').FarmPlayer, session: import('./types/nia15a').FarmSession }} */ { cat, player, session }) {
       const p = cat.position;
       const perch = session.perched ?? null;
       const cow = perch && perch.ride ? cowById.get(perch.ride) ?? null : null;
@@ -334,16 +334,16 @@ export function createFarmAnimals(scene, area, { reducedMotion = false, onEvent 
     // What E would do for a job or a find where the cat stands (farmjobs.js
     // actionFor), or null; and doing it. Both read the cat as of the last frame.
     actionFor() { return jobs.actionFor(simCat); },
-    act(action) { return jobs.act(action, simCat); },
+    act(/** @type {import('./types/coop').FarmAction} */ action) { return jobs.act(action, simCat); },
 
     // Couch play's cat two (src/coop/finds.js): `c` is { x, z, fx, fz, perched }, read the way simCat is. The animals and the jobs'
     // own steps stay cat one's (one sim, one trail); cat two offers and finishes a job, tries the hat and finds on the ground.
-    secondStep(dt, c) { jobs.second(dt, twoCat(c)); },
-    secondAction(c) { return jobs.actionFor(twoCat(c)); },
-    secondAct(action, c) { return jobs.act(action, twoCat(c)); },
+    secondStep(/** @type {number} */ dt, /** @type {import('./types/coop').FarmCat} */ c) { jobs.second(dt, twoCat(c)); },
+    secondAction(/** @type {import('./types/coop').FarmCat} */ c) { return jobs.actionFor(twoCat(c)); },
+    secondAct(/** @type {import('./types/coop').FarmAction} */ action, /** @type {import('./types/coop').FarmCat} */ c) { return jobs.act(action, twoCat(c)); },
 
     // A meow at `pos`: the cows look up and the nearest moos.
-    reactToMeow(pos) {
+    reactToMeow(/** @type {THREE.Vector3} */ pos) {
       const cow = sim.meow(pos);
       if (cow) {
         onEvent({ type: 'moo', id: /** @type {{ id: string }} */ (cow).id });

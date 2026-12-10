@@ -57,16 +57,16 @@ export const HOLD_MAX = 40;
 
 // --- pure half ----------------------------------------------------------------
 
-const isPt = (p) => (
+const isPt = /** @type {(p: unknown) => p is import('./types/nia15c.js').XZ} */ ((/** @type {{ x?: unknown, z?: unknown } | null | undefined} */ p) => (
   p !== null && typeof p === 'object' && typeof p.x === 'number' && typeof p.z === 'number'
   && Number.isFinite(p.x) && Number.isFinite(p.z)
-);
+));
 
 // Cumulative lengths of each area's patrol loop, built once. patrolPath
 // returns a fresh array every call, so cache the ring rather than rebuild it
 // on the 60Hz path.
 const loops = new Map();
-function loopFor(areaId) {
+function loopFor(/** @type {string} */ areaId) {
   let l = loops.get(areaId);
   if (l) return l;
   const pts = patrolPath(areaId);
@@ -87,13 +87,13 @@ function loopFor(areaId) {
 // moments, and only a shared clock keeps the patrol in the same place for
 // both. A pure function of (areaId, t); null for an unknown area or a t that
 // is not a finite number.
-export function patrolAt(areaId, t) {
+export function patrolAt(/** @type {string} */ areaId, /** @type {number} */ t) {
   return patrolInto(areaId, t, { x: 0, z: 0 });
 }
 
 // patrolAt writing into `out` (no allocation): the per-frame path. Returns
 // `out`, or null exactly when patrolAt would.
-function patrolInto(areaId, t, out) {
+function patrolInto(/** @type {string} */ areaId, /** @type {number} */ t, /** @type {import('./types/nia15c.js').XZ} */ out) {
   if (typeof t !== 'number' || !Number.isFinite(t)) return null;
   const l = loopFor(areaId);
   if (!l) return null;
@@ -116,7 +116,7 @@ const NO_CHASE = Object.freeze({ chased: false, to: null });
 // when the cat is inside the border AND within NOTICE_DIST of the patrol.
 // `to` is the point on the ray from the disc centre through the cat, at
 // r + LANDING_OFFSET. Never throws; bad input is "no chase".
-export function chaseOutcome(areaId, catPos, patrolPos) {
+export function chaseOutcome(/** @type {string} */ areaId, /** @type {import('three').Vector3} */ catPos, /** @type {import('./types/nia15c.js').XZ} */ patrolPos) {
   const rival = rivalFor(areaId);
   if (!rival || !isPt(catPos) || !isPt(patrolPos)) return NO_CHASE;
   if (!isTrespassing(areaId, catPos.x, catPos.z)) return NO_CHASE;
@@ -148,7 +148,7 @@ export function chaseOutcome(areaId, catPos, patrolPos) {
 // over a rim. No ground (null) is flat ground. This module deliberately
 // imports nothing new (the import allowlist below), so it takes the ground
 // object as given rather than importing FLAT_GROUND.
-export function findLanding(areaId, to, isWalkable, { ground = null, from = null } = /** @type {any} */ ({})) {
+export function findLanding(/** @type {string} */ areaId, /** @type {import('./types/nia15c.js').XZ | null} */ to, /** @type {((x: number, z: number) => boolean) | undefined} */ isWalkable, { ground = null, from = null } = /** @type {any} */ ({})) {
   const rival = rivalFor(areaId);
   if (!rival || !isPt(to) || typeof isWalkable !== 'function') return null;
   const { cx, cz, r } = rival;
@@ -156,7 +156,7 @@ export function findLanding(areaId, to, isWalkable, { ground = null, from = null
   let dz = to.z - cz;
   const d = Math.hypot(dx, dz);
   if (d < 1e-6) { dx = 1; dz = 0; } else { dx /= d; dz /= d; }
-  const ok = (x, z) => !isTrespassing(areaId, x, z) && isWalkable(x, z) === true
+  const ok = (/** @type {number} */ x, /** @type {number} */ z) => !isTrespassing(areaId, x, z) && isWalkable(x, z) === true
     && (!ground || ground.flat || !isPt(from) || ground.canStep(from.x, from.z, x, z));
 
   if (ok(to.x, to.z)) return { x: to.x, z: to.z };
@@ -192,10 +192,10 @@ export function findLanding(areaId, to, isWalkable, { ground = null, from = null
 
 // --- THREE half -------------------------------------------------------------
 
-const smooth = (u) => u * u * (3 - 2 * u);
+const smooth = (/** @type {number} */ u) => u * u * (3 - 2 * u);
 // rotation.y that makes a cat face direction (dx, dz): the same formula
 // player.js uses for the player's cat.
-const facing = (dx, dz) => Math.atan2(dx, dz) + Math.PI;
+const facing = (/** @type {number} */ dx, /** @type {number} */ dz) => Math.atan2(dx, dz) + Math.PI;
 const NO_PATROL = { update() {}, dispose() {}, get state() { return 'none'; }, get pos() { return null; }, foe: null, chaseNow() {}, lag: 0 };
 
 // chaseAllowed(player, session) -> bool, the walk's canChase: chaseallowed.js.
@@ -210,7 +210,7 @@ function buildPatrolMesh(rival, member, foeIn) {
     : buildCat(strayBreed(rival.name), undefined, { simple: true });
   let tag = /** @type {import('three').Sprite | null} */ (null);
   if (member) {
-    const k = RANK_SCALE[member.rank] ?? 0.85;
+    const k = RANK_SCALE[/** @type {keyof typeof RANK_SCALE} */ (member.rank)] ?? 0.85;
     mesh.scale.multiplyScalar(k);
     mesh.userData.borderFoe = true;
     if (foeIn?.showNames) {
@@ -349,7 +349,7 @@ function freePatrol(scene, mesh, tag) {
 //
 // Still nothing here stores anything: the scars come in as a list, the name
 // tag and the cast are leaves.
-export function createRivalPatrol(scene, areaId, {
+export function createRivalPatrol(/** @type {import('three').Scene} */ scene, /** @type {string} */ areaId, {
   reducedMotion = false,
   now = () => Date.now() / 1000,
   isWalkable = () => true,
@@ -396,11 +396,11 @@ export function createRivalPatrol(scene, areaId, {
   let pendingChase = false; // chaseNow(): today's chase on the next update
   let face = /** @type {{ x: number, z: number } | null} */ (null);         // who a held patrol faces
   let stage = /** @type {{ pose: string, x: number, z: number, y: number, pitch: number, roll: number } | null} */ (null);        // my fight's staging of it
-  let lastCat = null;      // the cat update saw last (its tag's reach)
+  let lastCat = /** @type {import('three').Vector3 | null} */ (null);      // the cat update saw last (its tag's reach)
 
   // Today's chase from `from` (the patrol's spot), if the cat is inside and
   // a walkable landing exists: the scamper starts and onChase fires once.
-  function tryChase(catPos, from) {
+  function tryChase(/** @type {import('three').Vector3} */ catPos, /** @type {import('./types/nia15c.js').XZ} */ from) {
     const out = chaseOutcome(areaId, catPos, from);
     const land = out.chased ? findLanding(areaId, out.to, isWalkable, { ground, from: catPos }) : null;
     if (!land) return false;
@@ -428,7 +428,7 @@ export function createRivalPatrol(scene, areaId, {
 
   const { holders, heldByMe, setHolder, dropOne } = createHolders();
 
-  function showTag(catPos) {
+  function showTag(/** @type {import('three').Vector3 | null} */ catPos) {
     if (!tag) return;
     uprightTag(tag, mesh.rotation.x, mesh.rotation.z, mesh.userData.parts?.body?.position.y ?? 0);
     const range = tag.userData?.revealRange ?? NAME_TAG_RANGE;
@@ -437,7 +437,7 @@ export function createRivalPatrol(scene, areaId, {
       && !(state === 'held' && heldByMe());
   }
 
-  function update(dt, catPos, avatar) {
+  function update(/** @type {number} */ dt, /** @type {import('three').Vector3} */ catPos, /** @type {import('three').Object3D | null=} */ avatar) {
     if (disposed || !(dt >= 0) || !catPos) return;
     const t = now();
     lastCat = catPos;
@@ -559,7 +559,7 @@ export function createRivalPatrol(scene, areaId, {
   // mesh stands.
   // current() is read every frame (the fight and the patrol's intercept), so
   // it is one snapshot object, rewritten: read it, never keep it.
-  const isMine = (v) => v === BORDER_VISIT;
+  const isMine = (/** @type {unknown} */ v) => v === BORDER_VISIT;
   const snap = member ? { visit: BORDER_VISIT, clan: member.clan, member, pos: { x: 0, z: 0 }, state: 'resting' } : null;
   const foe = member ? {
     current() {
@@ -573,7 +573,7 @@ export function createRivalPatrol(scene, areaId, {
       sn.state = st;
       return snap;
     },
-    hold(v, holderId, facePos, /** @type {{ local?: boolean }} */ { local = false } = {}) {
+    hold(/** @type {unknown} */ v, /** @type {unknown} */ holderId, /** @type {import('./types/nia15c.js').XZ | null=} */ facePos, /** @type {{ local?: boolean }} */ { local = false } = {}) {
       if (!isMine(v)) return;
       const mine = heldByMe();
       setHolder(String(holderId), { since: now(), local: local === true });
@@ -582,37 +582,37 @@ export function createRivalPatrol(scene, areaId, {
       }
       if (state !== 'scamper') state = 'held';
     },
-    release(v, holderId) {
+    release(/** @type {unknown} */ v, /** @type {unknown} */ holderId) {
       if (!isMine(v)) return;
       dropOne(String(holderId));
       if (!heldByMe()) stage = null;
       if (state === 'held' && holders.size === 0) startReturn();
     },
-    dropHolder(holderId) {
+    dropHolder(/** @type {unknown} */ holderId) {
       if (!dropOne(String(holderId))) return;
       if (state === 'held' && holders.size === 0) startReturn();
     },
-    holders(v) { return isMine(v) ? [...holders.keys()] : []; },
-    stage(v, st) {
+    holders(/** @type {unknown} */ v) { return isMine(v) ? [...holders.keys()] : []; },
+    stage(/** @type {unknown} */ v, /** @type {import('./types/nia15c.js').PatrolStage | null} */ st) {
       if (!isMine(v) || state !== 'held' || !heldByMe()) return;
       if (st === null) { stage = null; return; }
       if (!st || typeof st.pose !== 'string' || !Number.isFinite(st.x) || !Number.isFinite(st.z)) return;
-      const fin = (n) => (Number.isFinite(n) ? n : 0);
+      const fin = (/** @type {number} */ n) => (Number.isFinite(n) ? n : 0);
       const to = stage ??= { pose: 'cross', x: 0, z: 0, y: 0, pitch: 0, roll: 0 };
       to.pose = st.pose; to.x = st.x; to.z = st.z; to.y = fin(st.y); to.pitch = fin(st.pitch); to.roll = fin(st.roll);
       if (st.face && Number.isFinite(st.face.x) && Number.isFinite(st.face.z)) {
         if (face) { face.x = st.face.x; face.z = st.face.z; } else face = { x: st.face.x, z: st.face.z };
       }
     },
-    measure(v) {
+    measure(/** @type {unknown} */ v) {
       if (!isMine(v)) return null;
       return measureAtOrigin(mesh);
     },
-    setScars(v, scars) {
+    setScars(/** @type {unknown} */ v, /** @type {unknown} */ scars) {
       if (isMine(v)) setCatScars(mesh, Array.isArray(scars) ? scars : []);
     },
     // A win: it stands down. Only my own hold goes; a co-walker still facing it keeps hers.
-    flee(v) {
+    flee(/** @type {unknown} */ v) {
       if (!isMine(v)) return;
       passed = true;
       pendingChase = false;
@@ -621,7 +621,7 @@ export function createRivalPatrol(scene, areaId, {
       if (state === 'held' && holders.size === 0) startReturn();
       showTag(lastCat);
     },
-    isFled(v) { return isMine(v) && passed; },
+    isFled(/** @type {unknown} */ v) { return isMine(v) && passed; },
   } : null;
 
   return {

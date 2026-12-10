@@ -150,5 +150,5 @@ export function setupCritters(areaData, areaId, camera, createPeopleKit, duskAct
     questObject.visible = false;
     scene.add(questObject);
   }
-  return [critters, collectibleMeshes, quest, questGiver, questObject, secrets];
+  return /** @type {[typeof critters, typeof collectibleMeshes, typeof quest, typeof questGiver, typeof questObject, typeof secrets]} */ ([critters, collectibleMeshes, quest, questGiver, questObject, secrets]);
 }

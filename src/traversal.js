@@ -35,7 +35,7 @@ import { hasSkill } from './skills.js';
 // held "up" follows the rail round; the Rooftops' straight crossings keep the world direction they were pushed in.
 export const CROSSING_KINDS = Object.freeze(['plank', 'ridge', 'gutter', 'line', 'pipe', 'stair']);
 export const STAIR_SPEED = 2.4; // m/s
-export const countsAsCrossing = (c) => c.kind !== 'stair';
+export const countsAsCrossing = (/** @type {{ kind: string }} */ c) => c.kind !== 'stair';
 export const SEG_MIN = 0.2; // m
 export const CROSSING_MAX_LEN = 12; // m
 export const END_INSET = 0.35; // m: each end's first stretch of rail lies on its roof
@@ -86,7 +86,7 @@ const EPS = 1e-9;
 // ---------------------------------------------------------------------------
 // Building
 
-function buildCrossing({ id, kind, width = 0.3, reach = 0, follow = false, requires = null, points }) {
+function buildCrossing(/** @type {import('./types/nia15c.js').CrossingSpec} */ { id, kind, width = 0.3, reach = 0, follow = false, requires = null, points }) {
   const segs = [];
   let u = 0;
   for (let i = 0; i + 1 < points.length; i++) {
@@ -113,12 +113,12 @@ function buildCrossing({ id, kind, width = 0.3, reach = 0, follow = false, requi
   return Object.freeze({ id, kind, width, reach, requires, follow: follow || kind === 'stair', length: u, segs: Object.freeze(segs), ends });
 }
 
-function apexBase(hop) {
-  const k = HOP[hop.kind];
+function apexBase(/** @type {import('./types/nia15c.js').Hop} */ hop) {
+  const k = HOP[/** @type {import('./types/nia15c.js').HopKind} */ (hop.kind)];
   return Math.max(k.apex + k.apexPerM * hop.dist, Math.abs(hop.dy) / 4 + APEX_MARGIN);
 }
 
-function buildHop(kind, { id, from, to, requires = null, mark = null }, ground) {
+function buildHop(/** @type {import('./types/nia15c.js').HopKind} */ kind, /** @type {import('./types/nia15c.js').HopSpec} */ { id, from, to, requires = null, mark = null }, /** @type {import('./types/nia15c.js').Ground} */ ground) {
   const y0 = ground.y(from.x, from.z);
   const y1 = ground.y(to.x, to.z);
   const hop = { id, kind, x0: from.x, z0: from.z, y0, x1: to.x, z1: to.z, y1, dist: Math.hypot(to.x - from.x, to.z - from.z), dy: y1 - y0, requires, mark, apex: APEX_MAX };
@@ -131,14 +131,14 @@ function buildHop(kind, { id, from, to, requires = null, mark = null }, ground) 
   return Object.freeze(hop);
 }
 
-export function createTraversal(spec, ground) {
+export function createTraversal(/** @type {import('./types/nia15c.js').TraversalSpec | null=} */ spec, /** @type {import('./types/nia15c.js').Ground} */ ground) {
   const { crossings = [], gaps = [], climbs = [], drops = [] } = spec || {};
   return Object.freeze({
     crossings: Object.freeze(crossings.map(buildCrossing)),
     hops: Object.freeze([
-      ...gaps.map((g) => buildHop('leap', g, ground)),
-      ...climbs.map((c) => buildHop('climb', c, ground)),
-      ...drops.map((d) => buildHop('drop', d, ground)),
+      ...gaps.map((/** @type {import('./types/nia15c.js').HopSpec} */ g) => buildHop('leap', g, ground)),
+      ...climbs.map((/** @type {import('./types/nia15c.js').HopSpec} */ c) => buildHop('climb', c, ground)),
+      ...drops.map((/** @type {import('./types/nia15c.js').HopSpec} */ d) => buildHop('drop', d, ground)),
     ]),
   });
 }
@@ -148,9 +148,9 @@ export function createTraversal(spec, ground) {
 
 // The point `u` metres along a crossing's rail (clamped to its length), with
 // the horizontal unit direction and the grade there.
-export function crossingPoint(crossing, u, out) {
-  const segs = crossing.segs;
-  const uu = u < 0 ? 0 : u > crossing.length ? crossing.length : u;
+export function crossingPoint(/** @type {import('./types/nia15c.js').CrossingLike | null} */ crossing, /** @type {number} */ u, /** @type {import('./types/nia15c.js').RailPoint} */ out) {
+  const segs = /** @type {readonly import('./types/nia15c.js').RailSeg[]} */ (/** @type {import('./types/nia15c.js').CrossingLike} */ (crossing).segs);
+  const uu = u < 0 ? 0 : u > /** @type {import('./types/nia15c.js').CrossingLike} */ (crossing).length ? /** @type {import('./types/nia15c.js').CrossingLike} */ (crossing).length : u;
   let s = segs[0];
   for (let i = 0; i < segs.length; i++) {
     s = segs[i];
@@ -166,24 +166,24 @@ export function crossingPoint(crossing, u, out) {
   return out;
 }
 
-export function arcPoint(hop, apex, s, out) {
+export function arcPoint(/** @type {import('./types/nia15c.js').HopLike} */ hop, /** @type {number} */ apex, /** @type {number} */ s, /** @type {import('./types/nia15c.js').XYZ} */ out) {
   out.x = hop.x0 + (hop.x1 - hop.x0) * s;
   out.z = hop.z0 + (hop.z1 - hop.z0) * s;
-  out.y = hop.y0 + hop.dy * s + 4 * apex * s * (1 - s);
+  out.y = /** @type {number} */ (hop.y0) + /** @type {number} */ (hop.dy) * s + 4 * apex * s * (1 - s);
   return out;
 }
 
 // True when the arc stays over the ground it crosses: level with the ground at
 // either end it must not dip below it; over anything else (walls, lips,
 // other roofs) it must clear it by ARC_CLEAR.
-export function arcClears(hop, apex, ground) {
+export function arcClears(/** @type {import('./types/nia15c.js').HopLike} */ hop, /** @type {number} */ apex, /** @type {import('./types/nia15c.js').Ground} */ ground) {
   for (let i = 0; i <= ARC_SAMPLES; i++) {
     const s = i / ARC_SAMPLES;
     const x = hop.x0 + (hop.x1 - hop.x0) * s;
     const z = hop.z0 + (hop.z1 - hop.z0) * s;
-    const y = hop.y0 + hop.dy * s + 4 * apex * s * (1 - s);
+    const y = /** @type {number} */ (hop.y0) + /** @type {number} */ (hop.dy) * s + 4 * apex * s * (1 - s);
     const g = ground.y(x, z);
-    const own = Math.abs(g - hop.y0) <= STEP_MAX || Math.abs(g - hop.y1) <= STEP_MAX;
+    const own = Math.abs(g - /** @type {number} */ (hop.y0)) <= STEP_MAX || Math.abs(g - /** @type {number} */ (hop.y1)) <= STEP_MAX;
     if (y < g + (own ? 0 : ARC_CLEAR) - EPS) return false;
   }
   return true;
@@ -192,11 +192,11 @@ export function arcClears(hop, apex, ground) {
 // ---------------------------------------------------------------------------
 // Rules
 
-const finite = (n) => typeof n === 'number' && Number.isFinite(n);
+const finite = (/** @type {unknown} */ n) => typeof n === 'number' && Number.isFinite(n);
 const RING_RADII_ANGLES = 16;
 
 // Every ring sample at the same level as the spot must be able to step to it.
-function walkableTo(ground, x, z, level, outer) {
+function walkableTo(/** @type {import('./types/nia15c.js').Ground} */ ground, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ level, /** @type {number} */ outer) {
   for (const r of [0.3, 0.6, outer]) {
     for (let k = 0; k < RING_RADII_ANGLES; k++) {
       const a = (k / RING_RADII_ANGLES) * Math.PI * 2;
@@ -208,13 +208,13 @@ function walkableTo(ground, x, z, level, outer) {
   return true;
 }
 
-function checkSpot(msgs, { x, z }, { bounds, colliders, wet }) {
+function checkSpot(/** @type {Set<string>} */ msgs, /** @type {import('./types/nia15c.js').XZ} */ { x, z }, /** @type {import('./types/nia15c.js').TraversalCtx} */ { bounds, colliders, wet }) {
   if (bounds && (x < bounds.minX + SPOT_BODY || x > bounds.maxX - SPOT_BODY || z < bounds.minZ + SPOT_BODY || z > bounds.maxZ - SPOT_BODY)) msgs.add('is outside the bounds');
   for (const c of colliders) if (Math.hypot(x - c.x, z - c.z) < c.r + SPOT_BODY) { msgs.add('is inside a collider'); break; }
   if (wet && wet(x, z)) msgs.add('is in the water');
 }
 
-function checkCrossing(c, ctx, msgs) {
+function checkCrossing(/** @type {import('./types/nia15c.js').CrossingSpec} */ c, /** @type {import('./types/nia15c.js').TraversalCtx} */ ctx, /** @type {Set<string>} */ msgs) {
   const { ground } = ctx;
   const pts = c.points;
   if (!CROSSING_KINDS.includes(c.kind)) msgs.add('unknown kind');
@@ -244,7 +244,7 @@ function checkCrossing(c, ctx, msgs) {
   });
 }
 
-function checkHop(kind, h, ctx, msgs) {
+function checkHop(/** @type {import('./types/nia15c.js').HopKind} */ kind, /** @type {import('./types/nia15c.js').HopSpec} */ h, /** @type {import('./types/nia15c.js').TraversalCtx} */ ctx, /** @type {Set<string>} */ msgs) {
   const { ground } = ctx;
   const { from, to } = h;
   if (![from, to].every((p) => p && finite(p.x) && finite(p.z))) { msgs.add('has a non-finite number'); return; }
@@ -274,13 +274,13 @@ function checkHop(kind, h, ctx, msgs) {
 }
 
 // Returns a list of problems, `${what} ${id}: ${phrase}`; empty means good.
-export function validateTraversal(spec, { ground, bounds, colliders = [], wet = null }) {
+export function validateTraversal(/** @type {import('./types/nia15c.js').TraversalSpec | null=} */ spec, /** @type {Omit<import('./types/nia15c.js').TraversalCtx, 'colliders'> & { colliders?: import('./types/nia15c.js').TraversalCtx['colliders'] }} */ { ground, bounds, colliders = [], wet = null }) {
   const { crossings = [], gaps = [], climbs = [], drops = [] } = spec || {};
   const ctx = { ground, bounds, colliders, wet };
   const out = [];
   const seen = new Set();
-  const lists = [['crossing', crossings, checkCrossing], ['gap', gaps, (r, c, m) => checkHop('leap', r, c, m)],
-    ['climb', climbs, (r, c, m) => checkHop('climb', r, c, m)], ['drop', drops, (r, c, m) => checkHop('drop', r, c, m)]];
+  const lists = /** @type {[string, readonly (import('./types/nia15c.js').CrossingSpec & import('./types/nia15c.js').HopSpec)[], (r: import('./types/nia15c.js').CrossingSpec & import('./types/nia15c.js').HopSpec, c: import('./types/nia15c.js').TraversalCtx, m: Set<string>) => void][]} */ (/** @type {unknown} */ ([['crossing', crossings, checkCrossing], ['gap', gaps, (/** @type {import('./types/nia15c.js').HopSpec} */ r, /** @type {import('./types/nia15c.js').TraversalCtx} */ c, /** @type {Set<string>} */ m) => checkHop('leap', r, c, m)],
+    ['climb', climbs, (/** @type {import('./types/nia15c.js').HopSpec} */ r, /** @type {import('./types/nia15c.js').TraversalCtx} */ c, /** @type {Set<string>} */ m) => checkHop('climb', r, c, m)], ['drop', drops, (/** @type {import('./types/nia15c.js').HopSpec} */ r, /** @type {import('./types/nia15c.js').TraversalCtx} */ c, /** @type {Set<string>} */ m) => checkHop('drop', r, c, m)]]));
   for (const [what, list, check] of lists) {
     for (const rec of list) {
       const msgs = new Set();
@@ -298,7 +298,7 @@ export function validateTraversal(spec, { ground, bounds, colliders = [], wet = 
 
 // What the player's save lets her do on a crossing or across a gap. The base
 // set is returned by identity when nothing is held (the climbBudget pattern).
-export function moveAbilities(state) {
+export function moveAbilities(/** @type {Parameters<typeof hasSkill>[0]} */ state) {
   const steady = hasSkill(state, TIGHTROPE_TAIL_ID);
   const longLeap = hasSkill(state, LONG_LEAP_ID);
   const climb = climbBudget(state).climb;
@@ -317,7 +317,7 @@ export function moveAbilities(state) {
 // along that end's own segment.
 // A crossing may reach further than MOUNT_R (its `reach`, extra metres, for an end in the
 // middle of a round roof, where a wandering stick meets the rim well off the end).
-export function crossingToMount(trav, x, z, groundY, dirX, dirZ, out, skipCrossing = /** @type {unknown} */ (null), skipEnd = -1, steady = true) {
+export function crossingToMount(/** @type {import('./types/nia15c.js').Traversal} */ trav, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ groundY, /** @type {number} */ dirX, /** @type {number} */ dirZ, /** @type {import('./types/nia15c.js').Mount} */ out, skipCrossing = /** @type {unknown} */ (null), skipEnd = -1, steady = true) {
   const dl = Math.hypot(dirX, dirZ);
   if (dl < 0.2) return null;
   let best = Infinity;
@@ -342,7 +342,7 @@ export function crossingToMount(trav, x, z, groundY, dirX, dirZ, out, skipCrossi
     }
   }
   if (!found) return null;
-  const c = out.crossing;
+  const c = /** @type {import('./types/nia15c.js').CrossingLike & { segs: readonly import('./types/nia15c.js').RailSeg[] }} */ (out.crossing);
   const s = out.end === 0 ? c.segs[0] : c.segs[c.segs.length - 1];
   const p = Math.min(Math.max((x - s.x0) * s.tx + (z - s.z0) * s.tz, 0), s.len);
   out.u = s.u0 + p;
@@ -351,7 +351,7 @@ export function crossingToMount(trav, x, z, groundY, dirX, dirZ, out, skipCrossi
 
 // One frame of walking a crossing. st = { u, v } is changed in place. Returns
 // 0 or 1 when she is pushed out past that end (step off), else null.
-export function balanceStep(st, crossing, along, dt, steady) {
+export function balanceStep(/** @type {{ u: number, v: number }} */ st, /** @type {import('./types/nia15c.js').CrossingLike} */ crossing, /** @type {number} */ along, /** @type {number} */ dt, /** @type {boolean=} */ steady) {
   const max = crossing.kind === 'stair' ? STAIR_SPEED : steady ? TIGHTROPE_SPEED : BALANCE_SPEED;
   const target = Math.abs(along) < ALONG_DEAD ? 0 : along * max;
   st.v += (target - st.v) * (1 - Math.exp(-BALANCE_EASE * dt));
@@ -362,11 +362,11 @@ export function balanceStep(st, crossing, along, dt, steady) {
   // every other crossing: any push off steps off).
   if (st.u <= 0) {
     st.u = 0;
-    if (target < -crossing.reach) return 0;
+    if (target < -/** @type {number} */ (crossing.reach)) return 0;
     st.v = 0;
   } else if (st.u >= crossing.length) {
     st.u = crossing.length;
-    if (target > crossing.reach) return 1;
+    if (target > /** @type {number} */ (crossing.reach)) return 1;
     st.v = 0;
   }
   return null;
@@ -374,7 +374,7 @@ export function balanceStep(st, crossing, along, dt, steady) {
 
 // The hop she would take from here, if any: { hop, look }. A look is a spot
 // she cannot use yet (gated gap, climb too high); it only shows her the view.
-export function spotFor(trav, x, z, groundY, faceX, faceZ, abilities, out) {
+export function spotFor(/** @type {import('./types/nia15c.js').Traversal} */ trav, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ groundY, /** @type {number} */ faceX, /** @type {number} */ faceZ, /** @type {{ longLeap: boolean, climb: number }} */ abilities, /** @type {import('./types/nia15c.js').Spot} */ out) {
   let best = Infinity;
   let found = false;
   for (let i = 0; i < trav.hops.length; i++) {
@@ -403,8 +403,8 @@ export function spotFor(trav, x, z, groundY, faceX, faceZ, abilities, out) {
 // her turn passes TURN_RATE nor her glide her walk: no snap on the spring
 // frame, no slide faster than she walks. Reduced motion shortens only the
 // base crouch; both floors stay.
-export function planHop(hop, startX, startZ, reducedMotion, out, turn = 0) {
-  const k = HOP[hop.kind];
+export function planHop(/** @type {import('./types/nia15c.js').HopLike} */ hop, /** @type {number} */ startX, /** @type {number} */ startZ, /** @type {boolean} */ reducedMotion, /** @type {import('./types/nia15c.js').HopPlan} */ out, turn = 0) {
+  const k = HOP[/** @type {import('./types/nia15c.js').HopKind} */ (hop.kind)];
   out.hop = hop;
   out.sx = startX;
   out.sz = startZ;
@@ -412,7 +412,7 @@ export function planHop(hop, startX, startZ, reducedMotion, out, turn = 0) {
   out.crouch = Math.max(reducedMotion ? k.crouchRM : k.crouch, (1.5 * Math.abs(turn)) / TURN_RATE, (1.5 * glide) / WALK_SPEED);
   out.land = reducedMotion ? k.landRM : k.land;
   out.hang = reducedMotion ? 0 : k.hang;
-  out.air = k.air + k.airPerM * (hop.kind === 'leap' ? hop.dist : Math.abs(hop.dy));
+  out.air = k.air + k.airPerM * (hop.kind === 'leap' ? hop.dist : Math.abs(/** @type {number} */ (hop.dy)));
   out.total = out.crouch + out.air + out.land;
   return out;
 }
@@ -420,15 +420,15 @@ export function planHop(hop, startX, startZ, reducedMotion, out, turn = 0) {
 // Where she is `elapsed` seconds into a plan. Phase: crouch (glide to the
 // take-off), air (the arc, slow at the top), land, then done (exactly on the
 // landing spot).
-export function hopAt(plan, elapsed, out) {
-  const hop = plan.hop;
+export function hopAt(/** @type {import('./types/nia15c.js').HopPlan} */ plan, /** @type {number} */ elapsed, /** @type {import('./types/nia15c.js').HopPose} */ out) {
+  const hop = /** @type {import('./types/nia15c.js').HopLike} */ (plan.hop);
   const e = elapsed < 0 ? 0 : elapsed;
   if (e < plan.crouch) {
     const t = e / plan.crouch;
     const m = t * t * (3 - 2 * t);
     out.x = plan.sx + (hop.x0 - plan.sx) * m;
     out.z = plan.sz + (hop.z0 - plan.sz) * m;
-    out.y = hop.y0;
+    out.y = /** @type {number} */ (hop.y0);
     out.phase = 'crouch';
     out.s = 0;
     out.onGround = true;
@@ -436,7 +436,7 @@ export function hopAt(plan, elapsed, out) {
   } else if (e < plan.crouch + plan.air) {
     const w = (e - plan.crouch) / plan.air;
     const s = w + (plan.hang / (2 * Math.PI)) * Math.sin(2 * Math.PI * w);
-    arcPoint(hop, hop.apex, s, out);
+    arcPoint(hop, /** @type {number} */ (hop.apex), s, out);
     out.phase = 'air';
     out.s = s;
     out.onGround = false;
@@ -444,7 +444,7 @@ export function hopAt(plan, elapsed, out) {
   } else {
     const done = e >= plan.total;
     out.x = hop.x1;
-    out.y = hop.y1;
+    out.y = /** @type {number} */ (hop.y1);
     out.z = hop.z1;
     out.phase = done ? 'done' : 'land';
     out.s = 1;
@@ -459,27 +459,27 @@ export function hopAt(plan, elapsed, out) {
 
 // A stick (sx right, sz back as the pad reports it) turned by the camera yaw:
 // three's Vector3(sx, 0, sz).applyAxisAngle(+y, yaw), without three.
-export function stickToWorld(sx, sz, yaw, out) {
-  const c = Math.cos(yaw);
-  const s = Math.sin(yaw);
+export function stickToWorld(/** @type {number} */ sx, /** @type {number} */ sz, /** @type {number | null} */ yaw, /** @type {import('./types/nia15c.js').XZ} */ out) {
+  const c = Math.cos(/** @type {number} */ (yaw));
+  const s = Math.sin(/** @type {number} */ (yaw));
   out.x = sx * c + sz * s;
   out.z = -sx * s + sz * c;
   return out;
 }
 
 // player.js's rotation.y for a cat heading (fx, fz).
-export function facingYaw(fx, fz) {
+export function facingYaw(/** @type {number} */ fx, /** @type {number} */ fz) {
   return Math.atan2(fx, fz) + Math.PI;
 }
 
 // The camera yaw that puts the follow camera behind a cat heading (fx, fz).
 // (0 - x, not -x, so a heading of 0 gives +0 and not -0.)
-export function behindYaw(fx, fz) {
+export function behindYaw(/** @type {number} */ fx, /** @type {number} */ fz) {
   return Math.atan2(0 - fx, 0 - fz);
 }
 
 // An angle's shortest signed form, in (-PI, PI].
-export function wrapPi(a) {
+export function wrapPi(/** @type {number} */ a) {
   const TWO_PI = Math.PI * 2;
   let d = a % TWO_PI;
   if (d > Math.PI) d -= TWO_PI;
@@ -489,7 +489,7 @@ export function wrapPi(a) {
 
 // Turn `cur` toward `target` the short way: a share of the gap, at most
 // max rad/s.
-export function easeYawToward(cur, target, dt, rate, max) {
+export function easeYawToward(/** @type {number} */ cur, /** @type {number} */ target, /** @type {number} */ dt, /** @type {number} */ rate, /** @type {number} */ max) {
   let step = wrapPi(target - cur) * (1 - Math.exp(-rate * dt));
   const cap = max * dt;
   if (step > cap) step = cap;

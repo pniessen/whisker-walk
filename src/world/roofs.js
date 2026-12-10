@@ -650,7 +650,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water, wind } = /** @t
     // journal: critters.js), each at its home; the life flies them
     record.critterSpawns = roofsCritterSpawns(ROOFS_BIRDS, perchIndex(record.birdPerches));
     // the evening deepening over the walk, and the bus (roofslife.js)
-    /** @type {typeof record & { life?: unknown }} */ (record).life = createRoofsLife(record);
+    /** @type {typeof record & { life?: unknown }} */ (record).life = createRoofsLife(/** @type {Parameters<typeof createRoofsLife>[0]} */ (record));
     return record;
   });
 }

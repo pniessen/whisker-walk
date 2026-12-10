@@ -52,6 +52,7 @@ function flagGeometry() {
 // the ungrouped POIs alone, unless there are too few of them for a course.
 // Pure in (pois, seed) like the rest, so both devices still agree.
 export const GROUP_DAY_SHARE = 0.5;
+/** @template {{ group?: unknown }} P @param {P[]} pois @param {number} seed */
 export function raceCourse(pois, seed) {
   const rng = mulberry32(seed);
   const copy = pois.slice();
@@ -62,7 +63,7 @@ export function raceCourse(pois, seed) {
   const anyGroup = copy.some((p) => p.group !== undefined);
   const ungrouped = copy.filter((p) => p.group === undefined).length;
   const groupsToday = !anyGroup || rng() < GROUP_DAY_SHARE || ungrouped < 5;
-  const course = [];
+  const course = /** @type {P[]} */ ([]);
   const groups = new Set();
   for (const p of copy) {
     if (p.group !== undefined) {
@@ -94,11 +95,11 @@ export const PAD_LOOK = Object.freeze({
 // (a main pad + four toes, each a low domed fan) walking anticlockwise round
 // it, left and right feet a little in and out. groundAt(x, z) is the ground's
 // height there relative to the pad, so the pad follows a slope. 392 triangles (ring 144, paws 8 x 31).
-function padGeometry(groundAt) {
+function padGeometry(/** @type {(x: number, z: number) => number} */ groundAt) {
   const L = PAD_LOOK;
-  const pos = [], col = [], idx = [];
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), idx = [];
   const earth = new THREE.Color(L.earth), stone = new THREE.Color(L.stone), rim = new THREE.Color(L.stoneRim);
-  const vert = (x, y, z, c, a) => { pos.push(x, groundAt(x, z) + y, z); col.push(c.r, c.g, c.b, a); return pos.length / 3 - 1; };
+  const vert = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {THREE.Color} */ c, /** @type {number} */ a) => { pos.push(x, groundAt(x, z) + y, z); col.push(c.r, c.g, c.b, a); return pos.length / 3 - 1; };
   // the worn ring
   const radii = [L.rIn - L.soft, L.rIn, L.rOut, L.rOut + L.soft];
   const rows = radii.map((r, j) => {
@@ -120,9 +121,9 @@ function padGeometry(groundAt) {
   }
   // one low domed fan: centre (cx, cz), radii rx (across) and rz (along the
   // walk), in the frame of a paw at (px, pz) facing (fx, fz)
-  const fan = (px, pz, fx, fz, cx, cz, rx, rz, n, shade) => {
+  const fan = (/** @type {number} */ px, /** @type {number} */ pz, /** @type {number} */ fx, /** @type {number} */ fz, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ rx, /** @type {number} */ rz, /** @type {number} */ n, /** @type {number} */ shade) => {
     const sx = -fz, sz = fx; // the paw's left
-    const at = (u, v) => [px + sx * u + fx * v, pz + sz * u + fz * v];
+    const at = (/** @type {number} */ u, /** @type {number} */ v) => [px + sx * u + fx * v, pz + sz * u + fz * v];
     const [mx, mz] = at(cx, cz);
     const top = stone.clone().multiplyScalar(shade);
     const edge = rim.clone().multiplyScalar(shade);
@@ -169,7 +170,7 @@ function padGeometry(groundAt) {
 // changes the pad's prompt and what finishing it is called (finishLabel).
 // flag: true is the Race ERRAND (src/errands/race.js): while idle there are no hoops, only the pole and flag standing on the pad;
 // begin() puts the hoops out, reset() takes them in again, and there is no prompt (touching the flag starts it).
-export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 'daily', dusk = false, flag: startFlag = false } = /** @type {any} */ ({})) {
+export function createRace(/** @type {THREE.Scene} */ scene, /** @type {readonly import('./types/nia15d').Spot[]} */ course, /** @type {import('./types/nia15d').Spot} */ spawn, { ground = FLAT_GROUND, kind = 'daily', dusk = false, flag: startFlag = false } = /** @type {any} */ ({})) {
   const group = new THREE.Group();
 
   // start pad, offset from spawn so it doesn't sit directly under the cat's
@@ -211,7 +212,7 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
 
   const rings = course.map((wp) => {
     const mat = litMaterial(0xffffff, { vertexColors: true, transparent: true, emissive: 0x000000 });
-    const mesh = new THREE.Mesh(thinGeo, mat);
+    const mesh = new THREE.Mesh(/** @type {THREE.BufferGeometry} */ (thinGeo), mat);
     mesh.userData.raceRing = true;
     const gy = ground.y(wp.x, wp.z);
     mesh.position.set(wp.x, gy + RING_Y, wp.z);
@@ -220,7 +221,7 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
   });
 
   // paint(ring, state) — geometry, colour, glow and opacity for one state.
-  function paint(ring, state) {
+  function paint(/** @type {typeof rings[number]} */ ring, /** @type {keyof typeof RING_LOOK} */ state) {
     const look = RING_LOOK[state];
     ring.mesh.geometry = state === 'current' ? thickGeo : thinGeo;
     ring.mesh.material.color.setHex(look.color);
@@ -260,7 +261,7 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
   }
   group.add(pennant);
 
-  function drawNumber(n) {
+  function drawNumber(/** @type {number | string} */ n) {
     const ctx = numberCanvas?.getContext('2d');
     if (!ctx) return;
     ctx.fillStyle = '#ffffff';
@@ -273,7 +274,7 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
     /** @type {THREE.CanvasTexture} */ (numberTex).needsUpdate = true;
   }
 
-  function placePennant(n) {
+  function placePennant(/** @type {number} */ n) {
     const ring = rings[n - 1];
     if (!ring) {
       pennant.visible = false;
@@ -339,7 +340,7 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
     // ONLY the current ring (rings[currentRing - 1]); crossing it marks that
     // ring passed, advances to the next (the candy hoop and the pennant move
     // on), or — on the fifth ring — ends the race.
-    update(dt, catPos, camera = /** @type {THREE.Camera | null} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {import('./types/nia15d').Spot} */ catPos, camera = /** @type {THREE.Camera | null} */ (null)) {
       if (camera) {
         const cp = camera.position;
         for (const r of rings) {
@@ -389,7 +390,7 @@ export function createRace(scene, course, spawn, { ground = FLAT_GROUND, kind = 
     // promptAt(catPos) — only offers the start prompt from the pad while
     // idle; once running or done, the pad is inert (no re-triggering
     // mid-race or after finishing this walk).
-    promptAt(catPos) {
+    promptAt(/** @type {import('./types/nia15d').Spot} */ catPos) {
       if (state !== 'idle' || startFlag) return null;
       const h = Math.hypot(catPos.x - pad.position.x, catPos.z - pad.position.z);
       if (h >= CROSS_DIST) return null;

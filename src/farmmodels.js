@@ -384,7 +384,7 @@ export function buildCow(/** @type {string} */ lookName, /** @type {THREE.Materi
   }
 
   // Her tail, from the tail head between her pin bones down past her hocks to a switch.
-  const tailCoat = patched ? look.patch : look.leg;
+  const tailCoat = /** @type {number} */ (patched ? look.patch : look.leg);
   const tail = mesh(merged([
     loft([
       { y: 0.035, z: 0.05, r: 0.05 }, { y: -0.04, z: -0.025, r: 0.04 }, { y: -0.24, z: -0.045, r: 0.027 },

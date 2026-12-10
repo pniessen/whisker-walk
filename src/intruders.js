@@ -51,8 +51,8 @@ export const CHALLENGE_KEEP = 10; // m: the pill stays up this far
 export const RECHALLENGE_DELAY = 20; // s after a lost fight
 export const HOLD_MAX = 40; // s a remote holder may hold with no word back
 
-const pt = (x, z) => Object.freeze({ x, z });
-const route = (...pts) => Object.freeze(pts.map(([x, z]) => pt(x, z)));
+const pt = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
+const route = (/** @type {number[][]} */ ...pts) => Object.freeze(pts.map(([x, z]) => pt(x, z)));
 
 // One route per neighbouring clan, hand-probed on each built map (ruling R1):
 // every 0.5 m along every segment is clan ground (clanWalkableFor: walkable,
@@ -119,11 +119,12 @@ export const INTRUDER_ROUTES = Object.freeze({
   }),
 });
 
-const routesOf = (areaId) => (
-  typeof areaId === 'string' && Object.hasOwn(INTRUDER_ROUTES, areaId) ? INTRUDER_ROUTES[areaId] : null
+/** @typedef {Record<string, Record<string, readonly { x: number, z: number }[]>>} Routes */
+const routesOf = (/** @type {string} */ areaId) => (
+  typeof areaId === 'string' && Object.hasOwn(INTRUDER_ROUTES, areaId) ? /** @type {Routes} */ (INTRUDER_ROUTES)[areaId] : null
 );
 
-export function routeLength(r) {
+export function routeLength(/** @type {readonly import('./types/nia15b').XZ[]} */ r) {
   let len = 0;
   for (let i = 0; i + 1 < r.length; i++) len += Math.hypot(r[i + 1].x - r[i].x, r[i + 1].z - r[i].z);
   return len;
@@ -131,7 +132,7 @@ export function routeLength(r) {
 
 // The point s metres along the route (clamped to its two ends) and the unit
 // heading of the segment it is on.
-export function routePoint(r, s) {
+export function routePoint(/** @type {readonly import('./types/nia15b').XZ[]} */ r, /** @type {number} */ s) {
   let left = Math.max(0, s);
   for (let i = 0; i + 1 < r.length; i++) {
     const p = r[i], q = r[i + 1];
@@ -149,7 +150,7 @@ export function routePoint(r, s) {
 }
 
 // Who visits this territory in the slot that holds t, or null.
-export function visitAt(areaId, t) {
+export function visitAt(/** @type {string} */ areaId, /** @type {number} */ t) {
   const routes = routesOf(areaId);
   if (!routes || typeof t !== 'number' || !Number.isFinite(t)) return null;
   if (castFor(areaId).length === 0) return null;
@@ -168,10 +169,10 @@ export function visitAt(areaId, t) {
 }
 
 // Where this slot's visitor is at t: on the map only while 0 <= s <= length.
-export function intruderAt(areaId, t) {
+export function intruderAt(/** @type {string} */ areaId, /** @type {number} */ t) {
   const v = visitAt(areaId, t);
   if (!v) return null;
-  const r = INTRUDER_ROUTES[areaId][v.clan];
+  const r = /** @type {Routes} */ (INTRUDER_ROUTES)[areaId][v.clan];
   const s = (t - v.visit * INTRUDER_PERIOD - ENTER_AT) * INTRUDER_SPEED;
   if (!(s >= 0 && s <= routeLength(r))) return null;
   const p = routePoint(r, s);
@@ -193,14 +194,14 @@ export const INTRUDER_DECAL_RADIUS = 0.7;
 
 // The rival scamper's easing (rivalcats.js), inlined (ruling R6): this file's
 // imports stay on their allow-list.
-const smooth = (u) => u * u * (3 - 2 * u);
+const smooth = (/** @type {number} */ u) => u * u * (3 - 2 * u);
 
 // The yaw that turns a cat (nose at -z) to look from (x, z) toward (tx, tz).
-const yawToward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI;
+const yawToward = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) => Math.atan2(tx - x, tz - z) + Math.PI;
 
 // An intruder is hostile only on land where you are at home, and never when
 // it is of either kid's clan: never sibling against sibling.
-export function isHostile(intruder, { clanHome, picks } = /** @type {any} */ ({})) {
+export function isHostile(/** @type {{ clan?: unknown } | null | undefined} */ intruder, { clanHome, picks } = /** @type {any} */ ({})) {
   return clanHome === true && !!intruder && typeof intruder.clan === 'string'
     && Array.isArray(picks) && !picks.includes(intruder.clan);
 }
@@ -222,8 +223,8 @@ export const NO_INTRUDERS = Object.freeze({
   dispose() {},
 });
 
-function freeObject(obj) {
-  obj.traverse((o) => {
+function freeObject(/** @type {THREE.Object3D} */ obj) {
+  obj.traverse((/** @type {import('./types/nia15b').DrawnNode} */ o) => {
     if (o.geometry) o.geometry.dispose();
     for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
       if (m.map && !m.map.name?.startsWith('surface:')) m.map.dispose();
@@ -233,7 +234,7 @@ function freeObject(obj) {
 }
 
 // The reduced-motion flee's dust puffs: add one, tick them away, clear them all.
-/** @param {THREE.Scene} scene @param {{ y: (x: number, z: number) => number } | null} G */
+/** @param {THREE.Object3D} scene @param {{ y: (x: number, z: number) => number } | null} G */
 function createPuffs(scene, G) {
   /** @type {{ mesh: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>, age: number }[]} */
   const puffs = [];
@@ -327,7 +328,7 @@ function newVisit(at, areaId, { scarsFor, hostile, showNames }) {
       group.add(tag);
     }
   }
-  const route = INTRUDER_ROUTES[areaId][at.clan];
+  const route = /** @type {Routes} */ (INTRUDER_ROUTES)[areaId][at.clan];
   return {
     visit: at.visit,
     clan: at.clan,
@@ -352,7 +353,7 @@ function newVisit(at, areaId, { scarsFor, hostile, showNames }) {
   };
 }
 
-export function createIntruders(scene, areaId, {
+export function createIntruders(/** @type {THREE.Object3D} */ scene, /** @type {string} */ areaId, {
   now = () => Date.now() / 1000,
   reducedMotion = false,
   showNames = false,
@@ -392,7 +393,7 @@ export function createIntruders(scene, areaId, {
     if (showing) anchor.position.copy(cur.group.position);
   }
 
-  function build(at) {
+  function build(/** @type {NonNullable<ReturnType<typeof intruderAt>>} */ at) {
     cur = newVisit(at, areaId, { scarsFor, hostile, showNames });
     placeVisit(cur, G, tilt);
     scene.add(cur.group);
@@ -424,7 +425,7 @@ export function createIntruders(scene, areaId, {
     };
   }
 
-  const isCurrent = (visit) => !!cur && cur.visit === visit;
+  const isCurrent = (/** @type {number} */ visit) => !!cur && cur.visit === visit;
   const heldByMe = () => [...cur.holders.values()].some((h) => h.local);
 
   function letGo() {
@@ -433,7 +434,7 @@ export function createIntruders(scene, areaId, {
   }
 
   return {
-    update(dt, catPos) {
+    update(/** @type {number} */ dt, /** @type {import('./types/nia15b').XZ | null | undefined} */ catPos) {
       const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
       animT += step;
       puffs.tick(step);
@@ -513,7 +514,7 @@ export function createIntruders(scene, areaId, {
     // The walk's one contact-shadow follower (see above).
     anchor,
     current: snapshot,
-    hold(visit, holderId, facePos, /** @type {{ local?: boolean }} */ { local = false } = {}) {
+    hold(/** @type {number} */ visit, /** @type {string | number} */ holderId, /** @type {import('./types/nia15b').XZ | null | undefined} */ facePos, /** @type {{ local?: boolean }} */ { local = false } = {}) {
       if (!isCurrent(visit) || cur.fled || cur.state === 'gone') return;
       // Ruling R11: while my own fight holds it, it keeps facing me; a
       // co-walker's hold never turns it away. With no local holder, the
@@ -525,17 +526,17 @@ export function createIntruders(scene, areaId, {
       cur.state = 'held';
       if (cur.inScene) placeVisit(cur, G, tilt);
     },
-    release(visit, holderId) {
+    release(/** @type {number} */ visit, /** @type {string | number} */ holderId) {
       if (!isCurrent(visit) || cur.fled) return;
       cur.holders.delete(String(holderId));
       letGo();
     },
-    holders(visit) {
+    holders(/** @type {number} */ visit) {
       return isCurrent(visit) ? [...cur.holders.keys()] : [];
     },
     // A co-walker who left the room lets go of whatever it held (a crash or a
     // dropped connection would otherwise hold it up to HOLD_MAX).
-    dropHolder(holderId) {
+    dropHolder(/** @type {string | number} */ holderId) {
       if (!cur || cur.fled || !cur.holders.has(String(holderId))) return;
       cur.holders.delete(String(holderId));
       letGo();
@@ -547,13 +548,13 @@ export function createIntruders(scene, areaId, {
     // its route, level.
     // Ignored unless I hold it; dropped when my hold ends or it flees. The
     // shared snapshot (current().pos) stays on the route.
-    stage(visit, st) {
+    stage(/** @type {number} */ visit, /** @type {{ pose?: unknown, x: number, z: number, y?: number, pitch?: number, roll?: number, face?: import('./types/nia15b').XZ | null } | null | undefined} */ st) {
       if (!isCurrent(visit) || cur.state !== 'held' || !heldByMe()) return;
       if (st === null) cur.stage = null;
       else if (st && typeof st.pose === 'string' && Number.isFinite(st.x) && Number.isFinite(st.z)) {
         // Every frame of a fight: written into the visitor's one staging
         // object (and facing point), made the first time only.
-        const fin = (v) => (Number.isFinite(v) ? v : 0);
+        const fin = (/** @type {number | undefined} */ v) => /** @type {number} */ (Number.isFinite(v) ? v : 0);
         const to = cur.stage ??= { pose: 'cross', x: 0, z: 0, y: 0, pitch: 0, roll: 0 };
         to.pose = st.pose; to.x = st.x; to.z = st.z; to.y = fin(st.y); to.pitch = fin(st.pitch); to.roll = fin(st.roll);
         if (st.face && Number.isFinite(st.face.x) && Number.isFinite(st.face.z)) {
@@ -563,7 +564,7 @@ export function createIntruders(scene, areaId, {
       if (cur.inScene) { placeVisit(cur, G, tilt); syncAnchor(); }
     },
     // Fight moves and scars: the visitor's scars changed (a fight it lost).
-    setScars(visit, scars) {
+    setScars(/** @type {number} */ visit, /** @type {unknown} */ scars) {
       if (!isCurrent(visit) || !cur.inScene) return;
       setCatScars(cur.group, Array.isArray(scars) ? scars : []);
     },
@@ -571,7 +572,7 @@ export function createIntruders(scene, areaId, {
     // pinnedBackY, hindZ, pivotY), for the fight's actions; null for any
     // other visit. It poses the mesh to measure and puts it back where it
     // stood, as it stood (the next update poses it again).
-    measure(visit) {
+    measure(/** @type {number} */ visit) {
       if (!isCurrent(visit) || !cur.inScene) return null;
       const g = cur.group;
       const pos = g.position.clone();
@@ -583,7 +584,7 @@ export function createIntruders(scene, areaId, {
       g.rotation.copy(rot);
       return d;
     },
-    flee(visit) {
+    flee(/** @type {number} */ visit) {
       if (!isCurrent(visit) || cur.fled || cur.state === 'gone') return;
       cur.holders.clear();
       cur.stage = null;
@@ -603,7 +604,7 @@ export function createIntruders(scene, areaId, {
       cur.run = { from, to, dur: Math.abs(to - from) / FLEE_SPEED, el: 0 };
       cur.state = 'fleeing';
     },
-    isFled(visit) {
+    isFled(/** @type {number} */ visit) {
       return isCurrent(visit) && cur.fled;
     },
     dispose() {

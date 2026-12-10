@@ -15,28 +15,28 @@
 
 const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
-export function findPath(walkable, bounds, from, to, { cell = 1, canStep = null, maxCells = 40000, memo = null } = /** @type {any} */ ({})) {
+export function findPath(/** @type {import('./types/nia15a').Walkable} */ walkable, /** @type {unknown} */ bounds, /** @type {import('./types/render').XZ | null | undefined} */ from, /** @type {import('./types/render').XZ | null | undefined} */ to, /** @type {{ cell?: number, canStep?: import('./types/nia15a').CanStep, maxCells?: number, memo?: import('./types/nia15a').PathMemo | null }} */ { cell = 1, canStep = null, maxCells = 40000, memo = null } = ({})) {
   if (!bounds || !from || !to || typeof walkable !== 'function') return null;
-  const w = Math.max(1, Math.floor((bounds.maxX - bounds.minX) / cell) + 1);
-  const h = Math.max(1, Math.floor((bounds.maxZ - bounds.minZ) / cell) + 1);
+  const w = Math.max(1, Math.floor((/** @type {import('./types/render').Bounds} */ (bounds).maxX - /** @type {import('./types/render').Bounds} */ (bounds).minX) / cell) + 1);
+  const h = Math.max(1, Math.floor((/** @type {import('./types/render').Bounds} */ (bounds).maxZ - /** @type {import('./types/render').Bounds} */ (bounds).minZ) / cell) + 1);
   if (w * h > maxCells) return null;
-  const gx = (i) => bounds.minX + i * cell;
-  const gz = (j) => bounds.minZ + j * cell;
+  const gx = (/** @type {number} */ i) => /** @type {import('./types/render').Bounds} */ (bounds).minX + i * cell;
+  const gz = (/** @type {number} */ j) => /** @type {import('./types/render').Bounds} */ (bounds).minZ + j * cell;
   // 0 not asked, 1 yes, -1 no. A caller that asks again and again over the
   // same map (a cat coming after a child) hands in `memo` to keep the answers.
   const kept = memo && memo.w === w && memo.h === h && memo.cell === cell ? memo.ok : null;
   const ok = kept ?? new Int8Array(w * h);
   if (memo && !kept) { memo.ok = ok; memo.w = w; memo.h = h; memo.cell = cell; }
-  const free = (i, j) => {
+  const free = (/** @type {number} */ i, /** @type {number} */ j) => {
     if (i < 0 || j < 0 || i >= w || j >= h) return false;
     const k = j * w + i;
     if (ok[k] === 0) ok[k] = walkable(gx(i), gz(j)) ? 1 : -1;
     return ok[k] === 1;
   };
   // The nearest free grid point to (x, z), searched outward in rings.
-  const snap = (x, z) => {
-    const ci = Math.round((x - bounds.minX) / cell);
-    const cj = Math.round((z - bounds.minZ) / cell);
+  const snap = (/** @type {number} */ x, /** @type {number} */ z) => {
+    const ci = Math.round((x - /** @type {import('./types/render').Bounds} */ (bounds).minX) / cell);
+    const cj = Math.round((z - /** @type {import('./types/render').Bounds} */ (bounds).minZ) / cell);
     for (let r = 0; r <= 8; r++) {
       /** @type {number[] | null} */ let best = null;
       let bestD = Infinity;
@@ -61,10 +61,10 @@ export function findPath(walkable, bounds, from, to, { cell = 1, canStep = null,
   const g = new Float32Array(w * h).fill(Infinity);
   const came = new Int32Array(w * h).fill(-1);
   const closed = new Uint8Array(w * h);
-  const heur = (k) => Math.hypot((k % w) - b[0], Math.floor(k / w) - b[1]);
+  const heur = (/** @type {number} */ k) => Math.hypot((k % w) - b[0], Math.floor(k / w) - b[1]);
   // A small binary heap of [f, k].
-  const heap = [];
-  const push = (f, k) => {
+  const /** @type {[number, number][]} */ heap = [];
+  const push = (/** @type {number} */ f, /** @type {number} */ k) => {
     heap.push([f, k]);
     let i = heap.length - 1;
     while (i > 0) {
@@ -76,7 +76,7 @@ export function findPath(walkable, bounds, from, to, { cell = 1, canStep = null,
   };
   const pop = () => {
     const top = heap[0];
-    const last = heap.pop();
+    const last = /** @type {[number, number]} */ (heap.pop());
     if (heap.length) {
       heap[0] = last;
       let i = 0;
@@ -142,7 +142,7 @@ export function findPath(walkable, bounds, from, to, { cell = 1, canStep = null,
 }
 
 // Is the straight line from a to b all walkable (asked every half metre)?
-function clearLine(a, b, walkable, canStep) {
+function clearLine(/** @type {import('./types/render').XZ} */ a, /** @type {import('./types/render').XZ} */ b, /** @type {import('./types/nia15a').Walkable} */ walkable, /** @type {import('./types/nia15a').CanStep} */ canStep) {
   const d = Math.hypot(b.x - a.x, b.z - a.z);
   const n = Math.max(1, Math.ceil(d / 0.5));
   let px = a.x;
@@ -159,7 +159,7 @@ function clearLine(a, b, walkable, canStep) {
 
 // A grid path runs in eighths of a turn; this cuts each corner the map lets
 // it cut, so the walk is a few long straight legs.
-function straighten(from, pts, walkable, canStep) {
+function straighten(/** @type {import('./types/render').XZ} */ from, /** @type {import('./types/render').XZ[]} */ pts, /** @type {import('./types/nia15a').Walkable} */ walkable, /** @type {import('./types/nia15a').CanStep} */ canStep) {
   const out = [];
   let at = from;
   let i = 0;
@@ -174,7 +174,7 @@ function straighten(from, pts, walkable, canStep) {
 }
 
 // The length of a path from `from`, in metres.
-export function pathLength(from, path) {
+export function pathLength(/** @type {import('./types/render').XZ} */ from, /** @type {import('./types/render').XZ[] | null | undefined} */ path) {
   let d = 0;
   let p = from;
   for (const q of path ?? []) {
@@ -186,7 +186,7 @@ export function pathLength(from, path) {
 
 // The point `dist` metres along the path from `from` (the path's end when it
 // is shorter).
-export function pointAlong(from, path, dist) {
+export function pointAlong(/** @type {import('./types/render').XZ} */ from, /** @type {import('./types/render').XZ[] | null | undefined} */ path, /** @type {number} */ dist) {
   let left = dist;
   let p = from;
   for (const q of path ?? []) {

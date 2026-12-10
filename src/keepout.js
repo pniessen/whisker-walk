@@ -59,14 +59,14 @@ const RING_STEP = 0.25;
 const RING_ANGLES = 32;
 const RING_MAX = 30;
 
-function rectGap(r, x, z) {
+function rectGap(/** @type {import('./types/render').Bounds} */ r, /** @type {number} */ x, /** @type {number} */ z) {
   const dx = Math.max(r.minX - x, 0, x - r.maxX);
   const dz = Math.max(r.minZ - z, 0, z - r.maxZ);
   return Math.hypot(dx, dz);
 }
 
 // The nearest point on a capsule's segment to (x, z).
-function segNearest(c, x, z) {
+function segNearest(/** @type {import('./types/nia15a').Capsule} */ c, /** @type {number} */ x, /** @type {number} */ z) {
   const t = segT(x, z, c.x1, c.z1, c.x2, c.z2);
   return { x: c.x1 + (c.x2 - c.x1) * t, z: c.z1 + (c.z2 - c.z1) * t };
 }
@@ -75,7 +75,7 @@ function segNearest(c, x, z) {
 // and ghosts ask several times a frame. Keyed weakly, so a dropped area takes
 // its entry with it.
 const SHAPES = new WeakMap();
-function shapesOf(ko) {
+function shapesOf(/** @type {import('./types/nia15a').KeepOut} */ ko) {
   let cached = SHAPES.get(ko);
   if (!cached) {
     cached = buildShapes(ko);
@@ -84,15 +84,15 @@ function shapesOf(ko) {
   return cached;
 }
 
-function buildShapes(ko) {
-  const margin = Number.isFinite(ko.margin) ? ko.margin : 0;
-  const shapes = [];
+function buildShapes(/** @type {import('./types/nia15a').KeepOut} */ ko) {
+  const margin = Number.isFinite(ko.margin) ? /** @type {number} */ (ko.margin) : 0;
+  const /** @type {import('./types/nia15a').KeepOutShape[]} */ shapes = [];
   for (const r of ko.rects ?? []) shapes.push({ kind: 'rect', r, margin });
   for (const c of ko.capsules ?? []) shapes.push({ kind: 'capsule', c });
   return shapes;
 }
 
-function inside(s, x, z) {
+function inside(/** @type {import('./types/nia15a').KeepOutShape} */ s, /** @type {number} */ x, /** @type {number} */ z) {
   if (s.kind === 'rect') return rectGap(s.r, x, z) < s.margin - EPS;
   const q = segNearest(s.c, x, z);
   return Math.hypot(x - q.x, z - q.z) < s.c.r - EPS;
@@ -101,7 +101,7 @@ function inside(s, x, z) {
 // The ways out of one shape from (x, z): a rect's four edges pushed out by the
 // margin, or straight out from the nearest point on a capsule's segment (+x
 // when the point is exactly on it).
-function exits(s, x, z) {
+function exits(/** @type {import('./types/nia15a').KeepOutShape} */ s, /** @type {number} */ x, /** @type {number} */ z) {
   if (s.kind === 'rect') {
     const { r, margin } = s;
     const out = [
@@ -128,11 +128,11 @@ function exits(s, x, z) {
   return [{ x: q.x + (dx / d) * s.c.r, z: q.z + (dz / d) * s.c.r }];
 }
 
-function inBounds(b, x, z) {
+function inBounds(/** @type {import('./types/render').Bounds | null | undefined} */ b, /** @type {number} */ x, /** @type {number} */ z) {
   return !b || (x >= b.minX + INSET && x <= b.maxX - INSET && z >= b.minZ + INSET && z <= b.maxZ - INSET);
 }
 
-function insideAny(shapes, x, z) {
+function insideAny(/** @type {import('./types/nia15a').KeepOutShape[]} */ shapes, /** @type {number} */ x, /** @type {number} */ z) {
   for (const s of shapes) if (inside(s, x, z)) return true;
   return false;
 }
@@ -147,14 +147,14 @@ function insideAny(shapes, x, z) {
  * the pushes left it (close to the answer, so the search finds a point close
  * to it too).
  */
-export function keepOutPoint(area, x, z, hold = false) {
+export function keepOutPoint(/** @type {import('./types/nia15a').KeepOutArea | null | undefined} */ area, /** @type {number} */ x, /** @type {number} */ z, hold = false) {
   const ko = area?.keepOut;
   if (!ko) return { x, z };
   const p = pushOut(area, ko, x, z);
   // onlyOn's result is not checked against the rects and capsules again: an
   // area with both would need it (the Gorge's rects and capsules are empty).
   if (!ko.onlyOn) return p;
-  return onlyOnPoint(ko, p.x, p.z, hold ? 0 : (Number.isFinite(ko.margin) ? ko.margin : 0));
+  return onlyOnPoint(ko, p.x, p.z, hold ? 0 : (Number.isFinite(ko.margin) ? /** @type {number} */ (ko.margin) : 0));
 }
 
 // standSpot(area, x, z) -> { x, z }
@@ -164,12 +164,12 @@ export function keepOutPoint(area, x, z, hold = false) {
 // the area names where cats may stand (keepOut.onlyOn), and the point itself
 // everywhere else, so on every shipped map these spots land where they always
 // did. Draws nothing. `hold` for a position clamped every frame (above).
-export function standSpot(area, x, z, hold = false) {
+export function standSpot(/** @type {import('./types/nia15a').KeepOutArea | null | undefined} */ area, /** @type {number} */ x, /** @type {number} */ z, hold = false) {
   return area?.keepOut?.onlyOn ? keepOutPoint(area, x, z, hold) : { x, z };
 }
 
 // Inside one of onlyOn's rectangles, edges included.
-function onAllowed(rects, x, z) {
+function onAllowed(/** @type {import('./types/render').Bounds[]} */ rects, /** @type {number} */ x, /** @type {number} */ z) {
   for (const r of rects) {
     if (x >= r.minX - EPS && x <= r.maxX + EPS && z >= r.minZ - EPS && z <= r.maxZ + EPS) return true;
   }
@@ -179,8 +179,8 @@ function onAllowed(rects, x, z) {
 // A point in none of onlyOn's rectangles goes to the nearest point of the
 // nearest one, `margin` in from its edges (its middle, across a rectangle
 // narrower than twice the margin). A point in one comes back as it is.
-function onlyOnPoint(ko, x, z, margin) {
-  const rects = ko.onlyOn;
+function onlyOnPoint(/** @type {import('./types/nia15a').KeepOut} */ ko, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ margin) {
+  const rects = /** @type {import('./types/render').Bounds[]} */ (ko.onlyOn);
   if (rects.length === 0 || onAllowed(rects, x, z)) return { x, z };
   let best = /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number } | null} */ (null);
   let bestD = Infinity;
@@ -188,12 +188,12 @@ function onlyOnPoint(ko, x, z, margin) {
     const d = rectGap(r, x, z);
     if (d < bestD) { best = r; bestD = d; }
   }
-  const into = (v, lo, hi) => (hi - lo < 2 * margin ? (lo + hi) / 2 : Math.min(hi - margin, Math.max(lo + margin, v)));
+  const into = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (hi - lo < 2 * margin ? (lo + hi) / 2 : Math.min(hi - margin, Math.max(lo + margin, v)));
   const r = /** @type {NonNullable<typeof best>} */ (best); return { x: into(x, r.minX, r.maxX), z: into(z, r.minZ, r.maxZ) }; // rects is not empty here, so a rect was found
 }
 
 // The rects and capsules: the point itself when it is outside every one.
-function pushOut(area, ko, x, z) {
+function pushOut(/** @type {import('./types/nia15a').KeepOutArea} */ area, /** @type {import('./types/nia15a').KeepOut} */ ko, /** @type {number} */ x, /** @type {number} */ z) {
   const shapes = shapesOf(ko);
   const b = area.bounds;
   let p = { x, z };
@@ -248,11 +248,11 @@ const DRY_EPS = 1e-9;
 // pushes fail or would leave the map, which a stray's own position never does.
 const DRY_RING_MAX = 150;
 
-function isDry(waters, x, z) {
+function isDry(/** @type {import('./types/nia15a').KeepOutWater[] | undefined} */ waters, /** @type {number} */ x, /** @type {number} */ z) {
   return waterClearance(waters, x, z) >= WATER_MARGIN - DRY_EPS;
 }
 
-function isClear(area, x, z) {
+function isClear(/** @type {import('./types/nia15a').KeepOutArea} */ area, /** @type {number} */ x, /** @type {number} */ z) {
   if (!isDry(area.waters, x, z)) return false;
   const ko = area.keepOut;
   if (!ko) return true;
@@ -264,7 +264,7 @@ function isClear(area, x, z) {
 // null. nearestDry puts a point that stepped off a deck a whole margin back
 // in from its edge, so a stray walking along a bridge's edge hopped on and
 // off it; landing on the edge itself, the next step simply carries on.
-function deckEdge(waters, x, z) {
+function deckEdge(/** @type {import('./types/nia15a').KeepOutWater[]} */ waters, /** @type {number} */ x, /** @type {number} */ z) {
   let best = /** @type {{ x: number, z: number } | null} */ (null), bestD = Infinity;
   for (const w of waters) {
     if (!w.decks || waterGap(w, x, z) >= 0) continue;
@@ -297,7 +297,7 @@ function deckEdge(waters, x, z) {
  * clear of both; if they still disagree, a ring search outward finds the
  * nearest point that is. `hold` is keepOutPoint's (a cat's own position).
  */
-export function dryGroundPoint(area, x, z, hold = false) {
+export function dryGroundPoint(/** @type {import('./types/nia15a').KeepOutArea} */ area, /** @type {number} */ x, /** @type {number} */ z, hold = false) {
   let p = keepOutPoint(area, x, z, hold);
   const waters = area?.waters;
   if (!waters || waters.length === 0) return p;
