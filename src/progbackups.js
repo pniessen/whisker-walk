@@ -49,6 +49,7 @@ import { note } from './diagnostics.js';
 import { nextUnreadable } from './savebackupring.js';
 import { SAVE_KEY, SAVE_VERSION, RETIRED_CATS } from './progcatalogue.js';
 import { asFiniteNonNeg, asStringArray, defaultState, sanitizeState, migrateV3ToV4, retireCats } from './progsanitize.js';
+import { saveIsNewer } from './saveformat.js';
 // ---- Save backups ---------------------------------------------------------
 // Copies of the raw save string, each kind under its own key beside the save:
 // never inside the save, so they never reach the cloud payload. At most one
@@ -143,6 +144,9 @@ export function loadState(storage) {
       const { parsed, farewell } = retireCats(first);
       const changed = isPlainObject(first) && parsed !== first
         && Object.keys(RETIRED_CATS).some((id) => !asStringArray(first.retired).includes(id));
+      // A save newer only by its format (a newer build wrote it): played in memory, never written over, since
+      // the sanitizer would drop the ids this build does not know (save guard, 2026-12-09; docs/save-format.md).
+      if (parsed && parsed.version === SAVE_VERSION && saveIsNewer(parsed)) { note('save', 'save has a newer format'); return { state: sanitizeState(parsed), changed: false, farewell: null, keepMain: true }; }
       if (parsed && parsed.version === SAVE_VERSION) return { state: sanitizeState(parsed), changed, farewell };
       if (parsed && parsed.version === 3) {
         return { state: migrateV3ToV4(parsed), changed, farewell };
