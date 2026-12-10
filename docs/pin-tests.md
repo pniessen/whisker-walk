@@ -35,7 +35,7 @@ Counts are per test file; a file with several pins takes its dominant category. 
 | backstack.test.js, ui/backstack.js: `pushState({ [BACK_KEY]: pos + 1 }, '')` | backstack.test.js "adds one entry per open layer and never names a URL": entries `{wwBack: 1}`, `{wwBack: 2}`, title `''`, url undefined | state `pos` instead of `pos+1`; title `x`; a URL argument |
 | moonroverlive.test.js, fairnone.js: `export const NO_FAIR = Object.freeze` | imports `NO_FAIR`, `Object.isFrozen`, `groundSpot()` is null | removing `Object.freeze` |
 | jungle.contract.test.js (pass 18), junglebeauty14.js: `export function note(` | `F.note` is a function | making `note` non-exported |
-| findcard.test.js, farmanimals.js: `catHat.userData.borrowed = true` after the name | farmanimals.test.js "the scarecrow's hat": the real Farm's hat is flagged and survives `redressSessionCat` on her new head, nothing freed | deleting the `borrowed` line |
+| findcard.test.js, farmanimals.js: `catHat.userData.borrowed = true` after the name | farm.contract.test.js "the scarecrow's hat": the real Farm's hat is flagged and survives `redressSessionCat` on her new head, nothing freed | deleting the `borrowed` line |
 | chatwheel-a11y.test.js (3 pins), ui/chatwheel.js: aria-label, aria-pressed, aria-expanded setAttribute calls | same file, driving `createChatWheel` on a small fake DOM, reading attributes after open/close/toggle/mute clicks | removing each of the three setAttribute calls |
 | awayfights.test.js, game/awayfight.js: `sendEvent: () => {}` | already covered by awayfight.test.js "nothing goes on the wire" (hands the fight a recording `sendEvent`); text pin deleted | removing `sendEvent: () => {}` fails the wire test (2 events sent); the old pin was the only thing it replaced |
 | enemies.test.js, enemies.js: `seedFromCode` and `mulberry32` present | "is one draw of mulberry32 on hostileSeed(walkStamp, name), with Math.random off the table" | using `Math.random()` in `rollHostile`; dropping the name from `hostileSeed` |
@@ -170,7 +170,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | fairgames.test.js | carry.js, carryables.js, clanphrases.js, discoveries.js ...(+22) + computed | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 9 | 23 |  |
 | familyflag.test.js | world/areas.js, package.json | forbidden text / purity | B | 0 | 2 | 0 | 2 |  |
 | farm.test.js | climbing.js, colony.js, farmanimals.js, goldmice.js ...(+26) | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 11 | 1 |  |
-| farmanimals.test.js | cat/model.js, climbing.js, discoveries.js, farmanimals.js ...(+9) + computed | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 4 | 3 | new behaviour test for the hat |
+| farm.contract.test.js | cat/model.js, climbing.js, discoveries.js, farmanimals.js ...(+9) + computed | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 4 | 3 | new behaviour test for the hat |
 | farmjobs.test.js | carry.js, carryables.js, clanphrases.js, discoveries.js ...(+13) + computed | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 4 | 19 |  |
 | farmsim.test.js | climbing.js, critters.js, farmsim.js, game/labels.js ...(+5) | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 1 | 3 |  |
 | fight.test.js | fight.js | forbidden text / purity | B | 0 | 1 | 0 | 6 |  |
@@ -380,7 +380,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | walk.safety.test.js | game/walk.js | exact text/shape of code | C | 1 | 0 | 5 | 0 |  |
 | walkingname.test.js | customcats.js, progression.js, ui/dressingroom.js, ui/walkingname.js | forbidden text / purity | B | 0 | 1 | 0 | 2 |  |
 | walkresume.test.js | discoveries.js, enemies.js, game/walk.js, game/walkresume.js ...(+4) | forbidden text / purity | C | 1 | 0 | 0 | 1 | converted (fairsim groundSpot pin) |
-| waterdress.test.js | render/dusk.js, render/fishjump.js, render/quality.js, render/waterdress.js ...(+10) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 5 | 1 |  |
+| river.contract.test.js (was waterdress.test.js) | render/dusk.js, render/fishjump.js, render/quality.js, render/waterdress.js ...(+10) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 5 | 1 |  |
 | weather.test.js | game/walk.js, ground.js, render/sky.js, rng.js ...(+1) | exact text/shape of code | C | 1 | 0 | 7 | 0 |  |
 | woods.test.js | climbing.js, goldmice.js, player.js, race.js ...(+7) | forbidden text / purity | C | 0 | 1 | 0 | 1 |  |
 | wordids.test.js | clanwords.js, offclanwords.js, wordids.js, wordset.js + computed | exact text/shape of code | B | 0 | 1 | 1 | 0 |  |

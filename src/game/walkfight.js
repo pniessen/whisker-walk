@@ -14,7 +14,7 @@ import { createBorderFight } from './borderfight.js';
 import { createAwayFoes, createAwayFight, joinFights } from './awayfight.js';
 import { awayAllowed, createAwayLedger } from '../awayfights.js';
 import { createFightRecord } from './fightrecord.js';
-import { createFightUi } from '../ui/fightui.js';
+import { createFightUiFor } from '../ui/flowfightui.js';
 import { phrase } from '../clanphrases.js';
 
 /**
@@ -27,7 +27,7 @@ export function setupPatrolFights(session, deps) {
   const {
     progression, hud, audio, log, player, onScarsChanged, areaId, areaData, picks, state, roomSeed, soloSeed, resume,
     walkStamp, pid, cat, active, ground, pace, reducedMotion, clanWalkable, clanCats, NO_CLAN_CATS, myScarKey,
-    ownedMovesNow, catDims,
+    ownedMovesNow, catDims, camera,
   } = deps;
   let borderIntercept = () => false;
   let awayBusy = () => false;
@@ -48,7 +48,8 @@ export function setupPatrolFights(session, deps) {
     const awayLedger = awayOn ? createAwayLedger({ seed: roomSeed ?? soloSeed, restore: resume?.away }) : null;
     session.awayFights = awayLedger;
     // One pill and one sheet for both fights: only one is ever up.
-    const fightUi = createFightUi(document.getElementById('hud'), {
+    const fightUi = createFightUiFor(/** @type {HTMLElement} */ (document.getElementById('hud')), {
+      player, camera,
       onFight: () => session.clanFight.startFight(),
       onBackOff: () => session.clanFight.backOff(),
       onMove: (m) => session.clanFight.answer(m),
