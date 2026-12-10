@@ -6,6 +6,7 @@ import { resolveGifts, GIFT_LEAVE_RANGE } from '../src/gifts.js';
 import { GOLD_MICE } from '../src/goldmice.js';
 import { mulberry32 } from '../src/rng.js';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { describeRows, rowsIt } from './helpers/table.js';
 
 stubCanvasDocument();
 
@@ -157,178 +158,176 @@ const WATERED = {
 //   box          0.35 avatar.js's "if I fits, I sits" — the cat stands ON it
 const GATES = { collectible: 1.6, scenic: GIFT_LEAVE_RANGE, poi: 1.2, tippable: 1.0, box: 0.35 };
 
-for (const [name, { scene, area }] of Object.entries(WATERED)) {
-  describe(`${name} — nothing the player must reach is in the water`, () => {
-    const waters = area.waters ?? [];
-    const land = dryLand(area);
+describeRows('nothing the player must reach is in the water', Object.entries(WATERED), ({ it }, name, { scene, area }) => {
+  const waters = area.waters ?? [];
+  const land = dryLand(area);
 
-    it('declares at least one well-formed water footprint', () => {
-      expect(waters.length).toBeGreaterThan(0);
-      expect(new Set(waters.map((w) => w.id)).size).toBe(waters.length);
-      for (const w of waters) {
-        expect(typeof w.id).toBe('string');
-        expect(['circle', 'rect']).toContain(w.kind);
-        if (w.kind === 'circle') {
-          expect(Number.isFinite(w.x) && Number.isFinite(w.z) && w.r > 0).toBe(true);
+  it('declares at least one well-formed water footprint', () => {
+    expect(waters.length).toBeGreaterThan(0);
+    expect(new Set(waters.map((w) => w.id)).size).toBe(waters.length);
+    for (const w of waters) {
+      expect(typeof w.id).toBe('string');
+      expect(['circle', 'rect']).toContain(w.kind);
+      if (w.kind === 'circle') {
+        expect(Number.isFinite(w.x) && Number.isFinite(w.z) && w.r > 0).toBe(true);
+      } else {
+        expect(w.maxX).toBeGreaterThan(w.minX);
+        expect(w.maxZ).toBeGreaterThan(w.minZ);
+        // Islands (round holes of dry ground) are a rect-only feature.
+        for (const i of w.islands ?? []) {
+          expect(Number.isFinite(i.x) && Number.isFinite(i.z) && i.r > 0).toBe(true);
+        }
+      }
+      if (w.kind === 'circle') expect(w.islands).toBeUndefined();
+      for (const d of w.decks ?? []) {
+        if (Number.isFinite(d.x1)) {
+          // A strip deck: two finite ends, apart, and a width.
+          expect([d.x1, d.z1, d.x2, d.z2].every(Number.isFinite)).toBe(true);
+          expect(Math.hypot(d.x2 - d.x1, d.z2 - d.z1)).toBeGreaterThan(0);
+          expect(d.halfW).toBeGreaterThan(0);
         } else {
-          expect(w.maxX).toBeGreaterThan(w.minX);
-          expect(w.maxZ).toBeGreaterThan(w.minZ);
-          // Islands (round holes of dry ground) are a rect-only feature.
-          for (const i of w.islands ?? []) {
-            expect(Number.isFinite(i.x) && Number.isFinite(i.z) && i.r > 0).toBe(true);
-          }
-        }
-        if (w.kind === 'circle') expect(w.islands).toBeUndefined();
-        for (const d of w.decks ?? []) {
-          if (Number.isFinite(d.x1)) {
-            // A strip deck: two finite ends, apart, and a width.
-            expect([d.x1, d.z1, d.x2, d.z2].every(Number.isFinite)).toBe(true);
-            expect(Math.hypot(d.x2 - d.x1, d.z2 - d.z1)).toBeGreaterThan(0);
-            expect(d.halfW).toBeGreaterThan(0);
-          } else {
-            expect(d.maxX).toBeGreaterThan(d.minX);
-            expect(d.maxZ).toBeGreaterThan(d.minZ);
-          }
+          expect(d.maxX).toBeGreaterThan(d.minX);
+          expect(d.maxZ).toBeGreaterThan(d.minZ);
         }
       }
-    });
-
-    it('draws that footprint from the declaration, so mesh and data cannot drift', () => {
-      // The whole point of `waters` is that the collider wave stops reading
-      // geometry literals. That only holds while the literals are gone: each
-      // builder now derives its water mesh FROM the record, and this is the
-      // test that notices if someone puts a hand-typed size back.
-      const meshes = scene.children.filter((o) => o.isMesh && o.geometry?.parameters);
-      for (const w of waters) {
-        const match = meshes.find((m) => {
-          const p = m.geometry.parameters;
-          if (w.kind === 'circle') {
-            return m.geometry.type === 'CircleGeometry' && Math.abs(p.radius - w.r) < 1e-6
-              && Math.abs(m.position.x - w.x) < 1e-6 && Math.abs(m.position.z - w.z) < 1e-6;
-          }
-          if (w.islands?.length) {
-            // A rect with islands is drawn as the rect minus its discs: a
-            // ShapeGeometry the rect's size, centred on it, with one hole per
-            // island wholly inside (an island crossing an edge is a notch).
-            if (m.geometry.type !== 'ShapeGeometry') return false;
-            m.geometry.computeBoundingBox();
-            const bb = m.geometry.boundingBox;
-            const inside = w.islands.filter((i) => i.x - i.r > w.minX && i.x + i.r < w.maxX
-              && i.z - i.r > w.minZ && i.z + i.r < w.maxZ).length;
-            return Math.abs(bb.max.x - bb.min.x - (w.maxX - w.minX)) < 1e-6
-              && Math.abs(bb.max.y - bb.min.y - (w.maxZ - w.minZ)) < 1e-6
-              && Math.abs(m.position.x - (w.minX + w.maxX) / 2) < 1e-6
-              && Math.abs(m.position.z - (w.minZ + w.maxZ) / 2) < 1e-6
-              && p.shapes.holes.length === inside;
-          }
-          if (m.geometry.type !== 'PlaneGeometry') return false;
-          const drawn = [p.width, p.height].sort((a, b) => a - b);
-          const want = [w.maxX - w.minX, w.maxZ - w.minZ].sort((a, b) => a - b);
-          return Math.abs(drawn[0] - want[0]) < 1e-6 && Math.abs(drawn[1] - want[1]) < 1e-6
-            && Math.abs(m.position.x - (w.minX + w.maxX) / 2) < 1e-6
-            && Math.abs(m.position.z - (w.minZ + w.maxZ) / 2) < 1e-6;
-        });
-        expect(match, `no mesh matches the declared footprint '${w.id}'`).toBeTruthy();
-      }
-    });
-
-    it('puts no collectible, golden mouse, scenic, POI, tippable, perch, box, puddle or spawn in it', () => {
-      const lists = {
-        collectibles: area.collectibles.filter((c) => !SWIM_KEYED.has(c.id)),
-        'golden mice': (GOLD_MICE[name] ?? []).filter((m) => m.id !== 'gm-sea-4'), // gm-sea-4: by the seal's rock, in the deep water on purpose (Sea Legs)
-        scenics: area.scenics.filter((s) => !SWIM_KEYED.has(s.id)),
-        // pois covers the daily race's five waypoints AND the quest target,
-        // both derived from this array and nothing else
-        pois: area.pois,
-        tippables: area.tippables,
-        perches: area.perches,
-        boxes: area.boxes,
-        puddles: area.puddles,
-        spawn: [area.spawn],
-      };
-      for (const [label, list] of Object.entries(lists)) {
-        const wet = (list ?? []).filter((o) => inWater(waters, o.x, o.z));
-        expect(wet, `${label} in the water`).toEqual([]);
-      }
-    });
-
-    it('lands every moment on dry ground, even when the critter comes out of the water', () => {
-      // A moment's `from` is a critter's starting point — the park's ducklings
-      // paddle out of the pond and the seaside's gull comes in off the sea, so
-      // `from` is deliberately allowed to be wet. `x, z` is where the cat is
-      // asked to go and watch, and that is not.
-      for (const m of area.moments) {
-        expect(inWater(waters, m.x, m.z), `moment ${m.id} destination`).toBe(false);
-      }
-    });
-
-    it('leaves every POI reachable from dry land once cleared', () => {
-      // walk.js runs every POI through clearSpot before the race and the
-      // quest see it, so that is the position to test.
-      for (const poi of area.pois) {
-        const p = clearSpot(poi, area.colliders, area.bounds);
-        expect(inWater(waters, p.x, p.z), `poi (${poi.x},${poi.z})`).toBe(false);
-        expect(dryWithin(area, p.x, p.z, GATES.poi), `poi (${poi.x},${poi.z})`).toBe(true);
-      }
-    });
-
-    it('leaves every scenic, ground collectible, tippable and box reachable from dry land', () => {
-      for (const s of area.scenics.filter((s) => !SWIM_KEYED.has(s.id))) {
-        expect(dryWithin(area, s.x, s.z, GATES.scenic), `scenic ${s.id}`).toBe(true);
-      }
-      for (const c of area.collectibles.filter((c) => !c.y && !SWIM_KEYED.has(c.id))) {
-        expect(dryWithin(area, c.x, c.z, GATES.collectible), `collectible ${c.id}`).toBe(true);
-      }
-      for (const t of area.tippables) {
-        expect(dryWithin(area, t.x, t.z, GATES.tippable), `tippable ${t.x},${t.z}`).toBe(true);
-      }
-      for (const bx of area.boxes) {
-        expect(dryWithin(area, bx.x, bx.z, GATES.box), `box ${bx.x},${bx.z}`).toBe(true);
-      }
-    });
-
-    it('keeps every climbable first step takeable from dry land', () => {
-      // Elevated collectibles and two golden mice a side sit on perches, so a
-      // perch stranded across the water strands them with it. Only the steps a
-      // GROUNDED cat takes matter here (climbing.test.js BFSes the rest);
-      // 1.6 is the baseline climb budget, 1.2 / 2.6 the two reach radii.
-      for (const p of area.perches.filter((p) => p.y <= 1.6)) {
-        const reach = (p.y > 1 ? 2.6 : 1.2) - 0.05;
-        expect(dryWithin(area, p.x, p.z, reach), `perch y${p.y} at ${p.x},${p.z}`).toBe(true);
-      }
-    });
-
-    it('keeps the dry land in ONE piece, with everything joined to the spawn on foot', () => {
-      expect(land.spawnIsDry).toBe(true);
-      // no orphaned dry island anywhere on the map
-      expect(land.joinedCells).toBe(land.openCells);
-      const targets = [
-        ...area.pois.map((p) => [clearSpot(p, area.colliders, area.bounds), GATES.poi]),
-        ...area.scenics.filter((s) => !SWIM_KEYED.has(s.id)).map((s) => [s, GATES.scenic]),
-        ...area.collectibles.filter((c) => !c.y && !SWIM_KEYED.has(c.id)).map((c) => [c, GATES.collectible]),
-        ...area.tippables.map((t) => [t, GATES.tippable]),
-        ...area.boxes.map((b) => [b, GATES.box]),
-      ];
-      for (const [o, range] of targets) {
-        expect(land.walkableTo(o.x, o.z, range), `(${o.x},${o.z}) is cut off`).toBe(true);
-      }
-    });
-
-    it('never buries a scent treat in the water', () => {
-      // rollTreats scatters +/-4 in x and z independently around two of the
-      // area's RAW pois — a radius of up to 5.66, which reaches water from
-      // several POIs in every one of these areas. scent.js's keepReachable is
-      // what pulls those back onto dry ground.
-      const scene2 = { add() {}, remove() {} };
-      for (let seed = 0; seed < 200; seed++) {
-        for (const tr of createScent(scene2, area, mulberry32(seed)).treats) {
-          expect(inWater(waters, tr.x, tr.z), `seed ${seed}: treat at ${tr.x},${tr.z}`).toBe(false);
-          expect(standable(area, tr.x, tr.z), `seed ${seed}: treat at ${tr.x},${tr.z}`).toBe(true);
-        }
-      }
-    });
+    }
   });
-}
+
+  it('draws that footprint from the declaration, so mesh and data cannot drift', () => {
+    // The whole point of `waters` is that the collider wave stops reading
+    // geometry literals. That only holds while the literals are gone: each
+    // builder now derives its water mesh FROM the record, and this is the
+    // test that notices if someone puts a hand-typed size back.
+    const meshes = scene.children.filter((o) => o.isMesh && o.geometry?.parameters);
+    for (const w of waters) {
+      const match = meshes.find((m) => {
+        const p = m.geometry.parameters;
+        if (w.kind === 'circle') {
+          return m.geometry.type === 'CircleGeometry' && Math.abs(p.radius - w.r) < 1e-6
+            && Math.abs(m.position.x - w.x) < 1e-6 && Math.abs(m.position.z - w.z) < 1e-6;
+        }
+        if (w.islands?.length) {
+          // A rect with islands is drawn as the rect minus its discs: a
+          // ShapeGeometry the rect's size, centred on it, with one hole per
+          // island wholly inside (an island crossing an edge is a notch).
+          if (m.geometry.type !== 'ShapeGeometry') return false;
+          m.geometry.computeBoundingBox();
+          const bb = m.geometry.boundingBox;
+          const inside = w.islands.filter((i) => i.x - i.r > w.minX && i.x + i.r < w.maxX
+            && i.z - i.r > w.minZ && i.z + i.r < w.maxZ).length;
+          return Math.abs(bb.max.x - bb.min.x - (w.maxX - w.minX)) < 1e-6
+            && Math.abs(bb.max.y - bb.min.y - (w.maxZ - w.minZ)) < 1e-6
+            && Math.abs(m.position.x - (w.minX + w.maxX) / 2) < 1e-6
+            && Math.abs(m.position.z - (w.minZ + w.maxZ) / 2) < 1e-6
+            && p.shapes.holes.length === inside;
+        }
+        if (m.geometry.type !== 'PlaneGeometry') return false;
+        const drawn = [p.width, p.height].sort((a, b) => a - b);
+        const want = [w.maxX - w.minX, w.maxZ - w.minZ].sort((a, b) => a - b);
+        return Math.abs(drawn[0] - want[0]) < 1e-6 && Math.abs(drawn[1] - want[1]) < 1e-6
+          && Math.abs(m.position.x - (w.minX + w.maxX) / 2) < 1e-6
+          && Math.abs(m.position.z - (w.minZ + w.maxZ) / 2) < 1e-6;
+      });
+      expect(match, `no mesh matches the declared footprint '${w.id}'`).toBeTruthy();
+    }
+  });
+
+  it('puts no collectible, golden mouse, scenic, POI, tippable, perch, box, puddle or spawn in it', () => {
+    const lists = {
+      collectibles: area.collectibles.filter((c) => !SWIM_KEYED.has(c.id)),
+      'golden mice': (GOLD_MICE[name] ?? []).filter((m) => m.id !== 'gm-sea-4'), // gm-sea-4: by the seal's rock, in the deep water on purpose (Sea Legs)
+      scenics: area.scenics.filter((s) => !SWIM_KEYED.has(s.id)),
+      // pois covers the daily race's five waypoints AND the quest target,
+      // both derived from this array and nothing else
+      pois: area.pois,
+      tippables: area.tippables,
+      perches: area.perches,
+      boxes: area.boxes,
+      puddles: area.puddles,
+      spawn: [area.spawn],
+    };
+    for (const [label, list] of Object.entries(lists)) {
+      const wet = (list ?? []).filter((o) => inWater(waters, o.x, o.z));
+      expect(wet, `${label} in the water`).toEqual([]);
+    }
+  });
+
+  it('lands every moment on dry ground, even when the critter comes out of the water', () => {
+    // A moment's `from` is a critter's starting point — the park's ducklings
+    // paddle out of the pond and the seaside's gull comes in off the sea, so
+    // `from` is deliberately allowed to be wet. `x, z` is where the cat is
+    // asked to go and watch, and that is not.
+    for (const m of area.moments) {
+      expect(inWater(waters, m.x, m.z), `moment ${m.id} destination`).toBe(false);
+    }
+  });
+
+  it('leaves every POI reachable from dry land once cleared', () => {
+    // walk.js runs every POI through clearSpot before the race and the
+    // quest see it, so that is the position to test.
+    for (const poi of area.pois) {
+      const p = clearSpot(poi, area.colliders, area.bounds);
+      expect(inWater(waters, p.x, p.z), `poi (${poi.x},${poi.z})`).toBe(false);
+      expect(dryWithin(area, p.x, p.z, GATES.poi), `poi (${poi.x},${poi.z})`).toBe(true);
+    }
+  });
+
+  it('leaves every scenic, ground collectible, tippable and box reachable from dry land', () => {
+    for (const s of area.scenics.filter((s) => !SWIM_KEYED.has(s.id))) {
+      expect(dryWithin(area, s.x, s.z, GATES.scenic), `scenic ${s.id}`).toBe(true);
+    }
+    for (const c of area.collectibles.filter((c) => !c.y && !SWIM_KEYED.has(c.id))) {
+      expect(dryWithin(area, c.x, c.z, GATES.collectible), `collectible ${c.id}`).toBe(true);
+    }
+    for (const t of area.tippables) {
+      expect(dryWithin(area, t.x, t.z, GATES.tippable), `tippable ${t.x},${t.z}`).toBe(true);
+    }
+    for (const bx of area.boxes) {
+      expect(dryWithin(area, bx.x, bx.z, GATES.box), `box ${bx.x},${bx.z}`).toBe(true);
+    }
+  });
+
+  it('keeps every climbable first step takeable from dry land', () => {
+    // Elevated collectibles and two golden mice a side sit on perches, so a
+    // perch stranded across the water strands them with it. Only the steps a
+    // GROUNDED cat takes matter here (climbing.test.js BFSes the rest);
+    // 1.6 is the baseline climb budget, 1.2 / 2.6 the two reach radii.
+    for (const p of area.perches.filter((p) => p.y <= 1.6)) {
+      const reach = (p.y > 1 ? 2.6 : 1.2) - 0.05;
+      expect(dryWithin(area, p.x, p.z, reach), `perch y${p.y} at ${p.x},${p.z}`).toBe(true);
+    }
+  });
+
+  it('keeps the dry land in ONE piece, with everything joined to the spawn on foot', () => {
+    expect(land.spawnIsDry).toBe(true);
+    // no orphaned dry island anywhere on the map
+    expect(land.joinedCells).toBe(land.openCells);
+    const targets = [
+      ...area.pois.map((p) => [clearSpot(p, area.colliders, area.bounds), GATES.poi]),
+      ...area.scenics.filter((s) => !SWIM_KEYED.has(s.id)).map((s) => [s, GATES.scenic]),
+      ...area.collectibles.filter((c) => !c.y && !SWIM_KEYED.has(c.id)).map((c) => [c, GATES.collectible]),
+      ...area.tippables.map((t) => [t, GATES.tippable]),
+      ...area.boxes.map((b) => [b, GATES.box]),
+    ];
+    for (const [o, range] of targets) {
+      expect(land.walkableTo(o.x, o.z, range), `(${o.x},${o.z}) is cut off`).toBe(true);
+    }
+  });
+
+  it('never buries a scent treat in the water', () => {
+    // rollTreats scatters +/-4 in x and z independently around two of the
+    // area's RAW pois — a radius of up to 5.66, which reaches water from
+    // several POIs in every one of these areas. scent.js's keepReachable is
+    // what pulls those back onto dry ground.
+    const scene2 = { add() {}, remove() {} };
+    for (let seed = 0; seed < 200; seed++) {
+      for (const tr of createScent(scene2, area, mulberry32(seed)).treats) {
+        expect(inWater(waters, tr.x, tr.z), `seed ${seed}: treat at ${tr.x},${tr.z}`).toBe(false);
+        expect(standable(area, tr.x, tr.z), `seed ${seed}: treat at ${tr.x},${tr.z}`).toBe(true);
+      }
+    }
+  });
+});
 
 // ---------------------------------------------------------------------------
 // The two areas the v19 content pass actually moved things in.
@@ -502,10 +501,8 @@ describe('pier-end keeps its id, so gifts already stashed there survive the move
 // is the actual quad on the ground.
 // ---------------------------------------------------------------------------
 describe('no path runs through water', () => {
-  for (const [name, { scene, area }] of Object.entries(WATERED)) {
-    const waters = area.waters ?? [];
-
-    it(`${name} keeps every path clear of every water body`, () => {
+  rowsIt('every watered area keeps every path clear of every water body', Object.entries(WATERED), (name, { scene, area }) => {
+      const waters = area.waters ?? [];
       const paths = [];
       scene.traverse((o) => { if (o.name === 'path') paths.push(o); });
       // NOT asserted per-area: the seaside builds its pier and boardwalk
@@ -536,8 +533,7 @@ describe('no path runs through water', () => {
         }
       }
       expect(wet.slice(0, 8), `${name} path samples in open water`).toEqual([]);
-    });
-  }
+  });
 
   // The guard on the guard, once rather than per-area: if builder.path stops
   // tagging its mesh, every sweep above silently finds nothing to check.
@@ -623,6 +619,9 @@ describe('water footprint geometry', () => {
 // one of them can land in, or within the margin of, the other, so these are
 // the spots that prove nearestDry still lands dry. The margins are the three
 // its callers use: the cat (0.35), the toy (0.5) and buried treats (0.6).
+/** Every spot at every margin its callers use: [where, x, z, margin]. */
+const dryRows = (spots) => spots.flatMap(([x, z, where]) => [0.35, 0.5, 0.6].map((margin) => [where, x, z, margin]));
+
 describe('nearestDry where two waters touch (the Woods)', () => {
   const waters = WATERED.woods.area.waters;
   const SPOTS = [
@@ -633,16 +632,12 @@ describe('nearestDry where two waters touch (the Woods)', () => {
     [-40, -9.5, 'where the pond and the river overlap'],
     [-44, -11, 'the pond\'s north rim, inside the river'],
   ];
-  for (const [x, z, where] of SPOTS) {
-    for (const margin of [0.35, 0.5, 0.6]) {
-      it(`lands dry from ${where}, margin ${margin}`, () => {
-        const p = nearestDry(waters, x, z, margin);
-        expect(waterClearance(waters, p.x, p.z), `(${p.x}, ${p.z})`).toBeGreaterThanOrEqual(margin - 1e-9);
-        // and close by: the nearest dry ground is never far from these spots
-        expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(5);
-      });
-    }
-  }
+  rowsIt('lands dry from every spot, at every margin', dryRows(SPOTS), (where, x, z, margin) => {
+    const p = nearestDry(waters, x, z, margin);
+    expect(waterClearance(waters, p.x, p.z), `(${p.x}, ${p.z})`).toBeGreaterThanOrEqual(margin - 1e-9);
+    // and close by: the nearest dry ground is never far from these spots
+    expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(5);
+  });
 
   it('still takes the short way out where nothing else is near', () => {
     // on the river's south bank far from the pond and the junction: straight out
@@ -663,15 +658,11 @@ describe("nearestDry where the River's waters touch", () => {
     [40, -9.5, 'where the pond and the river overlap'],
     [44, -11, "the pond's north rim, inside the river"],
   ];
-  for (const [x, z, where] of SPOTS) {
-    for (const margin of [0.35, 0.5, 0.6]) {
-      it(`lands dry from ${where}, margin ${margin}`, () => {
-        const p = nearestDry(waters, x, z, margin);
-        expect(waterClearance(waters, p.x, p.z), `(${p.x}, ${p.z})`).toBeGreaterThanOrEqual(margin - 1e-9);
-        expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(5);
-      });
-    }
-  }
+  rowsIt('lands dry from every spot, at every margin', dryRows(SPOTS), (where, x, z, margin) => {
+    const p = nearestDry(waters, x, z, margin);
+    expect(waterClearance(waters, p.x, p.z), `(${p.x}, ${p.z})`).toBeGreaterThanOrEqual(margin - 1e-9);
+    expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(5);
+  });
 });
 
 // The Moor has three overlap zones: the inside of the river's bend where its
@@ -688,15 +679,11 @@ describe("nearestDry where the Moor's waters touch", () => {
     [-37.5, 9, 'where the mouth overlaps the lake'],
     [-34.6, 7.6, 'the bank between the mouth and the lake'],
   ];
-  for (const [x, z, where] of SPOTS) {
-    for (const margin of [0.35, 0.5, 0.6]) {
-      it(`lands dry from ${where}, margin ${margin}`, () => {
-        const p = nearestDry(waters, x, z, margin);
-        expect(waterClearance(waters, p.x, p.z), `(${p.x}, ${p.z})`).toBeGreaterThanOrEqual(margin - 1e-9);
-        expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(5);
-      });
-    }
-  }
+  rowsIt('lands dry from every spot, at every margin', dryRows(SPOTS), (where, x, z, margin) => {
+    const p = nearestDry(waters, x, z, margin);
+    expect(waterClearance(waters, p.x, p.z), `(${p.x}, ${p.z})`).toBeGreaterThanOrEqual(margin - 1e-9);
+    expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(5);
+  });
 });
 
 // The Pines has three overlap zones: the Black Mire's corner, where its two
@@ -713,15 +700,11 @@ describe("nearestDry where the Pines' waters touch", () => {
     [25.6, 44.4, "the pocket at the bay's south-east"],
     [-36.3, 16, "bog-1's bank"],
   ];
-  for (const [x, z, where] of SPOTS) {
-    for (const margin of [0.35, 0.5, 0.6]) {
-      it(`lands dry from ${where}, margin ${margin}`, () => {
-        const p = nearestDry(waters, x, z, margin);
-        expect(waterClearance(waters, p.x, p.z), `(${p.x}, ${p.z})`).toBeGreaterThanOrEqual(margin - 1e-9);
-        expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(5);
-      });
-    }
-  }
+  rowsIt('lands dry from every spot, at every margin', dryRows(SPOTS), (where, x, z, margin) => {
+    const p = nearestDry(waters, x, z, margin);
+    expect(waterClearance(waters, p.x, p.z), `(${p.x}, ${p.z})`).toBeGreaterThanOrEqual(margin - 1e-9);
+    expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(5);
+  });
 });
 
 // The island cut out of the Pines' lake and bay, and the bridge deck over the
@@ -739,15 +722,11 @@ describe('nearestDry round the island and its bridge', () => {
     [21.16, 16.88, '1.2 m beside the deck where it meets the rim'],
     [10, 6.5, '1.5 m beside the deck on its west side, 1 m short of the foot'],
   ];
-  for (const [x, z, where] of SPOTS) {
-    for (const margin of [0.35, 0.5, 0.6]) {
-      it(`lands dry from ${where}, margin ${margin}`, () => {
-        const p = nearestDry(waters, x, z, margin);
-        expect(waterClearance(waters, p.x, p.z), `(${p.x}, ${p.z})`).toBeGreaterThanOrEqual(margin - 1e-9);
-        expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(5);
-      });
-    }
-  }
+  rowsIt('lands dry from every spot, at every margin', dryRows(SPOTS), (where, x, z, margin) => {
+    const p = nearestDry(waters, x, z, margin);
+    expect(waterClearance(waters, p.x, p.z), `(${p.x}, ${p.z})`).toBeGreaterThanOrEqual(margin - 1e-9);
+    expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(5);
+  });
 
   it('the spots are in the water today, so the block tests a real push', () => {
     for (const [x, z, where] of SPOTS) expect(inWater(waters, x, z), where).toBe(true);
