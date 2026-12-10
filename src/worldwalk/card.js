@@ -13,6 +13,8 @@ import { placeStatus } from './life/status.js';
 import { flagIcon, flagLabel, stopHtml } from './views.js'; // (views.js also puts words.js into the phrase table)
 import './card.css';
 
+export { layNames } from './names.js'; // (the whole map's names on an upright phone: index.js asks for them through this chunk)
+
 addPhrases(CARD_LINES);
 
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} Model */
@@ -75,8 +77,9 @@ export function dressStops(/** @type {Element} */ stopsEl, /** @type {Model} */ 
     const s = model.stops.find((/** @type {Model['stops'][number]} */ x) => x.id === b.getAttribute('data-wwm-stop'));
     if (!s) continue;
     const news = newsOf(state, s, catalog), pin = b.querySelector('.wwm-pin');
-    if (pin) pin.textContent = flagIcon(s, news);
-    b.setAttribute('aria-label', flagLabel(s, news));
+    const can = !s.open && s.canOpen; // she can pay for it now: an open padlock and a glow (card.css), not a locked place
+    if (pin) pin.textContent = can && !s.next ? '🔓' : flagIcon(s, news);
+    b.setAttribute('aria-label', can ? `${flagLabel(s, news)}. ${phrase('wwm.canopen')}` : flagLabel(s, news));
   }
 }
 
@@ -108,7 +111,7 @@ export function cardHtml(/** @type {Model} */ model, /** @type {State} */ state,
   return `<div class="wwm-card" role="dialog" aria-labelledby="wwm-card-name" data-wwm-card="${sid}">`
     + `<div class="wwm-pic" style="--wwm-flag:${escapeHtml(s.color)}">${pic ? `<img src="${escapeHtml(pic)}" alt="" data-hide-on-error>` : ''}</div>`
     + '<div class="wwm-card-body">'
-    + `<h3 id="wwm-card-name">${s.open ? '' : '🔒 '}${escapeHtml(card.name)}</h3>`
+    + `<h3 id="wwm-card-name">${s.open ? '' : s.canOpen ? '🔓 ' : '🔒 '}${escapeHtml(card.name)}</h3>`
     + `<p class="wwm-card-line">${escapeHtml(s.selected && s.open ? phrase('wwm.today') : card.line)}</p>`
     + (news === 'new' ? `<p class="wwm-new"><span aria-hidden="true">✨</span> ${escapeHtml(phrase('wwm.new'))}</p>` : '')
     + (state ? storyLineHtml(storyLineOf(id, state), { cls: 'wm-card-storyline' }) : '') // the same story line as home's

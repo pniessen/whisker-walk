@@ -28,7 +28,7 @@ export function flagLabel(/** @type {Stop} */ s, news = '') {
 /** A place's flag and name, over the picture (positioned by the controller): a pennant in the place's colour. `seen`: the name drawn. */
 export function stopHtml(/** @type {Stop} */ s, seen = s.name) {
   const shut = !s.open;
-  return `<button type="button" class="wwm-stop${shut ? ' shut' : ''}${s.selected ? ' here' : ''}${s.next ? ' next' : ''}" data-wwm-stop="${escapeHtml(s.id)}" aria-label="${escapeHtml(flagLabel(s))}">`
+  return `<button type="button" class="wwm-stop${shut ? ' shut' : ''}${shut && s.canOpen ? ' can' : ''}${s.selected ? ' here' : ''}${s.next ? ' next' : ''}" data-wwm-stop="${escapeHtml(s.id)}" aria-label="${escapeHtml(flagLabel(s))}">`
     + `<span class="wwm-pin" aria-hidden="true" style="--wwm-flag:${escapeHtml(s.color)}">${escapeHtml(flagIcon(s))}</span><span class="wwm-name" aria-hidden="true">${escapeHtml(seen)}</span></button>`;
 }
 
@@ -51,7 +51,7 @@ export function listHtml(/** @type {import('./model.js').WalkModel} */ model, { 
     const sid = escapeHtml(s.id);
     const here = s.selected && s.open;
     const line = s.open ? (here ? phrase('wwm.today') : '') : (s.mapLine || s.line || phrase('wwm.locked'));
-    return `<li><button type="button" class="wwm-row${s.open ? '' : ' shut'}${here ? ' here' : ''}" ${s.open ? 'data-dr-place' : 'data-wwm-show'}="${sid}"><span class="wwm-row-pin" aria-hidden="true">${s.open ? (here ? '🐾' : '▸') : '🔒'}</span>`
+    return `<li><button type="button" class="wwm-row${s.open ? '' : s.canOpen ? ' shut can' : ' shut'}${here ? ' here' : ''}" ${s.open ? 'data-dr-place' : 'data-wwm-show'}="${sid}"><span class="wwm-row-pin" aria-hidden="true">${s.open ? (here ? '🐾' : '▸') : '🔒'}</span>`
       + `<span class="wwm-row-name">${escapeHtml(s.name)}</span>${line ? `<small>${escapeHtml(line)}</small>` : ''}</button></li>`;
   });
   const last = hereStop ? `<button type="button" class="wwm-lastplace" data-dr-place="${escapeHtml(hereStop.id)}">🐾 ${escapeHtml(phrase('wwm.lastplace'))}: ${escapeHtml(hereStop.name)}</button>` : '';

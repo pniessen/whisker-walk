@@ -25,18 +25,28 @@ import './worldwalk.css';
 
 const stopOfNode = (/** @type {string | null} */ node) => (node ? node.replace(/#gate$/, '') : null);
 
-/** Each place's name over the picture, where the scene shows it (its plaza, or the style's anchor); crowded ones sorted out. */
-function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /** @type {ReturnType<typeof walkMapModel>['stops']} */ stops, /** @type {HTMLElement} */ stopsEl) {
+/**
+ * Each place's name over the picture, where the scene shows it (its plaza, or the style's anchor); crowded ones sorted out.
+ * Where she stands at rest, the flag stands over the cat's head instead, so it never hides her.
+ * @param {ReturnType<typeof createWorldScene>} scene @param {ReturnType<typeof walkMapModel>['stops']} stops @param {HTMLElement} stopsEl
+ * @param {{ walker: ReturnType<typeof createWalker>, pointed: string | null, lay?: typeof import('./names.js').layNames }} o
+ */
+function placeStops(scene, stops, stopsEl, { walker, pointed, lay }) {
   const crowd = []; // (a style that sorts out crowded names: style.declutter, the board's)
+  const flags = [];
   for (const b of /** @type {NodeListOf<HTMLElement>} */ (stopsEl.querySelectorAll('[data-wwm-stop]'))) {
     const s = stops.find((x) => x.id === b.getAttribute('data-wwm-stop'));
     if (!s) continue;
-    const a = scene.anchor(s) ?? { x: s.x, z: s.z, h: s.h + 1.5 }, p = scene.project(a.x, a.z, a.h);
+    const own = scene.anchor(s), over = !own && !!scene.catTop && !walker.moving && walker.pos.node === s.id;
+    const a = own ?? (over ? { x: walker.x, z: walker.z, h: walker.h + scene.catTop } : { x: s.x, z: s.z, h: s.h + 1.5 }), p = scene.project(a.x, a.z, a.h);
     if (!p) { b.style.visibility = 'hidden'; continue; }
     b.style.visibility = 'visible';
-    b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`;
+    b.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, ${over ? -100 : -50}%)`;
+    b.classList?.toggle('over-cat', over);
+    flags.push({ el: b, s, x: p.x, y: p.y });
     if (scene.style?.declutter) crowd.push({ el: b, s, x: p.x, y: p.y });
   }
+  lay?.(flags, { view: { w: stopsEl.clientWidth, h: stopsEl.clientHeight }, whole: !!scene.overview, pointed, own: !!scene.style?.declutter });
   if (crowd.length) scene.style?.declutter?.(crowd);
 }
 
@@ -70,6 +80,7 @@ export function createWalkMap(deps) {
   const lockMode = deps.locks?.(); // the ?maplocks= trial, read once for this map's life (card.js does the work)
   let cards = /** @type {typeof import('./card.js') | null} */ (null); // the picture card and what the flags learn (card.js)
   let fetching = false;
+  let hovered = /** @type {string | null} */ (null); // the place the mouse is on
 
   const walker = createWalker({ model, reduced, onArrive: (node) => { loop.invalidate(); const id = wanted ? null : stopOfNode(node); wanted = null; if (id) showCard(id); } }); // (a place she was sent to has its card up already)
   /** ?maplocks=hidden: a shut place comes into view as she nears it (asked every frame, like every extra). */
@@ -111,6 +122,7 @@ export function createWalkMap(deps) {
     root.classList.toggle('has-card', !!cardId);
     root.classList.toggle('has-list', listOpen);
     drawBar();
+    loop.invalidate(); // (the place with a card is named on the whole map)
   }
   function showCard(/** @type {string} */ id) {
     if (!model.stops.some((s) => s.id === id)) return;
@@ -149,7 +161,7 @@ export function createWalkMap(deps) {
   }
 
   // ---- the picture --------------------------------------------------------------------------------------------------
-  function positionStops() { if (scene) { placeStops(scene, model.stops, stopsEl); features.placed(scene.project); } }
+  function positionStops() { if (scene) { placeStops(scene, model.stops, stopsEl, { walker, pointed: hovered ?? cardId, lay: cards?.layNames }); features.placed(scene.project); } }
   function makeScene() {
     if (scene || sceneFailed) return;
     try {
@@ -216,6 +228,13 @@ export function createWalkMap(deps) {
     if (t.hasAttribute('data-wwm-whole')) { closeCard(); scene?.setOverview(!scene.overview); scene?.follow(walker.x, walker.z, walker.h); drawBar(); loop.invalidate(); return; }
     if (t.hasAttribute('data-wwm-show')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-show')); setList(false); visit(id); }
   });
+  const hover = (/** @type {Event} */ ev) => { // (a mouse only: a finger's tap must not move the names under it)
+    if (/** @type {PointerEvent} */ (ev).pointerType !== 'mouse') return;
+    const id = ev.type === 'pointerout' ? null : /** @type {Element | null} */ (ev.target)?.closest?.('[data-wwm-stop]')?.getAttribute('data-wwm-stop') ?? null;
+    if (id !== hovered) { hovered = id; loop.invalidate(); }
+  };
+  stopsEl.addEventListener('pointerover', hover);
+  stopsEl.addEventListener('pointerout', hover);
   // ---- the controller ----------------------------------------------------------------------------------------------
   const api = {
     root,
