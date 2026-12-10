@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fight flow (?flow=1)</title>
+<title>Fight flow (the play-fight dance)</title>
 <!-- The play-fight dance, one home fight: the real controller (game/clanfight.js), flow UI, touch buttons, cats, poses
-     and fight camera, over a plain field with a stand-in intruder. Params: touch=0 (keyboard hints), reduced=1, couch=1 (a second cat: the tag-team), board=1 (the Board's far row).
+     and fight camera, over a plain field with a stand-in intruder. Params: touch=0 (keyboard hints), reduced=1, couch=1 (a second cat: the tag-team), board=1 (the Board's edge tray and far row), buttons=1 (Settings "Fights: Buttons", the panel).
      More shots: team (one kid has guessed wrong), pulse ("Show buttons", the right button pulses).
      ?rank=warrior: the combo. Shots combo | combo-win | combo-miss (needs rank) and carry; --tour fight films a whole fight.
      window.__shot(name), taken in this order from one fight each time:
@@ -25,7 +25,8 @@
   import { animateCat } from '/src/cat/animator.js';
   import { clanCast } from '/src/clancast.js';
   import { createClanFight } from '/src/game/clanfight.js';
-  import { createFlowFightUi } from '/src/ui/flowfightui.js';
+  import { createFightUiFor } from '/src/ui/flowfightui.js';
+  import { createEdgeTray } from '/src/board/tray.js';
   import { createTouchUI } from '/src/ui/touchui.js';
   import { createFightCam } from '/src/fightcam.js';
   import { coop } from '/src/coopseam.js';
@@ -35,7 +36,7 @@
   const reducedMotion = q.get('reduced') === '1';
   const board = q.get('board') === '1';
   const rank = q.get('rank') || null; // 'apprentice' | 'warrior': the combo
-  coop.two = q.get('couch') === '1';
+  coop.two = coop.mate = q.get('couch') === '1';
   if (touch) document.body.classList.add('touch-mode');
   const canvas = document.getElementById('gl');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -50,6 +51,11 @@
   const hud = document.getElementById('hud');
   const touchUi = createTouchUI(hud, { onMove() {}, onOrbit() {}, onAction() {} });
   touchUi.setVisible(touch);
+  if (board) {
+    await import('/src/board/board.css');
+    document.documentElement.classList.add('board', 'tv');
+    createEdgeTray({ wrap: hud.querySelector('.touch-ui') });
+  }
 
   const mine = buildCat('tabby');
   const member = clanCast('moor')[3];
@@ -76,7 +82,7 @@
     camera.position.set(1.4, 1.5, 3.4); camera.lookAt(0.8, 0.35, 0);
     s = { cat: mine, reducedMotion, ground: null };
     cam = createFightCam({ reducedMotion, lookY: 0.45 });
-    ui = createFlowFightUi(hud, { onMove: (m) => fight.answer(m), onFight: () => fight.startFight(), player, camera, board });
+    ui = createFightUiFor(hud, { buttons: q.get('buttons') === '1', onMove: (m) => fight.answer(m), onFight: () => fight.startFight(), player, camera, board });
     fight = createClanFight({
       intruders, ui, audio: { hiss() {}, pounceWhoosh() {}, landThump() {} }, fx: { burst() {}, slash() {} },
       hud: { toast() {} }, log: { awardOnce() {} }, areaId: 'woods', walkStamp: 'flow-pics', playerId: 'p', reducedMotion, player,

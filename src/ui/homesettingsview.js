@@ -60,6 +60,10 @@ export function createHomeSettingsView(ctx) {
           ${settingsSwitchHtml('set-show-tips', s.showTips !== false, tutorialLine('settings.tips'))}
           ${settingsSwitchHtml('set-zoom-buttons', !!s.zoomButtons, 'Zoom buttons on screen')}
           <label class="settings-row settings-quality">
+            <span class="settings-label">Fights</span>
+            <select id="set-fights"><option>Dance</option><option${s.fightButtons ? ' selected' : ''}>Buttons</option></select>
+          </label>
+          <label class="settings-row settings-quality">
             <span class="settings-label">Holiday decorations</span>
             <select id="set-holiday">${['auto', 'christmas', 'hanukkah', 'off'].map((v) => `<option value="${v}"${s.holidayDecor === v ? ' selected' : ''}>${v === 'auto' ? 'Automatic' : v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select>
           </label>

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ready } from './bvh.js';
 
 // 'Nothing pokes out of the back' (body refinement Task 1's method,
 // baseline.md): each limb vertex with |x| <= its leg's hip |x|, lowered onto
@@ -25,6 +26,7 @@ const REACH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export function pokes(cat, isFolded = () => false, { reach = 0 } = {}) {
   cat.updateMatrixWorld(true);
   const { body, legs } = cat.userData.parts;
+  ready(body); // the same hits as three's own raycast (test/bvhraycast.test.js), far fewer triangles tried
   const out = { folded: -Infinity, standing: -Infinity };
   // Only a vertex over the torso's footprint, and above its lowest point, can
   // poke out of its top (a shortcut: the rays are the cost).
