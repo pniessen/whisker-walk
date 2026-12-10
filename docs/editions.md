@@ -9,12 +9,12 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 21 | 0 |
-| ios | 0 | 18 | 0 |
-| android | 0 | 18 | 0 |
-| board | 0 | 18 | 0 |
-| family | 0 | 21 | 0 |
-| swift | 33 | 0 | 4 |
+| web | 0 | 22 | 0 |
+| ios | 0 | 19 | 0 |
+| android | 0 | 19 | 0 |
+| board | 0 | 19 | 0 |
+| family | 0 | 22 | 0 |
+| swift | 34 | 0 | 4 |
 
 ## All entries
 
@@ -66,7 +66,8 @@ Status: on | off | flag (off by default, behind a switch; ios/android have no ad
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | monthly-events | ?monthly (off; ?monthly=1 turns it on, ?monthly=2027-02 pins a month) | flag | flag | flag | flag | flag | missing |
 | park-nestday | ?nestday (off; builders and playtests only) | flag | flag | flag | flag | flag | na |
-| map-style | ?mapstyle (diorama; ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
+| map-list-first | ?maplist (off; ?maplist=first turns it on for that page) | flag | flag | flag | flag | flag | missing |
+| map-style | ?mapstyle (diorama; the Settings row "Map style" or ?mapstyle=board picks the board style) | on | on | on | on | on | missing |
 | den-upstairs | ?upstairs (off; ?upstairs=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | bonus-moonflower | ?teasel ?moonday (off) | flag | flag | flag | flag | flag | missing |
 | bonus-roundup | ?roundup ?roundupday (off; ?roundup=1 turns it on; ?roundupday=1 makes every Farm walk a new day (builders and playtests only)) | flag | flag | flag | flag | flag | missing |
