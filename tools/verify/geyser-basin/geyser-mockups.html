@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Geyser Basin mock-ups (flat paintings, not the game's renderer)</title>
+<style>
+ body{margin:0;background:#fff;font:14px sans-serif}
+ .shot{display:none;width:960px;height:720px}
+ .shot.on{display:block}
+ svg{width:960px;height:720px;display:block}
+ text{font-family:sans-serif}
+</style>
+<div id="s"></div>
+<script>
+const W = 960, H = 720;
+const BOARD = '#a9763f', RAIL = '#7b4f28';
+const sky = (a, b, id) => `<defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="${W}" height="460" fill="url(#g${id})"/>`;
+const steam = (x, y, s = 1, o = 0.55) => [0, 1, 2, 3].map((i) => `<ellipse cx="${x + Math.sin(i * 2) * 14 * s}" cy="${y - i * 26 * s}" rx="${(22 + i * 9) * s}" ry="${(15 + i * 5) * s}" fill="#fff" opacity="${o - i * 0.1}"/>`).join('');
+const cat = (x, y, k = 1, c = '#c8883e') => `<g transform="translate(${x},${y}) scale(${k})"><ellipse cx="0" cy="-16" rx="22" ry="14" fill="${c}"/><circle cx="20" cy="-26" r="11" fill="${c}"/><path d="M13 -34 l3 -11 l6 8z M22 -34 l6 -10 l3 11z" fill="${c}"/><path d="M-22 -18 q-24 -6 -26 -28" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="-14" y="-6" width="5" height="12" fill="${c}"/><rect x="10" y="-6" width="5" height="12" fill="${c}"/></g>`;
+const pool = (cx, cy, rx, ry) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#e8d9a0"/><ellipse cx="${cx}" cy="${cy}" rx="${rx * 0.86}" ry="${ry * 0.86}" fill="#f0a340"/><ellipse cx="${cx}" cy="${cy}" rx="${rx * 0.66}" ry="${ry * 0.66}" fill="#7fd0c8"/><ellipse cx="${cx}" cy="${cy}" rx="${rx * 0.36}" ry="${ry * 0.36}" fill="#2f8fb8"/>`;
+const label = (x, y, t, c = '#222') => `<text x="${x}" y="${y}" font-size="15" fill="${c}">${t}</text>`;
+const posts = (y, h) => Array.from({ length: 13 }, (_, i) => `<rect x="${i * 76 + 10}" y="${y}" width="10" height="${h}" fill="${RAIL}"/>`).join('');
+const scenes = {};
+
+{ // 1: top-down layout, 96 x 84 m at 8 px a metre
+  const m = 8, ox = 96, oy = 24, X = (x) => ox + x * m, Y = (y) => oy + y * m;
+  const vents = [[14, 28], [28, 24], [40, 32], [58, 20], [88, 62], [10, 50]];
+  scenes.layout = `<svg viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#f4f1ea"/><rect x="${ox}" y="${oy}" width="768" height="672" fill="#d9cfb4"/>
+ ${pool(X(22), Y(60), 7 * m, 5 * m)}${pool(X(40), Y(66), 5 * m, 4 * m)}${pool(X(30), Y(46), 4 * m, 3 * m)}${pool(X(64), Y(60), 6 * m, 4.5 * m)}${pool(X(52), Y(44), 3.5 * m, 2.6 * m)}
+ <ellipse cx="${X(76)}" cy="${Y(30)}" rx="${7 * m}" ry="${5 * m}" fill="#e8dcc0"/><ellipse cx="${X(76)}" cy="${Y(30)}" rx="${3.5 * m}" ry="${2.6 * m}" fill="#9aa2a6"/><circle cx="${X(76)}" cy="${Y(30)}" r="12" fill="#6e7a80"/>
+ ${vents.map((v) => `<circle cx="${X(v[0])}" cy="${Y(v[1])}" r="9" fill="#bfae86"/><circle cx="${X(v[0])}" cy="${Y(v[1])}" r="4" fill="#fff"/>`).join('')}
+ ${[[48, 12], [18, 74]].map((v) => `<ellipse cx="${X(v[0])}" cy="${Y(v[1])}" rx="30" ry="20" fill="#8a6a50"/><circle cx="${X(v[0]) + 6}" cy="${Y(v[1]) - 3}" r="5" fill="#b08c6c"/>`).join('')}
+ <path d="M${X(10)} ${Y(78)} H${X(26)} V${Y(52)} H${X(46)} V${Y(36)} H${X(30)} V${Y(18)} H${X(58)} V${Y(24)} H${X(70)}" fill="none" stroke="${BOARD}" stroke-width="${2.2 * m}" stroke-linejoin="round"/>
+ <path d="M${X(46)} ${Y(52)} H${X(70)} V${Y(66)} H${X(88)} V${Y(62)}" fill="none" stroke="${BOARD}" stroke-width="${2.2 * m}" stroke-linejoin="round"/>
+ <path d="M${X(58)} ${Y(24)} V${Y(40)} H${X(52)} V${Y(44)}" fill="none" stroke="${BOARD}" stroke-width="${2.2 * m}"/>
+ <rect x="${X(68)}" y="${Y(12)}" width="${16 * m}" height="${8 * m}" rx="6" fill="${RAIL}"/><rect x="${X(68) + 8}" y="${Y(12) + 8}" width="${16 * m - 16}" height="${8 * m - 16}" fill="#c9915a"/>
+ <rect x="${X(4)}" y="${Y(74)}" width="${8 * m}" height="${6 * m}" fill="#6f8f5a"/>
+ ${label(X(4), Y(73), 'Start: ranger hut + map sign')}${label(X(66), Y(11), 'Viewing deck')}${label(X(66), Y(37), 'Big geyser (cone)')}
+ ${label(X(14), Y(67), 'Rainbow pool')}${label(X(42), Y(9), 'Mud pots (plop)', '#5a3b27')}${label(X(64), Y(70), 'Hot pools')}${label(X(2), Y(44), 'small vents (6): white dots', '#555')}
+ <rect x="${ox}" y="${oy}" width="768" height="672" fill="none" stroke="#333" stroke-width="2"/>
+ <text x="${ox}" y="${oy + 692}" font-size="14" fill="#333">96 x 84 m (the Reef's size), 8 px = 1 m, north up. Boardwalk 2.2 m wide (brown). A flat painting, not the game's renderer.</text></svg>`;
+}
+
+scenes.vent = `<svg viewBox="0 0 ${W} ${H}">${sky('#bfe0ee', '#f6efe0', 1)}
+ <path d="M0 400 Q200 360 400 395 T960 380 V720 H0z" fill="#d8ccb0"/><path d="M0 470 Q300 440 600 470 T960 450 V720 H0z" fill="#cdbf9e"/>
+ ${[300, 520, 760].map((x, i) => `<ellipse cx="${x}" cy="${430 + i * 8}" rx="46" ry="12" fill="#b9a982"/><ellipse cx="${x}" cy="${428 + i * 8}" rx="22" ry="6" fill="#6b6256"/>${steam(x, 420 + i * 8, 1 + i * 0.2, 0.6 - i * 0.1)}`).join('')}
+ <path d="M-20 720 L180 560 H820 L1000 720z" fill="${BOARD}"/>
+ ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<line x1="${-20 + i * 170}" y1="720" x2="${180 + i * 100}" y2="560" stroke="${RAIL}" stroke-width="3" opacity=".5"/>`).join('')}
+ <rect x="175" y="500" width="650" height="10" fill="${RAIL}"/>${[190, 350, 510, 670, 810].map((x) => `<rect x="${x}" y="500" width="10" height="64" fill="${RAIL}"/>`).join('')}
+ <circle cx="880" cy="110" r="40" fill="#fff6c8"/>
+ <rect x="60" y="500" width="130" height="86" rx="8" fill="#fff" stroke="${RAIL}" stroke-width="4"/><circle cx="90" cy="535" r="8" fill="#7fd0c8"/><circle cx="118" cy="535" r="8" fill="#7fd0c8"/><circle cx="146" cy="535" r="12" fill="#f0a340"/><text x="80" y="570" font-size="13">rhythm sign</text>
+ ${cat(560, 650, 2.4)}
+ ${label(20, 34, 'Sketch 2: a small vent puffs on its own beat (every 6 to 9 s). A sign beside it draws the rhythm as dots.')}${label(20, 58, 'Judge: is it clear where to stand, and does the steam look soft and warm?')}</svg>`;
+
+scenes.mud = `<svg viewBox="0 0 ${W} ${H}">${sky('#e7d6b8', '#f2ead6', 2)}
+ <path d="M0 360 Q300 300 600 350 T960 330 V720 H0z" fill="#cdbf9e"/>
+ <ellipse cx="480" cy="420" rx="300" ry="64" fill="#e2d4b0"/><ellipse cx="480" cy="424" rx="258" ry="50" fill="#8c6a4a"/>
+ ${[[390, 420], [470, 432], [560, 418], [520, 445]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="${26 - i * 3}" ry="9" fill="#a6805c"/><ellipse cx="${x}" cy="${y - 8}" rx="${14 - i * 2}" ry="${16 - i * 2}" fill="#b08c6c"/><ellipse cx="${x + i * 3}" cy="${y - 24}" rx="12" ry="5" fill="#fff" opacity="0.7"/>`).join('')}
+ <text x="470" y="330" font-size="34" fill="#5a3b27" text-anchor="middle">plop!</text>
+ <rect x="0" y="560" width="960" height="160" fill="${BOARD}"/><rect x="0" y="520" width="960" height="12" fill="${RAIL}"/>${posts(520, 42)}<rect x="0" y="548" width="960" height="8" fill="${RAIL}"/>
+ ${cat(300, 640, 2.6)}${cat(660, 640, 2.2, '#8c8c92')}
+ ${label(20, 34, 'Sketch 3: the mud pots, seen over a rail. Bubbles go "plop" and a soft ring spreads.')}${label(20, 58, 'Judge: the rail is always between the cat and the mud; does it read as funny and friendly?')}</svg>`;
+
+scenes.pool = `<svg viewBox="0 0 ${W} ${H}">${sky('#a9d8ee', '#f4efe2', 3)}
+ <path d="M0 330 Q250 300 520 332 T960 320 V720 H0z" fill="#d6c9a6"/>
+ <ellipse cx="480" cy="450" rx="430" ry="150" fill="#ecdca4"/><ellipse cx="480" cy="452" rx="380" ry="128" fill="#f0a340"/><ellipse cx="480" cy="455" rx="320" ry="106" fill="#e8d055"/><ellipse cx="480" cy="458" rx="250" ry="82" fill="#7fd0c8"/><ellipse cx="480" cy="462" rx="150" ry="48" fill="#2f8fb8"/>
+ ${steam(430, 420, 1.2, 0.5)}${steam(600, 430, 1, 0.4)}
+ <path d="M70 560 Q480 640 890 560" stroke="${RAIL}" stroke-width="8" fill="none"/>${[100, 250, 400, 560, 720, 860].map((x) => `<rect x="${x}" y="565" width="9" height="46" fill="${RAIL}"/>`).join('')}
+ <path d="M70 600 Q480 690 890 600 V720 H70z" fill="${BOARD}"/>
+ <ellipse cx="190" cy="500" rx="80" ry="24" fill="#a8e0d4" stroke="#fff" stroke-width="3"/><text x="190" y="545" font-size="14" text-anchor="middle" fill="#245">warm shelf (paw deep)</text>
+ ${cat(190, 505, 1.3)}${cat(480, 665, 2.6)}
+ ${label(20, 34, 'Sketch 4: the rainbow pool. Rings of colour: rim, gold, green, blue. A paw-deep warm shelf on one edge; the rest is behind a rail.')}${label(20, 58, 'Judge: do the colour rings look special, and is the rail friendly rather than a "keep out" fence?')}</svg>`;
+
+scenes.geyser = `<svg viewBox="0 0 ${W} ${H}">${sky('#8fcbe8', '#f6efe2', 4)}
+ <path d="M0 410 Q300 380 560 405 T960 395 V720 H0z" fill="#d6c9a6"/>
+ <path d="M380 410 L470 300 L560 410z" fill="#b9a982"/><ellipse cx="470" cy="402" rx="90" ry="14" fill="#a99870"/>
+ <path d="M440 400 C430 250 420 120 470 20 C520 120 510 250 500 400z" fill="#fff" opacity=".92"/>
+ ${[[420, 140], [520, 120], [455, 60], [500, 80], [430, 230], [515, 230]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="60" ry="42" fill="#fff" opacity=".7"/>`).join('')}
+ <rect x="0" y="520" width="960" height="200" fill="${BOARD}"/><rect x="0" y="470" width="960" height="12" fill="${RAIL}"/>${posts(470, 52)}<rect x="0" y="500" width="960" height="8" fill="${RAIL}"/>
+ <rect x="40" y="560" width="190" height="90" rx="10" fill="${RAIL}"/><rect x="48" y="568" width="174" height="74" rx="8" fill="#fff"/>
+ ${[0, 1, 2, 3, 4, 5].map((i) => `<circle cx="${70 + i * 26}" cy="600" r="${i < 4 ? 7 : 11}" fill="${i < 4 ? '#7fd0c8' : '#f0a340'}"/>`).join('')}<text x="58" y="632" font-size="13" fill="#333">timetable: 4 puffs, then big</text>
+ ${cat(420, 650, 2.6)}${cat(540, 660, 2.2, '#444')}${cat(660, 650, 2.2, '#e8e0d0')}
+ ${label(20, 34, 'Sketch 5: the viewing deck. The big geyser rises slowly over about 6 s, hangs, and settles. The cats on the deck cheer.')}${label(20, 58, 'Judge: is the column tall enough to be the star without filling a phone screen?')}</svg>`;
+
+scenes.loop = `<svg viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#fbf7ee"/>
+ ${label(40, 50, "Sketch 6: the loop in one picture (\"the geyser's timetable\")")}
+ ${[['1 Start at the ranger hut', 'Read the map sign.', '#6f8f5a', 40], ['2 Watch the vents', 'Each puffs on its own beat.', '#7fd0c8', 270], ['3 Stand on a plate', 'Paw plate matches the beat.', '#f0a340', 500], ['4 All plates lit', 'The big geyser is called.', '#e8d055', 730]].map(([t, u, c, x]) => `<rect x="${x}" y="110" width="190" height="130" rx="14" fill="${c}"/><text x="${x + 10}" y="145" font-size="15" fill="#222">${t}</text><text x="${x + 10}" y="175" font-size="13" fill="#222">${u}</text>`).join('')}
+ <rect x="40" y="300" width="880" height="150" rx="14" fill="#c8e4f2"/>
+ <text x="60" y="340" font-size="16" fill="#123">5 Walk the short boardwalk to the viewing deck (no timer: the geyser waits for her).</text>
+ <text x="60" y="375" font-size="16" fill="#123">6 The geyser goes. Everyone on the deck cheers. A paw and the walk's "Basin watcher" line.</text>
+ <text x="60" y="410" font-size="16" fill="#123">7 The basin settles; it runs again whenever she likes. Nothing to fail, nothing to fetch.</text>
+ <text x="40" y="500" font-size="15" fill="#444">Waiting longer only brings the same puff round again (each vent loops every 6 to 9 s).</text></svg>`;
+
+const host = document.getElementById('s');
+for (const k in scenes) {
+  const d = document.createElement('div');
+  d.className = 'shot';
+  d.id = 's-' + k;
+  d.innerHTML = scenes[k];
+  host.appendChild(d);
+}
+window.__shot = (n) => { document.querySelectorAll('.shot').forEach((e) => e.classList.toggle('on', e.id === 's-' + n)); return n; };
+window.__ready = true;
+</script>

@@ -80,7 +80,7 @@ export interface WalkSession {
   // The cat's pose, timers and lifts (game/avatar.js, interactions.js, clanfight.js)
   ofWalk?: () => unknown; swim?: number; glimpseHold?: boolean; idleTime?: number; boxTime?: number; perchHold?: unknown; pounceTime?: number; pounceCooldown?: number;
   climbT?: number; leapArc?: { dx: number; dy: number; dz: number; apex?: number } | null; leaping?: boolean; drawOff?: unknown; landTime?: number; stepPhase?: number; stretchTime?: number; sniffTime?: number; autoSniffAt?: number;
-  rest?: { kind: string; t: number } | null; slopeTilt?: { pitch: number; roll: number };
+  rest?: { kind: string; t: number } | null; slopeTilt?: { pitch: number; roll: number }; rideTilt?: { pitch: number; roll: number } | null;
   lookAt?: unknown; notice?: { at: unknown; until: number; kind: string } | null; autoTrot?: { to: unknown; left: number } | null; cueAsk?: (() => void) | null; cuePin?: { x: number; z: number; place: string | null; still?: boolean } | null;
   fight?: unknown; fightPose?: unknown; fightLift?: number; hopLift?: number; fightPitch?: number; fightRoll?: number; fightGait?: number;
   // Clan, farm and crossing state

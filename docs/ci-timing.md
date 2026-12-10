@@ -3,27 +3,23 @@
 ## Cost table re-measured (2026-12-10)
 
 CI runs 8 test shards. The table in `test/heavy.js` dates from 2026-11-29 (the four-shard days) and no longer matched the
-suite. It is now built from the per-file times vitest prints in CI's own logs: the median over ten green `ci.yml` runs of
-2026-12-10 (1262 files, about 5100 worker-seconds of tests per run).
+suite. It is now built from the per-file times vitest prints in CI's own logs: the median over eight green `ci.yml` runs of
+2026-12-10, all after the test-diet speed-ups (about 1240-1270 files and 4200-4750 worker-seconds of tests per run).
 
-- `HEAVY_COST`: files over about 15 s on a runner (75, was 70). `test:quick` leaves these out and they start first.
-- `MID_COST` (new): files from about 5 to 15 s (178). Dealing only; `test:quick` still runs them.
-- `LIGHT_COST`: 1 (was 2). The other 1009 files average 0.55 units of test time, plus loading.
-- Units: CI seconds x 0.787, so `gorge.test.js` stays the 82 that `test/heavy.test.js` pins. Only proportions matter.
+- `HEAVY_COST`: files over about 15 s on a runner (71, was 68). `test:quick` leaves these out and they start first.
+- `MID_COST` (new): files from about 4 to 15 s (181). Dealing only; `test:quick` still runs them.
+- `LIGHT_COST`: 1 (was 2). The other files average 0.58 units of test time, plus loading.
+- Units: CI seconds x 0.863, so `gorge.test.js` stays the 31 that `test/heavy.test.js` pins. Only proportions matter.
 
 ### Predicted shard sums (worker-seconds of test time)
 
 | timings used | table | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | spread (max-min) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| median of the ten runs | old | 746 | 686 | 739 | 602 | 655 | 569 | 535 | 570 | 211 (33%) |
-| median of the ten runs | new | 640 | 636 | 660 | 647 | 623 | 632 | 635 | 629 | 38 (6%) |
-| run 48555675199, not used to build it | old | 660 | 656 | 704 | 596 | 557 | 567 | 525 | 540 | 179 (30%) |
-| run 48555675199, not used to build it | new | 617 | 568 | 583 | 621 | 614 | 597 | 608 | 597 | 53 (9%) |
-| run 48555559725, not used to build it | old | 879 | 649 | 730 | 701 | 716 | 599 | 541 | 676 | 339 (49%) |
-| run 48555559725, not used to build it | new | 695 | 682 | 727 | 754 | 647 | 643 | 684 | 660 | 112 (16%) |
+| median of the eight runs | old (rescaled by hand) | 622 | 630 | 585 | 622 | 438 | 586 | 439 | 633 | 195 (34%) |
+| median of the eight runs | new | 579 | 555 | 589 | 564 | 567 | 562 | 563 | 575 | 34 (6%) |
 
-A single run is noisier than the median (one runner can be much slower than another), so expect real shards to differ by
-more than the predicted 6%. A runner runs several files at once, so wall time is a fraction of these sums.
+The new table is scored on the runs it was built from, and one runner can be much slower than another, so expect real
+shards to differ by more than 6%. A runner runs several files at once, so wall time is a fraction of these sums.
 
 With only the files over 15 s costed, the predicted spread stayed at 16-20%, which is why `MID_COST` exists.
 
@@ -31,7 +27,7 @@ With only the files over 15 s costed, the predicted spread stayed at 16-20%, whi
 
 Take the median per file from several green runs' logs (`gh run view <id> --log`; the lines are
 `✓ test/x.test.js (N tests) 1234ms`), or use one `npx vitest run --reporter=json --outputFile=vt.json`. Express the times as a
-`vitest --reporter=json` report, scaled so `gorge.test.js` is 82 s, and run `node scripts/heavycost.mjs report.json 12`
+`vitest --reporter=json` report, scaled so `gorge.test.js` is 31 s, and run `node scripts/heavycost.mjs report.json 12`
 (`HEAVY_COST`), then with `3` and drop the rows already above (`MID_COST`).
 
 ---
