@@ -19,13 +19,13 @@ export const TOY_BUILDERS = Object.freeze({
     if (look === 'wand') {
       p.box(-0.25, 0.04, RUG, RUG + 0.012, -0.008, 0.008, 'brown', ['y-']);
       for (const [look2, a, z] of /** @type {[string, number, number][]} */ ([['red', 0.5, 0.04], ['white', -0.1, 0.06]])) {
-        p.prim(new THREE.BoxGeometry(0.12, 0.004, 0.03), look2, 0.15, RUG + 0.004, z, (g) => g.rotateY(a)); // the feather
+        p.prim(new THREE.PlaneGeometry(0.12, 0.03), look2, 0.15, RUG + 0.006, z, (g) => { g.rotateX(-Math.PI / 2); g.rotateY(a); }); // the feather, one face up
       }
       return;
     }
     p.prim(new THREE.SphereGeometry(0.05, 5, 3), 'tan', 0, RUG + 0.03, 0, (g) => g.scale(1.35, 0.7, 0.9));
     for (const s of [-1, 1]) p.box(0.035, 0.055, RUG + 0.056, RUG + 0.076, s * 0.03 - 0.008, s * 0.03 + 0.008, 'rose', ['y-']); // the ears
-    p.prim(new THREE.BoxGeometry(0.16, 0.008, 0.008), 'rose', -0.13, RUG + 0.006, 0.012, (g) => g.rotateY(0.3)); // the tail
+    p.prim(new THREE.PlaneGeometry(0.16, 0.008), 'rose', -0.13, RUG + 0.01, 0.012, (g) => { g.rotateX(-Math.PI / 2); g.rotateY(0.3); }); // the tail
   },
 
   // a post wrapped in sisal rope on a carpeted base, with a carpeted top
@@ -62,6 +62,6 @@ export const TOY_BUILDERS = Object.freeze({
   armwear(/** @type {Brush} */ p, /** @type {Fixture} */ { w, d }) {
     const x = -w / 2 + 0.03, zTop = d / 2 - 0.12;
     for (let i = 0; i < 3; i++) {
-      p.prim(new THREE.BoxGeometry(0.008, 0.17 - 0.015 * i, 0.012), i % 2 ? 'tan' : 'white', x - 0.003, 0.52 - 0.006 * i, zTop - 0.05 * i, (g) => g.rotateX((i % 2 ? 1 : -1) * (0.08 + 0.06 * i)));
+      p.prim(new THREE.PlaneGeometry(0.012, 0.17 - 0.015 * i), i % 2 ? 'tan' : 'white', x - 0.007, 0.52 - 0.006 * i, zTop - 0.05 * i, (g) => { g.rotateY(-Math.PI / 2); g.rotateX((i % 2 ? 1 : -1) * (0.08 + 0.06 * i)); }); // one face, outward
     }
   },});
