@@ -17,6 +17,7 @@
   garden: false, // the Secret Garden (behind the den's flap) is a solo place for now
   upstairs: false, playroom: false, // the den's Upstairs (?upstairs=1): solo places, like the garden
   hollow: false, // a dev-switch world (?hollow=1, src/devworlds.js): a solo place
+  bonebrook: false, // a dev-switch world (?bonebrook=1, src/devworlds.js): a solo place
 };
 
 export const coopReady = (/** @type {string} */ areaId) => COOP_READY[areaId] === true;
