@@ -14,12 +14,13 @@
 //
 // No text is saved. A save without the key reads as {}.
 import { PLACE_STORIES } from './list.js';
+import { RESERVED_PLACE_IDS } from '../reservedplaces.js';
 
 /** @typedef {import('../types/placestory.js').PlaceStoryRecord} PlaceStoryRecord */
 /** @typedef {import('../types/placestory.js').PlaceStories} PlaceStories */
 /** @typedef {import('../types/placestory.js').PlaceStoryChange} PlaceStoryChange */
 
-export const STORY_PLACE_IDS = Object.freeze(['neighborhood', 'park', 'seaside', 'docks', 'farm', 'market', 'greenhouse', 'house', 'fair', 'lighthouse', 'roofs', 'longdry', 'mochi']); // longdry: the clan territories' one story (longdry/rules.js); mochi: Mochi Grows Up (mochi/index.js), on by default (?mochi=0 turns it off)
+export const STORY_PLACE_IDS = Object.freeze(['neighborhood', 'park', 'seaside', 'docks', 'farm', 'market', 'greenhouse', 'house', 'fair', 'lighthouse', 'roofs', 'longdry', 'mochi', 'snowville', ...RESERVED_PLACE_IDS]); // snowville: Pocket and the Snow (snowville/index.js, behind ?pocket=1); longdry: the clan territories' one story (longdry/rules.js); mochi: Mochi Grows Up (mochi/index.js), on by default (?mochi=0 turns it off)
 export const LIMITS = Object.freeze({ step: 99, bits: 0x3fffffff, best: 999999, time: 3600000, slot: 255, bests: 4, slots: 8 });
 
 export const whole = (/** @type {unknown} */ v, /** @type {number} */ hi) => (Number.isInteger(v) && Number(v) > 0 ? Math.min(Number(v), hi) : 0);

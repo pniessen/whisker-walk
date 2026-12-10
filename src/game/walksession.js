@@ -11,6 +11,8 @@ import { mulberry32 } from '../rng.js';
 import { createEnemyWalkLog } from '../enemies.js';
 
 // Build the walk's session object (game/session.js), with every getter and callback that reads this walk's locals.
+/** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
+/** @param {W['ambient']} ambient @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['areaLife']} areaLife @param {W['balloons']} balloons @param {W['cameFrom']} cameFrom @param {W['camera']} camera @param {W['campMarker']} campMarker @param {W['carry']} carry @param {W['cat']} cat @param {W['clanCats']} clanCats @param {W['collectibleMeshes']} collectibleMeshes @param {W['colonyWalk']} colonyWalk @param {W['countsDusk']} countsDusk @param {W['createClouds']} createClouds @param {W['createFx']} createFx @param {W['critters']} critters @param {W['decals']} decals @param {W['denCats']} denCats @param {W['dressing']} dressing @param {W['duskActive']} duskActive @param {W['duskLawn']} duskLawn @param {W['duskMode']} duskMode @param {W['equipped']} equipped @param {W['eveningLook']} eveningLook @param {W['fairLive']} fairLive @param {W['farm']} farm @param {W['fish']} fish @param {W['gates']} gates @param {W['gifts']} gifts @param {W['goals']} goals @param {W['grass']} grass @param {W['ground']} ground @param {W['holdGoals']} holdGoals @param {W['indoor']} indoor @param {W['knockables']} knockables @param {W['lesson']} lesson @param {W['market']} market @param {W['paws']} paws @param {W['playerMarks']} playerMarks @param {W['pushThroughs']} pushThroughs @param {W['quest']} quest @param {W['questGiver']} questGiver @param {W['questObject']} questObject @param {W['reducedMotion']} reducedMotion @param {W['remotes']} remotes @param {W['rests']} rests @param {W['resume']} resume @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['scent']} scent @param {W['secrets']} secrets @param {W['shadows']} shadows @param {W['soloSeed']} soloSeed @param {W['splash']} splash @param {W['state']} state @param {W['strayCats']} strayCats @param {W['tier']} tier @param {W['tippables']} tippables @param {W['toy']} toy @param {W['toyGhost']} toyGhost @param {W['traversalLive']} traversalLive @param {W['walkStamp']} walkStamp @param {W['waterDress']} waterDress @param {W['weather']} weather @param {W['wind']} wind @param {W['yarnSpot']} yarnSpot @returns {[W['session']]} */
 export function buildSession(ambient, areaData, areaId, areaLife, balloons, cameFrom, camera, campMarker, carry, cat, clanCats, collectibleMeshes, colonyWalk, countsDusk, createClouds, createFx, critters, decals, denCats, dressing, duskActive, duskLawn, duskMode, equipped, eveningLook, fairLive, farm, fish, gates, gifts, goals, grass, ground, holdGoals, indoor, knockables, lesson, market, paws, playerMarks, pushThroughs, quest, questGiver, questObject, reducedMotion, remotes, rests, resume, roomSeed, scene, scent, secrets, shadows, soloSeed, splash, state, strayCats, tier, tippables, toy, toyGhost, traversalLive, walkStamp, waterDress, weather, wind, yarnSpot,) {
   const session = createSession({
     scene, areaData, ground, cat, critters, strayCats, remotes, collectibleMeshes, duskMode,
@@ -22,7 +24,7 @@ export function buildSession(ambient, areaData, areaId, areaLife, balloons, came
     clanCats,
     campMarker,
     // Border posts for the corner map: null in the den and in Legacy.
-    postMarkers: dressing ? postsFor(areaId).map(({ x, z, faces }) => ({ x, z, faces })) : null,
+    postMarkers: dressing ? postsFor(areaId).map((/** @type {ReturnType<typeof postsFor>[number]} */ { x, z, faces }) => ({ x, z, faces })) : null,
     // World map step 3: the gates (or NO_GATES), the gate she came in by
     // (walkOn sets it), and no walk-on under way yet.
     gates,
@@ -68,7 +70,7 @@ export function buildSession(ambient, areaData, areaId, areaLife, balloons, came
     wasZooming: false,
     goals: holdGoals ? null : goals,
     lesson,
-    startPoints: state.points,
+    startPoints: state.points, startLifetime: state.lifetimePoints, // (the summary counts paws earned: lifetimePoints only grows when they are)
     discoveryCount: 0,
     catsGreeted: 0,
     rankTitle: rankFor(state.lifetimePoints).title,

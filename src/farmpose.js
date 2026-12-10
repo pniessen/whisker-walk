@@ -13,7 +13,7 @@ import { COW_RIG, HEN_RIG, LID_OPEN } from './farmmodels.js';
 
 // A goat is drawn this much bigger than modelled (farmanimals.js's SIZE.farmgoat).
 export const GOAT_SIZE = 1.25;
-// How the models are jointed and how far they may turn (test/farmlife.test.js
+// How the models are jointed and how far they may turn (test/farm.contract.test.js
 // holds each): a cow's stride and the swing of her legs, how far round a head
 // turns to look, where a goat's and a dog's legs hang from.
 export const COW_STRIDE = 1.5;     // metres a grown cow walks in one round of her four feet

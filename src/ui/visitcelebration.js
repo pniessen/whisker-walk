@@ -9,7 +9,7 @@
 // injected so a test can drive it. It never touches progression or the save:
 // wearing / granting is the caller's job via onOpen / onWear / onClose.
 
-import { escapeHtml } from '../game/util.js';
+import { escapeHtml } from '../game/util.js'; import { deco } from '../cues.js';
 import { confettiCount } from '../visits.js';
 import { note } from '../diagnostics.js';
 
@@ -22,7 +22,7 @@ const C_CYCLE_HOLD_MS = 6000; // long enough to read and tap "Wear it"
 const A_REVEAL_HOLD_MS = 4000;
 const A_CYCLE_HOLD_MS = 6000;
 
-const CONFETTI_COLORS = ['#ff8fb1', '#f2c14e', '#7ee2a0', '#7fc4ff', '#c79bff', '#ffffff'];
+const CONFETTI_COLORS = ['#ff8fb1', deco('#f2c14e', '#ff8a3d'), '#7ee2a0', '#7fc4ff', '#c79bff', '#ffffff'];
 
 // 1st, 2nd, 3rd, 4th ... 11th, 12th, 13th, 21st, 101st, 111th.
 export function ordinal(n) {

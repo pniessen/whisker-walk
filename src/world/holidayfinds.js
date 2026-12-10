@@ -32,10 +32,19 @@ const TWINKLE_FULL_AT = 12.5;
 const TWINKLE_LIFT = 0.6;
 export const WALK_KEY = 'holiday-find'; // the walk log: one Christmas or Hanukkah find counted this walk
 export const WINTER_WALK_KEY = 'holiday-find-winter'; // and one snow-star, counted apart
-const takenKey = (id) => `hf:${id}`;
+const takenKey = (/** @type {string} */ id) => `hf:${id}`;
+
+// The shared cap (calendar spec D6c): however many holidays are open on a day, a walk offers `cap` finds at most, taken from the open
+// holidays in turn (the shown one first). `open` is the holiday ids in that order; returns the id each find belongs to. With one open
+// holiday both finds are its own, with two one each, as the live Christmas and Hanukkah plan does. Winter Lights' snow-star is on top.
+/** @type {(open: readonly string[], cap?: number) => string[]} */
+export function shareFindCap(open, cap = FINDS_A_WALK) {
+  const ids = [...new Set(open)].filter((id) => id !== 'winter');
+  return ids.length ? Array.from({ length: cap }, (_, n) => ids[n % ids.length]) : [];
+}
 
 // Is Winter Lights on for the snow-star? Its window is open and the Settings choice is not Off (whichever holiday is chosen).
-const winterOpen = (pick, now) => pick !== 'off' && activeHolidays(now).includes('winter');
+const winterOpen = (/** @type {string} */ pick, /** @type {Date | undefined} */ now) => pick !== 'off' && activeHolidays(now).includes('winter');
 
 // planHolidayFinds({ areaId, set, winter, seed, ... }) -> [{ id, kind, holiday, x, z }]: up to two for Christmas and Hanukkah (`set`,
 // decorSet's) and one snow-star when `winter`; none in the den, on the guided first walk, in a place with no spots or with no usable
@@ -50,11 +59,11 @@ export function planHolidayFinds({ areaId, set, winter = false, seed, isDen = fa
   const i = Math.floor(r() * list.length);
   const j = (i + 1 + Math.floor(r() * (list.length - 1))) % list.length;
   const roll = r();
-  const wants = [];
+  const wants = /** @type {string[]} */ ([]);
   if (christmas) wants.push('ornament');
   if (hanukkah) wants.push(roll < 0.5 ? 'dreidel' : 'gelt');
   if (wants.length === 1) wants.push(wants[0] === 'ornament' ? 'ornament' : wants[0] === 'dreidel' ? 'gelt' : 'dreidel');
-  const find = (id, kind, [x, z]) => ({ id, kind, holiday: HOLIDAY_FIND_KINDS[kind], x, z });
+  const find = (/** @type {string} */ id, /** @type {keyof typeof HOLIDAY_FIND_KINDS | string} */ kind, /** @type {number[]} */ [x, z]) => ({ id, kind, holiday: /** @type {Record<string, string>} */ (HOLIDAY_FIND_KINDS)[kind], x, z });
   const out = wants.length ? [i, j].slice(0, FINDS_A_WALK).map((at, n) => find(`hf-${areaId}-${at}`, wants[n], list[at])) : [];
   const stars = winter && Object.hasOwn(starSpots, areaId) ? starSpots[areaId] : null;
   if (stars?.length) {
@@ -66,7 +75,7 @@ export function planHolidayFinds({ areaId, set, winter = false, seed, isDen = fa
 
 // A snow-star about 0.5 across, standing upright: three crossed bars (six arms, a snowflake: no Star of David, D18) with a bead at each
 // end and a soft centre, in ice blues that glow.
-function snowstar(kit) {
+function snowstar(/** @type {ReturnType<typeof KIT.makeKit>} */ kit) {
   const F = kit.at(0, 0, 0, 0, 1);
   for (const turn of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
     F.box(0.5, 0.06, 0.05, 0, 0.12, 0, 0x74bcff, { tilt: turn, glow: true });
@@ -80,16 +89,16 @@ const WINTER_NAMES = Object.freeze({
   lanterncharm: () => phrase('wear.lanterncharm.name'), snowcap: () => phrase('wear.snowcap.name'),
   lightscarf: () => phrase('wear.lightscarf.name'), startopper: () => phrase('wear.startopper.name'),
 });
-const winterName = (id) => (typeof id === 'string' && Object.hasOwn(WINTER_NAMES, id) ? WINTER_NAMES[id]() : '');
+const winterName = (/** @type {unknown} */ id) => (typeof id === 'string' && Object.hasOwn(WINTER_NAMES, id) ? /** @type {Record<string, () => string>} */ (WINTER_NAMES)[id]() : '');
 
 const ORNAMENT_COLOURS = [0xc23a3a, 0x2f7a4a, 0x2f5fa8, 0xb48ad8];
 
 // createHolidayFinds(scene, { plan, ground, reducedMotion, onNear }) -> { finds, update(dt, t, frame), arrive(arrival, ctx), restore(log), dispose() }
 //   frame { x, z, pawsY, camera, remotes, busy }, the same object found outfits use; update returns the arrival { find, by, petName }
 //   (one object, reused) or null.
-export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reducedMotion = false, onNear = () => {} } = /** @type {any} */ ({})) {
+export function createHolidayFinds(/** @type {import('three').Scene} */ scene, { plan, ground = { y: () => 0 }, reducedMotion = false, onNear = () => {} } = /** @type {any} */ ({})) {
   const THREE = /** @type {typeof import('three')} */ (KIT.three());
-  const finds = [];
+  const finds = /** @type {import('../types/festivalfinds.js').HolidayFindEntry[]} */ ([]);
   KIT.withLocalUuids(`holiday-finds-${plan[0]?.id ?? 'none'}`, () => {
     for (const p of plan) {
       const kit = KIT.makeKit();
@@ -112,20 +121,21 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
       finds.push({ ...p, worldY, group, twinkle, taken: false, armed: true });
     }
   });
-  const arrival = { find: null, by: 'me', petName: null };
+  const arrival = { find: /** @type {import('../types/festivalfinds.js').HolidayFindEntry | null} */ (null), by: 'me', petName: /** @type {string | null | undefined} */ (null) };
 
-  function take(f) {
+  function take(/** @type {import('../types/festivalfinds.js').HolidayFindEntry} */ f) {
     if (f.taken) return;
     f.taken = true;
     scene.remove(f.group);
-    f.group.traverse((o) => {
+    f.group.traverse((/** @type {import('three').Object3D} */ o0) => {
+      const o = /** @type {import('three').Mesh<import('three').BufferGeometry, import('three').Material>} */ (o0);
       if (!o.isMesh) return;
       o.geometry.dispose();
       o.material.dispose();
     });
   }
 
-  function update(dt, t, frame) {
+  function update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {import('../types/festivalfinds.js').FindFrame} */ frame) {
     for (const f of finds) {
       if (f.taken) continue;
       const dist = Math.hypot(frame.x - f.x, frame.z - f.z);
@@ -154,7 +164,7 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
     }
     return null;
   }
-  function arrive(f, by, petName) {
+  function arrive(/** @type {import('../types/festivalfinds.js').HolidayFindEntry} */ f, /** @type {string} */ by, /** @type {string | null | undefined} */ petName) {
     arrival.find = f;
     arrival.by = by;
     arrival.petName = petName;
@@ -163,13 +173,13 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
 
   // The find is kept: it leaves the ground, one counts for the walk, and she is told (no paws). Returns true when it wrote to the save
   // or the walk (the caller notes the walk).
-  function handle(a, { progression, log, hud, audio, fx, cat, now = new Date() }) {
+  function handle(/** @type {{ find: import('../types/festivalfinds.js').HolidayFindEntry | null, by: string, petName: string | null }} */ a, /** @type {{ progression: ReturnType<typeof import('../progression.js').createProgression>, log: import('../types/festivalfinds.js').FindLog, hud: import('../types/festivalfinds.js').FindHud, audio?: import('../types/festivalfinds.js').FestivalSounds, fx?: { burst?: (at: unknown, colour: number, n: number) => void }, cat?: { position?: unknown }, now?: Date }} */ { progression, log, hud, audio, fx, cat, now = new Date() }) {
     const f = a.find;
     if (!f || f.taken || log.count(takenKey(f.id)) > 0) return false;
     take(f);
     log.mark(takenKey(f.id));
     fx?.burst?.(cat?.position, 0xf2c14e, 12);
-    if (f.kind === MONTHLY_KIND) return handleMonthly(f, null, { progression, log, hud, audio, by: a.by, petName: a.petName });
+    if (f.kind === MONTHLY_KIND) return handleMonthly(/** @type {{ n: number, look: string, monthly?: string }} */ (/** @type {unknown} */ (f)), null, { progression, log, hud, audio, by: a.by, petName: a.petName });
     const walkKey = f.holiday === 'winter' ? WINTER_WALK_KEY : WALK_KEY;
     const first = log.count(walkKey) === 0;
     log.mark(walkKey);
@@ -179,7 +189,7 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
     let line;
     if (!first) line = phrase('holiday.find.again');
     else {
-      const r = progression.recordHolidayFind(f.holiday, now);
+      const r = progression.recordHolidayFind(/** @type {string} */ (f.holiday), now);
       if (!r) return true;
       if (r.earned) {
         audio?.fanfare?.();
@@ -194,14 +204,14 @@ export function createHolidayFinds(scene, { plan, ground = { y: () => 0 }, reduc
   }
 
   // A walk picked up again: what was kept is not on the ground.
-  function restore(log) { for (const f of finds) if (log.count(takenKey(f.id)) > 0) take(f); }
+  function restore(/** @type {import('../types/festivalfinds.js').FindLog} */ log) { for (const f of finds) if (log.count(takenKey(f.id)) > 0) take(f); }
   function dispose() { for (const f of finds) take(f); }
   return { finds, update, handle, restore, dispose };
 }
 
 // holidayFinds(scene, { areaId, pick, seed, now, ... }) -> the walk's finds, or null when it has none (outside a window, Off, no
 // spots, the den, the guided first walk).
-export function holidayFinds(scene, { areaId, pick = 'auto', seed, now = new Date(), isDen = false, lessonKind = null, ground, reducedMotion = false, onNear, owned = [], monthly = null } = /** @type {any} */ ({})) {
+export function holidayFinds(/** @type {import('three').Scene} */ scene, { areaId, pick = 'auto', seed, now = new Date(), isDen = false, lessonKind = null, ground, reducedMotion = false, onNear, owned = [], monthly = null } = /** @type {any} */ ({})) {
   const plan = [...planHolidayFinds({ areaId, set: decorSet(pick, now), winter: winterOpen(pick, now), seed, isDen, lessonKind }), ...planMonthlyFinds({ areaId, owned, monthly, isDen, lessonKind, now })];
   // `intro`: the monthly hunt's card, shown once on arrival (walkstart.js sends it as the arrival line); '' when there is no hunt.
   return plan.length ? Object.assign(createHolidayFinds(scene, { plan, ground, reducedMotion, onNear }), { intro: monthlyIntro(plan) || null }) : null;

@@ -10,8 +10,16 @@ import { buildRings } from '../fx.js';
 import { crystalBall, colourPosts } from '../props.js';
 import { phrase, THREE } from '../tools.js';
 import { STAND, TELLER, MIDWAY_LOOK, DROP, BOX, HEAR_RUN, POSTS, POST_COLOURS, TUNE_ORDER } from './fairdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').WalkTarget} WalkTarget */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
+/** @typedef {import('../../types/jobs.js').StepHandle} StepHandle */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const dist = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // ---- the ball without its stand -----------------------------------------------------------------------------------------------
 // The shared crystal ball with the stand taken off, its middle at the returned group's origin.
@@ -34,7 +42,7 @@ export function looseBall(scale = 1) {
 // ---- the fortune teller ----------------------------------------------------------------------------------------------------------
 const TELLER_DRESS = { sex: 'f', height: 1.75, top: { kind: 'tshirt', color: 0x7a3fb0 }, bottom: { kind: 'trousers', color: 0x2a2350 } };
 // The world's crystal ball hides while she is in a job, so the stand is empty; the face the fair shows in it is moved to a layer no camera draws (the fair's own show would turn `visible` on again).
-function makeTeller(actorCtx, opts = {}) {
+function makeTeller(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {import('../../types/jobs.js').PlaceActorOpts} */ ({})) {
   const base = createPersonActor(actorCtx, { kind: 'adult', at: opts.at, yaw: opts.yaw ?? 0, dress: TELLER_DRESS });
   const scene = actorCtx?.scene ?? null;
   base.group.name = 'fair-teller-actor';
@@ -56,10 +64,10 @@ function makeTeller(actorCtx, opts = {}) {
     ...base,
     group: base.group,
     showBall: show,
-    act(a) { if (a === 'look') { mode = 'peer'; turn = 0; } else if (a === 'show' || a === 'call') { mode = 'wait'; wave = 0; } else base.act(a); },
-    lookAt(p) { if (mode !== 'peer') base.lookAt(p); },
+    act(/** @type {string} */ a) { if (a === 'look') { mode = 'peer'; turn = 0; } else if (a === 'show' || a === 'call') { mode = 'wait'; wave = 0; } else base.act(a); },
+    lookAt(/** @type {JobPoint} */ p) { if (mode !== 'peer') base.lookAt(p); },
     call() { mode = 'wait'; wave = 0; },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       base.update(dt);
       if (!ball || !face) hide();
@@ -82,14 +90,14 @@ function makeTeller(actorCtx, opts = {}) {
 
 // ---- the rolling ball ------------------------------------------------------------------------------------------------------------
 const BALL_R = 0.3;
-function makeBall(actorCtx, opts = {}, k) {
+function makeBall(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {import('../../types/jobs.js').PlaceActorOpts} */ ({}), /** @type {JobKit} */ k) {
   const ball = looseBall(2);
   const group = new THREE.Group();
   group.name = 'fair-rolling-ball';
   group.userData.noMerge = true;
   group.add(ball);
   const at = opts.at ?? { x: 0, z: 0 };
-  const groundAt = (x, z) => actorCtx?.groundY?.(x, z) ?? 0;
+  const groundAt = (/** @type {number} */ x, /** @type {number} */ z) => actorCtx?.groundY?.(x, z) ?? 0;
   group.position.set(at.x, groundAt(at.x, at.z), at.z);
   ball.position.y = BALL_R;
   actorCtx?.scene?.add(group);
@@ -97,9 +105,9 @@ function makeBall(actorCtx, opts = {}, k) {
   const reduced = !!actorCtx?.reducedMotion;
   return {
     group, voice: 'chime',
-    walkTo(p) { group.position.x = p.x; group.position.z = p.z; },
+    walkTo(/** @type {WalkTarget} */ p) { group.position.x = p.x; group.position.z = p.z; },
     lookAt() {}, faceTo() {}, sit() {}, call() {}, act() {},
-    update(dt) {
+    update(/** @type {number} */ dt) {
       const d = Math.hypot(group.position.x - last.x, group.position.z - last.z);
       last = { x: group.position.x, z: group.position.z };
       group.position.y = groundAt(group.position.x, group.position.z);
@@ -117,8 +125,10 @@ function makeBall(actorCtx, opts = {}, k) {
 
 // The carry step: the ball she caught is the thing to carry, lying where she caught it. The step's itemAt is this walk's own copy (the recipe's resolve), so the item,
 // the help ladder and the sparkle all point at the same spot. The item mesh is the ball itself, named a crystal ball.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; step: import('../../types/jobs.js').JobStep; }} BallItemState */
+/** @type {import('../../types/jobs.js').StepFx<BallItemState>} */
 const ballItem = {
-  enter(k, step) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) {
     const ball = k.cast?.actors?.get('ball') ?? null;
     const at = ball?.group?.position;
     if (at && Number.isFinite(at.x)) { step.itemAt.x = at.x; step.itemAt.z = at.z; }
@@ -126,7 +136,7 @@ const ballItem = {
     const items = k.session.carry?.items;
     if (items?.addHidden && !items.list?.some((it) => it.id === step.item)) {
       const mesh = looseBall(1.4);
-      const made = items.addHidden({ id: step.item, kind: step.itemKind, x: step.itemAt.x, z: step.itemAt.z, label: phrase('fair.job.fortune.item'), mesh });
+      const made = items.addHidden({ id: /** @type {string} */ (step.item), kind: step.itemKind, x: step.itemAt.x, z: step.itemAt.z, label: phrase('fair.job.fortune.item'), mesh });
       if (made && made.mesh !== mesh) mesh.userData.dispose();
     }
     k.sparkle.show('ball-here', { x: step.itemAt.x, y: 0.3, z: step.itemAt.z });
@@ -137,8 +147,10 @@ const ballItem = {
 };
 
 // A glint that stays on the rolling ball.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; at: { x: number; z: number; } | null; }} BallGlintState */
+/** @type {import('../../types/jobs.js').StepFx<BallGlintState>} */
 const ballGlint = {
-  enter(k) { return { k, at: /** @type {{ x: number, z: number } | null} */ (null) }; },
+  enter(/** @type {JobKit} */ k) { return { k, at: /** @type {{ x: number, z: number } | null} */ (null) }; },
   update(f) { // moved only when the ball has rolled a metre: showing it again starts the twinkle over
     const p = f.k.cast?.actors?.get('ball')?.group?.position;
     if (!p || (f.at && dist(f.at, p) < 1)) return;
@@ -149,35 +161,39 @@ const ballGlint = {
 };
 
 // A pale ring now and then round the empty stand (and, on the way back, bigger: put it here).
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; rings: { emit(): void; update(dt: number): void; dispose(): void; }; }} StandRingState */
+/** @type {import('../../types/jobs.js').StepFx<StandRingState>} */
 const standRing = {
-  enter(k) {
+  enter(/** @type {JobKit} */ k) {
     const rings = buildRings(k.scene, () => ({ x: STAND.x, y: STAND.y, z: STAND.z }), { reduced: k.reduced, lift: 0 });
     k.sparkle.show('stand', { x: STAND.x, y: STAND.y, z: STAND.z });
     return { k, rings };
   },
-  update(f, dt) { f.rings.update(dt); },
+  update(f, /** @type {number} */ dt) { f.rings.update(dt); },
   exit(f) { f.rings.dispose(); f.k.sparkle.hide('stand'); },
 };
 
 // ---- the colour posts ------------------------------------------------------------------------------------------------------------
-function makePost(actorCtx, opts = {}) {
-  const { group, light } = colourPosts([POST_COLOURS[opts.index]]);
+function makePost(/** @type {JobActorCtx} */ actorCtx, opts = /** @type {import('../../types/jobs.js').PlaceActorOpts} */ ({})) {
+  const { group, light } = colourPosts([POST_COLOURS[/** @type {number} */ (opts.index)]]);
   group.scale.setScalar(1.4);
   group.position.set(opts.at.x, actorCtx?.groundY?.(opts.at.x, opts.at.z) ?? 0, opts.at.z);
   actorCtx?.scene?.add(group);
   return {
     group, voice: 'chime',
-    light: (on) => light(0, on),
+    light: (/** @type {boolean} */ on) => light(0, on),
     walkTo() {}, lookAt() {}, faceTo() {}, sit() {}, call() {}, act() {}, update() {},
     dispose() { group.userData.dispose(); },
   };
 }
-const postsOf = (k) => POSTS.map((_, i) => k.cast?.actors?.get(`post${i}`) ?? null);
-const lightOnly = (posts, set) => posts.forEach((p, i) => p?.light(set.has(i)));
+const postsOf = (/** @type {JobKit} */ k) => POSTS.map((_, i) => /** @type {import('../../types/jobs.js').PlacedActor | null} */ (k.cast?.actors?.get(`post${i}`) ?? null));
+const lightOnly = (/** @type {({ light(on: boolean): void } | null)[]} */ posts, /** @type {{ has(i: number): boolean }} */ set) => posts.forEach((p, i) => p?.light(set.has(i)));
 
 // While the order is shown, the post whose turn it is lights; her right touches stay lit; a wrong one darkens them all. (kindslive.js's repeat keeps its state on h.r.)
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; posts: (import('../../types/jobs.js').PlacedActor | null)[]; }} LampsState */
+/** @type {import('../../types/jobs.js').StepFx<LampsState>} */
 const lamps = {
-  enter(k, step, h) { return { k, h, posts: postsOf(k) }; },
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) { return { k, h, posts: postsOf(k) }; },
   update(f) {
     const r = f.h.r;
     if (!r) return;
@@ -191,7 +207,7 @@ const lamps = {
 };
 
 // The music box that has lost its tune: every few seconds it plays three broken notes and wobbles. The world's own box (name 'musicBox') is tilted and put back.
-const wobbler = (k) => {
+const wobbler = (/** @type {JobKit} */ k) => {
   const box = k.scene?.getObjectByName?.('musicBox') ?? null;
   const was = box ? box.rotation.z : 0;
   let t = 0, left = 0, notes = 0;
@@ -199,7 +215,7 @@ const wobbler = (k) => {
   const NOTES = [[0, 'chime'], [0.4, 'chime'], [0.9, 'rattle']];
   return {
     stutter() { if (left <= 0) { left = 1.4; notes = 0; t = 0; } },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (left <= 0) { if (box) box.rotation.z = was; return; }
       left -= dt; t += dt;
       while (notes < NOTES.length && t >= NOTES[notes][0]) { k.cues?.play(NOTES[notes][1], BOX, { loop: false, volume: 0.7 }); notes++; }
@@ -208,23 +224,27 @@ const wobbler = (k) => {
     dispose() { if (box) box.rotation.z = was; },
   };
 };
+/** @typedef {{ w: { stutter(): void; update(dt: number): void; dispose(): void; }; t: number; }} BrokenTuneState */
+/** @type {import('../../types/jobs.js').StepFx<BrokenTuneState>} */
 const brokenTune = {
-  enter(k) { const w = wobbler(k); w.stutter(); return { w, t: 0 }; },
-  update(f, dt) { f.t += dt; if (f.t > 3.2) { f.t = 0; f.w.stutter(); } f.w.update(dt); },
+  enter(/** @type {JobKit} */ k) { const w = wobbler(k); w.stutter(); return { w, t: 0 }; },
+  update(f, /** @type {number} */ dt) { f.t += dt; if (f.t > 3.2) { f.t = 0; f.w.stutter(); } f.w.update(dt); },
   exit(f) { f.w.dispose(); },
 };
 
 // The shy box: while she creeps or walks it waits; running within HEAR_RUN of it, it stutters and the step puts her back (nothing lost). The step's own watcher slot is
 // used (kindslive.js asks `watcherLive.update(dt, cat)` each frame and `watcher.reset()` on a retry), with ears instead of eyes: no cone is drawn.
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; }} ShyBoxState */
+/** @type {import('../../types/jobs.js').StepFx<ShyBoxState>} */
 const shyBox = {
-  enter(k, step, h) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const w = wobbler(k);
-    h.watcher = { reset() {} };
-    h.watcherLive = {
-      update: (dt, cat) => { const seen = !!cat.running && dist(cat, BOX) < HEAR_RUN; if (seen) w.stutter(); w.update(dt); return { seen }; },
+    h.watcher = /** @type {import('../../types/jobs.js').StepHandle['watcher']} */ (/** @type {unknown} */ ({ reset() {} }));
+    h.watcherLive = /** @type {StepHandle['watcherLive']} */ (/** @type {unknown} */ ({
+      update: (/** @type {number} */ dt, /** @type {import('../../types/jobs.js').MoverCat} */ cat) => { const seen = !!cat.running && dist(cat, BOX) < HEAR_RUN; if (seen) w.stutter(); w.update(dt); return { seen }; },
       spotted: () => w.stutter(),
       dispose: () => w.dispose(),
-    };
+    }));
     k.sparkle.show('box-glow', { x: BOX.x, y: 1.4, z: BOX.z });
     return { k };
   },
@@ -234,7 +254,7 @@ const shyBox = {
 
 // ---- the finishes ------------------------------------------------------------------------------------------------------------------
 // The ball is back on the stand (the world's own shows again) and the teller waves; a chime.
-function fortuneEnding(ctx) {
+function fortuneEnding(/** @type {EndingCtx} */ ctx) {
   const { session, cues } = ctx;
   const teller = ctx.cast?.adopt?.('teller') ?? makeTeller(ctx.actorCtx, { at: TELLER });
   session.carry?.items?.take?.('fair-ball');
@@ -243,7 +263,7 @@ function fortuneEnding(ctx) {
   cues?.play('chime', STAND, { loop: false });
   let t = 0, again = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       teller.update(dt);
       teller.showBall(); // (its own update hides the ball while it waits)
@@ -255,14 +275,14 @@ function fortuneEnding(ctx) {
 }
 
 // The tune is back: the posts play the order again, one after another, then all shine together.
-function tuneEnding(ctx) {
+function tuneEnding(/** @type {EndingCtx} */ ctx) {
   const { cues, reduced } = ctx;
   const posts = POSTS.map((p, i) => ctx.cast?.adopt?.(`post${i}`) ?? makePost(ctx.actorCtx, { at: p, index: i }));
   let t = 0, n = 0;
   const all = new Set(posts.map((_, i) => i));
   if (reduced) lightOnly(posts, all);
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (n < TUNE_ORDER.length && t >= n * 0.4) { cues?.play('chime', POSTS[TUNE_ORDER[n]], { loop: false }); if (!reduced) lightOnly(posts, new Set([TUNE_ORDER[n]])); n++; }
       if (t > TUNE_ORDER.length * 0.4 + 0.2) lightOnly(posts, all);
