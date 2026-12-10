@@ -68,6 +68,22 @@ export function holidayWindow(id, y) {
   return null;
 }
 
+// The day each holiday is "on" for the home flair's nearer-holiday rule (spec 2026-12-10-holiday-calendar-design.md, D1): [month, day].
+// Data for ids that may not be listed yet; Winter Lights has none. Lunar's and Diwali's days move: their builds add a row to OWN_DAY_MOVING
+// beside their own date tables (Hanukkah's is its first night).
+export const OWN_DAY_FIXED = Object.freeze({
+  christmas: Object.freeze([12, 25]), valentine: Object.freeze([2, 14]), spring: Object.freeze([3, 20]), summer: Object.freeze([6, 21]),
+  catday: Object.freeze([8, 8]), harvest: Object.freeze([9, 22]), masquerade: Object.freeze([10, 31]), kwanzaa: Object.freeze([12, 26]),
+});
+/** @type {Readonly<Record<string, (y: number) => readonly number[]>>} */
+export const OWN_DAY_MOVING = Object.freeze({ hanukkah: (y) => hanukkahFirstNight(y).slice(1) });
+// Local midnight of the holiday's own day in calendar year `y`, or null when it has none (or is unknown).
+/** @type {(id: string, y: number, moving?: Readonly<Record<string, (y: number) => readonly number[]>>, fixed?: Readonly<Record<string, readonly number[]>>) => number | null} */
+export function holidayOwnDay(id, y, moving = OWN_DAY_MOVING, fixed = OWN_DAY_FIXED) {
+  const row = Object.hasOwn(fixed, id) ? fixed[id] : Object.hasOwn(moving, id) ? moving[id](y) : null;
+  return row ? at(y, row[0], row[1]) : null;
+}
+
 // The first night's [year, month, day] for a calendar year (the table, or the fallback's start).
 export function hanukkahFirstNight(y) {
   const row = HANUKKAH_FIRST_NIGHT[y];

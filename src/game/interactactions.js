@@ -26,6 +26,7 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
   // session/engagement/mode guards, exactly as the keydown handler always was.
   function doMeow() {
     const session = /** @type {PlaySession} */ (getSession());
+    if (session.fair?.trick?.('flip')) return; // on the skateboard the meow button is the kickflip (src/skate/)
     catVoice();
     bus.emit('tip:did', { id: 'call' }); // she knows how to call a cat over
     bus.emit('guide:did', { what: 'meow' }); // the guided walk's guide answers
@@ -240,6 +241,7 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
 
   function doCameraToggle() {
     const session = /** @type {PlaySession} */ (getSession());
+    if (!session.cameraMode && session.fair?.trick?.('spin')) return; // and the camera button the spin
     session.cameraMode = !session.cameraMode;
     hud.setCamera(session.cameraMode);
   }
