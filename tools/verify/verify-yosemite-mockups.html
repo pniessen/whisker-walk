@@ -1,0 +1,324 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Granite Valley mock-ups (design only: flat primitive shapes, not game art)</title>
+<style>
+  html, body { margin: 0; background: #1c2431; overflow: hidden; font: 13px Avenir, system-ui, sans-serif; }
+  canvas { display: block; }
+  .tag { position: fixed; transform: translate(-50%, -50%); background: rgba(255,252,242,.92); color: #2c2a28; padding: 2px 7px; border-radius: 8px; white-space: nowrap; }
+  #title { position: fixed; left: 8px; top: 8px; right: 8px; color: #2c2a28; background: rgba(255,252,242,.92); padding: 5px 10px; border-radius: 8px; width: fit-content; max-width: calc(100% - 36px); }
+  #btn { position: fixed; right: 22px; bottom: 34px; width: 84px; height: 84px; border-radius: 50%; background: rgba(255,252,242,.9); color: #2c2a28; display: none; align-items: center; justify-content: center; text-align: center; }
+  #stick { position: fixed; left: 22px; bottom: 34px; width: 96px; height: 96px; border-radius: 50%; border: 3px solid rgba(255,255,255,.8); display: none; }
+</style>
+<div id="title"></div><div id="stick"></div><div id="btn"></div>
+<!-- For docs/superpowers/specs/2026-12-10-yosemite-design.md. Primitive shapes only: no game code, no network, no assets.
+     Serve with vite (as verify-places.html) and drive with scripts/record-page.mjs: window.__ready, window.__shot(name).
+     Pictures go to tools/verify/yosemite-mockups/ (gitignored). -->
+<script type="module">
+  import * as THREE from 'three';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  document.body.appendChild(renderer.domElement);
+
+  // ---- little shape helpers ------------------------------------------------
+  const mats = new Map();
+  const mat = (c, extra) => {
+    const k = c + JSON.stringify(extra || '');
+    if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...extra }));
+    return mats.get(k);
+  };
+  let into;
+  const add = (geo, c, x, y, z, extra) => {
+    const m = new THREE.Mesh(geo, mat(c, extra));
+    m.position.set(x, y, z);
+    m.castShadow = m.receiveShadow = !extra;
+    into.add(m);
+    return m;
+  };
+  const box = (w, h, d, c, x, y, z, e) => add(new THREE.BoxGeometry(w, h, d), c, x, y, z, e);
+  const cyl = (rt, rb, h, c, x, y, z, n = 10, e) => add(new THREE.CylinderGeometry(rt, rb, h, n), c, x, y, z, e);
+  const cone = (r, h, c, x, y, z, n = 8) => add(new THREE.ConeGeometry(r, h, n), c, x, y, z);
+  const ball = (r, c, x, y, z, sx = 1, sy = 1, sz = 1, e) => { const m = add(new THREE.SphereGeometry(r, 14, 10), c, x, y, z, e); m.scale.set(sx, sy, sz); return m; };
+  const group = (x, y, z, yaw = 0, s = 1) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = yaw; g.scale.setScalar(s); into.add(g); return g; };
+  const within = (g, fn) => { const was = into; into = g; fn(); into = was; return g; };
+  const ribbon = (pts, width, c, y, e) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x0, z0] = pts[i], [x1, z1] = pts[i + 1];
+      const m = box(Math.hypot(x1 - x0, z1 - z0), 0.05, width, c, (x0 + x1) / 2, y, (z0 + z1) / 2, e);
+      m.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+      cyl(width / 2, width / 2, 0.05, c, x1, y, z1, 14, e);
+    }
+  };
+
+  // ---- characters (our own; none of them copies any show) --------------------
+  const cat = (x, y, z, yaw = 0, s = 1) => within(group(x, y, z, yaw, s), () => {
+    ball(0.26, 0xe58a3a, 0, 0.34, 0, 0.85, 0.85, 1.4);
+    ball(0.21, 0xe58a3a, 0, 0.62, 0.36);
+    for (const sx of [-1, 1]) { cone(0.07, 0.16, 0xe58a3a, sx * 0.12, 0.82, 0.36, 4); ball(0.03, 0x24351f, sx * 0.08, 0.66, 0.555); cyl(0.06, 0.06, 0.28, 0xfbe9d0, sx * 0.13, 0.14, 0.22); cyl(0.06, 0.06, 0.28, 0xe58a3a, sx * 0.13, 0.14, -0.24); }
+    ball(0.05, 0xf08a90, 0, 0.58, 0.57);
+    const t = cyl(0.05, 0.07, 0.55, 0xe58a3a, 0, 0.66, -0.46); t.rotation.x = -0.5;
+  });
+  // Bramwell (placeholder name): cinnamon coat, cream bib, a teal knitted scarf and a squashed canvas fishing hat.
+  const bear = (x, y, z, yaw = 0, s = 1, sleeping = false) => within(group(x, y, z, yaw, s), () => {
+    const fur = 0x9a5a30, pale = 0xe8c99a, dark = 0x3a251a;
+    ball(0.85, fur, 0, 1.0, 0, 1, 1.1, 0.95);
+    ball(0.55, pale, 0, 0.92, 0.42, 0.9, 1.05, 0.7);
+    ball(0.55, fur, 0, 2.15, 0.15);
+    ball(0.26, pale, 0, 2.0, 0.62, 1.1, 0.85, 1);
+    ball(0.1, dark, 0, 2.08, 0.9);
+    for (const sx of [-1, 1]) {
+      ball(0.17, fur, sx * 0.4, 2.62, 0.05);
+      ball(0.08, pale, sx * 0.4, 2.62, 0.18);
+      if (sleeping) box(0.17, 0.04, 0.04, dark, sx * 0.2, 2.28, 0.66);
+      else { ball(0.065, dark, sx * 0.2, 2.27, 0.64); const brow = box(0.22, 0.06, 0.06, dark, sx * 0.2, 2.42, 0.62); brow.rotation.z = sx * 0.35; }
+      const arm = cyl(0.2, 0.17, 0.9, fur, sx * 0.82, 1.15, 0.2); arm.rotation.z = sx * 0.55;
+      ball(0.2, dark, sx * 1.07, 0.76, 0.2);
+      ball(0.34, fur, sx * 0.45, 0.28, 0.3, 1, 0.8, 1.35);
+      ball(0.2, dark, sx * 0.45, 0.2, 0.74, 1, 0.7, 0.5);
+    }
+    const scarf = add(new THREE.TorusGeometry(0.46, 0.12, 8, 16), 0x2f8f8a, 0, 1.76, 0.12); scarf.rotation.x = Math.PI / 2;
+    box(0.22, 0.6, 0.1, 0x2f8f8a, 0.25, 1.45, 0.72);
+    cyl(0.62, 0.62, 0.06, 0xb9a97c, 0, 2.62, 0.18, 14); cyl(0.3, 0.4, 0.3, 0xb9a97c, 0, 2.78, 0.14, 12);
+  });
+  // The pikas: round, grey-buff, big round ears, no tail. Told apart by one thing each.
+  const pika = (x, y, z, yaw = 0, s = 1, kind = 0) => within(group(x, y, z, yaw, s), () => {
+    const fur = [0xa89a86, 0xb98f66, 0x8f8a84][kind];
+    ball(0.28, fur, 0, 0.27, 0, 1, 0.95, 1.1);
+    ball(0.18, 0xe6dac4, 0, 0.2, 0.17, 1, 1, 0.8);
+    for (const sx of [-1, 1]) { ball(0.12, fur, sx * 0.18, 0.55, 0.05, 1, 1, 0.4); ball(0.07, 0xd9a99a, sx * 0.18, 0.55, 0.09, 1, 1, 0.3); ball(0.045, 0x1c1712, sx * 0.1, 0.4, 0.28); ball(0.07, 0x5c4a38, sx * 0.14, 0.04, 0.17, 1, 0.6, 1.4); }
+    ball(0.035, 0x5c3a30, 0, 0.32, 0.32);
+    if (kind === 0) { cone(0.12, 0.14, 0x6b4a2a, 0, 0.62, 0.05, 8); }
+    if (kind === 1) { const c = add(new THREE.TorusGeometry(0.2, 0.05, 6, 14), 0xc9403a, 0, 0.2, 0.04); c.rotation.x = Math.PI / 2; }
+    if (kind === 2) { for (let i = 0; i < 5; i++) { const h = cyl(0.012, 0.012, 0.6, 0xd8c15a, -0.1 + i * 0.05, 0.31, 0.33, 4); h.rotation.z = Math.PI / 2 + (i - 2) * 0.14; } }
+  });
+  // The spread: a plain round jar, wooden lid, a cream label with one leaf. No brand, no copied shape.
+  const jar = (x, y, z, s = 1) => within(group(x, y, z, 0, s), () => {
+    cyl(0.28, 0.28, 0.46, 0x5a3320, 0, 0.23, 0, 16); cyl(0.286, 0.286, 0.22, 0xf4ead2, 0, 0.23, 0, 16);
+    ball(0.08, 0x5f8f3f, 0, 0.23, 0.29, 0.7, 1.2, 0.25); cyl(0.24, 0.24, 0.1, 0xb98a52, 0, 0.51, 0, 16);
+  });
+  // The maker's mark (placeholder firm "Bodkin & Sprocket"): a loose coiled spring in a ring.
+  const mark = (x, y, z, s = 1) => within(group(x, y, z, 0, s), () => {
+    add(new THREE.TorusGeometry(0.32, 0.04, 6, 24), 0x2d5d8c, 0, 0, 0);
+    const pts = []; for (let i = 0; i <= 90; i++) { const t = i / 90, a = t * Math.PI * 7; pts.push(new THREE.Vector3(-0.2 + t * 0.4 + 0.05 * Math.cos(a), 0.13 * Math.sin(a), 0.05 * Math.cos(a))); }
+    pts.push(new THREE.Vector3(0.24, 0.2, 0));
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.022, 5), 0x2d5d8c, 0, 0, 0);
+  });
+  const parcel = (x, y, z, s = 1) => within(group(x, y, z, 0, s), () => { box(0.9, 0.7, 0.9, 0xc9a06a, 0, 0.35, 0); box(0.92, 0.06, 0.2, 0x2d5d8c, 0, 0.68, 0); mark(0, 0.36, 0.47, 0.8); });
+  const locker = (x, y, z, yaw = 0, s = 1) => within(group(x, y, z, yaw, s), () => {
+    box(1.7, 1.1, 0.95, 0x6f4a2c, 0, 0.55, 0); box(1.8, 0.1, 1.05, 0x5a3a22, 0, 1.15, 0);
+    box(0.74, 0.86, 0.04, 0x7d5634, -0.4, 0.55, 0.49); box(0.74, 0.86, 0.04, 0x7d5634, 0.4, 0.55, 0.49);
+    box(0.28, 0.1, 0.08, 0xd9d4c8, 0.12, 0.7, 0.53);
+    for (let i = 0; i < 3; i++) box(0.34, 0.03, 0.05, 0x2a1a10, -0.55, 0.18 + i * 0.07, 0.52); // the vent a pika fits through
+    mark(0.5, 0.35, 0.53, 0.5);
+  });
+  const trout = (x, y, z, s = 1, roll = 0) => within(group(x, y, z, 0, s), () => {
+    into.rotation.z = roll;
+    ball(0.2, 0x8fa88a, 0, 0, 0, 1.9, 0.75, 0.55); ball(0.14, 0xe0877a, 0, -0.02, 0.05, 2, 0.4, 0.7); const f = cone(0.14, 0.22, 0x8fa88a, -0.45, 0, 0, 4); f.rotation.z = -Math.PI / 2; ball(0.03, 0x111111, 0.26, 0.05, 0.1);
+  });
+  const deer = (x, z, yaw) => within(group(x, 0, z, yaw), () => {
+    ball(0.45, 0xa9784c, 0, 0.9, 0, 0.8, 0.85, 1.5); cyl(0.13, 0.17, 0.7, 0xa9784c, 0, 1.35, 0.55).rotation.x = 0.5; ball(0.22, 0xa9784c, 0, 1.7, 0.82, 0.8, 0.8, 1.3);
+    for (const sx of [-1, 1]) { ball(0.15, 0xc09a70, sx * 0.22, 1.9, 0.72, 0.5, 1.4, 0.4); for (const sz of [0.45, -0.45]) cyl(0.07, 0.05, 0.8, 0x8d623e, sx * 0.22, 0.4, sz); }
+  });
+  const jay = (x, y, z, s = 1) => within(group(x, y, z, 0, s), () => { ball(0.17, 0x2c5fa8, 0, 0, 0, 1, 1, 1.3); ball(0.12, 0x20242e, 0, 0.15, 0.17); cone(0.07, 0.22, 0x20242e, 0, 0.33, 0.14, 4); const t = box(0.1, 0.04, 0.34, 0x2c5fa8, 0, 0, -0.34); t.rotation.x = 0.3; });
+
+  // ---- the valley (1 unit = 1 m; north is -z) --------------------------------
+  const RIVER = [[18, -23], [13, -12], [4, -4], [-8, 1], [-20, 5], [-34, 7], [-55, 9]];
+  const PATH = [[-43, 27], [-36, 22], [-30, 17], [-24, 13], [-14, 8], [-8, 1], [-8, -10], [-14, -22], [-17, -29]];
+  const EAST = [[-24, 13], [-4, 17], [16, 18], [34, 19], [28, -2], [22, -18]];
+  function valley(dusk) {
+    const scene = new THREE.Scene();
+    into = scene;
+    scene.background = new THREE.Color(dusk ? 0xf1a77c : 0xaed7f0);
+    scene.fog = new THREE.Fog(dusk ? 0xf1a77c : 0xcfe6f4, 120, 330);
+    scene.add(new THREE.HemisphereLight(dusk ? 0xffd2b0 : 0xe8f4ff, dusk ? 0x4a3a50 : 0x7a8a55, dusk ? 1.5 : 1.9));
+    const sun = new THREE.DirectionalLight(dusk ? 0xff9a50 : 0xfff2da, dusk ? 1.6 : 1.8);
+    sun.position.set(dusk ? -70 : -35, dusk ? 25 : 65, 40);
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 1, far: 220 });
+    scene.add(sun);
+    box(400, 1, 400, 0x86b259, 0, -0.5, 0);
+    box(70, 0.04, 34, 0x9cc462, -4, 0.02, 2); // the meadow
+    ribbon(RIVER, 5, 0xd9cba0, 0.06);
+    ribbon(RIVER, 3.8, 0x3f9fc0, 0.09);
+    ribbon(PATH, 1.5, 0xd3b983, 0.12);
+    ribbon(EAST, 1.3, 0xd3b983, 0.11);
+    // log bridge
+    for (const dx of [-0.6, 0, 0.6]) { const l = cyl(0.3, 0.3, 6.4, 0x7a5230, -8 + dx, 0.38, 1, 8); l.rotation.x = Math.PI / 2; }
+    // THE LONG FACE: the sheer wall, in tall slabs
+    const GRAN = dusk ? [0xd89a72, 0xc9855f, 0xe0a67a] : [0xd5d3cc, 0xc4c2ba, 0xe0ddd4];
+    const H = [24, 27, 30, 29, 30, 26, 24, 20];
+    for (let i = 0; i < 8; i++) {
+      const x = -50 + i * 7.6;
+      box(7.7, H[i], 7 + (i % 3), GRAN[i % 3], x, H[i] / 2, -39 + (i % 2) * 0.8);
+      box(7.7, 0.5, 8, 0x6c8f4c, x, H[i] + 0.25, -39 + (i % 2) * 0.8);
+    }
+    // the rim carries on east, lower, behind the falls
+    for (let i = 0; i < 6; i++) { const x = 13 + i * 8.4; box(8.5, 23 - i * 2, 6, GRAN[(i + 1) % 3], x, (23 - i * 2) / 2, -41); }
+    // boulders and talus under the wall (the pikas' home)
+    for (let i = 0; i < 46; i++) {
+      const x = -48 + (i * 11.7) % 44, z = -32.5 + (i * 3.1) % 4.4;
+      const r = 0.45 + (i % 4) * 0.28;
+      add(new THREE.DodecahedronGeometry(r), GRAN[i % 3], x, r * 0.5, z).rotation.set(i, i * 2, 0);
+    }
+    // the ledge-and-crack climb: three ramps with a raised lip, then the lookout at 7 m
+    const ramp = (x0, y0, x1, y1, z) => {
+      const len = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0);
+      for (const [h, d, c, dz, up] of [[0.4, 2.2, 0xb9ac95, 0, 0], [0.26, 0.2, 0x8f6a45, 1.05, 0.3]]) { const m = box(len, h, d, c, (x0 + x1) / 2, (y0 + y1) / 2 + up, z + dz); m.rotation.z = a; }
+    };
+    ramp(-17, 0.1, -9, 2.4, -34); ramp(-9, 2.4, -16, 4.7, -34.1); ramp(-16, 4.7, -6, 7, -34.2);
+    box(2.4, 0.4, 2.4, 0xb9ac95, -9, 2.4, -34); box(2.4, 0.4, 2.4, 0xb9ac95, -16, 4.7, -34.1);
+    box(6, 0.5, 3.4, 0xc7baa2, -3, 7, -34.2);
+    for (let i = 0; i < 7; i++) box(0.12, 0.8, 0.12, 0x6f4a2c, -5.8 + i * 0.93, 7.65, -32.6);
+    box(6, 0.12, 0.14, 0x6f4a2c, -3, 8.05, -32.6);
+    // the waterfall, its pool, spray and a rainbow
+    const water = dusk ? 0xff7a1f : 0xf4fbff;
+    const glow = dusk ? { emissive: 0xd9480a, emissiveIntensity: 0.9 } : { emissive: 0x6a8890 };
+    box(2.6, 23, 0.4, water, 18, 11.5, -37.7, glow);
+    for (let i = 0; i < 4; i++) box(0.35, 22 - i * 2, 0.45, dusk ? 0xffc24a : 0xdcefff, 17 + i * 0.7, 11.6, -37.6, glow);
+    cyl(6, 6, 0.08, 0x3f9fc0, 18, 0.12, -28, 28);
+    for (let i = 0; i < 22; i++) ball(0.5 + (i % 3) * 0.3, dusk ? 0xffc9a0 : 0xffffff, 15.5 + (i * 1.7) % 5.5, 0.5 + (i % 4) * 0.5, -35 + (i % 5) * 0.9, 1, 0.8, 1, { transparent: true, opacity: 0.38, depthWrite: false });
+    [0xe05050, 0xe09a40, 0xe8d84e, 0x58b858, 0x5878d8, 0x8858c8].forEach((c, i) => add(new THREE.TorusGeometry(8 - i * 0.42, 0.2, 6, 40, Math.PI), c, 19, 0.3, -31, { transparent: true, opacity: dusk ? 0.28 : 0.6, depthWrite: false }));
+    // THE SPLIT DOME, far past the east end (never walked): a half dome with its cut face to the west
+    const dome = new THREE.SphereGeometry(30, 20, 12, Math.PI / 2, Math.PI, 0, Math.PI / 2);
+    const dm = add(dome, dusk ? 0xe08a66 : 0xcbc9c3, 98, 14, -34); dm.scale.set(1, 1.35, 0.9);
+    const face = add(new THREE.CircleGeometry(30, 20, 0, Math.PI), dusk ? 0xf4a878 : 0xe4e1d8, 98, 14, -34, { side: THREE.DoubleSide }); face.rotation.y = -Math.PI / 2; face.scale.set(0.9, 1.35, 1);
+    cyl(28, 42, 16, dusk ? 0x7d5a60 : 0x6f8a62, 100, 7, -34, 14);
+    // far ridges all round
+    for (let i = 0; i < 18; i++) cone(18 + (i % 4) * 5, 14 + (i % 5) * 4, dusk ? 0x8a6678 : 0x86a2a8, -150 + i * 19, 3, -92 - (i % 3) * 10, 6);
+    // pines along the edges and the giant-sequoia grove
+    const pine = (x, z, h) => { cyl(0.18, 0.3, h * 0.35, 0x6b4a30, x, h * 0.17, z); cone(h * 0.24, h * 0.55, 0x3f6e45, x, h * 0.5, z); cone(h * 0.18, h * 0.45, 0x4a7c4c, x, h * 0.78, z); };
+    for (let i = 0; i < 80; i++) {
+      const x = -53 + (i * 23.3) % 106, z = i % 2 ? 31 + (i % 5) * 1.6 : -20 + (i * 7.9) % 50;
+      if (i % 2 === 0 && x > -46 && x < 44) continue;
+      if (x < -34 && z > 18 && z < 38) continue;
+      pine(x, z, 4 + (i % 4));
+    }
+    for (const [x, z, s] of [[30, 25, 1], [39, 22, 1.2], [44, 29, 0.9], [34, 31, 1.1], [47, 14, 1], [23, 27, 0.85]]) {
+      cyl(1.0 * s, 1.8 * s, 16 * s, 0xa4532f, x, 8 * s, z, 12);
+      for (let k = 0; k < 4; k++) ball(2.6 * s - k * 0.4 * s, 0x47703c, x + (k % 2) * s, 12 * s + k * 2.2 * s, z, 1.2, 0.7, 1.2);
+    }
+    // the tunnel-view overlook: a raised stone terrace, a rock tunnel mouth behind it
+    box(15, 3, 13, 0xb3a890, -46, 1.5, 29);
+    for (let i = 0; i < 5; i++) box(1.2, 0.6 * (5 - i), 2.4, 0xc4b99f, -38 + i * 1.2, 0.3 * (5 - i), 24.5);
+    for (const [dx, dz] of [[-7.5, -3.6], [-7.5, 3.6]]) box(5, 6, 3.4, GRAN[1], -46 + dx, 6, 29 + dz);
+    box(5.4, 2.8, 11, GRAN[0], -53.5, 10.2, 29);
+    box(0.3, 5.4, 3.8, 0x2b2a30, -55.8, 5.7, 29);
+    for (let i = 0; i < 13; i++) box(0.4, 0.7, 0.8, 0x9a8f78, -39, 3.35, 23.4 + i * 0.95);
+    // camp: Bramwell's nap rock, the food locker, parcels, the pikas' hay
+    ball(1.7, 0xbab4a6, -28, 0.35, 12, 1.4, 0.45, 1);
+    locker(-21, 0, 11, -0.3);
+    parcel(-19, 0, 15); parcel(-19.6, 0.7, 15.1, 0.6);
+    cone(1.5, 2, 0xd8b84e, -31, 1, 9, 10);
+    box(3, 2, 2.6, 0x4f86a8, -33, 1, 19); cone(2.4, 1.2, 0x3e6d8c, -33, 2.6, 19, 4).rotation.y = Math.PI / 4;
+    deer(8, 10, -0.8); deer(12, 7, 2.2);
+    jay(-31, 2.3, 9, 1.2); jay(-39, 3.9, 27, 0.9);
+    ball(0.5, 0xb0793f, 8, 0.4, -19, 1.1, 0.8, 1.5); ball(0.3, 0xb0793f, 8, 0.75, -18.4); // a marmot on a warm rock
+    return scene;
+  }
+
+  // ---- shots ------------------------------------------------------------------
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 800);
+  const title = document.getElementById('title');
+  const tags = [];
+  const tag = (text, x, y, z) => {
+    const v = new THREE.Vector3(x, y, z).project(camera);
+    const el = document.createElement('div');
+    el.className = 'tag'; el.textContent = text;
+    el.style.left = `${(v.x + 1) / 2 * innerWidth}px`; el.style.top = `${(1 - v.y) / 2 * innerHeight}px`;
+    document.body.appendChild(el); tags.push(el);
+  };
+  const look = (fov, p, t) => { camera.fov = fov; camera.up.set(0, 1, 0); camera.position.set(...p); camera.lookAt(...t); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
+
+  const SHOTS = {
+    plan() {
+      const scene = valley(false); scene.fog = null;
+      look(36, [0, 150, 56], [0, 0, 1]);
+      return { scene, title: 'Granite Valley from above: 110 x 76 m (north up)', tags: [
+        ['1 Tunnel overlook (arrive)', -44, 4, 31], ['2 Bramwell\'s camp + food locker', -24, 2, 17], ['3 Falls pool (fishing, float starts)', 20, 1, -22],
+        ['4 Wall lookout, 7 m up', -3, 8, -32], ['the Long Face (30 m wall)', -34, 14, -35], ['Lace Falls (23 m)', 20, 23, -37], ['giant-sequoia grove', 38, 20, 26],
+        ['meadow + river', 4, 1, -2], ['split dome (horizon only) →', 56, 18, -34],
+      ] };
+    },
+    overlook() {
+      const scene = valley(false);
+      cat(-40.2, 3.0, 27.2, 2.1, 1.5);
+      look(70, [-46.5, 6.6, 33.5], [8, 6.5, -20]);
+      return { scene, title: 'Signature view: out of the tunnel, the whole valley at once', tags: [['the split dome', 80, 40, -34], ['the Long Face', -28, 24, -34], ['the falls', 18, 18, -37]] };
+    },
+    lead() {
+      const scene = valley(false);
+      bear(-25.5, 0, 14.5, 0.35, 1);
+      locker(-22.6, 0, 14.4, -0.35, 0.9);
+      pika(-22.9, 1.07, 14.55, -0.3, 1.2, 0); jar(-22.3, 1.07, 14.7, 0.9);
+      pika(-23.7, 0, 16.3, 0.3, 1.3, 1);
+      pika(-27, 0, 16.4, 0.8, 1.3, 2);
+      trout(-26.55, 0.85, 15.35, 1.1, 0.5);
+      cat(-21.4, 0, 16.2, -0.7, 1.2);
+      parcel(-28.3, 0, 13.6, 0.9);
+      look(48, [-23.6, 2.7, 22], [-24.6, 1.3, 14]);
+      return { scene, title: 'The leads: Bramwell, the pikas (Nib, Wick, Tuft) and the spread (placeholder names)', tags: [
+        ['Bramwell: hat + teal scarf', -25.5, 3.35, 14.5], ['Nib (acorn cap) has the jar', -22.7, 2.15, 14.6], ['Wick (red collar)', -23.7, -0.12, 16.6], ['Tuft (hay whiskers) eyes the trout', -27, -0.15, 16.7], ['the cat helps, never eats it', -21.2, 1.4, 16.3],
+      ] };
+    },
+    climb() {
+      const scene = valley(false);
+      cat(-10.6, 6.0, -33.7, 1.75, 2.4);
+      pika(-4.6, 7.25, -33.4, -0.4, 2, 0); pika(-2.2, 7.25, -33.8, -0.2, 2, 1);
+      // the pikas' pulley lift: post, arm, rope and a basket with the jar
+      box(0.25, 3.4, 0.25, 0x7a5230, -0.6, 8.9, -33.4); box(2.2, 0.22, 0.22, 0x7a5230, 0.3, 10.5, -33.4); cyl(0.03, 0.03, 6.4, 0xe8dcb8, 1.25, 7.3, -33.4, 6);
+      cyl(0.55, 0.4, 0.5, 0xa97c46, 1.25, 4.0, -33.4); jar(1.25, 4.1, -33.4, 1.3);
+      mark(-0.6, 8.2, -33.2, 0.9);
+      bear(1.8, 0, -29, -0.3, 1);
+      look(55, [-14, 9.5, -16], [-6, 5.2, -34]);
+      return { scene, title: 'The move: ledge-and-crack climb to the lookout (ramps with a lip, no jumps, no falls)', tags: [['lookout, 7 m', -3, 9.4, -34], ['pika pulley lift carries the jar', 1.4, 5.4, -33], ['Bramwell waits below', 2, 3.5, -29]] };
+    },
+    float() {
+      const scene = valley(false);
+      const raft = group(-1, 0.3, -1.6, -0.55);
+      within(raft, () => { for (let i = -2; i <= 2; i++) { const l = cyl(0.22, 0.22, 3.4, 0x8a5c34, 0, 0, i * 0.44, 8); l.rotation.z = Math.PI / 2; } });
+      cat(0.0, 0.5, -2.3, -2.2, 1.3);
+      pika(-2.0, 0.52, -0.9, 0.4, 1.4, 1);
+      trout(-1.7, 1.15, -0.55, 0.9, 0.4);
+      // a fish basket and a periscope from the parcel (looks the wrong way: at a pika)
+      cyl(0.4, 0.3, 0.5, 0xa97c46, -0.9, 0.75, -1.5);
+      cyl(0.07, 0.07, 1.3, 0x2d5d8c, -1.3, 1.1, -1.7); box(0.5, 0.2, 0.2, 0x2d5d8c, -1.12, 1.76, -1.7);
+      trout(2.6, 1.2, -3.2, 1, 0.9); trout(5, 0.35, -6, 0.9, 0);
+      bear(2.4, 0, 2.6, -2.3, 1);
+      const rod = cyl(0.03, 0.04, 3.2, 0x6f4a2c, 3.0, 2.2, 0.9, 6); rod.rotation.x = -0.9;
+      look(52, [-7.5, 4.2, 6.5], [0.5, 1.2, -4]);
+      return { scene, title: 'The ride: float the meadow river from the falls pool to camp (about 50 m)', tags: [['Wick has pinched a trout', -2, 1.9, -0.7], ['Bramwell fishing from the bank', 2.4, 3.4, 2.6], ['trout jump', 2.6, 1.9, -3.2]] };
+    },
+    dusk() {
+      const scene = valley(true);
+      bear(-1.2, 7.2, -34.4, 0.2, 0.85, true);
+      pika(-4.9, 7.25, -33.2, 0.1, 1.7, 0); jar(-4.2, 7.25, -33.1, 1.1); pika(-3.4, 7.25, -33.1, -0.2, 1.7, 2);
+      cat(1.0, 7.25, -33.2, -0.2, 1.7);
+      trout(1.7, 7.45, -32.9, 0.8);
+      look(55, [-5, 8.8, -22], [4.5, 10, -37]);
+      return { scene, title: 'Postcard moment: the dusk "fire falls" glow, seen from beside the lookout', tags: [['the falls turn orange at sunset', 18, 20, -37], ['nap won, spread shared, a fish for the cat', -2, 5.4, -33]] };
+    },
+    phone() {
+      const scene = valley(false);
+      cat(-22.6, 0, 18.6, Math.PI - 0.2, 1.2);
+      locker(-21, 0, 13.6, -0.15);
+      pika(-21.3, 1.2, 13.7, 0, 1.2, 0); jar(-20.7, 1.2, 13.8, 0.9);
+      bear(-24, 0, 13.6, 0.25, 0.95);
+      look(70, [-22.8, 3.4, 24.2], [-22.8, 2.4, 10]);
+      document.getElementById('btn').style.display = 'flex';
+      document.getElementById('stick').style.display = 'block';
+      document.getElementById('btn').textContent = 'Lift the latch';
+      return { scene, title: 'Phone, 390 x 844: one button', tags: [['Nib got in through the vent', -21.2, 2.3, 13.7], ['his paws cannot work the latch', -23.8, 3.35, 13.6]] };
+    },
+  };
+
+  window.__shot = (name) => {
+    const s = SHOTS[name]();
+    for (const t of tags.splice(0)) t.remove();
+    title.textContent = s.title;
+    renderer.render(s.scene, camera);
+    for (const t of s.tags) tag(...t);
+    return name;
+  };
+  window.__ready = true;
+</script>

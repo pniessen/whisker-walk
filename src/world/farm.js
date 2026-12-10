@@ -11,6 +11,7 @@ import { BARN, BALE, TRACTOR, STAND, SCARECROW, GRAIN_STORE, FARM_COLORS } from 
 import { cutForGates } from '../gateways.js';
 import { farmBeautyParts } from './farmbeauty.js';
 import { addSteps, addNest } from './trialsteps.js';
+import { addDadShow } from './dadshow.js';
 
 // =============================================================================
 // Appletree Farm (docs/superpowers/specs/2026-11-18-farm-design.md), step 1:
@@ -396,6 +397,7 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   scene.add(farmhouse);
   addC(FARMHOUSE_AT.x, FARMHOUSE_AT.z, 3.4);
   scene.add(b.bench(BENCH_AT.x, BENCH_AT.z, EAST));
+  addDadShow(scene, 'painted', [GOAT_STAND_AT.x, 0.85, GOAT_STAND_AT.z + 0.79, 0]); // a painted board on the goats' stand
 
   // --- the goat paddock's rocks ------------------------------------------------------------
   for (const [x, z] of [[GOAT_ROCK_AT.x, GOAT_ROCK_AT.z], [-34.2, -25.4], [-33.6, -28.6], [-27.2, -31.5]]) scene.add(b.rock(x, z));
