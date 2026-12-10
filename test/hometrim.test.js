@@ -2,7 +2,7 @@
 // the one story line (a tap opens the story card); Explore names the place; the map marks places with a story under way (📖) and its
 // card carries the same line; the extras that had crept onto home are gone. Pure renderers; the page itself is in tools/verify/home-trim.html.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { readSource } from './helpers/readsrc.js';
+import { readSource, readHome } from './helpers/readsrc.js';
 import { CATALOG } from '../src/progression.js';
 import { buildDressingModel, renderDressingRoomHtml, renderPlacesSheetHtml } from '../src/ui/dressingroom.js';
 import { renderStartButtonHtml } from '../src/ui/colonypanel.js';
@@ -90,7 +90,7 @@ describe('home: what was taken off', () => {
     for (const kept of ['id="dr-stage"', 'class="dr-strip"', 'data-dr-wardrobe', 'class="dr-wearing"', 'Today’s place', 'data-dr-sheet="places"', 'Change place', '<footer class="dr-dock"']) expect(h).toContain(kept);
   });
   it('the home source has no next-thing row, no visit pill, no rank pill and no Play together button', () => {
-    const src = readSource('src/ui/homebase.js');
+    const src = readHome();
     expect(src).not.toMatch(/nextThingHtml|nextLineHtml|btn-play-together|hb-rank/);
     expect(src).not.toMatch(/\+ visitBadgeHtml\(|\$\{visitBadgeHtml/);
     expect(src).toMatch(/btn-my-den/); // My den stays

@@ -149,15 +149,16 @@ function makeWard(actorCtx, opts, k) {
 // A resumed walk starts at any step: everyone is put where that step needs them.
 const every = (f, key, dt, gap, first = 0.6) => { f[key] = (f[key] ?? first) - dt; if (f[key] > 0) return false; f[key] = gap; return true; };
 function enterMoves(k, step, h) {
-  const f = { k, h, baker: castOf(k, 'baker'), robin: castOf(k, 'robin'), fox: castOf(k, 'fox'), prop: /** @type {import('three').Object3D | null} */ (null), t: 0 };
+  const f = { k, h, baker: castOf(k, 'baker'), robin: castOf(k, 'robin'), fox: castOf(k, 'fox'), prop: /** @type {import('three').Object3D | null} */ (null), t: 0, down: false };
   const i = h.i;
   if (f.robin) {
     if (i === 0) f.robin.placeAt(ROBIN_START);
     const near = (q) => Math.hypot(f.robin.group.position.x - q.x, f.robin.group.position.z - q.z) < 1;
-    if (i === 2 && !near(ROBIN_END)) f.robin.placeAt(ROBIN_END); // (a resumed walk starts her at the lamp: the fox step brings her down from there)
+    if (i === 2 && !near(ROBIN_END) && !near(ROBIN_WATCH)) f.robin.placeAt(ROBIN_END); // (a resumed walk starts her at the lamp: the fox step brings her down from there)
     if (i >= 3 && !near(ROBIN_WATCH)) f.robin.placeAt(ROBIN_WATCH); // (the later steps find her where the fox step left her)
+    if (i === 2 && !near(ROBIN_WATCH)) f.robin.walkTo(ROBIN_WATCH, 4); // the fox step: the robin leaves her lamp and comes down by the brazier (the follow's end may have started it already)
   }
-  if (i === 2) f.robin?.walkTo(ROBIN_WATCH, 4); // the fox step: the robin leaves her lamp and comes down by the brazier
+  if (i >= 2) f.down = true; // the brazier stays bright from the follow's end on
   if (i <= 2) { // the gingerbread cat lies on the snow by her paws until the step that picks it up draws its own
     const m = buildItemMesh('gingerbread');
     if (m) {
@@ -186,9 +187,16 @@ function updateMoves(f, dt, catPos) {
     } else if (i === 1 && robin?.group?.position) baker.lookAt({ x: robin.group.position.x, y: LAMP_TOP, z: robin.group.position.z });
     else if (i === 2) baker.lookAt({ x: FOX_AT.x, y: 0.6, z: FOX_AT.z });
   }
+  if (i === 1 && robin && !f.down && !robin.moving && Math.hypot(robin.group.position.x - ROBIN_END.x, robin.group.position.z - ROBIN_END.z) < 0.3) { // the follow's end: she chirps, flies down toward the brazier and its glow brightens
+    f.down = true; robin.call(); robin.walkTo(ROBIN_WATCH, 4);
+  }
+  if (f.down) {
+    const fl = f.k?.session?.areaData?.jobFlags;
+    if (fl) { const reduced = !!f.k.actorCtx?.reducedMotion; fl.glow = reduced ? 1 : Math.min(1, (fl.glow ?? 0) + dt / 1.5); }
+  }
   if (robin) {
     if (i === 0 && every(f, 'rc', dt, 2.6)) robin.call();
-    if (i === 2 || i === 3) robin.lookAt({ x: FOX_AT.x, z: FOX_AT.z }); // by the brazier she looks at the fox, and says nothing: the only sound is the fox's breath
+    if (i === 2 || i === 3 || (i === 1 && f.down)) robin.lookAt({ x: FOX_AT.x, z: FOX_AT.z }); // by the brazier she looks at the fox, and says nothing: the only sound is the fox's breath
   }
   if (i === 4 && baker && every(f, 'bw', dt, 3.4, 1.2)) baker.call();
   if (f.prop && i >= 3) f.prop.visible = false;

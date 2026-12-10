@@ -3,7 +3,7 @@
 // animals live and are posed) and farmanimals.test.js (their cost, the cow ride, the wired-into-the-game block).
 // Counts are CEILINGS: lower them when a pass saves something, never raise them without the reason in the commit.
 // A new Farm beauty pass adds rows here, not a new test file. The big Farm files (farm, farmjobs, farmsim) stay apart.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync, appendFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -899,4 +899,183 @@ describe('wired into the game', () => {
   });
 });
 
+});
+
+// ---------- Gaffer's Round-up, the Farm's bonus story (src/placestory/farm/; behind ?roundup=1) ----------
+describe("Gaffer's Round-up", async () => {
+  const { walkHarness, areas, fakeDocument } = await import('./helpers/walkharness.js');
+  const { loadPlaceStory, storyRow } = await import('../src/placestory/hook.js');
+  const { PLACE_STORIES } = await import('../src/placestory/list.js');
+  const { placeStoryCard, placeTeaser } = await import('../src/placestory/cards.js');
+  const { storyPagesHtml } = await import('../src/placestory/journalpage.js');
+  const { CATALOG, sanitizeSave } = await import('../src/progression.js');
+  const { setRoundupForced } = await import('../src/roundupflag.js');
+  const R = await import('../src/placestory/farm/rules.js');
+  const Z = await import('../src/placestory/farm/rounds.js');
+  const P = await import('../src/placestory/farm/spots.js');
+  const { running } = await import('../src/placestory/farm/index.js');
+  const { roundupCue } = await import('../src/placestory/farm/cue.js');
+  const { withOffWords, bannedIn } = await import('./helpers/offwords.js');
+  const REC = { step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] };
+  const HD = 1 / 20;
+
+  beforeAll(async () => { setRoundupForced(true); await areas.ensureAll(['farm']); await loadPlaceStory('farm', false); });
+  beforeEach(() => { setRoundupForced(true); R.setRoundupDayForced(true); globalThis.document = fakeDocument(); globalThis.innerWidth = 375; globalThis.innerHeight = 812; });
+  afterEach(() => { delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; R.setRoundupDayForced(null); setRoundupForced(null); });
+
+  const atFarm = (rec) => walkHarness({ save: (p) => { p.setTutorialFirst('done'); p.setArea('farm'); if (rec) p.state.placeStories = { farm: { ...REC, ...rec } }; } });
+  function bot(h) {
+    h.w.startWalk({ areaOverride: 'farm' });
+    const session = h.getSession();
+    const player = session.story.host.walk.player;
+    Object.assign(player, { speed: 0, stalking: false, zooming: false, inWater: false, swimming: false, perchY: 0, inputActive: false, canFloat: false, forward: () => new THREE.Vector3(0, 0, -1), halt() {}, pounce() {} });
+    const prompts = [];
+    const api = createInteractions({ MP: false, pid: 'me', getCloud: () => null, getPsecret: () => null, getSession: () => session, getIsTouch: () => false, snapPhoto() {}, completeBoop() {}, player, progression: h.progression, log: { awardOnce: () => 0, award: () => 0, count: () => 0 }, hud: { setPrompt: (t) => prompts.push(t), toast() {}, setObjective() {}, setBadges() {}, setCamera() {} }, audio: { trill() {}, cluck() {}, chime() {}, purr() {}, pounceWhoosh() {}, landThump() {}, whiskerPing() {} }, catVoice() {}, petNameFor: () => 'x' });
+    session.critters.list.length = 0;
+    session.secrets.list.length = 0;
+    let t = 0;
+    const frames = (secs = HD, speed = 0) => { player.speed = speed; for (let s = 0; s < secs - 1e-9; s += HD) { t += HD; session.story?.update(HD, t, session.cat.position); } };
+    const go = (p, secs = HD, speed = 0, y = 0) => { session.perched = null; session.cat.position.set(p.x, y, p.z); frames(secs, speed); };
+    const press = () => { api.updateInteractions(session); expect(session.prompt?.kind).toBe('story'); api.handleInteract(session); frames(); };
+    const rec = () => h.progression.state.placeStories?.farm ?? REC;
+    return { session, player, frames, go, press, rec, now: () => running.now, end: () => h.w.endWalk() };
+  }
+
+  it('is off by default and has no story, card, page or teaser until ?roundup=1', () => {
+    setRoundupForced(null);
+    expect(storyRow('farm')).toBeNull();
+    expect(placeStoryCard('farm', { placeStories: {} }, true)).toBeNull();
+    expect(placeTeaser('farm', {})).toBeNull();
+    expect(storyPagesHtml({ farm: { ...REC, step: 2 } })).not.toContain('Gaffer');
+    setRoundupForced(true);
+    expect(storyRow('farm')).toBe(PLACE_STORIES.farm);
+    expect(placeStoryCard('farm', { placeStories: {} }, true).lines).toHaveLength(1);
+    expect(storyPagesHtml({ farm: { ...REC, step: 2 } })).toContain('Gaffer');
+  });
+  it('stamps one stage a calendar day, and ?roundupday=1 plays every walk', () => {
+    const rec = (step, day) => ({ step, done: 0, slot: [day] });
+    expect(R.stageDue(rec(0, 0), 107)).toBe(0);
+    expect(R.stageDue(rec(1, 107), 107)).toBe(-1);
+    expect(R.stageDue(rec(1, 106), 107)).toBe(1);
+    expect(R.stageDue(rec(1, 107), 107, true)).toBe(1);
+    expect(R.stageDue(rec(4, 100), 107, true)).toBe(-1);
+    expect(R.stageDue({ ...rec(3, 100), done: 1 }, 107)).toBe(-1);
+    expect([0, 1, 2, 3].map(R.cleanBit)).toEqual([8, 16, 32, 64]);
+    expect([R.homeHens(1), R.homeHens(2), R.homeHens(3), R.homeHens(4)]).toEqual([0, 4, 5, 5]);
+  });
+  it('a hen never hops into the barn, the house, the well, the pond, the bales or the run’s netting, or off the Farm', () => {
+    for (const [x, z] of [[0, -15], [-20, 8], [-6.5, 7], [-29, 32], [4, -10], [-17, -7], [-12.8, -9], [60, 0]]) expect(Z.allowed(x, z)).toBe(false);
+    for (const l of [...P.LOOSE[2], ...P.LOOSE[4], P.LAST_DOWN, ...P.TUFTS]) expect(Z.allowed(l.x, l.z)).toBe(true);
+    expect(Z.hopTo({ x: -6.5, z: 5.7 }, { x: 0, z: 1 }, Z.HOP)).not.toBeNull(); // turned aside from the well
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < 400; i++) {
+      const at = { x: -40 + rnd() * 80, z: -40 + rnd() * 85 };
+      if (!Z.allowed(at.x, at.z)) continue;
+      const a = rnd() * Math.PI * 2;
+      const to = Z.hopTo(at, { x: Math.cos(a), z: Math.sin(a) }, i % 2 ? Z.HOP : Z.FLUTTER);
+      if (to) expect(Z.allowed(to.x, to.z)).toBe(true);
+    }
+  });
+  it('plays four days: the gap, four hens, the hen on the stack, the round-up, then the bell, saved in the Farm’s record', async () => {
+    const h = await atFarm();
+    const b = bot(h);
+    // day 1: carry three tufts of straw to the gap
+    expect(b.now().stageNo).toBe(0);
+    for (let i = 0; i < 3; i++) {
+      b.go(P.TUFTS[i], HD, 0);
+      b.press();
+      b.go(P.GAP, 0.3);
+    }
+    expect(b.rec().step).toBe(1);
+    expect(b.rec().flags & 7).toBe(7);
+    expect(b.rec().slot[0]).toBeGreaterThan(0);
+    b.end();
+    // day 2: herd four hens by walking softly at them from the far side; here the bot hurries them by hand to the gate
+    const day = (stageNo, secs = 400) => {
+      const b2 = bot(h);
+      expect(b2.now().stageNo).toBe(stageNo);
+      return b2;
+    };
+    let b2 = day(1);
+    const herdAll = (bb, n) => {
+      for (let k = 0; k < 4000 && bb.now().stageNo >= 0; k++) {
+        const st = bb.now().stage;
+        const e = st.hens.find((q) => q.state === 'loose');
+        if (!e) { bb.frames(0.5); continue; }
+        // stand 3 m from it on the side away from the gate, softly: it hops toward the gate
+        const dx = P.GATE.x - e.pos.x, dz = P.GATE.z - e.pos.z, m = Math.hypot(dx, dz) || 1;
+        bb.go({ x: e.pos.x - (dx / m) * 3, z: e.pos.z - (dz / m) * 3 }, 0.1, 1);
+      }
+      void n;
+    };
+    herdAll(b2);
+    expect(b2.rec().step).toBe(2);
+    b2.end();
+    // day 3: a cluck from the hay stack; up on the stack she comes down and is herded home
+    b2 = day(2);
+    expect(b2.now().stage.perched).toBe(true);
+    b2.go({ x: P.STACK.x - 0.8, z: P.STACK.z }, 0.2, 0, 1.8);
+    expect(b2.now().stage.perched).toBe(false);
+    herdAll(b2);
+    expect(b2.rec().step).toBe(3);
+    b2.end();
+    // day 4: all five, and the bell
+    b2 = day(3);
+    expect(b2.now().stage.hens).toHaveLength(5);
+    herdAll(b2);
+    expect(b2.rec()).toMatchObject({ step: 4, done: 1 });
+    expect(b2.rec().keeps & 1).toBe(1);
+    expect(b2.rec().flags & R.cleanBit(3)).toBe(R.cleanBit(3)); // (done cleanly: nothing was rushed)
+    expect(h.progression.state.unlocked.accessories).toContain('shepherdsbell');
+    b2.end();
+  }, 120000);
+  it('a rushed hen only flaps a short way, and the stage still ends; the hens drift in on day 4 with no help', async () => {
+    const h = await atFarm({ step: 3, flags: 7, slot: [0] });
+    const b = bot(h);
+    const st = b.now().stage;
+    const e = st.hens[0];
+    const was = { ...e.pos };
+    b.go({ x: e.pos.x - 2, z: e.pos.z }, 0.1, 5); // rushing it
+    expect(b.now().scared).toBe(true);
+    expect(Math.hypot(e.pos.x - was.x, e.pos.z - was.z)).toBeLessThanOrEqual(Z.FLUTTER + 1e-6);
+    b.go({ x: -40, z: 40 }, Z.DRIFT_S + 10);
+    for (let k = 0; k < 200 && b.now()?.stageNo >= 0; k++) b.frames(2);
+    expect(b.rec().step).toBe(4);
+    expect(b.rec().flags & R.cleanBit(3)).toBe(0); // (rushed: not clean, but told all the same)
+    b.end();
+  }, 120000);
+  it('registers one thing to wear and keeps the save as it is: the Farm’s own record, nothing new', () => {
+    expect(PLACE_STORIES.farm.record).toBeUndefined();
+    expect(CATALOG.accessories.shepherdsbell).toMatchObject({ slot: 'collar', story: 'farm', prize: true, price: 0 });
+    expect(sanitizeSave({ version: 4, placeStories: { farm: { keeps: 1 } } }).unlocked.accessories).toContain('shepherdsbell');
+    expect(sanitizeSave({ version: 4, placeStories: { farm: { keeps: 2 } } }).unlocked.accessories).not.toContain('shepherdsbell');
+  });
+  it('speaks only on its card and journal page, in plain words the same in both word sets', () => {
+    const texts = [];
+    for (let step = 0; step <= 4; step++) {
+      const card = placeStoryCard('farm', { placeStories: { farm: { ...REC, step, done: step === 4 ? 1 : 0 } } }, true);
+      if (card) texts.push(card.title, ...card.lines);
+      texts.push(PLACE_STORIES.farm.journal.line({ ...REC, step, done: step === 4 ? 1 : 0 }) ?? '');
+    }
+    withOffWords(() => expect(texts.map((x) => bannedIn(x)).filter(Boolean)).toEqual([]));
+  });
+  it('sits on the journal’s shelf as a book: solid pips for days done, a dashed one for today’s, the keepsake spot', () => {
+    const book = (step, slot0 = 0, keeps = 0) => storyPagesHtml({ farm: { ...REC, step, done: step >= 4 ? 1 : 0, keeps, slot: [slot0, 0, 0, 0, 0, 0, 0, 0] } });
+    const pips = (html) => [...html.matchAll(/story-pip" style="[^"]*?(background:#ffd94a|dashed|rgba\(255,255,255,\.28\))/g)].map((m) => m[1]);
+    expect(pips(book(2))).toEqual(['background:#ffd94a', 'background:#ffd94a', 'dashed', 'rgba(255,255,255,.28)']);
+    expect(pips(book(4, 0, 1))).toEqual(Array(4).fill('background:#ffd94a'));
+    expect(book(2)).toContain('The Farm · 4 days');
+    expect(book(2)).toContain('(to wear)');
+    expect(book(4, 0, 1)).toContain('(yours, to wear)');
+    expect(book(0)).not.toContain('Gaffer'); // (nothing begun: no page, no silhouette)
+  });
+  it('asks for marks with cue(): carry the straw to the gap, then the hens to the gate', () => {
+    const cat = { x: 0, z: 0 };
+    expect(roundupCue({ no: 0, stage: { targets: () => [{ x: 1, z: 1 }, { x: 5, z: 5 }] }, held: null }, cat)).toMatchObject({ key: 'straw-2', goal: { x: 1, z: 1 } });
+    expect(roundupCue({ no: 0, stage: { targets: () => [] }, held: 'tuft0' }, cat)).toMatchObject({ key: 'carry-straw', goal: P.GAP });
+    expect(roundupCue({ no: 2, stage: { perched: true }, held: null }, cat)).toMatchObject({ key: 'cluck' });
+    expect(roundupCue({ no: 1, stage: { remaining: 3 }, held: null }, cat)).toMatchObject({ goal: P.GATE });
+    expect(roundupCue({ no: -1, stage: null, held: null }, cat)).toBeNull();
+  });
 });
