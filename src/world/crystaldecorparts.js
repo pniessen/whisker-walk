@@ -261,6 +261,11 @@ function ripple(/** @type {Ripple} */ r) {
   return tag(raw(pos, col), 3, r.ph, r.speed, r.reach, r.x, y, r.z);
 }
 // The shader: one time uniform; positions are world positions (the meshes sit at the origin).
+// Notes on its lines (kept out of the string, which ships as written):
+//   glintPulse: CRY-1: a shard glint's own twinkle (brightness only)
+//   uSeason: pass 12: the date's glow temperature (warm amber in autumn and winter, cool blue-green in spring and summer)
+//   near the Heart and the Gold great: pass 7: the Heart's and the Gold great's floors stack pool, pockets, washes and the cat's glow: ease them near the great crystal so the floor keeps its colour
+//   uCal: pass 10: the ONE brightness cap for every stacked glow (soft knee up to uCal.y, a floor so nothing crushes to black)
 function animate(/** @type {THREE.Material} */ mat, /** @type {{ value: number }} */ uT, /** @type {Record<string, { value: unknown }>} */ U, key = 'cat') {
   mat.customProgramCacheKey = () => 'crystalMove8';
   mat.onBeforeCompile = (sh) => {
@@ -275,11 +280,11 @@ function animate(/** @type {THREE.Material} */ mat, /** @type {{ value: number }
         else if (kd > 4.5 && kd < 5.5) { float a = clamp(uRip[int(aMove.y + 0.5)].z, 0.0, 1.0); vec4 rp = uRip[int(aMove.y + 0.5)]; transformed.xz = rp.xy + position.xz * (0.25 + a * 2.6); kk = (1.0 - a) * (1.0 - a) * 2.4 * step(0.001, a) * step(a, 0.999); }
         else if (kd > 6.5) { kk = uBloom.z * 2.4; }
         else if (kd > 5.5) { float f = uT * aMove.z + aMove.y * 6.2832; transformed.x += sin(f) * 1.6; transformed.z += cos(f * 0.8) * 1.2; kk = 0.55 + 0.45 * sin(uT * 0.3 + aMove.y * 20.0); transformed.xz += vec2(cos(uLing.w), sin(uLing.w)) * uMood.w * 1.4 * sin(uT * 0.5 + aMove.y * 9.0); }
-        if (kd < 0.5 && aMove.z > 0.0) kk *= glintPulse(aMove.y, aMove.z); // CRY-1: a shard glint's own twinkle (brightness only)
+        if (kd < 0.5 && aMove.z > 0.0) kk *= glintPulse(aMove.y, aMove.z);
         float dc = distance(position.xz, uCat.xz);
         kk *= 1.0 + uCat.w * 1.1 * smoothstep(4.2, 0.6, dc);
         vTint = vec3(1.0) + 0.16 * vec3(sin(uT * 0.1 + position.x * 0.045), sin(uT * 0.1 + position.z * 0.045 + 2.1), sin(uT * 0.1 - position.x * 0.03 + 4.2));
-        vTint *= uSeason; // pass 12: the date's glow temperature (warm amber in autumn and winter, cool blue-green in spring and summer)
+        vTint *= uSeason;
         float db = length(position.xz - vec2(0.0, -2.0));
         float band = exp(-pow((db - uBloom.x) / 9.0, 2.0)) * uBloom.y;
         kk *= 1.0 + band * 1.7;
@@ -293,8 +298,8 @@ function animate(/** @type {THREE.Material} */ mat, /** @type {{ value: number }
         vTint *= mix(vec3(1.0), vec3(1.2, 0.65, 1.3), uMood.x * 0.9);
         vTint += uMood.y * 0.38 * (cos(6.2832 * (db * 0.03 - uT * 0.05 + vec3(0.0, 0.33, 0.67))));
         if (kd > 3.5 && kd < 4.5 && aMove.y > 0.5) kk = min(kk, 1.3);
-        if (kd < 0.5 || (kd > 3.5 && kd < 4.5)) kk *= (1.0 - 0.8 * smoothstep(8.0, 1.5, distance(position.xz, vec2(22.0, -22.0))) * (1.0 - 0.5 * uMood.z)) * (1.0 - 0.6 * smoothstep(7.0, 1.5, distance(position.xz, vec2(-12.5, -19.5)))); // pass 7: the Heart's and the Gold great's floors stack pool, pockets, washes and the cat's glow: ease them near the great crystal so the floor keeps its colour
-        kk = kk > uCal.x ? uCal.x + (uCal.y - uCal.x) * (1.0 - exp(-(kk - uCal.x) * 1.2)) : kk; if (kd < 0.5 || (kd > 3.5 && kd < 4.5)) kk = max(kk, uCal.z); // pass 10: the ONE brightness cap for every stacked glow (soft knee up to uCal.y, a floor so nothing crushes to black)
+        if (kd < 0.5 || (kd > 3.5 && kd < 4.5)) kk *= (1.0 - 0.8 * smoothstep(8.0, 1.5, distance(position.xz, vec2(22.0, -22.0))) * (1.0 - 0.5 * uMood.z)) * (1.0 - 0.6 * smoothstep(7.0, 1.5, distance(position.xz, vec2(-12.5, -19.5))));
+        kk = kk > uCal.x ? uCal.x + (uCal.y - uCal.x) * (1.0 - exp(-(kk - uCal.x) * 1.2)) : kk; if (kd < 0.5 || (kd > 3.5 && kd < 4.5)) kk = max(kk, uCal.z);
         vKk = kk;`)
     ;
     sh.fragmentShader = `varying float vKk;\nvarying vec3 vTint;\nvarying float vBand;\nvarying vec3 vPrism;\n${sh.fragmentShader}`.replace('#include <color_fragment>', '#include <color_fragment>\n        float lum = dot(diffuseColor.rgb, vec3(0.333)); diffuseColor.rgb = mix(diffuseColor.rgb * vKk * vTint, vPrism * lum * 2.0 * vKk, vBand * 0.8);');

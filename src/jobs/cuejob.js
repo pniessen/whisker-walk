@@ -12,7 +12,7 @@ import { burst, callRings, pawTrail, pillar, twinkle, widest } from '../cuemarks
 
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
 /** @typedef {{ group?: { position: Pt, visible?: boolean }, call?: () => void, faceTo?: (p: Pt) => void }} Actor */
-/** @typedef {{ id: string, mesh: import('three').Object3D, holder?: unknown, onGround?: boolean }} Item */
+/** @typedef {{ id: string, mesh: import('three').Object3D, holder?: unknown, onGround?: boolean, coming?: boolean }} Item */
 /** @typedef {{ add(o: unknown): void }} SceneLike */
 /** @typedef {{ kind: string, where: Pt & { r?: number }, items?: Pt[], itemAt?: Pt, item?: string, holding?: string, give?: { who: string }, fx?: string[], handoff: { at: Pt, actor?: { who?: string } }, beacon: { at: Pt, fx?: string[], beckon?: string, actor?: { who?: string } } }} Step */
 /** @typedef {{ actors: Map<string, Actor>, s?: { found: Set<number>, carry: number }, moverState?: Pt | null, moverActor?: Actor | null }} Handle */
@@ -85,7 +85,7 @@ export function stepTargets(/** @type {Kit} */ k, /** @type {{ id: string, steps
     if (!out.search || out.found !== count || out.giving !== !!giver) { out.found = count; out.giving = !!giver; out.search = `search${count}${giver ? 'give' : ''}`; }
     phase = out.search;
   } else if (id && step.itemAt && held !== id) {
-    goal = itemSpot(out, k, step, id); take.push(goal); phase = 'item';
+    goal = itemSpot(out, k, step, id); if (!itemById(k, id)?.coming) take.push(goal); phase = 'item'; // coming: its drawing is still on the way down (greenhouseacts.js), nothing to take yet
   } else if (step.kind === 'hunt' || step.kind === 'follow') {
     if (mover) { goal = mover; phase = 'mover'; }
     if (step.kind === 'hunt') take.push(goal);
@@ -118,14 +118,29 @@ function nearestActor(/** @type {Map<string, Actor> | undefined} */ actors, /** 
 }
 const hasRings = (/** @type {Step} */ s) => [...(s.fx ?? []), ...(s.beacon.fx ?? [])].some((n) => n === 'callring' || n === 'beckon');
 
-// The job sparkle draws nothing: every mark of the cue language is drawn here, from the step's state, and an ending's celebration is never a gold star.
-const quiet = Object.freeze({ show() {}, hide() {}, pulse() {}, update() {}, dispose() {} });
+// The stand-in for the job sparkle: every mark of the cue language is drawn here, from the step's state, and an ending's celebration is never a gold star.
+// One thing is the step effect's to say: the glint that rides on a carried thing ('key-glint', docksacts.js: it shows from behind her) is a small Twinkle.
+/** @returns {ReturnType<typeof import('./sparkle.js').createSparkle>} the same shape, so live.js takes either */
+function quietSparkle(/** @type {SceneLike} */ scene, /** @type {boolean} */ reduced) {
+  let star = /** @type {ReturnType<typeof twinkle> | null} */ (null);
+  const drop = () => { star?.dispose(); star = null; };
+  return {
+    show(id, at) {
+      if (id !== 'key-glint') return;
+      if (!star) { star = twinkle(at, { size: 1, reduced }); scene.add(star.obj); } else star.move(at);
+    },
+    hide(id) { if (id === 'key-glint') drop(); },
+    pulse() {},
+    update(dt) { star?.update(dt); },
+    dispose: drop,
+  };
+}
 
 /** One job's cue marks. live.js: open() with each step, update() each frame it is open, close() as it ends, tick() every frame, ask(), dispose(). */
 export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }} */ { scene, reduced = false }) {
   /** @type {ReturnType<typeof burst>[]} */ let bursts = [];
   let cur = /** @type {ReturnType<typeof openMarks> | null} */ (null);
-  let boosted = /** @type {{ mesh: import('three').Object3D, base: number, k: number } | null} */ (null);
+  let boosted = /** @type {import('three').Object3D | null} */ (null);
   let kit = /** @type {Kit | null} */ (null);
   const celebrate = (/** @type {Pt} */ at) => { const b = burst(at, { reduced }); scene.add(b.obj); bursts.push(b); };
 
@@ -135,20 +150,18 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
     return storyOrFindUp(s) || pageUp;
   };
 
-  const unboost = () => { boosted?.mesh.scale.setScalar(boosted.base); boosted = null; };
-  // What she carries for the job is drawn big enough to show from behind. Called after the step's effects have run: a lying item may be drawn larger
-  // ('big'), and its own size is only back once that effect has seen it in her mouth.
+  const unboost = () => { delete boosted?.userData.heldBoost; boosted = null; };
+  // What she carries for the job is drawn big enough to show from behind. carryfit.js sizes it: this only hands it a factor (userData.heldBoost), taken once from the
+  // size it is drawn at now (its own, or already grown in her mouth) over its own. Called after the step's effects have run ('big' gives its own size back first).
   function showHeld() {
     const held = kit?.session.carry?.mouth?.held;
     const it = kit && held?.job && !ALIVE.has(held.kind ?? '') ? itemById(kit, held.id) : null;
     const mesh = it?.holder ? it.mesh : null;
-    if (boosted && boosted.mesh !== mesh) unboost();
-    if (!mesh) return;
-    if (!boosted) {
-      const most = widest(mesh) || HELD_SIZE;
-      boosted = { mesh, base: mesh.scale.x, k: Math.min(HELD_MOST, Math.max(1, HELD_SIZE / most)) };
-    }
-    mesh.scale.setScalar(boosted.base * boosted.k);
+    if (boosted && boosted !== mesh) unboost();
+    if (!mesh || boosted) return;
+    const own = mesh.userData.inMouth?.base.x ?? mesh.scale.x;
+    mesh.userData.heldBoost = (mesh.scale.x / own) * Math.min(HELD_MOST, Math.max(1, HELD_SIZE / (widest(mesh) || HELD_SIZE)));
+    boosted = mesh;
   }
 
   function openMarks(/** @type {Kit} */ k, /** @type {{ id: string, place?: string, steps: Step[] }} */ recipe, /** @type {number} */ i, /** @type {Handle | null} */ handle, /** @type {boolean} */ firstTime) {
@@ -230,7 +243,7 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
   }
 
   return {
-    sparkle: quiet,
+    sparkle: quietSparkle(scene, reduced),
     open(/** @type {Kit} */ k, /** @type {{ id: string, place?: string, steps: Step[] }} */ recipe, /** @type {number} */ i, /** @type {Handle | null} */ handle, /** @type {boolean} */ firstTime) {
       cur?.close();
       kit = k;

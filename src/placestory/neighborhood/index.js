@@ -286,6 +286,10 @@ export function start(host) {
   save(); // (what a merge of two devices left askew is put right once)
   refresh();
 
+  // sockCue's input and lines, reused each frame
+  const cueNow = { st, lying: scene.lying, fetched: false, following: false, canOpen: false };
+  const cueSay = { watching: () => host.say(SAY.watching), everybody: () => host.say(SAY.everybody) };
+
   return {
     settled: hideLoose,
     softPaws: () => !done(), // she may creep onto the dog's lawn, stop there and hook her wool
@@ -309,7 +313,10 @@ export function start(host) {
       scene.glint(cuesOn() ? [] : targets(), p); // (?cues=1: the shared marks instead)
     },
     prompt: (/** @type {At} */ p) => act(p)?.text ?? null,
-    cue: () => sockCue({ st, lying: scene.lying, fetched, following: mouse.mode === 'follow', canOpen: canOpenCase() }, session.cat.position, { watching: () => host.say(SAY.watching), everybody: () => host.say(SAY.everybody) }),
+    cue() {
+      cueNow.st = st; cueNow.lying = scene.lying; cueNow.fetched = fetched; cueNow.following = mouse.mode === 'follow'; cueNow.canOpen = canOpenCase();
+      return sockCue(cueNow, session.cat.position, cueSay);
+    },
     interact() { act(session.cat.position)?.run(); },
     meow(/** @type {At} */ p) {
       if (!done() || mouse.mode === 'squeeze' || dist(p, NEST) > HEAR_R) return;
