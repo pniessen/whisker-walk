@@ -162,7 +162,7 @@ export interface PlaceMoves {
   mode: string; flying: boolean; shown: boolean;
   hang(p: JobPoint): void; perch(a: JobPoint | number, point?: JobPoint | null): void;
   goTo(p: JobPoint): void; flyTo(p: JobPoint, speed?: number): void; hoverAt(p: JobPoint): void; flyAway(p: JobPoint): void;
-  release(): void; dropHat(p?: JobPoint): void; setHat(on: boolean): void; setHeight(y: number): void; setGlow(v: number): void;
+  release(): void; dropHat(p?: JobPoint): boolean | void; carry(): void; landed: boolean; setHat(on: boolean): void; setHeight(y: number): void; setGlow(v: number): void;
   setPins(n: number): void; showBall(on?: boolean): void; light(a?: boolean | number, on?: boolean): void; fill(): void;
   flock(cat: JobPoint): void; toss(to: JobPoint, done?: () => void): void; dropFlag(): void; dropCheese(): void;
   bolt(p: JobPoint): void; leave(): void; sniff(p: JobPoint): void; home(): void; show(): void; showFish(on: boolean): void;
