@@ -1,6 +1,6 @@
 # Castle Hill: a ruined hilltop castle of lookout nooks and jackdaws (design only, 2026-12-10)
 
-Lane E7 (future world planning), job `world-plan-castle-hill`. Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes. Our own invented place: no real castle, family, country or legend. Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck.
+Lane E7 (future world planning), job `world-plan-castle-hill`. Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes. Our own invented place: no real castle, family, country or legend. Players: two children; gentle, no fail screen, no way to be stuck.
 
 Tags: **[E]** read in code or a doc this session (file named), **(est.)** an estimate, not measured, **[J]** my judgment. Pictures (not in git) are in `tools/verify/castle-hill/`: flat 2D drawings of layout and composition, not the game's renderer or final art.
 
@@ -173,7 +173,7 @@ About **12 builder-days (est.)**. One job (a Farm-style lap or "sweep with the g
 
 1. **"It is the Great Wall with a roof garden."** Closest to true. The answer is the loop, the courtyard life and the bell, and the advice not to build both close together.
 2. **"It is the Lighthouse three times, smaller."** Partly. The Lighthouse is a story climb to one lamp; here height is gentle and sideways.
-3. **"A round with nothing to win is dull on day five."** Likely so for a 9-year-old [J]. It is a calm place, not a replay engine; do not pretend otherwise.
+3. **"A round with nothing to win is dull on day five."** Likely so for a young player [J]. It is a calm place, not a replay engine; do not pretend otherwise.
 4. **"Towers eat the camera."** The main technical risk; slice 0 exists to find out cheaply.
 5. **"One height per spot kills the arch."** Section 3 names the fallback.
 6. **Not verified:** the arch crossing; whether the stair rails read well round a square tower; jackdaw model cost; whether hop-ups on tumbled blocks look natural; all sizes and timings.

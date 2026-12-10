@@ -1,4 +1,4 @@
-// The apprentice ceremony's lines (promotion.js; lazy with the five chapters). Our own words, short, one toast each, for a 9-year-old.
+// The apprentice ceremony's lines (promotion.js; lazy with the five chapters). Our own words, short, one toast each, for a young reader.
 // Group, rank and camp words come from the set in use, so no line here names the series. A made cat's name ending follows her rank
 // ("Birchkit" is called "Birchpaw"), so the old and the new name are both said; where the name stays (a ready-made cat, a set whose
 // cats keep one name) the leader names the rank instead.

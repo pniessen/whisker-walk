@@ -42,7 +42,7 @@ that never dodges, is the one a child is most likely to meet.
 - Finding 2, and any two-pad tag-team, need two pads.
 - Board: the far row against the tray, a second child's touch while the first rests a finger on the glass, and the 180 degree labels.
 - The icon's size and colours against bright and dark places, and against the score strip on a small phone held sideways.
-- Whether 4 s plus the combo's second tell is comfortable for a 9-year-old: that needs a real fight.
+- Whether 4 s plus the combo's second tell is comfortable for a young player: that needs a real fight.
 
 ## Suggested fix jobs
 
