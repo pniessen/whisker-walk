@@ -41,6 +41,7 @@ import * as THREE from 'three';
 import { BLINK, setIdleLife } from './animator.js';
 import { turnHeadInPlace } from './turn.js';
 import { SCRATCH, sitScratch } from './sitscratch.js';
+import { SALTS as CH } from './salts.js'; // the channels' salts
 
 export const IDLE = Object.freeze({
   still: 0.1,           // m/s: at or under this the cat is still (the lids' own idle test)
@@ -58,8 +59,6 @@ export const IDLE = Object.freeze({
 const SITS = new Set(['perch', 'requestPet']);
 // slotEvent's [shortest, longest] for the events of one fixed length, made once (not on every frame)
 const SCRATCH_DUR = [SCRATCH.dur, SCRATCH.dur], SNEEZE_WIN = [IDLE.sneeze.win, IDLE.sneeze.win];
-// the channels' salts (any distinct numbers)
-const CH = { breath: 11, blink: 23, earL: 37, earR: 41, glance: 53, curl: 67, root: 71, twitch: 83, shift: 97, rate: 101, sneeze: 109, scratch: 150 };
 
 // a 32-bit integer hash of the integers (a, b)
 /** @param {number} a @param {number} b */
