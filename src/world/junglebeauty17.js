@@ -15,7 +15,9 @@ import * as P from './jungleplan.js';
 import { hash, sst } from './junglebeauty14.js';
 import { note, soundKit } from './junglebeauty15.js';
 
+/** @type {(v: number) => number} */
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+/** @type {(rung: string) => number} */
 const RI = (rung) => (rung === 'high' ? 0 : rung === 'low' ? 1 : 2);
 const L = P.LODGE;
 
@@ -25,7 +27,7 @@ export const V17 = Object.freeze({
   geckoEvery: 9, leapEvery: 13, leapLen: 0.9, morphoRare: 0.17, antSpan: 22, ear: 8, fishEar: 14,
 });
 /** How many slots pass 17 takes on a rung. Pure. */
-export const count17 = (rung) => { const r = RI(rung); return V17.gecko[r] + V17.fish[r] + V17.ants[r] + V17.morpho[r]; };
+export const count17 = (/** @type {string} */ rung) => { const r = RI(rung); return V17.gecko[r] + V17.fish[r] + V17.ants[r] + V17.morpho[r]; };
 
 export const SPOT17 = Object.freeze({
   gecko: Object.freeze({ x: L.x1 + 0.14, z0: L.z0 + 1.6, z1: L.wallZ - 1.0, y0: L.deck + 1.1, y1: L.deck + 2.0 }), // the lodge's east wall, seen from the yard
@@ -34,31 +36,36 @@ export const SPOT17 = Object.freeze({
 });
 
 /** The gecko's place at t: it rests, then flicks to the next resting place. { z, y, dir, key (changes as a dart begins), moving }. Pure. */
+/** @param {number} t */
 export function geckoAt(t, still = false) {
   const D = V17.geckoEvery; const S = SPOT17.gecko; const tt = still ? 0 : t; const seg = Math.floor(tt / D); const f = still ? 0 : (tt / D) % 1;
-  const spot = (n) => ({ z: S.z0 + (S.z1 - S.z0) * hash(n * 3 + 41), y: S.y0 + (S.y1 - S.y0) * hash(n * 3 + 42) });
+  const spot = (/** @type {number} */ n) => ({ z: S.z0 + (S.z1 - S.z0) * hash(n * 3 + 41), y: S.y0 + (S.y1 - S.y0) * hash(n * 3 + 42) });
   const a = spot(seg); const b = spot(seg + 1); const e = sst((f - 0.86) / 0.07);
   return { z: a.z + (b.z - a.z) * e, y: a.y + (b.y - a.y) * e, dir: b.z >= a.z ? 1 : -1, key: seg * 2 + (f > 0.86 ? 1 : 0), moving: e > 0 && e < 1 };
 }
 /** The fish's leap at t: { u (0..1 through the leap, -1 when under), x, z, key (changes at each leap) }. Pure. */
+/** @param {number} t */
 export function leapAt(t, seed = 0) {
   const D = V17.leapEvery; const off = hash((seed | 0) * 5 + 17) * D; const q = (t + off) / D; const seg = Math.floor(q); const f = (q - seg) * D;
   const u = f < V17.leapLen ? f / V17.leapLen : -1; const R = SPOT17.river;
   return { u, f, x: R.x + 4 * (hash(seg * 3 + 51) - 0.5) * 2, z: R.z + 1.4 * (hash(seg * 3 + 52) - 0.5) * 2, key: seg, dir: hash(seg * 3 + 53) < 0.5 ? 1 : -1 };
 }
 /** How visible the fish is at this hour: all day, dimmer at night. Pure. */
-export const fishSeen = (day) => 1 - 0.7 * day.night;
+export const fishSeen = (/** @type {{ night: number }} */ day) => 1 - 0.7 * day.night;
 /** A leaf scrap j of n on the ants' trail at t: { x, z, a }. Pure. */
+/** @param {number} t @param {number} j @param {number} n */
 export function antLeafAt(t, j, n, still = false) {
   const A = SPOT17.ants; const u = still ? (j + 0.5) / n : (((t / V17.antSpan) + j / n) % 1 + 1) % 1;
   return { x: A.x0 + (A.x1 - A.x0) * u, z: A.z0 + (A.z1 - A.z0) * u + 0.18 * Math.sin(u * 11 + j), a: sst(u / 0.1) * sst((1 - u) / 0.1) };
 }
-export const morphoDay = (k, seed = 0) => hash(k * 13 + (seed | 0) * 7 + 5) < V17.morphoRare;
+export const morphoDay = (/** @type {number} */ k, seed = 0) => hash(k * 13 + (seed | 0) * 7 + 5) < V17.morphoRare;
 /** The morpho's morning flight in the day's phase p: 0..1 through, or -1 when it is not flying. Pure. */
-export const morphoProgress = (p) => (p < 0.33 || p > 0.5 ? -1 : (p - 0.33) / 0.17);
+export const morphoProgress = (/** @type {number} */ p) => (p < 0.33 || p > 0.5 ? -1 : (p - 0.33) / 0.17);
+/** @param {number} u @param {number} t */
 export function morphoAt(u, t) { return { x: -16 + 36 * u, z: P.LOG_BRIDGE.z - 1.5 + 1.6 * Math.sin(u * 9), y: 1.2 + 0.4 * Math.sin(u * 13) + 0.12 * Math.sin(t * 2.1), a: sst(u / 0.08) * sst((1 - u) / 0.08) }; }
 
 // ---- the sprite cells (drawn once on the atlas by junglebeauty13.js) -------------------------------------------------------------------------------------------
+/** @param {{ at: (cell: number, draw: () => void) => void, ell: (x: number, y: number, rx: number, ry: number, color: string, rot?: number) => void, poly: (pts: number[][], color: string) => void, blob?: (cx: number, cy: number, r: number, col: string, a: number) => void, line: (a: number[], b: number[], color: string, width: number) => void, x: CanvasRenderingContext2D }} h */
 export function drawCells17(h) {
   const { at, ell, poly, line, x } = h;
   at(CELL17.gecko, () => {
@@ -81,19 +88,20 @@ export function drawCells17(h) {
 
 // ---- the slots (written into pass 13's pooled Points) ------------------------------------------------------------------------------------------------------------
 /** Pass 17's slots, from `i0` on (count17(rung) of them). `h` = { put, hide, tint, cell (13's CELL), still, seed }. update(t, day, rain) writes every slot for this frame. */
+/** @param {number} i0 @param {string} rung @param {{ put: (i: number, x: number, y: number, z: number, size: number, alpha: number, cell: number, dir?: number) => void, hide: (i: number) => void, tint: (i: number, color: number) => void, cell: { ring: number, carry: number }, still?: boolean, seed?: number }} h */
 export function createSlots17(i0, rung, h) {
   const r = RI(rung); const { put, hide, tint, cell } = h; const mo = h.still ? 0 : 1;
-  let i = i0; const take = (n) => { const a = i; i += n; return a; };
+  let i = i0; const take = (/** @type {number} */ n) => { const a = i; i += n; return a; };
   const iGe = take(V17.gecko[r]); const iFi = take(V17.fish[r]); const nAnt = V17.ants[r]; const iAn = take(nAnt); const iMo = take(V17.morpho[r]);
   if (V17.gecko[r]) tint(iGe, 0xffffff);
   if (V17.fish[r]) tint(iFi, 0xffffff);
   if (V17.fish[r] > 1) tint(iFi + 1, 0xdff4ff);
   for (let j = 0; j < nAnt; j++) tint(iAn + j, 0x4fae2c);
   if (V17.morpho[r]) tint(iMo, 0xffffff);
-  const g = (x, z) => P.jungleY(x, z);
+  const g = (/** @type {number} */ x, /** @type {number} */ z) => P.jungleY(x, z);
   return {
     count: i - i0,
-    update(t, day, rain) {
+    update(/** @type {number} */ t, /** @type {{ night: number, p: number }} */ day, /** @type {number} */ rain) {
       const base = 0.7 + 0.3 * (1 - day.night);
       if (V17.gecko[r]) { const ge = geckoAt(t, !mo); put(iGe, SPOT17.gecko.x, ge.y, ge.z, 0.8 * (ge.moving ? 0.94 : 1), 0.95 * base, CELL17.gecko, ge.dir); }
       if (V17.fish[r]) {
@@ -118,17 +126,19 @@ export function createSlots17(i0, rung, h) {
 }
 
 // ---- the sound (the walk's own audio object only; silent when muted; optional-safe) ---------------------------------------------------------------------------------
+/** @typedef {{ getContext?: () => AudioContext | null }} Audio17 */
 const SOUNDS17 = Object.freeze({
-  gecko(audio, k, lv) { const ac = audio?.getContext?.(); if (!ac) return false; for (let n = 0; n < 3; n++) note(audio, ac, 'square', 2600 + 150 * hash(k * 5 + n), 1900, n * 0.09, 0.03, 0.0016 * lv, 0.004); return true; },
-  fish(audio, k, lv) { const ac = audio?.getContext?.(); if (!ac) return false; note(audio, ac, 'sine', 640 + 80 * hash(k * 3 + 2), 260, 0.05, 0.09, 0.006 * lv, 0.008); return true; },
+  gecko(/** @type {Audio17} */ audio, /** @type {number} */ k, /** @type {number} */ lv) { const ac = audio?.getContext?.(); if (!ac) return false; for (let n = 0; n < 3; n++) note(audio, ac, 'square', 2600 + 150 * hash(k * 5 + n), 1900, n * 0.09, 0.03, 0.0016 * lv, 0.004); return true; },
+  fish(/** @type {Audio17} */ audio, /** @type {number} */ k, /** @type {number} */ lv) { const ac = audio?.getContext?.(); if (!ac) return false; note(audio, ac, 'sine', 640 + 80 * hash(k * 3 + 2), 260, 0.05, 0.09, 0.006 * lv, 0.008); return true; },
 });
 export { SOUNDS17 };
 /** The small sounds of pass 17: the gecko's chirp as it flicks and the fish's plip as it lands, when she is near; under pass 15's one ceiling. update(dt, t, catPos, rain, day); dispose(). */
+/** @param {Audio17} audio */
 export function createSmallSounds17(audio, { voice = null, beds = null, seed = 0 } = /** @type {any} */ ({})) {
   let disposed = false; let lastGe = -1; let lastFish = -1; let chirps = 0; let plips = 0;
   const { play, live, room } = soundKit(audio, voice, beds, () => disposed);
   return {
-    update(dt, t, catPos, rain, day) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, z: number } | null} */ catPos, /** @type {number} */ rain, /** @type {{ night: number } | null} */ day) {
       if (disposed || !catPos || !day) return;
       const ge = geckoAt(t, false);
       if (ge.key !== lastGe) { lastGe = ge.key; if (ge.key % 2 === 1 && Math.hypot(SPOT17.gecko.x - catPos.x, ge.z - catPos.z) < V17.ear && live()) play(() => SOUNDS17.gecko(audio, chirps, room())); chirps++; }
