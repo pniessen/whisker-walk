@@ -167,7 +167,7 @@ describe('Appletree Farm: the area record', () => {
     }
   });
 
-  it('ships six collectibles with unique ids, each reachable (the hayloft door\'s egg only with Fence Runner: test/trials.rewards2.test.js)', () => {
+  it('ships six collectibles with unique ids, each reachable (the hayloft door\'s egg only with Fence Runner: test/trials.contract.test.js)', () => {
     expect(area.collectibles).toHaveLength(6);
     expect(new Set(area.collectibles.map((c) => c.id)).size).toBe(6);
     for (const c of area.collectibles) {
@@ -1048,5 +1048,48 @@ describe('Appletree Farm: the drawing budget', () => {
     const after = stats(s);
     expect(after.meshes).toBeLessThanOrEqual(stats(scene).meshes);
     for (const name of ['barn', 'tractorShed', 'grainStore', 'milkingShed', 'henCoop', 'farmhouse']) expect(s.getObjectByName(name), name).toBeTruthy();
+  });
+});
+
+describe('Appletree Farm: ground wear (FRM-3: tracks, puddles, hay)', () => {
+  const spec = { shed: farm.TRACTOR_SHED_AT, bales: farm.BARN_BALES, barnFront: -10.5 };
+  const trisOf = (parts) => parts.reduce((n, g) => n + g.attributes.position.count / 3, 0);
+  const pointsOf = (parts) => parts.flatMap((g) => Array.from({ length: g.attributes.position.count }, (_, i) => [g.attributes.position.getX(i), g.attributes.position.getZ(i)]));
+  const KEEP_ZONES = [[-15.8, 11, 2.8], [-16, 8, 2.4], [0, -10.4, 2.0]];
+
+  it('is deterministic and adds no mesh (it joins the farmCrops mesh)', async () => {
+    const { farmWearParts } = await import('../src/world/farmbeauty.js');
+    const a = farmWearParts(spec);
+    const b = farmWearParts(spec);
+    expect(a.length).toBe(b.length);
+    expect(a.map((g) => Array.from(g.attributes.position.array))).toEqual(b.map((g) => Array.from(g.attributes.position.array)));
+    const names = [];
+    scene.traverse((o) => { if (o.isMesh) names.push(o.name); });
+    expect(names).toContain('farmCrops');
+    expect(names.filter((n) => /wear|track|puddle|hayScatter/i.test(n))).toEqual([]);
+  });
+
+  it('adds well under 1,200 triangles', async () => {
+    const { farmWearParts } = await import('../src/world/farmbeauty.js');
+    const t = trisOf(farmWearParts(spec));
+    expect(t).toBeGreaterThan(300); // measured 554
+    expect(t).toBeLessThan(1200);
+  });
+
+  it('keeps clear of the decor zones and of every collider', async () => {
+    const { farmWearParts } = await import('../src/world/farmbeauty.js');
+    const pts = pointsOf(farmWearParts(spec));
+    for (const [x, z] of pts) {
+      for (const [kx, kz, r] of KEEP_ZONES) expect(Math.hypot(x - kx, z - kz) >= r - 0.4, `keep zone at ${x.toFixed(2)},${z.toFixed(2)}`).toBe(true);
+      for (const c of area.colliders) expect(Math.hypot(x - c.x, z - c.z) >= c.r - 0.05, `collider at ${x.toFixed(2)},${z.toFixed(2)}`).toBe(true);
+    }
+  });
+
+  it('starts the tracks at the tractor shed and runs them south toward the gate', async () => {
+    const { farmWearParts } = await import('../src/world/farmbeauty.js');
+    const pts = pointsOf(farmWearParts(spec));
+    const { x, z } = farm.TRACTOR_SHED_AT;
+    expect(Math.min(...pts.map(([px, pz]) => Math.hypot(px - x, pz - z)))).toBeLessThan(5);
+    expect(Math.max(...pts.map(([, pz]) => pz))).toBeGreaterThan(40);
   });
 });

@@ -15,7 +15,7 @@ Then open the printed localhost URL.
 
 ## On iPhone and iPad
 
-**Whisker Walk 2** is also a home-screen app for the family's iPhones and
+**Whisker Walk** is also a home-screen app for the family's iPhones and
 iPads: tap the cat icon and you're in the game, full screen, offline. It's in
 `ios/`, signed with a free Apple ID, so each install lasts 7 days; a nightly
 job on the Mac (`npm run ios:schedule`) renews them automatically, and

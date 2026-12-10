@@ -14,14 +14,19 @@ import { hasSkill } from '../skills.js';
 import { pounceArc } from '../player.js';
 import { bus } from '../events.js';
 import { nowSec } from './util.js';
+/** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
+/** @typedef {import('../types/gameplay.js').SessionArg} SessionArg */
 
+/** @typedef {{ progression: import('../types/gameplay.js').Progression, hud: import('../types/gameplay.js').Hud, audio: import('../types/gameplay.js').Audio, log: import('../types/gameplay.js').Log, player: import('../types/gameplay.js').Player, catVoice: (pitch?: number) => void, petNameFor(s: SessionArg, playerId: string): string, getSession: () => SessionArg | null }} ActionDeps */
+/** @param {ActionDeps} deps */
 export function createInteractActions({ progression, hud, audio, log, player, catVoice, petNameFor, getSession }) {
   // Bodies extracted out of the keydown handlers below (pure move — same
   // logic, no behavior change) so both the keyboard path and the touch
   // action-button path can invoke them. Callers are responsible for the
   // session/engagement/mode guards, exactly as the keydown handler always was.
   function doMeow() {
-    const session = getSession();
+    const session = /** @type {PlaySession} */ (getSession());
+    if (session.fair?.trick?.('flip')) return; // on the skateboard the meow button is the kickflip (src/skate/)
     catVoice();
     bus.emit('tip:did', { id: 'call' }); // she knows how to call a cat over
     bus.emit('guide:did', { what: 'meow' }); // the guided walk's guide answers
@@ -65,7 +70,7 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
 
   // A perch climb or hop down, DRAWN as a jump (climbarc.js): render only, the logical move above is already done.
   // None in reduced motion. avatar.js plays the pounce pose and the one landing thump off session.climbT.
-  function startClimbJump(session, from, to) {
+  function startClimbJump(/** @type {PlaySession} */ session, /** @type {import('three').Vector3} */ from, /** @type {import('three').Vector3} */ to) {
     if (session.reducedMotion) return;
     const breed = session.cat?.userData?.breed;
     const base = placeArc(pounceArc(progression.state, { reducedMotion: false }), session.areaId, breed);
@@ -76,7 +81,7 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
   }
 
   function doPounceOrClimb() {
-    const session = getSession();
+    const session = /** @type {PlaySession} */ (getSession());
     // A rival's chase is a 0.65s scamper that owns the cat's position; a climb
     // or pounce pressed mid-scamper would be overwritten (and could strand the
     // cat at perch height outside the border).
@@ -235,7 +240,8 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
   }
 
   function doCameraToggle() {
-    const session = getSession();
+    const session = /** @type {PlaySession} */ (getSession());
+    if (!session.cameraMode && session.fair?.trick?.('spin')) return; // and the camera button the spin
     session.cameraMode = !session.cameraMode;
     hud.setCamera(session.cameraMode);
   }

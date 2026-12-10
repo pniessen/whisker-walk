@@ -36,6 +36,8 @@ export interface Want {
   motion: 'crouch' | 'dash';
   /** A dash's finish. */
   to?: TrialVec3;
+  /** The traversal gap whose "look" (she presses jump at its take-off without the skill) makes the badge pulse once. */
+  look?: string;
 }
 
 /** What fails an attempt besides the clock: `ground` (feet on the ground below the course: the pilot's rule), `washed` (a wave carries her back to the sand), `clock` (only the clock). */
@@ -121,6 +123,8 @@ export interface TrialTraversal {
   hop?: { id: string } | null;
   progress?: number;
   speed?: number | null;
+  /** The hop she is looking along (she pressed jump at a take-off she cannot use yet). */
+  looking?: { id: string } | null;
   jump?(ctx: { cat: unknown; player: unknown; session: unknown }): boolean;
 }
 
@@ -182,7 +186,7 @@ export interface TrialWalk {
   storyCard?: { isOpen?(): boolean } | null;
   fight?: unknown; clanFight?: { uiShowing?: string | null } | null;
   /** The place job (src/jobs/live.js): active while it runs, done once paid, over once its finish box has gone. */
-  job?: { active?: boolean; done?: boolean; over?: boolean } | null;
+  job?: { active?: boolean; done?: boolean; over?: boolean; recipe?: { steps?: readonly { offerOk?: boolean }[] } | null; run?: { index: number } | null } | null;
   findCard?: unknown; crossing?: unknown; walkingOn?: unknown;
   trial?: TrialRunner | null; trialWake?: (() => void) | null; wants?: { update(dt: number): void; dispose(): void } | null;
   /** The walk's climb state (src/game/interactactions.js): the perch she stands on, and the arc's seconds being drawn. */

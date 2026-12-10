@@ -58,6 +58,18 @@
 // world files stay unit-testable headless.
 // =============================================================================
 
+/** @typedef {{ x: number, z: number, r: number }} Island */
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} RectDeck */
+/** @typedef {{ x1: number, z1: number, x2: number, z2: number, halfW: number }} StripDeck */
+/** @typedef {RectDeck | StripDeck} Deck a rect deck, or a strip (x1 is finite) */
+/** @typedef {{ id?: string, shallow?: number, islands?: readonly Island[], decks?: readonly Deck[] }} WaterBase */
+/** @typedef {WaterBase & { kind: 'circle', x: number, z: number, r: number }} CircleW */
+/** @typedef {WaterBase & RectDeck & { kind: 'rect' }} RectW */
+/** @typedef {CircleW | RectW} Water */
+/** @typedef {{ ax: number, az: number, bx: number, bz: number, shallow: number, id?: string }} Piece */
+/** @typedef {[number, number, number, number, string]} Seg */
+/** @typedef {{ x: number, z: number }} XZ */
+
 // Signed distance from (x, z) to a footprint's edge: negative inside the
 // water, positive on dry land. For a rect the inside case reports the
 // SHALLOWEST penetration (the nearest way out), which is what makes the
@@ -66,7 +78,8 @@
 // Islands only exist on rects; a circle's `islands`, if one were ever given,
 // is ignored. An island is a hole in the water, so the gap is the larger of
 // the rect's own and each island's "how far inside its rim".
-export function waterGap(w, x, z) {
+export function waterGap(/** @type {unknown} */ w0, /** @type {number} */ x, /** @type {number} */ z) {
+  const w = /** @type {Water} */ (w0);
   if (w.kind === 'circle') return Math.hypot(x - w.x, z - w.z) - w.r;
   const dx = Math.max(w.minX - x, x - w.maxX);
   const dz = Math.max(w.minZ - z, z - w.maxZ);
@@ -80,8 +93,9 @@ export function waterGap(w, x, z) {
 // A strip deck's frame: start point a, unit vector u along it, side normal n
 // = (-u.z, u.x), and its length. A strip is how a diagonal bridge stays one
 // deck rather than a staircase of axis-aligned rects.
-const isStrip = (d) => Number.isFinite(d.x1);
-function stripFrame(d) {
+/** @param {Deck} d @returns {d is StripDeck} */
+const isStrip = (d) => Number.isFinite(/** @type {Partial<StripDeck>} */ (d).x1);
+function stripFrame(/** @type {StripDeck} */ d) {
   const len = Math.hypot(d.x2 - d.x1, d.z2 - d.z1);
   const ux = (d.x2 - d.x1) / len, uz = (d.z2 - d.z1) / len;
   return { ax: d.x1, az: d.z1, ux, uz, nx: -uz, nz: ux, len };
@@ -91,7 +105,7 @@ function stripFrame(d) {
 // from the dot products a few 1e-16 off, so the strip test allows 1e-9 of
 // slack. A rect deck needs none: its edges are compared as given.
 const STRIP_EPS = 1e-9;
-function onOneDeck(d, x, z) {
+function onOneDeck(/** @type {Deck} */ d, /** @type {number} */ x, /** @type {number} */ z) {
   if (!isStrip(d)) return x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ;
   const f = stripFrame(d);
   const px = x - f.ax, pz = z - f.az;
@@ -101,7 +115,8 @@ function onOneDeck(d, x, z) {
 }
 
 // Is (x, z) standing on one of this footprint's dry decks?
-export function onDeck(w, x, z) {
+export function onDeck(/** @type {unknown} */ w0, /** @type {number} */ x, /** @type {number} */ z) {
+  const w = /** @type {Water} */ (w0);
   return (w.decks ?? []).some((d) => onOneDeck(d, x, z));
 }
 
@@ -113,12 +128,12 @@ export function onDeck(w, x, z) {
 // agrees with onDeck everywhere but onOneDeck's STRIP_EPS of slack. Any other
 // shape fails the guard in test/shore.test.js ("uses only shapes the shore
 // and deck code understand").
-function boxDistance(dx, dz) {
+function boxDistance(/** @type {number} */ dx, /** @type {number} */ dz) {
   return dx > 0 || dz > 0
     ? Math.hypot(Math.max(dx, 0), Math.max(dz, 0))
     : Math.max(dx, dz);
 }
-function oneDeckDistance(d, x, z) {
+function oneDeckDistance(/** @type {Deck} */ d, /** @type {number} */ x, /** @type {number} */ z) {
   if (!isStrip(d)) return boxDistance(Math.max(d.minX - x, x - d.maxX), Math.max(d.minZ - z, z - d.maxZ));
   const f = stripFrame(d);
   const px = x - f.ax, pz = z - f.az;
@@ -126,7 +141,8 @@ function oneDeckDistance(d, x, z) {
   const s = px * f.nx + pz * f.nz;
   return boxDistance(Math.max(-t, t - f.len), Math.abs(s) - d.halfW);
 }
-export function deckDistance(waters, x, z) {
+export function deckDistance(/** @type {readonly unknown[] | null | undefined} */ waters0, /** @type {number} */ x, /** @type {number} */ z) {
+  const waters = /** @type {readonly Water[] | null | undefined} */ (waters0);
   let min = Infinity;
   for (const w of waters ?? []) {
     for (const d of w.decks ?? []) {
@@ -141,14 +157,16 @@ export function deckDistance(waters, x, z) {
 // thing down here" test (v21 3b ruling R42): a deck is raised structure, and a
 // thing set down lands at ground height, under its boards. Total: no waters,
 // or no decks, is false.
-export function onAnyDeck(waters, x, z) {
+export function onAnyDeck(/** @type {readonly unknown[] | null | undefined} */ waters0, /** @type {number} */ x, /** @type {number} */ z) {
+  const waters = /** @type {readonly Water[] | null | undefined} */ (waters0);
   return (waters ?? []).some((w) => onDeck(w, x, z));
 }
 
 // waterClearance(waters, x, z) — how far the point is from the nearest water's
 // edge: positive on dry land, negative in the water, Infinity where there is
 // no water to be near (an area with none, or a point standing on a deck).
-export function waterClearance(waters, x, z) {
+// (waters is left untyped on purpose: waterends.js takes its Water type from this parameter; typing it is a step for that file)
+export function waterClearance(waters, /** @type {number} */ x, /** @type {number} */ z) {
   let min = Infinity;
   for (const w of waters ?? []) {
     if (onDeck(w, x, z)) continue;
@@ -157,7 +175,8 @@ export function waterClearance(waters, x, z) {
   return min;
 }
 
-export function inWater(waters, x, z) {
+export function inWater(/** @type {readonly unknown[] | null | undefined} */ waters0, /** @type {number} */ x, /** @type {number} */ z) {
+  const waters = /** @type {readonly Water[] | null | undefined} */ (waters0);
   return waterClearance(waters, x, z) < 0;
 }
 
@@ -179,7 +198,7 @@ const SHORE_INSIDE = -1e-6;
 // an island's rim ('rim') is shore only where it faces its own rect's water:
 // an island that overhangs its rect's edge, or one shared by two waters (the
 // Pines' lake and bay), gives each water just its own side of the rim.
-function circleChords(segs, cx, cz, r, kind) {
+function circleChords(/** @type {Seg[]} */ segs, /** @type {number} */ cx, /** @type {number} */ cz, /** @type {number} */ r, /** @type {string} */ kind) {
   for (let k = 0; k < CIRCLE_CHORDS; k++) {
     // Half a chord of phase, so a chord's midpoint (not a vertex) faces due east.
     const a0 = ((k + 0.5) / CIRCLE_CHORDS) * Math.PI * 2;
@@ -190,8 +209,8 @@ function circleChords(segs, cx, cz, r, kind) {
     ]);
   }
 }
-function outline(w) {
-  const segs = [];
+function outline(/** @type {Water} */ w) {
+  const segs = /** @type {Seg[]} */ ([]);
   if (w.kind === 'circle') {
     circleChords(segs, w.x, w.z, w.r, 'edge');
     return segs;
@@ -206,7 +225,7 @@ function outline(w) {
 
 // Is a point of one of w's own outline segments not shore of w? A rect edge
 // inside one of w's islands, or an island rim outside w's rect.
-function offOwnWater(w, kind, x, z) {
+function offOwnWater(/** @type {Water} */ w, /** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ z) {
   if (w.kind === 'circle') return false;
   if (kind === 'rim') {
     return Math.max(w.minX - x, x - w.maxX, w.minZ - z, z - w.maxZ) > -SHORE_INSIDE;
@@ -219,9 +238,9 @@ function offOwnWater(w, kind, x, z) {
 // on w's own water, see offOwnWater). Walk in steps of at most SHORE_STEP,
 // bisect where "strictly inside" flips, keep the outside runs. Clips by
 // waterGap alone, so any shape waterGap understands clips correctly.
-function clipOutside(list, w, seg) {
+function clipOutside(/** @type {readonly Water[]} */ list, /** @type {Water} */ w, /** @type {Seg} */ seg) {
   const [ax, az, bx, bz, kind] = seg;
-  const inside = (t) => {
+  const inside = (/** @type {number} */ t) => {
     const x = ax + (bx - ax) * t;
     const z = az + (bz - az) * t;
     if (offOwnWater(w, kind, x, z)) return true;
@@ -229,7 +248,7 @@ function clipOutside(list, w, seg) {
     return false;
   };
   const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / SHORE_STEP));
-  const edge = (t0, t1, from) => {
+  const edge = (/** @type {number} */ t0, /** @type {number} */ t1, /** @type {boolean} */ from) => {
     let lo = t0, hi = t1;
     for (let i = 0; i < 30; i++) {
       const mid = (lo + hi) / 2;
@@ -237,7 +256,7 @@ function clipOutside(list, w, seg) {
     }
     return (lo + hi) / 2;
   };
-  const runs = [];
+  const runs = /** @type {[number, number][]} */ ([]);
   let prevT = 0;
   let prevIn = inside(0);
   let runStart = prevIn ? -1 : 0;
@@ -257,7 +276,7 @@ function clipOutside(list, w, seg) {
   ]);
 }
 
-const shoreCache = new WeakMap();
+const shoreCache = /** @type {WeakMap<readonly Water[], Piece[]>} */ (new WeakMap());
 const NO_SHORE = Object.freeze(/** @type {never[]} */ ([]));
 
 /**
@@ -266,11 +285,12 @@ const NO_SHORE = Object.freeze(/** @type {never[]} */ ([]));
  * footprint. Not clipped by decks (water under a deck is still deep). Cached
  * per `waters` array.
  */
-export function shorePieces(waters) {
+export function shorePieces(/** @type {readonly unknown[] | null | undefined} */ waters0) {
+  const waters = /** @type {readonly Water[] | null | undefined} */ (waters0);
   if (!waters || waters.length === 0) return NO_SHORE;
   let pieces = shoreCache.get(waters);
   if (pieces) return pieces;
-  pieces = [];
+  pieces = /** @type {Piece[]} */ ([]);
   for (const w of waters) {
     for (const seg of outline(w)) {
       for (const [ax, az, bx, bz] of clipOutside(waters, w, seg)) {
@@ -285,7 +305,7 @@ export function shorePieces(waters) {
 }
 
 // Parameter (0..1) of the point on piece p nearest (x, z).
-function pieceParam(p, x, z) {
+function pieceParam(/** @type {Piece} */ p, /** @type {number} */ x, /** @type {number} */ z) {
   const dx = p.bx - p.ax, dz = p.bz - p.az;
   const l2 = dx * dx + dz * dz;
   if (l2 === 0) return 0;
@@ -293,7 +313,7 @@ function pieceParam(p, x, z) {
   return t < 0 ? 0 : t > 1 ? 1 : t;
 }
 
-function pieceExcess(p, t, x, z) {
+function pieceExcess(/** @type {Piece} */ p, /** @type {number} */ t, /** @type {number} */ x, /** @type {number} */ z) {
   return Math.hypot(x - (p.ax + (p.bx - p.ax) * t), z - (p.az + (p.bz - p.az) * t)) - p.shallow;
 }
 
@@ -302,7 +322,8 @@ function pieceExcess(p, t, x, z) {
  * how far inside it (negative) a point in the water is. -Infinity on dry
  * ground and on decks. <= 0 is the shallow band; > 0 is deep.
  */
-export function shallowExcess(waters, x, z) {
+export function shallowExcess(/** @type {readonly unknown[] | null | undefined} */ waters0, /** @type {number} */ x, /** @type {number} */ z) {
+  const waters = /** @type {readonly Water[] | null | undefined} */ (waters0);
   if (waterClearance(waters, x, z) >= 0) return -Infinity;
   let min = Infinity;
   for (const p of shorePieces(waters)) {
@@ -319,7 +340,8 @@ export function shallowExcess(waters, x, z) {
  * is 0 on purpose: onDeck is inclusive, so a cat 5 cm off a deck lands exactly
  * on its edge (a margin would throw it inward every frame).
  */
-export function nearestShallow(waters, x, z, out) {
+export function nearestShallow(/** @type {readonly unknown[] | null | undefined} */ waters0, /** @type {number} */ x, /** @type {number} */ z, /** @type {XZ} */ out) {
+  const waters = /** @type {readonly Water[] | null | undefined} */ (waters0);
   out.x = x;
   out.z = z;
   if (!(shallowExcess(waters, x, z) > 0)) return out;
@@ -347,7 +369,7 @@ export function nearestShallow(waters, x, z, out) {
   return out;
 }
 
-function pushOutOf(w, x, z, margin) {
+function pushOutOf(/** @type {Water} */ w, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ margin) {
   if (w.kind === 'circle') {
     let dx = x - w.x, dz = z - w.z;
     let d = Math.hypot(dx, dz);
@@ -371,7 +393,7 @@ function pushOutOf(w, x, z, margin) {
   ]);
 }
 
-function clampInto(d, x, z, margin) {
+function clampInto(/** @type {Deck} */ d, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ margin) {
   if (isStrip(d)) {
     // The strip's own frame: clamp along it and across it, then map back.
     // Too short or too narrow for the margin, it takes the middle instead.
@@ -384,13 +406,13 @@ function clampInto(d, x, z, margin) {
     const s = d.halfW <= margin ? 0 : Math.min(side, Math.max(-side, px * f.nx + pz * f.nz));
     return { x: f.ax + t * f.ux + s * f.nx, z: f.az + t * f.uz + s * f.nz };
   }
-  const cl = (v, lo, hi) => (lo + margin >= hi - margin
+  const cl = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (lo + margin >= hi - margin
     ? (lo + hi) / 2
     : Math.min(hi - margin, Math.max(lo + margin, v)));
   return { x: cl(x, d.minX, d.maxX), z: cl(z, d.minZ, d.maxZ) };
 }
 
-function nearestOf(x, z, cands) {
+function nearestOf(/** @type {number} */ x, /** @type {number} */ z, /** @type {XZ[]} */ cands) {
   let best = cands[0];
   let bestD = Math.hypot(best.x - x, best.z - z);
   for (const c of cands) {
@@ -416,9 +438,10 @@ function nearestOf(x, z, cands) {
 // A point exactly `margin` out is dry; float rounding in a push (18 - 0.35 is
 // not exactly 17.65) must not make it count as wet and start another push.
 const DRY_EPS = 1e-9;
-const tooClose = (w, x, z, margin) => !onDeck(w, x, z) && waterGap(w, x, z) < margin - DRY_EPS;
+const tooClose = (/** @type {Water} */ w, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ margin) => !onDeck(w, x, z) && waterGap(w, x, z) < margin - DRY_EPS;
 
-export function nearestDry(waters, x, z, margin = 0.6) {
+export function nearestDry(/** @type {readonly unknown[] | null | undefined} */ waters0, /** @type {number} */ x, /** @type {number} */ z, margin = 0.6) {
+  const waters = /** @type {readonly Water[] | null | undefined} */ (waters0);
   let p = { x, z };
   const list = waters ?? [];
   // A push out of one footprint can land inside, or within the margin of,
@@ -446,7 +469,7 @@ export function nearestDry(waters, x, z, margin = 0.6) {
 const RING_STEP = 0.05;
 const RING_ANGLES = 64;
 const RING_MAX = 30;
-function ringSearchDry(list, x, z, margin) {
+function ringSearchDry(/** @type {readonly Water[]} */ list, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ margin) {
   for (let r = RING_STEP; r <= RING_MAX; r += RING_STEP) {
     for (let k = 0; k < RING_ANGLES; k++) {
       const a = (k / RING_ANGLES) * Math.PI * 2;

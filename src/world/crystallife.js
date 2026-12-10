@@ -19,6 +19,7 @@ import * as M from '../crystalmission.js';
 import * as S from './crystalstory.js';
 import { crystalY, HUE_COLOURS } from './crystalplan.js';
 import { carryAt, leaveMouth } from '../carrylook.js';
+import { takeMarks } from '../cues.js';
 
 export const RING = Object.freeze({ secs: 6, bubble: 4, points: 30 }); // how long the meow's ring and the picture stay
 export const GLINT = Object.freeze({ color: 0xfff2c0, size: 0.6 });
@@ -28,8 +29,11 @@ const STONE_COLOURS = Object.freeze([0xff6fa8, 0x62b8ff, 0xffc65a]); // rose, sk
 const NOTES = Object.freeze([[392, 587.3], [440, 659.3], [523.3, 784]]); // each crystal's soft note and its fifth
 const PASSAGE_DELAY = 1.6; // seconds after the gold stone is set before the passages light
 const ICON_BY_KIND = Object.freeze({ spark: 'spark', heart: 'heart' });
+/** @param {number} k */
 const smooth = (k) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
+/** @param {{ x: number, z: number }} a @param {{ x: number, z: number }} b */
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** @param {string} key @param {string} label */
 const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
 // ('greenhousenote' is the whole-sentence, no-points toast type the start-up HUD already knows.)
 
@@ -46,11 +50,13 @@ function softTexture() {
   return t;
 }
 
+/** @template {THREE.Object3D} T @param {T} o @returns {T} */
 const mark = (o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 
 // ---- Lumi: a soft little glow-worm. Head (with its big friendly eyes, tiny highlights and two antennae, all in ONE vertex-coloured mesh), three body segments that
 // shrink and bob in a gentle wave, and her glowing tail. Six draws. The tail takes the lit crystals' colours (placeGlow). ----------------------------------------
 const SEGS = Object.freeze([[0.115, 0.08], [0.105, -0.045], [0.093, -0.165]]); // [radius, z] of the three body segments
+/** @param {THREE.BufferGeometry} geo @param {THREE.ColorRepresentation} hex */
 const paintGeo = (geo, hex) => {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
@@ -94,16 +100,18 @@ function makeLumi() {
   return g;
 }
 // a soft bob: a wave runs down her body (flat in reduced motion)
+/** @param {THREE.Group} g @param {number} t @param {boolean} moving @param {boolean} still */
 function bobLumi(g, t, moving, still) {
   const amp = still ? 0 : moving ? 0.028 : 0.012;
   const sp = moving ? 9 : 2.2;
   const { head, segs, tail } = { head: g.userData.head, segs: g.userData.segs, tail: g.userData.tail };
   head.position.y = 0.16 + amp * Math.sin(t * sp);
-  segs.forEach((m, i) => { m.position.y = SEGS[i][0] + amp * Math.sin(t * sp - (i + 1) * 0.9); });
+  /** @type {THREE.Mesh[]} */ (segs).forEach((/** @type {THREE.Mesh} */ m, /** @type {number} */ i) => { m.position.y = SEGS[i][0] + amp * Math.sin(t * sp - (i + 1) * 0.9); });
   tail.position.y = 0.12 + amp * Math.sin(t * sp - 4 * 0.9);
 }
 
 // ---- the stone: a little faceted gem ----------------------------------------------------------------------------------------
+/** @param {keyof typeof HUE_COLOURS} hue */
 function makeStone(hue) {
   const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(HUE_COLOURS[hue]).lerp(new THREE.Color(0xffffff), 0.3) }));
   m.scale.set(0.8, 1.15, 0.8);
@@ -127,6 +135,7 @@ function makeBubble() {
   return {
     sprite,
     get icon() { return shown; },
+    /** @param {keyof typeof ICON_BY_KIND} name */
     show(name) {
       shown = name;
       if (!ok) return;
@@ -144,6 +153,7 @@ function makeBubble() {
   };
 }
 
+/** @param {number} n @param {number} size @param {THREE.ColorRepresentation} color @param {number} opacity @param {THREE.Texture | null} map */
 function sparkles(n, size, color, opacity, map) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -156,7 +166,9 @@ function sparkles(n, size, color, opacity, map) {
 
 // beauty pass 10: one polyphony limit for every cave voice (humNote here: chimes, songs, echoes, the voice's answers; the singing pads' own paced tone() is left alone): a note's loud body is 0.7 s, and when VOICES notes are already inside theirs a fifth is skipped, so quick successions never clip (a phrase's own 0.2 to 0.5 s steps pass)
 export const VOICES = 4;
-let live = []; let liveAc = null;
+/** @type {number[][]} */
+let live = []; /** @type {unknown} */ let liveAc = /** @type {unknown} */ (null);
+/** @param {{ currentTime: number }} ac @param {number} start @param {number} len */
 export function claimVoice(ac, start, len) { // true when the note may sound (and then it is counted until it ends)
   if (liveAc !== ac) { liveAc = ac; live = []; } // (a new context starts with nothing sounding)
   const now = ac.currentTime; for (let i = live.length - 1; i >= 0; i--) if (live[i][1] <= now) live.splice(i, 1);
@@ -164,6 +176,7 @@ export function claimVoice(ac, start, len) { // true when the note may sound (an
   live.push([start, start + len]); return true;
 }
 // One soft note, quiet, on the walk's audio context. Asks for nothing when muted (no context is requested and no node made).
+/** @param {{ getContext?: Function, isMuted?: Function, getMaster?: Function } | null | undefined} audio */
 export function humNote(audio, stone = 0, ratio = 1, delay = 0, /** @type {{ level?: number, tail?: number }} */ { level = 1, tail = 1 } = {}) { // (beauty pass 5: level scales the loudness, tail > 1 lengthens the echo and the ring, for the farewell when she leaves a chamber)
   if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return false;
   const ac = audio.getContext();
@@ -197,8 +210,10 @@ export function humNote(audio, stone = 0, ratio = 1, delay = 0, /** @type {{ lev
   return true;
 }
 
+const takeAt = S.STONES.map(() => ({ x: 0, y: 0, z: 0 })); // one point per stone's mark, filled anew each frame (a Twinkle only copies it)
 // createLumi(ctx) -> { promptAt, interact, credit, update, goal, state, dispose }
 // ctx: { scene, progression, audio, reducedMotion, colliders }
+/** @param {{ scene: THREE.Scene, progression?: { state?: { crystal?: unknown }, addPoints?: (n: number) => void, recordSighting?: Function } | null, audio?: { chime?: Function, getContext?: Function, isMuted?: Function, getMaster?: Function } | null, reducedMotion?: boolean, colliders?: unknown, jobFlags?: { lumi?: { on?: boolean, yaw: number, glow: number, to?: { x: number, z: number } | null, x?: number, z?: number, yawNow?: number } }, send?: Function }} ctx */
 export function createLumi(ctx) {
   const { scene, reducedMotion = false } = ctx;
   const progression = ctx.progression ?? null;
@@ -233,6 +248,7 @@ export function createLumi(ctx) {
     sp.scale.setScalar(GLINT.size);
     return sp;
   });
+  const takes = takeMarks(scene, { reduced: ctx.reducedMotion }); // ?cues=1: the shared Twinkle stands in for the stones' own glints
   const tailHalo = mark(new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: COLORS.bright, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: true })));
   tailHalo.name = 'crystal:lumi:halo';
   tailHalo.scale.setScalar(0.9);
@@ -246,12 +262,13 @@ export function createLumi(ctx) {
   const bubble = makeBubble();
   const ring = sparkles(RING.points, 0.2, 0xffe6ff, 0.9, tex);
   ring.name = 'crystal:meowRing';
-  const light = scene.getObjectByName?.('crystal:light') ?? null;
+  const light = /** @type {THREE.PointLight | null} */ (scene.getObjectByName?.('crystal:light') ?? null);
   const lightHome = light ? { x: light.position.x, y: light.position.y, z: light.position.z, color: light.color.getHex() } : null;
   const objects = [group, ...stones, ...glints, tailHalo, ...halos, bubble.sprite, ring];
   const lightNow = { x: lightHome?.x ?? 0, y: lightHome?.y ?? 0, z: lightHome?.z ?? 0, color: new THREE.Color(lightHome?.color ?? 0xffc890), at: 0 };
   for (const o of objects) scene.add(o);
 
+  /** @param {number} i */
   const stoneMode = (i) => (M.stoneBrought(progression?.state?.crystal, i) ? 'given' : carrying === i ? 'carried' : 'home');
   const wanted = () => M.wantedStone(progression?.state?.crystal);
 
@@ -266,12 +283,14 @@ export function createLumi(ctx) {
   }
   const goal = () => (goalCur ?? (goalCur = goalPoint()));
 
+  /** @param {{ step: number, sparks: unknown }} next */
   function commit(next) {
     const pr = progression;
     if (!pr?.state) return;
     pr.state.crystal = { ...(pr.state.crystal ?? {}), step: next.step, sparks: next.sparks };
     pr.addPoints?.(0); // the save's own "persist now": it adds nothing
   }
+  /** @param {{ kind?: string, stone?: unknown }} ev */
   function perform(ev, /** @type {{ remote?: boolean }} */ { remote = false } = {}) {
     const r = remote ? M.credit(progression?.state?.crystal, ev) : M.apply(progression?.state?.crystal, ev);
     if (!r.changed) return null;
@@ -279,11 +298,12 @@ export function createLumi(ctx) {
     goalCur = null;
     return r.effect;
   }
+  /** @param {keyof typeof ICON_BY_KIND} kind */
   function showBubble(kind) { bubble.show(kind); bubbleT = clock; }
   function callLumi() {
     const gp = goal();
     ringT = clock;
-    showBubble(gp.g.icon);
+    showBubble(/** @type {keyof typeof ICON_BY_KIND} */ (gp.g.icon));
     audio?.chime?.();
     const hintKey = 'hint-' + gp.g.kind + (gp.g.stone ?? '');
     if (!told.has(hintKey)) {
@@ -295,9 +315,10 @@ export function createLumi(ctx) {
       }
     }
   }
-  const offMeow = bus.on('tip:did', (e) => { if (e && e.id === 'call') meowed = true; });
+  const offMeow = bus.on('tip:did', (/** @type {{ id?: string } | null} */ e) => { if (e && e.id === 'call') meowed = true; });
 
   // ---- the action button -------------------------------------------------------------------------------------------------------
+  /** @param {{ x: number, y: number, z: number } | null} catPos */
   function decide(catPos) {
     if (disposed || !catPos) return null;
     const r = rec();
@@ -314,6 +335,7 @@ export function createLumi(ctx) {
   }
 
   // ---- placing things each frame ---------------------------------------------------------------------------------------------
+  /** @param {number} i @param {number} t @param {{ x: number, y: number, z: number } | null} catPos @param {unknown} session */
   function placeStone(i, t, catPos, session) {
     const s = S.STONES[i];
     const mode = stoneMode(i);
@@ -336,8 +358,10 @@ export function createLumi(ctx) {
       gl.position.set(x, y + 0.5, z);
       gl.material.opacity = reducedMotion ? 0.75 : 0.45 + 0.4 * Math.sin(t * 3.1 + i * 2);
     }
+    if (takes) { const p = takeAt[i]; p.x = x; p.y = y; p.z = z; takes.set(`stone${i}`, gl.visible ? p : null); gl.visible = false; }
   }
 
+  /** @param {number} t @param {{ x: number, y: number, z: number } | null} catPos */
   function placeRing(t, catPos) {
     const rk = clock - ringT;
     if (rk < 0 || rk >= RING.secs) { ring.visible = false; return; }
@@ -372,6 +396,7 @@ export function createLumi(ctx) {
   const _mix = new THREE.Color();
   const _bright = new THREE.Color();
   const greats = scene.getObjectByName?.('crystal:greats')?.material?.userData?.great ?? null;
+  /** @param {number} step @param {number} dt @param {{ x: number, y: number, z: number } | null} catPos */
   function placeGlow(step, dt, catPos) {
     const lit = step >= M.STEP.rose;
     const base = step >= M.STEP.met ? 0.5 : 0;
@@ -423,6 +448,7 @@ export function createLumi(ctx) {
     get halos() { return halos; },
     get glows() { return glows; },
     // the light show's hold on the cave's one light (null lets go)
+    /** @param {{ x: number, y: number, z: number, color: number, intensity: number } | null} o */
     holdLight(o) { override = o; },
     get lumi() { return lumi; },
     get group() { return group; },
@@ -430,6 +456,7 @@ export function createLumi(ctx) {
     get bubble() { return bubble; },
     goalNow: goalPoint,
     goal,
+    /** @param {{ x: number, y: number, z: number } | null} catPos */
     promptAt(catPos) {
       target = decide(catPos);
       return target ? target.line : null;
@@ -468,8 +495,10 @@ export function createLumi(ctx) {
       return t.kind;
     },
     // one step of the story taken by the wing's life (the Heart, the light show): the same machine and the same save as her own, so there is one of each
+    /** @param {{ kind?: string }} ev @param {boolean} [remote] */
     step(ev, remote = false) { return perform(ev, { remote }); },
     // a step done by anyone in the room: the same effects as her own; the stone she was holding is gone from her mouth if it was the one just brought
+    /** @param {{ kind?: string }} ev */
     credit(ev) {
       const effect = perform(ev, { remote: true });
       if (!effect) return null;
@@ -477,6 +506,7 @@ export function createLumi(ctx) {
       wobble = clock;
       return effect;
     },
+    /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null} [catPos] @param {THREE.Camera | null} [camera] @param {unknown} [session] */
     update(dt, t, catPos = null, camera = null, session = null) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
@@ -509,6 +539,7 @@ export function createLumi(ctx) {
       tailHalo.position.set(lumi.x - Math.sin(lumi.yaw) * 0.5, crystalY(lumi.x, lumi.z) + 0.25 + bobY, lumi.z - Math.cos(lumi.yaw) * 0.5);
 
       for (let i = 0; i < stones.length; i++) placeStone(i, t, catPos, session);
+      takes?.update(dt, catPos);
       placeGlow(r.step, step, catPos);
       if (jfGlow > 0) { tailHalo.scale.setScalar(tailHalo.scale.x + 1.7 * jfGlow); tailHalo.material.opacity = Math.min(1, tailHalo.material.opacity + 0.6 * jfGlow); } // (a job has her glowing)
       // all three stones set: a moment later the passages light (taken once, saved as step 5)
@@ -538,12 +569,13 @@ export function createLumi(ctx) {
       carrying = null; // a stone in her mouth when the walk ends is not kept: the next walk finds it at its own spot
       if (light) { light.intensity = 0; light.color.setHex(/** @type {NonNullable<typeof lightHome>} */ (lightHome).color); light.position.set(/** @type {NonNullable<typeof lightHome>} */ (lightHome).x, /** @type {NonNullable<typeof lightHome>} */ (lightHome).y, /** @type {NonNullable<typeof lightHome>} */ (lightHome).z); }
       bubble.dispose();
+      takes?.dispose();
       tex?.dispose();
       for (const o of objects) {
         scene.remove(o);
-        o.traverse?.((m) => {
+        o.traverse?.((m0) => { const m = /** @type {THREE.Mesh} */ (m0);
           m.geometry?.dispose?.();
-          if (m.material && m.material !== bubble.sprite.material) m.material.dispose?.();
+          if (m.material && m.material !== bubble.sprite.material) /** @type {THREE.Material} */ (m.material).dispose?.();
         });
       }
     },

@@ -326,7 +326,7 @@ describe('bush() beach style', async () => {
     expect(m.position.toArray()).toEqual([8, 0.5, 2]);
     expect(m.userData.beachPlant).toBeUndefined();
     // polish-pines2: the default bush is a leafy shrub with vertex colours
-    // now too (test/shrubs.test.js), so tell it from a beach clump by the
+    // now too (test/builder.test.js), so tell it from a beach clump by the
     // clump's double-sided material instead.
     // polish-bushes: the shrub is double-sided now too (its leaf cards), so
     // tell it from a beach clump by its tinted (non-white) material colour.
