@@ -22,27 +22,3 @@ export function liftFor(/** @type {JobStep} */ step, /** @type {At} */ cat, /** 
   if (flat(cat, w) > Math.max(w.r ?? 0, LIFT_R)) return null;
   return { x: w.x, y: w.y, z: w.z, line: w.y - cat.y > 1.2 ? 'E — climb up' : 'E — hop up' };
 }
-
-// The carry step's thing lying where she put it down: it keeps a twinkle, so it is never lost from sight.
-// item(step) -> where it lies (facts.dropped), or null; clear() on leaving the step.
-export function createDropMark(/** @type {import('../types/jobs.js').JobSession} */ session, /** @type {{ show(key: string, at: { x: number, y: number, z: number }): unknown, hide(key: string): unknown }} */ sparkle) {
-  const MARK = 'job-drop';
-  let had = false, marked = false;
-  return {
-    item(/** @type {JobStep | undefined} */ step) {
-      const id = step?.kind === 'carry' ? step.item : null;
-      const held = session.carry?.mouth?.held?.id;
-      if (id && held === id) had = true;
-      const it = id && had && held !== id ? session.carry?.items?.list?.find((/** @type {{ id: string, onGround?: boolean }} */ i) => i.id === id && i.onGround) : null;
-      const at = it?.mesh?.position ?? null;
-      if (at && !marked) sparkle.show(MARK, { x: at.x, y: at.y + 0.2, z: at.z });
-      else if (!at && marked) sparkle.hide(MARK);
-      marked = !!at;
-      return at;
-    },
-    clear() {
-      if (marked) sparkle.hide(MARK);
-      had = marked = false;
-    },
-  };
-}

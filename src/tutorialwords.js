@@ -38,6 +38,7 @@ export const WORDS = Object.freeze({
   'hint.look': two('Drag here to look around.', 'Move the mouse to look around.'),
   'hint.creep': two('{name} is shy. Push the circle gently to creep.', '{name} is shy. Hold Shift to creep.'),
   'hint.jump': two('Tap the paw to jump up.', 'Press Space to jump up.'),
+  'hint.float': two('Hold the paw to swim up.', 'Hold Space to swim up.'),
   'hint.hop': two('Tap the paw again to hop down.', 'Press Space again to hop down.'),
   'hint.photo': two('Tap 📷 to take a photo.', 'Press C to take a photo.'),
   'hint.frame': two('Point at an animal. Tap the screen.', 'Point at an animal. Click.'),

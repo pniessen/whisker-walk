@@ -18,8 +18,9 @@ import { createCueSounds } from './cuesound.js';
 import { createSparkle } from './sparkle.js';
 import { createLadderLive, ladderAim } from './ladderlive.js';
 import { createGlimpseLive } from './glimpselive.js';
-import { liftFor, createDropMark } from './lift.js';
+import { liftFor } from './lift.js';
 import { createStepSay } from './say.js';
+import { createJumpAnswer } from './jumpanswer.js';
 import { enterKind, updateKind, exitKind, resetKind, canInteract, makeCast, SEARCH } from './kindslive.js';
 import { phrase, THREE, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone } from './tools.js';
 /** @typedef {import('../types/jobs.js').XZ} XZ */
@@ -181,7 +182,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   const clock = createLadder();
   const ladder = createLadderLive({ session, sparkle, cues, scent: session.scent, seed, clock: () => now, player });
   const box = createJobBox(/** @type {HTMLElement} */ (ctx.hudRoot), { reduced, onTap: () => api.ask() });
-  undo.push(() => box.dispose());
+  undo.push(() => box.dispose()); const jump = createJumpAnswer({ session, scene, player: /** @type {Parameters<typeof createJumpAnswer>[0]['player']} */ (player), state: () => ctx.progression?.state, reduced, now: () => now }); // ("jump!": a press below a high target)
   const say = createStepSay(recipe, ctx.hudRoot);
   const showBox = () => box.set({ heading: premiseText, say: say.line(run.index), stamps: run.stamps(), current: run.index });
   showBox(); const wait = firstStepWait(recipe.steps[0], recipe.steps[1], session.cat?.position); // from where she stands as the card comes
@@ -213,7 +214,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
 
   function leaveStep(/** @type {string} */ reason) {
     if (stepIndex < 0) return;
-    two?.close(); cue?.close(reason);
+    two?.close(); cue?.close(reason); jump.clear();
     ladder.clear();
     clock.reset();
     session.notice = null;
@@ -221,7 +222,6 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     if (handle) exitKind(handle, reason);
     if (reason === 'done') jobLog.stepEnd({ job: recipe.id, step: stepIndex, secs: Math.round(stepSecs), rung: topRung, retries });
     track('job-step', { id: recipe.id, step: stepIndex, out: reason, secs: Math.round(stepSecs), help: topRung, retries }); // the reports (docs/telemetry.md): every end, not only 'done'
-    drop.clear();
     beacon = null; handle = null; stepIndex = -1; hop = null;
   }
 
@@ -240,7 +240,6 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   }
 
   // ---- facts ------------------------------------------------------------------------
-  const drop = createDropMark(session, sparkle);
   /** @type {import('../types/jobs.js').JobFacts & { cat: import('../types/jobs.js').JobCat }} */ const facts = { cat: { x: 0, y: 0, z: 0, speed: 0, stalking: false, running: false, high: false, water: 'dry', carrying: null }, pounced: false, interacted: false, seen: false, mover: null, items: null, repeat: null, secs: 0 };
   let prevPounce = 0, prevHeld = /** @type {{ job?: unknown, id?: string } | null} */ (null);
   function buildFacts(/** @type {number} */ dt) {
@@ -259,8 +258,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
     prevPounce = pt;
     facts.interacted = !!prevHeld && !!prevHeld.job && !held;
     prevHeld = held;
-    facts.dropped = drop.item(recipe.steps[stepIndex]);
-    facts.seen = false; facts.mover = null; facts.items = null; facts.repeat = null;
+    facts.seen = false; facts.mover = null; facts.items = null; facts.repeat = null; facts.dropped = null;
     if (handle) Object.assign(facts, updateKind(handle, dt, c, facts));
     return facts;
   }
@@ -315,7 +313,7 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
   function tickJob(/** @type {number} */ dt, /** @type {number} */ t, /** @type {XZ} */ catPos, /** @type {import('three').Camera | null | undefined} */ camera) {
     now = t;
     cues.update(catPos, (camera?.getWorldDirection ? (dir ??= camera.position.clone(), camera.getWorldDirection(dir), Math.atan2(-/** @type {NonNullable<typeof dir>} */ (dir).x, -/** @type {NonNullable<typeof dir>} */ (dir).z)) : 0));
-    sparkle.update(dt); cue?.tick(dt);
+    sparkle.update(dt); cue?.tick(dt); jump.update(dt);
     tickCrowd();
     if (sessionEnd) { sessionEnd.left -= dt; if (sessionEnd.left <= 0) { const r = sessionEnd.resolve; sessionEnd = null; r(); } }
     if (finishing) {
@@ -354,12 +352,12 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
       else hop = { from: { x: from.x, y: from.y, z: from.z }, to: { x: to.x, y: groundY(to.x, to.z), z: to.z }, t: 0 };
       resetKind(/** @type {StepHandle} */ (handle));
       session.autoTrot = null;
-      aim = ladderAim(step, f.cat.carrying);
-      best = dist2d(to, /** @type {XZ} */ (aim));
+      aim = ladderAim(step, f.cat.carrying, session.jobLies);
+      best = dist2d(to,/** @type {XZ} */ (aim));
     }
     if (r.stepDone !== undefined) { stepDone(r.stepDone, !!r.jobDone); return; }
     // the help ladder: progress = a step event (handled above) or getting 3 m closer; the auto-trot's gain never counts
-    const nowAim = ladderAim(step, f.cat.carrying);
+    const nowAim = ladderAim(step, f.cat.carrying, session.jobLies);
     let progressed = false;
     if (nowAim !== aim) { aim = nowAim; best = dist2d(f.cat, /** @type {XZ} */ (aim)); progressed = true; } // the item is in her mouth: that was progress
     const d = dist2d(f.cat, /** @type {XZ} */ (aim));
@@ -393,11 +391,11 @@ function buildJob(/** @type {JobCtx} */ ctx, /** @type {(() => void)[]} */ undo)
       if (two?.holding) { two.ask(); return; }
       if (!clueOnly && handle && canInteract(handle, session.cat.position)) { handle.keyHit = true; return; } // by a target the press is an interact, not an ask
       askCount += 1; if (!clueOnly) answerPress(recipe, stepIndex, handle, /** @type {never} */ (session), cues, now);
-      if (cue) { cue.ask(); topRung = Math.max(topRung, cue.rung); return; }
+      if (cue) { cue.ask(); topRung = Math.max(topRung, cue.rung); if (!clueOnly) jump.press(recipe.steps[stepIndex]); return; }
       clock.ask();
       topRung = Math.max(topRung, 3);
       lastRung = 3;
-      ladder.apply(3, recipe.steps[stepIndex], beacon, askCount);
+      ladder.apply(3, recipe.steps[stepIndex], beacon, askCount); if (!clueOnly) jump.press(recipe.steps[stepIndex]); // below a high target: she looks up and is shown the hop
     },
     // One throw inside a job (an actor, a fx, a hook) must never take the walk with it: it is noted, the job is torn down (that frees the glimpse's hold on the camera and the cat) and the walk goes on without it.
     afterCamera(/** @type {number} */ dt) { try { glimpseLive?.update(dt); } catch (err) { crash(err); } },

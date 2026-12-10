@@ -28,7 +28,7 @@ const { createStepSay } = await import('../src/jobs/say.js');
 const { liftFor } = await import('../src/jobs/lift.js');
 const { lighthouseArea } = await import('../src/world/lighthouseplan.js');
 const { bestPerch } = await import('../src/climbing.js');
-const { deliverR } = await import('../src/jobs/kinds.js');
+const { dropR } = await import('../src/jobs/kinds.js');
 const { RECIPES_BY_PLACE } = await import('../src/jobs/index.js');
 const RD = await import('../src/jobs/places/roofsdata.js');
 const LD = await import('../src/jobs/places/lighthousedata.js');
@@ -224,13 +224,13 @@ describe('a delivery is generous, and a dropped thing stays in sight', () => {
     for (const list of Object.values(RECIPES_BY_PLACE)) {
       for (const R of list) {
         for (const s of R.steps.filter((x) => x.kind === 'carry' && !x.grab)) {
-          const r = deliverR(s);
+          const r = dropR(s);
           expect(r, R.id).toBeGreaterThanOrEqual(s.where.r);
           if (s.itemAt && r > s.where.r) expect(Math.hypot(s.itemAt.x - s.where.x, s.itemAt.z - s.where.z), R.id).toBeGreaterThan(r);
         }
       }
     }
-    expect(deliverR(recipe('lighthouse', 'lighthouse-glasses').steps[3])).toBeGreaterThanOrEqual(3);
+    expect(dropR(recipe('lighthouse', 'lighthouse-glasses').steps[3])).toBeGreaterThanOrEqual(3);
   });
 
   it('a thing put down on a porch slab rests on top of it, not hidden under it', () => {

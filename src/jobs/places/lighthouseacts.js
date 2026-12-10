@@ -191,12 +191,12 @@ const biscuit = {
 // i 0: it scuttles in from the east to its hole; 1: it leads (the follow mover moves it); 2: it climbs the ledge; 3: it drops the glasses (they arc to the sand), then slips into the pool.
 // A glint on the glasses from the first step until they are in her mouth, then on the glasses wherever she carries them.
 const DROP_SECONDS = 0.8;
-/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; c: import('../../types/jobs.js').PlacedActor | null; step: import('../../types/jobs.js').JobStep; every: number; t: number; dropped: boolean; placed: boolean; base: number | null; from: { x: number; y: number; z: number; } | null; sunk: boolean; }} CrabState */
+/** @typedef {{ k: import('../../types/jobs.js').JobKit; h: import('../../types/jobs.js').StepHandle; c: import('../../types/jobs.js').PlacedActor | null; step: import('../../types/jobs.js').JobStep; every: number; t: number; dropped: boolean; placed: boolean; taken: boolean; base: number | null; from: { x: number; y: number; z: number; } | null; sunk: boolean; }} CrabState */
 /** @type {import('../../types/jobs.js').StepFx<CrabState>} */
 const crab = {
   enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step, /** @type {StepHandle} */ h) {
     const c = castOf(k, 'crab');
-    const f = { k, h, c, step, every: 0, t: 0, dropped: false, placed: false, base: null, from: /** @type {{ x: number, y: number, z: number } | null} */ (null), sunk: false };
+    const f = { k, h, c, step, every: 0, t: 0, dropped: false, placed: false, taken: false, base: null, from: /** @type {{ x: number, y: number, z: number } | null} */ (null), sunk: false };
     if (!c) return f;
     if (h.i === 0) c.walkTo(CRAB_PATH[0], CRAB_SPEED);
     if (h.i === 2) c.walkTo(LEDGE_TOP, 1.3);
@@ -218,14 +218,15 @@ const crab = {
       f.base = k.groundY ? k.groundY(DROP.x, DROP.z) : 0;
     }
     const it = itemOf(k, h.itemId);
-    if (it?.mesh && !heldNow(k, h.itemId) && f.placed) { // the glasses arc from the claws to the sand, then float and turn a little until she picks them up
+    f.taken ||= f.placed && !!heldNow(k, h.itemId); // once she has had them they lie where she puts them down: never pulled back to the sand
+    if (it?.mesh && !f.taken && f.placed) { // the glasses arc from the claws to the sand, then float and turn a little until she picks them up
       const u = clamp01(f.t / DROP_SECONDS);
       const e = k.reduced ? 1 : u;
       it.mesh.position.set(/** @type {NonNullable<typeof f.from>} */ (f.from).x + (DROP.x - /** @type {NonNullable<typeof f.from>} */ (f.from).x) * e, /** @type {NonNullable<typeof f.from>} */ (f.from).y + ((/** @type {NonNullable<typeof f.base>} */ (f.base) + 0.3) - /** @type {NonNullable<typeof f.from>} */ (f.from).y) * e + (k.reduced ? 0 : 0.5 * Math.sin(e * Math.PI)), /** @type {NonNullable<typeof f.from>} */ (f.from).z + (DROP.z - /** @type {NonNullable<typeof f.from>} */ (f.from).z) * e);
       if (u >= 1) { it.mesh.position.y = /** @type {NonNullable<typeof f.base>} */ (f.base) + 0.3 + (k.reduced ? 0 : 0.06 * Math.sin(f.t * 3)); if (!k.reduced) it.mesh.rotation.y += dt * 1.6; }
     }
     if (c && f.placed && !f.sunk && f.t > 0.5) { c.walkTo(POOL_RIM, 2.6); if (dist2(c.group.position, POOL_RIM) < 0.3) { f.sunk = true; c.sink(); } }
-    if (f.placed && heldNow(k, h.itemId)) k.sparkle.hide(`step${h.i}`);
+    if (f.taken) k.sparkle.hide(`step${h.i}`); // (put down again: kindslive.js marks the spot)
     else if (f.placed && f.every <= 0) { f.every = 0.5; k.sparkle.show(`step${h.i}`, atGround(k, DROP, 0.1)); }
   },
   exit(f) { f.k.sparkle.hide?.(`step${f.h.i}`); },
