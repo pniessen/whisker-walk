@@ -106,7 +106,7 @@ function makeCell(/** @type {number} */ id) {
 
 // createBaseLife(ctx) -> { update, promptAt, interact, credit, state, pip, dispose }
 // ctx: { scene, ground, colliders, perches, progression, log, audio, reducedMotion }
-/** @param {{ scene: THREE.Scene, ground?: { y: (x: number, z: number) => number }, colliders?: readonly unknown[], progression?: { state?: { moon?: unknown } | null, addPoints?: (n: number) => unknown } | null, log?: unknown, audio?: { fanfare?: () => unknown, stopAmbient?: () => unknown } | null, reducedMotion?: boolean, cardCarried?: () => boolean, jobGoal?: () => { x: number, z: number, y: number, icon?: string, line?: string } | null, jf?: { quiet?: boolean } | null, held?: Set<string>, beaconHold?: () => boolean }} ctx */
+/** @param {{ scene: THREE.Scene, ground?: { y: (x: number, z: number) => number }, colliders?: readonly unknown[], progression?: { state?: { moon?: unknown } | null, addPoints?: (n: number) => unknown } | null, log?: unknown, audio?: (NonNullable<Parameters<typeof createMoonSound>[0]> & { fanfare?: () => unknown, stopAmbient?: () => unknown }) | null, reducedMotion?: boolean, cardCarried?: () => boolean, jobGoal?: () => { x: number, z: number, y: number, icon?: string, line?: string } | null, jf?: { quiet?: boolean } | null, held?: Set<string>, beaconHold?: () => boolean }} ctx */
 export function createBaseLife(ctx) {
   const { scene, reducedMotion = false } = ctx;
   const ground = ctx.ground ?? { y: P.moonY };
