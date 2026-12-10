@@ -30,7 +30,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     if (!jobsApply({ areaId, isDen: areaId === 'den', lesson, roomCaps: inRoom && jobsAgreed(getPendingRoom()?.roster, pid, growOn(), areaId), storyDone: storyDone(areaId, progression.state), roomSeed: inRoom ? 0 : undefined })) return null;
     loading ??= import('../jobs/index.js').then((m) => { m.useJobTools({ THREE: jobThree, phrase, addPhrases, buildCat, animateCat, aimHead, buildCritter, litMaterial, recordJobDone }); mod = m; }, (err) => { loading = null; note('area', err); });
     // the place's chunk only after the tools went in: a place file registers its words, endings and actors as it is imported
-    return loading.then(() => (mod ? mod.loadPlace(areaId).then((ok) => { if (ok) placed.add(areaId); return needsTwoOn() ? mod?.loadTwo() : undefined; }) : undefined));
+    return loading.then(() => (mod ? mod.loadPlace(areaId).then((ok) => { if (ok && !mod?.jobCueMissing()) placed.add(areaId); return needsTwoOn() ? mod?.loadTwo() : undefined; }) : undefined));
   };
   return {
     get mod() { return mod; },
