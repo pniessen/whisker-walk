@@ -8,7 +8,9 @@
 //   - the walk's own controls answer: touch paw / meow / photo buttons are Pounce / Swipe / Dodge, a pad's
 //     A / X / B, the keys Space / E / Q (1 2 3 still work), and a sideways push of the stick or keys is a Dodge;
 //   - an answer counts only once the tell has fully shown (TELL_SHOWN), and speed never matters after that;
-//   - results are short (fightactions.js flowActionTime, FLOW_BEAT);
+//   - results are short (fightactions.js flowActionTime, FLOW_BEAT), and each reply runs on into the next square-off;
+//   - a cat past kit gets a combo (fight.js `combo`): a second tell after the first round won;
+//   - Senses stars lengthen the window, as on the panel (fight.js `look`);
 //   - two kids are a tag-team (flowteam.js): couch cat two's pad (src/coop/fightmate.js, 'mate:' keys), and on a
 //     Board a second row of buttons facing the far side of the glass ("Two players").
 // Under "Show buttons" (the Easy assist) the right button pulses once the tell has shown.
@@ -30,13 +32,14 @@ import { tvState } from '../tvseam.js';
 import { coop } from '../coopseam.js';
 import { setFightTell } from '../cat/animator.js';
 import { BUTTONS, CLUES } from '../fight.js';
+import { RANK_KEYS } from '../wordids.js';
 import { bendTell } from './flowtell.js';
 import { createTeam, moveOf, beats } from './flowteam.js';
 
 export const flowOn = (search = globalThis.location?.search ?? '') => /[?&]flow=1(?:&|$)/.test(search);
 
 /** @typedef {{ id: string, name: string, used?: boolean }} Special */
-/** @typedef {{ phase: string, round: number, wins: number, losses: number, line?: string | null, clue?: { icon: string, text: string } | null, specials?: Special[] }} FightModel */
+/** @typedef {{ phase: string, round: number, wins: number, losses: number, line?: string | null, clue?: { icon: string, text: string } | null, specials?: Special[], combo?: boolean }} FightModel */
 /** @typedef {import('../fightactions.js').Round} Round */
 /** @typedef {{ reducedMotion?: boolean, ground?: { flat?: boolean, y: (x: number, z: number) => number } | null }} FrameSession */
 
@@ -77,8 +80,17 @@ export function flowTell(/** @type {{ along: number, roll: number, pitch: number
   return frame;
 }
 
-const TIMING_FLOW = (/** @type {boolean} */ reducedMotion) => ({ actionTime: (/** @type {object} */ e) => flowActionTime(/** @type {Round} */ (e), reducedMotion), beatTime: FLOW_BEAT });
-export const FLOW = Object.freeze({ timing: TIMING_FLOW, actionTime: flowActionTime, beatTime: FLOW_BEAT, tell: flowTell });
+/** Apprentice, warrior and every later role: the combo. A kit, or no rank, has the one reply. @param {unknown} rank */
+export const hasCombo = (rank) => typeof rank === 'string' && rank !== '' && rank !== RANK_KEYS.kit;
+// The reply carries into the next square-off: its action runs on through the beat instead of ending before it. Not
+// when the fight is decided or a combo's clue follows at once, and not with reduced motion (the still pose).
+function carry(/** @type {{ ev?: unknown, len?: number, carry?: boolean }} */ act, /** @type {{ wins: number, losses: number, comboNext: boolean }} */ fight, /** @type {boolean} */ reducedMotion) {
+  if (reducedMotion || !act.ev || fight.comboNext || fight.wins >= 2 || fight.losses >= 2) return;
+  act.carry = true;
+  act.len = /** @type {number} */ (act.len) + FLOW_BEAT;
+}
+const TIMING_FLOW = (/** @type {boolean} */ reducedMotion, /** @type {unknown} */ rank) => ({ actionTime: (/** @type {object} */ e) => flowActionTime(/** @type {Round} */ (e), reducedMotion), beatTime: FLOW_BEAT, combo: hasCombo(rank) });
+export const FLOW = Object.freeze({ timing: TIMING_FLOW, actionTime: flowActionTime, beatTime: FLOW_BEAT, tell: flowTell, carry });
 
 // ---- the controls -------------------------------------------------------------
 const PRESS = Object.freeze({
@@ -297,12 +309,12 @@ export function createFlowFightUi(root, opts = {}) {
   function placeTell(/** @type {FrameSession} */ s, /** @type {{ x: number, z: number } | null} */ foeAt) {
     if (!tell || !model) return;
     const clue = model.phase === 'clue' ? model.clue : null;
-    const key = clue ? `${model.round}|${clue.icon}` : '';
+    const key = clue ? `${model.round}|${clue.icon}|${model.combo ? 2 : 1}` : '';
     if (key !== lastTell) {
       lastTell = key;
       tell.textContent = clue ? clue.icon : '';
       tell.setAttribute('aria-label', clue ? clue.text : '');
-      tell.className = `flow-tell${clue ? ' on' : ''}${s.reducedMotion ? ' still' : ''}`;
+      tell.className = `flow-tell${clue ? ' on' : ''}${s.reducedMotion ? ' still' : ''}${clue && model.combo ? ' combo' : ''}`;
     }
     placeRing(s, clue ? foeAt : null);
     if (!clue || !camera || !foeAt) return;

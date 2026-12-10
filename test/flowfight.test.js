@@ -3,7 +3,7 @@
 import { describe, test, expect, afterEach } from 'vitest';
 import { createClanFight } from '../src/game/clanfight.js';
 import {
-  flowOn, flowTell, createFlowFightUi, createFightUiFor, renderFlowHtml, TELL_SHOWN, FLOW,
+  flowOn, flowTell, createFlowFightUi, createFightUiFor, renderFlowHtml, TELL_SHOWN, FLOW, hasCombo,
 } from '../src/ui/flowfightui.js';
 import { flowPress, answerChallenge } from '../src/ui/fightanswer.js';
 import { bendTell } from '../src/ui/flowtell.js';
@@ -12,7 +12,8 @@ import { createFightMate } from '../src/coop/fightmate.js';
 import { renderMateHtml } from '../src/ui/flowfightui.js';
 import { coop } from '../src/coopseam.js';
 import { flowActionTime, actionTime, FLOW_ACTION, FLOW_BEAT, makeFrame } from '../src/fightactions.js';
-import { COUNTER, CLUES, TIMING } from '../src/fight.js';
+import { COUNTER, CLUES, TIMING, LONGER_LOOK, createFight } from '../src/fight.js';
+import { RANK_KEYS } from '../src/wordids.js';
 import { phrase, PHRASE_IDS } from '../src/clanphrases.js';
 import { FLOW_LINES } from '../src/ui/flowfightwords.js';
 import { withOffWords } from './helpers/offwords.js';
@@ -51,14 +52,14 @@ function dom() {
 }
 
 // A whole home fight over a fake intruder, with the flow UI (or any other).
-function rig({ reducedMotion = false, ownedMoves = [], flow = true, special = undefined, board = false, camera = null } = {}) {
+function rig({ reducedMotion = false, ownedMoves = [], flow = true, special = undefined, board = false, camera = null, rank = undefined, stars = undefined } = {}) {
   const d = dom();
   const stick = { x: 0, z: 0 };
   const player = { halt() {}, inWater: false, stickInput: (out) => { out.x = stick.x; out.z = stick.z; return out; } };
   let fight = null;
   const ui = (flow ? createFlowFightUi : createFightUiFor)(d.root, { onMove: (m) => fight.answer(m), onFight: () => fight.startFight(), player, board, camera });
   const staged = [];
-  const log = { events: [], toasts: [] };
+  const log = { events: [], toasts: [], won: [], lost: [] };
   const intruders = {
     state: 'walking',
     current() { return { visit: 'v1', clan: 'moor', member: { id: 'm1', name: 'Ash' }, pos: { x: 0, z: 0 }, state: this.state }; },
@@ -69,7 +70,8 @@ function rig({ reducedMotion = false, ownedMoves = [], flow = true, special = un
   fight = createClanFight({
     intruders, ui, audio: { hiss() {}, pounceWhoosh() {}, landThump() {} }, fx: { burst() {}, slash() {} },
     hud: { toast: (m) => log.toasts.push(m) }, log: { awardOnce: (...a) => log.events.push(a) },
-    areaId: 'woods', walkStamp: 'w', playerId: 'p', playerSpecial: special, reducedMotion, player,
+    areaId: 'woods', walkStamp: 'w', playerId: 'p', playerSpecial: special, playerStars: stars, playerRank: () => rank, reducedMotion, player,
+    onWon: (r) => log.won.push(r), onLost: (r) => log.lost.push(r),
     hostileTo: () => true, actions: true, ownedMoves: () => ownedMoves, sendEvent: (e) => sent.push(e),
   });
   const s = { cat: { position: { x: 1.6, y: 0, z: 0 }, rotation: { y: 0 } }, reducedMotion };
@@ -457,5 +459,125 @@ describe('words and HTML', () => {
     const html = renderFlowHtml({ phase: 'clue', round: 1, wins: 0, losses: 0, line: '<img x>', specials: [{ id: 'pin', name: '<b>' }] }, null, '"<hint>');
     expect(html).not.toMatch(/<img|<b>|<hint>/);
     expect(html).toContain('&lt;b&gt;');
+  });
+});
+
+describe('ranks and Senses in the dance', () => {
+  const RANKED = RANK_KEYS.warrior;
+  const answerRight = (r) => (m) => r.fight.key(r.keyOf[m]);
+
+  test('a kit, or no rank, has one reply; apprentice and every later role has the combo', () => {
+    for (const none of [undefined, null, '', RANK_KEYS.kit]) expect(hasCombo(none)).toBe(false);
+    for (const key of Object.values(RANK_KEYS).filter((k) => k !== RANK_KEYS.kit)) expect(hasCombo(key)).toBe(true);
+    for (const rank of [undefined, RANK_KEYS.kit]) {
+      const r = rig({ rank });
+      r.start();
+      r.round(answerRight(r));
+      r.toClue();
+      expect(r.s.fight.round).toBe(2);
+      expect(r.s.fight.combo).toBe(false);
+    }
+  });
+
+  test('the first round won shows a second tell; right, it is the second win', () => {
+    for (const rank of [RANK_KEYS.apprentice, RANKED]) {
+      const r = rig({ rank, ownedMoves: ['rollingTumble'] });
+      r.start();
+      r.round(answerRight(r));
+      r.toClue();
+      expect([r.s.fight.round, r.s.fight.combo, r.s.fight.wins]).toEqual([1, true, 1]);
+      r.wait(0.1);
+      expect(r.kids('hud-flow')[0].innerHTML).toContain(phrase('flow.combo'));
+      expect(r.kids('flow-tell')[0].cls.has('combo')).toBe(true);
+      expect(r.kids('hud-flow')[0].innerHTML).toMatch(/data-move="rollingTumble" disabled/);
+      // the tell must fully show again, and a special is not the second reply
+      r.fight.key(r.keyOf[COUNTER[r.s.fight.move]]);
+      expect(r.s.fight.phase).toBe('clue');
+      r.wait(TELL_SHOWN);
+      r.fight.key('4');
+      expect([r.s.fight.phase, r.s.fight.used.length]).toEqual(['clue', 0]);
+      r.fight.key(r.keyOf[COUNTER[r.s.fight.move]]);
+      expect([r.s.fight.wins, r.s.fight.losses]).toEqual([2, 0]);
+      r.until(() => r.fight.uiShowing === null);
+      expect(r.intruders.state).toBe('fled');
+      expect(r.log.won).toHaveLength(1);
+      expect(r.log.won[0].site).toBeTruthy();
+    }
+  });
+
+  test('a missed second reply costs nothing, by a wrong answer or by none', () => {
+    for (const how of ['wrong', 'none']) {
+      const r = rig({ rank: RANKED });
+      r.start();
+      r.round(answerRight(r));
+      r.toClue();
+      r.wait(TELL_SHOWN + 0.1);
+      if (how === 'wrong') r.fight.key(r.keyOf[WRONG(COUNTER[r.s.fight.move])]);
+      else r.until(() => r.s.fight.phase !== 'clue');
+      expect([r.s.fight.phase, r.s.fight.wins, r.s.fight.losses], how).toEqual(['beat', 1, 0]);
+      r.toClue();
+      expect([r.s.fight.round, r.s.fight.combo]).toEqual([2, false]);
+      expect(r.kids('hud-flow')[0].innerHTML).toContain(phrase('flow.comboAway'));
+      r.round(answerRight(r));
+      r.until(() => r.fight.uiShowing === null);
+      expect(r.log.lost).toEqual([]);
+      expect(r.intruders.state).toBe('fled');
+    }
+  });
+
+  test('the rules: off unless asked; a lost or special-won round starts no combo', () => {
+    const play = (opts, pick) => {
+      const f = createFight({ rng: () => 0, specials: [{ id: 'x', answers: 'any' }], ...opts });
+      f.step(TIMING.squareOff);
+      f.step(0.5);
+      f.answer(pick);
+      return f;
+    };
+    expect(play({}, 'dodge').comboNext).toBe(false);
+    expect(play({ combo: true }, 'dodge').comboNext).toBe(true);
+    expect(play({ combo: true }, 'swipe').comboNext).toBe(false);
+    expect(play({ combo: true }, 'x').comboNext).toBe(false);
+    // a second look is never spent on the combo
+    const f = play({ combo: true, edge: 'secondLook' }, 'dodge');
+    f.step(TIMING.tumble);
+    const events = f.step(TIMING.answer);
+    expect(events.map((e) => e.type)).toEqual(['comboMiss']);
+  });
+
+  test('Senses stars lengthen the tell, the combo\'s too', () => {
+    const r = rig({ rank: RANKED, stars: { speed: 1, senses: 5, courage: 1 } });
+    r.start();
+    for (let i = 0; i < 2; i++) {
+      r.toClue();
+      r.wait(TIMING.answer + LONGER_LOOK - 0.3);
+      expect(r.s.fight.phase, `tell ${i}`).toBe('clue');
+      r.fight.key(r.keyOf[COUNTER[r.s.fight.move]]);
+    }
+    expect(r.s.fight.wins).toBe(2);
+  });
+
+  test('the reply carries into the next square-off; not with reduced motion', () => {
+    for (const reducedMotion of [false, true]) {
+      const r = rig({ reducedMotion });
+      r.start();
+      r.round(answerRight(r));
+      r.until(() => r.s.fight.phase === 'beat');
+      r.step(0.01);
+      const during = r.staged.at(-1);
+      expect(during.pose === 'arch').toBe(false);
+      if (reducedMotion) expect(during.pose).toBe('cross');
+      r.toClue();
+      expect(r.s.fight.round).toBe(2);
+    }
+    const act = () => ({ ev: {}, len: 1 });
+    const fight = { wins: 1, losses: 0, comboNext: false };
+    const on = act();
+    FLOW.carry(on, fight, false);
+    expect(on).toMatchObject({ carry: true, len: 1 + FLOW_BEAT });
+    for (const [f, rm] of [[fight, true], [{ ...fight, comboNext: true }, false], [{ ...fight, wins: 2 }, false], [{ ...fight, losses: 2 }, false]]) {
+      const off = act();
+      FLOW.carry(off, f, rm);
+      expect(off).toEqual(act());
+    }
   });
 });
