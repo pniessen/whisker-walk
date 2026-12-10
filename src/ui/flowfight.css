@@ -35,6 +35,27 @@ body.touch-mode .hud-flow .fight-key { display: none; }
 .flow-tell.combo::before { content: '2'; position: absolute; right: -12px; top: -12px; width: 28px; height: 28px; border-radius: 50%; background: #ffc93c; color: #3a2600; font: 800 18px/28px sans-serif; text-align: center; z-index: 1; }
 @keyframes flow-bob { 50% { transform: translateY(-6px); } }
 
+/* During a fight there is one set of keys, the fight's: the walking key bar, prompt, bubble and lists step aside, for
+   the strip and for the panel of "Show buttons" alike. */
+#hud.flow-fighting :is(.hud-controls, #hud-prompt, .hud-hint, .hud-goals, .hud-objective),
+#hud.fighting :is(.hud-controls, #hud-prompt, .hud-hint, .hud-goals, .hud-objective) { visibility: hidden !important; }
+/* What to press, under the tell's icon: the one line to read. */
+.flow-do {
+  position: absolute; left: 50%; top: calc(100% + 14px); transform: translateX(-50%); white-space: nowrap;
+  padding: 4px 14px; border-radius: 999px; border: 3px solid #ffd45a; background: #241c0c; color: #fff;
+  font: 800 1.35rem/1.3 'Avenir', 'Trebuchet MS', sans-serif;
+}
+.flow-do svg { width: 1.2em; height: 1.2em; vertical-align: -0.25em; }
+.hud-flow button.fits { box-shadow: 0 0 0 4px #ffd45a; }
+html.tv .flow-do { font-size: calc(32px * var(--tv-s, 1)); }
+/* A phone's toasts live where the strip's words and the badge are: for the fight they wait just above the strip's
+   own buttons. (!important: style.css's bubble rules outrank an ordinary one.) */
+@media (orientation: portrait) {
+  body.touch-mode #hud.flow-fighting #hud-toasts { top: auto !important; bottom: calc(env(safe-area-inset-bottom) + 290px) !important; }
+}
+@media (max-height: 500px) {
+  body.touch-mode #hud.flow-fighting #hud-toasts { top: auto !important; bottom: calc(env(safe-area-inset-bottom) + 62px) !important; }
+}
 #hud.flow-fighting .tui-zoom { display: none; }
 /* The Board's far-side tray shows the same three moves, with no zoom pair; with "Two players" the far row takes its place. */
 #hud.flow-fighting .board-tray-zoom, #hud.flow-pair .board-tray { display: none; }
@@ -53,8 +74,10 @@ body.flow-fighting .chat-wheel { display: none !important; }
 }
 /* A phone held upright: the icon is bigger, to read at arm's length. */
 @media (orientation: portrait) and (max-width: 600px) {
-  .flow-tell { width: 88px; height: 88px; margin: -100px 0 0 -44px; font-size: 52px; }
-  .hud-flow .flow-line { padding: 0 48px; }
+  .flow-tell { width: 88px; height: 88px; margin: -100px 0 0 -44px; font-size: 52px; --tell-min: 250px; }
+  /* the score and the line start under the top row: pause, paw points and sound */
+  body.touch-mode .hud-flow { top: calc(env(safe-area-inset-top) + 68px); }
+  .hud-flow .flow-line { padding: 0 24px; }
 }
 /* Reduced motion: a still ring of sparkles round the other cat. */
 .flow-ring { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; pointer-events: none; z-index: 4; color: #ffd45a; font-size: 22px; text-shadow: 0 0 6px #5a3800; }
