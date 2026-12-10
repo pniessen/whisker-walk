@@ -35,14 +35,14 @@ export const SAND_DUSK_TINT = Object.freeze({ desat: 0.3, dark: 0.54, cool: Obje
 //
 // The repeat is always DERIVED from the face's real size via repeatFor(), never
 // typed — a picked number on a 24m pier is a visible plaid.
-const surfMat = (color, surface, w, h) =>
+const surfMat = (/** @type {number} */ color, /** @type {string} */ surface, /** @type {number} */ w, /** @type {number} */ h) =>
   litMaterial(color, { surface, repeat: repeatFor(surface, w, h) });
 // A preset's light response with its MAP DELIBERATELY LEFT OFF, for the two
 // shapes builder.js's header says a tiling map makes worse: members thinner
 // than about a third of a tile (the plank tile is four boards across 1.0m, so
 // a 0.15m driftwood plank would get four 4cm stripes) and cylinders (a planar
 // tile smears at a 6-sided silhouette).
-const surfNoMap = (color, surface) => litMaterial(color, surfaceProps(surface));
+const surfNoMap = (/** @type {number} */ color, /** @type {string} */ surface) => litMaterial(color, surfaceProps(surface));
 
 // -----------------------------------------------------------------------------
 // STREAM 4 ROUND THREE — the beach (2026-10-31).
@@ -82,7 +82,7 @@ const WET_TO = 25.4;
 export const WET_TINT = [0.31, 0.28, 0.25];
 
 // A deterministic 0..1 value for an integer, for the strata tones.
-function hash1(n) {
+function hash1(/** @type {number} */ n) {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
 }
@@ -150,7 +150,7 @@ function wetSandBand() {
 // occlusion, so a gully reads as a shadowed cleft at walk distance); and the
 // grass spills over the top edge of the seaward and end faces, a ragged lip
 // about 0.2..0.45m deep, so the cap shows from the beach below.
-const meanOf = (c) => (c.r + c.g + c.b) / 3;
+const meanOf = (/** @type {THREE.Color} */ c) => (c.r + c.g + c.b) / 3;
 const ROCK_TONES = (() => {
   const tones = [0xe2cfa8, 0xc9a46c, 0xb07c58, 0xd8c4a0].map((h) => new THREE.Color(h));
   // 0.9: the old cliff was 0xb09878 times a band multiplier that averaged 0.9.
@@ -162,7 +162,7 @@ const CAP_TONES = [0x8a9a5a, 0x7d8f50].map((h) => new THREE.Color(h));
 // How far a face point sits inside the rock, 0..0.9m, by its position along
 // the face. The ridges between gullies come out at 0, so the outermost ribs
 // still stand on the face's old plane (and on the collider line).
-function gully(u, salt) {
+function gully(/** @type {number} */ u, /** @type {number} */ salt) {
   const g = Math.abs(Math.sin(u * 0.9 + salt)) ** 3;
   const n = hash1(Math.round(u * 4) + salt * 31);
   return Math.min(GULLY_MAX, Math.max(0, 0.85 * g + 0.25 * n - 0.2));
@@ -172,9 +172,9 @@ function gully(u, salt) {
 // lowest band is -1: h >= 0 and the wobble is under 0.4), so it is
 // deterministic and every vertex of a band agrees.
 const BAND_FLOOR = -2;
-function bandTone(band, salt) {
+function bandTone(/** @type {number} */ band, /** @type {number} */ salt) {
   const n = ROCK_TONES.length;
-  const pick = (k) => Math.floor(hash1(k + salt * 13) * n) % n;
+  const pick = (/** @type {number} */ k) => Math.floor(hash1(k + salt * 13) * n) % n;
   let prev = -1;
   for (let b = Math.min(band, BAND_FLOOR); b <= band; b++) {
     const t = pick(b);
@@ -186,16 +186,16 @@ function bandTone(band, salt) {
 // never seen: 60 x 6 segments, 720 triangles, which is what the Seaside's
 // gateway (world map step 3) was paid for with. Only the index drops it: the
 // vertices (so the bounding box), the strata colours and the colliders stay.
-function dropBottomFace(geo) {
+function dropBottomFace(/** @type {THREE.BufferGeometry} */ geo) {
   const g = geo.groups[3];
-  const idx = geo.index.array;
-  const kept = new idx.constructor(idx.length - g.count);
+  const idx = /** @type {Uint16Array} */ (/** @type {THREE.BufferAttribute} */ (geo.index).array);
+  const kept = new (/** @type {Uint16ArrayConstructor} */ (idx.constructor))(idx.length - g.count);
   kept.set(idx.subarray(0, g.start), 0);
   kept.set(idx.subarray(g.start + g.count), g.start);
   geo.setIndex(new THREE.BufferAttribute(kept, 1));
   // Keep every group at its index (group 3 stays, empty) so code that reads
   // geo.groups[4] for the seaward face (test/edges.test.js) still finds it.
-  const groups = geo.groups.map((q) => ({ ...q }));
+  const groups = geo.groups.map((/** @type {{ start: number, count: number, materialIndex?: number }} */ q) => ({ ...q }));
   geo.clearGroups();
   for (const q of groups) {
     const start = q.start > g.start ? q.start - g.count : q.start;
@@ -203,11 +203,11 @@ function dropBottomFace(geo) {
   }
   return geo;
 }
-function strata(geo, worldX, salt) {
+function strata(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ worldX, /** @type {number} */ salt) {
   const pos = geo.attributes.position;
   const nrm = geo.attributes.normal;
   geo.computeBoundingBox();
-  const { min, max } = geo.boundingBox;
+  const { min, max } = /** @type {THREE.Box3} */ (geo.boundingBox);
   const top = max.y;
   const bottom = min.y;
   const eps = 1e-4;
@@ -264,7 +264,7 @@ function strata(geo, worldX, salt) {
   geo.computeVertexNormals();
   return geo;
 }
-const cliffMat = (w, h) =>
+const cliffMat = (/** @type {number} */ w, /** @type {number} */ h) =>
   litMaterial(0xffffff, { surface: 'sand', repeat: repeatFor('sand', w, h), vertexColors: true, flatShading: true });
 
 // A fishing boat's hull, stripe, wheelhouse and sail, in the boat's own frame
@@ -272,7 +272,7 @@ const cliffMat = (w, h) =>
 // with position, normal, uv and colour so mergeGeometries takes them all.
 // Must be called inside withLocalUuids: every part is a throwaway geometry.
 const BOAT_MAST_Z = -0.7;
-function paint(geo, hex) {
+function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const c = new THREE.Color(hex);
   const col = new Float32Array(g.attributes.position.count * 3);
@@ -282,7 +282,7 @@ function paint(geo, hex) {
 }
 // A box whose bow-end (-z) vertices are pulled in to bowW wide: three
 // segments along its length, so only the front third tapers to the stem.
-function boatBox(w, h, d, bowW, y0) {
+function boatBox(/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ bowW, /** @type {number} */ y0) {
   const geo = new THREE.BoxGeometry(w, h, d, 1, 1, 3);
   const pos = geo.attributes.position;
   for (let v = 0; v < pos.count; v++) {
@@ -296,14 +296,14 @@ function boatBox(w, h, d, bowW, y0) {
   return flat;
 }
 // One flat triangle wound both ways, so it shows from either side.
-function sailTri(a, b, c, hex) {
+function sailTri(/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ c, /** @type {number} */ hex) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...b], 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(12).fill(0), 2));
   geo.computeVertexNormals();
   return paint(geo, hex);
 }
-function boatParts(color, striped) {
+function boatParts(/** @type {number} */ color, /** @type {boolean} */ striped) {
   const parts = [
     paint(boatBox(2, 0.8, 4.5, 0.2, 0), color),
     // The gunwale stripe: 2cm proud of the hull sides, its top 1cm under the
@@ -432,7 +432,7 @@ export const SPAWN = Object.freeze({ x: 18, z: 42 });
 
 // Where build() places the beach's scenery, shared with beachdress.js so its
 // keep-outs and post clearances read the same numbers (frozen [x, z] pairs).
-const pairs = (list) => Object.freeze(list.map((p) => Object.freeze(p)));
+const pairs = (/** @type {number[][]} */ list) => /** @type {number[][]} */ (/** @type {unknown} */ (Object.freeze(list.map((p) => Object.freeze(p))))); // typed mutable as it was (any) before: callers spread it
 export const SEASIDE_ROCKS = pairs([[-8, 10], [-20, -2], [4, 24], [-28, 18]]);
 export const SEASIDE_ROCKS_EXTRA = pairs([[-32, 30], [12, -10], [-32, -10]]);
 export const SEASIDE_BUSHES = pairs([[-14, 30], [-2, -14], [-24, -20], [8, 2]]);
@@ -460,7 +460,7 @@ export const SEASIDE_HORIZON = Object.freeze({
   }),
 });
 
-export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
+export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /** @type {any} */ ({})) {
   b.applySky(scene, SKY_TOP, 0xe8e0d0);
   // Dry beach sand at roughness 0.92 — a step drier than the game's default,
   // and the tile is a fine speckle whose repeat comes from the plane's own
@@ -548,8 +548,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   const edge = band.getObjectByName('horizonEdge');
   if (edge) edge.userData.duskLawnTint = HUT_DUSK_TINT;
 
-  const colliders = [];
-  const addC = (x, z, r) => colliders.push({ x, z, r });
+  const colliders = /** @type {{ x: number, z: number, r: number }[]} */ ([]);
+  const addC = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => colliders.push({ x, z, r });
 
   // --- the sea --------------------------------------------------------------
   // Still drawn from SEA, so the water on screen and the water in the data are
@@ -615,8 +615,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // is pinned), noCast, and NO collider: the cat walks over the board and
   // past the posts as it always walked off the end.
   scene.add(withLocalUuids('seaside-boardwalk-end', () => {
-    const parts = [];
-    const piece = (w, h, d, x, y, z) => {
+    const parts = /** @type {THREE.BufferGeometry[]} */ ([]);
+    const piece = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
       const g = new THREE.BoxGeometry(w, h, d);
       g.translate(x, y, z);
       parts.push(g);
@@ -736,8 +736,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // The mouse hides (propsets.js) are bush spots: critters flee there and
   // vanish, so those must be the tall marram. (-24,-20) is sea holly so the
   // six spots hold at least two of each.
-  const hideAt = new Set(propsFor('seaside').hides.map((h) => `${h.x},${h.z}`));
-  const beachKind = (x, z) => (hideAt.has(`${x},${z}`) ? 'marram' : (x === -24 && z === -20 ? 'holly' : undefined));
+  const hideAt = new Set(propsFor('seaside').hides.map((/** @type {{ x: number, z: number }} */ h) => `${h.x},${h.z}`));
+  const beachKind = (/** @type {number} */ x, /** @type {number} */ z) => (hideAt.has(`${x},${z}`) ? 'marram' : (x === -24 && z === -20 ? 'holly' : undefined));
   for (const [x, z] of SEASIDE_BUSHES) scene.add(b.bush(x, z, { wind, style: 'beach', kind: beachKind(x, z) }));
 
   // a few more rocks and beach plants scattered on the sand
@@ -874,7 +874,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // The bathers' towels, the sand castles, the vendors' stands and the gulls' posts; the people and the gulls
   // themselves are the walk's life (seasidelife.js, areaData.life), the one thing that moves.
   swayKite(dressSeasideLife(scene, { sandTint: SAND_DUSK_TINT, standTint: HUT_DUSK_TINT }).sandwork, sea, water); // SEA-2
-  area.life = (ctx) => jobLife(area, createSeasideLife(ctx), ctx); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
+  /** @type {{ life?: unknown }} */ (area).life = (/** @type {Parameters<typeof createSeasideLife>[0]} */ ctx) => jobLife(area, createSeasideLife(ctx), ctx); // (a job walk's own boy and gull, and no gull-heist: seasidelife.js)
   // polish-sheen: the paint lying on the sand (shade, towel, moats, ripples)
   // darkens with it at dusk, or it glows as a pale patch on the darker beach
   const paint = scene.getObjectByName?.('beachPaint');

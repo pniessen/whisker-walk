@@ -319,6 +319,9 @@
     // backlog LGT-1: the sun's path and the whitecaps, off the plateau's west lip and from over it (?noshine=1 is BEFORE)
     sunpath: { at: [-37, -26], face: [-0.83, -0.55], secs: 0.2 },
     sunpathair: { at: [14, 36], face: [0, -1], secs: 0.2, cam: { pos: [-30, 17, 14], look: [-72, 0, -14], fov: 70 } },
+    // backlog LGT-2: sea thrift and wind-bent grass (?nothrift=1 is BEFORE): the path to the tower, and the west lip looking out to sea
+    thrift_path: { at: [-24.4, 1.5], face: [0.05, -1], secs: 0 },
+    thrift_edge: { at: [-35.5, -26], face: [-1, -0.15], secs: 0 },
     arrival: { at: [14, 36], face: [0, -1], secs: 0 },
     pools: { at: [21, 32], face: [0, -1], secs: 0 },
     wade: { at: [16, 29], face: [0, -1], stick: [0, -1], secs: 1.9 },
@@ -576,6 +579,9 @@
     Object.assign(PLACE_SHOTS, {
       // milestone 3: the life
       kittenpool: { at: [21.6, 20], face: [1, -0.3], secs: 0, visits: 0, warm: 0.5 },
+      // guidance audit H5 (?cues=1): the kitten follows and the cat comes up to the cottage door (flag off: the same view, before)
+      kittendoor: { at: [-23.5, -7], face: [-1, 0], secs: 0, visits: 0, follow: true, warm: 4 },
+      kittendoorlit: { at: [-23.5, -7], face: [-1, -0.25], secs: 0, visits: 0, follow: true, warm: 4 },
       kittencave: { at: [-6, -17.6], face: [-1, 0], secs: 0, visits: 1, warm: 0.5 },
       kittenboat: { at: [9, 33], face: [-1, -0.3], secs: 0, visits: 2, warm: 0.5 },
       kittenprints: { at: [14, 36], face: [-0.4, -1], secs: 0, visits: 2, warm: 0.2 },
@@ -626,6 +632,7 @@
     reset(s.at[0], s.at[1], s.face[0], s.face[1], s.yawFrom ?? s.face);
     visitsNow = s.visits !== undefined && kittenIndexOf ? kittenIndexOf(s.visits) : 0;
     remakeLife();
+    if (s.follow) lamp.cats.interact(); // (a state the kitten is in: it follows)
     if (s.lit) pullLever();
     if (s.bell) pullBell();
     if (s.stick) stick(...s.stick);
@@ -652,6 +659,7 @@
       cat.visible = !!s.keepCat;
       camHold = s.keepCat ? s.cam : null;
     } else { cat.visible = true; camera.fov = 70; camera.updateProjectionMatrix(); }
+    if (params.get('nothrift') === '1') { const th = scene.getObjectByName('lighthouse:thrift'); if (th) th.visible = false; }
     if (params.get('noshine') === '1') for (const h of area.waterFx ?? []) if (h.shine) h.shine.uniforms.uShinePath.value = h.shine.uniforms.uShineCap.value = 0;
     render();
     return name;
