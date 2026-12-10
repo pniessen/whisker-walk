@@ -86,7 +86,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 
 ## Multi-line annotation ratchet (2026-12-09)
 
-`readSource` only strips one-line `/** @tag ... */` comments, so `test/pinjsdoc.test.js` counts the multi-line tagged blocks in every `src/` file the tests read (the paths named in tests that use `readsrc`, with templates such as `src/world/${f}.js` counting every file they could name, plus `HOME_FILES`, `INIT_PARTS` and `WALK_PARTS`) and fails when a file has more than `test/fixtures/readsource-jsdoc.json` records; a file not listed there may have none. Fix a failure by writing the annotation on one line (a long type as a one-line `@typedef`, prose as `//` comments), not by raising a ceiling. When you convert a file's blocks, lower or delete its entry by hand.
+`readSource` only strips one-line `/** @tag ... */` comments, so `test/pinjsdoc.test.js` counts the multi-line tagged blocks in every `src/` file the tests read (the paths named in tests that use `readsrc`, where a template such as `src/world/${f}.js` counts the names the test quotes, plus `HOME_FILES`, `INIT_PARTS` and `WALK_PARTS`) and fails when a file has more than `test/fixtures/readsource-jsdoc.json` records; a file not listed there may have none. Fix a failure by writing the annotation on one line (a long type as a one-line `@typedef`, prose as `//` comments), not by raising a ceiling. When you convert a file's blocks, lower or delete its entry by hand.
 
 ## Per-file table
 

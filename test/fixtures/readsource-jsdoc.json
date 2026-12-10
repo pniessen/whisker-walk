@@ -21,21 +21,7 @@
   "src/ui/pickhelp.js": 1,
   "src/ui/settingsadvanced.js": 1,
   "src/ui/settingsmaker.js": 1,
-  "src/world/denwishdraw.js": 1,
   "src/world/guideroom.js": 1,
-  "src/world/holidaytreefit.js": 2,
-  "src/world/marketcobbles.js": 1,
-  "src/world/moorshade.js": 4,
-  "src/world/noseroom.js": 1,
   "src/world/reefdecor.js": 1,
-  "src/world/reeflabdress.js": 1,
-  "src/world/seasidekite.js": 2,
-  "src/world/seasidesheen.js": 1,
-  "src/world/snowvillecue.js": 2,
-  "src/world/trialdress.js": 1,
-  "src/world/trialsteps.js": 3,
-  "src/world/upstairsparts.js": 4,
-  "src/world/viewfade.js": 2,
-  "src/world/waterends.js": 3,
-  "src/world/woodsfireflies.js": 2
+  "src/world/reeflabdress.js": 1
 }

@@ -1,6 +1,6 @@
 // A ratchet for CLAUDE.md "Tests that read source as text": readSource() (helpers/readsrc.js) only neutralises
 // ONE-line `/** @tag ... */` comments, so a src file a test reads must not gain multi-line annotation blocks.
-// The ceilings (fixtures/readsource-jsdoc.json) are what the tree had on 2026-12-09; they only go down.
+// The ceilings (fixtures/readsource-jsdoc.json) are the counts on the day each file was recorded; they only go down.
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { HOME_FILES, INIT_PARTS, WALK_PARTS } from './helpers/readsrc.js';
@@ -11,15 +11,18 @@ const jsUnder = (dir) => readdirSync(new URL(`${dir}/`, ROOT), { recursive: true
   .map((f) => `${dir}/${String(f).replace(/\\/g, '/')}`).filter((f) => f.endsWith('.js'));
 
 // The src files a test's text names, as readSource('src/a.js'), as a list handed to readSource, or as a path under
-// src/ for a local `read` over neutralise(). A template (`src/world/${f}.js`) counts every file it could name: the
-// list errs towards watching more. A template with nothing fixed but "src/" names nothing.
+// src/ for a local `read` over neutralise(). A template whose whole file name is filled in (`src/world/${f}.js`)
+// counts the files there whose names the test quotes; a part-filled one (`src/world/beauty${n}.js`) counts every
+// file it could name.
 function namedIn(source, src) {
   const out = [];
   const code = source.replace(/\bfrom\s+(['"])[^'"\n]*\1|\bimport\s*\(\s*(['"`])[^'"`\n]*\2\s*\)/g, '');
+  const quoted = new Set([...code.matchAll(/(['"`])([\w-]+)\1/g)].map((m) => m[2]));
   for (const [, , raw] of code.matchAll(/(['"`])((?:\.\.\/|\.\/)*[\w./${}-]*?\.js)\1/g)) {
     const path = raw.replace(/^(\.\.\/|\.\/)+/, '').replace(/^(?!src\/)/, 'src/');
     if (!path.includes('${')) { if (src.has(path)) out.push(path); continue; }
-    if (/^src\/\$\{[^}]*\}\.js$/.test(path)) continue;
+    const whole = /^(.*\/)\$\{[^}]*\}\.js$/.exec(path);
+    if (whole) { out.push(...[...quoted].map((n) => `${whole[1]}${n}.js`).filter((f) => src.has(f))); continue; }
     const parts = path.split(/\$\{[^}]*\}/).map((p) => p.replace(/[.\\]/g, '\\$&'));
     const re = new RegExp(`^${parts.join('[^/]*')}$`);
     out.push(...[...src].filter((f) => re.test(f)));
