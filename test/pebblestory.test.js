@@ -1,6 +1,8 @@
 // Pebble on Gull Rock (src/placestory/lighthouse/): the start rule, both paths walked by a bot through a real walk (with
 // Long Leap, and with its trial ready and not yet held), resting, the cards, the job, and the drawn things.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { fakeTrialPage } from './helpers/trialpage.js';

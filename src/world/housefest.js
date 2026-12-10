@@ -13,7 +13,7 @@
 // Pure numbers from the date (hash01), no random draw, no clock read here: the day's look (`part`), the date (`day`) and the Settings choice come in. Every audio call is optional-safe on the game's own
 // audio object and silent while it is muted. Nothing is allocated per frame; the slots are the voice's, disposed with it.
 // =============================================================================
-import { hash01 } from './builder.js';
+import { hash01 } from './builder.js'; import { deco } from '../cues.js';
 import { activeHolidays, nightOf } from '../holidays.js';
 import { FIRE } from './houseglow.js';
 
@@ -176,7 +176,7 @@ export function createHouseFest({ voice = null, audio = null, reducedMotion = fa
     if (st.carolIn >= FESTIVE.carolWait) {
       st.carolDone = true; st.carols++;
       say((a) => a.playTune?.(CAROL, 0.3), 7.5);
-      if (!reducedMotion) voice?.glints?.(P.x, 0.95, P.z, 5, 2.4, [1, 0.88, 0.5], 0.7);
+      if (!reducedMotion) voice?.glints?.(P.x, 0.95, P.z, 5, 2.4, deco([1, 0.88, 0.5], [1, 0.9, 1]), 0.7);
     }
   }
 
@@ -185,7 +185,7 @@ export function createHouseFest({ voice = null, audio = null, reducedMotion = fa
     state: st,
     slots,
     /** the picture page's and tests' hand: 'carol' plays the carol now. */
-    force(/** @type {string} */ kind) { if (kind === 'carol') { st.carolDone = true; st.carols++; say((a) => a.playTune?.(CAROL, 0.3), 7.5); if (!reducedMotion) voice?.glints?.(FESTIVE.piano.x, 0.95, FESTIVE.piano.z, 5, 2.4, [1, 0.88, 0.5], 0.7); } },
+    force(/** @type {string} */ kind) { if (kind === 'carol') { st.carolDone = true; st.carols++; say((a) => a.playTune?.(CAROL, 0.3), 7.5); if (!reducedMotion) voice?.glints?.(FESTIVE.piano.x, 0.95, FESTIVE.piano.z, 5, 2.4, deco([1, 0.88, 0.5], [1, 0.9, 1]), 0.7); } },
     update(/** @type {number} */ dt, /** @type {{ x: number, y: number, z: number } | null | undefined} */ cat) {
       if (!(dt >= 0)) return out;
       st.clock += dt;

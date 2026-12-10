@@ -21,6 +21,7 @@ import { SQUARE_FIR, snowY } from './snowvilleplan.js';
 import { showAt, SHOW, MOTE_HUES } from './snowshow.js';
 import { dotTexture } from './snowvilleparts.js';
 import { isLowTier } from './snowvillelight.js';
+import { cuesOn } from '../cues.js';
 import './snowvillewingwords.js';
 
 export const CLASP_ID = 'snowclasp';
@@ -64,6 +65,7 @@ export function createWing(ctx) {
   const rec = () => M.normalize(progression?.state?.snowville);
   const tex = dotTexture();
   const light = scene.getObjectByName?.('snowville:light') ?? null;
+  const cued = cuesOn(); // ?cues=1: the Pillar marks the village fir, not the glint on top of it
 
   let clock = 0;
   let disposed = false;
@@ -265,7 +267,7 @@ export function createWing(ctx) {
       const flare = now === M.STEP.third ? 1 : 0; // the fire flares up while it is the next thing to do
       flame.material.opacity = (reducedMotion ? 0.55 : 0.5 + 0.12 * Math.sin(t * 9.1) + 0.06 * Math.sin(t * 15.7 + 1)) + 0.25 * flare;
       flame.scale.setScalar((reducedMotion ? 2.4 : 2.4 + 0.25 * Math.sin(t * 7.3)) + flare * (reducedMotion ? 1.4 : 1.4 + 0.6 * Math.sin(t * 3)));
-      beckon.visible = !par && (now === M.STEP.warm || now === M.STEP.glow);
+      beckon.visible = !cued && !par &&(now === M.STEP.warm || now === M.STEP.glow);
       if (beckon.visible) beckon.material.opacity = reducedMotion ? 0.8 : 0.55 + 0.35 * Math.sin(t * 3.1);
       placeShow(k, t, step);
     },
