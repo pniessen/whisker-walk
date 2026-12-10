@@ -10,6 +10,7 @@ import { phrase } from '../src/clanphrases.js';
 import { walkMapOn, createWalkMapDoor } from '../src/ui/walkmaphook.js';
 import { memoryStorage } from '../src/safestorage.js';
 import { createSettings } from '../src/settings.js';
+import { readSource } from './helpers/readsrc.js';
 import { withOffWords, bannedLeaks } from './helpers/offwords.js';
 
 const fresh = () => ({
@@ -177,5 +178,31 @@ describe('opening the map', () => {
     expect(attach.length).toBeGreaterThan(200);
     expect(attach).not.toMatch(/showCard\(/);
     expect(src.match(/showCard\(/g)?.length).toBe(4); // the definition, arrival, a tap where she stands, the list
+  });
+});
+
+describe('the map for a keyboard, a screen reader and reduced motion (docs/a11y-audit.md, row 13)', () => {
+  it('the whole-map button says its state in its name, not also with aria-pressed (a name that changes plus "pressed" reads twice)', () => {
+    for (const whole of [false, true]) expect(barHtml({ listOpen: false, whole, hasScene: true })).not.toContain('aria-pressed');
+    expect(barHtml({ listOpen: true, whole: false, hasScene: true })).toContain('aria-expanded="true"');
+  });
+  it('every button the map draws has a name a screen reader can say', () => {
+    const m = walkMapModel(rich(), CATALOG);
+    const html = [...m.stops.map(stopHtml), barHtml({ listOpen: false, whole: false, hasScene: true, back: true }), cardHtml(m, rich(), 'park'), listHtml(m)].join('');
+    const buttons = [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)];
+    expect(buttons.length).toBeGreaterThan(20);
+    for (const b of buttons) {
+      const label = /aria-label="([^"]+)"/.exec(b[0])?.[1] ?? b[1].replace(/<span[^>]*aria-hidden="true"[^>]*>.*?<\/span>/g, '').replace(/<[^>]+>/g, '').trim();
+      expect(label, b[0].slice(0, 80)).not.toBe('');
+    }
+  });
+  it('the picture is hidden from a screen reader (the place buttons and the list are the map), and a gate is gone at once under reduced motion', () => {
+    expect(readSource('src/worldwalk/index.js')).toMatch(/canvas\.setAttribute\('aria-hidden', 'true'\)/);
+    expect(readSource('src/worldwalk/scene.js')).toMatch(/if \(reduced \|\| g\.t >= fadeAt \+ GATE_FADE_S\)/);
+  });
+  it('closing a card gives focus back to its place without walking her there again (quietFocus guards the focusin hop)', () => {
+    const index = readSource('src/worldwalk/index.js');
+    expect(index).toMatch(/if \(quietFocus\) return;/);
+    expect(index).toMatch(/quietFocus = true;[\s\S]{0,200}quietFocus = false;/);
   });
 });

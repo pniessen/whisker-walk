@@ -96,6 +96,7 @@ export function createWalkMap(deps) {
   let cardId = /** @type {string | null} */ (null);
   let listOpen = false;
   let focusedStop = /** @type {string | null} */ (null);
+  let quietFocus = false; // focus put back on a place by the code (not a Tab or the pad's hop): it must not walk her there
   let wanted = /** @type {string | null} */ (null); // the place she was sent to, which the card shows when the roads end short of it
   let attached = false;
   let rafId = 0;
@@ -113,19 +114,7 @@ export function createWalkMap(deps) {
 
   const walker = createWalker({ model, reduced, onArrive: (node) => { dirty = true; const id = wanted ?? stopOfNode(node); wanted = null; if (id) showCard(id); } });
 
-  const root = doc.createElement('div');
-  root.className = 'wwm';
-  root.setAttribute('data-wwm', '');
-  root.setAttribute('role', 'region');
-  root.setAttribute('aria-label', phrase('wwm.title'));
-  root.innerHTML = '<div class="wwm-view"><div class="wwm-stops"></div></div>'
-    + '<div class="wwm-bar"></div><p class="wwm-hint"></p><div class="wwm-card-slot"></div><div class="wwm-list-slot"></div>';
-  const view = /** @type {HTMLElement} */ (root.querySelector('.wwm-view'));
-  const stopsEl = /** @type {HTMLElement} */ (root.querySelector('.wwm-stops'));
-  const barEl = /** @type {HTMLElement} */ (root.querySelector('.wwm-bar'));
-  const hintEl = /** @type {HTMLElement} */ (root.querySelector('.wwm-hint'));
-  const cardSlot = /** @type {HTMLElement} */ (root.querySelector('.wwm-card-slot'));
-  const listSlot = /** @type {HTMLElement} */ (root.querySelector('.wwm-list-slot'));
+  const { root, view, stopsEl, barEl, hintEl, cardSlot, listSlot } = buildRoot(doc);
 
   // ---- the page's pieces (views.js draws them) ---------------------------------------------------------------------
   function drawStops() { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dirty = true; positionStops(); }
@@ -140,12 +129,25 @@ export function createWalkMap(deps) {
   }
   function showCard(/** @type {string} */ id) {
     if (!model.stops.some((s) => s.id === id)) return;
+    const keyboard = !doc.activeElement || doc.activeElement === doc.body || root.contains(doc.activeElement); // not stolen from another page
     cardId = id;
     layers = layers.filter((l) => l !== 'card');
     layers.push('card');
     paintLayers();
+    if (keyboard) focusEl(cardSlot.querySelector('.wwm-go, .wwm-x'));
   }
-  function closeCard() { if (!cardId) return false; cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers(); return true; }
+  function closeCard() {
+    if (!cardId) return false;
+    const was = cardId, inside = cardSlot.contains(doc.activeElement);
+    cardId = null; layers = layers.filter((l) => l !== 'card'); paintLayers();
+    if (inside) { // focus does not fall to the page; the place's own button takes it back without sending her there again
+      quietFocus = true;
+      focusEl(stopsEl.querySelector('[data-wwm-stop="' + CSS.escape(was) + '"]') ?? barEl.querySelector('button'));
+      quietFocus = false;
+    }
+    return true;
+  }
+  function focusEl(/** @type {Element | null} */ el) { try { /** @type {HTMLElement | null} */ (el)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ } }
   function setList(/** @type {boolean} */ on) {
     if (on === listOpen) return;
     listOpen = on;
@@ -154,7 +156,7 @@ export function createWalkMap(deps) {
     if (on) layers.push('list');
     paintLayers();
     const target = on ? listSlot.querySelector('.wwm-row.here, .wwm-row') : barEl.querySelector('[data-wwm-list]');
-    try { /** @type {HTMLElement | null} */ (target)?.focus?.({ preventScroll: true }); } catch { /* a nicety */ }
+    focusEl(target);
   }
 
   // ---- walking -----------------------------------------------------------------------------------------------------
@@ -217,6 +219,7 @@ export function createWalkMap(deps) {
       scene = (deps.createScene ?? createWorldScene)({ reduced });
       view.prepend(scene.canvas);
       scene.canvas.className = 'wwm-canvas';
+      scene.canvas.setAttribute('aria-hidden', 'true'); // the place buttons and the list are the map for a screen reader
       if (scene.style?.className) root.classList.add(scene.style.className);
       scene.canvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefault?.(); loseScene(); });
       scene.setModel(model);
@@ -292,6 +295,7 @@ export function createWalkMap(deps) {
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('[data-wwm-stop]');
     if (!t) return;
     focusedStop = t.getAttribute('data-wwm-stop');
+    if (quietFocus) return;
     const padded = doc.body?.classList?.contains('pad-focus');
     let visible = false;
     try { visible = !!t.matches(':focus-visible'); } catch { /* old engine */ }
@@ -416,3 +420,16 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, s
     back: () => map?.back() ?? false,
   };
 }
+/** The map's frame: the region, the picture's box with the place names over it, the bar, the hint and the two layer slots. */
+function buildRoot(/** @type {Document} */ doc) {
+  const root = doc.createElement('div');
+  root.className = 'wwm';
+  root.setAttribute('data-wwm', '');
+  root.setAttribute('role', 'region');
+  root.setAttribute('aria-label', phrase('wwm.title'));
+  root.innerHTML = '<div class="wwm-view"><div class="wwm-stops"></div></div>'
+    + '<div class="wwm-bar"></div><p class="wwm-hint"></p><div class="wwm-card-slot"></div><div class="wwm-list-slot"></div>';
+  const part = (/** @type {string} */ sel) => /** @type {HTMLElement} */ (root.querySelector(sel));
+  return { root, view: part('.wwm-view'), stopsEl: part('.wwm-stops'), barEl: part('.wwm-bar'), hintEl: part('.wwm-hint'), cardSlot: part('.wwm-card-slot'), listSlot: part('.wwm-list-slot') };
+}
+
