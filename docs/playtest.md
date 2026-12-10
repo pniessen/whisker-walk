@@ -8,7 +8,7 @@ node scripts/playtest/run.mjs                   # lighthouse, docks, seaside; or
 ```
 
 It needs `claude` signed in (`claude -p`, Sonnet by default; `--model`, `--max-usd` per place, 6 by default; a pilot run cost about $1 a place
-and under 10 minutes) and a headless Chrome (`scripts/chromepath.mjs`). Reports go to `docs/reviews/playtest/<date>-<place>.md`; pictures
+and under 10 minutes) and a headless Chrome (`scripts/chromepath.mjs`). Reports go to `docs/reviews/playtest/<date>-<place>.md` (barrier pictures in `pictures/` beside it); the other pictures
 and logs to `playtest-out/<place>/` (not committed). The report leaves "In plain words" and "Suggested fix" for the person reading the run.
 
 ## The parts

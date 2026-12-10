@@ -3,7 +3,7 @@
 // plays the built game, and the judge writes a report. docs/playtest.md.
 //   npm run build && node scripts/playtest/run.mjs [lighthouse docks seaside] [--model sonnet] [--max-usd 6]
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -79,6 +79,13 @@ async function main() {
     console.log(`playing ${place} ...`);
     const { judge, usage, code } = await playOne(place, o, join(ROOT, 'playtest-out', place));
     const file = join(docs, `${date}-${place}.md`);
+    // the barriers' pictures go beside the report (the rest stay in playtest-out/)
+    mkdirSync(join(docs, 'pictures'), { recursive: true });
+    for (const [i, b] of judge.barriers.entries()) {
+      const name = `${date}-${place}-barrier${i + 1}.jpg`;
+      copyFileSync(join(ROOT, 'playtest-out', place, b.picture), join(docs, 'pictures', name));
+      b.picture = `![barrier ${i + 1}](pictures/${name})`;
+    }
     writeFileSync(file, `${report({ date, judge, usage })}\n`);
     console.log(`${place}: ${judge.done ? 'finished' : 'not finished'}, ${judge.barriers.length} barrier(s), ${judge.playerActions} actions (claude exit ${code}) -> ${file}`);
   }
