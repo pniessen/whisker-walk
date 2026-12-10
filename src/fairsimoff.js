@@ -3,9 +3,32 @@
 import { CAT_RADIUS, FAN, FAN_AHEAD, RIDE } from './fairsimconst.js';
 import { hypotLt } from './farmsimcore.js';
 
+// A path that never moves (the coaster's track, the chute) cut into runs of neighbouring points, each with its box.
+const RUN = 16;
+const runsOf = (/** @type {{ x: number, z: number }[]} */ pts) => Array.from({ length: Math.ceil(pts.length / RUN) }, (_, k) => {
+  const part = pts.slice(k * RUN, (k + 1) * RUN);
+  const xs = part.map((p) => p.x), zs = part.map((p) => p.z);
+  return { part, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+});
+
+// Whether (x, z) is under `need` from any point of the path: Math.hypot(x - p.x, z - p.z) < need, but a run whose box
+// is need or more away on x or z is skipped whole (hypot(dx, dz) >= max(|dx|, |dz|), so none of its points can be).
+function nearPath(/** @type {ReturnType<typeof runsOf>} */ runs, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ need) {
+  for (let k = 0; k < runs.length; k++) {
+    const r = runs[k];
+    if (x - r.maxX >= need || r.minX - x >= need || z - r.maxZ >= need || r.minZ - z >= need) continue;
+    for (let i = 0; i < r.part.length; i++) {
+      const p = r.part[i];
+      if (Math.abs(x - p.x) < need && Math.abs(z - p.z) < need && hypotLt(x - p.x, z - p.z, need)) return true;
+    }
+  }
+  return false;
+}
+
 // createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster }) → { swept, free, dismountSpot }
 export function createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster }) {
   // ---- getting off ---------------------------------------------------------------
+  const track = runsOf(coaster.track.points), chute = runsOf(slide.low);
   // Whether (x, z) is under or in something a ride moves through: the
   // platform of the merry-go-round (its collider covers the same disc), the
   // strip under the big wheel, the coaster's track.
@@ -14,17 +37,9 @@ export function createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster 
     // the teacups' floor (its collider covers the same disc)
     if (hypotLt(x - cups.cx, z - cups.cz, cups.baseR + CAT_RADIUS)) return true;
     // the coaster's track, all the way round
-    {
-      const pts = coaster.track.points;
-      const need = RIDE.TRACK_SWEEP + CAT_RADIUS;
-      for (let i = 0; i < pts.length; i++) {
-        if (Math.abs(x - pts[i].x) < need && Math.abs(z - pts[i].z) < need && Math.hypot(x - pts[i].x, z - pts[i].z) < need) return true;
-      }
-    }
+    if (nearPath(track, x, z, RIDE.TRACK_SWEEP + CAT_RADIUS)) return true;
     // the low end of the helter-skelter's chute, where a sliding cat comes through
-    for (let i = 0; i < slide.low.length; i++) {
-      if (hypotLt(x - slide.low[i].x, z - slide.low[i].z, RIDE.SLIDE_SWEEP + CAT_RADIUS)) return true;
-    }
+    if (nearPath(chute, x, z, RIDE.SLIDE_SWEEP + CAT_RADIUS)) return true;
     // the ground under the swing of the Viking boat
     if (Math.abs(x - boat.cx) < RIDE.BOAT_SWEEP_X + CAT_RADIUS && Math.abs(z - boat.cz) < RIDE.BOAT_SWEEP_Z + CAT_RADIUS) return true;
     // the strip the big wheel and its gondolas turn over
