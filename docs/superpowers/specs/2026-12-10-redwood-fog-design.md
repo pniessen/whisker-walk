@@ -1,6 +1,6 @@
 # The Redwood Hollow: a foggy giant-tree grove of log tunnels and a ranger's cabin (design only, 2026-12-10)
 
-Lane E7 (future world planning), job `world-plan-redwood-fog`. Docs and three flat pictures only: nothing in `src/`, `test/`, `features/` or `scripts/` changes. Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck, nothing scary (fog is soft and bright, never dark; no bears; no people shown).
+Lane E7 (future world planning), job `world-plan-redwood-fog`. Docs and three flat pictures only: nothing in `src/`, `test/`, `features/` or `scripts/` changes. Players: two children; gentle, no fail screen, no way to be stuck, nothing scary (fog is soft and bright, never dark; no bears; no people shown).
 
 Tags: **[E]** read in code, a doc or a brief this session (file and line named), **(est.)** my estimate, not measured, **[J]** my judgment.
 Pictures: `docs/superpowers/specs/img/redwood-fog/{grove,tunnel,cabin}.png`, drawn by `tools/verify/redwood-fog/index.html` with `scripts/record-page.mjs` (the page is tracked; its `.png` outputs under `tools/verify/` are gitignored, `.gitignore:76`). They are flat 2D paintings of mood, composition and sizes, not the game's renderer or final art.

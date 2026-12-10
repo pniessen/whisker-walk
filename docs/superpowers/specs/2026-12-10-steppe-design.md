@@ -2,7 +2,7 @@
 
 Lane E7 (future world planning), job `world-plan-mongolian-steppe`. Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes.
 No earlier design covers it (`grep -rli steppe docs src`, 2026-12-10: only unrelated hits). The place is our own invention, **inspired by** the
-grasslands of Mongolia and Central Asia in general; no real person, named place, brand or family is shown. Players: a girl of 11 and a boy of 9;
+grasslands of Mongolia and Central Asia in general; no real person, named place, brand or family is shown. Players: two children;
 gentle, no fail screen, no way to be stuck.
 
 Tags: **[E]** read in code or a doc this session (file:line named), **(est.)** my estimate, not measured, **[J]** my judgment.
