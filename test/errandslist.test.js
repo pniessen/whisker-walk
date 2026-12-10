@@ -109,4 +109,36 @@ describe('a world errand in the list', () => {
     expect(rows, 'a repeat keeps its one row').toHaveLength(1);
     errands.dispose();
   });
+  it('keeps the same rows, frame for frame, as the plain rule over a few hundred updates', () => {
+    const rows = [], reference = [];
+    const log = createDiscoveryLog(createProgression(memStorage()));
+    const cat = new THREE.Object3D();
+    cat.position.set(1e4, 0, 1e4);
+    const session = { cat, critters: { list: [] }, areaData: {}, race: null, job: null, scent: null, fx: null };
+    let drawn = 0, changes = 0;
+    const errands = createWalkErrands(session, { scene: new THREE.Scene(), areaId: place, ground: FLAT_GROUND, seed: 1, log, hud: { setObjective() {} }, rows, onRows: () => { drawn += 1; } });
+    const kinds = ['race', 'lend', 'hop', 'sniff', 'stalk', 'brave'].filter((k) => errands[k]);
+    const states = Object.fromEntries(kinds.map((k) => [k, 'idle']));
+    for (const k of kinds) Object.defineProperty(errands[k], 'state', { get: () => states[k], configurable: true });
+    let n = 7;
+    const roll = (m) => { n = (n * 48271) % 2147483647; return n % m; };
+    for (let frame = 0; frame < 400; frame++) {
+      if (frame % 40 === 0) { rows.length = 0; reference.length = 0; } // a new walk's empty list: a ticked row stays for good
+      if (frame % 3 === 0) states[kinds[roll(kinds.length)]] = ['idle', 'running', 'done'][roll(3)];
+      errands.update(0.016);
+      let changed = false;
+      for (const kind of kinds) { // the rule as it was first written
+        const state = states[kind], at = reference.findIndex((r) => r.id === `errand-${kind}`);
+        if (at < 0 && state !== 'idle') { reference.push({ id: `errand-${kind}`, done: state === 'done' }); changed = true; }
+        else if (at >= 0 && state === 'done' && !reference[at].done) { reference[at].done = true; changed = true; }
+        else if (at >= 0 && state === 'idle' && !reference[at].done) { reference.splice(at, 1); changed = true; }
+      }
+      if (changed) changes += 1;
+      expect(rows.map((r) => ({ id: r.id, done: r.done })), `frame ${frame}`).toEqual(reference);
+      expect(rows.every((r) => r.progress === (r.done ? 1 : 0) && r.text)).toBe(true);
+      expect(drawn).toBe(changes);
+    }
+    expect(changes).toBeGreaterThan(10);
+    errands.dispose();
+  });
 });
