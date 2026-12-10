@@ -64,6 +64,28 @@ describe('jobs places are lazy', () => {
     } finally { vi.doUnmock('../src/people/index.js'); vi.resetModules(); }
   });
 
+  // The cue chunk is only the marks: a flaky first visit must not lose the place's jobs over it (they look as they did before the cues).
+  it('a cue chunk that does not come: the place still loads without marks, noted once', async () => {
+    vi.resetModules();
+    vi.doMock('../src/jobs/cuejob.js', () => { throw new Error('offline'); });
+    const cues = await import('../src/cues.js');
+    try {
+      const reg = await import('../src/jobs/places/registry.js');
+      const { diagnostics } = await import('../src/diagnostics.js');
+      cues.setCuesForced(true);
+      diagnostics.clear();
+      const loaders = { softa: async () => ({ RECIPES: [R('s-1')] }), softb: async () => ({ RECIPES: [R('s-2')] }) };
+      await expect(reg.loadPlace('softa', loaders)).resolves.toBe(true);
+      await expect(reg.loadPlace('softb', loaders)).resolves.toBe(true);
+      expect(reg.RECIPES_BY_PLACE.softa.map((r) => r.id)).toEqual(['s-1']);
+      expect(reg.jobCueKit()).toBeNull();
+      expect(diagnostics.entries().filter((e) => e.kind === 'area').map((e) => e.count)).toEqual([1]);
+      // the PLACE's own chunk failing still fails the place
+      await expect(reg.loadPlace('gone', { gone: async () => { throw new Error('offline'); } })).resolves.toBe(false);
+      expect(Object.hasOwn(reg.RECIPES_BY_PLACE, 'gone')).toBe(false);
+    } finally { cues.setCuesForced(null); vi.doUnmock('../src/jobs/cuejob.js'); vi.resetModules(); }
+  });
+
   it('the registry is read-only and each registered list is frozen', async () => {
     expect(Reflect.set(RECIPES_BY_PLACE, 'hacked', [])).toBe(false);
     expect(Object.hasOwn(RECIPES_BY_PLACE, 'hacked')).toBe(false);

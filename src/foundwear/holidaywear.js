@@ -114,8 +114,8 @@ export const HOLIDAY_CATALOG = Object.freeze(Object.fromEntries(/** @type {any[]
 
 // A bitmask is kept to this many bits (a holiday has at most four earned pieces; room to grow).
 export const HOLIDAY_MASK = 0xff;
-// A ceiling on keys for a hostile payload: the holidays, a key a year, a decade or so.
-export const HOLIDAYS_MAX = 96;
+// A ceiling on keys for a hostile payload: the holidays, a key a year, a few decades (save format 12, docs/save-format.md; 96 before).
+export const HOLIDAYS_MAX = 256;
 // The holidays the SAVE can name: the three that are live (HOLIDAY_IDS) and the five whose own builds come later (format 9). Naming a
 // holiday here only lets its key survive a save; a window, shelf, decor or earning comes from HOLIDAY_IDS alone.
 export const SAVE_HOLIDAYS = Object.freeze([...HOLIDAY_IDS, 'harvest', 'spring', 'summer', 'valentine', 'masquerade']);
@@ -129,23 +129,30 @@ export function parseHolidayKey(key) {
   return m && SAVE_HOLIDAYS.includes(m[1]) ? { holiday: m[1], year: Number(m[2]) } : null;
 }
 
+// Over the ceiling the NEWEST keys are kept: the later year first, then the key later in the record. The kept ones stay in their order.
+/** @template T @param {Record<string, T>} rec @returns {Record<string, T>} */
+function newestKept(rec) {
+  const keys = Object.keys(rec);
+  if (keys.length <= HOLIDAYS_MAX) return rec;
+  const ranked = keys.map((key, at) => ({ key, at, year: Number(key.slice(-4)) })).sort((a, b) => b.year - a.year || b.at - a.at);
+  const keep = new Set(ranked.slice(0, HOLIDAYS_MAX).map((r) => r.key));
+  return Object.fromEntries(Object.entries(rec).filter(([key]) => keep.has(key)));
+}
+
 // Own keys of a valid shape with a non-empty mask, each mask cut to HOLIDAY_MASK; anything else is dropped.
 /** @param {unknown} v */
 export function sanitizeHolidays(v) {
   const out = /** @type {Record<string, number>} */ ({});
   if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
-  let n = 0;
   for (const key of Object.keys(v)) {
-    if (n >= HOLIDAYS_MAX) break;
     if (!parseHolidayKey(key)) continue;
     const mask = Number(/** @type {Record<string, unknown>} */ (v)[key]);
     if (!Number.isInteger(mask) || mask <= 0) continue;
     const cut = mask & HOLIDAY_MASK;
     if (cut === 0) continue;
     out[key] = cut;
-    n += 1;
   }
-  return out;
+  return newestKept(out);
 }
 
 // The OR of two records (a merge: nothing earned on either side is lost).
@@ -153,7 +160,7 @@ export function sanitizeHolidays(v) {
 export function mergeHolidays(a, b) {
   const x = sanitizeHolidays(a), y = sanitizeHolidays(b), out = /** @type {Record<string, number>} */ ({});
   for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) out[key] = (x[key] ?? 0) | (y[key] ?? 0);
-  return out;
+  return newestKept(out);
 }
 
 // ---- the errand's counter: { christmas2026: 2 } ----
@@ -171,14 +178,12 @@ const SNOWSTAR_RE = /^snowstar20\d\d$/;
 export function sanitizeHolidayFinds(v, known = null) {
   const out = /** @type {Record<string, number | Record<string, number>>} */ ({});
   if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
-  let n = 0;
   for (const key of Object.keys(v)) {
-    if (n >= HOLIDAYS_MAX) break;
     const k = SNOWSTAR_RE.test(key) ? { holiday: 'snowstar' } : parseHolidayKey(key);
     if (!k) continue;
     if (k.holiday === 'winter') { // Winter Lights: a map { <areaId>: 0..3 } of the places' lit thirds (src/holidaylights.js), never a count
       const m = sanitizeWinterMap(/** @type {Record<string, unknown>} */ (v)[key], known);
-      if (Object.keys(m).length) { out[key] = m; n += 1; }
+      if (Object.keys(m).length) out[key] = m;
       continue;
     }
     const c = Number(/** @type {Record<string, unknown>} */ (v)[key]);
@@ -186,13 +191,11 @@ export function sanitizeHolidayFinds(v, known = null) {
     if (k.holiday === 'spring') { // Spring Bloom's bed: stage * 1000 + the day of the year of the last visit (stage 1 to 3, day 0 to 365)
       if (c < 1000 || c >= 4000) continue;
       out[key] = Math.floor(c / 1000) * 1000 + Math.min(c % 1000, 365);
-      n += 1;
       continue;
     }
     out[key] = Math.min(c, k.holiday === 'snowstar' ? SNOWSTARS_MAX : HOLIDAY_FINDS_NEEDED);
-    n += 1;
   }
-  return out;
+  return newestKept(out);
 }
 /** @param {unknown} a @param {unknown} b @param {Set<string> | null} [known] */
 export function mergeHolidayFinds(a, b, known = null) {
@@ -200,7 +203,7 @@ export function mergeHolidayFinds(a, b, known = null) {
   for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) {
     out[key] = typeof x[key] === 'object' || typeof y[key] === 'object' ? mergeWinterMaps(x[key], y[key]) : Math.max(x[key] ?? 0, y[key] ?? 0);
   }
-  return out;
+  return newestKept(out);
 }
 
 // The accessory ids a record owns: every bit set, in any year, names that holiday's piece.

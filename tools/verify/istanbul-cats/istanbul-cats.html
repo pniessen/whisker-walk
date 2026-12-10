@@ -1,0 +1,163 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kettle Quay mock-ups (flat sketches, not the game's renderer)</title>
+<!-- Design pictures for docs/superpowers/specs/2026-12-10-istanbul-cats-design.md.
+     Render: node scripts/record-page.mjs --url file://<repo>/tools/verify/istanbul-cats/istanbul-cats.html
+       --out tools/verify/istanbul-cats --shots layout,quay,lane,terrace,deck --size 960x540
+     Shots: layout (top down), quay, lane, terrace, deck. Only script: the shot switch at the end; no network. -->
+<style>
+  html,body{margin:0;background:#1d2733;font-family:Georgia,serif}
+  svg{display:none;width:960px;height:540px}
+  svg.on{display:block}
+  text{font-family:Georgia,serif}
+</style>
+
+<svg id="layout" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#f1e6d0"/>
+  <text x="20" y="22" font-size="16" fill="#3a2f22" font-weight="bold">Kettle Quay, top down (96 x 84 m, 5.5 px per m; north is up)</text>
+  <g transform="translate(20,34)">
+    <rect x="0" y="0" width="528" height="154" fill="#c98a63"/>
+    <rect x="0" y="0" width="528" height="52" fill="#b87752"/>
+    <text x="8" y="16" font-size="12" fill="#fff">ROOFTOP TERRACES 96 x 28 m, three steps up, laundry lines (rests + view)</text>
+    <g stroke="#fff" stroke-width="1.5"><line x1="60" y1="70" x2="170" y2="70"/><line x1="230" y1="100" x2="330" y2="100"/><line x1="360" y1="64" x2="470" y2="64"/></g>
+    <rect x="0" y="154" width="528" height="154" fill="#d9c9a4"/>
+    <rect x="143" y="165" width="44" height="143" fill="#8f3f35"/>
+    <text transform="translate(176,300) rotate(-90)" font-size="12" fill="#fff">COVERED SPICE LANE 8 x 26 m</text>
+    <rect x="330" y="165" width="176" height="132" fill="#7e9c5b"/>
+    <text x="340" y="182" font-size="12" fill="#fff">TEA GARDEN 32 x 24 m</text>
+    <g fill="#4a3a2a"><rect x="345" y="196" width="150" height="8"/><rect x="345" y="236" width="150" height="8"/><rect x="345" y="276" width="150" height="8"/></g>
+    <text x="350" y="260" font-size="10" fill="#fff">terrace walls: a cat on each</text>
+    <rect x="0" y="165" width="120" height="110" fill="#c7b48a"/>
+    <text x="8" y="182" font-size="11" fill="#3a2f22">Washing Steps (up to the roofs)</text>
+    <rect x="0" y="308" width="528" height="66" fill="#bdb29a"/>
+    <text x="50" y="326" font-size="12" fill="#3a2f22">FERRY QUAY 96 x 12 m, gulls, crates, fish corner</text>
+    <rect x="0" y="374" width="528" height="88" fill="#3e6f86"/>
+    <text x="8" y="394" font-size="12" fill="#fff">THE STRAIT 96 x 16 m, railed, never entered</text>
+    <rect x="340" y="374" width="55" height="44" fill="#8a5b3a"/>
+    <text x="344" y="402" font-size="11" fill="#fff">DECK</text>
+    <rect x="320" y="418" width="150" height="34" rx="14" fill="#e8e0cf"/>
+    <text x="352" y="440" font-size="11" fill="#3a2f22">ferry at berth</text>
+    <g font-size="11" fill="#fff" text-anchor="middle">
+      <circle cx="143" cy="230" r="10" fill="#d98e04"/><text x="143" y="234">1</text>
+      <circle cx="187" cy="270" r="10" fill="#d98e04"/><text x="187" y="274">2</text>
+      <circle cx="30" cy="330" r="10" fill="#d98e04"/><text x="30" y="334">3</text>
+      <circle cx="420" cy="215" r="10" fill="#d98e04"/><text x="420" y="219">4</text>
+      <circle cx="210" cy="70" r="10" fill="#d98e04"/><text x="210" y="74">5</text>
+      <circle cx="450" cy="62" r="10" fill="#d98e04"/><text x="450" y="66">6</text>
+    </g>
+    <path d="M143 230 L165 250 L165 308 L367 350 L367 386" stroke="#fff" stroke-width="2" stroke-dasharray="6 5" fill="none"/>
+  </g>
+  <g transform="translate(590,44)" fill="#3a2f22" font-size="12.5">
+    <text y="0" font-weight="bold" font-size="14">The round (a plate at each numbered door)</text>
+    <text y="24">1 Baker's door, lane west</text><text y="42">2 Spice seller's door, lane east</text>
+    <text y="60">3 Fishmonger's step, quay corner</text><text y="78">4 Tea-garden keeper's table</text>
+    <text y="96">5 Laundry aunt's roof door</text><text y="114">6 Ferry deckhand's step</text>
+    <text y="146" font-weight="bold">Rules of the round</text>
+    <text y="166">- six plates out, the cat takes any four, any order</text><text y="184">- nothing carried, nothing fetched, no timer</text>
+    <text y="202">- the fourth plate sends the ferry's evening tune</text><text y="220">- dashed line: one possible round, ends on the Deck</text>
+    <text y="252" font-weight="bold">Scale</text>
+    <text y="272">Reef 96 x 84 m; Docks 76 x 80; Market 42 x 44</text>
+    <text y="290">Same box as the Reef: three rooms and a vista</text>
+    <text y="330" fill="#7a2f2f">Flat sketch of sizes and order, not the renderer.</text>
+  </g>
+</svg>
+
+<svg id="quay" viewBox="0 0 960 540">
+  <defs><linearGradient id="sk1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4a7a"/><stop offset=".6" stop-color="#e58a5b"/><stop offset="1" stop-color="#f3c27a"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sk1)"/>
+  <path d="M0 270 L80 250 L150 262 L230 240 L330 258 L430 246 L560 262 L700 244 L820 258 L960 248 L960 300 L0 300Z" fill="#7a6a8e" opacity=".7"/>
+  <rect y="290" width="960" height="110" fill="#4c7e92"/>
+  <g stroke="#9fc3cf" stroke-width="2" opacity=".6"><line x1="60" y1="320" x2="200" y2="320"/><line x1="500" y1="340" x2="700" y2="340"/><line x1="240" y1="365" x2="380" y2="365"/></g>
+  <path d="M470 300 L880 300 L850 352 L500 352Z" fill="#e8e0cf"/><rect x="520" y="262" width="300" height="38" fill="#f4eee0"/><rect x="580" y="236" width="150" height="26" fill="#f4eee0"/>
+  <rect x="650" y="206" width="16" height="30" fill="#b34a3a"/>
+  <g fill="#f7c95b"><rect x="540" y="272" width="22" height="16"/><rect x="580" y="272" width="22" height="16"/><rect x="620" y="272" width="22" height="16"/><rect x="660" y="272" width="22" height="16"/><rect x="700" y="272" width="22" height="16"/><rect x="740" y="272" width="22" height="16"/><rect x="780" y="272" width="22" height="16"/></g>
+  <rect x="470" y="326" width="410" height="8" fill="#b34a3a"/>
+  <path d="M0 400 L960 400 L960 540 L0 540Z" fill="#c1b49a"/>
+  <rect y="392" width="960" height="12" fill="#8c7e66"/>
+  <g fill="#4a3a2a"><rect x="130" y="368" width="10" height="26"/><rect x="330" y="368" width="10" height="26"/></g>
+  <path d="M135 368 Q235 395 335 368" stroke="#4a3a2a" fill="none" stroke-width="3"/>
+  <path d="M480 392 L560 392 L560 410 L480 410Z" fill="#8a5b3a"/>
+  <g><rect x="60" y="430" width="90" height="44" fill="#7d5a3a"/><rect x="70" y="414" width="70" height="20" fill="#a7bcc4"/><ellipse cx="200" cy="486" rx="26" ry="9" fill="#eee"/><path d="M188 484 q12 -10 24 0" fill="#e08a50"/></g>
+  <text x="165" y="515" font-size="13" fill="#3a2f22">plate on the fishmonger's step</text>
+  <g transform="translate(330,470)"><ellipse cx="0" cy="12" rx="38" ry="22" fill="#a86a3a"/><circle cx="-34" cy="-8" r="19" fill="#a86a3a"/><path d="M-48 -22 L-44 -38 L-36 -24Z M-28 -24 L-22 -38 L-20 -20Z" fill="#a86a3a"/><path d="M30 8 q36 -10 40 -42" stroke="#a86a3a" stroke-width="10" fill="none" stroke-linecap="round"/></g>
+  <g stroke="#fff" stroke-width="3" fill="none"><path d="M180 120 q15 -14 30 0 q15 -14 30 0"/><path d="M300 90 q12 -12 24 0 q12 -12 24 0"/></g>
+  <g fill="#fff" stroke="#3a2f22" stroke-width="1"><ellipse cx="760" cy="412" rx="16" ry="8"/><circle cx="774" cy="404" r="6"/></g>
+  <g fill="#4a3a2a"><rect x="250" y="320" width="6" height="84"/><rect x="880" y="330" width="6" height="74"/></g>
+  <g fill="#ffd36e"><circle cx="253" cy="316" r="9"/><circle cx="883" cy="326" r="9"/></g>
+  <rect width="960" height="44" fill="#000" opacity=".35"/>
+  <text x="14" y="28" font-size="17" fill="#fff">Ferry Quay at the golden hour: the ferry at berth, a plate at the fish corner. Flat sketch.</text>
+</svg>
+
+<svg id="lane" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#3b2a22"/>
+  <path d="M0 0 L960 0 L960 120 Q480 40 0 120Z" fill="#7a2f2a"/>
+  <g stroke="#a54b3d" stroke-width="3" fill="none"><path d="M0 120 Q480 40 960 120"/><path d="M160 0 Q480 80 800 0"/></g>
+  <rect x="400" y="130" width="160" height="230" fill="#f5c777"/>
+  <path d="M0 120 L400 130 L400 360 L0 470Z" fill="#a8774f"/><path d="M960 120 L560 130 L560 360 L960 470Z" fill="#b7835a"/>
+  <path d="M0 470 L400 360 L560 360 L960 470 L960 540 L0 540Z" fill="#8e7a62"/>
+  <g stroke="#2b2018"><line x1="200" y1="90" x2="200" y2="170"/><line x1="480" y1="70" x2="480" y2="150"/><line x1="760" y1="90" x2="760" y2="170"/></g>
+  <g fill="#ffcf6a"><circle cx="200" cy="180" r="14"/><circle cx="480" cy="158" r="12"/><circle cx="760" cy="180" r="14"/></g>
+  <rect x="70" y="200" width="110" height="200" fill="#5a3b26"/><rect x="80" y="210" width="90" height="170" fill="#e8bd6a" opacity=".5"/>
+  <g><ellipse cx="60" cy="440" rx="42" ry="22" fill="#c9602a"/><ellipse cx="150" cy="450" rx="36" ry="18" fill="#d9a521"/><ellipse cx="230" cy="448" rx="34" ry="18" fill="#7a8a3a"/></g>
+  <rect x="800" y="210" width="110" height="190" fill="#4c6a5a"/>
+  <rect x="812" y="224" width="86" height="130" fill="#f0d189" opacity=".45"/>
+  <ellipse cx="770" cy="470" rx="38" ry="11" fill="#f2f0e6"/><path d="M748 466 q22 -16 44 0" fill="#d77d4b"/>
+  <text x="680" y="515" font-size="13" fill="#f6e6c4">a plate at the spice seller's door</text>
+  <g transform="translate(480,440) scale(.75)"><ellipse cx="0" cy="10" rx="40" ry="24" fill="#8c8c92"/><circle cx="-36" cy="-10" r="20" fill="#8c8c92"/><path d="M-50 -24 L-46 -40 L-38 -26Z M-30 -26 L-24 -40 L-22 -22Z" fill="#8c8c92"/><path d="M34 6 q40 -8 44 -40" stroke="#8c8c92" stroke-width="10" fill="none" stroke-linecap="round"/></g>
+  <g fill="#c33" opacity=".85"><path d="M300 125 l-8 40 l16 0z"/><path d="M330 128 l-8 40 l16 0z"/><path d="M640 128 l-8 40 l16 0z"/></g>
+  <rect width="960" height="44" fill="#000" opacity=".4"/>
+  <text x="14" y="28" font-size="17" fill="#fff">Covered Spice Lane: warm lamps, sacks, a plate at a door, daylight at the end. Flat sketch.</text>
+</svg>
+
+<svg id="terrace" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#9fc0d2"/>
+  <rect y="0" width="960" height="190" fill="#f4d9a0" opacity=".55"/>
+  <path d="M0 250 L960 210 L960 330 L0 330Z" fill="#c4795a" opacity=".6"/>
+  <rect y="300" width="960" height="40" fill="#4c7e92"/>
+  <path d="M0 340 L420 340 L420 380 L0 380Z" fill="#d4a074"/>
+  <path d="M0 380 L960 380 L960 540 L0 540Z" fill="#e0b88c"/>
+  <path d="M540 340 L960 340 L960 380 L540 380Z" fill="#c9966a"/>
+  <g stroke="#4a3a2a" stroke-width="3"><line x1="40" y1="160" x2="440" y2="190"/><line x1="500" y1="120" x2="930" y2="170"/></g>
+  <rect x="80" y="165" width="34" height="54" fill="#f2f2f2"/><rect x="130" y="170" width="34" height="58" fill="#d85a4a"/><rect x="190" y="174" width="34" height="48" fill="#3a74b8"/><rect x="250" y="178" width="34" height="60" fill="#f6d054"/><rect x="310" y="181" width="34" height="50" fill="#f2f2f2"/><rect x="370" y="184" width="34" height="54" fill="#5aa86a"/>
+  <rect x="540" y="126" width="34" height="54" fill="#f2c0c0"/><rect x="600" y="132" width="34" height="58" fill="#ffffff"/><rect x="660" y="138" width="34" height="48" fill="#d85a4a"/><rect x="730" y="143" width="34" height="60" fill="#3a74b8"/><rect x="800" y="150" width="34" height="50" fill="#f6d054"/>
+  <rect x="420" y="400" width="360" height="24" fill="#8e7a62"/>
+  <rect x="470" y="450" width="120" height="10" fill="#4a3a2a"/><rect x="480" y="460" width="8" height="40" fill="#4a3a2a"/><rect x="570" y="460" width="8" height="40" fill="#4a3a2a"/>
+  <g fill="#d65a2a" stroke="#fff" stroke-width="2"><path d="M500 430 h14 l-3 20 h-8z"/><path d="M535 430 h14 l-3 20 h-8z"/></g>
+  <g transform="translate(560,380) scale(.7)"><ellipse cx="0" cy="12" rx="40" ry="26" fill="#2b2b30"/><circle cx="-34" cy="-8" r="19" fill="#2b2b30"/><path d="M-48 -22 L-44 -38 L-36 -24Z M-28 -24 L-22 -38 L-20 -20Z" fill="#2b2b30"/></g>
+  <g transform="translate(700,390) scale(.6)"><ellipse cx="0" cy="12" rx="40" ry="24" fill="#e8a24a"/><circle cx="-34" cy="-8" r="19" fill="#e8a24a"/><path d="M-48 -22 L-44 -38 L-36 -24Z M-28 -24 L-22 -38 L-20 -20Z" fill="#e8a24a"/></g>
+  <g transform="translate(450,396) scale(.6)"><ellipse cx="0" cy="12" rx="40" ry="24" fill="#f2efe6"/><circle cx="-34" cy="-8" r="19" fill="#f2efe6"/><path d="M-48 -22 L-44 -38 L-36 -24Z M-28 -24 L-22 -38 L-20 -20Z" fill="#f2efe6"/></g>
+  <rect x="120" y="300" width="70" height="80" fill="#6a8a9a"/><ellipse cx="220" cy="388" rx="30" ry="9" fill="#f2f0e6"/><path d="M204 385 q16 -12 32 0" fill="#d77d4b"/>
+  <text x="130" y="520" font-size="13" fill="#3a2f22">a plate at the roof door</text>
+  <rect width="960" height="44" fill="#000" opacity=".4"/>
+  <text x="14" y="28" font-size="17" fill="#fff">Rooftop terraces and tea garden: laundry, a cat on each wall, two glasses on a table. Flat sketch.</text>
+</svg>
+
+<svg id="deck" viewBox="0 0 960 540">
+  <defs><linearGradient id="sk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2552"/><stop offset=".55" stop-color="#8a4e7c"/><stop offset="1" stop-color="#f0a56a"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sk2)"/>
+  <g fill="#fff" opacity=".8"><circle cx="120" cy="60" r="2"/><circle cx="300" cy="40" r="2"/><circle cx="640" cy="70" r="2"/><circle cx="820" cy="50" r="2"/></g>
+  <path d="M0 300 L120 280 L240 295 L360 270 L520 290 L700 272 L960 292 L960 340 L0 340Z" fill="#2c2a4a"/>
+  <g fill="#ffd36e"><circle cx="150" cy="310" r="2"/><circle cx="260" cy="304" r="2"/><circle cx="400" cy="292" r="2"/><circle cx="560" cy="300" r="2"/><circle cx="720" cy="296" r="2"/></g>
+  <rect y="338" width="960" height="202" fill="#2d4a68"/>
+  <g stroke="#ffd36e" stroke-width="2" opacity=".5"><line x1="150" y1="350" x2="150" y2="380"/><line x1="400" y1="352" x2="400" y2="400"/><line x1="720" y1="354" x2="720" y2="390"/></g>
+  <path d="M0 420 L960 420 L960 540 L0 540Z" fill="#8a5b3a"/>
+  <g stroke="#6a432a" stroke-width="2"><line x1="0" y1="450" x2="960" y2="450"/><line x1="0" y1="485" x2="960" y2="485"/><line x1="0" y1="520" x2="960" y2="520"/></g>
+  <rect y="396" width="960" height="8" fill="#e8e0cf"/>
+  <g fill="#e8e0cf"><rect x="60" y="396" width="8" height="30"/><rect x="260" y="396" width="8" height="30"/><rect x="460" y="396" width="8" height="30"/><rect x="660" y="396" width="8" height="30"/><rect x="860" y="396" width="8" height="30"/></g>
+  <g fill="#4a3a2a"><rect x="200" y="300" width="6" height="100"/><rect x="760" y="300" width="6" height="100"/></g>
+  <g fill="#ffd36e"><circle cx="203" cy="296" r="14"/><circle cx="763" cy="296" r="14"/></g>
+  <rect x="380" y="440" width="200" height="14" fill="#e8e0cf"/>
+  <g transform="translate(480,440)"><ellipse cx="0" cy="-6" rx="34" ry="42" fill="#a86a3a"/><circle cx="0" cy="-60" r="24" fill="#a86a3a"/><path d="M-20 -76 L-16 -98 L-4 -80Z M4 -80 L16 -98 L20 -76Z" fill="#a86a3a"/><path d="M26 6 q40 4 30 -22" stroke="#a86a3a" stroke-width="10" fill="none" stroke-linecap="round"/></g>
+  <rect width="960" height="44" fill="#000" opacity=".4"/>
+  <text x="14" y="28" font-size="17" fill="#fff">Ferry deck at dusk: the end of the round. Lights across the strait, the cat sits. Flat sketch.</text>
+</svg>
+
+<script>
+  // Shot switch for scripts/record-page.mjs: window.__shot(name) shows one scene.
+  window.__shot = function (name) {
+    document.querySelectorAll('svg').forEach(function (s) { s.classList.toggle('on', s.id === name); });
+    return name;
+  };
+  window.__shot('layout');
+  window.__ready = true;
+</script>

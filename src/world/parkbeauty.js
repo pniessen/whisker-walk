@@ -35,20 +35,25 @@ const TONES = {
   reed: 0x7a8a3c, cattail: 0x5a3a22, pad: 0x4a8a48, padLo: 0x3c7440, brass: 0xc8a050,
 };
 
-function distSeg(px, pz, /** @type {any} */ [x1, z1, x2, z2]) {
+/** @param {number} px @param {number} pz @param {readonly number[]} seg */
+function distSeg(px, pz, [x1, z1, x2, z2]) {
   const dx = x2 - x1, dz = z2 - z1;
   const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / (dx * dx + dz * dz)));
   return Math.hypot(px - (x1 + t * dx), pz - (z1 + t * dz));
 }
+/** @param {number} x @param {number} z @param {number} m */
 export const nearWalk = (x, z, m) => PATHS.some((p) => distSeg(x, z, p) < m);
+/** @param {number} x @param {number} z */
 export const nearHoliday = (x, z) => HOLIDAY_KEEP.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r);
 
 // A part collector: geometry, a colour and a transform (position, yaw, scale).
 function kit() {
+  /** @type {THREE.BufferGeometry[]} */
   const parts = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
   return {
     parts,
+    /** @param {THREE.BufferGeometry} geo @param {number} color @param {number} x @param {number} y @param {number} z */
     add(geo, color, x, y, z, /** @type {{ yaw?: number, sx?: number, sy?: number, sz?: number, rx?: number, rz?: number }} */ { yaw = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0 } = {}) {
       e.set(rx, yaw, rz, 'YXZ');
       q.setFromEuler(e);
@@ -60,11 +65,15 @@ function kit() {
   };
 }
 // A local frame (a bench or lamp, turned about Y) to world.
-const frame = (ox, oz, yaw) => (lx, lz) => [ox + lx * Math.cos(yaw) + lz * Math.sin(yaw), oz - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
+/** @param {number} ox @param {number} oz @param {number} yaw */
+const frame = (ox, oz, yaw) => (/** @type {number} */ lx, /** @type {number} */ lz) => [ox + lx * Math.cos(yaw) + lz * Math.sin(yaw), oz - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
 
+/** @typedef {ReturnType<typeof kit>} PartKit */
+/** @param {PartKit} k */
 function benches(k) {
   for (const [bx, bz, yaw] of PARK_BENCHES) {
     const at = frame(bx, bz, yaw);
+    /** @param {THREE.BufferGeometry} geo @param {number} color @param {number} lx @param {number} y @param {number} lz @param {{ sx?: number, sy?: number, sz?: number, rx?: number, rz?: number }} [o] */
     const put = (geo, color, lx, y, lz, o = {}) => { const [x, z] = at(lx, lz); k.add(geo, color, x, y, z, { yaw, ...o }); };
     for (const sx of [-1, 1]) {
       put(new THREE.BoxGeometry(0.07, 0.05, 0.46), TONES.wood, sx * 0.76, 0.74, 0.0);       // armrest
@@ -79,6 +88,7 @@ function benches(k) {
   }
 }
 
+/** @param {PartKit} k */
 function lamps(k) {
   for (const [x, z] of PARK_LAMPS) {
     k.add(new THREE.CylinderGeometry(0.17, 0.2, 0.34, 6), TONES.stone, x, 0.17, z);           // plinth
@@ -91,6 +101,7 @@ function lamps(k) {
   }
 }
 
+/** @param {PartKit} k @param {() => number} rnd */
 function fountainBeds(k, rnd) {
   const deg = Math.PI / 180;
   for (const [a0, a1] of [[-4, 62], [118, 228]]) {
@@ -123,6 +134,7 @@ function fountainBeds(k, rnd) {
   }
 }
 
+/** @param {PartKit} k @param {() => number} rnd */
 function pond(k, rnd) {
   const R = POND.r;
   for (let i = 0; i < 40; i++) {
@@ -157,6 +169,7 @@ function pond(k, rnd) {
 }
 
 const TREES = [[-24, 30], [-30, 10], [-26, -14], [-16, -34], [8, -38], [22, -22], [28, 0], [24, 24], [12, 36], [-6, 34], [6, -8], [16, -6]];
+/** @param {PartKit} k @param {() => number} rnd */
 function treeFeet(k, rnd) {
   for (const [x, z] of TREES) {
     if (nearHoliday(x, z)) continue;
@@ -173,6 +186,7 @@ function treeFeet(k, rnd) {
   }
 }
 
+/** @param {PartKit} k @param {() => number} rnd */
 function meadow(k, rnd) {
   const cx = 12, cz = -30;
   for (let i = 0; i < 16; i++) {
@@ -189,6 +203,7 @@ function meadow(k, rnd) {
 }
 
 // Called once from build(), after the trees and benches are planted.
+/** @param {THREE.Object3D} scene */
 export function addParkBeauty(scene) {
   const k = kit();
   const rnd = mulberry32(seedFromCode('park-beauty'));

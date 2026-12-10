@@ -9,7 +9,7 @@ Area id `greenhouse`; catalog name "The Greenhouse" (the same in both word sets,
 
 The owner's idea: a botanical garden with humid glass rooms (a palm house, an orchid room, a cactus house, a butterfly room), a pond with fish and lily pads, catnip beds (a joy spot), a potting shed with watering cans, a fountain, glass you can see through, mist and warm light. Gentle things to do: find the gardener's lost seeds, water the plants, chase butterflies, nap in a sunny patch. Golden mice, discoveries, one found outfit (a gardener's hat). It reuses the cat's existing moves (hop, climb pots, small ledges) and is never scary.
 
-The players are a girl of 11 (she loves Warrior Cats) and a boy of 9. It is a **non-clan place**: no rival patrol, no border posts, no clan cats, no colony feeding (so no database change). It is in both editions and reads right under both word sets. It needs **no change to shared traversal code** (the Lighthouse needed one new kind; this place needs none).
+The players are two children. It is a **non-clan place**: no rival patrol, no border posts, no clan cats, no colony feeding (so no database change). It is in both editions and reads right under both word sets. It needs **no change to shared traversal code** (the Lighthouse needed one new kind; this place needs none).
 
 ## What I checked in the code (2026-11-22, read-only, main at cedddec0)
 
@@ -292,7 +292,7 @@ Every line goes through `phrase()` (new ids in `LATER`, under `// ---- The Green
 | `greenhouse.find.butterfly` | A butterfly lands on your nose. Hold still! 🦋 | same |
 | `greenhouse.job.seeds` / `greenhouse.job.water` (summary labels) | seeds sown / plants watered | same |
 
-Lines are pitched for a 9-year-old, one line each, never a scold, never a scare. The Clan set's catmint line is the one place the series shows; the everyday set carries the same meaning in plain words. Refresh the snapshots as the Market's plan says (`UPDATE_SERIES_SNAPSHOT=1 UPDATE_OFF_SNAPSHOT=1 npx vitest run test/serieswords`, plus `test/offwords.test.js`), keeping only this place's lines.
+Lines are pitched for a young reader, one line each, never a scold, never a scare. The Clan set's catmint line is the one place the series shows; the everyday set carries the same meaning in plain words. Refresh the snapshots as the Market's plan says (`UPDATE_SERIES_SNAPSHOT=1 UPDATE_OFF_SNAPSHOT=1 npx vitest run test/serieswords`, plus `test/offwords.test.js`), keeping only this place's lines.
 
 ## Anti-goals (a failure even if it works)
 

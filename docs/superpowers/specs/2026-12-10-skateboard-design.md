@@ -6,7 +6,7 @@ The owner asked (2026-12-10) for a cat skateboard in some areas. What the kids s
 around faster and doing a few tricks, but not on a set area**. So this is not a ride on a track like the sleds: the cat rides
 freely wherever the ground is hard, glides, leans into turns, hops off whenever she likes, and can show off a handful of tricks.
 
-The players are a girl of 11 and a boy of 9. The game's standing aim (owner, 2026-12-03) is a game, not a toy box: things to do,
+The players are two children. The game's standing aim (owner, 2026-12-03) is a game, not a toy box: things to do,
 rewards, reasons to return. This first build is the toy (found boards); her own board, the reward, is the second build.
 
 ## Goals

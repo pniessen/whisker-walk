@@ -4,7 +4,7 @@ Parts: A (sections 0 to 11) reviews the Great Outdoors pack. **Part B (sections 
 
 Status: review, 2026-12-08. Docs only; nothing built or watched in play. Reviews `docs/research/2026-12-08-great-outdoors-stories-jobs.md`
 (the "stories doc") and its parent `docs/research/2026-12-08-world-pack-ideas.md` (the "parent doc"), on branch `world-pack-ideas`, PR #377.
-Players: aged 9 and 11. Yardstick (owner): a game, not a toy box: things to do, problems, rewards, reasons to return.
+Players: two children. Yardstick (owner): a game, not a toy box: things to do, problems, rewards, reasons to return.
 
 **Tags.** **[E]** = evidence: I read it in code, a spec or a PR this session (file named). **[J]** = my judgment: a design opinion no test can settle.
 Builder-day figures are estimates, as in the stories doc.
@@ -52,12 +52,12 @@ Existing job ids come from `src/jobs/places/*.js` (the game's 40+ Big Jobs) and 
 played the Farm, Docks and Pines will meet "carry the small thing, follow the small animal" as the *whole* pack.
 
 **"A different X by day" is not variety [J].** Eleven of 20 jobs claim replay value from a hash-picked variant (a different tree, owl position, tune).
-That changes the scenery, not the *question the child answers*. A 9-year-old who has done the owl photo once has done it. No job gets harder,
+That changes the scenery, not the *question the child answers*. A young reader who has done the owl photo once has done it. No job gets harder,
 needs a better plan, or can be done better; there is no mastery curve and no choice (section 3).
 
 ## 3. Fun, job by job and stage by stage (1st visit and 5th visit)
 
-Scale: 1st visit / 5th visit, from a 9-year-old's and an 11-year-old's point of view. All **[J]** unless a fact is cited.
+Scale: 1st visit / 5th visit, from a younger and an older child's point of view. All **[J]** unless a fact is cited.
 
 ### Harvest Hollow
 | Item | 1st | 5th | Why |
@@ -76,7 +76,7 @@ Scale: 1st visit / 5th visit, from a 9-year-old's and an 11-year-old's point of 
 |---|---|---|---|
 | Story 1 Dark Lantern | Lovely | n/a | Quiet wonder. |
 | Story 2 Lily Steps | Fun if the bounce feels good | n/a | New verb with no existing feel; a prototype must prove it. |
-| Story 3 Frog Choir | OK; the 11-year-old likes it | n/a | It is `gorge-glitter` again, in a bog. |
+| Story 3 Frog Choir | OK; the older child likes it | n/a | It is `gorge-glitter` again, in a bog. |
 | Story 4 Sleeping Heron | Tense in a good way | n/a | The only stage with a real "don't wake it" problem. Also a **failure state** ("if it stirs, a gentle hop back"), mild. Keep as the single sneak. |
 | Story 5 Lantern Walk | Highest payoff of the pack | n/a | Keep. |
 | F1-F4 | Familiar | Dull | Duplicates. |
@@ -92,13 +92,13 @@ Scale: 1st visit / 5th visit, from a 9-year-old's and an 11-year-old's point of 
 | Story 5 Tell It Back | Sweet, then a menu | n/a | "Choosing three patches (a picture choice)" is a new selection UI. Recent arcs use **no new buttons** (`2026-12-07-next-arcs-design.md`, "Rules kept"). |
 | L2 island supplies | Fun | Fine; islands vary | Best job of the pack if the canoe feels good. |
 | L3 lost lantern | Lovely at dusk | Lovely | Night follow on water. Keep. |
-| L5 story night | Dependent | **The risk of the pack** | Six stories, each a "picture panel, no reading needed". If it is a slideshow, a 9-year-old sits through it once. If it is a short diorama made from the cat's own deeds, it is a reason to return. See section 6. |
+| L5 story night | Dependent | **The risk of the pack** | Six stories, each a "picture panel, no reading needed". If it is a slideshow, a young reader sits through it once. If it is a short diorama made from the cat's own deeds, it is a reason to return. See section 6. |
 | L1, L4 | Familiar | Dull | Duplicates. |
 
 ### Bonebrook Valley
 | Item | 1st | 5th | Why |
 |---|---|---|---|
-| Story 1 Bone Map | Good: digging, a bone clicks into a frame | n/a | The dig is what 9-year-olds want. |
+| Story 1 Bone Map | Good: digging, a bone clicks into a frame | n/a | The dig is what young children want. |
 | Story 2 Big Footprints | **Best beat of the pack for awe** | n/a | But "sit still until she comes out" is a **pure waiting step**. Needs the world to show she is coming (a head rising slowly, footfall louder) so waiting reads as suspense, not "stuck". |
 | Story 3 Wrong Nest | OK | n/a | Carry an egg across stones: again carry. |
 | Story 4 Dusty Pass | Slow | n/a | "Walk ahead and wait" with a dust haze: low contrast on a phone, long, and `lead` again. Cut or merge. |
@@ -108,7 +108,7 @@ Scale: 1st visit / 5th visit, from a 9-year-old's and an 11-year-old's point of 
 | V2, V3, V4 | Familiar | Dull | Duplicates. |
 
 **The pattern [J].** Every area has two or three *great moments* (leap in leaves, light the whole fen, Dottie's head rising, the herd) and
-then a layer of jobs that are the same carry-follow-sneak the game already has. A 9-year-old will love day 1 and get a pack that is about
+then a layer of jobs that are the same carry-follow-sneak the game already has. A young reader will love day 1 and get a pack that is about
 **20 minutes of story per area, then errands**. The fun review (PR #65) scored goals and direction 2/5 for exactly this: the "same chores everywhere".
 
 ## 4. Co-walk, needs-two and Board
@@ -121,7 +121,7 @@ then a layer of jobs that are the same carry-follow-sneak the game already has. 
 
 ## 5. Anti-goals and tone
 
-- **Burdock's Long Sleep [E for the rule, J for the call].** The next-arcs design states "Nothing is lost and nothing dies" and "a story the child can ignore and still have a nice walk". A hibernation told as "gentle goodbye", "the hollow goes quiet", "Burdock stays asleep ... visible; 'see you in spring' is only a possible future update" reads to many 9- and 11-year-olds as a death scene. It also (a) removes the area's lead for good, so the Hollow's later visits have no one to talk to, and (b) the stages doc's own question 2 ("is a sad-sweet goodbye wanted") is open. **Change:** end on a harvest supper where the friends gather and Burdock is *awake*, tucked into her window, humming and visible; hibernation is a one-line epilogue in the well-lit window ("she'll nap, then come out for the first snow"), and a snow-day return can be a later free update.
+- **Burdock's Long Sleep [E for the rule, J for the call].** The next-arcs design states "Nothing is lost and nothing dies" and "a story the child can ignore and still have a nice walk". A hibernation told as "gentle goodbye", "the hollow goes quiet", "Burdock stays asleep ... visible; 'see you in spring' is only a possible future update" reads to many children as a death scene. It also (a) removes the area's lead for good, so the Hollow's later visits have no one to talk to, and (b) the stages doc's own question 2 ("is a sad-sweet goodbye wanted") is open. **Change:** end on a harvest supper where the friends gather and Burdock is *awake*, tucked into her window, humming and visible; hibernation is a one-line epilogue in the well-lit window ("she'll nap, then come out for the first snow"), and a snow-day return can be a later free update.
 - **Tension stages are fine in moderation.** The heron (hop back, no loss) and the herd walk (a startle resets a step) are the only two failure states. Both are safe by the doc's own rules. **[J]** Keep one, not both.
 - **Fen night readability on phones [E for the risk existing, J for the fix].** The project already has this problem: the Lighthouse is always golden hour for exactly that reason; Crystal and Reef are dark places that rely on emissive materials and one light; the iPad 7 is **graphics-bound** (cpu ~7.5 ms of ~40 ms, the rest waiting on graphics; memory note, 2026-11-30), and shadows are ~73% of draws on the newest iPhone. A night area with an instanced firefly swarm, water and a heron is the *worst combination* for it. **Fix:** make the Fen **dusk** (deep blue-violet, never black) rather than night; keep the swarm to ~60 additive points; no shadows from fireflies.
 - **No-failure and no-sibling-contest [E].** Nothing in the pack scores or races. Good. The collection (section 7) must not turn into a contest between siblings: the gallery is per cat, no totals on screen.
@@ -133,13 +133,13 @@ then a layer of jobs that are the same carry-follow-sneak the game already has. 
 |---|---|---|
 | H2, H4, H5, F1, F2, F3, F4, L1, L4, V3, V4 | **Cut** (11 jobs). Their story-stage versions stay where the *beat* is needed (heron = the one sneak; egg = the one carry). | Removes the repetition; saves about 14 builder-days of jobs. |
 | H1 shake apples | Keep, and add a **"harvest orders"** shape: Burdock's cart shows 3 icons from {apple, acorn, leaf}; the cat chooses the order and which tree. Each day's cart has a different mix. | A tiny planning choice replaces "different tree by day". |
-| H3 leaf maze | Rebuild as the **Leaf Leap Line**: a ring of piles; each leap in time with the last (a rising note) extends a chain; the chain ends in a shower of leaves. No score, no fail; a missed beat only restarts the note. | The one verb that can be done better; fun to photograph; a 9-year-old will do it unprompted. |
+| H3 leaf maze | Rebuild as the **Leaf Leap Line**: a ring of piles; each leap in time with the last (a rising note) extends a chain; the chain ends in a shower of leaves. No score, no fail; a missed beat only restarts the note. | The one verb that can be done better; fun to photograph; a young reader will do it unprompted. |
 | Story 5 Long Sleep | **Harvest Supper** (friends gather; Burdock awake in her window). | Removes the death reading and keeps a lead character. |
 | Story 3 Lake "bring me something" | A **Story Blanket on the clothesline with visible gaps** (a stitched acorn, a firefly, a bone, each a dim outline). Seeing a *gap with a shape* is the want; the gateway sign trail points to the right place; the keepsake patch is *placed in the gap*, no menu. | World-led, per PR #66; no new selection UI. |
 | Story 5 Tell It Back (picture choice) | The friends **gather at the fire by themselves**; the cat sits on a log and the blanket's pictures *light in turn* (the Snowville light-in-turn show, `world/snowshow.js`, reused). | Reuses a built show; no menu. |
 | L5 Story night | **The cat's own tale:** Marn's tale is made from the last three things the cat did in the pack (a patch, a find, a photo); it plays as a 40-second diorama (the Lake's lamps and silhouettes). Parents can sit at the log. | A new tale per visit that only *her* walk can make; a reason to return, and parent-visible. |
 | V1 dig day | Add a **hot-and-cold sniff** (a rising-pitch hum as the cat nears a bone; shallow digs before deep), and make a skeleton take **3 to 5 bones over several days**; the museum builds visibly. When a skeleton is complete, it **walks into the herd**. | Mastery (sniff better), a goal with a visible end, a reward that changes the world. The pack's best loop. |
-| V2 Whose footprints | Keep as the **detective job**: the picture panel lists 3 silhouettes; she follows the set that matches (a real choice). | A small decision the 11-year-old enjoys. |
+| V2 Whose footprints | Keep as the **detective job**: the picture panel lists 3 silhouettes; she follows the set that matches (a real choice). | A small decision the older child enjoys. |
 | V5 cliff lookout | Keep; the photo fills the album and counts one *species* toward a gallery shelf. | A small second collection (see 7). |
 | L2 canoe | Reuse the Docks **punt** pattern (`placestory/docks/punt.js`): seat, push-off, drift, steer by facing; **no two-seat steering model**. | Removes "the one piece of real new tech"; the doc rates paddle as the pack's new-tech risk. |
 | F5 jar | Make it a **collection of firefly kinds** (4), each seen in a different spot; the glow-jar on the den shelf shows the ones caught. | Replay with a visible end. |
@@ -264,7 +264,7 @@ Tags as before: **[E]** evidence read in code or docs this session, **[J]** judg
 | Claim in the landmarks doc | Check | Result |
 |---|---|---|
 | Venice is the first game with **moving boats as ground**; the gondola/water-bus ride reuses "the Raft and canoe ride code" | The Raft's ride is not built (`ff767460`, slice 1 = frame and planks behind `?raft=1`); the canoe is a *proposal* (Great Outdoors). What exists is the **Docks punt**: a seated ride (`src/placestory/docks/punt.js`: `session.perched`, `perchY`, "she is never dropped in the water") and the Reef seal ride | **[E]** The reuse source is the Docks punt, not raft or canoe. A *seated* ride is proven; **walking and leaping on a moving or bobbing deck is not**. |
-| The Bell Before Carnival is a fresh story | Roofs already tells **"The Magpie's Stash": a magpie stole the pigeons' bell, you get it home, the weathercock goes back on the tower** (`src/placestory/list.js`, roofs row) and the Docks story already ends with a punt that is yours ("Where Does the Supper Go?") | **[E]** Stage 1 (the bell is gone, the city waits) and stage 2 (pigeons carried the cord over a rooftop, follow them over tiles and chimneys) are the Roofs story's own shape. A 9- or 11-year-old who played Roofs will say "this is the bell one again". |
+| The Bell Before Carnival is a fresh story | Roofs already tells **"The Magpie's Stash": a magpie stole the pigeons' bell, you get it home, the weathercock goes back on the tower** (`src/placestory/list.js`, roofs row) and the Docks story already ends with a punt that is yours ("Where Does the Supper Go?") | **[E]** Stage 1 (the bell is gone, the city waits) and stage 2 (pigeons carried the cord over a rooftop, follow them over tiles and chimneys) are the Roofs story's own shape. A child who played Roofs will say "this is the bell one again". |
 | Five jobs, "existing kinds" | See section 13 | Four of the five repeat existing jobs. |
 | "A miss is a soft splash and a swim back" is safe | The place-jobs and v21 anti-goals: no being stuck, risk recoverable and never retroactive, nothing a child must repeat | **[E for the rule, J for the fit]** Safe in a Docks wander; on a *chain* of bobbing boats for a parcel job, a missed hop on a phone becomes "swim, climb out, start again" three times in a row. That is failure-heavy for the age. |
 | ~34 builder-days; 12-day first slice | Docks story 842 lines, Roofs 943, Market 1,011, Fair 1,500 (`src/placestory/*`); Docks area row is 90,000 triangles, Market 62,000 (`test/fixtures/area-budgets.json`) | **[J]** V2 (3 days) is credible because the punt exists. V1 (10 days for a *built city*: quay, bridges, a square, houses, boats) is the optimistic number. Stories and jobs at 6 + 9 are on the same low side as in Part A. Call 34 days **40 to 45**. |
@@ -283,7 +283,7 @@ Tags as before: **[E]** evidence read in code or docs this session, **[J]** judg
 | C1 Parcel by boat | Fun | Fun **if routes differ** | Genuinely new surface. The doc's replay is "a different parcel and route each day" (hash variant [E], section 2 of Part A). |
 | C2 Lost lamp (follow ducks, carry a lamp) | Familiar | Dull | `river-duckling`, `reef-lanterns` [E]. |
 | C3 Pigeon follow | Familiar | Dull | `roofs-pigeon`, `park-feathers` [E]. |
-| C4 Glass bead run | Charming | **Waiting** | "Wait at the rail until the bead is cool": a timed wait is the least-fun verb for a 9-year-old, and it repeats every visit. |
+| C4 Glass bead run | Charming | **Waiting** | "Wait at the rail until the bead is cool": a timed wait is the least-fun verb for a young reader, and it repeats every visit. |
 | C5 Light the lamps | Fun | Dull | Fifth "light the lights": Snowville Lantern Night, `reef-lanterns`, Great Outdoors H5/F1, Beacon relay in the Wall. |
 
 **The other three places.** The landmarks doc gives each place **four jobs from one template**: carry X, follow Y, light or find Z, and "(4) needs-two".
@@ -296,7 +296,7 @@ Tags as before: **[E]** evidence read in code or docs this session, **[J]** judg
 ## 14. Coherence, learning value, and the balloon frame
 
 - **Postcard Voyage frame [J]:** a balloon on the map, a stamp per place, a fact per place. This is a *stronger* frame than the camp patches: a passport is a thing parents understand, the stamps are collectable, and the album is derived from story records (no extra save field, **[E]** same pattern as `journalpage.js`).
-- **Learning value [J]:** the one-fact-with-source postcard (10 lines, written for age 9) is the best parent-facing idea in either pack. It also makes a pack *honest* about being educational.
+- **Learning value [J]:** the one-fact-with-source postcard (10 lines, written for a young reader) is the best parent-facing idea in either pack. It also makes a pack *honest* about being educational.
 - **The cross-pack reward [J]:** a stamped album is a reward. Add the same *world change* proposed for the camp: finishing the album makes Juniper's balloon appear over every place.
 - **Risk: the frame promises four places, the first release delivers one.** If Venice ships alone, the balloon and album need a one-stamp version (page 1 of 4) that does not look empty. A half-empty passport is a *nag*, which the project's anti-goals ("nothing the child must tick off") forbid. **Show only earned stamps; the empty slots appear only on the parent page.**
 
@@ -327,7 +327,7 @@ Tags as before: **[E]** evidence read in code or docs this session, **[J]** judg
 | C4 Glass bead run | Rebuild as **"Glassmaker's order"**: each day a different small piece (a bead, a bowl, a bird); child picks the colours; **eight colour pairs make a den shelf of glass** (per cat, no totals) | A collection with a visible finish; replay without waiting |
 | C5 Light the lamps | Rebuild as the **Lamp Boat Parade** (story 5 as a repeatable job): you *steer* the lead boat by choosing the canal at each junction; the lamps light down the route you picked; a longer loop lights more | The lead-boat ride becomes a job with a choice and a visible result; the only "light the lights" in the pack that changes the world by the child's route |
 | C1 Parcel by boat | Keep; make it **two routes** (the bridges, or the bobbing boats); each is shorter or more fun; each day's parcel names the quay, not the route | A real choice; mastery is the boat route |
-| Carnival masks | Keep as found outfits (hand-placed); **only paper-craft masks**, plague-doctor excluded (the doc's own rule) | Collection hook for the 11-year-old |
+| Carnival masks | Keep as found outfits (hand-placed); **only paper-craft masks**, plague-doctor excluded (the doc's own rule) | Collection hook for the older child |
 | Flood moment | One *day-of-the-week-free* event: **high water on the square occurs in story stage 4 and once per walk for 90 seconds in the evening**, boards appear; no calendar read | Avoids the owner decision on real-date reads and gets the event into every walk |
 
 Revised Venice: **4 stages, 4 jobs** (C1 parcel, Glassmaker's order, Lamp Boat Parade, plus the Carnival mask finds as a hunt), **about 26 to 30 builder-days** (V1 world 10 to 12, V2 punt-style water bus and gondola 3, V3 high water 3, story 5, jobs 6, finds and keepsakes 2). First slice stays **V1 + V2 in about 12 to 14 days**; stop and look at the iPad 7 before spending the rest.
@@ -350,7 +350,7 @@ Revised effort for the four-place pack: about **85 to 100 builder-days plus revi
 
 ## 18. Great Outdoors vs Around the World vs Venice alone
 
-Scores are **[J]**, 1 (poor) to 5 (strong), for **players aged 9 and 11** unless stated; effort in builder-days; "revised" is after this review.
+Scores are **[J]**, 1 (poor) to 5 (strong), for **the players** unless stated; effort in builder-days; "revised" is after this review.
 
 | | Great Outdoors (revised, 3 places) | Around the World (4 places) | **Venice alone, first** (revised) |
 |---|---|---|---|
@@ -426,7 +426,7 @@ So: **build order Venice-proof and Hollow in parallel; release order Great Outdo
 **Return habit, and the anti-goal check.**
 - The kids' return habit is the *point* of a season (the fun review: no reason to come back; "day 7 thinning"). A new stop every few weeks gives a calendar reason without a daily chore. **[J]**
 - **[E]** The project's anti-goals forbid streaks, decay, timers that scold and "a checklist with a stopwatch" (v21 spec section 5; parent doc 5.3 item 7: no countdown, no "limited time"). So: **a stop that has opened never closes; a missed stop costs nothing; no count-down on screen; the "next stop" is shown only as the balloon's silhouette on the map** (a world cue, not a timer).
-- **Risk: the 9 and 11 do not play at the same pace.** One may finish a stop in 4 days, the other in 10. Stories are per-cat (`slot[0]` in the story record); the stamp and album are per-cat; **no joint finale gate**, so neither waits for the other. [J]
+- **Risk: the two children do not play at the same pace.** One may finish a stop in 4 days, the other in 10. Stories are per-cat (`slot[0]` in the story record); the stamp and album are per-cat; **no joint finale gate**, so neither waits for the other. [J]
 
 **Season versus all at once.**
 | | Season (one stop every 3 to 4 weeks) | All four at once |

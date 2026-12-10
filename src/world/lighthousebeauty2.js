@@ -19,10 +19,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Soup, tuft, mixHex, shadeHex } from './lighthousebeauty.js';
 
 const h01 = hash01;
+/** @typedef {ReturnType<typeof import('./lighthouseparts.js').createKit>} Kit */ /** @typedef {ReturnType<typeof import('./lighthouseparts.js').lighthouseMaterials>} Mats */
 
 // a perched gull, built facing +x at the origin, its feet at y 0: a body, a head, a wedge of tail, two folded wing
 // tips and an orange beak (about 70 triangles)
-function gull(x, y, z, yaw, k = 1) {
+/** @param {number} x @param {number} y @param {number} z @param {number} yaw */ function gull(x, y, z, yaw, k = 1) {
   const gs = [];
   gs.push(sp(0, 0.13 * k, 0, 0.13 * k, 0xf4f1ea, { sx: 1.45, sy: 0.85, sz: 0.8, seg: 6, rings: 4 }));
   gs.push(sp(0.19 * k, 0.27 * k, 0, 0.07 * k, 0xf4f1ea, { seg: 5, rings: 3 }));
@@ -37,7 +38,7 @@ function gull(x, y, z, yaw, k = 1) {
 
 // a small moored fishing boat: a rounded hull with a stripe, a plank deck, a little wheelhouse, a mast with a pennant, a
 // lantern hung from a boom and a gull on the masthead
-function fishingBoat(kit, M, x, z, yaw, hull, trim, id) {
+/** @param {Kit} kit @param {Mats} M @param {number} x @param {number} z @param {number} yaw @param {number} hull @param {number} trim @param {number} id */ function fishingBoat(kit, M, x, z, yaw, hull, trim, id) {
   const parts = [];
   const sea = 0.05;
   const hg = new THREE.SphereGeometry(1, 10, 3, 0, Math.PI * 2, 0, Math.PI * 0.6); // (pass 3: the underside, below the sea's surface, is not drawn)
@@ -55,7 +56,7 @@ function fishingBoat(kit, M, x, z, yaw, hull, trim, id) {
   for (const g of parts) { g.rotateY(yaw); g.translate(x, 0, z); }
   // the lanterns at the boom's end and the masthead: warm little shapes here (the life's additive halo, which flickers, is their light)
   const c = Math.cos(yaw); const s = Math.sin(yaw);
-  const at = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+  const at = (/** @type {number} */ lx, /** @type {number} */ lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
   const [lx1, lz1] = at(0.9, 0.9);
   parts.push(sp(lx1, sea + 1.5, lz1, 0.1, 0xffd890, { seg: 6, rings: 4 }));
   const [lx2, lz2] = at(0.9, 0);
@@ -70,7 +71,7 @@ function fishingBoat(kit, M, x, z, yaw, hull, trim, id) {
   const seg = 14;
   for (let k = 0; k < seg; k++) {
     const a0 = (k / seg) * 6.283; const a1 = ((k + 1) / seg) * 6.283;
-    const v = (a, rx, rz) => { const px = Math.cos(a) * rx; const pz = Math.sin(a) * rz; return [x + px * c + pz * s, 0.085, z - px * s + pz * c]; };
+    const v = (/** @type {number} */ a, /** @type {number} */ rx, /** @type {number} */ rz) => { const px = Math.cos(a) * rx; const pz = Math.sin(a) * rz; return [x + px * c + pz * s, 0.085, z - px * s + pz * c]; };
     const bright = 0x484c4e; const dark = 0x161819;
     S.tri(v(a0, 1.7, 0.66), v(a1, 2.15, 0.9), v(a0, 2.15, 0.9), bright, dark, dark);
     S.tri(v(a0, 1.7, 0.66), v(a1, 1.7, 0.66), v(a1, 2.15, 0.9), bright, bright, dark);
@@ -80,10 +81,10 @@ function fishingBoat(kit, M, x, z, yaw, hull, trim, id) {
 }
 
 // bunting: pennants hung along a sagging string from `a` to `b`, each a little triangle in turn red, white, gold, blue
-function bunting(S, a, b, seed, n = 8) {
+/** @param {Soup} S @param {number[]} a @param {number[]} b @param {number} seed */ function bunting(S, a, b, seed, n = 8) {
   const colours = [COL.red, COL.white, 0xe9b43a, 0x3f78b0];
   const sag = 0.35 + 0.3 * h01(seed, 1, 801);
-  const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+  const at = (/** @type {number} */ t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
   const L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
   const nx = -(b[2] - a[2]) / L; const nz = (b[0] - a[0]) / L;
   for (let i = 0; i < n; i++) {
@@ -100,13 +101,13 @@ function bunting(S, a, b, seed, n = 8) {
   }
 }
 
-function drawBoatsAndSparkle(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawBoatsAndSparkle(kit, M) {
   const boats = [fishingBoat(kit, M, 43, -12, 0.5, 0x2f6f95, 0xe9d8b0, 0), fishingBoat(kit, M, 46, 21, -0.7, 0xb5503a, 0xe8e1d0, 1)];
   // both boats in ONE mesh of their own (the life moves its vertices a little, so they ride at anchor); one more draw than before
   const geo = mergeGeometries(boats.map((b) => b.geo));
   boats.forEach((b) => b.geo.dispose());
   let at0 = 0;
-  const ranges = boats.map((b) => { const r = { start: at0, cx: b.cx, cz: b.cz, yaw: b.yaw, lanterns: b.lanterns }; at0 += b.geo.attributes.position.count; r.count = b.geo.attributes.position.count; return r; });
+  const ranges = boats.map((b) => { const r = /** @type {{ start: number, cx: number, cz: number, yaw: number, lanterns: number[][], count?: number }} */ ({ start: at0, cx: b.cx, cz: b.cz, yaw: b.yaw, lanterns: b.lanterns }); at0 += b.geo.attributes.position.count; r.count = b.geo.attributes.position.count; return r; });
   const boatMesh = new THREE.Mesh(geo, M.paint);
   boatMesh.name = 'lighthouse:boats';
   boatMesh.castShadow = false;
@@ -119,12 +120,12 @@ function drawBoatsAndSparkle(kit, M) {
   kit.addExtra(boatMesh);
   // low gold sun glitter: four-point glints scattered on both seas, more thickly near the shore, additive
   const S = new Soup();
-  const glint = (x, z, r, seed, cross = true) => {
+  const glint = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ seed, cross = true) => {
     const gold = mixHex(deco(0xa08a4a, 0x8a94a4), deco(0xe0c878, 0xc8d4e4), h01(seed, 1, 811));
     const hot = deco(0xfff0b8, 0xf4f8ff);
     const a = h01(seed, 2, 811) * 0.5;
     const ca = Math.cos(a); const sa = Math.sin(a);
-    const q = (u, w) => [x + u * ca - w * sa, 0.09, z + u * sa + w * ca];
+    const q = (/** @type {number} */ u, /** @type {number} */ w) => [x + u * ca - w * sa, 0.09, z + u * sa + w * ca];
     if (cuesOn()) { // a small round fleck, not a four-point glint
       for (let i = 0; i < (cross ? 8 : 4); i++) { const n = cross ? 8 : 4, a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2; S.tri(q(0, 0), q(Math.cos(a0) * r * 0.45, Math.sin(a0) * r * 0.45), q(Math.cos(a1) * r * 0.45, Math.sin(a1) * r * 0.45), hot, 0x000000, 0x000000); }
       return;
@@ -148,7 +149,7 @@ function drawBoatsAndSparkle(kit, M) {
   kit.put('glowpatch', M.patch, S.geometry(), { noCast: true });
 }
 
-function drawFlagsAndProps(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawFlagsAndProps(kit, M) {
   const { FLAGPOLE: F, PLATEAU_Y: Y0 } = P;
   // bunting from the flagpole's top to pegs in the grass, three strings
   const B = new Soup();
@@ -175,7 +176,7 @@ function drawFlagsAndProps(kit, M) {
 }
 
 // sea lettuce and weed just outside the rim of each rock pool, and a few small fronds on the shelf
-function drawPoolWeed(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawPoolWeed(kit, M) {
   const W = new Soup();
   P.POOLS.forEach((p, k) => {
     for (let m = 0; m < 6; m++) {
@@ -189,11 +190,11 @@ function drawPoolWeed(kit, M) {
 
 // pass 2: slim painted bands round the shaft at every join of the red and white, in dark red and gold, and a gold cap under the
 // gallery's corbels, so the tower reads as a striped one from the whole beach (the shaft's own taper is lighthouseparts' drawTower)
-function drawTowerBands(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ function drawTowerBands(kit, M) {
   const { TOWER: T, PLATEAU_Y: Y0, GALLERY_Y: Y1 } = P;
   const bands = 5;
   const h = (Y1 - 0.9 - (Y0 + 1.05)) / bands;
-  const taper = (y) => T.shaft - 0.5 * ((y - (Y0 + 1.05)) / (Y1 - (Y0 + 1.05)));
+  const taper = (/** @type {number} */ y) => T.shaft - 0.5 * ((y - (Y0 + 1.05)) / (Y1 - (Y0 + 1.05)));
   for (let i = 1; i < bands; i++) {
     const y = Y0 + 1.05 + i * h;
     kit.put('paint', M.paint, cy(T.x, T.z, y - 0.13, y + 0.13, taper(y) + 0.045, taper(y) + 0.045, i % 2 ? 0xd9a93a : 0x6a1f18, 18), { noCast: true });
@@ -201,7 +202,7 @@ function drawTowerBands(kit, M) {
   kit.put('paint', M.paint, cy(T.x, T.z, Y1 - 1.0, Y1 - 0.86, taper(Y1) + 0.2, taper(Y1) + 0.2, 0xd9a93a, 18), { noCast: true });
 }
 
-export function drawBeauty2(kit, M) {
+/** @param {Kit} kit @param {Mats} M */ export function drawBeauty2(kit, M) {
   drawTowerBands(kit, M);
   drawBoatsAndSparkle(kit, M);
   drawFlagsAndProps(kit, M);

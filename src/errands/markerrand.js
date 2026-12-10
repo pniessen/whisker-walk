@@ -24,11 +24,11 @@ export const flat = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x
 
 /**
  * parts: { kind, mark (the mesh at the spot), line() -> the ending's words, begin() -> false when it cannot start, run(dt) -> 'done' | 'off' | undefined,
- * reset() puts its things away, dispose() frees them, cue() -> while running, what the cue language marks ({ to, take, n }) }.
+ * reset() puts its things away, dispose() frees them, cue() -> while running, what the cue language marks ({ to, take, n }), startTake: with the cue language on, a Twinkle sits on the start while idle }.
  */
 export function createMarkErrand(
   /** @type {MarkCtx} */ ctx,
-  /** @type {{ kind: string, mark: import('three').Object3D, line: () => string, begin?: () => boolean | void, run: (dt: number) => ('done'|'off'|void), reset?: () => void, dispose?: () => void, cue?: () => import('./cueerrands.js').ErrandCue }} */ parts,
+  /** @type {{ kind: string, mark: import('three').Object3D, line: () => string, begin?: () => boolean | void, run: (dt: number) => ('done'|'off'|void), reset?: () => void, dispose?: () => void, cue?: () => import('./cueerrands.js').ErrandCue, startTake?: boolean }} */ parts,
 ) {
   const { scene, spot, ground, cat, log, blocked = () => false } = ctx;
   const { mark } = parts;
@@ -70,7 +70,7 @@ export function createMarkErrand(
     get state() { return state; },
     start,
     /** @returns {import('./cueerrands.js').ErrandCue} */
-    cue: () => (state === 'idle' ? { to: spot } : state === 'running' ? parts.cue?.() ?? {} : {}),
+    cue: () => (state === 'idle' ? (parts.startTake && cuesOn() ? { to: spot, take: { x: spot.x, y: ground.y(spot.x, spot.z), z: spot.z } } : { to: spot }) : state === 'running' ? parts.cue?.() ?? {} : {}),
     abandon() { if (state === 'running') reset(); },
     update(/** @type {number} */ dt) {
       if (state === 'idle') {
