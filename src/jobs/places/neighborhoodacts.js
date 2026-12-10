@@ -9,17 +9,29 @@ import { createCritterActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp, glowMesh } from './docksprops.js';
+/** @typedef {{ x: number, y?: number, z: number }} Pt */
+/** @typedef {import('three').Object3D} Obj */
+/** @typedef {import('../actors.js').ActorCtx} ActorCtx */
+/** @typedef {ReturnType<typeof glowMesh>} Glow */
+/** @typedef {{ play: (voice: string, at: { x: number, y?: number, z: number }, o?: { loop?: boolean, volume?: number }) => void }} Cues */
+/** @typedef {{ id: string, mesh?: Obj, onGround?: boolean, holder?: unknown }} CarryItem */
+/** @typedef {{ cat: { position: { x: number, y: number, z: number } }, dog?: { group: import('three').Group, update: () => void }, areaData?: { colliders?: object[] }, carry?: { items?: { list?: CarryItem[], take?: (id: string) => void } } }} Session */
+/** @typedef {{ scene: import('three').Scene, groundY?: (x: number, z: number) => number, reduced?: boolean, session?: Session, cues?: Cues, sparkle: { show: (id: string, at: unknown) => void, hide?: (id: string) => void } }} StepK */
+/** @typedef {{ scene?: import('three').Scene, groundY?: (x: number, z: number) => number, reduced?: boolean, session?: Session, cues?: Cues, sparkle?: { show: (id: string, at: unknown) => void, hide?: (id: string) => void }, cast?: { actors?: Map<string, { group?: Obj | null, lookAt?: (p: Pt | null) => void, call?: () => void, act?: (a: string) => void } | undefined> } }} K */
+/** @typedef {{ group?: Obj | null, fill?: () => void, flock?: (p: Pt) => void, faceTo?: (p: Pt) => void, lookAt?: (p: Pt | null) => void, sit?: () => void, call?: () => void, update?: (dt: number) => void, dispose?: () => void }} Adopted */
+/** @typedef {{ reduced?: boolean, session: Session, cues?: Cues, actorCtx: ActorCtx, cast?: { adopt?: (who: string) => Adopted | null } }} EndCtx */
+/** @typedef {{ at?: Pt, yaw?: number, bag?: boolean, run?: number, of?: string }} Opts */
 import { FEEDER, FEEDER_COLLIDER, SQUIRREL_START, DOG_AT, DOG_LOOKS, GLASSES_AT, FLAP, KEY_AT } from './neighborhooddata.js';
 
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the critter models face -z
+const dist2 = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const yawTo = (/** @type {Pt} */ from, /** @type {Pt} */ to) => Math.atan2(to.x - from.x, to.z - from.z) + Math.PI; // the critter models face -z
 const BIRD_SCALE = 2.7; // a garden bird is a hand span: this one is about 50 cm so it reads from the spawn
 const SQUIRREL_SCALE = 4;
 const TRAY_Y = 1.48;
 const FLOOR = 0; // the feeder group's own ground level (the group is placed on the ground)
 const BAG_LIFT = 0.17; // the bag in the squirrel's arms, in the squirrel group's own frame
 
-function solid(parts, name) {
+function solid(/** @type {Array<{ tris: number[][][], color: number, at?: [number, number, number], rot?: [number, number, number] }>} */ parts, /** @type {string} */ name) {
   const mesh = new THREE.Mesh(bake(parts), litMaterial(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
   mesh.castShadow = false;
   mesh.userData.noCast = true;
@@ -44,7 +56,7 @@ const mkBird = () => {
   const g = buildCritter('bird', { x: 0, z: 0 });
   g.scale.setScalar(BIRD_SCALE);
   g.userData.noMerge = true;
-  g.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
+  g.traverse((/** @type {Obj & { isMesh?: boolean }} */ o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
   return g;
 };
 
@@ -52,7 +64,7 @@ const mkBird = () => {
 // the feeder with its birds. Hungry: one bird pecks the empty tray, one hops about on the grass at the foot of the post; call() makes them hop and cheep.
 // fill() puts the seed in the tray (the third bird, hidden until now, lands on it) and flock(cat) sends the other two down to peck around the cat.
 // =============================================================================
-function makeFeeder(actorCtx, opts, k) {
+function makeFeeder(/** @type {ActorCtx} */ actorCtx, /** @type {Opts} */ opts, /** @type {K | undefined} */ k) {
   const at = opts.at ?? FEEDER;
   const reduced = !!k?.reduced;
   const group = new THREE.Group();
@@ -71,22 +83,22 @@ function makeFeeder(actorCtx, opts, k) {
   birds[0].rotation.y = 1.3;
   birds[1].rotation.y = 2.4;
   for (const b of birds) group.add(b);
-  actorCtx.scene?.add(group);
+  /** @type {{ add(o: unknown): void } | undefined} */ (actorCtx.scene)?.add(group);
   const list = k?.session?.areaData?.colliders;
   const collider = Array.isArray(list) ? { ...FEEDER_COLLIDER, x: at.x, z: at.z } : null;
-  if (collider) list.push(collider);
+  if (collider) /** @type {object[]} */ (list).push(collider);
   const st = birds.map((b, i) => ({ b, hop: 0, dur: 0.3, hopFrom: /** @type {{ x: number, z: number } | null} */ (null), hopTo: /** @type {{ x: number, z: number } | null} */ (null), wait: 0.5 + i * 0.6, spot: /** @type {{ x: number, z: number } | null} */ (null), landed: false, flight: /** @type {{ t: number, from: { x: number, y: number, z: number }, to: { x: number, y: number, z: number } } | null} */ (null) }));
   let time = 0, flockOn = false, gone = false;
   const cheep = () => k?.cues?.play?.('squeak', { x: at.x, y: 1.5, z: at.z }, { loop: false, volume: 0.8 });
-  const hopTo = (s, to, dur = 0.32) => { s.hopFrom = { x: s.b.position.x, z: s.b.position.z }; s.hopTo = to; s.hop = dur; s.dur = dur; };
+  const hopTo = (/** @type {(typeof st)[number]} */ s, /** @type {{ x: number, z: number }} */ to, dur = 0.32) => { s.hopFrom = { x: s.b.position.x, z: s.b.position.z }; s.hopTo = to; s.hop = dur; s.dur = dur; };
   const api = {
     group, voice: 'squeak', birds,
     call() { cheep(); st.forEach((s, i) => { if (s.b.visible && !flockOn) s.wait = i * 0.15; }); },
-    act(a) { if (a === 'hop' || a === 'call') api.call(); },
+    act(/** @type {string} */ a) { if (a === 'hop' || a === 'call') api.call(); },
     lookAt() {}, faceTo() {}, walkTo() {}, sit() {},
     fill() { seeds.visible = true; st[2].b.visible = true; st[2].b.position.set(5, TRAY_Y + 3.2, 3.5); st[2].flight = { t: 0, from: { x: 5, y: TRAY_Y + 3.2, z: 3.5 }, to: { x: -0.2, y: TRAY_Y, z: -0.1 } }; if (reduced) { st[2].b.position.set(-0.2, TRAY_Y, -0.1); st[2].flight = null; } },
     // the two hungry birds hop down to a ring round the cat and peck; `cat` = her position
-    flock(cat) {
+    flock(/** @type {Pt} */ cat) {
       flockOn = true;
       const spots = [{ x: cat.x - at.x + 0.9, z: cat.z - at.z - 0.5 }, { x: cat.x - at.x - 0.8, z: cat.z - at.z + 0.7 }];
       for (const [i, sp] of spots.entries()) {
@@ -95,7 +107,7 @@ function makeFeeder(actorCtx, opts, k) {
         if (reduced) { s.b.position.set(sp.x, FLOOR, sp.z); s.hop = 0; } else hopTo(s, sp, 0.7);
       }
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (gone) return;
       time += dt;
       for (const [i, s] of st.entries()) {
@@ -116,7 +128,7 @@ function makeFeeder(actorCtx, opts, k) {
           b.position.x = /** @type {NonNullable<typeof s.hopFrom>} */ (s.hopFrom).x + (/** @type {NonNullable<typeof s.hopTo>} */ (s.hopTo).x - /** @type {NonNullable<typeof s.hopFrom>} */ (s.hopFrom).x) * u;
           b.position.z = /** @type {NonNullable<typeof s.hopFrom>} */ (s.hopFrom).z + (/** @type {NonNullable<typeof s.hopTo>} */ (s.hopTo).z - /** @type {NonNullable<typeof s.hopFrom>} */ (s.hopFrom).z) * u;
           b.position.y = y0 + (reduced ? 0 : (i === 0 && !s.landed ? 0.1 : 0.22) * Math.sin(u * Math.PI));
-          b.rotation.y = yawTo(s.hopFrom, s.hopTo);
+          b.rotation.y = yawTo(/** @type {Pt} */ (s.hopFrom), /** @type {Pt} */ (s.hopTo));
           continue;
         }
         // pecking: the small body tips head first, now and then a hop to a new spot
@@ -144,8 +156,8 @@ function makeFeeder(actorCtx, opts, k) {
 // the squirrel with the bag: a critter three times life size (it reads from the spawn), the seed bag in its arms. walkTo({ ..., via: [points with y], vanish }) runs it along a route
 // up or down the crates; call() makes it chatter and hop for a few seconds; toss(to, done) throws the bag to the ground.
 // =============================================================================
-function makeSquirrel(actorCtx, opts, k) {
-  const base = createCritterActor(actorCtx, { type: 'squirrel', at: opts.at ?? SQUIRREL_START, yaw: opts.yaw ?? 0 });
+function makeSquirrel(/** @type {ActorCtx} */ actorCtx, /** @type {Opts} */ opts, /** @type {K | undefined} */ k) {
+  const base = /** @type {ReturnType<typeof createCritterActor> & { toss?: (to: Pt, done?: () => void) => void }} */ (createCritterActor(actorCtx, { type: 'squirrel', at: opts.at ?? SQUIRREL_START, yaw: opts.yaw ?? 0 }));
   const group = base.group;
   group.scale.setScalar(SQUIRREL_SCALE);
   const reduced = !!k?.reduced;
@@ -155,9 +167,9 @@ function makeSquirrel(actorCtx, opts, k) {
   const speed = opts.run ?? 2.6;
   const rawWalk = base.walkTo;
   const cat = () => k?.session?.cat?.position ?? null;
-  base.walkTo = (p, sp) => {
+  base.walkTo = (/** @type {Pt & { via?: Pt[], vanish?: boolean }} */ p, /** @type {number} */ sp) => {
     if (p && (p.via || p.vanish)) {
-      route = [...(p.via ?? []), p].map((q) => ({ ...q }));
+      route = [...(p.via ?? []), p].map((/** @type {Pt} */ q) => ({ ...q }));
       vanish = !!p.vanish;
       leg = 0;
       watching = false;
@@ -170,8 +182,8 @@ function makeSquirrel(actorCtx, opts, k) {
   const rawCall = base.call;
   base.call = () => { rawCall(); chatter = 2.6; nextHop = 0; k?.cues?.play?.('squeak', { x: group.position.x, y: group.position.y + 0.5, z: group.position.z }, { loop: false, volume: 0.8 }); };
   const rawAct = base.act;
-  base.act = (a) => { if (a === 'call') base.call(); else rawAct(a); };
-  base.toss = (to, done) => {
+  base.act = (/** @type {string} */ a) => { if (a === 'call') base.call(); else rawAct(a); };
+  base.toss = (/** @type {Pt} */ to, /** @type {(() => void) | undefined} */ done) => {
     if (!bag) { done?.(); return; }
     const gp = group.position;
     const tossed = bag;
@@ -179,12 +191,12 @@ function makeSquirrel(actorCtx, opts, k) {
     group.remove(tossed);
     tossed.scale.setScalar(1);
     tossed.position.set(gp.x, gp.y + 0.5, gp.z);
-    actorCtx.scene?.add(tossed);
+    /** @type {{ add(o: unknown): void } | undefined} */ (actorCtx.scene)?.add(tossed);
     flight = { m: tossed, t: 0, from: { x: gp.x, y: gp.y + 0.5, z: gp.z }, to: { x: to.x, y: (actorCtx.groundY ? actorCtx.groundY(to.x, to.z) : 0) + 0.08, z: to.z }, done };
     if (reduced || dist2(gp, to) > 9) { flight.t = 1; }
   };
   const update = base.update;
-  base.update = (dt) => {
+  base.update = (/** @type {number} */ dt) => {
     update(dt);
     if (route) {
       if (dist2(group.position, route[leg]) < 0.2) {
@@ -215,12 +227,12 @@ function makeSquirrel(actorCtx, opts, k) {
 
 // 'hood-toss' (step 4): the squirrel throws the bag down to where it lies; the real item stays out of sight until the thrown one lands.
 const toss = {
-  enter(k, step, h) { return { k, step, h, started: false }; },
-  update(f) {
+  enter(/** @type {StepK} */ k, /** @type {{ item: string, itemAt: Pt }} */ step, /** @type {{ actors: Map<string, { toss?: (to: Pt, done: () => void) => void } | undefined> }} */ h) { return { k, step, h, started: false }; },
+  update(/** @type {{ k: StepK, step: { item: string, itemAt: Pt }, h: { actors: Map<string, { toss?: (to: Pt, done: () => void) => void } | undefined> }, started: boolean }} */ f) {
     if (f.started) return;
     f.started = true;
     const sq = f.h.actors.get('squirrel');
-    const it = f.k.session?.carry?.items?.list?.find?.((i) => i.id === f.step.item);
+    const it = f.k.session?.carry?.items?.list?.find?.((/** @type {CarryItem} */ i) => i.id === f.step.item);
     if (!sq?.toss) return;
     if (it?.mesh) it.mesh.visible = false;
     sq.toss(f.step.itemAt, () => { if (it?.mesh && (it.onGround || it.holder)) it.mesh.visible = true; });
@@ -231,9 +243,9 @@ const toss = {
 // =============================================================================================================
 // the finish: the seed is in the feeder, the third bird lands on it, the other two hop down and peck round the cat
 // =============================================================================
-function seedEnding(ctx) {
+function seedEnding(/** @type {EndCtx} */ ctx) {
   const { reduced, session, cues } = ctx;
-  const feeder = ctx.cast?.adopt?.('feeder') ?? makeFeeder(ctx.actorCtx, {}, { reduced, session, cues });
+  const feeder = /** @type {ReturnType<typeof makeFeeder>} */ (ctx.cast?.adopt?.('feeder')) ?? makeFeeder(ctx.actorCtx, {}, { reduced, session, cues });
   const cat = session.cat.position;
   session.carry?.items?.take?.('hood-seedbag'); // the bag was emptied into the feeder
   feeder.fill();
@@ -242,7 +254,7 @@ function seedEnding(ctx) {
   let t = 0, sang = 0;
   cues?.play?.('chime', at, { loop: false, volume: 0.7 });
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       feeder.update(dt);
       if (!reduced && t > 0.5 * (sang + 1) && sang < 3) { sang += 1; cues?.play?.('squeak', at, { loop: false, volume: 0.8 }); }
@@ -256,8 +268,8 @@ function seedEnding(ctx) {
 // JOB SET B2, BATCH A: THE DOG YARD AND THE GATE. The yard's dog is the world's own (walk.js made it; session.dog): for the glasses job it is DRIVEN, not replaced, and its chase sits
 // out (its update is swapped for nothing and put back when the job lets go): he never wakes up to chase. Zs rise while he sleeps. The glasses lie on the lawn, a glow marks the flap.
 // =============================================================================
-const wrapPi = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const wrapPi = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, v));
 const ZED = 0xf4efe0;
 const WATCH_YAW = DOG_LOOKS[0]; // awake: he looks down the lawn to where she comes from
 const buildZed = () => solid([
@@ -266,7 +278,7 @@ const buildZed = () => solid([
   { tris: boxTris(0.16, 0.025, 0.02), color: ZED, at: [0, -0.08, 0] },
 ], 'hood-zed');
 
-function makeDog(actorCtx, opts, k) {
+function makeDog(/** @type {ActorCtx} */ actorCtx, /** @type {Opts} */ opts, /** @type {K | undefined} */ k) {
   /** @typedef {{ group: import('three').Group, update: () => void }} WorldDog */
   /** @type {WorldDog | null} */ let world = null;
   /** @type {import('three').Group | null} */ let dog = null;
@@ -291,7 +303,7 @@ function makeDog(actorCtx, opts, k) {
   const at = opts.at ?? DOG_AT;
   root.position.set(at.x, actorCtx?.groundY ? actorCtx.groundY(at.x, at.z) : 0, at.z);
   const zeds = [0, 1, 2].map(() => { const z = buildZed(); z.visible = false; root.add(z); return z; });
-  actorCtx?.scene?.add(root);
+  /** @type {{ add(o: unknown): void } | undefined} */ (actorCtx?.scene)?.add(root);
   let yaw = DOG_LOOKS[1], yawGoal = yaw, awake = 0, awakeGoal = 0, startle = 0, t = 0, disposed = false, tellK = 0;
   const apply = () => {
     if (!dog) return;
@@ -301,15 +313,15 @@ function makeDog(actorCtx, opts, k) {
   apply();
   const actor = {
     group: root, voice: 'snore',
-    lookAt(p) {
+    lookAt(/** @type {Pt | null} */ p) {
       if (!p) { yawGoal = DOG_LOOKS[1]; awakeGoal = 0; tellK = 0; return; }
       yawGoal = Math.atan2(p.x - at.x, p.z - at.z);
       tellK = clamp01(((p.y ?? 1) - 1) / 1.2);
       awakeGoal = Math.abs(wrapPi(yawGoal - WATCH_YAW)) < 0.6 ? 1 : 0;
     },
     faceTo() {}, walkTo() {}, sit() {}, call() { startle = 0.8; },
-    act(a) { if (a === 'shoo' || a === 'call' || a === 'hop') startle = 0.8; },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'shoo' || a === 'call' || a === 'hop') startle = 0.8; },
+    update(/** @type {number} */ dt) {
       if (disposed) return;
       hold();
       t += dt;
@@ -335,48 +347,48 @@ function makeDog(actorCtx, opts, k) {
   return actor;
 }
 // The sneak step's watcher is a step actor, freed with the step; the dog lives in the cast. So the watcher gets a stand-in that hands everything to the cast's dog (the House's way).
-function makeWard(actorCtx, opts, k) {
-  const base = k?.cast?.actors?.get(opts.of);
+function makeWard(/** @type {ActorCtx} */ actorCtx, /** @type {Opts} */ opts, /** @type {K | undefined} */ k) {
+  const base = k?.cast?.actors?.get(/** @type {string} */ (opts.of));
   if (!base) return null;
   let next = 0;
   return {
     group: base.group, voice: 'snore',
-    lookAt: (q) => base.lookAt?.(q), faceTo: () => {}, walkTo: () => {}, sit: () => {}, call: () => base.call?.(), act: (a) => base.act?.(a),
-    update(dt) { next -= dt; if (next <= 0) { next = 1.6; k?.cues?.play('snore', { x: DOG_AT.x, z: DOG_AT.z }, { loop: false, volume: 0.35 }); } },
+    lookAt: (/** @type {Pt | null} */ q) => base.lookAt?.(q), faceTo: () => {}, walkTo: () => {}, sit: () => {}, call: () => base.call?.(), act: (/** @type {string} */ a) => base.act?.(a),
+    update(/** @type {number} */ dt) { next -= dt; if (next <= 0) { next = 1.6; k?.cues?.play('snore', { x: DOG_AT.x, z: DOG_AT.z }, { loop: false, volume: 0.35 }); } },
     dispose() { base.lookAt?.(null); }, // the step is over: he goes back to sleep
   };
 }
 
 // The glasses on the lawn (steps 1 and 2): they lie there glinting from the start; the carry's own copy takes over where they lie when step 3 begins.
 const hoodGlasses = {
-  enter(k, step) {
+  enter(/** @type {StepK} */ k, /** @type {{ beacon?: { glint?: boolean } } | undefined} */ step) {
     const m = /** @type {import('three').Object3D} */ (buildItemMesh('glasses'));
     m.scale.multiplyScalar(1.5);
     m.rotation.y = 0.6;
     m.position.set(GLASSES_AT.x, (k.groundY ? k.groundY(GLASSES_AT.x, GLASSES_AT.z) : 0) + 0.04, GLASSES_AT.z);
-    m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
+    m.traverse((/** @type {Obj & { isMesh?: boolean }} */ o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
     k.scene.add(m);
     if (step?.beacon?.glint !== false) k.sparkle.show('hood-glint', atGround(k, GLASSES_AT, 0.3)); // (step 1: Grandpa is the thing to look at)
     return { k, m };
   },
-  exit(f) { f.k.sparkle.hide?.('hood-glint'); freeProp(f.m); },
+  exit(/** @type {{ k: StepK, m: Obj }} */ f) { f.k.sparkle.hide?.('hood-glint'); freeProp(f.m); },
 };
 // A soft glow round the cat flap (step 2 of the gate): a pale disc standing in the opening, breathing slowly.
 const hoodFlap = {
-  enter(k) {
+  enter(/** @type {StepK} */ k) {
     const m = glowMesh(prismTris(14, 0.46, 0.02), 0xffe08a, 0.35);
     m.rotation.z = Math.PI / 2; // a disc standing upright, facing east and west (the way through)
     m.position.set(FLAP.x, (k.groundY ? k.groundY(FLAP.x, FLAP.z) : 0) + 0.5, FLAP.z);
     k.scene.add(m);
     return { k, m, t: 0 };
   },
-  update(f, dt) { f.t += dt; if (!f.k.reduced) f.m.material.opacity = 0.3 + 0.12 * Math.sin(f.t * 2.4); },
-  exit(f) { freeProp(f.m); },
+  update(/** @type {{ k: StepK, m: Glow, t: number }} */ f, /** @type {number} */ dt) { f.t += dt; if (!f.k.reduced) f.m.material.opacity = 0.3 + 0.12 * Math.sin(f.t * 2.4); },
+  exit(/** @type {{ k: StepK, m: Glow, t: number }} */ f) { freeProp(f.m); },
 };
 // The key in the yard (step 3 of the gate) gives a faint jingle when she is near.
 const hoodKey = {
-  enter(k) { return { k, every: 0 }; },
-  update(f, dt, c) {
+  enter(/** @type {StepK} */ k) { return { k, every: 0 }; },
+  update(/** @type {{ k: StepK, every: number }} */ f, /** @type {number} */ dt, /** @type {Pt} */ c) {
     f.every -= dt;
     if (f.every <= 0 && Math.hypot(c.x - KEY_AT.x, c.z - KEY_AT.z) < 7) { f.every = 2.4; f.k.cues?.play?.('rattle', { x: KEY_AT.x, y: 0.2, z: KEY_AT.z }, { loop: false, volume: 0.35 }); }
   },
@@ -384,8 +396,8 @@ const hoodKey = {
 };
 
 // The finishes. Glasses: Grandpa bends to take them and puts them on, the dog sleeps on. Gate: the boy takes the key, the gate clicks, he cheers.
-function bendEnding(taken, chimeAt) {
-  return (ctx) => {
+function bendEnding(/** @type {{ who: string, item: string, kneel: boolean }} */ taken, /** @type {{ x: number, y?: number, z: number }} */ chimeAt) {
+  return (/** @type {EndCtx} */ ctx) => {
     const { reduced, session, cues } = ctx;
     const who = ctx.cast?.adopt?.(taken.who) ?? null;
     const cat = session.cat.position;
@@ -395,7 +407,7 @@ function bendEnding(taken, chimeAt) {
     session.carry?.items?.take?.(taken.item);
     let t = 0, waved = false, chimed = false;
     return {
-      update(dt) {
+      update(/** @type {number} */ dt) {
         t += dt;
         if (!reduced && t > 0.7 && !waved) { waved = true; who?.call?.(); }
         if (t > 0.9 && !chimed) { chimed = true; cues?.play?.('chime', chimeAt, { loop: false, volume: 0.6 }); }

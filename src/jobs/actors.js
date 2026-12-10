@@ -6,13 +6,14 @@
 // ctx = { scene?, people?, reducedMotion?, groundY?(x, z) }. `people` is the people factory
 // (createPeopleKit's result), or a function that makes one; the actor never
 // disposes a factory it was handed. Every actor:
-//   { group, voice, lookAt(p), faceTo(p), walkTo(/** @type {Pt} */ p, speed), sit(), call(), act(name), update(dt), dispose() }
+//   { group, voice, lookAt(p), faceTo(p), walkTo(/** @type {WalkPt} */ p, speed), sit(), call(), act(name), update(dt), dispose() }
 // No actor casts a shadow; every group is userData.noMerge. dispose() removes the
 // group from its parent and frees only the geometry and materials the actor made.
 import { THREE } from './tools.js';
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
+/** @typedef {Pt & { route?: string, via?: Pt[], look?: undefined, vanish?: boolean }} WalkPt */
 /** @typedef {{ dest: Pt | null, speed: number, moved: number, speedNow: number, yawGoal: number | null, step: (dt: number) => void, faceTo: (x: number, z: number) => void }} Motion */
-/** @typedef {{ scene?: { add(o: unknown): void }, people?: Crowd | (() => Crowd), reducedMotion?: boolean, groundY?: (x: number, z: number) => number }} ActorCtx */
+/** @typedef {{ scene?: unknown, people?: Crowd | (() => Crowd), reducedMotion?: boolean, groundY?: (x: number, z: number) => number }} ActorCtx */
 /** @typedef {{ buildSpot: (def: object) => { people: Array<{ figure: InstanceType<typeof THREE.Object3D>, look: { height: number, seed: number }, dispose: () => void }> }, people: unknown[], createGaze: (look: { seed: number }) => unknown, pose: (p: unknown, spec: unknown) => void, applyPose: (p: unknown, dt: number) => void, stepGaze: (p: unknown, g: unknown, dt: number, t: number, o: unknown) => void }} Crowd */
 /** @typedef {InstanceType<typeof THREE.Object3D>} Obj */
 /** @typedef {Obj & { isMesh?: boolean, geometry?: { dispose?: () => void }, material?: { map?: { dispose?: () => void }, dispose?: () => void } | Array<{ map?: { dispose?: () => void }, dispose?: () => void }> }} Node */
@@ -82,7 +83,7 @@ function makeMotion(/** @type {ActorCtx | null | undefined} */ ctx, /** @type {O
 }
 
 function attach(/** @type {ActorCtx | null | undefined} */ ctx, /** @type {Obj} */ group) {
-  if (ctx?.scene) ctx.scene.add(group);
+  if (ctx?.scene) /** @type {{ add(o: unknown): void }} */ (ctx.scene).add(group);
 }
 
 // ---- the cat ----------------------------------------------------------------------
@@ -103,8 +104,8 @@ export function createCatActor(/** @type {ActorCtx} */ ctx, /** @type {{ breed?:
   const actor = {
     group, name, voice: 'mew',
     lookAt(/** @type {Pt | null} */ p) { look = p ? { x: p.x, y: p.y ?? group.position.y + 0.35, z: p.z } : null; },
-    faceTo(/** @type {Pt | null} */ p) { if (p) m.faceTo(p.x, p.z); },
-    walkTo(/** @type {Pt} */ p, speed = 1.5) { sitting = false; m.dest = dest(p); m.speed = speed; },
+    faceTo(/** @type {unknown} */ p) { if (p) m.faceTo(/** @type {Pt} */ (p).x, /** @type {Pt} */ (p).z); },
+    walkTo(/** @type {WalkPt} */ p, speed = 1.5) { sitting = false; m.dest = dest(p); m.speed = speed; },
     sit() { sitting = true; m.dest = null; },
     call() { callT = CALL; },
     act(/** @type {string} */ a) {
@@ -169,8 +170,8 @@ export function createPersonActor(/** @type {ActorCtx} */ ctx, /** @type {{ kind
   const actor = {
     group, voice: 'call', person,
     lookAt(/** @type {Pt | null} */ p) { look = p ? { x: p.x, y: p.y, z: p.z } : null; },
-    faceTo(/** @type {Pt | null} */ p) { if (p) m.faceTo(p.x, p.z); },
-    walkTo(/** @type {Pt} */ p, speed = 1.2) { kneel = false; m.dest = dest(p); m.speed = speed; },
+    faceTo(/** @type {unknown} */ p) { if (p) m.faceTo(/** @type {Pt} */ (p).x, /** @type {Pt} */ (p).z); },
+    walkTo(/** @type {WalkPt} */ p, speed = 1.2) { kneel = false; m.dest = dest(p); m.speed = speed; },
     sit() { kneel = true; m.dest = null; },
     call() { callT = 1.8; },
     act(/** @type {string} */ a) {
@@ -222,8 +223,8 @@ export function createCritterActor(/** @type {ActorCtx} */ ctx, /** @type {{ typ
   const actor = {
     group, type, voice: CRITTER_VOICE[type] ?? 'squeak',
     lookAt(/** @type {Pt | null} */ p) { look = p ? { x: p.x, z: p.z } : null; if (look) m.faceTo(look.x, look.z); },
-    faceTo(/** @type {Pt | null} */ p) { if (p) m.faceTo(p.x, p.z); },
-    walkTo(/** @type {Pt} */ p, speed = 1.2) { m.dest = dest(p); m.speed = speed; },
+    faceTo(/** @type {unknown} */ p) { if (p) m.faceTo(/** @type {Pt} */ (p).x, /** @type {Pt} */ (p).z); },
+    walkTo(/** @type {WalkPt} */ p, speed = 1.2) { m.dest = dest(p); m.speed = speed; },
     sit() { m.dest = null; },
     call() { callT = 0.8; },
     act(/** @type {string} */ a) { if (a === 'shoo' || a === 'hop') hopT = 0.35; else if (a === 'call') actor.call(); },
@@ -263,7 +264,8 @@ export function createCritterActor(/** @type {ActorCtx} */ ctx, /** @type {{ typ
 // ON EXIT it is NEVER disposed or removed: its position, rotation, visibility and userData.jobHeld are put back as they were found, and
 // opts.hold(false) is called.
 const LOOK_TURN = 0.9; // rad (the head's own reach, cat/headaim.js): inside it the adopted body stays put
-export function createAdoptActor(/** @type {ActorCtx | null | undefined} */ ctx, /** @type {AdoptOpts} */ opts = {}, /** @type {unknown} */ k) {
+/** @param {ActorCtx | null} [ctx] @param {AdoptOpts} [opts] @param {unknown} [k] */
+export function createAdoptActor(ctx, opts = {}, k) {
   const obj = typeof opts.find === 'function' ? opts.find(k) : null;
   if (!obj?.position || !obj.rotation) return null;
   const was = { x: obj.position.x, y: obj.position.y, z: obj.position.z, rx: obj.rotation.x, ry: obj.rotation.y, rz: obj.rotation.z, visible: obj.visible, held: obj.userData?.jobHeld };
@@ -278,8 +280,8 @@ export function createAdoptActor(/** @type {ActorCtx | null | undefined} */ ctx,
   const actor = {
     group: obj, adopted: true, voice: 'call',
     lookAt(/** @type {Pt | null} */ p) { if (p && m.yawGoal === null && Math.abs(wrap(yawTo(obj.position.x, obj.position.z, p.x, p.z) - obj.rotation.y)) > LOOK_TURN) m.faceTo(p.x, p.z); }, // a look turns the body only when she is well off the target, then settles (the 'look' act calls this every frame: it never tracks her round)
-    faceTo(/** @type {Pt | null} */ p) { if (p) m.faceTo(p.x, p.z); },
-    walkTo(/** @type {Pt} */ p, speed = 1.2) { m.dest = dest(p); m.speed = speed; },
+    faceTo(/** @type {unknown} */ p) { if (p) m.faceTo(/** @type {Pt} */ (p).x, /** @type {Pt} */ (p).z); },
+    walkTo(/** @type {WalkPt} */ p, speed = 1.2) { m.dest = dest(p); m.speed = speed; },
     sit() { m.dest = null; },
     call() { hopT = 0.35; },
     act(/** @type {string} */ a) { if (a === 'hop' || a === 'call' || a === 'shoo') hopT = 0.35; else if (a === 'sit') actor.sit(); },
