@@ -76,7 +76,7 @@ try {
   await until('!!window.__ww.session && !!window.__ww.session.scene.getObjectByName("tour-balloon")', 'the landing');
   await run('(() => { const b = document.querySelector("#btn-resume, #btn-ready"); if (b) b.click(); window.__ww.player.setTouchEngaged(true); return true; })()');
   await until('window.__ww.session.cat.visible', 'the cat to step out');
-  await sleep(2500);
+  await sleep(700);
   await shot('landing');
   await run('(() => { const s = window.__ww.session; s.cat.position.z -= 4; return true; })()');
   await sleep(2500);

@@ -7,8 +7,8 @@ import { buildBalloon } from './balloon.js';
 import { MAP_SPOT } from './stops.js';
 import { tourWords } from './words.js';
 
-const SIZE = 1.6; // the map's landmarks are about 9 units tall; the balloon is 4.6 before this
-const FLOAT = 3;
+const SIZE = 2.3; // the map's landmarks are about 9 units tall; the balloon is 4.6 before this
+const FLOAT = 5;
 
 /** Where it floats. The board's table is not laid out in map units, so there it hangs by the Fairground's space. */
 export function mapSpot(/** @type {Pick<import('../worldwalk/sceneapi.js').WorldSceneApi, 'style' | 'anchorOf'>} */ scene) {
@@ -28,8 +28,12 @@ export function createTourBalloon(/** @type {import('../worldwalk/features.js').
   const label = ctx.view.ownerDocument.createElement('button');
   label.type = 'button';
   label.setAttribute('data-tour-balloon', '');
-  label.textContent = `🎈 ${tourWords().balloon}`;
-  label.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;font:inherit;font-weight:800;border:2px solid #d9534f;border-radius:999px;padding:6px 12px;min-height:44px;white-space:nowrap;background:#fff8e8;color:#33261c;cursor:pointer';
+  // a small name pill like the places', inside a 44 px tap target
+  label.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;font:inherit;border:0;padding:0 4px;min-height:44px;min-width:44px;display:flex;align-items:flex-start;justify-content:center;background:transparent;cursor:pointer';
+  const pill = ctx.view.ownerDocument.createElement('span');
+  pill.textContent = tourWords().balloon;
+  pill.style.cssText = 'font-size:13px;font-weight:800;border:2px solid #d9534f;border-radius:999px;padding:2px 8px;white-space:nowrap;background:#fff8e8;color:#33261c';
+  label.appendChild(pill);
   for (const type of ['pointerdown', 'pointerup']) label.addEventListener(type, (ev) => ev.stopPropagation()); // a button, not a drag of the map
   label.addEventListener('click', () => tourSeam.open?.());
   ctx.view.appendChild(label);
@@ -43,7 +47,7 @@ export function createTourBalloon(/** @type {import('../worldwalk/features.js').
       return true;
     },
     placed(project) {
-      const p = project(at.x, at.z, at.h - 1);
+      const p = project(at.x, at.z, at.h - 1.5); // just under the basket
       label.style.visibility = p ? 'visible' : 'hidden';
       if (p) label.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, 0)`;
     },

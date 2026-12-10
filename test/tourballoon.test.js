@@ -158,7 +158,7 @@ describe('the marks on the maps', () => {
     const f = createTourBalloon(/** @type {any} */ ({ view, reduced: () => reduced, lite: false, scene: { style: null, anchorOf: () => null, add: (o) => added.push(o) } }));
     expect(added).toHaveLength(1);
     const label = view.querySelector('[data-tour-balloon]');
-    expect(label.textContent).toContain('Juniper’s balloon');
+    expect(label.children[0].textContent).toBe('Juniper’s balloon');
     f.placed(() => ({ x: 10, y: 20 }));
     expect(label.style.visibility).toBe('visible');
     f.placed(() => null);

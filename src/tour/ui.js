@@ -78,7 +78,7 @@ export function flight({ doc, words, line, reduced, done }) {
   const wrap = make(doc, 'div', { id: 'tour-flight', 'data-pad-layer': '', role: 'dialog', 'aria-label': line }, `position:fixed;inset:0;z-index:70;background:#9fd0ee;overflow:hidden;opacity:${reduced ? 0 : 1};transition:opacity ${fade}ms`);
   const sky = skyArt(doc);
   wrap.appendChild(sky);
-  wrap.appendChild(make(doc, 'p', { role: 'status' }, 'position:absolute;left:0;right:0;top:8%;margin:0;text-align:center;font-weight:800;font-size:1.5em;color:#1f3a52', line));
+  wrap.appendChild(make(doc, 'p', { role: 'status' }, 'position:absolute;left:50%;bottom:16%;transform:translateX(-50%);margin:0;padding:6px 18px;border-radius:999px;white-space:nowrap;background:#fff8e8;font-weight:800;font-size:1.3em;color:#1f3a52', line));
   const skip = make(doc, 'button', { type: 'button', 'data-tour-skip': '' }, `${BUTTON}position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));background:#fff8e8`, words.skip);
   wrap.appendChild(skip);
   const flyer = sky.querySelector('[data-tour-flyer]'), clouds = sky.querySelector('[data-tour-clouds]');

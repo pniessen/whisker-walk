@@ -22,6 +22,6 @@ export function openStops(built, search = globalThis.location?.search ?? '', lis
 }
 
 /** The balloon's spot on the world map, in map units: the Fairground's north edge (docs/superpowers/specs, world map expansion). */
-export const MAP_SPOT = Object.freeze({ x: 1000, y: 215 });
+export const MAP_SPOT = Object.freeze({ x: 985, y: 165 });
 /** The balloon's tap target on the 2-D map: 92 units across is still 44 px at the map's least zoom (as the island's star). */
 export const MAP_HIT_R = 52;
