@@ -418,6 +418,7 @@ export async function click(e, cl, a) {
       cl.preview = null;
       cl.typed = '';
       cl.bringOpen = false;
+      if (res.oldKeyOpen) cl.status = a.phrase('catlogin.oldkey');
       a.afterConfirm(res);
       return true;
     }
