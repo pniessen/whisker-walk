@@ -1,0 +1,21 @@
+/* RECOMMENDED (option A, CSS only), injected over today's main. Every selector starts html.phone. */
+
+/* R1. One voice at a time, now for the furniture too: while the story card or a new-skill pill is up, the goals pill, the skill badges and the map's caption wait (hidden, not removed). */
+html.phone:has([data-story-card]:not([style*="display: none"]), .skill-unlock) :is(#hud-goals, #hud-badges, #hud-area, .hud-job) { visibility: hidden !important; }
+
+html.phone:has(.skill-unlock) :is([data-guide-line], #hud-hint, #hud-toasts) { visibility: hidden !important; }
+
+/* R2. A phone's walk-start card says one sentence: the first (why). Its second line is the task, which the goal pill and the guide's chip say a moment later. */
+html.phone [data-story-card] > div:nth-child(2) > div:nth-child(n+2) { display: none !important; }
+html.phone [data-story-card] > div:nth-child(2) > div:first-child { font-size: 1em !important; }
+html.phone [data-story-card] { padding: 0.3em 0.7em !important; }
+
+/* R3. A new skill is one row when it fits: the name and what it does side by side (two rows only when the words are long). */
+html.phone .skill-unlock-inner { display: flex !important; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 0.5em; width: max-content !important; max-width: calc(100vw - 32px) !important; box-sizing: border-box; }
+
+/* R4. Sideways (a short, wide phone), the job box is one line of words, not a strip across the screen: the words cut after about half the width, the stamps beside them. */
+@media (max-height: 500px) { html.phone .hud-job:not(.hidden) { max-width: min(62vw, 400px) !important; } html.phone .hud-job .job-head { -webkit-line-clamp: 1 !important; } }
+
+/* B1 (with a small JS change in ui/storycard.js: a phone's card text is the first SENTENCE only, see variants/recB.js). A little wider upright, so a sentence is two lines at most. */
+html.phone [data-story-card] { width: calc(100vw - 16px) !important; max-width: 560px; }
+@media (max-height: 500px) { html.phone [data-story-card] { width: min(78vw, 520px) !important; } }

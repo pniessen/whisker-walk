@@ -222,7 +222,8 @@ export function createStager(/** @type {import('../types/gamefights.js').StagerC
     let u = 0;
     cues.slash = 0;
     cues.dust = 0;
-    if (ph === 'squareOff' || ph === 'beat') {
+    const carried = !!(/** @type {{ act?: { carry?: boolean } | null }} */ (c).act?.carry); // ?flow=1: the reply's end runs into the beat
+    if (ph === 'squareOff' || (ph === 'beat' && !carried)) {
       // R9: the beat by round number (the square-off is beat 0, the arch).
       if (ph === 'beat' && c.act?.kind !== 'beat') {
         c.act = { kind: 'beat', t: 0, beat: beatFor(c.fight.round) };
@@ -236,7 +237,7 @@ export function createStager(/** @type {import('../types/gamefights.js').StagerC
       const t = c.act?.kind === 'clue' ? c.act.t : 0;
       still(fi, CLUES[/** @type {keyof typeof CLUES} */ (c.fight.move)].pose, c.fight.move === 'charge' ? -smooth(clamp01(t / BACKUP_TIME)) * BACKUP_EASE : 0);
       flow?.tell(fi, /** @type {{ fight: { move: string } }} */ (c).fight.move, t, reducedMotion, BACKUP_EASE); // ?flow=1: the clue made bolder in its body
-    } else if (ph === 'tumble' && c.act?.kind === 'round') {
+    } else if ((ph === 'tumble' || carried) && c.act?.kind === 'round') {
       r = /** @type {import('../types/clanfight.js').RoundBeat} */ (c.act);
       if (r.t < preludeTime) {
         // Today's answer poses (and its move landing), home again at the end.
