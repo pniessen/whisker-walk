@@ -10,6 +10,7 @@ import { asFiniteNonNeg } from '../progression.js';
 import { PAW } from './pawicon.js';
 import { DEN_ITEMS, DEN_SPOTS } from '../den.js';
 import { STYLE_SPOT } from '../denpacks.js';
+import { isDrawn } from '../world/denpackart.js';
 import { denWord } from './denwords.js';
 import { upWord } from '../upstairswords.js';
 import { iconFor, cellFor, planOrderOk, PLAN_COLS, PLAN_ROWS } from './denplan.js';
@@ -172,7 +173,7 @@ export function renderDenShopHtml(state, items = DEN_ITEMS, spots = DEN_SPOTS, u
   const cart = typeof ui?.cartHtml === 'string' ? ui.cartHtml : '';
   const tab = hand ? 'things' : (ui && (ui.tab === 'shop' || ui.tab === 'things' || (ui.tab === 'wishes' && wishes) || (ui.tab === 'cart' && cart)) ? ui.tab : (owned.length ? 'things' : 'shop'));
   const shop = `<div class="ds-cards">
-      ${Object.entries(catalog).filter(([, item]) => typeof item?.cart !== 'number').map(([id, item]) => itemCard(id, item, owned.includes(id), points, Object.values(placed).includes(id), styleSpotOf(state, item) === id)).join('')}
+      ${Object.entries(catalog).filter(([id, item]) => typeof item?.cart !== 'number' && isDrawn(id, item)).map(([id, item]) => itemCard(id, item, owned.includes(id), points, Object.values(placed).includes(id), styleSpotOf(state, item) === id)).join('')}
       </div>`;
   const handState = hand ? { ...stage, from: fromId } : null;
   // the shelf says where a piece stands even when that is in the other room (a cart piece upstairs)

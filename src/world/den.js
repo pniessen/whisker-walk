@@ -50,7 +50,7 @@ import { SURE_CLAWS_ID } from '../climbing.js';
 import { cosyShell, repaperCosy } from './dencosy.js';
 import { styleOf } from './denstyles.js';
 import { denPacksOn } from '../denpackflag.js';
-import { CART_DEN_BUILDERS } from './dencart.js';
+import { CART_DEN_BUILDERS } from './dencart.js'; import { PACK_DEN_BUILDERS } from './denpackart.js';
 import { IVY_FIXTURE, buildFlap, createFlapLife } from './denflap.js';
 import { buildUpDoor, withUpDoor } from './denupdoor.js'; // the painted door opens upstairs (?upstairs=1 only)
 
@@ -580,7 +580,7 @@ function buildDresser(spot) {
 }
 
 const BUILDERS = {
-  ...CART_DEN_BUILDERS,
+  ...CART_DEN_BUILDERS, ...PACK_DEN_BUILDERS,
   rug: buildRug,
   cattree: buildCatTree,
   fishtank: buildFishTank,

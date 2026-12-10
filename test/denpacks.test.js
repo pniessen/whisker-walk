@@ -8,10 +8,13 @@ import { sanitizeDen, denRefund, DEN_OWNED_MAX, ALL_DEN_SPOT_IDS } from '../src/
 import { setDenPacksForced, denPacksOn, DENPACKS_DEFAULT_ON } from '../src/denpackflag.js';
 import { shopFor } from '../src/ui/denroomshop.js';
 import { renderDenShopHtml } from '../src/ui/denshop.js';
+import { PLAYROOM_SPOTS } from '../src/denrooms.js';
+import { setUpstairsForced } from '../src/upstairsflag.js';
 import { PAPERS, FLOORS, styleOf, SHIPPED_PAPER, SHIPPED_FLOOR } from '../src/world/denstyles.js';
 import { cosyShell, repaperCosy } from '../src/world/dencosy.js';
+import { isDrawn, PACK_DEN_BUILDERS } from '../src/world/denpackart.js';
 
-afterEach(() => setDenPacksForced(null));
+afterEach(() => { setDenPacksForced(null); setUpstairsForced(null); });
 const IDS = Object.keys(DENPACK_ITEMS);
 const SURFACES = IDS.filter((id) => DENPACK_ITEMS[id].surface);
 const PIECES = IDS.filter((id) => !DENPACK_ITEMS[id].surface);
@@ -116,5 +119,65 @@ describe('the palettes', () => {
     expect(Array.from(mesh.geometry.attributes.color.array)).toEqual(shipped); // putting it away is exact
     expect(Array.from(rug.geometry.attributes.color.array)).toEqual(rugShipped);
     expect(group.children.every((m) => m instanceof THREE.Mesh)).toBe(true);
+  });
+});
+
+describe('the shop offers only pieces that are drawn', () => {
+  const sold = (html) => [...html.matchAll(/data-den-item="([^"]+)"/g)].map((m) => m[1]);
+  const shopHtml = (area, den, points = 10000) => {
+    const { items, spots } = shopFor(area, den.owned);
+    return renderDenShopHtml({ points, den }, items, spots, { tab: 'shop' });
+  };
+  // every mesh and colour in a room: two rooms that draw the same thing give the same string
+  const picture = (build, placed) => {
+    const scene = new THREE.Scene();
+    build(scene, { placed });
+    const out = [];
+    scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const colours = o.geometry.attributes.color;
+      out.push(`${o.geometry.attributes.position.count}:${o.material.color?.getHex()}:${colours ? colours.array.join() : ''}`);
+    });
+    return out.join('|');
+  };
+
+  it('every piece the shop offers draws something', async () => {
+    setDenPacksForced(true);
+    setUpstairsForced(true); // so the Playroom's own shop is covered too
+    const { build } = await import('../src/world/den.js');
+    const upstairs = await import('../src/world/playroom.js');
+    for (const [area, rooms, owned, buildRoom] of [['den', DEN_SPOTS, [], build], ['playroom', PLAYROOM_SPOTS, ['room1'], upstairs.build]]) {
+      const bare = picture(buildRoom, {});
+      const offered = sold(shopHtml(area, { owned, placed: {} })).filter((id) => !DEN_ITEMS[id].room && !owned.includes(id));
+      expect(offered.length, area).toBeGreaterThan(0);
+      expect(shopFor(area, owned).spots.map((s) => s.id), area).toEqual(rooms.map((s) => s.id)); // the room's own shop
+      for (const id of offered) {
+        const spot = DEN_ITEMS[id].surface === 'wall' ? STYLE_WALL : DEN_ITEMS[id].surface === 'floor' ? STYLE_FLOOR : rooms[0].id;
+        expect(picture(buildRoom, { [spot]: id }), id).not.toBe(bare);
+      }
+    }
+  });
+  it('an unbuilt piece is never offered: no Buy, no price, not even as Yours', () => {
+    setDenPacksForced(true);
+    const unbuilt = IDS.filter((id) => !isDrawn(id, DENPACK_ITEMS[id]));
+    expect(unbuilt).toEqual(PIECES.filter((id) => !(id in PACK_DEN_BUILDERS))); // every paper and floor has its palette
+    for (const [owned, points] of [[[], 0], [[], 10000], [unbuilt, 10000]]) {
+      const offered = sold(shopHtml('den', { owned, placed: {} }, points));
+      expect(offered.filter((id) => unbuilt.includes(id))).toEqual([]);
+      expect(offered).toEqual(expect.arrayContaining(SURFACES));
+    }
+  });
+  it('a pack with nothing drawn shows nothing, and a drawn piece appears by itself', () => {
+    const rows = { cablogs: DENPACK_ITEMS.cablogs, nowall: { ...DENPACK_ITEMS.cabwall }, rug: DEN_ITEMS.rug };
+    expect(sold(renderDenShopHtml({ points: 999, den: { owned: [], placed: {} } }, rows, DEN_SPOTS, { tab: 'shop' }))).toEqual(['rug']);
+    expect(isDrawn('rug', DEN_ITEMS.rug)).toBe(true);
+    expect(isDrawn('cabwall', DENPACK_ITEMS.cabwall)).toBe(true);
+  });
+  it('an owned piece with no art stays owned: kept by the sanitizer and on My things', () => {
+    setDenPacksForced(true);
+    const den = sanitizeDen({ owned: ['cabstove'], placed: {} });
+    expect(den.owned).toEqual(['cabstove']);
+    const { items, spots } = shopFor('den', den.owned);
+    expect(renderDenShopHtml({ points: 0, den }, items, spots, { tab: 'things' })).toContain('data-den-hand-item="cabstove"');
   });
 });

@@ -4,8 +4,9 @@ import { PAW } from '../src/ui/pawicon.js';
 import { DEN_ITEMS, DEN_SPOTS } from '../src/den.js';
 import { renderDenShopHtml, SPOT_LABEL, changedSpots } from '../src/ui/denshop.js';
 import { PLAN_CELLS } from '../src/ui/denplan.js';
+import { isDrawn } from '../src/world/denpackart.js';
 
-const ITEM_IDS = Object.keys(DEN_ITEMS).filter((id) => DEN_ITEMS[id].cart === undefined); // (cart pieces show on the Cart tab, not the Shop's)
+const ITEM_IDS = Object.keys(DEN_ITEMS).filter((id) => DEN_ITEMS[id].cart === undefined && isDrawn(id, DEN_ITEMS[id])); // (cart pieces show on the Cart tab, not the Shop's; a style pack's piece with no art yet is not sold: test/denpacks.test.js)
 const count = (html, re) => (html.match(re) ?? []).length;
 const st = (over = {}) => ({ points: 0, den: { owned: [], placed: {} }, ...over });
 
