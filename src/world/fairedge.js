@@ -17,6 +17,7 @@ const C = FAIR_PAINT;
 // A flat polygon of n corners, radius r, centred at (x, y, z), facing up;
 // `tilt` leans its face outward, towards the angle `a` (a flower head on a
 // mound). One face: the kit's solid mesh draws front faces only.
+/** @param {import('three').BufferGeometry[]} P @param {number} r @param {number} y @param {number} hex */
 export function lid(P, r, y, hex, n = 7, x = 0, z = 0, turn = 0, tilt = 0, a = 0) {
   // the face's normal, and two directions in its plane whose cross product is it
   const nx = Math.sin(tilt) * Math.cos(a);
@@ -38,6 +39,7 @@ export function lid(P, r, y, hex, n = 7, x = 0, z = 0, turn = 0, tilt = 0, a = 0
 // A half barrel of flowers: what the fair plants where the lawns have their
 // flower patches (the butterflies' corners). About 90 triangles.
 export const TUB = Object.freeze({ r: 0.42, h: 0.42 });
+/** @param {{ [part: string]: import('three').BufferGeometry[] }} K */
 export function flowerTub(K, salt = 0) {
   const P = K.solid;
   const { r, h } = TUB;
@@ -68,6 +70,7 @@ export function flowerTub(K, salt = 0) {
 // About 36 triangles (the bottom faces go in fair.js's ground pass).
 export const BALE = Object.freeze({ l: 1.0, h: 0.45, w: 0.5 });
 const STRAW = Object.freeze([0xdcb862, 0xd2ac55, 0xe3c372]);
+/** @param {import('three').BufferGeometry[]} P @param {number} x @param {number} y @param {number} z */
 export function hayBale(P, x, y, z, yaw = 0, salt = 0) {
   const { l, h, w } = BALE;
   const hex = STRAW[Math.floor(hash01(x, z, salt) * STRAW.length) % STRAW.length];
@@ -75,13 +78,13 @@ export function hayBale(P, x, y, z, yaw = 0, salt = 0) {
   const ca = Math.cos(yaw);
   const sa = Math.sin(yaw);
   // a point `u` along the bale, in the world
-  const at = (u) => [x + u * ca, z - u * sa];
+  const at = (/** @type {number} */ u) => [x + u * ca, z - u * sa];
   box(P, l, h, w, x, y, z, hex, { yaw, shade });
   // each string: a strip over the top and down both long sides (6 triangles)
   const e = 0.006;
   for (const u of [-0.25, 0.25]) {
     const [bx, bz] = at(u * l);
-    const corner = (du, side, up) => {
+    const corner = (/** @type {number} */ du, /** @type {number} */ side, /** @type {number} */ up) => {
       const [cx, cz] = [bx + du * ca, bz - du * sa];
       // `side` across the bale (local z), `up` 0 at its foot, 1 at its top
       return [cx + side * sa, y + up * (h + e), cz + side * ca];
@@ -96,6 +99,7 @@ export function hayBale(P, x, y, z, yaw = 0, salt = 0) {
   }
 }
 // A stack: `n` bales end to end along x (centred), and n - 1 on top of them.
+/** @param {{ [part: string]: import('three').BufferGeometry[] }} K */
 export function baleStack(K, n = 2, salt = 0) {
   const P = K.solid;
   const { l, h } = BALE;
@@ -109,6 +113,7 @@ export function baleStack(K, n = 2, salt = 0) {
 // the top down to two pegs in the grass (`lines`: [[dx, dz], ...] where the
 // pegs go, in the pole's frame).
 export const CORNER_FLAG = Object.freeze({ h: 8.2, flagW: 1.9, flagH: 1.1 });
+/** @param {{ [part: string]: import('three').BufferGeometry[] }} K @param {number[][]} lines */
 export function cornerFlag(K, colors = [C.red, C.white], lines = [], salt = 0) {
   const { h, flagW, flagH } = CORNER_FLAG;
   stripes(K.solid, 0.11, 0, 0.07, h, colors, 0, 0, 0, { sides: 6 });
@@ -126,6 +131,7 @@ export function cornerFlag(K, colors = [C.red, C.white], lines = [], salt = 0) {
 
 // A litter bin on the grass by a path: green, with a rim and a black bag.
 export const BIN = Object.freeze({ r: 0.27, h: 0.78 });
+/** @param {{ [part: string]: import('three').BufferGeometry[] }} K */
 export function litterBin(K) {
   const P = K.solid;
   const { r, h } = BIN;
@@ -137,6 +143,7 @@ export function litterBin(K) {
 // A low queue rail beside a ride's path: brass posts and a red rail along x,
 // `len` metres long. Low enough for a cat to walk under (no collider).
 export const QUEUE_RAIL = Object.freeze({ h: 0.82, every: 2.0 });
+/** @param {{ [part: string]: import('three').BufferGeometry[] }} K @param {number} len */
 export function queueRail(K, len) {
   const P = K.solid;
   const { h, every } = QUEUE_RAIL;
@@ -152,6 +159,7 @@ export function queueRail(K, len) {
 
 // A side panel on a box face: a flat quad a hair proud of the face at local
 // z = ±side, from x0..x1 and y0..y1, facing out.
+/** @param {import('three').BufferGeometry[]} P @param {number} x0 @param {number} x1 @param {number} y0 @param {number} y1 @param {number} zFace @param {number} hex */
 function panel(P, x0, x1, y0, y1, zFace, hex, o = {}) {
   const z = zFace + Math.sign(zFace) * 0.006;
   const pts = zFace > 0
@@ -160,12 +168,14 @@ function panel(P, x0, x1, y0, y1, zFace, hex, o = {}) {
   sheet(P, pts, hex, o);
 }
 // A wheel: a short closed drum with its axle along z.
+/** @param {import('three').BufferGeometry[]} P @param {number} r @param {number} x @param {number} z */
 function wheel(P, r, x, z, hex = 0x2e2c30) {
   cyl(P, r, r, 0.24, x, r, z, hex, { c: true, pitch: Math.PI / 2, sides: 6 });
 }
 
 // A showman's box lorry: a painted box body, a cab, four wheels.
 export const LORRY = Object.freeze({ l: 5.2, w: 2.0, h: 2.75 });
+/** @param {{ [part: string]: import('three').BufferGeometry[] }} K */
 export function showLorry(K, colors = [C.blue, C.gold]) {
   const P = K.solid;
   const [a, t] = colors;
@@ -186,6 +196,7 @@ export function showLorry(K, colors = [C.blue, C.gold]) {
 
 // A living van: the showman's home on two wheels, its door on +z.
 export const VAN = Object.freeze({ l: 3.3, w: 1.8, h: 2.45 });
+/** @param {{ [part: string]: import('three').BufferGeometry[] }} K */
 export function livingVan(K, colors = [C.green, C.cream]) {
   const P = K.solid;
   const [a, b2] = colors;
@@ -206,6 +217,7 @@ export function livingVan(K, colors = [C.green, C.cream]) {
 // The generator that runs the rides: a yellow box on skids, an exhaust, and
 // a cable along the grass to `to` ([x, z] in its frame) over a little ramp.
 export const GENERATOR = Object.freeze({ l: 1.4, w: 0.9, h: 1.05 });
+/** @param {{ [part: string]: import('three').BufferGeometry[] }} K */
 export function generator(K, to = [3, 0]) {
   const P = K.solid;
   const { l, w } = GENERATOR;

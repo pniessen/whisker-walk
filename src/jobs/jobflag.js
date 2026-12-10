@@ -50,4 +50,4 @@ export const STORY_DONE_STEP = { reef: 7, treehouse: 7, jungle: 7, moon: 8, crys
 export const storyDone = (/** @type {string} */ a, /** @type {Save | undefined} */ st) => !((/** @type {number} */ (st?.[a]?.step) | 0) < STORY_DONE_STEP[a]);
 // A room has the job in a gated place only when EVERY member has told its story: each jobs device sends sd, the list of its done areas ,
 // so the job is there for all or for none. A member sending no sd (an older build) means no job in a gated place.
-export const storyField = (/** @type {Save | undefined} */ state, grow = false) => (jobsCap(grow) ? { sd: Object.keys(STORY_DONE_STEP).filter((a) => storyDone(a, state)) } : {});
+export const storyField = (/** @type {object | undefined} */ state, grow = false) => (jobsCap(grow) ? { sd: Object.keys(STORY_DONE_STEP).filter((a) => storyDone(a, /** @type {Save | undefined} */ (state))) } : {});

@@ -140,7 +140,7 @@ function quietSparkle(/** @type {SceneLike} */ scene, /** @type {boolean} */ red
 export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }} */ { scene, reduced = false }) {
   /** @type {ReturnType<typeof burst>[]} */ let bursts = [];
   let cur = /** @type {ReturnType<typeof openMarks> | null} */ (null);
-  let boosted = /** @type {{ mesh: import('three').Object3D, base: number, k: number } | null} */ (null);
+  let boosted = /** @type {import('three').Object3D | null} */ (null);
   let kit = /** @type {Kit | null} */ (null);
   const celebrate = (/** @type {Pt} */ at) => { const b = burst(at, { reduced }); scene.add(b.obj); bursts.push(b); };
 
@@ -150,20 +150,18 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
     return storyOrFindUp(s) || pageUp;
   };
 
-  const unboost = () => { boosted?.mesh.scale.setScalar(boosted.base); boosted = null; };
-  // What she carries for the job is drawn big enough to show from behind. Called after the step's effects have run: a lying item may be drawn larger
-  // ('big'), and its own size is only back once that effect has seen it in her mouth.
+  const unboost = () => { delete boosted?.userData.heldBoost; boosted = null; };
+  // What she carries for the job is drawn big enough to show from behind. carryfit.js sizes it: this only hands it a factor (userData.heldBoost), taken once from the
+  // size it is drawn at now (its own, or already grown in her mouth) over its own. Called after the step's effects have run ('big' gives its own size back first).
   function showHeld() {
     const held = kit?.session.carry?.mouth?.held;
     const it = kit && held?.job && !ALIVE.has(held.kind ?? '') ? itemById(kit, held.id) : null;
     const mesh = it?.holder ? it.mesh : null;
-    if (boosted && boosted.mesh !== mesh) unboost();
-    if (!mesh) return;
-    if (!boosted) {
-      const most = widest(mesh) || HELD_SIZE;
-      boosted = { mesh, base: mesh.scale.x, k: Math.min(HELD_MOST, Math.max(1, HELD_SIZE / most)) };
-    }
-    mesh.scale.setScalar(boosted.base * boosted.k);
+    if (boosted && boosted !== mesh) unboost();
+    if (!mesh || boosted) return;
+    const own = mesh.userData.inMouth?.base.x ?? mesh.scale.x;
+    mesh.userData.heldBoost = (mesh.scale.x / own) * Math.min(HELD_MOST, Math.max(1, HELD_SIZE / (widest(mesh) || HELD_SIZE)));
+    boosted = mesh;
   }
 
   function openMarks(/** @type {Kit} */ k, /** @type {{ id: string, place?: string, steps: Step[] }} */ recipe, /** @type {number} */ i, /** @type {Handle | null} */ handle, /** @type {boolean} */ firstTime) {
