@@ -15,6 +15,7 @@ import * as P from './crystalplan.js';
 import { planDecor, planBeauty, planBeauty2, planMist, decorRung, SHAFT_TOP, ZONE_RGB } from './crystaldecor.js';
 import * as W from './crystalwingplan.js';
 import { drawTales } from './crystaltalesparts.js'; // beauty round 4: small stories
+import { glintPhase, GLINT_GLSL } from './crystalglint.js'; // CRY-1: the shard glints twinkle
 
 const _a = new THREE.Color(); const _b = new THREE.Color();
 const HUE = P.HUE_COLOURS;
@@ -90,11 +91,12 @@ function pebbles(/** @type {Site[]} */ list, /** @type {THREE.BufferGeometry[]} 
 }
 
 // Secondary small crystals round the great clusters: a hue-tinted shard (dark at its foot, pale at its tip) and, on some, a glint on the tip (two crossed diamonds in the additive mesh).
-function shards(/** @type {Site[]} */ list, /** @type {THREE.BufferGeometry[]} */ glow, /** @type {THREE.BufferGeometry[]} */ light) {
+function shards(/** @type {Site[]} */ list, /** @type {THREE.BufferGeometry[]} */ glow, /** @type {THREE.BufferGeometry[]} */ light, twinkle = 0) {
+  let n = 0; // CRY-1: each glint's own phase; twinkle is its amplitude (0 for reduced motion and the low tier)
   list.forEach((g, i) => g.parts.forEach((p, j) => {
     const hex = HUE[g.hue]; const x = g.x + p.dx; const z = g.z + p.dz;
     glow.push(put(tone(cone(p.s, p.h, 4), darken(hex, 0.5), lighten(hex, 0.5 + 0.1 * ((i + j) % 3)), p.h), x, z, { lean: p.lean, yaw: p.yaw }));
-    if (p.glint) light.push(glint(x, P.crystalY(x, z) + p.h + 0.06, z, 0.13 + 0.07 * ((i + j) % 3), hex, p.yaw));
+    if (p.glint) light.push(tag(glint(x, P.crystalY(x, z) + p.h + 0.06, z, 0.13 + 0.07 * ((i + j) % 3), hex, p.yaw), 0, glintPhase(n++), twinkle));
   }));
 }
 // two crossed diamonds, bright in the middle and black at the corners (so the additive blend leaves a four-point star)
@@ -260,10 +262,10 @@ function ripple(/** @type {Ripple} */ r) {
 }
 // The shader: one time uniform; positions are world positions (the meshes sit at the origin).
 function animate(/** @type {THREE.Material} */ mat, /** @type {{ value: number }} */ uT, /** @type {Record<string, { value: unknown }>} */ U, key = 'cat') {
-  mat.customProgramCacheKey = () => 'crystalMove7';
+  mat.customProgramCacheKey = () => 'crystalMove8';
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uT = uT; sh.uniforms.uCat = U[key]; sh.uniforms.uRip = U.rip; sh.uniforms.uBloom = U.bloom; sh.uniforms.uMood = U.mood; sh.uniforms.uLing = U.ling; sh.uniforms.uCal = U.cal; sh.uniforms.uSeason = U.season;
-    sh.vertexShader = `attribute vec4 aMove;\nattribute vec3 aCen;\nuniform float uT;\nuniform vec4 uCat;\nuniform vec4 uRip[3];\nuniform vec4 uBloom;\nuniform vec4 uMood;\nuniform vec4 uLing;\nuniform vec3 uCal;\nuniform vec3 uSeason;\nvarying float vKk;\nvarying vec3 vTint;\nvarying float vBand;\nvarying vec3 vPrism;\n${sh.vertexShader}`
+    sh.vertexShader = `attribute vec4 aMove;\nattribute vec3 aCen;\nuniform float uT;\nuniform vec4 uCat;\nuniform vec4 uRip[3];\nuniform vec4 uBloom;\nuniform vec4 uMood;\nuniform vec4 uLing;\nuniform vec3 uCal;\nuniform vec3 uSeason;\nvarying float vKk;\nvarying vec3 vTint;\nvarying float vBand;\nvarying vec3 vPrism;\n${GLINT_GLSL}${sh.vertexShader}`
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float kk = 1.0; float kd = aMove.x;
         if (kd > 0.5 && kd < 1.5) { float f = fract(uT * aMove.z + aMove.y); transformed.y += f * aMove.w; transformed.x += sin(uT * 0.5 + aMove.y * 40.0) * 0.35 * f; transformed.z += cos(uT * 0.45 + aMove.y * 31.0) * 0.35 * f; kk = sin(f * 3.14159); transformed.xz += vec2(cos(uLing.w), sin(uLing.w)) * uMood.w * f * 2.2; }
@@ -273,6 +275,7 @@ function animate(/** @type {THREE.Material} */ mat, /** @type {{ value: number }
         else if (kd > 4.5 && kd < 5.5) { float a = clamp(uRip[int(aMove.y + 0.5)].z, 0.0, 1.0); vec4 rp = uRip[int(aMove.y + 0.5)]; transformed.xz = rp.xy + position.xz * (0.25 + a * 2.6); kk = (1.0 - a) * (1.0 - a) * 2.4 * step(0.001, a) * step(a, 0.999); }
         else if (kd > 6.5) { kk = uBloom.z * 2.4; }
         else if (kd > 5.5) { float f = uT * aMove.z + aMove.y * 6.2832; transformed.x += sin(f) * 1.6; transformed.z += cos(f * 0.8) * 1.2; kk = 0.55 + 0.45 * sin(uT * 0.3 + aMove.y * 20.0); transformed.xz += vec2(cos(uLing.w), sin(uLing.w)) * uMood.w * 1.4 * sin(uT * 0.5 + aMove.y * 9.0); }
+        if (kd < 0.5 && aMove.z > 0.0) kk *= glintPulse(aMove.y, aMove.z); // CRY-1: a shard glint's own twinkle (brightness only)
         float dc = distance(position.xz, uCat.xz);
         kk *= 1.0 + uCat.w * 1.1 * smoothstep(4.2, 0.6, dc);
         vTint = vec3(1.0) + 0.16 * vec3(sin(uT * 0.1 + position.x * 0.045), sin(uT * 0.1 + position.z * 0.045 + 2.1), sin(uT * 0.1 - position.x * 0.03 + 4.2));
@@ -321,7 +324,7 @@ export function createCrystalDecor({ scene, tier = null, reducedMotion = false }
   const d = { ...planDecor(rung), ...planBeauty(rung) }; const d2 = planBeauty2(rung);
   const /** @type {THREE.BufferGeometry[]} */ stone = []; const /** @type {THREE.BufferGeometry[]} */ glow = []; const /** @type {THREE.BufferGeometry[]} */ light = [];
   const lowR = rung === 'low'; const d2mist = planMist();
-  mushrooms(d.mush, stone, glow); gardens(d.garden, glow); stalagmites(d.stag, stone); pebbles(d.pebble, stone); minis(d.mini, stone); lights(d, light); shards(d.sats, glow, light);
+  mushrooms(d.mush, stone, glow); gardens(d.garden, glow); stalagmites(d.stag, stone); pebbles(d.pebble, stone); minis(d.mini, stone); lights(d, light); shards(d.sats, glow, light, lowR || reducedMotion ? 0 : 1);
   d2.hero.forEach((/** @type {Hero} */ h) => { h.spikes.forEach((/** @type {HeroSpike} */ sp) => glow.push(tag(heroSpike(h, sp), 4))); halo(h, (h.great ? 0.1 : 0.07) * tame(h.hue)).forEach((g) => light.push(g)); light.push(wash({ x: h.x, z: h.z, r: h.s * 2.6 + 1.6, rgb: ZONE_RGB[h.hue].map((/** @type {number} */ v) => v * 0.62 * tame(h.hue)) })); });
   d2.wash.forEach((/** @type {Wash} */ w) => light.push(wash(w.hue === 'blue' || w.hue === 'gold' ? { ...w, rgb: w.rgb.map((/** @type {number} */ v) => v * (w.hue === 'blue' ? 0.6 : 0.78)) } : w))); d2.shafts.forEach((/** @type {Shaft} */ sh) => light.push(shaft(sh))); d2.motes.forEach((/** @type {Mote} */ m) => light.push(mote(m))); d2.ripples.forEach((/** @type {Ripple} */ r) => light.push(ripple(r)));
   const mists = lowR ? d2mist.slice(0, 3) : d2mist; mists.forEach((/** @type {Mist} */ m) => light.push(mist(m)));

@@ -15,11 +15,11 @@ export const CRYSTAL_SPAWN = Object.freeze({ x: 0, z: 28 });
 export const GROUND_SIZE = 130; // the drawn floor reaches 65 m from the middle; the walk stops at the bounds and the fog closes the rest
 export const FLOOR_MAX = 1.0; // the tallest the floor stands over its zero
 
-const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+/** @param {number} t */ const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+/** @param {number} v @param {number} lo @param {number} hi */ const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // ---- the zones (plan section 3) ---------------------------------------------------------------------------------------
-const Z = (id, x, z, r, name) => Object.freeze({ id, x, z, r, name });
+/** @param {string} id @param {number} x @param {number} z @param {number} r @param {string} name */ const Z = (id, x, z, r, name) => Object.freeze({ id, x, z, r, name });
 export const ZONES = Object.freeze([
   Z('entry', 0, 24, 8, 'Entry Hall'),
   Z('court', 0, 28, 6, 'Spawn Court'),
@@ -28,7 +28,7 @@ export const ZONES = Object.freeze([
   Z('gold', -6, -22, 11, 'Gold Gallery'),
   Z('heart', 22, -22, 11, 'The Heart'),
 ]);
-export const zoneAt = (x, z) => ZONES.find((k) => Math.hypot(x - k.x, z - k.z) <= k.r)?.id ?? null;
+/** @param {number} x @param {number} z */ export const zoneAt = (x, z) => ZONES.find((k) => Math.hypot(x - k.x, z - k.z) <= k.r)?.id ?? null;
 
 // ---- the spawn: the return arch (the C6 gate marks it `own`; it stands at (0, 24.5) facing north, like the Reef's) --------------
 export const ARCH = Object.freeze({ x: 0, z: 24.5, w: 4.4, h: 3.4, depth: 1.1 });
@@ -36,7 +36,7 @@ export const ARCH = Object.freeze({ x: 0, z: 24.5, w: 4.4, h: 3.4, depth: 1.1 })
 // ---- the floor ------------------------------------------------------------------------------------------------------------
 // One smooth stone floor between 0 and FLOOR_MAX, flat round the spawn court and the entry hall, steeper than 0.5 nowhere. Past the walkable bounds
 // it carries on level with the nearest edge (no wall, no rise): the dome's wall stands 10 m or more beyond it.
-export function crystalY(x, z) {
+/** @param {number} x @param {number} z */ export function crystalY(x, z) {
   const px = clamp(x, CRYSTAL_BOUNDS.minX, CRYSTAL_BOUNDS.maxX);
   const pz = clamp(z, CRYSTAL_BOUNDS.minZ, CRYSTAL_BOUNDS.maxZ);
   const n = 0.5 * Math.sin(px * 0.11 + 0.7) * Math.cos(pz * 0.09 + 0.2) + 0.3 * Math.sin(px * 0.23 - pz * 0.19 + 1.3) + 0.2 * Math.sin(pz * 0.37 + px * 0.15);
@@ -48,7 +48,7 @@ const EPS = 0.25;
 // The ground in the shape the walk reads (src/ground.js's), made from the function above; a step legal under the same rule as every raised ground.
 export function createCrystalGround() {
   const y = crystalY;
-  function canStep(ax, az, bx, bz) {
+  /** @param {number} ax @param {number} az @param {number} bx @param {number} bz */ function canStep(ax, az, bx, bz) {
     const dx = bx - ax;
     const dz = bz - az;
     const len = Math.sqrt(dx * dx + dz * dz);
@@ -64,7 +64,7 @@ export function createCrystalGround() {
     }
     return true;
   }
-  function slide(px, pz, pos) {
+  /** @param {number} px @param {number} pz @param {{ x: number, z: number }} pos */ function slide(px, pz, pos) {
     if (canStep(px, pz, pos.x, pos.z)) return false;
     if (canStep(px, pz, pos.x, pz)) pos.z = pz;
     else if (canStep(px, pz, px, pos.z)) pos.x = px;
@@ -77,13 +77,13 @@ export function createCrystalGround() {
     ceil: () => Infinity,
     canStep,
     slide,
-    sameLevel: (ax, az, bx, bz) => Math.abs(y(ax, az) - y(bx, bz)) <= LEVEL_TOL,
-    gradient(x, z, out) {
+    /** @param {number} ax @param {number} az @param {number} bx @param {number} bz */ sameLevel: (ax, az, bx, bz) => Math.abs(y(ax, az) - y(bx, bz)) <= LEVEL_TOL,
+    /** @param {number} x @param {number} z @param {{ x: number, z: number }} out */ gradient(x, z, out) {
       out.x = (y(x + EPS, z) - y(x - EPS, z)) / (2 * EPS);
       out.z = (y(x, z + EPS) - y(x, z - EPS)) / (2 * EPS);
       return out;
     },
-    tilt: (x, z, yaw, out) => groundTilt(self, x, z, yaw, out),
+    /** @param {number} x @param {number} z @param {number} yaw @param {Parameters<typeof groundTilt>[4]} out */ tilt: (x, z, yaw, out) => groundTilt(self, x, z, yaw, out),
   });
   return self;
 }
@@ -93,7 +93,7 @@ export function createCrystalGround() {
 // up to the crown. The walkable corner is 48.2 m from the middle, so the wall (58 m) stands 9.8 m beyond it and the dome is 13 m or more over every
 // walkable point (the camera's farthest allowed step, 2, reaches about 4.5 m).
 export const DOME_PROFILE = Object.freeze([[58, -1], [58, 6], [56, 9.5], [50, 13], [38, 15.6], [20, 17.2], [0, 17.8]].map((p) => Object.freeze(p)));
-export function domeY(r) {
+/** @param {number} r */ export function domeY(r) {
   const P = DOME_PROFILE;
   if (r >= P[0][0]) return P[1][1];
   for (let i = 1; i < P.length - 1; i++) {
@@ -135,23 +135,23 @@ export const KEEP_OUT = Object.freeze([
 
 // Rectangles { minX, maxX, minZ, maxZ } where the rim rocks and pebbles are taken away AFTER they are scattered (a wing's stage pushes its footprint here; never through
 // KEEP_OUT, which would move every scatter): every stream and every other item stays exactly as it was. Empty until a wing fills it (X0 only reserves the hook, like reefplan.js).
-export const CRYSTAL_CLEARS = [];
-export const inCrystalClear = (x, z, r = 0) => CRYSTAL_CLEARS.some((f) => x + r > f.minX && x - r < f.maxX && z + r > f.minZ && z - r < f.maxZ);
+/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }[]} */ export const CRYSTAL_CLEARS = [];
+/** @param {number} x @param {number} z @param {number} [r] */ export const inCrystalClear = (x, z, r = 0) => CRYSTAL_CLEARS.some((f) => x + r > f.minX && x - r < f.maxX && z + r > f.minZ && z - r < f.maxZ);
 
-function clearOf(x, z, extra = 0) {
+/** @param {number} x @param {number} z @param {number} [extra] */ function clearOf(x, z, extra = 0) {
   for (const [kx, kz, kr] of KEEP_OUT) if (Math.hypot(x - kx, z - kz) < kr + extra) return false;
   const m = 2.5;
   return x >= CRYSTAL_BOUNDS.minX + m && x <= CRYSTAL_BOUNDS.maxX - m && z >= CRYSTAL_BOUNDS.minZ + m && z <= CRYSTAL_BOUNDS.maxZ - m;
 }
 
-const hueAt = (x, z) => {
+/** @param {number} x @param {number} z */ const hueAt = (x, z) => {
   const id = zoneAt(x, z);
   if (id === 'rose') return 'rose';
   if (id === 'pool') return 'blue';
   if (id === 'gold') return 'gold';
   if (id === 'heart') return 'heart';
   // the entry hall and the passages: a mix, by which chamber is nearest
-  const d = (k) => Math.hypot(x - k.x, z - k.z);
+  /** @param {{ x: number, z: number }} k */ const d = (k) => Math.hypot(x - k.x, z - k.z);
   const near = [ZONES[2], ZONES[3], ZONES[4], ZONES[5]].map((k, i) => /** @type {any[]} */ ([d(k), HUES[i]])).sort((a, b) => a[0] - b[0]);
   return near[0][1];
 };
@@ -162,7 +162,7 @@ export const CLUSTER_COUNT = Object.freeze({ rose: 14, entry: 8, rest: 22 });
 export function scatterClusters() {
   const rng = mulberry32(0x63727973);
   const out = /** @type {any[]} */ ([{ ...ROSE_GREAT, n: 7 }]);
-  const place = (cx, cz, rad, n, hue) => {
+  /** @param {number} cx @param {number} cz @param {number} rad @param {number} n @param {string | null} hue */ const place = (cx, cz, rad, n, hue) => {
     let tries = 0;
     let added = 0;
     while (added < n && tries++ < 4000) {
@@ -190,9 +190,9 @@ export const clusterColliders = () => scatterClusters().filter((k) => k.s >= 0.9
 // The rim rocks: dark boulders in a ring just outside the walkable edge, so the edge is a rim of stone and never an empty floor. { x, z, s, yaw }.
 export function scatterRim() {
   const rng = mulberry32(0x72696d73);
-  const out = [];
+  /** @type {{ x: number, z: number, s: number, yaw: number }[]} */ const out = [];
   const B = CRYSTAL_BOUNDS;
-  const side = (n, f) => { for (let i = 0; i < n; i++) { const t = (i + 0.2 + rng() * 0.6) / n; out.push({ ...f(t), s: 0.8 + rng() * 1.6, yaw: rng() * 6.28 }); } };
+  /** @param {number} n @param {(t: number) => { x: number, z: number }} f */ const side = (n, f) => { for (let i = 0; i < n; i++) { const t = (i + 0.2 + rng() * 0.6) / n; out.push({ ...f(t), s: 0.8 + rng() * 1.6, yaw: rng() * 6.28 }); } };
   const off = () => 1.2 + rng() * 3;
   side(16, (t) => ({ x: B.minX + t * (B.maxX - B.minX), z: B.minZ - off() }));
   side(16, (t) => ({ x: B.minX + t * (B.maxX - B.minX), z: B.maxZ + off() }));

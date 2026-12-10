@@ -2,6 +2,13 @@
  "_doc": "See docs/htmlsink-check.md. Each group: file, why (required), items {\"enclosingFunction::expression\": exactCount}. rhs entries use \"fn::sink=expression\".",
  "groups": [
   {
+   "file": "src/ui/flowfightui.js",
+   "why": "fightScore (fightui.js) is constant markup: the two fixed words 'You' and 'It', the fixed paw SVGs, and counts clamped to 0..2 by count(); no player text reaches it. Checked 2026-12-08.",
+   "items": {
+    "renderFlowHtml::fightScore(wins, losses)": 1
+   }
+  },
+  {
    "file": "src/coop/cards.js",
    "why": "Parameter documented as already-escaped HTML. Callers in src pass only glyphify(...) output (coop/index.js, coop/lines.js) or renderNewsHtml(...) (main.js); checked 2026-11-29.",
    "items": {
@@ -551,6 +558,13 @@
    "why": "Lookup in a constant icon/label table keyed by a catalog id or a closed enum; the value is a constant string.",
    "items": {
     "renderStrayFriendsHtml::LEVEL_ICON[progression.friendLevel(name)] ?? '♡'": 1
+   }
+  },
+  {
+   "file": "src/placestory/journalpage.js",
+   "why": "bookHtml's pips: constant markup from the book's day count (a number in list.js) and the record's step; no text reaches it. Added 2026-12-09 (Gaffer's Round-up).",
+   "items": {
+    "bookHtml::Array.from({ length: b.days }, (_, i) => pip(i)).join('')": 1
    }
   }
  ]

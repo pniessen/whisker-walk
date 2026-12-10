@@ -48,7 +48,7 @@ export const dripPhase = (/** @type {number} */ s, /** @type {{ fall: number, ri
 /** The salamander's eye: 1 open, 0 shut for 0.18 s every 4.7 s. Pure. */
 export const eyeOpen = (/** @type {number} */ t) => ((t % 4.7) < 0.18 ? 0 : 1);
 
-export function createSeasonLayer({ rung = 'high', reducedMotion = false, audio = null, now = null } = /** @type {{ rung?: 'high' | 'low' | 'lite', reducedMotion?: boolean, audio?: unknown, now?: (() => Date) | null }} */ ({})) {
+export function createSeasonLayer({ rung = 'high', reducedMotion = false, audio = null, now = null } = /** @type {{ rung?: 'high' | 'low' | 'lite', reducedMotion?: boolean, audio?: Parameters<typeof humNote>[0], now?: (() => Date) | null }} */ ({})) {
   const NW = CS.worms[rung]; const NC = CS.cracks[rung]; const NB = CS.bats[rung]; const NM = CS.moths[rung]; const ND = CS.drips[rung]; const NT = CS.stars[rung]; const NL = CS.lines[rung];
   const o0 = /** @type {{ w: number, c: number, b: number, m: number, e: number, d: number, s: number, h: number, t: number, l: number }} */ ({ w: 0, c: NW, b: NW + NC * CS.beamDots }); o0.m = o0.b + NB; o0.e = o0.m + NM; o0.d = o0.e + 1; o0.s = o0.d + ND * (1 + CS.ringDots); o0.h = o0.s; o0.t = o0.h + NT; o0.l = o0.t + NT; const n = o0.l + NL; // (stars: a soft dark halo each, then the star, so a star reads over a pale crystal)
   const stal = scatterStalactites(); const step0 = Math.max(1, Math.floor(stal.length / NW));
