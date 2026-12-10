@@ -13,7 +13,7 @@
 import { phrase } from '../clanphrases.js';
 import './greenhousewords.js'; // (the guide's lines are greenhouse.guide.* there)
 import * as P from './greenhouseplan.js';
-import { nowWords } from '../reefpages.js';
+import { nowWords } from './guidegeo.js';
 export { nowWords };
 
 export const SEEDS = 5; // the same numbers as greenhouselife.js (kept here so the pure file stays light)
