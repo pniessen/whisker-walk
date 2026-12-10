@@ -152,6 +152,10 @@ describe('scripts/newworld.mjs --promote: refusals', () => {
     expect(run({ map: 'there' })).toThrow(/x,y/);
     expect(parseGate('road:park:2:75')).toEqual({ kind: 'road', host: 'park', walks: 2, price: 75 });
   });
+  it('a region or gate host with pattern characters', () => {
+    for (const region of ['sub.*', '(urban)', 'urban|shore', "x', members: ["]) expect(run({ region }), region).toThrow(/--region/);
+    for (const gate of ['tele:.*:2', 'tele:fa(rm:2', 'road:park|farm:2:75']) expect(run({ gate }), gate).toThrow(/--gate/);
+  });
   it('knows the world map\'s real size', () => {
     expect(run({ map: `${WORLD.w - PLACE_R + 1},330` })).toThrow(`inside the ${WORLD.w} x ${WORLD.h} map`);
     expect(run({ map: `120,${PLACE_R - 1}` })).toThrow(`keep it ${PLACE_R} inside`);

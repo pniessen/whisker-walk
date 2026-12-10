@@ -111,7 +111,7 @@ describe('the saved game: one new story record, nothing else', () => {
     expect([off.catRanks, off.catRanksSince]).toEqual([{}, null]); // (cleaning never converts: that is the load's step, catranks.js)
   });
   it('the new id is the only addition to the ids a save may hold (the Long Dry\u2019s; Mochi\u2019s, the owner\u2019s change A of 2026-12-06, comes after it)', () => {
-    expect(STORY_PLACE_IDS).toEqual(['neighborhood', 'park', 'seaside', 'docks', 'farm', 'market', 'greenhouse', 'house', 'fair', 'lighthouse', 'roofs', 'longdry', 'mochi', 'snowville', 'hollow', 'bonebrook', 'lakefen']); // (the last three: reserved ids, save format 11)
+    expect(STORY_PLACE_IDS).toEqual(['neighborhood', 'park', 'seaside', 'docks', 'farm', 'market', 'greenhouse', 'house', 'fair', 'lighthouse', 'roofs', 'longdry', 'mochi', 'snowville', 'hollow', 'bonebrook', 'lakefen']); // (the last three: reserved ids, save format 13)
     for (const t of TERRITORIES) expect(cleanPlaceStories({ [t]: { step: 1 } })).toEqual({});
   });
   it('the record is kept and cleaned like every other, and a blank one is left out', () => {

@@ -10,6 +10,9 @@ import { generate, insertInside, reservedIds } from './newworld.mjs';
 const MAP = Object.freeze({ w: 1840, h: 920, r: 84 }); // src/worldmap.js WORLD and PLACE_R (test/newworld.test.js holds them equal)
 export const GATE_RULES = 'tele:<host>:<walks> (a gate place, free, drawn once walked) or road:<host>:<walks>:<price> (a street place)';
 
+/** A command-line value as literal text inside a pattern. */
+const literal = (/** @type {string} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** @param {string} rule */
 export function parseGate(rule) {
   const m = /^(?:(tele):([a-z]+):(\d{1,2})|(road):([a-z]+):(\d{1,2}):(\d{1,4}))$/.exec(rule ?? '');
@@ -37,8 +40,9 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
   if (row.map || row.region) throw new Error(`'${id}' is already a place (features/worlds.json)`);
   if (!reservedIds(read).includes(id)) throw new Error(`'${id}' is not reserved in the save (src/reservedplaces.js): reserving it is a save-format step of its own (docs/save-format.md); do that first`);
   const rule = parseGate(gate);
+  if (!/^[a-z]+$/.test(region ?? '')) throw new Error(`--region '${region}': lowercase letters (a region id in src/regions.js)`);
   const catalog = read('src/progcatalogue.js');
-  if (!new RegExp(`^ {4}${rule.host}: \\{ name: `, 'm').test(catalog)) throw new Error(`--gate: '${rule.host}' is not a place in CATALOG.areas`);
+  if (!new RegExp(`^ {4}${literal(rule.host)}: \\{ name: `, 'm').test(catalog)) throw new Error(`--gate: '${rule.host}' is not a place in CATALOG.areas`);
   const at = /^(\d{1,4}),(\d{1,4})$/.exec(map ?? '');
   if (!at) throw new Error(`--map '${map}': use x,y on the world map (${MAP.w} x ${MAP.h})`);
   const [x, y] = [Number(at[1]), Number(at[2])];
@@ -62,7 +66,7 @@ export function promote({ id, region, map, gate, icon = '🏞️', land = '#b9dc
 
   const price = rule.price;
   change('src/progcatalogue.js', /^( {4})\.\.\.FAMILY_AREAS,/m, (m) => `    // ${name} (scripts/newworld.mjs --promote): ${rule.kind === 'tele' ? 'a gate place' : 'a street place'}, opened after ${rule.walks} walks in '${rule.host}'.\n    ${id}: { name: '${name}', price: ${price}, requires: { area: '${rule.host}', walks: ${rule.walks} }${rule.kind === 'tele' ? ", gate: 'tele'" : ''} },\n${m}`);
-  change('src/regions.js', new RegExp(`(\\{ id: '${region}', members: \\[[^\\]]*)(\\] \\})`), (_m, a, b) => `${a}, '${id}'${b}`);
+  change('src/regions.js', new RegExp(`(\\{ id: '${literal(region)}', members: \\[[^\\]]*)(\\] \\})`), (_m, a, b) => `${a}, '${id}'${b}`);
 
   const table = rule.kind === 'tele' ? 'GATE_PLACES' : 'STREET_PLACES';
   const lands = rule.kind === 'tele' ? 'GATE_LAND' : 'STREET_LAND';
