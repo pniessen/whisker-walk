@@ -113,7 +113,7 @@ export interface PlaySession extends SessionArg {
   perched?: Perch | null; perchHold?: Perch | null; rest?: { kind: string; t: number } | null; pose?: string;
   freezeTime: number; boxTime: number; pounceTime: number; pounceCooldown: number; climbT: number; landTime: number;
   idleTime: number; stepPhase: number; stretchTime: number; sniffTime: number; slowmoTime: number; momentTimer: number;
-  drawOff?: unknown; slopeTilt?: { pitch: number; roll: number }; chasing?: unknown; glimpseHold?: boolean; cameraMode?: boolean;
+  drawOff?: unknown; slopeTilt?: { pitch: number; roll: number }; rideTilt?: { pitch: number; roll: number } | null; chasing?: unknown; glimpseHold?: boolean; cameraMode?: boolean;
   autoTrot?: { to?: Spot | null; left: number } | null; swim?: ReturnType<typeof import('../cat/reefswim.js').newSwim> | null; swimMod?: typeof import('../cat/reefswim.js') | null;
   lookAt?: THREE.Vector3 | null; notice?: { at: THREE.Vector3; until: number; kind: string } | null;
   fight?: unknown; fightPose?: string; fightLift?: number; hopLift?: number; fightPitch?: number; fightRoll?: number; fightGait?: number;

@@ -101,6 +101,7 @@ const FIELDS = [
   'rest', // the current rest { kind, t } (a drink, a nap), or null
   'chasing', // late (walk.js): a dog or rival is chasing the cat (avatar.js plays the run gait)
   'slopeTilt', // late (avatar.js): the eased { pitch, roll } lean into the slope
+  'rideTilt', // late (skate/boardlive.js): { pitch, roll } of a rider's lean with her board, or null
   'cameraMode', // photo camera mode is on
   'wasZooming', // the cat was doing zoomies last frame
   'zoomTrailAccum', // seconds since the last zoomies trail puff

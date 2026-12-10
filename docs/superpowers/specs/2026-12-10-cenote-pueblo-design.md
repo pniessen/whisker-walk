@@ -2,7 +2,7 @@
 
 Lane E7 (future world planning), job `world-plan-cenote-pueblo`, for the L8 d world ladder. Docs only: nothing in `src/`, `features/`, `scripts/` or
 `test/` changes. The place is our own invention, **inspired by** whitewashed hill villages and by cenotes in general; no real village, cenote,
-church, plaza or brand is copied or named. Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck.
+church, plaza or brand is copied or named. Players: two children; gentle, no fail screen, no way to be stuck.
 
 Tags: **[E]** read in code or a doc this session (file:line named), **(est.)** my estimate, not measured, **[J]** my judgment.
 Pictures: `tools/verify/cenote-pueblo/{layout,lane,cenote}.png`, drawn by `tools/verify/cenote-pueblo/cenote-pueblo-mockups.html` with

@@ -1,6 +1,6 @@
 # The two solstice evenings: Lantern Evening in June, Star Evening in December (design)
 
-Status: DESIGN ONLY, 2026-12-10. No code, no test, no fixture, no save change; nothing added to `src/` or `features/`. Players: a girl of 11 and a boy of 9. Rules carried over from the winter spec (`docs/superpowers/specs/2026-11-27-holiday-merch-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold for cash.
+Status: DESIGN ONLY, 2026-12-10. No code, no test, no fixture, no save change; nothing added to `src/` or `features/`. Players: two children. Rules carried over from the winter spec (`docs/superpowers/specs/2026-11-27-holiday-merch-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold for cash.
 
 Why this holiday: the sun's two turning points are fixed by astronomy, belong to no religion or country, and every family can share them: **the longest light** (late dusk, fireflies, lanterns at the water, around 21 June) and **the longest night** (stars, a lantern walk, around 21 December). Two gentle evenings, one design, the same pieces of machinery. Nothing earlier covers it (`grep -ril solstice docs/superpowers/specs` and the HQ briefs: no hit). Summer Splash, Cat Day and Harvest Moon are different moments; the clash check is D3 and section "Dates".
 

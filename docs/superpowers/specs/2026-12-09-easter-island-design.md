@@ -1,7 +1,7 @@
 # Easter Island (Rapa Nui): should we build it, and what to build instead (design only, 2026-12-09)
 
 Lane E7 (future world planning), job `world-plan-easter-island-2`. Docs only: nothing in `src/`, `test/` or `features/` changes.
-The owner asked on 2026-12-09 to consider Easter Island. Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck.
+The owner asked on 2026-12-09 to consider Easter Island. Players: two children; gentle, no fail screen, no way to be stuck.
 Tags: **[E]** read in the code, a doc or a web page this session, **[J]** my judgment, **(est.)** an estimate nothing has measured.
 
 ## 0. Should we build it? Verdict: **do not build it as Rapa Nui. Build an invented volcanic island instead, if you want an island stop.**
@@ -210,7 +210,7 @@ Web search, 2026-12-10; mostly secondary pages. **Check each again before anythi
 5. **"It is the Seaside again."** The strongest attack on B [J]. Slice 1 has a stop line for it. If it fails, drop the island and take another stop.
 6. **"Cats and seabirds."** Real cats harm nesting birds. Here birds are friends: no hunt job, no stalking beat, no collider that lets her sit on a nest.
 7. **"Four floats is a fetch quest."** It is. Variety comes from how each is reached: a climb, a bird, a wade, a ride. Replay is low, as for any one-walk story; jobs and the boat carry later visits.
-8. **"A 9-year-old and water."** No drowning, no current, a shallow band to every float, the boat has no fail and Hop off always works.
+8. **"a young player and water."** No drowning, no current, a shallow band to every float, the boat has no fail and Hop off always works.
 9. **"A windy place with no wind effect is just a hill."** The pennant, leaning tufts and hanging birds must read at phone size; slice 2 films it.
 10. **"Did you verify?"** Read: the files and lines tagged [E]. **Not verified:** triangle and chunk sizes, frame time, ride time, whether `pathride.js` seats a cat in a boat without a new live wrapper
     (the Reef or Crystal wrappers are the pattern), the generator's final output, and every real-world fact beyond a search summary.

@@ -1,6 +1,6 @@
 # Aurora Ice Bay: design and honest verdict (design only, 2026-12-08)
 
-Lane E7 (future world planning), job `world-plan-aurora-bay`. Docs only: nothing in `src/` or `features/` changes. Source idea: `docs/research/2026-12-08-world-pack-ideas.md` section 10 (rank 10 of 10, "Distinct 2"). Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a spec this session (file named), **[J]** my judgment. Pictures: `tools/verify/aurora-mockups/*.png` (not in git; page `tools/verify/verify-aurora-mockups.html`). They are flat 2D paintings that show composition and sizes, not the game's renderer or final art.
+Lane E7 (future world planning), job `world-plan-aurora-bay`. Docs only: nothing in `src/` or `features/` changes. Source idea: `docs/research/2026-12-08-world-pack-ideas.md` section 10 (rank 10 of 10, "Distinct 2"). Players: two children; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a spec this session (file named), **[J]** my judgment. Pictures: `tools/verify/aurora-mockups/*.png` (not in git; page `tools/verify/verify-aurora-mockups.html`). They are flat 2D paintings that show composition and sizes, not the game's renderer or final art.
 
 ## 1. Comparison with Snowville, and the verdict
 
@@ -26,12 +26,12 @@ There is a second problem the research did not see: **Snowville is a day place**
 | New tables | worlds.json row, 12 hand tables (`docs/new-world.md`), thumbnails, a story record (save change) | One lazy stage, one editions line, no manifest row | None |
 | Triangle cost | A whole row, 25-40k [J] | about +1,100 in Snowville's row, 0 meshes, 0 casters, 0 draws | 0 |
 | Distinctness | "2": shares a world with its nearest neighbour | Honest: it is a Snowville wing, sold as one | n/a |
-| Risk | Competes with Snowville for the same child's winter slot; a ninth gate world in the "other" region | Snowville's row has about 2.6k triangles of headroom (1.2k with the holiday decor) | Loses the penguins, a genuinely loved animal for a 9-year-old |
+| Risk | Competes with Snowville for the same child's winter slot; a ninth gate world in the "other" region | Snowville's row has about 2.6k triangles of headroom (1.2k with the holiday decor) | Loses the penguins, a genuinely loved animal for a young reader |
 
 **Recommendation: B, in a deliberately small form. Do not build Aurora Bay as its own world, and do not build the free-steering slide the research implies.** Reasons **[J, on the evidence above]**:
 
 1. The sky, the ice, the ride and the seals exist. The only new nouns are the penguin and the belly-slide; those fit in a wing.
-2. A world is bought for something a child cannot get elsewhere. A penguin colony and a belly-slide *are* that for a 9-year-old, but they do not need a 12-day, 12-table world.
+2. A world is bought for something a child cannot get elsewhere. A penguin colony and a belly-slide *are* that for a young reader, but they do not need a 12-day, 12-table world.
 3. The slide must be a **path ride** like the sled and the skis, not a new free-movement state. The research's own gliding row (idea 8, Skyreach) calls a free glide "the riskiest": a new movement state, a camera fix, a never-stuck test and a gamepad/phone control pass. On a path ride none of those is new (`pathride.js`, hop-off spots, never-stuck sweep all exist).
 4. If the owner later wants a seasons-and-sky pack, Aurora can return as the "polar night" mood of a Snowville wing and cost nothing extra.
 
