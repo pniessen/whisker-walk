@@ -13,7 +13,7 @@
 // slots; the bare rung builds nothing (crystalecho.js returns first). Draws no random number (a hash of a counter) and reads no clock of its own: time arrives as `t`, the date as `now`.
 // Audio is the game's own object and every call is optional-safe. Memory is fixed: every array is made once.
 // =============================================================================
-import { crystalY, domeY } from './crystalplan.js';
+import { crystalY, domeY } from './crystalplan.js'; import { deco, decoRgb } from '../cues.js';
 import { planBeauty2, planDecor, ZONE_RGB } from './crystaldecor.js';
 import { STATUE } from './crystaltalesplan.js';
 import { hangPose } from './cavelife.js';
@@ -23,9 +23,9 @@ import { activeHolidays, nightOf } from '../holidays.js';
 import { bus } from '../events.js';
 
 const TAU = Math.PI * 2;
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-export const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const R = [0, 0, 0]; const rgb = (o, a, b, c) => { R[0] = a; R[1] = b; R[2] = c; o.rgb = R; }; // (one scratch colour: the caller copies it at once)
+const sst = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+export const hash = (/** @type {number} */ n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const R = [0, 0, 0]; const rgb = (/** @type {{ rgb?: number[] }} */ o, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) => { R[0] = a; R[1] = b; R[2] = c; o.rgb = R; }; // (one scratch colour: the caller copies it at once)
 const TIER_R = Object.freeze([0.95, 0.62, 0.3]); const TIER_Y = Object.freeze([0.55, 1.45, 2.3]); const TIER_S = Object.freeze([1.6, 1.3, 1.1]);
 const PENTA = Object.freeze([1, 9 / 8, 5 / 4, 3 / 2, 5 / 3]); // a major pentatonic: any two notes together agree
 
@@ -38,7 +38,7 @@ export const CF = Object.freeze({
 
 // ---- (a) the festival ---------------------------------------------------------------------------------------------------------------------------------------------
 /** the festival the cave wears: { kind: 'christmas'|'hanukkah'|'both'|'winter'|'harvest', christmas, hanukkah, night } or null. The same rule as marketfest.js. Pure. */
-export function festivalOf(pick = 'auto', now = undefined, season = /** @type {string | null} */ (null)) {
+export function festivalOf(pick = 'auto', now = /** @type {Date | undefined} */ (undefined), season = /** @type {string | null} */ (null)) {
   if (pick === 'off') return null;
   const on = activeHolidays(now);
   let christmas = on.includes('christmas'); let hanukkah = on.includes('hanukkah');
@@ -50,7 +50,7 @@ export function festivalOf(pick = 'auto', now = undefined, season = /** @type {s
   return null;
 }
 /** 'autumn' for September to November (the northern year, as every other place's date season), else null. Pure. */
-export const autumnOf = (d) => { const m = d instanceof Date ? d.getMonth() : -1; return m >= 8 && m <= 10 ? 'autumn' : null; };
+export const autumnOf = (/** @type {unknown} */ d) => { const m = d instanceof Date ? d.getMonth() : -1; return m >= 8 && m <= 10 ? 'autumn' : null; };
 
 const PAL = Object.freeze({
   christmas: [[1, 0.16, 0.14], [1, 0.8, 0.28], [0.2, 0.92, 0.38], [1, 0.97, 0.9]], hanukkah: [[0.3, 0.55, 1], [0.95, 0.98, 1], [0.6, 0.82, 1]],
@@ -61,10 +61,11 @@ const TINT = Object.freeze({
   christmas: [[1.32, 0.7, 0.7], [0.72, 1.2, 0.76], [1.3, 1.1, 0.6]], hanukkah: [[0.76, 0.95, 1.32], [0.95, 1.08, 1.32]], winter: [[1.26, 1.1, 0.68], [0.84, 1.06, 1.32]], harvest: [[1.32, 0.92, 0.54], [1.26, 0.78, 0.5]],
 });
 const BOTH_PAL = Object.freeze([...PAL.christmas.slice(0, 3), ...PAL.hanukkah]); const BOTH_TINT = Object.freeze([...TINT.christmas, ...TINT.hanukkah]); // (Christmas and Hanukkah together alternate)
-const palOf = (fest) => (fest.kind === 'both' ? BOTH_PAL : PAL[fest.kind]);
-const tintOf = (fest) => (fest.kind === 'both' ? BOTH_TINT : TINT[fest.kind]);
+/** @typedef {NonNullable<ReturnType<typeof festivalOf>>} Fest */
+const palOf = (/** @type {Fest} */ fest) => (fest.kind === 'both' ? BOTH_PAL : PAL[/** @type {keyof typeof PAL} */ (fest.kind)]);
+const tintOf = (/** @type {Fest} */ fest) => (fest.kind === 'both' ? BOTH_TINT : TINT[/** @type {keyof typeof TINT} */ (fest.kind)]);
 /** The festive glow-temperature multiplier at walk time t (a slow shimmer through the festival's colours; the plain average, steady, when `still`). Pure but for `out`. */
-export function festTint(fest, t, still, out = [1, 1, 1]) {
+export function festTint(/** @type {Fest | null} */ fest, /** @type {number} */ t, /** @type {boolean} */ still, out = [1, 1, 1]) {
   if (!fest) { out[0] = out[1] = out[2] = 1; return out; }
   const L = tintOf(fest); const n = L.length; let c0; let c1; let f;
   if (still) { for (let k = 0; k < 3; k++) { let s = 0; for (let i = 0; i < n; i++) s += L[i][k]; out[k] = 1 + (s / n - 1) * CF.shimmer; } return out; }
@@ -76,29 +77,31 @@ export function festTint(fest, t, still, out = [1, 1, 1]) {
 // ---- (d) the aurora ------------------------------------------------------------------------------------------------------------------------------------------------
 const AUR = Object.freeze([[0.04, 0.95, 0.42], [0.08, 0.62, 1], [0.55, 0.18, 1], [1, 0.2, 0.72]]); // (saturated: the cave's tone-mapping lifts a pale colour to grey)
 /** The aurora's strength s seconds after it begins: slowly up, held, slowly down (0 to 1). Pure. */
-export const auroraEnv = (s) => (s < 0 || s > CF.auroraLen ? 0 : sst(s / 7) * (1 - sst((s - (CF.auroraLen - 9)) / 9)));
+export const auroraEnv = (/** @type {number} */ s) => (s < 0 || s > CF.auroraLen ? 0 : sst(s / 7) * (1 - sst((s - (CF.auroraLen - 9)) / 9)));
 /** The next aurora's start after the one that began at `from`, n-th: two to four minutes later (never before the first). Pure. */
-export const auroraNext = (from, n) => from + CF.auroraGapMin + hash(n * 13 + 5) * CF.auroraGapSpan;
+export const auroraNext = (/** @type {number} */ from, /** @type {number} */ n) => from + CF.auroraGapMin + hash(n * 13 + 5) * CF.auroraGapSpan;
 
 // ---- the sounds (the walk's own audio object only; silent when muted; optional-safe) --------------------------------------------------------------------------------
-function soundCtx(audio) {
+/** @typedef {{ x: number, y: number, z: number, a: number, s: number, h: number, rgb?: number[] }} Slot */
+/** @typedef {{ getContext?: () => AudioContext | null, isMuted?: () => boolean, getMaster?: () => AudioNode | null } | null | undefined} SoundHost */
+function soundCtx(/** @type {SoundHost} */ audio) {
   if (!audio || typeof audio.getContext !== 'function' || audio.isMuted?.()) return null;
   return audio.getContext() ?? null;
 }
 /** One pure bell note (a sine and its quiet octave) with a soft fall, for the nearest crystal answering a meow. Quiet; false when muted or the cave's voices are all in use. */
-export function ringRaw(audio, ratio = 1) {
+export function ringRaw(/** @type {SoundHost} */ audio, ratio = 1) {
   const ac = soundCtx(audio); if (!ac) return false;
   const now = ac.currentTime; if (!claimVoice(ac, now, 0.7)) return false;
-  const dest = audio.getMaster?.() ?? ac.destination; const g = ac.createGain();
+  const dest = audio?.getMaster?.() ?? ac.destination; const g = ac.createGain();
   g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.022, now + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + 2.2); g.connect(dest);
   [[880, 1], [1760, 0.18]].forEach(([f, v]) => { const o = ac.createOscillator(); const h = ac.createGain(); o.type = 'sine'; o.frequency.value = f * ratio; h.gain.value = v; o.connect(h); h.connect(g); o.start(now); o.stop(now + 2.3); });
   return true;
 }
 /** The bats' answer: two tiny high chirps. Very quiet. */
-export function chirpRaw(audio, k = 0) {
+export function chirpRaw(/** @type {SoundHost} */ audio, k = 0) {
   const ac = soundCtx(audio); if (!ac) return false;
   const now = ac.currentTime; if (!claimVoice(ac, now, 0.3)) return false;
-  const dest = audio.getMaster?.() ?? ac.destination;
+  const dest = audio?.getMaster?.() ?? ac.destination;
   for (let n = 0; n < 2; n++) {
     const at = now + n * 0.13; const f = 3100 + 500 * hash(k * 3 + n); const o = ac.createOscillator(); const g = ac.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f * 1.35, at + 0.06);
@@ -107,43 +110,43 @@ export function chirpRaw(audio, k = 0) {
   return true;
 }
 /** A short crystal plink for a landing by a stalagmite: a triangle blip with a fast fall. Quiet. */
-export function plinkRaw(audio, ratio = 1) {
+export function plinkRaw(/** @type {SoundHost} */ audio, ratio = 1) {
   const ac = soundCtx(audio); if (!ac) return false;
   const now = ac.currentTime; if (!claimVoice(ac, now, 0.4)) return false;
-  const dest = audio.getMaster?.() ?? ac.destination; const o = ac.createOscillator(); const g = ac.createGain();
+  const dest = audio?.getMaster?.() ?? ac.destination; const o = ac.createOscillator(); const g = ac.createGain();
   o.type = 'triangle'; o.frequency.value = 1046.5 * ratio; g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.02, now + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
   o.connect(g); g.connect(dest); o.start(now); o.stop(now + 0.6);
   return true;
 }
 
 /** The stone cat's ear tips (world x, y, z) for ear sd (-1 left, 1 right). Pure. */
-export function earTip(sd, out = {}) {
+export function earTip(/** @type {number} */ sd, out = /** @type {{ x: number, y: number, z: number }} */ ({})) {
   const k = STATUE.k; const lx = sd * 0.12 * k; const lz = 0.4 * k; const c = Math.cos(STATUE.yaw); const s = Math.sin(STATUE.yaw);
   out.x = STATUE.x + lx * c + lz * s; out.z = STATUE.z - lx * s + lz * c; out.y = crystalY(STATUE.x, STATUE.z) + 0.49 * k; return out;
 }
 
-export function createFestLayer({ rung = 'high', reducedMotion = false, audio = null, now = null, holidayDecor = 'auto' } = /** @type {any} */ ({})) {
+export function createFestLayer({ rung = 'high', reducedMotion = false, audio = null, now = null, holidayDecor = 'auto' } = /** @type {{ rung?: 'high' | 'low' | 'lite', reducedMotion?: boolean, audio?: SoundHost, now?: Date | (() => Date) | null, holidayDecor?: string }} */ ({})) {
   const when = typeof now === 'function' ? now() : now instanceof Date ? now : new Date();
   const fest = festivalOf(holidayDecor, when, autumnOf(when)); const rm = reducedMotion;
   const TR = CF.tiers[rung]; const NL = CF.lights[rung]; const NK = CF.sparks[rung]; const NG = CF.glints[rung]; const NP = CF.puff[rung]; const NA = CF.aurora[rung];
   const NT = TR[0] + TR[1] + TR[2];
-  const o = { t: 0 }; o.l = o.t + NT; o.s = o.l + NL; o.k = o.s + 2; o.g = o.k + NK; o.m = o.g + NG; o.b = o.m + 3; o.p = o.b + 3; o.q = o.p + NP; o.e = o.q + 2; o.a = o.e + 4; const n = o.a + NA;
-  const pal = fest ? palOf(fest) : PAL.christmas; const hero = planBeauty2('high').hero; const stag = planDecor('high').stag;
-  const sites = hero.map((h) => ({ x: h.x, z: h.z, top: crystalY(h.x, h.z) + 1.4 + h.s * 1.2, rgb: ZONE_RGB[h.hue] ?? [1, 0.8, 0.5] }));
-  const treeY = crystalY(CF.tree.x, CF.tree.z); const pose = {}; const tip = {};
+  const o = /** @type {Record<string, number>} */ ({ t: 0 }); o.l = o.t + NT; o.s = o.l + NL; o.k = o.s + 2; o.g = o.k + NK; o.m = o.g + NG; o.b = o.m + 3; o.p = o.b + 3; o.q = o.p + NP; o.e = o.q + 2; o.a = o.e + 4; const n = o.a + NA;
+  const warm = deco(0.65, 1); const tops = [deco([1, 0.95, 0.7], [1, 1, 1]), deco([1, 0.86, 0.4], [1, 0.8, 0.92])]; const pal = (fest ? palOf(fest) : PAL.christmas).map(decoRgb); const hero = planBeauty2('high').hero; const stag = planDecor('high').stag;
+  const sites = hero.map((/** @type {{ x: number, z: number, s: number, hue: string }} */ h) => ({ x: h.x, z: h.z, top: crystalY(h.x, h.z) + 1.4 + h.s * 1.2, rgb: /** @type {Record<string, readonly number[]>} */ (ZONE_RGB)[h.hue] ?? [1, 0.8, 0.5] }));
+  const treeY = crystalY(CF.tree.x, CF.tree.z); const pose = /** @type {{ x: number, y: number, z: number }} */ ({}); const tip = /** @type {{ x: number, y: number, z: number }} */ ({});
   const tint = [1, 1, 1];
   const st = { fest, meowed: false, chatted: false, landed: false, meowAt: -99, nextMeow: 0, ringT: -1, chirpT: -1, near: [0, 1, 2], lastPlink: -99, plinkAt: -99, plinkI: 0, plinks: 0, rings: 0, chirps: 0, puffAt: -99, px: 0, pz: 0, ears: 0, earAt: -99, nextEar: 0,
-    aurNext: CF.auroraFirst, aurAt: -99, aurX: 0, aurZ: 0, aurDX: 0, aurDZ: 1, auroras: 0, meows: 0, puffs: 0, fx: 0, fz: -1, clock: 0 };
+    aurNext: /** @type {number} */ (CF.auroraFirst), aurAt: -99, aurX: 0, aurZ: 0, aurDX: 0, aurDZ: 1, auroras: 0, meows: 0, puffs: 0, fx: 0, fz: -1, clock: 0, sx: 0, sz: 0 };
   const c = { x: 0, z: 0, y: 0 };
-  const off = [bus.on('tip:did', (e) => { if (e && e.id === 'call') { st.meowed = true; st.chatted = true; } else if (e && e.id === 'chat') st.chatted = true; }), bus.on('pounce:land', () => { st.landed = true; })];
-  const tintNow = (tt) => festTint(fest, tt, rm, tint);
+  const off = [bus.on('tip:did', (/** @type {{ id?: string } | null | undefined} */ e) => { if (e && e.id === 'call') { st.meowed = true; st.chatted = true; } else if (e && e.id === 'chat') st.chatted = true; }), bus.on('pounce:land', () => { st.landed = true; })];
+  const tintNow = (/** @type {number} */ tt) => festTint(fest, tt, rm, tint);
   tintNow(0);
 
-  function step(dt, t, cat, session, x = {}) {
-    st.clock += rm ? 0 : dt; if (Number.isFinite(x.fx)) { st.fx = x.fx; st.fz = x.fz; }
+  function step(/** @type {number} */ dt, /** @type {number} */ t, /** @type {{ x: number, y?: number, z: number } | null | undefined} */ cat, /** @type {{ perched?: boolean } | null | undefined} */ session, x = /** @type {{ fx?: number, fz?: number, lull?: number }} */ ({})) {
+    st.clock += rm ? 0 : dt; if (Number.isFinite(x.fx)) { st.fx = /** @type {number} */ (x.fx); st.fz = /** @type {number} */ (x.fz); }
     tintNow(t);
     if (!cat) return;
-    c.x = cat.x; c.z = cat.z; c.y = Number.isFinite(cat.y) ? cat.y : crystalY(cat.x, cat.z);
+    c.x = cat.x; c.z = cat.z; c.y = Number.isFinite(cat.y) ? /** @type {number} */ (cat.y) : crystalY(cat.x, cat.z);
     if (st.meowed) {
       st.meowed = false;
       if (t >= st.nextMeow) { // the nearest three crystals: one rings, the bats call back
@@ -170,14 +173,14 @@ export function createFestLayer({ rung = 'high', reducedMotion = false, audio = 
       }
     }
     // the aurora: now and then, never during the lullaby or while the cave already has two louder events
-    if (t >= st.aurNext && !(x.lull > 0.05) && calm.allow('mood')) {
+    if (t >= st.aurNext && !(/** @type {number} */ (x.lull) > 0.05) && calm.allow('mood')) {
       st.aurAt = t; st.auroras++; st.aurNext = auroraNext(t, st.auroras);
       st.aurX = c.x + st.fx * CF.auroraAhead; st.aurZ = c.z + st.fz * CF.auroraAhead; st.aurDX = -st.fz; st.aurDZ = st.fx;
     }
   }
 
   /** Slot j at time t: fills out { x, y, z, a, rgb, s, h } (s = size scale, h = sprite shape 0 dot, 1 crystal, 2 star, 3 ear, 4 a dot the haze hardly touches). Pure but for the shared `out`. */
-  function at(j, t, out) {
+  function at(/** @type {number} */ j, /** @type {number} */ t, /** @type {Slot} */ out) {
     out.a = 0; out.y = -50; out.x = c.x; out.z = c.z; out.s = 1; out.h = 0;
     const ck = rm ? 0 : t; const dayOn = fest ? 1 : 0;
     if (j < o.m) { // the festive slots
@@ -193,7 +196,7 @@ export function createFestLayer({ rung = 'high', reducedMotion = false, audio = 
         out.a = rm ? 0.9 : 0.62 + 0.38 * Math.max(0, Math.sin(t * 2.1 - i * 0.8)) ** 2; return out;
       }
       if (j < o.k) { // the star on top and its halo
-        const i = j - o.s; out.x = CF.tree.x; out.z = CF.tree.z; out.y = treeY + CF.tree.h + 0.1; if (i) rgb(out, 1, 0.86, 0.4); else rgb(out, 1, 0.95, 0.7);
+        const i = j - o.s; out.x = CF.tree.x; out.z = CF.tree.z; out.y = treeY + CF.tree.h + 0.1; rgb(out, .../** @type {[number, number, number]} */ (tops[i]));
         if (i) { out.s = 3.2; out.a = 0.35; return out; } out.h = 2; out.s = 2.6; out.a = rm ? 0.95 : 0.8 + 0.2 * Math.sin(t * 2.6); return out;
       }
       if (j < o.g) { // tiny sparkles that come and go round the tree
@@ -209,17 +212,17 @@ export function createFestLayer({ rung = 'high', reducedMotion = false, audio = 
       const age = t - st.meowAt; if (age < 0) return out;
       if (j < o.b) { const i = j - o.m; const e = sst((age - 0.22) / 0.15) * (1 - sst((age - 0.5) / 1.4)); if (e <= 0) return out; const s = sites[st.near[i] % sites.length]; out.x = s.x; out.z = s.z; out.y = s.top + 0.5; out.h = 2; out.s = (i ? 1.6 : 2.4) * (0.9 + 0.1 * e); rgb(out, s.rgb[0] * 0.4 + 0.6, s.rgb[1] * 0.4 + 0.6, s.rgb[2] * 0.4 + 0.6); out.a = e * (i ? 0.5 : 0.9); return out; }
       const i = j - o.b; const e = sst((age - 1.2) / 0.12) * (1 - sst((age - 1.4) / 0.9)); if (e <= 0) return out; hangPose(i, st.clock, pose);
-      out.x = pose.x; out.z = pose.z; out.y = pose.y + 0.3; out.h = 2; out.s = 1.1; rgb(out, 1, 0.9, 0.62); out.a = e * 0.85; return out;
+      out.x = pose.x; out.z = pose.z; out.y = pose.y + 0.3; out.h = 2; out.s = 1.1; rgb(out, 1, 0.9, warm); out.a = e * 0.85; return out;
     }
     if (j < o.q) { // a landing's soft puff of crystal dust
       if (rm) return out;
       const i = j - o.p; const age = t - st.puffAt; if (age < 0 || age > 1.3) return out;
       const u = age / 1.3; const a = (i / NP) * TAU + 0.4; const r = 0.15 + 0.7 * Math.sqrt(u);
-      out.x = st.px + Math.cos(a) * r; out.z = st.pz + Math.sin(a) * r; out.y = crystalY(out.x, out.z) + 0.1 + 0.5 * u - 0.3 * u * u * (i % 2); out.s = 1.3 + 0.7 * u; if (i % 2) rgb(out, 0.82, 0.9, 1); else rgb(out, 1, 0.9, 0.7); out.a = 0.75 * (1 - u) * (1 - u) * Math.min(1, age / 0.06); return out;
+      out.x = st.px + Math.cos(a) * r; out.z = st.pz + Math.sin(a) * r; out.y = crystalY(out.x, out.z) + 0.1 + 0.5 * u - 0.3 * u * u * (i % 2); out.s = 1.3 + 0.7 * u; if (i % 2) rgb(out, 0.82, 0.9, 1); else rgb(out, 1, 0.9, warm); out.a = 0.75 * (1 - u) * (1 - u) * Math.min(1, age / 0.06); return out;
     }
     if (j < o.e) { // the plink: a glint where the note came from
       const age = t - st.plinkAt; if (age < 0 || age > 1.1) return out;
-      const i = j - o.q; const u = age / 1.1; out.x = st.sx; out.z = st.sz; out.y = crystalY(st.sx, st.sz) + (i ? 0.9 : 1.2) + 0.3 * u; out.h = i ? 1 : 2; out.s = i ? 1.0 : 1.8; if (i) rgb(out, 0.8, 0.9, 1); else rgb(out, 1, 0.9, 0.6); out.a = (1 - u) * (1 - u) * (i ? 0.6 : 0.85); return out;
+      const i = j - o.q; const u = age / 1.1; out.x = st.sx; out.z = st.sz; out.y = crystalY(st.sx, st.sz) + (i ? 0.9 : 1.2) + 0.3 * u; out.h = i ? 1 : 2; out.s = i ? 1.0 : 1.8; if (i) rgb(out, 0.8, 0.9, 1); else rgb(out, 1, 0.9, warm); out.a = (1 - u) * (1 - u) * (i ? 0.6 : 0.85); return out;
     }
     if (j < o.a) { // the stone cat's ears twitch: each flicks up and out for a moment, left, right, left
       if (rm) return out;

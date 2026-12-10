@@ -9,7 +9,7 @@ Area id `lighthouse`; catalog name "Lighthouse Point" (the same in both word set
 
 The owner's idea: a place beside Seaside and the Docks with a tall lighthouse the cat can climb (spiral stair, balcony, lamp room) and a turning beam; rock pools with crabs and shells; gulls; a cave under the cliff; a cliff path; a little keeper's cottage; a night look where the beam sweeps. Things to do: explore, discoveries, golden mice, a lamp-lighting task at dusk, finding the keeper's cat or a lost kitten (gentle, never scary), one found outfit. The Rooftops' moves and skills apply.
 
-The players are a girl of 11 (she loves Warrior Cats) and a boy of 9. It is a **non-clan place**: no rival patrol, no border posts, no clan cats, no colony feeding (so no database change). It is in both editions and reads right under both word sets.
+The players are two children. It is a **non-clan place**: no rival patrol, no border posts, no clan cats, no colony feeding (so no database change). It is in both editions and reads right under both word sets.
 
 ## What I checked in the code (2026-11-22, read-only)
 
@@ -288,7 +288,7 @@ Every line goes through `phrase()` (new ids in `LATER`, under `// ---- Lighthous
 | `lighthouse.find.window` | (people) A warm room, and one of the {people} asleep in a chair. A purr from somewhere. 🏮 | {people}: Twolegs in the Clan set, townspeople in the everyday set (read from `OUTSIDE_WORDS.people`); the line is otherwise the same |
 | `lighthouse.job.lamp` / `lighthouse.job.kitten` (summary labels) | lamp lit / kitten home | same |
 
-Lines are pitched for a 9-year-old, one line each, never a scold, never a scare. Refresh the snapshots as the Market's plan says (`UPDATE_SERIES_SNAPSHOT=1 UPDATE_OFF_SNAPSHOT=1 npx vitest run test/serieswords`, plus `test/offwords.test.js`), keeping only this place's lines.
+Lines are pitched for a young reader, one line each, never a scold, never a scare. Refresh the snapshots as the Market's plan says (`UPDATE_SERIES_SNAPSHOT=1 UPDATE_OFF_SNAPSHOT=1 npx vitest run test/serieswords`, plus `test/offwords.test.js`), keeping only this place's lines.
 
 ## Anti-goals (a failure even if it works)
 

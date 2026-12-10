@@ -1,6 +1,7 @@
 import './helpers/jobtools.js';
 // The Greenhouse's place job (src/jobs/places/greenhouse.js, greenhouseacts.js, greenhousedata.js): the recipe, its words, its points (the real plan, walked), the live part (the world's one gardener
 // driven through jobFlags, one of the world's birds taken and given back), the seed and watering jobs and the guide laid down on a job walk, and the flag.
+import { createHash } from 'node:crypto';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
@@ -17,6 +18,7 @@ const D = await import('../src/jobs/places/greenhousedata.js');
 const { RECIPES } = await import('../src/jobs/places/greenhouse.js');
 const { validateJob } = await import('../src/jobs/recipe.js');
 const { startJob, ENDINGS } = await import('../src/jobs/live.js');
+const { setCuesForced } = await import('../src/cues.js');
 const { RECIPES_BY_PLACE, devRecipe, planJob } = await import('../src/jobs/index.js');
 const { LINES } = await import('../src/jobs/jobwords.js');
 const { jobText } = await import('../src/jobs/jobtext.js');
@@ -485,5 +487,144 @@ describe('the Greenhouse job: it is dealt, on the flag only', () => {
     setJobsForced(false);
     expect(jobsApply(base)).toBe(false);
     setJobsForced(null);
+  });
+});
+
+// ---- the clarity pass on step 3 (the follow): the hat is seen all the way, lands with a burst, and the gardener is marked ----------------
+describe('the Greenhouse job: step 3, the bird\'s flight with the hat (clarity)', () => {
+  const clawHat = () => scene.children.find((o) => o.name === 'green-hat-claws') ?? null;
+  const named = (n) => scene.children.filter((o) => o.name === n);
+  // steps 1 and 2 done, then the flight followed to the island until the step ends there (the bird arriving ends it); check(b) each frame while it flies. -> the bird's group
+  const ended = (r) => r.jobLog.stepEnd.mock.calls.length >= 3;
+  const fly = (r, check = () => {}) => {
+    r.frames(3);
+    r.job.credit({ job: JOB.id, step: 0 }); r.frames(2);
+    r.job.credit({ job: JOB.id, step: 1 }); r.frames(2);
+    r.at(D.BIRD_HOME.x, D.ROOF.y, D.BIRD_HOME.z);
+    const b = taken()[0].group;
+    for (let i = 0; i < 600 && !ended(r); i++) {
+      r.at(b.position.x + 1.5, 0, b.position.z + 1.5);
+      r.frame(0.1);
+      if (!ended(r)) check(b);
+    }
+    expect(ended(r), 'the follow step ended at the island').toBe(true);
+    return b;
+  };
+  const segOf = (p) => {
+    let best = 0, bd = Infinity;
+    for (let s = 0; s + 1 < D.BIRD_PATH.length; s++) {
+      const a = D.BIRD_PATH[s], c = D.BIRD_PATH[s + 1], dx = c.x - a.x, dz = c.z - a.z, u = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
+      const d = Math.hypot(p.x - a.x - dx * u, p.z - a.z - dz * u);
+      if (d < bd) { bd = d; best = s; }
+    }
+    return best;
+  };
+  it('the step list, ids, positions, circles and phrases are byte-equal to main (only the look changed)', () => {
+    expect(createHash('sha256').update(JSON.stringify({ id: JOB.id, cast: JOB.cast, glimpse: JOB.glimpse, steps: JOB.steps })).digest('hex').slice(0, 16)).toBe('64ab6ad15bbd4030');
+  });
+  it('all through the flight the hat is in the bird\'s claws on every leg: bright straw, bigger than life, drawn, with the shared Twinkle over it', () => {
+    const r = rig();
+    const legs = new Set();
+    let checked = 0;
+    fly(r, (b) => {
+      const hat = clawHat();
+      expect(hat, 'the hat in its claws').toBeTruthy();
+      expect(hat.visible).toBe(true);
+      expect(near(hat.position, b.position)).toBeLessThan(0.05); // under the bird
+      expect(hat.position.y).toBeLessThanOrEqual(b.position.y);
+      expect(hat.scale.x).toBeGreaterThan(1.6 * D.HAT_SCALE); // bigger than the hat it sat in on the roof
+      let gold = false;
+      hat.traverse((o) => { if (o.material?.color?.getHex() === 0xffd23a) gold = true; });
+      expect(gold).toBe(true);
+      const star = named('cue:twinkle');
+      expect(star).toHaveLength(1);
+      expect(near(star[0].position, b.position)).toBeLessThan(0.05);
+      legs.add(segOf(b.position)); checked++;
+    });
+    expect(checked).toBeGreaterThan(50);
+    expect([...legs].sort()).toEqual(D.BIRD_PATH.slice(1).map((_, s) => s));
+    r.job.dispose();
+    expect(named('cue:twinkle')).toEqual([]);
+    expect(clawHat()).toBeNull();
+  });
+  // the next two rows run with ?cues=0 and with the cue language (the default): what the player sees is the same either way
+  describe.each([['?cues=0', false], ['the cue language', true]])('with %s', (_, cues) => {
+  beforeEach(() => setCuesForced(cues));
+  afterEach(() => setCuesForced(null));
+  // the confetti on the landing spot itself (the cue language's own "step done" confetti is at the cat's feet)
+  const landingBurst = () => named('cue:burst').filter((o) => near(o.position, D.HAT_AT) < 0.1);
+  const stars = () => named('cue:twinkle').filter((o) => o.visible);
+  it('where the flight ends the bird lets go: the hat falls to where the carry step\'s hat lies, a small burst there, and only then is that hat shown', () => {
+    const r = rig();
+    const shown = { v: /** @type {boolean | undefined} */ (undefined) };
+    r.items.list = [{ id: CARRY.item, mesh: { get visible() { return shown.v; }, set visible(v) { shown.v = v; } } }];
+    fly(r);
+    r.frame(0.1);
+    expect(clawHat(), 'the hat falling').toBeTruthy();
+    expect(stars()).toEqual([]); // the Twinkle goes with the letting go, and none waits on the empty spot
+    expect(shown.v).toBe(false);
+    let burst = false;
+    for (let i = 0; i < 15; i++) { r.frame(0.1); if (landingBurst().length) burst = true; }
+    expect(burst).toBe(true);
+    expect(clawHat()).toBeNull();
+    expect(shown.v).toBe(true);
+    r.frame(0.1);
+    expect(stars().filter((o) => near(o.position, D.HAT_AT) < 0.1), 'the hat that lies there now is a thing to take').toHaveLength(cues ? 1 : 0);
+    expect(r.placed.find((p) => p.id === CARRY.item)).toMatchObject({ x: D.HAT_AT.x, z: D.HAT_AT.z });
+    r.frames(20);
+    expect(named('cue:burst')).toEqual([]); // short
+    r.job.dispose();
+  });
+  it('at the end of the flight the gardener, the next step\'s target, is marked: at the south door, waving, rings from her, and the end look frames her, the bird and the landing hat', () => {
+    const r = rig();
+    fly(r);
+    r.frames(5);
+    expect(near(flags.gardener, D.GARDENER_DOOR)).toBeLessThan(0.1);
+    expect(flags.gardener.wave).toBe(true);
+    // rings from her, as seen: ring meshes of their own (?cues=0), or the cue language's Call rings (a group of them)
+    const drawn = (o) => o.visible && (o.isMesh ? o.material.opacity > 0 : o.name === 'cue:rings' && o.children.some(drawn));
+    expect(scene.children.some((o) => drawn(o) && near(o.position, D.GARDENER_DOOR) < 0.3), 'call rings from her').toBe(true);
+    const cam = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 300); // (the game's own camera: main.js)
+    cam.position.set(D.LAND_VIEW.x, D.LAND_VIEW.y, D.LAND_VIEW.z);
+    cam.lookAt(D.LAND_VIEW.lookX, D.LAND_VIEW.lookY, D.LAND_VIEW.lookZ);
+    cam.updateMatrixWorld(true);
+    for (const p of [{ ...D.HAT_AT, y: 0.1 }, { ...D.GARDENER_DOOR, y: 1.2 }, { x: D.BIRD_PATH.at(-1).x, y: 0.6, z: D.BIRD_PATH.at(-1).z }]) {
+      const v = new THREE.Vector3(p.x, p.y, p.z).project(cam);
+      expect(Math.abs(v.x), JSON.stringify(p)).toBeLessThan(0.9);
+      expect(Math.abs(v.y), JSON.stringify(p)).toBeLessThan(0.9);
+      expect(v.z).toBeLessThan(1);
+    }
+    r.job.dispose();
+  });
+  });
+  it('the end look is the job\'s own glance: the camera goes there when the flight ends', () => {
+    const cam = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 300);
+    const r = rig({ skipGlimpse: false, camera: cam });
+    const tick = () => { r.frame(0.1); r.job.afterCamera(0.1); }; // (a glimpse drives the camera after the follow camera: live.js afterCamera)
+    for (let i = 0; i < 40; i++) tick(); // (the opening glimpse)
+    expect(r.session.glimpseHold).toBeFalsy();
+    fly(r);
+    let closest = Infinity;
+    for (let i = 0; i < 30; i++) { tick(); closest = Math.min(closest, cam.position.distanceTo(new THREE.Vector3(D.LAND_VIEW.x, D.LAND_VIEW.y, D.LAND_VIEW.z))); }
+    expect(closest).toBeLessThan(0.1);
+    r.job.dispose();
+  });
+  it.each([['?cues=0', false], ['the cue language', true]])('with %s: under reduced motion the hat is still shown in the claws (a still Twinkle), and at the end it is simply there: no fall, no burst', (_, cues) => {
+    setCuesForced(cues);
+    const r = rig({ reducedMotion: true });
+    let seen = 0;
+    let still = null;
+    fly(r, () => {
+      const [star] = named('cue:twinkle');
+      if (clawHat()?.visible && star?.visible) { seen++; still ??= star.scale.x; expect(star.scale.x, 'a still Twinkle').toBe(still); }
+    });
+    expect(seen).toBeGreaterThan(20);
+    const landingBurst = () => named('cue:burst').filter((o) => near(o.position, D.HAT_AT) < 0.1); // (the step's own confetti at the cat's feet is not the hat's)
+    expect(landingBurst()).toEqual([]);
+    for (let i = 0; i < 15; i++) { r.frame(0.1); expect(landingBurst()).toEqual([]); }
+    expect(clawHat()).toBeNull();
+    expect(r.placed.find((p) => p.id === CARRY.item)).toMatchObject({ x: D.HAT_AT.x, z: D.HAT_AT.z });
+    r.job.dispose();
+    setCuesForced(null);
   });
 });

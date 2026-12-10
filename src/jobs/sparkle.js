@@ -11,6 +11,8 @@
 // alpha of a 4-component vertex colour, so each id can pulse on its own; the
 // material has a single size, which follows the strongest live pulse.
 import { THREE } from './tools.js';
+/** @typedef {import('../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../types/jobs.js').JobKit} JobKit */
 
 // Warm white (0xfff2c8) beat mint (0x7cf2c8) and sky cyan (0x8ee6ff) on the picture
 // sheet (tools/verify/jobs-sparkle-pics/): it is by far the lightest mark on all
@@ -29,7 +31,7 @@ const SPREAD = 0.45; // radius of the scatter round the target
 const BASE_SIZE = 0.8; // world units
 const PULSE_SIZE = 0.55; // extra size fraction at pulse 1
 
-const clamp01 = (v) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
+const clamp01 = (/** @type {number} */ v) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
 
 // A soft four-point star: long thin points up/down/left/right, a bright core.
 function makeTexture() {
@@ -60,7 +62,7 @@ function makeTexture() {
   return tex;
 }
 
-export function createSparkle(scene, { reduced = false, color = JOB_SPARKLE_COLOR } = {}) {
+export function createSparkle(/** @type {import('three').Scene} */ scene, { reduced = false, color = JOB_SPARKLE_COLOR } = {}) {
   const positions = new Float32Array(SPARKLE_POOL * 3);
   const colors = new Float32Array(SPARKLE_POOL * 4);
   const base = new Float32Array(SPARKLE_POOL * 3); // where each twinkle starts
@@ -90,7 +92,7 @@ export function createSparkle(scene, { reduced = false, color = JOB_SPARKLE_COLO
   let disposed = false;
   let dirty = true;
 
-  const respawn = (i, slot, at, startPhase) => {
+  const respawn = (/** @type {number} */ i, /** @type {number} */ slot, /** @type {JobPoint} */ at, /** @type {number} */ startPhase) => {
     const a = Math.random() * Math.PI * 2;
     const r = SPREAD * Math.sqrt(Math.random());
     base[i * 3] = at.x + Math.cos(a) * r;
@@ -101,9 +103,9 @@ export function createSparkle(scene, { reduced = false, color = JOB_SPARKLE_COLO
   };
   const targets = new Array(SLOTS).fill(null);
 
-  const slotOf = (id) => owner.indexOf(id);
+  const slotOf = (/** @type {string | undefined} */ id) => owner.indexOf(id);
 
-  function writePoint(i, slot) {
+  function writePoint(/** @type {number} */ i, /** @type {number} */ slot) {
     const p = phase[i];
     positions[i * 3] = base[i * 3];
     positions[i * 3 + 1] = base[i * 3 + 1] + p * RISE;
@@ -113,11 +115,11 @@ export function createSparkle(scene, { reduced = false, color = JOB_SPARKLE_COLO
     colors[i * 4 + 3] = clamp01(env * (0.7 + 0.3 * pulses[slot]) + 0.25 * pulses[slot] * (reduced ? 1 : env));
   }
 
-  function clearSlot(slot) {
+  function clearSlot(/** @type {number} */ slot) {
     for (let k = 0; k < PER_ID; k++) colors[(slot * PER_ID + k) * 4 + 3] = 0;
   }
 
-  function show(id, at) {
+  function show(/** @type {string} */ id, /** @type {JobPoint} */ at) {
     if (disposed || id == null || !at) return;
     let slot = slotOf(id);
     if (slot < 0) slot = owner.indexOf(null);
@@ -131,7 +133,7 @@ export function createSparkle(scene, { reduced = false, color = JOB_SPARKLE_COLO
     dirty = true;
   }
 
-  function hide(id) {
+  function hide(/** @type {string | undefined} */ id) {
     if (disposed) return;
     const slot = slotOf(id);
     if (slot < 0) return;
@@ -140,7 +142,7 @@ export function createSparkle(scene, { reduced = false, color = JOB_SPARKLE_COLO
     dirty = true;
   }
 
-  function pulse(id, k) {
+  function pulse(/** @type {string} */ id, /** @type {number} */ k) {
     if (disposed) return;
     const slot = slotOf(id);
     if (slot < 0) return;
@@ -148,7 +150,7 @@ export function createSparkle(scene, { reduced = false, color = JOB_SPARKLE_COLO
     dirty = true;
   }
 
-  function update(dt) {
+  function update(/** @type {number} */ dt) {
     if (disposed) return;
     if (reduced) {
       if (!dirty) return;

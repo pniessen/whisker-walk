@@ -12,11 +12,12 @@
 import * as THREE from 'three';
 import { dotTexture } from './snowvilleparts.js';
 import { carolChime } from './snowvillesound.js';
+/** @typedef {(typeof VISTAS)[number]} Vista */
 
-const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smooth = (a, b, x) => { const u = c01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const c01 = (/** @type {number} */ v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const u = c01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
 // id, where she stands (x, z), the focus (x, y, z), its glow colour
-const V = (id, x, z, fx, fy, fz, hue) => Object.freeze({ id, x, z, fx, fy, fz, hue, r: 3.4 });
+const V = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ fx, /** @type {number} */ fy, /** @type {number} */ fz, /** @type {number} */ hue) => Object.freeze({ id, x, z, fx, fy, fz, hue, r: 3.4 });
 export const VISTAS = Object.freeze([
   V('lane', -0.6, 21.5, -4, 3.4, 8, 0xffb866), // the village fir at the end of the lane
   V('pond', -19, -3.5, -10, 1.6, -5, 0xffa85a), // the cottages beyond the ice
@@ -28,13 +29,15 @@ export const GOLDEN = Object.freeze({ still: 3, dur: 5.5, n: 24, ease: 1.6 });
 export const BANDS = Object.freeze([{ d: 3.4, size: 2.2, a: 0.2, hex: 0xffb87a, n: 3 }, { d: 14, size: 7, a: 0.26, hex: 0x7fa0f0, n: 4 }, { d: 34, size: 17, a: 0.3, hex: 0xa88af0, n: 4 }]);
 
 // How much a vista holds (0 .. 1) for a viewer at (x, z) looking along (dx, dz): near its spot and facing its focus. Pure.
+/** @param {Vista} v @param {number} x @param {number} z @param {number} dx @param {number} dz */
 export function vistaWeight(v, x, z, dx, dz) {
   const near = smooth(v.r, v.r * 0.35, Math.hypot(x - v.x, z - v.z));
   const hx = v.fx - x; const hz = v.fz - z; const L = Math.hypot(hx, hz) || 1; const D = Math.hypot(dx, dz) || 1;
   return near * smooth(0.55, 0.9, (hx * dx + hz * dz) / (L * D));
 }
-export const bestVista = (x, z, dx, dz, out = { v: -1, w: 0 }) => { out.v = -1; out.w = 0; VISTAS.forEach((v, i) => { const w = vistaWeight(v, x, z, dx, dz); if (w > out.w) { out.w = w; out.v = i; } }); return out; };
+export const bestVista = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ dx, /** @type {number} */ dz, out = { v: -1, w: 0 }) => { out.v = -1; out.w = 0; VISTAS.forEach((v, i) => { const w = vistaWeight(v, x, z, dx, dz); if (w > out.w) { out.w = w; out.v = i; } }); return out; };
 // Sparkle i of the golden moment, u = seconds since it began: a rising swirl from her to the focus; { x, y, z, a } (a = brightness 0 .. 1). Pure.
+/** @param {number} i @param {number} u @param {{ x: number, y: number, z: number }} from @param {Vista} v @param {{ x: number, y: number, z: number, a: number }} [out] */
 export function goldenAt(i, u, from, v, out = { x: 0, y: 0, z: 0, a: 0 }) {
   const s = (u - (i / GOLDEN.n) * GOLDEN.ease) / (GOLDEN.dur - GOLDEN.ease); if (s <= 0 || s >= 1) { out.a = 0; return out; }
   const e = s * s * (3 - 2 * s) * 0.7; const sw = i * 2.4 + s * 5;
@@ -43,11 +46,12 @@ export function goldenAt(i, u, from, v, out = { x: 0, y: 0, z: 0, a: 0 }) {
   return out;
 }
 
+/** @param {{ scene: THREE.Scene, sun?: { color: THREE.Color } | null, fill?: { color: THREE.Color, groundColor?: THREE.Color } | null, audio?: unknown, reducedMotion?: boolean, low?: boolean }} opts */
 export function createVista({ scene, sun = /** @type {{ color: import('three').Color } | null} */ (null), fill = /** @type {{ color: import('three').Color, groundColor?: import('three').Color } | null} */ (null), audio = null, reducedMotion = false, low = false }) {
   const st = { w: 0, v: -1, still: 0, done: VISTAS.map(() => false), gold: -1, t0: 0, from: { x: 0, y: 0, z: 0 }, lx: 1e9, lz: 1e9, enabled: true, count: 0 };
   const NB = BANDS.reduce((s, b) => s + (low ? Math.ceil(b.n / 2) : b.n), 0); const NE = low ? 5 : 9; const NA = NB + NE;
   const NG = low ? 12 : GOLDEN.n; const NS = low ? 3 : 6; const NF = low ? 2 : 4; const NC = 2 + NS + NF + NG;
-  const layer = (n, name, additive) => {
+  const layer = (/** @type {number} */ n, /** @type {string} */ name, /** @type {boolean} */ additive) => {
     const pos = new Float32Array(n * 3); const col = new Float32Array(n * 4); const scl = new Float32Array(n);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setAttribute('aS', new THREE.BufferAttribute(scl, 1));
@@ -56,16 +60,17 @@ export function createVista({ scene, sun = /** @type {{ color: import('three').C
     const o = new THREE.Points(g, m); o.name = name; o.frustumCulled = false; o.renderOrder = additive ? 5 : 6; o.visible = false;
     Object.assign(o.userData, { noCast: true, noContactShadow: true, noMerge: true });
     scene.add(o);
-    return { o, g, m, pos, col, scl, set(i, x, y, z, r, gg, b, a, s) { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = r; col[i * 4 + 1] = gg; col[i * 4 + 2] = b; col[i * 4 + 3] = c01(a); scl[i] = a > 0.003 ? s : 0; } };
+    return { o, g, m, pos, col, scl, set(/** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ gg, /** @type {number} */ b, /** @type {number} */ a, /** @type {number} */ s) { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; col[i * 4] = r; col[i * 4 + 1] = gg; col[i * 4 + 2] = b; col[i * 4 + 3] = c01(a); scl[i] = a > 0.003 ? s : 0; } };
   };
   const A = layer(NA, 'snowville:vista', false); const B = layer(NC, 'snowville:vistaglow', true);
-  const c = new THREE.Color(); const fw = new THREE.Vector3(); const rt = new THREE.Vector3(); const up = new THREE.Vector3(); const tmp = /** @type {any} */ ({ x: 0, y: 0, z: 0, a: 0 });
+  const c = new THREE.Color(); const fw = new THREE.Vector3(); const rt = new THREE.Vector3(); const up = new THREE.Vector3(); const tmp = /** @type {{ x: number, y: number, z: number, a: number, v: number, w: number }} */ ({ x: 0, y: 0, z: 0, a: 0 });
   const EDGE = [[-1.2, 1.02], [0, 1.08], [1.2, 1.02], [-1.9, 0.5], [-2, -0.3], [1.9, 0.5], [2, -0.3], [-1.7, -0.95], [1.7, -0.95]];
   const warmFog = new THREE.Color(0xffc490);
   const sF = new THREE.Color(1, 1, 1); const nF = new THREE.Color();
-  const factor = (target, applied, to) => { if (!target) return; target.r *= to.r / applied.r; target.g *= to.g / applied.g; target.b *= to.b / applied.b; applied.copy(to); };
-  const off = (L) => { for (let i = 0; i < L.scl.length; i++) L.scl[i] = 0; L.g.attributes.aS.needsUpdate = true; };
+  const factor = (/** @type {THREE.Color | undefined} */ target, /** @type {THREE.Color} */ applied, /** @type {THREE.Color} */ to) => { if (!target) return; target.r *= to.r / applied.r; target.g *= to.g / applied.g; target.b *= to.b / applied.b; applied.copy(to); };
+  const off = (/** @type {ReturnType<typeof layer>} */ L) => { for (let i = 0; i < L.scl.length; i++) L.scl[i] = 0; L.g.attributes.aS.needsUpdate = true; };
 
+  /** @param {number} dt @param {number} t @param {{ x: number, y?: number, z: number } | null | undefined} catPos @param {THREE.PerspectiveCamera | null | undefined} camera @param {unknown} session */
   function update(dt, t, catPos, camera, session) {
     const cx = catPos?.x ?? 0; const cz = catPos?.z ?? 30; const cy = catPos?.y ?? 0;
     if (camera?.getWorldDirection) camera.getWorldDirection(fw); else fw.set(0, 0, -1);

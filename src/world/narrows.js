@@ -29,26 +29,37 @@ const RECESS_DARK = 0.3;
 const RIM_LIFT = 0.28;
 const RIM_SUN = 0.25;
 
+/** @typedef {number[]} V3 */
+/** @typedef {Float32Array & { normals?: Float32Array }} Tris */
+/** @typedef {ReturnType<typeof builder>} B */
+/** @typedef {{ x: number, y: number, z: number, seed: number }} Spot */
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Rect */
+/** @param {number} t */
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
+/** @param {number} e0 @param {number} e1 @param {number} x */
 const smoothstep = (e0, e1, x) => {
   const t = clamp01((x - e0) / (e1 - e0));
   return t * t * (3 - 2 * t);
 };
+/** @param {number} a @param {number} b @param {number} t */
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // Distance in the ground plane from (x, z) to rectangle r (0 inside it).
+/** @param {Rect} r @param {number} x @param {number} z */
 const rectDist = (r, x, z) => Math.hypot(
   Math.max(r.minX - x, 0, x - r.maxX),
   Math.max(r.minZ - z, 0, z - r.maxZ),
 );
 
 // 1 inside the zone, easing to 0 at NARROWS_FADE outside it.
+/** @param {number} x @param {number} z */
 export function narrowsWeight(x, z) {
   const d = rectDist(NARROWS_ZONE, x, z);
   return d <= 0 ? 1 : 1 - smoothstep(0, NARROWS_FADE, d);
 }
 
 // The highest top of any rock mass within 1.0 m of (x, z), 0 if none.
+/** @param {number} x @param {number} z */
 export function localTop(x, z) {
   let top = 0;
   for (const m of MASSES) {
@@ -59,6 +70,7 @@ export function localTop(x, z) {
 
 // rockTerrain's tint: (x, y, z) the vertex before the relief, rgb its colour
 // as rockColour made it, recess how deep the relief pushed it in.
+/** @param {number} x @param {number} y @param {number} z @param {number[]} rgb @param {number} recess */
 export function narrowsTint(x, y, z, rgb, recess) {
   const w = narrowsWeight(x, z);
   if (w <= 0) return [rgb[0], rgb[1], rgb[2]];
@@ -75,7 +87,7 @@ export function narrowsTint(x, y, z, rgb, recess) {
   const lift = 1 + RIM_LIFT * rim;
   const sun = RIM_SUN * rim;
   const out = [0, 0, 0];
-  const keys = ['r', 'g', 'b'];
+  const keys = /** @type {('r' | 'g' | 'b')[]} */ (['r', 'g', 'b']);
   for (let i = 0; i < 3; i++) {
     const k = keys[i];
     const c = lerp(lerp(FOOT[k], CREST[k], t) * hue[i] * shade * lift, SUN[k], sun);
@@ -120,6 +132,7 @@ const SALT = 71;
 
 // builder.js's private hash01 (the same as docksdressing.js's copy): a pure
 // function of its arguments.
+/** @param {number} x @param {number} z @param {number} salt */
 function hash01(x, z, salt) {
   const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return h - Math.floor(h);
@@ -133,9 +146,10 @@ function hash01(x, z, salt) {
 // so the placements are the same as they were under flat normals.
 const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3();
 const _fcb = new THREE.Vector3(), _fab = new THREE.Vector3();
+/** @param {{ geometry: import('three').BufferGeometry }} rockFaces */
 export function narrowsRockTris(rockFaces) {
   const p = rockFaces.geometry.getAttribute('position').array;
-  const out = [], nor = [];
+  const out = /** @type {number[]} */ ([]), nor = /** @type {number[]} */ ([]);
   for (let i = 0; i < p.length; i += 9) {
     const cx = (p[i] + p[i + 3] + p[i + 6]) / 3;
     const cz = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
@@ -156,6 +170,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const _hit = new THREE.Vector3(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
 const _ray = new THREE.Ray();
 // The nearest front-facing hit along the ray: { x, y, z, ny } or null.
+/** @param {Tris} tris @param {number} ox @param {number} oy @param {number} oz @param {number} dx @param {number} dy @param {number} dz */
 function cast(tris, ox, oy, oz, dx, dy, dz) {
   _ray.origin.set(ox, oy, oz);
   _ray.direction.set(dx, dy, dz).normalize();
@@ -176,8 +191,9 @@ function cast(tris, ox, oy, oz, dx, dy, dz) {
 
 // Where the tufts and shrubs go. Every candidate draws its own hashes from its
 // own grid position, so dropping one never moves another.
+/** @param {Tris} tris */
 function placements(tris) {
-  const shelf = [], crest = [], shrubs = [];
+  const shelf = /** @type {Spot[]} */ ([]), crest = /** @type {Spot[]} */ ([]), shrubs = /** @type {Spot[]} */ ([]);
   // Shelves: rays from 0.9 m in front of each wall, down and in.
   for (const [wall, toWall, w] of [[WALL_N, -1, 0], [WALL_S, 1, 1]]) {
     for (let i = 0; SHELF.x0 + i * SHELF.dx <= SHELF.x1; i++) {
@@ -213,17 +229,19 @@ function placements(tris) {
 }
 
 function builder() {
-  const pos = [], col = [], nor = [];
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]), nor = /** @type {number[]} */ ([]);
+  /** @param {number} x @param {number} y @param {number} z @param {import('three').Color} c @param {number[]} n */
   const vert = (x, y, z, c, n) => { pos.push(x, y, z); col.push(c.r, c.g, c.b); nor.push(n[0], n[1], n[2]); };
-  const UP = [0, 1, 0];
+  const UP = /** @type {V3} */ ([0, 1, 0]);
   const _u = new THREE.Vector3(), _v = new THREE.Vector3();
   // A flat-shaded triangle: its own face normal.
+  /** @param {V3} p @param {V3} q @param {V3} r @param {import('three').Color} c */
   const tri = (p, q, r, c) => {
     _u.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
     _v.set(r[0] - p[0], r[1] - p[1], r[2] - p[2]);
     _u.cross(_v).normalize();
     const n = [_u.x, _u.y, _u.z];
-    vert(...p, c, n); vert(...q, c, n); vert(...r, c, n);
+    vert(.../** @type {[number, number, number]} */ (p), c, n); vert(.../** @type {[number, number, number]} */ (q), c, n); vert(.../** @type {[number, number, number]} */ (r), c, n);
   };
   return { pos, col, nor, vert, tri, UP };
 }
@@ -231,6 +249,7 @@ function builder() {
 // Three blades, front and back faces, as gorge.js's meadow tufts.
 // Sized to read from the floor (a shelf 2-8 m up): blades as wide and leaning
 // as far as their height asks. One tuft in five is dry.
+/** @param {B} B @param {{ x: number, y: number, z: number, seed: number }} t @param {number} height */
 function tuft(B, t, height) {
   const dry = t.seed >= 0.8;
   const base = new THREE.Color(dry ? TUFT_DRY : TUFT_GREENS[t.seed < 0.4 ? 0 : 1]);
@@ -253,6 +272,7 @@ function tuft(B, t, height) {
 }
 
 // A flattened octahedron (8 faces), set into the crest.
+/** @param {B} B @param {Spot} s */
 function shrub(B, s) {
   const r = 0.25 + 0.15 * hash01(s.x, s.z, SALT + 7);
   const hh = 0.6 * r;
@@ -296,6 +316,7 @@ const VIEW_SEED = seedFromCode('narrows-view');
 // gorge.js's GORGE_FLOOR_COLOR (not imported: gorge.js imports this file).
 const FLOOR_SAND = 0x9a8a6a;
 
+/** @param {number} x @param {number} z */
 const sheetY = (x, z) => {
   if (x > VIEW_START) return EDGE_Y; // under the ground plane
   const t = clamp01((VIEW_START - x) / (VIEW_START - VIEW.x1));
@@ -305,6 +326,7 @@ const sheetY = (x, z) => {
 };
 const _cg = new THREE.Color(MOOR_GREEN), _ch = new THREE.Color(HEATHER), _cd = new THREE.Color(DRY);
 const _cs = new THREE.Color(FLOOR_SAND);
+/** @param {number} x @param {number} z */
 const sheetColor = (x, z) => {
   const heather = smoothstep(0.45, 0.7, noise3(x / 12, 1, z / 12, VIEW_SEED + 1));
   const dry = smoothstep(0.5, 0.75, noise3(x / 18, 2, z / 18, VIEW_SEED + 2));
@@ -312,8 +334,10 @@ const sheetColor = (x, z) => {
   return _cs.clone().lerp(moor, smoothstep(VIEW_START, SAND_TO, x));
 };
 
+/** @param {B} B */
 function view(B) {
   const { x0, x0b, x1, z0, z1, n } = VIEW;
+  /** @param {number} i @param {number} j @returns {V3} */
   const P = (i, j) => {
     const x = i === 0 ? x0 : x0b + ((x1 - x0b) * (i - 1)) / (n - 1), z = z0 + ((z1 - z0) * j) / n;
     return [x, sheetY(x, z), z];
@@ -321,6 +345,7 @@ function view(B) {
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       const a = P(i, j), b2 = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1);
+      /** @param {V3} p @param {V3} q @param {V3} r */
       const mid = (p, q, r) => sheetColor((p[0] + q[0] + r[0]) / 3, (p[2] + q[2] + r[2]) / 3);
       // x decreases with i: (a, c, b2) and (a, d, c) face up.
       B.tri(a, b2, c, mid(a, b2, c));
@@ -338,6 +363,7 @@ function view(B) {
       return [x, y, z];
     }));
     const apex = [m.x, baseY + m.h, m.z];
+    /** @param {V3} p */
     const colAt = (p) => sheetColor(p[0] + 7, p[2] - 5);
     for (let r = 0; r < 2; r++) {
       for (let k = 0; k < 8; k++) {
@@ -351,9 +377,12 @@ function view(B) {
   });
   // A grey tor on the middle mound's top: two stacked blocks.
   const tc = new THREE.Color(TOR_COLOR);
+  /** @param {number} cx @param {number} cy @param {number} cz @param {number} hx @param {number} hy @param {number} hz @param {number} a @param {import('three').Color} c */
   const box = (cx, cy, cz, hx, hy, hz, a, c) => {
     const ca = Math.cos(a), sa = Math.sin(a);
+    /** @param {number} sx @param {number} sy @param {number} sz @returns {V3} */
     const v = (sx, sy, sz) => [cx + sx * hx * ca - sz * hz * sa, cy + sy * hy, cz + sx * hx * sa + sz * hz * ca];
+    /** @param {V3} p @param {V3} q @param {V3} r @param {V3} s */
     const quad = (p, q, r, s) => { B.tri(p, q, r, c); B.tri(p, r, s, c); };
     const [a0, a1, a2, a3] = [v(-1, 1, -1), v(1, 1, -1), v(1, 1, 1), v(-1, 1, 1)];
     const [b0, b1, b2, b3] = [v(-1, -1, -1), v(1, -1, -1), v(1, -1, 1), v(-1, -1, 1)];
@@ -372,6 +401,7 @@ function view(B) {
   for (const p of PINES) {
     const y0 = sheetY(p.x, p.z) - 0.2;
     const s = p.s;
+    /** @param {{ r: number, n: number }} r @param {number} y @param {number} k @param {number} [rot] @returns {V3} */
     const ring = (r, y, k, rot = 0) => {
       const a = rot + (k * Math.PI * 2) / (r.n);
       return [p.x + Math.cos(a) * r.r, y, p.z + Math.sin(a) * r.r];
@@ -402,6 +432,7 @@ function view(B) {
 // the cache on it (or drop it) before adding one.
 let cached = /** @type {ReturnType<typeof compute> | null} */ (null); // { pos, col, nor, counts, bases }
 
+/** @param {{ geometry: import('three').BufferGeometry }} rockFaces */
 function compute(rockFaces) {
   const tris = narrowsRockTris(rockFaces);
   const { shelf, crest, shrubs } = placements(tris);
@@ -428,6 +459,7 @@ export function narrowsTuftBases() {
   return cached.bases.map((p) => ({ ...p }));
 }
 
+/** @param {{ geometry: import('three').BufferGeometry }} rockFaces */
 export function narrowsDressing(rockFaces) {
   if (!cached) cached = compute(rockFaces);
   const geo = new THREE.BufferGeometry();

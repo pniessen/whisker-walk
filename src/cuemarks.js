@@ -3,6 +3,7 @@
 // and `reduced` (reduced motion) holds the motion still. Not start-up code: the lazy chunks that draw marks import it (the jobs kit, later the stories).
 import { AdditiveBlending, Box3, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, RingGeometry, SRGBColorSpace, Sprite, SpriteMaterial, Vector3 } from 'three';
 import { CUE, cueCss } from './cues.js';
+import { stillMotion } from './reducedmotion.js';
 
 // ---- shared pieces, made on first use ----------------------------------------------------------------------------------------
 /** @type {{ star?: SpriteMaterial, col?: CylinderGeometry, disc?: RingGeometry, ring?: RingGeometry, paw?: CanvasTexture, plane?: PlaneGeometry }} */ const S = {};
@@ -32,9 +33,10 @@ export function twinkle(/** @type {{ x: number, y?: number, z: number }} */ at, 
   }), transparent: true, depthWrite: false, fog: false });
   const s = flag(new Sprite(S.star));
   s.name = 'cue:twinkle'; s.position.set(at.x, (at.y ?? 0) + 0.9, at.z); s.scale.setScalar(size); s.renderOrder = 5;
+  reduced = stillMotion(reduced);
   let t = at.x * 7 + at.z * 3, k = 1; // each star starts at its own point of the swell; k: the growth with distance
   s.onBeforeRender = (_r, _s, camera) => { k = Math.max(1, Math.hypot(camera.position.x - s.position.x, camera.position.y - s.position.y, camera.position.z - s.position.z) / FAR); };
-  return { obj: s, update(/** @type {number} */ dt) { t += dt; s.scale.setScalar(size * k * (reduced ? 1 : 1 + 0.18 * Math.sin((t * 2 * Math.PI) / 3))); }, dispose: () => free(s, []) };
+  return { obj: s, move(/** @type {{ x: number, y?: number, z: number }} */ p) { s.position.set(p.x, (p.y ?? 0) + 0.9, p.z); }, update(/** @type {number} */ dt) { t += dt; s.scale.setScalar(size * k * (reduced ? 1 : 1 + 0.18 * Math.sin((t * 2 * Math.PI) / 3))); }, dispose: () => free(s, []) };
 }
 
 // Pillar: "go here". A soft gold column, brightest at the foot, that fades as the cat gets close. Callers keep at most one in view.
@@ -66,6 +68,7 @@ export function callRings(/** @type {() => { x: number, y?: number, z: number } 
   S.ring ??= new RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2); // a broad band, so from a distance and a low angle it still reads as a ring on the ground, never a sparkle
   const g = flag(new Group());
   g.name = 'cue:rings';
+  reduced = stillMotion(reduced);
   const ms = [0, 1, 2].map(() => { const m = flag(new Mesh(S.ring, mat(CUE.call, 0))); g.add(m); return m; });
   let t = 0, k = 1; // k: growth with distance (past 10 m the rings keep their size on screen)
   ms[0].onBeforeRender = (_r, _s, camera) => { k = Math.max(1, Math.hypot(camera.position.x - g.position.x, camera.position.y - g.position.y, camera.position.z - g.position.z) / 10); };
@@ -83,21 +86,28 @@ export function callRings(/** @type {() => { x: number, y?: number, z: number } 
 }
 
 // Paw trail: "follow this". Prints in ONE colour, from `from` to `to`, left and right in turn, fading out toward the end.
-export function pawTrail(/** @type {{ x: number, y?: number, z: number }} */ from, /** @type {{ x: number, z: number }} */ to, { steps = 6, size = 0.5 } = {}) {
+/** One print, flat on the ground, toes toward `yaw` (atan2(dx, dz) of the way it leads). Its material is its own (a caller may fade it); the shape is shared. */
+export function pawDecal(yaw = 0, opacity = 0.95, size = 0.5) {
   S.paw ??= tex(64, (g) => {
     g.fillStyle = '#fff'; g.beginPath(); g.ellipse(32, 41, 15, 12, 0, 0, 7); g.fill();
     for (const [x, y, a] of [[13, 22, -0.4], [26, 13, -0.1], [38, 13, 0.1], [51, 22, 0.4]]) { g.beginPath(); g.ellipse(x, y, 6, 8, a, 0, 7); g.fill(); }
   });
   S.plane ??= new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const m = new Mesh(S.plane, mat(CUE.trail, opacity, { map: S.paw }));
+  m.scale.setScalar(size); m.rotation.y = yaw + Math.PI; m.userData.sharedGeometry = true;
+  flag(m);
+  return m;
+}
+export function pawTrail(/** @type {{ x: number, y?: number, z: number }} */ from, /** @type {{ x: number, z: number }} */ to, { steps = 6, size = 0.5 } = {}) {
   const g = flag(new Group());
   g.name = 'cue:trail';
   /** @type {MeshBasicMaterial[]} */ const own = [];
   const dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz) || 1;
   for (let i = 0; i < steps; i++) {
     const u = (i + 0.5) / steps, side = i % 2 ? 1 : -1;
-    const m = new Mesh(S.plane, mat(CUE.trail, 0.95 - 0.35 * u, { map: S.paw })); own.push(m.material);
-    m.scale.setScalar(size); m.position.set(from.x + dx * u - (dz / d) * 0.22 * side, (from.y ?? 0) + 0.06, from.z + dz * u + (dx / d) * 0.22 * side);
-    m.rotation.y = Math.atan2(dx, dz) + Math.PI; g.add(flag(m));
+    const m = pawDecal(Math.atan2(dx, dz), 0.95 - 0.35 * u, size); own.push(/** @type {MeshBasicMaterial} */ (m.material));
+    m.position.set(from.x + dx * u - (dz / d) * 0.22 * side, (from.y ?? 0) + 0.06, from.z + dz * u + (dx / d) * 0.22 * side);
+    g.add(m);
   }
   return { obj: g, update() {}, dispose: () => free(g, own) };
 }
@@ -108,6 +118,7 @@ export const BURST_SECONDS = 1.4;
 export function burst(/** @type {{ x: number, y?: number, z: number }} */ at, { reduced = false, bits = 25 } = {}) {
   const g = flag(new Group());
   g.name = 'cue:burst'; g.position.set(at.x, (at.y ?? 0) + 0.6, at.z);
+  reduced = stillMotion(reduced);
   const own = CONFETTI.map((c) => new SpriteMaterial({ color: c, transparent: true, depthWrite: false, fog: false }));
   const parts = Array.from({ length: bits }, (_, i) => {
     const s = flag(new Sprite(own[i % own.length])), a = i * 2.4, r = 0.45 + 0.55 * ((i * 7) % bits) / bits;

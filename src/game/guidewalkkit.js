@@ -24,12 +24,12 @@ export const TRAIL_COLOR = 0xf2e04e;         // the paw prints the buried-treasu
 
 // A leading cat trots a little faster than the child's cat walks (its pace is
 // its breed's), so it stays ahead to be followed; it still stops and waits.
-export const leadSpeed = (L) => Math.max(TROT_SPEED, (Number.isFinite(L?.pace) ? L.pace : 0) * 1.15);
+export const leadSpeed = (/** @type {{ pace?: number }} */ L) => Math.max(TROT_SPEED, (Number.isFinite(L?.pace) ? /** @type {number} */ (L.pace) : 0) * 1.15);
 
 // How the camp walk's cat leads: to a few steps inside the camp's circle,
 // stopping every few metres like the guide, so the straight line to it is
 // (nearly always) the way it went.
-export const campLead = (L) => ({
+export const campLead = (/** @type {import('../types/guidewalk.js').GuideLesson} */ L) => ({
   speed: leadSpeed(L), standoff: Math.max(2, (L.camp.r ?? 6) - 2.5), ahead: GUIDE_LEAD_AHEAD_M, near: GUIDE_LEAD_NEAR_M,
 });
 
@@ -48,10 +48,11 @@ export function wobbler() {
 export const cues = /** @type {Partial<typeof import('./guidecues.js')>} */ ({});
 export const loadCues = () => import('./guidecues.js').then((m) => Object.assign(cues, m));
 
-export const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+export const flat = (/** @type {import('../types/guidewalk.js').GuideXY} */ a, /** @type {import('../types/guidewalk.js').GuideXY} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // ---- a leading cat on this walk -------------------------------------------
 // `cats` is strayCats or clanCats (both have setLead); `cat` one of theirs.
+/** @param {import('../types/guidewalk.js').GuideSession} session @param {import('../types/gamefights.js').EscortOwner} cats @param {import('../types/gamefights.js').EscortCat} cat @param {(x: number, z: number) => boolean} walkable */
 export function escort(session, cats, cat, walkable) {
   const p = cat.group.position;
   // The leader checks each stride against the ground its owner allows
@@ -59,15 +60,15 @@ export function escort(session, cats, cat, walkable) {
   let hold = /** @type {((...args: unknown[]) => void) | null} */ (null);
   const leader = createLeader({
     x: p.x, z: p.z, yaw: cat.group.rotation.y,
-    fix: (pos, px, pz) => { if (hold) hold(cat, pos, px, pz); },
+    fix: (/** @type {import('../types/guidewalk.js').GuideXY} */ pos, /** @type {number} */ px, /** @type {number} */ pz) => { if (hold) hold(cat, pos, px, pz); },
   });
   const area = session.areaData;
   const ground = session.ground;
   const canStep = ground && !ground.flat && typeof ground.canStep === 'function'
-    ? (ax, az, bx, bz) => ground.canStep(ax, az, bx, bz) : null;
+    ? (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => ground.canStep(ax, az, bx, bz) : null;
   const memo = {};
-  const way = (from, to) => findPath(walkable, area.bounds, from, to, { canStep, memo }) ?? [{ x: to.x, z: to.z }];
-  cats.setLead(cat, (c, dt, catPos, holdFn) => {
+  const way = (/** @type {import('../types/guidewalk.js').GuideXY} */ from, /** @type {import('../types/guidewalk.js').GuideXY} */ to) => findPath(walkable, area.bounds, from, to, { canStep, memo }) ?? [{ x: to.x, z: to.z }];
+  cats.setLead(cat, (/** @type {import('../types/gamefights.js').EscortCat} */ c, /** @type {number} */ dt, /** @type {import('../types/guidewalk.js').GuideXY | undefined} */ catPos, /** @type {(...args: unknown[]) => void} */ holdFn) => {
     hold = holdFn;
     const r = leader.step(dt, catPos);
     c.group.position.x = leader.pos.x;
@@ -81,12 +82,12 @@ export function escort(session, cats, cat, walkable) {
     replan: 0,
     // Walk to the child and sit `standoff` metres off, round whatever is in
     // the way; looked at again every REPLAN_S while the child moves.
-    comeTo(child, { standoff = 1.5, speed = WALK_SPEED } = /** @type {{ standoff?: number, speed?: number }} */ ({})) {
+    comeTo(/** @type {import('../types/guidewalk.js').GuideXY} */ child, { standoff = 1.5, speed = WALK_SPEED } = /** @type {{ standoff?: number, speed?: number }} */ ({})) {
       e.coming = { standoff, speed };
       e.replan = REPLAN_S;
       leader.goTo(way(leader.pos, child), { standoff, speed });
     },
-    tick(dt, child) {
+    tick(/** @type {number} */ dt, /** @type {import('../types/guidewalk.js').GuideXY} */ child) {
       if (!e.coming) return;
       if (flat(leader.pos, child) <= e.coming.standoff + 0.4) { e.coming = false; leader.sit(); return; }
       e.replan -= dt;
@@ -95,7 +96,7 @@ export function escort(session, cats, cat, walkable) {
         leader.goTo(way(leader.pos, child), e.coming);
       }
     },
-    leadTo(dest, opts = {}) {
+    leadTo(/** @type {import('../types/guidewalk.js').GuideXY} */ dest, opts = {}) {
       e.coming = false;
       leader.lead(way(leader.pos, dest), opts);
     },
@@ -107,6 +108,7 @@ export function escort(session, cats, cat, walkable) {
 }
 
 // ---- paw prints -----------------------------------------------------------
+/** @param {{ cat: { position: import('../types/guidewalk.js').GuideXY }, scent?: import('../types/guidewalk.js').GuideSession['scent'] }} session @param {import('../types/guidewalk.js').GuideXY | null | undefined} to @param {() => number} wobble @param {boolean} isReduced */
 export function layTrail(session, to, wobble, isReduced) {
   const cat = session.cat.position;
   if (!to || flat(cat, to) < 1.2) return;

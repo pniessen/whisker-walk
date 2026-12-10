@@ -204,7 +204,7 @@ function createHome(/** @type {THREE.Scene} */ scene, /** @type {{ x: number, z:
       leanOnGround(group, ground); // R7: into the slope; flat ground writes nothing
     },
     promptAt(/** @type {{ x: number, z: number }} */ catPos) {
-      return Math.hypot(catPos.x - group.position.x, catPos.z - group.position.z) < PROMPT_RANGE
+      return !group.userData.noNuzzle && Math.hypot(catPos.x - group.position.x, catPos.z - group.position.z) < PROMPT_RANGE
         && ground.sameLevel(catPos.x, catPos.z, group.position.x, group.position.z)
         ? 'E — nuzzle Mochi'
         : null;

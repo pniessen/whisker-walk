@@ -6,23 +6,23 @@
 
 export const JOB_SALT = 0x6a0b5;
 
-function hash01(x, z, salt) {
+function hash01(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) {
   const h = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453;
   return h - Math.floor(h);
 }
-const keyOf = (roomSeed, visits) => {
+const keyOf = (/** @type {number | null | undefined} */ roomSeed, /** @type {number} */ visits) => {
   const solo = roomSeed === undefined || roomSeed === null;
   const a = solo ? Number(visits) || 0 : Number(roomSeed) % 9973;
   const b = solo ? 5 : (Number(roomSeed) >>> 4) % 7919;
   return [Number.isFinite(a) ? a : 0, Number.isFinite(b) ? b : 5];
 };
-const pickOf = (a, b, salt, n) => {
+const pickOf = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ salt, /** @type {number} */ n) => {
   const i = Math.floor(hash01(a, b, salt) * n);
   return Number.isFinite(i) ? Math.min(n - 1, Math.max(0, i)) : 0;
 };
 
 // pickJob(recipes, { roomSeed, visits, last, can }) -> recipe | null. `can(job)` filters (e.g. by job.needs); `last` is the id done on this device's previous walk here.
-export function pickJob(recipes, /** @type {{ roomSeed?: number, visits?: number, last?: string, can?: (job: object) => boolean }} */ { roomSeed, visits = 0, last, can = () => true } = {}) {
+export function pickJob(/** @type {readonly Record<string, unknown>[] | null | undefined} */ recipes, /** @type {{ roomSeed?: number, visits?: number, last?: string, can?: (job: Record<string, unknown>) => boolean }} */ { roomSeed, visits = 0, last, can = () => true } = {}) {
   const ok = (Array.isArray(recipes) ? recipes : []).filter((j) => can(j));
   if (ok.length === 0) return null;
   const [a, b] = keyOf(roomSeed, visits);

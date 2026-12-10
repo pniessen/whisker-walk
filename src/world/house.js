@@ -44,7 +44,7 @@ import {
   skirtMesh, lampGroup, partsKit, kitBox, kitFace, kitMesh, FRONT_DOOR_W, furnitureMesh, flatsMesh, standInMesh,
   cellarLidMeshes, secretBookcaseGroup, plankMesh, pawMarksMesh, findParts, houseSconceSpots,
 } from './houseparts.js';
-import { fullLevels } from '../houselevels.js';
+import { fullLevels } from '../houselevels.js'; import { addDadShow } from './dadshow.js';
 import { createHouseLife } from './houselife.js';
 import {
   HOUSE_KNOCKABLES, HOUSE_HIDES, HOUSE_MICE, HOUSE_YARN_SPOTS, HOUSE_SCENICS, HOUSE_FINDS,
@@ -64,8 +64,8 @@ export const HOUSE_DUSK_LIGHT = freeze({
   sunColor: 0xffc890, sunIntensity: 0.5, hemiSky: 0xc8a07a, hemiIntensity: 0.85,
   groundDim: 0.8, envScale: 0.6, fogNear: 60, fogFar: 160,
 });
-
-
+/** @typedef {import('../types/housedraw.js').Kit} Kit */
+/** @typedef {import('../types/housedraw.js').Rect} Rect */
 // The garden, round the bounds: the hedge ring 9 m out, the neighbours and trees past it.
 const HEDGE_OUT = 9;
 const HEDGE = freeze({
@@ -91,30 +91,30 @@ const LAWN_COLOR = 0x6f9a52;
 const HEDGE_COLOR = 0x4b7536;
 
 // The plan being built (houseplan.js withPlan): the Old House unless build() is handed another.
-const levelY = (id) => activePlan().levels.find((l) => l.id === id).y;
-const roomOf = (id) => activePlan().rooms.find((r) => r.id === id);
+const levelY = (/** @type {string} */ id) => activePlan().levels.find((/** @type {{ id: string, y: number }} */ l) => l.id === id).y;
+const roomOf = (/** @type {string} */ id) => activePlan().rooms.find((/** @type {{ id: string }} */ r) => r.id === id);
 // The zone a wall section is drawn with: the wing's rooms and its stair name theirs (houselevels.js),
 // every old section is its level's and always drawn.
-const sectionZone = (s) => {
+const sectionZone = (/** @type {{ owner: string, level: string }} */ s) => {
   if (s.owner === 'wing' && activePlan().wing) return 'sun';
   if (s.owner === 'wonderstair' && activePlan().wing) return 'wonder'; // the secret stair is the wonder room's: drawn only once the wardrobe has been opened
   const r = roomOf(s.owner);
   return r ? zoneOfRoom(r) : s.level;
 };
 // A lamp's dusk pool is cut to its room, inside the walls (render/dusk.js createLampPools).
-export const lampPoolClip = (room) => freeze({
+export const lampPoolClip = (/** @type {Rect} */ room) => freeze({
   minX: room.minX + WALL_T / 2, maxX: room.maxX - WALL_T / 2,
   minZ: room.minZ + WALL_T / 2, maxZ: room.maxZ - WALL_T / 2,
 });
 // No contact-shadow blob (render/contactshadows.js): a stair's box is a slope, a pane's
 // is a sliver in a wall, a room group's spans the room; none of them is a footprint.
-const noBlob = (o) => {
+const noBlob = (/** @type {THREE.Object3D} */ o) => {
   o.userData.noContactShadow = true;
   return o;
 };
 
 // outer minus holes, as non-overlapping rectangles (houseplan.js's cut, for the drawn lawn)
-function rectMinus(outer, holes) {
+function rectMinus(/** @type {Rect} */ outer, /** @type {Rect[]} */ holes) {
   const xs = [...new Set([outer.minX, outer.maxX, ...holes.flatMap((h) => [h.minX, h.maxX])])].sort((a, b) => a - b);
   const zs = [...new Set([outer.minZ, outer.maxZ, ...holes.flatMap((h) => [h.minZ, h.maxZ])])].sort((a, b) => a - b);
   const out = [];
@@ -133,7 +133,7 @@ function rectMinus(outer, holes) {
   }
   return out;
 }
-const stairRect = (s) => {
+const stairRect = (/** @type {import('../types/housedraw.js').Stair} */ s) => {
   const hw = s.width / 2;
   return Math.abs(s.z1 - s.z0) >= Math.abs(s.x1 - s.x0)
     ? { minX: s.x0 - hw, maxX: s.x0 + hw, minZ: Math.min(s.z0, s.z1), maxZ: Math.max(s.z0, s.z1) }
@@ -143,7 +143,7 @@ const stairRect = (s) => {
 // The lawn: one mesh on the grass texture, cut out under the house (the floors
 // cover the ground rooms; the cellar and its stair are holes going down, cut to
 // their walls' outsides, where their pits' linings meet the lawn).
-function drawLawn(scene) {
+function drawLawn(/** @type {THREE.Object3D} */ scene) {
   const P = activePlan();
   const HOUSE_BOUNDS = P.bounds;
   const tile = tileMetres('grass') || 4;
@@ -152,11 +152,11 @@ function drawLawn(scene) {
     minZ: HOUSE_BOUNDS.minZ - LAWN_OUT, maxZ: HOUSE_BOUNDS.maxZ + LAWN_OUT,
   };
   const h = WALL_T / 2;
-  const sunk = (y) => y < LAWN_Y - 1e-9;
+  const sunk = (/** @type {number} */ y) => y < LAWN_Y - 1e-9;
   const holes = [
-    ...P.rooms.map((r) => (sunk(levelY(r.level))
+    ...P.rooms.map((/** @type {import('../types/housedraw.js').Room} */ r) => (sunk(levelY(r.level))
       ? { minX: r.minX - h, maxX: r.maxX + h, minZ: r.minZ - h, maxZ: r.maxZ + h } : r)),
-    ...P.stairs.map((st) => {
+    ...P.stairs.map((/** @type {import('../types/housedraw.js').Stair} */ st) => {
       const r = stairRect(st);
       if (!sunk(Math.min(levelY(st.from), levelY(st.to)))) return r;
       return Math.abs(st.z1 - st.z0) >= Math.abs(st.x1 - st.x0)
@@ -176,9 +176,9 @@ function drawLawn(scene) {
 
 // A box without its underside (BoxGeometry's faces are px, nx, py, ny, pz, nz, six indices each): the hedge sits on the lawn.
 // `ends`: also the two end faces of its length, 'x' (px, nx) or 'z' (pz, nz), which the next piece's slab hides but for a 0.25 m gap.
-function noBottom(g, ends) {
-  const gone = (i) => (i >= 18 && i < 24) || (ends === 'x' && i < 12) || (ends === 'z' && i >= 24);
-  g.setIndex(Array.from(g.index.array).filter((_, i) => !gone(i)));
+function noBottom(/** @type {THREE.BufferGeometry} */ g, /** @type {string | undefined} */ ends) {
+  const gone = (/** @type {number} */ i) => (i >= 18 && i < 24) || (ends === 'x' && i < 12) || (ends === 'z' && i >= 24);
+  g.setIndex(Array.from(/** @type {THREE.BufferAttribute} */ (g.index).array).filter((_, i) => !gone(i)));
   g.clearGroups();
   return g;
 }
@@ -186,21 +186,21 @@ function noBottom(g, ends) {
 // The garden's small things, folded into the front garden's own non-casting atlas mesh (no mesh, draw or caster more; the hedge
 // mesh must stay 8 m out): flower beds along the house's walls
 // (earth and leaf-green pads with blossoms of one flat colour each, a cell's middle; blossoms are three-sided cones).
-function gardenDetail(kit) {
+function gardenDetail(/** @type {Kit} */ kit) {
   const B = activePlan().bounds;
   const gx = HOUSE_FRONT_DOOR.x;
   const pw = FRONT_DOOR_W / 2 + 0.1;
-  const pad = (x, z, w, d, rot, cell, y = 0.03) => {
+  const pad = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ rot, /** @type {number} */ cell, y = 0.03) => {
     const c = Math.cos(rot), n = Math.sin(rot);
     const pts = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => [x + (u * c - v * n) / 2, y, z + (u * n + v * c) / 2]);
     kit.fan(pts, pts.map(() => cellUV(cell, 0.5, 0.5)), [0, 1, 0]);
   };
-  const bloom = (x, z, r, h, cell) => {
-    const at = (k) => [x + r * Math.cos(k * 2.09), 0.03, z + r * Math.sin(k * 2.09)];
+  const bloom = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ cell) => {
+    const at = (/** @type {number} */ k) => [x + r * Math.cos(k * 2.09), 0.03, z + r * Math.sin(k * 2.09)];
     for (let k = 0; k < 3; k++) kit.fan([at(k), at(k + 1), [x, 0.03 + h, z]], [0, 1, 2].map(() => cellUV(cell, 0.5, 0.5)));
   };
   const FLOWERS = [CELL.curtainRed, CELL.brass, CELL.plaster, CELL.curtainBlue];
-  const bed = (x, z, w, salt) => {
+  const bed = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ salt) => {
     pad(x, z, w, 1, 0, CELL.darkWood);
     pad(x, z, w - 0.3, 0.7, 0, CELL.curtainGreen);
     for (let i = 0; i < 5; i++) {
@@ -209,7 +209,7 @@ function gardenDetail(kit) {
     }
   };
   // a bed in front of the house keeps clear of the path
-  const ok = (x, z) => Math.abs(x - gx) > pw + 3 || z < B.maxZ;
+  const ok = (/** @type {number} */ x, /** @type {number} */ z) => Math.abs(x - gx) > pw + 3 || z < B.maxZ;
   // path edging: flat dark stones laid along both edges of the flagstones, door to gate
   const pz0 = HOUSE_FRONT_DOOR.z + WALL_T / 2 + 0.35, pz1 = HEDGE.maxZ - 0.6;
   for (let z = pz0 + 0.3; z < pz1 - 0.2; z += 0.55) for (const s of [-1, 1]) {
@@ -219,7 +219,7 @@ function gardenDetail(kit) {
   // fallen leaves on the lawn (flat, turned every way, red, gold and brown) and daisies (white, a gold eye), thrown over the
   // garden between the hedge and the walls and kept off the path
   const leaf = [CELL.curtainRed, CELL.brass, CELL.darkWood];
-  const open = (x, z) => Math.abs(x - gx) > pw + 0.6 || z < B.maxZ;
+  const open = (/** @type {number} */ x, /** @type {number} */ z) => Math.abs(x - gx) > pw + 0.6 || z < B.maxZ;
   // in drifts: a spot, then five or six things round it
   for (let k = 0; k < 110; k++) {
     const cx = HEDGE.minX + 2 + hash01(k, 1, 82) * (HEDGE.maxX - HEDGE.minX - 4);
@@ -236,14 +236,14 @@ function gardenDetail(kit) {
     }
   }
   // foundation beds along the walls, where she sees the lawn
-  const found = (x, z, salt) => { if (ok(x, z)) bed(x, z, 2.6 + hash01(x, z, salt) * 1.2, salt); };
+  const found = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ salt) => { if (ok(x, z)) bed(x, z, 2.6 + hash01(x, z, salt) * 1.2, salt); };
   for (let x = B.minX + 4; x < B.maxX - 3; x += 7.5 + 3 * hash01(x, 1, 71)) { found(x, B.minZ - 1.5, 72); found(x + 2, B.maxZ + 1.5, 73); }
   for (let z = B.minZ + 3; z < B.maxZ - 2; z += 7 + 3 * hash01(1, z, 74)) { found(B.minX - 1.5, z, 75); found(B.maxX + 1.5, z, 76); }
   gardenLife(kit, B, gx);
 }
 
 // The garden's still places (houseglow.js sways the kit's low things): the birdbath, the gate and the washing poles keep still.
-function gardenKeep(B) {
+function gardenKeep(/** @type {Rect} */ B) {
   const gx = HOUSE_FRONT_DOOR.x;
   const lz = HEDGE.minZ + 1.9;
   return [
@@ -257,10 +257,10 @@ function gardenKeep(B) {
 // washing line along the back hedge (a sagging line, pegged shirts, towels and socks), and a few butterflies resting on the
 // beds' blooms. Boxes without undersides, in the garden's one non-casting atlas mesh: no mesh, draw or caster more, nothing to
 // walk on (they stand in the lawn's corners and the hedge's shade, where the cat has no use for them).
-function gardenLife(kit, B, gx) {
+function gardenLife(/** @type {Kit} */ kit, /** @type {Rect} */ B, /** @type {number} */ gx) {
   // beauty pass 2: the birds and butterflies were too small to see at play distance, so each is drawn at S times its size (the same boxes, no more triangles)
   const S = 2.4;
-  const bird = (x, y, z, dir, body, belly) => {
+  const bird = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ dir, /** @type {number} */ body, /** @type {number} */ belly) => {
     kitBox(kit, x - 0.05 * S, x + 0.05 * S, y, y + 0.09 * S, z - 0.07 * S, z + 0.07 * S, body, { skip: ['y-'] });
     kitBox(kit, x - 0.04 * S, x + 0.04 * S, y + 0.07 * S, y + 0.15 * S, z + dir * 0.06 * S - 0.04 * S, z + dir * 0.06 * S + 0.04 * S, body, { skip: ['y-'] });
     kitBox(kit, x - 0.04 * S, x + 0.04 * S, y, y + 0.06 * S, z + dir * 0.075 * S, z + dir * 0.075 * S + dir * 0.03 * S, belly, { skip: ['y-', dir > 0 ? 'z-' : 'z+'] }); // breast
@@ -285,7 +285,7 @@ function gardenLife(kit, B, gx) {
   // the washing line: two poles, a line with a little sag, pegged washing
   const lz = HEDGE.minZ + 1.9, lx0 = B.minX + 4, lx1 = B.minX + 13, top = 2.1;
   for (const x of [lx0, lx1]) kitBox(kit, x - 0.05, x + 0.05, 0, top, lz - 0.05, lz + 0.05, CELL.darkWood, { skip: ['y-'] });
-  const line = (x) => top - 0.04 - 0.22 * Math.sin(((x - lx0) / (lx1 - lx0)) * Math.PI);
+  const line = (/** @type {number} */ x) => top - 0.04 - 0.22 * Math.sin(((x - lx0) / (lx1 - lx0)) * Math.PI);
   for (let i = 0; i < 6; i++) {
     const xa = lx0 + ((lx1 - lx0) * i) / 6, xb = lx0 + ((lx1 - lx0) * (i + 1)) / 6;
     kit.fan([[xa, line(xa), lz], [xb, line(xb), lz], [xb, line(xb) - 0.025, lz], [xa, line(xa) - 0.025, lz]], [0, 1, 2, 3].map(() => cellUV(CELL.plaster, 0.5, 0.5)), [0, 0, 1]);
@@ -309,11 +309,11 @@ function gardenLife(kit, B, gx) {
 }
 
 // The hedge ring: clipped runs of slightly different heights and greens, one mesh.
-function drawHedge(scene) {
-  const geos = [];
+function drawHedge(/** @type {THREE.Object3D} */ scene) {
+  const geos = /** @type {THREE.BufferGeometry[]} */ ([]);
   const c = new THREE.Color();
-  const piece = (cx, cz, along, w, h, d, k, endRun) => {
-    for (const [bw, bh, bd, by, slab] of [[w, h, d, h / 2], [w * 0.82, 0.22, d * 0.8, h + 0.08, true]]) {
+  const piece = (/** @type {number} */ cx, /** @type {number} */ cz, /** @type {string} */ along, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ k, /** @type {boolean} */ endRun) => {
+    for (const [bw, bh, bd, by, slab] of /** @type {[number, number, number, number, boolean?][]} */ ([[w, h, d, h / 2], [w * 0.82, 0.22, d * 0.8, h + 0.08, true]])) {
       const g = noBottom(along === 'x' ? new THREE.BoxGeometry(bw, bh, bd) : new THREE.BoxGeometry(bd, bh, bw), slab && !endRun ? along : undefined); // the underside is never seen
       g.translate(cx, by, cz);
       c.setHex(HEDGE_COLOR).multiplyScalar(k);
@@ -323,7 +323,7 @@ function drawHedge(scene) {
       geos.push(g);
     }
   };
-  const run = (along, fixed, lo, hi, salt) => {
+  const run = (/** @type {string} */ along, /** @type {number} */ fixed, /** @type {number} */ lo, /** @type {number} */ hi, /** @type {number} */ salt) => {
     const n = Math.max(1, Math.round((hi - lo) / HEDGE_STEP));
     const step = (hi - lo) / n;
     for (let i = 0; i < n; i++) {
@@ -352,7 +352,7 @@ function drawHedge(scene) {
 
 // The front garden on the atlas: the flagstone path from the door to the gate,
 // the gate posts and the shut wooden gate.
-function drawGarden(scene, material, glow = /** @type {{ patch: (m: THREE.Material, sway: boolean) => THREE.Material } | null} */ (null)) {
+function drawGarden(/** @type {THREE.Object3D} */ scene, /** @type {THREE.Material} */ material, glow = /** @type {{ patch: (m: THREE.Material, sway: boolean) => THREE.Material } | null} */ (null)) {
   const kit = partsKit();
   const gx = HOUSE_FRONT_DOOR.x;
   const z0 = HOUSE_FRONT_DOOR.z + WALL_T / 2 + 0.35; // past the doorstep
@@ -375,7 +375,7 @@ function drawGarden(scene, material, glow = /** @type {{ patch: (m: THREE.Materi
   scene.add(kitMesh(kit, glow ? glow.patch(material.clone(), true) : material, 'houseGarden', { cast: false })); // its own clone: only the garden's kit sways
 }
 
-function drawNeighbours(scene) {
+function drawNeighbours(/** @type {THREE.Object3D} */ scene) {
   HOUSE_NEIGHBOURS.forEach((n, i) => {
     const g = neighbourHouse(n.x, n.z, n.body, n.roof, n.surface);
     g.rotation.y = n.yaw;
@@ -384,7 +384,7 @@ function drawNeighbours(scene) {
   });
 }
 
-function drawTrees(scene, wind) {
+function drawTrees(/** @type {THREE.Object3D} */ scene, /** @type {import('../types/housedraw.js').Wind} */ wind) {
   HOUSE_TREES.forEach((t, i) => {
     const g = tree(t.x, t.z, t.scale, { wind });
     g.name = `houseTree:${i}`;
@@ -423,12 +423,12 @@ function houseWords() {
 // the piano's keys, the toy box's lid and toys) stand with their piece, kept out of the
 // prop merge; furnish hands them back by name for house life. Task 10: it hands back
 // the fading pieces too, each group with its box, for house life's fade hold.
-function furnish(scene, material, start, traversal) {
+function furnish(/** @type {THREE.Object3D} */ scene, /** @type {THREE.MeshStandardMaterial} */ material, /** @type {string} */ start, /** @type {{ crossings: import('../types/housedraw.js').Crossing[] }} */ traversal) {
   const P = activePlan();
-  const parts = {};
-  const fading = [];
+  const parts = /** @type {Record<string, unknown>} */ ({});
+  const fading = /** @type {object[]} */ ([]);
   const full = fullLevels(start, P.links);
-  const tag = (o, level) => {
+  const tag = (/** @type {THREE.Object3D} */ o, /** @type {string} */ level) => {
     o.userData.houseDetail = true;
     o.userData.houseLevel = level;
     o.visible = full.has(level);
@@ -439,8 +439,8 @@ function furnish(scene, material, start, traversal) {
     group.name = `houseFurniture:${room.id}`;
     tag(group, zoneOfRoom(room));
     group.userData.houseRoom = room.id;
-    const flats = [];
-    for (const f of P.furniture.filter((q) => q.room === room.id)) {
+    const flats = /** @type {import('../types/housedraw.js').Furn[]} */ ([]);
+    for (const f of P.furniture.filter((/** @type {import('../types/housedraw.js').Furn} */ q) => q.room === room.id)) {
       if (f.r === 0) { flats.push(f); continue; }
       const mesh = furnitureMesh(f, material);
       const moving = findParts(f, material);
@@ -481,7 +481,7 @@ function furnish(scene, material, start, traversal) {
   }
   // step 2: a ledge piece is drawn like any solid one, here as on its level's stand-in
   for (const l of P.levels) {
-    const solid = P.furniture.filter((f) => f.level === l.id && !roomOf(f.room).zone && (f.r > 0 || f.ledge));
+    const solid = P.furniture.filter((/** @type {import('../types/housedraw.js').Furn} */ f) => f.level === l.id && !roomOf(f.room).zone && (f.r > 0 || f.ledge));
     if (!solid.length) continue;
     const m = standInMesh(l.id, solid, l.y);
     m.visible = !full.has(l.id);
@@ -489,7 +489,7 @@ function furnish(scene, material, start, traversal) {
     // the level's far look for while a wing join is near (houselevels.js keep): all but the kept rooms
     for (const j of WING_JOINS.filter((q) => q.id === 'parlour-livingroom')) { // the door's: all but the parlour (outside, none)
       if (j.a !== l.id || !j.keep) continue;
-      const far = standInMesh(l.id, solid.filter((f) => !j.keep.includes(f.room)), l.y);
+      const far = standInMesh(l.id, solid.filter((/** @type {import('../types/housedraw.js').Furn} */ f) => !j.keep.includes(f.room)), l.y);
       far.name = `houseStandInFar:${l.id}`;
       delete far.userData.houseSimple;
       far.userData.houseFar = l.id;
@@ -498,7 +498,7 @@ function furnish(scene, material, start, traversal) {
     }
   }
   // the wing's zones: one mesh a zone, dressed like its rooms (housewingfar.js), at most a few hundred triangles, no casters (houselevels.js)
-  for (const z of P.zones.filter((q) => q.wing)) {
+  for (const z of P.zones.filter((/** @type {import('../types/housedraw.js').Zone} */ q) => q.wing)) {
     const m = ST.wing.wingFarMesh(z.id, material.map);
     m.visible = !full.has(z.id);
     scene.add(m);
@@ -508,13 +508,13 @@ function furnish(scene, material, start, traversal) {
 
 // Step 2: a faint pair of paw prints at every hop's take-off (housemoves.js), one mesh per
 // level, a level detail like the furniture, so the drawing shows only the levels in full.
-function drawMarks(scene, traversal, start) {
+function drawMarks(/** @type {THREE.Object3D} */ scene, /** @type {{ hops: import('../types/housedraw.js').HopRow[] }} */ traversal, /** @type {string} */ start) {
   const full = fullLevels(start, activePlan().links);
-  const byLevel = new Map();
+  const byLevel = /** @type {Map<string, import('../types/housedraw.js').MarkSpot[]>} */ (new Map());
   for (const h of traversal.hops) {
     const level = zoneOfRoom(roomOf(roomAt(h.x0, h.z0)));
     if (!byLevel.has(level)) byLevel.set(level, []);
-    byLevel.get(level).push({ x: h.x0, y: h.y0, z: h.z0, yaw: Math.atan2(h.x1 - h.x0, h.z1 - h.z0) });
+    /** @type {import('../types/housedraw.js').MarkSpot[]} */ (byLevel.get(level)).push(/** @type {import('../types/housedraw.js').MarkSpot} */ ({ x: h.x0, y: h.y0, z: h.z0, yaw: Math.atan2(h.x1 - h.x0, h.z1 - h.z0) }));
   }
   for (const [level, spots] of byLevel) {
     const m = pawMarksMesh(level, spots);
@@ -527,18 +527,18 @@ function drawMarks(scene, traversal, start) {
 // spill on the floor before each wall sconce and one before the hearth, a mesh per level (a level detail
 // like the furniture). It reads by day too; at dusk it adds to the lamp pools.
 const GLOW = freeze({ lamp: 1.9, sconce: 1.1, fire: 1.7, warm: [1.0, 0.74, 0.42], fireWarm: [1.0, 0.5, 0.2], seg: 12 });
-function drawGlow(scene, start) {
+function drawGlow(/** @type {THREE.Object3D} */ scene, /** @type {string} */ start) {
   const P = activePlan();
   const full = fullLevels(start, P.links);
-  const pools = new Map(P.zones.map((z) => [z.id, []]));
-  for (const l of P.lamps) {
-    const room = P.rooms.find((r) => r.id === l.room);
-    pools.get(zoneOfRoom(room)).push({ x: l.x, y: levelY(room.level) + 0.02, z: l.z, r: GLOW.lamp, k: 0.17, c: GLOW.warm, clip: lampPoolClip(room) });
+  const pools = new Map(P.zones.map((/** @type {import('../types/housedraw.js').Zone} */ z) => [z.id, /** @type {import('../types/housedraw.js').GlowPool[]} */ ([])]));
+  for (const l of /** @type {import('../types/housedraw.js').Lamp[]} */ (P.lamps)) {
+    const room = P.rooms.find((/** @type {import('../types/housedraw.js').Room} */ r) => r.id === l.room);
+    /** @type {import('../types/housedraw.js').GlowPool[]} */ (pools.get(zoneOfRoom(room))).push({ x: l.x, y: levelY(room.level) + 0.02, z: l.z, r: GLOW.lamp, k: 0.17, c: GLOW.warm, clip: lampPoolClip(room) });
   }
-  if (P.dressing) pools.get('ground').push({ x: 12.4, y: 0.02, z: 7.0, r: GLOW.fire, k: 0.26, c: GLOW.fireWarm, clip: lampPoolClip(P.rooms.find((r) => r.id === 'parlour')) });
+  if (P.dressing) /** @type {import('../types/housedraw.js').GlowPool[]} */ (pools.get('ground')).push({ x: 12.4, y: 0.02, z: 7.0, r: GLOW.fire, k: 0.26, c: GLOW.fireWarm, clip: lampPoolClip(P.rooms.find((/** @type {import('../types/housedraw.js').Room} */ r) => r.id === 'parlour')) });
   for (const sc of P.dressing ? houseSconceSpots() : []) {
-    const room = P.rooms.find((r) => r.level === sc.level && roomAt(sc.x + sc.nx * 0.6, sc.z + sc.nz * 0.6) === r.id);
-    pools.get(zoneOfRoom(room)).push({ x: sc.x + sc.nx * 0.5, y: levelY(sc.level) + 0.02, z: sc.z + sc.nz * 0.5, r: GLOW.sconce, k: 0.14, c: GLOW.warm, clip: lampPoolClip(room) });
+    const room = P.rooms.find((/** @type {import('../types/housedraw.js').Room} */ r) => r.level === sc.level && roomAt(sc.x + sc.nx * 0.6, sc.z + sc.nz * 0.6) === r.id);
+    /** @type {import('../types/housedraw.js').GlowPool[]} */ (pools.get(zoneOfRoom(room))).push({ x: sc.x + sc.nx * 0.5, y: levelY(sc.level) + 0.02, z: sc.z + sc.nz * 0.5, r: GLOW.sconce, k: 0.14, c: GLOW.warm, clip: lampPoolClip(room) });
   }
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 });
   for (const [level, list] of pools) {
@@ -587,14 +587,14 @@ const NO_THINGS = freeze({
 // stairs, glass and level drawing, over its own rooms. A plan with `dressing` (the Old House) also gets
 // the garden, the hedge, the neighbours and the things she does there; any other plan brings its own
 // furniture, lamps and `things` (optional rows, houseplan.js) or has none.
-export function build(scene, { wind, gateEnds = [], plan: given = OLD_HOUSE_PLAN } = /** @type {any} */ ({})) {
+export function build(/** @type {THREE.Scene} */ scene, { wind, gateEnds = [], plan: given = OLD_HOUSE_PLAN } = /** @type {any} */ ({})) {
   const P = planOf(given);
   return withPlan(P, () => buildPlan(scene, P, { wind, gateEnds }));
 }
 
-function buildPlan(scene, P, { wind, gateEnds }) {
+function buildPlan(/** @type {THREE.Scene} */ scene, /** @type {ReturnType<typeof activePlan> & import('../types/housedraw.js').HousePlanExtra} */ P, /** @type {{ wind: import('../types/housedraw.js').Wind, gateEnds: import('../types/housedraw.js').GateEnd[] }} */ { wind, gateEnds }) {
   // gateEnds: the walk's gate ends; a house-town end makes the front door one that opens
-  const openDoor = gateEnds.some((e) => e.id === 'house-town');
+  const openDoor = gateEnds.some((/** @type {import('../types/housedraw.js').GateEnd} */ e) => e.id === 'house-town');
   const old = P === OLD_HOUSE_PLAN;
   const START_LEVEL = P.start ?? DEFAULT_START;
   const T = old ? {
@@ -652,7 +652,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
 
     // a wing room's floor and the brick under it are its zone's, drawn with it (its far box stands
     // from the lawn up, houseWingBox)
-    const withZone = (o, r) => {
+    const withZone = (/** @type {THREE.Object3D} */ o, /** @type {import('../types/housedraw.js').Room} */ r) => {
       if (r.zone && !P.shell) { // a plan with a fixed shell (the private edition's) keeps its floors and skirts always drawn
         o.userData.houseDetail = true;
         o.userData.houseLevel = r.zone;
@@ -679,8 +679,8 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       scene.add(m);
     }
 
-    P.lamps.forEach((l, i) => {
-      const room = P.rooms.find((r) => r.id === l.room);
+    P.lamps.forEach((/** @type {import('../types/housedraw.js').Lamp & { kind: string }} */ l, /** @type {number} */ i) => {
+      const room = P.rooms.find((/** @type {import('../types/housedraw.js').Room} */ r) => r.id === l.room);
       const g = lampGroup(l.kind, l.x, levelY(room.level), l.z, material);
       g.name = `houseLamp:${l.room}:${i}`;
       // its dusk pool stays in its room, cut at the walls' inner faces (render/dusk.js)
@@ -692,7 +692,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       }
       scene.add(g);
     });
-    const { parts, fading } = furnish(scene, material, START_LEVEL, plan.traversal);
+    const { parts, fading } = furnish(scene, material, START_LEVEL, plan.traversal); if (old) addDadShow(scene, 'tv', [25.4, levelY('cellar') + 0.95, -0.52, Math.PI], null, 'cellar'); // a little TV on the cellar's barrels
     // the front door's two leaves, each a pivot at its hinge (west, east), or null when shut for good
     const pivots = [...sectionMeshes.values()].map((m) => m.userData.doorPivot).filter(Boolean)
       .sort((a, b) => a.position.x - b.position.x);
@@ -733,7 +733,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
 
     const dress = P.dress ? P.dress(scene, { material, wind, plan: P, sections: plan.sections, sectionMeshes }) : null; // a plan's own dressing (its lawn, outside, roofs), run by house life
     const floor = P.stack ? houseFloorGround(P) : houseCameraGround(P); // the floors without the ledges, and the cellar's pit (a stacked plan's low floors walk out: no pit)
-    const said = old ? houseWords() : {};
+    const said = /** @type {Record<string, string>} */ (old ? houseWords() : {});
     const areaData = {
       name: old ? words().PLACE_WORDS.house : (P.name ?? P.id),
       ground: plan.ground,
@@ -744,11 +744,11 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       pois: [],
       collectibles: [],
       // the grandfather clock, the fireside, the round attic window (step 2, D13)
-      scenics: T.scenics.map((c) => ({ id: c.id, x: c.x, z: c.z, label: c.label ?? said[c.words] })),
+      scenics: T.scenics.map((/** @type {{ id: string, x: number, z: number, label?: string, words: string }} */ c) => ({ id: c.id, x: c.x, z: c.z, label: c.label ?? said[c.words] })),
       // mice in the pantry corner and the cellar, and nothing else: no people, no resident cat (U14, D10)
-      critterSpawns: T.mice.map(({ room, ...m }) => m), // eslint-disable-line no-unused-vars
+      critterSpawns: T.mice.map((/** @type {{ room: string, [k: string]: unknown }} */ { room, ...m }) => m), // eslint-disable-line no-unused-vars
       knockables: T.knockables, hides: T.hides, // on the perches' pieces (D4); the mice's cover, each in its mouse's room (D10)
-      yarnSpots: T.yarnSpots.map((s) => ({ x: s.x, z: s.z, where: said[s.words] })), // D14
+      yarnSpots: T.yarnSpots.map((/** @type {{ x: number, z: number, words: string }} */ s) => ({ x: s.x, z: s.z, where: said[s.words] })), // D14
       goalTypes: T.goalTypes, // D11
       mapShapes: T.mapShapes, // the floor plan (D12), without the wonder room and its stair until the kids' wardrobe has been opened (reveal)
       mapVersion: 0, jobFlags: { dog: { on: false, look: 0 } }, // place jobs (src/jobs/places/house.js): the job drives the old dog's head and eye. The minimap repaints its floor plan when this moves (ui/minimap.js)
@@ -757,7 +757,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
       puddles: [],
       rests: old ? HOUSE_WING_RESTS : freeze([]), // the sofa's seat and the four sunny slots: places to nap (rests.js)
       boxes: T.boxes, // the blanket fort and the laundry basket she can sit in (the `sits` goal)
-      perches: plan.perches.map((p) => ({ ...p })), // the knock-over pieces' tops (step 2, D4)
+      perches: plan.perches.map((/** @type {object} */ p) => ({ ...p })), // the knock-over pieces' tops (step 2, D4)
       tippables: [],
       groundBounce: HOUSE_GROUND_BOUNCE,
       skyDusk: HOUSE_SKY_DUSK,
@@ -785,7 +785,7 @@ function buildPlan(scene, P, { wind, gateEnds }) {
         // the kids' wardrobe the same way (`wardrobe: true` colliders; the wonder stair's mouth), the wonder room's parts, and what shows the secret on the corner map
         wardrobe: !wonder ? null : { group: wonder.wardrobe, shut: wardrobeColliders(false), open: wardrobeColliders(true, 'room'), stair: wardrobeColliders(true, 'stair') },
         wonder,
-        reveal: !wonder ? null : (open) => { areaData.mapShapes = houseMapShapes({ open }); areaData.mapVersion = (areaData.mapVersion ?? 0) + 1; },
+        reveal: !wonder ? null : (/** @type {boolean} */ open) => { areaData.mapShapes = houseMapShapes({ open }); areaData.mapVersion = (areaData.mapVersion ?? 0) + 1; },
         // the ground without the ledges: the level drawing reads the floor under her (step 2, D3)
         floor,
         // the six discoveries' spots (step 2, D6) and their moving parts: house life runs them
@@ -802,12 +802,12 @@ function buildPlan(scene, P, { wind, gateEnds }) {
     };
     // A walk picked up again finds her where she was (Review Focus 5): a spot she can stand
     // on is kept, a wardrobe top by the outer wall included; walk.js clears any other.
-    areaData.restSpot = (x, z) => (isWalkableAt(areaData, x, z) ? { x, z } : null);
+    /** @type {{ restSpot?: unknown }} */ (areaData).restSpot = (/** @type {number} */ x, /** @type {number} */ z) => (isWalkableAt(areaData, x, z) ? { x, z } : null);
     // every frame: the walls between the camera and the cat sink, and the levels are drawn for hers
     // and the six finds, and the yarn ball kept out of the walls (step 2, Task 6): the walk's
     // log, sound and ball, and its live colliders (the bookcase's row swaps there)
     // `now` is the clock the clock strikes by (the picture page pins it; the walk passes none)
-    areaData.life = ({ scene: lifeScene, reducedMotion, log, audio, toy, dusk, now, rain, mood, sun, fill, tier, holidayDecor, jobActive }) => createHouseLife(lifeScene, areaData.house, {
+    /** @type {{ life?: unknown }} */ (areaData).life = (/** @type {import('../types/housedraw.js').LifeArgs} */ { scene: lifeScene, reducedMotion, log, audio, toy, dusk, now, rain, mood, sun, fill, tier, holidayDecor, jobActive }) => createHouseLife(lifeScene, areaData.house, {
       reducedMotion, log, audio, toy, dusk, now, rain, mood, sun, fill, tier, holidayDecor, jobActive, jobFlags: areaData.jobFlags, colliders: areaData.colliders,
     });
     return areaData;

@@ -80,6 +80,7 @@ export function createHopErrand(/** @type {HopCtx} */ ctx) {
       return undefined;
     },
     reset() { group.visible = false; },
+    cue: () => ({ to: hoops[next], n: next }),
     dispose() {
       thick.dispose();
       thin.dispose();
