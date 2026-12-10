@@ -214,7 +214,16 @@ export function start(host) {
       away[who] = dist(p, PATCHES[who]) > AWAY_R ? away[who] + dt : 0;
       if (away[who] >= AWAY_S) bits |= STUB_OF[who];
     }
-    if (bits) { set(bits); if (cuesOn()) walk.audio?.chime?.(); } // (?cues=1: heard from where she waits)
+    if (!bits) return;
+    set(bits);
+    if (!cuesOn()) return;
+    walk.audio?.chime?.(); // (?cues=1: heard from where she waits, and a round burst where the wool changed)
+    for (const who of SUSPECTS) {
+      if (!(bits & STUB_OF[who])) continue;
+      const at = { x: PATCHES[who].x, y: host.ground.y(PATCHES[who].x, PATCHES[who].z) + 0.6, z: PATCHES[who].z };
+      session.fx?.burst?.(at, 0xffffff, 14);
+      session.fx?.burst?.(at, 0xff9fc8, 8);
+    }
   }
   function follows(/** @type {At} */ p) {
     if (has(FLAG.DRAG) && !has(FLAG.TRAIL) && dist(p, TRAIL_END) <= R.end) set(FLAG.TRAIL);

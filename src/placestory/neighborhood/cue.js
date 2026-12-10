@@ -49,7 +49,7 @@ function trapCue(st, lying, cat, say) {
   const stubs = lying.filter((id) => id.startsWith('stub-')).map(homeOf);
   const waiting = SUSPECTS.some((s) => !(f & STUB_OF[s]));
   if (!stubs.length || (waiting && stubs.every((p) => d2(p, cat) > 3))) return { key: 'away', goal: WAIT_AT, line: say.watching, beat: false };
-  return { key: 'stub', goal: nearest(stubs, cat), take: stubs };
+  return { key: 'stub', goal: nearest(stubs, cat), take: stubs, caller: nearest(stubs, cat) }; // (the new trail calls her back)
 }
 
 /**
