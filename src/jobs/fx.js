@@ -16,7 +16,7 @@ import { THREE } from './tools.js';
 /** @typedef {import('../types/jobs.js').JobKit} JobKit */
 /** @typedef {import('../types/jobs.js').JobStep} JobStep */
 /** @typedef {import('../types/jobs.js').StepHandle} StepHandle */
-import { callRings } from '../cuemarks.js';
+import { callRings } from '../cuesigns.js';
 import { CUE, cuesOn } from '../cues.js';
 import { stillMotion } from '../reducedmotion.js';
 

@@ -8,7 +8,8 @@
 //           a followed or hunted creature; the nearest unfound item; the one she gives what she found to.
 // A finished step changes the world: a burst of confetti where it was done, the character there waves, and a carried thing is drawn big enough to see.
 import { openStep } from '../cueladder.js';
-import { STAR_LIFT, burst, callRings, pawTrail, pillar, twinkle, widest } from '../cuemarks.js';
+import { STAR_LIFT, pawTrail, twinkle, widest } from '../cuemarks.js';
+import { burst, callRings, pillar } from '../cuesigns.js';
 
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
 /** @typedef {{ group?: { position: Pt, visible?: boolean }, call?: () => void, faceTo?: (p: Pt) => void }} Actor */

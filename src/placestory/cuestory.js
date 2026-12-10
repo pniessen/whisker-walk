@@ -13,7 +13,8 @@
 // A story kept in a world area (not placestory/list.js) hooks up through areacues.js.
 import { openStep } from '../cueladder.js';
 import { stillMotion } from '../reducedmotion.js';
-import { callRings, pawTrail, pillar, twinkle } from '../cuemarks.js';
+import { pawTrail, twinkle } from '../cuemarks.js';
+import { callRings, pillar } from '../cuesigns.js';
 import { Raycaster, Vector3 } from 'three';
 import { frameBeat } from '../cuebeat.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';

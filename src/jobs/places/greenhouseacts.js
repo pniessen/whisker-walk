@@ -11,7 +11,8 @@ import { registerEnding } from '../shared.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, buildCritter, litMaterial } from '../tools.js';
 import { bake, boxTris, freeProp } from './docksprops.js';
-import { burst, twinkle } from '../../cuemarks.js';
+import { twinkle } from '../../cuemarks.js';
+import { burst } from '../../cuesigns.js';
 import {
   ROOF, GARDENER_FROM, GARDENER_WAIT, GARDENER_END, GARDENER_DOOR, GARDENER_VIA, GARDENER_BACK, HALL_POINT, GARDENER_SPEED, LEAD_FAR, LEAD_NEAR, BIRD_PATH, BIRD_SCALE, HAT_SCALE, HAT_AT, LAND_VIEW, heightAt,
 } from './greenhousedata.js';

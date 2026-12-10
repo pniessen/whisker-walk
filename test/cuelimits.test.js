@@ -4,7 +4,8 @@ import './helpers/jobtools.js';
 import { describe, it, expect, afterEach } from 'vitest';
 import { PerspectiveCamera, Scene } from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
-import { twinkle, callRings, STARS, STAR_RANGE, RING_RANGE, STAR_SIZE, RING_FAINT } from '../src/cuemarks.js';
+import { twinkle, STARS, STAR_RANGE, RING_RANGE, STAR_SIZE, RING_FAINT } from '../src/cuemarks.js';
+import { callRings } from '../src/cuesigns.js';
 
 stubCanvasDocument();
 const realDocument = globalThis.document;

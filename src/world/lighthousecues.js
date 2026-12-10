@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { callRings } from '../cuemarks.js';
+import { callRings } from '../cuesigns.js';
 import { createCueSounds } from '../jobs/cuesound.js';
 import { KEEPER_DOOR } from './lighthouseplan.js';
 

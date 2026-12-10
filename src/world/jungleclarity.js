@@ -1,6 +1,7 @@
 // The Rain Supper's first step, seen from the way in (clarity pass, ?cues=1 only; ?cues=0 never loads this file): a gold Pillar over Mossy that stands out of the veranda roof
 // until she is greeted, and the Twinkle on the first mango while it is the one to fetch. Only marks: nothing here decides a step. The look is cuemarks.js's.
-import { STAR_RANGE, pillar, twinkle } from '../cuemarks.js';
+import { STAR_RANGE, twinkle } from '../cuemarks.js';
+import { pillar } from '../cuesigns.js';
 
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
 
