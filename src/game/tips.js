@@ -117,7 +117,8 @@ export function walkFacts(session, { player, state }, f = {}) {
     && dist(find.spot, cat) < TWINKLE_RANGE && ahead(cat, fwd, find.spot);
   f.room = !!session.net && (session.remotes?.list?.length ?? 0) > 0;
   f.stalking = !!player.stalking && player.speed > 0.3;
-  f.perched = !!session.perched;
+  const skating = !!session.fair?.hopOff; // on the skateboard (src/skate/) she is seated, but Space does not hop her down
+  f.perched = !!session.perched && !skating;
   f.camera = !!session.cameraMode;
   f.inWater = !!player.inWater;
   const held = /** @type {{ toy?: unknown, treat?: unknown, story?: unknown } | null | undefined} */ (session.carry?.mouth?.held);
@@ -139,7 +140,7 @@ export function walkFacts(session, { player, state }, f = {}) {
   f.idleOpen = busy ? 0 : session.idleTime ?? 0;
   f.challenge = session.clanFight?.uiShowing === 'challenge' && !!state.clanPick?.mine && session.areaId === state.clanPick.mine;
 
-  f.canJump = !f.perched && climbInReach(session, player, state);
+  f.canJump = !skating && !f.perched && climbInReach(session, player, state);
 
   f.critterNear = false;
   for (const c of session.critters?.list ?? []) {

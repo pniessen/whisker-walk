@@ -2,7 +2,7 @@
 
 **Revised 2026-12-10.** The first version (PR #690) recommended **not** building a world (drying racks as a fourth Docks job, rowing handed to the Lantern Canals). The owner then put the Fjord Harbour on the new-world build ladder, after Tulip Polder, and asked for the reviewer's objections to be answered. This version designs the world (the old option A). The old options B to D are in git history.
 
-Lane E7 (future world planning). Docs and mock-ups only: nothing in `src/`, `features/`, `test/` or `scripts/` changes. Source idea: `docs/research/2026-12-08-world-landmarks-pack.md:119`. Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session (file:line named), **[J]** my judgment, **(est.)** an estimate to be measured.
+Lane E7 (future world planning). Docs and mock-ups only: nothing in `src/`, `features/`, `test/` or `scripts/` changes. Source idea: `docs/research/2026-12-08-world-landmarks-pack.md:119`. Players: two children; gentle, no fail screen, no way to be stuck. Tags: **[E]** read in code or a doc this session (file:line named), **[J]** my judgment, **(est.)** an estimate to be measured.
 
 Pictures (flat shapes showing composition and sizes, not the game's renderer): `docs/superpowers/specs/img/fjord-harbour/` (listed in section 15).
 
@@ -266,7 +266,7 @@ Weights are builder-days (est.), about **15**; the research said 11 (`landmarks-
 9. **"Privacy and security."** No player text, no new storage in slices 1 and 2, no Supabase; the `oar` event carries no words.
 10. **"Did you verify the claims?"** Files named were read this session. **Not verified:** online two-cat rowing, chunk and triangle sizes, iPad 7 cost, whether rowing is fun, every real-world fact.
 11. **"Lantern Lake has two cats in a canoe first."** The strongest attack now. The research plans a two-seat canoe there (`2026-12-08-great-outdoors-stories-jobs.md:136`); its review cut it to the punt pattern with no steering and the two cats as an optional picture (`great-outdoors-adversarial-review.md:144`, `:166`), and the Lake is ahead on the ladder. **Answer:** the Lake's canoe is a way to an island; the fjord's boat is the toy itself (turns, rhythm, routes). If the Lake ships stroke-powered rowing for two first, the Fjord loses its headline and the owner should look again. **Still open:** a decision (D4).
-12. **"Turn-taking on a 9-year-old's patience."** One cat idle never stops the boat (0.4 to 1.2 m/s); holding the button needs no timing.
+12. **"Turn-taking on a young reader's patience."** One cat idle never stops the boat (0.4 to 1.2 m/s); holding the button needs no timing.
 13. **"Cramped between walls: camera and height."** The shelf path is 5 m with a lip; the narrows are 8 m wide. The camera inside the narrows is unproven; slice 1 pictures it.
 14. **"Salt water, cats and swimming."** The shore chain keeps swimmers in the shallows, so nobody is lost in deep water.
 

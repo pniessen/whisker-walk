@@ -17,6 +17,8 @@ export function marketCue(st, cat) {
     const at = want.length ? nearest(want) : neededStalls(st)[0] ? offerSpot(neededStalls(st)[0]) : BASKET;
     return { key, goal: at, caller: at };
   }
+  // his lunch is finished: the one thing he wants now is the little brush, so only it is marked (not the jug or the broom), and he calls her
+  if (st.flags & FLAG.LUNCH && !(st.flags & FLAG.BOARD_CHEESE) && placeOf(st, 'brush') === 'home') return { key, goal: offerSpot('cheese'), caller: offerSpot('cheese'), take: [HOMES.brush] };
   if (st.flags & FLAG.FITTED) {
     if (placeOf(st, 'flag') === 'home') return { key, goal: BALCONY, take: [BALCONY] };
     const lying = ITEMS.filter((id) => Object.hasOwn(HOMES, id) && placeOf(st, id) === 'home').map((id) => HOMES[/** @type {keyof typeof HOMES} */ (id)]);
