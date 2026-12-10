@@ -669,7 +669,7 @@ describe('createMinimap', () => {
   });
 });
 
-// ---- Folded from test/minimap.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/minimaptrees.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 const { buildMapLayer, createMinimap } = await import('../src/ui/minimap.js');
 const { build: buildWoods } = await import('../src/world/woods.js');

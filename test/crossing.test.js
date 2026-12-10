@@ -1356,7 +1356,7 @@ describe('walking on together', () => {
   });
 });
 
-// ---- Folded from test/crossing.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/crossinglock.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 // During the CROSS_END_MS "Off we go!" pause after a room's host confirms a
 // crossing, a click on the game canvas must not re-lock the pointer: the walk

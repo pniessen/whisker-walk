@@ -351,7 +351,7 @@ describe('the life notes a find, and plays its look', () => {
   });
 });
 
-// ---- Folded from test/lighthousefinds.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/lighthousewords.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 stubCanvasDocument();
 

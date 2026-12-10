@@ -557,7 +557,7 @@ describe('the words, the journal and the source rules', () => {
   });
 });
 
-// ---- Folded from test/reeflab.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/reefkitblending.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 // Soak finding 2026-11-28: the Reef hands its lazy stages a kit of three (reefparts.js T3); it lacked AdditiveBlending, so the Sealab show's glow materials were
 // built with `blending: undefined` and three logged "THREE.Material: parameter 'blending' has value of undefined." once per run.

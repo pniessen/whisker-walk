@@ -773,7 +773,7 @@ describe('REF-4: the Sealab dressing (glow pools, notes, bubbling jars)', () => 
   });
 });
 
-// ---- Folded from test/reef.contract.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/reefbubbles.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 const S = await import('../src/world/reefsela.js');
 const P = await import('../src/world/reefplan.js');

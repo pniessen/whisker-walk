@@ -11,6 +11,10 @@ import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
 import { inlineWalkParts } from './helpers/readsrc.js';
+import { setDadShow } from '../src/world/dadshow.js';
+
+// This file pins each place itself. "The Dad Show" signs (src/world/dadshow.js) are off here; their exact cost is pinned in the places' contracts.
+setDadShow(false);
 
 stubCanvasDocument();
 

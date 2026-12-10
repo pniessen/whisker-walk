@@ -1814,7 +1814,7 @@ describe('createStrayCats — homes (Gorge part 3, C8)', () => {
   });
 });
 
-// ---- Folded from test/straycats.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/catnames.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 const scene = { add() {}, remove() {} };
 const AREA = { bounds: { minX: -50, maxX: 50, minZ: -50, maxZ: 50 } };

@@ -974,7 +974,7 @@ describe('the cellar\'s lid', () => {
   });
 });
 
-// ---- Folded from test/housecamera.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/housewalls.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 const { SINK, makeView, segmentMeetsSection, segmentMeetsSlab, wantsDown, createWallSink, createCellarLid, blockers } = await import('../src/housewalls.js');
 const { HOUSE_CELLAR_LID } = await import('../src/world/houseplan.js');

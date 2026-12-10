@@ -2370,7 +2370,7 @@ describe('the dune edge', () => {
   });
 });
 
-// ---- Folded from test/builder.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/shrubs.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 // polish-pines2 Task 2: the default bush stops being one green faceted rock
 // and becomes a leafy shrub — small leaf clusters round a hidden core,

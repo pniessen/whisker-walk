@@ -1462,7 +1462,7 @@ describe('cat model: the cat reads from behind (polish 1a, Task 5)', () => {
   });
 });
 
-// ---- Folded from test/catmodel.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/tailplume.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 // polish-tails (2026-11-03), Task 1: long-furred cats get a plume tail. The
 // Persian's and Maine Coon's tails were thin smooth tapers (rat tails); a
@@ -1548,7 +1548,7 @@ describe('plume tails (polish-tails Task 1)', () => {
 });
 }
 
-// ---- Folded from test/catmodel.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/glasses.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 // polish-catlooks (2026-11-02), Task 3: glasses that read. Thick frames, a
 // faint tinted lens, a small white glint, fitted per head: forward on a cat,

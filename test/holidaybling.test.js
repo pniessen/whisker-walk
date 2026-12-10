@@ -119,7 +119,7 @@ const rows = JSON.parse(readFileSync(new URL('./fixtures/area-budgets.json', imp
 // 70,000 -> 72,000 (71,831 / 71,717 / 71,306; the Gorge to 72,100 for the Pine Highlands, 2026-12-06: 72,061; the Gorge was already 70,170 with its strings), the Seaside 34,900 -> 36,900 (36,735; 35,205
 // before), Snowville 47,400 -> 51,600 (51,407; its decor row was 49,900), the Reef 46,200 -> 46,700, the Moon 41,200 -> 41,400. Skill trials slice 2 (2026-12): the Seaside 36,900 -> 36,950 (36,942: the seal's rock, buoy and stepping stones) and the Farm 62,000 -> 62,300 (62,241: the paddock fence run's five posts and the egg's nest).
 // The Old House is held per level by test/housebudget.test.js; the whole build here only keeps the decor from growing unseen.
-const CEIL = { woods: 72000, pines: 72000, gorge: 72100, seaside: 36950, farm: 63050, snowville: 51600, reef: 46700, moon: 41400, house: 74000, den: 40000 };
+const CEIL = { woods: 72000, pines: 72000, gorge: 72130, /* GRG-3: +48 (cave-mouth light pools); measured 72124 */ seaside: 36950, farm: 63050, snowville: 51600, reef: 46700, moon: 41400, house: 74000, den: 40000 };
 
 describe('each spot on the built place', () => {
   for (const id of AREAS) {
@@ -154,7 +154,7 @@ describe('each spot on the built place', () => {
   }
 });
 
-// ---- Folded from test/holidaybling.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/holidayjudaica.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 // Christmas and Hanukkah side by side (lights-judaica): Winter Lights string palettes (warm and blue-white), menorahs in the Hanukkah
 // window only (the candles by nightOf), dreidels and gelt over the whole Winter Lights window, and the decor chunk still lazy.

@@ -329,7 +329,7 @@ describe('a family code in the gift box', () => {
   });
 });
 
-// ---- Folded from test/redeem.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/redeemcodes.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 // Returns a list of problem strings; empty means the table is fine.
 async function guardProblems(table, hash = hashCode) {

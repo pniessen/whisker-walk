@@ -1262,7 +1262,7 @@ describe('walking on through a border post', () => {
   }, WALK_MS);
 });
 
-// ---- Folded from test/walkon.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/newbest.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 const store = () => {
   const m = new Map();

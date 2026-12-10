@@ -3760,7 +3760,7 @@ describe('the Moonflower: a bonus story, behind ?teasel=1', () => {
   });
 });
 
-// ---- Folded from test/greenhouse.contract.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/greenhousegoals.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 stubCanvasDocument();
 

@@ -153,7 +153,32 @@ describe('holidays: the override', () => {
   it('ids', () => { expect(HOLIDAY_IDS).toEqual(['winter', 'christmas', 'hanukkah']); });
 });
 
-// ---- Folded from test/holidays.test.js (test diet step 5, docs/test-diet.md), whole. ----
+describe('holidays: a device clock the save cannot key (outside 2000 to 2099)', () => {
+  const odd = [d(1970, 1, 2), d(1999, 12, 10), d(2100, 12, 5), d(2100, 7, 4), d(2000, 1, 1)];
+  it('answers no window year and no holiday on', () => {
+    for (const t of odd) {
+      for (const id of HOLIDAY_IDS) {
+        expect(holidayYear(id, t, { override: NONE })).toBe(null);
+        expect(on(id, t)).toBe(false);
+        expect(shelf(id, t)).toBe(false);
+      }
+      expect(night(t)).toBe(0);
+    }
+  });
+  it('a pinned override still has no year to save under', () => {
+    expect(holidayYear('winter', d(1970, 1, 2), { override: { holiday: 'winter', night: null } })).toBe(null);
+    expect(holidayYear('winter', d(2026, 1, 2), { override: { holiday: 'winter', night: null } })).toBe(2026);
+  });
+  it('the New Year edges: 1 Jan 2000 is closed (its window began in 1999), 6 Jan 2100 is open (began in 2099)', () => {
+    expect(holidayYear('winter', d(2000, 1, 1), { override: NONE })).toBe(null);
+    expect(holidayYear('winter', d(2000, 12, 1), { override: NONE })).toBe(2000);
+    expect(holidayYear('winter', d(2100, 1, 6), { override: NONE })).toBe(2099);
+    expect(holidayYear('winter', d(2100, 1, 7), { override: NONE })).toBe(null);
+    expect(holidayYear('winter', d(2027, 1, 3), { override: NONE })).toBe(2026);
+  });
+});
+
+// ---- Folded from test/holidayseason.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 // The 2026 season edges on the device clock (H8): Winter Lights and Christmas open 1 Dec, Hanukkah's first night is Fri 4 Dec,
 // its eighth Sat 12 Dec, Christmas ends 26 Dec. Dates are the device's local calendar, so each edge is checked just after local

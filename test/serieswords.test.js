@@ -725,7 +725,7 @@ describe('everyday words: the tables, names, tags, lines and screens', () => {
   });
 });
 
-// ---- Folded from test/serieswords.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/clanwords.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 const { RANK_KEYS } = await import('../src/wordids.js');
 

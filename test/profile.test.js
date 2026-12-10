@@ -160,7 +160,7 @@ describe('the running profile', () => {
   });
 });
 
-// ---- Folded from test/profile.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/settingsadvanced.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 describe('Advanced settings seam', () => {
   it('the pad can focus a summary (it reaches the Advanced and game-maker folds)', () => {

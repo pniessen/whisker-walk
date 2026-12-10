@@ -778,7 +778,7 @@ describe('couch play M3: cat two\'s finds, in the chunk', () => {
   });
 });
 
-// ---- Folded from test/coopplay.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/coopframing.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 const { fitsAt, neededLevel, maxSeparation, catPoints, easeLevel, createHeading, SAFE_W, SAFE_H } = await import('../src/coop/framing.js');
 

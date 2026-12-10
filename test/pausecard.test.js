@@ -135,7 +135,7 @@ describe('the trimmed pause card (the owner, 2026-12-08)', () => {
   });
 });
 
-// ---- Folded from test/pausecard.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/pausestable.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 const { pauseCardHtml } = await import('../src/game/walkcards.js');
 

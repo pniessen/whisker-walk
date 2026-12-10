@@ -78,7 +78,7 @@ describe('the rank on the pause card', () => {
   });
 });
 
-// ---- Folded from test/phonehud.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/phonequarter.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 // Phone messages: no walking-screen message takes more than a quarter of the screen (390x844 upright, 844x390 on its side).
 // Layout is not available under Vitest, so each box's height is computed from the caps in src/ui/phonehud.css (lines x font x line height + padding + border),

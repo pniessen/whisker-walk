@@ -73,7 +73,7 @@ describe('every *words.js table, in both word sets', () => {
   });
 });
 
-// ---- Folded from test/allwords.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/freshcat.words.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 // The words of Start a fresh cat: every line is used, short enough to read one at a time, the same in both word sets,
 // and says nothing that belongs to the series. The two Settings buttons are plain words in the start-up door.

@@ -521,7 +521,7 @@ describe('world map: places whose card, price and unlock are unchanged', () => {
   });
 });
 
-// ---- Folded from test/worldmap.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/territories.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 // The territory map: her drawing as data and the model that says what each
 // place shows; the world map's SVG (Change place) draws it.

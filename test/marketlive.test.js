@@ -2171,7 +2171,7 @@ describe('the stallholders dress for their trade (people pass)', () => {
   });
 });
 
-// ---- Folded from test/marketlive.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/marketrules.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 const { MARKET, STALL_TIMES, MARKET_STALL_SALT, periodOf, stallOffsets, stallPhase, inWatchZone, isHidden, stallSees } = await import('../src/marketrules.js');
 const { TREAT_STALLS, STALLS, MARKET_HIDES, MARKET_KEEPOUT, stallById, fromStall } = await import('../src/world/marketplan.js');

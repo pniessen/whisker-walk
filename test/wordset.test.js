@@ -434,7 +434,7 @@ describe('the colony\'s own title is stored as a position, and old saves still l
   });
 });
 
-// ---- Folded from test/wordset.test.js (test diet step 5, docs/test-diet.md), whole. ----
+// ---- Folded from test/wordids.test.js (test diet step 5, docs/test-diet.md), whole. ----
 {
 const { SET_SHAPE, shapeProblem, RANK_KEYS, GROUP_KEY, SERIES_ON, SERIES_OFF } = await import('../src/wordids.js');
 
