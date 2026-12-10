@@ -23,7 +23,7 @@ export function walkMapOn(search = globalThis.location?.search ?? '', storage = 
 
 /**
  * The map's look: 'board' (the board-game style) or 'diorama' (today's, the default). ?mapstyle=board / ?mapstyle=diorama on the
- * address set it, remembered per device (settings.mapStyle); there is no Settings row for it yet.
+ * address set it, remembered per device (settings.mapStyle); Settings has a "Map style" row for it.
  * @param {string} [search] @param {WalkMapSettings} [settings]
  */
 export function walkMapStyle(search = globalThis.location?.search ?? '', settings = createSettings(safeStorage())) {
