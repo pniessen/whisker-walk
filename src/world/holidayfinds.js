@@ -37,6 +37,7 @@ const takenKey = (id) => `hf:${id}`;
 // The shared cap (calendar spec D6c): however many holidays are open on a day, a walk offers `cap` finds at most, taken from the open
 // holidays in turn (the shown one first). `open` is the holiday ids in that order; returns the id each find belongs to. With one open
 // holiday both finds are its own, with two one each, as the live Christmas and Hanukkah plan does. Winter Lights' snow-star is on top.
+/** @type {(open: readonly string[], cap?: number) => string[]} */
 export function shareFindCap(open, cap = FINDS_A_WALK) {
   const ids = [...new Set(open)].filter((id) => id !== 'winter');
   return ids.length ? Array.from({ length: cap }, (_, n) => ids[n % ids.length]) : [];

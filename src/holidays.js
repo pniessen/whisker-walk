@@ -74,6 +74,7 @@ export const OWN_DAY_FIXED = Object.freeze({
 /** @type {Readonly<Record<string, (y: number) => readonly number[]>>} */
 export const OWN_DAY_MOVING = Object.freeze({ hanukkah: (y) => hanukkahFirstNight(y).slice(1) });
 // Local midnight of the holiday's own day in calendar year `y`, or null when it has none (or is unknown).
+/** @type {(id: string, y: number, moving?: Readonly<Record<string, (y: number) => readonly number[]>>, fixed?: Readonly<Record<string, readonly number[]>>) => number | null} */
 export function holidayOwnDay(id, y, moving = OWN_DAY_MOVING, fixed = OWN_DAY_FIXED) {
   const row = Object.hasOwn(fixed, id) ? fixed[id] : Object.hasOwn(moving, id) ? moving[id](y) : null;
   return row ? at(y, row[0], row[1]) : null;
