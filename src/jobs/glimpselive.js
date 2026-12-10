@@ -27,7 +27,7 @@ html.tv #hud-job-caption { top: calc(var(--tv-s, 1) * 76px); font-size: calc(32p
 
 const FALLBACK_REACH = 6; // metres ahead of the camera for the starting look target
 
-export function createGlimpseLive(/** @type {{ camera: import('three').Camera, hudRoot?: HTMLElement, premise?: string, caption?: boolean, stops?: Parameters<typeof createGlimpse>[0], reduced?: boolean, session?: { glimpseHold?: boolean } | null, onDone?: (() => void) | null }} */ { camera, hudRoot, premise, caption: wantCaption = true, stops, reduced = false, session = null, onDone = null } = /** @type {{ camera: import('three').Camera }} */ ({})) {
+export function createGlimpseLive(/** @type {{ camera: import('three').Camera, hudRoot?: HTMLElement, premise?: string, caption?: boolean, stops?: Parameters<typeof createGlimpse>[0], reduced?: boolean, hold?: number, holdAt?: number, session?: { glimpseHold?: boolean } | null, onDone?: (() => void) | null }} */ { camera, hudRoot, premise, caption: wantCaption = true, stops, reduced = false, hold, holdAt, session = null, onDone = null } = /** @type {{ camera: import('three').Camera }} */ ({})) {
   const doc = hudRoot?.ownerDocument ?? globalThis.document;
   let finished = false;
   let alive = true;
@@ -40,8 +40,8 @@ export function createGlimpseLive(/** @type {{ camera: import('three').Camera, h
     const d = camera.getWorldDirection(camera.position.clone());
     if (d && Number.isFinite(d.x)) look = { x: p.x + d.x * FALLBACK_REACH, y: p.y + d.y * FALLBACK_REACH, z: p.z + d.z * FALLBACK_REACH };
   }
-  const path = createGlimpse(/** @type {NonNullable<typeof stops>} */ (stops), { reduced, from: { pos: { x: p.x, y: p.y, z: p.z }, look } });
-  const total = reduced ? 2.0 : 3.0;
+  const path = createGlimpse(/** @type {NonNullable<typeof stops>} */ (stops), { reduced, hold, holdAt, from: { pos: { x: p.x, y: p.y, z: p.z }, look } });
+  const total = path.span; // the drift and the hold on what it shows
 
   let caption = /** @type {HTMLElement | null} */ (null);
   // (caption: false is a step's own glance: the camera only)

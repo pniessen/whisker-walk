@@ -85,6 +85,19 @@ describe('the story cue engine', () => {
     expect(session.glimpseHold).toBe(false);
     eng.dispose();
   });
+  it('a camera beat holds 1.5 s on the goal after getting there', () => {
+    noCanvas();
+    const { host, session } = fakeHost();
+    host.walk = { camera: new PerspectiveCamera() };
+    const eng = createStoryCues(host);
+    const c = { key: 'a', goal: { x: 40, z: 0 } };
+    for (let i = 0; i < 50 && !session.glimpseHold; i++) eng.update(0.1, { x: 0, z: 0 }, c);
+    for (let i = 0; i < 44; i++) eng.afterCamera(0.1); // 3 s there, then 1.4 s of the hold
+    expect(session.glimpseHold).toBe(true);
+    for (let i = 0; i < 3; i++) eng.afterCamera(0.1);
+    expect(session.glimpseHold).toBe(false);
+    eng.dispose();
+  });
   it('the device\'s reduce-motion setting stills the pin and the Twinkle with the in-game switch off', () => {
     noCanvas();
     for (const os of [true, false]) {

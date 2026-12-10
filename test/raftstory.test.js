@@ -132,7 +132,9 @@ describe('The Driftwood Raft, slice 1, played through', () => {
     b.press('E — dig the sand away');
     expect(b.rec()).toEqual(record({ step: 1 }));
     expect(b.session.glimpseHold).toBe(true); // the look out to the sandbar
-    b.frames(4);
+    b.frames(5.5);
+    expect(b.session.glimpseHold).toBe(true); // it holds on the sandbar 3 s after getting there
+    b.frames(1);
     expect(b.session.glimpseHold).toBe(false);
     for (let i = 0; i < 3; i++) {
       carry(b, i);

@@ -41,6 +41,12 @@ describe('the glimpse: an ease to the day’s new thing', () => {
     expect(weightAt(0.4)).toBeGreaterThan(0);
     expect(weightAt(0.4)).toBeLessThan(1);
   });
+  it('holds the day’s new thing for 3 s, the ease there and back as quick as before (0.8 s each)', () => {
+    expect(GLIMPSE_S).toBeCloseTo(4.6, 5);
+    for (const t of [0.8, 2.3, 3.8]) expect(weightAt(t)).toBeCloseTo(1, 5);
+    expect(weightAt(0.7)).toBeLessThan(1);
+    expect(weightAt(3.9)).toBeLessThan(1);
+  });
   it('aims at the nest on days 0 to 3, a fledgling on 4, the family on 5, and nothing once it is over', () => {
     for (const no of [0, 1, 2, 3]) expect(glimpseMark(no)).toMatchObject({ x: P.NEST.x, z: P.NEST.z });
     expect(glimpseMark(4)).toMatchObject({ x: P.FLEDGE[0].from.x, z: P.FLEDGE[0].from.z });
