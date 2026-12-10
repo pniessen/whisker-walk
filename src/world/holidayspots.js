@@ -479,7 +479,7 @@ export const REEF_RIGS = Object.freeze({
 //   tables:   a small table the decor draws itself where the area has none ({ x, y, z, yaw, w, d, h }: y is the floor under it).
 // Benches: builder.bench (seat top 0.54, 1.6 wide, local +z the front). The Fairground's picnic tables (top 0.75, fairparts PICNIC),
 // the potting bench (top 0.85), the keeper's cottage window (cottage frame, sill top 7.1 on its south wall), the Old House's parlour side table
-// (top 0.62). test/holidayjudaica.test.js holds the lighthouse and the table spots to the area plans.
+// (top 0.62). test/holidaybling.test.js holds the lighthouse and the table spots to the area plans.
 export const HOLIDAY_EXTRAS = Object.freeze({
   lighthouse: Object.freeze({ menorahs: Object.freeze([{ x: -33, z: -7, yaw: 0, lx: -0.4, ly: 7.1, lz: 2.6, s: 0.85 }]) }),
   treehouse: Object.freeze({
