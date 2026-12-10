@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { functionLengths, overBaseline, check } from '../scripts/fnlength.mjs';
+import { functionLengths, overBaseline, check, isCounted }from '../scripts/fnlength.mjs';
 
 describe('function length ratchet', () => {
   it('measures declarations, arrows, methods and named callbacks, nested ones too', () => {
@@ -27,6 +27,13 @@ describe('function length ratchet', () => {
     expect(overBaseline({ 'f.js::a': 350 }, baseline)).toEqual([]);
     expect(overBaseline({ 'f.js::a': 401 }, baseline)).toHaveLength(1);
     expect(overBaseline({ 'f.js::b': 301 }, baseline)).toHaveLength(1);
+  });
+
+  it('counts the live world code but not the scenery builders', () => {
+    const live = ['moonroverlive', 'marketlife', 'greenhouseliving', 'marketsound', 'lighthousealive'];
+    for (const f of live) expect(isCounted(`src/world/${f}.js`), f).toBe(true);
+    expect(isCounted('src/game/walk.js')).toBe(true);
+    expect(isCounted('src/world/park.js')).toBe(false);
   });
 
   it('the tree has no function over the limit beyond the baseline', () => {
