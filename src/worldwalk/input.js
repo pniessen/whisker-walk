@@ -32,10 +32,10 @@ function handPush(/** @type {Set<string>} */ held, /** @type {{ x: number, z: nu
  */
 export function listenView(view, gestures, apply, canWheel) {
   const point = (/** @type {PointerEvent} */ ev) => { const r = view.getBoundingClientRect(); return { id: ev.pointerId, x: ev.clientX - r.left, y: ev.clientY - r.top, type: ev.pointerType, button: ev.button }; };
-  const onStop = (/** @type {Event} */ ev) => !!(/** @type {Element | null} */ (ev.target))?.closest?.('[data-wwm-stop]');
+  const onStop = (/** @type {Event} */ ev) => !!(/** @type {Element | null} */ (ev.target))?.closest?.('[data-wwm-stop], [data-wwm-region]');
   const capture = (/** @type {PointerEvent} */ ev) => { try { view.setPointerCapture?.(ev.pointerId); } catch { /* a nicety */ } };
   view.addEventListener('pointerdown', (ev) => {
-    if (onStop(ev) && gestures.mode === 'none') return; // a place's own button
+    if (onStop(ev) && gestures.mode === 'none') return; // a place's own button (or a region's chip)
     const p = point(ev);
     if (p.type === 'mouse' && p.button > 0) capture(ev);
     apply(gestures.down(p));
@@ -80,11 +80,10 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
         const g = scene.pick(it.tap.x, it.tap.y);
         if (g) go(tripToPoint(getModel(), walker.pos, g.x, g.z, TAP_SNAP));
       }
-      const now = getScene();
-      if (!now || listOpen()) continue;
-      if (it.pan) now.cam.panPx(it.pan.dx, it.pan.dy, view.clientHeight || 1);
-      if (it.zoom) now.cam.zoomBy(it.zoom, !it.smooth);
-      if (it.tilt) now.cam.tiltBy(it.tilt, !it.smooth);
+      if (!scene || listOpen()) continue;
+      if (it.pan) scene.cam.panPx(it.pan.dx, it.pan.dy, view.clientHeight || 1);
+      if (it.zoom) scene.cam.zoomBy(it.zoom, !it.smooth);
+      if (it.tilt) scene.cam.tiltBy(it.tilt, !it.smooth);
       redraw();
     }
   }

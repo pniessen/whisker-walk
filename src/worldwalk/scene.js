@@ -343,15 +343,15 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
   /** @type {import('./sceneapi.js').WorldSceneApi} */
   const world = {
     style, glowMat, cam,
-    add: (o) => { scene.add(o); },
-    remove: (o) => { scene.remove(o); },
+    add: (o) => void scene.add(o),
+    remove: (o) => void scene.remove(o),
     lights: { hemi, sun, get sky() { return /** @type {Color} */ (scene.background); }, seaMat: sea.material },
     parts: movers,
     partRest: (id) => { const at = rest.get(id); return at ? { x: at[0], y: at[1], z: at[2] } : null; },
     setCue: (on) => { cueOn = !!on; cue.visible = cueOn && !!cueAt; },
     anchorOf: (stopId) => { const s = placed.find((x) => x.id === stopId); return s ? { x: s.x, z: s.z, h: s.h, r: PLAZA_R } : null; },
     coast: style ? null : COAST,
-    playGate: (node) => { openGate(makeGate(node)); },
+    playGate: (node) => openGate(makeGate(node)),
   };
   return api;
 }

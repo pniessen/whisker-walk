@@ -7,14 +7,17 @@ import { createDaylight } from './daylight.js';
 import { createMemory } from './memory.js';
 import { createInvite } from './invite.js';
 import { createRegions } from './regions.js';
+import { createOpened } from './opened.js';
 import './life.css';
+
+/** The gate reveal: its own chunk, fetched only when there is a place to show (opened.js). */
+const loadReveal = () => import('../reveal.js');
 
 /** @param {import('../features.js').FeatureCtx} ctx */
 export function createLife(ctx) {
-  const all = composeFeatures([createMotion(ctx), createDaylight(ctx), createMemory(ctx), createInvite(ctx), createRegions(ctx)]);
+  const all = composeFeatures([createMotion(ctx), createDaylight(ctx), createMemory(ctx), createInvite(ctx), createRegions(ctx), createOpened(ctx, loadReveal)]);
   return {
     tick: all.tick, update: all.update, placed: all.placed, intents: all.intents, attach: all.attach, detach: all.detach, dispose: all.dispose,
-    /** The gate reveal: its own chunk, fetched only when there is a place to show. */
-    loadReveal: () => import('../reveal.js'),
+    loadReveal,
   };
 }
