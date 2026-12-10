@@ -17,8 +17,11 @@ import { burst, callRings, pawTrail, pillar, twinkle, widest } from '../cuemarks
 /** @typedef {{ kind: string, where: Pt & { r?: number }, items?: Pt[], itemAt?: Pt, item?: string, holding?: string, give?: { who: string }, fx?: string[], handoff: { at: Pt, actor?: { who?: string } }, beacon: { at: Pt, fx?: string[], beckon?: string, actor?: { who?: string } } }} Step */
 /** @typedef {{ actors: Map<string, Actor>, s?: { found: Set<number>, carry: number }, moverState?: Pt | null, moverActor?: Actor | null }} Handle */
 /** @typedef {{ session: { cat: { position: Pt }, findCard?: unknown, storyCard?: { isOpen?: () => boolean }, notice: unknown, cuePin?: unknown, cueAsk?: unknown, reducedMotion?: boolean, carry?: { mouth?: { held?: { id: string, kind?: string, job?: boolean } | null }, items?: { list?: Item[] } } }, cues: { play(name: string, at: unknown, o: object): unknown }, scene: SceneLike, groundY?: (x: number, z: number) => number, now(): number, cast?: { actors: Map<string, Actor> } }} Kit */
-// A card is up: the pause card (#overlay), a place story's card, or a find card.
-const cardUp = (/** @type {{ findCard?: unknown, storyCard?: { isOpen?: () => boolean } }} */ s) => !!s.findCard || !!s.storyCard?.isOpen?.() || !!(globalThis.document?.querySelector?.('#overlay:not(.hidden) .pause-card'));
+// A card is up: the pause card (#overlay), a place story's card, or a find card. The last two are flags, read every frame; the pause card is only on the page,
+// so the page is asked at most every CARD_LOOK seconds.
+const pageCard = () => !!(globalThis.document?.querySelector?.('#overlay:not(.hidden) .pause-card'));
+const storyOrFindUp = (/** @type {{ findCard?: unknown, storyCard?: { isOpen?: () => boolean } }} */ s) => !!s.findCard || !!s.storyCard?.isOpen?.();
+const CARD_LOOK = 0.25; // seconds
 const TRAIL_SECONDS = 10;
 const HEAD_SECONDS = 1.5;
 const NEAR_ITEM = 2.5; // metres past a step's zone at which the next step's item counts as lying "there"
@@ -33,49 +36,68 @@ export const TAKE_HERE = Object.freeze({ 'fair-juggler': 2, 'park-feathers': 2, 
 const flat = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const itemIdOf = (/** @type {Step} */ s) => (s.kind === 'carry' ? s.item : s.kind === 'reach' ? s.holding : undefined);
 
+// What stepTargets answers, with the points it writes into. A caller that asks every frame hands the same one back, so a frame makes no new objects.
+/** @typedef {{ take: Pt[], goal: Pt, phase: string, pool: Pt[], used: number, found: number, giving: boolean, search: string }} Targets */
+const newTargets = () => /** @type {Targets} */ ({ take: [], goal: { x: 0, z: 0 }, phase: '', pool: [], used: 0, found: 0, giving: false, search: '' });
+function point(/** @type {Targets} */ t, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) {
+  const p = (t.pool[t.used++] ??= { x: 0, y: 0, z: 0 });
+  p.x = x; p.y = y; p.z = z;
+  return p;
+}
+
 // A point with a height: its own, else the beacon's when that is the same spot (a shelf, a roof), else the ground.
-function raised(/** @type {Kit} */ k, /** @type {Step} */ step, /** @type {Pt} */ p) {
+function raised(/** @type {Targets} */ t, /** @type {Kit} */ k, /** @type {Step} */ step, /** @type {Pt} */ p) {
   const y = p.y ?? (flat(p, step.beacon.at) < 1.5 && (step.beacon.at.y ?? 0) > 1.5 ? step.beacon.at.y : undefined);
-  return { x: p.x, y: y ?? (k.groundY ? k.groundY(p.x, p.z) : 0), z: p.z };
+  return point(t, p.x, y ?? (k.groundY ? k.groundY(p.x, p.z) : 0), p.z);
+}
+function itemById(/** @type {Kit} */ k, /** @type {string | undefined} */ id) {
+  const list = k.session.carry?.items?.list;
+  if (list) for (let n = 0; n < list.length; n++) if (list[n].id === id) return list[n];
+  return null;
 }
 // Where a job item lies now (its drawing, once the world has it), else where the recipe puts it.
-function itemSpot(/** @type {Kit} */ k, /** @type {Step} */ step, /** @type {string | undefined} */ id) {
-  const it = k.session.carry?.items?.list?.find((i) => i.id === id);
+function itemSpot(/** @type {Targets} */ t, /** @type {Kit} */ k, /** @type {Step} */ step, /** @type {string | undefined} */ id) {
+  const it = itemById(k, id);
   const m = it?.mesh?.visible ? it.mesh.position : null;
-  return m ? { x: m.x, y: m.y, z: m.z } : raised(k, step, /** @type {Pt} */ (step.itemAt));
+  return m ? point(t, m.x, m.y, m.z) : raised(t, k, step, /** @type {Pt} */ (step.itemAt));
 }
 
 /**
  * What a step names this frame. -> { take: Pt[], goal: Pt, phase: string } (phase changes when the goal becomes a different thing).
+ * With `out` (an earlier answer) it is written over and returned; without, the answer is new.
  */
-export function stepTargets(/** @type {Kit} */ k, /** @type {{ id: string, steps: Step[] }} */ recipe, /** @type {number} */ i, /** @type {Handle | null} */ handle) {
+export function stepTargets(/** @type {Kit} */ k, /** @type {{ id: string, steps: Step[] }} */ recipe, /** @type {number} */ i, /** @type {Handle | null} */ handle, out = newTargets()) {
   const step = recipe.steps[i], next = recipe.steps[i + 1];
   const cat = k.session.cat.position, held = k.session.carry?.mouth?.held?.id ?? null;
-  const where = raised(k, step, step.where);
-  /** @type {Pt[]} */ let take = [];
-  let goal = /** @type {Pt} */ (where), phase = 'where';
+  const take = out.take;
+  take.length = 0; out.used = 0;
+  let goal = /** @type {Pt} */ (raised(out, k, step, step.where)), phase = 'where';
   const id = itemIdOf(step);
-  const mover = handle?.moverState ? { x: handle.moverState.x, y: handle.moverActor?.group?.position.y ?? (k.groundY?.(handle.moverState.x, handle.moverState.z) ?? 0), z: handle.moverState.z } : null;
+  const ms = handle?.moverState;
+  const mover = ms ? point(out, ms.x, handle?.moverActor?.group?.position.y ?? (k.groundY?.(ms.x, ms.z) ?? 0), ms.z) : null;
   if (step.kind === 'search') {
-    const found = handle?.s?.found;
-    take = (step.items ?? []).filter((_, n) => !found?.has(n)).map((p) => raised(k, step, p));
+    const found = handle?.s?.found, items = step.items;
+    if (items) for (let n = 0; n < items.length; n++) if (!found?.has(n)) take.push(raised(out, k, step, items[n]));
     const giver = step.give && (handle?.s?.carry ?? -1) >= 0 ? handle?.actors.get(step.give.who)?.group?.position : null;
-    if (giver) goal = { x: giver.x, y: giver.y, z: giver.z };
-    else if (take.length) goal = take.reduce((a, b) => (flat(cat, b) < flat(cat, a) ? b : a));
-    phase = `search${found?.size ?? 0}${giver ? 'give' : ''}`;
+    if (giver) goal = point(out, giver.x, /** @type {number} */ (giver.y), giver.z);
+    else if (take.length) { goal = take[0]; for (let n = 1; n < take.length; n++) if (flat(cat, take[n]) < flat(cat, goal)) goal = take[n]; }
+    const count = found?.size ?? 0;
+    if (!out.search || out.found !== count || out.giving !== !!giver) { out.found = count; out.giving = !!giver; out.search = `search${count}${giver ? 'give' : ''}`; }
+    phase = out.search;
   } else if (id && step.itemAt && held !== id) {
-    goal = itemSpot(k, step, id); take = [goal]; phase = 'item';
+    goal = itemSpot(out, k, step, id); take.push(goal); phase = 'item';
   } else if (step.kind === 'hunt' || step.kind === 'follow') {
     if (mover) { goal = mover; phase = 'mover'; }
-    if (step.kind === 'hunt') take = [goal];
+    if (step.kind === 'hunt') take.push(goal);
   } else if (!id && next) {
     const near = next.itemAt && itemIdOf(next) && flat(next.itemAt, step.where) <= (step.where.r ?? 0) + NEAR_ITEM;
-    if (near) take = [itemSpot(k, next, itemIdOf(next))];
-    else if (step.kind === 'listen' && next.kind === 'search') take = (next.items ?? []).map((p) => raised(k, next, p));
-    else if (step.kind === 'listen' && next.kind === 'hunt') take = [raised(k, next, next.beacon.at)];
+    if (near) take.push(itemSpot(out, k, next, itemIdOf(next)));
+    else if (step.kind === 'listen' && next.kind === 'search') { const items = next.items; if (items) for (let n = 0; n < items.length; n++) take.push(raised(out, k, next, items[n])); }
+    else if (step.kind === 'listen' && next.kind === 'hunt') take.push(raised(out, k, next, next.beacon.at));
   }
-  if (TAKE_HERE[/** @type {keyof typeof TAKE_HERE} */ (recipe.id)] === i) take = [raised(k, step, step.beacon.at)];
-  return { take, goal, phase };
+  if (TAKE_HERE[/** @type {keyof typeof TAKE_HERE} */ (recipe.id)] === i) { take.length = 0; take.push(raised(out, k, step, step.beacon.at)); }
+  out.goal = goal; out.phase = phase;
+  return out;
 }
 
 // Who is calling her in this step: -> the actor, or null.
@@ -107,12 +129,18 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
   let kit = /** @type {Kit | null} */ (null);
   const celebrate = (/** @type {Pt} */ at) => { const b = burst(at, { reduced }); scene.add(b.obj); bursts.push(b); };
 
+  let pageUp = false, lookIn = 0; // the last answer from the page, and the seconds it still stands
+  const cardUp = (/** @type {Kit['session']} */ s, /** @type {number} */ dt) => {
+    if ((lookIn -= dt) <= 0) { lookIn = CARD_LOOK; pageUp = pageCard(); }
+    return storyOrFindUp(s) || pageUp;
+  };
+
   const unboost = () => { boosted?.mesh.scale.setScalar(boosted.base); boosted = null; };
   // What she carries for the job is drawn big enough to show from behind. Called after the step's effects have run: a lying item may be drawn larger
   // ('big'), and its own size is only back once that effect has seen it in her mouth.
   function showHeld() {
     const held = kit?.session.carry?.mouth?.held;
-    const it = held?.job && !ALIVE.has(held.kind ?? '') ? kit?.session.carry?.items?.list?.find((x) => x.id === held.id) : null;
+    const it = kit && held?.job && !ALIVE.has(held.kind ?? '') ? itemById(kit, held.id) : null;
     const mesh = it?.holder ? it.mesh : null;
     if (boosted && boosted.mesh !== mesh) unboost();
     if (!mesh) return;
@@ -133,12 +161,14 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
     const rings = hasRings(step) ? null : callRings(() => { const g = caller()?.group; return g && g.visible !== false ? g.position : null; }, { reduced });
     if (rings) k.scene.add(rings.obj);
     const dropTrail = () => { trail?.dispose(); trail = null; };
+    const ev = { event: false, paused: false }; // what h.update is told each frame
     const drawTakes = (/** @type {number} */ dt) => {
-      now.take.forEach((p, n) => {
+      for (let n = 0; n < now.take.length; n++) {
+        const p = now.take[n];
         if (!stars[n]) { stars[n] = twinkle(p, { reduced }); k.scene.add(stars[n].obj); }
         stars[n].obj.position.set(p.x, (p.y ?? 0) + 0.9, p.z);
         stars[n].update(dt);
-      });
+      }
       while (stars.length > now.take.length) stars.pop()?.dispose();
     };
     drawTakes(0);
@@ -173,12 +203,14 @@ export function createCueJob(/** @type {{ scene: SceneLike, reduced?: boolean }}
       get phase() { return now.phase; },
       update(/** @type {number} */ dt, /** @type {Pt} */ cat, /** @type {boolean} */ paused) {
         const was = now.phase;
-        now = stepTargets(k, recipe, i, handle);
+        stepTargets(k, recipe, i, handle, now);
         const event = was !== now.phase;
         // an item found in a search step: that is a finished thing too
         if (event && step.kind === 'search') celebrate({ x: cat.x, y: cat.y ?? 0, z: cat.z });
         if (event) h.setTarget(now.goal); else h.moveTarget(now.goal);
-        h.update(dt, cat, { event, paused: paused || cardUp(k.session) }); // the clock also waits while a card is read
+        ev.event = event;
+        ev.paused = cardUp(k.session, dt) || paused; // the clock also waits while a card is read
+        h.update(dt, cat, ev);
         drawTakes(dt);
         rings?.update(dt);
         col?.obj.position.set(now.goal.x, now.goal.y ?? 0, now.goal.z);

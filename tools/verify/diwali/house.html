@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diwali: the Old House mock-up (flat)</title>
+<!-- Diwali design D5 and D10 (docs/superpowers/specs/2026-12-10-diwali-design.md): the Old House front, lamps lit one by one. Flat SVG sketch. -->
+<style>
+html, body { margin: 0; height: 100%; background: #1d1430; color: #fff3d6; font: 15px/1.4 system-ui, sans-serif; }
+.wrap { display: flex; flex-direction: column; height: 100%; }
+svg { flex: 1; min-height: 0; width: 100%; display: block; }
+.note { padding: 10px 16px 14px; background: #150e22; font-size: 13px; color: #e9d9c0; }
+.note b { color: #ffd27a; }
+</style></head>
+<body><div class="wrap"><svg id="s" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet" aria-label="The Old House in Diwali week"></svg>
+<div class="note"><b>The Old House, Diwali week (mock-up).</b> A row of lamps on the steps and the two windowsills, a rangoli at the door, the house's existing string re-coloured.
+The strip below the house shows the one-time lighting, left to right, about one lamp every 0.3 s; after that nothing moves. With reduced motion all are lit at once.</div></div>
+<script type="module">
+import { C, DEFS, diya, rangoli, lights, cat, ready } from './common.js';
+let s = DEFS;
+s += '<rect width="800" height="600" fill="#2a1d3e"/>';
+for (let i = 0; i < 30; i++) s += `<circle cx="${(i * 137) % 800}" cy="${(i * 53) % 160}" r="1.2" fill="#fff3d6" opacity=".6"/>`;
+s += '<rect y="370" width="800" height="230" fill="#3d4a33"/><rect x="300" y="370" width="200" height="230" fill="#6b625a"/>';
+// the house: walls, roof, door, windows
+s += '<rect x="170" y="150" width="460" height="220" fill="#8b5a44"/><path d="M150 155 L400 50 L650 155 Z" fill="#4a3a40"/>';
+s += lights(160, 152, 400, 56, 12, -2) + lights(400, 56, 640, 152, 12, -2);
+s += '<rect x="365" y="235" width="70" height="135" fill="#4a2c22"/><circle cx="425" cy="305" r="3" fill="' + C.gold + '"/>';
+const win = (x) => `<rect x="${x}" y="200" width="90" height="70" fill="#ffd98a" opacity=".85"/><path d="M${x + 45} 200 v70 M${x} 235 h90" stroke="#4a2c22" stroke-width="4"/><rect x="${x - 8}" y="270" width="106" height="8" fill="#d8c6a8"/>`;
+s += win(220) + win(490);
+for (let i = 0; i < 5; i++) s += diya(226 + i * 19, 268, 0.9) + diya(496 + i * 19, 268, 0.9);
+// steps with a lamp at each end of each step
+for (let j = 0; j < 3; j++) { const y = 372 + j * 16, w = 110 + j * 30; s += `<rect x="${400 - w / 2}" y="${y}" width="${w}" height="16" fill="#a39686"/>`; s += diya(400 - w / 2 + 10, y + 2, 0.9) + diya(400 + w / 2 - 22, y + 2, 0.9); }
+s += rangoli(400, 470, 70, 0.42);
+s += cat(560, 480, 1.4);
+// the one-time lighting strip
+s += '<rect x="40" y="520" width="720" height="70" rx="10" fill="#150e22" opacity=".9"/>';
+const frames = 5;
+for (let f = 0; f < frames; f++) {
+  const x0 = 60 + f * 142;
+  s += `<text x="${x0}" y="538" fill="#e9d9c0" font-size="11" font-family="system-ui">${(f * 0.3).toFixed(1)} s</text>`;
+  for (let i = 0; i < 5; i++) s += diya(x0 + 8 + i * 22, 568, 0.8, { lit: i < f + 1 });
+}
+const svgEl = document.getElementById('s');
+svgEl.innerHTML = s;
+// On a phone, the house front and its steps fill the width (the lighting strip is the desktop picture's).
+if (innerWidth < 600) svgEl.setAttribute('viewBox', '150 40 500 470');
+ready();
+</script></body></html>
