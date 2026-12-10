@@ -84,6 +84,23 @@ describe('the story cue engine', () => {
     expect(session.glimpseHold).toBe(false);
     eng.dispose();
   });
+  it('the device\'s reduce-motion setting stills the pin and the Twinkle with the in-game switch off', () => {
+    noCanvas();
+    for (const os of [true, false]) {
+      globalThis.matchMedia = (q) => ({ matches: os && q === '(prefers-reduced-motion: reduce)' });
+      const { host, session, scene } = fakeHost();
+      host.reducedMotion = false;
+      const eng = createStoryCues(host);
+      const c = { key: 'a', goal: { x: 40, z: 0 }, take: [{ x: 5, z: 5 }] };
+      eng.update(0.1, { x: 0, z: 0 }, c);
+      const star = scene.getObjectByName('cue:twinkle'), s0 = star.scale.x;
+      eng.update(0.4, { x: 0, z: 0 }, c);
+      expect(session.cuePin.still).toBe(os);
+      expect(star.scale.x === s0).toBe(os);
+      eng.dispose();
+    }
+    delete globalThis.matchMedia;
+  });
   it('the Pillar comes by itself after 20 s without progress', () => {
     const { host, scene } = fakeHost();
     const eng = createStoryCues(host);
