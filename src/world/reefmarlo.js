@@ -269,7 +269,7 @@ export function createMarlo(ctx) {
     commit(r.reef);
     goalCur = null;
     if (r.effect === 'parade' && !(progression?.state?.reef?.lab & 7)) hatchHintAt = clock + HATCH_AFTER; // a Sealab not yet begun
-    const page = PAGE_OF_EFFECT[r.effect];
+    const page = r.effect ? PAGE_OF_EFFECT[r.effect] : undefined;
     if (page) { try { progression?.recordSighting?.(page); } catch { /* a stand-in save */ } } // the journal's activity pages (ids in src/reefpages.js)
     return r.effect;
   }
