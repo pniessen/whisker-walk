@@ -100,6 +100,7 @@ import { BUS, ROOFS_SLEEPERS } from './world/roofsplan.js';
 import { createRoofsBirds } from './world/roofsbirds.js';
 import { GUIDE } from './world/roofsflock.js';
 import { WASH, createRoofsSmoke } from './world/roofsair.js';
+import { setLights } from './world/roofslights.js';
 import { createRoofsMoments } from './world/roofsmoments.js';
 import { createRoofsSound } from './world/roofssound.js';
 import { createRoofsSkyDress } from './world/roofssky.js';
@@ -272,7 +273,11 @@ export function createRoofsLife(area) {
       damp.geometry.dispose();
       damp.material.dispose();
     }
+    // The string lights between the aerials (world/roofslights.js): lit by the windows' own evening; no shimmer under reduced motion, wires only on a low tier.
+    const strings = area.stringLights ?? null;
+    const lowTier = tier?.name === 'low' || tier?.shadows === false;
     function wind() {
+      if (strings) setLights(strings, { evening: eveningAt(walk), walk, still: reducedMotion || lowTier, wiresOnly: lowTier });
       if (flick) {
         flick.uFlickT.value = walk;
         flick.uFlickAmp.value = flickAmp;
