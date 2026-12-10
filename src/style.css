@@ -1245,15 +1245,14 @@ body.touch-mode .chat-tray {
 /* A tablet held upright: 18% would land on the goals and the skill badge row under them. */
 @media (min-width: 600px) and (min-height: 700px) and (orientation: portrait) { .skill-unlock { top: max(18%, 232px); } }
 @media (max-width: 480px) {
-  /* Browser-verified on a 375px viewport: at 12% the card landed on top of
-     the .hud-goals list in the top-left. Drop it clear of the whole HUD
-     header, and tighten the kicker so "NEW ABILITY UNLOCKED" stops wrapping
-     to two lines at this width. */
-  .skill-unlock { top: 26%; }
-  .skill-unlock-inner { padding: 12px 18px; }
-  .skill-unlock-kicker { font-size: 0.64rem; letter-spacing: 0.1em; }
-  .skill-unlock-name { font-size: 1.2rem; }
-  .skill-unlock-effect { font-size: 0.82rem; }
+  /* Browser-verified on a 375px viewport: at 12% the card landed on top of the .hud-goals list in the top-left, so it sits clear of the HUD header.
+     Playtester: messages take a quarter of the screen. The card is one short paragraph (the name, then what it does); the kicker and the feat stay
+     out (the toast says the same words), text stays 14 px, the effect may wrap and is never cut. */
+  .skill-unlock { top: 26%; left: 4px; right: 4px; transform: none; display: flex; justify-content: center; }
+  .skill-unlock-inner { padding: 2px 5px; border-width: 1px; border-radius: 10px; box-shadow: none; font-size: 14px; line-height: 1.15; max-width: 100%; }
+  .skill-unlock-kicker, .skill-unlock-feat { display: none; }
+  .skill-unlock-name, .skill-unlock-effect { display: inline; margin: 0; font-size: 14px; }
+  .skill-unlock-name .paw { font-size: 14px; line-height: 1; vertical-align: top; }
 }
 
 /* --- v21 Colony tab. One bar per cat: .colony-bar reuses the .skill-bar look
