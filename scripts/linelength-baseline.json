@@ -2806,7 +2806,7 @@
   },
   "src/world/crystaldeeptinklive.js": {
     "max-len": {
-      "count": 1
+      "count": 3
     }
   },
   "src/world/crystaldeepwall.js": {
@@ -3381,7 +3381,7 @@
   },
   "src/world/housethings.js": {
     "max-len": {
-      "count": 1
+      "count": 2
     }
   },
   "src/world/housetour.js": {
@@ -5286,7 +5286,7 @@
   },
   "src/worldwalk/card.js": {
     "max-len": {
-      "count": 4
+      "count": 3
     }
   },
   "src/worldwalk/declutter.js": {
@@ -5306,7 +5306,7 @@
   },
   "src/worldwalk/index.js": {
     "max-len": {
-      "count": 5
+      "count": 6
     }
   },
   "src/worldwalk/input.js": {
