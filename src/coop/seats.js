@@ -24,6 +24,7 @@ export async function loadSeat(/** @type {string} */ areaId, /** @type {import('
     release(/** @type {import('three').Object3D | null | undefined} */ body, /** @type {import('../types/coop.js').SeatPlayer | null | undefined} */ player) { for (const x of seats) x.release(body, player); },
     get riding() { return seats.some((x) => !!x.riding?.()); },
     press: (/** @type {string} */ action) => seats.some((x) => !!x.press?.(action)),
+    get onBoard() { return seats.some((x) => !!x.onBoard); },
     get stance() { return seats.map((x) => x.stance).find(Boolean) ?? null; },
     get over() { return seats.some((x) => !!x.over); },
     get leaping() { return seats.some((x) => !!(/** @type {{ leaping?: boolean }} */ (x).leaping)); }, // in the air onto or off a seat (game/rideleap.js)

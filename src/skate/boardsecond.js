@@ -105,7 +105,7 @@ export function createSecondRider(/** @type {SecondHost} */ host, /** @type {Sha
     const { body, player } = /** @type {NonNullable<typeof who>} */ (who);
     const walk = /** @type {{ fight?: unknown, chasing?: unknown, freezeTime?: number, walkingOn?: unknown, traversal?: { busy?: boolean } | null, fx?: { burst(at: unknown, colour: number, n: number): void } | null } | null} */ (/** @type {unknown} */ (host.session()));
     if (Math.hypot(body.position.x - placed.x, body.position.z - placed.z) > MOVED) { getOff({ moved: true }); return; }
-    if (walk?.chasing || (walk?.freezeTime ?? 0) > 0 || walk?.traversal?.busy || walk?.walkingOn) { getOff({ now: true }); return; }
+    if (walk?.fight || walk?.chasing || (walk?.freezeTime ?? 0) > 0 || walk?.traversal?.busy || walk?.walkingOn) { getOff({ now: true }); return; }
     const was = /** @type {NonNullable<typeof state>} */ (state);
     let input = boardInput(player, was.heading);
     if (pressed) { input = { ...input, [pressed]: true }; pressed = null; }
