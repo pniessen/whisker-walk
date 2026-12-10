@@ -23,17 +23,18 @@ import { reefY } from './reefplan.js';
 
 export const PEARL_ID = 'pearlcollar';
 export const PAY_SEQ = Object.freeze({ pearl: 2.6 }); // seconds after the pay moment the pearl's line shows
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** @typedef {{ x: number, y?: number, z: number }} CatPos */
+const dist = (/** @type {CatPos} */ a, /** @type {CatPos} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const _glow = new THREE.Color();
 
 const haloTexture = () => radialTexture('rgba(255,255,255,.55)', 0.3);
 
 // A lantern's light: an open column of colour that fades out towards its top (so it reads from across the garden) and a flat ring of the same colour on the
 // sea floor, ONE merged additive mesh each (no caster, no light). Vertex colours carry the fade; the material's opacity is the strength.
-function makeBeacon(hex, baseY) {
+function makeBeacon(/** @type {number} */ hex, /** @type {number} */ baseY) {
   const L = W.LANTERN_LOOK;
   const c = new THREE.Color(hex);
-  const col = (g, f) => { const n = g.attributes.position.count; const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const k = f(g.attributes.position.getY(i)); a[i * 3] = c.r * k; a[i * 3 + 1] = c.g * k; a[i * 3 + 2] = c.b * k; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const col = (/** @type {THREE.BufferGeometry} */ g, /** @type {(y: number) => number} */ f) => { const n = g.attributes.position.count; const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const k = f(g.attributes.position.getY(i)); a[i * 3] = c.r * k; a[i * 3 + 1] = c.g * k; a[i * 3 + 2] = c.b * k; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const column = col(new THREE.CylinderGeometry(0.7, 1.15, L.column, 10, 1, true).translate(0, L.column / 2, 0), (y) => Math.max(0, 1 - y / L.column) ** 1.4 * 0.7);
   const ring = col(new THREE.RingGeometry(L.ringIn, L.ringOut, 18).rotateX(-Math.PI / 2).translate(0, 0.07, 0), (y) => (y >= 0 ? 0.3 : 0)); // additive on pale sand: a full-strength ring added up to flat white, so it is a tint (0.3) that keeps the sand's grain
   const m = new THREE.Mesh(mergeGeometries([column.toNonIndexed(), ring.toNonIndexed()]), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true }));
@@ -45,7 +46,7 @@ function makeBeacon(hex, baseY) {
 }
 
 // ---- the parade's three kinds of creature (each one small merged mesh; the shoal one InstancedMesh) -----------------------------------------------
-function makeManta(mat) {
+function makeManta(/** @type {THREE.Material} */ mat) {
   const g = new THREE.Group();
   g.name = 'reef:manta';
   const body = new THREE.SphereGeometry(0.9, 8, 5); body.scale(1.1, 0.22, 1.5); // a flat diamond of a body
@@ -56,7 +57,7 @@ function makeManta(mat) {
   const main = new THREE.Mesh(mergeGeometries(parts), mat);
   main.name = 'reef:manta:body';
   // a wing: a swept, drooping strip of three spans out to a pointed tip, dark above and pale below (leading edge ahead, trailing edge behind; tips curl down)
-  const wing = (sx) => {
+  const wing = (/** @type {number} */ sx) => {
     const cols = [[0, 0.9, -0.9, 0], [1.1, 0.75, -0.75, -0.05], [2.1, 0.3, -0.62, -0.2]]; // [span, leading z, trailing z, droop]
     const tip = [3.1, -0.5, -0.5, -0.42];
     const v = []; const idx = []; const col = [];
@@ -66,8 +67,8 @@ function makeManta(mat) {
     cols.forEach(([x, zl, zt, y]) => { v.push(sx * x, y, zl, sx * x, y, zt); });
     v.push(sx * tip[0], tip[3], tip[1]);
     const up = [0, 1, 2, 3, 4, 5, 6]; const dn = up.map((i) => i + 7);
-    const tris = (L, flip) => {
-      const q = (a, b2, c, d) => (flip ? [a, c, b2, a, d, c] : [a, b2, c, a, c, d]);
+    const tris = (/** @type {number[]} */ L, /** @type {boolean} */ flip) => {
+      const q = (/** @type {number} */ a, /** @type {number} */ b2, /** @type {number} */ c, /** @type {number} */ d) => (flip ? [a, c, b2, a, d, c] : [a, b2, c, a, c, d]);
       return [...q(L[0], L[1], L[3], L[2]), ...q(L[2], L[3], L[5], L[4]), ...(flip ? [L[4], L[6], L[5]] : [L[4], L[5], L[6]])];
     };
     const f = sx > 0;
@@ -90,7 +91,7 @@ function makeManta(mat) {
   return g;
 }
 
-function makeTurtle(mat) {
+function makeTurtle(/** @type {THREE.Material} */ mat) {
   const parts = [];
   const shell = new THREE.SphereGeometry(0.55, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2); shell.scale(1.2, 0.8, 1.45); parts.push(K.paint(shell, 0x5a8f4a));
   const plate = new THREE.SphereGeometry(0.42, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2); plate.scale(1.1, 0.85, 1.35); plate.translate(0, 0.08, 0); parts.push(K.paint(plate, 0x8fbf6a));
@@ -106,9 +107,9 @@ function makeTurtle(mat) {
   return m;
 }
 
-function makeShoal(mat, n) {
+function makeShoal(/** @type {THREE.Material} */ mat, /** @type {number} */ n) {
   const body = new THREE.ConeGeometry(0.11, 0.42, 5); body.rotateX(Math.PI / 2); // nose along +z
-  const lobe = (sy) => { const g = new THREE.ConeGeometry(0.05, 0.2, 3); g.rotateX(-Math.PI / 2); g.rotateX(sy * 0.5); g.translate(0, sy * 0.05, -0.3); return K.paint(g, 0xdddddd); }; // a forked tail
+  const lobe = (/** @type {number} */ sy) => { const g = new THREE.ConeGeometry(0.05, 0.2, 3); g.rotateX(-Math.PI / 2); g.rotateX(sy * 0.5); g.translate(0, sy * 0.05, -0.3); return K.paint(g, 0xdddddd); }; // a forked tail
   const geo = mergeGeometries([K.paint(body, 0xffffff), lobe(1), lobe(-1)]);
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.name = 'reef:shoal';
@@ -123,6 +124,7 @@ function makeShoal(mat, n) {
 
 // createHousewarming(ctx) -> { update, start, credit, paradeOn, state, dispose }
 // ctx: { scene, marlo (world/reefmarlo.js's), progression, log, audio, tier, reducedMotion, send (optional: tells the room a parade began), jobHooks (a place job's: see reefstorylife.js) }
+/** @param {{ scene: THREE.Object3D, marlo: ReturnType<typeof import('./reefmarlo.js').createMarlo>, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, log?: import('../types/save').DiscoveryLog | null, audio?: { chime?: () => void } | null, tier?: import('../types/walkdeps.js').WalkTier | null, reducedMotion?: boolean, send?: (ev: { kind: 'parade', elapsed: number }) => void, jobHooks?: { lanterns?: (number | null)[] | null } | null }} ctx */
 export function createHousewarming(ctx) {
   const { scene, marlo, reducedMotion = false } = ctx;
   const jobLights = ctx.jobHooks?.lanterns ?? null; // a place job's own say on which lantern corals are lit (0..1; null: the story's)
@@ -139,7 +141,7 @@ export function createHousewarming(ctx) {
   let flash = 0; // the pay moment's brightening
   let nudgeAt = -100; // when a coral touched out of order last flickered
   let nudged = -1; // which coral flickered
-  const later = [];
+  const later = /** @type {{ at: number, fn: () => void }[]} */ ([]);
 
   // the lantern orbs and their halos
   const halo = haloTexture();
@@ -190,7 +192,7 @@ export function createHousewarming(ctx) {
     const effect = marlo.credit({ kind: 'parade' });
     if (effect === 'parade') { audio?.chime?.(); giveStoryRewards(); }
   }
-  function touchLantern(i) {
+  function touchLantern(/** @type {number} */ i) {
     const was = litNow();
     const now = M.lanternTouch(was, i);
     if (now === was) return;
@@ -213,7 +215,7 @@ export function createHousewarming(ctx) {
   }
 
   let primed = false; let lastPlace = 0;
-  function placeLanterns(t, catPos, k) {
+  function placeLanterns(/** @type {number} */ t, /** @type {CatPos | null} */ catPos, /** @type {number} */ k) {
     const r = rec();
     const popDt = Math.min(0.25, Math.max(0, clock - lastPlace)); lastPlace = clock;
     const g = paradeAt(k);
@@ -249,7 +251,7 @@ export function createHousewarming(ctx) {
     goalMark?.update(0, nextAt, catPos);
   }
 
-  function placeParade(k) {
+  function placeParade(/** @type {number} */ k) {
     const p = /** @type {Omit<ReturnType<typeof paradeAt>, 'manta' | 'turtle'> & { manta: NonNullable<ReturnType<typeof paradeAt>['manta']>, turtle: NonNullable<ReturnType<typeof paradeAt>['turtle']> }} */ (paradeAt(k));
     const on = p.active;
     manta.visible = on && p.manta.show > 0.02;
@@ -286,15 +288,15 @@ export function createHousewarming(ctx) {
     paradeOn: () => !!par,
     start,
     // a step done by anyone in the room: a partner's parade starts ours too (the steps themselves are Marlo's credit)
-    credit(ev) {
+    credit(/** @type {{ kind?: string, elapsed?: number } | null | undefined} */ ev) {
       if (!ev || typeof ev !== 'object' || ev.kind !== 'parade') return null;
       return start({ own: false, elapsed: ev.elapsed }) ? 'parade-start' : null;
     },
-    update(dt, t, catPos = null) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {CatPos | null} */ (null)) {
       if (disposed) return;
       clock += dt > 0 ? dt : 0;
       if (flash > 0) flash = Math.max(0, flash - (dt > 0 ? dt : 0) * 0.5);
-      while (later.length && later[0].at <= clock) later.shift().fn();
+      while (later.length && later[0].at <= clock) /** @type {{ fn: () => void }} */ (later.shift()).fn();
       const r = rec();
       // the lantern corals: touched in order while Marlo is trying to light the coral (step 5); a later walk of step 6 or 7 finds them lit
       if (catPos && r.step === M.STEP.tried && litNow() < M.LANTERN_COUNT) {
