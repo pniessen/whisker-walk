@@ -1,4 +1,5 @@
 import { cuesOn } from '../../cues.js';
+import { note } from '../../diagnostics.js';
 
 // The place recipes, one lazy chunk per place. Each loader is a literal import() so the build makes one chunk per place (add one line per new place).
 // loadPlace runs only after the jobs core got its tools (useJobTools), because a place file registers words, endings, actors and fx as it is imported.
@@ -67,7 +68,9 @@ export const loadTwo = () => import('../needstwolive.js').then((m) => { two = m;
 /** @type {typeof import('../cuejob.js') | null} */ let cueKit = null; // the cue language's job marks (?cues=1): their own chunk, fetched only when asked
 /** The cue marks, when the switch is on and they are in, else null (the job then looks as it always did). */
 export const jobCueKit = () => (cuesOn() ? cueKit : null);
-export const loadCueKit = () => import('../cuejob.js').then((m) => { cueKit = m; });
+let cueNoted = false;
+// (only the marks: a chunk that does not come never fails the place, which then looks as it did before the cues; noted once, and the next place tries again)
+export const loadCueKit = () => import('../cuejob.js').then((m) => { cueKit = m; }, (err) => { if (!cueNoted) note('area', err); cueNoted = true; });
 // Imports the place once (and the job runner) and registers its recipes. Resolves true when they are in, false (never throws) when the fetch failed or the place is unknown.
 // A failure is not remembered, so a later walk (back online) tries again. `loaders` is for tests.
 export function loadPlace(/** @type {string} */ areaId, /** @type {Record<string, () => Promise<{ RECIPES: readonly Record<string, unknown>[], NEEDS_PEOPLE?: boolean }>>} */ loaders = PLACE_LOADERS) {
