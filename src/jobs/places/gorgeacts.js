@@ -10,16 +10,16 @@ import { COATS, GUIDE_HOME, HOME, CAVES, mouthStand, caveStretch, CRYSTALS, GOLD
 import { makeCrystal, makeToy, buildPaw } from './gorgeprops.js';
 import { createCatActor } from '../actors.js';
 
-/** @typedef {import('../kindslive.js').Kit} Kit */
+/** @typedef {import('../kindslive.js').JobCtx} JobCtx */
 /** @typedef {import('../kindslive.js').Step} Step */
 /** @typedef {import('../kindslive.js').Handle} Handle */
 /** @typedef {import('../kindslive.js').Actor} Actor */
 /** @typedef {import('../kindslive.js').Pt} Pt */
 /** @typedef {{ group?: { visible: boolean }, promptAt: () => unknown }} Race */
 /** @typedef {{ mouth: Pt }} Cave */
-/** @typedef {{ k: Kit, c: Cave, stand: Pt, guide?: Actor, spots: Pt[], t: number, on: boolean, reduced: boolean, moved: boolean, looked: boolean, lookUntil?: number }} MouthFx */
+/** @typedef {{ k: JobCtx, c: Cave, stand: Pt, guide?: Actor, spots: Pt[], t: number, on: boolean, reduced: boolean, moved: boolean, looked: boolean, lookUntil?: number }} MouthFx */
 /** @typedef {{ group: Actor['group'], act: (a: string) => void, faceTo: (p: Pt) => void, lookAt: (p: Pt | null) => void, walkTo: (p: Pt, s: number) => void, sit: () => void, call: () => void, update: (dt: number) => void, dispose: () => void, light: (on: boolean) => void }} GActor */
-/** @typedef {{ reduced?: boolean, session: { cat: { position: Pt }, race?: Race }, cast?: { adopt?: (who: string) => GActor | undefined }, cues?: Kit['cues'], sparkle?: Kit['sparkle'], scene: import('three').Object3D, groundY?: (x: number, z: number) => number, actorCtx: unknown }} EndCtx */
+/** @typedef {{ reduced?: boolean, session: { cat: { position: Pt }, race?: Race }, cast?: { adopt?: (who: string) => GActor | undefined }, cues?: JobCtx['cues'], sparkle?: JobCtx['sparkle'], scene: import('three').Object3D, groundY?: (x: number, z: number) => number, actorCtx: unknown }} EndCtx */
 
 const dist2 = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 const gy = (/** @type {{ groundY?: (x: number, z: number) => number }} */ ctx, /** @type {number} */ x, /** @type {number} */ z) => (ctx.groundY ? ctx.groundY(x, z) : 0);
@@ -45,11 +45,11 @@ const unhush = (/** @type {Race | null | undefined} */ race) => {
   if (race.group && h.was !== null) race.group.visible = h.was;
   race.promptAt = h.prompt;
 };
-const hush = { enter: (/** @type {Kit & { session: { race?: Race } }} */ k) => hushRace(k.session?.race), exit: unhush };
+const hush = { enter: (/** @type {JobCtx & { session: { race?: Race } }} */ k) => hushRace(k.session?.race), exit: unhush };
 
 // A cast cat out of the picture for a step (the budget is two cats in view at once; the guide is far from the ledge cat and the young cat is in her cave): hidden, then put back.
 const away = (/** @type {string} */ who) => ({
-  enter(/** @type {Kit} */ k) { const g = k.cast?.actors?.get(who)?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
+  enter(/** @type {JobCtx} */ k) { const g = k.cast?.actors?.get(who)?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
   exit(/** @type {{ g: { visible: boolean } | undefined, was: boolean | null }} */ f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 });
 
@@ -76,7 +76,7 @@ export function outOfView(camera, cat, p) {
   return Math.acos(Math.max(-1, Math.min(1, cos))) * (180 / Math.PI) >= VIEW_DEG;
 }
 const mouth = {
-  enter(/** @type {Kit} */ k, /** @type {Step} */ step, /** @type {{ beacon: NonNullable<Handle['beacon']> } | undefined} */ h) {
+  enter(/** @type {JobCtx} */ k, /** @type {Step} */ step, /** @type {{ beacon: NonNullable<Handle['beacon']> } | undefined} */ h) {
     const c = caveOf(step);
     if (!c) return null;
     const stand = mouthStand(c), guide = k.cast?.actors?.get('guide');
@@ -117,7 +117,7 @@ const mouth = {
 };
 export const MOUTH_FX = mouth; // (the test drives it directly)
 const caveClear = {
-  enter(/** @type {Kit} */ k, /** @type {Step} */ step) { const c = caveOf(step); if (!c) return null; const f = keepClear(k, caveStretch(c), { radius: 14, speed: 5 }); f.update(2); return f; },
+  enter(/** @type {JobCtx} */ k, /** @type {Step} */ step) { const c = caveOf(step); if (!c) return null; const f = keepClear(k, caveStretch(c), { radius: 14, speed: 5 }); f.update(2); return f; },
   update(/** @type {{ update: (dt: number) => void } | null} */ f, /** @type {number} */ dt) { f?.update(dt); },
   exit(/** @type {{ exit: () => void } | null} */ f) { f?.exit(); },
 };
@@ -154,7 +154,7 @@ function homeEnding(ctx) {
 }
 
 // ---- the glitter job ------------------------------------------------------------------------------------------------------------------------------
-const crystalsOf = (/** @type {Kit} */ k) => CRYSTALS.map((_, i) => /** @type {GActor | null} */ (/** @type {unknown} */ (k.cast?.actors?.get(`c${i}`) ?? null)));
+const crystalsOf = (/** @type {JobCtx} */ k) => CRYSTALS.map((_, i) => /** @type {GActor | null} */ (/** @type {unknown} */ (k.cast?.actors?.get(`c${i}`) ?? null)));
 // While the repeat step runs, the crystal the pattern is showing (or the one just touched in the right order) is lit; a wrong touch darkens them all, then the order plays again.
 export const litNow = (/** @type {{ phase: string, j: number, t: number, pressLit: number, latch: number } | null | undefined} */ r, /** @type {number[]} */ order) => {
   if (!r) return -1;
@@ -162,8 +162,8 @@ export const litNow = (/** @type {{ phase: string, j: number, t: number, pressLi
   return r.phase === 'play' && r.pressLit > 0 ? r.latch : -1;
 };
 const chimes = {
-  enter(/** @type {Kit} */ k, /** @type {{ order: number[] }} */ step, /** @type {{ r?: Parameters<typeof litNow>[0] }} */ h) { return { k, step, h, lit: -1 }; },
-  update(/** @type {{ k: Kit, step: { order: number[] }, h: { r?: Parameters<typeof litNow>[0] }, lit: number }} */ f) {
+  enter(/** @type {JobCtx} */ k, /** @type {{ order: number[] }} */ step, /** @type {{ r?: Parameters<typeof litNow>[0] }} */ h) { return { k, step, h, lit: -1 }; },
+  update(/** @type {{ k: JobCtx, step: { order: number[] }, h: { r?: Parameters<typeof litNow>[0] }, lit: number }} */ f) {
     const lit = litNow(f.h.r, f.step.order);
     if (lit === f.lit) return;
     f.lit = lit;
@@ -171,12 +171,12 @@ const chimes = {
     const v = lit >= 0 ? CRYSTALS[lit].voice : null;
     if (v) f.k.cues.play(v, CRYSTALS[lit], { loop: false, volume: 0.7 }); // each crystal its own sound
   },
-  exit(/** @type {{ k: Kit }} */ f) { crystalsOf(f.k).forEach((c) => c?.light(false)); },
+  exit(/** @type {{ k: JobCtx }} */ f) { crystalsOf(f.k).forEach((c) => c?.light(false)); },
 };
 // After the tune is copied the three stay lit.
 const allLit = {
-  enter(/** @type {Kit} */ k) { crystalsOf(k).forEach((c) => c?.light(true)); return k; },
-  exit(/** @type {Kit} */ k) { crystalsOf(k).forEach((c) => c?.light(false)); },
+  enter(/** @type {JobCtx} */ k) { crystalsOf(k).forEach((c) => c?.light(true)); return k; },
+  exit(/** @type {JobCtx} */ k) { crystalsOf(k).forEach((c) => c?.light(false)); },
 };
 // The finish: the whole cave glows warm gold and the chimes play a short tune.
 /** @param {EndCtx} ctx */
@@ -202,15 +202,15 @@ function glowEnding(ctx) {
 // ---- the toy job ------------------------------------------------------------------------------------------------------------------------------------
 // A twinkle and the splash ride along with the bobbing toy, so a small grey mouse on a long grey stream is not lost.
 const toyTag = {
-  enter(/** @type {Kit} */ k) { return { k, t: 0 }; },
-  update(/** @type {{ k: Kit, t: number }} */ f, /** @type {number} */ dt) {
+  enter(/** @type {JobCtx} */ k) { return { k, t: 0 }; },
+  update(/** @type {{ k: JobCtx, t: number }} */ f, /** @type {number} */ dt) {
     const g = f.k.cast?.actors?.get('toy')?.group;
     if (!g?.visible) { f.k.sparkle.hide('toytag'); return; }
     f.k.sparkle.show('toytag', { x: g.position.x, y: g.position.y + 0.15, z: g.position.z });
     f.t -= dt;
     if (f.t <= 0) { f.t = 3.2; f.k.cues.play('squeak', { x: g.position.x, z: g.position.z }, { loop: false, volume: 0.6 }); }
   },
-  exit(/** @type {{ k: Kit }} */ f) { f.k.sparkle.hide('toytag'); },
+  exit(/** @type {{ k: JobCtx }} */ f) { f.k.sparkle.hide('toytag'); },
 };
 // The finish: from high above a mew answers, and a tiny paw waves over the Wide Ledge (a look only, no climb). The mew is played toward the ledge, near enough to be heard.
 /** @param {EndCtx} ctx */

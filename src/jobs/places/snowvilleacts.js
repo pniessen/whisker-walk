@@ -12,19 +12,19 @@ import { createPersonActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
 import { bake, boxTris, prismTris, freeProp } from './docksprops.js';
-/** @typedef {import('../kindslive.js').Kit} Kit */
+/** @typedef {import('../kindslive.js').JobCtx} JobCtx */
 /** @typedef {import('../kindslive.js').Step} Step */
 /** @typedef {import('../kindslive.js').Handle} Handle */
 /** @typedef {import('../kindslive.js').Pt} Pt */
 /** @typedef {{ on: boolean, x: number, y: number, z: number, yaw: number, flying: boolean, scale: number, look: number }} JobFlag */
 /** @typedef {{ groundY?: (x: number, z: number) => number, reducedMotion?: boolean, scene?: import('three').Object3D }} ActorCtx */
 /** @typedef {{ group: import('../kindslive.js').Actor['group'], lookAt: (p: Pt | null) => void, walkTo: (p: Pt, s: number) => void, call: () => void, act: (a: string) => void, placeAt: (p: Pt) => void, update: (dt: number) => void, dispose: () => void }} SActor */
-/** @typedef {{ reduced?: boolean, cues?: Kit['cues'], sparkle?: Kit['sparkle'], cast?: { adopt?: (who: string) => SActor | undefined } }} EndCtx */
+/** @typedef {{ reduced?: boolean, cues?: JobCtx['cues'], sparkle?: JobCtx['sparkle'], cast?: { adopt?: (who: string) => SActor | undefined } }} EndCtx */
 import { SPAWN, BAKER_AT, BAKER_SCALE, TRAY_AT, LAMP_TOP, ROBIN_PERCH, LAMP_POSTS, ROBIN_SCALE, ROBIN_START, ROBIN_END, ROBIN_WATCH, FLY_LIFT, FOX_AT, GINGER_AT, CRUMB_END } from './snowvilledata.js';
 
 const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
-const castOf = (/** @type {Kit} */ k, /** @type {string} */ who) => /** @type {SActor | null} */ (/** @type {unknown} */ (k.cast?.actors?.get(who) ?? null));
-const flagsOf = (/** @type {Kit | undefined} */ k, /** @type {string} */ name) => /** @type {JobFlag | null} */ (/** @type {{ session?: { areaData?: { jobFlags?: Record<string, unknown> } } } | undefined} */ (/** @type {unknown} */ (k))?.session?.areaData?.jobFlags?.[name] ?? null);
+const castOf = (/** @type {JobCtx} */ k, /** @type {string} */ who) => /** @type {SActor | null} */ (/** @type {unknown} */ (k.cast?.actors?.get(who) ?? null));
+const flagsOf = (/** @type {JobCtx | undefined} */ k, /** @type {string} */ name) => /** @type {JobFlag | null} */ (/** @type {{ session?: { areaData?: { jobFlags?: Record<string, unknown> } } } | undefined} */ (/** @type {unknown} */ (k))?.session?.areaData?.jobFlags?.[name] ?? null);
 const gy = (/** @type {ActorCtx | null | undefined} */ ctx, /** @type {number} */ x, /** @type {number} */ z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
 const COURT_YAW = Math.atan2(SPAWN.x - FOX_AT.x, SPAWN.z - FOX_AT.z); // from her to the gate court, where the cat comes from
 const SNOW_PERCH = 0.15; // m over the snow: a robin that waits away from a lamp sits down
@@ -54,7 +54,7 @@ function makeBaker(actorCtx, opts) {
 
 // ---- the robin -------------------------------------------------------------------------------------------------------------------------------------------
 // opts: { at {x, z}, yaw }. API: walkTo(p, speed) hops lamp to lamp (flies a little arc between two), call() chirps (a bob), placeAt(p), lookAt(p).
-/** @param {ActorCtx} actorCtx @param {{ at?: Pt, yaw?: number }} opts @param {Kit} k */
+/** @param {ActorCtx} actorCtx @param {{ at?: Pt, yaw?: number }} opts @param {JobCtx} k */
 function makeRobin(actorCtx, opts, k) {
   const flag = flagsOf(k, 'robin');
   const own = !flag;
@@ -115,7 +115,7 @@ function makeRobin(actorCtx, opts, k) {
 // ---- the fox ---------------------------------------------------------------------------------------------------------------------------------------------
 // Only a driver: the watcher aims it (lookAt a point along its yaw, the height rising with the tell) and it eases the world fox's `look`: 0 asleep, 0.5 the chin lifted (the tell), 1 head up and turned
 // to where the cone looks, an eye open. The marker group sits at her place so everything that reads the actor's position finds her there.
-/** @param {ActorCtx} actorCtx @param {object} opts @param {Kit} k */
+/** @param {ActorCtx} actorCtx @param {object} opts @param {JobCtx} k */
 function makeFox(actorCtx, opts, k) {
   let own = /** @type {{ on: boolean, look: number, yaw: number } | null} */ (null);
   const flagsNow = () => flagsOf(k, 'fox') ?? (own ??= { on: false, look: 0, yaw: FOX_AT.yaw });
@@ -148,7 +148,7 @@ function makeFox(actorCtx, opts, k) {
   return actor;
 }
 // The sneak step's watcher is a step actor and step actors are freed with the step; the fox lives in the cast. So the watcher gets a stand-in that hands everything to the cast's fox.
-/** @param {ActorCtx} actorCtx @param {{ of: string }} opts @param {Kit} k */
+/** @param {ActorCtx} actorCtx @param {{ of: string }} opts @param {JobCtx} k */
 function makeWard(actorCtx, opts, k) {
   const base = castOf(k, opts.of);
   if (!base) return null;
@@ -160,7 +160,7 @@ function makeWard(actorCtx, opts, k) {
 // 1: the robin leads (the follow mover drives it); the baker watches it go.  2: the robin chirps on the court's lamp, facing the fox; the gingerbread lies by her paws.  3: she is by it (the grab).  4: the baker waves her in.
 // A resumed walk starts at any step: everyone is put where that step needs them.
 const every = (/** @type {{ rc?: number, bw?: number }} */ f, /** @type {'rc' | 'bw'} */ key, /** @type {number} */ dt, /** @type {number} */ gap, first = 0.6) => { f[key] = (f[key] ?? first) - dt; if (f[key] > 0) return false; f[key] = gap; return true; };
-/** @param {Kit} k @param {Step} step @param {Handle} h */
+/** @param {JobCtx} k @param {Step} step @param {Handle} h */
 function enterMoves(k, step, h) {
   const f = { k, h, baker: castOf(k, 'baker'), robin: castOf(k, 'robin'), fox: castOf(k, 'fox'), prop: /** @type {import('three').Object3D | null} */ (null), t: 0 };
   const i = h.i;
