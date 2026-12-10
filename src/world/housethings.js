@@ -15,7 +15,6 @@ import {
 } from './housewingthings.js';
 
 const freeze = Object.freeze;
-/** @template {object} T @param {readonly T[]} list */
 const frozenAll = (list) => freeze(list.map((o) => freeze(o)));
 
 // The house's three golden mice (D5), held equal to GOLD_MICE.house (goldmice.js, where the walk lays them from; test/housethings.test.js): `y` is the height over the ground
