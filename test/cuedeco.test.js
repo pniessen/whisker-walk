@@ -1,7 +1,8 @@
 // THE DECORATION RULE (?cues=1; docs/superpowers/specs/2026-12-08-cue-language-design.md): what is only for looks never wears the cue gold or the Twinkle star.
 // DECORATIONS below is the list of decoration materials the rule covers. Each names the file and how many colour switches (`deco(off, on)`) it holds; the test reads
 // every `on` colour from the source and fails if one is a CUE colour or near enough to the cue gold to be taken for it. A new gold sparkle: add it here.
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import { Scene, Vector3 } from 'three';
 import { readSource } from './helpers/readsrc.js';
 import { CUE, setCuesForced, deco, decoHex, decoRgb, isCueGold, rgbHex } from '../src/cues.js';

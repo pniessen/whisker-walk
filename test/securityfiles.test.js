@@ -22,6 +22,7 @@ describe('codeql.yml', () => {
     expect(c).toMatch(/languages: javascript-typescript/);
     expect(c).toMatch(/push:\n    branches: \[main\]/);
     expect(c).toMatch(/pull_request:/);
+    expect(c).toMatch(/merge_group:/);
     expect(c).toMatch(/schedule:\n\s+- cron:/);
   });
   it('asks only for what code scanning needs, and builds or deploys nothing', () => {

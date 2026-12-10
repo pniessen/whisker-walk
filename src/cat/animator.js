@@ -8,7 +8,7 @@ import { FOLDS, FOLD_BY_STATE, FOLD_LEG, applyFold } from './limbs.js';
 import { strideLegs } from './stride.js';
 import { resetTail } from './taillay.js';
 import { isHenFightState, poseHen, syncHenRig } from './henfight.js';
-import { poseWade, poseSwim, poseShake, poseNap, poseStretch, poseGroom, poseSit, poseSniff, poseStalk, posePounce, poseScared, poseCross, poseSwipe, poseBackUp, poseRearUp, poseFlinch, posePinned, posePinning, poseRoll, poseArch, poseLand, CROSS, ARCH, STALK_TAIL, TAIL_HOOK_SIDE, napTail, sitTail, walkGait } from './posestates.js'; // the state poses of pose()
+import { poseState, CROSS, ARCH, STALK_TAIL, TAIL_HOOK_SIDE, napTail, sitTail, walkGait } from './posestates.js'; // the state poses of pose()
 import { trotShare, walkTrot, gaitBob, settleLegs } from './gait.js'; import { creepPose } from './stalkcreep.js';
 
 const CAT_BASE = { bodyY: TORSO.CENTRE_Y, bodyScale: [...TORSO.SCALE], headPos: [...HEAD.POS], tailRotX: -0.6 };
@@ -885,7 +885,7 @@ function stalkReach(/** @type {{ hipY?: number }} */ base) {
   const { underside } = cat.userData.parts;
   if (underside) {
     underside.scale.set(1, 1, 1); underside.userData.drop = 0; underside.userData.aside = 0; underside.userData.neckUp = 0;
-    if (underside.userData.sunk) sinkChest(body, underside, false); // getting up from a sit: the chest's own vertices go back (SIT.chestSink)
+    if (underside.userData.sunk && !((state === 'requestPet' || state === 'perch') && legs[0].userData.folds)) sinkChest(body, underside, false); // getting up from a sit: the chest's own vertices go back (SIT.chestSink)
   } // the sit flattens and lowers it (SIT.chestDepth, chestDrop)
   resetTail(tail, tailPivots, c); // never -0 (Hagrid); every link its built length
   // The folds (body refinement Task 5, R1/R3): each leg takes its state's fold
@@ -910,28 +910,7 @@ function stalkReach(/** @type {{ hipY?: number }} */ base) {
   if (cat.userData.breed === 'hagrid' && isHenFightState(state)) { poseHen(cat, state, t, reducedMotion); return; }
   if (jumpPose && folds && (state === 'pounce' || state === 'land')) return jumpPose(cat, state, jump, t, reducedMotion, c); // the jump (cat/jumppose.js)
 
-  const P = { cat, state, t, moveSpeed, reducedMotion, amount, body, head, tail, tailPivots, legs, earL, earR, underside, base, bsx, bsy, bsz, hx, hy, hz, walking, bt, c, folds, trot, sinkChest }; // the state poses (cat/posestates.js)
-  if (state === 'wade') { poseWade(P); return; }
-  if (state === 'swim') { poseSwim(P); return; }
-  if (state === 'shake') { poseShake(P); return; }
-  if (state === 'nap') { poseNap(P); return; }
-  if (state === 'stretch') { poseStretch(P); return; }
-  if (state === 'groom') { poseGroom(P); return; }
-  if (state === 'requestPet' || state === 'perch') { poseSit(P); return; }
-  if (state === 'sniff') { poseSniff(P); }
-  if (state === 'stalk') { poseStalk(P); }
-  if (state === 'pounce') { posePounce(P); return; }
-  if (state === 'scared') { poseScared(P); }
-  if (state === 'cross') { poseCross(P); }
-  if (state === 'swipe') { poseSwipe(P); return; }
-  if (state === 'backUp') { poseBackUp(P); return; }
-  if (state === 'rearUp') { poseRearUp(P); return; }
-  if (state === 'flinch') { poseFlinch(P); return; }
-  if (state === 'pinned') { posePinned(P); return; }
-  if (state === 'pinning') { posePinning(P); return; }
-  if (state === 'roll') { poseRoll(P); return; }
-  if (state === 'arch') { poseArch(P); }
-  if (state === 'land') { poseLand(P); return; }
+  if (state !== 'follow' && poseState({ cat, state, t, moveSpeed, reducedMotion, amount, body, head, tail, tailPivots, legs, earL, earR, underside, base, bsx, bsy, bsz, hx, hy, hz, walking, bt, c, folds, trot, sinkChest })) return; // the state poses (cat/posestates.js)
   if (state === 'stalk' && folds) creepPose(cat, t, moveSpeed, reducedMotion, STALK_SWING * stalkReach(base)); // the hunting creep (cat/stalkcreep.js)
   else if (walking) {
     // (the stalk's low creep is cat/stalkcreep.js; a rig without folds (Hagrid) keeps today's full swing)

@@ -1,6 +1,7 @@
 // The cue language, finds and errands pass (?cues=1): the Twinkles on finds and collectibles (src/cuetakes.js), the one errand look
 // (src/errands/cueerrands.js) and the one paw-trail colour. With the flag off, none of it is made.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
@@ -227,6 +228,42 @@ describe('errands in the cue language', () => {
     expect(scene.getObjectByName('errand:mark:hop')).toBeFalsy();
     expect(hop.cue().to).toMatchObject({ x: 9, z: 9 });
     race.dispose(); lend.dispose(); hop.dispose();
+  });
+  it('under a pause card the help clock waits, and the page is not searched on every frame', () => {
+    setCuesForced(true);
+    const was = globalThis.document;
+    let up = true, looks = 0;
+    globalThis.document = { ...was, createElement: (t) => was.createElement(t), querySelector: (q) => { looks++; return up && q === '#overlay:not(.hidden) .pause-card' ? {} : null; } };
+    try {
+      const r = rig();
+      r.run(120);
+      expect(pillars(r.scene).length).toBe(0);
+      expect(looks).toBeGreaterThan(0);
+      looks = 0;
+      for (let i = 0; i < 600; i++) r.cue.update(1 / 60);
+      expect(looks).toBeLessThan(600 / 10);
+      up = false;
+      r.run(46);
+      expect(pillars(r.scene).length).toBe(1);
+    } finally { globalThis.document = was; }
+  });
+  it('the nearest start not done on this walk, held until another is clearly nearer', () => {
+    setCuesForced(true);
+    const errand = (x) => ({ state: 'idle', cue: () => ({ to: { x, z: 0 } }) });
+    const kinds = { race: errand(10), lend: null, hop: errand(-12), sniff: errand(40) };
+    const done = new Set();
+    const cat = { position: new THREE.Vector3() };
+    const cue = createCueErrands({ cat }, kinds, { scene: new THREE.Scene(), ground: FLAT_GROUND, log: { count: (key) => (done.has(key) ? 1 : 0) } });
+    const at = (x) => { cat.position.x = x; cue.update(0.1); return cue.step?.target.x; };
+    expect(at(0)).toBe(10);
+    expect(at(-3)).toBe(10); // hop is nearer by less than SWITCH_BY
+    expect(at(-4)).toBe(-12);
+    done.add('errand-hop');
+    expect(at(-4)).toBe(10);
+    kinds.sniff.state = 'running';
+    expect(at(0)).toBe(40);
+    expect(cue.key).toBe('sniff:0');
+    cue.dispose();
   });
   it('with the flag off the marks are the old ones', () => {
     const r = rig();
