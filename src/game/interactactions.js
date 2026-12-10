@@ -14,6 +14,7 @@ import { hasSkill } from '../skills.js';
 import { pounceArc } from '../player.js';
 import { bus } from '../events.js';
 import { nowSec } from './util.js';
+import { hooks } from '../lazyhooks.js';
 /** @typedef {import('../types/gameplay.js').PlaySession} PlaySession */
 /** @typedef {import('../types/gameplay.js').SessionArg} SessionArg */
 
@@ -239,28 +240,8 @@ export function createInteractActions({ progression, hud, audio, log, player, ca
     }
   }
 
-  // The 'lift' prompt (jobs/lift.js and the like): E climbs or hops to a spot, however the way up goes. `then` is what happens there.
-  function doLift(/** @type {{ x?: number, y?: number, z?: number, then?: () => void }} */ t) {
-    const session = /** @type {PlaySession} */ (getSession());
-    if (t.x !== undefined && t.z !== undefined) {
-      const ground = /** @type {import('../types/gameplay.js').Ground & { focus?: (y: number, x: number, z: number) => void }} */ (session.ground ?? FLAT_GROUND);
-      const lie = (/** @type {number} */ x, /** @type {number} */ z) => (ground.flat ? 0 : ground.y(x, z));
-      ground.focus?.(t.y ?? lie(t.x, t.z), t.x, t.z);
-      const top = t.y ?? lie(t.x, t.z);
-      const perch = top - lie(t.x, t.z) > 0.25 ? { x: t.x, z: t.z, y: top - lie(t.x, t.z) } : null; // (every lift aims at its perch's own spot)
-      const { x, z } = t;
-      const drawn = session.cat.position.clone();
-      session.perched = perch;
-      session.perchHold = perch && player.inputActive ? perch : null;
-      player.perchY = perch?.y ?? 0;
-      player.halt();
-      session.cat.position.set(x, lie(x, z) + (perch?.y ?? 0), z);
-      startClimbJump(session, drawn, session.cat.position);
-      catVoice();
-      bus.emit('guide:did', { what: 'pounce' });
-    }
-    t.then?.();
-  }
+  // E on a 'lift' prompt (game/walkreach.js).
+  const doLift = (/** @type {{ x?: number, y?: number, z?: number, then?: () => void }} */ t) => hooks.lift(getSession(), t, player, startClimbJump, catVoice);
 
   // E with no prompt beside something to get up on: do it rather than answer "nothing". -> whether she hopped.
   function doHopIfAny() {

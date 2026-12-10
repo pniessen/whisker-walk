@@ -1,0 +1,55 @@
+// The parts of a walk that start-up never needs (see walkextras.js, which loads this): what E does on a 'lift' prompt, and where a thing
+// that is put down rests. Both are handed to start-up through lazyhooks.js.
+import * as THREE from 'three';
+import { hooks } from '../lazyhooks.js';
+import { FLAT_GROUND } from '../ground.js';
+import { bus } from '../events.js';
+
+// The height a thing put down at (x, z) rests at: the top of whatever is DRAWN there, within SURFACE_UP of the ground (a porch slab, a deck, a step),
+// so it never lies hidden under it. Cats and see-through things are not floors. Run only when something is put down.
+const SURFACE_UP = 0.8;
+const ray = new THREE.Raycaster();
+const rayFrom = new THREE.Vector3();
+const DOWN = new THREE.Vector3(0, -1, 0);
+export function restingY(/** @type {import('three').Object3D | null | undefined} */ scene, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ base, /** @type {import('three').Object3D[]} */ skip = []) {
+  const meshes = /** @type {import('three').Object3D[]} */ ([]);
+  const gather = (/** @type {import('three').Object3D & { isMesh?: boolean, isInstancedMesh?: boolean, isSkinnedMesh?: boolean, material?: { transparent?: boolean } }} */ o) => {
+    if (!o.visible || o.userData?.breed !== undefined || skip.includes(o)) return;
+    if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.material?.transparent) meshes.push(o);
+    for (const c of o.children) gather(c);
+  };
+  for (const c of scene?.children ?? []) gather(c);
+  if (!meshes.length) return base;
+  scene?.updateMatrixWorld?.();
+  ray.set(rayFrom.set(x, base + SURFACE_UP, z), DOWN);
+  ray.far = SURFACE_UP;
+  const hit = ray.intersectObjects(meshes, false)[0];
+  return hit ? Math.max(base, hit.point.y) : base;
+}
+
+// The 'lift' prompt (jobs/lift.js and the like): E climbs or hops to a spot, however the way up goes. `then` is what happens there.
+// Every lift aims at its perch's own spot, so a rule that asks "is she on that perch" (the telescope, the bicycle's basket) says yes.
+export function liftCat(/** @type {import('../types/gameplay.js').PlaySession} */ session, /** @type {{ x?: number, y?: number, z?: number, then?: () => void }} */ t,
+  /** @type {import('../types/gameplay.js').Player} */ player, /** @type {(s: import('../types/gameplay.js').PlaySession, from: THREE.Vector3, to: THREE.Vector3) => void} */ jump, /** @type {() => void} */ voice) {
+  const { x, z } = t;
+  if (x !== undefined && z !== undefined) {
+    const ground = /** @type {import('../types/gameplay.js').Ground & { focus?: (y: number, x: number, z: number) => void }} */ (session.ground ?? FLAT_GROUND);
+    const lie = () => (ground.flat ? 0 : ground.y(x, z));
+    ground.focus?.(t.y ?? lie(), x, z);
+    const up = (t.y ?? lie()) - lie();
+    const perch = up > 0.25 ? { x, z, y: up } : null;
+    const drawn = session.cat.position.clone();
+    session.perched = perch;
+    session.perchHold = perch && player.inputActive ? perch : null;
+    player.perchY = perch?.y ?? 0;
+    player.halt();
+    session.cat.position.set(x, lie() + (perch?.y ?? 0), z);
+    jump(session, drawn, session.cat.position);
+    voice();
+    bus.emit('guide:did', { what: 'pounce' });
+  }
+  t.then?.();
+}
+
+hooks.rest = restingY;
+hooks.lift = liftCat;

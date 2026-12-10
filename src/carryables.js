@@ -1,3 +1,4 @@
+import { hooks } from './lazyhooks.js';
 import * as THREE from 'three';
 import { litMaterial } from './render/materials.js';
 import { FLAT_GROUND } from './ground.js';
@@ -135,28 +136,6 @@ function collect(/** @type {import('three').Object3D} */ root, /** @type {Set<un
   });
 }
 
-// The height a thing put down at (x, z) rests at: the top of whatever is DRAWN there, within SURFACE_UP of the ground (a porch slab, a deck, a step),
-// so it never lies hidden under it. Cats and see-through things are not floors. Run only when something is put down.
-const SURFACE_UP = 0.8;
-const ray = new THREE.Raycaster();
-const rayFrom = new THREE.Vector3();
-const DOWN = new THREE.Vector3(0, -1, 0);
-export function restingY(/** @type {import('three').Object3D | null | undefined} */ scene, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ base, /** @type {import('three').Object3D[]} */ skip = []) {
-  const meshes = /** @type {import('three').Object3D[]} */ ([]);
-  const gather = (/** @type {import('three').Object3D & { isMesh?: boolean, isInstancedMesh?: boolean, isSkinnedMesh?: boolean, material?: { transparent?: boolean } }} */ o) => {
-    if (!o.visible || o.userData?.breed !== undefined || skip.includes(o)) return;
-    if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.material?.transparent) meshes.push(o);
-    for (const c of o.children) gather(c);
-  };
-  for (const c of scene?.children ?? []) gather(c);
-  if (!meshes.length) return base;
-  scene?.updateMatrixWorld?.();
-  ray.set(rayFrom.set(x, base + SURFACE_UP, z), DOWN);
-  ray.far = SURFACE_UP;
-  const hit = ray.intersectObjects(meshes, false)[0];
-  return hit ? Math.max(base, hit.point.y) : base;
-}
-
 // createCarryables(scene, list) — list is [{ id, kind, x, z }] (propsFor's
 // carryables). Items start on the ground at their home.
 // Gorge part 1: items rest on `ground` (FLAT_GROUND: y 0), at home and put down.
@@ -183,7 +162,7 @@ export function createCarryables(scene, list, { ground = FLAT_GROUND } = /** @ty
     item.onGround = true;
     item.holder = null;
     leaveMouth(item.mesh);
-    item.mesh.position.set(x, restingY(scene, x, z, Math.max(from, ground.y(x, z)), items.map((i) => i.mesh)) + item.lift, z);
+    item.mesh.position.set(x, hooks.rest(scene, x, z, Math.max(from, ground.y(x, z)), items.map((i) => i.mesh)) + item.lift, z);
     item.mesh.quaternion.identity();
     item.mesh.visible = true;
   }
