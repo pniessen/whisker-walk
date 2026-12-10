@@ -74,7 +74,7 @@ function drive(player, cat, dir, seconds, opts = {}) {
 // 1. Blocking
 // ---------------------------------------------------------------------------
 
-const SWIM_KEYED = new Set(['bottle-find', 'seal-rock']); // the Sea Legs trial's reward spots, out in the deep water on purpose: only a swimmer reaches them (src/trials/courses/seaside.js; test/trials.rewards2.test.js)
+const SWIM_KEYED = new Set(['bottle-find', 'seal-rock']); // the Sea Legs trial's reward spots, out in the deep water on purpose: only a swimmer reaches them (src/trials/courses/seaside.js; test/trials.contract.test.js)
 
 describe('a cat that cannot swim is stopped at the waterline', () => {
   let player, cat;
