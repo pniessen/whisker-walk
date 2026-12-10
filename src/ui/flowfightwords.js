@@ -12,6 +12,7 @@ export const FLOW_LINES = Object.freeze({
   'flow.team': 'Tag team! Either of you can answer',
   'flow.tried': 'Good try! Your partner can still get it',
   'flow.hintTouch': 'Push sideways to dodge, or tap a move',
+  'flow.hintBoard': 'Tap a move to answer',
   'flow.hintKeys': 'Space pounce · E swipe · Q dodge (or step sideways) · H buttons',
   'flow.hintPad': 'A / Cross pounce · X / Square swipe · B / Circle or stick sideways dodge · L1 buttons',
   'flow.hintPadSpecial': 'Y / Triangle picks a special · R1 uses it',
