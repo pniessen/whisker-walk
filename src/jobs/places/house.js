@@ -12,7 +12,7 @@ import { registerJobText } from '../jobtext.js';
 import { phrase } from '../tools.js';
 import { registerHouseActs } from './houseacts.js';
 import {
-  KITTEN_HOME, STAIR_FOOT, LANDING, LANDING_WHERE, ATTIC_WHERE, ATTIC_RETRY, MOCHI_ATTIC, MOUSE_AT, MOCHI_REST, DOG_AT, DOG_YAW, DOG_YAWS, SNEAK_WHERE, SNEAK_RETRY, DELIVER, LEVEL_Y,
+  KITTEN_HOME, STAIR_FOOT, LANDING, LANDING_WHERE, ROUTE_UP, ATTIC_WHERE, ATTIC_RETRY, MOCHI_ATTIC, MOUSE_AT, MOCHI_REST, DOG_AT, DOG_YAW, DOG_YAWS, SNEAK_WHERE, SNEAK_RETRY, DELIVER, LEVEL_Y,
   ROBIN_AT, ROBIN_WAY, ROBIN_LISTEN, ROBIN_LANDING, ROBIN_HOME, ROBIN_TABLE, ROBIN_RETRY, ROBIN_SILL, ROBIN_LEAD,
   HOLE, MOCHI_KITCHEN, CHEESE_LISTEN, STAIR_TOP, CELLAR_FOOT, CELLAR_RETRY, MOUSE_SPOTS, MOUSE_RETRY, CHEESE_DELIVER, CHEESE_ID, MOUSE_SPEED, ROBIN_OUT, } from './housedata.js';
 
@@ -28,33 +28,37 @@ registerHouseActs();
 
 const at2 = (/** @type {{ x: number, z: number }} */ p) => ({ x: p.x, z: p.z });
 const at3 = (/** @type {{ x: number, z: number }} */ p, /** @type {number} */ y) => ({ x: p.x, y, z: p.z });
-const mochi = () => ({ type: 'house-mochi', who: 'mochi', at: at2(KITTEN_HOME), yaw: 0 }); // she is already in the hall: the walk's own kitten is found and used (houseacts.js)
+const mochi = () => ({ type: 'house-mochi', who: 'mochi', at: at2(KITTEN_HOME), yaw: 0, meet: at2(STAIR_FOOT) }); // she is already in the hall: the walk's own kitten is found and used (houseacts.js), and trots in front of the cat
+// the marks of the way up (clarity check 2026-12-09): a column on the landing, motes up the stair and on toward the bedroom, then across it to the back stair
+const UP_LANDING = at3(LANDING, LEVEL_Y.upstairs);
+const UP_WAY = Object.freeze([at2(STAIR_FOOT), at2(LANDING), at2(ROUTE_UP[0]), at2(ROUTE_UP[1])]);
+const ACROSS = Object.freeze([at2(LANDING), ...ROUTE_UP.map(at2)]);
 const dog = () => ({ type: 'house-dog', who: 'dog', at: at2(DOG_AT), yaw: DOG_YAW });
 
 const JOB = Object.freeze({
   id: 'house-toymouse', place: 'house', icon: 'mouse', noticeR: 1.4, noticeStill: 1, premise: 'house.job.toymouse.premise', finish: 'house.job.toymouse.finish', ending: 'house-nap',
   cast: [mochi(), dog()], // Mochi and the old dog, from the glimpse to the ending
-  // the hall with the stairs, then the parlour rug where it ends (the attic is two floors up: the house draws only the floors near her)
+  // the hall with the stairs, then from high over the front lawn, over the hall's south wall, onto the parlour rug where it ends, Mochi in the hall below (the attic is two floors up: the house draws only the floors near her)
   glimpse: [
     { x: 2.8, y: 2.3, z: 10.9, lookX: 0, lookY: 0.9, lookZ: 3.2 },
-    { x: 5.2, y: 1.9, z: 11.3, lookX: 9.4, lookY: 0.3, lookZ: 8.4 },
+    { x: -2.4, y: 8.5, z: 16.4, lookX: 9, lookY: 0.3, lookZ: 7.6 },
   ],
   steps: [
     { // 1. Mochi mews, looks up the stairs, trots to their foot and runs up to the landing; a squeak toy sounds somewhere above
       kind: 'listen', where: { ...LANDING_WHERE },
       handoff: { sight: 'Mochi the kitten stands in the hall and mews, looking up the stairs, pale rings spreading from her', at: at2(KITTEN_HOME), sound: 'mew', actor: { who: 'mochi', act: 'call' } },
-      beacon: { sight: 'Mochi trots to the foot of the stairs and runs up them, looking back, with a faint squeak from far above', at: at3(STAIR_FOOT, LEVEL_Y.ground), sound: 'squeak', actor: { who: 'mochi', act: 'walkTo', to: { ...at2(LANDING), route: 'stair' } } },
+      beacon: { sight: 'Mochi trots to the foot of the stairs and runs up them, looking back, with a faint squeak from far above', at: at3(STAIR_FOOT, LEVEL_Y.ground), sound: 'squeak', actor: { who: 'mochi', act: 'walkTo', to: { ...at2(LANDING), route: 'stair' } }, spot: [{ ...UP_LANDING, h: 5 }], path: UP_WAY },
       notice: { x: STAIR_FOOT.x, y: 0.6, z: STAIR_FOOT.z }, state: 'she is at the top of the stairs, with Mochi', stamp: '👂',
       kidSays: 'The kitten is mewing at the stairs, and something squeaks way up high! She runs up, so I run up after her.',
-      fx: ['callring'],
+      fx: ['callring', 'spot', 'wisp'], // (spot: a column on the landing, seen from the stair foot; wisp: motes up the stair and on toward the bedroom)
     },
     { // 2. across the bedroom and up the back stair; Mochi runs ahead, waits when she falls behind, and sits by the old toys in the attic; the squeak is louder there
       kind: 'reach', where: { ...ATTIC_WHERE }, retry: at2(ATTIC_RETRY),
       handoff: { sight: 'Mochi mews on the landing, looks across the bedroom and runs off, looking back at her', at: at3(LANDING, LEVEL_Y.upstairs), sound: 'mew', actor: { who: 'mochi', act: 'walkTo', to: { ...at2(MOCHI_ATTIC), route: 'up' } } },
-      beacon: { sight: 'a squeak toy squeaking in the attic, and Mochi running ahead up the back stair', at: at3(MOUSE_AT, LEVEL_Y.attic), sound: 'squeak', actor: { who: 'mochi', act: 'look' } },
+      beacon: { sight: 'a squeak toy squeaking in the attic, and Mochi running ahead up the back stair', at: at3(MOUSE_AT, LEVEL_Y.attic), sound: 'squeak', actor: { who: 'mochi', act: 'look' }, path: ACROSS },
       notice: { x: MOCHI_ATTIC.x, y: LEVEL_Y.attic + 0.4, z: MOCHI_ATTIC.z }, state: 'she is up in the attic, by the old toys', stamp: '🧗',
       kidSays: 'Mochi runs through the bedroom and up the little stairs to the attic, and I hear the squeak getting louder!',
-      fx: ['callring'],
+      fx: ['callring', 'wisp'], // (wisp: motes from the landing across the bedroom to the back stair, in view the moment step 1 ends)
     },
     { // 3. the toy mouse lies among the old toys, glinting and squeaking; pick it up
       kind: 'carry', item: 'house-toymouse', itemKind: 'toymouse', itemAt: at2(MOUSE_AT), grab: true, where: { x: MOUSE_AT.x, z: MOUSE_AT.z, r: 1.4 },
