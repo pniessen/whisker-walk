@@ -8,6 +8,7 @@ import { sureClawsTreePerch, SURE_CLAWS_ID } from '../climbing.js';
 import { addSteps, addNest, addDrey } from './trialsteps.js';
 import { addParkBeauty } from './parkbeauty.js';
 import { addParkDapple } from './parkdapple.js';
+import { addParkGlint } from './parkglint.js';
 import { tintGround } from './dressing.js';
 import { lawnMottle } from './lawnmottle.js';
 
@@ -428,7 +429,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   for (const b2 of [[5, 33], [-12, -14]]) scene.add(b.cardboardBox(b2[0], b2[1]));
 
   // The beauty rounds: furniture, beds, pond edge, tree feet, meadow flowers (parkbeauty.js); leaf-light under the big crowns (parkdapple.js).
-  addParkBeauty(scene); addParkDapple(scene, water.quality);
+  addParkBeauty(scene); addParkDapple(scene, water.quality); addParkGlint(scene, water.quality, !!water.reducedMotion);
 
   const thief = { id: 'picnic-thief', label: 'a squirrel making off with a picnic sandwich', x: 3, z: 26, from: { x: -30, z: 10 } };
   const moments = [{ id: 'duck-parade', label: 'a duckling parade crossing the path!', x: -8, z: 8, from: { x: -14, z: 2 } }, thief];

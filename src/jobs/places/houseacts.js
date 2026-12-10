@@ -13,7 +13,7 @@ import { buildItemMesh } from '../itemmeshes.js';
 import { birdVariant } from '../props.js';
 import { THREE } from '../tools.js';
 import { glowMesh, fanTris, freeProp } from './docksprops.js';
-import { ROUTE_STAIR, ROUTE_UP, ROUTE_DOWN, ROUTE_LEAD, MOCHI_REST, DELIVER, DOG_AT, routeTarget, STAIR_TOP, ROBIN_SILL, ROBIN_OUT, CELLAR_LAMPS, MOUSE_GONE, CHEESE_DELIVER, CHEESE_ID } from './housedata.js';
+import { ROUTE_STAIR, ROUTE_UP, ROUTE_DOWN, ROUTE_LEAD, MOCHI_REST, DELIVER, DOG_AT, routeTarget, meetSpot, STAIR_TOP, ROBIN_SILL, ROBIN_OUT, CELLAR_LAMPS, MOUSE_GONE, CHEESE_DELIVER, CHEESE_ID } from './housedata.js';
 /** @typedef {import('../../types/jobs.js').PlacedActor} PlacedActor */
 /** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
@@ -54,6 +54,8 @@ function makeMochi(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */
       /** @type {Mover} */ (inner).faceTo?.(STAIR_TOP);
       /** @type {Mover} */ (inner).sit?.();
     }
+    const c = k?.session?.cat?.position;
+    if (opts.meet && c) /** @type {Mover} */ (inner).walkTo(meetSpot(c, opts.meet), ROUTE_LEAD.speed); // the toy mouse: she trots in front of the cat, toward the stairs, while the glimpse runs
     for (const fn of queue.splice(0)) fn(inner);
     return inner;
   };

@@ -17,6 +17,12 @@ export const STAIR_FOOT = P(0, 3.4);
 export const LANDING = P(0.9, -7.6); // (a little off the stair's line, so the cat does not stand on her)
 export const LANDING_WHERE = Object.freeze({ x: 0, z: -7.2, r: 1.8 });
 export const ROUTE_STAIR = sided(list(P(0, 3.4), P(0.9, -7.6)), [0.6, 0]);
+// When the job is noticed she trots to MEET_GAP metres in front of the cat, on the way to `to` (the stair foot), so the cat's own camera sees her mew there.
+export const MEET_GAP = 1.6;
+export function meetSpot(/** @type {{ x: number, z: number }} */ cat, /** @type {{ x: number, z: number }} */ to) {
+  const dx = to.x - cat.x, dz = to.z - cat.z, d = Math.hypot(dx, dz);
+  return d < MEET_GAP ? { x: to.x, z: to.z } : { x: cat.x + (dx / d) * MEET_GAP, z: cat.z + (dz / d) * MEET_GAP };
+}
 
 // STEP 2: across the bedroom and up the back stair to the attic (the old toys by the north wall); Mochi runs the way and waits there.
 export const ATTIC_WHERE = Object.freeze({ x: -17, z: -13.4, y: LEVEL_Y.attic, r: 2 });

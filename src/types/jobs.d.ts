@@ -80,6 +80,7 @@ export interface PlaceActorOpts extends JobActorOpts {
   at: JobPoint & { y?: number };
   farX?: number;
   fuss?: XZ;
+  meet?: XZ;
   find?: (k: JobKit | undefined) => THREE.Object3D | null | undefined;
   adopt?: boolean;
   aura?: number;
