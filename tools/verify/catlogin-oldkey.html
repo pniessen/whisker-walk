@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- The My cat sheet after loading a changed cat code on a device whose old key is still open
+     (catlogin.oldkey). ?line=0 is the screen without it. The real sheet, words and stylesheet; no cloud.
+     Pictures: tools/verify/catlogin-oldkey-shot.mjs. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="homebase"></div>
+    <script type="module">
+      import { sheetHtml } from '/src/ui/catlogin.js';
+      import { LINES } from '/src/ui/catloginwords.js';
+      import { phrase, addPhrases } from '/src/clanphrases.js';
+      import { escapeHtml } from '/src/escapehtml.js';
+
+      addPhrases(LINES);
+      const cl = { busy: false, error: null, status: new URLSearchParams(location.search).get('line') === '0' ? null : phrase('catlogin.oldkey') };
+      const sync = { getCode: () => 'PLUM-OTTER-CROW-MAPLE', catStatus: () => ({ state: 'saved', name: 'Pickle' }) };
+      document.getElementById('homebase').innerHTML = `
+        <div class="homebase-scroll hb-sheet" data-sheet="sync">
+          <div class="hb-sheet-head"><button id="hb-back" class="hb-back">← Back to my cat</button></div>
+          <section class="walk-together sync-cloud"><h2>Cloud save ☁️</h2>${sheetHtml(cl, { sync, escapeHtml, phrase })}</section>
+        </div>`;
+      window.__ready = true;
+    </script>
+  </body>
+</html>
