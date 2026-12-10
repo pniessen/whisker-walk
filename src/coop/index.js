@@ -314,9 +314,9 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     msg.speed = speed;
     msg.h = Math.max(0, body.position.y - gy) + w.mover.player.floatY; // the Reef's float rides the same height, as it does on the wire
     /** @type {typeof msg & { seat?: string | null }} */ (msg).seat = rides.seat?.rideId === 'slide' ? null : rides.seat?.id ?? null; // the slide is slid on the own clock of each device: drawn where she is
-    msg.pose = rides.leaping || w.seat?.leaping ? 'pounce' : rides.busy || w.carried ? 'perch' : w.mover.player.hopY > 0.01 ? 'pounce'
+    msg.pose = rides.leaping || w.seat?.leaping ? 'pounce' : w.seat?.stance ?? (rides.busy || w.carried ? 'perch' : w.mover.player.hopY > 0.01 ? 'pounce'
       : speed > 0.3 ? (w.mover.player.stalking ? 'stalk' : 'follow')
-        : w.idle > NAP_AT ? 'nap' : w.idle > SIT_AT ? 'requestPet' : w.idle > GROOM_AT ? 'groom' : 'follow';
+        : w.idle > NAP_AT ? 'nap' : w.idle > SIT_AT ? 'requestPet' : w.idle > GROOM_AT ? 'groom' : 'follow');
     if (fightTwo) { // the fight's pose, lift and pace, on cat two's picture
       const st = /** @type {{ fightPose?: string, fightLift?: number, fightGait?: number } | null} */ (fights.stage);
       msg.pose = WIRE_POSE[/** @type {keyof typeof WIRE_POSE} */ (st?.fightPose)] ?? (st?.fightPose || 'follow'); msg.h = st?.fightLift ?? 0; msg.speed = st?.fightGait ?? 0;
