@@ -25,8 +25,8 @@ import { phaseOf, RADIO } from './greenhousegardener.js';
 
 export const BEDS_SALT = 0x6e7a0;
 export const BEDS = Object.freeze(['bees', 'water', 'chime', 'creak', 'crickets', 'drip', 'can', 'vents']);
-export const EVERY = Object.freeze({ bees: [2.6, 4.2], water: [0.5, 1.1], chime: [3.5, 8], creak: [8, 15], radio: [6, 10], crickets: [1.1, 2.2], drip: [1.4, 3], can: [1.9, 3.1], vents: [4, 8] });
-export const GAIN = Object.freeze({ bees: 0.007, water: 0.008, chime: 0.006, creak: 0.008, radio: 0.011, crickets: 0.005, drip: 0.007, can: 0.006, vents: 0.006 });
+export const EVERY = /** @type {Readonly<Record<string, number[]>>} */ (Object.freeze({ bees: [2.6, 4.2], water: [0.5, 1.1], chime: [3.5, 8], creak: [8, 15], radio: [6, 10], crickets: [1.1, 2.2], drip: [1.4, 3], can: [1.9, 3.1], vents: [4, 8] }));
+export const GAIN = /** @type {Readonly<Record<string, number>>} */ (Object.freeze({ bees: 0.007, water: 0.008, chime: 0.006, creak: 0.008, radio: 0.011, crickets: 0.005, drip: 0.007, can: 0.006, vents: 0.006 }));
 export const EAR = Object.freeze({ bees: 7, water: 10, chime: 9, radio: 11, crickets: 9, drip: 7, can: 6, vents: 7 });
 export const FADE = 0.35; // per second: a bed's level moves this share of the way to its target each second (about three seconds across)
 export const CAP = 1;
@@ -36,19 +36,19 @@ const TUNE = Object.freeze([392, 440, 523.25, 440, 392, 329.63]); // a small sof
 const BELLS = Object.freeze([1046.5, 1174.7, 1318.5, 1568, 1760]);
 const BEE_SPOTS = Object.freeze([...P.HIBISCUS_SPOTS, [P.KITCHEN_BED.x, P.KITCHEN_BED.z]]);
 const CRICKET_SPOTS = Object.freeze(P.COLD_FRAMES.map((f) => [f.x, f.z]));
-const dist = (a, x, z) => Math.hypot(a.x - x, a.z - z);
+const dist = (/** @type {{ x: number, z: number }} */ a, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(a.x - x, a.z - z);
 
 /** the beds' ceiling: levels that add to more than CAP are scaled down together (pure) */
-export function capBeds(levels) {
+export function capBeds(/** @type {Record<string, number>} */ levels) {
   const sum = Object.values(levels).reduce((t, v) => t + Math.max(0, v), 0);
   const k = sum > CAP ? CAP / sum : 1;
-  const out = {};
+  const out = /** @type {Record<string, number>} */ ({});
   for (const key of Object.keys(levels)) out[key] = Math.max(0, levels[key]) * k;
   return out;
 }
 
 /** where each bed WANTS to be now, 0..1 (pure): her place, whether she is under the glass, the weather, the hour */
-export function targets(catPos, { under = false, raining = false, sun = 0, dusk = false, hour = 12, wind = 0, can = null } = /** @type {any} */ ({})) {
+export function targets(/** @type {{ x: number, z: number }} */ catPos, { under = false, raining = false, sun = 0, dusk = false, hour = 12, wind = 0, can = null } = /** @type {any} */ ({})) {
   const h = Number.isFinite(hour) ? ((hour % 24) + 24) % 24 : 12;
   const day = !dusk && h >= 6.5 && h < 18;
   let bees = 0;
@@ -68,16 +68,16 @@ export function targets(catPos, { under = false, raining = false, sun = 0, dusk 
   return { bees, water, chime, creak, crickets, drip, can: canLevel, vents };
 }
 
-export function createBeds(audio, /** @type {{ hour?: number, dusk?: boolean, reducedMotion?: boolean }} */ { hour = 12, dusk = false, reducedMotion = false } = {}) {
+export function createBeds(/** @type {import('../types/net').AudioApi} */ audio, /** @type {{ hour?: number, dusk?: boolean, reducedMotion?: boolean }} */ { hour = 12, dusk = false, reducedMotion = false } = {}) {
   let ac = /** @type {AudioContext | null} */ (null), master = /** @type {AudioNode | null} */ (null), broken = false, disposed = false;
   const live = new Set();
-  const lv = { bees: 0, water: 0, chime: 0, creak: 0, crickets: 0, drip: 0, can: 0, vents: 0 };
-  const count = { bees: 0, water: 0, chime: 0, creak: 0, radio: 0, crickets: 0, drip: 0, can: 0, vents: 0 };
-  const due = {};
-  const ST = { bees: 1, water: 2, chime: 3, creak: 4, radio: 5, crickets: 6, drip: 7, can: 8, vents: 9 };
+  const lv = /** @type {Record<string, number>} */ ({ bees: 0, water: 0, chime: 0, creak: 0, crickets: 0, drip: 0, can: 0, vents: 0 });
+  const count = /** @type {Record<string, number>} */ ({ bees: 0, water: 0, chime: 0, creak: 0, radio: 0, crickets: 0, drip: 0, can: 0, vents: 0 });
+  const due = /** @type {Record<string, number>} */ ({});
+  const ST = /** @type {Record<string, number>} */ ({ bees: 1, water: 2, chime: 3, creak: 4, radio: 5, crickets: 6, drip: 7, can: 8, vents: 9 });
   let walk = 0, radioUntil = 0;
   const radioOn = phaseOf(hour, { dusk }).radio > 0.5; // (the clock is the hour handed in; sound is not motion, so reduced motion does not change it)
-  const gap = (k) => { const [a, b] = EVERY[k]; return a + (b - a) * hash01(count[k], 1, BEDS_SALT + ST[k]); };
+  const gap = (/** @type {string} */ k) => { const [a, b] = EVERY[k]; return a + (b - a) * hash01(count[k], 1, BEDS_SALT + ST[k]); };
   for (const k of Object.keys(count)) due[k] = gap(k) * hash01(0, 2, BEDS_SALT + ST[k]);
   const muted = () => audio?.isMuted?.() !== false;
   void reducedMotion;
@@ -90,7 +90,7 @@ export function createBeds(audio, /** @type {{ hour?: number, dusk?: boolean, re
     return ac;
   };
   // one oscillator: f -> to over dur, rising over `rise` then falling away; it takes no voice of its own (the note that made it did)
-  function tone(c, type, f, to, at, dur, amp, rise) {
+  function tone(/** @type {AudioContext} */ c, /** @type {OscillatorType} */ type, /** @type {number} */ f, /** @type {number} */ to, /** @type {number} */ at, /** @type {number} */ dur, /** @type {number} */ amp, /** @type {number} */ rise) {
     const t0 = c.currentTime + at, osc = c.createOscillator(), g = c.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(f, t0);
@@ -98,12 +98,12 @@ export function createBeds(audio, /** @type {{ hour?: number, dusk?: boolean, re
     g.gain.setValueAtTime(FLOOR, t0);
     g.gain.linearRampToValueAtTime(Math.max(FLOOR, amp), t0 + Math.min(rise, dur / 2));
     g.gain.exponentialRampToValueAtTime(FLOOR, t0 + dur);
-    osc.connect(g).connect(master);
+    osc.connect(g).connect(/** @type {AudioNode} */ (master));
     osc.start(t0); osc.stop(t0 + dur + 0.03);
     live.add(osc);
     osc.onended = () => { live.delete(osc); try { osc.disconnect(); g.disconnect(); } catch { /* gone */ } };
   }
-  function make(k, level) {
+  function make(/** @type {string} */ k, /** @type {number} */ level) {
     const c = bus();
     const amp = GAIN[k] * level;
     if (!c || amp < QUIET) return false;
@@ -126,13 +126,13 @@ export function createBeds(audio, /** @type {{ hour?: number, dusk?: boolean, re
 
   return {
     levels: lv,
-    update(dt, catPos, o = {}) {
+    update(/** @type {number} */ dt, /** @type {{ x: number, z: number } | null | undefined} */ catPos, o = {}) {
       if (disposed || !audio || !catPos) return;
       const step = dt > 0 ? dt : 0;
       walk += step;
       const quiet = muted();
       if (quiet) hush();
-      const want = targets(catPos, { ...o, dusk, hour });
+      const want = /** @type {Record<string, number>} */ (targets(catPos, { ...o, dusk, hour }));
       for (const k of BEDS) lv[k] += (want[k] - lv[k]) * Math.min(1, step * FADE); // the slow cross-fade
       const share = capBeds(lv);
       for (const k of Object.keys(count)) {

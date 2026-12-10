@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Renders the music-demo WAV files (theme, one per area, effects) to tools/verify/music-demo/ by driving
 // tools/verify/music-demo.html in headless Chrome (OfflineAudioContext). Serves the repo over a throwaway
-// local http server; Chrome is always killed. Usage: node scripts/music-demo-render.mjs [outDir]
+// local http server; Chrome is always closed. Usage: node scripts/music-demo-render.mjs [outDir]
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, extname, resolve } from 'node:path';
 import { DEFAULT_CHROME, readPort, connect } from './record-page.mjs';
+import { trackBrowser } from './browserclose.mjs';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
 const out = resolve(process.argv[2] ?? join(root, 'tools/verify/music-demo'));
@@ -22,6 +23,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 const profile = mkdtempSync(join(tmpdir(), 'music-demo-'));
 const chrome = spawn(DEFAULT_CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const browser = trackBrowser(chrome, { profile });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
   const dp = await readPort(profile);
@@ -46,6 +48,6 @@ try {
   }
   writeFileSync(join(out, 'marks.json'), JSON.stringify(report, null, 1));
 } finally {
-  chrome.kill('SIGKILL');
+  await browser.close();
   server.close();
 }
