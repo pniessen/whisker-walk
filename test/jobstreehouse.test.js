@@ -597,3 +597,86 @@ describe('the Treehouse job: the finish', () => {
     }
   });
 });
+
+// ---- the clarity pass on step 4 (2026-12-09): the kite plain against the deck at the grab, and the child marked and waving the moment it is in her mouth --------------------------------
+describe('the Treehouse job, clarity: the kite you can see at the grab, and the child you can follow after it', () => {
+  // the words, the steps, the ids, the places, the radii and the cast exactly as on main before the pass: only step 4's and 5's `fx` changed
+  const pinned = () => JSON.stringify({ ...JOB, steps: JOB.steps.map(({ fx: _fx, ...s }) => s), premiseText: jobText(JOB, 'premise'), finishText: jobText(JOB, 'finish') });
+  it('the job\'s words, step order, ids, positions, where radii, cast and finish are byte-equal to main', async () => {
+    const { createHash } = await import('node:crypto');
+    expect(createHash('sha256').update(pinned()).digest('hex')).toBe('263f26573b6932d77dfb0b7eb9ab39a9e49c3c55aa334bb3ffd2b4dec4874635');
+    expect(JOB.steps.map((s) => s.fx ?? [])).toEqual([['callring', 'tree-kite'], ['callring', 'tree-kite'], ['tree-kite'], ['tree-kite-lies'], ['callring', 'spot']]);
+  });
+  it('at the grab the kite lies within her reach, drawn big and leaning, its sail turned to the stairs (above a cat\'s back), lit orange 0xff7a1a, never unlit white, against the deck\'s planks 0xb98a5a frosted near white in winter; in her mouth it is its own size again', async () => {
+    const { CARRY_REACH } = await import('../src/game/interactcarry.js');
+    const { BIG } = await import('../src/jobs/showcues.js');
+    const { KITE_LIE } = await import('../src/jobs/places/treehouseacts.js');
+    expect(KITE_LIE.big, 'as big as a lying item is drawn in the other jobs').toBe(BIG);
+    const r = rig();
+    r.frames(3);
+    for (const i of [0, 1, 2]) { r.job.credit({ job: JOB.id, step: i }); r.frames(2); }
+    const made = r.items.added.find((c) => c.id === GRAB.item);
+    expect(made?.mesh, 'the kite item is in the world').toBeTruthy();
+    expect(Math.hypot(made.x - GRAB.where.x, made.z - GRAB.where.z), 'within reach of the middle of the grab zone').toBeLessThanOrEqual(CARRY_REACH);
+    const mesh = made.mesh, base = mesh.scale.x, it = { id: made.id, mesh, holder: null, lift: -new THREE.Box3().setFromObject(mesh).min.y }; // (lift: as carryables.js rests it on the ground)
+    r.items.list = [it];
+    r.frames(3);
+    expect(mesh.scale.x / base).toBeCloseTo(BIG, 5);
+    const box = new THREE.Box3().setFromObject(mesh), size = box.getSize(new THREE.Vector3());
+    expect(size.y, 'taller than a cat (about 0.5 m): it shows over her back from the camera behind her').toBeGreaterThan(0.9);
+    expect(box.min.y, 'its tail on the deck, not sunk into it').toBeGreaterThan(-0.15);
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(mesh.quaternion), to = new THREE.Vector3(D.STAIR_TOP.x - mesh.position.x, 0, D.STAIR_TOP.z - mesh.position.z).normalize();
+    expect(new THREE.Vector3(face.x, 0, face.z).normalize().dot(to), 'its sail turned to the stairs she comes up by').toBeGreaterThan(0.95);
+    let sail = null;
+    mesh.traverse((o) => { if (o.isMesh && (!sail || new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).x > new THREE.Box3().setFromObject(sail).getSize(new THREE.Vector3()).x)) sail = o; });
+    expect(sail.material.isMeshBasicMaterial, 'lit, so it is shaded like the deck it lies on').toBeFalsy();
+    expect(sail.material.color.getHex()).toBe(0xff7a1a);
+    const lum = (c) => { const f = (v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+    const frost = { r: 0.9, g: 0.94, b: 0.98 }, orange = { r: 1, g: 0x7a / 255, b: 0x1a / 255 }; // (treehouseglow.js: winter mixes what faces up toward vec3(0.9, 0.94, 0.98))
+    expect((lum(frost) + 0.05) / (lum(orange) + 0.05), 'the orange sail stands apart from the frosted deck').toBeGreaterThan(2);
+    it.holder = r.session.cat;
+    r.frames(2);
+    expect(mesh.scale.x).toBeCloseTo(base, 5);
+    r.job.dispose();
+  });
+  it('she is on the Bookshop deck, waving, by the time the kite is taken (she follows the cat up the stairs), never leads before it, and after the pickup a slim column rides on her all the way down', () => {
+    const waves = [];
+    const people = (...a) => { const kit = createPeopleKit(...a); const pose = kit.pose; kit.pose = (p, spec) => { if (spec.mode === 'wave') waves.push(kidAt()); return pose(p, spec); }; return kit; };
+    const r = rig({ people });
+    const kidAt = () => scene.children.find((o) => o.name === 'person-actor')?.position.clone();
+    r.frames(3);
+    r.job.credit({ job: JOB.id, step: 0 });
+    r.frames(150); // she leads to the stair's foot and points up from there
+    same(kidAt(), D.KID_FOOT);
+    r.at(-8.2, 1.4, 10.4); // the cat on the Bakery deck: she still stands at the foot, pointing up
+    r.frames(20);
+    same(kidAt(), D.KID_FOOT);
+    r.at(Plan.LANDING.x, 2.8, Plan.LANDING.z); // the cat on the landing at the branch walk: now she follows her up
+    r.frames(20);
+    expect(Math.hypot(kidAt().x - D.KID_FOOT.x, kidAt().z - D.KID_FOOT.z), 'she follows up').toBeGreaterThan(1);
+    r.at(D.KID_PERCH.x + 2, 2.8, D.KID_PERCH.z - 3); // the cat dawdles near the Bookshop deck: she does not lead anyone down yet
+    r.frames(150);
+    same(kidAt(), D.KID_PERCH);
+    r.at(D.REACH_WHERE.x, 5.6, D.REACH_WHERE.z);
+    r.job.credit({ job: JOB.id, step: 1 }); r.frames(10);
+    r.at(D.SNEAK_WHERE.x, 5.6, D.SNEAK_WHERE.z);
+    r.job.credit({ job: JOB.id, step: 2 }); r.frames(5);
+    waves.length = 0;
+    r.frames(30); // the grab step, 3 s: she waves from the perch at the cat by the kite
+    same(kidAt(), D.KID_PERCH);
+    expect(waves.filter((p) => Math.hypot(p.x - D.KID_PERCH.x, p.z - D.KID_PERCH.z) < 0.2).length, 'waving from the perch before the grab ends').toBeGreaterThan(0);
+    r.job.credit({ job: JOB.id, step: 3 }); // the kite is in her mouth
+    waves.length = 0;
+    r.frames(2);
+    expect(waves.length, 'she waves at once').toBeGreaterThan(0);
+    const column = () => scene.getObjectByName('job-shaft');
+    expect(column(), 'a column on her').toBeTruthy();
+    expect(Math.hypot(column().position.x - kidAt().x, column().position.z - kidAt().z)).toBeLessThan(0.05);
+    r.at(D.KID_PERCH.x - 3, 2.8, D.KID_PERCH.z - 3); // the cat comes down: she leads, and the column goes with her
+    r.frames(60);
+    expect(Math.hypot(kidAt().x - D.KID_PERCH.x, kidAt().z - D.KID_PERCH.z), 'she leads now').toBeGreaterThan(1);
+    expect(Math.hypot(column().position.x - kidAt().x, column().position.z - kidAt().z)).toBeLessThan(0.05);
+    r.job.dispose();
+    expect(column(), 'gone with the job').toBeUndefined();
+  });
+});

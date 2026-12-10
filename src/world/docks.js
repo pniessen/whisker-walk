@@ -4,6 +4,8 @@ import { litMaterial } from '../render/materials.js';
 import { createWater } from '../render/water.js';
 import { SURE_CLAWS_ID } from '../climbing.js';
 import { dressDocks } from './docksdressing.js';
+import { skateRecord } from '../skateflag.js';
+import { addDadShow } from './dadshow.js';
 
 const mat = (color) => litMaterial(color);
 
@@ -289,6 +291,7 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   scene.add(b.platform(16.2, 9.2, 1.15, 0, 1.1, undefined, { surface: 'wood' }));
   scene.add(b.platform(16.2, 9.2, 2.4, 1.15, 0.9, undefined, { surface: 'wood' }));
   addC(16.2, 9.2, 0.6);
+  addDadShow(scene, 'sticker', [15.642, 0.18, 9.2, -Math.PI / 2]); // a sticker low on the bottom crate's west side, under its stencil
   // fire escape hung off W1's south wall (the wall is at z 12; this stands
   // 1.6 clear of it so a grounded cat can get directly underneath — W1's
   // nearest collider centre is 5.66 away, well past its 4.2 + 0.35 stop).
@@ -577,6 +580,6 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   // polish-docks: the harbour dressing — crates, barrels, nets, rope and
   // lobster pots, on their own local uuid stream and adding no record. Last,
   // so its meshes are the scene's last children. See world/docksdressing.js.
-  dressDocks(scene, area, { reducedMotion: water.reducedMotion ?? false });
-  return area;
+  dressDocks(scene, area, { reducedMotion: water.reducedMotion ?? false, quality: water.quality });
+  return skateRecord('docks', area); // ?skate=1: the found boards
 }

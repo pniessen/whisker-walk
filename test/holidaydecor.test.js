@@ -354,7 +354,7 @@ describe('each place\'s own budget row with the decor on it', () => {
     // 4,000 -> 4,900, 3,200 -> 4,900 (and Snowville's built row 49,900 -> 51,600). Measured: 6,362 / 4,422 / 4,712 / 4,710 / 4,780.
     ['neighborhood', buildNeighborhood, [450, 380, 70000], [260, 205], 6500, 2],
     ['park', buildPark, [210, 170, 40000], [140, 110], 4600, 2],
-    ['farm', buildFarm, [280, 210, 62150], [200, 135], 4800, 2], // 62000 -> 62150: the hayloft door run's posts, stack and ledge (62,107)
+    ['farm', buildFarm, [280, 210, 62700], [200, 135], 4800, 2], // 62150 -> 62700: the FRM-3 ground wear (tracks, puddles, hay: flat sheets in farmCrops, 0 meshes), measured 62,641; before it 62000 -> 62150: the hayloft door run's posts, stack and ledge (62,107)
     ['market', buildMarket, [280, 210, 75000], [156, 36], 4900, 2], // 62,000 -> 75,000 triangles: the owner's raise of 2026-12-04, for the Market story
     // Snowville's row is 6 / 3 / 48,300 with no decor; the lazy pair rides on top (8 draws here is the row's 6 plus the decor's 2). Beauty pass 2 (2026-11-28, raised on purpose): the build is 45,977 -> 46,817 (+840: strung-fir bulbs, garland, lit bulbs on the pennants, presents), build + decor 48,217; row 47,400 -> 48,300.
     ['snowville', buildSnowville, [8, 3, 51600], [8, 3], 4900, 2], // lights-trees (2026-12-03, raised on purpose at the owner's ask, "Snowville the most festive place"): +Winter Lights (cabin eaves, lamp swags, the gate arch, the ski gates, the hearth ring, three firs): 46,817 built + about 3,050 decor (the decor's own cap 3,000 -> 3,200), under 49,900; the row was 48,300
@@ -385,4 +385,13 @@ describe('each place\'s own budget row with the decor on it', () => {
       if (process.env.BUDGET_LOG) process.stderr.write(`holiday decor ${id} ${JSON.stringify({ bare, mergedBare, decorTris: Math.round(decorTris) })}\n`);
     });
   }
+});
+
+describe('C0: the Settings choice list follows the listed ids', () => {
+  it('Automatic, every listed holiday except the Winter Lights umbrella, then Off; today the three it always was', async () => {
+    const { HOLIDAY_DECOR } = await import('../src/settings.js');
+    const { HOLIDAY_IDS } = await import('../src/holidays.js');
+    expect(HOLIDAY_DECOR).toEqual(['auto', ...HOLIDAY_IDS.filter((id) => id !== 'winter'), 'off']);
+    expect(HOLIDAY_DECOR).toEqual(['auto', 'christmas', 'hanukkah', 'off']);
+  });
 });

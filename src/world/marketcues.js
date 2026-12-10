@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { ERRAND } from './marketerrands.js';
 import { BICYCLE_BASKET_AT } from './marketplan.js';
+import { takeMarks } from '../cues.js';
 
 export const CUE = Object.freeze({
   color: 0xfff2c8, size: 0.55, seeGlove: 26, seeBell: 26,
@@ -53,6 +54,16 @@ export function createMarketCues(/** @type {{ scene: THREE.Scene, area?: { keepe
   bell.position.set(BICYCLE_BASKET_AT.x, y0(BICYCLE_BASKET_AT.x, BICYCLE_BASKET_AT.z) + BICYCLE_BASKET_AT.y + 0.35, BICYCLE_BASKET_AT.z);
   let clock = 0;
   let rung = false;
+  const takes = takeMarks(scene, { reduced: reducedMotion }); // ?cues=1: the shared Twinkle stands in for the two glints
+  const gloveAt = { x: 0, y: 0, z: 0 }, bellAt = { x: 0, y: 0, z: 0 }; // one point per mark, filled anew each frame (a Twinkle only copies it)
+  const under = (/** @type {{ x: number, y: number, z: number }} */ out, /** @type {THREE.Sprite} */ s, /** @type {number} */ drop) => { out.x = s.position.x; out.y = s.position.y - drop; out.z = s.position.z; return out; };
+  const asTake = (/** @type {number} */ dt, /** @type {{ x: number, z: number }} */ catPos) => {
+    if (!takes) return;
+    takes.set('glove', glove.visible ? under(gloveAt, glove, found?.onGround ? 0.35 : 0.9) : null);
+    takes.set('bell', bell.visible ? under(bellAt, bell, 0.35) : null);
+    glove.visible = bell.visible = false;
+    takes.update(dt, catPos);
+  };
   /** @type {{ id: string, onGround: boolean, mesh: THREE.Object3D } | null} */ let found = null; // the glove's carryable, looked up once
   const isGlove = (/** @type {{ id: string }} */ i) => i.id === ERRAND.GLOVE_ID;
 
@@ -91,8 +102,10 @@ export function createMarketCues(/** @type {{ scene: THREE.Scene, area?: { keepe
       glove.material.opacity = bell.material.opacity = 0.9 * k;
       glove.scale.setScalar(CUE.size * k);
       bell.scale.setScalar(CUE.size * k);
+      asTake(dt, catPos);
     },
     dispose() {
+      takes?.dispose();
       const g = spot?.live?.group;
       if (g) g.rotation.y = spot.yaw;
       for (const s of [glove, bell]) { scene.remove(s); s.material.dispose(); }
