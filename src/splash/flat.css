@@ -12,7 +12,12 @@
 
   /* every moving part turns about its own joint, which is the local origin 0 0 */
   #splash-stage .part { transform-origin: 0 0; }
-  #cat { --leg: 26deg; }
+  #cat { --leg: 26deg; filter: var(--rim, none); }
+  /* a narrow portrait screen (a phone): the stage is drawn bigger so the logo, cat and ground fill the width (the scene spans
+     about x 215 to 585, so a little over 120% of the width of the drawing), and sits a little high so the ground is near the lower third. Wide screens are as before. */
+  @media (max-width: 600px) and (orientation: portrait) {
+    #splash.flat #splash-stage { flex: none; width: 122vw; max-width: 760px; position: relative; top: -6vh; }
+  }
 
   /* ---- the walk (same for every ending): 1.5 s, then the ending to 4.0 s ---- */
   #walker { translate: -190px var(--ground); }

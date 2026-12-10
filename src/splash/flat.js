@@ -6,6 +6,12 @@ import './flat.css';
 export const SHOW_MS = 4000;
 export const REDUCED_MS = 1000;
 
+/** Is this coat dark enough to vanish into the navy? (perceived brightness, 0 to 1) @param {string} hex '#rrggbb' */
+export function isDark(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 < 0.28;
+}
+
 /** @returns {import('./show.js').SplashRenderer} */
 export function createFlatRenderer({ setT = (/** @type {() => void} */ f, /** @type {number} */ ms) => setTimeout(f, ms), clearT = (/** @type {ReturnType<typeof setTimeout> | null} */ t) => clearTimeout(t ?? undefined) } = {}) {
   /** @type {ReturnType<typeof setTimeout> | null} */ let timer = null;
@@ -20,6 +26,7 @@ export function createFlatRenderer({ setT = (/** @type {() => void} */ f, /** @t
       const set = (/** @type {string} */ k, /** @type {string} */ v) => stage.style.setProperty(k, v);
       set('--base', coat.base); set('--belly', coat.belly); set('--stripe', coat.stripe); set('--eye', coat.eye);
       set('--pat', coat.pattern === 'stripes' ? '1' : '0');
+      if (isDark(coat.base)) set('--rim', 'drop-shadow(0 0 1.6px rgba(214, 224, 244, .85)) drop-shadow(0 0 4px rgba(150, 170, 210, .4))'); // a dark coat is lifted off the navy; other coats are left alone
       if (reducedMotion) {
         stage.classList.add('rm'); // she simply sits under the logo
         timer = setT(() => r.onDone?.(), REDUCED_MS);

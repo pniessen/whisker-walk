@@ -172,6 +172,12 @@ describe('the flat renderer', () => {
     timers[0].f();
     expect(done).toHaveBeenCalledTimes(1);
   });
+  it('lifts only a dark coat off the navy with a rim', () => {
+    const pale = fakePage(); make().start(pale.host, { ending: 1, coat: COAT, reducedMotion: false });
+    expect(pale.stageStyle['--rim']).toBeUndefined();
+    const dark = fakePage(); make().start(dark.host, { ending: 1, coat: { ...COAT, base: '#2a2a30', belly: '#f4f1ea' }, reducedMotion: false });
+    expect(dark.stageStyle['--rim']).toContain('drop-shadow');
+  });
   it('reduced motion: sits for about a second, no ending runs', () => {
     const p = fakePage(); const r = make(); timers.length = 0;
     r.start(p.host, { ending: 3, coat: COAT, reducedMotion: true });
