@@ -114,7 +114,7 @@ const _move = new THREE.Vector3();
     for (let i = 0; i < P.length; i += 3) {
       P[i] = a[i] + (b[i] - a[i]) * w; P[i + 1] = a[i + 1] + (b[i + 1] - a[i + 1]) * w; P[i + 2] = a[i + 2] + (b[i + 2] - a[i + 2]) * w;
       const x = na[i] + (nb[i] - na[i]) * w, y = na[i + 1] + (nb[i + 1] - na[i + 1]) * w, z = na[i + 2] + (nb[i + 2] - na[i + 2]) * w;
-      const L = Math.hypot(x, y, z) || 1;
+      const L = Math.sqrt(x * x + y * y + z * z) || 1;
       N[i] = x / L; N[i + 1] = y / L; N[i + 2] = z / L;
     }
   }

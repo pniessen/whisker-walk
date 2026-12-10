@@ -8,6 +8,7 @@ import { note } from '../diagnostics.js';
 export const AREA_LOAD_TIMEOUT_MS = 15000;
 
 export class AreaLoadError extends Error {
+  /** @param {string} areaId @param {'unknown' | 'failed' | 'timeout'} kind @param {unknown} [cause] */
   constructor(areaId, kind, cause) {
     super(`Area ${areaId}: ${kind}`);
     this.name = 'AreaLoadError';
@@ -18,7 +19,7 @@ export class AreaLoadError extends Error {
 }
 
 // Run fn when the browser says it is back online. Never throws.
-const whenOnline = (fn) => { try { globalThis.addEventListener?.('online', fn); } catch { /* no window: nothing to wait for */ } };
+const whenOnline = (/** @type {() => void} */ fn) => { try { globalThis.addEventListener?.('online', fn); } catch { /* no window: nothing to wait for */ } };
 
 export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD_TIMEOUT_MS, setTimer = setTimeout, clearTimer = clearTimeout, onOnline = whenOnline } = /** @type {any} */ ({})) {
   const packs = new Map();
@@ -27,7 +28,7 @@ export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD
   const retry = new Set();
   let listening = false;
 
-  function ensure(id) {
+  function ensure(/** @type {string} */ id) {
     if (packs.has(id)) return Promise.resolve(packs.get(id));
     if (inflight.has(id)) return inflight.get(id);
     if (!Object.hasOwn(loaders, id)) return Promise.reject(new AreaLoadError(id, 'unknown'));
@@ -35,7 +36,7 @@ export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD
     try { load = Promise.resolve(loaders[id]()); } catch (err) { load = Promise.reject(err); }
     // The pack is kept the moment it arrives, even after a timeout.
     const kept = load.then((pack) => { packs.set(id, pack); return pack; });
-    let p;
+    /** @type {Promise<unknown>} */ let p;
     const drop = () => { if (inflight.get(id) === p) inflight.delete(id); };
     p = new Promise((resolve, reject) => {
       let done = false;
@@ -60,9 +61,9 @@ export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD
   }
 
   // A fetch ahead of need (src/bootprefetch.js). A failure is noted, and fetched again when back online.
-  function prefetch(id) {
+  function prefetch(/** @type {string} */ id) {
     try {
-      ensure(id).catch((err) => {
+      ensure(id).catch((/** @type {unknown} */ err) => {
         try { note('area', err); } catch { /* noting must not fail */ }
         retry.add(id);
         if (!listening) { listening = true; onOnline(retryFailed); }
@@ -76,7 +77,7 @@ export function createAreaLoader({ loaders = AREA_LOADERS, timeoutMs = AREA_LOAD
   }
 
   return {
-    loaded: (id) => packs.get(id) ?? null,
+    loaded: (/** @type {string} */ id) => packs.get(id) ?? null,
     ensure,
     prefetch,
     ensureAll: (ids = Object.keys(loaders)) => Promise.all(ids.map(ensure)),
