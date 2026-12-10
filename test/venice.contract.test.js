@@ -110,6 +110,57 @@ describe('Venice: the built place', () => {
   });
 });
 
+describe('Venice: beauty pass 1 (the water and the buildings along it)', () => {
+  const inWater = (x, z) => P.WATERS.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ);
+  it('draws each house as two tall narrow ones inside the same footprint, in two colours', () => {
+    const units = P.houseUnits();
+    expect(units).toHaveLength(P.HOUSES.length * 2);
+    P.HOUSES.forEach((h, i) => {
+      const [a, b] = units.slice(i * 2, i * 2 + 2);
+      expect(a.wall, `house ${i}`).not.toBe(b.wall);
+      for (const u of [a, b]) {
+        expect(u.h, `house ${i} is tall`).toBeGreaterThan(Math.min(u.w, u.d) * 1.5);
+        expect(Math.abs(u.x - h.x) + u.w / 2).toBeLessThanOrEqual(h.w / 2 + 0.02);
+        expect(Math.abs(u.z - h.z) + u.d / 2).toBeLessThanOrEqual(h.d / 2 + 0.02);
+      }
+      expect(a.w * a.d + b.w * b.d).toBeCloseTo(h.w * h.d, 0);
+    });
+  });
+  it('stands the old houses past the bounds with their fronts on the water, so nothing there needs to be solid', () => {
+    for (const p of P.PALAZZI) {
+      expect(inside(p.x, p.z), `palazzo ${p.x},${p.z}`).toBe(false);
+      const dx = Math.round(Math.sin(p.face)), dz = Math.round(Math.cos(p.face));
+      expect(inWater(p.x + dx * ((dx ? p.w : p.d) / 2 + 0.2), p.z + dz * ((dz ? p.d : p.w) / 2 + 0.2)), `front of ${p.x},${p.z}`).toBe(true);
+    }
+  });
+  it('puts the water steps in the shallows, where a cat can paddle on them', () => {
+    for (const [x, z, s] of P.STEPS) {
+      expect(inWater(x, z + s * 0.2), `step ${x},${z}`).toBe(true);
+      expect(inWater(x, z - s * 0.2), `bank behind step ${x},${z}`).toBe(false);
+    }
+  });
+  it('lays the reflections on the water only, rippling, and still under reduced motion', async () => {
+    const { reflectionData, drawReflections } = await import('../src/world/venicewater.js');
+    const { pos, col } = reflectionData();
+    expect(pos.length / 3).toBe(col.length / 4);
+    expect(pos.length).toBeGreaterThan(0);
+    for (let i = 0; i < pos.length; i += 3) expect(inWater(pos[i], pos[i + 2]), `streak point ${pos[i]},${pos[i + 2]}`).toBe(true);
+    for (const still of [false, true]) {
+      const s = new THREE.Scene();
+      drawReflections(s, still);
+      const mesh = /** @type {THREE.Mesh} */ (s.getObjectByName('venice:reflections'));
+      expect(/** @type {THREE.Material} */ (mesh.material).depthWrite).toBe(false);
+      expect(Object.hasOwn(mesh, 'onBeforeRender')).toBe(!still);
+    }
+  });
+  it('never sets a mooring pole on a path or a deck', () => {
+    for (const p of P.POLES) {
+      expect(inWater(p.x, p.z), `pole ${p.x},${p.z}`).toBe(true);
+      expect(Object.values(P.DECKS).some((d) => p.x > d.minX && p.x < d.maxX && p.z > d.minZ && p.z < d.maxZ), `pole ${p.x},${p.z}`).toBe(false);
+    }
+  });
+});
+
 describe('Venice: the seams', () => {
   it('is its own lazy download, with one stage, behind ?venice=1 and nothing else', () => {
     expect(typeof AREA_LOADERS.venice).toBe('function');

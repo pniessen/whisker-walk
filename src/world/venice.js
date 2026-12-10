@@ -31,11 +31,11 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       }
     });
     const waterFx = P.WATERS.map((w) => {
-      const h = createWater(w, { color: P.LOOK.water, quality: water.quality, reducedMotion: water.reducedMotion, waters: P.WATERS, y: 0.03 });
+      const h = createWater(w, { color: P.LOOK.water, foam: P.LOOK.foam, foamStrength: P.LOOK.foamStrength, glare: P.LOOK.glare, quality: water.quality, reducedMotion: water.reducedMotion, waters: P.WATERS, y: 0.03 });
       scene.add(h.mesh);
       return h;
     });
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, { reducedMotion: water.reducedMotion });
     return {
       name: P.VENICE_NAME,
       bounds: { ...P.VENICE_BOUNDS },

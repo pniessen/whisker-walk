@@ -1,0 +1,60 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Venice beauty: pictures from the cat's eye</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Venice beauty pass 1. The built place drawn with the game's renderer settings, sun, sky, water, cat and follow camera (src/player.js), one frame per
+     picture (no loop, so it is quick without a graphics card). Driven by tools/verify/venice-beauty-shot.mjs: window.__shot(name), window.__stats().
+     Not the whole walk: no post effects, weather, HUD or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadVeniceStages } from '/src/world/venicestages.js';
+  import { build } from '/src/world/venice.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadVeniceStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  scene.add(sun, createFill(area.groundBounce));
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+
+  const N = 0, E = -90, S = 180, W = 90; // view yaw in degrees (0 looks north, -z)
+  const SPOTS = {
+    arrival: [0, 24, N], lagoon: [-8, 24, S], promenade: [-14, 23.5, E], lane: [0, 15, N], 'hump-bridge': [0, 9.5, N],
+    'grand-east': [1.2, 6.8, E], 'grand-west': [-1.2, 6.8, W], 'small-bridge': [-20, 6.5, E], 'south-quay': [-15, 12, -55], 'north-quay': [13, 1, 120],
+    square: [2, -2, 25], 'square-front': [0, -10, N], arcade: [-8, -4, 60], 'rio-bridge': [19.2, -8, N], 'rio-bank': [15.8, -17, -55], workshop: [26.5, -6.5, 8],
+    'house-close': [-8, 23.2, N],
+  };
+  window.__spots = Object.keys(SPOTS);
+  const render = () => { renderer.render(scene, camera); };
+  window.__shot = (name) => {
+    const [x, z, deg] = SPOTS[name];
+    player.setAvatar(cat, 3.5);
+    cat.position.set(x, 0, z);
+    cat.rotation.y = (deg * Math.PI) / 180 + Math.PI;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) player.update(1 / 30, area.colliders, area.bounds, area.waters);
+    for (const w of area.waterFx) w.update?.(2);
+    render();
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

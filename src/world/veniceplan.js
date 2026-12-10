@@ -14,11 +14,14 @@
 //                  ~~~~~~~~~~~~~~~~~~~~~~~ THE LAGOON ~~[jetty + water bus]~~~~~~~~~
 // =============================================================================
 
+import { hash01 } from './hashmath.js';
+
 export const VENICE_NAME = 'Venice';
 export const VENICE_BOUNDS = Object.freeze({ minX: -32, maxX: 32, minZ: -34, maxZ: 34 });
 export const VENICE_SPAWN = Object.freeze({ x: 0, z: 24 }); // on the promenade, at the head of the jetty, looking north up the lane
 
 const freeze = Object.freeze;
+const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 const deck = (/** @type {number} */ minX, /** @type {number} */ maxX, /** @type {number} */ minZ, /** @type {number} */ maxZ) => freeze({ minX, maxX, minZ, maxZ });
 
 // ---- the water (the `waters` records; the meshes are built from them). None is called `canal`: waterends.js draws a sluice gate for that id. ------
@@ -77,7 +80,7 @@ export const WORKSHOP = freeze({ x: 27.6, z: -13.4, w: 7, d: 6, h: 3.8 }); // th
 
 // ---- the houses: { x, z, w, d, h, wall } (pastel walls, terracotta roofs) ----------------------------------------------------------------------
 const H = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ h, /** @type {number} */ wall) => freeze({ x, z, w, d, h, wall });
-const ROSE = 0xd98a75, OCHRE = 0xe0ae5a, CREAM = 0xead9b0, TERRA = 0xc86a4a, SAGE = 0xa9b48c, BLUSH = 0xe7b5a0, SKY = 0x9fb4c4;
+const ROSE = 0xd4806c, OCHRE = 0xdda452, CREAM = 0xe6d2a4, TERRA = 0xbf6246, SAGE = 0xc7a266, BLUSH = 0xe3a98f, SKY = 0xcf7a5c; // warm and faded (SAGE: a mustard; SKY: a salmon)
 export const HOUSES = freeze([
   // between the promenade and the grand canal (the lane at x 0 and the west lane at x -20 are left open)
   H(-27.5, 18.2, 6.4, 5.4, 5.4, ROSE), H(-14.6, 18.2, 6, 5.4, 6.4, CREAM), H(-8, 18.2, 6.6, 5.4, 4.8, OCHRE), H(7.8, 18.2, 6.6, 5.4, 5.6, SKY),
@@ -88,14 +91,40 @@ export const HOUSES = freeze([
   H(-15, -30.5, 7, 5, 6.8, OCHRE), H(13.8, -29, 6, 6, 5.6, ROSE), H(28, -2.6, 6.4, 5, 4.8, CREAM), H(28, -23, 6.4, 8, 6.4, BLUSH), H(28, -31, 6.4, 5, 5, TERRA),
 ]);
 
+const TINTS = freeze([ROSE, OCHRE, CREAM, TERRA, SAGE, BLUSH, SKY, 0xa8503f, 0xe0c08a]);
+/** Each house is drawn as two tall narrow ones, side by side, of their own heights and colours (the footprint, and so what is solid, stays HOUSES'). `shared` is the way
+ * the party wall looks (a yaw): nothing is drawn on it. The two side columns split north to south, the rest east to west. */
+export function houseUnits() {
+  return HOUSES.flatMap((h, n) => {
+    const alongX = h.z > 10 || Math.abs(h.x) < 20;
+    const long = alongX ? h.w : h.d, cut = long * (0.45 + hash01(h.x, h.z, 91) * 0.1), tall = hash01(h.x, h.z, 92);
+    const other = TINTS[(n * 4 + 1) % TINTS.length] === h.wall ? TINTS[(n * 4 + 2) % TINTS.length] : TINTS[(n * 4 + 1) % TINTS.length];
+    return [[-long / 2, cut, tall, h.wall, alongX ? Math.PI / 2 : 0], [cut - long / 2, long - cut, (tall + 0.5) % 1, other, alongX ? -Math.PI / 2 : Math.PI]].map(([from, size, k, wall, shared]) => {
+      const mid = from + size / 2;
+      return freeze({ x: round2(alongX ? h.x + mid : h.x), z: round2(alongX ? h.z : h.z + mid), w: round2(alongX ? size : h.w), d: round2(alongX ? h.d : size), h: round2(h.h + 1.4 + k * 1.8), wall, shared });
+    });
+  });
+}
+/** Washing lines over the lanes: [from x, to x, z, height]. */
+export const WASHING = freeze([[-24.3, -17.6, 17.4, 5.4], [-4.7, 4.5, 16.4, 5.8], [-4.7, 4.5, 20, 6.6]].map((w) => freeze(w)));
+/** The old houses past the town's edge, standing in the water; `face` is the way the water front looks. */
+export const PALAZZI = freeze([
+  ...[36.5, 40.9, 45.3, 49.7, 54.1].flatMap((x, i) => [-1, 1].flatMap((s) => [
+    { x: s * x, z: 1.8, w: 4.2, d: 3.4, face: 0 }, { x: s * x, z: 11.2, w: 4.2, d: 3.4, face: Math.PI },
+  ].map((p, j) => freeze({ ...p, h: round2(6.4 + hash01(s * x, j, 93) * 3.2), wall: TINTS[(i * 2 + j * 3 + (s > 0 ? 1 : 0)) % TINTS.length] })))),
+  ...[-37, -41.4, -45.8, -50.2].flatMap((z, i) => [{ x: 17, face: Math.PI / 2 }, { x: 24, face: -Math.PI / 2 }].map((p, j) =>
+    freeze({ ...p, z, w: 3.2, d: 4.2, h: round2(6 + hash01(z, j, 94) * 3), wall: TINTS[(i * 2 + j * 5) % TINTS.length] }))),
+]);
+/** Stone steps down into the water: [x, the bank's z, the way the water lies]. */
+export const STEPS = freeze([[-9, 3, 1], [13, 3, 1], [-7, 10, -1], [9, 10, -1], [-12, 27, 1], [13, 27, 1]].map((s) => freeze(s)));
+
 // ---- boats (moored, they do not move yet), mooring poles and lamps ------------------------------------------------------------------------------
 export const BOATS = freeze([[-9, 5.3, 0], [9, 7.7, 0], [-29, 7.7, 0], [13, 5.3, 0], [20.5, -19, Math.PI / 2]].map(([x, z, yaw]) => freeze({ x, z, yaw })));
 export const WATERBUS = freeze({ x: 5.4, z: 30.4 });
-export const POLES = freeze([[-6.4, 4.6], [-11.6, 4.6], [6.4, 8.4], [11.6, 8.4], [10.4, 4.6], [15.6, 4.6], [-2.6, 31.6], [2.6, 31.6], [19.4, -15.6], [19.4, -22.4]].map(([x, z]) => freeze({ x, z })));
+export const POLES = freeze([[-6.4, 4.6], [-11.6, 4.6], [6.4, 8.4], [11.6, 8.4], [10.4, 4.6], [15.6, 4.6], [-2.6, 31.6], [2.6, 31.6], [19.4, -15.6], [19.4, -22.4], [-10.8, 28.6], [-13.4, 28.8], [11.6, 28.7], [14.5, 28.5], [-9.4, 8.5], [-4.8, 8.3], [21.7, -3.2]].map(([x, z]) => freeze({ x, z })));
 export const LAMPS = freeze([[-8.5, 25.8], [9.5, 22], [-10, 22], [-12, 13.9], [14, 13.9], [-6, -1.6], [12, -1.6], [-6, -20], [6, -20], [26, -6]].map(([x, z]) => freeze({ x, z })));
 
 // ---- everything solid --------------------------------------------------------------------------------------------------------------------------
-const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 /** A box footprint as a ring of circle colliders round its edge (the walk knows circles only). */
 function boxColliders(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ w, /** @type {number} */ d) {
   const r = 0.9, ax = Math.max(0, w / 2 - r), az = Math.max(0, d / 2 - r);
@@ -125,7 +154,7 @@ export function veniceColliders() {
 // ---- the look (start: tuned from pictures) ------------------------------------------------------------------------------------------------------
 export const LOOK = freeze({
   top: 0x7fb6e4, horizon: 0xf0dcc4, // a soft blue over a warm sea haze
-  stone: 0xb8aa96, path: 0xcfc1a6, square: 0xc9bfae, inlay: 0xece5d4, kerb: 0xe6dfd0,
-  water: 0x3f9a9a, // a green-blue canal
+  stone: 0xa89a86, path: 0xbcae93, square: 0xb9ad9a, inlay: 0xe4dcc8, kerb: 0xe6dfd0,
+  water: 0x357f70, foam: 0.3, foamStrength: 0.14, glare: 0.2, // a deep green canal, hardly any pale rim (a bank, not a beach), a gentler sun glint
 });
 export const VENICE_POIS = freeze([[0, 18], [-20, 18], [0, 6.5], [-8, -5], [6, -15], [26, -8], [-24, 12.5]].map(([x, z]) => freeze({ x, z })));
