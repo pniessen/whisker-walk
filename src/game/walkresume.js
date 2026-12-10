@@ -303,15 +303,27 @@ export function restoreGoals(/** @type {ReturnType<typeof import('../goals.js').
 }
 
 // The fresh session's tallies carry on from the note. `points` is the save's
-// points now: a walk can never have earned less than nothing.
-export function restoreTallies(/** @type {import('../types/session.js').WalkSession} */ session, /** @type {import('../types/gamewalkparts.js').ResumeNote} */ data, /** @type {{ points: number }} */ { points }) {
+// points now: a walk can never have earned less than nothing. `lifetime` (the
+// save's lifetimePoints now) sets where the summary's earned count starts: what
+// the walk had earned before it was picked up again (its paws gained) still counts.
+export function restoreTallies(/** @type {import('../types/session.js').WalkSession} */ session, /** @type {import('../types/gamewalkparts.js').ResumeNote} */ data, /** @type {{ points: number, lifetime?: number }} */ { points, lifetime }) {
   session.startPoints = Math.min(data.startPoints, points);
+  if (typeof lifetime === 'number') session.startLifetime = lifetime - (points - session.startPoints);
+  else delete session.startLifetime;
   session.discoveryCount = data.discoveries;
   session.catsGreeted = data.greeted;
   session.clanPaid = { ...data.clanPaid };
   /** @type {NonNullable<typeof session.walk>} */ (session.walk).carried = Math.min(data.carried, /** @type {NonNullable<typeof session.walk>} */ (session.walk).carryCap);
   if (session.scenicsVisited) for (const id of data.scenics) /** @type {Set<string>} */ (session.scenicsVisited).add(id);
   session.resumeTries = data.tries;
+}
+
+// walkEarned(state, session) -> the paws this walk earned, for the summary and the best walk. lifetimePoints only
+// grows when paws are earned, so spending (the den shop on a den walk) is never a minus; a session from before
+// startLifetime was kept falls back to the change in points.
+/** @param {{ points: number, lifetimePoints: number }} state @param {{ startPoints?: number, startLifetime?: number }} session @returns {number} */
+export function walkEarned(state, session) {
+  return typeof session.startLifetime === 'number' ? Math.max(0, state.lifetimePoints - session.startLifetime) : state.points - (session.startPoints ?? state.points);
 }
 
 // A walk nobody came back to in time still happened: it counts toward the

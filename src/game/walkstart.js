@@ -42,7 +42,7 @@ export function finishStart(areaData, areaId, arrive, audio, birthday, buildMapL
   // A place may keep a spot she can stand on as it is (areaData.restSpot: the Old
   // House, whose furniture tops stand by its outer walls, inside the clear margin).
   if (resume) {
-    restoreTallies(session, resume, { points: state.points });
+    restoreTallies(session, resume, { points: state.points, lifetime: state.lifetimePoints });
     const spot = areaData.restSpot?.(resume.x, resume.z) ?? clearSpot({ x: resume.x, z: resume.z }, areaData.colliders ?? [], areaData.bounds, areaData.waters ?? [], 0.6);
     cat.position.set(spot.x, ground.y(spot.x, spot.z), spot.z);
     player.setViewYaw(resume.yaw);

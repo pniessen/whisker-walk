@@ -15,7 +15,7 @@
 //
 // `onChange(view)` gets a fresh plain object at every change. Everything the cloud answers is
 // untrusted: the hop and the cat code are checked for their shape here before they are used, and the
-// secret the cloud hands over is never kept (the cat's own key comes with the save when it is loaded).
+// secret the cloud hands over is never kept (the save comes by its code; the player key never does).
 // No import: the cloud is handed in, so this file can never make a request by itself.
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // src/codealphabet.js (not imported: a lazy file imports nothing from start-up)
 const HOP_RE = new RegExp(`^[${ALPHABET}]{6}$`);

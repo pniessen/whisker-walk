@@ -16,7 +16,7 @@ import { HUSH } from './shared.js';
 /** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, hush?: (cat: Pt) => boolean, near?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void }} LiveJob */
 /** @typedef {{ id?: string, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
 /** @typedef {{ job?: { active?: boolean, busyOwn?: boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, areaData?: { jobFlags?: Record<string, unknown> } | null }} GateSession */
-/** @typedef {{ session: GateSession, scene?: unknown, audio?: unknown, reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null, note?: (kind: string, err: unknown) => void, los?: (cat: Pt, at: Pt) => boolean }} SetCtx */
+/** @typedef {{ session: GateSession, scene: import('three').Scene, audio?: Parameters<typeof createCueSounds>[0], reducedMotion?: boolean, ground?: { y?: (x: number, z: number) => number } | null, note?: (kind: string, err: unknown) => void, los?: (cat: Pt, at: Pt) => boolean }} SetCtx */
 /** @typedef {{ sparkle?: { show?: (id: string, at: Pt) => void, hide?: (id: string) => void }, cues?: { play?: (voice: string, at: Pt, o: object) => { stop?: () => void } | null }, voice?: string, makeActor?: (at: Pt) => { update?: (dt: number) => void, act?: (a: string) => void, light?: (on: boolean) => void, dispose?: () => void } | null, los?: (cat: Pt, at: Pt) => boolean }} CueDeps */
 
 export const NOTICE_R = 6; // metres at which a trouble is noticed (a recipe's own `noticeR` is shorter: gorge-echo waits beside the spawn, so she has to walk up to it)
@@ -101,7 +101,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
   const quiet = new Set(/** @type {string[]} */ ([])); // done or broken this walk: their trouble stays quiet
   const own = /** @type {Map<string, number>} */ (new Map()); // a job's own claim -> seconds since its last progress
   /** @type {{ id: string, cue: Cue, recipe: RecipeLike }[]} */ let troubles = [];
-  /** @type {ReturnType<typeof createSparkle> | null} */ let sparkle = null;
+  /** @type {ReturnType<typeof marks> | null} */ let sparkle = null;
   /** @type {ReturnType<typeof createCueSounds> | null} */ let cues = null;
   let disposed = false;
   /** @type {Pt | null} */ let dir = null; // a Vector3 borrowed from the camera on first use (the cue sounds want its heading)

@@ -306,6 +306,7 @@ export interface TeardownDeps {
 interface Disposable { dispose(): void }
 /** The walk session as freeWalk takes it down: each rig's way out. */
 export interface TeardownSession {
+  greetCue?: Disposable | null;
   clanBuddy?: { id: string } | null; playerId?: string; netOffs?: (() => void)[]; rest?: unknown; chasing?: unknown;
   net?: { sendEvent(ev: object): void; leave(): unknown } | null;
   clanFight: { abort(): void }; cat: THREE.Group; scene: THREE.Scene; carry: { items: Disposable };
