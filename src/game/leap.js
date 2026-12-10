@@ -26,7 +26,7 @@ export const leapPeak = (reach, rise) => Math.min(0.7, 0.18 + 0.1 * reach + 0.06
 /** @typedef {{ x: number, y: number, z: number }} Pt */
 
 export function createLeap() {
-  const L = { on: false, u: 0, dur: LEAP_MIN, x0: 0, y0: 0, z0: 0, peak: 0, reduced: false, yaw: 0 };
+  const L = { on: false, u: 0, dur: LEAP_MIN, x0: 0, y0: 0, z0: 0, peak: 0, reduced: false, yaw: 0, turns: false };
   return {
     state: L,
     /** Begin a leap from the cat's world position to the target's (world). @param {Pt} from @param {Pt} to @param {boolean} [reduced] @returns {{ dur: number, dx: number, dy: number, dz: number }} the leap's duration and rise and reach, for the pose */
@@ -37,7 +37,8 @@ export function createLeap() {
       L.x0 = from.x; L.y0 = from.y; L.z0 = from.z;
       L.dur = leapDuration(reach, dy, reduced);
       L.peak = reduced ? 0 : leapPeak(reach, dy);
-      L.yaw = reach > 0.05 ? Math.atan2(dx, dz) + Math.PI : 0; // the cat's nose is her -z (cat/model.js), as player.js turns her
+      L.turns = reach > 0.05; // false on a (near) straight-up leap: there is no way to face, so callers leave her as she is
+      L.yaw = L.turns ?Math.atan2(dx, dz) + Math.PI : 0; // the cat's nose is her -z (cat/model.js), as player.js turns her
       return { dur: L.dur, dx, dy, dz };
     },
     /** Advance by dt toward the target as it is now; writes the cat's world position to `out`. `floor(x, z)` is the ground's height. @param {number} dt @param {Pt} to @param {(x: number, z: number) => number} floor @param {Pt} out @returns {boolean} true on the frame she lands (out is then exactly the target) */
@@ -57,6 +58,8 @@ export function createLeap() {
     },
     /** The way she faces on the way (toward where she is going). @returns {number} */
     get yaw() { return L.yaw; },
+    /** Whether this leap has a way to face: only then does a caller set `yaw`. @returns {boolean} */
+    get turns() { return L.turns; },
     cancel() { L.on = false; },
   };
 }
