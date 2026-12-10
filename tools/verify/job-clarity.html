@@ -67,7 +67,7 @@
     await sleep(500);
   }
   async function startWalk() {
-    button(/Explore/).click();
+    if (!ww().session?.cat) button(/Explore/).click(); // (a walk can already be built by now: Explore again would start a second one, whose job's caption is left up for ever)
     await until(() => card() || ww().session?.cat, 'the walk to start');
     await sleep(800);
     if (card()) {
