@@ -38,6 +38,35 @@ import * as __s33 from '../src/world/lighthousedetail34.js';
 import * as __s34 from '../src/world/lighthousedetail35.js';
 import * as __s35 from '../src/world/lighthousedetail36.js';
 import * as __s36 from '../src/world/lighthousedetail37.js';
+import * as __s37 from '../src/world/lighthousethrift.js';
+import * as __s38 from '../src/world/lighthouse.js';
+import * as __s39 from '../src/render/wind.js';
+import * as __s40 from '../src/world/lighthouseparts.js';
+import * as __u1 from '../src/world/lighthousecritters.js';
+import * as __u2 from '../src/foundwear/rules.js';
+import * as __u3 from '../src/foundwear/spots/index.js';
+import * as __u4 from '../src/foundwear/index.js';
+import * as __u5 from '../src/progression.js';
+import * as __u6 from '../src/cat/hats.js';
+import * as __u7 from '../src/lighthouseflag.js';
+import * as __u8 from '../src/render/rig.js';
+import * as __u9 from '../src/world/lighthouseweather.js';
+import * as __u10 from '../src/world/lighthousebeauty7.js';
+import * as __u11 from '../src/world/lighthouseseason.js';
+import * as __u12 from '../src/world/lighthousewonders.js';
+import { stubCanvasDocument } from './helpers/canvas.js';
+
+// Step 11 (docs/test-diet.md): nine small Lighthouse files folded in below. These modules read the canvas at import, so stub it first.
+stubCanvasDocument();
+const m_lighthouse = await import('../src/world/lighthouse.js');
+const m_shine = await import('../src/world/lighthouseshine.js');
+const m_alive = await import('../src/world/lighthousealive.js');
+const m_player = await import('../src/player.js');
+const m_builder = await import('../src/world/builder.js');
+const m_ground = await import('../src/ground.js');
+const m_propsets = await import('../src/propsets.js');
+const m_rests = await import('../src/rests.js');
+const m_goldmice = await import('../src/goldmice.js');
 
 
 // Lighthouse Point, beauty pass 13: festive evenings, her voice and moves, the regatta, the polish. Pooled points only, fixed slots, the shared caps.
@@ -1947,5 +1976,623 @@ describe('still, bounded and freed', () => {
     for (const lite of [false, true]) for (const hour of [3, 12, 15, 21]) for (const storm of [0, 0.9]) { const m = make({ hour, lite, lady: 'now', clock: null, wx: { storm, fog: 0, stars: 0 } }); for (let t = 0; t < 400; t += 17) m.s.update(0.5, t); expect(m.s.solid.geometry.attributes.position.count).toBe(slots(lite).solid); m.s.dispose(); expect(m.scene.children.length).toBe(0); }
     const { scene, s } = make({ hour: 12, clock: null, lady: 'now' }); const pos = s.solid.geometry.attributes.position.array; for (let t = 0; t < 100; t += 0.5) s.update(0.5, t); expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(scene.children.length).toBeLessThanOrEqual(2); s.dispose(); expect(scene.children.length).toBe(0);
   });
+});
+});
+
+
+// Step 11: caps
+describe("step 11: caps", () => {
+const { createCaps, CAPS } = __s5;
+describe('lighthouse pass 10 caps', () => {
+  it('keeps the two highest active events at full and eases the rest to 30%', () => {
+    const c = createCaps();
+    c.level('voice', 1); c.level('golden', 1); c.level('weather', 1); c.level('surprise', 1);
+    for (let i = 0; i < 400; i++) c.frame(0.05);
+    expect(c.k('voice')).toBeCloseTo(1, 2); expect(c.k('golden')).toBeCloseTo(1, 2);
+    expect(c.k('weather')).toBeCloseTo(CAPS.low, 1); expect(c.k('surprise')).toBeCloseTo(CAPS.low, 1);
+    c.level('voice', 0); for (let i = 0; i < 400; i++) c.frame(0.05);
+    expect(c.k('weather')).toBeCloseTo(1, 2); expect(c.k('surprise')).toBeCloseTo(CAPS.low, 1);
+  });
+  it('scales the glow when the sum passes the budget, never under the floor', () => {
+    const c = createCaps(); c.glow('a', 0.9); c.glow('b', 0.9); for (let i = 0; i < 400; i++) c.frame(0.05);
+    expect(c.gk()).toBeCloseTo(CAPS.budget / 1.8, 1);
+    c.glow('c', 5); for (let i = 0; i < 400; i++) c.frame(0.05); expect(c.gk()).toBeCloseTo(CAPS.floor, 2);
+  });
+  it('allows four accents at once and skips the fifth', () => {
+    const c = createCaps(); for (let i = 0; i < 4; i++) expect(c.slot(10, 2)).toBe(true);
+    expect(c.slot(10.5, 2)).toBe(false); expect(c.slot(12.5, 2)).toBe(true);
+  });
+});
+});
+
+// Step 11: no black patches
+describe("step 11: no black patches", () => {
+const THREE = __s0;
+const { createCritters } = __u1;
+const { build } = m_lighthouse;
+// Beauty pass 8: the black triangle on the sand was the crab's burrow, a half-metre near-black wedge at 85 % opacity.
+
+describe('lighthouse: no black patches', () => {
+  it('a crab burrow is a small, damp, soft mark (never a near-black opaque wedge)', () => {
+    const c = createCritters({});
+    const tris = [];
+    c.update(0, 1 / 30, { x: 14, z: 36, set: true }, [1, 0], (A, B, C, ca, cb, cc) => { tris.push({ A, B, C, cols: [ca, cb, cc] }); return true; });
+    const holes = tris.filter((t) => [t.A, t.B, t.C].every((p) => Math.abs(p[1] - 0.16) < 1e-6));
+    expect(holes.length).toBeGreaterThanOrEqual(2);
+    for (const h of holes) {
+      const span = Math.max(...[h.A, h.B, h.C].map((p) => Math.hypot(p[0] - h.A[0], p[2] - h.A[2])));
+      expect(span).toBeLessThan(0.4);
+      const alphaMax = Math.max(...h.cols.map((k) => k[3]));
+      const lumMax = Math.max(...h.cols.map((k) => 0.3 * k[0] + 0.59 * k[1] + 0.11 * k[2]));
+      expect(alphaMax <= 0.65 || lumMax > 0.03).toBe(true);
+      expect(lumMax).toBeGreaterThan(0.03); // not near-black in linear light
+    }
+  });
+
+  it('every drawn mesh has finite, non-negative vertex colours, and no floor triangle faces down', () => {
+    const scene = new THREE.Scene();
+    build(scene, {});
+    let bad = 0; let down = 0;
+    scene.traverse((o) => {
+      if (!o.isMesh || !o.geometry?.attributes.color) return;
+      const col = o.geometry.attributes.color;
+      for (let i = 0; i < col.array.length; i++) if (!(col.array[i] >= 0)) bad++;
+      if (o.userData.ground) {
+        const p = o.geometry.attributes.position; const idx = o.geometry.index;
+        const n = idx ? idx.count : p.count;
+        for (let t = 0; t < n; t += 3) {
+          const v = (k) => { const j = idx ? idx.getX(t + k) : t + k; return [p.getX(j), p.getY(j), p.getZ(j)]; };
+          const a = v(0); const b = v(1); const c = v(2);
+          const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+          if (ny < -1e-9) down++;
+        }
+      }
+    });
+    expect(bad).toBe(0);
+    expect(down).toBe(0);
+  });
+});
+});
+
+// Step 11: the keeper's cap and finds
+describe("step 11: the keeper's cap and finds", () => {
+const { planFind, pickFindItem, findsAgreed } = __u2;
+const { FIND_SPOTS, FIND_KEY, spotsIn, findSpotsKey } = __u3;
+const { foundWearIn, foundRecord } = __u4;
+const { CATALOG } = __u5;
+const { buildHat } = __u6;
+const { setLighthouse } = __u7;
+// Lighthouse milestone 4: the keeper's cap and its twelve spots. Where every spot stands is proved against the
+// built place by test/foundspots.test.js; this file holds the find's rules (a co-walk agrees on the spot by the
+// seed, as every place's find does) and the cap itself.
+
+describe('the keeper\'s cap and the twelve spots', () => {
+  it('twelve spots, ids fw-lighthouse-1..12, and the find key moves with them', () => {
+    expect(spotsIn('lighthouse').map((s) => s.id)).toEqual(Array.from({ length: 12 }, (_, i) => `fw-lighthouse-${i + 1}`));
+    const without = { ...FIND_SPOTS };
+    delete without.lighthouse;
+    expect(findSpotsKey(without)).not.toBe(FIND_KEY);
+  });
+  it('a solo walk plans one spot from its seed, the same on every device, with the cap before the pouch', () => {
+    for (const seed of [1, 7, 20261122, 4294967295]) {
+      const a = planFind({ areaId: 'lighthouse', seed });
+      const b = planFind({ areaId: 'lighthouse', seed });
+      expect(a).toEqual(b);
+      expect(spotsIn('lighthouse')).toContain(a.spot);
+      expect(pickFindItem(foundWearIn('lighthouse'), [], a.roll)).toEqual({ kind: 'wear', id: 'keepercap' });
+      expect(pickFindItem(foundWearIn('lighthouse'), ['keepercap'], a.roll)).toEqual({ kind: 'pouch' });
+    }
+  });
+  it('a room walk finds only when every device holds the same spots (findsAgreed), then agrees on the spot', () => {
+    const roster = [{ finds: FIND_KEY }, { finds: FIND_KEY }];
+    expect(findsAgreed(roster, FIND_KEY)).toBe(true);
+    const a = planFind({ areaId: 'lighthouse', seed: 99, roster });
+    expect(a).not.toBeNull();
+    expect(a).toEqual(planFind({ areaId: 'lighthouse', seed: 99, roster }));
+    expect(planFind({ areaId: 'lighthouse', seed: 99, roster: [{ finds: FIND_KEY }, { finds: FIND_KEY ^ 1 }] })).toBeNull();
+  });
+  it('no find in the guided first walk, and the flag changes nothing about it', () => {
+    setLighthouse(true);
+    try {
+      expect(planFind({ areaId: 'lighthouse', seed: 5, lessonKind: 'first' })).toBeNull();
+      expect(planFind({ areaId: 'lighthouse', seed: 5 })).not.toBeNull();
+    } finally { setLighthouse(null); }
+  });
+  it('the cap is a head piece found only at Lighthouse Point, never bought, and it draws as a cap in navy', () => {
+    const rec = foundRecord('keepercap');
+    expect(rec).toMatchObject({ slot: 'head', find: 'lighthouse' });
+    expect(CATALOG.accessories.keepercap).toMatchObject({ slot: 'head', price: 0, prize: true, find: 'lighthouse' });
+    const hat = buildHat('keepercap');
+    expect(hat).toBeTruthy();
+    const tris = (g) => { let n = 0; g.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
+    expect(tris(hat)).toBe(tris(buildHat('tradercap'))); // the trader's cap's shape, its own colours
+  });
+});
+});
+
+// Step 11: sea shine
+describe("step 11: sea shine", () => {
+const THREE = __s0;
+const { SUN_POSITION } = __u8;
+const { build } = m_lighthouse;
+const { SHINE_SUN } = m_shine;
+// Beauty backlog LGT-1: the low sun's path and the whitecaps, a patch on the seas' own material.
+const seas = (water = {}) => build(new THREE.Scene(), { water, hour: 18 }).waterFx;
+const compile = (h) => {
+  const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
+  h.material.onBeforeCompile(shader, null);
+  return shader;
+};
+
+describe('the lighthouse sea shine', () => {
+  it('patches both seas, keeping the water\'s own specular cap', () => {
+    for (const h of seas()) {
+      const s = compile(h);
+      expect(s.fragmentShader).toContain('uSpecCap');
+      expect(s.fragmentShader).toContain('outgoingLight += uShineGold');
+      expect(s.fragmentShader).toContain('mix(outgoingLight, uShineFoam');
+      expect(s.vertexShader).toContain('vShineW = (modelMatrix');
+      expect(s.uniforms.uShineT).toBe(h.shine.uniforms.uShineT);
+    }
+  });
+  it('lies toward the same low sun as the light', () => {
+    expect([SHINE_SUN.x, SHINE_SUN.z]).toEqual([SUN_POSITION[0], SUN_POSITION[2]]);
+  });
+  it('moves with the water\'s clock, and stands still under reduced motion', () => {
+    for (const [reducedMotion, moves] of [[false, true], [true, false]]) {
+      const [h] = seas({ reducedMotion });
+      const before = h.shine.uniforms.uShineT.value;
+      h.update(0.5);
+      expect(h.shine.uniforms.uShineT.value > before).toBe(moves);
+      expect(h.shine.uniforms.uShinePath.value).toBeGreaterThan(0);
+    }
+  });
+  it('the low tier draws the path alone, still', () => {
+    const [h] = seas({ quality: 'low' });
+    const s = compile(h);
+    expect(s.fragmentShader).toContain('outgoingLight += uShineGold');
+    expect(s.fragmentShader).not.toContain('mix(outgoingLight, uShineFoam');
+    expect(h.material.customProgramCacheKey()).not.toBe(seas()[0].material.customProgramCacheKey());
+    const before = h.shine.uniforms.uShineT.value;
+    h.update(0.5);
+    expect(h.shine.uniforms.uShineT.value).toBe(before);
+  });
+  it('a storm hides the sun path and raises the white water', () => {
+    const [h] = seas();
+    const cap = h.shine.uniforms.uShineCap.value;
+    h.shine.weather({ storm: 1, fog: 0 });
+    expect(h.shine.uniforms.uShinePath.value).toBe(0);
+    expect(h.shine.uniforms.uShineCap.value).toBeGreaterThan(cap);
+  });
+});
+});
+
+// Step 11: weather events
+describe("step 11: weather events", () => {
+const { eventsAt, flashAt, FORCES } = __u9;
+describe('lighthouse weather as events (pass 6)', () => {
+  it('is a pure function of clock, hour and seed, all in 0..1', () => {
+    for (const seed of [0, 7, 1234]) for (let t = 0; t < 900; t += 7) {
+      const a = eventsAt(t, { hour: 12, seed });
+      expect(a).toEqual(eventsAt(t, { hour: 12, seed }));
+      for (const k of ['storm', 'fog', 'sunset', 'stars', 'flash']) { expect(a[k]).toBeGreaterThanOrEqual(0); expect(a[k]).toBeLessThanOrEqual(1); }
+    }
+  });
+  it('a storm and a fog never add past one, and some walk has each', () => {
+    let storm = false; let fog = false;
+    for (let seed = 0; seed < 40; seed++) for (let t = 0; t < 600; t += 5) {
+      const e = eventsAt(t, { hour: 8, seed });
+      if (e.storm > 0.9) storm = true;
+      if (e.fog > 0.9) fog = true;
+      expect(e.storm + e.fog).toBeLessThanOrEqual(1.0001);
+    }
+    expect(storm && fog).toBe(true);
+  });
+  it('sunset follows the real clock; stars only at night', () => {
+    expect(eventsAt(50, { hour: 18.5 }).sunset).toBeGreaterThan(0.9);
+    expect(eventsAt(50, { hour: 12 }).sunset).toBe(0);
+    expect(eventsAt(50, { hour: 12, night: 0 }).stars).toBe(0);
+    let any = false;
+    for (let seed = 0; seed < 30; seed++) if (eventsAt(50, { hour: 23, night: 1, seed }).stars > 0.9) any = true;
+    expect(any).toBe(true);
+  });
+  it('reduced motion has no timed events, forced ones show, lightning flashes exist', () => {
+    for (let t = 0; t < 600; t += 5) { const e = eventsAt(t, { hour: 8, reducedMotion: true }); expect(e.storm + e.fog + e.flash).toBe(0); }
+    for (const f of FORCES) expect(eventsAt(10, { force: f })[f === 'night' ? 'stars' : f]).toBe(1);
+    expect(eventsAt(10, { force: 'off' }).storm).toBe(0);
+    let flashes = 0; for (let t = 0; t < 60; t += 1 / 30) if (flashAt(t, 0, 0) === 1) flashes++;
+    expect(flashes).toBeGreaterThan(0);
+  });
+});
+
+describe('lighthouse weather adds no mesh, triangle or caster', () => {
+  it('only two Points, restored on dispose', async () => {
+    const THREE = await import('three');
+    const { createLighthouseWeather } = await import('../src/world/lighthouseweather.js');
+    globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), fillRect() {}, fillStyle: '' }) }) };
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0xf0c080, 45, 160);
+    const sun = new THREE.DirectionalLight(0xffb066, 1.2); const fill = new THREE.HemisphereLight(0xaab4dc, 0x886644, 0.62);
+    scene.add(sun, fill);
+    const before = scene.children.length;
+    const wx = createLighthouseWeather({ scene, sun, fill, force: 'storm', seed: 3 });
+    expect(scene.children.length - before).toBe(2);
+    expect(scene.children.filter((o) => o.isMesh).length).toBe(0);
+    wx.update(0.03, 4.4, null, { x: 14, y: 0, z: 36 });
+    expect(sun.intensity).toBeLessThan(1.2 * 0.6 + 1);
+    expect(scene.fog.far).toBeLessThan(160);
+    wx.dispose();
+    expect(sun.intensity).toBeCloseTo(1.2, 5);
+    expect(scene.fog.far).toBe(160);
+    expect(scene.children.length).toBe(before);
+  });
+});
+});
+
+// Step 11: vistas
+describe("step 11: vistas", () => {
+const THREE = __s0;
+const { VISTAS, vistaAt, easeVista, newGolden, goldenStep, GOLDEN, createLighthouseVistas, gradeVista } = __u10;
+const { createLighthouseSound } = __s4;
+describe('the five vistas', () => {
+  it('are found by where she stands and nowhere else', () => {
+    expect(VISTAS.length).toBe(5);
+    VISTAS.forEach((s, i) => { const o = vistaAt(s.x, s.z); expect(o.v).toBe(i); expect(o.w).toBe(1); });
+    expect(vistaAt(-40, 30).v).toBe(-1);
+  });
+  it('ease in and out with no jump', () => {
+    const st = { v: -1, w: 0 }; const tg = vistaAt(14, 36);
+    for (let i = 0; i < 30; i++) easeVista(st, tg, 1 / 30);
+    expect(st.v).toBe(0); expect(st.w).toBeGreaterThan(0.4); expect(st.w).toBeLessThan(0.95);
+    for (let i = 0; i < 200; i++) easeVista(st, vistaAt(-40, 30), 1 / 30);
+    expect(st.w).toBe(0);
+  });
+});
+
+describe('the golden moment', () => {
+  it('comes after three still seconds, once, and not again until she leaves', () => {
+    const g = newGolden(); let n = 0; let peak = 0;
+    for (let i = 0; i < 30 * 40; i++) { if (goldenStep(g, 1 / 30, 1, false)) n++; peak = Math.max(peak, g.k); }
+    expect(n).toBe(1); expect(peak).toBeGreaterThan(0.9); expect(g.k).toBe(0);
+    for (let i = 0; i < 10; i++) goldenStep(g, 1 / 30, 0, false);
+    for (let i = 0; i < 30 * (GOLDEN.still + 1); i++) if (goldenStep(g, 1 / 30, 1, false)) n++;
+    expect(n).toBe(2);
+  });
+  it('does not come while she walks', () => {
+    const g = newGolden(); let n = 0;
+    for (let i = 0; i < 30 * 20; i++) if (goldenStep(g, 1 / 30, 1, true)) n++;
+    expect(n).toBe(0);
+  });
+  it('the chime sounds only on the game audio object, silent when muted, no throw on a bare stub', () => {
+    expect(() => createLighthouseSound({}).chime()).not.toThrow();
+    expect(createLighthouseSound(null).chime()).toBe(false);
+  });
+});
+
+describe('the vistas add no mesh, triangle or caster', () => {
+  it('only three Points, the grade restored by the weather, all gone on dispose', () => {
+    const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xf0c080, 45, 160);
+    const sun = new THREE.DirectionalLight(0xffb066, 1.2); const fill = new THREE.HemisphereLight(0xaab4dc, 0x886644, 0.62);
+    scene.add(sun, fill);
+    const before = scene.children.length; let chimes = 0;
+    const v = createLighthouseVistas({ scene, ground: { y: () => 0 } });
+    expect(scene.children.length - before).toBe(3);
+    expect(scene.children.filter((o) => o.isMesh).length).toBe(0);
+    const cat = { x: 14, y: 0, z: 36 };
+    const wx = { state: { storm: 0, fog: 0, stars: 0 }, rig: { sun, fill, fog: scene.fog } };
+    for (let i = 0; i < 30 * 5; i++) { v.update(1 / 30, i / 30, cat, wx, { chime: () => chimes++ }); sun.intensity = 1.2; }
+    expect(chimes).toBe(1); expect(v.spark.visible).toBe(true);
+    v.update(1 / 30, 9, cat, wx, null);
+    expect(sun.intensity).toBeGreaterThan(1.2);
+    v.dispose(); expect(scene.children.length).toBe(before);
+  });
+  it('reduced motion never chimes; the grade does nothing outside a vista', () => {
+    const scene = new THREE.Scene(); const sun = new THREE.DirectionalLight(0xffb066, 1.2);
+    const v = createLighthouseVistas({ scene, reducedMotion: true }); let chimes = 0;
+    for (let i = 0; i < 300; i++) v.update(1 / 30, i / 30, { x: 14, y: 0, z: 36 }, null, { chime: () => chimes++ });
+    expect(chimes).toBe(0);
+    gradeVista({ v: -1, w: 0 }, 0, { sun }); expect(sun.intensity).toBe(1.2);
+    v.dispose();
+  });
+});
+});
+
+// Step 11: seasons, dolphins, rainbow
+describe("step 11: seasons, dolphins, rainbow", () => {
+const THREE = __s0;
+const { createLighthouseSeasons, dolphinWalk, goldenAt, rainbowAt, SX } = __s1;
+const { createLighthouseTide } = __s2;
+const { createLighthouseSound } = __s4;
+const { createCaps } = __s5;
+const { KIND } = __s9;
+const make = (o = {}) => { const scene = new THREE.Scene(); const hi = o.season === 'summer' || o.season === 'winter'; return { scene, s: createLighthouseSeasons({ scene, clock: 'off', hour: 12, ground: { y: () => (hi ? 6 : 0.2) }, ...o }) }; }; // (the plateau is 6 m, the dunes and strand are low)
+const live = (p, which = 'solid') => Array.from(p[which].geometry.attributes.aSize.array).filter((x) => x > 0).length;
+const kinds = (s) => { const k = s.solid.geometry.attributes.aKind.array; const z = s.solid.geometry.attributes.aSize.array; return Array.from(k).filter((_, i) => z[i] > 0); };
+
+describe('the season on the point', () => {
+  it('each season draws its own things and fixes its slots at build', () => {
+    const sp = make({ season: 'spring' }); sp.s.update(0.03, 1); expect(kinds(sp.s)).toContain(KIND.bud); expect(kinds(sp.s)).toContain(KIND.egg);
+    const su = make({ season: 'summer' }); su.s.update(0.03, 1); expect(kinds(su.s)).toContain(KIND.tuft); expect(kinds(su.s)).toContain(KIND.kite);
+    const au = make({ season: 'autumn' }); au.s.update(0.03, 1); expect(kinds(au.s).filter((k) => k === KIND.gull).length).toBeGreaterThan(3); expect(live(au.s, 'glow')).toBeGreaterThan(0);
+    const wi = make({ season: 'winter', hour: 19 }); wi.s.update(0.03, 1); expect(kinds(wi.s)).toContain(KIND.hat); expect(kinds(wi.s)).toContain(KIND.scarf); expect(live(wi.s, 'glow')).toBeGreaterThan(0);
+  });
+  it('never grows: the same slots and the same arrays over a long walk, and dispose frees them', () => {
+    const { scene, s } = make({ season: 'summer', clock: null }); const pos = s.solid.geometry.attributes.position.array; const n = pos.length;
+    for (let t = 0; t < 600; t += 0.5) s.update(0.5, t);
+    expect(s.solid.geometry.attributes.position.array).toBe(pos); expect(pos.length).toBe(n); expect(scene.children.length).toBe(3);
+    s.dispose(); expect(scene.children.length).toBe(0);
+  });
+  it('the lite rung has fewer points and reduced motion keeps still poses', () => {
+    const a = make({ season: 'autumn' }); const b = make({ season: 'autumn', lite: true }); a.s.update(0.03, 1); b.s.update(0.03, 1);
+    expect(b.s.solid.geometry.attributes.aSize.array.length).toBeLessThan(a.s.solid.geometry.attributes.aSize.array.length);
+    const r1 = make({ season: 'summer', reducedMotion: true }); r1.s.update(0.03, 1); const p1 = Array.from(r1.s.solid.geometry.attributes.position.array); r1.s.update(0.03, 50); expect(Array.from(r1.s.solid.geometry.attributes.position.array)).toEqual(p1);
+  });
+});
+
+describe('the dolphins', () => {
+  it('come on rare walks only, at golden hour, and leave with the walk', () => {
+    let n = 0; for (let s = 1; s <= 400; s++) if (dolphinWalk(s)) n++; expect(n).toBeGreaterThan(40); expect(n).toBeLessThan(160); expect(dolphinWalk(null)).toBe(false);
+    expect(goldenAt(18)).toBeGreaterThan(0.9); expect(goldenAt(12)).toBe(0); expect(goldenAt(23)).toBe(0);
+    let seed = 1; while (!dolphinWalk(seed)) seed++;
+    const day = make({ season: 'summer', hour: 12, seed }); day.s.update(0.03, 8); expect(kinds(day.s)).not.toContain(KIND.dolphin);
+    const gold = make({ season: 'summer', hour: 18, dolphins: 'now' }); let seen = 0; for (let t = 2; t < 14; t += 0.25) { gold.s.update(0.25, t); if (kinds(gold.s).includes(KIND.dolphin)) seen++; } expect(seen).toBeGreaterThan(3);
+    const still = make({ season: 'summer', hour: 18, dolphins: 'now', reducedMotion: true }); still.s.update(0.03, 5); expect(kinds(still.s)).not.toContain(KIND.dolphin);
+  });
+  it('make one soft click on a sound that offers it (not on a frozen clock) and the stub is safe', () => {
+    let clicks = 0; const sound = { caps: createCaps(), click: () => { clicks++; return true; } };
+    const frozen = make({ season: 'summer', hour: 18, dolphins: 'now', sound }); for (let t = 2; t < 40; t += 0.25) frozen.s.update(0.25, t); expect(clicks).toBe(0);
+    const live2 = createLighthouseSeasons({ scene: new THREE.Scene(), sound, hour: 18, season: 'summer', dolphins: 'now' }); for (let t = 2; t < 40; t += 0.25) live2.update(0.25, t); expect(clicks).toBeGreaterThan(0); expect(clicks).toBeLessThan(5);
+    const bare = createLighthouseSeasons({ scene: new THREE.Scene(), sound: { caps: createCaps() }, hour: 18, season: 'summer', dolphins: 'now' }); expect(() => { for (let t = 2; t < 20; t += 0.25) bare.update(0.25, t); }).not.toThrow();
+    const real = createLighthouseSound(null); expect(typeof real.click).toBe('function'); expect(() => real.click()).not.toThrow();
+  });
+  it('raise the surprise level on the shared caps and the glow budget counts them', () => {
+    const caps = createCaps(); const { s } = make({ season: 'summer', hour: 18, dolphins: 'now', sound: { caps, click: () => false } }); s.update(0.03, 8);
+    expect(caps.state.lvl.surprise).toBeGreaterThan(0.05); expect('coast' in { coast: 1 }).toBe(true);
+  });
+});
+
+describe('the rainbow', () => {
+  it('eases in after the storm lets go, holds, and fades; none in the dark or without rain', () => {
+    expect(rainbowAt(-1)).toBe(0); expect(rainbowAt(SX.rainIn + 5)).toBeCloseTo(1, 5); expect(rainbowAt(SX.rainIn + SX.rainHold + SX.rainFade + 1)).toBe(0);
+    const wx = { storm: 0 }; const { s } = make({ season: 'summer', hour: 12, wx, clock: null });
+    for (let t = 0; t < 5; t += 0.25) s.update(0.25, t); expect(s.state.rainbow).toBe(0);
+    wx.storm = 0.6; for (let t = 5; t < 10; t += 0.25) s.update(0.25, t); expect(s.state.rainbow).toBe(0);
+    wx.storm = 0; for (let t = 10; t < 20; t += 0.25) s.update(0.25, t); expect(s.state.rainbow).toBeGreaterThan(0.5); expect(s.bow.visible).toBe(true);
+    for (let t = 20; t < 140; t += 0.25) s.update(0.25, t); expect(s.state.rainbow).toBe(0); expect(s.bow.visible).toBe(false);
+    const night = make({ season: 'summer', hour: 2, rainbow: null, wx: { storm: 0 } }); night.s.update(0.03, 1); expect(night.s.state.rainbow).toBe(0);
+  });
+});
+
+describe('pass 11\'s weak spots', () => {
+  it('the tide module draws its crabs, stars, cat, mug and bottle as shapes (kinds), clear of the porch post', () => {
+    const scene = new THREE.Scene(); const t = createLighthouseTide({ scene, clock: 'off', tide: 0, hour: 22, bottle: 'now' }); t.update(0.03, 5);
+    const k = Array.from(t.solid.geometry.attributes.aKind.array).filter((_, i) => t.solid.geometry.attributes.aSize.array[i] > 0);
+    expect(k).toContain(KIND.star); expect(k).toContain(KIND.crab); expect(k).toContain(KIND.cat); expect(k).toContain(KIND.bottle);
+    const tea = createLighthouseTide({ scene: new THREE.Scene(), clock: 'off', tide: 0.5, hour: 16 }); tea.update(0.03, 5);
+    const k2 = Array.from(tea.solid.geometry.attributes.aKind.array).filter((_, i) => tea.solid.geometry.attributes.aSize.array[i] > 0); expect(k2).toContain(KIND.mug); expect(k2).toContain(KIND.wisp);
+  });
+});
+});
+
+// Step 11: season names and rare surprises
+describe("step 11: season names and rare surprises", () => {
+const THREE = __s0;
+const { seasonOf, SEASON_NAMES, SEASONS, frostMeshes } = __u11;
+const { wonderFor, drawWonder, KINDS, WONDER_TRIS, seasonKinds, DURATION } = __u12;
+describe('lighthouse seasons', () => {
+  it('names the season from the month (northern)', () => {
+    expect([0, 1, 2, 4, 5, 7, 8, 10, 11].map(seasonOf)).toEqual(['winter', 'winter', 'spring', 'spring', 'summer', 'summer', 'autumn', 'autumn', 'winter']);
+    expect(seasonOf(new Date(2026, 10, 28))).toBe('autumn');
+  });
+  it('has a full palette for each season', () => {
+    for (const n of SEASON_NAMES) { const s = SEASONS[n]; expect(s.greens).toHaveLength(4); expect(s.flowers).toHaveLength(4); expect(s.sky.top).toBeTypeOf('number'); }
+  });
+  it('frosts only upward faces of named meshes, in winter strength', () => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 1, 0, 0]), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array([0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]), 3));
+    const m = new THREE.Mesh(g); m.name = 'lighthouse:rocks';
+    expect(frostMeshes([m], 1)).toBe(2);
+    expect(g.attributes.color.getX(0)).toBeGreaterThan(0.4);
+    expect(g.attributes.color.getX(2)).toBeCloseTo(0.2);
+    expect(frostMeshes([m], 0)).toBe(0);
+  });
+});
+
+describe('lighthouse rare surprises', () => {
+  it('is rare, deterministic and fits the season', () => {
+    let some = 0;
+    for (let s = 1; s <= 400; s++) {
+      const w = wonderFor({ seed: s * 7919, season: 'winter' });
+      expect(wonderFor({ seed: s * 7919, season: 'winter' })).toEqual(w);
+      if (w) { some++; expect(seasonKinds('winter')).toContain(w.kind); expect(w.at).toBeGreaterThanOrEqual(45); }
+    }
+    expect(some).toBeGreaterThan(40);
+    expect(some).toBeLessThan(220);
+  });
+  it('can be forced for the picture page', () => {
+    expect(wonderFor({ force: 'rainbow' })).toEqual({ kind: 'rainbow', at: 0, dur: DURATION.rainbow });
+    expect(wonderFor({ force: 'nonsense', seed: 1 })?.kind ?? null).not.toBe('nonsense');
+  });
+  it('every kind fits its pooled triangles, at every moment, and draws nothing outside its span', () => {
+    const view = { cam: [14, 4, 38], right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, -1] };
+    for (const kind of KINDS) {
+      for (let u = 0; u <= 1; u += 0.05) {
+        let n = 0;
+        drawWonder(kind, u, u * DURATION[kind], view, () => { n++; return true; });
+        expect(n).toBeLessThanOrEqual(WONDER_TRIS);
+        if (u === 0 || u === 1) expect(n).toBe(0);
+      }
+    }
+  });
+});
+
+describe('the surprise inside the alive layer', () => {
+  const { build } = m_lighthouse; const { createLighthouseAlive } = m_alive;
+  const mk = (opts) => { const scene = new THREE.Scene(); build(scene); const alive = createLighthouseAlive({ scene, ...opts }); const cam = new THREE.PerspectiveCamera(); cam.position.set(14, 3, 38); cam.updateMatrixWorld(); return { alive, cam, fx: alive.objects.find((o) => o.name === 'lighthouse:seafx') }; };
+  it('draws its pool only while the moment plays, and the thunder (the existing surf swell, low) is optional on a stub sound', () => {
+    const calls = [];
+    const { alive, cam, fx } = mk({ wonder: 'lightning', sound: { surf: (k) => calls.push(k) } });
+    const idle = fx.geometry.drawRange.count;
+    alive.update(0.1, 0.1, cam, 0, 0);
+    alive.update(0.1, 2.2, cam, 0, 0);
+    expect(fx.geometry.drawRange.count).toBeGreaterThan(idle);
+    alive.update(0.1, 3.7, cam, 0, 0);
+    expect(calls.length).toBe(1);
+    alive.update(0.1, 30, cam, 0, 0);
+    expect(fx.geometry.drawRange.count).toBe(idle);
+    const bare = mk({ wonder: 'lightning', sound: {} });
+    expect(() => { bare.alive.update(0.1, 3.9, bare.cam, 0, 0); }).not.toThrow();
+  });
+  it('has none in reduced motion or on the lite tier', () => {
+    const a = mk({ wonder: 'rainbow', reducedMotion: true }); const b = mk({ wonder: 'rainbow', tier: { name: 'low' } });
+    for (const r of [a, b]) { const n = r.fx.geometry.drawRange.count; r.alive.update(0.1, 12, r.cam, 0, 0); expect(r.fx.geometry.drawRange.count).toBe(n); }
+  });
+});
+});
+
+// Step 11: porch rests and yarn spots
+describe("step 11: porch rests and yarn spots", () => {
+const THREE = __s0;
+const { isWalkableAt, CAT_RADIUS } = m_player;
+const { waterClearance } = m_builder;
+const { groundOf } = m_ground;
+const { propsFor, yarnSpotsFor, yarnSpotFor } = m_propsets;
+const { REST_LOOKS, createRests } = m_rests;
+const { GOLD_MICE } = m_goldmice;
+const { build } = m_lighthouse;
+// Lighthouse Point, milestone 3: the porch's rests and the yarn ball's two spots, on the real built place, with the
+// rules test/propsets.test.js and test/yarnspots.test.js hold every catalog place to (the place is not in the
+// catalog until milestone 4, so those two files do not reach it yet).
+
+const area = build(new THREE.Scene());
+const g = groundOf(area);
+const s = propsFor('lighthouse');
+const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const anchors = [area.spawn, ...GOLD_MICE.lighthouse, ...area.collectibles, ...area.scenics, ...area.pois];
+
+describe('the porch\'s rests', () => {
+  it('a bowl, a dish and a cushion, drawn, with looks, numbered from 1', () => {
+    expect(s.rests.map((r) => [r.id, r.kind, r.mesh])).toEqual([['lighthouse-drink-1', 'drink', true], ['lighthouse-eat-1', 'eat', true], ['lighthouse-nap-1', 'nap', true]]);
+    expect(REST_LOOKS['lighthouse-drink-1']).toEqual({ look: 'bowl' });
+    expect(REST_LOOKS['lighthouse-eat-1']).toEqual({ look: 'dish' });
+    expect(REST_LOOKS['lighthouse-nap-1']).toEqual({ look: 'cushion' });
+    for (const k of ['carryables', 'knockables', 'markables', 'flaps', 'hides', 'keepSlots']) expect(s[k], k).toEqual([]);
+    expect(s.dogYard).toBeNull();
+  });
+  it('stand on walkable ground clear of colliders and water, off the spawn, finds, scenics and POIs, a prompt\'s width apart', () => {
+    for (const r of s.rests) {
+      expect(isWalkableAt(area, r.x, r.z), r.id).toBe(true);
+      for (const c of area.colliders) expect(d2(r, c), `${r.id} vs a collider at ${c.x},${c.z}`).toBeGreaterThanOrEqual(c.r + CAT_RADIUS + 0.3);
+      expect(waterClearance(area.waters, r.x, r.z), r.id).toBeGreaterThan(1.5);
+      expect(g.y(r.x, r.z), `${r.id} on the plateau`).toBe(6);
+      for (const q of anchors) expect(d2(r, q), `${r.id} vs ${q.id ?? 'an anchor'} at ${q.x},${q.z}`).toBeGreaterThanOrEqual(2);
+    }
+    for (let i = 0; i < s.rests.length; i++) for (let j = i + 1; j < s.rests.length; j++) expect(d2(s.rests[i], s.rests[j])).toBeGreaterThanOrEqual(2.5);
+    // none is on top of the lit window's, the bell's or a tippable's spot
+    for (const t of area.tippables) for (const r of s.rests) expect(d2(r, t), `${r.id} vs a ${t.kind}`).toBeGreaterThanOrEqual(1.5);
+  });
+  it('the walk makes one mesh set for them and draws each at the plateau\'s level', () => {
+    const scene = new THREE.Scene();
+    const rests = createRests(scene, s.rests, { ground: g });
+    expect(scene.children.length).toBeGreaterThan(0);
+    expect(rests.colliders ?? []).toEqual([]); // low enough to stand over
+  });
+});
+
+describe('the yarn ball', () => {
+  it('has two spots, each a short phrase that finishes "The yarn ball is ..."', () => {
+    const spots = yarnSpotsFor('lighthouse');
+    expect(spots.map((p) => p.where)).toEqual(['by the upturned boat', 'by the garden wall']);
+    for (const p of spots) { expect(p.where.split(/\s+/).length).toBeLessThanOrEqual(5); expect(p.where).not.toMatch(/[.!]$/); }
+    expect(d2(spots[0], spots[1])).toBeGreaterThan(5);
+  });
+  it('both spots stand clear, level and away from everything else', () => {
+    for (const p of yarnSpotsFor('lighthouse')) {
+      const at = `${p.where} ${p.x},${p.z}`;
+      expect(isWalkableAt(area, p.x, p.z), at).toBe(true);
+      for (const c of area.colliders) expect(d2(p, c), `${at} vs collider ${c.x},${c.z}`).toBeGreaterThanOrEqual(c.r + CAT_RADIUS + 0.3);
+      expect(waterClearance(area.waters, p.x, p.z), at).toBeGreaterThanOrEqual(1.5);
+      for (const r of s.rests) expect(d2(p, r), `${at} vs ${r.id}`).toBeGreaterThanOrEqual(2.5);
+      for (const q of anchors) expect(d2(p, q), `${at} vs ${q.id ?? 'an anchor'} at ${q.x},${q.z}`).toBeGreaterThanOrEqual(2);
+      for (const t of area.tippables) expect(d2(p, t), `${at} vs a ${t.kind}`).toBeGreaterThanOrEqual(1.5);
+      const y = g.y(p.x, p.z);
+      for (let k = 0; k < 8; k++) {
+        const t = (k * Math.PI) / 4;
+        expect(Math.abs(g.y(p.x + Math.cos(t) * 1.5, p.z + Math.sin(t) * 1.5) - y), `${at} on a slope or a rim`).toBeLessThanOrEqual(0.25);
+      }
+    }
+  });
+  it('the spot of the day is one of the two, the same for the same key, and both come up', () => {
+    const seen = new Set();
+    for (let d = 1; d <= 28; d++) {
+      const p = yarnSpotFor('lighthouse', `2026-11-${String(d).padStart(2, '0')}`);
+      expect(yarnSpotsFor('lighthouse')).toContainEqual(p);
+      seen.add(`${p.x},${p.z}`);
+    }
+    expect(seen.size).toBe(2);
+  });
+});
+});
+
+// Lighthouse Point, beauty pass 38 (LGT-2): sea thrift and wind-bent grass on the plateau. One noCast InstancedMesh, its own seeded spots, the wind registry's sway.
+describe("pass 38", () => {
+const THREE = __s0;
+const { PLATEAU_Y, LIGHTHOUSE_COLLIDERS, LIGHTHOUSE_PERCHES, lighthouseGround } = __s11;
+const { THRIFT, thriftClumps, thriftFor, clumpGeometry } = __s37;
+const { build } = __s38;
+const { createWind } = __s39;
+const { PLATEAU_PATH_LINES } = __s40;
+
+const ground = lighthouseGround();
+const made = (o = {}) => { const scene = new THREE.Scene(); build(scene, { hour: 18.5, season: 'summer', ...o }); return { scene, mesh: /** @type {any} */ (scene.getObjectByName('lighthouse:thrift')) }; };
+const meshCount = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n++; }); return n; };
+const triCount = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const mats = (mesh) => Array.from(mesh.instanceMatrix.array.slice(0, mesh.count * 16));
+
+describe('the clumps', () => {
+  it('are the same on every walk: same spots, same instance matrices', () => {
+    expect(JSON.stringify(thriftClumps(ground))).toBe(JSON.stringify(thriftClumps(lighthouseGround())));
+    expect(mats(made().mesh)).toEqual(mats(made().mesh));
+  });
+  it('add one mesh and the stated triangles, drawn without casting a shadow', () => {
+    const { scene, mesh } = made();
+    expect(mesh.isInstancedMesh).toBe(true); expect(mesh.count).toBe(THRIFT.count);
+    expect(mesh.castShadow).toBe(false); expect(mesh.userData.noCast).toBe(true);
+    const before = meshCount(scene); scene.remove(mesh); expect(before - meshCount(scene)).toBe(1);
+    expect(triCount(clumpGeometry())).toBe(THRIFT.trisPerClump); expect(mesh.userData.thrift.tris).toBe(THRIFT.trisPerClump * THRIFT.count); expect(mesh.userData.thrift.tris).toBeLessThan(2000);
+  });
+  it('stand inside the lip, off the paths, the colliders and the perches, on the plateau', () => {
+    const list = thriftClumps(ground); expect(list.length).toBe(THRIFT.count);
+    const segGap = (x, z) => { let best = Infinity; for (const [pts, w] of PLATEAU_PATH_LINES) for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]]; const dx = b[0] - a[0]; const dz = b[1] - a[1]; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); best = Math.min(best, Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz) - w / 2); } return best; };
+    for (const o of list) {
+      expect(ground.y(o.x, o.z)).toBe(PLATEAU_Y);
+      for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; expect(ground.y(o.x + Math.cos(a) * 0.95, o.z + Math.sin(a) * 0.95)).toBe(PLATEAU_Y); }
+      expect(segGap(o.x, o.z)).toBeGreaterThan(0.4);
+      for (const k of LIGHTHOUSE_COLLIDERS) expect(Math.hypot(o.x - k.x, o.z - k.z)).toBeGreaterThan(k.r + 0.4);
+      for (const p of LIGHTHOUSE_PERCHES) expect(Math.hypot(o.x - p.x, o.z - p.z)).toBeGreaterThan(1.2);
+    }
+    expect(list.some((o) => o.thrift)).toBe(true); expect(list.some((o) => !o.thrift)).toBe(true);
+  });
+  it('lean the way the wind goes, every one of them', () => {
+    const { mesh } = made(); const up = new THREE.Vector3(); const m = new THREE.Matrix4(); const q = new THREE.Quaternion();
+    for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); m.decompose(new THREE.Vector3(), q, new THREE.Vector3()); up.set(0, 1, 0).applyQuaternion(q); expect(up.x * THRIFT.wind.x + up.z * THRIFT.wind.z).toBeGreaterThan(0.15); }
+  });
+});
+
+describe('LOW, the wind and reduced motion', () => {
+  it('LOW has half as many, the same ones every other place', () => {
+    const hi = made().mesh; const lo = made({ water: { quality: 'low' } }).mesh;
+    expect(lo.count * 2).toBe(hi.count); expect(thriftFor(thriftClumps(ground), true)).toEqual(thriftClumps(ground).filter((_, i) => i % 2 === 0));
+  });
+  it('sway through the wind registry: a turning wind moves them, a frozen one does not', () => {
+    const free = createWind(); const { mesh } = made({ wind: free }); const still = mats(mesh);
+    free.update(0, 1); mesh.onBeforeRender(); const a = mats(mesh); free.update(9, 1); mesh.onBeforeRender(); const b = mats(mesh);
+    expect(a).not.toEqual(b); expect(b).not.toEqual(still);
+    const frozen = createWind({ reducedMotion: true }); const f = made({ wind: frozen, water: { reducedMotion: true } }).mesh; const base = mats(made().mesh);
+    for (const t of [0, 9, 40]) { frozen.update(t, 1); f.onBeforeRender(); expect(mats(f)).toEqual(base); }
+  });
+  it('need no wind at all (a picture page has none)', () => { const { mesh } = made(); expect(mesh.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender); expect(mesh.count).toBe(THRIFT.count); });
 });
 });

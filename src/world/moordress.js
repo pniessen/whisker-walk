@@ -64,7 +64,7 @@ const nearestLine = (/** @type {readonly (readonly (readonly number[])[])[]} */ 
 };
 
 // grass.js's WIND_DIR (x, z), restated so this module needs no render import;
-// test/moordress.test.js holds the two equal.
+// test/moor.contract.test.js holds the two equal.
 export const MOOR_WIND = Object.freeze([0.8, 0.6]);
 
 // The tors the clitter rings and everything else keeps off: the four scenery
@@ -84,7 +84,7 @@ export const MOOR_RULES = Object.freeze({
   grass: Object.freeze({ water: 0.4, deck: 2, path: 1.9, trail: 1.4, clear: 1.5, spawn: 3, tor: 0.2, trunk: 0.6, camp: 0 }),
 });
 
-export function fitsMoor(/** @type {number} */ x, /** @type {number} */ z, /** @type {(typeof MOOR_RULES)[keyof typeof MOOR_RULES]} */ rule) {
+export function fitsMoor(/** @type {number} */ x, /** @type {number} */ z, /** @type {Record<string, number>} */ rule) {
   if (!inBounds(x, z)) return false;
   if (waterDist(x, z) < rule.water) return false;
   if (MOOR_DECKS.some((d) => rectDist(d, x, z) < rule.deck)) return false;
@@ -525,7 +525,7 @@ function offsetLine(/** @type {readonly (readonly number[])[]} */ pts, /** @type
 function paintParts() {
   const parts = [];
   const lines = sheepPathLines();
-  lines.forEach((/** @type {readonly (readonly number[])[]} */ pts, /** @type {number} */ i) => {
+  lines.forEach((/** @type {number[][]} */ pts, /** @type {number} */ i) => {
     parts.push(colorParts(ribbon(pts, 0.38, { salt: 1901 + i, wobble: 0.3, step: 0.8 }), mottled(TRACK_A, TRACK_B, 1911 + i)));
   });
   // the rut 0.7 m off, unwobbled: the track's edge wobbles out to 0.49 m and
@@ -559,7 +559,7 @@ export function addMoorDressing(/** @type {THREE.Scene} */ scene) {
   addGrass(tris);
   // the beauty round (moorbeauty.js) is folded into these same two meshes
   const beauty = moorBeautyParts({
-    fits: fitsMoor, waterDist, nearest, nearestLine,
+    fits: fitsMoor, waterDist, nearest: /** @type {(list: unknown[], x: number, z: number) => number} */ (/** @type {unknown} */ (nearest)), nearestLine,
     heather: heather(), gorse: gorse(), reeds: reeds(), boulders: moorBoulders(), sheepLines: sheepPathLines(),
   });
   const dressing = dressMesh([tris.geometry(), ...rockParts(), ...farTorParts(), ...beauty.dress], { name: 'dressing', side: THREE.DoubleSide });

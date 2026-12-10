@@ -131,7 +131,7 @@ const edgeGap = (/** @type {{ x: number, z: number }} */ p, /** @type {{ x: numb
  */
 export function planGathering(/** @type {Parameters<typeof isWalkableAt>[0]} */ area, { speaker = null, perClan = PER_CLAN } = /** @type {any} */ ({})) {
   const rock = gatheringRock();
-  const colliders = area?.colliders ?? [];
+  const colliders = /** @type {{ x: number, z: number, r: number }[]} */ (area?.colliders ?? []);
   const ground = gatheringGround(area, true);
   const toCentre = Math.atan2(ISLAND_LAND.z - rock.z, ISLAND_LAND.x - rock.x);
   const inland = (/** @type {{ x: number, z: number }} */ p, /** @type {number} */ d) => Math.hypot(p.x - ISLAND_LAND.x, p.z - ISLAND_LAND.z) <= ISLAND_LAND.r - d;
