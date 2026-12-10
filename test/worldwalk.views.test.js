@@ -4,7 +4,9 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { globSync, readFileSync } from 'node:fs';
 import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
-import { stopHtml, barHtml, cardHtml, listHtml, shownLocks, LOCK_NEAR } from '../src/worldwalk/views.js';
+import { stopHtml, barHtml, listHtml, shownLocks, LOCK_NEAR } from '../src/worldwalk/views.js';
+import { cardHtml } from '../src/worldwalk/card.js';
+import { createWalkMap } from '../src/worldwalk/index.js';
 import { escapeHtml } from '../src/escapehtml.js';
 import { LINES } from '../src/worldwalk/words.js';
 import { phrase } from '../src/clanphrases.js';
@@ -177,7 +179,7 @@ describe('opening the map', () => {
     const attach = src.slice(src.indexOf('attach(/** @type {Element} */ host)'), src.indexOf('/** The sheet was drawn over'));
     expect(attach.length).toBeGreaterThan(200);
     expect(attach).not.toMatch(/showCard\(/);
-    expect(src.match(/showCard\(/g)?.length).toBe(4); // the definition, arrival, a tap where she stands, the list
+    expect(src.match(/showCard\(/g)?.length).toBe(3); // the definition, arrival, a visit (a tap on a place or a list row)
   });
 });
 
@@ -188,7 +190,7 @@ describe('the locked-place look trial (?maplocks=)', () => {
   it('all (the default) is today\'s output, byte for byte', () => {
     const park = m.stops.find((s) => s.id === 'park');
     expect(stopHtml(park)).toBe('<button type="button" class="wwm-stop here" data-wwm-stop="park" aria-label="'
-      + `${park.name}. ${phrase('wwm.today')}"><span class="wwm-pin" aria-hidden="true">🐾</span><span class="wwm-name" aria-hidden="true">${park.name}</span></button>`);
+      + `${park.name}. ${phrase('wwm.today')}"><span class="wwm-pin" aria-hidden="true" style="--wwm-flag:${park.color}">🐾</span><span class="wwm-name" aria-hidden="true">${park.name}</span></button>`);
     for (const s of m.stops) expect(stopHtml(s, 'all', shownLocks(m, 'all', here.x, here.z))).toBe(stopHtml(s));
     expect(stopHtml(shut[0])).toContain('🔒');
     expect(stopHtml(shut[0])).toContain(shut[0].name);
@@ -231,6 +233,38 @@ describe('the locked-place look trial (?maplocks=)', () => {
     expect(walkMapLocks('?maplocks=all', settings)).toBe('all');
     settings.set('mapLocks', 'nonsense');
     expect(settings.get('mapLocks')).toBe('all');
+  });
+  it('the map on screen draws a far shut place, and its gate, once the cat is near it (hidden)', () => {
+    const el = () => {
+      const parts = new Map();
+      return {
+        innerHTML: '', textContent: '', className: '', childElementCount: 0, classList: { add() {}, toggle() {} }, setAttribute() {}, remove() {}, prepend() {},
+        querySelector(sel) { if (!parts.has(sel)) parts.set(sel, el()); return parts.get(sel); },
+        querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, getBoundingClientRect: () => ({ width: 800, height: 600 }),
+      };
+    };
+    let root = null, frame = null;
+    const gates = [];
+    const scene = {
+      canvas: { addEventListener() {}, remove() {} }, cam: { panned: false, pan: { x: 0, z: 0 }, setReduced() {} }, camera: { updateMatrixWorld() {} },
+      setModel() {}, resize() {}, putCat() {}, follow() {}, step: () => false, render() {}, anchor: () => null, project: () => null,
+      showGatesOf: (ids) => gates.push(ids), dispose() {},
+    };
+    const map = createWalkMap({
+      state: rich(), catalog: CATALOG, locks: () => 'hidden', createScene: () => scene, features: { loaders: [] }, cards: () => new Promise(() => {}),
+      raf: (cb) => { frame = cb; return 1; }, caf() {}, doc: { createElement: () => (root = el()), addEventListener() {}, removeEventListener() {} },
+    });
+    map.attach({ replaceChildren() {} });
+    const far = map.model.stops.filter((s) => !s.open).find((s) => Math.hypot(s.x - map.walker.x, s.z - map.walker.z) > LOCK_NEAR);
+    const drawn = () => root.querySelector('.wwm-stops').innerHTML.includes(`data-wwm-stop="${far.id}"`);
+    frame(16);
+    expect(drawn()).toBe(false);
+    expect(gates.at(-1).has(far.id)).toBe(false);
+    Object.defineProperties(map.walker, { x: { get: () => far.x }, z: { get: () => far.z } });
+    frame(32);
+    expect(drawn()).toBe(true);
+    expect(gates.at(-1).has(far.id)).toBe(true);
+    map.dispose();
   });
   it('the switch has its editions line and the controller passes it to the map', () => {
     const e = JSON.parse(readFileSync('features/editions.json', 'utf8'));
