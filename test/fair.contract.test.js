@@ -1,5 +1,6 @@
 // The Fairground's beauty passes 5-9 as one contract (test-diet step 4, docs/test-diet.md): one describe per former pass file, same rows.
 // New Fair beauty passes add rows here, not a new test file. Exact pinned counts are ceilings at their measured value.
+import { dadShowBuild } from './helpers/dadshow.js';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import * as THREE from 'three';
 import { SPOTS, WIND, BEAT, PALS, bedWeights, createFairPals, syncToBeat } from '../src/fairpals.js';
@@ -474,6 +475,21 @@ describe('fair pass 9', () => {
     }
   });
 
+});
+
+describe('"The Dad Show" poster', () => {
+  it('stands by the big wheel with the switch on, with a collider at each post, and is gone with it off', async () => {
+    stubCanvasDocument();
+    const { loadFairStages } = await import('../src/world/fairstages.js');
+    await loadFairStages();
+    const world = await import('../src/world/fair.js');
+    const on = dadShowBuild(world, true);
+    const off = dadShowBuild(world, false);
+    expect(on.regions).toEqual(['card']);
+    expect(off.regions).toEqual([]);
+    expect(on.colliders - off.colliders).toBe(2);
+    expect([on.meshes - off.meshes, on.triangles - off.triangles]).toEqual([2, 38]); // what the sign costs to draw, exactly
+  });
 });
 
 describe('the Fairground rides keep to their own ground (was fairfootprints.test.js)', () => {
