@@ -33,13 +33,13 @@ export function dayAt(/** @type {number} */ t) {
 }
 
 /** A brush of foliage: `react` per piece (a Float32Array the caller keeps), eased from the cat's distance; fills away-from-her unit vectors. Returns how many pieces newly stirred. */
-export function brush(/** @type {{ cx?: number, cz: number }[]} */ pieces, /** @type {Float32Array} */ react, /** @type {Float32Array} */ awayX, /** @type {Float32Array} */ awayZ, /** @type {{ x: number, z: number }} */ cat, /** @type {number} */ dt, /** @type {boolean} */ moving) {
+export function brush(/** @type {{ cx?: number, cz?: number }[]} */ pieces, /** @type {Float32Array} */ react, /** @type {Float32Array} */ awayX, /** @type {Float32Array} */ awayZ, /** @type {{ x: number, z: number }} */ cat, /** @type {number} */ dt, /** @type {boolean} */ moving) {
   let stirred = 0;
   const R = REACT.radius;
   for (let i = 0; i < pieces.length; i++) {
     const p = pieces[i];
     if (p.cx === undefined) { react[i] = 0; continue; }
-    const dx = p.cx - cat.x; const dz = p.cz - cat.z; const d = Math.hypot(dx, dz);
+    const dx = p.cx - cat.x; const dz = /** @type {number} */ (p.cz) - cat.z; const d = Math.hypot(dx, dz);
     const near = d < R ? (1 - d / R) ** 0.7 * (moving ? 1 : REACT.quiet) : 0;
     const was = react[i];
     if (near > react[i]) react[i] += (near - react[i]) * Math.min(1, dt * REACT.rise); else react[i] *= Math.exp(-dt * REACT.fall);

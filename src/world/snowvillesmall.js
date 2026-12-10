@@ -85,7 +85,7 @@ export function mouseSqueak(/** @type {SmallAudio | null} */ audio, k = 0, gain 
   return blip(audio, 0.3, 'sine', 0.2, (/** @type {AudioParam} */ fr, /** @type {AudioParam} */ gp, /** @type {number} */ now) => { fr.setValueAtTime(f0, now); fr.exponentialRampToValueAtTime(f0 * 1.3, now + 0.09); ping(gp, now, 0.004 * gain, 0.02, 0.16); });
 }
 
-export const smallCount = count(createSmall);
+export const smallCount = count(/** @type {Parameters<typeof count>[0]} */ (/** @type {unknown} */ (createSmall)));
 export function createSmall(/** @type {{ put: (i: number, cell: number, x: number, y: number, z: number, rgb: number[], a: number, s: number) => void, audio?: SmallAudio | null, rung?: string, motion?: boolean, now?: Date | null, rich?: boolean, dry?: boolean }} */ { put, audio = null, rung = 'high', motion = true, now = null, rich = false, dry = false }) {
   const K = SMALL.scale[/** @type {keyof typeof SMALL.scale} */ (rung)]; const date = now ?? new Date(); const lite = K < 0.5; const nRidge = lite ? 3 : 5; const nZ = lite ? 1 : 3; const nDeer = lite ? 2 : 5;
   const o = /** @type {Record<string, number>} */ ({}); let N = 0; const take = (/** @type {string} */ k, /** @type {number} */ c) => { o[k] = N; N += c; };
