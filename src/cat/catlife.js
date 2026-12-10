@@ -11,6 +11,7 @@ import { tailLife } from './taillife.js';
 import { askPet } from './askpet.js';
 import { swimLook } from './swimpose.js';
 import { sitMove } from './sitdown.js';
+import { kneadLook } from './knead.js';
 
 /** @param {import('three').Object3D} cat @param {string} state @param {number} t @param {number} moveSpeed @param {boolean} reducedMotion */
 export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
@@ -18,6 +19,7 @@ export function bodyLook(cat, state, t, moveSpeed, reducedMotion) {
   headLife(cat, state, t, moveSpeed, reducedMotion); // first: whom she looks at says whether the tail greets
   tailLife(cat, state, t, moveSpeed, reducedMotion);
   askPet(cat, state, t, reducedMotion); // the sitting cat that asks to be petted tilts her head and lifts a paw (cat/askpet.js)
+  kneadLook(cat, state, t, reducedMotion); // a cat just lain down for a nap makes biscuits first (cat/knead.js)
   sitMove(cat, state, t, moveSpeed, reducedMotion); // last: it draws the change between standing and sitting over the pose
 }
 
