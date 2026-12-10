@@ -111,7 +111,6 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('[data-wwm-stop]');
     if (!t) return;
     focused = t.getAttribute('data-wwm-stop');
-    if (root.hasAttribute('data-wwm-refocus')) return; // (the map put the focus back after a redraw: she does not walk again)
     const padded = doc.body?.classList?.contains('pad-focus');
     let visible = false;
     try { visible = !!t.matches(':focus-visible'); } catch { /* old engine */ }

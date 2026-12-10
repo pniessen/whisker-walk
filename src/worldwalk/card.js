@@ -73,6 +73,17 @@ function lockFlags(/** @type {Element} */ stopsEl, /** @type {Model} */ model, /
   if (locks === 'hidden') scene?.showGatesOf(shown);
 }
 
+/** Draw the flags again (`draw`) and put the focus back on the place's flag that had it; the focusin handler lets that one pass without walking the cat. */
+export function keepFocus(/** @type {HTMLElement} */ stopsEl, /** @type {Document} */ doc, /** @type {() => void} */ draw) {
+  const id = /** @type {Element | null | undefined} */ (doc.activeElement)?.closest?.('[data-wwm-stop]')?.getAttribute('data-wwm-stop');
+  draw();
+  if (!id) return;
+  const hush = (/** @type {Event} */ ev) => ev.stopPropagation(); // (input.js listens on the root: it never hears this focus)
+  stopsEl.addEventListener('focusin', hush);
+  try { /** @type {HTMLElement | null} */ (stopsEl.querySelector(`[data-wwm-stop="${CSS.escape(id)}"]`))?.focus?.({ preventScroll: true }); } catch { /* a nicety */ }
+  stopsEl.removeEventListener('focusin', hush);
+}
+
 /** Put what is known now on the flags already drawn (in place, so the focus stays where it is). */
 export function dressStops(/** @type {Element} */ stopsEl, /** @type {Model} */ model, /** @type {State} */ state, catalog = CATALOG, locks = 'all', at = { x: 0, z: 0 }, scene = /** @type {Parameters<typeof lockFlags>[4]} */ (null)) {
   if (locks === 'next' || locks === 'hidden') lockFlags(stopsEl, model, locks, at, scene);

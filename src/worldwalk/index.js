@@ -40,15 +40,6 @@ function placeStops(/** @type {ReturnType<typeof createWorldScene>} */ scene, /*
   if (crowd.length) scene.style?.declutter?.(crowd);
 }
 
-/** The place whose flag has the focus now, if any (a redraw would drop it). */
-const focusedStop = (/** @type {Document} */ doc) => /** @type {Element | null | undefined} */ (doc.activeElement)?.closest?.('[data-wwm-stop]')?.getAttribute('data-wwm-stop') ?? null;
-/** After a redraw, the focus back on that place's flag, if it is still drawn (the focusin handler lets this one pass without walking her). */
-function refocus(/** @type {HTMLElement} */ stopsEl, /** @type {HTMLElement} */ root, /** @type {string | null} */ id) {
-  if (!id) return;
-  root.setAttribute('data-wwm-refocus', '');
-  try { /** @type {HTMLElement | null} */ (stopsEl.querySelector(`[data-wwm-stop="${CSS.escape(id)}"]`))?.focus?.({ preventScroll: true }); } catch { /* a nicety */ } finally { root.removeAttribute('data-wwm-refocus'); }
-}
-
 /**
  * @param {{ state: any, catalog: any, getIsTouch?: () => boolean, reduced?: () => boolean, makeCat?: () => any, picture?: (id: string) => string, cards?: () => Promise<typeof import('./card.js')>,
  *   createScene?: typeof createWorldScene, listFirst?: boolean, raf?: (cb: (t: number) => void) => number, caf?: (id: number) => void, doc?: Document,
@@ -101,7 +92,7 @@ export function createWalkMap(deps) {
 
   // ---- the page's pieces (views.js draws them) ---------------------------------------------------------------------
   function dressStops() { cards?.dressStops(stopsEl, model, state, catalog, lockMode, walker, scene); }
-  function drawStops() { const had = focusedStop(doc); stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dressStops(); refocus(stopsEl, root, had); loop.invalidate(); positionStops(); }
+  function drawStops() { const draw = () => { stopsEl.innerHTML = model.stops.map((s) => stopHtml(s)).join(''); dressStops(); }; if (cards) cards.keepFocus(stopsEl, doc, draw); else draw(); loop.invalidate(); positionStops(); }
   function paintCard() { cardSlot.innerHTML = cardId && cards ? cards.cardHtml(model, state, cardId, picture) : ''; }
   /** Fetch the card's chunk. Without it the list stands in for a card (it starts any open place). */
   function fetchCards() {

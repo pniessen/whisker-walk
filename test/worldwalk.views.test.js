@@ -276,8 +276,8 @@ describe('the locked-place look trial (?maplocks=)', () => {
     const page = () => {
       const listeners = {}, attrs = new Set();
       const doc = { activeElement: null, body: { classList: { contains: (c) => c === 'pad-focus' } }, addEventListener() {}, removeEventListener() {} };
-      const button = (id) => ({ id, style: {}, focus() { doc.activeElement = this; listeners.focusin?.({ target: this }); }, closest() { return this; }, getAttribute: (n) => (n === 'data-wwm-stop' ? id : null), matches: () => true, setAttribute() {}, querySelector: () => null });
-      const stops = { _html: '', buttons: [], childElementCount: 0, querySelectorAll: () => stops.buttons, addEventListener() {}, removeEventListener() {} };
+      const button = (id) => ({ id, style: {}, focus() { doc.activeElement = this; let stopped = false; const ev = { target: this, stopPropagation() { stopped = true; } }; for (const f of stops.hear) f(ev); if (!stopped) listeners.focusin?.(ev); }, closest() { return this; }, getAttribute: (n) => (n === 'data-wwm-stop' ? id : null), matches: () => true, setAttribute() {}, querySelector: () => null });
+      const stops = { _html: '', buttons: [], hear: new Set(), childElementCount: 0, querySelectorAll: () => stops.buttons, addEventListener(t, f) { stops.hear.add(f); }, removeEventListener(t, f) { stops.hear.delete(f); } };
       Object.defineProperty(stops, 'innerHTML', { get: () => stops._html, set(h) { stops._html = h; doc.activeElement = null; stops.buttons = [...h.matchAll(/data-wwm-stop="([^"]+)"/g)].map((m) => button(m[1])); stops.childElementCount = stops.buttons.length; } });
       stops.querySelector = (sel) => stops.buttons.find((b) => sel.includes(`"${b.id}"`)) ?? null;
       const el = () => ({ innerHTML: '', textContent: '', className: '', childElementCount: 0, classList: { add() {}, toggle() {} }, setAttribute() {}, remove() {}, prepend() {}, querySelector: () => el(), querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, getBoundingClientRect: () => ({ width: 800, height: 600 }) });
