@@ -228,7 +228,7 @@ function makeBird(actorCtx, opts, k) {
 const CHIRP_EVERY = 3.2, WAVE_EVERY = 3;
 function enterMoves(k, step, h) {
   const g = castOf(k, 'gardener'), b = castOf(k, 'bird');
-  const f = { k, h, g, b, chirp: 0, wave: h.i === 3 ? 0.2 : 1.5, every: 0, falling: false, item: /** @type {{ mesh?: import('three').Object3D } | null | undefined} */ (null) };
+  const f = { k, h, g, b, chirp: 0, wave: h.i === 3 ? 0.2 : 1.5, every: 0, falling: false, item: /** @type {{ mesh?: import('three').Object3D, coming?: boolean } | null | undefined} */ (null) };
   const i = h.i;
   const settle = (a, q) => { if (a && dist2(a.group.position, q) > 3) a.placeAt(q); }; // (a resumed walk starts a step with everyone elsewhere: put them there; in a normal run they are there already)
   if (i === 0) g?.walkTo({ ...GARDENER_WAIT, lead: true, point: ROOF }, GARDENER_SPEED);
@@ -258,7 +258,7 @@ function updateMoves(f, dt) {
   if (h.i === 3 && g && !f.led && k.session?.carry?.mouth?.held?.id === h.itemId) { f.led = true; g.walkTo({ x: GARDENER_END.x, z: GARDENER_END.z, via: GARDENER_BACK, lead: true }, GARDENER_SPEED); } // the hat is in her mouth: she walks back to the court ahead of the cat, waiting when it falls behind
   if (h.i === 3 && f.falling) { // the carry step's hat shows only once the falling one is down
     f.item ??= k.session.carry?.items?.list?.find?.((/** @type {{ id: string }} */ it) => it.id === h.itemId);
-    if (f.item?.mesh && k.session.carry?.mouth?.held?.id !== h.itemId) f.item.mesh.visible = !!b?.landed;
+    if (f.item?.mesh && k.session.carry?.mouth?.held?.id !== h.itemId) f.item.coming = !(f.item.mesh.visible = !!b?.landed); // (coming: no cue Twinkle yet, cuejob.js)
     if (b?.landed) f.falling = false;
   }
   if (h.i === 3 && g && f.wave <= 0) { g.call(); f.wave = WAVE_EVERY; }
