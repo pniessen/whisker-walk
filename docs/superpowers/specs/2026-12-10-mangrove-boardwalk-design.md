@@ -4,7 +4,7 @@ Lane E7 (future world planning), job `world-plan-mangrove-boardwalk`. Docs only:
 Overlap check (2026-12-10): `grep -ril mangrove docs/superpowers/specs ~/tripq-laptop/briefs` found nothing; the research's one wetland entry is a
 night marsh of lily pads and lanterns (`docs/research/2026-12-08-world-pack-ideas.md:89-93`) and its biome-gap list names "marsh and wetland"
 (`:36`) [E]. The place is our own invention, inspired by tropical mangrove shores in general: no real named place, person, reserve or brand.
-Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck.
+Players: two children; gentle, no fail screen, no way to be stuck.
 
 Tags: **[E]** read in code or a doc this session (file:line named), **(est.)** my estimate, not measured, **[J]** my judgment.
 Pictures: `tools/verify/mangrove/*.png`, drawn by the throwaway page `tools/verify/mangrove-mockups.html` with `scripts/record-page.mjs`

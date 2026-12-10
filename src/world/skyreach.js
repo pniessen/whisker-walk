@@ -1,5 +1,5 @@
 // Skyreach, slice 1 (the glide prototype, behind ?skyreach=1 only): two cloud islands to WALK, a soft sea of clouds far below, and the sky.
-// Its plan is skyreachplan.js (pure data the never-stuck sweep reads); this file draws it. Nothing glides yet (slice 2), nothing is saved,
+// Its plan is skyreachplan.js (pure data the never-stuck sweep reads); this file draws it; the glide is skyglide.js (rules) and skyglidelive.js (the walk's hook). Nothing is saved,
 // and no catalog row, map circle or gate offers the place.
 //
 // THE LOOK. Flat grass on each island, a short packed-earth path to the updraft pad, a pale disc for each pad, and a rim of soft cloud puffs
@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as b from './builder.js';
 import { litMaterial } from '../render/materials.js';
 import * as P from './skyreachplan.js';
+import { createGlideLive } from './skyglidelive.js';
 
 const SKY = { top: 0x7fb4e8, horizon: 0xf6ead0 }; // a bright morning, warm at the horizon
 const SKY_DUSK = { top: 0x4a4478, horizon: 0xe0a080 };
@@ -122,5 +123,7 @@ export function build(scene) {
     perches: [],
     groundBounce: 0x79ad57,
     skyDusk: SKY_DUSK,
+    // slice 2: the wind glide from either pad (world/skyglidelive.js)
+    life: (/** @type {Parameters<typeof createGlideLive>[0]} */ ctx) => createGlideLive(ctx),
   };
 }

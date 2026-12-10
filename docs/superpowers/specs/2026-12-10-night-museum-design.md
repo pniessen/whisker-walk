@@ -1,6 +1,6 @@
 # The Night Museum (a small city museum after closing time): design and honest verdict (design only, 2026-12-10)
 
-Lane E7 (future world planning), job `world-plan-night-museum`. Docs and flat picture pages only: nothing in `src/`, `test/`, `features/` or `scripts/` changes. Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck, nothing scary. Tags: **[E]** read in code or a doc this session (file named), **[J]** my judgment, **(est.)** an estimate to be measured. Pictures: `tools/verify/night-museum/*.html` (flat HTML/SVG, in git); the PNGs they make are gitignored (`.gitignore:76`) and named in section 14. They show composition, sizes and mood, **not the game's renderer** and not final art. Form follows `2026-12-09-paris-design.md` and `2026-12-09-sunset-savanna-design.md`.
+Lane E7 (future world planning), job `world-plan-night-museum`. Docs and flat picture pages only: nothing in `src/`, `test/`, `features/` or `scripts/` changes. Players: two children; gentle, no fail screen, no way to be stuck, nothing scary. Tags: **[E]** read in code or a doc this session (file named), **[J]** my judgment, **(est.)** an estimate to be measured. Pictures: `tools/verify/night-museum/*.html` (flat HTML/SVG, in git); the PNGs they make are gitignored (`.gitignore:76`) and named in section 14. They show composition, sizes and mood, **not the game's renderer** and not final art. Form follows `2026-12-09-paris-design.md` and `2026-12-09-sunset-savanna-design.md`.
 
 **Names and facts that are not mine to settle.** "The Night Museum", "Ledger" (the museum's cat), "Crumb" (the mouse), "Wisp" (the moth) and the id `museum` are working names. Any real-world fact (section 6, the postcard line) is my recollection and **must be checked against a reliable source before it goes in the game**.
 
@@ -85,7 +85,7 @@ After closing time a small city museum is quiet. The night guard has gone to the
 
 **Replay.** Each hall holds **two or three candidate odd-ones-out** (the egg or a *toe bone*; the green frame or the blue; the cog or the pendulum's weight; the wren or the robin) and **the day picks one** (`dayIndex % n`, the jobs' daily-variation rule, `whisker-walk-area-jobs` memory), so the same hall is a different small question on the next visit. This is **modest** replay, honest about it (section 13, item 6).
 
-**What the older child gets.** A second, optional layer for the 11-year-old and no one else needs it: the **mice's tiny doors**, six of them in skirting boards, each a find-at-a-point (`marketfinds.js` pattern **[E]**) with a scrap of cheese or a button; **six of six lights a small lamp in the foyer**. No reward but the lamp. **[J]**
+**What the older child gets.** A second, optional layer for the older child and no one else needs it: the **mice's tiny doors**, six of them in skirting boards, each a find-at-a-point (`marketfinds.js` pattern **[E]**) with a scrap of cheese or a button; **six of six lights a small lamp in the foyer**. No reward but the lamp. **[J]**
 
 ## 5. Life: the guard, the mice, a moth and a night-shift cat
 
