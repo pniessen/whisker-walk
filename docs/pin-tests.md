@@ -118,7 +118,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | clanmates.test.js | clancast.js, clancats.js, discoveries.js, enemies.js ...(+7) | forbidden text / purity | C | 3 | 1 | 0 | 5 |  |
 | clanphrases.test.js | clanphrases.js, clanwords.js, fightmoves.js, game/borderfight.js ...(+11) + computed | forbidden text / purity | C | 0 | 1 | 0 | 4 |  |
 | clanpicker.test.js | clanhomes.js, clanwords.js, progression.js, territories.js ...(+3) | exact text/shape of code; forbidden text / purity; css rules | A (candidate) | 0 | 4 | 32 | 18 |  |
-| clanwords.test.js | clanwords.js, colony.js, net.js, offclanwords.js ...(+3) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 9 | 1 |  |
+| serieswords.test.js | clanwords.js, colony.js, net.js, offclanwords.js ...(+3) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 9 | 1 |  |
 | climbarclogic.test.js | climbarc.js, discoveries.js, game/composer.js, game/interactions.js ...(+5) | forbidden text / purity | C | 1 | 1 | 0 | 2 |  |
 | clouds.test.js | render/clouds.js, render/contactshadows.js, render/grass.js, render/mergeprops.js ...(+18) | exact text/shape of code | C | 0 | 1 | 6 | 0 |  |
 | colony.test.js | colony.js, den.js, progression.js, straycats.js ...(+2) | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 13 | 1 |  |
@@ -133,7 +133,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | cowalkstreams.test.js | game/walk.js, goals.js, rng.js, scent.js ...(+1) | forbidden text / purity | C | 1 | 0 | 0 | 1 |  |
 | critters.test.js | critters.js, game/labels.js, game/walk.js, ground.js ...(+5) | exact text/shape of code; forbidden text / purity | C | 1 | 0 | 6 | 1 |  |
 | crossing.test.js | bordercross.js, borderposts.js, clanphrases.js, clanwords.js ...(+12) | exact text/shape of code; forbidden text / purity; css rules | C | 1 | 1 | 31 | 9 |  |
-| crossinglock.test.js | bordercross.js, borderposts.js, game/crossing.js, main.js ...(+1) | exact text/shape of code | C | 1 | 0 | 2 | 0 |  |
+| crossing.test.js | bordercross.js, borderposts.js, game/crossing.js, main.js ...(+1) | exact text/shape of code | C | 1 | 0 | 2 | 0 |  |
 | crystalcart.test.js | clanphrases.js, crystalpages.js, progression.js, world/crystal.js ...(+16) + computed | forbidden text / purity | B | 0 | 1 | 0 | 4 |  |
 | crystalcues.test.js | clanphrases.js, crystalmission.js, crystalpages.js, discoveries.js ...(+8) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 2 | 5 | 2 |  |
 | crystaldecor.test.js | player.js, world/crystal.js, world/crystaldecor.js, world/crystaldecorparts.js ...(+4) + computed | forbidden text / purity | C | 0 | 2 | 0 | 2 |  |
@@ -181,7 +181,7 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | foundjournal.test.js | foundwear/index.js, foundwear/journal.js, foundwear/spots/index.js, progression.js ...(+2) | exact text/shape of code; forbidden text / purity; css rules | C | 1 | 1 | 14 | 7 |  |
 | foundwiring.test.js | cat/foundbody.js, cat/foundface.js, cat/foundfeet.js, cat/foundhead.js ...(+13) + computed | exact text/shape of code; forbidden text / purity | C | 1 | 0 | 15 | 1 |  |
 | freshcat.keys.test.js | birthday.js, catkey.js, game/catsync.js, game/nearby.js ...(+13) + computed | exact text/shape of code; forbidden text / purity | C | 0 | 1 | 3 | 1 |  |
-| freshcat.words.test.js | clanphrases.js, ui/freshcat.js, ui/freshcatwords.js, ui/homebase.js | exact text/shape of code; forbidden text / purity | C | 1 | 1 | 6 | 2 |  |
+| allwords.test.js | clanphrases.js, ui/freshcat.js, ui/freshcatwords.js, ui/homebase.js | exact text/shape of code; forbidden text / purity | C | 1 | 1 | 6 | 2 |  |
 | goalsarea.test.js | game/walk.js, goals.js, rng.js | exact text/shape of code | C | 1 | 0 | 1 | 0 |  |
 | gorge.test.js | camzoom.js, cat/model.js, catcam.js, clanwords.js ...(+29) | exact text/shape of code; forbidden text / purity | C | 4 | 1 | 4 | 5 |  |
 | gorgelife.test.js | game/walk.js, gorgelife.js, grow.js, world/areas.js ...(+1) | forbidden text / purity | C | 1 | 1 | 0 | 2 |  |
@@ -383,6 +383,6 @@ Every raw `readFileSync(<literal src/...js path>, 'utf8')` (plain path, `new URL
 | river.contract.test.js (was waterdress.test.js) | render/dusk.js, render/fishjump.js, render/quality.js, render/waterdress.js ...(+10) + computed | exact text/shape of code; forbidden text / purity | A (candidate) | 0 | 1 | 5 | 1 |  |
 | weather.test.js | game/walk.js, ground.js, render/sky.js, rng.js ...(+1) | exact text/shape of code | C | 1 | 0 | 7 | 0 |  |
 | woods.test.js | climbing.js, goldmice.js, player.js, race.js ...(+7) | forbidden text / purity | C | 0 | 1 | 0 | 1 |  |
-| wordids.test.js | clanwords.js, offclanwords.js, wordids.js, wordset.js + computed | exact text/shape of code | B | 0 | 1 | 1 | 0 |  |
+| wordset.test.js | clanwords.js, offclanwords.js, wordids.js, wordset.js + computed | exact text/shape of code | B | 0 | 1 | 1 | 0 |  |
 | wordset.test.js | clancast.js, clanhomes.js, clannames.js, clanphrases.js ...(+16) + computed | forbidden text / purity | C | 0 | 1 | 0 | 3 |  |
 | yarddog.test.js | dogs.js, game/photo.js, game/walk.js, journal.js ...(+3) + computed | exact text/shape of code; forbidden text / purity | C | 2 | 4 | 3 | 5 |  |

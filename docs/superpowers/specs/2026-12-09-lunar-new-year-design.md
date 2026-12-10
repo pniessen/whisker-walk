@@ -1,6 +1,6 @@
 # Lunar New Year as a gentle lantern season (design)
 
-Status: DESIGN ONLY, 2026-12-09. No code, no test, no fixture changed. Players: a girl of 11 and a boy of 9. Rules carried over from the winter spec (`docs/superpowers/specs/2026-11-27-holiday-merch-design.md`) and the Valentine one (`2026-12-09-valentine-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold, no new place, built from what exists (lanterns and lights, the Market, Snowville, the Fairground's existing glow).
+Status: DESIGN ONLY, 2026-12-09. No code, no test, no fixture changed. Players: two children. Rules carried over from the winter spec (`docs/superpowers/specs/2026-11-27-holiday-merch-design.md`) and the Valentine one (`2026-12-09-valentine-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold, no new place, built from what exists (lanterns and lights, the Market, Snowville, the Fairground's existing glow).
 
 **OWNER READ REQUIRED BEFORE ANY BUILD (D12).** Lunar New Year is a real tradition, kept by many families and peoples (Chinese, Vietnamese, Korean, and others) in different ways. Every word and picture in this design that touches it needs the owner's read, and ideally the read of someone who keeps it, before slice L2 is built. Nothing here should be built from this document alone.
 

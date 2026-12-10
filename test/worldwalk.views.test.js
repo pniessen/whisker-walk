@@ -271,6 +271,73 @@ describe('the locked-place look trial (?maplocks=)', () => {
     expect(gates.at(-1).has(far.id)).toBe(true);
     map.dispose();
   });
+  describe('the hidden trial keeps the focus and allocates nothing', () => {
+    /** A fake page: the stops' innerHTML is parsed into buttons, focus() sets activeElement, and the root has the focusin listener. */
+    const page = () => {
+      const listeners = {}, attrs = new Set();
+      const doc = { activeElement: null, body: { classList: { contains: (c) => c === 'pad-focus' } }, addEventListener() {}, removeEventListener() {} };
+      const button = (id) => ({ id, style: {}, focus() { doc.activeElement = this; let stopped = false; const ev = { target: this, stopPropagation() { stopped = true; } }; for (const f of stops.hear) f(ev); if (!stopped) listeners.focusin?.(ev); }, closest() { return this; }, getAttribute: (n) => (n === 'data-wwm-stop' ? id : null), matches: () => true, setAttribute() {}, querySelector: () => null });
+      const stops = { _html: '', buttons: [], hear: new Set(), childElementCount: 0, querySelectorAll: () => stops.buttons, addEventListener(t, f) { stops.hear.add(f); }, removeEventListener(t, f) { stops.hear.delete(f); } };
+      Object.defineProperty(stops, 'innerHTML', { get: () => stops._html, set(h) { stops._html = h; doc.activeElement = null; stops.buttons = [...h.matchAll(/data-wwm-stop="([^"]+)"/g)].map((m) => button(m[1])); stops.childElementCount = stops.buttons.length; } });
+      stops.querySelector = (sel) => stops.buttons.find((b) => sel.includes(`"${b.id}"`)) ?? null;
+      const el = () => ({ innerHTML: '', textContent: '', className: '', childElementCount: 0, classList: { add() {}, toggle() {} }, setAttribute() {}, remove() {}, prepend() {}, querySelector: () => el(), querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, getBoundingClientRect: () => ({ width: 800, height: 600 }) });
+      const root = { ...el(), setAttribute: (n) => attrs.add(n), removeAttribute: (n) => attrs.delete(n), hasAttribute: (n) => attrs.has(n), addEventListener: (t, f) => { listeners[t] = f; },
+        querySelector: (sel) => (sel === '.wwm-stops' ? stops : el()) };
+      doc.createElement = () => root;
+      return { doc, stops };
+    };
+    const open = async (lockMode) => {
+      globalThis.CSS ??= { escape: (s) => s }; // (node has none)
+      const p = page();
+      let frame = null;
+      const scene = { canvas: { addEventListener() {}, remove() {} }, cam: { panned: false, pan: { x: 0, z: 0 }, setReduced() {} }, camera: { updateMatrixWorld() {} }, setModel() {}, resize() {}, putCat() {}, follow() {}, step: () => false, render() {}, anchor: () => null, project: () => null, showGatesOf() {}, dispose() {} };
+      const map = createWalkMap({ state: rich(), catalog: CATALOG, locks: () => lockMode, createScene: () => scene, features: { loaders: [] }, cards: async () => cards, raf: (cb) => { frame = cb; return 1; }, caf() {}, doc: p.doc });
+      map.attach({ replaceChildren() {} });
+      await new Promise((r) => setTimeout(r, 0));
+      return { ...p, map, frame: (t) => frame(t) };
+    };
+    const nearOf = (map) => map.model.stops.filter((s) => !s.open).find((s) => Math.hypot(s.x - map.walker.x, s.z - map.walker.z) > LOCK_NEAR);
+    it('the focused place keeps the focus when a shut place comes into view, and the cat is not sent again', async () => {
+      const t = await open('hidden');
+      const shut = nearOf(t.map);
+      t.frame(16);
+      const focusId = t.map.model.stops.find((s) => s.open).id;
+      const walk = vi.spyOn(t.map.walker, 'walk');
+      t.stops.buttons.find((b) => b.id === focusId).focus();
+      walk.mockClear();
+      const was = t.doc.activeElement;
+      Object.defineProperties(t.map.walker, { x: { get: () => shut.x }, z: { get: () => shut.z } });
+      t.frame(32);
+      expect(t.stops.innerHTML).toContain(`data-wwm-stop="${shut.id}"`);
+      expect(t.doc.activeElement).not.toBe(was); // (a new button)
+      expect(t.doc.activeElement.id).toBe(focusId);
+      expect(walk).not.toHaveBeenCalled();
+      t.map.dispose();
+    });
+    it('without the trial a redraw is not asked of the frame, and the focus is untouched', async () => {
+      const t = await open('all');
+      const before = t.stops.innerHTML;
+      t.frame(16); t.frame(32);
+      expect(t.stops.innerHTML).toBe(before);
+      t.map.dispose();
+    });
+    it('locksMoved allocates nothing while nothing moved, and says so when the near set changes', async () => {
+      const t = await open('hidden');
+      const { map } = t;
+      const shut = nearOf(map);
+      const at = { x: map.walker.x, z: map.walker.z };
+      t.frame(16);
+      expect(cards.locksMoved(t.stops, map.model, at)).toBe(false);
+      const RealSet = globalThis.Set, join = vi.spyOn(Array.prototype, 'join'), made = [];
+      globalThis.Set = new Proxy(RealSet, { construct(...a) { made.push(1); return Reflect.construct(...a); } });
+      try { for (let i = 0; i < 500; i++) cards.locksMoved(t.stops, map.model, at); } finally { globalThis.Set = RealSet; }
+      expect(made.length).toBe(0);
+      expect(join).not.toHaveBeenCalled();
+      join.mockRestore();
+      expect(cards.locksMoved(t.stops, map.model, { x: shut.x, z: shut.z })).toBe(true);
+      map.dispose();
+    });
+  });
   it('the switch has its editions line and the controller passes it to the map', () => {
     const e = JSON.parse(readFileSync('features/editions.json', 'utf8'));
     const line = e.entries.find((f) => f.id === 'map-locks');
