@@ -8,6 +8,7 @@ import { GLANCE, busy } from '../src/cat/headlife.js';
 import { headBoxIn } from '../src/cat/headbox.js';
 import { TAIL, SKULL } from '../src/cat/torso.js';
 import { whiskerPose, WHISKER } from '../src/cat/whiskerlife.js';
+import { WHISKERS } from '../src/cat/face.js';
 
 // The tail's mood and the head's life (src/cat/taillife.js, headlife.js): look only, installed by the game at
 // start-up (catlife.js). Here the layer alone is switched on, without the idle life.
@@ -306,7 +307,10 @@ describe('the head', () => {
 // The whiskers that pay attention (src/cat/whiskerlife.js): forward and fanned to sniff and stalk, back when scared, as built otherwise.
 describe('the whiskers pay attention (cat motion, look only)', () => {
   const rest = (b = 'tabby') => { const cat = make(b); const w = cat.userData.parts.whiskers[0]; return { cat, w, buf: Float32Array.from(w.geometry.attributes.position.array) }; };
-  const meanZ = (p) => { let m = 0; for (let i = 0; i < p.count; i++) m += p.getZ(i); return m / p.count; };
+  // the buffer's layout (face.js whiskerGeometry): per side the pad curves then the brow curves, each starting at its root
+  const CURVE = WHISKERS.seg * 2, PADS = WHISKERS.pad.length * CURVE, SIDE = PADS + WHISKERS.brow.length * CURVE;
+  const isPad = (i) => i % SIDE < PADS, rootOf = (i) => i - (i % CURVE);
+  const asBuilt = (w) => { expect(w.scale.toArray()).toEqual([1, 1, 1]); expect(w.position.toArray()).toEqual([0, 0, 0]); expect(w.rotation.toArray().slice(0, 3)).toEqual([0, 0, 0]); };
   const fresh = () => ({ angle: 0, scale: 1 });
 
   it('is a pure function of (blend, t), no quiver in reduced motion, and exactly rest at 0', () => {
@@ -326,25 +330,43 @@ describe('the whiskers pay attention (cat motion, look only)', () => {
     const { cat, w, buf } = rest();
     run(cat, state, 0, 0, 0.5);
     expect(Array.from(w.geometry.attributes.position.array)).toEqual(Array.from(buf));
-    expect(w.scale.toArray()).toEqual([1, 1, 1]); expect(w.position.toArray()).toEqual([0, 0, 0]); expect(w.rotation.toArray().slice(0, 3)).toEqual([0, 0, 0]);
+    asBuilt(w);
   });
 
   it.each(['sniff', 'stalk'])('%s sweeps forward and fans, no further than the stated angle, then returns exactly', (state) => {
     const { cat, w, buf } = rest();
     const t = run(cat, state, 0, 0, 0.5);
-    const p = w.geometry.attributes.position, pz = WHISKER.pivot[2];
-    let was = 0; for (let i = 0; i < p.count; i++) was += buf[i * 3 + 2];
-    expect(meanZ(p)).toBeLessThan(was / p.count);
-    expect(w.scale.x).toBeCloseTo(WHISKER.fan, 6);
-    // a turn about the pivot: each point stays at its radius and moved by at most sweep + quiver
+    const p = w.geometry.attributes.position;
+    let moved = 0;
     for (let i = 0; i < p.count; i++) {
-      const x0 = Math.abs(buf[i * 3]), dz0 = buf[i * 3 + 2] - pz;
-      expect(Math.hypot(p.getX(i), p.getZ(i) - pz)).toBeCloseTo(Math.hypot(x0, dz0), 5);
-      if (x0 > 0.01) expect(Math.atan2(dz0, x0) - Math.atan2(p.getZ(i) - pz, Math.abs(p.getX(i)))).toBeLessThanOrEqual(WHISKER.sweep + WHISKER.quiver + 1e-5);
+      if (!isPad(i)) { expect([p.getX(i), p.getY(i), p.getZ(i)], 'brow whisker as built').toEqual(Array.from(buf.slice(i * 3, i * 3 + 3))); continue; }
+      const r = rootOf(i);
+      if (i === r) continue;
+      const x0 = Math.abs(buf[i * 3] - buf[r * 3]), dz0 = buf[i * 3 + 2] - buf[r * 3 + 2];
+      const x1 = Math.abs(p.getX(i) - p.getX(r)), dz1 = p.getZ(i) - p.getZ(r);
+      // a turn about its own root, fanned: the same radius times the fan, turned by at most sweep + quiver
+      expect(Math.hypot(x1, dz1)).toBeCloseTo(Math.hypot(x0, dz0) * WHISKER.fan, 5);
+      const turn = Math.atan2(dz0, x0) - Math.atan2(dz1, x1);
+      expect(turn).toBeGreaterThan(0); expect(turn).toBeLessThanOrEqual(WHISKER.sweep + WHISKER.quiver + 1e-5);
+      moved++;
     }
+    expect(moved).toBeGreaterThan(0);
+    asBuilt(w); // the object itself is never moved
     run(cat, 'idle', 0, t, 0.5);
     expect(Array.from(p.array)).toEqual(Array.from(buf));
-    expect(w.scale.toArray()).toEqual([1, 1, 1]); expect(w.position.toArray()).toEqual([0, 0, 0]);
+  });
+
+  it.each(['sniff', 'stalk', 'pounce', 'scared'])('%s: every whisker root stays within 2 mm of where it was built, at the full sweep and fan', (state) => {
+    const { cat, w, buf } = rest();
+    const p = w.geometry.attributes.position, v = new THREE.Vector3();
+    let worst = 0;
+    const check = () => {
+      w.updateMatrix();
+      for (let r = 0; r < p.count; r += CURVE) worst = Math.max(worst, v.fromBufferAttribute(p, r).applyMatrix4(w.matrix).distanceTo(new THREE.Vector3().fromArray(buf, r * 3)));
+    };
+    run(cat, state, 0, 0, 0.6, false, check);
+    expect(Math.abs(cat.userData.whiskerW)).toBe(1); // it did reach the full pose
+    expect(worst).toBeLessThanOrEqual(0.002);
   });
 
   it('scared sweeps back without fanning; the blend takes about 0.15 s', () => {
@@ -352,7 +374,7 @@ describe('the whiskers pay attention (cat motion, look only)', () => {
     const p = w.geometry.attributes.position;
     const t = run(cat, 'scared', 0, 0, 0.5);
     let back = 0; for (let i = 0; i < p.count; i++) back += p.getZ(i) - buf[i * 3 + 2];
-    expect(back).toBeGreaterThan(0); expect(w.scale.x).toBe(1);
+    expect(back).toBeGreaterThan(0); expect(w.userData.fan).toBe(1);
     const c2 = make(); run(c2, 'sniff', 0, 0, 0.05);
     expect(c2.userData.whiskerW).toBeGreaterThan(0.2); expect(c2.userData.whiskerW).toBeLessThan(0.5);
     run(cat, 'idle', 0, t, 0.3); expect(cat.userData.whiskerW).toBe(0);
@@ -366,7 +388,7 @@ describe('the whiskers pay attention (cat motion, look only)', () => {
     const p = w.geometry.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i), half = SKULL.R * SKULL.SCALE[0] * Math.sqrt(Math.max(0, 1 - (y / (SKULL.R * SKULL.SCALE[1])) ** 2));
-      expect(Math.abs(p.getX(i)) * w.scale.x, 'whisker reach at its widest').toBeLessThanOrEqual(half + 0.04);
+      expect(Math.abs(p.getX(i)), 'whisker reach at its widest').toBeLessThanOrEqual(half + 0.04);
     }
     expect(snap()).toEqual((() => { const h = other.userData.parts.head; return [h.position.toArray(), h.rotation.toArray().slice(0, 3), h.scale.toArray()]; })());
   });

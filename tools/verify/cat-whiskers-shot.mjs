@@ -14,7 +14,7 @@ const CHROME = pickChrome();
 if (CHROME === APP_CHROME) throw new Error('no headless shell: set WW_CHROME (the installed Google Chrome is not used here)');
 mkdirSync(OUT, { recursive: true });
 for (const [label, layer] of [['before', 0], ['after', 1]]) {
-  execFileSync(CHROME, ['--headless', '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1270,546',
+  execFileSync(CHROME, ['--headless', '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1270,806',
     '--virtual-time-budget=8000', `--screenshot=${OUT}/whiskers-${label}.png`, `${BASE}/tools/verify/cat-whiskers.html?layer=${layer}`], { stdio: 'inherit', timeout: 120000 });
   console.log('wrote', `${OUT}/whiskers-${label}.png`);
 }

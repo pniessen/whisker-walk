@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Whisker close-ups</title>
 <!-- The whiskers that pay attention (cat/whiskerlife.js): the real buildCat() head, close up, posed by the real animateCat(), one column
-     per state (rest, sniff, stalk, scared), one row per view (front, three-quarter). Copy of the cat-scared.html strip tool.
+     per state (rest, sniff, stalk, scared), one row per view (front, three-quarter, side). Copy of the cat-scared.html strip tool.
      URL params:
        layer=0|1          0 = before (no whisker layer), 1 = after (the cat's life installed; default)
        breed=tabby
@@ -27,7 +27,7 @@
   setIdleLife(null, (cat, t) => t);
   setBodyLook(after ? bodyLook : null);
   const STATES = ['idle', 'sniff', 'stalk', 'scared'];
-  const VIEWS = { front: [0.0, 0.03, -1], three: [0.7, 0.12, -0.75] };
+  const VIEWS = { front: [0.0, 0.03, -1], three: [0.7, 0.12, -0.75], side: [1, 0.08, -0.08] };
   const CW = 300, CH = 260, HEAD = 26, LEFT = 70;
   const W = LEFT + STATES.length * CW, H = HEAD + Object.keys(VIEWS).length * CH;
 
