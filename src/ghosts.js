@@ -23,8 +23,9 @@ const WANDER_SPEED = 1.1; // ghosts amble slower than strays — they're just vi
  * have been chosen no further rolls happen (remaining friends are simply
  * never visited that walk, not "rolled and rejected").
  */
-/** @param {() => number} rng @param {{ greets?: number }[]} friends */
+/** @template {{ greets?: number }} F @param {() => number} rng @param {F[]} friends @returns {F[]} */
 export function rollGhosts(rng, friends) {
+  /** @type {typeof friends} */
   const chosen = [];
   for (const friend of friends) {
     if (!friend || !((friend.greets ?? 0) >= 1)) continue;

@@ -110,7 +110,7 @@ export function wanderSpotFor(start, isWalkable, camp) {
 
 // The toast when the day's wanderer is in this walk. Clan Edition only (the
 // caller checks), so there is no Legacy wording.
-/** @param {string} name */
+/** @param {string | null} name */
 export function wanderArrivalLine(name) {
   return phrase('house.arrival', name, words().OUTSIDE_WORDS.house, words().PLACE_WORDS.town);
 }
