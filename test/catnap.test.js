@@ -5,6 +5,7 @@ import { bodyLook } from '../src/cat/catlife.js';
 import { stretchEase, stretchShare } from '../src/cat/stretchease.js';
 import { purrFlutter, purrFreq, PURR } from '../src/cat/purrflutter.js';
 import { purrStep } from '../src/rests.js';
+import { knead, kneadLook, kneadLength, KNEAD } from '../src/cat/knead.js';
 import * as THREE from 'three';
 import { buildCat } from '../src/cat/model.js';
 import { animateCat } from '../src/cat/animator.js';
@@ -458,5 +459,110 @@ describe('the napping cat shows her purr (cat/purrflutter.js)', () => {
     expect(maxD(calm.rest, plain.rest)).toBe(0);
     const h0 = snap(nap('hagrid', 1.234, 0)), h1 = snap(nap('hagrid', 1.234, 1));
     expect(maxD(h1.rest, h0.rest)).toBe(0);
+  });
+});
+
+// Making biscuits (cat motion, look only; cat/knead.js): the first seconds of a nap, the fore paws press in turn.
+describe('a settled napping cat kneads before she goes still (cat/knead.js)', () => {
+  const pawOf = (cat, i) => { const l = cat.userData.parts.legs[i]; return l.children[l.userData.rest.paw]; };
+  const look = (cat) => {
+    const { legs, body, head } = cat.userData.parts, out = [body.position.x, body.position.y, body.position.z, body.rotation.x, body.rotation.y, body.rotation.z, body.scale.x, body.scale.y, body.scale.z, head.rotation.x];
+    for (const l of legs) for (const c of l.children) out.push(c.position.x, c.position.y, c.position.z, c.rotation.x, c.scale.x, c.scale.y, c.scale.z);
+    return out;
+  };
+  const dist = (a, b) => a.reduce((m, x, i) => Math.max(m, Math.abs(x - b[i])), 0);
+  const mk = (breed, seed) => { const cat = buildCat(breed); cat.userData.idleSeed = seed; return cat; };
+  const plainLook = (breed, t, seed, reduced = false) => { const cat = mk(breed, seed); animateCat(cat, 'nap', t, 0, reduced); return look(cat); };
+  const step = (cat, t, reduced = false) => { animateCat(cat, 'nap', t, 0, reduced); kneadLook(cat, 'nap', t, reduced); };
+  const frames = Array.from({ length: 90 }, (_, i) => i / 20); // 0 .. 4.45 s, a frame gap of 0.05 s
+
+  it('is a pure function of the seconds into the nap and the seed, zero at 0 s and after the last cycle', () => {
+    for (const seed of [1, 7, 11, 99, 4242, 123456]) {
+      const T = kneadLength(seed);
+      expect(T).toBeGreaterThan(2.5); expect(T).toBeLessThan(3.8); // 3 or 4 cycles of about 0.9 s
+      for (const s of [0, T, T + 0.001, T + 5, -1]) for (const v of Object.values(knead(s, seed))) expect(Math.abs(v)).toBeLessThan(1e-6);
+      expect({ ...knead(1.234, seed) }).toEqual({ ...knead(1.234, seed) });
+    }
+    expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(kneadLength)).size).toBeGreaterThan(3); // each cat her own
+  });
+
+  it('the left and right fore paws take turns, half a cycle apart', () => {
+    const seed = 11, T = kneadLength(seed);
+    let both = 0, peakL = 0, peakR = 0, presses = 0, last = 0;
+    for (let s = 0.05; s < T; s += 0.01) {
+      const { left, right } = knead(s, seed);
+      peakL = Math.max(peakL, left); peakR = Math.max(peakR, right);
+      both = Math.max(both, Math.min(left, right));
+      if (left > 0.5 && last <= 0.5) presses++;
+      last = left;
+    }
+    expect(peakL).toBeGreaterThan(0.9); expect(peakR).toBeGreaterThan(0.9);
+    expect(both).toBeLessThan(0.55); // one is up while the other presses
+    expect(Math.abs(presses - Math.round(T / KNEAD.cycle))).toBeLessThanOrEqual(1);
+    const m = knead(T * 0.4, seed); expect(Math.abs(m.left - m.right)).toBeGreaterThan(0.05); // never in step
+  });
+
+  it("the nap's first frame and the settled loaf are exactly today's pose; in between the paws really move", () => {
+    const seed = 11, T = kneadLength(seed), cat = mk('tabby', seed);
+    let moved = 0;
+    for (const t of frames) {
+      step(cat, t);
+      const d = dist(look(cat), plainLook('tabby', t, seed));
+      if (t === 0) expect(d).toBe(0);
+      if (t > 0.3 && t < T - 0.3) moved = Math.max(moved, d);
+      if (t > T + 0.1) expect(d).toBeLessThan(1e-6);
+    }
+    expect(moved).toBeGreaterThan(0.01);
+    expect(pawOf(cat, 0).scale.x).toBeCloseTo(cat.userData.parts.legs[0].userData.rest.pawScale.x, 9);
+  });
+
+  it('presses forward and down, one paw at a time, with the toes spread (a slide and a splay, not a leg swing)', () => {
+    const seed = 11, cat = mk('tabby', seed), z = [[], []], y = [[], []], w = [[], []];
+    for (let t = 0; t < kneadLength(seed) + 0.2; t += 0.05) {
+      step(cat, t);
+      [0, 1].forEach((i) => { const p = pawOf(cat, i); z[i].push(p.position.z); y[i].push(p.position.y); w[i].push(p.scale.x); });
+    }
+    [0, 1].forEach((i) => {
+      const slide = Math.max(...z[i]) - z[i][0];
+      expect(slide).toBeGreaterThan(0.01); expect(slide).toBeLessThan(0.04);
+      expect(z[i][0] - Math.min(...z[i])).toBeLessThan(1e-9); // forward only
+      expect(y[i][0] - Math.min(...y[i])).toBeGreaterThan(0.005); // and down
+      expect(Math.max(...w[i]) / w[i][0]).toBeGreaterThan(1.05); // toes spread
+    });
+  });
+
+  it("never changes the cat's place, turn or scale, nor the body's size or place; the head nods down once", () => {
+    const seed = 11, cat = mk('tabby', seed), ctrl = mk('tabby', seed);
+    cat.position.set(1, 0.2, -3); cat.rotation.y = 0.7; cat.scale.setScalar(0.9);
+    let nod = 0, roll = 0;
+    for (const t of frames) {
+      step(cat, t); animateCat(ctrl, 'nap', t, 0, false);
+      expect(cat.position.toArray()).toEqual([1, 0.2, -3]); expect(cat.rotation.y).toBe(0.7); expect(cat.scale.x).toBe(0.9);
+      const b = cat.userData.parts.body, c = ctrl.userData.parts.body;
+      expect(b.position.toArray()).toEqual(c.position.toArray()); expect(b.scale.toArray()).toEqual(c.scale.toArray());
+      expect(b.rotation.x).toBe(c.rotation.x); expect(b.rotation.y).toBe(c.rotation.y);
+      const n = cat.userData.parts.head.rotation.x - ctrl.userData.parts.head.rotation.x;
+      expect(n).toBeGreaterThanOrEqual(-1e-12); nod = Math.max(nod, n); // down, never up
+      roll = Math.max(roll, Math.abs(b.rotation.z - c.rotation.z));
+    }
+    expect(nod).toBeGreaterThan(0.03); expect(nod).toBeLessThanOrEqual(KNEAD.nod + 1e-9);
+    expect(roll).toBeGreaterThan(0.005); expect(roll).toBeLessThanOrEqual(KNEAD.rock + 1e-9); // the shoulders rock a little
+  });
+
+  it('a nap that begins later kneads again from its own first frame', () => {
+    const cat = mk('tabby', 3);
+    for (let t = 100; t < 100.5; t += 0.05) step(cat, t);
+    animateCat(cat, 'follow', 100.6, 1, false); kneadLook(cat, 'follow', 100.6, false);
+    step(cat, 200);
+    expect(dist(look(cat), plainLook('tabby', 200, 3))).toBe(0);
+    expect(pawOf(cat, 0).scale.x).toBeCloseTo(cat.userData.parts.legs[0].userData.rest.pawScale.x, 9);
+  });
+
+  it("reduced motion and Hagrid get today's pose", () => {
+    const seed = 11, red = mk('tabby', seed), hag = mk('hagrid', seed);
+    for (const t of [0, 0.4, 0.9, 1.3, 1.8, 2.2]) {
+      step(red, t, true); expect(dist(look(red), plainLook('tabby', t, seed, true))).toBe(0);
+      step(hag, t); expect(dist(look(hag), plainLook('hagrid', t, seed))).toBe(0);
+    }
   });
 });
