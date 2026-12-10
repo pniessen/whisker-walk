@@ -6,6 +6,11 @@ import {
   flowOn, flowTell, createFlowFightUi, createFightUiFor, renderFlowHtml, TELL_SHOWN, FLOW,
 } from '../src/ui/flowfightui.js';
 import { flowPress, answerChallenge } from '../src/ui/fightanswer.js';
+import { bendTell } from '../src/ui/flowtell.js';
+import { createTeam, beats, moveOf } from '../src/ui/flowteam.js';
+import { createFightMate } from '../src/coop/fightmate.js';
+import { renderMateHtml } from '../src/ui/flowfightui.js';
+import { coop } from '../src/coopseam.js';
 import { flowActionTime, actionTime, FLOW_ACTION, FLOW_BEAT, makeFrame } from '../src/fightactions.js';
 import { COUNTER, CLUES, TIMING } from '../src/fight.js';
 import { phrase, PHRASE_IDS } from '../src/clanphrases.js';
@@ -46,12 +51,12 @@ function dom() {
 }
 
 // A whole home fight over a fake intruder, with the flow UI (or any other).
-function rig({ reducedMotion = false, ownedMoves = [], flow = true, special = undefined } = {}) {
+function rig({ reducedMotion = false, ownedMoves = [], flow = true, special = undefined, board = false, camera = null } = {}) {
   const d = dom();
   const stick = { x: 0, z: 0 };
   const player = { halt() {}, inWater: false, stickInput: (out) => { out.x = stick.x; out.z = stick.z; return out; } };
   let fight = null;
-  const ui = (flow ? createFlowFightUi : createFightUiFor)(d.root, { onMove: (m) => fight.answer(m), onFight: () => fight.startFight(), player });
+  const ui = (flow ? createFlowFightUi : createFightUiFor)(d.root, { onMove: (m) => fight.answer(m), onFight: () => fight.startFight(), player, board, camera });
   const staged = [];
   const log = { events: [], toasts: [] };
   const intruders = {
@@ -287,6 +292,154 @@ describe('answering with the walk controls', () => {
     expect(r.kids('flow-tell')[0].cls.has('still')).toBe(true);
     expect(r.staged.at(-1).roll).toBe(0);
     expect(r.staged.at(-1).pitch).toBe(0);
+  });
+});
+
+const WRONG = (/** the right button */ right) => ['pounce', 'swipe', 'dodge'].find((b) => b !== right);
+
+describe('the tag-team: two kids, one foe', () => {
+  afterEach(() => { coop.two = false; });
+
+  test('one wrong guess never takes the other\'s chance; both wrong loses the round', () => {
+    const t = createTeam();
+    expect(t.judge('one', 'pounce', 'pounce')).toBe('hold'); // a crouch is beaten by Dodge
+    expect(t.judge('one', 'dodge', 'pounce')).toBe('ignore');
+    expect(t.judge('mate', 'dodge', 'pounce')).toBe('play');
+    t.reset();
+    expect(t.judge('mate', 'swipe', 'pounce')).toBe('hold');
+    expect(t.judge('one', 'pounce', 'pounce')).toBe('play');
+    expect(beats('rollingTumble', 'swipe')).toBe(true);
+    expect(moveOf(CLUES.charge)).toBe('charge');
+    expect(moveOf(null)).toBe(null);
+  });
+
+  test('couch: cat two\'s right answer wins after cat one\'s wrong one', () => {
+    coop.two = true;
+    const r = rig();
+    r.start();
+    for (let i = 0; i < 2; i++) {
+      r.round((m) => {
+        r.fight.key(r.keyOf[WRONG(m)]);
+        expect(r.s.fight.phase).toBe('clue');
+        expect(r.kids('hud-flow')[0].innerHTML).toContain(phrase('flow.tried'));
+        expect(flowPress(r.fight, 'touch', 'pause')).toBe(false);
+        r.fight.key(`mate:${m}`);
+      });
+      expect(r.s.fight.wins).toBe(i + 1);
+      expect(r.s.fight.losses).toBe(0);
+    }
+  });
+
+  test('couch: both wrong is one lost round, as gentle as ever', () => {
+    coop.two = true;
+    const r = rig();
+    r.start();
+    r.round((m) => { r.fight.key(`mate:${WRONG(m)}`); r.fight.key(r.keyOf[WRONG(m)]); });
+    expect([r.s.fight.wins, r.s.fight.losses]).toEqual([0, 1]);
+  });
+
+  test('speed never scores: the partner may answer at the end of the window', () => {
+    coop.two = true;
+    const r = rig();
+    r.start();
+    r.round((m) => { r.fight.key(r.keyOf[WRONG(m)]); r.wait(TIMING.answer - 1); r.fight.key(`mate:${m}`); });
+    expect(r.s.fight.wins).toBe(1);
+  });
+
+  test('a Board offers "Two players", then a far row of buttons that answers', () => {
+    const r = rig({ board: true });
+    r.start();
+    r.toClue();
+    expect(r.kids('hud-flow')[0].innerHTML).toContain('data-flow-team');
+    expect(r.kids('flow-mates')).toEqual([]);
+    r.kids('hud-flow')[0].listeners.click({ target: { closest: (sel) => (sel === '[data-flow-team]' ? {} : null) } });
+    expect(r.kids('flow-mates')[0].innerHTML).toBe(renderMateHtml(false));
+    r.round((m) => {
+      r.fight.key(r.keyOf[WRONG(m)]);
+      r.kids('flow-mates')[0].listeners.touchstart({ target: { closest: () => ({ getAttribute: () => m }) }, preventDefault() {} });
+    });
+    expect(r.s.fight.wins).toBe(1);
+    r.fight.abort();
+    expect(r.kids('flow-mates')).toEqual([]);
+  });
+
+  test('no "Two players" off a Board, and one kid\'s wrong answer still counts', () => {
+    const r = rig();
+    r.start();
+    r.round((m) => r.fight.key(r.keyOf[WRONG(m)]));
+    expect(r.kids('hud-flow')[0].innerHTML).not.toContain('data-flow-team');
+    expect(r.s.fight.losses).toBe(1);
+  });
+
+  test('the other pad: its buttons and a sideways stick, never a held one', () => {
+    const d = dom();
+    d.body.classList.add('flow-fighting');
+    const keys = [];
+    const fight = { key: (k) => keys.push(k) };
+    const pad = (pressed = [], x = 0) => ({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: pressed.includes(i) })), axes: [x, 0] });
+    const mate = createFightMate();
+    let two = pad([0]);
+    const step = (fighter = 0, one = pad()) => mate.step(fight, fighter, (i) => (i ? two : one));
+    step();                       // held as the fight began
+    two = pad(); step();
+    two = pad([0]); step();
+    two = pad([2]); step();
+    two = pad([1]); step();
+    two = pad([], 1); step();
+    expect(keys).toEqual(['mate:pounce', 'mate:swipe', 'mate:dodge', 'mate:sidestep']);
+    // cat two fighting: cat one's pad is the partner, and cat two's stick still sidesteps
+    keys.length = 0; mate.step(null, 0, () => undefined);
+    two = pad(); step(1);
+    two = pad([0], -1); step(1, pad([2]));
+    two = pad(); step(1, pad([]));
+    step(1, pad([2]));
+    expect(keys).toEqual(['mate:swipe', 'pad:sidestep', 'mate:swipe']); // the fighter's own buttons are the walk's to read
+  });
+});
+
+describe('bolder tells', () => {
+  const part = () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 1, y: 1, z: 1 } });
+  const cat = () => ({ userData: { parts: { body: part(), head: part(), tail: part(), tailPivots: [part(), part()], legs: [part(), part(), part(), part()] } } });
+
+  test('a long stretch and a lashing tail; reduced motion holds still', () => {
+    for (const move of ['pounce', 'swipe', 'charge']) {
+      const c = cat();
+      bendTell(c, move, 0.8, false);
+      const p = c.userData.parts;
+      expect(p.body.scale.z).toBeGreaterThan(1.05);
+      expect(p.head.position.z).toBeLessThan(0);
+      expect(p.legs[3].position.z).toBeGreaterThan(0);
+      expect(p.tail.rotation.y).not.toBe(0);
+      const a = cat(), b = cat();
+      bendTell(a, move, 0.1, true);
+      bendTell(b, move, 2.3, true);
+      expect(a).toEqual(b);
+      expect(a.userData.parts.body.scale.z).toBeGreaterThan(1.05);
+    }
+  });
+
+  test('reduced motion: a sparkle ring round the other cat', () => {
+    const camera = { matrixWorldInverse: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }, projectionMatrix: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } };
+    for (const reducedMotion of [true, false]) {
+      const r = rig({ reducedMotion, camera });
+      r.start();
+      r.toClue();
+      r.wait(0.6);
+      expect(r.kids('flow-ring')).toHaveLength(reducedMotion ? 1 : 0);
+    }
+  });
+
+  test('"Show buttons": the right button pulses once the tell has shown', () => {
+    const r = rig();
+    r.start();
+    r.toClue();
+    r.fight.key('h');
+    const found = {};
+    r.root.querySelector = (sel) => (found[sel] ??= new FakeEl());
+    r.wait(TELL_SHOWN + 0.2);
+    const right = COUNTER[r.s.fight.move];
+    expect(found[`.hud-fight .fight-move[data-move="${right}"]`].cls.has('flow-pulse')).toBe(true);
+    expect(Object.keys(found).filter((k) => k.includes('flow-pulse') || k.includes('fight-move'))).toHaveLength(1);
   });
 });
 

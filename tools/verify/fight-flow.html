@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fight flow (?flow=1)</title>
 <!-- The play-fight dance, one home fight: the real controller (game/clanfight.js), flow UI, touch buttons, cats, poses
-     and fight camera, over a plain field with a stand-in intruder. Params: touch=0 (keyboard hints), reduced=1.
+     and fight camera, over a plain field with a stand-in intruder. Params: touch=0 (keyboard hints), reduced=1, couch=1 (a second cat: the tag-team), board=1 (the Board's far row).
+     More shots: team (one kid has guessed wrong), pulse ("Show buttons", the right button pulses).
      window.__shot(name), taken in this order from one fight each time:
        pill | tell-pounce | tell-swipe | tell-charge | result | between | buttons
      Capture: npx vite --port 5199, then
@@ -26,10 +27,13 @@
   import { createFlowFightUi } from '/src/ui/flowfightui.js';
   import { createTouchUI } from '/src/ui/touchui.js';
   import { createFightCam } from '/src/fightcam.js';
+  import { coop } from '/src/coopseam.js';
 
   const q = new URLSearchParams(location.search);
   const touch = q.get('touch') !== '0';
   const reducedMotion = q.get('reduced') === '1';
+  const board = q.get('board') === '1';
+  coop.two = q.get('couch') === '1';
   if (touch) document.body.classList.add('touch-mode');
   const canvas = document.getElementById('gl');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -49,6 +53,9 @@
   const member = clanCast('moor')[3];
   const theirs = buildCat(member.breed, undefined, { simple: true, style: member.style });
   scene.add(mine, theirs);
+  const friend = buildCat('siamese');
+  friend.position.set(1.5, 0, -0.9); friend.rotation.y = Math.PI / 2 + 0.3;
+  if (coop.two) scene.add(friend);
 
   let fight = null, ui = null, s = null, cam = null, t = 0, staged = null, held = false;
   const intruders = {
@@ -67,7 +74,7 @@
     camera.position.set(1.4, 1.5, 3.4); camera.lookAt(0.8, 0.35, 0);
     s = { cat: mine, reducedMotion, ground: null };
     cam = createFightCam({ reducedMotion, lookY: 0.45 });
-    ui = createFlowFightUi(hud, { onMove: (m) => fight.answer(m), onFight: () => fight.startFight(), player, camera });
+    ui = createFlowFightUi(hud, { onMove: (m) => fight.answer(m), onFight: () => fight.startFight(), player, camera, board });
     fight = createClanFight({
       intruders, ui, audio: { hiss() {}, pounceWhoosh() {}, landThump() {} }, fx: { burst() {}, slash() {} },
       hud: { toast() {} }, log: { awardOnce() {} }, areaId: 'woods', walkStamp: 'flow-pics', playerId: 'p', reducedMotion, player,
@@ -89,6 +96,7 @@
     }
     animateCat(mine, s.fight ? s.fightPose : 'cross', t, s.fightGait || 0, reducedMotion);
     animateCat(theirs, held && staged ? staged.pose : 'cross', t, 0, reducedMotion);
+    if (coop.two) animateCat(friend, 'requestPet', t, 0, reducedMotion);
     cam.update(dt, { subject: fight.cameraSubject, cameraMode: false, camera: camera, cat: mine.position, sheetTop: null });
     camera.updateMatrixWorld();
   }
@@ -115,7 +123,12 @@
     else {
       step(); fight.startFight();
       until(() => s.fight?.phase === 'clue'); wait(0.7);
-      if (name === 'buttons') fight.key('h');
+      if (name === 'buttons' || name === 'pulse') { fight.key('h'); wait(0.3); }
+      else if (name === 'team') {
+        if (board) hud.querySelector('[data-flow-team]').click();
+        fight.key({ pounce: ' ', swipe: 'q', charge: 'q' }[s.fight.move]);
+        wait(0.2);
+      }
       else {
         fight.key(counter[s.fight.move]);
         if (name === 'result') wait(0.8);
