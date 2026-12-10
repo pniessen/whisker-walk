@@ -9,10 +9,10 @@
 import { capGlow, gate } from './treehousecaps.js'; import { deco } from '../cues.js';
 import * as THREE from 'three';
 
-const sm = (u) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
-const fr = (v) => v - Math.floor(v);
+const sm = (/** @type {number} */ u) => { const t = Math.min(1, Math.max(0, u)); return t * t * (3 - 2 * t); };
+const fr = (/** @type {number} */ v) => v - Math.floor(v);
 // A vista: where she stands, how far it reaches, the way the picture faces (unit, on the ground), the focal point and how strongly each part of the look comes in.
-const V = (id, x, y, z, r, dx, dz, fx, fy, fz, glow, haze) => Object.freeze({ id, x, y, z, r, dx, dz, f: Object.freeze({ x: fx, y: fy, z: fz }), glow, haze });
+const V = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ dx, /** @type {number} */ dz, /** @type {number} */ fx, /** @type {number} */ fy, /** @type {number} */ fz, /** @type {number} */ glow, /** @type {number} */ haze) => Object.freeze({ id, x, y, z, r, dx, dz, f: Object.freeze({ x: fx, y: fy, z: fz }), glow, haze });
 export const VISTAS = Object.freeze([
   V('oak', -5.0, 2.8, 8.1, 3.4, 0.34, -0.94, 0.0, 5.2, -3.2, 1.1, 1.0), // the first landing, looking up the big oak: the oak's face is the focal
   V('bridge', 4.4, 4.2, -8.6, 3.2, -0.55, -0.85, 5.4, 7.7, -10.0, 1.0, 1.0), // the high bridge: the kite
@@ -24,7 +24,7 @@ export const GOLDEN = Object.freeze({ still: 3, life: 5.2, move: 0.5 }); // seco
 export const POOL = Object.freeze({ high: 28, low: 18, lite: 8 });
 
 /** The vista she stands in and how fully (0..1): pure. cat { x, y, z }; look: the camera's unit direction on the ground (the way she faces), or null for "any way". -> { v, k }. */
-export function pick(cat, look = /** @type {{ x: number, z: number } | null} */ (null)) {
+export function pick(/** @type {{ x: number, y: number, z: number } | null | undefined} */ cat, look = /** @type {{ x: number, z: number } | null} */ (null)) {
   let best = /** @type {(typeof VISTAS)[number] | null} */ (null); let bk = 0;
   if (!cat || !Number.isFinite(cat.y)) return { v: null, k: 0 };
   for (const v of VISTAS) {
@@ -37,11 +37,11 @@ export function pick(cat, look = /** @type {{ x: number, z: number } | null} */ 
 }
 
 /** createVista(ctx, env) -> { update(t, catPos, camera), k, dispose() }. env: { rung, reducedMotion, hash01, dotTexture, chime(i) }. */
-export function createVista(ctx, env) {
+export function createVista(/** @type {import('../types/treehousecritters.js').CritterCtx} */ ctx, /** @type {{ rung: keyof typeof POOL, reducedMotion: boolean, hash01: (n: number, s: number) => number, dotTexture: () => THREE.Texture, chime?: (i: number) => void }} */ env) {
   const { scene } = ctx; const { rung, reducedMotion: still, hash01 } = env; const lite = rung === 'lite'; const low = rung !== 'high';
-  const sky = scene.getObjectByName('treehouse:leaves')?.material?.userData?.sky ?? null;
-  const shafts = scene.getObjectByName('treehouse:shafts') ?? null;
-  const lamp = scene.getObjectByName('treehouse:light') ?? null; const lampCol = lamp ? lamp.color.getHex() : 0xffc890;
+  const sky = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.Material> | undefined} */ (scene.getObjectByName('treehouse:leaves'))?.material?.userData?.sky ?? null;
+  const shafts = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null} */ (scene.getObjectByName('treehouse:shafts') ?? null);
+  const lamp = /** @type {THREE.PointLight | null} */ (scene.getObjectByName('treehouse:light') ?? null); const lampCol = lamp ? lamp.color.getHex() : 0xffc890;
   const N = still ? 0 : POOL[rung] ?? POOL.high;
   const pos = new Float32Array(N * 3); const col = new Float32Array(N * 3);
   let pts = /** @type {THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial> | null} */ (null);
@@ -55,13 +55,13 @@ export function createVista(ctx, env) {
   const done = new Set(); // the vistas whose golden moment has played this visit
   let k = 0; let cur = /** @type {(typeof VISTAS)[number] | null} */ (null); let lastT = -1; let ax = 0; let az = 0; let still0 = -1; let gotGold = 0; let burstAt = -99; let bx = 0; let by = 0; let bz = 0; let set = 0; let shown = false; let have = false;
   const dir = { x: 0, z: -1 };
-  function apply(v, kk, gold) {
+  function apply(/** @type {(typeof VISTAS)[number] | null} */ v, /** @type {number} */ kk, /** @type {number} */ gold) {
     if (!sky) return;
     const f = v ? v.f : { x: 0, y: -50, z: 0 };
     sky.setVista(f.x, f.y, f.z, kk * (v ? v.haze : 1) * (1 + 0.25 * gold), kk, lite ? 0 : kk * (v ? v.glow : 0) * capGlow(1 + 0.7 * gold, 1.5));
     if (shafts?.material) { shafts.material.opacity *= 1 - 0.3 * kk; if (shafts.material.color) shafts.material.color.setRGB(1, 1 - 0.1 * kk, 1 - 0.32 * kk); }
   }
-  function rim(catPos, camera, kk, gold) { // a warm rim on her fur: the borrowed light sits behind her, up, towards the focal point's side
+  function rim(/** @type {{ x: number, y: number, z: number }} */ catPos, /** @type {THREE.Camera | null | undefined} */ camera, /** @type {number} */ kk, /** @type {number} */ gold) { // a warm rim on her fur: the borrowed light sits behind her, up, towards the focal point's side
     if (!lamp || low) return;
     const theirs = lamp.intensity > 0.02 && Math.abs(lamp.intensity - set) > 1e-6; // someone else (the lit window, the supper) is using it
     if (theirs) { set = 0; return; }
@@ -73,7 +73,7 @@ export function createVista(ctx, env) {
   return {
     get k() { return k; },
     get gold() { return gotGold; },
-    update(t, catPos, camera) {
+    update(/** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null | undefined} */ catPos, /** @type {THREE.Camera | null | undefined} */ camera) {
       const dt = lastT < 0 ? 1 : Math.min(0.5, Math.max(0, t - lastT)); lastT = t;
       let target = 0; let v = /** @type {(typeof VISTAS)[number] | null} */ (null);
       if (catPos && Number.isFinite(catPos.y)) {
