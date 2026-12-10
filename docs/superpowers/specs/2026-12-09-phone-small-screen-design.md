@@ -2,7 +2,7 @@
 
 Status: design only, 2026-12-09, branch `phone-small-screen-design`. No product code changed (nothing under `src/`, `test/` or `scripts/`). The CSS in this page was only injected over the running game to measure and to draw the mock-ups.
 
-The ask (the owner's 11-year-old): the walk screen is cluttered, messages take a quarter of a phone. `docs/phone-hud-proposal.md` (2026-12-06) measured it and proposed a fix; on a 360x640 phone it reached the 12% target in only three of seven moments ("Result", `docs/phone-hud-proposal.md:190`). Since then several phone passes landed. This page re-measures **today's `main`** on the two smallest shapes (an upright 360x640 and a sideways 640x360), says what is still over 12%, and designs the rest.
+The ask (one of the owner's children): the walk screen is cluttered, messages take a quarter of a phone. `docs/phone-hud-proposal.md` (2026-12-06) measured it and proposed a fix; on a 360x640 phone it reached the 12% target in only three of seven moments ("Result", `docs/phone-hud-proposal.md:190`). Since then several phone passes landed. This page re-measures **today's `main`** on the two smallest shapes (an upright 360x640 and a sideways 640x360), says what is still over 12%, and designs the rest.
 
 ## Short answer
 
@@ -147,7 +147,7 @@ html.phone [data-story-card] { width: calc(100vw - 16px) !important; max-width: 
 - **R3 (name and effect side by side)**: the pill got wider (328x53) and no shorter than 180x72 in area; it is why the Moon pill is 11.1% instead of 10.2%. The saving in the pill moments comes from R1 (the goals pill, badges, toast and line wait for the 4 seconds).
 - **The proposal's 12 px type** (items 2, 4, 5, 7 of its appendix): below the 14 px floor.
 - **Hiding the points pill or the sound button**: they are 1.6 to 1.9% together and the points are what a child checks.
-- **A phone-only smaller map (under 72 px)**: the map is 2.3%, and it is the thing the 11-year-old uses most.
+- **A phone-only smaller map (under 72 px)**: the map is 2.3%, and it is the thing the older child uses most.
 
 ## Build plan (jobs, in order)
 

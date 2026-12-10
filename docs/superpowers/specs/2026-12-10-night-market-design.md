@@ -2,8 +2,7 @@
 
 Lane E7 (future world planning), job `world-plan-night-market`. Docs only: nothing in `src/`, `features/`, `scripts/` or `test/` changes. The idea is
 the owner's brief: an evening night market in the spirit of Taiwan's (narrow lanes under strings of paper lanterns, steam from stalls, a quiet
-temple-step corner, a rooftop of water tanks and washing), where the cat's job is to find the stall cat's lost bell. Players: a girl of 11 and a
-boy of 9; gentle, no fail screen, no way to be stuck. The place is our own invention, **inspired by night markets in Taiwan and elsewhere in East
+temple-step corner, a rooftop of water tanks and washing), where the cat's job is to find the stall cat's lost bell. Players: two children; gentle, no fail screen, no way to be stuck. The place is our own invention, **inspired by night markets in Taiwan and elsewhere in East
 and Southeast Asia in general**: no real named market, street, temple, stall, brand or person, and no real landmark in the skyline.
 
 Tags: **[E]** read in code or a doc this session (file named), **[J]** my judgment, **(est.)** an estimate to be measured. Facts about real

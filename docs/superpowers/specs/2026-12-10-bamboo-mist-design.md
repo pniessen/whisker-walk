@@ -1,7 +1,7 @@
 # Bamboo Mist: a misty bamboo grove of boardwalks, a stream and a tea hut (design only, 2026-12-10)
 
 Lane E7 (future world planning), job `world-plan-bamboo-mist`, ladder L8 d. Docs and three flat pictures only: nothing in `src/`, `features/`, `scripts/` or `test/` changes.
-Players: a girl of 11 and a boy of 9; gentle, no fail screen, no way to be stuck. The place is our own invention: no real named grove, temple, hut or brand.
+Players: two children; gentle, no fail screen, no way to be stuck. The place is our own invention: no real named grove, temple, hut or brand.
 
 Tags: **[E]** read in code, a doc or a brief this session (file:line named), **(est.)** my estimate, not measured, **[J]** my judgment.
 Pictures: `tools/verify/bamboo-mist/{layout,boardwalk-dusk,tea-hut}.html`, drawn to `.png` beside them with `scripts/record-page.mjs` and the headless browser
