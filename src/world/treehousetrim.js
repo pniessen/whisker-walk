@@ -54,7 +54,8 @@ export function planTrim() {
 
   // flower boxes, hung outside a rail (north edge: z0; west/east edges: x0/x1), off the openings, the stairs and the cats
   const boxes = [];
-  const cand = /** @type {[string, string, number][]} */ ([['bakery', 'n', -1.4], ['bakery', 'n', 1.4], ['books', 'n', 1.2], ['far', 'n', -1.1], ['crown', 'w', 1.6], ['crown', 'e', 1.6], ['crown', 'w', -1.2], ['crown', 'e', -1.2]]);
+  /** @type {[string, string, number][]} */
+  const cand = [['bakery', 'n', -1.4], ['bakery', 'n', 1.4], ['books', 'n', 1.2], ['far', 'n', -1.1], ['crown', 'w', 1.6], ['crown', 'e', 1.6], ['crown', 'w', -1.2], ['crown', 'e', -1.2]];
   for (const [id, edge, off] of cand) {
     const k = /** @type {NonNullable<ReturnType<typeof P.deckOf>>} */ (P.deckOf(id));
     const north = edge === 'n';

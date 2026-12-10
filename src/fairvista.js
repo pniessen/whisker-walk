@@ -1,3 +1,4 @@
+import { deco } from './cues.js';
 // =============================================================================
 // THE FAIRGROUND: BEAUTY PASS 7, PHOTOGENIC VISTAS. No mesh, no triangle, no caster, no collider, no rule: slots in the glow pool (fairalive.js), the walk's own sun and
 // fill light (a small warm shift), and one event. Five spots where the play camera finds a picture (the gate looking down the midway to the big wheel, the carousel,
@@ -55,6 +56,7 @@ export function createVistas({ scene, glow, pts = /** @type {import('three').Poi
   const lite = k < 0.5; const nSpark = lite ? 6 : VISTA.sparkle; const nLat = lite ? 1 : 3; const nShaft = lite ? 3 : 6;
   /** @param {number} x @param {number} z */
   const gy = (x, z) => (ground?.flat === false ? ground.y(x, z) : 0);
+  const bits = deco([[1.4, 1.0, 0.45]], [[1.3, 1.3, 1.3], [1.4, 0.75, 1.05], [0.7, 1.05, 1.45]]); // the golden moment's sparkles
   let sun = /** @type {import('three').DirectionalLight | null} */ (null); let fill = /** @type {import('three').HemisphereLight | null} */ (null); let w = 0; let still = 0; let last = /** @type {{ x: number, z: number } | null} */ (null); let gold = -99; let goldV = /** @type {(typeof VISTAS)[number] | null} */ (null); const had = new Set(); let lastV = /** @type {(typeof VISTAS)[number] | null} */ (null);
   const wrote = /** @type {Record<string, number[]>} */ ({ sun: [0, 0, 0], fill: [0, 0, 0], bounce: [0, 0, 0] });
   /** @param {number} i @param {number} x @param {number} y @param {number} z @param {number} r @param {number} g @param {number} b @param {number} s */
@@ -137,7 +139,7 @@ export function createVistas({ scene, glow, pts = /** @type {import('three').Poi
         const q = g * (0.18 + 0.1 * hash(s, 2)) + hash(s, 3); const u = frac(q); const a = hash(s, 4) * 6.283 + g * 0.35; const r = 0.5 + hash(s, 5) * 1.7;
         const tw = (0.35 + 0.65 * Math.max(0, Math.sin(g * (4 + 3 * hash(s, 6)) + s * 2.3))) * env;
         const x = cx + Math.cos(a) * r; const z = cz + Math.sin(a) * r;
-        put(i, x, gy(x, z) + 0.3 + u * 2.4, z, 1.4 * tw, 1.0 * tw, 0.45 * tw, 0.3 + 0.25 * hash(s, 7));
+        const c = bits[s % bits.length]; put(i, x, gy(x, z) + 0.3 + u * 2.4, z, c[0] * tw, c[1] * tw, c[2] * tw, 0.3 + 0.25 * hash(s, 7));
       }
       if (pts) pts.visible = A >= 0.01 || env >= 0.01;
       if (geo) geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.aSize.needsUpdate = true;

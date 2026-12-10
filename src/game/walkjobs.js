@@ -2,6 +2,7 @@
 // jobs are on (jobflag.js jobsOn) and this walk gets one (jobsApply). A failed fetch never stops the walk: it goes without a job.
 import { JOB_PLACES, jobsAgreed, jobsApply, jobsOn, storyDone } from '../jobs/jobflag.js';
 import { growOn } from '../grow.js';
+import { trialReady } from '../skills.js';
 import { recordJobDone } from '../jobs/jobsave.js';
 import { needsTwoAgreed, needsTwoOn } from '../jobs/needstwoflag.js';
 import { animateCat } from '../cat/animator.js';
@@ -52,7 +53,7 @@ export function createWalkJobs({ jobThree, progression, pid, getPendingRoom, not
     pick({ areaId, isDen, lesson, roomSeed, roster, state, resume }) {
       twoRoom = needsTwoAgreed(roster, pid);
       return mod && jobsApply({ areaId, isDen, lesson, roomCaps: roomSeed !== undefined && jobsAgreed(roster, pid, growOn(), areaId), storyDone: storyDone(areaId, state), roomSeed })
-        ? mod.planJobs(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], resumeId: resume?.job?.id, can: (n) => (n === 'grow' ? growOn() : true) }) : null; // the recipes she may notice (a set), or one for ?jobdev=
+        ? mod.planJobs(areaId, { roomSeed, visits: state.walks[areaId] ?? 0, last: state.jobs?.last?.[areaId], resumeId: resume?.job?.id, can: (n) => (n === 'grow' ? growOn() : n === 'longleap' ? trialReady(state, 'long-leap') : true) }) : null; // the recipes she may notice (a set), or one for ?jobdev=
     },
     // The walk's job (src/jobs/live.js): one per walk. A saved job the pick would not deal now (recipes changed, another day) is ignored: a fresh job.
     // Without one the Reef's errand of the day is back, as on any walk with no job.

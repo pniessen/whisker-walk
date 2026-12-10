@@ -203,8 +203,9 @@ function sub(s, k, input, h, env) {
 }
 
 // stepRide(ride, input, dt, env): moves the ride in place, deterministic for a given stream. Returns the new y.
-/** @param {import('../types/reefride.js').RideState} s @param {import('../types/reefride.js').RideInput | null | undefined} input @param {number} dt */
-export function stepRide(s, input, dt, env = /** @type {import('../types/reefride.js').RideEnv} */ ({})) {
+/** @param {import('../types/reefride.js').RideState} s @param {import('../types/reefride.js').RideInput | null | undefined} input @param {number} dt @param {object} [envIn] */
+export function stepRide(s, input, dt, envIn = {}) {
+  const env = /** @type {import('../types/reefride.js').RideEnv} */ (envIn);
   if (!(dt > 0)) return s.y;
   const k = /** @type {Record<string, import('../types/reefride.js').RideSpec>} */ (/** @type {unknown} */ (RIDES))[s.kind] ?? RIDES.scooter;
   const n = Math.max(1, Math.ceil(dt / RIDE.sub - 1e-9));
@@ -217,8 +218,9 @@ export function stepRide(s, input, dt, env = /** @type {import('../types/reefrid
 // Where the cat hops off: free ground beside the mount (her stick's way first, else the mount's right), clear of every collider and keepOut by the
 // cat's margin, inside the bounds, outside the mount's circle, on ground the walk can step to when there is any. Always answers; ONE reused object.
 const spot = { x: 0, z: 0, ok: false };
-/** @param {import('../types/reefride.js').RideState} s */
-export function dismountSpot(s, env = /** @type {import('../types/reefride.js').RideEnv} */ ({}), toward = /** @type {{ x: number, z: number } | null} */ (null)) {
+/** @param {import('../types/reefride.js').RideState} s @param {object} [envIn] */
+export function dismountSpot(s, envIn = {}, toward = /** @type {{ x: number, z: number } | null} */ (null)) {
+  const env = /** @type {import('../types/reefride.js').RideEnv} */ (envIn);
   const k = /** @type {Record<string, import('../types/reefride.js').RideSpec>} */ (/** @type {unknown} */ (RIDES))[s.kind] ?? RIDES.scooter;
   const e = env.bounds ? env : { ...env, bounds: REEF_BOUNDS };
   const base = toward && Math.hypot(toward.x, toward.z) > 0.2 ? Math.atan2(toward.x, toward.z) : s.yaw + Math.PI / 2;
