@@ -38,9 +38,9 @@ export function createFairSim(area, /** @type {{ reducedMotion?: boolean }} */ {
 
   let now = 0;
   // A jump on the gallery: the slide starts now.
-  function startSlide() { slide.t0 = now; setSlide(slide, now); return slide.chute; }
+  function startSlide() { slide.claimed = false; slide.t0 = now; setSlide(slide, now); return slide.chute; }
   // She is on the mat (or the walk is over): the chute is back at the top.
-  function endSlide() { slide.t0 = null; setSlide(slide, now); }
+  function endSlide() { slide.claimed = false; slide.t0 = null; setSlide(slide, now); }
 
   // She has sat down in a car of the standing train: it does not make her wait
   // out the stand. The train's own clock moves on so that it leaves
