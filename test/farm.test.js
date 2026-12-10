@@ -167,7 +167,7 @@ describe('Appletree Farm: the area record', () => {
     }
   });
 
-  it('ships six collectibles with unique ids, each reachable (the hayloft door\'s egg only with Fence Runner: test/trials.rewards2.test.js)', () => {
+  it('ships six collectibles with unique ids, each reachable (the hayloft door\'s egg only with Fence Runner: test/trials.contract.test.js)', () => {
     expect(area.collectibles).toHaveLength(6);
     expect(new Set(area.collectibles.map((c) => c.id)).size).toBe(6);
     for (const c of area.collectibles) {
