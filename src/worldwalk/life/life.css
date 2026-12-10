@@ -31,3 +31,6 @@ html.tv .wwm[data-zoom="far"] .wwm-stop .wwm-pin { width: 34px; height: 34px; }
 .wwm-stop.wwm-pop > :first-child { animation: wwm-pop .5s ease-out; }
 @keyframes wwm-pop { 0% { transform: scale(1); } 45% { transform: scale(1.9); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .wwm-stop.wwm-pop > :first-child { animation: none; } }
+
+/* names by zoom (root data-zoom): zoomed far out only her place, the next one and a focused one keep theirs; the button stays */
+.wwm:not(.wwm-board)[data-zoom="far"] .wwm-stop:not(.here, .next, :focus) .wwm-name { visibility: hidden; }
