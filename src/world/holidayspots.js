@@ -275,6 +275,10 @@ export const WINTER_STRINGS = Object.freeze({
   hollow: Object.freeze([
     { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
   ]),
+  // a dev-switch world (src/world/aurora.js): a string of lights across the arrival lane (move it when the place is drawn)
+  aurora: Object.freeze([
+    { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },
+  ]),
 });
 
 // The palette of string `i` of an area's list: its own `palette`, else alternating by position (the first warm, the second bluewhite...).
