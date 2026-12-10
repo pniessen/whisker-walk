@@ -43,7 +43,7 @@ const DAY = /** @type {[number, number[], number[], number, number, number[], nu
   [24, [0.72, 0.82, 1.06], [0.45, 0.6, 1.0], 1.0, 1.6, [0.26, 0.36, 0.78], 0.28],
 ]);
 // dayPart(hour, out) -> out { tone[3], sun[3], lit[3] (the sun's and the fill's colour multiply), env (the image light's strength), sunK, lampK, night }: the keyframes blended at `hour` (written into `out`, nothing allocated when it is given). Pure.
-export function dayPart(hour, out = { tone: [1, 1, 1], sun: [1, 1, 1], lit: [1, 1, 1], env: 1, sunK: 1, lampK: 0, night: 0 }) {
+export function dayPart(/** @type {number} */ hour, out = { tone: [1, 1, 1], sun: [1, 1, 1], lit: [1, 1, 1], env: 1, sunK: 1, lampK: 0, night: 0 }) {
   const h = ((hour % 24) + 24) % 24;
   let i = 1;
   while (i < DAY.length - 1 && DAY[i][0] < h) i++;
@@ -59,7 +59,7 @@ export function dayPart(hour, out = { tone: [1, 1, 1], sun: [1, 1, 1], lit: [1, 
 
 // beauty pass 5 (2026-11-28): ONE daily rhythm for the whole house. Lamps, hearth, window light, creatures and the sound beds all read the same few numbers (rhythm(part), from the real clock's
 // dayPart), so every room agrees what time it is: day 1 by daylight and 0 at night, lamp 0..1 (the lamps' warmth), fire 0.75..1.1 (the hearth burns brighter as the lamps come on).
-export function rhythm(part, out = { day: 1, lamp: 0, fire: 0.8 }) {
+export function rhythm(/** @type {{ lampK: number, night: number }} */ part, out = { day: 1, lamp: 0, fire: 0.8 }) {
   out.lamp = Math.min(1, part.lampK);
   out.day = part.night ? 0 : Math.max(0, 1 - out.lamp);
   out.fire = 0.75 + 0.35 * out.lamp;
@@ -68,7 +68,7 @@ export function rhythm(part, out = { day: 1, lamp: 0, fire: 0.8 }) {
 // One draught for the whole house: it blows along WIND (towards the north-east), in gusts on one slow clock. The garden's leaves and blooms lean along it (the vertex shader), the curtains billow
 // with it (uBreeze follows gustAt), and the creatures' drifting leaves and the attic's creaks keep to it.
 export const WIND = Object.freeze({ x: 0.8, z: 0.6 });
-export const gustAt = (t) => 0.6 + 0.4 * Math.sin(t * 0.37); // 0.2..1 (the garden's own gust, at the origin)
+export const gustAt = (/** @type {number} */ t) => 0.6 + 0.4 * Math.sin(t * 0.37); // 0.2..1 (the garden's own gust, at the origin)
 // the hall lamp, which warms as she arrives
 export const HALL_LAMP = Object.freeze({ x: -2.9, z: 10.6 });
 
@@ -76,7 +76,7 @@ const DEFAULT_SUN = [1.0, 0.84, 0.5];
 const INWARD = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] };
 
 // The floor patches the windows throw: { x, y, z, ix, iz, hw, hd, level } (the cellar's window throws none). Pure.
-export function windowPatches(windows, rooms, levels) {
+export function windowPatches(/** @type {{ room: string, side: 'n' | 's' | 'w' | 'e', at: number, width: number }[]} */ windows, /** @type {{ id: string, level: string, zone?: string, minX: number, maxX: number, minZ: number, maxZ: number }[]} */ rooms, /** @type {{ id: string, y: number }[]} */ levels) {
   const levelY = new Map(levels.map((l) => [l.id, l.y]));
   const out = [];
   for (const w of windows) {
@@ -99,7 +99,7 @@ uniform float uTime;
 uniform vec4 uKeep[3];
 varying vec3 vTw;
 varying vec3 vNw;`;
-const BEGIN_VERT = (garden) => `#include <begin_vertex>
+const BEGIN_VERT = (/** @type {boolean} */ garden) => `#include <begin_vertex>
 {
   vec3 w0 = (modelMatrix * vec4(transformed, 1.0)).xyz;
   vNw = normalize(mat3(modelMatrix) * normal);
@@ -225,8 +225,8 @@ const EMISSIVE_FRAG = `#include <emissivemap_fragment>
   if (uVista.w > 0.0) totalEmissiveRadiance *= 1.0 - 0.7 * smoothstep(uVista.z, uVista.z + 2.6, distance(vTw.xz, uVista.xy)) * uVista.w; // the frame's edges: the lamp and window light dims too
 }`;
 
-function patch(material, uniforms, garden) {
-  material.onBeforeCompile = (shader) => {
+function patch(/** @type {import('three').Material} */ material, /** @type {Record<string, import('three').IUniform>} */ uniforms, /** @type {boolean} */ garden) {
+  material.onBeforeCompile = (/** @type {import('three').WebGLProgramParametersWithUniforms} */ shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', COMMON_VERT + (garden ? '' : '\nuniform float uFlick;'))
@@ -243,8 +243,8 @@ function patch(material, uniforms, garden) {
 
 // RAIN ON THE PANES (pass 3): a small patch of the pane's own material: beads and falling streaks (cells of the wall's run, each with its own speed) in pale blue, lifting
 // the glass's alpha where they lie. uRain is 0 (dry: nothing drawn) or 1; still under reduced motion (uTime 0).
-function patchPane(material, uniforms) {
-  material.onBeforeCompile = (shader) => {
+function patchPane(/** @type {import('three').Material} */ material, /** @type {Record<string, import('three').IUniform>} */ uniforms) {
+  material.onBeforeCompile = (/** @type {import('three').WebGLProgramParametersWithUniforms} */ shader) => {
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uRain = uniforms.uRain;
     shader.uniforms.uSeason = uniforms.uSeason;
@@ -441,8 +441,8 @@ function patchPane(material, uniforms) {
 export function createHouseGlow({ windows = [], rooms = [], levels = [], lamps = [], sconces = [], keep = [], fire = true } = /** @type {any} */ ({})) {
   const wins = windowPatches(windows, rooms, levels);
   const lights = [
-    ...lamps.map((l) => ({ x: l.x, y: (levels.find((v) => v.id === rooms.find((r) => r.id === l.room)?.level)?.y ?? 0) + 1.5, z: l.z, w: 1 })),
-    ...sconces.map((s) => ({ x: s.x + s.nx * 0.4, y: s.y, z: s.z + s.nz * 0.4, w: 0.7 })),
+    ...lamps.map((/** @type {{ x: number, z: number, room: string }} */ l) => ({ x: l.x, y: (levels.find((/** @type {{ id: string, y: number }} */ v) => v.id === rooms.find((/** @type {{ id: string, level: string }} */ r) => r.id === l.room)?.level)?.y ?? 0) + 1.5, z: l.z, w: 1 })),
+    ...sconces.map((/** @type {{ x: number, y: number, z: number, nx: number, nz: number }} */ s) => ({ x: s.x + s.nx * 0.4, y: s.y, z: s.z + s.nz * 0.4, w: 0.7 })),
   ];
   const uniforms = {
     uTime: { value: 0 }, uDusk: { value: 0 }, uFlick: { value: 1 },
@@ -462,11 +462,11 @@ export function createHouseGlow({ windows = [], rooms = [], levels = [], lamps =
   const lt = new Uint8Array(lights.length);
   const glow = {
     uniforms, wins, lights,
-    patch(material, garden = false) { patch(material, uniforms, garden); return material; },
-    patchPane(material) { patchPane(material, uniforms); return material; },
+    patch(/** @type {import('three').Material} */ material, garden = false) { patch(material, uniforms, garden); return material; },
+    patchPane(/** @type {import('three').Material} */ material) { patchPane(material, uniforms); return material; },
     // t: the walk's clock; cat { x, y, z }; still: reduced motion; dusk: the lamplight look; low: LOW and LITE tiers
     // pass 3: part (dayPart's result, null: the afternoon the house always had), rain (0 or 1), burst (0..1, the fire's crackle), energy (0..1, how hard she is walking)
-    update(t, cat, { still = false, dusk = false, low = false, part = null, rain = 0, burst = 0, energy = 0, season = 3, box = 0, cuckoo = 0, fireK = 1, warm = 1, mood = CALM, vista = NO_VISTA, puzzle = 0, gust = 1, night = 0, star = -1, fest = null } = /** @type {any} */ ({})) {
+    update(/** @type {number} */ t, /** @type {{ x: number, y: number, z: number } | null | undefined} */ cat, { still = false, dusk = false, low = false, part = null, rain = 0, burst = 0, energy = 0, season = 3, box = 0, cuckoo = 0, fireK = 1, warm = 1, mood = CALM, vista = NO_VISTA, puzzle = 0, gust = 1, night = 0, star = -1, fest = null } = /** @type {any} */ ({})) {
       uniforms.uFest.value.set(fest ? fest.xmas : 0, fest ? fest.harvest : 0, fest ? fest.cold : 0); // beauty pass 11 (housefest.js): stockings, pumpkins and wreath, and the grate's evening glow
       uniforms.uVista.value.set(vista.mx, vista.mz, vista.R, vista.k);
       uniforms.uVistaF.value.set(vista.fx, vista.fy, vista.fz, 1);
