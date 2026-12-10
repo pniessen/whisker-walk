@@ -3,8 +3,8 @@
 // start-up module into itself). Every number copied from the Moor's own plan (the waters, the log bridge, the stepping stones, the tor, the camp disc, the clan coats) is held equal to its
 // source by test/jobsmoor.test.js. x east, z south (north is -z); the core is x, z +-50 (the north strip, z -90..-50, is grow-only and never used here).
 // =============================================================================
-const P = (x, z) => Object.freeze({ x, z });
-const ps = (...a) => Object.freeze(a.map(([x, z]) => P(x, z)));
+const P = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
+const ps = (/** @type {number[][]} */ ...a) => Object.freeze(a.map(([x, z]) => P(x, z)));
 
 export const SPAWN = P(46, 44);
 
@@ -16,7 +16,7 @@ export const COATS = Object.freeze({
 
 // ---- the water the apprentice is kept out of (copied from moor.js; the test holds them equal) --------------------------------------------
 // Each rect is a footprint (minX, maxX, minZ, maxZ) and its decks (the log bridge, the stepping stones): a point is wet in a rect and not on a deck of it.
-const rect = (minX, maxX, minZ, maxZ) => Object.freeze({ minX, maxX, minZ, maxZ });
+const rect = (/** @type {number} */ minX, /** @type {number} */ maxX, /** @type {number} */ minZ, /** @type {number} */ maxZ) => Object.freeze({ minX, maxX, minZ, maxZ });
 export const LOG_BRIDGE = rect(3.1, 4.9, -5.5, 2.5); // LOG_X 4 +- 0.9
 export const STEPPING_STONES = rect(16.5, 24.5, 29.25, 30.75);
 export const WET = Object.freeze([
@@ -25,9 +25,9 @@ export const WET = Object.freeze([
   Object.freeze({ ...rect(-40, 23, -4, 1), decks: Object.freeze([LOG_BRIDGE]) }), // river-west
   Object.freeze({ ...rect(-40, -35, -4, 10), decks: Object.freeze([]) }), // the river's mouth
 ]);
-const inRect = (r, x, z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
+const inRect = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ r, /** @type {number} */ x, /** @type {number} */ z) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
 // Is (x, z) in water an apprentice will not walk into (the shallows too)?
-export const wetAt = (x, z) => WET.some((w) => inRect(w, x, z) && !w.decks.some((d) => inRect(d, x, z)));
+export const wetAt = /** @type {(x: number, z: number) => boolean} */ ((x, z) => WET.some((w) => inRect(w, x, z) && !w.decks.some((d) => inRect(d, x, z))));
 
 // ---- the way there ---------------------------------------------------------------------------------------------------------------------
 // A GaleClan warrior is on the heath ahead of the spawn (it faces north), calls, and trots to each stop in turn, three short legs of the long way round the end of the two rivers
