@@ -8,6 +8,7 @@ import { waterClearance } from './water.js';
 import { softenFoliageNormals } from './softnormals.js';
 import { hash01, SWAY_TREE } from './hashmath.js';
 import { builderHooks } from './builderhooks.js';
+import { billboardPanel } from './dadshow.js';
 
 // Some of builder.js's jobs live in their own files; their exports are
 // re-exported here so every importer keeps importing from builder.js.
@@ -3624,7 +3625,7 @@ export function rock(/** @type {number} */ x, /** @type {number} */ z) {
   return m;
 }
 
-export function billboard(/** @type {number} */ x, /** @type {number} */ z, rotY = 0, title = 'THE DAD SHOW', subtitle = 'now streaming · very good episodes') {
+export function billboard(/** @type {number} */ x, /** @type {number} */ z, rotY = 0, /** @type {string | null} */ title = null, subtitle = '') {
   const g = new THREE.Group();
   for (const px of [-1.7, 1.7]) {
     // 0.18 posts: thin-member rule, wood's response without the tile.
@@ -3633,30 +3634,7 @@ export function billboard(/** @type {number} */ x, /** @type {number} */ z, rotY
     post.position.set(px, 1.6, 0);
     g.add(post);
   }
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 288;
-  const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
-  ctx.fillStyle = '#f6ecd8';
-  ctx.fillRect(0, 0, 512, 288);
-  ctx.strokeStyle = '#b05a4a';
-  ctx.lineWidth = 14;
-  ctx.strokeRect(10, 10, 492, 268);
-  ctx.fillStyle = '#2a3550';
-  ctx.textAlign = 'center';
-  ctx.font = 'bold 72px Avenir, Trebuchet MS, sans-serif';
-  ctx.fillText(title, 256, 140);
-  ctx.font = '28px Avenir, Trebuchet MS, sans-serif';
-  ctx.fillStyle = '#b05a4a';
-  ctx.fillText(subtitle, 256, 200);
-  ctx.font = '34px sans-serif';
-  ctx.fillText('📺  🐈  👨', 256, 250);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const panel = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.4, 2.5),
-    new THREE.MeshBasicMaterial({ map: texture })
-  );
+  const panel = billboardPanel(title, subtitle); // no title: "The Dad Show" (world/dadshow.js)
   panel.position.y = 2.9;
   g.add(panel);
   // The hoarding behind the panel is a board-by-board timber back, 4.5 x 2.6 —
