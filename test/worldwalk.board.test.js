@@ -107,6 +107,29 @@ describe('the hop', () => {
       expect(h.lift(6, 0)).toBeCloseTo(0, 6);
     }
   });
+  it('hops in the scene while she walks a road and the camera glides after her (review 2026-12-09)', () => {
+    const style = createBoardStyle();
+    /** @type {import('three').Object3D | null} */ let rig = null;
+    const setup = style.setup?.bind(style);
+    style.setup = (o) => { rig = o.rig; setup?.(o); };
+    const sc = createWorldScene({ style, createRenderer: () => /** @type {any} */ (fake()) });
+    sc.resize(1280, 720);
+    const model = walkMapModel(full(), CATALOG);
+    sc.setModel(model);
+    const road = buildBoard(model).hops[0];
+    const [ax, az] = road.pts[0], [bx, bz] = road.pts[road.pts.length - 1];
+    let top = 0, glided = 0;
+    for (let i = 0; i <= 240; i++) { // four seconds along the road, the camera following each step as the walk does
+      const t = i / 240, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+      sc.follow(x, z, 0);
+      sc.putCat(x, z, 0, 0);
+      if (sc.step(1 / 60)) glided++;
+      top = Math.max(top, (rig?.position.y ?? 0) - SPACE_TOP);
+    }
+    expect(glided).toBeGreaterThan(200); // the camera moved almost every frame
+    expect(top).toBeGreaterThan(HOP_H * 0.5);
+    sc.dispose();
+  });
   it('lifts the cat onto the spaces and her base in the scene', () => {
     const style = createBoardStyle();
     const sc = createWorldScene({ style, createRenderer: () => /** @type {any} */ (fake()) });
