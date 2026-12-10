@@ -38,7 +38,7 @@ import { parseForcedRung, boardRungFor } from './render/quality.js';
 import { wantsNoAntialias } from './render/baregate.js';
 import { readDeviceProfile, DEVICE_EVENT } from './render/deviceprofile.js';
 import { releaseThumbnails } from './thumbnails.js';
-import { createHaptics } from './haptics.js';
+import { createHaptics, androidHapticBridge } from './haptics.js';
 import { effectiveArea } from './edition.js';
 import { seriesMode, setSeriesMode, seriesAvailable } from './wordset.js';
 import { createFamilyLock, wordSetFor, startAfterFamily } from './serieslock.js';
@@ -87,7 +87,7 @@ const blockList = createBlockList(storage);
 // path — import.meta.env.BASE_URL is '/' in dev and '/whisker-walk/' on
 // Pages, so deriving the SW URL and scope from it (rather than a hardcoded
 // '/') keeps registration correct under either base. The iOS app and Board builds never register one.
-if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'ios' && !__BOARD__) {
+if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'ios' && import.meta.env.MODE !== 'android' && !__BOARD__) {
   window.addEventListener('load', () => {
     const base = import.meta.env.BASE_URL;
     navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch((err) => note('sw', err));
@@ -205,7 +205,7 @@ function init() {
   // hence `coarse`), else nothing. The game's moments reach it through the
   // bus below, never from game code directly.
   const haptics = createHaptics({
-    bridge: window.webkit?.messageHandlers?.haptic ?? null,
+    bridge: window.webkit?.messageHandlers?.haptic ?? androidHapticBridge(window),
     deviceHaptics: readDeviceProfile(window)?.haptics === true,
     vibrate: coarse && typeof navigator.vibrate === 'function' ? (pattern) => navigator.vibrate(pattern) : null,
     now: () => performance.now(),

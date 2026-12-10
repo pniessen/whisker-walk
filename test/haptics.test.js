@@ -285,7 +285,7 @@ describe('main.js wiring', () => {
   });
   it('follows the setting live, and picks its output from the bridge, the device profile and vibrate', () => {
     expect(main).toContain("haptics.setEnabled(settings.get('haptics'));");
-    expect(main).toContain('bridge: window.webkit?.messageHandlers?.haptic ?? null,');
+    expect(main).toContain('bridge: window.webkit?.messageHandlers?.haptic ?? androidHapticBridge(window),');
     expect(main).toContain('deviceHaptics: readDeviceProfile(window)?.haptics === true,');
     expect(main).toContain("vibrate: coarse && typeof navigator.vibrate === 'function'");
   });
