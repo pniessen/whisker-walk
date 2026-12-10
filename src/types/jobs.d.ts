@@ -201,7 +201,7 @@ export interface JobSession {
   scent?: { trailTo(from: XZ, to: XZ, opts: { color: number; rand: () => number }): unknown };
   notice?: { at: JobPoint; until: number; kind: string } | null;
   autoTrot?: unknown;
-  /** where a job item she put down lies (kindslive.js) */
+  /** where a job item she put down lies (kindslive.js; listed in game/session.js) */
   jobLies?: XZ | null;
   perched?: unknown;
   sniffTime?: number;
