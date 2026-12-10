@@ -15,6 +15,20 @@ The owner asked for an Arches-inspired area on 2026-12-10; the full design is `d
 - **Effort:** M (about 9 builder-days, three slices). **IP risk:** low to medium (no park marks or arch names; no rock art at all: sacred heritage, left out; check image rules for the real park).
 - **Distinct vs existing:** nearest the Gorge, Rooftops and the Moon, and the Rock Canyon and Dune Oasis designs; overlaps the desert Southwest sibling, with which it may be one world of two zones.
 
+## 0b. Western Town (added 2026-12-10, the owner's ask; full design in `docs/superpowers/specs/2026-12-10-western-design.md`)
+
+A place that is **not a real landmark**: an invented frontier-style town, so it has no "inspired by" site and no heritage-image question, but it has **tone, IP and respect risks of its own** (the genre's guns, saloons and its treatment of Native peoples). It is a stop on the World Tour (section 8 and the balloon frame in section 4).
+
+| Field | Tumbleford (working title; the real names "Wild West", Tombstone etc. never appear in the game) |
+|---|---|
+| **Place** | A made-up frontier town in a dry plain with red mesas on the horizon, about 90 x 78 m |
+| **Lead** | **Saffron**, a cream, dark-pointed cat who keeps the town's Milk Bar (not a sheriff, not a calico); the old pony **Chaparral**; calves, prairie dogs, a hawk. Optional: two ranch hands in plain work clothes |
+| **Signature move / ride** | **The pony on the Long Trail** (a path ride, the Farm's cow-ride seat); the **tumbleweed pounce**; the herd walking down Main Street at sundown. The mine-cart kit returns as a stretch **handcar** on a rail siding |
+| **Postcard fact (verify)** | A tumbleweed is a plant that dries, breaks off and rolls with the wind to scatter its seeds; water towers fed the steam trains. **Check both before a card says them** |
+| **Effort** | M, about 24 builder-days (est.) |
+| **IP risk** | Medium: no guns, no sheriff, no real brands, no Native American imagery, no alcohol, and a lead that avoids a published children's series' premise (a calico cat sheriff; check) |
+| **Distinct** | 3 to 4; nearest: the Farm, the Fairground, Dune Oasis. The risk is a fourth warm, dry, open design in a row (Dune Oasis, Rock Canyon, Sunset Savanna) |
+
 ## 1. The idea in one paragraph
 
 Each world is **inspired by** a famous place, never a copy: a cat-scale walkable place (about 70 to 90 m across, like the others) that
