@@ -1,3 +1,4 @@
+import { eachRow } from './helpers/eachrow.js';
 import { test, expect } from 'vitest';
 import { CAT_NAMES, KIT_NAMES, LEGENDARY_NAMES } from '../src/straynames.js';
 import { TAME_FEEDS, HEAD_START_MAX } from '../src/colony.js';
@@ -54,24 +55,23 @@ test('a clan name is stable and changes only its suffix as the cat rises', () =>
 });
 
 // Review Focus 1 — a cat must never become nameless.
-test.each([null, undefined, '', 42, {}, 'NotInAnyPool', '__proto__'])(
-  'an unknown stored name falls back rather than vanishing: %p', (bad) => {
+test('every junk value: an unknown stored name falls back rather than vanishing', () => eachRow([null, undefined, '', 42, {}, 'NotInAnyPool', '__proto__'], (v) => String(JSON.stringify(v)), (bad) => {
     const out = clanNameOf(bad, { have: 6, tamed: true });
     expect(typeof out).toBe('string');
     expect(out.length).toBeGreaterThan(0);
-  });
+  }), 120000);
 
 test('a stored name that is a non-empty string falls back to itself', () => {
   expect(clanNameOf('NotInAnyPool', { have: 6, tamed: true })).toBe('NotInAnyPool');
 });
 
-test.each([null, undefined, '', 42, {}])('prefixFor is total over junk: %p', (bad) => {
+test('every junk value: prefixFor is total over junk', () => eachRow([null, undefined, '', 42, {}], (v) => String(JSON.stringify(v)), (bad) => {
   expect(prefixFor(bad)).toBeNull();
-});
+}), 120000);
 
-test.each([null, undefined, '', 42, {}])('warriorSuffixFor is total over junk: %p', (bad) => {
+test('every junk value: warriorSuffixFor is total over junk', () => eachRow([null, undefined, '', 42, {}], (v) => String(JSON.stringify(v)), (bad) => {
   expect(WARRIOR_SUFFIXES).toContain(warriorSuffixFor(bad));
-});
+}), 120000);
 
 test('a malformed progress object reads as a kit rather than throwing', () => {
   for (const bad of [null, undefined, {}, { have: NaN }, { have: -1 }, { have: '6' }]) {
@@ -86,9 +86,9 @@ test('clanTitleFor is stable per seed and always ends in the clan suffix', () =>
   expect(clanTitleFor('player-abc12345')).not.toBe(clanTitleFor('player-zzz99999'));
 });
 
-test.each([null, undefined, '', 42, {}])('clanTitleFor is total over junk: %p', (bad) => {
+test('every junk value: clanTitleFor is total over junk', () => eachRow([null, undefined, '', 42, {}], (v) => String(JSON.stringify(v)), (bad) => {
   expect(PREFIXES.some((p) => clanTitleFor(bad) === p + CLAN_SUFFIX)).toBe(true);
-});
+}), 120000);
 
 test('three distinct leader names, all usable as a pet name', () => {
   const c = candidateStarNames('player-abc12345', 3);

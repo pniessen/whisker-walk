@@ -5,6 +5,7 @@ import { CATALOG } from '../src/progression.js';
 import { animateCat } from '../src/cat/animator.js';
 import { LEGACY_BODY } from '../src/cat/torso.js';
 import { PRESETS, STATES, STANDING, DRESSED, poseMeasure, meshCount } from './helpers/catfingerprint.js';
+import { rowsIt } from './helpers/table.js';
 
 // The old rig's pose heights and accessory mesh costs, recorded once before the reshape.
 // Record with RECORD_BASELINE=1 (write-once: only if the files are missing).
@@ -53,45 +54,43 @@ describe('old-rig pose baseline', () => {
 const OLD_BODY_OFFSET = { pounce: 0.02 };
 const rise = (b) => buildCat(b).userData.base.legLift - BASELINE[b].legLift;
 describe('poses on the new body (R1, R2)', () => {
-  for (const b of PRESETS) for (const s of STATES) {
-    it(`${b} ${s}`, () => {
-      const now = poseMeasure(buildCat(b), s), was = BASELINE[b][s];
-      expect(now.min).toBeGreaterThanOrEqual(-0.01);                         // R2: never in the ground
-      expect(poseMeasure(buildCat(b, DRESSED), s).min).toBeGreaterThanOrEqual(-0.01);
-      if (OLD_BODY_OFFSET[s] !== undefined) {
-        // The old baseline's torsoMin here was its separate belly, which these poses never moved:
-        // so R1 is measured on the body the old pose actually posed (old posed y + the added lift).
-        const cat = buildCat(b); animateCat(cat, s, 1.3, 0, false);
-        const oldY = LEGACY_BODY.CENTRE[1] + BASELINE[b].legLift + OLD_BODY_OFFSET[s];
-        expect(Math.abs(cat.userData.parts.body.position.y - (oldY + rise(b)))).toBeLessThanOrEqual(0.02);
-      } else if (s === 'stretch') {
-        // 2026-11-15 (cat realism A7): the play bow's chest is down by the ground
-        // (2.5-4.5 cm over it on every preset), never in it and never left up in the air.
-        expect(now.torsoMin).toBeGreaterThanOrEqual(0);
-        expect(now.torsoMin).toBeLessThanOrEqual(0.06);
-      } else if (STANDING.includes(s)) {
-        expect(Math.abs(now.torsoMin - (was.torsoMin + rise(b)))).toBeLessThanOrEqual(0.02); // R1
-      } else if (s === 'requestPet' || s === 'perch') {
-        // polish-sit (2026-11-02): the upright sit rests the nose-up torso's
-        // rump ON the ground (0.0002 above it, torso.js POSE_FIT), where the
-        // old rig's nose-down sit held its belly 2.46 cm up, so the band
-        // below (no lower than the old one less 1 cm) no longer holds: the rump
-        // is on the ground, never in it, never hovering over it.
-        expect(now.torsoMin).toBeGreaterThanOrEqual(-0.01);
-        expect(now.torsoMin).toBeLessThanOrEqual(0.03);
-      } else if (s === 'nap') {
-        // 2026-11-16 (cat realism B11): the nap is a loaf, its belly resting
-        // ON the ground (0.2-0.8 cm over it, torso.js NAP.drop), where the old
-        // rig's squashed crouch held it 6 cm up, so the band below (no lower
-        // than the old one less 1 cm) no longer holds, as for the sit.
-        expect(now.torsoMin).toBeGreaterThanOrEqual(0);
-        expect(now.torsoMin).toBeLessThanOrEqual(0.03);
-      } else {
-        expect(now.torsoMin).toBeGreaterThanOrEqual(Math.max(was.torsoMin - 0.01, -0.01));
-        expect(now.torsoMin).toBeLessThanOrEqual(Math.max(was.torsoMin, 0) + 0.02);
-      }
-    });
-  }
+  rowsIt('every preset in every state', PRESETS.flatMap((b) => STATES.map((s) => [b, s])), (b, s) => {
+    const now = poseMeasure(buildCat(b), s), was = BASELINE[b][s];
+    expect(now.min).toBeGreaterThanOrEqual(-0.01);                         // R2: never in the ground
+    expect(poseMeasure(buildCat(b, DRESSED), s).min).toBeGreaterThanOrEqual(-0.01);
+    if (OLD_BODY_OFFSET[s] !== undefined) {
+      // The old baseline's torsoMin here was its separate belly, which these poses never moved:
+      // so R1 is measured on the body the old pose actually posed (old posed y + the added lift).
+      const cat = buildCat(b); animateCat(cat, s, 1.3, 0, false);
+      const oldY = LEGACY_BODY.CENTRE[1] + BASELINE[b].legLift + OLD_BODY_OFFSET[s];
+      expect(Math.abs(cat.userData.parts.body.position.y - (oldY + rise(b)))).toBeLessThanOrEqual(0.02);
+    } else if (s === 'stretch') {
+      // 2026-11-15 (cat realism A7): the play bow's chest is down by the ground
+      // (2.5-4.5 cm over it on every preset), never in it and never left up in the air.
+      expect(now.torsoMin).toBeGreaterThanOrEqual(0);
+      expect(now.torsoMin).toBeLessThanOrEqual(0.06);
+    } else if (STANDING.includes(s)) {
+      expect(Math.abs(now.torsoMin - (was.torsoMin + rise(b)))).toBeLessThanOrEqual(0.02); // R1
+    } else if (s === 'requestPet' || s === 'perch') {
+      // polish-sit (2026-11-02): the upright sit rests the nose-up torso's
+      // rump ON the ground (0.0002 above it, torso.js POSE_FIT), where the
+      // old rig's nose-down sit held its belly 2.46 cm up, so the band
+      // below (no lower than the old one less 1 cm) no longer holds: the rump
+      // is on the ground, never in it, never hovering over it.
+      expect(now.torsoMin).toBeGreaterThanOrEqual(-0.01);
+      expect(now.torsoMin).toBeLessThanOrEqual(0.03);
+    } else if (s === 'nap') {
+      // 2026-11-16 (cat realism B11): the nap is a loaf, its belly resting
+      // ON the ground (0.2-0.8 cm over it, torso.js NAP.drop), where the old
+      // rig's squashed crouch held it 6 cm up, so the band below (no lower
+      // than the old one less 1 cm) no longer holds, as for the sit.
+      expect(now.torsoMin).toBeGreaterThanOrEqual(0);
+      expect(now.torsoMin).toBeLessThanOrEqual(0.03);
+    } else {
+      expect(now.torsoMin).toBeGreaterThanOrEqual(Math.max(was.torsoMin - 0.01, -0.01));
+      expect(now.torsoMin).toBeLessThanOrEqual(Math.max(was.torsoMin, 0) + 0.02);
+    }
+  });
 });
 
 // The sitting cat that asks to be petted (cat motion, src/cat/askpet.js): her head tilts and one forepaw lifts, look only.
