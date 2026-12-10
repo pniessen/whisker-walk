@@ -1,5 +1,6 @@
 // The Market's beauty contract (docs/test-diet.md, step 3): the Market's beauty passes 12 and 13 in one file.
 // New Market beauty passes add rows here, not a new test file.
+import { dadShowBuild } from './helpers/dadshow.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as __s0 from 'three';
 import * as __s1 from './helpers/canvas.js';
@@ -457,4 +458,19 @@ describe('the stallholders\' faces and the psst', () => {
     expect(R.createRhythm(new THREE.Scene(), { keepers: {} }, { season: 'autumn', reducedMotion: true }).flutter()).toBe(0);
   });
 });
+});
+
+describe('"The Dad Show" banner', () => {
+  it('hangs over the fruit stall (read from both sides, one material) with the switch on, and is gone with it off', async () => {
+    const { loadMarketStages } = await import('../src/world/marketstages.js');
+    await loadMarketStages();
+    const world = await import('../src/world/market.js');
+    const on = dadShowBuild(world, true);
+    const off = dadShowBuild(world, false);
+    expect(on.regions).toEqual(['wide']); // one mesh, a face on each side
+    expect(on.materials.size).toBe(1);
+    expect(off.regions).toEqual([]);
+    expect(off.colliders).toBe(on.colliders);
+    expect([on.meshes - off.meshes, on.triangles - off.triangles]).toEqual([2, 28]); // what the sign costs to draw, exactly
+  });
 });
