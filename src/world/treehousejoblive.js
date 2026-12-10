@@ -21,8 +21,12 @@ import { noteFinish } from '../jobs/jobsave.js';
 import { carryAt, leaveMouth } from '../carrylook.js';
 
 export const PROP_NEAR = 45; // m: a prop farther than this from her is not drawn
-const say = (key, label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** @typedef {{ x: number, z: number }} Flat */
+/** @typedef {{ x: number, y?: number, z: number }} CatPos */
+/** @typedef {THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial | THREE.MeshBasicMaterial>} Prop */
+/** @typedef {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} Lantern */
+const say = (/** @type {string} */ key, /** @type {string} */ label) => bus.emit('discovery', { type: 'greenhousenote', key, label, points: 0, repeat: false });
+const dist = (/** @type {Flat} */ a, /** @type {Flat} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // every line is a literal phrase call so the phrase table's scan reads it
 const SAY = Object.freeze({
@@ -44,7 +48,7 @@ const SAY = Object.freeze({
 });
 
 // ---- the props (one mesh each; the parts are joined by hand so this chunk pulls nothing shared into start-up) ----------------------------------------
-function paint(geo, hex) {
+function paint(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ hex) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   const c = new THREE.Color(hex);
@@ -55,6 +59,7 @@ function paint(geo, hex) {
   g.deleteAttribute('uv');
   return g;
 }
+/** @template {THREE.Object3D} T @param {T} mesh @param {string} name */
 function finish(mesh, name) {
   mesh.name = name;
   mesh.castShadow = false;
@@ -63,8 +68,8 @@ function finish(mesh, name) {
   mesh.userData.noCast = true;
   return mesh;
 }
-function joinParts(parts) {
-  const pos = new Float32Array(parts.reduce((n, g) => n + g.attributes.position.array.length, 0));
+function joinParts(/** @type {THREE.BufferGeometry[]} */ parts) {
+  const pos = new Float32Array(parts.reduce((/** @type {number} */ n, /** @type {THREE.BufferGeometry} */ g) => n + g.attributes.position.array.length, 0));
   const col = new Float32Array(pos.length);
   let at = 0;
   for (const g of parts) { pos.set(g.attributes.position.array, at); col.set(g.attributes.color.array, at); at += g.attributes.position.array.length; g.dispose(); }
@@ -74,7 +79,7 @@ function joinParts(parts) {
   out.computeVertexNormals();
   return out;
 }
-const solid = (parts, name) => finish(new THREE.Mesh(joinParts(parts), new THREE.MeshLambertMaterial({ vertexColors: true })), name);
+const solid = (/** @type {THREE.BufferGeometry[]} */ parts, /** @type {string} */ name) => finish(new THREE.Mesh(joinParts(parts), new THREE.MeshLambertMaterial({ vertexColors: true })), name);
 // A string-tied parcel: a brown box with a cream ribbon (about 0.4 m)
 const makeParcel = () => solid([
   paint(new THREE.BoxGeometry(0.4, 0.26, 0.3).translate(0, 0.13, 0), 0xb98a5a),
@@ -98,6 +103,7 @@ const LANTERN_COLOR = Object.freeze({ dim: 0x8a6a3a, next: 0xffd78a, lit: 0xfff1
 
 // createTreeErrandLive(ctx) -> { update, promptAt, interact, credit, state, plan, props, dispose }
 // ctx: { scene, reducedMotion, progression, log, audio, roomSeed, visits, send (tells the room an errand is done) }
+/** @param {{ scene: THREE.Object3D, reducedMotion?: boolean, progression?: ReturnType<typeof import('../progression.js').createProgression> | null, log?: import('../types/save').DiscoveryLog | null, audio?: { chime?: () => void } | null, roomSeed?: number | null, visits?: number, send?: (ev: typeof E.JOB_WIRE) => void, jobSet?: unknown }} ctx */
 export function createTreeErrandLive(ctx) {
   const { scene, reducedMotion = false, progression = null, log = null, audio = null } = ctx;
   const eligible = M.normalize(progression?.state?.treehouse).step >= M.STEP.done; // the story was told before this walk began
@@ -112,16 +118,16 @@ export function createTreeErrandLive(ctx) {
   let session0 = /** @type {{ collectibleMeshes?: Map<string, unknown> } | null} */ (null);
   let lit = 0;
   let item = 'home'; // parcel or postcard: 'home' | 'carried' | 'given' (never saved)
-  const props = [];
-  const own = (m) => { props.push(m); scene.add(m); return m; };
-  let itemMesh = /** @type {import('three').Object3D | null} */ (null); let stampMesh = /** @type {import('three').Object3D | null} */ (null); let lanternMeshes = [];
+  const props = /** @type {Prop[]} */ ([]);
+  const own = /** @template {Prop} T */ (/** @type {T} */ m) => { props.push(m); scene.add(m); return m; };
+  let itemMesh = /** @type {import('three').Object3D | null} */ (null); let stampMesh = /** @type {import('three').Object3D | null} */ (null); let lanternMeshes = /** @type {Lantern[]} */ ([]);
 
   const active = () => eligible && !done && !disposed;
   const home = /** @type {{ x: number, z: number, y: number, reach: number, minY?: number }} */ (kind === 'parcel' ? E.PARCEL : kind === 'postcard' ? E.POSTCARD : E.SPOTS[plan.spot]);
   const dest = /** @type {{ x: number, z: number, y: number, reach: number, minY?: number }} */ (kind === 'parcel' ? E.BELL_DOOR : E.OWL_PERCH);
   const presentNow = () => (session0?.collectibleMeshes && typeof session0.collectibleMeshes.keys === 'function' ? [...session0.collectibleMeshes.keys()] : null);
   const acornsGone = () => { const ids = presentNow(); return ids ? E.gone(ids, E.ACORN_IDS) : 0; };
-  const high = (p, at) => (p.y ?? 0) >= (at.minY ?? -1);
+  const high = (/** @type {CatPos} */ p, /** @type {{ y: number, minY?: number }} */ at) => (p.y ?? 0) >= (at.minY ?? -1);
 
   if (eligible && !done) {
     if (kind === 'parcel') itemMesh = own(makeParcel());
@@ -130,7 +136,7 @@ export function createTreeErrandLive(ctx) {
     else if (kind === 'lanterns') lanternMeshes = E.LANTERNS.map((L) => { const m = own(makeLantern()); m.position.set(L.x, L.y + 0.9, L.z); m.scale.setScalar(1.8); return m; });
   }
 
-  function place(given) {
+  function place(/** @type {boolean} */ given) {
     const m = /** @type {import('three').Object3D} */ (itemMesh);
     const at = given ? dest : home;
     m.scale.setScalar(1.5);
@@ -165,7 +171,7 @@ export function createTreeErrandLive(ctx) {
       try { progression?.recordSighting?.('tl4'); } catch { /* a stand-in save */ }
     }
     if (!remote) ctx.send?.(E.JOB_WIRE);
-    for (const m of props) if (m !== itemMesh && !lanternMeshes.includes(m)) m.visible = false; // the errand is over: nothing left to find
+    for (const m of props) if (m !== itemMesh && !lanternMeshes.includes(/** @type {Lantern} */ (m))) m.visible = false; // the errand is over: nothing left to find
     if (lanternMeshes.length) { lit = E.LANTERNS.length; paintLanterns(); }
     if (itemMesh) { item = 'given'; place(true); } // what was carried stays where it was brought
     audio?.chime?.();
@@ -173,7 +179,7 @@ export function createTreeErrandLive(ctx) {
   }
 
   // ---- the action button ----------------------------------------------------------------------------------------------------------
-  function decide(catPos) {
+  function decide(/** @type {CatPos | null | undefined} */ catPos) {
     if (!active() || !catPos) return null;
     if (kind === 'acorns') return acornsGone() >= E.ACORNS_NEEDED && dist(catPos, E.BAKERY) < /** @type {{ x: number, z: number, y: number, reach: number }} */ (E.BAKERY).reach && high(catPos, E.BAKERY) ? { kind: 'acorns', line: SAY['treehouse.job.acorns.prompt']() } : null;
     if (kind === 'stamp') return dist(catPos, home) < E.STAMP_REACH ? { kind: 'stamp', line: SAY['treehouse.job.stamp.prompt']() } : null;
@@ -183,13 +189,13 @@ export function createTreeErrandLive(ctx) {
     }
     return null;
   }
-  const lineOf = () => SAY[`treehouse.job.${kind}`]();
+  const lineOf = () => SAY[/** @type {keyof typeof SAY} */ (`treehouse.job.${kind}`)]();
 
   return {
     plan,
     get state() { return { clock, kind, eligible, done, item, lit, acorns: acornsGone() }; },
     get props() { return props.slice(); },
-    promptAt(catPos) {
+    promptAt(/** @type {CatPos | null | undefined} */ catPos) {
       target = gate.free() ? decide(catPos) : null;
       return target ? target.line : null;
     },
@@ -207,11 +213,11 @@ export function createTreeErrandLive(ctx) {
       return t.kind;
     },
     // an errand done by anyone in the room (a `th-job` event): the same pay on this device, once
-    credit(ev) {
+    credit(/** @type {unknown} */ ev) {
       if (!E.isJobEvent(ev) || disposed) return null;
       return complete({ remote: true }) ? 'job' : null;
     },
-    update(dt, t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown> } | null} */ (null)) {
+    update(/** @type {number} */ dt, /** @type {number} */ t, catPos = /** @type {{ x: number, y?: number, z: number } | null} */ (null), camera = null, session = /** @type {{ cat?: import('three').Object3D, collectibleMeshes?: Map<string, unknown> } | null} */ (null)) {
       if (disposed) return;
       const step = dt > 0 ? dt : 0;
       clock += step;
@@ -220,7 +226,7 @@ export function createTreeErrandLive(ctx) {
       if (!active()) return;
       if (item === 'carried' && !gate.free()) item = 'home'; // given up, and another job began: it is back at its place
       if (!told && !ctx.jobSet && clock > 2.5) { told = true; say('treehouse-job-today', lineOf()); }
-      const near = (p) => !catPos || dist(catPos, p) <= PROP_NEAR;
+      const near = (/** @type {Flat} */ p) => !catPos || dist(catPos, p) <= PROP_NEAR;
       if (kind === 'lanterns') {
         const was = lit;
         if (catPos && gate.free()) lit = E.lanternStep(lit, catPos);
