@@ -125,6 +125,35 @@ describe('Sound & controls: the map row', () => {
   });
 });
 
+describe('Sound & controls: the map style row', () => {
+  function withSettings(/** @type {string} */ style) {
+    const progression = createProgression(memStorage());
+    const sets = [];
+    const settings = { get: () => null, set: (k, v) => sets.push([k, v]), all: () => ({ volume: 1, musicVolume: 1, quality: 'auto', mapStyle: style }) };
+    createHomeBase({ progression, album: { photos: [] }, onStartWalk: () => {}, rooms: null, sync: null, cloud: null, settings, onSettingsChange: () => {}, onVisitDen: () => {}, colonySync: null, myId: 'me', toast: () => {} }).show();
+    openSheet('controls');
+    return sets;
+  }
+  afterEach(() => { delete globalThis.WebGLRenderingContext; });
+
+  it('is shown with WebGL, Diorama selected by default, and not without WebGL', () => {
+    withSettings('diorama');
+    expect(doc.root.innerHTML).not.toContain('id="set-map-style"');
+    globalThis.WebGLRenderingContext = function () {};
+    withSettings('diorama');
+    expect(doc.root.innerHTML).toMatch(/<option value="diorama" selected>Diorama<\/option>/);
+    expect(doc.root.innerHTML).toMatch(/<option value="board">Board<\/option>/);
+  });
+
+  it('shows Board selected when saved, and choosing Board sets mapStyle', () => {
+    globalThis.WebGLRenderingContext = function () {};
+    const sets = withSettings('board');
+    expect(doc.root.innerHTML).toMatch(/<option value="board" selected>Board<\/option>/);
+    doc.root.listeners.change({ target: { id: 'set-map-style', value: 'board', dataset: {} } });
+    expect(sets).toContainEqual(['mapStyle', 'board']);
+  });
+});
+
 describe("show({ sheet: 'places' })", () => {
   function make() {
     const progression = createProgression(memStorage());

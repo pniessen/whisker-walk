@@ -1,6 +1,7 @@
 // Getting off a fairground ride (split out of src/fairsim.js, review F): where a
 // cat may come down, and the nearest free ground to a seat.
 import { CAT_RADIUS, FAN, FAN_AHEAD, RIDE } from './fairsimconst.js';
+import { hypotLt } from './farmsimcore.js';
 
 // createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster }) → { swept, free, dismountSpot }
 export function createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster }) {
@@ -9,9 +10,9 @@ export function createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster 
   // platform of the merry-go-round (its collider covers the same disc), the
   // strip under the big wheel, the coaster's track.
   function swept(x, z) {
-    if (Math.hypot(x - mgr.cx, z - mgr.cz) < mgr.baseR + CAT_RADIUS) return true;
+    if (hypotLt(x - mgr.cx, z - mgr.cz, mgr.baseR + CAT_RADIUS)) return true;
     // the teacups' floor (its collider covers the same disc)
-    if (Math.hypot(x - cups.cx, z - cups.cz) < cups.baseR + CAT_RADIUS) return true;
+    if (hypotLt(x - cups.cx, z - cups.cz, cups.baseR + CAT_RADIUS)) return true;
     // the coaster's track, all the way round
     {
       const pts = coaster.track.points;
@@ -22,7 +23,7 @@ export function createGettingOff(area, { mgr, cups, boat, slide, wheel, coaster 
     }
     // the low end of the helter-skelter's chute, where a sliding cat comes through
     for (let i = 0; i < slide.low.length; i++) {
-      if (Math.hypot(x - slide.low[i].x, z - slide.low[i].z) < RIDE.SLIDE_SWEEP + CAT_RADIUS) return true;
+      if (hypotLt(x - slide.low[i].x, z - slide.low[i].z, RIDE.SLIDE_SWEEP + CAT_RADIUS)) return true;
     }
     // the ground under the swing of the Viking boat
     if (Math.abs(x - boat.cx) < RIDE.BOAT_SWEEP_X + CAT_RADIUS && Math.abs(z - boat.cz) < RIDE.BOAT_SWEEP_Z + CAT_RADIUS) return true;
