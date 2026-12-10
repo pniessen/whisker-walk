@@ -207,7 +207,7 @@ import { endRemoteMunch, stepRemoteMunch, freeMeshes } from './marketlivemouth.j
 
 export { MARKET_LOOK };
 
-/** @typedef {{ seed?: number, now?: () => number, reducedMotion?: boolean, ground?: typeof FLAT_GROUND, isFree?: () => boolean, onEvent?: (...a: unknown[]) => void, figure?: typeof marketFigure, people?: Parameters<typeof marketFigure>[0]['people'], lodNear?: Parameters<typeof marketFigure>[0]['lodNear'] }} MarketLiveOpts */
+/** @typedef {{ seed?: number, now?: () => number, reducedMotion?: boolean, ground?: typeof FLAT_GROUND, isFree?: (x: number, z: number) => boolean, onEvent?: (e: never) => void, figure?: typeof marketFigure, people?: unknown, lodNear?: unknown }} MarketLiveOpts */
 /** @param {THREE.Object3D} scene @param {unknown} area @param {MarketLiveOpts} [opts] */
 export function createMarketLive(scene, area, opts = {}) {
   const {
