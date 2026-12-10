@@ -1,6 +1,6 @@
 # Did the test diet keep its promise? (2026-12-10)
 
-Read: `docs/test-diet.md`, the 27 merged test-diet PRs that fold or sample tests (#450 to #700), and the three open ones
+Read: `docs/test-diet.md`, the 27 merged test-diet PRs that fold or sample tests (#450 to #700), and the three then open
 (#914, #935, #925). Read on `origin/main` at `daf7e7727`. Nothing was changed: findings are only reported.
 
 ## Verdict
@@ -11,7 +11,23 @@ The gaps are one exact count that became a ceiling, a loosely worded protected l
 
 ## Coverage
 
-COVERAGE_BLOCK
+`node scripts/testdiet.mjs --check` on `daf7e7727` passed (2026-12-10):
+
+| | Baseline (`15a8e7a7`, 2026-12-08) | Now | Change |
+|---|---|---|---|
+| Line coverage | 97.37 % | 97.39 % | +0.02 |
+| Branch coverage | 89.46 % | 89.60 % | +0.14 |
+| Function coverage | 93.63 % | 93.67 % | +0.04 |
+| Test files | 1491 | 1266 | -225 |
+| Tests | 30228 | 29109 | -1119 |
+
+- The figures compare the whole tree, not the diet alone: much new code and many new tests landed since the baseline, so
+  they cannot show that no line lost its test. They show only that the rule as written is met.
+- 53 tests in 44 files failed during the coverage run, on a machine at a load of about 55 on 16 cores: test and hook
+  timeouts, plus `document is not defined` errors from a toast timer firing after `hud.test.js` and `moonarrival.test.js`
+  had finished (`src/ui/hud.js:237`). All 44 files pass when run again without coverage. A failed test can only have
+  covered less, so the coverage figures are not flattered.
+- The run took 4595 s against the baseline's 2269 s. That is the load, not a measure of the suite.
 
 ## Protected tests and frozen fixtures
 
@@ -24,8 +40,11 @@ COVERAGE_BLOCK
   (save formats 8 and 12 among them), not diet PRs.
 - Since the baseline, `budget.test.js`, `coopbudget.test.js` and `htmlsink.allow.json` changed, and `scripts/smoke.mjs` and
   `scripts/buildjson.mjs` too, all from feature and start-up diet PRs, outside the test diet's rule.
-- The three open branches touch no flat-trace or save fixture and no `budget*.test.js`. #935 does edit
+- The three branches that were open touch no flat-trace or save fixture and no `budget*.test.js`. #935 does edit
   `test/coopbudget.test.js` (finding 2).
+
+Run on their own on this branch, all passing: the flat-trace, save-keys, HTML-sink, CSP and budget tests (332), the
+save, sanitizer, catmerge and cloud tests (496) and the walk simulations (74).
 
 ## How the folds were compared
 
@@ -50,13 +69,13 @@ sampling) only adds. #590 (Park) merged two pairs of cases; the four lines that 
 `park.contract.test.js` in a rewritten form (limb exists, trunk clearance, limb casts), as its PR says. #548 (Farm) turned
 exact meshes/casters/triangles/`seen.size` pins into ceilings. None added a skip.
 
-## The open PRs
+## The three PRs that were open
 
 | PR / branch | What goes | Where it lives now | Verdict |
 |---|---|---|---|
 | #914 `diet-tables-a` (22 files) | near-identical `it`s | `rowsIt` / `describeRows` in `test/helpers/table.js`, with its own tests | Sound: every row runs, failures are named, an empty table fails. Same `expect` count apart from the added row guard (4169 to 4183). **Conflicts with main** (finding 3). |
 | #935 `diet-tables-b` (35 files) | near-identical `it`s | `eachRow` in `test/helpers/eachrow.js` | Sound: 2589 `expect` before and after. Edits `coopbudget` (finding 2); second helper (finding 4). |
-| #925 `diet-dups-full` (24 files deleted) | whole files that another file's coverage contains | moved whole into the sibling file | Kept: 1677 `it` before and after, no `expect` line missing, skips unchanged. |
+| #925 `diet-dups-full` (24 files deleted; merged while this was written) | whole files that another file's coverage contains | moved whole into the sibling file | Kept: 1677 `it` before and after, no `expect` line missing, skips unchanged. |
 
 ## Findings
 
@@ -70,7 +89,7 @@ exact meshes/casters/triangles/`seen.size` pins into ceilings. None added a skip
    `test/coopbudget.test.js` (ceilings and rows unchanged; one 120 s limit now covers all scenes together instead of
    each), while #914 left `budget` alone as protected. *Fix job:* name `*budget*.test.js` in the rule, then drop the
    `coopbudget` hunk from #935 or say why it stays.
-3. **#914 does not merge (housekeeping).** GitHub reports it CONFLICTING. *Fix job:* merge `main`, and re-check the
+3. **#914 and #935 do not merge (housekeeping).** GitHub reports both CONFLICTING (2026-12-10, end of this review). *Fix job:* merge `main`, and re-check the
    per-file assertion counts, since beauty passes have added rows to the same contract files since.
 4. **Two helpers do one job (tidiness).** `test/helpers/table.js` (#914) and `test/helpers/eachrow.js` (#935) are both
    "run every row, name each failure". *Fix job:* after both land, keep one.
@@ -80,6 +99,8 @@ exact meshes/casters/triangles/`seen.size` pins into ceilings. None added a skip
 
 ## Not checked
 
+- Step 6 (trimming source-pin tests, branches `diet-pins-*`), which was being worked on while this was written. Coverage
+  cannot protect a source pin, so it wants its own reading.
 - #484's sampled grids: the full grid runs nightly; I did not run `WW_TEST_GRID=full`.
 - Whether a moved assertion still runs against the same world setup (a changed fixture or `beforeAll` could make it
   vacuous). Coverage and the full run do not prove that.
