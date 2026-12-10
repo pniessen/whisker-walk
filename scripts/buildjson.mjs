@@ -165,6 +165,9 @@ export const STAGED_AREAS = Object.freeze([
     ['moonstation', 'station', ['src/world/moonstagestation.js']], // the Old Relay Station (wing E): fetched last, in the background; the landing never waits for it
     ['moonlate', 'late', ['src/world/moonlate.js']], // the late arrivals' own code (draw, fade, wake): fetched with the walk's start, only while a stage is still on its way
   ] },
+  { id: 'hollow', label: 'hollow stages ', stageCeiling: 65, totalCeiling: 150, stages: [
+    ['hollowb', 'b', ['src/world/hollowstageb.js']], // the orchard, the pumpkin patch, the scarecrow and the burrow (the landing holds the ground, the paths and the tree ring)
+  ] },
 ]);
 /** A staged place's stage entry modules, { [stage name]: [files] }, in the shape areaDownloads and lazyProblems take. */
 export const stageEntryModules = (area) => Object.fromEntries(area.stages.map(([name, , files]) => [name, Object.freeze([...files])]));

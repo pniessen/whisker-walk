@@ -93,6 +93,8 @@ export type WaitingToast = { key?: string | null; slot: number; at: number; text
 /** The start-up side's one slot for the chunk (src/coopseam.js). */
 export interface CoopSeam {
   two: boolean;
+  /** Cat two is in the walk and its pad can answer now (not merely carried, not lost). */
+  mate: boolean;
   poll: ((dt: number) => void) | null;
   pad: PadSnapshot | null | undefined;
   frame: ((dt: number) => void) | null;

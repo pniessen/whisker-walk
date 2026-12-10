@@ -20,6 +20,7 @@ import { bandFactor, createFollow, createToastQueue } from './rules.js';
 import { createCoopHud } from './hud.js';
 import { createCards } from './cards.js';
 import { createFights } from './fights.js';
+import { createFightMate } from './fightmate.js';
 import { createRides } from './rides.js';
 import { createGroom, createTag } from './verbs.js';
 import { SECOND_ID } from './second.js';
@@ -113,7 +114,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
   });
   const profile = ctx.profile ?? getProfile;
   const fights = createFights({ ctx }); // one fight at a time; the challenger's pad drives (src/coop/fights.js)
-  const groom = createGroom(), tagGame = createTag();
+  const groom = createGroom(), tagGame = createTag(), mate = createFightMate();
   const rides = createRides(); // cat two on the rides of the Fairground (src/coop/rides.js)
   const air = [false, false]; // each cat was in the air last frame (a landing beside the friend is a tag)
 
@@ -176,6 +177,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
   coop.poll = (dt) => {
     w.clock += dt;
     coop.two = state.joined || w.carry; // the gates ask: is cat two in this walk, or waiting to come along
+    coop.mate = false; // set below, once the pads are read
     toasts.tick(dt);
     hud?.step(dt);
     if (w.tallyLeft > 0 && (w.tallyLeft -= dt) <= 0) cards?.hideTally();
@@ -237,6 +239,8 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (owner) w.padKindNow = padKind(owner.id);
     if (p0) kinds[0] = padKind(p0.id);
     if (p1) kinds[1] = padKind(p1.id);
+    coop.mate = state.joined && !!p0 && !!p1; // both pads there: the tag-team has a partner
+    if (state.joined && live2) mate.step(s?.clanFight, fights.fighter, (i) => (i ? p1 : p0)); // the ?flow=1 tag-team
     lostCard();
     hintStrip(live2 && state.joined && !fights.on);
     joinPill(pads, live2 || ready, true); // in the walk, and on the Ready card before it starts
@@ -348,7 +352,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
       leave(false);
       cards?.dispose();
       hud?.dispose();
-      coop.poll = null; coop.two = false; coop.pad = null; coop.frame = null; coop.late = null; delete coop.second; delete coop.secondPos; delete coop.splitInfo; delete coop.splitRes;
+      coop.poll = null; coop.two = false; coop.mate = false; coop.pad = null; coop.frame = null; coop.late = null; delete coop.second; delete coop.secondPos; delete coop.splitInfo; delete coop.splitRes;
     },
   };
   if (import.meta.env?.DEV) /** @type {{ __coop?: unknown }} */ (globalThis).__coop = handle; // the browser pane's handle (development server only; not in a build)

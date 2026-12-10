@@ -12,7 +12,7 @@ import * as rides from './fairrides.js';
 import * as edge from './fairedge.js';
 import { STALL, STALL_SIGN, SIGN_POST, TINS, BELL, FORTUNE, BANDSTAND, PICNIC, RIDGE_TENT, FAIR_PAINT, POOL } from './fairparts.js';
 import { MGR, FERRIS, TEACUPS, HELTER, COASTER, STATION, MUSIC_BOX, BOAT } from './fairrides.js';
-import { cutForGates } from '../gateways.js';
+import { cutForGates } from '../gateways.js'; import { addDadShow } from './dadshow.js';
 
 // =============================================================================
 // The Fairground (docs/superpowers/specs/2026-11-18-fairground-design.md),
@@ -815,7 +815,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind, gate
     lastLow = p;
   }
   // the coaster's station: the deck and the track beside it
-  blockRect(addC, STATION_DECK.minX, TRACK_X + 0.7, STATION_DECK.minZ, STATION_DECK.maxZ);
+  blockRect(addC, STATION_DECK.minX, TRACK_X + 0.7, STATION_DECK.minZ, STATION_DECK.maxZ); addDadShow(scene, 'poster', [-3.3, 0, -22.8, 0], addC); // a poster beside the big wheel's queue
   // the stalls, the tents, the fortune teller's wall and table, the bandstand
   for (const s of STALLS) { const q = stallRect(s); blockRect(addC, q.minX, q.maxX, q.minZ, q.maxZ); }
   for (const t of RIDGE_TENTS) { const q = tentRect(t); blockRect(addC, q.minX, q.maxX, q.minZ, q.maxZ); }
