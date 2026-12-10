@@ -197,6 +197,19 @@ beyond the family)
   truth; distance scaling for remote sounds; iOS autoplay handled by the
   existing on-gesture `ensure()`.
 
+## Cat login: "log in to my cat" (state on 2026-12-08)
+
+Design: `docs/superpowers/specs/2026-11-22-cat-login-design.md`. Plan:
+`docs/superpowers/plans/2026-11-22-cat-login.md`. Database steps:
+`docs/supabase-v11-cat-login.sql` (all three applied on the live project).
+
+- **M1** the cat's key travels with the cat; Undo puts the old key back: merged.
+- **M2** revisions, merge and automatic catch-up: merged; SQL step 1 applied.
+- **M3** four-word cat codes, the My cat sheet, Change my cat code: merged; SQL step 2 applied. The sheet was then simplified to Save cat / Load cat.
+- **M4** hop codes and the same cat twice in a room: merged; SQL step 3 applied. The hop code screens are switched off (`UI.hop`).
+- **M5** "I already have a cat" and no guided walk for a loaded cat: merged. **Take my cat home (M5.1) is not built.**
+- **M6** privacy text, this list, the two-device check (`ios/README.md`) and the SQL runbook: in review; the privacy text waits for the owner.
+
 ## Sequencing rationale
 
 Couture (v11) → Juice & Polish (v12) → Alive World (v13) → Athletics (v14) →

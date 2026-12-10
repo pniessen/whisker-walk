@@ -10,6 +10,7 @@ import { registerEnding } from '../shared.js';
 import { createAdoptActor } from '../actors.js';
 import { buildItemMesh } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
+import { cuesOn } from '../../cues.js';
 import { bake, prismTris, glowMesh, freeProp } from './docksprops.js';
 import { DEN, MOUTH, HATCH_SCALE, HATCH_LIFT, HATCH_HOME, SELA_HOME, SELA_LIFT, SCHOOL_LIFT, LANTERNS, LANTERN_MID, DIVER_PIN, OFFSHORE, LURE_ROUTE, DIVER_FROM, TRAIL_FROM } from './reefdata.js';
 
@@ -417,8 +418,8 @@ const lanterns = {
   enter(k, step, h) {
     // a big halo on each coral's orb and a tall column over it, in its own colour: dim while dark, a big pulse when it is its turn (seen from far off)
     const marks = LANTERNS.map((p, i) => {
-      const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(blob(0.5), HALO[i], 0.1);
-      column.scale.set(1, 9, 1); halo.material.fog = false; column.material.fog = false;
+      const halo = glowMesh(blob(1.3), HALO[i], 0.12), column = glowMesh(cuesOn() ? new THREE.OctahedronGeometry(0.7) : blob(0.5), HALO[i], 0.1);
+      column.scale.set(1, cuesOn() ? 1.4 : 9, 1); halo.material.fog = false; column.material.fog = false;
       const y = gy(k, p.x, p.z);
       halo.position.set(p.x, y + 3.4, p.z); column.position.set(p.x, y + 5, p.z);
       k.scene.add(halo, column);
@@ -517,7 +518,7 @@ function paradeEnding(ctx) {
 const glassbeam = {
   enter(k, step) {
     const at = step.beacon.at, y = gy(k, at.x, at.z);
-    const beam = glowMesh(blob(1.6), 0xa070ff, 0.5); beam.scale.set(1, 16, 1); beam.material.fog = false; beam.position.set(at.x, y + 8, at.z);
+    const beam = glowMesh(blob(1.6), 0xa070ff, 0.5); beam.scale.set(1, 16, 1); beam.material.fog = false; beam.position.set(at.x, y + 8, at.z); beam.visible = !cuesOn(); // (?cues=1: only the Pillar stands tall)
     const halo = glowMesh(blob(1.4), 0xe6d2ff, 0.5); halo.material.fog = false; halo.position.set(at.x, y + 0.9, at.z);
     k.scene.add(beam, halo);
     const n = 16, pos = new Float32Array(n * 3), geo = new THREE.BufferGeometry();

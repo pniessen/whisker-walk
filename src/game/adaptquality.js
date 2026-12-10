@@ -60,28 +60,18 @@
 //     governor judges against that instead of inferring a cap;
 //   - the profile is shown in the ?perf readout.
 
-import { resolveQuality, isAdaptive, LADDER, LOW_RUNG, FLOOR_RUNG, CAP_RUNG, BARE_RUNG, BARE } from '../render/quality.js';
+import { LADDER, LOW_RUNG, FLOOR_RUNG, CAP_RUNG, BARE_RUNG } from '../render/quality.js';
 import { setBareGate } from '../render/baregate.js';
 import {
-  ADAPT, ADAPT_CAPPED, BARE_STEP, CAP30, DEFAULT_MEMORY, createFrameGovernor, createFramePacer, hasMemory, readMemory,
-  writeMemory, planWalkStart, noteStepDown, noteRetryHeld,
+  ADAPT, ADAPT_CAPPED, BARE_STEP, CAP30, createFrameGovernor, createFramePacer, writeMemory, noteStepDown, noteRetryHeld,
 } from '../render/adaptive.js';
-import { sanitizeProfile, startRungFor, isHot, describeProfile } from '../render/deviceprofile.js';
+import { sanitizeProfile, isHot, describeProfile } from '../render/deviceprofile.js';
 import { BLOOM_STRENGTH } from './composer.js';
 import { trimShadowCasters } from '../render/rig.js';
+import { createLiveSteps } from './adaptlive.js';
+import { planStart } from './adaptstart.js';
 
-export const BLOOM_FADE_MS = 1500;
-// The step to the lite rung fades the real shadows out the way rung 2 fades
-// the bloom, and for the same reason: every shadow in view vanishing in one
-// frame is a pop a child sees; a second and a half of them thinning is not.
-export const SHADOW_FADE_MS = 1500;
-
-// TRIAL (2026-11-30, to revert or keep after one reading): inside the iPhone/iPad app only (a device profile at
-// boot), the bare rung draws at 0.5 instead of BARE's 0.75. Charlie's iPad 7 spends about 30 of its ~40 ms frame
-// waiting on the graphics side at 0.75; one Gorge walk at 0.5 says whether that cost is pixels (the wait falls to
-// about 13-15 ms, 44% of the pixels) or fixed per frame (it barely moves). The perf log's pxRatio column tells
-// the two readings apart. Browsers keep 0.75, and BARE itself is unchanged (quality.test.js pins it at 0.6 or more).
-export const BARE_APP_TRIAL_CAP = 0.5;
+export { BLOOM_FADE_MS, SHADOW_FADE_MS, BARE_APP_TRIAL_CAP } from './adaptlive.js';
 
 export function createQualityAdapter({
   renderer,
@@ -100,6 +90,9 @@ export function createQualityAdapter({
   let governor = device?.lowPower ? cappedGovernor : openGovernor;
   let limits = device?.lowPower ? ADAPT_CAPPED : ADAPT;
   const pacer = createFramePacer();
+  // The pixel ratio, the live changes of a step and its fades (adaptlive.js).
+  const live = createLiveSteps({ renderer, composerRig, devicePixelRatio, deviceAtBoot });
+  const { applyPixelRatio, applyLive } = live;
   // One object, mutated in place, so a HUD can hold on to it. `rung` runs to
   // CAP_RUNG (the lite rung with the 30 fps cap on); `cap30` says the same
   // thing as a flag, for the render loop and the readout.
@@ -115,9 +108,6 @@ export function createQualityAdapter({
   let halted = false;      // a frame-cap skip ends adapting for this walk
   let retryPending = false; // a retry walk not yet judged
   let baselineMeanMs = 0;  // mean frame time at this walk's first trigger (0: none yet)
-  let fadeSession = null; // the session a fade belongs to, or null
-  let fadeStart = 0;
-  let fadeKind = 'bloom'; // 'bloom' (rung 2) or 'shadows' (rung 5)
   // Temporary rungs: taken because of the device's state right now, never
   // written to the memory. memoryPressed is "iOS warned about memory during
   // this page load". tempDrop is how many temporary rungs this walk is
@@ -138,73 +128,16 @@ export function createQualityAdapter({
   const tempWhy = () => [isHot(device?.thermal) ? 'running hot' : '', memoryPressed ? 'memory warning' : '']
     .filter(Boolean).join(', ');
 
-  // setPixelRatio reassigns canvas.width, which clears the drawing buffer, so
-  // an unchanged ratio (a dpr-1 desktop stepping to rung 1) touches neither.
-  // The composer is only ever set here, beside the renderer, and is built
-  // from the renderer's ratio, so the two cannot drift apart while skipped.
-  function applyPixelRatio(tier) {
-    const cap = tier.bare && deviceAtBoot ? Math.min(tier.pixelRatioCap, BARE_APP_TRIAL_CAP) : tier.pixelRatioCap;
-    const pr = Math.min(devicePixelRatio(), cap);
-    if (pr === renderer.getPixelRatio()) return;
-    renderer.setPixelRatio(pr);
-    composerRig.setPixelRatio(renderer.getPixelRatio());
-  }
-
   function beginWalk({ override, reducedMotion, nowMs, place = /** @type {string | undefined} */ (undefined) }) {
     // A fade left over from the last walk belongs to that walk.
-    fadeSession = null;
-    adaptive = isAdaptive({ override, reducedMotion });
-
-    let tier;
-    // The rung the walk starts on. The tier's own rung, except on CAP_RUNG, which is the lite tier plus the 30 fps cap.
-    let startRung = -1;
-    tempDrop = 0;
-    pendingDrops = 0;
+    live.cancelFade();
     couchDrop = 0;
     couchUndo = null;
+    pendingDrops = 0;
     const forced = typeof forcedRung === 'function' ? forcedRung(place) : forcedRung;
-    if (adaptive && forced != null) {
-      // Forced: Auto's ladder, but no governor and no memory. `adaptive` off
-      // is what keeps frame() from sampling; storage is not even read.
-      adaptive = false;
-      mem = null;
-      startMem = null;
-      retryPending = false;
-      tier = resolveQuality({ reducedMotion, override, rung: forced });
-      startRung = forced;
-      status.mode = 'forced';
-      status.startReason = 'forced';
-    } else if (adaptive) {
-      // No memory yet: the device profile's table says where to start (0
-      // without a profile, which is the top, as it always was). From this
-      // walk on the memory exists, so the table is never asked again and
-      // what the frames say is what is remembered. steppedAt stays 0, so
-      // the retry tries one rung higher as soon as five walks have started:
-      // the table is a guess, and this is how a low guess is corrected.
-      const fresh = !hasMemory(storage);
-      const seeded = fresh ? startRungFor(device) : 0;
-      const remembered = fresh ? { ...DEFAULT_MEMORY, rung: seeded } : readMemory(storage);
-      const plan = planWalkStart(remembered, wallClock(), startRungFor(device) >= BARE_RUNG ? BARE_RUNG : 0);
-      mem = plan.mem;
-      startMem = { ...plan.mem };
-      writeMemory(storage, mem);
-      retryPending = plan.reason === 'retry';
-      // Running hot, or warned about memory: one rung lower each for this
-      // walk, on top of the remembered rung and never written to it.
-      tempDrop = Math.min(tempWanted(), BARE_RUNG - plan.rung);
-      startRung = plan.rung + tempDrop;
-      tier = resolveQuality({ reducedMotion, override, rung: startRung });
-      status.mode = 'auto';
-      status.startReason = (seeded > 0 ? 'device' : plan.reason) + (tempDrop > 0 ? ` +${tempDrop} ${tempWhy()}` : '');
-    } else {
-      mem = null;
-      startMem = null;
-      retryPending = false;
-      tier = resolveQuality({ reducedMotion, override });
-      status.mode = override === 'auto' ? 'reduced-motion' : 'manual';
-      status.startReason = status.mode;
-    }
-    if (startRung < 0) startRung = tier.rung;
+    const start = planStart(status, override, reducedMotion, forced, storage, device, wallClock, tempWanted(), tempWhy);
+    ({ adaptive, mem, startMem, retryPending, tempDrop } = start);
+    const { tier, startRung } = start;
     status.rung = startRung;
     status.startRung = startRung;
     status.change = '';
@@ -222,32 +155,6 @@ export function createQualityAdapter({
     walking = adaptive;
     governor.restart(nowMs, ADAPT.warmupMs);
     return tier;
-  }
-
-  // What a step to rung `to` changes in the walk that is running (the table
-  // at the top of this file). Everything else about the rung waits for the
-  // next walk to be built on it.
-  function applyLive(to, session, nowMs) {
-    const tier = LADDER[to] ?? BARE;
-    if (to === BARE_RUNG) {
-      applyPixelRatio(BARE);
-      setBareGate(null, true, session?.scene);
-    } else if (to === 1) {
-      applyPixelRatio(tier);
-    } else if (to === 2) {
-      fadeSession = session;
-      fadeStart = nowMs;
-      fadeKind = 'bloom';
-    } else if (to === 4) {
-      if (session.scene) trimShadowCasters(session.scene, tier.shadowMinPart);
-    } else if (to === 5) {
-      // The pixels at once (as rung 1 does), the shadows over SHADOW_FADE_MS.
-      applyPixelRatio(tier);
-      fadeSession = session;
-      fadeStart = nowMs;
-      fadeKind = 'shadows';
-    }
-    // to === LOW_RUNG: nothing live; the next walk starts there.
   }
 
   // What the memory holds after a step the frames earned: one rung below what
@@ -420,30 +327,9 @@ export function createQualityAdapter({
       armPending = false;
       governor.restart(nowMs, ADAPT.warmupMs);
     }
-    if (fadeSession) {
+    if (live.fading) {
       // Finish the fade before anything else, even at the floor.
-      if (session !== fadeSession) return;
-      if (fadeKind === 'shadows') {
-        // session.shadows is render/shadowfit.js's rig.
-        const k = (nowMs - fadeStart) / SHADOW_FADE_MS;
-        if (k >= 1) {
-          session.shadows?.stop();
-          fadeSession = null;
-          governor.restart(nowMs, ADAPT.settleMs);
-        } else {
-          session.shadows?.setStrength(1 - Math.max(0, k));
-        }
-        return;
-      }
-      const k = (nowMs - fadeStart) / BLOOM_FADE_MS;
-      if (k >= 1) {
-        composerRig.setBloomStrength(0);
-        session.useComposer = false;
-        fadeSession = null;
-        governor.restart(nowMs, ADAPT.settleMs);
-      } else {
-        composerRig.setBloomStrength(BLOOM_STRENGTH * (1 - Math.max(0, k)));
-      }
+      if (live.stepFade(session, nowMs)) governor.restart(nowMs, ADAPT.settleMs);
       return;
     }
     // A temporary step asked for since the last frame (the device ran hot,

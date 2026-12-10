@@ -17,7 +17,8 @@ const A = await import('../src/rolequest/anchors.js');
 A.setErrandSpots((await import('../src/errands/spots.js')).ERRAND_SPOTS);
 const D = await import('../src/rolequest/deputydeeds.js');
 const B = await import('../src/rolequest/borderspots.js');
-const { createController } = await import('../src/rolequest/index.js');
+const { createController, setSeniorDeeds } = await import('../src/rolequest/index.js');
+setSeniorDeeds(await import('../src/rolequest/seniordeeds.js')); // (the walk fetches them before it builds a controller: joinRoleQuest)
 const { stepAside } = await import('../src/rolequest/aside.js');
 const { deputyScar, deputyMarkFits } = await import('../src/rolequest/look.js');
 const { lineFor, ceremonyWords } = await import('../src/rolequest/words.js');

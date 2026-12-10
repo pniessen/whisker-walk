@@ -28,12 +28,17 @@ function colonyOf({ cats = [], feeds = [], partner = null } = {}) {
 }
 const PAIR = { playerId: PARTNER, petName: 'Robin', wardrobe: [] };
 
+const renderOne = (colony, over = {}) => renderColonyHtml({
+  colony, me: ME, members: colony.partner ? 2 : 1,
+  status: { mode: colony.partner ? 'paired' : 'local' },
+  owned: ['bell', 'bandana', 'tophat'], catalog: CATALOG, ...over,
+});
+// The sheet shows tiles; each stray's details sit in the card its tap opens. Most tests below read the details, so
+// this joins the page with every card (rendered one at a time, as the sheet does) tacked on the end.
 function render(colony, over = {}) {
-  return renderColonyHtml({
-    colony, me: ME, members: colony.partner ? 2 : 1,
-    status: { mode: colony.partner ? 'paired' : 'local' },
-    owned: ['bell', 'bandana', 'tophat'], catalog: CATALOG, ...over,
-  });
+  const cards = (colony.cats || []).map((c) => (renderOne(colony, { ...over, openCat: c.name }).match(/<div class="colony-overlay"[\s\S]*$/) || [''])[0]
+    .replace(/<\/div>(?=[^<]*$)/, '</div>'));
+  return renderOne(colony, over) + cards.join('');
 }
 const count = (s, re) => (s.match(re) || []).length;
 
@@ -64,7 +69,8 @@ describe('renderColonyHtml', () => {
 
   it('still renders exactly one progress bar per cat', () => {
     const colony = colonyOf({ cats: [cat(A), cat(B), cat(C)] });
-    expect(count(render(colony), /role="progressbar"/g)).toBe(3);
+    expect(count(render(colony), /data-colony-open=/g)).toBe(3);
+    expect(count(render(colony), /<span class="colony-bar" role="progressbar"/g)).toBe(3);
   });
 
   it('escapes a hostile stored name rather than trusting the sanitizer', () => {
@@ -79,8 +85,8 @@ describe('renderColonyHtml', () => {
       feeds: [...feed(A, ME, 2), ...feed(B, ME, 3, 2), ...feed(C, ME, TAME_FEEDS)],
     });
     const html = render(colony);
-    expect(count(html, /class="colony-bar"/g)).toBe(3);
-    expect(count(html, /role="progressbar"/g)).toBe(3);
+    expect(count(html, /<span class="colony-bar"/g)).toBe(3);
+    expect(count(html, /<span class="colony-bar" role="progressbar"/g)).toBe(3);
     expect(html).toContain(`aria-valuemax="${TAME_FEEDS}"`);
     expect(html).toContain('aria-valuenow="2"');
   });
@@ -88,7 +94,7 @@ describe('renderColonyHtml', () => {
   it('shows the head start inside the bar and says why', () => {
     const colony = colonyOf({ cats: [cat(A)], feeds: feed(A, ME, 1, 3) });
     const html = render(colony);
-    expect(count(html, /class="colony-bar"/g)).toBe(1);
+    expect(count(html, /<div class="colony-bar"/g)).toBe(1);
     // the head-start segment lives between the bar's open and close tags
     const bar = html.match(/<div class="colony-bar"[\s\S]*?<\/div>/)[0];
     expect(bar).toContain('colony-head');
@@ -96,7 +102,8 @@ describe('renderColonyHtml', () => {
     expect(bar).toContain('aria-valuenow="4"');
     expect(html).toContain(`You already knew ${A} ♥`);
     // no second track
-    expect(count(html, /colony-bar/g)).toBe(1);
+    expect(count(html, /colony-bar/g)).toBe(2); // one in the tile, one in the card: never a second track in either
+    expect(count(html.slice(html.indexOf('colony-overlay')), /colony-bar/g)).toBe(1);
   });
 
   it('names whoever actually knew the cat', () => {
@@ -262,7 +269,7 @@ describe('renderColonyHtml', () => {
     const names = CAT_NAMES.slice(0, COLONY_MAX);
     const full = render(colonyOf({ partner: PAIR, cats: names.map((n) => cat(n)), feeds: names.flatMap((n) => feed(n, ME, 1)) }));
     expect(full).toContain(`The colony is full — ${COLONY_MAX} cats call it home`);
-    expect(count(full, /class="colony-bar"/g)).toBe(COLONY_MAX);
+    expect(count(full, /<span class="colony-bar"/g)).toBe(COLONY_MAX);
     // alone, it is full at SOLO_MAX, and says pairing makes room
     const solo = CAT_NAMES.slice(0, SOLO_MAX);
     const soloFull = render(colonyOf({ cats: solo.map((n) => cat(n)), feeds: solo.flatMap((n) => feed(n, ME, 1)) }));
@@ -641,15 +648,18 @@ describe('renderTradesHtml', () => {
     expect(options(html, 'data-trade-give')).toEqual(['tophat']);
   });
 
-  it('is part of the Colony panel only when paired', () => {
+  it('is not on the strays sheet any more (the swap box lives in Play together, only when paired)', () => {
     const colony = pairedColony();
-    const on = renderColonyHtml({ colony, me: ME, members: 2, status: { mode: 'paired' }, owned: ['bell', 'tophat'], catalog: CATALOG });
-    expect(on).toContain('id="colony-trading"');
-    expect(on).toContain('data-trade-give');
-    for (const mode of ['local', 'unpaired', 'offline', 'not-set-up', 'needs-name']) {
-      const off = renderColonyHtml({ colony, me: ME, members: 2, status: { mode }, owned: ['bell', 'tophat'], catalog: CATALOG });
-      expect(off).not.toContain('colony-trading');
+    for (const mode of ['paired', 'local', 'unpaired', 'offline', 'not-set-up', 'needs-name']) {
+      const html = renderColonyHtml({ colony, me: ME, members: 2, status: { mode }, owned: ['bell', 'tophat'], catalog: CATALOG, trades: {} });
+      expect(html).not.toContain('colony-trading');
+      expect(html).not.toContain('data-trade-give');
+      expect(html).not.toContain('Swap accessories');
     }
+    // the swap box itself is still drawn, with its no-take-backs line
+    const box = renderTradesHtml({ colony, me: ME, owned: ['bell', 'tophat'], catalog: CATALOG });
+    expect(box).toContain('Swap accessories');
+    expect(box).toContain('Swaps are forever — no take-backs!');
   });
 });
 
@@ -825,7 +835,7 @@ describe('den roles on the card', () => {
   const queen = withRole(RANK_KEYS.queen);
   // The descriptor span of the card for `name`.
   const descriptor = (html, name) => {
-    const card = html.split('<div class="card ').find((c) => c.includes(`data-cat="${name}"`));
+    const card = html.split('<div class="colony-overlay"').slice(1).find((c) => c.includes(`data-cat="${name}"`));
     return card.match(/<span class="colony-rank">([^<]*)<\/span>/)[1];
   };
   const roles = (medicine, deputy) => ({ medicine, deputy });
@@ -968,5 +978,47 @@ describe('the colony title and its allies', () => {
   });
   it('escapes the allies name', () => {
     expect(render(colony(), { clanName: 'A', alliesName: '<b>x</b>' })).not.toContain('<b>x</b>');
+  });
+});
+
+describe('the strays page: tiles and cards', () => {
+  const colony = colonyOf({ partner: PAIR, cats: [cat(A), cat(C, { tamedBy: ME, tamedWalk: 'walk-1' })],
+    feeds: [...feed(A, ME, 3), ...feed(A, PARTNER, 1), ...feed(C, ME, TAME_FEEDS)] });
+  const grid = renderOne(colony, { clanRoles: null });
+  const tile = (html, name) => html.match(new RegExp(`<button[^>]*data-colony-open="${name}"[\\s\\S]*?</button>`))[0];
+  const textOf = (h) => h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+
+  it('a tile shows the picture, the name, one bar with one label, and a heart only once tamed', () => {
+    const a = tile(grid, A);
+    expect(a).toContain('colony-pic');
+    expect(a).toContain(`fed 4 of ${TAME_FEEDS}`);
+    expect(count(a, /colony-bar/g)).toBe(1);
+    expect(a).not.toContain('♥');
+    expect(tile(grid, C)).toContain('♥');
+    for (const gone of ['feeds', 'you fed', 'fed 4 ·', 'found by', 'in ', 'Dress', 'already knew', 'colony-breed', 'colony-rank', 'data-colony-dress']) {
+      expect(a.replace('fed 4 of', '')).not.toContain(gone === 'in ' ? 'in the' : gone);
+    }
+  });
+
+  it('opening a stray shows its details and its Dress menu, and nothing else is open', () => {
+    expect(grid).not.toContain('colony-overlay');
+    expect(grid).not.toContain('data-colony-dress');
+    const card = renderOne(colony, { openCat: A });
+    expect(count(card, /class="colony-overlay"/g)).toBe(1);
+    const t = textOf(card.slice(card.indexOf('colony-overlay')));
+    for (const part of ['you fed 3', 'Robin fed 1', 'found by you', `of ${TAME_FEEDS} feeds`, `Dress ${A}`]) expect(t).toContain(part);
+    expect(card).toContain(`data-colony-dress="${A}"`);
+    expect(card).toContain('data-colony-close');
+  });
+
+  it('puts every name through escapeHtml, in the tile and in the card', () => {
+    const evil = colonyOf({ partner: { ...PAIR, petName: '<b>Dad' }, cats: [cat('<i>x</i>')], feeds: feed('<i>x</i>', PARTNER, 1) });
+    const html = renderOne(evil, { openCat: '<i>x</i>' });
+    expect(html).not.toContain('<i>');
+    expect(html).not.toContain('<b>Dad');
+  });
+
+  it('an unknown open cat shows no card', () => {
+    expect(renderOne(colony, { openCat: 'Nobody' })).not.toContain('colony-overlay');
   });
 });

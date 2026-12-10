@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sunset Savanna: flat mock-ups (design only, not the game's renderer)</title>
+<style>
+  html,body{margin:0;background:#222;font:14px system-ui}
+  svg{display:none;width:960px;height:540px}
+  svg.on{display:block}
+  text{font-family:system-ui;fill:#2a1a10}
+</style>
+<!-- Three flat paintings for docs/superpowers/specs/2026-12-09-sunset-savanna-design.md. No game code, no network. -->
+<svg id="map" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#d9b45a"/>
+  <rect x="40" y="40" width="880" height="460" fill="#e4c26a" stroke="#8a6a2a" stroke-width="3" stroke-dasharray="10 6"/>
+  <path d="M60 300 Q300 250 480 330 T900 290 L900 480 L60 480Z" fill="#cfa84c" opacity=".6"/>
+  <ellipse cx="520" cy="330" rx="130" ry="62" fill="#5a9bb5" stroke="#2f6a85" stroke-width="3"/>
+  <text x="520" y="335" text-anchor="middle" font-size="16">watering hole</text>
+  <path d="M130 120 l60-60 l70 10 l40 70 l-30 60 l-110 0z" fill="#8c7260" stroke="#4a3a2a" stroke-width="3"/>
+  <text x="200" y="130" text-anchor="middle" font-size="15">kopje / lookout rock</text>
+  <circle cx="200" cy="165" r="6" fill="#fff"/><text x="215" y="195" font-size="12">top: photo spot</text>
+  <path d="M470 130 Q600 90 760 120" stroke="#7a5a2a" stroke-width="5" fill="none" stroke-dasharray="2 8"/>
+  <text x="620" y="95" font-size="13">herd route (3 loops, never through the water)</text>
+  <g fill="#6a4a1a"><circle cx="700" cy="150" r="9"/><circle cx="725" cy="160" r="9"/><circle cx="680" cy="165" r="9"/><circle cx="560" cy="120" r="7"/><circle cx="580" cy="128" r="7"/></g>
+  <rect x="780" y="380" width="110" height="80" fill="#a5c26a" opacity=".85" stroke="#6a8a2a" stroke-width="2"/>
+  <text x="835" y="425" text-anchor="middle" font-size="13">tall-grass patch</text>
+  <text x="835" y="441" text-anchor="middle" font-size="13">(butterfly)</text>
+  <g><path d="M90 460 l14-14 l14 14z" fill="#e0752a"/></g><text x="125" y="470" font-size="13">spawn: arrival gate</text>
+  <path d="M110 440 Q300 410 480 395" stroke="#fff" stroke-width="4" fill="none" stroke-dasharray="3 7"/>
+  <rect x="300" y="200" width="70" height="40" rx="10" fill="#f4e4b0" stroke="#8a6a2a" stroke-width="2"/><text x="335" y="225" text-anchor="middle" font-size="12">Zuri's den</text>
+  <rect x="780" y="215" width="120" height="14" fill="#c0392b"/><text x="840" y="212" text-anchor="middle" font-size="12">gazelle ribbon line</text>
+  <text x="480" y="30" text-anchor="middle" font-size="20" font-weight="bold">Sunset Savanna: layout (top-down, about 110 m x 110 m; flat paint)</text>
+  <text x="480" y="525" text-anchor="middle" font-size="13">The Moor is 100 x 100 m (src/world/moor.js:70); the Savanna's walkable box is a little bigger, the view is the difference.</text>
+</svg>
+<svg id="lookout" viewBox="0 0 960 540">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0662a"/><stop offset=".55" stop-color="#f6b25a"/><stop offset="1" stop-color="#fbe19a"/></linearGradient></defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <circle cx="700" cy="270" r="60" fill="#fff3c0"/>
+  <path d="M0 300 Q200 280 400 300 T960 290 V540 H0Z" fill="#c9a24a"/>
+  <path d="M0 360 Q300 340 600 365 T960 350 V540 H0Z" fill="#b98f38"/>
+  <g fill="#6a4a22" opacity=".8"><path d="M120 292 h60 v-10 h-70z"/><path d="M300 288 h50 v-9 h-60z"/></g>
+  <g fill="#4a3318" opacity=".85">
+    <rect x="420" y="318" width="22" height="9"/><rect x="450" y="320" width="22" height="9"/><rect x="480" y="316" width="22" height="9"/><rect x="520" y="322" width="22" height="9"/><rect x="560" y="318" width="22" height="9"/>
+    <rect x="600" y="326" width="16" height="8" fill="#8a5a22"/><rect x="630" y="328" width="16" height="8" fill="#8a5a22"/><rect x="655" y="324" width="16" height="8" fill="#8a5a22"/>
+  </g>
+  <ellipse cx="520" cy="410" rx="170" ry="30" fill="#79b5c8"/>
+  <g fill="#3a2a14"><rect x="440" y="392" width="40" height="22"/><rect x="500" y="386" width="40" height="22"/><rect x="560" y="396" width="40" height="22"/><circle cx="470" cy="388" r="5"/><circle cx="520" cy="382" r="5"/></g>
+  <path d="M0 540 V470 Q200 440 420 480 V540Z" fill="#8c7260"/>
+  <path d="M330 505 q20-40 40-8 l-4 22 h-34z" fill="#222"/><path d="M345 470 l8 -16 l8 16z" fill="#222"/>
+  <rect x="690" y="40" width="240" height="64" rx="8" fill="#fff" opacity=".9"/><text x="810" y="68" text-anchor="middle" font-size="16">Count the herd: take a photo</text><text x="810" y="90" text-anchor="middle" font-size="13">(no list, no number to get right)</text>
+  <text x="20" y="30" font-size="18" font-weight="bold">Lookout rock view (dusk). Three herd species as flat silhouettes by distance.</text>
+  <text x="20" y="525" font-size="13" style="fill:#fff">near: 3D (a few, low poly) | mid: flat cut-outs | far: dots in one pooled draw</text>
+</svg>
+<svg id="storm" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#b98a58"/>
+  <rect width="960" height="540" fill="#7a5a3a" opacity=".45"/>
+  <g fill="#d6b27a" opacity=".5"><ellipse cx="200" cy="200" rx="260" ry="90"/><ellipse cx="760" cy="150" rx="280" ry="80"/><ellipse cx="480" cy="330" rx="320" ry="100"/></g>
+  <circle cx="480" cy="300" r="170" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 8" opacity=".8"/>
+  <text x="480" y="130" text-anchor="middle" font-size="14" style="fill:#fff">the clear ring around the cat (the only place you can see)</text>
+  <g fill="#3a2410"><rect x="430" y="310" width="30" height="14"/><rect x="470" y="318" width="30" height="14"/><rect x="510" y="306" width="30" height="14"/></g>
+  <path d="M480 280 q20-30 40 0 v20 h-40z" fill="#222"/>
+  <path d="M600 250 l60-30" stroke="#fff3c0" stroke-width="6" stroke-linecap="round"/><path d="M660 220 l-14 2 l6 12z" fill="#fff3c0"/>
+  <text x="680" y="215" font-size="13" style="fill:#fff3c0">Zuri's roar (a sound + a glow, always points home)</text>
+  <text x="20" y="30" font-size="18" font-weight="bold" style="fill:#fff">Dust storm: lead the herd home. Visibility ring; nobody can get lost.</text>
+</svg>
+<script>
+  const ids = ['map','lookout','storm'];
+  window.__shot = (n) => { ids.forEach((i) => document.getElementById(i).classList.toggle('on', i === n)); return n; };
+  window.__shot('map');
+  window.__ready = true;
+</script>
