@@ -52,7 +52,7 @@ How things were checked, so you can weigh each claim:
 ## Problems found (ranked)
 
 1. **No way to start it.** Couch play exists only behind `?coop=1` in the URL, per page load, with no Settings switch, no home-screen button, and no hint anywhere. A kid with two pads and no keyboard cannot reach it. (Verified: the home screen's "Play together" is the online mode.) On a Mac with a keyboard the owner has to type the URL each time (or bookmark `?coop=1&tv=1`).
-2. **Menus, map, dressing room, Ready card, confirms are one-pad only.** The second kid is a spectator whenever anything but the walk is up. Verified: pad two's A on the Ready card and in pause does nothing unless it started the pause. Natural for safety (the design chose it), but it will feel unfair to the 9-year-old, and nothing tells him whose turn it is.
+2. **Menus, map, dressing room, Ready card, confirms are one-pad only.** The second kid is a spectator whenever anything but the walk is up. Verified: pad two's A on the Ready card and in pause does nothing unless it started the pause. Natural for safety (the design chose it), but it will feel unfair to the younger child, and nothing tells him whose turn it is.
 3. **Whoever touches a button first is cat one and owns menus.** Slot order is first-press, not pad number (verified: pad index 1 pressed first and got cat one; pad index 0 was ignored on the Ready card). If the kids press at once, or one pad was already pressed at the home screen, the wrong kid may end up "second". There is no swap-sides action.
 4. **Second player must discover "press A mid-walk".** The join pill appears only in a live walk, at the top of the screen, with no sound, and says "a second controller". At the Ready card nothing mentions two players.
 5. **Pad 2 leaving is not a choice.** No "I'm done" for kid two; the only exit is unplugging the pad and picking "Play without it". Read from the code (not run): cat two is carried only through place changes within a walk, so after a trip home kid two probably has to press A again.
@@ -63,7 +63,7 @@ How things were checked, so you can weigh each claim:
 
 ## Fun: judged from the design
 
-- Good: shared camera with no split screen; no failure state, no punishment, leash and follow-when-idle keep the pair together and spare the 9-year-old from waiting; grooming, tag (pounce back), both cats carrying, "You both found" merged toasts, two-rider Fairground rides, per-cat colour+shape marks (blue circle, orange diamond), and the end tally.
+- Good: shared camera with no split screen; no failure state, no punishment, leash and follow-when-idle keep the pair together and spare the younger child from waiting; grooming, tag (pounce back), both cats carrying, "You both found" merged toasts, two-rider Fairground rides, per-cat colour+shape marks (blue circle, orange diamond), and the end tally.
 - Thin: **nothing requires two players.** Goals, finds and paws are shared but any one cat can do them; the only two-player-only things are groom and tag (each pays once per walk via `awardOnce`) and sharing a ride. It is two cats walking in the same place. For an 11 and a 9 year old that may be exactly what "play together" means, but the game has no shared challenge, no "bring it to me" and no co-op finds.
 - Risk: no free camera for either kid; shared camera and automatic framing reduce arguing but also control.
 
@@ -72,7 +72,7 @@ How things were checked, so you can weigh each claim:
 1. **A visible start**: a "Two cats" button on the home screen (or a Settings switch) when two pads are connected, saved per device, so no URL is needed. Also add "Press a button on each controller" on the Ready card so seats are decided before the walk, with a one-tap swap.
 2. **A two-pad join at the Ready card** (show two coloured slots, blue circle and orange diamond, and "Press A to join" for the second kid right there), instead of only mid-walk; keep the in-walk pill as backup and add a sound.
 3. **Let either pad act in the safe menus** (Ready card, dress/outfit pick for its own cat, cat picker for cat two with its own pad). Keep confirms and the map to the owner pad but show whose turn it is ("Pip's turn to pick") and hand the owner to the other pad with Select.
-4. **One real shared goal**: a "bring it to me" or "both on the paw" couch mission or find (a big golden mouse or a chest that opens only when both cats stand on its pads; or a shared tally of paws with a gentle two-star end card). It makes the second kid needed, which is what the 9-year-old will notice.
+4. **One real shared goal**: a "bring it to me" or "both on the paw" couch mission or find (a big golden mouse or a chest that opens only when both cats stand on its pads; or a shared tally of paws with a gentle two-star end card). It makes the second kid needed, which is what the younger child will notice.
 5. **Standing pad hints and a leave/join button**: a 10-second strip of "stick walk / A hop / D-pad down hop to friend / L1 R1 turn" right after joining (promised in the spec, not built), and a clear "play on without me" (a held Select) so kid two can leave and rejoin without unplugging.
 
 ## Hand-test checklist (in order, two real pads)

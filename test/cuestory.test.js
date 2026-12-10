@@ -4,6 +4,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { Scene, PerspectiveCamera } from 'three';
 import { setCuesForced } from '../src/cues.js';
 import { createStoryCues } from '../src/placestory/cuestory.js';
+import { createPlaceStory } from '../src/placestory/host.js';
 import { marketCue } from '../src/placestory/market/cue.js';
 import { mochiCue } from '../src/placestory/mochi/cue.js';
 import { readState } from '../src/placestory/market/rules.js';
@@ -108,5 +109,25 @@ describe('the story cue engine', () => {
     for (let i = 0; i < 22; i++) eng.update(1, { x: 0, z: 0 }, c);
     expect(scene.getObjectByName('cue:pillar')).toBeTruthy();
     eng.dispose();
+  });
+});
+
+describe('the story host', () => {
+  it('a cue mark that cannot be built is noted and left out; the story runs on', () => {
+    const notes = [], boom = new Error('no marks');
+    let updates = 0, disposed = 0;
+    const story = { start: () => ({ update: () => { updates++; }, dispose: () => { disposed++; } }) };
+    const api = createPlaceStory(story, {
+      place: 'market', session: { cat: { position: { x: 0, y: 0, z: 0 } } }, resumed: false, note: (where, err) => notes.push([where, err]),
+      walk: { scene: new Scene(), areaData: {}, progression: { state: { placeStories: {} } }, hud: {} },
+      cues: { createStoryCues: () => { throw boom; } },
+    });
+    expect(api).toBeTruthy();
+    api.update(0.1, 0, { x: 0, y: 0, z: 0 });
+    api.afterCamera(0.1);
+    expect([updates, disposed, api.cueOpen()]).toEqual([1, 0, false]);
+    expect(notes).toEqual([['area', boom]]);
+    api.dispose();
+    expect(disposed).toBe(1);
   });
 });

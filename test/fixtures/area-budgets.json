@@ -44,6 +44,13 @@
       "note": "The Secret Garden (2026-12-06): 273 meshes and 12,118 triangles built, +20% (walls, beds, arches, toadstools, giant flowers, trees)."
     },
     {
+      "name": "skyreach",
+      "meshes": 13,
+      "casters": 2,
+      "triangles": 9800,
+      "note": "Skyreach prototype, slice 1 (2026-12-10, behind ?skyreach=1): measured 11 meshes, 0 casters, 8,780 triangles built (two grass discs, two cloud bodies, two merged rims, two pads, the path, the sea plane and its merged puffs), +12%."
+    },
+    {
       "name": "woods",
       "meshes": 450,
       "casters": 380,

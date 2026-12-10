@@ -1,6 +1,6 @@
 # Spring Bloom, a gentle spring week (design)
 
-Status: DESIGN ONLY, 2026-12-09. No code. Row H9 of `docs/superpowers/plans/2026-11-27-holiday-merch.md:21` ("Later wave: Harvest Moon, Spring Bloom, Summer Splash on the same machinery, +1.5 kB start-up, about +6 kB lazy") and the keepsake-set idea at `docs/research/2026-12-08-world-pack-ideas.md:299` ("Spring Bloom") name it. Players: a girl of 11 and a boy of 9. Rules carried over from the winter spec (`2026-11-27-holiday-merch-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold for cash.
+Status: DESIGN ONLY, 2026-12-09. No code. Row H9 of `docs/superpowers/plans/2026-11-27-holiday-merch.md:21` ("Later wave: Harvest Moon, Spring Bloom, Summer Splash on the same machinery, +1.5 kB start-up, about +6 kB lazy") and the keepsake-set idea at `docs/research/2026-12-08-world-pack-ideas.md:299` ("Spring Bloom") name it. Players: two children. Rules carried over from the winter spec (`2026-11-27-holiday-merch-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold for cash.
 
 Sister designs: Harvest Moon (`git show origin/holiday-autumn-design:docs/superpowers/specs/2026-12-09-harvest-moon-design.md`) is the template for order and numbering; Valentine's Day (queued as `holiday-valentine-design`) had **not landed** when this was written, so this spec only promises the shared parts listed in D14 and nothing depends on it. Ids stay lowercase and fit the list: `winter, christmas, hanukkah, harvest, newyear, valentine`, plus this one: **`spring`**.
 

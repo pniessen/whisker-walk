@@ -20,6 +20,7 @@ import { worthHaving } from '../src/placestory/park/guides.js';
 import * as P from '../src/placestory/park/spots.js';
 import { running } from '../src/placestory/park/index.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
+import { setCuesForced } from '../src/cues.js';
 
 const DT = 1 / 20;
 const FAR = { x: -30, z: -30 };
@@ -29,7 +30,7 @@ beforeAll(async () => {
   await loadPlaceStory('park', false);
 });
 beforeEach(() => { globalThis.document = fakeDocument(); globalThis.innerWidth = 375; globalThis.innerHeight = 812; });
-afterEach(() => { vi.restoreAllMocks(); delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; setNestDayForced(null); });
+afterEach(() => { vi.restoreAllMocks(); delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; setNestDayForced(null); setCuesForced(null); });
 
 const REC = { step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] };
 const atPark = (rec) => walkHarness({ save: (p) => { p.setTutorialFirst('done'); p.setArea('park'); if (rec) p.state.placeStories = { park: { ...REC, ...rec } }; } });
@@ -244,6 +245,70 @@ describe('a walk in the Park', () => {
     expect(b.rec().step).toBe(2);
     expect(b.rec().slot[0]).toBe(dayStamp());
     b.end();
+  });
+  it('glints where each stage points, follows a change of stage, and asks without making new lists (review 2026-12-09, finding 12)', () => {
+    setNestDayForced(true);
+    setCuesForced(false); // (the glints are ?cues=0's; with the cues on, the marks read the same targets())
+    const shown = (b) => [0, 1, 2, 3].map((i) => b.session.scene.getObjectByName(`blackbirds:glint${i}`)).filter((g) => g.visible);
+    // the glints are the marks within 16 m, in order, each bobbing 5 cm about its height over the ground
+    const expectGlints = (b, marks) => {
+      const near = marks.filter((m) => Math.hypot(m.x - b.session.cat.position.x, m.z - b.session.cat.position.z) < 16);
+      const got = shown(b);
+      expect(got.map((g) => [g.position.x, g.position.z])).toEqual(near.map((m) => [m.x, m.z]));
+      got.forEach((g, i) => expect(Math.abs(g.position.y - b.session.story.host.ground.y(near[i].x, near[i].z) - near[i].h)).toBeLessThanOrEqual(0.0501));
+      return near.length;
+    };
+    const lying = (ids) => ids.map((id) => ({ ...P.LIES[id], h: 0.5 }));
+    const same = (live) => { const list = live.stage.targets(), first = list[0]; expect(live.stage.targets()).toBe(list); expect(list[0]).toBe(first); };
+    for (const step of [0, 2, 3]) { // nothing to point at
+      const b = bot(atPark({ step }));
+      b.go({ x: P.OAK.x, z: P.OAK.z + 8 }, 0.2);
+      expect(shown(b)).toEqual([]);
+      same(inner(b));
+      b.end();
+    }
+    { // the three soft things; the oak with one in her mouth; the two left once it is in the nest
+      const b = bot(atPark({ step: 1 }));
+      let most = 0;
+      for (const id of ['wool', 'moss', 'feather']) { b.go({ x: P.LIES[id].x + 3, z: P.LIES[id].z }, 0.2); most = Math.max(most, expectGlints(b, lying(['wool', 'moss', 'feather']))); }
+      expect(most).toBeGreaterThan(0);
+      same(inner(b));
+      b.go({ x: P.LIES.wool.x + 0.4, z: P.LIES.wool.z }, 0.2);
+      b.press('E — pick up the wool');
+      b.go({ x: P.OAK.x, z: P.OAK.z + 8 }, 0.2, 1);
+      expect(expectGlints(b, [{ ...P.OAK, h: 1.6 }])).toBe(1);
+      same(inner(b));
+      b.go({ x: P.OAK.x, z: P.OAK.z + 2 }, 0.3, 1);
+      b.frames(2);
+      expectGlints(b, lying(['moss', 'feather']));
+      expect(inner(b).stage.targets()).toHaveLength(2);
+      b.end();
+    }
+    { // the fledgling, wherever it has hopped
+      const b = bot(atPark({ step: 4 }));
+      const live = inner(b);
+      const f = () => ({ x: live.stage.position.x, z: live.stage.position.z, h: 0.5 });
+      b.go({ x: f().x + 8, z: f().z }, 0.2);
+      expect(expectGlints(b, [f()])).toBe(1);
+      same(live);
+      const was = f();
+      b.go({ x: was.x + 2, z: was.z }, 0.2, 1); // it hops
+      expect(f()).not.toEqual(was);
+      expectGlints(b, [f()]);
+      b.end();
+    }
+    { // the family, and nothing once they fly or the day is done
+      const b = bot(atPark({ step: 5 }));
+      b.go({ x: P.FAMILY[0].x - 9, z: P.FAMILY[0].z }, 0.2);
+      expect(expectGlints(b, [{ ...P.FAMILY[0], h: 0.7 }])).toBe(1);
+      same(inner(b));
+      b.go({ x: P.FAMILY[0].x - 2, z: P.FAMILY[0].z }, 6);
+      expect(shown(b)).toEqual([]);
+      b.go({ x: P.FAMILY[0].x - 2, z: P.FAMILY[0].z }, 30);
+      expect(inner(b).stage).toBeNull();
+      expect(shown(b)).toEqual([]);
+      b.end();
+    }
   });
   it('stage 2: charging the magpie sends it off; three times and the eggs are safe', () => {
     setNestDayForced(true);

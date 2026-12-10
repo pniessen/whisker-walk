@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
+import { setDadShow } from '../src/world/dadshow.js';
+
+// This file pins each place itself. "The Dad Show" signs (src/world/dadshow.js) are off here; their exact cost is pinned in the places' contracts.
+setDadShow(false);
 
 // polish-docks2 Task 1: the warehouses' masonry, window trim and downpipes are
 // baked into meshes warehouse() already makes. These pins hold the costs that
