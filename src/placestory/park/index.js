@@ -41,7 +41,7 @@ export function start(host) {
   const eye = createGlimpse(walk, host.reducedMotion);
   const idler = createIdle();
   let asks = /** @type {number[]} */ ([]);
-  let thought = 0;
+  let thought = 0, hinted = -1; // (hinted: the stage whose card line has been said; slow meows keep the count at three)
   const cued = cuesOn(); // (?cues=1: the shared marks and ladder replace the glints, the day's glimpse and the idle help)
   const card = (/** @type {string} */ text) => { cardHint.text = text; /** @type {{ storyCard?: { open(): void } }} */ (host.session).storyCard?.open(); cardHint.text = ''; };
   const away = daysSince(rec0.slot[0], today);
@@ -81,6 +81,7 @@ export function start(host) {
     else if (!ss.autoTrot) ss.autoTrot = { to: { x: at.x, z: at.z }, left: TROT_M };
   }
 
+  const cueNow = { no, stage, held: /** @type {string | null} */ (null), magpie: /** @type {{ x: number, z: number } | null} */ (null) }; // parkCue's input, reused each frame
   const live = {
     ownItems: true,
     targets: () => stage?.targets?.() ?? [],
@@ -113,7 +114,10 @@ export function start(host) {
     },
     afterCamera(/** @type {number} */ dt) { eye.afterCamera(dt, host.cat.position); },
     prompt: (/** @type {At} */ p) => stage?.prompt?.(p) ?? null,
-    cue: () => parkCue({ no, stage, held: host.holding(), magpie: S.magpie.group.visible ? S.magpie.group.position : null }, host.cat.position, card),
+    cue() {
+      cueNow.no = no; cueNow.stage = stage; cueNow.held = host.holding(); cueNow.magpie = S.magpie.group.visible ? S.magpie.group.position : null;
+      return parkCue(cueNow, host.cat.position, card);
+    },
     interact() { stage?.interact?.(); },
     // Asking: a meow near the oak, the hen chinks; a second within a minute, a picture thought over her.
     meow(/** @type {At} */ p) {
@@ -122,7 +126,7 @@ export function start(host) {
       asks.push(clock);
       S.voice.chink(dist(p, OAK));
       const icon = S.icons[THOUGHT_OF[no]];
-      if (!cued && thirdAsk(asks) && HINT[no]) card(HINT[no]); // the third: one line on the story card, read once (?cues=1: the ladder's, on the second)
+      if (!cued && hinted !== no && thirdAsk(asks) && HINT[no]) card(HINT[(hinted = no)]); // the third: one line on the story card, once a stage (?cues=1: the ladder's, on the second)
       if (asks.length >= 2 && icon) {
         for (const o of Object.values(S.icons)) o.visible = o === icon;
         S.thought.visible = true;

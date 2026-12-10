@@ -20,7 +20,7 @@
 //     have no partner, so whoever it is, they are not it.
 //   * Total over garbage: a non-array roster or a non-string id reads as
 //     "not partner-only" rather than throwing.
-export function rosterIsPartnerOnly(rosterIds, selfId, partnerId) {
+export function rosterIsPartnerOnly(/** @type {readonly unknown[] | null | undefined} */ rosterIds, /** @type {unknown} */ selfId, /** @type {unknown} */ partnerId) {
   if (!Array.isArray(rosterIds)) return false;
   const others = rosterIds.filter((id) => id !== selfId);
   if (others.length === 0) return true;
@@ -55,18 +55,18 @@ export function rosterIsPartnerOnly(rosterIds, selfId, partnerId) {
 // The co-walk protocol this build speaks. Presence carries { build, proto }; the wire messages stay v: 1.
 // A partner with no proto (a build from before this) or a lower one is older. Total over garbage.
 export const COOP_PROTO = 2;
-export function partnerOlder(roster, selfId) {
+export function partnerOlder(/** @type {import('../types/gamenet.js').RosterEntry[] | null | undefined} */ roster, /** @type {string} */ selfId) {
   if (!Array.isArray(roster)) return null;
   for (const p of roster) {
     if (!p || typeof p !== 'object' || typeof p.playerId !== 'string' || p.playerId === selfId) continue;
-    if (!Number.isFinite(p.proto) || p.proto < COOP_PROTO) return p;
+    if (!Number.isFinite(p.proto) || /** @type {number} */ (p.proto) < COOP_PROTO) return p;
   }
   return null;
 }
 
 // unknownPlaceFrom(ev, { roster, selfId, inWalk, knownAreas }) → the sender's id when a walk-config
 // from a room member names a place this build does not know (decideLobbyEvent drops it), else null.
-export function unknownPlaceFrom(ev, { roster, selfId, inWalk, knownAreas } = /** @type {any} */ ({})) {
+export function unknownPlaceFrom(/** @type {import('../types/gamenet.js').LobbyEvent} */ ev, { roster, selfId, inWalk, knownAreas } = /** @type {any} */ ({})) {
   if (!ev || typeof ev !== 'object' || inWalk || ev.type !== 'walk-config') return null;
   if (typeof ev.id !== 'string' || ev.id === '' || ev.id === selfId) return null;
   if (!Array.isArray(roster) || !Array.isArray(knownAreas)) return null;
@@ -74,7 +74,7 @@ export function unknownPlaceFrom(ev, { roster, selfId, inWalk, knownAreas } = /*
   return roster.some((p) => p?.playerId === ev.id) ? ev.id : null;
 }
 
-export function decideLobbyEvent(ev, { roster, selfId, inWalk, knownAreas, unlockedAreas } = /** @type {any} */ ({})) {
+export function decideLobbyEvent(/** @type {import('../types/gamenet.js').LobbyEvent} */ ev, { roster, selfId, inWalk, knownAreas, unlockedAreas } = /** @type {any} */ ({})) {
   if (!ev || typeof ev !== 'object' || inWalk) return null;
   if (typeof ev.id !== 'string' || ev.id === '' || ev.id === selfId) return null;
   if (!Array.isArray(roster) || !Array.isArray(knownAreas)) return null;
@@ -115,7 +115,7 @@ export const WALKING_FRESH_MS = 3000;
 // room heard walking within WALKING_FRESH_MS, in roster order. A Start beside
 // a sister who is already walking would put us in two different worlds in one
 // room, so rooms.js refuses it and says why. Total over garbage.
-export function walkersIn(lastStateAt, rosterIds, selfId, now) {
+export function walkersIn(/** @type {Record<string, number> | null | undefined} */ lastStateAt, /** @type {ReadonlyArray<string | undefined> | null | undefined} */ rosterIds, /** @type {string} */ selfId, /** @type {number} */ now) {
   if (!lastStateAt || typeof lastStateAt !== 'object' || !Array.isArray(rosterIds)) return [];
   return rosterIds.filter((id) => {
     if (typeof id !== 'string' || id === selfId || !Object.hasOwn(lastStateAt, id)) return false;
@@ -131,7 +131,7 @@ export function walkersIn(lastStateAt, rosterIds, selfId, now) {
 // one. The smallest id is also the room's host (createNet sorts the roster),
 // so when the host is one of the people pressing Start, it is still the
 // host's walk. Entries without a non-empty string `from` are skipped.
-export function pickRoomStart(proposals) {
+export function pickRoomStart(/** @type {import('../types/gamenet.js').Proposal[] | null | undefined} */ proposals) {
   if (!Array.isArray(proposals)) return null;
   let best = /** @type {typeof proposals[number] | null} */ (null);
   for (const p of proposals) {

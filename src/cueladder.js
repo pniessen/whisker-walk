@@ -5,6 +5,8 @@
 //   each frame:  h.update(dt, catPos, { event, paused })     event: a step event happened (progress); paused: riding, resting, a card, a chase
 //   h.ask()      the meow, or a tap on the task card         h.setTarget(p)   a new goal         h.close()   the step is over
 //   h.moveTarget(p)  the same goal has moved
+import { stillMotion } from './reducedmotion.js';
+
 export const WAITS = Object.freeze({ errand: 30, job: 45, story: 20 }); // seconds without progress until the Pillar comes
 export const HEAD_AT = Object.freeze({ errand: 15, job: 20, story: 10 }); // the cat looks first (about half the wait)
 export const LINE_ASK = Object.freeze({ errand: Infinity, job: 3, story: 2 }); // the ask that earns one line from a character
@@ -30,7 +32,7 @@ export function openStep(/** @type {{ kind: 'errand' | 'job' | 'story', target: 
   let idle = 0, best = Infinity, headDone = false, pillarOn = false, asks = 0, sinceAsk = Infinity, closed = false;
   const ses = o.session;
   const wantsPin = o.kind !== 'errand';
-  const pin = wantsPin ? { x: target.x, z: target.z, place: o.place ?? null, still: !!o.session?.reducedMotion } : null;
+  const pin = wantsPin ? { x: target.x, z: target.z, place: o.place ?? null, still: stillMotion(o.session?.reducedMotion) } : null;
   const showPin = () => { if (ses && pin) { pin.x = target.x; pin.z = target.z; ses.cuePin = pin; } };
   const reset = () => { idle = 0; headDone = false; asks = 0; if (pillarOn) { pillarOn = false; hooks.pillar(false); } };
   const h = {

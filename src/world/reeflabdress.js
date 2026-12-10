@@ -42,17 +42,17 @@ export function labBeads(low = false) {
     return { x: SHELF.x + (hash(k, 3) - 0.5) * 0.06, y: SHELF.y + 0.1, z: JAR_Z[j] + (hash(k, 4) - 0.5) * 0.06, sp: 0.16 + 0.1 * hash(k, 5), ph: (b + hash(k, 6) * 0.6) / (low ? BEADS.low : BEADS.full), k };
   }));
 }
-/** A bead's offset from where it is drawn at t = 0 (the build's picture, the still one): it rises BEADS.h and starts again, with a small sway. @param {{ sp: number, ph: number, k: number }} b @param {number} t */
-export function labBeadAt(b, t) {
-  const f = (/** @type {number} */ p) => { const n = b.ph + p * b.sp; return n - Math.floor(n); };
-  const sway = (/** @type {number} */ p) => 0.012 * Math.sin(p * 2.3 + b.k);
-  return { dx: sway(t) - sway(0), dy: (f(t) - f(0)) * BEADS.h, dz: 0 };
+/** A bead's offset from where it is drawn at t = 0 (the build's picture, the still one): it rises BEADS.h and starts again, with a small sway. Written into `out` (the running walk passes one it keeps, so a frame makes no object). @param {{ sp: number, ph: number, k: number }} b @param {number} t @param {{ dx: number, dy: number, dz: number }} [out] */
+export function labBeadAt(b, t, out = { dx: 0, dy: 0, dz: 0 }) {
+  const n = b.ph + t * b.sp;
+  out.dx = 0.012 * Math.sin(t * 2.3 + b.k) - 0.012 * Math.sin(b.k);
+  out.dy = (n - Math.floor(n) - (b.ph - Math.floor(b.ph))) * BEADS.h;
+  out.dz = 0;
+  return out;
 }
 
-/**
- * @param {{ THREE: typeof import('three'), tone: (g: import('three').BufferGeometry, hex: number) => import('three').BufferGeometry, bx: (w: number, h: number, d: number, x: number, y: number, z: number, hex: number, ry?: number) => import('three').BufferGeometry, cy: (rt: number, rb: number, h: number, x: number, y: number, z: number, hex: number, seg?: number) => import('three').BufferGeometry, COL: Record<string, number> }} kit
- * @param {boolean} [low]
- */
+/** @typedef {{ THREE: typeof import('three'), tone: (g: import('three').BufferGeometry, hex: number) => import('three').BufferGeometry, bx: (w: number, h: number, d: number, x: number, y: number, z: number, hex: number, ry?: number) => import('three').BufferGeometry, cy: (rt: number, rb: number, h: number, x: number, y: number, z: number, hex: number, seg?: number) => import('three').BufferGeometry, COL: Record<string, number> }} LabDressKit */
+/** @param {LabDressKit} kit @param {boolean} [low] */
 export function drawLabDressing(kit, low = false) {
   const { THREE, tone, bx, cy, COL } = kit;
   const f = /** @type {import('three').BufferGeometry[]} */ ([]); const D = /** @type {import('three').BufferGeometry[]} */ ([]);

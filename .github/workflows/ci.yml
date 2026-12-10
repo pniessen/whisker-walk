@@ -9,6 +9,7 @@ name: CI (pull requests)
 
 on:
   pull_request:
+  merge_group: # GitHub merge queue (owner 2026-12-10): checks run on main plus the PR before it merges
   workflow_dispatch:
 
 permissions:
