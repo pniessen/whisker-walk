@@ -41,9 +41,9 @@ const bits = (n) => (n & 1) + ((n >> 1) & 1);
 // A well-formed record from any input. Pure; idempotent (normalize(normalize(x)) equals normalize(x)).
 /** @typedef {{ step?: number, cells?: number, scope?: number, stamp?: number }} MoonRec */
 /** @typedef {{ kind?: string, cell?: number, id?: number }} MoonEv */
-/** @param {MoonRec | null | undefined} moon */
+/** @param {unknown} moon */
 export function normalize(moon) {
-  const m = moon && typeof moon === 'object' ? moon : {};
+  const m = /** @type {MoonRec} */ (moon && typeof moon === 'object' ? moon : {});
   let step = int(m.step, 0, 9);
   let cells = int(m.cells, 0, 7); // bits 0 and 1 are this chapter's two cells; bit 2 is the Deep Cell's (chapter 4), kept as it is
   if (step >= STEP.awake) cells |= CELL_BITS; // the base is awake: both cells are in
@@ -54,33 +54,33 @@ export function normalize(moon) {
   return { step, cells };
 }
 
-/** @type {(moon: MoonRec | null | undefined) => boolean} */
+/** @type {(moon: unknown) => boolean} */
 export const pipAwake = (moon) => normalize(moon).step >= STEP.pip;
-/** @type {(moon: MoonRec | null | undefined) => boolean} */
+/** @type {(moon: unknown) => boolean} */
 export const baseAwake = (moon) => normalize(moon).step >= STEP.awake;
-/** @type {(moon: MoonRec | null | undefined, id: number) => boolean} */
+/** @type {(moon: unknown, id: number) => boolean} */
 export const cellIn = (moon, id) => (normalize(moon).cells & (1 << id)) !== 0;
-/** @type {(moon: MoonRec | null | undefined) => boolean} */
+/** @type {(moon: unknown) => boolean} */
 export const deepIn = (moon) => (normalize(moon).cells & (1 << DEEP)) !== 0; // the Deep Cell is in the Core
-/** @type {(moon: MoonRec | null | undefined) => number} */
-export const scopeBits = (moon) => { const n = /** @type {number} */ (moon?.scope); return Number.isInteger(n) && n >= 0 ? n & 31 : 0; };
-/** @type {(moon: MoonRec | null | undefined) => boolean} */
+/** @type {(moon: unknown) => number} */
+export const scopeBits = (moon) => { const n = /** @type {number} */ (/** @type {MoonRec | null | undefined} */ (moon)?.scope); return Number.isInteger(n) && n >= 0 ? n & 31 : 0; };
+/** @type {(moon: unknown) => boolean} */
 export const storyTraced = (moon) => (scopeBits(moon) & STORY_SCOPE) === STORY_SCOPE;
-/** @type {(moon: MoonRec | null | undefined) => boolean} */
+/** @type {(moon: unknown) => boolean} */
 export const earthFound = (moon) => normalize(moon).step >= STEP.aimed;
-/** @type {(moon: MoonRec | null | undefined) => number} */
-export const stampOf = (moon) => { const n = /** @type {number} */ (moon?.stamp); return Number.isInteger(n) && n >= 0 && n < STAMPS ? n : -1; };
-/** @type {(moon: MoonRec | null | undefined) => boolean} */
+/** @type {(moon: unknown) => number} */
+export const stampOf = (moon) => { const n = /** @type {number} */ (/** @type {MoonRec | null | undefined} */ (moon)?.stamp); return Number.isInteger(n) && n >= 0 && n < STAMPS ? n : -1; };
+/** @type {(moon: unknown) => boolean} */
 export const postcardLoaded = (moon) => normalize(moon).step >= STEP.loaded;
-/** @type {(moon: MoonRec | null | undefined) => boolean} */
+/** @type {(moon: unknown) => boolean} */
 export const rocketSent = (moon) => normalize(moon).step >= STEP.sent;
-/** @type {(moon: MoonRec | null | undefined) => boolean} */
+/** @type {(moon: unknown) => boolean} */
 export const storyDone = (moon) => normalize(moon).step >= STEP.replied;
 
 // The next record after an event; `moon` itself is never touched and the other keys of the save record come back as they were.
 // events: { kind: 'wake' } (Pip woke), { kind: 'plug', cell: 0 | 1 } (a cell went into the Core), { kind: 'beat' } (the wake-up
 // beat was seen). Anything else, a cell that does not exist, a plug before Pip is awake: no change (changed false).
-/** @param {MoonRec | null | undefined} moon @param {MoonEv} ev */
+/** @param {unknown} moon @param {MoonEv} ev */
 export function apply(moon, ev) {
   const cur = normalize(moon);
   const base = moon && typeof moon === 'object' ? moon : {};
@@ -129,7 +129,7 @@ export function apply(moon, ev) {
 
 // A step done by anyone in the room, as the Market's treat teamwork credits the partner: the same events, from the wire. A hostile or
 // future event (an unknown kind, a cell that is not 0 or 1, a prototype key) is ignored. Pure.
-/** @param {MoonRec | null | undefined} moon @param {MoonEv} ev */
+/** @param {unknown} moon @param {MoonEv} ev */
 export function credit(moon, ev) {
   if (!ev || typeof ev !== 'object' || typeof ev.kind !== 'string') return apply(moon, {});
   if (ev.kind === 'wake') return apply(moon, { kind: 'wake' });
@@ -140,7 +140,7 @@ export function credit(moon, ev) {
 
 // What the gold ring points at next: { kind: 'pip' | 'cell' | 'core' | 'scope' | 'desk' | 'rocket' | 'button' | 'reply' | 'cave' | 'done', cell? }. `carrying` is the cell in her mouth (0, 1) or
 // null. Always answers; 'done' only when the base is awake or the wake-up beat is all that is left.
-/** @param {MoonRec | null | undefined} moon */
+/** @param {unknown} moon */
 export function nextGoal(moon, carrying = /** @type {number | null | undefined} */ (null), card = false) {
   const cur = normalize(moon);
   if (cur.step < STEP.pip) return { kind: 'pip' };
@@ -159,7 +159,7 @@ export function nextGoal(moon, carrying = /** @type {number | null | undefined} 
 
 // The board's six pictures, each done or not (the Mission Board draws them): Pip, the Ridge cell, the Rover cell, the base, the rocket (sent)
 // and Earth (answered). Milestone 6 added the last two.
-/** @param {MoonRec | null | undefined} moon */
+/** @param {unknown} moon */
 export function boardMarks(moon) {
   const cur = normalize(moon);
   return [cur.step >= STEP.pip, !!(cur.cells & 1), !!(cur.cells & 2), cur.step >= STEP.awake, cur.step >= STEP.sent, cur.step >= STEP.replied];
