@@ -13,6 +13,7 @@ const { DECK_TOP } = await import('../src/skate/boardmesh.js');
 const { SKATE_LINES } = await import('../src/skate/words.js');
 const { setSkate, skateOn, withSkate } = await import('../src/skateflag.js');
 const { bus } = await import('../src/events.js');
+const { walkFacts } = await import('../src/game/tips.js');
 
 const scene = new THREE.Scene();
 const area = build(scene);
@@ -62,6 +63,9 @@ describe('on and off', () => {
     expect(r.session.perched).toBeTruthy();
     expect(r.session.fair.jump()).toBe(true);
     expect(r.session.fair.pawKind()).toBe('none');
+    // no "press Space again to hop down" (or "jump") hint while she skates
+    const facts = walkFacts({ ...r.session, areaData: area }, { player: { ...r.player, forward: () => new THREE.Vector3(0, 0, 1) }, state: { clanPick: null } });
+    expect([facts.perched, facts.canJump]).toEqual([false, false]);
   });
   it('rides faster than she runs, the camera goes along, and the action button gets her off beside the board, which stays there', () => {
     const r = rig();
@@ -102,7 +106,7 @@ describe('on and off', () => {
     off?.();
   });
   it('a person in the way at speed is a wobble and a soft step-off; she is not inside them', () => {
-    const person = { x: 3.22, z: -2, r: 0.4 };
+    const person = { x: 3, z: -2, r: 0.4 };
     const r = rig({ people: [person] });
     r.hopOn();
     r.push(0, 1);
@@ -212,7 +216,7 @@ describe('the switch', () => {
     const before = scene.children.length;
     place.update(0.016, 0, cat.position, new THREE.PerspectiveCamera(), session);
     expect(scene.children.length).toBeGreaterThanOrEqual(before + 2);
-    cat.position.set(3.22, 0, -11);
+    cat.position.set(3, 0, -11);
     expect(place.promptAt(cat.position)).toBe('Hop on the skateboard');
     place.dispose();
     expect(session.fair).toEqual({});

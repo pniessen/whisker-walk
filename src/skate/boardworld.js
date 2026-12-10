@@ -1,10 +1,11 @@
 // Where the board may roll in one built area: the flat strips on the ground (streets and pavements; the lawn is not one), never water or a puddle, never through a
 // collider, a person or another cat, never out of the map. Pure over the data it is given.
-import { CAT_RADIUS } from '../player.js';
 import { wetAt } from '../render/pawprints.js';
 
 // The pavements stand a hand's breadth off the streets (the kerb): that gap is hard ground too.
 export const KERB_GAP = 0.12;
+// Her radius against colliders: a copy of playermove.js's CAT_RADIUS, for the same reason as boardsim.js's PATH_GRADE (held equal by the same test).
+export const BOARD_RADIUS = 0.35;
 
 /** @typedef {{ x: number, z: number, ux: number, uz: number, halfW: number, halfL: number }} Strip as render/pawprints.js groundStrips reads them */
 /** @typedef {{ x: number, z: number, r: number }} Circle */
@@ -45,7 +46,7 @@ export function createBoardWorld({ area, strips, circles = () => [], ground }) {
     let nx = 0;
     let nz = 0;
     const hit = (/** @type {Circle} */ c) => {
-      const t = meet(x0, z0, dx, dz, c, c.r + CAT_RADIUS);
+      const t = meet(x0, z0, dx, dz, c, c.r + BOARD_RADIUS);
       if (t === null || t >= u) return;
       u = t;
       const ox = x0 + dx * t - c.x;

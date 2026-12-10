@@ -1,7 +1,9 @@
 // The skateboard's physics (src/skate/boardsim.js), stepped with fixed inputs over stand-in worlds, and the world adapter's edges per surface kind.
 import { describe, it, expect } from 'vitest';
-import { BOARD, createBoard, stepBoard } from '../src/skate/boardsim.js';
-import { createBoardWorld } from '../src/skate/boardworld.js';
+import { BOARD, PATH_GRADE, createBoard, stepBoard } from '../src/skate/boardsim.js';
+import { createBoardWorld, BOARD_RADIUS } from '../src/skate/boardworld.js';
+import { MAX_PATH_GRADE } from '../src/ground.js';
+import { CAT_RADIUS } from '../src/playermove.js';
 
 const OPEN = { rideable: () => true, blocked: () => null, slope: () => 0 };
 const RUN = 3.5;
@@ -16,6 +18,10 @@ const area = (o = {}) => ({ colliders: [], bounds: { minX: -50, maxX: 50, minZ: 
 const STRIP = { x: 0, z: 0, ux: 0, uz: 1, halfW: 2, halfL: 40 };
 
 describe('stepBoard', () => {
+  it('its copied numbers are the game\'s own', () => {
+    expect(PATH_GRADE).toBe(MAX_PATH_GRADE);
+    expect(BOARD_RADIUS).toBe(CAT_RADIUS);
+  });
   it('builds to 1.6 x run in about 1 s', () => {
     expect(go(fresh(), PUSH, 0.5).v).toBeLessThan(TOP * 0.7);
     expect(go(fresh(), PUSH, 1.1).v).toBeCloseTo(TOP, 5);

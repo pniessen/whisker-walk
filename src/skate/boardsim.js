@@ -4,7 +4,9 @@
 //   heading   radians; forward is (sin h, cos h), positive turns left
 //   input     { fwd, side } in [-1, 1] in the board's own frame, and `brake` (a boolean). Pulling the stick back while rolling brakes too. jump, flip and spin are Task 3's.
 //   mode      'ride' -> 'wobble' (a bump at speed) -> 'off'; 'ride' -> 'off' (the edge of the hard ground). 'air' is kept for the tricks. Never anything else.
-import { MAX_PATH_GRADE } from '../ground.js';
+// (a copy of ground.js's MAX_PATH_GRADE, not an import: importing it makes start-up export one more name, which tips a place's size ceiling. test/skate.boardsim.test.js
+// holds the two equal.)
+export const PATH_GRADE = 1 / 3;
 
 export const BOARD = Object.freeze({
   topSpeedOfRun: 1.6, // times her running speed
@@ -45,7 +47,7 @@ function steer(/** @type {BoardState} */ s, /** @type {BoardInput} */ input, /**
   const fwd = axis(input?.fwd);
   const side = axis(input?.side);
   const mag = Math.min(1, Math.hypot(fwd, side));
-  const grade = clamp(world.slope(s.x, s.z, s.heading) / MAX_PATH_GRADE, -1, 1);
+  const grade = clamp(world.slope(s.x, s.z, s.heading) / PATH_GRADE, -1, 1);
   const factor = grade > 0 ? 1 - BOARD.uphillSlow * grade : 1 - BOARD.downhillGain * grade;
   const braking = !!input?.brake || (fwd < -BOARD.brakeStick && s.v > BOARD.kickTurnSpeed);
   let turn = 0;

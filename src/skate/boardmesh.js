@@ -30,17 +30,19 @@ export function createBoardMesh() {
   group.rotation.order = 'YXZ';
   return {
     group,
-    /** Standing on its tail, nose toward `yaw`. */
+    /** Standing on its tail, nose toward `yaw`, turned over so its wheels face out: a board, not a plank. */
     prop(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ yaw) {
       group.position.set(x, y + (DECK_LEN / 2) * Math.sin(LEAN), z);
       group.rotation.set(-LEAN, yaw, 0);
-      board.rotation.z = 0;
+      board.rotation.z = Math.PI;
+      board.position.y = DECK_TOP * 2;
     },
     /** Flat on its wheels; `tilt` rolls the deck into a carve. */
     lay(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ heading, tilt = 0) {
       group.position.set(x, y, z);
       group.rotation.set(0, heading, 0);
       board.rotation.z = tilt;
+      board.position.y = 0;
     },
     dispose() {
       group.removeFromParent();
