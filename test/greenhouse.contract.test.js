@@ -2,7 +2,7 @@
 // A new pass adds rows to the tables here (and, for new behaviour, a describe block at the end), not a new test file.
 // Counts are CEILINGS: lower them when a pass saves something, never raise them without the reason in the commit.
 // Every clock and date is handed in or forced; the file also passes under TZ=UTC.
-import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -3535,5 +3535,212 @@ describe('pass 56', () => {
     it("keeps the frame", () => {
       expect(L.SLUG_END).toBe(L.LIVING_COUNT); expect(L.SLUG_AT).toBe(L.KITE_END); expect(L.SLUG_DOTS).toBe(7);
     });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// THE MOONFLOWER (the bonus story, src/placestory/greenhouse/; docs/superpowers/specs/2026-12-09-bonus-episodes-design.md, episode B).
+// Rows: the day gate, the pure rules, the spots against the area's colliders, the register and the keepsake, and a bot through the four days.
+describe('the Moonflower: a bonus story, behind ?teasel=1', () => {
+  let R, S, rulesM, hookM, listM, saveM, cardsM, flagM, progM, journalM, harnessM, running;
+  beforeAll(async () => {
+    [rulesM, S, hookM, listM, saveM, cardsM, flagM, progM, journalM, harnessM] = await Promise.all([
+      import('../src/placestory/greenhouse/rules.js'), import('../src/placestory/greenhouse/spots.js'), import('../src/placestory/hook.js'),
+      import('../src/placestory/list.js'), import('../src/placestory/save.js'), import('../src/placestory/cards.js'), import('../src/teaselflag.js'),
+      import('../src/progression.js'), import('../src/placestory/journalpage.js'), import('./helpers/walkharness.js'),
+    ]);
+    R = rulesM;
+    ({ running } = await import('../src/placestory/greenhouse/index.js'));
+  });
+  afterEach(() => { flagM.setTeaselForced(null); R.setMoonDayForced(null); });
+  const REC = { step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] };
+
+  it('is off unless asked for: no row, no card, no journal page; on, all three', () => {
+    expect(hookM.storyRow('greenhouse')).toBeNull();
+    expect(cardsM.cardsNow().greenhouse).toBeUndefined();
+    const stories = { greenhouse: { ...REC, step: 2 } };
+    expect(journalM.storyPagesBelowHtml(stories)).not.toContain('The Moonflower');
+    flagM.setTeaselForced(true);
+    expect(hookM.storyRow('greenhouse')).toBe(listM.PLACE_STORIES.greenhouse);
+    expect(cardsM.placeStoryCard('greenhouse', { placeStories: {} }, true).lines).toEqual(['A hedgehog waits beside a flower bud that has never opened.']);
+    expect(cardsM.placeStoryCard('greenhouse', { placeStories: { greenhouse: { ...REC, step: 4, done: 1 } } }, true)).toBeNull();
+    const page = journalM.storyPagesBelowHtml(stories);
+    expect(page).toContain('The Moonflower');
+    expect(page).toContain('● ● ○ ○');
+    expect(journalM.storyPagesBelowHtml({ greenhouse: { ...REC, step: 4, done: 1, keeps: 1 } })).toContain('Moonflower Pin');
+    expect(journalM.storyPagesBelowHtml({})).not.toContain('The Moonflower'); // nothing before day one is done
+  });
+  it('saves in the Greenhouse’s existing record and hands out one thing to wear, once its bit is on', () => {
+    expect(saveM.STORY_PLACE_IDS).toContain('greenhouse');
+    expect(listM.PLACE_STORIES.greenhouse.record).toBeUndefined();
+    expect(progM.CATALOG.accessories.bloompin).toMatchObject({ slot: 'collar', story: 'greenhouse', prize: true, price: 0 });
+    expect(progM.sanitizeSave({ version: 4, placeStories: { greenhouse: { keeps: 1 } } }).unlocked.accessories).toContain('bloompin');
+    expect(progM.sanitizeSave({ version: 4, placeStories: { greenhouse: { keeps: 2 } } }).unlocked.accessories).not.toContain('bloompin');
+  });
+  it('opens one stage a calendar day, every walk with ?moonday=1, and none once told', () => {
+    const rec = (step, day, done = 0) => ({ step, done, slot: [day] });
+    expect(R.stageDue(rec(0, 0), 107)).toBe(0);
+    expect(R.stageDue(rec(1, 107), 107)).toBe(-1);
+    expect(R.stageDue(rec(1, 106), 107)).toBe(1);
+    expect(R.stageDue(rec(1, 107), 107, true)).toBe(1);
+    expect(R.stageDue(rec(3, 100), 107)).toBe(3);
+    expect(R.stageDue(rec(4, 100, 1), 107, true)).toBe(-1);
+    expect([0, 1, 2, 3].map(R.cleanBit)).toEqual([8, 16, 32, 64]);
+    expect([0, 1, 2].map(R.fluffBit)).toEqual([1, 2, 4]);
+    expect(R.pips(2, 0)).toBe('● ● ○ ○');
+    expect(R.pips(4, 1)).toBe('● ● ● ●');
+  });
+  it('half a can is half a can; keeping still fills the flower, moving only lets it close a little, far away changes nothing', () => {
+    expect(R.trip(false)).toBe(1);
+    expect(R.trip(true)).toBe(0.5);
+    expect(R.softly(R.GENTLE)).toBe(true);
+    expect(R.softly(R.GENTLE + 0.1)).toBe(false);
+    expect(R.bloomStep(0, 5, 1, 0)).toBeCloseTo(0.5, 6);
+    expect(R.bloomStep(0.5, 5, 1, 0)).toBe(1);
+    expect(R.bloomStep(0.5, 1, 1, 3)).toBeCloseTo(0.25, 6);
+    expect(R.bloomStep(0.1, 5, 1, 3)).toBe(0);
+    expect(R.bloomStep(0.5, 5, 9, 3)).toBe(0.5);
+  });
+  it('keeps every spot on open ground, clear of the area’s colliders and the water', () => {
+    const area = P.greenhouseArea();
+    const pts = [S.BUD, S.BY_BUD, S.START, ...S.WAYS, S.CAN_AT, ...S.FLUFFS.map((f) => f.land)];
+    for (const p of pts) {
+      for (const k of area.colliders) expect(Math.hypot(p.x - k.x, p.z - k.z), `${p.x},${p.z} in a collider at ${k.x},${k.z}`).toBeGreaterThan(k.r + 0.2);
+      for (const w of area.waters) expect(Math.hypot(p.x - w.x, p.z - w.z)).toBeGreaterThan(w.r + 1);
+      expect(p.x).toBeGreaterThan(area.bounds.minX); expect(p.x).toBeLessThan(area.bounds.maxX);
+      expect(p.z).toBeGreaterThan(area.bounds.minZ); expect(p.z).toBeLessThan(area.bounds.maxZ);
+    }
+    // the fluffs hang from the court's lamps and the signpost
+    expect(S.FLUFFS.slice(0, 2).map((f) => [f.x, f.z])).toEqual(P.COURT_LAMPS.map((l) => [l.x, l.z]));
+    expect([S.FLUFFS[2].x, S.FLUFFS[2].z]).toEqual([P.SIGNPOST.x, P.SIGNPOST.z]);
+    // each leg of the way is short enough for her to see Teasel the whole time
+    for (let i = 1; i < S.WAYS.length; i++) expect(Math.hypot(S.WAYS[i].x - S.WAYS[i - 1].x, S.WAYS[i].z - S.WAYS[i - 1].z)).toBeLessThan(5);
+  });
+  describe('played by a bot on a real Greenhouse walk', () => {
+    const DT = 1 / 20;
+    let H;
+    beforeAll(async () => {
+      H = harnessM;
+      await H.areas.ensureAll(['greenhouse']);
+      flagM.setTeaselForced(true);
+      await hookM.loadPlaceStory('greenhouse', false);
+    });
+    const was = {};
+    beforeEach(() => { Object.assign(was, { document: globalThis.document, innerWidth: globalThis.innerWidth, innerHeight: globalThis.innerHeight }); globalThis.document = H.fakeDocument(); globalThis.innerWidth = 375; globalThis.innerHeight = 812; flagM.setTeaselForced(true); });
+    afterEach(() => { Object.assign(globalThis, was); });
+    const walker = (h, opts = {}) => {
+      h.w.startWalk({ areaOverride: 'greenhouse', ...opts });
+      const session = h.getSession();
+      const player = session.story.host.walk.player;
+      Object.assign(player, { speed: 0, stalking: false, zooming: false, inWater: false, swimming: false, perchY: 0, inputActive: false, canFloat: false, forward: () => new THREE.Vector3(0, 0, -1), halt() {}, pounce() {} });
+      const prompts = [];
+      const common = { player, progression: h.progression, log: { awardOnce: () => 0, award: () => 0, count: () => 0 }, hud: { setPrompt: (t) => prompts.push(t), toast() {}, setObjective() {}, setBadges() {}, setCamera() {} }, audio: { trill() {}, chime() {}, landThump() {}, purr() {}, whiskerPing() {}, pounceWhoosh() {} }, catVoice() {}, petNameFor: () => 'x' };
+      return import('../src/game/interactions.js').then(({ createInteractions }) => {
+        const api = createInteractions({ MP: false, pid: 'me', getCloud: () => null, getPsecret: () => null, getSession: () => session, getIsTouch: () => false, snapPhoto() {}, completeBoop() {}, ...common });
+        session.critters.list.length = 0;
+        session.secrets.list.length = 0;
+        session.cat.position.set(-30, 0, 5);
+        let t = 0;
+        const frames = (seconds = DT, speed = 0) => { player.speed = speed; for (let k = 0; k < seconds - 1e-9; k += DT) { t += DT; session.story?.update(DT, t, session.cat.position); } };
+        const go = (p, s = DT, speed = 0) => { session.perched = null; session.cat.position.set(p.x, 0, p.z); frames(s, speed); };
+        const line = () => { api.updateInteractions(session); return session.prompt?.kind === 'story' ? prompts.at(-1) : null; };
+        const press = (expected) => { expect(line()).toBe(expected); api.handleInteract(session); frames(); };
+        const rec = () => h.progression.state.placeStories?.greenhouse ?? REC;
+        return { session, player, frames, go, line, press, rec, live: () => running.now, end: () => h.w.endWalk() };
+      });
+    };
+    const newHarness = () => H.walkHarness({ save: (p) => { p.setTutorialFirst('done'); p.setArea('greenhouse'); } });
+
+    it('plays the four days: follow, water (half spills if she runs), fluffs, bloom; the pin is hers, and the day gate holds', async () => {
+      const h = await newHarness();
+      R.setMoonDayForced(true);
+      // day 1: Teasel is curled at the court; she gets up and leads, waiting when the cat lags, and stops by the bud
+      let b = await walker(h);
+      expect(b.live().stageNo).toBe(0);
+      expect(b.live().mode).toBe('curl');
+      b.go({ x: S.START.x - 1, z: S.START.z + 2 }, 0.5);
+      expect(b.live().mode).toBe('lead');
+      b.go({ x: -20, z: 30 }, 2);
+      expect(b.live().mode).toBe('wait');
+      const stuck = { ...b.live().teasel };
+      b.go({ x: -20, z: 30 }, 5);
+      expect(b.live().teasel).toEqual(stuck); // never lost: she waits as long as it takes
+      for (let i = 0; i < 400 && b.rec().step < 1; i++) { const t = b.live().teasel; b.go({ x: t.x + 1.2, z: t.z + 1.2 }, DT, 1); }
+      expect(b.rec().step).toBe(1);
+      expect(b.rec().slot[0]).toBeGreaterThan(0);
+      b.end();
+      // the same day again, no switch: nothing opens
+      R.setMoonDayForced(false);
+      b = await walker(h);
+      expect(b.live().stageNo).toBe(-1);
+      b.end();
+      R.setMoonDayForced(true);
+      // day 2: the can; running with it spills half, a second trip finishes
+      b = await walker(h);
+      expect(b.live().stageNo).toBe(1);
+      b.go(S.CAN_AT);
+      b.press('E — pick up the can');
+      b.go({ x: S.BUD.x + 3, z: S.BUD.z }, 0.5, 3.5); // (run)
+      expect(b.live().sloshed).toBe(true);
+      b.go({ x: S.BUD.x + 1, z: S.BUD.z });
+      b.press('E — water the bud');
+      expect(b.live().lift).toBe(0.5);
+      expect(b.rec().step).toBe(1); // half a can is half a can
+      b.go(S.CAN_AT);
+      b.press('E — pick up the can');
+      b.go({ x: S.BUD.x + 2, z: S.BUD.z }, 1, 1);
+      expect(b.live().sloshed).toBe(false);
+      b.go({ x: S.BUD.x + 1, z: S.BUD.z });
+      b.press('E — water the bud');
+      expect(b.rec().step).toBe(2);
+      expect(b.rec().flags & 32).toBe(0); // (not clean: some was spilled)
+      b.end();
+      // day 3: hop at the fluffs; Teasel rolls in each
+      b = await walker(h);
+      expect(b.live().stageNo).toBe(2);
+      b.go({ x: 0, z: 30 }, 1);
+      expect(b.line()).toBeNull();
+      for (const f of S.FLUFFS) {
+        b.go({ x: f.x + 1, z: f.z - 1 });
+        expect(b.line()).toBe('E — hop up and bat the fluff down');
+        expect(b.session.story.jump()).toBe(false); // (the hop goes on as usual)
+      }
+      expect(b.live().fluffs).toEqual(['fall', 'fall', 'fall']);
+      b.go({ x: 0, z: 30 }, 20);
+      expect(b.rec().step).toBe(3);
+      expect(b.rec().flags & 7).toBe(7);
+      b.end();
+      // day 4: sit still by Teasel; moving only lets the bud close a little
+      b = await walker(h);
+      expect(b.live().stageNo).toBe(3);
+      b.go({ x: S.BY_BUD.x + 1.5, z: S.BY_BUD.z }, 6);
+      expect(b.live().bloom).toBeGreaterThan(0.5);
+      const before = b.live().bloom;
+      b.go({ x: S.BY_BUD.x + 1.5, z: S.BY_BUD.z }, 2, 2);
+      expect(b.live().bloom).toBeLessThan(before);
+      expect(b.rec().step).toBe(3);
+      b.go({ x: S.BY_BUD.x + 1.5, z: S.BY_BUD.z }, 14);
+      expect(b.rec().step).toBe(4);
+      expect(b.rec().done).toBe(1);
+      expect(b.rec().keeps & 1).toBe(1);
+      expect(h.progression.state.unlocked.accessories).toContain('bloompin');
+      b.end();
+      // ever after: nothing opens, the flower stays
+      R.setMoonDayForced(true);
+      b = await walker(h);
+      expect(b.live().stageNo).toBe(-1);
+      b.go({ x: S.BY_BUD.x + 1.5, z: S.BY_BUD.z }, 5);
+      b.end();
+    }, 60000);
+  });
+  it('the cue names the day’s one thing', async () => {
+    const { bloomCue } = await import('../src/placestory/greenhouse/cue.js');
+    const base = { teasel: S.START, ahead: S.WAYS[0], held: false, high: S.FLUFFS, trips: 0 };
+    expect(bloomCue({ ...base, no: 0 }, S.START).key).toBe('follow');
+    expect(bloomCue({ ...base, no: 1 }, S.START)).toMatchObject({ key: 'can-0', goal: S.CAN_AT });
+    expect(bloomCue({ ...base, no: 1, held: true }, S.START)).toMatchObject({ key: 'water-0', goal: S.BUD });
+    expect(bloomCue({ ...base, no: 2 }, S.START).take).toHaveLength(3);
+    expect(bloomCue({ ...base, no: 3 }, S.START).goal).toEqual(S.BY_BUD);
+    expect(bloomCue({ ...base, no: -1 }, S.START)).toBeNull();
   });
 });

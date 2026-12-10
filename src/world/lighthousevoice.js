@@ -13,7 +13,9 @@ import { bus } from '../events.js';
 import { dotTex } from './lighthouseweather.js';
 import { BOULDERS, GULL_ROCK, PINNACLE } from './lighthouseplan.js';
 
+/** @param {number} n */
 const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/** @param {number} u */
 const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
 const TAU = Math.PI * 2;
 export const VX = Object.freeze({ gap: 1.5, still: 2.2, solid: Object.freeze({ high: 72, low: 48, lite: 26 }), glow: Object.freeze({ high: 52, low: 34, lite: 18 }), scale: Object.freeze({ high: 1, low: 0.65, lite: 0.4 }), reach: 26 });
@@ -30,21 +32,30 @@ const WHITE = [1, 1, 1]; const GREY = [0.62, 0.64, 0.68]; const SAND = [0.86, 0.
 export function createLighthouseVoice({ scene, ground = null, audio = null, sound = null, crit = /** @type {{ crabs?: { x: number, z: number, mode: string }[] } | null} */ (null), reducedMotion = false, lite = false, low = false } = /** @type {any} */ ({})) {
   const rung = lite ? 'lite' : low ? 'low' : 'high'; const K = VX.scale[rung]; const motion = !reducedMotion;
   const NS = VX.solid[rung]; const NG = VX.glow[rung]; const N = NS + NG;
+  /** @param {number} x @param {number} z */
   const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
   const ps = Array.from({ length: N }, (_x, i) => ({ add: i >= NS, t0: -1, life: 0, fade: 0.4, mode: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ay: 0, floor: -99, x2: 0, y2: 0, z2: 0, dur: 1, r: 0, a0: 0, spin: 0, bob: 0, bf: 3, wg: 0, fw: 14, fl: 0, ph: 0, size: 0.5, rgb: WHITE }));
   const head = [0, 0]; let seq = 1;
-  const cool = {}; const queue = []; const c = { x: 0, y: 0, z: 0, fx: 0, fz: -1, rx: 1, rz: 0, hx: 0, hz: -1 };
-  const st = { prevPounce: 0, prevSniff: 0, armed: true, zoomOn: false, zoomT: 0, nextTrail: 0, meowed: false, landed: false, last: /** @type {{ x: number, z: number } | null} */ (null), counts: { meow: 0, land: 0, pounce: 0, sniff: 0, sit: 0, zoom: 0 } };
+  const cool = /** @type {Record<string, number>} */ ({}); const queue = /** @type {{ at: number, fn: string, k?: string }[]} */ ([]); const c = { x: 0, y: 0, z: 0, fx: 0, fz: -1, rx: 1, rz: 0, hx: 0, hz: -1 };
+  const st = /** @type {{ prevPounce: number, prevSniff: number, armed: boolean, zoomOn: boolean, zoomT: number, nextTrail: number, meowed: boolean, landed: boolean, last: { x: number, z: number } | null, counts: Record<string, number> }} */ ({ prevPounce: 0, prevSniff: 0, armed: true, zoomOn: false, zoomT: 0, nextTrail: 0, meowed: false, landed: false, last: /** @type {{ x: number, z: number } | null} */ (null), counts: { meow: 0, land: 0, pounce: 0, sniff: 0, sit: 0, zoom: 0 } });
+  /** @param {number} k */
   const h = (k) => hash(seq * 7 + k * 13);
+  /** @param {number} full */
   const n = (full) => Math.max(1, Math.round(full * K));
+  /** @param {string} kind @param {number} t */
   const ready = (kind, t) => { if (t < (cool[kind] ?? -1)) return false; cool[kind] = t + VX.gap; st.counts[kind]++; return true; };
+  /** @param {number} x @param {number} z */
   const wet = (x, z) => x > 35 || x < -39 || POOLS.some((p) => Math.hypot(x - p[0], z - p[1]) < p[2] + 1.2);
+  /** @param {number | boolean} add @param {number} t0 @param {number} life @param {Record<string, unknown>} o */
   function take(add, t0, life, o) { const l = add ? 1 : 0; const p = ps[l ? NS + (head[1] = (head[1] + 1) % NG) : (head[0] = (head[0] + 1) % NS)]; seq++; return Object.assign(p, { t0, life, fade: 0.4, mode: 0, vx: 0, vy: 0, vz: 0, ay: 0, floor: -99, bob: 0, bf: 3, wg: 0, fw: 14, fl: 0, ph: h(1) * TAU, add: !!add }, o); }
+  /** @param {number} t @param {number} at @param {string} fn @param {string} [k] */
   const say = (t, at, fn, k) => { queue.push({ at: t + at, fn, k }); };
+  /** @param {number} t0 @param {number} life @param {Record<string, unknown>} o @param {number} body @param {number} wing @param {number[]} [c1] @param {number[]} [c2] */
   const bird = (t0, life, o, body, wing, c1 = WHITE, c2 = GREY) => { // a body point and two wing points that flap (mode 1 wheels, mode 2 flies to a place)
     take(0, t0, life, { ...o, size: body, rgb: c1 }); take(0, t0, life, { ...o, wg: 1, size: wing, rgb: c2 }); take(0, t0, life, { ...o, wg: -1, size: wing, rgb: c2 });
   };
 
+  /** @param {number} t @param {boolean} emit */
   function meow(t, emit) {
     const base = Math.atan2(c.fz, c.fx);
     if (emit) {
@@ -71,12 +82,14 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
     say(t, 0.4, 'gull'); say(t, 1.25, 'gull'); say(t, 0.7, 'fog'); say(t, 0.85, 'seal'); // (the foghorn's one soft note: sound.fog, one of the four accents; the seal stays last: it is dropped when the seals are out of sight)
     const sl = SEALS[0]; if (Math.hypot(sl[0] - c.x, sl[1] - c.z) > 70) queue.pop(); // (no bark from a seal too far off to be seen)
   }
+  /** @param {number} t @param {number} cnt @param {number} v @param {number} [from] */
   function sand(t, cnt, v, from = 0) {
     for (let i = 0; i < cnt; i++) {
       const a = h(20 + i) * TAU; const s = (0.9 + 1.5 * h(21 + i)) * v;
       take(0, t, 0.9 + 0.3 * h(22 + i), { x: c.x + Math.cos(a) * 0.25, y: c.y + 0.15, z: c.z + Math.sin(a) * 0.25, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: (1.8 + 1.4 * h(23 + i)) * v, ay: -9, floor: c.y + 0.04, size: 0.6, rgb: (i + from) % 3 ? SAND : [0.74, 0.6, 0.4], fade: 0.4 });
     }
   }
+  /** @param {number} t @param {boolean} big */
   function land(t, big) {
     sand(t, n(big ? 14 : 8), big ? 1 : 0.7);
     const w = wet(c.x, c.z);
@@ -85,13 +98,16 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
     let best = /** @type {{ x: number, z: number, mode: string } | null} */ (null); let bd = 14; for (const cr of crit?.crabs ?? []) { const d = Math.hypot(cr.x - c.x, cr.z - c.z); if (cr.mode === 'out' && d < bd) { bd = d; best = cr; } }
     if (best) best.mode = 'run'; // the nearest crab dives (its own run for the hole)
   }
+  /** @param {number} t */
   function puff(t) { // a landing on the rocks: a few puffs of spray lift off the wet stone
     for (let i = 0; i < n(6); i++) { const a = h(70 + i) * TAU; take(1, t, 0.85, { x: c.x + Math.cos(a) * 0.35, y: c.y + 0.1, z: c.z + Math.sin(a) * 0.35, vx: Math.cos(a) * 0.9, vz: Math.sin(a) * 0.9, vy: 2.4 + h(71 + i), ay: -8, floor: c.y + 0.04, size: 0.8, rgb: SPRAY, fl: 0.2, fw: 16, fade: 0.35 }); }
     for (let i = 0; i < n(3); i++) { const a = h(80 + i) * TAU; take(0, t, 0.8, { x: c.x + Math.cos(a) * 0.3, y: c.y + 0.12, z: c.z + Math.sin(a) * 0.3, vx: Math.cos(a) * 0.6, vz: Math.sin(a) * 0.6, vy: 1.6 + h(81 + i), ay: -7, floor: c.y + 0.05, size: 0.7, rgb: FOAM, fade: 0.4 }); }
   }
   const onPlank = () => PLANKS.some((p) => Math.hypot(c.x - p[0], c.z - p[1]) < p[2]);
   const onRock = () => ROCKS.some((p) => Math.hypot(c.x - p[0], c.z - p[1]) < p[2]);
+  /** @param {number} t @param {boolean} big */
   const marks = (t, big) => { if (onPlank()) say(t, 0.02, 'tick'); if (motion && onRock()) puff(t); void big; }; // (a plank's tick sounds even in reduced motion; the puff is a motion)
+  /** @param {number} t */
   function sniff(t) {
     let best = /** @type {{ x: number, y: number, z: number } | null} */ (null); let bd = /** @type {number} */ (VX.reach);
     for (const o of [...POOLS.map((p) => ({ x: p[0], z: p[1], y: 0.35 })), DOOR]) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < bd && d > 1.2 && ((o.x - c.x) * c.fx + (o.z - c.z) * c.fz) / d > 0.2) { bd = d; best = o; } }
@@ -103,6 +119,7 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
     }
     say(t, 0.3, 'chime');
   }
+  /** @param {number} t */
   function settle(t) {
     for (let i = 0; i < n(3); i++) { // sandpipers run in to settle near her, pecking
       const a = Math.atan2(c.fz, c.fx) + (i - 1) * 0.9; const sx = c.x + Math.cos(a) * 7; const sz = c.z + Math.sin(a) * 7; const r = 1.6 + 0.5 * i;
@@ -113,21 +130,23 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
       take(0, t + 0.3, 5, { x: POST.x + c.rx * s * (0.5 * k + 0.3), y: POST.y + 0.55 - 0.06 * k, z: POST.z + c.rz * s * (0.5 * k + 0.3), bob: 0.04 * k, bf: 1.6, size: 0.6, rgb: [0.09, 0.19, 0.2], fade: 1, ph: s });
     }
   }
+  /** @param {number} t */
   function trail(t) { // the zoomies' wake
     const bx = c.x - c.hx * 0.5; const bz = c.z - c.hz * 0.5;
     for (let i = 0; i < n(3); i++) take(0, t, 0.9, { x: bx, y: c.y + 0.2, z: bz, vx: -c.hx * 1.4 + (h(60 + i) - 0.5) * 1.6, vz: -c.hz * 1.4 + (h(61 + i) - 0.5) * 1.6, vy: 1.3 + h(62 + i), ay: -8, floor: c.y + 0.04, size: 0.6, rgb: SAND, fade: 0.4 });
     take(1, t, 1.1, { x: bx - c.hx * 0.3, y: c.y + 0.3, z: bz - c.hz * 0.3, vx: -c.hx * 0.5, vz: -c.hz * 0.5, vy: 0.4, size: 0.8, rgb: wet(c.x, c.z) ? FOAM : GOLD, fl: 0.5, fw: 12, fade: 0.7 });
   }
-  const voice = { gull: () => sound?.gull?.(), fog: () => sound?.fog?.(), tick: () => sound?.tick?.(), chime: () => sound?.chime?.(), seal: () => { try { if (audio && !audio.isMuted?.()) { const go = () => audio['ba' + 'rk']?.(); if (sound?.accent) sound.accent(1.2, go); else go(); } } catch { /* optional */ } } };
+  const voice = /** @type {Record<string, () => unknown>} */ ({ gull: () => sound?.gull?.(), fog: () => sound?.fog?.(), tick: () => sound?.tick?.(), chime: () => sound?.chime?.(), seal: () => { try { if (audio && !audio.isMuted?.()) { const go = () => audio['ba' + 'rk']?.(); if (sound?.accent) sound.accent(1.2, go); else go(); } } catch { /* optional */ } } });
 
   /** One frame. cat { x, y, z } | null, session (pounceTime, sniffTime, idleTime, wasZooming, perched) | null, fwd the camera's ground direction { x, z } or null. */
+  /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null} cat @param {{ pounceTime: number, sniffTime: number, idleTime: number, wasZooming: boolean, perched: boolean } | null} session @param {{ x: number, z: number } | null} [fwd] */
   function step(dt, t, cat, session, fwd = /** @type {{ x: number, z: number } | null} */ (null)) {
     if (!cat) return;
     if (fwd && (fwd.x || fwd.z)) { const l = Math.hypot(fwd.x, fwd.z); c.fx = fwd.x / l; c.fz = fwd.z / l; c.rx = -c.fz; c.rz = c.fx; }
     c.x = cat.x; c.z = cat.z; c.y = Number.isFinite(cat.y) ? cat.y : gy(cat.x, cat.z);
     if (st.last && dt > 0) { const dx = c.x - st.last.x; const dz = c.z - st.last.z; const l = Math.hypot(dx, dz); if (l > 0.02) { c.hx = dx / l; c.hz = dz / l; } } else { c.hx = c.fx; c.hz = c.fz; }
     st.last = { x: c.x, z: c.z };
-    while (queue.length && queue[0].at <= t) { const q = queue.shift(); try { voice[q.fn](); } catch { /* the walk's audio only, and optional */ } }
+    while (queue.length && queue[0].at <= t) { const q = /** @type {{ at: number, fn: string, k?: string }} */ (queue.shift()); try { voice[q.fn](); } catch { /* the walk's audio only, and optional */ } }
     queue.sort((a, b) => a.at - b.at);
     if (st.meowed) { st.meowed = false; if (ready('meow', t)) meow(t, motion); }
     if (st.landed) { st.landed = false; if (ready('land', t)) { if (motion) land(t, true); marks(t, true); } }
@@ -144,6 +163,7 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
   }
   const tellCaps = () => { const cp = sound?.caps; if (!cp) return; const on = (solid.p.visible || glow.p.visible) ? 1 : 0; cp.level('voice', on); cp.glow('voice', glow.p.visible ? 0.3 : 0); };
   /** One point at time t: fills out { x, y, z, g, size, rgb }. Pure. */
+  /** @param {number} i @param {number} t @param {{ x: number, y: number, z: number, g: number, size: number, rgb: number[] }} out */
   function at(i, t, out) {
     const p = ps[i]; const age = t - p.t0; out.size = p.size; out.rgb = p.rgb; out.g = 0; out.x = c.x; out.z = c.z; out.y = -50;
     if (p.t0 < 0 || age < 0 || age > p.life) return out;
@@ -160,19 +180,21 @@ export function createLighthouseVoice({ scene, ground = null, audio = null, soun
 
   // ---- the points: two Points, one soft-edged solid and one additive, a size to each point ----
   const tex = dotTex();
+  /** @param {number} n0 @param {string} name @param {boolean} add */
   const mk = (n0, name, add) => {
     const geo = new THREE.BufferGeometry(); const pos = new Float32Array(n0 * 3); const col = new Float32Array(n0 * 3); const sz = new Float32Array(n0);
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
     const m = new THREE.PointsMaterial({ map: tex, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, alphaTest: add ? 0.01 : 0.35, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !add });
-    m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aSize;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;'); };
+    m.onBeforeCompile = (/** @type {{ vertexShader: string }} */ sh) => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aSize;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;'); };
     const p = new THREE.Points(geo, m); p.name = name; p.frustumCulled = false; p.visible = false; p.renderOrder = 9; Object.assign(p.userData, { noCast: true, noContactShadow: true, noMerge: true });
     scene?.add(p);
     return { p, pos, col, sz, geo, n: n0 };
   };
   const solid = mk(NS, 'lighthouse:voice-solid', false); const glow = mk(NG, 'lighthouse:voice-glow', true);
   const _o = { x: 0, y: 0, z: 0, g: 0, size: 0, rgb: WHITE };
-  const offs = [bus.on('tip:did', (e) => { if (e && e.id === 'call') st.meowed = true; }), bus.on('pounce:land', () => { st.landed = true; })];
+  const offs = [bus.on('tip:did', (/** @type {{ id?: string } | null} */ e) => { if (e && e.id === 'call') st.meowed = true; }), bus.on('pounce:land', () => { st.landed = true; })];
   let disposed = false;
+  /** @param {number} dt @param {number} t @param {{ x: number, y: number, z: number } | null} cat @param {THREE.Camera | null | undefined} camera @param {{ pounceTime: number, sniffTime: number, idleTime: number, wasZooming: boolean, perched: boolean } | null} session */
   function update(dt, t, cat, camera, session) {
     if (disposed) return;
     let fwd = /** @type {{ x: number, z: number } | null} */ (null); if (camera) { camera.getWorldDirection(_dir); fwd = _dir; }

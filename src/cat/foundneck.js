@@ -280,6 +280,8 @@ function subdivide(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} *
   // the Sailor's Neck Scarf (the Docks' supper story): white with navy stripes
   sailorneckscarf: { cloth: [0xf2f4f8, 0x8aa0cc, 0x1f3a78], stripe: 1, band: [0x1f3a78, 0x2f4f96], knot: [0x2f4f96, 0x1f3a78] },
   // The Leaf Scarf (November's monthly piece, src/monthly.js): gold, orange and russet checks on a russet band
+  // The Hare's Scarf (Pocket and the Snow's prize, Snowville): soft grey-brown and cream checks on a warm rose band
+  haresscarf: { cloth: [0xf2e8d8, 0xcdb9a0, 0x9a8068], band: [0xd9808a, 0xf0b0b4], knot: [0xcdb9a0, 0xf2e8d8] },
   leafscarf: { cloth: [0xf2d27a, 0xd8602c, 0x8a3a1c], band: [0x8a3a1c, 0xb0502a], knot: [0xd8602c, 0xf2a82c] },
 };
 const ginghamAt = (/** @type {Kerchief} */ L, /** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ cell) => (L.net ? L.cloth[1] : L.stripe ? L.cloth[(Math.floor(v / cell) & 1) * 2] : L.cloth[(Math.floor(u / cell) & 1) + (Math.floor(v / cell) & 1)]);
@@ -420,6 +422,7 @@ export const FOUND_NECKS = Object.freeze({
   sailorneckscarf: kerchief('sailorneckscarf'),
   prismcharm: kerchief('prismcharm'),
   snowflakescarf: kerchief('snowflakescarf'),
+  haresscarf: kerchief('haresscarf'),
   // the holiday outfits (src/foundwear/holidaywear.js)
   lightscarf: addLightScarf,
   candyscarf: kerchief('candyscarf'),
@@ -686,6 +689,13 @@ const dressFeather = charm([0x23232b, 0xd9a63a], (/** @type {number} */ u) => [
   colour(new THREE.CylinderGeometry(0.05 * u, 0.05 * u, 1.1 * u, 4).translate(0, -0.1 * u, -0.02 * u), 0x4a3a28),
 ]);
 
+// Moonflower Pin (the Greenhouse story's prize): a deep-green band piped silver, and at the throat a small pin: a white night-flower with
+// pale-violet petals and a gold heart. Faces -z, one mesh.
+const dressMoonPin = charm([0x2f6a46, 0xd8dcec], (/** @type {number} */ u) => [
+  ...[0, 1, 2, 3, 4, 5].map((i) => colour(new THREE.SphereGeometry(0.3 * u, 6, 4).scale(0.5, 1.3, 0.3).translate(0, 0.38 * u, 0).rotateZ((i * Math.PI) / 3), i % 2 ? 0xf4f0ff : 0xd8c8f4)),
+  colour(new THREE.SphereGeometry(0.17 * u, 6, 4).scale(1, 1, 0.6).translate(0, 0, -0.1 * u), 0xffd860),
+]);
+
 // Shepherd's Bell (the Farm's Round-up prize): a green band piped cream, and at the throat one brass sheep-bell, a flared cup with a
 // dark mouth and a clapper, a loop to hang it by. Faces -z, one mesh.
 const dressShepherdBell = charm([0x4f7a3c, 0xf2e6c8], (/** @type {number} */ u) => [
@@ -732,6 +742,7 @@ export const FOUND_COLLARS = Object.freeze({
   cakecharm: Object.freeze({ ring: 0xf2a0c0, charmed: true, dress: dressCakeCharm }),
   applecharm: Object.freeze({ ring: 0x8a5a32, charmed: true, dress: dressApple }),
   blackbirdfeather: Object.freeze({ ring: 0x23232b, charmed: true, dress: dressFeather }),
+  bloompin: Object.freeze({ ring: 0x2f6a46, charmed: true, dress: dressMoonPin }),
   shepherdsbell: Object.freeze({ ring: 0x4f7a3c, charmed: true, dress: dressShepherdBell }),
   featherwrap: Object.freeze({ ring: 0x8a5a32, charmed: true, dress: dressFeathers }),
   mosspendant: Object.freeze({ ring: 0x4f7a3c, charmed: true, dress: dressMossPendant }),

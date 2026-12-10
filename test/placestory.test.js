@@ -13,7 +13,9 @@ import { writePlaceStory, storyRecord } from '../src/placestory/change.js';
 import { mergePlaceStories } from '../src/placestory/merge.js';
 import { STORY_CARDS, placeStoryCard, cardsNow } from '../src/placestory/cards.js';
 import { setRaftForced } from '../src/raftflag.js';
+import { setTeaselForced } from '../src/teaselflag.js';
 import { setRoundupForced } from '../src/roundupflag.js';
+import { setPocketForced } from '../src/pocketflag.js';
 import { storyPagesHtml } from '../src/journal.js';
 import { loadPlaceStory, startPlaceStory, quietStoryJobs, placeStoryHere } from '../src/placestory/hook.js';
 import { createProgression, sanitizeSave, CATALOG, BASE_ACCESSORY_IDS } from '../src/progression.js';
@@ -138,7 +140,7 @@ describe('a find-only thing to wear', () => {
 });
 
 // every card, the Seaside's too: it is there only with its switch on (cards.js cardsNow)
-const raftCards = () => { setRaftForced(true); setRoundupForced(true); try { return cardsNow(); } finally { setRaftForced(null); setRoundupForced(null); } };
+const raftCards = () => { setRaftForced(true); setRoundupForced(true); setTeaselForced(true); setPocketForced(true); try { return cardsNow(); } finally { setRaftForced(null); setRoundupForced(null); setTeaselForced(null); setPocketForced(null); } };
 
 describe('the rules every built story keeps (src/placestory/list.js)', () => {
   const rows = Object.entries(PLACE_STORIES);
@@ -170,7 +172,7 @@ describe('the rules every built story keeps (src/placestory/list.js)', () => {
   });
   it('leaves the six older stories’ rule alone: no new place waits for its story', () => {
     expect(Object.keys(STORY_DONE_STEP)).toEqual(['reef', 'treehouse', 'jungle', 'moon', 'crystal', 'snowville']);
-    for (const p of STORY_PLACE_IDS.filter((id) => JOB_PLACES.includes(id))) expect(storyDone(p, { placeStories: { [p]: { step: 1 } } })).toBe(true);
+    for (const p of STORY_PLACE_IDS.filter((id) => JOB_PLACES.includes(id) && !STORY_DONE_STEP[id])) expect(storyDone(p, { placeStories: { [p]: { step: 1 } } })).toBe(true);
   });
 });
 

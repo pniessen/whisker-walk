@@ -112,13 +112,7 @@ function straw(P, cx, cz, n, spread) {
 
 /** @param {Parts} P */
 function wear(P) {
-  // tractor ruts from the mouth of the shed out into the yard
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 6; i++) {
-      const t = i / 5, x = 12.6 - t * 4.6, z = -6 + s * 0.62 + t * 2.4 * 1.0;
-      box(P, 1.2, 0.012, 0.26, x, 0.018, z, T.rut, { yaw: 0.48, shade: 0.9 + 0.1 * hash01(x, z, 94) });
-    }
-  }
+  // (the tractor's ruts now run the whole way to the gate: tracks() below)
   // the mud wallow and hoof prints at the cow trough
   cyl(P, 1.25, 1.25, 0.012, 26.0, 0.016, 2.0, T.mud, { sides: 10 });
   cyl(P, 0.8, 0.8, 0.014, 25.3, 0.02, 3.3, T.mudLo, { sides: 8 });
@@ -132,6 +126,75 @@ function wear(P) {
   straw(P, 13.0, 11.6, 8, 1.2);   // the milking shed door
   straw(P, 19.1, -20.6, 5, 1.6);  // the round bales
   straw(P, 12.4, 3.8, 6, 1.0);    // the grain store door
+}
+
+// ---- FRM-3: the working ground (tractor tracks, mud puddles, hay scatter) ----------------------------
+// Flat painted sheets (4 triangles a quad), folded into the same farmCrops mesh as the rest.
+const Y = 0.02;
+const WORN = Object.freeze({ rut: 0x7a6242, rutLo: 0x6a5338, wet: 0x4a3626, sheen: 0x8aa4b0, hay: 0xd8c27a });
+// The route the tractor takes: out of the shed mouth, across the yard, down the lane to the gate.
+const TRACK_WAY = Object.freeze([[12.6, -6], [9.2, -5.2], [6.2, -2.8], [3.4, 0.6], [1.6, 4.6], [0.6, 9.5], [0.5, 15], [0.5, 43]]);
+const TRACK_GAUGE = 0.6;
+const PUDDLES = Object.freeze([[5.6, 5.6, 0.62], [-4.6, -1.4, 0.5], [8.4, 10.6, 0.46], [0.05, 24, 0.34], [-5.6, 14.5, 0.4]]);
+
+// A flat quad `len` long by `wid` wide, at yaw, resting at height y.
+function flat(/** @type {import('three').BufferGeometry[]} */ P, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ len, /** @type {number} */ wid, /** @type {number} */ yaw, /** @type {number} */ hex, y = Y, shade = 1) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), l = len / 2, w = wid / 2;
+  const at = (/** @type {number} */ a, /** @type {number} */ b) => [x + a * c - b * s, y, z + a * s + b * c];
+  sheet(P, [at(-l, -w), at(l, -w), at(l, w), at(-l, w)], hex, { shade });
+}
+// An irregular flat blob (a puddle): n corners round (x, z), radius wobbling by up to a third.
+function blob(/** @type {import('three').BufferGeometry[]} */ P, /** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r, /** @type {number} */ n, /** @type {number} */ hex, /** @type {number} */ y, /** @type {number} */ salt) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, rr = r * (0.72 + 0.28 * hash01(x + i, z, salt));
+    pts.push([x + Math.cos(a) * rr * 1.25, y, z + Math.sin(a) * rr]);
+  }
+  sheet(P, pts, hex);
+}
+function tracks(/** @type {import('three').BufferGeometry[]} */ P, /** @type {number[]} */ from) {
+  const way = [from, ...TRACK_WAY.slice(1)];
+  for (let i = 0; i + 1 < way.length; i++) {
+    const [x1, z1] = way[i], [x2, z2] = way[i + 1];
+    const len = Math.hypot(x2 - x1, z2 - z1), yaw = -Math.atan2(z2 - z1, x2 - x1);
+    const ux = (x2 - x1) / len, uz = (z2 - z1) / len;
+    const n = Math.max(1, Math.floor(len / 1.15));
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) * (len / n);
+      for (const side of [-1, 1]) {
+        const x = x1 + ux * t - uz * TRACK_GAUGE * side, z = z1 + uz * t + ux * TRACK_GAUGE * side;
+        if (hash01(x, z, 110) < 0.12 || kept(x, z)) continue; // worn: a gap here and there
+        flat(P, x, z, (len / n) * 0.92, 0.2 + 0.05 * hash01(x, z, 111), yaw, hash01(x, z, 112) < 0.5 ? WORN.rut : WORN.rutLo, Y - 0.002, 0.92 + 0.1 * hash01(x, z, 113));
+      }
+    }
+  }
+}
+function puddles(/** @type {import('three').BufferGeometry[]} */ P) {
+  PUDDLES.forEach(([x, z, r], i) => {
+    blob(P, x, z, r * 1.25, 12, WORN.wet, 0.017, 120 + i);                          // the wet mud rim
+    blob(P, x, z, r * 0.9, 11, T.mudLo, 0.019, 130 + i);                            // the dark water
+    blob(P, x - r * 0.12, z - r * 0.1, r * 0.5, 8, WORN.sheen, 0.022, 140 + i);    // a faint sheen
+  });
+}
+function hay(/** @type {import('three').BufferGeometry[]} */ P, /** @type {readonly { x: number, z: number }[]} */ bales, /** @type {number} */ front) {
+  const near = (/** @type {number} */ x, /** @type {number} */ z) => bales.some((/** @type {{ x: number, z: number }} */ b) => Math.hypot(x - b.x, z - b.z) < 0.8);
+  [[-3.0, front + 1.1, 1.0], [2.9, front + 0.9, 0.7], [5.4, front + 1.5, 1.2], [4.0, front + 0.25, 1.0]].forEach(([cx, cz, spread], si) => {
+    for (let i = 0; i < 18; i++) {
+      const x = cx + (hash01(cx + i, cz, 150 + si) - 0.5) * spread * 2.6;
+      const z = cz + (hash01(cx, cz + i, 151 + si) - 0.5) * spread * 1.6;
+      if (kept(x, z) || near(x, z) || z < front + 0.1) continue;
+      flat(P, x, z, 0.34 + 0.3 * hash01(x, z, 152), 0.06, hash01(x, z, 153) * 3.14, i % 3 ? T.straw : WORN.hay, 0.024);
+    }
+  });
+}
+
+/** The ground wear alone (tracks from the shed to the gate, puddles, hay), exported for the tests. */
+export function farmWearParts(/** @type {{ shed: { x: number, z: number }, bales: readonly { x: number, z: number }[], barnFront: number }} */ spec) {
+  const P = /** @type {import('three').BufferGeometry[]} */ ([]);
+  tracks(P, [spec.shed.x - 4.4, spec.shed.z]);
+  puddles(P);
+  hay(P, spec.bales, spec.barnFront);
+  return P;
 }
 
 /** @param {Parts} P @param {readonly Rect[]} bedRects */
@@ -197,7 +260,7 @@ function props(P) {
   box(P, 0.03, 0.03, 0.2, -24.7, 0.3, 23.7, T.can, { yaw: 0.2 });
 }
 
-/** @param {{ wheat: Rect, wheatTrack: readonly number[], pasture: Rect, paddock: Rect, henRun: Rect, pastureGate: Pt, goatGate: Pt, beds: readonly Rect[], pond: { x: number, z: number, r: number }, jetty: Rect }} spec */
+/** @param {{ wheat: Rect, wheatTrack: readonly number[], pasture: Rect, paddock: Rect, henRun: Rect, pastureGate: Pt, goatGate: Pt, beds: readonly Rect[], pond: { x: number, z: number, r: number }, jetty: Rect, shed: Pt, bales: readonly Pt[], barnFront: number }} spec */
 export function farmBeautyParts(spec) {
   /** @type {Parts} */
   const P = [];
@@ -206,6 +269,7 @@ export function farmBeautyParts(spec) {
   fenceFoot(P, spec.paddock, [[spec.goatGate.x, spec.goatGate.z, 2.4]]);
   fenceFoot(P, spec.henRun, [[spec.henRun.maxX, -7, 1.6]]);
   wear(P);
+  P.push(...farmWearParts(spec));
   beds(P, spec.beds);
   pond(P, spec.pond, spec.jetty);
   props(P);

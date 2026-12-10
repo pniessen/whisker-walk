@@ -25,7 +25,7 @@ import { critterLabel } from './labels.js';
 import { nowSec } from './util.js';
 import { wirePose } from '../fightactions.js';
 import { uprightTag } from '../nametag.js';
-import { tickRest, NAP_PURR_LEN } from '../rests.js';
+import { tickRest, purrStep, NAP_PURR_LEN } from '../rests.js';
 import { validPetName } from '../net.js';
 import { groundTilt, easeTilt } from '../ground.js';
 import { bus } from '../events.js';
@@ -91,6 +91,8 @@ export function pounceCatchLine(cat) {
 }
 
 // The yarn ball's roll home (tickYarnHome).
+let swimWarned = false; // the swim chunk's load failure is logged once
+const _paws = new THREE.Vector3(), _catchAt = new THREE.Vector3(), _momentTo = new THREE.Vector3(); // per-frame scratch (read at once, never kept)
 const YARN_HOME_S = 25;
 const YARN_CHECK_S = 0.5;
 const YARN_REACH = 0.45; // a cat this close bats it (the bat's own reach is 0.5)
@@ -342,7 +344,7 @@ function tickYarnPlay(s, cat, paws, dt, log, hud, noteBat) {
 /** @param {Cat_} cat @param {THREE.Vector3} paws @param {number | null} groundUnder @param {Personality_} p @param {Log_} log @param {Progression_} progression @param {Audio_} audio */
 function tickPounceCatches(s, cat, paws, groundUnder, p, log, progression, audio) {
   if (s.pounceTime > 0) {
-    const caught = s.critters.catchAt(cat.position.clone().setY(groundUnder === null ? 0.8 : groundUnder + 0.8));
+    const caught = s.critters.catchAt(_catchAt.copy(cat.position).setY(groundUnder === null ? 0.8 : groundUnder + 0.8));
     if (caught) {
       log.award('perk', 'catch', 'a mid-air catch!');
       if (p.special === 'pouncer') log.award('perk', 'pouncer-catch', pounceCatchLine(cat));
@@ -431,7 +433,7 @@ export function createAvatarUpdater({
     // Gorge part 1 (R4): perchY is relative, so the paws' plane is the ground
     // under the cat plus perchY (just perchY on flat ground).
     const groundUnder = s.ground && !s.ground.flat ? s.ground.y(cat.position.x, cat.position.z) : null;
-    const paws = cat.position.clone().setY(groundUnder === null ? player.perchY : groundUnder + player.perchY);
+    const paws = _paws.copy(cat.position).setY(groundUnder === null ? player.perchY : groundUnder + player.perchY);
 
     // A push takes her off a perch, but not the one she jumped onto with the
     // stick still held, until it is let go (climbing.js stickTakesOff).
@@ -508,12 +510,13 @@ export function createAvatarUpdater({
     // fight states go out as states every build knows (R8); the drawn pose
     // below stays `pose`.
     s.pose = wirePose(pose); cat.userData.stretchT = pose === 'stretch' ? Math.min(1, Math.max(0, 1 - s.stretchTime)) : undefined; cat.userData.scaredT = pose === 'scared' ? (cat.userData.scaredT === undefined ? 0 : cat.userData.scaredT + dt) : undefined; cat.userData.scaredLeft = s.freezeTime; // how far through the wake-up stretch (cat/stretchease.js); how long scared, how long left (cat/scaredease.js)
+    cat.userData.purr = purrStep(cat.userData.purr ?? 0, s.rest?.kind === 'nap', dt); // how much she shows the purr she makes (cat/purrflutter.js)
     const reducedMotion = settings.get('reducedMotion');
     const ws = player.waterState;
     const sp = shakeProgress(ws), amount = Math.sin(Math.PI * sp); cat.userData.shakeP = sp > 0 ? sp : undefined; // the shake's wave reads the progress (cat/shakewave.js)
     // The Reef's swim pose (cat/reefswim.js): only where the place has a float, so nothing anywhere else moves a byte.
     // Loaded the first time a place has a float, so the start-up bundle never carries it.
-    if (player.canFloat && s.swimMod === undefined) { s.swimMod = null; import('../cat/reefswim.js').then((m) => { s.swimMod = m; }); }
+    if (player.canFloat && s.swimMod === undefined) { s.swimMod = null; import('../cat/reefswim.js').then((m) => { s.swimMod = m; }).catch((err) => { s.swimMod = undefined; if (!swimWarned) { swimWarned = true; console.warn('swim chunk failed to load; will retry', err); } }); }
     const sm = s.swimMod;
     const swim = sm ? (s.swim ??= sm.newSwim()) : null;
     if (swim) {
@@ -586,7 +589,7 @@ export function createAvatarUpdater({
     if (s.activeMoment) {
       s.activeMoment.timeLeft -= dt;
       const { m } = s.activeMoment;
-      const to = new THREE.Vector3(m.x, 0, m.z).sub(s.cat.position).setY(0);
+      const to = _momentTo.set(m.x, 0, m.z).sub(s.cat.position).setY(0);
       if (to.length() < 15 && to.normalize().dot(player.forward()) > 0.4) {
         log.awardOnce('moment', `moment-${m.id}`, m.label);
       }
