@@ -3,8 +3,8 @@
 // The Rooftops' bounds are x -46..46, z -50..46; the spawn (4, 41) is in the back alley, facing north. Read with src/world/roofsplan.js (LEVELS, ROOFS_TRAVERSAL, the blocks)
 // and test/jobsroofs.test.js, which holds every number here to the plan's own and floods the walk. No step needs the Long Leap: the whole way is climbs, planks, ridges and drops.
 // =============================================================================
-const P = (x, y, z) => Object.freeze({ x, y, z });
-const list = (...pts) => Object.freeze(pts.map((p) => Object.freeze(p)));
+const P = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => Object.freeze({ x, y, z });
+const list = (/** @type {{ x: number, y: number, z: number }[]} */ ...pts) => Object.freeze(pts.map((p) => Object.freeze(p)));
 
 export const SPAWN = Object.freeze({ x: 4, z: 41 });
 // The white guide pigeon waits in the alley, 4.7 m ahead of the spawn (the same spot the flock's own guide waits on). The Rooftops' flock guide sits out on a job walk (the job's one stands in).

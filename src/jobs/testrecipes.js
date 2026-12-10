@@ -6,8 +6,8 @@ registerJobText({
   'jobtest.finish': () => 'You found it!',
 });
 
-const cue = (x, z, sound) => ({ sight: 'a small light', at: { x, z }, ...(sound ? { sound } : {}) });
-const step = (kind, x, z, extra = {}) => ({
+const cue = (/** @type {number} */ x, /** @type {number} */ z, /** @type {string | undefined} */ sound) => ({ sight: 'a small light', at: { x, z }, ...(sound ? { sound } : {}) });
+const step = (/** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ z, extra = {}) => ({
   kind, where: { x, z, r: 2 }, handoff: cue(x, z, 'chime'), beacon: cue(x, z, 'mew'), notice: { x, y: 0.5, z },
   state: 'the light goes out', stamp: '🐾', kidSays: 'I hear something over there', ...extra,
 });
@@ -24,12 +24,12 @@ export const TEST_RECIPE = Object.freeze({
 
 // One test job per kind (place 'test', ids test-<kind>): never in RECIPES_BY_PLACE, only for tests. Each is listen -> the kind -> listen, so
 // every recipe is three steps and its middle step is the kind under test. The same premise and finish lines serve all of them.
-const wrap = (kind, id, mid) => Object.freeze({
+const wrap = (/** @type {string} */ kind, /** @type {string} */ id, /** @type {Record<string, unknown> & { where: { x: number, y?: number, z: number, r?: number } }} */ mid) => Object.freeze({
   id, place: 'test', icon: 'ball', premise: 'jobtest.premise', finish: 'jobtest.finish', ending: 'test-ending',
   glimpse: [{ x: 0, y: 3, z: 0, lookX: 10, lookY: 0, lookZ: 0 }],
   steps: [step('listen', 6, 0), step(kind, mid.where.x, mid.where.z, mid), step('listen', 30, 0)],
 });
-const at = (x, z, r = 2) => ({ x, z, r });
+const at = (/** @type {number} */ x, /** @type {number} */ z, r = 2) => ({ x, z, r });
 export const TEST_RECIPES = Object.freeze({
   listen: wrap('listen', 'test-listen', { where: at(14, 0) }),
   reach: wrap('reach', 'test-reach', { where: { x: 14, y: 2, z: 0, r: 2 }, retry: { x: 12, z: 0 } }),

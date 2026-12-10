@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Persian ears sheet</title>
+<!-- Before/after sheet for the Persian's ears: one row per breed, one column per view (den three-quarter, front, side, walk camera).
+     URL params: breeds=persian,siamese,tabby,mainecoon  views=den,front,side,walk   window.__ready after the first draw. -->
+<style>html, body { margin: 0; background: #d9dce0; overflow: hidden; } canvas { position: fixed; left: 0; top: 0; }</style>
+</head>
+<body>
+<script type="module">
+  import * as THREE from 'three';
+  import { buildCat } from '/src/cat/model.js';
+  const params = new URLSearchParams(location.search);
+  const breeds = (params.get('breeds') || 'persian').split(',');
+  const views = (params.get('views') || 'den,front,side,walk').split(',');
+  const CW = 360, CH = 300;
+  const W = CW * views.length, H = CH * breeds.length;
+  const gl = document.createElement('canvas'); document.body.append(gl);
+  gl.width = W; gl.height = H;
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.setScissorTest(true);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xd9dce0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, -3); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-3, 2, 4); scene.add(fill);
+  const camera = new THREE.PerspectiveCamera(28, CW / CH, 0.05, 50);
+  // dir = from the cat toward the camera (the cat faces -z); dist; aim at the head or the body
+  const VIEWS = {
+    den: { dir: [0.65, 0.3, -0.75], dist: 1.1, head: true },
+    front: { dir: [0, 0.15, -1], dist: 1.1, head: true },
+    side: { dir: [1, 0.1, 0], dist: 1.1, head: true },
+    walk: { dir: [0, 0.55, 1], dist: 3.2, head: false },
+  };
+  breeds.forEach((b, r) => {
+    const cat = buildCat(b);
+    scene.add(cat);
+    cat.updateMatrixWorld(true);
+    const eL = new THREE.Vector3(), eR = new THREE.Vector3();
+    cat.traverse((o) => { if (o.userData.earL) o.userData.earL.getWorldPosition(eL); if (o.userData.earR) o.userData.earR.getWorldPosition(eR); });
+    const headC = eL.clone().add(eR).multiplyScalar(0.5).add(new THREE.Vector3(0, -0.08, -0.04));
+    views.forEach((v, c) => {
+      const V = VIEWS[v];
+      const tgt = V.head ? headC : new THREE.Vector3(0, 0.35, 0);
+      const d = new THREE.Vector3(...V.dir).normalize().multiplyScalar(V.dist);
+      camera.position.copy(tgt).add(d); camera.lookAt(tgt);
+      renderer.setViewport(c * CW, H - (r + 1) * CH, CW, CH);
+      renderer.setScissor(c * CW, H - (r + 1) * CH, CW, CH);
+      renderer.render(scene, camera);
+    });
+    scene.remove(cat);
+  });
+  window.__ready = true;
+</script>
+</body>
+</html>
