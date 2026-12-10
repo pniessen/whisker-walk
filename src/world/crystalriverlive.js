@@ -12,6 +12,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
+import { phrase } from '../clanphrases.js';
 import { mulberry32 } from '../rng.js';
 import { createPathRide, posAt, pathLength } from './pathride.js';
 import { createCrystalRide, SEAT_FRAME } from './crystalride.js';
@@ -90,7 +91,7 @@ export function createRiverLive(ctx) {
   // the seat, the walk's hooks and the action button (crystalride.js, shared with the cart); she sits on the back bench, 0.3 m behind the boat's middle
   return createCrystalRide(ctx, {
     gy, objs, start, spec: R.BOAT_SPEC, path: R.BOAT_PATH, hop: R.HOP_SPOTS, rest: R.DOCK_SPOTS, seatY: Math.max(0.05, R.BOAT.seatY + R.WATER_LIFT), back: 0.3, reach: R.BOAT.reach,
-    rideId: 'crystal-boat', journal: 'ccboat', boardLine: 'crystal.wc.boat.board', offLine: 'crystal.wc.boat.off', chain: false,
+    rideId: 'crystal-boat', journal: 'ccboat', boardLine: () => phrase('crystal.wc.boat.board'), offLine: () => phrase('crystal.wc.boat.off'), chain: false,
     after(clock, ride, catPos) {
       place(clock, ride);
       animate(clock);

@@ -4,7 +4,6 @@
 // itself moves by world/pathride.js. Draws no random number and reads no clock.
 // =============================================================================
 
-import { phrase } from '../clanphrases.js';
 import { stepPath, hopOffSpot } from './pathride.js';
 import { createRideLeap, createCameraHandback } from '../game/rideleap.js';
 
@@ -23,7 +22,7 @@ const BOARD_DWELL = 1.5; // a rider's wait at the stop after she sits down
 // o: { gy, objs (the drawn pieces, removed on dispose), start (the ride's first state), spec, path, hop (where she may get down), rest (where a walk that ends is saved),
 //      seatY, back (the seat's metres behind the ride's middle), reach, rideId, journal, boardLine, offLine, chain (hand the hooks on to the fair found), after(clock, ride, catPos) }
 export function createCrystalRide(/** @type {{ scene: Obj, reducedMotion?: boolean, player?: Rider | null, progression?: { recordSighting?: (id: string) => unknown } | null }} */ ctx,
-  /** @type {{ gy: (x: number, z: number) => number, objs: Obj[], start: Ride, spec: Parameters<typeof stepPath>[3], path: Parameters<typeof stepPath>[4], hop: Parameters<typeof hopOffSpot>[1], rest: Parameters<typeof hopOffSpot>[1], seatY: number, back: number, reach: number, rideId: string, journal: string, boardLine: string, offLine: string, chain: boolean, after: (clock: number, ride: Ride, catPos: XZ | null) => void }} */ o) {
+  /** @type {{ gy: (x: number, z: number) => number, objs: Obj[], start: Ride, spec: Parameters<typeof stepPath>[3], path: Parameters<typeof stepPath>[4], hop: Parameters<typeof hopOffSpot>[1], rest: Parameters<typeof hopOffSpot>[1], seatY: number, back: number, reach: number, rideId: string, journal: string, boardLine: () => string, offLine: () => string, chain: boolean, after: (clock: number, ride: Ride, catPos: XZ | null) => void }} */ o) {
   const { scene, reducedMotion = false, player: ctxPlayer = null } = ctx;
   const { gy, objs, spec, path, hop, rest, seatY, back, reach, rideId, journal, boardLine, offLine, chain, after } = o;
   let ride = o.start;
@@ -159,9 +158,9 @@ export function createCrystalRide(/** @type {{ scene: Obj, reducedMotion?: boole
 
   function decide(/** @type {XZ | null} */ catPos) {
     if (!catPos) return null;
-    if (riding) return { kind: 'off', line: phrase(offLine) };
+    if (riding) return { kind: 'off', line: offLine() };
     if (leap.on || blocked(hookSession) || ride.dwell <= 0.05) return null; // only while it waits at a stop
-    return dist(catPos, ride) <= reach ? { kind: 'on', line: phrase(boardLine) } : null;
+    return dist(catPos, ride) <= reach ? { kind: 'on', line: boardLine() } : null;
   }
 
   const api = {

@@ -53,7 +53,7 @@ export function createCartLive(ctx) {
   // the seat, the walk's hooks and the action button (crystalride.js, shared with the boat)
   const api = createCrystalRide(ctx, {
     gy, objs, start, spec: C.CART_SPEC, path: C.TRACK_PATH, hop: C.HOP_SPOTS, rest: C.PLATFORM_SPOTS, seatY: Math.max(0.05, C.CART.seatY + C.CART.lift), back: 0, reach: C.CART.reach,
-    rideId: 'crystal-cart', journal: 'cccart', boardLine: 'crystal.wc.cart.board', offLine: 'crystal.wc.cart.off', chain: true, after: place,
+    rideId: 'crystal-cart', journal: 'cccart', boardLine: () => phrase('crystal.wc.cart.board'), offLine: () => phrase('crystal.wc.cart.off'), chain: true, after: place,
   });
   return Object.assign(api, { spottable: [spot] });
 }
