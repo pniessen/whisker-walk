@@ -5,6 +5,8 @@
 // composeFeatures makes one feature of many. createFeatureHost fetches the lazy ones after the map's first frame, each its own
 // chunk: a fetch or a feature that fails is logged and left out, and the map goes on without it.
 
+import { tourOn } from '../tourflag.js';
+
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} Model */
 /** @typedef {(x: number, z: number, h?: number) => ({ x: number, y: number } | null)} Project */
 /** @typedef {import('./gestures.js').Intent} Intent */
@@ -79,6 +81,7 @@ export function tableWanted(search = globalThis.location?.search ?? '') {
 export function featureLoaders(table = tableWanted()) {
   /** @type {FeatureLoader[]} */
   const list = [() => import('./life/index.js').then((m) => m.createLife)];
+  if (tourOn()) list.push(() => import('../tour/mapfeature.js').then((m) => m.createTourBalloon)); // ?tour=1: Juniper's balloon
   if (table) list.push(() => import('./table/index.js').then((m) => m.createTable));
   return list;
 }
