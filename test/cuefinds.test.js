@@ -14,6 +14,9 @@ const { createSniffErrand } = await import('../src/errands/sniff.js');
 const { createRaceErrand } = await import('../src/errands/race.js');
 const { createLendErrand } = await import('../src/errands/lendpaw.js');
 const { createHopErrand } = await import('../src/errands/hop.js');
+const { createMarketCues } = await import('../src/world/marketcues.js');
+const { ERRAND } = await import('../src/world/marketerrands.js');
+const { BICYCLE_BASKET_AT } = await import('../src/world/marketplan.js');
 const { createFindCues } = await import('../src/world/greenhousecues.js');
 const { createScent } = await import('../src/scent.js');
 const { FLAT_GROUND } = await import('../src/ground.js');
@@ -41,6 +44,25 @@ describe('Twinkles', () => {
     expect(shown(scene).length).toBe(1);
     t.set('a', null);
     expect(twinkles(scene).length).toBe(0);
+  });
+  it("the Market's glove and bell keep a point each: both Twinkles stand by their own thing, frame after frame", () => {
+    setCuesForced(true);
+    const scene = new THREE.Scene();
+    const item = { id: ERRAND.GLOVE_ID, onGround: true, mesh: new THREE.Object3D() };
+    item.mesh.position.set(BICYCLE_BASKET_AT.x + 3, 0.5, BICYCLE_BASKET_AT.z + 2);
+    const m = createMarketCues({ scene, reducedMotion: true });
+    const session = { carry: { items: { list: [item] } } };
+    const near = (got, want) => want.forEach((v, i) => expect(got.getComponent(i)).toBeCloseTo(v, 6));
+    for (let i = 0; i < 3; i++) {
+      item.mesh.position.x += 1; // (moved, so a later frame's move() is read too)
+      m.update(0.1, BICYCLE_BASKET_AT, session, true, true);
+      const [glove, bell] = twinkles(scene);
+      expect(twinkles(scene)).toHaveLength(2);
+      near(glove.position, [item.mesh.position.x, 1.4, item.mesh.position.z]);
+      near(bell.position, [BICYCLE_BASKET_AT.x, BICYCLE_BASKET_AT.y + 0.9, BICYCLE_BASKET_AT.z]);
+    }
+    m.dispose();
+    expect(twinkles(scene)).toHaveLength(0);
   });
   it('finds: nothing with the flag off; with it, one per find still to make', () => {
     const scene = new THREE.Scene();
