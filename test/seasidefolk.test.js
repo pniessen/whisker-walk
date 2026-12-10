@@ -118,4 +118,116 @@ describe('seaside folk', () => {
   });
 });
 
+// ---- the people pass: variety in clothes and pose, each on their own beat ----
+describe('seaside folk: variety', () => {
+  const rotations = (f) => f.figures.map((x) => Object.values(x.person.bones).flatMap((b) => [b.rotation.x, b.rotation.y, b.rotation.z]));
+  const wanted = () => [
+    ...plan.SEASIDE_FOLK.map((e) => ({ id: e.id, x: e.x, z: e.z })),
+    ...plan.SEASIDE_FOLK.filter((e) => e.adultAt).map((e) => ({ id: `${e.id}-adult`, x: e.adultAt.x, z: e.adultAt.z })),
+    ...plan.SEASIDE_VENDORS.map((v) => ({ id: `${v.id}-vendor`, x: v.vendorAt.x, z: v.vendorAt.z })),
+  ];
+
+  it('keeps the same people at the same spots, as the plan has them', () => {
+    const f = make();
+    const have = f.figures.map((x) => ({ id: x.id, x: x.x, z: x.z }));
+    expect(have).toHaveLength(wanted().length);
+    for (const w of wanted()) expect(have.find((h) => h.id === w.id), w.id).toMatchObject({ x: w.x, z: w.z });
+    for (const x of f.figures) expect(x.group.position.x).toBe(x.x);
+    f.dispose();
+  });
+
+  it('never dresses two neighbours alike: no two next to each other share both top and bottom colour', () => {
+    const f = make();
+    const swim = f.figures.filter((x) => x.role !== 'vendor');
+    const same = (a, b) => a.person.look.top.color === b.person.look.top.color && a.person.look.bottom.color === b.person.look.bottom.color;
+    for (let i = 1; i < swim.length; i++) expect(same(swim[i - 1], swim[i]), `${swim[i - 1].id} / ${swim[i].id}`).toBe(false);
+    for (const a of swim) {
+      const near = swim.filter((b) => b !== a && Math.hypot(a.x - b.x, a.z - b.z) < 4);
+      for (const b of near) expect(same(a, b), `${a.id} / ${b.id}`).toBe(false);
+    }
+    f.dispose();
+  });
+
+  it('draws at least five different poses across the beach, and the ball players differ in the arms', () => {
+    const f = make();
+    expect(new Set(f.figures.map((x) => x.pose)).size).toBeGreaterThanOrEqual(5);
+    const [a, b] = f.figures.filter((x) => x.role === 'toss');
+    f.update(0.016, 0.1, { x: 0, z: 0 });
+    expect(a.pose).not.toBe(b.pose);
+    const armR = (x) => [x.person.bones.upperArmR.rotation.x, x.person.bones.forearmR.rotation.x];
+    expect(Math.abs(armR(a)[0] - armR(b)[0]) + Math.abs(armR(a)[1] - armR(b)[1])).toBeGreaterThan(0.5);
+    f.dispose();
+  });
+
+  it('puts one hand to the brow of the one looking out to sea, and the reader and the digger on their own arms', () => {
+    const f = make();
+    for (let i = 0; i < 80; i++) f.update(0.1, 3 + i * 0.1, { x: 0, z: 0 });
+    const hand = (id, side) => { const x = f.figures.find((q) => q.id === id); x.group.updateMatrixWorld(true); return { x, h: x.person.bones[`hand${side}`].getWorldPosition(new THREE.Vector3()), head: x.person.bones.head.getWorldPosition(new THREE.Vector3()) }; };
+    const s = hand('edge-stand', 'R');
+    expect(s.h.distanceTo(s.head)).toBeLessThan(0.4);
+    const rest = hand('shore-stand', 'R');
+    expect(rest.h.distanceTo(rest.head)).toBeGreaterThan(0.5);
+    const dig = hand('sit-a', 'R'); const read = hand('sit-b', 'R');
+    expect(dig.h.y).toBeLessThan(dig.head.y - 0.2);
+    expect(read.h.distanceTo(read.head)).toBeLessThan(0.7);
+    f.dispose();
+  });
+
+  it('gives the reader a book between both hands and the digger a hole under her hand, in one extra mesh', () => {
+    const f = make();
+    for (let i = 0; i < 80; i++) f.update(0.1, 3 + i * 0.1, { x: 0, z: 0 });
+    f.group.updateMatrixWorld(true);
+    const meshes = f.group.children.filter((c) => c.name === 'seasideFolkProps');
+    expect(meshes.length).toBe(1);
+    const props = /** @type {THREE.Mesh} */ (meshes[0]);
+    expect(props.userData.noCast).toBe(true);
+    const wp = (id, bone) => f.figures.find((q) => q.id === id).person.bones[bone].getWorldPosition(new THREE.Vector3());
+    const pos = props.geometry.attributes.position;
+    const nearest = (p) => { let m = Infinity; for (let i = 0; i < pos.count; i++) m = Math.min(m, p.distanceTo(new THREE.Vector3().fromBufferAttribute(pos, i))); return m; };
+    const l = wp('sit-b', 'handL'); const r = wp('sit-b', 'handR');
+    expect(nearest(l)).toBeLessThan(0.25); expect(nearest(r)).toBeLessThan(0.25); // both hands at the book
+    expect(l.y).toBeLessThan(wp('sit-b', 'head').y); // at chest height, below the eyes
+    const h = wp('sit-a', 'handR');
+    expect(h.y - plan.footY(h.x, h.z)).toBeLessThan(0.2); // the scooping hand down at the sand, over the hole
+    expect(nearest(new THREE.Vector3(h.x, plan.footY(h.x, h.z), h.z))).toBeLessThan(0.2);
+    f.dispose();
+    expect(f.group.parent).toBeNull();
+  });
+
+  it('gives each person their own beat: no two neighbours share an idle phase', () => {
+    const f = make();
+    const phases = f.figures.map((x) => x.person.look.seed);
+    for (let i = 0; i < phases.length; i++) {
+      expect(phases[i]).toBeGreaterThanOrEqual(0); expect(phases[i]).toBeLessThan(1);
+      if (i) { const d = Math.abs(phases[i] - phases[i - 1]); expect(Math.min(d, 1 - d), f.figures[i].id).toBeGreaterThan(0.05); }
+    }
+    expect(new Set(phases).size).toBe(phases.length);
+    const g = make();
+    expect(g.figures.map((x) => x.person.look.seed)).toEqual(phases); // the same every time
+    f.dispose(); g.dispose();
+  });
+
+  it('shifts weight over time, and not at all under reduced motion', () => {
+    const f = make();
+    const before = rotations(f);
+    for (let i = 0; i < 60; i++) f.update(0.1, 5 + i * 0.1, { x: 0, z: 0 });
+    expect(JSON.stringify(rotations(f))).not.toBe(JSON.stringify(before));
+    f.dispose();
+    const still = make({ reducedMotion: true });
+    const a = rotations(still);
+    for (let i = 0; i < 20; i++) still.update(0.1, 5 + i * 0.7, { x: 0, z: 0 });
+    expect(rotations(still)).toEqual(a);
+    expect(still.ball.position.y).toBeLessThan(2);
+    still.dispose();
+  });
+
+  it('does not pose a figure further than FAR_POSE from her cat', () => {
+    const f = make();
+    const before = rotations(f);
+    for (let i = 0; i < 20; i++) f.update(0.1, 5 + i * 0.7, { x: 300, z: 300 });
+    expect(rotations(f)).toEqual(before);
+    f.dispose();
+  });
+});
+
 function TOSS_MID() { return 1.3; }

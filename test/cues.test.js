@@ -1,5 +1,5 @@
 // The cue language's palette and builders (src/cues.js, src/cuemarks.js): the flag, the Pillar's fade, the Call rings, disposal. (Twinkle and the paw trail draw a canvas: pictures cover them.)
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Scene } from 'three';
 import { cuesOn, setCuesForced, CUE, cueCss } from '../src/cues.js';
 import { pillar, callRings } from '../src/cuemarks.js';
@@ -7,7 +7,18 @@ import { pillar, callRings } from '../src/cuemarks.js';
 afterEach(() => setCuesForced(null));
 
 describe('the flag', () => {
-  it('is off unless ?cues=1', () => {
+  it('is on by default, and ?cues=0 turns it off (?cues=1 is harmless)', () => {
+    const search = (q) => vi.stubGlobal('location', { search: q });
+    search('');
+    expect(cuesOn()).toBe(true);
+    search('?cues=1');
+    expect(cuesOn()).toBe(true);
+    search('?cues=0');
+    expect(cuesOn()).toBe(false);
+    vi.unstubAllGlobals();
+  });
+  it('a forced value wins over the address', () => {
+    setCuesForced(false);
     expect(cuesOn()).toBe(false);
     setCuesForced(true);
     expect(cuesOn()).toBe(true);

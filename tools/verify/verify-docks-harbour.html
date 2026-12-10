@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Docks: harbour things at cat height</title>
+<style> body { margin: 0; background: #1c2431; } canvas { display: block; } </style>
+<script type="module">
+  // Before/after pictures for DCK-3 and DCK-4 (src/world/docksharbour.js).
+  //   ?before=1  the harbour things left out (they are the last vertices of
+  //              docksDressing, so a draw range hides exactly them)
+  //   ?dusk=1    the walk's own dusk (render/dusk.js)
+  //   ?t=2.4     the moment of the drip and feather clock, s
+  //   ?low=1     the LOW tier's counts
+  // scripts/record-page.mjs --shots spawn,stall,crate,north,quay
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier } from '/src/render/textures.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { applyDusk, createLampPools, duskEnv } from '/src/render/dusk.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { build } from '/src/world/docks.js';
+  import { harbourParts } from '/src/world/docksharbour.js';
+
+  const q = new URLSearchParams(location.search);
+  const W = innerWidth, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  document.body.appendChild(renderer.domElement);
+  const tier = q.has('low') ? { name: 'low', rung: 3, envIntensity: 0.32 } : { name: 'high', envIntensity: 0.45 };
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun();
+  scene.add(sun);
+  const area = build(scene, { water: { quality: tier, reducedMotion: false }, wind: createWind({ reducedMotion: true }) });
+  const fill = createFill(area.groundBounce);
+  scene.add(fill);
+  if (q.has('dusk')) {
+    const look = applyDusk({ scene, sun, fill, areaData: area });
+    scene.environmentIntensity = duskEnv(scene.environmentIntensity, look);
+  }
+  const props = scene.getObjectByName('docksDressing');
+  const T = Number(q.get('t') ?? 2.4);
+  props.onBeforeRender = () => { props.userData.gulls.uGullTime.value = T; };
+  if (q.has('before')) {
+    const added = harbourParts(tier.name === 'low').reduce((n, g) => n + g.attributes.position.count, 0);
+    props.geometry.setDrawRange(0, props.geometry.attributes.position.count - added);
+  }
+  const camera = new THREE.PerspectiveCamera(W < H ? 68 : 55, W / H, 0.1, 300);
+  const shadows = createShadowFit(sun, camera, { radius: 20, mapSize: 2048 });
+  sun.shadow.bias = SUN_BIAS;
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  assignShadowCasters(scene);
+  if (q.has('dusk')) createLampPools(scene);
+
+  // cam, look, and where the cat stands (for scale), facing the look point
+  const SHOTS = {
+    spawn: { cam: [1.4, 2.2, -34.4], look: [3.6, 0.4, -27.6], cat: [0.9, -30.6] },
+    stall: { cam: [-1.3, 1.7, -13.0], look: [-3.1, 0.55, -9.4], cat: [-1.2, -10.4] },
+    crate: { cam: [-17.4, 2.0, -20.4], look: [-20.7, 0.6, -15.4], cat: [-18.1, -17.6] },
+    north: { cam: [-11.6, 1.9, 24.6], look: [-14.2, 0.65, 29], cat: [-12.1, 27.3] },
+    quay: { cam: [10.4, 1.9, 15.4], look: [7.4, 0.2, 10.4], cat: [10.0, 11.6] },
+    shed: { cam: [8.6, 1.5, -31.2], look: [5.9, 0.6, -25], cat: [8.4, -27.6] },
+  };
+  window.__shot = (name) => {
+    const s = SHOTS[name];
+    camera.position.set(...s.cam);
+    camera.lookAt(...s.look);
+    cat.position.set(s.cat[0], 0, s.cat[1]);
+    cat.rotation.y = Math.atan2(s.cat[0] - s.look[0], s.cat[1] - s.look[2]);
+    shadows.update();
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__shot(q.get('shot') ?? 'spawn');
+  window.__ready = true;
+</script>

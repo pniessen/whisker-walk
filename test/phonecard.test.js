@@ -1,7 +1,9 @@
 // ON A PHONE (play-check, 2026-12-04): the welcome card sat right on the tip bubble, and the job box cut the job's own line off ("A squirrel stole the picnic san...").
 // The card now opens under whatever message is up (the bubble, a toast), and the box's heading wraps.
 import './helpers/jobtools.js';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import { createStoryCard } from '../src/ui/storycard.js';
 import { createJobBox } from '../src/jobs/jobbox.js';
 
