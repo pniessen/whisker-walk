@@ -14,6 +14,7 @@ const { SKATE_LINES } = await import('../src/skate/words.js');
 const { setSkate, skateOn, withSkate } = await import('../src/skateflag.js');
 const { bus } = await import('../src/events.js');
 const { walkFacts } = await import('../src/game/tips.js');
+const { avatarSlopeTilt } = await import('../src/game/avatar.js');
 
 const scene = new THREE.Scene();
 const area = build(scene);
@@ -59,6 +60,8 @@ describe('on and off', () => {
     expect(r.session.fair.riding).toEqual({ id: 'skate' });
     expect(r.session.fair.hopOff.line).toBe('Hop off');
     expect(live.promptAt(r.cat.position)).toBe('Hop off');
+    expect(r.session.perched.pose).toBe('follow');
+    expect(typeof r.cat.userData.rideDo).toBe('function');
     expect(r.cat.position.y).toBeCloseTo(DECK_TOP, 5);
     expect(r.session.perched).toBeTruthy();
     expect(r.session.fair.jump()).toBe(true);
@@ -86,6 +89,25 @@ describe('on and off', () => {
     expect(Math.hypot(r.cat.position.x - left.x, r.cat.position.z - left.z)).toBeLessThan(1.5);
     expect(left.z).toBeGreaterThan(z0 + 3);
     expect(live.promptAt(r.cat.position)).toBe(SKATE_LINES['skate.on']); // it waits where she left it
+  });
+  it('she and the deck lean into a carve together, and the lean and the pose go when she gets off', () => {
+    const r = rig();
+    r.hopOn();
+    r.push(0, 1);
+    for (let i = 0; i < 20; i++) r.tick();
+    r.push(0.35, 0.94);
+    for (let i = 0; i < 6; i++) r.tick();
+    const deck = scene.children.at(-2).children[0].rotation.z;
+    expect(Math.abs(live.state.lean)).toBeGreaterThan(0.1);
+    expect(r.session.rideTilt.roll).toBeCloseTo(-deck, 6);
+    expect(avatarSlopeTilt(null, r.cat, r.player, r.session, 1 / 30)).toBe(r.session.rideTilt); // what the walk leans her by
+    expect(r.cat.rotation.z).toBeCloseTo(0.14 * live.state.lean, 6);
+    // the deck rolls about the ground under it: the point DECK_TOP up that axis is where she stands
+    expect(Math.hypot(r.cat.position.x - live.state.x, r.cat.position.z - live.state.z)).toBeCloseTo(DECK_TOP * Math.sin(Math.abs(deck)), 6);
+    live.promptAt(r.cat.position);
+    live.interact();
+    expect(r.cat.userData.rideDo).toBeUndefined();
+    expect(r.session.rideTilt).toBe(null);
   });
   it('at the grass she steps off on the hard side, the board stays at the edge, and the line is said once', () => {
     const said = [];

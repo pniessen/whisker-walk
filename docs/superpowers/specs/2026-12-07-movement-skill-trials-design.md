@@ -20,7 +20,7 @@ The owner's rules for this step:
 - Skills stay passive upgrades of moves she already has. There are no new buttons or combinations.
 - Guidance is built into the world: want before path, path before help, help before words. No toast streams.
 - It must be a game: things to do, problems, rewards, reasons to return.
-- The players are an 11-year-old Warrior Cats fan and a 9-year-old. Both word sets must work.
+- The players are a young reader Warrior Cats fan and a young reader. Both word sets must work.
 
 ## 2. The skills and their trials
 

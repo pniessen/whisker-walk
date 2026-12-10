@@ -13,6 +13,7 @@ import { createHerd } from './herd.js';
 import { createFlight } from './flight.js';
 import { createGuides } from './guides.js';
 import { createGlimpse, glimpseMark } from './glimpse.js';
+import { NO_MARKS } from './stage.js';
 import { parkCue } from './cue.js';
 import { cuesOn } from '../../cues.js';
 import { aimFor, createIdle, thirdAsk, cardHint, HINT, PERK_FOR, TROT_M } from './help.js';
@@ -84,7 +85,7 @@ export function start(host) {
   const cueNow = { no, stage, held: /** @type {string | null} */ (null), magpie: /** @type {{ x: number, z: number } | null} */ (null) }; // parkCue's input, reused each frame
   const live = {
     ownItems: true,
-    targets: () => stage?.targets?.() ?? [],
+    targets: () => stage?.targets?.() ?? NO_MARKS,
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {At} */ p) {
       clock += dt;
       const sp = walk.player?.speed ?? 0;
@@ -101,7 +102,7 @@ export function start(host) {
       S.update(dt, d);
       stage?.update(dt, p, sp);
       guides?.update(dt, p);
-      S.glint(cued ? [] : stage?.targets?.() ?? [], p);
+      S.glint(cued ? NO_MARKS : stage?.targets?.() ?? NO_MARKS, p);
       hold(!!stage && d < 22);
       if (!cued) help(dt, _t, p, sp);
       if (thought > 0) {

@@ -1,7 +1,7 @@
 // =============================================================================
 // THE SKATEBOARD ON A WALK (?skate=1, design 2026-12-10). A found board stands propped at each of the area's spots (spots.js). Beside one: "Hop on the skateboard". She leaps
-// on (game/rideleap.js) and the board takes over the walk: her stick drives the pure simulation (boardsim.js), she sits on the deck (a placeholder: the riding pose is the
-// next build) and the camera is pulled a little out and up. The action button is "Hop off" the whole ride, over every other offer (game/interactprompts.js reads
+// on (game/rideleap.js) and the board takes over the walk: her stick drives the pure simulation (boardsim.js), she stands on the deck in the riding pose (boardpose.js), she and the
+// deck lean together, and the camera is pulled a little out and up. The action button is "Hop off" the whole ride, over every other offer (game/interactprompts.js reads
 // session.fair.hopOff). She steps off by herself at the edge of the hard ground and after a bump, and is set down on a free spot when anything else needs her (a fight, a
 // chase, a scare, a crossing, a gate, the walk's end). The board stays where she left it for the rest of the walk. Never a fall, never a way to be stuck.
 //
@@ -20,6 +20,7 @@ import { placePace } from '../placephysics.js';
 import { createBoard, stepBoard, stepOffSpot } from './boardsim.js';
 import { createBoardWorld } from './boardworld.js';
 import { createBoardMesh, DECK_TOP } from './boardmesh.js';
+import { applyBoardPose } from './boardpose.js';
 import { SKATE_SPOTS } from './spots.js';
 import './words.js';
 
@@ -52,7 +53,10 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
   });
   const leap = createRideLeap({ floor: gy, reducedMotion });
   const handback = createCameraHandback();
-  const seat = { x: 0, z: 0, y: DECK_TOP, yaw: 0, pose: 'requestPet', ride: false };
+  const seat = { x: 0, z: 0, y: DECK_TOP, yaw: 0, pose: 'follow', ride: false }; // 'follow' standing: the riding pose is drawn over it
+  const tilt = { pitch: 0, roll: 0 }; // session.rideTilt: game/avatar.js (avatarSlopeTilt) leans her whole cat by it, with the deck
+  const poseOpts = { reducedMotion, pushing: false };
+  const rideDo = (/** @type {import('three').Object3D} */ cat, /** @type {number} */ t) => { if (state) applyBoardPose(cat, state, t, poseOpts); };
   const placed = { x: 0, z: 0 };
   let state = /** @type {ReturnType<typeof createBoard> | null} */ (null); // set while she rides
   let on = /** @type {typeof boards[number] | null} */ (null); // the board under her, or leapt onto
@@ -78,10 +82,14 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     session.idleTime = 0;
     player.perchY = DECK_TOP;
     player.halt?.();
-    cat.position.set(s.x, gy(s.x, s.z) + DECK_TOP, s.z);
-    cat.rotation.set(0, seat.yaw, 0);
-    placed.x = s.x;
-    placed.z = s.z;
+    // the deck rolls about the ground under its middle, so a leaning cat stands that far to the side of it
+    const aside = -DECK_TOP * Math.sin(tilt.roll);
+    placed.x = s.x - Math.cos(s.heading) * aside;
+    placed.z = s.z + Math.sin(s.heading) * aside;
+    cat.position.set(placed.x, gy(s.x, s.z) + DECK_TOP, placed.z);
+    cat.rotation.set(0, seat.yaw, tilt.roll);
+    cat.userData.rideDo = rideDo;
+    session.rideTilt = tilt;
   }
 
   /** The way she rolls off: the way she faces if the board can go that way, else the spot's way or back along it. */
@@ -98,6 +106,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
       land: () => {
         state = createBoard({ x: b.x, z: b.z, heading: startHeading(b, facing), run: placePace(paceFor(session.cat.userData.breed, session.cat.userData.stars), areaId) });
         b.found = false;
+        tilt.roll = 0;
         if (session.fair) { session.fair.riding = { id: 'skate' }; session.fair.hopOff = hopOff; }
         seatCat();
         b.mesh.lay(b.x, gy(b.x, b.z), b.z, state.heading);
@@ -113,6 +122,9 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     if (!s || !b) return;
     state = null;
     on = null;
+    session.cat.userData.rideDo = undefined;
+    session.rideTilt = null;
+    session.cat.rotation.z = 0;
     b.x = s.x;
     b.z = s.z;
     b.heading = s.heading;
@@ -155,7 +167,10 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     const bz = session.cat.position.z;
     state = stepBoard(state, input, dt, world);
     const wobble = state.mode === 'wobble' && !reducedMotion ? 0.22 * Math.sin(state.t * 28) : 0;
-    on.mesh.lay(state.x, gy(state.x, state.z), state.z, state.heading, wobble || (reducedMotion ? 0 : -0.14 * state.lean));
+    const deck = wobble || (reducedMotion ? 0 : -0.14 * state.lean);
+    on.mesh.lay(state.x, gy(state.x, state.z), state.z, state.heading, deck);
+    tilt.roll = -deck; // her frame faces the other way round from the board's
+    poseOpts.pushing = (/** @type {{ fwd?: number, side?: number }} */ (input).fwd ?? 0) > 0.2;
     seatCat();
     if (camera) follow(camera, dt, bx, by, bz);
     if (state.mode === 'off') getOff();

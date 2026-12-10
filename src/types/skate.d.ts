@@ -22,6 +22,8 @@ export interface SkateSession {
   chasing?: unknown;
   freezeTime?: number;
   walkingOn?: unknown;
+  /** The skateboard's lean, read by game/avatar.js while she rides. */
+  rideTilt?: { pitch: number; roll: number } | null;
   traversal?: { busy?: boolean } | null;
   critters?: { bumps?: { x: number; z: number; r: number }[] } | null;
   strayCats?: { strays?: { group: THREE.Object3D }[] } | null;
