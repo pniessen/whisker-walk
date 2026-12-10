@@ -1,8 +1,9 @@
 # People at work: sweeping, kneading and stacking (design, 2026-12-10)
 
 Design only: nothing under `src/` or `test/` changes. Builds on `2026-11-20-lifelike-people-design.md` (the jointed figure).
-Siblings: people-hands, -walk and -seated (read from their branches); faces, hair, clothes, talk and children had no design
-I could read, so nothing here repeats or assumes them.
+Siblings read from their branches: people-hands, -faces, -walk and -seated, and nothing here repeats them (faces changes
+eye, mouth and brow scale through `stepGaze`, not the body, and may add two brow joints at the end of `JOINTS`, so work
+rows must name joints, never number them). Hair, clothes, talk and children had no branch to read.
 
 ## Why
 
