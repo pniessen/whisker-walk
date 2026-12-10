@@ -9,7 +9,7 @@
 
 ## What the game is
 
-**Whisker Walk 2** is a third-person "be the cat" 3D walking game: vanilla ES
+**Whisker Walk** is a third-person "be the cat" 3D walking game: vanilla ES
 modules, Three.js and Vite, no framework, no model files (every cat and prop is
 built in code). You walk neighbourhoods and wild territories (one edition; Legacy
 Edition was retired 2026-11-28), meet stray cats, feed a colony, dress up and
