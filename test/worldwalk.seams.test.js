@@ -19,6 +19,11 @@ import { JOB_SET } from '../src/jobs/jobset.js';
 import { setTele } from '../src/teleflag.js';
 import { setTreehouse } from '../src/treehouseflag.js';
 import { setJungle } from '../src/jungleflag.js';
+import { setRoundupForced } from '../src/roundupflag.js';
+import { setTeaselForced } from '../src/teaselflag.js';
+import { setPocketForced } from '../src/pocketflag.js';
+import { setRaftForced } from '../src/raftflag.js';
+import { setLongDryForced } from '../src/longdryflag.js';
 import * as bj from '../scripts/buildjson.mjs';
 import { readSource } from './helpers/readsrc.js';
 import { MAP_TRI_ALLOWANCE, MAP_TRI_CEILING } from './helpers/mapallowance.js';
@@ -327,6 +332,36 @@ describe('how a place stands', () => {
     expect(status({ placeStories: { longdry: { step: 1, done: 0 } } }, 'moor').story).toBe('begun');
     expect(status({ placeStories: { longdry: { step: 4, done: 1 } } }, 'gorge').story).toBe('done');
     expect(status({}, 'beach').story).toBeNull();
+  });
+  it.each([
+    ['farm', setRoundupForced], ['greenhouse', setTeaselForced], ['seaside', setRaftForced],
+  ])('flags no story at the %s while its switch is off, and a new one with it on', (place, force) => {
+    force(false);
+    expect(status({}, place).story).toBeNull();
+    expect(status({ placeStories: { [place]: { step: 0, done: 0 } } }, place).story).toBeNull();
+    expect(status({ placeStories: { [place]: { step: 1, done: 0 } } }, place).story).toBe('begun'); // (what is saved still shows)
+    expect(status({ placeStories: { [place]: { step: 5, done: 1 } } }, place).story).toBe('done');
+    force(true);
+    expect(status({}, place).story).toBe('new');
+    force(null);
+  });
+  it("counts Snowville's bonus story, after her own, only while its switch is on", () => {
+    const told = { snowville: { step: 7 } }; // (her own story, which has no switch)
+    setPocketForced(false);
+    expect(status({}, 'snowville').story).toBe('new');
+    expect(status(told, 'snowville').story).toBe('done');
+    expect(status({ ...told, placeStories: { snowville: { step: 1, done: 0 } } }, 'snowville').story).toBe('begun');
+    setPocketForced(true);
+    expect(status(told, 'snowville').story).toBe('new');
+    expect(status({ ...told, placeStories: { snowville: { step: 5, done: 1 } } }, 'snowville').story).toBe('done');
+    setPocketForced(null);
+  });
+  it('flags no Long Dry at a clan territory with ?longdry=0, but keeps what is saved', () => {
+    setLongDryForced(false);
+    expect(status({}, 'moor').story).toBeNull();
+    expect(status({ placeStories: { longdry: { step: 1, done: 0 } } }, 'moor').story).toBe('begun');
+    setLongDryForced(null);
+    expect(status({}, 'moor').story).toBe('new');
   });
   it('is complete only when open, with its story told and every recipe job done', () => {
     const done = Object.fromEntries(recipes('park').map((id) => [id, 1]));
