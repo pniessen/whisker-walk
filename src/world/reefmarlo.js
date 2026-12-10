@@ -410,6 +410,7 @@ export function createMarlo(ctx) {
     get bubble() { return bubble; },
     goalNow: goalPoint,
     goal,
+    get replay() { return target?.kind === 'parade' && rec().step >= M.STEP.done; }, // the offer just made is only the housewarming's replay: anything at her paws beats it
     promptAt(/** @type {Pos3 | null} */ catPos, lift = 0) {
       target = decide(catPos, lift);
       return target ? target.line : null;
