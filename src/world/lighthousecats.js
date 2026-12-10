@@ -167,8 +167,6 @@ export function createKeeperCats(ctx) {
     if (pts.length) { trail = withLocalUuids('lighthouse-prints', () => printsMesh(pts, ground)); /** @type {NonNullable<typeof trail>} */ (trail).visible = state !== 'quiet'; scene.add(trail); }
   }
 
-  const pose = { x: 0, z: 0, walking: false, speed: 0, yaw: 0 }, here = { x: 0, z: 0 }, ahead = { x: 0, z: 0 }; // the cue pose and the run's two points, filled anew each frame
-  const posed = (/** @type {number} */ x, /** @type {number} */ z, /** @type {boolean} */ walking, /** @type {number} */ speed, /** @type {number} */ yaw) => { pose.x = x; pose.z = z; pose.walking = walking; pose.speed = speed; pose.yaw = yaw; return pose; };
   // ?cues=1: the keeper's cat acts out the want. On the offer she runs from her pacing spot to the gate and back (once); while the kitten follows she waits at the open door, facing the cat.
   function cueMother(/** @type {number} */ dt, /** @type {{ x: number, z: number, walking: boolean, yaw: number, speed?: number }} */ m, /** @type {{ x: number, z: number }} */ catPos) {
     if (!cm) return m;
@@ -176,15 +174,15 @@ export function createKeeperCats(ctx) {
     if (runAt >= 0 && state === 'hidden') {
       const u = (t - runAt) / cm.RUN_SECONDS;
       if (u < 1) {
-        const k = cm.runK(u); cm.runPoint(m, k, here); cm.runPoint(m, Math.min(1, Math.max(0, k + (u < 0.5 ? 0.02 : -0.02))), ahead);
-        return posed(here.x, here.z, true, cm.RUN_SPEED, YAW(ahead.x - here.x, ahead.z - here.z));
+        const k = cm.runK(u); const at = cm.runPoint(m, k); const ahead = cm.runPoint(m, Math.min(1, Math.max(0, k + (u < 0.5 ? 0.02 : -0.02))));
+        return { ...at, walking: true, speed: cm.RUN_SPEED, yaw: YAW(ahead.x - at.x, ahead.z - at.z) };
       }
       runAt = -1;
     }
     if (wait <= 0) return m;
     const e = wait * wait * (3 - 2 * wait);
     const x = m.x + (cm.WAIT.x - m.x) * e; const z = m.z + (cm.WAIT.z - m.z) * e;
-    return posed(x, z, wait < 1, PACE.speed, wait < 1 ? YAW(cm.WAIT.x - m.x, cm.WAIT.z - m.z) : YAW(catPos.x - x, catPos.z - z));
+    return { x, z, walking: wait < 1, speed: PACE.speed, yaw: wait < 1 ? YAW(cm.WAIT.x - m.x, cm.WAIT.z - m.z) : YAW(catPos.x - x, catPos.z - z) };
   }
 
   function motherAt(time) {
