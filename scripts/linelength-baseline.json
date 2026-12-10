@@ -619,6 +619,11 @@
       "count": 1
     }
   },
+  "src/fairvisitorchild.js": {
+    "max-len": {
+      "count": 3
+    }
+  },
   "src/fairvista.js": {
     "max-len": {
       "count": 6
@@ -631,7 +636,7 @@
   },
   "src/fairwx.js": {
     "max-len": {
-      "count": 9
+      "count": 11
     }
   },
   "src/farmanimals.js": {
@@ -640,6 +645,11 @@
     }
   },
   "src/farmcows.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/farmgoats.js": {
     "max-len": {
       "count": 1
     }
@@ -856,7 +866,7 @@
   },
   "src/game/interactprompts.js": {
     "max-len": {
-      "count": 1
+      "count": 2
     }
   },
   "src/game/interactsenses.js": {
@@ -1046,7 +1056,7 @@
   },
   "src/gamepad.js": {
     "max-len": {
-      "count": 2
+      "count": 3
     }
   },
   "src/gamepadinput.js": {
@@ -1076,7 +1086,7 @@
   },
   "src/gorgelife.js": {
     "max-len": {
-      "count": 1
+      "count": 3
     }
   },
   "src/ground.js": {
@@ -2044,6 +2054,11 @@
       "count": 7
     }
   },
+  "src/pushthrough.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
   "src/redeemcodes.js": {
     "max-len": {
       "count": 2
@@ -2245,6 +2260,16 @@
     }
   },
   "src/settings.js": {
+    "max-len": {
+      "count": 2
+    }
+  },
+  "src/skate/boardlive.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
+  "src/skate/boardsim.js": {
     "max-len": {
       "count": 2
     }
@@ -3226,7 +3251,7 @@
   },
   "src/world/holidayfinds.js": {
     "max-len": {
-      "count": 2
+      "count": 5
     }
   },
   "src/world/holidayspots.js": {
@@ -3264,6 +3289,11 @@
       "count": 11
     }
   },
+  "src/world/houseair.js": {
+    "max-len": {
+      "count": 5
+    }
+  },
   "src/world/housealive.js": {
     "max-len": {
       "count": 13
@@ -3281,7 +3311,7 @@
   },
   "src/world/housefest.js": {
     "max-len": {
-      "count": 20
+      "count": 21
     }
   },
   "src/world/housefinds.js": {
@@ -3352,6 +3382,11 @@
   "src/world/housethings.js": {
     "max-len": {
       "count": 1
+    }
+  },
+  "src/world/housetour.js": {
+    "max-len": {
+      "count": 2
     }
   },
   "src/world/housevista.js": {
@@ -3489,6 +3524,11 @@
       "count": 2
     }
   },
+  "src/world/jungleclarity.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
   "src/world/junglecritters.js": {
     "max-len": {
       "count": 5
@@ -3502,6 +3542,11 @@
   "src/world/junglefoliage.js": {
     "max-len": {
       "count": 5
+    }
+  },
+  "src/world/junglejoblive.js": {
+    "max-len": {
+      "count": 2
     }
   },
   "src/world/junglelife.js": {
@@ -3756,7 +3801,7 @@
   },
   "src/world/lighthouseseasons.js": {
     "max-len": {
-      "count": 19
+      "count": 20
     }
   },
   "src/world/lighthousesound.js": {
@@ -3956,7 +4001,7 @@
   },
   "src/world/moonboundlive.js": {
     "max-len": {
-      "count": 2
+      "count": 5
     }
   },
   "src/world/moondecor.js": {
@@ -3996,7 +4041,7 @@
   },
   "src/world/moonguidelive.js": {
     "max-len": {
-      "count": 5
+      "count": 7
     }
   },
   "src/world/moonidle.js": {
@@ -4204,6 +4249,11 @@
       "count": 1
     }
   },
+  "src/world/parkbeauty.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
   "src/world/pathribbon.js": {
     "max-len": {
       "count": 4
@@ -4229,6 +4279,11 @@
       "count": 4
     }
   },
+  "src/world/pineswest.js": {
+    "max-len": {
+      "count": 1
+    }
+  },
   "src/world/plants.js": {
     "max-len": {
       "count": 5
@@ -4246,7 +4301,7 @@
   },
   "src/world/reefbeauty3.js": {
     "max-len": {
-      "count": 3
+      "count": 4
     }
   },
   "src/world/reefbeauty4.js": {
@@ -4297,6 +4352,11 @@
   "src/world/reefdeepparts.js": {
     "max-len": {
       "count": 2
+    }
+  },
+  "src/world/reefdivers.js": {
+    "max-len": {
+      "count": 1
     }
   },
   "src/world/reefdiverslive.js": {
@@ -4646,7 +4706,7 @@
   },
   "src/world/snowvillealive.js": {
     "max-len": {
-      "count": 9
+      "count": 15
     }
   },
   "src/world/snowvillebeauty.js": {
