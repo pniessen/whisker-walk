@@ -138,3 +138,39 @@ describe('the sit: a flatter chest with forelegs standing in front of it (polish
     expect(fit.stand, 'sinks into the fur').toBeGreaterThanOrEqual(-0.01);
   }, 120_000);
 });
+
+describe('a cat that stays seated keeps her sunk chest (no per-frame rewrite)', () => {
+  // the chest's own spans only: the neck skin after them is laid every frame by layNeck
+  const posArray = (cat) => {
+    const u = cat.userData.parts.underside, r = u.userData.ranges;
+    const end = Math.max(...[r.chest, r.belly, r.tufts, r.ruff].filter(Boolean).map((s) => s[1]));
+    return u.geometry.attributes.position.array.subarray(0, end * 3);
+  };
+  const countSets = (fn) => {
+    const orig = Float32Array.prototype.set;
+    let n = 0;
+    Float32Array.prototype.set = function (...a) { n++; return orig.apply(this, a); };
+    try { fn(); } finally { Float32Array.prototype.set = orig; }
+    return n;
+  };
+  it.each(SITS)('%s: no chest writes while seated; standing restores it exactly; sitting re-sinks', (sit) => {
+    const cat = buildCat('tabby');
+    const u = cat.userData.parts.underside;
+    animateCat(cat, 'follow', 0.5, 0, false);
+    const built = Float32Array.from(posArray(cat));
+    for (let i = 0; i < 5; i++) animateCat(cat, sit, 1 + i / 60, 0, false);
+    expect(u.userData.sunk).toBe(true);
+    const sat = Float32Array.from(posArray(cat));
+    expect(sat).not.toEqual(built);
+    const writes = countSets(() => { for (let i = 0; i < 10; i++) animateCat(cat, sit, 1.1 + i / 60, 0, false); });
+    expect(writes).toBe(0);
+    expect(u.userData.sunk).toBe(true);
+    expect(Float32Array.from(posArray(cat))).toEqual(sat);
+    animateCat(cat, 'follow', 2, 0, false);
+    expect(u.userData.sunk).toBe(false);
+    expect(Float32Array.from(posArray(cat))).toEqual(built);
+    animateCat(cat, sit, 2.1, 0, false);
+    expect(u.userData.sunk).toBe(true);
+    expect(Float32Array.from(posArray(cat))).toEqual(sat);
+  }, 60_000);
+});

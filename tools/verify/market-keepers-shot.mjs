@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { connect, evaluate, readPort, FFMPEG } from '../../scripts/record-page.mjs';
 import { APP_CHROME, pickChrome } from '../../scripts/chromepath.mjs';
+import { trackBrowser } from '../../scripts/browserclose.mjs';
 
 const when = process.argv[2];
 if (when !== 'before' && when !== 'after') throw new Error('say before or after');
@@ -25,6 +26,7 @@ async function session(size, fn) {
   const profile = mkdtempSync(join(tmpdir(), 'mkeep-'));
   const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${size.w},${size.h}`,
     '--ignore-gpu-blocklist', '--use-angle=metal', '--enable-gpu', '--mute-audio', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const browser = trackBrowser(chrome, { profile });
   let cdp = null;
   try {
     const port = await readPort(profile);
@@ -36,9 +38,7 @@ async function session(size, fn) {
     return await fn(cdp);
   } finally {
     cdp?.close();
-    chrome.kill('SIGKILL');
-    await sleep(300);
-    rmSync(profile, { recursive: true, force: true });
+    await browser.close();
   }
 }
 const ready = async (cdp) => { const end = Date.now() + 120e3; while (!(await evaluate(cdp, 'window.__ready === true').catch(() => false))) { if (Date.now() > end) throw new Error('never ready'); await sleep(300); } await sleep(1500); };
