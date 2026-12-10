@@ -109,12 +109,12 @@ describe('the boards are inside each place\'s row', () => {
 });
 
 describe('the switch', () => {
-  it.each(['docks', 'fair'])('%s: no life with it off, the skateboard\'s with it on', async (id) => {
+  it.each(['docks', 'fair'])('%s: the skateboard\'s life by default, none with it off', async (id) => {
     const { build } = await import(`../src/world/${id}.js`);
-    expect(build(new THREE.Scene()).life).toBeUndefined();
-    setSkate(true);
+    expect(typeof build(new THREE.Scene()).life).toBe('function');
+    setSkate(false);
     try {
-      expect(typeof build(new THREE.Scene()).life).toBe('function');
+      expect(build(new THREE.Scene()).life).toBeUndefined();
     } finally { setSkate(null); }
   });
 });

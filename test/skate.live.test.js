@@ -222,12 +222,17 @@ describe('on and off', () => {
 
 describe('the switch', () => {
   const life = { update() {}, dispose() {} };
-  it('off by default: the place\'s life is untouched', () => {
+  const at = (search, fn) => { vi.stubGlobal('location', { search }); try { setSkate(null); fn(); } finally { vi.unstubAllGlobals(); vi.stubGlobal('document', canvasStub); } };
+  it('on for everyone: with nothing in the address, with other switches, and with the old ?skate=1', () => {
+    for (const search of ['', '?x=1', '?skate=1']) at(search, () => expect(skateOn(), search).toBe(true));
     setSkate(null);
+    expect(skateOn()).toBe(true); // no address at all
+  });
+  it('?skate=0 turns it off: the place\'s life is untouched', () => at('?skate=0', () => {
     expect(skateOn()).toBe(false);
     expect(withSkate(life, { areaId: 'neighborhood', areaData: area, scene, player: {} })).toBe(life);
     expect(area.life({ scene: new THREE.Scene(), player: {} }).promptAt).toBeUndefined();
-  });
+  }));
   it('on: the Neighborhood\'s life offers the board once its lazy file has come, and takes it away at the end', async () => {
     setSkate(true);
     const cat = new THREE.Object3D();
@@ -328,5 +333,81 @@ describe('the tricks on a walk', () => {
     expect(seen.headings.every((h) => Math.abs(h - yaw) < 1e-9)).toBe(true);
     expect(Math.abs(r.cat.rotation.y - yaw)).toBeCloseTo(Math.PI, 5);
     expect(air(r, () => r.session.fair.trick('flip')).roll).toBe(0);
+  });
+});
+
+describe('every way off the board leaves no riding pose and no lean', () => {
+  const person = { x: 3, z: -2, r: 0.4 };
+  const until = (r) => { for (let i = 0; i < 300 && live.riding; i++) r.tick(); };
+  const press = (r) => { live.promptAt(r.cat.position); live.interact(); };
+  const flag = (key, value) => (r) => { r.session[key] = value; r.tick(); };
+  const EXITS = {
+    'the Hop off button': press,
+    'the edge of the hard ground': (r) => { r.push(1, 0); until(r); },
+    'a fight starting': flag('fight', {}),
+    'a chase': flag('chasing', {}),
+    'a scare': flag('freezeTime', 1),
+    'a crossing': flag('traversal', { busy: true }),
+    'a gate (walking on)': flag('walkingOn', {}),
+    'something else perching her': flag('perched', {}),
+    'something else moving her': (r) => { r.cat.position.set(20, 0, 20); r.tick(); },
+    'the walk ending, or leaving the place (dispose)': () => { live.dispose(); },
+  };
+  const gone = (r, deck) => {
+    expect(r.cat.userData.rideDo).toBeUndefined();
+    expect(r.session.rideTilt).toBe(null);
+    expect([r.cat.rotation.x, r.cat.rotation.z]).toEqual([0, 0]);
+    expect(Math.abs(deck.rotation.z)).toBe(0);
+  };
+  /** Riding, in a carve, with a tail stop's lift on her as the walk draws it. */
+  const leaning = () => {
+    const r = rig();
+    r.hopOn();
+    r.push(0, 1);
+    for (let i = 0; i < 20; i++) r.tick();
+    r.push(0.35, 0.94);
+    for (let i = 0; i < 6; i++) r.tick();
+    expect(Math.abs(r.cat.rotation.z)).toBeGreaterThan(0.01);
+    expect(typeof r.cat.userData.rideDo).toBe('function');
+    r.cat.rotation.x = 0.1;
+    return r;
+  };
+  it.each(Object.keys(EXITS))('%s', (name) => {
+    const r = leaning();
+    const deck = live.boards[0].mesh.group.children[0];
+    EXITS[name](r);
+    gone(r, deck);
+  });
+  it('a bump', () => {
+    const r = rig({ people: [person] });
+    r.hopOn();
+    r.push(0, 1);
+    const deck = live.boards[0].mesh.group.children[0];
+    until(r);
+    expect(live.riding).toBe(false);
+    gone(r, deck);
+  });
+});
+
+describe('off the board on a slope', () => {
+  it('the lean eases from the deck\'s to the slope\'s, it does not snap', () => {
+    const ground = { flat: false, y: () => 0, gradient: (x, z, out) => { out.x = 0; out.z = -0.4; return out; } };
+    const cat = new THREE.Object3D();
+    const player = { perchY: 0 };
+    const s = { slopeTilt: undefined, rideTilt: null };
+    const hill = avatarSlopeTilt(ground, cat, player, s, 1 / 30).pitch; // as she hops on
+    expect(Math.abs(hill)).toBeGreaterThan(0.3);
+    s.rideTilt = { pitch: 0, roll: 0.1 };
+    for (let i = 0; i < 30; i++) expect(avatarSlopeTilt(ground, cat, player, s, 1 / 30)).toBe(s.rideTilt);
+    s.rideTilt = null;
+    let was = { pitch: 0, roll: 0.1 };
+    for (let i = 0; i < 120; i++) {
+      const now = { ...avatarSlopeTilt(ground, cat, player, s, 1 / 30) };
+      expect(Math.abs(now.pitch - was.pitch), `frame ${i}`).toBeLessThan(0.1);
+      expect(Math.abs(now.roll - was.roll), `frame ${i}`).toBeLessThan(0.05);
+      was = now;
+    }
+    expect(was.pitch).toBeCloseTo(hill, 2);
+    expect(was.roll).toBeCloseTo(0, 2);
   });
 });

@@ -1,4 +1,4 @@
-// Cat two on a skateboard (?skate=1): the place's own boards (src/skate/boardsecond.js) as a seat of couch play. The skateboard's code is reached only through what the place's
+// Cat two on a skateboard (skateboard): the place's own boards (src/skate/boardsecond.js) as a seat of couch play. The skateboard's code is reached only through what the place's
 // life already holds (`life.skate`), so this file fetches none of it, and until the boards are down it offers nothing.
 export function createSeat(/** @type {import('../types/coop.js').SeatHost} */ host) {
   const rider = () => host.life?.skate?.second(host) ?? null;

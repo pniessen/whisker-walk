@@ -12,5 +12,5 @@ import { withSkate } from '../skateflag.js';
 ST.life = Object.freeze({ createMarketLife: (area, ctx) => {
   const c = ctx.fest !== undefined ? ctx : { ...ctx, fest: festivalOf(ctx.holidayDecor, ctx.now ?? new Date(), ctx.season ?? seasonOf(ctx.now ?? new Date())) };
   dressFacades(area, c);
-  return withSkate(createMarketLife(area, c), { areaId: 'market', areaData: area, scene: c.scene, player: c.player, ground: c.ground, reducedMotion: c.reducedMotion }); // ?skate=1: the found boards
+  return withSkate(createMarketLife(area, c), { areaId: 'market', areaData: area, scene: c.scene, player: c.player, ground: c.ground, reducedMotion: c.reducedMotion }); // the found boards (skateflag.js)
 } });

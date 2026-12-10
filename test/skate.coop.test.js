@@ -234,6 +234,88 @@ describe('couch play: two kids at once', () => {
   });
 });
 
+describe('every way off for cat two, and for a partner\'s drawn board', () => {
+  const both = async () => {
+    const c = await couch();
+    c.hopOneOn();
+    c.hopTwoOn();
+    c.stick(0, -1);
+    c.tick(20);
+    const rider = live.second();
+    const drawn = c.s.remotes.list.find((e) => e.playerId === SECOND_ID).group;
+    expect(rider.riding()).toBe(true);
+    expect(typeof drawn.userData.rideDo).toBe('function');
+    drawn.rotation.z = 0.1; // leaning in a carve
+    return { c, rider, drawn };
+  };
+  const gone = ({ c, rider, drawn }) => {
+    expect(rider.riding()).toBe(false);
+    expect(drawn.userData.rideDo).toBeUndefined();
+    expect(drawn.rotation.z).toBe(0);
+    expect(c.r.h.mover.player.perchY).toBe(0);
+  };
+  const late = (c) => c.s.fair.late(DT, 0, { cat: c.r.cat, player: c.r.player, session: c.s });
+
+  it.each([
+    ['her own fight (the sheet is up; the walk\'s session has no fight of its own)', 'clanFight', { uiShowing: 'fight', update() {} }],
+    ['cat one\'s fight', 'fight', {}],
+  ])('%s puts cat two down before the frame is drawn', async (_name, key, value) => {
+    const b = await both();
+    const before = b.c.s[key];
+    b.c.s[key] = value;
+    late(b.c);
+    gone(b);
+    expect(live.boards[1].by).toBe(null);
+    b.c.s[key] = before;
+  });
+
+  it('a challenge pill alone leaves her riding', async () => {
+    const b = await both();
+    const before = b.c.s.clanFight;
+    b.c.s.clanFight = { uiShowing: 'challenge', update() {} };
+    late(b.c);
+    expect(b.rider.riding()).toBe(true);
+    b.c.s.clanFight = before;
+  });
+
+  it.each(['chasing', 'walkingOn'])('%s sets cat two down', async (key) => {
+    const b = await both();
+    b.c.s[key] = {};
+    b.rider.carry(DT, b.c.body, b.c.r.h.mover.player);
+    gone(b);
+    delete b.c.s[key];
+  });
+
+  it('cat two leaving takes the pose and the lean with her', async () => {
+    const b = await both();
+    b.rider.release();
+    gone(b);
+  });
+
+  it('the walk ending takes both cats\' pose and lean', async () => {
+    const b = await both();
+    b.c.s.areaLife.dispose();
+    live = null;
+    gone(b);
+    expect(b.c.r.cat.userData.rideDo).toBeUndefined();
+    expect(b.c.s.rideTilt).toBe(null);
+  });
+
+  it('a walk that ends while a partner rides takes their pose and lean away', () => {
+    const r = solo();
+    r.session.remotes.upsert({ playerId: 'p2', breed: 'siamese', petName: 'Bo' });
+    r.session.remotes.applyState({ id: 'p2', pos: [0, -2], yaw: 0, pose: 'follow', speed: 0, h: DECK_TOP, seat: 'skate' }, r.t.now);
+    r.tick();
+    const g = r.session.remotes.list[0].group;
+    expect(typeof g.userData.rideDo).toBe('function');
+    g.rotation.z = 0.1;
+    live.dispose();
+    live = null;
+    expect(g.userData.rideDo).toBeUndefined();
+    expect(g.rotation.z).toBe(0);
+  });
+});
+
 describe('over the Fairground\'s rides', () => {
   it('the fair\'s getters still answer, its own seat is what a partner is sent, and the walk gets its fair back', () => {
     const session = newSession('neighborhood');
