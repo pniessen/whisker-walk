@@ -70,19 +70,19 @@ export function vistaPoints(rung) {
   return pts;
 }
 /** One of this pass's points at time t for the vista state vs { v, w }, the golden moment k, the cat c and the shower q (0..1): fills out { x, y, z, g, size }. */
-/** @param {{ kind: string, w: string, i: number, band: number, n: number, size: number, rgb: number[] }} p @param {number} t @param {{ v: number, w: number }} vs @param {number} k @param {{ x: number, z: number }} c @param {number} q @param {{ x: number, y: number, z: number, g: number, size: number }} out */
+/** @param {{ kind: string, w: string | number, i: number, band?: number, n?: number, size: number, rgb: number[] }} p @param {number} t @param {{ v: number, w: number }} vs @param {number} k @param {{ x: number, z: number }} c @param {number} q @param {{ x: number, y: number, z: number, g: number, size: number }} out */
 export function vistaPoint(p, t, vs, k, c, q, out) {
   out.size = p.size; out.g = 0; out.x = c.x; out.z = c.z; out.y = -50;
   if (vs.v < 0 || vs.w < 0.004) return out;
   const V = VISTAS[vs.v]; const w = vs.w * (1 - 0.85 * q); const gy = P.jungleY;
   if (p.w === 'band') {
-    let dx = V.fx - c.x; let dz = V.fz - c.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; const b = BAND[p.band]; const lat = (hash(p.i * 7 + 3) - 0.5) * 2 * b.spread;
-    out.x = c.x + dx * b.d - dz * lat; out.z = c.z + dz * b.d + dx * lat; out.y = gy(out.x, out.z) + 0.7 + 2.2 * hash(p.i * 7 + 4) + p.band * 0.8;
+    let dx = V.fx - c.x; let dz = V.fz - c.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; const b = BAND[/** @type {number} */ (p.band)]; const lat = (hash(p.i * 7 + 3) - 0.5) * 2 * b.spread;
+    out.x = c.x + dx * b.d - dz * lat; out.z = c.z + dz * b.d + dx * lat; out.y = gy(out.x, out.z) + 0.7 + 2.2 * hash(p.i * 7 + 4) + /** @type {number} */ (p.band) * 0.8;
     out.g = b.g * w * (0.8 + 0.2 * Math.sin(t * 0.3 + p.i * 2));
   } else if (p.w === 'focus') {
     out.x = V.fx; out.z = V.fz; out.y = gy(V.fx, V.fz) + V.fy; out.g = (p.i ? 0.4 : 0.3) * w * (0.85 + 0.15 * Math.sin(t * 1.1 + p.i)) * (1 + 0.8 * k);
   } else {
-    const u = frac(t * 0.3 + p.i / p.n); const a = t * 0.9 + p.i * 2.4; const r = 0.5 + 0.55 * u;
+    const u = frac(t * 0.3 + p.i / /** @type {number} */ (p.n)); const a = t * 0.9 + p.i * 2.4; const r = 0.5 + 0.55 * u;
     out.x = c.x + Math.cos(a) * r; out.z = c.z + Math.sin(a) * r; out.y = gy(c.x, c.z) + 0.15 + u * 1.7; out.g = k * Math.sin(u * Math.PI) * 1.4;
   }
   return out;

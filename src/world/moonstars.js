@@ -209,7 +209,7 @@ export function pickStar(list, x, y, reach, next = /** @type {{ c: unknown, i: u
 }
 
 // The written objective at the top of the telescope: { id, vars } for the lazy line to say (moon.scope.goal.*); `names` are the five pictures' names in order.
-/** @param {ReturnType<typeof createSolver>} solver @param {{ pts: readonly unknown[] }[]} pictures @param {string[]} names @param {boolean} [earth] */
+/** @param {ReturnType<typeof createSolver>} solver @param {readonly { pts: readonly unknown[] }[]} pictures @param {string[]} names @param {boolean} [earth] */
 export function objectiveOf(solver, pictures, names, earth = false) {
   const nxt = solver.next();
   if (earth && (solver.bits & STORY_BITS) === STORY_BITS && (!nxt || solver.pins(nxt.c) === 0)) return { id: 'moon.scope.earth', vars: {} }; // looking at Earth with the story done: what it is and what to do next
