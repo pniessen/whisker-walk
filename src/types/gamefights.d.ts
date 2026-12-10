@@ -19,6 +19,7 @@ export interface FightSubject { mid: XZ; axis: XZ; me: FightSpot[]; it: FightSpo
 export interface FightPlaced extends XZ { y: number; pitch: number; roll: number }
 /** The controller's view of a fight that clanfightstage.js reads (`act` is also written). */
 export interface StagerCtx {
+  flow?: unknown;
   intruders: { stage(visit: string | null, st: { pose: string; x: number; z: number; y: number; face: XZ | null; pitch?: number; roll?: number }): unknown };
   fx: { burst(at: { x: number; y: number; z: number }, color: number, count: number, opts?: object): unknown; slash?(at: { x: number; y: number; z: number }, yaw: number): unknown };
   audio: { landThump(): unknown; hiss(): unknown };

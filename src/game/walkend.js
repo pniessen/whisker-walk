@@ -126,7 +126,7 @@ export function createWalkTeardown(/** @type {import('../types/gamewalkparts.js'
     session.traversal?.dispose();
     session.goldMice.dispose();
     session.find.dispose();
-    session.holidayFinds?.dispose();
+    session.holidayFinds?.dispose(); session.cueTakes?.dispose();
     session.storyCard?.dispose();
     session.wants?.dispose(); session.trial?.dispose(); // the keyed spots' wants, and the skill trial's hoops, props, hazards and clock (game/trialhook.js); the offer stays ready
     session.rival.dispose();

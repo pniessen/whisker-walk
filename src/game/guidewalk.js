@@ -75,7 +75,7 @@ export function headingToward(/** @type {import('../types/guidewalk.js').GuideXY
 // Where the guide waits: GUIDE_AHEAD_M ahead of the start, the way the cat
 // faces (into the area, -z), or the furthest spot short of that a cat can
 // stand on.
-export function guideSpot(/** @type {{ spawn: import('../types/guidewalk.js').GuideXY }} */ areaData, ahead = GUIDE_AHEAD_M) {
+export function guideSpot(/** @type {{ spawn: import('../types/guidewalk.js').GuideXY, bounds?: unknown }} */ areaData, ahead = GUIDE_AHEAD_M) {
   const s = areaData.spawn;
   for (let d = ahead; d >= 4; d -= 1) {
     if (isWalkableAt(areaData, s.x, s.z - d)) return { x: s.x, z: s.z - d };

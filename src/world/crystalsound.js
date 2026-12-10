@@ -43,7 +43,7 @@ export function createCrystalSound({ audio }) {
   const lastNote = new Array(GREATS.length).fill(-1e9);
   const nearH = new Array(HERO_CHIMES.length).fill(false); const lastH = new Array(HERO_CHIMES.length).fill(-1e9);
   let shim = /** @type {{ o: OscillatorNode, gain: GainNode, ac: AudioContext } | null} */ (null); let shimK = 0;
-  let zone = undefined; let lastArrive = -1e9; let lastLeave = -1e9; let arrivals = 0; let farewells = 0; // beauty pass 5: the chamber she is in (undefined until first seen)
+  let zone = /** @type {string | null | undefined} */ (undefined); let lastArrive = -1e9; let lastLeave = -1e9; let arrivals = 0; let farewells = 0; // beauty pass 5: the chamber she is in (undefined until first seen)
   let seenBloom = -1; let seenStar = -1; // the alive layer's counters (the first look only learns them)
   let broken = false; // a context that throws silences the rest of the walk
   const muted = () => !audio || typeof audio.getContext !== 'function' || !!audio.isMuted?.();
@@ -108,7 +108,7 @@ export function createCrystalSound({ audio }) {
         pending = DRIP_SITES.map((s) => ({ site: s, at: dripIn(s.id, n) })).filter((p) => p.at !== null);
       }
       // beauty pass 5: ARRIVAL and EXIT. Stepping into a chamber sings a soft note at its own pitch (the pitches climb along the path); stepping out of one leaves a quieter note with a long reverb tail.
-      let leave = null; let arrive = null;
+      let leave = /** @type {string | null} */ (null); let arrive = /** @type {string | null} */ (null);
       if (catPos) { const z = zoneAt(catPos.x, catPos.z); if (z !== zone) { if (zone !== undefined) { if (zone) leave = zone; if (z) arrive = z; } zone = z; } }
       if (broken) return;
       if (muted()) { leave = null; arrive = null; }

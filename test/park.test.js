@@ -513,13 +513,14 @@ describe('City Park — the two-tier fountain (polish-park2)', async () => {
   // polish-bushes: + 1,438 for the 8 bushes' leaf cards.
   // beauty-next3: + 5,313 for parkbeauty.js (bench detail, lamp caps, fountain
   // beds, pond edge, tree feet, meadow flowers; one mesh). Row stays 40k.
-  it('keeps the Park under 34,400 triangles', () => {
+  // PRK-2: + about 800 for parkdapple.js (leaf-light spots, one flat noCast mesh; 35,181 measured). Raised on purpose, 34,400 -> 35,600.
+  it('keeps the Park under 35,600 triangles', () => {
     const { scene } = built();
     let total = 0;
     let fountain = 0;
     scene.traverse((o) => { if (o.isMesh) total += tris(o.geometry); });
     fountainOf(scene).traverse((o) => { if (o.isMesh) fountain += tris(o.geometry); });
-    expect(total).toBeLessThanOrEqual(34400);
+    expect(total).toBeLessThanOrEqual(35600);
     expect(fountain).toBeLessThan(6000);
   });
 });
@@ -539,5 +540,119 @@ describe('grass beside the gravel walks', () => {
       expect(c.r).toBeCloseTo(trailReach(1.5, 'gravel'), 9);
       expect(c.r).toBeLessThan(trailReach(1.5) - 0.2);
     }
+  });
+});
+
+// PRK-2 (park beauty pass: dappled light under the trees, src/world/parkdapple.js): one merged noCast mesh of soft quads under
+// the ten widest crowns, the same on every build, a day look only, and none on the low tier.
+describe('City Park — dappled light under the trees (PRK-2)', async () => {
+  const { dappleTrees, dappleSpots, crownShadow, DAPPLE, DAPPLE_SHADOW, DAPPLE_SIZE, DAPPLE_TRIS } = await import('../src/world/parkdapple.js');
+  const { SUN_POSITION } = await import('../src/render/rig.js');
+  const { PARK_PATHS } = await import('../src/world/park.js');
+  const { PARK_BENCHES, PARK_LAMPS } = await import('../src/world/parkbeauty.js');
+  const { trailReach } = await import('../src/world/pathribbon.js');
+  const { BENCH, CHILD, LIMB, HUNT, HUNT_RETRY } = await import('../src/jobs/places/park.js');
+  const { applyDusk } = await import('../src/render/dusk.js');
+  const low = { water: { quality: { name: 'low' } } };
+  const dapple = (scene) => scene.children.find((o) => o.name === 'parkDapple');
+  const verts = (mesh) => { const p = mesh.geometry.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getZ(i)]); };
+  const meshCount = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const triCount = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; }); return n; };
+  const segDist = (px, pz, [x1, z1, x2, z2]) => {
+    const dx = x2 - x1, dz = z2 - z1;
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(px - (x1 + t * dx), pz - (z1 + t * dz));
+  };
+
+  it('adds exactly one mesh: noCast, flat, additive, and no collider or perch', () => {
+    const { scene, area } = built();
+    const bare = built(low);
+    expect(meshCount(scene) - meshCount(bare.scene)).toBe(1);
+    const m = dapple(scene);
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(m.material.blending).toBe(THREE.AdditiveBlending);
+    m.geometry.computeBoundingBox();
+    expect(m.geometry.boundingBox.max.y).toBeLessThan(0.05);
+    expect(area.colliders).toEqual(bare.area.colliders);
+    expect(area.perches).toEqual(bare.area.perches);
+    expect(triCount(scene) - triCount(bare.scene)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
+  });
+
+  it('shades the ten widest crowns, the oak with the golden mouse limb among them', () => {
+    const { scene } = built();
+    const trees = dappleTrees(scene);
+    expect(trees).toHaveLength(DAPPLE.trees);
+    expect(trees.some((t) => t.x === 4.5 && t.z === 27.3)).toBe(true);
+    expect(dappleSpots(trees).some((s) => Math.hypot(s.x - 4.5, s.z - 27.3) < 12)).toBe(true);
+  });
+
+  it('lies in each crown shadow (away from the sun), small, soft, varied and faint', () => {
+    const { scene } = built();
+    expect(DAPPLE_SHADOW.x).toBeCloseTo(-SUN_POSITION[0] / SUN_POSITION[1], 6);
+    expect(DAPPLE_SHADOW.z).toBeCloseTo(-SUN_POSITION[2] / SUN_POSITION[1], 6);
+    let total = 0;
+    for (const t of dappleTrees(scene)) {
+      const { cx, cz, ux, uz, along, across } = crownShadow(t);
+      const own = dappleSpots([t]);
+      total += own.length;
+      expect(own.length).toBeLessThanOrEqual(20);
+      for (const s of own) {
+        const u = (s.x - cx) * ux + (s.z - cz) * uz, v = -(s.x - cx) * uz + (s.z - cz) * ux;
+        expect((u / along) ** 2 + (v / across) ** 2).toBeLessThanOrEqual(0.64 + 1e-9);
+        expect((s.x - t.x) * DAPPLE_SHADOW.x + (s.z - t.z) * DAPPLE_SHADOW.z).toBeGreaterThan(0); // the far side of the trunk from the sun
+        expect(s.hx).toBeLessThanOrEqual(DAPPLE_SIZE.max);
+        expect(s.hx).toBeGreaterThanOrEqual(DAPPLE_SIZE.min);
+      }
+    }
+    expect(total).toBeGreaterThanOrEqual(8 * DAPPLE.trees);
+    const sizes = dappleSpots(dappleTrees(scene)).map((s) => s.hx);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeGreaterThan(0.15);
+    const c = dapple(scene).geometry.attributes.color; // every vertex well under the sunlit grass
+    let peak = 0;
+    for (let i = 0; i < c.count; i++) peak = Math.max(peak, c.getX(i), c.getY(i), c.getZ(i));
+    expect(peak).toBeLessThanOrEqual(0.16);
+    expect(peak).toBeGreaterThan(0.04);
+  });
+
+  it('keeps every quad off the walks, the fountain, the benches, the lamps and the job spots', () => {
+    const { scene } = built();
+    const reach = trailReach(1.5, 'gravel');
+    const jobs = [BENCH, CHILD, LIMB, HUNT_RETRY, ...HUNT];
+    for (const [x, z] of verts(dapple(scene))) {
+      for (const p of PARK_PATHS) expect(segDist(x, z, p)).toBeGreaterThan(reach);
+      expect(Math.hypot(x, z - 20)).toBeGreaterThan(5.3); // the fountain's beds end at 5.04
+      expect(Math.hypot(x + 14, z - 2)).toBeGreaterThan(7.35); // the pond's shore stones
+      for (const [bx, bz] of PARK_BENCHES) expect(Math.hypot(x - bx, z - bz)).toBeGreaterThan(1.1);
+      for (const [lx, lz] of PARK_LAMPS) expect(Math.hypot(x - lx, z - lz)).toBeGreaterThan(0.6);
+      for (const j of jobs) expect(Math.hypot(x - j.x, z - j.z)).toBeGreaterThan(0.45);
+    }
+  });
+
+  it('is the same scatter on every build, drawn from no random stream', () => {
+    const a = Array.from(dapple(built().scene).geometry.attributes.position.array);
+    const spy = vi.spyOn(Math, 'random');
+    const b = Array.from(dapple(built().scene).geometry.attributes.position.array);
+    spy.mockRestore();
+    expect(b).toEqual(a);
+    expect(a.length).toBeGreaterThan(0);
+  });
+
+  it('is absent on the low tier and at dusk', () => {
+    expect(dapple(built(low).scene)).toBeUndefined();
+    const { scene, area } = built();
+    expect(dapple(scene).visible).toBe(true);
+    const sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight();
+    applyDusk({ scene, sun, fill, areaData: area });
+    expect(dapple(scene).visible).toBe(false);
+  });
+
+  it('stands still: no per-frame hook and no animated shader, so reduced motion changes nothing', () => {
+    const { scene } = built();
+    const m = dapple(scene);
+    const before = Array.from(m.geometry.attributes.position.array);
+    expect(m.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
+    expect(m.material.onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+    expect(Array.from(m.geometry.attributes.position.array)).toEqual(before);
   });
 });

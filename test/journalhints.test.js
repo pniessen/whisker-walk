@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync } from 'node:fs';
-import { readSource } from './helpers/readsrc.js';
+import { readSource, readHome } from './helpers/readsrc.js';
 import { loadPageHints } from '../src/journal.js';
 import { MOON_HINTS } from '../src/moonpages.js';
 import { REEF_HINTS } from '../src/reefpages.js';
@@ -36,6 +36,6 @@ describe("the Journal's hints for places that are not loaded", () => {
   });
 
   it('the home screen asks when it draws the Journal', () => {
-    expect(readSource('src/ui/homebase.js')).toMatch(/case 'journal': \{\s*const k = sheets\.kit; if \(!k\) return lateSheetHtml\([^\n]*\); const gold = goldForEdition\(\); k\.loadPageHints\(/);
+    expect(readHome()).toMatch(/case 'journal': \{\s*const k = sheets\.kit; if \(!k\) return lateSheetHtml\([^\n]*\); const gold = goldForEdition\(\); k\.loadPageHints\(/);
   });
 });

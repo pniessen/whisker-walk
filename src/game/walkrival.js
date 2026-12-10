@@ -29,7 +29,7 @@ export { createStripTiles } from '../render/striptiles.js';
 // The rival clan's border and patrol, the mark contest, the border patrol fight and the fight camera (the 3a rival slice, unchanged).
 /** @typedef {import('../types/gamewalkparts.js').WalkArgs} W */
 /** @param {W['active']} active @param {W['areaData']} areaData @param {W['areaId']} areaId @param {W['audio']} audio @param {W['borderFoe']} borderFoe @param {W['borderScars']} borderScars @param {W['cat']} cat @param {W['clanCats']} clanCats @param {W['clanHome']} clanHome @param {W['clanWalkable']} clanWalkable @param {W['ground']} ground @param {W['hud']} hud @param {W['isDen']} isDen @param {W['log']} log @param {W['myBorderIds']} myBorderIds @param {W['myScarKey']} myScarKey @param {W['occluders']} occluders @param {W['onScarsChanged']} onScarsChanged @param {W['ownedMovesNow']} ownedMovesNow @param {W['pace']} pace @param {W['picks']} picks @param {W['pid']} pid @param {W['player']} player @param {W['playerMarks']} playerMarks @param {W['progression']} progression @param {W['reducedMotion']} reducedMotion @param {W['resume']} resume @param {W['roomSeed']} roomSeed @param {W['scene']} scene @param {W['session']} session @param {W['setupPatrolFights']} setupPatrolFights @param {W['soloSeed']} soloSeed @param {W['state']} state @param {W['tier']} tier @param {W['walkStamp']} walkStamp */
-export function setupRival(active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey, occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session, setupPatrolFights, soloSeed, state, tier, walkStamp,) {
+export function setupRival(active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey, occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session, setupPatrolFights, soloSeed, state, tier, walkStamp, /** @type {W['camera']} */ camera,) {
   // The rival's border and its patrol (v21 Stream 3a). Built per walk, like
   // goldMice above; the den has no rival, so everything is a no-op there.
   // Only the LOCAL cat is ever chased: session.cat is passed to update, a
@@ -132,7 +132,7 @@ export function setupRival(active, areaData, areaId, audio, borderFoe, borderSca
   // rival slice above (which holds no progression): its record is its own,
   // and a win scars the patrol warrior, a loss my cat, as at home.
   if (session.rival.foe && session.clanFight === NO_CLAN_FIGHT) {
-    const fights = setupPatrolFights(session, { progression, hud, audio, log, player, onScarsChanged, areaId, areaData, picks, state, roomSeed, soloSeed, resume, walkStamp, pid, cat, active, ground, pace, reducedMotion, clanWalkable, clanCats, NO_CLAN_CATS, myScarKey, ownedMovesNow, catDims });
+    const fights = setupPatrolFights(session, { progression, hud, audio, log, player, onScarsChanged, areaId, areaData, picks, state, roomSeed, soloSeed, resume, walkStamp, pid, cat, active, ground, pace, reducedMotion, clanWalkable, clanCats, NO_CLAN_CATS, myScarKey, ownedMovesNow, catDims, camera });
     borderIntercept = fights.intercept;
     awayBusy = fights.busy;
   }
@@ -188,6 +188,7 @@ export function setupIntruders(active, areaData, areaId, audio, camera, cat, cla
       onFight: () => session.clanFight.startFight(),
       onBackOff: () => session.clanFight.backOff(),
       onMove: (/** @type {string} */ m) => session.clanFight.answer(m),
+      player, camera, // the ?flow=1 trial reads the stick and floats its icon
     }),
     audio, fx: session.fx, hud, log, areaId, walkStamp, playerId: pid,
     playerSpecial: PERSONALITIES[/** @type {keyof typeof PERSONALITIES} */ (cat.userData.breed)]?.special, playerStars: cat.userData.stars,

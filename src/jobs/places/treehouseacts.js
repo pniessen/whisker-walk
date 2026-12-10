@@ -1,8 +1,8 @@
 // =============================================================================
 // PLACE JOBS, THE TREEHOUSE VILLAGE: ACTORS, THE KITE AND THE FINISH SCENE (lazy jobs chunk only). registerTreehouseActs() is called once, from treehouse.js.
 // THE KID (type 'tree-kid'): one child, a person actor with a small routine. At the swings (the painted pair sits out, world/treehousefolk.js, via areaData.jobFlags.kids) she calls, runs a few steps toward
-// the cat, points up at the kite (the wave pose, facing the Crown, eyes on the kite), runs on to the foot of the Bakery's stair and keeps pointing up from there; when the cat takes the kite she climbs to the
-// Bookshop deck, waves from there (in sight from the Crown deck), and trots down ahead of the cat along the way she must take, waiting when she falls behind, to the stair's foot, where she waves the kite home.
+// the cat, points up at the kite (the wave pose, facing the Crown, eyes on the kite), runs on to the foot of the Bakery's stair and keeps pointing up from there; when the cat is up on the branch walk (at the latest when she
+// takes the kite) she climbs to the Bookshop deck, waves from there (in sight from the Crown deck), and once the kite is in her mouth trots down ahead of the cat along the way she must take, waiting when she falls behind, to the stair's foot, where she waves the kite home.
 // THE OWL (types 'tree-owl' and 'tree-ward'): the village's own sleepy owl is DRIVEN, never replaced (world/treehousecritters.js reads areaData.jobFlags.owl: yaw she faces, up 0..1 how alert she looks).
 // This actor is an empty marker in the cast whose update eases those two numbers; the sneak's watcher aims it through a ward (the same split as the Old House's dog). No second owl.
 // THE KITE (step fx 'tree-kite', and the item itself): the real kite item mesh, drawn big, on the Crown deck with a ribbon tail fluttering over the rail; the carry step swaps it for the item.
@@ -14,7 +14,7 @@ import { registerEnding } from '../shared.js';
 import { createPersonActor } from '../actors.js';
 import { buildItemMesh, boxGeo } from '../itemmeshes.js';
 import { THREE } from '../tools.js';
-import { KITE_AT, KID_FOOT, KID_PERCH, ROUTE_DOWN, KID_LEAD, OWL_AT, OWL_REST_YAW, CROWN_Y } from './treehousedata.js';
+import { KITE_AT, KID_FOOT, KID_PERCH, ROUTE_DOWN, KID_LEAD, OWL_AT, OWL_REST_YAW, CROWN_Y, STAIR_TOP } from './treehousedata.js';
 
 const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
 const groundAt = (k, x, z) => (k?.groundY ? k.groundY(x, z) : 0);
@@ -24,20 +24,23 @@ const KITE_LOOK = Object.freeze({ x: KITE_AT.x, y: CROWN_Y + 0.8, z: KITE_AT.z }
 // ---- the kid ----------------------------------------------------------------------------------------------------------------
 const POINT_SECONDS = 2; // she stands out on the way and points before she runs on
 const SHOW_GAP = 4.5; // from the stair's foot she points again this often while the cat is far
+// (clarity, 2026-12-09) once the cat is up the stairs she follows behind as far as the Bookshop deck, so she is there, waving, when the kite is taken (sent up only at the grab, she was still on the way)
+const UP_ON = 2.5; // metres: the cat is up the Bakery's stairs, on the landing or higher
+const UP_SPEED = 3.5; // m/s up to the Bookshop deck, the pace of a cat walking up ahead of her (at 3 she was still on the branch walk when a quick cat took the kite)
 function makeKid(actorCtx, opts, k) {
   const inner = createPersonActor(actorCtx, { kind: 'child', at: opts.at, yaw: opts.yaw ?? 0, scale: opts.scale ?? 1.5, dress: opts.dress });
   const home = { x: opts.at.x, z: opts.at.z }, out = opts.out ?? home;
   let mode = 'idle', timer = 0;
   const foot = opts.foot ?? home;
-  let up = [], leg = 0, lead = [], paused = false;
+  let up = /** @type {{ x: number, z: number }[]} */ ([]), leg = 0, lead = /** @type {{ x: number, z: number }[]} */ ([]), paused = false, sent = false; // sent: the kite is being taken, so she may lead the cat down
   // walks a list of points one after the other; true when the last is reached
-  const legs = (list = up) => {
+  const legs = (list = up, speed = 3) => {
     const p = list[leg];
     if (!p) return true;
-    if (Math.hypot(p.x - g.x, p.z - g.z) < 0.15) { leg += 1; if (list[leg]) inner.walkTo(list[leg], 3); return !list[leg]; }
+    if (Math.hypot(p.x - g.x, p.z - g.z) < 0.15) { leg += 1; if (list[leg]) inner.walkTo(list[leg], speed); return !list[leg]; }
     return false;
   };
-  const startClimb = () => { mode = 'climb'; up = [...ROUTE_DOWN].reverse().slice(1); leg = 0; inner.lookAt(null); inner.walkTo(up[0], 3); };
+  const startClimb = () => { mode = 'climb'; up = [...ROUTE_DOWN].reverse().slice(1); leg = 0; inner.lookAt(null); inner.walkTo(up[0], UP_SPEED); };
   const g = inner.group.position;
   const catAt = () => k?.session?.cat?.position ?? null;
   const point = () => { inner.faceTo(KITE_LOOK); inner.lookAt(KITE_LOOK); inner.call(); };
@@ -53,20 +56,20 @@ function makeKid(actorCtx, opts, k) {
       const r = to?.route;
       timer = 0;
       if (r === 'beckon') { mode = 'out'; inner.walkTo(out, 3); inner.lookAt(catAt()); } // she runs toward the cat
-      else if (r === 'show') { mode = 'show'; timer = 0.6; if (Math.hypot(foot.x - g.x, foot.z - g.z) > 0.3) { mode = 'lead'; inner.walkTo(foot, 3); } } // at the stair's foot, pointing up, over and over
-      else if (r === 'climb' || r === 'greet') { if (!['climb', 'perch', 'lead2', 'greet'].includes(mode)) startClimb(); } // the cat has the kite: up to the first deck on her way down, then ahead of her
+      else if (r === 'show') { if (mode === 'climb' || mode === 'perch') return; mode = 'show'; timer = 0.6; if (Math.hypot(foot.x - g.x, foot.z - g.z) > 0.3) { mode = 'lead'; inner.walkTo(foot, 3); } } // at the stair's foot, pointing up, over and over
+      else if (r === 'climb' || r === 'greet') { sent = true; if (!['climb', 'perch', 'lead2', 'greet'].includes(mode)) startClimb(); } // the cat has the kite: up to the first deck on her way down, then ahead of her
       else { mode = 'idle'; inner.walkTo({ x: to.x, z: to.z }, speed); }
     },
     update(dt) {
       if (mode === 'out' && Math.hypot(out.x - g.x, out.z - g.z) < 0.15) { mode = 'point'; timer = POINT_SECONDS; point(); }
       else if (mode === 'point') { timer -= dt; if (timer <= 0) { mode = 'lead'; inner.lookAt(null); inner.walkTo(foot, 3); } }
       else if (mode === 'lead' && Math.hypot(foot.x - g.x, foot.z - g.z) < 0.15) { mode = 'show'; timer = 0.4; }
-      else if (mode === 'show') { timer -= dt; if (timer <= 0) { timer = SHOW_GAP; point(); } }
-      else if (mode === 'climb') { if (legs()) { mode = 'perch'; timer = 0; } }
+      else if (mode === 'show') { const c = catAt(); if (c && c.y > UP_ON) startClimb(); else { timer -= dt; if (timer <= 0) { timer = SHOW_GAP; point(); } } }
+      else if (mode === 'climb') { if (legs(up, UP_SPEED)) { mode = 'perch'; timer = 0; } }
       else if (mode === 'perch') {
         timer -= dt;
         const c = catAt();
-        if (c && Math.hypot(c.x - g.x, c.z - g.z) < KID_LEAD.far) { mode = 'lead2'; lead = ROUTE_DOWN.slice(1); leg = 0; paused = false; inner.lookAt(null); inner.walkTo(lead[0], 3); }
+        if (sent && c && Math.hypot(c.x - g.x, c.z - g.z) < KID_LEAD.far) { mode = 'lead2'; lead = ROUTE_DOWN.slice(1); leg = 0; paused = false; inner.lookAt(null); inner.walkTo(lead[0], 3); }
         else if (timer <= 0) { timer = 3; const t = c ?? KITE_LOOK; inner.faceTo(t); inner.lookAt({ x: t.x, y: (t.y ?? 0) + 0.3, z: t.z }); inner.call(); } // waving, in sight from the Crown deck
       }
       else if (mode === 'lead2') {
@@ -169,6 +172,27 @@ registerStepFx('tree-kite', {
   },
   update(h, dt) { h.t += dt; h.kite.update(h.t); },
   exit(h) { h.kite.dispose(); },
+});
+
+// The kite to pick up (step fx 'tree-kite-lies', clarity 2026-12-09): the item itself, drawn as big as showcues.js's 'big' draws a lying item, its tail on the deck, leaning back
+// against the rail with its sail turned to the stairs she comes up by, so its orange shows over her back from the camera behind her. In her mouth: its own size (carryfit.js draws it there).
+export const KITE_LIE = Object.freeze({ big: 2.4, lean: -0.3, bob: 0.08, face: STAIR_TOP });
+/** @typedef {{ id: string, mesh?: import('three').Object3D, holder?: unknown, lift?: number }} LyingItem */
+/** @typedef {{ k: { session: { carry?: { items?: { list?: LyingItem[] } } }, reduced?: boolean, groundY?: (x: number, z: number) => number }, id: string, mesh: import('three').Object3D | null, base: number, t: number }} KiteLie */
+registerStepFx('tree-kite-lies', {
+  enter(/** @type {KiteLie['k']} */ k, /** @type {{ item: string }} */ step) { return /** @type {KiteLie} */ ({ k, id: step.item, mesh: null, base: 1, t: 0 }); },
+  update(/** @type {KiteLie} */ f, /** @type {number} */ dt) {
+    f.t += dt;
+    const it = f.k.session.carry?.items?.list?.find?.((/** @type {LyingItem} */ i) => i.id === f.id);
+    if (!it?.mesh) return;
+    if (!f.mesh) { f.mesh = it.mesh; f.base = it.mesh.scale.x; }
+    if (it.holder) { f.mesh.scale.setScalar(f.base); return; }
+    const p = f.mesh.position, lift = it.lift ?? 0;
+    f.mesh.scale.setScalar(f.base * KITE_LIE.big);
+    f.mesh.rotation.set(KITE_LIE.lean, Math.atan2(KITE_LIE.face.x - p.x, KITE_LIE.face.z - p.z), 0, 'YXZ');
+    p.y = groundAt(f.k, p.x, p.z) + lift * KITE_LIE.big + (f.k.reduced ? 0 : KITE_LIE.bob * Math.sin(f.t * 3));
+  },
+  exit(/** @type {KiteLie} */ f) { if (f.mesh) f.mesh.scale.setScalar(f.base); },
 });
 
 // ---- the finish scene -------------------------------------------------------------------------------------------------------

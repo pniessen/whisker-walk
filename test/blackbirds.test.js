@@ -1,7 +1,8 @@
 // The Blackbirds' Tree (src/placestory/park/), played by a bot on a real Park walk: the day gate (one stage a calendar day, and
 // ?nestday=1), each of the six stages by what the bird does and what is saved, the failures that are safe, the guides, and what the
 // save and the words hold.
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { mulberry32 } from '../src/rng.js';
 import * as THREE from 'three';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
@@ -28,7 +29,7 @@ beforeAll(async () => {
   await loadPlaceStory('park', false);
 });
 beforeEach(() => { globalThis.document = fakeDocument(); globalThis.innerWidth = 375; globalThis.innerHeight = 812; });
-afterEach(() => { delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; setNestDayForced(null); });
+afterEach(() => { vi.restoreAllMocks(); delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; setNestDayForced(null); });
 
 const REC = { step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] };
 const atPark = (rec) => walkHarness({ save: (p) => { p.setTutorialFirst('done'); p.setArea('park'); if (rec) p.state.placeStories = { park: { ...REC, ...rec } }; } });
@@ -334,6 +335,9 @@ describe('a walk in the Park', () => {
     b.end();
   });
   it('stage 4: rushing flutters it but never into the pond, and it is never lost', () => {
+    // A flutter goes in a random direction off the walk's seed (Math.random), and rare seeds flutter both fledglings into their bushes
+    // inside the 400 frames, which rightly ends the stage (live.stage null). Pin the seed so this walk is the same every run.
+    vi.spyOn(Math, 'random').mockImplementation(mulberry32(1));
     setNestDayForced(true);
     const h = atPark({ step: 4 });
     const b = bot(h);

@@ -17,6 +17,7 @@ export interface WalkArea {
   puddles: { x: number; z: number; r: number; y?: number }[];
   critterSpawns: { type: string; x: number; z: number }[];
   scenics?: { id: string; x: number; z: number }[];
+  holidaySpots?: import('./holidaydecor.js').Area['holidaySpots'];
   rests?: { x: number; z: number }[];
   strips?: readonly import('./strips.js').Strip[];
   strays?: boolean;
@@ -251,7 +252,7 @@ export type ChatSession = Omit<WalkSession, 'net' | 'strayCats' | 'ghosts' | 're
 };
 
 /** What walkrival.js hands setupPatrolFights (game/walkfight.js). */
-export type PatrolDeps = Pick<WalkArgs, 'progression' | 'hud' | 'audio' | 'log' | 'player' | 'onScarsChanged' | 'areaId' | 'areaData' | 'picks' | 'state' | 'roomSeed' | 'soloSeed' | 'resume' | 'walkStamp' | 'pid' | 'cat' | 'active' | 'ground' | 'pace' | 'reducedMotion' | 'clanWalkable' | 'clanCats' | 'myScarKey' | 'ownedMovesNow'> & {
+export type PatrolDeps = Pick<WalkArgs, 'progression' | 'hud' | 'audio' | 'log' | 'player' | 'onScarsChanged' | 'areaId' | 'areaData' | 'picks' | 'state' | 'roomSeed' | 'soloSeed' | 'resume' | 'walkStamp' | 'pid' | 'cat' | 'active' | 'ground' | 'pace' | 'reducedMotion' | 'clanWalkable' | 'clanCats' | 'myScarKey' | 'ownedMovesNow' | 'camera'> & {
   NO_CLAN_CATS: typeof import('../game/walkconsts.js').NO_CLAN_CATS;
   catDims: typeof import('../cat/model.js').catDims;
 };
@@ -310,7 +311,7 @@ export interface TeardownSession {
   clanFight: { abort(): void }; cat: THREE.Group; scene: THREE.Scene; carry: { items: Disposable };
   fightCam?: Disposable | null; stripTiles?: Disposable; treeFade?: Disposable; story?: Disposable | null; job?: Disposable | null;
   weather: { dispose?(): void }; playerMarks?: Disposable; farm?: Disposable; fair?: Disposable; market?: Disposable; traversal?: Disposable;
-  holidayFinds?: Disposable | null; storyCard?: Disposable | null; wants?: Disposable | null; trial?: Disposable | null; errands?: Disposable | null;
+  holidayFinds?: Disposable | null; cueTakes?: Disposable | null; storyCard?: Disposable | null; wants?: Disposable | null; trial?: Disposable | null; errands?: Disposable | null;
   birthday?: Disposable | null; chatBubbles?: { clear(): void }; chatWheel?: { destroy(): void }; minimap?: Disposable | null;
   fx: Disposable; skyLife: Disposable; duskLawn: Disposable; areaLife: Disposable; water: Disposable; waterDress: Disposable; wind: Disposable;
   grass: Disposable; paws: Disposable; balloons: Disposable; splash: Disposable; fish: Disposable; clouds: Disposable; ambient: Disposable;

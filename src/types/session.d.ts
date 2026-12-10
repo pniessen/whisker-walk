@@ -58,7 +58,7 @@ export interface WalkSession {
   /** The walk's errands (src/errands/index.js, ?jobs=1); race is session.race then. */
   /** The world errands started this walk, as list rows (src/errands/index.js fills it; goals.js goalRows reads it). */
   errandRows?: { id: string; text: string; type: string; target: number; progress: number; done: boolean }[] | null;
-  errands?: { update(dt: number): void; dispose(): void; hop?: { aim(): { x: number; z: number; y?: number } | null } | null } | null;
+  cueTakes?: { update(dt: number): void; dispose(): void } | null; errands?: { update(dt: number, t?: number): void; dispose(): void; hop?: { aim(): { x: number; z: number; y?: number } | null } | null } | null;
   raceDate: string; raceRingShown: number | null;
   minimap?: { show(): void; hide(): void; update(...args: unknown[]): void; mode?: string; setMode?(mode: string): void } | null; minimapShown: boolean | null;
   campMarker?: unknown; postMarkers?: unknown; scenicsVisited: unknown;
