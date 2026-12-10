@@ -336,6 +336,7 @@ html.tv .dr-top { gap: var(--tv-gap); }
 html.tv .dr-top :is(.hb-pill, .hb-points, .hb-menu-btn, .dr-title) { font-size: var(--tv-body) !important; line-height: 1.2; }
 html.tv .dr-top :is(.hb-pill, .hb-points, .hb-menu-btn) { box-sizing: border-box; min-height: calc(64px * var(--tv-s, 1)); display: inline-flex; align-items: center; gap: .4em; padding: 0 calc(26px * var(--tv-s, 1)); }
 html.tv .dr-top .hb-pill.dr-visit { opacity: 1; }
+html.tv .dr .dr-logo { height: calc(72px * var(--tv-s, 1)); margin: 0; }
 html.tv .dr .hb-menu-btn { border-width: 2px; }
 html.tv .dr-strip { gap: var(--tv-gap); margin-top: var(--tv-gap); padding: calc(8px * var(--tv-s, 1)) calc(6px * var(--tv-s, 1)); }
 html.tv .dr .dr-portrait { width: calc(84px * var(--tv-s, 1)); height: calc(84px * var(--tv-s, 1)); border-radius: calc(18px * var(--tv-s, 1)); }

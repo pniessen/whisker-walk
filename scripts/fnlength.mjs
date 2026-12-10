@@ -3,7 +3,8 @@
 //   npm run fnlength              fail if a function over the limit is new or has grown past the baseline
 //   npm run fnlength -- --write   rewrite the baseline from the current tree
 //
-// A function over LIMIT lines (src/world/ scenery builders excluded) is hard to read, test and review (startWalk is one closure of about 2,800 lines).
+// Counted: all of src/ outside src/world/, plus the src/world/ files whose name contains live, life, living or sound
+// (they hold frame-by-frame game logic; the rest of src/world/ builds scenery). A function over LIMIT lines there is hard to read, test and review (startWalk is one closure of about 2,800 lines).
 // The baseline (scripts/fnlength-baseline.json) lists every function over the limit today with its length. A listed
 // function may only shrink; a function not listed may not cross the limit. Lengths are physical lines, first to last.
 // To shorten one: lift a block into a named helper or module (docs/file-splitting.md).
@@ -18,10 +19,16 @@ const defaultRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = 'scripts/fnlength-baseline.json';
 const FUNCS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 
+/** Whether a file under src/ is held to the limit. src/world/ scenery builders grow with every beauty pass by design,
+ *  so they are not counted; the live world code (a file name with live, life, living or sound in it) is. */
+export function isCounted(file) {
+  if (!file.endsWith('.js')) return false;
+  return !file.startsWith('src/world/') || /live|life|living|sound/.test(file.slice(file.lastIndexOf('/') + 1));
+}
+
 function srcFiles(root) {
   const r = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'src'], { cwd: root, encoding: 'utf8' });
-  // src/world/ builds scenery: those builders grow with every beauty pass by design, so they are not counted.
-  return r.stdout.split('\n').filter((f) => f.endsWith('.js') && !f.startsWith('src/world/'));
+  return r.stdout.split('\n').filter(isCounted);
 }
 
 /** A readable name for a function node from what it hangs off (declaration, variable, property, call argument). */

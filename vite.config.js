@@ -143,10 +143,18 @@ export function buildStamp(now = new Date()) {
   return `${sha} · ${now.toISOString().slice(0, 10)}`;
 }
 
+// "The Dad Show" signs (src/world/dadshow.js): on unless features/editions.json turns the `dadShowSigns` line off for the edition built.
+export function dadShowSigns(mode) {
+  const { entries } = JSON.parse(readFileSync(new URL('./features/editions.json', import.meta.url), 'utf8'));
+  const status = entries.find((e) => e.id === 'dadShowSigns').status;
+  const editions = mode === IOS_MODE ? ['ios'] : isBoard(mode) || isFamily(mode) ? [...(isBoard(mode) ? ['board'] : []), ...(isFamily(mode) ? ['family'] : [])] : ['web'];
+  return editions.every((e) => status[e] === 'on');
+}
+
 // GitHub Pages serves the app from /whisker-walk/, so production builds need
 // that base path; dev stays at / so localhost play is unaffected.
 export default defineConfig(({ command, mode }) => ({
-  define: { __BUILD_STAMP__: JSON.stringify(buildStamp()), __PRIVATE_FAMILY__: JSON.stringify(isFamily(mode)), __BOARD__: JSON.stringify(isBoard(mode)) },
+  define: { __BUILD_STAMP__: JSON.stringify(buildStamp()), __PRIVATE_FAMILY__: JSON.stringify(isFamily(mode)), __BOARD__: JSON.stringify(isBoard(mode)), __DAD_SHOW_SIGNS__: JSON.stringify(dadShowSigns(mode)) },
   base: mode === IOS_MODE || isFamily(mode) || isBoard(mode) ? './' : command === 'build' ? '/whisker-walk/' : '/',
   // The manifest is how scripts/buildjson.mjs and the tests tell start-up from places.
   build: {
