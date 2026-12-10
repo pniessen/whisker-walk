@@ -4,6 +4,7 @@ import { litMaterial } from '../render/materials.js';
 import { createWater } from '../render/water.js';
 import { SURE_CLAWS_ID } from '../climbing.js';
 import { dressDocks } from './docksdressing.js';
+import { skateRecord } from '../skateflag.js';
 
 const mat = (color) => litMaterial(color);
 
@@ -578,5 +579,5 @@ export function build(scene, { water = {} } = /** @type {any} */ ({})) {
   // lobster pots, on their own local uuid stream and adding no record. Last,
   // so its meshes are the scene's last children. See world/docksdressing.js.
   dressDocks(scene, area, { reducedMotion: water.reducedMotion ?? false, quality: water.quality });
-  return area;
+  return skateRecord('docks', area); // ?skate=1: the found boards
 }
