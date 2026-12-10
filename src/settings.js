@@ -2,6 +2,7 @@ import { DEFAULT_ZOOM_STEP, MAX_ZOOM_STEP } from './camzoom.js';
 import { note } from './diagnostics.js';
 import { isPlainObject } from './plainobject.js';
 import { pageStartsQuiet } from './devquiet.js';
+import { HOLIDAY_IDS } from './holidays.js';
 
 const KEY = 'whisker-walk-settings';
 
@@ -57,7 +58,7 @@ const DEFAULTS = {
   crashUpload: true,
 };
 
-const HOLIDAY_DECOR = ['auto', 'christmas', 'hanukkah', 'off'];
+export const HOLIDAY_DECOR = ['auto', ...HOLIDAY_IDS.filter((id) => id !== 'winter'), 'off']; // follows the listed ids
 const MAP_STYLES = ['diorama', 'board'];
 const MAP_LOCKS = ['all', 'next', 'hidden'];
 
