@@ -43,17 +43,24 @@ const LIFT = 0.006;
 // The trunk's half-width and half-height at x: wide at the butt, slimmer at the crown.
 const T_X0 = -24.6;
 const T_X1 = 2.7;
+/** @param {number} x */
 const rxAt = (x) => 1.25 - 0.35 * ((x - T_X0) / (T_X1 - T_X0));
+/** @param {number} x */
 const ryAt = (x) => 0.9 - 0.25 * ((x - T_X0) / (T_X1 - T_X0));
 // The trunk's axis: its top is the deck's height on the deck's own run (the first metre of the butt lies lower, under the rock).
+/** @param {number} x */
 const topAt = (x) => logY(Math.max(x, LOG.x0 - 1.5));
+/** @param {number} x */
 const axisY = (x) => topAt(x) - ryAt(x);
 
 const SIDES = 10;
+/** @param {THREE.BufferGeometry} g */
 const smooth = (g) => { g.deleteAttribute('uv'); g.computeVertexNormals(); return g; };
+/** @param {THREE.BufferGeometry} g */
 const toFlat = (g) => (g.index ? g.toNonIndexed() : g);
 
 // A coloured, non-indexed tube along `pts` ([x, y, z]), radius `rad(t)`, from fn(t, a) colour.
+/** @param {number[][]} pts @param {(t: number) => number} rad @param {number} sides @param {(t: number, a: number) => THREE.Color} colour */
 function tube(pts, rad, sides, colour, { capEnd = /** @type {THREE.Color | null} */ (null) } = {}) {
   const rings = pts.length;
   const pos = [];
@@ -143,6 +150,7 @@ function trunkGeometry() {
 }
 
 // The bark ridge down each side: a rounded rib 0.3 m across, its top 0.35 over the deck (the lip).
+/** @param {number} side */
 function ridgeGeometry(side) {
   const z = LOG.z + side * ((LOG.width + LOG.rail) / 2);
   const pts = [];
@@ -151,6 +159,7 @@ function ridgeGeometry(side) {
 }
 
 // A broken branch: from the trunk's skin at (x, angle a), out and up.
+/** @param {number} x @param {number} a @param {number} len @param {number} rad @param {number} rise */
 function stubGeometry(x, a, len, rad, rise) {
   const rx = rxAt(x);
   const ry = ryAt(x);
@@ -222,17 +231,21 @@ export function fallenPineMesh() {
 }
 
 // The Highlands' floor, the hollow and the pit: one flat, unshadowed mesh.
+/** @param {{ y: (x: number, z: number) => number }} ground */
 export function highlandsFloorMesh(ground) {
-  const pos = [];
-  const col = [];
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
+  /** @param {number[]} a @param {number[]} b @param {number[]} c2 @param {THREE.Color} ca @param {THREE.Color} cb @param {THREE.Color} cc */
   const tri = (a, b, c2, ca, cb, cc) => {
-    for (const [p, q] of [[a, ca], [b, cb], [c2, cc]]) { pos.push(p[0], p[1], p[2]); col.push(q.r, q.g, q.b); }
+    for (const [p, q] of /** @type {[number[], THREE.Color][]} */ ([[a, ca], [b, cb], [c2, cc]])) { pos.push(p[0], p[1], p[2]); col.push(q.r, q.g, q.b); }
   };
+  /** @param {number} x0 @param {number} z0 @param {number} x1 @param {number} z1 @param {number} y @param {THREE.Color[]} cs */
   const quadUp = (x0, z0, x1, z1, y, cs) => {
     // wound to face up (+y)
     tri([x0, y, z0], [x0, y, z1], [x1, y, z1], cs[0], cs[3], cs[2]);
     tri([x0, y, z0], [x1, y, z1], [x1, y, z0], cs[0], cs[2], cs[1]);
   };
+  /** @param {number} x @param {number} z @param {THREE.Color} out */
   const cellColour = (x, z, out) => {
     const n = noise3(x / 2.6, 0, z / 2.6, SEED + 31);
     const m = noise3(x / 1.3 + 9, 0, z / 1.3, SEED + 32);
@@ -242,7 +255,9 @@ export function highlandsFloorMesh(ground) {
   };
   const Y = WEST_TOP + LIFT;
   const H = HIGHLANDS.hollow;
+  /** @param {number} x @param {number} z */
   const rimDist = (x, z) => Math.hypot(x - H.x, z - H.z);
+  /** @param {number} x @param {number} z */
   const logDist = (x, z) => Math.abs(z - LOG.z) < 1.9 && x > LOG.x0 - 4.4 && x < -17;
   // 2.2 m cells over every part of the Highlands (the whole cell on the rock top, off the log, off the hollow)
   const CELL = 2.2;
@@ -261,6 +276,7 @@ export function highlandsFloorMesh(ground) {
   for (let k = 0; k < segs; k++) {
     const a0 = (k / segs) * Math.PI * 2;
     const a1 = ((k + 1) / segs) * Math.PI * 2;
+    /** @param {number} a */
     const wob = (a) => H.r * (1 + 0.12 * (noise3(Math.cos(a) * 2, 0, Math.sin(a) * 2, SEED + 41) - 0.5));
     const p0 = [H.x + Math.cos(a0) * wob(a0), Y + 0.004, H.z + Math.sin(a0) * wob(a0)];
     const p1 = [H.x + Math.cos(a1) * wob(a1), Y + 0.004, H.z + Math.sin(a1) * wob(a1)];
@@ -353,6 +369,7 @@ export function highlandsColliders() {
 }
 
 // Added to the Gorge's scene: the fallen pine and the Highlands' floor.
+/** @param {THREE.Object3D} scene @param {{ colliders: { x: number, z: number, r: number }[], ground: { y: (x: number, z: number) => number } }} opts */
 export function addHighlands(scene, { colliders, ground }) {
   scene.add(withLocalUuids('gorge-uuids-fallen-pine', fallenPineMesh));
   scene.add(withLocalUuids('gorge-uuids-highlands-floor', () => highlandsFloorMesh(ground)));

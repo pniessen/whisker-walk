@@ -2,6 +2,13 @@
  "_doc": "See docs/htmlsink-check.md. Each group: file, why (required), items {\"enclosingFunction::expression\": exactCount}. rhs entries use \"fn::sink=expression\".",
  "groups": [
   {
+   "file": "src/ui/flowfightui.js",
+   "why": "fightScore (fightui.js) is constant markup: the two fixed words 'You' and 'It', the fixed paw SVGs, and counts clamped to 0..2 by count(); no player text reaches it. Checked 2026-12-08.",
+   "items": {
+    "renderFlowHtml::fightScore(wins, losses)": 1
+   }
+  },
+  {
    "file": "src/coop/cards.js",
    "why": "Parameter documented as already-escaped HTML. Callers in src pass only glyphify(...) output (coop/index.js, coop/lines.js) or renderNewsHtml(...) (main.js); checked 2026-11-29.",
    "items": {
