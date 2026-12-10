@@ -41,8 +41,11 @@ export function shownLocks(/** @type {Model} */ model, locks = 'all', x = 0, z =
   return new Set((locks === 'hidden' ? shut.filter((s) => Math.hypot(s.x - x, s.z - z) <= LOCK_NEAR) : shut).map((s) => s.id));
 }
 
-/** A key for the shut places drawn now, so the controller redraws only when it changes. */
-export const locksSig = (/** @type {Model} */ model, locks = 'all', x = 0, z = 0) => [...shownLocks(model, locks, x, z)].join();
+const drawn = /** @type {WeakMap<ParentNode, string>} */ (new WeakMap()); // the shut places a map's flags were last drawn with
+const sigOf = (/** @type {Set<string>} */ shown) => [...shown].join();
+
+/** ?maplocks=hidden: has the cat's walking changed which shut places show since these flags were drawn? */
+export const locksMoved = (/** @type {ParentNode} */ stopsEl, /** @type {Model} */ model, /** @type {{ x: number, z: number }} */ at) => sigOf(shownLocks(model, 'hidden', at.x, at.z)) !== drawn.get(stopsEl);
 
 /**
  * A place's flag in a look: 'all' is today's; 'next' names only the next shut place (the others show "Locked"; their label keeps the
@@ -53,14 +56,18 @@ export function lockedStopHtml(/** @type {Model['stops'][number]} */ s, locks = 
   return stopHtml(s, !s.open && locks === 'next' && !s.upNext ? phrase('wwm.locked') : s.name);
 }
 
-/** Every place's flag for the cat at (x, z): the html, the key for it, and the places whose gates are drawn (null: all of them). */
-export function stopsHtml(/** @type {Model} */ model, locks = 'all', x = 0, z = 0) {
-  const shown = shownLocks(model, locks, x, z);
-  return { html: model.stops.map((s) => lockedStopHtml(s, locks, shown)).join(''), sig: [...shown].join(), gates: locks === 'hidden' ? shown : null };
+/** Draw the flags again in a trial look, for the cat at `at`; hidden also leaves out the gates of far shut places. */
+function lockFlags(/** @type {Element} */ stopsEl, /** @type {Model} */ model, /** @type {string} */ locks, /** @type {{ x: number, z: number }} */ at, /** @type {{ showGatesOf(ids: Set<string>): void } | null} */ scene) {
+  const shown = shownLocks(model, locks, at.x, at.z);
+  const flagsHtml = model.stops.map((s) => lockedStopHtml(s, locks, shown)).join('');
+  stopsEl.innerHTML = flagsHtml;
+  drawn.set(stopsEl, sigOf(shown));
+  if (locks === 'hidden') scene?.showGatesOf(shown);
 }
 
 /** Put what is known now on the flags already drawn (in place, so the focus stays where it is). */
-export function dressStops(/** @type {ParentNode} */ stopsEl, /** @type {Model} */ model, /** @type {State} */ state, catalog = CATALOG) {
+export function dressStops(/** @type {Element} */ stopsEl, /** @type {Model} */ model, /** @type {State} */ state, catalog = CATALOG, locks = 'all', at = { x: 0, z: 0 }, scene = /** @type {Parameters<typeof lockFlags>[4]} */ (null)) {
+  if (locks === 'next' || locks === 'hidden') lockFlags(stopsEl, model, locks, at, scene);
   for (const b of /** @type {NodeListOf<HTMLElement>} */ (stopsEl.querySelectorAll('[data-wwm-stop]'))) {
     const s = model.stops.find((/** @type {Model['stops'][number]} */ x) => x.id === b.getAttribute('data-wwm-stop'));
     if (!s) continue;

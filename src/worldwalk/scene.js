@@ -170,7 +170,6 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     scene.add(group);
     return { group, left, right, mat: null, t: 0 };
   };
-  let gateOnly = /** @type {Set<string> | null} */ (null); // the places whose gates are drawn (null: every one)
   /** A gate starts to open: its own material, to fade. @param {{ group: Group, left: Group, right: Group, mat: MeshLambertMaterial | null, t: number }} g */
   const openGate = (g) => {
     g.mat = gateMat.clone(); g.mat.transparent = true;
@@ -223,8 +222,8 @@ export function createWorldScene({ reduced = false, createRenderer = () => new W
     get catObject() { return cat; },
     /** The landmarks' moving parts by id ('fair:wheel', 'docks:boat' ...): each turns about its own position. */
     get parts() { return movers; },
-    /** Draw only the gates of these places (null: all, today's); the ?maplocks=hidden trial. */
-    showGatesOf(/** @type {Set<string> | null} */ ids) { gateOnly = ids; for (const [id, g] of gates) g.group.visible = !gateOnly || gateOnly.has(id.replace('#gate', '')); },
+    /** Draw only the gates of these places; the ?maplocks=hidden trial. */
+    showGatesOf(/** @type {Set<string>} */ ids) { for (const [id, g] of gates) g.group.visible = ids.has(id.replace('#gate', '')); },
     /** How many gates are playing their opening now. */
     get opening() { return opening.length; },
     /** Is the gold "where next" gem on the map? */

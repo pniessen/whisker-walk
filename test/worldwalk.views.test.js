@@ -11,7 +11,7 @@ import { createWalkMap } from '../src/worldwalk/index.js';
 import { escapeHtml } from '../src/escapehtml.js';
 import { LINES } from '../src/worldwalk/words.js';
 import { phrase } from '../src/clanphrases.js';
-import { walkMapOn, walkMapLocks, createWalkMapDoor } from '../src/ui/walkmaphook.js';
+import { walkMapOn, walkMapLocks, walkMapListFirst, createWalkMapDoor } from '../src/ui/walkmaphook.js';
 import { memoryStorage } from '../src/safestorage.js';
 import { createSettings } from '../src/settings.js';
 import { withOffWords, bannedLeaks } from './helpers/offwords.js';
@@ -272,5 +272,35 @@ describe('the locked-place look trial (?maplocks=)', () => {
     const e = JSON.parse(readFileSync('features/editions.json', 'utf8'));
     const line = e.entries.find((f) => f.id === 'map-locks');
     expect(line.switches).toEqual(['?maplocks']);
+  });
+});
+
+describe('list-first trial (?maplist=first)', () => {
+  it('reads only the address, and only "first"', () => {
+    expect(walkMapListFirst('')).toBe(false);
+    expect(walkMapListFirst('?maplist=first')).toBe(true);
+    expect(walkMapListFirst('?map=new&maplist=first')).toBe(true);
+    expect(walkMapListFirst('?maplist=no')).toBe(false);
+  });
+  it('off: the list is today\'s, byte for byte', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    expect(listHtml(m, { first: false })).toBe(listHtml(m));
+    expect(listHtml(m)).not.toContain('wwm-lastplace');
+  });
+  it('on: today\'s place is the first row and a big button goes straight back to it, through the same Go button', () => {
+    const m = walkMapModel(fresh(), CATALOG);
+    const html = listHtml(m, { first: true });
+    expect(html).toMatch(/class="wwm-lastplace" data-dr-place="park"/);
+    expect(html).toContain(phrase('wwm.lastplace'));
+    expect(html.indexOf('wwm-row here')).toBeLessThan(html.indexOf('wwm-row"'));
+    expect((html.match(/<li>/g) ?? []).length).toBe(m.stops.length);
+  });
+  it('the bar calls the list button Map while the list is up, in the trial only', () => {
+    expect(barHtml({ listOpen: true, hasScene: true, listFirst: true })).toContain(phrase('wwm.map'));
+    expect(barHtml({ listOpen: true, hasScene: true })).toContain(phrase('wwm.list'));
+    expect(barHtml({ listOpen: false, hasScene: true, listFirst: true })).toContain(phrase('wwm.list'));
+  });
+  it('the sheet opens on the list once, when the trial is on', () => {
+    expect(readFileSync('src/worldwalk/index.js', 'utf8')).toMatch(/if \(listFirst && !firstShown\) \{ firstShown = true; setList\(true\); \}/);
   });
 });
