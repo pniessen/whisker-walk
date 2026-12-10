@@ -39,6 +39,7 @@ import { withLocalUuids } from './localuuids.js';
 import { hash01 } from './warehouselook.js';
 import { downwind } from './roofsplan.js';
 
+/** @typedef {{ x: number, y: number, z: number }} Pos3 */ /** @typedef {Pos3 & { s: number, a: number }} Puff */ /** @typedef {{ y: number, scale: number, opacity: number, drift: number }} Ring */
 const TAU = Math.PI * 2;
 const [WX, WZ] = downwind(); // the wind is frozen: read once
 
@@ -48,7 +49,7 @@ export const WASH = Object.freeze({ amp: 0.3, rest: 0.12, flutter: 1.9, gust: 0.
 
 // Patch the cloth material so its vertices sway by their aSway. Returns the
 // uniforms, kept on material.userData.wash for the life (and the tests) to find.
-export function makeWashMaterial(material) {
+export function makeWashMaterial(/** @type {THREE.Material} */ material) {
   const uniforms = {
     uWashT: { value: 0 },
     uWashAmp: { value: WASH.amp },
@@ -76,7 +77,7 @@ uniform float uWashRest;`)
 
 // The horizontal normal of a line running along (dx, dz), on its downwind
 // side: [nx, nz], unit.
-export function downwindSide(dx, dz) {
+export function downwindSide(/** @type {number} */ dx, /** @type {number} */ dz) {
   const l = Math.hypot(dx, dz) || 1;
   const [nx, nz] = [-dz / l, dx / l];
   return nx * WX + nz * WZ >= 0 ? [nx, nz] : [-nx, -nz];
@@ -85,7 +86,7 @@ export function downwindSide(dx, dz) {
 // Adds `aSway` to a (non-indexed or indexed) geometry: (nx * depth, nz *
 // depth, phase), depth = max(0, lineY - y). `nx = nz = 0` gives a piece that
 // never moves (the bicycle's tyres in the same bucket).
-export function swayAttribute(geometry, { lineY, nx, nz, phase }) {
+/** @param {THREE.BufferGeometry} geometry @param {{ lineY: number, nx: number, nz: number, phase: number }} line */ export function swayAttribute(geometry, { lineY, nx, nz, phase }) {
   const p = geometry.attributes.position;
   const a = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
@@ -101,7 +102,7 @@ export function swayAttribute(geometry, { lineY, nx, nz, phase }) {
 // The shader's offset on the CPU. `sway` is one vertex's aSway as { x, z,
 // phase } (its first, second and third component); `out` gets the offset
 // { x, y, z } at walk second `t` with amplitude `amp`.
-export function washSwayAt(sway, t, amp, out = {}) {
+/** @param {{ x: number, z: number, phase: number }} sway @param {number} t @param {number} amp */ export function washSwayAt(sway, t, amp, out = /** @type {Pos3} */ ({})) {
   const k = WASH.rest + amp * (0.5 + 0.5 * Math.sin(WASH.flutter * t + sway.phase)) * (0.7 + 0.3 * Math.sin(WASH.gust * t));
   const depth = Math.hypot(sway.x, sway.z);
   out.x = sway.x * k;
@@ -121,7 +122,7 @@ const SPACING = 0.4; // of the gap between two puffs: how far each is shifted of
 const SHAPE = Object.freeze({ x: Object.freeze([0.85, 1.15]), y: Object.freeze([0.75, 0.95]), z: Object.freeze([0.85, 1.15]) });
 const SALT = Object.freeze({ curl: 71, spacing: 73, turn: 79, squash: 89 });
 
-const ramp = (u) => {
+const ramp = (/** @type {number} */ u) => {
   const k = u <= 0 ? 0 : u >= 1 ? 1 : u;
   return k * k * (3 - 2 * k);
 };
@@ -134,7 +135,7 @@ const ramp = (u) => {
 // unevenly (each shifted off the even spacing by its own hash), so the column
 // is no string of beads. Pure: the same column at the same time on every
 // device.
-export function puffAt(pot, i, t, out = {}) {
+/** @param {Pos3} pot @param {number} i @param {number} t */ export function puffAt(pot, i, t, out = /** @type {Puff} */ ({})) {
   const phase = (i + SPACING * hash01(pot.x + i, pot.z, SALT.spacing)) / SMOKE.perPot;
   const f = (((t / SMOKE.life + phase) % 1) + 1) % 1;
   const age = f * SMOKE.life;
@@ -150,8 +151,8 @@ export function puffAt(pot, i, t, out = {}) {
 
 // Puff `i` of `pot`'s fixed shape, as a column-major 3x3 (its turn times its
 // squash) into `out` (9 numbers) from `o`. Pure.
-export function puffShape(pot, i, out = new Float32Array(9), o = 0) {
-  const h = (salt, k) => hash01(pot.x + i + 0.37 * k, pot.z - k, salt);
+/** @param {Pos3} pot @param {number} i */ export function puffShape(pot, i,out = new Float32Array(9), o = 0) {
+  const h = (/** @type {number} */ salt, /** @type {number} */ k) => hash01(pot.x + i + 0.37 * k, pot.z - k, salt);
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(h(SALT.turn, 0) * TAU, h(SALT.turn, 1) * TAU, h(SALT.turn, 2) * TAU));
   const sq = [SHAPE.x, SHAPE.y, SHAPE.z].map(([lo, hi], k) => lo + (hi - lo) * h(SALT.squash, k));
   const e = m.elements;
@@ -183,7 +184,7 @@ diffuseColor.a *= vFade * smoothstep(0.1, 0.8, abs(dot(normalize(vNormal), norma
 // The smoke over `pots` ([{ x, y, z }]): one InstancedMesh (roofsSmoke) of
 // SMOKE.perPot puffs each, an icosahedron (20 triangles) with smooth normals.
 // update(t) takes walk seconds and allocates nothing.
-export function createRoofsSmoke(scene, pots, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+/** @param {THREE.Scene} scene @param {readonly unknown[]} pots each one a Pos3 (marketlife.js hands its chimneys as unknown[]) */ export function createRoofsSmoke(scene, pots,/** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const count = pots.length * SMOKE.perPot;
   const fade = new Float32Array(count);
   const mesh = withLocalUuids('roofs-smoke', () => {
@@ -202,16 +203,16 @@ export function createRoofsSmoke(scene, pots, /** @type {{ reducedMotion?: boole
   });
   const shapes = new Float32Array(count * 9);
   let n = 0;
-  for (const pot of pots) for (let i = 0; i < SMOKE.perPot; i++, n++) puffShape(pot, i, shapes, n * 9);
+  for (const pot of /** @type {readonly Pos3[]} */ (pots)) for (let i = 0; i < SMOKE.perPot; i++, n++) puffShape(pot, i, shapes, n * 9);
   const speed = reducedMotion ? 0.5 : 1;
   const at = { x: 0, y: 0, z: 0, s: 0, a: 0 };
   const e = mesh.instanceMatrix.array;
   const aFade = mesh.geometry.attributes.aFade;
 
-  function update(t) {
+  function update(/** @type {number} */ t) {
     const tt = t * speed;
     let k = 0;
-    for (const pot of pots) {
+    for (const pot of /** @type {readonly Pos3[]} */ (pots)) {
       for (let i = 0; i < SMOKE.perPot; i++, k++) {
         puffAt(pot, i, tt, at);
         // its shape times its size, and its place, straight into the matrix (column-major)
@@ -258,7 +259,7 @@ export const RING_TILT = (35 * Math.PI) / 180;
 // pot, its scale, its opacity and how far downwind it has gone. Eased out (it
 // leaves the pot briskly and slows); y, scale and drift only grow, the
 // opacity only falls, and it stays visible most of the way. Pure.
-export function ringAt(u, out = {}) {
+/** @param {number} u */ export function ringAt(u, out = /** @type {Ring} */ ({})) {
   const k = u <= 0 ? 0 : u >= 1 ? 1 : u;
   const e = 1 - (1 - k) * (1 - k);
   out.y = RING.rise * e;
@@ -275,7 +276,7 @@ export function ringAt(u, out = {}) {
 // the puff) tilted RING_TILT toward it, turned about the up axis to face it,
 // so the camera sees the hole; update(dt) takes the frame's seconds and
 // allocates nothing.
-export function createSmokeRing(scene, pot, /** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
+/** @param {THREE.Scene} scene @param {Pos3} pot */ export function createSmokeRing(scene, pot,/** @type {{ reducedMotion?: boolean }} */ { reducedMotion = false } = {}) {
   const mesh = withLocalUuids('roofs-ring', () => {
     const m = new THREE.Mesh(
       new THREE.TorusGeometry(0.16, 0.045, 8, 20),
@@ -318,7 +319,7 @@ export function createSmokeRing(scene, pot, /** @type {{ reducedMotion?: boolean
       mesh.visible = true;
       place();
     },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (age < 0) return;
       age += dt;
       if (age >= time) {

@@ -5,6 +5,7 @@
 // (borderIntercept, awayBusy) come back as functions the walk keeps calling.
 
 import { PERSONALITIES } from '../cat/brain.js';
+import { ownRole } from '../customcats.js';
 import { setCatScars } from '../cat/scarmesh.js';
 import { isTrespassing } from '../rivalclans.js';
 import { isWalkableAt } from '../player.js';
@@ -49,7 +50,7 @@ export function setupPatrolFights(session, /** @type {import('../types/gamewalkp
     session.awayFights = awayLedger;
     // One pill and one sheet for both fights: only one is ever up.
     const fightUi = createFightUiFor(/** @type {HTMLElement} */ (document.getElementById('hud')), {
-      player, camera,
+      player, camera, buttons: session.fightButtons,
       onFight: () => session.clanFight.startFight(),
       onBackOff: () => session.clanFight.backOff(),
       onMove: (/** @type {string} */ m) => session.clanFight.answer(m),
@@ -58,7 +59,7 @@ export function setupPatrolFights(session, /** @type {import('../types/gamewalkp
       ui: fightUi,
       audio, fx: session.fx, hud, log, areaId, walkStamp, playerId: pid,
       playerSpecial: PERSONALITIES[/** @type {keyof typeof PERSONALITIES} */ (cat.userData.breed)]?.special, playerStars: cat.userData.stars,
-      reducedMotion, isGround: clanWalkable, player, runSpeed: pace, picks,
+      reducedMotion, isGround: clanWalkable, player, runSpeed: pace, picks, playerRank: () => ownRole(progression.state)?.role,
       terrain: ground,
       actions: true, scars: active.breed !== 'hagrid', ownedMoves: ownedMovesNow,
       measureCat: catDims,

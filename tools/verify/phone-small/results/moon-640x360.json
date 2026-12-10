@@ -1,0 +1,1521 @@
+{
+ "start": {
+  "now": {
+   "total": 19.7,
+   "cls": "phone",
+   "card": true,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "Pip on the MoonA little robot name",
+     "x": 138,
+     "y": 93,
+     "w": 364,
+     "h": 90,
+     "share": 14.2
+    },
+    {
+     "tag": "DIV",
+     "text": "A little robot named Pip is asleep",
+     "x": 150,
+     "y": 101,
+     "w": 340,
+     "h": 37,
+     "share": 5.5
+    },
+    {
+     "tag": "DIV",
+     "text": "Wake him, then find two power cell",
+     "x": 150,
+     "y": 141,
+     "w": 340,
+     "h": 34,
+     "share": 5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 100,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 100,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 100,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  },
+  "proposal": {
+   "total": 13.9,
+   "cls": "phone",
+   "card": true,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "Pip on the MoonA little robot name",
+     "x": 164,
+     "y": 124,
+     "w": 312,
+     "h": 62,
+     "share": 8.4
+    },
+    {
+     "tag": "DIV",
+     "text": "Wake him, then find two power cell",
+     "x": 176,
+     "y": 149,
+     "w": 288,
+     "h": 29,
+     "share": 3.6
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV",
+     "text": "A little robot named Pip is asleep",
+     "x": 176,
+     "y": 132,
+     "w": 288,
+     "h": 14,
+     "share": 1.8
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 100,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 100,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 100,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  },
+  "rec": {
+   "total": 9.4,
+   "cls": "phone",
+   "card": true,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "Pip on the MoonA little robot name",
+     "x": 138,
+     "y": 93,
+     "w": 364,
+     "h": 33,
+     "share": 5.2
+    },
+    {
+     "tag": "DIV",
+     "text": "A little robot named Pip is asleep",
+     "x": 150,
+     "y": 99,
+     "w": 340,
+     "h": 17,
+     "share": 2.5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  }
+ },
+ "aftercard": {
+  "now": {
+   "total": 8.8,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "Wake Pip, the little robot asleep ",
+     "x": 112,
+     "y": 64,
+     "w": 332,
+     "h": 23,
+     "share": 3.3
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  },
+  "proposal": {
+   "total": 8.1,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "Wake Pip, the little robot asleep ",
+     "x": 134,
+     "y": 64,
+     "w": 288,
+     "h": 21,
+     "share": 2.6
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  },
+  "rec": {
+   "total": 8.8,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV",
+     "text": "Wake Pip, the little robot asleep ",
+     "x": 112,
+     "y": 64,
+     "w": 332,
+     "h": 23,
+     "share": 3.3
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  }
+ },
+ "finds": {
+  "now": {
+   "total": 8,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.toast",
+     "text": "Spotted a dolphin family  +5 🐾",
+     "x": 200,
+     "y": 123,
+     "w": 240,
+     "h": 24,
+     "share": 2.5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  },
+  "proposal": {
+   "total": 8,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.toast",
+     "text": "Spotted a dolphin family  +5 🐾",
+     "x": 200,
+     "y": 123,
+     "w": 240,
+     "h": 24,
+     "share": 2.5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  },
+  "rec": {
+   "total": 8,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.toast",
+     "text": "Spotted a dolphin family  +5 🐾",
+     "x": 200,
+     "y": 123,
+     "w": 240,
+     "h": 24,
+     "share": 2.5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  }
+ },
+ "skilltoast": {
+  "now": {
+   "total": 8,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.toast",
+     "text": "Quiet Paws: you can sneak up on th",
+     "x": 200,
+     "y": 123,
+     "w": 240,
+     "h": 24,
+     "share": 2.5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  },
+  "proposal": {
+   "total": 8,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.toast",
+     "text": "Quiet Paws: you can sneak up on th",
+     "x": 200,
+     "y": 123,
+     "w": 240,
+     "h": 24,
+     "share": 2.5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  },
+  "rec": {
+   "total": 8,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.toast",
+     "text": "Quiet Paws: you can sneak up on th",
+     "x": 200,
+     "y": 123,
+     "w": 240,
+     "h": 24,
+     "share": 2.5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    }
+   ]
+  }
+ },
+ "skillcard": {
+  "now": {
+   "total": 10.8,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.skill-unlock-inner",
+     "text": "NEW ABILITY UNLOCKED\n      🐾 Quie",
+     "x": 204,
+     "y": 79,
+     "w": 231,
+     "h": 53,
+     "share": 5.3
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.skill-unlock-name",
+     "text": "🐾 Quiet Paws",
+     "x": 218,
+     "y": 86,
+     "w": 203,
+     "h": 20,
+     "share": 1.8
+    },
+    {
+     "tag": "DIV.skill-unlock-effect",
+     "text": "You can sneak up on things now.",
+     "x": 218,
+     "y": 106,
+     "w": 203,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 270,
+     "y": 88,
+     "w": 15,
+     "h": 15,
+     "share": 0.1
+    }
+   ]
+  },
+  "proposal": {
+   "total": 10.2,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.skill-unlock-inner",
+     "text": "NEW ABILITY UNLOCKED\n      🐾 Quie",
+     "x": 215,
+     "y": 79,
+     "w": 209,
+     "h": 52,
+     "share": 4.7
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.skill-unlock-name",
+     "text": "🐾 Quiet Paws",
+     "x": 229,
+     "y": 86,
+     "w": 181,
+     "h": 21,
+     "share": 1.6
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "DIV.skill-unlock-effect",
+     "text": "You can sneak up on things now.",
+     "x": 229,
+     "y": 107,
+     "w": 181,
+     "h": 17,
+     "share": 1.3
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "DIV#hud-area.hud-area",
+     "text": "The Moon",
+     "x": 556,
+     "y": 93,
+     "w": 68,
+     "h": 18,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🦘",
+     "x": 16,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "👃",
+     "x": 60,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "BUTTON.hud-badge",
+     "text": "🐱",
+     "x": 104,
+     "y": 93,
+     "w": 24,
+     "h": 24,
+     "share": 0.3
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 269,
+     "y": 88,
+     "w": 15,
+     "h": 15,
+     "share": 0.1
+    }
+   ]
+  },
+  "rec": {
+   "total": 9.2,
+   "cls": "phone",
+   "card": false,
+   "els": [
+    {
+     "tag": "DIV.skill-unlock-inner",
+     "text": "NEW ABILITY UNLOCKED\n      🐾 Quie",
+     "x": 150,
+     "y": 79,
+     "w": 340,
+     "h": 34,
+     "share": 5
+    },
+    {
+     "tag": "CANVAS.hud-map-disc",
+     "text": "",
+     "x": 552,
+     "y": 16,
+     "w": 72,
+     "h": 72,
+     "share": 2.3
+    },
+    {
+     "tag": "DIV.skill-unlock-effect",
+     "text": "You can sneak up on things now.",
+     "x": 273,
+     "y": 87,
+     "w": 203,
+     "h": 19,
+     "share": 1.7
+    },
+    {
+     "tag": "DIV.hud-points",
+     "text": "🐾 500",
+     "x": 70,
+     "y": 16,
+     "w": 85,
+     "h": 38,
+     "share": 1.4
+    },
+    {
+     "tag": "DIV.skill-unlock-name",
+     "text": "🐾 Quiet Paws",
+     "x": 164,
+     "y": 86,
+     "w": 101,
+     "h": 20,
+     "share": 0.9
+    },
+    {
+     "tag": "BUTTON#hud-sound.hud-sound",
+     "text": "",
+     "x": 163,
+     "y": 17,
+     "w": 35,
+     "h": 35,
+     "share": 0.5
+    },
+    {
+     "tag": "SPAN#hud-points-value",
+     "text": "500",
+     "x": 109,
+     "y": 22,
+     "w": 32,
+     "h": 26,
+     "share": 0.4
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 84,
+     "y": 25,
+     "w": 19,
+     "h": 19,
+     "share": 0.2
+    },
+    {
+     "tag": "SPAN.paw",
+     "text": "🐾",
+     "x": 164,
+     "y": 88,
+     "w": 15,
+     "h": 15,
+     "share": 0.1
+    }
+   ]
+  }
+ }
+}
