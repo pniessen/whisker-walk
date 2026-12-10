@@ -4,13 +4,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../../render/materials.js';
 import { buildCat } from '../../cat/model.js';
-import { catGeometry } from '../../world/treehousecatmesh.js';
+import { restCatGeometry } from '../../cat/restcat.js';
 import { STEPS_X } from './layout.js';
 
 const WOOD = 0x8a6a46, DARKWOOD = 0x5a4030, STONE = 0xa8a294, MOSS = 0x5f8a4a, PALE = 0xf2ead8, BLANKET = 0xd86a3a, PAPER = 0xd9c39a, STRING = 0xa83a34;
 const _c = new THREE.Color();
 // offsets inside a group (the group itself is placed by index.js)
-const FLICK_H = 1.2, TAIL_TIP = new THREE.Vector3(0.1, 0.05, -0.21), LANTERN = Object.freeze(/** @type {const} */ ([0.45, 1.55, -0.9]));
+const FLICK_H = 1.2, LANTERN = Object.freeze(/** @type {const} */ ([0.45, 1.55, -0.9]));
 
 /** One piece: `geo` turned, moved and tinted. */
 function part(/** @type {THREE.BufferGeometry} */ geo, /** @type {number} */ color, at = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1]) {
@@ -56,6 +56,7 @@ export const glint = (/** @type {string} */ name) => mesh(name, [gem(0.13, 0xfff
 // ---- the cats --------------------------------------------------------------------
 const NOTHING = { collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null };
 const SMOKE = { base: 0x8a9098, belly: 0xa6acb4, accent: 0x676d76 };
+const SITTER_TRIS = 1000; // the story's own triangle row is tight (test/dockstory.test.js): each sitter is the cat model at this many
 const OLD_LOOK = { base: 0x9a8a78, belly: 0xd8d2c8, accent: 0x6e6256 };
 
 /** The grey cat of chapter 1, a job-style actor (the walk's own cat model), thin, with a white tail tip. */
@@ -80,13 +81,12 @@ export function greyCat() {
   g.userData.noMerge = true;
   return { group: g, cat, flick };
 }
-/** A cheap sitting cat (about 470 triangles), facing -z. */
+/** A sitting cat: the walk's own cat model in one pose, baked into one mesh (cat/restcat.js), facing -z. `tail` paints the tip of its tail white. */
 function sitter(/** @type {string} */ name, /** @type {{ base: number, belly: number, accent: number }} */ look, tail = false) {
-  const geo = catGeometry(look, 'sit');
+  const geo = restCatGeometry(look, 'sit', { tris: SITTER_TRIS, tip: tail ? 0xffffff : null });
   const m = new THREE.Mesh(geo, litMaterial(0xffffff, { vertexColors: true }));
   m.name = `dockStory:${name}`;
   m.userData.noCast = true;
-  if (tail) { const t = mesh('whitetip', [gem(0.05, 0xffffff)]); t.position.copy(TAIL_TIP); m.add(t); }
   return m;
 }
 export const oldCat = () => sitter('old', OLD_LOOK);

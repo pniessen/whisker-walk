@@ -22,7 +22,7 @@ import { FEST, festOf, festPalette, showAt, recolorBulbs, createFairFest } from 
 describe('fair pass 5', () => {
   // The Fairground's beauty pass 5 (src/fairpals.js): the copied spots agree with the place, the one wind and beat, the beds' blend, and the creatures' pools.
 
-  const STRAY_TRIS = 468; // measured 2026-11-28 (both tail frames)
+  const STRAY_TRIS = 1500; // the stray is the walk's own cat model, baked, at its lighter level (was 468 for the low-poly cat it replaced, 2026-12-10; measured both tail frames)
 
   describe('fair beauty pass 5', () => {
     it('the copied spots are the place\'s', () => {
@@ -62,7 +62,7 @@ describe('fair pass 5', () => {
     describe('the stray is a real 3D cat (2026-11-28)', () => {
       const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
       const make = (o = {}) => { const sc = new THREE.Scene(); const al = createFairAlive({ scene: sc, ...o }); return { sc, al, cat: sc.getObjectByName('fair:stray') }; };
-      it('is one mesh that casts nothing, takes no collider, in the Treehouse cats\' model, with a ginger coat and a pale chest', () => {
+      it('is one mesh that casts nothing, takes no collider, in the walk\'s own cat model, with a ginger coat and a pale chest', () => {
         const { sc, cat } = make();
         expect(cat.isMesh).toBe(true); expect(sc.children.filter((o) => o.name === 'fair:stray').length).toBe(1);
         expect(cat.castShadow).toBe(false); expect(cat.userData.noCast).toBe(true); expect(cat.userData.perch).toBeUndefined(); expect(cat.userData.collider).toBeUndefined();

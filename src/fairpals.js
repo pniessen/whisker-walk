@@ -1,7 +1,7 @@
 // =============================================================================
 // THE FAIRGROUND: BEAUTY PASS 5, LIVING CREATURES AND A WORLD THAT AGREES WITH ITSELF. All pooled THREE.Points (no mesh, no triangle, no caster, no collider, never a perch or a rule), but for the stray's one small mesh:
 //   * PIGEONS AND SPARROWS hop and peck for crumbs by the stalls and fly up (and away, and home again) when she runs by or comes close;
-//   * A STRAY (a ginger cat, one low-poly mesh of the Treehouse cats' model: no caster, no collider) sits and watches the merry-go-round, flicks its tail, and edges off if she comes near;
+//   * A STRAY (a ginger cat, one mesh of the walk's own cat model baked in its pose, cat/restcat.js: no caster, no collider) sits and watches the merry-go-round, flicks its tail, and edges off if she comes near;
 //   * MOTHS flit round the stall bulbs at dusk; LADYBIRDS crawl on the hay bales;
 //   * ARRIVAL: a ticket-bell and a puff of confetti as she walks in under the gate's arch; the big wheel sparkles round its rim as she first comes near;
 //   * ONE WIND (WIND) for the bunting's confetti, steam, lanterns and the balloon; ONE BEAT (the calliope's bar) for the pennants' flutter and the lights' pulse;
@@ -10,7 +10,7 @@
 // =============================================================================
 import * as THREE from 'three'; import { deco } from './cues.js';
 import { FAIR_CLOCK } from './world/fairkit.js';
-import { catGeometry } from './world/treehousecatmesh.js';
+import { restCatGeometry } from './cat/restcat.js';
 import { litMaterial } from './render/materials.js';
 
 // the one wind (it blows towards +x and a little +z, over the fair), and the one beat (the music box's note, 3 to a calliope bar: test/fairlights checks it is TUNE.NOTE)
@@ -68,7 +68,7 @@ export function createFairPals({ scene, reducedMotion = false, scale = 1, makePo
   const mothRgb = deco([0.9, 0.82, 0.55], [0.76, 0.84, 0.95]), wheelRgb = deco([[1.2, 0.7, 0.4], [1.2, 0.95, 0.8]], [[1.2, 1.2, 1.2], [1.2, 0.6, 0.9], [0.6, 0.9, 1.3]]);
   const gy = (x, z) => (ground?.flat === false ? ground.y(x, z) : 0);
   const strayMat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
-  const strayGeo = { still: catGeometry(PALS.stray.look, 'sit'), flick: catGeometry(PALS.stray.look, 'sit', true) };
+  const strayGeo = { still: restCatGeometry(PALS.stray.look, 'sit', { tris: 1500 }), flick: restCatGeometry(PALS.stray.look, 'sit', { tris: 1500, flick: true }) };
   const stray = new THREE.Mesh(strayGeo.still, strayMat); // the one mesh: scenery, never a caster, a collider or a perch
   stray.name = 'fair:stray'; stray.castShadow = false; stray.receiveShadow = true; stray.visible = false;
   Object.assign(stray.userData, { noCast: true, noContactShadow: true, noMerge: true });
