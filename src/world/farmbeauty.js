@@ -1,5 +1,8 @@
 import { box, cyl, ball, sheet, hash01, FARM_COLORS } from './farmparts.js';
 
+/** @typedef {import('three').BufferGeometry[]} Parts */
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Rect */
+/** @typedef {{ x: number, z: number }} Pt */
 // Appletree Farm beauty round (docs/beauty-backlog.md FRM-1 and FRM-3, plus a
 // few story props). Nothing here is a mesh of its own: farmBeautyParts hands
 // back painted geometry that farmparts.crops folds into the existing noCast
@@ -25,7 +28,9 @@ const T = {
 };
 // Where decor stands: [x, z, radius] clear zones.
 const KEEP = Object.freeze([[-15.8, 11, 2.8], [-16, 8, 2.4], [0, -10.4, 2.0]]);
+/** @param {number} x @param {number} z */
 const kept = (x, z) => KEEP.some(([kx, kz, r]) => Math.hypot(x - kx, z - kz) < r);
+/** @param {number} px @param {number} pz @param {number} x1 @param {number} z1 @param {number} x2 @param {number} z2 */
 function distSeg(px, pz, x1, z1, x2, z2) {
   const dx = x2 - x1, dz = z2 - z1;
   const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / (dx * dx + dz * dz)));
@@ -33,6 +38,7 @@ function distSeg(px, pz, x1, z1, x2, z2) {
 }
 
 // A grass tuft: three thin double-sided blades.
+/** @param {Parts} P @param {number} x @param {number} z @param {number} [s] @param {number} [salt] */
 function tuft(P, x, z, s = 1, salt = 0) {
   for (let k = 0; k < 2; k++) {
     const a = hash01(x + k, z, 71 + salt) * Math.PI * 2;
@@ -42,6 +48,7 @@ function tuft(P, x, z, s = 1, salt = 0) {
   }
 }
 // A wildflower: a leaning stem and a small head.
+/** @param {Parts} P @param {number} x @param {number} z @param {number} hex @param {number} [salt] */
 function flower(P, x, z, hex, salt = 0) {
   const h = 0.2 + 0.18 * hash01(x, z, 73 + salt);
   const a = hash01(x, z, 74 + salt) * Math.PI * 2;
@@ -50,6 +57,7 @@ function flower(P, x, z, hex, salt = 0) {
   // the head: a small upturned cone, a cup of petals (about 8 triangles with its stem)
   cyl(P, 0.05 + 0.02 * hash01(x, z, 75 + salt), 0, 0.09, x + lx, h - 0.02, z + lz, hex, { sides: 4, yaw: a });
 }
+/** @param {Parts} P @param {number} cx @param {number} cz @param {number} hex @param {number} [n] @param {number} [spread] @param {number} [salt] */
 function clump(P, cx, cz, hex, n = 3, spread = 0.3, salt = 0) {
   for (let i = 0; i < n; i++) {
     const x = cx + (hash01(cx + i, cz, 76 + salt) - 0.5) * spread * 2;
@@ -59,19 +67,22 @@ function clump(P, cx, cz, hex, n = 3, spread = 0.3, salt = 0) {
   tuft(P, cx, cz + 0.05, 1.1, salt);
 }
 
+/** @param {Parts} P @param {Rect} f @param {readonly number[]} trackSeg */
 function fieldEdge(P, f, trackSeg) {
   const spots = [];
   for (let x = f.minX + 0.6; x < f.maxX; x += 2.4) { spots.push([x, f.maxZ + 0.55 + hash01(x, 1, 80) * 0.6]); spots.push([x + 0.9, f.minZ - 0.7 - hash01(x, 2, 81) * 0.6]); }
   for (let z = f.minZ + 1; z < f.maxZ; z += 2.6) { spots.push([f.minX - 0.6 - hash01(z, 3, 82) * 0.5, z]); spots.push([f.maxX + 0.6 + hash01(z, 4, 83) * 0.5, z + 0.7]); }
   spots.forEach(([x, z], i) => {
     if (hash01(x, z, 84) < 0.45 || kept(x, z)) return;
-    if (distSeg(x, z, ...trackSeg) < 1.6) return;
+    if (distSeg(x, z, trackSeg[0], trackSeg[1], trackSeg[2], trackSeg[3]) < 1.6) return;
     clump(P, x, z, FLOWERS[i % FLOWERS.length], 3, 0.32, i);
   });
 }
 
 // Tufts (and now and then a daisy) at the foot of a rail or wire fence, outside it.
+/** @param {Parts} P @param {Rect} r @param {number[][]} gaps */
 function fenceFoot(P, r, gaps) {
+/** @param {number} x1 @param {number} z1 @param {number} x2 @param {number} z2 @param {number} nx @param {number} nz */
   const run = (x1, z1, x2, z2, nx, nz) => {
     const len = Math.hypot(x2 - x1, z2 - z1), n = Math.floor(len / 3.0);
     for (let i = 0; i <= n; i++) {
@@ -89,6 +100,7 @@ function fenceFoot(P, r, gaps) {
 }
 
 // A scatter of straw: flat little bundles at random yaws.
+/** @param {Parts} P @param {number} cx @param {number} cz @param {number} n @param {number} spread */
 function straw(P, cx, cz, n, spread) {
   for (let i = 0; i < n; i++) {
     const x = cx + (hash01(cx + i, cz, 90) - 0.5) * spread * 2;
@@ -98,6 +110,7 @@ function straw(P, cx, cz, n, spread) {
   }
 }
 
+/** @param {Parts} P */
 function wear(P) {
   // (the tractor's ruts now run the whole way to the gate: tracks() below)
   // the mud wallow and hoof prints at the cow trough
@@ -184,6 +197,7 @@ export function farmWearParts(/** @type {{ shed: { x: number, z: number }, bales
   return P;
 }
 
+/** @param {Parts} P @param {readonly Rect[]} bedRects */
 function beds(P, bedRects) {
   for (const b of bedRects) {
     const w = b.maxX - b.minX, d = b.maxZ - b.minZ, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
@@ -193,11 +207,14 @@ function beds(P, bedRects) {
   }
   // marigolds along the outer long edges
   const first = bedRects[0], last = bedRects[bedRects.length - 1];
-  for (const [rect, z] of [[first, first.minZ - 0.5], [last, last.maxZ + 0.5]]) {
+  /** @type {[Rect, number][]} */
+  const edges = [[first, first.minZ - 0.5], [last, last.maxZ + 0.5]];
+  for (const [rect, z] of edges) {
     for (let x = rect.minX + 0.4; x < rect.maxX; x += 0.8) flower(P, x, z + (hash01(x, z, 98) - 0.5) * 0.12, T.marigold, 9);
   }
 }
 
+/** @param {Parts} P @param {{ x: number, z: number, r: number }} pd @param {Rect} jetty */
 function pond(P, pd, jetty) {
   for (let i = 0; i < 14; i++) {
     const a = hash01(i, 1, 100) * Math.PI * 2, r = pd.r + 0.15 + hash01(i, 2, 101) * 0.7;
@@ -211,6 +228,7 @@ function pond(P, pd, jetty) {
   }
 }
 
+/** @param {Parts} P */
 function props(P) {
   for (const [x, z] of [[13.05, 10.2], [13.05, 10.75]]) { // milk churns
     cyl(P, 0.2, 0.27, 0.62, x, 0, z, T.tin, { sides: 8 });
@@ -224,7 +242,9 @@ function props(P) {
     box(P, 0.1, 0.05, 0.1, x, y + 0.43, z, T.strawDark, { yaw });
   }
   // a wheelbarrow by the vegetable beds: tray, legs, handles and a wheel
+  /** @param {number} lx @param {number} lz */
   const wb = (lx, lz) => [-26.6 + lx * Math.cos(0.4) + lz * Math.sin(0.4), 19.9 - lx * Math.sin(0.4) + lz * Math.cos(0.4)];
+  /** @param {number} w @param {number} h @param {number} d @param {number} lx @param {number} y @param {number} lz @param {number} hex */
   const tray = (w, h, d, lx, y, lz, hex) => { const [x, z] = wb(lx, lz); box(P, w, h, d, x, y, z, hex, { yaw: 0.4 }); };
   tray(0.7, 0.05, 0.45, 0, 0.26, 0, 0x3f6b4a);
   tray(0.7, 0.16, 0.04, 0, 0.3, 0.22, 0x3f6b4a);
@@ -240,7 +260,9 @@ function props(P) {
   box(P, 0.03, 0.03, 0.2, -24.7, 0.3, 23.7, T.can, { yaw: 0.2 });
 }
 
+/** @param {{ wheat: Rect, wheatTrack: readonly number[], pasture: Rect, paddock: Rect, henRun: Rect, pastureGate: Pt, goatGate: Pt, beds: readonly Rect[], pond: { x: number, z: number, r: number }, jetty: Rect, shed: Pt, bales: readonly Pt[], barnFront: number }} spec */
 export function farmBeautyParts(spec) {
+  /** @type {Parts} */
   const P = [];
   fieldEdge(P, spec.wheat, spec.wheatTrack);
   fenceFoot(P, spec.pasture, [[spec.pastureGate.x, spec.pastureGate.z, 2.2]]);

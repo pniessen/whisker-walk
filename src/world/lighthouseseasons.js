@@ -21,10 +21,10 @@ import { dayAt } from './lighthousetide.js';
 import { festivalOf, drawFest, drawRegatta, regattaWalk, regattaLife, middayAt, FEST_SOLID, FEST_GLOW, RG } from './lighthousefest.js';
 
 const TAU = Math.PI * 2;
-const sst = (u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
-const hash = (n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const band = (h, a, b, f = 0.6) => sst((h - a) / f) * sst((b - h) / f);
-const hex = (c) => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
+const sst = (/** @type {number} */ u) => { const x = u < 0 ? 0 : u > 1 ? 1 : u; return x * x * (3 - 2 * x); };
+const hash = (/** @type {number} */ n) => { let h = (n * 374761393 + 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const band = (/** @type {number} */ h, /** @type {number} */ a, /** @type {number} */ b, f = 0.6) => sst((h - a) / f) * sst((b - h) / f);
+const hex = (/** @type {number} */ c) => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
 export const SX = Object.freeze({ dolphinEvery: 5, dolphinAt: 20, dolphinLife: 75, rainHold: 60, rainFade: 25, rainIn: 6, stormOn: 0.4, stormOff: 0.12 });
 const RAINBOW = Object.freeze({ x: 96, z: 8, y: -2, R: 36, step: 3.8, per: 64, cols: [[1, 0.3, 0.28], [1, 0.66, 0.24], [0.62, 0.9, 0.35], [0.32, 0.66, 1], [0.64, 0.42, 0.95]], opacity: 0.6 });
 const LINE = Object.freeze({ x: -37.8, y: 7.8, hat: -5.95, scarf: -5.3 }); // the washing line west of the cottage (pass 11's cloths hang on its first half)
@@ -32,28 +32,28 @@ const WINDOW = Object.freeze({ x: -33.4, y: 7.7, z: -4.3 }); // the cottage's li
 const POOLS = PLAN_POOLS.map((q) => [q.x, q.z, q.r]);
 
 /** Whether a walk in room `seed` meets the dolphins (rare). Pure. */
-export const dolphinWalk = (seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 5 + 29) * SX.dolphinEvery) === 0;
+export const dolphinWalk = (/** @type {unknown} */ seed) => seed !== null && seed !== undefined && Math.floor(hash(Number(seed) * 5 + 29) * SX.dolphinEvery) === 0;
 /** Golden hour, 0..1, from the hour. Pure. */
-export const goldenAt = (hour) => { const h = ((hour % 24) + 24) % 24; return band(h, 17, 19.25, 0.4); };
+export const goldenAt = (/** @type {number} */ hour) => { const h = ((hour % 24) + 24) % 24; return band(h, 17, 19.25, 0.4); };
 /** The rainbow's level (0..1) a second `since` s after the rain let go: in, hold, fade. Pure. */
-export const rainbowAt = (since) => (since < 0 ? 0 : sst(since / SX.rainIn) * sst((SX.rainIn + SX.rainHold + SX.rainFade - since) / SX.rainFade));
+export const rainbowAt = (/** @type {number} */ since) => (since < 0 ? 0 : sst(since / SX.rainIn) * sst((SX.rainIn + SX.rainHold + SX.rainFade - since) / SX.rainFade));
 
 const SPRING_FLOWERS = Object.freeze([0xf6f1e4, 0xf2cf3a, 0xe892ae, 0xb98fd2]); // (the season table's own spring flowers; the life hands its own in)
 export function createLighthouseSeasons({ scene, ground = null, sound = null, wx = null, hour = 12, clock = null, season = 'summer', flowers = SPRING_FLOWERS, seed = null, dolphins = null, rainbow = null, regatta = null, fest, holidayDecor, now, reducedMotion = false, lite = false } = /** @type {any} */ ({})) {
-  const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (x, z) => (ground?.y ? ground.y(x, z) : 0);
+  const motion = !reducedMotion; const frozen = clock === 'off'; const gy = (/** @type {number} */ x, /** @type {number} */ z) => (ground?.y ? ground.y(x, z) : 0);
   const SEA = ['spring', 'summer', 'autumn', 'winter'].includes(season) ? season : 'summer'; // (the date's season, named by the life: lighthouseseason.js stays in the landing chunk)
   // beauty pass 13: the festival (the picture page and the tests hand `fest` in; the walk hands the Settings choice and the date; nothing named: none) and the regatta's slots join the pools
   const FEST = fest !== undefined ? fest : holidayDecor !== undefined ? festivalOf(holidayDecor, now ?? new Date(), SEA) : null;
-  const NS = (lite ? 44 : 84) + (lite ? 28 : FEST_SOLID + RG.boats); const NG = (lite ? 20 : 40) + (lite ? 12 : FEST_GLOW); const NB = RAINBOW.cols.length * (lite ? 24 : RAINBOW.per); const dry = (x, z) => { for (const [px, pz, pr] of POOLS) if (Math.hypot(x - px, z - pz) < pr + 0.6) return false; return true; };
+  const NS = (lite ? 44 : 84) + (lite ? 28 : FEST_SOLID + RG.boats); const NG = (lite ? 20 : 40) + (lite ? 12 : FEST_GLOW); const NB = RAINBOW.cols.length * (lite ? 24 : RAINBOW.per); const dry = (/** @type {number} */ x, /** @type {number} */ z) => { for (const [px, pz, pr] of POOLS) if (Math.hypot(x - px, z - pz) < pr + 0.6) return false; return true; };
   const pos = [new Float32Array(NS * 3), new Float32Array(NG * 3), new Float32Array(NB * 3)]; const col = [new Float32Array(NS * 3), new Float32Array(NG * 3), new Float32Array(NB * 3)]; const siz = [new Float32Array(NS), new Float32Array(NG), new Float32Array(NB)]; const kind = new Float32Array(NS);
   let nS = 0; let nG = 0; let nB = 0; let sS = 0; let sG = 0; let gw = 0; let disposed = false;
   const st = { season: SEA, hour: Number.isFinite(+hour) ? +hour : 12, rain: { peak: 0, since: -1 }, rainbow: 0, dolphins: 0, dolphinOn: dolphins === 'now' || dolphinWalk(seed), regattaOn: regatta === 'now' || regattaWalk(seed), regatta: 0, fest: FEST ? FEST.kind : null, clicked: -1, counts: { click: 0 }, statics: 0, dt: 0 };
-  const put = (add, x, y, z, s, r, g, b, kd = 0) => {
+  const put = (/** @type {number | boolean} */ add, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ s, /** @type {number} */ r, /** @type {number} */ g, /** @type {number} */ b, kd = 0) => {
     const a = add ? 1 : 0; const i = add ? nG++ : nS++; if (i >= (add ? NG : NS)) return;
     pos[a][i * 3] = x; pos[a][i * 3 + 1] = y; pos[a][i * 3 + 2] = z; siz[a][i] = s; if (!add) kind[i] = kd; const q = add ? 1 : 2.2; col[a][i * 3] = r ** q; col[a][i * 3 + 1] = g ** q; col[a][i * 3 + 2] = b ** q;
   };
   // a spot on dry low ground in a box, by a hash (made once, at build)
-  const spot = (n, x0, x1, z0, z1, lo, hi) => { for (let k = 0; k < 8; k++) { const x = x0 + (x1 - x0) * hash(n * 13 + k * 3); const z = z0 + (z1 - z0) * hash(n * 13 + k * 3 + 1); const y = gy(x, z); if (y >= lo && y <= hi && dry(x, z)) return [x, y, z]; } return null; };
+  const spot = (/** @type {number} */ n, /** @type {number} */ x0, /** @type {number} */ x1, /** @type {number} */ z0, /** @type {number} */ z1, /** @type {number} */ lo, /** @type {number} */ hi) => { for (let k = 0; k < 8; k++) { const x = x0 + (x1 - x0) * hash(n * 13 + k * 3); const z = z0 + (z1 - z0) * hash(n * 13 + k * 3 + 1); const y = gy(x, z); if (y >= lo && y <= hi && dry(x, z)) return [x, y, z]; } return null; };
 
   // ---- the season's static scatter, written once
   if (SEA === 'spring') {
@@ -73,6 +73,7 @@ export function createLighthouseSeasons({ scene, ground = null, sound = null, wx
   sS = nS; sG = nG; st.statics = sS + sG;
   const winter = SEA === 'winter'; // (the hat and scarf are written each frame: they sway)
 
+  /** @param {number} t */
   function frame(t) {
     nS = sS; nG = sG; gw = 0;
     const h = st.hour; const D = dayAt(h);
@@ -134,17 +135,17 @@ export function createLighthouseSeasons({ scene, ground = null, sound = null, wx
   const keepG = new Float32Array(sG * 3); for (let i = 0; i < sG * 3; i++) keepG[i] = col[1][i];
 
   const tex = dotTex(); const atlas = atlasTex();
-  const mk = (name, add, a, n, bowMat = false) => {
+  const mk = (/** @type {string} */ name, /** @type {boolean} */ add, /** @type {number} */ a, /** @type {number} */ n, bowMat = false) => {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos[a], 3)); geo.setAttribute('color', new THREE.BufferAttribute(col[a], 3)); geo.setAttribute('aSize', new THREE.BufferAttribute(siz[a], 1)); if (!add && !bowMat) geo.setAttribute('aKind', new THREE.BufferAttribute(kind, 1));
     const m = new THREE.PointsMaterial({ map: add || bowMat ? tex : atlas, size: 1, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, alphaTest: add || bowMat ? 0.01 : 0.35, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !add && !bowMat });
-    if (add || bowMat) m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aSize;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;'); }; else patchAtlas(m);
+    if (add || bowMat) m.onBeforeCompile = (/** @type {{ vertexShader: string }} */ sh) => { sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aSize;\nvoid main() {').replace('gl_PointSize = size;', 'gl_PointSize = size * aSize;'); }; else patchAtlas(m);
     const p = new THREE.Points(geo, m); p.name = name; p.frustumCulled = false; p.renderOrder = 8; Object.assign(p.userData, { noCast: true, noContactShadow: true, noMerge: true });
     scene?.add(p); void n; return { p, geo };
   };
   const solid = mk('lighthouse:season-solid', false, 0, NS); const glow = mk('lighthouse:season-glow', true, 1, NG); const bow = mk('lighthouse:season-bow', false, 2, NB, true);
 
   /** One frame: t is the walk's seconds, dt the frame's. */
-  function update(dt, t) {
+  function update(/** @type {number} */ dt, /** @type {number} */ t) {
     if (disposed) return;
     st.dt = Math.max(0, Math.min(dt, 0.25)); st.hour = (Number.isFinite(+hour) ? +hour : 12) + (frozen ? 0 : t / 3600);
     for (let i = 0; i < sG * 3; i++) col[1][i] = keepG[i];

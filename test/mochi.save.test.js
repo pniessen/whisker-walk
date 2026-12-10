@@ -15,8 +15,7 @@ const rec = (over = {}) => ({ ...cleanRecord({}), ...over });
 
 describe('the mochi record', () => {
   it('is one id more, last, and no story row (the arc is not a place story: it has no card in slice 1)', () => {
-    expect(STORY_PLACE_IDS.at(-2)).toBe('mochi'); // (Pocket's `snowville`, save format 10, comes after it)
-    expect(STORY_PLACE_IDS.at(-1)).toBe('snowville');
+    expect(STORY_PLACE_IDS.slice(-5)).toEqual(['mochi', 'snowville', 'hollow', 'bonebrook', 'lakefen']); // (Pocket's `snowville`, format 10, then the reserved ids, format 13)
     expect(STORY_PLACE_IDS.filter((id) => id === 'mochi')).toHaveLength(1);
     expect(Object.keys(PLACE_STORIES)).not.toContain('mochi');
   });

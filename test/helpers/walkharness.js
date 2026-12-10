@@ -108,7 +108,7 @@ export function walkHarness({
   onWalkedOn = () => {}, onWalkEnded = () => {},
   areas: loader = areas, isOnline = () => true,
   pid = 'me', applyRemoteEvent = () => {}, blockList = new Set(),
-  isTouch = false, player = anything(), homebase = anything(), settingsValues = {}, haptics = null,
+  isTouch = false, player = anything(), homebase = anything(), settingsValues = {}, haptics = null, audio = anything(),
 } = {}) {
   const sessionStore = createSessionStore();
   let room = pendingRoom;
@@ -126,7 +126,7 @@ export function walkHarness({
     player, progression, haptics,
     settings: { get: (k) => (k === 'muted' ? true : Object.hasOwn(settingsValues, k) ? settingsValues[k] : null) },
     hud: anything({ mapHost: fakeEl(), toast: (t) => toasts.push(t) }),
-    audio: anything(), music: anything(), log: anything(), touchUI: anything(),
+    audio, music: anything(), log: anything(), touchUI: anything(),
     catVoice: () => {},
     getCloud: () => null, sessionStore, getIsTouch: () => isTouch,
     getHomebase: () => homebase,

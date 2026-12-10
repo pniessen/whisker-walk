@@ -21,17 +21,18 @@ const LIT_BY = 1.2; // seconds to light and to dim
 /** How far along the run to the gate (0 at her spot, 1 at the gate) at `u` of the way through the run (0..1): out, then back. */
 export const runK = (/** @type {number} */ u) => (u <= 0 || u >= 1 ? 0 : u < 0.5 ? u * 2 : 2 - u * 2);
 
-/** Her place on the run: from `from` over the bend to the gate (k 0..1). */
-export function runPoint(/** @type {{ x: number, z: number }} */ from, /** @type {number} */ k) {
+/** Her place on the run: from `from` over the bend to the gate (k 0..1), written into `out`. */
+export function runPoint(/** @type {{ x: number, z: number }} */ from, /** @type {number} */ k, out = { x: 0, z: 0 }) {
   const a = Math.hypot(VIA.x - from.x, VIA.z - from.z), b = Math.hypot(GATE.x - VIA.x, GATE.z - VIA.z);
   const d = k * (a + b);
-  if (d <= a) { const f = a ? d / a : 1; return { x: from.x + (VIA.x - from.x) * f, z: from.z + (VIA.z - from.z) * f }; }
+  if (d <= a) { const f = a ? d / a : 1; out.x = from.x + (VIA.x - from.x) * f; out.z = from.z + (VIA.z - from.z) * f; return out; }
   const f = b ? (d - a) / b : 1;
-  return { x: VIA.x + (GATE.x - VIA.x) * f, z: VIA.z + (GATE.z - VIA.z) * f };
+  out.x = VIA.x + (GATE.x - VIA.x) * f; out.z = VIA.z + (GATE.z - VIA.z) * f;
+  return out;
 }
 
 export function createKeeperCues(/** @type {{ scene: THREE.Object3D, ground: { y(x: number, z: number): number }, audio: unknown, reducedMotion?: boolean }} */ { scene, ground, audio, reducedMotion = false }) {
-  const sounds = createCueSounds(audio);
+  const sounds = createCueSounds(/** @type {Parameters<typeof createCueSounds>[0]} */ (audio));
   const doorY = ground.y(KEEPER_DOOR.x, KEEPER_DOOR.z);
   let calling = false;
   const rings = callRings(() => (calling ? { x: KEEPER_DOOR.x, y: doorY, z: KEEPER_DOOR.z } : null), { reduced: reducedMotion });
