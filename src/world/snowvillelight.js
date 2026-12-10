@@ -84,7 +84,7 @@ const _pink = new THREE.Color(CHEEK_PINK);
 const _fw = new THREE.Vector3();
 
 // createSnowvilleLight({ scene, tier, reducedMotion }) -> { flakes, glints, light, cold, update(dt, t, catPos, camera, session), dispose() }
-export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: boolean, name?: string, rung?: number } | null} */ (null), reducedMotion = false, audio = null, season = null, sun = null, fill = null, now = null, force = false, holidayDecor = 'auto' }) {
+export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: boolean, name?: string, rung?: number } | null} */ (null), reducedMotion = false, audio = null, season = null, sun = null, fill = null, now = null, force = false, holidayDecor = 'auto', jobFlags = /** @type {{ glow?: number } | null} */ (null) }) {
   const { createWonder, createLiving, createWeather, createVista, createReactions, createFestival, createCoherence, createMarks, createNight, createAlive, waveAt, chase, glowNear, SHARED } = ST.story;
   const low = isLowTier(tier);
   const nFlakes = reducedMotion ? P.FLAKES.reduced : low ? P.FLAKES.low : P.FLAKES.count;
@@ -223,7 +223,7 @@ export function createSnowvilleLight({ scene, tier = /** @type {{ shadows?: bool
       flakes.material.color.setRGB(0.9 + 0.1 * SHARED.hour, 0.94 + 0.06 * SHARED.hour, 1 - 0.06 * SHARED.hour); // the blue hour's flakes are a touch cooler
       if (!reducedMotion) { paintHalos(smallL, t, 0.9); paintHalos(bigL, t, 0.5); placeSteam(t); }
       if (!reducedMotion) glints.material.opacity = GLINT_LOOK.opacity - GLINT_LOOK.wobble * (0.5 + 0.5 * Math.sin(t * GLINT_LOOK.rate));
-      if (light) light.intensity = reducedMotion || low ? LIGHT.intensity : LIGHT.intensity * SHARED.breath * (1 + 0.1 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1 + 1));
+      if (light) light.intensity = (reducedMotion || low ? LIGHT.intensity : LIGHT.intensity * SHARED.breath * (1 + 0.1 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1 + 1))) * (1 + 0.8 * (jobFlags?.glow ?? 0)); // (a place job's follow ends with the brazier brighter)
       const warm = nearWarm(cx, cz);
       const before = cold;
       cold = coldStep(cold, dt, warm);
