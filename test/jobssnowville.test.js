@@ -228,7 +228,7 @@ describe('the sneak: a fair route exists for every rhythm', () => {
 
 // ---- the live part ---------------------------------------------------------------------------------------------
 let dom, scene, flags;
-const makeFlags = () => ({ robin: { on: false, x: 0, y: 0, z: 0, yaw: 0, flying: false, scale: 1 }, fox: { on: false, look: 0, yaw: 0 } });
+const makeFlags = () => ({ robin: { on: false, x: 0, y: 0, z: 0, yaw: 0, flying: false, scale: 1 }, fox: { on: false, look: 0, yaw: 0 }, glow: 0 });
 beforeEach(() => { dom = makeDom(); scene = new THREE.Scene(); flags = makeFlags(); });
 afterEach(() => dom.restore());
 function rig(extra = {}, { withFlags = true } = {}) {
@@ -367,6 +367,37 @@ describe('the Snowville job: the robin (the world\'s own, driven)', () => {
     for (let n = 0; n < 2500 && !(r.job.run.index >= 2); n++) { r.at(flags.robin.x - 1.5, 0, flags.robin.z - 2.2); r.frame(0.1); expect(flags.robin.y).toBeLessThanOrEqual(P.snowY(flags.robin.x, flags.robin.z) + D.LAMP_TOP + 0.001); expect(Math.abs(flags.robin.y - (P.snowY(flags.robin.x, flags.robin.z) + 0.15)) < 1e-6 || flags.robin.y > P.snowY(flags.robin.x, flags.robin.z) + D.LAMP_TOP + D.ROBIN_PERCH.dy - 0.001).toBe(true); }
     expect(r.job.run.index).toBeGreaterThanOrEqual(2);
     r.job.dispose();
+  });
+  it('the follow ends with the robin flying down toward the brazier and its glow brighter, set before the step completes; the robin is drawn at every stop on the way', () => {
+    const r = rig();
+    r.job.credit({ job: JOB.id, step: 0 });
+    r.frames(2);
+    const stops = D.ROBIN_PATH.map(() => false);
+    let seen = null;
+    for (let n = 0; n < 2500 && !(r.job.run.index >= 2); n++) {
+      r.at(flags.robin.x - 1.5, 0, flags.robin.z - 2.2); r.frame(0.1);
+      expect(flags.robin.on).toBe(true);
+      D.ROBIN_PATH.forEach((p, i) => { if (near(flags.robin, p) < D.ROBIN_PERCH.dx + 0.1) stops[i] = true; });
+      if (!seen && flags.glow > 0) seen = { step: r.job.run.index };
+    }
+    expect(stops.every(Boolean)).toBe(true);
+    expect(seen?.step).toBe(1);
+    for (let n = 0; n < 40; n++) { r.at(-3.2, 0, 29.4); r.frame(0.1); }
+    expect(flags.glow).toBe(1);
+    expect(near(flags.robin, D.ROBIN_WATCH)).toBeLessThan(0.5);
+    r.job.dispose();
+  });
+  it('under reduced motion the follow\'s end shows the final state (glow full, robin down) with no flight; the recipe\'s step list and numbers stay as they were', () => {
+    const r = rig({ reducedMotion: true });
+    r.job.credit({ job: JOB.id, step: 0 });
+    for (let n = 0; n < 2500 && !(r.job.run.index >= 2); n++) { r.at(flags.robin.x - 1.5, 0, flags.robin.z - 2.2); r.frame(0.1); expect(flags.robin.flying).toBe(false); }
+    r.frames(10);
+    expect(flags.glow).toBe(1);
+    expect(near(flags.robin, D.ROBIN_WATCH)).toBeLessThan(0.5);
+    r.job.dispose();
+    expect(JOB.steps.map((s) => s.kind)).toEqual(['listen', 'follow', 'sneak', 'carry', 'carry']);
+    expect(FOLLOW.where).toEqual({ x: -3.2, z: 29.4, r: 2.4 });
+    expect(D.ROBIN_PATH).toEqual([{ x: -3, z: 23 }, { x: -3.5, z: 14, stop: 1 }, { x: 3, z: 20, stop: 1 }, { x: -4.5, z: 31 }]);
   });
   it('a walk with no jobFlags at all (a bare scene) still runs: a stand-in robin of the job\'s own, freed with the job', () => {
     const r = rig({}, { withFlags: false });
