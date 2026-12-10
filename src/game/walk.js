@@ -63,7 +63,7 @@ import { pickOnCrossing, viaPlan, walkOnMove, GATE_MOMENT_MS, gateMomentHtml, ne
 import { placeName, effectiveArea } from '../edition.js';
 import { homeWelcome } from '../clanhomes.js';
 import { phrase } from '../clanphrases.js';
-import { newWalkSeed, newClearSeed, resumeWelcome } from './walkresume.js';
+import { newWalkSeed, newClearSeed, resumeWelcome, walkEarned } from './walkresume.js';
 import { lessonFor } from './guidewalk.js';
 import { setTextureTier } from '../render/textures.js';
 import { setCrowdStride } from '../cat/stride.js';
@@ -654,7 +654,7 @@ export function createWalkLifecycle({
       traversalLive, walkStamp, waterDress, weather, wind, yarnSpot,
     );
     sessionStore.set(session);
-    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), cardShowedPremise: !getIsTouch(), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
+    session.jobsMod = jobs.mod; session.job = !jobPick ? null : jobs.start(jobPick, { session, hud, camera, scene, player, audio, log, progression, ground, reducedMotion, people: createPeopleKit, pace: placePace(pace, areaId), hudRoot: document.getElementById('hud'), split: !!globalThis.location?.search?.includes('split=1') || !!globalThis.document?.documentElement?.classList?.contains('coop-split'), roomSeed, note }, resume, areaLife); // the walk's place job (src/jobs/live.js), torn down in freeWalk
     // The birthday Gathering, now that the walk's fx and HUD are here. A
     // birthday visit to a Pines she has not opened is not counted as a Pines
     // walk (endWalk), so her progress stays as it was.
@@ -721,7 +721,7 @@ export function createWalkLifecycle({
     setupRival(
       active, areaData, areaId, audio, borderFoe, borderScars, cat, clanCats, clanHome, clanWalkable, ground, hud, isDen, log, myBorderIds, myScarKey,
       occluders, onScarsChanged, ownedMovesNow, pace, picks, pid, player, playerMarks, progression, reducedMotion, resume, roomSeed, scene, session,
-      setupPatrolFights, soloSeed, state, tier, walkStamp,
+      setupPatrolFights, soloSeed, state, tier, walkStamp, camera,
     );
     // A walk picked up again (never the den) says so instead.
     const welcome = resume
@@ -827,7 +827,7 @@ export function createWalkLifecycle({
     pushProfileNow(); // refresh the public profile (rank/equip may have changed) while a petName exists
 
     // compute summary numbers while the session is still live
-    const earned = progression.state.points - session.startPoints;
+    const earned = walkEarned(progression.state, session); // paws earned, never minus what she spent (a den shop buy)
     // Den walks carry no goals (session.goals is null there) — the summary
     // below hides the goals stat entirely rather than show "0/3".
     const goalsDone = session.goals ? session.goals.goals.filter((g) => g.done).length : 0;

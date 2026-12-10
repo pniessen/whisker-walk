@@ -23,15 +23,16 @@ import { hash01 } from './reefhash.js';
 export { hash01 };
 
 export const TAU = Math.PI * 2;
-const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
-export const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
-export const bump = (u) => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2); // 0 to 1 to 0 over u in (0, 1)
-export const lerp = (a, b, k) => a + (b - a) * k;
-const wrap1 = (v) => v - Math.floor(v);
-const turnToward = (from, to, k) => { let d = (to - from) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return from + d * k; };
+/** @typedef {Record<string, number>} PoseOut */ /** @typedef {{ tone: number[], peek?: number, wave?: number, bz?: number, hide?: number, eyes?: number }} OctoPose */
+const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (v < lo ? lo : v > hi ? hi : v);
+export const smooth = (/** @type {number} */ u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+export const bump = (/** @type {number} */ u) => (u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2); // 0 to 1 to 0 over u in (0, 1)
+export const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ k) => a + (b - a) * k;
+const wrap1 = (/** @type {number} */ v) => v - Math.floor(v);
+const turnToward = (/** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ k) => { let d = (to - from) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return from + d * k; };
 
 // 'high' | 'low' | 'lite' from the walk's quality tier (as world/reefcritters.js reads it).
-export function lifeRung(tier) {
+export function lifeRung(/** @type {{ shadows?: boolean, name?: string, rung?: number } | null | undefined} */ tier) {
   if (tier && tier.shadows === false) return 'lite';
   if (tier && (tier.name === 'low' || (tier.rung ?? 0) >= 3)) return 'low';
   return 'high';
@@ -103,7 +104,7 @@ export function placeAvoid() {
 }
 
 // Move (x, z) out of every disc (plus `margin`), a few passes (the coral is thick in places), then back inside the walk's bounds. Returns the pair in `out`.
-export function settle(x, z, discs, margin, out = {}, passes = 6, extra = /** @type {number[] | null} */ (null)) {
+export function settle(/** @type {number} */ x, /** @type {number} */ z, /** @type {readonly (readonly number[])[]} */ discs, /** @type {number} */ margin, out = /** @type {PoseOut} */ ({}), passes = 6, extra = /** @type {number[] | null} */ (null)) {
   const lox = REEF_BOUNDS.minX + 1.5; const hix = REEF_BOUNDS.maxX - 1.5; const loz = REEF_BOUNDS.minZ + 1.5; const hiz = REEF_BOUNDS.maxZ - 1.5;
   for (let p = 0; p < passes; p++) {
     let moved = false;
@@ -133,7 +134,7 @@ const SWIM_DISCS = swimAvoid();
 // sealPose(seal, t, anchor, cat, out): where a swimming seal is at time t and how it holds itself. `anchor` is the point it circles (the walk's life lags it
 // behind her), `cat` her real place (a seal is never nearer than SEAL_KEEP). { x, y, z, yaw, pitch (nose up), roll, paddle, beat, look }.
 // `calm` (a seal with a rider): no drifting in to look, no loop and no roll, so her seat stays level.
-export function sealPose(s, t, anchor, cat = /** @type {{ x: number, z: number } | null} */ (null), out = {}, calm = false) {
+export function sealPose(/** @type {{ id: number, dir: number, w: number, r0: number }} */ s, /** @type {number} */ t, /** @type {{ x: number, z: number }} */ anchor, cat = /** @type {{ x: number, z: number } | null} */ (null), out = /** @type {PoseOut} */ ({}), calm = false) {
   const T = Math.max(0, t);
   const id = s.id;
   const ph = hash01(id, SALTS.seal) * TAU;
@@ -166,7 +167,7 @@ export function sealPose(s, t, anchor, cat = /** @type {{ x: number, z: number }
 // How far a free swimming seal must rise so it does not pass between the camera and her (it swims up and over). 0 away from that line, beyond her, and when
 // the camera is at her own eyes (a photo). Continuous in every input: it fades in between `outer` and `inner` metres from the line on the ground.
 export const VIEW = Object.freeze({ inner: 1.4, outer: 2.8, over: 1.15, past: 1.5 });
-export function viewLift(seal, cat, cam) {
+export function viewLift(/** @type {PoseOut} */ seal, /** @type {{ x: number, y?: number, z: number } | null | undefined} */ cat, /** @type {{ x: number, y: number, z: number } | null | undefined} */ cam) {
   if (!cat || !cam) return 0;
   const dx = cam.x - cat.x; const dz = cam.z - cat.z; const len = Math.hypot(dx, dz);
   const far = smooth(len - 1);
@@ -180,7 +181,7 @@ export function viewLift(seal, cat, cam) {
   return w * Math.max(0, eye + Math.min(1, u) * (cam.y - eye) + VIEW.over - seal.y);
 }
 // The sleeper: lying on its rock, breathing slowly. { x, y, z, yaw, breathe (-1 to 1) }.
-export function sleeperPose(s, t, out = {}) {
+export function sleeperPose(/** @type {{ yaw: number }} */ s, /** @type {number} */ t, out = /** @type {PoseOut} */ ({})) {
   out.x = SEAL_ROCK.x; out.z = SEAL_ROCK.z;
   out.y = reefY(SEAL_ROCK.x, SEAL_ROCK.z) + SEAL_ROCK.h + 0.2;
   out.yaw = s.yaw;
@@ -192,7 +193,7 @@ export function sleeperPose(s, t, out = {}) {
 export const OCTO_TONES = Object.freeze([[232, 134, 64], [196, 62, 48], [140, 92, 170]].map((c) => Object.freeze(c))); // orange, red, purple (sRGB)
 // octopusPose(o, t, hide, out): `hide` (0 to 1) is how far it has stepped back from her. { peek, wave, bz, tone [r,g,b], eyes (0 to 1 open) }. The body sits
 // in the den's mouth; bz is the head's forward place in the den's own frame (+z out of the mouth).
-export function octopusPose(o, t, hide = 0, out = {}) {
+export function octopusPose(/** @type {{ id: number }} */ o, /** @type {number} */ t, hide = 0, out = /** @type {OctoPose} */ ({})) {
   const T = Math.max(0, t);
   const ph = hash01(o.id + 1, SALTS.octo);
   const per = 21 + 5 * ph;
@@ -214,34 +215,36 @@ export function octopusPose(o, t, hide = 0, out = {}) {
 export const ARM_COUNT = 8;
 export const WAVER = 3; // the arm that waves
 // armSpine(o, pose, i, s, t, out): arm i at fraction s (0 base, 1 tip) of its length, in the den's frame. A pure function: the undulation is its own phase.
-export function armSpine(o, pose, i, s, t, out = {}) {
+export function armSpine(/** @type {{ x: number, z: number, id?: number }} */ o, /** @type {object} */ pose, /** @type {number} */ i, /** @type {number} */ s, /** @type {number} */ t, out = /** @type {PoseOut} */ ({})) {
   const T = Math.max(0, t);
+  const oid = o.id ?? 0;
+  const P = /** @type {{ peek: number, hide: number, wave: number, bz: number }} */ (pose);
   const th = ((i - 3.5) / 3.5) * 1.25;
-  const L = (0.5 + 0.42 * pose.peek + 0.12 * hash01(o.id * 8 + i, SALTS.octo)) * (1 - 0.35 * pose.hide);
-  const ph = i * 0.9 + o.id * 1.7;
+  const L = (0.5 + 0.42 * P.peek + 0.12 * hash01(oid * 8 + i, SALTS.octo)) * (1 - 0.35 * P.hide);
+  const ph = i * 0.9 + oid * 1.7;
   const dist = L * s;
-  const amp = (0.1 + 0.05 * pose.peek) * s ** 1.3 * Math.sin(2.4 * s * 3 - 1.5 * T + ph);
-  const bx = 0.17 * Math.sin(th); const bz = pose.bz - 0.05 + 0.1 * Math.cos(th);
+  const amp = (0.1 + 0.05 * P.peek) * s ** 1.3 * Math.sin(2.4 * s * 3 - 1.5 * T + ph);
+  const bx = 0.17 * Math.sin(th); const bz = P.bz - 0.05 + 0.1 * Math.cos(th);
   let y = 0.06 + 0.22 * (1 - smooth(s / 0.35)) + 0.04 * s * Math.sin(1.2 * T + ph) + 0.2 * s ** 3 * (0.6 + 0.4 * Math.sin(0.7 * T + ph * 1.3));
   let x = bx + Math.sin(th) * dist + Math.cos(th) * amp;
   const z = bz + Math.cos(th) * dist - Math.sin(th) * amp;
-  if (i === WAVER) { y += pose.wave * 0.62 * s ** 1.2; x += pose.wave * 0.14 * s * Math.sin(T * 5 + o.id); }
+  if (i === WAVER) { y += P.wave * 0.62 * s ** 1.2; x += P.wave * 0.14 * s * Math.sin(T * 5 + oid); }
   out.x = x; out.y = y; out.z = z;
   out.r = 0.065 * (1 - s) ** 0.9 + 0.012;
   return out;
 }
 // How far she is from an octopus's mouth (the place to measure shyness from): a metre out along the den's facing.
-export const denMouth = (o) => ({ x: o.x + Math.sin(o.yaw) * 0.9, z: o.z + Math.cos(o.yaw) * 0.9 });
+export const denMouth = (/** @type {{ x: number, z: number, yaw: number }} */ o) => ({ x: o.x + Math.sin(o.yaw) * 0.9, z: o.z + Math.cos(o.yaw) * 0.9 });
 
 // ---- the dolphins -------------------------------------------------------------------------------------------------------
 const LOOP = Object.freeze({ a: 10.5, b: 6.8, rot: 0.5, w: 0.29, archW: 0.95, arch: 0.8 });
 // The loop's middle: her lagging point, kept so the whole loop stays inside the bounds.
-export const dolphinCentre = (anchor, out = {}) => {
+export const dolphinCentre = (/** @type {{ x: number, z: number }} */ anchor, out = /** @type {PoseOut} */ ({})) => {
   out.x = clamp(anchor.x, REEF_BOUNDS.minX + 14, REEF_BOUNDS.maxX - 14);
   out.z = clamp(anchor.z, REEF_BOUNDS.minZ + 12, REEF_BOUNDS.maxZ - 12);
   return out;
 };
-const loopAt = (c, th, out) => {
+const loopAt = (/** @type {PoseOut} */ c, /** @type {number} */ th, /** @type {PoseOut} */ out) => {
   const ex = LOOP.a * Math.cos(th); const ez = LOOP.b * Math.sin(th);
   const dx = -LOOP.a * Math.sin(th); const dz = LOOP.b * Math.cos(th);
   const cs = Math.cos(LOOP.rot); const sn = Math.sin(LOOP.rot);
@@ -251,7 +254,7 @@ const loopAt = (c, th, out) => {
 };
 // dolphinPose(d, t, anchor, out): { x, y, z, yaw, pitch, roll, beat, size }. The parent glides the loop and arches in and out of a wave line (a sine, 0.8 m
 // either side of DOLPHIN_LEVEL over the seabed); a calf rides beside it, a little behind, arching a little after.
-export function dolphinPose(d, t, anchor, out = {}) {
+export function dolphinPose(/** @type {{ id: number, role: string, size: number, side?: number, back?: number }} */ d, /** @type {number} */ t, /** @type {{ x: number, z: number }} */ anchor, out = /** @type {PoseOut} */ ({})) {
   const T = Math.max(0, t);
   const c = dolphinCentre(anchor, {});
   const th = LOOP.w * T + hash01(7, SALTS.dolphin) * TAU - (d.back ?? 0);

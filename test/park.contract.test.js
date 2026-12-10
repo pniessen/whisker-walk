@@ -579,7 +579,9 @@ describe('City Park — dappled light under the trees (PRK-2)', async () => {
     expect(m.geometry.boundingBox.max.y).toBeLessThan(0.05);
     expect(area.colliders).toEqual(bare.area.colliders);
     expect(area.perches).toEqual(bare.area.perches);
-    expect(triCount(scene) - triCount(bare.scene)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
+    // the PRK-3 glints are in both builds but half as many on low: measure the dapple mesh alone
+    const own = (s) => triCount(s) - s.children.filter((o) => o.name === 'parkGlint').reduce((n, o) => n + o.geometry.index.count / 3, 0);
+    expect(own(scene) - own(bare.scene)).toBe(dappleSpots(dappleTrees(scene)).length * DAPPLE_TRIS);
   });
 
   it('shades the ten widest crowns, the oak with the golden mouse limb among them', () => {
@@ -722,5 +724,100 @@ describe('City Park: the oak golden mouse (gm-park-2) and its limb', () => {
     const bark = meshes.find((m) => m.geometry.attributes.position.count > limbVerts && m.material.color.getHex() === 0x7a5230);
     expect(bark).toBeTruthy();
     for (const m of meshes) expect(m.castShadow).toBe(true);
+  });
+});
+
+// PRK-3 (park beauty pass: sun glints on the duck pond and the fountain basin, src/world/parkglint.js): one merged noCast additive
+// mesh of small soft stars, fixed by hash, inside the two water discs, a day look, half as many on the low tier, still under reduced motion.
+describe('City Park — sun glints on the two waters (PRK-3)', async () => {
+  const { GLINT, GLINT_POND, GLINT_BASIN, GLINT_TRIS, glintSpots, parkGlints } = await import('../src/world/parkglint.js');
+  const { BASIN_WATER } = await import('../src/world/parkfountain.js');
+  const { applyDusk } = await import('../src/render/dusk.js');
+  const low = { water: { quality: { name: 'low' } } };
+  const glint = (scene) => scene.children.find((o) => o.name === 'parkGlint');
+  const meshCount = (s) => { let n = 0; s.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  const pos = (m) => Array.from(m.geometry.attributes.position.array);
+
+  it('adds exactly one mesh: noCast, additive, flat, no collider or perch, and a few hundred triangles at most', () => {
+    const { scene, area } = built();
+    const rest = built();
+    rest.scene.remove(glint(rest.scene));
+    expect(meshCount(scene) - meshCount(rest.scene)).toBe(1);
+    const m = glint(scene);
+    expect(m.userData.noCast).toBe(true);
+    expect(m.castShadow).toBe(false);
+    expect(m.material.blending).toBe(THREE.AdditiveBlending);
+    expect(m.material.depthWrite).toBe(false);
+    expect(m.geometry.index.count / 3).toBe(parkGlints().length * GLINT_TRIS);
+    expect(m.geometry.index.count / 3).toBeLessThan(600);
+    expect(area.colliders).toEqual(rest.area.colliders);
+    expect(area.perches).toEqual(rest.area.perches);
+  });
+
+  it('is the same scatter on every build, drawn from no random stream', () => {
+    const a = pos(glint(built().scene));
+    const spy = vi.spyOn(Math, 'random');
+    const b = pos(glint(built().scene));
+    spy.mockRestore();
+    expect(b).toEqual(a);
+    expect(a.length).toBeGreaterThan(0);
+  });
+
+  it('keeps every glint inside the pond water or the basin water, never on the grass or the stone rim', () => {
+    const m = glint(built().scene);
+    const p = m.geometry.attributes.position;
+    let pond = 0, basin = 0;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const dp = Math.hypot(x - GLINT_POND.x, z - GLINT_POND.z), db = Math.hypot(x - GLINT_BASIN.x, z - GLINT_BASIN.z);
+      if (dp < 7) { pond++; expect(dp).toBeLessThan(6.3); expect(y).toBeGreaterThan(0.02); expect(y).toBeLessThan(0.1); }
+      else { basin++; expect(db).toBeLessThan(BASIN_WATER.r - 0.15); expect(y).toBeGreaterThan(BASIN_WATER.top); expect(y).toBeLessThan(BASIN_WATER.top + 0.05); }
+    }
+    expect(pond).toBeGreaterThan(0);
+    expect(basin).toBeGreaterThan(0);
+    expect(pond + basin).toBe(p.count);
+  });
+
+  it('is small, sparse and well under the bloom threshold, and leaves the fountain water material alone', () => {
+    const m = glint(built().scene);
+    const c = m.geometry.attributes.color;
+    let peak = 0;
+    for (let i = 0; i < c.count; i++) peak = Math.max(peak, c.getX(i), c.getY(i), c.getZ(i));
+    expect(peak).toBeLessThanOrEqual(0.45);
+    expect(peak).toBeGreaterThan(0.1);
+    for (const s of parkGlints()) { expect(s.hx).toBeLessThanOrEqual(0.25); expect(s.hz).toBeLessThan(s.hx); }
+    expect(parkGlints().length).toBeLessThanOrEqual(60);
+    const { scene } = built();
+    const water = scene.getObjectByName('fountainWater');
+    expect(water.material.specularIntensity).toBe(FOUNTAIN_WATER.specularIntensity);
+    expect(FOUNTAIN_WATER.specularIntensity).toBe(0.04);
+  });
+
+  it('keeps half as many on the low tier', () => {
+    const hi = glint(built().scene), lo = glint(built(low).scene);
+    expect(lo.geometry.attributes.position.count * 2).toBe(hi.geometry.attributes.position.count);
+    expect(glintSpots(GLINT_POND, 11, GLINT_POND.count / 2)).toHaveLength(GLINT_POND.count / 2);
+    expect(glintSpots(GLINT_BASIN, 29, GLINT_BASIN.count / 2)).toHaveLength(GLINT_BASIN.count / 2);
+  });
+
+  it('twinkles with a clock under full motion and holds one fixed phase under reduced motion', () => {
+    const live = glint(built().scene), still = glint(built({ water: { quality: 'high', reducedMotion: true } }).scene);
+    expect(live.onBeforeRender).not.toBe(THREE.Object3D.prototype.onBeforeRender);
+    live.onBeforeRender();
+    expect(live.userData.glint.uGlintTime.value).toBeGreaterThanOrEqual(0);
+    expect(still.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender);
+    expect(still.userData.glint.uGlintTime.value).toBe(GLINT.frozen);
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <color_vertex>' };
+    still.material.onBeforeCompile(shader, null);
+    expect(shader.uniforms.uGlintTime).toBe(still.userData.glint.uGlintTime);
+    expect(shader.vertexShader).toContain('aGlint');
+  });
+
+  it('is a day look: hidden at dusk', () => {
+    const { scene, area } = built();
+    expect(glint(scene).visible).toBe(true);
+    const sun = new THREE.DirectionalLight(), fill = new THREE.HemisphereLight();
+    applyDusk({ scene, sun, fill, areaData: area });
+    expect(glint(scene).visible).toBe(false);
   });
 });
