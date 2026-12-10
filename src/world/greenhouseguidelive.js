@@ -8,7 +8,7 @@
 // The DOM is small pieces of the page's own (no draw call, no texture) and exists only in this lazy chunk. Never saved, never sent, no random number.
 // =============================================================================
 
-import * as THREE from 'three';
+import * as THREE from 'three'; import { goalPillar } from '../cuegoal.js';
 import { onTv } from '../tvseam.js';
 import { goalOf, goalWords, round5, makeView, viewOf, makeArrow, arrowFor, edgePoint, OFFER_R } from './greenhouseguide.js';
 import * as P from './greenhouseplan.js';
@@ -40,6 +40,7 @@ export function createGreenhouseGuideLive(ctx) {
   ring.name = 'ghGoalRing';
   ring.visible = false; ring.castShadow = false; ring.receiveShadow = false; ring.userData.noMerge = true; ring.userData.noCast = true;
   scene?.add(ring);
+  const goalMark = scene ? goalPillar(scene) : null; // ?cues=1: the one Pillar stands for the ring
 
   let arrived = false;
   let gp = /** @type {{ kind: string, x: number, z: number, n?: number, total?: number, y: number } | null} */ (null);
@@ -166,6 +167,7 @@ export function createGreenhouseGuideLive(ctx) {
     return paintArrow(true, aOut.rel, eOut.x, eOut.y, Math.max(5, round5(aOut.dist)));
   }
   function frameRing(catPos, t) {
+    if (goalMark) { goalMark.update(0, gp && catPos ? gp : null, catPos); ring.visible = false; live.ringOn = false; return; }
     if (!gp || !catPos) { ring.visible = false; live.ringOn = false; return; }
     const d = Math.hypot(catPos.x - gp.x, catPos.z - gp.z);
     live.ringOn = ring.visible = d < RING_NEAR;
@@ -202,6 +204,7 @@ export function createGreenhouseGuideLive(ctx) {
       root?.remove?.();
       clearToasts(doc, win, true); // (the toasts go back to their own place)
       scene?.remove(ring);
+      goalMark?.dispose();
       ring.geometry.dispose();
       ring.material.dispose();
     },

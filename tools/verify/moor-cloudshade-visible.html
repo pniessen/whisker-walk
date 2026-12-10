@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Moor cloud shadows you can see</title>
+<style>
+  body { margin: 0; background: #6cb058; }
+</style>
+<script type="module">
+  // ?w=1280&h=800  size of the picture
+  // ?cloudshade=0  the before: the shade's depth is 0 (ground, props and grass alike)
+  // ?dusk=1        the dusk look (render/dusk.js applyDusk + tintDuskLawn), as walk.js runs it
+  // Shots are named <view>[-t<seconds>]: the shadows are moved on by that many
+  // seconds of the lake's clock first (the clock the shade rides on).
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { waterRig } from '/src/render/water.js';
+  import { createWind } from '/src/render/wind.js';
+  import { createSun, createFill, SUN_BIAS, assignShadowCasters } from '/src/render/rig.js';
+  import { createShadowFit } from '/src/render/shadowfit.js';
+  import { createGrass } from '/src/render/grass.js';
+  import { LADDER } from '/src/render/quality.js';
+  import { applyDusk, tintDuskLawn } from '/src/render/dusk.js';
+  import { build, GRASS_HOOKS } from '/src/world/moor.js';
+
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get('w') || 1280), H = Number(q.get('h') || 800);
+  const off = q.get('cloudshade') === '0';
+  const dusk = q.get('dusk') === '1';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+
+  const tier = LADDER[0];
+  setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer);
+  scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun();
+  scene.add(sun);
+  const wind = createWind({ reducedMotion: false });
+  const area = build(scene, { water: { quality: tier, reducedMotion: false }, wind });
+  const fill = createFill(area.groundBounce);
+  scene.add(fill);
+  const water = waterRig(area.waterFx ?? []);
+  const camera = new THREE.PerspectiveCamera(60, W / H, 0.1, 300);
+  const ground = scene.children.find((c) => c.userData.ground);
+  const grass = createGrass(scene, { areaId: 'moor', areaData: area, tier, camera, hooks: GRASS_HOOKS });
+  if (dusk) {
+    const look = applyDusk({ scene, sun, fill, areaData: area });
+    tintDuskLawn({ ground: [ground], grass: grass.mesh?.material ?? null, look });
+  }
+  if (off) ground.userData.cloudShade.z = 0; // one shared field: ground, props and grass go with it
+  const shadows = createShadowFit(sun, camera, { radius: 20, mapSize: 2048 });
+  sun.shadow.bias = SUN_BIAS;
+  assignShadowCasters(scene);
+
+  // Camera as the game keeps it: ~4.5 m behind a point just past the cat, ~28 degrees down.
+  const around = (cx, cz, yaw) => ({ pos: [cx - Math.sin(yaw) * 4.5, 2.5, cz - Math.cos(yaw) * 4.5], look: [cx, 0.25, cz] });
+  const VIEWS = {
+    spawn:  around(34, 32, Math.atan2(-12, -12)),   // the spawn, open ground in the sun
+    open:   around(22, 40, Math.atan2(-6, -14)),
+    ridge:  { pos: [46, 4.2, 40], look: [24, 0.4, 24] },     // from a little height, over the heath
+    heath:  around(20, 16, Math.atan2(-10, -10)),
+  };
+  let clock = 0;
+  const render = () => { shadows.update(); grass.update(clock, 1); renderer.render(scene, camera); };
+  const advance = (sec) => {
+    for (let i = 0; i < Math.round(sec * 5); i++) { clock += 0.2; water.update(0.2); wind.update(clock, 1); }
+  };
+  window.__shot = (name) => {
+    const m = /^(\w+?)(?:-t(\d+))?$/.exec(name);
+    const v = VIEWS[m[1]];
+    if (m[2]) advance(Number(m[2]) - (window.__at ?? 0));
+    window.__at = m[2] ? Number(m[2]) : (window.__at ?? 0);
+    camera.position.set(...v.pos);
+    camera.lookAt(...v.look);
+    camera.updateMatrixWorld();
+    render();
+    return name;
+  };
+  window.__scene = scene;
+  window.__info = () => ({ off, dusk, depth: ground.userData.cloudShade?.z, grass: grass.mesh?.count });
+  window.__ready = true;
+</script>

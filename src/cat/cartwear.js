@@ -9,8 +9,8 @@ export const CART_CAPS = Object.freeze({
   postcap: { panel: [0x9a2f3c, 0x7e2531], peak: 0x3a1a1e, stitch: 0xf0d8a0, button: 0xe8c46a },
   ferrycap: { panel: [0x2f8a8a, 0x246e72], peak: 0x16373c, stitch: 0xf2f2e6, button: 0xf2f2e6 },
 });
-const bands = (a, b, top) => [[0, a], [0.4, a], [0.46, b], [0.54, b], [0.6, top], [1, top]];
-export const CART_BRIMS = Object.freeze({
+const bands = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ top) => /** @type {[number, number][]} */ ([[0, a], [0.4, a], [0.46, b], [0.54, b], [0.6, top], [1, top]]);
+/** @type {Readonly<Record<string, import('../types/catwear.js').BrimSpec>>} */ export const CART_BRIMS = Object.freeze({
   sunhat: { at: [0, 0.02], crownR: 0.115, taper: 0.9, crownH: 0.05, crownTop: 'round', brimW: 0.075, brimDroop: 0.004, segs: 20, domeRows: 2,
     crown: 0xf2d04e, brim: 0xf2d04e, edge: 0xd9ae2e, wall: bands(0xe0782e, 0xf8f0d0, 0xf2d04e), wallSimple: [[0, 0xe0782e], [0.5, 0xe0782e], [0.56, 0xf2d04e], [1, 0xf2d04e]] },
   explorerhat: { at: [0, 0.02], crownR: 0.11, taper: 0.95, crownH: 0.058, crownTop: 'round', brimW: 0.06, brimDroop: 0.006, segs: 20, domeRows: 2,

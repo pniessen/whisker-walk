@@ -34,20 +34,28 @@ const TONES = {
   fish: 0x9fb4c0, tar: 0x2e2a26,
 };
 
+/** @param {number} x @param {number} z @param {number} [m] */
 const nearKeep = (x, z, m = 0) => KEEP.some(([kx, kz, r]) => Math.hypot(x - kx, z - kz) < r + m);
+/** @param {number} x @param {number} z @param {number} [m] */
 const nearSpot = (x, z, m = 0) => seasideSpots().some((s) => Math.hypot(x - s.x, z - s.z) < s.r + m);
+/** @param {number} x @param {number} z @param {number} [m] */
 const onPier = (x, z, m = 0) => x > PIER_DECK.minX - 1 - m && z > PIER_DECK.minZ - 0.8 - m && z < PIER_DECK.maxZ + 0.8 + m;
+/** @param {number} x @param {number} z */
 const nearGate = (x, z) => Math.hypot(x - REEF_GATE_END.x, z - REEF_GATE_END.z) < 2.2;
+/** @param {number} x */
 const onBoardwalk = (x) => x > BOARDWALK.minX - 0.8;
+/** @param {number} x @param {number} z @param {number} [m] */
 export const sandFree = (x, z, m = 0) => !nearKeep(x, z, m) && !nearSpot(x, z, m) && !onPier(x, z, m) && !nearGate(x, z)
   && !SEASIDE_BENCHES.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < 1.4)
   && !SEASIDE_LAMPS.some(([lx, lz]) => Math.hypot(x - lx, z - lz) < 1);
 
 function kit() {
+  /** @type {THREE.BufferGeometry[]} */
   const parts = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
   return {
     parts,
+    /** @param {THREE.BufferGeometry} geo @param {number} color @param {number} x @param {number} y @param {number} z */
     add(geo, color, x, y, z, /** @type {{ yaw?: number, sx?: number, sy?: number, sz?: number, rx?: number, rz?: number }} */ { yaw = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0 } = {}) {
       e.set(rx, yaw, rz, 'YXZ');
       q.setFromEuler(e);
@@ -58,11 +66,18 @@ function kit() {
     },
   };
 }
-const frame = (ox, oz, yaw) => (lx, lz) => [ox + lx * Math.cos(yaw) + lz * Math.sin(yaw), oz - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
+/** @param {number} ox @param {number} oz @param {number} yaw */
+const frame = (ox, oz, yaw) => /** @param {number} lx @param {number} lz */ (lx, lz) => [ox + lx * Math.cos(yaw) + lz * Math.sin(yaw), oz - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
 
+/** @typedef {ReturnType<typeof kit>} Kit */
+/** @typedef {{ yaw?: number, sx?: number, sy?: number, sz?: number, rx?: number, rz?: number }} PartOpts */
+/** @typedef {() => number} Rnd */
+
+/** @param {Kit} k */
 function benches(k) {
   for (const [bx, bz, yaw] of SEASIDE_BENCHES) {
     const at = frame(bx, bz, yaw);
+    /** @param {THREE.BufferGeometry} geo @param {number} color @param {number} lx @param {number} y @param {number} lz @param {PartOpts} [o] */
     const put = (geo, color, lx, y, lz, o = {}) => { const [x, z] = at(lx, lz); k.add(geo, color, x, y, z, { yaw, ...o }); };
     for (const sx of [-1, 1]) {
       put(new THREE.BoxGeometry(0.07, 0.05, 0.46), TONES.wood, sx * 0.76, 0.74, 0.0);       // armrest
@@ -74,6 +89,7 @@ function benches(k) {
   }
 }
 
+/** @param {Kit} k */
 function lamps(k) {
   for (const [x, z] of SEASIDE_LAMPS) {
     k.add(new THREE.CylinderGeometry(0.17, 0.2, 0.34, 6), TONES.stone, x, 0.17, z);
@@ -85,6 +101,7 @@ function lamps(k) {
 }
 
 // a starfish: five flat arms
+/** @param {Kit} k @param {number} x @param {number} z @param {number} r @param {number} yaw @param {number} hue */
 function starfish(k, x, z, r, yaw, hue) {
   for (let i = 0; i < 5; i++) {
     const a = yaw + (i * Math.PI * 2) / 5;
@@ -92,15 +109,18 @@ function starfish(k, x, z, r, yaw, hue) {
   }
   k.add(new THREE.CylinderGeometry(r * 0.3, r * 0.3, 0.02, 5), hue, x, 0.012, z);
 }
+/** @param {Kit} k @param {Rnd} rnd @param {number} x @param {number} z @param {number} [y0] */
 function shell(k, rnd, x, z, y0 = 0) {
   const c = [TONES.shellA, TONES.shellB, TONES.shellC][Math.floor(rnd() * 3)];
   const r = 0.035 + rnd() * 0.03;
   k.add(new THREE.ConeGeometry(r, r * 1.5, 5), c, x, y0 + r * 0.45, z, { yaw: rnd() * 6.28, rz: 1.35, sx: 1 });
 }
+/** @param {Kit} k @param {Rnd} rnd @param {number} x @param {number} z @param {number} [y0] */
 function pebble(k, rnd, x, z, y0 = 0) {
   const r = 0.03 + rnd() * 0.05;
   k.add(new THREE.OctahedronGeometry(r, 0), rnd() < 0.5 ? TONES.pebble : TONES.pebbleLo, x, y0 + r * 0.4, z, { sy: 0.6, yaw: rnd() * 6.28 });
 }
+/** @param {Kit} k @param {Rnd} rnd @param {number} x @param {number} z */
 function tuft(k, rnd, x, z) {
   const n = 4;
   for (let i = 0; i < n; i++) {
@@ -111,6 +131,7 @@ function tuft(k, rnd, x, z) {
 }
 
 // where the last wave reached: the sand x line follows wetness() in seasidewet.js
+/** @param {Kit} k @param {Rnd} rnd */
 function strandline(k, rnd) {
   for (let i = 0; i < 40; i++) {
     const z = -36 + rnd() * 72;
@@ -133,6 +154,7 @@ function strandline(k, rnd) {
   k.add(new THREE.CylinderGeometry(0.04, 0.05, 0.55, 5), 0x7c6648, 23.9, 0.06, 17.9, { rz: Math.PI / 2, yaw: 0.9 });
 }
 
+/** @param {Kit} k @param {Rnd} rnd */
 function beach(k, rnd) {
   let n = 0;
   for (let t = 0; t < 600 && n < 72; t++) {
@@ -162,6 +184,7 @@ function beach(k, rnd) {
 }
 
 // the pier, deck at y 0.25: bollards, rope coils and a fish crate
+/** @param {Kit} k @param {Rnd} rnd */
 function pier(k, rnd) {
   const y = 0.25;
   for (const [x, z] of [[27, -8.75], [27, -11.25], [41, -8.75], [41, -11.25]]) {

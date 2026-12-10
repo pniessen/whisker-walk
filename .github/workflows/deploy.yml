@@ -98,7 +98,7 @@ jobs:
   # that. `--shard` is vitest's own split, so the four parts together are
   # exactly `npm test`. If any part fails, nothing is built or deployed.
   test:
-    needs: [gate, static]
+    needs: gate # not static (HQ 2026-12-09): the suite starts with it; build still waits for static AND test, so nothing deploys unless both pass
     if: needs.gate.outputs.current == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30 # as ci.yml: a hung shard stops here, not after six hours
