@@ -558,6 +558,72 @@ describe('a settled napping cat kneads before she goes still (cat/knead.js)', ()
     expect(pawOf(cat, 0).scale.x).toBeCloseTo(cat.userData.parts.legs[0].userData.rest.pawScale.x, 9);
   });
 
+  // The game's own order: pose, the nap's settle (napEase), then the tail root and the kneading (catlife.js).
+  describe('with the settle eased in, as the game draws it', () => {
+    let kneading = true;
+    beforeAll(() => {
+      setStretchEase(napEase);
+      setBodyLook((cat, state, t, _speed, reduced) => { napRoot(cat, state); if (kneading) kneadLook(cat, state, t, reduced); });
+    });
+    afterAll(() => { setStretchEase(null); setBodyLook(null); });
+    const frame = (cat, state, t, on = true) => { kneading = on; animateCat(cat, state, t, 0, false); };
+    // How far a fore paw's centre is from its own limb's nearest point (leg-local): the paw sits on the end of the forearm.
+    const gap = (cat, i) => {
+      const P = cat.userData.parts.legs[i].children[0].geometry.attributes.position, at = pawOf(cat, i).position;
+      let d = Infinity;
+      for (let k = 0; k < P.count; k++) d = Math.min(d, v.fromBufferAttribute(P, k).distanceTo(at));
+      return d;
+    };
+
+    it.each(['tabby', 'digit', 'mainecoon'])('%s: lying down from standing, the fore paws stay on the forearms every frame', (breed) => {
+      const seed = 11, cat = mk(breed, seed), ctrl = mk(breed, seed);
+      frame(cat, 'follow', 0); frame(ctrl, 'follow', 0, false);
+      let kneaded = 0;
+      for (let i = 1; i <= 120; i++) { // 6 s: the 0.9 s settle, then the whole spell
+        const t = i / 20;
+        frame(cat, 'nap', t); frame(ctrl, 'nap', t, false);
+        for (const leg of [0, 1]) expect(gap(cat, leg), `leg ${leg} at ${t} s`).toBeLessThanOrEqual(gap(ctrl, leg) + KNEAD.slide);
+        const d = dist(look(cat), look(ctrl));
+        if (ctrl.userData.napRec.p < 1) expect(d, `still settling at ${t} s`).toBe(0); // no kneading until she is down
+        kneaded = Math.max(kneaded, d);
+      }
+      expect(kneaded).toBeGreaterThan(0.01); // and then she does knead
+    });
+
+    it.each(['rainboots', 'socks'])('%s: the fore ones stay laid back along the forearm while she kneads, and after', (feet) => {
+      const seed = 11, T = kneadLength(seed), dressed = () => { const c = buildCat('tabby', { feet }); c.userData.idleSeed = seed; return c; };
+      const cat = dressed(), ctrl = dressed();
+      let pressed = 0;
+      for (let i = 0; i <= 90; i++) {
+        const t = i / 20;
+        frame(cat, 'nap', t); frame(ctrl, 'nap', t, false);
+        for (const leg of [0, 1]) {
+          const p = pawOf(cat, leg), c = pawOf(ctrl, leg), built = cat.userData.parts.legs[leg].userData.rest.pawScale;
+          expect(c.scale.y).toBeLessThan(built.y); // the loaf's own: lying
+          expect([p.scale.y, p.scale.z]).toEqual([c.scale.y, c.scale.z]);
+          const k = (p.scale.x / c.scale.x - 1) / KNEAD.splay; // this paw's press
+          expect(k).toBeGreaterThanOrEqual(-1e-9); expect(k).toBeLessThanOrEqual(1 + 1e-9);
+          expect(p.position.y).toBeCloseTo(c.position.y - KNEAD.dip * k, 9);
+          expect(p.position.z).toBeCloseTo(c.position.z + KNEAD.slide * k, 9);
+          pressed = Math.max(pressed, k);
+          if (t > T + 0.1) expect(k).toBeCloseTo(0, 9);
+        }
+      }
+      expect(pressed).toBeGreaterThan(0.9);
+    });
+
+    it.each(['stretch', 'follow'])('woken mid-knead into the %s, her boots are as that pose lays them', (state) => {
+      const seed = 11, dressed = () => { const c = buildCat('tabby', { feet: 'rainboots' }); c.userData.idleSeed = seed; return c; };
+      const cat = dressed(), ctrl = dressed();
+      for (let i = 0; i <= 24; i++) { frame(cat, 'nap', i / 20); frame(ctrl, 'nap', i / 20, false); }
+      expect(dist(look(cat), look(ctrl))).toBeGreaterThan(0.005); // mid-knead
+      for (let i = 25; i <= 60; i++) {
+        frame(cat, state, i / 20); frame(ctrl, state, i / 20, false);
+        for (const leg of [0, 1]) pawOf(cat, leg).scale.toArray().forEach((x, k) => expect(x, `at ${i / 20} s`).toBeCloseTo(pawOf(ctrl, leg).scale.getComponent(k), 6)); // (the blend rounds to float32)
+      }
+    });
+  });
+
   it("reduced motion and Hagrid get today's pose", () => {
     const seed = 11, red = mk('tabby', seed), hag = mk('hagrid', seed);
     for (const t of [0, 0.4, 0.9, 1.3, 1.8, 2.2]) {
