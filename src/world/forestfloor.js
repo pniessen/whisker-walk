@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { hash01 } from './builder.js';
+/** @typedef {{ x: number, z: number, scale?: number }} FloorTree */
+/** @typedef {{ x: number, z: number, s?: number, a?: number }} Spot */
+/** @typedef {number[]} V3 */
 import { Tris, bothSidesLit, smoothField, smoothstep, lerp3, lin, scale3, unit } from './dressing.js';
 
 // The forest floor (polish-forestfloor): what lies under the trees, so a wood
@@ -24,6 +27,7 @@ import { Tris, bothSidesLit, smoothField, smoothstep, lerp3, lin, scale3, unit }
 // (scaled with the tree), fading to 0 by 3.2 m. The darkest tree wins.
 // `inner` / `outer` change those two radii (polish-floors: the Woods' tint
 // asks for a wider, softer shade; the Pines and the placement keep these).
+/** @param {FloorTree[]} trees @param {number} x @param {number} z */
 export function canopyShade(trees, x, z, /** @type {{ inner?: number, outer?: number }} */ { inner = 1.2, outer = 3.2 } = {}) {
   let best = 0;
   for (const t of trees) {
@@ -43,6 +47,7 @@ export function canopyShade(trees, x, z, /** @type {{ inner?: number, outer?: nu
 // trunk, fading out by about 3.3 m (scaled with the tree) with a wobbly edge,
 // so the patches are drifts rather than discs. The deepest tree wins.
 // `outer` moves that 3.3 m fade (the Woods' tint reaches further).
+/** @param {FloorTree[]} trees @param {number} x @param {number} z */
 export function litterDepth(trees, x, z, /** @type {{ outer?: number }} */ { outer = 3.3 } = {}) {
   const wob = 1 + 0.28 * smoothField(x, z, 113, 2.6);
   let best = 0;
@@ -62,6 +67,7 @@ export function litterDepth(trees, x, z, /** @type {{ outer?: number }} */ { out
 // How much (x, z) is among the trees: 1 within 3 m of a trunk (scaled), 0
 // past 8 m, so the litter drifts lie in the wood and not as stripes over
 // open ground.
+/** @param {FloorTree[]} trees @param {number} x @param {number} z */
 function amongTrees(trees, x, z) {
   let best = 0;
   for (const t of trees) {
@@ -94,7 +100,9 @@ const WOODS_SHADE_REACH = Object.freeze({ inner: 1.0, outer: 4.6 });
 const WOODS_LITTER_REACH = Object.freeze({ outer: 4.8 });
 const DAPPLE = [1.32, 1.28, 0.95];
 const FERNY = [0.88, 1.1, 0.84];
+/** @param {number} v */
 const clampTint = (v) => (v < 0.5 ? 0.5 : v > 1.5 ? 1.5 : v);
+/** @param {V3} a @param {V3} b */
 const mul3 = (a, b) => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
 const ONE = [1, 1, 1];
 
@@ -106,8 +114,9 @@ const ONE = [1, 1, 1];
 // half-size) it also fades back to [1, 1, 1] over the last 8 m before the
 // ground's edge, so the ground there is its plain base colour, the colour the
 // horizon band's near strip carries on with (no pale ring).
+/** @param {FloorTree[]} trees @param {{ x: number, z: number, r: number }} clearing */
 export function woodsFloorTint(trees, clearing, { edge = null } = /** @type {any} */ ({})) {
-  return (x, z) => {
+  return (/** @type {number} */ x, /** @type {number} */ z) => {
     const shade = canopyShade(trees, x, z, WOODS_SHADE_REACH);
     const drift = 0.85 * smoothstep(0.2, 0.6, smoothField(x, z, 91, 11)) * amongTrees(trees, x, z);
     const litter = Math.max(litterDepth(trees, x, z, WOODS_LITTER_REACH), drift);
@@ -144,6 +153,7 @@ const SUN_POOL = [1.12, 1.08, 0.88]; // a patch of sun on the open floor
 // Where the Pines' moss patches lie, 0-1: a broad noise field (seed 113, 9 m
 // waves). The ground tint paints its green from it and pines.js lays its moss
 // cushions where it runs high, so the cushions sit on the green.
+/** @param {number} x @param {number} z */
 export const pinesMossField = (x, z) => smoothstep(0.25, 0.65, smoothField(x, z, 113, 9));
 
 // The Pines' ground multiplier at (x, z). With `edge` (the ground's
@@ -151,8 +161,9 @@ export const pinesMossField = (x, z) => smoothstep(0.25, 0.65, smoothField(x, z,
 // ground's edge, as the Woods' does, so the horizon's near strip carries on
 // the ground's own colour. `plain` lists discs ({ x, z, r }) kept the plain
 // floor (the island), fading in over 1.5 m outside each.
+/** @param {FloorTree[]} trees */
 export function pinesFloorTint(trees, { edge = null, plain = [] } = /** @type {any} */ ({})) {
-  return (x, z) => {
+  return (/** @type {number} */ x, /** @type {number} */ z) => {
     const shade = canopyShade(trees, x, z);
     // beauty PIN-1: needle drifts lie further out than the canopy's shade
     // (wobbly litter, lighter than the beds), a darker and a paler needle tone
@@ -192,15 +203,21 @@ const BLUEBERRY_LEAF = lin(0x35552c);
 const BLUEBERRY = lin(0x3a4a8a);
 
 // A size factor kept in a sane band, so no spot can push a bit past its cap.
+/** @param {Spot} p */
 const sizeOf = (p) => Math.min(1.15, Math.max(0.6, p.s ?? 1));
+/** @param {Spot} p @param {number} salt */
 const yawOf = (p, salt) => p.a ?? hash01(p.x, p.z, salt) * Math.PI * 2;
+/** @param {V3} c @param {Spot} p @param {number} salt @param {number} [k] */
 const jitter = (c, p, salt, k = 0.1) => scale3(c, 1 + k * (hash01(p.x, p.z, salt) * 2 - 1));
 
+/** @param {V3} a @param {V3} b */
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+/** @param {V3} a @param {V3} b */
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 // One flat-shaded triangle. With `out` (a point inside a closed shape), the
 // normal is turned to face away from it; otherwise it is the winding's.
+/** @param {Tris} t @param {V3} A @param {V3} B @param {V3} C @param {V3} color @param {V3} [out] */
 export function tri(t, A, B, C, color, out) {
   let n = unit(...cross(sub(B, A), sub(C, A)));
   if (out) {
@@ -214,6 +231,7 @@ export function tri(t, A, B, C, color, out) {
 }
 // A thin standing piece (a stem): lit as if it faced mostly up, so it never
 // goes black edge-on.
+/** @param {Tris} t @param {V3} A @param {V3} B @param {V3} C @param {V3} color */
 export function sliver(t, A, B, C, color) {
   const n = unit(...cross(sub(B, A), sub(C, A)));
   const up = unit(n[0] * 0.5, 0.85, n[2] * 0.5);
@@ -225,6 +243,7 @@ export function sliver(t, A, B, C, color) {
 // two triangles meeting along the centre vein, the sides lifted 5-9 mm above
 // it, so the two halves catch the light a little differently (one flat
 // triangle 0.16-0.24 m read as a big shard close to the camera).
+/** @param {Tris} t @param {Spot} p */
 function leaf(t, p) {
   const L = 0.12 + 0.06 * hash01(p.x, p.z, 11);
   const W = 0.45 * L;
@@ -234,6 +253,7 @@ function leaf(t, p) {
   const s = Math.sin(yaw);
   const fold = 0.005 + 0.004 * hash01(p.x, p.z, 14);
   const lift = 0.004 * hash01(p.x, p.z, 17); // the tip a touch up off the ground
+  /** @param {number} u @param {number} v @param {number} h */
   const at = (u, v, h) => [p.x + u * c - v * s, y + h, p.z + u * s + v * c];
   const col = jitter(LEAF_COLORS[Math.floor(hash01(p.x, p.z, 15) * LEAF_COLORS.length) % LEAF_COLORS.length], p, 16, 0.12);
   const tip = at(L * 0.55, 0, lift);
@@ -262,12 +282,14 @@ function icoFaces() {
   icoCache = faces;
   return faces;
 }
+/** @param {Tris} t @param {Spot} p */
 function moss(t, p) {
   const r = (0.18 + 0.17 * hash01(p.x, p.z, 21)) * sizeOf(p);
   const yaw = yawOf(p, 22);
   const c = Math.cos(yaw);
   const s = Math.sin(yaw);
   const sx = 1 + 0.25 * hash01(p.x, p.z, 23);
+  /** @param {V3} uvw */
   const at = ([u, v, w]) => {
     const lu = u * r * sx;
     const lw = w * r;
@@ -289,6 +311,7 @@ function moss(t, p) {
 
 // A mushroom cluster: 2-3 mushrooms, each a 5-sided open stem and a 6-sided
 // cone cap.
+/** @param {Tris} t @param {Spot} p */
 function mushrooms(t, p) {
   const k = sizeOf(p);
   const n = 2 + Math.floor(hash01(p.x, p.z, 31) * 2);
@@ -328,6 +351,7 @@ function mushrooms(t, p) {
 
 // A hanging bell: an open 3-sided cone, its mouth downward (the camera is
 // above it; its mouth is left out to keep the triangles for more flowers).
+/** @param {Tris} t @param {V3} top @param {number} len @param {number} r @param {V3} color @param {number} turn */
 function bell(t, top, len, r, color, turn) {
   const mouthY = top[1] - len;
   const ring = [0, 1, 2].map((i) => {
@@ -340,6 +364,7 @@ function bell(t, top, len, r, color, turn) {
 
 // A bluebell clump: five stems, each a thin triangle arching out, a bell
 // hanging from its tip.
+/** @param {Tris} t @param {Spot} p */
 function bluebells(t, p) {
   const k = sizeOf(p);
   const base = yawOf(p, 41);
@@ -363,6 +388,7 @@ function bluebells(t, p) {
 
 // A foxglove: a tapered stem 0.4-0.55 m, a few low leaves, and six pink bells
 // hanging up the top half.
+/** @param {Tris} t @param {Spot} p */
 function foxglove(t, p) {
   const k = Math.min(1.05, sizeOf(p));
   const h = (0.4 + 0.15 * hash01(p.x, p.z, 51)) * k;
@@ -399,6 +425,7 @@ function foxglove(t, p) {
 
 // A fallen pine needle: one sliver triangle 0.16-0.24 m long and 0.025 m
 // wide, lying flat at 0.018-0.03 m, rust or dry.
+/** @param {Tris} t @param {Spot} p */
 function needle(t, p) {
   const L = 0.16 + 0.08 * hash01(p.x, p.z, 81);
   const w = 0.0125;
@@ -417,6 +444,7 @@ function needle(t, p) {
 
 // A fallen pinecone: two 5-sided cones base to base, 0.09-0.12 m long, lying
 // on its side.
+/** @param {Tris} t @param {Spot} p */
 function cone(t, p) {
   const L = 0.09 + 0.03 * hash01(p.x, p.z, 61);
   const r = L * 0.27;
@@ -447,6 +475,7 @@ function cone(t, p) {
 
 // A blueberry clump: three squashed icosahedron lobes (0.16-0.22 m), their
 // downward faces left out, and six blue berries (0.025 m tetras) on top.
+/** @param {Tris} t @param {Spot} p */
 function blueberries(t, p) {
   const base = yawOf(p, 71);
   const tops = [];
@@ -461,7 +490,8 @@ function blueberries(t, p) {
     const yaw = a + hash01(p.x, p.z, 75 + l) * Math.PI;
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
-    const at = ([u, v, w]) => [cx + (u * c - w * s) * r, cy + v * r * sq, cz + (u * s + w * c) * r];
+    /** @param {V3} uvw */
+  const at = ([u, v, w]) => [cx + (u * c - w * s) * r, cy + v * r * sq, cz + (u * s + w * c) * r];
     const centre = [cx, cy, cz];
     icoFaces().forEach((f, i) => {
       const [A, B, C] = f.map(at);
@@ -499,6 +529,7 @@ const SHAPES = { leaves: leaf, needles: needle, moss, mushrooms, bluebells, foxg
 // the normals as built on both faces (dressing.js bothSidesLit): thin
 // edge-on pieces under a standard material showed a pale grey sheen (the
 // fern pass found the same), Lambert keeps their true colours.
+/** @param {Record<string, Spot[]> | undefined} parts */
 export function forestFloorMesh(parts, { name = 'forestFloor', extra = null } = /** @type {any} */ ({})) {
   const t = new Tris();
   for (const [kind, draw] of Object.entries(SHAPES)) {

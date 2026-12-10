@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kwanzaa mock-ups (design only)</title>
+<!-- NEVER OPENED IN A BROWSER (the VM that wrote it had none); the PR's pictures come from render.mjs.
+     Pictures for docs/superpowers/specs/2026-12-10-kwanzaa-design.md. A copy of tools/verify/verify-holiday-flair.html's idea: the real
+     style.css and holidayflair.js CSS on a stand-in home, plus the real Market and Old House with a throwaway Kwanzaa table. Nothing here
+     is shipped code. Needs a dev server; ?shot=home | market | house | nights (the wearables sheet is only in render.mjs). Contract for scripts/record-page.mjs. -->
+<style>html, body { margin: 0; height: 100%; background: #1c2431; overflow: hidden; font-family: system-ui, sans-serif; }
+canvas { display: block; }
+#cap { position: fixed; left: 8px; right: 8px; bottom: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(20,24,34,.82); color: #fff3d6; font-size: 14px; text-align: center; z-index: 9; }
+.kw-strip { background-image: radial-gradient(circle at 12.5% 50%, #c0392b 0 2.6px, transparent 3.4px), radial-gradient(circle at 37.5% 50%, #f2c14e 0 2.6px, transparent 3.4px), radial-gradient(circle at 62.5% 50%, #2f8a4e 0 2.6px, transparent 3.4px), radial-gradient(circle at 87.5% 50%, #f2c14e 0 2.6px, transparent 3.4px) !important; }
+.kw-greet { color: #fff3d6; text-align: center; margin: 4px 0; font-size: 18px; text-shadow: 0 1px 3px #000; }
+.kw-badge { display: inline-block; vertical-align: middle; width: 52px; height: 34px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="cap"></div>
+<script type="module">
+import '/src/style.css';
+import * as THREE from 'three';
+import { FLAIR_CSS } from '/src/ui/holidayflair.js';
+import { table, candleColour as COLOUR, lit, SPOTS } from './table.js';
+
+const q = new URLSearchParams(location.search);
+const root = document.getElementById('root'), cap = document.getElementById('cap');
+const phone = innerWidth < 600;
+function badge(night) {
+  const on = lit(night);
+  let s = '<svg class="kw-badge" viewBox="0 0 46 30" aria-hidden="true"><rect x="2" y="24" width="42" height="4" rx="1.5" fill="#a9743f"/>';
+  for (let i = 0; i < 7; i++) {
+    const x = 5 + i * 6, h = i === 3 ? 15 : 11, y = 24 - h;
+    s += `<rect x="${x - 1.6}" y="${y}" width="3.2" height="${h}" fill="#${COLOUR(i).toString(16).padStart(6, '0')}" stroke="#e9d9bb" stroke-width=".5"/>`;
+    if (on.has(i)) s += `<ellipse cx="${x}" cy="${y - 3}" rx="1.8" ry="2.8" fill="#ffc247"/>`;
+  }
+  return s + '</svg>';
+}
+
+function home() {
+  document.documentElement.classList.toggle('phone', phone);
+  const st = document.createElement('style'); st.textContent = FLAIR_CSS; document.head.append(st);
+  root.innerHTML = `<div id="homebase"><div class="dr dr-view-home" id="dr"><header class="dr-top hf-on"><h1 class="dr-title">🐾 Whisker Walk 2</h1>
+    <div class="hb-pill hb-points">🐾 142</div><div class="hb-pill dr-visit">🐾 Visit 23</div><div class="hb-pill">${badge(4)}</div>
+    <button class="hb-menu-btn" aria-label="Menu"><span aria-hidden="true">☰</span><span class="hb-menu-word"> Menu</span></button><div class="hf-strip kw-strip" aria-hidden="true"></div></header>
+    <section class="dr-hero"><div class="dr-stage" id="dr-stage"><div class="dr-hero-text"><div class="dr-hero-name">Mittens</div><div class="dr-hero-blurb">A fluffy ginger tabby.</div><p class="kw-greet">Happy Kwanzaa! Tonight is night 4.</p></div></div></section>
+    <footer class="dr-dock"><button id="btn-start" class="start">Start the walk</button></footer></div></div>`;
+  cap.textContent = 'Home: badge (4 of 7 lit), red-gold-green strip, one greeting line. Mock-up; words need the owner\'s read.';
+}
+
+function nights() {
+  root.innerHTML = `<div style="display:grid;grid-template-columns:repeat(${phone ? 2 : 4},1fr);gap:12px;padding:14px">${[1, 2, 3, 4, 5, 6, 7].map((n) =>
+    `<div style="background:#2b3347;border-radius:14px;padding:12px;text-align:center;color:#fff3d6">${badge(n).replace('class="kw-badge"', `style="width:100%;max-height:${phone ? 130 : 270}px"`)}<div>Night ${n} · ${n === 7 ? '1 Jan' : `${25 + n} Dec`}</div></div>`).join('')}</div>`;
+  cap.textContent = 'One more candle each night: black first, then red and green in turn from the middle. VERIFY the order.';
+}
+
+async function world(which) {
+  const { buildEnvMap } = await import('/src/render/materials.js');
+  const { setTextureTier } = await import('/src/render/textures.js');
+  const { createWind } = await import('/src/render/wind.js');
+  const { createSun, createFill, assignShadowCasters } = await import('/src/render/rig.js');
+  const { createShadowFit } = await import('/src/render/shadowfit.js');
+  const mod = await import(which === 'market' ? '/src/world/market.js' : '/src/world/house.js');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  root.append(renderer.domElement);
+  const tier = { name: 'high', envIntensity: 0.45 }; setTextureTier(tier);
+  const scene = new THREE.Scene();
+  scene.environment = buildEnvMap(renderer); scene.environmentIntensity = tier.envIntensity;
+  const sun = createSun(); scene.add(sun);
+  const wind = createWind({ reducedMotion: true });
+  const area = mod.build(scene, { water: { quality: tier, reducedMotion: true }, wind });
+  scene.add(createFill(area.groundBounce));
+  const AT = SPOTS[which];
+  const t = table(4); t.position.set(AT.x, 0, AT.z); t.rotation.y = AT.yaw; t.scale.setScalar(AT.s); scene.add(t);
+  assignShadowCasters?.(scene);
+  const camera = new THREE.PerspectiveCamera(phone ? 62 : 45, innerWidth / innerHeight, 0.1, 300);
+  const d = (which === 'market' ? 2.9 : 2.2) * (phone ? 1.35 : 1), h = which === 'market' ? 1.9 : 1.75;
+  camera.position.set(AT.x + Math.sin(AT.yaw) * d, h, AT.z + Math.cos(AT.yaw) * d);
+  camera.lookAt(AT.x, 0.7, AT.z);
+  const shadows = createShadowFit(sun, camera, { radius: 12, mapSize: 2048 });
+  shadows.update?.(new THREE.Vector3(AT.x, 0, AT.z));
+  renderer.render(scene, camera);
+  cap.textContent = `${which === 'market' ? 'Market Square' : 'Old House parlour'}: night 4. Holder, mat, fruit, corn, cup (${t.userData.tris} triangles in this sketch). Rough placement.`;
+}
+
+const shot = q.get('shot') ?? 'home';
+window.__ready = false;
+window.__shot = (n) => n;
+if (shot === 'home') home(); else if (shot === 'nights') nights(); else await world(shot);
+requestAnimationFrame(() => requestAnimationFrame(() => { window.__ready = true; }));
+</script>
+</body>
+</html>

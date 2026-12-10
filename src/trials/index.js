@@ -60,13 +60,13 @@ export function createTrialRunner(opts) {
   if (list.length === 0 && wanting.length === 0) return { update() {}, busy: false, dispose() {} };
   let course = list.find((c) => c.skill === opts.offerDue) ?? list[0] ?? wanting[0]; // the course in hand: the one on offer, then the one she said Yes to
   const ui = createTrialUi(opts.input, { touch: !!opts.input.win?.matchMedia?.('(pointer: coarse)')?.matches });
-  const markers = list.map((c) => ({ course: c, marker: createMarker(scene, c.start, ICONS[c.skill] ?? '') }));
+  const markers = list.map((c) => ({ course: c, marker: createMarker(scene, c.start, /** @type {Record<string, string>} */ (ICONS)[c.skill] ?? '') }));
   let attempt = createAttempt(course);
   const tumble = createTumble(cat, ground, { reducedMotion, player });
   const passedSkills = new Set(); // this walk's passes (the save may be replaced under us)
   const grantedSkills = new Set();
   const held = (c = course) => passedSkills.has(c.skill) || hasSkill(opts.state, c.skill);
-  const wants = createWants({ scene, cat, reducedMotion, held: (skill) => passedSkills.has(skill) || hasSkill(opts.state, skill) }, wanting);
+  const wants = createWants({ scene, cat, reducedMotion, held: (skill) => passedSkills.has(skill) || hasSkill(opts.state, skill), looking: () => traversal.looking?.id ?? null }, wanting);
 
   /** @type {'idle' | 'offer' | 'running' | 'tumble' | 'failcard' | 'finale'} */
   let mode = 'idle';
@@ -133,7 +133,7 @@ export function createTrialRunner(opts) {
     course = c;
     mode = 'offer';
     ui.showCard({
-      title: phrase(held() ? 'trial.replay' : 'trial.offer', ICONS[course.skill] ?? '', NAMES.get(course.skill) ?? course.skill), first: phrase('trial.yes'), second: phrase('trial.notnow'),
+      title: phrase(held() ? 'trial.replay' : 'trial.offer', /** @type {Record<string, string>} */ (ICONS)[course.skill] ?? '', NAMES.get(course.skill) ?? course.skill), first: phrase('trial.yes'), second: phrase('trial.notnow'),
       onFirst: begin,
       onSecond: () => { ui.hideCard(); mode = 'idle'; declined = true; away = !nearMarker(); },
     });
@@ -198,7 +198,7 @@ export function createTrialRunner(opts) {
     swimTo = to; glideSpeed = swimming ? SWIM_GLIDE : RUN_GLIDE;
     mode = 'finale'; finaleT = 0; finaleFor = SWIM_FINALE; finaleTimed = true;
   }
-  function swim(dt) {
+  function swim(/** @type {number} */ dt) {
     if (!swimTo) return;
     const dx = swimTo.x - cat.position.x, dz = swimTo.z - cat.position.z, d = Math.hypot(dx, dz);
     if (player) player.halt();
@@ -224,6 +224,7 @@ export function createTrialRunner(opts) {
       hazardHit: hit,
     });
     hoops?.setNext(r.nextHoop);
+    hoops?.aim(dt, p);
     ui.setRing(r.timeLeft / course.seconds, phrase('trial.hoop', Math.min(r.nextHoop + 1, r.total), r.total));
     if (r.status === 'passed' || r.status === 'failed') track('trial', { id: course.id, out: r.status === 'passed' ? 'pass' : r.reason ?? 'ground', secs: Math.round(clock) });
     if (r.status === 'passed') {
