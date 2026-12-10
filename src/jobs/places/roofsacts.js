@@ -12,11 +12,19 @@ import { registerEnding } from '../shared.js';
 import { geometry } from '../itemmeshes.js';
 import { THREE, litMaterial } from '../tools.js';
 import { GUIDE_LOFT, CHICK_HOME, LOFT_Y } from './roofsdata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').WalkTarget} WalkTarget */
+/** @typedef {import('../../types/jobs.js').JobNode} JobNode */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
 
-const wrap = (a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
-const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the models face -z
-const smooth = (u) => u * u * (3 - 2 * u);
-const gy = (k, x, z) => (k?.groundY ? k.groundY(x, z) : 0);
+const wrap = (/** @type {number} */ a) => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; };
+const yawTo = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the models face -z
+const smooth = (/** @type {number} */ u) => u * u * (3 - 2 * u);
+const gy = (/** @type {import('../../types/jobs.js').Grounded} */ k, /** @type {number} */ x, /** @type {number} */ z) => (k?.groundY ? k.groundY(x, z) : 0);
 
 const SNAP = 30, START = 14, PUSH = 7.5, START_DELAY = 0.4, REST = 1.0, CALL_EVERY = 3.4, FLY = 3.8, TURN = 8;
 
@@ -27,7 +35,7 @@ function ballGeo(seg = 8, rings = 5) {
     const a = (r / rings) * Math.PI;
     for (let i = 0; i < seg; i++) { const b = (i / seg) * Math.PI * 2; pos.push(Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)); }
   }
-  const at = (r, i) => 2 + (r - 1) * seg + (i % seg);
+  const at = (/** @type {number} */ r, /** @type {number} */ i) => 2 + (r - 1) * seg + (i % seg);
   for (let i = 0; i < seg; i++) {
     idx.push(0, at(1, i + 1), at(1, i));
     idx.push(1, at(rings - 1, i), at(rings - 1, i + 1));
@@ -44,7 +52,7 @@ function coneGeo(sides = 5) {
 
 // ---- the bird's body ---------------------------------------------------------------------------------------------
 // One ball shared by the parts, scaled into a body, a head, wings, feet. Faces -z, stands on y = 0. Returns { root, wings: [left, right] pivots }.
-function buildBird(look) {
+function buildBird(/** @type {string | undefined} */ look) {
   const chick = look === 'chick';
   const c = chick ? { body: 0xf3dc8c, head: 0xf7e5a6, wing: 0xe3c466, beak: 0xef9a3a }
     : look === 'flock' ? { body: 0x9aa4b4, head: 0x7d8796, wing: 0x6f7888, beak: 0xe89a50 } // an ordinary grey pigeon (the chimney game)
@@ -52,7 +60,7 @@ function buildBird(look) {
   const ball = ballGeo();
   const cone = coneGeo();
   const root = new THREE.Group();
-  const part = (geo, color, x, y, z, sx, sy, sz, into = root) => {
+  const part = (/** @type {import('three').BufferGeometry} */ geo, /** @type {number} */ color, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ sx, /** @type {number} */ sy, /** @type {number} */ sz, into = root) => {
     const m = new THREE.Mesh(geo, litMaterial(color));
     m.position.set(x, y, z); m.scale.set(sx, sy, sz);
     m.castShadow = false; m.userData.noCast = true;
@@ -79,9 +87,9 @@ function buildBird(look) {
 }
 const FOLD = 1.25; // a folded wing hangs this far (rad) down from the horizontal
 
-function freeTree(group) {
+function freeTree(/** @type {import('three').Object3D} */ group) {
   const seen = new Set();
-  group.traverse((o) => {
+  group.traverse((/** @type {JobNode} */ o) => {
     if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
     if (o.material && !seen.has(o.material)) { seen.add(o.material); o.material.dispose(); }
   });
@@ -89,7 +97,7 @@ function freeTree(group) {
 
 // ---- the pigeon actor ----------------------------------------------------------------------------------------------
 // opts: { look: 'guide' | 'chick' | 'flock', at: { x, z, y? }, yaw, scale, path?: [{ x, y, z }], routes?: { name: [{ x, y, z }] }, gaze?: { x, z } }
-export function makePigeon(actorCtx, opts, k) {
+export function makePigeon(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const chick = opts.look === 'chick';
   const { root, wings } = buildBird(opts.look);
   const group = new THREE.Group();
@@ -99,33 +107,33 @@ export function makePigeon(actorCtx, opts, k) {
   group.add(root);
   const at = opts.at ?? { x: 0, z: 0 };
   const pos = group.position;
-  pos.set(at.x, Number.isFinite(at.y) ? at.y : gy(actorCtx, at.x, at.z), at.z);
+  pos.set(at.x, Number.isFinite(at.y) ? /** @type {number} */ (at.y) : gy(actorCtx, at.x, at.z), at.z);
   group.rotation.y = opts.yaw ?? 0;
   actorCtx?.scene?.add(group);
   const reduced = !!actorCtx?.reducedMotion;
   const path = Array.isArray(opts.path) ? opts.path : null;
   const catAt = () => k?.session?.cat?.position ?? null;
-  const far = (c, lim) => !c || Math.hypot(c.x - pos.x, c.z - pos.z) > lim;
+  const far = (/** @type {import('../../types/jobs.js').XZ | null | undefined} */ c, /** @type {number} */ lim) => !c || Math.hypot(c.x - pos.x, c.z - pos.z) > lim;
 
   let dest = /** @type {{ x: number, z: number, y?: number } | null} */ (null), flight = /** @type {{ y0: number, len: number, h: number } | null} */ (null), speed = FLY, look = /** @type {{ x: number, z: number } | null} */ (null), route = /** @type {{ list: { x: number, y: number, z: number }[], leg: number, rest: number } | null} */ (null), yawGoal = /** @type {number | null} */ (null);
   let t = 0, callT = 0, hopT = 0, idleCall = 0, moving = false, air = false, dead = false;
 
   // the height at (x, z) along the path: the nearest leg's perches, with the leg's own arc over it
-  const pathY = (x, z) => {
+  const pathY = (/** @type {number} */ x, /** @type {number} */ z) => {
     let best = Infinity, y = pos.y;
-    for (let i = 1; i < path.length; i++) {
-      const a = path[i - 1], b = path[i], dx = b.x - a.x, dz = b.z - a.z, n = dx * dx + dz * dz || 1e-9;
+    for (let i = 1; i < /** @type {NonNullable<typeof path>} */ (path).length; i++) {
+      const a = /** @type {NonNullable<typeof path>} */ (path)[i - 1], b = /** @type {NonNullable<typeof path>} */ (path)[i], dx = b.x - a.x, dz = b.z - a.z, n = dx * dx + dz * dz || 1e-9;
       const u = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / n));
       const e = Math.hypot(x - a.x - dx * u, z - a.z - dz * u);
-      if (e < best) { best = e; y = a.y + (b.y - a.y) * smooth(u) + Math.min(1.2, 0.35 + 0.07 * Math.sqrt(n)) * 4 * u * (1 - u); }
+      if (e < best) { best = e; y = /** @type {NonNullable<typeof a.y>} */ (a.y) + (/** @type {NonNullable<typeof b.y>} */ (b.y) - /** @type {NonNullable<typeof a.y>} */ (a.y)) * smooth(u) + Math.min(1.2, 0.35 + 0.07 * Math.sqrt(n)) * 4 * u * (1 - u); }
     }
     return y;
   };
 
-  function go(p, spd) {
+  function go(/** @type {JobPoint} */ p, /** @type {number} */ spd) {
     if (Number.isFinite(spd)) speed = spd;
     // a job step credited from a partner (or skipped) can leave the bird a long way off: it is simply there, not a 20-second flight across the town
-    if (Number.isFinite(p.y) && Math.hypot(p.x - pos.x, p.z - pos.z) > SNAP) { pos.set(p.x, p.y, p.z); dest = null; flight = null; return; }
+    if (Number.isFinite(/** @type {number} */ (p.y)) && Math.hypot(p.x - pos.x, p.z - pos.z) > SNAP) { pos.set(p.x, /** @type {number} */ (p.y), p.z); dest = null; flight = null; return; }
     if (dest && dest.x === p.x && dest.z === p.z && dest.y === p.y) return;
     dest = { x: p.x, z: p.z, y: Number.isFinite(p.y) ? p.y : undefined };
     if (dest.y === undefined) { flight = null; return; }
@@ -134,7 +142,7 @@ export function makePigeon(actorCtx, opts, k) {
   }
 
   // the route: waits for the cat (START m for the first hop, PUSH m after that), then hops to the next perch
-  function routeStep(dt, c) {
+  function routeStep(/** @type {number} */ dt, /** @type {import('../../types/jobs.js').XZ | null | undefined} */ c) {
     if (!route) return;
     if (dest) { route.rest = 0; return; }
     route.rest += dt;
@@ -157,10 +165,10 @@ export function makePigeon(actorCtx, opts, k) {
 
   const actor = {
     group, type: 'bird', voice: chick ? 'squeak' : 'call',
-    lookAt(p) { look = p ? { x: p.x, z: p.z } : null; },
-    faceTo(p) { if (p) yawGoal = yawTo(pos.x, pos.z, p.x, p.z); },
-    walkTo(p, spd) {
-      const list = p?.route ? opts.routes?.[p.route] : null;
+    lookAt(/** @type {JobPoint} */ p) { look = p ? { x: p.x, z: p.z } : null; },
+    faceTo(/** @type {JobPoint} */ p) { if (p) yawGoal = yawTo(pos.x, pos.z, p.x, p.z); },
+    walkTo(/** @type {WalkTarget} */ p, /** @type {number} */ spd) {
+      const list = /** @type {{ x: number, y: number, z: number }[] | null | undefined} */ (p?.route ? opts.routes?.[p.route] : null);
       if (list) {
         route = { list, leg: 0, rest: 0 }; idleCall = 0;
         if (Math.hypot(list[0].x - pos.x, list[0].z - pos.z) > SNAP) { pos.set(list[0].x, list[0].y, list[0].z); route.leg = 1; dest = null; flight = null; } // steps credited from a partner: it is already at the route's first perch
@@ -170,9 +178,9 @@ export function makePigeon(actorCtx, opts, k) {
       go(p, spd);
     },
     sit() { dest = null; flight = null; route = null; },
-    call() { callT = 0.8; },
-    act(a) { if (a === 'hop' || a === 'shoo') hopT = 0.4; else if (a === 'call') callT = 0.8; },
-    update(dt) {
+    call() { callT = 0.8; if (chick) hopT = 0.4; }, // (a chick hops as it cheeps)
+    act(/** @type {string} */ a) { if (a === 'hop' || a === 'shoo') hopT = 0.4; else if (a === 'call') { callT = 0.8; if (chick) hopT = 0.4; } },
+    update(/** @type {number} */ dt) {
       if (dead) return;
       t += dt;
       callT = Math.max(0, callT - dt); hopT = Math.max(0, hopT - dt);
@@ -219,10 +227,10 @@ export function makePigeon(actorCtx, opts, k) {
 // The guide is on the loft already (the route's end); the chick hops across to it, and the two sit side by side and coo, a few times. Reduced motion: already side by side.
 // The Rooftops' flock guide, which sat out the job, comes back as the scene ends (areaData.jobFlags.guideAway = false).
 const STAND = Object.freeze({ x: GUIDE_LOFT.x + 1.0, y: LOFT_Y, z: GUIDE_LOFT.z - 0.7 });
-function cooEnding(ctx) {
+function cooEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session, cues } = ctx;
   const flags = session.areaData?.jobFlags;
-  const own = (who, look, at, yaw) => ctx.cast?.adopt?.(who) ?? makePigeon(ctx.actorCtx, { look, at, yaw }, ctx);
+  const own = (/** @type {string} */ who, /** @type {string} */ look, /** @type {JobPoint} */ at, /** @type {number} */ yaw) => ctx.cast?.adopt?.(who) ?? makePigeon(ctx.actorCtx, { look, at, yaw }, /** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ (ctx)));
   const guide = own('guide', 'guide', GUIDE_LOFT, 0);
   const chick = own('chick', 'chick', { x: CHICK_HOME.x, y: LOFT_Y, z: CHICK_HOME.z }, 0);
   guide.group.position.set(GUIDE_LOFT.x, LOFT_Y, GUIDE_LOFT.z);
@@ -231,7 +239,7 @@ function cooEnding(ctx) {
   else chick.walkTo({ x: STAND.x, y: LOFT_Y, z: STAND.z }, 2.2);
   let t = 0, coos = 0;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       guide.update(dt); chick.update(dt);
       const settled = reduced || (Math.hypot(chick.group.position.x - STAND.x, chick.group.position.z - STAND.z) < 0.05);
@@ -239,7 +247,7 @@ function cooEnding(ctx) {
       if (settled) { chick.faceTo(guide.group.position); guide.faceTo(chick.group.position); }
       return settled && t >= 2.4;
     },
-    dispose() { guide.dispose(); chick.dispose(); if (flags) flags.guideAway = false; },
+    dispose() { guide.dispose(); chick.dispose(); if (flags) /** @type {Record<string, unknown>} */ (flags).guideAway = false; },
   };
 }
 

@@ -51,7 +51,7 @@ export default [
   },
   // The reviewed exceptions. Each names the one ban it lifts and why; everything else still applies.
   {
-    files: ['src/ui/homebase.js'],
+    files: ['src/ui/homecolony.js'],
     // Audit "outerHTML =": the player-pets roster is replaced from the escaped rowsHtml built just above.
     rules: { 'no-restricted-syntax': sinkBans(['outerHTML']) },
   },
