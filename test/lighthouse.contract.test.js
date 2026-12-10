@@ -38,6 +38,10 @@ import * as __s33 from '../src/world/lighthousedetail34.js';
 import * as __s34 from '../src/world/lighthousedetail35.js';
 import * as __s35 from '../src/world/lighthousedetail36.js';
 import * as __s36 from '../src/world/lighthousedetail37.js';
+import * as __s37 from '../src/world/lighthousethrift.js';
+import * as __s38 from '../src/world/lighthouse.js';
+import * as __s39 from '../src/render/wind.js';
+import * as __s40 from '../src/world/lighthouseparts.js';
 import * as __u1 from '../src/world/lighthousecritters.js';
 import * as __u2 from '../src/foundwear/rules.js';
 import * as __u3 from '../src/foundwear/spots/index.js';
@@ -2529,5 +2533,66 @@ describe('the yarn ball', () => {
     }
     expect(seen.size).toBe(2);
   });
+});
+});
+
+// Lighthouse Point, beauty pass 38 (LGT-2): sea thrift and wind-bent grass on the plateau. One noCast InstancedMesh, its own seeded spots, the wind registry's sway.
+describe("pass 38", () => {
+const THREE = __s0;
+const { PLATEAU_Y, LIGHTHOUSE_COLLIDERS, LIGHTHOUSE_PERCHES, lighthouseGround } = __s11;
+const { THRIFT, thriftClumps, thriftFor, clumpGeometry } = __s37;
+const { build } = __s38;
+const { createWind } = __s39;
+const { PLATEAU_PATH_LINES } = __s40;
+
+const ground = lighthouseGround();
+const made = (o = {}) => { const scene = new THREE.Scene(); build(scene, { hour: 18.5, season: 'summer', ...o }); return { scene, mesh: /** @type {any} */ (scene.getObjectByName('lighthouse:thrift')) }; };
+const meshCount = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n++; }); return n; };
+const triCount = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const mats = (mesh) => Array.from(mesh.instanceMatrix.array.slice(0, mesh.count * 16));
+
+describe('the clumps', () => {
+  it('are the same on every walk: same spots, same instance matrices', () => {
+    expect(JSON.stringify(thriftClumps(ground))).toBe(JSON.stringify(thriftClumps(lighthouseGround())));
+    expect(mats(made().mesh)).toEqual(mats(made().mesh));
+  });
+  it('add one mesh and the stated triangles, drawn without casting a shadow', () => {
+    const { scene, mesh } = made();
+    expect(mesh.isInstancedMesh).toBe(true); expect(mesh.count).toBe(THRIFT.count);
+    expect(mesh.castShadow).toBe(false); expect(mesh.userData.noCast).toBe(true);
+    const before = meshCount(scene); scene.remove(mesh); expect(before - meshCount(scene)).toBe(1);
+    expect(triCount(clumpGeometry())).toBe(THRIFT.trisPerClump); expect(mesh.userData.thrift.tris).toBe(THRIFT.trisPerClump * THRIFT.count); expect(mesh.userData.thrift.tris).toBeLessThan(2000);
+  });
+  it('stand inside the lip, off the paths, the colliders and the perches, on the plateau', () => {
+    const list = thriftClumps(ground); expect(list.length).toBe(THRIFT.count);
+    const segGap = (x, z) => { let best = Infinity; for (const [pts, w] of PLATEAU_PATH_LINES) for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]]; const dx = b[0] - a[0]; const dz = b[1] - a[1]; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); best = Math.min(best, Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz) - w / 2); } return best; };
+    for (const o of list) {
+      expect(ground.y(o.x, o.z)).toBe(PLATEAU_Y);
+      for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; expect(ground.y(o.x + Math.cos(a) * 0.95, o.z + Math.sin(a) * 0.95)).toBe(PLATEAU_Y); }
+      expect(segGap(o.x, o.z)).toBeGreaterThan(0.4);
+      for (const k of LIGHTHOUSE_COLLIDERS) expect(Math.hypot(o.x - k.x, o.z - k.z)).toBeGreaterThan(k.r + 0.4);
+      for (const p of LIGHTHOUSE_PERCHES) expect(Math.hypot(o.x - p.x, o.z - p.z)).toBeGreaterThan(1.2);
+    }
+    expect(list.some((o) => o.thrift)).toBe(true); expect(list.some((o) => !o.thrift)).toBe(true);
+  });
+  it('lean the way the wind goes, every one of them', () => {
+    const { mesh } = made(); const up = new THREE.Vector3(); const m = new THREE.Matrix4(); const q = new THREE.Quaternion();
+    for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); m.decompose(new THREE.Vector3(), q, new THREE.Vector3()); up.set(0, 1, 0).applyQuaternion(q); expect(up.x * THRIFT.wind.x + up.z * THRIFT.wind.z).toBeGreaterThan(0.15); }
+  });
+});
+
+describe('LOW, the wind and reduced motion', () => {
+  it('LOW has half as many, the same ones every other place', () => {
+    const hi = made().mesh; const lo = made({ water: { quality: 'low' } }).mesh;
+    expect(lo.count * 2).toBe(hi.count); expect(thriftFor(thriftClumps(ground), true)).toEqual(thriftClumps(ground).filter((_, i) => i % 2 === 0));
+  });
+  it('sway through the wind registry: a turning wind moves them, a frozen one does not', () => {
+    const free = createWind(); const { mesh } = made({ wind: free }); const still = mats(mesh);
+    free.update(0, 1); mesh.onBeforeRender(); const a = mats(mesh); free.update(9, 1); mesh.onBeforeRender(); const b = mats(mesh);
+    expect(a).not.toEqual(b); expect(b).not.toEqual(still);
+    const frozen = createWind({ reducedMotion: true }); const f = made({ wind: frozen, water: { reducedMotion: true } }).mesh; const base = mats(made().mesh);
+    for (const t of [0, 9, 40]) { frozen.update(t, 1); f.onBeforeRender(); expect(mats(f)).toEqual(base); }
+  });
+  it('need no wind at all (a picture page has none)', () => { const { mesh } = made(); expect(mesh.onBeforeRender).toBe(THREE.Object3D.prototype.onBeforeRender); expect(mesh.count).toBe(THRIFT.count); });
 });
 });
