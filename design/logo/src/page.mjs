@@ -5,7 +5,7 @@
 
 const PAGE_HEIGHT = 4200; // the page's full height in px at 1480 wide (render.mjs reads it for the PNG)
 
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export function page(options) {
   const svg = (o, n) => `svg/${o.slug}/${n}`;

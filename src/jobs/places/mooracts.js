@@ -11,13 +11,23 @@ import { registerEnding } from '../shared.js';
 import { createCatActor } from '../actors.js';
 import { keepClear } from '../fx.js';
 import { COATS, HOME, WARRIOR_HOME, SPAWN, WARRIOR_AT, STOP_A, STOP_B, BOULDER, WARREN_MID, WARREN_COVER, WARREN_EDGE, WATCH_SPOT } from './moordata.js';
+/** @typedef {import('../../types/jobs.js').XZ} XZ */
+/** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
+/** @typedef {import('../../types/jobs.js').WalkTarget} WalkTarget */
+/** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
+/** @typedef {import('../../types/jobs.js').JobKit} JobKit */
+/** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
+/** @typedef {import('../../types/jobs.js').JobPoint} JobPoint */
+/** @typedef {import('../../types/jobs.js').JobStep} JobStep */
 
-const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const gy = (ctx, x, z) => (ctx.groundY ? ctx.groundY(x, z) : 0);
+const dist2 = (/** @type {XZ} */ a, /** @type {XZ} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+const gy = (/** @type {import('../../types/jobs.js').Grounded} */ ctx, /** @type {number} */ x, /** @type {number} */ z) => (ctx.groundY ? ctx.groundY(x, z) : 0);
 
 // The daily race's hoop can stand on one of the Moor's nine points of interest, right by the guide's path: out of the way for the step, back when it ends (as the Park's).
+/** @typedef {{ g: import('three').Object3D | undefined; was: boolean | null; }} HushState */
+/** @type {import('../../types/jobs.js').StepFx<HushState>} */
 const hush = {
-  enter(k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
+  enter(/** @type {JobKit} */ k) { const g = k.session?.race?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
   exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 };
 
@@ -32,22 +42,26 @@ const stretch = (() => {
   out.push({ x: STOP_B.x, z: STOP_B.z });
   return out;
 })();
+/** @typedef {{ update(dt: number): void; exit(): void; }} ClearWayState */
+/** @type {import('../../types/jobs.js').StepFx<ClearWayState>} */
 const clearWay = {
-  enter(k) { const f = keepClear(k, stretch, { radius: 20, speed: 6 }); f.update(2); return f; }, // (at once: the job starts behind the glimpse, so nobody is seen to move),
-  update(f, dt) { f.update(dt); },
+  enter(/** @type {JobKit} */ k) { const f = keepClear(k, stretch, { radius: 20, speed: 6 }); f.update(2); return f; }, // (at once: the job starts behind the glimpse, so nobody is seen to move),
+  update(f, /** @type {number} */ dt) { f.update(dt); },
   exit(f) { f.exit(); },
 };
 
 // The young cat is seen and heard only from the tor's top (step 4): out of the picture, silent, for the first three steps (she is a cast cat, there from the glimpse on).
+/** @typedef {{ g: import('three').Object3D | undefined; was: boolean | null; }} YoungAwayState */
+/** @type {import('../../types/jobs.js').StepFx<YoungAwayState>} */
 const youngAway = {
-  enter(k) { const g = k.cast?.actors?.get('young')?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
+  enter(/** @type {JobKit} */ k) { const g = k.cast?.actors?.get('young')?.group; const was = g ? g.visible : null; if (g) g.visible = false; return { g, was }; },
   exit(f) { if (f.g && f.was !== null) f.g.visible = f.was; },
 };
 
 // ---- the finish scene -------------------------------------------------------------------------------------------------------------------
 // The apprentice trots up to the warrior, who touches noses with her and sits beside her, and both look at the cat. Reduced motion: they are just there, side by side.
-const make = (ctx, who, opts) => ctx.cast?.adopt?.(who) ?? createCatActor(ctx.actorCtx, { breed: 'tabby', yaw: 0, ...opts });
-function homeEnding(ctx) {
+const make = (/** @type {import('../../types/jobs.js').EndingCtx} */ ctx, /** @type {string} */ who, /** @type {PlaceOpts} */ opts) => ctx.cast?.adopt?.(who) ?? createCatActor(ctx.actorCtx, { breed: 'tabby', yaw: 0, ...opts });
+function homeEnding(/** @type {EndingCtx} */ ctx) {
   const { reduced, session } = ctx;
   const cat = session.cat.position;
   const warrior = make(ctx, 'guide', { coat: COATS.guide, scale: 1.1, at: WARRIOR_HOME });
@@ -58,7 +72,7 @@ function homeEnding(ctx) {
   if (reduced) { young.group.position.set(side.x, gy(ctx, side.x, side.z), side.z); young.faceTo(cat); young.sit(); warrior.faceTo(cat); warrior.sit(); } else young.walkTo(side, 2.2);
   let t = 0, met = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       if (!met && !reduced && dist2(a, side) < 0.15) {
         met = true; warrior.faceTo(a); warrior.call(); young.sit(); young.faceTo(w);
@@ -77,8 +91,8 @@ function homeEnding(ctx) {
 // when it sings (act 'call'), spirals up and comes down again. Reduced motion: no spiral, bob or wing beat.
 const WING_Y = 0.28; // the wings' hinge inside the bird's own group
 const LARK_SCALE = 3.8, LARK_FLY = 0.7, SING = 1.4, SING_RISE = 1.8, SING_EVERY = 3;
-const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the models face -z
-function makeLark(actorCtx, opts, k) {
+const yawTo = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ tx, /** @type {number} */ tz) => Math.atan2(tx - x, tz - z) + Math.PI; // the models face -z
+function makeLark(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const at = opts.at ?? { x: 0, z: 0 };
   const group = new THREE.Group();
   group.name = 'moor-lark';
@@ -102,17 +116,17 @@ function makeLark(actorCtx, opts, k) {
   const reduced = !!actorCtx?.reducedMotion;
   const p = group.position;
   let dest = /** @type {{ x: number, z: number } | null} */ (null), speed = 3, rest = 0, lift = 0, sing = 0, since = 0, t = 0, disposed = false;
-  const face = (q) => { if (q && Math.hypot(q.x - p.x, q.z - p.z) > 0.05) group.rotation.y = yawTo(p.x, p.z, q.x, q.z); };
+  const face = (/** @type {JobPoint} */ q) => { if (q && Math.hypot(q.x - p.x, q.z - p.z) > 0.05) group.rotation.y = yawTo(p.x, p.z, q.x, q.z); };
   const actor = {
     group, voice: 'chime', type: 'bird',
-    lookAt(q) { if (!dest) face(q); },
-    faceTo(q) { face(q); },
-    walkTo(q, v = 3) { dest = { x: q.x, z: q.z }; speed = v; rest = Number.isFinite(q.lift) ? q.lift : Number.isFinite(q.y) ? q.y : 0; },
+    lookAt(/** @type {JobPoint} */ q) { if (!dest) face(q); },
+    faceTo(/** @type {JobPoint} */ q) { face(q); },
+    walkTo(/** @type {WalkTarget} */ q, v = 3) { dest = { x: q.x, z: q.z }; speed = v; rest = Number.isFinite(q.lift) ? /** @type {number} */ (q.lift) : Number.isFinite(q.y) ? /** @type {number} */ (q.y) : 0; },
     sit() { dest = null; },
     call() { sing = SING; since = 0; },
-    act(a) { if (a === 'call' || a === 'hop' || a === 'shoo') actor.call(); },
-    placeAt(q, h = 0) { p.x = q.x; p.z = q.z; dest = null; rest = lift = h; },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'call' || a === 'hop' || a === 'shoo') actor.call(); },
+    placeAt(/** @type {JobPoint} */ q, h = 0) { p.x = q.x; p.z = q.z; dest = null; rest = lift = h; },
+    update(/** @type {number} */ dt) {
       if (disposed) return;
       t += dt;
       sing = Math.max(0, sing - dt);
@@ -141,19 +155,19 @@ function makeLark(actorCtx, opts, k) {
 // hind legs, just before it turns. Spotted (act 'shoo'), it dives into the mound and pops up again. Nothing ever hurts it.
 const LOOKOUT_SCALE = 2.2, DIVE_SECONDS = 1.2;
 // One solid, lit mesh from triangle parts (docksprops.js bake: a colour per part, every face outward).
-const solid = (parts) => {
+const solid = (/** @type {import('../../types/jobs.js').MeshPart[]} */ parts) => {
   const mesh = new THREE.Mesh(bake(parts), litMaterial(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
   mesh.castShadow = false;
   mesh.userData.noCast = true;
   return mesh;
 };
-const rabbitMesh = (scale) => {
+const rabbitMesh = (/** @type {number} */ scale) => {
   const m = /** @type {import('three').Group} */ (buildCritter('rabbit', { x: 0, z: 0 }));
   m.scale.setScalar(scale);
   m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.userData.noCast = true; } });
   return m;
 };
-function makeLookout(actorCtx, opts, k) {
+function makeLookout(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const at = opts.at ?? { x: 0, z: 0 };
   const group = new THREE.Group();
   group.name = 'moor-lookout';
@@ -168,15 +182,15 @@ function makeLookout(actorCtx, opts, k) {
   const reduced = !!actorCtx?.reducedMotion;
   const p = group.position;
   let rear = 0, rearGoal = 0, diveT = 0, thumpT = 0, t = 0, disposed = false;
-  const face = (q) => { if (q && Math.hypot(q.x - p.x, q.z - p.z) > 0.05) group.rotation.y = yawTo(p.x, p.z, q.x, q.z); };
+  const face = (/** @type {JobPoint} */ q) => { if (q && Math.hypot(q.x - p.x, q.z - p.z) > 0.05) group.rotation.y = yawTo(p.x, p.z, q.x, q.z); };
   const actor = {
     group, voice: 'thump', type: 'rabbit',
-    lookAt(q) { face(q); rearGoal = q && Number.isFinite(q.y) && q.y > 1.4 ? 1 : 0; },
-    faceTo(q) { face(q); },
+    lookAt(/** @type {JobPoint} */ q) { face(q); rearGoal = q && Number.isFinite(q.y) && /** @type {NonNullable<typeof q.y>} */ (q.y) > 1.4 ? 1 : 0; },
+    faceTo(/** @type {JobPoint} */ q) { face(q); },
     walkTo() {}, sit() { rearGoal = 0; },
     call() { thumpT = 0.9; },
-    act(a) { if (a === 'shoo') diveT = DIVE_SECONDS; else if (a === 'stand') rearGoal = 0; else actor.call(); },
-    update(dt) {
+    act(/** @type {string} */ a) { if (a === 'shoo') diveT = DIVE_SECONDS; else if (a === 'stand') rearGoal = 0; else actor.call(); },
+    update(/** @type {number} */ dt) {
       if (disposed) return;
       t += dt;
       diveT = Math.max(0, diveT - dt);
@@ -192,14 +206,14 @@ function makeLookout(actorCtx, opts, k) {
   return actor;
 }
 // The sneak step's watcher is a step actor and step actors are freed with the step; the lookout lives in the cast. So the watcher gets a stand-in that hands everything to it.
-function makeWard(actorCtx, opts, k) {
-  const base = k?.cast?.actors?.get(opts.of);
+function makeWard(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
+  const base = k?.cast?.actors?.get(/** @type {string} */ (opts.of));
   if (!base) return null;
-  return { group: base.group, voice: 'thump', lookAt: (q) => base.lookAt?.(q), faceTo: () => {}, walkTo: () => {}, sit: () => {}, call: () => {}, act: (a) => base.act?.(a), update() {}, dispose() { base.lookAt?.(null); } };
+  return { group: base.group, voice: 'thump', lookAt: (/** @type {JobPoint} */ q) => base.lookAt?.(q), faceTo: () => {}, walkTo: () => {}, sit: () => {}, call: () => {}, act: (/** @type {string} */ a) => base.act?.(a), update() {}, dispose() { base.lookAt?.(null); } };
 }
 
 // The little ones: three small rabbits that tumble and roll round WARREN_MID. sniff(point) sends the first of them to her nose; home() sends them all hopping off.
-function makeLittle(actorCtx, opts, k) {
+function makeLittle(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const at = opts.at ?? WARREN_MID;
   const group = new THREE.Group();
   group.name = 'moor-little-ones';
@@ -219,9 +233,9 @@ function makeLittle(actorCtx, opts, k) {
   const actor = {
     group, voice: 'squeak', type: 'rabbit',
     lookAt() {}, faceTo() {}, walkTo() {}, sit() {}, call() {}, act() {},
-    sniff(q) { list[0].goal = { x: q.x - p.x, z: q.z - p.z }; },
+    sniff(/** @type {JobPoint} */ q) { list[0].goal = { x: q.x - p.x, z: q.z - p.z }; },
     home() { for (const r of list) r.goal = { x: Math.cos(r.phase) * 4, z: Math.sin(r.phase) * 4 }; },
-    update(dt) {
+    update(/** @type {number} */ dt) {
       if (disposed) return;
       t += dt;
       for (const r of list) {
@@ -241,29 +255,31 @@ function makeLittle(actorCtx, opts, k) {
 
 // While the job runs the world's own rabbits at the warren sit out (they would bolt from her, and two lots of lookouts is one too many), and so does the rabbit-bolt moment.
 // Everything is put back exactly as it was when the job goes.
-function makeHold(actorCtx, opts, k) {
+function makeHold(/** @type {JobActorCtx} */ actorCtx, /** @type {PlaceOpts} */ opts, /** @type {JobKit} */ k) {
   const list = k?.session?.critters?.list;
   const near = Array.isArray(list) ? list.filter((e) => e?.type === 'rabbit' && e.group && !e.hidden && dist2(e.group.position, WARREN_MID) < 12) : [];
-  const was = near.map((e) => ({ e, visible: e.group.visible }));
-  for (const e of near) { e.hidden = true; e.group.visible = false; }
+  const was = near.map((e) => ({ e, visible: /** @type {NonNullable<typeof e.group>} */ (e.group).visible }));
+  for (const e of near) { e.hidden = true; /** @type {NonNullable<typeof e.group>} */ (e.group).visible = false; }
   const moments = k?.session?.areaData?.moments;
   const at = Array.isArray(moments) ? moments.findIndex((m) => m.id === 'rabbit-bolt') : -1;
-  const bolt = at >= 0 ? moments.splice(at, 1)[0] : null;
+  const bolt = at >= 0 ? /** @type {NonNullable<typeof moments>} */ (moments).splice(at, 1)[0] : null;
   let disposed = false;
   return {
     group: null, voice: 'thump', update() {},
     dispose() {
       if (disposed) return;
       disposed = true;
-      for (const w of was) { w.e.hidden = false; w.e.group.visible = w.visible; }
-      if (bolt && !moments.includes(bolt)) moments.splice(at, 0, bolt);
+      for (const w of was) { w.e.hidden = false; /** @type {NonNullable<typeof w.e.group>} */ (w.e.group).visible = w.visible; }
+      if (bolt && !/** @type {NonNullable<typeof moments>} */ (moments).includes(bolt)) /** @type {NonNullable<typeof moments>} */ (moments).splice(at, 0, bolt);
     },
   };
 }
 
 // The two gorse clumps she creeps behind (the watcher's hides): a bush of gold-flowered green for each.
+/** @typedef {{ list: import('three').Group[]; }} CoverState */
+/** @type {import('../../types/jobs.js').StepFx<CoverState>} */
 const cover = {
-  enter(k, step) {
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) {
     const list = (step.watcher?.hides ?? [WARREN_COVER, WARREN_EDGE]).map((h) => {
       const g = new THREE.Group();
       g.name = 'moor-gorse-cover';
@@ -282,14 +298,14 @@ const cover = {
 };
 
 // It lifts off singing, straight up into the sky.
-function larkEnding(ctx) {
+function larkEnding(/** @type {EndingCtx} */ ctx) {
   const k = { session: ctx.session, cues: ctx.cues, groundY: ctx.groundY, reduced: ctx.reduced };
-  const lark = ctx.cast?.adopt?.('lark') ?? makeLark(ctx.actorCtx, { at: BOULDER }, k);
+  const lark = ctx.cast?.adopt?.('lark') ?? makeLark(ctx.actorCtx, { at: BOULDER }, /** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ (k)));
   lark.placeAt(BOULDER, BOULDER.y);
   lark.call();
   let t = 0, sung = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       lark.walkTo({ x: BOULDER.x, z: BOULDER.z, lift: BOULDER.y + (ctx.reduced ? 2 : t * 3) }, 1);
       lark.update(dt);
@@ -301,25 +317,25 @@ function larkEnding(ctx) {
 }
 
 // The little ones notice her: one sniffs her nose, and they hop off home.
-function noseEnding(ctx) {
+function noseEnding(/** @type {EndingCtx} */ ctx) {
   const k = { session: ctx.session, cues: ctx.cues, groundY: ctx.groundY, reduced: ctx.reduced };
   const cat = ctx.session.cat.position ?? WATCH_SPOT;
-  const little = ctx.cast?.adopt?.('little') ?? makeLittle(ctx.actorCtx, { at: WARREN_MID }, k);
+  const little = ctx.cast?.adopt?.('little') ?? makeLittle(ctx.actorCtx, { at: WARREN_MID }, /** @type {import('../../types/jobs.js').JobKit} */ (/** @type {unknown} */ (k)));
   const hold = ctx.cast?.adopt?.('hold') ?? null; // the world's rabbits stay out until the scene is over
   const lookouts = ['lookout', 'lookout2'].map((who) => ctx.cast?.adopt?.(who)).filter(Boolean); // they stay to watch
   const d = Math.hypot(WARREN_MID.x - cat.x, WARREN_MID.z - cat.z) || 1;
   little.sniff({ x: cat.x + ((WARREN_MID.x - cat.x) / d) * 0.35, z: cat.z + ((WARREN_MID.z - cat.z) / d) * 0.35 });
   let t = 0, squeaked = false, gone = false;
   return {
-    update(dt) {
+    update(/** @type {number} */ dt) {
       t += dt;
       little.update(dt);
-      for (const l of lookouts) l.update(dt);
+      for (const l of lookouts) /** @type {NonNullable<typeof l>} */ (l).update(dt);
       if (t > 1.2 && !squeaked) { squeaked = true; ctx.cues?.play('squeak', cat, { loop: false, volume: 0.6 }); }
       if (t > 2 && !gone) { gone = true; little.home(); }
       return t >= 3.2;
     },
-    dispose() { little.dispose(); for (const l of lookouts) l.dispose(); hold?.dispose(); },
+    dispose() { little.dispose(); for (const l of lookouts) /** @type {NonNullable<typeof l>} */ (l).dispose(); hold?.dispose(); },
   };
 }
 

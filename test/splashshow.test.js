@@ -221,7 +221,8 @@ describe('boot (the switch)', () => {
 
 describe('index.html boot script (splash-hidden stays)', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const at = html.indexOf('<script>'), script = html.slice(at + '<script>'.length, html.indexOf('</script>', at));
+  if (at < 0 || !script.includes('__splashHide')) throw new Error('index.html boot script not found');
   function run(search) {
     const timers = []; const fired = []; const listeners = {};
     const s = { classList: { add: vi.fn() }, style: {} };
