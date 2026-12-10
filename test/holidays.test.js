@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, afterAll } from 'vitest';
 import {
   HOLIDAY_IDS, HANUKKAH_FIRST_NIGHT, HANUKKAH_FALLBACK, TABLE_YEARS_AHEAD, holidayWindow, holidayOn, shelfOpen, activeHolidays,
-  holidayYear, nightOf, parseOverride, setHolidayOverride, currentOverride, hanukkahInTable,
+  holidayYear, nightOf, parseOverride, setHolidayOverride, currentOverride, hanukkahInTable, hanukkahFirstNight, holidayOwnDay, OWN_DAY_FIXED,
 } from '../src/holidays.js';
 
 const d = (y, m, day, h = 12) => new Date(y, m - 1, day, h, 0, 0);
@@ -151,6 +151,20 @@ describe('holidays: the override', () => {
     expect(holidayOn('christmas', d(2026, 7, 4))).toBe(false);
   });
   it('ids', () => { expect(HOLIDAY_IDS).toEqual(['winter', 'christmas', 'hanukkah']); });
+});
+
+describe('holidays: the own day (C0, spec 2026-12-10 D1)', () => {
+  const md = (id, y) => { const t = holidayOwnDay(id, y); return t === null ? null : [new Date(t).getMonth() + 1, new Date(t).getDate()]; };
+  it('the live ids keep theirs: Christmas 25 Dec, Hanukkah its first night, Winter Lights none', () => {
+    for (const y of [2026, 2027, 2030, 2040]) { expect(md('christmas', y)).toEqual([12, 25]); expect(md('hanukkah', y)).toEqual(hanukkahFirstNight(y).slice(1)); expect(md('winter', y)).toBe(null); }
+  });
+  it('the fixed days are data for ids that are not listed yet, and no id is made live by them', () => {
+    expect(Object.fromEntries(Object.entries(OWN_DAY_FIXED).map(([k, v]) => [k, [...v]]))).toEqual({
+      christmas: [12, 25], valentine: [2, 14], spring: [3, 20], summer: [6, 21], catday: [8, 8], harvest: [9, 22], masquerade: [10, 31], kwanzaa: [12, 26],
+    });
+    for (const id of Object.keys(OWN_DAY_FIXED)) if (id !== 'christmas') { expect(HOLIDAY_IDS).not.toContain(id); expect(holidayWindow(id, 2027)).toBe(null); expect(holidayOn(id, d(2027, 2, 14), { override: NONE })).toBe(false); }
+  });
+  it('an unknown or inherited name has no own day', () => { for (const id of ['nonsense', 'toString', '__proto__', undefined]) expect(holidayOwnDay(id, 2027)).toBe(null); });
 });
 
 describe('holidays: a device clock the save cannot key (outside 2000 to 2099)', () => {
