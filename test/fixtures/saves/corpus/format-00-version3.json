@@ -1,0 +1,19 @@
+{
+ "version": 3,
+ "points": 90,
+ "lifetimePoints": 610,
+ "bestWalk": 42,
+ "walks": { "neighborhood": 11, "park": 7, "seaside": 2, "den": 4 },
+ "unlocked": {
+  "cats": ["tabby", "siamese", "persian", "calico"],
+  "accessories": ["bell", "bandana", "backpack", "partycrown"],
+  "areas": ["neighborhood", "park", "seaside"]
+ },
+ "equipped": { "cat": "calico", "collar": "bell", "outfit": "backpack" },
+ "area": "seaside",
+ "friends": { "Pickles": { "breed": "tabby", "greets": 4, "lastWalk": "walk-1760000000000" } },
+ "petName": "Teacake",
+ "journal": { "bird": 5, "squirrel": 2 },
+ "golden": ["gm-park-1", "gm-seaside-2"],
+ "streak": { "last": "2026-09-20", "count": 3 }
+}
