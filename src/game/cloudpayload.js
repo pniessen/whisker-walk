@@ -77,5 +77,43 @@ export function applyCloudLoad(preview, { storage, progression, album, met, bloc
   // The friends the cat had met, and the visitors it hid, join this device's.
   addIds(met, preview.payload.social?.met);
   addIds(blocked, preview.payload.social?.blocked);
-  return { ok: true, keptKey: true }; // the key is the device's own, so no reload is needed
+  // The device's own secret was the old link's (a row made before 2026-12-09, or a code changed here)
+  // and the code is another one now: the server did not move this device's profile with it.
+  const oldKeyOpen = !!before.secret && before.secret === before.linkSecret && preview.secret !== before.linkSecret;
+  return { ok: true, keptKey: true, ...(oldKeyOpen ? { oldKeyOpen } : {}) }; // the key is the device's own, so no reload is needed
+}
+
+// "Change my cat code": rotate_cat_code moves the profile of ONE cat, the one the cloud row names
+// (payload.cat.id, whichever device pushed last). A row made before 2026-12-09 shares its secret with
+// the first device's profile, so the row must name the device that changes the code: moving the other
+// device's profile would lock it out. push() sends this device's save (a first try may only merge).
+/** @typedef {{ loadFromCloud(code: string): Promise<{ payload?: { cat?: { id?: unknown } } } | null> }} RowReader */
+/** @param {RowReader} cloud @param {string} code @param {string | null} pid @param {() => Promise<unknown>} push @returns {Promise<'ok' | 'failed' | 'offline'>} */
+export async function nameThisCat(cloud, code, pid, push) {
+  if (!isPlayerId(pid)) return 'ok'; // no cat id to name (the game always has one)
+  try {
+    for (let tries = 0; ; tries++) {
+      const row = await cloud.loadFromCloud(code);
+      if (!row) return 'failed';
+      if (row.payload?.cat?.id === pid) return 'ok';
+      if (tries === 2) return 'failed';
+      await push();
+    }
+  } catch (err) {
+    note('cloud', err);
+    return 'offline';
+  }
+}
+// Asked of the new row after the change (a copy of what the server moved): did another device push in
+// between? No answer: believe what nameThisCat saw.
+/** @param {RowReader} cloud @param {string} code @param {string | null} pid @returns {Promise<boolean>} */
+export async function movedThisCat(cloud, code, pid) {
+  if (!isPlayerId(pid)) return true;
+  try {
+    const row = await cloud.loadFromCloud(code);
+    return !row || row.payload?.cat?.id === pid;
+  } catch (err) {
+    note('cloud', err);
+    return true;
+  }
 }
