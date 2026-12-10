@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { canvasStub, fingerprint, trianglesOf } from './helpers/growriver.js';
+import { setDadShow } from '../src/world/dadshow.js';
+
+// This file pins the house itself. "The Dad Show" television (src/world/dadshow.js) is off here; its exact cost and floor are pinned in house.contract.test.js.
+setDadShow(false);
 
 // The headless document stub every world test uses (test/flattrace.test.js).
 vi.stubGlobal('document', canvasStub);
