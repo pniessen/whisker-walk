@@ -66,7 +66,7 @@ export function createTrialRunner(opts) {
   const passedSkills = new Set(); // this walk's passes (the save may be replaced under us)
   const grantedSkills = new Set();
   const held = (c = course) => passedSkills.has(c.skill) || hasSkill(opts.state, c.skill);
-  const wants = createWants({ scene, cat, reducedMotion, held: (skill) => passedSkills.has(skill) || hasSkill(opts.state, skill) }, wanting);
+  const wants = createWants({ scene, cat, reducedMotion, held: (skill) => passedSkills.has(skill) || hasSkill(opts.state, skill), looking: () => traversal.looking?.id ?? null }, wanting);
 
   /** @type {'idle' | 'offer' | 'running' | 'tumble' | 'failcard' | 'finale'} */
   let mode = 'idle';

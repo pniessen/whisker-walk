@@ -108,6 +108,7 @@ export function createStalkErrand(/** @type {StalkCtx} */ ctx) {
     },
     reset: clear,
     dispose: clear,
+    cue: () => ({ to: prey?.position }),
   });
   return Object.assign(self, { spook, prey: () => prey, mode: () => mode });
 }
