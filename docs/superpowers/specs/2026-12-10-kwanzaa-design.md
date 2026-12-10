@@ -24,7 +24,7 @@ In `tools/verify/kwanzaa/` (`*.png` are gitignored; `node tools/verify/kwanzaa/r
 - Decor: `src/world/holidaydecor.js` (`DECOR_PLACES`, `decorSet` returns `{christmas, hanukkah, night}`), one solid and one glow mesh a place, no colliders, a lazy chunk; spots in `holidayspots.js`.
 - Walk: `src/game/walk.js:335` loads the decor only when the Settings choice matches `^(auto|christmas|hanukkah)$`; a new choice must be added there.
 - Finds: `src/world/holidayfinds.js` (`HOLIDAY_FIND_KINDS`, `FINDS_A_WALK = 2`; `planHolidayFinds` names christmas and hanukkah).
-- Wear and save: `src/foundwear/holidaywear.js`; **`SAVE_FORMAT` is 9** and format 9 added harvest, spring, summer, valentine and masquerade ids ahead of their builds. **Kwanzaa is not among them** (D13).
+- Wear and save: `src/foundwear/holidaywear.js`; **`SAVE_FORMAT` is 10** (10 is a Snowville story, merged into main as this was written); format 9 added harvest, spring, summer, valentine and masquerade ids ahead of their builds. **Kwanzaa is not among them** (D13).
 - Flair: `src/ui/holidayflair.js` (`pickHoliday` honours only the literals `christmas` and `hanukkah`); `holidayDecor` list at `src/settings.js:58` and `src/ui/homesettingsview.js:63`.
 - Budgets: start-up 625.93 kB gz (`test/fixtures/startup-kb.json`, ceiling 720, slack 0.5 kB).
 
@@ -82,7 +82,7 @@ Recommend **the owner reads every string and picture first, and says who else re
 - **Allowed:** family, together, candle, light, night, corn, fruit, mat, cup, share, make, happy Kwanzaa.
 
 ### D13. The save: one more bump, needs the owner's yes
-Recommend a **`SAVE_FORMAT` bump (9 to 10)** inside job K5 only: `KEY_RE` and `SAVE_HOLIDAYS` take `kwanzaa<year>`, four new accessory ids, **no new top-level key** (the format 10 key list equals format 9's byte for byte). By `docs/save-format.md` a new catalogue id is a bump. **This changes the saved-game shape, so K5 waits for the owner's approval in principle.** It did not make format 9, so it cannot ride on it. If another holiday still needs ids when K5 is built, widen once for both.
+Recommend a **`SAVE_FORMAT` bump (the next number: 10 to 11 today)** inside job K5 only: `KEY_RE` and `SAVE_HOLIDAYS` take `kwanzaa<year>`, four new accessory ids, **no new top-level key** (the new key list equals the previous one byte for byte). By `docs/save-format.md` a new catalogue id is a bump. **This changes the saved-game shape, so K5 waits for the owner's approval in principle.** It was not in format 9, so it cannot ride on it. If another holiday still needs ids when K5 is built, widen once for both.
 
 ### D14. Co-walk
 Recommend **no new wire**: worn pieces already sync, finds come from the room seed so both devices agree, a find either cat takes counts for both, and each child's shelf and pieces stay their own save. The night and the window follow whatever rule the Hanukkah decor follows when K4 is built (the winter spec says the host's clock; K4 checks the code does so and says what it found).
@@ -113,7 +113,7 @@ All figures but the sketch's triangle count are estimates. The 720 kB start-up c
 2. **K2: the words. Blocked until the owner has read them.** The lines in both sets in the lazy chunk, the banned-word and parity tests.
 3. **K3: home flair and Settings.** Greeting, strip, badge, header, `pickHoliday` generalised, the Settings choice in both lists and at `walk.js:335`; pictures on phone, desktop and TV.
 4. **K4: the two tables.** `decorSet` gains `kwanzaa` and its night; the table in the Market and Old House, spots tested off colliders and 6 m from menorahs; reduced motion and low rungs; the frozen flat-trace fixtures byte-identical; pictures.
-5. **K5: finds, pieces and the release pass. Waits for the owner's yes on the save bump (D13).** `corn` and `fruit` finds, the four pieces and meshes, `KEY_RE`, `SAVE_FORMAT` 10, co-walk, the dressing room, picture review.
+5. **K5: finds, pieces and the release pass. Waits for the owner's yes on the save bump (D13).** `corn` and `fruit` finds, the four pieces and meshes, `KEY_RE`, the `SAVE_FORMAT` bump, co-walk, the dressing room, picture review.
 
 K1 to K4 leave the game releasable without K5: tables and greeting, nothing to earn or buy.
 
