@@ -20,7 +20,7 @@ const PRESS = Object.freeze({ pounce: 'jump', meow: 'flip', camera: 'spin' });
 /** @typedef {import('../types/coop.js').SeatHost} SecondHost */
 /** @typedef {import('../types/coop.js').SeatPlayer & { inputActive?: boolean, inputDirection(): { x: number, z: number } }} Rider */
 /** @typedef {{ boards: Parked[], world: import('./boardsim.js').BoardWorld, gy: (x: number, z: number) => number, near: (p: { x: number, y?: number, z: number }, reach: number) => Parked | null,
- *   offSpot: (at: { x: number, z: number, heading: number }) => { x: number, z: number }, areaId: string, edgeLine: string, reducedMotion: boolean }} Shared */
+ *   offSpot: (at: { x: number, z: number, heading: number }) => { x: number, z: number }, areaId: string, edgeLine: () => string, reducedMotion: boolean }} Shared */
 
 export function createSecondRider(/** @type {SecondHost} */ host, /** @type {Shared} */ shared) {
   const { world, gy, near, offSpot, areaId, edgeLine, reducedMotion } = shared;
@@ -92,7 +92,7 @@ export function createSecondRider(/** @type {SecondHost} */ host, /** @type {Sha
     b.heading = s.heading;
     b.by = null;
     b.mesh.lay(b.x, gy(b.x, b.z), b.z, b.heading);
-    if (s.why === 'edge' && !told) { told = true; host.say?.(phrase(edgeLine)); }
+    if (s.why === 'edge' && !told) { told = true; host.say?.(edgeLine()); }
     player.halt?.();
     if (moved) { player.perchY = 0; return; }
     const to = offSpot({ x: b.x, z: b.z, heading: b.heading });

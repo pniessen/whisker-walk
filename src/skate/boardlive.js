@@ -81,7 +81,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
   /** The nearest board nobody is on, within `reach` of her (on her own level). */
   const near = (/** @type {Pt & { y?: number }} */ p, reach = REACH) => boards.filter((b) => !b.by && Math.hypot(p.x - b.x, p.z - b.z) <= reach && Math.abs((p.y ?? 0) - gy(b.x, b.z)) < 1)
     .sort((a, b) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(p.x - b.x, p.z - b.z))[0] ?? null;
-  const edgeLine = SKATE_GROUND[areaId] === 'open' ? 'skate.water' : 'skate.edge';
+  const edgeLine = () => (SKATE_GROUND[areaId] === 'open' ? phrase('skate.water') : phrase('skate.edge')); // (the Docks' only edges are water)
   const guests = createGuests({ scene, gy, near, reducedMotion });
   /** @type {ReturnType<typeof createSecondRider> | null} */ let second = null;
 
@@ -168,7 +168,7 @@ export function createBoardLive(/** @type {Session} */ session, /** @type {Skate
     if (mine) player.perchY = 0;
     if (s.why === 'edge' && !told) {
       told = true;
-      say('skate-edge', phrase(edgeLine));
+      say('skate-edge', edgeLine());
     }
     if (moved) return;
     const to = offSpot({ x: b.x, z: b.z, heading: b.heading });
