@@ -26,6 +26,7 @@ export function createHoops(scene, hoops) {
   });
   scene.add(group);
   const goalMark = goalPillar(scene, { rank: 1 }); // ?cues=1: the next hoop wears the Pillar
+  const goals = hoops.map((h) => ({ x: h.x, y: h.y - RING_RADIUS, z: h.z })); // the Pillar's foot under each hoop, made once
   let next = 0;
   /** @param {number} i */
   function setNext(i) {
@@ -44,7 +45,7 @@ export function createHoops(scene, hoops) {
     group,
     setNext,
     /** @param {number} dt @param {{ x: number, z: number }} cat each frame of a run */
-    aim(dt, cat) { const h = hoops[next]; goalMark?.update(dt, h ? { x: h.x, y: h.y - RING_RADIUS, z: h.z } : null, cat); },
+    aim(dt, cat) { goalMark?.update(dt, goals[next] ?? null, cat); },
     dispose() {
       goalMark?.dispose();
       scene.remove(group);

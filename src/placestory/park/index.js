@@ -81,6 +81,7 @@ export function start(host) {
     else if (!ss.autoTrot) ss.autoTrot = { to: { x: at.x, z: at.z }, left: TROT_M };
   }
 
+  const cueNow = { no, stage, held: /** @type {string | null} */ (null), magpie: /** @type {{ x: number, z: number } | null} */ (null) }; // parkCue's input, reused each frame
   const live = {
     ownItems: true,
     targets: () => stage?.targets?.() ?? [],
@@ -113,7 +114,10 @@ export function start(host) {
     },
     afterCamera(/** @type {number} */ dt) { eye.afterCamera(dt, host.cat.position); },
     prompt: (/** @type {At} */ p) => stage?.prompt?.(p) ?? null,
-    cue: () => parkCue({ no, stage, held: host.holding(), magpie: S.magpie.group.visible ? S.magpie.group.position : null }, host.cat.position, card),
+    cue() {
+      cueNow.no = no; cueNow.stage = stage; cueNow.held = host.holding(); cueNow.magpie = S.magpie.group.visible ? S.magpie.group.position : null;
+      return parkCue(cueNow, host.cat.position, card);
+    },
     interact() { stage?.interact?.(); },
     // Asking: a meow near the oak, the hen chinks; a second within a minute, a picture thought over her.
     meow(/** @type {At} */ p) {
