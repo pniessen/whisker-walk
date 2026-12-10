@@ -114,7 +114,7 @@ function glitterSteps(/** @type {readonly number[]} */ order) {
       handoff: { sight: 'All three crystals shine and a gold glint opens at the back of the cave', at: at2(GOLD_STONE), sound: 'chime' },
       beacon: { sight: 'a gold pool of light round the gold-flecked stone at the back of the cave', at: at2(GOLD_STONE), pools: [{ x: GOLD_STONE.x, z: GOLD_STONE.z, r: 1.1 }], spot: [{ ...at2(GOLD_STONE), h: 3 }] },
       notice: { x: GOLD_STONE.x, y: MOUTH_AT.y, z: GOLD_STONE.z }, state: 'she is by the gold-flecked stone', stamp: '✨',
-      kidSays: 'Walk to the sparkle at the back. {Act} to hop up.',
+      kidSays: 'Walk to the sparkle at the very back.',
       fx: [...GLITTER_FX, 'gorge-all-lit', 'lightpool', 'spot'],
     },
   ];

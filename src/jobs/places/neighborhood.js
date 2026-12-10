@@ -155,7 +155,7 @@ const GATE = Object.freeze({
       handoff: { sight: 'The little flap glows softly, the yard showing through it', at: { x: FLAP.x, y: 0.5, z: FLAP.z }, sound: 'rattle', actor: { who: 'boy', act: 'show', to: { x: FLAP.x, y: 0.4, z: FLAP.z } } },
       beacon: { sight: 'a soft glow round the flap in the gate, and a glint in the grass beyond it', at: { x: FLAP.x, y: 0.5, z: FLAP.z }, actor: { who: 'boy', act: 'look' } },
       notice: { x: INSIDE.x, y: 0.4, z: INSIDE.z }, state: 'she is through the flap, in the yard', stamp: '🐈',
-      kidSays: 'Walk into the glowing flap. {Act} to squeeze in.',
+      kidSays: 'Walk in through the glowing flap.',
       fx: ['hood-flap', 'clearzone'],
     },
     { // 3. the key glints in the grass by the yard's lean-to porch; pick it up

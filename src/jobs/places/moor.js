@@ -178,7 +178,7 @@ const WARREN = Object.freeze({
       handoff: { sight: 'The watching rabbit sits down and the little rabbits roll and tumble in the open', at: at2(WARREN_MID), sound: 'squeak', actor: { who: 'lookout', act: 'stand' } },
       beacon: { sight: 'twinkles and a pool of light on the grass beside the tumbling little rabbits', at: at2(WATCH_SPOT), pools: [{ x: WATCH_SPOT.x, z: WATCH_SPOT.z, r: 1.1 }] },
       notice: { x: WARREN_MID.x, y: 0.4, z: WARREN_MID.z }, state: 'she is sitting close and the little rabbits are playing', stamp: '🐇',
-      kidSays: 'Walk gently to the babies. {Act} if they are up high.',
+      kidSays: 'Walk gently to the baby rabbits.',
       fx: ['sitspot', 'lightpool', 'moor-hush', 'clearzone'],
     },
   ],

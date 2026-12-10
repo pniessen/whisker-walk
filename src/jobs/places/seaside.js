@@ -182,7 +182,7 @@ const BALL = Object.freeze({
       handoff: { sight: 'A gust skips the ball on down the beach to the towels, and the kids start running after it', at: ballSpot(BALL_REST), sound: 'rattle', actor: { who: 'adult', act: 'call' } },
       beacon: { sight: 'the ball resting against the towels and the kids running down the sand toward it, waving', at: ballSpot(BALL_REST), sound: 'call', soundAt: at2(BALL_REST), actor: { who: 'kid', act: 'call' } },
       notice: { x: BALL_REST.x, y: 0.6, z: BALL_REST.z }, state: 'she is at the towels, and the kids are running to the ball', stamp: '🏐',
-      kidSays: 'Go to the ball by the towels. {Act} if it is up high.',
+      kidSays: 'Go to the ball by the towels.',
       fx: ['seaside-gust'],
     },
   ],

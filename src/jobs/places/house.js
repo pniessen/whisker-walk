@@ -136,7 +136,7 @@ const ROBIN = Object.freeze({
       handoff: { sight: 'The window above the lamp table glows, the bird looking at it and chirping', at: ROBIN_SILL, sound: 'call', actor: { who: 'robin', act: 'call' } },
       beacon: { sight: 'a glint on the window sill by the lamp table, and the bird hopping toward it', at: ROBIN_SILL, path: ROBIN_OUTWAY, spot: [{ x: ROBIN_SILL.x, y: ROBIN_SILL.y, z: ROBIN_SILL.z, h: 1.6 }], pools: [{ x: ROBIN_TABLE.x, z: ROBIN_TABLE.z, r: 1.1 }], actor: { who: 'robin', act: 'call' } },
       notice: { x: ROBIN_SILL.x, y: ROBIN_SILL.y, z: ROBIN_SILL.z }, state: 'she is at the window, and the bird is almost out', stamp: '🪟',
-      kidSays: 'Walk to the shining window. {Act} to hop up.',
+      kidSays: 'Walk to the shining window.',
       fx: ['spot', 'wisp', 'lightpool'],
     },
   ],
