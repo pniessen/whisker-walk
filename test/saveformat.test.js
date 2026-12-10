@@ -58,7 +58,7 @@ describe('the format number', () => {
   });
 });
 
-describe('reserved place ids (format 11, src/reservedplaces.js)', () => {
+describe('reserved place ids (format 13, src/reservedplaces.js)', () => {
   const mine = { version: 4, walks: { hollow: 3, bonebrook: 1 }, unlocked: { areas: ['hollow', 'lakefen', 'nowhere'] }, area: 'lakefen', placeStories: { bonebrook: { step: 2 } }, jobs: { last: { hollow: 'hollow-apple' } } };
   it('a load keeps their walk counts, stories, unlocks and jobs "last"; today\'s place still has to be in the catalog', () => {
     const s = sanitizeSave(mine);
