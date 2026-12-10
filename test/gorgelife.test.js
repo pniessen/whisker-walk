@@ -425,7 +425,7 @@ describe('gorge life: the caves', () => {
   });
 
   it('on any other area none of this exists', async () => {
-    // Only the Gorge, the River, the Rooftops, the Old House, Lighthouse Point (its lamp, milestone 2), the Greenhouse (its mist and sun shafts, milestone 0) and (with the
+    // Only the Gorge, the River, the Rooftops, the Old House, Skyreach (its glide), Lighthouse Point (its lamp, milestone 2), the Greenhouse (its mist and sun shafts, milestone 0) and (with the
     // bigger-areas switch on) the Pines hand walk.js a `life`, and only the
     // Gorge's has a light: the River's (marshlife.js) is its mist and
     // dragonflies, the Rooftops' (roofslife.js) its evening deepening, the Old
