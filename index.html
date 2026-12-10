@@ -6,7 +6,7 @@
          headers, so it is a <meta>; frame-ancestors, report-uri and sandbox are ignored there. The hash is of
          the one inline script below (vite.config.js re-computes it at build and adds the Supabase origins to
          connect-src; test/csp.test.js fails if the hash here is stale). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iJbgo03JOxPxtLq4QGlc51JGBJ7fp/KFNl14t4xBkQY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-w1VUvvIXfRbokDS0eXUnQNLyxFF4m421a0iKXzAnlNo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Whisker Walk</title>
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -61,6 +61,173 @@
                the splash shows before then, so it does not guess the edition -->
           <div class="splash-edition"></div>
         </div>
+      <!-- the flat loading screen (?splash=flat, src/splash/): the cat walks in under the logo; hidden unless that switch is on -->
+      <svg id="splash-stage" xmlns="http://www.w3.org/2000/svg" viewBox="150 0 500 450" aria-hidden="true" style="display:none">
+        <defs>
+          <clipPath id="tileClip"><rect width="512" height="512" rx="96"/></clipPath>
+          <clipPath id="torsoClip"><ellipse rx="80" ry="40"/></clipPath>
+          <clipPath id="headClip"><circle r="40"/></clipPath>
+        </defs>
+      
+        <!-- the logo: the tile from index.html (same paths), then the word -->
+        <g transform="translate(348 18) scale(.2148)">
+          <rect width="512" height="512" rx="96" fill="#222d41"/>
+          <g clip-path="url(#tileClip)">
+            <path d="M40,460 Q256,395 472,460 L472,512 L40,512 Z" fill="#9fbf9c"/>
+            <path d="M40,460 Q256,395 472,460" fill="none" stroke="#7fa87c" stroke-width="6" opacity="0.6"/>
+            <path d="M175,372 Q118,362 112,312 Q108,280 145,268" fill="none" stroke="#f1e0c2" stroke-width="24" stroke-linecap="round"/>
+            <ellipse cx="208" cy="422" rx="26" ry="17" fill="#f1e0c2"/>
+            <ellipse cx="302" cy="436" rx="28" ry="18" fill="#f1e0c2"/>
+            <ellipse cx="256" cy="362" rx="90" ry="74" fill="#f1e0c2"/>
+            <circle cx="256" cy="230" r="118" fill="#f1e0c2"/>
+            <path d="M215,150 q9,23 4,41" fill="none" stroke="#d8bd8f" stroke-width="9" stroke-linecap="round"/>
+            <path d="M256,140 q0,25 0,45" fill="none" stroke="#d8bd8f" stroke-width="9" stroke-linecap="round"/>
+            <path d="M297,150 q-9,23 -4,41" fill="none" stroke="#d8bd8f" stroke-width="9" stroke-linecap="round"/>
+            <polygon points="167,157 222,81 238,172" fill="#f1e0c2"/>
+            <polygon points="345,157 290,81 274,172" fill="#f1e0c2"/>
+            <polygon points="185,149 217,112 225,164" fill="#e7a9a0"/>
+            <polygon points="327,149 295,112 287,164" fill="#e7a9a0"/>
+            <path d="M195,328 Q256,350 317,328" fill="none" stroke="#f0a58c" stroke-width="18" stroke-linecap="round"/>
+            <polygon points="244,338 268,338 256,358" fill="#f0a58c"/>
+            <ellipse cx="222" cy="232" rx="16" ry="21" fill="#1c2431"/>
+            <ellipse cx="290" cy="232" rx="16" ry="21" fill="#1c2431"/>
+            <circle cx="227" cy="222" r="6" fill="#f1e0c2"/>
+            <circle cx="295" cy="222" r="6" fill="#f1e0c2"/>
+            <path d="M246,270 h20 l-10,13 z" fill="#e7a9a0"/>
+            <path d="M256,283 v9 M256,292 q-17,15 -35,5 M256,292 q17,15 35,5" fill="none" stroke="#c99a72" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M108,262 h52 M112,282 h50 M108,302 h52" stroke="#f1e0c2" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+            <path d="M330,362 Q368,338 402,302" fill="none" stroke="#f1e0c2" stroke-width="26" stroke-linecap="round"/>
+            <circle cx="402" cy="296" r="22" fill="#f1e0c2"/>
+          </g>
+        </g>
+        <g font-family="Avenir, 'Nunito', sans-serif" font-weight="700" font-size="46" fill="#f1e0c2">
+          <text id="wordA" x="520" y="190" text-anchor="end">Whisker Walk</text>
+          <text id="letter2" x="534" y="190" style="transform-box: fill-box; transform-origin: 50% 90%">2</text>
+        </g>
+        <!-- the edition line: copied from .splash-edition once the save names it (src/splash/flat.js); blank before -->
+        <text id="splash-edition-flat" x="560" y="218" text-anchor="end" font-family="Avenir, 'Nunito', sans-serif" font-weight="700" font-size="17" letter-spacing="2" fill="#f2c14e"></text>
+      
+        <!-- the ground: the logo's green, far past the edges so any screen shape is filled -->
+        <rect x="-4000" y="402" width="9000" height="3000" fill="#9fbf9c"/>
+        <path d="M-4000,402 H5000" stroke="#7fa87c" stroke-width="5" opacity=".7"/>
+      
+        <!-- ending 4: the butterfly -->
+        <g id="bf"><g class="wing" style="transform-origin: 0 0">
+          <path d="M0,0 C-8,-26 -34,-30 -32,-10 C-31,2 -12,4 0,0 Z M0,0 C8,-26 34,-30 32,-10 C31,2 12,4 0,0 Z" fill="#f2c14e"/>
+          <path d="M0,2 C-10,4 -26,8 -22,20 C-18,28 -4,16 0,2 Z M0,2 C10,4 26,8 22,20 C18,28 4,16 0,2 Z" fill="#e7a9a0"/>
+          <circle cx="-21" cy="-14" r="5" fill="#f1e0c2"/><circle cx="21" cy="-14" r="5" fill="#f1e0c2"/>
+        </g>
+        <path d="M0,-12 V16" stroke="#f1e0c2" stroke-width="4" stroke-linecap="round"/>
+        <path d="M0,-12 q-4,-8 -9,-9 M0,-12 q4,-8 9,-9" stroke="#f1e0c2" stroke-width="2" stroke-linecap="round" fill="none"/></g>
+      
+        <!-- the cat: faces right. #walker places her; #flipper (ending 3) and #jumper (2, 4) move the whole body. -->
+        <g id="walker"><g id="flipper" class="part"><g id="jumper"><g id="bob"><g id="cat">
+          <ellipse cx="0" cy="-2" rx="84" ry="7" fill="#0f1520" opacity=".35" transform="translate(0 2)"/>
+      
+          <g transform="translate(-76 -86)"><g class="part p-tail"><g id="tailstripes">
+            <path d="M0,0 C-34,-2 -58,-26 -50,-66" fill="none" stroke="var(--base)" stroke-width="17" stroke-linecap="round"/>
+            <path d="M-24,-10 l-3,14 M-38,-24 l-14,6 M-48,-44 l-15,0" stroke="var(--stripe)" stroke-width="5" stroke-linecap="round" opacity="var(--pat)" fill="none"/>
+            <path class="lay lay-pts" pathLength="100" d="M0,0 C-34,-2 -58,-26 -50,-66" fill="none" stroke="var(--stripe)" stroke-width="17" stroke-linecap="round" stroke-dasharray="48 52" stroke-dashoffset="48"/>
+          </g></g></g>
+      
+          <!-- far legs (a little darker) -->
+          <g id="rear">
+          <g transform="translate(-50 -66)"><g class="part p-lb p-lbf"><g class="part step-b" style="filter: brightness(.82)">
+            <path d="M0,0 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g>
+          </g></g></g>
+          </g>
+          <g transform="translate(52 -66)"><g class="part p-lf p-lff"><g class="part step-a" transform="translate(-13 0)" style="filter: brightness(.82)">
+            <path d="M0,0 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g>
+          </g></g></g>
+      
+          <!-- body -->
+          <g transform="translate(0 -80)"><g class="part p-torso">
+            <ellipse rx="80" ry="40" fill="var(--base)"/>
+            <circle cx="-46" cy="8" r="30" fill="var(--base)"/>
+            <g clip-path="url(#torsoClip)">
+              <ellipse cx="58" cy="10" rx="30" ry="34" fill="var(--belly)"/>
+              <ellipse cx="0" cy="40" rx="62" ry="14" fill="var(--belly)"/>
+              <g stroke="var(--stripe)" stroke-width="8" stroke-linecap="round" fill="none" opacity="var(--pat)">
+                <path d="M-52,-42 q8,16 2,30"/><path d="M-26,-42 q8,16 2,30"/><path d="M0,-42 q8,16 2,30"/><path d="M26,-42 q8,16 2,30"/>
+              </g>
+              <g class="lay lay-pch">
+                <path class="pa pa1" d="M-72,-6 C-70,-30 -40,-34 -22,-26 C-8,-18 -14,2 -34,6 C-54,12 -74,8 -72,-6 Z"/>
+                <path class="pa pa2" d="M2,-44 C20,-48 44,-40 40,-26 C36,-14 14,-20 4,-24 C-4,-28 -6,-42 2,-44 Z"/>
+                <path class="pa pa1" d="M48,-34 C62,-32 70,-20 60,-12 C52,-6 40,-14 40,-24 C40,-30 44,-34 48,-34 Z"/>
+              </g>
+            </g>
+          </g></g>
+      
+          <!-- near legs -->
+          <g transform="translate(-50 -66)"><g class="part p-lb p-lbn"><g class="part step-a">
+            <path d="M0,0 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g>
+          </g></g></g>
+      
+          <!-- head: the logo's face, a little smaller -->
+          <g transform="translate(94 -116)"><g class="part p-head">
+            <polygon points="-30,-25 -11,-51 -6,-20" fill="var(--base)"/>
+            <polygon points="30,-25 11,-51 6,-20" fill="var(--base)"/>
+            <g class="lay lay-pts"><polygon points="-30,-25 -11,-51 -6,-20" fill="var(--stripe)"/><polygon points="30,-25 11,-51 6,-20" fill="var(--stripe)"/></g>
+            <g class="lay lay-pch"><polygon class="pa pa1" points="-30,-25 -11,-51 -6,-20"/><polygon class="pa pa2" points="30,-25 11,-51 6,-20"/></g>
+            <polygon points="-24,-27 -13,-41 -10,-22" fill="var(--ear)"/>
+            <polygon points="24,-27 13,-41 10,-22" fill="var(--ear)"/>
+            <circle r="40" fill="var(--base)"/>
+            <ellipse cx="0" cy="17" rx="19" ry="14" fill="var(--belly)"/>
+            <g clip-path="url(#headClip)">
+              <g class="lay lay-pts"><ellipse cx="0" cy="12" rx="27" ry="27" fill="var(--stripe)"/></g>
+              <g class="lay lay-pch"><ellipse class="pa pa1" cx="-23" cy="-9" rx="21" ry="23"/><ellipse class="pa pa2" cx="24" cy="-24" rx="12" ry="9"/></g>
+              <g class="lay lay-sox"><ellipse cx="0" cy="31" rx="13" ry="8" fill="#f8f4e8"/></g>
+            </g>
+            <path d="M-14,-27 q3,8 1.4,14 M0,-30 v15 M14,-27 q-3,8 -1.4,14" fill="none" stroke="var(--stripe)" stroke-width="3.2" stroke-linecap="round"/>
+            <g class="part p-blink">
+              <ellipse cx="-12" cy="1" rx="6" ry="7.5" fill="var(--eye)"/><ellipse cx="12" cy="1" rx="6" ry="7.5" fill="var(--eye)"/>
+              <ellipse cx="-12" cy="1" rx="2.6" ry="6" fill="#1c2431"/><ellipse cx="12" cy="1" rx="2.6" ry="6" fill="#1c2431"/>
+              <circle cx="-10" cy="-2" r="2.2" fill="#fff"/><circle cx="14" cy="-2" r="2.2" fill="#fff"/>
+            </g>
+            <path d="M-4,12 h8 l-4,5 z" fill="var(--nose)"/>
+            <path d="M0,17 v4 M0,21 q-6,6 -13,2 M0,21 q6,6 13,2" fill="none" stroke="#c99a72" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M-26,14 h-22 M-26,20 h-20 M26,14 h22 M26,20 h20" stroke="var(--belly)" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+            <path d="M-21,32 Q0,42 21,32" fill="none" stroke="#f0a58c" stroke-width="6" stroke-linecap="round"/>
+            <polygon points="-4,37 4,37 0,45" fill="#f2c14e"/>
+          </g></g>
+      
+          <!-- the near front paw is drawn over the face, so it can wave and bat in front of it -->
+          <g transform="translate(52 -66)"><g class="part p-lf p-lfn"><g class="part step-b">
+            <path d="M0,0 V56" stroke="color-mix(in srgb, var(--base) 88%, #000)" stroke-width="23" stroke-linecap="round" fill="none"/>
+            <path d="M0,0 V56" stroke="var(--base)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <path d="M0,38 V56" stroke="var(--belly)" stroke-width="20" stroke-linecap="round" fill="none"/>
+            <ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--belly)"/>
+            <g class="lay lay-pts"><path d="M0,34 V56" stroke="var(--stripe)" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="var(--stripe)"/></g>
+            <g class="lay lay-sox"><path d="M0,36 V56" stroke="#f8f4e8" stroke-width="20" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="58" rx="14" ry="8" fill="#f8f4e8"/></g>
+          </g></g></g>
+      
+          <!-- ending 3: the tail that curls over her nose (drawn in the stand-up frame, shown once she is curled) -->
+          <path id="tailcurl" pathLength="100" d="M-86,-34 C-104,-4 -70,-2 -10,-3 S98,-1 110,-22 Q116,-40 80,-42" fill="none" stroke="var(--base)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" style="filter: brightness(.9)"/>
+          <path id="tailcurlpts" class="lay lay-pts" pathLength="100" d="M-86,-34 C-104,-4 -70,-2 -10,-3 S98,-1 110,-22 Q116,-40 80,-42" fill="none" stroke="var(--stripe)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="26 74" stroke-dashoffset="26" style="filter: brightness(.9)"/>
+          <path id="tailcurl2" d="M-66,4 l2,-13 M-30,3 l1,-12 M10,3 l0,-12 M50,3 l-1,-12" stroke="var(--stripe)" stroke-width="5" stroke-linecap="round" fill="none"/>
+      
+          <!-- ending 3: a tiny z -->
+          <g font-family="Avenir, 'Nunito', sans-serif" font-weight="700" fill="#f2c14e">
+            <text class="zz z1" x="96" y="-92" font-size="28">z</text>
+            <text class="zz z2" x="118" y="-112" font-size="20">z</text>
+          </g>
+        </g></g></g></g>
+        <!-- ending 2: the paw-print puff where she lands (in the walker's frame, so it stays on the ground) -->
+        <g id="puff" fill="#f1e0c2"><ellipse cx="0" cy="-6" rx="7" ry="5.5"/><circle cx="-8" cy="-14" r="3"/><circle cx="-2.6" cy="-18" r="3"/><circle cx="2.6" cy="-18" r="3"/><circle cx="8" cy="-14" r="3"/></g>
+        </g>
+      </svg>
       </div>
     </div>
     <script>
@@ -89,10 +256,14 @@
           var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.launch;
           if (bridge) requestAnimationFrame(function () { requestAnimationFrame(function () { try { bridge.postMessage('painted'); } catch (e) { /* the app's own timer takes the cover away */ } }); });
         } catch (e) { /* no bridge */ }
+        // ?splash=flat: the player's cat walks in (src/splash/boot.js) and calls __splashHide when the show ends or is
+        // tapped; only the long fallback stays here, in case that script never runs.
+        if (/[?&]splash=flat(&|$)/.test(location.search)) { window.__splashHide = hide; setTimeout(hide, 12000); return; }
         window.addEventListener('load', function () { setTimeout(hide, 750); });
         setTimeout(hide, 4000); // fallback
       })();
     </script>
+    <script type="module" src="/src/splash/boot.js"></script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
+import { describeRows } from './helpers/table.js';
 
 stubCanvasDocument();
 
@@ -115,8 +116,8 @@ function stats(scene) {
 
 describe('Wave 3.1 — mergeStaticProps', () => {
   describe('the top-level boundary', () => {
-    for (const [name, builder, , isDen] of AREAS) {
-      it(`${name}: leaves scene.children count, order and identity untouched`, () => {
+    describeRows('every area', AREAS, ({ it }, name, builder, decals, isDen) => {
+      it(`leaves scene.children count, order and identity untouched`, () => {
         const { scene } = buildArea(builder, isDen);
         const before = [...scene.children];
         mergeStaticProps(scene);
@@ -124,17 +125,17 @@ describe('Wave 3.1 — mergeStaticProps', () => {
         for (let i = 0; i < before.length; i++) expect(scene.children[i]).toBe(before[i]);
       });
 
-      it(`${name}: never puts a merged mesh at the top level`, () => {
+      it(`never puts a merged mesh at the top level`, () => {
         const { scene } = buildArea(builder, isDen);
         mergeStaticProps(scene);
         for (const child of scene.children) expect(child.userData[MERGED_FLAG]).toBeUndefined();
       });
-    }
+    });
   });
 
   describe('it actually merges', () => {
-    for (const [name, builder, , isDen] of AREAS) {
-      it(`${name}: cuts the mesh count without changing a single triangle`, () => {
+    describeRows('every area', AREAS, ({ it }, name, builder, decals, isDen) => {
+      it(`cuts the mesh count without changing a single triangle`, () => {
         const a = buildArea(builder, isDen);
         const b = buildArea(builder, isDen);
         const before = stats(a.scene);
@@ -152,12 +153,12 @@ describe('Wave 3.1 — mergeStaticProps', () => {
         // twice. It is the cheapest possible detector for both.
         expect(after.triangles).toBe(before.triangles);
       });
-    }
+    });
   });
 
   describe('the contact-decal scan (Wave 2.1) is untouched', () => {
-    for (const [name, builder, decals, isDen] of AREAS) {
-      it(`${name}: scanned in walk.js's order the ${decals} footprints are byte-identical`, () => {
+    describeRows('every area', AREAS, ({ it }, name, builder, decals, isDen) => {
+      it(`scanned in walk.js's order the pinned count of footprints are byte-identical`, () => {
         // walk.js's order: createContactShadows(scene) THEN mergeStaticProps
         // (scene). Scanning first is what makes this exact rather than merely
         // correct, and the assertion below on walk.js's source text is what
@@ -171,7 +172,7 @@ describe('Wave 3.1 — mergeStaticProps', () => {
         expect(after).toEqual(before);
       });
 
-      it(`${name}: scanned AFTER the merge it would still be ${decals} footprints`, () => {
+      it(`scanned AFTER the merge it would still be the pinned count of footprints`, () => {
         // The count is the invariant that actually matters, and it holds in
         // either order: merging never crosses a top-level child, so it can
         // neither create a footprint nor push one past MAX_SPAN and delete it.
@@ -201,7 +202,7 @@ describe('Wave 3.1 — mergeStaticProps', () => {
           expect(Math.abs(after[i].z - before[i].z)).toBeLessThan(TOLERANCE);
         }
       });
-    }
+    });
 
     it('walk.js scans the footprints BEFORE it merges', () => {
       // Read as source text rather than imported, the same convention
@@ -234,8 +235,8 @@ describe('Wave 3.1 — mergeStaticProps', () => {
   });
 
   describe("walk.js's caster trim (Wave 3.3) reaches the same verdict", () => {
-    for (const [name, builder, , isDen] of AREAS) {
-      it(`${name}: no top-level child changes caster eligibility, and the count only falls`, () => {
+    describeRows('every area', AREAS, ({ it }, name, builder, decals, isDen) => {
+      it(`no top-level child changes caster eligibility, and the count only falls`, () => {
         const a = buildArea(builder, isDen);
         const b = buildArea(builder, isDen);
         const before = stats(a.scene);
@@ -247,7 +248,7 @@ describe('Wave 3.1 — mergeStaticProps', () => {
         expect(after.casters).toBeLessThan(before.casters);
       });
 
-      it(`${name}: every merged mesh is homogeneous in what the caster rule reads`, () => {
+      it(`every merged mesh is homogeneous in what the caster rule reads`, () => {
         const { scene } = buildArea(builder, isDen);
         const elig = eligibility(scene);
         mergeStaticProps(scene);
@@ -269,7 +270,7 @@ describe('Wave 3.1 — mergeStaticProps', () => {
           });
         });
       });
-    }
+    });
   });
 
   describe('the dusk window swap survives', () => {
@@ -347,8 +348,8 @@ describe('Wave 3.1 — mergeStaticProps', () => {
   });
 
   describe('determinism (co-walkers must build identical worlds)', () => {
-    for (const [name, builder, , isDen] of AREAS) {
-      it(`${name}: two builds merge to byte-identical geometry`, () => {
+    describeRows('every area', AREAS, ({ it }, name, builder, decals, isDen) => {
+      it(`two builds merge to byte-identical geometry`, () => {
         const dump = (scene) => {
           const out = [];
           scene.traverse((o) => {
@@ -364,7 +365,7 @@ describe('Wave 3.1 — mergeStaticProps', () => {
         expect(da.length).toBeGreaterThan(0);
         expect(dump(b.scene)).toEqual(da);
       });
-    }
+    });
   });
 
   describe('what must never be merged', () => {
