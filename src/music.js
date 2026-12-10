@@ -43,7 +43,7 @@ export function composePhrase(rng, { mood = 'day', area, lib } = /** @type {any}
   const root = ROOTS[mood] ?? ROOTS.day;
   // A themed area (musicthemes.js, loaded on first use so start-up stays small; `lib` is that module) composes its own phrase; no theme (the
   // neighborhood, an unknown id, no area) falls through to the original.
-  const th = lib ? lib.themeFor(area, mood) : null;
+  const th = lib ? lib.themeFor(/** @type {string} */ (area), mood) : null;
   if (th) return lib.composeThemed(rng, th, mood, root);
 
   // Note count is drawn FIRST, before anything mood-specific, so day and
@@ -138,8 +138,8 @@ export function createMusic(getCtx, getMaster) {
   }
 
   // pluck: triangle osc → lowpass 1800 → exponential-decay envelope (0.35s).
-  function schedulePluck(ctx, freq, when, len, vel = 1, voice = null) {
-    if (voice) return /** @type {NonNullable<typeof lib>} */ (lib).playVoice(ctx, musicGain, freq, when, len, vel, voice);
+  function schedulePluck(ctx, freq, when, len, vel = 1, voice = /** @type {string | null | undefined} */ (null)) {
+    if (voice) return /** @type {NonNullable<typeof lib>} */ (lib).playVoice(ctx, /** @type {GainNode} */ (musicGain), freq, when, len, vel, voice);
     const osc = ctx.createOscillator();
     osc.type = 'triangle';
     osc.frequency.value = freq;
@@ -259,7 +259,7 @@ export function createMusic(getCtx, getMaster) {
       seed = pendingStart.seed;
       mood = pendingStart.mood;
       area = pendingStart.area;
-      theme = lib ? lib.themeFor(area, mood) : null;
+      theme = lib ? lib.themeFor(/** @type {string} */ (area), mood) : null;
       beatDur = theme ? theme.beat : BASE_BEAT_DUR * (mood === 'dusk' ? 1.15 : 1); // dusk: same 70bpm grid, slightly longer beats = slower feel
       beatCursor = 0;
       phraseIndex = -1;
