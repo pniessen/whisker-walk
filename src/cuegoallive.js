@@ -12,7 +12,8 @@ export function goalMarkNow(scene, rank) {
   const me = { rank, scene };
   let mark = /** @type {ReturnType<typeof pillar> | null} */ (null);
   const release = () => { if (holder === me) holder = null; if (mark) mark.obj.visible = false; };
-  const other = () => !!scene.children?.some((c) => { const o = /** @type {{ name?: string, visible?: boolean, userData?: { cueOwner?: string } }} */ (c); return o.name === 'cue:pillar' && o.visible && o.userData?.cueOwner !== OWN; });
+  const foreign = (/** @type {unknown} */ c) => { const o = /** @type {{ name?: string, visible?: boolean, userData?: { cueOwner?: string } }} */ (c); return o.name === 'cue:pillar' && o.visible && o.userData?.cueOwner !== OWN; }; // (made once: asked every frame)
+  const other = () => !!scene.children?.some(foreign);
   return {
     get shown() { return !!mark?.obj.visible; },
     update(dt, at, cat, busy) {

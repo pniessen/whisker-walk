@@ -18,6 +18,7 @@ import { THREE } from './tools.js';
 /** @typedef {import('../types/jobs.js').StepHandle} StepHandle */
 import { callRings } from '../cuemarks.js';
 import { CUE, cuesOn } from '../cues.js';
+import { stillMotion } from '../reducedmotion.js';
 
 const COLOUR = 0xffe08a; // the job sparkle's own colour: everything that belongs to today's job is this
 const free = (/** @type {import('three').Object3D & { geometry?: { dispose?: () => void }, material?: { dispose?: () => void } }} */ o) => { o.parent?.remove(o); o.geometry?.dispose?.(); o.material?.dispose?.(); };
@@ -113,6 +114,7 @@ function ringGeo(/** @type {number} */ r0, /** @type {number} */ r1, sides = 20)
 export function buildRings(/** @type {import('three').Scene} */ scene, /** @type {() => JobPoint | null | undefined} */ follow, { reduced = false, every = RING_EVERY, lift = 0.5 } = {}) {
   const rings = [0, 1, 2].map(() => { const m = mesh(ringGeo(0.9, 1), 0, cuesOn() ? CUE.call : COLOUR); m.visible = false; scene.add(m); return { m, age: -1 }; });
   let since = every < 1e8 ? every : 0; // emit at once (an `every` of 1e9 means: only when told)
+  if (cuesOn()) reduced = stillMotion(reduced); // (in the cue language these are Call rings)
   const place = (/** @type {typeof rings[number]} */ r, /** @type {number} */ u) => { const p = follow(); if (!p) return; r.m.position.set(p.x, (p.y ?? 0) + lift, p.z); r.m.scale.setScalar(0.3 + (RING_MAX - 0.3) * u); r.m.material.opacity = 0.5 * (1 - u); };
   const api = {
     emit() { const r = rings.find((x) => x.age < 0); if (!r) return; r.age = reduced ? RING_LIFE * 0.5 : 0; r.m.visible = true; place(r, r.age / RING_LIFE); },
