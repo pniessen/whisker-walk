@@ -54,18 +54,25 @@ async function withPage(/** @type {string} */ url, /** @type {{ w: number, h: nu
     const target = await (await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' })).json();
     cdp = await connect(target.webSocketDebuggerUrl);
     await cdp.send('Runtime.enable'); await cdp.send('Page.enable');
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: size.w, height: size.h, deviceScaleFactor: 1, mobile: false });
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: size.w, height: size.h, deviceScaleFactor: Number(arg('--zoom', '1')), mobile: false });
     for (let i = 0; !(await evaluate(cdp, 'window.__ready === true')); i++) { if (i > 300) throw new Error('never ready'); await new Promise((r) => setTimeout(r, 100)); }
     return await fn(cdp);
   } finally { cdp?.close(); chrome.kill('SIGKILL'); await new Promise((r) => setTimeout(r, 200)); rmSync(profile, { recursive: true, force: true }); }
 }
-const shot = async (/** @type {any} */ cdp, /** @type {string} */ file, /** @type {string} */ fmt = 'png') => writeFileSync(file, Buffer.from((await cdp.send('Page.captureScreenshot', { format: fmt })).data, 'base64'));
+const [SW, SH] = arg('--size', '960x540').split('x').map(Number); // desktop 960x540, iPhone 390x844, iPad 820x1180
+const TAG = arg('--tag', ''); // names the files and sheets of one size: 'iphone', 'ipad'
+const CLIP = process.argv.includes('--clip') ? arg('--clip', '').split(',').map(Number) : null; // x,y,w,h as fractions of the page: a close-up
+const ZOOM = Number(arg('--zoom', '1')); // device pixels per css pixel
+const shot = async (/** @type {any} */ cdp, /** @type {string} */ file, /** @type {string} */ fmt = 'png') => {
+  const o = { format: fmt, ...(CLIP && { clip: { x: CLIP[0] * SW, y: CLIP[1] * SH, width: CLIP[2] * SW, height: CLIP[3] * SH, scale: 1 } }) };
+  writeFileSync(file, Buffer.from((await cdp.send('Page.captureScreenshot', o)).data, 'base64'));
+};
 
 if (process.argv.includes('--eval')) { // debugging: --eval "<page expression>" [--url '?still=1&end=1'] prints the value and stops
   console.log(JSON.stringify(await withPage(base + arg('--url', '?still=1&end=1'), { w: 960, h: 540 }, (cdp) => evaluate(cdp, arg('--eval', '1')))));
   server.close(); rmSync(dist, { recursive: true, force: true }); process.exit(0);
 }
-const SIZE = { w: 960, h: 540 };
+const SIZE = { w: SW, h: SH };
 const med = (/** @type {number[]} */ a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 if (!process.argv.includes('--skip-measure')) {
   const firsts = [];
@@ -94,21 +101,21 @@ for (const coat of only) {
   const frames = [];
   for (const [end, name, times] of MOMENTS) {
     await withPage(`${base}?still=1&coat=${coat}&end=${end}`, SIZE, async (cdp) => {
-      for (const t of times) { const f = join(outDir, `${coat}-${name}-${t}.png`); await evaluate(cdp, `window.__shot("t${t}")`); await shot(cdp, f); frames.push(f); }
+      for (const t of times) { const f = join(outDir, `${coat}${TAG ? '-' + TAG : ''}-${name}-${t}.png`); await evaluate(cdp, `window.__shot("t${t}")`); await shot(cdp, f); frames.push(f); }
     });
   }
-  tile(frames, `splash-3d-sheet-${coat}${process.argv.includes('--end') ? `-end${arg('--end', '')}` : ''}`, `4x${Math.ceil(frames.length / 4)}`);
+  tile(frames, `splash-3d-sheet-${coat}${TAG ? '-' + TAG : ''}${process.argv.includes('--end') ? `-end${arg('--end', '')}` : ''}`, `4x${Math.ceil(frames.length / 4)}`);
 }
 
 // films: one mp4 per ending, tabby (and --film-coat to choose)
 if (process.argv.includes('--film')) {
   const coat = arg('--film-coat', 'tabby');
   for (const [end, name] of MOMENTS) {
-    const fd = join(outDir, `film-${name}`); rmSync(fd, { recursive: true, force: true }); mkdirSync(fd);
+    const fd = join(outDir, `film-${name}${TAG ? '-' + TAG : ''}`); rmSync(fd, { recursive: true, force: true }); mkdirSync(fd);
     await withPage(`${base}?still=1&coat=${coat}&end=${end}`, SIZE, async (cdp) => {
       for (let n = 1; ; n++) { const o = await evaluate(cdp, 'window.__frame()'); await shot(cdp, join(fd, `f${String(n).padStart(5, '0')}.jpg`), 'jpeg'); if (o.done) break; }
     });
-    const mp4 = join(outDir, `splash-3d-${name}.mp4`);
+    const mp4 = join(outDir, `splash-3d-${name}${TAG ? '-' + TAG : ''}.mp4`);
     const ff = spawnSync(FFMPEG, ffmpegArgs(fd, 30, mp4), { stdio: ['ignore', 'ignore', 'pipe'] });
     console.log(ff.status === 0 ? `film ${mp4}` : `ffmpeg failed ${ff.stderr?.toString().slice(-300)}`);
     rmSync(fd, { recursive: true, force: true });

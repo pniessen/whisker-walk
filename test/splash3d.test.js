@@ -160,3 +160,38 @@ describe('splash3d: the splash-local motions', () => {
     s.dispose();
   });
 });
+
+describe('splash3d: the letter and the tail', () => {
+  it('the bat ending reports the paw meeting the "2" once (onLetter(0)), then the seconds since, and settles it at the end', () => {
+    const k = fakeKit(); const s = createSplash3d(); /** @type {number[]} */ const calls = [];
+    s.start(/** @type {any} */ (k.host), k.opts({ ending: 2, letterX: 0.77, letterY: 0.3, ground: 0.9, logoWidth: 0.6, onLetter: (/** @type {number} */ n) => calls.push(n) }));
+    k.run(); s.dispose();
+    expect(calls.filter((n) => n === 0)).toHaveLength(1);
+    const live = calls.filter((n) => n >= 0);
+    expect(live[0]).toBe(0);
+    expect(live.every((n, i) => i === 0 || n >= live[i - 1])).toBe(true); // time only runs forward
+    expect(live.at(-1)).toBeGreaterThan(0.9); // the wobble is followed to its end
+    expect(calls.at(-1)).toBe(-1); // torn down: the letter settles
+  });
+  it('the other endings never touch the letter', () => {
+    for (const ending of [1, 3, 4]) {
+      const k = fakeKit(); const s = createSplash3d(); /** @type {number[]} */ const calls = [];
+      s.start(/** @type {any} */ (k.host), k.opts({ ending, onLetter: (/** @type {number} */ n) => calls.push(n) }));
+      k.run(); s.dispose();
+      expect(calls.filter((n) => n >= 0)).toEqual([]);
+    }
+  });
+  it('the nap\'s tail ends on her nose', () => {
+    const k = fakeKit(); const s = createSplash3d();
+    s.start(/** @type {any} */ (k.host), k.opts({ ending: 3 }));
+    const cat = /** @type {NonNullable<typeof s.debug>} */ (s.debug).cat;
+    s.drawAt(3.9);
+    cat.updateMatrixWorld(true);
+    /** @type {THREE.Object3D | undefined} */ let nose;
+    cat.userData.parts.head.traverse((/** @type {THREE.Object3D} */ o) => { if (o.userData.nose) nose = o; });
+    const links = cat.userData.parts.tailPivots;
+    const tip = links.at(-1).localToWorld(new THREE.Vector3(0, 0, links[1].position.length()));
+    expect(tip.distanceTo(/** @type {THREE.Object3D} */ (nose).getWorldPosition(new THREE.Vector3()))).toBeLessThan(0.1);
+    s.dispose();
+  });
+});

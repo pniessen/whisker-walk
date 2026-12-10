@@ -15,7 +15,7 @@ import { poseCat, DURATION, REDUCED_LEN, ENDINGS } from './splash3dposes.js';
 
 /** @typedef {import('./splash3dposes.js').Ending} Ending */
 /** @typedef {{ base: number | string, belly?: number | string, stripe?: number | string, pattern?: string, eye?: number | string }} SplashCoat */
-/** @typedef {{ ending?: Ending | number, coat?: unknown, reducedMotion?: boolean, ground?: number, letterX?: number, onLetter?: (sinceHit: number) => void,
+/** @typedef {{ ending?: Ending | number, coat?: unknown, reducedMotion?: boolean, ground?: number, letterX?: number, letterY?: number, logoWidth?: number, onLetter?: (sinceHit: number) => void,
  *   createCanvas?: () => HTMLCanvasElement, createRenderer?: (canvas: HTMLCanvasElement) => Renderer, clock?: Clock }} StartOpts */
 /** @typedef {Pick<THREE.WebGLRenderer, 'setPixelRatio' | 'setClearColor' | 'setSize' | 'render' | 'dispose' | 'forceContextLoss'>} Renderer */
 /** @typedef {{ now: () => number, raf: (cb: () => void) => number, caf: (id: number) => void }} Clock */
@@ -56,6 +56,9 @@ export function coatToStyle(coat) {
 export { COATS, MARKS, EYES };
 
 const FOV = 28;
+const CAT_LEN = 0.95; // m: how big she is in this scene (measured: the rig, sitting, is nearly a metre); she is CAT_SHARE of the logo's width on screen, but the view is never narrower than MIN_VIS_W m
+const CAT_SHARE = 0.3;
+const MIN_VIS_W = 2.4;
 // the splash's own flat stage: the floor is y = 0 (there is no terrain); the shadow lies a hair above it, the lights are fixed
 const SHADOW_Y = 0.002;
 /** @type {[number, number, number]} */ const SUN = [2, 4, -3];
@@ -152,14 +155,15 @@ function setup(host, opts, done) {
   const zs = [0, 1].map(() => { const m = new THREE.Mesh(zGeo, new THREE.MeshBasicMaterial({ color: 0x5b7fb5, transparent: true, opacity: 0, side: THREE.DoubleSide })); m.visible = false; scene.add(m); return m; });
 
   let W = 1, H = 1, halfW = 1;
-  /** Sizes the canvas to the host and frames her: feet at `ground` of the way down, about a third of the screen high. */
+  /** Sizes the canvas to the host and frames her: feet on the logo's ground line (`ground`, 0 = top of the host, 1 = bottom), and her
+   *  size set by the logo's width (`logoWidth`, a fraction of the host's), so on every screen she is the same part of the logo. */
   function layout() {
     const r = host.getBoundingClientRect?.();
     W = Math.max(1, Math.round(r?.width || host.clientWidth || 960)); H = Math.max(1, Math.round(r?.height || host.clientHeight || 540));
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
-    // visible height 2.4 m at the cat (she is ~0.55 m), widened on a tall phone so her whole walk is on screen (>= 2.9 m across)
-    const visH = Math.max(2.4, 2.9 / camera.aspect);
+    const visW = Math.max(MIN_VIS_W, CAT_LEN / (CAT_SHARE * Math.min(1, Math.max(0.2, opts.logoWidth ?? 0.55))));
+    const visH = visW / camera.aspect;
     const dist = visH / 2 / Math.tan((FOV / 2) * Math.PI / 180);
     const g = opts.ground ?? 0.78;
     const cy = (g - 0.5) * visH; // camera height that puts the ground line `g` of the way down
@@ -175,7 +179,12 @@ function setup(host, opts, done) {
     const o = camera.position, d = new THREE.Vector3(2 * frac - 1, 0, 0.5).unproject(camera).sub(o).normalize();
     return o.z + d.z * (-o.x / d.x);
   };
-  const stage = { startZ: worldZ(-0.14), stopZ: worldZ(ending === 'fly' ? 0.4 : 0.58), letterZ: worldZ(opts.letterX ?? 0.4), flyZ: (/** @type {number} */ f) => worldZ(f) };
+  /** World height on the plane x = 0 for a screen fraction down from the top (0 = top): where the "2" hangs above her floor. @param {number} frac */
+  const worldY = (frac) => {
+    const o = camera.position, d = new THREE.Vector3(0, 1 - 2 * frac, 0.5).unproject(camera).sub(o).normalize();
+    return o.y + d.y * (-o.x / d.x);
+  };
+  const stage = { letterY: opts.letterY === undefined ? undefined : Math.max(0, worldY(opts.letterY)), startZ: worldZ(-0.14), stopZ: worldZ(ending === 'fly' ? 0.4 : 0.58), letterZ: worldZ(opts.letterX ?? 0.4), flyZ: (/** @type {number} */ f) => worldZ(f) };
 
   const duration = reduced ? REDUCED_LEN : DURATION(ending);
   let raf = 0, t0 = -1, stopped = false, lastWobble = -2;
@@ -195,7 +204,10 @@ function setup(host, opts, done) {
       m.visible = props.zz >= 0 && u >= 0 && u <= 1;
       if (m.visible) { m.position.set(head.x + 0.05, head.y + 0.12 + 0.28 * u, head.z); m.scale.setScalar(0.8 + 0.5 * u); /** @type {THREE.MeshBasicMaterial} */ (m.material).opacity = Math.sin(Math.PI * u); }
     });
-    if (props.wobble !== lastWobble) { lastWobble = props.wobble; opts.onLetter?.(props.wobble); }
+    // the paw meets the letter: onLetter(0) once, then the seconds since the hit on each frame, until the show ends
+    if (props.wobble >= 0 && props.wobble !== lastWobble) { opts.onLetter?.(lastWobble < 0 && props.wobble < 0.1 ? 0 : props.wobble); }
+    else if (props.wobble < 0 && lastWobble >= 0) opts.onLetter?.(-1); // stepped back before the hit: the letter settles
+    lastWobble = props.wobble;
     renderer.render(scene, camera);
   }
   const tick = () => {

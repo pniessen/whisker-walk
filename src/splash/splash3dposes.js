@@ -17,7 +17,7 @@ export const DURATION = (/** @type {Ending} */ e) => WALK + ENDING_LEN[e];
 const clamp01 = (/** @type {number} */ x) => Math.min(1, Math.max(0, x));
 const ease = (/** @type {number} */ x) => x * x * (3 - 2 * x);
 
-/** @typedef {{ stopZ: number, startZ: number, letterZ: number, flyZ: (frac: number) => number }} Stage */
+/** @typedef {{ stopZ: number, startZ: number, letterZ: number, letterY?: number, flyZ: (frac: number) => number }} Stage */
 /** @typedef {{ wobble: number, fly: { on: boolean, x: number, y: number, z: number, flap: number }, zz: number }} Props */
 
 /** The front paw on the camera's side (front legs are 0 and 1). @param {THREE.Object3D} cat */
@@ -59,27 +59,68 @@ export function tumble(cat, u, run) {
   const turn = -2 * Math.PI * ease(u); // negative: the belly turns toward the camera (+x)
   const c = 0.15; // her body's middle above the ground: the roll turns about it
   cat.rotation.z = turn;
-  cat.position.x += c * Math.sin(turn) - 0.1 * Math.sin(Math.PI * u); // and a little away from the camera, so her paws-up stays on screen
-  cat.position.y += c * (1 - Math.cos(turn)) + 0.03 * Math.sin(Math.PI * u);
+  cat.position.x += c * Math.sin(turn) - 0.15 * Math.sin(Math.PI * u); // and away from the camera
+  cat.position.y += c * (1 - Math.cos(turn)) + 0.13 * Math.sin(Math.PI * u); // with a little bounce: on a wide, short screen her paws-up stays above its bottom edge
   cat.position.z -= run * u;
 }
 
-// The nap's tail ends short of the face; this lays each link along a path of her own frame (she faces -z, her left is -x): out
-// along her left flank, forward, then curling up and across the nose. k 0..1 blends from the nap's own tail to that path.
-const NOSE_PATH = [[-1, -0.3, -0.6], [-0.3, -0.05, -1], [-0.05, 0, -1], [0.15, 0.7, -0.8], [0.8, 0.9, -0.1]];
-/** @param {THREE.Object3D} cat @param {number} k */
-export function tailOverNose(cat, k) {
+// The nap's tail lies along her flank and ends under her chin. This bends its links (cyclic coordinate descent, from the tip back, each
+// link taking a share of the turn so the curl stays smooth) until the tip rests on her nose, then blends the tail from the nap's own pose
+// to that one by k 0..1. A pose local to the splash: it reads the rig, it changes nothing in it (poseCat rewrites every link each frame).
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _pq = new THREE.Quaternion();
+/** @param {THREE.Object3D} cat @param {number} k @param {number} [lay] how far above the nose bridge the tip rests, metres */
+export function tailOverNose(cat, k, lay = 0.035) {
   if (k <= 0) return;
-  const { tailPivots } = cat.userData.parts;
-  const catQ = cat.getWorldQuaternion(new THREE.Quaternion());
-  const z = new THREE.Vector3(0, 0, 1), d = new THREE.Vector3(), pq = new THREE.Quaternion(), want = new THREE.Quaternion();
-  tailPivots.forEach((/** @type {THREE.Object3D} */ p, /** @type {number} */ i) => {
-    const dir = NOSE_PATH[Math.min(i, NOSE_PATH.length - 1)];
-    /** @type {THREE.Object3D} */ (p.parent).updateWorldMatrix(true, false);
-    p.parent?.getWorldQuaternion(pq);
-    d.set(dir[0], dir[1], dir[2]).normalize().applyQuaternion(catQ).applyQuaternion(pq.invert()); // the link's way, in its parent's frame
-    p.quaternion.slerp(want.setFromUnitVectors(z, d), k);
-  });
+  const { tailPivots: links, head } = cat.userData.parts;
+  /** @type {THREE.Object3D | undefined} */ let nose;
+  head.traverse((/** @type {THREE.Object3D} */ o) => { if (o.userData.nose) nose = o; });
+  if (!nose || links.length < 2) return;
+  cat.updateMatrixWorld(true);
+  const target = nose.getWorldPosition(new THREE.Vector3()); target.y += lay;
+  const link = links[1].position.length(); // one link's length (its own frame; the tip is that far along the last link)
+  const last = links[links.length - 1];
+  const tip = () => { last.updateWorldMatrix(true, false); return last.localToWorld(_a.set(0, 0, link)).clone(); };
+  const start = links.map((/** @type {THREE.Object3D} */ l) => l.quaternion.clone());
+  for (let it = 0; it < 30; it++) {
+    for (let i = links.length - 1; i >= 0; i--) {
+      const l = links[i];
+      l.updateWorldMatrix(true, false); l.getWorldPosition(_p);
+      const here = tip();
+      _a.copy(here).sub(_p).normalize(); _b.copy(target).sub(_p).normalize();
+      _q.setFromUnitVectors(_a, _b); _q.slerp(_pq.identity(), 0.4); // a share of the turn
+      l.parent?.getWorldQuaternion(_pq);
+      l.quaternion.premultiply(_pq.clone().invert().multiply(_q.clone()).multiply(_pq)); // the world turn, in the parent's frame
+    }
+  }
+  const solved = links.map((/** @type {THREE.Object3D} */ l) => l.quaternion.clone());
+  links.forEach((/** @type {THREE.Object3D} */ l, /** @type {number} */ i) => { l.quaternion.copy(start[i]).slerp(solved[i], k); });
+}
+
+export const BAT_HIT = 1.25; // s into the bat ending: the paw meets the letter (onLetter(0))
+
+// The swipe at the top of the leap: the near paw is the one that reaches (the animator's swipe raises the far one from this side).
+/** @param {THREE.Object3D} cat @param {number} t */
+function batPaw(cat, t) {
+  set(cat, 'swipe', t, 0, 0);
+  const far = cat.userData.parts.legs[0], near = nearPaw(cat);
+  if (near !== far) { near.rotation.x = -far.rotation.x; far.rotation.x = 0.12; }
+}
+
+// Where the paw is at the top of the leap, so the paw (not her nose) meets the letter: how high she must spring for it to reach the letter
+// (st.letterY, metres above the floor; the splash measures it from the real logo) and how far ahead of her origin it is (`reach`, a
+// negative z: she faces -z). Found once by posing her at the top of the leap, standing at the origin, and measuring the paw.
+/** @type {WeakMap<object, { lift: number, reach: number }>} */ const leaps = new WeakMap();
+/** @param {THREE.Object3D} cat @param {Stage} st @param {number} t */
+function batLeap(cat, st, t) {
+  const known = leaps.get(st);
+  if (known) return known;
+  cat.position.set(0, 0, 0); cat.rotation.set(0.55, 0, 0); batPaw(cat, t);
+  cat.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(nearPaw(cat));
+  const leap = { lift: Math.min(1.1, Math.max(0.18, (st.letterY ?? 0.3) - box.max.y)), reach: Math.min(-0.2, box.min.z) };
+  leaps.set(st, leap);
+  cat.position.set(0, 0, 0); cat.rotation.set(0, 0, 0);
+  return leap;
 }
 
 /** @param {THREE.Object3D} cat @param {string} state @param {number} t @param {number} speed @param {number} jump */
@@ -93,7 +134,9 @@ export function poseCat(cat, ending, t, st) {
   /** @type {Props} */
   const props = { wobble: -1, fly: { on: false, x: 0.1, y: 0.5, z: 0, flap: 0 }, zz: -1 };
   cat.position.setScalar(0); cat.rotation.set(0, 0, 0); // the splash's floor is y = 0
-  const stop = ending === 'bat' ? st.letterZ + 0.95 : st.stopZ;
+  const leap = ending === 'bat' ? batLeap(cat, st, t) : null;
+  const apex = st.letterZ - (leap?.reach ?? 0); // her origin at the top of the leap: the paw is on the letter
+  const stop = leap ? apex + 0.42 : st.stopZ; // she crouches a leap's distance short of it
   const x = (/** @type {number} */ u) => st.startZ + (stop - st.startZ) * ease(clamp01(u));
   if (t < WALK) { cat.position.z = x(t / WALK); set(cat, 'follow', t, 1.5 * (1 - 0.3 * ease(t / WALK)), 0); return props; }
   const s = t - WALK; // seconds into the ending
@@ -108,18 +151,20 @@ export function poseCat(cat, ending, t, st) {
     }
     slowBlink(cat, (s - 1.9) / 0.9);
   } else if (ending === 'bat') {
-    const hit = st.letterZ + 0.55; // where she lands, nose at the letter
+    const hit = apex + 0.3; // she rebounds off the letter and lands short of it, so she is whole on a narrow screen
+    if (s >= BAT_HIT) props.wobble = s - BAT_HIT;
     if (s < 0.2) set(cat, 'follow', t, 0, 0);
     else if (s < 0.9) { // the crouch, then the bum wiggle
       set(cat, 'stalk', t, 0, 0); cat.position.z = stop;
       bumWiggle(cat, 0.3 * Math.sin((s - 0.2) * 26) * clamp01((s - 0.35) / 0.12));
-    } else if (s < 1.25) { const u = (s - 0.9) / 0.35; set(cat, 'pounce', t, 0, u); cat.position.z = stop + (hit - stop) * u; cat.position.y = 0.18 * Math.sin(Math.PI * u); }
-    else if (s < 1.45) { set(cat, 'land', t, 0, (s - 1.25) / 0.2); cat.position.z = hit; }
-    else if (s < 1.95) { // the swipe raises legs[0], the far paw from the side: move it to the near one
-      set(cat, 'swipe', t, 0, 0); cat.position.z = hit; if (s > 1.6) props.wobble = s - 1.6;
-      const far = cat.userData.parts.legs[0], near = nearPaw(cat);
-      if (near !== far) { near.rotation.x = -far.rotation.x; far.rotation.x = 0.12; }
-    } else { set(cat, 'requestPet', t, 0, 0); cat.position.z = hit; props.wobble = s - 1.6; }
+    } else if (s < 1.6) { // the leap: the "2" is higher than she is tall, so she springs up at it, and the paw meets it at the top (BAT_HIT)
+      const u = (s - 0.9) / 0.7, arc = Math.sin(Math.PI * u);
+      cat.position.z = u < 0.5 ? stop + (apex - stop) * ease(u * 2) : apex + (hit - apex) * ease((u - 0.5) * 2);
+      if (Math.abs(u - 0.5) < 0.14) batPaw(cat, t); else set(cat, 'pounce', t, 0, Math.min(1, u * 1.4));
+      cat.rotation.x = 0.55 * arc;
+      cat.position.y = (leap?.lift ?? 0) * arc;
+    } else if (s < 1.8) { set(cat, 'land', t, 0, (s - 1.6) / 0.2); cat.position.z = hit; }
+    else { set(cat, 'requestPet', t, 0, 0); cat.position.z = hit; }
   } else if (ending === 'nap') {
     const R = 0.2, CIRCLE = 1.2, TURN = 0.25, SIT = 0.2;
     if (s < CIRCLE) { // two turns on the spot she picked
