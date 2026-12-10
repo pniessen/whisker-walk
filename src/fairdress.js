@@ -21,7 +21,7 @@ const PAINT = [0xe2433a, 0x4a9ad0, 0xe070b0, 0x8a6ab0, 0xf7c93b];
 // the order of the dice: the kinds a person is dealt, `null` for empty hands
 const KINDS = ['balloon', 'floss', 'popcorn', 'plush', null, null];
 
-const pick = (/** @type {readonly any[]} */ list, /** @type {number} */ u) => list[Math.floor(u * list.length) % list.length];
+const pick = (/** @type {readonly number[]} */ list, /** @type {number} */ u) => list[Math.floor(u * list.length) % list.length];
 
 /** @typedef {{ kind: string, color: number } | null} Held */
 /** @typedef {{ x: number, z: number, carry: Held, hat?: { kind: string, color: number } | null, top?: { kind: string, color: number }, carryKid?: Held, kid?: { hat?: { kind: string, color: number } | null, top?: { kind: string, color: number }, facePaint?: number } }} FairDef */
