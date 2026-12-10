@@ -4,7 +4,7 @@ Date: 2026-11-20. Status: drafted from the owner's answers on 2026-11-20, checke
 
 ## Intent
 
-The Market Square is the third of the street areas the owner picked on 2026-11-18, after the Fairground and the Rooftops. The players are his two children, a girl of 11 who loves Warrior Cats and a boy of 9. Every other place gives them exploring, climbing and finding. This one gives them a cheeky cat's romp. She sneaks treats from busy market stalls, gets shooed with a broom, dashes off, and does it again.
+The Market Square is the third of the street areas the owner picked on 2026-11-18, after the Fairground and the Rooftops. The players are his two children. Every other place gives them exploring, climbing and finding. This one gives them a cheeky cat's romp. She sneaks treats from busy market stalls, gets shooed with a broom, dashes off, and does it again.
 
 ## What the owner decided
 
@@ -72,7 +72,7 @@ Both see the same stallholders turn at the same moments. The cycles come from th
 
 **The distraction (my call, after the builder check):** there is no new control. A cat who **stops** in the zone in front of a stall, so that she stands still for about a second, is being cute, not sneaky. The stallholder turns to coo at her ("Aww, look at you!") and keeps facing her for a few seconds. That leaves the back of the stall open for the other cat. A still cat is never shooed. Only a cat who moves toward the treat while watched is shooed. The existing sit is an idle pose that comes after 6 to 10 seconds, too slow for this, so it isn't used. The cat just looks up at the stallholder while being cooed at. A solo child can use the trick too: stop at one stall, then slip to the next.
 
-**Treats on a walk together (my call):** each child has her own treats, kept on her own device as the Farm's job items are, so the two never compete for one fish head and refills never need to stay in step. The partner's cat is still seen carrying and munching. **Teamwork pays both:** when one child eats a treat from a stall while her partner is being cooed at by that stallholder, both children get the paws. The distracting child is rewarded too, so the 9-year-old is never stuck as the one who only waits.
+**Treats on a walk together (my call):** each child has her own treats, kept on her own device as the Farm's job items are, so the two never compete for one fish head and refills never need to stay in step. The partner's cat is still seen carrying and munching. **Teamwork pays both:** when one child eats a treat from a stall while her partner is being cooed at by that stallholder, both children get the paws. The distracting child is rewarded too, so the younger child is never stuck as the one who only waits.
 
 **Keeping two screens in step (my call):** the stall rhythm runs from the time of day and the room seed, the way the Fairground keeps its rides in step (`src/fairlive.js`), with no network message. A coo is started on each device by the partner's cat as that device sees her, so the two screens may differ by a fraction of a second. That is accepted. No new network message is added, so older builds are unaffected.
 
@@ -103,7 +103,7 @@ Both see the same stallholders turn at the same moments. The cycles come from th
 - **Performance (my call, after the builder check):** the street places have their own lower ceilings in `test/budget.test.js` (Park 210/170/40,000, Farm 280/210/62,000, Fairground 250/180/75,000 provisional). The Market takes the Farm's: **280 meshes, 210 shadow casters and 62,000 triangles**. Stalls share geometry and one awning and produce atlas. Stallholders reuse the villager figure from `src/critters.js`.
 - **Determinism for two players:** stall cycles and treat placement are data or seeded on their own salted streams. `test/fixtures/flat-trace.gameplay.json` doesn't move.
 - **Offline-first:** nothing contacts the database.
-- **Text** is pitched for a 9-year-old and goes through the word tables for both word sets. No series words go in string literals outside them.
+- **Text** is pitched for a young reader and goes through the word tables for both word sets. No series words go in string literals outside them.
 - **Download size:** the main script is near the 900 KB ceiling, so this waits for lazy area loading (F6), or ships as its own lazy chunk.
 - **Merge and push** need the owner's yes. Each build step ends with the full suite green and pictures for the owner.
 
@@ -125,7 +125,7 @@ It is built after the Old House, and after lazy area loading makes room in the d
 
 ## Approaches considered
 
-1. **Stallholders behind their counters with a clear rhythm.** This is the chosen approach. It is easy for a 9-year-old to read, cheap to draw and fair. It reuses the villager figure and the dog's noticing rule, and it gives two players a natural distraction trick.
+1. **Stallholders behind their counters with a clear rhythm.** This is the chosen approach. It is easy for a young reader to read, cheap to draw and fair. It reuses the villager figure and the dog's noticing rule, and it gives two players a natural distraction trick.
 2. **Stallholders walking about between the stalls.** Livelier, but much harder to read, it brings people to cat height (which the Fairground's rules avoid), and it costs more triangles.
 3. **Sight cones drawn on the ground.** Very clear, but it feels like a stealth test rather than a cheeky romp, and it looks out of place in a cozy market.
 

@@ -1,6 +1,6 @@
 # Moonlit Masquerade, a gentle costume-and-lantern week (design)
 
-Status: DESIGN ONLY, 2026-12-09. No code, no test, no save change in this pull request. Players: a girl of 11 and a boy of 9. Rules carried over from the winter spec (`docs/superpowers/specs/2026-11-27-holiday-merch-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold for cash.
+Status: DESIGN ONLY, 2026-12-09. No code, no test, no save change in this pull request. Players: two children. Rules carried over from the winter spec (`docs/superpowers/specs/2026-11-27-holiday-merch-design.md`): kind, nothing scary, no countdown pressure, no real money, nothing sold for cash.
 
 This is the one calendar moment the holiday designs leave open. Harvest Moon says "It is **not Halloween**" (`docs/superpowers/specs/2026-12-09-harvest-moon-design.md:21`, D1) and lists "Halloween as such" out of scope (`:111`, D17); its ban list forbids carved pumpkins, witches and "trick-or-treat or any tricks" (`:48`, D4). This document is where the question gets its own answer: **a week of costumes and glowing lanterns, with the frights taken out and nothing sold or eaten**. Winter, Christmas and Hanukkah exist in code (`src/holidays.js:15`); Harvest Moon, Spring Bloom and Summer Splash are designed (`2026-12-09-harvest-moon-design.md`, `2026-12-09-spring-bloom-design.md`, `2026-12-09-summer-splash-design.md`); New Year and Valentine's are queued and had **not landed** when this was written, so this spec promises only the shared parts in D14.
 
