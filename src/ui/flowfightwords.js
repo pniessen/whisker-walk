@@ -7,6 +7,8 @@ export const FLOW_LINES = Object.freeze({
   'flow.watch': 'Watch the other cat!',
   'flow.panel': 'Show buttons',
   'flow.two': 'Two players',
+  'flow.combo': 'Combo! Watch again!',
+  'flow.comboAway': 'It slipped away. Nothing lost!',
   'flow.team': 'Tag team! Either of you can answer',
   'flow.tried': 'Good try! Your partner can still get it',
   'flow.hintTouch': 'Push sideways to dodge, or tap a move',

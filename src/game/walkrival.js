@@ -17,6 +17,7 @@ import { clanHomeFor, castFor } from '../clancast.js';
 import { createIntruders, NO_INTRUDERS, INTRUDER_DECAL_RADIUS, NOTICE_RANGE, isHostile } from '../intruders.js';
 import { createFightRecord } from './fightrecord.js';
 import { PERSONALITIES } from '../cat/brain.js';
+import { ownRole } from '../customcats.js';
 import { createTreeFade, findFadeOccluders } from '../treefade.js';
 import { createRustle } from '../render/rustle.js';
 import { assignShadowCastersFor } from '../render/rig.js';
@@ -179,6 +180,7 @@ export function setupIntruders(active, areaData, areaId, audio, camera, cat, cla
     onScarsChanged,
   });
   const ownedMovesNow = () => progression.ownedMoves();
+  const rankNow = () => ownRole(progression.state)?.role; // read at each fight: the ?flow=1 combo is for a cat past kit
   // The clan fight (Part 2, Task 4): only at home, over these intruders. It
   // is given no progression; it stands only on the clan cats' own ground
   // (ruling R3). The sheet's buttons and keys call back into it.
@@ -192,7 +194,7 @@ export function setupIntruders(active, areaData, areaId, audio, camera, cat, cla
     }),
     audio, fx: session.fx, hud, log, areaId, walkStamp, playerId: pid,
     playerSpecial: PERSONALITIES[/** @type {keyof typeof PERSONALITIES} */ (cat.userData.breed)]?.special, playerStars: cat.userData.stars,
-    reducedMotion, isGround: clanWalkable, player, runSpeed: pace, clanHome, picks,
+    reducedMotion, isGround: clanWalkable, player, runSpeed: pace, clanHome, picks, playerRank: rankNow,
     sendEvent: (/** @type {object} */ ev) => session.net?.sendEvent(ev),
     terrain: ground,
     // Everyone fights in actions (Hagrid as a hen); Hagrid is never scarred (R6).
