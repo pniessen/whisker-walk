@@ -968,7 +968,8 @@ describe('createCritters — the mountain goat (Gorge G9)', () => {
     expect(goat.anchorTo).toBe(null);
   });
 
-  it('is under 0.95 m tall', () => {
+  it('is under 0.95 m tall', async () => {
+    await import('../src/crittermodels.js'); // the real goat (loaded here, not above: a new shape draws Math.random ids, which the golden trace above seeds)
     const c = createCritters(scene, [{ type: 'goat', x: 0, z: 0 }], {});
     const g = c.list[0].group;
     g.updateMatrixWorld(true);
