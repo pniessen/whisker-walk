@@ -8,7 +8,7 @@ the game is for: "exploring, learning, having fun". Found outfits make
 wandering pay on every walk, in every place, and give the children something
 new to show each other.
 
-Players: a girl of 11 (she loves Warrior Cats) and a boy of 9, and soon the
+Players: two children, and soon the
 public.
 
 ## Owner decisions (2026-11-19, from questions with choices)
@@ -188,7 +188,7 @@ push need his yes.
 - No new network message: arrival is read from the co-walk position; the
   only room change is the capability flag in the profile.
 - Offline-first; no database change.
-- Text for a 9-year-old; names in the word tables.
+- Text for a young reader; names in the word tables.
 - Older iPads: no per-frame allocation for the glint; one extra small mesh per
   walk.
 

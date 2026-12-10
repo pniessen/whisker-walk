@@ -17,4 +17,5 @@
  *   dispose?(): void,
  * }} Stage
  */
-export {};
+/** What a stage with no mark hands back: one list for all of them, so asking each frame makes nothing. Never written to. */
+export const NO_MARKS = /** @type {{ x: number, z: number, h?: number }[]} */ ([]);

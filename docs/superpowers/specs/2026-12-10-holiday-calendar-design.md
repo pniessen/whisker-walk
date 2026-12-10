@@ -2,7 +2,7 @@
 
 Status: PLANNING ONLY, 2026-12-10 (written 2026-12-09). No code, no test, no fixture, no save change. Each holiday has its own spec, and each
 says "append my id to `HOLIDAY_IDS`" and "my window does not overlap". This document checks them **together**, over 2027 to 2030. It does not
-redesign any holiday. Where a spec's own words would go wrong once the others land, it says so and recommends the smallest fix. Players: a girl of 11 and a boy of 9.
+redesign any holiday. Where a spec's own words would go wrong once the others land, it says so and recommends the smallest fix. Players: two children.
 
 Picture: `tools/verify/holiday-calendar/year.png` (1280x640) and `phone.png` (390x844), drawn by the throwaway page
 `tools/verify/verify-holiday-calendar.html` (gitignored like the other `verify-*.html` scratch pages, `.gitignore:23`; pictures gitignored by `.gitignore:76`).
@@ -191,7 +191,7 @@ is a rest, not a hole: the players come back for the walk, not the calendar. Apr
 | **31 Dec 2027-1 Jan 2028** | Winter Lights, Hanukkah, Kwanzaa (est.), New Year (est.) | 3-4 |
 | 12-20 Dec 2028; 1-9 Dec 2029; 20-26 Dec 2030 | Winter Lights, Christmas, Hanukkah | 3 (live today) |
 
-Three at once is what December already is: Winter Lights is an umbrella, and the home shows one greeting. Four is too much for a 9-year-old **if all four
+Three at once is what December already is: Winter Lights is an umbrella, and the home shows one greeting. Four is too much for a young reader **if all four
 ask for something**. Recommend: (a) the home shows one holiday (D1); (b) the walk offers at most 2 holiday finds in all (D6c); (c) nothing ever says
 "last chance", and every errand keeps its count across walks except the Knock-Knock Round, which is one walk by design (masquerade D7); (d) **New Year
 is not an id** (D3), which keeps New Year's Eve at three. The **owner decides** if late October 2027 still feels busy. The lever is Masquerade's
