@@ -2,6 +2,8 @@
 // Long Leap and without), the windy walk, the bell sneak, the telescope and the weathercock, a walk picked up again, jobs
 // beside it, the saved record and what it draws.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+beforeEach(() => setCuesForced(false)); // the off path: these tests are about ?cues=0
 import * as THREE from 'three';
 import { walkHarness, areas, fakeDocument } from './helpers/walkharness.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';

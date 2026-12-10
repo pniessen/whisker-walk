@@ -2,7 +2,9 @@
 // A new pass adds rows to the tables here (and, for new behaviour, a describe block at the end), not a new test file.
 // Counts are CEILINGS: lower them when a pass saves something, never raise them without the reason in the commit.
 // Nothing here may depend on the hour: clocks are handed in or forced.
-import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterEach, beforeEach } from 'vitest';
+import { setCuesForced } from '../src/cues.js';
+setCuesForced(false); beforeEach(() => setCuesForced(false)); // the off path (the frame is measured in beforeAll): these tests are about ?cues=0
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { withOffWords, bannedIn } from './helpers/offwords.js';
