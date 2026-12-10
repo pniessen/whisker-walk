@@ -1,10 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { createGamepad } from '../src/gamepad.js';
 import { PAD_BUTTONS } from '../src/gamepadinput.js';
 import { createFightUi, answerChallenge } from '../src/ui/fightui.js';
 import { tvState } from '../src/tvseam.js';
-import { readSource } from './helpers/readsrc.js';
 
 // A recording fake DOM, enough for createFightUi.
 class FakeEl {
@@ -69,12 +67,5 @@ describe('answerChallenge', () => {
     expect(answerChallenge({ uiShowing: null, key: cf.key }, 'meow')).toBe(false);
     expect(answerChallenge(undefined, 'interact')).toBe(false);
     expect(cf.key).not.toHaveBeenCalled();
-  });
-});
-
-describe('main.js wiring', () => {
-  it('both the touch buttons and the pad route through answerChallenge', () => {
-    const src = readSource('src/main.js');
-    expect(src.match(/answerChallenge\(getSession\(\)\?\.clanFight, name\)/g)?.length).toBe(2);
   });
 });

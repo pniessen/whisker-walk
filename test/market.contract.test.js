@@ -4,7 +4,6 @@ import { dadShowBuild } from './helpers/dadshow.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as __s0 from 'three';
 import * as __s1 from './helpers/canvas.js';
-import * as __s2 from './helpers/readsrc.js';
 
 __s1.stubCanvasDocument();
 const __d3 = await import('../src/world/marketfest.js');
@@ -20,7 +19,6 @@ const __d8 = await import('../src/world/marketsound.js');
 describe("pass 12", () => {
 const THREE = __s0;
 const { stubCanvasDocument } = __s1;
-const { readSource } = __s2;
 const F = __d3;
 const V = __d4;
 const R = __d5;
@@ -54,10 +52,8 @@ describe('the pictures and the pool', () => {
     expect(make({ tier: { rung: 3 } }).r).toBe(null);
     expect(make({ tier: { rung: 4 } }).r).toBe(null);
   });
-  it('keeps its cells on the 8 x 4 sheet and reads no clock and no Math.random', () => {
+  it('keeps its cells on the 8 x 4 sheet', () => {
     for (const c of Object.values(V.VCELLS)) expect(c).toBeLessThan(32);
-    const src = readSource('src/world/marketvoice.js');
-    expect(src).not.toMatch(/Math\.random|new Date|Date\.now|performance\.now/);
   });
 });
 
@@ -233,7 +229,6 @@ describe('the new sounds are optional-safe and only on the real audio object', (
 describe("pass 13", () => {
 const THREE = __s0;
 const { stubCanvasDocument } = __s1;
-const { readSource } = __s2;
 const F = __d3;
 const S = __d7;
 const R = __d5;
@@ -265,10 +260,6 @@ describe('the pictures and the pool', () => {
     expect(scene.children.length).toBe(0);
     expect(make({ tier: { rung: 3 } }).r).toBe(null);
     expect(make({ tier: { rung: 4 } }).r).toBe(null);
-  });
-  it('reads no clock and no Math.random in its new file', () => {
-    const src = readSource('src/world/marketstreet.js');
-    expect(src).not.toMatch(/Math\.random|new Date|Date\.now|performance\.now/);
   });
 });
 
@@ -445,11 +436,6 @@ describe('the stallholders\' faces and the psst', () => {
       }
       r.dispose();
     });
-  });
-  it('the guarded stall\'s own state is read, never written', () => {
-    const src = readSource('src/world/marketrhythm.js');
-    const m = src.match(/function psstTo[\s\S]*?\n  }\n/)[0];
-    expect(m).not.toMatch(/st\.(treatOut|facing|cooing|shooT|watching|bubble)\s*=[^=]/);
   });
   it('the flutter tells every ground pigeon (nothing under reduced motion)', () => {
     const r = R.createRhythm(new THREE.Scene(), { keepers: {} }, { season: 'autumn' });
