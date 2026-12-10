@@ -129,6 +129,8 @@ export interface PlaceLife {
   spottable?: { type: string; pos: XYZ }[];
   sealRide?: { state?: { seal?: number }; credit: (ev: { kind: 'seal-in' | 'seal-out'; seal: number }) => string | null };
   rover?: { state?: { riding: boolean; seat: number }; sim?: XZ & { yaw: number }; groundSpot?: () => XZ | null };
+  /** The found skateboards (src/skateflag.js, ?skate=1): null until they are down. */
+  skate?: ReturnType<typeof import('../skate/boardlive.js').createBoardLive> | null;
 }
 
 export type MinimapKit = { createMinimap: typeof createMinimap; buildMapLayer: typeof buildMapLayer };
@@ -167,6 +169,10 @@ export type SeatSource = { forCats: 'two'; promptAt: (pos?: XYZ | null) => strin
 export type Seat = {
   sources: SeatSource[];
   riding?: () => boolean;
+  /** A seat that takes her buttons (the skateboard's tricks), draws her its own way, or claims the action button over a find. */
+  press?: (action: string) => boolean;
+  stance?: string | null;
+  over?: boolean;
   carry: (dt: number, body?: THREE.Object3D | null, player?: SeatPlayer | null) => boolean;
   release: (body?: THREE.Object3D | null, player?: SeatPlayer | null) => void;
 };

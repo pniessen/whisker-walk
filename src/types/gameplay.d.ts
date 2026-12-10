@@ -144,7 +144,7 @@ export interface PlaySession extends SessionArg {
   // places and things
   areaLife: { pace?: number; spottable?: Animal[]; promptAt?: (pos: THREE.Vector3) => string | null; interact?: () => void };
   farm: { spottable?: Animal[]; jobs: { saucer: Spot; state: Record<string, string>; objective(): { target?: Spot } | null }; actionFor(): FarmAction | null; act(a: FarmAction): boolean; reactToMeow(pos: THREE.Vector3): void };
-  fair: { games?: unknown; actionFor(): FairAction | null; act(a: FairAction): boolean; meow?: (pos: THREE.Vector3) => void; jump(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): boolean };
+  fair: { games?: unknown; actionFor(): FairAction | null; act(a: FairAction): boolean; meow?: (pos: THREE.Vector3) => void; jump(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): boolean; trick?(name: 'flip' | 'spin'): boolean };
   market: { actionFor(s: PlaySession): MarketAction | null; act(a: MarketAction, s: PlaySession, o: { dropHeld: () => unknown }): boolean };
   story?: { jump(): boolean; meow(pos: THREE.Vector3): void; offer(s: PlaySession, setPrompt: (text: string | null) => void): void };
   traversal?: { busy: boolean; speed: number; pose?: string | null; jump(o: { cat: THREE.Object3D; player: Player; session: PlaySession }): boolean };
