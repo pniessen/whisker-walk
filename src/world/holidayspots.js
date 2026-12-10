@@ -225,6 +225,10 @@ export const WINTER_STRINGS = Object.freeze({
   playroom: Object.freeze([
     { points: [[-5.6, 2.7, -5.75], [5.6, 2.7, -5.75]], sag: 0.25 },
   ]),
+  // Skyreach (?skyreach=1 prototype): one low swag across the path, just west of the updraft pad (the table wants a string for every area)
+  skyreach: Object.freeze([
+    { points: [[8.6, 2.4, -2.6], [8.6, 2.4, 2.6]], sag: 0.3 },
+  ]),
   // across the canal from the lamp posts on its north quay to the ones on its south quay (the bridge is at x 0, the barges at x 14)
   docks: Object.freeze([
     { points: [[-12, 3.0, 8], [-12, 3.0, -8]], sag: 0.4 },
@@ -379,6 +383,7 @@ export const TREE_LIGHTS_NONE = Object.freeze({
   crystal: 'a cave: crystal formations, no trees',
   roofs: 'rooftops over a street: no tree anywhere',
   garden: 'a walled garden: its fruit trees carry apples, not lights (the walls are strung instead: WINTER_STRINGS)',
+  skyreach: 'two cloud islands of grass and a cloud rim: no trees (the prototype, ?skyreach=1)',
   den: 'a room: its two oaks stand outside the walk (z -18, the room is 16 m square)',
   house: 'indoors: a wonder tree in the nursery only, and the Christmas decor tree has its own lights',
   gorge: 'no room: the Gorge is 69,542 triangles built against its 70,000 row, so two trees at most',
@@ -487,7 +492,7 @@ export const REEF_RIGS = Object.freeze({
 //   tables:   a small table the decor draws itself where the area has none ({ x, y, z, yaw, w, d, h }: y is the floor under it).
 // Benches: builder.bench (seat top 0.54, 1.6 wide, local +z the front). The Fairground's picnic tables (top 0.75, fairparts PICNIC),
 // the potting bench (top 0.85), the keeper's cottage window (cottage frame, sill top 7.1 on its south wall), the Old House's parlour side table
-// (top 0.62). test/holidayjudaica.test.js holds the lighthouse and the table spots to the area plans.
+// (top 0.62). test/holidaybling.test.js holds the lighthouse and the table spots to the area plans.
 export const HOLIDAY_EXTRAS = Object.freeze({
   lighthouse: Object.freeze({ menorahs: Object.freeze([{ x: -33, z: -7, yaw: 0, lx: -0.4, ly: 7.1, lz: 2.6, s: 0.85 }]) }),
   treehouse: Object.freeze({

@@ -57,12 +57,16 @@ function pictures(dir, ext) {
 const HOME = 'home, not a place to unlock: built from the home screen';
 const UPSTAIRS = 'the den\'s Upstairs (?upstairs=1): a room behind the den\'s north door, no catalog row, map entry, picture or walk count';
 const FLAP = 'the Secret Garden: reached only by the den\'s hidden cat flap, so that it stays a secret';
+const SKYREACH = 'Skyreach: a flagged prototype, reached only by ?skyreach=1 (no catalog row, map entry, gate, picture or walk count; save-free)';
 const DEVSWITCH = (/** @type {string} */ sw) => `a dev-switch world (?${sw}=1, src/devworlds.js): no catalog row, map entry, picture or walk count until the owner puts it on the map`;
 /** @type {Record<string, Record<string, string>>} */
 const KNOWN_GAPS = {
   venice: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('venice'), walks: DEVSWITCH('venice'), region: DEVSWITCH('venice'), map: DEVSWITCH('venice'), layout: DEVSWITCH('venice'), land: DEVSWITCH('venice'),
     icon: DEVSWITCH('venice'), jobplaces: DEVSWITCH('venice'), jobloader: DEVSWITCH('venice'), picture: DEVSWITCH('venice'), thumb: DEVSWITCH('venice'),
+  },
+  skyreach: {
+    catalog: SKYREACH, walks: SKYREACH, region: SKYREACH, map: SKYREACH, layout: SKYREACH, land: SKYREACH, icon: SKYREACH, jobplaces: SKYREACH, jobloader: SKYREACH, picture: SKYREACH, thumb: SKYREACH,
   },
   hollow: { // (scripts/newworld.mjs writes this entry)
     catalog: DEVSWITCH('hollow'), walks: DEVSWITCH('hollow'), region: DEVSWITCH('hollow'), map: DEVSWITCH('hollow'), layout: DEVSWITCH('hollow'), land: DEVSWITCH('hollow'),
