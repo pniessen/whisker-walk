@@ -49,10 +49,8 @@ export function labBeadAt(b, t) {
   return { dx: sway(t) - sway(0), dy: (f(t) - f(0)) * BEADS.h, dz: 0 };
 }
 
-/**
- * @param {{ THREE: typeof import('three'), tone: (g: import('three').BufferGeometry, hex: number) => import('three').BufferGeometry, bx: (w: number, h: number, d: number, x: number, y: number, z: number, hex: number, ry?: number) => import('three').BufferGeometry, cy: (rt: number, rb: number, h: number, x: number, y: number, z: number, hex: number, seg?: number) => import('three').BufferGeometry, COL: Record<string, number> }} kit
- * @param {boolean} [low]
- */
+/** @typedef {{ THREE: typeof import('three'), tone: (g: import('three').BufferGeometry, hex: number) => import('three').BufferGeometry, bx: (w: number, h: number, d: number, x: number, y: number, z: number, hex: number, ry?: number) => import('three').BufferGeometry, cy: (rt: number, rb: number, h: number, x: number, y: number, z: number, hex: number, seg?: number) => import('three').BufferGeometry, COL: Record<string, number> }} LabDressKit */
+/** @param {LabDressKit} kit @param {boolean} [low] */
 export function drawLabDressing(kit, low = false) {
   const { THREE, tone, bx, cy, COL } = kit;
   const f = /** @type {import('three').BufferGeometry[]} */ ([]); const D = /** @type {import('three').BufferGeometry[]} */ ([]);
