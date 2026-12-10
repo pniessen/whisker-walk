@@ -203,7 +203,7 @@ Design: `docs/superpowers/specs/2026-11-22-cat-login-design.md`. Plan:
 `docs/superpowers/plans/2026-11-22-cat-login.md`. Database steps:
 `docs/supabase-v11-cat-login.sql` (all three applied on the live project).
 
-- **M1** the cat's key travels with the cat; Undo puts the old key back: merged.
+- **M1** the cat's key travels with the cat; Undo puts the old key back: merged. **Reversed 2026-12-09** (owner): a load by code no longer takes the cat's id or secret, and a new save row gets its own secret, so a shared code hands over the save only. Rows made before then still share the player secret until a server-side rotation (see that PR).
 - **M2** revisions, merge and automatic catch-up: merged; SQL step 1 applied.
 - **M3** four-word cat codes, the My cat sheet, Change my cat code: merged; SQL step 2 applied. The sheet was then simplified to Save cat / Load cat.
 - **M4** hop codes and the same cat twice in a room: merged; SQL step 3 applied. The hop code screens are switched off (`UI.hop`).
